@@ -77,23 +77,37 @@ returns text language sql immutable security invoker set search_path='' as $fn$
 $fn$;
 revoke all on function private.wave2_profile_owned_id_v1(jsonb,text,text) from public,anon,authenticated;
 revoke all on function private.wave2_profile_icon_v1(jsonb,text,text) from public,anon,authenticated;
--- Wrap the exact known background expressions; never replace the whole public RPC.
+-- Normalize older projections without replacing their unrelated logic or ACLs.
 do $patch$
-declare sig regprocedure; def text; anchor text; replacement text;
+declare sig regprocedure; def text; anchor text; replacement text; kind text; expr text;
 begin
  foreach sig in array array['public.profile_public_v43(uuid)'::regprocedure,'public.profile_character_public_v1(uuid,uuid)'::regprocedure] loop
   def:=pg_get_functiondef(sig);
-  if strpos(def,'private.wave2_profile_owned_id_v1(v_game->''account'',''background''')>0 then continue; end if;
-  if strpos(def,'private.wave2_profile_owned_id_v1')=0 then raise exception 'private_projection_prerequisite: %',sig;end if;
-  if sig='public.profile_public_v43(uuid)'::regprocedure then
-   anchor:=$a$coalesce(v_character->>'profileBackgroundId',v_profile.profile_background_id,'asterfall-night')$a$;
-  else
-   anchor:=$a$coalesce(nullif(v_hero->>'profileBackgroundId',''),
+  if strpos(def,'private.wave2_profile_icon_v1')=0 then raise exception 'private_projection_icon_prerequisite: %',sig;end if;
+  foreach kind in array array['border','effect'] loop
+   if strpos(def,'private.wave2_profile_owned_id_v1(v_game->''account'','||quote_literal(kind)||',')>0 then continue; end if;
+   if sig='public.profile_public_v43(uuid)'::regprocedure then
+    expr:='v_character->>'||quote_literal('profile'||initcap(kind)||'Id');
+   else
+    expr:='nullif(v_hero->>'||quote_literal('profile'||initcap(kind)||'Id')||','||quote_literal('')||')';
+   end if;
+   anchor:=quote_literal(kind||'Id')||','||expr;
+   if length(def)-length(replace(def,anchor,''))<>length(anchor) then raise exception 'private_projection_slot_drift: % %',sig,kind;end if;
+   replacement:=quote_literal(kind||'Id')||',private.wave2_profile_owned_id_v1(v_game->''account'','||quote_literal(kind)||','||expr||')';
+   def:=replace(def,anchor,replacement);
+  end loop;
+  if strpos(def,'private.wave2_profile_owned_id_v1(v_game->''account'',''background''')=0 then
+   if sig='public.profile_public_v43(uuid)'::regprocedure then
+    anchor:=$a$coalesce(v_character->>'profileBackgroundId',v_profile.profile_background_id,'asterfall-night')$a$;
+   else
+    anchor:=$a$coalesce(nullif(v_hero->>'profileBackgroundId',''),
     v_character.profile_background_id,'asterfall-night')$a$;
+   end if;
+   if length(def)-length(replace(def,anchor,''))<>length(anchor) then raise exception 'private_scene_projection_drift: %',sig;end if;
+   replacement:='coalesce(private.wave2_profile_owned_id_v1(v_game->''account'',''background'','||anchor||'),''asterfall-night'')';
+   def:=replace(def,anchor,replacement);
   end if;
-  if length(def)-length(replace(def,anchor,''))<>length(anchor) then raise exception 'private_scene_projection_drift: %',sig;end if;
-  replacement:='coalesce(private.wave2_profile_owned_id_v1(v_game->''account'',''background'','||anchor||'),''asterfall-night'')';
-  execute replace(def,anchor,replacement);
+  execute def;
  end loop;
 end $patch$;
 -- The same projection must accept an ordinary reward and deny all private

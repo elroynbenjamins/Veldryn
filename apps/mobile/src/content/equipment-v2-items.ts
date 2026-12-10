@@ -1,7 +1,7 @@
 import type {ClassId,GearSlot} from '../core/types';
 import type {ItemRarity} from '../core/item-rarity';
 import {LAUNCH_CATALOGUE_PIECES_V2} from './equipment-v2-launch-catalogue';
-import {workshopProfileV2,workshopStatsV2} from '../core/workshop-v2';
+import {workshopProfileV2,workshopStatsV2} from '../core/equipment-v2-base-stats';
 import {eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2RuntimeSetId,eq2TierScaledRecipe,isEq2LivePiece,isEq2RareSet} from './equipment-v2-ids';
 
 /** Live Equipment 2.0 gear, recipes and master blueprints, generated from the launch catalogue.

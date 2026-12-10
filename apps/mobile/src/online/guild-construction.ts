@@ -50,7 +50,8 @@ export async function pendingGuildConstructionDonation(){return readPending(awai
 let writeInFlight=false;
 export async function discardPendingGuildConstructionDonation(){
  if(writeInFlight)throw Error('Guild request is still in progress.');
- await AsyncStorage.removeItem(await pendingKey());
+ writeInFlight=true;
+ try{await AsyncStorage.removeItem(await pendingKey());}finally{writeInFlight=false;}
 }
 /** The same receipt survives retries, app closures and network timeouts.
  * A new donation cannot silently replace a receipt that may have succeeded.

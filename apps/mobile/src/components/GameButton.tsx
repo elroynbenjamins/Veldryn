@@ -8,8 +8,8 @@ import {playSound} from '../storage/audio';
 
 type Tone='primary'|'secondary'|'danger';
 type ButtonColors={backgroundColor:string;borderColor:string;textColor:string};
-type Props={title:string;onPress:()=>unknown;disabled?:boolean;loading?:boolean;selected?:boolean;tone?:Tone;compact?:boolean;colors?:ButtonColors;style?:StyleProp<ViewStyle>;accessibilityLabel?:string;testID?:string;icon?:ReactNode;onLongPress?:()=>void};
-export function GameButton({title,onPress,disabled=false,loading=false,selected,tone='primary',compact=false,colors,style,accessibilityLabel,testID,icon,onLongPress}:Props){
+type Props={title:string;onPress:()=>unknown;disabled?:boolean;loading?:boolean;selected?:boolean;tone?:Tone;compact?:boolean;colors?:ButtonColors;style?:StyleProp<ViewStyle>;accessibilityLabel?:string;testID?:string;icon?:ReactNode;iconLabel?:string;onLongPress?:()=>void};
+export function GameButton({title,onPress,disabled=false,loading=false,selected,tone='primary',compact=false,colors,style,accessibilityLabel,testID,icon,iconLabel,onLongPress}:Props){
   const C=useGameTheme();
   const language=useGameLanguage();
   const {width,fontScale}=useWindowDimensions();
@@ -40,7 +40,8 @@ export function GameButton({title,onPress,disabled=false,loading=false,selected,
     disabled={inactive} onPress={execute} onLongPress={onLongPress} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
     style={({pressed})=>[s.button,compact&&s.compact,toneStyle,selectedStyle,style,focused&&{borderColor:C.selectionLine},pressed&&!inactive&&s.pressed,inactive&&!loading&&!pending&&s.disabled]}>
     {(loading||pending)&&<View pointerEvents="none" style={s.spinner}><ActivityIndicator color={labelColor} size="small"/></View>}
-    {icon?<View accessible={false} importantForAccessibility="no-hide-descendants" style={{opacity:loading||pending?0:1}}>{icon}</View>:<Text textBreakStrategy="balanced" android_hyphenationFrequency="normal" style={[s.label,compactGermanLabel&&s.compactGermanLabel,{color:labelColor,opacity:loading||pending?0:1}]}>{title}</Text>}
+    {icon?<View accessible={false} importantForAccessibility="no-hide-descendants" style={{opacity:loading||pending?0:1}}>{icon}</View>:null}
+    {(!icon||iconLabel)?<Text textBreakStrategy="balanced" android_hyphenationFrequency="normal" style={[s.label,compactGermanLabel&&s.compactGermanLabel,{color:labelColor,opacity:loading||pending?0:1}]}>{icon?iconLabel:title}</Text>:null}
   </Pressable>;
 }
 const s=StyleSheet.create({

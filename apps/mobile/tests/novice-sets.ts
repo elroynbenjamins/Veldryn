@@ -7,6 +7,9 @@ import {noviceSetProgress} from '../src/core/character-appearance';
 import {recipeAvailability} from '../src/core/playability';
 import {migrateSave} from '../src/core/save-migrations';
 import {GameState} from '../src/core/types';
+import {EQ2_GEAR_ITEMS} from '../src/content/equipment-v2-items';
+import {draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
+import {auditCraftedGearOwnership,equipCraftedGearInstance,moveCraftedGearInstance} from '../src/core/crafted-gear-ownership';
 
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 function rejects(action:()=>unknown,message:string){let failed=false;try{action()}catch{failed=true}ok(failed,message)}
@@ -65,6 +68,32 @@ for(const set of NOVICE_SETS){
     ok(JSON.stringify(cramped)===crampedBefore,'Failed bulk equip is atomic');
   }
 }
+
+// Regression: the novice Equip All path used to strip the returned copies'
+ // instance IDs and leave stale equipped IDs on the new novice set.
+{
+ const classId='RAVAGER' as const,set=noviceSetForTest();
+ const initial=createCharacter(newGame(1000),classId,'Exact gear regression');
+ const weapon=EQ2_GEAR_ITEMS.find(item=>item.id==='EQ2_WEAPON_T1_RAVAGER')!;
+ const boots=EQ2_GEAR_ITEMS.find(item=>item.id==='EQ2_LAUNCH_T1_BREAKERFORGE_BOOTS')!;
+ const copies=[weapon,boots].map((item,i)=>draftCraftedGearInstance({itemId:item.id,ownerCharacterId:initial.character!.id,jobId:'novice-swap-'+i,createdAtMs:1000+i,roll:0.45}));
+ const seed:GameState={...initial,character:{...initial.character!,level:6,equipment:{weapon:weapon.id,boots:boots.id},equipmentInstanceIds:{weapon:copies[0].id,boots:copies[1].id}},account:{...initial.account,craftedGearInstances:copies},inventory:{...initial.inventory,stacks:set.slots.map(slot=>({itemId:noviceItemId(classId,slot),quantity:1}))}};
+ const before=JSON.stringify(seed);
+ ok(auditCraftedGearOwnership(seed).consistent,'Seed exact copies have valid custody');
+ const swapped=equipNoviceSet(seed);
+ ok(JSON.stringify(seed)===before,'Novice swap must not mutate previous state');
+ ok(auditCraftedGearOwnership(swapped).consistent,'Novice swap preserves exact custody');
+ ok(Object.keys(swapped.character!.equipmentInstanceIds??{}).length===0,'No stale instance IDs on novice slots');
+ ok(JSON.stringify(swapped.account.craftedGearInstances)===JSON.stringify(copies),'Original quality and bonuses preserved');
+ for(const copy of copies)ok(swapped.inventory.stacks.some(row=>row.instanceId===copy.id&&row.itemId===copy.itemId&&row.quantity===1)||swapped.bank.stacks.some(row=>row.instanceId===copy.id&&row.itemId===copy.itemId&&row.quantity===1),'Displaced copy remains tagged in storage');
+ let ready=swapped;
+ if(ready.bank.stacks.some(row=>row.instanceId===copies[0].id))ready=moveCraftedGearInstance(ready,copies[0].id,'inventory');
+ const reequipped=equipCraftedGearInstance(ready,copies[0].id);
+ ok(reequipped.character!.equipmentInstanceIds?.weapon===copies[0].id&&auditCraftedGearOwnership(reequipped).consistent,'Original weapon can be equipped again');
+ const corrupt:GameState={...seed,character:{...seed.character!,equipment:{...seed.character!.equipment,weapon:noviceItemId(classId,'weapon')}}};
+ rejects(()=>equipNoviceSet(corrupt),'Preexisting conflict must not be silently relinked');
+}
+function noviceSetForTest(){return NOVICE_SETS.find(set=>set.classId==='RAVAGER')!;}
 
 const fresh=createCharacter(newGame(1000),'IRONWARDEN');
 const rich={...fresh,bank:{...fresh.bank,stacks:[{itemId:'COPPER_ORE',quantity:100},{itemId:'GREENWOOD_LOG',quantity:100},{itemId:'MOSS_FIBER',quantity:100}]}};

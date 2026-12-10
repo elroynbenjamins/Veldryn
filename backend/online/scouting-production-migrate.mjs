@@ -31,6 +31,10 @@ try{
  console.log(JSON.stringify({migrated,existing,phase:'drain',activated:false}));
 }catch(error){
  const message=error instanceof Error?error.message:'';
- console.error(JSON.stringify({migrated,existing,error:/^(migration_operator_[a-z_]+|scouting_migration_[a-z_]+)$/.test(message)?message:'migration_operator_failed'}));
+ const name=error instanceof Error&&/^[A-Za-z]{1,40}$/.test(error.name)?error.name:'Error';
+ const rawCode=error&&typeof error==='object'&&'code' in error?String(error.code):'';
+ const code=/^[A-Z0-9_]{2,30}$/.test(rawCode)?rawCode:undefined;
+ const category=/Requires (?:env|read|net) access|PermissionDenied/i.test(message)?'runtime_permission':/certificate|self.signed|tls|ssl/i.test(message)?'tls':/password authentication|authentication failed/i.test(message)?'database_auth':/module not found|cannot resolve/i.test(message)?'module':'other';
+ console.error(JSON.stringify({migrated,existing,error:/^(migration_operator_[a-z_]+|scouting_migration_[a-z_]+)$/.test(message)?message:'migration_operator_failed',name,code,category}));
  Deno.exitCode=1;
 }finally{if(pool)await pool.close();}

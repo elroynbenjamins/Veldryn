@@ -13,7 +13,8 @@ const headers={Authorization:`Bearer ${token}`,'Content-Type':'application/json'
 async function request(path,method='GET',body){
  const response=await fetch(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
  if(!response.ok)throw Error(`management_${method}_${path.split('/')[1]}_${response.status}`);
- return response.status===204?null:response.json();
+ const text=await response.text();
+ return text?JSON.parse(text):null;
 }
 const query=async(sql,read_only=true)=>{
  const rows=await request('/database/query','POST',{query:sql,read_only});

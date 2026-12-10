@@ -56,6 +56,12 @@ const storage={...input,character:{...input.character!,idleRulesV40:[{id:'storag
 eq(claimActivity(storage,t+3600000).state.activity,null,'Storage safety still stops all work');
 
 let ready={...reloaded,inventory:{...reloaded.inventory,stacks:[{itemId:'COOKED_MEADOW_PERCH',quantity:100}]},character:{...reloaded.character!,currentHp:effectiveStats(reloaded).hp,equippedFoodId:'COOKED_MEADOW_PERCH'}};
+const backupReady:GameState={...ready,inventory:{...ready.inventory,stacks:[{itemId:'TRAVEL_RATION',quantity:1},{itemId:'COOKED_MEADOW_PERCH',quantity:4}]},character:{...ready.character!,equippedFoodId:'TRAVEL_RATION',foodQueueIds:['COOKED_MEADOW_PERCH'],activityQueueCombatRecovery:{needsHealing:false,minimumFood:5}}};
+eq(queuedActivityReadiness(backupReady,backupReady.character?.activityQueue?.[0]).ready,true,'Combat recovery counts carried backup foods toward minimum stock');
+const backupShort={...backupReady,inventory:{...backupReady.inventory,stacks:[{itemId:'TRAVEL_RATION',quantity:1},{itemId:'COOKED_MEADOW_PERCH',quantity:3}]}};
+eq(queuedActivityReadiness(backupShort,backupShort.character?.activityQueue?.[0]).ready,false,'Combat recovery still enforces the full food minimum');
+const backupBanked={...backupShort,bank:{...backupShort.bank,stacks:[{itemId:'COOKED_MEADOW_PERCH',quantity:100}]}};
+eq(queuedActivityReadiness(backupBanked,backupBanked.character?.activityQueue?.[0]).ready,false,'Banked food cannot satisfy combat recovery');
 const resumed=executeGameCommand(ready,{type:'queue_start'},t+3660000);
 eq(resumed.state.activity?.kind,'combat','Explicit resume starts saved combat after healing/restocking');
 eq(resumed.state.character?.activityQueueCombatRecovery,undefined,'Successful combat resume clears recovery guard');

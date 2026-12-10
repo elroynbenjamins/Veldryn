@@ -266,6 +266,10 @@ for(const [fixture,source] of [[nonWeaponForged,'inventory'],[nonWeaponPouch,'eq
 const legacyComparison=previewEquipmentForComparison(nonWeaponLegacy,otherGear.id);
 if(legacyComparison.character?.equipment[compareSlot]!==otherGear.id||legacyComparison.activity!==nonWeaponLegacy.activity)
  throw new Error('Legacy non-weapon comparison must remain visible during combat');
+const injuredArmorComparison={...nonWeaponLegacy,character:{...nonWeaponLegacy.character!,currentHp:1}};
+const injuredArmorProjected=previewEquipmentForComparison(injuredArmorComparison,otherGear.id);
+if(injuredArmorProjected.character!.currentHp!==1||injuredArmorProjected.activity!==injuredArmorComparison.activity)
+ throw new Error('Legacy armor comparison must not simulate resting HP gains during combat');
 let missingComparisonRejected=false;
 try{previewEquipmentForComparison(nonWeaponForged,otherGear.id,'MISSING_COPY')}catch{missingComparisonRejected=true}
 if(!missingComparisonRejected)throw new Error('Comparison must not invent missing exact copies');

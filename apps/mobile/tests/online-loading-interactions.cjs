@@ -74,8 +74,10 @@ async function combatSwapOptimism(){
  await act(async()=>{waiting=latest.execute({type:'gear_equip',args:{instanceId:'NEW_WEAPON'}});await Promise.resolve()});
  assert.equal(latest.snapshot.state.weapon,'NEW_WEAPON','Weapon should visibly change before server acknowledgement');
  assert.equal(repo.snapshot.state.weapon,'OLD_WEAPON','Optimistic equipment must never mutate authoritative state');
+ assert.equal(latest.snapshot.optimisticEquipmentSource,authoritative,'Pending reward replay retains the old authoritative loadout');
  await act(async()=>{pending.reject(Error('connection_lost'));await waiting.catch(()=>{})});
  assert.equal(latest.snapshot.state.weapon,'OLD_WEAPON','Server failure must restore the original equipped weapon');
+ assert.equal(latest.snapshot.optimisticEquipmentSource,undefined,'Failed swap clears presentation-only metadata');
  assert.equal(latest.busy,false,'Failed swap must release the command lock');
 
  pending=deferred();
@@ -83,6 +85,7 @@ async function combatSwapOptimism(){
  const confirmed={...authoritative,version:2,state:{weapon:'NEW_WEAPON',hp:77}};
  await act(async()=>{pending.resolve(confirmed);await waiting});
  assert.equal(latest.snapshot.state.hp,77,'Server-confirmed state must replace the temporary preview');
+ assert.equal(latest.snapshot.optimisticEquipmentSource,undefined,'Confirmed swap clears presentation-only metadata');
  assert.equal(latest.busy,false,'Confirmed swap must release the command lock');
  await act(async()=>renderer.unmount());
 }
@@ -178,7 +181,7 @@ function rewardPreviewClock(){
  assert.equal(clock(12000,combat,true),12000,'Class training retains its original clock');
  assert.equal(clock(12000),12000);
  const app=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
- assert.ok(app.includes('previewActivityReward(state,activityPreviewMs):undefined,[state,activityPreviewMs]'),'The expensive root replay uses the sampled clock and invalidates on a new state');
+ assert.ok(app.includes('previewActivityReward(rewardPreviewState,activityPreviewMs):undefined,[rewardPreviewState,activityPreviewMs]')&&app.includes('optimisticEquipmentSource.state.character?.id===state?.character?.id'),'The expensive root replay uses the sampled clock and invalidates on a new state');
  assert.ok(app.includes('nowMs={now} reward={preview}'),'The top bar still receives the original live clock');
 }
 function foregroundTaskLifecycle(){

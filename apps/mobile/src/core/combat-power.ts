@@ -6,7 +6,7 @@ import {companionCombatContribution} from './combat-companions';
 import {effectiveStats} from './game';
 import type {ConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
 import type {ClassId,GameState} from './types';
-import {characterLevelFromXp} from './progression';
+import {characterLevelFromXp,legacyCharacterLevelFromXp} from './progression';
 
 export type CombatPowerBreakdownRow={id:'base'|'build'|'passives'|'stat_tree'|'allocation'|'companion';label:string;value:number;detail:string};
 
@@ -50,10 +50,11 @@ export function combatPowerRating(state:GameState,confirmedTree?:ConfirmedTreeEf
   const stats=effectiveStats(state,confirmedTree),player=statScore(stats,powerLevel,character.classId);
   const beforeTree=confirmedTree?statScore(effectiveStats(state),powerLevel,character.classId):player;
   const role=CLASSES.find(def=>def.id===character.classId)?.role;
-  const baseScale=earlyLevelBaseStatScale(character.level),baseHp=character.hp*baseScale,baseAttack=character.attack*baseScale,baseDefense=character.defense*baseScale;
+  const baseScale=earlyLevelBaseStatScale(character.level),baseHp=Math.ceil(character.hp*baseScale),baseAttack=character.attack*baseScale,baseDefense=character.defense*baseScale;
   const base=statScore({
     hp:baseHp,attack:baseAttack,defense:baseDefense,
-    power:Math.round(classScaledPower(character.classId,baseAttack,baseDefense,baseHp)+powerLevel*3.5),
+    // Match the derived Power term in effectiveStats; keep the rebased rating level weight separate.
+    power:Math.round(classScaledPower(character.classId,baseAttack,baseDefense,baseHp)+legacyCharacterLevelFromXp(character.xp)*2.5),
     critChance:role==='Damage'?.10:.05,critMultiplier:1.5,
     accuracy:.84,evasion:role==='Damage'?.07:.04,haste:.05,
   },powerLevel,character.classId);

@@ -95,6 +95,17 @@ for(const source of ['inventory','equipment_pouch'] as const){
   if(exact)ok(equippedDuringHunt.character!.equipmentInstanceIds?.chest===armorRecord.id&&auditCraftedGearOwnership(equippedDuringHunt).consistent,'Active hunt swaps preserve exact copy ownership');
  }
 }
+// Exact gear removed while resting must immediately reduce saved HP to the new cap.
+const restingArmor:GameState={...hunt,activity:null,character:{...hunt.character!,equipmentPouch:{capacity:30,stacks:[{itemId:armorId,quantity:1,instanceId:armorRecord.id}]}},account:{...hunt.account,craftedGearInstances:[armorRecord]}};
+const wearingArmor=executeGameCommand(restingArmor,{type:'gear_equip',args:{instanceId:armorRecord.id}},7000).state;
+const fullArmor:GameState={...wearingArmor,character:{...wearingArmor.character!,currentHp:effectiveStats(wearingArmor).hp}};
+const removedArmor=executeGameCommand(fullArmor,{type:'gear_unequip',args:{instanceId:armorRecord.id}},7000).state;
+ok(effectiveStats(removedArmor).hp<effectiveStats(fullArmor).hp,'Armor regression fixture must reduce Max HP');
+ok(removedArmor.character!.currentHp===effectiveStats(removedArmor).hp,'Exact gear removal must clamp saved current HP to the new maximum');
+ok(fullArmor.character!.currentHp===effectiveStats(fullArmor).hp,'Unequip must not mutate previous snapshot HP');
+ok(auditCraftedGearOwnership(removedArmor).consistent,'HP reconciliation must preserve exact equipment ownership');
+const reequip=executeGameCommand(removedArmor,{type:'gear_equip',args:{instanceId:armorRecord.id}},7000).state;
+ok(reequip.character!.currentHp===removedArmor.character!.currentHp,'Resting exact-copy re-equip must not create free healing');
 const equipped=equipCraftedGearInstance(tagged,record.id);
 ok(equipped.character!.equipmentInstanceIds?.[itemDef(output).slot!]===record.id&&auditCraftedGearOwnership(equipped).consistent,
  'Direct equip from Equipment Pouch must preserve exact item rarity/quality receipts');

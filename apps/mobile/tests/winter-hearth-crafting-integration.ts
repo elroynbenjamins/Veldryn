@@ -3,6 +3,7 @@
 import {claimActivity,createCharacter,newGame,previewActivityReward,stopActivity,craftRecipe} from '../src/core/game';
 import {startProcessingBatch,processingAvailability} from '../src/core/processing';
 import {normalizeSave} from '../src/core/save-normalization';
+import {queuedActivityReadiness} from '../src/core/activity-queue';
 import {totalXpAtLevel} from '../src/core/progression';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../src/core/release-flags';
 import {WINTER_HEARTH_2026_ID,WINTER_HEARTH_2026_START_MS,WINTER_HEARTH_2026_END_MS,WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID,WINTER_HEARTH_LIGHT_RECIPE_IDS,winterHearthRemainingCraftBatches,winterHearthCraftWeekEndMs} from '../src/core/winter-hearth-2026';
@@ -19,6 +20,10 @@ if(WINTER_HEARTH_GUILD_RELEASED){
     const noCopper={...state,inventory:{...state.inventory,stacks:state.inventory.stacks.filter(row=>row.itemId!=='COPPER_ORE')}};
     ok(!processingAvailability(noCopper,recipe,1,false,start).ready,'Tailoring requires Copper Ore');
    }
+   const queued={kind:'processing' as const,targetId:recipe,craftBatchCount:1};
+   ok(queuedActivityReadiness(state,queued,true,start).ready,'Seasonal queue uses the actual pre-cutoff handoff timestamp: '+skill);
+   ok(!queuedActivityReadiness(state,queued,true,end).ready,'Seasonal queue cannot reserve at the cutoff: '+skill);
+   ok(!queuedActivityReadiness(state,queued,true,WINTER_HEARTH_2026_START_MS-1).ready,'Seasonal queue cannot reserve before opening: '+skill);
    const reserved=startProcessingBatch(state,recipe,3,start);
   const batch=reserved.activity!.processing!,gold=batch.goldPerBatch;
   ok(qty(reserved,primary)===0&&qty(reserved,'DEWLEAF')===0&&qty(reserved,'WISP_DUST')===0,'Original inputs reserved exactly: '+skill);

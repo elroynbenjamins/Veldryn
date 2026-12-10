@@ -1897,6 +1897,7 @@ export function unequipGatheringTool(state:GameState,skillId:GatheringSkillId,no
 export function craftRecipe(state:GameState,recipeId:string,nowMs=Date.now(),sequence=0):GameState{
   if(!state.character)throw new Error('No character');
   if(recipeId.startsWith('BREW_'))throw new Error('Timed alchemy recipes must be started as a batch.');
+  if(recipeId.startsWith('CRAFT_NOVICE_'))throw new Error('Legacy novice equipment can no longer be crafted. Use the Equipment Workshop.');
   const r=recipeDef(recipeId);if(!r)throw new Error('Unknown recipe');
   if(isWinterHearthLightRecipe(recipeId))throw new Error('Winter Hearth Lights must be crafted as timed processing.');
   if(r.classId&&r.classId!==state.character.classId&&!r.v33SetId)throw new Error('This recipe belongs to another class');

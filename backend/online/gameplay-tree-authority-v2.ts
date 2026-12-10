@@ -1,0 +1,56 @@
+/** Trusted projection of the persisted single combat-slot Stat Tree.
+ * Shares the authored tree with the mobile display. No client command can
+ * provide nodes, effects, or an account/character identity for this path.
+ * Legacy gameplay keeps its existing simulator and reward transaction. */
+import {CLASSES} from '../../apps/mobile/src/content/classes';
+import {combinedClassCombatSkillProgress} from '../../apps/mobile/src/core/class-skills';
+import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2} from '../../apps/mobile/src/core/stat-tree-concept-v2';
+import {projectConfirmedTreeEffectsV2,type ConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
+
+export const GAMEPLAY_TREE_CAPS_V2:Readonly<Record<string,number>>=Object.freeze({"physicalDamageBps":1500,"critChanceBps":1000,"accuracyFlat":84,"evasionFlat":210,"hasteBps":1000,"defenseBps":1600,"maxHpBps":1800,"healingPowerBps":1800,"shieldStrengthBps":1500,"wardBps":600,"fireDamageBps":1500,"fireResistanceBps":1200,"iceDamageBps":1500,"iceResistanceBps":1200,"shadowDamageBps":1500,"shadowResistanceBps":1200,"arcaneDamageBps":1500,"arcaneResistanceBps":1200,"natureDamageBps":1500,"natureResistanceBps":1200,"attackFlat":100,"defenseFlat":200,"maxHpFlat":500,"healingPowerFlat":100,"damageReductionBps":800,"retaliationBps":1200,"critDamageBps":3000,"penetrationBps":2000});
+const fail=(reason:string):never=>{throw Error('choice_stats_'+reason);};
+const record=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
+export function compileGameplayTreeV2(classId:ClassId,level:number,nodes:readonly string[]):ConfirmedTreeEffectsV2{
+ if(!CLASSES.some(c=>c.id===classId)||!Number.isSafeInteger(level)||level<1||level>60||!Array.isArray(nodes)||nodes.length>statTreePointsV2(level))return fail('budget_or_class');
+ const tree=statTreeV2(classId);
+ if(new Set(nodes).size!==nodes.length||nodes.some(id=>typeof id!=='string'||!tree.byId.has(id)))return fail('node_identity');
+ if(statTreeSanitizeV2(tree,nodes,level).length!==nodes.length)return fail('disconnected_nodes');
+ const result:Record<string,number>=Object.create(null);
+ for(const {stat,amount} of statTreeTotalsV2(tree,nodes)){
+  if(!Object.hasOwn(GAMEPLAY_TREE_CAPS_V2,stat)||!Number.isSafeInteger(amount))return fail('invalid_stat');
+  result[stat]=Math.min(GAMEPLAY_TREE_CAPS_V2[stat],amount);
+ }
+ projectConfirmedTreeEffectsV2(result);
+ return Object.freeze(result);
+}
+type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
+export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameState,version:number){
+ const c=state.character;
+ if(!c)return undefined;
+ if(!Number.isSafeInteger(version)||version<1||state.account.longTermAccountScopeId!==accountId)return fail('scope');
+ const row=await rpc<unknown>('read_gameplay_tree_server_v2',{p_account_id:accountId,p_character_id:c.id,p_expected_version:version});
+ if(!record(row)||row.accountId!==accountId||row.characterId!==c.id||row.gameRevision!==version)return fail('read_scope');
+ if(row.buildRevision===null&&row.nodes===null&&row.policyVersion===null)return undefined;
+ if(!Number.isSafeInteger(row.buildRevision)||Number(row.buildRevision)<1||row.classId!==c.classId||row.policyVersion!==CONSTELLATION_POLICY_VERSION_V2)return fail('read_build');
+ // A legitimately empty combat slot has no effects. An unsupported selected
+ // slot or corrupt tree still fails closed rather than pretending it is empty.
+ if(row.nodes===null&&row.slotEmpty===true)return undefined;
+ if(!Array.isArray(row.nodes)||row.slotEmpty===true)return fail('read_build');
+ return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes)};
+}
+
+/** New encounter reservations freeze current stats. Unlike offline claims,
+ * no elapsed legacy activity interval is reinterpreted here. */
+export function encounterTreeAuthorityActiveV2(services:{statTreeAuthorityFromMs?:number},serverNow=Date.now()){
+ const from=services.statTreeAuthorityFromMs;
+ return Number.isSafeInteger(from)&&from!>0&&Number.isFinite(serverNow)&&serverNow>=from!;
+}
+export async function readEncounterTreeV2(services:{rpc:Rpc;statTreeAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow=Date.now()){
+ if(!encounterTreeAuthorityActiveV2(services,serverNow))return undefined;
+ // Only server-loaded state is accepted by callers. Older saves can lack
+ // the redundant account marker; the SQL checks the actual relational owner.
+ if(state.account.longTermAccountScopeId&&state.account.longTermAccountScopeId!==accountId)return fail('scope');
+ const scoped={...state,account:{...state.account,longTermAccountScopeId:accountId}};
+ return readGameplayTreeV2(services.rpc,accountId,scoped,version);
+}

@@ -15,6 +15,7 @@
  */
 import type {ClassId} from './types';
 
+export const CONSTELLATION_POLICY_VERSION_V2='stat-constellation-v2-20261209';
 export type StatTreeKindV2='small'|'notable'|'keystone';
 export type StatTreeEffectV2={stat:string;amount:number};
 export type StatTreeNodeV2={

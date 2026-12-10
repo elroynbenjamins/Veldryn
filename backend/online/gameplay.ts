@@ -30,6 +30,8 @@ export interface GameplayServices{
  ultraLuxeFullSetAuthority?:boolean;
  /** Coordinated 2.0 server release policy. Never derive from client payload, save, or QA status. */
  earlyStarterChoiceAuthority?:boolean;
+ /** Regional candidate only; default off until migration and balance validation. */
+ statTreeAuthorityFromMs?:number;
  /** Default-off until the receipt query, shared custody and coordinated release are verified. */
  scoutingIronwoodStoryAuthority?:boolean;
  /** Default-off until the shared save-row custody candidate passes integrated validation. */

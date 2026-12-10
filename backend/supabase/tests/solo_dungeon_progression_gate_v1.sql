@@ -2,6 +2,8 @@
 do $test$
 declare actor uuid; q uuid:=gen_random_uuid(); e uuid:=gen_random_uuid();
  v_due timestamptz; v_count integer; cue_summary jsonb;
+ q_state jsonb; q_pending jsonb; q_projection jsonb; q_reply jsonb;
+ req text:='test-solo-'||gen_random_uuid();
 begin
  select id into actor from auth.users order by created_at limit 1;
  if actor is null then raise exception 'regression_no_staging_user'; end if;
@@ -28,6 +30,31 @@ begin
    values(q,'d1-c0',2,true,'test',cue_summary,'{}',2,3);
   select next_choice_at into v_due from private.solo_dungeon_progression_gate_v1 where account_id=actor;
   if v_due<=clock_timestamp() then raise exception 'deadline_missing'; end if;
+  -- Exercise the real versioned choose RPC, not only the trigger. Its
+  -- snapshot and outbox writes precede job insertion and must roll back.
+  q_state:=jsonb_build_object('seed','test','run',jsonb_build_object('phase','awaiting_choice',
+   'currentNodeId','d1-c0','persistentState','{"visitedNodeIds":["d1-c0"]}'::jsonb));
+  q_pending:=q_state||jsonb_build_object('pending',jsonb_build_object('run',
+   jsonb_build_object('currentNodeId','d2-c0'),'resolvesAtMs',extract(epoch from clock_timestamp())*1000+1000));
+  q_projection:='{"stateVersion":3,"phase":"resolving_node"}';
+  insert into public.coop_run_access_memberships(run_id,account_id,membership_kind)
+   values(q,actor,'controller');
+  insert into public.coop_run_private_state(run_id,state_json) values(q,q_state);
+  insert into public.coop_run_client_snapshots(run_id,state_version,event_cursor,projection_json)
+   values(q,2,2,'{"stateVersion":2,"phase":"awaiting_choice"}');
+  begin
+   perform public.queue_online_qmode_node_server_v1(actor,q,2,req,repeat('a',64),q_pending,q_projection);
+   raise exception 'premature_qmode_rpc_accepted';
+  exception when raise_exception then
+   if sqlerrm<>'node_resolving' then raise; end if;
+  end;
+  if (select state_version from public.expedition_runs where id=q)<>2
+   or (select state_json from public.coop_run_private_state where run_id=q) is distinct from q_state
+   or (select state_version from public.coop_run_client_snapshots where run_id=q)<>2
+   or exists(select 1 from public.coop_outbox where run_id=q)
+   or exists(select 1 from public.coop_idempotency_receipts where caller_account_id=actor and request_id=req)
+   or exists(select 1 from public.coop_reward_entitlements where run_id=q)
+  then raise exception 'premature_rpc_side_effect'; end if;
   -- Each repeated request must fail before inserting any next job.
   for i in 1..20 loop
    begin
@@ -58,8 +85,18 @@ begin
    raise exception 'event_deadline_missing';
   end if;
   update private.solo_dungeon_progression_gate_v1 set next_choice_at=clock_timestamp()-interval '1 second' where account_id=actor;
-  insert into public.coop_due_jobs(semantic_key,job_kind,resource_id,due_at,payload)
-   values('test-solo:'||q||':allowed','qmode_node',q::text,clock_timestamp(),'{}');
+  q_pending:=jsonb_set(q_pending,'{pending,resolvesAtMs}',to_jsonb(extract(epoch from clock_timestamp())*1000+1000));
+  q_reply:=public.queue_online_qmode_node_server_v1(actor,q,2,req,repeat('a',64),q_pending,q_projection);
+  if q_reply is distinct from q_projection then raise exception 'accepted_rpc_projection_mismatch'; end if;
+  -- The exact old request is a replay even when the account is now gated.
+  update private.solo_dungeon_progression_gate_v1 set next_choice_at=clock_timestamp()+interval '30 seconds' where account_id=actor;
+  q_reply:=public.queue_online_qmode_node_server_v1(actor,q,2,req,repeat('a',64),q_pending,q_projection);
+  if q_reply is distinct from q_projection
+   or (select state_version from public.expedition_runs where id=q)<>3
+   or (select count(*) from public.coop_idempotency_receipts where caller_account_id=actor and request_id=req)<>1
+   or (select count(*) from public.coop_outbox where run_id=q)<>1
+   or (select count(*) from public.coop_due_jobs where resource_id=q::text)<>2
+  then raise exception 'idempotent_replay_mutated_rows'; end if;
   raise exception 'solo_gate_test_rollback';
  exception when others then
   if sqlerrm<>'solo_gate_test_rollback' then raise; end if;

@@ -79,7 +79,8 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
  let added=0;
  const roster=[{character:saved.state.character,skills:saved.state.skills,exploredRouteIds:saved.state.exploredRouteIds,currentRegionId:saved.state.currentRegionId,activity:saved.state.activity},...(saved.state.otherCharacters??[])];
  const missing=roster.filter(row=>!known.has(row.character.id));
- if(missing.some(row=>row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||(row.exploredRouteIds??[]).length)){
+ const legacyXp=roster.reduce((sum,row)=>sum+int(row.skills.find(s=>s.skillId==='exploration')?.xp??0),0);
+ if(missing.some(row=>row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||(row.exploredRouteIds??[]).length)||legacyXp>int(a.xp)){
   if(reconcile!=='hosted-drain'&&reconcile!=='disposable-review')return fail('historical_character_reconciliation_required');
   const table=reconcile==='hosted-drain'?'private.scouting_full_history_v1':'scouting_qa.full_history_v1';
   const used=one((await sql.query<{n:string}>('select ((select count(*) from public.scouting_assignments_v1 where account_id=$1)+(select count(*) from public.scouting_claims_v1 where account_id=$1)+(select count(*) from '+table+' where account_id=$1))::text as n',[accountId])).rows);
@@ -87,10 +88,12 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
   const preview=scoutingCutoverPreflightReview(accountId,saved.state,now);
   if(!preview.readyForCutover)return fail('legacy_drain_required:'+preview.blockers.join(','));
   const source=preview.characters.filter(row=>a.source_character_ids.includes(row.characterId));
-  if(source.length!==a.source_character_ids.length||source.reduce((sum,row)=>sum+row.explorationXp,0)!==int(a.xp)||!sameIds([...new Set(source.flatMap(row=>row.completedRouteIds))],a.credited_discovery_ids))return fail('historical_capture_drift');
+  const sourceRoutes=new Set(source.flatMap(row=>row.completedRouteIds));
+  if(source.length!==a.source_character_ids.length||source.reduce((sum,row)=>sum+row.explorationXp,0)<int(a.xp)||a.credited_discovery_ids.some(id=>!sourceRoutes.has(id)))return fail('historical_capture_drift');
   const newcomers=preview.characters.filter(row=>!a.source_character_ids.includes(row.characterId));
   if(newcomers.length!==missing.length||newcomers.some(row=>known.has(row.characterId)))return fail('historical_access_drift');
   const xp=int(preview.account.xp),level=one((await sql.query<{level:number}>('select public.scouting_skill_level_from_xp_v1($1) as level',[xp])).rows).level;
+  if(xp<int(a.xp))return fail('historical_capture_drift');
   if(level!==preview.account.level)return fail('xp_curve_drift');
   const slots=Math.max(a.retained_slots,preview.account.retainedSlots);
   one((await sql.query('update public.account_exploration_v1 set xp=$2,level=$3,credited_discovery_ids=$4,retained_slots=$5,source_character_ids=$6::uuid[],updated_at=$7 where account_id=$1 returning account_id',[accountId,xp,level,[...preview.account.creditedDiscoveryIds],slots,[...preview.account.sourceCharacterIds],date])).rows);

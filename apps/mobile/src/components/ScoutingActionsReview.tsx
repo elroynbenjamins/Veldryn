@@ -17,6 +17,8 @@ import {SCOUTING_ELITES} from '../../../../backend/src/server/exploration/scouti
 import {SCOUT_OPTIONAL_MISSIONS} from '../core/exploration-scouting-missions-review';
 import {SPECIAL_SCOUTING_MISSIONS} from '../../../../backend/src/server/exploration/scouting-special-missions-review';
 import {useGameTheme} from '../theme/ThemeContext';
+import {ZoneSceneArtwork} from './ZoneSceneArtwork';
+import {WORLD_ZONES} from '../content/world-map';
 
 // Never discard an uncertain nonce without an authoritative response.
 const queue=createScoutActionQueue(AsyncStorage,scoutingClient,randomUUID);
@@ -27,10 +29,12 @@ export function ScoutingActionsReview(props:Props){
 function ScopedActions({state,scope,snapshot,nowMs,onRefresh}:Props){
  const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_ACTION_COPY[language],missionCopy=SCOUT_MISSION_COPY[language],s=useMemo(()=>StyleSheet.create({
  root:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},body:{fontSize:12,lineHeight:17},report:{borderWidth:1,borderRadius:10,padding:10,gap:6},disabled:{opacity:.5},
+ routeHero:{borderWidth:1,borderRadius:10,padding:8,gap:6,overflow:'hidden'},panorama:{height:110,borderRadius:8,overflow:'hidden'},routeHeading:{flexDirection:'row',alignItems:'flex-start',gap:6},routeTitle:{flex:1,minWidth:0,fontSize:15,fontWeight:'800'},routeStatus:{maxWidth:'45%',fontSize:11,fontWeight:'800',textAlign:'right'},routeOptions:{gap:6},routeOption:{minHeight:58,borderWidth:1,borderRadius:8,padding:6,flexDirection:'row',alignItems:'center',gap:8},routeThumb:{width:66,height:48,borderRadius:6,overflow:'hidden'},routeOptionText:{flex:1,minWidth:0,gap:2},routeMetrics:{flexDirection:'row',flexWrap:'wrap',gap:6},routeMetric:{fontSize:12,fontWeight:'700',borderRadius:6,paddingHorizontal:7,paddingVertical:4},
  }),[]);
  const [loadAttempt,setLoadAttempt]=useState(0);
  const [ready,setReady]=useState(false),[pending,setPending]=useState<PendingScoutAction>(),[busy,setBusy]=useState(false),[error,setError]=useState(false);
  const [tab,setTab]=useState<'Routes'|'Missions'|'Reports'|'Collection'>(()=>snapshot.assignments.some(a=>a.status==='active'||a.status==='completed')?'Reports':'Routes');
+ const [showOtherRoutes,setShowOtherRoutes]=useState(false);
  const [selected,setSelected]=useState<string>(),[team,setTeam]=useState<string[]>([]),[minutes,setMinutes]=useState<ScoutingTrainingMinutes>(5);
  const active=useRef(false),flight=useRef(false);
  useEffect(()=>{
@@ -56,6 +60,8 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh}:Props){
  const mappedCount=routes.filter(r=>snapshot.account.creditedDiscoveryIds.includes(r.legacyId)).length;
  const eligibleRoutes=routes.filter(r=>scoutingAvailability(scout,r,'route')==='available'||scoutingAvailability(scout,r,'practice')==='available');
  const route=eligibleRoutes.find(r=>r.id===selected)??eligibleRoutes.find(r=>scoutingAvailability(scout,r,'route')==='available')??eligibleRoutes[0];
+ const zoneName=(id:string)=>WORLD_ZONES.find(z=>z.id===id)?.name??id;
+ const baseDuration=(seconds:number)=>seconds<60?seconds+'s':Math.floor(seconds/60)+'m '+seconds%60+'s';
  const run=async(action?:ScoutAction,resolve=false)=>{
   if(!owns||!ready||flight.current)return;
   flight.current=true;setBusy(true);setError(false);
@@ -93,7 +99,14 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh}:Props){
   {tab==='Routes'&&!trainingBusy&&!route?<Text style={[s.body,{color:C.muted}]}>{copy.unavailable}</Text>:null}
   {tab==='Routes'&&!trainingBusy&&route?<View style={s.root}>
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{copy.route}</Text>
-   <View style={s.row}>{eligibleRoutes.map(r=>button(r.name+(scout.discoveredRouteIds.includes(r.legacyId)?' · '+copy.mapped:''),()=>setSelected(r.id),busy,r.id===route.id,r.id))}</View>
+   <View style={[s.routeHero,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
+    <View style={[s.panorama,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={route.zoneId}/></View>
+    <View style={s.routeHeading}><Text style={[s.routeTitle,{color:C.text}]}>{route.name}</Text>{scout.discoveredRouteIds.includes(route.legacyId)?<Text style={[s.routeStatus,{color:C.good}]}>{copy.mapped}</Text>:null}</View>
+    <Text style={[s.body,{color:C.muted}]}>{zoneName(route.zoneId)} · Lv {route.requiredExplorationLevel}</Text>
+    {scoutingAvailability(scout,route,'route')==='available'?<View style={s.routeMetrics}><Text style={[s.routeMetric,{backgroundColor:C.panel2,color:C.text}]}>{baseDuration(route.seconds)}</Text><Text style={[s.routeMetric,{backgroundColor:C.panel2,color:C.accent}]}>+{route.xp.toLocaleString(language)} XP</Text></View>:null}
+   </View>
+   {eligibleRoutes.length>1?<Pressable accessibilityRole="button" accessibilityState={{expanded:showOtherRoutes,disabled:busy}} disabled={busy} onPress={()=>setShowOtherRoutes(v=>!v)} style={[s.button,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={{color:C.info,fontWeight:'700'}}>{copy.route} ({eligibleRoutes.length}) {showOtherRoutes?'▴':'▾'}</Text></Pressable>:null}
+   {showOtherRoutes?<View style={s.routeOptions}>{eligibleRoutes.filter(r=>r.id!==route.id).map(r=><Pressable key={r.id} accessibilityRole="button" accessibilityLabel={r.name+(scout.discoveredRouteIds.includes(r.legacyId)?' · '+copy.mapped:'')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>{setSelected(r.id);setShowOtherRoutes(false);}} style={[s.routeOption,{borderColor:C.line,backgroundColor:C.panel},busy&&s.disabled]}><View style={[s.routeThumb,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={r.zoneId}/></View><View style={s.routeOptionText}><Text style={[s.heading,{color:C.text}]}>{r.name}</Text><Text style={[s.body,{color:C.muted}]}>{zoneName(r.zoneId)} · Lv {r.requiredExplorationLevel}</Text></View>{scout.discoveredRouteIds.includes(r.legacyId)?<Text style={[s.routeStatus,{color:C.good}]}>{copy.mapped}</Text>:<Text style={{color:C.info}}>›</Text>}</Pressable>)}</View>:null}
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{copy.team}</Text>
    <View style={s.row}>{button(copy.guide,()=>setTeam([]),busy,team.length===0)}
    {available.map(id=>button(companionServerDefinition(id)?.name??id,()=>setTeam(current=>current.includes(id)?current.filter(x=>x!==id):current.length<3?[...current,id]:current),busy||team.length===3&&!team.includes(id),team.includes(id),id))}</View>

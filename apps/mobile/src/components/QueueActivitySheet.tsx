@@ -1,4 +1,4 @@
-import {useMemo,useRef,useState,type ReactNode} from 'react';
+import {useMemo,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {Keyboard,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import type {ActivityQueueGoal,GameState,QueuedActivity} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
@@ -20,17 +20,20 @@ import type {ThemeColors} from '../theme/theme';
 import {GameButton} from './GameButton';
 
 type HandoffPlan={targetId:string;goal?:ActivityQueueGoal;keepCurrentRunning?:true};
-type Props={state:GameState;entry:QueuedActivity;onClose:()=>void;onCommand?:(command:GameCommand)=>Promise<void>;onSubmit?:(entry:QueuedActivity,handoff?:HandoffPlan)=>Promise<void>;onComplete?:()=>void;onBusyChange?:(busy:boolean)=>void;sharedCraftCount?:number;startAction?:ReactNode;disabled?:boolean};
+type Props={state:GameState;entry:QueuedActivity;onClose:()=>void;onCommand?:(command:GameCommand)=>Promise<void>;onSubmit?:(entry:QueuedActivity,handoff?:HandoffPlan)=>Promise<void>;onComplete?:()=>void;onBusyChange?:(busy:boolean)=>void;sharedCraftCount?:number;startAction?:ReactNode;disabled?:boolean;sharedActionLock?:RefObject<boolean>};
 /** Batch presets for quantity crafts (materials, food, potions). Equipment and tools are never queued here. */
 export const CRAFT_QUEUE_PRESETS:readonly number[]=[25,50,100];
 /** Inline editor: the enclosing activity row owns expansion and scrolling. */
-export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onComplete,onBusyChange,sharedCraftCount,startAction,disabled=false}:Props){
+export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onComplete,onBusyChange,sharedCraftCount,startAction,disabled=false,sharedActionLock}:Props){
  const {gt,gl,language}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const craft=entry.kind==='alchemy'||entry.kind==='processing',combat=entry.kind==='combat',faith=entry.kind==='faith';
  const [amount,setAmount]=useState(craft?String(entry.craftBatchCount??50):faith?'100':'4');
  const [custom,setCustom]=useState(craft&&!CRAFT_QUEUE_PRESETS.includes(entry.craftBatchCount??50));
  const [allFaith,setAllFaith]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),busyRef=useRef(false);
+ // Start and Queue are competing writes in shared craft details. A ref is
+ // synchronous even when React has not yet rendered the disabled buttons.
+ const actionLock=sharedActionLock??busyRef;
  const shared=craft&&sharedCraftCount!==undefined;
  const current=state.activity,needsHandoff=currentActivityNeedsQueueHandoff(state);
  const canSet=!!current&&['combat','mining','woodcutting','fishing','herbalism'].includes(current.kind);
@@ -54,13 +57,13 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
  const h=count;
  const preview=valid&&!shared?(tier&&!allFaith?[`~${formatBalanceDuration(count*tier.seconds/mealSpeedFactor(state.character,'noncombat'))}`,`${f(count*tier.water)} ${gl('Holy Water')}`]:recipe&&craftPace?[`${f(count*recipe.output.quantity)} ${localizedItemName(language,recipe.output.itemId)}`,`~${formatBalanceDuration(count*craftPace.cycleSeconds)}`,`${f(count*recipe.gold)} ${gt('Gold')}`,`~${f(count*craftPace.xpPerAction)} XP`]:gathering&&node?[`~${f(h*gathering.runtimeItemsPerHour)} ${localizedItemName(language,node.itemId)}`,`~${f(h*gathering.xpPerHour)} XP`]:hunt?[`~${f(h*hunt.killsPerHour)} ${gt('Enemies defeated')}`,`~${f(h*hunt.xpPerHour)} XP`,`~${f(h*hunt.goldPerHour)} ${gt('Gold')}`]:[]):[];
  const save=async()=>{
-  if(!canSave||busyRef.current)return;busyRef.current=true;setBusy(true);onBusyChange?.(true);setError('');
+  if(!canSave||actionLock.current)return;actionLock.current=true;setBusy(true);onBusyChange?.(true);setError('');
   try{
    const handoffPlan:HandoffPlan|undefined=needsHandoff&&current?{targetId:current.targetId,...(waiting?{keepCurrentRunning:true}:{goal:currentGoal})}:undefined;
    if(onSubmit)await onSubmit(job,handoffPlan);
    else if(onCommand)await onCommand({type:'queue_add',args:{kind:entry.kind,id:entry.targetId,...(entry.combatTacticId?{tacticId:entry.combatTacticId}:{}),...(combat?{goalId:'open'}:{}),...(craft?{count}:faith?{count:job.faithPracticeCount}:{goal}),...(handoffPlan?.keepCurrentRunning?{keepCurrentRunning:true}:handoffPlan?.goal?{handoffTargetId:handoffPlan.targetId,handoffGoal:handoffPlan.goal}:{})}});
    (onComplete??onClose)();
-  }catch(e){setError(e instanceof Error?e.message:gt('Could not update the queue.'));}finally{busyRef.current=false;setBusy(false);onBusyChange?.(false);}
+  }catch(e){setError(e instanceof Error?e.message:gt('Could not update the queue.'));}finally{actionLock.current=false;setBusy(false);onBusyChange?.(false);}
  };
  const chip=(key:string,label:string,selected:boolean,press:()=>void,disabled=false)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy||disabled}} disabled={busy||disabled} onPress={press} style={[s.chip,selected&&s.selected,disabled&&s.disabled]}><Text numberOfLines={1} style={[s.chipText,selected&&s.selectedText]}>{label}</Text></Pressable>;
  const missingGold=recipe?Math.max(0,recipe.gold*count-(state.character?.gold??0)):0;

@@ -5,7 +5,7 @@ import {recentScreenText} from '../i18n/recent-screens';
 import {profileT} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {sharedText} from '../i18n/shared';
-import {useContext,useEffect,useMemo,useRef,useState} from 'react';
+import {useContext,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {ActiveProfileCharacterContext} from './ActiveProfileCharacterContext';
 import {combatPowerRating} from '../core/combat-power';
 import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -41,12 +41,21 @@ function socialErrorMessage(error:unknown,fallback:string):string{
 
 export type ChatPlayerIdentity={player_badges?:import('../core/player-badges').PlayerBadgeIdentity;id?:string;message_id?:string;account_id:string;sender_name:string;guild_tag?:string|null;guild_tag_color_id?:string|null;relationship?:FriendRelationship};
 
-export function ChatPlayerSheet({
- message,onClose,onBlocked,onRelationshipChanged,reduceMotion=false,
-}:{
+type ChatPlayerSheetProps={
  message:ChatPlayerIdentity|null;onClose:()=>void;onBlocked:(accountId:string)=>void;reduceMotion?:boolean;
  onRelationshipChanged?:(accountId:string,relationship:FriendRelationship)=>void;
-}){
+};
+/** A new viewer/target/message owns a fresh native sheet. In-flight requests
+ * from the previous identity cannot populate its profile or action state. */
+export function ChatPlayerSheet(props:ChatPlayerSheetProps){
+ const {session}=useAuthSession(),message=props.message;
+ if(!message)return null;
+ const key=JSON.stringify([session?.user.id,message.account_id,message.id,message.message_id]);
+ return <ChatPlayerSheetContent key={key} {...props}/>;
+}
+function ChatPlayerSheetContent({
+ message,onClose,onBlocked,onRelationshipChanged,reduceMotion=false,
+}:ChatPlayerSheetProps){
  const st=useSocialText(),language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackActions=width<360||fontScale>=1.25;
  const {session}=useAuthSession();
@@ -63,30 +72,36 @@ export function ChatPlayerSheet({
  type ProfileDialog={scope:string;title:string;message?:string;buttons:AlertButton[]};
  const scope=JSON.stringify([session?.user.id,message?.account_id,message?.id,message?.message_id]);
  const scopeRef=useRef(scope);scopeRef.current=scope;
+ const mounted=useRef(true),actionLock=useRef(false),heroLock=useRef(false);
+ useLayoutEffect(()=>{mounted.current=true;return()=>{mounted.current=false;profileRequest.current++;};},[]);
+ const currentScope=()=>mounted.current&&scopeRef.current===scope;
+ function beginAction(){if(!currentScope()||actionLock.current)return false;actionLock.current=true;setBusy(true);return true;}
+ function endAction(){actionLock.current=false;if(currentScope())setBusy(false);}
  const [pendingDialog,setPendingDialog]=useState<ProfileDialog|null>(null);
  const dialogRef=useRef<ProfileDialog|null>(null);
  const dialog=pendingDialog?.scope===scope?pendingDialog:null;
  useEffect(()=>{dialogRef.current=null;setPendingDialog(null)},[scope]);
  function showAlert(title:string,message?:string,buttons?:AlertButton[]){
-  if(scopeRef.current!==scope)return;
+  if(!currentScope())return;
   const next={scope,title,message,buttons:buttons?.length?buttons:[{text:sharedText(language,'OK')}]};
   dialogRef.current=next;setPendingDialog(next);
  }
  function dismissDialog(){dialogRef.current=null;setPendingDialog(null);}
  function pressDialog(current:ProfileDialog,index:number){
-  if(dialogRef.current!==current||scopeRef.current!==current.scope)return;
+  if(!currentScope()||actionLock.current||dialogRef.current!==current||scopeRef.current!==current.scope)return;
   const button=current.buttons[index];if(!button)return;
   dismissDialog();button.onPress?.();
  }
- function closeSheet(){if(busy)return;if(dialog){dismissDialog();return;}onClose();}
+ function closeSheet(){if(actionLock.current)return;if(dialog){dismissDialog();return;}onClose();}
 
  const isSelf=!!session?.user.id&&!!message&&message.account_id===session.user.id;
  // A self inspection follows gameplay; other viewers still land on the public featured hero.
  const selfCharacterId=isSelf&&ACCOUNT_SOCIAL_IDENTITY_RELEASED?activeCharacter?.id:undefined;
- const setRelationshipAndNotify=(next:{relationship:FriendRelationship;requestId?:string})=>{setRelationship(next);if(message)onRelationshipChanged?.(message.account_id,next.relationship);};
+ const setRelationshipAndNotify=(next:{relationship:FriendRelationship;requestId?:string})=>{if(!currentScope())return;setRelationship(next);if(message)onRelationshipChanged?.(message.account_id,next.relationship);};
  function loadProfile(){setProfileRetry(previous=>previous+1);}
  async function chooseCharacter(characterId:string){
-  if(!message||!profile||heroLoading||characterId===profile.character.id)return;
+  if(!currentScope()||!message||!profile||heroLock.current||characterId===profile.character.id)return;
+  heroLock.current=true;
   const account=message.account_id,request=++profileRequest.current;
   setHeroLoading(true);setHeroError('');
   try{
@@ -97,26 +112,28 @@ export function ChatPlayerSheet({
   }catch{
    if(profileRequest.current===request)setHeroError('Unable to load this character profile.');
   }finally{
-   if(profileRequest.current===request)setHeroLoading(false);
+   if(profileRequest.current===request&&currentScope()){heroLock.current=false;setHeroLoading(false);}
   }
  }
  async function loadRelationship(){
   if(!message||isSelf){setRelationship({relationship:'none'});setRelationshipError('');return;}
+  if(!currentScope())return;
   setRelationshipLoading(true);setRelationshipError('');
   try{setRelationshipAndNotify(await friendRelationshipState(message.account_id))}
-  catch(error){setRelationship({relationship:message.relationship??'none'});setRelationshipError(socialErrorMessage(error,st("Friend status could not refresh.")))}
-  finally{setRelationshipLoading(false)}
+  catch(error){if(currentScope()){setRelationship({relationship:message.relationship??'none'});setRelationshipError(socialErrorMessage(error,st("Friend status could not refresh.")))}}
+  finally{if(currentScope())setRelationshipLoading(false)}
  }
  async function loadInviteCapabilities(){
   if(!message||isSelf){setInviteCapabilities(null);setInviteError('');return;}
+  if(!currentScope())return;
   setInviteLoading(true);setInviteError('');
-  try{setInviteCapabilities(await socialInviteCapabilities(message.account_id))}
-  catch(error){setInviteCapabilities(null);setInviteError(socialErrorMessage(error,st("Invitation actions are unavailable.")))}
-  finally{setInviteLoading(false)}
+  try{const next=await socialInviteCapabilities(message.account_id);if(currentScope())setInviteCapabilities(next)}
+  catch(error){if(currentScope()){setInviteCapabilities(null);setInviteError(socialErrorMessage(error,st("Invitation actions are unavailable.")))}}
+  finally{if(currentScope())setInviteLoading(false)}
  }
  useEffect(()=>{
   const request=++profileRequest.current;
-  setHeroLoading(false);setHeroError('');setProfile(null);setFeaturedCharacterId('');setCombatPower(undefined);setUnavailable(false);setLoadError('');
+  heroLock.current=false;setHeroLoading(false);setHeroError('');setProfile(null);setFeaturedCharacterId('');setCombatPower(undefined);setUnavailable(false);setLoadError('');
   if(!message){setLoading(false);return;}
   const account=message.account_id;
   setLoading(true);
@@ -152,9 +169,9 @@ export function ChatPlayerSheet({
   if(message.account_id===session?.user.id){setRelationship({relationship:'none'});setRelationshipError('');setInviteCapabilities(null);setInviteError('');}
   else{
    setRelationshipLoading(true);setRelationshipError('');
-   void friendRelationshipState(message.account_id).then(next=>{if(active){setRelationship(next);onRelationshipChanged?.(message.account_id,next.relationship)}}).catch(error=>{if(active){setRelationship({relationship:message.relationship??'none'});setRelationshipError(socialErrorMessage(error,st("Friend status could not refresh.")))}}).finally(()=>{if(active)setRelationshipLoading(false)});
+   void friendRelationshipState(message.account_id).then(next=>{if(active&&currentScope()){setRelationship(next);onRelationshipChanged?.(message.account_id,next.relationship)}}).catch(error=>{if(active&&currentScope()){setRelationship({relationship:message.relationship??'none'});setRelationshipError(socialErrorMessage(error,st("Friend status could not refresh.")))}}).finally(()=>{if(active&&currentScope())setRelationshipLoading(false)});
    setInviteLoading(true);setInviteError('');
-   void socialInviteCapabilities(message.account_id).then(next=>{if(active)setInviteCapabilities(next)}).catch(error=>{if(active){setInviteCapabilities(null);setInviteError(socialErrorMessage(error,st("Invitation actions are unavailable.")))}}).finally(()=>{if(active)setInviteLoading(false)});
+   void socialInviteCapabilities(message.account_id).then(next=>{if(active&&currentScope())setInviteCapabilities(next)}).catch(error=>{if(active&&currentScope()){setInviteCapabilities(null);setInviteError(socialErrorMessage(error,st("Invitation actions are unavailable.")))}}).finally(()=>{if(active&&currentScope())setInviteLoading(false)});
   }
   return()=>{active=false};
  },[message?.id,message?.account_id,session?.user.id]);
@@ -162,17 +179,17 @@ export function ChatPlayerSheet({
  if(!message)return null;
  const target=message;
 
- async function runRelationship(action:()=>Promise<void>){if(busy)return;setBusy(true);try{await action()}catch(error){showAlert(st("Friends"),socialErrorMessage(error,st("Unable to update this friendship.")))}finally{setBusy(false)}}
+ async function runRelationship(action:()=>Promise<void>){if(!beginAction())return;try{await action()}catch(error){showAlert(st("Friends"),socialErrorMessage(error,st("Unable to update this friendship.")))}finally{endAction()}}
  async function addFriend(){await runRelationship(async()=>{const result=await sendFriendRequest(target.account_id);if(result==='sent'||result==='already_pending')setRelationshipAndNotify({relationship:'outgoing_pending'});else if(result==='already_friends')setRelationshipAndNotify({relationship:'friend'});else await loadRelationship();});}
  function confirmRemoveFriend(){showAlert(st('Remove {name}?',{name:target.sender_name}),st("They will be removed from your Friends list. You can send a new request later."),[{text:st("Cancel"),style:'cancel'},{text:st("Remove friend"),style:'destructive',onPress:()=>void runRelationship(async()=>{await removeFriend(target.account_id);setRelationshipAndNotify({relationship:'none'});})}]);}
  async function cancelRequest(){if(!relationship.requestId){await loadRelationship();return;}await runRelationship(async()=>{await cancelFriendRequest(relationship.requestId!);setRelationshipAndNotify({relationship:'none'});});}
  async function acceptRequest(){if(!relationship.requestId){await loadRelationship();return;}await runRelationship(async()=>{await respondFriendRequest(relationship.requestId!,true);setRelationshipAndNotify({relationship:'friend'});});}
  async function declineRequest(){if(!relationship.requestId){await loadRelationship();return;}await runRelationship(async()=>{await respondFriendRequest(relationship.requestId!,false);setRelationshipAndNotify({relationship:'none'});});}
- function confirmBlock(){showAlert(st('Block {name}?',{name:target.sender_name}),st("Their messages will be hidden and they will be removed from your social lists."),[{text:st("Cancel"),style:'cancel'},{text:st("Block"),style:'destructive',onPress:async()=>{setBusy(true);try{await setPlayerBlocked(target.account_id,true);refreshChatFeedsAfterBlock(session?.user.id??'',target.account_id,true);if(scopeRef.current===scope){setRelationshipAndNotify({relationship:'none'});onBlocked(target.account_id);onClose();}}catch(error){showAlert(st("Block player"),socialErrorMessage(error,st("Unable to block player.")));}finally{setBusy(false)}}}]);}
- async function submitReport(reason:SocialReportReason){if(busy)return;setBusy(true);try{const result=await reportSocialPlayer(target.account_id,reason,reason==='harassment_spam'?target.message_id:undefined);showAlert(st("Report player"),result==='already_reported'?st("You already submitted this report recently."):st("Report submitted for review. Blocking is separate and remains your choice."))}catch(error){showAlert(st("Report player"),socialErrorMessage(error,st("Unable to submit this report.")))}finally{setBusy(false)}}
+ function confirmBlock(){showAlert(st('Block {name}?',{name:target.sender_name}),st("Their messages will be hidden and they will be removed from your social lists."),[{text:st("Cancel"),style:'cancel'},{text:st("Block"),style:'destructive',onPress:async()=>{if(!beginAction())return;try{await setPlayerBlocked(target.account_id,true);refreshChatFeedsAfterBlock(session?.user.id??'',target.account_id,true);if(currentScope()){setRelationshipAndNotify({relationship:'none'});onBlocked(target.account_id);onClose();}}catch(error){showAlert(st("Block player"),socialErrorMessage(error,st("Unable to block player.")));}finally{endAction()}}}]);}
+ async function submitReport(reason:SocialReportReason){if(!beginAction())return;try{const result=await reportSocialPlayer(target.account_id,reason,reason==='harassment_spam'?target.message_id:undefined);showAlert(st("Report player"),result==='already_reported'?st("You already submitted this report recently."):st("Report submitted for review. Blocking is separate and remains your choice."))}catch(error){showAlert(st("Report player"),socialErrorMessage(error,st("Unable to submit this report.")))}finally{endAction()}}
  function reportPlayer(){showAlert(st('Report {name}',{name:target.sender_name}),st("Choose what needs review."),[{text:st("Cancel"),style:'cancel'},{text:st("Name / profile"),onPress:()=>void submitReport('identity')},{text:st("Harassment / spam"),style:'destructive',onPress:()=>void submitReport('harassment_spam')}]);}
- async function inviteToParty(){if(busy)return;setBusy(true);try{const result=await sendPartyInvitation(target.account_id);showAlert(st("Party invitation"),result.status==='already_pending'?st("A Party invitation is already pending."):st("Party invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){showAlert(st("Party invitation"),socialErrorMessage(error,st("Unable to send Party invitation.")))}finally{setBusy(false)}}
- async function inviteToGuild(){if(busy)return;setBusy(true);try{const result=await sendGuildInvitation(target.account_id);showAlert(st("Guild invitation"),result.status==='already_pending'?st("A Guild invitation is already pending."):st("Guild invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){showAlert(st("Guild invitation"),socialErrorMessage(error,st("Unable to send Guild invitation.")))}finally{setBusy(false)}}
+ async function inviteToParty(){if(!beginAction())return;try{const result=await sendPartyInvitation(target.account_id);showAlert(st("Party invitation"),result.status==='already_pending'?st("A Party invitation is already pending."):st("Party invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){showAlert(st("Party invitation"),socialErrorMessage(error,st("Unable to send Party invitation.")))}finally{endAction()}}
+ async function inviteToGuild(){if(!beginAction())return;try{const result=await sendGuildInvitation(target.account_id);showAlert(st("Guild invitation"),result.status==='already_pending'?st("A Guild invitation is already pending."):st("Guild invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){showAlert(st("Guild invitation"),socialErrorMessage(error,st("Unable to send Guild invitation.")))}finally{endAction()}}
 
  const achievementEntries=profile?.achievementShowcaseIds.map(id=>{const prestige=profileAchievementPrestige(id);return {key:id,label:profileAchievementLabel(id),prestige:prestige.tone,badge:prestige.badge}})??[];
  const recordPrestige=profileRecordPrestige();

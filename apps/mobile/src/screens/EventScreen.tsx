@@ -79,10 +79,27 @@ function EventContent({state,onChange,onCommand,onRefreshExchange,exchangeGamepl
  const changeTab=(next:Tab)=>{setTab(next);scroll.current?.scrollTo({y:0,animated:false})};
  const latest=useRef({state,onChange});latest.current={state,onChange};
  const characterId=state.character?.id;
- useEffect(()=>{if(onCommand||!onlineConfigured)return;let live=true,reading=false;const refresh=async()=>{if(reading||AppState.currentState==='background')return;reading=true;try{const runtime=await fetchActiveEventRuntime();const current=latest.current;if(live&&current.state.character?.id===characterId&&JSON.stringify(runtime)!==JSON.stringify(current.state.account.liveEvent))await current.onChange({...current.state,account:{...current.state.account,liveEvent:runtime}})}catch{/* retain the last runtime */}finally{reading=false}};void refresh();const sub=AppState.addEventListener('change',status=>{if(status==='active')void refresh()});const timer=setInterval(()=>void refresh(),60_000);return()=>{live=false;sub.remove();clearInterval(timer)}},[Boolean(onCommand),characterId]);
+ useEffect(()=>{
+  if(onCommand||!onlineConfigured)return;
+  let live=true,reading=false,foreground=AppState.currentState==='active'||AppState.currentState===null;
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const clear=()=>{if(timer!==undefined){clearTimeout(timer);timer=undefined;}};
+  const active=()=>live&&foreground&&(AppState.currentState==='active'||AppState.currentState===null);
+  const refresh=async()=>{
+   if(!active()||reading)return;
+   clear();reading=true;
+   try{
+    const runtime=await fetchActiveEventRuntime();const current=latest.current;
+    if(active()&&current.state.character?.id===characterId&&JSON.stringify(runtime)!==JSON.stringify(current.state.account.liveEvent))await current.onChange({...current.state,account:{...current.state.account,liveEvent:runtime}});
+   }catch{/* retain the last runtime */}finally{reading=false;if(active())timer=setTimeout(()=>void refresh(),60_000);}
+  };
+  if(foreground)void refresh();
+  const sub=AppState.addEventListener('change',status=>{const resumed=!foreground&&status==='active';foreground=status==='active';if(!foreground)clear();else if(resumed)void refresh();});
+  return()=>{live=false;clear();sub.remove();};
+ },[Boolean(onCommand),characterId]);
  useEffect(()=>{
   if(!authoritativeGuildPve||tab!=='Overview'||event?.phase!=='active'||!event.definition.objectives.some(row=>row.source==='boss')){setGuildBoss(undefined);setGuildBossLoading(false);setGuildBossError(false);return;}
-  let live=true,reading=false;const eventId=event.definition.id;setGuildBoss(undefined);const refresh=async()=>{if(reading||AppState.currentState==='background')return;reading=true;setGuildBossLoading(true);setGuildBossError(false);try{const rows=await guildPveBoard();if(live)setGuildBoss(rows.find(row=>row.kind==='event'&&row.eventId===eventId)??null)}catch{if(live){setGuildBoss(null);setGuildBossError(true)}}finally{reading=false;if(live)setGuildBossLoading(false)}};void refresh();const sub=AppState.addEventListener('change',status=>{if(status==='active')void refresh()});return()=>{live=false;sub.remove()};
+  let live=true,reading=false;const eventId=event.definition.id;setGuildBoss(undefined);const refresh=async()=>{if(reading||(AppState.currentState!=='active'&&AppState.currentState!==null))return;reading=true;setGuildBossLoading(true);setGuildBossError(false);try{const rows=await guildPveBoard();if(live)setGuildBoss(rows.find(row=>row.kind==='event'&&row.eventId===eventId)??null)}catch{if(live){setGuildBoss(null);setGuildBossError(true)}}finally{reading=false;if(live)setGuildBossLoading(false)}};void refresh();const sub=AppState.addEventListener('change',status=>{if(status==='active')void refresh()});return()=>{live=false;sub.remove()};
  },[authoritativeGuildPve,event?.definition.id,event?.phase,tab,characterId]);
  const act=async(message:string,local:()=>GameState,command:GameCommand,pendingId:string=command.type)=>{if(busy.current)return;busy.current=true;setPendingAction(pendingId);setNotice('');try{if(onCommand){if(!await onCommand(command))throw new Error(command.type==='event_reward'?eventRewardText(language,'Reward could not be confirmed. Please retry.') :localizeGameplay(language,'Action could not be confirmed. Please retry.'));}else await onChange(local());setTone('success');setNotice(localizeGameplay(language,message));}catch(error){setTone('error');setNotice(playerFacingGameplayError(error instanceof Error?error.message:localizeGameplay(language,'Action could not be completed.')));}finally{busy.current=false;setPendingAction(null);}};
  if(previewDefinition&&preview&&now<preview.expiresAtMs){

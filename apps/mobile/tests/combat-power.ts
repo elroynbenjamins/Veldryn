@@ -1,4 +1,4 @@
-import {createCharacter,newGame,effectiveStats,startCombat,claimActivity,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection} from '../src/core/game';
+import {createCharacter,newGame,effectiveStats,startCombat,claimActivity,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,eatFood,soloHuntEffectiveStats} from '../src/core/game';
 import {combatPowerRating,MAX_COMPANION_COMBAT_POWER_SHARE,redistributeCompanionCombatPower} from '../src/core/combat-power';
 import {unlockCombatCompanion,equipCombatCompanion} from '../src/core/combat-companions';
 import {equal,ok} from './account-test-helpers';
@@ -101,3 +101,11 @@ let foreignRejected=false;
 try{soloHuntTreeEffectsV2({...frozen,character:{...frozen.character!,id:'foreign'}})}catch{foreignRejected=true}
 ok(foreignRejected,'reject a frozen allocation belonging to another character');
 console.log('PASS frozen solo hunt effects, live/AFK parity, legacy cutover and revision isolation');
+
+const hungry={...frozen,character:{...frozen.character!,currentHp:effectiveStats(frozen).hp},inventory:{...frozen.inventory,stacks:[{itemId:'TRAVEL_RATION',quantity:1}]}};
+const fed=eatFood(hungry,'TRAVEL_RATION');
+ok(fed.character!.currentHp>effectiveStats(frozen).hp,'food can restore tree-granted HP');
+ok(fed.character!.currentHp<=soloHuntEffectiveStats(fed).hp,'food respects projected max HP');
+const penetrationOnly=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',{...soloContext,projection:{...soloContext.projection,effects:{penetrationBps:2000}}});
+ok(activeCombatRuntimeProjection(penetrationOnly)!.killCycleSeconds<=activeCombatRuntimeProjection(baseHunt)!.killCycleSeconds,'tree penetration cannot slow the same hunt');
+console.log('PASS solo tree health cap and incremental penetration');

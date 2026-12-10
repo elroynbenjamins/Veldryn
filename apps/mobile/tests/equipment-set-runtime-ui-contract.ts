@@ -27,7 +27,7 @@ ok(game.includes('1.5+setStats.critDamage'),'Crit Damage set bonuses must affect
 ok(game.includes('.84+setStats.accuracy'),'Accuracy set bonuses must affect live stats');
 ok(game.includes('baseEvasion+setStats.evasion'),'Evasion set bonuses must affect live stats');
 ok(game.includes('.05+setStats.haste'),'Haste set bonuses must affect live stats');
-ok(game.includes('regionalSecondaryExchange(stats,m,baseCritChance)')&&game.includes('secondary.playerOutputMultiplier*setCombat.penetrationMultiplier'),'Haste/Accuracy/Crit/Penetration set output must reach trusted regional combat simulation');
+ok(game.includes('regionalSecondaryExchange(stats,m,baseCritChance)')&&game.includes('secondary.playerOutputMultiplier*penetrationMultiplier')&&game.includes('penetrationMultiplier=setCombat.penetrationMultiplier+treePenetration'),'Haste/Accuracy/Crit/Penetration set output must reach trusted regional combat simulation');
 ok(game.includes('secondary.incomingPressureMultiplier')&&(game.includes('1-setCombat.stats.ward')||game.includes('1-stats.ward')&&game.includes('ward:confirmedTree?Math.max(0,Math.min(1,1-(1-setStats.ward)*(1-mastery.ward)+tree.ward)):1-(1-setStats.ward)*(1-mastery.ward)')),'Ward/Evasion set mitigation must reach trusted regional combat simulation without double counting Evasion');
 ok(!game.includes('setCombat.recoveryMultiplier')&&game.includes('OUT_OF_COMBAT_REGEN_FRACTION=.02'),'Passive recovery is fixed and independent of potency; combat stat math remains separate');
 

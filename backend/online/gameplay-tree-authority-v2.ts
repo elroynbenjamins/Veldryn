@@ -7,7 +7,8 @@ import {combinedClassCombatSkillProgress} from '../../apps/mobile/src/core/class
 import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2} from '../../apps/mobile/src/core/stat-tree-concept-v2';
 import {projectConfirmedTreeEffectsV2,type ConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
-import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from '../src/server/combat/v2/choice-loadout-skills-review';
+import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from '../src/server/combat/skill-selection-contract';
+import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
 import {validateBuildV2} from '../src/server/combat/v2/build-contract';
 import {CLASS_NAMES_V2,serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
@@ -107,7 +108,11 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
  if(!Array.isArray(row.nodes)||row.slotEmpty===true)return fail('read_build');
  let skills:LoadoutSkillsV2|undefined;
  if(includeSkills){
+  // Skill unlock authority is the relational character level, and the
+  // combat snapshot uses the XP-derived level. Require them to agree.
+  // Do not silently rebase one side of the validated selection.
   if(!Object.hasOwn(row,'skills')||!Number.isSafeInteger(row.characterLevel)||row.characterLevel!==c.level)return fail('skill_read_scope');
+  if(!Number.isSafeInteger(c.xp)||c.xp<0||characterLevelFromXp(c.xp)!==c.level)return fail('skill_character_level_mismatch');
   if(row.skills!==null)skills=compileGameplaySkillSelectionV2(c.classId,c.level,row.skills);
  }
  return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes),...(skills?{skills}: {})};

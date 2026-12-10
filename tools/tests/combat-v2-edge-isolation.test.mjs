@@ -16,8 +16,8 @@ const unrelated='/repo/backend/online/coop.ts';
 assert.equal(resolve({path:'./v2/resource-runtime',importer:unrelated}),undefined,
  'Unrelated modules must not be silently rewritten');
 assert.equal(resolve({path:'./calculation',importer:engine}),undefined);
+assert.equal(resolve({path:'../src/server/combat/skill-selection-contract',importer:'/repo/backend/online/gameplay-tree-authority-v2.ts'}),undefined,'pure structural parser may be shared; compiler stays blocked');
 for(const [path,exportName] of [
- ['choice-loadout-skills-review','parseLoadoutSkillsV2'],
  ['build-contract','validateBuildV2'],
  ['skill-catalog','serverBuildCatalogV2'],
  ['skill-effects','compileServerSkillBuildV2'],

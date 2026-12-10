@@ -6,6 +6,7 @@ import {REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PR
 import {createHash,randomUUID} from 'node:crypto';
 import {executeGameCommand} from '../../../apps/mobile/src/core/game-commands';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
+import {characterTotalXpAtLevel,characterLevelFromXp} from '../../../apps/mobile/src/core/progression';
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
 import {compileGameplayTreeV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import type {GameplayServices} from '../gameplay';
@@ -218,6 +219,15 @@ async function main(){
  const skillRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,regionalSkillTreeAuthorityFromMs:1});
  selectedSkills={specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:heartseeker',variantId:'v2:skill:wayfinder:heartseeker:execution'}],talentRanks:{},signaturePassiveIds:[]};
  const selectedRequest={requestId:'regional-skills-01',characterId:state.character!.id,encounterId:'REGCOM_SUN_006_STANDARD'};
+ // Earlier legacy tests deliberately use an inconsistent pre-rebase fixture.
+ // Reject it for skill selection; then supply a consistent earned-XP snapshot.
+ const savedCharacter=state.character!;
+ const beforeRejected=reservations.size;
+ state={...state,character:{...savedCharacter,level:45,xp:characterTotalXpAtLevel(44)}};
+ await assert.rejects(skillRuntime.start('account-1',selectedRequest),/choice_stats_skill_character_level_mismatch/);
+ assert.equal(reservations.size,beforeRejected,'stale level cannot reserve a skill encounter');
+ state={...state,character:{...savedCharacter,level:45,xp:characterTotalXpAtLevel(45)}};
+ assert.equal(characterLevelFromXp(state.character!.xp),state.character!.level);
  const selectedStart=await skillRuntime.start('account-1',selectedRequest);
  const selectedPlayer=reservations.get(selectedStart.receiptId).player;
  assert.equal(selectedPlayer.regionalSkillTreeVersion,'regional-skills-v2-20261210');

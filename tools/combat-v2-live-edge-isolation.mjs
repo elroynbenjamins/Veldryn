@@ -36,13 +36,11 @@ const DISABLED='throw Error("combat_v2_not_available_in_live_edge_bundle");';
 // Only these two reviewed online adapters may reference the private compiler.
 // Real implementations stay available to Node tests, not the live bundle.
 const ONLINE_COMPILER_SHIMS=new Map([
- ['../src/server/combat/v2/choice-loadout-skills-review','legacy-blocked-skill-selection'],
  ['../src/server/combat/v2/build-contract','legacy-blocked-skill-validation'],
  ['../src/server/combat/v2/skill-catalog','legacy-blocked-skill-catalog'],
  ['../src/server/combat/v2/skill-effects','legacy-blocked-skill-compiler'],
 ]);
 const ONLINE_COMPILER_NEUTRAL=new Map([
- ['legacy-blocked-skill-selection',`export function parseLoadoutSkillsV2(){ ${DISABLED} }`],
  ['legacy-blocked-skill-validation',`export function validateBuildV2(){ ${DISABLED} }`],
  ['legacy-blocked-skill-catalog',`export const CLASS_NAMES_V2=Object.freeze({}); export function serverBuildCatalogV2(){ ${DISABLED} }`],
  ['legacy-blocked-skill-compiler',`export function compileServerSkillBuildV2(){ ${DISABLED} }`],

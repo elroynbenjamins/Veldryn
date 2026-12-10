@@ -309,6 +309,7 @@ jobs:
       - name: Install mobile dependencies for shared UI theme types in online contracts
         run: pnpm --dir apps/mobile install --frozen-lockfile
       - name: Compile isolated online contracts
+        id: compile_online
         run: pnpm --dir backend exec tsc -p tsconfig.online.json
       - name: Reject build spoofing and verify disabled transport
         run: node backend/dist/online/backend/online/tests/combat-v2-build-auth-boundary.js
@@ -317,6 +318,7 @@ jobs:
           node backend/dist/online/backend/online/tests/gameplay.js
           node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
       - name: Validate shared compact combat core
+        if: ${{ !cancelled() && steps.compile_online.outcome == 'success' }}
         run: node tools/run-mobile-tests.mjs combat-power
 
   legacy_edge_isolation:

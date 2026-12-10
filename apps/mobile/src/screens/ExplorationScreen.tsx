@@ -12,6 +12,7 @@ import {progressWithinLevel} from '../core/progression';
 import {formatGameNumber} from '../core/number-format';
 import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
+import {ZoneSceneArtwork} from '../components/ZoneSceneArtwork';
 import {spacing,typography,radii,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
@@ -114,7 +115,6 @@ function ExplorationHeader({level,progress,ratio,gatheringPercent,scoutPercent,d
 
 function RoutesTab({currentRoutes,otherRoutes,regionId,scoutSpeed,onSelect,s,C,p,t}:{currentRoutes:RouteView[];otherRoutes:RouteView[];regionId:string;scoutSpeed:number;onSelect:(id:string)=>void;s:ReturnType<typeof makeStyles>;C:ThemeColors;p:Function;t:Function}){
  const [showOther,setShowOther]=useState(false);
- const region=WORLD_ZONES.find(z=>z.id===regionId);
  const mapped=currentRoutes.filter(r=>r.discovered).length;
  return <>
   <View style={s.sectionRow}>
@@ -122,7 +122,7 @@ function RoutesTab({currentRoutes,otherRoutes,regionId,scoutSpeed,onSelect,s,C,p
    <Text style={s.sectionProgress}>{mapped}/{currentRoutes.length} {t('MAPPED')}</Text>
   </View>
   {!currentRoutes.length?<Text style={s.bodyMuted}>{p('No scouting surveys are available in this region yet.')}</Text>:null}
-  {currentRoutes.map(route=><RouteCard key={route.id} route={route} scoutSpeed={scoutSpeed} onSelect={onSelect} s={s} C={C} p={p} t={t}/>)}
+  {currentRoutes.map(route=><RouteCard key={route.id} featured route={route} scoutSpeed={scoutSpeed} onSelect={onSelect} s={s} C={C} p={p} t={t}/>)}
 
   {otherRoutes.length>0&&<Pressable onPress={()=>setShowOther(v=>!v)} accessibilityRole="button" style={s.disclosureRow}>
    <Text style={s.disclosureLabel}>{showOther?p('Hide other regions'):p('View other regions')} ({otherRoutes.length})</Text>
@@ -132,21 +132,28 @@ function RoutesTab({currentRoutes,otherRoutes,regionId,scoutSpeed,onSelect,s,C,p
  </>;
 }
 
-function RouteCard({route,scoutSpeed,onSelect,s,C,p,t}:{route:RouteView;scoutSpeed:number;onSelect:(id:string)=>void;s:ReturnType<typeof makeStyles>;C:ThemeColors;p:Function;t:Function}){
+function RouteCard({route,featured=false,scoutSpeed,onSelect,s,C,p,t}:{route:RouteView;featured?:boolean;scoutSpeed:number;onSelect:(id:string)=>void;s:ReturnType<typeof makeStyles>;C:ThemeColors;p:Function;t:Function}){
  const statusColor=route.discovered?C.special:route.ready?C.good:C.warning;
  const interactive=route.ready||route.discovered;
  return <Pressable onPress={interactive?()=>onSelect(route.id):undefined} disabled={!interactive} accessibilityRole="button" accessibilityLabel={`${route.name}, ${route.statusLabel}`} accessibilityState={{disabled:!interactive}} style={({pressed})=>[s.routeCard,route.ready&&s.routeCardReady,pressed&&interactive&&s.routeCardPressed]}>
+  {featured?<View style={s.routePanorama}><ZoneSceneArtwork regionId={route.zoneId}/></View>:null}
+  <View style={featured?s.routeContent:s.routeCompact}>
+  {!featured?<View style={s.routeThumbnail}><ZoneSceneArtwork regionId={route.zoneId} muted={!interactive}/></View>:null}
+  <View style={s.routeContent}>
   <View style={s.routeTop}>
    <View style={s.routeNameCol}>
     <Text style={s.routeName}>{route.name}</Text>
    </View>
    <Text style={[s.routeTag,{color:statusColor}]}>{route.statusLabel}</Text>
   </View>
-  <Text style={s.routeMeta}>{WORLD_ZONES.find(z=>z.id===route.zoneId)?.name??route.zoneId} · {Math.round(route.seconds/scoutSpeed)}s · +{route.xp} {p('XP')} · {p('Exp Lv')} {route.requiredExplorationLevel}</Text>
+  <Text style={s.routeArea}>{WORLD_ZONES.find(z=>z.id===route.zoneId)?.name??route.zoneId} · {p('Exp Lv')} {route.requiredExplorationLevel}</Text>
+  <View style={s.routeMetrics}><Text style={s.routeMetric}>{formatSeconds(Math.round(route.seconds/scoutSpeed))}</Text><Text style={[s.routeMetric,{color:C.accent}]}>+{route.xp} {p('XP')}</Text></View>
   {route.prerequisiteName?<Text style={s.routePrereq}>{p('First map')} {route.prerequisiteName}</Text>:null}
   {route.unlockMonsterId?<Text style={s.routeReward}>{route.discovered?t('Encounter revealed'):t('Reveals a regional encounter')}</Text>:null}
   {route.unlockZoneId?<Text style={s.routeReward}>{route.discovered?p('Route discovered to'):p('Discovers the route to')} {WORLD_ZONES.find(z=>z.id===route.unlockZoneId)?.name??route.unlockZoneId}</Text>:null}
-  {interactive&&<View style={s.routeAction}><Text style={[s.routeActionLabel,{color:C.info}]}>{route.discovered?p('Scout again'):p('Scout route')} ›</Text></View>}
+  {interactive&&<View style={[s.routeAction,featured&&s.routeActionFeatured]}><Text style={[s.routeActionLabel,{color:C.info}]}>{route.discovered?p('Scout again'):p('Scout route')} ›</Text></View>}
+  </View>
+  </View>
  </Pressable>;
 }
 
@@ -156,6 +163,7 @@ function RouteDispatchPanel({route,scoutSpeed,level,onDispatch,onBack,s,C,p,t}:{
   <Pressable onPress={onBack} accessibilityRole="button" style={s.backInline}><Text style={s.backArrowInline}>‹</Text><Text style={s.backLabelInline}>{p('Routes')}</Text></Pressable>
 
   <Panel>
+   <View style={s.routePanorama}><ZoneSceneArtwork regionId={route.zoneId}/></View>
    <Text style={s.dispatchEyebrow}>{route.discovered?p('PRACTICE SCOUT'):p('DISCOVERY SCOUT')}</Text>
    <Text style={s.dispatchName}>{route.name}</Text>
    <Text style={s.routeMeta}>{WORLD_ZONES.find(z=>z.id===route.zoneId)?.name??route.zoneId} · {p('Exp Lv')} {route.requiredExplorationLevel}</Text>
@@ -288,18 +296,25 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
 
  bodyMuted:{...typography.caption,color:C.muted},
 
- routeCard:{padding:spacing.sm,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel,gap:4},
+ routeCard:{padding:spacing.sm,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel,gap:8,overflow:'hidden'},
+ routePanorama:{height:110,borderRadius:radii.sm,overflow:'hidden',backgroundColor:C.panel2},
+ routeThumbnail:{width:76,height:68,borderRadius:radii.sm,overflow:'hidden',backgroundColor:C.panel2},
+ routeCompact:{flexDirection:'row',alignItems:'flex-start',gap:10},
+ routeContent:{flex:1,minWidth:0,gap:4},
+ routeMetrics:{flexDirection:'row',flexWrap:'wrap',gap:6},
+ routeMetric:{...typography.caption,color:C.text,backgroundColor:C.panel2,borderRadius:radii.sm,paddingHorizontal:7,paddingVertical:3,fontWeight:'700'},
  routeCardPressed:{opacity:.75},
  routeCardReady:{borderColor:C.selectionLine,backgroundColor:C.selection},
  routeTop:{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',gap:6},
  routeNameCol:{flex:1,minWidth:0},
  routeName:{...typography.bodyStrong,color:C.text},
  routeArea:{...typography.caption,color:C.info},
- routeTag:{fontSize:11,fontWeight:'900'},
+ routeTag:{fontSize:11,fontWeight:'900',maxWidth:'45%',textAlign:'right'},
  routeMeta:{...typography.caption,color:C.muted},
  routePrereq:{...typography.caption,color:C.warning},
  routeReward:{...typography.caption,color:C.accent},
  routeAction:{alignSelf:'flex-start',marginTop:2},
+ routeActionFeatured:{alignSelf:'stretch',alignItems:'center',justifyContent:'center',minHeight:36,backgroundColor:C.panel2,borderRadius:radii.sm,marginTop:4},
  routeActionLabel:{fontSize:12,fontWeight:'700'},
 
  disclosureRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingVertical:8},

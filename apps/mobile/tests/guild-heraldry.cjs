@@ -54,6 +54,14 @@ for(const [id,asset] of [
 }
 // Regenerated frames use the standard 1024x576 canvas; banners keep their released geometry.
 for(const [id,asset,width,height] of [
+ ['border_amethyst_raidforged','../../assets/guild-customization/borders/border_amethyst_raidforged.webp',1024,576],
+ ['border_crimson_bossbreaker','../../assets/guild-customization/borders/border_crimson_bossbreaker.webp',1024,576],
+ ['border_emerald_vanguard','../../assets/guild-customization/borders/border_emerald_vanguard.webp',1024,576],
+ ['border_grand_gold','../../assets/guild-customization/borders/border_grand_gold.webp',1024,576],
+ ['border_guild_verdant','../../assets/guild-customization/borders/border_guild_verdant.webp',1024,576],
+ ['border_mythic_conqueror','../../assets/guild-customization/borders/border_mythic_conqueror.webp',1024,576],
+ ['border_sapphire_dungeon','../../assets/guild-customization/borders/border_sapphire_dungeon.webp',1024,576],
+ ['border_silver_fellowship','../../assets/guild-customization/borders/border_silver_fellowship.webp',1024,576],
  ['border_founder_iron','../../assets/guild-customization/borders/border_founder_iron.webp',1024,576],
  ['border_bronze_fellowship','../../assets/guild-customization/borders/border_bronze_fellowship.webp',1024,576],
  ['border_halloween_veil','../../assets/guild-customization/borders/border_halloween_veil_runtime.webp',1024,576],

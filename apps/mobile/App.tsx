@@ -97,7 +97,6 @@ import {LoadingState} from './src/components/LoadingState';
 import {equipNoviceSet} from './src/core/game';
 import {rememberedDungeonTonic} from './src/core/coop-dungeon-tonic-preference';
 import {noviceSetProgress} from './src/core/character-appearance';
-import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from './src/content/equipment-recipes-v33';
 import {normalizeProfileIcon,newlyUnlockedProfileIcons,selectProfileIcon,accountProfileIconId} from './src/core/profile-icons';
 import {publishOwnProfileIcon} from './src/online/player-identity-cache';
 import {normalizePlayerNameStyle,savePlayerNameStyle,type PlayerNameStylePreference} from './src/core/player-name-style';

@@ -3,7 +3,10 @@ import {createCharacter,newGame,previewSandTyrantBattle,sandTyrantPlayerSnapshot
 import type {GameState} from '../../../apps/mobile/src/core/types';
 import {OnlineRegionalCombatRuntimeV1,resolveStoryBossReservationV1} from '../regional-combat';
 import {REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,simulateStoryBossBattle} from '../../../apps/mobile/src/core/story-boss';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
+import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
+import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
+import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
 import type {GameplayServices} from '../gameplay';
 
 // The live Sand Tyrant receipt resolves on the 2.0 story-boss engine, not the
@@ -14,11 +17,22 @@ const reservations=new Map<string,any>(),results=new Map<string,any>(),settlemen
 const tonicSpends:string[]=[];
 const ids=['55555555-5555-4555-8555-555555555555','66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777','88888888-8888-4888-8888-888888888888','99999999-9999-4999-8999-999999999999','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','cccccccc-cccc-4ccc-8ccc-cccccccccccc','dddddddd-dddd-4ddd-8ddd-dddddddddddd','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333','44444444-4444-4444-8444-444444444444'];
 let idIndex=0;
+let treeNodes:readonly string[]|undefined,treeReadAccount='account-1',rejectTreeReservation=false;
+const treeReservations:Record<string,unknown>[]=[];
 const services:GameplayServices={
  async authenticate(){return 'account-1';},
  async rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
   if(name==='load_online_game_server_v1')return {state,version:7,serverNow:Date.UTC(2026,11,6,12),characterId:state.character!.id,walletGold:0,guildMember:false,communityProgress:{}} as T;
   if(name==='regional_combat_access_server_v1')return {allowed:true} as T;
+  if(name==='read_gameplay_tree_server_v2'){
+   assert.equal(args.p_expected_version,7);assert.equal(args.p_account_id,'account-1');assert.equal(args.p_character_id,state.character!.id);
+   return {accountId:treeReadAccount,characterId:state.character!.id,gameRevision:7,buildRevision:1,classId:state.character!.classId,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:treeNodes} as T;
+  }
+  if(name==='reserve_regional_combat_tree_server_v2'){
+   assert.equal(args.p_expected_version,7);assert.equal(args.p_tonic_id,null);
+   if(rejectTreeReservation)throw Error('stale_state');
+   treeReservations.push({...args});name='reserve_regional_combat_server_v1';delete args.p_tonic_id;
+  }
   if(name==='reserve_regional_combat_server_v1'||name==='reserve_regional_combat_with_tonic_server_v1'){
    const prior=[...reservations.values()].find(row=>row.requestId===String(args.p_request_id));
    if(prior){if(prior.requestHash!==String(args.p_request_hash))throw new Error('idempotency_key_conflict');return structuredClone(prior) as T;}
@@ -121,6 +135,40 @@ async function main(){
  await assert.rejects(runtime.start('account-1',{requestId:'tyrant-0006',characterId:state.character!.id,encounterId:'REGCOM_SUN_010_BOSS',tonicId:'RIVERHEART_DRAUGHT'}),/invalid_tonic_selection/,'Healing potions are not boss tonics');
  await assert.rejects(runtime.start('account-1',{requestId:'tyrant-0007',characterId:state.character!.id,encounterId:'REGCOM_SUN_006_STANDARD',tonicId:'GREATER_WARD_TONIC'}),/invalid_tonic_selection/,'Only the regional boss accepts a tonic');
  assert.equal(reservations.size,4,'Refused tonic requests reserve nothing');
+ // The same server route can freeze a trusted saved allocation, but never
+ // accepts node IDs or computed stats from a request. Default-off legacy cases
+ // above perform no choice reads and use the original reservation RPC.
+ state={...state,account:{...state.account,longTermAccountScopeId:'account-1'},character:awardClassSkillXp(state.character!,10000).character};
+ const level=combinedClassCombatSkillProgress(state.character!).level;
+ assert.ok(level>1&&level<=60);
+ const tree=statTreeV2('WAYFINDER');
+ const root=tree.nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
+ assert.ok(root);
+ treeNodes=[root.id];
+ const effects=compileGameplayTreeV2('WAYFINDER',level,treeNodes);
+ assert.ok(effects.accuracyFlat>0);
+ assert.throws(()=>compileGameplayTreeV2('WAYFINDER',1,treeNodes!),/budget_or_class/);
+ assert.throws(()=>compileGameplayTreeV2('WAYFINDER',level,[root.id,root.id]),/node_identity/);
+ assert.throws(()=>compileGameplayTreeV2('WAYFINDER',level,[tree.nodes.find(n=>!n.root)!.id]),/disconnected_nodes/);
+ const plainTreeBoss=sandTyrantPlayerSnapshot(state);
+ assert.deepEqual(sandTyrantPlayerSnapshot(state,undefined,{}),plainTreeBoss);
+ const gated=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:Date.UTC(2026,11,6,11)});
+ const request={requestId:'tyrant-tree-0001',characterId:state.character!.id,encounterId:'REGCOM_SUN_010_BOSS'};
+ const result=await gated.start('account-1',request);
+ const treePlayer=reservations.get(result.receiptId).player;
+ assert.ok(treePlayer.storyBossSnapshot.accuracy>plainTreeBoss.accuracy,'saved root affects frozen boss stats');
+ assert.deepEqual(treePlayer.storyBossSnapshot,sandTyrantPlayerSnapshot(state,undefined,effects));
+ treeNodes=[]; // After reservation, later tree changes cannot affect the replay.
+ const expectedTree=resolveStoryBossReservationV1(reservations.get(result.receiptId),'regional:'+reservations.get(result.receiptId).serverSeed+':'+result.receiptId);
+ const resolvedTree=await gated.resolve('account-1',result.receiptId);
+ assert.equal(resolvedTree.result.eventDigest,expectedTree?.eventDigest);
+ assert.equal(treeReservations.length,1);
+ treeReadAccount='different-account';
+ await assert.rejects(gated.start('account-1',{...request,requestId:'tyrant-tree-wrong'}),/choice_stats_read_scope/);
+ treeReadAccount='account-1';rejectTreeReservation=true;
+ await assert.rejects(gated.start('account-1',{...request,requestId:'tyrant-tree-stale'}),/stale_state/);
+ assert.equal(treeReservations.length,1,'failed revision or scope never reserves a battle');
+ console.log('PASS saved Stat Tree regional reservation: server scope, frozen stat bonus, immutable replay and revision fence RPC');
  console.log('PASS Sand Tyrant regional receipt resolves on the 2.0 story-boss engine, with one server-spent buff tonic per attempt');
 }
 main().catch(error=>{console.error(error);process.exit(1);});

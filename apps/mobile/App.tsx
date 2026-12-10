@@ -637,7 +637,7 @@ function VeldrynApp(){
     setTab('World');return true;
   };
   const scoutingStoryEntry=!!scoutingConfirmedState&&rawVisibleTutorialStep?.questId==='QST_003'&&scoutingConfirmedState.quests.some(q=>q.questId==='QST_003'&&q.status==='active');
-  const visibleTutorialStep=scoutingStoryEntry?(tab==='World'?undefined:{...rawVisibleTutorialStep!,title:'Meet your first scout',body:'Scouting finds routes while your character continues other activities. A free local guide is available for basic discovery and practice.',hint:'Open World → Exploration → Scouting.',actionLabel:'Open Exploration',destination:'World' as const,highlightPrimary:'World' as const,highlightBeacon:'scouting-overview'}):rawVisibleTutorialStep;
+  const visibleTutorialStep=scoutingStoryEntry?(tab==='World'?undefined:{...rawVisibleTutorialStep!,title:'Meet your first scout',body:'Recruit your first companion, then send them to map routes while your character continues other activities.',hint:'Open World → Exploration → Scouting.',actionLabel:'Open Exploration',destination:'World' as const,highlightPrimary:'World' as const,highlightBeacon:'scouting-overview'}):rawVisibleTutorialStep;
   useEffect(()=>{if(tutorialReplay&&!replayTutorialStep)setTutorialReplay(false);},[tutorialReplay,replayTutorialStep]);
   const foodGuideActive=tutorialStep?.id==='food_setup'&&tutorialDismissedId==='food_setup';
   const mainScreenTour=mainScreenTourIndex===undefined?undefined:mainScreenTourStep(mainScreenTourIndex);

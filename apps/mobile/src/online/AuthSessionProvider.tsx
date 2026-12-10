@@ -58,15 +58,27 @@ export function AuthSessionProvider({children}:{children:React.ReactNode}){
    if(accountId&&!belongsHere)void accountRecoveryStorage.write(null).catch(()=>{});
   }).catch(()=>{}).finally(()=>{if(alive)setRecoveryLoading(false);});
   const consume=async(url:string)=>{
-   if(!isAuthCallbackUrl(url,accountRedirect())||seen.has(url))return;
+   if(!alive||!isAuthCallbackUrl(url,accountRedirect())||seen.has(url))return;
    seen.add(url);let previous=current.current;
-   try{previous??=await currentSession();await completeMagicLink(url);await refreshAccount();}
+   let generation=accountGeneration.current;
+   try{
+    previous??=await currentSession();
+    if(!alive)return;
+    if(sessionKnown.current&&current.current?.user.id!==previous?.user.id)return;
+    generation=accountGeneration.current;
+    await completeMagicLink(url);
+    if(alive)await refreshAccount();
+   }
    catch(cause){
     // A code is single use and a failed exchange discards its verifier. Retry
     // through a new confirmation email, not duplicate delivery of the same URL.
     // Email verification can finish before a PKCE callback fails (for example
     // when the email opened in another browser). Keep and check the same guest.
+    // A failed callback from an account that has since signed out or switched
+    // must not refresh, display an alert, or change the replacement account.
+    if(!alive||generation!==accountGeneration.current)return;
     const refreshed=await refreshAccount().catch(()=>null);
+    if(!alive||generation!==accountGeneration.current)return;
     if(previous?.user.is_anonymous&&refreshed?.user.id===previous.user.id&&verifiedAccountEmail(refreshed.user))return;
     if(alive){const message=cause instanceof Error?cause.message:'Account link could not be verified.';setError(message);gameAlert.alert('Account link',message);}
    }
@@ -82,7 +94,9 @@ export function AuthSessionProvider({children}:{children:React.ReactNode}){
   void supabase?.auth.getSession().then(({data,error:sessionError})=>{
    if(!alive)return;
    if(!authChanged){publish(data.session);setError(sessionError?.message??'');setLoading(false);}
-   if(data.session)void refreshAccount().catch(()=>{});
+   // getSession can finish after a synchronous SIGNED_OUT or SIGNED_IN
+   // event. The current published account is the only refresh target.
+   if(current.current)void refreshAccount().catch(()=>{});
   }).catch(cause=>{if(alive&&!authChanged){setError(cause instanceof Error?cause.message:'Unable to restore your account.');setLoading(false);}});
   if(!supabase){publish(null);setLoading(false);}
   void Linking.getInitialURL().then(url=>{if(alive&&url)void consume(url);}).catch(()=>{});
@@ -97,7 +111,7 @@ export function AuthSessionProvider({children}:{children:React.ReactNode}){
    if(next==='active'&&previousState!=='active')void refreshAccount().catch(()=>{});
    previousState=next;
   });
-  return()=>{alive=false;active.current=false;accountGeneration.current++;refreshRequest.current=null;auth?.data.subscription.unsubscribe();links.remove();foreground.remove();};
+  return()=>{alive=false;active.current=false;accountGeneration.current++;refreshRequest.current=null;auth?.data.subscription.unsubscribe();links.remove();foreground.remove();void supabase?.auth.stopAutoRefresh();};
  },[publish,publishRecovery,refreshAccount]);
  const clearRecovery=useCallback((accountId:string)=>{
   // A response from a canceled request or an older account/recovery flow cannot

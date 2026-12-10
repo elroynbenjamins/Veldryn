@@ -121,7 +121,7 @@ export function OnlineAccountPanel({state}:{state:GameState}){
      <Pressable accessibilityRole="tab" accessibilityLabel={a("Create a new account")} accessibilityState={{selected:creating,disabled:busy}} disabled={busy} onPress={()=>{setCreating(true);setNotice('');setPassword('');}} style={[s.authTab,creating&&s.authTabSelected]}><Text style={[s.authTabText,creating&&s.authTabTextSelected]}>{a("Create account")}</Text></Pressable>
     </View>
     {appleAccountLinkingEnabled&&<AppleBrandButton disabled={busy||auth.refreshing} onPress={()=>void run(async()=>{await signInOrLinkApple(null);})}/>}
-    {googleAccountLinkingEnabled&&<><GoogleBrandButton title={busy?a("Connecting…"):a("Continue with Google")} disabled={!googleSignInConfigured} loading={busy} onPress={()=>void run(async()=>{await signInOrLinkGoogle();success('Signed in with Google.');})}/><Text style={s.googleHint}>{googleSignInConfigured?a("Use your Google account. No VELDRYN password is needed."):a("Google sign-in is unavailable in this Android build. Update VELDRYN to use it.")}</Text><View style={s.divider}><View style={s.dividerRule}/><Text style={s.dividerText}>{a("OR USE EMAIL")}</Text><View style={s.dividerRule}/></View></>}
+    {googleAccountLinkingEnabled&&<><GoogleBrandButton title={busy?a("Connecting…"):a("Continue with Google")} disabled={!googleSignInConfigured} loading={busy} onPress={()=>void run(async()=>{await signInOrLinkGoogle(null);success('Signed in with Google.');})}/><Text style={s.googleHint}>{googleSignInConfigured?a("Use your Google account. No VELDRYN password is needed."):a("Google sign-in is unavailable in this Android build. Update VELDRYN to use it.")}</Text><View style={s.divider}><View style={s.dividerRule}/><Text style={s.dividerText}>{a("OR USE EMAIL")}</Text><View style={s.dividerRule}/></View></>}
     {creating&&<><Text style={s.label}>{a("Username")}</Text><TextInput accessibilityLabel={a("Username")} value={username} onChangeText={setUsername} editable={!busy} maxLength={20} placeholder={a("Username")} placeholderTextColor={C.muted} style={s.input}/></>}
     {emailInput}{passwordInput}
     <GameButton title={busy?a("Connecting…"):creating?a("Create account"):a("Sign in")} disabled={busy} onPress={()=>run(async()=>{if(creating){const result=await createOnlineAccount(email,password,username);if(!result.confirmed){success('Confirmation email sent. Check your inbox before signing in.');showVerification(email,'signup');}}else await signInWithPassword(email,password);})}/>
@@ -180,8 +180,8 @@ export function OnlineAccountPanel({state}:{state:GameState}){
       {googleLinked&&<View style={s.servicePill}><Text style={s.servicePillText}>✓ {a("Linked")}</Text></View>}
      </View>
      {!googleLinked&&googleAccountLinkingEnabled&&<GoogleBrandButton title={busy?a("Connecting…"):a("Link Google account")} disabled={!googleSignInConfigured||googleConnection.status==='checking'} loading={busy||auth.refreshing} onPress={()=>void run(async()=>{
-      await signInOrLinkGoogle();if(!ownsView())return;
-      const status=await inspectGoogleAccountConnection(accountId);setGoogleConnection(status);
+      await signInOrLinkGoogle(accountId);if(!ownsView())return;
+      const status=await inspectGoogleAccountConnection(accountId);if(!ownsView())return;setGoogleConnection(status);
       if(status.status!=='linked')throw new Error(status.status==='error'?status.message:'Could not verify the Google account link. Please check again before signing out.');
       success('Google account linked. Your characters and progress are kept.');
      })}/>}
@@ -207,7 +207,7 @@ export function OnlineAccountPanel({state}:{state:GameState}){
    </View>}
    {linkStep==='linked'&&<View style={s.securitySection}><Text style={s.sectionEyebrow}>{a("Account security")}</Text>{linkStep==='linked'&&<GameButton title={a("Change password")} tone="secondary" disabled={busy||auth.refreshing} onPress={()=>{if(running.current||!ownsView())return;setPassword('');setPasswordVisible(false);setNotice('');setChangingPassword(true);}}/>}</View>}
    {!serverGameplayEnabled&&<Text style={s.servicesFootnote}>{a("Local save uploads do not grant online progression.")}</Text>}
-   <GameButton title={a("Sign out")} tone="secondary" loading={busy} disabled={busy} onPress={()=>{if(auth.session?.user.is_anonymous)gameAlert.alert(a("Sign out of guest account?"),a("Add an email first so you can recover this account."),[{text:a("Stay signed in")},{text:a("Sign out"),style:'destructive',onPress:()=>void run(signOut)}]);else return run(signOut);}}/>
+   <GameButton title={a("Sign out")} tone="secondary" loading={busy} disabled={busy} onPress={()=>{if(auth.session?.user.is_anonymous)gameAlert.alert(a("Sign out of guest account?"),a("Add an email first so you can recover this account."),[{text:a("Stay signed in")},{text:a("Sign out"),style:'destructive',onPress:()=>void run(()=>signOut(accountId))}]);else return run(()=>signOut(accountId));}}/>
   </>}
   {verificationPrompt&&verificationPrompt.accountId===accountId&&<GameModalSurface visible onClose={closeVerification} presentation="fullscreen" reduceMotion={state.settings.reduceMotion} dismissOnBackdrop={false}>
    <GameModalHeader domain="social" eyebrow={a("STEP 2 OF 3 · VERIFY EMAIL")} title={a("Verify your email")} onClose={closeVerification}/>

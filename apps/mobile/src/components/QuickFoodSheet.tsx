@@ -15,6 +15,7 @@ import {accountText} from '../i18n/account';
 import {useGameTheme} from '../theme/ThemeContext';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {GameButton} from './GameButton';
+import {EquipmentActionGlyph} from './EquipmentActionGlyph';
 import {ItemArtwork} from './ItemArtwork';
 import {TutorialBeacon,TutorialHighlightProvider} from './TutorialBeacon';
 import {creationText} from '../i18n/creation';
@@ -85,7 +86,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
       return <View key={id} style={[s.rotationRow,!active&&{opacity:.42}]}>
        <ItemArtwork itemId={id} size={32}/><View style={s.foodCopy}><Text style={s.foodName}>{itemName(id)}</Text><Text style={s.foodHeal}>×{count(id)} · +{displayHealHp(foodHealingAmount(state,id))} HP</Text></View>
        <TutorialHighlightProvider active={active?target:null}><TutorialBeacon id={target} disabled={busy} reduceMotion={reduceMotion}>
-        {phase==='primary'?<GameButton compact title={gt('Set primary')} disabled={busy||!active||count(id)<1} onPress={selectPrimary} style={s.primaryChoice}/>:<Pressable accessibilityRole="button" accessibilityLabel={gt('Add as backup')} accessibilityState={{disabled:busy||!active||count(id)<1}} disabled={busy||!active||count(id)<1} onPress={()=>void addBackup()} style={[s.addAction,(busy||!active||count(id)<1)&&s.iconDisabled]}><Text style={s.addText}>+</Text></Pressable>}
+        {phase==='primary'?<GameButton compact title={gt('Set primary')} disabled={busy||!active||count(id)<1} onPress={selectPrimary} style={s.primaryChoice}/>:<Pressable accessibilityRole="button" accessibilityLabel={gt('Add as backup')} accessibilityState={{disabled:busy||!active||count(id)<1}} disabled={busy||!active||count(id)<1} onPress={()=>void addBackup()} style={[s.addAction,(busy||!active||count(id)<1)&&s.iconDisabled]}><EquipmentActionGlyph name="add" color={C.good}/></Pressable>}
        </TutorialBeacon></TutorialHighlightProvider>
       </View>;
      })}
@@ -145,9 +146,9 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
         <Pressable accessibilityRole="button" accessibilityLabel={gt('Food actions')+': '+food.name} accessibilityState={{expanded,disabled:busy}} disabled={busy} onPress={()=>setExpandedFoodId(expanded?null:id)} style={({pressed})=>[s.expandFood,pressed&&s.pressed]}>
          <Text style={s.queueEyebrow}>{gt('BACKUP')} {index+1} {expanded?'▴':'▾'}</Text><Text style={s.foodName} numberOfLines={1}>{food.name}</Text><Text style={s.foodHeal}>×{quantity} · +{displayHealHp(foodHealingAmount(state,id))} HP</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={gt('Up')} accessibilityState={{disabled:busy||index===0}} disabled={busy||index===0} onPress={()=>{const ids=[...queuedFoodIds];[ids[index-1],ids[index]]=[ids[index],ids[index-1]];updateQueue(ids);}} style={[s.iconAction,(busy||index===0)&&s.iconDisabled]}><Text style={s.iconActionText}>↑</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={gt('Down')} accessibilityState={{disabled:busy||index===queuedFoodIds.length-1}} disabled={busy||index===queuedFoodIds.length-1} onPress={()=>{const ids=[...queuedFoodIds];[ids[index],ids[index+1]]=[ids[index+1],ids[index]];updateQueue(ids);}} style={[s.iconAction,(busy||index===queuedFoodIds.length-1)&&s.iconDisabled]}><Text style={s.iconActionText}>↓</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={gt('Remove backup')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>{setExpandedFoodId(null);updateQueue(queuedFoodIds.filter(entry=>entry!==id));}} style={[s.iconAction,busy&&s.iconDisabled]}><Text style={[s.iconActionText,{color:C.bad}]}>×</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={gt('Up')} accessibilityState={{disabled:busy||index===0}} disabled={busy||index===0} onPress={()=>{const ids=[...queuedFoodIds];[ids[index-1],ids[index]]=[ids[index],ids[index-1]];updateQueue(ids);}} style={[s.iconAction,(busy||index===0)&&s.iconDisabled]}><EquipmentActionGlyph name="up" color={C.text}/></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={gt('Down')} accessibilityState={{disabled:busy||index===queuedFoodIds.length-1}} disabled={busy||index===queuedFoodIds.length-1} onPress={()=>{const ids=[...queuedFoodIds];[ids[index],ids[index+1]]=[ids[index+1],ids[index]];updateQueue(ids);}} style={[s.iconAction,(busy||index===queuedFoodIds.length-1)&&s.iconDisabled]}><EquipmentActionGlyph name="down" color={C.text}/></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={gt('Remove backup')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>{setExpandedFoodId(null);updateQueue(queuedFoodIds.filter(entry=>entry!==id));}} style={[s.iconAction,busy&&s.iconDisabled]}><EquipmentActionGlyph name="remove" color={C.bad}/></Pressable>
        </View>
        {expanded?<View style={s.inlineActions}>
         <GameButton compact tone="secondary" title={gt('Eat 1')} accessibilityLabel={hp>=maxHp?gt('Health is full'):gt('Eat {name} · restore up to {hp} HP',{name:food.name,hp:displayHealHp(foodHealingAmount(state,id))})} disabled={busy||quantity<=0||recoveryAmount(state,id)<=0} onPress={()=>run({type:'eat',args:{id}})} style={s.inlineButton}/>
@@ -164,7 +165,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
        <View style={s.rotationRow}>
         <ItemArtwork itemId={food.id} size={32}/>
         <View style={s.foodCopy}><Text style={s.foodName} numberOfLines={1}>{food.name}</Text><Text style={s.foodHeal}>×{stack.quantity} · +{displayHealHp(foodHealingAmount(state,food.id))} HP</Text></View>
-        {!equippedFoodId?<GameButton compact title={gt('Set primary')} disabled={busy} onPress={()=>run({type:'food',args:{id:food.id}})} style={s.primaryChoice}/>:<Pressable accessibilityRole="button" accessibilityLabel={gt('Add as backup')} accessibilityState={{disabled:busy||queuedFoodIds.length>=MAX_FOOD_BACKUPS}} disabled={busy||queuedFoodIds.length>=MAX_FOOD_BACKUPS} onPress={()=>{setExpandedFoodId(null);updateQueue([...queuedFoodIds,food.id]);}} style={[s.addAction,(busy||queuedFoodIds.length>=MAX_FOOD_BACKUPS)&&s.iconDisabled]}><Text style={s.addText}>+</Text></Pressable>}
+        {!equippedFoodId?<GameButton compact title={gt('Set primary')} disabled={busy} onPress={()=>run({type:'food',args:{id:food.id}})} style={s.primaryChoice}/>:<Pressable accessibilityRole="button" accessibilityLabel={gt('Add as backup')} accessibilityState={{disabled:busy||queuedFoodIds.length>=MAX_FOOD_BACKUPS}} disabled={busy||queuedFoodIds.length>=MAX_FOOD_BACKUPS} onPress={()=>{setExpandedFoodId(null);updateQueue([...queuedFoodIds,food.id]);}} style={[s.addAction,(busy||queuedFoodIds.length>=MAX_FOOD_BACKUPS)&&s.iconDisabled]}><EquipmentActionGlyph name="add" color={C.good}/></Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel={gt('Food actions')} accessibilityState={{expanded,disabled:busy}} disabled={busy} onPress={()=>setExpandedFoodId(expanded?null:food.id)} style={[s.iconAction,busy&&s.iconDisabled]}><Text style={s.iconActionText}>{expanded?'▴':'⋯'}</Text></Pressable>
        </View>
        {expanded?<View style={s.inlineActions}>
@@ -183,14 +184,14 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
      {selectedPotion&&!healingPotions.some(stack=>stack.itemId===selectedPotion.id)?<View style={[s.rotationRow,s.primaryRow]}>
       <ItemArtwork itemId={selectedPotion.id} size={34}/>
       <View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('SELECTED')}</Text><Text style={s.foodName} numberOfLines={1}>{selectedPotion.name}</Text><Text style={s.foodHeal}>×0 {gt('carried')}</Text></View>
-      <Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon potion choice')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:'none'}})} style={[s.iconAction,busy&&s.iconDisabled]}><Text style={[s.iconActionText,{color:C.bad}]}>×</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon potion choice')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:'none'}})} style={[s.iconAction,busy&&s.iconDisabled]}><EquipmentActionGlyph name="remove" color={C.bad}/></Pressable>
      </View>:null}
      {healingPotions.map(stack=>{
       const potion=potionDef(stack.itemId)!,selected=potion.id===selectedPotionId;
       return <View key={potion.id} style={[s.rotationRow,selected&&s.primaryRow]}>
        <ItemArtwork itemId={potion.id} size={34}/>
        <View style={s.foodCopy}>{selected?<Text style={s.queueEyebrow}>{gt('SELECTED')}</Text>:null}<Text style={s.foodName} numberOfLines={1}>{potion.name}</Text><Text style={s.foodHeal}>×{stack.quantity} · {potion.effect.kind==='healing'?Math.round(potion.effect.maxHpFraction*100):0}% {gt('max HP per charge')}</Text></View>
-       {selected?<Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon potion choice')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:'none'}})} style={[s.iconAction,busy&&s.iconDisabled]}><Text style={[s.iconActionText,{color:C.bad}]}>×</Text></Pressable>:<GameButton compact title={gt('Select for dungeons')} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:potion.id}})} style={s.potionSelect}/>}
+       {selected?<Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon potion choice')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:'none'}})} style={[s.iconAction,busy&&s.iconDisabled]}><EquipmentActionGlyph name="remove" color={C.bad}/></Pressable>:<GameButton compact title={gt('Select for dungeons')} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:potion.id}})} style={s.potionSelect}/>}
       </View>;
      })}
      {!healingPotions.length?<Text style={s.empty}>{gt('No healing potions carried. Brew them in Alchemy or withdraw from Bank.')}</Text>:null}
@@ -201,14 +202,14 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
      {selectedTonic&&tonicCount(selectedTonic.id)===0?<View style={[s.rotationRow,s.primaryRow]}>
       <ItemArtwork itemId={selectedTonic.id} size={34}/>
       <View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('SELECTED')}</Text><Text style={s.foodName} numberOfLines={1}>{selectedTonic.name}</Text><Text style={s.foodHeal}>{gt('Out of stock · brew or withdraw from Bank')}</Text></View>
-      <Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon tonic choice')} accessibilityState={{disabled:!tonicLoaded||busy}} disabled={!tonicLoaded||busy} onPress={()=>chooseTonic(null)} style={[s.iconAction,(!tonicLoaded||busy)&&s.iconDisabled]}><Text style={[s.iconActionText,{color:C.bad}]}>×</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon tonic choice')} accessibilityState={{disabled:!tonicLoaded||busy}} disabled={!tonicLoaded||busy} onPress={()=>chooseTonic(null)} style={[s.iconAction,(!tonicLoaded||busy)&&s.iconDisabled]}><EquipmentActionGlyph name="remove" color={C.bad}/></Pressable>
      </View>:null}
      {tonics.filter(tonic=>tonicCount(tonic.id)>0).map(tonic=>{
       const quantity=tonicCount(tonic.id),selected=tonic.id===tonicPreference.potionId;
       return <View key={tonic.id} style={[s.rotationRow,selected&&s.primaryRow]}>
        <ItemArtwork itemId={tonic.id} size={34}/>
        <View style={s.foodCopy}>{selected?<Text style={s.queueEyebrow}>{gt('SELECTED')}</Text>:null}<Text style={s.foodName} numberOfLines={1}>{tonic.name} · T{tonic.tier}</Text><Text style={s.foodHeal} numberOfLines={2}>×{quantity} · {tonic.description}</Text></View>
-       {selected?<Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon tonic choice')} accessibilityState={{disabled:!tonicLoaded||busy}} disabled={!tonicLoaded||busy} onPress={()=>chooseTonic(null)} style={[s.iconAction,(!tonicLoaded||busy)&&s.iconDisabled]}><Text style={[s.iconActionText,{color:C.bad}]}>×</Text></Pressable>:<GameButton compact title={gt('Select for dungeon')} disabled={!tonicLoaded||busy} onPress={()=>chooseTonic(tonic.id)} style={s.potionSelect}/>}
+       {selected?<Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon tonic choice')} accessibilityState={{disabled:!tonicLoaded||busy}} disabled={!tonicLoaded||busy} onPress={()=>chooseTonic(null)} style={[s.iconAction,(!tonicLoaded||busy)&&s.iconDisabled]}><EquipmentActionGlyph name="remove" color={C.bad}/></Pressable>:<GameButton compact title={gt('Select for dungeon')} disabled={!tonicLoaded||busy} onPress={()=>chooseTonic(tonic.id)} style={s.potionSelect}/>}
       </View>;
      })}
      {!tonics.some(tonic=>tonicCount(tonic.id)>0)?<Text style={s.empty}>{gt('No buff tonics carried. Brew one in Alchemy or withdraw from Bank.')}</Text>:null}
@@ -268,10 +269,10 @@ function makeStyles(C:ReturnType<typeof useGameTheme>){return StyleSheet.create(
  foodName:{fontSize:12,color:C.text,fontWeight:'800',flexShrink:1},
  foodHeal:{fontSize:10,color:C.muted},
  expandFood:{flex:1,minWidth:0,minHeight:44,justifyContent:'center',gap:1},
- iconAction:{width:38,minHeight:44,justifyContent:'center',alignItems:'center',borderRadius:6,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
+ iconAction:{width:44,minHeight:44,justifyContent:'center',alignItems:'center',borderRadius:6,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
  iconDisabled:{opacity:.35},
  iconActionText:{fontSize:17,fontWeight:'800',color:C.text},
- addAction:{width:42,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:7,borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface},
+ addAction:{width:44,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:7,borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface},
  addText:{fontSize:22,fontWeight:'700',color:C.good},
  primaryEat:{minWidth:72,paddingHorizontal:6},
  primaryChoice:{minWidth:0,paddingHorizontal:6,maxWidth:122},

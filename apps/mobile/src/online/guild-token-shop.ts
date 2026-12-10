@@ -64,7 +64,7 @@ function validateSnapshot(value:unknown):GuildTokenShopSnapshot{
   if(!template||typeof template.id!=='string'||typeof template.unlockId!=='string'||typeof template.enabled!=='boolean'
    ||!Number.isSafeInteger(template.guildLevel)||template.guildLevel<1
    ||!Number.isSafeInteger(template.gold)||template.gold<0||!Array.isArray(template.materials)
-   ||template.materials.some(m=>typeof m.materialKey!=='string'||!Number.isSafeInteger(m.amount)||m.amount<=0)
+   ||template.materials.some(m=>!m||typeof m.materialKey!=='string'||!Number.isSafeInteger(m.amount)||m.amount<=0)
     ||(template.costMemberCount!=null&&(!Number.isSafeInteger(template.costMemberCount)||template.costMemberCount<1)))
    throw new Error('Invalid construction template.');
   return template;
@@ -72,7 +72,7 @@ function validateSnapshot(value:unknown):GuildTokenShopSnapshot{
  const construction:GuildConstructionProgress[]=o.construction.map((value:unknown)=>{
   const progress=value as GuildConstructionProgress;
   if(!progress||typeof progress.templateId!=='string'||typeof progress.completed!=='boolean'
-    ||!progress.resources||typeof progress.resources!=='object'
+    ||!progress.resources||typeof progress.resources!=='object'||Array.isArray(progress.resources)
     ||Object.values(progress.resources).some(amount=>!Number.isSafeInteger(amount)||amount<0))
    throw new Error('Invalid construction progress.');
   return progress;
@@ -81,9 +81,9 @@ function validateSnapshot(value:unknown):GuildTokenShopSnapshot{
  if(o.bank!=null){
   const b=o.bank as GuildBankSnapshot;
   if(typeof b!=='object'||!Array.isArray(b.balances)||!Array.isArray(b.activity)
-   ||b.balances.some(v=>typeof v.resourceId!=='string'||!Number.isSafeInteger(v.amount)||v.amount<0)
-   ||b.activity.some(v=>!['deposit','construction','skill_upgrade','project_reward'].includes(v.kind)||typeof v.resourceId!=='string'
-    ||!Number.isSafeInteger(v.amount)||v.amount<1||typeof v.mine!=='boolean'||typeof v.createdAt!=='string'))
+   ||b.balances.some(v=>!v||typeof v.resourceId!=='string'||!Number.isSafeInteger(v.amount)||v.amount<0)
+   ||b.activity.some(v=>!v||!['deposit','construction','skill_upgrade','project_reward'].includes(v.kind)||typeof v.resourceId!=='string'
+    ||!Number.isSafeInteger(v.amount)||v.amount<1||typeof v.mine!=='boolean'||typeof v.createdAt!=='string'||!Number.isFinite(Date.parse(v.createdAt))))
    throw new Error('Invalid Guild Bank snapshot.');
   bank=b;
  }
@@ -136,6 +136,8 @@ export async function loadOnlineGuildTokenShop():Promise<GuildTokenShopSnapshot|
    method:'GET',signal:controller.signal,
    headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey},
   });
+  const current=(await supabase.auth.getSession()).data.session;
+  if(current?.user.id!==session.user.id)throw Error('account_changed');
   if(response.status===403)return null;
   const value=await response.json();
   if(!response.ok)throw new Error(typeof value?.error==='string'?value.error:'Guild Token Shop unavailable.');

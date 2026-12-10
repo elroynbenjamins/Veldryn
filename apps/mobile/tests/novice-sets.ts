@@ -23,28 +23,40 @@ for(const set of NOVICE_SETS){
     const initial=createCharacter(newGame(1000),set.classId,'Novice',body);
     ok(!noviceSetProgress(initial).unlocked,'No free novice unlock');
     ok(Object.values(initial.character!.equipment).length===1,'Creation still grants one weapon');
-    let state:GameState={...initial,character:{...initial.character!,level:5,gold:1000},bank:{...initial.bank,stacks:[{itemId:'COPPER_ORE',quantity:400},{itemId:'GREENWOOD_LOG',quantity:400},{itemId:'MOSS_FIBER',quantity:200}]}};
-    const snapshot=JSON.stringify(state);
-    rejects(()=>craftRecipe(state,noviceRecipeId(set.classId,'weapon')),'Weapon requires chest first');
-    ok(JSON.stringify(state)===snapshot,'Failed craft does not mutate input');
     const other=NOVICE_SETS.find(candidate=>candidate.classId!==set.classId)!;
-    rejects(()=>craftRecipe(state,noviceRecipeId(other.classId,'chest')),'Cross-class crafting rejected');
+    const funded:GameState={...initial,character:{...initial.character!,level:5,gold:10000},bank:{...initial.bank,stacks:[{itemId:'COPPER_ORE',quantity:400},{itemId:'GREENWOOD_LOG',quantity:400},{itemId:'MOSS_FIBER',quantity:200}]}};
+    const snapshot=JSON.stringify(funded);
     for(const slot of set.slots){
-      const id=noviceItemId(set.classId,slot),recipeId=noviceRecipeId(set.classId,slot);
-      ok(recipeAvailability(state,recipeId).ready,'Workshop eligibility agrees with core');
-      state=craftRecipe(state,recipeId);
-      ok(count(state,id)===1,'Crafted one piece into storage');
-      ok(state.character!.craftedNoviceItemIds!.includes(id),'Crafting history records each piece');
-      if(slot==='chest')ok(equipItem(state,id).character!.equipment.chest===id,'Single armor piece equips independently');
+      const recipeId=noviceRecipeId(set.classId,slot);
+      ok(!RECIPES.some(row=>row.id===recipeId),'Retired recipe absent from active catalog');
+      ok(!recipeAvailability(funded,recipeId).ready,'Retired recipe unavailable even with resources');
+      rejects(()=>craftRecipe(funded,recipeId),'Direct craft rejects retired recipe');
     }
-    const cost=NOVICE_RECIPES.filter(recipe=>recipe.classId===set.classId).reduce((sum,recipe)=>sum+recipe.gold,0);
-    ok(state.character!.gold===1000-cost,'Exact crafting cost deducted');
+    ok(JSON.stringify(funded)===snapshot,'Retired craft cannot spend materials, gold or XP');
+    // Historical inventory fixture; never acquire these items through a live craft.
+    const state:GameState={...funded,character:{...funded.character!,craftedNoviceItemIds:set.slots.map(slot=>noviceItemId(set.classId,slot))},inventory:{...funded.inventory,stacks:[...funded.inventory.stacks,...set.slots.map(slot=>({itemId:noviceItemId(set.classId,slot),quantity:1}))]}};
+    ok(equipItem(state,noviceItemId(set.classId,'chest')).character!.equipment.chest===noviceItemId(set.classId,'chest'),'Owned legacy armor remains equippable');
     ok(noviceSetProgress(state).unlocked,'All pieces unlock completion milestone');
     const equipped=equipNoviceSet(state);
     ok(noviceSetProgress(equipped).pieces.every(piece=>piece.equipped),'Bulk equip uses every owned gameplay piece');
     ok(effectiveStats(equipped).defense>effectiveStats(initial).defense,'Armor affects gameplay stats');
     ok(equipped.character!.currentHp<=effectiveStats(equipped).hp,'Health remains bounded');
     ok(count(equipped,CLASSES.find(candidate=>candidate.id===set.classId)!.starterEquipment.weapon)===1,'Starting weapon preserved in storage');
+    // A fully crafted set may be split between worn gear and the Equipment Pouch.
+    const pouchSlots=['weapon','helmet','ring'] as const;
+    const partialEquipment={...equipped.character!.equipment};
+    for(const slot of pouchSlots)delete partialEquipment[slot];
+    const pouchState:GameState={...equipped,character:{...equipped.character!,equipment:partialEquipment,equipmentPouch:{capacity:30,stacks:pouchSlots.map(slot=>({itemId:noviceItemId(set.classId,slot),quantity:1}))}}};
+    const partial=noviceSetProgress(pouchState);
+    ok(partial.crafted===10&&partial.equipped===7&&partial.owned===10&&partial.canEquip&&!partial.hasMissingGear,'Fully owned pouch set offers equip, not crafting');
+    const pouchBefore=JSON.stringify(pouchState);
+    const pouchEquipped=equipNoviceSet(pouchState);
+    ok(noviceSetProgress(pouchEquipped).equipped===10&&pouchEquipped.character!.equipmentPouch!.stacks.length===0,'Bulk equip consumes the three pouch copies');
+    ok(JSON.stringify(pouchState)===pouchBefore,'Pouch set equip does not mutate prior state');
+    const sold:GameState={...pouchState,character:{...pouchState.character!,equipmentPouch:{capacity:30,stacks:pouchState.character!.equipmentPouch!.stacks.slice(1)}}};
+    const soldProgress=noviceSetProgress(sold);
+    ok(soldProgress.crafted===10&&soldProgress.owned===9&&!soldProgress.canEquip&&soldProgress.hasMissingGear,'Craft history is not proof of present ownership');
+    rejects(()=>equipNoviceSet(sold),'A truly missing piece must not be granted');
     const again=equipNoviceSet(equipped);
     for(const slot of set.slots)ok(count(again,noviceItemId(set.classId,slot))===1,'Repeat equip cannot duplicate gear');
     const loaded=migrateSave(JSON.parse(JSON.stringify(equipped)));
@@ -73,7 +85,7 @@ for(const set of NOVICE_SETS){
  // instance IDs and leave stale equipped IDs on the new novice set.
 {
  const classId='RAVAGER' as const,set=noviceSetForTest();
- const initial=createCharacter(newGame(1000),classId,'Exact gear regression');
+ const initial=createCharacter(newGame(1000),classId,'Exact Gear Test');
  const weapon=EQ2_GEAR_ITEMS.find(item=>item.id==='EQ2_WEAPON_T1_RAVAGER')!;
  const boots=EQ2_GEAR_ITEMS.find(item=>item.id==='EQ2_LAUNCH_T1_BREAKERFORGE_BOOTS')!;
  const copies=[weapon,boots].map((item,i)=>draftCraftedGearInstance({itemId:item.id,ownerCharacterId:initial.character!.id,jobId:'novice-swap-'+i,createdAtMs:1000+i,roll:0.45}));
@@ -96,15 +108,6 @@ for(const set of NOVICE_SETS){
 function noviceSetForTest(){return NOVICE_SETS.find(set=>set.classId==='RAVAGER')!;}
 
 const fresh=createCharacter(newGame(1000),'IRONWARDEN');
-const rich={...fresh,bank:{...fresh.bank,stacks:[{itemId:'COPPER_ORE',quantity:100},{itemId:'GREENWOOD_LOG',quantity:100},{itemId:'MOSS_FIBER',quantity:100}]}};
-const chest=craftRecipe(rich,noviceRecipeId('IRONWARDEN','chest'));
-rejects(()=>craftRecipe(chest,noviceRecipeId('IRONWARDEN','weapon')),'Character-level gate enforced');
 const legacy=migrateSave(JSON.parse(JSON.stringify(fresh)));
 ok(noviceSetProgress(legacy).crafted===0,'Old saves get no free crafting history');
-rejects(()=>craftRecipe({...rich,character:{...rich.character!,gold:0}},noviceRecipeId('IRONWARDEN','chest')),'Insufficient gold fails');
-rejects(()=>craftRecipe(fresh,noviceRecipeId('IRONWARDEN','chest')),'Insufficient materials fail');
-const noRoom:GameState={...rich,inventory:{stacks:[],capacity:0},bank:{...rich.bank,capacity:3}};
-const noRoomBefore=JSON.stringify(noRoom);
-rejects(()=>craftRecipe(noRoom,noviceRecipeId('IRONWARDEN','chest')),'Craft output requires storage');
-ok(JSON.stringify(noRoom)===noRoomBefore,'Failed craft does not spend materials or record history');
-console.log(`PASS: 18 novice variants, ${RECIPES.length} recipes including capes, amulets and rings, class/stage gates, bank crafting, atomic equip and save migration`);
+console.log('PASS: retired acquisition, 18 historical novice variants, pouch/Bank equip, exact-copy custody and save compatibility');

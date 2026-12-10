@@ -36,11 +36,16 @@ const DESTINATIONS=['Overview','Construction','Bank','Shop','Legacy'] as const s
 export function OnlineGuildHallPanel(navigation:HallNavigation){
  const ui=useGuildHallUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [projection,setProjection]=useState<Projection>(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
+ const hallMounted=useRef(true),hallRevision=useRef(0);
+ useEffect(()=>{hallMounted.current=true;return()=>{hallMounted.current=false;hallRevision.current++}},[]);
  const load=useCallback(async(force=false)=>{
+  if(!hallMounted.current)return;
+  const revision=++hallRevision.current;
+  const current=()=>hallMounted.current&&hallRevision.current===revision;
   setLoading(true);setError('');
-  try{setProjection(await loadOnlineGuildHallV44(force))}
-  catch(reason){setError(reason instanceof Error?reason.message:ui('Unable to load Guild Hall.'))}
-  finally{setLoading(false)}
+  try{const next=await loadOnlineGuildHallV44(force);if(current())setProjection(next)}
+  catch(reason){if(current())setError(reason instanceof Error?reason.message:ui('Unable to load Guild Hall.'))}
+  finally{if(current())setLoading(false)}
  },[ui]);
  useEffect(()=>{void load()},[load]);
  if(loading&&!projection)return <Panel><SectionHeadingV2 domain="social">{ui('Guild Hall')}</SectionHeadingV2><ActivityIndicator color={C.accent}/></Panel>;

@@ -1,6 +1,6 @@
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../core/progression';
 import type {ClassId} from '../core/types';
-import {NOVICE_RECIPES} from './novice-sets';
+
 import {GUILD_COMPONENT_RECIPES,GUILD_COMPONENT_CRAFTING_RELEASED} from './guild-components';
 import {CROSS_PROFESSION_COMPONENT_RECIPES} from './cross-profession-components';
 import {TOOL_RECIPES} from './gathering-tools';
@@ -71,7 +71,7 @@ export const RECIPES:Recipe[]=[
    inputs:[{itemId:'COPPER_ORE',quantity:8},{itemId:'DEWLEAF',quantity:4},{itemId:'WISP_DUST',quantity:1}],output:{itemId:'FROSTFALL_CHRISTMAS_LIGHTS_2026',quantity:5}} as Recipe,
   {id:'CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_TAILORING_2026',name:'Craft Christmas Lights ×5',skillId:'tailoring',level:4,xp:35,gold:30,seconds:40,repeatableTraining:true,
    inputs:[{itemId:'COPPER_ORE',quantity:8},{itemId:'DEWLEAF',quantity:4},{itemId:'WISP_DUST',quantity:1}],output:{itemId:'FROSTFALL_CHRISTMAS_LIGHTS_2026',quantity:5}} as Recipe,
-...NOVICE_RECIPES,
+// Legacy novice recipes are historical definitions only; Equipment 2.0 is the starter acquisition path.
 // Keep the full catalog authoritative for crafting, progression, and save
 // compatibility. Presentation layers apply their release gate separately.
 ...(V33_EQUIPMENT_RECIPES as Recipe[]),

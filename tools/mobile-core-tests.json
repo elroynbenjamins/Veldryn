@@ -463,5 +463,9 @@
   "tests/offline-report-compact-ui.cjs",
   "tests/crafting-compact-tabbed-details-ui.cjs",
   ".core-build/apps/mobile/tests/offline-report-layout.js",
-  ".core-build/apps/mobile/tests/craft-command-outcome.js"
+  ".core-build/apps/mobile/tests/craft-command-outcome.js",
+  ".core-build/apps/mobile/tests/novice-sets.js",
+  ".core-build/apps/mobile/tests/set-bonuses.js",
+  ".core-build/apps/mobile/tests/starter-experience-pacing.js",
+  ".core-build/apps/mobile/tests/starter-progression-rehearsal-review.js"
 ]

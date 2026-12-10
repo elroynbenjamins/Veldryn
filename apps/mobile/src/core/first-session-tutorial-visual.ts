@@ -59,7 +59,7 @@ export function tutorialFirstArmorPlan(state:FirstSessionTutorialHost){
    const need=raw.quantity*batches,free=Math.max(0,ownedQuantity(state,raw.itemId)-(reserved.get(raw.itemId)??0));
    reserved.set(raw.itemId,(reserved.get(raw.itemId)??0)+Math.min(free,need));
    const source=RAW_ROWS[raw.itemId];
-   if(free<need&&!short&&source)short={id:input.itemId,...source,have:free,need,done:false};
+   if(free<need&&!short&&source)short={id:raw.itemId,...source,have:free,need,done:false};
   }
   return short??{id:input.itemId,icon,label,have,need:input.quantity,done:false,openSkill:process.skillId,openRecipeId:process.id};
  });

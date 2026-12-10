@@ -27,7 +27,7 @@ assert.ok(theater.includes('guildPveView(row,now)') && theater.includes('100-vie
 assert.ok(fx.includes('width:fill.interpolate('), 'Boss HP fill must be based on the server-confirmed percentage');
 assert.ok(fx.includes('previousDamage.current!==damage'), 'Confirmed server damage must produce visual confirmation');
 assert.ok(!fx.includes('setDamage(') && !fx.includes('row.damage='), 'Visual attacks must never fake or mutate boss damage');
-assert.ok(theater.includes('pending&&remaining===0') && theater.includes('if(currentRefresh.current)void currentRefresh.current()') && !theater.includes('setInterval(refresh,12000)'), 'Overdue theater attempts should refresh without high-frequency polling');
+assert.ok(theater.includes('pending&&remaining===0') && theater.includes('Promise.resolve().then(()=>currentRefresh.current?.()).catch(') && !theater.includes('setInterval(refresh,12000)'), 'Overdue theater attempts should refresh without high-frequency polling');
 assert.ok(board.includes('nextResolution-Date.now()') && board.includes('setInterval(refresh,12000)') && board.includes('onRefresh={()=>load(true)}'), 'Board must recover settlement even with theater closed');
 assert.ok(board.includes('const receipt=await attemptGuildPve(id,key)') && board.includes('validRaidStartReceipt(receipt)') && board.includes('confirmedStarts.current[id]=receipt') && board.includes('retryKeys.confirm(scope,id,key)') && board.includes('confirmedClaims.current[id]'), 'Only server-confirmed writes may update pending attempt and claim display');
 assert.ok(board.includes('expected===revision.current') && board.includes('reading.current'), 'Stale background reads must not overwrite confirmed writes');
@@ -61,4 +61,8 @@ assert.ok(guild.includes('prefetchGuildPveBoard(raidCharacterId)') && guild.incl
 assert.ok(board.includes('treasuryLastRead.current<60000') && board.includes('treasuryRead.current'), 'Treasury requests must be throttled and singleflight');
 assert.ok(theater.includes('arenaHeight=Math.max') && theater.includes('fontScale>=1.4') && screen.includes('frostfall_wide_v2.webp'), 'Responsive arena and seasonal asset');
 assert.ok(board.includes('queuedForce.current=true') && board.includes('if(confirmed||queuedForce.current)void load(true)'), 'Forced read must not disappear behind a mutation or existing read');
+assert.ok(board.includes('return <ScopedGuildPve key={key} {...props}/>') && board.includes('props.raidScope??null,props.state?.character?.id??null,Boolean(props.authoritative)'), 'Viewer/character/authority changes reset raid session state');
+assert.ok(board.includes("typeof receipt.alreadyClaimed!=='boolean'") && board.includes('m.percent===percent&&m.ready'), 'Claims require current eligibility and a server acknowledgment');
+assert.ok(board.includes('if(!hasPendingResolution)return') && board.includes('nextResolution===undefined?0:'), 'Pending raids with missing deadlines still poll for settlement');
+assert.ok(theater.includes('state?.settings?.reduceMotion') && theater.includes('characterArt?<Image'), 'Missing character art and settings are safe');
 console.log('PASS Guild PvE receipt recovery, cosmetic theater, timeline helpers and authoritative shared HP contracts');

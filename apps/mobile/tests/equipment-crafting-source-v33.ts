@@ -126,15 +126,16 @@ for(const recipe of NOVICE_RECIPES){
   const previousPrice=(slot==='weapon'||slot==='amulet'||slot==='ring'?20:stage===4?15:10)*2;
   ok(recipe.gold===reducedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(previousPrice*3))),recipe.id+' novice equipment must respect the same reduction and 100-Gold floor');
   ok(recipe.gold>0&&recipe.gold%100===0,recipe.id+' novice craft must have a positive 100-Gold-multiple price');
-  ok(RECIPES.find(row=>row.id===recipe.id)?.gold===recipe.gold,recipe.id+' novice recipe price must match the shared catalog');
+  ok(!RECIPES.some(row=>row.id===recipe.id),recipe.id+' historical novice recipe must be absent from active catalog');
 }
 const firstNovice=NOVICE_RECIPES.find(row=>row.classId==='IRONWARDEN'&&row.output.itemId.endsWith('_CHEST'))!;
 let noviceBudget=createCharacter(newGame(0),'IRONWARDEN','Novice Gold Budget','male');
 noviceBudget={...noviceBudget,character:{...noviceBudget.character!,gold:firstNovice.gold-1},inventory:{...noviceBudget.inventory,capacity:60,stacks:firstNovice.inputs.map(input=>({...input}))}};
 ok(!recipeAvailability(noviceBudget,firstNovice.id).ready,'Novice equipment availability must reject one gold short');
 const exactNovice={...noviceBudget,character:{...noviceBudget.character!,gold:firstNovice.gold}};
-ok(recipeAvailability(exactNovice,firstNovice.id).ready,'Novice equipment availability must accept the exact increased gold price');
-ok(craftRecipe(exactNovice,firstNovice.id,1000).character!.gold===0,'Novice equipment crafting must deduct the increased gold price');
+ok(!recipeAvailability(exactNovice,firstNovice.id).ready,'Retired novice gear cannot be crafted at any price');
+let retiredRejected=false;try{craftRecipe(exactNovice,firstNovice.id,1000)}catch{retiredRejected=true;}
+ok(retiredRejected,'Retired novice crafting must reject even with full funding');
 ok(new Set(V33_EQUIPMENT_RECIPES.map(row=>row.id)).size===1620,'V33 recipe IDs must be unique');
 ok(new Set(V33_EQUIPMENT_RECIPES.map(row=>row.output.itemId)).size===1620,'Every V33 piece should have exactly one generated output recipe');
 ok(V33_EQUIPMENT_RECIPES.every(row=>RECIPES.some(recipe=>recipe.id===row.id&&recipe.output.itemId===row.output.itemId)),'All generated V33 recipes must be registered in RECIPES');

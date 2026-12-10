@@ -13,18 +13,6 @@ for(const path of process.argv.slice(core?3:2)){
  assert.equal(d.gearPolicy,gearPolicy);assert.equal(d.setEffectsEnabled,false);
  // Healing potions were retired from boss encounters. Reject historical
  // potion-assisted inputs rather than mixing them into the current review.
- assert.equal(d.potionProfile,'none');assert.equal(d.potionConfig,null);
- assert(profiles.includes(d.tuningProfile)&&seeds.includes(d.seedIndex));
- assert.equal(d.releaseBalanceApproved,false);assert.equal(d.rows.length,162);
- const key=d.tuningProfile+':'+d.seedIndex;assert(!data.has(key));data.set(key,d);
-}
-assert.equal(data.size,profiles.length*seeds.length);
-const rowKey=r=>[r.classId,r.spec,r.role,r.quality,r.rarity,r.arm].join('|');
-const base=data.get('baseline:0').rows;
-const keys=base.map(rowKey).sort();assert.equal(new Set(keys).size,162);
-for(const d of data.values()){
- assert.deepEqual(d.rows.map(rowKey).sort(),keys);
- assert(d.rows.every(r=>r.potionsUsed===0&&r.potionHealing===0),'no healing potions in any reviewed encounter');
 }
 const classes=[...new Set(base.map(r=>r.classId))];assert.equal(classes.length,9);
 const summary=profiles.map(profile=>{

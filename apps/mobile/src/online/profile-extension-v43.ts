@@ -18,7 +18,7 @@ export interface PublicProfileCharacterChoice{id:string;name:string;classId:stri
 export interface PublicPlayerProfileV43{
  characterChoices?:PublicProfileCharacterChoice[];
  guild?:ProfileGuildIdentity|null;
- accountId:string;displayName:string;visibility:ProfileVisibilityV43;
+ accountId:string;displayName:string;visibility:ProfileVisibilityV43;accountCreatedDay?:string|null;
  combatPower?:number;
  equippedGear?:ProfileEquippedGear[];
  guildTag?:string|null;guildTagColorId?:string|null;nameStyle?:PlayerNameStylePreference|null;playerBadges?:PlayerBadgeIdentity;

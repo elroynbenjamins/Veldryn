@@ -57,10 +57,10 @@ assert(compare.includes('weaponBonusComparisonRows(')&&compare.includes('equipme
   'Full Compare & Swap must still show all weapon and armor rolls');
 assert(compare.includes('disabled={alreadyEquipped||!!blocked||busy}'),
   'Already equipped and incompatible pieces remain protected from redundant equip');
-assert(inventory.includes('equipmentCopyDisposalDecision(')&&inventory.includes('disposalActions={inspectDisposalActions}'),
+assert(inventory.includes('equipmentCopyDisposalDecision(')&&inventory.includes('<EquipmentActionRow scope='),
   'Inventory disposal still follows exact-copy authorization');
-assert(pouch.includes('equipmentPouchSalvageCandidates(')&&pouch.includes('disposalActions={selected?'),
-  'Gear Pouch disposal behavior remains separate and unchanged');
+assert(pouch.includes('equipmentPouchSalvageCandidates(')&&pouch.includes('<EquipmentActionRow scope='),
+  'Gear Pouch disposal keeps exact-copy authorization in the shared action row');
 assert(sheet.includes("disposalActions&&(item.type!=='gear'||disposalOpen)?<View style={s.footerDisposal}"),
   'Sell and Salvage controls remain in the footer overflow');
 assert(sheet.includes('equipmentBonusRange(armorConfig.tier,roll.stat,armorConfig.slot,selectedCopy.rarity,equipmentVersion)')&&sheet.includes('weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity)'),'Use both exact mint-time range providers');

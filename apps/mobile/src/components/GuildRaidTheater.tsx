@@ -44,9 +44,9 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
  useEffect(()=>{
   if(!overdue||!foreground)return;
   // One immediate fallback request; OnlineGuildPve owns recurring settlement polling.
-  if(currentRefresh.current)void currentRefresh.current();
+  void Promise.resolve().then(()=>currentRefresh.current?.()).catch(()=>{/* board polling retries settlement */});
  },[overdue,row.id,foreground]);
- const reduceMotion=Boolean(state?.settings.reduceMotion)||systemReduceMotion;
+ const reduceMotion=Boolean(state?.settings?.reduceMotion)||systemReduceMotion;
  const animating=pending&&!overdue&&foreground&&!reduceMotion;
  const recoil=useRef(new Animated.Value(0)).current;
  useEffect(()=>{
@@ -69,6 +69,7 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
  const companionId=state?.character?.equippedCombatCompanionId,companion=companionId?combatCompanionDef(companionId):undefined;
  const companionArt=companionId?companionArtSource(companionId):undefined;
  const companionTurn=Boolean(companionArt)&&pulse%3===2;
+ const characterArt=state?.character?classIconArtwork[state.character.classId]:undefined;
  const outcomeUnit=st(row.kind==='weekly'?'Contribution':'Damage');
  const arenaHeight=Math.max(150,Math.min(250,width-70,height*.34));
  const bossSize=Math.min(218,arenaHeight-24);
@@ -88,7 +89,7 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
    </View>
    <Text style={[s.hpTotal,{color:C.text}]}>{n(view.remaining)} / {n(row.maxHp)} HP</Text>
    <View style={[s.formation,fontScale>=1.4&&s.formationLarge]}>
-    <View style={[s.portrait,{backgroundColor:C.panel2,borderColor:C.line}]}>{state?.character?<Image source={classIconArtwork[state.character.classId]} style={s.portraitArt} accessible={false}/>:<UiIcon name="character" size={30}/>}</View>
+    <View style={[s.portrait,{backgroundColor:C.panel2,borderColor:C.line}]}>{characterArt?<Image source={characterArt} style={s.portraitArt} accessible={false}/>:<UiIcon name="character" size={30}/>}</View>
     <View style={[s.portrait,{backgroundColor:C.panel2,borderColor:C.line}]}>{companionArt?<Image source={companionArt} resizeMode="contain" style={s.portraitArt} accessible={false}/>:<UiIcon name="companions" size={30} muted/>}</View>
     <View style={s.flex}><Text style={[s.name,{color:C.text}]} numberOfLines={fontScale>=1.4?2:1}>{state?.character?.name??st('Your character')}</Text><Text style={[s.meta,{color:C.muted}]} numberOfLines={fontScale>=1.4?2:1}>{companion?.name??st('No companion equipped')}</Text></View>
    </View>

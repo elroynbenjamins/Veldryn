@@ -1,7 +1,7 @@
 import {Component,type ReactNode} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 
-type Props={children:ReactNode;onRetry?:()=>void};
+type Props={children:ReactNode;onRetry?:()=>void;onHome?:()=>void;inline?:boolean};
 type State={error:Error|null};
 
 export class GuildErrorBoundary extends Component<Props,State> {
@@ -10,19 +10,22 @@ export class GuildErrorBoundary extends Component<Props,State> {
  reset=()=>{this.setState({error:null});this.props.onRetry?.();};
  render(){
   if(!this.state.error)return this.props.children;
-  return <GuildCrashFallback message={this.state.error.message} stack={this.state.error.stack} onRetry={this.reset}/>;
+  return <GuildCrashFallback message={this.state.error.message} stack={this.state.error.stack} onRetry={this.reset} onHome={this.props.onHome} inline={this.props.inline}/>;
  }
 }
 
-function GuildCrashFallback({message,stack,onRetry}:{message:string;stack?:string;onRetry:()=>void}){
- return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-  <Text style={s.title}>Guild could not load</Text>
-  <Text style={s.body}>Something went wrong opening the Guild screen. This may be caused by a missing database migration or a temporary server issue.</Text>
+function GuildCrashFallback({message,stack,onRetry,onHome,inline}:{message:string;stack?:string;onRetry:()=>void;onHome?:()=>void;inline?:boolean}){
+ const content=<>
+
+  <Text accessibilityRole="alert" style={s.title}>{inline?'Guild section could not load':'Guild could not load'}</Text>
+  <Text style={s.body}>This part of the Guild could not open. Try again or return to another section.</Text>
   {__DEV__?<View style={s.errorBox}><Text style={s.errorText} selectable>{message}</Text>{stack?<Text style={s.stackText} selectable numberOfLines={12}>{stack}</Text>:null}</View>:null}
   <Pressable accessibilityRole="button" onPress={onRetry} style={({pressed})=>[s.retry,pressed&&{opacity:.6}]}>
    <Text style={s.retryText}>Retry</Text>
   </Pressable>
- </ScrollView>;
+  {onHome?<Pressable accessibilityRole="button" onPress={onHome} style={s.retry}><Text style={s.retryText}>Guild Home</Text></Pressable>:null}
+ </>;
+ return inline?<View style={s.root}>{content}</View>:<ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{content}</ScrollView>;
 }
 
 const s=StyleSheet.create({

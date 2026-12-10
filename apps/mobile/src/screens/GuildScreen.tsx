@@ -1,3 +1,4 @@
+import {GuildErrorBoundary} from '../components/GuildErrorBoundary';
 import {gameAlert} from '../core/game-alerts';
 import {SectionHeadingV2,ScreenTitleV2} from '../components/GameUiV2';
 import {canManageGuild,type GuildManagementRole} from '../core/social-management';
@@ -135,19 +136,22 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
    ?{title:'Guild Quests',body:'Complete shared weekly objectives to support Guild Activity.',detail:'Only verified activities matching the current quest objectives count toward progress.'}
    :{title:'Muster & Rally',body:'Track your daily effort and weekly Guild Rally progress.',detail:'Qualifying activity earns daily points and Rally Marks. The full guide explains thresholds and milestones.'}):onlineSection==='Progress'?(progressTab==='Projects'?{title:'Guild Projects',body:'Work together on weekly Guild Projects and claim earned rewards.',detail:'Combat, gathering, and crafting can contribute to active projects.'}:{title:'Guild Skills',body:'Review permanent Guild bonuses and their upgrade requirements.',detail:'Guild Skills use server-verified points, materials and officer permissions.'}):onlineSection==='Hall'?guildHallSectionGuide(language,hallSection):onlineSection==='Roster'?{title:'Your Guild roster',body:'Open a member to see their role and activity. Leaders can manage members from the roster.',detail:'Use Home → Members to return here.'}:onlineSection==='Manage'?{title:'Manage your Guild',body:'Recruitment and Guild settings are available to leaders and officers.',detail:'Open Requests to review applications or Guild Appearance for cosmetics.'}:onlineSection==='Appearance'?{title:'Guild appearance',body:'Choose your Guild tag, banner and profile details here.',detail:'Changes are saved separately; review your choices before applying them.'}:{title:guideStep.title,body:guideStep.body,detail:guideStep.tip};
    const headerGuide=online&&(['Activities','Progress','PvE','Roster','Hall','Manage','Appearance'] as const).some(value=>value===onlineSection)?<SectionGuide scope={session?.user.id??''} area="guild" section={guideSection} guide={localizedGuildDetailedGuide(language,guideSection)??guildGuide} placement="header" translate={value=>guildTutorialText(language,value)}/>:null;
+  const [membershipRetry,setMembershipRetry]=useState(0);
   const reloadGuildMembership=()=>{
    setGuildMembership('loading');setGuildLoadError('');
-   void myGuild().then(membership=>{setEventGuildId(membership?.guild_id??'');setGuildRole(membership?.role??null);setGuildMembership(membership?'member':'none')})
-    .catch(reason=>{setGuildLoadError(reason instanceof Error?reason.message:'Unable to check Guild membership.');setGuildMembership('error')});
+   setMembershipRetry(value=>value+1);
   };
   useEffect(()=>{
    if(!online)return;
    let mounted=true;
-   setGuildMembership('loading');setEventGuildId('');
-   void myGuild().then(membership=>{if(mounted){setEventGuildId(membership?.guild_id??'');setGuildRole(membership?.role??null);setGuildMembership(membership?'member':'none')}})
-    .catch(reason=>{if(mounted){setGuildLoadError(reason instanceof Error?reason.message:'Unable to check Guild membership.');setGuildMembership('error')}});
+   setGuildMembership('loading');setEventGuildId('');setGuildRole(null);setGuildLoadError('');
+   void myGuild().then(membership=>{
+    if(!mounted)return;
+    if(membership&&membership.account_id!==session?.user.id)throw Error('Guild account changed. Please retry.');
+    setEventGuildId(membership?.guild_id??'');setGuildRole(membership?.role??null);setGuildMembership(membership?'member':'none');
+   }).catch(reason=>{if(mounted){setGuildLoadError(reason instanceof Error?reason.message:'Unable to check Guild membership.');setGuildMembership('error')}});
    return()=>{mounted=false};
-  },[online,membershipRevision,session?.user.id]);
+  },[online,membershipRevision,session?.user.id,membershipRetry]);
   const raidCharacterId=state.character?.id;
   useEffect(()=>{if(!online||guildMembership!=='member'||onlineSection!=='Home'||!session?.user.id||!raidCharacterId)return;const timer=setTimeout(()=>{if(AppState.currentState==='active')void prefetchGuildPveBoard(raidCharacterId).catch(()=>{})},700);return()=>clearTimeout(timer)},[online,guildMembership,onlineSection,session?.user.id,raidCharacterId,membershipRevision]);
   useEffect(()=>{if(onlineSection!=='Roster')setRosterSection('Members')},[onlineSection]);
@@ -200,7 +204,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
    else setOnlineSection('Home');
    guildScroll.current?.scrollTo({y:0,animated:false});
   };
-  if(winterHearthVisible&&session?.user.id&&eventGuildId&&onRefreshEventInventory)return <WinterHearthGuildScreen key={session.user.id+':'+eventGuildId+':'+state.character?.id} state={state} accountId={session.user.id} guildId={eventGuildId} gameplayBusy={eventGameplayBusy} onRefreshInventory={onRefreshEventInventory} endsAtMs={Math.min(state.account.liveEvent?.endsAtMs??WINTER_HEARTH_2026_END_MS,WINTER_HEARTH_2026_END_MS)} scope={String(session?.user.id??'')+':'+membershipRevision} onClose={()=>setWinterHearthOpen(false)} onOpenCrafting={onOpenEventCrafting}/>;
+  if(winterHearthVisible&&session?.user.id&&eventGuildId&&onRefreshEventInventory)return <GuildErrorBoundary key={JSON.stringify(['winter',session.user.id,eventGuildId,membershipRevision,state.character?.id])} onHome={()=>{setWinterHearthOpen(false);setOnlineSection('Home')}}><WinterHearthGuildScreen key={session.user.id+':'+eventGuildId+':'+state.character?.id} state={state} accountId={session.user.id} guildId={eventGuildId} gameplayBusy={eventGameplayBusy} onRefreshInventory={onRefreshEventInventory} endsAtMs={Math.min(state.account.liveEvent?.endsAtMs??WINTER_HEARTH_2026_END_MS,WINTER_HEARTH_2026_END_MS)} scope={String(session?.user.id??'')+':'+membershipRevision} onClose={()=>setWinterHearthOpen(false)} onOpenCrafting={onOpenEventCrafting}/></GuildErrorBoundary>;
   if(online)return <View style={{flex:1,minHeight:0}}><GuildNavigation value={onlineSection} voteReminder={weeklyVotePending} onChange={next=>{setOnlineSection(next);guildScroll.current?.scrollTo({y:0,animated:false})}}/><ScrollView ref={guildScroll} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <GuildTutorial role={guildRole} autoStart={guildTourJustJoined} reduceMotion={state.settings.reduceMotion} home={onlineSection==='Home'}
       destination={tutorialDestination} onNavigate={navigateGuildTutorial}
@@ -209,9 +213,10 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
     {(['Roster','Manage'] as const).some(section=>section===onlineSection)?<GuildSectionHeader label={st('Guild')} title={gl(onlineSection==='Roster'?'Guild Roster':'Manage Guild')} copy={gl(onlineSection==='Roster'?'Roster, activity and membership.':'Guild identity and recruitment.')} action={headerGuide}/>:null}
 
 
+    <GuildErrorBoundary inline key={JSON.stringify([session?.user.id??'',eventGuildId,membershipRevision,state.character?.id,onlineSection])} onHome={()=>{setOnlineSection('Home');guildScroll.current?.scrollTo({y:0,animated:false})}}>
     {onlineSection==='Events'?<GuildEventHub key={String(session?.user.id??'')+':'+eventGuildId+':'+membershipRevision+':'+state.character?.id} characterId={state.character?.id} live={winterHearthAvailable} canOpen={Boolean(eventGuildId&&session?.user.id&&onRefreshEventInventory)} reduceMotion={state.settings.reduceMotion} onOpen={()=>setWinterHearthOpen(true)}/>:null}
     {onlineSection==='Home'?<GuildOnlineHome eventAction={<Pressable accessibilityRole="button" accessibilityLabel={gl('Guild Events')+(winterHearthAvailable?' · '+gl('Winter Hearth · Guild Christmas Market'):'')} onPress={()=>{setOnlineSection('Events');guildScroll.current?.scrollTo({y:0,animated:false})}} style={({pressed})=>[s.guildEventShortcut,winterHearthAvailable&&s.guildEventActive,pressed&&s.pressed]}>{winterHearthAvailable?<ImageBackground accessible={false} source={winterHearthMarketSource(0)} resizeMode="cover" style={s.guildEventArt}><View pointerEvents="none" style={s.guildEventShade}/><View style={s.guildEventCopy}><Text style={s.guildEventKicker}>Frostfall 2026</Text><Text style={s.guildEventTitle}>{gl('Winter Hearth')}</Text><Text style={s.guildEventSubtitle}>{gl('Guild Events')} ›</Text></View></ImageBackground>:<View style={s.guildEventQuiet}><ThemedIcon name="events" size={20}/><Text style={s.guildEventShortcutText}>{gl('Guild Events')} ›</Text></View>}</Pressable>} characterId={raidCharacterId} votePending={weeklyVotePending} onNavigateProjectVote={()=>{setProgressTab('Projects');setOnlineSection('Progress');guildScroll.current?.scrollTo({y:0,animated:false})}} onNavigateMuster={()=>{setActivityView('Muster');setOnlineSection('Activities')}} onNavigateQuests={()=>{setActivityView('Quests');setOnlineSection('Activities')}} onNavigateShop={()=>{setHallSection('Shop');setOnlineSection('Hall')}} onRewardsChanged={onTokenRewardsChanged} onGuide={()=>setGuideLibraryOpen(true)} canCustomize={canCustomize} onNavigate={next=>{if(next==='Chat'&&onOpenChat){onOpenChat();return;}if((next!=='Manage'&&next!=='Appearance')||canCustomize)setOnlineSection(next)}} board={onlineBoard} chatUnread={onlineChatUnread}/>:null}
-    {onlineSection==='Roster'?(isValidElement<{initialView?:'Members'|'Requests'|'Safety'}>(onlineManagement)?cloneElement(onlineManagement,{initialView:rosterSection}):onlineManagement):null}
+    {onlineSection==='Roster'?(isValidElement<{initialView?:'Members'|'Requests'|'Safety'}>(onlineManagement)?cloneElement(onlineManagement,{initialView:rosterSection,key:JSON.stringify([session?.user.id??'',eventGuildId,state.character?.id,membershipRevision])}):onlineManagement):null}
     {onlineSection==='Activities'?<View style={s.sectionStack}>
        <GuildSectionHeader label={st('Guild')} title={gl('Guild Activity Board')} copy={gl('Shared objectives and daily participation.')} action={headerGuide}/>
       <BoardTabs variant="underline" accent={gameplayAccentV2(C,'quests')} label={gl('Guild activity boards')} items={[{id:'Quests',label:gl('Quests')},{id:'Muster',label:gl('Muster')}] as const} value={activityView} onChange={setActivityView}/>
@@ -222,13 +227,14 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
     {onlineSection==='PvE'?(isValidElement<{headerHelp?:ReactNode;raidScope?:string}>(onlinePve)?cloneElement(onlinePve,{headerHelp:headerGuide,raidScope:JSON.stringify([session?.user.id??'',eventGuildId,raidCharacterId??'']),key:`${session?.user.id??''}:${eventGuildId}:${raidCharacterId??''}:${membershipRevision}`}):onlinePve):null}
     {onlineSection==='Hall'?<View style={s.sectionStack}>
       {isValidElement<{playerState?:GameState;activeSection?:'Overview'|'Construction'|'Bank'|'Skills'|'Legacy'|'Shop';onSectionChange?:(section:GuildNavigationState['hallSection'])=>void;onTokenRewardsChanged?:()=>void|Promise<unknown>;headerHelp?:ReactNode}>(onlineHall)
-       ?cloneElement(onlineHall,{activeSection:hallSection,playerState:state,onTokenRewardsChanged,headerHelp:headerGuide,onSectionChange:next=>{if(next==='Skills'){setProgressTab('Skills');setOnlineSection('Progress')}else setHallSection(next);guildScroll.current?.scrollTo({y:0,animated:false})}})
+       ?cloneElement(onlineHall,{key:JSON.stringify([session?.user.id??'',eventGuildId,state.character?.id,membershipRevision]),activeSection:hallSection,playerState:state,onTokenRewardsChanged,headerHelp:headerGuide,onSectionChange:next=>{if(next==='Skills'){setProgressTab('Skills');setOnlineSection('Progress')}else setHallSection(next);guildScroll.current?.scrollTo({y:0,animated:false})}})
        :onlineHall}
     </View>:null}
     {onlineSection==='Chat'?onlineChat:null}
     {onlineSection==='Appearance'&&canCustomize?<View style={s.sectionStack}><GameButton compact title={st('Manage Guild')} tone="secondary" onPress={()=>setOnlineSection('Manage')}/><GuildSectionHeader label={st("IDENTITY")} title={st("Guild Appearance")} copy={st("Manage the Guild tag, banner, border, colors, nameplate and motto with role-based permissions.")} action={headerGuide}/>{onlineCustomize}</View>:null}
     {onlineSection==='Manage'?<View style={s.sectionStack}>{canCustomize?<><Panel><SectionHeadingV2 domain="social">{st('Identity & appearance')}</SectionHeadingV2><Text style={s.sub}>{st('Manage the Guild tag, banner, border, colors, nameplate and motto with role-based permissions.')}</Text><GameButton title={st('Guild Appearance')} onPress={()=>setOnlineSection('Appearance')}/></Panel><Panel><SectionHeadingV2 domain="social">{st('Recruitment & members')}</SectionHeadingV2><GameButton title={st('Requests')} tone="secondary" onPress={()=>{setRosterSection('Requests');setOnlineSection('Roster')}}/>{onRecruitment?<GameButton title={st('Guild recruitment')} tone="secondary" onPress={onRecruitment}/>:null}</Panel></>:null}<GameButton compact title={gl('Membership & leadership safety')} tone="secondary" onPress={()=>{setRosterSection('Safety');setOnlineSection('Roster')}}/><GameButton compact title={gl('Roadmap & future content')} tone="secondary" onPress={()=>setOnlineSection('Future')}/></View>:null}
     {onlineSection==='Future'?<GuildFutureContent/>:null}
+    </GuildErrorBoundary>
   </ScrollView><GuildGuideLibrary visible={guideLibraryOpen} onClose={()=>setGuideLibraryOpen(false)} role={guildRole} onOpenSection={openGuildGuideSection}/></View>;
   const joined=state.account.guildMember,contribution=state.account.guildContribution??0,project=Math.max(state.account.guildProjectProgress??0,Math.min(1000,contribution)),bossHp=state.account.guildBossHp??100000;
   // Local QA represents the player as an Officer so the permissioned upgrade path can be exercised.

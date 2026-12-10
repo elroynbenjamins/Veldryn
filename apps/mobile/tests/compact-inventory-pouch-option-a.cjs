@@ -7,6 +7,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const inventory=read('src/screens/InventoryScreen.tsx');
 const pouch=read('src/components/EquipmentPouchPanel.tsx');
 const compare=read('src/components/EquipmentPreview.tsx');
+const gameButton=read('src/components/GameButton.tsx');
 const labels=read('src/i18n/equipment-pouch-ui.ts');
 
 test('modified compact surfaces and translations are parseable',()=>{
@@ -14,6 +15,7 @@ test('modified compact surfaces and translations are parseable',()=>{
   ['InventoryScreen.tsx',inventory,ts.ScriptKind.TSX],
   ['EquipmentPouchPanel.tsx',pouch,ts.ScriptKind.TSX],
   ['EquipmentPreview.tsx',compare,ts.ScriptKind.TSX],
+  ['GameButton.tsx',gameButton,ts.ScriptKind.TSX],
   ['equipment-pouch-ui.ts',labels,ts.ScriptKind.TS],
  ]){
   const ast=ts.createSourceFile(name,source,ts.ScriptTarget.Latest,true,kind);
@@ -34,17 +36,28 @@ test('Option A shows selection-first Gear controls only on narrow screens',()=>{
 });
 
 test('approved comparison exposes transfers and disposal at all sizes',()=>{
- const storage=compare.indexOf('hasStorageActions?<View style={[s.footerActionRow,stackFooterActions&&s.footerActionRowStacked]}>');
- const disposal=compare.indexOf('hasDisposalActions?<View style={s.footerDisposal}>');
- assert.ok(storage>=0&&disposal>storage,'storage stays visible above the disposal divider in both layouts');
+ const storage=compare.indexOf('(hasStorageActions||hasDisposalActions)?<View style={s.footerActionRow}>');
+ const disposal=compare.indexOf('name="salvage"');
+ assert.ok(storage>=0&&disposal>storage,'storage and disposal share a directly accessible action row');
  assert.ok(compare.includes('{scrollWithActions?footer:null}')&&compare.includes('{!scrollWithActions?footer:null}'),'one shared action footer is reachable in both scroll and fixed layouts');
- assert.ok(compare.includes("footerActionCellStacked:{flex:0,flexShrink:0,width:'100%'}"),'stacked controls keep intrinsic heights');
- assert.equal((compare.match(/stackFooterActions&&s\.footerActionCellStacked/g)||[]).length,5,'all storage and disposal controls use the stacked height rule');
- assert.ok(compare.includes('hasDisposalActions?<View style={s.footerDisposal}'),'Sell and Salvage stay visible below the divider');
+ assert.ok(compare.includes('footerActionCell:{flex:1,minWidth:44,minHeight:44'),'glyph controls retain 44dp touch targets');
+ assert.equal((compare.match(/icon=\{<EquipmentActionGlyph name=/g)||[]).length,5,'all five possible actions have distinct glyphs');
+ assert.ok(compare.includes('name="sell"')&&compare.includes('name="salvage"'),'Sell and Salvage remain directly visible');
  assert.ok(!compare.includes('compactPinnedBank')&&!compare.includes('actionsOpen'),'comparison has no hidden action drawer at any width');
  assert.ok(compare.includes("if(!onMoveToBank||busy)return;"),'Bank transfer retains pending guard');
  assert.ok(compare.includes("loading={busy&&busyAction==='bank'} disabled={busy}"),'footer is not repeatedly submitable');
  assert.ok(compare.includes('onMoveToInventory'),'Gear Pouch comparison can return a copy directly to Inventory');
+});
+
+test('glyph action hints are transient and accessible without invoking disposal',()=>{
+ assert.ok(compare.includes('flexBasis:44'),'wrap uses the minimum touch target as its basis');
+ assert.equal((compare.match(/onLongPress=\{\(\)=>showActionHint\(/g)||[]).length,5);
+ assert.ok(compare.includes('setTimeout(()=>setActionHint(null),2400)'));
+ assert.ok(compare.includes('return ()=>clearTimeout(timer)'),'hint timer is cleaned up');
+ assert.ok(compare.includes('setError(\'\');setActionHint(null);},[itemId,instanceId,source])'),'changing the selected copy clears the hint');
+ assert.ok(gameButton.includes('accessibilityLabel={accessibilityLabel??title}'));
+ assert.ok(gameButton.includes('disabled={inactive} onPress={execute} onLongPress={onLongPress}'));
+ assert.ok(gameButton.includes('importantForAccessibility="no-hide-descendants"'));
 });
 
 test('compact Inventory controls remain reachable without changing full-size sizing',()=>{

@@ -29,6 +29,8 @@ import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {EmptyState} from '../components/EmptyState';
 import {ActionFeedback} from '../components/ActionFeedback';
 import {GameButton} from '../components/GameButton';
+import {EquipmentActionRow} from '../components/EquipmentActionRow';
+import {EquipmentActionGlyph} from '../components/EquipmentActionGlyph';
 import {Panel} from '../components/Panel';
 import {radii,spacing,touchTargetMin,typography,equipmentTheme,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -361,6 +363,9 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
     return beginInventorySubmission('Updating item lock…',()=>onToggleLock(previewId));
   };
   const directInspectEquip=!!inspected&&carried&&(!selectedCopy||!!inspectedGearReceiptId)&&canEquipEmptySlot(state,inspected.id,inspectedGearReceiptId,'inventory');
+  // Exact gear copies retain server-authoritative disposal permissions and confirmation.
+  const legacyGearSaleAllowed=!!inspected&&hasLegacyStack&&inspected.value>0&&!inspectLocked&&!inspectFavorite&&!goalProtection.has(inspected.id);
+  const legacyGearSalvageAllowed=!!inspected&&hasLegacyStack&&!!equipmentSalvageReward(inspected.id)&&!inspectLocked&&!inspectFavorite&&!goalProtection.has(inspected.id)&&(!carried?!!onCommand:true);
   const inspectQuickActions=inspected?.type==='material'&&inspectStock>0?<View style={s.inspectQuickActions}>
     <View style={s.inspectAmountRow}>
       <Text style={[s.inspectAmountLabel,stackInspectorActions&&s.inspectAmountLabelStacked]}>{gt('Amount')} · {formatGameNumber(inspectStock,state.settings.numberMode,language)} {gl('available')}</Text>
@@ -372,12 +377,12 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
       </View>
     </View>
     <View style={[s.inspectQuickButtons,stackInspectorActions&&s.inspectQuickButtonsStacked]}>
-      <View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}><GameButton compact title={(carried?gt('Deposit {count}',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language)}):gt('Withdraw {count}',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language)}))+(carried&&gemDepositDestination(state,inspected.id)==='gem_pouch'?' · Gem Pouch':'')} tone="secondary" loading={inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||!inspectAmountValid} onPress={()=>{const id=inspected.id,amount=inspectAmount;
+      <View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}><GameButton compact title={(carried?gt('Deposit {count}',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language)}):gt('Withdraw {count}',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language)}))+(carried&&gemDepositDestination(state,inspected.id)==='gem_pouch'?' · Gem Pouch':'')} icon={<EquipmentActionGlyph name={carried?'bank':'inventory'} color={C.secondaryButtonText}/>} iconLabel={formatGameNumber(inspectAmount,state.settings.numberMode,language)+(carried&&gemDepositDestination(state,inspected.id)==='gem_pouch'?' · Gem Pouch':'')} tone="secondary" loading={inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||!inspectAmountValid} onPress={()=>{const id=inspected.id,amount=inspectAmount;
         if(carried)runInventory({kind:'deposit',itemId:id,quantity:amount},()=>onDeposit(id,amount));
         else runInventory({kind:'withdraw',itemId:id,quantity:amount},()=>onWithdraw(id,amount));
         closeInspect();
       }}/></View>
-      {inspected.value>0?<View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}><GameButton compact title={gt('Sell {count} · {gold}g',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language),gold:formatGameNumber(itemVendorSellGold(inspected)*inspectAmount,state.settings.numberMode,language)})} tone="secondary" disabled={inventoryBusyLabel!==null||!inspectAmountValid||inspectLocked||inspectFavorite||goalProtection.has(inspected.id)} onPress={()=>{setPending({kind:carried?'sell':'bank_sell',item:inspected,quantity:inspectAmount});closeInspect()}}/></View>:null}
+      {inspected.value>0?<View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}><GameButton compact title={gt('Sell {count} · {gold}g',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language),gold:formatGameNumber(itemVendorSellGold(inspected)*inspectAmount,state.settings.numberMode,language)})} icon={<EquipmentActionGlyph name="sell" color={C.warning}/>} iconLabel={formatGameNumber(itemVendorSellGold(inspected)*inspectAmount,state.settings.numberMode,language)+'g'} tone="secondary" disabled={inventoryBusyLabel!==null||!inspectAmountValid||inspectLocked||inspectFavorite||goalProtection.has(inspected.id)} onPress={()=>{setPending({kind:carried?'sell':'bank_sell',item:inspected,quantity:inspectAmount});closeInspect()}}/></View>:null}
     </View>
   </View>:inspected?.type==='gear'?<View style={s.inspectQuickActions}>
     {carried?<GameButton title={directInspectEquip?gt('Equip {slot}',{slot:gl(inspected.slot??'equipment')}):gl('Compare & Equip')} loading={directInspectEquip&&inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||(!!selectedCopy&&(!onCommand||!inspectedGearReceiptId))} onPress={()=>{
@@ -394,37 +399,26 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
       else await onWithdraw(inspected.id,1);
       closeInspect();
     })}/>}
-    {carried?<GameButton compact title={gl('To Bank')} tone="secondary" loading={inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||(!!selectedCopy&&!onCommand)} onPress={()=>void beginInventorySubmission('Moving equipment to Bank…',async()=>{
+    <EquipmentActionRow scope={inspected.id+':'+(inspectedGearReceiptId??location)} actions={[
+     ...(carried?[{glyph:'bank' as const,label:gl('To Bank'),loading:inventoryBusyLabel!==null,disabled:inventoryBusyLabel!==null||(!!selectedCopy&&!onCommand),onPress:()=>void beginInventorySubmission('Moving equipment to Bank…',async()=>{
       if(selectedCopy){const result=await onCommand!({type:'gear_move',args:{instanceId:selectedCopy.id,to:'bank'}});if(result===false)throw new Error('Equipment transfer was not confirmed.');}
       else await onDeposit(inspected.id,1);
       closeInspect();
-    })}/>:null}
-  </View>:null;
-  // Exact gear copies retain server-authoritative disposal permissions and confirmation.
-  const legacyGearSaleAllowed=!!inspected&&hasLegacyStack&&inspected.value>0&&!inspectLocked&&!inspectFavorite&&!goalProtection.has(inspected.id);
-  const legacyGearSalvageAllowed=!!inspected&&hasLegacyStack&&!!equipmentSalvageReward(inspected.id)&&!inspectLocked&&!inspectFavorite&&!goalProtection.has(inspected.id)&&(!carried?!!onCommand:true);
-  const inspectDisposalActions=inspected?.type==='gear'?<View style={s.inspectQuickActions}>
-    <View style={[s.inspectQuickButtons,stackInspectorActions&&s.inspectQuickButtonsStacked]}>
-      <View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}>
-        <GameButton compact title={gl('Sell copy')} tone="secondary" disabled={inventoryBusyLabel!==null||(selectedCopy?!onCommand||!inspectedCopySell?.allowed:!legacyGearSaleAllowed)}
-          onPress={()=>{
+    })}]:[]),
+     {glyph:'sell',label:gl('Sell copy'),disabled:inventoryBusyLabel!==null||(selectedCopy?!onCommand||!inspectedCopySell?.allowed:!legacyGearSaleAllowed),onPress:()=>{
             if(selectedCopy){setCopyPending({instanceId:selectedCopy.id,method:'sell',name:inspected.name});closeInspect();return;}
             if(!legacyGearSaleAllowed)return;
             setPending({kind:carried?'sell':'bank_sell',item:inspected,quantity:1});
             closeInspect();
-          }}/>
-      </View>
-      <View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}>
-        <GameButton compact title={gl('Salvage copy')} tone="danger" disabled={inventoryBusyLabel!==null||(selectedCopy?!onCommand||!inspectedCopySalvage?.allowed:!legacyGearSalvageAllowed)}
-          onPress={()=>{
+          }},
+     {glyph:'salvage',label:gl('Salvage copy'),disabled:inventoryBusyLabel!==null||(selectedCopy?!onCommand||!inspectedCopySalvage?.allowed:!legacyGearSalvageAllowed),onPress:()=>{
             if(selectedCopy){setCopyPending({instanceId:selectedCopy.id,method:'salvage',name:inspected.name});closeInspect();return;}
             if(!legacyGearSalvageAllowed)return;
             setPending({kind:carried?'salvage':'bank_salvage',item:inspected,quantity:1});closeInspect();
-          }}/>
-      </View>
-    </View>
+          }},
+    ]}/>
     {selectedCopy?<EquipmentDisposalStatus compact sellAllowed={!!inspectedCopySell?.allowed} salvageAllowed={!!inspectedCopySalvage?.allowed} sellReason={inspectedCopySell?.reason} salvageReason={inspectedCopySalvage?.reason}/>:null}
-  </View>:undefined;
+  </View>:null;
   // Reuse the active same-tier reference once, even when Inventory has many
   // separately rolled copies of the same tool.
   const equippedToolComparison=equippedSameTier?<View style={s.toolComparePanel}>
@@ -463,10 +457,12 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
             <Text style={[s.toolBonusValue,{color:rarityMeta(copy.rarity).color}]}>+{gatheringToolPercent(copy.bonus.basisPoints/100)}%</Text>
           </View>
           {equippedSameTier&&!isEquipped&&exactToolCopies.length===1?equippedToolComparison:null}
-          <View style={[s.toolActionRow,stackInspectorActions&&s.toolActionRowStacked]}>
-            <View style={[s.toolActionButton,stackInspectorActions&&s.toolActionButtonStacked]}><GameButton compact title={carried?(isEquipped?gt('Equipped'):gt('Equip')):gt('Withdraw')} loading={inventoryBusyLabel!==null} disabled={!onCommand||inventoryBusyLabel!==null||isEquipped} onPress={()=>void beginInventorySubmission('Updating gathering tool…',async()=>{const result=await onCommand!({type:carried?'equip_tool':'tool_move',args:carried?{id:copy.itemId,instanceId:copy.id}:{instanceId:copy.id,to:'inventory'}});if(result===false)throw new Error('Tool action was not confirmed.');closeInspect()})}/></View>
-            {carried?<View style={[s.toolActionButton,stackInspectorActions&&s.toolActionButtonStacked]}><GameButton compact title={gt('To Bank')} tone="secondary" loading={inventoryBusyLabel!==null} disabled={!onCommand||inventoryBusyLabel!==null||isEquipped} onPress={()=>void beginInventorySubmission('Moving tool to Bank…',async()=>{const result=await onCommand!({type:'tool_move',args:{instanceId:copy.id,to:'bank'}});if(result===false)throw new Error('Tool transfer was not confirmed.');closeInspect()})}/></View>:null}
-            <View style={[s.toolActionButton,stackInspectorActions&&s.toolActionButtonStacked]}><GameButton compact title={gt('Sell')} tone="danger" loading={inventoryBusyLabel!==null} disabled={!onCommand||inventoryBusyLabel!==null||isEquipped||lockedSet.has(copy.itemId)||favoriteSet.has(copy.itemId)||goalProtection.has(copy.itemId)} onPress={()=>{setToolSalePending({instanceId:copy.id,itemId:copy.itemId});closeInspect()}}/></View>
+          <View style={s.toolActionRow}>
+            <GameButton compact title={carried?(isEquipped?gt('Equipped'):gt('Equip')):gt('Withdraw')} loading={inventoryBusyLabel!==null} disabled={!onCommand||inventoryBusyLabel!==null||isEquipped} onPress={()=>void beginInventorySubmission('Updating gathering tool…',async()=>{const result=await onCommand!({type:carried?'equip_tool':'tool_move',args:carried?{id:copy.itemId,instanceId:copy.id}:{instanceId:copy.id,to:'inventory'}});if(result===false)throw new Error('Tool action was not confirmed.');closeInspect()})}/>
+            <EquipmentActionRow scope={copy.id} actions={[
+             ...(carried?[{glyph:'bank' as const,label:gt('To Bank'),loading:inventoryBusyLabel!==null,disabled:!onCommand||inventoryBusyLabel!==null||isEquipped,onPress:()=>void beginInventorySubmission('Moving tool to Bank…',async()=>{const result=await onCommand!({type:'tool_move',args:{instanceId:copy.id,to:'bank'}});if(result===false)throw new Error('Tool transfer was not confirmed.');closeInspect()})}]:[]),
+             {glyph:'sell',label:gt('Sell'),loading:inventoryBusyLabel!==null,disabled:!onCommand||inventoryBusyLabel!==null||isEquipped||lockedSet.has(copy.itemId)||favoriteSet.has(copy.itemId)||goalProtection.has(copy.itemId),onPress:()=>{setToolSalePending({instanceId:copy.id,itemId:copy.itemId});closeInspect()}},
+            ]}/>
           </View>
         </View>;
       })}
@@ -493,11 +489,19 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
     </>:null}
     {carried&&inspected.type==='food'?<GameButton compact title={recoveryAmount(healthState,inspected.id)===0?gt("Health full"):gt('Eat 1 · up to {hp} HP',{hp:formatGameNumber(displayStat(Math.round(foodHealingAmount(healthState,inspected.id))),state.settings.numberMode,state.settings.language)})} disabled={recoveryAmount(healthState,inspected.id)===0} tone="secondary" onPress={()=>{run(()=>onEat(inspected.id));closeInspect()}}/>:null}
     {hasLegacyStack&&inspected.type==='gear'&&onCommand?<GameButton compact title={freeGearSlots<gearMoveAmount?gearLabel('Not enough Gear slots'):gearLabel('Store {count} in Gear',{count:gearMoveAmount})} tone="secondary" loading={inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||gearMoveAmount<1||freeGearSlots<gearMoveAmount} onPress={()=>void beginInventorySubmission('Storing equipment…',async()=>{const result=await onCommand({type:'equipment_pouch_move',args:{itemId:inspected.id,quantity:gearMoveAmount,from:location,to:'equipment_pouch'}});if(result===false)throw new Error('Equipment transfer was not confirmed.');closeInspect()})}/>:null}
-    {hasLegacyStack&&inspected.type!=='material'&&inspected.type!=='gear'&&(carried?<GameButton compact title={gt('Deposit {count}',{count:formatGameNumber(transferAmount(state.inventory.stacks.find(stack=>stack.itemId===inspected.id)?.quantity??0,quantity),state.settings.numberMode,state.settings.language)})+(gemDepositDestination(state,inspected.id)==='gem_pouch'?' · Gem Pouch':'')} tone="secondary" onPress={()=>{const amount=transferAmount(state.inventory.stacks.find(stack=>stack.itemId===inspected.id)?.quantity??0,quantity);if(state.character?.equippedFoodId===inspected.id)setPending({kind:"deposit",item:inspected,quantity:amount});else runInventory({kind:"deposit",itemId:inspected.id,quantity:amount},()=>onDeposit(inspected.id,amount));closeInspect()}}/>:<GameButton compact title={gt('Withdraw {count}',{count:formatGameNumber(transferAmount(state.bank.stacks.find(stack=>stack.itemId===inspected.id)?.quantity??0,quantity),state.settings.numberMode,state.settings.language)})} tone="secondary" onPress={()=>{const amount=transferAmount(state.bank.stacks.find(stack=>stack.itemId===inspected.id)?.quantity??0,quantity);runInventory({kind:"withdraw",itemId:inspected.id,quantity:amount},()=>onWithdraw(inspected.id,amount));closeInspect()}}/>)}
-    {hasLegacyStack&&inspected.type!=='material'&&inspected.type!=='gear'&&!carried&&inspected.value>0&&!favoriteSet.has(inspected.id)&&!lockedSet.has(inspected.id)?<GameButton compact title={gt('Sell {count} · {gold}g',{count:transferAmount(state.bank.stacks.find(stack=>stack.itemId===inspected.id)?.quantity??0,quantity),gold:formatGameNumber(inspected.value*transferAmount(state.bank.stacks.find(stack=>stack.itemId===inspected.id)?.quantity??0,quantity),state.settings.numberMode,state.settings.language)})} tone="secondary" onPress={()=>{const amount=transferAmount(state.bank.stacks.find(stack=>stack.itemId===inspected.id)?.quantity??0,quantity);beginInventorySubmission(gt("Selling items…"),()=>onBankSell(inspected.id,amount));closeInspect()}}/>:null}
-    
-    {hasLegacyStack&&inspected.type!=='material'&&inspected.type!=='gear'&&carried&&inspected.value>0&&!favoriteSet.has(inspected.id)&&!lockedSet.has(inspected.id)?<GameButton compact title={gt('Sell {count} · {gold}g',{count:transferAmount(state.inventory.stacks.find(stack=>stack.itemId===inspected.id)?.quantity??0,quantity),gold:formatGameNumber(inspected.value*transferAmount(state.inventory.stacks.find(stack=>stack.itemId===inspected.id)?.quantity??0,quantity),state.settings.numberMode,state.settings.language)})} tone="secondary" onPress={()=>{const amount=transferAmount(state.inventory.stacks.find(stack=>stack.itemId===inspected.id)?.quantity??0,quantity);setPending({kind:"sell",item:inspected,quantity:amount});closeInspect()}}/>:null}
-    
+    {hasLegacyStack&&inspected.type!=='material'&&inspected.type!=='gear'?<View style={[s.inspectQuickButtons,stackInspectorActions&&s.inspectQuickButtonsStacked]}>
+      <View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}>
+       <GameButton compact title={(carried?gt('Deposit {count}',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language)}):gt('Withdraw {count}',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language)}))+(carried&&gemDepositDestination(state,inspected.id)==='gem_pouch'?' · Gem Pouch':'')}
+        icon={<EquipmentActionGlyph name={carried?'bank':'inventory'} color={C.secondaryButtonText}/>}
+        iconLabel={formatGameNumber(inspectAmount,state.settings.numberMode,language)+(carried&&gemDepositDestination(state,inspected.id)==='gem_pouch'?' · Gem Pouch':'')}
+        tone="secondary" loading={inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||!inspectAmountValid}
+        onPress={()=>{const amount=inspectAmount;if(carried){if(state.character?.equippedFoodId===inspected.id)setPending({kind:"deposit",item:inspected,quantity:amount});else runInventory({kind:"deposit",itemId:inspected.id,quantity:amount},()=>onDeposit(inspected.id,amount));}else runInventory({kind:"withdraw",itemId:inspected.id,quantity:amount},()=>onWithdraw(inspected.id,amount));closeInspect()}}/>
+      </View>
+      {inspected.value>0?<View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}>
+       <GameButton compact title={gt('Sell {count} · {gold}g',{count:inspectAmount,gold:formatGameNumber(itemVendorSellGold(inspected)*inspectAmount,state.settings.numberMode,language)})} icon={<EquipmentActionGlyph name="sell" color={C.warning}/>} iconLabel={formatGameNumber(itemVendorSellGold(inspected)*inspectAmount,state.settings.numberMode,language)+'g'} tone="secondary"
+        disabled={inventoryBusyLabel!==null||!inspectAmountValid||inspectLocked||inspectFavorite||goalProtection.has(inspected.id)} onPress={()=>{setPending({kind:carried?'sell':'bank_sell',item:inspected,quantity:inspectAmount});closeInspect()}}/>
+      </View>:null}
+    </View>:null}
     {legacyStackIndex>=0&&unlinkedForgeCopies.length>0?<View style={s.quantityPanel}>
       <Text style={s.quantityTitle}>{gl('LINK OLDER FORGE EQUIPMENT')}</Text>
       <Text style={s.sub}>{gl('Older forged copies were saved without a physical ID. Select which original roll belongs to an untagged copy. No new item is created.')}</Text>
@@ -582,7 +586,7 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
   favorite={inspectFavorite} locked={inspectLocked}
   onToggleFavorite={inspected?()=>beginInventorySubmission('Updating favorite…',()=>onToggleFavorite(inspected.id)):undefined}
   onToggleLock={inspected?changeInspectLock:undefined}
-  onNavigate={destination=>{if(destination.kind==='inventory'&&destination.section==='gem_pouch'){closeInspect();openPouch();return;}closeInspect();onNavigateInspect(destination)}} actions={inspected?.type==='material'?undefined:inspectActions} quickActions={inspectQuickActions} disposalActions={inspectDisposalActions}/><FlatList key={gridColumns} data={gridRows} keyExtractor={row=>row.key} renderItem={({item:row})=>row.kind==='shelf'?<View style={s.shelfHead}><Text accessibilityRole="header" style={s.shelfTitle}>{gl(SHELF_LABELS[row.category])}</Text><Text style={s.shelfCount}>{row.count}</Text></View>:<View style={s.itemGrid}>{row.stacks.map(renderStack)}</View>} initialNumToRender={12} maxToRenderPerBatch={8} windowSize={3} removeClippedSubviews onLayout={event=>setGridWidth(Math.max(1,Math.min(960,event.nativeEvent.layout.width)-32))} ref={scrollRef} onContentSizeChange={()=>{if(restored.current!==gridColumns){restored.current=gridColumns;scrollRef.current?.scrollToOffset({offset:scrollY.current,animated:false});}}} onScroll={event=>{scrollY.current=event.nativeEvent.contentOffset.y;memory.scrollY=scrollY.current;}} scrollEventThrottle={100} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} ListHeaderComponent={<View style={s.listSection}>    <View style={s.storageHeader}><View style={s.storageHeadingRow}><Text accessibilityRole="header" style={s.storageHeading}>{gt(location==='inventory'?'Inventory':'Bank')}</Text><Text style={s.storageScope}>{location==='bank'?gt('Shared across characters'):gt('Character storage')}</Text></View><View style={[s.storageRow,storageTabsWrap&&s.storageRowWrap]}>{(["inventory","bank"] as const).map(value=><StorageChip key={value} wrap={storageTabsWrap} label={value==='inventory'?gt("Inventory"):gt("Bank")} selected={!pouchOpen&&!equipmentPouchOpen&&location===value} status={value==='inventory'?inventoryCapacity:bankCapacity} onPress={()=>changeLocation(value)}/>)}<StorageChip wrap={storageTabsWrap} label={accountText(language,'Gems')} selected={pouchOpen} status={storageCapacityStatus(gemPouch(state).stacks,gemPouch(state).capacity)} onPress={openPouch}/><StorageChip wrap={storageTabsWrap} label={language==='de'?gl("Gear"):"Gear"} selected={equipmentPouchOpen} status={storageCapacityStatus(equipmentPouch(state).stacks,equipmentPouch(state).capacity)} onPress={openEquipmentPouch}/></View></View>
+  onNavigate={destination=>{if(destination.kind==='inventory'&&destination.section==='gem_pouch'){closeInspect();openPouch();return;}closeInspect();onNavigateInspect(destination)}} actions={inspected?.type==='material'?undefined:inspectActions} quickActions={inspectQuickActions}/><FlatList key={gridColumns} data={gridRows} keyExtractor={row=>row.key} renderItem={({item:row})=>row.kind==='shelf'?<View style={s.shelfHead}><Text accessibilityRole="header" style={s.shelfTitle}>{gl(SHELF_LABELS[row.category])}</Text><Text style={s.shelfCount}>{row.count}</Text></View>:<View style={s.itemGrid}>{row.stacks.map(renderStack)}</View>} initialNumToRender={12} maxToRenderPerBatch={8} windowSize={3} removeClippedSubviews onLayout={event=>setGridWidth(Math.max(1,Math.min(960,event.nativeEvent.layout.width)-32))} ref={scrollRef} onContentSizeChange={()=>{if(restored.current!==gridColumns){restored.current=gridColumns;scrollRef.current?.scrollToOffset({offset:scrollY.current,animated:false});}}} onScroll={event=>{scrollY.current=event.nativeEvent.contentOffset.y;memory.scrollY=scrollY.current;}} scrollEventThrottle={100} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} ListHeaderComponent={<View style={s.listSection}>    <View style={s.storageHeader}><View style={s.storageHeadingRow}><Text accessibilityRole="header" style={s.storageHeading}>{gt(location==='inventory'?'Inventory':'Bank')}</Text><Text style={s.storageScope}>{location==='bank'?gt('Shared across characters'):gt('Character storage')}</Text></View><View style={[s.storageRow,storageTabsWrap&&s.storageRowWrap]}>{(["inventory","bank"] as const).map(value=><StorageChip key={value} wrap={storageTabsWrap} label={value==='inventory'?gt("Inventory"):gt("Bank")} selected={!pouchOpen&&!equipmentPouchOpen&&location===value} status={value==='inventory'?inventoryCapacity:bankCapacity} onPress={()=>changeLocation(value)}/>)}<StorageChip wrap={storageTabsWrap} label={accountText(language,'Gems')} selected={pouchOpen} status={storageCapacityStatus(gemPouch(state).stacks,gemPouch(state).capacity)} onPress={openPouch}/><StorageChip wrap={storageTabsWrap} label={language==='de'?gl("Gear"):"Gear"} selected={equipmentPouchOpen} status={storageCapacityStatus(equipmentPouch(state).stacks,equipmentPouch(state).capacity)} onPress={openEquipmentPouch}/></View></View>
     
     {location==='bank'&&<View style={s.goldStorage}>
       <Pressable accessibilityRole="button" accessibilityLabel={gt('Gold Storage')} accessibilityState={{expanded:showGoldTransfer}} onPress={()=>setShowGoldTransfer(value=>!value)} style={({pressed})=>[s.goldStorageHead,pressed&&s.pressed]}>
@@ -651,7 +655,7 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
           {SORT_OPTIONS.map(option=>{const selected=sort===option.id;return <Pressable key={option.id} accessibilityRole="radio" accessibilityState={{selected}} onPress={()=>setSort(option.id)} style={({pressed})=>[s.filterOption,selected&&s.filterOptionSelected,pressed&&s.pressed]}><Text style={[s.filterOptionText,selected&&s.filterOptionTextSelected]}>{gl(option.label)}</Text><Text style={[s.filterOptionMark,selected&&s.filterOptionMarkSelected]}>{selected?'✓':'›'}</Text></Pressable>})}
         </ScrollView>
         {newItemIds.length>0&&<GameButton title={gt("Mark all seen")} tone="secondary" onPress={()=>run(onAcknowledgeAll)}/>}
-        <View style={s.sheetActions}><View style={s.flex}><GameButton title={gt("Reset")} tone="secondary" onPress={()=>{setSort('name');if(!selectMode){setFilter('all');scrollRef.current?.scrollToOffset({offset:0,animated:false});}}}/></View><View style={s.flex}><GameButton title={gt("Done")} onPress={()=>setFilterOpen(false)}/></View></View>
+        <View style={s.sheetActions}><View style={s.flex}><GameButton title={gt("Reset")} icon={<EquipmentActionGlyph name="reset" color={C.secondaryButtonText}/>} style={{minWidth:44,minHeight:44}} tone="secondary" onPress={()=>{setSort('name');if(!selectMode){setFilter('all');scrollRef.current?.scrollToOffset({offset:0,animated:false});}}}/></View><View style={s.flex}><GameButton title={gt("Done")} onPress={()=>setFilterOpen(false)}/></View></View>
   </GameModalSurface>
   <ConfirmModal visible={pending!==null} title={gt('{action} {name}?',{action:gt(pending?.kind==='deposit'?'Deposit':pending?.kind==='sell'||pending?.kind==='bank_sell'?'Sell':'Salvage'),name:pending?.item?localizedItemName(language,pending.item.id):''})} message={pending?.kind==='deposit'?message:undefined} confirmLabel={pending?.kind==='deposit'?gt("Deposit"):pending?.kind==='sell'||pending?.kind==='bank_sell'?gt("Sell {count}",{count:pending.quantity}):gt("Salvage 1")} danger={pending?.kind!=='deposit'} reduceMotion={state.settings.reduceMotion} onConfirm={confirm} onCancel={()=>setPending(null)}>
     {pending&&pending.kind!=='deposit'?<DisposalPreview mode={pending.kind==='salvage'||pending.kind==='bank_salvage'?'salvage':'sell'} items={[{itemId:pending.item.id,quantity:pending.quantity}]} gold={itemVendorSellGold(pending.item)*pending.quantity} rewards={pending.kind==='salvage'||pending.kind==='bank_salvage'?equipmentSalvageRewards(pending.item.id):[]} note={[pending.kind==='bank_sell'?gt('Gold will be added to Bank.'):null,pending.kind==='bank_salvage'?'Salvage materials go to Inventory; space is required.':null,foodWarning,goalWarningText].filter(Boolean).join(' ')||undefined}/>:null}
@@ -806,10 +810,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
   toolSpeedValue:{fontSize:19,lineHeight:24,fontWeight:'900',color:C.good},
   toolBonusValue:{fontSize:19,lineHeight:24,fontWeight:'900',color:C.info},
   toolStatDivider:{height:1,backgroundColor:C.line},
-  toolActionRow:{flexDirection:'row',gap:6,alignItems:'stretch',paddingTop:2},
-  toolActionRowStacked:{flexDirection:'column'},
-  toolActionButton:{flex:1,minWidth:0},
-  toolActionButtonStacked:{flex:0,width:'100%'},
+  toolActionRow:{gap:6,alignItems:'stretch',paddingTop:2},
   toolLegacyStats:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,padding:12,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel2},
   inspectQuickActions:{gap:8},
   inspectAmountRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:7,flexWrap:'wrap'},

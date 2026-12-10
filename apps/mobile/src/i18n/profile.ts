@@ -8,6 +8,7 @@ import {createTranslator} from './translator';
 // English source keys are limited to authored UI copy, never player-authored text.
 // Each row contains de, es, nl, it and fr, in SUPPORTED_LANGUAGES order after en.
 export const profileTranslationRows = {
+  "Adventurer since {date}": ["Abenteurer seit {date}","Aventurero desde {date}","Avonturier sinds {date}","Avventuriero dal {date}","Aventurier depuis le {date}"],
   "Owned": ["Im Besitz","En propiedad","In bezit","Posseduti","Possédés"],
   "All": ["Alle","Todos","Alles","Tutti","Tous"],
   "No complete sets owned yet.": ["Noch keine vollständigen Sets im Besitz.","Todavía no tienes conjuntos completos.","Je hebt nog geen complete sets.","Non possiedi ancora set completi.","Vous ne possédez encore aucun ensemble complet."],

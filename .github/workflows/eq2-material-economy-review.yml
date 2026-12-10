@@ -144,6 +144,10 @@ jobs:
           cmp /tmp/eq2-simplified-equipment-report.json "$RUNNER_TEMP/eq2-simplified-repeat-report.json"
           cat /tmp/eq2-simplified-equipment-report.json
           node tools/review-eq2-simplified-set-thresholds.mjs /tmp/eq2-all-set-thresholds.json /tmp/eq2-simplified-templates.json /tmp/eq2-simplified-set-thresholds.json
+      - name: Generate the exact launch60 source-floor and template join inputs
+        run: |
+          node tools/review-launch60-recipe-floors.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-launch60-recipe-floors.json
+          node tools/review-launch60-template-join.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-recipe-floors.json > /tmp/eq2-launch60-template-join.json
       - name: Compile and validate exact core roll compatibility
         run: |
           pnpm --dir backend build

@@ -2,11 +2,14 @@ import {CLASSES} from '../src/content/classes';
 import {MONSTERS} from '../src/content/monsters';
 import {QUESTS} from '../src/content/quests';
 import {V1_BALANCE_TARGETS,ASTERFALL_PRODUCTIVE_HOUR_BUDGET} from '../src/content/asterfall';
-import {claimActivity, createCharacter, craftRecipe, depositAllMaterials, equipItem, equipNoviceSet, effectiveStats, newGame, previewActivityReward, startCombat, stopActivity, travelToRegion, regionalReadiness, fallenKnightWinChance, withdrawFromBank} from '../src/core/game';
+import {claimActivity, createCharacter, depositAllMaterials, equipItem, effectiveStats, newGame, previewActivityReward, startCombat, stopActivity, travelToRegion, regionalReadiness, fallenKnightWinChance, withdrawFromBank} from '../src/core/game';
 import {WORLD_ZONES} from '../src/content/world-map';
-import {noviceSetFor,noviceRecipeId,noviceItemId} from '../src/content/novice-sets';
+import {EQ2_GEAR_ITEMS,EQ2_GEAR_RECIPES} from '../src/content/equipment-v2-items';
+import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../src/content/equipment-recipes-v33';
+import {equipmentCraftAvailability,startEquipmentCraft,claimEquipmentCraft} from '../src/core/equipment-crafting-queue';
+import {equipCraftedGearInstance,moveCraftedGearInstance} from '../src/core/crafted-gear-ownership';
+import type {ClassId,GearSlot,GameState} from '../src/core/types';
 import {itemDef} from '../src/content/items';
-import {RECIPES} from '../src/content/skills';
 import {totalXpAtLevel} from '../src/core/progression';
 
 function ok(condition:boolean,message:string){if(!condition)throw new Error(message);}
@@ -15,36 +18,62 @@ function addFood(state:any,itemId='IRONWOOD_STEW',qty=99999){
   state={...state,inventory:{...state.inventory,stacks:[...state.inventory.stacks.filter((s:any)=>s.itemId!==itemId),{itemId,quantity:qty}]},character:{...state.character,equippedFoodId:itemId}};
   return state;
 }
-function simulateTo25(classId:any){
+// The original productive-combat benchmark budgets materials and profession preparation separately.
+// Use the actual EQ2 Forge path; never mint a novice piece or bypass exact-copy custody.
+function tierPreparationRecipes(classId:ClassId,tier:number){
+ const profession=EQUIPMENT_CRAFT_SKILL_BY_CLASS[classId];
+ const slots:GearSlot[]=['weapon','offhand','helmet','chest','legs','gloves','boots','cape','amulet','ring'];
+ return slots.flatMap(slot=>{
+  const candidates=EQ2_GEAR_RECIPES.filter(recipe=>{
+   const item=EQ2_GEAR_ITEMS.find(row=>row.id===recipe.output.itemId);
+   return item?.slot===slot&&item.equipmentTier===tier&&(!item.classRestriction||item.classRestriction===classId)&&
+    !recipe.requiredKnowledgeId&&(slot==='weapon'||slot==='offhand'||recipe.skillId===profession);
+  }).sort((a,b)=>a.gold-b.gold||a.level-b.level||a.id.localeCompare(b.id));
+  return candidates.slice(0,1);
+ });
+}
+function preparePiece(state:GameState,recipe:typeof EQ2_GEAR_RECIPES[number],now:number){
+ const def=EQ2_GEAR_ITEMS.find(row=>row.id===recipe.output.itemId)!;
+ if(!state.character||state.character.level<def.requiredLevel||state.character.gold<recipe.gold)return undefined;
+ let prepared=structuredClone(state);
+ // Material and skill inputs are the separately budgeted profession preparation,
+ // not free grants in the live starter rehearsal. Gold and character XP remain earned.
+ prepared.skills=prepared.skills.map(skill=>skill.skillId===recipe.skillId?{...skill,level:Math.max(skill.level,recipe.level),xp:Math.max(skill.xp,totalXpAtLevel(recipe.level))}:skill);
+ for(const input of recipe.inputs){
+  const existing=prepared.bank.stacks.find(row=>row.itemId===input.itemId&&!row.instanceId);
+  if(existing)existing.quantity+=input.quantity;else prepared.bank.stacks.push({...input});
+ }
+ if(!equipmentCraftAvailability(prepared,recipe.id,now).ready)return undefined;
+ prepared=stopActivity(prepared,now);
+ const started=startEquipmentCraft(prepared,recipe.id,now);
+ const claimAt=started.job.completesAtMs+1;
+ const claimed=claimEquipmentCraft(started.state,started.job.id,claimAt,.5);
+ let ready=claimed.state;
+ if(ready.bank.stacks.some(row=>row.instanceId===claimed.instance.id))ready=moveCraftedGearInstance(ready,claimed.instance.id,'inventory');
+ const equipped=equipCraftedGearInstance(ready,claimed.instance.id);
+ return {state:equipped,now:claimAt};
+}
+function simulateTo25(classId:ClassId){
   let now=1_000_000;let state=addFood(createCharacter(newGame(now),classId,'BalanceBot'));let elapsed=0;const step=30*60;let regionalPrepared=false;
-  // The productive-combat budget excludes the separately budgeted skilling preparation.
-  // Model the current full novice set and equip earned upgrades instead of fighting naked to 25.
-  state.bank.stacks=[{itemId:'COPPER_ORE',quantity:500},{itemId:'GREENWOOD_LOG',quantity:500},{itemId:'MOSS_FIBER',quantity:500}];
+  const starter=tierPreparationRecipes(classId,1),regional=tierPreparationRecipes(classId,2);
+  const completed=new Set<string>();
   while(state.character.level<25 && elapsed<360*3600){
     if(state.inventory.stacks.some((stack:any)=>itemDef(stack.itemId).type==='material'))state=depositAllMaterials(state);
-    for(const slot of noviceSetFor(classId).slots){if(!state.character.craftedNoviceItemIds?.includes(noviceItemId(classId,slot))){try{state=craftRecipe(state,noviceRecipeId(classId,slot));}catch{ /* Wait for the next level/gold milestone. */ }}}
-    if(noviceSetFor(classId).slots.every(slot=>state.character.craftedNoviceItemIds?.includes(noviceItemId(classId,slot)))){const withSet=equipNoviceSet(state);if(effectiveStats(withSet).power>effectiveStats(state).power)state=withSet;}
-    // Loot sent to the Bank when bags fill remains available for actual equipment upgrades.
-    for(const stack of [...state.inventory.stacks,...state.bank.stacks]){if(itemDef(stack.itemId).type==='gear'){try{const carried=state.inventory.stacks.some((s:any)=>s.itemId===stack.itemId)?state:withdrawFromBank(state,stack.itemId,1);const equipped=equipItem(carried,stack.itemId);if(effectiveStats(equipped).power>effectiveStats(state).power)state=equipped;}catch{ /* Ownership and class restrictions remain enforced. */ }}}
-    if(!regionalPrepared&&state.character.level>=15){
-      // The budget separately includes 57.6h smithing and 43.2h gear preparation.
-      // Compare the prepared regional outfit as a whole: greedy single-item swaps
-      // can reject every upgrade because the first swap removes the novice set bonus.
-      const weapon=['WAYFINDER'].includes(classId)?'IRONWOOD_LONGBOW':['DAWNKEEPER','HEXWEAVER','STONECALLER'].includes(classId)?'IRONWOOD_STAFF':classId==='RAVAGER'?'IRONWOOD_GREATAXE':classId==='KNIFE_DANCER'?'IRONWOOD_DAGGERS':'ASTER_IRON_BLADE';
-      const equipment=[weapon,'ASTER_IRON_HELM','ASTER_IRON_CHEST','ASTER_IRON_LEGS','ASTER_IRON_BOOTS','ASTER_IRON_GLOVES'];
-      const recipes=equipment.map(id=>RECIPES.find(recipe=>recipe.output.itemId===id)!);
-      if(state.character.gold>=recipes.reduce((sum,recipe)=>sum+recipe.gold,0)){
-        let prepared=structuredClone(state);prepared.skills=prepared.skills.map((skill:any)=>skill.skillId==='smithing'?{...skill,level:15,xp:Math.max(skill.xp,totalXpAtLevel(15))}:skill);
-        for(const recipe of recipes){
-          // Materials represent the separate skilling budget; combat XP, Gold,
-          // character levels and recipe costs still come from the actual engine.
-          for(const input of recipe.inputs){const existing=prepared.bank.stacks.find((s:any)=>s.itemId===input.itemId);if(existing)existing.quantity+=input.quantity;else prepared.bank.stacks.push({...input});}
-          prepared=craftRecipe(prepared,recipe.id,now);
-          if(!prepared.inventory.stacks.some((s:any)=>s.itemId===recipe.output.itemId))prepared=withdrawFromBank(prepared,recipe.output.itemId,1);
-          prepared=equipItem(prepared,recipe.output.itemId);
-        }
-        if(effectiveStats(prepared).power>effectiveStats(state).power){state=prepared;regionalPrepared=true;}
-      }
+    for(const recipe of [...starter,...(state.character.level>=15?regional:[])]){
+      if(completed.has(recipe.id))continue;
+      const item=EQ2_GEAR_ITEMS.find(row=>row.id===recipe.output.itemId)!;
+      const current=state.character.equipment[item.slot];
+      if(current&&(itemDef(current).equipmentTier??0)>=item.equipmentTier){completed.add(recipe.id);continue;}
+      const prepared=preparePiece(state,recipe,now);
+      if(!prepared)continue;
+      state=prepared.state;now=prepared.now;completed.add(recipe.id);
+    }
+    regionalPrepared=regional.length>0&&regional.every(recipe=>completed.has(recipe.id));
+    // Keep earned item-ID upgrades available without overwriting an exact Forge copy.
+    for(const stack of [...state.inventory.stacks,...state.bank.stacks]){
+      const def=itemDef(stack.itemId);
+      if(def.type!=='gear'||!def.slot||stack.instanceId||state.character.equipmentInstanceIds?.[def.slot])continue;
+      try{const carried=state.inventory.stacks.some((s:any)=>s.itemId===stack.itemId)?state:withdrawFromBank(state,stack.itemId,1);const equipped=equipItem(carried,stack.itemId);if(effectiveStats(equipped).power>effectiveStats(state).power)state=equipped;}catch{ /* Ownership and class restrictions remain enforced. */ }
     }
     const available=MONSTERS.filter(m=>!m.boss && m.unlockLevel<=state.character.level);
     // Productive combat chooses sustainable XP yield; the highest-level enemy may be inefficient.

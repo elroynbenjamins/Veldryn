@@ -7,6 +7,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const inventory=read('src/screens/InventoryScreen.tsx');
 const pouch=read('src/components/EquipmentPouchPanel.tsx');
 const compare=read('src/components/EquipmentPreview.tsx');
+const gameButton=read('src/components/GameButton.tsx');
 const labels=read('src/i18n/equipment-pouch-ui.ts');
 
 test('modified compact surfaces and translations are parseable',()=>{
@@ -14,6 +15,7 @@ test('modified compact surfaces and translations are parseable',()=>{
   ['InventoryScreen.tsx',inventory,ts.ScriptKind.TSX],
   ['EquipmentPouchPanel.tsx',pouch,ts.ScriptKind.TSX],
   ['EquipmentPreview.tsx',compare,ts.ScriptKind.TSX],
+  ['GameButton.tsx',gameButton,ts.ScriptKind.TSX],
   ['equipment-pouch-ui.ts',labels,ts.ScriptKind.TS],
  ]){
   const ast=ts.createSourceFile(name,source,ts.ScriptTarget.Latest,true,kind);
@@ -45,6 +47,17 @@ test('approved comparison exposes transfers and disposal at all sizes',()=>{
  assert.ok(compare.includes("if(!onMoveToBank||busy)return;"),'Bank transfer retains pending guard');
  assert.ok(compare.includes("loading={busy&&busyAction==='bank'} disabled={busy}"),'footer is not repeatedly submitable');
  assert.ok(compare.includes('onMoveToInventory'),'Gear Pouch comparison can return a copy directly to Inventory');
+});
+
+test('glyph action hints are transient and accessible without invoking disposal',()=>{
+ assert.ok(compare.includes('flexBasis:44'),'wrap uses the minimum touch target as its basis');
+ assert.equal((compare.match(/onLongPress=\{\(\)=>showActionHint\(/g)||[]).length,5);
+ assert.ok(compare.includes('setTimeout(()=>setActionHint(null),2400)'));
+ assert.ok(compare.includes('return ()=>clearTimeout(timer)'),'hint timer is cleaned up');
+ assert.ok(compare.includes('setError(\'\');setActionHint(null);},[itemId,instanceId,source])'),'changing the selected copy clears the hint');
+ assert.ok(gameButton.includes('accessibilityLabel={accessibilityLabel??title}'));
+ assert.ok(gameButton.includes('disabled={inactive} onPress={execute} onLongPress={onLongPress}'));
+ assert.ok(gameButton.includes('importantForAccessibility="no-hide-descendants"'));
 });
 
 test('compact Inventory controls remain reachable without changing full-size sizing',()=>{

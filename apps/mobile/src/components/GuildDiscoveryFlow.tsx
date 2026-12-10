@@ -158,8 +158,8 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
    </Panel>:null}
   </>:null}
 
-  {page!=='welcome'?<View style={s.headingRow}>
-   <View style={s.flex}><ScreenHeadingV2 domain="social" backLabel={tr("Back to previous Guild screen")} onBack={back} title={page==='find'?tr("Find a Guild"):page==='create'?tr("Create a Guild"):tr("Guild Details")}/></View>
+  {page!=='welcome'&&page!=='create'?<View style={s.headingRow}>
+   <View style={s.flex}><ScreenHeadingV2 domain="social" backLabel={tr("Back to previous Guild screen")} onBack={back} title={page==='find'?tr("Find a Guild"):tr("Guild Details")}/></View>
   </View>:null}
 
   {(page==='welcome'||page==='find'||page==='create')&&(levelLoading||playerLevel===null||levelLocked())?<Panel style={s.unlockPanel}>
@@ -212,7 +212,7 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
   </>:null}
 
   {page==='create'?<>
-   <GuildBoardHero title={tr("Found a new Guild")} subtitle={tr("Choose a name and a permanent identity your members can be proud of.")} compact/>
+   <GuildBoardHero title={tr("Found a new Guild")} subtitle={tr("Choose a name and a permanent identity your members can be proud of.")} compact onBack={back} backLabel={tr("Back to previous Guild screen")}/>
    <Panel>
     <SectionHeadingV2 domain="social">{tr("Guild preview")}</SectionHeadingV2>
     <View style={s.preview}><GuildCrest size={68}/><View style={s.flex}><Text numberOfLines={2} style={s.guildTitle}>{normalizeGuildName(name)||tr("Your Guild Name")}</Text><Text style={s.muted}>{tag?'['+tag+']':'[TAG]'} · {tr('Founder')}</Text></View></View>

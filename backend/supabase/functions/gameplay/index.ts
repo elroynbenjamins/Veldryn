@@ -42399,66 +42399,6 @@ function random01(seed, index) {
 // ../apps/mobile/src/content/skills.ts
 init_progression();
 
-// ../apps/mobile/src/content/novice-sets.ts
-var definitions = [
-  { id: "ironwarden_recruit", classId: "IRONWARDEN", name: "Ironwarden Recruit", appearanceId: "beginner-ironwarden-recruit", weaponName: "Recruit Sword", weaponAttack: 6, offhandName: "Recruit Shield", setBonus: { name: "Runic Formation", attack: 3, defense: 8, hp: 28, description: "+8 DEF and +28 HP while the full set is equipped." }, theme: { accent: "#83a9c8", identity: "Disciplined steel frontline", material: "Steel, blue cloth and field leather" } },
-  { id: "wallkeeper_initiate", classId: "BASTION", name: "Wallkeeper Initiate", appearanceId: "beginner-wallkeeper-initiate", weaponName: "Initiate Tower Shield", weaponAttack: 5, offhandName: "Initiate Guard Bell", setBonus: { name: "Unbroken Wall", attack: 1, defense: 12, hp: 42, description: "+12 DEF and +42 HP while the full set is equipped." }, theme: { accent: "#bc8045", identity: "Maximum defense and immovable presence", material: "Dark plate, copper trim and tower shield" } },
-  { id: "chainwatch_novice", classId: "DREADGUARD", name: "Chainwatch Novice", appearanceId: "beginner-chainwatch-novice", weaponName: "Novice Chained Weapon", weaponAttack: 7, offhandName: "Novice Shield", setBonus: { name: "Dread Chain", attack: 7, defense: 3, hp: 18, description: "+7 ATK and +18 HP while the full set is equipped." }, theme: { accent: "#995369", identity: "Relentless control at close range", material: "Black iron, chain and weathered hide" } },
-  { id: "sunlamp_acolyte", classId: "DAWNKEEPER", name: "Sunlamp Acolyte", appearanceId: "beginner-sunlamp-acolyte", weaponName: "Acolyte Mace", weaponAttack: 5, offhandName: "Acolyte Relic", setBonus: { name: "Sunlit Benediction", attack: 3, defense: 4, hp: 55, description: "+55 HP and +3 ATK while the full set is equipped." }, theme: { accent: "#dec965", identity: "Radiant support and sacred resolve", material: "Ivory cloth, bronze and sun-gold" } },
-  { id: "trailbow_scout", classId: "WAYFINDER", name: "Trailbow Scout", appearanceId: "beginner-trailbow-scout", weaponName: "Scout Bow", weaponAttack: 7, offhandName: "Scout Hunting Knife", setBonus: { name: "Trail Instinct", attack: 8, defense: 2, hp: 12, description: "+8 ATK and +12 HP while the full set is equipped." }, theme: { accent: "#73a775", identity: "Mobile ranged pathfinder", material: "Greenwood, layered leather and moss cloth" } },
-  { id: "breaksteel_marauder", classId: "RAVAGER", name: "Breaksteel Marauder", appearanceId: "beginner-breaksteel-marauder", weaponName: "Marauder Two-Handed Weapon", weaponAttack: 8, offhandName: "Marauder War Charm", setBonus: { name: "Breaksteel Fury", attack: 10, defense: 0, hp: 10, description: "+10 ATK while the full set is equipped." }, theme: { accent: "#bd6346", identity: "Raw power and two-handed aggression", material: "Spiked iron, dark leather and rust-orange cloth" } },
-  { id: "runespark_adept", classId: "HEXWEAVER", name: "Runespark Adept", appearanceId: "accepted-front-runespark-adept", weaponName: "Adept Wand", weaponAttack: 6, offhandName: "Adept Focus", setBonus: { name: "Runic Resonance", attack: 8, defense: 2, hp: 22, description: "+8 ATK and +22 HP while the full set is equipped." }, theme: { accent: "#9a78d0", identity: "Arcane focus and runic control", material: "Violet weave, brass and crystal" } },
-  { id: "twinstep_initiate", classId: "KNIFE_DANCER", name: "Twinstep Initiate", appearanceId: "beginner-twinstep-initiate", weaponName: "Initiate Main Blade", weaponAttack: 6, offhandName: "Initiate Second Blade", setBonus: { name: "Twin Tempo", attack: 9, defense: 1, hp: 8, description: "+9 ATK while the full set is equipped." }, theme: { accent: "#bb6f98", identity: "Speed, precision and paired blades", material: "Light steel, charcoal cloth and soft leather" } },
-  { id: "earthseal_disciple", classId: "STONECALLER", name: "Earthseal Disciple", appearanceId: "beginner-earthseal-disciple", weaponName: "Disciple Staff", weaponAttack: 6, offhandName: "Disciple Totem", setBonus: { name: "Earthen Resonance", attack: 4, defense: 6, hp: 34, description: "+6 DEF and +34 HP while the full set is equipped." }, theme: { accent: "#5aa9a1", identity: "Earthen endurance and primal support", material: "Stone, bark and teal wool" } }
-];
-var NOVICE_SETS = definitions.map((set) => ({ ...set, slots: ["chest", "weapon", ...set.offhandName ? ["offhand"] : [], "gloves", "boots", "helmet", "legs", "cape", "amulet", "ring"] }));
-function noviceSetFor(classId) {
-  return NOVICE_SETS.find((set) => set.classId === classId);
-}
-function noviceItemId(classId, slot) {
-  return `NOVICE_${classId}_${slot.toUpperCase()}`;
-}
-function noviceRecipeId(classId, slot) {
-  return `CRAFT_${noviceItemId(classId, slot)}`;
-}
-var NOVICE_STAGE = { chest: 1, weapon: 2, offhand: 2, gloves: 3, boots: 3, helmet: 4, legs: 4, cape: 4, amulet: 5, ring: 5 };
-var labels = { chest: "Armor", gloves: "Gloves", boots: "Boots", helmet: "Headpiece", legs: "Legguards", cape: "Cloak", amulet: "Amulet", ring: "Signet Ring" };
-var prerequisite = { weapon: "chest", offhand: "chest", gloves: "weapon", boots: "weapon", helmet: "boots", legs: "boots", cape: "boots", amulet: "cape", ring: "amulet" };
-var NOVICE_ITEMS = NOVICE_SETS.flatMap((set) => set.slots.map((slot) => ({
-  id: noviceItemId(set.classId, slot),
-  name: slot === "weapon" ? set.weaponName : slot === "offhand" ? set.offhandName : `${set.name} ${labels[slot]}`,
-  type: "gear",
-  slot,
-  classRestriction: set.classId,
-  noviceSetId: set.id,
-  value: 5,
-  readiness: 1,
-  attack: slot === "weapon" ? set.weaponAttack : slot === "ring" ? 1 : 0,
-  defense: slot === "weapon" ? set.classId === "BASTION" ? 2 : set.classId === "DAWNKEEPER" ? 1 : 0 : slot === "chest" ? 2 : slot === "cape" ? 1 : 1,
-  hp: slot === "chest" ? 6 : slot === "legs" ? 4 : slot === "helmet" ? 2 : slot === "cape" ? 3 : slot === "amulet" ? 5 : slot === "weapon" && set.classId === "STONECALLER" ? 5 : 0
-})));
-var NOVICE_RECIPES = NOVICE_SETS.flatMap((set) => set.slots.map((slot) => {
-  const stage = NOVICE_STAGE[slot] ?? 4;
-  const item = NOVICE_ITEMS.find((item2) => item2.id === noviceItemId(set.classId, slot));
-  return {
-    id: noviceRecipeId(set.classId, slot),
-    name: item.name,
-    skillId: EQUIPMENT_CRAFT_SKILL_BY_CLASS[set.classId],
-    level: 1,
-    characterLevel: stage,
-    classId: set.classId,
-    noviceSetId: set.id,
-    requiresCraftedItemId: prerequisite[slot] ? noviceItemId(set.classId, prerequisite[slot]) : void 0,
-    // Keep the existing novice-set baseline and apply the same equipment-only
-    // forge Gold adjustment used by the regional T1–T9 equipment recipes.
-    xp: stage * 50,
-    gold: reducedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost((slot === "weapon" || slot === "amulet" || slot === "ring" ? 20 : stage === 4 ? 15 : 10) * 2 * EQUIPMENT_FORGE_GOLD_MULTIPLIER))),
-    seconds: 0,
-    inputs: [{ itemId: "COPPER_ORE", quantity: (stage >= 4 ? 16 : slot === "chest" || slot === "weapon" ? 16 : 8) * 2 }, { itemId: "GREENWOOD_LOG", quantity: (stage >= 4 ? 16 : slot === "chest" || slot === "weapon" ? 16 : 8) * 2 }, { itemId: "MOSS_FIBER", quantity: (stage >= 5 ? 8 : 4) * 2 }],
-    output: { itemId: item.id, quantity: 1 }
-  };
-}));
-
 // ../apps/mobile/src/content/guild-components.ts
 var GUILD_COMPONENT_ITEMS = [
   { id: "GUILD_REINFORCED_TIMBER", name: "Reinforced Timber Bundle", type: "material", rarity: "common", value: 0, guildOnly: true },
@@ -44263,7 +44203,7 @@ var RECIPES = [
     inputs: [{ itemId: "COPPER_ORE", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
     output: { itemId: "FROSTFALL_CHRISTMAS_LIGHTS_2026", quantity: 5 }
   },
-  ...NOVICE_RECIPES,
+  // Legacy novice recipes are historical definitions only; Equipment 2.0 is the starter acquisition path.
   // Keep the full catalog authoritative for crafting, progression, and save
   // compatibility. Presentation layers apply their release gate separately.
   ...V33_EQUIPMENT_RECIPES,
@@ -45933,6 +45873,66 @@ function gemRolledValueV1(familyId, grade, rollPercent = 100) {
 
 // ../apps/mobile/src/content/items.ts
 init_progression();
+
+// ../apps/mobile/src/content/novice-sets.ts
+var definitions = [
+  { id: "ironwarden_recruit", classId: "IRONWARDEN", name: "Ironwarden Recruit", appearanceId: "beginner-ironwarden-recruit", weaponName: "Recruit Sword", weaponAttack: 6, offhandName: "Recruit Shield", setBonus: { name: "Runic Formation", attack: 3, defense: 8, hp: 28, description: "+8 DEF and +28 HP while the full set is equipped." }, theme: { accent: "#83a9c8", identity: "Disciplined steel frontline", material: "Steel, blue cloth and field leather" } },
+  { id: "wallkeeper_initiate", classId: "BASTION", name: "Wallkeeper Initiate", appearanceId: "beginner-wallkeeper-initiate", weaponName: "Initiate Tower Shield", weaponAttack: 5, offhandName: "Initiate Guard Bell", setBonus: { name: "Unbroken Wall", attack: 1, defense: 12, hp: 42, description: "+12 DEF and +42 HP while the full set is equipped." }, theme: { accent: "#bc8045", identity: "Maximum defense and immovable presence", material: "Dark plate, copper trim and tower shield" } },
+  { id: "chainwatch_novice", classId: "DREADGUARD", name: "Chainwatch Novice", appearanceId: "beginner-chainwatch-novice", weaponName: "Novice Chained Weapon", weaponAttack: 7, offhandName: "Novice Shield", setBonus: { name: "Dread Chain", attack: 7, defense: 3, hp: 18, description: "+7 ATK and +18 HP while the full set is equipped." }, theme: { accent: "#995369", identity: "Relentless control at close range", material: "Black iron, chain and weathered hide" } },
+  { id: "sunlamp_acolyte", classId: "DAWNKEEPER", name: "Sunlamp Acolyte", appearanceId: "beginner-sunlamp-acolyte", weaponName: "Acolyte Mace", weaponAttack: 5, offhandName: "Acolyte Relic", setBonus: { name: "Sunlit Benediction", attack: 3, defense: 4, hp: 55, description: "+55 HP and +3 ATK while the full set is equipped." }, theme: { accent: "#dec965", identity: "Radiant support and sacred resolve", material: "Ivory cloth, bronze and sun-gold" } },
+  { id: "trailbow_scout", classId: "WAYFINDER", name: "Trailbow Scout", appearanceId: "beginner-trailbow-scout", weaponName: "Scout Bow", weaponAttack: 7, offhandName: "Scout Hunting Knife", setBonus: { name: "Trail Instinct", attack: 8, defense: 2, hp: 12, description: "+8 ATK and +12 HP while the full set is equipped." }, theme: { accent: "#73a775", identity: "Mobile ranged pathfinder", material: "Greenwood, layered leather and moss cloth" } },
+  { id: "breaksteel_marauder", classId: "RAVAGER", name: "Breaksteel Marauder", appearanceId: "beginner-breaksteel-marauder", weaponName: "Marauder Two-Handed Weapon", weaponAttack: 8, offhandName: "Marauder War Charm", setBonus: { name: "Breaksteel Fury", attack: 10, defense: 0, hp: 10, description: "+10 ATK while the full set is equipped." }, theme: { accent: "#bd6346", identity: "Raw power and two-handed aggression", material: "Spiked iron, dark leather and rust-orange cloth" } },
+  { id: "runespark_adept", classId: "HEXWEAVER", name: "Runespark Adept", appearanceId: "accepted-front-runespark-adept", weaponName: "Adept Wand", weaponAttack: 6, offhandName: "Adept Focus", setBonus: { name: "Runic Resonance", attack: 8, defense: 2, hp: 22, description: "+8 ATK and +22 HP while the full set is equipped." }, theme: { accent: "#9a78d0", identity: "Arcane focus and runic control", material: "Violet weave, brass and crystal" } },
+  { id: "twinstep_initiate", classId: "KNIFE_DANCER", name: "Twinstep Initiate", appearanceId: "beginner-twinstep-initiate", weaponName: "Initiate Main Blade", weaponAttack: 6, offhandName: "Initiate Second Blade", setBonus: { name: "Twin Tempo", attack: 9, defense: 1, hp: 8, description: "+9 ATK while the full set is equipped." }, theme: { accent: "#bb6f98", identity: "Speed, precision and paired blades", material: "Light steel, charcoal cloth and soft leather" } },
+  { id: "earthseal_disciple", classId: "STONECALLER", name: "Earthseal Disciple", appearanceId: "beginner-earthseal-disciple", weaponName: "Disciple Staff", weaponAttack: 6, offhandName: "Disciple Totem", setBonus: { name: "Earthen Resonance", attack: 4, defense: 6, hp: 34, description: "+6 DEF and +34 HP while the full set is equipped." }, theme: { accent: "#5aa9a1", identity: "Earthen endurance and primal support", material: "Stone, bark and teal wool" } }
+];
+var NOVICE_SETS = definitions.map((set) => ({ ...set, slots: ["chest", "weapon", ...set.offhandName ? ["offhand"] : [], "gloves", "boots", "helmet", "legs", "cape", "amulet", "ring"] }));
+function noviceSetFor(classId) {
+  return NOVICE_SETS.find((set) => set.classId === classId);
+}
+function noviceItemId(classId, slot) {
+  return `NOVICE_${classId}_${slot.toUpperCase()}`;
+}
+function noviceRecipeId(classId, slot) {
+  return `CRAFT_${noviceItemId(classId, slot)}`;
+}
+var NOVICE_STAGE = { chest: 1, weapon: 2, offhand: 2, gloves: 3, boots: 3, helmet: 4, legs: 4, cape: 4, amulet: 5, ring: 5 };
+var labels = { chest: "Armor", gloves: "Gloves", boots: "Boots", helmet: "Headpiece", legs: "Legguards", cape: "Cloak", amulet: "Amulet", ring: "Signet Ring" };
+var prerequisite = { weapon: "chest", offhand: "chest", gloves: "weapon", boots: "weapon", helmet: "boots", legs: "boots", cape: "boots", amulet: "cape", ring: "amulet" };
+var NOVICE_ITEMS = NOVICE_SETS.flatMap((set) => set.slots.map((slot) => ({
+  id: noviceItemId(set.classId, slot),
+  name: slot === "weapon" ? set.weaponName : slot === "offhand" ? set.offhandName : `${set.name} ${labels[slot]}`,
+  type: "gear",
+  slot,
+  classRestriction: set.classId,
+  noviceSetId: set.id,
+  value: 5,
+  readiness: 1,
+  attack: slot === "weapon" ? set.weaponAttack : slot === "ring" ? 1 : 0,
+  defense: slot === "weapon" ? set.classId === "BASTION" ? 2 : set.classId === "DAWNKEEPER" ? 1 : 0 : slot === "chest" ? 2 : slot === "cape" ? 1 : 1,
+  hp: slot === "chest" ? 6 : slot === "legs" ? 4 : slot === "helmet" ? 2 : slot === "cape" ? 3 : slot === "amulet" ? 5 : slot === "weapon" && set.classId === "STONECALLER" ? 5 : 0
+})));
+var NOVICE_RECIPES = NOVICE_SETS.flatMap((set) => set.slots.map((slot) => {
+  const stage = NOVICE_STAGE[slot] ?? 4;
+  const item = NOVICE_ITEMS.find((item2) => item2.id === noviceItemId(set.classId, slot));
+  return {
+    id: noviceRecipeId(set.classId, slot),
+    name: item.name,
+    skillId: EQUIPMENT_CRAFT_SKILL_BY_CLASS[set.classId],
+    level: 1,
+    characterLevel: stage,
+    classId: set.classId,
+    noviceSetId: set.id,
+    requiresCraftedItemId: prerequisite[slot] ? noviceItemId(set.classId, prerequisite[slot]) : void 0,
+    // Keep the existing novice-set baseline and apply the same equipment-only
+    // forge Gold adjustment used by the regional T1–T9 equipment recipes.
+    xp: stage * 50,
+    gold: reducedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost((slot === "weapon" || slot === "amulet" || slot === "ring" ? 20 : stage === 4 ? 15 : 10) * 2 * EQUIPMENT_FORGE_GOLD_MULTIPLIER))),
+    seconds: 0,
+    inputs: [{ itemId: "COPPER_ORE", quantity: (stage >= 4 ? 16 : slot === "chest" || slot === "weapon" ? 16 : 8) * 2 }, { itemId: "GREENWOOD_LOG", quantity: (stage >= 4 ? 16 : slot === "chest" || slot === "weapon" ? 16 : 8) * 2 }, { itemId: "MOSS_FIBER", quantity: (stage >= 5 ? 8 : 4) * 2 }],
+    output: { itemId: item.id, quantity: 1 }
+  };
+}));
 
 // ../apps/mobile/src/content/herbalism.ts
 var HERBALISM_METHODS = [
@@ -61122,6 +61122,7 @@ function unequipGatheringTool(state, skillId, nowMs = Date.now(), itemId, to = "
 function craftRecipe(state, recipeId, nowMs = Date.now(), sequence = 0) {
   if (!state.character) throw new Error("No character");
   if (recipeId.startsWith("BREW_")) throw new Error("Timed alchemy recipes must be started as a batch.");
+  if (recipeId.startsWith("CRAFT_NOVICE_")) throw new Error("Legacy novice equipment can no longer be crafted. Use the Equipment Workshop.");
   const r = recipeDef(recipeId);
   if (!r) throw new Error("Unknown recipe");
   if (isWinterHearthLightRecipe(recipeId)) throw new Error("Winter Hearth Lights must be crafted as timed processing.");
@@ -61192,9 +61193,12 @@ function equipNoviceSet(state) {
   for (const slot of set.slots) {
     const id = noviceItemId(set.classId, slot);
     if (equipment[slot] === id) continue;
-    if (combinedQty(next, id) < 1) throw new Error(`Missing ${itemDef(id).name} in Inventory or Bank`);
-    const consumed = consumeInventoryThenBank(next, id, 1);
-    next = { ...next, inventory: { ...next.inventory, stacks: consumed.inventory }, bank: { ...next.bank, stacks: consumed.bank } };
+    const hasLegacy = (stacks) => stacks.some((row) => row.itemId === id && row.instanceId === void 0 && row.quantity > 0);
+    const pouch = equipmentPouch(next);
+    if (hasLegacy(next.inventory.stacks)) next = { ...next, inventory: { ...next.inventory, stacks: consume2(next.inventory.stacks, id, 1) } };
+    else if (hasLegacy(next.bank.stacks)) next = { ...next, bank: { ...next.bank, stacks: consume2(next.bank.stacks, id, 1) } };
+    else if (hasLegacy(pouch.stacks)) next = { ...next, character: { ...next.character, equipmentPouch: { ...pouch, stacks: consume2(pouch.stacks, id, 1) } } };
+    else throw new Error(`Missing ${itemDef(id).name} in Inventory, Bank or Equipment Pouch`);
     displace(slot);
     equipment[slot] = id;
   }
@@ -61207,7 +61211,7 @@ function equipNoviceSet(state) {
   const inv = addBounded(next.inventory.stacks, entitlementStorageCapacity(next, "inventory"), replaced);
   const bank = addBounded(next.bank.stacks, entitlementStorageCapacity(next, "bank"), inv.overflow);
   if (bank.overflow.length) throw new Error("Free Inventory or Bank space for replaced equipment");
-  next = { ...next, inventory: { ...next.inventory, stacks: inv.stacks }, bank: { ...next.bank, stacks: bank.stacks }, character: { ...state.character, equipment, equipmentInstanceIds } };
+  next = { ...next, inventory: { ...next.inventory, stacks: inv.stacks }, bank: { ...next.bank, stacks: bank.stacks }, character: { ...next.character, equipment, equipmentInstanceIds } };
   if (auditCraftedGearOwnership(next).problems.length) throw new Error("Equipment identity conflict after set swap");
   next.character.currentHp = Math.min(state.character.currentHp, effectiveStats(next).hp);
   return refreshQuests(next);

@@ -139,7 +139,14 @@ async function run(){
  const api='https://api.supabase.com/v1/projects/'+project+'/database/query';
  async function sql(query,parameters=[],read_only=true){
   if(direct)return direct(query,parameters,read_only);
-  const res=await fetch(api,{method:'POST',headers:{Authorization:'Bearer '+process.env.SUPABASE_ACCESS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({query,parameters,read_only}),signal:AbortSignal.timeout(60000)});
+  // The Management API query endpoint takes SQL text, not positional bindings.
+  // Encode values as UTF-8 hex literals so player data cannot become SQL syntax.
+  const bound=query.replace(/\$(\d+)/g,(_,n)=>{
+   if(Number(n)<1||Number(n)>parameters.length)throw Error('management query parameter invalid');
+   const value=parameters[Number(n)-1];
+   return value===null?'NULL':"convert_from(decode('"+Buffer.from(String(value),'utf8').toString('hex')+"','hex'),'UTF8')";
+  });
+  const res=await fetch(api,{method:'POST',headers:{Authorization:'Bearer '+process.env.SUPABASE_ACCESS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({query:bound,read_only}),signal:AbortSignal.timeout(60000)});
   if(!res.ok)throw Error('management query HTTP '+res.status);
   const rows=await res.json();
   if(!Array.isArray(rows))throw Error('unexpected management response');
@@ -159,7 +166,9 @@ async function run(){
   const fn=grantAuthority?'load_online_game_ultra_luxe_v1':'load_online_game_server_v1';
   const loaded=(await sql("begin; select public."+fn+"('"+id+"'::uuid) as value from public.online_game_states where account_id='"+id+"'::uuid and state#>>'{activity,kind}'='exploration'; rollback;",[],false))[0]?.value;
   assert(loaded&&loaded.version===Number(row.revision),'scope changed during preview');
-  const planned=await planDrain(id,loaded,grantAuthority,async(name,a)=>(await sql('select public.'+name+'($1::uuid) as value',[a]))[0]?.value);
+  // Service-only projection functions require the trusted management query role;
+  // the Management API read_only role cannot execute them.
+  const planned=await planDrain(id,loaded,grantAuthority,async(name,a)=>(await sql('select public.'+name+'($1::uuid) as value',[a],false))[0]?.value);
   plans.push(planned);
  }
  console.log(JSON.stringify({mode:apply?'apply':'preview',accounts:plans.length,explorationXp:plans.reduce((n,p)=>n+p.xpAwarded,0),grantAuthority,grantAuthorityConfirmed:grantMode==='true'||grantMode==='false'}));

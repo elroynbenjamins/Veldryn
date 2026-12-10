@@ -137,9 +137,9 @@ function RouteCard({route,featured=false,scoutSpeed,onSelect,s,C,p,t}:{route:Rou
  const interactive=route.ready||route.discovered;
  return <Pressable onPress={interactive?()=>onSelect(route.id):undefined} disabled={!interactive} accessibilityRole="button" accessibilityLabel={`${route.name}, ${route.statusLabel}`} accessibilityState={{disabled:!interactive}} style={({pressed})=>[s.routeCard,route.ready&&s.routeCardReady,pressed&&interactive&&s.routeCardPressed]}>
   {featured?<View style={s.routePanorama}><ZoneSceneArtwork regionId={route.zoneId}/></View>:null}
-  <View style={featured?s.routeContent:s.routeCompact}>
+  <View style={featured?s.routeFeaturedBody:s.routeCompact}>
   {!featured?<View style={s.routeThumbnail}><ZoneSceneArtwork regionId={route.zoneId} muted={!interactive}/></View>:null}
-  <View style={s.routeContent}>
+  <View style={featured?s.routeFeaturedBody:s.routeContent}>
   <View style={s.routeTop}>
    <View style={s.routeNameCol}>
     <Text style={s.routeName}>{route.name}</Text>
@@ -299,6 +299,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  routePanorama:{height:110,borderRadius:radii.sm,overflow:'hidden',backgroundColor:C.panel2},
  routeThumbnail:{width:76,height:68,borderRadius:radii.sm,overflow:'hidden',backgroundColor:C.panel2},
  routeCompact:{flexDirection:'row',alignItems:'flex-start',gap:10},
+ routeFeaturedBody:{minWidth:0,gap:4},
  routeContent:{flex:1,minWidth:0,gap:4},
  routeMetrics:{flexDirection:'row',flexWrap:'wrap',gap:6},
  routeMetric:{...typography.caption,color:C.text,backgroundColor:C.panel2,borderRadius:radii.sm,paddingHorizontal:7,paddingVertical:3,fontWeight:'700'},

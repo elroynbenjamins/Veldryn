@@ -60,7 +60,7 @@ export function settleStartupActivity(state:GameState,nowMs:number):{state:GameS
 export function recipeAvailability(state:GameState,recipeId:string){
   if(isWinterHearthLightRecipe(recipeId))return processingAvailability(state,recipeId,1,true);
   const recipe=recipeDef(recipeId);
-  if(!recipe)return {ready:false,reason:'Unknown recipe',inputs:[]};
+  if(!recipe)return {ready:false,reason:recipeId.startsWith('CRAFT_NOVICE_')?'Legacy novice equipment can no longer be crafted. Use the Equipment Workshop.':'Unknown recipe',inputs:[]};
   const learned=!recipe.requiredKnowledgeId||(state.account.unlockedKnowledgeIds??[]).includes(recipe.requiredKnowledgeId);
   const sourceInputs=learned||!recipe.knowledgeItemId?recipe.inputs:[{itemId:recipe.knowledgeItemId,quantity:1},...recipe.inputs];
   const inputs=sourceInputs.map(input=>({ ...input,

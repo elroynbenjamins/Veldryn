@@ -31,7 +31,7 @@ import {normalizeProgressionGoals} from './progression-goals-v40';
 import {normalizeIdleRuleSets,validateActiveIdleRuleId} from './idle-rules-v40';
 import {COMBAT_TACTIC_IDS} from './combat-tactics';
 import {HUNT_GOAL_IDS} from './hunt-goals';
-import {activityQueueCrossRegionAllowed,activityQueueCapacity,clearActivityQueue,enqueueActivity,moveQueuedActivity,removeQueuedActivity,normalizeActivityQueueGoal,activityQueueGoalIssue,currentActivityHandoffGoalIssue,currentActivityNeedsQueueHandoff} from './activity-queue';
+import {normalizeActivityQueue,activityQueueCrossRegionAllowed,activityQueueCapacity,clearActivityQueue,enqueueActivity,moveQueuedActivity,removeQueuedActivity,normalizeActivityQueueGoal,activityQueueGoalIssue,currentActivityHandoffGoalIssue,currentActivityNeedsQueueHandoff} from './activity-queue';
 import {activateDailySupplyBoost,claimDailySupplies,DAILY_SUPPLY_BOOST_TYPES,dailySupplyBoostLabel} from './daily-supplies';
 import {bulkSalvageSelected,bulkSellSelected,bulkTransferSelected} from './inventory-bulk';
 import {applyBulkInventoryProtection} from './inventory-protection-bulk';
@@ -380,7 +380,19 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'queue_remove':state=removeQueuedActivity(state,integer(a,'index',0,activityQueueCapacity(state)-1));break;
   case 'queue_move':state=moveQueuedActivity(state,integer(a,'index',0,activityQueueCapacity(state)-1),oneOf(a.direction,['up','down']));break;
   case 'queue_clear':state=clearActivityQueue(state);break;
-  case 'queue_start':if(state.activity||state.character?.classTraining)settleAndStop();state=game.startNextQueuedActivity(state,now,undefined,options.soloTree);break;
+  case 'queue_start':{
+   const queuedBefore=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)).length;
+   if(!queuedBefore)throw new Error('Action queue is empty.');
+   if(state.activity||state.character?.classTraining){
+    settle();
+    // Settlement may already consume one or more entries at their natural
+    // boundaries. Do not stop or skip the work the player just requested.
+    const queuedAfter=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)).length;
+    if(queuedAfter<queuedBefore)break;
+    state=game.stopActivity(state,now);
+   }
+   state=game.startNextQueuedActivity(state,now,undefined,options.soloTree);break;
+  }
   case 'start':{const kind=oneOf(a.kind,['combat','gathering']),tacticId=a.tacticId===undefined?undefined:oneOf(a.tacticId,COMBAT_TACTIC_IDS),goalId=a.goalId===undefined?undefined:oneOf(a.goalId,HUNT_GOAL_IDS);if(kind!=='combat'&&(tacticId||goalId))throw new Error('invalid_combat_activity_option');state=transitionActivity(state,now,{kind,id:text(a,'id'),...(tacticId?{tacticId}: {}),...(goalId?{goalId}: {})},options.soloTree).state;break;}
   case 'explore':state=game.startExploration(state,text(a,'id'),now);break;
   case 'stop':state=game.stopActivity(state,now);break;
@@ -457,14 +469,18 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'gear_link_legacy':state=linkLegacyCraftedGearInstance(state,text(a,'instanceId',180),oneOf(a.from,['inventory','bank']),integer(a,'stackIndex',0,1000));message='Legacy Forge copy linked to its existing rarity and quality record';break;
   case 'gear_autosell':{if(typeof a.enabled!=='boolean')throw new Error('invalid_autosell_preference');state={...state,account:{...state.account,craftedGearAutoSellMode:a.enabled?'keep_best_seven':'off'}};message=a.enabled?'Keep Best 7 enabled — only verified, unprotected copies can be sold':'Automatic equipment selling disabled';break;}
   case 'gear_equip':{
-   const healthBeforeSwap=state.activity?.kind==='combat'?state.character?.currentHp:undefined;
+   const healthBeforeSwap=state.character?.currentHp;
    state=equipCraftedGearInstance(state,text(a,'instanceId',180));
    // The previous hunt interval was settled with the old loadout above.
-   // Clamp HP against the new maximum without healing a combatant for swapping.
+   // Exact-copy swaps preserve current HP, capped by the new maximum, in every activity.
    if(healthBeforeSwap!==undefined&&state.character)state.character.currentHp=Math.min(healthBeforeSwap,game.soloHuntEffectiveStats(state).hp);
    message='Equipment copy equipped';break;
   }
-  case 'gear_unequip':state=unequipCraftedGearInstance(state,text(a,'instanceId',180));message='Equipment copy unequipped';break;
+  case 'gear_unequip':{
+   state=unequipCraftedGearInstance(state,text(a,'instanceId',180));
+   if(state.character)state.character.currentHp=Math.min(state.character.currentHp,game.effectiveStats(state).hp);
+   message='Equipment copy unequipped';break;
+  }
   case 'gear_move':state=moveCraftedGearInstance(state,text(a,'instanceId',180),oneOf(a.to,['inventory','bank','equipment_pouch']));message='Equipment copy transferred';break;
   case 'equipment_pouch_move':state=moveLegacyEquipmentPouchStack(state,text(a,'itemId'),integer(a,'quantity',1,100),oneOf(a.from,['inventory','bank','equipment_pouch']),oneOf(a.to,['inventory','bank','equipment_pouch']));message='Equipment moved';break;
   case 'equipment_pouch_equip':state=game.equipItemFromEquipmentPouch(state,text(a,'itemId'));message='Equipment equipped from Equipment Pouch';break;

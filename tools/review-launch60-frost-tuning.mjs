@@ -11,8 +11,6 @@ for(const path of process.argv.slice(core?3:2)){
  const d=JSON.parse(lines[0].slice('REGIONAL_LAUNCH_PREPARATION '.length));
  assert.equal(d.boss,'BOSS_003');assert.equal(d.pressureBps,10000);
  assert.equal(d.gearPolicy,gearPolicy);assert.equal(d.setEffectsEnabled,false);
- // Healing potions were retired from boss encounters. Reject historical
- // potion-assisted inputs rather than mixing them into the current review.
  assert.equal(d.potionProfile,'none');assert.equal(d.potionConfig,null);
  assert(profiles.includes(d.tuningProfile)&&seeds.includes(d.seedIndex));
  assert.equal(d.releaseBalanceApproved,false);assert.equal(d.rows.length,162);
@@ -24,7 +22,7 @@ const base=data.get('baseline:0').rows;
 const keys=base.map(rowKey).sort();assert.equal(new Set(keys).size,162);
 for(const d of data.values()){
  assert.deepEqual(d.rows.map(rowKey).sort(),keys);
- assert(d.rows.every(r=>r.potionsUsed===0&&r.potionHealing===0),'no healing potions in any reviewed encounter');
+ assert(d.rows.every(r=>r.potionsUsed===0&&r.potionHealing===0),'Story bosses must not use healing potions');
 }
 const classes=[...new Set(base.map(r=>r.classId))];assert.equal(classes.length,9);
 const summary=profiles.map(profile=>{
@@ -49,5 +47,5 @@ const summary=profiles.map(profile=>{
 });
 console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_APPROVED',releaseBalanceApproved:false,gearPolicy,setEffectsEnabled:false,potionProfile:'none',potionConfig:null,profiles,seedCount:5,
  allocatedCases:profiles.length*seeds.length*162,commonQ75Cases:profiles.length*seeds.length*54,
- robustDefinition:'Same fixed Q75 common specialization and path wins at least 4/5 deterministic seeds without healing potions.',
+ robustDefinition:'Same fixed Q75 common specialization and path wins at least 4/5 deterministic seeds without healing potions (retired for story bosses).',
  summary,limits:'Synthetic role baselines, candidate gear, no live acquisition/roll authority; seed outcomes are not population probabilities. No automatic profile selection or boss stat changes.'},null,2));

@@ -284,7 +284,7 @@ ok(character.includes("baseGrid:{flexDirection:'row',flexWrap:'wrap'")&&characte
 ok(character.includes('s.focusButtons')&&character.includes("tone={selectedDecision?'secondary':'primary'}")&&character.includes("onPress={()=>openEnhancement('upgrade')}"),'Character equipment must keep a clear primary action and secondary swap');
 ok(!character.includes("title={showLoadouts?'Hide guides':'Build guides'}"),'Build Guides disclosure must not be duplicated by a second global button');
 ok(character.includes('disclosureOpen:{borderColor:C.info,backgroundColor:C.infoSurface}'),'Character secondary disclosures must show a clean selected/open state');
-ok(character.includes('<GameButton compact title={profileT(language,\'Equip set\')}')&&character.includes('<GameButton compact title={profileT(language,"Craft missing gear")}')&&character.includes('onPress={()=>setConfirming(true)}'),"Novice-set utility actions must stay compact");
+ok(character.includes('<GameButton compact title={profileT(language,\'Equip set\')}')&&!character.includes('Craft missing gear')&&character.includes('onPress={()=>setConfirming(true)}'),"Legacy equip stays compact without retired crafting actions");
 
 const empty=read('src/components/EmptyState.tsx');
 ok(empty.includes('padding:spacing.lg'),'Empty states must avoid excessive vertical padding');
@@ -483,5 +483,14 @@ ok(polishFood.includes('foodHead:{minHeight:44')&&polishFood.includes('safetyRow
 ok(polishFaith.includes('waterLabel:{fontSize:11,lineHeight:16')&&polishFaith.includes('Holy Water is reserved when a practice starts.'),'Compact Faith balance remains readable without losing reservation guidance');
 ok(polishDungeonHero.includes('minHeight:compact?142:title?190:146')&&polishDungeonHero.includes('paddingTop:onBack?58:0')&&polishDungeonHero.includes('width:44,height:44'),'Dungeon scenic art retains baseline height while titles and Back controls can coexist');
 ok(polishRecipe.includes("output.type==='gear'?(['materials','rarity','rolls'] as const):(['materials','stats','progress'] as const)")&&polishRecipe.includes('masteryDetailsToggle:{minHeight:44')&&polishRecipe.includes('masteryLabel:{fontSize:11,lineHeight:16'),'Keep the new equipment tabs and accessible optional recipe mastery');
+
+// Scouting uses existing region panoramas; presentation must not replace the authority paths.
+const scenicExploration=read('src/screens/ExplorationScreen.tsx');
+const scenicScouting=read('src/components/ScoutingActionsReview.tsx');
+const scenicMissions=read('src/components/ScoutingCampActionsReview.tsx');
+ok(scenicExploration.includes('<ZoneSceneArtwork regionId={route.zoneId}')&&scenicExploration.includes('<ZoneSceneArtwork regionId={zoneId} muted={zoneMapped===0}/>')&&scenicExploration.includes("r.discovered?r.name:p('Undiscovered route')"),'Exploration route and collection artwork must retain legacy undiscovered name masking');
+ok(scenicScouting.includes('<ZoneSceneArtwork regionId={route.zoneId}/>')&&scenicScouting.includes('accessibilityState={{expanded:showOtherRoutes,disabled:busy}}')&&scenicScouting.includes('collectionZones.map(id=>')&&scenicScouting.includes('a.characterId===scope.characterId&&a.status===\'completed\'?button(copy.claim'),'Online scouting uses accessible scenic routes, grouped collections and owner-scoped report claims');
+ok(scenicScouting.includes('snapshot.eliteDiscoveries?.some(d=>d.eliteId===e.id&&d.routeId===e.routeId)')&&scenicScouting.includes('snapshot.landmarks?.map'),'Only confirmed hidden encounters and landmarks are displayed');
+ok(scenicMissions.includes('<ZoneSceneArtwork regionId={regionId}/>')&&scenicMissions.includes('accessibilityState={{expanded:showMissions,disabled:busy}}')&&scenicMissions.includes("if(canSend)onSend({kind:'camp'"),'Mission art and selection preserve accessible disclosure and the original dispatch gate');
 
 console.log('PASS: UI hierarchy stays compact, theme-aware, safe-area aware, and free of redundant Home navigation');

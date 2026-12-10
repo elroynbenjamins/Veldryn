@@ -274,7 +274,10 @@ export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameStat
   if(!state.character||state.activity?.kind==='combat'||!Number.isFinite(nowMs))return state;
   const maxHp=effectiveStats(state).hp,currentHp=Math.max(1,Math.min(maxHp,state.character.currentHp));
   // Do not bank recovery at full HP, or apply an idle interval to later damage.
-  if(currentHp>=maxHp)return state.outOfCombatSinceMs===undefined&&state.outOfCombatRegenRemainder===undefined?state:{...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined};
+  if(currentHp>=maxHp){
+    if(state.character.currentHp===currentHp&&state.outOfCombatSinceMs===undefined&&state.outOfCombatRegenRemainder===undefined)return state;
+    return {...state,character:{...state.character,currentHp},outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined};
+  }
   // Legacy non-combat activities have a trusted settlement timestamp. For an
   // idle legacy save without a timestamp, begin at the first observation.
   const stored=state.outOfCombatSinceMs;
@@ -336,7 +339,7 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
  try{
   const prepared=boundaryReview?boundaryReview(JSON.parse(JSON.stringify(state)),{...next},nowMs,previousKind):state;
   if(boundaryReview&&(prepared.activity||prepared.character?.id!==settledCharacter.id||prepared.character?.classTraining))throw Error('queue_boundary_invalid_candidate');
-  const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel);
+  const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel,nowMs);
   if(!readiness.ready)throw new Error(readiness.blocker);
   const destination=activityQueueRegion(next);
   // The previous activity has already been settled before this call. Travel
@@ -388,7 +391,7 @@ function autoAdvanceActivityQueue(state:GameState,nowMs:number,source:ActiveActi
  }
  const next=tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,source.kind,soloTree);
  if(next.activity||!state.character.activityQueueCombatRecovery)return next;
- const safeIndex=state.character.activityQueue?.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready)??-1;
+ const safeIndex=state.character.activityQueue?.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false,nowMs).ready)??-1;
  if(safeIndex>=0)return tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,source.kind,soloTree);
  return source.kind!=='combat'?continueCompletedQueueActivity(next,nowMs,source,reward):next;
 }
@@ -403,7 +406,7 @@ function recoverCombatQueue(state:GameState,nowMs:number,reason:string,boundaryR
  const minimumFood=Math.max(state.settings.stopCombatWhenOutOfFood||rule?.stopIfOutOfFood?1:0,...(rule?.conditions.filter(row=>row.enabled&&row.kind==='food_below').map(row=>row.value+1)??[]));
  state={...state,character:{...state.character,activityQueueCombatRecovery:{needsHealing:reason.toLowerCase().includes('injured'),minimumFood}}};
  const queue=normalizeActivityQueue(state.character!.activityQueue,activityQueueCapacity(state));
- const safeIndex=queue.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready);
+ const safeIndex=queue.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false,nowMs).ready);
  return safeIndex>=0?tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,'combat',soloTree):pauseActivityQueue(state,reason);
 }
 function pauseActivityQueue(state:GameState,reason:string){
@@ -1582,7 +1585,13 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   const petResult=applyCorePetCombatDrops(progressed,state.activity.targetId,reward.kills,`${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`,undefined,(()=>{const candy=eventCandyWindow(state,'pet');return candy?{startsAtMs:candy.startsAtMs,endsAtMs:candy.endsAtMs,settlementStartsAtMs:state.activity.lastClaimAtMs,settlementEndsAtMs:settledAtMs}:undefined;})());
   progressed=petResult.state;
   const petReward:RewardBundle=petResult.drops.length?{...reward,petDrops:petResult.drops}:reward;
-  const finalState=recordCompanionActivity(progressed,'combat',state.activity.targetId,reward.kills,settledAtMs);
+  let finalState=recordCompanionActivity(progressed,'combat',state.activity.targetId,reward.kills,settledAtMs);
+  // Progression, mastery or expired preparation can change the final stat cap.
+  // Keep the settled HP within the new cap before a queued hunt can start.
+  if(finalState.character){
+    const currentHp=Math.max(1,Math.min(finalState.character.currentHp,effectiveStats(finalState).hp));
+    if(currentHp!==finalState.character.currentHp)finalState={...finalState,character:{...finalState.character,currentHp}};
+  }
   const plannedQueueAdvance=idleWindow.shouldStop&&!idleWindow.safety&&!reward.stoppedReason?.includes('injured')&&!reward.stoppedReason?.includes('Out of food');
   const queuedState=plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview,soloTree):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.',boundaryReview,soloTree):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
   // A combat stop can occur well before the player returns. Apply the recovery
@@ -2011,6 +2020,7 @@ export function unequipGatheringTool(state:GameState,skillId:GatheringSkillId,no
 export function craftRecipe(state:GameState,recipeId:string,nowMs=Date.now(),sequence=0):GameState{
   if(!state.character)throw new Error('No character');
   if(recipeId.startsWith('BREW_'))throw new Error('Timed alchemy recipes must be started as a batch.');
+  if(recipeId.startsWith('CRAFT_NOVICE_'))throw new Error('Legacy novice equipment can no longer be crafted. Use the Equipment Workshop.');
   const r=recipeDef(recipeId);if(!r)throw new Error('Unknown recipe');
   if(isWinterHearthLightRecipe(recipeId))throw new Error('Winter Hearth Lights must be crafted as timed processing.');
   if(r.classId&&r.classId!==state.character.classId&&!r.v33SetId)throw new Error('This recipe belongs to another class');
@@ -2080,18 +2090,29 @@ export function equipNoviceSet(state:GameState):GameState{
   for(const slot of set.slots){
     const id=noviceItemId(set.classId,slot);
     if(equipment[slot]===id)continue;
-    if(combinedQty(next,id)<1)throw new Error(`Missing ${itemDef(id).name} in Inventory or Bank`);
-    const consumed=consumeInventoryThenBank(next,id,1);
-    next={...next,inventory:{...next.inventory,stacks:consumed.inventory},bank:{...next.bank,stacks:consumed.bank}};
+    // Novice items use legacy item-ID custody; never consume a unique copy by type.
+    const hasLegacy=(stacks:ItemStack[])=>stacks.some(row=>row.itemId===id&&row.instanceId===undefined&&row.quantity>0);
+    const pouch=equipmentPouch(next);
+    if(hasLegacy(next.inventory.stacks))next={...next,inventory:{...next.inventory,stacks:consume(next.inventory.stacks,id,1)}};
+    else if(hasLegacy(next.bank.stacks))next={...next,bank:{...next.bank,stacks:consume(next.bank.stacks,id,1)}};
+    else if(hasLegacy(pouch.stacks))next={...next,character:{...next.character!,equipmentPouch:{...pouch,stacks:consume(pouch.stacks,id,1)}}};
+    else throw new Error(`Missing ${itemDef(id).name} in Inventory, Bank or Equipment Pouch`);
     displace(slot);
     equipment[slot]=id;
   }
   // Full-state artwork has no independent cape or unrelated offhand overlay.
   for(const slot of ['cape','offhand'] as GearSlot[]){if(!set.slots.includes(slot)&&equipment[slot]){displace(slot);delete equipment[slot]}}
-  const inv=addBounded(next.inventory.stacks,entitlementStorageCapacity(next,'inventory'),replaced);
+  // Return displaced physical copies to the character's Gear pouch first.
+  // Keep the historical Inventory and Bank path when that pouch is full.
+  const remaining:ItemStack[]=[];
+  for(const stack of replaced){
+    const placed=tryStoreEquipmentInPouch(next,stack);
+    if(placed)next=placed;else remaining.push(stack);
+  }
+  const inv=addBounded(next.inventory.stacks,entitlementStorageCapacity(next,'inventory'),remaining);
   const bank=addBounded(next.bank.stacks,entitlementStorageCapacity(next,'bank'),inv.overflow);
-  if(bank.overflow.length)throw new Error('Free Inventory or Bank space for replaced equipment');
-  next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...state.character,equipment,equipmentInstanceIds}};
+  if(bank.overflow.length)throw new Error('Free Equipment Pouch, Inventory or Bank space for replaced equipment');
+  next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...next.character!,equipment,equipmentInstanceIds}};
   if(auditCraftedGearOwnership(next).problems.length)throw new Error('Equipment identity conflict after set swap');
   next.character!.currentHp=Math.min(state.character.currentHp,soloHuntEffectiveStats(next).hp);
   return refreshQuests(next);

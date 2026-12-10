@@ -16,6 +16,8 @@ import {itemRarity,rarityMeta} from '../core/item-rarity';
 import {ItemArtwork} from './ItemArtwork';
 import {DisposalPreview} from './DisposalPreview';
 import {GameButton} from './GameButton';
+import {EquipmentActionRow} from './EquipmentActionRow';
+import {EquipmentActionGlyph} from './EquipmentActionGlyph';
 import {EquipmentPreview} from './EquipmentPreview';
 import {ItemQuickInspect} from './ItemQuickInspect';
 import {EquipmentDisposalStatus} from './EquipmentDisposalStatus';
@@ -32,7 +34,6 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
  const {width,fontScale}=useWindowDimensions();
  // Narrow-phone Option A only: preserve the existing S24+ action layout.
  const compactActions=width<380||fontScale>=1.25;
- const stackDetailActions=width<345||fontScale>=1.25;
  const language=useGameLanguage(),{gt,gl}=useGameplayText();
  const p=(text:string,params?:Record<string,string|number>)=>equipmentPouchText(language,text,params);
  const pouch=equipmentPouch(state),upgrade=equipmentPouchUpgradePreview(state);
@@ -227,7 +228,7 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
      </Pressable>;
    })}
   </View>
-  {pages>1?<View style={s.paging}><GameButton compact title={p('Previous')} tone="secondary" disabled={shownPage===0} onPress={()=>{setSelectedIndex(null);setPage(value=>Math.max(0,value-1))}}/><Text style={s.meta}>{shownPage+1}/{pages}</Text><GameButton compact title={p('Next')} tone="secondary" disabled={shownPage>=pages-1} onPress={()=>{setSelectedIndex(null);setPage(value=>Math.min(pages-1,value+1))}}/></View>:null}
+  {pages>1?<View style={s.paging}><GameButton compact title={p('Previous')} icon={<EquipmentActionGlyph name="next" color={C.secondaryButtonText}/>} style={{minWidth:44,minHeight:44,transform:[{scaleX:-1}]}} tone="secondary" disabled={shownPage===0} onPress={()=>{setSelectedIndex(null);setPage(value=>Math.max(0,value-1))}}/><Text style={s.meta}>{shownPage+1}/{pages}</Text><GameButton compact title={p('Next')} icon={<EquipmentActionGlyph name="next" color={C.secondaryButtonText}/>} style={{minWidth:44,minHeight:44}} tone="secondary" disabled={shownPage>=pages-1} onPress={()=>{setSelectedIndex(null);setPage(value=>Math.min(pages-1,value+1))}}/></View>:null}
   <View style={s.upgrade}><View style={s.flex}><Text style={s.itemName}>{upgrade?p('Next: {count} slots',{count:upgrade.capacity}):p('Maximum capacity reached')}</Text>{upgrade?<Text style={s.meta}>{p('Level {level} · {gold} Gold',{level:upgrade.level,gold:upgrade.cost.toLocaleString(language)})}</Text>:null}</View>
     <GameButton compact title={p(upgrade?'Upgrade':'Maxed')} tone="secondary" disabled={!canUpgrade||!onAction} onPress={()=>onAction?.({type:'equipment_pouch_upgrade'})}/></View>
   <GameModalSurface visible={pendingSale!==null} reduceMotion={state.settings.reduceMotion} dismissOnBackdrop={!busy&&!disposalBusy} onClose={()=>{if(!saleInFlight.current&&!disposalBusy&&!busy)setPendingSale(null)}} surfaceStyle={s.modal}>
@@ -301,16 +302,12 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
      catch(cause){setTransferError(cause instanceof Error?cause.message:'Equipment was not equipped. Please try again.');}
      finally{directEquipInFlight.current=false;setDirectEquipBusy(false);}
     }}/>
-    <View style={[s.transferRow,stackDetailActions&&s.transferRowStacked]}>
-     <View style={[s.transferAction,stackDetailActions&&s.transferActionStacked]}><GameButton compact title={p('To Inventory')} tone="secondary" disabled={!onAction||busy} loading={busy} onPress={()=>move('inventory')}/></View>
-     <View style={[s.transferAction,stackDetailActions&&s.transferActionStacked]}><GameButton compact title={p('To Bank')} tone="secondary" disabled={!onAction||busy} loading={busy} onPress={()=>move('bank')}/></View>
-    </View>
-   </View>:undefined}
-   disposalActions={selected?<View style={s.detailActions}>
-    <View style={[s.transferRow,stackDetailActions&&s.transferRowStacked]}>
-     <View style={[s.transferAction,stackDetailActions&&s.transferActionStacked]}><GameButton compact title={p('Sell copy')} tone="secondary" disabled={!onAction||busy||!saleCandidate?.eligible} onPress={()=>{if(saleCandidate)startSale([saleCandidate.id])}}/></View>
-     <View style={[s.transferAction,stackDetailActions&&s.transferActionStacked]}><GameButton compact title={p('Salvage copy')} tone="danger" disabled={!onAction||busy||!salvageCandidate?.eligible} onPress={()=>{if(salvageCandidate)startSalvage([salvageCandidate.id])}}/></View>
-    </View>
+    <EquipmentActionRow scope={selected.itemId+':'+(selected.instanceId??selectedIndex)} actions={[
+     {glyph:'inventory',label:p('To Inventory'),disabled:!onAction||busy,loading:busy,onPress:()=>move('inventory')},
+     {glyph:'bank',label:p('To Bank'),disabled:!onAction||busy,loading:busy,onPress:()=>move('bank')},
+     {glyph:'sell',label:p('Sell copy'),disabled:!onAction||busy||!saleCandidate?.eligible,onPress:()=>{if(saleCandidate)startSale([saleCandidate.id])}},
+     {glyph:'salvage',label:p('Salvage copy'),disabled:!onAction||busy||!salvageCandidate?.eligible,onPress:()=>{if(salvageCandidate)startSalvage([salvageCandidate.id])}},
+    ]}/>
     <EquipmentDisposalStatus compact sellAllowed={!!saleCandidate?.eligible} salvageAllowed={!!salvageCandidate?.eligible}
      sellReason={saleCandidate?.reason} salvageReason={salvageCandidate?.reason}/>
    </View>:undefined}/>
@@ -337,9 +334,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  saleWarning:{...typography.caption,color:C.warning},
  upgrade:{flexDirection:'row',gap:8,alignItems:'center',borderTopWidth:1,borderColor:C.line,paddingTop:spacing.sm},
  modal:{maxHeight:'90%'},details:{gap:spacing.md,paddingBottom:spacing.md},
- detailFooter:{gap:spacing.xs},detailActions:{gap:spacing.sm},
- transferRow:{flexDirection:'row',gap:spacing.sm},transferAction:{flex:1,minWidth:0},
- transferRowStacked:{flexDirection:'column'},transferActionStacked:{flex:0,flexShrink:0,width:'100%'},
+ detailFooter:{gap:spacing.xs},
  itemName:{...typography.bodyStrong,color:C.text},
  actions:{flexDirection:'row',flexWrap:'wrap',gap:8},
  });}

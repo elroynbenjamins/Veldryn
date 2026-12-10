@@ -150,11 +150,8 @@ for(const c of ['IRONWARDEN','BASTION','KNIFE_DANCER'] as const)check(c+' equipm
  assert.ok(r,'matching class has a timed equipment recipe');const s=funded(c,r!.inputs),result=startEquipmentCraft(s,r!.id,NOW),pace=professionActionPace(s,r!,'forge');
  assert.equal(result.seconds,equipmentCraftDurationSeconds(s,r!.id));near(result.seconds,pace.cycleSeconds);near(result.job.xpPerCraft!,pace.xpPerAction);assert.equal(result.job.skillAffinity?.skillId,skillId);
 });
-check('instant recipes grant XP but invent no timer',()=>{
- const r=RECIPES.find(row=>row.noviceSetId&&row.classId==='IRONWARDEN'&&!row.requiresCraftedItemId)!;
- const base=funded('IRONWARDEN',r.inputs),pace=professionActionPace(base,r,'instant'),result=craftRecipe(base,r.id,NOW);
- assert.equal(pace.cycleSeconds,0);assert.equal(result.skills.find(row=>row.skillId===r.skillId)!.xp-base.skills.find(row=>row.skillId===r.skillId)!.xp,Math.floor(pace.xpPerAction+1e-9));
- assert.equal(base.character!.gold-result.character!.gold,r.gold);
+check('retired novice recipes cannot grant instant crafting XP',()=>{
+ assert.ok(!RECIPES.some(row=>row.noviceSetId),'Novice acquisition is retired');
 });
 check('gem research XP uses only the matching affinity',()=>{assert.equal(gemResearchXpV1(fresh('HEXWEAVER')),630);assert.equal(gemResearchXpV1(fresh('STONECALLER')),600)});
 check('forge affinity cannot overrun maximum skill XP',()=>{

@@ -35,3 +35,27 @@ assert.ok(artwork.includes('resizeMode="contain"'),'tool icon keeps its full sha
 assert.ok(!artwork.includes('gatheringToolArtworkLayout'),'no atlas crop geometry');
 assert.ok(itemArtwork.includes('hasGatheringToolArtwork(itemId)'),'all tool views use individual assets');
 console.log('PASS 15 standalone gathering-tool PNGs and direct UI rendering');
+
+const blueprintRegistry=fs.readFileSync(path.join(root,'src','theme','resource-assets.ts'),'utf8');
+const toolCatalogue=fs.readFileSync(path.join(root,'src','content','gathering-tools.ts'),'utf8');
+const blueprintIds=[...toolCatalogue.matchAll(/blueprint\('(BP_[A-Z0-9_]+)'/g)].map(match=>match[1]);
+assert.equal(blueprintIds.length,12,'T2–T5 each have three tool blueprints');
+assert.equal(new Set(blueprintIds).size,12,'distinct blueprint IDs');
+const blueprintHashes=new Set();
+for(const id of blueprintIds){
+ const filename=id.toLowerCase()+'.webp';
+ assert.ok(blueprintRegistry.includes(id+":require('../../assets/ingredient-icons-v1/"+filename+"')"),'dedicated blueprint mapping '+id);
+ const data=fs.readFileSync(path.join(root,'assets','ingredient-icons-v1',filename));
+ assert.ok(data.length>=25,'complete WebP header '+id);
+ assert.equal(data.toString('ascii',0,4),'RIFF',id);
+ assert.equal(data.toString('ascii',8,16),'WEBPVP8L',id);
+ assert.equal(data.readUInt32LE(4)+8,data.length,'container length '+id);
+ assert.equal(data[20],0x2f,'lossless WebP signature '+id);
+ const bits=data.readUInt32LE(21);
+ assert.equal(1+(bits&16383),192,'width '+id);
+ assert.equal(1+((bits>>>14)&16383),192,'height '+id);
+ assert.ok(bits&(1<<28),'alpha '+id);
+ blueprintHashes.add(require('node:crypto').createHash('sha256').update(data).digest('hex'));
+}
+assert.equal(blueprintHashes.size,12,'unique blueprint images');
+console.log('PASS 12 dedicated gathering-tool blueprint WebPs and registry mappings');

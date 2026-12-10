@@ -24,11 +24,11 @@ import {currentRegionId} from '../core/combat-region';
 
 // Never discard an uncertain nonce without an authoritative response.
 const queue=createScoutActionQueue(AsyncStorage,scoutingClient,randomUUID);
-type Props={state:GameState;scope:ScoutActionScope;snapshot:ScoutingSnapshotProjection;nowMs:number;onRefresh:()=>void;onCommand?:(command:GameCommand)=>Promise<void>};
+type Props={state:GameState;scope:ScoutActionScope;snapshot:ScoutingSnapshotProjection;nowMs:number;onRefresh:()=>void;recruitmentRequired?:boolean;onCommand?:(command:GameCommand)=>Promise<void>};
 export function ScoutingActionsReview(props:Props){
  return <ScopedActions key={JSON.stringify([props.scope.accountId,props.scope.characterId])} {...props}/>;
 }
-function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand}:Props){
+function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitmentRequired=false}:Props){
  const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_ACTION_COPY[language],missionCopy=SCOUT_MISSION_COPY[language],s=useMemo(()=>StyleSheet.create({
  root:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},body:{fontSize:12,lineHeight:17},report:{borderWidth:1,borderRadius:10,padding:10,gap:6},disabled:{opacity:.5},
  tabRow:{flexDirection:'row',flexWrap:'wrap',gap:4},tabButton:{flexGrow:1,flexBasis:65,minHeight:44,borderBottomWidth:2,borderRadius:6,paddingHorizontal:4,paddingVertical:8,alignItems:'center',justifyContent:'center'},
@@ -81,7 +81,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand}:Props){
  const collectionZones=[...new Set(routes.map(r=>r.zoneId))];
  const baseDuration=(seconds:number)=>seconds<60?seconds+'s':Math.floor(seconds/60)+'m '+seconds%60+'s';
  const run=async(action?:ScoutAction,resolve=false)=>{
-  if(!owns||!ready||flight.current)return;
+  if(!owns||!ready||flight.current||(recruitmentRequired&&action?.kind==='dispatch'))return;
   flight.current=true;setBusy(true);setError(false);
   try{if(resolve)await queue.resolve(scope);else await queue.run(scope,action);if(active.current){if(action?.kind==='dispatch')setTab('Reports');onRefresh();}}
   catch{if(active.current)setError(true);}
@@ -95,11 +95,13 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand}:Props){
  if(!owns)return null;
  if(!ready)return <View style={s.root}><Text accessibilityLiveRegion="polite" style={[s.body,{color:error?C.warning:C.muted}]}>{error?copy.storage:copy.loading}</Text>{error?button(copy.retry,()=>setLoadAttempt(n=>n+1),busy):null}</View>;
  if(pending)return <View style={s.root}><Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning}]}>{pending.characterId!==scope.characterId?copy.other:busy?copy.busy:copy.failed}</Text>{pending.characterId===scope.characterId?<>{button(copy.retry,()=>void run(),busy)}<Text style={[s.body,{color:C.muted}]}>{missionCopy.resolveHint}</Text>{button(missionCopy.resolve,()=>void run(undefined,true),busy)}</>:null}</View>;
- const disabled=busy||trainingBusy||!validTeam||selectedTeam.length===0;
+ if(recruitmentRequired&&!running.length)return null;
+ const visibleTab=recruitmentRequired?'Reports':tab;
+ const disabled=busy||trainingBusy||!validTeam||selectedTeam.length===0||recruitmentRequired;
  const remaining=(endsAt:string)=>{const end=Date.parse(endsAt);if(!Number.isFinite(end)||!Number.isFinite(nowMs))return '—';const seconds=Math.max(0,Math.ceil((end-nowMs)/1000));return seconds>=3600?Math.floor(seconds/3600)+'h '+Math.floor(seconds%3600/60)+'m':Math.floor(seconds/60)+'m '+seconds%60+'s';};
  return <View style={s.root}>
-  <View accessibilityRole="tablist" style={s.tabRow}>{(['Routes','Missions','Reports','Collection'] as const).map(t=><Pressable key={t} accessibilityRole="tab" accessibilityState={{selected:t===tab,disabled:busy}} disabled={busy} onPress={()=>setTab(t)} style={[s.tabButton,{borderBottomColor:t===tab?C.info:C.line,backgroundColor:t===tab?C.selection:C.panel2},busy&&s.disabled]}><Text style={{fontSize:12,textAlign:'center',fontWeight:t===tab?'800':'600',color:t===tab?C.info:C.muted}}>{scoutingReviewText(language,t)+(t==='Reports'&&running.length?' ('+running.length+')':'')}</Text></Pressable>)}</View>
-  {tab==='Reports'?<View style={s.root}>
+  <View accessibilityRole="tablist" style={s.tabRow}>{(['Routes','Missions','Reports','Collection'] as const).filter(t=>!recruitmentRequired||t==='Reports').map(t=><Pressable key={t} accessibilityRole="tab" accessibilityState={{selected:t===visibleTab,disabled:busy}} disabled={busy} onPress={()=>setTab(t)} style={[s.tabButton,{borderBottomColor:t===visibleTab?C.info:C.line,backgroundColor:t===visibleTab?C.selection:C.panel2},busy&&s.disabled]}><Text style={{fontSize:12,textAlign:'center',fontWeight:t===visibleTab?'800':'600',color:t===visibleTab?C.info:C.muted}}>{scoutingReviewText(language,t)+(t==='Reports'&&running.length?' ('+running.length+')':'')}</Text></Pressable>)}</View>
+  {visibleTab==='Reports'?<View style={s.root}>
    {!running.length?<Text style={[s.body,{color:C.muted}]}>{copy.noReports}</Text>:null}
    {reports.map(a=>{
     const missionRoute=a.missionId?(SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.routeId??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.routeId):undefined;
@@ -116,8 +118,8 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand}:Props){
    </View>})}
    {button(copy.refresh,onRefresh,busy)}
   </View>:null}
-  {tab==='Missions'?<ScoutingCampActionsReview state={state} snapshot={snapshot} available={available} trainingBusy={trainingBusy} busy={busy} onSend={command=>void run({kind:'dispatch',command})}/>:null}
-  {tab==='Collection'?<View style={s.root}>
+  {visibleTab==='Missions'?<ScoutingCampActionsReview state={state} snapshot={snapshot} available={available} trainingBusy={trainingBusy} busy={busy} onSend={command=>void run({kind:'dispatch',command})}/>:null}
+  {visibleTab==='Collection'?<View style={s.root}>
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Account discoveries')} · {mappedCount}/{routes.length}</Text>
    <View accessibilityRole="progressbar" accessibilityLabel={scoutingReviewText(language,'Account discoveries')} accessibilityValue={{min:0,max:Math.max(1,routes.length),now:mappedCount}} style={[s.collectionTrack,{backgroundColor:C.panel2}]}><View style={{height:'100%',width:(routes.length?Math.min(100,mappedCount/routes.length*100):0)+'%' as `${number}%`,backgroundColor:C.good}}/></View>
    {collectionZones.map(id=>{
@@ -130,9 +132,9 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand}:Props){
    {SCOUTING_ELITES.filter(e=>snapshot.eliteDiscoveries?.some(d=>d.eliteId===e.id&&d.routeId===e.routeId)).map(e=><View key={e.id} style={[s.report,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.good}]}>{e.name}</Text><Text style={{color:C.muted}}>{e.location}</Text></View>)}
    {snapshot.landmarks?.map(m=><View key={m.id} style={[s.report,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.good}]}>{m.name}</Text><Text style={{color:C.muted}}>{m.description}</Text></View>)}
   </View>:null}
-  {tab==='Routes'&&trainingBusy?<Text style={{color:C.muted}}>{copy.waiting}</Text>:null}
-  {tab==='Routes'&&!trainingBusy&&!route?<Text style={[s.body,{color:C.muted}]}>{copy.unavailable}</Text>:null}
-  {tab==='Routes'&&!trainingBusy&&route?<View style={s.root}>
+  {visibleTab==='Routes'&&trainingBusy?<Text style={{color:C.muted}}>{copy.waiting}</Text>:null}
+  {visibleTab==='Routes'&&!trainingBusy&&!route?<Text style={[s.body,{color:C.muted}]}>{copy.unavailable}</Text>:null}
+  {visibleTab==='Routes'&&!trainingBusy&&route?<View style={s.root}>
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{copy.route}</Text>
    <View style={[s.routeHero,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
     <View style={[s.panorama,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={route.zoneId}/></View>

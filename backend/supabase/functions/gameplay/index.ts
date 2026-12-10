@@ -56616,10 +56616,28 @@ function settleClassDrills(state, now, capSeconds) {
 init_faith2();
 init_faith();
 
+// ../apps/mobile/src/core/profile-standard-replacement-catalogue.ts
+var STANDARD_REWORK_REPLACEMENTS = [
+  { setKey: "nightreaver", setName: "Nightreaver", sceneId: "cosmetic:nightreaver:scene", sceneName: "Nightreaver", borderId: "cosmetic:nightreaver:frame", effectId: "effect_nightreaver", iconIds: ["cosmetic:nightreaver:portrait-female", "cosmetic:nightreaver:portrait-male"], backgroundFile: "bg_nightreaver.webp", ready: true },
+  { setKey: "amethyst-sanctum", setName: "Amethyst Sanctum", sceneId: "cosmetic:amethyst-sanctum:scene", sceneName: "Amethyst Sanctum", borderId: "cosmetic:amethyst-sanctum:frame", effectId: "effect_amethyst_sanctum", iconIds: ["cosmetic:amethyst-sanctum:portrait-female", "cosmetic:amethyst-sanctum:portrait-male"], backgroundFile: "bg_amethyst_sanctum.webp", ready: true },
+  { setKey: "sunforged-crown", setName: "Sunforged Crown", sceneId: "cosmetic:sunforged-crown:scene", sceneName: "Sunforged Crown", borderId: "cosmetic:sunforged-crown:frame", effectId: "effect_sunforged_crown", iconIds: ["cosmetic:sunforged-crown:portrait-female", "cosmetic:sunforged-crown:portrait-male"], backgroundFile: "bg_sunforged_crown.webp", ready: true }
+];
+function standardReplacementFor(kind, id) {
+  return STANDARD_REWORK_REPLACEMENTS.find((row) => row.ready && (kind === "scene" ? row.sceneId === id : kind === "border" ? row.borderId === id : kind === "effect" ? row.effectId === id : row.iconIds.some((x) => x === id)));
+}
+
 // ../apps/mobile/src/core/ultra-luxe-prestige.ts
 var ULTRA_LUXE_ICONS = [
   { id: "ascendant-celestial-crown-icon", name: "Crown of the Cosmos" },
-  { id: "ascendant-draconic-ruby-icon", name: "Crest of Eternal Embers" }
+  { id: "ascendant-draconic-ruby-icon", name: "Crest of Eternal Embers" },
+  { id: "ascendant-paradox-eternal-portrait-female", name: "Paradox Eternal (Female)" },
+  { id: "ascendant-paradox-eternal-portrait-male", name: "Paradox Eternal (Male)" },
+  { id: "ascendant-sakura-enchantment-portrait-female", name: "Sakura Enchantment (Female)" },
+  { id: "ascendant-sakura-enchantment-portrait-male", name: "Sakura Enchantment (Male)" },
+  { id: "ascendant-draconic-dominion-portrait-female", name: "Draconic Dominion (Female)" },
+  { id: "ascendant-draconic-dominion-portrait-male", name: "Draconic Dominion (Male)" },
+  { id: "ascendant-stormforged-sovereign-portrait-female", name: "Stormforged Sovereign (Female)" },
+  { id: "ascendant-stormforged-sovereign-portrait-male", name: "Stormforged Sovereign (Male)" }
 ];
 function ownedUltraLuxeIcons(state) {
   const owned = new Set(state.account.unlockedProfileIconIds ?? []);
@@ -56668,13 +56686,19 @@ function profileCosmeticsTester(state) {
 function profileAnimatedCosmeticsEnabled(state) {
   return PROFILE_ANIMATED_COSMETICS_RELEASED || profileCosmeticsTester(state);
 }
+function privateAnimatedProfileId(id) {
+  return id.startsWith("cosmetic:") || id.startsWith("premium:") || id.startsWith("ascendant-") || id.startsWith("effect_");
+}
+function privateAnimatedProfileAccess(state, id) {
+  return !privateAnimatedProfileId(id) || profileAnimatedCosmeticsEnabled(state);
+}
 function profileAnimatedPieceEnabled(state, kind, id) {
-  return wave2SetFor(kind, id) ? wave2Owned(state.account, kind, id) : profileAnimatedCosmeticsEnabled(state);
+  return profileAnimatedCosmeticsEnabled(state) && (!wave2SetFor(kind, id) || wave2Owned(state.account, kind, id));
 }
 
 // ../apps/mobile/src/core/profile-icons.ts
 function isRetiredProfileIcon(id) {
-  return !!id && (id.startsWith("creature:") || id.startsWith("companion:") || id.startsWith("pet:") || id === "event:pumpkin-piglet" || id === "event:harvest-guardian");
+  return !!id && (id.startsWith("creature:") || id.startsWith("companion:") || id.startsWith("pet:") || id === "event:pumpkin-piglet" || id === "event:harvest-guardian" || id === "event:spirit-lantern");
 }
 var fallbackProfileIcon = (state) => "class:" + (initialIconCharacter(state)?.classId ?? state.character?.classId ?? "IRONWARDEN");
 var EVENT_PROFILE_ICON_ARTWORK_IDS = /* @__PURE__ */ new Set([
@@ -56694,9 +56718,18 @@ var PROFILE_ICON_CATALOG = [
   { id: "starter:gilded-duelist", name: "Gilded Duelist", group: "Starter", source: "Available from the start." },
   { id: "starter:runic-scholar", name: "Runic Scholar", group: "Starter", source: "Available from the start." },
   { id: "starter:dune-warden", name: "Dune Warden", group: "Starter", source: "Available from the start." },
-  { id: "guild:stormwatch-crest", name: "Stormwatch Crest", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
+  { id: "guild:stormwatch-crest", name: "Guildmaster (Male)", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
+  { id: "guild:guildmaster-female", name: "Guildmaster (Female)", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
   ...PROFILE_COSMETIC_PORTRAITS.map((row) => ({ id: row.id, name: row.name, group: "Cosmetics", source: wave2SetFor("icon", row.id) ? "Cosmetics set \xB7 Account ownership" : "Cosmetics set \xB7 Tester access", artworkReady: row.artworkReady })),
   ...DUNGEON_SHOP_PROFILE_ICONS_V1.map((row) => ({ id: row.id, name: row.name, group: "Dungeon", source: "Dungeon Marks Shop \xB7 " + row.region }))
+];
+var STANDARD_REWORK_PROFILE_PORTRAITS = [
+  { id: "cosmetic:nightreaver:portrait-female", name: "Nightreaver (Female)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true },
+  { id: "cosmetic:nightreaver:portrait-male", name: "Nightreaver (Male)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true },
+  { id: "cosmetic:amethyst-sanctum:portrait-female", name: "Amethyst Sanctum (Female)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true },
+  { id: "cosmetic:amethyst-sanctum:portrait-male", name: "Amethyst Sanctum (Male)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true },
+  { id: "cosmetic:sunforged-crown:portrait-female", name: "Sunforged Crown (Female)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true },
+  { id: "cosmetic:sunforged-crown:portrait-male", name: "Sunforged Crown (Male)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true }
 ];
 function initialIconCharacter(state) {
   const roster = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].filter((row) => !!row);
@@ -56726,17 +56759,18 @@ function profileIconCollection(state, nowMs = Date.now()) {
   const base = CLASSES.filter((row) => rosterClasses.has(row.id) || selected2 === `class:${row.id}`).map((row) => ({ id: `class:${row.id}`, name: row.name, group: "Class", source: "Your account character class.", unlocked: true, artworkReady: true, selected: selected2 === `class:${row.id}` }));
   const owned = new Set(state.account.unlockedProfileIconIds ?? []);
   const tester = profileCosmeticsTester(state);
-  const portraits = PROFILE_ICON_CATALOG.filter((row) => !wave2SetFor("icon", row.id) || wave2Owned(state.account, "icon", row.id)).filter((row) => (row.group !== "Dungeon" || DUNGEON_MARKS_SHOP_RELEASED || owned.has(row.id)) && (row.group !== "Cosmetics" || PROFILE_COSMETICS_STORE_RELEASED || tester || owned.has(row.id))).map((row) => {
+  const portraits = PROFILE_ICON_CATALOG.filter((row) => privateAnimatedProfileAccess(state, row.id)).filter((row) => !wave2SetFor("icon", row.id) || wave2Owned(state.account, "icon", row.id)).filter((row) => (row.group !== "Dungeon" || DUNGEON_MARKS_SHOP_RELEASED || owned.has(row.id)) && (row.group !== "Cosmetics" || PROFILE_COSMETICS_STORE_RELEASED || tester || owned.has(row.id))).map((row) => {
     const artworkReady = row.group === "Cosmetics" && tester && !wave2SetFor("icon", row.id) ? true : row.artworkReady ?? true;
     return { ...row, artworkReady, selected: selected2 === row.id, unlocked: row.group === "Starter" || artworkReady && owned.has(row.id) };
   });
-  const known2 = new Set(portraits.map((row) => row.id));
+  const replacementPortraits = STANDARD_REWORK_PROFILE_PORTRAITS.filter((row) => standardReplacementFor("icon", row.id) && privateAnimatedProfileAccess(state, row.id) && owned.has(row.id)).map((row) => ({ ...row, artworkReady: true, unlocked: true, selected: selected2 === row.id }));
+  const known2 = new Set([...portraits, ...replacementPortraits].map((row) => row.id));
   const rewards = LIVE_EVENT_CATALOG.flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]);
   const frostfallIds = new Set(LIVE_EVENT_CATALOG.filter((event) => event.id === FROSTFALL_2026_EVENT_ID).flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]).filter((row) => row.kind === "profile_icon").map((row) => row.id));
   const revealFrostfall = frostfallRewardsDiscoverable(state.account, nowMs);
   const events = [...new Map(rewards.filter((row) => row.kind === "profile_icon" && !isRetiredProfileIcon(row.id) && !known2.has(row.id) && (!frostfallIds.has(row.id) || owned.has(row.id) || revealFrostfall)).map((row) => [row.id, row])).values()];
-  const privateIcons = ownedUltraLuxeIcons(state).map((row) => ({ ...row, group: "Ascendant", source: "Private account grant.", unlocked: true, artworkReady: true, selected: selected2 === row.id }));
-  return [...base, ...privateIcons, ...portraits, ...events.map((row) => ({ id: row.id, name: row.name, group: "Event", source: "Earned festival reward.", unlocked: owned.has(row.id), artworkReady: EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id), selected: selected2 === row.id }))];
+  const privateIcons = ownedUltraLuxeIcons(state).filter((row) => privateAnimatedProfileAccess(state, row.id)).map((row) => ({ ...row, group: "Ascendant", source: "Private account grant.", unlocked: true, artworkReady: true, selected: selected2 === row.id }));
+  return [...base, ...privateIcons, ...portraits, ...replacementPortraits, ...events.map((row) => ({ id: row.id, name: row.name, group: "Event", source: "Earned festival reward.", unlocked: owned.has(row.id), artworkReady: EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id), selected: selected2 === row.id }))];
 }
 function canUseProfileIcon(state, id) {
   return !isRetiredProfileIcon(id) && (PROFILE_ICON_CATALOG.some((row) => row.id === id && row.group === "Starter") || profileIconCollection(state).some((row) => row.id === id && row.unlocked));
@@ -56756,7 +56790,9 @@ function normalizeProfileIcon(state) {
 function reconcileAccountProfileIcon(state) {
   if (!state.character) return state;
   const id = state.account.profileIconId;
+  if (id && !privateAnimatedProfileAccess(state, id)) return normalizeProfileIcon(state);
   if (isRetiredProfileIcon(id) || !id && isRetiredProfileIcon(state.character.profileIconId)) return normalizeProfileIcon(state);
+  if (id && STANDARD_REWORK_PROFILE_PORTRAITS.some((row) => row.id === id) && !state.account.unlockedProfileIconIds?.includes(id)) return normalizeProfileIcon(state);
   if (id?.startsWith("ascendant-") && !ownedUltraLuxeIcons(state).some((row) => row.id === id)) return normalizeProfileIcon(state);
   return id ? mirrorProfileIcon(state, id) : normalizeProfileIcon(state);
 }
@@ -60666,6 +60702,47 @@ async function executeUltraLuxeUndoCommand(services2, accountId, raw2) {
   return { replayed: result.replayed, gameplay: { ...gameplay2, accountId }, nameSelection: names, badgeSelection: badge, undoEquipRequestId: null };
 }
 
+// ../apps/mobile/src/core/profile-standard-scenes.ts
+var STANDARD_SET_SCENES = [
+  { setKey: "gloamward", setName: "Gloamward", sceneId: "cosmetic:gloamward:scene", sceneName: "Gloamward Reliquary", borderId: "cosmetic:gloamward:arcane-frame" },
+  { setKey: "frostbound", setName: "Frostbound Chime", sceneId: "cosmetic:frostbound:scene", sceneName: "Chime of the Frozen Spire", borderId: "cosmetic:frostbound:chime-frame" },
+  { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
+  { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
+  { setKey: "tideborne", setName: "Tideborne", sceneId: "cosmetic:tideborne:scene", sceneName: "Pearl Tide Grotto", borderId: "cosmetic:tideborne:pearlframe" },
+  { setKey: "clockwork", setName: "Clockwork Covenant", sceneId: "cosmetic:clockwork:scene", sceneName: "Covenant Orrery", borderId: "cosmetic:clockwork:mechanism" },
+  { setKey: "stormforged", setName: "Stormforged", sceneId: "cosmetic:stormforged:scene", sceneName: "Thunderforge Peak", borderId: "cosmetic:stormforged:thunderframe" },
+  { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
+];
+var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
+function standardSetScene(id) {
+  return id ? bySceneId.get(id) ?? null : null;
+}
+
+// ../apps/mobile/src/core/ultra-luxe-cosmetics.ts
+var RETIRED_DELUXE_PET_IDS = /* @__PURE__ */ new Set(["ascendant-celestial-aetherion", "ascendant-draconic-vharaxis", "ascendant-abyssal-nhalzuun", "ascendant-paradox-aeon", "ascendant-sakura-spirit-fox", "ascendant-stormforged-direwolf", "premium:celestial-sovereign:aetherion-starborn", "premium:draconic-dominion:vharaxis-eternal-flame", "premium:abyssal-majesty:nhalzuun-abyssborn", "premium:paradox-eternal:aeon-timeless"]);
+function isRetiredDeluxePet(id) {
+  return typeof id === "string" && RETIRED_DELUXE_PET_IDS.has(id);
+}
+
+// ../apps/mobile/src/core/profile-cosmetics.ts
+var BASE_PROFILE_BACKGROUNDS = [
+  { id: "asterfall-night", name: "Asterfall Night", region: "KINGS_ROAD" },
+  { id: "ironwood-dawn", name: "Ironwood Dawn", region: "IRONWOOD" },
+  { id: "silverbrook-mist", name: "Silverbrook Mist", region: "SILVERBROOK" },
+  { id: "oathglass-hall", name: "Oathglass Hall", region: "KINGS_ROAD" }
+];
+function canUseProfileCosmetic(state, kind, id) {
+  if (!id) return kind !== "background";
+  if (kind !== "pet" && !privateAnimatedProfileAccess(state, id)) return false;
+  if (kind === "pet" && isRetiredDeluxePet(id)) return false;
+  if (kind === "border" && wave2SetFor("border", id)) return wave2Owned(state.account, "border", id);
+  if (kind === "background" && BASE_PROFILE_BACKGROUNDS.some((item) => item.id === id)) return true;
+  const scene = kind === "background" ? standardSetScene(id) : null;
+  if (scene) return canUseProfileCosmetic(state, "border", scene.borderId);
+  const owned = kind === "background" ? state.account.unlockedProfileBackgroundIds : kind === "border" ? state.account.unlockedProfileBorderIds : state.account.unlockedCosmeticPetIds;
+  return owned?.includes(id) ?? false;
+}
+
 // ../apps/mobile/src/core/retired-story-rewards.ts
 var RETIRED_CAPE = "OATHGLASS_CAPE";
 var FINALE_QUEST = "QST_015";
@@ -60785,10 +60862,16 @@ var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDAT
 function grantRows(includeCandidates, includeSix = false) {
   return includeCandidates && includeSix ? ALL_COLLECTIONS : includeCandidates ? FOUR_COLLECTIONS : ULTRA_LUXE_GRANT_COLLECTIONS;
 }
+var ULTRA_LUXE_PORTRAITS_BY_COLLECTION = {
+  "ascendant-paradox-eternal": ["ascendant-paradox-eternal-portrait-female", "ascendant-paradox-eternal-portrait-male"],
+  "ascendant-sakura-enchantment": ["ascendant-sakura-enchantment-portrait-female", "ascendant-sakura-enchantment-portrait-male"],
+  "ascendant-draconic-dominion": ["ascendant-draconic-dominion-portrait-female", "ascendant-draconic-dominion-portrait-male"],
+  "ascendant-stormforged-sovereign": ["ascendant-stormforged-sovereign-portrait-female", "ascendant-stormforged-sovereign-portrait-male"]
+};
 function ultraLuxeGrantProjection(raw2, includeCandidates = false, includeSix = false) {
   const ids2 = new Set(Array.isArray(raw2) ? raw2.filter((id) => typeof id === "string") : []);
   const rows2 = grantRows(includeCandidates, includeSix).filter((row) => ids2.has(row.id));
-  return { collectionIds: rows2.map((row) => row.id), backgrounds: rows2.map((row) => row.background), borders: rows2.map((row) => row.border), pets: [], icons: rows2.flatMap((row) => row.icon ? [row.icon] : []), titles: rows2.map((row) => row.title), badges: rows2.map((row) => row.badge), nameStyles: rows2.flatMap((row) => row.nameStyle ? [row.nameStyle] : []) };
+  return { collectionIds: rows2.map((row) => row.id), backgrounds: rows2.map((row) => row.background), borders: rows2.map((row) => row.border), pets: [], icons: rows2.flatMap((row) => [...row.icon ? [row.icon] : [], ...includeCandidates && includeSix ? ULTRA_LUXE_PORTRAITS_BY_COLLECTION[row.id] ?? [] : []]), titles: rows2.map((row) => row.title), badges: rows2.map((row) => row.badge), nameStyles: rows2.flatMap((row) => row.nameStyle ? [row.nameStyle] : []) };
 }
 var retiredPetIds = /* @__PURE__ */ new Set(["ascendant-celestial-aetherion", "ascendant-draconic-vharaxis", "ascendant-abyssal-nhalzuun", "ascendant-paradox-aeon", "ascendant-sakura-spirit-fox", "ascendant-stormforged-direwolf", "premium:celestial-sovereign:aetherion-starborn", "premium:draconic-dominion:vharaxis-eternal-flame", "premium:abyssal-majesty:nhalzuun-abyssborn", "premium:paradox-eternal:aeon-timeless"]);
 var privateId = (id) => id.startsWith("ascendant-") || id.startsWith("ascendant_");
@@ -60850,9 +60933,10 @@ var PROFILE_EFFECTS = [
   { id: "effect_briarbound_verdant_whispers", name: "Verdant Whispers", collection: "Briarbound", borderId: "cosmetic:briarbound:verdant-frame", borderName: "Briarbound Verdant Frame", fallbackBorderId: "dungeon:asterfall:briarbound-frame" },
   ...WAVE2_SETS.filter((row) => WAVE2_READY_SET_IDS.includes(row.id)).map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: "" }))
 ];
-var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
+var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready).map((row) => ({ id: row.effectId, name: row.setKey === "nightreaver" ? "Moonlit Veil" : row.setKey === "amethyst-sanctum" ? "Crystal Reverie" : "Solar Ascendance", collection: row.setName, borderId: row.borderId, borderName: row.setName + " Frame", fallbackBorderId: row.borderId })), ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
 function canUseProfileEffect(state, id) {
   if (!id) return true;
+  if (!privateAnimatedProfileAccess(state, id)) return false;
   if (wave2SetFor("effect", id)) return wave2Owned(state.account, "effect", id);
   return state.account.unlockedProfileEffectIds?.includes(id) ?? false;
 }
@@ -65387,8 +65471,9 @@ function executeGameCommand(previous, value, now, options = {}) {
       }
       if (patch.profileTitle !== void 0 && patch.profileTitle.length > 32) throw new Error("invalid_profile_title");
       if (!canUsePrivateTitleText(state, patch.profileTitle)) throw new Error("cosmetic_not_owned");
+      for (const id of [patch.profileIconId, patch.profileBackgroundId, patch.profileBorderId, patch.profileEffectId]) if (id && !privateAnimatedProfileAccess(state, id)) throw new Error("feature_not_released");
       if (patch.profileIconId && !canUseProfileIcon(state, patch.profileIconId)) throw new Error("cosmetic_not_owned");
-      if (patch.profileBackgroundId && !["asterfall-night", "ironwood-dawn", "silverbrook-mist", "oathglass-hall", ...state.account.unlockedProfileBackgroundIds ?? []].includes(patch.profileBackgroundId)) throw new Error("cosmetic_not_owned");
+      if (patch.profileBackgroundId && !canUseProfileCosmetic(state, "background", patch.profileBackgroundId)) throw new Error("cosmetic_not_owned");
       if (patch.profileBorderId && (wave2SetFor("border", patch.profileBorderId) ? !wave2Owned(state.account, "border", patch.profileBorderId) : !state.account.unlockedProfileBorderIds?.includes(patch.profileBorderId))) throw new Error("cosmetic_not_owned");
       if (patch.profileEffectId && !profileAnimatedPieceEnabled(state, "effect", patch.profileEffectId) && patch.profileEffectId !== state.character.profileEffectId) throw new Error("feature_not_released");
       if (patch.profileEffectId && !canUseProfileEffect(state, patch.profileEffectId)) throw new Error("cosmetic_not_owned");
@@ -66916,7 +67001,8 @@ var GUILD_SHOP_CATALOGUE = [
   { id: "guild_companion_02", category: "companion", name: "Elite Guild Companion II", guildLevel: 15, tokenCost: 8e3, oneTimePerAccount: true },
   { id: "guild_companion_03", category: "companion", name: "Elite Guild Companion III", guildLevel: 20, tokenCost: 1e4, oneTimePerAccount: true },
   { id: "border_silver", category: "border", name: "Silver Profile Border", guildLevel: 2, tokenCost: 750, oneTimePerAccount: true },
-  { id: "icon_guild", category: "profile_icon", name: "Guild Profile Icon", guildLevel: 4, tokenCost: 1e3, oneTimePerAccount: true },
+  { id: "icon_guild", category: "profile_icon", name: "Guildmaster (Male)", guildLevel: 4, tokenCost: 1e3, oneTimePerAccount: true },
+  { id: "icon_guild_female", category: "profile_icon", name: "Guildmaster (Female)", guildLevel: 4, tokenCost: 1e3, oneTimePerAccount: true },
   { id: "emotes_fellowship", category: "emote_set", name: "Fellowship (5 Emotes)", guildLevel: 5, tokenCost: 1250, oneTimePerAccount: true },
   { id: "border_emerald", category: "border", name: "Emerald Profile Border", guildLevel: 8, tokenCost: 1500, oneTimePerAccount: true },
   { id: "emotes_adventure", category: "emote_set", name: "Adventure (5 Emotes)", guildLevel: 10, tokenCost: 1750, oneTimePerAccount: true },

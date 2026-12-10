@@ -50592,6 +50592,13 @@ function characterClassEffects(c) {
 init_faith2();
 init_faith();
 
+// ../apps/mobile/src/core/profile-standard-replacement-catalogue.ts
+var STANDARD_REWORK_REPLACEMENTS = [
+  { setKey: "nightreaver", setName: "Nightreaver", sceneId: "cosmetic:nightreaver:scene", sceneName: "Nightreaver", borderId: "cosmetic:nightreaver:frame", effectId: "effect_nightreaver", iconIds: ["cosmetic:nightreaver:portrait-female", "cosmetic:nightreaver:portrait-male"], backgroundFile: "bg_nightreaver.webp", ready: true },
+  { setKey: "amethyst-sanctum", setName: "Amethyst Sanctum", sceneId: "cosmetic:amethyst-sanctum:scene", sceneName: "Amethyst Sanctum", borderId: "cosmetic:amethyst-sanctum:frame", effectId: "effect_amethyst_sanctum", iconIds: ["cosmetic:amethyst-sanctum:portrait-female", "cosmetic:amethyst-sanctum:portrait-male"], backgroundFile: "bg_amethyst_sanctum.webp", ready: true },
+  { setKey: "sunforged-crown", setName: "Sunforged Crown", sceneId: "cosmetic:sunforged-crown:scene", sceneName: "Sunforged Crown", borderId: "cosmetic:sunforged-crown:frame", effectId: "effect_sunforged_crown", iconIds: ["cosmetic:sunforged-crown:portrait-female", "cosmetic:sunforged-crown:portrait-male"], backgroundFile: "bg_sunforged_crown.webp", ready: true }
+];
+
 // ../apps/mobile/src/core/profile-cosmetic-wave2.ts
 var WAVE2_SETS = [
   { id: "tideborne", name: "Tideborne", borderId: "cosmetic:tideborne:pearlframe", borderName: "Tideborne Pearlframe", effectId: "effect_tideborne_tidal_reverie", effectName: "Tidal Reverie", iconIds: ["cosmetic:tideborne:portrait-siren", "cosmetic:tideborne:portrait-corsair"], iconNames: ["Tideborne Siren", "Tideborne Corsair"] },
@@ -50628,7 +50635,8 @@ var PROFILE_ICON_CATALOG = [
   { id: "starter:gilded-duelist", name: "Gilded Duelist", group: "Starter", source: "Available from the start." },
   { id: "starter:runic-scholar", name: "Runic Scholar", group: "Starter", source: "Available from the start." },
   { id: "starter:dune-warden", name: "Dune Warden", group: "Starter", source: "Available from the start." },
-  { id: "guild:stormwatch-crest", name: "Stormwatch Crest", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
+  { id: "guild:stormwatch-crest", name: "Guildmaster (Male)", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
+  { id: "guild:guildmaster-female", name: "Guildmaster (Female)", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
   ...PROFILE_COSMETIC_PORTRAITS.map((row) => ({ id: row.id, name: row.name, group: "Cosmetics", source: wave2SetFor("icon", row.id) ? "Cosmetics set \xB7 Account ownership" : "Cosmetics set \xB7 Tester access", artworkReady: row.artworkReady })),
   ...DUNGEON_SHOP_PROFILE_ICONS_V1.map((row) => ({ id: row.id, name: row.name, group: "Dungeon", source: "Dungeon Marks Shop \xB7 " + row.region }))
 ];
@@ -52326,6 +52334,19 @@ function possibleDungeonCompanionCounters(dungeonId) {
   return [...result];
 }
 
+// ../apps/mobile/src/core/profile-standard-scenes.ts
+var STANDARD_SET_SCENES = [
+  { setKey: "gloamward", setName: "Gloamward", sceneId: "cosmetic:gloamward:scene", sceneName: "Gloamward Reliquary", borderId: "cosmetic:gloamward:arcane-frame" },
+  { setKey: "frostbound", setName: "Frostbound Chime", sceneId: "cosmetic:frostbound:scene", sceneName: "Chime of the Frozen Spire", borderId: "cosmetic:frostbound:chime-frame" },
+  { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
+  { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
+  { setKey: "tideborne", setName: "Tideborne", sceneId: "cosmetic:tideborne:scene", sceneName: "Pearl Tide Grotto", borderId: "cosmetic:tideborne:pearlframe" },
+  { setKey: "clockwork", setName: "Clockwork Covenant", sceneId: "cosmetic:clockwork:scene", sceneName: "Covenant Orrery", borderId: "cosmetic:clockwork:mechanism" },
+  { setKey: "stormforged", setName: "Stormforged", sceneId: "cosmetic:stormforged:scene", sceneName: "Thunderforge Peak", borderId: "cosmetic:stormforged:thunderframe" },
+  { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
+];
+var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
+
 // ../apps/mobile/src/core/frostfall-light-gold.ts
 var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");
 
@@ -52364,7 +52385,7 @@ var PROFILE_EFFECTS = [
   { id: "effect_briarbound_verdant_whispers", name: "Verdant Whispers", collection: "Briarbound", borderId: "cosmetic:briarbound:verdant-frame", borderName: "Briarbound Verdant Frame", fallbackBorderId: "dungeon:asterfall:briarbound-frame" },
   ...WAVE2_SETS.filter((row) => WAVE2_READY_SET_IDS.includes(row.id)).map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: "" }))
 ];
-var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
+var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready).map((row) => ({ id: row.effectId, name: row.setKey === "nightreaver" ? "Moonlit Veil" : row.setKey === "amethyst-sanctum" ? "Crystal Reverie" : "Solar Ascendance", collection: row.setName, borderId: row.borderId, borderName: row.setName + " Frame", fallbackBorderId: row.borderId })), ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
 
 // ../apps/mobile/src/core/equipment-crafting-queue.ts
 init_progression();

@@ -16,7 +16,7 @@ for(const row of STANDARD_SET_SCENES){
  ok(!catalog.some(entry=>entry.id===row.sceneId),'scene is not a collectible with a bonus: '+row.sceneId);
  ok(!canUseProfileCosmetic(base,'background',row.sceneId),'scene locked without its frame: '+row.setKey);
  ok(!profileCosmeticReleased(base,'background',row.sceneId),'unowned scene stays undiscoverable: '+row.setKey);
- const owner={...base,account:{...base.account,unlockedProfileBorderIds:[row.borderId],unlockedProfileBackgroundIds:[]}};
+ const owner={...base,account:{...base.account,entitlements:{...base.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileBorderIds:[row.borderId],unlockedProfileBackgroundIds:[]}};
  ok(canUseProfileCosmetic(owner,'background',row.sceneId),'owning the frame owns the scene: '+row.setKey);
  ok(profileCosmeticReleased(owner,'background',row.sceneId),'owned scene is released to its owner: '+row.setKey);
  for(const other of STANDARD_SET_SCENES.filter(o=>o.sceneId!==row.sceneId))ok(!canUseProfileCosmetic(owner,'background',other.sceneId),'no cross-set scene access');
@@ -43,9 +43,9 @@ for(const key of STANDARD_REWORK_LEGACY_KEYS){
 const reservedIds=STANDARD_REWORK_REPLACEMENTS.flatMap(row=>[row.sceneId,row.borderId,row.effectId,...row.iconIds]);
 ok(new Set(reservedIds).size===15,'replacement piece IDs unique');
 for(const row of STANDARD_REWORK_REPLACEMENTS){
- ok(!row.ready&&!standardSetScene(row.sceneId),'pending scenes not live');
- ok(!profileEffectDefinition(row.effectId)&&!profileAnimatedBorderDefinition(row.borderId),'pending frame and effect not live');
- ok(row.iconIds.every(id=>!PROFILE_COSMETIC_PORTRAITS.some(p=>p.id===id)),'pending portraits not live');
+ ok(row.ready&&standardSetScene(row.sceneId)?.borderId===row.borderId,'private scene registered');
+ ok(profileEffectDefinition(row.effectId)&&profileAnimatedBorderDefinition(row.borderId),'private frame and effect registered');
+ ok(row.iconIds.every(id=>!PROFILE_COSMETIC_PORTRAITS.some(p=>p.id===id)),'replacement portraits stay outside legacy catalogue');
  ok(!canUseProfileCosmetic(base,'background',row.sceneId),'pending background not granted to fresh player');
 }
 console.log('PASS standard rework target catalogue and legacy preservation fences');
@@ -100,7 +100,7 @@ for(const [file,w,h,size,hash] of approvedFrames){
   ok(bytes[20]===0x2f&&1+(bits&0x3fff)===w&&1+((bits>>>14)&0x3fff)===h&&((bits>>>28)&1)===1,'alpha WebP dimensions: '+file);
  }
 }
-const localFrameRegistry=readFrameAsset('src/dev/standard-rework-frame-art.ts','utf8');
+const localFrameRegistry=readFrameAsset('src/theme/profile-standard-replacement-frames.ts','utf8');
 const localReview=readFrameAsset('src/dev/ProfileCosmeticsReview.tsx','utf8');
 const publicRenderer=readFrameAsset('src/components/PublicProfileScene.tsx','utf8');
 for(const row of STANDARD_REWORK_REPLACEMENTS){
@@ -141,7 +141,7 @@ import {samplePresentedCosmeticTrack,samplePresentedCosmeticGlow,standardCosmeti
 import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect,usesArtworkGlowAnchors} from '../src/theme/profile-cosmetic-runtime-v1';
 ok(STANDARD_REWORK_MOTION_REVIEW.length===3&&new Set(STANDARD_REWORK_MOTION_REVIEW.map(r=>r.motionProfile)).size===3,'distinct replacement motion identities');
 for(const row of STANDARD_REWORK_MOTION_REVIEW){
- ok(!profileCosmeticRuntimeByBorder.has(row.borderId)&&!profileCosmeticRuntimeByEffect.has(row.effectId),'candidate motion not live: '+row.collection);
+ ok(profileCosmeticRuntimeByBorder.has(row.borderId)&&profileCosmeticRuntimeByEffect.has(row.effectId),'private candidate motion registered: '+row.collection);
  ok(usesArtworkGlowAnchors(row.motionProfile)&&row.glows.length===8&&row.tracks.length===5&&row.effectPeriodMs>=10800&&row.effectPeriodMs<=13200,'standard motion budget: '+row.collection);
  const tracks=standardCosmeticTracks(row.motionProfile,row.tracks);
  ok(tracks.length===7,'two signature tracks: '+row.collection);
@@ -170,7 +170,7 @@ const nightEffectFiles=[
  ['violet-petal.png',64,64,4751,'ca38e19bcef00e7a92959e7d75e13d6f5cfe4cc7f5bf94b0099da1cb6ad83de6'],
  ['static-effect.png',768,432,6802,'6d511fe63a62234fcab69f3bca0e5b974af0625787d6fcfd11687f57c637d704'],
 ] as const;
-const nightEffectSource=readFrameAsset('src/dev/standard-rework-effect-review.ts','utf8');
+const nightEffectSource=readFrameAsset('src/theme/profile-standard-replacement-effects.ts','utf8');
 for(const [file,w,h,size,hash] of nightEffectFiles){
  const data=readFrameAsset(nightDir+file);
  ok(data.length===size&&frameHash('sha256').update(data).digest('hex')===hash,'Nightreaver approved exact effect bytes: '+file);
@@ -181,7 +181,7 @@ ok(nightEffectSource.includes('const sources=[slash,petal,wisp,petal,wisp]')&&ni
 ok(localReview.includes('effectArt:candidateEffect??cosmeticArtByEffect.get(set.effectId)')&&publicRenderer.includes('effectArt?<ProfileSceneEffect art={effectArt}'),'bitmap review uses actual shared native effect renderer');
 const sharedMotion=readFrameAsset('src/components/ProfileCosmeticMotion.tsx','utf8');
 ok(sharedMotion.includes('source={art.staticEffect}')&&sharedMotion.includes('ambientParticle(art.motionProfile,i)??t.source'),'native animated and reduced-motion bitmap paths');
-ok(!readFrameAsset('src/theme/profile-cosmetic-render-art.ts','utf8').includes('standard-rework-effect-review'),'candidate effects remain outside live art registry');
+ok(readFrameAsset('src/theme/profile-cosmetic-render-art.ts','utf8').includes('profile-standard-replacement-effects'),'private render registry uses shared approved art');
 console.log('PASS Nightreaver exact illustrated particle sources, static overlay, and dev-only isolation');
 
 const otherEffectFiles=[["amethyst-sanctum","crystal-shard.png",64,64,6571,"b0af9dc806cc49b22b37e6b942faf8271cb6da869680f31481e2135f705b9559"],["amethyst-sanctum","crystal-wisp.png",64,64,5323,"04da8b761008ef7035fa2b55945c8811669c5a5219260cd2bd3757009caced06"],["amethyst-sanctum","crystal-petal.png",64,64,5546,"34a72aa4feaeea4c7d3185bc1fcfcee8180dcfc200e1ce9bdbba209aeb0e400f"],["amethyst-sanctum","static-effect.png",768,432,6439,"b86a35669881956a4a5120cdb98cd9843a38dc8cd6871d1831a6ddbb497a8b09"],["sunforged-crown","solar-flare.png",64,64,5267,"5dbc686534754dc7e52db77b9c44c370a51a0dacff76ac90bdc2a8a8e29cb88b"],["sunforged-crown","solar-wisp.png",64,64,4918,"d7c39da9f406283e6dd3643932e0b8ab453e39b2003f3770aa20536e4e0a43f6"],["sunforged-crown","golden-feather.png",64,64,5940,"af3c03baa91ce24cb7fce146431778f0dcbeed8149e9cacc22c67a71498259a7"],["sunforged-crown","static-effect.png",768,432,6088,"238a339e9e3e9533fc94cb9a07305028045fabd916cbe433a2f3cb38de2f7e81"]] as const;
@@ -194,3 +194,23 @@ for(const [key,file,w,h,size,hash] of otherEffectFiles){
 }
 for(const key of ['amethyst-sanctum','sunforged-crown'])ok(nightEffectSource.includes("motionProfile:'"+key+"'"),'distinct effect motion: '+key);
 console.log('PASS all replacement illustrated effect assets, still review-only');
+
+import {executeGameCommand} from '../src/core/game-commands';
+import {wardrobeEquipped,profileWardrobe} from '../src/core/profile-wardrobe';
+import {quickSetSelection} from '../src/core/profile-quick-set-equip';
+for(const row of STANDARD_REWORK_REPLACEMENTS){
+ const owner={...base,account:{...base.account,entitlements:{...base.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileBorderIds:[row.borderId],unlockedProfileEffectIds:[row.effectId],unlockedProfileIconIds:[...row.iconIds]}};
+ const denied={...owner,account:{...owner.account,entitlements:{...owner.account.entitlements,profile_cosmetics_tester_v1:false}}};
+ const assets={scenes:[{id:row.sceneId,name:row.sceneName}],frames:[row.borderId],effects:[{id:row.effectId,name:row.setName}]};
+ ok(profileWardrobe(owner,assets).flatMap(r=>r.rows).filter(r=>[row.sceneId,row.borderId,row.effectId,...row.iconIds].some(id=>id===r.id)).length===5,'all five private pieces discoverable: '+row.setKey);
+ ok(!profileWardrobe(denied,assets).flatMap(r=>r.rows).some(r=>[row.sceneId,row.borderId,row.effectId,...row.iconIds].some(id=>id===r.id)),'stale ownership hidden without entitlement: '+row.setKey);
+ for(const icon of row.iconIds){
+  const choice=quickSetSelection(owner,wardrobeEquipped(owner),row.setKey,icon);
+  ok(choice?.scene===row.sceneId&&choice.frame===row.borderId&&choice.effect===row.effectId&&choice.icon===icon,'quick equip full matching set: '+row.setKey);
+  const args={profileBackgroundId:row.sceneId,profileBorderId:row.borderId,profileEffectId:row.effectId,profileIconId:icon};
+  const equipped=executeGameCommand(owner,{type:'profile',args},0).state;
+  ok(equipped.account.profileIconId===icon&&equipped.character?.profileBackgroundId===row.sceneId&&equipped.character?.profileBorderId===row.borderId&&equipped.character?.profileEffectId===row.effectId,'authoritative owner equip: '+row.setKey);
+  let rejected=false;try{executeGameCommand(denied,{type:'profile',args},0);}catch(e){rejected=String(e).includes('feature_not_released');}ok(rejected,'server rejects non-tester with stale owned IDs');
+ }
+}
+console.log('PASS three private replacement full sets, both portraits, authoritative equip and denial');

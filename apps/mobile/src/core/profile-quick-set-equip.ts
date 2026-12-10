@@ -1,3 +1,4 @@
+import {STANDARD_REWORK_REPLACEMENTS} from './profile-standard-replacement-catalogue';
 import type {GameState} from './types';
 import type {WardrobeEquipped} from './profile-wardrobe';
 import {PROFILE_COSMETIC_WARDROBE_COLLECTIONS,profileCosmeticCollectionOwnership} from '../content/profile-cosmetic-store';
@@ -19,6 +20,7 @@ const READY_LUXE=[
 export function quickCosmeticSets(state:GameState):QuickCosmeticSet[]{
  if(!state.character)return [];
  const legacyEnabled=profileAnimatedCosmeticsEnabled(state);
+ if(!legacyEnabled)return [];
  const sets:QuickCosmeticSet[]=[];
  const a=state.account;
  for(const row of PROFILE_COSMETIC_WARDROBE_COLLECTIONS){
@@ -28,6 +30,10 @@ export function quickCosmeticSets(state:GameState):QuickCosmeticSet[]{
   sets.push({id:row.id,name:row.name,accent:row.accent,choices:row.portraits.map(p=>({
    id:p.id,name:p.name,patch:{frame:row.border.itemId,effect:row.effect.itemId,icon:p.id},
   }))});
+ }
+ for(const row of STANDARD_REWORK_REPLACEMENTS){
+  if(!row.ready||!a.unlockedProfileBorderIds?.includes(row.borderId)||!a.unlockedProfileEffectIds?.includes(row.effectId)||!row.iconIds.every(id=>a.unlockedProfileIconIds?.includes(id)))continue;
+  sets.push({id:row.setKey,name:row.setName,accent:row.setKey==='sunforged-crown'?'#FFF2B3':row.setKey==='nightreaver'?'#E0C9FF':'#E9B8FF',choices:row.iconIds.map((id,i)=>({id,name:row.setName+(i===0?' (Female)':' (Male)'),patch:{scene:row.sceneId,frame:row.borderId,effect:row.effectId,icon:id}}))});
  }
  if(!legacyEnabled)return sets;
  for(const def of READY_LUXE){

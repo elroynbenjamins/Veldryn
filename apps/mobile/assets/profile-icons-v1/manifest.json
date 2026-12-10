@@ -2,7 +2,7 @@
   "version": 1,
   "style": "Fantasy pixel art",
   "background": "Transparent alpha",
-  "runtimeStatus": "Historical art manifest; creature, pet and companion profile icons retired. Actual pets and companions are unaffected.",
+  "runtimeStatus": "Historical art manifest. Creature, pet, companion and Spirit Lantern avatars retired. Approved current portrait files and hashes are tracked in apps/mobile/art-review/manifest.json.",
   "icons": [
     {
       "id": "ironwarden",
@@ -123,14 +123,6 @@
       "file": "stonebound-explorer.png",
       "generator": "built-in image_gen",
       "prompt": "Use case: stylized-concept. Asset: one Veldryn fantasy RPG player profile icon. Square high resolution transparent PNG with genuine alpha; empty background, no scene, no square tile, no enclosing frame, no lettering or watermark. Premium hand-pixelled fantasy game art with large intentional square pixel clusters on approximately a 128x128 logical pixel grid, crisp stepped edges, restrained dithering and a limited rich palette. Cohesive with detailed medieval fantasy pixel art and near-black/silver game UI. Readable at 40px and beautifully sharp at 160px. Centered close-up silhouette occupies about 80% of canvas, 10% safe transparent padding; complete head/helmet and shoulders for portraits, no full body. Clear facial or object focal point, upper-left highlights, clean shaded pixel clusters. No blurry edges, no photorealism, no smooth vector rendering, no backdrop glow. Subject: An adult stocky male mountain explorer bust with braided auburn beard, weathered fair skin, thick eyebrows, slate-blue hood pushed back, a small teal crystal clasp and rugged copper-trimmed shoulder armor. Friendly resolute expression."
-    },
-    {
-      "id": "spirit-lantern",
-      "name": "Spirit Lantern",
-      "category": "Harvestwake",
-      "file": "spirit-lantern.png",
-      "generator": "built-in image_gen",
-      "prompt": "Use case: stylized-concept. Asset: one Veldryn fantasy RPG player profile icon. Square high resolution transparent PNG with genuine alpha; empty background, no scene, no square tile, no enclosing frame, no lettering or watermark. Premium hand-pixelled fantasy game art with large intentional square pixel clusters on approximately a 128x128 logical pixel grid, crisp stepped edges, restrained dithering and a limited rich palette. Cohesive with detailed medieval fantasy pixel art and near-black/silver game UI. Readable at 40px and beautifully sharp at 160px. Centered close-up silhouette occupies about 80% of canvas, 10% safe transparent padding; complete head/helmet and shoulders for portraits, no full body. Clear facial or object focal point, upper-left highlights, clean shaded pixel clusters. No blurry edges, no photorealism, no smooth vector rendering, no backdrop glow. Subject: A single prestigious Harvestwake spirit lantern: antique dark bronze and gold metalwork shaped around a warm amber glass chamber, with an elegant small curling leaf on the handle and a tiny friendly golden spirit flame inside. Large simple silhouette, amber-orange-gold glass facets, a few teal patina pixels, no diffuse glow outside the object, no face outside lantern."
     }
   ]
 }

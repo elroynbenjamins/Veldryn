@@ -262,9 +262,39 @@ async function main(){
  const compactStart=await compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-skill'});
  assert.deepEqual(reservations.get(compactStart.receiptId).player.storyBossSnapshot.compactSkills,compact);
  selectedSkills=null;
+ // Consolidation of #2497: the live revision-fenced path must keep the original
+ // persisted actor and server seed across a lost start response and build reset.
+ const frozenSelected=structuredClone(reservations.get(selectedStart.receiptId));
+ const selectedRetry=await skillRuntime.start('account-1',selectedRequest);
+ assert.equal(selectedRetry.receiptId,selectedStart.receiptId);
+ assert.deepEqual(reservations.get(selectedStart.receiptId),frozenSelected,'retry cannot replace the persisted actor or server seed');
+ const beforeSkillSettlement=settlements.length;
+ // Reject damaged versioned receipts before committing results or rewards.
+ try{
+  for(const [damage,expected] of [
+   [(row:any)=>{row.player.regionalSkillTreeVersion='unknown';},/invalid_regional_skill_tree_receipt/],
+   [(row:any)=>{delete row.player.combatV2;},/invalid_regional_skill_tree_receipt/],
+   [(row:any)=>{row.contentId='invalid';},/regional_combat_receipt_content_mismatch/],
+   [(row:any)=>{row.accountId='different-account';},/regional_combat_owner_mismatch/],
+  ] as const){
+   const damaged=structuredClone(frozenSelected);damage(damaged);
+   reservations.set(selectedStart.receiptId,damaged);
+   await assert.rejects(skillRuntime.resolve('account-1',selectedStart.receiptId),expected);
+   assert.equal(results.has(selectedStart.receiptId),false,'invalid receipt must not commit');
+   assert.equal(settlements.length,beforeSkillSettlement,'invalid receipt must not award');
+  }
+ }finally{reservations.set(selectedStart.receiptId,frozenSelected);}
  const selectedResult=await skillRuntime.resolve('account-1',selectedStart.receiptId);
  assert.ok(selectedResult.result.eventDigest);
- assert.equal((await skillRuntime.resolve('account-1',selectedStart.receiptId)).result.eventDigest,selectedResult.result.eventDigest,'build edits cannot alter receipt replay');
+ const selectedReplay=await skillRuntime.resolve('account-1',selectedStart.receiptId);
+ assert.equal(selectedReplay.duplicate,true);
+ assert.deepEqual(selectedReplay.result,selectedResult.result,'build edits cannot alter receipt replay');
+ // Simulate loss of the result in this disposable mock only: re-executing the
+ // original frozen actor and seed must independently reproduce the whole result.
+ results.delete(selectedStart.receiptId);
+ const resimulated=await skillRuntime.resolve('account-1',selectedStart.receiptId);
+ assert.deepEqual(resimulated.result,selectedResult.result,'same frozen actor and seed reproduce the result');
+ assert.ok(settlements.slice(beforeSkillSettlement).every(row=>row.p_receipt_key==='regional:'+selectedStart.receiptId),'all reward retries use the same receipt key');
  const unchanged=await gated.start('account-1',{...selectedRequest,requestId:'regional-skills-disabled'});
  assert.equal(reservations.get(unchanged.receiptId).player.combatV2,undefined,'skill gate disabled preserves legacy actors');
  console.log('PASS saved Stat Tree regional reservation: server scope, frozen stat bonus, immutable replay and revision fence RPC');

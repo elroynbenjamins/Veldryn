@@ -6,6 +6,11 @@ on:
     paths:
       - '.github/workflows/v2-core-save-candidate-edge-reconcile.yml'
       - 'apps/mobile/src/**'
+      - 'apps/mobile/tests/novice-sets.ts'
+      - 'apps/mobile/tests/starter-experience-pacing.ts'
+      - 'apps/mobile/tests/starter-progression-rehearsal-review.ts'
+      - 'apps/mobile/tests/set-bonuses.ts'
+      - 'tools/mobile-core-tests.json'
       - 'backend/online/**'
       - 'backend/src/**'
       - 'backend/package.json'
@@ -83,8 +88,4 @@ jobs:
         working-directory: apps/mobile
         run: |
           pnpm typecheck
-          node ../../tools/run-mobile-core-tests.mjs --match gold-economy-costs --match equipment-crafting-source-v33 --match equipment-artwork-wiring-ui-contract --match equipment-forge-collection-ui-contract --match ui-density-hierarchy-contract
-          node .core-build/apps/mobile/tests/novice-sets.js
-          node .core-build/apps/mobile/tests/set-bonuses.js
-          node .core-build/apps/mobile/tests/starter-experience-pacing.js
-          node .core-build/apps/mobile/tests/starter-progression-rehearsal-review.js
+          node ../../tools/run-mobile-core-tests.mjs --match gold-economy-costs --match equipment-crafting-source-v33 --match equipment-artwork-wiring-ui-contract --match equipment-forge-collection-ui-contract --match ui-density-hierarchy-contract --match novice-sets --match set-bonuses --match starter-experience-pacing --match starter-progression-rehearsal-review

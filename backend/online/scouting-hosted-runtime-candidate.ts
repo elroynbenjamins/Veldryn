@@ -11,7 +11,7 @@ import type {ScoutingCutoverEvidence} from '../src/server/exploration/scouting-c
 export function createScoutingHostedRuntimeCandidate(input:{pool:ScoutingPgPool;authenticate:(authorization:string)=>Promise<{accountId:string}|null>;enabled?:boolean;cutover:()=>Readonly<ScoutingCutoverEvidence>}){
  const enabled=input.enabled===true;
  const db=createScoutingHostedDatabaseCandidate(input.pool);
- const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreHostedCandidate(db),enabled);
+ const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreHostedCandidate(db),enabled,undefined,true);
  const repository:ScoutingRepository={
   snapshot:(a,c)=>engine.snapshot(a,c),
   dispatch:i=>engine.dispatch(i.accountId,i.characterId,{...i.command,requestId:i.requestId}),

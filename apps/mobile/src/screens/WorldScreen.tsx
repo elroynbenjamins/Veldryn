@@ -18,6 +18,9 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {LineworkIcon} from '../components/LineworkIcon';
 import {ExplorationScoutingOnlineReview} from '../components/ExplorationScoutingOnlineReview';
 import {SCOUT_TUTORIAL_RELEASED} from '../core/exploration-scouting-tutorial-review';
+import {starterHandoffReview} from '../core/starter-companion-handoff-review';
+import {accountExplorationProgress} from '../core/account-exploration-progress';
+import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutover-ui-review';
 import type {GameCommand} from '../core/game-commands';
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
@@ -49,7 +52,8 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
   const [expandedProgress,setExpandedProgress]=useState(false);
   const [scoutingOpen,setScoutingOpen]=useState(!!scoutingReview?.openRequest);
   const scoutingReady=!!scoutingReview&&(scoutingReview.productionReady===true||(SCOUT_TUTORIAL_RELEASED&&SCOUTING_2_UI_CUTOVER_RELEASED))&&scoutingReview.state.character?.id===state.character?.id&&scoutingReview.state.account.longTermAccountScopeId===scoutingReview.accountId;
-  const starterStory=scoutingReview?.state.quests.some(q=>q.questId==='QST_003'&&q.status==='active')===true;
+  const needsStarter=!!scoutingReview&&starterHandoffReview({enabled:scoutingReady,scope:{accountId:scoutingReview.accountId,characterId:state.character?.id??''},state:scoutingReview.state,introAcknowledged:true,scoutingStarted:false}).kind==='choose';
+  const starterStory=needsStarter||scoutingReview?.state.quests.some(q=>q.questId==='QST_003'&&q.status==='active')===true;
   useEffect(()=>{setScoutingOpen(!!scoutingReview?.openRequest);},[scoutingReview?.accountId,state.character?.id,scoutingReview?.openRequest]);
   const [serverFrostmarchProgress,setServerFrostmarchProgress]=useState<RegionProgressV21|null>(null);
   useEffect(()=>{setExpandedProgress(false);},[currentId]);
@@ -70,7 +74,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
     {scoutingReady&&scoutingReview?<View style={[s.extraWrap,{borderColor:explorationAccent}]}>
       <Pressable accessibilityRole="button" accessibilityState={{expanded:scoutingOpen||starterStory}} onPress={()=>setScoutingOpen(open=>!open)} disabled={starterStory} style={s.extraToggle}><LineworkIcon name="expedition" size={24} tint={explorationAccent}/><View style={s.flex}><Text style={[s.extraTitle,{color:explorationAccent}]}>{scoutingReviewText(language,'Exploration')}</Text><Text style={s.extraHint}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text></View><Text style={[s.extraChevron,{color:explorationAccent}]}>{scoutingOpen||starterStory?'⌃':'⌄'}</Text></Pressable>
       {scoutingOpen||starterStory?<View style={s.extraContent}><ExplorationScoutingOnlineReview productionReady={scoutingReview.productionReady} state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/></View>:null}
-    </View>:null}
+    </View>:accountExplorationProgress(state)?<View style={[s.extraWrap,{borderColor:explorationAccent}]}><View style={s.extraContent}><Text style={[s.extraTitle,{color:explorationAccent}]}>{scoutingReviewText(language,'Exploration')}</Text><Text style={s.extraHint}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text></View></View>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
         onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills} onOpenDungeon={onOpenDungeon}

@@ -44653,6 +44653,32 @@ function treeSpeedDeltaV2(existing, increment) {
   const f = (v) => clamp2(Math.min(v, 0.2) + Math.max(0, v - 0.2) * 0.5, 0, 0.5);
   return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
 }
+function confirmedTreeDisplayEffectsV2(projection2, scope) {
+  if (!projection2 || typeof projection2 !== "object" || Array.isArray(projection2) || !scope.accountId || !scope.characterId) return void 0;
+  const p = projection2;
+  if (p.accountId !== scope.accountId || p.characterId !== scope.characterId || p.gameRevision !== scope.gameRevision || !Number.isSafeInteger(p.gameRevision) || p.gameRevision < 1 || !Number.isSafeInteger(p.buildRevision) || p.buildRevision < 1 || !p.effects) return void 0;
+  try {
+    projectConfirmedTreeEffectsV2(p.effects);
+    return Object.freeze({ ...p.effects });
+  } catch {
+    return void 0;
+  }
+}
+function freezeSoloHuntTreeV2(state, nowMs, context) {
+  if (!context || !Number.isSafeInteger(context.activeFromMs) || context.activeFromMs <= 0 || !Number.isSafeInteger(nowMs) || nowMs < context.activeFromMs || !state.character) return void 0;
+  const { projection: p } = context;
+  const effects = confirmedTreeDisplayEffectsV2(p, { accountId: state.account.longTermAccountScopeId, characterId: state.character.id, gameRevision: p.gameRevision });
+  if (!effects) throw Error("invalid_solo_tree_scope");
+  if (Object.values(effects).every((value) => value === 0)) return void 0;
+  return { accountId: p.accountId, characterId: p.characterId, buildRevision: p.buildRevision, effects };
+}
+function soloHuntTreeEffectsV2(state) {
+  const p = state.activity?.kind === "combat" ? state.activity.soloHuntTreeV2 : void 0;
+  if (!p) return void 0;
+  if (!state.character || p.accountId !== state.account.longTermAccountScopeId || p.characterId !== state.character.id || !Number.isSafeInteger(p.buildRevision) || p.buildRevision < 1 || !p.effects) throw Error("invalid_solo_tree_scope");
+  projectConfirmedTreeEffectsV2(p.effects);
+  return p.effects;
+}
 
 // ../apps/mobile/src/core/class-stat-identity.ts
 var CLASS_EQUIPMENT_ATTACK_SHARE = Object.freeze({
@@ -59645,6 +59671,9 @@ function effectiveStats(state, confirmedTree) {
     healingPower: confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower
   };
 }
+function soloHuntEffectiveStats(state, targetId = state.activity?.targetId) {
+  return effectiveStats(state, state.activity?.kind === "combat" && state.activity.targetId === targetId ? soloHuntTreeEffectsV2(state) : void 0);
+}
 function settleOutOfCombatRecovery(state, nowMs) {
   if (!state.character || state.activity?.kind === "combat" || !Number.isFinite(nowMs)) return state;
   const maxHp = effectiveStats(state).hp, currentHp = Math.max(1, Math.min(maxHp, state.character.currentHp));
@@ -59659,7 +59688,7 @@ function settleOutOfCombatRecovery(state, nowMs) {
   const gained = Math.floor(units / 100), nextHp = Math.min(maxHp, currentHp + gained);
   return { ...state, character: { ...state.character, currentHp: nextHp }, outOfCombatSinceMs: nextHp >= maxHp ? void 0 : since + ticks * OUT_OF_COMBAT_REGEN_INTERVAL_MS, outOfCombatRegenRemainder: nextHp >= maxHp ? void 0 : units - gained * 100 };
 }
-function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntGoalId = "open") {
+function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntGoalId = "open", soloTree) {
   state = settleOutOfCombatRecovery(finishClassDrills(state, nowMs), nowMs);
   if (!state.character) throw new Error("Create a character first");
   const m = MONSTERS.find((x) => x.id === monsterId);
@@ -59670,7 +59699,8 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (!cumulativeMonsterUnlockIds(state).includes(monsterId)) throw new Error("Monster not unlocked");
   if (m.boss) throw new Error("Bosses use challengeFallenKnight");
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
-  return { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
+  const frozenTree = freezeSoloHuntTreeV2(state, nowMs, soloTree);
+  return { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
 }
 function regionalEquippedTierGap(state, expectedTier, tierOf) {
   if (!state.character || expectedTier <= 0) return 0;
@@ -59682,7 +59712,7 @@ function regionalEquippedTierGap(state, expectedTier, tierOf) {
   const filled = tierOf ? items.length - (state.character.equipment.offhand ? 1 : 0) : items.length;
   return (gap + Math.max(0, (tierOf ? 9 : 10) - filled) * expectedTier) / 10;
 }
-function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index = 0, allowAutoTravel = true, boundaryReview, previousKind) {
+function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index = 0, allowAutoTravel = true, boundaryReview, previousKind, soloTree) {
   state = recoverOrphanedFaithPractice(state, nowMs);
   if (!state.character) throw new Error("Create a character first.");
   if (state.activity) throw new Error("Stop the current activity before starting the queue.");
@@ -59698,7 +59728,7 @@ function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index 
     if (!readiness.ready) throw new Error(readiness.blocker);
     const destination = activityQueueRegion(next);
     const launch = allowAutoTravel && destination && destination.id !== prepared.currentRegionId ? { ...prepared, currentRegionId: destination.id } : prepared;
-    const started = next.kind === "combat" ? startCombat(launch, next.targetId, nowMs, next.combatTacticId ?? "balanced", next.huntGoalId ?? "open") : next.kind === "faith" ? reserveFaithPractice(launch, next.targetId, next.faithPracticeCount, nowMs) : next.kind === "exploration" ? startExploration(launch, next.targetId, nowMs) : next.kind === "alchemy" ? beginAlchemyBatch(launch, next.targetId, nowMs, next.craftBatchCount) : next.kind === "processing" ? beginProcessingBatch(launch, next.targetId, nowMs, next.craftBatchCount) : startGathering(launch, next.targetId, nowMs);
+    const started = next.kind === "combat" ? startCombat(launch, next.targetId, nowMs, next.combatTacticId ?? "balanced", next.huntGoalId ?? "open", soloTree) : next.kind === "faith" ? reserveFaithPractice(launch, next.targetId, next.faithPracticeCount, nowMs) : next.kind === "exploration" ? startExploration(launch, next.targetId, nowMs) : next.kind === "alchemy" ? beginAlchemyBatch(launch, next.targetId, nowMs, next.craftBatchCount) : next.kind === "processing" ? beginProcessingBatch(launch, next.targetId, nowMs, next.craftBatchCount) : startGathering(launch, next.targetId, nowMs);
     if (next.kind === "combat" && settledCharacter.activityQueueCombatRecovery) {
       const firstCycle = combatRuntimeDetails(started, next.targetId).killCycleSeconds;
       if (simulateCombat2(started, next.targetId, firstCycle).stoppedReason) throw new Error("Recover more health before resuming queued combat.");
@@ -59710,7 +59740,7 @@ function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index 
     return { ...state, character: { ...settledCharacter, activityQueue: queue, activityQueuePausedReason: reason } };
   }
 }
-function startNextQueuedActivity(state, nowMs, boundaryReview) {
+function startNextQueuedActivity(state, nowMs, boundaryReview, soloTree) {
   const previousKind = state.activity?.kind;
   if (state.activity?.queueGoalCompletedAtMs !== void 0 && state.activity.kind !== "combat" && state.character?.activityQueueCombatRecovery) {
     const before = state.activity;
@@ -59718,35 +59748,35 @@ function startNextQueuedActivity(state, nowMs, boundaryReview) {
     if (boundaryReview && state.activity && (state.activity.kind !== before.kind || state.activity.targetId !== before.targetId || state.activity.startedAtMs !== before.startedAtMs)) return state;
     state = { ...state, activity: null };
   }
-  return tryStartNextQueuedActivity(state, nowMs, true, 0, true, boundaryReview, previousKind);
+  return tryStartNextQueuedActivity(state, nowMs, true, 0, true, boundaryReview, previousKind, soloTree);
 }
 function continueCompletedQueueActivity(state, nowMs, source, reward3) {
   return { ...state, activity: { ...source, lastClaimAtMs: nowMs, queueGoalCompletedAtMs: source.queueGoalCompletedAtMs ?? nowMs, progressFraction: reward3.nextProgressFraction, sessionKills: (source.sessionKills ?? 0) + (source.kind === "combat" ? reward3.kills : 0), sessionChampions: (source.sessionChampions ?? 0) + (reward3.championEncounters?.count ?? 0) } };
 }
-function autoAdvanceActivityQueue(state, nowMs, source, reward3, boundaryReview) {
+function autoAdvanceActivityQueue(state, nowMs, source, reward3, boundaryReview, soloTree) {
   if (!state.character) return state;
   if (!normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state)).length) {
     if (!source.queueManaged) return state;
     return continueCompletedQueueActivity(state, nowMs, source, reward3);
   }
-  const next = tryStartNextQueuedActivity(state, nowMs, false, 0, true, boundaryReview, source.kind);
+  const next = tryStartNextQueuedActivity(state, nowMs, false, 0, true, boundaryReview, source.kind, soloTree);
   if (next.activity || !state.character.activityQueueCombatRecovery) return next;
   const safeIndex = state.character.activityQueue?.findIndex((entry2) => entry2.kind !== "combat" && queuedActivityReadiness(state, entry2, false).ready) ?? -1;
-  if (safeIndex >= 0) return tryStartNextQueuedActivity(state, nowMs, false, safeIndex, false, boundaryReview, source.kind);
+  if (safeIndex >= 0) return tryStartNextQueuedActivity(state, nowMs, false, safeIndex, false, boundaryReview, source.kind, soloTree);
   return source.kind !== "combat" ? continueCompletedQueueActivity(next, nowMs, source, reward3) : next;
 }
-function startFinishedQueuedActivity(state, nowMs, boundaryReview, previousKind) {
+function startFinishedQueuedActivity(state, nowMs, boundaryReview, previousKind, soloTree) {
   if (!state.character?.activityQueue?.length) return state;
-  return tryStartNextQueuedActivity(state, nowMs, false, 0, true, boundaryReview, previousKind);
+  return tryStartNextQueuedActivity(state, nowMs, false, 0, true, boundaryReview, previousKind, soloTree);
 }
-function recoverCombatQueue(state, nowMs, reason, boundaryReview) {
+function recoverCombatQueue(state, nowMs, reason, boundaryReview, soloTree) {
   if (!state.character) return state;
   const rule = activeIdleRuleForState(state);
   const minimumFood = Math.max(state.settings.stopCombatWhenOutOfFood || rule?.stopIfOutOfFood ? 1 : 0, ...rule?.conditions.filter((row) => row.enabled && row.kind === "food_below").map((row) => row.value + 1) ?? []);
   state = { ...state, character: { ...state.character, activityQueueCombatRecovery: { needsHealing: reason.toLowerCase().includes("injured"), minimumFood } } };
   const queue = normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state));
   const safeIndex = queue.findIndex((entry2) => entry2.kind !== "combat" && queuedActivityReadiness(state, entry2, false).ready);
-  return safeIndex >= 0 ? tryStartNextQueuedActivity(state, nowMs, false, safeIndex, false, boundaryReview, "combat") : pauseActivityQueue(state, reason);
+  return safeIndex >= 0 ? tryStartNextQueuedActivity(state, nowMs, false, safeIndex, false, boundaryReview, "combat", soloTree) : pauseActivityQueue(state, reason);
 }
 function pauseActivityQueue(state, reason) {
   if (!state.character || !normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state)).length) return state;
@@ -59907,7 +59937,8 @@ function regionalHuntSeed(state, monsterId, index) {
 }
 function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0) {
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
-  const m = baseMonster, stats4 = effectiveStats(state), modifiers = characterPermanentMultipliers(state), companion = companionCombatContribution(state);
+  const confirmedTree = state.activity?.targetId === monsterId ? soloHuntTreeEffectsV2(state) : void 0, tree = projectConfirmedTreeEffectsV2(confirmedTree);
+  const m = baseMonster, stats4 = effectiveStats(state, confirmedTree), modifiers = characterPermanentMultipliers(state), companion = companionCombatContribution(state);
   const masteryBonuses = monsterMasteryCombatBonuses(state, monsterId);
   const style = classCombatStyle(c.classId), tactic = combatTactic(state.activity?.kind === "combat" ? state.activity.combatTacticId : void 0);
   const environment = state.activity ? environmentEffectForActivity(state.activity).effect : void 0;
@@ -59955,13 +59986,13 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   } : void 0;
   const legacyKillCycleSeconds = m.secondsPerKill * COMBAT_TIME_SCALE * (environment?.actionTimeMultiplier ?? 1) / (speed * skillOutput);
   const killCycleSeconds = huntOptions ? regionalHuntPlan(huntOptions).cycleSeconds : legacyKillCycleSeconds;
-  return { c, m, stats: stats4, modifiers, companion, style, tactic, environment, effectGems, setCombat, secondary, classCounter, boostedDefense, killCycleSeconds, legacyKillCycleSeconds, progressionDamagePenalty, gearAttritionMultiplier, huntOptions };
+  return { c, m, stats: stats4, tree, modifiers, companion, style, tactic, environment, effectGems, setCombat, secondary, classCounter, boostedDefense, killCycleSeconds, legacyKillCycleSeconds, progressionDamagePenalty, gearAttritionMultiplier, huntOptions };
 }
 function combatEncounterDamage(runtime, champion = false, enemyAttackCount, fightSeconds) {
   const { m, c, stats: stats4, modifiers, companion, style, tactic, effectGems, setCombat, secondary, classCounter, boostedDefense, killCycleSeconds } = runtime;
   const raw2 = Math.max(1, Math.round(m.attack * COMBAT_MONSTER_DAMAGE_SCALE) - Math.floor(boostedDefense * 0.58));
   const regionalPressure = (REGIONAL_COMBAT_PRESSURE[balanceZone(m.zone)] ?? 1) * REGIONAL_MONSTER_PRESSURE_MULTIPLIER[regionalMonsterPressureBand(m.id)];
-  const damage = Math.max(0.1, (raw2 * 0.48 + m.level * 0.16) * (REGIONAL_HUNT_DAMAGE_TUNING[balanceZone(m.zone)] ?? 1) * regionalPressure * secondary.incomingPressureMultiplier * classCounter.incomingMultiplier * style.damageTakenMultiplier * tactic.damageTakenMultiplier * (champion ? CHAMPION_DAMAGE_MULTIPLIER : 1) * modifiers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (c.preparation ? preparationEffects(c.preparation).damage : 1) * runtime.progressionDamagePenalty);
+  const damage = Math.max(0.1, (raw2 * 0.48 + m.level * 0.16) * (REGIONAL_HUNT_DAMAGE_TUNING[balanceZone(m.zone)] ?? 1) * regionalPressure * secondary.incomingPressureMultiplier * classCounter.incomingMultiplier * style.damageTakenMultiplier * tactic.damageTakenMultiplier * (champion ? CHAMPION_DAMAGE_MULTIPLIER : 1) * modifiers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (c.preparation ? preparationEffects(c.preparation).damage : 1) * runtime.progressionDamagePenalty * (1 - Math.max(0, Math.min(0.08, runtime.tree.damageReduction))));
   const floor = Math.max(REGIONAL_MIN_ATTRITION_HP_PER_HOUR[balanceZone(m.zone)] ?? 0, stats4.hp * MIN_UNHEALED_HP_FRACTION_PER_HOUR) * runtime.gearAttritionMultiplier * killCycleSeconds / 3600;
   const fatigue = runtime.huntOptions ? Math.max(floor, Math.min(stats4.hp * 6e-4, m.hp * 0.02) * runtime.gearAttritionMultiplier) : 0;
   const huntPlan = runtime.huntOptions && (enemyAttackCount === void 0 || fightSeconds === void 0) ? regionalHuntPlan(runtime.huntOptions) : void 0;
@@ -60529,24 +60560,24 @@ function recoverOrphanedFaithPractice(state, nowMs) {
   if (cancelled.refund <= 0) return state;
   return { ...cancelled.state, ...routeRewards(cancelled.state, [{ itemId: HOLY_WATER_ID, quantity: cancelled.refund }], nowMs) };
 }
-function claimActivity(state, nowMs, boundaryReview, rateReview) {
+function claimActivity(state, nowMs, boundaryReview, rateReview, soloTree) {
   const cursor = state.activity?.lastClaimAtMs;
-  const result = claimActivityWithQueue(state, nowMs, boundaryReview, rateReview);
+  const result = claimActivityWithQueue(state, nowMs, boundaryReview, rateReview, soloTree);
   const current = result.state.activity;
   if (current && gatheringActivityKind(current.kind) && accountExplorationProgress(result.state) && cursor !== void 0 && current.lastClaimAtMs > cursor) {
     result.state = { ...result.state, activity: { ...current, explorationGatheringLevel: nextExplorationGatheringLevel(result.state) } };
   }
   return result;
 }
-function claimActivityWithQueue(state, nowMs, boundaryReview, rateReview) {
+function claimActivityWithQueue(state, nowMs, boundaryReview, rateReview, soloTree) {
   state = recoverOrphanedFaithPractice(state, nowMs);
   const source = state.activity;
-  if (!source || !source.queueManaged && !state.character?.activityQueue?.length) return claimActivitySegment(state, nowMs, boundaryReview, rateReview);
+  if (!source || !source.queueManaged && !state.character?.activityQueue?.length) return claimActivitySegment(state, nowMs, boundaryReview, rateReview, soloTree);
   const until = Math.max(source.lastClaimAtMs, Math.min(nowMs, source.lastClaimAtMs + offlineCapSeconds(state) * 1e3));
   const results = [];
   const limit = (state.character?.activityQueue?.length ?? 0) + 2;
   for (let index = 0; index < limit && state.activity; index++) {
-    const activity = state.activity, completion = queuedReservationEnd(state), segmentUntil = completion === void 0 ? until : Math.min(until, Math.max(activity.lastClaimAtMs, completion)), result = claimActivitySegment(state, segmentUntil, boundaryReview, rateReview);
+    const activity = state.activity, completion = queuedReservationEnd(state), segmentUntil = completion === void 0 ? until : Math.min(until, Math.max(activity.lastClaimAtMs, completion)), result = claimActivitySegment(state, segmentUntil, boundaryReview, rateReview, soloTree);
     if (completion !== void 0 && completion <= until && result.state.activity !== activity && !(result.state.activity?.kind === activity.kind && result.state.activity.startedAtMs === activity.startedAtMs)) result.reward.goalReached = true;
     results.push({ activity, reward: result.reward, goalReached: !!result.reward.goalReached });
     state = result.state;
@@ -60566,7 +60597,7 @@ function claimActivityWithQueue(state, nowMs, boundaryReview, rateReview) {
   reward3.pendingQueue = state.character?.activityQueue;
   return { state: settleOutOfCombatRecovery(state, nowMs), reward: reward3 };
 }
-function claimActivitySegment(state, nowMs, boundaryReview, rateReview) {
+function claimActivitySegment(state, nowMs, boundaryReview, rateReview, soloTree) {
   const drill = state.character?.classTraining;
   const source = state.activity ?? (drill ? { kind: "training", targetId: "class_drills", startedAtMs: drill.lastClaimAtMs, lastClaimAtMs: drill.lastClaimAtMs } : null);
   const buff = state.character?.activeMealBuff;
@@ -60574,14 +60605,14 @@ function claimActivitySegment(state, nowMs, boundaryReview, rateReview) {
     const cappedEnd = Math.min(nowMs, source.lastClaimAtMs + offlineCapSeconds(state) * 1e3);
     const cut = source.lastClaimAtMs + buff.remainingSeconds * 1e3;
     if (cut > source.lastClaimAtMs && cut < cappedEnd) {
-      const first = claimActivitySegmentRaw(state, cut, boundaryReview, rateReview);
+      const first = claimActivitySegmentRaw(state, cut, boundaryReview, rateReview, soloTree);
       const mealElapsed = commitMealActivityTime(first.state, source, first.reward);
       const elapsedState = mealElapsed.character ? { ...mealElapsed, character: { ...mealElapsed.character, activeDungeonCandy: tickDungeonCandy(mealElapsed.character.activeDungeonCandy, cut) } } : mealElapsed;
       const updated = retimeReservedMealCraft(elapsedState, state.character);
       if (!updated.activity && !updated.character?.classTraining) return { state: updated, reward: first.reward };
       const nextDrill = updated.character?.classTraining;
       const nextSource = updated.activity ?? (nextDrill ? { kind: "training", targetId: "class_drills", startedAtMs: nextDrill.lastClaimAtMs, lastClaimAtMs: nextDrill.lastClaimAtMs } : source);
-      const second = claimActivitySegment(updated, cappedEnd, boundaryReview, rateReview);
+      const second = claimActivitySegment(updated, cappedEnd, boundaryReview, rateReview, soloTree);
       const combined = combineActivityRewards([
         { activity: source, reward: first.reward, goalReached: !!first.reward.goalReached },
         { activity: nextSource, reward: second.reward, goalReached: !!second.reward.goalReached }
@@ -60591,12 +60622,12 @@ function claimActivitySegment(state, nowMs, boundaryReview, rateReview) {
       return { state: final, reward: { ...combined, offlineCapReached: hasCappedRemainder || combined.offlineCapReached } };
     }
   }
-  const result = claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview);
+  const result = claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloTree);
   const mealTicked = commitMealActivityTime(result.state, source, result.reward);
   const candyTicked = mealTicked.character ? { ...mealTicked, character: { ...mealTicked.character, activeDungeonCandy: tickDungeonCandy(mealTicked.character.activeDungeonCandy, nowMs) } } : mealTicked;
   return { state: candyTicked, reward: result.reward };
 }
-function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
+function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloTree) {
   state = reconcileWeeklyOrderRollover(state, nowMs).state;
   if (state.character?.classTraining || !state.activity || ["faith", "alchemy", "processing"].includes(state.activity.kind)) state = settleOutOfCombatRecovery(state, nowMs);
   if (state.character?.classTraining) {
@@ -60617,7 +60648,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
     const nextBase2 = { ...settled.state, ...routed2, account: nextAccount, skills: skills2, character: { ...settled.state.character, faith: { ...faith, xp: faithXp } }, activity: faith.practice ? settled.state.activity : null };
     const next2 = commitDailySupplyTimedBoost(nextBase2, boost), reconciled = reconcileCombatCompanionUnlocks(next2, nowMs);
     const credited = recordSeasonalActivity(reconciled, "faith", reward4.faithActions ?? 0, nowMs);
-    const queuedState2 = !faith.practice && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(credited, nowMs, boundaryReview, source.kind) : credited;
+    const queuedState2 = !faith.practice && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(credited, nowMs, boundaryReview, source.kind, soloTree) : credited;
     return { state: queuedState2, reward: withCompanionUnlocks(reward4, state, queuedState2) };
   }
   if (state.activity?.kind === "alchemy") {
@@ -60630,7 +60661,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
     const actions = reward4.craftingActions ?? 0, next2 = commitDailySupplyTimedBoost(nextBase2, boost);
     const progressed2 = actions > 0 ? applyTrustedLongTermProgression(next2, [{ kind: "crafting", contentId: brew.recipeId, units: actions, skillId: "alchemy", startedAtMs: state.activity.lastClaimAtMs }], reward4, nowMs, { accountId: longTermAccountScope(state), eventId: `alchemy:${state.character?.id ?? "unknown"}:${brew.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}` }).state : next2;
     const eventApplied = applyEventDiscoveries(applyEventDrops(progressed2, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
-    const queuedState2 = !reward4.nextBrewRemaining && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(eventApplied, nowMs, boundaryReview, source.kind) : eventApplied;
+    const queuedState2 = !reward4.nextBrewRemaining && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(eventApplied, nowMs, boundaryReview, source.kind, soloTree) : eventApplied;
     return { state: queuedState2, reward: reward4 };
   }
   if (state.activity?.kind === "processing") {
@@ -60646,7 +60677,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
     progressed2 = applyEventDiscoveries(applyEventDrops(progressed2, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
     progressed2 = refreshQuests(progressed2);
     const finalState2 = reconcileCombatCompanionUnlocks(progressed2, nowMs);
-    const queuedState2 = (!reward4.nextProcessingRemaining || window.expired) && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(finalState2, nowMs, boundaryReview, source.kind) : finalState2;
+    const queuedState2 = (!reward4.nextProcessingRemaining || window.expired) && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(finalState2, nowMs, boundaryReview, source.kind, soloTree) : finalState2;
     return { state: queuedState2, reward: withCompanionUnlocks(reward4, state, queuedState2) };
   }
   if (!state.character || !state.activity) {
@@ -60672,7 +60703,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
     })());
     const petReward2 = petResult2.drops.length ? { ...reward3, petDrops: [...reward3.petDrops ?? [], ...petResult2.drops] } : reward3;
     const finalState2 = recordCompanionActivity(petResult2.state, "gathering", state.activity.targetId, reward3.kills, settledAtMs);
-    const queuedState2 = idleWindow.shouldStop && !idleWindow.safety ? autoAdvanceActivityQueue(finalState2, settledAtMs, state.activity, reward3, boundaryReview) : idleWindow.shouldStop ? pauseActivityQueue(finalState2, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState2;
+    const queuedState2 = idleWindow.shouldStop && !idleWindow.safety ? autoAdvanceActivityQueue(finalState2, settledAtMs, state.activity, reward3, boundaryReview, soloTree) : idleWindow.shouldStop ? pauseActivityQueue(finalState2, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState2;
     const recovered2 = queuedState2.activity?.kind === "combat" ? queuedState2 : settleOutOfCombatRecovery(queuedState2, nowMs);
     return { state: recovered2, reward: withCompanionUnlocks(petReward2, state, recovered2) };
   }
@@ -60714,7 +60745,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
   const petReward = petResult.drops.length ? { ...reward3, petDrops: petResult.drops } : reward3;
   const finalState = recordCompanionActivity(progressed, "combat", state.activity.targetId, reward3.kills, settledAtMs);
   const plannedQueueAdvance = idleWindow.shouldStop && !idleWindow.safety && !reward3.stoppedReason?.includes("injured") && !reward3.stoppedReason?.includes("Out of food");
-  const queuedState = plannedQueueAdvance ? autoAdvanceActivityQueue(finalState, settledAtMs, state.activity, reward3, boundaryReview) : shouldStop ? idleWindow.combatRecovery ? recoverCombatQueue(finalState, combatStoppedAtMs, reward3.stoppedReason ?? idleStopReason ?? "Combat recovery required.", boundaryReview) : pauseActivityQueue(finalState, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState;
+  const queuedState = plannedQueueAdvance ? autoAdvanceActivityQueue(finalState, settledAtMs, state.activity, reward3, boundaryReview, soloTree) : shouldStop ? idleWindow.combatRecovery ? recoverCombatQueue(finalState, combatStoppedAtMs, reward3.stoppedReason ?? idleStopReason ?? "Combat recovery required.", boundaryReview, soloTree) : pauseActivityQueue(finalState, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState;
   const recovered = queuedState.activity ? queuedState : settleOutOfCombatRecovery(queuedState, nowMs);
   return { state: recovered, reward: withCompanionUnlocks(petReward, state, recovered) };
 }
@@ -62791,8 +62822,8 @@ function resolveCategory(next) {
   const node = GATHERING.find((row) => row.id === next.id);
   return node ? node.skillId : void 0;
 }
-function transitionActivity(state, nowMs, next) {
-  const claimed = claimActivity(state, nowMs);
+function transitionActivity(state, nowMs, next, soloTree) {
+  const claimed = claimActivity(state, nowMs, void 0, void 0, soloTree);
   let stopped = stopActivity(claimed.state, nowMs);
   if (next && stopped.character?.activityLoadoutAutoSwitch) {
     const category = resolveCategory(next);
@@ -62814,7 +62845,7 @@ function transitionActivity(state, nowMs, next) {
       }
     }
   }
-  const updated = next ? next.kind === "combat" ? startCombat(stopped, next.id, nowMs, next.tacticId ?? "balanced", next.goalId ?? "open") : startGathering(stopped, next.id, nowMs) : stopped;
+  const updated = next ? next.kind === "combat" ? startCombat(stopped, next.id, nowMs, next.tacticId ?? "balanced", next.goalId ?? "open", soloTree) : startGathering(stopped, next.id, nowMs) : stopped;
   return { state: updated, reward: claimed.reward };
 }
 
@@ -64882,7 +64913,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     else if (["mining", "woodcutting", "fishing", "herbalism"].includes(source.kind)) contributions.push({ kind: "gathering", contentId: source.targetId, units: earned.kills, startedAtMs: Math.max(source.lastClaimAtMs, now - earned.elapsedSeconds * 1e3) });
   };
   const settle = () => {
-    const source = state.activity, result = claimActivity(state, now);
+    const source = state.activity, result = claimActivity(state, now, void 0, void 0, options.soloTree);
     state = result.state;
     reward3 = result.reward;
     if (result.reward.activityResults) {
@@ -64959,7 +64990,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     }
     case "faith_blessing": {
       state = updateFaithPreference(state, "blessing", text2(a, "id"));
-      if (state.character) state.character.currentHp = Math.min(state.character.currentHp, effectiveStats(state).hp);
+      if (state.character) state.character.currentHp = Math.min(state.character.currentHp, soloHuntEffectiveStats(state).hp);
       break;
     }
     case "faith_favorite":
@@ -65107,12 +65138,12 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     case "queue_start":
       if (state.activity || state.character?.classTraining) settleAndStop();
-      state = startNextQueuedActivity(state, now);
+      state = startNextQueuedActivity(state, now, void 0, options.soloTree);
       break;
     case "start": {
       const kind = oneOf(a.kind, ["combat", "gathering"]), tacticId = a.tacticId === void 0 ? void 0 : oneOf(a.tacticId, COMBAT_TACTIC_IDS), goalId = a.goalId === void 0 ? void 0 : oneOf(a.goalId, HUNT_GOAL_IDS);
       if (kind !== "combat" && (tacticId || goalId)) throw new Error("invalid_combat_activity_option");
-      state = transitionActivity(state, now, { kind, id: text2(a, "id"), ...tacticId ? { tacticId } : {}, ...goalId ? { goalId } : {} }).state;
+      state = transitionActivity(state, now, { kind, id: text2(a, "id"), ...tacticId ? { tacticId } : {}, ...goalId ? { goalId } : {} }, options.soloTree).state;
       break;
     }
     case "explore":
@@ -65218,7 +65249,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "gear_equip": {
       const healthBeforeSwap = state.activity?.kind === "combat" ? state.character?.currentHp : void 0;
       state = equipCraftedGearInstance(state, text2(a, "instanceId", 180));
-      if (healthBeforeSwap !== void 0 && state.character) state.character.currentHp = Math.min(healthBeforeSwap, effectiveStats(state).hp);
+      if (healthBeforeSwap !== void 0 && state.character) state.character.currentHp = Math.min(healthBeforeSwap, soloHuntEffectiveStats(state).hp);
       message = "Equipment copy equipped";
       break;
     }
@@ -65813,6 +65844,276 @@ async function buildRemembranceFestivalView(input) {
   return { accountId, year: 2026, phase, serverNowMs: context.serverNowMs, claimsEndAtMs: REMEMBRANCE_2026.claimsEndAtMs, remaining, offers, chronicle };
 }
 
+// ../apps/mobile/src/core/stat-tree-concept-v2.ts
+var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
+var P = (name, theme, trade) => ({ name, theme, trade });
+var TREES = {
+  IRONWARDEN: { name: "Iron Bastion", paths: [
+    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps"),
+    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps"),
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyFlat", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
+  ] },
+  BASTION: { name: "Citadel", paths: [
+    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps"),
+    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat"),
+    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps")
+  ] },
+  DREADGUARD: { name: "Bloodbound Web", paths: [
+    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
+    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat")
+  ] },
+  WAYFINDER: { name: "Hunter's Web", paths: [
+    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+    P("Marksman", ["accuracyFlat", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
+    P("Skirmisher", ["evasionFlat", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyFlat", "critChanceBps", "evasionFlat"], "defenseFlat")
+  ] },
+  RAVAGER: { name: "Warpath", paths: [
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyFlat", "retaliationBps", "maxHpFlat"], "hasteBps"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionFlat", "physicalDamageBps"], "defenseFlat"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionFlat", "healingPowerFlat", "maxHpBps"], "attackFlat")
+  ] },
+  HEXWEAVER: { name: "Runic Constellation", paths: [
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyFlat", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyFlat", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "evasionFlat", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
+  ] },
+  KNIFE_DANCER: { name: "Blade Spiral", paths: [
+    P("Precision", ["critChanceBps", "accuracyFlat", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Tempo", ["hasteBps", "attackFlat", "evasionFlat", "critChanceBps", "accuracyFlat", "damageReductionBps"], "defenseFlat"),
+    P("Shadowstep", ["evasionFlat", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyFlat")
+  ] },
+  DAWNKEEPER: { name: "Solar Halo", paths: [
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
+    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat"),
+    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps")
+  ] },
+  STONECALLER: { name: "Rooted Constellation", paths: [
+    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps"),
+    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat"),
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyFlat", "damageReductionBps"], "defenseFlat")
+  ] }
+};
+var STAT_LABELS = {
+  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
+  // own projection does (speed = hasteBps/10000 + evasionFlat/1400). Flat and basis-point sources
+  // of one stat share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+  attackFlat: "Attack",
+  defenseFlat: "Defense",
+  maxHpFlat: "Max HP",
+  healingPowerFlat: "Healing Power",
+  accuracyFlat: "Accuracy",
+  evasionFlat: "Speed",
+  hasteBps: "Speed",
+  critChanceBps: "Critical Chance",
+  damageReductionBps: "Damage Reduction",
+  retaliationBps: "Damage Retaliation",
+  wardBps: "Elemental Ward",
+  shieldStrengthBps: "Shield Strength",
+  maxHpBps: "Max HP",
+  healingPowerBps: "Healing Power",
+  physicalDamageBps: "Physical Damage",
+  fireDamageBps: "Fire Damage",
+  shadowDamageBps: "Shadow Damage",
+  arcaneDamageBps: "Arcane Damage",
+  natureDamageBps: "Nature Damage",
+  arcaneResistanceBps: "Arcane Resistance"
+};
+var MAJOR_NAMES = {
+  attackFlat: ["Honed Strikes", "Brutal Edge", "Killing Intent"],
+  defenseFlat: ["Iron Skin", "Steel Plating", "Stoneguard"],
+  maxHpFlat: ["Hardy Frame", "Deep Reserves", "Lifeblood"],
+  maxHpBps: ["Vigor", "Endurance", "Undying Frame"],
+  healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
+  healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
+  accuracyFlat: ["Keen Eye", "True Aim", "Steady Hand"],
+  evasionFlat: ["Light Feet", "Slip Away", "Blur"],
+  hasteBps: ["Quickening", "Flow", "Swift Hands"],
+  critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
+  damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
+  retaliationBps: ["Thorns", "Answer in Kind", "Spiked Guard"],
+  wardBps: ["Runed Shell", "Warding Sigil", "Spell Mantle"],
+  shieldStrengthBps: ["Reinforced Shield", "Barrier Craft", "Layered Guard"],
+  physicalDamageBps: ["Bone Breaker", "Heavy Blows", "Rending"],
+  fireDamageBps: ["Kindled", "Searing Heat", "Sunfire"],
+  shadowDamageBps: ["Umbral Touch", "Night Edge", "Dread Shade"],
+  arcaneDamageBps: ["Spell Weave", "Arcane Surge", "Runic Power"],
+  natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
+  arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
+};
+var SMALL = { attackFlat: 1, defenseFlat: 4, maxHpFlat: 5, healingPowerFlat: 1, accuracyFlat: 7, evasionFlat: 7, critChanceBps: 25, damageReductionBps: 50 };
+var smallAmount = (stat) => SMALL[stat] ?? 100;
+function statTreeLabelV2(stat) {
+  return STAT_LABELS[stat] ?? stat;
+}
+function statTreeValueV2(stat, amount) {
+  const sign = amount > 0 ? "+" : amount < 0 ? "\u2212" : "", size = Math.abs(amount);
+  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(Math.round(size));
+}
+var BRANCHES = [
+  { from: 1, side: 1, fan: [22, 34, 43] },
+  { from: 2, side: -1, fan: [15, 25, 33] },
+  { from: 4, side: 1, fan: [9, 16, 22] },
+  { from: 5, side: -1, fan: [7, 13, 18] }
+];
+var BRIDGE = [{ angle: 41, radius: 6.9 }, { angle: 50, radius: 7 }, { angle: 60, radius: 7.1 }, { angle: 70, radius: 7 }, { angle: 80, radius: 6.9 }];
+var TRUNK = 6;
+var rad = (deg) => deg * Math.PI / 180;
+var round3 = (value) => Math.round(value * 1e3) / 1e3;
+function build(classId) {
+  const def = TREES[classId], nodes = [], used = /* @__PURE__ */ new Map();
+  const link = (a, b) => {
+    a.neighbors.push(b.id);
+    b.neighbors.push(a.id);
+  };
+  const majorName = (stat) => {
+    const n = used.get(stat) ?? 0;
+    used.set(stat, n + 1);
+    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(stat);
+  };
+  const place = (path, local, kind, effects, name, radius, angle, bridge = false) => {
+    const axis = -90 + path * 120;
+    const node = {
+      id: classId + ":" + path + ":" + local,
+      path,
+      kind,
+      stat: effects[0].stat,
+      amount: effects[0].amount,
+      effects,
+      name,
+      bridge,
+      x: round3(radius * Math.sin(rad(angle))),
+      y: round3(radius * Math.cos(rad(angle))),
+      mapX: round3(radius * Math.cos(rad(axis + angle))),
+      mapY: round3(radius * Math.sin(rad(axis + angle))),
+      neighbors: [],
+      root: false
+    };
+    nodes.push(node);
+    return node;
+  };
+  const minor = (stat) => [{ stat, amount: smallAmount(stat) }];
+  const major = (stat, second) => [{ stat, amount: smallAmount(stat) * 3 }, { stat: second, amount: smallAmount(second) }];
+  const outerMajors = [];
+  def.paths.forEach((pathDef, path) => {
+    const theme = pathDef.theme, ends = [];
+    const trunk = [];
+    for (let step = 1; step <= TRUNK; step += 1) {
+      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(stat), step, 0);
+      if (step === 1) node.root = true;
+      else link(trunk[trunk.length - 1], node);
+      trunk.push(node);
+    }
+    link(trunk[TRUNK - 1], place(path, "k", "keystone", [
+      { stat: theme[0], amount: smallAmount(theme[0]) * 6 },
+      { stat: theme[1], amount: smallAmount(theme[1]) * 3 },
+      { stat: pathDef.trade, amount: -smallAmount(pathDef.trade) * 2 }
+    ], pathDef.name + " Keystone", TRUNK + 1.1, 0));
+    BRANCHES.forEach((branch, index) => {
+      const stat = theme[index], other = theme[index + 2], at = (step) => branch.side * branch.fan[step];
+      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(stat), branch.from + 0.55, at(0));
+      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(other), branch.from + 1.1, at(1));
+      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(stat), branch.from + 1.65, at(2));
+      const big = place(path, "b" + index + "n", "notable", major(stat, other), majorName(stat), branch.from + 2.3, at(2) * 1.04);
+      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(other), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
+      const side = place(path, "b" + index + "m", "notable", major(other, stat), majorName(other), branch.from + 2.05, at(2) + branch.side * (branch.from < 3 ? 19 : 12));
+      link(trunk[branch.from - 1], a);
+      link(a, b);
+      link(b, c);
+      link(c, big);
+      link(b, fork);
+      link(fork, side);
+      ends[index] = side;
+    });
+    outerMajors[path] = ends;
+  });
+  def.paths.forEach((pathDef, path) => {
+    const next = (path + 1) % 3, a = pathDef.theme[0], b = def.paths[next].theme[0];
+    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(i < 2 ? a : b), spot.radius, spot.angle, true));
+    link(outerMajors[path][2], chain[0]);
+    for (let i = 1; i < chain.length; i += 1) link(chain[i - 1], chain[i]);
+    link(chain[chain.length - 1], outerMajors[next][3]);
+  });
+  return { classId, name: def.name, paths: def.paths.map((p) => p.name), nodes, byId: new Map(nodes.map((node) => [node.id, node])) };
+}
+var cache = /* @__PURE__ */ new Map();
+function statTreeV2(classId) {
+  let tree = cache.get(classId);
+  if (!tree) {
+    tree = build(classId);
+    cache.set(classId, tree);
+  }
+  return tree;
+}
+function statTreePointsV2(level) {
+  return Math.max(0, Math.min(100, Math.floor(level)) - 1);
+}
+function connected(tree, taken) {
+  const seen = /* @__PURE__ */ new Set(), pending = tree.nodes.filter((node) => node.root && taken.has(node.id)).map((node) => node.id);
+  while (pending.length) {
+    const id = pending.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const next of tree.byId.get(id).neighbors) if (taken.has(next) && !seen.has(next)) pending.push(next);
+  }
+  return seen.size === taken.size;
+}
+function statTreeTotalsV2(tree, taken) {
+  const totals = /* @__PURE__ */ new Map();
+  for (const id of taken) {
+    const node = tree.byId.get(id);
+    if (node) for (const effect2 of node.effects) totals.set(effect2.stat, (totals.get(effect2.stat) ?? 0) + effect2.amount);
+  }
+  return [...totals].filter(([, amount]) => amount !== 0).map(([stat, amount]) => ({ stat, amount, label: statTreeLabelV2(stat), value: statTreeValueV2(stat, amount) })).sort((a, b) => a.label.localeCompare(b.label));
+}
+function statTreeSanitizeV2(tree, taken, level) {
+  const known3 = taken.filter((id) => tree.byId.has(id));
+  return known3.length <= statTreePointsV2(level) && connected(tree, new Set(known3)) ? known3 : [];
+}
+
+// online/gameplay-tree-authority-v2.ts
+var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1500, "critChanceBps": 1e3, "accuracyFlat": 84, "evasionFlat": 210, "hasteBps": 1e3, "defenseBps": 1600, "maxHpBps": 1800, "healingPowerBps": 1800, "shieldStrengthBps": 1500, "wardBps": 600, "fireDamageBps": 1500, "fireResistanceBps": 1200, "iceDamageBps": 1500, "iceResistanceBps": 1200, "shadowDamageBps": 1500, "shadowResistanceBps": 1200, "arcaneDamageBps": 1500, "arcaneResistanceBps": 1200, "natureDamageBps": 1500, "natureResistanceBps": 1200, "attackFlat": 100, "defenseFlat": 200, "maxHpFlat": 500, "healingPowerFlat": 100, "damageReductionBps": 800, "retaliationBps": 1200, "critDamageBps": 3e3, "penetrationBps": 2e3 });
+var fail = (reason) => {
+  throw Error("choice_stats_" + reason);
+};
+var record2 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+function compileGameplayTreeV2(classId, level, nodes) {
+  if (!CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60 || !Array.isArray(nodes) || nodes.length > statTreePointsV2(level)) return fail("budget_or_class");
+  const tree = statTreeV2(classId);
+  if (new Set(nodes).size !== nodes.length || nodes.some((id) => typeof id !== "string" || !tree.byId.has(id))) return fail("node_identity");
+  if (statTreeSanitizeV2(tree, nodes, level).length !== nodes.length) return fail("disconnected_nodes");
+  const result = /* @__PURE__ */ Object.create(null);
+  for (const { stat, amount } of statTreeTotalsV2(tree, nodes)) {
+    if (!Object.hasOwn(GAMEPLAY_TREE_CAPS_V2, stat) || !Number.isSafeInteger(amount)) return fail("invalid_stat");
+    result[stat] = Math.min(GAMEPLAY_TREE_CAPS_V2[stat], amount);
+  }
+  projectConfirmedTreeEffectsV2(result);
+  return Object.freeze(result);
+}
+async function readGameplayTreeV2(rpc, accountId, state, version) {
+  const c = state.character;
+  if (!c) return void 0;
+  if (!Number.isSafeInteger(version) || version < 1 || state.account.longTermAccountScopeId !== accountId) return fail("scope");
+  const row = await rpc("read_gameplay_tree_server_v2", { p_account_id: accountId, p_character_id: c.id, p_expected_version: version });
+  if (!record2(row) || row.accountId !== accountId || row.characterId !== c.id || row.gameRevision !== version) return fail("read_scope");
+  if (row.buildRevision === null && row.nodes === null && row.policyVersion === null) return void 0;
+  if (!Number.isSafeInteger(row.buildRevision) || Number(row.buildRevision) < 1 || row.classId !== c.classId || row.policyVersion !== CONSTELLATION_POLICY_VERSION_V2) return fail("read_build");
+  if (row.nodes === null && row.slotEmpty === true) return void 0;
+  if (!Array.isArray(row.nodes) || row.slotEmpty === true) return fail("read_build");
+  return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects: compileGameplayTreeV2(c.classId, combinedClassCombatSkillProgress(c).level, row.nodes) };
+}
+function encounterTreeAuthorityActiveV2(services2, serverNow = Date.now()) {
+  const from = services2.statTreeAuthorityFromMs;
+  return Number.isSafeInteger(from) && from > 0 && Number.isFinite(serverNow) && serverNow >= from;
+}
+async function readEncounterTreeV2(services2, accountId, state, version, serverNow = Date.now()) {
+  if (!encounterTreeAuthorityActiveV2(services2, serverNow)) return void 0;
+  if (state.account.longTermAccountScopeId && state.account.longTermAccountScopeId !== accountId) return fail("scope");
+  const scoped = { ...state, account: { ...state.account, longTermAccountScopeId: accountId } };
+  return readGameplayTreeV2(services2.rpc, accountId, scoped, version);
+}
+
 // online/gameplay.ts
 init_progression();
 var GameplayError = class extends Error {
@@ -65976,7 +66277,13 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         ]);
       }
       const readSnapshot = { state, version: loaded.version, serverNow: loaded.serverNow, accountId };
-      if (!body || !command) return json(compactWire ? await encodeGameplayWireV1(readSnapshot, accountId, knownWireToken, null, false, hash2) : readSnapshot);
+      if (!body || !command) {
+        const treeEnabled = !adminQa && (encounterTreeAuthorityActiveV2(services2, loaded.serverNow) || encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services2.soloStatTreeAuthorityFromMs }, loaded.serverNow));
+        if (treeEnabled && state.character && loaded.characterId !== state.character.id) throw new GameplayError("stale_state", 409);
+        const confirmedTreeV2 = treeEnabled && state.character ? await readGameplayTreeV2(services2.rpc, accountId, state, loaded.version) : void 0;
+        const snapshot2 = treeEnabled ? { ...readSnapshot, confirmedTreeV2: confirmedTreeV2 ?? null } : readSnapshot;
+        return json(compactWire ? await encodeGameplayWireV1(snapshot2, accountId, knownWireToken, null, false, hash2) : snapshot2);
+      }
       if (body.expectedVersion !== loaded.version) {
         const committed2 = await services2.rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId });
         if (committed2) {
@@ -66021,6 +66328,10 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         const mode = await services2.rpc("frostfall_light_exchange_mode_2026", { p_account_id: accountId });
         if (mode !== "gold") throw new GameplayError("The gold exchange opens after Frostfall claims close.");
       }
+      const soloActive = !adminQa && encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services2.soloStatTreeAuthorityFromMs }, loaded.serverNow);
+      if (soloActive && state.character && loaded.characterId !== state.character.id) throw new GameplayError("stale_state", 409);
+      const soloProjection = soloActive && state.character ? await readGameplayTreeV2(services2.rpc, accountId, state, loaded.version) : void 0;
+      const soloTree = soloProjection ? { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: soloProjection } : void 0;
       let result;
       if (command.type === "event_remembrance_redeem") {
         const authority = await services2.remembranceAuthority(accountId);
@@ -66032,7 +66343,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           throw new GameplayError(e instanceof Error ? e.message : "remembrance_rejected");
         }
       } else try {
-        result = executeGameCommand(state, command, loaded.serverNow, { characterId: command.type === "create" || command.type === "roster_create" || command.type === "qa_prepare" && !loaded.characterId ? services2.randomId() : loaded.characterId ?? services2.randomId(), randomRoll: services2.randomRoll(), accountId, eventId: String(body.requestId), adminQa, earlyStarterChoice: services2.earlyStarterChoiceAuthority === true });
+        result = executeGameCommand(state, command, loaded.serverNow, { characterId: command.type === "create" || command.type === "roster_create" || command.type === "qa_prepare" && !loaded.characterId ? services2.randomId() : loaded.characterId ?? services2.randomId(), randomRoll: services2.randomRoll(), accountId, eventId: String(body.requestId), adminQa, earlyStarterChoice: services2.earlyStarterChoiceAuthority === true, soloTree });
       } catch (e) {
         throw new GameplayError(e instanceof Error ? e.message : "invalid_command");
       }
@@ -66887,276 +67198,6 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree) {
   };
 }
 
-// ../apps/mobile/src/core/stat-tree-concept-v2.ts
-var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
-var P = (name, theme, trade) => ({ name, theme, trade });
-var TREES = {
-  IRONWARDEN: { name: "Iron Bastion", paths: [
-    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps"),
-    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps"),
-    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyFlat", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
-  ] },
-  BASTION: { name: "Citadel", paths: [
-    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps"),
-    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat"),
-    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps")
-  ] },
-  DREADGUARD: { name: "Bloodbound Web", paths: [
-    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps"),
-    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
-    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat")
-  ] },
-  WAYFINDER: { name: "Hunter's Web", paths: [
-    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
-    P("Marksman", ["accuracyFlat", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
-    P("Skirmisher", ["evasionFlat", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
-    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyFlat", "critChanceBps", "evasionFlat"], "defenseFlat")
-  ] },
-  RAVAGER: { name: "Warpath", paths: [
-    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyFlat", "retaliationBps", "maxHpFlat"], "hasteBps"),
-    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionFlat", "physicalDamageBps"], "defenseFlat"),
-    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionFlat", "healingPowerFlat", "maxHpBps"], "attackFlat")
-  ] },
-  HEXWEAVER: { name: "Runic Constellation", paths: [
-    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyFlat", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
-    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyFlat", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
-    P("Spellguard", ["wardBps", "maxHpFlat", "evasionFlat", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
-  ] },
-  KNIFE_DANCER: { name: "Blade Spiral", paths: [
-    P("Precision", ["critChanceBps", "accuracyFlat", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
-    P("Tempo", ["hasteBps", "attackFlat", "evasionFlat", "critChanceBps", "accuracyFlat", "damageReductionBps"], "defenseFlat"),
-    P("Shadowstep", ["evasionFlat", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyFlat")
-  ] },
-  DAWNKEEPER: { name: "Solar Halo", paths: [
-    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
-    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat"),
-    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps")
-  ] },
-  STONECALLER: { name: "Rooted Constellation", paths: [
-    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps"),
-    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat"),
-    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyFlat", "damageReductionBps"], "defenseFlat")
-  ] }
-};
-var STAT_LABELS = {
-  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
-  // own projection does (speed = hasteBps/10000 + evasionFlat/1400). Flat and basis-point sources
-  // of one stat share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
-  attackFlat: "Attack",
-  defenseFlat: "Defense",
-  maxHpFlat: "Max HP",
-  healingPowerFlat: "Healing Power",
-  accuracyFlat: "Accuracy",
-  evasionFlat: "Speed",
-  hasteBps: "Speed",
-  critChanceBps: "Critical Chance",
-  damageReductionBps: "Damage Reduction",
-  retaliationBps: "Damage Retaliation",
-  wardBps: "Elemental Ward",
-  shieldStrengthBps: "Shield Strength",
-  maxHpBps: "Max HP",
-  healingPowerBps: "Healing Power",
-  physicalDamageBps: "Physical Damage",
-  fireDamageBps: "Fire Damage",
-  shadowDamageBps: "Shadow Damage",
-  arcaneDamageBps: "Arcane Damage",
-  natureDamageBps: "Nature Damage",
-  arcaneResistanceBps: "Arcane Resistance"
-};
-var MAJOR_NAMES = {
-  attackFlat: ["Honed Strikes", "Brutal Edge", "Killing Intent"],
-  defenseFlat: ["Iron Skin", "Steel Plating", "Stoneguard"],
-  maxHpFlat: ["Hardy Frame", "Deep Reserves", "Lifeblood"],
-  maxHpBps: ["Vigor", "Endurance", "Undying Frame"],
-  healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
-  healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
-  accuracyFlat: ["Keen Eye", "True Aim", "Steady Hand"],
-  evasionFlat: ["Light Feet", "Slip Away", "Blur"],
-  hasteBps: ["Quickening", "Flow", "Swift Hands"],
-  critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
-  damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
-  retaliationBps: ["Thorns", "Answer in Kind", "Spiked Guard"],
-  wardBps: ["Runed Shell", "Warding Sigil", "Spell Mantle"],
-  shieldStrengthBps: ["Reinforced Shield", "Barrier Craft", "Layered Guard"],
-  physicalDamageBps: ["Bone Breaker", "Heavy Blows", "Rending"],
-  fireDamageBps: ["Kindled", "Searing Heat", "Sunfire"],
-  shadowDamageBps: ["Umbral Touch", "Night Edge", "Dread Shade"],
-  arcaneDamageBps: ["Spell Weave", "Arcane Surge", "Runic Power"],
-  natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
-  arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
-};
-var SMALL = { attackFlat: 1, defenseFlat: 4, maxHpFlat: 5, healingPowerFlat: 1, accuracyFlat: 7, evasionFlat: 7, critChanceBps: 25, damageReductionBps: 50 };
-var smallAmount = (stat) => SMALL[stat] ?? 100;
-function statTreeLabelV2(stat) {
-  return STAT_LABELS[stat] ?? stat;
-}
-function statTreeValueV2(stat, amount) {
-  const sign = amount > 0 ? "+" : amount < 0 ? "\u2212" : "", size = Math.abs(amount);
-  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(Math.round(size));
-}
-var BRANCHES = [
-  { from: 1, side: 1, fan: [22, 34, 43] },
-  { from: 2, side: -1, fan: [15, 25, 33] },
-  { from: 4, side: 1, fan: [9, 16, 22] },
-  { from: 5, side: -1, fan: [7, 13, 18] }
-];
-var BRIDGE = [{ angle: 41, radius: 6.9 }, { angle: 50, radius: 7 }, { angle: 60, radius: 7.1 }, { angle: 70, radius: 7 }, { angle: 80, radius: 6.9 }];
-var TRUNK = 6;
-var rad = (deg) => deg * Math.PI / 180;
-var round3 = (value) => Math.round(value * 1e3) / 1e3;
-function build(classId) {
-  const def = TREES[classId], nodes = [], used = /* @__PURE__ */ new Map();
-  const link = (a, b) => {
-    a.neighbors.push(b.id);
-    b.neighbors.push(a.id);
-  };
-  const majorName = (stat) => {
-    const n = used.get(stat) ?? 0;
-    used.set(stat, n + 1);
-    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(stat);
-  };
-  const place = (path, local, kind, effects, name, radius, angle, bridge = false) => {
-    const axis = -90 + path * 120;
-    const node = {
-      id: classId + ":" + path + ":" + local,
-      path,
-      kind,
-      stat: effects[0].stat,
-      amount: effects[0].amount,
-      effects,
-      name,
-      bridge,
-      x: round3(radius * Math.sin(rad(angle))),
-      y: round3(radius * Math.cos(rad(angle))),
-      mapX: round3(radius * Math.cos(rad(axis + angle))),
-      mapY: round3(radius * Math.sin(rad(axis + angle))),
-      neighbors: [],
-      root: false
-    };
-    nodes.push(node);
-    return node;
-  };
-  const minor = (stat) => [{ stat, amount: smallAmount(stat) }];
-  const major = (stat, second) => [{ stat, amount: smallAmount(stat) * 3 }, { stat: second, amount: smallAmount(second) }];
-  const outerMajors = [];
-  def.paths.forEach((pathDef, path) => {
-    const theme = pathDef.theme, ends = [];
-    const trunk = [];
-    for (let step = 1; step <= TRUNK; step += 1) {
-      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(stat), step, 0);
-      if (step === 1) node.root = true;
-      else link(trunk[trunk.length - 1], node);
-      trunk.push(node);
-    }
-    link(trunk[TRUNK - 1], place(path, "k", "keystone", [
-      { stat: theme[0], amount: smallAmount(theme[0]) * 6 },
-      { stat: theme[1], amount: smallAmount(theme[1]) * 3 },
-      { stat: pathDef.trade, amount: -smallAmount(pathDef.trade) * 2 }
-    ], pathDef.name + " Keystone", TRUNK + 1.1, 0));
-    BRANCHES.forEach((branch, index) => {
-      const stat = theme[index], other = theme[index + 2], at = (step) => branch.side * branch.fan[step];
-      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(stat), branch.from + 0.55, at(0));
-      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(other), branch.from + 1.1, at(1));
-      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(stat), branch.from + 1.65, at(2));
-      const big = place(path, "b" + index + "n", "notable", major(stat, other), majorName(stat), branch.from + 2.3, at(2) * 1.04);
-      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(other), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
-      const side = place(path, "b" + index + "m", "notable", major(other, stat), majorName(other), branch.from + 2.05, at(2) + branch.side * (branch.from < 3 ? 19 : 12));
-      link(trunk[branch.from - 1], a);
-      link(a, b);
-      link(b, c);
-      link(c, big);
-      link(b, fork);
-      link(fork, side);
-      ends[index] = side;
-    });
-    outerMajors[path] = ends;
-  });
-  def.paths.forEach((pathDef, path) => {
-    const next = (path + 1) % 3, a = pathDef.theme[0], b = def.paths[next].theme[0];
-    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(i < 2 ? a : b), spot.radius, spot.angle, true));
-    link(outerMajors[path][2], chain[0]);
-    for (let i = 1; i < chain.length; i += 1) link(chain[i - 1], chain[i]);
-    link(chain[chain.length - 1], outerMajors[next][3]);
-  });
-  return { classId, name: def.name, paths: def.paths.map((p) => p.name), nodes, byId: new Map(nodes.map((node) => [node.id, node])) };
-}
-var cache = /* @__PURE__ */ new Map();
-function statTreeV2(classId) {
-  let tree = cache.get(classId);
-  if (!tree) {
-    tree = build(classId);
-    cache.set(classId, tree);
-  }
-  return tree;
-}
-function statTreePointsV2(level) {
-  return Math.max(0, Math.min(100, Math.floor(level)) - 1);
-}
-function connected(tree, taken) {
-  const seen = /* @__PURE__ */ new Set(), pending = tree.nodes.filter((node) => node.root && taken.has(node.id)).map((node) => node.id);
-  while (pending.length) {
-    const id = pending.pop();
-    if (seen.has(id)) continue;
-    seen.add(id);
-    for (const next of tree.byId.get(id).neighbors) if (taken.has(next) && !seen.has(next)) pending.push(next);
-  }
-  return seen.size === taken.size;
-}
-function statTreeTotalsV2(tree, taken) {
-  const totals = /* @__PURE__ */ new Map();
-  for (const id of taken) {
-    const node = tree.byId.get(id);
-    if (node) for (const effect2 of node.effects) totals.set(effect2.stat, (totals.get(effect2.stat) ?? 0) + effect2.amount);
-  }
-  return [...totals].filter(([, amount]) => amount !== 0).map(([stat, amount]) => ({ stat, amount, label: statTreeLabelV2(stat), value: statTreeValueV2(stat, amount) })).sort((a, b) => a.label.localeCompare(b.label));
-}
-function statTreeSanitizeV2(tree, taken, level) {
-  const known3 = taken.filter((id) => tree.byId.has(id));
-  return known3.length <= statTreePointsV2(level) && connected(tree, new Set(known3)) ? known3 : [];
-}
-
-// online/gameplay-tree-authority-v2.ts
-var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1500, "critChanceBps": 1e3, "accuracyFlat": 84, "evasionFlat": 210, "hasteBps": 1e3, "defenseBps": 1600, "maxHpBps": 1800, "healingPowerBps": 1800, "shieldStrengthBps": 1500, "wardBps": 600, "fireDamageBps": 1500, "fireResistanceBps": 1200, "iceDamageBps": 1500, "iceResistanceBps": 1200, "shadowDamageBps": 1500, "shadowResistanceBps": 1200, "arcaneDamageBps": 1500, "arcaneResistanceBps": 1200, "natureDamageBps": 1500, "natureResistanceBps": 1200, "attackFlat": 100, "defenseFlat": 200, "maxHpFlat": 500, "healingPowerFlat": 100, "damageReductionBps": 800, "retaliationBps": 1200, "critDamageBps": 3e3, "penetrationBps": 2e3 });
-var fail = (reason) => {
-  throw Error("choice_stats_" + reason);
-};
-var record2 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
-function compileGameplayTreeV2(classId, level, nodes) {
-  if (!CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60 || !Array.isArray(nodes) || nodes.length > statTreePointsV2(level)) return fail("budget_or_class");
-  const tree = statTreeV2(classId);
-  if (new Set(nodes).size !== nodes.length || nodes.some((id) => typeof id !== "string" || !tree.byId.has(id))) return fail("node_identity");
-  if (statTreeSanitizeV2(tree, nodes, level).length !== nodes.length) return fail("disconnected_nodes");
-  const result = /* @__PURE__ */ Object.create(null);
-  for (const { stat, amount } of statTreeTotalsV2(tree, nodes)) {
-    if (!Object.hasOwn(GAMEPLAY_TREE_CAPS_V2, stat) || !Number.isSafeInteger(amount)) return fail("invalid_stat");
-    result[stat] = Math.min(GAMEPLAY_TREE_CAPS_V2[stat], amount);
-  }
-  projectConfirmedTreeEffectsV2(result);
-  return Object.freeze(result);
-}
-async function readGameplayTreeV2(rpc, accountId, state, version) {
-  const c = state.character;
-  if (!c) return void 0;
-  if (!Number.isSafeInteger(version) || version < 1 || state.account.longTermAccountScopeId !== accountId) return fail("scope");
-  const row = await rpc("read_gameplay_tree_server_v2", { p_account_id: accountId, p_character_id: c.id, p_expected_version: version });
-  if (!record2(row) || row.accountId !== accountId || row.characterId !== c.id || row.gameRevision !== version) return fail("read_scope");
-  if (row.buildRevision === null && row.nodes === null && row.policyVersion === null) return void 0;
-  if (!Number.isSafeInteger(row.buildRevision) || Number(row.buildRevision) < 1 || row.classId !== c.classId || row.policyVersion !== CONSTELLATION_POLICY_VERSION_V2) return fail("read_build");
-  if (row.nodes === null && row.slotEmpty === true) return void 0;
-  if (!Array.isArray(row.nodes) || row.slotEmpty === true) return fail("read_build");
-  return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects: compileGameplayTreeV2(c.classId, combinedClassCombatSkillProgress(c).level, row.nodes) };
-}
-function encounterTreeAuthorityActiveV2(services2, serverNow = Date.now()) {
-  const from = services2.statTreeAuthorityFromMs;
-  return Number.isSafeInteger(from) && from > 0 && Number.isFinite(serverNow) && serverNow >= from;
-}
-async function readEncounterTreeV2(services2, accountId, state, version, serverNow = Date.now()) {
-  if (!encounterTreeAuthorityActiveV2(services2, serverNow)) return void 0;
-  if (state.account.longTermAccountScopeId && state.account.longTermAccountScopeId !== accountId) return fail("scope");
-  const scoped = { ...state, account: { ...state.account, longTermAccountScopeId: accountId } };
-  return readGameplayTreeV2(services2.rpc, accountId, scoped, version);
-}
-
 // online/regional-combat.ts
 var RpcRegionalCombatStore = class {
   constructor(services2, accountId, expectedGameRevision) {
@@ -67889,7 +67930,10 @@ async function authenticatePlayer(token) {
 }
 var treeFrom = Number(Deno.env.get("REGIONAL_STAT_TREE_ACTIVE_FROM_MS") ?? "0");
 if (Deno.env.get("REGIONAL_STAT_TREE_AUTHORITY") === "true" && (!Number.isSafeInteger(treeFrom) || treeFrom <= 0)) throw Error("choice_stats_activation_configuration");
+var soloTreeFrom = Number(Deno.env.get("SOLO_STAT_TREE_ACTIVE_FROM_MS") ?? "0");
+if (Deno.env.get("SOLO_STAT_TREE_AUTHORITY") === "true" && (!Number.isSafeInteger(soloTreeFrom) || soloTreeFrom <= 0)) throw Error("solo_choice_stats_activation_configuration");
 var services = {
+  soloStatTreeAuthorityFromMs: Deno.env.get("SOLO_STAT_TREE_AUTHORITY") === "true" ? soloTreeFrom : void 0,
   statTreeAuthorityFromMs: Deno.env.get("REGIONAL_STAT_TREE_AUTHORITY") === "true" ? treeFrom : void 0,
   compactSnapshotWireV1: Deno.env.get("GAMEPLAY_COMPACT_WIRE_V1") === "true",
   // Both opt-in flags require the unified server schema and completed rendering QA.

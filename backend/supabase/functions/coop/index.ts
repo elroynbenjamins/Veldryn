@@ -53613,6 +53613,60 @@ var REMEMBRANCE_CATALOG_2026 = Object.freeze([
   ...frostfall.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_012_2026" }))
 ]);
 
+// ../apps/mobile/src/core/stat-tree-concept-v2.ts
+var P = (name, theme, trade) => ({ name, theme, trade });
+var TREES = {
+  IRONWARDEN: { name: "Iron Bastion", paths: [
+    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps"),
+    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps"),
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyFlat", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
+  ] },
+  BASTION: { name: "Citadel", paths: [
+    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps"),
+    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat"),
+    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps")
+  ] },
+  DREADGUARD: { name: "Bloodbound Web", paths: [
+    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
+    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat")
+  ] },
+  WAYFINDER: { name: "Hunter's Web", paths: [
+    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+    P("Marksman", ["accuracyFlat", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
+    P("Skirmisher", ["evasionFlat", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyFlat", "critChanceBps", "evasionFlat"], "defenseFlat")
+  ] },
+  RAVAGER: { name: "Warpath", paths: [
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyFlat", "retaliationBps", "maxHpFlat"], "hasteBps"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionFlat", "physicalDamageBps"], "defenseFlat"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionFlat", "healingPowerFlat", "maxHpBps"], "attackFlat")
+  ] },
+  HEXWEAVER: { name: "Runic Constellation", paths: [
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyFlat", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyFlat", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "evasionFlat", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
+  ] },
+  KNIFE_DANCER: { name: "Blade Spiral", paths: [
+    P("Precision", ["critChanceBps", "accuracyFlat", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Tempo", ["hasteBps", "attackFlat", "evasionFlat", "critChanceBps", "accuracyFlat", "damageReductionBps"], "defenseFlat"),
+    P("Shadowstep", ["evasionFlat", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyFlat")
+  ] },
+  DAWNKEEPER: { name: "Solar Halo", paths: [
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
+    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat"),
+    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps")
+  ] },
+  STONECALLER: { name: "Rooted Constellation", paths: [
+    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps"),
+    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat"),
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyFlat", "damageReductionBps"], "defenseFlat")
+  ] }
+};
+
+// online/gameplay-tree-authority-v2.ts
+var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1500, "critChanceBps": 1e3, "accuracyFlat": 84, "evasionFlat": 210, "hasteBps": 1e3, "defenseBps": 1600, "maxHpBps": 1800, "healingPowerBps": 1800, "shieldStrengthBps": 1500, "wardBps": 600, "fireDamageBps": 1500, "fireResistanceBps": 1200, "iceDamageBps": 1500, "iceResistanceBps": 1200, "shadowDamageBps": 1500, "shadowResistanceBps": 1200, "arcaneDamageBps": 1500, "arcaneResistanceBps": 1200, "natureDamageBps": 1500, "natureResistanceBps": 1200, "attackFlat": 100, "defenseFlat": 200, "maxHpFlat": 500, "healingPowerFlat": 100, "damageReductionBps": 800, "retaliationBps": 1200, "critDamageBps": 3e3, "penetrationBps": 2e3 });
+
 // online/gameplay.ts
 init_progression();
 var GameplayError = class extends Error {

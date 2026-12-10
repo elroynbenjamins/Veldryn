@@ -37,7 +37,7 @@ jobs:
       - name: Checkout reviewed settlement engine (not moving main)
         uses: actions/checkout@v4
         with:
-          ref: '8f3d8df816f13785d11a42d9cda1e0e0ade6edfc'
+          ref: 'e54c87fcca12cb405171c58adbabb8b1fa74d40e'
           persist-credentials: false
       - name: Install Node and pnpm
         uses: actions/setup-node@v4
@@ -62,7 +62,7 @@ jobs:
           CONFIRMATION: ${{ inputs.confirmation }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "8f3d8df816f13785d11a42d9cda1e0e0ade6edfc"
+          test "$(git rev-parse HEAD)" = "e54c87fcca12cb405171c58adbabb8b1fa74d40e"
           test "$LEGACY_DRAIN_GRANT_AUTHORITY" = true || test "$LEGACY_DRAIN_GRANT_AUTHORITY" = false
           if [ -n "${LEGACY_DRAIN_DATABASE_URL:-}" ] && [ -n "${LEGACY_DRAIN_DATABASE_CA:-}" ]; then
             umask 077

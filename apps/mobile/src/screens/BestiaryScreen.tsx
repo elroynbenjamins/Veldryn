@@ -17,7 +17,8 @@ import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
 import {ItemArtwork} from '../components/ItemArtwork';
 import {itemDef} from '../content/items';
 import {v33EquipmentMaterialLabel} from '../core/equipment-loot-v33';
-import {companionContent,companionLabel,companionTranslator} from '../i18n/companions';
+import {equipmentMaterialMetadataText} from '../i18n/equipment-metadata';
+import {companionContent,bestiaryHeadingText,companionTranslator} from '../i18n/companions';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -80,7 +81,7 @@ export function BestiaryScreen({state}:{state:GameState}){
    <View style={s.filters}>{([
     ['all','All'],['known','Defeated'],['unknown','Unknown'],['mastered','Mastered']
    ] as const).map(([id,title])=><Pressable key={id} accessibilityRole="button" accessibilityState={{selected:filter===id}} onPress={()=>setFilter(id)} style={[s.filter,filter===id&&s.filterActive]}><Text style={[s.filterText,filter===id&&s.filterTextActive]}>{t(title)}</Text></Pressable>)}</View>
-   <View style={s.listHead}><Text style={s.sectionTitle}>{t('REGIONS & ZONES')}</Text>
+   <View style={s.listHead}><Text style={s.sectionTitle}>{bestiaryHeadingText(language,'Regions & zones')}</Text>
     <View style={s.listMeta}><Text style={s.tiny}>{t('Mastered')}: {number(mastered)}</Text>{autoExpand?<Pressable accessibilityRole="button" accessibilityLabel={t('Reset filters')} onPress={()=>{setQuery('');setFilter('all')}} style={s.resetLink}><Text style={s.resetText}>{t('Reset')}</Text></Pressable>:null}</View>
    </View>
    {autoExpand?<Text style={s.matchHint}>{t('Matching creatures')}: {number(matching.reduce((sum,region)=>sum+region.zones.reduce((count,zone)=>count+zone.monsters.length,0),0))}</Text>:null}
@@ -129,12 +130,12 @@ export function BestiaryScreen({state}:{state:GameState}){
       {open?<View style={s.familyDetails}>
        <Text style={s.detailText}>{translated(family.description)}</Text>
        <View style={s.bonusRow}><Text style={s.bonus}>+{percent(family.progress.damageBonus)}% {t('damage')}</Text><Text style={s.bonus}>+{percent(family.progress.materialBonus)}% {t('normal materials')}</Text></View>
-       <Text style={s.detailTitle}>{t('DISCOVERED MEMBERS')}</Text>
+       <Text style={s.detailTitle}>{bestiaryHeadingText(language,'Discovered members')}</Text>
        {family.members.length?family.members.map(id=>{
         const monster=allRows.find(row=>row.monster.id===id)?.monster;
         return monster?<Pressable key={id} accessibilityRole="button" accessibilityLabel={translated(monster.name)} accessibilityHint={t('Open creature details')} onPress={()=>setDetailId(id)} style={({pressed})=>[s.memberRow,pressed&&s.pressed]}><View style={s.flex}><Text numberOfLines={1} style={s.memberName}>{translated(monster.name)}</Text><Text style={s.meta}>+{enemyFamilyMasteryPointsPerKill(id)} {t('pts/kill')}</Text></View><Text style={s.chevron}>›</Text></Pressable>:null;
        }):<Text style={s.meta}>{t('No members discovered yet')}</Text>}
-       <Text style={s.detailTitle}>{t('NEXT MILESTONE')}</Text>
+       <Text style={s.detailTitle}>{bestiaryHeadingText(language,'Next milestone')}</Text>
        <Text style={s.detailText}>{family.progress.next?translated(family.progress.next.label)+' · '+number(family.progress.pointsToNextMilestone)+' '+t('points remaining'):t('All family milestones unlocked.')}</Text>
        {family.progress.dropKnowledge?<Text style={s.detailText}>{t('Drop knowledge unlocked for encountered family members. Open their monster entries to inspect drops and rates.')}</Text>:<Text style={s.mutedNote}>{t('Reach Rank 10 to reveal discovered members’ base drop tables.')}</Text>}
       </View>:null}
@@ -143,9 +144,9 @@ export function BestiaryScreen({state}:{state:GameState}){
    })}
   </>:<>
    <Text style={s.description}>{t('Two independent mastery paths. These rewards come from your existing kills and do not need to be claimed.')}</Text>
-   <View style={s.rewardSummary}><Text style={s.sectionTitle}>{t('SPECIES MASTERY')}</Text><Text style={s.meta}>{t('30 ranks · 1,500 kills per species')}</Text></View>
+   <View style={s.rewardSummary}><Text style={s.sectionTitle}>{bestiaryHeadingText(language,'Species mastery')}</Text><Text style={s.meta}>{t('30 ranks · 1,500 kills per species')}</Text></View>
    {MONSTER_MASTERY_MILESTONES.map(milestone=><View key={'species'+milestone.rank} style={s.rewardRow}><View style={s.milestoneRank}><Text style={s.milestoneNumber}>{'R'}{milestone.rank}</Text></View><View style={s.flex}><Text style={s.rewardTitle}>{translated(milestone.label)}</Text><Text style={s.meta}>{translated(milestone.detail)}</Text></View></View>)}
-   <View style={s.rewardSummary}><Text style={s.sectionTitle}>{t('TYPE MASTERY')}</Text><Text style={s.meta}>{t('30 ranks · 50,000 points per type')}</Text></View>
+   <View style={s.rewardSummary}><Text style={s.sectionTitle}>{bestiaryHeadingText(language,'Type mastery')}</Text><Text style={s.meta}>{t('30 ranks · 50,000 points per type')}</Text></View>
    {ENEMY_FAMILY_MASTERY_MILESTONES.map(milestone=><View key={'family'+milestone.rank} style={s.rewardRow}><View style={s.milestoneRank}><Text style={s.milestoneNumber}>{'R'}{milestone.rank}</Text></View><View style={s.flex}><Text style={s.rewardTitle}>{translated(milestone.label)}</Text><Text style={s.meta}>{translated(milestone.detail)}</Text></View></View>)}
    <Text style={s.mutedNote}>{t('Type mastery awards 1–6 points per eligible kill according to enemy difficulty. Boss entries do not grant ordinary monster mastery.')}</Text>
   </>}
@@ -159,19 +160,19 @@ export function BestiaryScreen({state}:{state:GameState}){
    </View>
    {!selectedKnown?<Text style={s.detailText}>{t('Encounter this creature through normal progression to reveal its entry.')}</Text>:<>
     {species?<View style={s.detailSection}>
-     <View style={s.progressLabel}><Text style={s.detailTitle}>{t('SPECIES MASTERY')}{' · R'}{species.rank}/30</Text><Text style={s.meta}>{number(species.points)}/{number(MONSTER_MASTERY_MAX_KILLS)}</Text></View>
+     <View style={s.progressLabel}><Text style={s.detailTitle}>{bestiaryHeadingText(language,'Species mastery')}{' · R'}{species.rank}/30</Text><Text style={s.meta}>{number(species.points)}/{number(MONSTER_MASTERY_MAX_KILLS)}</Text></View>
      <StatBar reduceMotion={state.settings.reduceMotion} current={species.currentRankProgress} max={species.currentRankTarget} label={species.rank>=30?t('Mastery complete'):t('{value0} kills to next rank',{value0:species.killsToNextRank})}/>
      <View style={s.bonusRow}><Text style={s.bonus}>+{percent(species.damageBonus)}% {t('damage')}</Text><Text style={s.bonus}>+{percent(species.materialBonus)}% {t('normal materials')}</Text></View>
      {species.next?<Text style={s.next}>{t('Next')}{': R'}{species.next.rank} · {translated(species.next.label)} · {number(species.killsToNextMilestone)} {t('kills remaining')}</Text>:<Text style={s.complete}>{t('All species mastery milestones unlocked.')}</Text>}
      {bonuses?.family&&<View style={s.typeLinkGroup}><Text style={s.detailText}>{t('Enemy type')}: {translated(familyName??'')}{' · R'}{bonuses.family.rank}/30 · +{percent(bonuses.family.damageBonus)}% {t('type damage')}</Text><Pressable accessibilityRole="button" onPress={()=>{setDetailId(null);setExpandedFamilyId(bonuses.familyId??null);setTab('types')}} style={s.typeLink}><Text style={s.typeLinkText}>{t('View type mastery')}{' ›'}</Text></Pressable></View>}
     </View>:<Text style={s.detailText}>{t('Boss entry · ordinary species and type mastery do not apply.')}</Text>}
-    <View style={s.detailSection}><Text style={s.detailTitle}>{t('KNOWN DROPS')}</Text>
+    <View style={s.detailSection}><Text style={s.detailTitle}>{bestiaryHeadingText(language,'Known drops')}</Text>
      <Text style={s.mutedNote}>{completeDrops||selected.monster.boss?t('Base drop rates shown. Bonuses may improve your actual rewards.'):t('Drop rate details unlock at species or type Rank 10.')}</Text>
      {selected.entry.drops.length?selected.entry.drops.map(drop=>{
       const item=itemDef(drop.itemId),material=v33EquipmentMaterialLabel(drop.itemId);
       return <View key={drop.itemId} style={s.dropRow}>
        <ItemArtwork itemId={drop.itemId} size={36}/>
-       <View style={s.flex}><Text style={s.dropName}>{translated(item.name)}</Text><Text style={s.meta}>{completeDrops||selected.monster.boss?(drop.chance*100).toFixed(2)+'% · '+drop.min+'–'+drop.max: t('Rates unlock at mastery Rank 10')}{material?' · '+companionLabel(language,material):''}</Text></View>
+       <View style={s.flex}><Text style={s.dropName}>{translated(item.name)}</Text><Text style={s.meta}>{completeDrops||selected.monster.boss?(drop.chance*100).toFixed(2)+'% · '+drop.min+'–'+drop.max: t('Rates unlock at mastery Rank 10')}{material?' · '+(equipmentMaterialMetadataText(language,material)??material):''}</Text></View>
       </View>;
      }):<Text style={s.meta}>{t('No known drops')}</Text>}
     </View>

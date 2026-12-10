@@ -21,6 +21,7 @@ import {useAuthSession} from '../online/AuthSessionProvider';
 import {companionSectionGuideForScouting,companionTutorialContext} from '../core/companion-tutorial';
 import {companionTutorialText} from '../i18n/companion-tutorial';
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutover-ui-review';
+import {accountExplorationProgress} from '../core/account-exploration-progress';
 import {SectionGuide} from './SectionGuide';
 import {companionContent,companionError,companionLabel,companionTranslator} from '../i18n/companions';
 import {companionCombatAbilityName,companionCombatBondName} from '../i18n/companion-combat-names-de';
@@ -74,7 +75,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
  const {session}=useAuthSession();
  const guideScope=session?.user.id??state.character?.id??'';
  const guideSection=page??'Collection';
- const guide=companionSectionGuideForScouting(guideSection,SCOUTING_2_UI_CUTOVER_RELEASED);
+ const guide=companionSectionGuideForScouting(guideSection,SCOUTING_2_UI_CUTOVER_RELEASED||!!onOpenScouting||!!accountExplorationProgress(state));
  const guideContext=companionTutorialContext(state,guideSection);
  const sectionGuide=(header:ReactNode)=><SectionGuide scope={guideScope} area="companions" section={guideSection} guide={{title:guide.title,body:guide.body,detail:guide.hint}} context={companionTutorialText(language,guideContext.text).replace('{name}',()=>guideContext.name??'')} translate={text=>companionTutorialText(language,text)} header={header}/>;
  const [challenges,setChallenges]=useState(false);

@@ -104,3 +104,47 @@ export function guildPveView(row:GuildPveEncounter,now=Date.now()){
   status:(expired?'Expired':defeated?'Defeated':ended?'Claim rewards':!started?'Upcoming':'In progress') as 'Expired'|'Defeated'|'Claim rewards'|'Upcoming'|'In progress',
   milestones:GUILD_PVE_MILESTONES.map(m=>({...m,gold:row.kind==='event'?Math.floor(m.gold/(row.eventCycleWeekly?2:1)):row.weeklyRewardVersion===2?(m.percent===100?1000:500):0,guildTokens:row.kind==='weekly'&&row.weeklyRewardVersion===2?(m.percent===25?5:m.percent===50?10:15):0,bank:row.eventCycleWeekly&&row.kind==='event'?{gold:Math.floor(GUILD_PVE_BANK_REWARDS.event[m.percent].gold/2),xp:Math.floor(GUILD_PVE_BANK_REWARDS.event[m.percent].xp/2),materials:Object.fromEntries(Object.entries(GUILD_PVE_BANK_REWARDS.event[m.percent].materials).map(([id,n])=>[id,Math.floor(n/2)]))}:GUILD_PVE_BANK_REWARDS[row.kind][m.percent],eventCurrency:row.kind==='event'?Math.floor((m.percent===25?100:m.percent===50?200:400)/(row.eventCycleWeekly?2:1)):0,candy:row.kind==='event'?Math.floor((m.percent===100?2:1)/(row.eventCycleWeekly?2:1)):0,candyKind:m.percent===25?'Skill' as const:m.percent===50?'Battle' as const:'Bond' as const,claimed:row.claimed.includes(m.percent),unlocked:row.damage*100>=row.maxHp*m.percent||(row.earnedMilestone??0)>=m.percent,ready:row.eligible&&started&&!expired&&(row.damage*100>=row.maxHp*m.percent||(row.earnedMilestone??0)>=m.percent)&&row.personalDamage>=GUILD_PVE_MIN_CONTRIBUTION&&!row.claimed.includes(m.percent)}))};
 }
+
+/** Treat RPC payloads as untrusted. Never fabricate eligibility or claim state. */
+function guildPveRecord(value:unknown):value is Record<string,unknown>{
+ return typeof value==='object'&&value!==null&&!Array.isArray(value);
+}
+function guildPveNonnegative(value:unknown):value is number{
+ return typeof value==='number'&&Number.isFinite(value)&&value>=0;
+}
+function guildPveDate(value:unknown):value is string{
+ return typeof value==='string'&&Number.isFinite(Date.parse(value));
+}
+const raidRequiredNumbers=['maxHp','damage','personalDamage','allowanceUsed','contributors','rosterSize','personalCap','dailyCap','dailyUsed'] as const;
+const raidOptionalNumbers=['weeklyRewardVersion','earnedMilestone','attemptCap','attemptsUsed','pendingAttempts','lastAttemptDamage','lastAttemptCharacterDamage','lastAttemptCompanionDamage','guildLevel','requiredGuildLevel','requiredCharacterLevel','characterLevel'] as const;
+const raidOptionalStrings=['eventId','lastAttemptCompanionId'] as const;
+export function parseGuildPveBoard(value:unknown):GuildPveEncounter[]{
+ if(!Array.isArray(value))throw new Error('Invalid guild PvE board');
+ const ids=new Set<string>();
+ return value.map((row:unknown)=>{
+  if(!guildPveRecord(row)||typeof row.id!=='string'||!row.id||ids.has(row.id)
+   ||(row.kind!=='weekly'&&row.kind!=='event')||typeof row.name!=='string'
+   ||!guildPveDate(row.startsAt)||!guildPveDate(row.endsAt)||!guildPveDate(row.claimEndsAt)
+   ||Date.parse(row.startsAt)>=Date.parse(row.endsAt)||Date.parse(row.endsAt)>Date.parse(row.claimEndsAt)
+   ||typeof row.eligible!=='boolean'||!raidRequiredNumbers.every(key=>guildPveNonnegative(row[key]))
+   ||!(Number(row.maxHp)>0)||!Array.isArray(row.claimed)||!row.claimed.every(n=>n===25||n===50||n===100)
+   ||!raidOptionalNumbers.every(key=>row[key]==null||guildPveNonnegative(row[key]))
+   ||!raidOptionalStrings.every(key=>row[key]==null||typeof row[key]==='string')
+   ||(row.nextAttemptResolvesAt!=null&&!guildPveDate(row.nextAttemptResolvesAt))
+   ||(row.eventCycleWeekly!=null&&typeof row.eventCycleWeekly!=='boolean')){
+   throw new Error('Invalid guild PvE encounter');
+  }
+  ids.add(row.id);
+  // SQL JSON objects may contain null for optional values; use the client contract's undefined.
+  const normalized={...row};
+  for(const key of [...raidOptionalNumbers,...raidOptionalStrings,'nextAttemptResolvesAt','eventCycleWeekly'])if(normalized[key]===null)delete normalized[key];
+  return normalized as unknown as GuildPveEncounter;
+ });
+}
+export function parseGuildPveTreasury(value:unknown):{gold:number;materials:Record<string,number>;guildXp:number}{
+ if(!guildPveRecord(value)||!guildPveNonnegative(value.gold)||!guildPveNonnegative(value.guildXp)
+  ||!guildPveRecord(value.materials)||!Object.values(value.materials).every(guildPveNonnegative)){
+  throw new Error('Invalid guild PvE treasury');
+ }
+ return {gold:value.gold,guildXp:value.guildXp,materials:value.materials as Record<string,number>};
+}

@@ -83,7 +83,7 @@ async function main(){
  assert.equal((await earlyRequest(starter,'early-starter-receipt',beforeStarterVersion)).status,200);
  assert.equal(commits,beforeEarly+1);
  assert.equal(state.account.starterCombatCompanionId,'UNIT_003');
- assert.equal(state.character!.equippedCombatCompanionId,'UNIT_003');
+ assert.equal(state.character!.equippedCombatCompanionId,undefined);
  assert.deepEqual(state.account.unlockedCombatCompanionIds,['UNIT_003']);
  assert.equal((await earlyRequest({type:'companion_starter',args:{id:'UNIT_001'}},'early-duplicate')).status,400);
  assert.equal((await earlyRequest({type:'companion_training'},'early-training-locked')).status,400);

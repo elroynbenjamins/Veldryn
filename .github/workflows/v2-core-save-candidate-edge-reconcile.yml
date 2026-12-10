@@ -2,10 +2,15 @@
 name: Veldryn 2.0 core/save candidate Edge reconciliation
 on:
   push:
-    branches: ['integration/v2-core-save-release-20261203','codex/2.0-ios-consolidation-20261203','integration/2-0-1-scouting-release-candidate']
+    branches: ['integration/v2-core-save-release-20261203','codex/2.0-ios-consolidation-20261203','integration/2-0-1-scouting-release-candidate','fix/novice-set-pouch-ownership-20261210']
     paths:
       - '.github/workflows/v2-core-save-candidate-edge-reconcile.yml'
       - 'apps/mobile/src/**'
+      - 'apps/mobile/tests/novice-sets.ts'
+      - 'apps/mobile/tests/starter-experience-pacing.ts'
+      - 'apps/mobile/tests/starter-progression-rehearsal-review.ts'
+      - 'apps/mobile/tests/set-bonuses.ts'
+      - 'tools/mobile-core-tests.json'
       - 'backend/online/**'
       - 'backend/src/**'
       - 'backend/package.json'
@@ -22,7 +27,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   rebuild:
-    if: github.ref == 'refs/heads/integration/v2-core-save-release-20261203' || github.ref == 'refs/heads/codex/2.0-ios-consolidation-20261203' || github.ref == 'refs/heads/integration/2-0-1-scouting-release-candidate'
+    if: github.ref == 'refs/heads/integration/v2-core-save-release-20261203' || github.ref == 'refs/heads/codex/2.0-ios-consolidation-20261203' || github.ref == 'refs/heads/integration/2-0-1-scouting-release-candidate' || github.ref == 'refs/heads/fix/novice-set-pouch-ownership-20261210'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -54,7 +59,7 @@ jobs:
           set -euo pipefail
           branch="$GITHUB_REF_NAME"
           case "$branch" in
-            integration/v2-core-save-release-20261203|codex/2.0-ios-consolidation-20261203|integration/2-0-1-scouting-release-candidate) ;;
+            integration/v2-core-save-release-20261203|codex/2.0-ios-consolidation-20261203|integration/2-0-1-scouting-release-candidate|fix/novice-set-pouch-ownership-20261210) ;;
             *) echo 'Not a permitted release candidate branch'; exit 1 ;;
           esac
           unexpected=$(git diff --name-only HEAD | grep -Ev '^backend/supabase/functions/(gameplay|coop)/index\.ts$' || true)
@@ -78,3 +83,9 @@ jobs:
           git push origin "HEAD:refs/heads/$branch"
           echo "Verified bundle-only commit $(git rev-parse HEAD); full release regression required on new SHA."
           echo 'Token-authored push may not trigger follow-up CI; validate exact new head separately.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate novice retirement and starter Forge on the generated candidate
+        if: github.ref == 'refs/heads/fix/novice-set-pouch-ownership-20261210'
+        working-directory: apps/mobile
+        run: |
+          pnpm typecheck
+          node ../../tools/run-mobile-core-tests.mjs --match gold-economy-costs --match equipment-crafting-source-v33 --match equipment-artwork-wiring-ui-contract --match equipment-forge-collection-ui-contract --match ui-density-hierarchy-contract --match novice-sets --match set-bonuses --match starter-experience-pacing --match starter-progression-rehearsal-review

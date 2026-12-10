@@ -14,7 +14,7 @@ export type LoadoutExtrasOptionsV2={faith:readonly {id:string;category:string;la
 export type LoadoutTreeV2=PassiveTreeUiV2&{loadoutSlot:LoadoutSlotV2};
 export type LoadoutSlotViewV2={slot:LoadoutSlotV2;allowed:boolean;name:string|null;skillCount:number;activationAllowed:boolean;tree:LoadoutTreeV2|null;gear?:LoadoutGearV2|null;skills?:LoadoutSkillsV2|null;extras?:LoadoutExtrasV2|null;extrasIssue?:string|null};
 export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[];gearOptions?:readonly LoadoutGearOptionV2[];skillOptions?:LoadoutSkillOptionsV2;extrasOptions?:LoadoutExtrasOptionsV2|null};
-export type LoadoutActionV2={action:'gear';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutGearV2}|{action:'skills';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutSkillsV2}|{action:'extras';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutExtrasV2}|{action:'activate';slot:LoadoutSlotV2;expectedRevision:number}|{action:'tree';slot:LoadoutSlotV2;expectedRevision:number;operation:PassiveTreeActionV2};
+export type LoadoutActionV2={action:'tree_route';slot:LoadoutSlotV2;expectedRevision:number;nodeIds:readonly string[]}|{action:'create';slot:LoadoutSlotV2;expectedRevision:number;name:string;skills:LoadoutSkillsV2;gear:LoadoutGearV2}|{action:'gear';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutGearV2}|{action:'skills';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutSkillsV2}|{action:'extras';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutExtrasV2}|{action:'activate';slot:LoadoutSlotV2;expectedRevision:number}|{action:'tree';slot:LoadoutSlotV2;expectedRevision:number;operation:PassiveTreeActionV2};
 export type LoadoutCommandV2={characterId:string;policyVersion:string;requestId:string;request:LoadoutActionV2};
 export type PendingLoadoutV2={accountId:string;command:LoadoutCommandV2};
 export type LoadoutReplyV2={ok:true;view:LoadoutViewV2;receiptRevision:number|null}|{ok:false;error:string;definitive:boolean};
@@ -25,9 +25,9 @@ export class ChoiceLoadoutRepositoryV2{
  private tail:Promise<unknown>=Promise.resolve();
  private refreshFlight:Promise<LoadoutViewV2>|null=null;
  readonly accountId:string;readonly characterId:string;readonly classId:string;readonly version:string;
- private readonly transport:LoadoutTransportV2;private readonly pending:DurablePendingStore<PendingLoadoutV2>;private readonly newId:()=>string;
- constructor(accountId:string,characterId:string,classId:string,version:string,transport:LoadoutTransportV2,pending:DurablePendingStore<PendingLoadoutV2>,newId:()=>string){
-  this.accountId=accountId;this.characterId=characterId;this.classId=classId;this.version=version;this.transport=transport;this.pending=pending;this.newId=newId;
+ private readonly transport:LoadoutTransportV2;private readonly pending:DurablePendingStore<PendingLoadoutV2>;private readonly newId:()=>string;private readonly onConfirmedWrite?:()=>Promise<void>;
+ constructor(accountId:string,characterId:string,classId:string,version:string,transport:LoadoutTransportV2,pending:DurablePendingStore<PendingLoadoutV2>,newId:()=>string,onConfirmedWrite?:()=>Promise<void>){
+  this.accountId=accountId;this.characterId=characterId;this.classId=classId;this.version=version;this.transport=transport;this.pending=pending;this.newId=newId;this.onConfirmedWrite=onConfirmedWrite;
  }
  private serial<T>(work:()=>Promise<T>){const next=this.tail.then(work);this.tail=next.then(()=>undefined,()=>undefined);return next;}
  private accept(reply:LoadoutReplyV2){
@@ -48,9 +48,16 @@ export class ChoiceLoadoutRepositoryV2{
  private async send(p:PendingLoadoutV2){
   try{const r=await this.transport.send(p.command);
    if(r.ok===true&&(r.receiptRevision!==p.command.request.expectedRevision+1||r.view.revision<r.receiptRevision))throw Error('loadout_client_receipt');
-   const v=this.accept(r);await this.pending.write(null);return v;
+   const v=this.accept(r);await this.pending.write(null);
+   // The choice transaction advances the separate gameplay CAS revision.
+   // Refresh only after a validated receipt (including recovery). A failed
+   // refresh must never turn a committed allocation into a failed write.
+   try{await this.onConfirmedWrite?.();}catch{/* Next gameplay read or CAS recovery reconciles the committed write. */}
+   return v;
   }catch(e){if(e instanceof Rejected&&e.definitive)await this.pending.write(null);throw e;}
  }
+ /** Read-only eligibility probe. Deliberately never replays durable writes. */
+ probeAvailability(){return this.serial(()=>this.read());}
  refresh(){
   // Session/character-local single flight; a mutation establishes a new read boundary.
   if(this.refreshFlight)return this.refreshFlight;
@@ -61,7 +68,7 @@ export class ChoiceLoadoutRepositoryV2{
   return task;
  }
  execute(request:LoadoutActionV2){
-  const captured:LoadoutActionV2=request.action==='tree'?{...request,operation:{...request.operation}}:request.action==='gear'?{...request,selected:{...request.selected}}:request.action==='skills'?{...request,selected:{...request.selected,activeSkills:request.selected.activeSkills.map(x=>({...x})),talentRanks:{...request.selected.talentRanks},signaturePassiveIds:[...request.selected.signaturePassiveIds]}}:request.action==='extras'?{...request,selected:{...request.selected,faith:{...request.selected.faith}}}:{...request};
+  const captured:LoadoutActionV2=request.action==='tree_route'?{...request,nodeIds:[...request.nodeIds]}:request.action==='create'?{...request,gear:{...request.gear},skills:{...request.skills,activeSkills:request.skills.activeSkills.map(x=>({...x})),talentRanks:{...request.skills.talentRanks},signaturePassiveIds:[...request.skills.signaturePassiveIds]}}:request.action==='tree'?{...request,operation:{...request.operation}}:request.action==='gear'?{...request,selected:{...request.selected}}:request.action==='skills'?{...request,selected:{...request.selected,activeSkills:request.selected.activeSkills.map(x=>({...x})),talentRanks:{...request.selected.talentRanks},signaturePassiveIds:[...request.selected.signaturePassiveIds]}}:request.action==='extras'?{...request,selected:{...request.selected,faith:{...request.selected.faith}}}:{...request};
   this.refreshFlight=null;
   return this.serial(async()=>{
    const p=await this.loadPending();
@@ -69,7 +76,7 @@ export class ChoiceLoadoutRepositoryV2{
    if(p){await this.send(p);throw Error('loadout_client_recovered_refresh');}
    const v=this.snapshot??await this.read(),s=v.slots.find(x=>x.slot===captured.slot);
    if(v.revision!==captured.expectedRevision)throw Error('loadout_client_stale_revision');
-   if(v.busy||!s?.allowed||!s.tree||captured.action==='gear'&&(!v.gearOptions||!s.gear)||captured.action==='skills'&&(!v.skillOptions||!s.skills)||captured.action==='extras'&&!v.extrasOptions||captured.action==='activate'&&!s.activationAllowed)throw Error('loadout_client_blocked');
+   if(v.busy||!s?.allowed||(captured.action==='create'?(s.name!==null||s.tree!==null||!v.skillOptions||!v.gearOptions):!s.tree)||captured.action==='gear'&&(!v.gearOptions||!s.gear)||captured.action==='skills'&&(!v.skillOptions||!s.skills)||captured.action==='extras'&&!v.extrasOptions||captured.action==='activate'&&!s.activationAllowed)throw Error('loadout_client_blocked');
    const requestId=this.newId();if(!/^[A-Za-z0-9_:-]{1,128}$/.test(requestId))throw Error('loadout_client_request_id');
    const next={accountId:this.accountId,command:{characterId:this.characterId,policyVersion:this.version,requestId,request:captured}};
    await this.pending.write(next);return this.send(next);

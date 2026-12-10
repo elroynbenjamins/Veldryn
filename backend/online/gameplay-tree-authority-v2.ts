@@ -1,0 +1,134 @@
+/** Trusted projection of the persisted single combat-slot Stat Tree.
+ * Shares the authored tree with the mobile display. No client command can
+ * provide nodes, effects, or an account/character identity for this path.
+ * Legacy gameplay keeps its existing simulator and reward transaction. */
+import {CLASSES} from '../../apps/mobile/src/content/classes';
+import {combinedClassCombatSkillProgress} from '../../apps/mobile/src/core/class-skills';
+import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2} from '../../apps/mobile/src/core/stat-tree-concept-v2';
+import {projectConfirmedTreeEffectsV2,type ConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
+import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from '../src/server/combat/skill-selection-contract';
+import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
+import {validateBuildV2} from '../src/server/combat/v2/build-contract';
+import {CLASS_NAMES_V2,serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
+import {launchPlayer} from '../src/server/combat/content/launch-combat';
+import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
+import {COMPACT_SKILL_VERSION_V2,assertCompactSkillsV2,type CompactSkillProfileV2,type CompactSkillV2,type CompactDotV2,type CompactModifierV2,type CompactSpendV2,type CompactSupportSkillV2,type CompactSupportEffectV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
+import type {TreeDamageChannelV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+
+export const GAMEPLAY_TREE_CAPS_V2:Readonly<Record<string,number>>=Object.freeze({"physicalDamageBps":1500,"critChanceBps":1000,"accuracyFlat":84,"evasionFlat":210,"hasteBps":1000,"defenseBps":1600,"maxHpBps":1800,"healingPowerBps":1800,"shieldStrengthBps":1500,"wardBps":600,"fireDamageBps":1500,"fireResistanceBps":1200,"iceDamageBps":1500,"iceResistanceBps":1200,"shadowDamageBps":1500,"shadowResistanceBps":1200,"arcaneDamageBps":1500,"arcaneResistanceBps":1200,"natureDamageBps":1500,"natureResistanceBps":1200,"attackFlat":100,"defenseFlat":200,"maxHpFlat":500,"healingPowerFlat":100,"damageReductionBps":800,"retaliationBps":1200,"critDamageBps":3000,"penetrationBps":2000});
+const fail=(reason:string):never=>{throw Error('choice_stats_'+reason);};
+const record=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
+export function compileGameplayTreeV2(classId:ClassId,level:number,nodes:readonly string[]):ConfirmedTreeEffectsV2{
+ if(!CLASSES.some(c=>c.id===classId)||!Number.isSafeInteger(level)||level<1||level>60||!Array.isArray(nodes)||nodes.length>statTreePointsV2(level))return fail('budget_or_class');
+ const tree=statTreeV2(classId);
+ if(new Set(nodes).size!==nodes.length||nodes.some(id=>typeof id!=='string'||!tree.byId.has(id)))return fail('node_identity');
+ if(statTreeSanitizeV2(tree,nodes,level).length!==nodes.length)return fail('disconnected_nodes');
+ const result:Record<string,number>=Object.create(null);
+ for(const {stat,amount} of statTreeTotalsV2(tree,nodes)){
+  if(!Object.hasOwn(GAMEPLAY_TREE_CAPS_V2,stat)||!Number.isSafeInteger(amount))return fail('invalid_stat');
+  result[stat]=Math.min(GAMEPLAY_TREE_CAPS_V2[stat],amount);
+ }
+ projectConfirmedTreeEffectsV2(result);
+ return Object.freeze(result);
+}
+/** Skill choices use character level (not combined class-skill XP). Validate
+ * the ID-only selection separately from equipment, whose live custody and
+ * stat projection remain owned by the existing gameplay equipment adapter. */
+export function compileGameplaySkillSelectionV2(classId:ClassId,level:number,raw:unknown):LoadoutSkillsV2{
+ const selected=parseLoadoutSkillsV2(raw);
+ if(!selected||!CLASSES.some(c=>c.id===classId)||!Number.isSafeInteger(level)||level<1||level>60)return fail('skill_selection');
+ const validation=validateBuildV2({classId,level,ownedInstanceIds:new Set()},{...selected,equipment:{}},serverBuildCatalogV2({},{}));
+ if(!validation.valid)return fail('skill_selection_'+validation.issues.map(x=>x.code).join(','));
+ return selected;
+}
+/** Compile from the canonical server catalog, not client-provided coefficients.
+ * Deliberately retain diagnostics for features the compact engine cannot yet
+ * execute. This is a disabled release candidate, not full Skills 2.0 parity. */
+export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:unknown):CompactSkillProfileV2{
+ const selected=compileGameplaySkillSelectionV2(classId,level,raw);
+ const baseline=launchPlayer(CLASS_NAMES_V2[classId],level);
+ const actor=compileServerSkillBuildV2(true,{actor:baseline,verified:{classId,level,ownedInstanceIds:new Set()},selected:{...selected,equipment:{}},ownedItemsById:{},setsById:{}},true);
+ const direct:CompactSkillV2[]=[],support:CompactSupportSkillV2[]=[],unresolved:string[]=[];
+ const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
+ for(const a of actor.abilities){
+  const enemyTargets=['current_target','all_enemies','random_enemy','interruptible_casting_enemy'];
+  const allyTargets=['self','lowest_hp_ally','lowest_hp_ally_with_dot','two_lowest_hp_allies','all_allies','threatened_ally'];
+  const resourceSpend:CompactSpendV2|undefined=a.combatV2?.spend?{spend:a.combatV2.spend,bonusPerStack:a.combatV2.bonusPerStack??.05}:undefined;
+  const taunt=a.effects.some(e=>e.kind==='taunt'&&enemyTargets.includes(e.target??a.target));
+  const interrupt=a.effects.some(e=>e.kind==='interrupt'&&enemyTargets.includes(e.target??a.target));
+  const interruptOnly=interrupt&&(a.aiCondition==='target_casting'||a.target==='interruptible_casting_enemy');
+  const eligible=(a.aiCondition===undefined||a.aiCondition==='always'||interruptOnly)&&enemyTargets.includes(a.target);
+  const damage=a.effects.flatMap(e=>e.kind==='damage'&&(!e.target||enemyTargets.includes(e.target))&&typeof e.coeff==='number'&&e.coeff>0&&channels.has(e.damageType??'physical')?[{coeff:e.coeff,channel:(e.damageType??'physical') as TreeDamageChannelV2}]:[]);
+  const dots:CompactDotV2[]=a.effects.flatMap(e=>e.kind==='dot'&&(!e.target||enemyTargets.includes(e.target))&&typeof e.coeff==='number'&&e.coeff>0&&channels.has(e.damageType??'physical')?[{coeff:e.coeff,channel:(e.damageType??'physical') as TreeDamageChannelV2,durationMs:e.durationMs??3000,tickMs:e.tickMs??1000}]:[]);
+  const condition=a.aiCondition===undefined||a.aiCondition==='always'?'always':a.aiCondition==='self_below_50'||a.aiCondition==='ally_below_50'||a.aiCondition==='ally_below_50_or_dot'?'below50':a.aiCondition==='ally_below_80'?'below80':a.aiCondition==='ally_below_80_or_targeted'?'threatened':undefined;
+  const modifiers:CompactModifierV2[]=a.effects.flatMap(e=>{
+   const target=e.target??a.target,subject=allyTargets.includes(target)?'self':enemyTargets.includes(target)?'enemy':undefined;
+   if((e.kind!=='buff'&&e.kind!=='debuff')||!subject||e.tag!=='damage_done'&&e.tag!=='damage_taken'||typeof e.value!=='number'||typeof e.durationMs!=='number')return [];
+   return [{subject,tag:e.tag,value:e.value,durationMs:e.durationMs}];
+  });
+  const effects:CompactSupportEffectV2[]=a.effects.flatMap(e=>{
+   if((e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||!allyTargets.includes(e.target??a.target)||typeof e.coeff!=='number'||e.coeff<=0)return [];
+   const belowHpPct=e.kind==='heal'?e.healBelowHpPct:e.shieldBelowHpPct,bonus=e.kind==='heal'?e.healBonus:e.shieldBonus;
+   return [{kind:e.kind,coeff:e.coeff,...(e.kind==='hot'?{durationMs:e.durationMs??3000,tickMs:e.tickMs??1000}:{}),...(belowHpPct===undefined?{}:{belowHpPct}),...(bonus===undefined?{}:{bonus})}];
+  });
+  const directEligible=eligible&&(damage.length>0||dots.length>0||interrupt||modifiers.length>0)||condition==='always'&&modifiers.length>0&&!effects.length;
+  const supportEligible=!directEligible&&condition!==undefined&&effects.length>0&&!a.effects.some(e=>e.kind==='damage'||e.kind==='dot');
+  if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,damage,...(dots.length?{dots}:{}),...(modifiers.length?{modifiers}:{}),...(interrupt?{interrupt:true as const}:{}),...(interruptOnly?{interruptOnly:true as const}:{}),...(taunt?{taunt:true as const}:{}),...(resourceSpend?{resourceSpend}:{})});
+  if(supportEligible)support.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,condition:condition!,effects,...(resourceSpend?{resourceSpend}:{})});
+  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!(e.kind==='interrupt'&&interrupt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken')&&modifiers.some(m=>m.tag===e.tag&&m.value===e.value&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.executeBonus||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct)||a.combatV2||a.castTimeMs>0||a.aiCondition==='ally_below_50_or_dot')unresolved.push(a.id);
+ }
+ // Permanent specialization and rank modifiers are derived once from the
+ // canonical compiler; the compact stat model has probability-based ratings.
+ const b=baseline.stats,s=actor.stats;
+ const statBonus={hp:s.maxHp/b.maxHp-1,attack:s.attackPower/b.attackPower-1,defense:s.defense/b.defense-1,healing:s.healingPower/b.healingPower-1,accuracy:(s.accuracy-b.accuracy)/1400,speed:s.haste-b.haste+(s.evasion-b.evasion)/1400,critChance:s.critChance-b.critChance,critMultiplier:s.critMultiplier-b.critMultiplier};
+ // Explicitly record the remaining split-lane hunt limitation rather than
+ // pretending mixed incoming/outgoing class resources already have parity.
+ const resource=actor.combatV2!.resource;
+ if(['guard','dread','fury'].includes(resource))unresolved.push('hunt_mixed_resource_lane');
+ if(resource==='rhythm')unresolved.push('hunt_evade_resource_trigger');
+ if(['barrier','radiance','resonance'].includes(resource)&&direct.some(a=>a.resourceSpend))unresolved.push('hunt_support_resource_offensive_spend');
+ if(['focus','threads','rhythm'].includes(resource)&&support.some(a=>a.resourceSpend))unresolved.push('hunt_offense_resource_support_spend');
+ if(Object.keys(selected.talentRanks).length)unresolved.push('talent_runtime');
+ if(selected.capstoneId)unresolved.push('capstone_runtime');
+ return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
+}
+type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
+export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameState,version:number,includeSkills=false){
+ const c=state.character;
+ if(!c)return undefined;
+ if(!Number.isSafeInteger(version)||version<1||state.account.longTermAccountScopeId!==accountId)return fail('scope');
+ const row=await rpc<unknown>('read_gameplay_tree_server_v2',{p_account_id:accountId,p_character_id:c.id,p_expected_version:version});
+ if(!record(row)||row.accountId!==accountId||row.characterId!==c.id||row.gameRevision!==version)return fail('read_scope');
+ if(row.buildRevision===null&&row.nodes===null&&row.policyVersion===null)return undefined;
+ if(!Number.isSafeInteger(row.buildRevision)||Number(row.buildRevision)<1||row.classId!==c.classId||row.policyVersion!==CONSTELLATION_POLICY_VERSION_V2)return fail('read_build');
+ // A legitimately empty combat slot has no effects. An unsupported selected
+ // slot or corrupt tree still fails closed rather than pretending it is empty.
+ if(row.nodes===null&&row.slotEmpty===true)return undefined;
+ if(!Array.isArray(row.nodes)||row.slotEmpty===true)return fail('read_build');
+ let skills:LoadoutSkillsV2|undefined;
+ if(includeSkills){
+  // Skill unlock authority is the relational character level, and the
+  // combat snapshot uses the XP-derived level. Require them to agree.
+  // Do not silently rebase one side of the validated selection.
+  if(!Object.hasOwn(row,'skills')||!Number.isSafeInteger(row.characterLevel)||row.characterLevel!==c.level)return fail('skill_read_scope');
+  if(!Number.isSafeInteger(c.xp)||c.xp<0||characterLevelFromXp(c.xp)!==c.level)return fail('skill_character_level_mismatch');
+  if(row.skills!==null)skills=compileGameplaySkillSelectionV2(c.classId,c.level,row.skills);
+ }
+ return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes),...(skills?{skills}: {})};
+}
+
+/** New encounter reservations freeze current stats. Unlike offline claims,
+ * no elapsed legacy activity interval is reinterpreted here. */
+export function encounterTreeAuthorityActiveV2(services:{statTreeAuthorityFromMs?:number},serverNow=Date.now()){
+ const from=services.statTreeAuthorityFromMs;
+ return Number.isSafeInteger(from)&&from!>0&&Number.isFinite(serverNow)&&serverNow>=from!;
+}
+export async function readEncounterTreeV2(services:{rpc:Rpc;statTreeAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow=Date.now(),includeSkills=false){
+ if(!encounterTreeAuthorityActiveV2(services,serverNow))return undefined;
+ // Only server-loaded state is accepted by callers. Older saves can lack
+ // the redundant account marker; the SQL checks the actual relational owner.
+ if(state.account.longTermAccountScopeId&&state.account.longTermAccountScopeId!==accountId)return fail('scope');
+ const scoped={...state,account:{...state.account,longTermAccountScopeId:accountId}};
+ return readGameplayTreeV2(services.rpc,accountId,scoped,version,includeSkills);
+}

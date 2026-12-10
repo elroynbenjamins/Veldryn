@@ -55,7 +55,7 @@ function publicDispatch(s:ScoutingTransactionState,accountId:string,characterId:
  return {requestId,assignmentId:assignment.assignmentId,endsAt:Date.parse(assignment.endsAt),companionIds:assignment.companionIds,explorationXp:assignment.explorationXp,status:assignment.status==='claimed'?'claimed':'active',idempotentReplay:existing,assignment,snapshot};
 }
 export class ScoutingSettlementTransactionReview{
- constructor(private readonly store:ScoutingTransactionStore,private readonly enabled=false,private readonly seed=()=>randomBytes(32).toString('hex')){}
+ constructor(private readonly store:ScoutingTransactionStore,private readonly enabled=false,private readonly seed=()=>randomBytes(32).toString('hex'),private readonly companionOnly=false){}
  snapshot(accountId:string,characterId:string){
   if(!this.enabled)throw Error('SCOUTING_UNAVAILABLE');
   return this.store.transact(accountId,(s,now)=>({state:s,value:projectScoutingTransactionReview(s,accountId,characterId,now)}));
@@ -67,6 +67,8 @@ export class ScoutingSettlementTransactionReview{
    own(s,accountId,characterId,now);
    if(cancelled(s,'dispatch',requestId))throw Error('scouting_request_cancelled');
    const existing=s.ledger.training.some(r=>r.requestId===requestId)||allCamps(s.ledger).some(r=>r.requestId===requestId);
+   // Preserve committed guide receipts and nonce reconciliation; reject only new guide dispatches.
+   if(this.companionOnly&&!existing&&command.companionIds.length===0)throw Error('companion_required');
    if(command.kind==='camp'){
     const r=dispatchCampOrSpecial(s,accountId,characterId,command,requestId,now,this.seed);
     const next={...s,ledger:r.ledger};

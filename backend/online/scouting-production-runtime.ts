@@ -17,7 +17,7 @@ export async function scoutingProductionAvailable(pool:ScoutingPgPool):Promise<b
 }
 export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
  const db=createScoutingHostedDatabaseCandidate(input.pool,'production');
- const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true);
+ const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true,undefined,true);
  // The server-authenticated identity binds every SQL transaction. No client
  // account selector, service-role credentials or staging role may enter it.
  const migrate=async(accountId:string)=>{

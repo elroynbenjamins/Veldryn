@@ -6,6 +6,9 @@ on:
       - 'apps/mobile/src/core/guild-pve-encounters.ts'
       - 'apps/mobile/src/components/OnlineGuildPve.tsx'
       - 'apps/mobile/src/components/GuildRaidEncounter.tsx'
+      - 'apps/mobile/src/components/GuildRaidTheater.tsx'
+      - 'apps/mobile/src/online/social.ts'
+      - 'apps/mobile/tests/guild-pve-combat-visuals.cjs'
       - 'apps/mobile/tests/guild-pve-encounters.ts'
       - 'apps/mobile/tests/guild-raid-tabs-ui.cjs'
       - 'apps/mobile/tests/guild-boss-artwork.cjs'
@@ -18,6 +21,9 @@ on:
       - 'apps/mobile/src/core/guild-pve-encounters.ts'
       - 'apps/mobile/src/components/OnlineGuildPve.tsx'
       - 'apps/mobile/src/components/GuildRaidEncounter.tsx'
+      - 'apps/mobile/src/components/GuildRaidTheater.tsx'
+      - 'apps/mobile/src/online/social.ts'
+      - 'apps/mobile/tests/guild-pve-combat-visuals.cjs'
       - 'apps/mobile/tests/guild-pve-encounters.ts'
       - 'apps/mobile/tests/guild-raid-tabs-ui.cjs'
       - 'apps/mobile/tests/guild-boss-artwork.cjs'
@@ -50,3 +56,5 @@ jobs:
         run: node tests/guild-raid-tabs-ui.cjs
       - name: Validate dedicated Guild Boss WebPs and stage/theater mapping
         run: node tests/guild-boss-artwork.cjs
+      - name: Verify raid session and settlement recovery contracts
+        run: node tests/guild-pve-combat-visuals.cjs

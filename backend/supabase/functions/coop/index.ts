@@ -45392,6 +45392,52 @@ function treeSpeedDeltaV2(existing, increment) {
   return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
 }
 
+// ../apps/mobile/src/core/class-resource-policy-v2.ts
+var RESOURCE_BY_CLASS_V2 = {
+  IRONWARDEN: "guard",
+  BASTION: "barrier",
+  DREADGUARD: "dread",
+  WAYFINDER: "focus",
+  RAVAGER: "fury",
+  HEXWEAVER: "threads",
+  KNIFE_DANCER: "rhythm",
+  DAWNKEEPER: "radiance",
+  STONECALLER: "resonance"
+};
+
+// ../apps/mobile/src/core/compact-skill-runtime-v2.ts
+var VERSION = "compact-direct-skills-v2-20261210";
+var channels = /* @__PURE__ */ new Set(["physical", "fire", "ice", "shadow", "arcane", "nature"]);
+var validTiming = (duration, tick) => typeof duration === "number" && Number.isSafeInteger(duration) && duration >= 500 && duration <= 6e4 && typeof tick === "number" && Number.isSafeInteger(tick) && tick >= 500 && tick <= duration && Math.floor(duration / tick) <= 60;
+var validSpend = (s2) => s2 === void 0 || !!s2 && (s2.spend === "all" || Number.isSafeInteger(s2.spend) && s2.spend >= 1 && s2.spend <= 5) && Number.isFinite(s2.bonusPerStack) && s2.bonusPerStack >= 0 && s2.bonusPerStack <= 0.12;
+var safeId = (v) => typeof v === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(v) && !["constructor", "prototype", "__proto__"].includes(v);
+function assertCompactSkillsV2(profile, classId) {
+  if (!profile || profile.version !== VERSION || profile.classId !== classId || !Array.isArray(profile.direct) || profile.direct.length > 3 || !Array.isArray(profile.selectedIds) || profile.selectedIds.length > 3 || new Set(profile.selectedIds).size !== profile.selectedIds.length || !profile.selectedIds.every(safeId) || !Array.isArray(profile.unresolved) || profile.unresolved.length > 32 || !profile.unresolved.every((x) => typeof x === "string" && x.length <= 160)) throw Error("invalid_compact_skill_profile");
+  if (profile.resource !== void 0 && profile.resource !== RESOURCE_BY_CLASS_V2[profile.classId]) throw Error("invalid_compact_resource");
+  if (profile.statBonus !== void 0) {
+    const b = profile.statBonus;
+    const bounded = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
+    if (!bounded(b.hp, -0.100001, 0.150001) || !bounded(b.attack, -0.100001, 0.150001) || !bounded(b.defense, -0.100001, 0.200001) || !bounded(b.healing, -0.100001, 0.150001) || !bounded(b.accuracy, -200 / 1400, 200 / 1400) || !bounded(b.speed, -0.5, 0.5) || !bounded(b.critChance, -0.75, 0.75) || !bounded(b.critMultiplier, -2, 2)) throw Error("invalid_compact_stat_bonus");
+  }
+  if (new Set(profile.direct.map((x) => x.id)).size !== profile.direct.length) throw Error("invalid_compact_skill_profile");
+  for (const s2 of profile.direct) {
+    if (!safeId(s2.id) || !profile.selectedIds.includes(s2.id) || typeof s2.name !== "string" || s2.name.length > 100 || !Number.isSafeInteger(s2.cooldownMs) || s2.cooldownMs < 1200 || s2.cooldownMs > 6e4 || !Number.isFinite(s2.priority) || !Array.isArray(s2.damage) || !s2.damage.length && !s2.dots?.length && !s2.modifiers?.length && !s2.interrupt || s2.damage.length > 8 || s2.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel))) throw Error("invalid_compact_skill_profile");
+    if (!validSpend(s2.resourceSpend) || s2.resourceSpend && !profile.resource || s2.taunt !== void 0 && s2.taunt !== true) throw Error("invalid_compact_resource_spend");
+    if (s2.interrupt !== void 0 && s2.interrupt !== true || s2.interruptOnly !== void 0 && (s2.interruptOnly !== true || s2.interrupt !== true)) throw Error("invalid_compact_interrupt");
+    if (s2.modifiers !== void 0 && (!Array.isArray(s2.modifiers) || s2.modifiers.length > 8 || s2.modifiers.some((e) => !["self", "enemy"].includes(e.subject) || !["damage_done", "damage_taken"].includes(e.tag) || !Number.isFinite(e.value) || Math.abs(e.value) > 0.5 || !Number.isSafeInteger(e.durationMs) || e.durationMs < 500 || e.durationMs > 6e4))) throw Error("invalid_compact_modifier");
+    if (s2.dots !== void 0 && (!Array.isArray(s2.dots) || s2.dots.length > 8 || s2.dots.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel) || !validTiming(e.durationMs, e.tickMs)))) throw Error("invalid_compact_dot");
+  }
+  if (profile.timedSupport !== void 0 && profile.timedSupport !== true) throw Error("invalid_compact_support_profile");
+  if (profile.support !== void 0) {
+    if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s2) => s2.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
+    for (const s2 of profile.support) {
+      if (!validSpend(s2.resourceSpend) || s2.resourceSpend && !profile.resource) throw Error("invalid_compact_resource_spend");
+      if (!safeId(s2.id) || !profile.selectedIds.includes(s2.id) || typeof s2.name !== "string" || s2.name.length > 100 || !Number.isSafeInteger(s2.cooldownMs) || s2.cooldownMs < 1200 || s2.cooldownMs > 6e4 || !Number.isFinite(s2.priority) || !["always", "below50", "below80", "threatened"].includes(s2.condition) || !Array.isArray(s2.effects) || !s2.effects.length || s2.effects.length > 8 || s2.effects.some((e) => !["heal", "shield", "hot"].includes(e.kind) || e.kind === "hot" && (!profile.timedSupport || !validTiming(e.durationMs, e.tickMs)) || !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || e.belowHpPct !== void 0 && (!Number.isFinite(e.belowHpPct) || e.belowHpPct < 0 || e.belowHpPct > 0.75) || e.bonus !== void 0 && (!Number.isFinite(e.bonus) || e.bonus < 0 || e.bonus > 0.4))) throw Error("invalid_compact_support_profile");
+    }
+  }
+  return profile;
+}
+
 // ../apps/mobile/src/content/frostfall-christmas-sale.ts
 var FROSTFALL_CHRISTMAS_SALE_START_MS = Date.parse("2026-12-25T00:00:00Z");
 var FROSTFALL_CHRISTMAS_SALE_END_MS = Date.parse("2026-12-29T00:00:00Z");
@@ -50926,8 +50972,8 @@ var SAND_TYRANT_ENCOUNTER = {
   pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.18, STONECALLER: 2.523 },
   resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.357, STONECALLER: 1.3453 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
-  heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
-  collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
+  heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900, interruptible: true },
+  collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250, damageChannel: "fire" },
   text: {
     start: "The Sand Tyrant rises from the dunes.",
     phase2Id: "CROWN_OF_PILLARS",
@@ -50995,7 +51041,7 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
     settings: { ...state.settings, seenItemIds: [.../* @__PURE__ */ new Set([...state.settings.seenItemIds ?? [], "TRAVEL_RATION"])] }
   };
 }
-function effectiveStats(state, confirmedTree) {
+function effectiveStats(state, confirmedTree, compactProfile) {
   if (confirmedTree !== void 0) {
     projectConfirmedTreeEffectsV2(confirmedTree);
     if (Object.values(confirmedTree).every((value) => value === 0)) confirmedTree = void 0;
@@ -51045,7 +51091,13 @@ function effectiveStats(state, confirmedTree) {
     attack = Math.max(0, attack + tree.attack);
     defense = Math.max(0, (defense + tree.defense) * tree.defenseMultiplier);
   }
-  const treeSpeed = confirmedTree ? treeSpeedDeltaV2(setStats.haste + mastery.haste, tree.nominalSpeed) : 0;
+  const skillBonus = compactProfile ? assertCompactSkillsV2(compactProfile, c.classId).statBonus : void 0;
+  if (skillBonus) {
+    hp = Math.max(1, Math.ceil(hp * (1 + skillBonus.hp)));
+    attack = Math.max(0, attack * (1 + skillBonus.attack));
+    defense = Math.max(0, defense * (1 + skillBonus.defense));
+  }
+  const treeSpeed = confirmedTree || skillBonus ? treeSpeedDeltaV2(setStats.haste + mastery.haste, tree.nominalSpeed + (skillBonus?.speed ?? 0)) : 0;
   const role2 = CLASSES.find((def) => def.id === c.classId)?.role, baseCritChance = role2 === "Damage" ? 0.1 : 0.05, baseEvasion = role2 === "Damage" ? 0.07 : 0.04;
   const basePower = Math.round(classScaledPower(c.classId, attack, defense, hp) + legacyCharacterLevelFromXp(c.xp) * 2.5);
   return {
@@ -51055,10 +51107,10 @@ function effectiveStats(state, confirmedTree) {
     power: Math.round(basePower * (1 + setStats.power)),
     // Attack-scale throughput: equals Attack for Damage/Support classes.
     offense: classScaledOffense(c.classId, attack, defense, hp),
-    critChance: confirmedTree ? Math.max(0, Math.min(0.75, baseCritChance + setStats.critRate + tree.critChance)) : Math.min(0.75, baseCritChance + setStats.critRate),
-    critMultiplier: confirmedTree ? Math.max(1, 1.5 + setStats.critDamage + tree.critDamage) : 1.5 + setStats.critDamage,
-    accuracy: confirmedTree ? Math.max(0, Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy + tree.accuracy)) : Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
-    evasion: confirmedTree ? Math.max(0, Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion + treeSpeed * 0.25)) : Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion),
+    critChance: confirmedTree || skillBonus ? Math.max(0, Math.min(0.75, baseCritChance + setStats.critRate + tree.critChance + (skillBonus?.critChance ?? 0))) : Math.min(0.75, baseCritChance + setStats.critRate),
+    critMultiplier: confirmedTree || skillBonus ? Math.max(1, Math.min(3, 1.5 + setStats.critDamage + tree.critDamage + (skillBonus?.critMultiplier ?? 0))) : 1.5 + setStats.critDamage,
+    accuracy: confirmedTree || skillBonus ? Math.max(0, Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy + tree.accuracy + (skillBonus?.accuracy ?? 0))) : Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
+    evasion: confirmedTree || skillBonus ? Math.max(0, Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion + treeSpeed * 0.25)) : Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion),
     haste: 0.05 + setStats.haste + mastery.haste + treeSpeed,
     armor: setStats.armor,
     // Stack equipment and class wards multiplicatively.
@@ -51066,7 +51118,7 @@ function effectiveStats(state, confirmedTree) {
     tenacity: setStats.tenacity,
     potency: setStats.potency + mastery.potency,
     penetration: confirmedTree ? Math.max(0, Math.min(1, setStats.penetration + mastery.penetration + tree.penetration)) : setStats.penetration + mastery.penetration,
-    classHealing: mastery.classHealing * (1 + (confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower)),
+    classHealing: mastery.classHealing * (1 + (skillBonus?.healing ?? 0)) * (1 + (confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower)),
     abilityDamage: confirmedTree ? Math.max(0, Math.min(0.5, setStats.abilityDamage + tree.abilityPower)) : setStats.abilityDamage,
     healingPower: confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower
   };
@@ -53663,6 +53715,12 @@ var TREES = {
     P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyFlat", "damageReductionBps"], "defenseFlat")
   ] }
 };
+
+// online/gameplay-tree-authority-v2.ts
+init_progression();
+
+// live-edge-v2-disabled:legacy-blocked-skill-catalog
+var CLASS_NAMES_V2 = Object.freeze({});
 
 // online/gameplay-tree-authority-v2.ts
 var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1500, "critChanceBps": 1e3, "accuracyFlat": 84, "evasionFlat": 210, "hasteBps": 1e3, "defenseBps": 1600, "maxHpBps": 1800, "healingPowerBps": 1800, "shieldStrengthBps": 1500, "wardBps": 600, "fireDamageBps": 1500, "fireResistanceBps": 1200, "iceDamageBps": 1500, "iceResistanceBps": 1200, "shadowDamageBps": 1500, "shadowResistanceBps": 1200, "arcaneDamageBps": 1500, "arcaneResistanceBps": 1200, "natureDamageBps": 1500, "natureResistanceBps": 1200, "attackFlat": 100, "defenseFlat": 200, "maxHpFlat": 500, "healingPowerFlat": 100, "damageReductionBps": 800, "retaliationBps": 1200, "critDamageBps": 3e3, "penetrationBps": 2e3 });

@@ -145,20 +145,27 @@ equal(treeRetaliationDamageV2({...retaliationInput,history:[{atMs:999,amount:ful
 equal(treeRetaliationDamageV2({...retaliationInput,atMs:6000,history:[{atMs:1000,amount:fullBudget}]}),firstRetaliation,'budget reopens after five seconds');
 const retaliationContext={...soloContext,projection:{...soloContext.projection,effects:{maxHpFlat:500,retaliationBps:1200}}};
 const durableHunt=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',retaliationContext);
-// Deliberately use a long encounter to exercise an actual incoming hit before
-// the kill. The fixture starts from a real frozen allocation and empty history.
-const longHunt={...durableHunt,character:{...durableHunt.character!,currentHp:effectiveStats(durableHunt,retaliationContext.projection.effects).hp},activity:{...durableHunt.activity!,targetId:'FOREST_TROLL'}};
+// Synthetic undergeared high-pressure encounter: bypass navigation only in
+// this fixture, reset enemy HP and retain the genuine server-frozen tree.
+// First establish an actual surviving enemy HP-loss event on the matched
+// no-retaliation control; never pass just because a counter event appears.
+const target=MONSTERS.find(m=>m.id==='FALLEN_SENTINEL')!;
+const bareHunt={...durableHunt,character:{...durableHunt.character!,equipment:{}},activity:{...durableHunt.activity!,targetId:target.id,combatEnemyHp:target.hp,progressFraction:0}};
+const longHunt={...bareHunt,character:{...bareHunt.character,currentHp:effectiveStats(bareHunt,retaliationContext.projection.effects).hp}};
 const noRetaliation={...longHunt,activity:{...longHunt.activity,soloHuntTreeV2:{...longHunt.activity.soloHuntTreeV2!,effects:{maxHpFlat:500}}}};
 let procAt=0;
-for(let at=1250;at<=30000;at+=250){
- const frame=activeCombatHitProjection(longHunt,at);
- if(frame?.lastSkillEffects?.some(e=>e.name==='Damage Retaliation')){
+for(let at=1250;at<=120000;at+=250){
+ const control=activeCombatHitProjection(noRetaliation,at)!;
+ if(control.lastHit?.actor==='enemy'&&control.lastHit.damage>0&&control.playerHp>1&&control.enemyHp>0){
   procAt=at;
-  ok(frame.enemyHp<=activeCombatHitProjection(noRetaliation,at)!.enemyHp,'real retaliation removes enemy HP');
+  const frame=activeCombatHitProjection(longHunt,at)!;
+  ok(frame.lastSkillEffects.some(e=>e.name==='Damage Retaliation'&&(e.amount??0)>0),'real surviving enemy HP loss triggers retaliation');
+  ok(frame.enemyHp<control.enemyHp,'real retaliation removes additional enemy HP');
   break;
  }
+ if(control.stoppedReason)break;
 }
-ok(procAt>0,'long encounter produces actual retaliation feedback');
+ok(procAt>0,'fixture must contain a surviving damaging enemy swing');
 const partialRetaliation=claimActivity(longHunt,procAt);
 equal(partialRetaliation.reward.kills,0,'partial retaliation must not award an unfinished encounter');
 ok((partialRetaliation.state.activity?.soloHuntRetaliationV2?.length??0)>0,'partial claim persists rolling retaliation budget');

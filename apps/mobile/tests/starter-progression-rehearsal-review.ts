@@ -37,6 +37,7 @@ for(const c of CLASSES){
  s=startGathering(s,'GREENFIELDS_COPPER_OUTCROP',start+15*minute);
  s=claimActivity(s,start+25*minute).state;
  s=stopActivity(s,start+25*minute);
+ if(s.quests.find(row=>row.questId==='QST_002')?.status==='complete')s=claimQuest(s,'QST_002',start+25*minute);
  s=startGathering(s,'GREENWOOD_TREE',start+25*minute);
  s=claimActivity(s,start+35*minute).state;
  s=stopActivity(s,start+35*minute);
@@ -67,6 +68,7 @@ for(const c of CLASSES){
   equipped=Object.values(s.character!.equipment).includes(first!.output.itemId);
   assert.ok(equipped,c.id+' crafted Equipment 2.0 armor could not be equipped');
  }
+ assert.ok(equipped,c.id+' did not complete starter armor with earned quest rewards and materials: '+availability.reason);
  reports.push({classId:c.id,role:c.role,kills:hunt.reward.kills,foodConsumed:hunt.reward.foodConsumed??0,stoppedReason:hunt.reward.stoppedReason??null,huntQuestStatus,goldBeforeUpgrade:goldBefore,recipe,recipeReady:availability.ready,reason:availability.reason,inputs:availability.inputs,equipped});
 }
 assert.equal(reports.length,9,'all classes must be represented');

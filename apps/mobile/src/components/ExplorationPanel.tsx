@@ -1,4 +1,5 @@
-import {explorationSkillView} from '../core/account-exploration-progress';
+import {accountExplorationProgress,explorationSkillView} from '../core/account-exploration-progress';
+import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import React,{useMemo,useState} from 'react';
@@ -21,6 +22,7 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),c=state.character;
  const [showOtherRegions,setShowOtherRegions]=useState(false);
  if(!c)return null;
+ if(accountExplorationProgress(state))return <Panel><Text style={s.body}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text></Panel>;
  const regionId=currentRegionId(state),region=WORLD_ZONES.find(item=>item.id===regionId);
  const exploration=explorationSkillView(state).level;
  const currentRoutes=EXPLORATION_ROUTES.filter(route=>route.zoneId===regionId);

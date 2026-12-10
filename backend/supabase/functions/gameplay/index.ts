@@ -47401,7 +47401,8 @@ function chooseStarterCombatCompanion(state, id2, nowMs = Date.now(), earlyStart
   const choice = starterCombatCompanionChoices(clean2).find((def) => def.id === id2);
   if (!choice) throw new Error("Choose an available starter companion.");
   const unlocked = unlockCombatCompanion(clean2, choice.id, nowMs);
-  return { ...unlocked, character: { ...unlocked.character, equippedCombatCompanionId: choice.id }, account: { ...unlocked.account, starterCombatCompanionId: choice.id } };
+  const character = earlyStarterChoice && !claimedQuest(clean2, "QST_005") ? unlocked.character : { ...unlocked.character, equippedCombatCompanionId: choice.id };
+  return { ...unlocked, character, account: { ...unlocked.account, starterCombatCompanionId: choice.id } };
 }
 function reconcileCombatCompanionUnlocks(state, nowMs = Date.now()) {
   let next = sanitizeCombatCompanionState(state);

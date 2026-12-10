@@ -1,12 +1,12 @@
 import {useState} from 'react';
-import {Image,Pressable,StyleSheet,Text} from 'react-native';
+import {Image,Pressable,StyleSheet,Text,type StyleProp,type ViewStyle} from 'react-native';
 import {typography} from '../theme/theme';
 
-export function DiscordButton({label,onPress}:{label:string;onPress:()=>void}){
+export function DiscordButton({label,onPress,style}:{label:string;onPress:()=>void;style?:StyleProp<ViewStyle>}){
   const [focused,setFocused]=useState(false);
   return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress}
     onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
-    style={({pressed})=>[s.button,pressed&&s.pressed,focused&&s.focused]}>
+    style={({pressed})=>[s.button,style,pressed&&s.pressed,focused&&s.focused]}>
     <Image source={require('../../assets/brands/discord-symbol-white.webp')} accessible={false} resizeMode="contain" style={s.logo}/>
     <Text style={s.label}>{label}</Text>
   </Pressable>;

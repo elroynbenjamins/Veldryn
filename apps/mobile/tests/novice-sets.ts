@@ -85,7 +85,7 @@ for(const set of NOVICE_SETS){
  // instance IDs and leave stale equipped IDs on the new novice set.
 {
  const classId='RAVAGER' as const,set=noviceSetForTest();
- const initial=createCharacter(newGame(1000),classId,'Exact gear regression');
+ const initial=createCharacter(newGame(1000),classId,'Exact Gear Test');
  const weapon=EQ2_GEAR_ITEMS.find(item=>item.id==='EQ2_WEAPON_T1_RAVAGER')!;
  const boots=EQ2_GEAR_ITEMS.find(item=>item.id==='EQ2_LAUNCH_T1_BREAKERFORGE_BOOTS')!;
  const copies=[weapon,boots].map((item,i)=>draftCraftedGearInstance({itemId:item.id,ownerCharacterId:initial.character!.id,jobId:'novice-swap-'+i,createdAtMs:1000+i,roll:0.45}));

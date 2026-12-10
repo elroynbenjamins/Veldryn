@@ -1,3 +1,5 @@
+import {sharedOffhandCandidateById,sharedOffhandBaseStats} from '../content/equipment-v2-shared-offhand-contract';
+import {sharedOffhandBonusConfig,equipmentBonusRange} from './equipment-bonus-rolls';
 import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
 import {EQUIPMENT_V2_PIECES,EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../content/equipment-v2-catalog';
@@ -59,6 +61,7 @@ const catalogueWeaponHands=new Map([
  ] as const)),
 ]);
 export function workshopProfileV2(piece:Pick<LaunchPreviewPieceV2,'id'|'slot'|'role'>):EquipmentV2Profile{
+ const shared=sharedOffhandCandidateById(piece.id);if(shared)return shared.profile;
  const allowed=EQUIPMENT_V2_PROFILES[piece.slot],known=catalogueProfiles.get(piece.id);
  if(known&&allowed.includes(known))return known;
  return ROLE_PROFILE_ORDER[piece.role].find(p=>allowed.includes(p))??allowed[0];
@@ -133,6 +136,7 @@ export function workshopPieceV2(pieceId:string,classId?:ClassId,allClasses=false
 
 /** Common base roll at the given quality. */
 export function workshopStatsV2(piece:Pick<WorkshopPieceV2,'id'|'tier'|'slot'|'profile'>&{rare?:boolean},quality:number):EquipmentV2BaseStats{
+ const shared=sharedOffhandCandidateById(piece.id);if(shared)return sharedOffhandBaseStats(shared.tier,shared.profile,quality);
  const hands=piece.slot==='weapon'?catalogueWeaponHands.get(piece.id):undefined;
  const handBudget=hands&&hands!=='one'
   ?(EQUIPMENT_V2_T1_SLOT_BUDGET.weapon+EQUIPMENT_V2_T1_SLOT_BUDGET.offhand)
@@ -187,6 +191,11 @@ const SIMPLIFIED_AFFIX_LABEL_V2:Readonly<Record<EquipmentV2Affix,string|null>>={
  critRate:'Crit Rate',critDamage:'Crit Damage',haste:'Speed',penetration:'Penetration',accuracy:'Accuracy',
  potency:'Ability Power',abilityDamage:'Ability Power',healingPower:'Ability Power'};
 export function workshopBonusStatsV2(piece:WorkshopPieceV2){
+ const shared=sharedOffhandBonusConfig(piece.id,'common');
+ if(shared)return shared.pool.flatMap(affix=>{
+  const label=SIMPLIFIED_AFFIX_LABEL_V2[affix as EquipmentV2Affix],range=equipmentBonusRange(shared.tier,affix,'offhand','common',8);
+  return label&&range?[{affix:affix as EquipmentV2Affix,label:label+(affix===shared.preferred?' (Guaranteed)':''),range:'+'+fmt1(range[0]/100)+'–'+fmt1(range[1]/100)+'%'}]:[];
+ });
  const role=piece.role==='all'?'damage':piece.role,common=EQUIPMENT_V2_RARITIES[0].rollBand;
  const rows=new Map<string,{affix:EquipmentV2Affix;label:string;lo:number;hi:number}>();
  for(const affix of ROLE_AFFIXES[role]){

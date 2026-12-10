@@ -30,8 +30,10 @@ for(const p of candidates){
   assert.ok(Math.abs(equipmentV2StatBudget(stats)-sharedOffhandBudget(p.tier)*equipmentV2QualityMultiplier(quality)*rarity)<1e-8);
  }
  assert.ok(Math.abs(sharedOffhandWeaponBudget(p.tier)+sharedOffhandBudget(p.tier)-20.52*p.tier)<1e-8);
- assert.ok(!ITEMS.some(i=>i.id===p.id),'candidate remains unregistered until safe cutover');
- assert.equal(recipeDef(p.recipe[0]),undefined);
+ const item=itemDef(p.id);assert.equal(item.slot,'offhand');assert.deepEqual(item.classRestrictions,p.classRestrictions);
+ assert.equal(item.attack,p.baseStats.attack);assert.equal(item.defense,p.baseStats.defense);assert.equal(item.hp,p.baseStats.hp);
+ assert.deepEqual(recipeDef(p.recipe[0])?.inputs,p.effectiveInputs);
+ assert.ok(ITEMS.some(i=>i.id===p.id));
 }
 assert.ok(equipmentClassCompatible({},'IRONWARDEN'));
 assert.ok(!equipmentClassCompatible({classRestriction:'WAYFINDER'},'IRONWARDEN'));
@@ -57,3 +59,18 @@ for(const tier of EQ2_SHARED_OFFHAND_TIERS)for(const profile of ['attack','attac
  const stats=sharedOffhandCutoverWeaponStats(tier,profile);
  assert.ok(Math.abs(equipmentV2StatBudget(stats)-sharedOffhandWeaponBudget(tier))<=1);
 }
+
+import {pairedSharedOffhandWeaponBase} from '../src/core/shared-offhand-weapon-budget';
+import {createCharacter,newGame} from '../src/core/game';
+import {workshopCodexV2} from '../src/core/workshop-v2';
+for(const cls of CLASSES)for(const tier of EQ2_SHARED_OFFHAND_TIERS){
+ const choices=workshopCodexV2(tier,'all',cls.id).weapons.filter(p=>p.slot==='offhand');
+ assert.equal(choices.length,2,cls.id+':'+tier);
+}
+const hero=createCharacter(newGame(0),'WAYFINDER','Offhand Tester','male');
+hero.character!.equipment={weapon:'EQ2_WEAPON_T5_WAYFINDER'};
+assert.equal(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'),undefined);
+hero.character!.equipment.offhand='EQ2_OFFHAND_T5_QUIVER';
+assert.ok(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'));
+hero.character!.equipment.offhand='EQ2_OFFHAND_T5_SMALL_SHIELD';
+assert.equal(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'),undefined);

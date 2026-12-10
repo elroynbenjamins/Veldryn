@@ -1,8 +1,8 @@
 import type {ClassId} from '../core/types';
 import {EQUIPMENT_V2_T1_SLOT_BUDGET,EQUIPMENT_V2_TIER_BUDGET_FACTOR,EQUIPMENT_V2_HP_PER_BUDGET_POINT,equipmentV2QualityMultiplier,type EquipmentV2BaseStats,type EquipmentV2Profile} from '../core/equipment-crafting-v2-foundation';
 
-/** Proposed shared-offhand cutover contract. NOT registered in the live item catalogue.
- * Activate only with matching recipe, equip, saved-instance, combat and generated edge changes.
+/** Shared-offhand cutover contract registered on the draft integration branch.
+ * Production approval requires matching recipe, equip, saved-instance, combat and generated edge changes.
  * The preferred stat consumes an existing bonus-roll slot; it is not an extra free modifier.
  */
 export const EQ2_SHARED_OFFHAND_TIERS=[1,2,3,4,5] as const;
@@ -52,3 +52,10 @@ export function sharedOffhandCutoverWeaponStats(tier:SharedOffhandTier,profile:E
  const [attack,defense,health]=profile==='attack'?[1,0,0]:profile==='attack_defense'?[.6,.4,0]:profile==='attack_health'?[.6,0,.4]:profile==='defense_health'?[0,2/3,1/3]:profile==='health'?[0,0,1]:[0,1,0];
  return {attack:Math.round(budget*attack),defense:Math.round(budget*defense),hp:Math.round(budget*health*EQUIPMENT_V2_HP_PER_BUDGET_POINT)};
 }
+
+const sharedOffhandById=new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map(p=>[p.id,p] as const));
+export function sharedOffhandCandidateById(id:string|undefined){return id?sharedOffhandById.get(id):undefined;}
+/** Former class-exclusive ordinary recipes: retained for ownership and reserved
+ * Forge settlement; no new ordinary crafts. Future rare acquisition is separate.
+ */
+export function isRetiredStandardOffhandId(id:string){return /^EQ2_OFFHAND_T[1-5]_(IRONWARDEN|BASTION|HEXWEAVER|DAWNKEEPER)$/.test(id);}

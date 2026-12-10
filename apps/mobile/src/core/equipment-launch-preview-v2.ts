@@ -1,3 +1,4 @@
+import {isRetiredStandardOffhandId} from '../content/equipment-v2-shared-offhand-contract';
 import {equipmentClassCompatible} from './equipment-class-compatibility';
 import type {ClassId,GearSlot} from './types';
 import {LAUNCH_MATERIALS_V2} from '../content/equipment-v2-launch-preview.generated';
@@ -14,8 +15,8 @@ let index:Index|undefined;
 const recipeOf=(r:LaunchRecipeTupleV2|null):LaunchPreviewRecipeV2|null=>r?{id:r[0],profession:r[1],professionLevel:r[2],gold:r[3],xp:r[4],seconds:r[5],blueprintId:r[6],inputs:r[7].map(([itemId,quantity])=>({itemId,quantity}))}:null;
 function indexed():Index{
  if(index)return index;
- const rows=LAUNCH_CATALOGUE_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,r])=>{
-  const piece:LaunchPreviewPieceV2={id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,recipe:recipeOf(r)};
+ const rows=LAUNCH_CATALOGUE_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,r,classRestrictions])=>{
+  const piece:LaunchPreviewPieceV2={id,name,tier,slot,role,classRestriction,classRestrictions,setId,setName,acquisition,wearLevel,recipe:recipeOf(r)};
   return {piece,search:[id,name,slot,role,classRestriction??'',setName??'',setId??''].join(' ').toLocaleLowerCase()};
  }).sort((a,b)=>a.piece.tier-b.piece.tier||a.piece.name.localeCompare(b.piece.name)||a.piece.id.localeCompare(b.piece.id));
  const byId=new Map(rows.map(r=>[r.piece.id,r.piece] as const)),sets=new Map<string,SetGroup>();
@@ -32,7 +33,7 @@ export function launchPreviewItemsV2(f:LaunchPreviewFiltersV2,activeClass:ClassI
  const search=f.search.trim().toLocaleLowerCase(),cls=f.classScope==='compatible'?activeClass:f.classScope;
  return indexed().rows.filter(({piece:p,search:s})=>{
   if(f.acquisition==='dungeon'){if(p.recipe||p.acquisition!=='dungeon_drop_candidate'||f.profession!=='all')return false;}
-  else if(!p.recipe||f.profession!=='all'&&p.recipe.profession!==f.profession)return false;
+  else if(!p.recipe||isRetiredStandardOffhandId(p.id)||f.profession!=='all'&&p.recipe.profession!==f.profession)return false;
   return (f.classScope==='all'||equipmentClassCompatible(p,cls))&&(f.tier==='all'||p.tier===f.tier)&&(f.slot==='all'||p.slot===f.slot)&&(f.membership==='all'||(f.membership==='set'?!!p.setId:!p.setId))&&(!search||s.includes(search));
  }).map(x=>x.piece);
 }

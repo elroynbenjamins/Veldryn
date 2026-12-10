@@ -29,8 +29,8 @@ export interface Eq2GearRecipe{
 }
 
 const round=(n:number)=>Math.round(n);
-const pieces=LAUNCH_CATALOGUE_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,recipe])=>
- ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe})).filter(isEq2LivePiece);
+const pieces=LAUNCH_CATALOGUE_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,recipe,classRestrictions])=>
+ ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe,classRestrictions})).filter(isEq2LivePiece);
 
 export const EQ2_GEAR_ITEMS:Eq2GearItemDef[]=pieces.map(p=>{
  const stats=workshopStatsV2({id:p.id,tier:p.tier,slot:p.slot,profile:workshopProfileV2(p),rare:isEq2RareSet(p.setId)},50);
@@ -40,6 +40,7 @@ export const EQ2_GEAR_ITEMS:Eq2GearItemDef[]=pieces.map(p=>{
   // Base rarity is Common: the Forge's 2.0 roll supplies the instance rarity.
   rarity:'common',requiredLevel:p.wearLevel,equipmentTier:p.tier,
   ...(p.classRestriction?{classRestriction:p.classRestriction}:{}),
+  ...(p.classRestrictions?{classRestrictions:p.classRestrictions}:{}),
   ...(p.setId?{equipmentSetId:eq2RuntimeSetId(p.tier,p.setId)}:{}),
  };
 });

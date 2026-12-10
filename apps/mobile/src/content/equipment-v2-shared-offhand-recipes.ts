@@ -3,9 +3,9 @@ import type {LaunchRecipeTupleV2} from './equipment-v2-launch-preview-types';
 import {eq2TierScaledRecipe} from './equipment-v2-ids';
 import {EQ2_SHARED_OFFHAND_CANDIDATES,sharedOffhandBaseStats} from './equipment-v2-shared-offhand-contract';
 
-/** Review-only recipe rows. Use actual released tier economics rather than invented
- * level gates. The material templates are initial proposals, not live mint authority.
- * Do NOT append these to EQ2_GEAR_ITEMS / EQ2_GEAR_RECIPES until the cutover passes.
+/** Shared recipe rows on the integration branch. Use actual released tier economics.
+ * Material templates are provisional pending economy validation. Production cutover
+ * requires validation and matching client/server deployment.
  */
 const rows=new Map(LAUNCH_PIECES_V2.map(row=>[row[0],row] as const));
 export const EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES=EQ2_SHARED_OFFHAND_CANDIDATES.map(p=>{

@@ -33,6 +33,8 @@ export interface GameplayServices{
  earlyStarterChoiceAuthority?:boolean;
  /** Regional candidate only; default off until migration and balance validation. */
  statTreeAuthorityFromMs?:number;
+ /** Separate default-off solo hunt activation. Frozen allocations survive settlement. */
+ soloStatTreeAuthorityFromMs?:number;
  /** Default-off until the receipt query, shared custody and coordinated release are verified. */
  scoutingIronwoodStoryAuthority?:boolean;
  /** Default-off until the shared save-row custody candidate passes integrated validation. */
@@ -201,7 +203,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   if(!body||!command){
    // Metadata only: do not persist effects in GameState or a command receipt.
    // The existing revision fence binds this read to the same authoritative save.
-   const treeEnabled=!adminQa&&encounterTreeAuthorityActiveV2(services,loaded.serverNow);
+   const treeEnabled=!adminQa&&(encounterTreeAuthorityActiveV2(services,loaded.serverNow)||encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},loaded.serverNow));
    if(treeEnabled&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
    const confirmedTreeV2=treeEnabled&&state.character
      ?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version):undefined;
@@ -251,6 +253,12 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const mode=await services.rpc<string>('frostfall_light_exchange_mode_2026',{p_account_id:accountId});
    if(mode!=='gold')throw new GameplayError('The gold exchange opens after Frostfall claims close.');
   }
+  // The trusted read and the existing gameplay CAS fence new hunt allocations.
+  // Already-running hunts use only their own frozen allocation, never this read.
+  const soloActive=!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},loaded.serverNow);
+  if(soloActive&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
+  const soloProjection=soloActive&&state.character?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version):undefined;
+  const soloTree=soloProjection?{activeFromMs:services.soloStatTreeAuthorityFromMs!,projection:soloProjection}:undefined;
   let result:GameCommandResult;
   if(command.type==='event_remembrance_redeem'){
    // Resolve only the authenticated account, using the fresh runtime (never the retained display event).
@@ -260,7 +268,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
     result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
-  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
+  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,soloTree});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
   // Translate verified actions using the same current content as the simulation, never client weights.
   const contributions=(adminQa?[]:result.contributions).map(event=>{
    let metric='',units=event.units;

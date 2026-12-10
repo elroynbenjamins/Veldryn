@@ -38,3 +38,23 @@ export function confirmedTreeDisplayEffectsV2(projection:unknown,scope:{accountI
  if(p.accountId!==scope.accountId||p.characterId!==scope.characterId||p.gameRevision!==scope.gameRevision||!Number.isSafeInteger(p.gameRevision)||p.gameRevision!<1||!Number.isSafeInteger(p.buildRevision)||p.buildRevision!<1||!p.effects)return undefined;
  try{projectConfirmedTreeEffectsV2(p.effects);return Object.freeze({...p.effects});}catch{return undefined;}
 }
+
+/** A new solo hunt freezes only the tree allocation. Equipment, meals, food,
+ * mastery and normal progression retain their existing settlement behavior. */
+export type SoloHuntTreeContextV2={activeFromMs:number;projection:ConfirmedTreeDisplayV2};
+export type SoloHuntTreeSnapshotV2={accountId:string;characterId:string;buildRevision:number;effects:ConfirmedTreeEffectsV2};
+export function freezeSoloHuntTreeV2(state:import('./types').GameState,nowMs:number,context?:SoloHuntTreeContextV2):SoloHuntTreeSnapshotV2|undefined{
+ if(!context||!Number.isSafeInteger(context.activeFromMs)||context.activeFromMs<=0||nowMs<context.activeFromMs||!state.character)return undefined;
+ const {projection:p}=context;
+ const effects=confirmedTreeDisplayEffectsV2(p,{accountId:state.account.longTermAccountScopeId,characterId:state.character.id,gameRevision:p.gameRevision});
+ if(!effects)throw Error('invalid_solo_tree_scope');
+ if(Object.values(effects).every(value=>value===0))return undefined;
+ return {accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects};
+}
+export function soloHuntTreeEffectsV2(state:import('./types').GameState):ConfirmedTreeEffectsV2|undefined{
+ const p=state.activity?.kind==='combat'?state.activity.soloHuntTreeV2:undefined;
+ if(!p)return undefined;
+ if(!state.character||p.accountId!==state.account.longTermAccountScopeId||p.characterId!==state.character.id||!Number.isSafeInteger(p.buildRevision)||p.buildRevision<1)throw Error('invalid_solo_tree_scope');
+ projectConfirmedTreeEffectsV2(p.effects);
+ return p.effects;
+}

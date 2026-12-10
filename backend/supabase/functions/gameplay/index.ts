@@ -42290,9 +42290,9 @@ function normalizeMonthlyQuestMilestones(raw2) {
     if (typeof row.key !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(row.key)) continue;
     const claimed = {};
     for (const milestone of MONTHLY_QUEST_MILESTONES) {
-      const record2 = row.claimed?.[milestone.points];
-      if (!record2 || typeof record2.characterId !== "string" || !record2.characterId || !allowedSkills.has(record2.skillId) || !Number.isFinite(record2.claimedAtMs) || !Number.isFinite(record2.xpGranted) || record2.xpGranted < 1 || record2.xpGranted > milestone.xp) continue;
-      claimed[milestone.points] = { characterId: record2.characterId, skillId: record2.skillId, claimedAtMs: record2.claimedAtMs, xpGranted: record2.xpGranted };
+      const record3 = row.claimed?.[milestone.points];
+      if (!record3 || typeof record3.characterId !== "string" || !record3.characterId || !allowedSkills.has(record3.skillId) || !Number.isFinite(record3.claimedAtMs) || !Number.isFinite(record3.xpGranted) || record3.xpGranted < 1 || record3.xpGranted > milestone.xp) continue;
+      claimed[milestone.points] = { characterId: record3.characterId, skillId: record3.skillId, claimedAtMs: record3.claimedAtMs, xpGranted: record3.xpGranted };
     }
     months.push({
       key: row.key,
@@ -44103,8 +44103,8 @@ var catalogueWeaponHands = new Map([
   ]))
 ]);
 function workshopProfileV2(piece) {
-  const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known2 = catalogueProfiles.get(piece.id);
-  if (known2 && allowed3.includes(known2)) return known2;
+  const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = catalogueProfiles.get(piece.id);
+  if (known3 && allowed3.includes(known3)) return known3;
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed3.includes(p)) ?? allowed3[0];
 }
 function workshopStatsV2(piece, quality) {
@@ -44619,6 +44619,41 @@ function hasFrozenLegacySeasonalGrant(state, id, nowMs) {
   return !!state.character && !!frozen && nowMs < LEGACY_SEASONAL_CLAIM_CUTOFF_MS && frozen.ownerCharacterId === state.character.id && frozen.capturedAtMs <= nowMs && frozen.eligibleIds.includes(id);
 }
 
+// ../apps/mobile/src/core/stat-tree-stat-projection-v2.ts
+var keys = ["attackFlat", "defenseFlat", "defenseBps", "maxHpFlat", "maxHpBps", "healingPowerFlat", "accuracyFlat", "evasionFlat", "hasteBps", "critChanceBps", "critDamageBps", "wardBps", "shieldStrengthBps", "healingPowerBps", "penetrationBps", "damageReductionBps", "retaliationBps", "physicalDamageBps", "fireDamageBps", "iceDamageBps", "shadowDamageBps", "arcaneDamageBps", "natureDamageBps", "fireResistanceBps", "iceResistanceBps", "shadowResistanceBps", "arcaneResistanceBps", "natureResistanceBps"];
+var known = new Set(keys);
+var clamp2 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+function projectConfirmedTreeEffectsV2(effects) {
+  if (effects !== void 0 && (!effects || typeof effects !== "object" || Array.isArray(effects) || Object.entries(effects).some(([k, v]) => !known.has(k) || !Number.isSafeInteger(v) || Math.abs(v) > 1e4))) throw Error("invalid_confirmed_tree_effects");
+  const get = (k) => effects?.[k] ?? 0, bps = (k) => get(k) / 1e4;
+  const nominalSpeed = bps("hasteBps") + get("evasionFlat") / 1400;
+  const abilityPower = bps("healingPowerBps") + bps("shieldStrengthBps");
+  return {
+    attack: get("attackFlat"),
+    defense: get("defenseFlat"),
+    defenseMultiplier: 1 + bps("defenseBps"),
+    hp: get("maxHpFlat"),
+    hpMultiplier: 1 + bps("maxHpBps"),
+    healingFlat: get("healingPowerFlat"),
+    accuracy: get("accuracyFlat") / 1400,
+    nominalSpeed,
+    abilityPower,
+    critChance: bps("critChanceBps"),
+    critDamage: bps("critDamageBps"),
+    ward: bps("wardBps"),
+    penetration: bps("penetrationBps"),
+    damageReduction: bps("damageReductionBps"),
+    retaliation: bps("retaliationBps"),
+    elementalDamage: { physical: bps("physicalDamageBps"), fire: bps("fireDamageBps"), ice: bps("iceDamageBps"), shadow: bps("shadowDamageBps"), arcane: bps("arcaneDamageBps"), nature: bps("natureDamageBps") },
+    elementalResistance: { fire: bps("fireResistanceBps"), ice: bps("iceResistanceBps"), shadow: bps("shadowResistanceBps"), arcane: bps("arcaneResistanceBps"), nature: bps("natureResistanceBps") }
+  };
+}
+function treeSpeedDeltaV2(existing, increment) {
+  if (!Number.isFinite(existing) || !Number.isFinite(increment)) throw Error("invalid_tree_speed");
+  const f = (v) => clamp2(Math.min(v, 0.2) + Math.max(0, v - 0.2) * 0.5, 0, 0.5);
+  return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
+}
+
 // ../apps/mobile/src/core/class-stat-identity.ts
 var CLASS_EQUIPMENT_ATTACK_SHARE = Object.freeze({
   IRONWARDEN: 0.45,
@@ -44735,7 +44770,7 @@ function combatTimeline(input) {
 }
 
 // ../apps/mobile/src/core/combat-hit-timeline.ts
-var clamp2 = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
+var clamp3 = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
 var finite = (value, fallback2) => Number.isFinite(value) ? value : fallback2;
 function huntBasePlayerHit(attack, defense, outputMultiplier = 1) {
   return Math.max(1, Math.round((Math.max(1, attack) * 1.35 - Math.max(0, defense) * 0.45) * Math.max(0.1, outputMultiplier)));
@@ -44743,9 +44778,9 @@ function huntBasePlayerHit(attack, defense, outputMultiplier = 1) {
 function huntHitEvents(input) {
   const monsterHp = Math.max(1, Math.round(finite(input.monsterHp, 1)));
   const base = Math.max(1, finite(input.basePlayerHit, 1));
-  const playerCount = Math.min(monsterHp, clamp2(Math.ceil(monsterHp / base), 3, 8));
-  const enemyCount = clamp2(Math.round(Math.max(1, finite(input.cycleSeconds, 1)) / 2.5), 2, 5);
-  const critChance = clamp2(finite(input.critChance, 0), 0, 0.65);
+  const playerCount = Math.min(monsterHp, clamp3(Math.ceil(monsterHp / base), 3, 8));
+  const enemyCount = clamp3(Math.round(Math.max(1, finite(input.cycleSeconds, 1)) / 2.5), 2, 5);
+  const critChance = clamp3(finite(input.critChance, 0), 0, 0.65);
   const weights = [];
   for (let i = 0; i < playerCount; i++) {
     const critical = random01(input.seed + ":critical", i) < critChance;
@@ -44783,7 +44818,7 @@ function regionalHuntHits(plan, input) {
   return hits.sort((a, b) => a.fraction - b.fraction || (a.actor === "fatigue" ? -1 : a.actor === "enemy" ? -1 : 1));
 }
 function huntHitsBetween(events, fromFraction, toFraction) {
-  const from = clamp2(finite(fromFraction, 0), 0, 1), to = clamp2(finite(toFraction, 0), 0, 1);
+  const from = clamp3(finite(fromFraction, 0), 0, 1), to = clamp3(finite(toFraction, 0), 0, 1);
   return events.filter((hit) => hit.fraction > from + 1e-9 && hit.fraction <= to + 1e-9);
 }
 function huntEnemyHpAt(monsterHp, events, progressFraction) {
@@ -45004,24 +45039,24 @@ function ordinaryHuntProgressionModifiers(characterLevel, monsterLevel, role) {
   return { tempo: 1 + surplus * 0.01, damage: role === "Tank" ? 0.96 : 1 };
 }
 var QUICK_FIRST_SEARCH_SECONDS = 1.5;
-var clamp3 = (v, low, high) => Math.max(low, Math.min(high, Number.isFinite(v) ? v : low));
+var clamp4 = (v, low, high) => Math.max(low, Math.min(high, Number.isFinite(v) ? v : low));
 var round2 = (v) => Math.round(v * 1e3) / 1e3;
 function regionalHuntPlan(options) {
   const range = SEARCH_RANGES[balanceZone(options.zone)];
   if (!range) throw new Error("Damage-driven hunt is not enabled in this region");
   const seed = options.seed, monsterHp = Math.max(1, Math.ceil(options.monsterHp));
-  const environmentTime = clamp3(options.environmentTimeMultiplier, 0.5, 2), rolledSearch = round2((range[0] + (range[1] - range[0]) * random01(seed + ":search", 0)) * environmentTime);
+  const environmentTime = clamp4(options.environmentTimeMultiplier, 0.5, 2), rolledSearch = round2((range[0] + (range[1] - range[0]) * random01(seed + ":search", 0)) * environmentTime);
   const searchSeconds = options.quickFirstSearch && seed.endsWith(":0") ? Math.min(rolledSearch, round2(QUICK_FIRST_SEARCH_SECONDS * environmentTime)) : rolledSearch;
-  const interval = round2(clamp3(2.5 / (clamp3(options.tempo, 0.35, 3) * clamp3(1 + options.haste, 0.65, 2)), 1, 5));
-  const enemyInterval = round2(clamp3(3.5 / clamp3(1 + options.enemyHaste, 0.65, 2), 2, 5));
+  const interval = round2(clamp4(2.5 / (clamp4(options.tempo, 0.35, 3) * clamp4(1 + options.haste, 0.65, 2)), 1, 5));
+  const enemyInterval = round2(clamp4(3.5 / clamp4(1 + options.enemyHaste, 0.65, 2), 2, 5));
   const strikes = [];
   let enemyHp = monsterHp, finishSeconds = searchSeconds + interval;
   for (let i = 0; i < 1e4; i++) {
     const atSeconds = round2(searchSeconds + (i + 1) * interval);
-    const landed = random01(seed + ":accuracy", i) < clamp3(options.hitChance, 0.55, 0.99);
-    const critical = landed && random01(seed + ":critical", i) < clamp3(options.critChance, 0, 0.65);
+    const landed = random01(seed + ":accuracy", i) < clamp4(options.hitChance, 0.55, 0.99);
+    const critical = landed && random01(seed + ":critical", i) < clamp4(options.critChance, 0, 0.65);
     const spread = 0.9 + random01(seed + ":variance", i) * 0.2;
-    const damage = landed ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp3(options.critMultiplier, 1, 3) : 1)))) : 0;
+    const damage = landed ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp4(options.critMultiplier, 1, 3) : 1)))) : 0;
     strikes.push({ actor: "player", atSeconds, damage, critical, ...landed ? {} : { missed: true } });
     if (damage > 0) enemyHp -= damage;
     finishSeconds = atSeconds;
@@ -46037,11 +46072,11 @@ function equipmentStatsForSetPath(classId, path, base) {
   const neutralAttack = (1 - NEUTRAL_ANCHOR) * base.attack + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.attack;
   const neutralDefense2 = (1 - NEUTRAL_ANCHOR) * base.defense + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.defense;
   const neutralHpBudget = (1 - NEUTRAL_ANCHOR) * (base.hp / EQUIPMENT_PATH_HP_PER_POINT) + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.hp;
-  const round3 = (value) => Number(value.toFixed(6));
+  const round4 = (value) => Number(value.toFixed(6));
   return {
-    attack: round3(neutralAttack + sign * budget * shift.attack),
-    defense: round3(neutralDefense2 + sign * budget * shift.defense),
-    hp: round3((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
+    attack: round4(neutralAttack + sign * budget * shift.attack),
+    defense: round4(neutralDefense2 + sign * budget * shift.defense),
+    hp: round4((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
   };
 }
 
@@ -46329,8 +46364,8 @@ var RETIRED_PASSIVE_RECOVERY_GEM_ID = "RENEWAL_SIGIL";
 var RETIRED_RECOVERY_SIGIL = { id: RETIRED_PASSIVE_RECOVERY_GEM_ID, name: "Renewal Sigil", type: "gem", gemTier: 1, value: 560, rarity: "rare", passive: "Retired. Sell for Gold." };
 var worldBossGatheringItems = /* @__PURE__ */ new Map();
 function worldBossGatheringItemDef(id) {
-  const known2 = worldBossGatheringItems.get(id);
-  if (known2) return known2;
+  const known3 = worldBossGatheringItems.get(id);
+  if (known3) return known3;
   const piece = id.startsWith("WB64_") ? gatheringEquipmentDefinitionReview(id) : void 0;
   if (!piece) return void 0;
   const item = {
@@ -47337,7 +47372,7 @@ var COMBAT_LIMITS = {
 };
 
 // src/server/combat/calculations.ts
-var clamp4 = (v, min, max) => Math.max(min, Math.min(max, v));
+var clamp5 = (v, min, max) => Math.max(min, Math.min(max, v));
 function roleAdjustedAttackPower(input) {
   const attack = Math.max(0, input.attackPower);
   if (input.team !== "players" || input.role === "damage" || input.role === "enemy") return attack;
@@ -47346,13 +47381,13 @@ function roleAdjustedAttackPower(input) {
 }
 function defenseMitigation(defense, mitigationConstant) {
   const raw2 = defense / Math.max(1, defense + mitigationConstant);
-  return clamp4(raw2, COMBAT_LIMITS.mitigationMin, COMBAT_LIMITS.mitigationMax);
+  return clamp5(raw2, COMBAT_LIMITS.mitigationMin, COMBAT_LIMITS.mitigationMax);
 }
 function hitChance(accuracy, evasion, accuracyScale) {
-  return clamp4(0.75 + (accuracy - evasion) / accuracyScale, COMBAT_LIMITS.hitChanceMin, COMBAT_LIMITS.hitChanceMax);
+  return clamp5(0.75 + (accuracy - evasion) / accuracyScale, COMBAT_LIMITS.hitChanceMin, COMBAT_LIMITS.hitChanceMax);
 }
 function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, variance, crit = false, critMultiplier = COMBAT_LIMITS.defaultCritMultiplier) {
-  const varianceClamped = clamp4(variance, COMBAT_LIMITS.damageVarianceMin, COMBAT_LIMITS.damageVarianceMax);
+  const varianceClamped = clamp5(variance, COMBAT_LIMITS.damageVarianceMin, COMBAT_LIMITS.damageVarianceMax);
   const normal = Math.max(1, attackPowerValue * abilityCoeff * varianceClamped * (1 - mitigation2));
   return crit ? normal * critMultiplier : normal;
 }
@@ -47707,17 +47742,17 @@ var SHA256 = class extends HashMD {
     this.H = SHA256_IV[7] | 0;
   }
   get() {
-    const { A, B, C, D, E, F, G, H } = this;
-    return [A, B, C, D, E, F, G, H];
+    const { A, B, C, D, E, F: F2, G, H } = this;
+    return [A, B, C, D, E, F2, G, H];
   }
   // prettier-ignore
-  set(A, B, C, D, E, F, G, H) {
+  set(A, B, C, D, E, F2, G, H) {
     this.A = A | 0;
     this.B = B | 0;
     this.C = C | 0;
     this.D = D | 0;
     this.E = E | 0;
-    this.F = F | 0;
+    this.F = F2 | 0;
     this.G = G | 0;
     this.H = H | 0;
   }
@@ -47731,15 +47766,15 @@ var SHA256 = class extends HashMD {
       const s1 = rotr(W2, 17) ^ rotr(W2, 19) ^ W2 >>> 10;
       SHA256_W[i] = s1 + SHA256_W[i - 7] + s0 + SHA256_W[i - 16] | 0;
     }
-    let { A, B, C, D, E, F, G, H } = this;
+    let { A, B, C, D, E, F: F2, G, H } = this;
     for (let i = 0; i < 64; i++) {
       const sigma1 = rotr(E, 6) ^ rotr(E, 11) ^ rotr(E, 25);
-      const T1 = H + sigma1 + Chi(E, F, G) + SHA256_K[i] + SHA256_W[i] | 0;
+      const T1 = H + sigma1 + Chi(E, F2, G) + SHA256_K[i] + SHA256_W[i] | 0;
       const sigma0 = rotr(A, 2) ^ rotr(A, 13) ^ rotr(A, 22);
       const T2 = sigma0 + Maj(A, B, C) | 0;
       H = G;
-      G = F;
-      F = E;
+      G = F2;
+      F2 = E;
       E = D + T1 | 0;
       D = C;
       C = B;
@@ -47751,10 +47786,10 @@ var SHA256 = class extends HashMD {
     C = C + this.C | 0;
     D = D + this.D | 0;
     E = E + this.E | 0;
-    F = F + this.F | 0;
+    F2 = F2 + this.F | 0;
     G = G + this.G | 0;
     H = H + this.H | 0;
-    this.set(A, B, C, D, E, F, G, H);
+    this.set(A, B, C, D, E, F2, G, H);
   }
   roundClean() {
     clean(SHA256_W);
@@ -48088,11 +48123,11 @@ function conditionOk(a, actor, allies, enemies) {
   }
 }
 function memoizeCombatQuery(query) {
-  const cache = /* @__PURE__ */ new Map();
+  const cache2 = /* @__PURE__ */ new Map();
   return (key) => {
-    if (cache.has(key)) return cache.get(key);
+    if (cache2.has(key)) return cache2.get(key);
     const value = query(key);
-    cache.set(key, value);
+    cache2.set(key, value);
     return value;
   };
 }
@@ -48673,7 +48708,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const v2Evasion = target2.definition.tags?.includes("combat-v2") ? modifier(target2, "evasion", now) : 0;
     const sourceGear = v2Encounter ? source.definition.combatV2?.equipmentEffects : void 0;
     const targetGear = v2Encounter ? target2.definition.combatV2?.equipmentEffects : void 0;
-    const hc = clamp4(hitChance(
+    const hc = clamp5(hitChance(
       source.definition.stats.accuracy * (1 + sync(source, "accuracy_pct")),
       target2.definition.stats.evasion * (1 + sync(target2, "evasion_rating_pct")) + v2Evasion,
       accuracyScale
@@ -48698,7 +48733,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       return;
     }
     const v2Defense = v2Encounter && (target2.definition.tags?.includes("combat-v2") || Boolean(dungeonRewards) && target2.definition.team === "enemies") ? Math.max(0.7, Math.min(1.3, 1 + modifier(target2, "defense_pct", now))) : 1;
-    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp4((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
+    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp5((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
     const eq2TimedDefense = eq2PrivateHit && effect2.damageType !== void 0 && effect2.damageType !== "true" ? eq2PrivateHit.timedStat(target2.definition.id, now, "defense") : void 0;
     const privateDefense = privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true" ? privateDamageGem.defenseFraction(now, target2) : 0;
     const effectiveDefense = effect2.damageType === "true" ? 0 : gemEffectiveDefenseV1(target2, now) * v2Defense * (1 - authoredPenetration) * (1 + (effect2.damageType === "physical" ? sync(target2, "armor_pct") : 0)) * (1 + privateDefense);
@@ -48713,14 +48748,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         amount: eq2TimedDefense.pct,
         detail: "private_qa_timed_defense_used"
       });
-    const crit = (actionRoll ? actionRoll("crit") : rng.next(`${now}:${source.definition.id}:${abilityId}:crit`)) < clamp4(source.definition.stats.critChance + sync(source, "crit_chance_pp") + modifier(source, "crit", now) + modifier(target2, "crit_taken", now), 0, 0.75);
+    const crit = (actionRoll ? actionRoll("crit") : rng.next(`${now}:${source.definition.id}:${abilityId}:crit`)) < clamp5(source.definition.stats.critChance + sync(source, "crit_chance_pp") + modifier(source, "crit", now) + modifier(target2, "crit_taken", now), 0, 0.75);
     const qmodeStrike = input.enemyDamageProfile === "qmode-v1" && source.definition.team === "enemies" && target2.definition.team === "players" && eventType === "damage";
     const varianceRoll = actionRoll ? actionRoll("var") : rng.next(`${now}:${abilityId}:var`);
     const variance = qmodeStrike ? 0.925 + varianceRoll * 0.2 : 0.95 + varianceRoll * 0.1;
     const heavyHit = qmodeStrike && !crit && rng.next(`${now}:${source.definition.id}:${target2.definition.id}:${abilityId}:heavy`) * 2 < 0.04;
     const roleAttack = roleAdjustedAttackPower({ team: source.definition.team, role: source.definition.role, attackPower: source.definition.stats.attackPower, defense: source.definition.stats.defense, maxHp: source.definition.stats.maxHp, healingPower: source.definition.stats.healingPower });
     const isMarked = v2Encounter && Boolean(source.definition.combatV2) && target2.modifiers.some((m) => m.kind === "debuff" && m.sourceId === source.definition.id && m.tag === "damage_taken" && m.expiresAt > now);
-    const critBoost = v2Encounter && Boolean(source.definition.combatV2) ? clamp4(effect2.critMultiplierBonus ?? 0, 0, 0.5) + (crit && isMarked ? clamp4(effect2.criticalDamageBonusVsMarked ?? 0, 0, 0.2) : 0) : 0;
+    const critBoost = v2Encounter && Boolean(source.definition.combatV2) ? clamp5(effect2.critMultiplierBonus ?? 0, 0, 0.5) + (crit && isMarked ? clamp5(effect2.criticalDamageBonusVsMarked ?? 0, 0, 0.2) : 0) : 0;
     let raw2 = damageAfterMitigation(roleAttack, effect2.coeff ?? 0, mit, variance, crit, source.definition.stats.critMultiplier * (1 + sync(source, "crit_damage_pct")) + critBoost) + (effect2.flat ?? 0);
     if (heavyHit) raw2 *= 1.1;
     raw2 *= 1 + (effect2.damageType === "physical" ? sync(source, "physical_damage_pct") : 0);
@@ -48737,15 +48772,15 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     raw2 *= Math.max(0.1, 1 + modifier(source, "damage_done", now));
     raw2 *= Math.max(0.1, 1 + modifier(target2, "damage_taken", now));
     raw2 *= gemIncomingDamageMultiplierV1(target2, now);
-    if (hpPct(target2) < clamp4(effect2.executeBelowHpPct ?? 0, 0, 1)) raw2 *= 1 + clamp4(effect2.executeBonus ?? 0, 0, 1);
-    if (effect2.bonusVsDebuffed && target2.modifiers.some((m) => m.kind === "debuff" && m.expiresAt > now)) raw2 *= 1 + clamp4(effect2.bonusVsDebuffed, 0, 0.2);
-    if (isMarked && crit) raw2 *= 1 + clamp4(effect2.criticalHitBonusVsMarked ?? 0, 0, 0.15);
-    if (v2Encounter && source.definition.combatV2 && hpPct(target2) < clamp4(effect2.additionalExecuteBelowHpPct ?? 0, 0, 0.5))
-      raw2 *= 1 + clamp4(effect2.additionalExecuteBonus ?? 0, 0, target2.definition.boss ? 0.08 : 0.15);
+    if (hpPct(target2) < clamp5(effect2.executeBelowHpPct ?? 0, 0, 1)) raw2 *= 1 + clamp5(effect2.executeBonus ?? 0, 0, 1);
+    if (effect2.bonusVsDebuffed && target2.modifiers.some((m) => m.kind === "debuff" && m.expiresAt > now)) raw2 *= 1 + clamp5(effect2.bonusVsDebuffed, 0, 0.2);
+    if (isMarked && crit) raw2 *= 1 + clamp5(effect2.criticalHitBonusVsMarked ?? 0, 0, 0.15);
+    if (v2Encounter && source.definition.combatV2 && hpPct(target2) < clamp5(effect2.additionalExecuteBelowHpPct ?? 0, 0, 0.5))
+      raw2 *= 1 + clamp5(effect2.additionalExecuteBonus ?? 0, 0, target2.definition.boss ? 0.08 : 0.15);
     if (v2Encounter && eventType === "damage" && !abilityId.startsWith("V2_CAPSTONE") && source.definition.combatV2?.capstoneId?.endsWith(":final_verdict") && hpPct(target2) < 0.3)
       raw2 *= target2.definition.boss ? 1.08 : 1.18;
     if (v2Encounter && eventType === "damage" && source.definition.combatV2 && source.definition.team === "players" && abilityId !== "BASIC" && !abilityId.startsWith("V2_") && source.definition.abilities.some((a) => a.id === abilityId))
-      raw2 *= 1 + clamp4(sourceGear?.abilityDamagePct ?? 0, 0, 1);
+      raw2 *= 1 + clamp5(sourceGear?.abilityDamagePct ?? 0, 0, 1);
     if (privateDamageGem) {
       const bonuses = privateDamageGem.onSuccessfulHit(now, source, target2, effect2, abilityId, eventType, crit);
       raw2 *= 1 + bonuses.reduce((n, x) => n + x.fraction, 0);
@@ -48787,7 +48822,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       if (i >= 0) {
         const [dot] = target2.periodic.splice(i, 1);
         const ticks = Math.max(0, Math.floor((dot.expiresAt - dot.nextTickAt) / Math.max(1, dot.tickMs)) + 1);
-        const fraction = clamp4(effect2.consumeOwnedDotFraction ?? 0, 0, 0.5);
+        const fraction = clamp5(effect2.consumeOwnedDotFraction ?? 0, 0, 0.5);
         const rupture = Math.min(
           source.definition.stats.attackPower * (target2.definition.boss ? 0.35 : 0.65),
           source.definition.stats.attackPower * Math.max(0, dot.coeff) * ticks * fraction
@@ -48806,13 +48841,13 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (v2Encounter && targetGear && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
-      raw2 *= 1 - clamp4(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+      raw2 *= 1 - clamp5(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
     }
     if (choiceAuthority !== void 0) raw2 *= choiceDamageMultiplierV2(choiceProfiles, source.definition.id, target2.definition.id, effect2.damageType, abilityId);
     raw2 *= 1 - sync(target2, "damage_reduction_pct");
     if (privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true") {
       for (const row of privateDamageGem.incomingReductions(now, target2)) {
-        raw2 *= 1 - clamp4(row.fraction, 0, 1);
+        raw2 *= 1 - clamp5(row.fraction, 0, 1);
         events.push({
           atMs: now,
           type: "gem_state",
@@ -49034,7 +49069,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (eventType === "damage" && source.combatV2 && !abilityId.startsWith("V2_") && (effect2.lifestealPct ?? 0) > 0 && dealt > 0 && source.alive) {
       const healed = Math.min(
         source.definition.stats.maxHp - source.hp,
-        dealt * clamp4((effect2.lifestealPct ?? 0) * (1 + sync(source, "lifesteal_strength_pct")), 0, 0.2) * (1 + sync(source, "healing_received_pct"))
+        dealt * clamp5((effect2.lifestealPct ?? 0) * (1 + sync(source, "lifesteal_strength_pct")), 0, 0.2) * (1 + sync(source, "healing_received_pct"))
       );
       if (healed > 0) {
         source.hp += healed;
@@ -49276,14 +49311,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   };
   const thresholdSupportMultiplier = (source, target2, abilityId, threshold, bonus) => {
     if (!source.alive || !target2.alive || !source.combatV2 || source.definition.team !== "players" || target2.definition.team !== "players" || !abilityId.includes(":v2:") || !source.definition.abilities.some((a) => a.id === abilityId) || threshold === void 0 || bonus === void 0 || !Number.isFinite(threshold) || !Number.isFinite(bonus) || threshold <= 0 || threshold > 0.75 || hpPct(target2) >= threshold) return 1;
-    return 1 + clamp4(bonus, 0, 0.4);
+    return 1 + clamp5(bonus, 0, 0.4);
   };
   const applyHeal = (now, source, target2, effect2, abilityId, eventType = "heal") => {
     if (!target2.alive) return;
     const direct = eventType === "heal", sourceMult = direct ? gemHealingMultiplierV1(source, now) : 1, receivedMult = Math.max(0, 1 + modifier(target2, "healing_received", now));
     const v2HealBonus = direct ? thresholdSupportMultiplier(source, target2, abilityId, effect2.healBelowHpPct, effect2.healBonus) : 1;
     const authoredClassHeal = v2Encounter && source.definition.team === "players" && Boolean(source.definition.combatV2) && source.definition.abilities.some((a) => a.id === abilityId);
-    const forgeHealMultiplier = authoredClassHeal ? 1 + clamp4(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
+    const forgeHealMultiplier = authoredClassHeal ? 1 + clamp5(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
     const hpBeforeHeal = target2.hp;
     const amount = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
     (eventType === "hot_tick" && (abilityId === "GEM_RENEWAL" || abilityId === "V2_EQUIPMENT_TRAIT:restorative_bloom") ? 1 : (1 + sync(source, "healing_done_pct")) * (1 + sync(target2, "healing_received_pct"))));
@@ -49445,7 +49480,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const forgeStatusDuration = (source, target2, abilityId, baseDurationMs) => {
     if (!v2Encounter || source.definition.team !== "enemies" || source.definition.boss || target2.definition.team !== "players" || !target2.definition.combatV2 || !source.definition.abilities.some((a) => a.id === abilityId))
       return baseDurationMs;
-    const tenacity = clamp4(target2.definition.combatV2.equipmentEffects?.tenacityPp ?? 0, 0, 1);
+    const tenacity = clamp5(target2.definition.combatV2.equipmentEffects?.tenacityPp ?? 0, 0, 1);
     return Math.max(1, Math.round(baseDurationMs * (1 - tenacity)));
   };
   const applyEffect = (now, source, target2, effect2, abilityId) => {
@@ -49453,7 +49488,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "heal") return applyHeal(now, source, target2, effect2, abilityId);
     if (effect2.kind === "shield") {
       if (v2Encounter && !target2.alive) return;
-      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp4(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
+      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp5(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
       const privateAegis = privateDamageGem?.aegisBarrier(now, source, target2, abilityId, requested, effect2);
       const amt = privateAegis?.amount ?? (enemyV2Effects && target2.definition.team === "enemies" ? enemyV2AllowedShieldAmount(target2.definition.stats.maxHp, target2.shield, requested) : requested);
       target2.shield += amt;
@@ -49479,7 +49514,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           expiresAtMs: row.expiresAt,
           detail: "private_qa_defense_earned:" + row.familyId
         });
-      if (effect2.shieldReflectPct && amt > 0) (target2.reflectiveShields ??= []).push({ remaining: amt, rate: clamp4(effect2.shieldReflectPct, 0, 0.5), sourceId: source.definition.id });
+      if (effect2.shieldReflectPct && amt > 0) (target2.reflectiveShields ??= []).push({ remaining: amt, rate: clamp5(effect2.shieldReflectPct, 0, 0.5), sourceId: source.definition.id });
       gemOnShieldAppliedV1(now, source, target2);
       gemConsumeSupportChargeV1(now, source);
       emitGemState(now);
@@ -49496,7 +49531,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
     if (effect2.kind === "dot" || effect2.kind === "hot") {
       const isHex = effect2.kind === "dot" && (effect2.damageType === "shadow" || effect2.damageType === "arcane" || effect2.damageType === "nature");
-      const hexBonus = isHex && v2Encounter ? clamp4(source.definition.combatV2?.equipmentEffects?.hexPotencyPct ?? 0, 0, 1) : 0;
+      const hexBonus = isHex && v2Encounter ? clamp5(source.definition.combatV2?.equipmentEffects?.hexPotencyPct ?? 0, 0, 1) : 0;
       const expiresAt = now + (effect2.kind === "dot" ? forgeStatusDuration(source, target2, abilityId, effect2.durationMs ?? 3e3) : effect2.durationMs ?? 3e3);
       const harmfulResist = effect2.kind === "dot" && source.definition.team === "enemies" && target2.definition.team === "players" ? sync(target2, "harmful_effect_resist_pct") : 0;
       const periodic = {
@@ -50435,7 +50470,7 @@ function companionTrialSeasonDefinition(seasonKey) {
 
 // src/server/companions/combat-adapter.ts
 var COMMON_MAX_INVESTMENT_MULTIPLIER = 1.5;
-var clamp5 = (value, min, max) => Math.max(min, Math.min(max, value));
+var clamp6 = (value, min, max) => Math.max(min, Math.min(max, value));
 var ROLE_ANCHORS = {
   damage: { hp: 180, power: 22, defense: 12, attackSpeed: 2 },
   tank: { hp: 260, power: 14, defense: 24, attackSpeed: 2.6 },
@@ -50444,19 +50479,19 @@ var ROLE_ANCHORS = {
 function companionBalancedBaseStats(def) {
   const a = ROLE_ANCHORS[def.role], b = def.baseStats;
   return {
-    hp: a.hp * clamp5(b.hp / a.hp, 0.95, 1.05),
-    power: a.power * clamp5(b.power / a.power, 0.95, 1.05),
-    defense: a.defense * clamp5(b.defense / a.defense, 0.95, 1.05),
-    attackSpeed: a.attackSpeed * clamp5(b.attackSpeed / a.attackSpeed, 0.9, 1.1)
+    hp: a.hp * clamp6(b.hp / a.hp, 0.95, 1.05),
+    power: a.power * clamp6(b.power / a.power, 0.95, 1.05),
+    defense: a.defense * clamp6(b.defense / a.defense, 0.95, 1.05),
+    attackSpeed: a.attackSpeed * clamp6(b.attackSpeed / a.attackSpeed, 0.9, 1.1)
   };
 }
 function companionVerifiedHousingStatMultiplier(progress) {
-  return clamp5(Number.isFinite(progress.housingStatMultiplier) ? progress.housingStatMultiplier : 1, 1, 1.03);
+  return clamp6(Number.isFinite(progress.housingStatMultiplier) ? progress.housingStatMultiplier : 1, 1, 1.03);
 }
 function companionInvestmentMultiplier(def, progress) {
   const max = COMPANION_RARITY_MAX_LEVEL[def.rarity];
   const endpoint = COMMON_MAX_INVESTMENT_MULTIPLIER * COMPANION_RARITY_TARGET[def.rarity];
-  const fraction = max <= 1 ? 1 : clamp5((progress.level - 1) / (max - 1), 0, 1);
+  const fraction = max <= 1 ? 1 : clamp6((progress.level - 1) / (max - 1), 0, 1);
   return 1 + (endpoint - 1) * fraction;
 }
 function identityModifiers(def, progress) {
@@ -50527,20 +50562,20 @@ function engineEffects(def, progress, context) {
       return [{ kind: "buff", value: -Math.max(0.01, levelCoeff * identity.mitigationMultiplier), durationMs: 5e3, tag: "damage_taken" }];
     case "utility":
     default:
-      if (def.id === "UNIT_012") return [{ kind: "buff", value: clamp5(0.05 * identity.utilityMultiplier * (1 + tDamage), 0.03, 0.07), durationMs: 6e3, tag: "damage_done" }];
-      if (def.role === "support" && context.mode !== "character_assist") return [{ kind: "heal", coeff: clamp5(levelCoeff * 0.18, 0.035, 0.08) * (1 + tHeal) * identity.activeHealMultiplier * identity.utilityMultiplier, tag: "companion_utility" }];
-      return def.role === "support" ? [{ kind: "buff", value: clamp5(levelCoeff * identity.utilityMultiplier, 0.03, 0.07), durationMs: 5e3, tag: "damage_done" }] : [{ kind: "damage", coeff: Math.max(0.05, levelCoeff * identity.activeDamageMultiplier), tag: "companion_active" }];
+      if (def.id === "UNIT_012") return [{ kind: "buff", value: clamp6(0.05 * identity.utilityMultiplier * (1 + tDamage), 0.03, 0.07), durationMs: 6e3, tag: "damage_done" }];
+      if (def.role === "support" && context.mode !== "character_assist") return [{ kind: "heal", coeff: clamp6(levelCoeff * 0.18, 0.035, 0.08) * (1 + tHeal) * identity.activeHealMultiplier * identity.utilityMultiplier, tag: "companion_utility" }];
+      return def.role === "support" ? [{ kind: "buff", value: clamp6(levelCoeff * identity.utilityMultiplier, 0.03, 0.07), durationMs: 5e3, tag: "damage_done" }] : [{ kind: "damage", coeff: Math.max(0.05, levelCoeff * identity.activeDamageMultiplier), tag: "companion_active" }];
   }
 }
 function buildCompanionCombatant(def, progress, context) {
   if (progress.companionId !== def.id) throw new Error("companion_progress_definition_mismatch");
-  const base = companionBalancedBaseStats(def), identity = identityModifiers(def, progress), scale = companionInvestmentMultiplier(def, progress), synergy = clamp5(context.teamSynergyMultiplier ?? 1, 1, 1.06), hasteBonus = clamp5(context.teamHasteBonus ?? 0, 0, 0.06), cooldownChange = effectValue(progress, "cooldown"), target2 = resolvedTarget(def, context);
+  const base = companionBalancedBaseStats(def), identity = identityModifiers(def, progress), scale = companionInvestmentMultiplier(def, progress), synergy = clamp6(context.teamSynergyMultiplier ?? 1, 1, 1.06), hasteBonus = clamp6(context.teamHasteBonus ?? 0, 0, 0.06), cooldownChange = effectValue(progress, "cooldown"), target2 = resolvedTarget(def, context);
   const bond = progress.bondTraitUnlocked ? 1.03 : 1, ascension = 1 + progress.ascensionTier * 6e-3, mastery = Math.min(1.05, Math.max(1, Number.isFinite(progress.masteryStatMultiplier) ? progress.masteryStatMultiplier : 1)), derived = scale * synergy * bond * ascension * mastery * companionVerifiedHousingStatMultiplier(progress);
   const maxHp = Math.round(base.hp * derived), attackPower = Number((base.power * derived).toFixed(2));
   const standalone = context.mode !== "character_assist";
   const healingPower = standalone ? def.role === "support" ? maxHp * 2.5 : def.role === "tank" ? maxHp * 2 : attackPower * 0.35 : base.power * (def.role === "support" ? 0.9 : 0.35) * derived;
   const ability2 = { id: def.active.id, name: def.active.name, cooldownMs: Math.max(3e3, Math.round(def.active.cooldownMs * identity.activeCooldownMultiplier * (1 + cooldownChange))), castTimeMs: 0, target: def.active.effectKind === "interrupt" ? "interruptible_casting_enemy" : def.id === "UNIT_008" ? "lowest_hp_ally_with_dot" : target2.target, exactTargetId: target2.exactTargetId, effects: engineEffects(def, progress, context), priority: def.role === "support" ? 85 : def.role === "tank" ? 80 : 70, aiCondition: def.active.effectKind === "interrupt" ? "target_casting" : def.id === "UNIT_008" ? "ally_below_50_or_dot" : def.active.effectKind === "heal" ? "ally_below_80" : "always", tags: ["combat_companion", def.role, context.mode, ...techniqueEffects(progress).map((x) => `technique:${x.kind}:${x.value}`)] };
-  return { id: def.id, name: def.name, team: "players", role: def.role, level: progress.level, stats: { maxHp, attackPower, healingPower: Number(healingPower.toFixed(2)), defense: Number((base.defense * derived * identity.defenseMultiplier * (1 + clamp5(effectValue(progress, "defense"), -0.15, 0.15))).toFixed(2)), accuracy: Math.min(0.98, 0.84 + progress.level * 2e-3), evasion: Math.min(0.22, 0.04 + (def.role === "damage" ? 0.03 : 0)), critChance: def.role === "damage" ? 0.1 : 0.05, critMultiplier: 1.5, haste: Math.min(0.45, 0.04 + hasteBonus + identity.hasteBonus + Math.max(0, 2.5 - base.attackSpeed) * 0.03 + clamp5(effectValue(progress, "haste"), -0.15, 0.15)) }, basicAttackMs: Math.max(850, Math.round(base.attackSpeed * 1e3)), basicAttackCoeff: (def.role === "damage" ? 0.72 : def.role === "tank" ? 0.46 : 0.4) * identity.basicDamageMultiplier, abilities: [ability2], tags: ["combat_companion", def.rarity, def.originId, context.mode] };
+  return { id: def.id, name: def.name, team: "players", role: def.role, level: progress.level, stats: { maxHp, attackPower, healingPower: Number(healingPower.toFixed(2)), defense: Number((base.defense * derived * identity.defenseMultiplier * (1 + clamp6(effectValue(progress, "defense"), -0.15, 0.15))).toFixed(2)), accuracy: Math.min(0.98, 0.84 + progress.level * 2e-3), evasion: Math.min(0.22, 0.04 + (def.role === "damage" ? 0.03 : 0)), critChance: def.role === "damage" ? 0.1 : 0.05, critMultiplier: 1.5, haste: Math.min(0.45, 0.04 + hasteBonus + identity.hasteBonus + Math.max(0, 2.5 - base.attackSpeed) * 0.03 + clamp6(effectValue(progress, "haste"), -0.15, 0.15)) }, basicAttackMs: Math.max(850, Math.round(base.attackSpeed * 1e3)), basicAttackCoeff: (def.role === "damage" ? 0.72 : def.role === "tank" ? 0.46 : 0.4) * identity.basicDamageMultiplier, abilities: [ability2], tags: ["combat_companion", def.rarity, def.originId, context.mode] };
 }
 function buildOwnedCompanionCombatant(progress, context) {
   const def = companionServerDefinition(progress.companionId);
@@ -52182,10 +52217,10 @@ function settleExpiredEventCandies(state, nowMs) {
   if (!grouped2.size) return state;
   const nextCharges = { ...charges }, nextReceipts = { ...receipts };
   let essence = 0;
-  for (const [id, keys] of grouped2) {
+  for (const [id, keys2] of grouped2) {
     const receiptKey = `${id}:candy:expired_to_essence_v1`;
     let quantity2 = 0;
-    for (const key of keys) {
+    for (const key of keys2) {
       quantity2 += nextCharges[key];
       nextCharges[key] = 0;
     }
@@ -53039,9 +53074,9 @@ var PERMANENT_BOOSTS_BASE = {
 init_faith2();
 
 // ../apps/mobile/src/core/account-entitlements.ts
-function has2(state, ...keys) {
+function has2(state, ...keys2) {
   const entitlements = state.account.entitlements ?? {};
-  return keys.some((key) => entitlements[key] === true);
+  return keys2.some((key) => entitlements[key] === true);
 }
 function accountEntitlementBenefits(state) {
   const vipPlus = has2(state, "vip_plus", "vipplus", "vip+");
@@ -53388,8 +53423,8 @@ function professionMasteryRank(points) {
   }
   return lo;
 }
-function professionMasteryView(actionId, record2) {
-  const points = Math.max(0, Math.floor(record2?.points ?? 0)), rank = professionMasteryRank(points);
+function professionMasteryView(actionId, record3) {
+  const points = Math.max(0, Math.floor(record3?.points ?? 0)), rank = professionMasteryRank(points);
   return {
     actionId,
     points,
@@ -53407,12 +53442,12 @@ function grantProfessionMastery(previous, actionId, actions, nowMs) {
   if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("invalid_mastery_time");
   return { actionId, points: Math.min(masteryPointsForRank(PROFESSION_MASTERY_MAX_RANK), (previous?.points ?? 0) + actions), updatedAtMs: nowMs };
 }
-function professionMasteryMultipliers(actionId, record2) {
-  const view = professionMasteryView(actionId, record2);
+function professionMasteryMultipliers(actionId, record3) {
+  const view = professionMasteryView(actionId, record3);
   return { view, xp: 1 + view.xpBonusBps / 1e4, yield: 1 + view.yieldBonusBps / 1e4, speed: 1 + view.speedBonusBps / 1e4 };
 }
-function professionMasteryRankProgress(actionId, record2) {
-  const view = professionMasteryView(actionId, record2), floor = masteryPointsForRank(view.rank), target2 = view.nextRankPoints, need = Math.max(0, target2 - floor), current = Math.max(0, view.points - floor);
+function professionMasteryRankProgress(actionId, record3) {
+  const view = professionMasteryView(actionId, record3), floor = masteryPointsForRank(view.rank), target2 = view.nextRankPoints, need = Math.max(0, target2 - floor), current = Math.max(0, view.points - floor);
   return { ...view, currentRankPoints: floor, pointsIntoRank: current, pointsForNextRank: need, progress: view.mastered ? 1 : Math.max(0, Math.min(1, current / Math.max(1, need))) };
 }
 
@@ -53868,10 +53903,10 @@ function furthestUnlockedCombatZone(state) {
     if (regionTravelAvailability(state, zone) === "available") consider(zone.id);
   }
   consider(state.currentRegionId);
-  const known2 = new Set(state.unlockedMonsterIds ?? []);
-  if (state.activity?.kind === "combat") known2.add(state.activity.targetId);
+  const known3 = new Set(state.unlockedMonsterIds ?? []);
+  if (state.activity?.kind === "combat") known3.add(state.activity.targetId);
   for (const monster of MONSTERS) {
-    if (!monster.boss && known2.has(monster.id)) {
+    if (!monster.boss && known3.has(monster.id)) {
       const zone = released.find((zone2) => zone2.name === monster.zone);
       if (zone) consider(zone.id);
     }
@@ -56850,27 +56885,27 @@ var empty = () => ({ linked: [], unlocatedInstanceIds: [], unmarkedPhysicalCopie
 function auditCraftedGearOwnership(state) {
   const audit = empty();
   const definitions2 = craftedGearInstances(state), byId = /* @__PURE__ */ new Map();
-  for (const record2 of definitions2) {
-    if (byId.has(record2.id)) audit.problems.push(`Duplicate crafted record: ${record2.id}`);
-    else byId.set(record2.id, record2);
+  for (const record3 of definitions2) {
+    if (byId.has(record3.id)) audit.problems.push(`Duplicate crafted record: ${record3.id}`);
+    else byId.set(record3.id, record3);
   }
   const observed = /* @__PURE__ */ new Map();
   const trackedItemIds = new Set(definitions2.map((row) => row.itemId));
   const gatheringToolById = /* @__PURE__ */ new Map();
   for (const raw2 of state.account.craftedGatheringToolInstances ?? []) {
-    const record2 = validateGatheringToolRoll(raw2, raw2.itemId);
-    if (!record2 || !record2.id.startsWith("gtool:")) continue;
-    if (gatheringToolById.has(record2.id)) audit.problems.push(`Duplicate gathering tool record: ${record2.id}`);
-    else gatheringToolById.set(record2.id, record2);
+    const record3 = validateGatheringToolRoll(raw2, raw2.itemId);
+    if (!record3 || !record3.id.startsWith("gtool:")) continue;
+    if (gatheringToolById.has(record3.id)) audit.problems.push(`Duplicate gathering tool record: ${record3.id}`);
+    else gatheringToolById.set(record3.id, record3);
   }
   const observedGatheringTools = /* @__PURE__ */ new Set();
   const register = (instanceId, itemId, place, holderCharacterId, slot) => {
-    const record2 = byId.get(instanceId);
-    if (!record2) {
+    const record3 = byId.get(instanceId);
+    if (!record3) {
       audit.problems.push(`Unrecognized crafted instance marker: ${instanceId}`);
       return;
     }
-    if (record2.itemId !== itemId) {
+    if (record3.itemId !== itemId) {
       audit.problems.push(`Item definition mismatch for ${instanceId}`);
       return;
     }
@@ -56909,12 +56944,12 @@ function auditCraftedGearOwnership(state) {
     scanStacks(equipmentPouchForCharacter(character).stacks, "equipment_pouch", character.id);
     scanStacks(overflow.stacks, "overflow", character.id);
     const registerToolSlot = (instanceId, itemId) => {
-      const record2 = gatheringToolById.get(instanceId);
-      if (!record2) {
+      const record3 = gatheringToolById.get(instanceId);
+      if (!record3) {
         audit.problems.push(`Unrecognized gathering tool copy: ${instanceId}`);
         return;
       }
-      if (record2.itemId !== itemId) {
+      if (record3.itemId !== itemId) {
         audit.problems.push(`Gathering tool item mismatch: ${instanceId}`);
         return;
       }
@@ -56961,11 +56996,11 @@ function auditCraftedGearOwnership(state) {
 function resolveTracked(state, instanceId) {
   const audit = auditCraftedGearOwnership(state);
   if (audit.problems.length) throw new Error("Equipment identity conflict; do not modify items until resolved");
-  const record2 = craftedGearInstances(state).find((row) => row.id === instanceId);
-  if (!record2) throw new Error("Unknown equipment instance");
+  const record3 = craftedGearInstances(state).find((row) => row.id === instanceId);
+  if (!record3) throw new Error("Unknown equipment instance");
   const locations = audit.linked.filter((row) => row.instanceId === instanceId);
   if (locations.length !== 1) throw new Error("Equipment location is not verified; inspect legacy ownership first");
-  return { record: record2, location: locations[0] };
+  return { record: record3, location: locations[0] };
 }
 function withoutInstance(stacks, instanceId) {
   const index = stacks.findIndex((row) => row.instanceId === instanceId);
@@ -56979,7 +57014,7 @@ function appendInstance(stacks, instance, capacity) {
 }
 function moveCraftedGearInstance(state, instanceId, to) {
   if (!state.character) throw new Error("Create a character before moving equipment");
-  const { record: record2, location } = resolveTracked(state, instanceId);
+  const { record: record3, location } = resolveTracked(state, instanceId);
   const from = location.place;
   if (from !== "inventory" && from !== "bank" && from !== "equipment_pouch") throw new Error("Only stored equipment can be transferred");
   if (from === to) return state;
@@ -56987,7 +57022,7 @@ function moveCraftedGearInstance(state, instanceId, to) {
   const source = from === "equipment_pouch" ? equipmentPouch(state) : state[from];
   const target2 = to === "equipment_pouch" ? equipmentPouch(state) : state[to];
   const capacity = to === "equipment_pouch" ? target2.capacity : entitlementStorageCapacity(state, to);
-  const targetStacks = appendInstance(target2.stacks, record2, capacity);
+  const targetStacks = appendInstance(target2.stacks, record3, capacity);
   const sourceStacks = withoutInstance(source.stacks, instanceId);
   let next = { ...state };
   if (from === "equipment_pouch") next = { ...next, character: { ...next.character, equipmentPouch: { ...source, stacks: sourceStacks } } };
@@ -57003,23 +57038,23 @@ function setCraftedGearInstanceLock(state, instanceId, locked) {
   if (location.place !== "bank" && location.holderCharacterId !== state.character.id)
     throw new Error("Cannot change another character's equipment protection");
   const records = craftedGearInstances(state);
-  return { ...state, account: { ...state.account, craftedGearInstances: records.map((record2) => record2.id === instanceId ? { ...record2, locked } : record2) } };
+  return { ...state, account: { ...state.account, craftedGearInstances: records.map((record3) => record3.id === instanceId ? { ...record3, locked } : record3) } };
 }
 function linkLegacyCraftedGearInstance(state, instanceId, from, stackIndex) {
   if (!state.character) throw new Error("No active character");
   if (!Number.isSafeInteger(stackIndex) || stackIndex < 0) throw new Error("Invalid physical equipment selection");
   const audit = auditCraftedGearOwnership(state);
   if (audit.problems.length) throw new Error("Existing equipment identity conflicts must be resolved before reconciliation");
-  const record2 = craftedGearInstances(state).find((row) => row.id === instanceId);
-  if (!record2) throw new Error("Unknown Forge quality record");
+  const record3 = craftedGearInstances(state).find((row) => row.id === instanceId);
+  if (!record3) throw new Error("Unknown Forge quality record");
   if (!audit.unlocatedInstanceIds.includes(instanceId)) throw new Error("Forge quality record already linked to an equipment copy");
-  const physical = [state.inventory.stacks, state.character.equipmentPouch?.stacks ?? [], state.bank.stacks, state.overflow.stacks, ...(state.otherCharacters ?? []).flatMap((row) => [row.inventory.stacks, row.character.equipmentPouch?.stacks ?? [], row.overflow.stacks])].reduce((sum, stacks2) => sum + stacks2.reduce((n, row) => n + (row.itemId === record2.itemId ? row.quantity : 0), 0), 0) + [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].reduce((n, character) => n + Object.values(character?.equipment ?? {}).filter((id) => id === record2.itemId).length, 0);
-  const recorded = craftedGearInstances(state).filter((row) => row.itemId === record2.itemId).length;
+  const physical = [state.inventory.stacks, state.character.equipmentPouch?.stacks ?? [], state.bank.stacks, state.overflow.stacks, ...(state.otherCharacters ?? []).flatMap((row) => [row.inventory.stacks, row.character.equipmentPouch?.stacks ?? [], row.overflow.stacks])].reduce((sum, stacks2) => sum + stacks2.reduce((n, row) => n + (row.itemId === record3.itemId ? row.quantity : 0), 0), 0) + [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].reduce((n, character) => n + Object.values(character?.equipment ?? {}).filter((id) => id === record3.itemId).length, 0);
+  const recorded = craftedGearInstances(state).filter((row) => row.itemId === record3.itemId).length;
   if (physical !== recorded) throw new Error("Legacy equipment count mismatch; inspect unmatched gear before associating Forge quality");
   const container = state[from], source = container.stacks[stackIndex];
-  if (!source || source.itemId !== record2.itemId || source.instanceId !== void 0 || !Number.isSafeInteger(source.quantity) || source.quantity < 1)
+  if (!source || source.itemId !== record3.itemId || source.instanceId !== void 0 || !Number.isSafeInteger(source.quantity) || source.quantity < 1)
     throw new Error("Select an unlinked physical copy of exactly the same equipment item");
-  const replacement = source.quantity === 1 ? [{ itemId: source.itemId, quantity: 1, instanceId: record2.id }] : [{ itemId: source.itemId, quantity: source.quantity - 1 }, { itemId: source.itemId, quantity: 1, instanceId: record2.id }];
+  const replacement = source.quantity === 1 ? [{ itemId: source.itemId, quantity: 1, instanceId: record3.id }] : [{ itemId: source.itemId, quantity: source.quantity - 1 }, { itemId: source.itemId, quantity: 1, instanceId: record3.id }];
   if (source.quantity > 1 && container.stacks.length >= entitlementStorageCapacity(state, from))
     throw new Error("Free one storage slot before separating a legacy equipment stack");
   const stacks = [...container.stacks.slice(0, stackIndex), ...replacement, ...container.stacks.slice(stackIndex + 1)];
@@ -57029,10 +57064,10 @@ function linkLegacyCraftedGearInstance(state, instanceId, from, stackIndex) {
 }
 function equipCraftedGearInstance(state, instanceId) {
   if (!state.character) throw new Error("No active character");
-  const { record: record2, location } = resolveTracked(state, instanceId);
+  const { record: record3, location } = resolveTracked(state, instanceId);
   if (!["inventory", "equipment_pouch"].includes(location.place) || location.holderCharacterId !== state.character.id)
     throw new Error("Move this exact equipment copy into your character storage first");
-  const def = itemDef(record2.itemId);
+  const def = itemDef(record3.itemId);
   if (def.type !== "gear" || !def.slot) throw new Error("Not equipment");
   if (def.classRestriction && def.classRestriction !== state.character.classId) throw new Error("This equipment belongs to another class");
   if (state.character.level < (def.requiredLevel ?? 1)) throw new Error(`Requires level ${def.requiredLevel}`);
@@ -57044,47 +57079,47 @@ function equipCraftedGearInstance(state, instanceId) {
   const capacity = fromPouch ? source.capacity : entitlementStorageCapacity(state, "inventory");
   if (returned.length && remaining.filter((row) => row.quantity > 0).length >= capacity)
     throw new Error(fromPouch ? "Equipment Pouch is full; make room before swapping" : "Inventory is full; make room before swapping");
-  const equipment = { ...state.character.equipment, [def.slot]: record2.itemId };
-  const equipmentInstanceIds = { ...state.character.equipmentInstanceIds ?? {}, [def.slot]: record2.id };
+  const equipment = { ...state.character.equipment, [def.slot]: record3.itemId };
+  const equipmentInstanceIds = { ...state.character.equipmentInstanceIds ?? {}, [def.slot]: record3.id };
   return fromPouch ? { ...state, character: { ...state.character, equipment, equipmentInstanceIds, equipmentPouch: { ...source, stacks: [...remaining, ...returned] } } } : { ...state, inventory: { ...state.inventory, stacks: [...remaining, ...returned] }, character: { ...state.character, equipment, equipmentInstanceIds } };
 }
 function unequipCraftedGearInstance(state, instanceId) {
   if (!state.character) throw new Error("No active character");
   if (state.activity?.kind === "combat") throw new Error("Stop combat before unequipping");
-  const { record: record2, location } = resolveTracked(state, instanceId);
+  const { record: record3, location } = resolveTracked(state, instanceId);
   if (location.place !== "equipped" || location.holderCharacterId !== state.character.id || !location.slot)
     throw new Error("This exact equipment copy is not equipped on the active character");
   const pouch = equipmentPouch(state), space = pouch.stacks.length < pouch.capacity;
-  const stacks = space ? appendInstance(pouch.stacks, record2, pouch.capacity) : appendInstance(state.inventory.stacks, record2, entitlementStorageCapacity(state, "inventory"));
+  const stacks = space ? appendInstance(pouch.stacks, record3, pouch.capacity) : appendInstance(state.inventory.stacks, record3, entitlementStorageCapacity(state, "inventory"));
   const equipment = { ...state.character.equipment }, equipmentInstanceIds = { ...state.character.equipmentInstanceIds ?? {} };
   delete equipment[location.slot];
   delete equipmentInstanceIds[location.slot];
   return space ? { ...state, character: { ...state.character, equipment, equipmentInstanceIds, equipmentPouch: { ...pouch, stacks } } } : { ...state, inventory: { ...state.inventory, stacks }, character: { ...state.character, equipment, equipmentInstanceIds } };
 }
-function protectedGear(state, record2) {
-  if (record2.locked === true) throw new Error("This equipment copy is locked");
-  if (state.settings.lockedItemIds?.includes(record2.itemId)) throw new Error("This equipment type is locked");
-  if (workingTowardInventoryProtectionMap(state).has(record2.itemId))
+function protectedGear(state, record3) {
+  if (record3.locked === true) throw new Error("This equipment copy is locked");
+  if (state.settings.lockedItemIds?.includes(record3.itemId)) throw new Error("This equipment type is locked");
+  if (workingTowardInventoryProtectionMap(state).has(record3.itemId))
     throw new Error("Equipment needed for a Working Toward goal is protected");
-  if (state.settings.favoriteItemIds?.includes(record2.itemId)) throw new Error("Favorite equipment cannot be sold or salvaged");
+  if (state.settings.favoriteItemIds?.includes(record3.itemId)) throw new Error("Favorite equipment cannot be sold or salvaged");
   const characters = [state.character, ...(state.otherCharacters ?? []).map((entry2) => entry2.character)].filter(Boolean);
-  if (savedLoadoutProtection(state, record2.itemId, record2.id).protected)
+  if (savedLoadoutProtection(state, record3.itemId, record3.id).protected)
     throw new Error("A saved loadout protects this equipment copy");
 }
 function disposeCraftedGearInstance(state, instanceId, method) {
   if (!state.character) throw new Error("No active character");
-  const { record: record2, location } = resolveTracked(state, instanceId);
+  const { record: record3, location } = resolveTracked(state, instanceId);
   if (location.place !== "inventory" && location.place !== "bank" && location.place !== "equipment_pouch") throw new Error("Unequip the exact equipment copy before disposal");
   if (location.place !== "bank" && location.holderCharacterId !== state.character.id)
     throw new Error("Cannot dispose equipment carried by another character");
-  protectedGear(state, record2);
-  const def = itemDef(record2.itemId);
+  protectedGear(state, record3);
+  const def = itemDef(record3.itemId);
   if (def.type !== "gear" || def.knowledgeUnlockId) throw new Error("This equipment cannot be disposed");
   if (method === "salvage" && !equipmentSalvageReward(def.id)) throw new Error("This equipment cannot be salvaged");
   if (method === "sell" && (!Number.isSafeInteger(def.value) || def.value < 0)) throw new Error("Invalid equipment vendor value");
   const source = location.place === "bank" ? state.bank.stacks : location.place === "equipment_pouch" ? equipmentPouch(state).stacks : state.inventory.stacks;
-  const removed = withoutInstance(source, record2.id);
-  let next = { ...state, account: { ...state.account, craftedGearInstances: craftedGearInstances(state).filter((row) => row.id !== record2.id) } };
+  const removed = withoutInstance(source, record3.id);
+  let next = { ...state, account: { ...state.account, craftedGearInstances: craftedGearInstances(state).filter((row) => row.id !== record3.id) } };
   if (location.place === "equipment_pouch") next = { ...next, character: { ...next.character, equipmentPouch: { ...equipmentPouch(next), stacks: removed } } };
   else next = { ...next, [location.place]: { ...state[location.place], stacks: removed } };
   if (method === "sell") {
@@ -57100,7 +57135,7 @@ function disposeCraftedGearInstance(state, instanceId, method) {
     }
   } else {
     if (!next.character) throw new Error("No active character");
-    const rewards = equipmentSalvageRewards(def.id, record2);
+    const rewards = equipmentSalvageRewards(def.id, record3);
     next = { ...next, inventory: inventoryWithSalvageRewards(next.inventory, rewards, entitlementStorageCapacity(next, "inventory")) };
   }
   return next;
@@ -57703,6 +57738,24 @@ function equipmentSetCombatModifiers(state, baseCritChance = 0.05, baseAccuracy 
 // ../apps/mobile/src/core/class-skills.ts
 init_meal_buffs();
 init_progression();
+
+// ../apps/mobile/src/core/combat-xp-curve-v2.ts
+var COMBAT_LEVEL_CAP_V2 = 60;
+var F = [0, 0, 1e3, 3816, 9064, 17272, 28912, 44432, 64240, 88728, 118272, 153232, 198011, 254172, 323339, 407250, 507696, 626568, 765834, 927525, 1113752, 1326712, 1568669, 1841951, 2148946, 2492139, 2874073, 3297347, 3764636, 4278665, 4842232, 5458206, 6129505, 6859139, 7650142, 8505609, 9428736, 10422726, 11490881, 12636535, 13863122, 15174077, 16572898, 18063178, 19648542, 21332676, 23119293, 25012203, 27015240, 29132336, 31367408, 33724470, 36207557, 38820799, 41568347, 44454410, 47483251, 50659193, 53986618, 57469869, 61113440];
+function combatLevelFromXpV2(xp) {
+  if (!(xp >= 0)) return 1;
+  let level = 1;
+  while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
+  return level;
+}
+function combatXpProgressV2(xp) {
+  const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
+  const floor = F[level], next = maxed ? floor : F[level + 1];
+  const current = maxed ? 0 : Math.max(0, xp - floor), need = maxed ? 0 : next - floor;
+  return { level, xp, current, need, maxed, ratio: maxed ? 1 : need > 0 ? Math.min(1, current / need) : 0 };
+}
+
+// ../apps/mobile/src/core/class-skills.ts
 var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
 var CLASS_DRILL_BASE_XP = 24;
 var normalizeTrainingFocus = (v) => v === "primary" || v === "secondary" ? v : "balanced";
@@ -57795,6 +57848,10 @@ function settleClassDrills(state, now, capSeconds) {
   character = { ...character, classTraining: capped ? void 0 : { ...drill, lastClaimAtMs: now, progressMs: Math.floor(total % 6e4), focus: "balanced" } };
   const qualified = capped ? Math.max(0, Math.min(elapsed, (completed * 6e4 - drill.progressMs) / speed)) : elapsed;
   return { state: { ...state, character }, reward: { ...empty2, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds: Math.floor(qualified / 1e3), trainingActions: completed, classSkillXp: Object.entries(awards).map(([skillId, xp]) => ({ skillId, xp })) } };
+}
+function combinedClassCombatSkillProgress(c) {
+  const xp = characterClassSkills(c).reduce((sum, s) => sum + Math.max(0, s.xp), 0);
+  return combatXpProgressV2(xp);
 }
 
 // ../apps/mobile/src/core/game.ts
@@ -57949,11 +58006,11 @@ function profileIconCollection(state, nowMs = Date.now()) {
     return { ...row, artworkReady, selected: selected2 === row.id, unlocked: row.group === "Starter" || artworkReady && owned.has(row.id) };
   });
   const replacementPortraits = STANDARD_REWORK_PROFILE_PORTRAITS.filter((row) => standardReplacementFor("icon", row.id) && privateAnimatedProfileAccess(state, row.id) && owned.has(row.id)).map((row) => ({ ...row, artworkReady: true, unlocked: true, selected: selected2 === row.id }));
-  const known2 = new Set([...portraits, ...replacementPortraits].map((row) => row.id));
+  const known3 = new Set([...portraits, ...replacementPortraits].map((row) => row.id));
   const rewards = LIVE_EVENT_CATALOG.flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]);
   const frostfallIds = new Set(LIVE_EVENT_CATALOG.filter((event) => event.id === FROSTFALL_2026_EVENT_ID).flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]).filter((row) => row.kind === "profile_icon").map((row) => row.id));
   const revealFrostfall = frostfallRewardsDiscoverable(state.account, nowMs);
-  const events = [...new Map(rewards.filter((row) => row.kind === "profile_icon" && !isRetiredProfileIcon(row.id) && !known2.has(row.id) && (!frostfallIds.has(row.id) || owned.has(row.id) || revealFrostfall)).map((row) => [row.id, row])).values()];
+  const events = [...new Map(rewards.filter((row) => row.kind === "profile_icon" && !isRetiredProfileIcon(row.id) && !known3.has(row.id) && (!frostfallIds.has(row.id) || owned.has(row.id) || revealFrostfall)).map((row) => [row.id, row])).values()];
   const privateIcons = ownedUltraLuxeIcons(state).filter((row) => privateAnimatedProfileAccess(state, row.id)).map((row) => ({ ...row, group: "Ascendant", source: "Private account grant.", unlocked: true, artworkReady: true, selected: selected2 === row.id }));
   return [...base, ...privateIcons, ...portraits, ...replacementPortraits, ...events.map((row) => ({ id: row.id, name: row.name, group: "Event", source: "Earned festival reward.", unlocked: owned.has(row.id), artworkReady: EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id), selected: selected2 === row.id }))];
 }
@@ -58334,11 +58391,11 @@ function newJournalState(accountId) {
   if (!accountId) throw new Error("account_required");
   return { schemaVersion: 42, accountId, revision: 0, unlockedAchievements: {}, unlockedTitles: {}, selectedTitleByCharacter: {}, records: {} };
 }
-var clamp6 = (value) => Math.max(0, Math.min(1, value));
+var clamp7 = (value) => Math.max(0, Math.min(1, value));
 function journalAchievementProgress(state, snapshot2) {
   return JOURNAL_ACHIEVEMENTS_V42.map((definition) => {
     const current = Math.max(0, snapshot2.metrics[definition.metricKey] ?? 0);
-    return { definition, current, target: definition.target, progress: clamp6(definition.target ? current / definition.target : 1), complete: current >= definition.target, unlockedAtMs: state.unlockedAchievements[definition.id] };
+    return { definition, current, target: definition.target, progress: clamp7(definition.target ? current / definition.target : 1), complete: current >= definition.target, unlockedAtMs: state.unlockedAchievements[definition.id] };
   });
 }
 function applyJournalSnapshot(state, snapshot2, nowMs) {
@@ -58601,8 +58658,8 @@ function ensureRareDiscoveries(state, accountId) {
   return existing?.schemaVersion === 46 && existing.accountId === accountId ? existing : newRareDiscoveryState(accountId);
 }
 function itemOwnershipKeys(state) {
-  const keys = /* @__PURE__ */ new Set(), addItem = (id) => {
-    if (id) keys.add(collectionMemberKey({ kind: "item", id }));
+  const keys2 = /* @__PURE__ */ new Set(), addItem = (id) => {
+    if (id) keys2.add(collectionMemberKey({ kind: "item", id }));
   };
   for (const stack of [...state.inventory.stacks, ...state.bank.stacks, ...state.overflow.stacks]) if (stack.quantity > 0) addItem(stack.itemId);
   for (const id of Object.values(state.character?.equipment ?? {})) addItem(id);
@@ -58610,12 +58667,12 @@ function itemOwnershipKeys(state) {
     for (const stack of [...row.inventory.stacks, ...row.overflow.stacks]) if (stack.quantity > 0) addItem(stack.itemId);
     for (const id of Object.values(row.character.equipment ?? {})) addItem(id);
   }
-  return keys;
+  return keys2;
 }
 function collectionOwnershipSnapshotFromGameState(state) {
-  const keys = itemOwnershipKeys(state);
+  const keys2 = itemOwnershipKeys(state);
   const add = (kind, ids2) => {
-    for (const id of ids2 ?? []) keys.add(collectionMemberKey({ kind, id }));
+    for (const id of ids2 ?? []) keys2.add(collectionMemberKey({ kind, id }));
   };
   add("pet", unique([...state.account.unlockedCosmeticPetIds ?? [], ...state.character?.ownedPetIds ?? [], ...(state.otherCharacters ?? []).flatMap((row) => row.character.ownedPetIds ?? [])]));
   add("companion", state.account.unlockedCombatCompanionIds);
@@ -58623,7 +58680,7 @@ function collectionOwnershipSnapshotFromGameState(state) {
   add("background", state.account.unlockedProfileBackgroundIds);
   add("border", state.account.unlockedProfileBorderIds);
   add("bestiary", bestiaryProjection(state).entries.filter((row) => row.status !== "unknown").map((row) => row.id));
-  return { ownedKeys: Object.fromEntries([...keys].map((key) => [key, true])) };
+  return { ownedKeys: Object.fromEntries([...keys2].map((key) => [key, true])) };
 }
 function combinedAccountSkillLevels(state) {
   const active2 = state.skills.reduce((sum, row) => sum + row.level, 0) + (state.character?.classSkills ?? []).reduce((sum, row) => sum + row.level, 0);
@@ -59011,38 +59068,38 @@ var BY_PROFILE = {
   REVENANT: { accuracy: 0.9, evasion: 0.05, critChance: 0.07, critMultiplier: 1.6, haste: 0.03 },
   FALLEN_KNIGHT: { accuracy: 0.93, evasion: 0.05, critChance: 0.1, critMultiplier: 1.75, haste: 0.05 }
 };
-var clamp7 = (value, min, max) => Math.max(min, Math.min(max, value));
-var expectedCrit = (chance, multiplier) => 1 + clamp7(chance, 0, 0.75) * Math.max(0, multiplier - 1);
+var clamp8 = (value, min, max) => Math.max(min, Math.min(max, value));
+var expectedCrit = (chance, multiplier) => 1 + clamp8(chance, 0, 0.75) * Math.max(0, multiplier - 1);
 function regionalEnemySecondaryStats(monster) {
   return BY_PROFILE[encounterIdentity(monster).id] ?? NEUTRAL2;
 }
 function regionalSecondaryExchange(player, monster, basePlayerCritChance = 0.05) {
   const enemy2 = regionalEnemySecondaryStats(monster);
-  const playerHitChance = clamp7(player.accuracy - enemy2.evasion, 0.55, 0.99);
-  const enemyHitChance = clamp7(enemy2.accuracy - player.evasion, 0.55, 0.99);
+  const playerHitChance = clamp8(player.accuracy - enemy2.evasion, 0.55, 0.99);
+  const enemyHitChance = clamp8(enemy2.accuracy - player.evasion, 0.55, 0.99);
   const baselinePlayerHit = 0.84 - NEUTRAL2.evasion;
   const baselineEnemyHit = NEUTRAL2.accuracy - 0.04;
   const playerCritExpected = expectedCrit(player.critChance, player.critMultiplier);
   const enemyCritExpected = expectedCrit(enemy2.critChance, enemy2.critMultiplier);
   const baselinePlayerCritExpected = expectedCrit(basePlayerCritChance, 1.5);
   const baselineEnemyCritExpected = expectedCrit(NEUTRAL2.critChance, NEUTRAL2.critMultiplier);
-  const playerHasteMultiplier = clamp7((1 + player.haste) / 1.05, 0.75, 1.5);
+  const playerHasteMultiplier = clamp8((1 + player.haste) / 1.05, 0.75, 1.5);
   return {
     enemy: enemy2,
     playerHitChance,
     enemyHitChance,
     playerCritExpected,
     enemyCritExpected,
-    playerOutputMultiplier: clamp7(playerHitChance / baselinePlayerHit * (playerCritExpected / baselinePlayerCritExpected) * playerHasteMultiplier, 0.7, 1.45),
-    incomingPressureMultiplier: clamp7(enemyHitChance / baselineEnemyHit * (enemyCritExpected / baselineEnemyCritExpected) * (1 + enemy2.haste), 0.7, 1.45)
+    playerOutputMultiplier: clamp8(playerHitChance / baselinePlayerHit * (playerCritExpected / baselinePlayerCritExpected) * playerHasteMultiplier, 0.7, 1.45),
+    incomingPressureMultiplier: clamp8(enemyHitChance / baselineEnemyHit * (enemyCritExpected / baselineEnemyCritExpected) * (1 + enemy2.haste), 0.7, 1.45)
   };
 }
 
 // ../apps/mobile/src/core/story-boss.ts
-var clamp8 = (value, min, max) => Math.max(min, Math.min(max, value));
+var clamp9 = (value, min, max) => Math.max(min, Math.min(max, value));
 var FALLEN_KNIGHT_MAX_DURATION_MS = 1e5;
 function mitigation(defense) {
-  return clamp8(defense / Math.max(1, defense + 110), 0, 0.72);
+  return clamp9(defense / Math.max(1, defense + 110), 0, 0.72);
 }
 var FALLEN_KNIGHT_SKILL_KITS = {
   IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.58, resilience: 1.024 },
@@ -59168,20 +59225,20 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
 function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   const monster = boss2, bossSecondary = boss2.secondary, maxDurationMs = boss2.maxDurationMs;
   const bossMaxHp = monster.hp, playerMaxHp = Math.max(1, Math.round(player.maxHp));
-  let bossHp = bossMaxHp, playerHp = clamp8(Math.round(player.currentHp || playerMaxHp), 1, playerMaxHp);
+  let bossHp = bossMaxHp, playerHp = clamp9(Math.round(player.currentHp || playerMaxHp), 1, playerMaxHp);
   let phase = 1, phaseWardUntilMs = 0, rngIndex = 0, bossAttackCount = 0;
   const phase2GateHp = Math.ceil(bossMaxHp * boss2.phase2At), phase3GateHp = Math.ceil(bossMaxHp * boss2.phase3At);
   const classId = Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES, player.classId) ? player.classId : void 0;
   const classAbility = classId ? HUNT_CLASS_TECHNIQUES[classId] : void 0;
   const classRank = Number.isFinite(player.classSkillLevel) ? Math.max(1, Math.min(100, Math.floor(player.classSkillLevel))) : 1;
   const classScale = 1 + 0.3 * (classRank - 1) / 99;
-  const armorBreak = classId === "RAVAGER" ? clamp8(player.armorPenetration ?? 0, 0, 0.05) : 0;
-  const hexPower = classId === "HEXWEAVER" ? clamp8(player.hexPotency ?? 0, 0, 0.05) : 0;
-  const classHealingScale = clamp8(player.classHealingMultiplier ?? 1, 1, 1.2);
-  const abilityPower = 1 + clamp8(player.tonicAbilityPower ?? 0, 0, 1);
+  const armorBreak = classId === "RAVAGER" ? clamp9(player.armorPenetration ?? 0, 0, 0.05) : 0;
+  const hexPower = classId === "HEXWEAVER" ? clamp9(player.hexPotency ?? 0, 0, 0.05) : 0;
+  const classHealingScale = clamp9(player.classHealingMultiplier ?? 1, 1, 1.2);
+  const abilityPower = 1 + clamp9(player.tonicAbilityPower ?? 0, 0, 1);
   const ap = abilityPower;
-  const skillDamage = ap * (1 + clamp8(player.gearAbilityDamage ?? 0, 0, 0.5));
-  const playerAttackIntervalMs = clamp8(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
+  const skillDamage = ap * (1 + clamp9(player.gearAbilityDamage ?? 0, 0, 0.5));
+  const playerAttackIntervalMs = clamp9(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
   let nextClassReadyAtMs = 0, fortressFollowup = false, skillStrikePending = false;
   const kit = classId ? { ...FALLEN_KNIGHT_SKILL_KITS[classId], pressure: boss2.pressure[classId] } : void 0;
   const bossResilience = Math.max(0.1, classId ? boss2.resilience[classId] ?? 1 : 1);
@@ -59190,7 +59247,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   const strikesPerCast = Math.max(1, castEveryMs / playerAttackIntervalMs);
   const skillStrikeCoeff = skillStrikeShare * strikesPerCast * (kit?.strikeTune ?? 1);
   const phasesReached = [1], events = [];
-  const playerHitChance = clamp8(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
+  const playerHitChance = clamp9(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
   let nextPlayerAt = 650, nextBossAt = 1800;
   const push = (event) => events.push({ ...event, playerHp: Math.max(0, Math.round(playerHp)), bossHp: Math.max(0, Math.round(bossHp)), phase });
   push({ atMs: 0, type: "battle_start", label: boss2.text.start });
@@ -59214,7 +59271,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       if (!hit) {
         push({ atMs: now, type: "player_miss", label: "Your strike misses.", abilityId: "PLAYER_STRIKE" });
       } else {
-        const critical = random01(seed, rngIndex++) < clamp8(player.critChance, 0, 0.75);
+        const critical = random01(seed, rngIndex++) < clamp9(player.critChance, 0, 0.75);
         const variance = 0.94 + random01(seed, rngIndex++) * 0.12;
         const bossWard = now < phaseWardUntilMs ? 0.86 : 1;
         const base = Math.max(1, player.power * 38 + (player.offense ?? player.attack) * 14 - monster.defense * (1 - armorBreak) * 15);
@@ -59245,16 +59302,16 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
     now = nextBossAt;
     bossAttackCount++;
     const phaseHaste = phase === 3 ? 0.18 : phase === 2 ? 0.07 : 0;
-    const attackInterval = clamp8(Math.round(2850 / (1 + bossSecondary.haste + phaseHaste)), 1450, 3400);
+    const attackInterval = clamp9(Math.round(2850 / (1 + bossSecondary.haste + phaseHaste)), 1450, 3400);
     const strike = bossAttackCount % 6 === 0 ? boss2.collapse : bossAttackCount % 3 === 0 ? boss2.heavy : boss2.basic;
     const abilityId = strike.id, label = strike.label, coeff = strike.coeff, telegraph = strike.telegraphMs;
     if (telegraph) push({ atMs: Math.max(0, now - telegraph), type: "telegraph", label: `${label} incoming`, abilityId });
-    const bossAccuracy = clamp8(bossSecondary.accuracy + (phase === 3 ? 0.025 : 0), 0.55, 0.99);
-    const bossHitChance = clamp8(bossAccuracy - player.evasion, 0.55, 0.99);
+    const bossAccuracy = clamp9(bossSecondary.accuracy + (phase === 3 ? 0.025 : 0), 0.55, 0.99);
+    const bossHitChance = clamp9(bossAccuracy - player.evasion, 0.55, 0.99);
     if (random01(seed, rngIndex++) > bossHitChance) {
       push({ atMs: now, type: "boss_miss", label: `${label} misses.`, abilityId });
     } else {
-      const bossCritChance = clamp8(bossSecondary.critChance + (phase === 3 ? 0.08 : 0), 0, 0.55);
+      const bossCritChance = clamp9(bossSecondary.critChance + (phase === 3 ? 0.08 : 0), 0, 0.55);
       const critical = random01(seed, rngIndex++) < bossCritChance;
       const variance = 0.95 + random01(seed, rngIndex++) * 0.1;
       const raw2 = monster.attack * 0.29 + monster.level * 0.14;
@@ -59337,7 +59394,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
     potionConsumed: 0,
     phasesReached,
     events,
-    player: { hitChance: playerHitChance, critChance: clamp8(player.critChance, 0, 0.75), attackIntervalMs: playerAttackIntervalMs },
+    player: { hitChance: playerHitChance, critChance: clamp9(player.critChance, 0, 0.75), attackIntervalMs: playerAttackIntervalMs },
     boss: { accuracy: bossSecondary.accuracy, evasion: bossSecondary.evasion, critChance: bossSecondary.critChance, critMultiplier: bossSecondary.critMultiplier, haste: bossSecondary.haste }
   };
 }
@@ -59512,7 +59569,11 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
     settings: { ...state.settings, seenItemIds: [.../* @__PURE__ */ new Set([...state.settings.seenItemIds ?? [], "TRAVEL_RATION"])] }
   };
 }
-function effectiveStats(state) {
+function effectiveStats(state, confirmedTree) {
+  if (confirmedTree !== void 0) {
+    projectConfirmedTreeEffectsV2(confirmedTree);
+    if (Object.values(confirmedTree).every((value) => value === 0)) confirmedTree = void 0;
+  }
   const c = state.character;
   if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, offense: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
   const baseScale = earlyLevelBaseStatScale(c.level);
@@ -59552,6 +59613,13 @@ function effectiveStats(state) {
   if (faithBlessing?.family === "hp") hp = Math.ceil(hp * (1 + faithBlessing.bonus));
   const prep = c.preparation ? preparationEffects(c.preparation) : void 0;
   if (prep) attack *= prep.attack;
+  const tree = projectConfirmedTreeEffectsV2(confirmedTree);
+  if (confirmedTree) {
+    hp = Math.max(1, Math.ceil((hp + tree.hp) * tree.hpMultiplier));
+    attack = Math.max(0, attack + tree.attack);
+    defense = Math.max(0, (defense + tree.defense) * tree.defenseMultiplier);
+  }
+  const treeSpeed = confirmedTree ? treeSpeedDeltaV2(setStats.haste + mastery.haste, tree.nominalSpeed) : 0;
   const role = CLASSES.find((def) => def.id === c.classId)?.role, baseCritChance = role === "Damage" ? 0.1 : 0.05, baseEvasion = role === "Damage" ? 0.07 : 0.04;
   const basePower = Math.round(classScaledPower(c.classId, attack, defense, hp) + legacyCharacterLevelFromXp(c.xp) * 2.5);
   return {
@@ -59561,20 +59629,20 @@ function effectiveStats(state) {
     power: Math.round(basePower * (1 + setStats.power)),
     // Attack-scale throughput: equals Attack for Damage/Support classes.
     offense: classScaledOffense(c.classId, attack, defense, hp),
-    critChance: Math.min(0.75, baseCritChance + setStats.critRate),
-    critMultiplier: 1.5 + setStats.critDamage,
-    accuracy: Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
-    evasion: Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion),
-    haste: 0.05 + setStats.haste + mastery.haste,
+    critChance: confirmedTree ? Math.max(0, Math.min(0.75, baseCritChance + setStats.critRate + tree.critChance)) : Math.min(0.75, baseCritChance + setStats.critRate),
+    critMultiplier: confirmedTree ? Math.max(1, 1.5 + setStats.critDamage + tree.critDamage) : 1.5 + setStats.critDamage,
+    accuracy: confirmedTree ? Math.max(0, Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy + tree.accuracy)) : Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
+    evasion: confirmedTree ? Math.max(0, Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion + treeSpeed * 0.25)) : Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion),
+    haste: 0.05 + setStats.haste + mastery.haste + treeSpeed,
     armor: setStats.armor,
     // Stack equipment and class wards multiplicatively.
-    ward: 1 - (1 - setStats.ward) * (1 - mastery.ward),
+    ward: confirmedTree ? Math.max(0, Math.min(1, 1 - (1 - setStats.ward) * (1 - mastery.ward) + tree.ward)) : 1 - (1 - setStats.ward) * (1 - mastery.ward),
     tenacity: setStats.tenacity,
     potency: setStats.potency + mastery.potency,
-    penetration: setStats.penetration + mastery.penetration,
-    classHealing: mastery.classHealing * (1 + setStats.healingPower),
-    abilityDamage: setStats.abilityDamage,
-    healingPower: setStats.healingPower
+    penetration: confirmedTree ? Math.max(0, Math.min(1, setStats.penetration + mastery.penetration + tree.penetration)) : setStats.penetration + mastery.penetration,
+    classHealing: mastery.classHealing * (1 + (confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower)),
+    abilityDamage: confirmedTree ? Math.max(0, Math.min(0.5, setStats.abilityDamage + tree.abilityPower)) : setStats.abilityDamage,
+    healingPower: confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower
   };
 }
 function settleOutOfCombatRecovery(state, nowMs) {
@@ -61247,10 +61315,13 @@ function fallenKnightTonic(state, tonicId) {
   if (stackQty2(state.inventory.stacks, tonic.id) < 1) throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
   return tonic;
 }
-function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadiness(state)) {
+function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadiness(state), confirmedTree) {
   const character = state.character;
   if (!character) throw new Error("No character");
-  const stats4 = effectiveStats(state), multipliers = characterPermanentMultipliers(state), companion = companionCombatContribution(state), style = classCombatStyle(character.classId);
+  const tree = projectConfirmedTreeEffectsV2(confirmedTree);
+  const hasEffects = confirmedTree !== void 0 && Object.values(confirmedTree).some((value) => value !== 0);
+  const stats4 = effectiveStats(state, hasEffects ? confirmedTree : void 0), multipliers = characterPermanentMultipliers(state), companion = companionCombatContribution(state), style = classCombatStyle(character.classId);
+  const choiceReduction = Math.max(0, Math.min(0.08, tree.damageReduction));
   const effectGems = equippedEffectGemBonuses(state), baseCritChance = CLASSES.find((def) => def.id === character.classId)?.role === "Damage" ? 0.1 : 0.05, setCombat = equipmentSetCombatModifiers(state, baseCritChance, 0.84);
   const prep = tonic?.effect.kind === "preparation" ? tonic.effect : void 0;
   return {
@@ -61275,19 +61346,19 @@ function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadine
     // Stat Gem and set Haste are already included in stats.haste, used by the story-boss attack timer.
     // Do not apply them again through actionSpeedMultiplier.
     actionSpeedMultiplier: Math.max(0.65, style.speedMultiplier * multipliers.combatSpeedMultiplier * companion.outputMultiplier * (1 + effectGems.combat_speed)) * gear.actionSpeedMultiplier,
-    incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (1 - (prep?.damageReductionFraction ?? 0))) * gear.incomingDamageMultiplier,
+    incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (1 - (prep?.damageReductionFraction ?? 0))) * gear.incomingDamageMultiplier * (1 - choiceReduction),
     // Boss encounters never drink healing potions; the snapshot carries no potion stock.
     tonicAbilityPower: prep?.abilityPowerFraction ?? 0,
     gearAbilityDamage: stats4.abilityDamage,
     autoEatThresholdPct: state.settings.autoEatThresholdPct
   };
 }
-function sandTyrantPlayerSnapshot(state, tonic) {
-  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, sandTyrantGearReadiness(state));
+function sandTyrantPlayerSnapshot(state, tonic, confirmedTree) {
+  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, sandTyrantGearReadiness(state), confirmedTree);
   return { ...snapshot2, currentHp: snapshot2.maxHp };
 }
-function frostWyrmPlayerSnapshot(state, tonic) {
-  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, frostWyrmGearReadiness(state));
+function frostWyrmPlayerSnapshot(state, tonic, confirmedTree) {
+  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, frostWyrmGearReadiness(state), confirmedTree);
   return { ...snapshot2, currentHp: snapshot2.maxHp };
 }
 function fallenKnightDropRoll(state, seed) {
@@ -61421,23 +61492,23 @@ async function fingerprint(snapshot2, hash3) {
   const state = JSON.parse(JSON.stringify(snapshot2.state));
   return "v1:" + await hash3(canonical([snapshot2.accountId, snapshot2.version, state]));
 }
-async function matchingWireBaselineV1(value, accountId, known2, hash3) {
-  if (!isWireTokenV1(known2) || !isWireSnapshotV1(value, accountId)) return null;
+async function matchingWireBaselineV1(value, accountId, known3, hash3) {
+  if (!isWireTokenV1(known3) || !isWireSnapshotV1(value, accountId)) return null;
   const token = await fingerprint(value, hash3);
-  return token === known2 ? captureWireBaselineV1(value, token) : null;
+  return token === known3 ? captureWireBaselineV1(value, token) : null;
 }
-async function encodeGameplayWireV1(value, accountId, known2, base, command, hash3) {
+async function encodeGameplayWireV1(value, accountId, known3, base, command, hash3) {
   if (!isWireSnapshotV1(value, accountId)) return value;
   const token = await fingerprint(value, hash3), full = { ...value, snapshotTokenV1: token };
   const { state, ...metadata } = value;
   let compact;
-  if (!command && known2 === token) compact = { ...metadata, snapshotTokenV1: token, snapshotDeltaV1: { kind: "unchanged", baseToken: token } };
-  if (command && base && base.accountId === accountId && base.token === known2 && value.version === base.version + 1) {
+  if (!command && known3 === token) compact = { ...metadata, snapshotTokenV1: token, snapshotDeltaV1: { kind: "unchanged", baseToken: token } };
+  if (command && base && base.accountId === accountId && base.token === known3 && value.version === base.version + 1) {
     const before = JSON.parse(base.stateJson), after = JSON.parse(JSON.stringify(state));
     const own = (row, key) => Object.prototype.hasOwnProperty.call(row, key);
-    const keys = Object.keys(after).filter((key) => !own(before, key) || canonical(before[key]) !== canonical(after[key]));
+    const keys2 = Object.keys(after).filter((key) => !own(before, key) || canonical(before[key]) !== canonical(after[key]));
     const remove = Object.keys(before).filter((key) => !own(after, key));
-    const set = Object.fromEntries(keys.map((key) => [key, after[key]]));
+    const set = Object.fromEntries(keys2.map((key) => [key, after[key]]));
     compact = { ...metadata, snapshotTokenV1: token, snapshotDeltaV1: { kind: "delta", baseToken: base.token, set, remove } };
   }
   if (compact) {
@@ -61503,7 +61574,7 @@ var FullSetCommandError = class extends Error {
   }
   status;
 };
-var exactKeys = (v, keys) => Object.keys(v).length === keys.length && keys.every((k) => Object.prototype.hasOwnProperty.call(v, k));
+var exactKeys = (v, keys2) => Object.keys(v).length === keys2.length && keys2.every((k) => Object.prototype.hasOwnProperty.call(v, k));
 async function executeUltraLuxeFullSetCommand(services2, accountId, raw2) {
   if (!services2.enabled) throw new FullSetCommandError("feature_not_released", 403);
   if (!accountId) throw new FullSetCommandError("auth_required", 401);
@@ -63202,7 +63273,7 @@ function applyBulkInventoryProtection(state, selectedIds, kind, enabled) {
   for (const stack of [...state.inventory.stacks, ...state.bank.stacks]) {
     if (stack.quantity > 0) available.set(inventoryBulkSelectionId(stack), stack);
   }
-  const records = new Map(craftedGearInstances(state).map((record2) => [record2.id, record2]));
+  const records = new Map(craftedGearInstances(state).map((record3) => [record3.id, record3]));
   const itemIds2 = /* @__PURE__ */ new Set(), copyIds = /* @__PURE__ */ new Set();
   for (const id of ids2) {
     const stack = available.get(id);
@@ -64139,10 +64210,10 @@ var emotes_default = [
 var CHAT_EMOTE_TRAY_SIZE = 5;
 var rows = emotes_default;
 var catalog = new Map(rows.map((row) => [row.id, row]));
-var known = new Set(catalog.keys());
+var known2 = new Set(catalog.keys());
 function normalizeChatEmoteTrayIds(value) {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter((id) => typeof id === "string" && known.has(id)))].slice(0, CHAT_EMOTE_TRAY_SIZE);
+  return [...new Set(value.filter((id) => typeof id === "string" && known2.has(id)))].slice(0, CHAT_EMOTE_TRAY_SIZE);
 }
 
 // ../apps/mobile/src/core/gem-pouch-bulk.ts
@@ -64725,9 +64796,9 @@ var PATCHABLE_SETTINGS = ["language", "uiTheme", "numberMode", "reduceMotion", "
 var GAMEPLAY_SETTING_KEYS = ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities"];
 function validateSettingsPatch(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings_patch");
-  const row = value, keys = Object.keys(row);
-  if (!keys.length || keys.some((key) => !PATCHABLE_SETTINGS.some((allowed3) => allowed3 === key))) throw new Error("invalid_settings_patch");
-  for (const key of keys) {
+  const row = value, keys2 = Object.keys(row);
+  if (!keys2.length || keys2.some((key) => !PATCHABLE_SETTINGS.some((allowed3) => allowed3 === key))) throw new Error("invalid_settings_patch");
+  for (const key of keys2) {
     const v = row[key];
     let valid = false;
     switch (key) {
@@ -64774,8 +64845,8 @@ function validateGameSettings(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings");
   const row = value;
   const { retiredChatSetting: _retiredChatSetting, ...settingsRow } = row;
-  const keys = Object.keys(newGame(0).settings);
-  if (Object.keys(settingsRow).some((key) => !keys.includes(key))) throw new Error("invalid_settings");
+  const keys2 = Object.keys(newGame(0).settings);
+  if (Object.keys(settingsRow).some((key) => !keys2.includes(key))) throw new Error("invalid_settings");
   const defaults = newGame(0).settings, result = { ...defaults, ...settingsRow };
   oneOf(result.language, SUPPORTED_LANGUAGES);
   oneOf(result.numberMode, ["abbreviated", "exact"]);
@@ -66085,7 +66156,7 @@ init_progression();
 import { createHash } from "node:crypto";
 
 // src/server/companions/character-assist.ts
-var clamp9 = (n, min, max) => Math.max(min, Math.min(max, n));
+var clamp10 = (n, min, max) => Math.max(min, Math.min(max, n));
 function signatureAssistEffects(id, maxHp) {
   switch (id) {
     case "UNIT_001":
@@ -66126,7 +66197,7 @@ function applyCharacterCompanionAssist(owner, progress) {
   const value = (kind2) => technique?.companionId === def.id ? technique.effects.filter((e) => e.kind === kind2).reduce((sum, e) => sum + e.value, 0) : 0;
   const identity = def.identity ?? {}, bond = progress.bondTraitUnlocked ? identity.bond ?? {} : {};
   const multiplier = (key) => (identity[key] ?? 1) * (bond[key] ?? 1);
-  const budget = clamp9(0.07 * COMPANION_RARITY_TARGET[def.rarity] * (0.55 + 0.35 * progress.level / COMPANION_RARITY_MAX_LEVEL[def.rarity] + 0.1 * progress.bondLevel / 10) * (1 + value("damage")) * def.active.cooldownMs / active2.cooldownMs, 0.015, 0.12);
+  const budget = clamp10(0.07 * COMPANION_RARITY_TARGET[def.rarity] * (0.55 + 0.35 * progress.level / COMPANION_RARITY_MAX_LEVEL[def.rarity] + 0.1 * progress.bondLevel / 10) * (1 + value("damage")) * def.active.cooldownMs / active2.cooldownMs, 0.015, 0.12);
   const kind = def.active.effectKind, ownerHp = owner.stats.maxHp;
   const baseDamageCoeff = budget * owner.basicAttackCoeff * active2.cooldownMs / Math.max(850, owner.basicAttackMs);
   const effectActive = active2.effects[0];
@@ -66134,7 +66205,7 @@ function applyCharacterCompanionAssist(owner, progress) {
   let effects;
   if (kind === "damage") {
     target2 = "current_target";
-    effects = [{ kind: "damage", coeff: baseDamageCoeff * multiplier("activeDamageMultiplier"), executeBelowHpPct: 0.3, executeBonus: clamp9(effectActive?.executeBonus ?? 0, 0, 0.3), ...def.id === "UNIT_009" ? { bonusVsDebuffed: 0.12 } : {}, tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
+    effects = [{ kind: "damage", coeff: baseDamageCoeff * multiplier("activeDamageMultiplier"), executeBelowHpPct: 0.3, executeBonus: clamp10(effectActive?.executeBonus ?? 0, 0, 0.3), ...def.id === "UNIT_009" ? { bonusVsDebuffed: 0.12 } : {}, tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "interrupt") {
     target2 = "interruptible_casting_enemy";
     condition = "target_casting";
@@ -66142,20 +66213,20 @@ function applyCharacterCompanionAssist(owner, progress) {
   } else if (kind === "shield") {
     target2 = def.id === "UNIT_008" ? "lowest_hp_ally_with_dot" : "self";
     condition = def.id === "UNIT_008" ? "ally_below_50_or_dot" : "always";
-    effects = [{ kind: "shield", flat: ownerHp * budget * 0.67 * (1 + value("shield_strength")) * multiplier("activeShieldMultiplier"), shieldReflectPct: clamp9(effectActive?.shieldReflectPct ?? 0, 0, 0.3), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
+    effects = [{ kind: "shield", flat: ownerHp * budget * 0.67 * (1 + value("shield_strength")) * multiplier("activeShieldMultiplier"), shieldReflectPct: clamp10(effectActive?.shieldReflectPct ?? 0, 0, 0.3), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "heal") {
     target2 = "lowest_hp_ally";
     condition = "ally_below_80";
     effects = [{ kind: "heal", flat: ownerHp * budget * 0.6 * (1 + value("heal_strength")) * multiplier("activeHealMultiplier"), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "mitigation") {
-    effects = [{ kind: "buff", value: -clamp9(def.active.baseCoeff * multiplier("mitigationMultiplier") * (1 + value("shield_strength") * 0.5), 0.035, 0.1), durationMs: 6e3, tag: "damage_taken" }];
+    effects = [{ kind: "buff", value: -clamp10(def.active.baseCoeff * multiplier("mitigationMultiplier") * (1 + value("shield_strength") * 0.5), 0.035, 0.1), durationMs: 6e3, tag: "damage_taken" }];
   } else {
-    effects = [{ kind: "buff", value: clamp9((def.id === "UNIT_012" ? 0.05 : def.active.baseCoeff) * multiplier("utilityMultiplier") * (1 + value("damage")), 0.035, 0.075), durationMs: 6e3, tag: "damage_done" }, ...def.id === "UNIT_012" ? [] : [{ kind: "heal", flat: ownerHp * budget * 0.2 * (1 + value("heal_strength")), tag: "companion_utility_heal" }]];
+    effects = [{ kind: "buff", value: clamp10((def.id === "UNIT_012" ? 0.05 : def.active.baseCoeff) * multiplier("utilityMultiplier") * (1 + value("damage")), 0.035, 0.075), durationMs: 6e3, tag: "damage_done" }, ...def.id === "UNIT_012" ? [] : [{ kind: "heal", flat: ownerHp * budget * 0.2 * (1 + value("heal_strength")), tag: "companion_utility_heal" }]];
   }
   const ability2 = { ...active2, id: `${owner.id}:${def.id}:assist`, name: `${def.name}: ${active2.name}`, target: target2, aiCondition: condition, effects, tags: ["combat_companion", def.id, def.role, `companion_signature:${def.id}`] };
-  const extraHaste = clamp9(value("haste") + (def.id === "UNIT_005" ? 0.015 : 0), -0.15, 0.15);
-  const extraDefense = clamp9(value("defense"), -0.15, 0.15);
-  const stats4 = extraHaste || extraDefense ? { ...owner.stats, haste: clamp9(owner.stats.haste + extraHaste, 0, 0.75), defense: owner.stats.defense * (1 + extraDefense) } : owner.stats;
+  const extraHaste = clamp10(value("haste") + (def.id === "UNIT_005" ? 0.015 : 0), -0.15, 0.15);
+  const extraDefense = clamp10(value("defense"), -0.15, 0.15);
+  const stats4 = extraHaste || extraDefense ? { ...owner.stats, haste: clamp10(owner.stats.haste + extraHaste, 0, 0.75), defense: owner.stats.defense * (1 + extraDefense) } : owner.stats;
   return { ...owner, stats: stats4, abilities: [...owner.abilities, ability2], tags: [...owner.tags ?? [], `companion:${def.id}`] };
 }
 
@@ -66610,11 +66681,12 @@ var statScore = (stats4, level, classId) => Math.max(0, Math.round(
   // actually fights with, or it understates every Tank build. See CLASS_COMBAT_SCALING.
   (classScaledRating(classId, stats4.attack, stats4.defense, stats4.hp) + (stats4.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats4.critChance ?? 0) * 220 + (stats4.critMultiplier ?? 1.5) * 18 + (stats4.accuracy ?? 0.84) * 45 + (stats4.evasion ?? 0.04) * 50 + (stats4.haste ?? 0.05) * 150 + (stats4.armor ?? 0) * 110 + (stats4.ward ?? 0) * 140 + (stats4.tenacity ?? 0) * 60 + (stats4.potency ?? 0) * 80 + (stats4.penetration ?? 0) * 135 + Math.max(0, (stats4.classHealing ?? 1) - 1) * 80)
 ));
-function combatPowerRating(state) {
+function combatPowerRating(state, confirmedTree) {
   const character = state.character;
   if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
-  const stats4 = effectiveStats(state), player = statScore(stats4, powerLevel, character.classId);
+  const stats4 = effectiveStats(state, confirmedTree), player = statScore(stats4, powerLevel, character.classId);
+  const beforeTree = confirmedTree ? statScore(effectiveStats(state), powerLevel, character.classId) : player;
   const role = CLASSES.find((def2) => def2.id === character.classId)?.role;
   const baseScale = earlyLevelBaseStatScale(character.level), baseHp = character.hp * baseScale, baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
   const base = statScore({
@@ -66630,7 +66702,7 @@ function combatPowerRating(state) {
   }, powerLevel, character.classId);
   const unequipped = { ...state, character: { ...character, equipment: {}, equipmentInstanceIds: {} } };
   const withoutGear = statScore(effectiveStats(unequipped), powerLevel, character.classId);
-  const build = player - withoutGear;
+  const build2 = beforeTree - withoutGear;
   const passive2 = withoutGear - base;
   const id = character.equippedCombatCompanionId, def = id ? combatCompanionDef(id) : void 0, progress = id ? state.account.combatCompanionProgress?.[id] : void 0;
   const contribution = companionCombatContribution(state);
@@ -66638,12 +66710,29 @@ function combatPowerRating(state) {
   const rating = redistributeCompanionCombatPower(player, rawCompanion);
   const rows2 = [
     { id: "base", label: "Class base", value: base, detail: `Level ${character.level} base stats` },
-    { id: "build", label: "Gear, sets & gems", value: build, detail: "Equipped stat gains and build effects" },
+    { id: "build", label: "Gear, sets & gems", value: build2, detail: "Equipped stat gains and build effects" },
     { id: "passives", label: "Other character bonuses", value: passive2, detail: "Class training, Faith, preparation and permanent boosts" }
   ];
+  if (confirmedTree && Object.values(confirmedTree).some((value) => value !== 0)) rows2.push({ id: "stat_tree", label: "Stat Tree", value: player - beforeTree, detail: "Confirmed active-build stat contribution; conditional combat effects not rated separately" });
   if (rating.reallocated > 0) rows2.push({ id: "allocation", label: "Personal power weighting", value: rating.reallocated, detail: "Combat Power shifted from the companion rating; actual stats and effects are unchanged" });
   rows2.push({ id: "companion", label: "Combat companion", value: rating.companion, detail: def && progress ? `${def.name} \xB7 Lv. ${progress.level} \xB7 Bond ${progress.bondLevel}` : "No combat companion equipped" });
   return { total: rating.total, player: rating.player, companion: rating.companion, rows: rows2 };
+}
+
+// online/equipped-copy-custody.ts
+function assertEquippedCopyCustody(state) {
+  const character = state.character;
+  if (!character) return;
+  const markers = Object.entries(character.equipmentInstanceIds ?? {});
+  if (markers.length === 0) return;
+  const audit = auditCraftedGearOwnership(state);
+  if (audit.problems.length) throw Error("equipped_copy_custody_conflict");
+  for (const [slot, instanceId] of markers) {
+    const itemId = character.equipment[slot];
+    const matches = audit.linked.filter((row) => row.instanceId === instanceId);
+    if (matches.length !== 1 || matches[0].place !== "equipped" || matches[0].holderCharacterId !== character.id || matches[0].slot !== slot || matches[0].itemId !== itemId)
+      throw Error("equipped_copy_custody_conflict");
+  }
 }
 
 // src/server/equipment/gems/gem-runtime-v1.ts
@@ -66723,15 +66812,20 @@ function referenceStats(classId) {
   reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
-function deriveOnlineCoopLoadout(accountId, state, version) {
+function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree) {
   const character = state.character ? rebaseCombatCharacter(state.character) : null;
   if (!character) throw new Error("character_required");
   if (!Number.isSafeInteger(version) || version < 1) throw new Error("invalid_game_version");
+  if (confirmedTree && Object.values(confirmedTree).some((value) => value !== 0)) assertEquippedCopyCustody(state);
   const definition = CLASSES.find((row) => row.id === character.classId);
   if (!definition) throw new Error("unknown_class");
   const role = deriveRole(character.classId);
-  const kit = launchPlayer(definition.name, 25), reference = referenceStats(character.classId), actual = effectiveStats(state), combatScalingLevel = legacyCharacterLevelFromXp(character.xp), levelScale = combatScalingLevel / 25;
-  const bonus = activeEquipmentBuildStats(state);
+  const treeEffects = confirmedTree && Object.values(confirmedTree).some((value) => value !== 0) ? confirmedTree : void 0;
+  const kit = launchPlayer(definition.name, 25), reference = referenceStats(character.classId), actual = effectiveStats(state, treeEffects), combatScalingLevel = legacyCharacterLevelFromXp(character.xp), levelScale = combatScalingLevel / 25;
+  const bonus = activeEquipmentBuildStats(state), tree = projectConfirmedTreeEffectsV2(confirmedTree);
+  const abilityDelta = treeEffects ? actual.abilityDamage - effectiveStats(state).abilityDamage : 0;
+  const healingDelta = treeEffects ? actual.healingPower - effectiveStats(state).healingPower : 0;
+  const abilityDamagePct = treeEffects ? Math.max(0, Math.min(0.5, bonus.abilityDamage + abilityDelta)) : Math.min(0.5, bonus.abilityDamage);
   const equippedGemEntries = equippedCanonicalSocketsV1(state).flatMap((row) => [
     ...row.statGemId ? [{ id: row.statGemId, rollPercent: row.statGemRollPercent }] : [],
     ...row.effectGemId ? [{ id: row.effectGemId, rollPercent: row.effectGemRollPercent }] : []
@@ -66762,7 +66856,7 @@ function deriveOnlineCoopLoadout(accountId, state, version) {
     loadoutId: "current",
     revision: version,
     characterLevel: character.level,
-    combatPower: combatPowerRating(state).total,
+    combatPower: combatPowerRating(state, treeEffects).total,
     combatScalingLevel,
     dungeonUnlocked: true,
     legalEquipment,
@@ -66779,28 +66873,300 @@ function deriveOnlineCoopLoadout(accountId, state, version) {
       attackPower: kit.stats.attackPower * actual.attack / reference.attack * levelScale * (1 + bonus.power),
       // The bonus is derived from the exact saved equipped copy. Apply only to
       // dungeon healing output; attack Power, consumables and basic strikes stay separate.
-      healingPower: kit.stats.healingPower * actual.attack / reference.attack * levelScale * (1 + bonus.potency) * (1 + bonus.healingPower),
+      healingPower: treeEffects ? kit.stats.healingPower * actual.attack / reference.attack * levelScale * (1 + bonus.potency) * Math.max(0, 1 + bonus.healingPower + healingDelta) + tree.healingFlat * levelScale : kit.stats.healingPower * actual.attack / reference.attack * levelScale * (1 + bonus.potency) * (1 + bonus.healingPower),
       defense: kit.stats.defense * actual.defense / reference.defense * levelScale,
       accuracy: kit.stats.accuracy * actual.accuracy / reference.accuracy * levelScale,
       evasion: kit.stats.evasion * actual.evasion / reference.evasion * levelScale,
       critChance: kit.stats.critChance + (actual.critChance - reference.critChance),
       haste: kit.stats.haste + (actual.haste - reference.haste),
       // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
-      ...bonus.abilityDamage > 0 ? { abilityDamagePct: Math.min(0.5, bonus.abilityDamage) } : {},
+      ...abilityDamagePct > 0 ? { abilityDamagePct } : {},
       ...actual.critMultiplier !== reference.critMultiplier ? { critMultiplier: kit.stats.critMultiplier + (actual.critMultiplier - reference.critMultiplier) } : {},
       ...effectGems.length ? { effectGems } : {}
     }
   };
 }
 
+// ../apps/mobile/src/core/stat-tree-concept-v2.ts
+var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
+var P = (name, theme, trade) => ({ name, theme, trade });
+var TREES = {
+  IRONWARDEN: { name: "Iron Bastion", paths: [
+    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps"),
+    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps"),
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyFlat", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
+  ] },
+  BASTION: { name: "Citadel", paths: [
+    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps"),
+    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat"),
+    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps")
+  ] },
+  DREADGUARD: { name: "Bloodbound Web", paths: [
+    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
+    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat")
+  ] },
+  WAYFINDER: { name: "Hunter's Web", paths: [
+    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+    P("Marksman", ["accuracyFlat", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
+    P("Skirmisher", ["evasionFlat", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyFlat", "critChanceBps", "evasionFlat"], "defenseFlat")
+  ] },
+  RAVAGER: { name: "Warpath", paths: [
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyFlat", "retaliationBps", "maxHpFlat"], "hasteBps"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionFlat", "physicalDamageBps"], "defenseFlat"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionFlat", "healingPowerFlat", "maxHpBps"], "attackFlat")
+  ] },
+  HEXWEAVER: { name: "Runic Constellation", paths: [
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyFlat", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyFlat", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "evasionFlat", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
+  ] },
+  KNIFE_DANCER: { name: "Blade Spiral", paths: [
+    P("Precision", ["critChanceBps", "accuracyFlat", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Tempo", ["hasteBps", "attackFlat", "evasionFlat", "critChanceBps", "accuracyFlat", "damageReductionBps"], "defenseFlat"),
+    P("Shadowstep", ["evasionFlat", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyFlat")
+  ] },
+  DAWNKEEPER: { name: "Solar Halo", paths: [
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
+    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat"),
+    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps")
+  ] },
+  STONECALLER: { name: "Rooted Constellation", paths: [
+    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps"),
+    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat"),
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyFlat", "damageReductionBps"], "defenseFlat")
+  ] }
+};
+var STAT_LABELS = {
+  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
+  // own projection does (speed = hasteBps/10000 + evasionFlat/1400). Flat and basis-point sources
+  // of one stat share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+  attackFlat: "Attack",
+  defenseFlat: "Defense",
+  maxHpFlat: "Max HP",
+  healingPowerFlat: "Healing Power",
+  accuracyFlat: "Accuracy",
+  evasionFlat: "Speed",
+  hasteBps: "Speed",
+  critChanceBps: "Critical Chance",
+  damageReductionBps: "Damage Reduction",
+  retaliationBps: "Damage Retaliation",
+  wardBps: "Elemental Ward",
+  shieldStrengthBps: "Shield Strength",
+  maxHpBps: "Max HP",
+  healingPowerBps: "Healing Power",
+  physicalDamageBps: "Physical Damage",
+  fireDamageBps: "Fire Damage",
+  shadowDamageBps: "Shadow Damage",
+  arcaneDamageBps: "Arcane Damage",
+  natureDamageBps: "Nature Damage",
+  arcaneResistanceBps: "Arcane Resistance"
+};
+var MAJOR_NAMES = {
+  attackFlat: ["Honed Strikes", "Brutal Edge", "Killing Intent"],
+  defenseFlat: ["Iron Skin", "Steel Plating", "Stoneguard"],
+  maxHpFlat: ["Hardy Frame", "Deep Reserves", "Lifeblood"],
+  maxHpBps: ["Vigor", "Endurance", "Undying Frame"],
+  healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
+  healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
+  accuracyFlat: ["Keen Eye", "True Aim", "Steady Hand"],
+  evasionFlat: ["Light Feet", "Slip Away", "Blur"],
+  hasteBps: ["Quickening", "Flow", "Swift Hands"],
+  critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
+  damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
+  retaliationBps: ["Thorns", "Answer in Kind", "Spiked Guard"],
+  wardBps: ["Runed Shell", "Warding Sigil", "Spell Mantle"],
+  shieldStrengthBps: ["Reinforced Shield", "Barrier Craft", "Layered Guard"],
+  physicalDamageBps: ["Bone Breaker", "Heavy Blows", "Rending"],
+  fireDamageBps: ["Kindled", "Searing Heat", "Sunfire"],
+  shadowDamageBps: ["Umbral Touch", "Night Edge", "Dread Shade"],
+  arcaneDamageBps: ["Spell Weave", "Arcane Surge", "Runic Power"],
+  natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
+  arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
+};
+var SMALL = { attackFlat: 1, defenseFlat: 4, maxHpFlat: 5, healingPowerFlat: 1, accuracyFlat: 7, evasionFlat: 7, critChanceBps: 25, damageReductionBps: 50 };
+var smallAmount = (stat) => SMALL[stat] ?? 100;
+function statTreeLabelV2(stat) {
+  return STAT_LABELS[stat] ?? stat;
+}
+function statTreeValueV2(stat, amount) {
+  const sign = amount > 0 ? "+" : amount < 0 ? "\u2212" : "", size = Math.abs(amount);
+  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(Math.round(size));
+}
+var BRANCHES = [
+  { from: 1, side: 1, fan: [22, 34, 43] },
+  { from: 2, side: -1, fan: [15, 25, 33] },
+  { from: 4, side: 1, fan: [9, 16, 22] },
+  { from: 5, side: -1, fan: [7, 13, 18] }
+];
+var BRIDGE = [{ angle: 41, radius: 6.9 }, { angle: 50, radius: 7 }, { angle: 60, radius: 7.1 }, { angle: 70, radius: 7 }, { angle: 80, radius: 6.9 }];
+var TRUNK = 6;
+var rad = (deg) => deg * Math.PI / 180;
+var round3 = (value) => Math.round(value * 1e3) / 1e3;
+function build(classId) {
+  const def = TREES[classId], nodes = [], used = /* @__PURE__ */ new Map();
+  const link = (a, b) => {
+    a.neighbors.push(b.id);
+    b.neighbors.push(a.id);
+  };
+  const majorName = (stat) => {
+    const n = used.get(stat) ?? 0;
+    used.set(stat, n + 1);
+    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(stat);
+  };
+  const place = (path, local, kind, effects, name, radius, angle, bridge = false) => {
+    const axis = -90 + path * 120;
+    const node = {
+      id: classId + ":" + path + ":" + local,
+      path,
+      kind,
+      stat: effects[0].stat,
+      amount: effects[0].amount,
+      effects,
+      name,
+      bridge,
+      x: round3(radius * Math.sin(rad(angle))),
+      y: round3(radius * Math.cos(rad(angle))),
+      mapX: round3(radius * Math.cos(rad(axis + angle))),
+      mapY: round3(radius * Math.sin(rad(axis + angle))),
+      neighbors: [],
+      root: false
+    };
+    nodes.push(node);
+    return node;
+  };
+  const minor = (stat) => [{ stat, amount: smallAmount(stat) }];
+  const major = (stat, second) => [{ stat, amount: smallAmount(stat) * 3 }, { stat: second, amount: smallAmount(second) }];
+  const outerMajors = [];
+  def.paths.forEach((pathDef, path) => {
+    const theme = pathDef.theme, ends = [];
+    const trunk = [];
+    for (let step = 1; step <= TRUNK; step += 1) {
+      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(stat), step, 0);
+      if (step === 1) node.root = true;
+      else link(trunk[trunk.length - 1], node);
+      trunk.push(node);
+    }
+    link(trunk[TRUNK - 1], place(path, "k", "keystone", [
+      { stat: theme[0], amount: smallAmount(theme[0]) * 6 },
+      { stat: theme[1], amount: smallAmount(theme[1]) * 3 },
+      { stat: pathDef.trade, amount: -smallAmount(pathDef.trade) * 2 }
+    ], pathDef.name + " Keystone", TRUNK + 1.1, 0));
+    BRANCHES.forEach((branch, index) => {
+      const stat = theme[index], other = theme[index + 2], at = (step) => branch.side * branch.fan[step];
+      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(stat), branch.from + 0.55, at(0));
+      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(other), branch.from + 1.1, at(1));
+      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(stat), branch.from + 1.65, at(2));
+      const big = place(path, "b" + index + "n", "notable", major(stat, other), majorName(stat), branch.from + 2.3, at(2) * 1.04);
+      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(other), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
+      const side = place(path, "b" + index + "m", "notable", major(other, stat), majorName(other), branch.from + 2.05, at(2) + branch.side * (branch.from < 3 ? 19 : 12));
+      link(trunk[branch.from - 1], a);
+      link(a, b);
+      link(b, c);
+      link(c, big);
+      link(b, fork);
+      link(fork, side);
+      ends[index] = side;
+    });
+    outerMajors[path] = ends;
+  });
+  def.paths.forEach((pathDef, path) => {
+    const next = (path + 1) % 3, a = pathDef.theme[0], b = def.paths[next].theme[0];
+    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(i < 2 ? a : b), spot.radius, spot.angle, true));
+    link(outerMajors[path][2], chain[0]);
+    for (let i = 1; i < chain.length; i += 1) link(chain[i - 1], chain[i]);
+    link(chain[chain.length - 1], outerMajors[next][3]);
+  });
+  return { classId, name: def.name, paths: def.paths.map((p) => p.name), nodes, byId: new Map(nodes.map((node) => [node.id, node])) };
+}
+var cache = /* @__PURE__ */ new Map();
+function statTreeV2(classId) {
+  let tree = cache.get(classId);
+  if (!tree) {
+    tree = build(classId);
+    cache.set(classId, tree);
+  }
+  return tree;
+}
+function statTreePointsV2(level) {
+  return Math.max(0, Math.min(100, Math.floor(level)) - 1);
+}
+function connected(tree, taken) {
+  const seen = /* @__PURE__ */ new Set(), pending = tree.nodes.filter((node) => node.root && taken.has(node.id)).map((node) => node.id);
+  while (pending.length) {
+    const id = pending.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const next of tree.byId.get(id).neighbors) if (taken.has(next) && !seen.has(next)) pending.push(next);
+  }
+  return seen.size === taken.size;
+}
+function statTreeTotalsV2(tree, taken) {
+  const totals = /* @__PURE__ */ new Map();
+  for (const id of taken) {
+    const node = tree.byId.get(id);
+    if (node) for (const effect2 of node.effects) totals.set(effect2.stat, (totals.get(effect2.stat) ?? 0) + effect2.amount);
+  }
+  return [...totals].filter(([, amount]) => amount !== 0).map(([stat, amount]) => ({ stat, amount, label: statTreeLabelV2(stat), value: statTreeValueV2(stat, amount) })).sort((a, b) => a.label.localeCompare(b.label));
+}
+function statTreeSanitizeV2(tree, taken, level) {
+  const known3 = taken.filter((id) => tree.byId.has(id));
+  return known3.length <= statTreePointsV2(level) && connected(tree, new Set(known3)) ? known3 : [];
+}
+
+// online/gameplay-tree-authority-v2.ts
+var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1500, "critChanceBps": 1e3, "accuracyFlat": 84, "evasionFlat": 210, "hasteBps": 1e3, "defenseBps": 1600, "maxHpBps": 1800, "healingPowerBps": 1800, "shieldStrengthBps": 1500, "wardBps": 600, "fireDamageBps": 1500, "fireResistanceBps": 1200, "iceDamageBps": 1500, "iceResistanceBps": 1200, "shadowDamageBps": 1500, "shadowResistanceBps": 1200, "arcaneDamageBps": 1500, "arcaneResistanceBps": 1200, "natureDamageBps": 1500, "natureResistanceBps": 1200, "attackFlat": 100, "defenseFlat": 200, "maxHpFlat": 500, "healingPowerFlat": 100, "damageReductionBps": 800, "retaliationBps": 1200, "critDamageBps": 3e3, "penetrationBps": 2e3 });
+var fail = (reason) => {
+  throw Error("choice_stats_" + reason);
+};
+var record2 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+function compileGameplayTreeV2(classId, level, nodes) {
+  if (!CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60 || !Array.isArray(nodes) || nodes.length > statTreePointsV2(level)) return fail("budget_or_class");
+  const tree = statTreeV2(classId);
+  if (new Set(nodes).size !== nodes.length || nodes.some((id) => typeof id !== "string" || !tree.byId.has(id))) return fail("node_identity");
+  if (statTreeSanitizeV2(tree, nodes, level).length !== nodes.length) return fail("disconnected_nodes");
+  const result = /* @__PURE__ */ Object.create(null);
+  for (const { stat, amount } of statTreeTotalsV2(tree, nodes)) {
+    if (!Object.hasOwn(GAMEPLAY_TREE_CAPS_V2, stat) || !Number.isSafeInteger(amount)) return fail("invalid_stat");
+    result[stat] = Math.min(GAMEPLAY_TREE_CAPS_V2[stat], amount);
+  }
+  projectConfirmedTreeEffectsV2(result);
+  return Object.freeze(result);
+}
+async function readGameplayTreeV2(rpc, accountId, state, version) {
+  const c = state.character;
+  if (!c) return void 0;
+  if (!Number.isSafeInteger(version) || version < 1 || state.account.longTermAccountScopeId !== accountId) return fail("scope");
+  const row = await rpc("read_gameplay_tree_server_v2", { p_account_id: accountId, p_character_id: c.id, p_expected_version: version });
+  if (!record2(row) || row.accountId !== accountId || row.characterId !== c.id || row.gameRevision !== version) return fail("read_scope");
+  if (row.buildRevision === null && row.nodes === null && row.policyVersion === null) return void 0;
+  if (!Number.isSafeInteger(row.buildRevision) || Number(row.buildRevision) < 1 || row.classId !== c.classId || row.policyVersion !== CONSTELLATION_POLICY_VERSION_V2) return fail("read_build");
+  if (row.nodes === null && row.slotEmpty === true) return void 0;
+  if (!Array.isArray(row.nodes) || row.slotEmpty === true) return fail("read_build");
+  return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects: compileGameplayTreeV2(c.classId, combinedClassCombatSkillProgress(c).level, row.nodes) };
+}
+function encounterTreeAuthorityActiveV2(services2, serverNow = Date.now()) {
+  const from = services2.statTreeAuthorityFromMs;
+  return Number.isSafeInteger(from) && from > 0 && Number.isFinite(serverNow) && serverNow >= from;
+}
+async function readEncounterTreeV2(services2, accountId, state, version, serverNow = Date.now()) {
+  if (!encounterTreeAuthorityActiveV2(services2, serverNow)) return void 0;
+  if (state.account.longTermAccountScopeId && state.account.longTermAccountScopeId !== accountId) return fail("scope");
+  const scoped = { ...state, account: { ...state.account, longTermAccountScopeId: accountId } };
+  return readGameplayTreeV2(services2.rpc, accountId, scoped, version);
+}
+
 // online/regional-combat.ts
 var RpcRegionalCombatStore = class {
-  constructor(services2, accountId) {
+  constructor(services2, accountId, expectedGameRevision) {
     this.services = services2;
     this.accountId = accountId;
+    this.expectedGameRevision = expectedGameRevision;
   }
   services;
   accountId;
+  expectedGameRevision;
   reserve(input) {
     const args = {
       p_account_id: this.accountId,
@@ -66816,6 +67182,7 @@ var RpcRegionalCombatStore = class {
       p_player_definition: input.player
     };
     const tonicId = input.player.storyBossTonicId;
+    if (this.expectedGameRevision !== void 0) return this.services.rpc("reserve_regional_combat_tree_server_v2", { ...args, p_expected_version: this.expectedGameRevision, p_tonic_id: tonicId ?? null });
     return tonicId ? this.services.rpc("reserve_regional_combat_with_tonic_server_v1", { ...args, p_tonic_id: tonicId }) : this.services.rpc("reserve_regional_combat_server_v1", args);
   }
   async load(receiptId) {
@@ -66899,14 +67266,15 @@ var OnlineRegionalCombatRuntimeV1 = class {
     if (!game.state?.character) throw new GameplayError("character_required");
     if (game.state.character.id !== request.characterId) throw new GameplayError("character_not_owned", 403);
     const tonic = storyBossTonicV1(encounter.contentId, request.tonicId);
-    const loadout = deriveOnlineCoopLoadout(accountId, game.state, game.version);
+    const tree = await readEncounterTreeV2(this.services, accountId, game.state, game.version, game.serverNow);
+    const loadout = deriveOnlineCoopLoadout(accountId, game.state, game.version, tree?.effects);
     if (!loadout.legalEquipment) throw new GameplayError("illegal_equipment");
     const access = await this.services.rpc("regional_combat_access_server_v1", { p_account_id: accountId, p_character_id: request.characterId, p_zone_id: encounter.zoneId, p_content_id: encounter.contentId, p_required_level: rebasedCombatLevelFromLegacyLevel(encounter.level) });
     if (!access.allowed) throw new GameplayError(access.reason ?? "regional_encounter_locked", 403);
     const role = deriveRole(loadout.classId), snapshot2 = { ...loadout.stats, role };
     const storyBoss = STORY_BOSSES_V1[encounter.contentId];
-    const extra = storyBoss ? { storyBossSnapshot: storyBoss.snapshot(game.state, tonic), storyBossBalanceVersion: REGIONAL_STORY_BOSS_BALANCE_VERSION, ...tonic ? { storyBossTonicId: tonic.id } : {} } : void 0;
-    const store = new RpcRegionalCombatStore(this.services, accountId);
+    const extra = storyBoss ? { storyBossSnapshot: storyBoss.snapshot(game.state, tonic, tree?.effects), storyBossBalanceVersion: REGIONAL_STORY_BOSS_BALANCE_VERSION, ...tonic ? { storyBossTonicId: tonic.id } : {} } : void 0;
+    const store = new RpcRegionalCombatStore(this.services, accountId, encounterTreeAuthorityActiveV2(this.services, game.serverNow) ? game.version : void 0);
     const reservation = await startRegionalCombatV1({
       store,
       authorizer: {
@@ -67519,7 +67887,10 @@ async function authenticatePlayer(token) {
   const meta = user.app_metadata ?? {};
   return { accountId: user.id, adminQa: meta.admin_qa === true || Array.isArray(meta.roles) && meta.roles.includes("admin_qa") };
 }
+var treeFrom = Number(Deno.env.get("REGIONAL_STAT_TREE_ACTIVE_FROM_MS") ?? "0");
+if (Deno.env.get("REGIONAL_STAT_TREE_AUTHORITY") === "true" && (!Number.isSafeInteger(treeFrom) || treeFrom <= 0)) throw Error("choice_stats_activation_configuration");
 var services = {
+  statTreeAuthorityFromMs: Deno.env.get("REGIONAL_STAT_TREE_AUTHORITY") === "true" ? treeFrom : void 0,
   compactSnapshotWireV1: Deno.env.get("GAMEPLAY_COMPACT_WIRE_V1") === "true",
   // Both opt-in flags require the unified server schema and completed rendering QA.
   ultraLuxeGrantAuthority: Deno.env.get("ULTRA_LUXE_GRANT_AUTHORITY") === "true",

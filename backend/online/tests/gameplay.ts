@@ -14,7 +14,7 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection} from '../../../apps/mobile/src/core/game';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
 import {gemRefineRecipeIdV1,gemRefineRecipeV1} from '../../../apps/mobile/src/core/gem-progression-v1';
@@ -271,7 +271,7 @@ async function confirmedTreeReadback(){
  assert.equal(full.status,200);
  const decoded=decodeWireSnapshotV1(await full.json(),accountId,null,false);
  const scoped=confirmedTreeDisplayEffectsV2(decoded.snapshot.confirmedTreeV2,{accountId,characterId,gameRevision:version});
- assert.deepEqual(scoped,effects);
+ assert.deepEqual(scoped,{...effects});
  const gameplayState=decoded.snapshot.state as unknown as GameState;
  assert.ok(effectiveStats(gameplayState,scoped).accuracy>effectiveStats(gameplayState).accuracy);
  assert.ok(combatPowerRating(gameplayState,scoped).total>=combatPowerRating(gameplayState).total);
@@ -290,11 +290,68 @@ async function confirmedTreeReadback(){
  console.log('PASS authenticated Stat Tree readback, compact parity, reset, owner/revision rejection and no saved stat mutation');
 }
 
+async function confirmedSoloHuntSettlement(){
+ const accountId='solo-tree-owner',characterId='11111111-1111-4111-8111-111111111111';
+ let state=createCharacter(newGame(0),'WAYFINDER','Solo Tree Tester');
+ state={...state,character:{...awardClassSkillXp(state.character!,10000).character,id:characterId}};
+ const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
+ const effects={...compileGameplayTreeV2('WAYFINDER',combinedClassCombatSkillProgress(state.character!).level,[root.id])};
+ let version=7,clock=1000,buildRevision=1,nodes=[root.id],commits=0;
+ const receipts=new Map<string,{requestHash:string;response:unknown}>();
+ const services:GameplayServices={
+  authenticate:async token=>token==='solo-token'?accountId:null,
+  randomId:()=>characterId,randomRoll:()=>.25,soloStatTreeAuthorityFromMs:1,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_online_command_outcome_server_v1'||name==='guild_quest_record_contributions_v1')return null as T;
+   assert.equal(args.p_account_id,accountId);
+   if(name==='record_player_activity_server_v1')return null as T;
+   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:clock,characterId,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
+   if(name==='read_gameplay_tree_server_v2'){
+    assert.equal(args.p_character_id,characterId);assert.equal(args.p_expected_version,version);
+    return {accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes} as T;
+   }
+   if(name==='commit_online_game_guild_pve_v1'){
+    assert.equal(args.p_expected_version,version);
+    const response=args.p_response as {state:GameState;version:number};
+    state=structuredClone(response.state);version=response.version;commits++;
+    receipts.set(String(args.p_request_id),{requestHash:String(args.p_request_hash),response:structuredClone(response)});
+    return response as T;
+   }
+   throw Error('unexpected_rpc:'+name);
+  },
+ };
+ const handler=gameplayHandler(services),url='https://example.invalid/gameplay',headers={Authorization:'Bearer solo-token'};
+ const post=(command:unknown,requestId:string,expectedVersion=version)=>handler(new Request(url,{method:'POST',headers,body:JSON.stringify({command,requestId,expectedVersion})}));
+ const start={type:'start',args:{kind:'combat',id:'MOSS_RAT'}};
+ assert.equal((await post({...start,args:{...start.args,soloHuntTreeV2:{effects:{attackFlat:10000}}}},'solo-inject-01')).status,400);
+ assert.equal(commits,0);
+ const started=await post(start,'solo-start-01');assert.equal(started.status,200);
+ assert.deepEqual(state.activity?.soloHuntTreeV2?.effects,effects);
+ const reload=await handler(new Request(url,{headers}));assert.equal(reload.status,200);
+ const snapshot=await reload.json();
+ assert.deepEqual(snapshot.state.activity.soloHuntTreeV2.effects,effects);
+ const legacy={...state,activity:{...state.activity!,soloHuntTreeV2:undefined}};
+ assert.ok(activeCombatRuntimeProjection(state)!.playerHitChance>=activeCombatRuntimeProjection(legacy)!.playerHitChance);
+ clock+=120000;const expected=previewActivityReward(state,clock);
+ // Simulate a later accepted allocation change independently of this hunt.
+ nodes=[];buildRevision++;version++;
+ const claimVersion=version;
+ const claimed=await post({type:'claim'},'solo-claim-01');assert.equal(claimed.status,200);
+ const payload=await claimed.json();
+ assert.equal(payload.reward.kills,expected.kills);assert.equal(payload.reward.endHp,expected.endHp);
+ assert.equal(commits,2);
+ const replay=await post({type:'claim'},'solo-claim-01',claimVersion);
+ assert.equal(replay.status,200);assert.deepEqual(await replay.json(),payload);assert.equal(commits,2);
+ console.log('PASS server solo start, frozen allocation reload, offline settlement and idempotent claim');
+}
+
 async function main(){
  await telemetryDoesNotDelayResponse();
  await frostfallGoldExchangeAuthority();
  await latencyReadOverlap();
  await confirmedTreeReadback();
+ await confirmedSoloHuntSettlement();
  await fullSetHttpRouting();
  await grantAuthoritySurvivesFullSetPause();
  let state:GameState|null=null,version=0,commits=0,clock=1700000000000,transportFailure=false,suppressLiveEvent=false,generatedIds=0,blockedDeleteCharacterId:string|null=null,deletedCommitCharacterId:string|null=null;

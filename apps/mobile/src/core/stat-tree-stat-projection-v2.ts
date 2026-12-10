@@ -44,7 +44,7 @@ export function confirmedTreeDisplayEffectsV2(projection:unknown,scope:{accountI
 export type SoloHuntTreeContextV2={activeFromMs:number;projection:ConfirmedTreeDisplayV2};
 export type SoloHuntTreeSnapshotV2={accountId:string;characterId:string;buildRevision:number;effects:ConfirmedTreeEffectsV2};
 export function freezeSoloHuntTreeV2(state:import('./types').GameState,nowMs:number,context?:SoloHuntTreeContextV2):SoloHuntTreeSnapshotV2|undefined{
- if(!context||!Number.isSafeInteger(context.activeFromMs)||context.activeFromMs<=0||nowMs<context.activeFromMs||!state.character)return undefined;
+ if(!context||!Number.isSafeInteger(context.activeFromMs)||context.activeFromMs<=0||!Number.isSafeInteger(nowMs)||nowMs<context.activeFromMs||!state.character)return undefined;
  const {projection:p}=context;
  const effects=confirmedTreeDisplayEffectsV2(p,{accountId:state.account.longTermAccountScopeId,characterId:state.character.id,gameRevision:p.gameRevision});
  if(!effects)throw Error('invalid_solo_tree_scope');
@@ -54,7 +54,7 @@ export function freezeSoloHuntTreeV2(state:import('./types').GameState,nowMs:num
 export function soloHuntTreeEffectsV2(state:import('./types').GameState):ConfirmedTreeEffectsV2|undefined{
  const p=state.activity?.kind==='combat'?state.activity.soloHuntTreeV2:undefined;
  if(!p)return undefined;
- if(!state.character||p.accountId!==state.account.longTermAccountScopeId||p.characterId!==state.character.id||!Number.isSafeInteger(p.buildRevision)||p.buildRevision<1)throw Error('invalid_solo_tree_scope');
+ if(!state.character||p.accountId!==state.account.longTermAccountScopeId||p.characterId!==state.character.id||!Number.isSafeInteger(p.buildRevision)||p.buildRevision<1||!p.effects)throw Error('invalid_solo_tree_scope');
  projectConfirmedTreeEffectsV2(p.effects);
  return p.effects;
 }

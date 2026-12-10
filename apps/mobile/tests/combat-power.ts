@@ -1,8 +1,8 @@
-import {createCharacter,newGame,effectiveStats} from '../src/core/game';
+import {createCharacter,newGame,effectiveStats,startCombat,claimActivity,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection} from '../src/core/game';
 import {combatPowerRating,MAX_COMPANION_COMBAT_POWER_SHARE,redistributeCompanionCombatPower} from '../src/core/combat-power';
 import {unlockCombatCompanion,equipCombatCompanion} from '../src/core/combat-companions';
 import {equal,ok} from './account-test-helpers';
-import {confirmedTreeDisplayEffectsV2} from '../src/core/stat-tree-stat-projection-v2';
+import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2} from '../src/core/stat-tree-stat-projection-v2';
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
@@ -72,3 +72,32 @@ equal(confirmedTreeDisplayEffectsV2({...display,effects:{unknownStat:1}},display
 equal(confirmedTreeDisplayEffectsV2(null,displayScope),undefined,'empty server build has no tree effects');
 equal(JSON.stringify(state),original,'display path does not alter saved base stats');
 console.log('PASS revision-scoped character stat and CP readback');
+
+const soloBase=createCharacter(newGame(0),'WAYFINDER','Hunt Tree');
+soloBase.account.longTermAccountScopeId='hunt-owner';
+const soloEffects={attackFlat:100,maxHpFlat:50,defenseFlat:25,accuracyFlat:84,damageReductionBps:800};
+const soloContext={activeFromMs:1000,projection:{accountId:'hunt-owner',characterId:soloBase.character!.id,gameRevision:7,buildRevision:1,effects:soloEffects}};
+const legacyHunt=startCombat(soloBase,'MOSS_RAT',500,'balanced','open',soloContext);
+equal(legacyHunt.activity?.soloHuntTreeV2,undefined,'no allocation applied to a pre-cutover hunt');
+const baseHunt=startCombat(soloBase,'MOSS_RAT',1000);
+const treeHunt=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',soloContext);
+equal(soloHuntTreeEffectsV2(treeHunt),soloEffects,'new hunt freezes the allocation');
+equal(soloHuntTreeEffectsV2(baseHunt),undefined,'legacy start remains unchanged');
+const frozen=JSON.parse(JSON.stringify(treeHunt)) as typeof treeHunt;
+equal(soloHuntTreeEffectsV2(frozen),soloEffects,'offline reload preserves frozen effects');
+ok(activeCombatRuntimeProjection(frozen)!.playerHitChance>=activeCombatRuntimeProjection(baseHunt)!.playerHitChance,'hunt uses projected accuracy');
+ok(activeCombatRuntimeProjection(frozen)!.killCycleSeconds<activeCombatRuntimeProjection(baseHunt)!.killCycleSeconds,'hunt throughput uses tree attack');
+equal(activeCombatHitProjection(frozen,1000)?.playerMaxHp,effectiveStats(frozen,soloEffects).hp,'live hit replay uses frozen max HP');
+const end=1000+120000;
+const preview=previewActivityReward(frozen,end),settled=claimActivity(frozen,end);
+equal(settled.reward.kills,preview.kills,'offline settlement agrees with preview kills');
+equal(settled.reward.endHp,preview.endHp,'offline settlement agrees with preview HP');
+ok(settled.reward.kills>0,'fixture completes real encounters');
+equal(effectiveStats(frozen),effectiveStats(baseHunt),'shared base projection is not contaminated by the solo activity');
+equal(combatPowerRating(frozen),combatPowerRating(baseHunt),'legacy rating remains unchanged without explicit tree input');
+const revised={...soloContext,projection:{...soloContext.projection,buildRevision:2,effects:{attackFlat:1}}};
+equal(claimActivity(frozen,end,undefined,undefined,revised).reward,settled.reward,'later allocation cannot alter the existing hunt interval');
+let foreignRejected=false;
+try{soloHuntTreeEffectsV2({...frozen,character:{...frozen.character!,id:'foreign'}})}catch{foreignRejected=true}
+ok(foreignRejected,'reject a frozen allocation belonging to another character');
+console.log('PASS frozen solo hunt effects, live/AFK parity, legacy cutover and revision isolation');

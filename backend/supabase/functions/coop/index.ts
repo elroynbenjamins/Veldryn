@@ -42659,12 +42659,12 @@ var GUILD_COMPONENT_CRAFTING_RELEASED = true;
 var GUILD_COMPONENT_RECIPES = [
   { id: "GUILD_FORGE_TIMBER", name: "Prepare Reinforced Timber", skillId: "smithing", level: 4, xp: 220, gold: 150, seconds: 75, repeatableTraining: true, inputs: [{ itemId: "COPPER_INGOT", quantity: 15 }, { itemId: "GREENWOOD_LOG", quantity: 10 }], output: { itemId: "GUILD_REINFORCED_TIMBER", quantity: 1 } },
   { id: "GUILD_FORGE_KEYSTONE", name: "Forge Mason's Keystone", skillId: "smithing", level: 18, xp: 560, gold: 475, seconds: 140, repeatableTraining: true, inputs: [{ itemId: "ASTER_IRON_INGOT", quantity: 10 }, { itemId: "IRONWOOD_LOG", quantity: 15 }], output: { itemId: "GUILD_MASONS_KEYSTONE", quantity: 1 } },
-  { id: "GUILD_FORGE_RIVETS", name: "Forge Rivet Crate", skillId: "smithing", level: 35, xp: 1120, gold: 1450, seconds: 260, repeatableTraining: true, inputs: [{ itemId: "OATHSTONE_INGOT", quantity: 10 }, { itemId: "OATHGLASS_SHARD", quantity: 5 }], output: { itemId: "GUILD_FORGED_RIVETS", quantity: 1 } },
+  { id: "GUILD_FORGE_RIVETS", name: "Forge Rivet Crate", skillId: "smithing", level: 35, xp: 1120, gold: 1450, seconds: 260, repeatableTraining: true, inputs: [{ itemId: "OATHSTONE_INGOT", quantity: 10 }, { itemId: "OATHGLASS_SHARD", quantity: 5 }, { itemId: "FALLEN_RIVET", quantity: 3 }, { itemId: "LANTERNSTEEL_SHARD", quantity: 2 }], output: { itemId: "GUILD_FORGED_RIVETS", quantity: 1 } },
   { id: "GUILD_FORGE_HINGES", name: "Forge Fortification Hinges", skillId: "smithing", level: 60, xp: 2900, gold: 5e3, seconds: 570, repeatableTraining: true, inputs: [{ itemId: "FROSTIRON_INGOT", quantity: 10 }, { itemId: "WHITEPINE_LOG", quantity: 10 }], output: { itemId: "GUILD_FORTIFICATION_HINGES", quantity: 1 } },
   { id: "GUILD_TAILOR_BANNERWEAVE", name: "Weave Bannerweave Cloth", skillId: "tailoring", level: 4, xp: 200, gold: 125, seconds: 75, repeatableTraining: true, inputs: [{ itemId: "MOSS_FIBER", quantity: 25 }, { itemId: "BOAR_HIDE", quantity: 10 }], output: { itemId: "GUILD_BANNERWEAVE", quantity: 1 } },
   { id: "GUILD_TAILOR_DYE", name: "Prepare Heraldic Dye", skillId: "tailoring", level: 18, xp: 550, gold: 450, seconds: 140, repeatableTraining: true, inputs: [{ itemId: "WOLF_PELT", quantity: 15 }, { itemId: "THORN_SAP", quantity: 5 }], output: { itemId: "GUILD_HERALDIC_DYE", quantity: 1 } },
-  { id: "GUILD_TAILOR_WAX", name: "Prepare Guild Seal Wax", skillId: "tailoring", level: 35, xp: 1130, gold: 1500, seconds: 260, repeatableTraining: true, inputs: [{ itemId: "ECHO_TOUCHED_PELT", quantity: 5 }, { itemId: "TORN_OATHCLOTH", quantity: 10 }], output: { itemId: "GUILD_SEAL_WAX", quantity: 1 } },
-  { id: "GUILD_TAILOR_BEACON_OIL", name: "Prepare Beacon Oil", skillId: "tailoring", level: 60, xp: 2840, gold: 4750, seconds: 570, repeatableTraining: true, inputs: [{ itemId: "ECHO_TOUCHED_PELT", quantity: 10 }, { itemId: "WINTERMINT", quantity: 10 }], output: { itemId: "GUILD_BEACON_OIL", quantity: 1 } }
+  { id: "GUILD_TAILOR_WAX", name: "Prepare Guild Seal Wax", skillId: "tailoring", level: 35, xp: 1130, gold: 1500, seconds: 260, repeatableTraining: true, inputs: [{ itemId: "ECHO_TOUCHED_PELT", quantity: 5 }, { itemId: "TORN_OATHCLOTH", quantity: 10 }, { itemId: "BANNER_ASH", quantity: 3 }, { itemId: "GLOAM_DUST", quantity: 2 }], output: { itemId: "GUILD_SEAL_WAX", quantity: 1 } },
+  { id: "GUILD_TAILOR_BEACON_OIL", name: "Prepare Beacon Oil", skillId: "tailoring", level: 60, xp: 2840, gold: 4750, seconds: 570, repeatableTraining: true, inputs: [{ itemId: "ECHO_TOUCHED_PELT", quantity: 10 }, { itemId: "WINTERMINT", quantity: 10 }, { itemId: "OATHGLASS_FRAGMENT", quantity: 2 }], output: { itemId: "GUILD_BEACON_OIL", quantity: 1 } }
 ].map((recipe2) => ({ ...recipe2, gold: increasedCraftingGoldCost(recipe2.gold) }));
 
 // ../apps/mobile/src/content/cross-profession-components.ts
@@ -42684,8 +42684,8 @@ var CROSS_PROFESSION_COMPONENT_RECIPES = [
   { id: "STITCH_PADDED_LININGS", name: "Stitch Padded Linings", skillId: "tailoring", level: 8, xp: 210, gold: 85, seconds: 75, repeatableTraining: true, inputs: [{ itemId: "WOLF_PELT", quantity: 5 }, { itemId: "MOSS_FIBER", quantity: 6 }], output: { itemId: "PADDED_LININGS", quantity: 1 } },
   { id: "STITCH_REINFORCED_STRAPS", name: "Stitch Reinforced Straps", skillId: "tailoring", level: 20, xp: 480, gold: 260, seconds: 150, repeatableTraining: true, inputs: [{ itemId: "SUNSCALE", quantity: 3 }, { itemId: "DUNEWOOD", quantity: 4 }], output: { itemId: "REINFORCED_STRAPS", quantity: 1 } },
   // Optional reclamation routes: never force Asterfall monster trophies into Sunscar equipment.
-  { id: "FORGE_RECLAIMED_ARMOR_RIVETS", name: "Forge Reclaimed Armor Rivets", skillId: "smithing", level: 20, xp: 480, gold: 260, seconds: 150, repeatableTraining: true, inputs: [{ itemId: "FALLEN_RIVET", quantity: 1 }, { itemId: "SUNSTONE_ORE", quantity: 2 }, { itemId: "ASTER_IRON_INGOT", quantity: 1 }], output: { itemId: "ARMOR_RIVETS", quantity: 1 } },
-  { id: "STITCH_RECYCLED_REINFORCED_STRAPS", name: "Stitch Recycled Reinforced Straps", skillId: "tailoring", level: 20, xp: 480, gold: 260, seconds: 150, repeatableTraining: true, inputs: [{ itemId: "TORN_OATHCLOTH", quantity: 2 }, { itemId: "SUNSCALE", quantity: 2 }, { itemId: "DUNEWOOD", quantity: 2 }], output: { itemId: "REINFORCED_STRAPS", quantity: 1 } }
+  { id: "FORGE_RECLAIMED_ARMOR_RIVETS", name: "Forge Reclaimed Armor Rivets", skillId: "smithing", level: 20, xp: 480, gold: 260, seconds: 150, repeatableTraining: true, inputs: [{ itemId: "FALLEN_RIVET", quantity: 2 }, { itemId: "SUNSTONE_ORE", quantity: 2 }, { itemId: "ASTER_IRON_INGOT", quantity: 1 }], output: { itemId: "ARMOR_RIVETS", quantity: 1 } },
+  { id: "STITCH_RECYCLED_REINFORCED_STRAPS", name: "Stitch Recycled Reinforced Straps", skillId: "tailoring", level: 20, xp: 480, gold: 260, seconds: 150, repeatableTraining: true, inputs: [{ itemId: "TORN_OATHCLOTH", quantity: 3 }, { itemId: "SUNSCALE", quantity: 2 }, { itemId: "DUNEWOOD", quantity: 2 }], output: { itemId: "REINFORCED_STRAPS", quantity: 1 } }
 ].map((recipe2) => ({ ...recipe2, gold: increasedCraftingGoldCost(recipe2.gold) }));
 
 // ../apps/mobile/src/content/gathering-tools.ts
@@ -43328,11 +43328,23 @@ var recipeFor = (row) => {
     output: { itemId: id, quantity: row[7] ?? 1 }
   };
 };
-var EQ2_PROCESSING_RECIPES = processRows.filter((row) => row[4] !== "alchemy").map((row) => ({
+var EQ2_STANDARD_PROCESSING_RECIPES = processRows.filter((row) => row[4] !== "alchemy").map((row) => ({
   ...recipeFor(row),
   skillId: row[4] === "tailoring" ? "tailoring" : "smithing",
   repeatableTraining: true
 }));
+var EQ2_RECLAMATION_ROUTES = [
+  { base: "EQ2_PROCESS_DUNE_CLOTH", id: "EQ2_PROCESS_RECYCLED_DUNE_CLOTH", name: "Weave Recycled Dune Cloth", inputs: [["EQ2_DUNE_FIBRE", 2], ["TORN_OATHCLOTH", 3]] },
+  { base: "EQ2_PROCESS_SUNSCAR_LEATHER", id: "EQ2_PROCESS_RECYCLED_SUNSCAR_LEATHER", name: "Weave Recycled Sunscar Leather", inputs: [["EQ2_SUNSCAR_HIDE", 2], ["ECHO_TOUCHED_PELT", 2]] },
+  { base: "EQ2_PROCESS_GLASSBOUND_RIVETS", id: "EQ2_PROCESS_RECLAIMED_GLASSBOUND_RIVETS", name: "Forge Reclaimed Glassbound Rivets", inputs: [["EQ2_GLASSBOUND_PLATE", 1], ["SUNSTONE_INGOT", 1], ["FALLEN_RIVET", 2], ["LANTERNSTEEL_SHARD", 2]] },
+  { base: "EQ2_PROCESS_HARDENED_SUNSCAR_LEATHER", id: "EQ2_PROCESS_RECYCLED_HARDENED_SUNSCAR_LEATHER", name: "Weave Recycled Hardened Sunscar Leather", inputs: [["CHARBARK", 1], ["EQ2_GLASSBOUND_DUST", 1], ["EQ2_SUNSCAR_LEATHER", 2], ["BANNER_ASH", 3]] }
+];
+var EQ2_RECLAMATION_RECIPES = EQ2_RECLAMATION_ROUTES.map((route) => {
+  const base = EQ2_STANDARD_PROCESSING_RECIPES.find((r) => r.id === route.base);
+  if (!base) throw new Error("Missing standard processing route " + route.base);
+  return { ...base, id: route.id, name: route.name, inputs: route.inputs.map(([itemId, quantity]) => ({ itemId, quantity })), output: { ...base.output } };
+});
+var EQ2_PROCESSING_RECIPES = [...EQ2_STANDARD_PROCESSING_RECIPES, ...EQ2_RECLAMATION_RECIPES];
 var EQ2_ALCHEMY_RECIPES = processRows.filter((row) => row[4] === "alchemy").map((row) => ({ ...recipeFor(row), skillId: "alchemy" }));
 var EQ2_MINING_NODES = [
   { id: "EQ2_MIRAGE_GLASS_DRIFT", skillId: "mining", name: "Glassbound Dust Drift", unlockLevel: 34, seconds: 54, xp: 120, itemId: "EQ2_GLASSBOUND_DUST", min: 1, max: 2, zoneId: "MIRAGE_BASIN" },
@@ -44686,17 +44698,17 @@ var BASE_ITEMS = [
   { id: "THORN_SAP", name: "Thorn Sap", type: "material", value: 20 },
   { id: "TROLL_HIDE", name: "Troll Hide", type: "material", value: 42 },
   { id: "OATHGLASS_SHARD", name: "Oathglass Shard", type: "material", value: 85 },
-  { id: "ECHO_TOUCHED_PELT", name: "Echo-Touched Pelt", type: "material", value: 140 },
-  { id: "TORN_OATHCLOTH", name: "Torn Oathcloth", type: "material", value: 95 },
-  { id: "LANTERNSTEEL_SHARD", name: "Lanternsteel Shard", type: "material", value: 125 },
-  { id: "BANNER_ASH", name: "Banner Ash", type: "material", value: 75 },
+  { id: "ECHO_TOUCHED_PELT", name: "Echo-Touched Pelt", type: "material", value: 50 },
+  { id: "TORN_OATHCLOTH", name: "Torn Oathcloth", type: "material", value: 30 },
+  { id: "LANTERNSTEEL_SHARD", name: "Lanternsteel Shard", type: "material", value: 50 },
+  { id: "BANNER_ASH", name: "Banner Ash", type: "material", value: 25 },
   { id: "BLACKGLASS_CORE", name: "Blackglass Core", type: "material", value: 260, rarity: "rare" },
   { id: "CINDER_HEART", name: "Cinder Heart", type: "material", value: 420, rarity: "rare" },
   { id: "REGENT_SIGIL", name: "Regent Sigil", type: "material", value: 850, rarity: "legendary" },
-  { id: "FALLEN_RIVET", name: "Fallen Rivet", type: "material", value: 90 },
+  { id: "FALLEN_RIVET", name: "Fallen Rivet", type: "material", value: 35 },
   { id: "ECHO_QUARTZ", name: "Echo Quartz", type: "material", value: 85 },
-  { id: "OATHGLASS_FRAGMENT", name: "Oathglass Fragment", type: "material", value: 130 },
-  { id: "GLOAM_DUST", name: "Gloam Dust", type: "material", value: 105 },
+  { id: "OATHGLASS_FRAGMENT", name: "Oathglass Fragment", type: "material", value: 50 },
+  { id: "GLOAM_DUST", name: "Gloam Dust", type: "material", value: 35 },
   { id: "EVENT_BONDBLOOM", name: "Event Bondbloom", type: "material", value: 175 },
   { id: "RUNEBOUND_CORE", name: "Runebound Core", type: "material", value: 150 },
   { id: "ECHO_BAT_WING", name: "Echo Bat Wing", type: "material", value: 80 },
@@ -44807,6 +44819,15 @@ var MONSTERS_RAW = [
   { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 72e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
 ];
 var toolBlueprintItemIds = new Set(TOOL_BLUEPRINT_ITEMS.map((blueprint2) => blueprint2.id));
+var SURPLUS_MATERIAL_DROP_SCALE = {
+  TORN_OATHCLOTH: 0.75,
+  GLOAM_DUST: 0.85,
+  ECHO_TOUCHED_PELT: 0.8,
+  OATHGLASS_FRAGMENT: 0.85,
+  FALLEN_RIVET: 0.8,
+  LANTERNSTEEL_SHARD: 0.8,
+  BANNER_ASH: 0.8
+};
 var MONSTER_TIME_SCALE = 1.95;
 var MONSTER_STAT_SCALE = 1.07;
 var ADVANCED_REGION_MONSTER_MULTIPLIER = 1.2;
@@ -44865,7 +44886,8 @@ var MONSTERS = PREPARED_MONSTERS.map((monster) => {
       const ordinaryMaterial = !monster.boss && drop.itemId !== HOLY_WATER_ID && itemDef(drop.itemId).type === "material";
       const relativeChanceScale = drop.itemId === HOLY_WATER_ID ? 1 : drop.chance < 1 ? 0.95 : 1;
       const toolBlueprintScale = toolBlueprintItemIds.has(drop.itemId) ? TOOL_BLUEPRINT_DROP_MULTIPLIER : 1;
-      const adjustedChance = drop.chance * (ordinaryMaterial ? 0.5 : 1) * relativeChanceScale * toolBlueprintScale;
+      const surplusScale = ordinaryMaterial && drop.chance < 1 ? SURPLUS_MATERIAL_DROP_SCALE[drop.itemId] ?? 1 : 1;
+      const adjustedChance = drop.chance * (ordinaryMaterial ? 0.5 : 1) * relativeChanceScale * toolBlueprintScale * surplusScale;
       return { ...drop, chance: toolBlueprintScale !== 1 ? roundDownToolBlueprintDropChance(adjustedChance) : adjustedChance };
     }),
     // Idle combat uses authored cycle duration rather than HP to calculate kills.

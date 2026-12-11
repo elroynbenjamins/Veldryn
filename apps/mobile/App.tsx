@@ -1397,7 +1397,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(step.id==='food_setup'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
     if(step.id==='first_hunt')setGoalMonsterId('MOSS_RAT');
     // Opening a material row keeps the armor checklist available until the armor itself is handled.
-    if(!(step.id==='first_gear'&&skill))void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
+    if(!((step.id==='first_gear'||step.id==='gear_check')&&skill))void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
     // The collect tips collect in place; the player stays on the screen they are watching.
     if(step.id==='first_hunt_collect'||step.id==='first_skill_collect'){setTutorialDismissedId(undefined);if(serverGameplayEnabled){void perform({type:'claim'});return;}const result=claimActivity(state,Date.now());void commit(result.state);presentCollected(result.reward,state.activity,state,result.state);return;}
     // The armor checklist opens the exact place for each row: the hunt, the part recipe, or the piece in the Workshop.

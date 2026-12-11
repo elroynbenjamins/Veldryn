@@ -89,8 +89,8 @@ export function JournalSkillPathsPanel({state,onNavigate}:{state:GameState;onNav
       <View style={styles.stepBody}><Text style={[styles.stepTitle,{color:step.done?C.good:C.text}]}>{step.done?'✓ ':''}{p(step.title)}</Text><Text style={styles.stepCopy}>{p(step.copy)}</Text></View>
      </View>)}
      <View style={styles.connectionBox}>
-      <Text style={styles.connection}>{p('How it connects')}</Text>
-      <View style={styles.connectionArt} accessible={false} importantForAccessibility="no-hide-descendants">{art.links.map((link,index)=><View key={index} style={styles.linkArt}><LessonArtwork art={link} companionId={companionId} size={24}/></View>)}</View>
+      <View style={styles.connectionHeading}><Text style={[styles.connection,styles.fill]}>{p('How it connects')}</Text>
+      <View style={styles.connectionArt} accessible={false} importantForAccessibility="no-hide-descendants">{art.links.map((link,index)=><View key={index} style={styles.linkArt}><LessonArtwork art={link} companionId={companionId} size={24}/></View>)}</View></View>
       <Text style={styles.stepCopy}>{p(lesson.connection)}</Text>
      </View>
      {row.introduced?<GameButton compact title={p('Open')+' '+p(lesson.skillId.charAt(0).toUpperCase()+lesson.skillId.slice(1))} tone="secondary" onPress={()=>openSkill(row)}/>:null}
@@ -125,6 +125,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  stepArt:{width:34,alignItems:'center',justifyContent:'center'},
  stepBody:{flex:1,minWidth:0,gap:2},
  connectionBox:{gap:4,paddingTop:6,borderTopWidth:1,borderTopColor:C.line},
+ connectionHeading:{flexDirection:'row',alignItems:'center',gap:6},
  connectionArt:{flexDirection:'row',alignItems:'center',gap:6},
  linkArt:{width:30,height:30,alignItems:'center',justifyContent:'center'},
  stepTitle:{fontSize:12,fontWeight:'800',color:C.text},

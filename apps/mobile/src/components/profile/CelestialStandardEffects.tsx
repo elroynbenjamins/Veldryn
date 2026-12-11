@@ -19,7 +19,7 @@ function useCelestialClock(active:boolean,reduceMotion:boolean,duration:number){
 /** Light ambient motion for Astral Sanctum when the background is equipped without
  * the complete Celestial scene+frame presentation. Keep protected identity zones clear. */
 export function CelestialStandardBackgroundEffects({active,reduceMotion=false}:{active:boolean;reduceMotion?:boolean}){
- const {clock,running}=useCelestialClock(active,reduceMotion,14000),assets=getCelestialAssetBundle().scene;
+ const {clock}=useCelestialClock(active,reduceMotion,14000),assets=getCelestialAssetBundle().scene;
  const twinkle=clock.interpolate({inputRange:[0,.2,.45,.7,1],outputRange:[.18,.75,.28,.6,.18]});
  const twinkleAlt=clock.interpolate({inputRange:[0,.35,.65,1],outputRange:[.62,.2,.72,.62]});
  const drift=clock.interpolate({inputRange:[0,.5,1],outputRange:[-3,5,-3]});
@@ -28,10 +28,6 @@ export function CelestialStandardBackgroundEffects({active,reduceMotion=false}:{
   <Animated.Image source={assets.star} resizeMode="contain" style={[s.bgStar,s.bgStarB,{opacity:twinkleAlt}]}/>
   <Animated.Image source={assets.star} resizeMode="contain" style={[s.bgStar,s.bgStarC,{opacity:twinkle}]}/>
   <Animated.Image source={assets.star} resizeMode="contain" style={[s.bgStarSmall,s.bgStarD,{opacity:twinkleAlt}]}/>
-  {running?([
-   {right:'17%' as const,top:'27%' as const},{right:'35%' as const,top:'14%' as const},
-   {right:'9%' as const,bottom:'29%' as const},{left:'41%' as const,top:'10%' as const},
-  ]).map((point,i)=><Animated.Image key={'secondary-'+i} source={assets.star} resizeMode="contain" style={[s.bgStarSmall,point,{opacity:Animated.multiply(i%2?twinkle:twinkleAlt,.76),transform:[{translateX:Animated.multiply(drift,-.7)}]}]}/>):null}
  </View>;
 }
 

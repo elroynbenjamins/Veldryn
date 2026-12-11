@@ -1,3 +1,4 @@
+import {projectPersistedNativeGemLoadoutV2} from '../native-gem-loadout-preview';
 import {legacyCharacterTotalXpAtLevel,rebasedCombatLevelFromLegacyLevel} from '../../../apps/mobile/src/core/progression';
 import {rebaseLegacyCombatLevel} from '../../src/server/coop/config';
 import {strict as assert} from 'node:assert';
@@ -272,3 +273,38 @@ for(const test of [
   'Dungeon must not borrow an affix from an unselected equipment receipt: '+test.stat);
 }
 console.log('PASS: all seven new T1 stat affixes reach solo, story boss and frozen dungeon stats');
+
+// Real saved-state bridge: native sockets must come from the physical equipped
+// marker, not a stale item-ID enhancement, stored duplicate or client bonus.
+const nativeSaved=structuredClone(equipped);
+nativeSaved.character!.equipment.ring=ringId;
+nativeSaved.character!.equipmentInstanceIds={ring:instanceId};
+nativeSaved.account.craftedGearInstances=[{...baseInstance,enhancement:{rank:0,failures:0,gemIds:[],statGemId:'gem:stat2_fortitude:g5',statGemRollPercent:120,effectGemId:'gem:effect2_mercy:g5',effectGemRollPercent:100}}];
+nativeSaved.character!.gearEnhancements={...nativeSaved.character!.gearEnhancements,[ringId]:{rank:0,failures:0,gemIds:['gem:stat_might:g5'],statGemId:'gem:stat_might:g5'}};
+const nativeSavedBefore=JSON.stringify(nativeSaved),nativeProjection=projectPersistedNativeGemLoadoutV2('owner',nativeSaved,20);
+assert.equal(JSON.stringify(nativeSaved),nativeSavedBefore,'Projection must never mutate account state');
+assert.deepEqual(nativeProjection.nativeStats,{defense_pct:.03,ward_pp:.0132});
+assert.equal(nativeProjection.nativeEffects.length,2);
+assert.equal(nativeProjection.nativeEffects[0].nativeFamilyId,'effect2_mercy');
+assert.deepEqual(nativeProjection.wornIds,[instanceId]);
+assert.equal(nativeProjection.statCopies[0].instanceId,instanceId);
+assert.equal(nativeProjection.effectCopies[0].instanceId,instanceId);
+assert.equal(nativeProjection.combatReady,false);
+assert.equal(nativeProjection.cpApproved,false);
+assert.equal(nativeProjection.releaseEnabled,false);
+assert.equal(projectPersistedNativeGemLoadoutV2('owner',nativeSaved,20).digest,nativeProjection.digest);
+assert.notEqual(projectPersistedNativeGemLoadoutV2('owner',nativeSaved,21).digest,nativeProjection.digest);
+assert.notEqual(projectPersistedNativeGemLoadoutV2('different-owner',nativeSaved,20).digest,nativeProjection.digest);
+const nativeBadRoll=structuredClone(nativeSaved);
+nativeBadRoll.account.craftedGearInstances![0].enhancement.statGemRollPercent=81;
+assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeBadRoll,20),/native_gem_loadout_invalid_native_socket/);
+const nativeNoMarker=structuredClone(nativeSaved);
+nativeNoMarker.character!.equipmentInstanceIds={};
+nativeNoMarker.character!.gearEnhancements![ringId]=nativeNoMarker.account.craftedGearInstances![0].enhancement;
+assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeNoMarker,20),/native_gem_loadout_native_requires_exact_copy/);
+const nativeDuplicate=structuredClone(nativeSaved);
+nativeDuplicate.bank.stacks.push({itemId:ringId,quantity:1,instanceId});
+assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeDuplicate,20),/equipped_copy_custody_conflict/);
+const nativeMissing=structuredClone(nativeSaved);
+nativeMissing.account.craftedGearInstances=[];
+assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeMissing,20),/equipped_copy_custody_conflict/);

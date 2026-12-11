@@ -25,6 +25,9 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
  readonly authenticatedAccountId:string;
  /** Server-selected policy; older review graph is the compatibility default. */
  readonly policyVersion?:string;
+ /** Combined class-combat skill level funds constellation points. Character
+  * level still controls equipment, specialization and active skill unlocks. */
+ readonly treeLevel?:number;
  /** Server-owned entitlement list, never supplied by client. */
  readonly allowedSlots:readonly BuildSlotV2[];
  readonly extrasCatalog?:LoadoutExtrasCatalogV2;
@@ -36,6 +39,9 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
 export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree_route';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly nodeIds:readonly string[]}|{readonly action:'create';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string;readonly selected:BuildSelectionV2}|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
 const compileSelected=(policy:string,classId:ClassIdV2,level:number,ids:readonly string[])=>policy===CONSTELLATION_POLICY_VERSION_V2?compileConstellationV2(classId,level,ids):compileChoiceNodesV2(classId,level,ids);
+export function choiceTreeLevelV2(ctx:ChoiceLoadoutContextV2){
+ return ctx.policyVersion===CONSTELLATION_POLICY_VERSION_V2?(ctx.treeLevel??ctx.verified.level):ctx.verified.level;
+}
 export function assertChoiceLoadoutStateV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
  if(!ctx.authenticatedAccountId||!ctx.authenticatedCharacterId||state.accountId!==ctx.authenticatedAccountId||state.builds.characterId!==ctx.authenticatedCharacterId||state.classId!==ctx.verified.classId)fail('ownership');
  if(state.schema!=='choice-loadout-review-v1'||state.policyVersion!==(ctx.policyVersion??CHOICE_POLICY_VERSION)||state.trees.length!==2||state.builds.presets.length!==2||state.builds.schemaVersion!==1||!(state.builds.selectedSlot===null||state.builds.selectedSlot===0||state.builds.selectedSlot===1))fail('schema');
@@ -45,7 +51,7 @@ export function assertChoiceLoadoutStateV2(state:ChoiceLoadoutStateV2,ctx:Choice
  for(const slot of [0,1] as const){
   const tree=state.trees[slot],preset=state.builds.presets[slot];
   if((tree===null)!==(preset===null))fail('tree_preset_mismatch');
-  if(tree!==null)compileSelected(state.policyVersion,state.classId,ctx.verified.level,tree);
+  if(tree!==null)compileSelected(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),tree);
   const extra=state.extras?.[slot];if(extra!=null&&(!preset||!parseLoadoutExtrasV2(extra)))fail('extras_schema');
  }
 }
@@ -133,7 +139,7 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   // One receipt and one revision for an entire connected route. Every added
   // node must be reachable in the final selection; no partial point spend.
   const selected=[...existing,...request.nodeIds];
-  try{compileSelected(state.policyVersion,state.classId,ctx.verified.level,selected);}catch(e){if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');throw e;}
+  try{compileSelected(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),selected);}catch(e){if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');throw e;}
   trees[slot]=selected;
   return Object.freeze({...state,builds:activateSavedChoice({...state.builds,revision:state.builds.revision+1}),trees:frozenTrees(trees)});
  }
@@ -150,7 +156,7 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   }else if(op.kind==='reset'){
    if(!existing.length)fail('empty_reset');selected=[];
   }else return fail('operation');
-  try{compileSelected(state.policyVersion,state.classId,ctx.verified.level,selected);}catch(e){
+  try{compileSelected(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),selected);}catch(e){
    // Only proposed invalid player choices are definitive. Corrupt stored trees
    // or unknown engine failures must remain recoverable, not clear receipts.
    if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');
@@ -184,6 +190,6 @@ export function selectedChoiceLoadoutV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoa
  if(ctx.extrasCatalog&&!extras)fail('extras_unresolved');
  if(extras){const problem=checkLoadoutExtrasV2(extras,ctx.extrasCatalog,true);if(problem)fail(problem);}
  if(!actorId)fail('actor');
- const source:ChoicePlayerSource=Object.freeze({actorId,accountId:state.accountId,characterId:state.builds.characterId,classId:state.classId,level:ctx.verified.level,revision:state.builds.revision+1,policyVersion:state.policyVersion,selectedNodeIds:Object.freeze([...tree])});
- return {slot,revision:state.builds.revision,selected:structuredClone(selected),extras:structuredClone(extras),source,effects:compileSelected(state.policyVersion,state.classId,ctx.verified.level,tree),releaseActivation:false as const};
+ const source:ChoicePlayerSource=Object.freeze({actorId,accountId:state.accountId,characterId:state.builds.characterId,classId:state.classId,level:choiceTreeLevelV2(ctx),revision:state.builds.revision+1,policyVersion:state.policyVersion,selectedNodeIds:Object.freeze([...tree])});
+ return {slot,revision:state.builds.revision,selected:structuredClone(selected),extras:structuredClone(extras),source,effects:compileSelected(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),tree),releaseActivation:false as const};
 }

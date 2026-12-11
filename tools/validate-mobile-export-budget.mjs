@@ -23,7 +23,10 @@ const visit=directory=>{
 };
 visit(root);
 
-const bytes=files.reduce((total,file)=>total+file.bytes,0);
+// External source maps are diagnostics for crash symbolication, not files
+// shipped inside the native package. Keep them out of the package budget.
+const packageFiles=files.filter(file=>!file.file.endsWith('.map'));
+const bytes=packageFiles.reduce((total,file)=>total+file.bytes,0);
 const assets=files.filter(file=>file.file.startsWith('assets/'));
 const assetBytes=assets.reduce((total,file)=>total+file.bytes,0);
 const bundles=files.filter(file=>file.file.endsWith('.hbc')||file.file.endsWith('.js'));

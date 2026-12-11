@@ -41,6 +41,7 @@ jobs:
           node tools/verify-gameplay-edge.mjs
           node tools/tests/combat-v2-edge-isolation.test.mjs
           node tools/audit-v2-edge-candidate.mjs
+          node tools/audit-v2-edge-candidate.mjs --compact-skills-candidate
       - name: Verify focused gameplay and story combat regressions
         run: |
           node backend/dist/online/backend/online/tests/gameplay.js

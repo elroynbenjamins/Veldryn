@@ -1,4 +1,5 @@
 import {strict as assert} from 'node:assert';
+import {summarizeMixedEffectSocketsV2,projectNativeEffectInstallV2} from './gem-effect-runtime-v2';
 import {nativeGemStatSourcesV2,summarizeNativeStatSocketsV2,projectNativeGemUtilityV2} from './gem-stat-runtime-v2';
 import {GEM_SOURCE_POOLS_V2,buildGemDropsForSourceV2,projectNewGemRewardV2} from './gem-acquisition-v2';
 import {V1_TO_V2_GEM_CONVERSION} from './gem-catalog-v2';
@@ -150,3 +151,16 @@ assert.throws(()=>nativeGemStatSourcesV2('raw_gem:stat2_might:g1'),/invalid_nati
 assert.throws(()=>nativeGemStatSourcesV2('gem:stat_might:g1'),/invalid_native_stat_gem/);
 assert.throws(()=>nativeGemStatSourcesV2('gem:stat2_might:g1',81),/invalid_native_gem_roll/);
 assert.throws(()=>summarizeNativeStatSocketsV2([{instanceId:'a',gemId:'gem:stat2_swift:g1'},{instanceId:'a',gemId:'gem:stat2_potent:g1'}]),/duplicate_or_invalid_stat_socket/);
+
+const oldMergedEffects=[{instanceId:'a',gemId:'gem:effect_flow:g1'},{instanceId:'b',gemId:'gem:effect_battle_rhythm:g1'},{instanceId:'c',gemId:'gem:effect_flow:g1'},{instanceId:'d',gemId:'gem:effect_battle_rhythm:g1'}];
+const grandfathered=summarizeMixedEffectSocketsV2(oldMergedEffects);
+assert.equal(grandfathered.successorCopies.effect2_cadence,4,'Grandfathered legacy groups must remain readable');
+assert.deepEqual(grandfathered.groups.map(g=>[g.familyId,g.copies,g.resonance]),[['effect_flow',2,2],['effect_battle_rhythm',2,2]]);
+assert.throws(()=>projectNativeEffectInstallV2(oldMergedEffects,{instanceId:'a',gemId:'gem:effect2_cadence:g1'}),/mixed_effect_successor_cap/);
+const projectedEffect=projectNativeEffectInstallV2(oldMergedEffects.slice(0,3),{instanceId:'a',gemId:'gem:effect2_cadence:g1',rollPercent:120});
+assert.equal(projectedEffect.after.successorCopies.effect2_cadence,3);
+assert.equal(projectedEffect.after.groups.find(g=>g.native)?.resonance,1,'Legacy effects must not silently amplify new resonance');
+assert.throws(()=>projectNativeEffectInstallV2([projectedEffect.installed],{...projectedEffect.installed,rollPercent:80}),/native_effect_already_perfected/);
+const rerollEffect=projectNativeEffectInstallV2([{instanceId:'a',gemId:'gem:effect2_cadence:g1',rollPercent:110}],{instanceId:'a',gemId:'gem:effect2_cadence:g1',rollPercent:80});
+assert.equal(rerollEffect.installed.rollPercent,110);
+assert.throws(()=>summarizeMixedEffectSocketsV2([{instanceId:'x',gemId:'raw_gem:effect2_cadence:g1'}]),/invalid_effect_socket_identity/);

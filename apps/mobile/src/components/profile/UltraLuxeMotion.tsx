@@ -53,7 +53,7 @@ function UltraLuxeEnvironmentLayer({clock,scale:k,theme,particle}:Common){
   {(theme==='draconic'?doubleProfilePoints(FX_POINTS.draconic):FX_POINTS.celestial).map(([x,y],i)=>{
    const size=(i%3===0?9:6)*(i>=FX_POINTS[theme].length?.78:1);
    if(!celestial){
-    const track=draconicEmberTrack(i,i>=FX_POINTS.draconic.length);
+    const track=draconicEmberTrack(i,i>=FX_POINTS.draconic.length,Math.max(0,y-4));
     const sample=(key:'x'|'y'|'opacity'|'scale',factor=1)=>clock.interpolate({inputRange:track.phase,outputRange:track.samples.map(v=>v[key]*factor)});
     return <Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,size,size),{opacity:sample('opacity'),transform:[{translateX:sample('x',k)},{translateY:sample('y',k)},{scale:sample('scale')}]}]}/>;
    }

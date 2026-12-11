@@ -1,0 +1,67 @@
+name: Stats and Skills candidate Edge regeneration
+on:
+  push:
+    branches: ['fix/choice-save-atomic-activation-20261211']
+    paths:
+      - '.github/workflows/stats-skills-candidate-edge.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stats-skills-candidate-edge
+  cancel-in-progress: false
+jobs:
+  regenerate:
+    if: github.ref == 'refs/heads/fix/choice-save-atomic-activation-20261211'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Regenerate and verify only standard legacy-compatible Edge bundles and authenticated choice endpoint
+        run: |
+          pnpm --dir backend build:online
+          node tools/build-choice-edge.mjs
+          node tools/verify-gameplay-edge.mjs
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+          node tools/audit-v2-edge-candidate.mjs
+      - name: Commit only generated files to this exact candidate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch=fix/choice-save-atomic-activation-20261211
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          unexpected=$(git diff --name-only | grep -Ev '^backend/supabase/functions/(gameplay|coop|choice-loadouts)/index\.ts$' || true)
+          if [ -n "$unexpected" ]; then
+            printf 'Unexpected tracked changes:\n%s\n' "$unexpected"
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'build(edge): regenerate Stats and Skills candidate artifacts'
+          git fetch origin "$branch"
+          test "$(git rev-parse HEAD^)" = "$(git rev-parse "origin/$branch")"
+          git push origin "HEAD:$branch"
+      - name: Verify focused gameplay and story combat regressions
+        run: |
+          node backend/dist/online/backend/online/tests/gameplay.js
+          node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
+          node tools/run-mobile-tests.mjs combat-power

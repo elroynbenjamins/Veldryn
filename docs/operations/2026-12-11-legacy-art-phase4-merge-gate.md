@@ -1,0 +1,7 @@
+# Phase 4 legacy equipment artwork deletion — PREPARED ONLY
+
+This stacked draft must NOT be merged until PR #2567 is validated, merged and its acquisition fence is deployed to production. Re-run the production reference audit after deployment and verify every candidate remains unreferenced, including pending jobs, grants, offline restores and all current acquisition paths. Reconcile this branch with latest main before merge. If any candidate has a reference, restore its asset and registration and update the audited manifest and tests. Do not remove any item definitions or migrate/delete player items.
+
+This draft removes exactly 60 previously audited legacy V33 WebP sheets (4,082,628 raw bytes) and retains all 30 protected sheets. Together with the four files removed by phase 1, total projected raw artwork reduction is 4,332,732 bytes. AAB/IPA savings have not been measured. Equipment 2.0 artwork, item/recipe definitions, enhancement and settlement compatibility are unchanged. Existing generic equipment fallback remains available for an unexpected historical restore. The updated tests enforce the audited retained/candidate manifest and retained sheet geometry rather than requiring obsolete sheets.
+
+Default branch code search for legacy t1–t5 artwork directories returned the legacy registry plus historical T5 tests; no other runtime import was identified. Full regression/build validation remains mandatory.

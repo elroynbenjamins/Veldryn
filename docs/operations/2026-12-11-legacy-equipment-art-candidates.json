@@ -1,5 +1,5 @@
 {
-  "status": "review_only_not_removal_authorization",
+  "status": "prepared_draft_do_not_merge_before_production_cutover",
   "auditDate": "2026-12-11",
   "productionSaveCount": 586,
   "legacyCataloguePieces": 1620,
@@ -11,302 +11,362 @@
     {
       "setId": "T1_003",
       "path": "apps/mobile/assets/equipment/t1/T1_003-emberwatch-reprisal-icon-sheet-legfix.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 114032
     },
     {
       "setId": "T1_024",
       "path": "apps/mobile/assets/equipment/t1/T1_024-sunlit-ward-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 49042
     },
     {
       "setId": "T1_006",
       "path": "apps/mobile/assets/equipment/t1/T1_006-last-gate-icon-sheet-legfix.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 46636
     },
     {
       "setId": "T2_013",
       "path": "apps/mobile/assets/equipment/t2/T2_013-goremaw-assault-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 63106
     },
     {
       "setId": "T2_024",
       "path": "apps/mobile/assets/equipment/t2/T2_024-sunlit-ward-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 51960
     },
     {
       "setId": "T2_027",
       "path": "apps/mobile/assets/equipment/t2/T2_027-runeshaper-chorus-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 53084
     },
     {
       "setId": "T1_012",
       "path": "apps/mobile/assets/equipment/t1/T1_012-startracker-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 58016
     },
     {
       "setId": "T2_021",
       "path": "apps/mobile/assets/equipment/t2/T2_021-viperroot-fang-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 45440
     },
     {
       "setId": "T2_001",
       "path": "apps/mobile/assets/equipment/t2/T2_001-ironbark-bulwark-icon-sheet-legfix.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 47766
     },
     {
       "setId": "T2_003",
       "path": "apps/mobile/assets/equipment/t2/T2_003-thornwatch-reprisal-icon-sheet-legfix.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 120266
     },
     {
       "setId": "T3_001",
       "path": "apps/mobile/assets/equipment/t3/T3_001-oathsteel-rampart-icon-sheet-legfix.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 62338
     },
     {
       "setId": "T3_003",
       "path": "apps/mobile/assets/equipment/t3/T3_003-vaultbreaker-reprisal-icon-sheet-legfix.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 50912
     },
     {
       "setId": "T3_004",
       "path": "apps/mobile/assets/equipment/t3/T3_004-ironwood-citadel-icon-sheet-legfix.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 59510
     },
     {
       "setId": "T3_006",
       "path": "apps/mobile/assets/equipment/t3/T3_006-briargate-sentinel-icon-sheet-legfix.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 59652
     },
     {
       "setId": "T3_009",
       "path": "apps/mobile/assets/equipment/t3/T3_009-hollowthorn-bastion-icon-sheet-legfix.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 64418
     },
     {
       "setId": "T3_024",
       "path": "apps/mobile/assets/equipment/t3/T3_024-sunlit-ward-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 64894
     },
     {
       "setId": "T3_013",
       "path": "apps/mobile/assets/equipment/t3/T3_013-oathmaw-assault-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 62544
     },
     {
       "setId": "T3_015",
       "path": "apps/mobile/assets/equipment/t3/T3_015-rootbreaker-colossus-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 69568
     },
     {
       "setId": "T3_010",
       "path": "apps/mobile/assets/equipment/t3/T3_010-oathfeather-pursuit-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 67316
     },
     {
       "setId": "T3_012",
       "path": "apps/mobile/assets/equipment/t3/T3_012-vaultstar-tracker-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 61792
     },
     {
       "setId": "T3_016",
       "path": "apps/mobile/assets/equipment/t3/T3_016-oathcipher-vestments-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 65084
     },
     {
       "setId": "T3_018",
       "path": "apps/mobile/assets/equipment/t3/T3_018-hollowveil-weaver-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 66272
     },
     {
       "setId": "T3_021",
       "path": "apps/mobile/assets/equipment/t3/T3_021-procession-fang-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 60546
     },
     {
       "setId": "T3_025",
       "path": "apps/mobile/assets/equipment/t3/T3_025-oathroot-regalia-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 68352
     },
     {
       "setId": "T3_027",
       "path": "apps/mobile/assets/equipment/t3/T3_027-lantern-chorus-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 63998
     },
     {
       "setId": "T4_001",
       "path": "apps/mobile/assets/equipment/t4/T4_001-rootbound-rampart-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 66340
     },
     {
       "setId": "T4_003",
       "path": "apps/mobile/assets/equipment/t4/T4_003-procession-breaker-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 56802
     },
     {
       "setId": "T4_004",
       "path": "apps/mobile/assets/equipment/t4/T4_004-vaultstone-citadel-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 67686
     },
     {
       "setId": "T4_006",
       "path": "apps/mobile/assets/equipment/t4/T4_006-last-procession-gate-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 69056
     },
     {
       "setId": "T4_007",
       "path": "apps/mobile/assets/equipment/t4/T4_007-briargrave-covenant-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 62954
     },
     {
       "setId": "T4_010",
       "path": "apps/mobile/assets/equipment/t4/T4_010-mirefeather-pursuit-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 71550
     },
     {
       "setId": "T4_012",
       "path": "apps/mobile/assets/equipment/t4/T4_012-procession-tracker-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 61638
     },
     {
       "setId": "T4_013",
       "path": "apps/mobile/assets/equipment/t4/T4_013-ironback-colossus-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 75174
     },
     {
       "setId": "T4_015",
       "path": "apps/mobile/assets/equipment/t4/T4_015-revenant-executioner-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 75354
     },
     {
       "setId": "T4_016",
       "path": "apps/mobile/assets/equipment/t4/T4_016-rootcipher-hex-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 68956
     },
     {
       "setId": "T4_018",
       "path": "apps/mobile/assets/equipment/t4/T4_018-procession-gravecipher-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 71858
     },
     {
       "setId": "T4_019",
       "path": "apps/mobile/assets/equipment/t4/T4_019-briarstep-waltz-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 64686
     },
     {
       "setId": "T4_021",
       "path": "apps/mobile/assets/equipment/t4/T4_021-revenant-fang-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 62614
     },
     {
       "setId": "T4_022",
       "path": "apps/mobile/assets/equipment/t4/T4_022-lanternwatch-grace-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 66972
     },
     {
       "setId": "T4_024",
       "path": "apps/mobile/assets/equipment/t4/T4_024-pilgrim-ward-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 66106
     },
     {
       "setId": "T4_025",
       "path": "apps/mobile/assets/equipment/t4/T4_025-runebound-earthsong-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 77900
     },
     {
       "setId": "T4_027",
       "path": "apps/mobile/assets/equipment/t4/T4_027-echo-procession-chorus-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 73240
     },
     {
       "setId": "T5_001",
       "path": "apps/mobile/assets/equipment/t5/T5_001-dunewood-rampart-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 70922
     },
     {
       "setId": "T5_003",
       "path": "apps/mobile/assets/equipment/t5/T5_003-mirage-reprisal-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 75264
     },
     {
       "setId": "T5_004",
       "path": "apps/mobile/assets/equipment/t5/T5_004-caravan-citadel-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 70548
     },
     {
       "setId": "T5_006",
       "path": "apps/mobile/assets/equipment/t5/T5_006-oasis-gate-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 80394
     },
     {
       "setId": "T5_007",
       "path": "apps/mobile/assets/equipment/t5/T5_007-jackalblood-covenant-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 63226
     },
     {
       "setId": "T5_009",
       "path": "apps/mobile/assets/equipment/t5/T5_009-glasswind-bastion-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 79784
     },
     {
       "setId": "T5_010",
       "path": "apps/mobile/assets/equipment/t5/T5_010-dunejackal-pursuit-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 79690
     },
     {
       "setId": "T5_012",
       "path": "apps/mobile/assets/equipment/t5/T5_012-mirage-tracker-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 69144
     },
     {
       "setId": "T5_013",
       "path": "apps/mobile/assets/equipment/t5/T5_013-dunestrider-assault-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 74120
     },
     {
       "setId": "T5_015",
       "path": "apps/mobile/assets/equipment/t5/T5_015-shardbreaker-colossus-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 82422
     },
     {
       "setId": "T5_016",
       "path": "apps/mobile/assets/equipment/t5/T5_016-saffron-hex-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 76166
     },
     {
       "setId": "T5_018",
       "path": "apps/mobile/assets/equipment/t5/T5_018-mirage-veil-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 65356
     },
     {
       "setId": "T5_019",
       "path": "apps/mobile/assets/equipment/t5/T5_019-spicewind-waltz-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 65314
     },
     {
       "setId": "T5_021",
       "path": "apps/mobile/assets/equipment/t5/T5_021-mirage-fang-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 61214
     },
     {
       "setId": "T5_022",
       "path": "apps/mobile/assets/equipment/t5/T5_022-oasis-grace-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 75298
     },
     {
       "setId": "T5_024",
       "path": "apps/mobile/assets/equipment/t5/T5_024-glasswind-ward-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 74662
     },
     {
       "setId": "T5_025",
       "path": "apps/mobile/assets/equipment/t5/T5_025-dunewood-regalia-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 80430
     },
     {
       "setId": "T5_027",
       "path": "apps/mobile/assets/equipment/t5/T5_027-mirage-chorus-icon-sheet.webp",
-      "referencedItemIds": []
+      "referencedItemIds": [],
+      "rawBytes": 83244
     }
   ],
   "retained": [
@@ -764,5 +824,8 @@
     "Rebuild, validate and deploy acquisition fence; verify old clients cannot create new legacy gear.",
     "Repeat this audit after deployment including pending jobs, grants, offline restore and live acquisition paths.",
     "Check all asset references and update artwork contract tests before deleting files."
-  ]
+  ],
+  "candidateRawBytes": 4082628,
+  "phase1RawBytes": 250104,
+  "totalProjectedRawBytes": 4332732
 }

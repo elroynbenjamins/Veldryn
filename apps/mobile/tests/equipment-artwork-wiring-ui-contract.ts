@@ -7,7 +7,7 @@ interface ImageBytes{
   readUInt16LE(offset:number):number;
   toString(encoding:string,start:number,end:number):string;
 }
-const fs=require('fs') as {readFileSync:{(path:string,encoding:string):string;(path:string):ImageBytes}};
+const fs=require('fs') as {existsSync(path:string):boolean;readFileSync:{(path:string,encoding:string):string;(path:string):ImageBytes}};
 const catalog=require('../src/content/equipment_catalog_t1_t9_v33.json') as {sets:Array<Record<string,string>>;pieces:Array<Record<string,string>>};
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 
@@ -20,7 +20,17 @@ for(const piece of catalog.pieces){
 }
 
 ok(source.includes('catalog.pieces as Array<Record<string,string|number>>'),'Equipment art IDs must be derived from the live catalogue, not a hand-maintained piece list');
-ok(sheetSetIds.length===90,'All 90 retained released legacy equipment sprite sheets must remain registered');
+const audit=JSON.parse(fs.readFileSync('../../docs/operations/2026-12-11-legacy-equipment-art-candidates.json','utf8')) as {retained:Array<{setId:string;path:string;referencedItemIds:string[]}>;candidate:Array<{setId:string;path:string;referencedItemIds:string[]}>};
+ok(audit.retained.length===30&&audit.candidate.length===60,'Audited retirement scope must stay explicit');
+ok(sheetSetIds.length===audit.retained.length,'Only the protected legacy sheets may remain registered');
+for(const row of audit.retained){
+  ok(row.referencedItemIds.length>0&&sheetSetIds.includes(row.setId),'Protected legacy gear must retain artwork '+row.setId);
+  ok(fs.existsSync(row.path.replace(/^apps\/mobile\//,'')),'Protected asset missing '+row.path);
+}
+for(const row of audit.candidate){
+  ok(row.referencedItemIds.length===0&&!sheetSetIds.includes(row.setId),'Retired legacy sheet still registered '+row.setId);
+  ok(!fs.existsSync(row.path.replace(/^apps\/mobile\//,'')),'Retired asset still present '+row.path);
+}
 ok(sheetSetIds.every(id=>Number(id[1])<=5),'Unreleased legacy T6+ atlases must stay outside the runtime bundle');
 for(const setId of sheetSetIds){
   ok(catalog.sets.some(set=>set['Set ID']===setId),'Artwork sheet references unknown set '+setId);
@@ -44,7 +54,7 @@ function imageSize(file:string){
   return null;
 }
 const sheetPaths=[...source.matchAll(/require\('\.\.\/\.\.\/(assets\/[^']+)'\)/g)].map(match=>match[1]);
-ok(sheetPaths.length===90,'every registered sheet must resolve to an asset path');
+ok(sheetPaths.length===audit.retained.length,'every registered sheet must resolve to an asset path');
 for(const sheetPath of sheetPaths){
   const size=imageSize(sheetPath);
   ok(!!size,'Equipment sheet '+sheetPath+' must be a readable png or webp');
@@ -65,7 +75,7 @@ ok(equipment.includes('if(weaponArt)return')&&equipment.includes('source={weapon
 ok(inventoryArtwork.includes('<EquipmentArtwork item={item} size={size} compact framed={false}/>'),'Inventory thumbnails reuse the shared starter weapon artwork');
 ok(equipmentPreview.includes('<EquipmentArtwork item={item} rarity={rarity.id} size={gearSize} framed={false}/>')&&equipmentPreview.includes('const gearSize='),'Responsive equipment previews reuse the same safe crop while sizing artwork for smaller phones');
 
-console.log('PASS: authored equipment sheets resolve every current catalogue piece, including Thornmaw Assault');
+console.log('PASS: protected legacy sheets retained, retired sheets absent, full item catalogue preserved');
 
 // Square icon frames must remain independent of text and overlay badges.
 const characterScreen=fs.readFileSync('src/screens/CharacterScreen.tsx','utf8');

@@ -1,11 +1,7 @@
-const fs=require('fs') as {existsSync:(path:string)=>boolean;readFileSync:(path:string,encoding:string)=>string};
-function check(value:unknown,message:string):asserts value{if(!value)throw new Error(message);}
+const fs=require('fs') as {existsSync(path:string):boolean;readFileSync(path:string,encoding:string):string};
 const assets=fs.readFileSync('src/theme/equipment-assets.ts','utf8');
-for(const setId of ['T5_001','T5_003']){
- check(assets.includes(setId+':require('),'Ironwarden T5 icon sheet must be registered: '+setId);
- check(assets.includes(setId+':['),'Ironwarden T5 pieces must be mapped to their icon sheet: '+setId);
+for(const [id,path] of [["T5_001","assets/equipment/t5/T5_001-dunewood-rampart-icon-sheet.webp"],["T5_003","assets/equipment/t5/T5_003-mirage-reprisal-icon-sheet.webp"]]){
+ if(assets.includes(id+':require(')||fs.existsSync(path))throw new Error('Retired legacy artwork must be excluded: '+id);
 }
-check(fs.existsSync('assets/equipment/t5/T5_001-dunewood-rampart-icon-sheet.webp'),'Dunewood Rampart icon sheet must exist');
-check(fs.existsSync('assets/equipment/t5/T5_003-mirage-reprisal-icon-sheet.webp'),'Mirage Reprisal icon sheet must exist');
-console.log('PASS: Ironwarden T5 equipment artwork is present and registered');
+console.log('PASS: retired legacy Ironwarden T5 artwork excluded');
 export {};

@@ -227,7 +227,12 @@ console.log('PASS: staggered molten channels on the existing clock');
 // The production render layer doubles the authored budget without altering the validated base geometry or clock.
 const density={exports:{}};
 new Function('exports','module',ts.transpileModule(read('core/profile-effect-density.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(density.exports,density);
-const {doubleProfileRailTracks,doubleProfilePoints,doubleProfilePaths,doubleProfileKeyframeSprites}=density.exports;
+const {doubleProfileRailTracks,doubleProfilePoints,doubleProfilePaths,doubleProfileKeyframeSprites,ACTIVE_LUXE_COLLECTION_IDS,isActiveLuxeCollection,profileDensityUpgradeEnabled}=density.exports;
+assert.deepEqual(ACTIVE_LUXE_COLLECTION_IDS,['ascendant-draconic-dominion','ascendant-paradox-eternal','ascendant-sakura-enchantment','ascendant-stormforged-sovereign']);
+assert(ACTIVE_LUXE_COLLECTION_IDS.every(isActiveLuxeCollection));
+for(const id of ['ascendant-celestial-sovereign','ascendant-abyssal-majesty'])assert(!isActiveLuxeCollection(id));
+assert(!profileDensityUpgradeEnabled('celestial')&&!profileDensityUpgradeEnabled('abyssal'));
+assert(profileDensityUpgradeEnabled('draconic')&&profileDensityUpgradeEnabled('paradox')&&profileDensityUpgradeEnabled('frostbound'));
 for(const points of Object.values(FX_POINTS)){
  const dense=doubleProfilePoints(points);
  assert.equal(dense.length,points.length*2);
@@ -262,6 +267,8 @@ assert.equal(denseFrames.length,4,'double small particles, not full-scene haze a
 assert.equal(denseFrames[3].kind,'petal');
 assert.deepEqual(denseFrames[3].frames[0],denseFrames[3].frames.at(-1));
 assert(denseFrames[3].frames.every(f=>f.opacity<.6));
-for(const file of ['CelestialBorderLight','DraconicBorderLight','AbyssalBorderLight','ParadoxBorderLight'])assert(read('components/profile/'+file+'.tsx').includes('doubleProfileRailTracks('));
-assert(fx.includes('doubleProfilePoints(FX_POINTS[theme])'));
+for(const file of ['DraconicBorderLight','ParadoxBorderLight'])assert(read('components/profile/'+file+'.tsx').includes('doubleProfileRailTracks('));
+for(const file of ['CelestialBorderLight','AbyssalBorderLight'])assert(!read('components/profile/'+file+'.tsx').includes('doubleProfileRailTracks('));
+assert(read('components/profile/NextPremiumShowcaseReview.tsx').includes('doubleProfileKeyframeSprites('));
+assert(fx.includes("theme==='draconic'?doubleProfilePoints(FX_POINTS.draconic):FX_POINTS.celestial"));
 console.log('PASS: doubled premium effect density, closed loops, stable originals, and no duplicate full-scene layers');

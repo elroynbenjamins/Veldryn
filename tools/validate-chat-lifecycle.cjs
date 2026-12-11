@@ -1193,7 +1193,8 @@ async function compactForgeInspection(){
  try{
   h.mocks.set(path.join(app,'src/components/GameModalSurface'),{GameModalSurface:'GameModalSurface',GameModalHeader:'GameModalHeader'});
   h.mocks.set(path.join(app,'src/components/StatIcon'),{StatIcon:'StatIcon'});
-  h.mocks.set(path.join(app,'src/content/items'),{itemDef:()=>({type:'gear'})});
+  h.mocks.set(path.join(app,'src/components/EquipmentArtwork'),{EquipmentArtwork:'EquipmentArtwork'});
+  h.mocks.set(path.join(app,'src/content/items'),{itemDef:id=>({id,type:'gear',name:'QA Helm'})});
   h.mocks.set(path.join(app,'src/core/equipment-enhancement'),{gearStatsAtRank:()=>({attack:10,defense:4,hp:0})});
   const {liveForgeChatRow}=h.load(path.join(app,'src/core/live-forge-chat'));
   const {ForgeChatInspectModal}=h.load(path.join(app,'src/components/ForgeChatInspectModal'));
@@ -1201,6 +1202,11 @@ async function compactForgeInspection(){
   assert.ok(row);
   let closed=0;
   await act(async()=>{tree=create(React.createElement(ForgeChatInspectModal,{row,onClose:()=>closed++}));});
+  const art=tree.root.findByType('GameModalHeader').props.leading;
+  assert.equal(art.type,'EquipmentArtwork','actual equipment artwork in the title');
+  assert.equal(art.props.item.id,'QA_GEAR','art uses the exact announced item');
+  assert.equal(art.props.rarity,'epic','art border uses the crafted rarity');
+  assert.equal(art.props.size,44,'compact equipment art');
   const icons=tree.root.findAllByType('StatIcon');
   assert.deepEqual(icons.map(icon=>icon.props.kind),['attack','defense'],'only nonzero stats receive icons');
   assert.ok(icons.every(icon=>icon.props.size===16),'icons are compact');

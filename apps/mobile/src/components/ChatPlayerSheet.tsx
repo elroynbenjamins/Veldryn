@@ -191,7 +191,7 @@ function ChatPlayerSheetContent({
  function openModerationMenu(){
   const buttons:AlertButton[]=[{text:st("Cancel"),style:'cancel'},{text:st("Block"),onPress:confirmBlock},{text:st("Report"),onPress:reportPlayer}];
   if(relationship.relationship==='friend'&&!relationshipLoading)buttons.push({text:st("Remove friend"),onPress:confirmRemoveFriend});
-  showAlert(st("PLAYER ACTIONS"),undefined,buttons);
+  showAlert(st("Player actions"),undefined,buttons);
  }
  async function submitReport(reason:SocialReportReason){if(!beginAction())return;try{const result=await reportSocialPlayer(target.account_id,reason,reason==='harassment_spam'?target.message_id:undefined);showAlert(st("Report player"),result==='already_reported'?st("You already submitted this report recently."):st("Report submitted for review. Blocking is separate and remains your choice."))}catch(error){showAlert(st("Report player"),socialErrorMessage(error,st("Unable to submit this report.")))}finally{endAction()}}
  function reportPlayer(){showAlert(st('Report {name}',{name:target.sender_name}),st("Choose what needs review."),[{text:st("Cancel"),style:'cancel'},{text:st("Name / profile"),onPress:()=>void submitReport('identity')},{text:st("Harassment / spam"),style:'destructive',onPress:()=>void submitReport('harassment_spam')}]);}
@@ -205,8 +205,8 @@ function ChatPlayerSheetContent({
  const relationshipPresentation=friendRelationshipActionPresentation(relationship.relationship);
  const partyInviteHint=inviteCapabilities?.party.reason==='leader_required'?st('Only your Party leader can invite other players.'):inviteCapabilities?.party.reason==='target_in_party'?st('This player already belongs to another Party.'):null;
  const showInviteActions=!!inviteCapabilities&&(inviteCapabilities.party.available||inviteCapabilities.party.pending||inviteCapabilities.guild.available||inviteCapabilities.guild.pending||!!partyInviteHint);
- const socialActions=isSelf?<View style={s.selfNotice}><Text style={s.selfNoticeLabel}>{st("THIS IS YOUR PROFILE")}</Text><Text style={s.selfNoticeText}>{st("Edit your biography, favorites, privacy and showcases from Account → Profile.")}</Text></View>:<View style={s.actionArea}>
-  <View style={s.actionHead}><Text style={s.hint}>{st("PLAYER ACTIONS")}</Text><View style={[s.relationshipPill,relationshipPresentation.tone==='friend'&&s.relationshipFriend]}>{relationshipLoading?<ActivityIndicator size="small" color={gameplayAccentV2(C,'social')}/>:<Text style={[s.relationshipText,relationshipPresentation.tone==='friend'&&s.relationshipFriendText]}>{relationshipPresentation.status}</Text>}</View></View>
+ const socialActions=isSelf?<View style={s.selfNotice}><Text style={s.selfNoticeLabel}>{st("This is your profile")}</Text><Text style={s.selfNoticeText}>{st("Edit your biography, favorites, privacy and showcases from Account → Profile.")}</Text></View>:<View style={s.actionArea}>
+  <View style={s.actionHead}><Text style={s.hint}>{st("Player actions")}</Text><View style={[s.relationshipPill,relationshipPresentation.tone==='friend'&&s.relationshipFriend]}>{relationshipLoading?<ActivityIndicator size="small" color={gameplayAccentV2(C,'social')}/>:<Text style={[s.relationshipText,relationshipPresentation.tone==='friend'&&s.relationshipFriendText]}>{relationshipPresentation.status}</Text>}</View></View>
   {relationshipError?<Text style={s.relationshipError}>{st("Friend status could not refresh; showing the last known state.")}</Text>:null}
   <EquipmentActionRow scope={target.account_id} actions={[
    ...(relationship.relationship==='none'?[{glyph:'friend' as const,label:st("Add friend"),disabled:busy||relationshipLoading,onPress:()=>addFriend()}]:[]),
@@ -226,19 +226,19 @@ function ChatPlayerSheetContent({
  </View>;
 
  return <GameModalSurface visible presentation="sheet" reduceMotion={reduceMotion} onClose={closeSheet} dismissOnBackdrop={!busy} backdropLabel="Close player profile" surfaceStyle={s.sheet}>
-  <GameModalHeader domain="social" eyebrow={st("PLAYER PROFILE")} title={dialog?.title??profile?.displayName??target.sender_name} onClose={closeSheet} closeDisabled={busy}/>
+  <GameModalHeader domain="social" eyebrow={st("Player profile")} title={dialog?.title??profile?.displayName??target.sender_name} onClose={closeSheet} closeDisabled={busy}/>
   {dialog?<View accessibilityViewIsModal style={s.dialogBody}>
    {dialog.message?<Text style={s.dialogMessage}>{dialog.message}</Text>:null}
    <View style={s.dialogActions}>{dialog.buttons.map((button,index)=><GameButton key={index} title={button.text??sharedText(language,'OK')} tone={button.style==='destructive'?'danger':button.style==='cancel'?'secondary':'primary'} onPress={()=>pressDialog(dialog,index)}/>)}</View>
   </View>:<ScrollView style={s.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll} showsHorizontalScrollIndicator={false}>
-    {loading?<View style={s.limitedCard}><CompactPlayerIdentity accountId={message.account_id} badges={message.player_badges} name={message.sender_name} guildTag={message.guild_tag} guildTagColorId={message.guild_tag_color_id} status={st("LOADING PROFILE")}/><ActivityIndicator color={C.accent}/></View>:profile?.accountId===message.account_id?<><PublicProfileScene profile={{...profile,combatPower:profile.character.id===featuredCharacterId?combatPower:undefined}}/>
+    {loading?<View style={s.limitedCard}><CompactPlayerIdentity accountId={message.account_id} badges={message.player_badges} name={message.sender_name} guildTag={message.guild_tag} guildTagColorId={message.guild_tag_color_id} status={st("Loading profile")}/><ActivityIndicator color={C.accent}/></View>:profile?.accountId===message.account_id?<><PublicProfileScene profile={{...profile,combatPower:profile.character.id===featuredCharacterId?combatPower:undefined}}/>
     <ProfileAccountSince day={profile.accountCreatedDay}/>
     {ACCOUNT_SOCIAL_IDENTITY_RELEASED?<ProfileCharacterSelector choices={profile.characterChoices} selectedId={profile.character.id}
      onSelect={id=>void chooseCharacter(id)} disabled={heroLoading||busy}/>:null}
     {heroLoading?<ActivityIndicator color={C.accent}/>:null}
     {heroError?<Text accessibilityRole="alert" style={s.inviteError}>{heroError}</Text>:null}
     {socialActions}
-    {profile.bio?<View style={s.bioCard}><Text style={s.bioLabel}>{st("PROFILE BIO")}</Text><Text style={s.bio}>{profile.bio}</Text></View>:null}
+    {profile.bio?<View style={s.bioCard}><Text style={s.bioLabel}>{st("Profile bio")}</Text><Text style={s.bio}>{profile.bio}</Text></View>:null}
     {(profile.favoriteSkillId||profile.favoriteCompanionId)?<ProfileFavoriteHighlights favoriteSkillId={profile.favoriteSkillId} favoriteCompanionId={profile.favoriteCompanionId}/>:null}
     {profile.equippedGear?<ProfileEquippedGearShowcase key={profile.accountId+':'+profile.character.id} gear={profile.equippedGear} reduceMotion={reduceMotion}/>:null}
     <ProfileShowcaseSection title={profileT(language,'Achievement showcase')} entries={achievementEntries} emptyLabel="No achievement selected"/>
@@ -256,6 +256,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  limitedCard:{gap:10,padding:spacing.md,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},limitedCopy:{gap:3},limitedText:{...typography.body,color:C.muted,lineHeight:20},privateTitle:{...typography.title,color:C.text},
  bioCard:{gap:3,padding:10,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},bioLabel:{fontSize:11,color:C.accent,fontWeight:'900'},bio:{...typography.body,color:C.text,lineHeight:20},
  selfNotice:{gap:2,marginTop:spacing.sm,padding:spacing.sm,borderWidth:1,borderColor:gameplayAccentV2(C,'social'),borderRadius:radii.md,backgroundColor:C.panelRaised},selfNoticeLabel:{...typography.caption,color:gameplayAccentV2(C,'social'),fontWeight:'900'},selfNoticeText:{...typography.caption,color:C.muted},
- actionArea:{gap:6,marginTop:spacing.sm},actionHead:{minHeight:28,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},inviteHead:{minHeight:24,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:2},inviteError:{fontSize:11,lineHeight:12,color:C.muted},hint:{...typography.caption,color:C.muted,textTransform:'uppercase'},relationshipPill:{minHeight:24,minWidth:82,alignItems:'center',justifyContent:'center',paddingHorizontal:7,paddingVertical:3,borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel2},relationshipFriend:{borderColor:C.good,backgroundColor:C.goodSurface},relationshipText:{fontSize:11,color:C.muted,fontWeight:'900'},relationshipFriendText:{color:C.good},relationshipError:{fontSize:11,lineHeight:12,color:C.warning},
+ actionArea:{gap:6,marginTop:spacing.sm},actionHead:{minHeight:28,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},inviteHead:{minHeight:24,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:2},inviteError:{fontSize:11,lineHeight:12,color:C.muted},hint:{...typography.caption,color:C.muted},relationshipPill:{minHeight:24,minWidth:82,alignItems:'center',justifyContent:'center',paddingHorizontal:7,paddingVertical:3,borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel2},relationshipFriend:{borderColor:C.good,backgroundColor:C.goodSurface},relationshipText:{fontSize:11,color:C.muted,fontWeight:'900'},relationshipFriendText:{color:C.good},relationshipError:{fontSize:11,lineHeight:12,color:C.warning},
  actions:{flexDirection:'row',flexWrap:'wrap',gap:6},actionsStack:{flexDirection:'column'},primaryAction:{flex:1,minWidth:124},secondaryAction:{minWidth:92},actionStack:{flex:0,width:'100%',minWidth:0},pressed:{opacity:.62},
 });}

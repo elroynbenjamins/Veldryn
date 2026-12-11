@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process';
-import {readFileSync, rmSync} from 'node:fs';
+import {cpSync, readFileSync, rmSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -57,13 +57,17 @@ function run(args) {
 const started = Date.now();
 rmSync(build, {recursive: true, force: true});
 run([path.join(app, 'node_modules/typescript/lib/tsc.js'), '-p', 'tsconfig.core.json', '--outDir', build]);
+// TypeScript emits JavaScript only. Core tests that exercise image-backed
+// registries resolve their assets relative to the compiled tree, so mirror the
+// app asset root into the isolated build before launching test processes.
+cpSync(path.join(app, 'assets'), path.join(build, 'apps/mobile/assets'), {recursive: true});
 const compiledIn = Date.now() - started;
 const failed = [];
 const timings = [];
 console.log(`Running ${selected.length}/${tests.length} mobile core checks`);
 for (const test of selected) {
   const testStarted = Date.now();
-  const result = spawnSync(process.execPath, [path.resolve(app, test)], {cwd: app, stdio: 'inherit', windowsHide: true});
+  const result = spawnSync(process.execPath, ['--require', path.join(root, 'tools/register-node-asset-loader.cjs'), path.resolve(app, test)], {cwd: app, stdio: 'inherit', windowsHide: true});
   timings.push({test, ms: Date.now() - testStarted});
   if (result.error || result.status !== 0) {
     failed.push(test);

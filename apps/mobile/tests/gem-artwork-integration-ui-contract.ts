@@ -7,7 +7,9 @@ const artwork=read('src/components/GemArtwork.tsx');
 const itemArtwork=read('src/components/ItemArtwork.tsx');
 const codex=read('src/components/GemCodexModal.tsx');
 const enhancement=read('src/components/EquipmentEnhancementModal.tsx');
-const rewards=read('src/components/RewardPopup.tsx');
+// RewardPopup delegates its loot surface to WelcomeBackSummary; keep the
+// contract attached to the component that actually renders item tiles.
+const rewards=read('src/components/WelcomeBackSummary.tsx');
 const inspect=read('src/components/ItemQuickInspect.tsx');
 const queue=read('src/components/EquipmentCraftQueuePanel.tsx');
 const queueCore=read('src/core/equipment-crafting-queue.ts');
@@ -46,7 +48,7 @@ ok(enhancement.includes('itemId={gem.id} size={44}'),'Socket candidate rows must
 ok(enhancement.includes('gemResultBody'),'Socket result feedback must include gem art');
 ok(enhancement.includes('gemCompareArt'),'Replace/extract confirmation must visually identify the selected gems');
 ok(rewards.includes("import {ItemArtwork} from './ItemArtwork'"),'Reward popup must use the shared artwork resolver');
-ok(rewards.includes('<ItemArtwork itemId={x.itemId} size={34}/>'),'Reward popup must render raw and refined gem artwork through the shared resolver');
+ok(rewards.includes('<ItemArtwork itemId={row.itemId} size={compact?28:32}/>'),'Reward summary must render raw and refined gem artwork through the shared resolver');
 ok(inspect.includes('hasGemArtworkV1(item.id)'),'Quick inspect must render gem/catalyst art');
 ok(queueCore.includes('outputItemId'),'Forge queue model must expose craft output identity');
 ok(queue.includes('job.outputItemId'),'Forge queue rows must render their output art');

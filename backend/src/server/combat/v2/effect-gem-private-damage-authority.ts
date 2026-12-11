@@ -5,6 +5,7 @@ import type {CombatInput,CombatantState,AbilityEffect} from '../types';
 import type {VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {reviewEffectGemResonanceV2,type EffectGemReviewCopyV2} from './effect-gem-resonance-review';
+import {nativeEffectGemChannelsV2,NATIVE_EFFECT_GEM_POLICY_V2,type NativeEffectGemCopyV2} from './native-effect-gem-channels';
 import {reviewExecutionDamageV2,reviewOpeningStrikeV2,reviewPredatorHitV2,
  emptyEffectStackReviewV2,reviewEffectStackTransitionV2,
  reviewRuinDamageV2,reviewOpportunistApplicationV2,reviewOpportunistHitV2,
@@ -15,7 +16,7 @@ import {reviewExecutionDamageV2,reviewOpeningStrikeV2,reviewPredatorHitV2,
  reviewSustenanceKillV2,emptyBattleRhythmReviewV2,reviewBattleRhythmActionV2,
  type GemBarrierSegmentReviewV2,type RenewalReviewApplicationV2,
  type GuardianReductionReviewV2,type UnyieldingReviewStateV2,type LastStandReviewStateV2,
- type EffectStackReviewStateV2,type EffectTriggerReviewGroupV2,type OpeningStrikeReviewStateV2,type PredatorWindowReviewV2} from './effect-gem-trigger-review';
+ type EffectStackReviewStateV2,type EffectTriggerReviewGroupV2,type EffectTriggerChannelV2,type OpeningStrikeReviewStateV2,type PredatorWindowReviewV2} from './effect-gem-trigger-review';
 const brand:unique symbol=Symbol('private-effect-gem-damage-review');
 export type PrivateDamageGemAuthorityV2=Readonly<{readonly [brand]:true}>;
 export const PRIVATE_DAMAGE_GEM_REVIEW_V2='private-damage-gem-review-v2-20261126' as const;
@@ -36,7 +37,7 @@ interface Projection {
  readonly deferredEffectSources:readonly EffectGemReviewCopyV2[];
  readonly equippedInstanceIds:readonly string[];
 }
-type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerReviewGroupV2[]};
+type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerChannelV2[]};
 const tokens=new WeakMap<object,{inputDigest:string;row:Row}>();
 const supported=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_retaliation','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_aegis','effect_mercy','effect_renewal','effect_benediction','effect_shared_resolve','effect_sustenance','effect_battle_rhythm']);
 const fail=(why:string):never=>{throw Error('private_damage_gem_review_'+why);};
@@ -58,6 +59,39 @@ export function issuePrivateDamageGemAuthorityV2<P extends Projection>(input:Com
  if(!accepted||inputDigest!==enemyV2SnapshotDigest(input)||projectionDigest!==enemyV2SnapshotDigest(p))fail('not_verified');
  const row:Row={actorId:p.forgeEvidence.actorId,digest:p.digest,worn:[...p.equippedInstanceIds],
   groups:JSON.parse(JSON.stringify(verified.families)) as EffectTriggerReviewGroupV2[]};
+ const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
+ tokens.set(token,{inputDigest,row});return token;
+}
+/** Explicit native-only QA issuer. No live command or client payload may
+ * issue this token. The persisted verifier must bind owner, revision, exact
+ * worn IDs and socket records to the supplied encounter and equipment digest.
+ * Existing legacy issuer and its historical coefficients remain unchanged.
+ */
+export interface NativeEffectGemProjectionV2{
+ readonly policy:typeof NATIVE_EFFECT_GEM_POLICY_V2;
+ readonly accountId:string;
+ readonly actorId:string;
+ readonly revision:number;
+ readonly equipmentDigest:string;
+ readonly wornIds:readonly string[];
+ readonly copies:readonly NativeEffectGemCopyV2[];
+ readonly releaseEnabled:false;
+}
+export function issueNativeEffectGemAuthorityV2<P extends NativeEffectGemProjectionV2>(input:CombatInput,p:P,
+ verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
+ if(typeof verifyPersisted!=='function'||!p||p.policy!==NATIVE_EFFECT_GEM_POLICY_V2||p.releaseEnabled!==false||
+  typeof p.accountId!=='string'||!p.accountId.startsWith('QA_')||typeof p.actorId!=='string'||!p.actorId.startsWith('QA_')||
+  !Number.isSafeInteger(p.revision)||p.revision<1||!/^[a-f0-9]{64}$/.test(p.equipmentDigest)||
+  input.players.length!==4||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
+  input.players.some(x=>x.team!=='players'||x.combatV2?.version!==2||x.effectGems?.length||x.alchemyModifiers)||
+  !input.players.some(x=>x.id===p.actorId))fail('native_scope');
+ const projected=nativeEffectGemChannelsV2(p.copies,p.wornIds);
+ if(!projected.copyCount||projected.groups.some(g=>!supported.has(g.familyId)))fail('native_invalid_family');
+ const inputDigest=enemyV2SnapshotDigest(input),projectionDigest=enemyV2SnapshotDigest(p);
+ let accepted=false;
+ try{accepted=verifyPersisted(p,inputDigest)===true;}catch{accepted=false;}
+ if(!accepted||inputDigest!==enemyV2SnapshotDigest(input)||projectionDigest!==enemyV2SnapshotDigest(p))fail('native_not_verified');
+ const row:Row={actorId:p.actorId,digest:p.equipmentDigest,worn:[...p.wornIds],groups:JSON.parse(JSON.stringify(projected.groups)) as EffectTriggerChannelV2[]};
  const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
  tokens.set(token,{inputDigest,row});return token;
 }

@@ -97,13 +97,15 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
      // Keep the database constraint as the final guard. This check reports
      // which part of the serialized state disagrees with the locked row.
      const invariant=await tx.query<{account_ok:boolean;character_ok:boolean;revision_ok:boolean;schema_ok:boolean;trees_ok:boolean}>(
-      "select ($4::jsonb->>'accountId'=$2::uuid::text) as account_ok,($4::jsonb#>>'{builds,characterId}'=$1::uuid::text) as character_ok,($4::jsonb#>>'{builds,revision}'=$3::bigint::text) as revision_ok,($4::jsonb->>'schema'='choice-loadout-review-v1') as schema_ok,(jsonb_typeof($4::jsonb->'trees')='array' and jsonb_array_length(case when jsonb_typeof($4::jsonb->'trees')='array' then $4::jsonb->'trees' else '[]'::jsonb end)=2) as trees_ok",args);
+      "select ($4::text::jsonb->>'accountId'=$2::uuid::text) as account_ok,($4::text::jsonb#>>'{builds,characterId}'=$1::uuid::text) as character_ok,($4::text::jsonb#>>'{builds,revision}'=$3::bigint::text) as revision_ok,($4::text::jsonb->>'schema'='choice-loadout-review-v1') as schema_ok,(jsonb_typeof($4::text::jsonb->'trees')='array' and jsonb_array_length(case when jsonb_typeof($4::text::jsonb->'trees')='array' then $4::text::jsonb->'trees' else '[]'::jsonb end)=2) as trees_ok",args);
      const checks=invariant.rows[0];
      if(!checks||Object.entries(checks).some(([,ok])=>ok!==true)){
       console.error('choice_loadout_storage_invariant',checks);
       fail('storage_invariant');
      }
-     const write=stored?await tx.query('update private.combat_v2_choice_loadouts_review_v1 set revision=$3,state=$4::jsonb where character_id=$1::uuid and account_id=$2::uuid and revision=$5 returning revision',[...args,state.builds.revision]):await tx.query('insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1::uuid,$2::uuid,$3,$4::jsonb) on conflict(character_id) do nothing returning revision',args);
+     // postgres.js infers a JSONB parameter from ::jsonb and JSON-encodes the
+     // already serialized string a second time. Bind text, then parse once.
+     const write=stored?await tx.query('update private.combat_v2_choice_loadouts_review_v1 set revision=$3,state=$4::text::jsonb where character_id=$1::uuid and account_id=$2::uuid and revision=$5 returning revision',[...args,state.builds.revision]):await tx.query('insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1::uuid,$2::uuid,$3,$4::text::jsonb) on conflict(character_id) do nothing returning revision',args);
      if(write.rows.length!==1)fail('cas');
      const receipt=await tx.query('insert into private.combat_v2_choice_loadout_receipts_review_v1(character_id,account_id,request_id,fingerprint,revision) values($1::uuid,$2::uuid,$3,$4,$5) returning request_id',[characterId,accountId,mutation.requestId,fingerprint,receiptRevision]);
      if(receipt.rows.length!==1)fail('receipt');

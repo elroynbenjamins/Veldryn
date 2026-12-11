@@ -8,6 +8,9 @@ async function main(){
   metrics:[{key:'monstersDefeated',value:100,coverage:'complete',trackedSinceMs:created},
    {key:'oreMined',value:45,coverage:'partial',trackedSinceMs:Date.UTC(2026,10,24)},
    {key:'foodEaten',value:73,coverage:'partial',trackedSinceMs:Date.UTC(2026,10,25)},
+   {key:'charactersOwned',value:2,coverage:'partial',trackedSinceMs:Date.UTC(2026,11,10)},
+   {key:'petsOwned',value:0,coverage:'partial',trackedSinceMs:Date.UTC(2026,11,10)},
+   {key:'combatSeconds',value:3600,coverage:'partial',trackedSinceMs:Date.UTC(2026,11,4)},
    {key:'activeDays',value:12,coverage:'complete',trackedSinceMs:created}]};
  let reads=0,snapshot:ChronicleSnapshot|null=frozen;
  const input={accountId,accountCreatedAtMs:created,eventReleased:true,serverNowMs:cutoff,repository:{
@@ -18,10 +21,12 @@ async function main(){
  const sealed=await readRemembranceChronicle({...input,serverNowMs:cutoff-1});
  ok(sealed.status==='sealed'&&Object.keys(sealed).length===3&&reads===0,'no data read or leaked before reveal');
  const ready=await readRemembranceChronicle(input);
- ok(ready.status==='ready'&&ready.metrics.length===3,'2026 active days hidden');
+ ok(ready.status==='ready'&&ready.metrics.length===6,'2026 active days hidden');
  if(ready.status!=='ready')throw Error('not ready');
  ok(ready.metrics[1].coverage==='partial','retain source coverage');
  ok(ready.metrics.some(m=>m.key==='foodEaten'&&m.value===73&&m.coverage==='partial'),'verified food total retains partial coverage');
+ ok(ready.metrics.some(m=>m.key==='petsOwned'&&m.value===0),'observed zero preserved');
+ ok(ready.metrics.some(m=>m.key==='combatSeconds'&&m.value===3600),'per-activity duration preserved');
  ok(!('accountId' in ready),'no account identifier in response');
  const archived=await readRemembranceChronicle({...input,serverNowMs:season.claimsEndAtMs+86400000});
  ok(JSON.stringify(ready)===JSON.stringify(archived),'stable archived recap after expiry');
@@ -31,6 +36,7 @@ async function main(){
  snapshot={...frozen,accountId:'account-b'};await rejects(()=>readRemembranceChronicle(input),'chronicle_invalid_snapshot');
  snapshot={...frozen,cutoffAtMs:cutoff+1};await rejects(()=>readRemembranceChronicle(input),'chronicle_invalid_snapshot');
  snapshot={...frozen,metrics:[{key:'oreMined',value:45,coverage:'complete',trackedSinceMs:Date.UTC(2026,10,24)}]};await rejects(()=>readRemembranceChronicle(input),'chronicle_invalid_metric');
+ snapshot={...frozen,metrics:[{key:'charactersOwned',value:2,coverage:'complete',trackedSinceMs:created}]};await rejects(()=>readRemembranceChronicle(input),'chronicle_invalid_metric');
  console.log('PASS: Chronicle private reveal, coverage, archive and account isolation');
 }
 void main().catch(error=>{console.error(error);throw error;});

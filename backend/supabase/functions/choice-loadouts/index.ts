@@ -7143,7 +7143,7 @@ var choice_progression_policy_default = {
   }
 };
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -7214,7 +7214,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -7334,7 +7334,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -7474,7 +7474,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/v2/enemy-engine-authority.ts
@@ -8426,7 +8426,16 @@ function transactionalChoiceLoadoutsV2(deps) {
           receiptRevision = current.builds.revision;
           if (receiptRevision !== state.builds.revision + 1 || receiptRevision >= Number.MAX_SAFE_INTEGER) fail4("write_revision");
           const args = [characterId, accountId, receiptRevision, JSON.stringify(current)];
-          const write = stored ? await tx.query("update private.combat_v2_choice_loadouts_review_v1 set revision=$3,state=$4::jsonb where character_id=$1::uuid and account_id=$2::uuid and revision=$5 returning revision", [...args, state.builds.revision]) : await tx.query("insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1::uuid,$2::uuid,$3,$4::jsonb) on conflict(character_id) do nothing returning revision", args);
+          const invariant = await tx.query(
+            "select ($4::text::jsonb->>'accountId'=$2::uuid::text) as account_ok,($4::text::jsonb#>>'{builds,characterId}'=$1::uuid::text) as character_ok,($4::text::jsonb#>>'{builds,revision}'=$3::bigint::text) as revision_ok,($4::text::jsonb->>'schema'='choice-loadout-review-v1') as schema_ok,(jsonb_typeof($4::text::jsonb->'trees')='array' and jsonb_array_length(case when jsonb_typeof($4::text::jsonb->'trees')='array' then $4::text::jsonb->'trees' else '[]'::jsonb end)=2) as trees_ok",
+            args
+          );
+          const checks = invariant.rows[0];
+          if (!checks || Object.entries(checks).some(([, ok]) => ok !== true)) {
+            console.error("choice_loadout_storage_invariant", checks);
+            fail4("storage_invariant");
+          }
+          const write = stored ? await tx.query("update private.combat_v2_choice_loadouts_review_v1 set revision=$3,state=$4::text::jsonb where character_id=$1::uuid and account_id=$2::uuid and revision=$5 returning revision", [...args, state.builds.revision]) : await tx.query("insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1::uuid,$2::uuid,$3,$4::text::jsonb) on conflict(character_id) do nothing returning revision", args);
           if (write.rows.length !== 1) fail4("cas");
           const receipt = await tx.query("insert into private.combat_v2_choice_loadout_receipts_review_v1(character_id,account_id,request_id,fingerprint,revision) values($1::uuid,$2::uuid,$3,$4,$5) returning request_id", [characterId, accountId, mutation.requestId, fingerprint, receiptRevision]);
           if (receipt.rows.length !== 1) fail4("receipt");

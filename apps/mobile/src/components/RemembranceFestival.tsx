@@ -24,7 +24,7 @@ type Tab='year'|'shop';
 const kinds:RemembranceKind[]=['pet','companion','emote'];
 const chronicleGroups:readonly {label:RemembranceTextKey;icon:UiIconName;keys:readonly ChronicleMetric['key'][]}[]=[
  {label:'heroes',icon:'character',keys:['charactersOwned','highestCombatLevel','highestSkillLevel','totalSkillLevels','charactersCreated']},
- {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','uniqueMonstersUnlocked','uniqueBossesDefeated','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted']},
+ {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','uniqueMonstersUnlocked','uniqueBossesDefeated','dungeonRunsCompleted','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted']},
  {label:'collection',icon:'inventory',keys:['petsOwned','companionsOwned']},
  {label:'gathering',icon:'skills',keys:['oreMined','woodCollected','fishCaught','herbsGathered']},
  {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions','craftingActions']},

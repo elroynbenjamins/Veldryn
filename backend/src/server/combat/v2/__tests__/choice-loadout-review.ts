@@ -1,9 +1,9 @@
 import {strict as assert} from 'node:assert';
 import {emptyCharacterBuildStateV2} from '../build-mutations';
-import type {BuildSelectionV2} from '../build-contract';
+import {CLASS_ROLES_V2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from '../build-contract';
 import {serverBuildCatalogV2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
 import {classChoiceTreeV2,compileChoiceNodesV2} from '../choice-progression-engine-authority';
-import {initializeChoiceLoadoutsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
+import {defaultChoiceLoadoutsV2,initializeChoiceLoadoutsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
 const cls='DAWNKEEPER' as const,characterId='C',accountId='A';
 const ctx:ChoiceLoadoutContextV2={authenticatedAccountId:accountId,authenticatedCharacterId:characterId,verified:{classId:cls,level:75,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:[0,1]};
 const skill=(name:string)=>{const s=SKILL_IDENTITIES_V2.find(x=>x.classId===cls&&x.name===name)!;return {skillId:s.id,variantId:s.variants[0].id};};
@@ -137,3 +137,28 @@ assert.throws(()=>planChoiceLoadoutMutationV2(liveEmpty,liveCtx,{action:'create'
 const reviewCreated=planChoiceLoadoutMutationV2( initializeChoiceLoadoutsV2(ctx,emptyCharacterBuildStateV2(characterId)),ctx,{action:'create',slot:0,expectedRevision:0,name:'Combat',selected:full});
 assert.equal(reviewCreated.builds.selectedSlot,null);
 console.log('PASS: production single-slot create, tree and skill saves activate in one revision; review presets and entitlement guards unchanged.');
+
+ // Defaults use only the trusted catalogue; all nine classes start with two
+ // skills, gain a third at level 10, and retain the established unlock rules.
+for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
+ for(const level of [1,9,10,20,60]){
+  const seedCtx:ChoiceLoadoutContextV2={...liveCtx,verified:{...liveCtx.verified,classId,level}};
+  const seed=defaultChoiceLoadoutsV2(seedCtx);
+  assert.equal(seed.builds.revision,0);
+  assert.equal(seed.builds.selectedSlot,0);
+  assert.deepEqual(seed.trees,[[],null]);
+  const preset=seed.builds.presets[0]!;
+  assert.equal(preset.selected.activeSkills.length,level<10?2:3);
+  assert.equal(preset.selected.specializationId===null,level<10);
+  assert.ok(validateBuildV2(seedCtx.verified,preset.selected,seedCtx.catalog).valid);
+  assert.deepEqual(defaultChoiceLoadoutsV2({...seedCtx,busyReason:'combat'}),seed);
+  assert.throws(()=>planChoiceLoadoutMutationV2(seed,{...seedCtx,busyReason:'combat'},{action:'activate',slot:0,expectedRevision:0}),/busy/);
+ }
+}
+const seed=defaultChoiceLoadoutsV2(liveCtx);
+const firstAllocation=planChoiceLoadoutMutationV2(seed,liveCtx,{action:'tree',slot:0,expectedRevision:0,operation:{kind:'allocate',nodeId:graph.roots[0]}});
+assert.equal(firstAllocation.builds.revision,1);
+assert.deepEqual(firstAllocation.builds.presets,seed.builds.presets);
+assert.equal(firstAllocation.builds.selectedSlot,0);
+assert.throws(()=>defaultChoiceLoadoutsV2(ctx),/default_slot_policy/);
+console.log('PASS: all-class default builds, early unlocks, virtual busy reads, first allocation and unchanged write guards.');

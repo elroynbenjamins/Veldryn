@@ -7,7 +7,8 @@ import {isDeepStrictEqual} from 'node:util';
 import {parseScoutingClaimBody,parseScoutingDispatchBody,parseScoutingResolveBody} from '../src/server/exploration/scouting-api-contracts';
 import {dispatchTrainingReview,dispatchCampReview,claimScoutingReview,dispatchSpecialScoutingReview,claimSpecialScoutingReview,type ScoutLedger} from '../../apps/mobile/src/core/exploration-scouting-settlement-review';
 import {SCOUT_ROUTES} from '../../apps/mobile/src/core/exploration-scouting-review';
-import {SCOUT_ELITE_DISCOVERY_POLICY,decideEliteDiscoveryReview,type FrozenEliteSurvey} from '../src/server/exploration/scouting-elite-discovery-roll-review';
+import {companionTeamPower} from '../src/server/companions/team';
+import {SCOUT_ELITE_POWER_POLICY,decideEliteDiscoveryReview,type FrozenEliteSurvey} from '../src/server/exploration/scouting-elite-discovery-roll-review';
 import type {EliteDiscoveryEvidence} from '../src/server/exploration/scouting-elite-review';
 import type {ScoutingAssignmentProjection,ScoutingSnapshotProjection,ScoutingDispatchResult,ScoutingClaimResult,ScoutingResolveCommand,ScoutingResolveResult} from '../src/server/exploration/scouting-types';
 import {scoutingCampOverview} from '../../apps/mobile/src/core/exploration-scouting-economy-review';
@@ -80,7 +81,7 @@ export class ScoutingSettlementTransactionReview{
     const route=SCOUT_ROUTES.find(row=>row.id===r.receipt.routeId);
     if(!route||!r.receipt.trainingMinutes)throw Error('invalid_survey');
     if(existing&&!Object.hasOwn(surveys,requestId))throw Error('survey_terms_missing');
-    if(!existing)surveys={...surveys,[requestId]:{accountId,characterId,completionId:requestId,routeId:route.legacyId,kind:'survey',explorationLevelAtDispatch:s.ledger.account.level,companionCount:r.receipt.companionIds.length,trainingMinutes:r.receipt.trainingMinutes,endsAtMs:r.receipt.endsAt,policyVersion:SCOUT_ELITE_DISCOVERY_POLICY,secret:this.seed()}};
+    if(!existing)surveys={...surveys,[requestId]:{accountId,characterId,completionId:requestId,routeId:route.legacyId,kind:'survey',explorationLevelAtDispatch:s.ledger.account.level,companionCount:r.receipt.companionIds.length,trainingMinutes:r.receipt.trainingMinutes,endsAtMs:r.receipt.endsAt,policyVersion:SCOUT_ELITE_POWER_POLICY,teamPowerAtDispatch:companionTeamPower(r.receipt.companionIds,s.ledger.authority.owned),secret:this.seed()}};
    }
    const next={...s,ledger:r.ledger,surveys};
    return {state:next,value:publicDispatch(next,accountId,characterId,requestId,now,existing)};

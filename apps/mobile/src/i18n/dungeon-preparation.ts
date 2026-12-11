@@ -3,6 +3,16 @@ import {earlyLocaleText} from './early-locales';
 import {dungeonPreparationEarlyText} from './dungeon-preparation-early-locales';
 import type {Language} from './languages';
 const rows:Record<string,readonly [string,string,string,string,string]>={
+ 'Combat level':['Kampfstufe','Nivel de combate','Gevechtslevel','Livello di combattimento','Niveau de combat'],
+ 'Entry requirements':['Zugangsvoraussetzungen','Requisitos de acceso','Toegangseisen','Requisiti di accesso','Conditions d’accès'],
+ 'Required Combat Power':['Erforderliche Kampfkraft','Poder de combate requerido','Vereiste Combat Power','Potenza di combattimento richiesta','Puissance de combat requise'],
+ 'Recommended Combat Power':['Empfohlene Kampfkraft','Poder de combate recomendado','Aanbevolen Combat Power','Potenza di combattimento consigliata','Puissance de combat conseillée'],
+ 'Review requirements':['Voraussetzungen ansehen','Ver requisitos','Bekijk vereisten','Controlla i requisiti','Voir les conditions'],
+ 'Refresh requirements':['Voraussetzungen aktualisieren','Actualizar requisitos','Vernieuw vereisten','Aggiorna i requisiti','Actualiser les conditions'],
+ 'Combat Power is recommended for Solo, not required.':['Kampfkraft ist für Solo empfohlen, nicht erforderlich.','El poder de combate se recomienda para Solo, no es obligatorio.','Combat Power is aanbevolen voor Solo, niet verplicht.','La potenza di combattimento è consigliata per Solo, non obbligatoria.','La puissance de combat est conseillée en Solo, pas obligatoire.'],
+ 'Gain Combat XP to increase your Combat level.':['Sammle Kampf-EP, um deine Kampfstufe zu erhöhen.','Gana EXP de combate para subir tu nivel de combate.','Verdien Combat XP om je gevechtslevel te verhogen.','Ottieni PE di combattimento per aumentare il livello.','Gagnez de l’EXP de combat pour augmenter votre niveau de combat.'],
+ 'Upgrade your combat gear or choose Solo.':['Verbessere deine Kampfausrüstung oder wähle Solo.','Mejora tu equipo de combate o elige Solo.','Verbeter je gevechtsuitrusting of kies Solo.','Migliora l’equipaggiamento da combattimento o scegli Solo.','Améliorez votre équipement de combat ou choisissez Solo.'],
+ 'Live also verifies your combat loadout and role.':['Live prüft auch deine Kampfausrüstung und Rolle.','El modo en vivo también verifica tu equipo y rol de combate.','Live controleert ook je gevechtsuitrusting en rol.','Live verifica anche il tuo equipaggiamento e ruolo.','Live vérifie aussi votre équipement et votre rôle.'],
  'Available dungeons':['Verfügbare Dungeons','Mazmorras disponibles','Beschikbare kerkers','Dungeon disponibili','Donjons disponibles'],
  'Live difficulty is selected automatically':['Die Live-Schwierigkeit wird automatisch gewählt','La dificultad en vivo se selecciona automáticamente','Live-moeilijkheid wordt automatisch gekozen','La difficoltà live viene selezionata automaticamente','La difficulté en direct est choisie automatiquement'],
  'Other':['Andere','Otros','Overig','Altro','Autres'],

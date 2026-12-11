@@ -33,9 +33,9 @@ assert.deepEqual(normalizeScoutingGuideAcknowledgements(['ironwood_scout','scout
 const host:FirstSessionTutorialHost={character:{level:7},quests:[{questId:'QST_001',status:'claimed',progress:5},{questId:'QST_002',status:'claimed',progress:2},{questId:'QST_003',status:'active',progress:0}]};
 const initial={...state,explorationXp:0,explorationLevel:1,discoveredRouteIds:[]};
 const view=firstSessionScoutingReview(host,{state:initial,receipts:[],now,ownedCompanionCount:0},['ironwood_scout']);
-assert.equal(view?.destination,'World');assert.equal(view?.highlightPrimary,'World');assert.equal(view?.highlightBeacon,'scouting-overview');
+assert.equal(view?.destination,'Skills');assert.equal(view?.highlightPrimary,'Skills');assert.equal(view?.highlightBeacon,'scouting-overview');
 assert.equal(tutorialActionV2(view!).target,'scouting');
-assert.match(view!.hint,/World → Exploration → Scouting/);
+assert.match(view!.hint,/Skills → Exploration/);
 const first=reserveScout({state:initial,authority,receipts:[],routeId:'scout2:SCOUT_GREENFIELDS',kind:'route',companionIds:[],requestId:'tutorial_route_1',now});
 const waiting=firstSessionScoutingReview(host,{state:initial,receipts:[first],now,ownedCompanionCount:0})!;
 assert.equal(waiting.highlightBeacon,'scouting-active');

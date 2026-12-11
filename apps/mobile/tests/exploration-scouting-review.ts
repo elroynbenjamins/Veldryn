@@ -7,7 +7,7 @@ assert.equal(EXPLORATION_2_RELEASED,false);
 assert.equal(SCOUT_ROUTES.length,14);
 assert.equal(SCOUT_ROUTES.find(r=>r.legacyId==='SCOUT_ASHLANDS')?.released,false);
 const a=reserveScout(start);
-assert.equal(a.loanedGuide,true);assert.equal(a.xp,24);assert.equal(a.endsAt,61000);
+assert.equal(a.loanedGuide,true);assert.equal(a.xp,24);assert.equal(a.endsAt,38500);
 assert.throws(()=>scoutClaimPreview(a,state,a.endsAt-1),/not_ready/);
 const claim=scoutClaimPreview(a,state,a.endsAt);
 assert.equal(claim.newDiscovery,'SCOUT_GREENFIELDS');assert.equal(claim.travelUnlocked,false);assert.equal(claim.rewardsGranted,false);

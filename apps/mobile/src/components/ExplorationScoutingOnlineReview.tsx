@@ -18,7 +18,7 @@ import {WORLD_ZONES} from '../content/world-map';
 import {explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from '../content/exploration';
 import {progressionText} from '../i18n/progression';
 
-/** Account identity supplied by the authenticated shell when mounted in World.
+/** Account identity supplied by the authenticated shell when mounted in the Exploration skill screen.
  * Existing gated Skills entry also requires a matching persisted account scope. */
 export function ExplorationScoutingOnlineReview({state,accountId=state.account.longTermAccountScopeId??'',nowMs=Date.now(),onGameplayRefresh,starterTutorial,productionReady=false}:{state:GameState;productionReady?:boolean;accountId?:string;nowMs?:number;onGameplayRefresh?:()=>void;starterTutorial?:{onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean}}){
  const C=useGameTheme(),language=useGameLanguage(),characterId=state.character?.id??'',s=useMemo(()=>styles(),[]);

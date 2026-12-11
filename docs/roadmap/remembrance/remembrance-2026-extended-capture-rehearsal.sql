@@ -17,4 +17,21 @@ begin
  if b<>0 then raise exception 'receipt backfill not idempotent';end if;
  if not exists(select 1 from private.remembrance_2026_extended_meta where singleton and backfilled_at is not null) then raise exception 'missing backfill completion';end if;
 end$$;
+-- Hosted staging only: exercise actual table triggers with synthetic accounts.
+do $declare a uuid:='00000000-0000-4000-8000-000000025561'; q uuid:='00000000-0000-4000-8000-000000025562'; t timestamptz:=clock_timestamp(); s jsonb:='{"account":{"unlockedCombatCompanionIds":["c1"]},"character":{"id":"a","level":20,"ownedPetIds":["p1"]},"otherCharacters":[],"defeatedBossIds":[],"unlockedMonsterIds":["m1"]}'; reward jsonb;begin
+ insert into auth.users(id,created_at,raw_app_meta_data) values(a,t,'{}'),(q,t,'{"admin_qa":true}');
+ insert into public.online_game_states(account_id,state,revision) values(a,s,7),(q,s,7);
+ if (select metrics->>'highestCombatLevel' from private.remembrance_2026_extended_progress where account_id=a) is distinct from '20' then raise exception 'actual state insert failed';end if;
+ update public.online_game_states set state=jsonb_set(s,'{character,level}','21'),revision=1 where account_id=a;
+ if (select metrics->>'highestCombatLevel' from private.remembrance_2026_extended_progress where account_id=a) is distinct from '21' then raise exception 'revision reset ignored';end if;
+ reward:=jsonb_build_object('result',jsonb_build_object('activity',jsonb_build_object('kind','mining','lastClaimAtMs',floor(extract(epoch from t-interval '60 seconds')*1000)::bigint),'reward',jsonb_build_object('elapsedSeconds',60,'items',jsonb_build_array(jsonb_build_object('itemId','COPPER_ORE','quantity',1)))));
+ insert into public.server_action_receipts(account_id,action,idempotency_key,response,created_at) values(a,'online_game_v1','chronicle-2556-test',reward,t),(q,'online_game_v1','chronicle-2556-test',reward,t);
+ if (select durations_ms->>'mining' from private.remembrance_2026_extended_receipts where account_id=a and receipt_id='chronicle-2556-test') is distinct from '60000' then raise exception 'actual receipt insert failed';end if;
+ if exists(select 1 from private.remembrance_2026_extended_receipts where account_id=q) or exists(select 1 from private.remembrance_2026_extended_progress where account_id=q) then raise exception 'QA leaked';end if;
+ if private.remembrance_extended_progress_2026('{}')<>'{}'::jsonb then raise exception 'missing state fabricated metrics';end if;
+ if exists(select 1 from private.remembrance_2026_extended_errors) then raise exception 'unexpected capture diagnostic';end if;
+ perform private.backfill_remembrance_extended_2026();
+ if (select count(*) from private.remembrance_2026_extended_receipts where account_id=a)<>1 then raise exception 'duplicate capture';end if;
+ if (select metrics->>'highestCombatLevel' from private.remembrance_2026_extended_progress where account_id=a) is distinct from '21' then raise exception 'backfill overwrote new state';end if;
+end$;
 rollback;

@@ -116,6 +116,7 @@ ok(validateGameCommand({type:'bulk_transfer',args:{location:'inventory',ids:['CO
 let invalidBulkCommand=false;try{validateGameCommand({type:'bulk_sell',args:{ids:Array.from({length:101},(_,index)=>'ITEM_'+index)}})}catch{invalidBulkCommand=true}
 ok(invalidBulkCommand,'Bulk commands cap selections at 100 stacks');
 const copperInspect=itemInspectModel(state,'COPPER_ORE');
+ok(copperInspect.usedIn.every(recipe=>!recipe.recipeId.startsWith('CRAFT_V33_')),'Resource inspection must omit retired legacy craft uses');
 ok(copperInspect.sources.some(source=>source.title==='Copper Vein'&&source.kind==='gathering'),'Quick Inspect exposes gathering sources');
 ok(copperInspect.sources.some(source=>source.kind==='combat'),'Quick Inspect exposes combat drop sources');
 ok(copperInspect.usedIn.some(recipe=>recipe.name==='Smelt Copper Ingot'&&recipe.quantity===10),'Quick Inspect exposes crafting uses');

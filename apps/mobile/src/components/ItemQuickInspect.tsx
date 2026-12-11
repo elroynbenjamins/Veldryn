@@ -32,6 +32,7 @@ import {formatGameNumber} from '../core/number-format';
 import {signedCombatPower} from '../core/combat-power';
 import {displayStat,displayStatPrecise} from '../core/stat-display';
 import {equipmentCraftingPath} from '../core/equipment-crafting-path';
+import {isRetiredV33EquipmentRecipeId} from '../content/equipment-release';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {EquipmentArtwork,hasEquipmentArtwork} from './EquipmentArtwork';
@@ -70,7 +71,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   const [sourceDisclosure,setSourceDisclosure]=useState<Record<string,boolean>>({}),[craftingDisclosure,setCraftingDisclosure]=useState<Record<string,boolean>>({}),[useLimits,setUseLimits]=useState<Record<string,number>>({}),[detailsOpen,setDetailsOpen]=useState(false),[disposalOpen,setDisposalOpen]=useState(false),[codexOpen,setCodexOpen]=useState(false);
   useEffect(()=>{setDetailsOpen(false);setDisposalOpen(false);setCodexOpen(false)},[itemId,instanceId,source]);
   const model=useMemo(()=>itemId?itemInspectModel(state,itemId,instanceId,source):undefined,[state,itemId,instanceId,source]);
-  const craftPath=useMemo(()=>itemId&&model?.item.type==='gear'?equipmentCraftingPath(state,itemId):undefined,[state,itemId,model?.item.type]);
+  const craftPath=useMemo(()=>itemId&&model?.item.type==='gear'&&!isRetiredV33EquipmentRecipeId('CRAFT_V33_'+itemId)?equipmentCraftingPath(state,itemId):undefined,[state,itemId,model?.item.type]);
   if(!itemId||!model)return null;
   const item=model.item,rarity=model.rarity,upgrade=model.upgrade,sockets=model.sockets,gearDecision=model.gearDecision,nameColor=rarityNameColor(model.rarityId,C.dark,C.text);
   // Never show a speculative loadout delta for a nonspecific forged copy.

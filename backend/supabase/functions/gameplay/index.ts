@@ -44848,7 +44848,7 @@ function compactInterruptWindowV2(strike, strikeAtMs, atMs) {
   return strike.interruptible === true && strike.telegraphMs > 0 && atMs >= strikeAtMs - strike.telegraphMs && atMs < strikeAtMs;
 }
 function compactResourceStateV2(profile) {
-  return profile?.resource ? { resource: profile.resource, stacks: 0, lastEarnedAt: {}, spentTotal: 0, pendingDamageBonus: 0, pendingCritMultiplierBonus: 0, pendingHealingBonus: 0, procCounters: {}, ...profile.capstoneId ? { capstoneId: profile.capstoneId } : {} } : void 0;
+  return profile?.resource ? { resource: profile.resource, stacks: 0, lastEarnedAt: {}, spentTotal: 0, pendingDamageBonus: 0, pendingCritMultiplierBonus: 0, pendingHealingBonus: 0, procCounters: {}, ...profile.passiveRanks ? { passiveRanks: profile.passiveRanks } : {}, ...profile.capstoneId ? { capstoneId: profile.capstoneId } : {} } : void 0;
 }
 function compactGainResourceV2(state, trigger, atMs, sourceId) {
   if (!state || !TRIGGERS_V2[state.resource].includes(trigger) || !Number.isFinite(atMs) || atMs < 0 || !safeId(sourceId)) return void 0;
@@ -44872,6 +44872,41 @@ function compactSpendResourceV2(state, config) {
   state.stacks -= result.spent;
   state.spentTotal += result.spent;
   return { ...result, change: { before, after: state.stacks } };
+}
+var compactRank = (state, name) => {
+  if (!state) return 0;
+  const key = name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  return Object.entries(state.passiveRanks ?? {}).find(([id2]) => id2.endsWith(":" + key))?.[1] ?? 0;
+};
+function compactTriggerSkillProcV2(state, trigger, atMs) {
+  if (!state) return;
+  const rank = (name) => compactRank(state, name);
+  const once = (key, ms) => {
+    const last = state.procCounters["cooldown:" + key] ?? -Infinity;
+    if (atMs - last < ms) return false;
+    state.procCounters["cooldown:" + key] = atMs;
+    return true;
+  };
+  if (trigger === "hit") {
+    if (rank("Relentless Arrows") && ((state.procCounters.relentless_arrows ?? 0) + 1) % 5 === 0) state.pendingDamageBonus = Math.max(state.pendingDamageBonus, 0.06 * rank("Relentless Arrows"));
+    state.procCounters.relentless_arrows = (state.procCounters.relentless_arrows ?? 0) + 1;
+    if (state.capstoneId?.endsWith(":unbroken_trail") && once("unbroken_trail", 6e3)) state.procCounters.compact_haste_until = atMs + 6e3;
+    if (state.capstoneId?.endsWith(":scarlet_crescendo") && (state.procCounters.clean_hits ?? 0) % 5 === 4 && once("scarlet_crescendo", 1e4)) state.pendingDamageBonus = Math.max(state.pendingDamageBonus, 0.22);
+    state.procCounters.clean_hits = (state.procCounters.clean_hits ?? 0) + 1;
+  }
+  if (trigger === "spend") {
+    if (state.capstoneId?.endsWith(":perfect_aim") && once("perfect_aim", 12e3)) state.pendingCritMultiplierBonus = 0.25;
+    if (state.capstoneId?.endsWith(":void_surge") && state.spentTotal >= 5 && once("void_surge", 12e3)) state.pendingDamageBonus = 0.25;
+  }
+  if (trigger === "damage_taken" && rank("Pain Dividend") && once("pain_dividend", 8e3)) state.pendingDamageBonus = Math.max(state.pendingDamageBonus, 0.02 * rank("Pain Dividend"));
+  if (trigger === "gain" && rank("Unchained") && state.stacks >= 5 && once("unchained", 5e3)) state.pendingDamageBonus = Math.max(state.pendingDamageBonus, 0.02 * rank("Unchained"));
+}
+function compactConsumePendingSkillBonusV2(state, kind) {
+  if (!state) return 1;
+  const key = kind === "damage" ? "pendingDamageBonus" : kind === "heal" ? "pendingHealingBonus" : "pendingCritMultiplierBonus";
+  const value = state[key];
+  state[key] = 0;
+  return 1 + value;
 }
 function compactHuntResourceV2(profile, lane) {
   if (!profile?.resource) return void 0;
@@ -45306,13 +45341,20 @@ function regionalHuntPlan(options) {
     if (skill2) skillReadyAt.set(skill2.id, atSeconds * 1e3 + (skill2.castTimeMs ?? 0) + skill2.cooldownMs);
     const beforeResource = resource?.stacks;
     const spent = compactSpendResourceV2(resource, skill2?.resourceSpend);
+    if (spent.spent) compactTriggerSkillProcV2(resource, "spend", atSeconds * 1e3);
     const scale = options.compactSkills ? compactStrikeScaleV2(skill2, options.treeDamage, options.abilityPower ?? 0) : 1;
-    const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp4(options.critMultiplier, 1, 3) : 1) * scale * spent.scale * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing")))) : 0;
+    const pendingDamage = resource && landed ? compactConsumePendingSkillBonusV2(resource, "damage") : 1;
+    const pendingCrit = resource && critical ? compactConsumePendingSkillBonusV2(resource, "crit") : 1;
+    const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp4(options.critMultiplier * pendingCrit, 1, 3) : 1) * scale * spent.scale * pendingDamage * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing")))) : 0;
     if (skill2 && skill2.modifiers?.length) {
       compactApplyModifiersV2(modifiers, skill2, atSeconds * 1e3, landed);
       casts.push({ skill: skill2, atMs: atSeconds * 1e3, landed });
     }
-    if (damage > 0) compactGainResourceV2(resource, "direct_hit", atSeconds * 1e3, skill2?.id ?? "BASIC");
+    if (damage > 0) {
+      const gained = compactGainResourceV2(resource, "direct_hit", atSeconds * 1e3, skill2?.id ?? "BASIC");
+      if (gained) compactTriggerSkillProcV2(resource, "gain", atSeconds * 1e3);
+      compactTriggerSkillProcV2(resource, "hit", atSeconds * 1e3);
+    }
     if (skill2 && landed && enemyHp > damage) compactApplyPeriodicV2(dots, compactDotEntriesV2(skill2, atSeconds * 1e3, options.playerHit, options.treeDamage));
     strikes.push({ actor: "player", atSeconds, damage, critical, ...resource && beforeResource !== void 0 && (beforeResource !== resource.stacks || spent.spent) ? { resourceBefore: beforeResource, resourceAfter: resource.stacks, resourceSpent: spent.spent } : {}, ...landed ? {} : { missed: true }, ...skill2 && damage > 0 ? { activeAbility: { source: "class", id: skill2.id, name: skill2.name, kind: "damage", amount: damage } } : {} });
     if (damage > 0) enemyHp -= damage;
@@ -45329,6 +45371,8 @@ function regionalHuntPlan(options) {
       compactApplyModifiersV2(incomingModifiers, cast.skill, cast.atMs, cast.landed);
     }
     const incomingScale = compactDamageModifierV2(incomingModifiers, atMs, "incoming");
+    const gained = compactGainResourceV2(resource, "damage_taken", atMs, "ENEMY_SWING");
+    if (gained) compactTriggerSkillProcV2(resource, "damage_taken", atMs);
     strikes.push({ actor: "enemy", atSeconds, damage: 0, critical: false, ...incomingScale !== 1 ? { incomingScale } : {} });
   }
   strikes.sort((a, b) => a.atSeconds - b.atSeconds || (a.actor === "enemy" ? -1 : 1));

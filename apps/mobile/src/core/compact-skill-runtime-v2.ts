@@ -201,9 +201,9 @@ export function compactInterruptWindowV2(strike:{interruptible?:boolean;telegrap
  * canonical engine. Compact encounter clocks reset at the next enemy.
  * Resource state is encounter-local and includes the validated passive/capstone
  * identity so the compact encounter can apply deterministic proc bonuses. */
-export type CompactResourceStateV2={resource:CombatV2Resource;stacks:number;lastEarnedAt:Record<string,number>;spentTotal:number;pendingDamageBonus:number;pendingCritMultiplierBonus:number;pendingHealingBonus:number;procCounters:Record<string,number>;capstoneId?:string};
+export type CompactResourceStateV2={resource:CombatV2Resource;stacks:number;lastEarnedAt:Record<string,number>;spentTotal:number;pendingDamageBonus:number;pendingCritMultiplierBonus:number;pendingHealingBonus:number;procCounters:Record<string,number>;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string};
 export function compactResourceStateV2(profile:CompactSkillProfileV2|undefined):CompactResourceStateV2|undefined{
- return profile?.resource?{resource:profile.resource,stacks:0,lastEarnedAt:{},spentTotal:0,pendingDamageBonus:0,pendingCritMultiplierBonus:0,pendingHealingBonus:0,procCounters:{},...(profile.capstoneId?{capstoneId:profile.capstoneId}:{})}:undefined;
+ return profile?.resource?{resource:profile.resource,stacks:0,lastEarnedAt:{},spentTotal:0,pendingDamageBonus:0,pendingCritMultiplierBonus:0,pendingHealingBonus:0,procCounters:{},...(profile.passiveRanks?{passiveRanks:profile.passiveRanks}:{}),...(profile.capstoneId?{capstoneId:profile.capstoneId}:{})}:undefined;
 }
 export function compactGainResourceV2(state:CompactResourceStateV2|undefined,trigger:ResourceTriggerV2,atMs:number,sourceId:string){
  if(!state||!TRIGGERS_V2[state.resource].includes(trigger)||!Number.isFinite(atMs)||atMs<0||!safeId(sourceId))return undefined;
@@ -224,6 +224,41 @@ export function compactSpendResourceV2(state:CompactResourceStateV2|undefined,co
  if(!state||!result.spent)return {...result,change:undefined};
  const before=state.stacks;state.stacks-=result.spent;state.spentTotal+=result.spent;
  return {...result,change:{before,after:state.stacks}};
+}
+
+const compactRank=(state:CompactResourceStateV2|undefined,name:string)=>{
+ if(!state)return 0;
+ const key=name.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+ return Object.entries(state.passiveRanks??{}).find(([id])=>id.endsWith(':'+key))?.[1]??0;
+};
+/** Apply the server-authored proc identities that have a meaningful compact
+ * equivalent. Permanent numerical talent effects are already in statBonus;
+ * these are encounter-local bonuses only. */
+export function compactTriggerSkillProcV2(state:CompactResourceStateV2|undefined,trigger:'hit'|'spend'|'damage_taken'|'gain',atMs:number){
+ if(!state)return;
+ const rank=(name:string)=>compactRank(state,name);
+ const once=(key:string,ms:number)=>{
+  const last=state.procCounters['cooldown:'+key]??-Infinity;
+  if(atMs-last<ms)return false;state.procCounters['cooldown:'+key]=atMs;return true;
+ };
+ if(trigger==='hit'){
+  if(rank('Relentless Arrows')&&((state.procCounters.relentless_arrows??0)+1)%5===0)state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.06*rank('Relentless Arrows'));
+  state.procCounters.relentless_arrows=(state.procCounters.relentless_arrows??0)+1;
+  if(state.capstoneId?.endsWith(':unbroken_trail')&&once('unbroken_trail',6000))state.procCounters.compact_haste_until=atMs+6000;
+  if(state.capstoneId?.endsWith(':scarlet_crescendo')&&(state.procCounters.clean_hits??0)%5===4&&once('scarlet_crescendo',10000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.22);
+  state.procCounters.clean_hits=(state.procCounters.clean_hits??0)+1;
+ }
+ if(trigger==='spend'){
+  if(state.capstoneId?.endsWith(':perfect_aim')&&once('perfect_aim',12000))state.pendingCritMultiplierBonus=.25;
+  if(state.capstoneId?.endsWith(':void_surge')&&state.spentTotal>=5&&once('void_surge',12000))state.pendingDamageBonus=.25;
+ }
+ if(trigger==='damage_taken'&&rank('Pain Dividend')&&once('pain_dividend',8000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.02*rank('Pain Dividend'));
+ if(trigger==='gain'&&rank('Unchained')&&state.stacks>=5&&once('unchained',5000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.02*rank('Unchained'));
+}
+export function compactConsumePendingSkillBonusV2(state:CompactResourceStateV2|undefined,kind:'damage'|'heal'|'crit'){
+ if(!state)return 1;
+ const key=kind==='damage'?'pendingDamageBonus':kind==='heal'?'pendingHealingBonus':'pendingCritMultiplierBonus';
+ const value=state[key];state[key]=0;return 1+value;
 }
 
 /** Every authored class resource is represented by the same encounter-local

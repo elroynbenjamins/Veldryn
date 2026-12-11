@@ -81,6 +81,7 @@ const rows={
  explorationSurveysCompleted:["Surveys completed","Abgeschlossene Erkundungen","Reconocimientos completados","Voltooide verkenningen","Ricognizioni completate","Reconnaissances terminées","Завершённые разведки","Tamamlanan keşifler"],
  companionMissionsCompleted:["Companion missions completed","Abgeschlossene Gefährtenmissionen","Misiones de compañeros completadas","Voltooide metgezellenmissies","Missioni dei compagni completate","Missions de compagnons terminées","Завершённые миссии спутников","Tamamlanan yoldaş görevleri"],
  companionTrainingCompleted:["Training assignments completed","Abgeschlossene Trainingsaufträge","Entrenamientos completados","Voltooide trainingsopdrachten","Allenamenti completati","Entraînements terminés","Завершённые тренировки","Tamamlanan eğitimler"],
+ dungeonRunsCompleted:["Dungeon runs completed","Abgeschlossene Dungeonläufe","Mazmorras completadas","Voltooide dungeonruns","Spedizioni completate","Donjons terminés","Завершённые подземелья","Tamamlanan zindan seferleri"],
 } satisfies Record<string,Row>;
 export type RemembranceTextKey=keyof typeof rows;
 export function remembranceText(language:Language,key:RemembranceTextKey){

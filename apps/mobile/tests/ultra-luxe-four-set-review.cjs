@@ -68,7 +68,8 @@ for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
  assert(result.flatMap(c=>c.rows).every(r=>r.unlocked&&wardrobe.isNewUltraLuxeWardrobePiece(r)));
  assert.deepEqual(wardrobe.appendOwnedUltraLuxeWardrobe(result,state,scope,grant),result);
  const next=wardrobe.newUltraLuxeQuickSelection(state,scope,grant,before,row.id,row.id);
- assert.deepEqual(next,{...before,scene:row.ids.background,frame:row.ids.border,effect:''});
+ const retired=row.id==='ascendant-abyssal-majesty';
+ assert.deepEqual(next,retired?null:{...before,scene:row.ids.background,frame:row.ids.border,effect:''});
  assert.equal(wardrobe.newUltraLuxeQuickSelection(state,scope,undefined,before,row.id,row.id),null);
  assert.equal(wardrobe.newUltraLuxeQuickSelection(state,otherHero,grant,before,row.id,row.id),null);
  assert(!wardrobe.newUltraLuxePatchAllowed(state,scope,undefined,{title:' '+row.titleName.toUpperCase()+' '}));
@@ -80,8 +81,8 @@ for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
   assert.deepEqual(wardrobe.ownedNewUltraLuxeQuickSets(partial,scope,grant),[]);
  }
  const noExtras={...state,account:{...state.account,unlockedCosmeticPetIds:[],unlockedTitleIds:[]}};
- assert.equal(wardrobe.ownedNewUltraLuxeQuickSets(noExtras,scope,grant).length,1);
- assert.equal(wardrobe.newUltraLuxeQuickSelection(noExtras,scope,grant,before,row.id,row.id).pet,before.pet);
+ assert.equal(wardrobe.ownedNewUltraLuxeQuickSets(noExtras,scope,grant).length,retired?0:1);
+ assert.equal(wardrobe.newUltraLuxeQuickSelection(noExtras,scope,grant,before,row.id,row.id)?.pet,retired?undefined:before.pet);
 }
 const panel=read('components/profile/ProfileLookPanel.tsx');
 assert(panel.includes('useUltraLuxeCollectionProjection(!!character&&(newUltraLuxeHint(state)')&&panel.includes('reviewGrantAllowsFullSet(verifiedRef.current'));

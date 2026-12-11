@@ -1,6 +1,6 @@
 import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {randomUUID} from 'expo-crypto';
 import type {GameState} from '../core/types';
@@ -19,6 +19,7 @@ import {SCOUTING_ELITES} from '../../../../backend/src/server/exploration/scouti
 import {SCOUT_OPTIONAL_MISSIONS} from '../core/exploration-scouting-missions-review';
 import {SPECIAL_SCOUTING_MISSIONS} from '../../../../backend/src/server/exploration/scouting-special-missions-review';
 import {useGameTheme} from '../theme/ThemeContext';
+import {companionArtSource} from '../theme/companion-art';
 import {ZoneSceneArtwork} from './ZoneSceneArtwork';
 import {WORLD_ZONES} from '../content/world-map';
 import {currentRegionId} from '../core/combat-region';
@@ -33,7 +34,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_ACTION_COPY[language],missionCopy=SCOUT_MISSION_COPY[language],s=useMemo(()=>StyleSheet.create({
  root:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},body:{fontSize:12,lineHeight:17},report:{borderWidth:1,borderRadius:10,padding:10,gap:6},disabled:{opacity:.5},
  tabRow:{flexDirection:'row',flexWrap:'wrap',gap:4},tabButton:{flexGrow:1,flexBasis:65,minHeight:44,borderBottomWidth:2,borderRadius:6,paddingHorizontal:4,paddingVertical:8,alignItems:'center',justifyContent:'center'},
- journalRow:{flexDirection:'row',alignItems:'flex-start',gap:8},collectionTrack:{height:6,borderRadius:3,overflow:'hidden'},collectionEntry:{borderTopWidth:1,paddingTop:6,flexDirection:'row',alignItems:'center',gap:6},
+ reportCompanions:{flexDirection:'row',flexWrap:'wrap',gap:4},reportCompanion:{width:32,height:32,borderWidth:1,borderRadius:6,overflow:'hidden',alignItems:'center',justifyContent:'center'},reportCompanionImage:{width:'100%',height:'100%'},journalRow:{flexDirection:'row',alignItems:'flex-start',gap:8},collectionTrack:{height:6,borderRadius:3,overflow:'hidden'},collectionEntry:{borderTopWidth:1,paddingTop:6,flexDirection:'row',alignItems:'center',gap:6},
  routeHero:{borderWidth:1,borderRadius:10,padding:8,gap:6,overflow:'hidden'},panorama:{height:110,borderRadius:8,overflow:'hidden'},routeHeading:{flexDirection:'row',alignItems:'flex-start',gap:6},routeTitle:{flex:1,minWidth:0,fontSize:15,fontWeight:'800'},routeStatus:{maxWidth:'45%',fontSize:11,fontWeight:'800',textAlign:'right'},routeOptions:{gap:6},routeOption:{minHeight:58,borderWidth:1,borderRadius:8,padding:6,flexDirection:'row',alignItems:'center',gap:8},routeThumb:{width:66,height:48,borderRadius:6,overflow:'hidden'},routeOptionText:{flex:1,minWidth:0,gap:2},routeMetrics:{flexDirection:'row',flexWrap:'wrap',gap:6},routeMetric:{fontSize:12,fontWeight:'700',borderRadius:6,paddingHorizontal:7,paddingVertical:4},
  }),[]);
  const [loadAttempt,setLoadAttempt]=useState(0);
@@ -111,7 +112,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
     <View style={s.journalRow}>{region?<View style={[s.routeThumb,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={region}/></View>:null}<View style={s.routeOptionText}>
     <Text style={[s.heading,{color:C.text}]}>{a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.name??a.missionId:a.kind}</Text>
     {a.explorationXp+(a.bonusExplorationXp??0)>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{(a.explorationXp+(a.bonusExplorationXp??0)).toLocaleString(language)} XP</Text>:null}
-    <Text style={[s.body,{color:C.muted}]}>{a.companionIds.length?a.companionIds.map(id=>companionServerDefinition(id)?.name??id).join(' · '):copy.guide}</Text>
+    {a.companionIds.length?<View style={s.reportCompanions}>{a.companionIds.map(id=>{const art=companionArtSource(id),name=companionServerDefinition(id)?.name??id;return <View key={id} accessible accessibilityRole="image" accessibilityLabel={name} style={[s.reportCompanion,{backgroundColor:C.panel2,borderColor:C.line}]}>{art?<Image source={art} resizeMode="contain" style={s.reportCompanionImage}/>:<Text style={{color:C.muted,fontSize:10}}>{name.slice(0,2)}</Text>}</View>;})}</View>:<Text style={[s.body,{color:C.muted}]}>{copy.guide}</Text>}
     <Text style={{color:C.muted}}>{a.characterId!==scope.characterId?scoutingReviewText(language,'Assigned by another character'):a.status==='completed'?scoutingReviewText(language,'Report ready'):copy.waiting}{a.status==='active'?' · '+remaining(a.endsAt):''}</Text>
     {region?<Text style={[s.body,{color:C.muted}]}>{zoneName(region)}</Text>:null}</View></View>
     {a.status==='active'&&Date.parse(a.endsAt)<=nowMs?button(copy.refresh,onRefresh,busy,false,'refresh-'+a.assignmentId):null}

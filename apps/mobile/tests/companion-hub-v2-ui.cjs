@@ -43,6 +43,16 @@ for(const type of ['companion_housing_upgrade','companion_upgrade','companion_sh
 assert(pages.includes('companionSanctuaryUpgradeCost(state,id)')&&pages.includes('companionHousingUpgradeAffordability(clean,selected)'),'Costs come from the live game rules');
 assert(!/['"]Trials['"]/.test(pages)&&!pages.includes('Expedition'),'Pages never offer Trials or Expeditions');
 
+// Resource artwork uses canonical IDs rather than localized names.
+const training=read('components/CompanionTrainingV50Panel.tsx');
+const bond=read('components/CompanionBondProgressPanel.tsx');
+const costPresentation=read('components/CompanionUpgradePresentation.tsx');
+assert(training.includes('<ResourceIcon resourceId="gold" size={24}/>')&&training.includes('<ResourceIcon resourceId={item.itemId} size={24}/>'),'Training quarters show gold and actual material artwork');
+assert(training.includes('<ResourceIcon resourceId={ascensionResourceId} size={26}/>'),'Ascension source card shows the actual required resource');
+assert(bond.includes('upcoming&&upcoming!==10?<ResourceIcon resourceId="essence"')&&bond.includes('!isTrait?<ResourceIcon resourceId="essence"'),'Bond reward artwork appears for Essence, not trait rewards');
+assert(pages.includes('<ResourceIcon resourceId={item.itemId} size={24}/>')&&pages.includes('<ResourceIcon resourceId="essence" size={20}/>'),'Sanctuary and Codex render resource artwork');
+assert(costPresentation.includes('<ResourceIcon resourceId={row.resourceId??row.label.toLowerCase()}'),'Shared training and facility cost rows retain resource artwork');
+
 // Every hub string is translated for all seven non-English languages.
 require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
 const {COMPANION_HUB_ROWS,companionHubText}=require('../src/i18n/companion-hub-v2.ts');

@@ -159,7 +159,7 @@ export function compactPopTickV2(queue:CompactPeriodicV2[],throughMs:number){
 export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1):CompactPeriodicV2[]{
  return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs}));
 }
-export type CompactTimedSupportStateV2={shields:{id:string;name:string;remaining:number}[];hots:CompactPeriodicV2[];resource?:CompactResourceStateV2};
+export type CompactTimedSupportStateV2={shields:{id:string;name:string;remaining:number}[];hots:CompactPeriodicV2[];resource?:CompactResourceStateV2;pendingCast?:{id:string;startedAtMs:number;completesAtMs:number}};
 export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:CompactTimedSupportStateV2|undefined,atMs:number):CompactTimedSupportStateV2{
  const initialResource=compactHuntResourceV2(profile,'support');
  if(raw===undefined)return {shields:[],hots:[],...(initialResource?{resource:initialResource}:{})};
@@ -182,8 +182,47 @@ export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:Com
   if(entries.length>32||entries.some(([key,value])=>!['effective_heal','shield_granted','shield_absorb'].some(t=>key.startsWith(t+':'))||!safeId(key.slice(key.indexOf(':')+1))||!Number.isFinite(value)||value<0||value>atMs+1))throw Error('invalid_compact_hunt_resource');
   initialResource.stacks=r.stacks;initialResource.lastEarnedAt={...r.lastEarnedAt};
  }
- return {shields:raw.shields.map(x=>({...x})),hots:raw.hots.map(x=>({...x})),...(initialResource?{resource:initialResource}:{})};
+ if(raw.pendingCast!==undefined){
+  const p=raw.pendingCast,s=profile.support?.find(x=>x.id===p?.id);
+  if(!s||!s.castTimeMs||!Number.isFinite(p.startedAtMs)||p.startedAtMs<0||p.startedAtMs>atMs+1||!Number.isFinite(p.completesAtMs)||Math.abs(p.completesAtMs-p.startedAtMs-s.castTimeMs)>1e-6||p.completesAtMs<atMs-1||p.completesAtMs>atMs+5001)throw Error('invalid_compact_pending_support_cast');
+ }
+ return {shields:raw.shields.map(x=>({...x})),hots:raw.hots.map(x=>({...x})),...(initialResource?{resource:initialResource}:{}),...(raw.pendingCast?{pendingCast:{...raw.pendingCast}}:{})};
 }
+/** Only identity and absolute clock persist; coefficients are frozen in the profile. */
+export function compactScheduleSupportCastV2(state:CompactTimedSupportStateV2,ready:CompactSupportCooldownsV2,skill:CompactSupportSkillV2,atMs:number){
+ if(state.pendingCast||!skill.castTimeMs||atMs+1e-5<(ready[skill.id]??0))return false;
+ state.pendingCast={id:skill.id,startedAtMs:atMs,completesAtMs:atMs+skill.castTimeMs};
+ ready[skill.id]=atMs+skill.cooldownMs;
+ return true;
+}
+/** Drain completions and periodic effects in chronological order. */
+export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:CompactTimedSupportStateV2,throughMs:number,input:{hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number},onHeal?:(event:{atMs:number;id:string;name:string;amount:number})=>void){
+ let hp=input.hp,healing=0;
+ while(hp>1){
+  const tickAt=compactNextTickAtV2(state.hots),castAt=state.pendingCast?.completesAtMs??Infinity;
+  const atMs=Math.min(tickAt,castAt);
+  if(!Number.isFinite(atMs)||atMs>throughMs+1e-6)break;
+  const restore=(id:string,name:string,budget:number)=>{
+   const amount=Math.max(0,Math.min(input.maxHp-hp,budget));
+   if(amount>0){hp+=amount;healing+=amount;compactGainResourceV2(state.resource,'effective_heal',atMs,id);onHeal?.({atMs,id,name,amount});}
+  };
+  if(tickAt<=castAt){
+   const tick=compactPopTickV2(state.hots,atMs)!;
+   restore(tick.id,tick.name,tick.amount);
+  }else{
+   const pending=state.pendingCast!;state.pendingCast=undefined;
+   const skill=profile.support?.find(s=>s.id===pending.id);
+   if(!skill)throw Error('invalid_compact_pending_support_cast');
+   const spent=compactSpendResourceV2(state.resource,skill.resourceSpend);
+   const completed=completeCompactSupportCastV2(skill,{...input,atMs,hp,spendScale:spent.scale});
+   const stored=compactStoreSupportV2(state,completed,input.maxHp);
+   if(stored>0)compactGainResourceV2(state.resource,'shield_granted',atMs,skill.id);
+   restore(skill.id,skill.name,completed.healing);
+  }
+ }
+ return {hp,healing};
+}
+
 /** Shields are credited only when damage is actually absorbed. Aggregate
  * unspent shield is capped at 35% of compact max HP, not multiplied by slots. */
 export function compactAbsorbShieldsV2(state:CompactTimedSupportStateV2,incoming:number,maxHp:number){

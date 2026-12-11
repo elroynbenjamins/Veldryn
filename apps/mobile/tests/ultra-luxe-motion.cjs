@@ -223,3 +223,45 @@ for(const t of heat){
 assert(heat[0].opacity.indexOf(Math.max(...heat[0].opacity))<heat[2].opacity.indexOf(Math.max(...heat[2].opacity)));
 assert(fx.includes('draconicHeatTrack(i)'));
 console.log('PASS: staggered molten channels on the existing clock');
+
+// The production render layer doubles the authored budget without altering the validated base geometry or clock.
+const density={exports:{}};
+new Function('exports','module',ts.transpileModule(read('core/profile-effect-density.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(density.exports,density);
+const {doubleProfileRailTracks,doubleProfilePoints,doubleProfilePaths,doubleProfileKeyframeSprites}=density.exports;
+for(const points of Object.values(FX_POINTS)){
+ const dense=doubleProfilePoints(points);
+ assert.equal(dense.length,points.length*2);
+ assert.deepEqual(dense.slice(0,points.length),points);
+ assert(dense.every(([x,y])=>x>=0&&x<=340&&y>=0&&y<=205));
+}
+for(const build of [celestialBorderTracks,draconicBorderTracks]){
+ for(const [w,h] of [[240,150],[340,205],[480,289]]){
+  for(const showcase of [false,true]){
+   const base=build(w,h,showcase),dense=doubleProfileRailTracks(base,w,h);
+   assert.equal(dense.length,base.length*2);
+   assert.equal(new Set(dense.map(t=>t.key)).size,dense.length);
+   for(const [i,t] of dense.entries()){
+    if(i>=base.length)assert(t.size<base[i-base.length].size);
+    for(const seq of [t.x,t.y,t.opacity]){assert.equal(seq[0],seq.at(-1));assert(seq.every(Number.isFinite));}
+    for(let n=0;n<t.x.length;n++){
+     const r=t.size/2;
+     assert(t.x[n]-r>=-1e-6&&t.x[n]+r<=w+1e-6&&t.y[n]-r>=-1e-6&&t.y[n]+r<=h+1e-6);
+     assert(t.opacity[n]>=0&&t.opacity[n]<=1);
+    }
+   }
+  }
+ }
+}
+const samplePath=[[20,20],[30,25],[40,20],[20,20]],densePaths=doubleProfilePaths([samplePath]);
+assert.equal(densePaths.length,2);assert.notDeepEqual(densePaths[1],samplePath);
+assert.deepEqual(densePaths[1][0],densePaths[1].at(-1));
+const sampleFrames=samplePath.map(([x,y])=>({x,y,opacity:.6,scale:1}));
+const samples=[{kind:'petal',radius:4,frames:sampleFrames},{kind:'haze',radius:8,frames:sampleFrames},{kind:'light',radius:5,frames:sampleFrames}];
+const denseFrames=doubleProfileKeyframeSprites(samples,340,205);
+assert.equal(denseFrames.length,4,'double small particles, not full-scene haze and light layers');
+assert.equal(denseFrames[3].kind,'petal');
+assert.deepEqual(denseFrames[3].frames[0],denseFrames[3].frames.at(-1));
+assert(denseFrames[3].frames.every(f=>f.opacity<.6));
+for(const file of ['CelestialBorderLight','DraconicBorderLight','AbyssalBorderLight','ParadoxBorderLight'])assert(read('components/profile/'+file+'.tsx').includes('doubleProfileRailTracks('));
+assert(fx.includes('doubleProfilePoints(FX_POINTS[theme])'));
+console.log('PASS: doubled premium effect density, closed loops, stable originals, and no duplicate full-scene layers');

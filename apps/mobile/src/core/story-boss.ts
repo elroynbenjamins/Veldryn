@@ -2,7 +2,7 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactSkillsV2,compactReadySkillV2,compactStrikeScaleV2,resolveCompactSupportV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,resolveCompactSupportV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -297,7 +297,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   // Boss techniques use the same authored identities as ordinary hunts and
   // dungeons, but cooldowns are anchored to this encounter's own clock.
   const classId=Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES,player.classId)?player.classId as ClassId:undefined;
-  const compactSkills=player.compactSkills?assertCompactSkillsV2(player.compactSkills,player.classId):undefined;
+  const compactSkills=player.compactSkills?assertCompactRuntimeSupportV2(player.compactSkills,'story'):undefined;
   const compactReadyAt=new Map<string,number>();
   const compactSupportReady:CompactSupportCooldownsV2={};
   const timedSupport:CompactTimedSupportStateV2={shields:[],hots:[]};

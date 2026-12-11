@@ -44716,6 +44716,25 @@ function assertCompactSkillsV2(profile, classId) {
   }
   return profile;
 }
+function assertCompactRuntimeSupportV2(profile, lane) {
+  assertCompactSkillsV2(profile, profile.classId);
+  const unsupported = (reason) => {
+    throw Error("combat_v2_compact_unsupported_" + reason);
+  };
+  if (profile.unresolved.length) unsupported("effects:" + profile.unresolved.join(","));
+  if (profile.capstoneId) unsupported("capstone:" + profile.capstoneId);
+  if (Object.values(profile.passiveRanks ?? {}).some((rank) => rank > 0)) unsupported("reactive_or_conditional_passive");
+  if ([...profile.direct, ...profile.support ?? []].some((skill2) => (skill2.castTimeMs ?? 0) > 0)) unsupported("cast_time");
+  if (profile.direct.some((skill2) => skill2.damage.some((effect2) => effect2.executeBelowHpPct !== void 0 || effect2.executeBonus !== void 0))) {
+    if (lane === "story") unsupported("execute");
+  }
+  if (lane === "hunt") {
+    if (profile.direct.some((skill2) => skill2.interrupt || skill2.taunt)) unsupported("interrupt_or_taunt");
+    if (profile.direct.length && profile.support?.length && [...profile.direct, ...profile.support].some((skill2) => skill2.resourceSpend)) unsupported("split_resource");
+    if (profile.direct.some((skill2) => skill2.resourceSpend) && profile.resource && TRIGGERS_V2[profile.resource].some((trigger) => ["damage_taken", "evade", "taunt", "interrupt", "shield_absorb", "shield_granted", "effective_heal"].includes(trigger))) unsupported("resource_timeline");
+  }
+  return profile;
+}
 function compactReadySkillV2(profile, readyAt, nowMs, targetCasting = false) {
   return [...profile.direct].sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id)).find((s) => (!s.interruptOnly || targetCasting) && nowMs + 1e-6 >= (readyAt.get(s.id) ?? 0));
 }
@@ -44910,6 +44929,8 @@ function compactConsumePendingSkillBonusV2(state, kind) {
 }
 function compactHuntResourceV2(profile, lane) {
   if (!profile?.resource) return void 0;
+  if (lane === "offense" && profile.resource !== "focus" && profile.resource !== "threads") return void 0;
+  if (lane === "support" && !["barrier", "radiance", "resonance"].includes(profile.resource)) return void 0;
   return compactResourceStateV2(profile);
 }
 function compactResetResourceV2(state) {
@@ -45309,6 +45330,7 @@ var QUICK_FIRST_SEARCH_SECONDS = 1.5;
 var clamp4 = (v, low, high) => Math.max(low, Math.min(high, Number.isFinite(v) ? v : low));
 var round2 = (v) => Math.round(v * 1e3) / 1e3;
 function regionalHuntPlan(options) {
+  if (options.compactSkills) assertCompactRuntimeSupportV2(options.compactSkills, "hunt");
   const range = SEARCH_RANGES[balanceZone(options.zone)];
   if (!range) throw new Error("Damage-driven hunt is not enabled in this region");
   const seed = options.seed, monsterHp = Math.max(1, Math.ceil(options.monsterHp));
@@ -59882,7 +59904,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   let phase = 1, phaseWardUntilMs = 0, rngIndex = 0, bossAttackCount = 0;
   const phase2GateHp = Math.ceil(bossMaxHp * boss2.phase2At), phase3GateHp = Math.ceil(bossMaxHp * boss2.phase3At);
   const classId = Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES, player.classId) ? player.classId : void 0;
-  const compactSkills = player.compactSkills ? assertCompactSkillsV2(player.compactSkills, player.classId) : void 0;
+  const compactSkills = player.compactSkills ? assertCompactRuntimeSupportV2(player.compactSkills, "story") : void 0;
   const compactReadyAt = /* @__PURE__ */ new Map();
   const compactSupportReady = {};
   const timedSupport = { shields: [], hots: [] };
@@ -67093,7 +67115,7 @@ function compileGameplayCompactSkillsV2(classId, level, raw2) {
   const b = baseline.stats, s = actor.stats;
   const statBonus = { hp: s.maxHp / b.maxHp - 1, attack: s.attackPower / b.attackPower - 1, defense: s.defense / b.defense - 1, healing: s.healingPower / b.healingPower - 1, accuracy: (s.accuracy - b.accuracy) / 1400, speed: s.haste - b.haste + (s.evasion - b.evasion) / 1400, critChance: s.critChance - b.critChance, critMultiplier: s.critMultiplier - b.critMultiplier };
   const resource = actor.combatV2.resource;
-  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support, timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, passiveRanks: actor.combatV2.passiveRanks, capstoneId: actor.combatV2.capstoneId, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
+  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support, timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, passiveRanks: actor.combatV2.passiveRanks, ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
 }
 async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills = false) {
   const c = state.character;
@@ -68258,6 +68280,7 @@ var OnlineRegionalCombatRuntimeV1 = class {
       setsById: {}
     }, true) : void 0;
     const compactSkills = compactEnabled && tree?.skills ? compileGameplayCompactSkillsV2(game.state.character.classId, game.state.character.level, tree.skills) : void 0;
+    if (compactSkills) assertCompactRuntimeSupportV2(compactSkills, "story");
     const extra = storyBoss ? { storyBossSnapshot: storyBoss.snapshot(game.state, tonic, tree?.effects, compactSkills), storyBossBalanceVersion: REGIONAL_STORY_BOSS_BALANCE_VERSION, ...tonic ? { storyBossTonicId: tonic.id } : {} } : compiled ? {
       // Freeze authored coefficients and reactive metadata in the immutable
       // receipt. Subsequent build edits cannot alter a reserved encounter.
@@ -68350,7 +68373,7 @@ function regionalCombatHandlerV1(services2) {
       return json3(await runtime.start(accountId, row));
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
-      const status = error instanceof GameplayError ? error.status : /owner_mismatch|not_owned/.test(message) ? 403 : /cooldown|daily_cap/.test(message) ? 429 : /invalid_|unknown_|locked|below_level|not_active|tonic_not_carried|character_mismatch/.test(message) ? 400 : 503;
+      const status = error instanceof GameplayError ? error.status : /^combat_v2_compact_unsupported_/.test(message) ? 409 : /owner_mismatch|not_owned/.test(message) ? 403 : /cooldown|daily_cap/.test(message) ? 429 : /invalid_|unknown_|locked|below_level|not_active|tonic_not_carried|character_mismatch/.test(message) ? 400 : 503;
       return json3({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
     }
   };

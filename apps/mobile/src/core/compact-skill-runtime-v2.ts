@@ -44,6 +44,25 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  }
  return profile;
 }
+/** A saved profile is a receipt, not permission to discard authored effects.
+ * Keep this check at the simulation boundary as well as the server compiler:
+ * old in-flight hunts and reloaded receipts must fail with the same reason. */
+export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'){
+ assertCompactSkillsV2(profile,profile.classId);
+ const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};
+ if(profile.unresolved.length)unsupported('effects:'+profile.unresolved.join(','));
+ if(profile.capstoneId)unsupported('capstone:'+profile.capstoneId);
+ if(Object.values(profile.passiveRanks??{}).some(rank=>rank>0))unsupported('reactive_or_conditional_passive');
+ if([...profile.direct,...(profile.support??[])].some(skill=>(skill.castTimeMs??0)>0))unsupported('cast_time');
+ if(profile.direct.some(skill=>skill.damage.some(effect=>effect.executeBelowHpPct!==undefined||effect.executeBonus!==undefined)))
+  if(lane==='story')unsupported('execute');
+ if(lane==='hunt'){
+  if(profile.direct.some(skill=>skill.interrupt||skill.taunt))unsupported('interrupt_or_taunt');
+  if(profile.direct.length&&profile.support?.length&&[...profile.direct,...profile.support].some(skill=>skill.resourceSpend))unsupported('split_resource');
+  if(profile.direct.some(skill=>skill.resourceSpend)&&profile.resource&&TRIGGERS_V2[profile.resource].some(trigger=>['damage_taken','evade','taunt','interrupt','shield_absorb','shield_granted','effective_heal'].includes(trigger)))unsupported('resource_timeline');
+ }
+ return profile;
+}
 /** Pick only selected, ready skills; stable ordering even after JSON reload.
  * Hunt callers use the elapsed encounter clock, story callers the fight clock. */
 export function compactReadySkillV2(profile:CompactSkillProfileV2,readyAt:ReadonlyMap<string,number>,nowMs:number,targetCasting=false){
@@ -265,6 +284,10 @@ export function compactConsumePendingSkillBonusV2(state:CompactResourceStateV2|u
  * state. The hunt loop supplies the actual trigger events it can observe. */
 export function compactHuntResourceV2(profile:CompactSkillProfileV2|undefined,lane:'offense'|'support'){
  if(!profile?.resource)return undefined;
+ // The offense planner resolves enemy strikes after its damage schedule. A
+ // mixed incoming/outgoing source cannot be credited on that schedule.
+ if(lane==='offense'&&profile.resource!=='focus'&&profile.resource!=='threads')return undefined;
+ if(lane==='support'&&!['barrier','radiance','resonance'].includes(profile.resource))return undefined;
  return compactResourceStateV2(profile);
 }
 export function compactResetResourceV2(state:CompactResourceStateV2|undefined){

@@ -1,6 +1,6 @@
 import {random01} from './rng';
 import {balanceZone} from './balance-zone';
-import {compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
 import type {HuntActiveAbility} from './hunt-active-abilities';
 
@@ -57,6 +57,7 @@ const round=(v:number)=>Math.round(v*1000)/1000;
  * absorb artificial damage. Every landed strike uses actual Attack, Defense,
  * accuracy and critical hits. Its final damage, not a timer, ends the fight. */
 export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
+  if(options.compactSkills)assertCompactRuntimeSupportV2(options.compactSkills,'hunt');
   const range=SEARCH_RANGES[balanceZone(options.zone)];
   if(!range)throw new Error('Damage-driven hunt is not enabled in this region');
   const seed=options.seed,monsterHp=Math.max(1,Math.ceil(options.monsterHp));

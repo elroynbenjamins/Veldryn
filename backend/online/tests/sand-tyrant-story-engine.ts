@@ -1,7 +1,7 @@
 import {strict as assert} from 'node:assert';
 import {createCharacter,newGame,previewSandTyrantBattle,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot,fallenKnightPlayerSnapshot,previewFallenKnightBattle} from '../../../apps/mobile/src/core/game';
 import type {GameState} from '../../../apps/mobile/src/core/types';
-import {OnlineRegionalCombatRuntimeV1,resolveStoryBossReservationV1} from '../regional-combat';
+import {OnlineRegionalCombatRuntimeV1,regionalCombatHandlerV1,resolveStoryBossReservationV1} from '../regional-combat';
 import {REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,simulateStoryBossBattle} from '../../../apps/mobile/src/core/story-boss';
 import {createHash,randomUUID} from 'node:crypto';
 import {executeGameCommand} from '../../../apps/mobile/src/core/game-commands';
@@ -236,18 +236,19 @@ async function main(){
  assert.ok(selectedPlayer.abilities.some((a:{id:string})=>a.id==='SK2_HEARTSEEKER:v2:0'));
  assert.ok(!selectedPlayer.abilities.some((a:{id:string})=>a.id==='WF_SHOT'),'unselected legacy abilities are removed');
  const compact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,selectedSkills);
- const compactBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed);
- assert.ok(compactBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'selected compact ability resolves actual boss HP damage');
- assert.ok(!compactBattle.events.some(e=>e.abilityId==='WF_SHOT'),'legacy ability does not execute with a selected compact build');
+ assert.throws(()=>simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed),/combat_v2_compact_unsupported_execute/,'story must not silently discard the authored execute');
+ const supportedSelection={specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{},signaturePassiveIds:[]};
+ const supportedCompact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,supportedSelection);
+ const compactBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:supportedCompact},seed);
+ assert.ok(compactBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='WF_SHOT:v2:0'),'selected compact ability resolves actual boss HP damage');
+ assert.ok(!compactBattle.events.some(e=>e.abilityId==='SK2_HEARTSEEKER:v2:0'),'unselected ability does not execute with a selected compact build');
  assert.ok(compactBattle.events.some(e=>e.type==='resource_gain'&&e.resourceAfter===1),'story boss earns canonical Focus from actual hit');
  assert.ok(compactBattle.events.some(e=>e.type==='resource_spend'&&(e.resourceBefore??0)>(e.resourceAfter??0)),'selected story finisher spends held Focus');
- assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:JSON.parse(JSON.stringify(compact))},seed),compactBattle);
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:JSON.parse(JSON.stringify(supportedCompact))},seed),compactBattle);
  const supportSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const healerProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,supportSelection);
  const healer={...durable,classId:'DAWNKEEPER',maxHp:100000,currentHp:40000,attack:100,compactSkills:healerProfile};
- const healerBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer');
- assert.ok(healerBattle.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HEAL')&&(e.amount??0)>0),'actual selected healing is applied in the story engine');
- assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,JSON.parse(JSON.stringify(healer)),'compact-healer'),healerBattle);
+ assert.throws(()=>simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer'),/combat_v2_compact_unsupported_cast_time/,'healing must wait for an authored cast window');
  const periodicSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:sunthread',variantId:'v2:skill:dawnkeeper:sunthread:golden_thread'}],talentRanks:{},signaturePassiveIds:[]};
  const hotProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,periodicSelection);
  const hotBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...healer,compactSkills:hotProfile},'compact-hot');
@@ -259,8 +260,15 @@ async function main(){
  assert.ok(interruptBattle.events.some(e=>e.type==='interrupt'&&e.abilityId?.startsWith('HX_NULL')),'selected interrupt executes during actual eligible boss cast');
  assert.ok(interruptBattle.events.some(e=>e.type==='boss_hit'&&e.abilityId==='SOLAR_PILLAR'),'protected collapse is not suppressed');
  const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
+ const beforeUnsupportedReservation=reservations.size;
+ await assert.rejects(compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-execute'}),/combat_v2_compact_unsupported_execute/);
+ const unsupportedHttp=await regionalCombatHandlerV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1})(new Request('https://example.test/regional-combat',{method:'POST',headers:{authorization:'Bearer test'},body:JSON.stringify({...request,requestId:'tyrant-compact-execute-http'})}));
+ assert.equal(unsupportedHttp.status,409,'client receives a specific non-retryable compact capability conflict');
+ assert.match((await unsupportedHttp.json() as {error:string}).error,/combat_v2_compact_unsupported_execute/);
+ assert.equal(reservations.size,beforeUnsupportedReservation,'unsupported compact skill cannot leave a pending receipt');
+ selectedSkills=supportedSelection;
  const compactStart=await compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-skill'});
- assert.deepEqual(reservations.get(compactStart.receiptId).player.storyBossSnapshot.compactSkills,compact);
+ assert.deepEqual(reservations.get(compactStart.receiptId).player.storyBossSnapshot.compactSkills,supportedCompact);
  selectedSkills=null;
  // Consolidation of #2497: the live revision-fenced path must keep the original
  // persisted actor and server seed across a lost start response and build reset.

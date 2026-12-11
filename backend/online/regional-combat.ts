@@ -9,6 +9,7 @@ import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombat
 import {deriveOnlineCoopLoadout} from './coop-loadout';
 import {compileGameplayCompactSkillsV2,readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
+import {assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {combatantFromVerifiedSnapshot} from '../src/server/combat/snapshot-adapter';
 import {deriveRole} from '../src/server/coop/role-readiness';
 import {GameplayError,type GameplayServices} from './gameplay';
@@ -130,6 +131,9 @@ export class OnlineRegionalCombatRuntimeV1{
    selected:{...tree.skills,equipment:{}},ownedItemsById:{},setsById:{},
   },true):undefined;
   const compactSkills=compactEnabled&&tree?.skills?compileGameplayCompactSkillsV2(game.state.character.classId,game.state.character.level,tree.skills):undefined;
+  // Reject unsupported saved effects before creating a pending receipt. A
+  // failed resolution would otherwise strand the action behind its request ID.
+  if(compactSkills)assertCompactRuntimeSupportV2(compactSkills,'story');
   const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic,tree?.effects,compactSkills),storyBossBalanceVersion:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:compiled?{
    // Freeze authored coefficients and reactive metadata in the immutable
    // receipt. Subsequent build edits cannot alter a reserved encounter.
@@ -202,7 +206,7 @@ export function regionalCombatHandlerV1(services:GameplayServices){
    return json(await runtime.start(accountId,row as unknown as RegionalCombatStartRequestV1));
   }catch(error){
    const message=error instanceof Error?error.message:'server_error';
-   const status=error instanceof GameplayError?error.status:/owner_mismatch|not_owned/.test(message)?403:/cooldown|daily_cap/.test(message)?429:/invalid_|unknown_|locked|below_level|not_active|tonic_not_carried|character_mismatch/.test(message)?400:503;
+   const status=error instanceof GameplayError?error.status:/^combat_v2_compact_unsupported_/.test(message)?409:/owner_mismatch|not_owned/.test(message)?403:/cooldown|daily_cap/.test(message)?429:/invalid_|unknown_|locked|below_level|not_active|tonic_not_carried|character_mismatch/.test(message)?400:503;
    return json({error:status===503?'Server temporarily unavailable. Retry the pending action.':message},status);
   }
  };

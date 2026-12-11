@@ -9,7 +9,7 @@ import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTree
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -164,6 +164,18 @@ equal(treeRetaliationDamageV2({...retaliationInput,atMs:6000,history:[{atMs:1000
 
 
 const directProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'WAYFINDER',selectedIds:['TEST_SHOT'],direct:[{id:'TEST_SHOT',name:'Selected Shot',cooldownMs:6000,priority:10,damage:[{coeff:1.4,channel:'nature'}]}],unresolved:[]};
+const rejectsCompact=(profile:CompactSkillProfileV2,lane:'hunt'|'story',reason:string)=>{
+ let message='';try{assertCompactRuntimeSupportV2(JSON.parse(JSON.stringify(profile)),lane);}catch(e){message=e instanceof Error?e.message:String(e);}
+ ok(message.includes('combat_v2_compact_unsupported_'+reason),'reloaded compact receipt must reject '+reason+': '+message);
+};
+rejectsCompact({...directProfile,unresolved:['TEST_SHOT']},'hunt','effects');
+rejectsCompact({...directProfile,capstoneId:'v2:capstone:wayfinder:perfect_aim'},'story','capstone');
+rejectsCompact({...directProfile,passiveRanks:{'v2:passive:wayfinder:trail_sense':1}},'hunt','reactive_or_conditional_passive');
+rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],castTimeMs:500}]},'story','cast_time');
+rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],damage:[{coeff:1.4,channel:'nature',executeBelowHpPct:.3,executeBonus:.2}]}]},'story','execute');
+rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],taunt:true}]},'hunt','interrupt_or_taunt');
+rejectsCompact({...directProfile,classId:'RAVAGER',resource:'fury',direct:[{...directProfile.direct[0],resourceSpend:{spend:1,bonusPerStack:.055}}]},'hunt','resource_timeline');
+equal(assertCompactRuntimeSupportV2(JSON.parse(JSON.stringify(directProfile)),'hunt'),directProfile,'supported saved skill survives reload');
 const huntOptions={zone:'Greenfields',monsterHp:1000,playerHit:30,hitChance:.99,critChance:0,critMultiplier:1.5,haste:0,tempo:1,enemyHaste:0,environmentTimeMultiplier:1,seed:'compact-skill-test',compactSkills:directProfile};
 const directPlan=regionalHuntPlan(huntOptions);
 const directCasts=directPlan.strikes.filter(x=>x.activeAbility);

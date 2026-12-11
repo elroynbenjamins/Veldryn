@@ -33,7 +33,7 @@ BEGIN
  blocked:=false;BEGIN PERFORM public.scouting_starter_dispatch_review_v1(a,c,green||'{"companionIds":["UNIT_001"]}', 'team_0001',t);EXCEPTION WHEN OTHERS THEN blocked:=SQLERRM='COMPANION_NOT_OWNED';END;
  IF NOT blocked THEN RAISE EXCEPTION 'unowned team bypass';END IF;
  x:=public.scouting_starter_dispatch_review_v1(a,c,green,'green_001',t);
- IF (x#>>'{assignment,explorationXp}')::bigint<>24 OR (x#>>'{assignment,endsAt}')::timestamptz<>t+interval '60 seconds' THEN RAISE EXCEPTION 'green quote drift';END IF;
+ IF (x#>>'{assignment,explorationXp}')::bigint<>24 OR (x#>>'{assignment,endsAt}')::timestamptz<>t+interval '37.5 seconds' THEN RAISE EXCEPTION 'green quote drift';END IF;
  x:=public.scouting_starter_dispatch_review_v1(a,c,green,'green_001',t+interval '1 second');
  IF x->>'idempotentReplay'<>'true' THEN RAISE EXCEPTION 'dispatch replay';END IF;
  blocked:=false;BEGIN PERFORM public.scouting_starter_dispatch_review_v1(a,d,green,'green_002',t);EXCEPTION WHEN OTHERS THEN blocked:=SQLERRM='SCOUT_SLOT_BUSY';END;

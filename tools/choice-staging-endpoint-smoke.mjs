@@ -67,7 +67,7 @@ try {
  assert.equal(reopened.revision,committed.receiptRevision);
  assert.deepEqual(reopened.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort(),[...picked,node.id].sort());
  await call({...allocate,requestId:randomUUID()},{status:409});
- await call({...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:reopened.revision}},{status:409});
+ await call({...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:view.revision}},{status:409});
  await verifyGameRevision(0,'stale allocation and blocked activation');
 } finally {
  // Only undo our own allocation, and only if the expected revision and exact

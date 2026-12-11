@@ -365,7 +365,7 @@ ok(path.ingredients.every(row=>row.source.kind!=='inventory'),'Crafting path mus
 
 const inspect=itemInspectModel(state,'T1P_001');
 const craftSource=inspect.sources.find(row=>row.kind==='crafting');
-ok(craftSource?.navigation?.kind==='skills'&&craftSource.navigation.recipeId===t1.id,'Quick Inspect HOW TO GET must open the exact V33 recipe');
+ok(!craftSource,'Quick Inspect must not offer retired legacy equipment crafting');
 
 state={...state,character:{...state.character!,level:t1.characterLevel,gold:100000},skills:state.skills.map(row=>row.skillId==='smithing'?{...row,level:t1.level}:row),inventory:{...state.inventory,stacks:t1.inputs.map(input=>({...input}))}};
 const readyPath=equipmentCraftingPath(state,'T1P_001')!;

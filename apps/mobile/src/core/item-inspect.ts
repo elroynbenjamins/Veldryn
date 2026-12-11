@@ -54,7 +54,7 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
     sources.push({kind:'gathering',title:node.name,detail:`${title(node.skillId)} Lv ${node.unlockLevel} · ${title(node.zoneId)}`,navigation:{kind:'skills',skillId:node.skillId as SkillId,mode:'gathering',actionId:node.id,regionId:node.zoneId,button:'Open source',detail:`Open ${node.name} in ${title(node.zoneId)}.`}});
   }
   for(const recipe of RECIPES){
-    if(recipe.output.itemId!==itemId)continue;
+    if(recipe.v33SetId||recipe.output.itemId!==itemId)continue;
     sources.push({kind:'crafting',title:recipe.name,detail:`${title(recipe.skillId)} Lv ${recipe.level} · ${recipe.gold} gold`,navigation:{kind:'skills',skillId:recipe.skillId,mode:'crafting',recipeId:recipe.id,button:'Open recipe',detail:`Open ${recipe.name}.`}});
   }
   for(const monster of MONSTERS){
@@ -88,6 +88,7 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
   }
 
   const usedIn:Omit<ItemRecipeUse,'availability'>[]=RECIPES.flatMap(recipe=>{
+    if(recipe.v33SetId)return [];
     // Ordinary ingredients retain their existing uses. A learned recipe/blueprint
     // is a knowledge unlock, not an input consumed by each crafting attempt.
     const amounts=recipe.inputs.filter(input=>input.itemId===itemId).map(input=>input.quantity);

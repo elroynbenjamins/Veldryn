@@ -23,7 +23,7 @@ expect(readForgeSystemAnnouncement({...base,kind:'forge_epic',display_name:'  '}
 expect(readForgeSystemAnnouncement({...base,kind:'forge_epic',subject_name:'  '}),null,'no unnamed equipment');
 console.log('PASS exceptional forged equipment display parser');
 
-import {liveForgeChatRow,appendLiveForgeChat,mergeLiveForgeChat} from '../src/core/live-forge-chat';
+import {liveForgeChatRow,appendLiveForgeChat,mergeLiveForgeChat,readForgeInspectSnapshot,forgeInspectLines} from '../src/core/live-forge-chat';
 const liveBase={...base,feed_id:'forge:item-1',account_id:'account-1',kind:'forge_epic',occurred_at:'2026-12-11T10:00:00Z'};
 const first=liveForgeChatRow(liveBase);
 if(!first)throw Error('valid live forge row missing');
@@ -47,3 +47,14 @@ let bounded=grouped;
 for(let i=0;i<30;i++)bounded=appendLiveForgeChat(bounded,{...first,id:'live:forge:'+i,account_id:'account-'+(i+2)});
 expect(bounded.length,20,'session-only memory cap');
 console.log('PASS live Forge chat projection, rarity gating, grouping and bounded merge');
+
+const snapshot={statMultiplier:1.75,rolls:[{stat:'critRate',basisPoints:125},{stat:'haste',basisPoints:50}]};
+const inspection=readForgeInspectSnapshot(snapshot);
+if(!inspection)throw Error('valid inspection missing');
+expect(forgeInspectLines(inspection).join('|'),'Base stat multiplier: 1.75×|Crit Rate: +1.25%|Speed: +0.5%','exact public roll values');
+expect(readForgeInspectSnapshot({...snapshot,statMultiplier:Infinity}),null,'nonfinite multiplier');
+expect(readForgeInspectSnapshot({...snapshot,rolls:[{stat:'unknown',basisPoints:10}]}),null,'unknown stat rejected');
+expect(readForgeInspectSnapshot({...snapshot,rolls:[{stat:'critRate',basisPoints:'125'}]}),null,'invalid roll type rejected');
+expect(liveForgeChatRow({...liveBase,forge_inspection:snapshot})?.inspection?.rolls[0].basisPoints,125,'actual roll exposed');
+expect(liveForgeChatRow(liveBase)?.inspection,null,'old event remains valid without inspection');
+console.log('PASS Forge inspection projection');

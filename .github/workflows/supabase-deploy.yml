@@ -22,6 +22,11 @@ on:
         description: Also deploy the coop Edge Function (leave off for gameplay-only hotfixes)
         type: boolean
         default: false
+      source_ref:
+        description: Git ref to deploy; use an exact reviewed commit or release branch
+        type: string
+        required: false
+        default: main
 
 concurrency:
   group: supabase-deploy-${{ github.event.inputs.environment }}
@@ -38,6 +43,8 @@ jobs:
       PROJECT_REF: ${{ github.event.inputs.environment == 'production' && 'nyjwigipamnvpdvpauuv' || 'iqfmmpvwanvvmxcftfxw' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.source_ref }}
 
       - name: Validate selected deployment credentials
         run: |

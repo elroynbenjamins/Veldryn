@@ -1,4 +1,4 @@
-import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
+import {scoutingRepeatXp,scoutingCompanionXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 /** Hidden mission catalogue adapter. No rewards are issued or persisted. */
 import {COMPANION_MISSIONS,COMPANION_EXPEDITION_BOND_RATE,COMPANION_EXPEDITION_PEN_DURATION_REDUCTION} from '../../../../backend/src/server/companions/content';
 import {validateCompanionMissionTeam,rolloverCompanionAssignmentStatuses,companionExpeditionPenCapacity} from '../../../../backend/src/server/companions/assignments';
@@ -54,7 +54,7 @@ export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuth
  const base=m.base.baseRewards;
  return {ok:true as const,missionId:m.missionId,routeId:m.routeId,durationMs,explorationXp,grade:team.grade,stamina,healingHpRequired:stamina*COMPANION_STAMINA_HP_PER_POINT,
   costs:{gold:m.base.costs.gold,materials:{...m.base.costs.materials}},preview:{
-  gold:base.gold,essence:base.companionEssence,companionXpPerScout:base.companionXp,
+  gold:base.gold,essence:base.companionEssence,companionXpPerScout:scoutingCompanionXp(base.companionXp),
   bondXpPerScout:Math.max(1,Math.round(base.bondXp*COMPANION_EXPEDITION_BOND_RATE)),materials:{...base.materials},
   bondstoneEligible:m.base.bondstoneEligible===true,bondstonesGranted:0 as const},rewardsGranted:false as const,releaseEnabled:SCOUT_MISSION_REVIEW_RELEASED};
 }

@@ -1,7 +1,7 @@
 import {MOBILE_GEM_FAMILIES_V1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1} from '../src/content/gems-v1';
 import {GEM_ARTWORK_CELL_BY_KEY_V1,gemArtworkCellV1,gemVisualIdentityV1,hasGemArtworkV1,hasRawGemArtworkV1} from '../src/theme/gem-assets';
 
-import {GEM_FAMILIES_V2,V1_TO_V2_GEM_CONVERSION,gemItemIdV2,rawGemItemIdV2} from '../src/content/gems-v2';
+import {GEM_FAMILIES_V2,V1_TO_V2_GEM_CONVERSION,gemItemIdV2,rawGemItemIdV2,nativeGemStatDisplayV2} from '../src/content/gems-v2';
 import {gemDisplayIdentityV2,hasGemArtworkV2} from '../src/theme/gem-assets-v2';
 
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
@@ -53,3 +53,10 @@ for(const family of GEM_FAMILIES_V2)for(const grade of [1,2,3,4,5] as const){
 for(const id of ['GEM_DUST','EMBER_SHARD','gem:stat2_unknown:g1','raw_gem:stat_might:g6','not_a_gem']){
   ok(!gemDisplayIdentityV2(id),`Noncanonical gem must not be remapped: ${id}`);
 }
+
+const fortitude=nativeGemStatDisplayV2('stat2_fortitude',5);
+ok(fortitude.length===2&&fortitude[0].label==='Defense'&&fortitude[0].value===.025&&fortitude[1].label==='Ward'&&fortitude[1].unit==='percentage_point'&&fortitude[1].value===.011,'Fortitude must show both distinct units');
+const swift=nativeGemStatDisplayV2('stat2_swift',5);
+ok(swift.length===1&&swift[0].label==='Speed'&&swift[0].unit==='percentage_point','Swift must use the simplified Speed lane');
+const potent=nativeGemStatDisplayV2('stat2_potent',5);
+ok(potent.length===1&&potent[0].label==='Ability Power'&&potent[0].value===.014,'Potent must not show retired Tenacity');

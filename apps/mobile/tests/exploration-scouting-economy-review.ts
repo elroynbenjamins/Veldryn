@@ -7,7 +7,7 @@ const owned={UNIT_001:{companionId:'UNIT_001',level:10,xp:0,ascensionTier:0 as c
 const authority:ScoutAuthority={owned,legacyAssignments:[],equipped:new Set(),trialLocked:new Set(),unavailable:new Set()};
 const input={state,authority,receipts:[],missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],pensLevel:1,now:1000};
 const q=scoutingMissionQuote(input);assert.ok(q.ok);
-assert.equal(q.stamina,50);assert.equal(q.healingHpRequired,500);
+assert.equal(q.explorationXp,1800);assert.equal(q.stamina,50);assert.equal(q.healingHpRequired,500);
 const balances={gold:300,materials:{TRAVEL_RATION:40}};
 assert.ok(scoutingProvisionQuote(q,balances,[{itemId:'TRAVEL_RATION',quantity:34}]).ok);
 assert.equal(scoutingProvisionQuote(q,balances,[{itemId:'TRAVEL_RATION',quantity:33}]).ok,false);
@@ -38,3 +38,39 @@ const foreign={...authority,campAssignments:[{...camp,accountId:'other'}]};
 assert.ok(!scoutingReservedCompanionIds('a',foreign,[]).has('UNIT_002'));
 const finished={...authority,campAssignments:[{...camp,status:'claimed' as const}]};
 assert.ok(!scoutingReservedCompanionIds('a',finished,[]).has('UNIT_002'));
+
+import {adventureTeam,recommendAdventureTeam,automaticAdventureFood,adventureBaseRewards} from '../src/core/scouting-adventure-setup';
+import {scoutingAdventureText} from '../src/i18n/scouting-adventure-copy';
+const recommended=recommendAdventureTeam('MISSION_SCOUT_2H',false,['UNIT_001','UNIT_002'],owned,1);
+assert.ok(recommended.length>0&&adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001','UNIT_002'],owned,1,recommended));
+assert.deepEqual(recommendAdventureTeam('MISSION_SCOUT_2H',false,[],owned,1),[]);
+assert.equal(adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001'],owned,1,['UNIT_002']),undefined);
+assert.equal(adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001'],owned,1,['UNIT_001','UNIT_001']),undefined);
+assert.equal(recommendAdventureTeam('SCOUT_SPECIAL_GREENFIELDS',true,['UNIT_001','UNIT_002'],owned,1).length,1);
+assert.deepEqual(automaticAdventureFood([{id:'TRAVEL_RATION',heal:15,quantity:40}],500),[{itemId:'TRAVEL_RATION',quantity:34}]);
+assert.deepEqual(automaticAdventureFood([{id:'TRAVEL_RATION',heal:15,quantity:40}],500,{TRAVEL_RATION:10}),[{itemId:'TRAVEL_RATION',quantity:30}]);
+assert.deepEqual(automaticAdventureFood([],500),[]);
+assert.ok(scoutingProvisionQuote(q,balances,automaticAdventureFood([{id:'TRAVEL_RATION',heal:15,quantity:40}],500)).ok);
+assert.equal(adventureBaseRewards('MISSION_SCOUT_2H',['UNIT_001'],owned,'C')?.companionXp,90);
+assert.equal(adventureBaseRewards('MISSION_SCOUT_2H',['UNIT_001'],owned,'S')?.companionXp,134);
+assert.equal(scoutingAdventureText('en','rewards'),'Expected rewards');
+console.log('PASS recommended valid team, auto provision constraints and reduced companion XP preview');
+
+import {adventureDurationMs,adventureDurationLabel} from '../src/core/scouting-adventure-setup';
+import {SCOUT_ROUTES} from '../src/core/exploration-scouting-review';
+import {companionMission} from '../../../backend/src/server/companions/content';
+import {claimCompanionAssignment} from '../../../backend/src/server/companions/assignments';
+import type {CompanionAssignment} from '../../../backend/src/server/companions/domain';
+const patrol=companionMission('MISSION_SCOUT_2H')!;
+const green=SCOUT_ROUTES.find(r=>r.legacyId==='SCOUT_GREENFIELDS')!;
+assert.equal(adventureDurationMs(patrol.durationMs,green.zoneId,['UNIT_001'],owned,state.explorationLevel,1),q.durationMs);
+assert.equal(adventureDurationLabel(45000),'45s');assert.equal(adventureDurationLabel(3600000),'1h');assert.equal(adventureDurationLabel(3660000),'1h 1m');
+for(const team of [['UNIT_001'],['UNIT_001','UNIT_002']]){
+ const a:CompanionAssignment={assignmentId:'preview_parity',missionId:patrol.id,missionVersion:patrol.missionVersion,companionIds:team,startedAt:new Date(0).toISOString(),endsAt:new Date(7200000).toISOString(),seed:'preview-parity',status:'active'};
+ const result=claimCompanionAssignment({assignment:a,owned,serverNowMs:7200000,bondstonesClaimedThisWeek:0});
+ const preview=adventureBaseRewards(patrol.id,team,owned,result.assignment.performanceGrade!)!;
+ assert.equal(preview.companionXp,Math.round(result.reward.companionXp*.7));assert.equal(preview.bondXp,result.reward.bondXp);
+ assert.ok(preview.gold<=result.reward.gold&&preview.essence<=result.reward.companionEssence);
+ for(const row of preview.materials)assert.ok(row.quantity<=result.reward.materials[row.itemId]);
+}
+console.log('PASS duration parity and deterministic reward preview parity');

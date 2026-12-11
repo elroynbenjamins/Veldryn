@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {levelFromXp} from '../src/core/progression';
 import {reserveScout,scoutClaimPreview,SCOUT_ROUTES,type ScoutAuthority,type ScoutState,type ScoutReceipt} from '../src/core/exploration-scouting-review';
-import {firstSessionScoutingReview,scoutingGuide,scoutingContextualGuide,scoutingStoryRecovery,scoutingStarterChoiceReview,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
+import {starterStoryZoneSuggestion,firstSessionScoutingReview,scoutingGuide,scoutingContextualGuide,scoutingStoryRecovery,scoutingStarterChoiceReview,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
 import {firstSessionTutorialStep,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
 import {tutorialActionV2} from '../src/core/contextual-guidance-v2';
 const authority:ScoutAuthority={owned:{},legacyAssignments:[],equipped:new Set(),trialLocked:new Set(),unavailable:new Set()};
@@ -33,9 +33,9 @@ assert.deepEqual(normalizeScoutingGuideAcknowledgements(['ironwood_scout','scout
 const host:FirstSessionTutorialHost={character:{level:7},quests:[{questId:'QST_001',status:'claimed',progress:5},{questId:'QST_002',status:'claimed',progress:2},{questId:'QST_003',status:'active',progress:0}]};
 const initial={...state,explorationXp:0,explorationLevel:1,discoveredRouteIds:[]};
 const view=firstSessionScoutingReview(host,{state:initial,receipts:[],now,ownedCompanionCount:0},['ironwood_scout']);
-assert.equal(view?.destination,'World');assert.equal(view?.highlightPrimary,'World');assert.equal(view?.highlightBeacon,'scouting-overview');
+assert.equal(view?.destination,'Skills');assert.equal(view?.highlightPrimary,'Skills');assert.equal(view?.highlightBeacon,'scouting-overview');
 assert.equal(tutorialActionV2(view!).target,'scouting');
-assert.match(view!.hint,/World → Exploration → Scouting/);
+assert.match(view!.hint,/Skills → Exploration/);
 const first=reserveScout({state:initial,authority,receipts:[],routeId:'scout2:SCOUT_GREENFIELDS',kind:'route',companionIds:[],requestId:'tutorial_route_1',now});
 const waiting=firstSessionScoutingReview(host,{state:initial,receipts:[first],now,ownedCompanionCount:0})!;
 assert.equal(waiting.highlightBeacon,'scouting-active');
@@ -106,6 +106,7 @@ assert.equal(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,assignment
 assert.equal(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,account:{...snapshot.account,creditedDiscoveryIds:['SCOUT_IRONWOOD']}}}).status,'choose_route');
 const discoveredSnapshot={...snapshot,character:{...snapshot.character,discoveredRouteIds:['SCOUT_IRONWOOD']}};
 assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot}).status,'story_sync_required');
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,character:{...snapshot.character,discoveredRouteIds:['SCOUT_GREENFIELDS']}}}).status,'story_sync_required');
 const storyHost=(status:'complete'|'claimed'|'locked'):FirstSessionTutorialHost=>({...host,quests:host.quests.map(q=>q.questId==='QST_003'?{...q,status}:q)});
 assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot,host:storyHost('complete')}).status,'story_claim_ready');
 assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot,host:storyHost('claimed')}).status,'story_claimed');
@@ -136,3 +137,13 @@ for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
  assert.equal(reserveScout({...dispatchInput,authority:equipped,companionIds:[]}).loanedGuide,true);
 }
 console.log('PASS candidate early starter choice and one-companion role-neutral scouting');
+
+assert.deepEqual(starterStoryZoneSuggestion(initial,host),{routeId:'scout2:SCOUT_GREENFIELDS',kind:'route'});
+assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_GREENFIELDS']},host),undefined);
+assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),undefined);
+assert.equal(starterStoryZoneSuggestion({...initial,explorationLevel:3,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),undefined);
+assert.deepEqual(starterStoryZoneSuggestion({...initial,explorationLevel:3,retainedPrerequisiteRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),{routeId:'scout2:SCOUT_GREENFIELDS',kind:'route'});
+assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_IRONWOOD']},host),undefined);
+assert.equal(starterStoryZoneSuggestion(initial,storyHost('claimed')),undefined);
+assert.equal(starterStoryZoneSuggestion(initial,{...host,quests:host.quests.filter(q=>q.questId!=='QST_002')}),undefined);
+console.log('PASS recommended illustrated zone follows the confirmed starter story chain');

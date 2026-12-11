@@ -8,8 +8,9 @@ export function tutorialActionV2(step:FirstSessionTutorialStep):{target:Guidance
  if((step.id==='ironwood_scout'||step.id==='ironwood_scout_collect')&&step.highlightBeacon?.startsWith('scouting-'))return {...base,target:'scouting',label:step.actionLabel,hint:step.hint};
  switch(step.id){
   case 'first_hunt_collect':case 'first_skill_collect':case 'ironwood_scout_collect':return {...base,target:'activity',label:'Open current activity',hint:step.id==='ironwood_scout_collect'?'Collect the completed scouting route from the activity overview.':step.hint};
-  case 'ironwood_scout':return {...base,target:'scouting',label:'Open scouting',hint:'World → Exploration → Scouting. Choose Trace Ironwood paths.'};
-  case 'ironwood_travel':return {...base,target:'regions',label:'Open regions',hint:'World → Exploration → Regions & travel. Select Ironwood Forest.'};
+  case 'scouting2_open':return {...base,target:'scouting',label:step.actionLabel,hint:step.hint};
+  case 'ironwood_scout':return {...base,target:'scouting',label:'Open scouting',hint:'Skills → Exploration. Choose Trace Ironwood paths.'};
+  case 'ironwood_travel':return {...base,target:'regions',label:'Open regions',hint:'World → Regions & travel. Select Ironwood Forest.'};
   case 'first_gear':return {...base,target:'crafting',label:step.actionLabel,hint:step.hint};
   case 'ironwood_prepare':return {...base,target:'crafting',label:'Review cooking & crafting',hint:'Gather logs and fish in Skills → Gathering, then review cooking in Skills → Crafting.'};
   case 'first_skill':return {...base,target:'gathering',label:'Choose gathering',hint:'Skills → Gathering. Choose an available activity, then collect its rewards.'};

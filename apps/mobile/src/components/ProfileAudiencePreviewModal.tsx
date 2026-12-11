@@ -18,7 +18,7 @@ import {localProfileGear} from '../core/profile-equipped-gear';
 import {effectivePlayerNameStyle} from '../core/player-name-style';
 import {useSelfProfileGuild} from '../online/useSelfProfileGuild';
 import {usePlayerBadges} from '../online/PlayerBadgeProvider';
-import {profileAnimatedCosmeticsEnabled,profileCosmeticsTester} from '../core/profile-cosmetic-access';
+import {profileAnimatedCosmeticsEnabled} from '../core/profile-cosmetic-access';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../online/useUltraLuxeCollectionProjection';
 import {useUltraLuxeNameSelection} from '../online/useUltraLuxeNameSelection';
@@ -65,7 +65,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
   title:character.profileTitle??'New Adventurer',
   ...luxe,
   ultraLuxeTitleId:luxe.ultraLuxeTitleId??ownedUltraLuxeTitles(state).find(row=>row.name===character.profileTitle)?.id,
-  cosmeticsPreview:profileCosmeticsTester(state),
+  cosmeticsPreview:profileAnimatedCosmeticsEnabled(state),
   effectId:character.profileEffectId??null,
   bio:identityDraft?.bio??'',
   favoriteSkillId:identityDraft?.favoriteSkillId??null,

@@ -93,7 +93,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
   <View style={[s.scene,{height}]}>
    <ProfileBorderBackdrop borderId={borderArt||directBorder?(review?reviewBorderId:renderBorderId):(reviewArtworkId??runtimeFallbackBorderId??(review?reviewBorderId:renderBorderId))} source={border} existingInset={8}>
    {review?.backgroundSources?<CardBackground sources={review.backgroundSources}/>:background?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(renderBackgroundId)??{wide:background.source,square:background.source}}/>:base?<RegionArtwork regionId={base.region}/>:null}
-   <View style={s.shade}/>
+   <View pointerEvents="none" accessible={false} style={s.shade}/>
    {active&&draconicBackground&&draconic?<DraconicStandardEffects ember={draconic.scene.ember} kind="background" active={active} reduceMotion={reduceMotion}/>:null}
    {active&&celestialBackground?<CelestialStandardBackgroundEffects active={active} reduceMotion={reduceMotion}/>:null}
    {effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:null}
@@ -104,7 +104,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
    <Text numberOfLines={1} style={[s.title,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{profile.title}</Text>
    <View style={s.metaRow}>
     <Text numberOfLines={1} style={[s.meta,s.metaInRow]}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
-    {profile.combatPower!==undefined?<Text numberOfLines={1} style={s.power}>{accountText(language,'COMBAT POWER')} {profile.combatPower.toLocaleString()}</Text>:null}
+    {profile.combatPower!==undefined?<Text numberOfLines={1} style={s.power}>{accountText(language,'Combat power')} {profile.combatPower.toLocaleString()}</Text>:null}
    </View>
    <View style={s.identityFill}/>
    <PlayerBadgeShowcase identity={profile.playerBadges}/>
@@ -167,7 +167,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  scene:{position:'relative',alignItems:'center',justifyContent:'flex-end',overflow:'hidden'},
  surface:{borderRadius:radii.lg,overflow:'hidden',backgroundColor:C.stage},
  framedSurface:{margin:8,borderRadius:4},
- shade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(3,4,5,.72)':'rgba(255,255,255,.68)'},
  guildAnchor:{position:'absolute',maxWidth:'58%',alignItems:'flex-start',zIndex:4},
  character:{position:'absolute',left:20,top:24,width:96,height:96,zIndex:2},
  pet:{position:'absolute',width:58,height:58,zIndex:3},
@@ -176,5 +175,5 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   * name gives way first, so the number a visitor came to read is never the part truncated. */
  metaRow:{flexDirection:'row',alignItems:'baseline',gap:6,marginTop:3},
  metaInRow:{flexShrink:1,minWidth:0,marginTop:0},
- power:{flexShrink:0,fontSize:8,lineHeight:14,color:C.good,fontWeight:'900',letterSpacing:.55},
+ power:{flexShrink:0,fontSize:8,lineHeight:14,color:C.good,fontWeight:'800',letterSpacing:.15},
 });}

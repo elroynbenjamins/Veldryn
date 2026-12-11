@@ -10,7 +10,7 @@ assert.ok(SCOUT_OPTIONAL_MISSIONS.every(m=>SCOUT_ROUTES.some(r=>r.id===m.routeId
 assert.ok(!SCOUT_OPTIONAL_MISSIONS.some(m=>m.missionId.includes('ASH')));
 const start={state,authority,receipts:[],missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],pensLevel:1,now:1000};
 const q=scoutingMissionQuote(start);assert.ok(q.ok);
-if(q.ok){const canonical=companionMission('MISSION_SCOUT_2H')!;assert.equal(q.explorationXp,1800);assert.equal(q.costs.gold,canonical.costs.gold);assert.equal(q.preview.gold,canonical.baseRewards.gold);assert.equal(q.preview.essence,canonical.baseRewards.companionEssence);assert.equal(q.preview.companionXpPerScout,canonical.baseRewards.companionXp);assert.equal(q.preview.bondstonesGranted,0);assert.equal(q.rewardsGranted,false);assert.ok(q.durationMs<canonical.durationMs);}
+if(q.ok){const canonical=companionMission('MISSION_SCOUT_2H')!;assert.equal(q.explorationXp,1800);assert.equal(q.costs.gold,canonical.costs.gold);assert.equal(q.preview.gold,canonical.baseRewards.gold);assert.equal(q.preview.essence,canonical.baseRewards.companionEssence);assert.equal(q.preview.companionXpPerScout,Math.round(canonical.baseRewards.companionXp*.7));assert.equal(q.preview.bondstonesGranted,0);assert.equal(q.rewardsGranted,false);assert.ok(q.durationMs<canonical.durationMs);}
 assert.deepEqual(scoutingMissionQuote({...start,state:{...state,discoveredRouteIds:[]}}),{ok:false,reason:'discover_route_first'});
 assert.deepEqual(scoutingMissionQuote({...start,state:{...state,explorationLevel:1}}),{ok:false,reason:'exploration_level'});
 assert.equal(scoutingMissionQuote({...start,pensLevel:0}).ok,false);

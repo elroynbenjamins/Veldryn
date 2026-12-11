@@ -16,7 +16,7 @@ const training=scoutingTrainingSetupReview({state,authority,receipts:[],routeId:
 assert.equal(training.options.length,7);assert.equal(training.options[0].minutes,5);assert.equal(training.options.at(-1)?.minutes,480);assert.ok(training.options.every(o=>o.available&&o.xp>0));
 assert.equal(SCOUTING_2_CONTENT_RELEASED,false);
 assert.match(EXPLORATION_2_SKILL_COPY.scopeLabel,/Account-wide/);assert.match(EXPLORATION_2_SKILL_COPY.characterSlots,/does not count/);
-assert.match(EXPLORATION_2_COMPANION_COPY.sanctuary,/preserved/);assert.match(EXPLORATION_2_QUEST_COPY.QST_003.description,/Send a scout/);
+assert.match(EXPLORATION_2_COMPANION_COPY.sanctuary,/preserved/);assert.match(EXPLORATION_2_QUEST_COPY.QST_003.description,/Send a companion/);
 assert.deepEqual(EXPLORATION_2_ACHIEVEMENTS.map(a=>a.required),[1,5,4,4,3]);
 assert.equal(new Set(EXPLORATION_2_ACHIEVEMENTS.map(a=>a.id)).size,EXPLORATION_2_ACHIEVEMENTS.length);
 console.log('PASS assignment presentation, affinity/grade preview, duration setup and 2.0 content contract');

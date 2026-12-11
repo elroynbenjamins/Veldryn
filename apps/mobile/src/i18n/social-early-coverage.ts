@@ -2,6 +2,11 @@ import type {SocialMessageKey} from './social';
 
 /** Player-facing Russian/Turkish Social, Guild and Dungeon copy. Unknown keys retain English fallback. */
 export const socialEarlyRows={
+  "This is your profile": ["Это ваш профиль","Bu senin profilin"],
+  "Player actions": ["Действия игрока","Oyuncu işlemleri"],
+  "Player profile": ["Профиль игрока","Oyuncu profili"],
+  "Loading profile": ["Загрузка профиля","Profil yükleniyor"],
+  "Profile bio": ["Биография","Profil biyografisi"],
   "Next room available in {seconds}s": ["Следующая комната доступна через {seconds} с","Sonraki oda {seconds} sn içinde açılacak"],
   "Minimize battle": ["Свернуть бой","Savaşı küçült"],
   "Guild XP": ["Опыт гильдии","Lonca XP"],
@@ -597,7 +602,6 @@ export const socialEarlyRows={
   "Purchased": ["Куплено","Satın alındı"],
   "Buy": ["Купить","Satın al"],
   "DUNGEON COMBAT": ["БОЙ В ПОДЗЕМЕЛЬЕ","ZİNDAN SAVAŞI"],
-  "Next room available in {seconds}s": ["Следующая комната доступна через {seconds} с","Sonraki oda {seconds} sn içinde açılacak"],
   "View battle": ["Посмотреть бой","Savaşı izle"],
   "Vote for the next path": ["Голосовать за следующий путь","Sonraki rotaya oy ver"],
   "Choose the next room": ["Выбрать следующую комнату","Sonraki odayı seç"],

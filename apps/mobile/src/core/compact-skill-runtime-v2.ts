@@ -56,7 +56,7 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  // Ordinary hunt direct casts have a chronological completion window. The
  // reactive support lane and story boss timeline still require their own
  // explicit cast scheduling before these profiles can be enabled.
- if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)||lane==='story'&&profile.direct.some(skill=>(skill.castTimeMs??0)>0))unsupported('cast_time');
+ if(lane==='hunt'&&(profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)||lane==='story'&&(profile.direct.some(skill=>(skill.castTimeMs??0)>0)||!profile.timedSupport&&(profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)))unsupported('cast_time');
  if(lane==='hunt'){
   if(profile.direct.some(skill=>skill.interrupt||skill.taunt))unsupported('interrupt_or_taunt');
   if(profile.direct.length&&profile.support?.length&&[...profile.direct,...profile.support].some(skill=>skill.resourceSpend))unsupported('split_resource');
@@ -116,6 +116,18 @@ export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Re
   if(blocked>1e-6||healing>1e-6||hots.length)return {skill,blocked,damage,healing,remainingShield:profile.timedSupport?granted-blocked:0,hots,readyAtMs:atMs+(skill.castTimeMs??0)+skill.cooldownMs};
  }
  return undefined;
+}
+
+/** Complete a delayed story support cast against current HP and stacks, not
+ * the hit that initiated it. A cast cannot retroactively absorb that hit. */
+export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{atMs:number;hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;spendScale:number}){
+ const {atMs,hp,maxHp,spendScale}=input;
+ const bonus=(e:CompactSupportEffectV2)=>1+(e.belowHpPct!==undefined&&hp/maxHp<e.belowHpPct?e.bonus??0:0);
+ const budget=(kind:'heal'|'shield',base:number,multiplier:number)=>Math.max(0,base)*Math.max(0,multiplier)*spendScale*skill.effects.filter(e=>e.kind===kind).reduce((sum,e)=>sum+e.coeff*bonus(e),0);
+ const healing=hp>0?Math.max(0,Math.min(maxHp-hp,maxHp*.35,budget('heal',input.healingBase,input.healingMultiplier))):0;
+ const remainingShield=hp>0?Math.min(maxHp*.35,budget('shield',input.shieldBase,input.shieldMultiplier)):0;
+ const hots=hp>0?skill.effects.flatMap((e,index)=>e.kind==='hot'?[{id:skill.id,name:skill.name,index,amount:Math.min(maxHp*.35,Math.max(0,input.healingBase)*e.coeff*Math.max(0,input.healingMultiplier)),nextAtMs:atMs+e.tickMs!,endAtMs:atMs+e.durationMs!,tickMs:e.tickMs!}]:[]).filter(e=>e.amount>0):[];
+ return {skill,blocked:0,damage:0,healing,remainingShield,hots,readyAtMs:atMs+skill.cooldownMs};
 }
 
 /** Deterministic periodic queue. Recasts refresh the same authored effect
@@ -227,7 +239,7 @@ export function compactResourceStateV2(profile:CompactSkillProfileV2|undefined):
  return profile?.resource?{resource:profile.resource,stacks:0,lastEarnedAt:{},spentTotal:0,pendingDamageBonus:0,pendingCritMultiplierBonus:0,pendingHealingBonus:0,procCounters:{},...(profile.passiveRanks?{passiveRanks:profile.passiveRanks}:{}),...(profile.capstoneId?{capstoneId:profile.capstoneId}:{})}:undefined;
 }
 export function compactGainResourceV2(state:CompactResourceStateV2|undefined,trigger:ResourceTriggerV2,atMs:number,sourceId:string){
- if(!state||!TRIGGERS_V2[state.resource].includes(trigger)||!Number.isFinite(atMs)||atMs<0||!safeId(sourceId))return undefined;
+ if(!state||!TRIGGERS_V2[state.resource].includes(trigger)||!Number.isFinite(atMs)||atMs<0||!safeId(sourceId)||/^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER)/.test(sourceId))return undefined;
  const key=trigger+':'+sourceId;
  if(state.lastEarnedAt[key]===atMs)return undefined;
  state.lastEarnedAt[key]=atMs;
@@ -293,5 +305,5 @@ export function compactHuntResourceV2(profile:CompactSkillProfileV2|undefined,la
  return compactResourceStateV2(profile);
 }
 export function compactResetResourceV2(state:CompactResourceStateV2|undefined){
- if(state){state.stacks=0;state.lastEarnedAt={};}
+ if(state){state.stacks=0;state.lastEarnedAt={};state.spentTotal=0;state.pendingDamageBonus=0;state.pendingCritMultiplierBonus=0;state.pendingHealingBonus=0;state.procCounters={};}
 }

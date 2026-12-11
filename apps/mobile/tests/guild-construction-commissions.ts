@@ -2,6 +2,7 @@ import {GUILD_COMPONENT_ITEMS,GUILD_COMPONENT_RECIPES,GUILD_COMPONENT_CRAFTING_R
 import {GUILD_CONSTRUCTION_BLUEPRINTS} from '../src/content/guild-construction-blueprints';
 import {ITEMS,itemDef} from '../src/content/items';
 import {RECIPES} from '../src/content/skills';
+import {normalizeProcessingBatch} from '../src/core/processing';
 export {};
 const fs=require('fs') as {readFileSync:(p:string,e:string)=>string};
 function check(condition:unknown,detail:string){if(!condition)throw new Error(detail);}
@@ -41,6 +42,22 @@ for(const [recipeId,itemId,quantity] of [
  check(RECIPES.find(r=>r.id===recipeId)?.inputs.find(i=>i.itemId===itemId)?.quantity===quantity,'Surplus material sink must be in shared runtime: '+recipeId+' '+itemId);
 }
 
+// Old reservations survive the new commission inputs, but malformed partial
+// new reservations do not become accepted legacy batches.
+for(const [id,oldInputs] of [
+ ['GUILD_FORGE_RIVETS',[{itemId:'OATHSTONE_INGOT',quantity:10},{itemId:'OATHGLASS_SHARD',quantity:5}]],
+ ['GUILD_TAILOR_WAX',[{itemId:'ECHO_TOUCHED_PELT',quantity:5},{itemId:'TORN_OATHCLOTH',quantity:10}]],
+ ['GUILD_TAILOR_BEACON_OIL',[{itemId:'ECHO_TOUCHED_PELT',quantity:10},{itemId:'WINTERMINT',quantity:10}]],
+] as const){
+ const recipe=RECIPES.find(r=>r.id===id)!;
+ const snapshot={version:1,recipeId:id,skillId:recipe.skillId,totalBatches:3,remainingBatches:2,inputsPerBatch:oldInputs,goldPerBatch:recipe.gold,outputPerBatch:recipe.output,cycleSeconds:recipe.seconds,xpPerBatch:recipe.xp};
+ const restored=normalizeProcessingBatch(snapshot,id);
+ check(JSON.stringify(restored.inputsPerBatch)===JSON.stringify(oldInputs),'Old commission reservation must preserve paid materials: '+id);
+ check(restored.remainingBatches===2,'Old commission reservation must preserve remaining batches: '+id);
+ let rejected=false;
+ try{normalizeProcessingBatch({...snapshot,inputsPerBatch:[...oldInputs,{itemId:'MOSS_FIBER',quantity:1}]},id);}catch{rejected=true;}
+ check(rejected,'Unexpected ingredient cannot pass legacy reservation validation: '+id);
+}
 const icons=fs.readFileSync('src/theme/guild-upgrade-component-art.ts','utf8');
 const resourceIcons=fs.readFileSync('src/theme/resource-assets.ts','utf8');
 const resourceRenderer=fs.readFileSync('src/components/ResourceArtwork.tsx','utf8');

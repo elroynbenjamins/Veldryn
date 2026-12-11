@@ -279,6 +279,7 @@ const focusProfile:CompactSkillProfileV2={...directProfile,resource:'focus',dire
 const focus=compactResourceStateV2(focusProfile)!;
 equal(focus.stacks,0,'new encounter starts with empty resource');
 equal(compactGainResourceV2(focus,'damage_taken',1000,'BOSS_STRIKE'),undefined,'wrong trigger does not grant Focus');
+for(const source of ['GEM_TEST','COMPANION_TEST','V2_PASSIVE_TEST','V2_CAPSTONE_TEST','V2_TOTEM_TEST','V2_COUNTER_TEST'])equal(compactGainResourceV2(focus,'direct_hit',1000,source),undefined,'synthetic source must not generate class resource');
 equal(compactGainResourceV2(focus,'direct_hit',1000,'TEST_SHOT')?.after,1,'real direct hit earns Focus');
 equal(compactGainResourceV2(focus,'direct_hit',1000,'TEST_SHOT'),undefined,'same source and tick are deduplicated');
 for(let t=2000;t<=6000;t+=1000)compactGainResourceV2(focus,'direct_hit',t,'BASIC');
@@ -315,8 +316,9 @@ const unboostedGuard=resolveCompactSupportV2(radianceProfile,{},supportInput)!;
 ok(boostedGuard.blocked+boostedGuard.remainingShield>unboostedGuard.blocked+unboostedGuard.remainingShield,'held resource increases actual shield budget');
 compactSpendResourceV2(radianceReload.resource,boostedGuard.skill.resourceSpend);
 equal(radianceReload.resource?.stacks,1,'successful support cast consumes held stack');
+radianceReload.resource!.spentTotal=3;radianceReload.resource!.pendingDamageBonus=.2;radianceReload.resource!.pendingCritMultiplierBonus=.25;radianceReload.resource!.pendingHealingBonus=.15;radianceReload.resource!.procCounters={test:4};
 compactResetResourceV2(radianceReload.resource);
-equal(radianceReload.resource?.stacks,0,'next monster resets support resource');
+equal(radianceReload.resource,compactResourceStateV2({...supportProfile,classId:'DAWNKEEPER',resource:'radiance'}),'next monster resets every encounter-local resource counter');
 equal(compactHuntResourceV2({...focusProfile,classId:'RAVAGER',resource:'fury'},'offense'),undefined,'mixed-source Fury cannot be estimated from incomplete lane');
 console.log('PASS deterministic hunt resource transitions and persisted real support resource');
 

@@ -14,8 +14,9 @@ begin
  if has_table_privilege('authenticated','private.remembrance_2026_extended_progress','SELECT') or has_table_privilege('anon','private.remembrance_2026_extended_receipts','SELECT') or has_table_privilege('service_role','private.remembrance_2026_extended_receipts','SELECT') then raise exception 'private table ACL';end if;
  a:=private.backfill_remembrance_extended_2026();
  b:=private.backfill_remembrance_extended_2026();
+ perform private.seed_remembrance_extended_progress_2026();
  if b<>0 then raise exception 'receipt backfill not idempotent';end if;
- if not exists(select 1 from private.remembrance_2026_extended_meta where singleton and backfilled_at is not null) then raise exception 'missing backfill completion';end if;
+ if not exists(select 1 from private.remembrance_2026_extended_meta where singleton and backfilled_at is not null and progress_seeded_at is not null) then raise exception 'missing backfill completion';end if;
 end$$;
 -- Hosted staging only: exercise actual table triggers with synthetic accounts.
 do $$declare a uuid:='00000000-0000-4000-8000-000000025561'; q uuid:='00000000-0000-4000-8000-000000025562'; t timestamptz:=clock_timestamp(); s jsonb:='{"account":{"unlockedCombatCompanionIds":["c1"]},"character":{"id":"a","level":20,"ownedPetIds":["p1"]},"otherCharacters":[],"defeatedBossIds":[],"unlockedMonsterIds":["m1"]}'; reward jsonb;begin
@@ -31,6 +32,7 @@ do $$declare a uuid:='00000000-0000-4000-8000-000000025561'; q uuid:='00000000-0
  if private.remembrance_extended_progress_2026('{}')<>'{}'::jsonb then raise exception 'missing state fabricated metrics';end if;
  if exists(select 1 from private.remembrance_2026_extended_errors) then raise exception 'unexpected capture diagnostic';end if;
  perform private.backfill_remembrance_extended_2026();
+ perform private.seed_remembrance_extended_progress_2026();
  if (select count(*) from private.remembrance_2026_extended_receipts where account_id=a)<>1 then raise exception 'duplicate capture';end if;
  if (select metrics->>'highestCombatLevel' from private.remembrance_2026_extended_progress where account_id=a) is distinct from '21' then raise exception 'backfill overwrote new state';end if;
 end$$;

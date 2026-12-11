@@ -10,7 +10,16 @@ const hub=read('components/CompanionHubV2.tsx');
 assert(screen.includes('<CompanionHubV2'),'Companions opens on the 2.0 hub');
 assert(!/['"]Trials['"]/.test(hub),'The hub never offers Companion Trials');
 assert(!hub.includes('CompanionExpeditionsV50Panel'),'Expeditions are not rendered inside Companions');
-assert(hub.includes("h('Expeditions now live in Exploration')")&&hub.includes('onOpenScouting?<Pressable'),'Expeditions link to Exploration only when it can open');
+assert(hub.includes("h('Expeditions now live in Exploration')")&&hub.includes('onOpenScouting?<View style={s.footer}>'),'Expeditions link to Exploration only when it can open');
+
+// Header rows must stay independent: the SectionGuide owns title/help only.
+assert.equal((hub.match(/<View style=\{s\.titleRow\}>\{sectionGuide\(/g)??[]).length,2,'Hub and subpages each isolate title/help');
+assert(/s\.titleRow[^]*?Companions[^]*?\{wallet\(false\)\}[^]*?<View style=\{s\.headerActions\}>/.test(hub),'Collection renders title, wallet and actions in separate rows');
+assert(hub.includes('{wallet(true)}')&&hub.includes("...(includeGold?[{id:'gold'"),'Exact gold is retained on spending pages only');
+assert(hub.includes('title:{...typography.hero,color:C.text}')&&!hub.includes('marginTop:-spacing.xs')&&!hub.includes('s.walletInline'),'Header has no competing title flex or negative wallet margin');
+assert(hub.includes("headerActions:{flexDirection:'row',flexWrap:'wrap'")&&hub.includes("wallet:{flexDirection:'row',flexWrap:'wrap'"),'Actions and wallet wrap on narrow screens');
+assert(hub.includes('headerChip:{flexGrow:1,flexBasis:120,minWidth:0,minHeight:44')&&hub.includes('flexShrink:1,textAlign:'),'Navigation buttons retain accessible sizing and wrap their text');
+assert(hub.includes('name="sanctuary"')&&hub.includes('name="codex"'),'Navigation uses existing linework icons');
 
 // Collect all only sends real claim commands, and only for rewards that are due.
 for(const type of ['companion_essence','companion_training','companion_bond_reward','companion_codex'])assert(hub.includes(`type:'${type}'`),`Ready now collects ${type}`);

@@ -2,6 +2,9 @@ import {creationT,creationText} from '../i18n/creation';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {QUESTS} from '../content/quests';
+import {accountExplorationProgress} from '../core/account-exploration-progress';
+import {scoutingJournalCopy} from '../core/quest-journal';
+import {localizedQuestStoryText} from '../i18n/quest-story-copy';
 import {MONSTERS} from '../content/monsters';
 import {MonsterPortraitFrame} from './MonsterPortraitFrame';
 import {tutorialObjectiveProgress,tutorialPreparationProgress,type FirstSessionTutorialHost,type FirstSessionTutorialStep,type TutorialPreparationSkill} from '../core/first-session-tutorial';
@@ -39,7 +42,8 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
  const prepSkill=rows.find(row=>!row.practiced)?.skillId;
  const nextSkill:string|undefined=nextRow?.openSkill??prepSkill;
  const level=state.character?.level??0;
- const quest=QUESTS.find(row=>row.id===step.questId);
+ const originalQuest=QUESTS.find(row=>row.id===step.questId);
+ const quest=originalQuest?scoutingJournalCopy(originalQuest,!!state.account&&!!accountExplorationProgress({account:state.account})):undefined;
  const targetLevel=prepare?quest?.requiredCharacterLevel??7:step.id==='level_ten'?quest?.required??10:undefined;
  const objective=!targetLevel&&!required&&quest?tutorialObjectiveProgress(state,step,quest.required):undefined;
  const collectsHere=step.id==='first_hunt_collect'||step.id==='first_skill_collect';
@@ -59,11 +63,11 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
    </View>
    <View style={s.copy}>
     <Text style={[s.eyebrow,{color:completed?C.good:C.accent}]}>{t(step.eyebrow)}</Text>
-    <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{completed&&quest?gl(quest.name):t(step.title)}</Text>
+    <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{completed&&quest?localizedQuestStoryText(language,quest,'name'):t(step.title)}</Text>
    </View>
    {!required&&<Pressable accessibilityRole="button" accessibilityLabel={t('Close tutorial')} onPress={onLater} style={s.close}><ThemedIcon name="close" size={18}/></Pressable>}
   </View>
-  {completed&&quest&&step.questId!=='QST_003'?<Text style={[s.body,{color:C.text}]}>{gl(quest.description)}</Text>:visual?null:<Text style={[s.body,{color:C.text}]}>{t(step.body)}</Text>}
+  {completed&&quest?<Text style={[s.body,{color:C.text}]}>{localizedQuestStoryText(language,quest,'description')}</Text>:visual?null:<Text style={[s.body,{color:C.text}]}>{t(step.body)}</Text>}
   {visual?<View style={s.steps} accessibilityHint={t(step.hint)}>
    {visual.caption?<Text style={[s.meta,{color:C.muted}]}>{t(visual.caption)}</Text>:null}
    {visual.rows.map((row,index)=>{

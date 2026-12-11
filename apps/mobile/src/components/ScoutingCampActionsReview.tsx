@@ -14,7 +14,6 @@ import {companionServerDefinition} from '../../../../backend/src/server/companio
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {SCOUT_MISSION_COPY} from '../i18n/scouting-missions-review';
-import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {useGameTheme} from '../theme/ThemeContext';
 import {ZoneSceneArtwork} from './ZoneSceneArtwork';
 import {WORLD_ZONES} from '../content/world-map';
@@ -29,7 +28,7 @@ import {scoutingAdventureText} from '../i18n/scouting-adventure-copy';
 import {companionArtSource} from '../theme/companion-art';
 type Props={routeId?:string;missionId?:string;embedded?:boolean;state:GameState;snapshot:ScoutingSnapshotProjection;available:string[];trainingBusy:boolean;busy:boolean;onSend:(command:ScoutingDispatchCommand)=>void};
 export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy,busy,onSend,routeId,missionId,embedded=false}:Props){
- const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_MISSION_COPY[language],actionCopy=SCOUT_ACTION_COPY[language];
+ const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_MISSION_COPY[language];
  const t=(key:Parameters<typeof scoutingAdventureText>[1])=>scoutingAdventureText(language,key);
  const {fontScale}=useWindowDimensions(),[width,setWidth]=useState(0);
  const twoColumns=width===0||width/Math.max(1,fontScale,state.settings.textScale??1)>=240;
@@ -82,7 +81,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{t('rewards')}</Text>
    {Array.from({length:Math.ceil(rewardRows.length/(twoColumns?2:1))},(_,i)=>rewardRows.slice(i*(twoColumns?2:1),i*(twoColumns?2:1)+(twoColumns?2:1))).map((row,i)=><View key={i} style={s.rewardRow}>{row.map(r=><View key={r.label} style={[s.rewardCell,{backgroundColor:C.panel2}]}><Text style={[s.meta,{color:C.muted}]}>{r.label}</Text><Text style={[s.heading,{color:C.accent}]}>{r.value}</Text></View>)}{twoColumns&&row.length===1?<View style={{flex:1,minWidth:0}}/>:null}</View>)}
-   {!mission.special?<Text style={[s.meta,{color:C.muted}]}>{t('baseNote')}</Text>:null}
+   {!mission.special?<><Text style={[s.meta,{color:C.muted}]}>{t('baseNote')}</Text><Text style={[s.meta,{color:C.muted}]}>{scoutingReviewText(language,'Rare bonus outcome remains hidden until claim.')}</Text></>:null}
    {!mission.special&&trainingBusy?<Text style={[s.meta,{color:C.warning}]}>{t('xpBusy')}</Text>:null}
   </View>
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
@@ -91,7 +90,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
    <View style={s.line}><Text style={[s.meta,{color:C.muted,flex:1}]}>{quantities===undefined?t('autoFood'):copy.food}</Text>{button(t('editFood'),()=>setShowFood(v=>!v))}</View>
    {food.map(r=><Text key={r.itemId} style={[s.meta,{color:C.text}]}>{foodStock.find(i=>i.id===r.itemId)?.name??r.itemId} ×{r.quantity}</Text>)}
    <Text style={[s.meta,{color:supplied>=required?C.good:C.warning}]}>{copy.requiredHp}: {supplied.toLocaleString(language)} / {required.toLocaleString(language)}</Text>
-   {showFood?<View style={s.root}>{foodStock.map(i=><View key={i.id} style={s.line}><View style={{flex:1,minWidth:0}}><Text style={{color:C.text}}>{i.name}</Text><Text style={[s.meta,{color:C.muted}]}>{copy.available}: {i.quantity} · +{i.heal} HP</Text></View><TextInput accessibilityLabel={copy.food+' '+i.name} keyboardType="number-pad" value={quantities?.[i.id]??String(automatic.find(r=>r.itemId===i.id)?.quantity??0)} onChangeText={value=>setQuantities(old=>({...old??Object.fromEntries(automatic.map(r=>[r.itemId,String(r.quantity)])),[i.id]:value.replace(/[^0-9]/g,'').slice(0,4)}))} editable={!busy} maxLength={4} style={[s.input,{color:C.text,borderColor:C.line}]}/></View>)}{button(t('restore'),()=>setQuantities(undefined))}</View>:null}
+   {showFood?<View style={s.root}>{foodStock.map(i=><View key={i.id} style={s.line}><View style={{flex:1,minWidth:0}}><Text style={{color:C.text}}>{i.name}</Text><Text style={[s.meta,{color:C.muted}]}>{copy.available}: {i.quantity} · +{i.heal} HP</Text></View><TextInput accessibilityLabel={copy.food+' '+i.name} keyboardType="number-pad" value={quantities?.[i.id]??String(automatic.find(r=>r.itemId===i.id)?.quantity??0)} onChangeText={value=>setQuantities(old=>({...(old??Object.fromEntries(automatic.map(r=>[r.itemId,String(r.quantity)]))),[i.id]:value.replace(/[^0-9]/g,'').slice(0,4)}))} editable={!busy} maxLength={4} style={[s.input,{color:C.text,borderColor:C.line}]}/></View>)}{button(t('restore'),()=>setQuantities(undefined))}</View>:null}
    {!quote?.ok||!quantitiesValid?<Text style={{color:C.warning}}>{t('noFood')}</Text>:null}
    {snapshot.camp.active>=snapshot.camp.capacity?<Text style={{color:C.warning}}>{t('campFull')}</Text>:null}
   </View>

@@ -89,10 +89,20 @@ assert.throws(()=>assertScoutingCompanionIdleReview(specialStart.ledger,'a','c2'
 assert.throws(()=>claimSpecialScoutingReview(specialStart.ledger,'a','c2',specialCmd.requestId,specialStart.receipt.endsAt),/owner_mismatch/);
 assert.throws(()=>claimSpecialScoutingReview(specialStart.ledger,'a','c1',specialCmd.requestId,specialStart.receipt.endsAt-1),/not_ready/);
 const specialPaid=claimSpecialScoutingReview(specialStart.ledger,'a','c1',specialCmd.requestId,specialStart.receipt.endsAt);
-assert.equal(specialPaid.ledger.wallets.c1.materials.GREENWOOD_LOG,8);
-assert.equal(specialPaid.ledger.wallets.c1.materials.COPPER_ORE,6);
+assert.equal(specialPaid.ledger.wallets.c1.materials.GREENWOOD_LOG,24);
+assert.equal(specialPaid.ledger.wallets.c1.materials.COPPER_ORE,18);
 assert.equal(specialPaid.claim.landmark.discovered,true);
-assert.equal(specialPaid.ledger.account.xp,specialLedger.account.xp);
+assert.equal(specialPaid.claim.explorationXpAwarded,900);
+assert.equal(specialPaid.ledger.account.xp,specialLedger.account.xp+900);
+assert.equal(specialStart.receipt.explorationXp,0,'special bonus must not consume the repeatable XP slot');
+// A receipt frozen before rebalance preserves its original material and XP terms.
+const legacySpecial=structuredClone(specialStart.ledger);
+const old=legacySpecial.specialMissions![0];old.policy='special-scout-v1';delete old.bonusExplorationXp;old.materialRewards=[{itemId:'GREENWOOD_LOG',quantity:8},{itemId:'COPPER_ORE',quantity:6}];
+const legacyPaid=claimSpecialScoutingReview(legacySpecial,'a','c1',specialCmd.requestId,specialStart.receipt.endsAt);
+assert.equal(legacyPaid.claim.explorationXpAwarded,0);assert.equal(legacyPaid.ledger.account.xp,specialLedger.account.xp);assert.equal(legacyPaid.ledger.wallets.c1.materials.GREENWOOD_LOG,8);
+// An independent repeatable assignment can coexist with a one-time landmark mission.
+const parallel=dispatchTrainingReview(specialStart.ledger,'a','c2',{requestId:'parallel_001',routeId:'scout2:SCOUT_GREENFIELDS',kind:'practice',companionIds:[],trainingMinutes:5},10000001);
+assert.equal(parallel.ledger.training.some(r=>r.requestId==='parallel_001'&&r.status==='active'),true);
 assert.equal(claimSpecialScoutingReview(specialPaid.ledger,'a','c1',specialCmd.requestId,specialStart.receipt.endsAt+1).ledger,specialPaid.ledger);
 assert.throws(()=>dispatchSpecialScoutingReview(specialPaid.ledger,'a','c1',{...specialCmd,requestId:'special_003'},specialStart.receipt.endsAt+1),/special_mission_already_reserved/);
 assert.doesNotThrow(()=>assertScoutingCompanionIdleReview(specialPaid.ledger,'a','c2',['UNIT_001']));

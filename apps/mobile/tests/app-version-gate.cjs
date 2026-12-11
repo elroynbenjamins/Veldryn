@@ -83,6 +83,28 @@ async function main(){
  };
  const gameplay=load('src/online/gameplay.ts',{...services,'../core/online-game-repository':{OnlineCommandError:CommandError,OnlineGameRepository:class{constructor(account,transport){this.transport=transport;}}}});
  await assert.rejects(gameplay.createOnlineGameRepository('account').transport.send({}),error=>error.definitive===false);
+ // Worker CPU exhaustion must preserve the original receipt and throttle repeated writes.
+ let resourceNow=100000,resourceCalls=0;
+ const sentBodies=[];
+ const resourceClient=load('src/online/gameplay.ts',{...services,
+  './versioned-fetch':{versionedFetch:async(_url,init)=>{
+   resourceCalls++;sentBodies.push(init.body);
+   if(resourceCalls===1)return new Response('worker terminated',{status:546});
+   return new Response(JSON.stringify({accountId:'account',version:8,serverNow:resourceNow}),{status:200});
+  }},
+  '../core/ultra-luxe-full-set-command':{isLuxeCommand:()=>false},
+  '../core/online-game-repository':{OnlineCommandError:CommandError,OnlineGameRepository:class{constructor(account,transport){this.transport=transport;}}},
+ },{Date:{now:()=>resourceNow}});
+ const resourceTransport=resourceClient.createOnlineGameRepository('account').transport;
+ const pendingCommand={requestId:'same-receipt',expectedVersion:7,command:{type:'claim'}};
+ await assert.rejects(resourceTransport.send(pendingCommand),error=>error.definitive===false&&error.message==='Server temporarily unavailable. Retry the pending action.');
+ await assert.rejects(resourceTransport.send(pendingCommand),error=>error.definitive===false);
+ assert.equal(resourceCalls,1,'immediate retry must not call a resource-limited worker');
+ resourceNow+=15000;
+ await resourceTransport.send(pendingCommand);
+ assert.equal(resourceCalls,2);
+ assert.equal(sentBodies[0],sentBodies[1],'retry must preserve the exact request ID, revision and command');
+
  const coop=load('src/online/coop-client.ts',{...services,'../core/coop-command-journal':{CoopRequestError:CommandError,CoopCommandJournal:class{}}});
  await assert.rejects(coop.coopClient.entry(),error=>error.definitive===false);
  const releaseCoop=load('src/online/coop-client.ts',{...services,'./supabase':{...services['./supabase'],supabasePublicEndpoint:'https://production.invalid'},'../core/coop-command-journal':{CoopRequestError:CommandError,CoopCommandJournal:class{}}},{__DEV__:false,process:{env:{}}});

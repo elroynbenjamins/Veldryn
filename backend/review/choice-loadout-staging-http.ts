@@ -1,6 +1,6 @@
-/** Shared, environment-bound save-only choice pilot HTTP entry. Never mount in gameplay or coop.
- * Persist choices without applying them to combat. Restrict to explicitly configured
- * accounts and the exact project; never use caller-supplied identity. */
+/** Environment-bound choice persistence entry. Combat consumes only confirmed
+ * server-owned selections through its existing authority path. Restrict to
+ * authenticated accounts and the exact project; never use caller-supplied identity. */
 import {handlePrivateChoiceLoadoutV2} from '../src/server/combat/v2/choice-loadout-api-review';
 import {transactionalChoiceLoadoutsV2} from '../src/server/combat/v2/choice-loadout-sql-review';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
@@ -56,11 +56,10 @@ function createSaveOnlyChoiceHttpV2(deps:Dependencies,expectedProject:string){
   if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return reply(415,'invalid_content_type');
   let body:unknown;
   try{body=await boundedBody(req);}catch(e){return reply(e instanceof Error&&e.message==='too_large'?413:400,e instanceof Error&&e.message==='too_large'?'request_too_large':'invalid_json',true);}
-  // Staging permits activation for isolated combat QA. Production remains a
-  // save-only pilot; neither endpoint exposes equipment or extras mutation.
-  const allowedActions=expectedProject===STAGING_CHOICE_PROJECT_URL
-   ?['create','tree','tree_route','skills','activate']
-   :['create','tree','tree_route','skills'];
+  // Production saves activate the sole combat preset atomically. Accept the
+  // explicit activate action as well for older clients and previously saved
+  // inactive builds. Equipment and extras remain owned by existing gameplay.
+  const allowedActions=['create','tree','tree_route','skills','activate'];
   if(body&&typeof body==='object'&&'request' in body&&body.request&&typeof body.request==='object'&&'action' in body.request&&
      !allowedActions.includes(String(body.request.action)))return reply(409,'staging_action_disabled',true);
   const result=await handlePrivateChoiceLoadoutV2({store,enabled,policyVersion:CONSTELLATION_POLICY_VERSION_V2,authenticate:async token=>token===authorization.slice(7)?session:null,eligible:async id=>deps.allowAllAccounts===true||accounts.has(id)},authorization,body);

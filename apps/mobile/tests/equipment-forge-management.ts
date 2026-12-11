@@ -1,5 +1,6 @@
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
 import {RECIPES} from '../src/content/skills';
+import {assertNewEquipmentCraftAllowed,RETIRED_V33_CRAFT_MESSAGE} from '../src/content/equipment-release';
 import {createCharacter,newGame} from '../src/core/game';
 import {cancelEquipmentCraft,EQUIPMENT_CRAFT_CANCEL_GOLD_REFUND,equipmentCraftingQueue,startEquipmentCraft} from '../src/core/equipment-crafting-queue';
 import {craftEquipmentPrerequisites,equipmentPrerequisiteCraftability} from '../src/core/equipment-crafting-prerequisites';
@@ -54,7 +55,18 @@ ok(externalBlocked,'Craft prerequisites must stop at gathering/combat/external-s
 ok(JSON.stringify(noRaw)===before,'Failed prerequisite processing must not mutate or partially commit the original state');
 
 let commandState=state;
-const startedCommand=executeGameCommand(commandState,{type:'craft',args:{id:t1.id}},7000);
+// The historical reservation helper builds a pre-cutover fixture, not a new public craft.
+for(const r of V33_EQUIPMENT_RECIPES){
+ let rejected=false;try{assertNewEquipmentCraftAllowed(r.id)}catch(error){rejected=error instanceof Error&&error.message===RETIRED_V33_CRAFT_MESSAGE}
+ ok(rejected,'Every V33 recipe must be retired: '+r.id);
+}
+for(const command of [{type:'craft',args:{id:t1.id,quantity:2}},{type:'craft_prerequisites',args:{id:t1.id}}]){
+ const snapshot=JSON.stringify(commandState);let rejected=false;
+ try{executeGameCommand(commandState,command,7000)}catch(error){rejected=error instanceof Error&&error.message===RETIRED_V33_CRAFT_MESSAGE}
+ ok(rejected,'New legacy command must be rejected: '+command.type);
+ ok(JSON.stringify(commandState)===snapshot,'Rejected legacy command must not spend any resources');
+}
+const startedCommand=startEquipmentCraft(commandState,t1.id,7000);
 const commandJob=equipmentCraftingQueue(startedCommand.state)[0];
 const cancelledCommand=executeGameCommand(startedCommand.state,{type:'craft_cancel',args:{id:commandJob.id}},7001);
 ok(equipmentCraftingQueue(cancelledCommand.state).length===0,'Authoritative craft_cancel command must remove the forge job');

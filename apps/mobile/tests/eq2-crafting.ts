@@ -17,6 +17,7 @@ import {eq2BlueprintKnowledgeId,eq2RuntimeSetId,isEq2LivePiece} from '../src/con
 import {EQ2_RARITY_ROLLS,craftedGearRarity,craftedGearRarityOutcomes,craftedRarityStatMultiplier} from '../src/core/crafted-gear-rarity';
 import {EQUIPMENT_V2_RARITIES} from '../src/core/equipment-crafting-v2-foundation';
 import {createCharacter,newGame} from '../src/core/game';
+import {executeGameCommand} from '../src/core/game-commands';
 import {claimEquipmentCraft,equipmentCraftingQueue,startEquipmentCraft} from '../src/core/equipment-crafting-queue';
 import {craftedGearInstances,normalizeCraftedGearInstances} from '../src/core/crafted-gear-instances';
 import {activeEquipmentSetRuntime} from '../src/core/equipment-set-runtime';
@@ -98,7 +99,7 @@ const recipe=recipeDef('CRAFT_'+eq2Id)!;
 let state:GameState=createCharacter(newGame(0),'IRONWARDEN','Forge Crafter','male');
 const stocked=(s:GameState,stacks:{itemId:string;quantity:number}[])=>({...s,inventory:{...s.inventory,capacity:200,stacks:[...s.inventory.stacks,...stacks]}});
 state=stocked({...state,character:{...state.character!,level:60,gold:5_000_000},skills:state.skills.map(r=>r.skillId==='smithing'||r.skillId==='tailoring'?{...r,level:99,xp:totalXpAtLevel(99)}:r)},recipe.inputs.map(i=>({...i})));
-const started=startEquipmentCraft(state,recipe.id,1000);state=started.state;
+const started=executeGameCommand(state,{type:'craft',args:{id:recipe.id}},1000,{randomRoll:.5});state=started.state;
 const job=equipmentCraftingQueue(state)[0];
 const claim=claimEquipmentCraft(state,job.id,job.completesAtMs,.01);state=claim.state;
 assert.equal(claim.result.rarity,'epic','trusted .01 roll is Epic on the 2.0 table');

@@ -48,7 +48,7 @@ const insufficient=equipmentCraftAvailability(notEnoughGold,recipe.id,999);
 ok(!insufficient.ready&&insufficient.reason.includes(String(recipe.gold)),'Forge must reject one gold short of the increased recipe cost');
 let insufficientCommandError='';
 try{executeGameCommand(notEnoughGold,{type:'craft',args:{id:recipe.id}},999)}catch(error){insufficientCommandError=error instanceof Error?error.message:'';}
-ok(insufficientCommandError.includes(String(recipe.gold)),'Authoritative equipment crafting must reject insufficient gold using the increased price');
+ok(insufficientCommandError.includes('Legacy equipment can no longer be crafted'),'Retired recipes must be rejected even when underfunded');
 const exactBudget={...state,character:{...state.character!,gold:recipe.gold}};
 ok(equipmentCraftAvailability(exactBudget,recipe.id,999).ready,'Forge must accept exactly the increased gold price');
 const exactStart=startEquipmentCraft(exactBudget,recipe.id,999);
@@ -136,7 +136,8 @@ ok(recovered.state.account.companionUnlockProgress?.EQUIPMENT_CRAFTS===3,'Recove
 ok(validateGameCommand({type:'craft_claim',args:{id:'job'}}).type==='craft_claim','Online command validator must accept equipment craft claims');
 ok(validateGameCommand({type:'craft_claim_all'}).type==='craft_claim_all','Online command validator must accept claim-all');
 let online=prepared();
-const commandStart=executeGameCommand(online,{type:'craft',args:{id:recipe.id}},3000);
+// Model a previously reserved legacy job, then test authoritative settlement.
+const commandStart=startEquipmentCraft(online,recipe.id,3000);
 online=commandStart.state;
 ok(online.character!.gold===500000-recipe.gold,'Authoritative craft command must charge the same increased gold as the UI');
 ok(equipmentCraftingQueue(online).length===1&&!online.inventory.stacks.some(row=>row.itemId===recipe.output.itemId),'Authoritative craft command must reserve equipment instead of granting it instantly');

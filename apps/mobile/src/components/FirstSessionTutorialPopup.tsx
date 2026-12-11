@@ -63,7 +63,7 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
    </View>
    <View style={s.copy}>
     <Text style={[s.eyebrow,{color:completed?C.good:C.accent}]}>{t(step.eyebrow)}</Text>
-    <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{completed&&quest?localizedQuestStoryText(language,quest,'name'):t(step.title)}</Text>
+    <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{completed&&quest?localizedQuestStoryText(language,quest,'name'):step.id==='level_ten'&&quest?localizedQuestStoryText(language,quest,'description'):t(step.title)}</Text>
    </View>
    {!required&&<Pressable accessibilityRole="button" accessibilityLabel={t('Close tutorial')} onPress={onLater} style={s.close}><ThemedIcon name="close" size={18}/></Pressable>}
   </View>

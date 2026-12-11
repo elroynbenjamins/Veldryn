@@ -74,6 +74,7 @@ const rows={
  faithSeconds:["Faith","Glaube","Fe","Geloof","Fede","Foi","Вера","İnanç"],
  trainingSeconds:["Training","Training","Entrenamiento","Training","Allenamento","Entraînement","Тренировка","Antrenman"],
  explorationSeconds:["Legacy exploration","Frühere Erkundung","Exploración anterior","Eerdere verkenning","Esplorazione precedente","Exploration antérieure","Прежнее исследование","Eski keşif"],
+ favouriteProfession:["Most time spent in a profession","Meiste Zeit in einem Beruf","Profesión con más tiempo","Meeste tijd in een beroep","Professione con più tempo","Métier le plus pratiqué","Больше всего времени в профессии","En çok zaman geçirilen meslek"],
 } satisfies Record<string,Row>;
 export type RemembranceTextKey=keyof typeof rows;
 export function remembranceText(language:Language,key:RemembranceTextKey){

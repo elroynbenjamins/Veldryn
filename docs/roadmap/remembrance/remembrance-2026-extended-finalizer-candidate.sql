@@ -12,7 +12,7 @@ do $$begin
 end$$;
 create or replace function private.finalize_remembrance_chronicle_2026()
 returns bigint language plpgsql security definer set search_path='' as $$
-declare cutoff constant timestamptz:=timestamptz '2026-12-31 00:00:00+00'; captured timestamptz; inserted bigint; completed timestamptz;food_completed timestamptz; extended_ready boolean; skill_ready boolean; scouting_ready boolean;
+declare cutoff constant timestamptz:=timestamptz '2026-12-31 00:00:00+00'; captured timestamptz; inserted bigint; completed timestamptz;food_completed timestamptz; extended_ready boolean; skill_ready boolean; scouting_ready boolean; dungeon_ready boolean;
 begin
  if clock_timestamp()<cutoff then raise exception 'chronicle_before_cutoff';end if;
  select backfilled_at into completed from private.remembrance_2026_capture where singleton for update;
@@ -22,7 +22,7 @@ begin
  -- Bound the barrier; retry in a fresh transaction on lock timeout.
  perform set_config('lock_timeout','2s',true);
  -- Wait for any pre-cutoff progress/receipt transactions before reading capture.
- lock table public.online_game_states,public.server_action_receipts,public.scouting_assignments_v1 in share row exclusive mode;
+ lock table public.online_game_states,public.server_action_receipts,public.scouting_assignments_v1,public.expedition_runs,public.coop_run_private_state,public.coop_reward_entitlements,public.coop_node_results in share row exclusive mode;
  select coalesce(m.backfilled_at is not null and m.progress_seeded_at is not null
    and not exists(select 1 from private.remembrance_2026_extended_errors where failures>0),false)
  into extended_ready from private.remembrance_2026_extended_meta m where singleton for update;
@@ -30,6 +30,8 @@ begin
  into skill_ready from private.remembrance_2026_skill_capture s where singleton for update;
  select coalesce(s.backfilled_at is not null and not exists(select 1 from private.remembrance_2026_scouting_errors),false)
  into scouting_ready from private.remembrance_2026_scouting_capture s where singleton for update;
+ select coalesce(d.backfilled_at is not null and not exists(select 1 from private.remembrance_2026_dungeon_errors),false)
+ into dungeon_ready from private.remembrance_2026_dungeon_capture d where singleton for update;
  captured:=clock_timestamp();
  with totals as (
   select account_id,sum(monsters)::bigint monsters,sum(ore)::bigint ore,sum(wood)::bigint wood,sum(fish)::bigint fish,sum(herbs)::bigint herbs
@@ -53,6 +55,9 @@ begin
  ), scouting_totals as (
   select account_id,case kind when 'route' then 'explorationRoutesCompleted' when 'survey' then 'explorationSurveysCompleted' when 'camp' then 'companionMissionsCompleted' when 'practice' then 'companionTrainingCompleted' end key,count(*)::bigint n
   from private.remembrance_2026_scouting_claims where scouting_ready and settled_at<cutoff group by account_id,kind
+ ), dungeon_totals as (
+  select account_id,count(*)::bigint n from private.remembrance_2026_dungeon_runs
+  where dungeon_ready and completed_at<cutoff group by account_id
  ), eligible as (
   select u.id,u.created_at,greatest(u.created_at,c.tracked_since,timestamptz '2026-01-01 00:00:00+00') tracked,
     t.monsters,t.ore,t.wood,t.fish,t.herbs,f.portions,greatest(u.created_at,fc.tracked_since,timestamptz '2026-01-01 00:00:00+00') food_tracked
@@ -92,6 +97,11 @@ begin
    'trackedSinceMs',floor(extract(epoch from greatest(e.created_at,m.tracked_since,timestamptz '2026-01-01 00:00+00'))*1000)::bigint) order by s.key)
   from scouting_totals s cross join private.remembrance_2026_scouting_capture m
   where scouting_ready and s.account_id=e.id and s.n>0 and m.tracked_since<cutoff
+ ),'[]'::jsonb) || coalesce((
+  select jsonb_agg(jsonb_build_object('key','dungeonRunsCompleted','value',d.n,'coverage','partial',
+   'trackedSinceMs',floor(extract(epoch from greatest(e.created_at,m.tracked_since,timestamptz '2026-01-01 00:00+00'))*1000)::bigint))
+  from dungeon_totals d cross join private.remembrance_2026_dungeon_capture m
+  where dungeon_ready and d.account_id=e.id and d.n>0 and m.tracked_since<cutoff
  ),'[]'::jsonb)
  from eligible e
  on conflict(account_id,season_year) do nothing;

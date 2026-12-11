@@ -42,7 +42,7 @@ export function ForgeChatInspectModal({row,onClose,reduceMotion=false}:{row:Live
       </View>
       {stats.length>0&&<View style={s.stats}>
        {stats.map(stat=><View key={stat.kind} style={s.stat} accessible accessibilityLabel={st(stat.label)+': '+stat.value}>
-        <StatIcon kind={stat.kind} size={16}/><Text style={s.value}>{stat.value}</Text>
+        <StatIcon kind={stat.kind} size={20}/><Text style={s.value}>{stat.value}</Text>
        </View>)}
       </View>}
      </View>
@@ -74,7 +74,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  meta:{fontSize:11,lineHeight:16,color:C.muted},
  stats:{alignItems:'flex-end',gap:3,flexShrink:0},
  stat:{flexDirection:'row',alignItems:'center',gap:4},
- value:{fontSize:13,lineHeight:18,fontWeight:'700',color:C.text,fontVariant:['tabular-nums']},
+ value:{fontSize:15,lineHeight:20,fontWeight:'700',color:C.text,fontVariant:['tabular-nums']},
  bonuses:{gap:6},
  bonus:{gap:3},bonusLine:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
  rollTrack:{height:4,borderRadius:2,backgroundColor:C.line,overflow:'hidden'},rollFill:{height:4,borderRadius:2},

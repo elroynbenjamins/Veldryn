@@ -76,7 +76,7 @@ assert.notDeepEqual(AWAKENING_CURVES.celestial.energy,AWAKENING_CURVES.draconic.
 assert(fx.includes('AWAKENING_CURVES[theme]')&&fx.includes('awakeningEnergy(clock,theme)'));
 for(const [name,theme] of [['CelestialSovereignPreview','celestial'],['DraconicDominionPreview','draconic']]){
  const s=read('components/profile/'+name+'.tsx');
- assert(s.includes("awakeningEnergy(clock,'"+theme+"')"));
+ assert(theme==='draconic'?s.includes('theme="draconic" primary={LUXE_GLOW}'):s.includes("awakeningEnergy(clock,'"+theme+"')"));
  assert.equal((s.match(/Animated.loop\(/g)||[]).length,1,'one ambient native clock per preview');
 }
 console.log('Distinct awakening envelopes, early signature, smooth closed loop and pet-independent effects passed.');

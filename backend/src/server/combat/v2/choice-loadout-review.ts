@@ -3,7 +3,7 @@
  * recheck ownership, inventory, entitlement and busy state under the same lock,
  * and persist an idempotency receipt. Do not mix with character-scoped v1 rows. */
 import {emptyCharacterBuildStateV2,planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
-import {BUILD_RULES_V2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
+import {BUILD_RULES_V2,completeUnlockedSkillSlotsV2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
 import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
 import {CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
 import {compileConstellationV2} from './stat-tree-constellation-authority';
@@ -72,16 +72,22 @@ export function initializeChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2,builds:Cha
  * confirmed edit persists revision one using the existing transaction. */
 export function defaultChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2):ChoiceLoadoutStateV2{
  if(ctx.allowedSlots.length!==1||ctx.allowedSlots[0]!==0||ctx.inheritedCombatGear===undefined)fail('default_slot_policy');
- const {classId,level}=ctx.verified;
- const spec=level>=BUILD_RULES_V2.specializationLevel?Object.values(ctx.catalog.specializationsById).find(s=>s.classId===classId):undefined;
- const activeSlots=level>=BUILD_RULES_V2.specializationLevel?BUILD_RULES_V2.activeSlots:BUILD_RULES_V2.earlyActiveSlots;
- const activeSkills=Object.values(ctx.catalog.skillsById).filter(s=>s.classId===classId&&s.unlockLevel<=level).sort((a,b)=>a.unlockLevel-b.unlockLevel).slice(0,activeSlots).map(s=>({skillId:s.id,variantId:s.defaultVariantId}));
- const selected:BuildSelectionV2={specializationId:spec?.id??null,equipment:{},activeSkills,talentRanks:{},signaturePassiveIds:[],capstoneId:null};
- if(activeSkills.length!==activeSlots||!validateBuildV2(ctx.verified,selected,ctx.catalog).valid)fail('default_selection_invalid');
+ const selected=completeUnlockedSkillSlotsV2<BuildSelectionV2>({specializationId:null,equipment:{},activeSkills:[],talentRanks:{},signaturePassiveIds:[],capstoneId:null},ctx.verified,ctx.catalog);
+ const validation=validateBuildV2(ctx.verified,selected,ctx.catalog);
+ if(selected.activeSkills.length!==validation.activeSkillSlots||!validation.valid)fail('default_selection_invalid');
  const builds:CharacterBuildStateV2={...emptyCharacterBuildStateV2(ctx.authenticatedCharacterId),selectedSlot:0,presets:[{name:'Combat',selected,savedAtRevision:0},null]};
  // The virtual seed has no write or combat effects, even when viewing a busy
  // character. Real mutations still run all normal busy/ownership checks.
  return initializeChoiceLoadoutsV2({...ctx,busyReason:undefined},builds);
+}
+/** Normalize only the production single-slot persisted selection, preserving
+ * gear, tree, revision, talents and variants. Read-only until a real edit. */
+export function completePersistedChoiceSkillsV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2):ChoiceLoadoutStateV2{
+ if(ctx.inheritedCombatGear===undefined||ctx.allowedSlots.length!==1||ctx.allowedSlots[0]!==0)return state;
+ const preset=state.builds.presets[0];
+ if(!preset)return state;
+ const selected=completeUnlockedSkillSlotsV2(preset.selected,ctx.verified,ctx.catalog);
+ return {...state,builds:{...state.builds,presets:[{...preset,selected},state.builds.presets[1]]}};
 }
 export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,request:ChoiceLoadoutMutationV2):ChoiceLoadoutStateV2{
  assertChoiceLoadoutStateV2(state,ctx);
@@ -92,13 +98,16 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  // The production single-slot build inherits the already equipped gear. Saving
  // its tree or skills is also selecting that build; commit both in one revision.
  // Do not change multi-slot preset semantics or legacy review/staging contexts.
+ const productionSlot=ctx.inheritedCombatGear!==undefined&&ctx.allowedSlots.length===1&&ctx.allowedSlots[0]===0&&slot===0;
+ const fullSkills=(selected:LoadoutSkillsV2)=>!productionSlot||selected.activeSkills.length===(ctx.verified.level>=BUILD_RULES_V2.specializationLevel?BUILD_RULES_V2.activeSlots:BUILD_RULES_V2.earlyActiveSlots);
  const activateSavedChoice=(builds:CharacterBuildStateV2):CharacterBuildStateV2=>
-  ctx.inheritedCombatGear!==undefined&&ctx.allowedSlots.length===1&&ctx.allowedSlots[0]===0&&slot===0
+  productionSlot
    ?{...builds,selectedSlot:0}:builds;
  if(request.action==='create'){
   // Public creation must never overwrite an occupied slot or its passive tree.
   if(state.builds.presets[slot]!==null||trees[slot]!==null)fail('slot_occupied');
   const selected=request.selected;
+  if(!fullSkills(selected))fail('create_validation');
   if(!checkLoadoutGearHandsV2(selected.equipment,ctx))fail('gear_hands');
   const planned=planBuildMutationV2(state.builds,ctx,{...request,action:'save'});
   if(!planned.ok)return fail('create_validation');
@@ -116,6 +125,7 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  if(request.action==='skills'){
   const preset=state.builds.presets[slot];if(!preset)return fail('empty_slot');
   const selected=parseLoadoutSkillsV2(request.selected);if(!selected)return fail('skills_invalid');
+  if(!fullSkills(selected))return fail('skills_validation');
   const planned=planBuildMutationV2(state.builds,ctx,{action:'save',slot,expectedRevision:request.expectedRevision,name:preset.name,selected:{...selected,equipment:{...preset.selected.equipment}}});
   if(!planned.ok)return fail('skills_validation');
   return Object.freeze({...state,builds:activateSavedChoice(planned.next)});

@@ -22,7 +22,7 @@ const deps={
  '../online/social':{VISIBLE_WORLD_CHANNELS:[{id:'english'}],worldMessages:()=>[]},
  '../core/world-chat-visibility':{visibleWorldChatIndex:()=>0},
  '../online/useChatFeed':{useChatFeed:()=>({value:feedRows,accountId:'test'})},
- '../online/useLiveForgeChat':{useLiveForgeChat:()=>({rows:[],hidden:false,toggle(){}})},
+ '../online/useLiveForgeChat':{useLiveForgeChat:()=>({rows:[],hidden:false,ready:true,toggle(){}})},
  '../core/live-forge-chat':{mergeLiveForgeChat:(history,live)=>[...history,...live]},
  '../core/item-rarity':{rarityNameColor:()=> '#fff',rarityMeta:()=>({label:'Epic'})},
  '../theme/theme':{typography:{caption:{}}},

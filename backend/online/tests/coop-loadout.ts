@@ -1,4 +1,4 @@
-import {projectPersistedNativeGemLoadoutV2} from '../native-gem-loadout-preview';
+import {projectPersistedNativeGemLoadoutV2,projectPersistedNativeGemStatsAndRatingV2} from '../native-gem-loadout-preview';
 import {legacyCharacterTotalXpAtLevel,rebasedCombatLevelFromLegacyLevel} from '../../../apps/mobile/src/core/progression';
 import {rebaseLegacyCombatLevel} from '../../src/server/coop/config';
 import {strict as assert} from 'node:assert';
@@ -308,3 +308,29 @@ assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeDuplicate,20)
 const nativeMissing=structuredClone(nativeSaved);
 nativeMissing.account.craftedGearInstances=[];
 assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeMissing,20),/equipped_copy_custody_conflict/);
+
+// Exercise the same shared effective-stat and CP functions used by live
+// read models, with an explicit QA-only input from verified saved sockets.
+const nativeStatRating=projectPersistedNativeGemStatsAndRatingV2('owner',nativeSaved,20);
+assert.equal(nativeStatRating.stats.attack,nativeStatRating.baseline.attack,'Fortitude must not directly increase Attack');
+assert.ok(Math.abs(nativeStatRating.stats.defense/nativeStatRating.baseline.defense-1.03)<1e-9);
+assert.ok(Math.abs(nativeStatRating.stats.ward-nativeStatRating.baseline.ward-.0132)<1e-9);
+assert.ok(nativeStatRating.combatPowerDelta>0);
+assert.equal(nativeStatRating.rating.rows.reduce((sum,row)=>sum+row.value,0),nativeStatRating.rating.total);
+assert.equal(nativeStatRating.releaseEnabled,false);
+assert.deepEqual(effectiveStats(nativeSaved,undefined,undefined,{}),effectiveStats(nativeSaved),'Empty preview preserves legacy stats');
+assert.throws(()=>effectiveStats(nativeSaved,undefined,undefined,{speed_pp:1}),/invalid_native_gem_stat_preview/);
+const nativeSwift=structuredClone(nativeSaved);
+nativeSwift.account.craftedGearInstances![0].enhancement.statGemId='gem:stat2_swift:g5';
+const swiftNoTree=projectPersistedNativeGemStatsAndRatingV2('owner',nativeSwift,20);
+const swiftWithTree=projectPersistedNativeGemStatsAndRatingV2('owner',nativeSwift,20,{hasteBps:2200});
+assert.ok(swiftNoTree.stats.haste>swiftNoTree.baseline.haste);
+assert.ok(swiftWithTree.stats.haste-swiftWithTree.baseline.haste<=.009000001);
+assert.ok(Math.abs((swiftWithTree.stats.evasion-swiftWithTree.baseline.evasion)-(swiftWithTree.stats.haste-swiftWithTree.baseline.haste)*.25)<1e-9);
+const nativePotent=structuredClone(nativeSaved);
+nativePotent.account.craftedGearInstances![0].enhancement.statGemId='gem:stat2_potent:g5';
+const potentRating=projectPersistedNativeGemStatsAndRatingV2('owner',nativePotent,20);
+assert.equal(potentRating.stats.attack,potentRating.baseline.attack);
+assert.equal(potentRating.stats.tenacity,potentRating.baseline.tenacity);
+assert.ok(Math.abs(potentRating.stats.abilityDamage-potentRating.baseline.abilityDamage-.0168)<1e-9);
+assert.ok(Math.abs(potentRating.stats.healingPower-potentRating.baseline.healingPower-.0168)<1e-9);

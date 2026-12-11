@@ -1,3 +1,6 @@
+import {effectiveStats} from '../../apps/mobile/src/core/game';
+import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
+import type {ConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {createHash} from 'node:crypto';
 import type {GameState,GearSlot,GearEnhancementState} from '../../apps/mobile/src/core/types';
 import {itemDef} from '../../apps/mobile/src/content/items';
@@ -72,4 +75,15 @@ export function projectPersistedNativeGemLoadoutV2(accountId:string,state:GameSt
  return {policy:NATIVE_GEM_LOADOUT_PREVIEW_V2,accountId,characterId:character.id,revision,digest,wornIds,statCopies,effectCopies,
   nativeStats:summarizeNativeStatSocketsV2(statCopies),nativeEffects:nativeEffectGemChannelsV2(effectCopies,wornIds).groups,
   mixedEffects:mixed,combatReady:false as const,cpApproved:false as const,releaseEnabled:false as const};
+}
+
+/** Candidate actual shared stat and CP calculation from fresh verified custody.
+ * Never publish as a live co-op loadout or use to settle combat. Conditional
+ * effect procs deliberately do not receive invented CP weights. */
+export function projectPersistedNativeGemStatsAndRatingV2(accountId:string,state:GameState,revision:number,confirmedTree?:ConfirmedTreeEffectsV2){
+ const projection=projectPersistedNativeGemLoadoutV2(accountId,state,revision);
+ const baseline=effectiveStats(state,confirmedTree),stats=effectiveStats(state,confirmedTree,undefined,projection.nativeStats);
+ const baselineRating=combatPowerRating(state,confirmedTree),rating=combatPowerRating(state,confirmedTree,projection.nativeStats);
+ return {projection,baseline,stats,baselineRating,rating,combatPowerDelta:rating.total-baselineRating.total,
+  combatReady:false as const,cpApproved:false as const,releaseEnabled:false as const};
 }

@@ -41,7 +41,7 @@ const ONLINE_COMPILER_SHIMS=new Map([
  ['../src/server/combat/v2/skill-effects','legacy-blocked-skill-compiler'],
 ]);
 const ONLINE_COMPILER_NEUTRAL=new Map([
- ['legacy-blocked-skill-validation',`export function validateBuildV2(){ ${DISABLED} }`],
+ ['legacy-blocked-skill-validation',`export function validateBuildV2(){ ${DISABLED} } export function completeUnlockedSkillSlotsV2(){ ${DISABLED} }`],
  ['legacy-blocked-skill-catalog',`export const CLASS_NAMES_V2=Object.freeze({}); export function serverBuildCatalogV2(){ ${DISABLED} }`],
  ['legacy-blocked-skill-compiler',`export function compileServerSkillBuildV2(){ ${DISABLED} }`],
 ]);

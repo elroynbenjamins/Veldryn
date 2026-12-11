@@ -24,10 +24,10 @@ export function ProfileFavoriteHighlights({favoriteSkillId,favoriteSkillDetail,f
  const skillArt=skillIcon(favoriteSkillId??undefined);
  return <View style={s.row}>
   <View style={s.card}>
-   <View style={s.cardHead}>{skillArt?<View style={s.iconShell}><Image source={skillArt} resizeMode="contain" style={s.skillIcon}/></View>:<View style={s.iconShell}><Text style={s.fallback}>◆</Text></View>}<View style={s.flex}><Text style={s.eyebrow}>{profileT(language,"FAVORITE SKILL")}</Text><Text style={s.value}>{profileText(language,label(favoriteSkillId??undefined))}</Text><Text style={s.meta}>{favoriteSkillDetail??(favoriteSkillId?'Showcased by player':'No favorite selected')}</Text></View></View>
+   <View style={s.cardHead}>{skillArt?<View style={s.iconShell}><Image source={skillArt} resizeMode="contain" style={s.skillIcon}/></View>:<View style={s.iconShell}><Text style={s.fallback}>◆</Text></View>}<View style={s.flex}><Text style={s.eyebrow}>{profileT(language,"Favorite skill")}</Text><Text style={s.value}>{profileText(language,label(favoriteSkillId??undefined))}</Text><Text style={s.meta}>{favoriteSkillDetail??(favoriteSkillId?'Showcased by player':'No favorite selected')}</Text></View></View>
   </View>
   <View style={[s.card,companion?.rarity==='prestige'&&s.prestigeCard,companion?.rarity==='elite'&&s.eliteCard,companion?.rarity==='rare'&&s.rareCard]}>
-   <View style={s.cardHead}>{companionArt?<View style={s.companionShell}><Image source={companionArt} resizeMode="contain" style={s.companionArt}/></View>:<View style={s.iconShell}><Text style={s.fallback}>◇</Text></View>}<View style={s.flex}><Text style={s.eyebrow}>{profileT(language,"FAVORITE COMPANION")}</Text><Text style={s.value}>{companion?.name??profileT(language,"Not selected")}</Text><View style={s.metaRow}><Text style={s.meta}>{companion?profileText(language,label(companion.role)):profileT(language,"Choose a companion")}</Text>{companion?<View style={[s.rarity,companion.rarity==='prestige'&&s.rarityPrestige,companion.rarity==='elite'&&s.rarityElite,companion.rarity==='rare'&&s.rarityRare]}><Text style={[s.rarityText,companion.rarity==='prestige'&&s.rarityTextPrestige,companion.rarity==='elite'&&s.rarityTextElite,companion.rarity==='rare'&&s.rarityTextRare]}>{profileText(language,companion.rarity).toUpperCase()}</Text></View>:null}</View></View></View>
+   <View style={s.cardHead}>{companionArt?<View style={s.companionShell}><Image source={companionArt} resizeMode="contain" style={s.companionArt}/></View>:<View style={s.iconShell}><Text style={s.fallback}>◇</Text></View>}<View style={s.flex}><Text style={s.eyebrow}>{profileT(language,"Favorite companion")}</Text><Text style={s.value}>{companion?.name??profileT(language,"Not selected")}</Text><View style={s.metaRow}><Text style={s.meta}>{companion?profileText(language,label(companion.role)):profileT(language,"Choose a companion")}</Text>{companion?<View style={[s.rarity,companion.rarity==='prestige'&&s.rarityPrestige,companion.rarity==='elite'&&s.rarityElite,companion.rarity==='rare'&&s.rarityRare]}><Text style={[s.rarityText,companion.rarity==='prestige'&&s.rarityTextPrestige,companion.rarity==='elite'&&s.rarityTextElite,companion.rarity==='rare'&&s.rarityTextRare]}>{profileText(language,companion.rarity).toUpperCase()}</Text></View>:null}</View></View></View>
   </View>
  </View>;
 }
@@ -45,7 +45,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C),elite
  companionShell:{width:38,height:38,alignItems:'center',justifyContent:'center'},
  companionArt:{width:38,height:38},
  fallback:{fontSize:16,color:C.accent,fontWeight:'900'},
- eyebrow:{fontSize:7.5,color:C.muted,fontWeight:'900',letterSpacing:.65},
+ eyebrow:{fontSize:7.5,color:C.muted,fontWeight:'800',letterSpacing:.15},
  value:{...typography.bodyStrong,color:C.text,marginTop:1},
  metaRow:{flexWrap:'wrap',flexDirection:'row',alignItems:'center',gap:4,marginTop:1},
  meta:{flex:1,minWidth:0,fontSize:8.5,lineHeight:11,color:C.info},

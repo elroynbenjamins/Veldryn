@@ -2,6 +2,7 @@ import {SUPPORTED_LANGUAGES,type Language} from './languages';
 
 /** Localized account identity / hero-showcase copy in en,de,es,nl,it,fr,ru,tr order. */
 const COPY={
+  "Character showcases": ["Character showcases","Heldenprofile","Perfiles de héroes","Heldenprofielen","Profili degli eroi","Profils des héros","Профили героев","Kahraman profilleri"],
  'ACCOUNT SOCIAL NAME':[
   'ACCOUNT SOCIAL NAME','SOZIALER KONTONAME','NOMBRE SOCIAL DE CUENTA','SOCIALE ACCOUNTNAAM',
   'NOME SOCIAL ACCOUNT','NOM SOCIAL DU COMPTE','ИМЯ АККАУНТА','HESAP GÖRÜNÜR ADI'],

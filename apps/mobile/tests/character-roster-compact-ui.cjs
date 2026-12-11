@@ -18,8 +18,8 @@ test('compact roster clearly separates selected character and active work',()=>{
  assert.match(roster,/accountDuration\(language,\(now-activity\.startedAtMs\)\/1000\)/);
 });
 
-test('slot progress and create availability use authoritative 800/3-role rules',()=>{
- assert.match(rules,/CHARACTER_SLOT_THRESHOLDS=\[0,250,800\]/);
+test('slot progress and create availability use authoritative 650/3-role rules',()=>{
+ assert.match(rules,/CHARACTER_SLOT_THRESHOLDS=\[0,250,650\]/);
  assert.match(roster,/const nextThreshold=slots<MAX_NEW_ACCOUNT_CHARACTERS\?CHARACTER_SLOT_THRESHOLDS\[slots\]:undefined/);
  assert.match(roster,/entries\.length<MAX_NEW_ACCOUNT_CHARACTERS&&entries\.length<slots/);
  assert.match(roster,/const visibleSlots=legacy\?slots:Math\.min\(slots,MAX_NEW_ACCOUNT_CHARACTERS\)/);
@@ -80,7 +80,7 @@ test('roster keeps server-confirmed selection, shows pending switch and prevents
   '../online/gameplay':{serverGameplayEnabled:true},'../online/supabase':{supabase:client},
   '../content/classes':{CLASSES:[]},'../core/account-actions':{characterDeleteBlockReason:()=>undefined,characterDeleteConfirmation:()=>''},
   '../core/activity-target-label':{activityTargetLabel:()=>''},
-  '../core/account-roster':{accountSkillLevel:()=>800,CHARACTER_SLOT_THRESHOLDS:[0,250,800],MAX_NEW_ACCOUNT_CHARACTERS:3,occupiedCharacterRoles:()=>[],unlockedCharacterSlots:()=>3},
+  '../core/account-roster':{accountSkillLevel:()=>650,CHARACTER_SLOT_THRESHOLDS:[0,250,650],MAX_NEW_ACCOUNT_CHARACTERS:3,occupiedCharacterRoles:()=>[],unlockedCharacterSlots:()=>3},
   '../core/equipment-crafting-queue':{equipmentCraftingQueue:()=>[]},
   '../theme/theme':{spacing:{},typography:{},equipmentTheme:()=>({})},'../theme/gameplay-identity-v2':{gameplayAccentV2:()=>'#83d0cd'},'../ui/label-case':{labelCaseV2:text=>text},'../theme/ThemeContext':{useGameTheme:()=>({})},
  };

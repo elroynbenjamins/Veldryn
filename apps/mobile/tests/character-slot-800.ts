@@ -24,20 +24,20 @@ function twoCharacters(){
  const first=reach(createCharacter(newGame(1000),'IRONWARDEN','First'),250);
  return createAccountCharacter(first,'DAWNKEEPER','Second','female',1000);
 }
-test('third-character gate uses 800 combined skill levels, with second still at 250',()=>{
- equal(CHARACTER_SLOT_THRESHOLDS,[0,250,800],'slot thresholds');
+test('third-character gate uses 650 combined skill levels, with second still at 250',()=>{
+ equal(CHARACTER_SLOT_THRESHOLDS,[0,250,650],'slot thresholds');
  const second=twoCharacters();
- const below=reach(second,799);
- equal(unlockedCharacterSlots(below),2,'799 locked');
- equal(characterCreationError(below)?.includes('800'),true,'800 requirement communicated');
- throws(()=>createAccountCharacter(below,'HEXWEAVER','Third','male',1000),'799 cannot create third');
- const ready=reach(second,800);
- equal(unlockedCharacterSlots(ready),3,'800 unlocked');
- equal(characterCreationError(ready),undefined,'no unlock error at 800');
+ const below=reach(second,649);
+ equal(unlockedCharacterSlots(below),2,'649 locked');
+ equal(characterCreationError(below)?.includes('650'),true,'650 requirement communicated');
+ throws(()=>createAccountCharacter(below,'HEXWEAVER','Third','male',1000),'649 cannot create third');
+ const ready=reach(second,650);
+ equal(unlockedCharacterSlots(ready),3,'650 unlocked');
+ equal(characterCreationError(ready),undefined,'no unlock error at 650');
  equal(createAccountCharacter(ready,'HEXWEAVER','Third','male',1000).otherCharacters?.length,2,'third recruited');
 });
 test('third slot is permanently earned and previous third slot watermarks remain valid',()=>{
- const earned=recordAccountProgress(reach(twoCharacters(),800));
+ const earned=recordAccountProgress(reach(twoCharacters(),650));
  equal(earned.account.unlockedCharacterSlots,3,'watermark saved');
  const older=reach(twoCharacters(),550);
  older.account.unlockedCharacterSlots=3; // previously-earned slot from the old requirement

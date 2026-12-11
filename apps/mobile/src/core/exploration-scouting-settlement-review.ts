@@ -20,8 +20,8 @@ import {companionExpeditionProvisionPolicy} from './companion-provisions';
 type Quote=Extract<ReturnType<typeof scoutingMissionQuote>,{ok:true}>;
 type Wallet={gold:number;materials:Record<string,number>};
 type CampReceipt=ScoutCampAssignment&{requestId:string;quote:Quote;food:readonly CompanionStaminaFoodSelection[];earnExplorationXp:boolean;startedAt:number;frozen:FrozenScoutReward};
-type SpecialReceipt=ScoutCampAssignment&{requestId:string;startedAt:number;food:readonly CompanionStaminaFoodSelection[];goldCost:number;materialRewards:readonly {itemId:string;quantity:number}[];landmarkId:string;policy:'special-scout-v1'};
-type SpecialClaim={requestId:string;characterId:string;materials:readonly {itemId:string;quantity:number}[];landmark:LandmarkEvidence};
+type SpecialReceipt=ScoutCampAssignment&{requestId:string;startedAt:number;food:readonly CompanionStaminaFoodSelection[];goldCost:number;materialRewards:readonly {itemId:string;quantity:number}[];landmarkId:string;bonusExplorationXp?:number;policy:'special-scout-v1'|'special-scout-v2'};
+type SpecialClaim={requestId:string;characterId:string;materials:readonly {itemId:string;quantity:number}[];explorationXpAwarded?:number;landmark:LandmarkEvidence};
 type Claim={requestId:string;characterId:string;xp:number;discoveryId:string|null;kind:'training'|'camp';companionReward?:CompanionAssignmentReward;grade?:FrozenScoutReward['grade']};
 export type ScoutLedger={specialMissions?:SpecialReceipt[];specialClaims?:SpecialClaim[];account:AccountExploration;characters:Record<string,ScoutState>;wallets:Record<string,Wallet>;authority:ScoutAuthority;pensLevel:number;training:ScoutReceipt[];camps:CampReceipt[];claims:Claim[];essence:number;companionXp:Record<string,number>;bondXp:Record<string,number>;bondstones?:number;bondstoneWeek?:ScoutBondstoneWeek;companionOverflow?:CompanionOverflowState;companionMasteryXp?:number;housingTiers?:GameState['account']['companionHousingTiers'];bondHallLevel?:number;companionUnlockProgress?:Record<string,number>};
 const fail=(s:string):never=>{throw Error(s)};
@@ -96,7 +96,7 @@ export function dispatchSpecialScoutingReview(l:ScoutLedger,accountId:string,cha
  for(const [id,n] of Object.entries(cost.materialCosts))materials[id]=add(materials[id]??0,-n);
  const duration=Math.max(60000,Math.round(m.minutes*60000*(1-(COMPANION_EXPEDITION_PEN_DURATION_REDUCTION[l.pensLevel]??0))/(explorationScoutingSpeedMultiplier(state.explorationLevel)*(1+scoutingTeamBonus(route,ids,auth(l))))));
  const endsAt=add(now,duration);
- const r:SpecialReceipt={accountId,characterId,assignmentId:request.requestId,requestId:request.requestId,missionId:m.id,companionIds:[...ids],startedAt:now,endsAt,status:'active',explorationXp:0,food:structuredClone(request.food),goldCost:m.gold,materialRewards:structuredClone(m.materials),landmarkId:m.landmark.id,policy:'special-scout-v1'};
+ const r:SpecialReceipt={accountId,characterId,assignmentId:request.requestId,requestId:request.requestId,missionId:m.id,companionIds:[...ids],startedAt:now,endsAt,status:'active',explorationXp:0,food:structuredClone(request.food),goldCost:m.gold,materialRewards:structuredClone(m.materials),landmarkId:m.landmark.id,bonusExplorationXp:m.bonusExplorationXp,policy:'special-scout-v2'};
  return {ledger:{...l,wallets:{...l.wallets,[characterId]:{gold:add(wallet.gold,-cost.goldCost),materials}},specialMissions:[...rows,r]},receipt:structuredClone(r)};
 }
 export function claimSpecialScoutingReview(l:ScoutLedger,accountId:string,characterId:string,requestId:string,now:number){
@@ -106,13 +106,15 @@ export function claimSpecialScoutingReview(l:ScoutLedger,accountId:string,charac
  if(!r||r.accountId!==accountId||r.characterId!==characterId)return fail('owner_mismatch');
  const prior=(l.specialClaims??[]).find(x=>x.requestId===requestId);
  if(prior)return {ledger:l,claim:structuredClone(prior)};
- if(r.status!=='active'||now<r.endsAt||r.policy!=='special-scout-v1')return fail('not_ready');
+ if(r.status!=='active'||now<r.endsAt||!['special-scout-v1','special-scout-v2'].includes(r.policy))return fail('not_ready');
  const wallet=l.wallets[characterId];if(!wallet)return fail('wallet_missing');
  const materials={...wallet.materials};
  for(const reward of r.materialRewards)materials[reward.itemId]=add(materials[reward.itemId]??0,reward.quantity);
  const landmark:LandmarkEvidence={accountId,characterId,missionId:r.missionId,landmarkId:r.landmarkId,completionId:r.requestId,settled:true,discovered:true};
- const claim:SpecialClaim={requestId,characterId,materials:structuredClone(r.materialRewards),landmark};
- return {ledger:{...l,wallets:{...l.wallets,[characterId]:{gold:wallet.gold,materials}},specialMissions:(l.specialMissions??[]).map(x=>x===r?{...x,status:'claimed' as const}:x),specialClaims:[...(l.specialClaims??[]),claim]},claim:structuredClone(claim)};
+ // One-time landmark XP is independent of the repeatable training slot. Old receipts keep their original terms.
+ const credit=creditAccountExploration(l.account,r.policy==='special-scout-v2'?r.bonusExplorationXp!:0);
+ const claim:SpecialClaim={requestId,characterId,materials:structuredClone(r.materialRewards),landmark,explorationXpAwarded:credit.awarded};
+ return {ledger:{...l,account:credit.account,wallets:{...l.wallets,[characterId]:{gold:wallet.gold,materials}},specialMissions:(l.specialMissions??[]).map(x=>x===r?{...x,status:'claimed' as const}:x),specialClaims:[...(l.specialClaims??[]),claim]},claim:structuredClone(claim)};
 }
 export function claimScoutingReview(l:ScoutLedger,accountId:string,characterId:string,requestId:string,now:number){
  const state=owned(l,accountId,characterId);
@@ -168,7 +170,7 @@ export function scoutingReportsReview(l:ScoutLedger,accountId:string,characterId
   return {id:r.requestId,source:'special' as const,characterId:r.characterId,otherCharacter:r.characterId!==characterId,status:r.status,
    claimable:r.status==='active'&&r.characterId===characterId&&now>=r.endsAt,remainingMs:r.status==='active'?Math.max(0,r.endsAt-now):0,
    missionId:r.missionId,name:mission?.name??r.missionId,companionIds:[...r.companionIds],
-   materials:structuredClone(r.materialRewards),landmarkName:r.status==='claimed'&&claim?.landmark.discovered?mission?.landmark.name:undefined};
+   materials:structuredClone(r.materialRewards),bonusExplorationXp:r.bonusExplorationXp??0,landmarkName:r.status==='claimed'&&claim?.landmark.discovered?mission?.landmark.name:undefined};
  });
  return {training,camps,special,legacy,all:[...training,...camps,...special,...legacy]};
 }

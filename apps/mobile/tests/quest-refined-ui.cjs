@@ -86,6 +86,10 @@ assert.equal(lessonSyntax.filter(d=>d.category===ts.DiagnosticCategory.Error).le
 assert.ok(screen.includes('<JournalSkillPathsPanel state={state} onNavigate={onNavigate}/>'),'Training lives alongside the canonical story journal');
 assert.ok(lessonPanel.includes('accessibilityRole="button"')&&lessonPanel.includes('minHeight:44'),'Training cards and browse control have accessible touch targets');
 assert.ok(lessonPanel.includes('journalSkillLessonProgress(state)')&&lessonModel.includes('status:practiceComplete?'),'Milestones follow the live skill state');
+for(const skill of ['mining','woodcutting','fishing','herbalism','exploration','smithing','cooking','tailoring','alchemy','faith','enchanting'])assert.ok(lessonPanel.includes(skill+':{first:'),'Illustrated training path: '+skill);
+assert.ok(lessonPanel.includes('<ItemArtwork itemId={art.id}')&&lessonPanel.includes('companionArtSource(companionId)')&&lessonPanel.includes('art.links.map'),'Journal uses canonical item, companion and connection artwork');
+assert.ok(lessonModel.includes('Send a companion on an Exploration mission')&&lessonModel.includes('Reach Exploration level 5 through companion missions.'),'Exploration describes companion-led missions');
+assert.ok(screen.includes('<QuestReward gold={nextChapter.rewardGold} itemId={nextChapter.rewardItemId}'),'Featured story quest previews actual reward artwork');
 assert.ok(app.includes("destination.skillId==='faith'?'faith'")&&app.includes("?'gathering':'crafting'"),'Quest deep links route to the correct skill mode');
 
 assert.ok(screen.includes("state.character?.personalSeasonal?.claimIds??state.account.seasonalContractClaimIds??[]"),

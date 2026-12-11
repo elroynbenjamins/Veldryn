@@ -1,3 +1,4 @@
+import {scoutingCompanionXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 /** Hidden adapter around the existing companion reward engine.
  * Trusted secret seed and owned roster are supplied at reservation, never by a player.
  * No live dispatch, storage or reward grants. */
@@ -20,7 +21,10 @@ export function freezeScoutCompanionReward(input:{missionId:string;assignmentId:
  // eligibility at reservation against a frozen roster. Do not expose the seed
  // or random results before completion; cap rare reward at actual claim week.
  const result=claimCompanionAssignment({assignment,owned:input.owned,serverNowMs:input.endsAt,bondstonesClaimedThisWeek:0});
- return {missionId:m.id,missionVersion:m.missionVersion,companionIds:[...input.companionIds],grade:result.assignment.performanceGrade!,reward:structuredClone(result.reward)};
+ const reward=structuredClone(result.reward);
+ reward.companionXp=scoutingCompanionXp(reward.companionXp);
+ if(reward.companionXpById)reward.companionXpById=Object.fromEntries(Object.entries(reward.companionXpById).map(([id,xp])=>[id,scoutingCompanionXp(xp)]));
+ return {missionId:m.id,missionVersion:m.missionVersion,companionIds:[...input.companionIds],grade:result.assignment.performanceGrade!,reward};
 }
 // 2.0: two guaranteed Bondstones per account/week through qualifying scouting,
 // plus at most one bonus from the original rare roll. Legacy assignments retain

@@ -31,12 +31,10 @@ export function scoutingOnlineTutorial(snapshot:ScoutingSnapshotProjection,accou
   return {phase:'wait',title:'Your scout is exploring',body:'You can gather, craft or hunt while the scout is away.',label,assignmentId:training.assignmentId,remainingSeconds:Math.ceil((ends-nowMs)/1000)} as const;
  }
  if(!starterQuestActive)return undefined;
- if(snapshot.character.discoveredRouteIds.includes('SCOUT_IRONWOOD'))return {phase:'story',title:'Ironwood trail mapped',body:'Check your story objective in the Journal. Travel and combat access still have separate requirements.',label:'Asterfall Journal'} as const;
+ if(snapshot.character.discoveredRouteIds.some(id=>id==='SCOUT_GREENFIELDS'||id==='SCOUT_IRONWOOD'))return {phase:'story',title:'First exploration complete',body:'Check your story objective in the Journal. Further discoveries, travel and combat access are separate.',label:'Asterfall Journal'} as const;
  const state:ScoutState={accountId,characterId,explorationLevel:snapshot.account.level,explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.retainedPrerequisiteRouteIds??[]};
- const starter=SCOUT_ROUTES.filter(r=>['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD'].includes(r.legacyId));
+ const starter=SCOUT_ROUTES.filter(r=>r.legacyId==='SCOUT_GREENFIELDS');
  const next=starter.find(r=>scoutingAvailability(state,r,'route')==='available');
  if(next)return {phase:'route',title:'Map your next route',body:'Choose an available companion. First-time route mapping is guaranteed and no food is needed.',label:next.name,routeId:next.id} as const;
- const practice=starter.filter(r=>scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>b.xp/b.seconds-a.xp/a.seconds)[0];
- if(practice)return {phase:'practice',title:'Train Exploration',body:'Repeat a mapped route with an available companion. Five-minute practice earns XP towards the next route requirement.',label:practice.name,routeId:practice.id} as const;
  return {phase:'unavailable',title:'Refresh Exploration',body:'Your next route could not be verified. No progress has been changed.',label:'Routes'} as const;
 }

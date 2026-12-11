@@ -76,7 +76,7 @@ assert.notDeepEqual(AWAKENING_CURVES.celestial.energy,AWAKENING_CURVES.draconic.
 assert(fx.includes('AWAKENING_CURVES[theme]')&&fx.includes('awakeningEnergy(clock,theme)'));
 for(const [name,theme] of [['CelestialSovereignPreview','celestial'],['DraconicDominionPreview','draconic']]){
  const s=read('components/profile/'+name+'.tsx');
- assert(s.includes("awakeningEnergy(clock,'"+theme+"')"));
+ assert(theme==='draconic'?s.includes('theme="draconic" primary={LUXE_GLOW}'):s.includes("awakeningEnergy(clock,'"+theme+"')"));
  assert.equal((s.match(/Animated.loop\(/g)||[]).length,1,'one ambient native clock per preview');
 }
 console.log('Distinct awakening envelopes, early signature, smooth closed loop and pet-independent effects passed.');
@@ -223,3 +223,123 @@ for(const t of heat){
 assert(heat[0].opacity.indexOf(Math.max(...heat[0].opacity))<heat[2].opacity.indexOf(Math.max(...heat[2].opacity)));
 assert(fx.includes('draconicHeatTrack(i)'));
 console.log('PASS: staggered molten channels on the existing clock');
+
+// The production render layer doubles the authored budget without altering the validated base geometry or clock.
+const density={exports:{}};
+new Function('exports','module',ts.transpileModule(read('core/profile-effect-density.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(density.exports,density);
+const {doubleProfileRailTracks,doubleProfilePoints,doubleProfilePaths,doubleProfileKeyframeSprites,ACTIVE_LUXE_COLLECTION_IDS,isActiveLuxeCollection,profileDensityUpgradeEnabled}=density.exports;
+assert.deepEqual(ACTIVE_LUXE_COLLECTION_IDS,['ascendant-draconic-dominion','ascendant-paradox-eternal','ascendant-sakura-enchantment','ascendant-stormforged-sovereign']);
+assert(ACTIVE_LUXE_COLLECTION_IDS.every(isActiveLuxeCollection));
+for(const id of ['ascendant-celestial-sovereign','ascendant-abyssal-majesty'])assert(!isActiveLuxeCollection(id));
+assert(!profileDensityUpgradeEnabled('celestial')&&!profileDensityUpgradeEnabled('abyssal'));
+assert(profileDensityUpgradeEnabled('draconic')&&profileDensityUpgradeEnabled('paradox')&&profileDensityUpgradeEnabled('frostbound'));
+for(const points of Object.values(FX_POINTS)){
+ const dense=doubleProfilePoints(points);
+ assert.equal(dense.length,points.length*2);
+ assert.deepEqual(dense.slice(0,points.length),points);
+ assert(dense.every(([x,y])=>x>=0&&x<=340&&y>=0&&y<=205));
+}
+for(const build of [celestialBorderTracks,draconicBorderTracks]){
+ for(const [w,h] of [[240,150],[340,205],[480,289]]){
+  for(const showcase of [false,true]){
+   const base=build(w,h,showcase),dense=doubleProfileRailTracks(base,w,h);
+   assert.equal(dense.length,base.length*2);
+   assert.equal(new Set(dense.map(t=>t.key)).size,dense.length);
+   for(const [i,t] of dense.entries()){
+    if(i>=base.length)assert(t.size<base[i-base.length].size);
+    for(const seq of [t.x,t.y,t.opacity]){assert.equal(seq[0],seq.at(-1));assert(seq.every(Number.isFinite));}
+    for(let n=0;n<t.x.length;n++){
+     const r=t.size/2;
+     assert(t.x[n]-r>=-1e-6&&t.x[n]+r<=w+1e-6&&t.y[n]-r>=-1e-6&&t.y[n]+r<=h+1e-6);
+     assert(t.opacity[n]>=0&&t.opacity[n]<=1);
+    }
+   }
+  }
+ }
+}
+const samplePath=[[20,20],[30,25],[40,20],[20,20]],densePaths=doubleProfilePaths([samplePath]);
+assert.equal(densePaths.length,2);assert.notDeepEqual(densePaths[1],samplePath);
+assert.deepEqual(densePaths[1][0],densePaths[1].at(-1));
+const sampleFrames=samplePath.map(([x,y])=>({x,y,opacity:.6,scale:1}));
+const samples=[{kind:'petal',radius:4,frames:sampleFrames},{kind:'haze',radius:8,frames:sampleFrames},{kind:'light',radius:5,frames:sampleFrames}];
+const denseFrames=doubleProfileKeyframeSprites(samples,340,205);
+assert.equal(denseFrames.length,4,'double small particles, not full-scene haze and light layers');
+assert.equal(denseFrames[3].kind,'petal');
+assert.deepEqual(denseFrames[3].frames[0],denseFrames[3].frames.at(-1));
+assert(denseFrames[3].frames.every(f=>f.opacity<.6));
+for(const file of ['DraconicBorderLight','ParadoxBorderLight'])assert(read('components/profile/'+file+'.tsx').includes('doubleProfileRailTracks('));
+for(const file of ['CelestialBorderLight','AbyssalBorderLight'])assert(!read('components/profile/'+file+'.tsx').includes('doubleProfileRailTracks('));
+assert(read('components/profile/NextPremiumShowcaseReview.tsx').includes('doubleProfileKeyframeSprites('));
+assert(fx.includes("theme==='draconic'?doubleProfilePoints(FX_POINTS.draconic):FX_POINTS.celestial"));
+console.log('PASS: doubled premium effect density, closed loops, stable originals, and no duplicate full-scene layers');
+
+const lighting={exports:{}};
+new Function('exports','module',ts.transpileModule(read('core/luxe-signature-lighting.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(lighting.exports,lighting);
+const {LUXE_LIGHTING_PHASE,luxeSignatureLightingTracks,luxeLightingFrameFits}=lighting.exports;
+let lightingChecks=0;
+const themes=['draconic','paradox','sakura','stormforged'];
+const signatures=themes.map(theme=>{
+ const tracks=luxeSignatureLightingTracks(theme);
+ assert.equal(tracks.length,2,'two local lighting accents, no new ambient emitters');
+ assert.equal(new Set(tracks.map(track=>track.key)).size,2);
+ for(const track of tracks){
+  const frames=track.frames;
+  assert.equal(frames.length,LUXE_LIGHTING_PHASE.length);
+  assert.deepEqual(frames[0],frames.at(-1));
+  assert.equal(frames[0].opacity,0);
+  assert(frames.slice(0,13).some(f=>f.opacity>.08),'visible opening cue');
+  assert(Math.max(...frames.map(f=>f.opacity))>.45,'visible localized signature');
+  for(let i=1;i<frames.length;i++)for(let j=0;j<=10;j++){
+   const a=frames[i-1],b=frames[i],t=j/10;
+   const f=Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+(b[k]-a[k])*t]));
+   assert(luxeLightingFrameFits(track,f),theme+' '+track.key+' must avoid identity and CP');
+   assert(f.opacity>=0&&f.opacity<=.72&&f.scaleX>0&&f.scaleY>0);
+   lightingChecks++;
+  }
+ }
+ return tracks.map(t=>t.frames.map(f=>f.opacity));
+});
+assert.equal(new Set(signatures.map(v=>JSON.stringify(v))).size,themes.length,'four distinct lighting envelopes');
+const {draconicEmberTrack}=mod.exports;
+for(let i=0;i<16;i++){
+ const track=draconicEmberTrack(i,i>=8,24);
+ assert.equal(track.phase.length,97);
+ assert.deepEqual(track.samples[0],track.samples.at(-1));
+ assert(track.samples.every(f=>f.y>=-24-1e-9&&f.y<=0&&f.opacity>=0&&f.opacity<=(i>=8?.55:.82)+1e-9));
+ for(let j=1;j<track.samples.length;j++){
+  const a=track.samples[j-1],b=track.samples[j];
+  if(b.y>a.y+1e-9)assert(Math.max(a.opacity,b.opacity)<.02,'ember returns only while nearly invisible');
+ }
+}
+const lightComponent=read('components/profile/LuxeSignatureLighting.tsx');
+assert(lightComponent.includes('pointerEvents="none"')&&!lightComponent.includes('Animated.loop('));
+for(const file of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('components/profile/'+file+'.tsx').includes('<LuxeSignatureLighting'));
+for(const file of ['CelestialSovereignPreview','AbyssalMajestyPreview'])assert(!read('components/profile/'+file+'.tsx').includes('<LuxeSignatureLighting'));
+console.log('PASS: '+lightingChecks+' interpolated local-light frames, 16 rising ember tracks, four retained showcases only');
+
+const paradoxLayoutMod={exports:{}};
+new Function('exports','module',ts.transpileModule(read('core/paradox-showcase-layout.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(paradoxLayoutMod.exports,paradoxLayoutMod);
+const paradoxRailMod={exports:{}};
+new Function('exports','module','require',ts.transpileModule(read('core/paradox-border-motion.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(paradoxRailMod.exports,paradoxRailMod,id=>id==='./profile-frame-layout'?layoutMod.exports:id==='./paradox-showcase-layout'?paradoxLayoutMod.exports:require(id));
+let denseRailChecks=0;
+for(const [theme,build] of [['draconic',draconicBorderTracks],['paradox',paradoxRailMod.exports.paradoxBorderTracks]]){
+ for(const [w,h] of [[44,32],[64,64],[104,72],[160,90],[240,150],[320,193],[340,205],[480,289],[360,120],[180,240],[480,205]])for(const showcase of [false,true]){
+  const k=Math.min(showcase?1.42:1,w/340,h/205),q=Math.min(1,w/300,h/205);
+  const side=showcase?28*k:18*q,rail=showcase?(theme==='paradox'?34:32)*k:24*q;
+  const base=build(w,h,showcase,true),dense=doubleProfileRailTracks(base,w,h);
+  assert.equal(dense.length,showcase?16:12);
+  for(const t of dense)for(let i=1;i<t.x.length;i++)for(let j=0;j<=4;j++){
+   const p=j/4,x=t.x[i-1]+p*(t.x[i]-t.x[i-1]),y=t.y[i-1]+p*(t.y[i]-t.y[i-1]),r=t.size/2;
+   assert(x-r>=-1e-6&&x+r<=w+1e-6&&y-r>=-1e-6&&y+r<=h+1e-6,'expanded rail stays inside card');
+   assert(x+r<=side+1e-6||x-r>=w-side-1e-6||y+r<=rail+1e-6||y-r>=h-rail-1e-6,theme+' expanded rail stays outside identity');
+   denseRailChecks++;
+  }
+ }
+}
+const {constantProfileChannel}=density.exports;
+assert.equal(constantProfileChannel([0,0,0]),0);
+assert.equal(constantProfileChannel(['0deg','0deg']),'0deg');
+assert.equal(constantProfileChannel([0,1,0]),undefined);
+assert.equal(constantProfileChannel([]),undefined);
+assert(lightComponent.includes('constantProfileChannel(outputRange)??clock.interpolate'));
+console.log('PASS: '+denseRailChecks+' expanded Draconic/Paradox rail intervals and constant-channel optimization');

@@ -16,7 +16,7 @@ for(let i=0;i<questIds.length;i++)check(`${questIds[i]} complete means claim, no
 check('gathering follows first quest claim',()=>assert.equal(step(at(1))?.id,'first_skill'));
 check('running guided gathering explains skill XP collection',()=>{const s=at(1);s.activity={kind:'fishing',targetId:'MEADOW_PERCH_POOL'};assert.equal(step(s)?.id,'first_skill_collect')});
 check('processing is not a gathering tutorial objective',()=>{const s=at(1);s.activity={kind:'processing',targetId:'SMELT_COPPER_INGOT'};assert.equal(step(s)?.id,'first_skill')});
-check('level 6 teaches wood, fish and cooking preparation before the trail unlocks',()=>{assert.equal(step(at(2,6))?.id,'ironwood_prepare');assert.equal(step(at(2,6))?.destination,'Skills');assert.ok(step(at(2,6))?.hint.includes('Combat rewards'))});
+check('level 5 teaches wood, fish and cooking preparation before the trail unlocks',()=>{assert.equal(step(at(2,5))?.id,'ironwood_prepare');assert.equal(step(at(2,5))?.destination,'Skills');assert.ok(step(at(2,5))?.hint.includes('Combat rewards'))});
 check('preparation rows use skill practice, not inventory or navigation',()=>{
  const s=at(2,4);s.inventory={stacks:[{itemId:'COOKED_MEADOW_PERCH',quantity:10}]};
  s.skills=[{skillId:'woodcutting',level:1,xp:5},{skillId:'fishing',level:2,xp:0},{skillId:'cooking',level:1,xp:0}];

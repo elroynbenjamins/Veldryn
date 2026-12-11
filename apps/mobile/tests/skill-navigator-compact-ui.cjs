@@ -62,10 +62,12 @@ assert.match(screen,/disabled=!scope\|\|!action\.open/,'unverified or unwired tr
 console.log('PASS: collapsible groups and explicit verified combat host cutover');
 
 const world=read('src/screens/WorldScreen.tsx');
-assert.match(world,/explorationAccent=gameplayAccentV2\(C,'gathering'\),storyAccent=gameplayAccentV2\(C,'quests'\)/);
-assert.match(world,/name="expedition" size=\{24\} tint=\{explorationAccent\}/);
+assert.match(world,/storyAccent=gameplayAccentV2\(C,'quests'\)/);
+assert.doesNotMatch(world,/ExplorationScoutingOnlineReview|scoutingReview/);
+assert.match(screen,/<ExplorationScoutingOnlineReview/);
+assert.match(screen,/initialSkill===\x27exploration\x27/);
 assert.match(world,/name="journal" size=\{24\} tint=\{storyAccent\}/);
-console.log('PASS: World dropdowns reuse exploration and story identity colors');
+console.log('PASS: Exploration owns its Skills detail; World retains story identity');
 
 assert.match(core,/SKILL_NAVIGATOR_CATEGORIES:readonly SkillNavigatorCategory\[\]=\['combat','gathering','crafting','other'\]/,'only four skill categories');
 assert.match(screen,/category:'other',route:'companion-mastery'/,'Companion Mastery belongs to Other');

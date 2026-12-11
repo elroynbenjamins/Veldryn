@@ -1,3 +1,4 @@
+import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 /** Hidden Exploration 2.0 review. No live command, wallet, XP or unlock mutation. */
 import {EXPLORATION_ROUTES,explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from '../content/exploration';
 import {LAUNCH_ZONE_BANDS} from '../../../../backend/src/server/progression/v2/combat-launch-balance';
@@ -27,7 +28,7 @@ export type ScoutRoute={id:string;legacyId:string;zoneId:string;name:string;area
 export const SCOUT_ROUTES:readonly ScoutRoute[]=[...EXPLORATION_ROUTES.map(r=>({
  id:'scout2:'+r.id,legacyId:r.id,zoneId:r.zoneId,name:r.name,requiredExplorationLevel:r.requiredExplorationLevel,legacyCharacterLevel:r.requiredLevel,areaId:launchArea(r.zoneId)?.id,launchAreaLevel:launchAreaLevel(r.zoneId),
  prerequisite:r.prerequisiteRouteId??({SCOUT_SILVERBROOK:'SCOUT_GREENFIELDS',SCOUT_IRONWOOD:'SCOUT_SILVERBROOK',SCOUT_OLD_MINES:'SCOUT_IRONWOOD',SCOUT_KINGS_ROAD:'SCOUT_OLD_MINES',SCOUT_SUNSCAR:'SCOUT_KINGS_ROAD',SCOUT_FROSTMARCH:'SCOUT_SUNSCAR_CROWN'} as Record<string,string>)[r.id],
- targetRegion:r.unlockZoneId,monsterId:r.unlockMonsterId,seconds:r.seconds,xp:r.xp,
+ targetRegion:r.unlockZoneId,monsterId:r.unlockMonsterId,seconds:r.id==='SCOUT_GREENFIELDS'?30:r.seconds,xp:r.xp,
  released:WORLD_ZONES.some(z=>z.id===r.zoneId&&!worldZoneInDevelopment(z))
 }))];
 export type ScoutState={accountId:string;characterId:string;explorationLevel:number;explorationXp:number;discoveredRouteIds:readonly string[];visitedZoneIds:readonly string[];retainedPrerequisiteRouteIds?:readonly string[]};
@@ -93,9 +94,8 @@ export function reserveScout(input:{state:ScoutState;authority:ScoutAuthority;re
  const bonus=scoutingTeamBonus(route,companionIds,authority),loanedGuide=companionIds.length===0;
  const baseMs=kind==='route'?route.seconds*1000:minutes!*60000;
  const duration=Math.max(30000,Math.round(baseMs*(loanedGuide?1.25:1)/(explorationScoutingSpeedMultiplier(state.explorationLevel)*(1+bonus))));
- // Survey XP uses the authored route rate, capped at one XP-earning team/account.
- // Parallel training economy and optional material payouts require calibration.
- const xp=kind==='route'?route.xp:Math.floor(route.xp*minutes!*60/route.seconds);
+ // First discovery stays unchanged. Repeat XP uses independent regional rates.
+ const xp=kind==='route'?route.xp:scoutingRepeatXp(route.legacyId,minutes!,kind);
  return {accountId:state.accountId,characterId:state.characterId,requestId,routeId,kind,companionIds:[...companionIds],loanedGuide,trainingMinutes:minutes,startedAt:now,endsAt:now+duration,xp,policyVersion:SCOUT_POLICY_VERSION,status:'active',discovery:kind==='route'};
 }
 export function scoutClaimPreview(receipt:ScoutReceipt,state:ScoutState,now:number){

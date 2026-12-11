@@ -555,10 +555,10 @@ function regionalHuntSeed(state:GameState,monsterId:string,index:number){
 }
 function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0,confirmedTree?:ConfirmedTreeEffectsV2){
   const c=state.character!,baseMonster=MONSTERS.find(x=>x.id===monsterId)!;
-  const confirmedTree=state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined,tree=projectConfirmedTreeEffectsV2(confirmedTree);
+  const activeTree=confirmedTree??(state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined),tree=projectConfirmedTreeEffectsV2(activeTree);
   const savedSkills=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity.soloHuntTreeV2?.compactSkills:undefined;
   const compactSkills=savedSkills?assertCompactSkillsV2(savedSkills,c.classId):undefined;
-  const m=baseMonster,stats=effectiveStats(state,confirmedTree,compactSkills),modifiers=characterPermanentMultipliers(state),companion=companionCombatContribution(state);
+  const m=baseMonster,stats=effectiveStats(state,activeTree,compactSkills),modifiers=characterPermanentMultipliers(state),companion=companionCombatContribution(state);
   // Resolve overlapping mastery once for this encounter. A family bonus
   // never leaks to a monster with a different authored enemy type.
   const masteryBonuses=monsterMasteryCombatBonuses(state,monsterId);
@@ -578,7 +578,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   // Hexcraft improves spell-infused attacks. On legacy timer hunts Breaking
   // is a modest tempo bonus; on damage-led hunts it reduces target armor.
   // The legacy equipment multiplier already includes gear penetration. Add only the tree's incremental contribution, respecting the canonical stat cap.
-  const treePenetration=confirmedTree?Math.max(0,stats.penetration-effectiveStats(state).penetration):0;
+  const treePenetration=activeTree?Math.max(0,stats.penetration-effectiveStats(state).penetration):0;
   const penetrationMultiplier=setCombat.penetrationMultiplier+treePenetration;
   const setOutput=secondary.playerOutputMultiplier*penetrationMultiplier*classCounter.outputMultiplier*(1+skillEffects.potency)*
     (usesDamageDrivenHunts(m.zone)?1:1+skillEffects.penetration);

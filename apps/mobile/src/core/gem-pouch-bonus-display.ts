@@ -1,11 +1,15 @@
 import {itemDef} from '../content/items';
 import {GEM_ROLL_MIN_PERCENT_V1,GEM_ROLL_MAX_PERCENT_V1,mobileGemFamilyV1,parseMobileRawGemItemIdV1} from '../content/gems-v1';
 import {legacyGemBonusValue} from './equipment-enhancement';
-import {canonicalGemMetaV1,formatGemRollRangeV1} from './gem-progression-v1';
+import {canonicalGemMetaV1,formatGemRollRangeV1,gemProgressionMeta,rawGemProgressionMeta} from './gem-progression-v1';
+import {gemFamilyV2} from '../content/gems-v2';
 
 /** Player-facing socket effects. Never present an unrefined gem as an active buff. */
 export function gemPouchBonusDisplayV1(itemId:string):{bonus:string;detail?:string;active:boolean}{
   const item=itemDef(itemId);
+  const native=gemProgressionMeta(itemId)??rawGemProgressionMeta(itemId);
+  const familyV2=native?gemFamilyV2(native.familyId):undefined;
+  if(familyV2)return {bonus:'No active socket bonus yet',detail:familyV2.description+' Socketing is unavailable until combat integration is enabled.',active:false};
   const raw=parseMobileRawGemItemIdV1(itemId);
   if(raw){
     const family=mobileGemFamilyV1(raw.familyId)!;

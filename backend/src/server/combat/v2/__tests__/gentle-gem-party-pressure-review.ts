@@ -18,7 +18,7 @@ import type {reviewFrozenForgeSocketsV2} from '../frozen-forge-socket-review';
 import {gentleStatGemActorReviewV2} from './gentle-stat-gem-combat-review';
 import {reviewPotentAuthoredActorV2} from './potent-authored-output-combat-review';
 import {combinePrivateGemWearersQA,issueNativeEffectGemAuthorityV2,issuePrivateDamageGemAuthorityV2,authorizePrivateDamageGemReviewV2} from '../effect-gem-private-damage-authority';
-import {NATIVE_EFFECT_GEM_POLICY_V2,nativeEffectGemChannelsV2,type NativeEffectGemCopyV2} from '../native-effect-gem-channels';
+import {NATIVE_EFFECT_GEM_POLICY_V2,nativeEffectGemChannelsV2,MIXED_EFFECT_GEM_POLICY_V2,mixedEffectGemChannelsV2,type NativeEffectGemCopyV2} from '../native-effect-gem-channels';
 import {secondaryOffenseActorReviewV2,type SecondaryOffenseArm} from './secondary-offense-review';
 type Projection=ReturnType<typeof reviewFrozenForgeSocketsV2>;
 type Member={classId:ClassIdV2;accountId:string;characterId:string;revision:number;
@@ -49,7 +49,7 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
  const kit={...proposed,source:'server-persisted-v2' as const,revision:3};
  const verified=verifyPersistedPartyEnemyKitsV2([profile.enemy],kit);
  const kitDigest=enemyV2SnapshotDigest(kit);
- const run=(projections:readonly Projection[],players:CombatantDefinition[],native?:readonly {index:number;copies:readonly NativeEffectGemCopyV2[]}[])=>{
+ const run=(projections:readonly Projection[],players:CombatantDefinition[],native?:readonly {index:number;copies:readonly NativeEffectGemCopyV2[];mixed?:boolean}[])=>{
   const input:CombatInput={seed,players,enemies:[...verified.enemies],maxDurationMs:60000,tickMs:100,...(profile.mitigationConstant===undefined?{}:{mitigationConstant:profile.mitigationConstant})};
   const roster:ReadyRosterMember[]=members.map((m,i)=>({accountId:m.accountId,characterId:m.characterId,
    ticketId:'QA_TICKET_'+i,role:CLASS_ROLES_V2[m.classId],originalEnqueuedAtMs:1,
@@ -80,7 +80,7 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
   const projection=effects[0];
   const projectionDigest=projection?enemyV2SnapshotDigest(projection):null;
   const nativeTokens=(native??[]).map(wearer=>{
-   const p={policy:NATIVE_EFFECT_GEM_POLICY_V2,accountId:members[wearer.index].accountId,actorId:players[wearer.index].id,revision:members[wearer.index].revision,
+   const p={policy:wearer.mixed?MIXED_EFFECT_GEM_POLICY_V2:NATIVE_EFFECT_GEM_POLICY_V2,accountId:members[wearer.index].accountId,actorId:players[wearer.index].id,revision:members[wearer.index].revision,
     equipmentDigest:projections[wearer.index].digest,wornIds:projections[wearer.index].equippedInstanceIds,copies:wearer.copies,releaseEnabled:false as const};
    const digest=enemyV2SnapshotDigest(p);
    assert.throws(()=>issueNativeEffectGemAuthorityV2(input,p,()=>false),/native_not_verified/);
@@ -428,5 +428,20 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
   assert.ok(traces.every(e=>owners.has(e.actorId)));
   return {wearers:owners.size,releaseEnabled:false as const};
  };
- return Object.assign(compareGem,{compareSecondaryOffense,compareNativeEffect,compareMultipleNativeWearers});
+ const compareMixedNativeWearer=(index:number)=>{
+  const worn=empty[index].equippedInstanceIds;
+  assert.ok(worn.length>=3);
+  const copies=worn.slice(0,3).map((instanceId,i)=>({instanceId,gemId:['gem:effect2_momentum:g5','gem:effect_momentum:g5','gem:effect_critical_surge:g5'][i],rollPercent:100}));
+  const projected=mixedEffectGemChannelsV2(copies,worn);
+  assert.equal(projected.groups.length,2);
+  const native=[{index,copies,mixed:true}];
+  const after=run(empty,baseline,native);
+  assert.deepEqual(run(empty,baseline,native),after,'Mixed single wearer must replay deterministically');
+  assert.equal(JSON.stringify(members),snapshots);
+  const traces=after.events.filter(e=>/^private_qa_(damage|stack|haste)_gem:/.test(e.detail??''));
+  assert.ok(traces.every(e=>e.actorId===baseline[index].id&&projected.groups.some(g=>g.familyId===e.detail!.split(':')[1])));
+  assert.ok(Object.values(measure(after,index)).every(Number.isFinite));
+  return {channels:projected.groups.length,releaseEnabled:false as const};
+ };
+ return Object.assign(compareGem,{compareSecondaryOffense,compareNativeEffect,compareMultipleNativeWearers,compareMixedNativeWearer});
 }

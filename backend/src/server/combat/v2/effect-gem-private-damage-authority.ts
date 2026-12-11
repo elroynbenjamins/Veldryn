@@ -5,7 +5,7 @@ import type {CombatInput,CombatantState,AbilityEffect} from '../types';
 import type {VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {reviewEffectGemResonanceV2,type EffectGemReviewCopyV2} from './effect-gem-resonance-review';
-import {nativeEffectGemChannelsV2,NATIVE_EFFECT_GEM_POLICY_V2,type NativeEffectGemCopyV2} from './native-effect-gem-channels';
+import {nativeEffectGemChannelsV2,NATIVE_EFFECT_GEM_POLICY_V2,mixedEffectGemChannelsV2,MIXED_EFFECT_GEM_POLICY_V2,type NativeEffectGemCopyV2} from './native-effect-gem-channels';
 import {reviewExecutionDamageV2,reviewOpeningStrikeV2,reviewPredatorHitV2,
  emptyEffectStackReviewV2,reviewEffectStackTransitionV2,
  reviewRuinDamageV2,reviewOpportunistApplicationV2,reviewOpportunistHitV2,
@@ -62,13 +62,13 @@ export function issuePrivateDamageGemAuthorityV2<P extends Projection>(input:Com
  const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
  tokens.set(token,{inputDigest,rows:[row]});return token;
 }
-/** Explicit native-only QA issuer. No live command or client payload may
+/** Explicit native or mixed-generation QA issuer. No live command or client payload may
  * issue this token. The persisted verifier must bind owner, revision, exact
  * worn IDs and socket records to the supplied encounter and equipment digest.
  * Existing legacy issuer and its historical coefficients remain unchanged.
  */
 export interface NativeEffectGemProjectionV2{
- readonly policy:typeof NATIVE_EFFECT_GEM_POLICY_V2;
+ readonly policy:typeof NATIVE_EFFECT_GEM_POLICY_V2|typeof MIXED_EFFECT_GEM_POLICY_V2;
  readonly accountId:string;
  readonly actorId:string;
  readonly revision:number;
@@ -79,13 +79,15 @@ export interface NativeEffectGemProjectionV2{
 }
 export function issueNativeEffectGemAuthorityV2<P extends NativeEffectGemProjectionV2>(input:CombatInput,p:P,
  verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
- if(typeof verifyPersisted!=='function'||!p||p.policy!==NATIVE_EFFECT_GEM_POLICY_V2||p.releaseEnabled!==false||
+ if(typeof verifyPersisted!=='function'||!p||(p.policy!==NATIVE_EFFECT_GEM_POLICY_V2&&p.policy!==MIXED_EFFECT_GEM_POLICY_V2)||p.releaseEnabled!==false||
   typeof p.accountId!=='string'||!p.accountId.startsWith('QA_')||typeof p.actorId!=='string'||!p.actorId.startsWith('QA_')||
   !Number.isSafeInteger(p.revision)||p.revision<1||!/^[a-f0-9]{64}$/.test(p.equipmentDigest)||
   input.players.length!==4||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
   input.players.some(x=>x.team!=='players'||x.combatV2?.version!==2||x.effectGems?.length||x.alchemyModifiers)||
   !input.players.some(x=>x.id===p.actorId))fail('native_scope');
- const projected=nativeEffectGemChannelsV2(p.copies,p.wornIds);
+ const mixed=p.policy===MIXED_EFFECT_GEM_POLICY_V2;
+ const projected=mixed?mixedEffectGemChannelsV2(p.copies,p.wornIds):nativeEffectGemChannelsV2(p.copies,p.wornIds);
+ if(mixed&&(!p.copies.some(c=>c.gemId.startsWith('gem:effect2_'))||!p.copies.some(c=>c.gemId.startsWith('gem:effect_'))))fail('mixed_scope');
  if(!projected.copyCount||projected.groups.some(g=>!supported.has(g.familyId)))fail('native_invalid_family');
  const inputDigest=enemyV2SnapshotDigest(input),projectionDigest=enemyV2SnapshotDigest(p);
  let accepted=false;
@@ -96,7 +98,7 @@ export function issueNativeEffectGemAuthorityV2<P extends NativeEffectGemProject
  tokens.set(token,{inputDigest,rows:[row]});return token;
 }
 /** Combine already verified, encounter-bound QA authorities for distinct
- * wearers. Same-character legacy/native collisions remain unsupported;
+ * wearers. A mixed wearer must have a single verified mixed projection;
  * no public gameplay route, persisted reward or CP authority is added. */
 export function combinePrivateGemWearersQA(input:CombatInput,authorities:readonly PrivateDamageGemAuthorityV2[]):PrivateDamageGemAuthorityV2{
  if(authorities.length<2||authorities.length>4)fail('multi_scope');

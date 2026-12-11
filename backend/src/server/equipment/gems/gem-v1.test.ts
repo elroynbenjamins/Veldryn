@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {nativeEffectGemChannelsV2} from '../../combat/v2/native-effect-gem-channels';
+import {nativeEffectGemChannelsV2,mixedEffectGemChannelsV2} from '../../combat/v2/native-effect-gem-channels';
 import {reviewPredatorHitV2,reviewEffectStackTransitionV2,emptyEffectStackReviewV2} from '../../combat/v2/effect-gem-trigger-review';
 import {EFFECT_GEMS_V2} from './gem-catalog-v2';
 import {summarizeMixedEffectSocketsV2,projectNativeEffectInstallV2,projectMixedEffectInstallV2,validateMixedEffectWornSetV2} from './gem-effect-runtime-v2';
@@ -235,3 +235,22 @@ assert.equal(mixedCapSwap.after.groups.find(x=>x.native)?.resonance,2,'Only nati
 const mixedCapUnrelated=projectMixedEffectInstallV2(mixedCapBase,{instanceId:'cap_d',gemId:'gem:effect2_ruin:g1'});
 assert.equal(mixedCapUnrelated.after.successorCopies.effect2_ruin,1,'Unrelated families keep independent caps');
 assert.throws(()=>validateMixedEffectWornSetV2([...mixedCapBase,mixedCapBase[0]]),/duplicate_or_invalid_effect_socket/);
+
+const collisionCopies=[{instanceId:'m1',gemId:'gem:effect2_momentum:g5',rollPercent:100},{instanceId:'m2',gemId:'gem:effect_momentum:g5',rollPercent:100},{instanceId:'m3',gemId:'gem:effect_critical_surge:g5',rollPercent:100}];
+const collisionWorn=['m1','m2','m3'];
+const collision=mixedEffectGemChannelsV2(collisionCopies,collisionWorn);
+assert.equal(collision.copyCount,3);
+assert.equal(collision.nativeCopyCount,1);
+assert.equal(collision.groups.length,2,'A shared mechanic gets a single state, not competing rows');
+assert.equal(new Set(collision.groups.map(g=>g.familyId)).size,2);
+assert.ok(collision.groups.every(g=>g.resonance===1),'Different generations do not pool resonance ranks');
+const collisionMomentum=collision.groups.find(g=>g.familyId==='effect_momentum')!;
+assert.equal(collisionMomentum.totalValue,.0069,'Native and legacy magnitude included exactly once');
+assert.deepEqual(collision.contributions.find(g=>g.familyId==='effect_momentum'),{familyId:'effect_momentum',legacyCopies:1,nativeCopies:1,legacyValue:.0036,nativeValue:.0033});
+assert.deepEqual(mixedEffectGemChannelsV2([...collisionCopies].reverse(),[...collisionWorn].reverse()),collision);
+const earnedLegacyRank=mixedEffectGemChannelsV2([collisionCopies[0],collisionCopies[1],{...collisionCopies[1],instanceId:'m3'}],collisionWorn);
+assert.equal(earnedLegacyRank.groups.find(g=>g.familyId==='effect_momentum')!.resonance,2);
+assert.equal(earnedLegacyRank.groups.find(g=>g.familyId==='effect_critical_surge')!.resonance,1);
+assert.throws(()=>mixedEffectGemChannelsV2([...collisionCopies,{...collisionCopies[1],instanceId:'m4'}],[...collisionWorn,'m4']),/mixed_effect_successor_cap/);
+assert.throws(()=>mixedEffectGemChannelsV2([collisionCopies[0],{...collisionCopies[1],instanceId:'m1'}],collisionWorn),/duplicate_or_invalid_effect_socket/);
+assert.throws(()=>mixedEffectGemChannelsV2(collisionCopies,['m1','m2','other']),/mixed_effect_invalid_copy/);

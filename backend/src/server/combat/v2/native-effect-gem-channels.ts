@@ -1,3 +1,4 @@
+import {validateMixedEffectWornSetV2} from '../../equipment/gems/gem-effect-runtime-v2';
 import {findEffectGemV2,type GemGradeV2} from '../../equipment/gems/gem-catalog-v2';
 import {findEffectGem} from '../../equipment/gems/gem-catalog-v1';
 import type {EffectTriggerChannelV2} from './effect-gem-trigger-review';
@@ -58,4 +59,40 @@ export function nativeEffectGemChannelsV2(copies:readonly NativeEffectGemCopyV2[
   }
  }
  return {policy:NATIVE_EFFECT_GEM_POLICY_V2,groups:result,copyCount:copies.length,releaseEnabled:false as const};
+}
+
+export const MIXED_EFFECT_GEM_POLICY_V2='native-legacy-shared-channel-qa-v1' as const;
+/**
+ * One mechanic state per wearer/channel, not one proc per physical gem.
+ * Candidate collision policy: sum each generation's authored coefficient
+ * once; use the highest independently earned resonance rank (never pool
+ * legacy and native copies to unlock a new rank). The stronger rank governs
+ * the shared trigger, including its combined scalar. Pure legacy-only
+ * channels keep their original scalar; native-only projections are unchanged.
+ * This is a QA policy, not approval of live legacy mechanic compatibility.
+ */
+export function mixedEffectGemChannelsV2(copies:readonly NativeEffectGemCopyV2[],wornIds:readonly string[]){
+ if(!Array.isArray(copies)||!Array.isArray(wornIds)||wornIds.length>10||new Set(wornIds).size!==wornIds.length||
+  wornIds.some(id=>typeof id!=='string'||!id)||copies.length>wornIds.length)throw Error('mixed_effect_scope');
+ const worn=new Set(wornIds);
+ if(copies.some(c=>!c||!worn.has(c.instanceId)||!Number.isInteger(c.rollPercent)||c.rollPercent<80||c.rollPercent>120||c.rollPercent%5!==0))
+  throw Error('mixed_effect_invalid_copy');
+ const ordered=[...copies].sort((a,b)=>a.instanceId.localeCompare(b.instanceId));
+ const summary=validateMixedEffectWornSetV2(ordered);
+ const native=ordered.filter(c=>c.gemId.startsWith('gem:effect2_'));
+ const projected=nativeEffectGemChannelsV2(native,wornIds);
+ const groups=new Map(projected.groups.map(g=>[g.familyId,g]));
+ const contributions=new Map<string,{legacyCopies:number;nativeCopies:number;legacyValue:number;nativeValue:number}>();
+ for(const g of projected.groups)contributions.set(g.familyId,{legacyCopies:0,nativeCopies:g.copies,legacyValue:0,nativeValue:g.totalValue});
+ for(const legacy of summary.groups.filter(g=>!g.native)){
+  const current=groups.get(legacy.familyId);
+  const rank=Math.max(current?.resonance??0,legacy.resonance) as 1|2|3;
+  const totalValue=round((current?.totalValue??0)+legacy.totalValue);
+  groups.set(legacy.familyId,{familyId:legacy.familyId,copies:rank,resonance:rank,totalValue,runtimeEnabled:false,
+   ...(current?.nativeFamilyId?{nativeFamilyId:current.nativeFamilyId}:{})});
+  contributions.set(legacy.familyId,{legacyCopies:legacy.copies,nativeCopies:current?.copies??0,legacyValue:legacy.totalValue,nativeValue:current?.totalValue??0});
+ }
+ const result=[...groups.values()].sort((a,b)=>a.familyId.localeCompare(b.familyId));
+ return {policy:MIXED_EFFECT_GEM_POLICY_V2,groups:result,contributions:result.map(g=>({familyId:g.familyId,...contributions.get(g.familyId)!})),
+  copyCount:copies.length,nativeCopyCount:native.length,releaseEnabled:false as const};
 }

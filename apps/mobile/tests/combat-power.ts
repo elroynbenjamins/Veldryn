@@ -206,9 +206,10 @@ const castProfile:CompactSkillProfileV2={...directProfile,direct:[{...directProf
 const castPlan=regionalHuntPlan({...huntOptions,compactSkills:castProfile});
 const castHits=castPlan.strikes.filter(x=>x.activeAbility?.id==='TEST_SHOT');
 ok(castHits.length>1,'cast-time ability executes more than once');
-equal(castHits[0].atSeconds,directCasts[0].atSeconds+2,'first ability damage waits full authored cast time');
-ok(castPlan.strikes.some(x=>x.actor==='enemy'&&x.atSeconds<castHits[0].atSeconds&&x.atSeconds>directCasts[0].atSeconds),'enemy can attack during cast');
-for(let i=1;i<castHits.length;i++)ok(castHits[i].atSeconds-castHits[i-1].atSeconds>=8-1e-6,'cooldown then cast time separate consecutive completions');
+const firstSwing=directPlan.strikes.find(x=>x.actor==='player')!,firstCompletion=castPlan.strikes.find(x=>x.actor==='player')!;
+ok(Math.abs(firstCompletion.atSeconds-firstSwing.atSeconds-2)<1e-6,'first ability resolves after full authored cast time');
+ok(castPlan.strikes.some(x=>x.actor==='enemy'&&x.atSeconds<firstCompletion.atSeconds&&x.atSeconds>firstSwing.atSeconds),'enemy can attack during cast');
+for(let i=1;i<castHits.length;i++)ok(castHits[i].atSeconds-castHits[i-1].atSeconds>=6-1e-6,'authored cooldown measured from cast start separates completions');
 equal(castPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),1000,'cast-time damage preserves exact HP accounting');
 equal(regionalHuntPlan({...huntOptions,compactSkills:JSON.parse(JSON.stringify(castProfile))}),castPlan,'cast-time profile replay is deterministic');
 console.log('PASS compact selected direct strikes, authored hunt cast times, cooldown and deterministic replay');

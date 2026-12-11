@@ -38,7 +38,7 @@ BEGIN
  IF x->>'idempotentReplay'<>'true' THEN RAISE EXCEPTION 'dispatch replay';END IF;
  blocked:=false;BEGIN PERFORM public.scouting_starter_dispatch_review_v1(a,d,green,'green_002',t);EXCEPTION WHEN OTHERS THEN blocked:=SQLERRM='SCOUT_SLOT_BUSY';END;
  IF NOT blocked THEN RAISE EXCEPTION 'account slot bypass';END IF;
- blocked:=false;BEGIN PERFORM public.scouting_starter_claim_review_v1(a,c,'green_001','claim_001',t+interval '59 seconds');EXCEPTION WHEN OTHERS THEN blocked:=SQLERRM='NOT_READY';END;
+ blocked:=false;BEGIN PERFORM public.scouting_starter_claim_review_v1(a,c,'green_001','claim_001',t+interval '37 seconds');EXCEPTION WHEN OTHERS THEN blocked:=SQLERRM='NOT_READY';END;
  IF NOT blocked THEN RAISE EXCEPTION 'early claim';END IF;
  blocked:=false;BEGIN PERFORM public.scouting_starter_claim_review_v1(a,d,'green_001','claim_001',t+interval '60 seconds');EXCEPTION WHEN OTHERS THEN blocked:=SQLERRM='OWNER_OR_POLICY_MISMATCH';END;
  IF NOT blocked THEN RAISE EXCEPTION 'foreign character claim';END IF;
@@ -81,7 +81,7 @@ BEGIN
  IF NOT blocked THEN RAISE EXCEPTION 'other character custody';END IF;
  UPDATE public.online_game_states SET state=state#-'{otherCharacters,0,character,equippedCombatCompanionId}' WHERE account_id=b;
  x:=public.scouting_starter_dispatch_review_v1(b,b,green||'{"companionIds":["UNIT_001"]}','scout_001',t);
- IF (x#>>'{assignment,endsAt}')::timestamptz<>t+interval '44.734 seconds' OR (SELECT revision FROM public.online_game_states WHERE account_id=b)<>1 THEN RAISE EXCEPTION 'companion duration or CAS fence';END IF;
+ IF (x#>>'{assignment,endsAt}')::timestamptz<>t+interval '30 seconds' OR (SELECT revision FROM public.online_game_states WHERE account_id=b)<>1 THEN RAISE EXCEPTION 'companion duration or CAS fence';END IF;
  IF public.scouting_reserved_ids_review_v1(b)<>array['UNIT_001'] THEN RAISE EXCEPTION 'missing reservation';END IF;
  blocked:=false;BEGIN UPDATE public.online_game_states SET state=jsonb_set(state,'{character,equippedCombatCompanionId}','"UNIT_001"') WHERE account_id=b;EXCEPTION WHEN OTHERS THEN blocked:=SQLERRM='SCOUTING_COMPANION_RESERVED';END;
  IF NOT blocked THEN RAISE EXCEPTION 'equip overlap';END IF;

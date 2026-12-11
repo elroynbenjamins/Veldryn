@@ -91,6 +91,10 @@ export function gemCodexRowsV2(state:GameState):readonly GemCodexRowV2[]{
     total,
    } satisfies GemCodexVariantV2];
   });
+  const nativeOwned=GEM_GRADES_V2.map(grade=>({grade,quantity:combinedGemQuantityV1(state,gemItemIdV2(family.familyId,grade))}));
+  const nativeRaw=GEM_GRADES_V2.map(grade=>({grade,quantity:combinedGemQuantityV1(state,rawGemItemIdV2(family.familyId,grade))}));
+  const nativeTotal=[...nativeOwned,...nativeRaw].reduce((sum,row)=>sum+row.quantity,0);
+  if(nativeTotal>0)variants.push({familyId:family.familyId,name:family.name,owned:nativeOwned,raw:nativeRaw,highestOwned:[...nativeOwned].reverse().find(row=>row.quantity>0)?.grade,recipeUnlocked:isGemFamilyRecipeUnlockedV1(state,family.familyId),resonance:0,total:nativeTotal});
   const totalOwned=owned.reduce((sum,row)=>sum+row.quantity,0),totalRaw=raw.reduce((sum,row)=>sum+row.quantity,0);
   return {
    family,variants,owned,raw,

@@ -6,9 +6,11 @@ import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {verifyEquipmentV2GemSidecar} from '../../equipment/equipment-crafting-v2-gem-verifier';
 import type {V2GemSidecarState} from '../../equipment/equipment-crafting-v2-gem-sidecar-types';
 import {findSimplifiedStatGemV2,SIMPLIFIED_GEM_POLICY_V2,SIMPLIFIED_RETIRED_STAT_GEMS_V2} from '../../equipment/gems/gem-catalog-v2-review';
+import {nativeGemStatSourcesV2} from '../../equipment/gems/gem-stat-runtime-v2';
 import type {SimplifiedCoreReceiptQA} from './equipment-affixes';
+export const NATIVE_MERGED_GEM_QA_POLICY='gem-native-merged-stats-preview-v2' as const;
 export interface SimplifiedCoreGemSourceQA{
- readonly policy:typeof SIMPLIFIED_GEM_POLICY_V2;
+ readonly policy:typeof SIMPLIFIED_GEM_POLICY_V2|typeof NATIVE_MERGED_GEM_QA_POLICY;
  readonly accountId:string;
  readonly characterId:string;
  readonly revision:number;
@@ -18,12 +20,13 @@ export interface SimplifiedCoreGemSourceQA{
 export function readSimplifiedCoreGemSourcesQA(principal:{accountId:string;characterId:string},copies:readonly SimplifiedCoreReceiptQA[],source:SimplifiedCoreGemSourceQA){
  const fail=(reason:string):never=>{throw Error('simplified_core_gem_qa_'+reason);};
  if(process.env.NODE_ENV==='production'||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
- !source||source.policy!==SIMPLIFIED_GEM_POLICY_V2||source.accountId!==principal.accountId||source.characterId!==principal.characterId||
+ !source||![SIMPLIFIED_GEM_POLICY_V2,NATIVE_MERGED_GEM_QA_POLICY].includes(source.policy)||source.accountId!==principal.accountId||source.characterId!==principal.characterId||
  !Number.isSafeInteger(source.revision)||source.revision<1||typeof source.verifyPersisted!=='function'||copies.length>10||
  new Set(copies.map(c=>c.candidateId)).size!==copies.length||copies.some(c=>c.accountId!==principal.accountId||c.characterId!==principal.characterId||c.roll.version!=='eq2-core-roll-candidate-v2'||c.mayEquip!==false||c.mayMint!==false))return fail('scope');
  // Reuse the full ordered socket replay verifier: it checks identity,
  // socket kind, roll grade bounds, replacement and upgrade history.
- verifyEquipmentV2GemSidecar(copies.map(c=>({id:c.candidateId})),source.sidecar);
+ const nativePreview=source.policy===NATIVE_MERGED_GEM_QA_POLICY;
+ verifyEquipmentV2GemSidecar(copies.map(c=>({id:c.candidateId})),source.sidecar,nativePreview?'native-stat-preview':'legacy');
  if(source.sidecar.receipts.some(r=>r.version>source.revision))return fail('stale_receipt');
  const snapshot=()=>enemyV2SnapshotDigest({policy:source.policy,accountId:source.accountId,characterId:source.characterId,revision:source.revision,
   copies:[...copies].sort((a,b)=>a.candidateId.localeCompare(b.candidateId)),sidecar:source.sidecar});
@@ -36,6 +39,10 @@ export function readSimplifiedCoreGemSourcesQA(principal:{accountId:string;chara
   if(!slot.stat)continue;
   const match=/^gem:([a-z0-9_]+):g([1-5])$/.exec(slot.stat.gemId);
   if(!match)return fail('invalid_gem_id');
+  if(nativePreview&&match[1].startsWith('stat2_')){
+   for(const channel of nativeGemStatSourcesV2(slot.stat.gemId,slot.stat.rollPercent))sources.push({instanceId:slot.instanceId,gemId:slot.stat.gemId,...channel});
+   continue;
+  }
   if(SIMPLIFIED_RETIRED_STAT_GEMS_V2.includes(match[1]))return fail('retired_requires_migration');
   const def=findSimplifiedStatGemV2(match[1]);
   if(!def)return fail('unknown_family');
@@ -43,5 +50,5 @@ export function readSimplifiedCoreGemSourcesQA(principal:{accountId:string;chara
   const value=Math.round(def.values[grade]*slot.stat.rollPercent/100*1e9)/1e9;
   sources.push({instanceId:slot.instanceId,gemId:slot.stat.gemId,stat:def.stat,value,unit:def.unit});
  }
- return {policy:SIMPLIFIED_GEM_POLICY_V2,digest,sources,releaseEnabled:false as const};
+ return {policy:source.policy,digest,sources,releaseEnabled:false as const};
 }

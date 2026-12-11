@@ -15,6 +15,7 @@ import {SCOUT_MISSION_COPY} from '../i18n/scouting-missions-review';
 import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {useGameTheme} from '../theme/ThemeContext';
 import {ZoneSceneArtwork} from './ZoneSceneArtwork';
+import {LineworkIcon} from './LineworkIcon';
 import {WORLD_ZONES} from '../content/world-map';
 export function availableScoutingMissions(snapshot:ScoutingSnapshotProjection,routeId?:string){
  return [
@@ -52,33 +53,33 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const btn=(label:string,action:()=>void,selected=false,disabled=busy,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected,disabled}} onPress={action} disabled={disabled} style={[s.button,{borderColor:selected?C.selectionLine:C.secondaryButtonBorder,backgroundColor:selected?C.selection:C.secondaryButton,opacity:disabled?.5:1}]}><Text style={{color:selected?C.text:C.secondaryButtonText,fontWeight:'700',textAlign:'center'}}>{label}</Text></Pressable>;
  if(!mission)return <Text style={{color:C.muted}}>{copy.none}</Text>;
  const regionId=regionFor(mission.routeId);
- const teamLabel=team.map(id=>companionServerDefinition(id)?.name??id).join(' · ')||actionCopy.noCampCompanions;
+ const teamLabel=team.map(id=>companionServerDefinition(id)?.name??id).join(' · ')||(available.length?scoutingReviewText(language,'Choose companions'):actionCopy.noCampCompanions);
  return <View style={s.root}>
   <View style={[s.hero,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
    {regionId&&!embedded?<View style={[s.panorama,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={regionId}/></View>:null}
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{mission.name}</Text>
-   {regionId?<Text style={[s.meta,{color:C.muted}]}>{regionName(regionId)}</Text>:null}
+   {regionId&&!embedded?<Text style={[s.meta,{color:C.muted}]}>{regionName(regionId)}</Text>:null}
   </View>
   {missions.length>1?<Pressable accessibilityRole="button" accessibilityState={{expanded:showMissions,disabled:busy}} disabled={busy} onPress={()=>setShowMissions(v=>!v)} style={[s.button,{borderColor:C.line,backgroundColor:C.panel,opacity:busy?.5:1}]}><Text style={{color:C.info,fontWeight:'700',textAlign:'center'}}>{scoutingReviewText(language,'Missions')} ({missions.length}) {showMissions?'▴':'▾'}</Text></Pressable>:null}
   {showMissions?<View style={s.root}>{missions.filter(m=>m.missionId!==mission.missionId).map(m=>{
    const id=regionFor(m.routeId);
    return <Pressable key={m.missionId} accessibilityRole="button" accessibilityLabel={m.name} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>{setMission(m.missionId);setShowMissions(false);}} style={[s.option,{borderColor:C.line,backgroundColor:C.panel,opacity:busy?.5:1}]}>
-    {id?<View style={[s.thumb,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={id}/></View>:null}
-    <View style={s.optionText}><Text style={[s.heading,{color:C.text}]}>{m.name}</Text>{id?<Text style={[s.meta,{color:C.muted}]}>{regionName(id)}</Text>:null}</View><Text style={{color:C.info}}>›</Text>
+    {id&&!embedded?<View style={[s.thumb,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={id}/></View>:null}
+    <View style={s.optionText}><Text style={[s.heading,{color:C.text}]}>{m.name}</Text><Text style={[s.meta,{color:C.muted}]}>{Math.floor(m.durationMs/3600000)}h {Math.floor(m.durationMs/60000)%60}m · {copy.gold}: {m.costs.gold.toLocaleString(language)}</Text>{id&&!embedded?<Text style={[s.meta,{color:C.muted}]}>{regionName(id)}</Text>:null}</View><Text style={{color:C.info}}>›</Text>
    </Pressable>;
   })}</View>:null}
   <View style={[s.group,{borderColor:C.line,backgroundColor:C.panel}]}>
-   <Pressable accessibilityRole="button" accessibilityState={{expanded:showCosts}} onPress={()=>setShowCosts(v=>!v)} style={s.selector}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:showCosts,disabled:busy}} disabled={busy} onPress={()=>setShowCosts(v=>!v)} style={s.selector}>
     <View style={s.optionText}><Text style={[s.heading,{color:C.text}]}>{copy.gold}: {mission.costs.gold.toLocaleString(language)}</Text><Text style={[s.meta,{color:quote?.ok?C.muted:C.warning}]}>{Math.floor(mission.durationMs/3600000)}h {Math.floor(mission.durationMs/60000)%60}m · {copy.available}: {wallet.gold.toLocaleString(language)}</Text></View><Text style={{color:C.info}}>{showCosts?'⌃':'⌄'}</Text>
    </Pressable>
    {showCosts?<View style={{padding:10,gap:4}}>{Object.entries(mission.costs.materials??{}).map(([id,n])=><Text key={id} style={{color:(wallet.materials[id]??0)>=n?C.muted:C.bad}}>{ITEMS.find(i=>i.id===id)?.name??id}: {n} · {copy.available}: {(wallet.materials[id]??0).toLocaleString(language)}</Text>)}</View>:null}
    <Pressable accessibilityRole="button" accessibilityState={{expanded:showTeam,disabled:busy}} disabled={busy} onPress={()=>setShowTeam(v=>!v)} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}>
     <View style={s.optionText}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Choose companions')} · {team.length}/3</Text><Text style={[s.meta,{color:C.muted}]}>{teamLabel}</Text></View><Text style={{color:C.info}}>{showTeam?'⌃':'⌄'}</Text>
    </Pressable>
-   {showTeam?available.map(id=>{const checked=team.includes(id),locked=busy||team.length===3&&!checked;return <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{checked,disabled:locked}} disabled={locked} onPress={()=>setTeam(old=>old.includes(id)?old.filter(x=>x!==id):old.length<3?[...old,id]:old)} style={[s.choice,{borderTopColor:C.line,opacity:locked?.5:1}]}><Text style={{flex:1,color:C.text}}>{companionServerDefinition(id)?.name??id}</Text><Text style={{color:checked?C.good:C.muted}}>{checked?'✓':'○'}</Text></Pressable>}):null}
+   {showTeam?available.map(id=>{const checked=team.includes(id),locked=busy||team.length===3&&!checked;return <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{checked,disabled:locked}} disabled={locked} onPress={()=>setTeam(old=>old.includes(id)?old.filter(x=>x!==id):old.length<3?[...old,id]:old)} style={[s.choice,{borderTopColor:C.line,opacity:locked?.5:1}]}><LineworkIcon name="companions" size={18} tint={checked?C.good:C.muted}/><Text style={{flex:1,color:C.text}}>{companionServerDefinition(id)?.name??id}</Text><Text style={{color:checked?C.good:C.muted}}>{checked?'✓':'○'}</Text></Pressable>}):null}
    {!validTeam?<><Text accessibilityLiveRegion="polite" style={{color:C.warning,fontSize:12,padding:10}}>{actionCopy.unavailable}</Text>{btn(actionCopy.clearTeam,()=>setTeam([]),false,busy,'clear-team')}</>:null}
    <Pressable accessibilityRole="switch" accessibilityState={{checked:effectiveXp,disabled:busy||mission.special||(!effectiveXp&&trainingBusy)}} disabled={busy||mission.special||(!effectiveXp&&trainingBusy)} onPress={()=>setEarnXp(v=>!v)} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}>
-    <Text style={[s.heading,{flex:1,color:C.text}]}>{effectiveXp?copy.xp:copy.noXp}</Text><Text style={{color:effectiveXp?C.good:C.muted}}>{effectiveXp?'●':'○'}</Text>
+    <Text style={[s.heading,{flex:1,color:C.text}]}>{effectiveXp?copy.xp:copy.noXp}</Text><View style={{width:36,height:20,borderRadius:10,backgroundColor:effectiveXp?C.good:C.line,padding:3,alignItems:effectiveXp?'flex-end':'flex-start',justifyContent:'center'}}><View style={{width:14,height:14,borderRadius:7,backgroundColor:C.panel}}/></View>
    </Pressable>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:showFood,disabled:busy}} disabled={busy} onPress={()=>setShowFood(v=>!v)} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}>
     <View style={s.optionText}><Text style={[s.heading,{color:C.text}]}>{copy.food}</Text><Text style={[s.meta,{color:supplied>=required?C.good:C.muted}]}>{copy.requiredHp}: {supplied.toLocaleString(language)} / {required.toLocaleString(language)}</Text></View><Text style={{color:C.info}}>{showFood?'⌃':'⌄'}</Text>

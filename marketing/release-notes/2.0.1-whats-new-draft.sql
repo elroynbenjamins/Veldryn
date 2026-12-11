@@ -12,15 +12,15 @@ BEGIN
 END $guard$;
 INSERT INTO public.app_release_notes
  (platform,version,title,highlights,published_at,is_published,updated_at)
-SELECT platform,'2.0.1','Refinements & Improvements',
+SELECT platform,'2.0.1','Refinements & Fixes',
  $notes$[
-  "Frostfall: Aurora Hollow has tougher higher tiers, optional elite encounters and 50% more dungeon rewards.",
-  "Combat: Improved regional enemy and boss balance, Combat XP consistency and activity loadout selection.",
-  "Gem economy: Ordinary gem and legacy shard drop rates reduced by 75%; existing gems are preserved.",
-  "Guilds: Fixed the Guild screen crash and improved Winter Hearth donation rewards.",
-  "Crafting & inventory: Improved batch queuing, restored category filters and expanded Resource Codex access.",
-  "Companions: Improved the Companion Hub, guides and independent starter unlocks.",
-  "Quality of life: Dedicated Stats and Abilities screens, clearer mobile layouts and additional stability fixes.",
+  "Scouting now uses account-wide Exploration and requires companions for new dispatches; starter recruitment happens earlier.",
+  "Aurora Hollow: 50% more eligible rewards, optional elite encounters and revised difficulty scaling.",
+  "Ordinary Grade I gem and legacy shard drop rates reduced by 75%; existing holdings are unchanged.",
+  "Corrected character-unlock skill totals, Gear pouch handling, crafting capacity and queued activity transitions.",
+  "Refreshed existing profile portraits, guild progression borders and gathering tool blueprint icons.",
+  "Improved Guild Hall and raid recovery, player blocking/reporting, and Winter Hearth donation rewards.",
+  "Fixed premature solo dungeon replay dismissal and improved account switching, request efficiency and mobile controls.",
   {
     "kind": "detailed-patch-notes-v1",
     "sections": [
@@ -29,75 +29,84 @@ SELECT platform,'2.0.1','Refinements & Improvements',
         "entries": [
           "Ordinary Grade I raw gem drops reduced by 75%: Asterfall base chances 0.4–0.6% → 0.1–0.15%; Sunscar standard chance 0.1875% → 0.046875%.",
           "Ordinary Ember, Ward and Vitality Shards: base drop chance 0.4% → 0.1% each.",
-          "Elite, boss and dungeon gem odds, pity and weekly earned gem caches are unchanged by this adjustment. Existing gem holdings are preserved.",
-          "Updated regional and Gem Codex drop information to match the revised rates."
+          "Elite, boss and dungeon gem odds, pity and guaranteed weekly gem caches remain unchanged by this adjustment. Existing gem holdings are preserved.",
+          "Updated gem drop information to match revised rates."
         ]
       },
       {
         "category": "Economy & Gold",
         "entries": [
           "Winter Hearth log donations award 1 Gold and 1–6 Woodcutting XP per log (tiers 1–6 respectively).",
-          "Improved consistency of Winter Hearth personal donation rewards."
+          "Corrected personal Winter Hearth donation reward handling."
         ]
       },
       {
         "category": "Combat & Skills",
         "entries": [
-          "Rebalanced regional ordinary hunts and story bosses, including enemy scaling across equipment tiers and character roles.",
-          "Improved consistency of Combat XP progression.",
-          "Improved automatic activity loadout routing."
+          "Adjusted regional hunt and story boss balance across equipment tiers and roles.",
+          "Corrected Combat XP consistency and automatic activity loadout routing.",
+          "Character-unlock skill totals now count account-wide Faith and Exploration once each, and combined Combat once per character. The 250/800 thresholds are unchanged."
         ]
       },
       {
         "category": "Crafting & Gathering",
         "entries": [
-          "Unified crafting batch selection and queue controls, including resource requirement displays.",
-          "Material inspection is available from more crafting recipes, gathering drops and tool recipes without losing the originating recipe selection."
+          "Unified crafting batch Start/Queue controls and prevented duplicate submissions.",
+          "Corrected Processing and Alchemy queue capacity checks and automatic activity handoffs.",
+          "Added material inspection from more recipes and gathering drops, preserving the selected recipe.",
+          "Added dedicated T2–T5 gathering tool blueprint artwork."
         ]
       },
       {
         "category": "Equipment & Companions",
         "entries": [
-          "Improved Companion Hub guides, navigation and accessibility.",
-          "Corrected independent starter companion unlocks.",
-          "Corrected several equipment artwork and catalogue display issues."
+          "Corrected novice gear progression and Equip All handling across storage locations; displaced gear returns to the Gear pouch first when space permits.",
+          "Corrected independent starter companion unlocks and made the first starter available after the first two story claims.",
+          "Improved companion recruitment through regional Scouting and Monster Mastery."
         ]
       },
       {
         "category": "Content & Events",
         "entries": [
+          "Account-wide Scouting replaces legacy personal Exploration activities. New dispatches require a companion, and the tutorial now recruits one before the first dispatch.",
+          "Existing Exploration progress and outstanding eligible reports are preserved through the transition.",
           "Aurora Hollow Tier 1 enemy attack reduced by 5%; boss attack reduced by 10%. Higher tiers and deeper rooms scale more strongly.",
-          "Warmth has stronger consequences at higher Frostfall tiers.",
-          "Added optional deeper elite encounters featuring an interruptible frost ability.",
-          "Frostfall dungeon rewards increased by 50% for new eligible runs; daily rewarded-clear limits remain unchanged and practice runs award no currency.",
-          "Improved Frostfall reward previews and visibility of remaining daily rewarded clears."
+          "Warmth has stronger consequences at higher Frostfall tiers; added optional deeper elite encounters with an interruptible frost ability.",
+          "Eligible new Aurora Hollow runs award 50% more dungeon rewards; daily rewarded-clear limits are unchanged and practice runs award no currency.",
+          "Improved Frostfall reward previews and remaining daily rewarded-clear indicators."
         ]
       },
       {
         "category": "UI & Quality of Life",
         "entries": [
-          "Separated Stats and Abilities into dedicated screens for easier character building.",
-          "Restored inventory category filters.",
-          "Expanded Resource Codex details with acquisition sources, drop chances, crafting uses and owned quantities.",
-          "Restored solid backgrounds on login and character creation panels.",
-          "Improved compact mobile layouts, readability, touch targets and combat portrait presentation.",
-          "Restored Dungeon Candy artwork in active bonus displays.",
-          "Improved regional story objective navigation."
+          "Separated Stats and Abilities into dedicated screens.",
+          "Restored inventory category filters and expanded Resource Codex acquisition, drop chance, crafting-use and ownership details.",
+          "Refreshed existing starter, dungeon and Veilbreak profile portraits and eight guild progression borders.",
+          "Corrected guild card background alignment and removed redundant guild creation heading.",
+          "Added compact contextual item actions and improved quantity-aware sale and transfer controls.",
+          "Added account creation date to profile showcases.",
+          "Improved the Store shortcut; Settings and Discord now share a row on the Account screen.",
+          "Corrected Bestiary heading capitalization and obsolete equipment material labels.",
+          "Restored Dungeon Candy artwork in active bonuses and improved regional story navigation."
         ]
       },
       {
         "category": "Server & Performance",
         "entries": [
-          "Improved account synchronization diagnostics and mobile platform compatibility.",
-          "Improved account authentication and deletion handling."
+          "Reduced redundant overlapping authentication, Guild and event requests; improved dungeon entry request coordination.",
+          "Improved account switching, stale authentication handling and social request isolation."
         ]
       },
       {
         "category": "Bug Fixes",
         "entries": [
-          "Fixed a crash when opening the Guild screen.",
-          "Improved stackable reward distribution to prevent incorrect grants across duplicate stacks.",
-          "Corrected several activity routing and navigation issues."
+          "Fixed Guild screen crash paths and improved Guild Raid, treasury, bank, shop and Hall recovery.",
+          "Improved guild creation error feedback when an account must be linked.",
+          "Fixed premature solo dungeon replay dismissal and duplicate route actions.",
+          "Improved queue validation and handling of invalid or unavailable activities.",
+          "Improved player block/report confirmations and chat safety state.",
+          "Corrected stackable reward distribution across duplicate stacks.",
+          "Corrected gameplay loading after the Scouting transition."
         ]
       }
     ]
@@ -114,7 +123,7 @@ BEGIN
  IF (SELECT count(*) FROM public.app_release_notes
   WHERE platform IN ('android','ios') AND version='2.0.1'
    AND is_published=false AND published_at='2099-01-01T00:00:00Z'::timestamptz
-   AND title='Refinements & Improvements'
+   AND title='Refinements & Fixes'
    AND jsonb_typeof(highlights)='array'
    AND jsonb_array_length(highlights)=8
    AND highlights->7->>'kind'='detailed-patch-notes-v1') <> 2

@@ -2,10 +2,10 @@ import {createHash} from 'node:crypto';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {EXPEDITIONS} from '../src/server/expeditions/content/launch-content';
 import {highestEligibleRegularDungeonTier,publishedRegularDungeon,regularDungeonEntryError} from '../src/server/coop/dungeon-entry-policy';
-import {assessOnlineCoopLoadout,deriveOnlineCoopLoadout} from './coop-loadout';
+import {assessOnlineCoopLoadout,deriveConfirmedOnlineCoopLoadout} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
 
-type Services=Pick<GameplayServices,'rpc'>;
+type Services=Pick<GameplayServices,'rpc'|'statTreeAuthorityFromMs'>;
 export interface CoopLiveLfgPost{
  id:string;dungeonId:string;ownerName:string;role:'tank'|'damage'|'support';maxTier:number;note:string;createdAtMs:number;expiresAtMs:number;mine:boolean;
 }
@@ -21,7 +21,7 @@ export class OnlineCoopLfg{
   const definition=EXPEDITIONS[request.dungeonId];if(!definition)throw new GameplayError('dungeon_unavailable');
   const game=await this.services.rpc<{state:GameState|null;version:number}>('load_online_game_server_v1',{p_account_id:accountId});
   if(!game.state?.character)throw new GameplayError('character_required');
-  const record=deriveOnlineCoopLoadout(accountId,game.state,game.version),{readiness}=assessOnlineCoopLoadout(record);
+  const record=await deriveConfirmedOnlineCoopLoadout(this.services,accountId,game.state,game.version),{readiness}=assessOnlineCoopLoadout(record);
   const entryError=regularDungeonEntryError(definition,game.state,record.characterLevel,record.combatPower);
   if(entryError)throw new GameplayError(entryError);
   if(!readiness.ready)throw new GameplayError('role_not_ready');

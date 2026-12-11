@@ -24,6 +24,13 @@ async function main(){
  assert.equal(unchanged.snapshotDeltaV1.kind,'unchanged');assert.ok(!('state' in unchanged));
  assert.deepEqual(decodeWireSnapshotV1(unchanged,'alice',baseline,false).snapshot,wire(reorder));
  assert.ok(bytes(unchanged)<bytes(base));
+ // Display-only confirmed tree metadata must never be inherited from the
+ // compact baseline. It can appear or disappear at the same state version.
+ const projection={accountId:'alice',characterId:'character-a',gameRevision:7,buildRevision:3,effects:{attackFlat:10}};
+ const confirmedRead=wire(await encodeGameplayWireV1({...base,statTreeProjectionV2:projection},'alice',baseline.token,null,false,hash));
+ assert.deepEqual(decodeWireSnapshotV1(confirmedRead,'alice',baseline,false).snapshot.statTreeProjectionV2,projection);
+ assert.equal(decodeWireSnapshotV1(unchanged,'alice',baseline,false).snapshot.statTreeProjectionV2,undefined);
+ assert.ok(!('statTreeProjectionV2' in JSON.parse(baseline.stateJson)));
  assert.equal(await matchingWireBaselineV1(reorder,'alice',baseline.token,hash).then(v=>v?.token),baseline.token);
  // External projections can change at the same gameplay revision.
  for(const stateChange of [{...state,character:{...state.character,gold:999}},{...state,account:{...state.account,guildMember:false}},{...state,account:{...state.account,liveEvent:undefined}}]){

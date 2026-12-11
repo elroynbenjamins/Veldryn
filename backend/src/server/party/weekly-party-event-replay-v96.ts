@@ -91,6 +91,8 @@ function executePartyReplayV96(input:PartyReplayInputV96,qaEnabled:boolean,captu
  issuedReplayDigests.set(replay,enemyV2SnapshotDigest(replay));
  return {review:replay,result:first,frames:firstFrames};
 }
+/** Private outcome evidence for the tier and reward projection. Still nonpaying. */
+export function reviewFrozenPartyEventOutcomeV96(input:PartyReplayInputV96,qaEnabled=false){return executePartyReplayV96(input,qaEnabled);}
 export function reviewFrozenPartyEventReplayV96(input:PartyReplayInputV96,qaEnabled=false):NonpayingPartyEventReplayV96{
  return executePartyReplayV96(input,qaEnabled).review;
 }

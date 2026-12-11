@@ -4,7 +4,9 @@ import {createCharacter,effectiveStats,newGame} from '../src/core/game';
 import {itemRarity,rarityMeta,type ItemRarity} from '../src/core/item-rarity';
 import {CRAFTED_HIGHER_TIER_RARITY_UPLIFT_RETENTION,craftedRarityStatMultiplier,craftedGearRarityOutcomes} from '../src/core/crafted-gear-rarity';
 import {craftedGearQualityMultiplier,normalizeCraftedGearInstances} from '../src/core/crafted-gear-instances';
-import {enhancedGearStatsAtRank} from '../src/core/equipment-enhancement';
+import {enhancedGearStatsAtRank,gearStatsAtRank} from '../src/core/equipment-enhancement';
+import {forgeInspectLines} from '../src/core/live-forge-chat';
+import {displayStatPrecise} from '../src/core/stat-display';
 import {itemInspectModel} from '../src/core/item-inspect';
 import {previewEquipment} from '../src/core/equipment-preview';
 import type {CraftedGearInstance,GameState} from '../src/core/types';
@@ -58,6 +60,12 @@ for(let i=0;i<tiers.length;i++){
       close(stats.attack,(item.attack??0)*multiplier,`${tiers[i]} ATK Q${quality} ${rarity}`);
       close(stats.defense,(item.defense??0)*multiplier,`${tiers[i]} DEF Q${quality} ${rarity}`);
       close(stats.hp,(item.hp??0)*multiplier,`${tiers[i]} HP Q${quality} ${rarity}`);
+      if(rarity==='epic'||rarity==='legendary'||rarity==='mythic'){
+        const expectedLines=[{label:'Attack',value:stats.attack},{label:'Defense',value:stats.defense},{label:'Health',value:stats.hp}]
+          .filter(row=>row.value>0).map(row=>row.label+': '+displayStatPrecise(row.value));
+        ok(forgeInspectLines({statMultiplier:multiplier,rolls:[]},gearStatsAtRank(id,0)).join('|')===expectedLines.join('|'),
+          `${tiers[i]} Q${quality} ${rarity} chat stats must match exact-copy inspection`);
+      }
     }
   }
   if(i>0){

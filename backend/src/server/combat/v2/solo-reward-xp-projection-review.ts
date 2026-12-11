@@ -4,6 +4,7 @@
  * CI compares with actual source, not a second hand-authored oracle.
  * No relational persistence, reward policy, or public route is authorized here.
  */
+import {combatLevelFromXpV2} from '../../progression/v2/combat-xp-curve';
 import {professionLevelFromXpV2,professionTotalXpForLevelV2} from '../../progression/v2/character-progression';
 const reject=(reason:string):never=>{throw Error('combat_v2_xp_review_'+reason);};
 const object=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -31,7 +32,9 @@ function validatedSkill(raw:unknown,id:string,table:readonly number[]){
   throw Error('combat_v2_xp_review_skill_state_unverified');
  return {...raw,skillId:id,xp:raw.xp,level:raw.level as number};
 }
-/** LEGACY parity oracle only. Never use for new 2.0 settlements. */
+/** Existing dual-bank parity oracle only. 2.0 retains both stored discipline banks
+ * and awards a balanced split regardless of the historical trainingFocus. Never
+ * use this strict projection as a new reward writer. */
 export function projectClassXpReviewV2(raw:unknown,pool:number){
  amount(pool);
  if(!object(raw)||typeof raw.classId!=='string'||!Object.prototype.hasOwnProperty.call(PAIRS,raw.classId))
@@ -40,7 +43,7 @@ export function projectClassXpReviewV2(raw:unknown,pool:number){
  if(!Array.isArray(raw.classSkills)||raw.classSkills.length!==2)throw Error('combat_v2_xp_review_class_skills_unverified');
  const skills=raw.classSkills;
  if(raw.trainingFocus!==undefined&&!['balanced','primary','secondary'].includes(String(raw.trainingFocus)))reject('focus_unverified');
- const shares=raw.trainingFocus==='primary'?[.75,.25]:raw.trainingFocus==='secondary'?[.25,.75]:[.5,.5];
+ const shares=[.5,.5] as const;
  if(raw.classSkillRemainders!==undefined&&!object(raw.classSkillRemainders))reject('remainder_unverified');
  const remainders:Record<string,unknown>={...(object(raw.classSkillRemainders)?raw.classSkillRemainders:{})};
  let oldTotal=0,newTotal=0;
@@ -172,4 +175,22 @@ export function projectMigratedProfessionXpReviewV2(raw:unknown,skillId:string,g
  const xp=before+grant;
  if(!safe(xp)||xp>professionTotalXpForLevelV2(100))reject('profession_cap_exceeded');
  return {professionXp:{...raw,[skillId]:xp},skillId,level:professionLevelFromXpV2(xp)};
+}
+
+/** The live mobile 2.0 Combat skill uses the two discipline integer XP banks
+ * with the 60-level combat curve, NOT legacy character.level, discipline
+ * displayed levels, or the older proposed 100-level combined mastery curve.
+ * Missing, duplicate or out-of-range banks require reconciliation. */
+export function savedCombatChoiceLevelV2(raw:unknown):number{
+ if(!object(raw)||!knownClassId(raw.classId)||!Array.isArray(raw.classSkills)||raw.classSkills.length!==2)
+  throw Error('combat_v2_choice_xp_unverified');
+ const rows=raw.classSkills,ids=PAIRS[raw.classId];
+ let xp=0;
+ for(const id of ids){
+  const matches=rows.filter(s=>object(s)&&s.skillId===id);
+  const row=matches[0];
+  if(matches.length!==1||!object(row)||!safe(row.xp)||row.xp>classThresholds[99])throw Error('combat_v2_choice_xp_unverified');
+  xp+=row.xp;
+ }
+ return combatLevelFromXpV2(xp);
 }

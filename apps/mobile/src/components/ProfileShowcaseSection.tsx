@@ -29,11 +29,11 @@ export function ProfileShowcaseSection({title,entries,emptyLabel,subtitle}:{titl
   {!entries.length
    ?<View style={s.emptySummary}><View style={s.emptyIcon}><Text style={s.emptyMark}>◇</Text></View><View style={s.emptyCopy}><Text style={s.emptyTitle}>{profileT(language,"No selections yet")}</Text><Text style={[s.emptyText,s.emptySummaryText]}>{profileT(language,'{label} · choose up to 3 from Customize Profile.',{label:localizedEmpty})}</Text></View></View>
    :<View style={s.grid}>{slots.map((entry,index)=>{
-    if(!entry)return <View key={'empty-'+index} style={[s.slot,s.emptySlot]}><Text style={s.slotNumber}>{profileT(language,'SLOT {number}',{number:index+1})}</Text><Text style={s.openLabel}>{profileT(language,"OPEN")}</Text><Text style={s.emptyText}>{localizedEmpty}</Text></View>;
+    if(!entry)return <View key={'empty-'+index} style={[s.slot,s.emptySlot]}><Text style={s.slotNumber}>{profileT(language,'Slot {number}',{number:index+1})}</Text><Text style={s.openLabel}>{profileT(language,"Open slot")}</Text><Text style={s.emptyText}>{localizedEmpty}</Text></View>;
     const tone=toneStyles(entry.prestige);
     return <View key={entry.key} style={[s.slot,tone.slot]}>
      <View style={[s.topBar,tone.bar]}/>
-     <View style={s.slotTop}><Text style={s.slotNumber}>{profileT(language,'SLOT {number}',{number:index+1})}</Text>{entry.badge?<View style={[s.badge,tone.badge]}><Text style={[s.badgeText,tone.badgeText]}>{entry.badge}</Text></View>:null}</View>
+     <View style={s.slotTop}><Text style={s.slotNumber}>{profileT(language,'Slot {number}',{number:index+1})}</Text>{entry.badge?<View style={[s.badge,tone.badge]}><Text style={[s.badgeText,tone.badgeText]}>{entry.badge}</Text></View>:null}</View>
      {entry.art?<View style={s.artShell}><Image source={entry.art} resizeMode={entry.artMode??'contain'} style={entry.artMode==='cover'?s.artCover:s.art}/></View>:<View style={s.symbolShell}><Text style={[s.symbol,entry.prestige==='prestige'&&s.symbolPrestige]}>◆</Text></View>}
      <Text style={s.name}>{entry.label}</Text>
      {entry.value?<Text style={[s.value,entry.prestige==='prestige'&&s.valuePrestige]}>{entry.value}</Text>:null}

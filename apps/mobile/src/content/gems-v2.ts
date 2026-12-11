@@ -210,7 +210,7 @@ export const GEM_ITEMS_V2:readonly GemItemV2[]=GEM_FAMILIES_V2.flatMap(family=>(
 export function gemFamilyV2(familyId:string){return GEM_FAMILIES_V2.find(row=>row.familyId===familyId);}
 export function gemItemIdV2(familyId:string,grade:GemGradeV2){return `gem:${familyId}:g${grade}`;}
 export function rawGemItemIdV2(familyId:string,grade:GemGradeV2){return `raw_gem:${familyId}:g${grade}`;}
-export function gemRecipeIdV2(familyId:string){return `recipe_gem_${familyId.replace(/^effect2_|^stat2_/,'')}`;}
+export function gemRecipeIdV2(familyId:string){return `recipe_gem_v2_${familyId}`;}
 
 export const GEM_ROLL_MIN_PERCENT_V2=80;
 export const GEM_ROLL_MAX_PERCENT_V2=120;

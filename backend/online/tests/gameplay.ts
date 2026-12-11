@@ -308,7 +308,7 @@ async function confirmedSoloHuntSettlement(){
  state={...state,character:{...awardClassSkillXp(state.character!,10000).character,id:characterId}};
  const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
  const effects={...compileGameplayTreeV2('WAYFINDER',combinedClassCombatSkillProgress(state.character!).level,[root.id])};
- let version=7,clock=1000,buildRevision=1,nodes=[root.id],commits=0;
+ let version=7,clock=1000,buildRevision=1,nodes=[root.id],commits=0,treeReads=0;
  const receipts=new Map<string,{requestHash:string;response:unknown}>();
  const services:GameplayServices={
   authenticate:async token=>token==='solo-token'?accountId:null,
@@ -320,6 +320,7 @@ async function confirmedSoloHuntSettlement(){
    if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:clock,characterId,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
    if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
    if(name==='read_gameplay_tree_server_v2'){
+    treeReads++;
     assert.equal(args.p_character_id,characterId);assert.equal(args.p_expected_version,version);
     return {accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes} as T;
    }
@@ -347,15 +348,19 @@ async function confirmedSoloHuntSettlement(){
  assert.ok(activeCombatRuntimeProjection(state)!.playerHitChance>=activeCombatRuntimeProjection(legacy)!.playerHitChance);
  clock+=120000;const expected=previewActivityReward(state,clock);
  // Simulate a later accepted allocation change independently of this hunt.
- nodes=[];buildRevision++;version++;
+ nodes=['invalid-new-build'];buildRevision++;version++;
+ const readsBeforeClaim=treeReads;
  const claimVersion=version;
  const claimed=await post({type:'claim'},'solo-claim-01');assert.equal(claimed.status,200);
  const payload=await claimed.json();
  assert.equal(payload.reward.kills,expected.kills);assert.equal(payload.reward.endHp,expected.endHp);
+ assert.equal(treeReads,readsBeforeClaim,'claim without queue never rereads the new build');
  assert.equal(commits,2);
  const replay=await post({type:'claim'},'solo-claim-01',claimVersion);
  assert.equal(replay.status,200);assert.deepEqual(await replay.json(),payload);assert.equal(commits,2);
- console.log('PASS server solo start, frozen allocation reload, offline settlement and idempotent claim');
+ const badStart=await post(start,'solo-invalid-build-01');assert.notEqual(badStart.status,200);assert.equal(commits,2);
+ assert.equal(treeReads,readsBeforeClaim+1,'new combat must read and validate the latest build');
+ console.log('PASS server solo start, frozen allocation reload, offline settlement independent of invalid new build and idempotent claim');
 }
 
 function verifiedGameplaySkillSelection(){

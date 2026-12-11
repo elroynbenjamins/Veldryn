@@ -80,6 +80,15 @@ const supportedPassiveKeys=new Set(Object.keys(passiveMods));
 const supportedPassiveAbilityIds=passiveAbilityRuleIdsV2();
 const reactivePassiveIds=new Set(Object.entries(REACTIVE_PASSIVES_V2).flatMap(([classId,nodes])=>
   nodes.map(node=>passiveIdV2(classId as ClassIdV2,node))));
+/** These numerical modifiers are fully embedded in the compiled stats or
+ * effect coefficients. Never classify conditional/ability-rule talents as
+ * static merely because they have a known ID. Threat and evasion require
+ * separate compact semantic review. */
+export function compactStaticTalentV2(classId:ClassIdV2,id:string):boolean{
+ if(reactivePassiveIds.has(id)||supportedPassiveAbilityIds.has(id))return false;
+ const entry=Object.entries(passiveMods).find(([key])=>key.startsWith(classId+':')&&passiveIdV2(classId,key.slice(classId.length+1))===id);
+ return !!entry&&Object.keys(entry[1]).every(k=>['defense','hp','accuracy','haste','direct','dot','heal','hot','shield'].includes(k));
+}
 type VariantRecipe={
   damage?:number;heal?:number;shield?:number;dot?:number;hot?:number;
   cooldownDelta?:number;cooldownMult?:number;target?:AbilityDefinition['target'];

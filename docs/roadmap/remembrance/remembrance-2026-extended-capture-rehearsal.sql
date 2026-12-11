@@ -18,7 +18,7 @@ begin
  if not exists(select 1 from private.remembrance_2026_extended_meta where singleton and backfilled_at is not null) then raise exception 'missing backfill completion';end if;
 end$$;
 -- Hosted staging only: exercise actual table triggers with synthetic accounts.
-do $declare a uuid:='00000000-0000-4000-8000-000000025561'; q uuid:='00000000-0000-4000-8000-000000025562'; t timestamptz:=clock_timestamp(); s jsonb:='{"account":{"unlockedCombatCompanionIds":["c1"]},"character":{"id":"a","level":20,"ownedPetIds":["p1"]},"otherCharacters":[],"defeatedBossIds":[],"unlockedMonsterIds":["m1"]}'; reward jsonb;begin
+do $$declare a uuid:='00000000-0000-4000-8000-000000025561'; q uuid:='00000000-0000-4000-8000-000000025562'; t timestamptz:=clock_timestamp(); s jsonb:='{"account":{"unlockedCombatCompanionIds":["c1"]},"character":{"id":"a","level":20,"ownedPetIds":["p1"]},"otherCharacters":[],"defeatedBossIds":[],"unlockedMonsterIds":["m1"]}'; reward jsonb;begin
  insert into auth.users(id,created_at,raw_app_meta_data) values(a,t,'{}'),(q,t,'{"admin_qa":true}');
  insert into public.online_game_states(account_id,state,revision) values(a,s,7),(q,s,7);
  if (select metrics->>'highestCombatLevel' from private.remembrance_2026_extended_progress where account_id=a) is distinct from '20' then raise exception 'actual state insert failed';end if;
@@ -33,5 +33,5 @@ do $declare a uuid:='00000000-0000-4000-8000-000000025561'; q uuid:='00000000-00
  perform private.backfill_remembrance_extended_2026();
  if (select count(*) from private.remembrance_2026_extended_receipts where account_id=a)<>1 then raise exception 'duplicate capture';end if;
  if (select metrics->>'highestCombatLevel' from private.remembrance_2026_extended_progress where account_id=a) is distinct from '21' then raise exception 'backfill overwrote new state';end if;
-end$;
+end$$;
 rollback;

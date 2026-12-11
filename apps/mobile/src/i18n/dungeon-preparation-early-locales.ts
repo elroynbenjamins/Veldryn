@@ -2,6 +2,16 @@ import type {Language} from './languages';
 
 /** Dungeon preparation labels for Russian and Turkish, matching the five established locale keys. */
 export const dungeonPreparationEarlyRows={
+  "Combat level": ["Боевой уровень","Savaş seviyesi"],
+  "Entry requirements": ["Условия входа","Giriş koşulları"],
+  "Required Combat Power": ["Требуемая боевая мощь","Gerekli savaş gücü"],
+  "Recommended Combat Power": ["Рекомендуемая боевая мощь","Önerilen savaş gücü"],
+  "Review requirements": ["Посмотреть условия","Koşulları incele"],
+  "Refresh requirements": ["Обновить условия","Koşulları yenile"],
+  "Combat Power is recommended for Solo, not required.": ["В одиночном режиме боевая мощь рекомендована, но не обязательна.","Tek başına modda savaş gücü önerilir, zorunlu değildir."],
+  "Gain Combat XP to increase your Combat level.": ["Получайте боевой опыт, чтобы повысить боевой уровень.","Savaş seviyeni artırmak için savaş XP kazan."],
+  "Upgrade your combat gear or choose Solo.": ["Улучшите боевое снаряжение или выберите одиночный режим.","Savaş ekipmanını geliştir veya tek başına modu seç."],
+  "Live also verifies your combat loadout and role.": ["Совместный режим также проверяет боевую сборку и роль.","Canlı mod savaş dizilimini ve rolünü de doğrular."],
   "Available dungeons": ["Доступные подземелья","Kullanılabilir zindanlar"],
   "Live difficulty is selected automatically": ["Сложность совместного похода выбирается автоматически","Canlı zorluk otomatik seçilir"],
   "Other": ["Другое","Diğer"],

@@ -60596,10 +60596,10 @@ function regionalHuntSeed(state, monsterId, index) {
 }
 function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0) {
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
-  const confirmedTree = state.activity?.targetId === monsterId ? soloHuntTreeEffectsV2(state) : void 0, tree = projectConfirmedTreeEffectsV2(confirmedTree);
+  const activeTree = state.activity?.targetId === monsterId ? soloHuntTreeEffectsV2(state) : void 0, tree = projectConfirmedTreeEffectsV2(activeTree);
   const savedSkills = state.activity?.kind === "combat" && state.activity.targetId === monsterId ? state.activity.soloHuntTreeV2?.compactSkills : void 0;
   const compactSkills = savedSkills ? assertCompactSkillsV2(savedSkills, c.classId) : void 0;
-  const m = baseMonster, stats4 = effectiveStats(state, confirmedTree, compactSkills), modifiers = characterPermanentMultipliers(state), companion = companionCombatContribution(state);
+  const m = baseMonster, stats4 = effectiveStats(state, activeTree, compactSkills), modifiers = characterPermanentMultipliers(state), companion = companionCombatContribution(state);
   const masteryBonuses = monsterMasteryCombatBonuses(state, monsterId);
   const style = classCombatStyle(c.classId), tactic = combatTactic(state.activity?.kind === "combat" ? state.activity.combatTacticId : void 0);
   const environment = state.activity ? environmentEffectForActivity(state.activity).effect : void 0;
@@ -60611,7 +60611,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const boostedPower = Math.max(1, Math.round(stats4.power * bossPowerMultiplier));
   const expected = (m.attack * 1.2 + m.defense * 0.8 + m.level * 2.2) * COMBAT_EXPECTED_SCALE;
   const skillEffects = characterClassEffects(c);
-  const treePenetration = confirmedTree ? Math.max(0, stats4.penetration - effectiveStats(state).penetration) : 0;
+  const treePenetration = activeTree ? Math.max(0, stats4.penetration - effectiveStats(state).penetration) : 0;
   const penetrationMultiplier = setCombat.penetrationMultiplier + treePenetration;
   const setOutput = secondary.playerOutputMultiplier * penetrationMultiplier * classCounter.outputMultiplier * (1 + skillEffects.potency) * (usesDamageDrivenHunts(m.zone) ? 1 : 1 + skillEffects.penetration);
   const combatCandy = eventCandyUtilityMultiplier(state, nowMs, "combat");

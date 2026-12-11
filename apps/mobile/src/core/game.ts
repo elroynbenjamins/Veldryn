@@ -538,7 +538,7 @@ function regionalHuntSeed(state:GameState,monsterId:string,index:number){
 }
 function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0){
   const c=state.character!,baseMonster=MONSTERS.find(x=>x.id===monsterId)!;
-  const activeTree=confirmedTree??(state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined),tree=projectConfirmedTreeEffectsV2(activeTree);
+  const activeTree=state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined,tree=projectConfirmedTreeEffectsV2(activeTree);
   const savedSkills=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity.soloHuntTreeV2?.compactSkills:undefined;
   const compactSkills=savedSkills?assertCompactSkillsV2(savedSkills,c.classId):undefined;
   const m=baseMonster,stats=effectiveStats(state,activeTree,compactSkills),modifiers=characterPermanentMultipliers(state),companion=companionCombatContribution(state);

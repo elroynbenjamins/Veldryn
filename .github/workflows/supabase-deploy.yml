@@ -22,6 +22,10 @@ on:
         description: Also deploy the coop Edge Function (leave off for gameplay-only hotfixes)
         type: boolean
         default: false
+      deploy_choice:
+        description: Deploy the production choice-loadouts save endpoint
+        type: boolean
+        default: false
       source_ref:
         description: Git ref to deploy; use an exact reviewed commit or release branch
         type: string
@@ -98,4 +102,9 @@ jobs:
       - name: Deploy coop function
         if: ${{ github.event.inputs.deploy_coop == 'true' }}
         run: supabase functions deploy coop --project-ref "$PROJECT_REF" --yes
+        working-directory: backend/supabase
+
+      - name: Deploy choice-loadouts function
+        if: ${{ github.event.inputs.deploy_choice == 'true' }}
+        run: supabase functions deploy choice-loadouts --project-ref "$PROJECT_REF" --yes
         working-directory: backend/supabase

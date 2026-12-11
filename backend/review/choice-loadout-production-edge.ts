@@ -17,12 +17,12 @@ deno.serve(async(req)=>{
  if(!client||!flag())return reject(404,'feature_disabled');
  if(req.method!=='POST')return reject(405,'method_not_allowed');
  if(!/^Bearer [^\s]+$/.test(req.headers.get('authorization')??''))return reject(401,'auth_required');
- let accounts:readonly string[]|null;
+ let gate:Awaited<ReturnType<typeof parseProductionChoiceSaveGateV2>>;
  try{
-  accounts=parseProductionChoiceSaveGateV2(await client.unsafe(CHOICE_PRODUCTION_SAVE_GATE_SQL,[CHOICE_PRODUCTION_SAVE_GATE_KEY]) as unknown as {current_value:unknown}[]);
+  gate=parseProductionChoiceSaveGateV2(await client.unsafe(CHOICE_PRODUCTION_SAVE_GATE_SQL,[CHOICE_PRODUCTION_SAVE_GATE_KEY]) as unknown as {current_value:unknown}[]);
  }catch{return reject(503,'loadout_unavailable');}
- if(!accounts||!flag())return reject(404,'feature_disabled');
- const pinned=accounts;
+ if(!gate||!flag())return reject(404,'feature_disabled');
+ const pinned=gate;
  const pool:CombatV2SqlPool={async connect(){
   if(!flag())throw Error('choice_production_disabled');
   const conn=await client.reserve();
@@ -37,5 +37,5 @@ deno.serve(async(req)=>{
    return {rows};
   },release:()=>conn.release()};
  }};
- return createProductionChoiceHttpV2({projectUrl:url,anonKey,enabled:flag,allowlistedAccounts:pinned,pool,fetchUser:fetch})(req);
+ return createProductionChoiceHttpV2({projectUrl:url,anonKey,enabled:flag,allowlistedAccounts:pinned.accounts,allowAllAccounts:pinned.mode==='all',pool,fetchUser:fetch})(req);
 });

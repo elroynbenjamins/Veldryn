@@ -1,6 +1,9 @@
 import {MOBILE_GEM_FAMILIES_V1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1} from '../src/content/gems-v1';
 import {GEM_ARTWORK_CELL_BY_KEY_V1,gemArtworkCellV1,gemVisualIdentityV1,hasGemArtworkV1,hasRawGemArtworkV1} from '../src/theme/gem-assets';
 
+import {GEM_FAMILIES_V2,V1_TO_V2_GEM_CONVERSION,gemItemIdV2,rawGemItemIdV2} from '../src/content/gems-v2';
+import {gemDisplayIdentityV2,hasGemArtworkV2} from '../src/theme/gem-assets-v2';
+
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
 
 ok(MOBILE_GEM_FAMILIES_V1.length===32,'Gem art coverage should track all 32 canonical gem families');
@@ -30,3 +33,23 @@ const uniqueFamilyCells=new Set(MOBILE_GEM_FAMILIES_V1.map(family=>{
 ok(uniqueFamilyCells.size===32,'Each raw gem family should use an independently identifiable atlas icon');
 
 console.log('gem artwork v1 tests passed');
+
+// Art aliases are presentation-only. Every old ID remains separately identifiable
+// by the gameplay layer even when two families share the same new icon.
+for(const family of MOBILE_GEM_FAMILIES_V1)for(const grade of [1,2,3,4,5] as const){
+  for(const raw of [false,true]){
+    const id=raw?mobileRawGemItemIdV1(family.familyId,grade):mobileGemItemIdV1(family.familyId,grade);
+    const display=gemDisplayIdentityV2(id);
+    ok(display?.legacy===true&&display.familyId===V1_TO_V2_GEM_CONVERSION[family.familyId]&&display.grade===grade&&display.raw===raw,`Missing legacy artwork alias: ${id}`);
+  }
+}
+for(const family of GEM_FAMILIES_V2)for(const grade of [1,2,3,4,5] as const){
+  for(const raw of [false,true]){
+    const id=raw?rawGemItemIdV2(family.familyId,grade):gemItemIdV2(family.familyId,grade);
+    const display=gemDisplayIdentityV2(id);
+    ok(hasGemArtworkV2(id)&&display?.legacy===false&&display.familyId===family.familyId&&display.grade===grade&&display.raw===raw,`Missing native artwork: ${id}`);
+  }
+}
+for(const id of ['GEM_DUST','EMBER_SHARD','gem:stat2_unknown:g1','raw_gem:stat_might:g6','not_a_gem']){
+  ok(!gemDisplayIdentityV2(id),`Noncanonical gem must not be remapped: ${id}`);
+}

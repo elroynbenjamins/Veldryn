@@ -1,3 +1,4 @@
+import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 /** Hidden mission catalogue adapter. No rewards are issued or persisted. */
 import {COMPANION_MISSIONS,COMPANION_EXPEDITION_BOND_RATE,COMPANION_EXPEDITION_PEN_DURATION_REDUCTION} from '../../../../backend/src/server/companions/content';
 import {validateCompanionMissionTeam,rolloverCompanionAssignmentStatuses,companionExpeditionPenCapacity} from '../../../../backend/src/server/companions/assignments';
@@ -48,7 +49,7 @@ export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuth
  const durationMs=Math.max(60000,Math.round(m.durationMs*(1-(COMPANION_EXPEDITION_PEN_DURATION_REDUCTION[pensLevel]??0))/(explorationScoutingSpeedMultiplier(state.explorationLevel)*(1+bonus))));
  // Training rate: optional missions trade half of pure survey XP for other rewards.
  // No extra XP per companion; one active XP-bearing team per account.
- const explorationXp=xpEnabled?Math.floor(route.xp/route.seconds*hours*3600*.5):0;
+ const explorationXp=xpEnabled?scoutingRepeatXp(route.legacyId,m.durationMs/60000,'camp'):0;
  const stamina=companionExpeditionStaminaCost(hours);
  const base=m.base.baseRewards;
  return {ok:true as const,missionId:m.missionId,routeId:m.routeId,durationMs,explorationXp,grade:team.grade,stamina,healingHpRequired:stamina*COMPANION_STAMINA_HP_PER_POINT,

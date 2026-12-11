@@ -6,7 +6,7 @@ const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 export function doubleProfileMotionTracks<T extends {points:readonly Point[];phase:number;width:number;maxDp:number;opacity:number}>(tracks:readonly T[]):readonly T[]{
  return [...tracks,...tracks.map((t,i)=>({...t,
   points:t.points.map(([x,y])=>[clamp(x+(i%2?.035:-.035),-.06,1.06),clamp(y+(i%3===0?.025:-.025),-.06,1.06)] as const),
-  phase:(t.phase+43+i*7)%120,width:t.width*.78,maxDp:t.maxDp*.78,opacity:t.opacity*.76,
+  phase:(t.phase+43+(i%5)*7)%120,width:t.width*.78,maxDp:t.maxDp*.78,opacity:t.opacity*.76,
  }))];
 }
 /** Existing artwork glows stay at their authored anchors; add a small distinct glint

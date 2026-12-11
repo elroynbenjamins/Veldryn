@@ -511,3 +511,7 @@ ok(scenicScouting.includes('onSnapshot(result.snapshot)')&&scenicScouting.includ
 
 ok(scenicMissions.includes('recommendAdventureTeam(')&&scenicMissions.includes('automaticAdventureFood(')&&scenicMissions.includes('const effectiveXp=!!mission&&!mission.special&&!trainingBusy'),'Mission defaults respect team requirements, food inventory and the XP slot');
 ok(scenicMissions.includes('rewardCell:{flex:1,minWidth:0')&&scenicMissions.includes('twoColumns&&row.length===1')&&scenicMissions.includes('state.settings.textScale??1'),'Expected rewards use balanced two-column cells and an accessible single-column fallback');
+
+ok(scenicScouting.includes('const advancedCollapsed=zoneMissions.length>0&&!showAdvanced')&&scenicScouting.includes('expanded:showAdvanced')&&scenicScouting.includes('!advancedCollapsed?<>')&&scenicScouting.includes('const showPractice=canPractice'),'Companion missions are primary; surveys and short training remain discoverable as secondary activities');
+ok(scenicScouting.includes("showSetup?setShowSetup(false):setPage('zones')")&&scenicScouting.includes('!showSetup?<View style={[s.panorama'),'Confirmation uses one contextual back action and removes redundant artwork');
+ok(scenicScouting.includes("snapshot.account.level>=rare.explorationLevel")&&scenicScouting.includes("adventure('rareLevel')"),'Rare discovery hint respects the authoritative Exploration level requirement');

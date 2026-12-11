@@ -142,7 +142,7 @@ assert.deepEqual(starterStoryZoneSuggestion(initial,host),{routeId:'scout2:SCOUT
 assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_GREENFIELDS']},host),undefined);
 assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),undefined);
 assert.equal(starterStoryZoneSuggestion({...initial,explorationLevel:3,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),undefined);
-assert.equal(starterStoryZoneSuggestion({...initial,explorationLevel:3,retainedPrerequisiteRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),undefined);
+assert.deepEqual(starterStoryZoneSuggestion({...initial,explorationLevel:3,retainedPrerequisiteRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),{routeId:'scout2:SCOUT_GREENFIELDS',kind:'route'});
 assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_IRONWOOD']},host),undefined);
 assert.equal(starterStoryZoneSuggestion(initial,storyHost('claimed')),undefined);
 assert.equal(starterStoryZoneSuggestion(initial,{...host,quests:host.quests.filter(q=>q.questId!=='QST_002')}),undefined);

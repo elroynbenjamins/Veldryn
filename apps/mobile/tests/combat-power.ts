@@ -9,7 +9,7 @@ import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTree
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -321,7 +321,24 @@ compactResetResourceV2(radianceReload.resource);
 equal(radianceReload.resource,compactResourceStateV2({...supportProfile,classId:'DAWNKEEPER',resource:'radiance'}),'next monster resets every encounter-local resource counter');
 equal(compactHuntResourceV2({...focusProfile,classId:'RAVAGER',resource:'fury'},'offense'),undefined,'mixed-source Fury cannot be estimated from incomplete lane');
 rejectsCompact({...radianceProfile,classId:'DREADGUARD',resource:'dread'},'hunt','support_resource_timeline');
-console.log('PASS deterministic hunt resource transitions and persisted real support resource');
+const delayedProfile:CompactSkillProfileV2={...radianceProfile,support:[{...radianceProfile.support![0],castTimeMs:2000,effects:[{kind:'heal',coeff:1},{kind:'shield',coeff:1}]}]};
+rejectsCompact(delayedProfile,'hunt','cast_time'); // full shared offensive timeline remains a release gate
+const pending=compactTimedSupportStateV2(delayedProfile,undefined,1000),ready:Record<string,number>={};
+ok(compactScheduleSupportCastV2(pending,ready,delayedProfile.support![0],1000),'starts delayed support cast');
+ok(!compactScheduleSupportCastV2(pending,ready,delayedProfile.support![0],1100),'cannot stack concurrent support casts');
+const delayedInput={hp:40,maxHp:200,healingBase:30,healingMultiplier:1,shieldBase:8,shieldMultiplier:1};
+equal(compactAdvanceSupportV2(delayedProfile,pending,2000,delayedInput).hp,40,'no healing before completion');
+equal(pending.shields,[],'no shield before completion');
+const restoredPending=compactTimedSupportStateV2(delayedProfile,JSON.parse(JSON.stringify(pending)),2000);
+equal(restoredPending.pendingCast,pending.pendingCast,'pending cast survives partial claim and reload');
+const fullSupport=compactAdvanceSupportV2(delayedProfile,pending,3000,delayedInput);
+const resumedSupport=compactAdvanceSupportV2(delayedProfile,restoredPending,3000,delayedInput);
+equal(fullSupport,resumedSupport,'split and uninterrupted support completion agree');
+ok(fullSupport.hp>40&&pending.shields.length===1,'completion applies actual heal and shield');
+equal(pending,restoredPending,'resource and support state identical after reload');
+equal(compactAdvanceSupportV2(delayedProfile,restoredPending,3000,{...delayedInput,hp:fullSupport.hp}).healing,0,'completion cannot replay twice');
+equal(compactAdvanceSupportV2(delayedProfile,{...pending,pendingCast:{id:delayedProfile.support![0].id,startedAtMs:1000,completesAtMs:3000}},3000,{...delayedInput,hp:1}).hp,1,'no healing after defeat');
+console.log('PASS deterministic hunt resource transitions and persisted delayed support completion');
 
 
 // Use the established progression-valid regional fixtures, not a level-one

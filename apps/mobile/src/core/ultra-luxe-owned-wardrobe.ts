@@ -1,3 +1,4 @@
+import {isActiveLuxeCollection} from './profile-effect-density';
 import {ULTRA_LUXE_PORTRAITS_BY_COLLECTION} from './ultra-luxe-grants';
 import {isRetiredDeluxePet} from './ultra-luxe-cosmetics';
 import type {GameState} from './types';
@@ -50,7 +51,7 @@ export function appendOwnedUltraLuxeWardrobe(categories:WardrobeCategory[],state
  });
 }
 export function ownedNewUltraLuxeQuickSets(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined):QuickCosmeticSet[]{
- return ownedNewUltraLuxeCollections(state,scope,projection).map(c=>({id:c.id,name:c.name,accent:c.accent,choices:[{id:c.id,name:c.name,patch:{scene:c.ids.background,frame:c.ids.border,effect:''}}]}));
+ return ownedNewUltraLuxeCollections(state,scope,projection).filter(c=>isActiveLuxeCollection(c.id)).map(c=>({id:c.id,name:c.name,accent:c.accent,choices:[{id:c.id,name:c.name,patch:{scene:c.ids.background,frame:c.ids.border,effect:''}}]}));
 }
 export function newUltraLuxeQuickSelection(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined,current:WardrobeEquipped,setId:string,choiceId:string){
  const choice=ownedNewUltraLuxeQuickSets(state,scope,projection).find(c=>c.id===setId)?.choices.find(c=>c.id===choiceId);

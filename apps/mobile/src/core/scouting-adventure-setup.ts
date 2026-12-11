@@ -1,4 +1,6 @@
-import {companionMission,companionServerDefinition,COMPANION_EXPEDITION_BOND_RATE} from '../../../../backend/src/server/companions/content';
+import {scoutingTeamBreakdown} from '../../../../backend/src/server/exploration/scouting-team-policy-review';
+import {explorationScoutingSpeedMultiplier} from '../content/exploration';
+import {companionMission,companionServerDefinition,COMPANION_EXPEDITION_BOND_RATE,COMPANION_EXPEDITION_PEN_DURATION_REDUCTION} from '../../../../backend/src/server/companions/content';
 import {validateCompanionMissionTeam,companionMissionRequirementSatisfied} from '../../../../backend/src/server/companions/assignments';
 import {companionTeamPower,individualCompanionPower} from '../../../../backend/src/server/companions/team';
 import type {OwnedCompanionSnapshot} from '../../../../backend/src/server/companions/domain';
@@ -46,4 +48,13 @@ export function adventureBaseRewards(missionId:string,team:readonly string[],own
  const bonus=m.bonusRequirements?.length?m.bonusRequirements.every(r=>companionMissionRequirementSatisfied(r,team,owned)):!!m.bonusOriginId&&team.some(id=>companionServerDefinition(id)?.originId===m.bonusOriginId);
  const specialty=bonus?m.specialtyBonus:undefined,mult=grade==='S'?1.5:grade==='A'?1.25:grade==='B'?1.1:1,base=m.baseRewards;
  return {gold:Math.round(base.gold*mult),essence:Math.round(base.companionEssence*mult*(bonus?1.1:1)*(specialty?.essenceMultiplier??1)),companionXp:scoutingCompanionXp(Math.round(base.companionXp*mult*(specialty?.companionXpMultiplier??1))),bondXp:Math.max(1,Math.round(base.bondXp*COMPANION_EXPEDITION_BOND_RATE*mult*(specialty?.bondXpMultiplier??1))),materials:Object.entries(base.materials??{}).map(([itemId,q])=>({itemId,quantity:Math.max(1,Math.round(q*mult*(specialty?.materialMultiplier??1)))}))};
+}
+
+export function adventureDurationMs(baseMs:number,zoneId:string,team:readonly string[],owned:Record<string,OwnedCompanionSnapshot>,level:number,pensLevel?:number){
+ const speed=scoutingTeamBreakdown({zoneId},team,{owned}).total;
+ return Math.max(pensLevel===undefined?30000:60000,Math.round(baseMs*(pensLevel===undefined?1:1-(COMPANION_EXPEDITION_PEN_DURATION_REDUCTION[pensLevel]??0))/(explorationScoutingSpeedMultiplier(level)*(1+speed))));
+}
+export function adventureDurationLabel(ms:number){
+ const minutes=Math.max(1,Math.ceil(ms/60000)),hours=Math.floor(minutes/60);
+ return hours?hours+'h'+(minutes%60?' '+minutes%60+'m':''):minutes+'m';
 }

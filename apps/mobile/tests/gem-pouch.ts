@@ -2,10 +2,10 @@ import {createCharacter,depositAllMaterials,depositToBank,newGame} from '../src/
 import {switchAccountCharacter} from '../src/core/account-actions';
 import {bulkTransferSelected} from '../src/core/inventory-bulk';
 import {inventoryFeedbackIntent,resolveInventoryActionFeedback} from '../src/core/inventory-action-feedback';
-import {socketGem,unsocketGem} from '../src/core/equipment-enhancement';
-import {claimAllReadyEquipmentCrafts,claimForgeJob,startGemRefinement} from '../src/core/equipment-crafting-queue';
+import {socketGem,replaceGem,unsocketGem} from '../src/core/equipment-enhancement';
+import {claimAllReadyEquipmentCrafts,claimForgeJob,startGemRefinement,startGemCombine} from '../src/core/equipment-crafting-queue';
 import {gemDepositDestination,gemPouch,gemPouchUpgradePreview,gemStorageQuantity,migrateGemPouch,sellPouchGem,storePouchGem,upgradeGemPouch} from '../src/core/gem-pouch';
-import {gemRefineRecipeIdV1} from '../src/core/gem-progression-v1';
+import {gemRefineRecipeIdV1,gemCombineRecipeIdV1,dismantleGemV1,isGemFamilyRecipeUnlockedV1} from '../src/core/gem-progression-v1';
 import {gemPouchBonusDisplayV1} from '../src/core/gem-pouch-bonus-display';
 import {MOBILE_GEM_FAMILIES_V1} from '../src/content/gems-v1';
 import {normalizeSave} from '../src/core/save-normalization';
@@ -174,3 +174,26 @@ ok(gemPouch(normalizeSave(switched)).stacks.find(stack=>stack.itemId===gemId)?.q
 ok(depositAllMaterials({...rawDeposited,inventory:{...rawDeposited.inventory,stacks:[{itemId:'COPPER_ORE',quantity:1}]}}).bank.stacks.some(s=>s.itemId==='COPPER_ORE'),'Ordinary auto-deposit materials still use Bank');
 
 console.log('PASS: account-shared Gem Pouch deposits, fallbacks, feedback, migration, stacking, recovery, upgrades');
+
+const nativeRawId='raw_gem:stat2_fortitude:g1',nativeGemId='gem:stat2_fortitude:g1';
+let nativeState=storePouchGem({...start,character:{...start.character!,gold:100000},skills:start.skills.map(row=>row.skillId==='enchanting'?{...row,level:20}:row),inventory:{...start.inventory,stacks:[{itemId:'WISP_DUST',quantity:2}]}},nativeRawId,1);
+nativeState=storePouchGem(nativeState,nativeGemId,2);
+nativeState=storePouchGem(nativeState,'gem:stat_iron:g1',2);
+nativeState=storePouchGem(nativeState,'gem:stat_ward:g1',2);
+ok(gemStorageQuantity(nativeState,nativeRawId)===1,'Native raw gem survives pouch normalization');
+const nativeJob=startGemRefinement(nativeState,gemRefineRecipeIdV1('stat2_fortitude',1),1000);
+nativeState=claimForgeJob(nativeJob.state,nativeJob.job.id,nativeJob.job.completesAtMs).state;
+ok(gemStorageQuantity(nativeState,nativeGemId)===3&&gemStorageQuantity(nativeState,nativeRawId)===0,'Refine yields exactly one native refined gem');
+const nativeMerge=startGemCombine(nativeState,gemCombineRecipeIdV1('stat2_fortitude',1),nativeJob.job.completesAtMs+1000);
+const nativeFailed=claimForgeJob(nativeMerge.state,nativeMerge.job.id,nativeMerge.job.completesAtMs,.99).state;
+ok(gemStorageQuantity(nativeFailed,nativeGemId)===2&&gemStorageQuantity(nativeFailed,'gem:stat2_fortitude:g2')===0,'Native failure returns two original gems');
+const nativeSucceeded=claimForgeJob(nativeMerge.state,nativeMerge.job.id,nativeMerge.job.completesAtMs,0).state;
+ok(gemStorageQuantity(nativeSucceeded,'gem:stat2_fortitude:g2')===1&&gemStorageQuantity(nativeSucceeded,nativeGemId)===0,'Native merge creates its own higher grade');
+ok(gemStorageQuantity(nativeSucceeded,'gem:stat_iron:g1')===2&&gemStorageQuantity(nativeSucceeded,'gem:stat_ward:g1')===2,'Legacy sibling stacks are never consumed');
+const nativeDismantled=dismantleGemV1(nativeSucceeded,'gem:stat2_fortitude:g2',1);
+ok(gemStorageQuantity(nativeDismantled,'gem:stat2_fortitude:g2')===0&&gemStorageQuantity(nativeDismantled,'GEM_DUST')===3,'Native dismantling conserves dust and identity');
+ok(isGemFamilyRecipeUnlockedV1({...start,account:{...start.account,unlockedKnowledgeIds:['recipe_gem_flow']}},'effect2_cadence'),'Historical recipe knowledge carries forward without rewriting IDs');
+for(const action of [socketGem,replaceGem]){
+ let blocked=false;try{action(nativeState,'basic_sword',nativeGemId,0)}catch(error){blocked=String(error).includes('not yet available')||String(error).includes('equipped')}
+ ok(blocked,'Native sockets remain disabled until combat is ready');
+}

@@ -529,9 +529,11 @@ export function claimForgeJob(state:GameState,jobId:string,nowMs:number,rarityRo
   // authorization to grant a native successor.
   if(job.gemMergeOutputVersion===2){
     if(!gemCombineRecipe||!job.reservedInputs)throw Error('Invalid gem merge reservation');
-    const expected=gemCombineRecipe.inputs;
-    const reserved=job.reservedInputs;
-    if(reserved.length!==expected.length||expected.some(input=>reserved.filter(row=>row.itemId===input.itemId).length!==1||!reserved.some(row=>row.itemId===input.itemId&&row.quantity===input.quantity)))
+    const expected=gemCombineRecipe.inputs[0];
+    const reservedGems=job.reservedInputs.filter(row=>isGemPouchItemId(row.itemId));
+    // Reagents/costs are frozen at reservation, not revalidated against a
+    // potentially rebalanced recipe. Only the exact three gem inputs matter.
+    if(reservedGems.length!==1||reservedGems[0].itemId!==expected.itemId||reservedGems[0].quantity!==3)
       throw Error('Invalid gem merge reservation');
   }
   // Legacy queued combines have no odds snapshot: honor their original 100% promise.

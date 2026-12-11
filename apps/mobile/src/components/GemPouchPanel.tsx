@@ -1,3 +1,5 @@
+import {GEM_TRANSITION_ENABLED_V2} from '../content/gem-transition-v2';
+import {legacyGemConversionCandidatesV2,previewLegacyGemConversionV2,type LegacyGemConversionRowV2} from '../core/legacy-gem-conversion-v2';
 import {useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
@@ -38,6 +40,12 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
   const slotWidth=Math.max(54,Math.floor((gridWidth-(columns-1)*5)/columns));
   const [pendingSell,setPendingSell]=useState<{itemId:string;quantity:number}|null>(null),[pendingDismantle,setPendingDismantle]=useState<string|null>(null);
   const [pendingCombine,setPendingCombine]=useState<{familyId:string;grade:1|2|3|4}|null>(null);
+  const [conversionOpen,setConversionOpen]=useState(false),[conversionCounts,setConversionCounts]=useState<Record<string,number>>({});
+  const conversionCandidates=useMemo(()=>GEM_TRANSITION_ENABLED_V2?legacyGemConversionCandidatesV2(state):[],[state]);
+  const conversionRows:LegacyGemConversionRowV2[]=Object.entries(conversionCounts).filter(([,quantity])=>quantity>0).map(([itemId,quantity])=>({itemId,quantity}));
+  let conversionError='',conversionTotal=0;
+  if(conversionRows.length){try{conversionTotal=previewLegacyGemConversionV2(state,conversionRows).total;}catch(error){conversionError=error instanceof Error?error.message:'Review your selection';}}
+  const changeConversion=(itemId:string,quantity:number)=>setConversionCounts(previous=>({...previous,[itemId]:quantity}));
   const pouch=gemPouch(state),used=pouch.stacks.length,upgrade=gemPouchUpgradePreview(state);
   const gemBulk=useMemo(()=>gemPouchBulkSummary(state,gemSelectedIds),[state,gemSelectedIds]);
   const pendingGemBulk=useMemo(()=>gemPouchBulkSummary(state,gemBulkPending?.ids??[]),[state,gemBulkPending]);
@@ -61,7 +69,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
   const rollRange=family&&grade?formatGemRollRangeV1(family.familyId,grade):undefined;
   const refinement=selectedRaw?availableGemRefinementsV1(state).find(row=>row.recipe.familyId===selectedRaw.familyId&&row.recipe.grade===selectedRaw.grade):undefined;
   const combination=selectedMeta&&selectedMeta.grade<5?availableGemCombinesV1(state).find(row=>row.recipe.familyId===selectedMeta.familyId&&row.recipe.fromGrade===selectedMeta.grade):undefined;
-  const combineRecipe=pendingCombine?gemCombineRecipeV1(gemCombineRecipeIdV1(pendingCombine.familyId,pendingCombine.grade)):undefined;
+  const combineRecipe=pendingCombine?gemCombineRecipeV1(gemCombineRecipeIdV1(pendingCombine.familyId,pendingCombine.grade),GEM_TRANSITION_ENABLED_V2?2:1):undefined;
   const combineXp=combination?Math.floor(professionActionPace(state,combination.recipe,'forge').xpPerAction+1e-9):0;
   const pendingCombineXp=combineRecipe?Math.floor(professionActionPace(state,combineRecipe,'forge').xpPerAction+1e-9):0;
   const selectedRarity=selectedItem?rarityMeta(grade?GEM_GRADE_RARITY_V1[grade]:itemRarity(selectedItem)):undefined;
@@ -75,6 +83,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
     </Pressable><SectionGuide scope={state.character?.id??''} area="gems" section="pouch" placement="header" guide={{title:'Gems & Gear Upgrades',body:'Refine unrefined gems before socketing. Review the matching socket and roll range before installing a gem.',topics:[{id:'socket',title:'Gems & Gear Upgrades',body:'Replacing a different gem destroys the old one. Reapplying the same gem consumes one copy and keeps the better roll.'},{id:'merge',title:'Merge gems',body:'Gem merging can fail. Review the displayed odds, reserved materials and Gold before starting; claim the finished job to resolve it.'}]}} context={upgradeGuideText(language,'Gem Pouch: {used}/{capacity} occupied slots',{used,capacity:pouch.capacity})} translate={value=>{const translated=upgradeGuideText(language,value);return translated===value?p(value):translated;}}/></View>
     {expanded?<View style={s.body}>
       <Text style={s.hint}>{p('Tap a gem to inspect or manage it. Shared across characters; socketing and Enchanting use stored gems automatically.')}</Text>
+      {conversionCandidates.length>0?<GameButton compact tone="secondary" title={p('Convert legacy gems')} disabled={busy||!onAction} onPress={()=>{setConversionCounts({});setConversionOpen(true)}}/>:null}
       <View style={s.actions}>
         <GameButton compact tone="secondary" title={p(gemSelectMode?'Done selecting':'Select gems')} disabled={busy||!onAction||!used} onPress={()=>{setGemSelectMode(value=>!value);setGemSelectedIds([])}}/>
         {gemSelectMode?<GameButton compact tone="secondary" title={p('Select shown')} disabled={busy||entries.every(stack=>!stack||gemSelectedIds.includes(stack.itemId))} onPress={()=>setGemSelectedIds(current=>[...new Set([...current,...entries.filter((stack):stack is NonNullable<typeof stack>=>!!stack).map(stack=>stack.itemId)])].slice(0,100))}/>:null}
@@ -145,6 +154,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
         {combination?<View style={s.refinement}>
           <Text style={s.itemName}>{p('Merge gems')} · G{combination.recipe.fromGrade} → G{combination.recipe.toGrade}</Text>
           <Text style={s.meta}>{upgradeGuideText(language,'Attempt to merge 3 identical gems into 1 higher-grade gem.')}</Text>
+          <Text style={[s.meta,{color:C.good}]}>{'→ '+localizedItemName(language,combination.recipe.output.itemId)}</Text>
           <Text style={[s.meta,{color:C.warning}]}>{upgradeGuideText(language,'Merge success: {chance}% · Failure: 1 gem lost, 2 returned. Gold and reagents spent.',{chance:combination.recipe.successChancePercent})}</Text>
           <Text style={[s.meta,{color:C.good}]}>{p('+{xp} Enchanting XP on claim',{xp:combineXp.toLocaleString(language)})}</Text>
           <Text style={s.meta}>{p('Requires Lv {level} · {gold} Gold · {materials}',{level:combination.recipe.level,gold:combination.recipe.gold.toLocaleString(language),materials:combination.recipe.inputs.map(input=>input.quantity+'× '+localizedItemName(language,input.itemId)).join(', ')})}</Text>
@@ -161,6 +171,29 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
         </View>
         <Text style={s.meta}>{p('Gems remain available for equipment socketing and crafting directly from shared storage.')}</Text>
       </ScrollView>:null}
+    </GameModalSurface>
+    <GameModalSurface visible={conversionOpen} reduceMotion={state.settings.reduceMotion} onClose={()=>setConversionOpen(false)} backdropLabel={p('Close legacy conversion')} surfaceStyle={s.sheet}>
+      <GameModalHeader domain="inventory" title={p('Convert legacy gems')} onClose={()=>setConversionOpen(false)}/>
+      <ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetBody}>
+        <Text style={s.meta}>{p('Free, 1:1 conversion. Grade and raw/refined status stay the same. Equipped gems are not converted. Conversion is permanent.')}</Text>
+        <View style={s.actions}>
+          <GameButton compact tone="secondary" title={p('Select all eligible')} disabled={busy} onPress={()=>setConversionCounts(Object.fromEntries(conversionCandidates.filter(row=>!row.protectedGem).slice(0,100).map(row=>[row.itemId,Math.min(row.quantity,100000)])))}/>
+          <GameButton compact tone="secondary" title={p('Clear')} disabled={busy} onPress={()=>setConversionCounts({})}/>
+        </View>
+        {conversionCandidates.map(row=>{const amount=conversionCounts[row.itemId]??0,maximum=Math.min(row.quantity,100000),before=gemPouchBonusDisplayV1(row.itemId),after=gemPouchBonusDisplayV1(row.outputId);return <View key={row.itemId} style={s.refinement}>
+          <View style={s.gemHero}><ItemArtwork itemId={row.itemId} size={38}/><View style={s.flex}><Text style={s.itemName}>{localizedItemName(language,row.itemId)}</Text><Text style={s.meta}>{before.bonus}</Text>{before.detail?<Text style={s.meta}>{before.detail}</Text>:null}</View></View>
+          <View style={s.gemHero}><ItemArtwork itemId={row.outputId} size={38}/><View style={s.flex}><Text style={[s.itemName,{color:C.good}]}>{'→ '+localizedItemName(language,row.outputId)}</Text><Text style={s.meta}>{after.detail??after.bonus}</Text></View></View>
+          {row.protectedGem?<Text style={[s.meta,{color:C.warning}]}>{p('Protected gem · not eligible')}</Text>:<View style={s.actions}>
+            <GameButton compact tone="secondary" title="−" disabled={busy||amount<=0} onPress={()=>changeConversion(row.itemId,Math.max(0,amount-1))}/>
+            <Text style={s.itemName}>{amount}/{row.quantity}</Text>
+            <GameButton compact tone="secondary" title="+" disabled={busy||amount>=maximum} onPress={()=>changeConversion(row.itemId,Math.min(maximum,amount+1))}/>
+            <GameButton compact tone="secondary" title={p('Max')} disabled={busy||amount>=maximum} onPress={()=>changeConversion(row.itemId,maximum)}/>
+          </View>}
+        </View>})}
+        {conversionError?<Text style={[s.meta,{color:C.warning}]}>{conversionError}</Text>:null}
+        <Text style={s.itemName}>{p('Convert {count} gems · Free · 100% success',{count:conversionTotal})}</Text>
+        <GameButton title={p('Confirm conversion')} disabled={busy||!onAction||!conversionTotal||!!conversionError} onPress={()=>{const rows=conversionRows;setConversionOpen(false);setConversionCounts({});return onAction?.({type:'gem_convert_legacy',args:{rows}})}}/>
+      </ScrollView>
     </GameModalSurface>
     <ConfirmModal visible={!!pendingCombine} title={p('Merge gems?')} message={combineRecipe?upgradeGuideText(language,'Reserve {materials} and {gold} Gold for a chance to produce 1× {result} in the Forge queue.',{materials:combineRecipe.inputs.map(input=>input.quantity+'× '+localizedItemName(language,input.itemId)).join(', '),gold:combineRecipe.gold.toLocaleString(language),result:localizedItemName(language,combineRecipe.output.itemId)})+'\n'+upgradeGuideText(language,'Merge success: {chance}% · Failure: 1 gem lost, 2 returned. Gold and reagents spent.',{chance:combineRecipe.successChancePercent})+'\n'+upgradeGuideText(language,'Merge outcome is rolled when you claim the finished Forge job.')+'\n'+p('+{xp} Enchanting XP on claim',{xp:pendingCombineXp.toLocaleString(language)}):''} confirmLabel={p('Start merge')} reduceMotion={state.settings.reduceMotion} onConfirm={()=>{const pending=pendingCombine;setPendingCombine(null);if(pending)void onAction?.({type:'gem_combine',args:{familyId:pending.familyId,grade:pending.grade}})}} onCancel={()=>setPendingCombine(null)}/>
     <ConfirmModal visible={!!pendingSell} title={p('Sell gems from Gem Pouch?')} message={pendingSell?p('{count}× {name} · {gold} Gold. This cannot be undone.',{count:pendingSell.quantity,name:localizedItemName(language,pendingSell.itemId),gold:(pendingSell.quantity*itemDef(pendingSell.itemId).value).toLocaleString(language)}):''} confirmLabel={p('Sell gems')} danger reduceMotion={state.settings.reduceMotion} onConfirm={()=>{const pending=pendingSell;setPendingSell(null);if(pending)void onAction?.({type:'gem_pouch_sell',args:pending})}} onCancel={()=>setPendingSell(null)}/>

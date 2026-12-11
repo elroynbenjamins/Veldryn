@@ -1,3 +1,4 @@
+import {GEM_TRANSITION_ENABLED_V2,type GemMergeOutputVersion} from '../content/gem-transition-v2';
 import {skillAffinityModifiers} from './class-skill-affinities';
 import {itemDef} from '../content/items';
 import {GEM_GRADE_LABEL_V1,MOBILE_GEM_FAMILIES_V1,mobileGemFamilyV1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1,normalizeGemRollPercentV1,gemRolledValueV1,gemValueRangeV1} from '../content/gems-v1';
@@ -241,17 +242,19 @@ export function parseGemCombineRecipeIdV1(recipeId:string){
  return {familyId,fromGrade};
 }
 export interface GemCombineRecipeV1{id:string;familyId:string;fromGrade:1|2|3|4;toGrade:2|3|4|5;successChancePercent:number;name:string;skillId:'enchanting';level:number;xp:number;inputs:ItemStack[];output:ItemStack;gold:number;seconds:number;}
-export function gemCombineRecipeV1(recipeId:string):GemCombineRecipeV1|undefined{
+export function gemCombineRecipeV1(recipeId:string,outputVersion:GemMergeOutputVersion=1):GemCombineRecipeV1|undefined{
  const parsed=parseGemCombineRecipeIdV1(recipeId);if(!parsed)return undefined;
- const family=gemProgressionFamily(parsed.familyId)!;const cost=GEM_COMBINE_COSTS_V1[parsed.fromGrade];
+ const cost=GEM_COMBINE_COSTS_V1[parsed.fromGrade];
  const inputs:ItemStack[]=[{itemId:mobileGemItemIdV1(parsed.familyId,parsed.fromGrade),quantity:3}];
  if(cost.dust)inputs.push({itemId:'GEM_DUST',quantity:cost.dust});
  if(cost.catalystId)inputs.push({itemId:cost.catalystId,quantity:1});
- return {id:recipeId,familyId:parsed.familyId,fromGrade:parsed.fromGrade,toGrade:cost.to,successChancePercent:gemCombineSuccessPercentV1(parsed.fromGrade),name:GEM_GRADE_LABEL_V1[cost.to]+' '+family.name+' Gem',skillId:'enchanting',level:cost.level,xp:cost.xp,inputs,output:{itemId:mobileGemItemIdV1(parsed.familyId,cost.to),quantity:1},gold:cost.gold,seconds:cost.seconds};
+ const outputFamilyId=outputVersion===2?(V1_TO_V2_GEM_CONVERSION[parsed.familyId]??parsed.familyId):parsed.familyId;
+ const outputFamily=gemProgressionFamily(outputFamilyId)!;
+ return {id:recipeId,familyId:parsed.familyId,fromGrade:parsed.fromGrade,toGrade:cost.to,successChancePercent:gemCombineSuccessPercentV1(parsed.fromGrade),name:GEM_GRADE_LABEL_V1[cost.to]+' '+outputFamily.name+' Gem',skillId:'enchanting',level:cost.level,xp:cost.xp,inputs,output:{itemId:mobileGemItemIdV1(outputFamilyId,cost.to),quantity:1},gold:cost.gold,seconds:cost.seconds};
 }
-export function availableGemCombinesV1(state:GameState){
+export function availableGemCombinesV1(state:GameState,outputVersion:GemMergeOutputVersion=GEM_TRANSITION_ENABLED_V2?2:1){
  return forgeGemFamilies.flatMap(family=>([1,2,3,4] as const).map(fromGrade=>{
-  const recipe=gemCombineRecipeV1(gemCombineRecipeIdV1(family.familyId,fromGrade))!;
+  const recipe=gemCombineRecipeV1(gemCombineRecipeIdV1(family.familyId,fromGrade),outputVersion)!;
   const inputReady=recipe.inputs.every(input=>combinedGemQuantityV1(state,input.itemId)>=input.quantity);
   const goldReady=(state.character?.gold??0)>=recipe.gold,recipeReady=isGemFamilyRecipeUnlockedV1(state,recipe.familyId),skillLevel=state.skills.find(row=>row.skillId==='enchanting')?.level??1,skillReady=skillLevel>=recipe.level;
   return {recipe,inputReady,goldReady,recipeReady,skillReady,ready:inputReady&&goldReady&&recipeReady&&skillReady};

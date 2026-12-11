@@ -1,3 +1,4 @@
+import {convertLegacyGemsV2,legacyGemConversionTargetV2,previewLegacyGemConversionV2} from '../src/core/legacy-gem-conversion-v2';
 import {totalXpAtLevel} from '../src/core/progression';
 import {createCharacter,depositAllMaterials,depositToBank,newGame} from '../src/core/game';
 import {switchAccountCharacter} from '../src/core/account-actions';
@@ -226,3 +227,30 @@ const duplicateRefundBase={...nativeMerge.state,account:{...nativeMerge.state.ac
 const duplicateRefund=cancelEquipmentCraft(duplicateRefundBase,nativeMerge.job.id,nativeMerge.job.startedAtMs).state;
 ok(gemStorageQuantity(duplicateRefund,nativeGemId)===8,'Full-pouch cancellation increases total duplicate stack quantity only once');
 ok(duplicateRefund.inventory.stacks.filter(row=>row.itemId===nativeGemId).map(row=>row.quantity).join(',')==='5,3','Refund preserves the untouched duplicate row');
+
+// Opt-in cutover review: ordinary live callers still reserve legacy output.
+const transitionBase=storePouchGem(storePouchGem({...nativeState,account:{...nativeState.account,equipmentCraftingQueue:[]}},'gem:stat_iron:g1',1),'gem:stat_ward:g1',1);
+const oldMerge=startGemCombine(transitionBase,gemCombineRecipeIdV1('stat_iron',1),50000,1);
+const newMerge=startGemCombine(transitionBase,gemCombineRecipeIdV1('stat_iron',1),50000,2);
+ok(newMerge.recipe.output.itemId==='gem:stat2_fortitude:g2'&&newMerge.job.gemMergeOutputVersion===2,'New reservation freezes native output');
+ok(claimForgeJob(oldMerge.state,oldMerge.job.id,oldMerge.job.completesAtMs,0).state.account.gemPouch?.stacks.some(r=>r.itemId==='gem:stat_iron:g2'),'Previously queued merge preserves old output');
+const transitionSuccess=claimForgeJob(newMerge.state,newMerge.job.id,newMerge.job.completesAtMs,0).state;
+ok(gemStorageQuantity(transitionSuccess,'gem:stat2_fortitude:g2')===1&&gemStorageQuantity(transitionSuccess,'gem:stat_ward:g1')===3,'Legacy merge consumes only identical family and grade');
+const transitionFailure=claimForgeJob(newMerge.state,newMerge.job.id,newMerge.job.completesAtMs,.99).state;
+ok(gemStorageQuantity(transitionFailure,'gem:stat_iron:g1')===2&&gemStorageQuantity(transitionFailure,'gem:stat2_fortitude:g2')===0,'Failed merge refunds original legacy inputs');
+const mixedInsufficient=storePouchGem({...transitionBase,account:{...transitionBase.account,gemPouch:{capacity:30,stacks:[{itemId:'gem:stat_iron:g1',quantity:2}]}}},'gem:stat_ward:g1',1);
+let crossBlocked=false;try{startGemCombine(mixedInsufficient,gemCombineRecipeIdV1('stat_iron',1),50000,2)}catch{crossBlocked=true}
+ok(crossBlocked,'Cross-family merge cannot use successor siblings');
+const conversionBase=storePouchGem(transitionBase,'raw_gem:effect_flow:g3',2);
+const convertRows=[{itemId:'gem:stat_iron:g1',quantity:2},{itemId:'gem:stat_ward:g1',quantity:1},{itemId:'raw_gem:effect_flow:g3',quantity:2}];
+const beforeConversion=JSON.stringify(conversionBase),quote=previewLegacyGemConversionV2(conversionBase,convertRows);
+ok(quote.total===5&&quote.gold===0&&JSON.stringify(conversionBase)===beforeConversion,'Quote is free and read-only');
+const converted=convertLegacyGemsV2(conversionBase,convertRows,true).state;
+ok(gemStorageQuantity(converted,'gem:stat2_fortitude:g1')===gemStorageQuantity(conversionBase,'gem:stat2_fortitude:g1')+3,'Conversion grants one per source, even with common successor');
+ok(gemStorageQuantity(converted,'raw_gem:effect2_cadence:g3')===2,'Raw conversion preserves grade and raw status');
+ok(converted.character!.gold===conversionBase.character!.gold,'No conversion gold charge');
+ok(legacyGemConversionTargetV2('EMBERHEART_GEM')==='gem:stat2_might:g2','Historical tier II preserved');
+let protectedBlocked=false;try{convertLegacyGemsV2({...conversionBase,settings:{...conversionBase.settings,lockedItemIds:['gem:stat_iron:g1']}},convertRows,true)}catch{protectedBlocked=true}
+ok(protectedBlocked,'Protected row blocks entire conversion');
+let releaseBlocked=false;try{executeGameCommand(conversionBase,{type:'gem_convert_legacy',args:{rows:convertRows}},50000)}catch(error){releaseBlocked=String(error).includes('not yet available')}
+ok(releaseBlocked,'Release fence blocks live conversion until native combat is ready');

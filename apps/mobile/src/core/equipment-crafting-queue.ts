@@ -17,6 +17,7 @@ import {craftClaimSubRoll,craftedInstanceResult,createCraftedGearInstance,draftC
 import {auditCraftedGearOwnership,disposeCraftedGearInstance} from './crafted-gear-ownership';
 import {proposeCraftedGearSettlement} from './crafted-gear-settlement';
 import type {CraftedGearRetentionEntry} from './crafted-gear-retention';
+import {GEM_TRANSITION_ENABLED_V2,type GemMergeOutputVersion} from '../content/gem-transition-v2';
 import {gemCombineRecipeV1,gemRefineRecipeV1,isGemFamilyRecipeUnlockedV1} from './gem-progression-v1';
 import {consumeGemFromStorage,gemStorageQuantity,isGemPouchItemId,storePouchGem,tryStoreGemInPouch} from './gem-pouch';
 import {professionMasteryMultipliers} from './profession-mastery-v40';
@@ -72,6 +73,7 @@ export function normalizeEquipmentCraftingQueue(raw:unknown):EquipmentCraftJob[]
       reservedInputs:Array.isArray(row.reservedInputs)?row.reservedInputs.filter((stack:any)=>stack&&typeof stack.itemId==='string'&&Number.isFinite(Number(stack.quantity))&&Number(stack.quantity)>0).map((stack:any)=>({itemId:String(stack.itemId).slice(0,120),quantity:Math.max(1,Math.floor(Number(stack.quantity)))})).slice(0,12):undefined,
       // A malformed odds field must not become a guaranteed legacy claim.
       // Only jobs with no odds field at all retain the old 100% outcome.
+      gemMergeOutputVersion:row.gemMergeOutputVersion===2?2 as const:undefined,
       combineSuccessChancePercent:row.combineSuccessChancePercent===undefined?undefined:
         Number.isInteger(row.combineSuccessChancePercent)&&row.combineSuccessChancePercent>=1&&row.combineSuccessChancePercent<=100
           ?row.combineSuccessChancePercent:gemCombineRecipeV1(String(row.recipeId).slice(0,120))?.successChancePercent,
@@ -128,9 +130,9 @@ function validateStart(state:GameState,recipe:Recipe){
   if(state.character.gold<recipe.gold)throw new Error(`Need ${recipe.gold} gold`);
   for(const input of recipe.inputs)if(combinedQuantity(state,input.itemId)<input.quantity)throw new Error(`Need ${input.quantity} ${itemDef(input.itemId).name}`);
 }
-function validateGemCombineStart(state:GameState,recipeId:string){
+function validateGemCombineStart(state:GameState,recipeId:string,outputVersion:GemMergeOutputVersion){
   if(!state.character)throw new Error('Create a character first');
-  const recipe=gemCombineRecipeV1(recipeId);if(!recipe)throw new Error('Unknown gem combination');
+  const recipe=gemCombineRecipeV1(recipeId,outputVersion);if(!recipe)throw new Error('Unknown gem combination');
   const sourceGemId=recipe.inputs[0].itemId;
   if(state.settings.favoriteItemIds?.includes(sourceGemId)||state.settings.lockedItemIds?.includes(sourceGemId))
     throw new Error('Unfavorite and unlock this gem before merging');
@@ -287,9 +289,9 @@ export function startEquipmentCraft(state:GameState,recipeId:string,nowMs:number
   const finalJob=scheduled.find(row=>row.id===job.id)!;
   return {state:projected,job:finalJob,seconds,waiting:finalJob.startedAtMs>nowMs};
 }
-export function startGemCombine(state:GameState,recipeId:string,nowMs:number){
+export function startGemCombine(state:GameState,recipeId:string,nowMs:number,outputVersion:GemMergeOutputVersion=GEM_TRANSITION_ENABLED_V2?2:1){
   let projected=withProjectedQueue(state,nowMs);
-  const recipe=validateGemCombineStart(projected,recipeId);
+  const recipe=validateGemCombineStart(projected,recipeId,outputVersion);
   const slots=equipmentCraftSlotBreakdown(projected),queue=equipmentCraftingQueue(projected);
   const active=queue.filter(job=>isActive(job,nowMs)),waiting=queue.filter(job=>isWaiting(job,nowMs)),ready=queue.filter(job=>isReady(job,nowMs));
   if(ready.length>=MAX_READY_EQUIPMENT_CRAFTS)throw new Error('Claim finished forge jobs before starting more crafts');
@@ -301,6 +303,7 @@ export function startGemCombine(state:GameState,recipeId:string,nowMs:number){
   const job:EquipmentCraftJob={
     id:`gemcraft:${projected.character!.id}:${recipeId}:${nowMs}:${existingQueue.length}`,
     recipeId,ownerCharacterId:projected.character!.id,combineSuccessChancePercent:recipe.successChancePercent,
+    ...(outputVersion===2?{gemMergeOutputVersion:2 as const}:{}),
     startedAtMs:startsNow?nowMs:nowMs+1,completesAtMs:(startsNow?nowMs:nowMs+1)+durationMs,
     reservedGold:recipe.gold,reservedInputs:recipe.inputs.map(input=>({...input})),
     xpPerCraft:professionActionPace(projected,recipe,'forge').xpPerAction,skillAffinity:captureSkillAffinity(projected,recipe.skillId),
@@ -470,7 +473,7 @@ export function claimForgeJob(state:GameState,jobId:string,nowMs:number,rarityRo
   const projected=withProjectedQueue(state,nowMs),queue=equipmentCraftingQueue(projected),job=queue.find(row=>row.id===jobId);
   if(!job)throw new Error('Crafting job not found');
   if(job.completesAtMs>nowMs)throw new Error(job.startedAtMs>nowMs?'This forge job is still waiting for a slot':'This forge job is still in progress');
-  const equipmentRecipe=timedEquipmentRecipe(job.recipeId),gemCombineRecipe=gemCombineRecipeV1(job.recipeId),gemRefineRecipe=gemRefineRecipeV1(job.recipeId),gemRecipe=gemCombineRecipe??gemRefineRecipe,recipe=equipmentRecipe??gemRecipe;
+  const equipmentRecipe=timedEquipmentRecipe(job.recipeId),gemCombineRecipe=gemCombineRecipeV1(job.recipeId,job.gemMergeOutputVersion??1),gemRefineRecipe=gemRefineRecipeV1(job.recipeId),gemRecipe=gemCombineRecipe??gemRefineRecipe,recipe=equipmentRecipe??gemRecipe;
   if(!recipe)throw new Error('Crafting recipe is no longer available');
   let next=projected;
   if(equipmentRecipe&&itemDef(equipmentRecipe.output.itemId).type==='tool'){
@@ -620,7 +623,7 @@ export function cancelEquipmentCraft(state:GameState,jobId:string,nowMs:number){
   const projected=withProjectedQueue(state,nowMs),queue=equipmentCraftingQueue(projected),job=queue.find(row=>row.id===jobId);
   if(!job)throw new Error('Crafting job not found');
   if(job.completesAtMs<=nowMs)throw new Error('Finished equipment must be claimed instead of cancelled');
-  const recipe=timedEquipmentRecipe(job.recipeId)??gemCombineRecipeV1(job.recipeId)??gemRefineRecipeV1(job.recipeId);if(!recipe)throw new Error('Crafting recipe is no longer available');
+  const recipe=timedEquipmentRecipe(job.recipeId)??gemCombineRecipeV1(job.recipeId,job.gemMergeOutputVersion??1)??gemRefineRecipeV1(job.recipeId);if(!recipe)throw new Error('Crafting recipe is no longer available');
   const reservedInputs=job.reservedInputs?.length?job.reservedInputs:recipe.inputs,reservedGold=job.reservedGold??recipe.gold;
   const waiting=job.startedAtMs>nowMs;
   const refundGold=Math.floor(reservedGold*EQUIPMENT_CRAFT_CANCEL_GOLD_REFUND);
@@ -652,7 +655,7 @@ export function equipmentCraftQueueModel(state:GameState,nowMs:number){
   const etaById=new Map(forecast.map(row=>[row.id,row]));
   const waitingIds=queue.filter(row=>isWaiting(row,nowMs)).map(row=>row.id);
   const jobs=queue.map(job=>{
-    const recipe=recipeDef(job.recipeId),gemRecipe=gemCombineRecipeV1(job.recipeId)??gemRefineRecipeV1(job.recipeId),ready=isReady(job,nowMs),waiting=isWaiting(job,nowMs),active=isActive(job,nowMs);
+    const recipe=recipeDef(job.recipeId),gemRecipe=gemCombineRecipeV1(job.recipeId,job.gemMergeOutputVersion??1)??gemRefineRecipeV1(job.recipeId),ready=isReady(job,nowMs),waiting=isWaiting(job,nowMs),active=isActive(job,nowMs);
     const eta=etaById.get(job.id)??job;
     const durationSeconds=Math.ceil(jobDurationMs(eta)/1000);
     const outputItemId=recipe?.output.itemId??gemRecipe?.output.itemId;

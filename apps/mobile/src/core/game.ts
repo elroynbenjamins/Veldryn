@@ -1443,7 +1443,7 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
    const current=settled.state.activity;
    const drillCursor=source.kind==='training'?settled.state.character?.classTraining?.lastClaimAtMs:undefined;
    const sameActivity=current?.kind===source.kind&&current.targetId===source.targetId&&current.startedAtMs===source.startedAtMs;
-   const cursor=source.kind==='training'?drillCursor:sameActivity?current.lastClaimAtMs:undefined;
+   const cursor=source.kind==='training'?drillCursor:current&&sameActivity?current.lastClaimAtMs:undefined;
    const qualified=Math.min(settled.reward.elapsedSeconds,settled.reward.qualifyingActivitySeconds??settled.reward.elapsedSeconds);
    if(cursor!==undefined&&Number.isFinite(cursor)&&cursor>=throughMs&&
       (gatheringActivityKind(source.kind)||source.kind==='exploration'||source.kind==='combat'||source.kind==='training')){

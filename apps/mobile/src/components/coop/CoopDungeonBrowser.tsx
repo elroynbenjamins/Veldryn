@@ -85,7 +85,7 @@ export function CoopDungeonList({language,guideScope,currentLevel,currentPower,d
        <Pressable accessibilityRole="button" accessibilityState={{selected:mode==='qmode'}} onPress={()=>onMode('qmode')} style={({pressed})=>[s.modeOption,mode==='qmode'&&s.modeOptionSelected,pressed&&s.pressed]}><Text style={[s.modeOptionText,mode==='qmode'&&s.modeOptionTextSelected]}>{a("Solo")}</Text></Pressable>
        <Pressable accessibilityRole="button" accessibilityState={{selected:mode==='live',disabled:!liveAvailable}} disabled={!liveAvailable} onPress={()=>onMode('live')} style={({pressed})=>[s.modeOption,mode==='live'&&s.modeOptionSelected,!liveAvailable&&s.lockedQuest,pressed&&s.pressed]}><Text style={[s.modeOptionText,mode==='live'&&s.modeOptionTextSelected]}>{a("Live")}</Text></Pressable>
      </View></View>
-     <Text style={s.compactHint}>{mode==='live'?a("Play with three other players"):a("NPC or Echo allies fill the missing roles")}</Text></View>
+     <Text style={s.compactHint}>{mode==='live'?a("Play with three other players. Combat level, Combat Power and role readiness are required."):a("NPC or Echo allies fill the missing roles. Combat Power is recommended, not required.")}</Text></View>
      {mode==='live'&&onQuickMatch?<View style={s.inlineTool}><View style={s.flex}><Text style={s.cardTitle}>{st("Quick Match")}</Text><Text style={s.copy}>{a("Find an eligible party automatically")}</Text></View><PrimaryAction label={st("Find Party")} loading={quickMatchBusy} disabled={quickMatchBusy} onPress={onQuickMatch}/></View>:null}
      {mode==='live'&&liveTools?<><Pressable accessibilityRole="button" accessibilityState={{expanded:showLiveTools}} onPress={()=>setShowLiveTools(value=>!value)} style={({pressed})=>[s.liveToggle,pressed&&s.pressed]}><Text style={s.liveTitle}>{a("Group finder & options")}</Text><View style={s.flex}/><Text style={s.liveMark}>{showLiveTools?'−':'+'}</Text></Pressable>{showLiveTools?liveTools:null}</>:null}
    </>:null}
@@ -105,15 +105,29 @@ function DungeonCard({language,dungeon,currentLevel,currentPower,mode,onPress,on
  const st=useSocialText(),a=(value:string)=>accountText(language,value);
  const status=dungeon.available?ct(language,'browse.available'):ct(language,'browse.locked')+': '+dungeon.lockedReason;
  const inDev=dungeon.lockedReason==='In Development';
- const selectedEligibility=coopTierEligibility(dungeon,selectedTier,currentLevel,mode==='live'?currentPower:Number.POSITIVE_INFINITY);
+ const liveTier=mode==='live'?highestEligibleCoopTier(dungeon,currentLevel,currentPower):undefined;
+ const displayTier=mode==='live'?(liveTier??dungeon.difficulties[0]??1):selectedTier;
+ const selectedEligibility=coopTierEligibility(dungeon,displayTier,currentLevel,mode==='live'?currentPower:Number.POSITIVE_INFINITY);
  return <View style={[s.questCard,expanded&&s.expandedQuest,!dungeon.available&&s.lockedQuest]}>
-   <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={dungeon.name+'. '+status+'. '+ct(language,'browse.levels',{min:dungeon.minLevel,recommended:dungeon.recommendedLevel})} accessibilityHint={ct(language,'browse.open')} onPress={onPress} style={({pressed})=>[s.cardPressArea,pressed&&s.pressed]}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={dungeon.name+'. '+status+'. '+`${a('Combat level')} ${dungeon.minLevel}`} accessibilityHint={ct(language,'browse.open')} onPress={onPress} style={({pressed})=>[s.cardPressArea,pressed&&s.pressed]}>
      <View style={s.cardRow}><View style={s.cardThumbHolder}><CoopImageSlot assetId={dungeon.id==='EXP_001'?'rootbound_hero':dungeon.artId} size="thumbnail" fallbackLabel={ct(language,'details.artUnavailable')} accessibilityLabel={dungeon.name}/>{inDev?<View style={s.ribbon}><Text style={s.ribbonText}>{st('Soon')}</Text></View>:null}</View>
-       <View style={s.cardCopy}><Text style={s.regionMini}>{dungeon.region??a('Other')}</Text><Text numberOfLines={2} style={s.compactCardTitle}>{dungeon.name}</Text><Text style={s.compactCardMeta}>{ct(language,'browse.requiresLevel',{level:dungeon.minLevel})}</Text><Text numberOfLines={1} style={dungeon.available?s.compactCardReward:s.lock}>{dungeon.available?dungeonUxText(language,'bossChoice')+(dungeon.expectedMarksByTier?.[1]?' · ~'+dungeon.expectedMarksByTier[1]+' '+a('Expedition Marks'):''):dungeon.lockedReason}</Text></View>
+       <View style={s.cardCopy}><Text style={s.regionMini}>{dungeon.region??a('Other')}</Text><Text numberOfLines={2} style={s.compactCardTitle}>{dungeon.name}</Text><Text style={currentLevel>=dungeon.minLevel?s.compactCardMeta:s.lock}>{a('Combat level')} {currentLevel}/{dungeon.minLevel}</Text>{!inDev&&dungeon.tierMinPower[1]>0?<Text style={mode==='live'&&currentPower<dungeon.tierMinPower[1]?s.lock:s.compactCardMeta}>{mode==='live'?a('Required Combat Power'):a('Recommended Combat Power')}: {Math.round(currentPower).toLocaleString(language)}/{dungeon.tierMinPower[1].toLocaleString(language)}</Text>:null}{dungeon.available&&dungeon.expectedMarksByTier?.[1]?<View style={s.modeHead}><ExpeditionMarkIcon size={15}/><Text style={[s.compactCardReward,s.flex]}>~{dungeon.expectedMarksByTier[1]} {a('Expedition Marks')}</Text></View>:null}{!dungeon.available?<Text style={s.lock}>{dungeon.lockedReason}</Text>:null}</View>
        <Text style={s.compactChevron}>{expanded?'⌄':'›'}</Text>
      </View>
    </Pressable>
-   {expanded&&dungeon.available?<View style={s.expandArea}><Text style={s.tierHeading}>{mode==='live'?a("Live difficulty is selected automatically"):ct(language,'details.difficulty')}</Text>{mode!=='live'?<View style={s.quickTierRow}>{dungeon.difficulties.map(value=>{const eligibility=coopTierEligibility(dungeon,value,currentLevel,Number.POSITIVE_INFINITY),locked=!eligibility.eligible;const suggestedPower=Number.isFinite(eligibility.requiredPower)&&eligibility.requiredPower>0?Math.round(eligibility.requiredPower).toLocaleString(language)+' CP':undefined;return <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${suggestedPower?`${suggestedPower}, ${dungeonUxText(language,'soloPowerHint')}`:`${ct(language,'details.difficulty')} ${value}`}, ${clt(language,'level')} ${eligibility.requiredLevel}`} accessibilityState={{selected:selectedTier===value,disabled:locked}} disabled={locked} onPress={()=>onTier(value)} style={[s.quickTierButton,selectedTier===value&&s.quickTierSelected,locked&&s.quickTierLocked]}><Text style={[s.quickTierText,selectedTier===value&&s.quickTierTextSelected]}>{suggestedPower??'T'+value}</Text><Text style={s.tierRequirement} numberOfLines={1}>{clt(language,'level')+' '+eligibility.requiredLevel}</Text></Pressable>})}</View>:null}{mode!=='live'&&dungeon.difficulties.some(value=>Number.isFinite(dungeon.tierMinPower[value])&&dungeon.tierMinPower[value]>0)?<Text style={s.tierPowerHint}>{dungeonUxText(language,'soloPowerHint')}</Text>:null}{mode!=='live'&&!selectedEligibility.eligible?<Text style={s.lock}>{ct(language,'browse.locked')}: {clt(language,'level')} {selectedEligibility.requiredLevel}</Text>:null}<PrimaryAction label={a("Prepare Loadout")} disabled={mode!=='live'&&!selectedEligibility.eligible} onPress={()=>onPrepare(mode==='live'?dungeon.difficulties[0]:selectedTier)}/></View>:null}
+   {expanded&&dungeon.available?<View style={s.expandArea}>
+     <Text style={s.tierHeading}>{mode==='live'?a("Live difficulty is selected automatically"):ct(language,'details.difficulty')}</Text>
+     <View style={s.quickTierRow}>{dungeon.difficulties.map(value=>{
+       const eligibility=coopTierEligibility(dungeon,value,currentLevel,mode==='live'?currentPower:Number.POSITIVE_INFINITY);
+       const locked=!eligibility.eligible;
+       return <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${ct(language,'details.difficulty')} ${value}, ${a('Combat level')} ${eligibility.requiredLevel}, ${eligibility.requiredPower.toLocaleString(language)} CP ${mode==='live'?a('Required'):a('Recommended')}`} accessibilityState={{selected:displayTier===value,disabled:locked||mode==='live'}} disabled={locked||mode==='live'} onPress={()=>onTier(value)} style={[s.quickTierButton,displayTier===value&&s.quickTierSelected,locked&&s.quickTierLocked]}>
+         <Text style={[s.quickTierText,displayTier===value&&s.quickTierTextSelected]}>T{value}</Text>
+         <Text style={locked?s.lock:s.tierRequirement}>{eligibility.requiredPower.toLocaleString(language)} CP</Text>
+       </Pressable>;
+     })}</View>
+     <DungeonEntryRequirements language={language} dungeon={dungeon} tier={displayTier} currentLevel={currentLevel} currentPower={currentPower} mode={mode}/>
+     <PrimaryAction label={a("Review requirements")} onPress={()=>onPrepare(displayTier)}/>
+   </View>:null}
  </View>;
 }
 
@@ -205,21 +219,23 @@ function DungeonDropPreviewRow({kind,title,detail,rate}:{kind:'gem'|'recipe'|'ca
  </View>;
 }
 
-type DetailsProps={language:Language;dungeon:CoopDungeonView;onMode?:(mode:CoopMode)=>void;currentLevel:number;currentPower?:number;mode:CoopMode;tier?:CoopTier;readyToStart?:boolean;busy?:boolean;liveFellowshipRemaining?:number;rewardBudget?:{charges:number;chargeCapacity:number;weeklyRemaining:number;weeklyCapacity:number;nextChargeAtMs?:number|null;failureConsolationRemaining?:number;failureConsolationCapacity?:number};notice?:string;onBack:()=>void;onTier:(tier:CoopTier)=>void;onContinue:(tier:CoopTier)=>void};
-export function CoopDungeonDetails({language,dungeon,currentLevel,currentPower=0,mode,tier,busy=false,liveFellowshipRemaining=3,rewardBudget,notice,onBack,onTier,onContinue}:DetailsProps){
+type DetailsProps={onRefreshRequirements?:()=>void;language:Language;dungeon:CoopDungeonView;onMode?:(mode:CoopMode)=>void;currentLevel:number;currentPower?:number;mode:CoopMode;tier?:CoopTier;readyToStart?:boolean;busy?:boolean;liveFellowshipRemaining?:number;rewardBudget?:{charges:number;chargeCapacity:number;weeklyRemaining:number;weeklyCapacity:number;nextChargeAtMs?:number|null;failureConsolationRemaining?:number;failureConsolationCapacity?:number};notice?:string;onBack:()=>void;onTier:(tier:CoopTier)=>void;onContinue:(tier:CoopTier)=>void};
+export function CoopDungeonDetails({language,dungeon,currentLevel,currentPower=0,mode,tier,busy=false,liveFellowshipRemaining=3,rewardBudget,notice,onBack,onTier,onContinue,onRefreshRequirements,readyToStart}:DetailsProps){
  const st=useSocialText();
  const {styles:s}=useCoopStyles(makeStyles),a=(text:string)=>accountText(language,text);
- const autoTier=mode==='live'?(dungeon.recommendedLiveTier??highestEligibleCoopTier(dungeon,currentLevel,currentPower)):highestEligibleCoopTier(dungeon,currentLevel),effectiveTier=mode==='live'?autoTier:tier,eligibility=effectiveTier?coopTierEligibility(dungeon,effectiveTier,currentLevel,mode==='live'?currentPower:Number.POSITIVE_INFINITY):undefined,requiredLevel=eligibility?.requiredLevel??dungeon.minLevel,canContinue=dungeon.available&&!!eligibility?.eligible;
+ const highestLive=highestEligibleCoopTier(dungeon,currentLevel,currentPower);
+ const verifiedTier=dungeon.recommendedLiveTier;
+ const autoTier=mode==='live'?(verifiedTier&&coopTierEligibility(dungeon,verifiedTier,currentLevel,currentPower).eligible?verifiedTier:highestLive):highestEligibleCoopTier(dungeon,currentLevel),effectiveTier=mode==='live'?autoTier:tier,eligibility=effectiveTier?coopTierEligibility(dungeon,effectiveTier,currentLevel,mode==='live'?currentPower:Number.POSITIVE_INFINITY):undefined,requiredLevel=eligibility?.requiredLevel??dungeon.minLevel,canContinue=dungeon.available&&!!eligibility?.eligible;
+ const requirementsTier=effectiveTier??dungeon.difficulties[0]??1;
  const fullMarks=effectiveTier?dungeon.expectedMarksByTier?.[effectiveTier]:undefined;
  const enhanced=rewardBudget?rewardBudget.charges>0&&rewardBudget.weeklyRemaining>0:undefined;
  const estimatedMarks=fullMarks===undefined?undefined:enhanced===false?Math.round(fullMarks*.2):fullMarks;
  const liveBonus=fullMarks!==undefined&&mode==='live'&&liveFellowshipRemaining>0?Math.max(1,Math.round(fullMarks*.25)):0;
- const tierPower=effectiveTier?dungeon.tierMinPower[effectiveTier]:dungeon.tierMinPower[1];
  return <ExpeditionScreenShell compactHeader hideHeader titleInHero eyebrow={ct(language,'details.kicker')} title={dungeon.name} onBack={onBack} backLabel={ct(language,'details.backList')} stickyAction={<View style={s.stickyStack}>{notice?<Text accessibilityRole="alert" style={s.notice}>{notice}</Text>:null}<PrimaryAction label={a('Prepare Loadout')} disabled={!canContinue||busy} loading={busy} onPress={()=>effectiveTier&&canContinue&&onContinue(effectiveTier)}/></View>}>
-  <DungeonHero compact title={dungeon.name} source={dungeon.heroArtId?coopUiAssets[dungeon.heroArtId]:undefined} label={dungeon.region??ct(language,'details.kicker')} description="" onBack={onBack} backLabel={ct(language,'details.backList')} facts={<View style={s.quickFacts}><StateChip label={ct(language,'browse.requiresLevel',{level:requiredLevel})}/><StateChip label={dungeonUxText(language,'bossChoice')}/><StateChip label={a('End run or continue deeper')}/><StateChip label={mode==='live'?a('Live'):a('Solo')} tone="selected"/></View>}/>
+  <DungeonHero compact title={dungeon.name} source={dungeon.heroArtId?coopUiAssets[dungeon.heroArtId]:undefined} label={dungeon.region??ct(language,'details.kicker')} description="" onBack={onBack} backLabel={ct(language,'details.backList')} facts={<View style={s.quickFacts}><StateChip label={`${a('Combat level')} ${requiredLevel}+`}/><StateChip label={dungeonUxText(language,'bossChoice')}/><StateChip label={a('End run or continue deeper')}/><StateChip label={mode==='live'?a('Live'):a('Solo')} tone="selected"/></View>}/>
   {!dungeon.available?<Text accessibilityRole="alert" style={s.lock}>{dungeon.lockedReason??ct(language,'browse.locked')}</Text>:null}
-  {mode==='live'&&currentPower<tierPower?<Text style={s.notice}>{a('Required Combat Power')}: {tierPower.toLocaleString()} · {a('Current')}: {currentPower.toLocaleString()}</Text>:null}
-  {mode==='qmode'?<FantasyPanel><View style={s.modeHead}><Text style={[s.cardTitle,s.flex]}>{ct(language,'details.difficulty')}</Text><Text style={s.questMeta}>{clt(language,'level')} {currentLevel}</Text></View><View style={s.tiers}>{dungeon.difficulties.filter(value=>value<=3).map(value=><TierChoice key={value} value={value} levelLabel={clt(language,'level')} difficultyLabel={ct(language,'details.difficulty')} requiredLevel={dungeon.tierMinLevels[value]} requiredPower={0} recommendedPower={dungeon.tierMinPower[value]} currentLevel={currentLevel} currentPower={Number.POSITIVE_INFINITY} selected={tier===value} marks={dungeon.expectedMarksByTier?.[value]} onPress={()=>onTier(value)}/>)}</View><Text style={s.tierPowerHint}>{dungeonUxText(language,'soloPowerHint')}</Text>{!dungeon.difficulties.length?<Text style={s.lock}>{ct(language,'details.noDifficulty')}</Text>:null}</FantasyPanel>:<Text style={s.levels}>{ct(language,'details.liveAutoSelected',{tier:autoTier??'—'})}</Text>}
+  {dungeon.lockedReason!=='In Development'?<FantasyPanel><DungeonEntryRequirements language={language} dungeon={dungeon} tier={requirementsTier} currentLevel={currentLevel} currentPower={currentPower} mode={mode}/>{mode==='live'&&canContinue&&readyToStart===false?<Text style={s.lock}>{a('Your combat loadout still needs verification. Open Prepare Loadout to review the reason.')}</Text>:null}{onRefreshRequirements?<PrimaryAction label={a('Refresh requirements')} tone="secondary" disabled={busy} onPress={onRefreshRequirements}/>:null}</FantasyPanel>:null}
+  {mode==='qmode'?<FantasyPanel><View style={s.modeHead}><Text style={[s.cardTitle,s.flex]}>{ct(language,'details.difficulty')}</Text><Text style={s.questMeta}>{clt(language,'level')} {currentLevel}</Text></View><View style={s.tiers}>{dungeon.difficulties.filter(value=>value<=3).map(value=><TierChoice key={value} value={value} levelLabel={clt(language,'level')} difficultyLabel={ct(language,'details.difficulty')} requiredLevel={dungeon.tierMinLevels[value]} requiredPower={0} recommendedPower={dungeon.tierMinPower[value]} currentLevel={currentLevel} currentPower={Number.POSITIVE_INFINITY} selected={tier===value} marks={dungeon.expectedMarksByTier?.[value]} marksLabel={a('Expedition Marks')} onPress={()=>onTier(value)}/>)}</View><Text style={s.tierPowerHint}>{dungeonUxText(language,'soloPowerHint')}</Text>{!dungeon.difficulties.length?<Text style={s.lock}>{ct(language,'details.noDifficulty')}</Text>:null}</FantasyPanel>:<Text style={s.levels}>{ct(language,'details.liveAutoSelected',{tier:autoTier??'—'})}</Text>}
   <FantasyPanel contentStyle={s.rewardPreviewPanel}>
    <Text accessibilityRole="header" style={s.cardTitle}>{dungeonRewardPreviewText(language,'Rewards & drop rates')}</Text>
    <Text style={s.levels}>{a('Clear reward')}</Text>
@@ -270,7 +286,21 @@ export function CoopDungeonDetails({language,dungeon,currentLevel,currentPower=0
 function FactRow({label,value,last=false}:{label:string;value:string;last?:boolean}){
  const {styles:s}=useCoopStyles(makeStyles);return <View style={[s.factRow,last&&s.factRowLast]}><Text style={s.factLabel}>{label}</Text><Text style={s.factValue}>{value}</Text></View>}
 const TIER_ROMAN:Record<number,string>={1:'I',2:'II',3:'III'};
-function TierChoice({value,requiredLevel,requiredPower=0,recommendedPower=0,currentLevel,currentPower=0,selected,levelLabel,difficultyLabel,marks,onPress}:{value:CoopTier;requiredLevel:number;requiredPower?:number;recommendedPower?:number;currentLevel:number;currentPower?:number;selected:boolean;levelLabel:string;difficultyLabel:string;marks?:number;onPress:()=>void}){
+function DungeonEntryRequirements({language,dungeon,tier,currentLevel,currentPower,mode}:{language:Language;dungeon:CoopDungeonView;tier:CoopTier;currentLevel:number;currentPower:number;mode:CoopMode}){
+ const {styles:s}=useCoopStyles(makeStyles),a=(value:string)=>accountText(language,value);
+ const {requiredLevel,requiredPower}=coopTierEligibility(dungeon,tier,currentLevel,currentPower);
+ const levelMet=Number.isInteger(currentLevel)&&currentLevel>=requiredLevel;
+ const powerMet=Number.isFinite(currentPower)&&currentPower>=requiredPower;
+ const format=(value:number)=>Number.isFinite(value)?Math.round(value).toLocaleString(language):'—';
+ return <View style={{gap:5}}>
+  <Text style={s.cardTitle}>{a('Entry requirements')} · T{tier}</Text>
+  <View style={s.modeHead}><Text style={[s.copy,s.flex]}>{a('Combat level')}</Text><Text style={levelMet?s.levels:s.lock}>{levelMet?'✓':'×'} {format(currentLevel)} / {requiredLevel}</Text></View>
+  {requiredPower>0?<View style={s.modeHead}><Text style={[s.copy,s.flex]}>{a(mode==='live'?'Required Combat Power':'Recommended Combat Power')}</Text><Text style={mode==='qmode'?s.copy:powerMet?s.levels:s.lock}>{mode==='live'?(powerMet?'✓ ':'× '):''}{format(currentPower)} / {format(requiredPower)}</Text></View>:null}
+  {!levelMet?<Text style={s.lock}>{a('Gain Combat XP to increase your Combat level.')}</Text>:null}
+  {mode==='qmode'?<Text style={s.copy}>{a('Combat Power is recommended for Solo, not required.')}</Text>:!powerMet?<Text style={s.lock}>{a('Upgrade your combat gear or choose Solo.')}{Number.isFinite(currentPower)?` (+${format(requiredPower-currentPower)} CP)`:''}</Text>:<Text style={s.copy}>{a('Live also verifies your combat loadout and role.')}</Text>}
+ </View>;
+}
+function TierChoice({value,requiredLevel,requiredPower=0,recommendedPower=0,currentLevel,currentPower=0,selected,levelLabel,difficultyLabel,marks,marksLabel,onPress}:{value:CoopTier;requiredLevel:number;requiredPower?:number;recommendedPower?:number;currentLevel:number;currentPower?:number;selected:boolean;levelLabel:string;difficultyLabel:string;marks?:number;marksLabel:string;onPress:()=>void}){
  const {styles:s}=useCoopStyles(makeStyles);
  const locked=currentLevel<requiredLevel||currentPower<requiredPower;
  const suggestedPower=Number.isFinite(recommendedPower)&&recommendedPower>0?Math.round(recommendedPower).toLocaleString()+' CP':undefined;
@@ -280,7 +310,7 @@ function TierChoice({value,requiredLevel,requiredPower=0,recommendedPower=0,curr
   <Text style={[s.tierNumber,selected&&s.tierNumberSelected]}>{TIER_ROMAN[value]??value}</Text>
   <Text numberOfLines={1} style={s.tierLevel}>{requiredPower>0?requiredPower.toLocaleString()+' CP':levelLabel+' '+requiredLevel}</Text>
   {suggestedPower?<Text numberOfLines={1} style={s.tierSuggestedPower}>{'≈'+suggestedPower}</Text>:null}
-  {marks?<Text numberOfLines={1} style={s.tierMarks}>~{marks} ★</Text>:null}
+  {marks?<View style={{flexDirection:'row',alignItems:'center',gap:3}} accessible accessibilityLabel={`~${marks} ${marksLabel}`}><ExpeditionMarkIcon size={13}/><Text numberOfLines={1} style={s.tierMarks}>~{marks}</Text></View>:null}
   {locked?<Text style={s.tierLock}>◆</Text>:null}
  </Pressable>;
 }

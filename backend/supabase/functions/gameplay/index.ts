@@ -55203,7 +55203,7 @@ function restoreCharacterWorldProgress(entry2) {
 
 // ../apps/mobile/src/core/account-roster.ts
 var MAX_NEW_ACCOUNT_CHARACTERS = 3;
-var CHARACTER_SLOT_THRESHOLDS = [0, 250, 800];
+var CHARACTER_SLOT_THRESHOLDS = [0, 250, 650];
 var REGION_AFK_MILESTONES = ["SUNSCAR", "FROSTMARCH", "ASHLANDS"];
 var ENABLED_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "smithing", "cooking", "herbalism", "alchemy", "exploration", "tailoring", "enchanting", "faith", "forge"]);
 var safeLevel = (row) => typeof row?.xp === "number" && Number.isFinite(row.xp) && row.xp >= 0 ? levelFromXp(row.xp) : 1;
@@ -68621,13 +68621,16 @@ async function authenticatePlayer(token) {
 }
 var treeFrom = Number(Deno.env.get("REGIONAL_STAT_TREE_ACTIVE_FROM_MS") ?? "0");
 if (Deno.env.get("REGIONAL_STAT_TREE_AUTHORITY") === "true" && (!Number.isSafeInteger(treeFrom) || treeFrom <= 0)) throw Error("choice_stats_activation_configuration");
-if (Deno.env.get("REGIONAL_SKILL_TREE_AUTHORITY") === "true" || Deno.env.get("COMPACT_SKILL_TREE_AUTHORITY") === "true")
-  throw Error("combat_v2_skills_not_available_in_live_edge_bundle");
+var regionalSkillAuthority = Deno.env.get("REGIONAL_SKILL_TREE_AUTHORITY") === "true";
+var compactSkillAuthority = Deno.env.get("COMPACT_SKILL_TREE_AUTHORITY") === "true";
+if ((regionalSkillAuthority || compactSkillAuthority) && (!Number.isSafeInteger(treeFrom) || treeFrom <= 0)) throw Error("choice_skills_activation_configuration");
 var soloTreeFrom = Number(Deno.env.get("SOLO_STAT_TREE_ACTIVE_FROM_MS") ?? "0");
 if (Deno.env.get("SOLO_STAT_TREE_AUTHORITY") === "true" && (!Number.isSafeInteger(soloTreeFrom) || soloTreeFrom <= 0)) throw Error("solo_choice_stats_activation_configuration");
 var services = {
   soloStatTreeAuthorityFromMs: Deno.env.get("SOLO_STAT_TREE_AUTHORITY") === "true" ? soloTreeFrom : void 0,
   statTreeAuthorityFromMs: Deno.env.get("REGIONAL_STAT_TREE_AUTHORITY") === "true" ? treeFrom : void 0,
+  regionalSkillTreeAuthorityFromMs: regionalSkillAuthority ? treeFrom : void 0,
+  compactSkillTreeAuthorityFromMs: compactSkillAuthority ? treeFrom : void 0,
   compactSnapshotWireV1: Deno.env.get("GAMEPLAY_COMPACT_WIRE_V1") === "true",
   // Both opt-in flags require the unified server schema and completed rendering QA.
   ultraLuxeGrantAuthority: Deno.env.get("ULTRA_LUXE_GRANT_AUTHORITY") === "true",

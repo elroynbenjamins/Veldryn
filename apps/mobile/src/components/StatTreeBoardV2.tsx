@@ -20,7 +20,7 @@ const MAP_SIZE={small:8,notable:12,keystone:17} as const;
 const STAT_ICONS:Readonly<Record<string,StatIconKind>>={attackFlat:'attack',defenseFlat:'defense',maxHpFlat:'health',maxHpBps:'health',healingPowerFlat:'currentHealth',healingPowerBps:'currentHealth',accuracyFlat:'accuracy',evasionFlat:'evasion',hasteBps:'haste',critChanceBps:'critChance',damageReductionBps:'armor',retaliationBps:'retaliation',wardBps:'ward',shieldStrengthBps:'tenacity',physicalDamageBps:'physical',fireDamageBps:'fire',shadowDamageBps:'shadow',arcaneDamageBps:'arcane',natureDamageBps:'nature',arcaneResistanceBps:'resistance'};
 export const statTreeIconV2=(stat:string):StatIconKind=>STAT_ICONS[stat]??'power';
 
-export function StatTreeBoardV2({classId,level,taken,onChange,footer,blocked=false,confirmedTotals}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly {stat:string;amount:number;label:string;value:string}[]}){
+export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,blocked=false,confirmedTotals}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;onSave?:()=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly {stat:string;amount:number;label:string;value:string}[]}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width:screen}=useWindowDimensions();
  const [measured,setMeasured]=useState(0),width=Math.min(measured||screen-24,560);
@@ -97,7 +97,10 @@ export function StatTreeBoardV2({classId,level,taken,onChange,footer,blocked=fal
    <View style={s.points}><Text style={[typography.hero,{color:left>0?C.good:C.muted,fontVariant:['tabular-nums']}]}>{left}</Text><Text style={[typography.caption,{color:C.muted}]}>{left===1?'point':'points'} left</Text></View>
    <View style={{flex:1,gap:spacing.xs}}>
     <View style={s.between}><Text style={[typography.caption,{color:C.muted,flexShrink:1}]}>{tree.name} · {taken.length} of {total} spent</Text>
-     <Pressable accessibilityRole="button" accessibilityLabel="Reset stat tree" accessibilityState={{disabled:blocked||!taken.length}} disabled={blocked||!taken.length} onPress={()=>{change(statTreeApplyV2(tree,taken,level,{kind:'reset'}));setSelectedId(null);}} hitSlop={12} style={({pressed})=>({opacity:blocked||!taken.length?.4:pressed?.72:1})}><Text style={[typography.bodyStrong,{color:C.bad}]}>Reset</Text></Pressable></View>
+     <View style={s.headerActions}>
+      {onSave?<GameButton compact tone="secondary" title="Save & Activate" disabled={blocked} onPress={onSave}/>:null}
+      <Pressable accessibilityRole="button" accessibilityLabel="Reset stat tree" accessibilityState={{disabled:blocked||!taken.length}} disabled={blocked||!taken.length} onPress={()=>{change(statTreeApplyV2(tree,taken,level,{kind:'reset'}));setSelectedId(null);}} hitSlop={12} style={({pressed})=>({opacity:blocked||!taken.length?.4:pressed?.72:1})}><Text style={[typography.bodyStrong,{color:C.bad}]}>Reset</Text></Pressable>
+     </View></View>
     <ProgressLineV2 label="Stat points spent" current={taken.length} max={Math.max(1,total)} domain="magic"/>
    </View>
   </View>
@@ -152,7 +155,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,footer,blocked=fal
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{gap:spacing.sm},
- between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.sm},
+ between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.sm},headerActions:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
  summary:{flexDirection:'row',alignItems:'center',gap:spacing.md,padding:spacing.md,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},
  points:{alignItems:'center',minWidth:64},
  tabs:{flexDirection:'row',borderBottomWidth:1,borderBottomColor:C.line},

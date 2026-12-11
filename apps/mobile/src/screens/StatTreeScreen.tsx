@@ -46,7 +46,7 @@ export function StatTreeScreen({
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[classId,characterId,characterLabel,level]);
  const changeStats=(next:readonly string[])=>{statPicks.set(statKey,next);setStatTaken(next);};
- if(loadoutRepository?.classId===classId&&loadoutRepository.characterId===characterId)return <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.root}><ChoiceLoadoutV2Preview saveOnly initialSection="stats" repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
+ if(loadoutRepository?.classId===classId&&loadoutRepository.characterId===characterId)return <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.root}><ChoiceLoadoutV2Preview initialSection="stats" repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>

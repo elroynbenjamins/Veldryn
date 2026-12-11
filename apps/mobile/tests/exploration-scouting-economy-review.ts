@@ -55,3 +55,22 @@ assert.equal(adventureBaseRewards('MISSION_SCOUT_2H',['UNIT_001'],owned,'C')?.co
 assert.equal(adventureBaseRewards('MISSION_SCOUT_2H',['UNIT_001'],owned,'S')?.companionXp,134);
 assert.equal(scoutingAdventureText('en','rewards'),'Expected rewards');
 console.log('PASS recommended valid team, auto provision constraints and reduced companion XP preview');
+
+import {adventureDurationMs,adventureDurationLabel} from '../src/core/scouting-adventure-setup';
+import {SCOUT_ROUTES} from '../src/core/exploration-scouting-review';
+import {companionMission} from '../../../backend/src/server/companions/content';
+import {claimCompanionAssignment} from '../../../backend/src/server/companions/assignments';
+import type {CompanionAssignment} from '../../../backend/src/server/companions/domain';
+const patrol=companionMission('MISSION_SCOUT_2H')!;
+const green=SCOUT_ROUTES.find(r=>r.legacyId==='SCOUT_GREENFIELDS')!;
+assert.equal(adventureDurationMs(patrol.durationMs,green.zoneId,['UNIT_001'],owned,state.explorationLevel,1),q.durationMs);
+assert.equal(adventureDurationLabel(45000),'45s');assert.equal(adventureDurationLabel(3600000),'1h');assert.equal(adventureDurationLabel(3660000),'1h 1m');
+for(const team of [['UNIT_001'],['UNIT_001','UNIT_002']]){
+ const a:CompanionAssignment={assignmentId:'preview_parity',missionId:patrol.id,missionVersion:patrol.missionVersion,companionIds:team,startedAt:new Date(0).toISOString(),endsAt:new Date(7200000).toISOString(),seed:'preview-parity',status:'active'};
+ const result=claimCompanionAssignment({assignment:a,owned,serverNowMs:7200000,bondstonesClaimedThisWeek:0});
+ const preview=adventureBaseRewards(patrol.id,team,owned,result.assignment.performanceGrade!)!;
+ assert.equal(preview.companionXp,Math.round(result.reward.companionXp*.7));assert.equal(preview.bondXp,result.reward.bondXp);
+ assert.ok(preview.gold<=result.reward.gold&&preview.essence<=result.reward.companionEssence);
+ for(const row of preview.materials)assert.ok(row.quantity<=result.reward.materials[row.itemId]);
+}
+console.log('PASS duration parity and deterministic reward preview parity');

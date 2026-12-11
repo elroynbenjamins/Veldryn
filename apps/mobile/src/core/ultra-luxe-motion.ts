@@ -82,3 +82,18 @@ export function draconicHeatTrack(index:number){
  const energy=phase.map(t=>t===0||t===1?0:sample(t-index*.035)*Math.min(1,(1-t)*12));
  return {phase,opacity:energy.map(v=>.9*v),lift:energy.map(v=>-23*v),stretch:energy.map(v=>.65+.65*v)};
 }
+
+/** Rising embers never travel backwards at visible opacity. Secondary sprites
+ * are smaller, dimmer and independently phased on the same closed clock. */
+export function draconicEmberTrack(index:number,secondary=false,maxRise=42){
+ const phase=Array.from({length:97},(_,i)=>i/96);
+ const cycles=2+index%2,offset=((index*.173)+(secondary?.31:0))%1;
+ const start=8+index%3*3,travel=18+index%4*3;
+ const clearance=Math.min(1,Math.max(0,maxRise)/(start+travel));
+ const samples=phase.map(t=>{
+  const p=((t===1?0:t)*cycles+offset)%1;
+  const envelope=Math.sin(Math.PI*p)**2;
+  return {x:(index%2?1:-1)*Math.sin(Math.PI*p)*7,y:-(start+travel*p)*clearance,opacity:(secondary?.55:.82)*envelope,scale:.76+.24*envelope};
+ });
+ return {phase,samples};
+}

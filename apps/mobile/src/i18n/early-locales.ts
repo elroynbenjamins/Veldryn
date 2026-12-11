@@ -15,6 +15,12 @@ import {RUSSIAN_RELEASE_POLISH_ROWS} from './russian-release-polish';
 
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
+  "Equipped gear": ["Экипированное снаряжение","Kuşanılan ekipman"],
+  "Slot {number}": ["Ячейка {number}","Yuva {number}"],
+  "Open slot": ["Свободная ячейка","Boş yuva"],
+  "Favorite skill": ["Любимый навык","Favori beceri"],
+  "Favorite companion": ["Любимый спутник","Favori yoldaş"],
+  "Combat power": ["Боевая мощь","Savaş gücü"],
   "Level 1 rate shown. Higher-level enemies earn more.": ["Показана награда за уровень 1. Враги более высокого уровня приносят больше.","1. seviye oranı gösteriliyor. Daha yüksek seviyeli düşmanlar daha fazla kazandırır."],
   "Prepare for Ironwood": ["Подготовьтесь к Железному лесу","Ironwood için hazırlan"],
   "Prepare food for longer hunts. Combat rewards raise your character level.": ["Готовьте еду для долгих охот. Боевые награды повышают уровень персонажа.","Uzun avlar için yemek hazırla. Savaş ödülleri karakter seviyeni yükseltir."],
@@ -2693,7 +2699,7 @@ export const EARLY_LOCALE_ROWS={
   "FIND THE TRAIL": ["НАЙДИТЕ ТРОПУ","PATİKAYI BUL"],
   "Travel to Ironwood Forest": ["Отправьтесь в Железный лес","Ironwood Ormanı'na git"],
   "The wolf trail begins beyond Greenfields. Travel to Ironwood Forest before you can scout the route that reveals the pack.": ["Волчья тропа начинается за Зелёными полями. Отправьтесь в Железный лес, чтобы разведать путь и обнаружить стаю.","Kurt patikası Greenfields'ın ötesinde başlar. Sürüyü ortaya çıkaracak rotayı keşfetmeden önce Ironwood Ormanı'na git."],
-  "Open World, choose Ironwood Forest, and travel there. The route opens at character level 7.": ["Откройте карту мира, выберите Железный лес и отправьтесь туда. Путь открывается на 7-м уровне персонажа.","Dünya'yı aç, Ironwood Ormanı'nı seç ve oraya git. Rota karakter seviyesi 7'de açılır."],
+  "Open World, choose Ironwood Forest, and travel there. Check the region requirements before travelling.": ["Откройте карту мира, выберите Железный лес и отправьтесь туда. Проверьте требования региона перед путешествием.","Dünya'yı aç, Ironwood Ormanı'nı seç ve oraya git. Yola çıkmadan önce bölge gereksinimlerini kontrol et."],
   "Scout before you hunt": ["Разведайте путь перед охотой","Avlanmadan önce keşfet"],
   "You have reached Ironwood Forest, but the Ironwood Wolf encounter has not been discovered yet. Trace the forest paths to reveal it.": ["Вы достигли Железного леса, но ещё не обнаружили железнолесных волков. Исследуйте лесные тропы, чтобы открыть встречу.","Ironwood Ormanı'na ulaştın ancak Ironwood Kurtları henüz keşfedilmedi. Karşılaşmayı açmak için orman patikalarını izle."],
   "Open Skills → Exploration, then start Trace Ironwood paths.": ["Откройте Навыки → Исследование и начните «Исследовать тропы Железного леса».","Beceriler → Keşif'i aç, ardından Ironwood patikalarını izlemeye başla."],

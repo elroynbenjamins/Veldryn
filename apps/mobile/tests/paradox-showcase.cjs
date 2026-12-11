@@ -182,5 +182,12 @@ for(const track of riftTracks){
  assert(track.opacity.some((v,i)=>Math.abs(track.phase[i]-.5)<.022&&v<.15));
 }
 assert.notDeepEqual(riftTracks[0].opacity,riftTracks[1].opacity);
+const secondaryRifts=[3,4,5].map(paradoxAmbientEnergy);
+for(const track of secondaryRifts){
+ assert.equal(track.opacity[0],track.opacity.at(-1));
+ assert(track.opacity.every(v=>Number.isFinite(v)&&v>=0&&v<=.74));
+ assert(track.opacity.some((v,i)=>Math.abs(track.phase[i]-.5)<.022&&v<.15));
+}
+assert.equal(new Set([...riftTracks,...secondaryRifts].map(t=>JSON.stringify(t.opacity))).size,6,'all six visible rift tracks have distinct illumination');
 assert(preview.includes('paradoxAmbientEnergy(i)'));
 console.log('PASS: staggered Paradox ambient energy and dimmed fold');

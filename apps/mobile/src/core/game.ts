@@ -1285,9 +1285,10 @@ export function previewActivityReward(state:GameState,nowMs:number,rateReview?:G
  * only advances an active counting objective and is never recomputed from state. */
 export function refreshQuests(state:GameState,lastCombatTarget?:string,lastKills=0,lastGatherActions=0):GameState{
   const characterLevel=state.character?.level??0;
+  const companionScouting=!!accountExplorationProgress(state);
   let quests=state.quests.map((quest,index)=>{
     const definition=QUESTS[index],previous=index>0?state.quests[index-1]:undefined;
-    const eligible=(!previous||previous.status==='claimed')&&(!definition?.requiredCharacterLevel||characterLevel>=definition.requiredCharacterLevel);
+    const eligible=(!previous||previous.status==='claimed')&&(companionScouting&&quest.questId==='QST_003'||!definition?.requiredCharacterLevel||characterLevel>=definition.requiredCharacterLevel);
     if(quest.status==='locked'&&eligible)return {...quest,status:'active' as const};
     if(quest.status==='active'&&!eligible)return {...quest,status:'locked' as const};
     return {...quest};
@@ -1300,7 +1301,7 @@ export function refreshQuests(state:GameState,lastCombatTarget?:string,lastKills
     if(d.kind==='equip')progress=Object.values(state.character?.equipment||{}).filter(Boolean).length;
     if(d.kind==='level')progress=state.character?.level||0;
     if(d.kind==='skillLevel')progress=Math.max(...state.skills.map(x=>x.level));
-    if(d.kind==='exploration')progress=(state.exploredRouteIds??[]).includes(d.targetId||'')?1:0;
+    if(d.kind==='exploration')progress=(state.exploredRouteIds??[]).some(route=>route===d.targetId||(companionScouting&&d.id==='QST_003'&&route==='SCOUT_GREENFIELDS'))?1:0;
     if(d.kind==='boss')progress=state.defeatedBossIds.includes(d.targetId||'')?1:0;
     return {...q,progress:Math.min(d.required,progress),status:progress>=d.required?'complete':'active'};
   });

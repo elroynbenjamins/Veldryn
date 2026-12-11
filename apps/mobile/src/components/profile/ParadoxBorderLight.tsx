@@ -1,3 +1,4 @@
+import {doubleProfileRailTracks} from '../../core/profile-effect-density';
 import {memo,useMemo,useState} from 'react';
 import {Animated,StyleSheet,View,type ImageSourcePropType} from 'react-native';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
@@ -5,7 +6,7 @@ import {PARADOX_BORDER_PHASE,paradoxBorderTracks} from '../../core/paradox-borde
 import {PARADOX_CYCLE_MS} from '../../core/paradox-showcase-layout';
 type Art={glint:ImageSourcePropType;aura:ImageSourcePropType};
 export const ParadoxBorderLight=memo(function ParadoxBorderLight({clock,width,height,art,showcase=false,fullSet=false}:{clock:Animated.Value;width:number;height:number;art:Art;showcase?:boolean;fullSet?:boolean}){
- const tracks=useMemo(()=>paradoxBorderTracks(width,height,showcase,fullSet).map(t=>({
+ const tracks=useMemo(()=>doubleProfileRailTracks(paradoxBorderTracks(width,height,showcase,fullSet),width,height).map(t=>({
   ...t,xTrack:clock.interpolate({inputRange:PARADOX_BORDER_PHASE,outputRange:t.x,extrapolate:'clamp'}),
   yTrack:clock.interpolate({inputRange:PARADOX_BORDER_PHASE,outputRange:t.y,extrapolate:'clamp'}),
   alpha:clock.interpolate({inputRange:PARADOX_BORDER_PHASE,outputRange:t.opacity,extrapolate:'clamp'}),

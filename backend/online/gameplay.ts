@@ -10,7 +10,8 @@ import {redeemRemembranceReward,type TrustedRemembranceContext} from './remembra
 import {buildRemembranceFestivalView} from './remembrance-view';
 import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
-import {newGame} from '../../apps/mobile/src/core/game';
+import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
+import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
@@ -175,6 +176,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    state=applySettledIronwoodStoryReview(state,accountId,evidence);
   }
   state.account.longTermAccountScopeId=accountId;
+  // Re-evaluate the starter quest on trusted reads and commands, including returning players.
+  if(!adminQa&&loaded.state&&state.character&&loaded.characterId===state.character.id&&accountExplorationProgress(state)&&state.quests.some(q=>q.questId==='QST_003'&&(q.status==='active'||q.status==='locked')))state=refreshQuests(state);
   state.account.guildMember=loaded.guildMember;
   // Retain an already-ended event's server-issued timestamps for one-time
   // post-grace settlements. Never retain an event still in progress if the

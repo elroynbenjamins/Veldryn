@@ -4,6 +4,7 @@ import type {RealtimeChannel} from '@supabase/supabase-js';
 import {ChatFeedCache} from '../core/chat-feed-cache';
 import {useAuthSession} from './AuthSessionProvider';
 import {supabase} from './supabase';
+import {updateLiveForgeBlock} from './useLiveForgeChat';
 
 type FeedOptions<T>={key:string;read:()=>Promise<T>;initial:T;active?:boolean;channelType?:'world'|'party'|'guild';channelId?:string;channelIdFromValue?:(value:T)=>string|undefined;};
 type FeedEntry<T>={accountId:string;cache:ChatFeedCache<T>;consumers:number;start:()=>()=>void;stop:(()=>void)|null;};
@@ -93,6 +94,7 @@ function getFeed<T>(accountId:string,options:FeedOptions<T>):FeedEntry<T>{
  */
 export function refreshChatFeedsAfterBlock(viewerAccountId:string,blockedId:string,blocked:boolean){
  if(!viewerAccountId)return;
+ updateLiveForgeBlock(viewerAccountId,blockedId,blocked);
  const filter=(rows:unknown[])=>rows.filter(row=>!row||typeof row!=='object'||!('account_id' in row)||row.account_id!==blockedId);
  for(const entry of feeds.values()){
   if(entry.accountId!==viewerAccountId)continue;

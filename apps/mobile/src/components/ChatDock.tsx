@@ -4,6 +4,9 @@ import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {VISIBLE_WORLD_CHANNELS,worldMessages,type WorldMessage} from '../online/social';
 import {visibleWorldChatIndex} from '../core/world-chat-visibility';
 import {useChatFeed} from '../online/useChatFeed';
+import {useLiveForgeChat} from '../online/useLiveForgeChat';
+import {mergeLiveForgeChat} from '../core/live-forge-chat';
+import {rarityNameColor,rarityMeta} from '../core/item-rarity';
 import {typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {ChatMessageText} from './ChatMessageText';
@@ -22,8 +25,9 @@ export function ChatDock({enabled,onOpen,lines=1,selectedChannel=1,unreadCount=0
  const narrow=width<360||fontScale>=1.2;
  const showTime=width>=360&&fontScale<1.2&&mentionCount===0&&unreadCount===0;
  const channelIndex=visibleWorldChatIndex(selectedChannel-1),channelId=VISIBLE_WORLD_CHANNELS[channelIndex].id;
- const {value:history}=useChatFeed<WorldMessage[]>({key:'world:'+channelId,read:()=>worldMessages(channelId),initial:[],active:enabled&&active,channelType:'world',channelId});
- const rows=enabled?history:[];
+ const {value:history,accountId}=useChatFeed<WorldMessage[]>({key:'world:'+channelId,read:()=>worldMessages(channelId),initial:[],active:enabled&&active,channelType:'world',channelId});
+ const live=useLiveForgeChat(accountId,enabled&&active);
+ const rows=enabled?mergeLiveForgeChat(history,live.rows):[];
  const shown=rows.slice(-lines),latest=shown[shown.length-1],height=lines===1?48:lines===2?88:120;
  const attention=[mentionCount>0?st('{count} mentions',{count:mentionCount}):null,unreadCount>0?st('{count} unread',{count:unreadCount}):null].filter(Boolean).join(', ');
  const label=latest?st('Open chat. Latest World message from {name}: {message}',{name:latest.sender_name,message:latest.body})+(attention?'. '+attention:''):st('Open chat')+(attention?'. '+attention:'');
@@ -32,9 +36,9 @@ export function ChatDock({enabled,onOpen,lines=1,selectedChannel=1,unreadCount=0
    <View style={s.messages}>{(shown.length?shown:[null]).map(row=>{const time=row&&showTime?chatDockTime(row.created_at):'';return <View key={row?.id??'empty'} style={s.line}>
     <View style={s.header}>
      <Text numberOfLines={1} style={s.channel}>{enabled?st('WORLD'):st('CHAT')}</Text>
-     {row?<><Text style={s.separator}>·</Text><View style={s.playerName}><PlayerStyledName name={row.sender_name} nameStyle={row.player_name_style??undefined} reduceMotion numberOfLines={1} style={s.name}/></View>{time?<Text style={s.time}>{time}</Text>:null}</>:null}
+     {row?<><Text style={s.separator}>·</Text><View style={s.playerName}><PlayerStyledName name={row.sender_name} nameStyle={'forge' in row?undefined:row.player_name_style??undefined} reduceMotion numberOfLines={1} style={s.name}/></View>{time?<Text style={s.time}>{time}</Text>:null}</>:null}
     </View>
-    {row?<View style={s.bodyWrap}><ChatMessageText body={row.body.replace(/\s+/g,' ').trim()} compact numberOfLines={lines===1?2:1} style={s.body}/></View>:<Text numberOfLines={1} style={s.empty}>{enabled?st('World chat is quiet.'):st('Tap to open chat.')}</Text>}
+    {row&&'forge' in row?<View style={s.bodyWrap}><Text numberOfLines={lines===1?2:1} style={s.body}>{st('{name} crafted',{name:row.forge.characterName})} <Text style={{color:rarityNameColor(row.forge.rarity,C.dark,C.text),fontWeight:'800'}}>{rarityMeta(row.forge.rarity).label} {row.forge.equipmentName}</Text>{row.count>1?' '+st('+{count} more Epic+ crafts',{count:row.count-1}):''}</Text></View>:row?<View style={s.bodyWrap}><ChatMessageText body={row.body.replace(/\s+/g,' ').trim()} compact numberOfLines={lines===1?2:1} style={s.body}/></View>:<Text numberOfLines={1} style={s.empty}>{enabled?st('World chat is quiet.'):st('Tap to open chat.')}</Text>}
    </View>})}</View>
    <View style={s.trailing}>{mentionCount>0||unreadCount>0?<View style={[s.attention,narrow&&s.attentionNarrow]}>{mentionCount>0?<View style={s.mentionBadge}><Text style={s.mentionText}>@{mentionCount>9?'9+':mentionCount}</Text></View>:null}{unreadCount>0?<View style={s.unreadBadge}><Text style={s.unreadText}>{unreadCount>99?'99+':unreadCount}</Text></View>:null}</View>:null}<Text style={s.open}>›</Text></View>
  </Pressable>;

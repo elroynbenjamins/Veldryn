@@ -1,6 +1,8 @@
+import {GEM_TRANSITION_ENABLED_V2,type GemMergeOutputVersion} from '../content/gem-transition-v2';
 import {skillAffinityModifiers} from './class-skill-affinities';
 import {itemDef} from '../content/items';
 import {GEM_GRADE_LABEL_V1,MOBILE_GEM_FAMILIES_V1,mobileGemFamilyV1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1,normalizeGemRollPercentV1,gemRolledValueV1,gemValueRangeV1} from '../content/gems-v1';
+import {GEM_FAMILIES_V2,V1_TO_V2_GEM_CONVERSION,gemFamilyV2,gemRecipeIdV2} from '../content/gems-v2';
 import type {ClassId,GameState,ItemStack} from './types';
 import {levelFromXp,totalXpAtLevel} from './progression';
 import {consumeGemFromStorage,gemStorageQuantity,isGemPouchItemId,storePouchGem} from './gem-pouch';
@@ -53,6 +55,20 @@ export function canonicalGemMetaV1(itemId:string):CanonicalGemMetaV1|undefined{
  const family=mobileGemFamilyV1(item.gemFamilyId);if(!family)return undefined;
  return {familyId:family.familyId,grade:item.gemGrade,kind:family.kind};
 }
+/** Storage and Forge identity only; combat still uses canonicalGemMetaV1. */
+export function gemProgressionFamily(familyId:string){return mobileGemFamilyV1(familyId)??gemFamilyV2(familyId);}
+export function gemProgressionMeta(itemId:string):CanonicalGemMetaV1|undefined{
+ const legacy=canonicalGemMetaV1(itemId);if(legacy)return legacy;
+ const match=/^gem:(stat2_[a-z_]+|effect2_[a-z_]+):g([1-5])$/.exec(itemId);
+ if(!match)return undefined;
+ const family=gemFamilyV2(match[1]);return family?{familyId:family.familyId,grade:Number(match[2]) as MobileGemGradeV1,kind:family.kind}:undefined;
+}
+export function rawGemProgressionMeta(itemId:string){
+ const match=/^raw_gem:((?:stat2?|effect2?)_[a-z_]+):g([1-5])$/.exec(itemId);
+ if(!match||!gemProgressionFamily(match[1]))return undefined;
+ return {familyId:match[1],grade:Number(match[2]) as MobileGemGradeV1};
+}
+const forgeGemFamilies=[...MOBILE_GEM_FAMILIES_V1,...GEM_FAMILIES_V2];
 export function gemUnsocketCostV1(itemId:string,enchantingLevel=1){
  const meta=canonicalGemMetaV1(itemId),base=meta?GEM_UNSOCKET_COST_V1[meta.grade]:{gold:(itemDef(itemId).gemTier??1)*500,dust:0};
  const threshold=[...ENCHANTING_EXTRACTION_THRESHOLDS_V1].reverse().find(row=>enchantingLevel>=row.level);
@@ -65,7 +81,7 @@ export function gemUnsocketCostForStateV1(state:GameState,itemId:string){return 
 function consumeStackV1(stacks:readonly ItemStack[],itemId:string,amount:number){let left=amount;const next=stacks.map(row=>{if(row.itemId!==itemId||left<=0)return row;const used=Math.min(left,row.quantity);left-=used;return {...row,quantity:row.quantity-used};}).filter(row=>row.quantity>0);return {stacks:next,used:amount-left};}
 function addStackV1(stacks:readonly ItemStack[],capacity:number,itemId:string,quantityToAdd:number){if(quantityToAdd<=0)return [...stacks];const existing=stacks.find(row=>row.itemId===itemId);if(existing)return stacks.map(row=>row.itemId===itemId?{...row,quantity:row.quantity+quantityToAdd}:row);if(stacks.length>=capacity)throw new Error('Inventory and Bank are full');return [...stacks,{itemId,quantity:quantityToAdd}];}
 export function dismantleGemV1(state:GameState,itemId:string,quantityToDismantle=1){
- const meta=canonicalGemMetaV1(itemId);if(!meta)throw new Error('Only canonical gems can be dismantled');
+ const meta=gemProgressionMeta(itemId);if(!meta)throw new Error('Only canonical gems can be dismantled');
  if(state.settings.favoriteItemIds?.includes(itemId)||state.settings.lockedItemIds?.includes(itemId))throw new Error('Favorite or locked gems cannot be dismantled');
  if(!Number.isSafeInteger(quantityToDismantle)||quantityToDismantle<1)throw new Error('Invalid dismantle quantity');
  if(combinedGemQuantityV1(state,itemId)<quantityToDismantle)throw new Error('You do not own enough of this gem');
@@ -151,8 +167,15 @@ export function recommendedEffectFamiliesV1(state:GameState,classId:ClassId){
  return rows;
 }
 
-export function gemFamilyRecipeIdV1(familyId:string){return 'recipe_gem_'+familyId.replace(/^effect_|^stat_/,'');}
-export function isGemFamilyRecipeUnlockedV1(state:GameState,familyId:string){const family=mobileGemFamilyV1(familyId);return Boolean(family&&(family.kind==='stat'||(state.account.unlockedKnowledgeIds??[]).includes(gemFamilyRecipeIdV1(familyId))));}
+export function gemFamilyRecipeIdV1(familyId:string){return gemFamilyV2(familyId)?gemRecipeIdV2(familyId):'recipe_gem_'+familyId.replace(/^effect_|^stat_/,'');}
+export function isGemFamilyRecipeUnlockedV1(state:GameState,familyId:string){
+ const family=gemProgressionFamily(familyId);if(!family)return false;
+ const knowledge=state.account.unlockedKnowledgeIds??[];
+ if(family.kind==='stat'||knowledge.includes(gemFamilyRecipeIdV1(familyId)))return true;
+ // Preserve previously earned knowledge for successor families, without
+ // replacing or deleting any historical recipe IDs.
+ return !!gemFamilyV2(familyId)&&Object.entries(V1_TO_V2_GEM_CONVERSION).some(([old,next])=>next===familyId&&knowledge.includes(gemFamilyRecipeIdV1(old)));
+}
 
 export function gemCodexRowsV1(state:GameState){
  // Snapshot the active gem sockets only once for the whole Codex.
@@ -173,21 +196,21 @@ export function gemCodexRowsV1(state:GameState){
 
 export function gemRefineRecipeIdV1(familyId:string,grade:MobileGemGradeV1){return 'gem_refine:'+familyId+':g'+grade;}
 export function parseGemRefineRecipeIdV1(recipeId:string){
- const match=/^gem_refine:(stat_[a-z_]+|effect_[a-z_]+):g([1-5])$/.exec(recipeId);if(!match)return undefined;
- const familyId=match[1],grade=Number(match[2]) as MobileGemGradeV1;if(!mobileGemFamilyV1(familyId))return undefined;
+ const match=/^gem_refine:((?:stat2?|effect2?)_[a-z_]+):g([1-5])$/.exec(recipeId);if(!match)return undefined;
+ const familyId=match[1],grade=Number(match[2]) as MobileGemGradeV1;if(!gemProgressionFamily(familyId))return undefined;
  return {familyId,grade};
 }
 export interface GemRefineRecipeV1{id:string;familyId:string;grade:MobileGemGradeV1;name:string;skillId:'enchanting';level:number;xp:number;inputs:ItemStack[];output:ItemStack;gold:number;seconds:number;}
 export function gemRefineRecipeV1(recipeId:string):GemRefineRecipeV1|undefined{
  const parsed=parseGemRefineRecipeIdV1(recipeId);if(!parsed)return undefined;
- const family=mobileGemFamilyV1(parsed.familyId)!;const cost=GEM_REFINE_COSTS_V1[parsed.grade];
+ const family=gemProgressionFamily(parsed.familyId)!;const cost=GEM_REFINE_COSTS_V1[parsed.grade];
  return {id:recipeId,familyId:parsed.familyId,grade:parsed.grade,name:'Refine '+family.name+' Gem · G'+parsed.grade,skillId:'enchanting',level:cost.level,xp:cost.xp,
    inputs:[{itemId:mobileRawGemItemIdV1(parsed.familyId,parsed.grade),quantity:1},...cost.reagents.map(row=>({...row}))],
    output:{itemId:mobileGemItemIdV1(parsed.familyId,parsed.grade),quantity:1},gold:cost.gold,seconds:cost.seconds};
 }
 export function availableGemRefinementsV1(state:GameState){
  const skill=state.skills.find(row=>row.skillId==='enchanting')?.level??1;
- return MOBILE_GEM_FAMILIES_V1.flatMap(family=>([1,2,3,4,5] as MobileGemGradeV1[]).map(grade=>{
+ return forgeGemFamilies.flatMap(family=>([1,2,3,4,5] as MobileGemGradeV1[]).map(grade=>{
   const recipe=gemRefineRecipeV1(gemRefineRecipeIdV1(family.familyId,grade))!,raw=combinedGemQuantityV1(state,mobileRawGemItemIdV1(family.familyId,grade));
   const inputReady=recipe.inputs.every(input=>combinedGemQuantityV1(state,input.itemId)>=input.quantity),goldReady=(state.character?.gold??0)>=recipe.gold,skillReady=skill>=recipe.level;
   return {recipe,raw,inputReady,goldReady,skillReady,ready:raw>0&&inputReady&&goldReady&&skillReady};
@@ -196,14 +219,14 @@ export function availableGemRefinementsV1(state:GameState){
 
 
 export function gemResearchStatusV1(state:GameState,familyId:string){
- const family=mobileGemFamilyV1(familyId),level=state.skills.find(row=>row.skillId==='enchanting')?.level??1,unlocked=isGemFamilyRecipeUnlockedV1(state,familyId);
+ const family=gemProgressionFamily(familyId),level=state.skills.find(row=>row.skillId==='enchanting')?.level??1,unlocked=isGemFamilyRecipeUnlockedV1(state,familyId);
  const raw=family?([1,2,3,4,5] as MobileGemGradeV1[]).map(grade=>({grade,quantity:combinedGemQuantityV1(state,mobileRawGemItemIdV1(familyId,grade))})).filter(row=>row.quantity>0):[];
  const dust=combinedGemQuantityV1(state,'GEM_DUST'),gold=state.character?.gold??0;
  const valid=family?.kind==='effect',ready=Boolean(valid&&!unlocked&&raw.length&&level>=GEM_RESEARCH_V1.level&&dust>=GEM_RESEARCH_V1.dust&&gold>=GEM_RESEARCH_V1.gold);
  return {family,raw,level,unlocked,dust,gold,valid,ready,reason:!valid?'Only Effect Gem families require research.':unlocked?'Recipe already discovered.':!raw.length?'Find an unrefined gem from this family first.':level<GEM_RESEARCH_V1.level?`Requires Enchanting level ${GEM_RESEARCH_V1.level}.`:dust<GEM_RESEARCH_V1.dust?`Need ${GEM_RESEARCH_V1.dust} Gem Dust.`:gold<GEM_RESEARCH_V1.gold?`Need ${GEM_RESEARCH_V1.gold} Gold.`:'Ready to research.'};
 }
 export function availableGemResearchV1(state:GameState){
- return MOBILE_GEM_FAMILIES_V1.filter(family=>family.kind==='effect').map(family=>gemResearchStatusV1(state,family.familyId)).filter(row=>row.raw.length>0&&!row.unlocked);
+ return forgeGemFamilies.filter(family=>family.kind==='effect').map(family=>gemResearchStatusV1(state,family.familyId)).filter(row=>row.raw.length>0&&!row.unlocked);
 }
 export function gemResearchXpV1(state:GameState){return Math.floor(GEM_RESEARCH_V1.xp*skillAffinityModifiers(state.character?.classId,'enchanting').xpMultiplier+1e-9);}
 export function researchEffectGemV1(state:GameState,familyId:string){
@@ -219,22 +242,24 @@ export function researchEffectGemV1(state:GameState,familyId:string){
 
 export function gemCombineRecipeIdV1(familyId:string,fromGrade:1|2|3|4){return 'gem_combine:'+familyId+':g'+fromGrade;}
 export function parseGemCombineRecipeIdV1(recipeId:string){
- const match=/^gem_combine:(stat_[a-z_]+|effect_[a-z_]+):g([1-4])$/.exec(recipeId);if(!match)return undefined;
- const familyId=match[1],fromGrade=Number(match[2]) as 1|2|3|4;if(!mobileGemFamilyV1(familyId))return undefined;
+ const match=/^gem_combine:((?:stat2?|effect2?)_[a-z_]+):g([1-4])$/.exec(recipeId);if(!match)return undefined;
+ const familyId=match[1],fromGrade=Number(match[2]) as 1|2|3|4;if(!gemProgressionFamily(familyId))return undefined;
  return {familyId,fromGrade};
 }
 export interface GemCombineRecipeV1{id:string;familyId:string;fromGrade:1|2|3|4;toGrade:2|3|4|5;successChancePercent:number;name:string;skillId:'enchanting';level:number;xp:number;inputs:ItemStack[];output:ItemStack;gold:number;seconds:number;}
-export function gemCombineRecipeV1(recipeId:string):GemCombineRecipeV1|undefined{
+export function gemCombineRecipeV1(recipeId:string,outputVersion:GemMergeOutputVersion=1):GemCombineRecipeV1|undefined{
  const parsed=parseGemCombineRecipeIdV1(recipeId);if(!parsed)return undefined;
- const family=mobileGemFamilyV1(parsed.familyId)!;const cost=GEM_COMBINE_COSTS_V1[parsed.fromGrade];
+ const cost=GEM_COMBINE_COSTS_V1[parsed.fromGrade];
  const inputs:ItemStack[]=[{itemId:mobileGemItemIdV1(parsed.familyId,parsed.fromGrade),quantity:3}];
  if(cost.dust)inputs.push({itemId:'GEM_DUST',quantity:cost.dust});
  if(cost.catalystId)inputs.push({itemId:cost.catalystId,quantity:1});
- return {id:recipeId,familyId:parsed.familyId,fromGrade:parsed.fromGrade,toGrade:cost.to,successChancePercent:gemCombineSuccessPercentV1(parsed.fromGrade),name:GEM_GRADE_LABEL_V1[cost.to]+' '+family.name+' Gem',skillId:'enchanting',level:cost.level,xp:cost.xp,inputs,output:{itemId:mobileGemItemIdV1(parsed.familyId,cost.to),quantity:1},gold:cost.gold,seconds:cost.seconds};
+ const outputFamilyId=outputVersion===2?(V1_TO_V2_GEM_CONVERSION[parsed.familyId]??parsed.familyId):parsed.familyId;
+ const outputFamily=gemProgressionFamily(outputFamilyId)!;
+ return {id:recipeId,familyId:parsed.familyId,fromGrade:parsed.fromGrade,toGrade:cost.to,successChancePercent:gemCombineSuccessPercentV1(parsed.fromGrade),name:GEM_GRADE_LABEL_V1[cost.to]+' '+outputFamily.name+' Gem',skillId:'enchanting',level:cost.level,xp:cost.xp,inputs,output:{itemId:mobileGemItemIdV1(outputFamilyId,cost.to),quantity:1},gold:cost.gold,seconds:cost.seconds};
 }
-export function availableGemCombinesV1(state:GameState){
- return MOBILE_GEM_FAMILIES_V1.flatMap(family=>([1,2,3,4] as const).map(fromGrade=>{
-  const recipe=gemCombineRecipeV1(gemCombineRecipeIdV1(family.familyId,fromGrade))!;
+export function availableGemCombinesV1(state:GameState,outputVersion:GemMergeOutputVersion=GEM_TRANSITION_ENABLED_V2?2:1){
+ return forgeGemFamilies.flatMap(family=>([1,2,3,4] as const).map(fromGrade=>{
+  const recipe=gemCombineRecipeV1(gemCombineRecipeIdV1(family.familyId,fromGrade),outputVersion)!;
   const inputReady=recipe.inputs.every(input=>combinedGemQuantityV1(state,input.itemId)>=input.quantity);
   const goldReady=(state.character?.gold??0)>=recipe.gold,recipeReady=isGemFamilyRecipeUnlockedV1(state,recipe.familyId),skillLevel=state.skills.find(row=>row.skillId==='enchanting')?.level??1,skillReady=skillLevel>=recipe.level;
   return {recipe,inputReady,goldReady,recipeReady,skillReady,ready:inputReady&&goldReady&&recipeReady&&skillReady};
@@ -250,7 +275,7 @@ export function resonanceWeekKeyV1(nowMs:number){
 export function resonanceCacheStatusV1(state:GameState,nowMs:number){
  const weekKey=resonanceWeekKeyV1(nowMs),raw=state.account.resonanceCache;
  if(!raw||raw.weekKey!==weekKey)return {weekKey,liveClears:0,claimed:false,effectChoices:[] as string[],dustReward:0,regionalCatalysts:0,radiantCatalysts:0,ready:false,remaining:RESONANCE_CACHE_REQUIRED_LIVE_CLEARS_V1};
- const liveClears=Math.min(RESONANCE_CACHE_REQUIRED_LIVE_CLEARS_V1,Math.max(0,Math.floor(raw.liveClears??0))),effectChoices=Array.isArray(raw.effectChoices)?raw.effectChoices.filter(id=>mobileGemFamilyV1(id)?.kind==='effect').slice(0,3):[];
+ const liveClears=Math.min(RESONANCE_CACHE_REQUIRED_LIVE_CLEARS_V1,Math.max(0,Math.floor(raw.liveClears??0))),effectChoices=Array.isArray(raw.effectChoices)?raw.effectChoices.filter(id=>gemProgressionFamily(id)?.kind==='effect').slice(0,3):[];
  return {...raw,weekKey,liveClears,effectChoices,dustReward:Math.max(0,Math.floor(raw.dustReward??0)),regionalCatalysts:Math.max(0,Math.floor(raw.regionalCatalysts??0)),radiantCatalysts:Math.max(0,Math.floor(raw.radiantCatalysts??0)),ready:liveClears>=RESONANCE_CACHE_REQUIRED_LIVE_CLEARS_V1&&effectChoices.length===3,remaining:Math.max(0,RESONANCE_CACHE_REQUIRED_LIVE_CLEARS_V1-liveClears)};
 }
 function addCacheRewardV1(state:GameState,itemId:string,quantityToAdd:number,nowMs:number):GameState{
@@ -272,7 +297,7 @@ function addCacheRewardV1(state:GameState,itemId:string,quantityToAdd:number,now
  return {...state,overflow:{stacks:overflow,expiresAtMs:Math.max(state.overflow.expiresAtMs??0,nowMs+72*60*60*1000)}};
 }
 export function claimResonanceCacheV1(state:GameState,familyId:string,nowMs:number){
- const raw=state.account.resonanceCache,status=resonanceCacheStatusV1(state,nowMs),family=mobileGemFamilyV1(familyId);
+ const raw=state.account.resonanceCache,status=resonanceCacheStatusV1(state,nowMs),family=gemProgressionFamily(familyId);
  if(!raw||raw.weekKey!==status.weekKey)throw new Error('This week’s Resonance Cache has no progress yet');
  if(raw.claimed)throw new Error('This week’s Resonance Cache was already claimed');
  if(!status.ready)throw new Error('Complete three successful Live co-op clears first');

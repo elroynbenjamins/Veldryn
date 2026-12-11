@@ -17,7 +17,8 @@ import type {compileRealFrozenForgeActorV2} from '../equipment-frozen-forge-brid
 import type {reviewFrozenForgeSocketsV2} from '../frozen-forge-socket-review';
 import {gentleStatGemActorReviewV2} from './gentle-stat-gem-combat-review';
 import {reviewPotentAuthoredActorV2} from './potent-authored-output-combat-review';
-import {issuePrivateDamageGemAuthorityV2,authorizePrivateDamageGemReviewV2} from '../effect-gem-private-damage-authority';
+import {combinePrivateGemWearersQA,issueNativeEffectGemAuthorityV2,issuePrivateDamageGemAuthorityV2,authorizePrivateDamageGemReviewV2} from '../effect-gem-private-damage-authority';
+import {NATIVE_EFFECT_GEM_POLICY_V2,nativeEffectGemChannelsV2,MIXED_EFFECT_GEM_POLICY_V2,mixedEffectGemChannelsV2,type NativeEffectGemCopyV2} from '../native-effect-gem-channels';
 import {secondaryOffenseActorReviewV2,type SecondaryOffenseArm} from './secondary-offense-review';
 type Projection=ReturnType<typeof reviewFrozenForgeSocketsV2>;
 type Member={classId:ClassIdV2;accountId:string;characterId:string;revision:number;
@@ -48,7 +49,7 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
  const kit={...proposed,source:'server-persisted-v2' as const,revision:3};
  const verified=verifyPersistedPartyEnemyKitsV2([profile.enemy],kit);
  const kitDigest=enemyV2SnapshotDigest(kit);
- const run=(projections:readonly Projection[],players:CombatantDefinition[])=>{
+ const run=(projections:readonly Projection[],players:CombatantDefinition[],native?:readonly {index:number;copies:readonly NativeEffectGemCopyV2[];mixed?:boolean}[])=>{
   const input:CombatInput={seed,players,enemies:[...verified.enemies],maxDurationMs:60000,tickMs:100,...(profile.mitigationConstant===undefined?{}:{mitigationConstant:profile.mitigationConstant})};
   const roster:ReadyRosterMember[]=members.map((m,i)=>({accountId:m.accountId,characterId:m.characterId,
    ticketId:'QA_TICKET_'+i,role:CLASS_ROLES_V2[m.classId],originalEnqueuedAtMs:1,
@@ -78,8 +79,18 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
   assert.ok(effects.length<=1);
   const projection=effects[0];
   const projectionDigest=projection?enemyV2SnapshotDigest(projection):null;
-  const privateDamageGem=projection?issuePrivateDamageGemAuthorityV2(input,projection,
+  const nativeTokens=(native??[]).map(wearer=>{
+   const p={policy:wearer.mixed?MIXED_EFFECT_GEM_POLICY_V2:NATIVE_EFFECT_GEM_POLICY_V2,accountId:members[wearer.index].accountId,actorId:players[wearer.index].id,revision:members[wearer.index].revision,
+    equipmentDigest:projections[wearer.index].digest,wornIds:projections[wearer.index].equippedInstanceIds,copies:wearer.copies,releaseEnabled:false as const};
+   const digest=enemyV2SnapshotDigest(p);
+   assert.throws(()=>issueNativeEffectGemAuthorityV2(input,p,()=>false),/native_not_verified/);
+   return issueNativeEffectGemAuthorityV2(input,p,(candidate,d)=>d===inputDigest&&enemyV2SnapshotDigest(candidate)===digest);
+  });
+  const legacyToken=projection?issuePrivateDamageGemAuthorityV2(input,projection,
    (p,d)=>d===inputDigest&&enemyV2SnapshotDigest(p)===projectionDigest):undefined;
+  const tokens=[...nativeTokens,...(legacyToken?[legacyToken]:[])];
+  if(nativeTokens.length)assert.throws(()=>combinePrivateGemWearersQA(input,[nativeTokens[0],nativeTokens[0]]),/multi_owner/);
+  const privateDamageGem=tokens.length>1?combinePrivateGemWearersQA(input,tokens):tokens[0];
   const result=simulateCombatWithServerAuthoritiesV2(input,{enemy,equipmentTrait,aiPolicy:'tactical',rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,
    ...(privateDamageGem?{privateDamageGem}:{})});
   if(privateDamageGem){
@@ -88,7 +99,7 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
    assert.throws(()=>simulateCombatWithServerAuthoritiesV2(input,{enemy,equipmentTrait,aiPolicy:'tactical',privateDamageGem}),/private_damage_gem_review_engine_scope/);
   }
   // Fresh private runtime probes, independent of the encounter's RNG.
-  if(privateDamageGem&&projection&&projection.effectResonanceReview?.families.length===1){
+  if(privateDamageGem&&!native?.length&&projection&&projection.effectResonanceReview?.families.length===1){
    const group=projection.effectResonanceReview.families[0];
    const runtime=authorizePrivateDamageGemReviewV2(input,privateDamageGem,new Map(sources.map(s=>[s.actorId,s])))!;
    const original=result.players.find(p=>p.definition.id===projection.forgeEvidence.actorId)!;
@@ -385,5 +396,52 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
    beforeReason:before.reason,afterReason:after.reason,scaling:candidates.map(x=>({ratio:x.ratio,additional:x.additional,skills:x.abilityIds.length})),
    releaseEnabled:false as const};
  };
- return Object.assign(compareGem,{compareSecondaryOffense});
+ const compareNativeEffect=(index:number,familyId:string,rank:1|2|3)=>{
+  const worn=empty[index].equippedInstanceIds;
+  assert.ok(worn.length>=rank);
+  const copies=worn.slice(0,rank).map(instanceId=>({instanceId,gemId:'gem:'+familyId+':g5',rollPercent:120}));
+  const channels=nativeEffectGemChannelsV2(copies,worn).groups;
+  const native=[{index,copies}];
+  const after=run(empty,baseline,native);
+  assert.deepEqual(run(empty,baseline,native),after,'Native gem encounter must replay exactly');
+  assert.equal(JSON.stringify(members),snapshots);
+  const traces=after.events.filter(e=>/^private_qa_(damage|stack|haste)_gem:/.test(e.detail??''));
+  assert.ok(traces.every(e=>e.actorId===baseline[index].id&&channels.some(c=>c.familyId===e.detail!.split(':')[1])));
+  assert.ok(Object.values(measure(after,index)).every(Number.isFinite));
+  return {familyId,rank,traces:traces.length,releaseEnabled:false as const};
+ };
+ const compareMultipleNativeWearers=(legacy?:{index:number;projection:Projection})=>{
+  // A tank's Bulwark and two separate support/healing sources can coexist.
+  // Both native support wearers own independent Mercy/Renewal resonance.
+  // The actual role/ability eligibility still determines whether procs fire.
+  const indexes=legacy?[0,3]:[0,1,3];
+  const native=indexes.map(index=>({
+   index,copies:empty[index].equippedInstanceIds.slice(0,3).map(instanceId=>({instanceId,gemId:index===0?'gem:effect2_bulwark:g5':'gem:effect2_mercy:g5',rollPercent:120}))
+  }));
+  const projections=legacy?empty.map((p,i)=>i===legacy.index?legacy.projection:p):empty;
+  const after=run(projections,baseline,native);
+  assert.deepEqual(run(projections,baseline,native),after,'Multi-wearer gem combat must replay exactly');
+  assert.equal(JSON.stringify(members),snapshots);
+  assert.ok(after.players.every((_,i)=>Object.values(measure(after,i)).every(Number.isFinite)));
+  const owners=new Set([...indexes,...(legacy?[legacy.index]:[])].map(i=>baseline[i].id));
+  const traces=after.events.filter(e=>/^private_qa_(damage|stack|haste)_gem:/.test(e.detail??''));
+  assert.ok(traces.every(e=>owners.has(e.actorId)));
+  return {wearers:owners.size,releaseEnabled:false as const};
+ };
+ const compareMixedNativeWearer=(index:number)=>{
+  const worn=empty[index].equippedInstanceIds;
+  assert.ok(worn.length>=3);
+  const copies=worn.slice(0,3).map((instanceId,i)=>({instanceId,gemId:['gem:effect2_momentum:g5','gem:effect_momentum:g5','gem:effect_critical_surge:g5'][i],rollPercent:100}));
+  const projected=mixedEffectGemChannelsV2(copies,worn);
+  assert.equal(projected.groups.length,2);
+  const native=[{index,copies,mixed:true}];
+  const after=run(empty,baseline,native);
+  assert.deepEqual(run(empty,baseline,native),after,'Mixed single wearer must replay deterministically');
+  assert.equal(JSON.stringify(members),snapshots);
+  const traces=after.events.filter(e=>/^private_qa_(damage|stack|haste)_gem:/.test(e.detail??''));
+  assert.ok(traces.every(e=>e.actorId===baseline[index].id&&projected.groups.some(g=>g.familyId===e.detail!.split(':')[1])));
+  assert.ok(Object.values(measure(after,index)).every(Number.isFinite));
+  return {channels:projected.groups.length,releaseEnabled:false as const};
+ };
+ return Object.assign(compareGem,{compareSecondaryOffense,compareNativeEffect,compareMultipleNativeWearers,compareMixedNativeWearer});
 }

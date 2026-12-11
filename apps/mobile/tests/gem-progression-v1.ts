@@ -9,7 +9,8 @@ import {gemRollPercentFromUnitV1,gemRolledValueV1,gemValueRangeV1} from '../src/
 import {executeGameCommand} from '../src/core/game-commands';
 import {totalXpAtLevel} from '../src/core/progression';
 import {RECIPES} from '../src/content/skills';
-import {MONSTERS} from '../src/content/monsters';
+import {MONSTERS,nativeMonsterRewardPreviewV2} from '../src/content/monsters';
+import {nativeGemRewardItemIdV2} from '../src/content/gem-reward-identities-v2';
 import {gemPouch,gemStorageQuantity} from '../src/core/gem-pouch';
 
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
@@ -210,3 +211,24 @@ for(const language of ['en','de','es','nl','it','fr','ru','tr'] as const){
  const context=upgradeGuideText(language,'Faith Lv. {level} · {water} Holy Water · {selected}/{total} blessings equipped',{level:10,water:17,selected:2,total:4});
  ok(context.includes('17')&&context.includes('2/4')&&!context.includes('{level}'),'Faith guide interpolation: '+language);
 }
+
+for(const monster of MONSTERS){
+ const preview=nativeMonsterRewardPreviewV2(monster);
+ ok(preview.length===monster.drops.length,'Every independent monster drop ticket is retained');
+ preview.forEach((row,i)=>{const old=monster.drops[i];ok(row.chance===old.chance&&row.min===old.min&&row.max===old.max,'Monster gem migration must not change quantity or odds');ok(row.itemId===nativeGemRewardItemIdV2(old.itemId),'Preview item identity must be canonical');});
+}
+ok(nativeGemRewardItemIdV2('EMBER_SHARD')==='raw_gem:stat2_might:g1','Shard successor is Grade I raw');
+ok(nativeGemRewardItemIdV2('WARDHEART_GEM')==='raw_gem:stat2_fortitude:g3','Heart successor is Grade III raw');
+ok(nativeGemRewardItemIdV2('OATHGLASS_SHARD')==='OATHGLASS_SHARD','Unrelated materials are not gem rewards');
+const nativeCacheReady={...cacheReadyState,account:{...cacheReadyState.account,resonanceCache:{...cacheReadyState.account.resonanceCache,effectChoices:['effect2_bulwark','effect2_mercy','effect2_cadence']}}};
+ok(resonanceCacheStatusV1(nativeCacheReady,cacheNow).ready,'Native server-issued cache remains claimable');
+const nativeCacheClaim=claimResonanceCacheV1(nativeCacheReady,'effect2_bulwark',cacheNow);
+ok(gemStorageQuantity(nativeCacheClaim,'raw_gem:effect2_bulwark:g3')===gemStorageQuantity(nativeCacheReady,'raw_gem:effect2_bulwark:g3')+1,'Native cache pays the exact stored choice');
+ok(gemStorageQuantity(nativeCacheClaim,'raw_gem:effect_bulwark:g3')===gemStorageQuantity(nativeCacheReady,'raw_gem:effect_bulwark:g3'),'Native cache never converts old holdings');
+let nativeReplayBlocked=false;try{claimResonanceCacheV1(nativeCacheClaim,'effect2_mercy',cacheNow)}catch{nativeReplayBlocked=true}ok(nativeReplayBlocked,'Native cache remains single-claim');
+
+// Retire obsolete socket sigils, without touching unrelated crafting items.
+ok(nativeGemRewardItemIdV2('SWIFT_SIGIL')==='raw_gem:effect2_cadence:g1','Swift Sigil keeps historical Flow/Cadence effect lineage');
+ok(nativeGemRewardItemIdV2('BOSSBANE_SIGIL')==='raw_gem:effect2_predator:g1','Bossbane maps to Predator');
+ok(nativeGemRewardItemIdV2('BULWARK_SIGIL')==='raw_gem:effect2_bulwark:g1','Bulwark maps to Bulwark');
+ok(nativeGemRewardItemIdV2('REGENT_SIGIL')==='REGENT_SIGIL','Unrelated Regent Sigil remains a material');

@@ -33,7 +33,7 @@ export const GEM_FAMILIES_V2:readonly GemFamilyV2[]=[
 
  {familyId:'stat2_fortitude',name:'Fortitude',kind:'stat',category:'stat',
   values:vals(.007,.011,.014,.019,.025),unit:'percent',
-  description:'Increases Armor and Ward.',
+  description:'Increases Defense and Ward.',
   secondaryDescription:'Also increases Ward.',
   mergedFrom:['stat_iron','stat_ward'],
   sources:['Scorchwind Flats','Caravan of Glass','Buried Observatory','Crafting']},
@@ -53,14 +53,13 @@ export const GEM_FAMILIES_V2:readonly GemFamilyV2[]=[
   sources:['Mirage Basin','Mirage Well','Scorchwind Flats','Crafting']},
 
  {familyId:'stat2_swift',name:'Swift',kind:'stat',category:'stat',
-  values:vals(.005,.007,.009,.012,.015),unit:'percent',
-  description:'Increases Haste.',
+  values:vals(.005,.007,.009,.012,.015),unit:'percentage_point',
+  description:'Increases Speed.',
   sources:['Buried Observatory','Crafting']},
 
  {familyId:'stat2_potent',name:'Potent',kind:'stat',category:'stat',
   values:vals(.005,.007,.009,.012,.014),unit:'percent',
-  description:'Increases Potency and Tenacity.',
-  secondaryDescription:'Also increases Tenacity.',
+  description:'Increases Ability Power (class ability damage and healing).',
   mergedFrom:['stat_potent','stat_resolute'],
   sources:['Mirage Basin','Mirage Well','Shiverlake Descent','Crafting']},
 
@@ -210,7 +209,7 @@ export const GEM_ITEMS_V2:readonly GemItemV2[]=GEM_FAMILIES_V2.flatMap(family=>(
 export function gemFamilyV2(familyId:string){return GEM_FAMILIES_V2.find(row=>row.familyId===familyId);}
 export function gemItemIdV2(familyId:string,grade:GemGradeV2){return `gem:${familyId}:g${grade}`;}
 export function rawGemItemIdV2(familyId:string,grade:GemGradeV2){return `raw_gem:${familyId}:g${grade}`;}
-export function gemRecipeIdV2(familyId:string){return `recipe_gem_${familyId.replace(/^effect2_|^stat2_/,'')}`;}
+export function gemRecipeIdV2(familyId:string){return `recipe_gem_v2_${familyId}`;}
 
 export const GEM_ROLL_MIN_PERCENT_V2=80;
 export const GEM_ROLL_MAX_PERCENT_V2=120;
@@ -254,3 +253,18 @@ export const V1_TO_V2_GEM_CONVERSION:Readonly<Record<string,string>>={
  effect_battle_rhythm:'effect2_cadence',effect_flow:'effect2_cadence',
  effect_opportunist:'effect2_opportunist',
 };
+
+/** Native stat gem display channels follow the simplified combat contract.
+ * These are candidate bonus values, never permission to socket an item. */
+export function nativeGemStatDisplayV2(familyId:string,grade:GemGradeV2){
+ const family=gemFamilyV2(familyId);if(!family||family.kind!=='stat')return [];
+ const labels:Readonly<Record<string,string>>={stat2_might:'Attack',stat2_vitality:'Max HP',stat2_fortitude:'Defense',stat2_ferocity:'Critical Chance',stat2_sharpness:'Accuracy',stat2_swift:'Speed',stat2_potent:'Ability Power'};
+ const secondary:Readonly<Record<string,{label:string;unit:'percent'|'percentage_point';values:Readonly<Record<GemGradeV2,number>>}>>={
+  stat2_fortitude:{label:'Ward',unit:'percentage_point',values:vals(.0035,.005,.007,.009,.011)},
+  stat2_ferocity:{label:'Critical Damage',unit:'percent',values:vals(.011,.014,.018,.025,.035)},
+  stat2_sharpness:{label:'Penetration',unit:'percentage_point',values:vals(.002,.0032,.0042,.0056,.007)},
+ };
+ const rows=[{label:labels[familyId],unit:family.unit,value:family.values[grade]}];
+ const extra=secondary[familyId];if(extra)rows.push({label:extra.label,unit:extra.unit,value:extra.values[grade]});
+ return rows;
+}

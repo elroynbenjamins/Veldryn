@@ -42,6 +42,7 @@ import {GemArtwork} from './GemArtwork';
 import {ItemArtwork} from './ItemArtwork';
 import {InventoryItemHeaderControls} from './InventoryItemHeaderControls';
 import {hasGemArtworkV1,hasRawGemArtworkV1} from '../theme/gem-assets';
+import {hasGemArtworkV2} from '../theme/gem-assets-v2';
 import type {WorkingTowardDestination} from '../core/working-toward';
 
 function signedPreviewStat(raw:number){const value=displayStat(raw);return value>0?'+'+value:String(value);}
@@ -53,6 +54,7 @@ function InspectArt({itemId,model}:{itemId:string;model:ReturnType<typeof itemIn
   if(item.type==='tool')return <GatheringToolArtwork itemId={item.id} size={56} framed={false}/>;
   if(hasRawGemArtworkV1(item.id))return <GemArtwork itemId={item.id} size={56} framed={false}/>;
   if(hasGemArtworkV1(item.id))return <GemArtwork itemId={item.id} size={56} framed={false}/>;
+  if(hasGemArtworkV2(item.id))return <GemArtwork itemId={item.id} size={56} framed={false}/>;
   if(hasResourceArtwork(item.id))return <ResourceArtwork itemId={item.id} size={56} framed={false}/>;
   return <View style={[art.fallback,{borderColor:model.rarity.color,backgroundColor:model.rarity.surface}]}><Text style={[art.symbol,{color:model.rarity.color}]}>{model.rarity.symbol}</Text><Text style={[art.fallbackText,{color:C.muted}]}>{itemDetailContent(language,item.type,gl).toLocaleUpperCase(language)}</Text></View>;
 }

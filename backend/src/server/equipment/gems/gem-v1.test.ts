@@ -1,4 +1,6 @@
 import {strict as assert} from 'node:assert';
+import {nativeEffectGemChannelsV2} from '../../combat/v2/native-effect-gem-channels';
+import {EFFECT_GEMS_V2} from './gem-catalog-v2';
 import {summarizeMixedEffectSocketsV2,projectNativeEffectInstallV2} from './gem-effect-runtime-v2';
 import {nativeGemStatSourcesV2,summarizeNativeStatSocketsV2,projectNativeGemUtilityV2} from './gem-stat-runtime-v2';
 import {GEM_SOURCE_POOLS_V2,buildGemDropsForSourceV2,projectNewGemRewardV2} from './gem-acquisition-v2';
@@ -164,3 +166,18 @@ assert.throws(()=>projectNativeEffectInstallV2([projectedEffect.installed],{...p
 const rerollEffect=projectNativeEffectInstallV2([{instanceId:'a',gemId:'gem:effect2_cadence:g1',rollPercent:110}],{instanceId:'a',gemId:'gem:effect2_cadence:g1',rollPercent:80});
 assert.equal(rerollEffect.installed.rollPercent,110);
 assert.throws(()=>summarizeMixedEffectSocketsV2([{instanceId:'x',gemId:'raw_gem:effect2_cadence:g1'}]),/invalid_effect_socket_identity/);
+
+for(const def of EFFECT_GEMS_V2)for(const grade of [1,5] as const)for(const rollPercent of [80,120]){
+ const copies=['a','b','c'].map(instanceId=>({instanceId,gemId:'gem:'+def.familyId+':g'+grade,rollPercent}));
+ const projected=nativeEffectGemChannelsV2(copies,['a','b','c']);
+ assert.equal(projected.copyCount,3);
+ assert.equal(projected.groups.length,def.mergedFrom.length);
+ assert.ok(projected.groups.every(g=>g.nativeFamilyId===def.familyId&&g.copies===3&&g.resonance===3&&g.totalValue>0));
+ assert.ok(Math.abs(projected.groups[0].totalValue-def.values[grade]*rollPercent/100*3)<1e-8);
+ assert.deepEqual(projected,nativeEffectGemChannelsV2([...copies].reverse(),['c','b','a']));
+ assert.throws(()=>nativeEffectGemChannelsV2([...copies,{...copies[0],instanceId:'d'}],['a','b','c','d']),/native_effect_family_cap/);
+}
+const nativeMercy=nativeEffectGemChannelsV2([{instanceId:'a',gemId:'gem:effect2_mercy:g5',rollPercent:100}],['a']).groups;
+assert.equal(nativeMercy[0].totalValue,.075);
+assert.ok(nativeMercy[1].totalValue<=.02,'Mercy overheal magnitude must not be used as HoT magnitude');
+assert.throws(()=>nativeEffectGemChannelsV2([{instanceId:'other',gemId:'gem:effect2_mercy:g5',rollPercent:100}],['a']),/native_effect_invalid_copy/);

@@ -38,7 +38,7 @@ for(const id of ['premium:abyssal-majesty:forgotten-abyss','premium:paradox-eter
  const item={background:id,border:id,pet:id,displayedBadges:[]};
  assert.deepEqual(resolveTesterUltraLuxeVisuals(item,allow),item);
 }
-assert(read('ProfileScenePreview.tsx').includes('profileCosmeticsTester(state)'));
+assert(read('ProfileScenePreview.tsx').includes('state.account.unlockedProfileBackgroundIds?.includes(backgroundId)')&&!read('ProfileScenePreview.tsx').includes('profileCosmeticsTester(state)'));
 assert(read('PublicProfileScene.tsx').includes('const testerPreview=profile.cosmeticsPreview===true'));
 console.log('Tester render-only ID bridge passed: per-piece eligibility, no mutation, identity and unrelated items preserved.');
 

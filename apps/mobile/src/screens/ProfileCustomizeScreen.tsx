@@ -1,3 +1,4 @@
+import {privateStandardReworkWardrobe} from '../components/profile/wardrobe-visual-tiers';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {profileT,profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -16,6 +17,8 @@ import {normalizePlayerNameStyle,savePlayerNameStyle,type PlayerNameStylePrefere
 import type {SavePlayerNameStyle} from '../core/player-name-style-save';
 import type {ProfileCustomizationDestination} from '../core/profile-customization';
 import {profileWardrobe} from '../core/profile-wardrobe';
+import {useUltraLuxeCollectionProjection} from '../online/useUltraLuxeCollectionProjection';
+import {appendOwnedUltraLuxeWardrobe} from '../core/ultra-luxe-owned-wardrobe';
 import {useUltraLuxeNameSelection} from '../online/useUltraLuxeNameSelection';
 import type {FullSetPlan} from '../core/ultra-luxe-full-set-name';
 import type {OnlineSnapshot} from '../core/online-game-repository';
@@ -43,7 +46,9 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const accountId=useAuthSession().session?.user.id??'';
- const verifiedNames=useUltraLuxeNameSelection(!!onEquipUltraLuxe&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-')));
+ const verifiedCollections=useUltraLuxeCollectionProjection(!!state.character,true);
+ const grantScope=useMemo(()=>({accountId,characterId:state.character?.id??''}),[accountId,state.character?.id]);
+ const verifiedNames=useUltraLuxeNameSelection(!!onEquipUltraLuxe&&!!state.character);
  const combinedPort=fullSetPort??(onEquipUltraLuxe&&verifiedNames.projection&&!verifiedNames.saving?{names:verifiedNames.projection,apply:onEquipUltraLuxe,undo:onUndoUltraLuxe}:undefined);
  const [tab,setTab]=useState<Tab>(resolveTab(initialSection));
  useEffect(()=>{setTab(resolveTab(initialSection))},[initialSection]);
@@ -93,7 +98,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
 
  const previewState=useMemo(()=>{const base=appearancePreview??state;
   return {...base,account:{...base.account,playerNameStyle:nameStyle}} as GameState},[appearancePreview,state,nameStyle]);
- const categories=useMemo(()=>profileWardrobe(state,WARDROBE_ASSETS),[state]);
+ const categories=useMemo(()=>appendOwnedUltraLuxeWardrobe(privateStandardReworkWardrobe(state,profileWardrobe(state,WARDROBE_ASSETS)),state,grantScope,verifiedCollections),[state,grantScope,verifiedCollections]);
  useEffect(()=>{if(chip!=='badge'&&chip!=='set'&&!categories.some(row=>row.kind===chip)){setChip('icon');setChoice(null)}},[categories,chip]);
 
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(null),NOTICE_MS);return()=>clearTimeout(timer)},[notice]);
@@ -113,7 +118,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
   </View>
 
   <View style={tab==='Look'?s.sectionShown:s.sectionHidden} pointerEvents={tab==='Look'?'auto':'none'}>
-   <ProfileLookPanel fullSetEnabled={!!onEquipUltraLuxe||!!fullSetPort} fullSetPort={combinedPort} state={state} chip={chip} onChange={onChange} active={tab==='Look'} onNavigateSource={onNavigateSource}
+   <ProfileLookPanel verifiedCollections={verifiedCollections} categories={categories} fullSetEnabled={!!onEquipUltraLuxe||!!fullSetPort} fullSetPort={combinedPort} state={state} chip={chip} onChange={onChange} active={tab==='Look'} onNavigateSource={onNavigateSource}
     onDirtyChange={setAppearanceDirty} onPreviewStateChange={setAppearancePreview} onNotice={setNotice} onPreviewChoice={setChoice}/>
   </View>
   <View style={tab==='Identity'?s.sectionShown:s.sectionHidden} pointerEvents={tab==='Identity'?'auto':'none'}>

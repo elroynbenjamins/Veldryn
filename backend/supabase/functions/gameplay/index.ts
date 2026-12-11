@@ -61192,9 +61192,10 @@ function previewActivityReward(state, nowMs, rateReview) {
 }
 function refreshQuests(state, lastCombatTarget, lastKills = 0, lastGatherActions = 0) {
   const characterLevel = state.character?.level ?? 0;
+  const companionScouting = !!accountExplorationProgress(state);
   let quests = state.quests.map((quest, index) => {
     const definition = QUESTS[index], previous = index > 0 ? state.quests[index - 1] : void 0;
-    const eligible = (!previous || previous.status === "claimed") && (!definition?.requiredCharacterLevel || characterLevel >= definition.requiredCharacterLevel);
+    const eligible = (!previous || previous.status === "claimed") && (companionScouting && quest.questId === "QST_003" || !definition?.requiredCharacterLevel || characterLevel >= definition.requiredCharacterLevel);
     if (quest.status === "locked" && eligible) return { ...quest, status: "active" };
     if (quest.status === "active" && !eligible) return { ...quest, status: "locked" };
     return { ...quest };
@@ -61219,7 +61220,7 @@ function refreshQuests(state, lastCombatTarget, lastKills = 0, lastGatherActions
     if (d.kind === "equip") progress = Object.values(state.character?.equipment || {}).filter(Boolean).length;
     if (d.kind === "level") progress = state.character?.level || 0;
     if (d.kind === "skillLevel") progress = Math.max(...state.skills.map((x) => x.level));
-    if (d.kind === "exploration") progress = (state.exploredRouteIds ?? []).includes(d.targetId || "") ? 1 : 0;
+    if (d.kind === "exploration") progress = (state.exploredRouteIds ?? []).some((route) => route === d.targetId || companionScouting && d.id === "QST_003" && route === "SCOUT_GREENFIELDS") ? 1 : 0;
     if (d.kind === "boss") progress = state.defeatedBossIds.includes(d.targetId || "") ? 1 : 0;
     return { ...q2, progress: Math.min(d.required, progress), status: progress >= d.required ? "complete" : "active" };
   });
@@ -67197,6 +67198,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         state = applySettledIronwoodStoryReview(state, accountId, evidence);
       }
       state.account.longTermAccountScopeId = accountId;
+      if (!adminQa && loaded.state && state.character && loaded.characterId === state.character.id && accountExplorationProgress(state) && state.quests.some((q2) => q2.questId === "QST_003" && (q2.status === "active" || q2.status === "locked"))) state = refreshQuests(state);
       state.account.guildMember = loaded.guildMember;
       const previousEvent = state.account.liveEvent;
       state.account.liveEvent = loaded.liveEvent ?? (previousEvent?.enabled && loaded.serverNow >= previousEvent.endsAtMs ? previousEvent : void 0);

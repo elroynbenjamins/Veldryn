@@ -245,7 +245,7 @@ async function confirmedTreeReadback(){
  const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
  assert.ok(root&&level>1&&level<=60);
  const effects=compileGameplayTreeV2('WAYFINDER',level,[root.id]);
- let version=7,buildRevision=1,reads=0,mode:'normal'|'foreign'|'stale'|'empty'='normal';
+ let version=7,buildRevision=1,reads=0,mode:'normal'|'foreign'|'stale'|'empty'|'refunded'='normal';
  const services:GameplayServices={
   authenticate:async token=>token==='tree-token'?accountId:null,
   randomId:()=>{throw Error('unexpected_random');},randomRoll:()=>{throw Error('unexpected_random');},
@@ -257,7 +257,7 @@ async function confirmedTreeReadback(){
    if(name==='read_gameplay_tree_server_v2'){
     reads++;assert.equal(args.p_character_id,characterId);assert.equal(args.p_expected_version,version);
     if(mode==='stale')throw Error('stale_state');
-    return {accountId:mode==='foreign'?'another-owner':accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:mode==='empty',nodes:mode==='empty'?null:[root.id]} as T;
+    return {accountId:mode==='foreign'?'another-owner':accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:mode==='empty',nodes:mode==='empty'?null:mode==='refunded'?[]:[root.id]} as T;
    }
    throw Error('unexpected_rpc:'+name);
   },
@@ -284,6 +284,16 @@ async function confirmedTreeReadback(){
  assert.equal(repeat.status,200);
  const reopened=decodeWireSnapshotV1(await repeat.json(),accountId,decoded.baseline,false);
  assert.deepEqual(reopened.snapshot.confirmedTreeV2,decoded.snapshot.confirmedTreeV2);
+ // A refunded final node is a valid persisted active build, not an empty
+ // slot. Reopening at the new revision removes only the allocated bonuses.
+ version++;buildRevision++;mode='refunded';
+ const refunded=await handler(new Request(url,{headers}));
+ assert.equal(refunded.status,200);
+ const refundedProjection=confirmedTreeDisplayEffectsV2((await refunded.json()).confirmedTreeV2,{accountId,characterId,gameRevision:version});
+ assert.deepEqual(refundedProjection,{});
+ assert.deepEqual(effectiveStats(gameplayState,refundedProjection),effectiveStats(gameplayState));
+ assert.deepEqual(combatPowerRating(gameplayState,refundedProjection),combatPowerRating(gameplayState));
+ assert.equal(confirmedTreeDisplayEffectsV2(decoded.snapshot.confirmedTreeV2,{accountId,characterId,gameRevision:version}),undefined);
  version++;buildRevision++;mode='empty';
  const empty=await handler(new Request(url,{headers}));
  assert.equal(empty.status,200);assert.equal((await empty.json()).confirmedTreeV2,null);

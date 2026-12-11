@@ -1,0 +1,57 @@
+name: Chronicle statistics rollup validation
+on:
+  pull_request:
+    paths:
+      - 'docs/roadmap/remembrance/chronicle-stats-rollup-v1-*'
+      - '.github/workflows/chronicle-stats-rollup-validation.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    if: github.event.pull_request.head.ref == 'feat/remembrance-2026-expanded-capture' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-stats-rollup-v1-disposable-ci.sql
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Prepare migration candidate only
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration new --help
+          supabase migration new chronicle_stats_rollup_v1
+          mapfile -t generated < <(git ls-files --others --exclude-standard -- 'supabase/migrations/*_chronicle_stats_rollup_v1.sql')
+          test "${#generated[@]}" -eq 1
+          cp ../docs/roadmap/remembrance/chronicle-stats-rollup-v1-candidate.sql "${generated[0]}"
+          cmp -s ../docs/roadmap/remembrance/chronicle-stats-rollup-v1-candidate.sql "${generated[0]}"
+          mkdir -p "${RUNNER_TEMP}/chronicle-rollup-migration"
+          cp "${generated[0]}" "${RUNNER_TEMP}/chronicle-rollup-migration/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chronicle-stats-rollup-reviewed-migration
+          path: ${{ runner.temp }}/chronicle-rollup-migration/*.sql
+          if-no-files-found: error
+          retention-days: 7

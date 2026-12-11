@@ -3,7 +3,7 @@
  * pinned transaction, and fence all competing writers before launch. */
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
-import {assertChoiceLoadoutStateV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from './choice-loadout-review';
+import {assertChoiceLoadoutStateV2,completePersistedChoiceSkillsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from './choice-loadout-review';
 import type {CombatV2SqlPool,CombatV2RewardSqlTransaction} from './solo-reward-transactional-store';
 import {projectChoiceLoadoutsV2} from './choice-loadout-view-review';
 export type ChoiceLoadoutScopeV2={accountId:string;characterId:string;classId:ClassIdV2;level:number};
@@ -78,7 +78,9 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
    const saved=await tx.query<Row>('select account_id::text,revision::text,state from private.combat_v2_choice_loadouts_review_v1 where character_id=$1::uuid for update',[characterId]);
    if(saved.rows.length>1)fail('duplicate');
    const stored=saved.rows[0];
-   const state=stored?stored.state:await deps.resolveInitial(tx,ctx,structuredClone(game.rows[0]),mutation?.request.action);
+   const rawState=stored?stored.state:await deps.resolveInitial(tx,ctx,structuredClone(game.rows[0]),mutation?.request.action);
+   assertChoiceLoadoutStateV2(rawState,ctx);
+   const state=stored?completePersistedChoiceSkillsV2(rawState,ctx):rawState;
    assertChoiceLoadoutStateV2(state,ctx);
    if(mutation?.policyVersion!==undefined&&mutation.policyVersion!==state.policyVersion)fail('policy_version');
    if(stored&&(stored.account_id!==accountId||revision(stored.revision)!==state.builds.revision))fail('corrupt_state');

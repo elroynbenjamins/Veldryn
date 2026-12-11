@@ -58,6 +58,13 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
  if(view.status!=='ready')return <Panel><Text style={[s.copy,{color:C.text}]}>{t(view.status==='pending'?'pending':'unavailable')}</Text></Panel>;
  // The 2026 policy also filters active days on display as defense in depth.
  const metrics=view.metrics.filter(metric=>metric.key!=='activeDays');
+ // Compare only like-for-like positive tracked profession durations. Exclude
+ // combat, training and legacy exploration. A tie has no unique favourite.
+ const professionTimes=metrics.filter(metric=>CHRONICLE_ACTIVITY_METRICS.includes(metric.key as typeof CHRONICLE_ACTIVITY_METRICS[number])
+  && !['combatSeconds','trainingSeconds','explorationSeconds'].includes(metric.key)&&metric.value>0)
+  .sort((a,b)=>b.value-a.value);
+ const favourite=professionTimes.length&&professionTimes.every(m=>m.trackedSinceMs===professionTimes[0].trackedSinceMs)
+  && (professionTimes.length===1||professionTimes[0].value>professionTimes[1].value)?professionTimes[0]:undefined;
  return <View style={s.stack}>
   <Panel accentColor={C.selectionLine}>
    <View style={s.detailRow}><UiIcon name="calendar" size={30}/><View style={s.flex}>
@@ -71,6 +78,13 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
    </View>
   </Panel>
   {metrics.some(metric=>metric.coverage==='partial')?<Text style={[s.copy,{color:C.muted}]}>{t('partial')}</Text>:null}
+  {favourite?<Panel accentColor={C.selectionLine}>
+   <View style={s.detailRow}><UiIcon name="skills" size={30}/><View style={s.flex}>
+    <Text style={[s.eyebrow,{color:C.accent}]}>{t('favouriteProfession')}</Text>
+    <Text style={[s.large,{color:C.text}]}>{t(favourite.key)}</Text>
+    <Text style={[s.copy,{color:C.muted}]}>{metricValue(favourite,language)} · {t('tracked')} {date(favourite.trackedSinceMs,language)}</Text>
+   </View></View>
+  </Panel>:null}
   {chronicleGroups.map(group=>{
    const rows=group.keys.flatMap(key=>metrics.filter(metric=>metric.key===key));
    if(!rows.length)return null;

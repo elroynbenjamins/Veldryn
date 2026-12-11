@@ -129,3 +129,9 @@ ok(settledScout.quests.find(q=>q.questId==='QST_003')?.status==='complete','Firs
 ok(!settledScout.exploredRouteIds?.includes('SCOUT_IRONWOOD'),'Tutorial completion does not map Ironwood');
 const claimedScout=claimQuest(settledScout,'QST_003');
 ok(refreshQuests(claimedScout).quests.find(q=>q.questId==='QST_003')?.status==='claimed','Previously claimed starter reward stays claimed');
+
+// Account collection or another character's discovery must not satisfy this character's tutorial.
+const otherScout=refreshQuests({...firstScout,account:{...firstScout.account,explorationProgress:{version:1,accountId:'journal-test',xp:1000,retainedSlots:1}},exploredRouteIds:[]});
+ok(otherScout.quests.find(q=>q.questId==='QST_003')?.status==='active','Account XP alone cannot complete a character objective');
+ok(refreshQuests({...firstScout,exploredRouteIds:['SCOUT_IRONWOOD']}).quests.find(q=>q.questId==='QST_003')?.status==='complete','Existing Ironwood discovery remains valid');
+let duplicateRejected=false;try{claimQuest(claimedScout,'QST_003')}catch{duplicateRejected=true}ok(duplicateRejected,'Starter quest cannot be claimed twice');

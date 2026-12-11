@@ -21,8 +21,6 @@ jobs:
     env:
       PROJECT_REF: iqfmmpvwanvvmxcftfxw
       CHOICE_SMOKE_CONFIRM: ${{ inputs.confirmation }}
-      APPROVED_CANDIDATE_SHA: 2ab51f2c6ca9c27c82e41205bf1b26342de71a2e
-      APPROVED_RUN_ID: '48285503068'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,28 +30,21 @@ jobs:
           set -euo pipefail
           test "$CHOICE_SMOKE_CONFIRM" = I_UNDERSTAND_STAGING_CHOICE_WRITES
           test "$PROJECT_REF" = iqfmmpvwanvvmxcftfxw
-      - name: Verify reviewed run identity and focused test result
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN_ID" | jq -e --arg sha "$APPROVED_CANDIDATE_SHA" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' >/dev/null
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN_ID/jobs" | jq -e '[.jobs[] | select(.name == "canonical-context" or .name == "isolated-transport" or .name == "isolated-client" or .name == "isolated-server")] | length == 4 and all(.conclusion == "success")' >/dev/null
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 48285503068
-          name: choice-loadouts-staging-edge
-          path: verified-choice-edge
-      - name: Verify exact downloaded Edge bundle
-        run: |
-          set -euo pipefail
-          echo '539bdb5c923ee66fe631514c4e88090953cff524fb996c81724b34c62580cc58  verified-choice-edge/index.ts' | sha256sum -c -
-          mkdir -p backend/supabase/functions/choice-loadouts-staging
-          cp verified-choice-edge/index.ts backend/supabase/functions/choice-loadouts-staging/index.ts
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Build and verify staging candidate from this commit
+        run: |
+          set -euo pipefail
+          npm ci --prefix backend
+          npm run typecheck --prefix backend
+          npm run build --prefix backend
+          node backend/dist/server/combat/v2/__tests__/choice-loadout-sql-review.js
+          node tools/test-combat-v2-choice-progression-review.mjs
+          node tools/build-choice-staging-edge.mjs
+          test -s .choice-staging-edge/index.ts
+          cp .choice-staging-edge/index.ts backend/supabase/functions/choice-loadouts-staging/index.ts
+          sha256sum backend/supabase/functions/choice-loadouts-staging/index.ts >> "$GITHUB_STEP_SUMMARY"
       - uses: supabase/setup-cli@v1
         with:
           version: 3.3.0

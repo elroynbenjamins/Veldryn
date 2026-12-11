@@ -23,6 +23,7 @@ import {companionTutorialText} from '../i18n/companion-tutorial';
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutover-ui-review';
 import {accountExplorationProgress} from '../core/account-exploration-progress';
 import {SectionGuide} from './SectionGuide';
+import {LineworkIcon} from './LineworkIcon';
 import {companionContent,companionError,companionLabel,companionTranslator} from '../i18n/companions';
 import {companionCombatAbilityName,companionCombatBondName} from '../i18n/companion-combat-names-de';
 import {companionHubText,type CompanionHubKey} from '../i18n/companion-hub-v2';
@@ -168,8 +169,9 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
  const columns=gridWidth>=560?4:3,cardWidth=gridWidth?Math.floor((gridWidth-spacing.sm*(columns-1))/columns):0;
  const equipped=equippedId?models.get(equippedId):undefined;
 
- const wallet=<View style={s.wallet}>
-   {[{id:'essence',value:economy.companionEssence,label:h('Essence'),tone:C.special},{id:'bondstones',value:economy.bondstones,label:h('Bondstones'),tone:C.info},{id:'gold',value:economy.gold,label:h('Gold'),tone:C.warning}].map(item=><View key={item.id} accessibilityLabel={item.label+' '+amount(item.value)} style={s.walletItem}><ResourceIcon resourceId={item.id} size={18}/><Text style={[s.walletValue,{color:item.tone}]} numberOfLines={1}>{amount(item.value)}</Text></View>)}
+ // Keep exact gold on spending pages; the collection already has the global gold display.
+ const wallet=(includeGold:boolean)=><View style={s.wallet}>
+   {[{id:'essence',value:economy.companionEssence,label:h('Essence'),tone:C.special},{id:'bondstones',value:economy.bondstones,label:h('Bondstones'),tone:C.info},...(includeGold?[{id:'gold',value:economy.gold,label:h('Gold'),tone:C.warning}]:[])].map(item=><View key={item.id} accessible accessibilityLabel={item.label+' '+amount(item.value)} style={s.walletItem}><ResourceIcon resourceId={item.id} size={18}/><Text style={s.walletCopy}><Text style={[s.walletValue,{color:item.tone}]}>{amount(item.value)}</Text> <Text style={s.walletLabel}>{item.label}</Text></Text></View>)}
   </View>;
  const collectedCard=collected?<View accessibilityLiveRegion="polite" style={s.collected}>
    <View style={s.rowCenter}><Text style={s.collectedMark}>✓</Text><Text style={[s.strong,s.flex]}>{h('Collected')}</Text><Pressable accessibilityRole="button" accessibilityLabel={h('Dismiss')} onPress={()=>setCollected(null)} style={s.iconButton}><Text style={s.muted}>✕</Text></Pressable></View>
@@ -185,23 +187,23 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
  return <View style={s.root}>
   {page?<>
    <Pressable accessibilityRole="button" accessibilityLabel={h('Back to companions')} onPress={()=>{setPage(null);setError('');}} style={({pressed})=>[s.backRow,pressed&&s.pressed]}><Text style={s.backText}>‹ {h('Back to companions')}</Text></Pressable>
-   <View style={s.subHeader}>
-    {sectionGuide(<Text accessibilityRole="header" style={s.title}>{page==='Codex'?h('Codex'):h('Sanctuary')}</Text>)}
-    <View style={s.walletInline}>
-     {[{id:'essence',value:economy.companionEssence,label:h('Essence'),tone:C.special},{id:'bondstones',value:economy.bondstones,label:h('Bondstones'),tone:C.info},{id:'gold',value:economy.gold,label:h('Gold'),tone:C.warning}].map(item=><View key={item.id} accessibilityLabel={item.label+' '+amount(item.value)} style={s.walletItem}><ResourceIcon resourceId={item.id} size={16}/><Text style={[s.walletValueSmall,{color:item.tone}]} numberOfLines={1}>{amount(item.value)}</Text></View>)}
-    </View>
+   <View style={s.headerStack}>
+    <View style={s.titleRow}>{sectionGuide(<Text accessibilityRole="header" style={s.title}>{page==='Codex'?h('Codex'):h('Sanctuary')}</Text>)}</View>
+    {wallet(true)}
    </View>
    {page==='Sanctuary'?collectedCard:null}
    {errorLine}
    {page==='Sanctuary'?<CompanionSanctuaryV2 state={state} now={now} busy={busy} onAct={command=>act(command)} onClaim={command=>run([command])} onOpenChallenges={()=>setChallenges(true)} onNavigateSource={onNavigateSource}/>
     :<CompanionCodexV2 state={state} now={now} busy={busy} onAct={command=>act(command)} onOpenCompanion={openSheet}/>}
   </>:<>
-  <View style={s.header}>
-   {sectionGuide(<Text accessibilityRole="header" style={s.title}>{companionTranslator(language)('Companions')}</Text>)}
-   <Pressable accessibilityRole="button" accessibilityLabel={h('Sanctuary')} onPress={()=>setPage('Sanctuary')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><Text style={s.headerChipText}>{h('Sanctuary')}</Text></Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel={h('Codex')+' · '+h('{owned} of {total}',{owned:ownedCount,total:roster.length})} onPress={()=>setPage('Codex')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><Text style={s.headerChipText}>{h('Codex')} · {ownedCount}/{roster.length}</Text></Pressable>
+  <View style={s.headerStack}>
+   <View style={s.titleRow}>{sectionGuide(<Text accessibilityRole="header" style={s.title}>{companionTranslator(language)('Companions')}</Text>)}</View>
+   {wallet(false)}
+   <View style={s.headerActions}>
+    <Pressable accessibilityRole="button" accessibilityLabel={h('Sanctuary')} onPress={()=>setPage('Sanctuary')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><LineworkIcon name="sanctuary" size={18} tint={accent}/><Text style={s.headerChipText}>{h('Sanctuary')}</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={h('Codex')+' · '+h('{owned} of {total}',{owned:ownedCount,total:roster.length})} onPress={()=>setPage('Codex')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><LineworkIcon name="codex" size={18} tint={accent}/><Text style={s.headerChipText}>{h('Codex')} · {ownedCount}/{roster.length}</Text></Pressable>
+   </View>
   </View>
-  {wallet}
 
   {collected?collectedCard:ready.items.length?<View style={s.ready}>
    <View style={s.rowBetween}><Text style={s.readyTitle}>{h('Ready now')}</Text><Text style={s.readyKicker}>{h('Sanctuary')}</Text></View>
@@ -355,14 +357,17 @@ function AscensionMoment({moment,s,C,h,reduceMotion,onClose,onTrain}:{moment:Asc
 function makeStyles(C:ThemeColors,accent:string){return StyleSheet.create({
  root:{gap:spacing.md},flex:{flex:1,minWidth:0},gapXs:{gap:spacing.xs},pressed:{opacity:.78},dim:{opacity:.62},
  rowCenter:{flexDirection:'row',alignItems:'center',gap:spacing.sm},rowBetween:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:spacing.sm},
- header:{flexDirection:'row',alignItems:'center',gap:spacing.sm,flexWrap:'wrap'},
- subHeader:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:spacing.sm,paddingBottom:spacing.sm,borderBottomWidth:1,borderBottomColor:C.line},
- walletInline:{flexDirection:'row',gap:spacing.md,alignItems:'center'},walletValueSmall:{...typography.caption,fontWeight:'700'},
- title:{...typography.hero,color:C.text,flex:1,minWidth:160},
- headerChip:{minHeight:44,justifyContent:'center',paddingHorizontal:spacing.md,borderRadius:22,borderWidth:1,borderColor:C.line},
- headerChipText:{...typography.caption,color:accent,fontWeight:'700'},
- wallet:{flexDirection:'row',flexWrap:'wrap',gap:spacing.lg,paddingBottom:spacing.sm,borderBottomWidth:1,borderBottomColor:C.line,marginTop:-spacing.xs},
- walletItem:{flexDirection:'row',alignItems:'center',gap:6},walletValue:{...typography.bodyStrong},
+ headerStack:{alignSelf:'stretch',minWidth:0,gap:spacing.sm},
+ titleRow:{alignSelf:'stretch',minWidth:0},
+ title:{...typography.hero,color:C.text},
+ headerActions:{flexDirection:'row',flexWrap:'wrap',gap:spacing.sm},
+ headerChip:{flexGrow:1,flexBasis:120,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:spacing.sm,paddingVertical:spacing.xs,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
+ headerChipText:{...typography.caption,color:accent,fontWeight:'700',flexShrink:1,textAlign:'center'},
+ wallet:{flexDirection:'row',flexWrap:'wrap',columnGap:spacing.md,rowGap:spacing.xs,alignItems:'center'},
+ walletItem:{flexDirection:'row',alignItems:'center',gap:6,flexGrow:1,flexBasis:116,minWidth:0},
+ walletCopy:{flexShrink:1,minWidth:0},
+ walletValue:{...typography.bodyStrong},
+ walletLabel:{...typography.caption,color:C.muted},
  ready:{gap:spacing.md,padding:spacing.md,borderRadius:radii.lg+4,borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface},
  readyTitle:{...typography.bodyStrong,color:C.text,fontSize:15},readyKicker:{...typography.caption,color:C.good,fontWeight:'700'},
  tiles:{flexDirection:'row',gap:spacing.sm},

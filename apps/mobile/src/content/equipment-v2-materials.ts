@@ -49,9 +49,25 @@ const recipeFor=(row:MaterialTuple)=>{
   inputs:(row[8]??[]).map(([itemId,quantity])=>({itemId,quantity})),output:{itemId:id,quantity:row[7]??1}};
 };
 /** Planks ("woodcutting") are sawn at the smithy so every Forge lane stays in one processing queue. */
-export const EQ2_PROCESSING_RECIPES:Eq2ProcessingRecipe[]=processRows.filter(row=>row[4]!=='alchemy').map(row=>({
+const EQ2_STANDARD_PROCESSING_RECIPES:Eq2ProcessingRecipe[]=processRows.filter(row=>row[4]!=='alchemy').map(row=>({
  ...recipeFor(row),skillId:row[4]==='tailoring'?'tailoring':'smithing',repeatableTraining:true,
 }));
+/** Optional late-Asterfall trophy reuse in actual Equipment 2.0 intermediates.
+ * Standard regional routes remain first and unchanged; every substitute keeps
+ * the original level, output, Gold, time and XP, and retains current-region inputs.
+ */
+const EQ2_RECLAMATION_ROUTES=[
+ {base:'EQ2_PROCESS_DUNE_CLOTH',id:'EQ2_PROCESS_RECYCLED_DUNE_CLOTH',name:'Weave Recycled Dune Cloth',inputs:[["EQ2_DUNE_FIBRE",2],["TORN_OATHCLOTH",3]]},
+ {base:'EQ2_PROCESS_SUNSCAR_LEATHER',id:'EQ2_PROCESS_RECYCLED_SUNSCAR_LEATHER',name:'Weave Recycled Sunscar Leather',inputs:[["EQ2_SUNSCAR_HIDE",2],["ECHO_TOUCHED_PELT",2]]},
+ {base:'EQ2_PROCESS_GLASSBOUND_RIVETS',id:'EQ2_PROCESS_RECLAIMED_GLASSBOUND_RIVETS',name:'Forge Reclaimed Glassbound Rivets',inputs:[["EQ2_GLASSBOUND_PLATE",1],["SUNSTONE_INGOT",1],["FALLEN_RIVET",2],["LANTERNSTEEL_SHARD",2]]},
+ {base:'EQ2_PROCESS_HARDENED_SUNSCAR_LEATHER',id:'EQ2_PROCESS_RECYCLED_HARDENED_SUNSCAR_LEATHER',name:'Weave Recycled Hardened Sunscar Leather',inputs:[["CHARBARK",1],["EQ2_GLASSBOUND_DUST",1],["EQ2_SUNSCAR_LEATHER",2],["BANNER_ASH",3]]},
+] as const;
+export const EQ2_RECLAMATION_RECIPES:Eq2ProcessingRecipe[]=EQ2_RECLAMATION_ROUTES.map(route=>{
+ const base=EQ2_STANDARD_PROCESSING_RECIPES.find(r=>r.id===route.base);
+ if(!base)throw new Error('Missing standard processing route '+route.base);
+ return {...base,id:route.id,name:route.name,inputs:route.inputs.map(([itemId,quantity])=>({itemId,quantity})),output:{...base.output}};
+});
+export const EQ2_PROCESSING_RECIPES:Eq2ProcessingRecipe[]=[...EQ2_STANDARD_PROCESSING_RECIPES,...EQ2_RECLAMATION_RECIPES];
 export const EQ2_ALCHEMY_RECIPES:Eq2AlchemyRecipe[]=processRows.filter(row=>row[4]==='alchemy').map(row=>({...recipeFor(row),skillId:'alchemy'}));
 
 /** Raw gathering nodes for catalogue "gather candidate" materials. */

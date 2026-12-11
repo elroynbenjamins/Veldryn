@@ -1,0 +1,27 @@
+import {gemFamilyV2,gemItemIdV2,rawGemItemIdV2,V1_TO_V2_GEM_CONVERSION,type GemGradeV2} from './gems-v2';
+
+/** NEW reward rows only. Never run on existing inventory, equipped sockets,
+ * stored entitlement payloads or previously issued combat receipts.
+ * Legacy shard/heart drops become raw grade I/III gems respectively.
+ * Each old independent roll remains independent, even when two rows merge.
+ */
+const oldDrops:Readonly<Record<string,{familyId:string;grade:GemGradeV2}>>={
+ EMBER_SHARD:{familyId:'stat2_might',grade:1},
+ WARD_SHARD:{familyId:'stat2_fortitude',grade:1},
+ VITALITY_SHARD:{familyId:'stat2_vitality',grade:1},
+ EMBERHEART_GEM:{familyId:'stat2_might',grade:3},
+ WARDHEART_GEM:{familyId:'stat2_fortitude',grade:3},
+ VITALITY_HEART_GEM:{familyId:'stat2_vitality',grade:3},
+};
+export function nativeGemRewardItemIdV2(itemId:string):string{
+ const old=oldDrops[itemId];if(old)return rawGemItemIdV2(old.familyId,old.grade);
+ const m=/^(raw_gem|gem):((?:stat|effect)_[a-z_]+):g([1-5])$/.exec(itemId);
+ if(!m)return itemId;
+ const familyId=V1_TO_V2_GEM_CONVERSION[m[2]];
+ if(!familyId||!gemFamilyV2(familyId))throw Error('unmapped_legacy_reward_gem:'+m[2]);
+ const grade=Number(m[3]) as GemGradeV2;
+ return m[1]==='raw_gem'?rawGemItemIdV2(familyId,grade):gemItemIdV2(familyId,grade);
+}
+export function projectNewGemRewardRowsV2<T extends {itemId:string}>(rows:readonly T[]):T[]{
+ return rows.map(row=>({...row,itemId:nativeGemRewardItemIdV2(row.itemId)}));
+}

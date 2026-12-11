@@ -1,0 +1,98 @@
+name: Chronicle statistics rollup validation
+on:
+  pull_request:
+    paths:
+      - 'docs/roadmap/remembrance/chronicle-stats-rollup-v1-*'
+      - '.github/workflows/chronicle-stats-rollup-validation.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    if: github.event.pull_request.head.ref == 'feat/remembrance-2026-expanded-capture' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-stats-rollup-v1-disposable-ci.sql
+      - name: Concurrent ingress and compaction barrier
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -c "insert into auth.users(id,created_at,raw_app_meta_data) values('00000000-0000-4000-8000-000000025661',now(),'{}')"
+          psql -X -v ON_ERROR_STOP=1 >"$RUNNER_TEMP/chronicle-writer.log" 2>&1 <<'SQL' &
+          begin;
+          set local statement_timeout='20s';
+          select private.chronicle_stats_accept_v1('00000000-0000-4000-8000-000000025661','fixture','concurrent','2026-01-02 00:00+00','{"monstersDefeated":7}');
+          select pg_advisory_xact_lock(6142556);
+          select pg_sleep(8);
+          commit;
+          SQL
+          writer=$!
+          trap 'kill "$writer" 2>/dev/null || true' EXIT
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          begin;
+          set local statement_timeout='15s';
+          set local lock_timeout='500ms';
+          do $$declare deadline timestamptz:=clock_timestamp()+interval '5 seconds';begin
+            while not exists(select 1 from pg_locks where locktype='advisory' and objid=6142556 and granted) loop
+              if clock_timestamp()>deadline then raise exception 'writer not observed';end if;
+              perform pg_sleep(0.1);
+            end loop;
+            begin
+              perform private.chronicle_stats_compact_v1();
+              raise exception 'compaction bypassed ingress barrier';
+            exception when lock_not_available then null;end;
+          end$$;
+          rollback;
+          SQL
+          wait "$writer" || { cat "$RUNNER_TEMP/chronicle-writer.log"; exit 1; }
+          trap - EXIT
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          select * from private.chronicle_stats_compact_v1();
+          do $$declare n bigint; m jsonb;begin
+            select receipt_count,metrics into n,m from private.chronicle_stats_period_v1('00000000-0000-4000-8000-000000025661','2026-01-01','2026-02-01');
+            if n is distinct from 1 or m is distinct from '{"monstersDefeated":7}'::jsonb then raise exception 'concurrent receipt lost or duplicated';end if;
+            if private.chronicle_stats_accept_v1('00000000-0000-4000-8000-000000025661','fixture','concurrent','2026-01-02 00:00+00','{"monstersDefeated":7}')<>'sealed' then raise exception 'sealed replay accepted';end if;
+          end$$;
+          SQL
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Prepare migration candidate only
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration new --help
+          supabase migration new chronicle_stats_rollup_v1
+          mapfile -t generated < <(git ls-files --others --exclude-standard -- 'supabase/migrations/*_chronicle_stats_rollup_v1.sql')
+          test "${#generated[@]}" -eq 1
+          cp ../docs/roadmap/remembrance/chronicle-stats-rollup-v1-candidate.sql "${generated[0]}"
+          cmp -s ../docs/roadmap/remembrance/chronicle-stats-rollup-v1-candidate.sql "${generated[0]}"
+          mkdir -p "${RUNNER_TEMP}/chronicle-rollup-migration"
+          cp "${generated[0]}" "${RUNNER_TEMP}/chronicle-rollup-migration/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chronicle-stats-rollup-reviewed-migration
+          path: ${{ runner.temp }}/chronicle-rollup-migration/*.sql
+          if-no-files-found: error
+          retention-days: 7

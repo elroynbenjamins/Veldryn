@@ -13,7 +13,7 @@ export const EXPLORATION_2_COMPANION_COPY={
  unlock:'Recruit a starter companion after the first two story quests. All new Exploration assignments require a companion.',
 } as const;
 export const EXPLORATION_2_QUEST_COPY={
- QST_003:{name:"A Hound's Trail",description:'Send a scout to trace the Ironwood paths and discover the Ironwood Wolf encounter.',story:'The wardens have found wolf tracks along the Ironwood verge. Send an available companion ahead, then collect the report to reveal the pack’s trail. Existing Ironwood access is never removed.'},
+ QST_003:{name:"A Hound's Trail",description:'Send a companion to Greenfields and collect their report.',story:'Send an idle companion to explore while your character keeps training. Collect the first report to finish this quest. Existing Ironwood access is never removed.'},
 } as const;
 export const EXPLORATION_2_ACHIEVEMENTS=[
  {id:'exploration2_first_report',category:'Progression',name:'First Report',description:'Collect your first scouting report.',required:1,points:10,reward:{gold:100}},

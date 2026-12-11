@@ -150,9 +150,57 @@ language sql stable set search_path='' as $$
  where extract(day from p_from)=1 and extract(day from p_until)=1 and p_from<p_until
  order by c.month;
 $$;
+-- Derive recent daily reports across raw and compacted rows. Refuse ranges
+-- whose daily detail has already been archived; do not imply missing data=0.
+create function private.chronicle_stats_days_v1(p_account uuid,p_from date,p_until date)
+returns table(day date,receipt_count bigint,metrics jsonb)
+language plpgsql stable set search_path='' as $$
+begin
+ if p_from is null or p_until is null or p_from>=p_until or p_from<(select m.daily_before from private.chronicle_stats_rollup_meta_v1 m where singleton) then
+  raise exception 'chronicle_daily_range_unavailable';
+ end if;
+ return query
+ with layers as (
+  select r.settlement_day as period_day,1::bigint n,r.metrics data
+  from private.chronicle_stats_raw_v1 r where r.account_id=p_account and r.settlement_day>=p_from and r.settlement_day<p_until
+  union all
+  select d.day,d.receipt_count,d.metrics from private.chronicle_stats_daily_v1 d where d.account_id=p_account and d.day>=p_from and d.day<p_until
+ ), counts as (
+  select l.period_day,sum(l.n)::bigint n from layers l group by 1
+ ), packed as (
+  select q.period_day,jsonb_object_agg(q.key,q.n) data from (
+   select l.period_day,e.key,sum(e.value::numeric) n from layers l cross join lateral jsonb_each_text(l.data) e group by 1,2
+  ) q group by 1
+ )
+ select c.period_day,c.n,p.data from counts c join packed p using(period_day) order by c.period_day;
+end$$;
+
+-- Quarterly or calendar-year totals on demand; no additional stored counters.
+-- Caller must supply month-aligned exclusive boundaries.
+create function private.chronicle_stats_period_v1(p_account uuid,p_from date,p_until date)
+returns table(receipt_count bigint,metrics jsonb)
+language plpgsql stable set search_path='' as $$
+begin
+ if p_from is null or p_until is null or p_from>=p_until or extract(day from p_from)<>1 or extract(day from p_until)<>1 then
+  raise exception 'chronicle_invalid_month_range';
+ end if;
+ return query
+ with months as materialized (
+  select * from private.chronicle_stats_months_v1(p_account,p_from,p_until)
+ ), totals as (
+  select coalesce(sum(m.receipt_count),0)::bigint n from months m
+ ), packed as (
+  select coalesce(jsonb_object_agg(q.key,q.n),'{}'::jsonb) data from (
+   select e.key,sum(e.value::numeric) n from months m cross join lateral jsonb_each_text(m.metrics) e group by 1
+  ) q
+ )
+ select t.n,p.data from totals t cross join packed p;
+end$$;
+
 revoke all on function private.chronicle_stats_add_v1(jsonb,jsonb),
  private.chronicle_stats_accept_v1(uuid,text,text,timestamptz,jsonb),
  private.chronicle_stats_compact_v1(date),
- private.chronicle_stats_months_v1(uuid,date,date)
+ private.chronicle_stats_months_v1(uuid,date,date),private.chronicle_stats_days_v1(uuid,date,date),
+ private.chronicle_stats_period_v1(uuid,date,date)
  from public,anon,authenticated,service_role;
 commit;

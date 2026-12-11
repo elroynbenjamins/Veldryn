@@ -110,7 +110,7 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
   if(row.skills!==null){
    const saved=parseLoadoutSkillsV2(row.skills);
    if(!saved)return fail('skill_selection');
-   const completed=completeUnlockedSkillSlotsV2(saved,{classId:c.classId,level:c.level,ownedInstanceIds:new Set()},serverBuildCatalogV2({},{}));
+   const completed=completeUnlockedSkillSlotsV2(saved,{classId:c.classId,level:c.level,ownedInstanceIds:new Set()},serverBuildCatalogV2({},{}),true);
    skills=compileGameplaySkillSelectionV2(c.classId,c.level,completed);
   }
  }

@@ -19,6 +19,8 @@ import {SCOUTING_ELITES} from '../../../../backend/src/server/exploration/scouti
 import {SCOUT_OPTIONAL_MISSIONS} from '../core/exploration-scouting-missions-review';
 import {SPECIAL_SCOUTING_MISSIONS} from '../../../../backend/src/server/exploration/scouting-special-missions-review';
 import {useGameTheme} from '../theme/ThemeContext';
+import {companionOwned} from '../core/companion-runtime';
+import {companionTeamPower} from '../../../../backend/src/server/companions/team';
 import {companionArtSource} from '../theme/companion-art';
 import {ZoneSceneArtwork} from './ZoneSceneArtwork';
 import {WORLD_ZONES} from '../content/world-map';
@@ -63,6 +65,8 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  const validTeam=team.every(id=>available.includes(id));
  // A sole available starter is selected by default; an explicit team still wins.
  const selectedTeam=team.length===0&&available.length===1?[available[0]!]:team;
+ const owned=companionOwned(state);
+ const selectedPower=selectedTeam.length&&selectedTeam.every(id=>!!owned[id]&&!!companionServerDefinition(id))?companionTeamPower(selectedTeam,owned):0;
  const equippedHere=state.character?.equippedCombatCompanionId;
  const releaseCompanion=async()=>{
   if(!onCommand||!equippedHere||flight.current)return;
@@ -148,6 +152,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
    {showOtherRoutes?<View style={s.routeOptions}>{alternateRoutes.map(r=><Pressable key={r.id} accessibilityRole="button" accessibilityLabel={r.name+(scout.discoveredRouteIds.includes(r.legacyId)?' · '+copy.mapped:'')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>{setSelected(r.id);setShowOtherRoutes(false);}} style={[s.routeOption,{borderColor:C.line,backgroundColor:C.panel},busy&&s.disabled]}><View style={[s.routeThumb,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={r.zoneId}/></View><View style={s.routeOptionText}><Text style={[s.heading,{color:C.text}]}>{r.name}</Text><Text style={[s.body,{color:C.muted}]}>{zoneName(r.zoneId)} · Lv {r.requiredExplorationLevel}</Text></View>{scout.discoveredRouteIds.includes(r.legacyId)?<Text style={[s.routeStatus,{color:C.good}]}>{copy.mapped}</Text>:<Text style={{color:C.info}}>›</Text>}</Pressable>)}</View>:null}
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{copy.team}</Text>
    <View style={s.row}>{available.map(id=>button(companionServerDefinition(id)?.name??id,()=>setTeam(current=>current.includes(id)?current.filter(x=>x!==id):current.length<3?[...current,id]:current),busy||team.length===3&&!team.includes(id),selectedTeam.includes(id),id))}</View>
+   {selectedPower>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>{selectedPower.toLocaleString(language)} CP</Text>:null}
    {equippedHere&&onCommand&&!available.length?button(copy.releaseCompanion,()=>void releaseCompanion(),busy):null}
    {!available.length?<Text style={[s.body,{color:C.muted}]}>{copy.none}</Text>:null}
    {!validTeam?<>{<Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning}]}>{copy.unavailable}</Text>}{button(copy.clearTeam,()=>setTeam([]),busy)}</>:null}

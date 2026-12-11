@@ -53,7 +53,16 @@ export function equippedEquipmentBonusStats(state:GameState):Partial<EquipmentSe
     const raw=state.account.craftedGearInstances?.find(row=>row?.id===instanceId&&row?.itemId===itemId);
     const copy=raw?normalizeCraftedGearInstances([raw])[0]:undefined;
     if(!copy?.equipmentBonuses?.length)continue;
-    for(const bonus of copy.equipmentBonuses)stats[bonus.stat]=(stats[bonus.stat]??0)+bonus.basisPoints/10_000;
+    for(const bonus of copy.equipmentBonuses){
+      const value=bonus.basisPoints/10_000;
+      stats[bonus.stat]=(stats[bonus.stat]??0)+value;
+      // Only new v8 copies use unified Speed and Ability Power. Old receipts
+      // retain their original semantics and values.
+      if(copy.equipmentBonusRollVersion===8){
+        if(bonus.stat==='haste')stats.evasion=(stats.evasion??0)+value*.25;
+        if(bonus.stat==='abilityDamage')stats.healingPower=(stats.healingPower??0)+value;
+      }
+    }
   }
   return stats;
 }

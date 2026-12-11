@@ -62,11 +62,11 @@ function currentSeconds(state:GameState,active:ActiveActivity,nowMs:number):numb
  * All non-duration rates use today's snapshot. Missing/unknown goals remain unknown rather than becoming zero. */
 export function estimateActivityQueue(state:GameState,nowMs=Date.now()):QueueTimeEstimate{
  const queue=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)),active=state.activity;
- const handoff=activityQueueHandoffStatus(state);
+ const handoff=activityQueueHandoffStatus(state,nowMs);
  const current=active?finite(currentSeconds(state,active,nowMs)):0;
  const entrySeconds=queue.map(entry=>finite(plannedSeconds(state,entry)));
  const manualHandoff=!!active&&queue.length>0&&!handoff.armed;
- const conditional=queue.some(entry=>!queuedActivityReadiness(state,entry).ready||entry.goal?.kind!=='duration_seconds')||!!active||!!state.character?.activityQueuePausedReason;
+ const conditional=queue.some(entry=>!queuedActivityReadiness(state,entry,true,nowMs).ready||entry.goal?.kind!=='duration_seconds')||!!active||!!state.character?.activityQueuePausedReason;
  const allKnown=current!==undefined&&entrySeconds.every((seconds):seconds is number=>seconds!==undefined);
  return {currentSeconds:current,entrySeconds,totalSeconds:!manualHandoff&&allKnown?current+entrySeconds.reduce<number>((total,seconds)=>total+(seconds??0),0):undefined,conditional,manualHandoff};
 }

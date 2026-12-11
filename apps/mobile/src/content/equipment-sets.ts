@@ -78,7 +78,7 @@ export const EQ2_EQUIPMENT_SETS:EquipmentSetDef[]=EQ2_SETS.map(set=>{
   return {
     id:set.id,name:set.name,classId:set.classId as ClassId,itemIds:set.itemIds,
     twoPiece:text(2),fourPiece:text(4),sixPiece:text(6),eightPiece:'',tenPiece:'',
-    source:`${set.region} · Equipment 2.0`,accent:set.classId?CLASS_ICON_ACCENT[set.classId]:palette.accent,surface:palette.surface,
+    source:set.region,accent:set.classId?CLASS_ICON_ACCENT[set.classId]:palette.accent,surface:palette.surface,
     tier:'T'+set.tier,region:set.region,path:set.role,buildFocus:set.role,requiredLevel:1,bonusTiers:set.bonusTiers,
   };
 });

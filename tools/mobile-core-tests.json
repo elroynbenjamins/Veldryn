@@ -166,6 +166,7 @@
   ".core-build/apps/mobile/tests/cross-profession-balance.js",
   ".core-build/apps/mobile/tests/equipment-crafting-source-ui-contract.js",
   ".core-build/apps/mobile/tests/equipment-timed-crafting-queue.js",
+  ".core-build/apps/mobile/tests/eq2-shared-offhand-contract.js",
   ".core-build/apps/mobile/tests/equipment-timed-crafting-ui-contract.js",
   ".core-build/apps/mobile/tests/equipment-forge-management.js",
   ".core-build/apps/mobile/tests/equipment-forge-management-ui-contract.js",
@@ -463,5 +464,9 @@
   "tests/offline-report-compact-ui.cjs",
   "tests/crafting-compact-tabbed-details-ui.cjs",
   ".core-build/apps/mobile/tests/offline-report-layout.js",
-  ".core-build/apps/mobile/tests/craft-command-outcome.js"
+  ".core-build/apps/mobile/tests/craft-command-outcome.js",
+  ".core-build/apps/mobile/tests/novice-sets.js",
+  ".core-build/apps/mobile/tests/set-bonuses.js",
+  ".core-build/apps/mobile/tests/starter-experience-pacing.js",
+  ".core-build/apps/mobile/tests/starter-progression-rehearsal-review.js"
 ]

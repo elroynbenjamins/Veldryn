@@ -25,9 +25,9 @@ export class ChoiceLoadoutRepositoryV2{
  private tail:Promise<unknown>=Promise.resolve();
  private refreshFlight:Promise<LoadoutViewV2>|null=null;
  readonly accountId:string;readonly characterId:string;readonly classId:string;readonly version:string;
- private readonly transport:LoadoutTransportV2;private readonly pending:DurablePendingStore<PendingLoadoutV2>;private readonly newId:()=>string;
- constructor(accountId:string,characterId:string,classId:string,version:string,transport:LoadoutTransportV2,pending:DurablePendingStore<PendingLoadoutV2>,newId:()=>string){
-  this.accountId=accountId;this.characterId=characterId;this.classId=classId;this.version=version;this.transport=transport;this.pending=pending;this.newId=newId;
+ private readonly transport:LoadoutTransportV2;private readonly pending:DurablePendingStore<PendingLoadoutV2>;private readonly newId:()=>string;private readonly onConfirmedWrite?:()=>Promise<void>;
+ constructor(accountId:string,characterId:string,classId:string,version:string,transport:LoadoutTransportV2,pending:DurablePendingStore<PendingLoadoutV2>,newId:()=>string,onConfirmedWrite?:()=>Promise<void>){
+  this.accountId=accountId;this.characterId=characterId;this.classId=classId;this.version=version;this.transport=transport;this.pending=pending;this.newId=newId;this.onConfirmedWrite=onConfirmedWrite;
  }
  private serial<T>(work:()=>Promise<T>){const next=this.tail.then(work);this.tail=next.then(()=>undefined,()=>undefined);return next;}
  private accept(reply:LoadoutReplyV2){
@@ -48,7 +48,12 @@ export class ChoiceLoadoutRepositoryV2{
  private async send(p:PendingLoadoutV2){
   try{const r=await this.transport.send(p.command);
    if(r.ok===true&&(r.receiptRevision!==p.command.request.expectedRevision+1||r.view.revision<r.receiptRevision))throw Error('loadout_client_receipt');
-   const v=this.accept(r);await this.pending.write(null);return v;
+   const v=this.accept(r);await this.pending.write(null);
+   // The choice transaction advances the separate gameplay CAS revision.
+   // Refresh only after a validated receipt (including recovery). A failed
+   // refresh must never turn a committed allocation into a failed write.
+   try{await this.onConfirmedWrite?.();}catch{/* Next gameplay read or CAS recovery reconciles the committed write. */}
+   return v;
   }catch(e){if(e instanceof Rejected&&e.definitive)await this.pending.write(null);throw e;}
  }
  /** Read-only eligibility probe. Deliberately never replays durable writes. */

@@ -120,9 +120,12 @@ console.log('PASS: private bounded cue renderer, static accessibility fallback a
 
 
 const creation=read('src/screens/ClassSelectScreen.tsx');
+// Creation now exposes read-only class ability descriptions, not the private replay renderer.
 assert.match(creation,/const candidate=useMemo\(\(\)=>skillsV2PreviewFor\(selected\.id\),\[selected\.id\]\)/);
-assert.match(creation,/section==='Abilities'&&[\s\S]*?candidate\.skills\.slice\(/);
-assert.match(creation,/section==='Builds'&&[\s\S]*?candidate\.specializations\.map\(/);
+assert.match(creation,/section==='Abilities'&&/);
+assert.match(creation,/section==='Builds'&&/);
+assert.match(creation,/await onSelect\(selected\.id,normalizeCharacterName\(name\),LEGACY_BODY\)/);
+assert.doesNotMatch(creation,/CombatReplayCueLayerV2|BossV2CounterplayPreview|ElementPixelEffectV2|SkillEffectPreviewV2|onPassiveMutation|onBuildMutation/);
 assert.match(creation,/<SkillIconV2 classId=\{selected\.id\} name=\{ability\.name\}/);
 assert.equal((creation.match(/<SkillEffectPreviewV2 /g)||[]).length,0);
 assert.match(cueLayer,/partyVisualStageHeightV2\(allyCount,enemyCount\)/);
@@ -132,7 +135,7 @@ assert.match(cueLayer,/replayVisualAnchorV2\(v,anchors\)/);
 assert.match(cueLayer,/quality==='enhanced'&&!reduced/);
 assert.match(combatReview,/anchors=\{QA_EFFECT_ANCHORS\}/);
 assert.doesNotMatch(renderer,/StyleSheet\.absoluteFillObject/);
-console.log('PASS: fixed positioned stage, enhanced particles, live class preview without embedded combat effects');
+console.log('PASS: fixed positioned stage, enhanced particles, read-only compact creation descriptions');
 
 
 const introReview=read('src/dev/IntroV2Review.tsx');

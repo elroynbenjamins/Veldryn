@@ -4,6 +4,7 @@ import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {ScoutingActionsReview} from './ScoutingActionsReview';
 import {SCOUTING_2_ACTIONS_RELEASED} from '../core/scouting-action-queue-review';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
+import type {ScoutingSnapshotProjection} from '../../../../backend/src/server/exploration/scouting-types';
 import type {GameState} from '../core/types';
 import {useScoutingStoryRecoveryReview} from '../online/use-scouting-story-recovery-review';
 import {StarterCompanionTutorialHostReview} from './StarterCompanionTutorialHostReview';
@@ -13,35 +14,54 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {scoutingOnlineView} from '../core/exploration-scouting-online-review';
 import {useGameTheme} from '../theme/ThemeContext';
+import {progressWithinLevel} from '../core/progression';
+import {WORLD_ZONES} from '../content/world-map';
+import {explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from '../content/exploration';
+import {progressionText} from '../i18n/progression';
 
-/** Account identity supplied by the authenticated shell when mounted in World.
+/** Account identity supplied by the authenticated shell when mounted in the Exploration skill screen.
  * Existing gated Skills entry also requires a matching persisted account scope. */
-export function ExplorationScoutingOnlineReview({state,accountId=state.account.longTermAccountScopeId??'',nowMs=Date.now(),onGameplayRefresh,starterTutorial}:{state:GameState;accountId?:string;nowMs?:number;onGameplayRefresh?:()=>void;starterTutorial?:{onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean}}){
+export function ExplorationScoutingOnlineReview({state,accountId=state.account.longTermAccountScopeId??'',nowMs=Date.now(),onGameplayRefresh,starterTutorial,productionReady=false}:{state:GameState;productionReady?:boolean;accountId?:string;nowMs?:number;onGameplayRefresh?:()=>void;starterTutorial?:{onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean}}){
  const C=useGameTheme(),language=useGameLanguage(),characterId=state.character?.id??'',s=useMemo(()=>styles(),[]);
  const scopeMatches=!!accountId&&state.account.longTermAccountScopeId===accountId&&!!characterId;
- const {snapshot,loadStatus,recovery,canRefresh,refresh}=useScoutingStoryRecoveryReview({enabled:scopeMatches,accountId,characterId,quest:scopeMatches?{accountId,characterId,host:state}:undefined,nowMs});
- const reload=()=>{onGameplayRefresh?.();refresh();};
+ const {snapshot:confirmedSnapshot,displaySnapshot,loadStatus,recovery,canRefresh,refresh,acceptSnapshot}=useScoutingStoryRecoveryReview({enabled:scopeMatches,accountId,characterId,quest:scopeMatches?{accountId,characterId,host:state}:undefined,nowMs});
+ const snapshot=confirmedSnapshot??displaySnapshot;
+ const refreshing=loadStatus==='loading';
+ const reload=()=>{if(canRefresh)refresh();};
+ const reloadGameplay=()=>{onGameplayRefresh?.();refresh();};
+ const acceptMutation=(next:ScoutingSnapshotProjection)=>{if(acceptSnapshot(next))onGameplayRefresh?.();};
+ const [showAccess,setShowAccess]=useState(false);
  const [legacyBusy,setLegacyBusy]=useState(false),[legacyError,setLegacyError]=useState(false),legacyFlight=useRef(false);
  const claimLegacy=async(id:string)=>{
-  if(!scopeMatches||!starterTutorial||legacyFlight.current)return;
+  if(!scopeMatches||!confirmedSnapshot||!starterTutorial||legacyFlight.current)return;
   legacyFlight.current=true;setLegacyBusy(true);setLegacyError(false);
-  try{await starterTutorial.onCommand({type:'companion_assignment_claim',args:{id}});reload();}
+  try{await starterTutorial.onCommand({type:'companion_assignment_claim',args:{id}});reloadGameplay();}
   catch{setLegacyError(true);}
   finally{legacyFlight.current=false;setLegacyBusy(false);}
  };
- if(loadStatus==='loading')return <View style={s.root}><Text style={{color:C.muted}}>Loading account Exploration…</Text></View>;
- if(!snapshot)return <View style={s.root}><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>Exploration</Text><Text style={{color:C.warning}}>Authoritative account Exploration is unavailable.</Text><Text style={{color:C.muted}}>No character-local XP fallback is used in 2.0.</Text>{canRefresh?<Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>Retry</Text></Pressable>:null}</View></View>;
+ if(loadStatus==='loading'&&!snapshot)return <View style={s.root}><Text style={{color:C.muted}}>{SCOUT_ACTION_COPY[language].loadingExploration}</Text></View>;
+ if(!snapshot)return <View style={s.root}><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>Exploration</Text><Text style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text>{canRefresh?<Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>{SCOUT_ACTION_COPY[language].refresh}</Text></Pressable>:null}</View></View>;
  let view;try{view=scoutingOnlineView(snapshot,characterId)}catch(e){return <View style={s.root}><Text style={{color:C.warning}}>{e instanceof Error?e.message:'Invalid Exploration snapshot.'}</Text></View>;}
+ const xpProgress=progressWithinLevel(view.account.xp,view.account.level);
+ const xpPercent=view.account.level>=100?100:Math.max(0,Math.min(100,xpProgress.need>0?xpProgress.current/xpProgress.need*100:0));
+ const gatherBonus=Math.round(explorationGatheringSpeedBonus(view.account.level)*100);
+ const scoutBonus=Math.round((explorationScoutingSpeedMultiplier(view.account.level)-1)*100);
  const scoutingStarted=view.character.routes.length>0||view.assignments.some(a=>!a.otherCharacter&&(a.kind==='route'||a.kind==='practice'||a.kind==='survey'));
  const mustChooseStarter=!!starterTutorial&&starterHandoffReview({enabled:scopeMatches,scope:{accountId,characterId},state,introAcknowledged:true,scoutingStarted}).kind==='choose';
  return <View style={s.root}>
-  {starterTutorial?<StarterCompanionTutorialHostReview enabled={scopeMatches} scope={{accountId,characterId}} state={state} scoutingStarted={scoutingStarted} onCommand={starterTutorial.onCommand} navigate={destination=>destination==='combat'?starterTutorial.onOpenCombat():true}/>:null}
-  {recovery.status==='report_ready'||recovery.status==='assignment_elsewhere'?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={{color:C.text}}>{scoutingReviewText(language,recovery.status==='report_ready'?'Report ready':'Assigned by another character')}</Text></View>:null}
-  <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>Exploration · Account Lv. {view.account.level}</Text><Text style={{color:C.text}}>{view.account.xp.toLocaleString()} total XP</Text><Text style={{color:C.muted}}>Account-wide skill · 0 contribution to character-slot unlocks</Text></View>
-  <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>Scouting Camp</Text><Text style={{color:C.text}}>{view.camp.active}/{view.camp.capacity} teams active · {view.camp.free} free</Text><Text style={{color:C.muted}}>{view.legacyReports} previous expedition report{view.legacyReports===1?'':'s'} retained</Text></View>
-  <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>Character access retained</Text><Text style={{color:C.text}}>{view.character.regions.length?view.character.regions.join(' · '):'No retained regions'}</Text><Text style={{color:C.muted}}>{view.character.routes.length} mapped routes · {view.character.areas.length} retained regional areas</Text></View>
-  {!SCOUTING_2_ACTIONS_RELEASED?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Reports')}</Text>{view.assignments.length?view.assignments.map(a=><Text key={a.assignmentId} style={{color:C.muted}}>{a.kind} · {a.status}{a.otherCharacter?' · another character':''}</Text>):<Text style={{color:C.muted}}>No new Scouting assignments.</Text>}{SCOUTING_2_ACTIONS_RELEASED?null:<Text style={{color:C.muted}}>Dispatch and claim remain disabled until settlement passes the 2.0 release gate.</Text>}</View>:null}
-  {starterTutorial&&scopeMatches&&(state.account.companionAssignments??[]).some(a=>a.status==='active'||a.status==='completed')?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
+  {starterTutorial&&confirmedSnapshot?<StarterCompanionTutorialHostReview enabled={scopeMatches} scope={{accountId,characterId}} state={state} scoutingStarted={scoutingStarted} onCommand={starterTutorial.onCommand} navigate={destination=>destination==='combat'?starterTutorial.onOpenCombat():true}/>:null}
+  <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
+   <View style={s.summaryRow}><View style={s.summaryTitle}><Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{scoutingReviewText(language,'Exploration')} · Lv. {view.account.level}</Text><Text style={[s.statLabel,{color:C.muted}]}>{scoutingReviewText(language,'Account-wide skill')}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={SCOUT_ACTION_COPY[language].refresh} accessibilityState={{disabled:!canRefresh,busy:refreshing}} disabled={!canRefresh} onPress={reload} style={s.refresh}><Text style={{color:C.info,fontSize:23}}>↻</Text></Pressable></View>
+   <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.floor(xpPercent)}} style={[s.progress,{backgroundColor:C.line}]}><View style={{height:6,width:`${xpPercent}%`,backgroundColor:C.accent,borderRadius:3}}/></View>
+   <Text style={{color:C.muted,fontSize:12}}>{view.account.level>=100?view.account.xp.toLocaleString(language)+' XP':xpProgress.current.toLocaleString(language)+' / '+xpProgress.need.toLocaleString(language)+' XP'}</Text>
+   <View style={s.summaryStats}><View style={s.stat}><Text style={[s.statValue,{color:C.text}]}>{view.account.discoveries}</Text><Text style={[s.statLabel,{color:C.muted}]}>{SCOUT_ACTION_COPY[language].mapped}</Text></View><View style={s.stat}><Text style={[s.statValue,{color:C.good}]}>+{gatherBonus}%</Text><Text style={[s.statLabel,{color:C.muted}]}>{progressionText(language,'Gather')}</Text></View><View style={s.stat}><Text style={[s.statValue,{color:C.info}]}>+{scoutBonus}%</Text><Text style={[s.statLabel,{color:C.muted}]}>{progressionText(language,'Scout')}</Text></View></View>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:showAccess}} onPress={()=>setShowAccess(v=>!v)} style={[s.accessToggle,{borderTopWidth:1,borderTopColor:C.line}]}><View style={s.summaryTitle}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Scouting Camp')} · {view.camp.active}/{view.camp.capacity}</Text><Text style={[s.statLabel,{color:C.muted}]}>{view.camp.free} free · {view.character.routes.length} mapped routes</Text></View><Text style={{color:C.info}}>{showAccess?'⌃':'⌄'}</Text></Pressable>
+   {showAccess?<View style={{gap:4}}><Text style={[s.statLabel,{color:C.muted}]}>{scoutingReviewText(language,'Exploration does not count toward character-slot unlock requirements.')}</Text><Text style={[s.heading,{color:C.text}]}>Character access retained</Text><Text style={{color:C.muted}}>{view.character.areas.length} retained regional areas · {view.legacyReports} previous expedition reports retained</Text><Text style={{color:C.text}}>{view.character.regions.length?view.character.regions.map(id=>WORLD_ZONES.find(z=>z.id===id)?.name??id).join(' · '):'No retained regions'}</Text></View>:null}
+   {recovery.status==='report_ready'||recovery.status==='assignment_elsewhere'?<Text style={{color:C.good,fontSize:12}}>{scoutingReviewText(language,recovery.status==='report_ready'?'Report ready':'Assigned by another character')}</Text>:null}
+  </View>
+  {refreshing?<Text accessibilityLiveRegion="polite" style={{color:C.muted,fontSize:12}}>{SCOUT_ACTION_COPY[language].loadingExploration}</Text>:null}
+  {confirmedSnapshot&&!(SCOUTING_2_ACTIONS_RELEASED||productionReady)?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Reports')}</Text>{view.assignments.length?view.assignments.map(a=><Text key={a.assignmentId} style={{color:C.muted}}>{a.kind} · {a.status}{a.otherCharacter?' · another character':''}</Text>):<Text style={{color:C.muted}}>No new Scouting assignments.</Text>}{(SCOUTING_2_ACTIONS_RELEASED||productionReady)?null:<Text style={{color:C.muted}}>Dispatch and claim remain disabled until settlement passes the 2.0 release gate.</Text>}</View>:null}
+  {confirmedSnapshot&&starterTutorial&&scopeMatches&&(state.account.companionAssignments??[]).some(a=>a.status==='active'||a.status==='completed')?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    <Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Previous expedition')}</Text>
    <Text style={{color:C.muted}}>{scoutingReviewText(language,'Original rewards preserved')}</Text>
    {(state.account.companionAssignments??[]).filter(a=>a.status==='active'||a.status==='completed').map(a=>{
@@ -50,8 +70,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
    })}
    {legacyError?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].failed}</Text>:null}
   </View>:null}
-  {SCOUTING_2_ACTIONS_RELEASED&&scopeMatches&&!mustChooseStarter?<ScoutingActionsReview state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reload}/>:null}
-  <Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>{SCOUT_ACTION_COPY[language].refresh}</Text></Pressable>
+  {(SCOUTING_2_ACTIONS_RELEASED||productionReady)&&scopeMatches?<ScoutingActionsReview snapshotFresh={!!confirmedSnapshot} recruitmentRequired={mustChooseStarter} state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reloadGameplay} onReportsRefresh={reload} onSnapshot={acceptMutation} onCommand={starterTutorial?.onCommand}/>:null}
  </View>;
 }
-const styles=()=>StyleSheet.create({root:{gap:10},card:{borderWidth:1,borderRadius:10,padding:12,gap:5},title:{fontSize:18,fontWeight:'800'},heading:{fontSize:14,fontWeight:'800'},button:{minHeight:44,borderWidth:1,borderRadius:8,justifyContent:'center',alignItems:'center',paddingHorizontal:12}});
+const styles=()=>StyleSheet.create({root:{gap:8},summaryRow:{flexDirection:'row',alignItems:'center',gap:8},summaryTitle:{flex:1,minWidth:0},summaryStats:{flexDirection:'row',gap:6},refresh:{width:44,minHeight:44,alignItems:'center',justifyContent:'center'},stat:{flex:1,minWidth:0,paddingVertical:5,alignItems:'center',gap:2},statValue:{fontSize:14,fontWeight:'800'},statLabel:{fontSize:11,lineHeight:15,textAlign:'center'},accessToggle:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8},progress:{height:6,borderRadius:3,overflow:'hidden'},card:{borderWidth:1,borderRadius:10,padding:12,gap:5},title:{fontSize:18,fontWeight:'800'},heading:{fontSize:14,fontWeight:'800'},button:{minHeight:44,borderWidth:1,borderRadius:8,justifyContent:'center',alignItems:'center',paddingHorizontal:12}});

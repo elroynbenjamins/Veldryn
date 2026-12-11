@@ -1,0 +1,79 @@
+name: Private animated cosmetics integration reconciliation
+on:
+  push:
+    branches: ['integration/2-0-1-private-animated-cosmetics']
+    paths:
+      - '.github/workflows/private-animated-cosmetics-integration.yml'
+      - 'apps/mobile/src/core/profile-*.ts'
+      - 'apps/mobile/src/theme/profile-*.ts'
+      - 'backend/supabase/drafts/profile_private_animated_projection_v1.sql'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: private-animated-cosmetics-integration
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/integration/2-0-1-private-animated-cosmetics'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Register reviewed SQL drafts with pinned CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm --dir backend exec supabase --version
+          pnpm --dir backend exec supabase migration new --help
+          for name in retire_creature_profile_icons_v1 profile_portrait_grants_v2 guildmaster_female_profile_icon_v1 profile_private_animated_projection_v1; do
+            shopt -s nullglob
+            existing=(backend/supabase/migrations/*_"$name".sql)
+            if (( ${#existing[@]} == 0 )); then
+              pnpm --dir backend exec supabase migration new "$name"
+              sleep 1
+              existing=(backend/supabase/migrations/*_"$name".sql)
+            fi
+            test "${#existing[@]}" = 1
+            cp "backend/supabase/drafts/$name.sql" "${existing[0]}"
+            cmp "backend/supabase/drafts/$name.sql" "${existing[0]}"
+          done
+          node tools/validate-recent-migration-versions.mjs
+      - name: Rebuild canonical server artifacts
+        run: |
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+      - name: Typecheck and exercise exact private integration
+        run: |
+          pnpm --dir apps/mobile typecheck
+          node tools/run-mobile-tests.mjs profile-icons profile-cosmetic-tester-access profile-cosmetic-wave2-integration profile-standard-scenes profile-wardrobe profile-cosmetic-runtime
+      - name: Commit only candidate migration and generated files
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="$GITHUB_REF_NAME"
+          test "$branch" = 'integration/2-0-1-private-animated-cosmetics'
+          git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$branch")"
+          for name in retire_creature_profile_icons_v1 profile_portrait_grants_v2 guildmaster_female_profile_icon_v1 profile_private_animated_projection_v1; do
+            git add backend/supabase/migrations/*_"$name".sql
+          done
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build: register private cosmetic migrations and reconcile Edge bundles'
+          git push origin "HEAD:refs/heads/$branch"

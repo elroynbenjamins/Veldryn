@@ -73,9 +73,9 @@ jobs:
           [[ "$ONLINE_SMOKE_ACCOUNT_ID" =~ ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ ]]
           test "$PROJECT_REF" = iqfmmpvwanvvmxcftfxw
           # Never replace gameplay or coop, and never run db push.
-          supabase secrets set VELDRYN_STAGING_CHOICE_SAVE_ENABLED=false --project-ref "$PROJECT_REF"
+          supabase secrets set VELDRYN_STAGING_CHOICE_SAVE_ENABLED=false --project-ref "$PROJECT_REF" --yes
           supabase functions deploy choice-loadouts-staging --project-ref "$PROJECT_REF" --yes
-          supabase secrets set "VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=$ONLINE_SMOKE_ACCOUNT_ID" VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true --project-ref "$PROJECT_REF"
+          supabase secrets set "VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=$ONLINE_SMOKE_ACCOUNT_ID" VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true --project-ref "$PROJECT_REF" --yes
       - name: Verify actual authenticated choice persistence
         id: smoke
         env:
@@ -90,7 +90,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$PROJECT_REF" = iqfmmpvwanvvmxcftfxw
-          supabase secrets set VELDRYN_STAGING_CHOICE_SAVE_ENABLED=false --project-ref "$PROJECT_REF"
+          supabase secrets set VELDRYN_STAGING_CHOICE_SAVE_ENABLED=false --project-ref "$PROJECT_REF" --yes
       - name: Record scope
         if: always()
         run: |

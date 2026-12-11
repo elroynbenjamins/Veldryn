@@ -1,3 +1,4 @@
+import {projectExplorationSkillRows} from '../core/account-exploration-progress';
 import {useGameplayText} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {accountText} from '../i18n/account';
@@ -19,7 +20,6 @@ import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
 import {spacing,typography,equipmentTheme,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
-import {NoviceWorkshop} from '../components/NoviceWorkshop';
 import {formatGameNumber} from '../core/number-format';
 import {ot} from '../i18n';
 import {WORLD_ZONES} from '../content/world-map';
@@ -48,8 +48,11 @@ import {progressWithinLevel,classCombatSkillProgressWithinLevel} from '../core/p
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {ExplorationPanel} from '../components/ExplorationPanel';
 import {ExplorationScreen} from './ExplorationScreen';
-import {scoutingReviewText} from '../i18n/exploration-scouting-review';
+import {ExplorationScoutingOnlineReview} from '../components/ExplorationScoutingOnlineReview';
+import {SCOUT_TUTORIAL_RELEASED} from '../core/exploration-scouting-tutorial-review';
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutover-ui-review';
+import {accountExplorationProgress} from '../core/account-exploration-progress';
+import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {GatheringActivityList} from '../components/GatheringActivityList';
 import {ZoneSceneArtwork} from '../components/ZoneSceneArtwork';
 import {CraftingRecipeBrowser} from '../components/CraftingRecipeBrowser';
@@ -68,7 +71,7 @@ import {ActiveWorkshopScene} from '../components/ActiveWorkshopScene';
 import {GatheringToolSwitchBar,GatheringToolsModal,gatheringSkillUsesTools} from '../components/GatheringToolsManager';
 import {contentCategoryColor} from '../theme/content-identity';
 
-export function SkillsScreen({state,loadoutRepository,now=Date.now(),onGather,onQueueGather,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onCraft,onClaimCraft,onClaimAllCrafts,onCancelCraft,onMoveCraftWaiting,onCraftPrerequisites,onEquipTool,onCharacter,onInventory,onWithdrawTool,onViewToolRecipes,onNavigateCraftingSource,onSelectSkill,onBackToHub,onOpenCombat,combatV2,onOpenScouting,onOpenCombatBuilds,onCommand=async()=>{},initialMode='gathering',initialSkill,initialActionId,initialRecipeId,forgeResults,onDismissForgeResults}:{state:GameState;loadoutRepository?:ChoiceLoadoutRepositoryV2;now?:number;onGather:(id:string)=>void|Promise<void>;onQueueGather:(id:string)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onCraft:(id:string,quantity?:number)=>void|CraftActionOutcome|Promise<void|CraftActionOutcome>;onClaimCraft:(jobId:string)=>void;onClaimAllCrafts:()=>void;onCancelCraft:(jobId:string)=>void;onMoveCraftWaiting:(jobId:string,direction:'up'|'down')=>void;onCraftPrerequisites:(recipeId:string)=>void;onEquipTool:(id:string)=>void;onCharacter:()=>void;onInventory:()=>void;onWithdrawTool?:(id:string)=>void|Promise<void>;onViewToolRecipes:()=>void;onNavigateCraftingSource?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onSelectSkill?:(id:string)=>void;onBackToHub?:()=>void;onOpenCombat?:()=>void;combatV2?:CombatSkillHubV2Host;onOpenScouting?:()=>boolean;onOpenCombatBuilds?:(initialTab?:string)=>void;onCommand?:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMode?:'gathering'|'crafting'|'novice'|'faith';initialSkill?:SkillId|string;initialActionId?:string;initialRecipeId?:string;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
+export function SkillsScreen({state,loadoutRepository,now=Date.now(),onGather,onQueueGather,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onCraft,onClaimCraft,onClaimAllCrafts,onCancelCraft,onMoveCraftWaiting,onCraftPrerequisites,onEquipTool,onCharacter,onInventory,onWithdrawTool,onViewToolRecipes,onNavigateCraftingSource,onSelectSkill,onBackToHub,onOpenCombat,combatV2,scoutingReview,onOpenCombatBuilds,onCommand=async()=>{},initialMode='gathering',initialSkill,initialActionId,initialRecipeId,forgeResults,onDismissForgeResults}:{state:GameState;loadoutRepository?:ChoiceLoadoutRepositoryV2;now?:number;onGather:(id:string)=>void|Promise<void>;onQueueGather:(id:string)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onCraft:(id:string,quantity?:number)=>void|CraftActionOutcome|Promise<void|CraftActionOutcome>;onClaimCraft:(jobId:string)=>void;onClaimAllCrafts:()=>void;onCancelCraft:(jobId:string)=>void;onMoveCraftWaiting:(jobId:string,direction:'up'|'down')=>void;onCraftPrerequisites:(recipeId:string)=>void;onEquipTool:(id:string)=>void;onCharacter:()=>void;onInventory:()=>void;onWithdrawTool?:(id:string)=>void|Promise<void>;onViewToolRecipes:()=>void;onNavigateCraftingSource?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onSelectSkill?:(id:string)=>void;onBackToHub?:()=>void;onOpenCombat?:()=>void;combatV2?:CombatSkillHubV2Host;scoutingReview?:{state:GameState;accountId:string;nowMs:number;productionReady?:boolean;onGameplayRefresh?:()=>void;onCommand:(command:import('../core/game-commands').GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};onOpenCombatBuilds?:(initialTab?:string)=>void;onCommand?:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMode?:'gathering'|'crafting'|'novice'|'faith';initialSkill?:SkillId|string;initialActionId?:string;initialRecipeId?:string;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
  const {gt,gl,language}=useGameplayText();
  const {feedback:craftFeedback,run:runCraftAction}=useCraftActionFeedback();
  const gatherInFlight=useRef(false);
@@ -87,7 +90,7 @@ export function SkillsScreen({state,loadoutRepository,now=Date.now(),onGather,on
  const scrollCraftingTop=()=>craftingScrollRef.current?.scrollTo({y:0,animated:false});
   const C=useGameTheme(),equipmentColors=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
   const baseGatheringDefs=[...GATHERING,...HERB_NODES],gatheringDefs=initialActionId?[...baseGatheringDefs].sort((a,b)=>a.id===initialActionId?-1:b.id===initialActionId?1:0):baseGatheringDefs;
-  const mode=initialMode;
+  const mode=initialMode==='novice'?'crafting':initialMode;
   const initialRecipe=initialRecipeId?RECIPES.find(row=>row.id===initialRecipeId):undefined,goalAction=initialActionId?gatheringDefs.find(row=>row.id===initialActionId):initialRecipe;
   const [openTools,setOpenTools]=useState<Record<string,boolean>>({});
   // The combined Gathering Tools screen; 'all' opens it with every skill collapsed.
@@ -134,7 +137,14 @@ export function SkillsScreen({state,loadoutRepository,now=Date.now(),onGather,on
   if(initialSkill==='combat-stats')return <StatTreeScreen classId={state.character!.classId} level={combinedClassCombatSkillProgress(state.character!).level} characterLabel={state.character!.name} characterId={state.character!.id} loadoutRepository={loadoutRepository} onClose={onBackToHub}/>;
   if(initialSkill==='combat-abilities')return <SkillsV2PreviewScreen classId={state.character!.classId} level={combinedClassCombatSkillProgress(state.character!).level} characterLabel={state.character!.name} characterId={state.character!.id} loadoutRepository={loadoutRepository} initialTab='skills' onClose={onBackToHub}/>;
   if(!initialSkill||initialSkill==='companion-mastery')return <><SkillHub state={state} now={now} onSelect={onSelectSkill??(()=>{})} onCombat={onOpenCombat} onCharacter={onCharacter} combatV2={combatV2} onOpenCombatBuilds={onOpenCombatBuilds} onCommand={onCommand} initialMasteryInfoOpen={initialSkill==='companion-mastery'} onMasteryClosed={onBackToHub} onOpenTools={()=>setToolsScreen('all')}/>{toolsModal}</>;
-  if(initialSkill==='exploration'&&SCOUTING_2_UI_CUTOVER_RELEASED)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text><GameButton title={scoutingReviewText(language,'Open Exploration')} disabled={!onOpenScouting} onPress={()=>{onOpenScouting?.();}}/></ScrollView>;
+  if(initialSkill==='exploration'){
+    const scoutingReady=!!scoutingReview&&(scoutingReview.productionReady===true||(SCOUT_TUTORIAL_RELEASED&&SCOUTING_2_UI_CUTOVER_RELEASED))&&scoutingReview.state.character?.id===state.character?.id&&scoutingReview.state.account.longTermAccountScopeId===scoutingReview.accountId;
+    if(scoutingReady&&scoutingReview)return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+      {onBackToHub?<Pressable accessibilityRole="button" onPress={onBackToHub} style={{minHeight:44,flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start'}}><LineworkIcon name="back" size={18}/><Text style={s.sub}>{gt('Skills')}</Text></Pressable>:null}
+      <ExplorationScoutingOnlineReview key={scoutingReview.accountId+':'+scoutingReview.state.character?.id} productionReady={scoutingReview.productionReady} state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/>
+    </ScrollView>;
+    if(SCOUTING_2_UI_CUTOVER_RELEASED||scoutingReview||accountExplorationProgress(state))return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{onBackToHub?<Pressable accessibilityRole="button" onPress={onBackToHub} style={{minHeight:44,flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start'}}><LineworkIcon name="back" size={18}/><Text style={s.sub}>{gt('Skills')}</Text></Pressable>:null}<Text style={s.sub}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text></ScrollView>;
+  }
   if(initialSkill==='exploration')return <ExplorationScreen state={state} now={now} onCommand={onCommand} onBack={onBackToHub}/>;
   const detailKind=initialSkill==='faith'?gt("Devotion skill"):(["mining","woodcutting","fishing","herbalism"] as string[]).includes(initialSkill)?gt("Gathering skill"):gt("Crafting skill");
   return <><ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
@@ -146,11 +156,10 @@ export function SkillsScreen({state,loadoutRepository,now=Date.now(),onGather,on
     {goalAction?<View style={s.goalTarget}><Text style={s.goalTargetLabel}>{gt("WORKING TOWARD TARGET")}</Text><Text style={s.goalTargetName}>{goalAction.name}</Text><Text style={s.sub}>{initialRecipe?gt("The recipe list is filtered to this target."):gt("The target activity is shown first in this skill.")}</Text></View>:null}
     {mode==='gathering'&&initialSkill==='herbalism'?<HerbalismMethodPanel state={state} onCommand={onCommand}/>:null}
     {(mode==='faith'||initialSkill==='faith')&&<FaithPanel state={state} onCommand={onCommand}/>}
-    {mode==='novice'&&<NoviceWorkshop state={state} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onCharacter={onCharacter}/>}
     {mode==='crafting'&&<>{initialSkill==='enchanting'?<><GameButton title={gt('Open Forge')} tone="secondary" onPress={()=>onSelectSkill?.('forge')}/><Text style={s.sub}>{gt("Forge work reserves materials and Gold when it starts. Equipment, gem refinement and gem combining share the same crafting slots; repeatable processing uses the Active Activity timer.")}</Text></>:<Text style={s.sub}>{gt("Materials are taken from Inventory first, then Bank.")}</Text>}</>}
     {mode==='crafting'&&initialSkill==='enchanting'?<ActiveWorkshopScene state={state} nowMs={now} skillId="enchanting"/>:null}
     {mode==='crafting'&&initialSkill==='enchanting'?<EnchantingRefineryPanel state={state} onCommand={onCommand}/>:null}
-    {mode!=='novice'&&mode!=='faith'&&initialSkill!=='faith'&&state.skills.filter(sk=>(!initialSkill||sk.skillId===initialSkill)&&(mode==='gathering'?gatheringDefs.some(g=>g.skillId===sk.skillId):RECIPES.some(r=>r.skillId===sk.skillId&&!r.noviceSetId))).map(sk=>{
+    {mode!=='faith'&&initialSkill!=='faith'&&state.skills.filter(sk=>(!initialSkill||sk.skillId===initialSkill)&&(mode==='gathering'?gatheringDefs.some(g=>g.skillId===sk.skillId):RECIPES.some(r=>r.skillId===sk.skillId&&!r.noviceSetId))).map(sk=>{
       const gatheringSkill=sk.skillId as GatheringSkillId;
       return <View key={sk.skillId} style={s.group}>
         {mode==='gathering'&&<ActiveGatheringScene state={state} nowMs={now} skillId={gatheringSkill}/>}
@@ -259,7 +268,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   ...(combinedClassCombat?[{id:'class-combat',name:n('Combat skill'),subtitle:n('Class disciplines'),
    level:combinedClassCombat.level,xp:combinedClassCombat.xp,category:'combat' as const,route:'combat-skill' as const}]:[])
  ];
- const professionRows:SkillNavigatorEntry[]=state.skills.map(row=>{
+ const professionRows:SkillNavigatorEntry[]=projectExplorationSkillRows(state).map(row=>{
   const category=skillNavigatorCategoryFor(row.skillId);
   return {id:row.skillId,name:row.skillId==='forge'?gt('Forge'):gl(row.skillId),level:row.level,xp:row.xp,
    subtitle:row.skillId==='faith'?gl('devotion'):row.skillId==='exploration'?gl('adventure skill'):category==='other'?n('Other'):gl(category==='crafting'?'crafting':'gathering'),

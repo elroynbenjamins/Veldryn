@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {guildBankResourceName,guildBankResourceShortName,useGuildBankUiText} from '../i18n/guild-bank-ui';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {Keyboard,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
@@ -80,6 +80,8 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
    .finally(()=>{if(active)setSkillLoading(false)});
   return()=>{active=false};
  },[snapshot.guildLevel,skillRefresh]);
+ const mounted=useRef(true),writeLock=useRef(false);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('');
  useEffect(()=>{let active=true;void pendingGuildBankDeposit().then(value=>{if(active)setPending(value)}).catch(reason=>{if(active)setError(String(reason))});return()=>{active=false}},[]);
  const needs=useMemo(()=>projectNeeds(snapshot,skillSnapshot),[snapshot,skillSnapshot]);
@@ -135,21 +137,23 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
  const valid=!!selected&&Number.isSafeInteger(amount)&&amount>=1&&amount<=maxDeposit(selected);
  const close=()=>{if(!busy){Keyboard.dismiss();setConfirming(false);setSelection(null);setQuantity('1');}};
  const deposit=async(input:{resourceId:string;amount:number})=>{
-  if(busy)return;setBusy(true);setError('');setNotice('');
+  if(!mounted.current||writeLock.current)return;writeLock.current=true;setBusy(true);setError('');setNotice('');
   try{
    const response=await depositOnlineGuildBank(input);
+   if(!mounted.current)return;
    setPending(null);setConfirming(false);setSelection(null);
    // A confirmed retry may report alreadyProcessed even when the original request
    // timed out, so update displayed local stock for either confirmed receipt.
    setLocalDeductions(previous=>({...previous,[input.resourceId]:(previous[input.resourceId]??0)+input.amount}));
    setNotice(response.alreadyProcessed?ui('Saved deposit confirmed. No additional resources were deducted.'):
     ui('{amount} {resource} deposited into the Guild Bank.',{amount:input.amount.toLocaleString(language),resource:resourceTitle(input.resourceId)}));
-   try{await onReload();setSkillRefresh(x=>x+1)}catch{setNotice(ui('Deposit confirmed. Bank refresh is unavailable; reopen the Bank to update balances.'));}
+   try{await onReload();if(mounted.current)setSkillRefresh(x=>x+1)}catch{if(mounted.current)setNotice(ui('Deposit confirmed. Bank refresh is unavailable; reopen the Bank to update balances.'));}
   }catch(reason){
+   if(!mounted.current)return;
    setConfirming(false);setSelection(null);
    setError(reason instanceof Error?reason.message:ui('Unable to confirm Guild Bank deposit.'));
-   try{setPending(await pendingGuildBankDeposit())}catch{/* Keep original error. */}
-  }finally{setBusy(false)}
+   try{const saved=await pendingGuildBankDeposit();if(mounted.current)setPending(saved)}catch{/* Keep original error. */}
+  }finally{writeLock.current=false;if(mounted.current)setBusy(false)}
  };
  const confirmDeposit=()=>{
   if(!selected||!valid||pending||busy||snapshot.bank===null)return;
@@ -158,7 +162,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
  const discard=()=>gameAlert.alert(ui('Discard saved deposit?'),
   ui('Only discard after checking the Guild Bank. If the original request was completed, donating again spends resources again.'),
   [{text:ui('Keep receipt'),style:'cancel'},{text:ui('Discard local retry'),style:'destructive',
-   onPress:()=>void discardPendingGuildBankDeposit().then(()=>setPending(null)).catch(reason=>setError(String(reason)))}]);
+   onPress:()=>{if(mounted.current&&!writeLock.current)void discardPendingGuildBankDeposit().then(()=>{if(mounted.current)setPending(null)}).catch(reason=>{if(mounted.current)setError(String(reason))})}}]);
  const choose=(id:string)=>{
   if(busy||pending||snapshot.bank===null)return;
   setConfirming(false);setSelection(id);setQuantity(String(Math.max(1,Math.min(10,maxDeposit(id)))));

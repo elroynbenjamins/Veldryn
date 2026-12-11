@@ -11,7 +11,9 @@ import {redeemRemembranceReward,type TrustedRemembranceContext} from './remembra
 import {buildRemembranceFestivalView} from './remembrance-view';
 import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
-import {newGame} from '../../apps/mobile/src/core/game';
+import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
+import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
+import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
 import type {GameState} from '../../apps/mobile/src/core/types';
@@ -31,15 +33,23 @@ export interface GameplayServices{
  ultraLuxeFullSetAuthority?:boolean;
  /** Coordinated 2.0 server release policy. Never derive from client payload, save, or QA status. */
  earlyStarterChoiceAuthority?:boolean;
- /** Default-off until the revision fence is installed and old hunts drained.
-  * A trusted activation timestamp prevents retrospective bonuses on old hunts. */
+ /** Regional candidate only; default off until migration and balance validation. */
  statTreeAuthorityFromMs?:number;
+ /** Independent regional standard/elite skills cutover; never enables co-op. */
+ regionalSkillTreeAuthorityFromMs?:number;
+ /** Development candidate: direct compact skills only; keep disabled for release. */
+ compactSkillTreeAuthorityFromMs?:number;
+ /** Separate default-off solo hunt activation. Frozen allocations survive settlement. */
+ soloStatTreeAuthorityFromMs?:number;
  /** Default-off until the receipt query, shared custody and coordinated release are verified. */
  scoutingIronwoodStoryAuthority?:boolean;
  /** Default-off until the shared save-row custody candidate passes integrated validation. */
  scoutingCustodyAuthority?:boolean;
  /** Trusted coordinated cutover; default preserves legacy dispatch. */
  scoutingLegacyDispatchClosed?:boolean;
+ /** Hosted cutover phase is read from the database, never from a client flag. */
+ scoutingCutoverPhase?:(accountId:string)=>Promise<'legacy'|'drain'|'scouting'>;
+ scoutingHostedCustodyAuthority?:boolean;
  /** Optional trusted, authenticated account and source-release loader. Absent = hard off.
   * Never wire this to client data or a schedule-only calendar. */
  remembranceAuthority?:(accountId:string)=>Promise<Pick<TrustedRemembranceContext,'accountCreatedAtMs'|'releasedSourceEventIds'>&{festivalReleased?:boolean}>;
@@ -167,6 +177,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    state=applySettledIronwoodStoryReview(state,accountId,evidence);
   }
   state.account.longTermAccountScopeId=accountId;
+  // Re-evaluate the starter quest on trusted reads and commands, including returning players.
+  if(!adminQa&&loaded.state&&state.character&&loaded.characterId===state.character.id&&accountExplorationProgress(state)&&state.quests.some(q=>q.questId==='QST_003'&&(q.status==='active'||q.status==='locked')))state=refreshQuests(state);
   state.account.guildMember=loaded.guildMember;
   // Retain an already-ended event's server-issued timestamps for one-time
   // post-grace settlements. Never retain an event still in progress if the
@@ -203,9 +215,14 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    ?readGameplayTreeV2(services.rpc,accountId,state,loaded.version):Promise.resolve(undefined);
   const readSnapshot={state,version:loaded.version,serverNow:loaded.serverNow,accountId};
   if(!body||!command){
-   const statTreeProjectionV2=await readConfirmedTree();
-   const view={...readSnapshot,...(statTreeProjectionV2?{statTreeProjectionV2}:{})};
-   return json(compactWire?await encodeGameplayWireV1(view,accountId,knownWireToken,null,false,hash):view);
+   // Metadata only: do not persist effects in GameState or a command receipt.
+   // The existing revision fence binds this read to the same authoritative save.
+   const treeEnabled=!adminQa&&(encounterTreeAuthorityActiveV2(services,loaded.serverNow)||encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},loaded.serverNow));
+   if(treeEnabled&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
+   const confirmedTreeV2=treeEnabled&&state.character
+     ?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version):undefined;
+   const snapshot=treeEnabled?{...readSnapshot,confirmedTreeV2:confirmedTreeV2??null}:readSnapshot;
+   return json(compactWire?await encodeGameplayWireV1(snapshot,accountId,knownWireToken,null,false,hash):snapshot);
   }
   if(body.expectedVersion!==loaded.version){
    // Another request may commit this key between the first receipt read and state read.
@@ -213,13 +230,18 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(committed){if(committed.requestHash===requestHash){await recordOutcome('replayed');return json(committed.response);}await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}
    await recordOutcome('conflict');return json({error:'stale_state',state,version:loaded.version,serverNow:loaded.serverNow,accountId},409);
   }
-  if(services.scoutingLegacyDispatchClosed===true&&(command.type==='companion_assignment_start'||command.type==='explore'||(command.type==='queue_add'&&command.args?.kind==='exploration'))){
+  const legacyDispatch=command.type==='companion_assignment_start'||command.type==='explore'||(command.type==='queue_add'&&command.args?.kind==='exploration');
+  if(legacyDispatch){
+   const phase=services.scoutingCutoverPhase?await services.scoutingCutoverPhase(accountId):undefined;
+   if(services.scoutingCutoverPhase&&phase!=='legacy'&&phase!=='drain'&&phase!=='scouting')throw new GameplayError('scouting_cutover_unavailable',503);
+   if(services.scoutingLegacyDispatchClosed===true||phase==='drain'||phase==='scouting'){
    // Old reports retain their original claim handler. Existing foreground and
    // queued Exploration must be drained before this policy is enabled.
    throw new GameplayError('legacy_exploration_dispatch_closed');
+   }
   }
-  if(services.scoutingCustodyAuthority===true&&command.type.startsWith('companion_')){
-   const reserved=await services.rpc<unknown>('scouting_reserved_ids_review_v1',{p_account_id:accountId});
+  if((services.scoutingCustodyAuthority===true||services.scoutingHostedCustodyAuthority===true)&&command.type.startsWith('companion_')){
+   const reserved=await services.rpc<unknown>(services.scoutingHostedCustodyAuthority===true?'scouting_reserved_ids_server_v1':'scouting_reserved_ids_review_v1',{p_account_id:accountId});
    if(!Array.isArray(reserved)||reserved.some(id=>typeof id!=='string'))throw new GameplayError('scouting_custody_unavailable',503);
    if(reserved.length){
     // Transient Trial fights may start and finish without leaving an active run
@@ -245,9 +267,18 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const mode=await services.rpc<string>('frostfall_light_exchange_mode_2026',{p_account_id:accountId});
    if(mode!=='gold')throw new GameplayError('The gold exchange opens after Frostfall claims close.');
   }
-  // Read only from the service-owned allocation store. The SQL revision fence
-  // invalidates in-flight gameplay if a choice mutation races this calculation.
-  const confirmedTree=await readConfirmedTree();
+  // The trusted read and the existing gameplay CAS fence new hunt allocations.
+  // Already-running hunts use only their own frozen allocation, never this read.
+  const soloActive=!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},loaded.serverNow);
+  if(soloActive&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
+  const storyBossActive=!adminQa&&command.type==='boss'&&encounterTreeAuthorityActiveV2(services,loaded.serverNow);
+  if(storyBossActive&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
+  const compactEnabled=!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.compactSkillTreeAuthorityFromMs},loaded.serverNow);
+  const soloProjection=(soloActive||storyBossActive)&&state.character?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version,compactEnabled):undefined;
+  const compactSkills=compactEnabled&&soloProjection?.skills&&state.character?compileGameplayCompactSkillsV2(state.character.classId,state.character.level,soloProjection.skills):undefined;
+  const projection=soloProjection?{...soloProjection,...(compactSkills?{compactSkills}:{})}:undefined;
+  const soloTree=soloActive&&projection?{activeFromMs:services.soloStatTreeAuthorityFromMs!,projection}:undefined;
+  const storyBossTree=storyBossActive&&projection?{activeFromMs:services.statTreeAuthorityFromMs!,projection}:undefined;
   let result:GameCommandResult;
   if(command.type==='event_remembrance_redeem'){
    // Resolve only the authenticated account, using the fresh runtime (never the retained display event).
@@ -257,7 +288,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
     result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
-  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,confirmedTree});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
+  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,soloTree,storyBossTree});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
   // Translate verified actions using the same current content as the simulation, never client weights.
   const contributions=(adminQa?[]:result.contributions).map(event=>{
    let metric='',units=event.units;

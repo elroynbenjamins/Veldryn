@@ -1,5 +1,8 @@
 name: Hidden Exploration 2.0 PostgreSQL transaction review
 on:
+  # Exact candidate push validation; retain all PR and manual checks.
+  push:
+    branches: ['integration/2-0-1-scouting-release-candidate']
   pull_request:
     paths:
       - 'tools/exploration-scouting-postgres-review*'
@@ -8,6 +11,11 @@ on:
       - 'tools/scouting-achievement-settlement-review.sql'
       - 'apps/mobile/src/core/scouting-food-identity-review.ts'
       - 'backend/online/scouting-*review.ts'
+      - 'backend/online/scouting-hosted-*-candidate.ts'
+      - 'tools/scouting-hosted-db-candidate-test.mjs'
+      - 'backend/supabase/release-candidates/exploration-*.sql'
+      - 'backend/supabase/release-candidates/scouting-*.sql'
+      - 'backend/supabase/tests/exploration-*.sql'
       - 'backend/supabase/migrations/20261124123857_exploration_scouting_2_hidden_foundation_v1.sql'
       - '.github/workflows/exploration-scouting-postgres-review.yml'
   workflow_dispatch:
@@ -51,3 +59,4 @@ jobs:
       - run: pnpm --dir backend install --frozen-lockfile
       - run: pnpm --dir apps/mobile exec tsc -p tsconfig.exploration-scouting-review.json --outDir .core-build
       - run: node tools/scouting-full-settlement-postgres-review.mjs
+      - run: node tools/scouting-hosted-db-candidate-test.mjs

@@ -7,7 +7,9 @@ import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobil
 import type {CombatantDefinition} from '../src/server/combat/types';
 import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
 import {deriveOnlineCoopLoadout} from './coop-loadout';
-import {readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
+import {compileGameplayCompactSkillsV2,readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
+import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
+import {combatantFromVerifiedSnapshot} from '../src/server/combat/snapshot-adapter';
 import {deriveRole} from '../src/server/coop/role-readiness';
 import {GameplayError,type GameplayServices} from './gameplay';
 
@@ -60,10 +62,11 @@ function storyBossReplayCues(battle:StoryBossBattleResult,playerName:string):Reg
   const amount=event.amount===undefined?undefined:Number(event.amount.toFixed(2));
   if(event.type==='phase')important.push({atMs:event.atMs,type:'phase',actorName:battle.bossName,abilityName:event.label});
   else if(event.type==='telegraph')important.push({atMs:event.atMs,type:'cast',actorName:battle.bossName,targetName:playerName,abilityName:event.label.replace(/ incoming$/,'')});
+  else if(event.type==='interrupt')important.push({atMs:event.atMs,type:'interrupt',actorName:playerName,targetName:battle.bossName,abilityName:event.label});
   else if(event.type==='victory')important.push({atMs:event.atMs,type:'victory'});
   else if(event.type==='defeat')important.push({atMs:event.atMs,type:'wipe'});
   else if(event.type==='boss_hit'&&amount!==undefined)actions.push({atMs:event.atMs,type:'damage',actorName:battle.bossName,targetName:playerName,abilityName:event.label,amount,...(event.critical?{critical:true}:{})});
-  else if(event.type==='player_hit'&&amount!==undefined&&(event.critical||event.skillKind==='damage'))actions.push({atMs:event.atMs,type:'damage',actorName:playerName,targetName:battle.bossName,abilityName:event.skillKind==='damage'?event.label:'Basic Attack',amount,...(event.critical?{critical:true}:{})});
+  else if(event.type==='player_hit'&&amount!==undefined&&(event.critical||event.skillKind==='damage'||event.abilityId==='TREE_RETALIATION'))actions.push({atMs:event.atMs,type:'damage',actorName:playerName,targetName:battle.bossName,abilityName:event.skillKind==='damage'||event.abilityId==='TREE_RETALIATION'?event.label:'Basic Attack',amount,...(event.critical?{critical:true}:{})});
   else if(event.type==='class_skill'&&amount!==undefined)actions.push({atMs:event.atMs,type:event.skillKind==='heal'?'heal':'shield',actorName:playerName,targetName:playerName,abilityName:event.label,amount});
  }
  const sampled=actions.length<=14?actions:Array.from({length:14},(_,i)=>actions[Math.min(actions.length-1,Math.floor(i*actions.length/14))]);
@@ -108,14 +111,31 @@ export class OnlineRegionalCombatRuntimeV1{
   if(!game.state?.character)throw new GameplayError('character_required');
   if(game.state.character.id!==request.characterId)throw new GameplayError('character_not_owned',403);
   const tonic=storyBossTonicV1(encounter.contentId,request.tonicId);
-  const tree=await readEncounterTreeV2(this.services,accountId,game.state,game.version,game.serverNow);
+  // Story bosses still run their compact calibrated simulator. Only standard
+  // and elite receipts use the full engine's authored Skills 2.0 runtime.
+  const skillsEnabled=encounter.kind!=='regional_boss'&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:this.services.regionalSkillTreeAuthorityFromMs},game.serverNow);
+  if(skillsEnabled&&!encounterTreeAuthorityActiveV2(this.services,game.serverNow))throw new GameplayError('regional_choice_skills_requires_tree_authority');
+  const compactEnabled=encounter.kind==='regional_boss'&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:this.services.compactSkillTreeAuthorityFromMs},game.serverNow);
+  if(compactEnabled&&!encounterTreeAuthorityActiveV2(this.services,game.serverNow))throw new GameplayError('regional_choice_skills_requires_tree_authority');
+  const tree=await readEncounterTreeV2(this.services,accountId,game.state,game.version,game.serverNow,skillsEnabled||compactEnabled);
   const loadout=deriveOnlineCoopLoadout(accountId,game.state,game.version,tree?.effects);
   if(!loadout.legalEquipment)throw new GameplayError('illegal_equipment');
   const access=await this.services.rpc<AccessResult>('regional_combat_access_server_v1',{p_account_id:accountId,p_character_id:request.characterId,p_zone_id:encounter.zoneId,p_content_id:encounter.contentId,p_required_level:rebaseLevel(encounter.level)});
   if(!access.allowed)throw new GameplayError(access.reason??'regional_encounter_locked',403);
   const role=deriveRole(loadout.classId),snapshot={...loadout.stats,role};
   const storyBoss=STORY_BOSSES_V1[encounter.contentId];
-  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic,tree?.effects),storyBossBalanceVersion:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:undefined;
+  const compiled=skillsEnabled&&tree?.skills?compileServerSkillBuildV2(true,{
+   actor:combatantFromVerifiedSnapshot(snapshot,[...loadout.abilities]),
+   verified:{classId:game.state.character.classId,level:game.state.character.level,ownedInstanceIds:new Set()},
+   selected:{...tree.skills,equipment:{}},ownedItemsById:{},setsById:{},
+  },true):undefined;
+  const compactSkills=compactEnabled&&tree?.skills?compileGameplayCompactSkillsV2(game.state.character.classId,game.state.character.level,tree.skills):undefined;
+  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic,tree?.effects,compactSkills),storyBossBalanceVersion:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:compiled?{
+   // Freeze authored coefficients and reactive metadata in the immutable
+   // receipt. Subsequent build edits cannot alter a reserved encounter.
+   stats:compiled.stats,abilities:compiled.abilities,combatV2:compiled.combatV2,tags:compiled.tags,
+   regionalSkillTreeVersion:'regional-skills-v2-20261210',regionalSkillBuildRevision:tree!.buildRevision,
+  }:undefined;
   const store=new RpcRegionalCombatStore(this.services,accountId,encounterTreeAuthorityActiveV2(this.services,game.serverNow)?game.version:undefined);
   const reservation=await startRegionalCombatV1({
    store,

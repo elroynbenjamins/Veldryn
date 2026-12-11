@@ -1,5 +1,5 @@
 export type MotionTrack={points:readonly (readonly [number,number])[];phase:number;width:number;maxDp:number;opacity:number;rotation:number;cycles:number};
-export type MotionProfile='gloamward'|'frostbound'|'amberglass'|'briarbound'|'celestial'|'draconic'|'abyssal'|'paradox'|'tideborne'|'clockwork'|'stormforged'|'crimson-oath';
+export type MotionProfile='gloamward'|'frostbound'|'amberglass'|'briarbound'|'celestial'|'draconic'|'abyssal'|'paradox'|'tideborne'|'clockwork'|'stormforged'|'crimson-oath'|'nightreaver'|'amethyst-sanctum'|'sunforged-crown';
 export const MOTION_STEPS=Array.from({length:121},(_,i)=>i/120);
 // Close the shared native clock exactly while preserving authored tempo variation.
  // The integer lap count prevents reset jumps; the smooth warp preserves relative speed.
@@ -33,7 +33,7 @@ export function cosmeticGlowOpacity(profile:MotionProfile,clock:number,periodMs:
  const f=periodicCosmeticPhase(clock,12000/periodMs,phaseMs/periodMs);
  if(lantern)return peak*(.35+.30*Math.sin(Math.PI*f)**2+.20*Math.sin(5*Math.PI*f)**2);
  const pulse=Math.sin(Math.PI*f)**2;
- switch(profile){case 'gloamward':return peak*(.06+.94*pulse**2.5);case 'frostbound':return peak*(.06+.94*pulse**3);case 'amberglass':return peak*(.06+.94*pulse**1.5);case 'briarbound':return peak*(.06+.94*pulse);case 'celestial':return peak*(.2+.8*pulse**3);case 'draconic':return peak*(.25+.75*pulse**2);case 'abyssal':return peak*(.18+.82*pulse);case 'paradox':return peak*(.15+.85*Math.abs(Math.sin(3*Math.PI*f)));case 'tideborne':return peak*(.06+.94*Math.sin(Math.PI*f)**3);case 'clockwork':return peak*(.06+.94*pulse**1.8);case 'stormforged':return peak*(.06+.94*pulse**2);case 'crimson-oath':return peak*(.06+.94*pulse**1.7);}
+ switch(profile){case 'gloamward':return peak*(.06+.94*pulse**2.5);case 'frostbound':return peak*(.06+.94*pulse**3);case 'amberglass':return peak*(.06+.94*pulse**1.5);case 'briarbound':return peak*(.06+.94*pulse);case 'celestial':return peak*(.2+.8*pulse**3);case 'draconic':return peak*(.25+.75*pulse**2);case 'abyssal':return peak*(.18+.82*pulse);case 'paradox':return peak*(.15+.85*Math.abs(Math.sin(3*Math.PI*f)));case 'tideborne':return peak*(.06+.94*Math.sin(Math.PI*f)**3);case 'clockwork':return peak*(.06+.94*pulse**1.8);case 'stormforged':return peak*(.06+.94*pulse**2);case 'crimson-oath':return peak*(.06+.94*pulse**1.7);case 'nightreaver':return peak*(.06+.94*pulse**2.4);case 'amethyst-sanctum':return peak*(.06+.94*pulse**1.9);case 'sunforged-crown':return peak*(.06+.94*pulse**1.4);}
 }
 
 /** Scroll-content coordinates. Treat missing measurements and zero-sized cards as inactive. */
@@ -52,6 +52,9 @@ const STANDARD_SIGNATURES:Record<StandardProfile,Signature>={
  tideborne:{paths:[[[.06,.95],[.12,.68],[.07,.42],[.19,.13]],[[.93,.92],[.82,.81],[.91,.67],[.76,.60]]],sources:[0,3],turns:[0,20],pulse:1,growth:.30},
  clockwork:{paths:[[[.08,.72],[.08,.38],[.22,.38],[.22,.14]],[[.92,.78],[.79,.78],[.79,.42],[.92,.22]]],sources:[0,1],turns:[360,-45],pulse:2,growth:.16},
  stormforged:{paths:[[[.06,.82],[.18,.61],[.10,.42],[.26,.15]],[[.94,.16],[.83,.34],[.92,.49],[.77,.76]]],sources:[0,2],turns:[30,-65],pulse:3,growth:.23},
+ nightreaver:{paths:[[[.07,.75],[.11,.48],[.20,.31],[.30,.16]],[[.93,.18],[.85,.35],[.90,.57],[.76,.81]]],sources:[0,1],turns:[-110,95],pulse:2,growth:.24},
+ 'amethyst-sanctum':{paths:[[[.09,.82],[.18,.62],[.12,.39],[.25,.17]],[[.91,.73],[.82,.54],[.90,.32],[.77,.12]]],sources:[0,2],turns:[155,-145],pulse:3,growth:.21},
+ 'sunforged-crown':{paths:[[[.06,.96],[.13,.77],[.18,.49],[.29,.21]],[[.94,.97],[.87,.70],[.91,.44],[.77,.14]]],sources:[0,3],turns:[70,-65],pulse:1,growth:.30},
  'crimson-oath':{paths:[[[.07,.06],[.18,.29],[.09,.56],[.23,.90]],[[.94,.87],[.84,.66],[.92,.41],[.78,.16]]],sources:[0,3],turns:[-180,90],pulse:1,growth:.25},
 };
 export function isStandardCosmeticMotion(profile:MotionProfile):profile is StandardProfile{
@@ -81,7 +84,7 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
  const small=ambient&&(profile==='briarbound'?index>=3&&index<=4:index===3||index===4);
  const factor=snow?(far?.64:.86):ambient?(small?.78:profile==='tideborne'?.94:1.04):1.22;
  // Every theme has its own restrained rotation, instead of identical spinning.
- const spin=snow?.28:ambient?({gloamward:.36,amberglass:.24,briarbound:.60,tideborne:.22,clockwork:.70,stormforged:.32,'crimson-oath':.56,frostbound:.28}[profile]):1;
+ const spin=snow?.28:ambient?({gloamward:.36,amberglass:.24,briarbound:.60,tideborne:.22,clockwork:.70,stormforged:.32,'crimson-oath':.56,nightreaver:.32,'amethyst-sanctum':.52,'sunforged-crown':.24,frostbound:.28}[profile]):1;
  const track={...t,points:trail?sig.paths[0]:t.points,rotation:(trail?sig.turns[0]:t.rotation)*spin,width:paired&&width>0?diameter/width:t.width*factor,maxDp:paired?diameter:Math.min(22,t.maxDp*factor)};
  const p=sampleTrackPhase(track,f,width,height,paired||snow||ambient);
  const envelope=Math.sin(Math.PI*f);
@@ -118,7 +121,7 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
  * No extra glow nodes, no full-frame flashes, scale is contained in the original clipping box. */
 const BORDER_SIGNATURE:Record<StandardProfile,readonly [number,number,number,number]>={
  gloamward:[1,1,2,.24],frostbound:[1,-1,1,.26],amberglass:[2,1,1,.23],briarbound:[1,-1,2,.22],
- tideborne:[2,-1,1,.25],clockwork:[2,1,2,.26],stormforged:[1,1,3,.28],'crimson-oath':[1,-1,3,.23],
+ tideborne:[2,-1,1,.25],clockwork:[2,1,2,.26],stormforged:[1,1,3,.28],'crimson-oath':[1,-1,3,.23],nightreaver:[1,-1,2,.24],'amethyst-sanctum':[2,1,3,.22],'sunforged-crown':[1,1,1,.25],
 };
 export function samplePresentedCosmeticGlow(profile:MotionProfile,clock:number,periodMs:number,phaseMs:number,peak:number,x:number,y:number,lantern=false){
  const base=cosmeticGlowOpacity(profile,clock,periodMs,phaseMs,peak,lantern);
@@ -135,7 +138,7 @@ export function samplePresentedCosmeticGlow(profile:MotionProfile,clock:number,p
 // Slow, theme-specific ambient artwork timing on the existing native clock.
 const AMBIENT_CADENCE:Record<StandardProfile,readonly [number,number]>={
  gloamward:[1,3],frostbound:[0,2],amberglass:[2,5],briarbound:[3,3],
- tideborne:[4,2],clockwork:[0,4],stormforged:[5,5],'crimson-oath':[2,3],
+ tideborne:[4,2],clockwork:[0,4],stormforged:[5,5],'crimson-oath':[2,3],nightreaver:[1,3],'amethyst-sanctum':[3,4],'sunforged-crown':[4,2],
 };
 export function ambientFrameTimeline(profile:MotionProfile,track?:MotionTrack){
  if(!isStandardCosmeticMotion(profile))return {inputRange:[0,1],frames:[0,0]};
@@ -172,7 +175,7 @@ export function signatureFrameTimeline(offset=0,cycles=8){
  * Phase is the local particle lifetime; endpoints return to rest. */
 const MOMENT_WINDOWS:Record<StandardProfile,readonly [number,number,number]>={
  gloamward:[.45,.29,1],frostbound:[.36,.25,1],amberglass:[.53,.32,2],briarbound:[.62,.34,1],
- tideborne:[.48,.36,1],clockwork:[.42,.32,2],stormforged:[.55,.29,2],'crimson-oath':[.58,.27,2],
+ tideborne:[.48,.36,1],clockwork:[.42,.32,2],stormforged:[.55,.29,2],'crimson-oath':[.58,.27,2],nightreaver:[.43,.30,1],'amethyst-sanctum':[.52,.24,2],'sunforged-crown':[.60,.32,1],
 };
 export function standardSignatureMoment(profile:MotionProfile,phase:number){
  if(!isStandardCosmeticMotion(profile))return 0;
@@ -193,7 +196,7 @@ export function standardOrnamentFrame(profile:MotionProfile,index:number,diamete
  * fractions; the original assets/track identities and seven-node budget stay intact. */
 const SIGNATURE_DELAYS:Record<StandardProfile,readonly [number,number]>={
  gloamward:[.10,.055],frostbound:[.14,.085],amberglass:[.075,.045],briarbound:[.16,.09],
- tideborne:[.13,.07],clockwork:[.09,.05],stormforged:[.06,.035],'crimson-oath':[.12,.065],
+ tideborne:[.13,.07],clockwork:[.09,.05],stormforged:[.06,.035],'crimson-oath':[.12,.065],nightreaver:[.11,.065],'amethyst-sanctum':[.15,.08],'sunforged-crown':[.085,.045],
 };
 export function standardSignaturePhase(profile:MotionProfile,clock:number,index:number){
  if(!isStandardCosmeticMotion(profile))return periodicCosmeticPhase(clock,1);

@@ -59,7 +59,7 @@ export function tutorialFirstArmorPlan(state:FirstSessionTutorialHost){
    const need=raw.quantity*batches,free=Math.max(0,ownedQuantity(state,raw.itemId)-(reserved.get(raw.itemId)??0));
    reserved.set(raw.itemId,(reserved.get(raw.itemId)??0)+Math.min(free,need));
    const source=RAW_ROWS[raw.itemId];
-   if(free<need&&!short&&source)short={id:input.itemId,...source,have:free,need,done:false};
+   if(free<need&&!short&&source)short={id:raw.itemId,...source,have:free,need,done:false};
   }
   return short??{id:input.itemId,icon,label,have,need:input.quantity,done:false,openSkill:process.skillId,openRecipeId:process.id};
  });
@@ -107,7 +107,7 @@ export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionT
    {id:'open',icon:skill('exploration'),label:'Open Exploration'},
    {id:'start',icon:skill('exploration'),label:'Start Trace Ironwood paths'}]};
   case 'ironwood_scout_collect':return {rows:[{id:'collect',icon:skill('exploration'),label:'Collect the finished route'}]};
-  case 'gear_check':{const have=Math.min(2,tutorialEquippedGearCount(state));return {rows:[{id:'equip',icon:nav('inventory'),label:'Equip 2 gear pieces',detail:'Your weapon counts as one',have,need:2,done:have>=2}]};}
+  case 'gear_check':{const have=Math.min(2,tutorialEquippedGearCount(state));return {rows:[{id:'equip',icon:nav('inventory'),label:'Equip 2 gear pieces',detail:'Your weapon counts as one',have,need:2,done:have>=2},...(have<2?[{id:'craft-optional',icon:skill('smithing'),label:'Craft your first armor',detail:'If you need another piece',openSkill:'tutorial_armor'},{id:'cook-optional',icon:skill('cooking'),label:'Prepare food',detail:'Optional for longer hunts',openSkill:'cooking'}]:[])]};}
   case 'level_ten':return {rows:[{id:'hunt',icon:skill('combat'),label:'Hunt to level up'}]};
   default:return undefined;
  }

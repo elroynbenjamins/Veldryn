@@ -4,7 +4,7 @@ import {itemDef} from '../content/items';
 import {itemRarity,type ItemRarity} from './item-rarity';
 import {normalizeGemRollPercentV1} from '../content/gems-v1';
 import {normalizeWeaponBonuses,rollWeaponBonuses,WEAPON_BONUS_ROLL_VERSION,type WeaponBonusRollVersion} from './weapon-bonus-rolls';
-import {normalizeEquipmentBonuses,rollEquipmentBonuses,EQUIPMENT_BONUS_ROLL_VERSION} from './equipment-bonus-rolls';
+import {normalizeEquipmentBonuses,rollEquipmentBonuses,equipmentBonusMintVersion} from './equipment-bonus-rolls';
 
 export const MAX_CRAFTED_GEAR_INSTANCES=500;
 /** Existing Forge records have no quality roll. Show them at the neutral midpoint without rewriting their receipts or treating them as safe auto-sale candidates. */
@@ -74,7 +74,7 @@ export function normalizeCraftedGearInstances(raw:unknown):CraftedGearInstance[]
           weaponBonuses:version?normalizeWeaponBonuses(item.id,rarity,row.weaponBonuses,version):undefined,
           weaponBonusRollVersion:version,
           equipmentBonuses:normalizeEquipmentBonuses(item.id,rarity,row.equipmentBonuses,row.equipmentBonusRollVersion),
-          equipmentBonusRollVersion:row.equipmentBonusRollVersion===1||row.equipmentBonusRollVersion===2||row.equipmentBonusRollVersion===3||row.equipmentBonusRollVersion===4||row.equipmentBonusRollVersion===5||row.equipmentBonusRollVersion===6||row.equipmentBonusRollVersion===7?row.equipmentBonusRollVersion:undefined,
+          equipmentBonusRollVersion:row.equipmentBonusRollVersion===1||row.equipmentBonusRollVersion===2||row.equipmentBonusRollVersion===3||row.equipmentBonusRollVersion===4||row.equipmentBonusRollVersion===5||row.equipmentBonusRollVersion===6||row.equipmentBonusRollVersion===7||row.equipmentBonusRollVersion===8?row.equipmentBonusRollVersion:undefined,
           acquireSource:'craft' as const,sourceReceiptKey:String(row.sourceReceiptKey??row.id).slice(0,200),
           createdAtMs:Math.max(0,Math.floor(Number(row.createdAtMs)||0)),
           enhancement:{rank:Math.max(0,Math.min(4,Math.floor(Number(enhancement.rank)||0))),failures:Math.max(0,Math.floor(Number(enhancement.failures)||0)),statGemId:typeof enhancement.statGemId==='string'?enhancement.statGemId:undefined,effectGemId:typeof enhancement.effectGemId==='string'?enhancement.effectGemId:undefined,statGemRollPercent:normalizeGemRollPercentV1(enhancement.statGemRollPercent),effectGemRollPercent:normalizeGemRollPercentV1(enhancement.effectGemRollPercent),gemIds:Array.isArray(enhancement.gemIds)?enhancement.gemIds.filter((x:any)=>typeof x==='string').slice(0,2):[]},
@@ -164,7 +164,7 @@ export function draftCraftedGearInstance(args:{itemId:string;ownerCharacterId:st
     // Never stamp a version without an actual minted bonus payload.
     weaponBonusRollVersion:weaponBonuses?.length?WEAPON_BONUS_ROLL_VERSION:undefined,
     equipmentBonuses,
-    equipmentBonusRollVersion:equipmentBonuses?.length?EQUIPMENT_BONUS_ROLL_VERSION:undefined,
+    equipmentBonusRollVersion:equipmentBonuses?.length?equipmentBonusMintVersion(args.itemId):undefined,
     locked:false,statRoll:deterministicCraftRarityRoll(`stat:${args.jobId}:${args.ownerCharacterId}`),acquireSource:'craft',sourceReceiptKey:args.jobId,createdAtMs:args.createdAtMs,enhancement:emptyEnhancement(),
   };
 }

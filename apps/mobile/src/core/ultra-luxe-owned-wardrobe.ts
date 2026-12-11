@@ -1,3 +1,5 @@
+import {isActiveLuxeCollection} from './profile-effect-density';
+import {ULTRA_LUXE_PORTRAITS_BY_COLLECTION} from './ultra-luxe-grants';
 import {isRetiredDeluxePet} from './ultra-luxe-cosmetics';
 import type {GameState} from './types';
 import type {WardrobeCategory,WardrobeRow,WardrobeEquipped} from './profile-wardrobe';
@@ -49,7 +51,7 @@ export function appendOwnedUltraLuxeWardrobe(categories:WardrobeCategory[],state
  });
 }
 export function ownedNewUltraLuxeQuickSets(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined):QuickCosmeticSet[]{
- return ownedNewUltraLuxeCollections(state,scope,projection).map(c=>({id:c.id,name:c.name,accent:c.accent,choices:[{id:c.id,name:c.name,patch:{scene:c.ids.background,frame:c.ids.border,effect:''}}]}));
+ return ownedNewUltraLuxeCollections(state,scope,projection).filter(c=>isActiveLuxeCollection(c.id)).map(c=>({id:c.id,name:c.name,accent:c.accent,choices:[{id:c.id,name:c.name,patch:{scene:c.ids.background,frame:c.ids.border,effect:''}}]}));
 }
 export function newUltraLuxeQuickSelection(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined,current:WardrobeEquipped,setId:string,choiceId:string){
  const choice=ownedNewUltraLuxeQuickSets(state,scope,projection).find(c=>c.id===setId)?.choices.find(c=>c.id===choiceId);
@@ -63,6 +65,8 @@ export function newUltraLuxePatchAllowed(state:GameState,scope:ReviewScope,proje
  // The two newest icon designs and implicit signature effects are not equipable pieces.
  if(NEXT_PREMIUM_SETS.some(set=>patch.icon===set.icon||patch.effect===set.showcase))return false;
  const owned=ownedNewUltraLuxeCollections(state,scope,projection);
+ const portraitGrant=Object.entries(ULTRA_LUXE_PORTRAITS_BY_COLLECTION).find(([,ids])=>!!patch.icon&&ids.includes(patch.icon));
+ if(portraitGrant&&(!state.account.unlockedProfileIconIds?.includes(patch.icon!)||!reviewGrantAllowsFullSet(projection,scope,portraitGrant[0])||state.character?.id!==scope.characterId))return false;
  if(isRetiredDeluxePet(patch.pet))return false;
  return NEW_ULTRA_LUXE_WARDROBE.every(c=>!(
   patch.scene===c.ids.background||patch.frame===c.ids.border||patch.title?.trim().toLowerCase()===c.titleName.toLowerCase()

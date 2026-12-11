@@ -1,3 +1,4 @@
+import {standardReplacementFor} from '../core/profile-standard-replacement-catalogue';
 import {candidateAppearanceIds,candidateShowcase,candidateVerifiedTitle,verifiedPublicCandidateCollections} from '../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder} from '../theme/ultra-luxe-candidate-art';
 import {VerifiedCandidateShowcase,VerifiedCandidateBorderEffects} from './profile/VerifiedCandidateShowcase';
@@ -28,7 +29,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {ProfileFrameOverlay} from './ProfileFrameOverlay';
 import {ProfileBorderBackdrop} from './ProfileBorderBackdrop';
 import {AnimatedProfileBorderGlows,ProceduralProfileBorderGlows,ProceduralProfileSceneEffect,ProfileCosmeticExteriorMatte,ProfileSceneEffect} from './ProfileCosmeticMotion';
-import {cosmeticArtByBorder,cosmeticArtByEffect,type CosmeticRenderArt} from '../theme/profile-cosmetic-render-art';
+import {cosmeticArtByBorder,cosmeticArtByEffect,type CosmeticRenderArt,type CosmeticSceneEffectArt} from '../theme/profile-cosmetic-render-art';
 import {PROFILE_ANIMATED_COSMETICS_RELEASED} from '../core/release-flags';
 import {wave2SetFor,wave2PublicRenderable} from '../core/profile-cosmetic-wave2';
 import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect,type ProfileCosmeticRuntime} from '../theme/profile-cosmetic-runtime-v1';
@@ -43,7 +44,7 @@ import {CELESTIAL_IDS,getEnabledCelestialAssets} from '../theme/celestial-integr
 import {CelestialStandardBackgroundEffects,CelestialStandardBorderEffects} from './profile/CelestialStandardEffects';
 
 /** Local-only QA overrides. Never derive effects from a border or grant ownership. */
-export type ProfileCosmeticReviewSelection={backgroundSources?:CardBackgroundSources;borderSource?:ImageSourcePropType;reviewFrameId?:string;borderArt?:CosmeticRenderArt;effectArt?:CosmeticRenderArt;borderRuntime?:ProfileCosmeticRuntime;effectRuntime?:ProfileCosmeticRuntime;active:boolean;surroundColor:string};
+export type ProfileCosmeticReviewSelection={backgroundSources?:CardBackgroundSources;borderSource?:ImageSourcePropType;reviewFrameId?:string;borderArt?:CosmeticRenderArt;effectArt?:CosmeticSceneEffectArt;borderRuntime?:ProfileCosmeticRuntime;effectRuntime?:ProfileCosmeticRuntime;active:boolean;surroundColor:string};
 export function PublicProfileScene({profile,height=205,reduceMotion=false,showGuild=true,reviewCosmetics,allowUnreleasedCosmetics=false,cosmeticsActive=true,active:stageActive}:{profile:PublicPlayerProfileV43;height?:number;reduceMotion?:boolean;showGuild?:boolean;reviewCosmetics?:ProfileCosmeticReviewSelection;allowUnreleasedCosmetics?:boolean;cosmeticsActive?:boolean;active?:boolean}){
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -57,8 +58,10 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const visualSelection=resolveTesterUltraLuxeVisuals({...safe,verifiedTitleId,displayedBadges},{
   background:testerPreview,border:testerPreview,pet:testerPreview,
  });
- const renderBackgroundId=visualSelection.background??safe.background??'asterfall-night';
- const renderBorderId=visualSelection.border??'';
+ const requestedBackground=visualSelection.background??safe.background??'asterfall-night';
+ const requestedBorder=visualSelection.border??'';
+ const renderBackgroundId=standardReplacementFor('scene',requestedBackground)&&!testerPreview?'asterfall-night':requestedBackground;
+ const renderBorderId=standardReplacementFor('border',requestedBorder)&&!testerPreview?'':requestedBorder;
  const renderPetId=visualSelection.pet??'';
  const newBackground=newLuxeBackground(renderBackgroundId);
  const background=newBackground??profileBackgroundPreviewById.get(renderBackgroundId),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===renderBackgroundId);
@@ -66,7 +69,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const active=cosmeticsActive&&(stageActive??true)&&(review?.active??true);
  const animated=PROFILE_ANIMATED_COSMETICS_RELEASED||allowUnreleasedCosmetics||profile.cosmeticsPreview===true;
  const borderAnimated=wave2SetFor('border',renderBorderId)?wave2PublicRenderable('border',renderBorderId):animated;
- const effectAnimated=wave2SetFor('effect',profile.effectId??'')?wave2PublicRenderable('effect',profile.effectId??''):animated;
+ const effectAnimated=standardReplacementFor('effect',profile.effectId??'')?testerPreview:wave2SetFor('effect',profile.effectId??'')?wave2PublicRenderable('effect',profile.effectId??''):animated;
  const equippedBorderArt=!review&&borderAnimated&&renderBorderId?cosmeticArtByBorder.get(renderBorderId):undefined;
  const borderArt=review?.borderArt??equippedBorderArt,effectArt=review?.effectArt??(!review&&effectAnimated&&profile.effectId?cosmeticArtByEffect.get(profile.effectId):undefined);
  const borderRuntime=review?.borderRuntime??(!review&&borderAnimated&&renderBorderId?profileCosmeticRuntimeByBorder.get(renderBorderId):undefined),effectRuntime=review?.effectRuntime??(!review&&effectAnimated&&profile.effectId?profileCosmeticRuntimeByEffect.get(profile.effectId):undefined);
@@ -90,7 +93,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
   <View style={[s.scene,{height}]}>
    <ProfileBorderBackdrop borderId={borderArt||directBorder?(review?reviewBorderId:renderBorderId):(reviewArtworkId??runtimeFallbackBorderId??(review?reviewBorderId:renderBorderId))} source={border} existingInset={8}>
    {review?.backgroundSources?<CardBackground sources={review.backgroundSources}/>:background?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(renderBackgroundId)??{wide:background.source,square:background.source}}/>:base?<RegionArtwork regionId={base.region}/>:null}
-   <View style={s.shade}/>
+   <View pointerEvents="none" accessible={false} style={s.shade}/>
    {active&&draconicBackground&&draconic?<DraconicStandardEffects ember={draconic.scene.ember} kind="background" active={active} reduceMotion={reduceMotion}/>:null}
    {active&&celestialBackground?<CelestialStandardBackgroundEffects active={active} reduceMotion={reduceMotion}/>:null}
    {effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:null}
@@ -101,7 +104,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
    <Text numberOfLines={1} style={[s.title,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{profile.title}</Text>
    <View style={s.metaRow}>
     <Text numberOfLines={1} style={[s.meta,s.metaInRow]}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
-    {profile.combatPower!==undefined?<Text numberOfLines={1} style={s.power}>{accountText(language,'COMBAT POWER')} {profile.combatPower.toLocaleString()}</Text>:null}
+    {profile.combatPower!==undefined?<Text numberOfLines={1} style={s.power}>{accountText(language,'Combat power')} {profile.combatPower.toLocaleString()}</Text>:null}
    </View>
    <View style={s.identityFill}/>
    <PlayerBadgeShowcase identity={profile.playerBadges}/>
@@ -164,7 +167,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  scene:{position:'relative',alignItems:'center',justifyContent:'flex-end',overflow:'hidden'},
  surface:{borderRadius:radii.lg,overflow:'hidden',backgroundColor:C.stage},
  framedSurface:{margin:8,borderRadius:4},
- shade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(3,4,5,.72)':'rgba(255,255,255,.68)'},
  guildAnchor:{position:'absolute',maxWidth:'58%',alignItems:'flex-start',zIndex:4},
  character:{position:'absolute',left:20,top:24,width:96,height:96,zIndex:2},
  pet:{position:'absolute',width:58,height:58,zIndex:3},
@@ -173,5 +175,5 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   * name gives way first, so the number a visitor came to read is never the part truncated. */
  metaRow:{flexDirection:'row',alignItems:'baseline',gap:6,marginTop:3},
  metaInRow:{flexShrink:1,minWidth:0,marginTop:0},
- power:{flexShrink:0,fontSize:8,lineHeight:14,color:C.good,fontWeight:'900',letterSpacing:.55},
+ power:{flexShrink:0,fontSize:8,lineHeight:14,color:C.good,fontWeight:'800',letterSpacing:.15},
 });}

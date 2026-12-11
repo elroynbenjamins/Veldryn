@@ -29,8 +29,9 @@ assert.equal(germanCoverageText('Max HP'),'Maximale LP','Skill Guide bonus must 
 assert.equal(germanCoverageText('An unknown server ability'),undefined,'Unknown dynamic values must stay unchanged');
 
 const guide=read('src/screens/SkillGuideScreen.tsx');
-for(const expression of ['gl(definition.name)','gl(definition.theme)','gl(bonus.label)'])
- assert.ok(guide.includes(expression),'Skill Guide no longer localizes: '+expression);
+assert.ok(guide.includes('skillGuideCopy(language,'),'Skill Guide must use pre-localized skillGuideCopy');
+assert.ok(guide.includes('copy.title')&&guide.includes('selected.summary'),'Skill Guide must render localized copy fields');
+assert.ok(guide.includes('gl(row.title)'),'Milestone titles must use the gameplay text localizer');
 
 const xp=read('src/components/CombatXpSplit.tsx');
 for(const expression of [

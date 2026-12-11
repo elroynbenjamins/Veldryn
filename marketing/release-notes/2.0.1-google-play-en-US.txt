@@ -1,0 +1,6 @@
+• Companion-only Scouting and shared Exploration progress.
+• 50% more eligible Aurora Hollow rewards and optional elites.
+• Ordinary gem and shard drop rates reduced by 75%.
+• Corrected character unlocks, Gear pouch and crafting queues.
+• Refreshed portraits, guild borders and tool blueprints.
+• Improved Guild Raid, dungeon, social and account stability.

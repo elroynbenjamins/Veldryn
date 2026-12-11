@@ -8,8 +8,8 @@ require.extensions['.ts']=(module,filename)=>module._compile(
  }).outputText,filename);
 const {equipmentMaterialMetadataRows,equipmentMaterialMetadataText}=require('../src/i18n/equipment-metadata.ts');
 const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
-const source='EQUIPMENT 2.0 · T1/T2/T3 MATERIAL';
-const sourceRange='EQUIPMENT 2.0 · T2–T9 MATERIAL';
+const source='T1/T2/T3 crafting material';
+const sourceRange='T2–T9 crafting material';
 assert.deepEqual(Object.keys(equipmentMaterialMetadataRows).sort(),[...SUPPORTED_LANGUAGES].sort());
 for(const language of SUPPORTED_LANGUAGES){
  const row=equipmentMaterialMetadataRows[language];
@@ -17,7 +17,9 @@ for(const language of SUPPORTED_LANGUAGES){
  assert.equal(equipmentMaterialMetadataText(language,source),row.replace('{tiers}','T1/T2/T3'));
  assert.equal(equipmentMaterialMetadataText(language,sourceRange),row.replace('{tiers}','T2–T9'));
 }
-assert.equal(equipmentMaterialMetadataText('en',source),source,'English label unchanged');
+assert.equal(equipmentMaterialMetadataText('en',source),source,'English label remains sentence case');
+assert.equal(equipmentMaterialMetadataText('en','EQUIPMENT 2.0 · T1 MATERIAL'),'T1 crafting material','Retired labels must display as normal crafting materials');
+assert.equal(equipmentMaterialMetadataText('nl','T1 crafting material'),'T1-maakmateriaal');
 assert.equal(equipmentMaterialMetadataText('de','PLAYER EQUIPMENT 2.0 · T1 MATERIAL'),undefined,'Unrelated text must not be rewritten');
 assert.equal(equipmentMaterialMetadataText('tr','EQUIPMENT 2.0 · IGNORE MATERIAL'),undefined,'Only valid tiers can be substituted');
 assert.equal(equipmentMaterialMetadataText('nl','EQUIPMENT 2.0 · T0 MATERIAL'),undefined,'Unsupported tiers must not match');

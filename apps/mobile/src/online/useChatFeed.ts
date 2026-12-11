@@ -4,6 +4,7 @@ import type {RealtimeChannel} from '@supabase/supabase-js';
 import {ChatFeedCache} from '../core/chat-feed-cache';
 import {useAuthSession} from './AuthSessionProvider';
 import {supabase} from './supabase';
+import {updateLiveForgeBlock} from './useLiveForgeChat';
 
 type FeedOptions<T>={key:string;read:()=>Promise<T>;initial:T;active?:boolean;channelType?:'world'|'party'|'guild';channelId?:string;channelIdFromValue?:(value:T)=>string|undefined;};
 type FeedEntry<T>={accountId:string;cache:ChatFeedCache<T>;consumers:number;start:()=>()=>void;stop:(()=>void)|null;};
@@ -86,6 +87,24 @@ function getFeed<T>(accountId:string,options:FeedOptions<T>):FeedEntry<T>{
  // Private chat is never persisted to device storage.
  if(feeds.size>16){for(const [oldKey,oldEntry] of feeds){if(oldEntry.consumers===0&&!oldEntry.cache.hasSubscribers&&oldEntry!==entry){oldEntry.cache.dispose();feeds.delete(oldKey);if(feeds.size<=16)break;}}}
  return entry;
+}
+
+/** Remove an acknowledged block from every cached conversation for this viewer.
+ * setValue also invalidates older in-flight reads; inactive feeds catch up on resume.
+ */
+export function refreshChatFeedsAfterBlock(viewerAccountId:string,blockedId:string,blocked:boolean){
+ if(!viewerAccountId)return;
+ updateLiveForgeBlock(viewerAccountId,blockedId,blocked);
+ const filter=(rows:unknown[])=>rows.filter(row=>!row||typeof row!=='object'||!('account_id' in row)||row.account_id!==blockedId);
+ for(const entry of feeds.values()){
+  if(entry.accountId!==viewerAccountId)continue;
+  if(blocked)entry.cache.setValue((value:unknown)=>{
+   if(Array.isArray(value))return filter(value);
+   if(value&&typeof value==='object'&&'messages' in value&&Array.isArray(value.messages))return {...value,messages:filter(value.messages)};
+   return value;
+  });
+  void entry.cache.refresh(true);
+ }
 }
 
 export function useChatFeed<T>(options:FeedOptions<T>){

@@ -8,7 +8,7 @@ const cases=[
  {name:'guide practice, immediate claim',companionIds:[],repeat:'practice' as const,claimCadenceMs:1000,xpMultiplier:1},
  {name:'one scout, 2h claim cadence',companionIds:['UNIT_001'],repeat:'survey' as const,claimCadenceMs:7200000,xpMultiplier:1},
  {name:'three scouts, immediate claim',companionIds:['UNIT_001','UNIT_002','UNIT_003'],repeat:'survey' as const,claimCadenceMs:1000,xpMultiplier:1},
- {name:'candidate 60% repeat XP, three scouts',companionIds:['UNIT_001','UNIT_002','UNIT_003'],repeat:'survey' as const,claimCadenceMs:1000,xpMultiplier:.6},
+ {name:'additional 60% repeat XP scenario, three scouts',companionIds:['UNIT_001','UNIT_002','UNIT_003'],repeat:'survey' as const,claimCadenceMs:1000,xpMultiplier:.6},
 ];
 const results=cases.map(c=>({name:c.name,...simulateScoutingProgress({...c,authority,targetLevel:100})}));
 for(const r of results){assert.equal(r.level,100);assert.ok(r.xp>=r.targetXp);assert.equal(r.discovered,13);assert.ok(r.hours>=r.activeHours);assert.ok(r.levels[20]<r.levels[50]&&r.levels[50]<r.levels[100]);}

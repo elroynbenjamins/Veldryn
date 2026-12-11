@@ -19,7 +19,7 @@ const runtime=backend('online/qmode-runtime.ts');
 const handler=backend('online/coop.ts');
 const sql=backend('supabase/migrations/20261104091107_online_qmode_merchant_purchase_v1.sql');
 assert(!source.includes('<DungeonMerchantPanel')&&!source.includes('onPurchaseMerchant'),'The active dungeon run must not render or offer a Merchant purchase');
-assert(source.includes("<DungeonRoomOutcomeBanner outcome={run.phase==='awaiting_choice'&&run.mode==='live'?run.lastRoomOutcome:undefined}/>"),'Solo opens its next room immediately while Live outcome feedback remains informational');
+assert(source.includes("<DungeonRoomOutcomeBanner outcome={run.phase==='awaiting_choice'&&run.mode==='live'?run.lastRoomOutcome:undefined}/>"),'Solo omits the outcome acknowledgement banner while Live feedback remains informational');
 assert(merchant.includes('shop.resources>=offer.cost')&&merchant.includes('offer.purchased'),'Retired Merchant component remains safe for historic run snapshots');
 assert(merchant.includes('onPurchase?.(offer.id)'),'Offer button transmits the server-defined offer id');
 assert(client.includes('purchaseMerchant:(runId:string,body:CoopMerchantPurchaseBody)=>mutate'),'Merchant commands use existing durable retries');
@@ -33,7 +33,7 @@ assert(domain.includes('resourcesDelta:state.resources-input.state.resources')&&
 assert(banner.includes('outcome.resourcesDelta')&&banner.includes('Restored {amount} HP'),'A compact result banner shows confirmed resource and HP changes');
 assert(!banner.includes('setTimeout(')&&!banner.includes('onContinue')&&!banner.includes('<GameButton'),'Outcome banners cannot require a separate Continue tap');
 assert(!source.includes('reviewingRoom')&&!source.includes('reviewedRoomNodeId')&&source.includes("run.phase==='awaiting_choice'&&run.options.length&&!enteringUtility")&&source.includes('if(needsBoon&&!selectedBoonId)return;'),'Solo next route is no longer blocked by acknowledgement, but still requires a selected boon');
-assert(source.includes("needsBoon&&run.phase==='awaiting_choice'?<FantasyPanel")&&source.includes('onChoose?.(nodeId,needsBoon?selectedBoonId:undefined)'),'Players can choose an available boon immediately and submit it with their next room');
+assert(source.includes("needsBoon&&run.phase==='awaiting_choice'?<FantasyPanel")&&source.includes('onChoose(nodeId,needsBoon?selectedBoonId:undefined)'),'Players can choose an available boon immediately and submit it with their next room');
 assert(route.includes("const title=room&&(")&&route.includes("st(room.name):seasonalDungeonRoomTitle(language,option.title)"),'Generic room names are translated while seasonal authored titles stay intact');
 assert(mode.includes('lastRoomOutcome:projection.lastRoomOutcome')&&seasonal.includes('lastRoomOutcome:projection.lastRoomOutcome'),'Normal and seasonal projections carry room feedback');
 assert(sql.includes('for update')&&sql.includes('idempotency_key_conflict')&&sql.includes('insufficient_run_resources'),'Purchase RPC serializes conflicting commands and checks resources');

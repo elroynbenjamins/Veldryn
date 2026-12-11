@@ -1,6 +1,6 @@
 import {useMemo,useState} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
-import type {GameState} from '../core/types';
+import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
+import type {GameState,SkillId} from '../core/types';
 import type {QuestDestination} from '../core/quest-journal';
 import {journalSkillLessonProgress,journalSkillLessonSummary,type JournalSkillLessonProgress} from '../core/journal-skill-lessons';
 import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../content/equipment-recipes-v33';
@@ -11,6 +11,33 @@ import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
 import {ActivityArtwork} from './ActivityArtwork';
 import {GameButton} from './GameButton';
+import {ItemArtwork} from './ItemArtwork';
+import {companionArtSource} from '../theme/companion-art';
+import type {ActivityIconId} from '../theme/skill-assets';
+
+type LessonArt={kind:'item';id:string}|{kind:'skill';id:ActivityIconId}|{kind:'companion'};
+const item=(id:string):LessonArt=>({kind:'item',id});
+const skill=(id:ActivityIconId):LessonArt=>({kind:'skill',id});
+/** Illustrations only: do not introduce new item requirements or rewards. */
+const lessonArt:Partial<Record<SkillId,{first:LessonArt;practice:LessonArt;links:readonly LessonArt[]}>>={
+ mining:{first:item('COPPER_ORE'),practice:skill('mining'),links:[skill('mining'),skill('smithing'),item('COPPER_INGOT')]},
+ woodcutting:{first:item('GREENWOOD_LOG'),practice:skill('woodcutting'),links:[skill('woodcutting'),skill('cooking'),skill('smithing')]},
+ fishing:{first:item('MEADOW_PERCH'),practice:skill('fishing'),links:[skill('fishing'),skill('cooking'),item('COOKED_MEADOW_PERCH')]},
+ herbalism:{first:skill('herbalism'),practice:skill('herbalism'),links:[skill('herbalism'),skill('alchemy')]},
+ exploration:{first:{kind:'companion'},practice:skill('exploration'),links:[{kind:'companion'},skill('exploration')]},
+ smithing:{first:item('COPPER_INGOT'),practice:skill('smithing'),links:[skill('mining'),skill('woodcutting'),skill('smithing')]},
+ cooking:{first:item('MEADOW_PERCH'),practice:item('COOKED_MEADOW_PERCH'),links:[skill('fishing'),skill('woodcutting'),skill('cooking')]},
+ tailoring:{first:item('EQ2_MOSS_CLOTH'),practice:skill('tailoring'),links:[item('EQ2_MOSS_CLOTH'),skill('tailoring')]},
+ alchemy:{first:skill('herbalism'),practice:skill('alchemy'),links:[skill('herbalism'),skill('alchemy')]},
+ faith:{first:item('HOLY_WATER'),practice:skill('faith'),links:[item('HOLY_WATER'),skill('faith')]},
+ enchanting:{first:item('TEMPERING_DUST'),practice:skill('enchanting'),links:[item('TEMPERING_DUST'),skill('enchanting')]},
+};
+function LessonArtwork({art,companionId,size=30}:{art:LessonArt;companionId?:string;size?:number}){
+ if(art.kind==='item')return <ItemArtwork itemId={art.id} size={size}/>;
+ if(art.kind==='skill')return <ActivityArtwork id={art.id} size={size}/>;
+ const source=companionId?companionArtSource(companionId):undefined;
+ return source?<Image accessible={false} source={source} resizeMode="contain" style={{width:size,height:size}}/>:<ActivityArtwork id="exploration" size={size}/>;
+}
 
 const groupLabel={gather:'Gather & explore',create:'Make & prepare',specialize:'Deeper skills'};
 
@@ -41,6 +68,8 @@ export function JournalSkillPathsPanel({state,onNavigate}:{state:GameState;onNav
   </View>
   {rows.map(row=>{
    const lesson=row.lesson,open=expanded===lesson.skillId;
+   const art=lessonArt[lesson.skillId]??{first:skill(lesson.skillId),practice:skill(lesson.skillId),links:[skill(lesson.skillId)]};
+   const companionId=state.account.starterCombatCompanionId??undefined;
    const stateLabel=row.status==='complete'?p('Practiced'):row.status==='practice'?p('Keep training'):row.status==='begin'?p('Ready to try'):p('Coming later');
    return <View key={lesson.skillId} style={[styles.lesson,row.status==='preview'&&styles.preview]}>
     <Pressable accessibilityRole="button" accessibilityLabel={p(lesson.title)+', '+stateLabel+', '+p('level')+' '+row.level} accessibilityState={{expanded:open}} onPress={()=>setExpanded(current=>current===lesson.skillId?null:lesson.skillId)} style={({pressed})=>[styles.lessonButton,pressed&&styles.pressed]}>
@@ -55,15 +84,15 @@ export function JournalSkillPathsPanel({state,onNavigate}:{state:GameState;onNav
     </Pressable>
     {open?<View style={styles.details}>
      {row.status==='preview'?<Text style={styles.lockHint}>{p(lesson.unlockHint??'Continue the story to introduce this skill.')}{' '}{p('')}</Text>:null}
-     <View style={styles.step}>
-      <Text style={[styles.stepTitle,{color:row.starterComplete?C.good:C.text}]}>{row.starterComplete?'✓ ':''}{p('1 · First steps — level 2')}</Text>
-      <Text style={styles.stepCopy}>{p(lesson.introduction)}</Text>
+     {([{art:art.first,done:row.starterComplete,title:'1 · First steps — level 2',copy:lesson.introduction},{art:art.practice,done:row.practiceComplete,title:'2 · Practice — level 5',copy:lesson.practice}]).map(step=><View key={step.title} style={styles.step}>
+      <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.stepArt}><LessonArtwork art={step.art} companionId={companionId}/></View>
+      <View style={styles.stepBody}><Text style={[styles.stepTitle,{color:step.done?C.good:C.text}]}>{step.done?'✓ ':''}{p(step.title)}</Text><Text style={styles.stepCopy}>{p(step.copy)}</Text></View>
+     </View>)}
+     <View style={styles.connectionBox}>
+      <View style={styles.connectionHeading}><Text style={[styles.connection,styles.fill]}>{p('How it connects')}</Text>
+      <View style={styles.connectionArt} accessible={false} importantForAccessibility="no-hide-descendants">{art.links.map((link,index)=><View key={index} style={styles.linkArt}><LessonArtwork art={link} companionId={companionId} size={24}/></View>)}</View></View>
+      <Text style={styles.stepCopy}>{p(lesson.connection)}</Text>
      </View>
-     <View style={styles.step}>
-      <Text style={[styles.stepTitle,{color:row.practiceComplete?C.good:C.text}]}>{row.practiceComplete?'✓ ':''}{p('2 · Practice — level 5')}</Text>
-      <Text style={styles.stepCopy}>{p(lesson.practice)}</Text>
-     </View>
-     <Text style={styles.connection}>{p('How it connects')} · {p(lesson.connection)}</Text>
      {row.introduced?<GameButton compact title={p('Open')+' '+p(lesson.skillId.charAt(0).toUpperCase()+lesson.skillId.slice(1))} tone="secondary" onPress={()=>openSkill(row)}/>:null}
     </View>:null}
    </View>;
@@ -90,9 +119,15 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  progress:{height:4,borderRadius:4,overflow:'hidden',backgroundColor:C.line,marginTop:6},
  progressFill:{height:'100%',borderRadius:4},
  chevron:{fontSize:22,fontWeight:'800',color:gameplayAccentV2(C,'quests'),minWidth:20,textAlign:'center'},
- details:{padding:10,paddingTop:2,gap:10,borderTopWidth:1,borderTopColor:C.line},
+ details:{padding:9,gap:7,borderTopWidth:1,borderTopColor:C.line},
  lockHint:{fontSize:12,lineHeight:17,color:C.muted},
- step:{gap:4},
+ step:{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:4},
+ stepArt:{width:34,alignItems:'center',justifyContent:'center'},
+ stepBody:{flex:1,minWidth:0,gap:2},
+ connectionBox:{gap:4,paddingTop:6,borderTopWidth:1,borderTopColor:C.line},
+ connectionHeading:{flexDirection:'row',alignItems:'center',gap:6},
+ connectionArt:{flexDirection:'row',alignItems:'center',gap:6},
+ linkArt:{width:30,height:30,alignItems:'center',justifyContent:'center'},
  stepTitle:{fontSize:12,fontWeight:'800',color:C.text},
  stepCopy:{fontSize:12,lineHeight:17,color:C.muted},
  connection:{fontSize:12,lineHeight:17,fontWeight:'700',color:gameplayAccentV2(C,'quests')},

@@ -50,12 +50,16 @@ export function startAlchemyBatch(state:GameState,recipeId:string,batches:number
 }
 
 /** Starts as many brews as resources, Gold and the active AFK window allow. */
-export function startAlchemyUntilLimited(state:GameState,recipeId:string,nowMs:number,afkCapSeconds:number):GameState{
+export function alchemyRunCapacity(state:GameState,recipeId:string,afkCapSeconds:number){
  const status=alchemyAvailability(state,recipeId,1);
+ const cycleSeconds=status.ready&&status.recipe?professionActionPace(state,status.recipe,'batch').cycleSeconds:0;
+ const timeBatches=cycleSeconds>0&&Number.isFinite(afkCapSeconds)?Math.max(0,Math.floor(Math.max(0,afkCapSeconds)/cycleSeconds)):0;
+ return {...status,timeBatches,availableBatches:status.ready?Math.min(status.maxBatches,timeBatches):0};
+}
+export function startAlchemyUntilLimited(state:GameState,recipeId:string,nowMs:number,afkCapSeconds:number):GameState{
+ const status=alchemyRunCapacity(state,recipeId,afkCapSeconds);
  if(!status.ready)throw new Error(status.reason);
- const pace=professionActionPace(state,status.recipe!,'batch');
- const timeBatches=Math.floor(afkCapSeconds/pace.cycleSeconds);
- const batches=Math.min(status.maxBatches,timeBatches,MAX_ALCHEMY_BATCHES);
+ const batches=status.availableBatches;
  if(batches<1)throw new Error('Not enough AFK time for one brewing cycle.');
  return startAlchemyBatch(state,status.recipe!.id,batches,nowMs);
 }

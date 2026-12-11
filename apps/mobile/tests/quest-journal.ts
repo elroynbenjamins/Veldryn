@@ -1,6 +1,9 @@
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../src/core/progression';
 import {createCharacter,newGame,claimQuest,refreshQuests} from '../src/core/game';
 import {journalEntries,questDestination} from '../src/core/quest-journal';
+import {regionTravelLockReason} from '../src/core/world-navigation';
+import {WORLD_ZONES} from '../src/content/world-map';
+import {restoreCharacterWorldProgress,snapshotCharacterWorldProgress} from '../src/core/character-world-progress';
 import {QUESTS,QUEST_ACTS} from '../src/content/quests';
 import {STORY_DISCOVERIES,recoveredStoryDiscoveries,storyActProgress,storyDiscoveryText} from '../src/core/story-chronicle';
 import {itemDef} from '../src/content/items';
@@ -8,6 +11,7 @@ import {JOURNAL_TITLES_V42} from '../src/core/adventurers-journal-v42';
 import {migrateRetiredStoryRewards} from '../src/core/retired-story-rewards';
 import {JOURNAL_SKILL_LESSONS,journalSkillLessonProgress,journalSkillLessonSummary} from '../src/core/journal-skill-lessons';
 import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../src/content/equipment-recipes-v33';
+import {firstSessionTutorialStep,replayFirstSessionTutorialStep} from '../src/core/first-session-tutorial';
 import {questPresentationMeta,questPresentationTier} from '../src/core/quest-presentation';
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 const state=createCharacter(newGame(1000),'IRONWARDEN');
@@ -19,6 +23,12 @@ ok(journalEntries(state,'all',' ferrymen ').length===1,'Search includes authored
 ok(journalEntries(state,'claimed','').length===0,'Empty completed filter');
 ok(questDestination(QUESTS[0]).zoneId==='GREENFIELDS','Rat quest navigates to region');
 ok(questDestination(QUESTS[2]).tab==='World'&&questDestination(QUESTS[2]).zoneId==='IRONWOOD','Hound trail teaches travel to Ironwood before exploration');
+const migratedJournal={...state,account:{...state.account,longTermAccountScopeId:'journal-test',explorationProgress:{version:1 as const,accountId:'journal-test',xp:0,retainedSlots:1}}};
+const migratedTrail=journalEntries(migratedJournal,'all','').find(r=>r.def.id==='QST_003')!.def;
+ok(migratedTrail.story.includes('idle companion')&&!migratedTrail.story.includes('free local guide'),'Migrated Journal teaches companion-only Exploration');
+ok(questDestination(migratedTrail,true).skillId==='exploration','Migrated Journal opens Exploration rather than demanding character travel');
+const foreignJournal={...migratedJournal,account:{...migratedJournal.account,longTermAccountScopeId:'foreign'}};
+ok(journalEntries(foreignJournal,'all','').find(r=>r.def.id==='QST_003')!.def.story===QUESTS[2].story,'A foreign migration marker cannot switch Journal mode');
 ok(questDestination(QUESTS[3]).tab==='Inventory','Equip quest destination');
 ok(questDestination(QUESTS[6]).tab==='Skills','Gatherable item destination');
 ok(questDestination(QUESTS[13]).zoneId==='KINGS_ROAD','Boss destination');
@@ -114,3 +124,29 @@ ok(recoveredStoryDiscoveries(finished,'en').length===6,'Completed accounts retro
 
 
 console.log('PASS: quest story acts, filters, search, destinations, claim advancement and finished campaign');
+
+// Starter discovery uses the same quest ID/reward and never implies Ironwood access.
+const firstScout=refreshQuests({...migratedJournal,quests:migratedJournal.quests.map(q=>q.questId==='QST_001'||q.questId==='QST_002'?{...q,status:'claimed' as const}:q.questId==='QST_003'?{...q,status:'locked' as const,progress:0}:q),exploredRouteIds:[]});
+ok(firstScout.quests.find(q=>q.questId==='QST_003')?.status==='active','Migrated tutorial starts after first two claims without a combat level gate');
+const settledScout=refreshQuests({...firstScout,exploredRouteIds:['SCOUT_GREENFIELDS']});
+ok(settledScout.quests.find(q=>q.questId==='QST_003')?.status==='complete','First settled Greenfields report completes story');
+ok(!settledScout.exploredRouteIds?.includes('SCOUT_IRONWOOD'),'Tutorial completion does not map Ironwood');
+const claimedScout=claimQuest(settledScout,'QST_003');
+ok(refreshQuests(claimedScout).quests.find(q=>q.questId==='QST_003')?.status==='claimed','Previously claimed starter reward stays claimed');
+
+// Account collection or another character's discovery must not satisfy this character's tutorial.
+const otherScout=refreshQuests({...firstScout,account:{...firstScout.account,explorationProgress:{version:1,accountId:'journal-test',xp:1000,retainedSlots:1}},exploredRouteIds:[]});
+ok(otherScout.quests.find(q=>q.questId==='QST_003')?.status==='active','Account XP alone cannot complete a character objective');
+ok(refreshQuests({...firstScout,exploredRouteIds:['SCOUT_IRONWOOD']}).quests.find(q=>q.questId==='QST_003')?.status==='complete','Existing Ironwood discovery remains valid');
+let duplicateRejected=false;try{claimQuest(claimedScout,'QST_003')}catch{duplicateRejected=true}ok(duplicateRejected,'Starter quest cannot be claimed twice');
+
+ok(firstSessionTutorialStep(firstScout,['ironwood_prepare','ironwood_travel','ironwood_scout','ironwood_scout_collect'])?.id==='scouting2_open','Legacy acknowledgements cannot hide the new tutorial');
+ok(replayFirstSessionTutorialStep(firstScout,['scouting2_open'])?.id==='scouting2_open','The current tutorial can be replayed after dismissal');
+ok(firstSessionTutorialStep(settledScout)?.id==='claim_qst003','Report settlement shows a separate quest claim');
+ok(firstSessionTutorialStep(claimedScout)?.questId==='QST_004','Next quest is independently introduced');
+
+const veteranLevel={...claimedScout,character:{...claimedScout.character!,level:60}};
+const mines=WORLD_ZONES.find(z=>z.id==='OLD_MINES')!;
+ok(!!regionTravelLockReason(veteranLevel,mines)?.includes('scouting'),'Finishing onboarding does not grant Old Mines travel');
+const restoredScout=restoreCharacterWorldProgress({character:claimedScout.character!,inventory:claimedScout.inventory,overflow:claimedScout.overflow,activity:claimedScout.activity,skills:claimedScout.skills,quests:claimedScout.quests,currentRegionId:claimedScout.currentRegionId,...snapshotCharacterWorldProgress(claimedScout)});
+ok(restoredScout.exploredRouteIds?.includes('SCOUT_GREENFIELDS')===true&&!restoredScout.exploredRouteIds?.includes('SCOUT_IRONWOOD'),'Character restoration cannot infer Ironwood from new tutorial claim');

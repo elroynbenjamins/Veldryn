@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {simulateCombat} from './engine';
+import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from './engine';
 import {combatantFromVerifiedSnapshot,type VerifiedCombatSnapshot} from './snapshot-adapter';
 import type {AbilityDefinition,CombatantDefinition,CombatResult,DamageType} from './types';
 import {SUNSCAR_BOSSES_V20,SUNSCAR_ENEMIES_V20,type SunscarBossV20,type SunscarEnemyV20,type SunscarZoneId} from '../content/sunscar-region-v20';
@@ -246,7 +246,10 @@ function validateReservedSkillPolicy(reservation:RegionalCombatReservationV1,enc
 }
 function engineResult(reservation:RegionalCombatReservationV1,encounter:RegionalCombatCatalogEntryV1,seed:string,skills?:RegionalReservedSkillPortV1):RegionalCombatStoredResultV1{
   const enemy=buildRegionalCombatEnemyV1(encounter);
-  const combat=skills?skills.simulate(reservation,encounter,seed):simulateCombat({seed,players:[structuredClone(reservation.player)],enemies:[enemy],maxDurationMs:180000});
+  const input={seed,players:[structuredClone(reservation.player)],enemies:[enemy],maxDurationMs:180000};
+  const version=(reservation.player as CombatantDefinition&{regionalSkillTreeVersion?:string}).regionalSkillTreeVersion;
+  if(version!==undefined&&(version!=='regional-skills-v2-20261210'||!reservation.player.combatV2))throw Error('invalid_regional_skill_tree_receipt');
+  const combat=version?simulateCombatWithServerAuthoritiesV2(input,{aiPolicy:'tactical'}):simulateCombat(input);
   return {
     receiptId:reservation.receiptId,victory:combat.victory,reason:combat.reason,durationMs:combat.durationMs,eventDigest:resultDigest(combat),
     damageDone:Number(combat.players[0].damageDone.toFixed(2)),healingDone:Number(combat.players[0].healingDone.toFixed(2)),

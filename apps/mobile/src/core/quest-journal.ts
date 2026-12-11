@@ -1,4 +1,5 @@
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from './exploration-scouting-cutover-ui-review';
+import {accountExplorationProgress} from './account-exploration-progress';
 import {QUESTS,QuestDef} from '../content/quests';
 import {MONSTERS} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
@@ -18,7 +19,7 @@ export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2
   if((def.kind==='kills'||def.kind==='boss')&&monster)return {tab:'World',zoneId:WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id,label:`Visit ${monster.zone}`,hint:`${monster.name} · character level ${monster.unlockLevel}. Collect hunt rewards on Home to update kill objectives.`};
   if(def.kind==='exploration'){
     const route=EXPLORATION_ROUTES.find(row=>row.id===def.targetId),zone=WORLD_ZONES.find(row=>row.id===route?.zoneId);
-    if(scoutingEnabled)return {tab:'Skills',skillId:'exploration',mode:'gathering',label:'Open Exploration',hint:'Map the required route in Exploration with the free guide or an idle companion. Collect the report; personal travel and combat access remain separate.'};
+    if(scoutingEnabled)return {tab:'Skills',skillId:'exploration',mode:'gathering',label:'Open Exploration',hint:'Map the required route in Exploration with an idle companion. Collect the report; personal travel and combat access remain separate.'};
     return {tab:'World',zoneId:route?.zoneId,label:`Travel to ${zone?.name??'the scouting region'}`,hint:`Travel to ${zone?.name??'the scouting region'} first. Then open Skills → Exploration and scout ${route?.name??'the route'} to discover the encounter.`};
   }
   if(def.kind==='equip')return {tab:'Inventory',label:'Open equipment',hint:'Equip gear from Inventory. Items in Bank must be withdrawn first.'};
@@ -33,14 +34,15 @@ export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2
 /** Presentation only: keep canonical quest identity, reward and unlock gates. */
 export function scoutingJournalCopy(def:QuestDef,enabled:boolean=SCOUTING_2_UI_CUTOVER_RELEASED):QuestDef{
  if(!enabled||def.kind!=='exploration')return def;
+ if(def.id==='QST_003')return {...def,targetId:'SCOUT_GREENFIELDS',requiredCharacterLevel:undefined,description:'Send a companion to Greenfields and collect their first exploration report.',story:'An idle companion can discover new routes and encounters while you hunt, gather or craft. Collect the first report to complete this quest. Silverbrook and Ironwood are later discoveries, with separate access requirements.'};
  const route=EXPLORATION_ROUTES.find(r=>r.id===def.targetId);
- return {...def,description:'Map '+(route?.name??'the required route')+' in Exploration and collect the report.',story:'Send a free local guide or an idle companion to explore. Practice mapped routes to meet the next Exploration level requirement. Collect the report; travel and combat access still have separate requirements.'};
+ return {...def,description:'Map '+(route?.name??'the required route')+' in Exploration and collect the report.',story:'Send an idle companion to explore. Practice mapped routes to meet the next Exploration level requirement. Collect the report; travel and combat access still have separate requirements.'};
 }
 export function journalEntries(state:GameState,filter:JournalFilter,query:string){
   const search=query.trim().toLowerCase();
   const hasCurrent=state.quests.some(quest=>quest.status==='active'||quest.status==='complete'),nextLocked=state.quests.find(quest=>quest.status==='locked')?.questId;
   return QUESTS.flatMap((original,index)=>{
-    const def=scoutingJournalCopy(original);
+    const def=scoutingJournalCopy(original,SCOUTING_2_UI_CUTOVER_RELEASED||!!accountExplorationProgress(state));
     const quest=state.quests.find(item=>item.questId===def.id);
     if(!quest)return [];
     const matches=filter==='boss'?def.kind==='boss':filter==='all'||(filter==='current'?quest.status==='active'||quest.status==='complete'||(!hasCurrent&&quest.questId===nextLocked):quest.status===filter);

@@ -1,3 +1,5 @@
+import {STANDARD_REWORK_REPLACEMENTS} from '../core/profile-standard-replacement-catalogue';
+import {standardReworkSceneReview} from './profile-standard-replacement-frames';
 import type {ImageSourcePropType} from 'react-native';
 import {STANDARD_SET_SCENES} from '../core/profile-standard-scenes';
 
@@ -11,10 +13,15 @@ export type StandardSceneArt=DeliveredArt&{id:string;name:string};
  *  ['cosmetic:tideborne:scene',{thumb:require('../../assets/profile-backgrounds/scene_tideborne.webp'),
  *   wide:require('../../assets/card-backgrounds/scene_tideborne_wide_v2.webp'),square:require('../../assets/card-backgrounds/scene_tideborne_square_v2.webp')}],
  * An unregistered scene stays out of every wardrobe and preview list. */
-const DELIVERED_ART=new Map<string,DeliveredArt>([
-]);
+const thumbs:Record<string,ImageSourcePropType>={
+ 'nightreaver':require('../../assets/profile-backgrounds/bg_nightreaver.webp'),
+ 'amethyst-sanctum':require('../../assets/profile-backgrounds/bg_amethyst_sanctum.webp'),
+ 'sunforged-crown':require('../../assets/profile-backgrounds/bg_sunforged_crown.webp'),
+};
+const DELIVERED_ART=new Map<string,DeliveredArt>([]);
+for(const row of STANDARD_REWORK_REPLACEMENTS){const scene=standardReworkSceneReview(row.borderId);if(row.ready&&scene?.fullResolution)DELIVERED_ART.set(row.sceneId,{thumb:thumbs[row.setKey],...scene.sources});}
 
-export const STANDARD_SCENE_ART:readonly StandardSceneArt[]=STANDARD_SET_SCENES.flatMap(row=>{
+export const STANDARD_SCENE_ART:readonly StandardSceneArt[]=[...STANDARD_SET_SCENES,...STANDARD_REWORK_REPLACEMENTS].flatMap(row=>{
  const art=DELIVERED_ART.get(row.sceneId);
  return art?[{id:row.sceneId,name:row.sceneName,...art}]:[];
 });

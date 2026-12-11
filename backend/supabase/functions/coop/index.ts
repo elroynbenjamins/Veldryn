@@ -594,16 +594,16 @@ var regional = (id, name, rarity, role2, unlockRequirements, identity, region, m
 };
 var REGIONAL_COMPANIONS = [
   regional("UNIT_013", "Dune Stalker", "rare", "damage", [req("monster_mastery", "Reach Sunscar Scorpion Mastery 20", "SUNSCAR_SCORPION", 20)], "Assassin / poison pressure", SUNSCAR, "AMBERGLASS", "damage"),
-  regional("UNIT_014", "Oasis Djinnling", "elite", "support", [req("achievement", "Complete 4 Sunscar Sanctuary assignments", "COMPANION_MISSIONS:REG_SUNSCAR", 4)], "Support / resource utility", SUNSCAR, "ASTRAL_SCRIPT", "resource_restore"),
-  regional("UNIT_015", "Solar Scarab", "elite", "tank", [req("achievement", "Earn S grade on 2 Sunscar Sanctuary assignments", "COMPANION_S_GRADE:REG_SUNSCAR", 2)], "Guardian / reflect timing", SUNSCAR, "SUNSTONE_ORE", "damage_reduction"),
+  regional("UNIT_014", "Oasis Djinnling", "elite", "support", [req("achievement", "Complete 4 Sunscar scouting assignments", "COMPANION_MISSIONS:REG_SUNSCAR", 4)], "Support / resource utility", SUNSCAR, "ASTRAL_SCRIPT", "resource_restore"),
+  regional("UNIT_015", "Solar Scarab", "elite", "tank", [{ ...req("monster_mastery", "Reach Sandplate Juggernaut Mastery 20 or earn S grade on 2 Sunscar scouting assignments", "SANDPLATE_JUGGERNAUT", 20), alternativeScouting: { target: "COMPANION_S_GRADE:REG_SUNSCAR", amount: 2 } }], "Guardian / reflect timing", SUNSCAR, "SUNSTONE_ORE", "damage_reduction"),
   regional("UNIT_016", "Tyrant's Heir", "prestige", "tank", [req("event_challenge", "Defeat the Tyrant's Heir companion challenge", "CHALLENGE_TYRANTS_HEIR", 1)], "Champion / defensive sidegrade", SUNSCAR, "ASTRAL_SCRIPT", "shield"),
   regional("UNIT_017", "Rime Wolf Pup", "rare", "damage", [req("monster_mastery", "Reach Frostwolf Mastery 20", "FROSTWOLF", 20)], "Striker / chill setup", FROST, "RIMEGLASS", "damage"),
   regional("UNIT_018", "Bell Sprite", "elite", "support", [req("meta", "Raise Rime Wolf Pup to Bond 5", "COMPANION_BOND:UNIT_017", 5)], "Support / cooldown rhythm", FROST, "CHOIR_BLOOM", "cooldown_reduction"),
-  regional("UNIT_019", "Choir Golem", "elite", "tank", [req("achievement", "Complete 5 Frostmarch Sanctuary assignments", "COMPANION_MISSIONS:REG_FROSTMARCH", 5)], "Guardian / armour break", FROST, "FROSTIRON", "damage_reduction"),
+  regional("UNIT_019", "Choir Golem", "elite", "tank", [req("achievement", "Complete 5 Frostmarch scouting assignments", "COMPANION_MISSIONS:REG_FROSTMARCH", 5)], "Guardian / armour break", FROST, "FROSTIRON", "damage_reduction"),
   regional("UNIT_020", "Wyrm Echo", "prestige", "damage", [req("event_challenge", "Defeat the Wyrm Echo companion challenge", "CHALLENGE_WYRM_ECHO", 1)], "Champion / telegraph reward", FROST, "RIMEGLASS", "damage"),
   regional("UNIT_021", "Obsidian Drakelet", "rare", "damage", [req("monster_mastery", "Reach Blackglass Mireling Mastery 20", "BLACKGLASS_MIRELING", 20)], "Hunter / armour pierce", ASH, "BANNER_ASH", "armor_pierce"),
   regional("UNIT_022", "Forge Custodian", "elite", "tank", [req("meta", "Raise Obsidian Drakelet to Bond 6", "COMPANION_BOND:UNIT_021", 6)], "Guardian / barrier", ASH, "BANNER_ASH", "shield"),
-  regional("UNIT_023", "Primal Spark", "elite", "damage", [req("achievement", "Earn S grade on 2 Ashlands Sanctuary assignments", "COMPANION_S_GRADE:REG_ASHLANDS", 2)], "Artillery / chain hits", ASH, "BANNER_ASH", "chain_damage"),
+  regional("UNIT_023", "Primal Spark", "elite", "damage", [{ ...req("monster_mastery", "Reach Cinder Titan Mastery 20 or earn S grade on 2 Ashlands scouting assignments", "CINDER_TITAN", 20), alternativeScouting: { target: "COMPANION_S_GRADE:REG_ASHLANDS", amount: 2 } }], "Artillery / chain hits", ASH, "BANNER_ASH", "chain_damage"),
   regional("UNIT_024", "Regent Shade", "prestige", "support", [req("event_challenge", "Defeat the Regent Shade companion challenge", "CHALLENGE_REGENT_SHADE", 1)], "Champion / tactical utility", ASH, "BANNER_ASH", "utility")
 ];
 var ALL_COMBAT_COMPANIONS = [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS, ...EVENT_COMPANIONS];
@@ -42776,6 +42776,7 @@ var TOOL_RECIPES = GATHERING_TOOLS.map((entry2) => ({
   requiredKnowledgeId: entry2.blueprint?.knowledgeId,
   knowledgeItemId: entry2.blueprint?.itemId
 }));
+var gatheringToolDef = (id) => id ? GATHERING_TOOLS.find((entry2) => entry2.id === id) : void 0;
 
 // ../apps/mobile/src/content/equipment-v2-launch-preview.generated.ts
 var LAUNCH_PIECES_V2 = [
@@ -43594,6 +43595,45 @@ var EQUIPMENT_ITEMS_V33 = equipment_catalog_t1_t9_v33_default.pieces.map((piece)
   };
 });
 
+// ../apps/mobile/src/content/equipment-v2-ids.ts
+function eq2RuntimeSetId(tier, catalogueSetId) {
+  return "T" + tier + "_" + catalogueSetId.toUpperCase();
+}
+function eq2BlueprintKnowledgeId(blueprintId) {
+  return "KNOW_" + blueprintId.toUpperCase();
+}
+function isEq2LivePiece(piece) {
+  return !!piece.setId || piece.slot === "weapon" || piece.slot === "offhand";
+}
+function isEq2RareSet(catalogueSetId) {
+  return !!catalogueSetId && /^eq2_t[1-4]_(citadel|breakerforge|rootshield)$/.test(catalogueSetId);
+}
+var EQ2_RARE_SET_STAT_MULTIPLIER = 1.06;
+var EQ2_RARE_SET_BONUS_MULTIPLIER = 1.5;
+var EQ2_RARE_SET_COST_MULTIPLIER = 1.5;
+var EQ2_RARE_SET_MATERIAL = {
+  1: { itemId: "TEMPERING_DUST", quantity: 1 },
+  2: { itemId: "RUNEBOUND_CORE", quantity: 1 },
+  3: { itemId: "SCORPION_VENOM", quantity: 2 },
+  4: { itemId: "GLASSBOUND_CORE", quantity: 2 }
+};
+function eq2RareSetRecipe(tier, recipe2) {
+  const rare = EQ2_RARE_SET_MATERIAL[tier];
+  if (!rare) return recipe2;
+  return {
+    ...recipe2,
+    gold: Math.round(recipe2.gold * EQ2_RARE_SET_COST_MULTIPLIER),
+    xp: Math.round(recipe2.xp * EQ2_RARE_SET_COST_MULTIPLIER),
+    inputs: [...recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * EQ2_RARE_SET_COST_MULTIPLIER) })), { ...rare }]
+  };
+}
+var EQ2_TIER_INPUT_SCALE = { 5: 1.9 };
+function eq2TierScaledRecipe(tier, recipe2) {
+  const scale = EQ2_TIER_INPUT_SCALE[tier];
+  if (!scale || scale === 1) return recipe2;
+  return { ...recipe2, inputs: recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * scale) })) };
+}
+
 // ../apps/mobile/src/core/equipment-crafting-v2-foundation.ts
 var EQUIPMENT_V2_HP_PER_BUDGET_POINT = 4;
 var EQUIPMENT_V2_TIER_BUDGET_FACTOR = 1.08;
@@ -43625,6 +43665,80 @@ function equipmentV2QualityMultiplier(quality) {
   if (!Number.isInteger(quality) || quality < 0 || quality > 100) throw new Error("Quality must be an integer 0..100");
   return 0.75 + quality * 5e-3;
 }
+function equipmentV2StatBudget(stats6) {
+  return stats6.attack + stats6.defense + stats6.hp / EQUIPMENT_V2_HP_PER_BUDGET_POINT;
+}
+
+// ../apps/mobile/src/content/equipment-v2-shared-offhand-contract.ts
+var EQ2_SHARED_OFFHAND_TIERS = [1, 2, 3, 4, 5];
+var classes = ["IRONWARDEN", "BASTION", "DREADGUARD", "WAYFINDER", "RAVAGER", "HEXWEAVER", "KNIFE_DANCER", "DAWNKEEPER", "STONECALLER"];
+var EQ2_SHARED_OFFHAND_ARCHETYPES = [
+  { key: "WAR_CHARM", name: "War Charm", classes, profile: "attack_health", profession: "tailoring", preferredStat: "haste" },
+  { key: "SMALL_SHIELD", name: "Small Shield", classes: ["IRONWARDEN", "BASTION"], profile: "defense_health", profession: "smithing", preferredStat: "ward" },
+  { key: "SMALL_DAGGER", name: "Small Dagger", classes: ["DREADGUARD", "RAVAGER"], profile: "attack_defense", profession: "smithing", preferredStat: "penetration" },
+  { key: "QUIVER", name: "Quiver", classes: ["WAYFINDER"], profile: "attack", profession: "tailoring", preferredStat: "accuracy" },
+  { key: "THROWING_KNIVES", name: "Throwing Knives", classes: ["KNIFE_DANCER"], profile: "attack", profession: "smithing", preferredStat: "critRate" },
+  { key: "ARCANE_FOCUS", name: "Arcane Focus", classes: ["HEXWEAVER", "STONECALLER"], profile: "attack", profession: "tailoring", preferredStat: "abilityDamage" },
+  { key: "SACRED_RELIC", name: "Sacred Relic", classes: ["DAWNKEEPER"], profile: "defense_health", profession: "tailoring", preferredStat: "abilityDamage" }
+];
+var regions = ["Fieldborn", "Ironwood", "Sunscar", "Glassbound", "Frostmarch"];
+var EQ2_SHARED_OFFHAND_CANDIDATES = EQ2_SHARED_OFFHAND_TIERS.flatMap((tier) => EQ2_SHARED_OFFHAND_ARCHETYPES.map((a) => ({
+  ...a,
+  tier,
+  id: "EQ2_OFFHAND_T" + tier + "_" + a.key,
+  name: regions[tier - 1] + " " + a.name,
+  slot: "offhand",
+  artwork: "EQ2_OFFHAND_T" + tier + "_" + a.key + ".webp",
+  handsRequired: 0,
+  setId: null,
+  releaseApproved: false
+})));
+function sharedOffhandBudget(tier) {
+  return EQUIPMENT_V2_T1_SLOT_BUDGET.offhand * tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR;
+}
+function sharedOffhandBaseStats(tier, profile, quality = 50, rarityMultiplier = 1) {
+  if (!EQ2_SHARED_OFFHAND_TIERS.includes(tier) || !Number.isFinite(rarityMultiplier) || rarityMultiplier < 1 || rarityMultiplier > 3) throw new Error("invalid_offhand_stat_parameters");
+  const budget = sharedOffhandBudget(tier) * equipmentV2QualityMultiplier(quality) * rarityMultiplier;
+  const [attack, defense, health] = profile === "attack" ? [1, 0, 0] : profile === "attack_defense" ? [0.6, 0.4, 0] : profile === "attack_health" ? [0.6, 0, 0.4] : profile === "defense_health" ? [0, 2 / 3, 1 / 3] : profile === "health" ? [0, 0, 1] : [0, 1, 0];
+  return { attack: budget * attack, defense: budget * defense, hp: budget * health * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
+}
+function sharedOffhandWeaponBudget(tier) {
+  return EQUIPMENT_V2_T1_SLOT_BUDGET.weapon * tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR;
+}
+function sharedOffhandCutoverWeaponStats(tier, profile, sourcePremium = 1) {
+  if (!EQ2_SHARED_OFFHAND_TIERS.includes(tier) || !Number.isFinite(sourcePremium) || sourcePremium < 1) throw new Error("invalid_weapon_cutover_parameters");
+  const budget = sharedOffhandWeaponBudget(tier) * sourcePremium;
+  const [attack, defense, health] = profile === "attack" ? [1, 0, 0] : profile === "attack_defense" ? [0.6, 0.4, 0] : profile === "attack_health" ? [0.6, 0, 0.4] : profile === "defense_health" ? [0, 2 / 3, 1 / 3] : profile === "health" ? [0, 0, 1] : [0, 1, 0];
+  return { attack: Math.round(budget * attack), defense: Math.round(budget * defense), hp: Math.round(budget * health * EQUIPMENT_V2_HP_PER_BUDGET_POINT) };
+}
+var sharedOffhandById = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
+function sharedOffhandCandidateById(id) {
+  return id ? sharedOffhandById.get(id) : void 0;
+}
+
+// ../apps/mobile/src/content/equipment-v2-shared-offhand-recipes.ts
+var rows = new Map(LAUNCH_PIECES_V2.map((row) => [row[0], row]));
+var EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES = EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => {
+  const templateId = "EQ2_OFFHAND_T" + p.tier + "_" + (p.profession === "smithing" ? "IRONWARDEN" : "HEXWEAVER");
+  const source = rows.get(templateId), template = source?.[10];
+  if (!source || !template || source[9] == null || template[1] !== p.profession || template[6] !== null) throw new Error("shared_offhand_recipe_template_missing:" + p.id);
+  const bow = p.key === "QUIVER" ? rows.get("EQ2_WEAPON_T" + p.tier + "_WAYFINDER")?.[10] : null;
+  if (p.key === "QUIVER" && !bow) throw new Error("shared_offhand_quiver_template_missing:" + p.id);
+  const inputs = bow ? bow[7].map(([id, q2]) => [id, Math.max(1, Math.ceil(q2 * 0.8))]) : template[7];
+  const recipe2 = ["CRAFT_" + p.id, p.profession, template[2], template[3], template[4], template[5], null, inputs];
+  const scaled = eq2TierScaledRecipe(p.tier, { inputs: inputs.map(([itemId, quantity]) => ({ itemId, quantity })) });
+  const base = sharedOffhandBaseStats(p.tier, p.profile);
+  return {
+    ...p,
+    classRestrictions: p.classes,
+    wearLevel: source[9],
+    baseStats: { attack: Math.round(base.attack), defense: Math.round(base.defense), hp: Math.round(base.hp) },
+    recipe: recipe2,
+    effectiveInputs: scaled.inputs,
+    sourceTemplateId: templateId,
+    materialTemplateId: bow ? "EQ2_WEAPON_T" + p.tier + "_WAYFINDER" : templateId
+  };
+});
 
 // ../apps/mobile/src/content/equipment-v2-catalog.ts
 var EQUIPMENT_V2_SETS = [
@@ -44234,143 +44348,23 @@ var ALT_WEAPON_PIECES_V2 = LAUNCH_PIECES_V2.flatMap((row) => {
     altRecipe
   ]];
 });
-var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2];
+var SHARED_OFFHAND_PIECES_V2 = EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES.map((p) => [
+  p.id,
+  p.name,
+  p.tier,
+  "offhand",
+  "all",
+  null,
+  null,
+  null,
+  p.tier === 5 ? "craft_candidate" : "t1_t4_craft_review",
+  p.wearLevel,
+  p.recipe,
+  p.classRestrictions
+]);
+var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2, ...SHARED_OFFHAND_PIECES_V2];
 
-// ../apps/mobile/src/content/equipment-v2-ids.ts
-function eq2RuntimeSetId(tier, catalogueSetId) {
-  return "T" + tier + "_" + catalogueSetId.toUpperCase();
-}
-function eq2BlueprintKnowledgeId(blueprintId) {
-  return "KNOW_" + blueprintId.toUpperCase();
-}
-function isEq2LivePiece(piece) {
-  return !!piece.setId || piece.slot === "weapon" || piece.slot === "offhand";
-}
-function isEq2RareSet(catalogueSetId) {
-  return !!catalogueSetId && /^eq2_t[1-4]_(citadel|breakerforge|rootshield)$/.test(catalogueSetId);
-}
-var EQ2_RARE_SET_STAT_MULTIPLIER = 1.06;
-var EQ2_RARE_SET_BONUS_MULTIPLIER = 1.5;
-var EQ2_RARE_SET_COST_MULTIPLIER = 1.5;
-var EQ2_RARE_SET_MATERIAL = {
-  1: { itemId: "TEMPERING_DUST", quantity: 1 },
-  2: { itemId: "RUNEBOUND_CORE", quantity: 1 },
-  3: { itemId: "SCORPION_VENOM", quantity: 2 },
-  4: { itemId: "GLASSBOUND_CORE", quantity: 2 }
-};
-function eq2RareSetRecipe(tier, recipe2) {
-  const rare = EQ2_RARE_SET_MATERIAL[tier];
-  if (!rare) return recipe2;
-  return {
-    ...recipe2,
-    gold: Math.round(recipe2.gold * EQ2_RARE_SET_COST_MULTIPLIER),
-    xp: Math.round(recipe2.xp * EQ2_RARE_SET_COST_MULTIPLIER),
-    inputs: [...recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * EQ2_RARE_SET_COST_MULTIPLIER) })), { ...rare }]
-  };
-}
-var EQ2_TIER_INPUT_SCALE = { 5: 1.9 };
-function eq2TierScaledRecipe(tier, recipe2) {
-  const scale = EQ2_TIER_INPUT_SCALE[tier];
-  if (!scale || scale === 1) return recipe2;
-  return { ...recipe2, inputs: recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * scale) })) };
-}
-
-// ../apps/mobile/src/content/equipment-v2-sets.ts
-var AFFIX_LABEL = {
-  armor: "Armor",
-  maxHp: "Max HP",
-  ward: "Ward",
-  critRate: "Crit Rate",
-  critDamage: "Crit Damage",
-  penetration: "Penetration",
-  accuracy: "Accuracy",
-  power: "Ability Power",
-  abilityDamage: "Ability Power",
-  healingPower: "Ability Power",
-  potency: "Ability Power",
-  haste: "Speed",
-  evasion: "Speed",
-  tenacity: "Armor"
-};
-var RETIRED = { power: "Ability Power", potency: "Ability Power", haste: "Speed", evasion: "Speed", tenacity: "Armor" };
-var simplifyStats = (text4) => text4.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi, (_m, pre, stat) => pre + RETIRED[stat.toLowerCase()]);
-var ROLE_STATS = {
-  tank: ["Armor", "Max HP", "Ward"],
-  damage: ["Accuracy", "Ability Power", "Crit Damage"],
-  support: ["Ability Power", "Max HP", "Speed"],
-  all: ["Max HP", "Armor", "Ability Power"]
-};
-var TIER_PERCENT = [0, 1, 1.5, 2.5, 4, 6];
-var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5 };
-var pct = (n) => Math.max(0.5, Math.round(n * 10) / 10);
-var text = (percent, stat) => `+${pct(percent * (STAT_WEIGHT[stat] ?? 1))}% ${stat}`;
-var classIdByName3 = {
-  Ironwarden: "IRONWARDEN",
-  Bastion: "BASTION",
-  Dreadguard: "DREADGUARD",
-  Dawnkeeper: "DAWNKEEPER",
-  Wayfinder: "WAYFINDER",
-  Ravager: "RAVAGER",
-  Hexweaver: "HEXWEAVER",
-  "Knife Dancer": "KNIFE_DANCER",
-  Stonecaller: "STONECALLER"
-};
-var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
-var canon = (label) => RETIRED[label.toLowerCase()] ?? Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
-var HISTORICAL_T5 = /* @__PURE__ */ new Map();
-for (const set of equipment_catalog_t1_t9_v33_default.sets.filter((s2) => s2.Tier === "T5")) {
-  const classId = classIdByName3[String(set.Class)];
-  if (!classId) continue;
-  const six = STAT_RE.exec(String(set["6pc Bonus v33"]));
-  const list = HISTORICAL_T5.get(classId) ?? [];
-  list.push({ two: String(set["2pc Bonus v33"]), four: String(set["4pc Bonus v33"]), six: six ? `+${six[1]}% ${canon(six[2])}` : "" });
-  HISTORICAL_T5.set(classId, list);
-}
-var ROLE_RANK = { tank: 0, support: 0, damage: 1, all: 0 };
-function thresholds(count) {
-  const steps = [2, 4, 6].filter((n) => n <= count);
-  if (count > 2 && !steps.includes(count) && count < 6) steps.push(count);
-  return steps;
-}
-function authoredTiers(setId, itemIds2) {
-  const authored = EQUIPMENT_V2_SETS.find((s2) => s2.id === setId);
-  if (!authored || !authored.bonuses.length || authored.pieces.length !== itemIds2.length || !authored.pieces.every((p) => itemIds2.includes(p.id))) return null;
-  return [...authored.bonuses].sort((a, b) => a.pieces - b.pieces).map((b) => ({ pieces: b.pieces, text: `+${b.percent}% ${AFFIX_LABEL[b.affix] ?? "Max HP"}` }));
-}
-function historicalTiers(classId, role2, count) {
-  if (!classId) return null;
-  const list = HISTORICAL_T5.get(classId);
-  const row = list?.[Math.min(list.length - 1, ROLE_RANK[role2])];
-  if (!row || !STAT_RE.test(row.two)) return null;
-  const texts = [row.two, row.four, row.six || row.four];
-  return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
-}
-function generatedTiers(tier, role2, count, rare = false) {
-  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats6 = ROLE_STATS[role2];
-  return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats6[Math.min(i, 2)]) }));
-}
-var grouped = /* @__PURE__ */ new Map();
-for (const [id, name, tier, , role2, classRestriction, setId, setName] of LAUNCH_PIECES_V2) {
-  if (!setId) continue;
-  const row = grouped.get(setId) ?? { name: setName ?? name, tier, role: role2, ...classRestriction ? { classId: classRestriction } : {}, itemIds: [] };
-  row.itemIds.push(id);
-  grouped.set(setId, row);
-}
-var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
-  id: eq2RuntimeSetId(row.tier, catalogueSetId),
-  catalogueSetId,
-  name: row.name,
-  tier: row.tier,
-  role: row.role,
-  ...row.classId ? { classId: row.classId } : {},
-  itemIds: row.itemIds,
-  region: row.name.split(" ")[0],
-  // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
-  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
-}));
-var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
-
-// ../apps/mobile/src/core/workshop-v2.ts
+// ../apps/mobile/src/core/equipment-v2-base-stats.ts
 var ROLE_PROFILE_ORDER = {
   tank: ["defense_health", "defense", "health", "attack_defense"],
   damage: ["attack", "attack_health", "attack_defense"],
@@ -44399,11 +44393,15 @@ var catalogueWeaponHands = new Map([
   ]))
 ]);
 function workshopProfileV2(piece) {
+  const shared = sharedOffhandCandidateById(piece.id);
+  if (shared) return shared.profile;
   const allowed2 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = catalogueProfiles.get(piece.id);
   if (known3 && allowed2.includes(known3)) return known3;
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed2.includes(p)) ?? allowed2[0];
 }
 function workshopStatsV2(piece, quality) {
+  const shared = sharedOffhandCandidateById(piece.id);
+  if (shared) return sharedOffhandBaseStats(shared.tier, shared.profile, quality);
   const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) : void 0;
   const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
   const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * handBudget;
@@ -44413,7 +44411,7 @@ function workshopStatsV2(piece, quality) {
 
 // ../apps/mobile/src/content/equipment-v2-items.ts
 var round = (n) => Math.round(n);
-var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id, name, tier, slot, role2, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role: role2, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 })).filter(isEq2LivePiece);
+var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id, name, tier, slot, role2, classRestriction, setId, setName, acquisition, wearLevel, recipe2, classRestrictions]) => ({ id, name, tier, slot, role: role2, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2, classRestrictions })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
   const stats6 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
   return {
@@ -44431,6 +44429,7 @@ var EQ2_GEAR_ITEMS = pieces.map((p) => {
     requiredLevel: p.wearLevel,
     equipmentTier: p.tier,
     ...p.classRestriction ? { classRestriction: p.classRestriction } : {},
+    ...p.classRestrictions ? { classRestrictions: p.classRestrictions } : {},
     ...p.setId ? { equipmentSetId: eq2RuntimeSetId(p.tier, p.setId) } : {}
   };
 });
@@ -45198,6 +45197,41 @@ function companionCombatContribution(state) {
 }
 var COMBAT_COMPANION_IDS = COMBAT_COMPANIONS.map((entry2) => entry2.id);
 
+// ../apps/mobile/src/core/equipment-class-compatibility.ts
+function equipmentClassCompatible(item, classId) {
+  if (item.classRestriction && item.classRestriction !== classId) return false;
+  return item.classRestrictions == null || classId !== void 0 && item.classRestrictions.some((allowed2) => allowed2 === classId);
+}
+
+// ../apps/mobile/src/core/account-exploration-progress.ts
+init_progression();
+function normalizeAccountExplorationProgress(value) {
+  if (!value || typeof value !== "object") return;
+  const v = value;
+  if (v.version !== 1 || typeof v.accountId !== "string" || !v.accountId || v.accountId.length > 128 || typeof v.xp !== "number" || !Number.isSafeInteger(v.xp) || v.xp < 0 || typeof v.retainedSlots !== "number" || !Number.isInteger(v.retainedSlots) || v.retainedSlots < 1 || v.retainedSlots > 5) return;
+  return { version: 1, accountId: v.accountId, xp: v.xp, retainedSlots: v.retainedSlots };
+}
+function accountExplorationProgress(state) {
+  const p = normalizeAccountExplorationProgress(state.account.explorationProgress);
+  return p && state.account.longTermAccountScopeId === p.accountId ? p : void 0;
+}
+function explorationSkillView(state) {
+  const p = accountExplorationProgress(state);
+  return p ? { skillId: "exploration", xp: p.xp, level: levelFromXp(p.xp) } : state.skills.find((s2) => s2.skillId === "exploration") ?? { skillId: "exploration", xp: 0, level: 1 };
+}
+function gatheringActivityKind(kind) {
+  return kind === "mining" || kind === "woodcutting" || kind === "fishing" || kind === "herbalism";
+}
+function normalizeExplorationGatheringLevel(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100 ? value : void 0;
+}
+function explorationGatheringLevel(state) {
+  if (accountExplorationProgress(state) && gatheringActivityKind(state.activity?.kind)) {
+    return normalizeExplorationGatheringLevel(state.activity?.explorationGatheringLevel) ?? normalizeExplorationGatheringLevel(state.skills.find((s2) => s2.skillId === "exploration")?.level) ?? 1;
+  }
+  return explorationSkillView(state).level;
+}
+
 // ../apps/mobile/src/core/equipment-vendor-value.ts
 var forgeGoldCostByItemId = new Map(V33_EQUIPMENT_RECIPES.map((recipe2) => [recipe2.output.itemId, recipe2.gold]));
 
@@ -45286,7 +45320,7 @@ var RECIPES = [
     inputs: [{ itemId: "COPPER_ORE", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
     output: { itemId: "FROSTFALL_CHRISTMAS_LIGHTS_2026", quantity: 5 }
   },
-  ...NOVICE_RECIPES,
+  // Legacy novice recipes are historical definitions only; Equipment 2.0 is the starter acquisition path.
   // Keep the full catalog authoritative for crafting, progression, and save
   // compatibility. Presentation layers apply their release gate separately.
   ...V33_EQUIPMENT_RECIPES,
@@ -45360,6 +45394,52 @@ function treeSpeedDeltaV2(existing, increment) {
   if (!Number.isFinite(existing) || !Number.isFinite(increment)) throw Error("invalid_tree_speed");
   const f = (v) => clamp2(Math.min(v, 0.2) + Math.max(0, v - 0.2) * 0.5, 0, 0.5);
   return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
+}
+
+// ../apps/mobile/src/core/class-resource-policy-v2.ts
+var RESOURCE_BY_CLASS_V2 = {
+  IRONWARDEN: "guard",
+  BASTION: "barrier",
+  DREADGUARD: "dread",
+  WAYFINDER: "focus",
+  RAVAGER: "fury",
+  HEXWEAVER: "threads",
+  KNIFE_DANCER: "rhythm",
+  DAWNKEEPER: "radiance",
+  STONECALLER: "resonance"
+};
+
+// ../apps/mobile/src/core/compact-skill-runtime-v2.ts
+var VERSION = "compact-direct-skills-v2-20261210";
+var channels = /* @__PURE__ */ new Set(["physical", "fire", "ice", "shadow", "arcane", "nature"]);
+var validTiming = (duration, tick) => typeof duration === "number" && Number.isSafeInteger(duration) && duration >= 500 && duration <= 6e4 && typeof tick === "number" && Number.isSafeInteger(tick) && tick >= 500 && tick <= duration && Math.floor(duration / tick) <= 60;
+var validSpend = (s2) => s2 === void 0 || !!s2 && (s2.spend === "all" || Number.isSafeInteger(s2.spend) && s2.spend >= 1 && s2.spend <= 5) && Number.isFinite(s2.bonusPerStack) && s2.bonusPerStack >= 0 && s2.bonusPerStack <= 0.12;
+var safeId = (v) => typeof v === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(v) && !["constructor", "prototype", "__proto__"].includes(v);
+function assertCompactSkillsV2(profile, classId) {
+  if (!profile || profile.version !== VERSION || profile.classId !== classId || !Array.isArray(profile.direct) || profile.direct.length > 3 || !Array.isArray(profile.selectedIds) || profile.selectedIds.length > 3 || new Set(profile.selectedIds).size !== profile.selectedIds.length || !profile.selectedIds.every(safeId) || !Array.isArray(profile.unresolved) || profile.unresolved.length > 32 || !profile.unresolved.every((x) => typeof x === "string" && x.length <= 160)) throw Error("invalid_compact_skill_profile");
+  if (profile.resource !== void 0 && profile.resource !== RESOURCE_BY_CLASS_V2[profile.classId]) throw Error("invalid_compact_resource");
+  if (profile.statBonus !== void 0) {
+    const b = profile.statBonus;
+    const bounded = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
+    if (!bounded(b.hp, -0.100001, 0.150001) || !bounded(b.attack, -0.100001, 0.150001) || !bounded(b.defense, -0.100001, 0.200001) || !bounded(b.healing, -0.100001, 0.150001) || !bounded(b.accuracy, -200 / 1400, 200 / 1400) || !bounded(b.speed, -0.5, 0.5) || !bounded(b.critChance, -0.75, 0.75) || !bounded(b.critMultiplier, -2, 2)) throw Error("invalid_compact_stat_bonus");
+  }
+  if (new Set(profile.direct.map((x) => x.id)).size !== profile.direct.length) throw Error("invalid_compact_skill_profile");
+  for (const s2 of profile.direct) {
+    if (!safeId(s2.id) || !profile.selectedIds.includes(s2.id) || typeof s2.name !== "string" || s2.name.length > 100 || !Number.isSafeInteger(s2.cooldownMs) || s2.cooldownMs < 1200 || s2.cooldownMs > 6e4 || !Number.isFinite(s2.priority) || !Array.isArray(s2.damage) || !s2.damage.length && !s2.dots?.length && !s2.modifiers?.length && !s2.interrupt || s2.damage.length > 8 || s2.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel))) throw Error("invalid_compact_skill_profile");
+    if (!validSpend(s2.resourceSpend) || s2.resourceSpend && !profile.resource || s2.taunt !== void 0 && s2.taunt !== true) throw Error("invalid_compact_resource_spend");
+    if (s2.interrupt !== void 0 && s2.interrupt !== true || s2.interruptOnly !== void 0 && (s2.interruptOnly !== true || s2.interrupt !== true)) throw Error("invalid_compact_interrupt");
+    if (s2.modifiers !== void 0 && (!Array.isArray(s2.modifiers) || s2.modifiers.length > 8 || s2.modifiers.some((e) => !["self", "enemy"].includes(e.subject) || !["damage_done", "damage_taken"].includes(e.tag) || !Number.isFinite(e.value) || Math.abs(e.value) > 0.5 || !Number.isSafeInteger(e.durationMs) || e.durationMs < 500 || e.durationMs > 6e4))) throw Error("invalid_compact_modifier");
+    if (s2.dots !== void 0 && (!Array.isArray(s2.dots) || s2.dots.length > 8 || s2.dots.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel) || !validTiming(e.durationMs, e.tickMs)))) throw Error("invalid_compact_dot");
+  }
+  if (profile.timedSupport !== void 0 && profile.timedSupport !== true) throw Error("invalid_compact_support_profile");
+  if (profile.support !== void 0) {
+    if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s2) => s2.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
+    for (const s2 of profile.support) {
+      if (!validSpend(s2.resourceSpend) || s2.resourceSpend && !profile.resource) throw Error("invalid_compact_resource_spend");
+      if (!safeId(s2.id) || !profile.selectedIds.includes(s2.id) || typeof s2.name !== "string" || s2.name.length > 100 || !Number.isSafeInteger(s2.cooldownMs) || s2.cooldownMs < 1200 || s2.cooldownMs > 6e4 || !Number.isFinite(s2.priority) || !["always", "below50", "below80", "threatened"].includes(s2.condition) || !Array.isArray(s2.effects) || !s2.effects.length || s2.effects.length > 8 || s2.effects.some((e) => !["heal", "shield", "hot"].includes(e.kind) || e.kind === "hot" && (!profile.timedSupport || !validTiming(e.durationMs, e.tickMs)) || !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || e.belowHpPct !== void 0 && (!Number.isFinite(e.belowHpPct) || e.belowHpPct < 0 || e.belowHpPct > 0.75) || e.bonus !== void 0 && (!Number.isFinite(e.bonus) || e.bonus < 0 || e.bonus > 0.4))) throw Error("invalid_compact_support_profile");
+    }
+  }
+  return profile;
 }
 
 // ../apps/mobile/src/content/frostfall-christmas-sale.ts
@@ -46572,8 +46652,8 @@ function setOne(state, sourceId, tag, value, expiresAt, now) {
   state.modifiers.push({ sourceId, tag, value, expiresAt, createdAt: now, kind: "gem" });
 }
 function addStack(state, sourceId, tag, value, expiresAt, now, max) {
-  const rows2 = active(state, tag, now, sourceId);
-  if (rows2.length >= max) return false;
+  const rows3 = active(state, tag, now, sourceId);
+  if (rows3.length >= max) return false;
   state.modifiers.push({ sourceId, tag, value, expiresAt, createdAt: now, kind: "gem" });
   return true;
 }
@@ -46685,8 +46765,8 @@ function gemOnAbilityUsedV1(now, actor, ability3) {
     const same = last?.tag === "gem:flow_last:" + ability3.id;
     actor.modifiers = actor.modifiers.filter((row) => !row.tag.startsWith("gem:flow_last:"));
     actor.modifiers.push({ sourceId: actor.definition.id, tag: "gem:flow_last:" + ability3.id, value: 1, expiresAt: FOREVER, createdAt: now, kind: "gem" });
-    const cap = flow.resonance >= 2 ? 4 : 3, rows2 = active(actor, "gem:flow", now, actor.definition.id);
-    if (!same && rows2.length < cap) actor.modifiers.push({ sourceId: actor.definition.id, tag: "gem:flow", value: 1, expiresAt: now + 6e3, createdAt: now, kind: "gem" });
+    const cap = flow.resonance >= 2 ? 4 : 3, rows3 = active(actor, "gem:flow", now, actor.definition.id);
+    if (!same && rows3.length < cap) actor.modifiers.push({ sourceId: actor.definition.id, tag: "gem:flow", value: 1, expiresAt: now + 6e3, createdAt: now, kind: "gem" });
     const refreshed = active(actor, "gem:flow", now, actor.definition.id).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
     for (let i = 0; i < refreshed.length; i++) refreshed[i].expiresAt = now + 6e3 + (flow.resonance >= 3 ? i * 2e3 : 0);
   }
@@ -46708,16 +46788,16 @@ function gemOnDirectHitV1(now, source, target2, abilityId, crit) {
   if (momentum && !has(source, "gem:momentum_cd", now, source.definition.id)) {
     const cap = momentum.resonance >= 2 ? 6 : 5;
     addStack(source, source.definition.id, "gem:momentum", 1, now + 4e3, now, cap);
-    const rows2 = active(source, "gem:momentum", now, source.definition.id).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
-    for (let i = 0; i < rows2.length; i++) rows2[i].expiresAt = now + 4e3 + (momentum.resonance >= 3 ? i * 2e3 : 0);
+    const rows3 = active(source, "gem:momentum", now, source.definition.id).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+    for (let i = 0; i < rows3.length; i++) rows3[i].expiresAt = now + 4e3 + (momentum.resonance >= 3 ? i * 2e3 : 0);
     setOne(source, source.definition.id, "gem:momentum_cd", 1, now + 500, now);
   }
   const surge = gem(source, "effect_critical_surge");
   if (surge && crit && !has(source, "gem:critical_surge_cd", now, source.definition.id)) {
-    const cap = surge.resonance >= 2 ? 4 : 3, rows2 = active(source, "gem:critical_surge", now, source.definition.id);
-    if (rows2.length < cap) addStack(source, source.definition.id, "gem:critical_surge", 1, now + 5e3, now, cap);
+    const cap = surge.resonance >= 2 ? 4 : 3, rows3 = active(source, "gem:critical_surge", now, source.definition.id);
+    if (rows3.length < cap) addStack(source, source.definition.id, "gem:critical_surge", 1, now + 5e3, now, cap);
     else if (surge.resonance >= 3) {
-      rows2.sort((a, b) => a.expiresAt - b.expiresAt)[0].expiresAt = now + 5e3;
+      rows3.sort((a, b) => a.expiresAt - b.expiresAt)[0].expiresAt = now + 5e3;
     }
     setOne(source, source.definition.id, "gem:critical_surge_cd", 1, now + 750, now);
   }
@@ -46913,8 +46993,8 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
   };
-  const emitPrivateStack = (now, actor, abilityId, rows2) => {
-    for (const row of rows2) events.push({
+  const emitPrivateStack = (now, actor, abilityId, rows3) => {
+    for (const row of rows3) events.push({
       atMs: now,
       type: "gem_state",
       actorId: actor.definition.id,
@@ -46971,8 +47051,8 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   };
   const privateGemHaste = (now, actor, abilityId) => {
     if (!privateDamageGem) return 0;
-    const rows2 = privateDamageGem.haste(now, actor);
-    for (const row of rows2) events.push({
+    const rows3 = privateDamageGem.haste(now, actor);
+    for (const row of rows3) events.push({
       atMs: now,
       type: "gem_state",
       actorId: actor.definition.id,
@@ -46980,7 +47060,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       amount: row.fraction,
       detail: "private_qa_haste_gem:" + row.familyId
     });
-    return rows2.reduce((n, r) => n + r.fraction, 0);
+    return rows3.reduce((n, r) => n + r.fraction, 0);
   };
   const spend = (actor, ability3, now) => {
     const queued = consumeQueuedCombatBonusV2(actor, ability3);
@@ -47008,7 +47088,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const phasesByBoss = new Map(bosses.map((boss4) => [boss4, [...boss4.definition.phases ?? []].sort((a, b) => b.hpPct - a.hpPct)]));
   let lastGemStateKey = "[]";
   const visibleGemStates = (now) => {
-    const rows2 = [];
+    const rows3 = [];
     for (const state of all) {
       const grouped2 = /* @__PURE__ */ new Map();
       for (const modifier2 of state.modifiers) {
@@ -47017,9 +47097,9 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         expiries.push(modifier2.expiresAt);
         grouped2.set(modifier2.tag, expiries);
       }
-      for (const [tag, expiries] of grouped2) rows2.push({ targetId: state.definition.id, tag, expiriesAtMs: expiries.sort((a, b) => a - b) });
+      for (const [tag, expiries] of grouped2) rows3.push({ targetId: state.definition.id, tag, expiriesAtMs: expiries.sort((a, b) => a - b) });
     }
-    return rows2.sort((a, b) => a.targetId.localeCompare(b.targetId) || a.tag.localeCompare(b.tag));
+    return rows3.sort((a, b) => a.targetId.localeCompare(b.targetId) || a.tag.localeCompare(b.tag));
   };
   const emitGemState = (now) => {
     const gemStates = visibleGemStates(now), key = JSON.stringify(gemStates);
@@ -49065,9 +49145,9 @@ function validateCorePetCatalog(catalog2 = CORE_PET_COLLECTIBLES) {
     if (row.kind !== "pet" || row.collectionGroup !== "core" || row.ownedBps !== 50 || row.activeBps !== CORE_PET_ACTIVE_BPS[rarity]) throw new Error(`Invalid core pet ${row.id}.`);
   }
   for (const region of ["Asterfall", "Sunscar", "Frostmarch", "Ashlands"]) {
-    const rows2 = catalog2.filter((row) => row.region === region);
+    const rows3 = catalog2.filter((row) => row.region === region);
     const expectedCounts = region === "Asterfall" ? { Normal: 12, Rare: 3, Epic: 2, Mythic: 1 } : { Normal: 2, Rare: 3, Epic: 2, Mythic: 1 };
-    for (const [rarity, count] of Object.entries(expectedCounts)) if (rows2.filter((row) => row.rarity === rarity).length !== count) throw new Error(`${region} must contain ${count} ${rarity} pets.`);
+    for (const [rarity, count] of Object.entries(expectedCounts)) if (rows3.filter((row) => row.rarity === rarity).length !== count) throw new Error(`${region} must contain ${count} ${rarity} pets.`);
   }
 }
 validateCorePetCatalog();
@@ -49316,11 +49396,11 @@ function collectibleCatalogForState(state, nowMs = Date.now()) {
 var ids = (state, kind) => kind === "pet" ? state.account.unlockedCosmeticPetIds ?? [] : kind === "background" ? state.account.unlockedProfileBackgroundIds ?? [] : state.account.unlockedProfileBorderIds ?? [];
 var selected = (state, kind) => kind === "pet" ? state.character?.selectedCosmeticPetId : kind === "background" ? state.character?.profileBackgroundId : state.character?.profileBorderId;
 function collectionBonusBreakdown(state, catalog2 = collectibleCatalogForState(state)) {
-  const rows2 = /* @__PURE__ */ new Map();
+  const rows3 = /* @__PURE__ */ new Map();
   for (const row of catalog2) {
     const owned = ids(state, row.kind).includes(row.id), active3 = selected(state, row.kind) === row.id;
     if (!owned) continue;
-    const bucket = rows2.get(row.target) ?? { owned: /* @__PURE__ */ new Set(), active: /* @__PURE__ */ new Set(), ownedRaw: 0, activeRaw: 0 };
+    const bucket = rows3.get(row.target) ?? { owned: /* @__PURE__ */ new Set(), active: /* @__PURE__ */ new Set(), ownedRaw: 0, activeRaw: 0 };
     if (!bucket.owned.has(row.bonusFamilyId)) {
       bucket.owned.add(row.bonusFamilyId);
       bucket.ownedRaw += row.ownedBps;
@@ -49329,9 +49409,9 @@ function collectionBonusBreakdown(state, catalog2 = collectibleCatalogForState(s
       bucket.active.add(row.bonusFamilyId);
       bucket.activeRaw += row.activeBps;
     }
-    rows2.set(row.target, bucket);
+    rows3.set(row.target, bucket);
   }
-  return [...rows2].map(([target2, row]) => {
+  return [...rows3].map(([target2, row]) => {
     const cap = target2 === "hp" || target2 === "attack" || target2 === "defense" ? 500 : 800;
     const ownedApplied = Math.min(cap, row.ownedRaw), activeApplied = Math.min(cap, row.activeRaw), total = Math.min(target2 === "hp" || target2 === "attack" || target2 === "defense" ? 1e3 : 1500, ownedApplied + activeApplied);
     return { target: target2, ownedRawBps: row.ownedRaw, ownedAppliedBps: ownedApplied, activeRawBps: row.activeRaw, activeAppliedBps: activeApplied, appliedBps: total, suppressedBps: row.ownedRaw + row.activeRaw - total };
@@ -49539,7 +49619,7 @@ function characterPermanentMultipliers(state, nowMs = Date.now()) {
   let result = { ...BASE };
   const c = state.character;
   if (!c) return result;
-  const explorationLevel = state.skills.find((skill2) => skill2.skillId === "exploration")?.level ?? 1;
+  const explorationLevel = explorationGatheringLevel(state);
   result = merge(result, { ...BASE, gatheringSpeedMultiplier: 1 + explorationGatheringSpeedBonus(explorationLevel) });
   for (const blessing of selectedFaithBlessings(state)) {
     if (blessing.family === "attack") result = merge(result, { ...BASE, attackMultiplier: 1 + blessing.bonus, combatPowerMultiplier: 1 + blessing.bonus });
@@ -49698,13 +49778,57 @@ var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FRO
 init_progression();
 init_meal_buffs();
 
-// ../apps/mobile/src/core/game.ts
+// ../apps/mobile/src/core/class-skills.ts
 init_meal_buffs();
+init_progression();
+var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
+function normalizeClassSkills(id, raw2) {
+  const rows3 = Array.isArray(raw2) ? raw2 : [];
+  return classSkillsFor(id).map((d) => {
+    const entry2 = rows3.find((r) => r?.skillId === d.id);
+    const xp = typeof entry2?.xp === "number" && Number.isFinite(entry2.xp) ? Math.max(0, Math.min(MAX_CLASS_SKILL_XP, Math.floor(entry2.xp))) : 0;
+    return { skillId: d.id, xp, level: classCombatSkillLevelFromXp(xp) };
+  });
+}
+var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
+function characterClassEffects(c) {
+  const [a, b] = characterClassSkills(c).map((s2) => (s2.level - 1) / 99);
+  const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
+  switch (c.classId) {
+    case "IRONWARDEN":
+      return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
+    case "BASTION":
+      return { ...base, defense: 1 + 0.1 * a, ward: 0.06 * b };
+    case "DREADGUARD":
+      return { ...base, attack: 1 + 0.07 * a, ward: 0.05 * b };
+    case "DAWNKEEPER":
+      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.1 * a, hp: 1 + 0.06 * b, ward: 0.04 * b };
+    case "WAYFINDER":
+      return { ...base, attack: 1 + 0.07 * a, accuracy: 0.04 * b, haste: 0.02 * b };
+    case "RAVAGER":
+      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, penetration: 0.05 * b };
+    case "HEXWEAVER":
+      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, potency: 0.05 * b };
+    case "KNIFE_DANCER":
+      return { ...base, attack: 1 + 0.03 * a, haste: 0.04 * a, accuracy: 0.03 * b, evasion: 0.06 * b };
+    case "STONECALLER":
+      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.08 * a, defense: 1 + 0.08 * b, ward: 0.03 * b };
+  }
+  return base;
+}
+
+// ../apps/mobile/src/core/account-roster.ts
+init_progression();
+
+// ../apps/mobile/src/core/offline-cap.ts
+var BASE_OFFLINE_CAP_HOURS = 8;
+var OFFLINE_CAP_SECONDS = BASE_OFFLINE_CAP_HOURS * 60 * 60;
 
 // ../apps/mobile/src/core/food-queue.ts
 var foodIds = new Set(ITEMS.filter((item) => item.type === "food" && (item.heal ?? 0) > 0).map((item) => item.id));
 
 // ../apps/mobile/src/core/game.ts
+init_meal_buffs();
 init_progression();
 
 // ../apps/mobile/src/core/identity-names.ts
@@ -49753,8 +49877,20 @@ var QUICK_NAV_DESTINATIONS = [
 var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party", "Activity"];
 var allowed = new Set(QUICK_NAV_DESTINATIONS);
 
-// ../apps/mobile/src/core/account-roster.ts
-init_progression();
+// ../apps/mobile/src/core/equipment-pouch.ts
+var EQUIPMENT_POUCH_BASE_CAPACITY = 30;
+var EQUIPMENT_POUCH_UPGRADES = [
+  { capacity: 40, cost: 1e4, level: 10 },
+  { capacity: 50, cost: 3e4, level: 20 },
+  { capacity: 60, cost: 8e4, level: 35 },
+  { capacity: 75, cost: 2e5, level: 50 },
+  { capacity: 100, cost: 5e5, level: 70 }
+];
+function equipmentPouchForCharacter(character) {
+  const raw2 = character?.equipmentPouch;
+  const capacity = raw2 && [EQUIPMENT_POUCH_BASE_CAPACITY, ...EQUIPMENT_POUCH_UPGRADES.map((row) => row.capacity)].includes(raw2.capacity) ? raw2.capacity : EQUIPMENT_POUCH_BASE_CAPACITY;
+  return { capacity, stacks: Array.isArray(raw2?.stacks) ? raw2.stacks.map((row) => ({ ...row })) : [] };
+}
 
 // ../apps/mobile/src/core/crafted-gear-rarity.ts
 var CRAFTED_MYTHIC_CHANCE = 1e-3;
@@ -49974,6 +50110,11 @@ function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROL
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
 var EQUIPMENT_BONUS_ROLL_VERSION = 7;
+var SHARED_OFFHAND_BONUS_ROLL_VERSION = 8;
+var sharedCandidates = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
+function equipmentBonusMintVersion(itemId) {
+  return sharedCandidates.has(itemId) ? SHARED_OFFHAND_BONUS_ROLL_VERSION : EQUIPMENT_BONUS_ROLL_VERSION;
+}
 var HIGH_RARITIES2 = ["epic", "legendary", "mythic"];
 var LEGACY_ROLE_POOL2 = {
   Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
@@ -50010,13 +50151,22 @@ var ELIGIBLE_SLOTS = /* @__PURE__ */ new Set(["helmet", "chest", "gloves", "legs
 function bandForTier(tier) {
   return tier >= 9 ? 9 : tier >= 7 ? 7 : tier >= 5 ? 5 : tier >= 3 ? 3 : tier === 2 ? 2 : void 0;
 }
-function equipmentBonusConfig(itemId, rarity, version = EQUIPMENT_BONUS_ROLL_VERSION) {
+function sharedOffhandBonusConfig(itemId, rarity) {
+  const piece = sharedCandidates.get(itemId);
+  if (!piece) return void 0;
+  const preferred = piece.preferredStat;
+  const pool2 = [.../* @__PURE__ */ new Set([preferred, ...ABILITY_POWER_BONUS_STATS.filter((stat) => stat !== "evasion" && stat !== "healingPower")])];
+  return { tier: piece.tier, role: void 0, slot: "offhand", count: piece.tier >= 5 || HIGH_RARITIES2.includes(rarity) ? 2 : 1, pool: pool2, preferred };
+}
+function equipmentBonusConfig(itemId, rarity, version = equipmentBonusMintVersion(itemId)) {
   let item;
   try {
     item = itemDef(itemId);
   } catch {
     return void 0;
   }
+  if (version === 8) return item.type === "gear" && item.slot === "offhand" ? sharedOffhandBonusConfig(itemId, rarity) : void 0;
+  if (sharedCandidates.has(itemId)) return void 0;
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role2 = CLASSES.find((c) => c.id === item.classRestriction)?.role;
   if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 || version !== 6 && version !== 7 && !role2) return void 0;
@@ -50025,6 +50175,17 @@ function equipmentBonusConfig(itemId, rarity, version = EQUIPMENT_BONUS_ROLL_VER
   return { tier, role: role2, slot: item.slot, count, pool: pool2 };
 }
 function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
+  if (version === 8) {
+    if (slot !== "offhand" || !Number.isInteger(tier) || tier < 1 || tier > 5 || stat === "evasion" || stat === "healingPower") return void 0;
+    if (stat !== "ward" && stat !== "penetration") return equipmentBonusRange(tier, stat, slot, rarity, 7);
+    const band2 = tier <= 2 ? 2 : tier <= 4 ? 3 : 5;
+    const baseline = WEAPON_BONUS_BPS_BY_BAND[band2][stat];
+    const raw2 = tier === 1 ? [Math.max(10, Math.round(baseline[0] / 20) * 10), Math.max(Math.max(10, Math.round(baseline[0] / 20) * 10) + 10, Math.round(baseline[1] / 20) * 10)] : baseline;
+    const base2 = rarityAdjustedBonusRange(raw2, "uncommon");
+    const min2 = Math.max(STEP_BPS3, Math.ceil(base2[0] * 0.8 / STEP_BPS3) * STEP_BPS3);
+    const max2 = Math.max(min2 + STEP_BPS3, Math.floor(base2[1] * 0.8 / STEP_BPS3) * STEP_BPS3);
+    return rarityAdjustedBonusRange([min2, max2], rarity);
+  }
   const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
   if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
   if (tier === 1 && version !== 5 && version !== 6 && version !== 7) return void 0;
@@ -50040,9 +50201,10 @@ function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQ
   return version === 1 ? [min, max] : rarityAdjustedBonusRange([min, max], rarity);
 }
 function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
+  if (version === 8 && raw2[0]?.stat !== sharedOffhandBonusConfig(itemId, rarity)?.preferred) return void 0;
   const seen = /* @__PURE__ */ new Set(), result = [];
   for (const entry2 of raw2) {
     if (!entry2 || typeof entry2 !== "object") return void 0;
@@ -50094,7 +50256,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 ? row.equipmentBonusRollVersion : void 0,
         acquireSource: "craft",
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
@@ -50117,6 +50279,44 @@ function bestCraftedInstanceForItem(state, itemId, ownerCharacterId = state.char
 function effectiveOwnedGearRarity(state, itemId, ownerCharacterId = state.character?.id) {
   return bestCraftedInstanceForItem(state, itemId, ownerCharacterId)?.rarity ?? itemRarity(itemDef(itemId));
 }
+
+// ../apps/mobile/src/core/gathering-tool-rolls.ts
+var GATHERING_TOOL_SPEED_RANGE_BPS = [200, 800];
+var GATHERING_TOOL_RARITY_RANGE_BPS = [200, 500];
+var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
+  1: [200, 400],
+  2: [300, 500],
+  3: [400, 600],
+  4: [500, 800],
+  5: [600, 900]
+};
+function gatheringToolBonusRange(itemId, stat) {
+  if (stat === "speed") return GATHERING_TOOL_SPEED_RANGE_BPS;
+  if (stat === "rarity") return GATHERING_TOOL_RARITY_RANGE_BPS;
+  const tier = gatheringToolDef(itemId)?.tier;
+  return tier ? GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier] : void 0;
+}
+var GATHERING_TOOL_BASE_RARITY = {
+  common: 0.95,
+  uncommon: 1,
+  rare: 1.02,
+  epic: 1.04,
+  legendary: 1.06,
+  mythic: 1.08
+};
+function validateGatheringToolRoll(raw2, itemId) {
+  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return void 0;
+  const row = raw2, bonus = row.bonus;
+  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !(row.rarity in GATHERING_TOOL_BASE_RARITY) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
+  const range = gatheringToolBonusRange(itemId, bonus.stat);
+  if (!range) return void 0;
+  const [min, max] = range;
+  if (bonus.basisPoints < min || bonus.basisPoints > max || bonus.basisPoints % 10 !== 0) return void 0;
+  return row;
+}
+
+// ../apps/mobile/src/core/daily-supplies.ts
+var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
 
 // ../apps/mobile/src/core/gem-progression-v1.ts
 init_progression();
@@ -50163,6 +50363,145 @@ function equippedCanonicalSocketsV1(state) {
     const effectGemId = canonicalGemMetaV1(selectedEffect ?? "") ? selectedEffect : void 0;
     return [{ equipmentItemId, statGemId, effectGemId, statGemRollPercent: normalizeGemRollPercentV1(raw2?.statGemRollPercent), effectGemRollPercent: normalizeGemRollPercentV1(raw2?.effectGemRollPercent) }];
   });
+}
+
+// ../apps/mobile/src/core/balance-projection.ts
+init_progression();
+
+// ../apps/mobile/src/core/working-toward.ts
+var gatherDefs = [...GATHERING, ...HERB_NODES];
+
+// ../apps/mobile/src/core/crafted-gear-ownership.ts
+var empty = () => ({ linked: [], unlocatedInstanceIds: [], unmarkedPhysicalCopies: 0, problems: [], consistent: false });
+function auditCraftedGearOwnership(state) {
+  const audit = empty();
+  const definitions2 = craftedGearInstances(state), byId = /* @__PURE__ */ new Map();
+  for (const record of definitions2) {
+    if (byId.has(record.id)) audit.problems.push(`Duplicate crafted record: ${record.id}`);
+    else byId.set(record.id, record);
+  }
+  const observed = /* @__PURE__ */ new Map();
+  const trackedItemIds = new Set(definitions2.map((row) => row.itemId));
+  const gatheringToolById = /* @__PURE__ */ new Map();
+  for (const raw2 of state.account.craftedGatheringToolInstances ?? []) {
+    const record = validateGatheringToolRoll(raw2, raw2.itemId);
+    if (!record || !record.id.startsWith("gtool:")) continue;
+    if (gatheringToolById.has(record.id)) audit.problems.push(`Duplicate gathering tool record: ${record.id}`);
+    else gatheringToolById.set(record.id, record);
+  }
+  const observedGatheringTools = /* @__PURE__ */ new Set();
+  const register = (instanceId, itemId, place, holderCharacterId, slot) => {
+    const record = byId.get(instanceId);
+    if (!record) {
+      audit.problems.push(`Unrecognized crafted instance marker: ${instanceId}`);
+      return;
+    }
+    if (record.itemId !== itemId) {
+      audit.problems.push(`Item definition mismatch for ${instanceId}`);
+      return;
+    }
+    if (observed.has(instanceId)) {
+      audit.problems.push(`Duplicate physical copy marker: ${instanceId}`);
+      return;
+    }
+    const location = { instanceId, itemId, place, holderCharacterId, slot };
+    observed.set(instanceId, location);
+    audit.linked.push(location);
+  };
+  const scanStacks = (stacks, place, holderCharacterId) => {
+    for (const stack of stacks ?? []) {
+      if (stack.instanceId === void 0) {
+        if (trackedItemIds.has(stack.itemId) && Number.isSafeInteger(stack.quantity) && stack.quantity > 0)
+          audit.unmarkedPhysicalCopies += stack.quantity;
+        continue;
+      }
+      if (typeof stack.instanceId !== "string" || !stack.instanceId.trim() || stack.quantity !== 1) {
+        audit.problems.push(`Invalid tagged equipment stack: ${String(stack.instanceId)}`);
+        continue;
+      }
+      const tool2 = place !== "equipment_pouch" && !byId.has(stack.instanceId) ? gatheringToolById.get(stack.instanceId) : void 0;
+      if (tool2) {
+        if (tool2.itemId !== stack.itemId) audit.problems.push(`Gathering tool item mismatch: ${stack.instanceId}`);
+        else if (observedGatheringTools.has(stack.instanceId)) audit.problems.push(`Duplicate gathering tool copy marker: ${stack.instanceId}`);
+        else observedGatheringTools.add(stack.instanceId);
+        continue;
+      }
+      register(stack.instanceId, stack.itemId, place, holderCharacterId);
+    }
+  };
+  const scanCharacter = (character, inventory, overflow) => {
+    if (!character) return;
+    scanStacks(inventory.stacks, "inventory", character.id);
+    scanStacks(equipmentPouchForCharacter(character).stacks, "equipment_pouch", character.id);
+    scanStacks(overflow.stacks, "overflow", character.id);
+    const registerToolSlot = (instanceId, itemId) => {
+      const record = gatheringToolById.get(instanceId);
+      if (!record) {
+        audit.problems.push(`Unrecognized gathering tool copy: ${instanceId}`);
+        return;
+      }
+      if (record.itemId !== itemId) {
+        audit.problems.push(`Gathering tool item mismatch: ${instanceId}`);
+        return;
+      }
+      if (observedGatheringTools.has(instanceId)) {
+        audit.problems.push(`Duplicate gathering tool copy marker: ${instanceId}`);
+        return;
+      }
+      observedGatheringTools.add(instanceId);
+    };
+    for (const skillId of ["mining", "woodcutting", "fishing"]) {
+      for (const [tier, id] of Object.entries(character.equippedToolInstanceIdsByTier?.[skillId] ?? {})) {
+        const toolId = character.equippedToolIdsByTier?.[skillId]?.[Number(tier)];
+        registerToolSlot(id, toolId);
+      }
+      for (const [tier, id] of Object.entries(character.savedToolInstanceIdsByTier?.[skillId] ?? {})) {
+        const toolId = character.savedToolIdsByTier?.[skillId]?.[Number(tier)];
+        registerToolSlot(id, toolId);
+      }
+    }
+    for (const [slot, itemId] of Object.entries(character.equipment)) {
+      if (itemId && trackedItemIds.has(itemId) && !character.equipmentInstanceIds?.[slot])
+        audit.unmarkedPhysicalCopies += 1;
+    }
+    for (const [slot, instanceId] of Object.entries(character.equipmentInstanceIds ?? {})) {
+      if (typeof instanceId !== "string" || !instanceId.trim()) {
+        audit.problems.push(`Invalid equipped copy marker: ${slot}`);
+        continue;
+      }
+      const itemId = character.equipment[slot];
+      if (!itemId) {
+        audit.problems.push(`Equipped copy marker lacks equipment: ${instanceId}`);
+        continue;
+      }
+      register(instanceId, itemId, "equipped", character.id, slot);
+    }
+  };
+  scanCharacter(state.character, state.inventory, state.overflow);
+  for (const entry2 of state.otherCharacters ?? []) scanCharacter(entry2.character, entry2.inventory, entry2.overflow);
+  scanStacks(state.bank.stacks, "bank");
+  audit.unlocatedInstanceIds = [...byId.keys()].filter((id) => !observed.has(id));
+  audit.consistent = audit.problems.length === 0 && audit.unlocatedInstanceIds.length === 0 && audit.unmarkedPhysicalCopies === 0;
+  return audit;
+}
+
+// ../apps/mobile/src/core/shared-offhand-weapon-budget.ts
+var combinedWeapons = new Map([
+  ...EQUIPMENT_V2_CLASS_WEAPONS.filter((w) => w.hands !== "one").flatMap((w) => [1, 2, 3, 4, 5].map((t) => ["EQ2_WEAPON_T" + t + "_" + w.classId, { tier: t, weapon: w }])),
+  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.filter((w) => w.hands !== "one").flatMap((w) => [1, 2, 3, 4, 5].map((t) => ["EQ2_ALT_WEAPON_T" + t + "_" + w.classId, { tier: t, weapon: w }]))
+]);
+function pairedSharedOffhandWeaponBase(state, itemId) {
+  const character = state.character;
+  if (!character || character.equipment.weapon !== itemId) return void 0;
+  const row = combinedWeapons.get(itemId), offhand = sharedOffhandCandidateById(character.equipment.offhand);
+  if (!row || !offhand || row.weapon.classId !== character.classId || !equipmentClassCompatible({ classRestrictions: offhand.classes }, character.classId)) return void 0;
+  return sharedOffhandCutoverWeaponStats(row.tier, row.weapon.profile);
+}
+function transferSharedOffhandBudget(legacy, normalized, accessory) {
+  const bundled = equipmentV2StatBudget(legacy) - equipmentV2StatBudget(normalized);
+  if (bundled <= 0) return legacy;
+  const fraction = Math.max(0, Math.min(1, equipmentV2StatBudget(accessory) / bundled));
+  return { attack: legacy.attack + (normalized.attack - legacy.attack) * fraction, defense: legacy.defense + (normalized.defense - legacy.defense) * fraction, hp: legacy.hp + (normalized.hp - legacy.hp) * fraction };
 }
 
 // ../apps/mobile/src/core/equipment-enhancement.ts
@@ -50236,7 +50575,14 @@ function enhancedGearStatsAtRank(state, itemId, rank, instanceId) {
   const rarity = instance?.rarity ?? effectiveOwnedGearRarity(state, itemId);
   const quality = instance?.quality === void 0 ? 1 : craftedGearQualityMultiplier(instance.quality);
   const m = craftedRarityStatMultiplier(itemId, rarity) * quality, scale = (value) => value * m;
-  return { hp: scale(stats6.hp), attack: scale(stats6.attack), defense: scale(stats6.defense) };
+  const legacy = { hp: scale(stats6.hp), attack: scale(stats6.attack), defense: scale(stats6.defense) };
+  const pairedBase = instanceId && state.character?.equipmentInstanceIds?.weapon !== instanceId ? void 0 : pairedSharedOffhandWeaponBase(state, itemId);
+  const offhand = state.character?.equipment.offhand;
+  if (!pairedBase || !offhand) return legacy;
+  const rankMultiplier = 1 + Math.max(0, Math.min(MAX_UPGRADE_RANK, rank)) * UPGRADE_STAT_PER_RANK;
+  const normalized = { hp: scale(pairedBase.hp * rankMultiplier), attack: scale(pairedBase.attack * rankMultiplier), defense: scale(pairedBase.defense * rankMultiplier) };
+  const accessory = enhancedGearStatsAtRank(state, offhand, gearEnhancement(state, offhand).rank, state.character?.equipmentInstanceIds?.offhand);
+  return transferSharedOffhandBudget(legacy, normalized, accessory);
 }
 function enhancedGearStats(state, itemId) {
   return enhancedGearStatsAtRank(state, itemId, gearEnhancement(state, itemId).rank);
@@ -50305,6 +50651,101 @@ var CLASS_ICON_ACCENT = {
   STONECALLER: "#54C8BE"
 };
 
+// ../apps/mobile/src/content/equipment-v2-sets.ts
+var AFFIX_LABEL = {
+  armor: "Armor",
+  maxHp: "Max HP",
+  ward: "Ward",
+  critRate: "Crit Rate",
+  critDamage: "Crit Damage",
+  penetration: "Penetration",
+  accuracy: "Accuracy",
+  power: "Ability Power",
+  abilityDamage: "Ability Power",
+  healingPower: "Ability Power",
+  potency: "Ability Power",
+  haste: "Speed",
+  evasion: "Speed",
+  tenacity: "Armor"
+};
+var RETIRED = { power: "Ability Power", potency: "Ability Power", haste: "Speed", evasion: "Speed", tenacity: "Armor" };
+var simplifyStats = (text4) => text4.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi, (_m, pre, stat) => pre + RETIRED[stat.toLowerCase()]);
+var ROLE_STATS = {
+  tank: ["Armor", "Max HP", "Ward"],
+  damage: ["Accuracy", "Ability Power", "Crit Damage"],
+  support: ["Ability Power", "Max HP", "Speed"],
+  all: ["Max HP", "Armor", "Ability Power"]
+};
+var TIER_PERCENT = [0, 1, 1.5, 2.5, 4, 6];
+var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5 };
+var pct = (n) => Math.max(0.5, Math.round(n * 10) / 10);
+var text = (percent, stat) => `+${pct(percent * (STAT_WEIGHT[stat] ?? 1))}% ${stat}`;
+var classIdByName3 = {
+  Ironwarden: "IRONWARDEN",
+  Bastion: "BASTION",
+  Dreadguard: "DREADGUARD",
+  Dawnkeeper: "DAWNKEEPER",
+  Wayfinder: "WAYFINDER",
+  Ravager: "RAVAGER",
+  Hexweaver: "HEXWEAVER",
+  "Knife Dancer": "KNIFE_DANCER",
+  Stonecaller: "STONECALLER"
+};
+var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
+var canon = (label) => RETIRED[label.toLowerCase()] ?? Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
+var HISTORICAL_T5 = /* @__PURE__ */ new Map();
+for (const set of equipment_catalog_t1_t9_v33_default.sets.filter((s2) => s2.Tier === "T5")) {
+  const classId = classIdByName3[String(set.Class)];
+  if (!classId) continue;
+  const six = STAT_RE.exec(String(set["6pc Bonus v33"]));
+  const list = HISTORICAL_T5.get(classId) ?? [];
+  list.push({ two: String(set["2pc Bonus v33"]), four: String(set["4pc Bonus v33"]), six: six ? `+${six[1]}% ${canon(six[2])}` : "" });
+  HISTORICAL_T5.set(classId, list);
+}
+var ROLE_RANK = { tank: 0, support: 0, damage: 1, all: 0 };
+function thresholds(count) {
+  const steps = [2, 4, 6].filter((n) => n <= count);
+  if (count > 2 && !steps.includes(count) && count < 6) steps.push(count);
+  return steps;
+}
+function authoredTiers(setId, itemIds2) {
+  const authored = EQUIPMENT_V2_SETS.find((s2) => s2.id === setId);
+  if (!authored || !authored.bonuses.length || authored.pieces.length !== itemIds2.length || !authored.pieces.every((p) => itemIds2.includes(p.id))) return null;
+  return [...authored.bonuses].sort((a, b) => a.pieces - b.pieces).map((b) => ({ pieces: b.pieces, text: `+${b.percent}% ${AFFIX_LABEL[b.affix] ?? "Max HP"}` }));
+}
+function historicalTiers(classId, role2, count) {
+  if (!classId) return null;
+  const list = HISTORICAL_T5.get(classId);
+  const row = list?.[Math.min(list.length - 1, ROLE_RANK[role2])];
+  if (!row || !STAT_RE.test(row.two)) return null;
+  const texts = [row.two, row.four, row.six || row.four];
+  return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
+}
+function generatedTiers(tier, role2, count, rare = false) {
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats6 = ROLE_STATS[role2];
+  return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats6[Math.min(i, 2)]) }));
+}
+var grouped = /* @__PURE__ */ new Map();
+for (const [id, name, tier, , role2, classRestriction, setId, setName] of LAUNCH_PIECES_V2) {
+  if (!setId) continue;
+  const row = grouped.get(setId) ?? { name: setName ?? name, tier, role: role2, ...classRestriction ? { classId: classRestriction } : {}, itemIds: [] };
+  row.itemIds.push(id);
+  grouped.set(setId, row);
+}
+var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
+  id: eq2RuntimeSetId(row.tier, catalogueSetId),
+  catalogueSetId,
+  name: row.name,
+  tier: row.tier,
+  role: row.role,
+  ...row.classId ? { classId: row.classId } : {},
+  itemIds: row.itemIds,
+  region: row.name.split(" ")[0],
+  // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
+}));
+var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
+
 // ../apps/mobile/src/content/equipment-sets.ts
 var classIdByCatalogName = {
   Ironwarden: "IRONWARDEN",
@@ -50370,7 +50811,7 @@ var EQ2_EQUIPMENT_SETS = EQ2_SETS.map((set) => {
     sixPiece: text4(6),
     eightPiece: "",
     tenPiece: "",
-    source: `${set.region} \xB7 Equipment 2.0`,
+    source: set.region,
     accent: set.classId ? CLASS_ICON_ACCENT[set.classId] : palette.accent,
     surface: palette.surface,
     tier: "T" + set.tier,
@@ -50449,7 +50890,14 @@ function equippedEquipmentBonusStats(state) {
     const raw2 = state.account.craftedGearInstances?.find((row) => row?.id === instanceId && row?.itemId === itemId);
     const copy = raw2 ? normalizeCraftedGearInstances([raw2])[0] : void 0;
     if (!copy?.equipmentBonuses?.length) continue;
-    for (const bonus of copy.equipmentBonuses) stats6[bonus.stat] = (stats6[bonus.stat] ?? 0) + bonus.basisPoints / 1e4;
+    for (const bonus of copy.equipmentBonuses) {
+      const value = bonus.basisPoints / 1e4;
+      stats6[bonus.stat] = (stats6[bonus.stat] ?? 0) + value;
+      if (copy.equipmentBonusRollVersion === 8) {
+        if (bonus.stat === "haste") stats6.evasion = (stats6.evasion ?? 0) + value * 0.25;
+        if (bonus.stat === "abilityDamage") stats6.healingPower = (stats6.healingPower ?? 0) + value;
+      }
+    }
   }
   return stats6;
 }
@@ -50556,48 +51004,16 @@ function activeEquipmentBuildStats(state) {
   };
 }
 
-// ../apps/mobile/src/core/class-skills.ts
-init_meal_buffs();
-init_progression();
-var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
-function normalizeClassSkills(id, raw2) {
-  const rows2 = Array.isArray(raw2) ? raw2 : [];
-  return classSkillsFor(id).map((d) => {
-    const entry2 = rows2.find((r) => r?.skillId === d.id);
-    const xp = typeof entry2?.xp === "number" && Number.isFinite(entry2.xp) ? Math.max(0, Math.min(MAX_CLASS_SKILL_XP, Math.floor(entry2.xp))) : 0;
-    return { skillId: d.id, xp, level: classCombatSkillLevelFromXp(xp) };
-  });
-}
-var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
-function characterClassEffects(c) {
-  const [a, b] = characterClassSkills(c).map((s2) => (s2.level - 1) / 99);
-  const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
-  switch (c.classId) {
-    case "IRONWARDEN":
-      return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
-    case "BASTION":
-      return { ...base, defense: 1 + 0.1 * a, ward: 0.06 * b };
-    case "DREADGUARD":
-      return { ...base, attack: 1 + 0.07 * a, ward: 0.05 * b };
-    case "DAWNKEEPER":
-      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.1 * a, hp: 1 + 0.06 * b, ward: 0.04 * b };
-    case "WAYFINDER":
-      return { ...base, attack: 1 + 0.07 * a, accuracy: 0.04 * b, haste: 0.02 * b };
-    case "RAVAGER":
-      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, penetration: 0.05 * b };
-    case "HEXWEAVER":
-      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, potency: 0.05 * b };
-    case "KNIFE_DANCER":
-      return { ...base, attack: 1 + 0.03 * a, haste: 0.04 * a, accuracy: 0.03 * b, evasion: 0.06 * b };
-    case "STONECALLER":
-      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.08 * a, defense: 1 + 0.08 * b, ward: 0.03 * b };
-  }
-  return base;
-}
-
 // ../apps/mobile/src/core/game.ts
 init_faith2();
 init_faith();
+
+// ../apps/mobile/src/core/profile-standard-replacement-catalogue.ts
+var STANDARD_REWORK_REPLACEMENTS = [
+  { setKey: "nightreaver", setName: "Nightreaver", sceneId: "cosmetic:nightreaver:scene", sceneName: "Nightreaver", borderId: "cosmetic:nightreaver:frame", effectId: "effect_nightreaver", iconIds: ["cosmetic:nightreaver:portrait-female", "cosmetic:nightreaver:portrait-male"], backgroundFile: "bg_nightreaver.webp", ready: true },
+  { setKey: "amethyst-sanctum", setName: "Amethyst Sanctum", sceneId: "cosmetic:amethyst-sanctum:scene", sceneName: "Amethyst Sanctum", borderId: "cosmetic:amethyst-sanctum:frame", effectId: "effect_amethyst_sanctum", iconIds: ["cosmetic:amethyst-sanctum:portrait-female", "cosmetic:amethyst-sanctum:portrait-male"], backgroundFile: "bg_amethyst_sanctum.webp", ready: true },
+  { setKey: "sunforged-crown", setName: "Sunforged Crown", sceneId: "cosmetic:sunforged-crown:scene", sceneName: "Sunforged Crown", borderId: "cosmetic:sunforged-crown:frame", effectId: "effect_sunforged_crown", iconIds: ["cosmetic:sunforged-crown:portrait-female", "cosmetic:sunforged-crown:portrait-male"], backgroundFile: "bg_sunforged_crown.webp", ready: true }
+];
 
 // ../apps/mobile/src/core/profile-cosmetic-wave2.ts
 var WAVE2_SETS = [
@@ -50635,7 +51051,8 @@ var PROFILE_ICON_CATALOG = [
   { id: "starter:gilded-duelist", name: "Gilded Duelist", group: "Starter", source: "Available from the start." },
   { id: "starter:runic-scholar", name: "Runic Scholar", group: "Starter", source: "Available from the start." },
   { id: "starter:dune-warden", name: "Dune Warden", group: "Starter", source: "Available from the start." },
-  { id: "guild:stormwatch-crest", name: "Stormwatch Crest", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
+  { id: "guild:stormwatch-crest", name: "Guildmaster (Male)", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
+  { id: "guild:guildmaster-female", name: "Guildmaster (Female)", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
   ...PROFILE_COSMETIC_PORTRAITS.map((row) => ({ id: row.id, name: row.name, group: "Cosmetics", source: wave2SetFor("icon", row.id) ? "Cosmetics set \xB7 Account ownership" : "Cosmetics set \xB7 Tester access", artworkReady: row.artworkReady })),
   ...DUNGEON_SHOP_PROFILE_ICONS_V1.map((row) => ({ id: row.id, name: row.name, group: "Dungeon", source: "Dungeon Marks Shop \xB7 " + row.region }))
 ];
@@ -50701,9 +51118,6 @@ var JOURNAL_ACHIEVEMENTS_V42 = [
   ...ladder("account", "orderbound", "Orderbound", "weekly_orders.completed", [4, 20, 100, 300, 750], ["Complete four Weekly Orders.", "Complete 20 Weekly Orders.", "Complete 100 Weekly Orders.", "Complete 300 Weekly Orders.", "Complete 750 Weekly Orders."], title("orderbound"))
 ];
 
-// ../apps/mobile/src/core/daily-supplies.ts
-var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
-
 // ../apps/mobile/src/core/story-boss.ts
 var SAND_TYRANT_ENCOUNTER = {
   id: "BOSS_002",
@@ -50719,8 +51133,8 @@ var SAND_TYRANT_ENCOUNTER = {
   pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.18, STONECALLER: 2.523 },
   resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.357, STONECALLER: 1.3453 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
-  heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
-  collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
+  heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900, interruptible: true },
+  collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250, damageChannel: "fire" },
   text: {
     start: "The Sand Tyrant rises from the dunes.",
     phase2Id: "CROWN_OF_PILLARS",
@@ -50743,8 +51157,6 @@ var SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER = {
 };
 
 // ../apps/mobile/src/core/game.ts
-var BASE_OFFLINE_CAP_HOURS = 8;
-var OFFLINE_CAP_SECONDS = BASE_OFFLINE_CAP_HOURS * 60 * 60;
 var OUT_OF_COMBAT_REGEN_INTERVAL_MS = 5 * 60 * 1e3;
 var OUT_OF_COMBAT_REGEN_FRACTION = 0.02;
 var OUT_OF_COMBAT_REGEN_FRACTION_PER_MINUTE = OUT_OF_COMBAT_REGEN_FRACTION / 5;
@@ -50788,7 +51200,11 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
     settings: { ...state.settings, seenItemIds: [.../* @__PURE__ */ new Set([...state.settings.seenItemIds ?? [], "TRAVEL_RATION"])] }
   };
 }
-function effectiveStats(state, confirmedTree) {
+function effectiveStats(state, confirmedTree, compactProfile) {
+  if (confirmedTree !== void 0) {
+    projectConfirmedTreeEffectsV2(confirmedTree);
+    if (Object.values(confirmedTree).every((value) => value === 0)) confirmedTree = void 0;
+  }
   const c = state.character;
   if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, offense: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
   const baseScale = earlyLevelBaseStatScale(c.level);
@@ -50834,7 +51250,13 @@ function effectiveStats(state, confirmedTree) {
     attack = Math.max(0, attack + tree.attack);
     defense = Math.max(0, (defense + tree.defense) * tree.defenseMultiplier);
   }
-  const treeSpeed = confirmedTree ? treeSpeedDeltaV2(setStats.haste + mastery.haste, tree.nominalSpeed) : 0;
+  const skillBonus = compactProfile ? assertCompactSkillsV2(compactProfile, c.classId).statBonus : void 0;
+  if (skillBonus) {
+    hp = Math.max(1, Math.ceil(hp * (1 + skillBonus.hp)));
+    attack = Math.max(0, attack * (1 + skillBonus.attack));
+    defense = Math.max(0, defense * (1 + skillBonus.defense));
+  }
+  const treeSpeed = confirmedTree || skillBonus ? treeSpeedDeltaV2(setStats.haste + mastery.haste, tree.nominalSpeed + (skillBonus?.speed ?? 0)) : 0;
   const role2 = CLASSES.find((def) => def.id === c.classId)?.role, baseCritChance = role2 === "Damage" ? 0.1 : 0.05, baseEvasion = role2 === "Damage" ? 0.07 : 0.04;
   const basePower = Math.round(classScaledPower(c.classId, attack, defense, hp) + legacyCharacterLevelFromXp(c.xp) * 2.5);
   return {
@@ -50844,10 +51266,10 @@ function effectiveStats(state, confirmedTree) {
     power: Math.round(basePower * (1 + setStats.power)),
     // Attack-scale throughput: equals Attack for Damage/Support classes.
     offense: classScaledOffense(c.classId, attack, defense, hp),
-    critChance: confirmedTree ? Math.max(0, Math.min(0.75, baseCritChance + setStats.critRate + tree.critChance)) : Math.min(0.75, baseCritChance + setStats.critRate),
-    critMultiplier: confirmedTree ? Math.max(1, 1.5 + setStats.critDamage + tree.critDamage) : 1.5 + setStats.critDamage,
-    accuracy: confirmedTree ? Math.max(0, Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy + tree.accuracy)) : Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
-    evasion: confirmedTree ? Math.max(0, Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion + treeSpeed * 0.25)) : Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion),
+    critChance: confirmedTree || skillBonus ? Math.max(0, Math.min(0.75, baseCritChance + setStats.critRate + tree.critChance + (skillBonus?.critChance ?? 0))) : Math.min(0.75, baseCritChance + setStats.critRate),
+    critMultiplier: confirmedTree || skillBonus ? Math.max(1, Math.min(3, 1.5 + setStats.critDamage + tree.critDamage + (skillBonus?.critMultiplier ?? 0))) : 1.5 + setStats.critDamage,
+    accuracy: confirmedTree || skillBonus ? Math.max(0, Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy + tree.accuracy + (skillBonus?.accuracy ?? 0))) : Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
+    evasion: confirmedTree || skillBonus ? Math.max(0, Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion + treeSpeed * 0.25)) : Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion),
     haste: 0.05 + setStats.haste + mastery.haste + treeSpeed,
     armor: setStats.armor,
     // Stack equipment and class wards multiplicatively.
@@ -50855,7 +51277,7 @@ function effectiveStats(state, confirmedTree) {
     tenacity: setStats.tenacity,
     potency: setStats.potency + mastery.potency,
     penetration: confirmedTree ? Math.max(0, Math.min(1, setStats.penetration + mastery.penetration + tree.penetration)) : setStats.penetration + mastery.penetration,
-    classHealing: mastery.classHealing * (1 + (confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower)),
+    classHealing: mastery.classHealing * (1 + (skillBonus?.healing ?? 0)) * (1 + (confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower)),
     abilityDamage: confirmedTree ? Math.max(0, Math.min(0.5, setStats.abilityDamage + tree.abilityPower)) : setStats.abilityDamage,
     healingPower: confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower
   };
@@ -50884,12 +51306,13 @@ function combatPowerRating(state, confirmedTree) {
   const stats6 = effectiveStats(state, confirmedTree), player2 = statScore(stats6, powerLevel, character.classId);
   const beforeTree = confirmedTree ? statScore(effectiveStats(state), powerLevel, character.classId) : player2;
   const role2 = CLASSES.find((def2) => def2.id === character.classId)?.role;
-  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = character.hp * baseScale, baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
+  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = Math.ceil(character.hp * baseScale), baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
   const base = statScore({
     hp: baseHp,
     attack: baseAttack,
     defense: baseDefense,
-    power: Math.round(classScaledPower(character.classId, baseAttack, baseDefense, baseHp) + powerLevel * 3.5),
+    // Match the derived Power term in effectiveStats; keep the rebased rating level weight separate.
+    power: Math.round(classScaledPower(character.classId, baseAttack, baseDefense, baseHp) + legacyCharacterLevelFromXp(character.xp) * 2.5),
     critChance: role2 === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,
@@ -50904,15 +51327,15 @@ function combatPowerRating(state, confirmedTree) {
   const contribution = companionCombatContribution(state);
   const rawCompanion = def && progress ? Math.round((def.baseStats.power * 18 + def.baseStats.defense * 10 + def.baseStats.hp * 0.3) * (1 + (progress.level - 1) * 0.025 + progress.ascensionTier * 0.1 + progress.bondLevel * 0.01) * COMPANION_RARITY_CONFIG[def.rarity].targetPowerMultiplier + player2 * contribution.contributionPct) : 0;
   const rating = redistributeCompanionCombatPower(player2, rawCompanion);
-  const rows2 = [
+  const rows3 = [
     { id: "base", label: "Class base", value: base, detail: `Level ${character.level} base stats` },
     { id: "build", label: "Gear, sets & gems", value: build, detail: "Equipped stat gains and build effects" },
     { id: "passives", label: "Other character bonuses", value: passive2, detail: "Class training, Faith, preparation and permanent boosts" }
   ];
-  if (confirmedTree && Object.keys(confirmedTree).length) rows2.push({ id: "stat_tree", label: "Stat Tree", value: player2 - beforeTree, detail: "Confirmed active-build stat contribution; conditional combat effects not rated separately" });
-  if (rating.reallocated > 0) rows2.push({ id: "allocation", label: "Personal power weighting", value: rating.reallocated, detail: "Combat Power shifted from the companion rating; actual stats and effects are unchanged" });
-  rows2.push({ id: "companion", label: "Combat companion", value: rating.companion, detail: def && progress ? `${def.name} \xB7 Lv. ${progress.level} \xB7 Bond ${progress.bondLevel}` : "No combat companion equipped" });
-  return { total: rating.total, player: rating.player, companion: rating.companion, rows: rows2 };
+  if (confirmedTree && Object.values(confirmedTree).some((value) => value !== 0)) rows3.push({ id: "stat_tree", label: "Stat Tree", value: player2 - beforeTree, detail: "Confirmed active-build stat contribution; conditional combat effects not rated separately" });
+  if (rating.reallocated > 0) rows3.push({ id: "allocation", label: "Personal power weighting", value: rating.reallocated, detail: "Combat Power shifted from the companion rating; actual stats and effects are unchanged" });
+  rows3.push({ id: "companion", label: "Combat companion", value: rating.companion, detail: def && progress ? `${def.name} \xB7 Lv. ${progress.level} \xB7 Bond ${progress.bondLevel}` : "No combat companion equipped" });
+  return { total: rating.total, player: rating.player, companion: rating.companion, rows: rows3 };
 }
 
 // src/server/expeditions/content/event-expeditions.ts
@@ -51260,6 +51683,22 @@ function publishedDungeonBossVariants(expeditionId) {
 // online/coop-loadout.ts
 import { createHash } from "node:crypto";
 
+// online/equipped-copy-custody.ts
+function assertEquippedCopyCustody(state) {
+  const character = state.character;
+  if (!character) return;
+  const markers = Object.entries(character.equipmentInstanceIds ?? {});
+  if (markers.length === 0) return;
+  const audit = auditCraftedGearOwnership(state);
+  if (audit.problems.length) throw Error("equipped_copy_custody_conflict");
+  for (const [slot, instanceId] of markers) {
+    const itemId = character.equipment[slot];
+    const matches = audit.linked.filter((row) => row.instanceId === instanceId);
+    if (matches.length !== 1 || matches[0].place !== "equipped" || matches[0].holderCharacterId !== character.id || matches[0].slot !== slot || matches[0].itemId !== itemId)
+      throw Error("equipped_copy_custody_conflict");
+  }
+}
+
 // src/server/equipment/gems/gem-catalog-v1.ts
 var vals2 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
 var STAT_GEMS_V1 = [
@@ -51565,15 +52004,20 @@ function referenceStats(classId) {
   reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
-function deriveOnlineCoopLoadout(accountId, state, version) {
+function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree) {
   const character = state.character ? rebaseCombatCharacter(state.character) : null;
   if (!character) throw new Error("character_required");
   if (!Number.isSafeInteger(version) || version < 1) throw new Error("invalid_game_version");
+  if (confirmedTree && Object.values(confirmedTree).some((value) => value !== 0)) assertEquippedCopyCustody(state);
   const definition = CLASSES.find((row) => row.id === character.classId);
   if (!definition) throw new Error("unknown_class");
   const role2 = deriveRole(character.classId);
-  const kit = launchPlayer(definition.name, 25), reference = referenceStats(character.classId), actual = effectiveStats(state), combatScalingLevel = legacyCharacterLevelFromXp(character.xp), levelScale = combatScalingLevel / 25;
-  const bonus = activeEquipmentBuildStats(state);
+  const treeEffects = confirmedTree && Object.values(confirmedTree).some((value) => value !== 0) ? confirmedTree : void 0;
+  const kit = launchPlayer(definition.name, 25), reference = referenceStats(character.classId), actual = effectiveStats(state, treeEffects), combatScalingLevel = legacyCharacterLevelFromXp(character.xp), levelScale = combatScalingLevel / 25;
+  const bonus = activeEquipmentBuildStats(state), tree = projectConfirmedTreeEffectsV2(confirmedTree);
+  const abilityDelta = treeEffects ? actual.abilityDamage - effectiveStats(state).abilityDamage : 0;
+  const healingDelta = treeEffects ? actual.healingPower - effectiveStats(state).healingPower : 0;
+  const abilityDamagePct = treeEffects ? Math.max(0, Math.min(0.5, bonus.abilityDamage + abilityDelta)) : Math.min(0.5, bonus.abilityDamage);
   const equippedGemEntries = equippedCanonicalSocketsV1(state).flatMap((row) => [
     ...row.statGemId ? [{ id: row.statGemId, rollPercent: row.statGemRollPercent }] : [],
     ...row.effectGemId ? [{ id: row.effectGemId, rollPercent: row.effectGemRollPercent }] : []
@@ -51604,7 +52048,7 @@ function deriveOnlineCoopLoadout(accountId, state, version) {
     loadoutId: "current",
     revision: version,
     characterLevel: character.level,
-    combatPower: combatPowerRating(state).total,
+    combatPower: combatPowerRating(state, treeEffects).total,
     combatScalingLevel,
     dungeonUnlocked: true,
     legalEquipment,
@@ -51621,14 +52065,14 @@ function deriveOnlineCoopLoadout(accountId, state, version) {
       attackPower: kit.stats.attackPower * actual.attack / reference.attack * levelScale * (1 + bonus.power),
       // The bonus is derived from the exact saved equipped copy. Apply only to
       // dungeon healing output; attack Power, consumables and basic strikes stay separate.
-      healingPower: kit.stats.healingPower * actual.attack / reference.attack * levelScale * (1 + bonus.potency) * (1 + bonus.healingPower),
+      healingPower: treeEffects ? kit.stats.healingPower * actual.attack / reference.attack * levelScale * (1 + bonus.potency) * Math.max(0, 1 + bonus.healingPower + healingDelta) + tree.healingFlat * levelScale : kit.stats.healingPower * actual.attack / reference.attack * levelScale * (1 + bonus.potency) * (1 + bonus.healingPower),
       defense: kit.stats.defense * actual.defense / reference.defense * levelScale,
       accuracy: kit.stats.accuracy * actual.accuracy / reference.accuracy * levelScale,
       evasion: kit.stats.evasion * actual.evasion / reference.evasion * levelScale,
       critChance: kit.stats.critChance + (actual.critChance - reference.critChance),
       haste: kit.stats.haste + (actual.haste - reference.haste),
       // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
-      ...bonus.abilityDamage > 0 ? { abilityDamagePct: Math.min(0.5, bonus.abilityDamage) } : {},
+      ...abilityDamagePct > 0 ? { abilityDamagePct } : {},
       ...actual.critMultiplier !== reference.critMultiplier ? { critMultiplier: kit.stats.critMultiplier + (actual.critMultiplier - reference.critMultiplier) } : {},
       ...effectGems.length ? { effectGems } : {}
     }
@@ -52342,6 +52786,19 @@ function possibleDungeonCompanionCounters(dungeonId) {
   return [...result];
 }
 
+// ../apps/mobile/src/core/profile-standard-scenes.ts
+var STANDARD_SET_SCENES = [
+  { setKey: "gloamward", setName: "Gloamward", sceneId: "cosmetic:gloamward:scene", sceneName: "Gloamward Reliquary", borderId: "cosmetic:gloamward:arcane-frame" },
+  { setKey: "frostbound", setName: "Frostbound Chime", sceneId: "cosmetic:frostbound:scene", sceneName: "Chime of the Frozen Spire", borderId: "cosmetic:frostbound:chime-frame" },
+  { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
+  { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
+  { setKey: "tideborne", setName: "Tideborne", sceneId: "cosmetic:tideborne:scene", sceneName: "Pearl Tide Grotto", borderId: "cosmetic:tideborne:pearlframe" },
+  { setKey: "clockwork", setName: "Clockwork Covenant", sceneId: "cosmetic:clockwork:scene", sceneName: "Covenant Orrery", borderId: "cosmetic:clockwork:mechanism" },
+  { setKey: "stormforged", setName: "Stormforged", sceneId: "cosmetic:stormforged:scene", sceneName: "Thunderforge Peak", borderId: "cosmetic:stormforged:thunderframe" },
+  { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
+];
+var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
+
 // ../apps/mobile/src/core/frostfall-light-gold.ts
 var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");
 
@@ -52380,16 +52837,10 @@ var PROFILE_EFFECTS = [
   { id: "effect_briarbound_verdant_whispers", name: "Verdant Whispers", collection: "Briarbound", borderId: "cosmetic:briarbound:verdant-frame", borderName: "Briarbound Verdant Frame", fallbackBorderId: "dungeon:asterfall:briarbound-frame" },
   ...WAVE2_SETS.filter((row) => WAVE2_READY_SET_IDS.includes(row.id)).map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: "" }))
 ];
-var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
+var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready).map((row) => ({ id: row.effectId, name: row.setKey === "nightreaver" ? "Moonlit Veil" : row.setKey === "amethyst-sanctum" ? "Crystal Reverie" : "Solar Ascendance", collection: row.setName, borderId: row.borderId, borderName: row.setName + " Frame", fallbackBorderId: row.borderId })), ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
 
 // ../apps/mobile/src/core/equipment-crafting-queue.ts
 init_progression();
-
-// ../apps/mobile/src/core/balance-projection.ts
-init_progression();
-
-// ../apps/mobile/src/core/working-toward.ts
-var gatherDefs = [...GATHERING, ...HERB_NODES];
 
 // ../apps/mobile/src/core/activity-loadout-selection-storage.ts
 init_faith();
@@ -53315,8 +53766,8 @@ var emotes_default = [
 ];
 
 // ../apps/mobile/src/core/chat-emotes.ts
-var rows = emotes_default;
-var catalog = new Map(rows.map((row) => [row.id, row]));
+var rows2 = emotes_default;
+var catalog = new Map(rows2.map((row) => [row.id, row]));
 var known2 = new Set(catalog.keys());
 
 // ../apps/mobile/src/dev/debug-tools.ts
@@ -53374,6 +53825,66 @@ var REMEMBRANCE_CATALOG_2026 = Object.freeze([
   ...frostfall.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_012_2026" }))
 ]);
 
+// ../apps/mobile/src/core/stat-tree-concept-v2.ts
+var P = (name, theme, trade) => ({ name, theme, trade });
+var TREES = {
+  IRONWARDEN: { name: "Iron Bastion", paths: [
+    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps"),
+    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps"),
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyFlat", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
+  ] },
+  BASTION: { name: "Citadel", paths: [
+    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps"),
+    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat"),
+    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps")
+  ] },
+  DREADGUARD: { name: "Bloodbound Web", paths: [
+    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
+    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat")
+  ] },
+  WAYFINDER: { name: "Hunter's Web", paths: [
+    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+    P("Marksman", ["accuracyFlat", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
+    P("Skirmisher", ["evasionFlat", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyFlat", "critChanceBps", "evasionFlat"], "defenseFlat")
+  ] },
+  RAVAGER: { name: "Warpath", paths: [
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyFlat", "retaliationBps", "maxHpFlat"], "hasteBps"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionFlat", "physicalDamageBps"], "defenseFlat"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionFlat", "healingPowerFlat", "maxHpBps"], "attackFlat")
+  ] },
+  HEXWEAVER: { name: "Runic Constellation", paths: [
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyFlat", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyFlat", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "evasionFlat", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
+  ] },
+  KNIFE_DANCER: { name: "Blade Spiral", paths: [
+    P("Precision", ["critChanceBps", "accuracyFlat", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Tempo", ["hasteBps", "attackFlat", "evasionFlat", "critChanceBps", "accuracyFlat", "damageReductionBps"], "defenseFlat"),
+    P("Shadowstep", ["evasionFlat", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyFlat")
+  ] },
+  DAWNKEEPER: { name: "Solar Halo", paths: [
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
+    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat"),
+    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps")
+  ] },
+  STONECALLER: { name: "Rooted Constellation", paths: [
+    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps"),
+    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat"),
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyFlat", "damageReductionBps"], "defenseFlat")
+  ] }
+};
+
+// online/gameplay-tree-authority-v2.ts
+init_progression();
+
+// live-edge-v2-disabled:legacy-blocked-skill-catalog
+var CLASS_NAMES_V2 = Object.freeze({});
+
+// online/gameplay-tree-authority-v2.ts
+var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1500, "critChanceBps": 1e3, "accuracyFlat": 84, "evasionFlat": 210, "hasteBps": 1e3, "defenseBps": 1600, "maxHpBps": 1800, "healingPowerBps": 1800, "shieldStrengthBps": 1500, "wardBps": 600, "fireDamageBps": 1500, "fireResistanceBps": 1200, "iceDamageBps": 1500, "iceResistanceBps": 1200, "shadowDamageBps": 1500, "shadowResistanceBps": 1200, "arcaneDamageBps": 1500, "arcaneResistanceBps": 1200, "natureDamageBps": 1500, "natureResistanceBps": 1200, "attackFlat": 100, "defenseFlat": 200, "maxHpFlat": 500, "healingPowerFlat": 100, "damageReductionBps": 800, "retaliationBps": 1200, "critDamageBps": 3e3, "penetrationBps": 2e3 });
+
 // online/gameplay.ts
 init_progression();
 var GameplayError = class extends Error {
@@ -53425,23 +53936,30 @@ function coopEntryHandler(services) {
         console.error("coop_entry_loadout_invalid", error instanceof Error ? error.message : "unknown");
       }
       const character = gameState.character, combatPower = combatPowerRating(gameState).total;
-      const participation = await services.rpc("online_coop_entry_state_server_v1", { p_account_id: accountId });
-      let rewardBudget;
-      try {
-        rewardBudget = await services.rpc("online_coop_reward_budget_server_v1", { p_account_id: accountId });
-      } catch {
-      }
-      const liveRecruitment = await services.rpc("browse_online_coop_lfg_server_v1", { p_account_id: accountId });
       const runtime = loaded.liveEvent, activeLiveEventId = runtime?.enabled && loaded.serverNow >= runtime.startsAtMs && loaded.serverNow < runtime.endsAtMs ? runtime.eventId : void 0;
-      const frostfallPracticeId = await readFrostfallPracticeEventId(services, accountId);
-      let frostfallDailyBudget;
-      if (activeLiveEventId?.startsWith("EVT_ANNUAL_012_") && runtime?.modules?.includes("expedition")) {
+      const readRewardBudget = async () => {
+        try {
+          return await services.rpc("online_coop_reward_budget_server_v1", { p_account_id: accountId });
+        } catch {
+          return void 0;
+        }
+      };
+      const readFrostfallDailyBudget = async () => {
+        if (!activeLiveEventId?.startsWith("EVT_ANNUAL_012_") || !runtime?.modules?.includes("expedition")) return void 0;
         try {
           const budget = await services.rpc("online_event_expedition_daily_budget_server_v1", { p_account_id: accountId, p_event_id: activeLiveEventId });
-          if (Number.isInteger(budget) && budget >= 0 && budget <= 2) frostfallDailyBudget = budget;
+          if (Number.isInteger(budget) && budget >= 0 && budget <= 2) return budget;
         } catch {
         }
-      }
+        return void 0;
+      };
+      const [participation, rewardBudget, frostfallPracticeId, frostfallDailyBudget] = await Promise.all([
+        services.rpc("online_coop_entry_state_server_v1", { p_account_id: accountId }),
+        readRewardBudget(),
+        readFrostfallPracticeEventId(services, accountId),
+        readFrostfallDailyBudget()
+      ]);
+      const liveRecruitment = await services.rpc("browse_online_coop_lfg_server_v1", { p_account_id: accountId });
       return json({
         ...participation,
         serverNow: loaded.serverNow,
@@ -53541,8 +54059,8 @@ function sanitizedSnapshot(raw2) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new GameplayError("invalid_dungeon_shop_snapshot");
   const s2 = raw2;
   if (!Number.isSafeInteger(s2.marks) || Number(s2.marks) < 0 || !Array.isArray(s2.clearedRegions) || !Array.isArray(s2.ownedRewardIds) || !(s2.unlockedCraftingTiers === void 0 || Array.isArray(s2.unlockedCraftingTiers)) || !s2.purchasesThisUtcWeek || typeof s2.purchasesThisUtcWeek !== "object") throw new GameplayError("invalid_dungeon_shop_snapshot");
-  const regions = ["Asterfall", "Sunscar", "Frostmarch"];
-  if (s2.clearedRegions.some((v) => !regions.includes(v)) || s2.ownedRewardIds.some((v) => typeof v !== "string") || s2.unlockedCraftingTiers?.some((v) => typeof v !== "number" || ![1, 2, 3, 4].includes(v))) throw new GameplayError("invalid_dungeon_shop_snapshot");
+  const regions2 = ["Asterfall", "Sunscar", "Frostmarch"];
+  if (s2.clearedRegions.some((v) => !regions2.includes(v)) || s2.ownedRewardIds.some((v) => typeof v !== "string") || s2.unlockedCraftingTiers?.some((v) => typeof v !== "number" || ![1, 2, 3, 4].includes(v))) throw new GameplayError("invalid_dungeon_shop_snapshot");
   const purchases = s2.purchasesThisUtcWeek;
   if (Object.entries(purchases).some(([key, value]) => !/^dshop_[a-z0-9_]{1,80}$/.test(key) || !Number.isSafeInteger(value) || Number(value) < 0)) throw new GameplayError("invalid_dungeon_shop_snapshot");
   if (typeof s2.shopEnabled !== "boolean" || !s2.releasedPrices || typeof s2.releasedPrices !== "object" || Array.isArray(s2.releasedPrices)) throw new GameplayError("invalid_dungeon_shop_snapshot");
@@ -53669,7 +54187,7 @@ var ROLLS_PER_CHEST = 2;
 var bank = (id, min, max, weight) => ({ kind: "bank", id, min, max, weight });
 var bound = (id, min, max, weight) => ({ kind: "bound_material", id, min, max, weight });
 var account = (id, min, max, weight) => ({ kind: "account_resource", id, min, max, weight });
-var pool = (id, marks, rows2) => Object.freeze({ id, marks, rows: Object.freeze(rows2.map(Object.freeze)) });
+var pool = (id, marks, rows3) => Object.freeze({ id, marks, rows: Object.freeze(rows3.map(Object.freeze)) });
 var CHESTS = Object.freeze({
   Asterfall: pool("DUNGEON_ASTERFALL_CHEST", 300, [
     bank("MOSS_FIBER", 50, 100, 18),
@@ -53704,8 +54222,8 @@ var CHESTS = Object.freeze({
   ])
 });
 var REPLACED_SHOP_OFFERS = Object.freeze(["dshop_tempering_satchel", "dshop_gem_dust_cache", "dshop_tempering_core_cache", "dshop_moss_fiber_100", "dshop_greenwood_log_100", "dshop_wolf_pelt_100", "dshop_ironwood_log_100", "dshop_dunewood_100", "dshop_sunscale_100", "dshop_sunstone_ingot_100", "dshop_companion_essence", "dshop_bondstone"]);
-for (const { rows: rows2 } of Object.values(CHESTS)) {
-  if (rows2.reduce((n, r) => n + r.weight, 0) !== 100 || rows2.some((r) => !Number.isSafeInteger(r.weight) || r.weight <= 0 || !Number.isSafeInteger(r.min) || !Number.isSafeInteger(r.max) || r.min < 1 || r.max < r.min)) throw Error("invalid chest table");
+for (const { rows: rows3 } of Object.values(CHESTS)) {
+  if (rows3.reduce((n, r) => n + r.weight, 0) !== 100 || rows3.some((r) => !Number.isSafeInteger(r.weight) || r.weight <= 0 || !Number.isSafeInteger(r.min) || !Number.isSafeInteger(r.max) || r.min < 1 || r.max < r.min)) throw Error("invalid chest table");
 }
 function get(region) {
   if (!Object.hasOwn(CHESTS, region)) throw Error("unknown chest region");
@@ -53717,11 +54235,11 @@ function sample(rng, max) {
   return x;
 }
 function rollRegionalChest(region, rng) {
-  const { rows: rows2 } = get(region);
+  const { rows: rows3 } = get(region);
   return Array.from({ length: ROLLS_PER_CHEST }, () => {
     let ticket = sample(rng, 100);
     let row;
-    for (const candidate of rows2) {
+    for (const candidate of rows3) {
       if (ticket < candidate.weight) {
         row = candidate;
         break;
@@ -55759,12 +56277,12 @@ function compatiblePower(a, b, nowMs) {
 }
 function chooseQuickMatchExpedition(demands, eligibleExpeditionIds, role2, nowMs) {
   if (!eligibleExpeditionIds.length) return null;
-  const eligible = new Set(eligibleExpeditionIds), rows2 = new Map(demands.filter((row) => eligible.has(row.expeditionId)).map((row) => [row.expeditionId, row]));
+  const eligible = new Set(eligibleExpeditionIds), rows3 = new Map(demands.filter((row) => eligible.has(row.expeditionId)).map((row) => [row.expeditionId, row]));
   const required = { tank: 1, damage: 2, support: 1 };
   const completeGroups = (row) => Math.min(Math.floor(row.tank / required.tank), Math.floor(row.damage / required.damage), Math.floor(row.support / required.support));
   let best = null;
   for (let order = 0; order < eligibleExpeditionIds.length; order++) {
-    const id = eligibleExpeditionIds[order], row = rows2.get(id) ?? { expeditionId: id, tank: 0, damage: 0, support: 0 };
+    const id = eligibleExpeditionIds[order], row = rows3.get(id) ?? { expeditionId: id, tank: 0, damage: 0, support: 0 };
     const before = completeGroups(row), after = { ...row, [role2]: row[role2] + 1 }, afterGroups = completeGroups(after);
     const pressure = role2 === "tank" ? Math.max(0, Math.min(Math.floor(row.damage / 2), row.support) - row.tank) : role2 === "support" ? Math.max(0, Math.min(row.tank, Math.floor(row.damage / 2)) - row.support) : Math.max(0, Math.min(row.tank, row.support) * 2 - row.damage);
     const total = row.tank + row.damage + row.support, oldestWait = row.oldestQueuedAtMs === void 0 ? 0 : Math.max(0, Math.min(3600, Math.floor((nowMs - row.oldestQueuedAtMs) / 1e3)));
@@ -55782,8 +56300,8 @@ function chooseBoundedCoopMatch(tickets, nowMs, maxPerRole = 8, requiredTicketId
     partitions.set(key, [...partitions.get(key) ?? [], ticket]);
   }
   let best = null;
-  for (const [partition, rows2] of partitions) {
-    const top = (role2) => rows2.filter((ticket) => ticket.role === role2).sort((a, b) => Number(requiredTicketIds.includes(b.id)) - Number(requiredTicketIds.includes(a.id)) || ticketScore(b, nowMs) - ticketScore(a, nowMs)).slice(0, maxPerRole);
+  for (const [partition, rows3] of partitions) {
+    const top = (role2) => rows3.filter((ticket) => ticket.role === role2).sort((a, b) => Number(requiredTicketIds.includes(b.id)) - Number(requiredTicketIds.includes(a.id)) || ticketScore(b, nowMs) - ticketScore(a, nowMs)).slice(0, maxPerRole);
     const tanks = top("tank"), damage = top("damage"), supports = top("support");
     for (const tank of tanks) for (const support of supports) for (let first = 0; first < damage.length - 1; first++) for (let second = first + 1; second < damage.length; second++) {
       const set = [tank, damage[first], damage[second], support];
@@ -56343,8 +56861,8 @@ function eventBossMechanicProfile(input) {
     }
     case "EVENT_MERCHANT_GILDED_ROAD": {
       const thresholds2 = [0.75, 0.5, 0.25], extra = thresholds2.slice(0, count).map((hp, index) => phase("EVENT_MERCHANT_BOSS", hp, `Plunder Attempt ${index + 1}`, "physical", 0.28, "damage_taken", 0.025));
-      const nova = "EVENT_MERCHANT_BOSS_NOVA", empty = count === 0;
-      return { profileId: `merchant-cargo-${count}`, label: "Plunder Attempts", summary: empty ? "No protected cargo remains: the Captain has nothing to plunder and loses Caravan Breaker, but the cargo payout is gone." : `${count} protected cargo lot${count === 1 ? "" : "s"} remain. Each one adds a Plunder Attempt phase, trading a harder fight for a larger delivery payout.`, tone: empty ? "mixed" : count >= 2 ? "mixed" : "benefit", tuning: { profileId: `merchant-cargo-${count}`, addPhases: extra, removeAbilityIds: empty ? [nova] : [] } };
+      const nova = "EVENT_MERCHANT_BOSS_NOVA", empty2 = count === 0;
+      return { profileId: `merchant-cargo-${count}`, label: "Plunder Attempts", summary: empty2 ? "No protected cargo remains: the Captain has nothing to plunder and loses Caravan Breaker, but the cargo payout is gone." : `${count} protected cargo lot${count === 1 ? "" : "s"} remain. Each one adds a Plunder Attempt phase, trading a harder fight for a larger delivery payout.`, tone: empty2 ? "mixed" : count >= 2 ? "mixed" : "benefit", tuning: { profileId: `merchant-cargo-${count}`, addPhases: extra, removeAbilityIds: empty2 ? [nova] : [] } };
     }
     case "EVENT_FROSTFALL_AURORA_HOLLOW": {
       const thresholds2 = [0.8, 0.55, 0.3], extra = thresholds2.slice(0, missing).map((hp, index) => phase("EVENT_FROSTFALL_BOSS", hp, `Deep Freeze ${index + 1}`, "ice", 0.3, "damage_done", -0.04));
@@ -57312,10 +57830,10 @@ function withReleaseGate(handler, loadPolicies, now = Date.now) {
     try {
       const platform = request.headers.get("x-app-platform");
       const policies = await loadPolicies();
-      const rows2 = policies.filter((row) => platform && ["android", "other", "ios"].includes(platform) ? row.platform === platform : row.platform !== "ios");
-      if (!rows2.length || platform === "ios" && rows2.length !== 1) throw new Error("release_policy_unavailable");
+      const rows3 = policies.filter((row) => platform && ["android", "other", "ios"].includes(platform) ? row.platform === platform : row.platform !== "ios");
+      if (!rows3.length || platform === "ios" && rows3.length !== 1) throw new Error("release_policy_unavailable");
       const version = request.headers.get("x-app-version") ?? "0.1.0";
-      for (const row of rows2) {
+      for (const row of rows3) {
         const policy = appPolicyFromRow(row);
         if (policy.maintenanceMode) return json3({ error: "app_maintenance", policy: row }, 503);
         if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy, now())) < 0) return json3({ error: "app_update_required", policy: row }, 426);
@@ -57336,9 +57854,9 @@ function releasePolicyLoader(url2, publicKey) {
     try {
       const response = await fetch(`${url2}/rest/v1/app_release_policy?select=*`, { headers: { apikey: publicKey }, signal: controller.signal });
       if (!response.ok) throw new Error("release_policy_unavailable");
-      const rows2 = await response.json();
-      if (!Array.isArray(rows2)) throw new Error("release_policy_unavailable");
-      return rows2;
+      const rows3 = await response.json();
+      if (!Array.isArray(rows3)) throw new Error("release_policy_unavailable");
+      return rows3;
     } finally {
       clearTimeout(timer);
     }
@@ -57351,18 +57869,37 @@ function releasePolicyLoader(url2, publicKey) {
   };
 }
 
+// ../apps/mobile/src/core/request-singleflight.ts
+var RequestSingleflight = class {
+  constructor() {
+    this.pending = /* @__PURE__ */ new Map();
+  }
+  run(key, read) {
+    const existing = this.pending.get(key);
+    if (existing) return existing;
+    const request = Promise.resolve().then(read);
+    this.pending.set(key, request);
+    void request.finally(() => {
+      if (this.pending.get(key) === request) this.pending.delete(key);
+    }).catch(() => {
+    });
+    return request;
+  }
+};
+
 // online/coop-edge.ts
 var url = Deno.env.get("SUPABASE_URL");
 var serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 var anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 if (!url || !serviceKey || !anonKey) throw new Error("server_configuration_missing");
+var authReads = new RequestSingleflight();
 Deno.serve(withReleaseGate(coopHandler({
-  authenticate: async (token) => {
+  authenticate: (token) => authReads.run(token, async () => {
     const response = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, Authorization: `Bearer ${token}` } });
     if (!response.ok) return null;
     const user = await response.json();
     return typeof user.id === "string" ? user.id : null;
-  },
+  }),
   rpc: async (name, args) => {
     const response = await fetch(`${url}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" }, body: JSON.stringify(args) });
     const body = await response.json();

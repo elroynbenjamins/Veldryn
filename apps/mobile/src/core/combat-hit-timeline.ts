@@ -16,6 +16,10 @@ export interface HuntHit {
   index:number;
   /** Budgeted skill that landed on this real player hit. */
   activeAbility?:HuntActiveAbility;
+  /** Deterministically resolved outgoing resource transitions. */
+  resourceBefore?:number;
+  resourceAfter?:number;
+  resourceSpent?:number;
   /** Portion of this landed hit contributed by an equipped companion. */
   companionAssist?:HuntActiveAbility;
   /** Genuine damage blocked by a cooldown-scheduled tank companion guard. */
@@ -85,10 +89,12 @@ export function regionalHuntHits(plan:RegionalHuntPlan,input:{monsterDamage:numb
   const hits:HuntHit[]=plan.strikes.map((strike,index)=>({
     fraction:Math.min(1,strike.atSeconds/plan.cycleSeconds),
     actor:strike.actor,
-    damage:strike.actor==='enemy'?Math.max(0,input.monsterDamage)/attacks:strike.damage,
+    damage:strike.actor==='enemy'?Math.max(0,input.monsterDamage)/attacks*(strike.incomingScale??1):strike.damage,
     healing:0,
     critical:strike.critical,
     ...(strike.missed?{missed:true}:{}),
+    ...(strike.activeAbility?{activeAbility:{...strike.activeAbility}}:{}),
+    ...(strike.resourceAfter!==undefined?{resourceBefore:strike.resourceBefore,resourceAfter:strike.resourceAfter,resourceSpent:strike.resourceSpent}:{}),
     index,
   }));
   // Fatigue lands just before the finishing blow and cannot retroactively

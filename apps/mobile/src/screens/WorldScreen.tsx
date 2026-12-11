@@ -16,11 +16,6 @@ import {loadActiveFrostmarchContentVersionV21,loadFrostmarchProgressV21} from '.
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {LineworkIcon} from '../components/LineworkIcon';
-import {ExplorationScoutingOnlineReview} from '../components/ExplorationScoutingOnlineReview';
-import {SCOUT_TUTORIAL_RELEASED} from '../core/exploration-scouting-tutorial-review';
-import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutover-ui-review';
-import type {GameCommand} from '../core/game-commands';
-import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 
 type Props={
@@ -35,22 +30,17 @@ type Props={
   travelBusy?:boolean;
   onStartTravelObjective?:()=>unknown;
   onCancelTravelObjective?:()=>void;
-  scoutingReview?:{state:GameState;accountId:string;nowMs:number;openRequest?:number;onGameplayRefresh?:()=>void;onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};
 };
 
-export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDungeon,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective,scoutingReview}:Props){
+export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDungeon,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective}:Props){
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const p=(text:string)=>progressionText(language,text);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
-  const explorationAccent=gameplayAccentV2(C,'gathering'),storyAccent=gameplayAccentV2(C,'quests');
+  const storyAccent=gameplayAccentV2(C,'quests');
   const currentId=currentRegionId(state);
   const sunscar=SUNSCAR_CHAPTER_IDS.has(currentId),frostmarch=FROSTMARCH_CHAPTER_IDS.has(currentId);
   const storyRegion=sunscar?'SUNSCAR' as const:frostmarch?'FROSTMARCH' as const:currentId==='ASHLANDS'?'ASHLANDS' as const:undefined;
   const [expandedProgress,setExpandedProgress]=useState(false);
-  const [scoutingOpen,setScoutingOpen]=useState(!!scoutingReview?.openRequest);
-  const scoutingReady=SCOUT_TUTORIAL_RELEASED&&SCOUTING_2_UI_CUTOVER_RELEASED&&!!scoutingReview&&scoutingReview.state.character?.id===state.character?.id&&scoutingReview.state.account.longTermAccountScopeId===scoutingReview.accountId;
-  const starterStory=scoutingReview?.state.quests.some(q=>q.questId==='QST_003'&&q.status==='active')===true;
-  useEffect(()=>{setScoutingOpen(!!scoutingReview?.openRequest);},[scoutingReview?.accountId,state.character?.id,scoutingReview?.openRequest]);
   const [serverFrostmarchProgress,setServerFrostmarchProgress]=useState<RegionProgressV21|null>(null);
   useEffect(()=>{setExpandedProgress(false);},[currentId]);
   useEffect(()=>{
@@ -67,10 +57,6 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
   // Region activities stay here; the chapter header links to the existing dungeon hub.
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     {travelObjective&&onStartTravelObjective&&onCancelTravelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
-    {scoutingReady&&scoutingReview?<View style={[s.extraWrap,{borderColor:explorationAccent}]}>
-      <Pressable accessibilityRole="button" accessibilityState={{expanded:scoutingOpen||starterStory}} onPress={()=>setScoutingOpen(open=>!open)} disabled={starterStory} style={s.extraToggle}><LineworkIcon name="expedition" size={24} tint={explorationAccent}/><View style={s.flex}><Text style={[s.extraTitle,{color:explorationAccent}]}>{scoutingReviewText(language,'Exploration')}</Text><Text style={s.extraHint}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text></View><Text style={[s.extraChevron,{color:explorationAccent}]}>{scoutingOpen||starterStory?'⌃':'⌄'}</Text></Pressable>
-      {scoutingOpen||starterStory?<View style={s.extraContent}><ExplorationScoutingOnlineReview state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/></View>:null}
-    </View>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
         onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills} onOpenDungeon={onOpenDungeon}

@@ -42,7 +42,7 @@ type Props={onClose:()=>void;onOpenCrafting?:(skill:'smithing'|'tailoring')=>voi
 /** Seasonal scope only: never changes account theme or Guild Home. */
 export function WinterHearthGuildScreen(props:Props){
  const base=useGameTheme(),colors=useMemo(()=>eventTheme(base,FROSTFALL_EVENT),[base]);
- return <GameThemeScope colors={colors}><WinterHearthContent {...props}/></GameThemeScope>;
+ return <GameThemeScope colors={colors}><WinterHearthContent key={JSON.stringify([props.scope,props.accountId,props.guildId,props.state.character?.id])} {...props}/></GameThemeScope>;
 }
 function WinterHearthContent({onClose,onOpenCrafting,scope,endsAtMs,state,accountId,guildId,gameplayBusy,onRefreshInventory}:Props){
  const C=useGameTheme(),{gl}=useGameplayText(),language=useGameLanguage();
@@ -50,16 +50,16 @@ function WinterHearthContent({onClose,onOpenCrafting,scope,endsAtMs,state,accoun
  const [pending,setPending]=useState<PendingWinterHearthDonation|null>(null),[pendingReady,setPendingReady]=useState(false),[busy,setBusy]=useState(false),[donationTrack,setDonationTrack]=useState<WinterHearthTrack|null>(null),[selected,setSelected]=useState(''),[quantity,setQuantity]=useState('1'),[feedback,setFeedback]=useState(''),[confirmedReceipt,setConfirmedReceipt]=useState<WinterHearthDonationReceipt|null>(null),[inventoryStale,setInventoryStale]=useState(false);
  const writeLock=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false};},[]);
- useEffect(()=>{let alive=true;setPendingReady(false);void readPendingWinterHearthDonation(accountId).then(row=>{if(alive){setPending(row);setPendingReady(true)}}).catch(()=>{if(alive)setFeedback('Saved donation could not be read. Donations are paused.');});return()=>{alive=false};},[accountId]);
+ useEffect(()=>{let alive=true;setPending(null);setPendingReady(false);void readPendingWinterHearthDonation(accountId).then(row=>{if(alive){setPending(row);setPendingReady(true)}}).catch(()=>{if(alive)setFeedback('Saved donation could not be read. Donations are paused.');});return()=>{alive=false};},[accountId]);
  const generation=useRef(0),[now,setNow]=useState(Date.now());
  useEffect(()=>{const tick=()=>{if(AppState.currentState==='active')setNow(Date.now())};const id=setInterval(tick,30_000);const sub=AppState.addEventListener('change',tick);return()=>{clearInterval(id);sub.remove()};},[]);
  const remainingHours=Math.max(0,Math.ceil((endsAtMs-now)/3600000));
  const remainingLabel=remainingHours>=24?Math.floor(remainingHours/24)+'d '+remainingHours%24+'h':remainingHours+'h';
  const reload=useCallback(async()=>{
-  const key=++generation.current;setLoading(true);setError('');
-  try{const next=await getWinterHearthGuildSnapshot();if(generation.current===key)setSnapshot(next);}
-  catch{if(generation.current===key)setError('Unable to refresh guild event progress.');}
-  finally{if(generation.current===key)setLoading(false);}
+  if(!mounted.current)return;const key=++generation.current;setLoading(true);setError('');
+  try{const next=await getWinterHearthGuildSnapshot();if(mounted.current&&generation.current===key)setSnapshot(next);}
+  catch{if(mounted.current&&generation.current===key)setError('Unable to refresh guild event progress.');}
+  finally{if(mounted.current&&generation.current===key)setLoading(false);}
  },[]);
  useEffect(()=>{setSnapshot(null);void reload();const sub=AppState.addEventListener('change',status=>{if(status==='active')void reload()});return()=>{generation.current++;sub.remove();};},[reload,scope]);
  const fmt=(n:number)=>n.toLocaleString(language);
@@ -79,9 +79,9 @@ function WinterHearthContent({onClose,onOpenCrafting,scope,endsAtMs,state,accoun
  const max=maxFor(selected),amount=Number(quantity),valid=winterHearthValidQuantity(quantity,max);
  const itemName=(id:string)=>localizedItemName(language,id);
  const openDonation=(track:WinterHearthTrack)=>{if(disabled)return;const first=WINTER_HEARTH_DONATION_IDS.find(id=>winterHearthDonationTrack(id)===track&&maxFor(id)>0)??'';if(!first)return;setSelected(first);setQuantity(String(winterHearthQuickDonation(track,'preset',maxFor(first))));setDonationTrack(track);setFeedback('');setConfirmedReceipt(null);};
- const refreshInventory=async()=>{try{await onRefreshInventory();if(mounted.current)setInventoryStale(false);}catch{if(mounted.current){setInventoryStale(true);setFeedback('Inventory refresh unavailable. Refresh before donating again.');}}};
+ const refreshInventory=async()=>{if(!mounted.current)return;try{await onRefreshInventory();if(mounted.current)setInventoryStale(false);}catch{if(mounted.current){setInventoryStale(true);setFeedback('Inventory refresh unavailable. Refresh before donating again.');}}};
  const send=async(retry?:PendingWinterHearthDonation)=>{
-  if(writeLock.current||gameplayBusy||(!retry&&(disabled||!valid||!snapshot?.weekStartUtc||!state.character)))return;
+  if(!mounted.current||writeLock.current||gameplayBusy||(!retry&&(disabled||!valid||!snapshot?.weekStartUtc||!state.character)))return;
   writeLock.current=true;setBusy(true);setFeedback('');setConfirmedReceipt(null);
   try{
    const context=retry??{accountId,guildId,characterId:state.character!.id,weekStartUtc:snapshot!.weekStartUtc!};
@@ -89,7 +89,7 @@ function WinterHearthContent({onClose,onOpenCrafting,scope,endsAtMs,state,accoun
    if(mounted.current){setPending(null);setDonationTrack(null);setInventoryStale(true);setConfirmedReceipt(receipt);}
    await Promise.all([refreshInventory(),reload()]);
   }catch(reason){
-   if(mounted.current){setFeedback(reason instanceof Error?reason.message:'Donation confirmation unavailable.');try{const saved=await readPendingWinterHearthDonation(accountId);if(mounted.current){setPending(saved);setPendingReady(true);}}catch{if(mounted.current)setPendingReady(false);}setDonationTrack(null);setInventoryStale(true);}
+   if(mounted.current){setFeedback(reason instanceof Error?reason.message:'Donation confirmation unavailable.');try{const saved=await readPendingWinterHearthDonation(accountId);if(mounted.current){setPending(saved);setPendingReady(true);}}catch{if(mounted.current)setPendingReady(false);}if(mounted.current){setDonationTrack(null);setInventoryStale(true);}}
    await Promise.all([refreshInventory(),reload()]);
   }finally{writeLock.current=false;if(mounted.current)setBusy(false);}
  };

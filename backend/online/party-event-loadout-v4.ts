@@ -1,3 +1,4 @@
+import {equipmentClassCompatible} from '../../apps/mobile/src/core/equipment-class-compatibility';
 /**
  * Party Events v4: private/test-only trusted-state -> verified frozen actor adapter.
  * Reuses the CURRENT online dungeon loadout calculations. No HTTP entry point,
@@ -37,7 +38,7 @@ export function verifyPartyEventEquippedCopyOwnershipV4(state:GameState):void{
   const copyId=character.equipmentInstanceIds?.[slot];
   if(copyId&&seen.has(copyId))throw new Error('party_event_duplicate_equipped_copy');
   const item=itemDef(itemId);
-  if(item.type!=='gear'||item.slot!==slot||item.classRestriction&&item.classRestriction!==character.classId)
+  if(item.type!=='gear'||item.slot!==slot||!equipmentClassCompatible(item,character.classId))
    throw new Error('party_event_illegal_equipment');
   if(item.requiredLevel!==undefined&&derivedLevel<item.requiredLevel)
    throw new Error('party_event_equipment_level_locked');

@@ -1,3 +1,4 @@
+import {isRetiredStandardOffhandId} from '../content/equipment-v2-shared-offhand-contract';
 import {frostfallRedeemFactor} from './winter-hearth-bonus-windows';
 import {captureSkillAffinity,normalizeSkillAffinitySnapshot,affinityXpRemainderKey,settleAffinitySkillXp} from './class-skill-affinities';
 import {professionActionPace} from './profession-action-pace';
@@ -253,6 +254,7 @@ export function equipmentCraftDurationSeconds(state:GameState,recipeId:string){
 
 export function startEquipmentCraft(state:GameState,recipeId:string,nowMs:number){
   const recipe=timedEquipmentRecipe(recipeId);if(!recipe)throw new Error('Unknown timed equipment recipe');
+  if(isRetiredStandardOffhandId(recipe.output.itemId))throw new Error('This legacy offhand is no longer craftable. Use the Equipment Workshop.');
   let projected=withProjectedQueue(state,nowMs);
   validateStart(projected,recipe);
   const slots=equipmentCraftSlotBreakdown(projected),queue=equipmentCraftingQueue(projected);

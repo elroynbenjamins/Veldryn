@@ -2,6 +2,7 @@ import {equipmentLoadoutGuidesFor} from '../content/loadouts';
 import {itemDef} from '../content/items';
 import {effectiveStats,regionalReadiness} from './game';
 import type {GameState,GearSlot} from './types';
+import type {ConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
 import {enhancedGearStats,gearEnhancement,gemSocketCapacity,gemSocketState} from './equipment-enhancement';
 import {equipmentDecisionModel,equipmentUpgradeSummary} from './equipment-decision';
 
@@ -9,8 +10,6 @@ import {equipmentDecisionModel,equipmentUpgradeSummary} from './equipment-decisi
 // `offhand` key, so only the presentation order changes here.
 export const EQUIPMENT_SLOT_ORDER:GearSlot[]=['helmet','chest','gloves','legs','boots','weapon','offhand','cape','amulet','ring'];
 export const EQUIPMENT_SLOT_LABELS:Record<GearSlot,string>={helmet:'Helmet',amulet:'Amulet',chest:'Chest',ring:'Ring',gloves:'Gloves',weapon:'Weapon',legs:'Legs',offhand:'Off-hand',boots:'Boots',cape:'Cape'};
-
-import type {ConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
 
 export function equipmentScreenModel(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2){
   if(!state.character)throw new Error('Equipment requires a character');

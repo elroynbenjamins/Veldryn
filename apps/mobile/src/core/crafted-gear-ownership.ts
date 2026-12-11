@@ -1,3 +1,4 @@
+import {equipmentClassCompatible} from './equipment-class-compatibility';
 import {savedLoadoutProtection} from './activity-loadout-protection';
 import {itemVendorSellGold} from './equipment-vendor-value';
 import type {GameState,GearSlot,ItemStack,CraftedGearInstance,GatheringToolTier} from './types';
@@ -237,7 +238,7 @@ export function equipCraftedGearInstance(state:GameState,instanceId:string):Game
   const def=itemDef(record.itemId);
   if(def.type!=='gear'||!def.slot)throw new Error('Not equipment');
   // The command handler settles previous hunt progress before equipment changes.
-  if(def.classRestriction&&def.classRestriction!==state.character.classId)throw new Error('This equipment belongs to another class');
+  if(!equipmentClassCompatible(def,state.character.classId))throw new Error('This equipment belongs to another class');
   if(state.character.level<(def.requiredLevel??1))throw new Error(`Requires level ${def.requiredLevel}`);
   const oldId=state.character.equipment[def.slot],oldInstanceId=state.character.equipmentInstanceIds?.[def.slot];
   const returned=oldId?[{itemId:oldId,quantity:1,...(oldInstanceId?{instanceId:oldInstanceId}:{})}]:[];

@@ -1,3 +1,4 @@
+import {pairedSharedOffhandWeaponBase,transferSharedOffhandBudget} from './shared-offhand-weapon-budget';
 import {savedLoadoutProtection} from './activity-loadout-protection';
 import {itemDef} from '../content/items';
 import {itemRarity,ItemRarity} from './item-rarity';
@@ -196,7 +197,7 @@ export function replaceGem(state:GameState,itemId:string,gemId:string,randomRoll
  * improvement into an accidental 25–100% jump. */
 export function gearStatsAtRank(itemId:string,rank:number){const item=itemDef(itemId),m=1+Math.max(0,Math.min(MAX_UPGRADE_RANK,rank))*UPGRADE_STAT_PER_RANK,scale=(value:number)=>value*m;return {hp:scale(item.hp??0),attack:scale(item.attack??0),defense:scale(item.defense??0)};}
 /** Preview any enhancement rank using the same rarity and quality scaling as equipped gear. */
-export function enhancedGearStatsAtRank(state:GameState,itemId:string,rank:number,instanceId?:string|null){
+export function enhancedGearStatsAtRank(state:GameState,itemId:string,rank:number,instanceId?:string|null):{hp:number;attack:number;defense:number}{
   // Hidden World Boss gathering gear (WB64_*) never carries combat stats, whatever its rolled rarity or quality.
   if(itemId.startsWith('WB64_'))return {hp:0,attack:0,defense:0};
 
@@ -210,7 +211,16 @@ export function enhancedGearStatsAtRank(state:GameState,itemId:string,rank:numbe
   const rarity=instance?.rarity??effectiveOwnedGearRarity(state,itemId);
   const quality=instance?.quality===undefined?1:craftedGearQualityMultiplier(instance.quality);
   const m=craftedRarityStatMultiplier(itemId,rarity)*quality,scale=(value:number)=>value*m;
-  return {hp:scale(stats.hp),attack:scale(stats.attack),defense:scale(stats.defense)};
+  const legacy={hp:scale(stats.hp),attack:scale(stats.attack),defense:scale(stats.defense)};
+  // A different physical copy being inspected is not the equipped weapon.
+  const pairedBase=instanceId&&state.character?.equipmentInstanceIds?.weapon!==instanceId?undefined:pairedSharedOffhandWeaponBase(state,itemId);
+  const offhand=state.character?.equipment.offhand;
+  if(!pairedBase||!offhand)return legacy;
+  const rankMultiplier=1+Math.max(0,Math.min(MAX_UPGRADE_RANK,rank))*UPGRADE_STAT_PER_RANK;
+  const normalized={hp:scale(pairedBase.hp*rankMultiplier),attack:scale(pairedBase.attack*rankMultiplier),defense:scale(pairedBase.defense*rankMultiplier)};
+  // Offhand evaluation cannot recurse into this weapon branch (distinct slot).
+  const accessory=enhancedGearStatsAtRank(state,offhand,gearEnhancement(state,offhand).rank,state.character?.equipmentInstanceIds?.offhand);
+  return transferSharedOffhandBudget(legacy,normalized,accessory);
 }
 export function enhancedGearStats(state:GameState,itemId:string){
   return enhancedGearStatsAtRank(state,itemId,gearEnhancement(state,itemId).rank);

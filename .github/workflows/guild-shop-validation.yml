@@ -22,6 +22,9 @@ on:
       - 'apps/mobile/src/screens/Guild*.tsx'
       - 'apps/mobile/src/core/guild-*.ts'
       - 'apps/mobile/src/online/guild*.ts'
+      - 'apps/mobile/tests/guild-resource-request-safety.cjs'
+      - 'apps/mobile/tests/guild-section-recovery.cjs'
+      - 'apps/mobile/tests/guild-token-shop-interactions.cjs'
       - 'apps/mobile/src/content/guild*.ts'
       - 'backend/online/**'
       - 'backend/supabase/migrations/20261018*_guild*.sql'
@@ -101,3 +104,9 @@ jobs:
         run: pnpm --dir apps/mobile exec tsc --noEmit -p tsconfig.json
       - name: Validate shipped Guild Shop pet art and portrait assets
         run: node tools/validate-guild-token-shop-assets.mjs
+      - name: Verify guild resource request and shop lifecycle safety
+        working-directory: apps/mobile
+        run: |
+          node tests/guild-resource-request-safety.cjs
+          node tests/guild-token-shop-interactions.cjs
+          node tests/guild-section-recovery.cjs

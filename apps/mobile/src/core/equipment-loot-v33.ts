@@ -40,5 +40,5 @@ export function v33EquipmentMaterialLabel(itemId:string){
   const use=v33EquipmentMaterialUse(itemId);
   if(!use)return undefined;
   const tiers=use.tiers.length<=3?use.tiers.join('/'):use.tiers[0]+'–'+use.tiers[use.tiers.length-1];
-  return `EQUIPMENT 2.0 · ${tiers} MATERIAL`;
+  return `${tiers} crafting material`;
 }

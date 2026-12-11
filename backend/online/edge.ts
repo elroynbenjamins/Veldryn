@@ -24,12 +24,22 @@ async function authenticatePlayer(token:string){
  const meta=user.app_metadata??{};
  return {accountId:user.id,adminQa:meta.admin_qa===true||(Array.isArray(meta.roles)&&meta.roles.includes('admin_qa'))};
 }
-// An explicit non-secret activation timestamp is required. No client flag or
-// save field can enable Stat Tree settlement, including on an old build.
-const treeFrom=Number(Deno.env.get('GAMEPLAY_STAT_TREE_ACTIVE_FROM_MS')??'0');
-if(Deno.env.get('GAMEPLAY_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(treeFrom)||treeFrom<=0))throw Error('choice_stats_activation_configuration');
+// Separate regional-only gate. General hunt/Co-op settlement is not activated here.
+const treeFrom=Number(Deno.env.get('REGIONAL_STAT_TREE_ACTIVE_FROM_MS')??'0');
+if(Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(treeFrom)||treeFrom<=0))throw Error('choice_stats_activation_configuration');
+// Saved 2.0.1 skills use the same reviewed cutover as the Stat Tree. The
+// compiler is bundled from the shared engine; the flags remain independent so
+// a rollback can disable skill execution without disabling saved Stat Trees.
+const regionalSkillAuthority=Deno.env.get('REGIONAL_SKILL_TREE_AUTHORITY')==='true';
+const compactSkillAuthority=Deno.env.get('COMPACT_SKILL_TREE_AUTHORITY')==='true';
+if((regionalSkillAuthority||compactSkillAuthority)&&(!Number.isSafeInteger(treeFrom)||treeFrom<=0))throw Error('choice_skills_activation_configuration');
+const soloTreeFrom=Number(Deno.env.get('SOLO_STAT_TREE_ACTIVE_FROM_MS')??'0');
+if(Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(soloTreeFrom)||soloTreeFrom<=0))throw Error('solo_choice_stats_activation_configuration');
 const services:GameplayServices={
- statTreeAuthorityFromMs:Deno.env.get('GAMEPLAY_STAT_TREE_AUTHORITY')==='true'?treeFrom:undefined,
+ soloStatTreeAuthorityFromMs:Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'?soloTreeFrom:undefined,
+ statTreeAuthorityFromMs:Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'?treeFrom:undefined,
+ regionalSkillTreeAuthorityFromMs:regionalSkillAuthority?treeFrom:undefined,
+ compactSkillTreeAuthorityFromMs:compactSkillAuthority?treeFrom:undefined,
  compactSnapshotWireV1:Deno.env.get('GAMEPLAY_COMPACT_WIRE_V1')==='true',
  // Both opt-in flags require the unified server schema and completed rendering QA.
  ultraLuxeGrantAuthority:Deno.env.get('ULTRA_LUXE_GRANT_AUTHORITY')==='true',
@@ -41,6 +51,18 @@ const services:GameplayServices={
  background:typeof EdgeRuntime!=='undefined'&&typeof EdgeRuntime?.waitUntil==='function'?work=>EdgeRuntime!.waitUntil!(work):undefined,
  randomId:()=>crypto.randomUUID(),randomRoll:()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,
 };
+// Default off. Enable only after the cutover and custody migrations, and
+// regenerate the committed gameplay Edge bundle before deployment.
+if(Deno.env.get('SCOUTING_HOSTED_GATEWAY_V1')==='true'){
+ services.scoutingCutoverPhase=async accountId=>{
+  try{
+   const phase=await services.rpc<unknown>('scouting_cutover_phase_server_v1',{p_account_id:accountId});
+   if(phase==='legacy'||phase==='drain'||phase==='scouting')return phase;
+  }catch{/* fail closed for new legacy dispatch only */}
+  throw new GameplayError('scouting_cutover_unavailable',503);
+ };
+ services.scoutingHostedCustodyAuthority=true;
+}
 // Off until the reviewed service-only RPCs and storage are installed and tested.
 if(Deno.env.get('REMEMBRANCE_2026_AUTHORITY')==='true'){
  services.remembranceAuthority=async accountId=>{

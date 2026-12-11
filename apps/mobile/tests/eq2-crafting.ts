@@ -6,6 +6,7 @@ import {HERB_NODES} from '../src/content/herbalism';
 import {GATHERING} from '../src/content/skills';
 import {ALCHEMY_RECIPES} from '../src/content/alchemy';
 import {LAUNCH_PIECES_V2,LAUNCH_MATERIALS_V2} from '../src/content/equipment-v2-launch-preview.generated';
+import {LAUNCH_CATALOGUE_PIECES_V2} from '../src/content/equipment-v2-launch-catalogue';
 import {EQ2_MATERIAL_IDS,eq2MaterialSourceGaps} from '../src/content/equipment-v2-materials';
 import {EQ2_BLUEPRINT_ITEMS,EQ2_GEAR_ITEMS,EQ2_GEAR_RECIPES} from '../src/content/equipment-v2-items';
 import {EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../src/content/equipment-v2-catalog';
@@ -34,10 +35,10 @@ assert.ok(processingRecipeDef('EQ2_PROCESS_GREENWOOD_PLANK'),'planks are a proce
 assert.ok(ALCHEMY_RECIPES.some(r=>r.output.itemId==='EQ2_WISP_POLISH'),'alchemy components are brewable');
 
 // 2. Pieces and recipes: every live catalogue piece is gear; every craftable live piece has a Forge recipe.
-// Set-less armour and jewellery stay design-only: no item, no recipe.
-const LIVE_PIECES=LAUNCH_PIECES_V2.filter(p=>isEq2LivePiece({slot:p[3],setId:p[6]}));
+// Set-less armour and jewellery were removed from the pinned launch catalogue: no item, no recipe.
+const LIVE_PIECES=LAUNCH_CATALOGUE_PIECES_V2.filter(p=>isEq2LivePiece({slot:p[3],setId:p[6]}));
 const DESIGN_ONLY=LAUNCH_PIECES_V2.filter(p=>!isEq2LivePiece({slot:p[3],setId:p[6]}));
-assert.equal(DESIGN_ONLY.length,75);
+assert.equal(DESIGN_ONLY.length,0);
 for(const [id,,,slot,,classRestriction,setId] of DESIGN_ONLY){
  assert.ok(!setId&&!classRestriction&&slot!=='weapon'&&slot!=='offhand');
  assert.ok(!ITEMS.some(i=>i.id===id),'design-only piece is not an item: '+id);

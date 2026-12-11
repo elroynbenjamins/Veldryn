@@ -85,14 +85,14 @@ jobs:
         run: |
           node tools/review-eq2-core-release-gaps.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-core-gaps.json
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-core-gaps.json","utf8")); console.log(JSON.stringify({status:d.status,tiers:d.tierResults,sourceGaps:d.sourceGaps.map(x=>({id:x.id,distinctPieces:x.distinctPieces,classification:x.classification}))},null,2));'
-      - name: Reconcile exact launch design against checked-out server crafting manifest
+      - name: Reconcile historical design against current non-retired server manifests
         run: |
-          node tools/review-eq2-server-catalogue-registration.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json /tmp/eq2-staged-registration.json "$RUNNER_TEMP/eq2-pins/rare-inherited" "$RUNNER_TEMP/eq2-pins/rare-expansion" > /tmp/eq2-server-registration.json
-          node tools/review-eq2-server-catalogue-registration.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json "$RUNNER_TEMP/eq2-staged-repeat.json" "$RUNNER_TEMP/eq2-pins/rare-inherited" "$RUNNER_TEMP/eq2-pins/rare-expansion" > "$RUNNER_TEMP/eq2-registration-repeat.json"
+          node tools/review-eq2-server-catalogue-registration.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json /tmp/eq2-staged-registration.json "$RUNNER_TEMP/eq2-pins/rare-inherited" "$RUNNER_TEMP/eq2-pins/rare-expansion" "$RUNNER_TEMP/eq2-pins" > /tmp/eq2-server-registration.json
+          node tools/review-eq2-server-catalogue-registration.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json "$RUNNER_TEMP/eq2-staged-repeat.json" "$RUNNER_TEMP/eq2-pins/rare-inherited" "$RUNNER_TEMP/eq2-pins/rare-expansion" "$RUNNER_TEMP/eq2-pins" > "$RUNNER_TEMP/eq2-registration-repeat.json"
           cmp /tmp/eq2-staged-registration.json "$RUNNER_TEMP/eq2-staged-repeat.json"
           cmp /tmp/eq2-server-registration.json "$RUNNER_TEMP/eq2-registration-repeat.json"
           node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; import {createHash} from "node:crypto"; const {candidateDigest,...d}=JSON.parse(readFileSync("/tmp/eq2-staged-registration.json","utf8")); assert.equal(candidateDigest,createHash("sha256").update(JSON.stringify(d)).digest("hex")); assert.equal(d.releaseEnabled,false); assert.equal(d.recipes.length,469); assert.equal(d.dungeonExclusiveIds.length,29); assert.equal(d.recipes.filter(r=>r.terms.blueprintId).length,20); assert.equal(new Set(d.recipes.map(r=>r.terms.blueprintId).filter(Boolean)).size,4); for(const r of d.recipes){assert.equal(r.termsDigest,createHash("sha256").update(JSON.stringify(r.terms)).digest("hex"));assert(!r.mayRegister&&!r.mayStart&&!r.mayClaim&&!r.mayMint);assert(!d.dungeonExclusiveIds.includes(r.terms.pieceId));assert.equal(r.terms.craftCombatLevelRequired,0);} console.log("PASS: deterministic disabled versioned recipe payload and immutable digests");'
-          node -e 'const d=require("/tmp/eq2-server-registration.json"); console.log(JSON.stringify({status:d.status,designCount:d.designCount,serverFoundationCount:d.serverFoundationCount,exactRecipeCount:d.exactRecipeCount,missingFoundationCount:d.missingFoundationCount,tiers:d.tiers,staging:d.staging,extraServer:d.extraServer},null,2))'
+          node -e 'const d=require("/tmp/eq2-server-registration.json"); console.log(JSON.stringify({status:d.status,designCount:d.designCount,retiredDesignCount:d.retiredDesignCount,nonRetiredDesignCount:d.nonRetiredDesignCount,serverFoundationCount:d.serverFoundationCount,exactRecipeCount:d.exactRecipeCount,missingFoundationCount:d.missingFoundationCount,tiers:d.tiers,staging:d.staging,extraServer:d.extraServer},null,2))'
       - name: Generate exact core template candidates
         run: |
           p="$RUNNER_TEMP/eq2-pins"
@@ -144,6 +144,10 @@ jobs:
           cmp /tmp/eq2-simplified-equipment-report.json "$RUNNER_TEMP/eq2-simplified-repeat-report.json"
           cat /tmp/eq2-simplified-equipment-report.json
           node tools/review-eq2-simplified-set-thresholds.mjs /tmp/eq2-all-set-thresholds.json /tmp/eq2-simplified-templates.json /tmp/eq2-simplified-set-thresholds.json
+      - name: Generate the exact launch60 source-floor and template join inputs
+        run: |
+          node tools/review-launch60-recipe-floors.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-launch60-recipe-floors.json
+          node tools/review-launch60-template-join.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-recipe-floors.json > /tmp/eq2-launch60-template-join.json
       - name: Compile and validate exact core roll compatibility
         run: |
           pnpm --dir backend build

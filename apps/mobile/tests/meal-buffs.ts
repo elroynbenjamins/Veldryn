@@ -114,6 +114,27 @@ ok(active.reward.kills>0,'expired meal does not cancel gathering progress');
 const again=claimActivity(active.state,now+5*3600000);
 ok(again.reward.kills===0,'claiming same interval cannot duplicate rewards');
 
+// Production regression: a fractional meal duration during a queue-managed
+// gathering claim must expire once, not recursively create subsecond segments.
+// The precise saved duration below reproduces the affected Crown Carp account.
+for(const remainingSeconds of [2503.457999999984,.458,.125]){
+ const fractional={...gather,activity:{...gather.activity!,queueManaged:true,queueGoal:{kind:'duration_seconds',value:108000}},character:{...gather.character!,activeMealBuff:{itemId:'GLASSFIN_FEAST',remainingSeconds}}} as GameState;
+ const boundary=now+remainingSeconds*1000,end=now+4000000;
+ const split=claimActivity(fractional,end);
+ const first=claimActivity(fractional,boundary);
+ const second=claimActivity(first.state,end);
+ ok(!split.state.character?.activeMealBuff,'fractional gathering meal must expire exactly once: '+remainingSeconds);
+ ok(!first.state.character?.activeMealBuff,'precise boundary must clear the meal');
+ ok(split.state.activity?.lastClaimAtMs===end,'settlement must reach the requested cursor');
+ ok(split.reward.kills===first.reward.kills+second.reward.kills,'fractional one-shot claim matches the sequential action count');
+ ok(split.state.skills.find(row=>row.skillId==='woodcutting')?.xp===second.state.skills.find(row=>row.skillId==='woodcutting')?.xp,'fractional settlement does not change earned XP');
+ ok(Math.abs((split.state.activity?.progressFraction??0)-(second.state.activity?.progressFraction??0))<1e-8,'fractional settlement preserves cycle progress');
+ ok(claimActivity(split.state,end).reward.kills===0,'retry cannot duplicate fractional gathering rewards');
+}
+const subsecond=claimActivity({...gather,character:{...gather.character!,activeMealBuff:{itemId:'GLASSFIN_FEAST',remainingSeconds:1.5}}},now+500);
+ok(Math.abs((subsecond.state.character?.activeMealBuff?.remainingSeconds??0)-1)<1e-8,'continuous subsecond gathering spends exact eligible meal time');
+
+
 // Starting a meal while Cooking is running must preserve escrow and partial progress.
 const cookingRun=executeGameCommand(fresh(),{type:'processing_start',args:{id:'COOK_IRONWOOD_STEW'}},now).state;
 const priorCycle=cookingRun.activity!.processing!.cycleSeconds,priorReserved=cookingRun.activity!.processing!.remainingBatches;

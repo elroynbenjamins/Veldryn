@@ -7,9 +7,7 @@ import {EARLY_LEVEL_FULL_STRENGTH_LEVEL} from '../../apps/mobile/src/core/early-
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import type {ConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {projectConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
-import {readEncounterTreeV2} from './gameplay-tree-authority-v2';
 import {assertEquippedCopyCustody} from './equipped-copy-custody';
-import type {GameplayServices} from './gameplay';
 import {activeEquipmentBuildStats} from '../../apps/mobile/src/core/equipment-set-runtime';
 import {canonicalGemMetaV1,equippedCanonicalSocketsV1} from '../../apps/mobile/src/core/gem-progression-v1';
 import {summarizeGemLoadoutV1} from '../src/server/equipment/gems/gem-runtime-v1';
@@ -43,7 +41,7 @@ function referenceStats(classId:ClassId){
 export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2):AuthoritativeLoadoutRecord{
  const character=state.character?rebaseCombatCharacter(state.character):null;if(!character)throw new Error('character_required');
  if(!Number.isSafeInteger(version)||version<1)throw new Error('invalid_game_version');
- assertEquippedCopyCustody(state);
+ if(confirmedTree&&Object.values(confirmedTree).some(value=>value!==0))assertEquippedCopyCustody(state);
  const definition=CLASSES.find(row=>row.id===character.classId);if(!definition)throw new Error('unknown_class');
  const role=deriveRole(character.classId);
  // Empty allocations keep the legacy calibration and publication hash exact.
@@ -54,7 +52,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  // of the equipment bonus already used by the legacy dungeon kit.
  const abilityDelta=treeEffects?actual.abilityDamage-effectiveStats(state).abilityDamage:0;
  const healingDelta=treeEffects?actual.healingPower-effectiveStats(state).healingPower:0;
- const abilityDamagePct=Math.max(0,Math.min(.5,bonus.abilityDamage+abilityDelta));
+ const abilityDamagePct=treeEffects?Math.max(0,Math.min(.5,bonus.abilityDamage+abilityDelta)):Math.min(.5,bonus.abilityDamage);
  // These gems come from the server-loaded character's *equipped* sockets,
  // including unique forged copies. Never accept client-supplied gem effects.
  const equippedGemEntries=equippedCanonicalSocketsV1(state).flatMap(row=>[

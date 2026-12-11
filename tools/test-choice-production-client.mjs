@@ -14,6 +14,9 @@ const app=read('apps/mobile/App.tsx'),host=read('apps/mobile/src/components/Choi
 assert.match(app,/serverGameplayEnabled&&productionChoiceClientEnabledV2\(process\.env\.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE\)/);
 assert.match(native,/!productionChoiceClientEnabledV2\(process\.env\.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE\)/);
 assert.match(app,/productionChoiceRepository\.probeAvailability\(\)/);
+assert.equal((app.match(/onConfirmedWrite:online\.refreshAfterExternalWrite/g)||[]).length,2);
+assert.match(native,/transport,pending,newRequestId,onConfirmedWrite/);
+assert.match(repo,/await this\.pending\.write\(null\);[\s\S]*?await this\.onConfirmedWrite\?\.\(\)/);
 assert.match(app,/approvedChoiceRepository===productionChoiceRepository\?productionChoiceRepository:undefined/);
 assert.match(repo,/probeAvailability\(\)\{return this\.serial\(\(\)=>this\.read\(\)\);\}/);
 assert.equal((app.match(/loadoutRepository=\{choiceRepository\}/g)||[]).length,3);

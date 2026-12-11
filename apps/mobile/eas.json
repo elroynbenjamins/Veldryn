@@ -52,7 +52,8 @@
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1011264688445-389ovdnl0rk6bmk6scq8uooktt5jgb7m.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED": "true",
         "EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED": "false",
-        "EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE": "true"
+        "EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE": "true",
+        "EXPO_PUBLIC_SCOUTING_2": "true"
       },
       "environment": "production",
       "android": {
@@ -80,7 +81,8 @@
         "EXPO_PUBLIC_COOP_API_URL": "https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/coop",
         "EXPO_PUBLIC_COOP_LIVE_READY_V1": "true",
         "EXPO_PUBLIC_GOOGLE_PLAY_GAMES_PROJECT_ID": "1011264688445",
-        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1011264688445-389ovdnl0rk6bmk6scq8uooktt5jgb7m.apps.googleusercontent.com"
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1011264688445-389ovdnl0rk6bmk6scq8uooktt5jgb7m.apps.googleusercontent.com",
+        "EXPO_PUBLIC_SCOUTING_2": "true"
       },
       "node": "22.16.0"
     },
@@ -131,9 +133,15 @@
     }
   },
   "submit": {
-    "production": {},
+    "production": {
+      "ios": {
+        "ascAppId": "6841435363"
+      }
+    },
     "ios-testflight": {
-      "ios": {}
+      "ios": {
+        "ascAppId": "6841435363"
+      }
     }
   }
 }

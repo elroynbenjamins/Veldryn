@@ -28,7 +28,7 @@ export function GuildProfileFrame({frameId,backgroundId,children,contentStyle}:{
  const segments=guildFrameSegments(size.width,size.height);
  const background=guildBackgroundSources.get(backgroundId??'plain');
  return <View style={s.profile} onLayout={({nativeEvent:{layout}})=>setSize(previous=>previous.width===layout.width&&previous.height===layout.height?previous:{width:layout.width,height:layout.height})}>
-  <View pointerEvents="none" style={[s.surface,{backgroundColor:C.panel2},!source&&{borderWidth:1,borderColor:frame.accent}]}>{background?<CardBackground sources={background} shade={.64}/>:null}</View>
+  <View pointerEvents="none" style={[s.surface,{backgroundColor:C.panel2},!source&&{top:0,right:0,bottom:0,left:0,borderWidth:1,borderColor:frame.accent}]}>{background?<CardBackground sources={background} shade={.64}/>:null}</View>
   <View style={[s.content,contentStyle]}>{children}</View>
   {source?<View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
    {segments.map(segment=><View key={segment.key} style={{position:'absolute',overflow:'hidden',left:segment.x,top:segment.y,width:segment.width,height:segment.height}}>
@@ -46,6 +46,9 @@ export function GuildFrameSwatch({frameId,size=64}:{frameId?:GuildFrameId|string
 }
 const s=StyleSheet.create({
  fullImage:{...StyleSheet.absoluteFill,width:'100%',height:'100%'},
- profile:{position:'relative',minWidth:0},surface:{position:'absolute',left:16,right:16,top:16,bottom:16},
- content:{padding:30},
+ profile:{position:'relative',minWidth:0},
+ // The thin regenerated rails sit near the outer edge. Keep artwork under the rails,
+ // with only a small corner clip; content padding is independent of this surface.
+ surface:{...StyleSheet.absoluteFill,top:3,right:3,bottom:3,left:3,borderRadius:7,overflow:'hidden'},
+ content:{padding:22},
 });

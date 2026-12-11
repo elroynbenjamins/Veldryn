@@ -12,7 +12,14 @@ const assignment:CompanionAssignment={assignmentId:'legacy1',missionId:mission.i
 const expected=claimCompanionAssignment({assignment,owned,serverNowMs:end,bondstonesClaimedThisWeek:0});
 const frozen=freezeScoutCompanionReward({missionId:mission.id,assignmentId:'legacy1',companionIds:['UNIT_001'],owned,startedAt:now,endsAt:end,serverSeed:seed});
 assert.equal(SCOUT_COMPANION_REWARD_RELEASED,false);
-assert.deepEqual(frozen.reward,expected.reward);assert.equal(frozen.grade,expected.assignment.performanceGrade);
+const reduced={...expected.reward,companionXp:Math.round(expected.reward.companionXp*.7),companionXpById:Object.fromEntries(Object.entries(expected.reward.companionXpById??{}).map(([id,xp])=>[id,Math.round(xp*.7)]))};
+assert.deepEqual(frozen.reward,reduced);assert.equal(frozen.grade,expected.assignment.performanceGrade);
+// Old active receipts must not be reduced at claim.
+const oldFrozen={...frozen,reward:structuredClone(expected.reward)};
+const oldSettled=settleScoutRareReward(oldFrozen,undefined,end);
+assert.equal(oldSettled.reward.companionXp,expected.reward.companionXp);
+assert.deepEqual(oldSettled.reward.companionXpById,expected.reward.companionXpById);
+assert.deepEqual(oldFrozen.reward,expected.reward);
 assert.throws(()=>freezeScoutCompanionReward({missionId:mission.id,assignmentId:'x',companionIds:['UNIT_001'],owned,startedAt:now,endsAt:end,serverSeed:'short'}),/invalid_reward_reservation/);
 const guaranteed={...frozen,reward:{...frozen.reward,bondstones:0}};
 const eligible={...frozen,reward:{...frozen.reward,bondstones:1}};

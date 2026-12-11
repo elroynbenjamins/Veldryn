@@ -91,6 +91,22 @@ try{
   }
   const [settled,settledAgain]=await Promise.all([runtime.load(actor.id,current.runId),runtime.load(actor.id,current.runId)]);
   assert.deepEqual(settled,settledAgain);current=settled;
+  // Exercise the real choose RPC with a fresh request while the account
+  // deadline is active. Only this disposable fixture's clock is adjusted.
+  if(current.phase==='awaiting_choice'&&current.options.length){
+   const gate=JSON.parse(testQuery(`select next_choice_at is not null as exists from private.solo_dungeon_progression_gate_v1 where account_id='${actor.id}'::uuid;`));
+   if(gate.rows[0]?.exists){
+    testQuery(`update private.solo_dungeon_progression_gate_v1 set next_choice_at=clock_timestamp()+interval '30 seconds' where account_id='${actor.id}'::uuid;`);
+    const rejected={requestId:'premature-node-test-'+room,decisionId:current.decisionId,decisionRevision:current.decisionRevision,optionId:current.options[0].nodeId};
+    await rejects(()=>runtime.choose(actor.id,current.runId,rejected),'node_resolving');
+    const unchanged=await runtime.load(actor.id,current.runId);
+    assert.equal(unchanged.stateVersion,current.stateVersion,'premature choose rolls back version');
+    assert.equal(unchanged.decisionId,current.decisionId,'premature choose leaves current room intact');
+    const evidence=JSON.parse(testQuery(`select count(*)::int as count from public.coop_idempotency_receipts where caller_account_id='${actor.id}'::uuid and operation='qmode_choose_v1' and request_id='premature-node-test-${room}';`));
+    assert.equal(evidence.rows[0].count,0,'rejected request creates no success receipt');
+    testQuery(`update private.solo_dungeon_progression_gate_v1 set next_choice_at=clock_timestamp()-interval '1 second' where account_id='${actor.id}'::uuid;`);
+   }
+  }
  }
  assert.ok(['completed','failed'].includes(current.phase));pass('persisted choices, database-clock pacing, offline worker and concurrent node finalization');
  const entitlements=await api('/rest/v1/coop_reward_entitlements?run_id=eq.'+current.runId,undefined,actor.token,'GET');assert.equal(entitlements.length,1);

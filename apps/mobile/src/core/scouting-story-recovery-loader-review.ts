@@ -18,6 +18,11 @@ export function createScoutRecoveryLoader(fetchSnapshot:(characterId:string)=>Pr
  let generation=0;
  return {
   invalidate(){generation++;},
+  accept(input:ScoutRecoveryScope,snapshot:ScoutingSnapshotProjection){
+   const scope={...input};
+   if(!scope.accountId||!scope.characterId||snapshot?.account?.accountId!==scope.accountId||snapshot?.character?.characterId!==scope.characterId)return false;
+   generation++;publish({status:'ready',scope,snapshot});return true;
+  },
   async refresh(input:ScoutRecoveryScope){
    const scope={...input},ticket=++generation;
    if(!scope.accountId||!scope.characterId){publish({status:'unavailable',scope});return;}

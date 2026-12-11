@@ -6,7 +6,7 @@ import {companionCombatContribution} from './combat-companions';
 import {effectiveStats} from './game';
 import type {ConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
 import type {ClassId,GameState} from './types';
-import {characterLevelFromXp} from './progression';
+import {characterLevelFromXp,legacyCharacterLevelFromXp} from './progression';
 
 export type CombatPowerBreakdownRow={id:'base'|'build'|'passives'|'stat_tree'|'allocation'|'companion';label:string;value:number;detail:string};
 
@@ -50,10 +50,11 @@ export function combatPowerRating(state:GameState,confirmedTree?:ConfirmedTreeEf
   const stats=effectiveStats(state,confirmedTree),player=statScore(stats,powerLevel,character.classId);
   const beforeTree=confirmedTree?statScore(effectiveStats(state),powerLevel,character.classId):player;
   const role=CLASSES.find(def=>def.id===character.classId)?.role;
-  const baseScale=earlyLevelBaseStatScale(character.level),baseHp=character.hp*baseScale,baseAttack=character.attack*baseScale,baseDefense=character.defense*baseScale;
+  const baseScale=earlyLevelBaseStatScale(character.level),baseHp=Math.ceil(character.hp*baseScale),baseAttack=character.attack*baseScale,baseDefense=character.defense*baseScale;
   const base=statScore({
     hp:baseHp,attack:baseAttack,defense:baseDefense,
-    power:Math.round(classScaledPower(character.classId,baseAttack,baseDefense,baseHp)+powerLevel*3.5),
+    // Match the derived Power term in effectiveStats; keep the rebased rating level weight separate.
+    power:Math.round(classScaledPower(character.classId,baseAttack,baseDefense,baseHp)+legacyCharacterLevelFromXp(character.xp)*2.5),
     critChance:role==='Damage'?.10:.05,critMultiplier:1.5,
     accuracy:.84,evasion:role==='Damage'?.07:.04,haste:.05,
   },powerLevel,character.classId);
@@ -75,7 +76,7 @@ export function combatPowerRating(state:GameState,confirmedTree?:ConfirmedTreeEf
     {id:'build',label:'Gear, sets & gems',value:build,detail:'Equipped stat gains and build effects'},
     {id:'passives',label:'Other character bonuses',value:passive,detail:'Class training, Faith, preparation and permanent boosts'},
   ];
-  if(confirmedTree&&Object.keys(confirmedTree).length)rows.push({id:'stat_tree',label:'Stat Tree',value:player-beforeTree,detail:'Confirmed active-build stat contribution; conditional combat effects not rated separately'});
+  if(confirmedTree&&Object.values(confirmedTree).some(value=>value!==0))rows.push({id:'stat_tree',label:'Stat Tree',value:player-beforeTree,detail:'Confirmed active-build stat contribution; conditional combat effects not rated separately'});
   if(rating.reallocated>0)rows.push({id:'allocation',label:'Personal power weighting',value:rating.reallocated,detail:'Combat Power shifted from the companion rating; actual stats and effects are unchanged'});
   rows.push({id:'companion',label:'Combat companion',value:rating.companion,detail:def&&progress?`${def.name} · Lv. ${progress.level} · Bond ${progress.bondLevel}`:'No combat companion equipped'});
   return {total:rating.total,player:rating.player,companion:rating.companion,rows};

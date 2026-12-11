@@ -6,7 +6,9 @@ import type {ScoutLedger} from '../../apps/mobile/src/core/exploration-scouting-
 import type {AccountExploration} from '../../apps/mobile/src/core/exploration-account-review';
 import type {ScoutState} from '../../apps/mobile/src/core/exploration-scouting-review';
 import {companionOwned} from '../../apps/mobile/src/core/companion-runtime';
-import {routeRewards} from '../../apps/mobile/src/core/game';
+import {reconcileCombatCompanionUnlocks} from '../../apps/mobile/src/core/combat-companions';
+import {routeRewards,refreshQuests} from '../../apps/mobile/src/core/game';
+import {SCOUT_ROUTES} from '../../apps/mobile/src/core/exploration-scouting-review';
 import {GATHERING} from '../../apps/mobile/src/content/skills';
 import {ITEMS} from '../../apps/mobile/src/content/items';
 import type {ScoutingTransactionState} from './scouting-settlement-transaction-review';
@@ -22,11 +24,13 @@ export function durableScoutingHistory(s:ScoutingTransactionState):ScoutingDurab
  const {training,camps,claims,companionXp,bondXp,specialMissions=[],specialClaims=[]}=s.ledger;
  return {version:1,ledger:{training,camps,claims,companionXp,bondXp,specialMissions,specialClaims},surveys:s.surveys,surveyOutcomes:s.surveyOutcomes,claims:s.claims,claimRequests:s.claimRequests,cancelledRequests:s.cancelledRequests??[]};
 }
+const protectedItem=(s:GameState,id:string)=>!!s.settings.lockedItemIds?.includes(id)||!!s.settings.favoriteItemIds?.includes(id);
+const spendableStack=(s:GameState,row:{itemId:string;instanceId?:string;locked?:boolean})=>row.instanceId===undefined&&!row.locked&&!protectedItem(s,row.itemId);
 export function canonicalScoutingWallet(s:GameState,gold:number){
  const materials:Record<string,number>={};
  // Food in a historical companion-only ledger is not usable provisions.
- for(const [id,n] of Object.entries(s.account.companionMaterials??{}))if(!foodIds.has(id))materials[id]=amount(n);
- for(const row of [...s.inventory.stacks,...s.bank.stacks])if(row.instanceId===undefined)materials[row.itemId]=amount((materials[row.itemId]??0)+amount(row.quantity));
+ for(const [id,n] of Object.entries(s.account.companionMaterials??{}))if(!foodIds.has(id)&&!protectedItem(s,id))materials[id]=amount(n);
+ for(const row of [...s.inventory.stacks,...s.bank.stacks])if(spendableStack(s,row))materials[row.itemId]=amount((materials[row.itemId]??0)+amount(row.quantity));
  return {gold:amount(gold),materials};
 }
 export function loadScoutingGameReview(s:GameState,account:AccountExploration,characters:Record<string,ScoutState>,areas:Record<string,string[]>,history:ScoutingDurableHistory,walletGold:number):ScoutingTransactionState{
@@ -52,6 +56,15 @@ export function applyScoutingGameReview(game:GameState,before:ScoutingTransactio
  // Read-only route claims never manufacture material changes. Camp deltas are
  // applied to the real inventory/bank/companion storage, not a second wallet.
  let result:GameState={...game,character:{...game.character!,gold:amount(next.gold)}};
+ // Only newly settled, character-scoped route discoveries enter the canonical
+ // game save. Account collection and inherited travel are never map discoveries.
+ // The existing world/quest reducers retain their normal combat and boss gates.
+ const previous=b.characters[id]?.discoveredRouteIds,discovered=a.characters[id]?.discoveredRouteIds;
+ if(!previous||!discovered||previous.some(route=>!discovered.includes(route)))return fail('discovery_regression');
+ if(Object.keys(b.characters).length!==Object.keys(a.characters).length||Object.keys(b.characters).some(cid=>cid!==id&&!same(b.characters[cid],a.characters[cid])))return fail('foreign_discovery_change');
+ const newlyMapped=discovered.filter(route=>!previous.includes(route));
+ if(newlyMapped.some(route=>!SCOUT_ROUTES.some(r=>r.released&&r.legacyId===route)))return fail('unreleased_discovery');
+ if(newlyMapped.length)result=refreshQuests({...result,exploredRouteIds:[...new Set([...(game.exploredRouteIds??[]),...newlyMapped])]});
  const materials={...(game.account.companionMaterials??{})};
  let inventory=game.inventory.stacks.map(x=>({...x})),bank=game.bank.stacks.map(x=>({...x}));
  const loot:{itemId:string;quantity:number}[]=[];
@@ -62,8 +75,8 @@ export function applyScoutingGameReview(game:GameState,before:ScoutingTransactio
    let left=-delta;
    // Match the existing companion-material debit order except that provisions
    // must originate from usable inventory/bank, never companion-only storage.
-   if(!foodIds.has(itemId)){const take=Math.min(left,materials[itemId]??0);if(take)materials[itemId]-=take;left-=take;}
-   for(const stacks of [inventory,bank])for(const stack of stacks)if(stack.itemId===itemId&&stack.instanceId===undefined&&left){const take=Math.min(left,stack.quantity);stack.quantity-=take;left-=take;}
+   if(!foodIds.has(itemId)&&!protectedItem(game,itemId)){const take=Math.min(left,materials[itemId]??0);if(take)materials[itemId]-=take;left-=take;}
+   for(const stacks of [inventory,bank])for(const stack of stacks)if(stack.itemId===itemId&&spendableStack(game,stack)&&left){const take=Math.min(left,stack.quantity);stack.quantity-=take;left-=take;}
    if(left)return fail('material_debit_conflict');
   }else if(delta>0){
    if(gathered.has(itemId)||foodIds.has(itemId)||specialLoot.has(itemId))loot.push({itemId,quantity:delta});
@@ -82,6 +95,13 @@ export function applyScoutingGameReview(game:GameState,before:ScoutingTransactio
  if(!same(b.bondstoneWeek,a.bondstoneWeek)&&a.bondstoneWeek){result.account.companionAssignmentBondstoneWeek=a.bondstoneWeek.week;result.account.companionAssignmentBondstones=amount(a.bondstoneWeek.used);}
  if(!same(b.companionOverflow,a.companionOverflow))result.account.companionOverflow=a.companionOverflow;
  if(b.companionMasteryXp!==a.companionMasteryXp)result.account.companionMasteryXp=a.companionMasteryXp;
- if(!same(b.companionUnlockProgress,a.companionUnlockProgress))result.account.companionUnlockProgress=a.companionUnlockProgress;
- return result;
+ if(!same(b.companionUnlockProgress,a.companionUnlockProgress)){
+  result.account.companionUnlockProgress=a.companionUnlockProgress;
+  // Recruitment is part of the same authoritative save as the claimed scouting
+  // receipt. Never grant from dispatch, a read-only snapshot or a replay.
+  result=reconcileCombatCompanionUnlocks(result,now);
+ }
+ result.account={...result.account,longTermAccountScopeId:a.account.accountId,explorationProgress:{version:1,accountId:a.account.accountId,xp:amount(a.account.xp),retainedSlots:a.account.retainedSlots}};
+ // Install the authoritative account marker before evaluating the starter objective.
+ return refreshQuests(result);
 }

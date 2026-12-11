@@ -34,7 +34,12 @@ declare result jsonb;
 begin
  select jsonb_build_object('accountId',g.account_id,'characterId',g.character_id,
   'gameRevision',g.revision,'buildRevision',b.revision,
-  'classId',c.class_id,'policyVersion',b.state->>'policyVersion',
+  'classId',c.class_id,'characterLevel',c.level,'policyVersion',b.state->>'policyVersion',
+  -- Only the explicitly selected combat slot can supply skill identities.
+  -- Equipment is already resolved from the actual equipped gameplay state.
+  'skills',case when b.state#>'{builds,selectedSlot}'='0'::jsonb then
+    (b.state#>'{builds,presets,0,selected}') - 'equipment'
+   else null end,
   'slotEmpty',coalesce(b.state#>'{builds,presets,0}'='null'::jsonb and b.state#>'{trees,0}'='null'::jsonb and b.state#>'{builds,selectedSlot}'='null'::jsonb,false),
   'nodes',case when b.revision is null then null
    when b.state#>'{builds,selectedSlot}'='1'::jsonb or b.state#>'{builds,presets,0}' is null then 'false'::jsonb

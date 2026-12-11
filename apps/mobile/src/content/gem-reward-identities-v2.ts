@@ -12,6 +12,10 @@ const oldDrops:Readonly<Record<string,{familyId:string;grade:GemGradeV2}>>={
  EMBERHEART_GEM:{familyId:'stat2_might',grade:3},
  WARDHEART_GEM:{familyId:'stat2_fortitude',grade:3},
  VITALITY_HEART_GEM:{familyId:'stat2_vitality',grade:3},
+ // Preserve historical effect-family lineage and Grade I; no owned items rewritten.
+ SWIFT_SIGIL:{familyId:'effect2_cadence',grade:1},
+ BOSSBANE_SIGIL:{familyId:'effect2_predator',grade:1},
+ BULWARK_SIGIL:{familyId:'effect2_bulwark',grade:1},
 };
 export function nativeGemRewardItemIdV2(itemId:string):string{
  const old=oldDrops[itemId];if(old)return rawGemItemIdV2(old.familyId,old.grade);

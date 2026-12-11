@@ -1,4 +1,5 @@
 import {strict as assert} from 'node:assert';
+import {nativeGemStatSourcesV2,summarizeNativeStatSocketsV2,projectNativeGemUtilityV2} from './gem-stat-runtime-v2';
 import {GEM_SOURCE_POOLS_V2,buildGemDropsForSourceV2,projectNewGemRewardV2} from './gem-acquisition-v2';
 import {V1_TO_V2_GEM_CONVERSION} from './gem-catalog-v2';
 import {EFFECT_GEMS_V1,STAT_GEMS_V1,validateGemCatalogV1} from './gem-catalog-v1';
@@ -123,3 +124,29 @@ for(const result of [forcedPity,forcedElite,forcedRegionalBoss]){
 assert.deepEqual(buildGemDropsForSourceV2('unknown_source'),[]);
 assert.equal(projectNewGemRewardV2({...forcedPity,gem:undefined}),undefined);
 assert.throws(()=>projectNewGemRewardV2({...forcedPity,gem:{...forcedPity.gem!,grade:1}}),/invalid_gem_source_reward/);
+
+assert.deepEqual(nativeGemStatSourcesV2('gem:stat2_fortitude:g5',120),[
+ {stat:'defense_pct',value:.03,unit:'relative_percent'},
+ {stat:'ward_pp',value:.0132,unit:'percentage_points'},
+]);
+assert.deepEqual(nativeGemStatSourcesV2('gem:stat2_ferocity:g1',80),[
+ {stat:'crit_rate_pp',value:.00144,unit:'percentage_points'},
+ {stat:'crit_damage_pct',value:.0088,unit:'relative_percent'},
+]);
+assert.deepEqual(nativeGemStatSourcesV2('gem:stat2_sharpness:g5'),[
+ {stat:'accuracy_pp',value:.008,unit:'percentage_points'},
+ {stat:'penetration_pp',value:.007,unit:'percentage_points'},
+]);
+const nativeTotals=summarizeNativeStatSocketsV2([
+ {instanceId:'a',gemId:'gem:stat2_might:g5'},
+ {instanceId:'b',gemId:'gem:stat2_vitality:g5',rollPercent:80},
+ {instanceId:'c',gemId:'gem:stat2_swift:g5',rollPercent:120},
+ {instanceId:'d',gemId:'gem:stat2_potent:g5',rollPercent:120},
+ {instanceId:'e',gemId:'gem:stat2_might:g5',rollPercent:120},
+]);
+assert.deepEqual(nativeTotals,{attack_pct:.077,max_hp_pct:.04,speed_pp:.018,ability_power_pct:.0168});
+assert.deepEqual(projectNativeGemUtilityV2({speed:.2,abilityPower:.1},nativeTotals),{speed:.218,abilityPower:.1168,haste:.209,evasionPp:.05225,abilityDamagePct:.1168,forgeHealingPowerPct:.1168,releaseEnabled:false});
+assert.throws(()=>nativeGemStatSourcesV2('raw_gem:stat2_might:g1'),/invalid_native_stat_gem/);
+assert.throws(()=>nativeGemStatSourcesV2('gem:stat_might:g1'),/invalid_native_stat_gem/);
+assert.throws(()=>nativeGemStatSourcesV2('gem:stat2_might:g1',81),/invalid_native_gem_roll/);
+assert.throws(()=>summarizeNativeStatSocketsV2([{instanceId:'a',gemId:'gem:stat2_swift:g1'},{instanceId:'a',gemId:'gem:stat2_potent:g1'}]),/duplicate_or_invalid_stat_socket/);

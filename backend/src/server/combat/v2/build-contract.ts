@@ -74,6 +74,23 @@ const isSlot=(s:string):s is GearSlotV2=>(GEAR_SLOTS_V2 as readonly string[]).in
 export const talentPointsAtLevelV2=(level:number):number=>
   BUILD_RULES_V2.talentPointLevels.filter(x=>level>=x).length;
 
+/** Complete vacant, unlocked slots in a trusted persisted selection (or a new
+ * default). Never replace an equipped skill/variant or silently drop a bad ID.
+ * Callers still validate the result. Do not use this to sanitize client writes. */
+export function completeUnlockedSkillSlotsV2<T extends Omit<BuildSelectionV2,'equipment'>>(selected:T,verified:VerifiedCharacterV2,catalog:BuildCatalogV2):T {
+ const {classId,level}=verified;
+ const slots=level>=BUILD_RULES_V2.specializationLevel?BUILD_RULES_V2.activeSlots:BUILD_RULES_V2.earlyActiveSlots;
+ const specializationId=level>=BUILD_RULES_V2.specializationLevel&&selected.specializationId===null&&selected.capstoneId===null
+  ?Object.values(catalog.specializationsById).find(s=>s.classId===classId)?.id??null:selected.specializationId;
+ const activeSkills=[...selected.activeSkills];
+ const candidates=Object.values(catalog.skillsById).filter(s=>s.classId===classId&&s.unlockLevel<=level).sort((a,b)=>a.unlockLevel-b.unlockLevel);
+ for(const skill of candidates){
+  if(activeSkills.length>=slots)break;
+  if(!activeSkills.some(s=>s.skillId===skill.id))activeSkills.push({skillId:skill.id,variantId:skill.defaultVariantId});
+ }
+ return {...selected,specializationId,activeSkills};
+}
+
 /**
  * Validate using ONLY a trusted snapshot and server-owned catalog.
  * No stat changes, rerolls, drop changes, DB writes, or implicit migration.

@@ -272,3 +272,47 @@ for(const file of ['CelestialBorderLight','AbyssalBorderLight'])assert(!read('co
 assert(read('components/profile/NextPremiumShowcaseReview.tsx').includes('doubleProfileKeyframeSprites('));
 assert(fx.includes("theme==='draconic'?doubleProfilePoints(FX_POINTS.draconic):FX_POINTS.celestial"));
 console.log('PASS: doubled premium effect density, closed loops, stable originals, and no duplicate full-scene layers');
+
+const lighting={exports:{}};
+new Function('exports','module',ts.transpileModule(read('core/luxe-signature-lighting.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(lighting.exports,lighting);
+const {LUXE_LIGHTING_PHASE,luxeSignatureLightingTracks,luxeLightingFrameFits}=lighting.exports;
+let lightingChecks=0;
+const themes=['draconic','paradox','sakura','stormforged'];
+const signatures=themes.map(theme=>{
+ const tracks=luxeSignatureLightingTracks(theme);
+ assert.equal(tracks.length,2,'two local lighting accents, no new ambient emitters');
+ assert.equal(new Set(tracks.map(track=>track.key)).size,2);
+ for(const track of tracks){
+  const frames=track.frames;
+  assert.equal(frames.length,LUXE_LIGHTING_PHASE.length);
+  assert.deepEqual(frames[0],frames.at(-1));
+  assert.equal(frames[0].opacity,0);
+  assert(frames.slice(0,13).some(f=>f.opacity>.08),'visible opening cue');
+  assert(Math.max(...frames.map(f=>f.opacity))>.45,'visible localized signature');
+  for(let i=1;i<frames.length;i++)for(let j=0;j<=10;j++){
+   const a=frames[i-1],b=frames[i],t=j/10;
+   const f=Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+(b[k]-a[k])*t]));
+   assert(luxeLightingFrameFits(track,f),theme+' '+track.key+' must avoid identity and CP');
+   assert(f.opacity>=0&&f.opacity<=.72&&f.scaleX>0&&f.scaleY>0);
+   lightingChecks++;
+  }
+ }
+ return tracks.map(t=>t.frames.map(f=>f.opacity));
+});
+assert.equal(new Set(signatures.map(v=>JSON.stringify(v))).size,themes.length,'four distinct lighting envelopes');
+const {draconicEmberTrack}=mod.exports;
+for(let i=0;i<16;i++){
+ const track=draconicEmberTrack(i,i>=8,24);
+ assert.equal(track.phase.length,97);
+ assert.deepEqual(track.samples[0],track.samples.at(-1));
+ assert(track.samples.every(f=>f.y>=-24-1e-9&&f.y<=0&&f.opacity>=0&&f.opacity<=(i>=8?.55:.82)+1e-9));
+ for(let j=1;j<track.samples.length;j++){
+  const a=track.samples[j-1],b=track.samples[j];
+  if(b.y>a.y+1e-9)assert(Math.max(a.opacity,b.opacity)<.02,'ember returns only while nearly invisible');
+ }
+}
+const lightComponent=read('components/profile/LuxeSignatureLighting.tsx');
+assert(lightComponent.includes('pointerEvents="none"')&&!lightComponent.includes('Animated.loop('));
+for(const file of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('components/profile/'+file+'.tsx').includes('<LuxeSignatureLighting'));
+for(const file of ['CelestialSovereignPreview','AbyssalMajestyPreview'])assert(!read('components/profile/'+file+'.tsx').includes('<LuxeSignatureLighting'));
+console.log('PASS: '+lightingChecks+' interpolated local-light frames, 16 rising ember tracks, four retained showcases only');

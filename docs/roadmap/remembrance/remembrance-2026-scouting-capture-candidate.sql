@@ -37,6 +37,8 @@ begin
  select new.account_id,new.assignment_id,new.kind,c.created_at from public.scouting_claims_v1 c
  where c.account_id=new.account_id and c.assignment_id=new.assignment_id and c.character_id=new.character_id and c.created_at=new.claimed_at
  on conflict do nothing;
+ if not exists(select 1 from private.remembrance_2026_scouting_claims p where p.account_id=new.account_id and p.assignment_id=new.assignment_id and p.kind=new.kind and p.settled_at=new.claimed_at)
+ then raise exception 'chronicle_scouting_claim_missing_or_conflicting';end if;
  return new;
 exception when others then
  begin

@@ -109,7 +109,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
     return <View key={a.assignmentId} style={[s.report,{borderColor:a.status==='completed'?C.selectionLine:C.line,backgroundColor:a.status==='completed'?C.goodSurface:C.panel}]}>
     <View style={s.journalRow}>{region?<View style={[s.routeThumb,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={region}/></View>:null}<View style={s.routeOptionText}>
     <Text style={[s.heading,{color:C.text}]}>{a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.name??a.missionId:a.kind}</Text>
-    {a.explorationXp>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{a.explorationXp.toLocaleString(language)} XP</Text>:null}
+    {a.explorationXp+(a.bonusExplorationXp??0)>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{(a.explorationXp+(a.bonusExplorationXp??0)).toLocaleString(language)} XP</Text>:null}
     <Text style={[s.body,{color:C.muted}]}>{a.companionIds.length?a.companionIds.map(id=>companionServerDefinition(id)?.name??id).join(' · '):copy.guide}</Text>
     <Text style={{color:C.muted}}>{a.characterId!==scope.characterId?scoutingReviewText(language,'Assigned by another character'):a.status==='completed'?scoutingReviewText(language,'Report ready'):copy.waiting}{a.status==='active'?' · '+remaining(a.endsAt):''}</Text>
     {region?<Text style={[s.body,{color:C.muted}]}>{zoneName(region)}</Text>:null}</View></View>

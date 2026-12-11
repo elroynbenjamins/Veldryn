@@ -1,0 +1,108 @@
+// Isolated Staging account. Credentials live only in GitHub Environment secrets.
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {api,projectKeys,project,backend} from './online-context.mjs';
+
+assert.equal(project,'iqfmmpvwanvvmxcftfxw');
+assert.equal(process.env.CHOICE_SMOKE_CONFIRM,'I_UNDERSTAND_STAGING_CHOICE_WRITES');
+const email='veldryn-codex-qa-20261211@example.invalid';
+const password=process.env.CODEX_STAGING_PASSWORD;
+assert.ok(password&&password.length>=32);
+const priorQa=process.env.ONLINE_SMOKE_ACCOUNT_ID;
+assert.match(priorQa??'',/^[a-f0-9-]{36}$/);
+const keys=projectKeys();
+const version=JSON.parse(readFileSync(new URL('../apps/mobile/app.json',import.meta.url),'utf8')).expo.version;
+const origin=`https://${project}.supabase.co`;
+function secrets(...items){
+ execFileSync('supabase',['secrets','set',...items,'--project-ref',project,'--yes'],{cwd:backend+'/supabase',env:process.env,stdio:'ignore'});
+}
+async function request(path,method='GET',body,token=keys.service,key=keys.service){
+ const response=await fetch(origin+path,{method,headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json','x-app-version':version,'x-app-platform':'android'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
+ const raw=await response.text();let data;try{data=JSON.parse(raw);}catch{data={error:raw.slice(0,200)}}
+ return {status:response.status,ok:response.ok,data};
+}
+function expect(result,label){assert.ok(result.ok,`${label}: HTTP ${result.status} ${JSON.stringify(result.data).slice(0,250)}`);return result.data;}
+function command(type,args,version,requestId=randomUUID()){return {requestId,expectedVersion:version,command:{type,...(args?{args}:{})}};}
+let token,accountId,characterId,enabled=false;
+try{
+ const created=await api('/auth/v1/admin/users',keys.service,{method:'POST',body:{email,password,email_confirm:true}});
+ if(!created.ok)assert.equal(created.status,422,'Create confirmed QA user');
+ const session=expect(await request('/auth/v1/token?grant_type=password','POST',{email,password},keys.anon,keys.anon),'QA login');
+ accountId=session.user.id;token=session.access_token;
+ assert.match(accountId,/^[a-f0-9-]{36}$/);
+ let game=expect(await request('/functions/v1/gameplay','GET',undefined,token,keys.anon),'Initial gameplay');
+ if(!game.state.character){
+  game=expect(await request('/functions/v1/gameplay','POST',command('create',{name:'Release Probe',classId:'WAYFINDER'},game.version),token,keys.anon),'Create QA character');
+ }
+ characterId=game.state.character.id;
+ assert.equal(game.state.character.classId,'WAYFINDER');
+ console.log('PASS isolated Staging account and character created; account',accountId,'character',characterId);
+ if(game.state.character.level<2){
+  // This is a dedicated fixture: update both authoritative relational and
+  // gameplay snapshots consistently so the tree has its first earned point.
+  const state=structuredClone(game.state);
+  state.character.xp=1000;state.character.level=2;
+  state.character.classSkills=state.character.classSkills.map(skill=>({...skill,xp:200,level:2}));
+  expect(await request(`/rest/v1/characters?id=eq.${characterId}`,'PATCH',{xp:1000,level:2}),'Set fixture relational level');
+  expect(await request(`/rest/v1/online_game_states?account_id=eq.${accountId}`,'PATCH',{state,revision:game.version+1}),'Set fixture gameplay level');
+  game=expect(await request('/functions/v1/gameplay','GET',undefined,token,keys.anon),'Reload leveled fixture');
+  assert.equal(game.state.character.level,2);assert.equal(game.state.character.xp,1000);
+ }
+ secrets(`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${accountId}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');
+ enabled=true;
+ const choicePath='/functions/v1/choice-loadouts-staging';
+ const read={characterId,policyVersion:'stat-constellation-v2-20261209'};
+ const choice=async(body,status=200)=>{
+  const result=await request(choicePath,'POST',body,token,keys.anon);
+  assert.equal(result.status,status,`Choice ${body.request?.action??'read'}: ${JSON.stringify(result.data).slice(0,250)}`);
+  return result.data;
+ };
+ let view=(await choice(read)).view;
+ if(!view.slots[0].tree){
+  const spec=view.skillOptions.specializations.find(s=>s.unlocked)?.id??null;
+  const create={...read,requestId:randomUUID(),request:{action:'create',slot:0,expectedRevision:view.revision,name:'Combat',gear:{},skills:{specializationId:spec,capstoneId:null,activeSkills:[],talentRanks:{},signaturePassiveIds:[]}}};
+  const saved=await choice(create);assert.deepEqual(await choice(create),saved);
+  view=(await choice(read)).view;
+ }
+ assert.ok(view.slots[0].tree.pointsAvailable>0,'QA level must have a Stat Tree point');
+ if(view.slots[0].tree.pointsSpent===0){
+  const node=view.slots[0].tree.nodes.find(n=>n.canAllocate);assert.ok(node);
+  const allocate={...read,requestId:randomUUID(),request:{action:'tree_route',slot:0,expectedRevision:view.revision,nodeIds:[node.id]}};
+  const saved=await choice(allocate);assert.deepEqual(await choice(allocate),saved);
+  view=(await choice(read)).view;
+ }
+ assert.equal(view.slots[0].tree.pointsSpent,1);
+ if(view.activeSlot!==0){
+  const activate={...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:view.revision}};
+  const saved=await choice(activate);assert.deepEqual(await choice(activate),saved);
+  view=(await choice(read)).view;assert.equal(view.activeSlot,0);
+ }
+ console.log('PASS saved tree and skills activated on isolated account');
+ secrets('SOLO_STAT_TREE_AUTHORITY=true',`SOLO_STAT_TREE_ACTIVE_FROM_MS=${Date.now()-1000}`);
+ let projected;
+ for(let n=0;n<4;n++){
+  await new Promise(resolve=>setTimeout(resolve,2000));
+  projected=expect(await request('/functions/v1/gameplay','GET',undefined,token,keys.anon),'Projected gameplay');
+  if(projected.confirmedTreeV2)break;
+ }
+ assert.ok(projected.confirmedTreeV2,'Hosted gameplay omitted active saved tree');
+ assert.equal(projected.confirmedTreeV2.buildRevision,view.revision);
+ assert.ok(Object.values(projected.confirmedTreeV2.effects).some(value=>value>0),'Active tree has no derived effect');
+ const started=expect(await request('/functions/v1/gameplay','POST',command('start',{kind:'combat',id:'MOSS_RAT'},projected.version),token,keys.anon),'Start saved-tree hunt');
+ assert.equal(started.state.activity.kind,'combat');
+ assert.equal(started.state.activity.soloHuntTreeV2?.buildRevision,view.revision,'Hunt did not freeze saved build revision');
+ const busy=await choice({...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:view.revision,selected:view.slots[0].skills}},409);
+ assert.equal(busy.ok,false);
+ await new Promise(resolve=>setTimeout(resolve,35000));
+ const claim=command('claim',undefined,started.version);
+ const first=expect(await request('/functions/v1/gameplay','POST',claim,token,keys.anon),'Claim saved-tree hunt');
+ const replay=expect(await request('/functions/v1/gameplay','POST',claim,token,keys.anon),'Replay hunt claim');
+ assert.deepEqual(replay,first,'Claim reward duplicated on retry');
+ assert.ok(first.reward?.kills>0,'No combat outcome to verify');
+ console.log('PASS hosted saved-tree projection, frozen hunt, busy edit, combat claim and exact reward replay');
+}finally{
+ try{secrets('SOLO_STAT_TREE_AUTHORITY=false',`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${priorQa}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');}catch{console.error('FAILED to restore Staging flags or allowlist');process.exitCode=1;}
+ if(accountId)console.log('Retained dedicated Staging QA account',accountId,'for reproducible follow-up testing; password remains in the GitHub Environment secret.');
+}

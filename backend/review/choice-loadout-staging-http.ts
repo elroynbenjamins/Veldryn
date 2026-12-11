@@ -56,10 +56,13 @@ function createSaveOnlyChoiceHttpV2(deps:Dependencies,expectedProject:string){
   if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return reply(415,'invalid_content_type');
   let body:unknown;
   try{body=await boundedBody(req);}catch(e){return reply(e instanceof Error&&e.message==='too_large'?413:400,e instanceof Error&&e.message==='too_large'?'request_too_large':'invalid_json',true);}
-  // Do not equip/activate or expose the incomplete extras path. Stage choices
-  // only; a created draft may contain exact owned gear and validated skills.
+  // Staging permits activation for isolated combat QA. Production remains a
+  // save-only pilot; neither endpoint exposes equipment or extras mutation.
+  const allowedActions=expectedProject===STAGING_CHOICE_PROJECT_URL
+   ?['create','tree','tree_route','skills','activate']
+   :['create','tree','tree_route','skills'];
   if(body&&typeof body==='object'&&'request' in body&&body.request&&typeof body.request==='object'&&'action' in body.request&&
-     !['create','tree','tree_route','skills'].includes(String(body.request.action)))return reply(409,'staging_action_disabled',true);
+     !allowedActions.includes(String(body.request.action)))return reply(409,'staging_action_disabled',true);
   const result=await handlePrivateChoiceLoadoutV2({store,enabled,policyVersion:CONSTELLATION_POLICY_VERSION_V2,authenticate:async token=>token===authorization.slice(7)?session:null,eligible:async id=>deps.allowAllAccounts===true||accounts.has(id)},authorization,body);
   return new Response(JSON.stringify(result.body),{status:result.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  };

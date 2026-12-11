@@ -1,3 +1,4 @@
+import {LuxeSignatureLighting} from './LuxeSignatureLighting';
 import {doubleProfilePaths} from '../../core/profile-effect-density';
 import {LuxeCombatPower} from './LuxeCombatPower';
 import {luxeIdentityBoxes} from '../../core/luxe-showcase-identity-layout';
@@ -32,6 +33,7 @@ export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,a
   {!supported?fallback:<View style={[s.card,{height:S.height*k}]}>
    <Decorative>
     <Image source={assets.background} fadeDuration={0} resizeMode="cover" style={s.fill}/>
+    {running?<LuxeSignatureLighting clock={clock} ratio={k} theme="paradox" primary={assets.aura} secondary={assets.aura}/>:null}
     {running?<ParadoxAmbient clock={clock} k={k} source={assets.glint}/>:null}
     {alternatePetSource?<Image source={alternatePetSource} fadeDuration={0} resizeMode="contain" style={box(k,B.alternate)}/>:null}
    </Decorative>

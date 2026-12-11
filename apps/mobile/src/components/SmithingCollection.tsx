@@ -29,7 +29,7 @@ import {OptionPager,type PagerOption} from './OptionPager';
 import {isEq2GearRecipeId} from '../content/equipment-v2-ids';
 type EquipmentCraftingSkill='smithing'|'tailoring';
 type Props=Omit<ComponentProps<typeof CraftingRecipeBrowser>,'skillId'|'category'> & {queueProps:ComponentProps<typeof EquipmentCraftQueuePanel>;skillId?:EquipmentCraftingSkill;onOpenForge?:()=>void;
- /** Equipment 2.0 Workshop for this profession. Replaces the legacy set picker unless a legacy recipe was deep-linked. */
+ /** Equipment 2.0 Workshop for this profession. Legacy recipe links must never reopen the old set picker. */
  equipmentView?:ReactNode};
 const slots=['helmet','chest','gloves','legs','boots','weapon','offhand','cape','amulet','ring'];
 const slotLabels:Record<string,string>={helmet:'Helmet',chest:'Chest',gloves:'Gloves',legs:'Legs',boots:'Boots',weapon:'Weapon',offhand:'Off-hand',cape:'Cape',amulet:'Necklace',ring:'Ring'};
@@ -48,7 +48,7 @@ export function SmithingCollection(props:Props){
  const [showAllClasses,setShowAllClasses]=useState(false),[requestedCraftCount,setRequestedCraftCount]=useState(1);
  const ownProfession=!!state.character&&EQUIPMENT_CRAFT_SKILL_BY_CLASS[state.character.classId]===skillId;
  // Forging another class's V33 equipment is allowed; its equip class restriction remains.
- const recipes=useMemo(()=>RECIPES.filter(r=>r.skillId===skillId&&!r.noviceSetId&&!isEq2GearRecipeId(r.id)&&(!r.classId||(!r.v33SetId?r.classId===state.character?.classId:showAllClasses||!ownProfession||r.classId===state.character?.classId))&&(!r.v33EquipmentTier||isReleasedEquipmentTier(r.v33EquipmentTier))),[state.character?.classId,skillId,showAllClasses,ownProfession]);
+ const recipes=useMemo(()=>RECIPES.filter(r=>r.skillId===skillId&&!r.noviceSetId&&!r.v33SetId&&!isEq2GearRecipeId(r.id)&&(!r.classId||(!r.v33SetId?r.classId===state.character?.classId:showAllClasses||!ownProfession||r.classId===state.character?.classId))&&(!r.v33EquipmentTier||isReleasedEquipmentTier(r.v33EquipmentTier))),[state.character?.classId,skillId,showAllClasses,ownProfession]);
  const preferred=recipes.find(r=>r.id===preferredRecipeId),characterId=state.character?.id;
  const [tab,setTab]=useState<'equipment'|'materials'|'tools'>(preferred&&!preferred.v33SetId?(itemDef(preferred.output.itemId).type==='tool'?'tools':'materials'):'equipment');
  const sets=useMemo(()=>EQUIPMENT_SETS.filter(set=>recipes.some(r=>r.v33SetId===set.id)&&set.itemIds.every(id=>hasEquipmentArtwork(itemDef(id)))),[recipes]);
@@ -66,7 +66,7 @@ export function SmithingCollection(props:Props){
   const missingMaterials=!!status?.inputs.some(input=>input.inventory+input.bank<input.quantity),missingGold=!!recipe&&(state.character?.gold??0)<recipe.gold;
  const unavailableCraftLabel=missingMaterials?gt('Missing materials'):missingGold?gt('Need {amount} more Gold',{amount:recipe!.gold-(state.character?.gold??0)}):full||queue.ready>=20?gt('Forge + backlog full'):gt('Requirements missing');
  const owned=ownedEquipmentDefinitionIds(state);
- const v2Equipment=tab==='equipment'&&!!props.equipmentView&&!preferred?.v33SetId;
+ const v2Equipment=tab==='equipment'&&!!props.equipmentView;
  // Keep the familiar two-row, five-column equipment grid on regular phones.
  // Switch to larger touch targets only on narrow screens or enlarged system text.
  const effectiveScale=Math.max(fontScale,state.settings.textScale??1),stackControls=width<320||effectiveScale>=1.3;

@@ -43,7 +43,7 @@ export function CraftingRecipeBrowser({state,skillId,initialQuery='',preferredRe
  const q=query.trim().toLowerCase(),winterHearthVisible=winterHearthContentVisible(state);
  const recipes=useMemo(()=>{
   const key=skillId+':'+state.character?.classId+':'+Number(winterHearthVisible),cached=recipeGroups.get(key);if(cached)return cached;
-  const group=RECIPES.filter(recipe=>recipe.skillId===skillId&&!recipe.noviceSetId&&!isEq2GearRecipeId(recipe.id)&&(!isWinterHearthLightRecipe(recipe.id)||winterHearthVisible)&&(!recipe.classId||!!recipe.v33SetId||recipe.classId===state.character?.classId)).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
+  const group=RECIPES.filter(recipe=>recipe.skillId===skillId&&!recipe.noviceSetId&&!recipe.v33SetId&&!isEq2GearRecipeId(recipe.id)&&(!isWinterHearthLightRecipe(recipe.id)||winterHearthVisible)&&(!recipe.classId||!!recipe.v33SetId||recipe.classId===state.character?.classId)).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
   recipeGroups.set(key,group);return group;
  },[skillId,state.character?.classId,winterHearthVisible]);
  const stored=useMemo(()=>{

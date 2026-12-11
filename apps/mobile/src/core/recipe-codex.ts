@@ -16,7 +16,7 @@ const title=(word:string)=>word.slice(0,1).toUpperCase()+word.slice(1);
 
 /** Immutable search index: no recipe/input calculations during grid rendering. */
 const CATALOG:readonly RecipeCodexEntry[]=Object.freeze(RECIPES.filter(recipe=>
- !recipe.noviceSetId&&isReleasedEquipmentItemId(recipe.output.itemId)&&
+ !recipe.noviceSetId&&!recipe.v33SetId&&isReleasedEquipmentItemId(recipe.output.itemId)&&
  (!recipe.v33EquipmentTier||isReleasedEquipmentTier(recipe.v33EquipmentTier))&&
  itemsById.has(recipe.output.itemId)
 ).map(recipe=>{

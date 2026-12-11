@@ -359,6 +359,7 @@ function verifiedGameplaySkillSelection(){
  assert.throws(()=>compileGameplaySkillSelectionV2('WAYFINDER',1,{...early,capstoneId:'v2:capstone:wayfinder:perfect_aim'}),/capstone_locked/);
  const profile=compileGameplayCompactSkillsV2('WAYFINDER',1,early);
  assert.equal(profile.selectedIds.length,1);
+ assert.deepEqual(profile.unresolved,[],'basic authored skills are fully compact-runtime representable');
  assert.ok(profile.direct.every(a=>a.id.startsWith('WF_SHOT')));
  assert.equal(profile.resource,'focus');
  assert.ok(profile.direct.some(a=>a.resourceSpend?.spend===1));
@@ -367,12 +368,17 @@ function verifiedGameplaySkillSelection(){
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);
+ assert.deepEqual(dawnProfile.unresolved,[],'support cast timing and restoration are compact-runtime representable');
  assert.equal(dawnProfile.direct.length,0);
  assert.ok(dawnProfile.support?.some(a=>a.id.startsWith('DK_HEAL')&&a.effects.some(e=>e.kind==='heal')));
  const guard={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:stone_oath'}],talentRanks:{},signaturePassiveIds:[]};
- assert.ok(compileGameplayCompactSkillsV2('IRONWARDEN',1,guard).support?.some(a=>a.effects.some(e=>e.kind==='shield')));
+ const guardProfile=compileGameplayCompactSkillsV2('IRONWARDEN',1,guard);
+ assert.deepEqual(guardProfile.unresolved,[],'resource spenders are compact-runtime representable');
+ assert.ok(guardProfile.support?.some(a=>a.effects.some(e=>e.kind==='shield')));
  const thread={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:wither'}],talentRanks:{},signaturePassiveIds:[]};
- assert.ok(compileGameplayCompactSkillsV2('HEXWEAVER',1,thread).direct.some(a=>a.dots?.length),'authored Black Thread periodic effect is compiled');
+ const threadProfile=compileGameplayCompactSkillsV2('HEXWEAVER',1,thread);
+ assert.deepEqual(threadProfile.unresolved,[],'periodic resource skills are compact-runtime representable');
+ assert.ok(threadProfile.direct.some(a=>a.dots?.length),'authored Black Thread periodic effect is compiled');
  const sunthread={...dawn,activeSkills:[{skillId:'v2:skill:dawnkeeper:sunthread',variantId:'v2:skill:dawnkeeper:sunthread:golden_thread'}]};
  assert.ok(compileGameplayCompactSkillsV2('DAWNKEEPER',1,sunthread).support?.some(a=>a.effects.some(e=>e.kind==='hot')),'authored Sunthread restoration ticks are compiled');
  const crush={...early,activeSkills:[{skillId:'v2:skill:ravager:crush_guard',variantId:'v2:skill:ravager:crush_guard:shatter'}]};

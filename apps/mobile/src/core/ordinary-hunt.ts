@@ -90,7 +90,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const critical=landed&&random01(seed+':critical',i)<clamp(options.critChance,0,.65);
     const spread=.9+random01(seed+':variance',i)*.2;
     const skill=options.compactSkills?compactReadySkillV2(options.compactSkills,skillReadyAt,atSeconds*1000):undefined;
-    if(skill)skillReadyAt.set(skill.id,atSeconds*1000+skill.cooldownMs);
+    if(skill)skillReadyAt.set(skill.id,atSeconds*1000+(skill.castTimeMs??0)+skill.cooldownMs);
     const beforeResource=resource?.stacks;
     const spent=compactSpendResourceV2(resource,skill?.resourceSpend);
     const scale=options.compactSkills?compactStrikeScaleV2(skill,options.treeDamage,options.abilityPower??0):1;

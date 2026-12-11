@@ -34,6 +34,10 @@ on:
         description: Enable the complete server-authoritative Skills 2.0 regional combat path
         type: boolean
         default: false
+      enable_compact_skills:
+        description: Enable the server-compiled Skills 2.0 solo/hunt compact combat path
+        type: boolean
+        default: false
       source_ref:
         description: Git ref to deploy; use an exact reviewed commit or release branch
         type: string
@@ -143,5 +147,19 @@ jobs:
             REGIONAL_SKILL_TREE_AUTHORITY=true \
             REGIONAL_STAT_TREE_AUTHORITY=true \
             REGIONAL_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
+            --project-ref "$PROJECT_REF" --yes
+        working-directory: backend/supabase
+
+      - name: Enable compact solo/hunt Skills 2.0 authority
+        if: ${{ github.event.inputs.enable_compact_skills == 'true' && github.event.inputs.environment == 'production' }}
+        run: |
+          set -euo pipefail
+          active_from_ms="$(date +%s%3N)"
+          supabase secrets set \
+            COMPACT_SKILL_TREE_AUTHORITY=true \
+            SOLO_STAT_TREE_AUTHORITY=true \
+            REGIONAL_STAT_TREE_AUTHORITY=true \
+            REGIONAL_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
+            SOLO_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
             --project-ref "$PROJECT_REF" --yes
         working-directory: backend/supabase

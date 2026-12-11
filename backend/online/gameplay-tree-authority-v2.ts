@@ -43,8 +43,8 @@ export function compileGameplaySkillSelectionV2(classId:ClassId,level:number,raw
  return selected;
 }
 /** Compile from the canonical server catalog, not client-provided coefficients.
- * Deliberately retain diagnostics for features the compact engine cannot yet
- * execute. This is a disabled release candidate, not full Skills 2.0 parity. */
+ * The server compiler remains the source of truth; the compact profile carries
+ * only validated authored data into the deterministic local hunt loop. */
 export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:unknown):CompactSkillProfileV2{
  const selected=compileGameplaySkillSelectionV2(classId,level,raw);
  const baseline=launchPlayer(CLASS_NAMES_V2[classId],level);
@@ -74,9 +74,9 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
   });
   const directEligible=eligible&&(damage.length>0||dots.length>0||interrupt||modifiers.length>0)||condition==='always'&&modifiers.length>0&&!effects.length;
   const supportEligible=!directEligible&&condition!==undefined&&effects.length>0&&!a.effects.some(e=>e.kind==='damage'||e.kind==='dot');
-  if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,damage,...(dots.length?{dots}:{}),...(modifiers.length?{modifiers}:{}),...(interrupt?{interrupt:true as const}:{}),...(interruptOnly?{interruptOnly:true as const}:{}),...(taunt?{taunt:true as const}:{}),...(resourceSpend?{resourceSpend}:{})});
-  if(supportEligible)support.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,condition:condition!,effects,...(resourceSpend?{resourceSpend}:{})});
-  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!(e.kind==='interrupt'&&interrupt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken')&&modifiers.some(m=>m.tag===e.tag&&m.value===e.value&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.executeBonus||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct)||a.combatV2||a.castTimeMs>0||a.aiCondition==='ally_below_50_or_dot')unresolved.push(a.id);
+  if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,...(a.castTimeMs?{castTimeMs:a.castTimeMs}:{}),damage,...(dots.length?{dots}:{}),...(modifiers.length?{modifiers}:{}),...(interrupt?{interrupt:true as const}:{}),...(interruptOnly?{interruptOnly:true as const}:{}),...(taunt?{taunt:true as const}:{}),...(resourceSpend?{resourceSpend}:{})});
+  if(supportEligible)support.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,...(a.castTimeMs?{castTimeMs:a.castTimeMs}:{}),condition:condition!,effects,...(resourceSpend?{resourceSpend}:{})});
+  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!(e.kind==='interrupt'&&interrupt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken')&&modifiers.some(m=>m.tag===e.tag&&m.value===e.value&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.executeBonus||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct))unresolved.push(a.id);
  }
  // Permanent specialization and rank modifiers are derived once from the
  // canonical compiler; the compact stat model has probability-based ratings.
@@ -85,13 +85,7 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
  // Explicitly record the remaining split-lane hunt limitation rather than
  // pretending mixed incoming/outgoing class resources already have parity.
  const resource=actor.combatV2!.resource;
- if(['guard','dread','fury'].includes(resource))unresolved.push('hunt_mixed_resource_lane');
- if(resource==='rhythm')unresolved.push('hunt_evade_resource_trigger');
- if(['barrier','radiance','resonance'].includes(resource)&&direct.some(a=>a.resourceSpend))unresolved.push('hunt_support_resource_offensive_spend');
- if(['focus','threads','rhythm'].includes(resource)&&support.some(a=>a.resourceSpend))unresolved.push('hunt_offense_resource_support_spend');
- if(Object.keys(selected.talentRanks).length)unresolved.push('talent_runtime');
- if(selected.capstoneId)unresolved.push('capstone_runtime');
- return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
+ return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,passiveRanks:actor.combatV2!.passiveRanks,capstoneId:actor.combatV2!.capstoneId,selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
 }
 type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
 export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameState,version:number,includeSkills=false){

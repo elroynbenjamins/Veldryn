@@ -5,8 +5,8 @@ import {gemPouch,gemPouchUpgradePreview,gemStorageQuantity} from '../core/gem-po
 import {gemPouchBulkSummary} from '../core/gem-pouch-bulk';
 import {professionActionPace} from '../core/profession-action-pace';
 import {gemPouchBonusDisplayV1} from '../core/gem-pouch-bonus-display';
-import {availableGemCombinesV1,availableGemRefinementsV1,canonicalGemMetaV1,formatGemRollRangeV1,gemCombineRecipeIdV1,gemCombineRecipeV1} from '../core/gem-progression-v1';
-import {GEM_GRADE_LABEL_V1,GEM_GRADE_RARITY_V1,mobileGemFamilyV1,parseMobileRawGemItemIdV1} from '../content/gems-v1';
+import {availableGemCombinesV1,availableGemRefinementsV1,gemProgressionMeta,rawGemProgressionMeta,gemProgressionFamily,formatGemRollRangeV1,gemCombineRecipeIdV1,gemCombineRecipeV1} from '../core/gem-progression-v1';
+import {GEM_GRADE_LABEL_V1,GEM_GRADE_RARITY_V1} from '../content/gems-v1';
 import {itemRarity,rarityMeta} from '../core/item-rarity';
 import type {GameCommand} from '../core/game-commands';
 import {itemDef} from '../content/items';
@@ -54,10 +54,10 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
   const selectedStack=pouch.stacks.find(stack=>stack.itemId===selected);
   const selectedItem=selectedStack?itemDef(selectedStack.itemId):undefined;
   const selectedBonus=selectedStack?gemPouchBonusDisplayV1(selectedStack.itemId):undefined;
-  const selectedMeta=selectedStack?canonicalGemMetaV1(selectedStack.itemId):undefined;
-  const selectedRaw=selectedStack?parseMobileRawGemItemIdV1(selectedStack.itemId):undefined;
+  const selectedMeta=selectedStack?gemProgressionMeta(selectedStack.itemId):undefined;
+  const selectedRaw=selectedStack?rawGemProgressionMeta(selectedStack.itemId):undefined;
   const grade=selectedMeta?.grade??selectedRaw?.grade;
-  const family=mobileGemFamilyV1(selectedMeta?.familyId??selectedRaw?.familyId??'');
+  const family=gemProgressionFamily(selectedMeta?.familyId??selectedRaw?.familyId??'');
   const rollRange=family&&grade?formatGemRollRangeV1(family.familyId,grade):undefined;
   const refinement=selectedRaw?availableGemRefinementsV1(state).find(row=>row.recipe.familyId===selectedRaw.familyId&&row.recipe.grade===selectedRaw.grade):undefined;
   const combination=selectedMeta&&selectedMeta.grade<5?availableGemCombinesV1(state).find(row=>row.recipe.familyId===selectedMeta.familyId&&row.recipe.fromGrade===selectedMeta.grade):undefined;
@@ -89,7 +89,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
         </View>
         {gemBulk.protectedCount>0?<Text style={s.meta}>{p('{count} protected stacks are excluded.',{count:gemBulk.protectedCount})}</Text>:null}
       </View>:null}
-      <View style={s.grid} onLayout={event=>{const width=Math.floor(event.nativeEvent.layout.width);setGridWidth(previous=>previous===width?previous:width)}}>{entries.map((stack,index)=><Pressable key={stack?.itemId??'empty-'+(start+index)} accessibilityRole={gemSelectMode?'checkbox':'button'} accessibilityLabel={stack?p('{name}, {count} owned. Tap for details and actions',{name:localizedItemName(language,stack.itemId),count:stack.quantity}):p('Empty Gem Pouch slot')} accessibilityHint={stack?p('Opens gem details and actions'):undefined} accessibilityState={stack?{selected:gemSelectMode?gemSelectedIds.includes(stack.itemId):stack.itemId===selected}:undefined} disabled={!stack} onPress={()=>{if(!stack)return;if(gemSelectMode)toggleGemSelection(stack.itemId);else setSelected(stack.itemId)}} style={[s.slot,{width:slotWidth,minHeight:Math.max(slotWidth,62)},stack&&s.filled,(gemSelectMode?!!stack&&gemSelectedIds.includes(stack.itemId):stack?.itemId===selected)&&s.selected,stack&&{borderColor:rarityMeta(canonicalGemMetaV1(stack.itemId)?.grade?GEM_GRADE_RARITY_V1[canonicalGemMetaV1(stack.itemId)!.grade]:itemRarity(itemDef(stack.itemId))).color}]}>
+      <View style={s.grid} onLayout={event=>{const width=Math.floor(event.nativeEvent.layout.width);setGridWidth(previous=>previous===width?previous:width)}}>{entries.map((stack,index)=><Pressable key={stack?.itemId??'empty-'+(start+index)} accessibilityRole={gemSelectMode?'checkbox':'button'} accessibilityLabel={stack?p('{name}, {count} owned. Tap for details and actions',{name:localizedItemName(language,stack.itemId),count:stack.quantity}):p('Empty Gem Pouch slot')} accessibilityHint={stack?p('Opens gem details and actions'):undefined} accessibilityState={stack?{selected:gemSelectMode?gemSelectedIds.includes(stack.itemId):stack.itemId===selected}:undefined} disabled={!stack} onPress={()=>{if(!stack)return;if(gemSelectMode)toggleGemSelection(stack.itemId);else setSelected(stack.itemId)}} style={[s.slot,{width:slotWidth,minHeight:Math.max(slotWidth,62)},stack&&s.filled,(gemSelectMode?!!stack&&gemSelectedIds.includes(stack.itemId):stack?.itemId===selected)&&s.selected,stack&&{borderColor:rarityMeta(gemProgressionMeta(stack.itemId)?.grade?GEM_GRADE_RARITY_V1[gemProgressionMeta(stack.itemId)!.grade]:itemRarity(itemDef(stack.itemId))).color}]}>
         {stack?<><ItemArtwork itemId={stack.itemId} size={Math.min(42,slotWidth-12)}/><Text numberOfLines={1} style={s.quantity}>×{stack.quantity}</Text></>:<Text style={s.emptyMark}>·</Text>}
       </Pressable>)}</View>
       {pages>1?<View style={s.paging}><GameButton compact tone="secondary" title={p('Previous')} disabled={shownPage===0} onPress={()=>{setSelected(null);setPage(p=>Math.max(0,p-1))}}/><Text style={s.meta}>{shownPage+1}/{pages}</Text><GameButton compact tone="secondary" title={p('Next')} disabled={shownPage===pages-1} onPress={()=>{setSelected(null);setPage(p=>Math.min(pages-1,p+1))}}/></View>:null}

@@ -1,3 +1,4 @@
+import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import type {GameState} from '../core/types';
@@ -72,6 +73,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   <View style={s.row}>{available.map(id=>btn(companionServerDefinition(id)?.name??id,()=>setTeam(old=>old.includes(id)?old.filter(x=>x!==id):old.length<3?[...old,id]:old),team.includes(id),busy||team.length===3&&!team.includes(id),id))}{team.length?btn(actionCopy.clearTeam,()=>setTeam([]),false,busy,'clear-team'):null}</View>
   {!available.length?<Text style={{color:C.muted,fontSize:12}}>{actionCopy.noCampCompanions}</Text>:null}
   {!validTeam?<Text accessibilityLiveRegion="polite" style={{color:C.warning,fontSize:12}}>{actionCopy.unavailable} {actionCopy.clearTeam}</Text>:null}
+  {!mission.special&&effectiveXp?<Text style={{color:C.accent,fontWeight:'700'}}>+{scoutingRepeatXp(mission.routeId,mission.durationMs/60000,'camp').toLocaleString(language)} XP</Text>:null}
   {mission.special?<View style={[s.costCard,{backgroundColor:C.panel2,borderColor:C.line}]}><Text style={{color:C.accent,fontWeight:'700'}}>+{mission.bonusExplorationXp.toLocaleString(language)} XP</Text>{mission.rewardMaterials.map(r=><Text key={r.itemId} style={{color:C.text}}>{ITEMS.find(i=>i.id===r.itemId)?.name??r.itemId} ×{r.quantity}</Text>)}</View>:<View style={s.row}>{btn(copy.xp,()=>setEarnXp(true),effectiveXp,busy||trainingBusy)}{btn(copy.noXp,()=>setEarnXp(false),!effectiveXp,busy)}</View>}
   <Text style={[s.heading,{color:C.text}]}>{copy.food}</Text>
   <Text style={{color:supplied>=required?C.good:C.muted}}>{copy.requiredHp}: {supplied.toLocaleString(language)} / {required.toLocaleString(language)}</Text>

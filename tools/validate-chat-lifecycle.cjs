@@ -431,6 +431,8 @@ function uiMocks(h) {
 }
 
 function chatViewMocks(h) {
+  // The live Forge channel has separate lifecycle coverage; isolate ordinary chat here.
+  h.mocks.set(path.join(app,'src/online/useLiveForgeChat'),{useLiveForgeChat:()=>({rows:[],hidden:false,toggle(){}}),updateLiveForgeBlock:()=>{}});
   for (const name of ['Panel','ChatPlayerSheet','UiIcon','ChatMessageRow','ChatLog','ChatMentionSuggestions','GuildTaggedPlayerName']) {
     h.mocks.set(path.join(app,'src/components',name),{[name]:name});
   }

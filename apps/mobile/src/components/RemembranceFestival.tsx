@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,AppState,Image,ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
-import type {RemembranceFestivalView,ChronicleView,ChronicleMetric} from '../content/remembrance-view';
+import {CHRONICLE_ACTIVITY_METRICS,isChroniclePointMetric,isChronicleDurationMetric,type RemembranceFestivalView,type ChronicleView,type ChronicleMetric} from '../content/remembrance-view';
 import {remembranceDisplayRows} from '../content/remembrance-display';
 import {REMEMBRANCE_2026,REMEMBRANCE_VOUCHERS,type RemembranceKind} from '../content/remembrance-policy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -23,16 +23,18 @@ import {EVENT_COMPANIONS} from '../content/event-companions-v2';
 type Tab='year'|'shop';
 const kinds:RemembranceKind[]=['pet','companion','emote'];
 const chronicleGroups:readonly {label:RemembranceTextKey;icon:UiIconName;keys:readonly ChronicleMetric['key'][]}[]=[
- {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','charactersCreated']},
+ {label:'heroes',icon:'character',keys:['charactersOwned','highestCombatLevel','charactersCreated']},
+ {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','uniqueMonstersUnlocked','uniqueBossesDefeated']},
+ {label:'collection',icon:'inventory',keys:['petsOwned','companionsOwned']},
  {label:'gathering',icon:'skills',keys:['oreMined','woodCollected','fishCaught','herbsGathered']},
- {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions']},
- {label:'time',icon:'calendar',keys:['estimatedOnlineSeconds','activitySeconds']},
+ {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions','craftingActions']},
+ {label:'time',icon:'calendar',keys:['activitySeconds',...CHRONICLE_ACTIVITY_METRICS,'estimatedOnlineSeconds']},
 ];
 const date=(value:number,language:string)=>new Date(value).toLocaleDateString(language,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
 function metricValue(metric:ChronicleMetric,language:string){
- if(metric.key==='estimatedOnlineSeconds'||metric.key==='activitySeconds'){
+ if(isChronicleDurationMetric(metric.key)){
   const hours=Math.floor(metric.value/3600),minutes=Math.floor((metric.value%3600)/60);
-  return hours.toLocaleString(language)+'h '+minutes.toLocaleString(language)+'m';
+  return metric.value<60?metric.value.toLocaleString(language)+'s':hours.toLocaleString(language)+'h '+minutes.toLocaleString(language)+'m';
  }
  return metric.value.toLocaleString(language);
 }
@@ -77,7 +79,7 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
     <View style={[s.metricGrid,!compact&&s.grid]}>{rows.map(metric=><View key={metric.key} style={[s.metricCard,!compact&&s.half,{backgroundColor:C.panel2,borderColor:C.line}]}>
       <Text style={[s.metricValue,{color:C.accent}]}>{metricValue(metric,language)}</Text>
       <Text style={[s.title,{color:C.text}]}>{t(metric.key)}</Text>
-      {metric.coverage==='partial'?<Text style={[s.meta,{color:C.muted}]}>{t('tracked')} {date(metric.trackedSinceMs,language)}</Text>:null}
+      {metric.coverage==='partial'?<Text style={[s.meta,{color:C.muted}]}>{t(isChroniclePointMetric(metric.key)?'observed':'tracked')} {date(metric.trackedSinceMs,language)}</Text>:null}
     </View>)}</View>
    </Panel>;
   })}

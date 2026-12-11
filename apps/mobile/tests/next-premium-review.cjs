@@ -128,3 +128,46 @@ for(const theme of ['petal-waltz','thunder-pulse']){
 }
 assert.equal(sig.nextPremiumSignatureEnvelope('petal-waltz',NaN,0,'border'),0);
 console.log('Next premium signature: '+signatureChecks+' sample geometry/opacity assertions passed.');
+
+const denseHelpers=load('profile-effect-density'),frameLayout=load('profile-frame-layout');
+const standardMod={exports:{}};
+new Function('exports','module','require',ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/core/next-premium-standard-border.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(standardMod.exports,standardMod,id=>id==='./profile-frame-layout'?frameLayout:id==='./next-premium-motion-review'?m:require(id));
+const {doubleProfileKeyframeSprites,constantProfileChannel}=denseHelpers;
+const {nextPremiumStandardBorderTracks}=standardMod.exports;
+let denseOrnamentChecks=0;
+function inspectDenseFrames(tracks,fits){
+ for(const t of tracks)for(let i=1;i<t.frames.length;i++)for(let j=0;j<=4;j++){
+  const a=t.frames[i-1],b=t.frames[i],p=j/4,f=Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+p*(b[k]-a[k])]));
+  assert(fits(f,t.radius),'expanded ornament remains on safe perimeter or scenery');
+  assert(f.opacity>=0&&f.opacity<=1&&Number.isFinite(f.scale));
+  denseOrnamentChecks++;
+ }
+}
+for(const theme of ['petal-waltz','thunder-pulse']){
+ for(const [w,h] of [[44,32],[64,64],[104,72],[160,90],[240,150],[320,193],[340,205],[480,289],[360,120],[180,240],[480,205]]){
+  const q=Math.min(1,w/300,h/205),side=18*q,rail=24*q;
+  const dense=doubleProfileKeyframeSprites(nextPremiumStandardBorderTracks(theme,w,h),w,h);
+  assert.equal(dense.length,12);
+  inspectDenseFrames(dense,(f,radius)=>{
+   const r=radius*f.scale;
+   return f.x-r>=-1e-6&&f.x+r<=w+1e-6&&f.y-r>=-1e-6&&f.y+r<=h+1e-6&&
+    (f.x+r<=side+1e-6||f.x-r>=w-side-1e-6||f.y+r<=rail+1e-6||f.y-r>=h-rail-1e-6);
+  });
+ }
+ for(const full of [false,true]){
+  const base=(theme==='petal-waltz'?m.sakuraV2OrnamentTracks:m.stormforgedV2OrnamentTracks)('showcase',full);
+  const dense=doubleProfileKeyframeSprites(sig.nextPremiumSignatureTracks(theme,base,'border',full),340,205);
+  assert.equal(dense.length,16);
+  inspectDenseFrames(dense,m.nextPremiumOrnamentFits);
+  const particles=env.nextPremiumEnvironmentTracks(theme,full).filter(track=>track.kind!=='haze'&&track.kind!=='light');
+  const denseParticles=doubleProfileKeyframeSprites(sig.nextPremiumSignatureTracks(theme,particles,'environment',full),340,205);
+  assert.equal(denseParticles.length,8);
+  inspectDenseFrames(denseParticles,env.nextPremiumEnvironmentFits);
+  const count=[...dense,...denseParticles].reduce((n,t)=>n+['x','y','opacity','scale','rotate'].filter(key=>constantProfileChannel(t.frames.map(f=>f[key]??0))===undefined).length,0);
+  assert(count<=84,'constant transforms are not allocated as animated interpolation channels');
+ }
+}
+const fxSource=fs.readFileSync(path.join(__dirname,'../src/components/profile/NextPremiumShowcaseReview.tsx'),'utf8');
+assert(fxSource.includes('constantProfileChannel(outputRange)??clock.interpolate'));
+assert(fxSource.includes('constantProfileChannel(rotations)??clock.interpolate'));
+console.log('PASS: '+denseOrnamentChecks+' actual expanded Sakura/Stormforged frame intervals and bounded animated channel count');

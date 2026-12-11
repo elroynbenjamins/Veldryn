@@ -30,8 +30,12 @@ export function nextPremiumEnvironmentTracks(theme:NextPremiumEnvironmentTheme,f
   tracks.push(make(sakura?'petal':'mote',3,t=>{
    const p=cycle(t*(sakura?2:3)+i*.25);
    // Drift above the pet/identity region; invisible reset at the endpoints.
-   const x=mx(31+i*18+5*Math.sin(2*Math.PI*p)),y=39+9*Math.sin(2*Math.PI*p+i);
-   return frame(x,y,(sakura?.68:.52)*strength*Math.sin(Math.PI*p)**2,1+.12*wave(p),sakura?25*Math.sin(2*Math.PI*p):0);
+   // Petals fall and tumble through a soft arc; storm motes charge and sweep sideways.
+   // Both reset only while transparent and remain above the protected identity.
+   const x=mx(31+i*18+(sakura?8*Math.sin(2*Math.PI*p+i*.3):7*Math.sin(2*Math.PI*p)));
+   const y=sakura?24+26*p:30+13*wave(p);
+   const envelope=sakura?Math.sin(Math.PI*p)**2:Math.sin(Math.PI*p)**4;
+   return frame(x,y,(sakura?.68:.52)*strength*envelope,1+.12*wave(p),sakura?25*Math.sin(2*Math.PI*p):8*Math.sin(2*Math.PI*p));
   }));
  }
  const {haze,light}=NEXT_PREMIUM_ENVIRONMENT_ANCHORS[theme];

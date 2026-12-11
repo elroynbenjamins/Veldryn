@@ -11,11 +11,17 @@ import {issueEquipmentV2TraitAuthority,type VerifiedV2EquipmentEffectSource} fro
 import {visualFrameDigestV2,type VisualStateFrameReviewV2} from './visual-state-frames-review';
 import {projectGroupVisualReviewV2} from './group-visual-replay-review';
 import {CLASS_NAMES_V2} from './skill-catalog';
+import {prepareChoiceEncounterV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 export const GUILD_OWNED_COMBAT_REVIEW_RELEASED=false;
+export interface GuildOwnedChoiceReviewV2{readonly source:ChoicePlayerSource;readonly snapshotDigest:string;readonly gameRevision:number;}
+/** Legacy reservations retain their original digest. New choice reservations
+ * bind the exact build source, including its revision, before spending a chance. */
+export function guildOwnedCombatDigestV2(combat:CombatInput,choice?:GuildOwnedChoiceReviewV2){return enemyV2SnapshotDigest(choice?{schema:'guild-single-choice-v1',combat,choice}:combat);}
 export interface GuildOwnedRosterWitnessV2{
  readonly source:'guild-owned-boss-review-v2';readonly accountId:string;readonly encounterId:string;readonly guildId:string;
  readonly revision:number;readonly combatDigest:string;
+ readonly choiceReview?:GuildOwnedChoiceReviewV2;
  readonly roster:readonly {characterId:string;actorId:string;receiptRevision:number;equipmentReceiptDigest:string}[];
 }
 export interface GuildOwnedCombatReviewPortV2{
@@ -66,20 +72,24 @@ export function reviewGuildOwnedCombatV2(input:{witness:GuildOwnedRosterWitnessV
   for(const copy of s.ownedEquippedInstanceIds){if(!id(copy)||copies.has(copy))fail('duplicate_equipped_copy');copies.add(copy);}
   seenCharacters.add(m.characterId);seenActors.add(m.actorId);seenRoles.add(a.role);lastRole=roleIndex;
  }
- if(seenActors.has(combat.enemies[0].id)||!seenCharacters.has(focusCharacterId)||w.combatDigest!==enemyV2SnapshotDigest(combat))fail('scope_mismatch');
+ const choice=w.choiceReview;
+ if(choice&&(w.roster.length!==1||!digest(choice.snapshotDigest)||!positiveInt(choice.gameRevision)||choice.source?.accountId!==w.accountId||choice.source.characterId!==w.roster[0].characterId||choice.source.actorId!==w.roster[0].actorId))fail('choice_scope');
+ if(seenActors.has(combat.enemies[0].id)||!seenCharacters.has(focusCharacterId)||w.combatDigest!==guildOwnedCombatDigestV2(combat,choice))fail('scope_mismatch');
  const frozenDigest=enemyV2SnapshotDigest({witness:w,sources});
  const execute=(frames:VisualStateFrameReviewV2[])=>{
-  const authority=issueEquipmentV2TraitAuthority(combat,sources,(verified,inputDigest)=>
-   inputDigest===w.combatDigest&&port.verifyFrozen(w,verified,enemyV2SnapshotDigest({witness:w,sources:verified}))===true);
-  if(enemyV2SnapshotDigest({witness:w,sources})!==frozenDigest||enemyV2SnapshotDigest(combat)!==w.combatDigest)fail('frozen_source_modified');
-  const result=simulateCombat(combat,undefined,authority,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,frames);
-  if(enemyV2SnapshotDigest({witness:w,sources})!==frozenDigest||enemyV2SnapshotDigest(combat)!==w.combatDigest)fail('frozen_source_modified');
-  return result;
+  const chosen=choice?prepareChoiceEncounterV2(combat,[choice.source],[{actorId:combat.enemies[0].id,kitId:combat.enemies[0].id,revision:1,resistanceBps:{}}],()=>true):undefined;
+  const final=chosen?.input??combat;
+  const authority=issueEquipmentV2TraitAuthority(final,sources,(verified,inputDigest)=>
+   inputDigest===enemyV2SnapshotDigest(final)&&port.verifyFrozen(w,verified,enemyV2SnapshotDigest({witness:w,sources:verified,...(choice?{compiledChoiceDigest:inputDigest}:{})}))===true);
+  if(enemyV2SnapshotDigest({witness:w,sources})!==frozenDigest||guildOwnedCombatDigestV2(combat,choice)!==w.combatDigest)fail('frozen_source_modified');
+  const result=simulateCombat(final,undefined,authority,undefined,undefined,undefined,chosen?'tactical':undefined,undefined,undefined,chosen?.authority,undefined,undefined,frames);
+  if(enemyV2SnapshotDigest({witness:w,sources})!==frozenDigest||guildOwnedCombatDigestV2(combat,choice)!==w.combatDigest)fail('frozen_source_modified');
+  return {result,final};
  };
  const firstFrames:VisualStateFrameReviewV2[]=[],secondFrames:VisualStateFrameReviewV2[]=[];
- const first=execute(firstFrames),second=execute(secondFrames);
- if(resultDigest(first)!==resultDigest(second)||visualFrameDigestV2(firstFrames)!==visualFrameDigestV2(secondFrames))fail('replay_diverged');
- const review=projectGroupVisualReviewV2(combat,first,w.roster.findIndex(m=>m.characterId===focusCharacterId),'guild_owned',true,firstFrames);
+ const a=execute(firstFrames),b=execute(secondFrames),first=a.result,second=b.result;
+ if(enemyV2SnapshotDigest(a.final)!==enemyV2SnapshotDigest(b.final)||resultDigest(first)!==resultDigest(second)||visualFrameDigestV2(firstFrames)!==visualFrameDigestV2(secondFrames))fail('replay_diverged');
+ const review=projectGroupVisualReviewV2(a.final,first,w.roster.findIndex(m=>m.characterId===focusCharacterId),'guild_owned',true,firstFrames);
  issuedEvidence.set(review,Object.freeze({accountId:w.accountId,guildId:w.guildId,encounterId:w.encounterId,combatDigest:w.combatDigest,resultDigest:resultDigest(first),bossMaxHp:combat.enemies[0].stats.maxHp,bossFinalHp:first.enemies[0].hp}));
  return review;
 }

@@ -1,0 +1,11 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+const root=new URL('../',import.meta.url);
+const mobile=readFileSync(new URL('apps/mobile/src/core/stat-tree-concept-v2.ts',root),'utf8');
+const dest=fileURLToPath(new URL('backend/src/server/combat/v2/stat-tree-constellation.generated.ts',root));
+const needle="import type {ClassId} from './types';";
+if(!mobile.includes(needle))throw Error('constellation import contract changed');
+const expected="// Generated mirror of apps/mobile/src/core/stat-tree-concept-v2.ts; do not hand-edit.\n"+mobile.replace(needle,"import type {ClassIdV2 as ClassId} from './build-contract';");
+if(process.argv.includes('--write'))writeFileSync(dest,expected);
+else if(readFileSync(dest,'utf8')!==expected)throw Error('Visible stat tree and server graph differ; regenerate with --write');
+console.log('PASS: visible stat tree and authoritative candidate share exact authored graph');

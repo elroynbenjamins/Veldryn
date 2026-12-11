@@ -258,7 +258,7 @@ function safeFaithXp(xp) {
   return typeof xp === "number" && Number.isFinite(xp) ? Math.max(0, Math.min(MAX_XP, Math.floor(xp))) : 0;
 }
 function stateFaithXp(state) {
-  return safeFaithXp(state.account?.faithProgress?.earnedXp) || Math.max(safeFaithXp(state.character?.faith?.xp), safeFaithXp(state.skills.find((s) => s.skillId === "faith")?.xp));
+  return state.account?.faithProgress !== void 0 ? safeFaithXp(state.account.faithProgress.earnedXp) : Math.max(safeFaithXp(state.character?.faith?.xp), safeFaithXp(state.skills.find((s) => s.skillId === "faith")?.xp));
 }
 function normalizeFaith(raw2) {
   const xp = safeFaithXp(raw2?.xp);
@@ -44884,6 +44884,41 @@ function compactResetResourceV2(state) {
   }
 }
 
+// ../apps/mobile/src/core/stat-tree-stat-projection-v2.ts
+var keys = ["attackFlat", "defenseFlat", "defenseBps", "maxHpFlat", "maxHpBps", "healingPowerFlat", "accuracyFlat", "evasionFlat", "hasteBps", "critChanceBps", "critDamageBps", "wardBps", "shieldStrengthBps", "healingPowerBps", "penetrationBps", "damageReductionBps", "retaliationBps", "physicalDamageBps", "fireDamageBps", "iceDamageBps", "shadowDamageBps", "arcaneDamageBps", "natureDamageBps", "fireResistanceBps", "iceResistanceBps", "shadowResistanceBps", "arcaneResistanceBps", "natureResistanceBps"];
+var known = new Set(keys);
+var clamp2 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+function projectConfirmedTreeEffectsV2(effects) {
+  if (effects !== void 0 && (!effects || typeof effects !== "object" || Array.isArray(effects) || Object.entries(effects).some(([k, v]) => !known.has(k) || !Number.isSafeInteger(v) || Math.abs(v) > 1e4))) throw Error("invalid_confirmed_tree_effects");
+  const get = (k) => effects?.[k] ?? 0, bps = (k) => get(k) / 1e4;
+  const nominalSpeed = bps("hasteBps") + get("evasionFlat") / 1400;
+  const abilityPower = bps("healingPowerBps") + bps("shieldStrengthBps");
+  return {
+    attack: get("attackFlat"),
+    defense: get("defenseFlat"),
+    defenseMultiplier: 1 + bps("defenseBps"),
+    hp: get("maxHpFlat"),
+    hpMultiplier: 1 + bps("maxHpBps"),
+    healingFlat: get("healingPowerFlat"),
+    accuracy: get("accuracyFlat") / 1400,
+    nominalSpeed,
+    abilityPower,
+    critChance: bps("critChanceBps"),
+    critDamage: bps("critDamageBps"),
+    ward: bps("wardBps"),
+    penetration: bps("penetrationBps"),
+    damageReduction: bps("damageReductionBps"),
+    retaliation: bps("retaliationBps"),
+    elementalDamage: { physical: bps("physicalDamageBps"), fire: bps("fireDamageBps"), ice: bps("iceDamageBps"), shadow: bps("shadowDamageBps"), arcane: bps("arcaneDamageBps"), nature: bps("natureDamageBps") },
+    elementalResistance: { fire: bps("fireResistanceBps"), ice: bps("iceResistanceBps"), shadow: bps("shadowResistanceBps"), arcane: bps("arcaneResistanceBps"), nature: bps("natureResistanceBps") }
+  };
+}
+function treeSpeedDeltaV2(existing, increment) {
+  if (!Number.isFinite(existing) || !Number.isFinite(increment)) throw Error("invalid_tree_speed");
+  const f = (v) => clamp2(Math.min(v, 0.2) + Math.max(0, v - 0.2) * 0.5, 0, 0.5);
+  return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
+}
+
 // ../apps/mobile/src/core/class-stat-identity.ts
 var CLASS_EQUIPMENT_ATTACK_SHARE = Object.freeze({
   IRONWARDEN: 0.45,
@@ -53699,7 +53734,7 @@ function collectibleTargetMultipliers(target2, appliedBps) {
   }
   return out;
 }
-function characterPermanentMultipliers(state) {
+function characterPermanentMultipliers(state, nowMs = Date.now()) {
   let result = { ...BASE };
   const c = state.character;
   if (!c) return result;
@@ -53734,7 +53769,7 @@ function characterPermanentMultipliers(state) {
     if (meal.kind === "crafting_speed" || meal.kind === "noncombat_speed") result.craftingSpeedMultiplier *= boost;
     if (meal.kind === "combat_xp") result.characterXpMultiplier *= boost;
   }
-  const dungeonCandy = activeDungeonCandyBonus(c);
+  const dungeonCandy = activeDungeonCandyBonus(c, nowMs);
   if (dungeonCandy) {
     const boost = 1 + dungeonCandy.percent / 100;
     if (dungeonCandy.buffTarget === "gathering_speed") result.gatheringSpeedMultiplier *= boost;
@@ -65663,6 +65698,10 @@ function validateGameSettings(value) {
 }
 function executeGameCommand(previous, value, now, options = {}) {
   const command = validateGameCommand(value), a = command.args ?? {}, activity = previous.activity, contributions = [];
+  const confirmed = options.confirmedTree;
+  if (confirmed && (options.adminQa || !options.accountId || confirmed.accountId !== options.accountId || confirmed.characterId !== previous.character?.id)) throw Error("choice_command_scope");
+  if (confirmed) projectConfirmedTreeEffectsV2(confirmed.effects);
+  const confirmedEffects = confirmed ? Object.freeze({ ...confirmed.effects }) : void 0;
   let state = ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous), now)), reward3, message, won, storyBossBattle, upgrade, forgeResults;
   if (!Number.isSafeInteger(now) || now < previous.createdAtMs) throw new Error("invalid_server_clock");
   if (options.accountId) state.account.longTermAccountScopeId = options.accountId;

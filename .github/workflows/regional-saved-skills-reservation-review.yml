@@ -1,0 +1,47 @@
+name: Regional saved-skills reservation review
+on:
+  push:
+    branches: [fix/2-0-1-regional-skills-reservation-review]
+    paths:
+      - '.github/workflows/regional-saved-skills-reservation-review.yml'
+      - 'backend/review/**'
+      - 'backend/src/server/combat/**'
+      - 'backend/online/**'
+      - 'apps/mobile/src/**'
+permissions:
+  contents: read
+concurrency:
+  group: regional-saved-skills-reservation-review
+  cancel-in-progress: true
+jobs:
+  review:
+    if: github.repository == 'elroynbenjamins/Veldryn'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - name: Validate backend types and shared engine reservation
+        run: |
+          set -euo pipefail
+          pnpm --dir backend build
+          pnpm --dir backend exec esbuild review/choice-loadout-shared-engine.test.ts --bundle --platform=node --format=cjs --outfile=choice-shared-engine-test.cjs
+          node backend/choice-shared-engine-test.cjs
+          pnpm --dir backend exec esbuild review/choice-loadout-encounter-ledger.test.ts --bundle --platform=node --format=cjs --external:@electric-sql/pglite --outfile=choice-encounter-ledger-test.cjs
+          node backend/choice-encounter-ledger-test.cjs
+      - name: Preserve legacy Edge isolation
+        run: |
+          set -euo pipefail
+          pnpm --dir backend build:online
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+      - name: Review scope
+        if: always()
+        run: echo 'Disposable regional combat harness and real local SQL receipt rehearsal; no production mount, migration, deployment or live rewards.' >> "$GITHUB_STEP_SUMMARY"

@@ -38,6 +38,7 @@ import {HomeScreen} from './src/screens/HomeScreen';
 import {WorldScreen} from './src/screens/WorldScreen';
 import {InventoryScreen} from './src/screens/InventoryScreen';
 import {CharacterScreen} from './src/screens/CharacterScreen';
+import {confirmedTreeDisplayEffectsV2} from './src/core/stat-tree-stat-projection-v2';
 import {CombatCompanionPanel,type CompanionNavigationState} from './src/components/CombatCompanionPanel';
 import {executeGameCommand,settingsPatchBetween,settingsPatchMatches,validateSettingsPatch,type SettingsPatch,type ForgeCraftResult} from './src/core/game-commands';
 import {QuestRefinedScreen as QuestScreen,type QuestMode} from './src/screens/QuestRefinedScreen';

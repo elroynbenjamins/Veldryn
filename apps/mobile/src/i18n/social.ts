@@ -7,6 +7,11 @@ import {socialEarlyText} from './social-early-coverage';
 
 // Columns are German, Spanish, Dutch, Italian and French; keys are the English catalog.
 export const socialTranslationRows = {
+  "This is your profile": ["Das ist dein Profil","Este es tu perfil","Dit is je profiel","Questo è il tuo profilo","Ceci est votre profil"],
+  "Player actions": ["Spieleraktionen","Acciones del jugador","Spelersacties","Azioni giocatore","Actions du joueur"],
+  "Player profile": ["Spielerprofil","Perfil del jugador","Spelersprofiel","Profilo giocatore","Profil du joueur"],
+  "Loading profile": ["Profil wird geladen","Cargando perfil","Profiel laden","Caricamento profilo","Chargement du profil"],
+  "Profile bio": ["Profilbiografie","Biografía","Profielbiografie","Biografia","Biographie"],
   "Next room available in {seconds}s":["Nächster Raum in {seconds} s verfügbar","Siguiente sala disponible en {seconds}s","Volgende kamer beschikbaar over {seconds}s","Prossima stanza disponibile tra {seconds}s","Prochaine salle disponible dans {seconds}s"],
   "Minimize battle": ["Kampf minimieren","Minimizar combate","Gevecht minimaliseren","Riduci battaglia","Réduire le combat"],
   "Materials": ["Materialien","Materiales","Materialen","Materiali","Matériaux"],

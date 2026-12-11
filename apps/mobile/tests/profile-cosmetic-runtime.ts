@@ -1,3 +1,4 @@
+import {doubleProfileMotionTracks,doubleProfileGlowTracks,PROFILE_EFFECT_DENSITY} from '../src/core/profile-effect-density';
 import {profileSceneBorderZones,profileSceneGlowBounds,profileSceneArtworkGlowBounds,profileFrameSegments} from '../src/core/profile-frame-layout';
 import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,cosmeticGlowOpacity,periodicCosmeticPhase,cosmeticViewportVisible} from '../src/core/profile-cosmetic-motion-v2';
 import {PROFILE_COSMETIC_RUNTIME,profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect,usesArtworkGlowAnchors} from '../src/theme/profile-cosmetic-runtime-v1';
@@ -58,7 +59,7 @@ const stageSource=fs.readFileSync('src/components/profile/ProfileStage.tsx','utf
 const audienceSource=fs.readFileSync('src/components/ProfileAudiencePreviewModal.tsx','utf8');
 const publicSource=fs.readFileSync('src/components/PublicProfileScene.tsx','utf8');
 ok(motionSource.includes('useCosmeticMotionPolicy(active,requestedReduceMotion)')&&!motionSource.includes('AppState.addEventListener'),'standard cosmetic layers share foreground and accessibility subscriptions');
-ok(motionSource.includes('const staticItems=useMemo')&&motionSource.includes('()=>!enabled?[]:standardCosmeticTracks(runtime.motionProfile,runtime.tracks).map'),'static effects skip native interpolation graphs');
+ok(motionSource.includes('const staticItems=useMemo')&&motionSource.includes('()=>!enabled?[]:doubleProfileMotionTracks(standardCosmeticTracks(runtime.motionProfile,runtime.tracks)).map'),'static effects skip native interpolation graphs');
 ok(motionSource.includes('const glows=useMemo'),'procedural glow interpolation is memoized');
 const collapsedStart=stageSource.indexOf('if(collapsed)return'),collapsedEnd=stageSource.indexOf('if(dedicated||candidate)return');
 ok(collapsedStart>=0&&collapsedEnd>collapsedStart,'collapsed stage precedes every dedicated showcase');
@@ -203,3 +204,24 @@ console.log('PASS standard signature sprite budget, bounded presentation and pre
 // accessibility mode and the existing shared ambient artwork for every scene.
 ok(motionSource.includes("runtime.motionProfile==='frostbound'?samplePresentedCosmeticTrack(runtime.motionProfile,t,.38,size.width,size.height,i):sampleCosmeticTrack(t,.38,size.width,size.height)"),'reduced-motion Frostbound retains indexed depth without changing other sets');
 ok(motionSource.includes('ambientParticle(runtime.motionProfile,i)')&&motionSource.includes('profile-cosmetics-frost/far.png'),'static scenes use the unified eight-set sprite registry');
+
+// The authored registries and static/reduced-motion presentation stay at their original budget.
+// Only visible animated profile effects receive a secondary particle per original.
+equal(PROFILE_EFFECT_DENSITY,2,'animated profile density target');
+for(const row of PROFILE_COSMETIC_RUNTIME){
+ const base=standardCosmeticTracks(row.motionProfile,row.tracks),dense=doubleProfileMotionTracks(base);
+ equal(dense.length,base.length*2,row.collection+' doubles visible particle count');
+ for(let i=0;i<base.length;i++){
+  const extra=dense[i+base.length];
+  ok(dense[i]===base[i]&&extra.phase!==base[i].phase&&extra.maxDp<base[i].maxDp&&extra.opacity<base[i].opacity,row.collection+' preserves originals and staggers secondary particles');
+ }
+ const glows=doubleProfileGlowTracks(row.glows);
+ equal(glows.length,row.glows.length*2,row.collection+' doubles frame light count');
+ for(let i=0;i<row.glows.length;i++){
+  const extra=glows[i+row.glows.length];
+  ok(extra.x!==row.glows[i].x||extra.y!==row.glows[i].y,row.collection+' secondary glint has a distinct anchor');
+  ok(!!profileSceneGlowBounds(340,205,extra.x,extra.y,extra.size),row.collection+' secondary glow fits the safe perimeter');
+ }
+}
+ok(motionSource.includes('reduceMotion?runtime.glows:doubleProfileGlowTracks(runtime.glows)'),'reduced-motion borders retain the original sprite budget');
+console.log('PASS: doubled visible standard profile particle and border density');

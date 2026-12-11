@@ -56,11 +56,11 @@ equal(input(rivets,'SUNSTONE_INGOT'),0,'Main rivet route must not require level-
 equal(RECIPES.find(row=>row.id==='SMELT_SUNSTONE_INGOT')?.level,26,'Sunstone smelting progression retained');
 
 const reclaimed=component('FORGE_RECLAIMED_ARMOR_RIVETS');
-equal(input(reclaimed,'FALLEN_RIVET'),1,'Reclaimed rivets consume one trophy');
+equal(input(reclaimed,'FALLEN_RIVET'),2,'Reclaimed rivets consume two surplus trophies');
 equal(input(reclaimed,'SUNSTONE_ORE'),2,'Reclaimed rivets consume fewer ore');
 equal(input(reclaimed,'ASTER_IRON_INGOT'),1,'Reclaimed rivets retain iron input');
 const recycled=component('STITCH_RECYCLED_REINFORCED_STRAPS');
-equal(input(recycled,'TORN_OATHCLOTH'),2,'Recycled straps consume older cloth drops');
+equal(input(recycled,'TORN_OATHCLOTH'),3,'Recycled straps consume older cloth drops');
 equal(input(recycled,'SUNSCALE'),2,'Recycled straps use reduced Sunscale');
 equal(input(recycled,'DUNEWOOD'),2,'Recycled straps use reduced Dunewood');
 for(const recipe of [reclaimed,recycled]){

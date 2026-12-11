@@ -143,7 +143,8 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const canSurvey=!!route&&scoutingAvailability(scout,route,'survey')==='available';
  const canMission=!!route&&eligibleMissions.some(m=>m.routeId===route.id);
  const modes=(['route','practice','survey','mission'] as const).filter(k=>k==='route'?canDiscover:k==='practice'?canPractice:k==='survey'?canSurvey:canMission);
- const mode=modes.includes(trainingKind)?trainingKind:modes[0]??'route';
+ const mode=trainingKind;
+ const setupAvailable=modes.includes(trainingKind);
  const adventure=(key:Parameters<typeof scoutingAdventureText>[1])=>scoutingAdventureText(language,key);
  const minutes:ScoutingTrainingMinutes=mode==='practice'?5:480;
  const zoneMissions=eligibleMissions.filter(m=>m.routeId===route?.id);
@@ -211,7 +212,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
     <Text accessibilityRole="header" style={[s.routeTitle,{color:C.text}]}>{zoneName(route.zoneId)}</Text>
     <Text style={[s.body,{color:C.muted}]}>{WORLD_ZONES.find(z=>z.id===route.zoneId)?.subtitle}</Text><Text style={[s.heading,{color:C.text}]}>{route.name}</Text>
     <Text style={[s.body,{color:routeState(route).mapped?C.good:C.muted}]}>{routeState(route).status}</Text>
-    {mode==='route'&&canDiscover?<View style={s.routeMetrics}><Text style={[s.routeMetric,{color:C.text}]}>{copy.baseDuration}: {baseDuration(route.seconds)}</Text><Text style={[s.routeMetric,{color:C.accent}]}>+{route.xp.toLocaleString(language)} XP</Text></View>:null}
+    {showSetup&&mode==='route'&&canDiscover?<View style={s.routeMetrics}><Text style={[s.routeMetric,{color:C.text}]}>{copy.baseDuration}: {baseDuration(route.seconds)}</Text><Text style={[s.routeMetric,{color:C.accent}]}>+{route.xp.toLocaleString(language)} XP</Text></View>:null}
    </View>
    {!showSetup?<View style={s.root}>
     <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{adventure('adventures')}</Text>
@@ -221,8 +222,10 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
     {showPractice?activityCard('practice',adventure('train'),'5m · +'+scoutingRepeatXp(route.legacyId,5,'practice').toLocaleString(language)+' XP',()=>selectAdventure('practice')):null}
    </View>:null}
    {showSetup?<Pressable accessibilityRole="button" disabled={busy} onPress={()=>setShowSetup(false)} style={s.back}><Text style={{color:C.info}}>‹ {adventure('back')}</Text></Pressable>:null}
-   {showSetup&&mode==='mission'&&canMission?<ScoutingCampActionsReview key={route.id+':'+selectedMission} routeId={route.id} missionId={selectedMission} embedded state={state} snapshot={snapshot} available={available} trainingBusy={trainingBusy} busy={busy} onSend={command=>void run({kind:'dispatch',command})}/>:null}
-   {showSetup&&mode!=='mission'&&modes.length>0?<View style={s.root}>
+   {showSetup&&!setupAvailable?<Text style={[s.body,{color:C.warning}]}>{copy.unavailable}</Text>:null}
+   {showSetup&&setupAvailable&&mode==='mission'&&canMission?<ScoutingCampActionsReview key={route.id+':'+selectedMission} routeId={route.id} missionId={selectedMission} embedded state={state} snapshot={snapshot} available={available} trainingBusy={trainingBusy} busy={busy} onSend={command=>void run({kind:'dispatch',command})}/>:null}
+   {showSetup&&setupAvailable&&mode!=='mission'?<View style={s.root}>
+   <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{mode==='route'?adventure('discover'):mode==='practice'?adventure('train'):adventure('survey')}</Text>
    {trainingBusy?<Text style={[s.body,{color:C.muted}]}>{copy.waiting}</Text>:null}
    <View style={[s.selectorGroup,{borderColor:C.line,backgroundColor:C.panel}]}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:showTeam,disabled:busy}} disabled={busy} onPress={()=>setShowTeam(v=>!v)} style={s.selector}>

@@ -18,6 +18,9 @@ const origin=`https://${project}.supabase.co`;
 function secrets(...items){
  execFileSync('supabase',['secrets','set',...items,'--project-ref',project,'--yes'],{cwd:backend+'/supabase',env:process.env,stdio:'ignore'});
 }
+function deployGameplay(){
+ execFileSync('supabase',['functions','deploy','gameplay','--project-ref',project,'--yes'],{cwd:backend+'/supabase',env:process.env,stdio:'ignore'});
+}
 async function request(path,method='GET',body,token=keys.service,key=keys.service){
  const response=await fetch(origin+path,{method,headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json','x-app-version':version,'x-app-platform':'android'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
  const raw=await response.text();let data;try{data=JSON.parse(raw);}catch{data={error:raw.slice(0,200)}}
@@ -25,7 +28,7 @@ async function request(path,method='GET',body,token=keys.service,key=keys.servic
 }
 function expect(result,label){assert.ok(result.ok,`${label}: HTTP ${result.status} ${JSON.stringify(result.data).slice(0,250)}`);return result.data;}
 function command(type,args,version,requestId=randomUUID()){return {requestId,expectedVersion:version,command:{type,...(args?{args}:{})}};}
-let token,accountId,characterId,enabled=false;
+let token,accountId,characterId;
 try{
  const created=await api('/auth/v1/admin/users',keys.service,{method:'POST',body:{email,password,email_confirm:true}});
  if(!created.ok)assert.equal(created.status,422,'Create confirmed QA user');
@@ -51,7 +54,6 @@ try{
   assert.equal(game.state.character.level,2);assert.equal(game.state.character.xp,1000);
  }
  secrets(`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${accountId}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');
- enabled=true;
  const choicePath='/functions/v1/choice-loadouts-staging';
  const read={characterId,policyVersion:'stat-constellation-v2-20261209'};
  const choice=async(body,status=200)=>{
@@ -81,6 +83,7 @@ try{
  }
  console.log('PASS saved tree and skills activated on isolated account');
  secrets('SOLO_STAT_TREE_AUTHORITY=true',`SOLO_STAT_TREE_ACTIVE_FROM_MS=${Date.now()-1000}`);
+ deployGameplay(); // Edge reads authority flags at module startup.
  let projected;
  for(let n=0;n<4;n++){
   await new Promise(resolve=>setTimeout(resolve,2000));
@@ -103,6 +106,9 @@ try{
  assert.ok(first.reward?.kills>0,'No combat outcome to verify');
  console.log('PASS hosted saved-tree projection, frozen hunt, busy edit, combat claim and exact reward replay');
 }finally{
- try{secrets('SOLO_STAT_TREE_AUTHORITY=false',`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${priorQa}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');}catch{console.error('FAILED to restore Staging flags or allowlist');process.exitCode=1;}
+ try{
+  secrets('SOLO_STAT_TREE_AUTHORITY=false',`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${priorQa}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');
+  deployGameplay();
+ }catch{console.error('FAILED to restore Staging flags, allowlist or gameplay deployment');process.exitCode=1;}
  if(accountId)console.log('Retained dedicated Staging QA account',accountId,'for reproducible follow-up testing; password remains in the GitHub Environment secret.');
 }

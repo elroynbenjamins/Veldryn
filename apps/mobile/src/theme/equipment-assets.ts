@@ -91,10 +91,6 @@ export const equipmentSheetBySet:Record<string,ImageSourcePropType>={
   T5_024:require('../../assets/equipment/t5/T5_024-glasswind-ward-icon-sheet.webp'),
   T5_025:require('../../assets/equipment/t5/T5_025-dunewood-regalia-icon-sheet.webp'),
   T5_027:require('../../assets/equipment/t5/T5_027-mirage-chorus-icon-sheet.webp'),
-  T6_001:require('../../assets/equipment/t6/T6_001-ambergate-rampart-icon-sheet.webp'),
-  T6_003:require('../../assets/equipment/t6/T6_003-tyrant-reprisal-icon-sheet.webp'),
-  T7_001:require('../../assets/equipment/t7/T7_001-frostiron-rampart-icon-sheet.webp'),
-  T7_003:require('../../assets/equipment/t7/T7_003-bellguard-reprisal-icon-sheet.webp'),
 };
 
 /** Optional presentation overrides used by isolated artwork-review fixtures. */

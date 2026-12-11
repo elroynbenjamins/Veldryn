@@ -138,7 +138,7 @@ export function workingTowardItemSourceEntries(state:GameState,itemId:string):Wo
    candidates.push({type:'gathering',typeLabel:'Gathering',title:mine.name,destination,availability:workingTowardDestinationAvailability(state,destination),typePriority:0,progressionLevel:mine.unlockLevel});
   }
  }
- for(const recipe of RECIPES.filter(row=>row.output.itemId===itemId)){
+ for(const recipe of RECIPES.filter(row=>row.output.itemId===itemId&&!row.v33SetId)){
   const destination:WorkingTowardDestination={kind:'skills',skillId:recipe.skillId as SkillId,mode:'crafting',recipeId:recipe.id,button:`Craft ${recipe.name}`,detail:`${recipe.name} · makes ${recipe.output.quantity} per craft · ${skillLabel(recipe.skillId)} Lv ${recipe.level}.`};
   candidates.push({type:'crafting',typeLabel:'Crafting',title:recipe.name,destination,availability:workingTowardDestinationAvailability(state,destination),typePriority:1,progressionLevel:recipe.level});
  }

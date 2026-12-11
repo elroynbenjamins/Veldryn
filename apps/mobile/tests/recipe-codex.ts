@@ -8,7 +8,7 @@ const entries=recipeCodexEntries();
 check(entries.length>10,'The recipe catalog must contain published crafting recipes.');
 check(entries===recipeCodexEntries(),'The static recipe index must be reused.');
 check(new Set(entries.map(row=>row.id)).size===entries.length,'Recipe identity must be unique.');
-check(entries.every(row=>!row.recipe.noviceSetId),'Novice workshop recipes must not appear as normal crafting recipes.');
+check(entries.every(row=>!row.recipe.noviceSetId&&!row.recipe.v33SetId),'Retired novice and V33 equipment recipes must not appear in the live codex.');
 check(entries.every(row=>isReleasedEquipmentItemId(row.outputId)),'Unreleased equipment output must be hidden.');
 check(entries.every(row=>!row.recipe.v33EquipmentTier||isReleasedEquipmentTier(row.recipe.v33EquipmentTier)),'Future equipment tier must be gated.');
 for(const skill of RECIPE_CODEX_SKILLS){

@@ -33,6 +33,47 @@ jobs:
       - uses: actions/checkout@v4
       - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
       - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-stats-rollup-v1-disposable-ci.sql
+      - name: Concurrent ingress and compaction barrier
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -c "insert into auth.users(id,created_at,raw_app_meta_data) values('00000000-0000-4000-8000-000000025661',now(),'{}')"
+          psql -X -v ON_ERROR_STOP=1 >"$RUNNER_TEMP/chronicle-writer.log" 2>&1 <<'SQL' &
+          begin;
+          set local statement_timeout='20s';
+          select private.chronicle_stats_accept_v1('00000000-0000-4000-8000-000000025661','fixture','concurrent','2026-01-02 00:00+00','{"monstersDefeated":7}');
+          select pg_advisory_xact_lock(6142556);
+          select pg_sleep(8);
+          commit;
+          SQL
+          writer=$!
+          trap 'kill "$writer" 2>/dev/null || true' EXIT
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          begin;
+          set local statement_timeout='15s';
+          set local lock_timeout='500ms';
+          do $$declare deadline timestamptz:=clock_timestamp()+interval '5 seconds';begin
+            while not exists(select 1 from pg_locks where locktype='advisory' and objid=6142556 and granted) loop
+              if clock_timestamp()>deadline then raise exception 'writer not observed';end if;
+              perform pg_sleep(0.1);
+            end loop;
+            begin
+              perform private.chronicle_stats_compact_v1();
+              raise exception 'compaction bypassed ingress barrier';
+            exception when lock_not_available then null;end;
+          end$$;
+          rollback;
+          SQL
+          wait "$writer" || { cat "$RUNNER_TEMP/chronicle-writer.log"; exit 1; }
+          trap - EXIT
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          select * from private.chronicle_stats_compact_v1();
+          do $$declare n bigint; m jsonb;begin
+            select receipt_count,metrics into n,m from private.chronicle_stats_period_v1('00000000-0000-4000-8000-000000025661','2026-01-01','2026-02-01');
+            if n is distinct from 1 or m is distinct from '{"monstersDefeated":7}'::jsonb then raise exception 'concurrent receipt lost or duplicated';end if;
+            if private.chronicle_stats_accept_v1('00000000-0000-4000-8000-000000025661','fixture','concurrent','2026-01-02 00:00+00','{"monstersDefeated":7}')<>'sealed' then raise exception 'sealed replay accepted';end if;
+          end$$;
+          SQL
       - uses: supabase/setup-cli@v1
         with:
           version: 3.3.0

@@ -29,6 +29,17 @@ async function run(){
  requests[6]!.resolve(snapshot(b));await pending;assert.equal(published.length,count);
  const missing=loader.refresh({accountId:'',characterId:'c2'});await missing;
  assert.equal(last().status,'unavailable');assert.equal(requests.length,7);
+ const stale=loader.refresh(b);
+ const committed={...snapshot(b),account:{...snapshot(b).account,xp:123}};
+ assert.equal(loader.accept(b,snapshot(a)),false);
+ assert.equal(last().status,'loading');
+ assert.equal(loader.accept(b,committed),true);
+ assert.equal(last().status,'ready');
+ requests[7]!.resolve(snapshot(b));await stale;
+ assert.deepEqual(last(),{status:'ready',scope:b,snapshot:committed});
+ assert.equal(loader.accept(b,snapshot({...b,accountId:'other'})),false);
+ assert.deepEqual(last(),{status:'ready',scope:b,snapshot:committed});
+
  console.log('PASS Scouting recovery snapshot scope, stale responses, retry, offline and unmount');
 }
 void run().catch(e=>{console.error(e);process.exitCode=1;});

@@ -16,14 +16,17 @@ import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {useGameTheme} from '../theme/ThemeContext';
 import {ZoneSceneArtwork} from './ZoneSceneArtwork';
 import {WORLD_ZONES} from '../content/world-map';
-type Props={state:GameState;snapshot:ScoutingSnapshotProjection;available:string[];trainingBusy:boolean;busy:boolean;onSend:(command:ScoutingDispatchCommand)=>void};
-export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy,busy,onSend}:Props){
- const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_MISSION_COPY[language],actionCopy=SCOUT_ACTION_COPY[language];
- const [missionId,setMission]=useState<string>(),[team,setTeam]=useState<string[]>([]),[earnXp,setEarnXp]=useState(true),[quantities,setQuantities]=useState<Record<string,string>>({});
- const missions=[
+export function availableScoutingMissions(snapshot:ScoutingSnapshotProjection,routeId?:string){
+ return [
   ...SCOUT_OPTIONAL_MISSIONS.map(m=>({missionId:m.missionId,name:m.name,routeId:m.routeId,requiredExplorationLevel:m.requiredExplorationLevel,minimumPenLevel:m.minimumPenLevel,durationMs:m.durationMs,costs:m.base.costs,special:false})),
   ...SPECIAL_SCOUTING_MISSIONS.filter(m=>m.materials.every(r=>ITEMS.some(i=>i.id===r.itemId))&&!snapshot.assignments.some(a=>a.missionId===m.id)).map(m=>({missionId:m.id,name:m.name,routeId:'scout2:'+m.routeId,requiredExplorationLevel:m.level,minimumPenLevel:m.camp,durationMs:m.minutes*60000,costs:{gold:m.gold,materials:{} as Record<string,number>},special:true})),
- ].filter(m=>SCOUT_ROUTES.some(r=>r.id===m.routeId&&r.released)&&snapshot.character.discoveredRouteIds.includes(m.routeId.replace(/^scout2:/,''))&&m.requiredExplorationLevel<=snapshot.account.level&&m.minimumPenLevel<=snapshot.camp.level);
+ ].filter(m=>SCOUT_ROUTES.some(r=>r.id===m.routeId&&r.released)&&snapshot.character.discoveredRouteIds.includes(m.routeId.replace(/^scout2:/,''))&&m.requiredExplorationLevel<=snapshot.account.level&&m.minimumPenLevel<=snapshot.camp.level).filter(m=>!routeId||m.routeId===routeId);
+}
+type Props={routeId?:string;state:GameState;snapshot:ScoutingSnapshotProjection;available:string[];trainingBusy:boolean;busy:boolean;onSend:(command:ScoutingDispatchCommand)=>void};
+export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy,busy,onSend,routeId}:Props){
+ const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_MISSION_COPY[language],actionCopy=SCOUT_ACTION_COPY[language];
+ const [missionId,setMission]=useState<string>(),[team,setTeam]=useState<string[]>([]),[earnXp,setEarnXp]=useState(true),[quantities,setQuantities]=useState<Record<string,string>>({});
+ const missions=availableScoutingMissions(snapshot,routeId);
  const mission=missions.find(m=>m.missionId===missionId)??missions[0];
  const [showMissions,setShowMissions]=useState(false),[showTeam,setShowTeam]=useState(false),[showFood,setShowFood]=useState(false),[showCosts,setShowCosts]=useState(false);
  const regionFor=(routeId:string)=>SCOUT_ROUTES.find(r=>r.id===routeId)?.zoneId;

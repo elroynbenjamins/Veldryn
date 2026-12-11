@@ -190,7 +190,7 @@ export function assertLegacyEdgeIsolation(result,outputName,{compactSkillCompile
   throw Error('combat_v2_edge_isolation_missing_metafile:'+outputName);
  if(compactSkillCompiler&&outputName!=='gameplay')throw Error('compact_skill_candidate_gameplay_only');
  const inputs=Object.keys(result.metafile.inputs);
- const imported=inputs.filter(input=>experimentalSource(input)&&!(compactSkillCompiler&&approvedCompactCompilerInput(input)));
+ const imported=inputs.filter(input=>experimentalSource(input)&&!(compactSkillCompiler&&approvedCompactCompilerInput(input))||compactSkillCompiler&&input.replaceAll(String.fromCharCode(92),'/').endsWith('/combat/engine-v2-review.ts'));
  if(imported.length)
   throw Error('combat_v2_edge_private_runtime_in_bundle:'+outputName+':'+imported.join(','));
  const js=result.outputFiles.filter(item=>item.path.endsWith('.js')||item.path.endsWith('.ts'))

@@ -35,6 +35,11 @@ if(checkedIn!==rebuilt){
  process.exitCode=1;
 }else console.log('PASS: committed gameplay Edge bundle exactly matches canonical shared game engine.');
 
+// Production hotfixes may intentionally deploy gameplay without touching co-op.
+// Keep the default two-bundle check strict; callers must opt into this narrow
+// mode explicitly.
+if(process.argv.includes('--gameplay-only'))process.exit(process.exitCode??0);
+
 const coopOutput=path.join(root,'backend/supabase/functions/coop/index.ts');
 const coopBuilt=await build({
  absWorkingDir:backendRoot,

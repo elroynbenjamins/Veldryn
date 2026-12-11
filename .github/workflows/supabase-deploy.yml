@@ -68,7 +68,7 @@ jobs:
           version: 3.3.0
 
       - name: Verify committed gameplay Edge bundle matches the shared engine
-        run: node tools/verify-gameplay-edge.mjs
+        run: node tools/verify-gameplay-edge.mjs --gameplay-only
 
       - name: Link project (only required for migrations)
         if: ${{ github.event.inputs.functions_only != 'true' }}

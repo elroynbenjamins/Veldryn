@@ -64,10 +64,10 @@ export function DraconicStandardEffects({ember,kind,active,reduceMotion=false}:{
  const [size,setSize]=useState({width:0,height:0});
  const opacity=clock.interpolate({inputRange:[0,.2,.5,.8,1],outputRange:[.25,.8,.35,.65,.25]});
  const y=clock.interpolate({inputRange:[0,.5,1],outputRange:[0,-14,0]});
- const locations=[{right:'12%' as const,top:'25%' as const},{right:'27%' as const,bottom:'20%' as const}];
+ const locations=[{right:'12%' as const,top:'25%' as const},{right:'27%' as const,bottom:'20%' as const},{right:'19%' as const,top:'36%' as const},{right:'9%' as const,bottom:'32%' as const}];
  if(kind==='border')return <View onLayout={event=>{const {width,height}=event.nativeEvent.layout;setSize(old=>Math.abs(old.width-width)<.5&&Math.abs(old.height-height)<.5?old:{width,height});}} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>{running?<DraconicBorderLight clock={clock} width={size.width} height={size.height} ember={ember}/>:null}</View>;
  if(!running)return null;
- return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>{locations.map((p,i)=><Animated.Image key={i} source={ember} resizeMode="contain" style={[s.ember,p,{opacity,transform:[{translateY:y}]}]}/>)}</View>;
+ return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>{locations.map((p,i)=><Animated.Image key={i} source={ember} resizeMode="contain" style={[s.ember,p,{opacity:i>=2?Animated.multiply(opacity,.76):opacity,transform:[{translateY:i>=2?Animated.multiply(y,-.7):y}]}]}/>)}</View>;
 }
 const s=StyleSheet.create({
  outer:{width:'100%',maxWidth:480,alignSelf:'center'},

@@ -6,12 +6,17 @@ on:
       - '.github/workflows/cosmetic-ownership-cutover-reconcile.yml'
       - 'backend/supabase/drafts/profile_collection_ownership_v1.sql'
       - 'apps/mobile/src/core/profile-*.ts'
+      - 'apps/mobile/src/components/profile/**'
+      - 'apps/mobile/src/screens/ProfileCustomizeScreen.tsx'
+      - 'apps/mobile/src/online/useUltraLuxeCollectionProjection.ts'
+      - 'apps/mobile/tests/profile-*.ts'
+      - 'apps/mobile/tests/ultra-luxe-*.cjs'
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
   group: cosmetic-ownership-cutover
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   reconcile:
     if: github.ref == 'refs/heads/fix/private-cosmetic-wardrobe-cutover'
@@ -53,7 +58,9 @@ jobs:
       - name: Validate owner-only selection
         run: |
           pnpm --dir apps/mobile typecheck
-          node tools/run-mobile-tests.mjs profile-icons profile-cosmetic-tester-access profile-cosmetic-wave2-integration profile-standard-scenes profile-wardrobe profile-cosmetic-runtime
+          node tools/run-mobile-tests.mjs profile-icons profile-cosmetic-tester-access profile-cosmetic-wave2-integration profile-standard-scenes profile-wardrobe profile-cosmetic-runtime profile-customization-flow-contract
+          node apps/mobile/tests/profile-quick-set-equip.cjs
+          node apps/mobile/tests/ultra-luxe-four-set-review.cjs
       - name: Commit only generated migration and canonical bundles
         shell: bash
         run: |

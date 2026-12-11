@@ -12,7 +12,6 @@ import {ProfileScenePreview} from '../ProfileScenePreview';
 import {CELESTIAL_IDS} from '../../core/ascendant-cosmetics';
 import {DRACONIC_IDS} from '../../core/draconic-showcase-layout';
 import {resolveTesterUltraLuxeVisuals,ultraLuxeSceneEffectCompatible} from '../../core/ultra-luxe-set-visuals';
-import {profileCosmeticsTester} from '../../core/profile-cosmetic-access';
 import {canUseProfileCosmetic} from '../../core/profile-cosmetics';
 import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import {CLASSES} from '../../content/classes';
@@ -58,8 +57,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
  if(!character)return null;
  const backgroundId=character.profileBackgroundId??'asterfall-night';
  const ownsBackground=canUseProfileCosmetic(state,'background',backgroundId),ownsBorder=!!character.profileBorderId&&canUseProfileCosmetic(state,'border',character.profileBorderId);
- const tester=profileCosmeticsTester(state);
- const visual=resolveTesterUltraLuxeVisuals({background:backgroundId,border:character.profileBorderId,displayedBadges:[]},{background:tester&&ownsBackground,border:tester&&ownsBorder,pet:false});
+ const visual=resolveTesterUltraLuxeVisuals({background:backgroundId,border:character.profileBorderId,displayedBadges:[]},{background:ownsBackground,border:ownsBorder,pet:false});
  const dedicated=ownsBackground&&ownsBorder&&((visual.background===CELESTIAL_IDS.background&&visual.border===CELESTIAL_IDS.border&&ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:celestial-sovereign:celestial-alignment'))||(visual.background===DRACONIC_IDS.background&&visual.border===DRACONIC_IDS.border&&ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:draconic-dominion:awakening-of-the-dragon')));
  const safeBackground=safe.background??'asterfall-night',newBackground=newLuxeBackground(safeBackground);
  const scene=newBackground??profileBackgroundPreviewById.get(safeBackground),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===safeBackground);

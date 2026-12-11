@@ -1,7 +1,7 @@
 import {STANDARD_SET_SCENES} from './profile-standard-scenes';
 
 /** Approved target lineup for the standard animated rework.
- * Target lineup for private tester access. Existing legacy IDs stay valid;
+ * Target lineup for normal account-owned cosmetics. Existing legacy IDs stay valid;
  * this does not authorize public checkout or grants.
  */
 export const STANDARD_REWORK_RETAINED_KEYS=['frostbound','tideborne','briarbound','amberglass','crimson-oath'] as const;

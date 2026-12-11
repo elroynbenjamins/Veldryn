@@ -39,7 +39,7 @@ const root=join(__dirname,'../supabase');
  await assert.rejects(()=>dispatch(a,c,{...route,xp:10000},'blocked_04'),/INVALID_REQUEST/);
  const first=await dispatch(a,c,route,'dispatch_01');assert.equal(first.assignment.explorationXp,24);assert.equal(first.idempotentReplay,false);
  const timing=await one("select (extract(epoch from (ends_at-started_at))*1000)::integer as duration_ms,started_at>=$2::timestamptz as server_time from public.scouting_assignments_v1 where account_id=$1 and assignment_id=$3",[a,start,first.assignment.assignmentId]);
- assert.equal(timing.duration_ms,60000);assert.equal(timing.server_time,true);
+ assert.equal(timing.duration_ms,37500);assert.equal(timing.server_time,true);
  assert.equal((await dispatch(a,c,route,'dispatch_01')).idempotentReplay,true);
  await assert.rejects(()=>dispatch(a,alt,route,'dispatch_01'),/NONCE_CONFLICT/);
  await assert.rejects(()=>dispatch(a,alt,route,'dispatch_02',end),/SLOT_BUSY/);

@@ -80,9 +80,9 @@ export function firstSessionScoutingReview(host:FirstSessionTutorialHost,scout:{
  const q=host.quests.find(r=>r.questId==='QST_003');
  // Other early quests, claims, and combat progression retain their existing path.
  if(!host.character||q?.status!=='active'||!['QST_001','QST_002'].every(id=>host.quests.some(r=>r.questId===id&&r.status==='claimed')))return original;
- // A discovered Ironwood route is not a quest grant: let authoritative quest
+ // A settled starter discovery is not a quest grant: let authoritative quest
  // refresh resolve eligibility. Never force a returning player to scout again.
- if(scout.state.discoveredRouteIds.some(id=>id==='SCOUT_GREENFIELDS'||id==='SCOUT_IRONWOOD'))return original?.id==='ironwood_prepare'?original:undefined;
+ if(scout.state.discoveredRouteIds.some(id=>id==='SCOUT_GREENFIELDS'||id==='SCOUT_IRONWOOD'))return undefined;
  const guide=scoutingGuide(scout);
  if(!guide)return undefined;
  return {id:guide.id==='scouting2_claim'||guide.id==='scouting2_wait'?'ironwood_scout_collect':'ironwood_scout',questId:'QST_003',eyebrow:'COMPANION SCOUTING',title:guide.title,body:guide.body,hint:guide.hint,actionLabel:guide.actionLabel,destination:'Skills',highlightPrimary:'Skills',highlightBeacon:guide.beacon};
@@ -114,13 +114,10 @@ export function scoutingStoryRecovery(input:{accountId:string;characterId:string
  // If an active server assignment is overdue, ask for a refresh instead of inferring completion.
  return {status:ends<=nowMs?'report_refresh_required':'report_waiting',assignmentId:a.assignmentId};
 }
-/** A presentation-only suggestion for the active Ironwood story. Follow the
- * actual prerequisite chain instead of suggesting a locked or already settled route. */
+/** Suggest the first discovery only; retained access is not a settled discovery. */
 export function starterStoryZoneSuggestion(state:ScoutState,host:FirstSessionTutorialHost){
  if(!state.accountId||!state.characterId||!host.character||!['QST_001','QST_002'].every(id=>host.quests.some(q=>q.questId===id&&q.status==='claimed'))||!host.quests.some(q=>q.questId==='QST_003'&&q.status==='active')||state.discoveredRouteIds.some(id=>id==='SCOUT_GREENFIELDS'||id==='SCOUT_IRONWOOD'))return undefined;
- const chain=['SCOUT_GREENFIELDS'];
- const next=chain.map(id=>SCOUT_ROUTES.find(r=>r.released&&r.legacyId===id)).find(r=>r&&!scoutingPrerequisiteMet(state,r.legacyId));
- const target=next??SCOUT_ROUTES.find(r=>r.released&&r.legacyId==='SCOUT_GREENFIELDS');
+ const target=SCOUT_ROUTES.find(r=>r.released&&r.legacyId==='SCOUT_GREENFIELDS');
  if(target&&scoutingAvailability(state,target,'route')==='available')return {routeId:target.id,kind:'route' as const};
  return undefined;
 }

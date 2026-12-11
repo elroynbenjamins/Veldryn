@@ -1,3 +1,6 @@
+import * as constellationPolicy from '../stat-tree-constellation-authority';
+import * as constellation from '../stat-tree-constellation.generated';
+import * as treeView from '../choice-loadout-view-review';
 import {strict as assert} from 'node:assert';
 import {emptyCharacterBuildStateV2} from '../build-mutations';
 import {CLASS_ROLES_V2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from '../build-contract';
@@ -162,3 +165,29 @@ assert.deepEqual(firstAllocation.builds.presets,seed.builds.presets);
 assert.equal(firstAllocation.builds.selectedSlot,0);
 assert.throws(()=>defaultChoiceLoadoutsV2(ctx),/default_slot_policy/);
 console.log('PASS: all-class default builds, early unlocks, virtual busy reads, first allocation and unchanged write guards.');
+
+ // The actual constellation uses class-skill XP, not character XP.
+ // A high character level cannot spend points its class skills have not earned.
+
+const rootId=constellation.statTreeV2(cls).nodes.find(n=>n.root)!.id;
+const noTreePoints:ChoiceLoadoutContextV2={...liveCtx,policyVersion:constellationPolicy.CONSTELLATION_POLICY_VERSION_V2,treeLevel:1};
+const noPointsSeed=defaultChoiceLoadoutsV2(noTreePoints);
+assert.equal(treeView.projectChoiceLoadoutsV2(noPointsSeed,noTreePoints).slots[0].tree?.pointsTotal,0);
+const firstRoot={action:'tree',slot:0,expectedRevision:0,operation:{kind:'allocate',nodeId:rootId}} as const;
+assert.throws(()=>planChoiceLoadoutMutationV2(noPointsSeed,noTreePoints,firstRoot),/tree_invalid/);
+const hasTreePoints:ChoiceLoadoutContextV2={...noTreePoints,verified:{...noTreePoints.verified,level:1},treeLevel:10};
+const lowCharacter=defaultChoiceLoadoutsV2(hasTreePoints);
+const rootAllocated=planChoiceLoadoutMutationV2(lowCharacter,hasTreePoints,firstRoot);
+const projected=treeView.projectChoiceLoadoutsV2(rootAllocated,hasTreePoints);
+assert.equal(projected.level,1);
+assert.equal(projected.slots[0].tree?.level,10);
+assert.equal(projected.slots[0].tree?.pointsTotal,9);
+assert.equal(projected.skillOptions.activeSlots,2);
+assert.equal(projected.slots[0].skills?.activeSkills.length,2);
+const confirmed=selectedChoiceLoadoutV2(rootAllocated,hasTreePoints,'P');
+assert.equal(confirmed.source.level,10);
+assert.deepEqual(confirmed.effects,constellationPolicy.compileConstellationV2(cls,10,[rootId]));
+const refunded=planChoiceLoadoutMutationV2(rootAllocated,hasTreePoints,{action:'tree',slot:0,expectedRevision:1,operation:{kind:'refund',nodeId:rootId}});
+assert.deepEqual(refunded.trees,[[],null]);
+assert.deepEqual(selectedChoiceLoadoutV2(refunded,hasTreePoints,'P').effects,constellationPolicy.compileConstellationV2(cls,10,[]));
+console.log('PASS: constellation point budget, saved effect readback and refunds use class-skill level; skill unlocks still use character level.');

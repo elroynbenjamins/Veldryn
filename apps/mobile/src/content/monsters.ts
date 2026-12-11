@@ -63,6 +63,13 @@ const MONSTERS_RAW:MonsterDef[]=[
 ];
 /** All nine tool blueprints receive the original -25% and a further -50% rate adjustment. */
 const toolBlueprintItemIds=new Set(TOOL_BLUEPRINT_ITEMS.map(blueprint=>blueprint.id));
+/** Additional 2.1 surplus-material reduction, relative to already-normalized hunt rates.
+ * Guaranteed boss rewards and non-target loot remain unchanged. Gem reagents get a gentler cut.
+ */
+const SURPLUS_MATERIAL_DROP_SCALE:Readonly<Record<string,number>>={
+ TORN_OATHCLOTH:.75,GLOAM_DUST:.85,ECHO_TOUCHED_PELT:.8,OATHGLASS_FRAGMENT:.85,
+ FALLEN_RIVET:.8,LANTERNSTEEL_SHARD:.8,BANNER_ASH:.8,
+};
 const MONSTER_TIME_SCALE=1.95;
 const MONSTER_STAT_SCALE=1.07;
 /** King’s Road is the first crafted-gear checkpoint. Keep early regions unchanged. */
@@ -136,7 +143,8 @@ export const MONSTERS:MonsterDef[]=PREPARED_MONSTERS.map(monster=>{
     const ordinaryMaterial=!monster.boss&&drop.itemId!==HOLY_WATER_ID&&itemDef(drop.itemId).type==='material';
     const relativeChanceScale=drop.itemId===HOLY_WATER_ID?1:drop.chance<1?.95:1;
     const toolBlueprintScale=toolBlueprintItemIds.has(drop.itemId)?TOOL_BLUEPRINT_DROP_MULTIPLIER:1;
-    const adjustedChance=drop.chance*(ordinaryMaterial?.5:1)*relativeChanceScale*toolBlueprintScale;
+    const surplusScale=ordinaryMaterial&&drop.chance<1?(SURPLUS_MATERIAL_DROP_SCALE[drop.itemId]??1):1;
+    const adjustedChance=drop.chance*(ordinaryMaterial?.5:1)*relativeChanceScale*toolBlueprintScale*surplusScale;
     // Final tool-blueprint rates are 0.25%-0.60% after -25%, another -50%, and the 5% general reduction, rounded down to 0.05 percentage points.
     return {...drop,chance:toolBlueprintScale!==1?roundDownToolBlueprintDropChance(adjustedChance):adjustedChance};
   }),

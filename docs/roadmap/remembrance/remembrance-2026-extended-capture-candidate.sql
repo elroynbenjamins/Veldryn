@@ -13,7 +13,8 @@ create table private.remembrance_2026_extended_meta(
  installed_at timestamptz not null default clock_timestamp(),
  duration_tracked_since timestamptz,
  crafting_tracked_since timestamptz,
- backfilled_at timestamptz
+ backfilled_at timestamptz,
+ progress_seeded_at timestamptz
 );
 create table private.remembrance_2026_extended_receipts(
  account_id uuid not null references auth.users(id) on delete cascade,
@@ -153,18 +154,33 @@ begin
   where durations_ms<>'{}'::jsonb or crafting_actions>0 on conflict do nothing returning 1
  )
  select (select count(*) from added),(select min(created_at) from retained where durations_ms<>'{}'::jsonb),(select min(created_at) from retained where crafting_actions>0) into n,earliest_duration,earliest_crafting;
+ if clock_timestamp()>=timestamptz '2026-12-31 00:00+00' then raise exception 'chronicle_backfill_after_cutoff';end if;
+ update private.remembrance_2026_extended_meta set duration_tracked_since=least(coalesce(duration_tracked_since,installed_at),coalesce(earliest_duration,installed_at)),crafting_tracked_since=least(coalesce(crafting_tracked_since,installed_at),coalesce(earliest_crafting,installed_at)),backfilled_at=clock_timestamp() where singleton;
+ return n;
+end$$;
+-- Separate transaction: never hold receipt-ledger locks while seeding state rows.
+create function private.seed_remembrance_extended_progress_2026()
+returns bigint language plpgsql security definer set search_path='' as $$
+declare n bigint;started timestamptz:=clock_timestamp();
+begin
+ if started>=timestamptz '2026-12-31 00:00+00' then raise exception 'chronicle_seed_after_cutoff';end if;
+ perform 1 from private.remembrance_2026_extended_meta where singleton for update;
  insert into private.remembrance_2026_extended_progress as p
  select s.account_id,s.revision,s.updated_at,private.remembrance_extended_progress_2026(s.state)
  from public.online_game_states s where s.updated_at<=started and private.remembrance_eligible_receipt_account_2026(s.account_id)
  on conflict(account_id) do update set revision=excluded.revision,observed_at=excluded.observed_at,metrics=excluded.metrics
  where excluded.observed_at>p.observed_at and excluded.revision>=p.revision;
- if clock_timestamp()>=timestamptz '2026-12-31 00:00+00' then raise exception 'chronicle_backfill_after_cutoff';end if;
- update private.remembrance_2026_extended_meta set duration_tracked_since=least(coalesce(duration_tracked_since,installed_at),coalesce(earliest_duration,installed_at)),crafting_tracked_since=least(coalesce(crafting_tracked_since,installed_at),coalesce(earliest_crafting,installed_at)),backfilled_at=clock_timestamp() where singleton;
+ get diagnostics n=row_count;
+ if clock_timestamp()>=timestamptz '2026-12-31 00:00+00' then raise exception 'chronicle_seed_after_cutoff';end if;
+ update private.remembrance_2026_extended_meta set progress_seeded_at=clock_timestamp() where singleton;
  return n;
 end$$;
-revoke all on function private.remembrance_extended_extract_2026(jsonb,timestamptz),private.remembrance_extended_progress_2026(jsonb),private.remembrance_extended_receipt_trigger_2026(),private.remembrance_extended_state_trigger_2026(),private.backfill_remembrance_extended_2026() from public,anon,authenticated,service_role;
+revoke all on function private.remembrance_extended_extract_2026(jsonb,timestamptz),private.remembrance_extended_progress_2026(jsonb),private.remembrance_extended_receipt_trigger_2026(),private.remembrance_extended_state_trigger_2026(),private.backfill_remembrance_extended_2026(),private.seed_remembrance_extended_progress_2026() from public,anon,authenticated,service_role;
 -- Bounded install, never run history scans while holding these locks.
 lock table public.online_game_states,public.server_action_receipts in share row exclusive mode;
+do $$begin
+ if clock_timestamp()>=timestamptz '2026-12-31 00:00+00' then raise exception 'chronicle_install_after_cutoff';end if;
+end$$;
 insert into private.remembrance_2026_extended_meta(singleton) values(true);
 create trigger remembrance_extended_state_2026 after insert or update of state,revision on public.online_game_states
  for each row execute function private.remembrance_extended_state_trigger_2026();

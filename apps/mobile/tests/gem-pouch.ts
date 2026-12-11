@@ -1,3 +1,4 @@
+import {totalXpAtLevel} from '../src/core/progression';
 import {createCharacter,depositAllMaterials,depositToBank,newGame} from '../src/core/game';
 import {switchAccountCharacter} from '../src/core/account-actions';
 import {bulkTransferSelected} from '../src/core/inventory-bulk';
@@ -176,7 +177,7 @@ ok(depositAllMaterials({...rawDeposited,inventory:{...rawDeposited.inventory,sta
 console.log('PASS: account-shared Gem Pouch deposits, fallbacks, feedback, migration, stacking, recovery, upgrades');
 
 const nativeRawId='raw_gem:stat2_fortitude:g1',nativeGemId='gem:stat2_fortitude:g1';
-let nativeState=storePouchGem({...start,character:{...start.character!,gold:100000},skills:start.skills.map(row=>row.skillId==='enchanting'?{...row,level:20}:row),inventory:{...start.inventory,stacks:[{itemId:'WISP_DUST',quantity:2}]}},nativeRawId,1);
+let nativeState=storePouchGem({...start,character:{...start.character!,gold:100000},skills:start.skills.map(row=>row.skillId==='enchanting'?{...row,level:20,xp:totalXpAtLevel(20)}:row),inventory:{...start.inventory,stacks:[{itemId:'WISP_DUST',quantity:2}]}},nativeRawId,1);
 nativeState=storePouchGem(nativeState,nativeGemId,2);
 nativeState=storePouchGem(nativeState,'gem:stat_iron:g1',2);
 nativeState=storePouchGem(nativeState,'gem:stat_ward:g1',2);

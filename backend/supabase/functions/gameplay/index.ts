@@ -53919,6 +53919,13 @@ function isReleasedEquipmentItemId(itemId) {
   const match = /^T(\d+)[PX]_\d{3}$/.exec(itemId);
   return !match || Number(match[1]) <= MAX_RELEASED_EQUIPMENT_TIER;
 }
+var RETIRED_V33_CRAFT_MESSAGE = "Legacy equipment can no longer be crafted. Use the Equipment Workshop.";
+function isRetiredV33EquipmentRecipeId(recipeId) {
+  return /^CRAFT_V33_T[1-9][PX]_\d+$/.test(recipeId);
+}
+function assertNewEquipmentCraftAllowed(recipeId) {
+  if (isRetiredV33EquipmentRecipeId(recipeId)) throw new Error(RETIRED_V33_CRAFT_MESSAGE);
+}
 
 // ../apps/mobile/src/core/item-rarity.ts
 var GEAR_RARITIES = [
@@ -57050,7 +57057,7 @@ function workingTowardItemSourceEntries(state, itemId) {
       candidates.push({ type: "gathering", typeLabel: "Gathering", title: mine.name, destination, availability: workingTowardDestinationAvailability(state, destination), typePriority: 0, progressionLevel: mine.unlockLevel });
     }
   }
-  for (const recipe2 of RECIPES.filter((row) => row.output.itemId === itemId)) {
+  for (const recipe2 of RECIPES.filter((row) => row.output.itemId === itemId && !row.v33SetId)) {
     const destination = { kind: "skills", skillId: recipe2.skillId, mode: "crafting", recipeId: recipe2.id, button: `Craft ${recipe2.name}`, detail: `${recipe2.name} \xB7 makes ${recipe2.output.quantity} per craft \xB7 ${skillLabel(recipe2.skillId)} Lv ${recipe2.level}.` };
     candidates.push({ type: "crafting", typeLabel: "Crafting", title: recipe2.name, destination, availability: workingTowardDestinationAvailability(state, destination), typePriority: 1, progressionLevel: recipe2.level });
   }
@@ -65939,6 +65946,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     }
     case "craft": {
       const id2 = text2(a, "id"), count = a.quantity === void 0 ? 1 : integer(a, "quantity", 1, 999), timed = timedEquipmentRecipe(id2);
+      assertNewEquipmentCraftAllowed(id2);
       if (isTimedProcessingRecipe(id2)) throw new Error("Repeatable processing must be started as a timed batch.");
       if (!timed && count > 1) {
         const recipe2 = recipeDef(id2), kind = recipe2 ? itemDef(recipe2.output.itemId).type : void 0;
@@ -65995,7 +66003,9 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     }
     case "craft_prerequisites": {
-      const id2 = text2(a, "id"), result = craftEquipmentPrerequisites(state, id2, now);
+      const id2 = text2(a, "id");
+      assertNewEquipmentCraftAllowed(id2);
+      const result = craftEquipmentPrerequisites(state, id2, now);
       state = result.state;
       message = `${result.crafted.reduce((sum, row) => sum + row.batches, 0)} prerequisite batch${result.crafted.reduce((sum, row) => sum + row.batches, 0) === 1 ? "" : "es"} crafted`;
       break;

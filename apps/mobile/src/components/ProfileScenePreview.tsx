@@ -36,7 +36,7 @@ import {ProfileFrameOverlay} from './ProfileFrameOverlay';
 import {AnimatedProfileBorderGlows,ProceduralProfileBorderGlows,ProceduralProfileSceneEffect,ProfileSceneEffect} from './ProfileCosmeticMotion';
 import {cosmeticArtByBorder,cosmeticArtByEffect} from '../theme/profile-cosmetic-render-art';
 import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect} from '../theme/profile-cosmetic-runtime-v1';
-import {profileAnimatedPieceEnabled,profileCosmeticsTester} from '../core/profile-cosmetic-access';
+import {profileAnimatedPieceEnabled} from '../core/profile-cosmetic-access';
 import {ProfileBorderBackdrop} from './ProfileBorderBackdrop';
 import {profileSceneContentAnchors} from '../core/profile-frame-layout';
 import {CardBackground} from './CardBackground';
@@ -64,11 +64,10 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
  const badgeNow=useBadgeClock(badges.identity);
  const displayedBadges=[...playerBadgeIds(badges.identity,badgeNow),...profileBadgeIds(badges.identity,badgeNow)];
  const verifiedTitleId=candidateTitle?.titleId??ownedUltraLuxeTitles(state).find(t=>t.name===character.profileTitle)?.id;
- const tester=profileCosmeticsTester(state);
  const visualSelection=resolveTesterUltraLuxeVisuals({...safe,verifiedTitleId,displayedBadges},{
-  background:tester&&(state.account.unlockedProfileBackgroundIds?.includes(backgroundId)??false),
-  border:tester&&(state.account.unlockedProfileBorderIds?.includes(character.profileBorderId??'')??false),
-  pet:tester&&(state.account.unlockedCosmeticPetIds?.includes(character.selectedCosmeticPetId??'')??false),
+  background:(state.account.unlockedProfileBackgroundIds?.includes(backgroundId)??false),
+  border:(state.account.unlockedProfileBorderIds?.includes(character.profileBorderId??'')??false),
+  pet:(state.account.unlockedCosmeticPetIds?.includes(character.selectedCosmeticPetId??'')??false),
  });
  const renderBackgroundId=visualSelection.background??safe.background??'asterfall-night';
  const renderBorderId=visualSelection.border??'';

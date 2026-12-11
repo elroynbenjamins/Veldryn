@@ -1,4 +1,3 @@
-import {profileCosmeticsTester} from '../core/profile-cosmetic-access';
 import {privateStandardReworkWardrobe} from '../components/profile/wardrobe-visual-tiers';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {profileT,profileText} from '../i18n/profile';
@@ -45,7 +44,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const accountId=useAuthSession().session?.user.id??'';
- const verifiedNames=useUltraLuxeNameSelection(!!onEquipUltraLuxe&&(profileCosmeticsTester(state)||!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-'))));
+ const verifiedNames=useUltraLuxeNameSelection(!!onEquipUltraLuxe&&!!state.character);
  const combinedPort=fullSetPort??(onEquipUltraLuxe&&verifiedNames.projection&&!verifiedNames.saving?{names:verifiedNames.projection,apply:onEquipUltraLuxe,undo:onUndoUltraLuxe}:undefined);
  const [tab,setTab]=useState<Tab>(resolveTab(initialSection));
  useEffect(()=>{setTab(resolveTab(initialSection))},[initialSection]);

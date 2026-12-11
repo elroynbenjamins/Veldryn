@@ -1,6 +1,5 @@
 import type {GameState} from '../../core/types';
 import type {WardrobeCategory} from '../../core/profile-wardrobe';
-import {profileCosmeticsTester} from '../../core/profile-cosmetic-access';
 import {STANDARD_REWORK_LEGACY_KEYS} from '../../core/profile-standard-rework';
 import {STANDARD_SET_SCENES} from '../../core/profile-standard-scenes';
 import {wardrobeAnimatedSetPiece,type WardrobeRow} from '../../core/profile-wardrobe';
@@ -91,8 +90,7 @@ const retiredStandardPieces=new Set<string>([
  ...STANDARD_SET_SCENES.filter(row=>legacyStandardKey(row.setKey)).map(row=>row.sceneId),
  ...PROFILE_COSMETIC_WARDROBE_COLLECTIONS.filter(row=>legacyStandardKey(row.id)).flatMap(row=>[row.border.itemId,row.effect.itemId,...row.set.iconIds]),
 ]);
-export function privateStandardReworkWardrobe(state:GameState,categories:WardrobeCategory[]):WardrobeCategory[]{
- if(!profileCosmeticsTester(state))return categories;
+export function privateStandardReworkWardrobe(_state:GameState,categories:WardrobeCategory[]):WardrobeCategory[]{
  return categories.map(category=>{
   const rows=category.rows.filter(row=>!retiredStandardPieces.has(row.id));
   if(rows.length===category.rows.length)return category;
@@ -100,6 +98,6 @@ export function privateStandardReworkWardrobe(state:GameState,categories:Wardrob
   return {...category,rows,owned:counted.filter(row=>row.unlocked).length,total:counted.length};
  });
 }
-export function privateStandardReworkQuickSets<T extends {id:string}>(state:GameState,sets:T[]):T[]{
- return profileCosmeticsTester(state)?sets.filter(set=>!legacyStandardKey(set.id)):sets;
+export function privateStandardReworkQuickSets<T extends {id:string}>(_state:GameState,sets:T[]):T[]{
+ return sets.filter(set=>!legacyStandardKey(set.id));
 }

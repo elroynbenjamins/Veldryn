@@ -1,4 +1,3 @@
-import {profileCosmeticsTester} from '../../core/profile-cosmetic-access';
 import {reviewGrantAllowsFullSet} from '../../core/ultra-luxe-review-integration';
 import {ULTRA_LUXE_FULL_SET_DEFINITIONS,verifiedUltraLuxeFullSetPlan,validLuxeEquipReceipt,type LuxeUndoToken} from '../../core/ultra-luxe-full-set-command';
 import {usePlayerBadges} from '../../online/PlayerBadgeProvider';
@@ -22,7 +21,7 @@ import {BASE_PROFILE_BACKGROUNDS} from '../../core/profile-cosmetics';
 import {petArtSource} from '../../theme/pet-art';
 import {useAuthSession} from '../../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../../online/useUltraLuxeCollectionProjection';
-import {appendOwnedUltraLuxeWardrobe,ownedNewUltraLuxeQuickSets,newUltraLuxeQuickSelection,newUltraLuxeHint,newUltraLuxePatchAllowed} from '../../core/ultra-luxe-owned-wardrobe';
+import {appendOwnedUltraLuxeWardrobe,ownedNewUltraLuxeQuickSets,newUltraLuxeQuickSelection,newUltraLuxePatchAllowed} from '../../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder} from '../../theme/ultra-luxe-candidate-art';
 
 import {radii,typography,type ThemeColors} from '../../theme/theme';
@@ -65,10 +64,8 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  const character=state.character;
  const accountId=useAuthSession().session?.user.id??'';
  const badges=usePlayerBadges();
- const combinedEnabled=fullSetEnabled||!!fullSetPort;
- const tester=profileCosmeticsTester(state);
- // The tester entitlement is a discovery hint only: exact authenticated grants remain mandatory.
- const verifiedCollections=useUltraLuxeCollectionProjection(!!character&&(tester||newUltraLuxeHint(state)||combinedEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-'))),combinedEnabled||tester);
+ // Self-only grant readback on the normal wardrobe, independent of tester or save hints.
+ const verifiedCollections=useUltraLuxeCollectionProjection(!!character&&active,true);
  const verifiedRef=useRef(verifiedCollections);verifiedRef.current=verifiedCollections;
  const grantScope=useMemo(()=>({accountId,characterId:character?.id??''}),[accountId,character?.id]);
  const [tryOn,setTryOn]=useState<WardrobeRow|null>(null),[sheet,setSheet]=useState<WardrobeRow|null>(null);

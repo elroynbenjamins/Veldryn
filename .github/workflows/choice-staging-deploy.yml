@@ -30,15 +30,20 @@ jobs:
           set -euo pipefail
           test "$CHOICE_SMOKE_CONFIRM" = I_UNDERSTAND_STAGING_CHOICE_WRITES
           test "$PROJECT_REF" = iqfmmpvwanvvmxcftfxw
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
       - name: Build and verify staging candidate from this commit
         run: |
           set -euo pipefail
-          npm ci --prefix backend
-          npm run typecheck --prefix backend
-          npm run build --prefix backend
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir backend typecheck
+          pnpm --dir backend build
           node backend/dist/server/combat/v2/__tests__/choice-loadout-sql-review.js
           node tools/test-combat-v2-choice-progression-review.mjs
           node tools/build-choice-staging-edge.mjs

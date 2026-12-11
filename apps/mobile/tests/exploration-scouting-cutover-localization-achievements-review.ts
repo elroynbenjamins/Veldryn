@@ -11,7 +11,7 @@ for(const language of SUPPORTED_LANGUAGES){
  assert.equal(Object.keys(row).length,Object.keys(SCOUTING_REVIEW_MESSAGES.en).length);
  for(const value of Object.values(row))assert.ok(value.trim().length>0);
  assert.ok(scoutingReviewText(language,'Scouting Camp').length>0);
- for(const key of ['explore','assignments','zones','journal','available','level','prerequisite','current','missions'] as const)assert.ok(explorationNavigationText(language,key).trim().length>0);
+ for(const key of ['explore','assignments','zones','journal','available','level','prerequisite','current','missions','storyNext'] as const)assert.ok(explorationNavigationText(language,key).trim().length>0);
 }
 assert.equal(SCOUTING_2_UI_CUTOVER_RELEASED,false);
 assert.deepEqual(SCOUTING_2_COMPANION_SECTIONS,['Collection','Training','Sanctuary','Trials']);

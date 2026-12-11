@@ -44684,7 +44684,7 @@ var TRIGGERS_V2 = {
 };
 
 // ../apps/mobile/src/core/compact-skill-runtime-v2.ts
-var VERSION = "compact-direct-skills-v2-20261210";
+var VERSION = "compact-direct-skills-v2-20261211";
 var COMPACT_SKILL_VERSION_V2 = VERSION;
 var channels = /* @__PURE__ */ new Set(["physical", "fire", "ice", "shadow", "arcane", "nature"]);
 var validTiming = (duration, tick) => typeof duration === "number" && Number.isSafeInteger(duration) && duration >= 500 && duration <= 6e4 && typeof tick === "number" && Number.isSafeInteger(tick) && tick >= 500 && tick <= duration && Math.floor(duration / tick) <= 60;
@@ -44700,7 +44700,7 @@ function assertCompactSkillsV2(profile, classId) {
   }
   if (new Set(profile.direct.map((x) => x.id)).size !== profile.direct.length) throw Error("invalid_compact_skill_profile");
   for (const s of profile.direct) {
-    if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || !Number.isFinite(s.priority) || !Array.isArray(s.damage) || !s.damage.length && !s.dots?.length && !s.modifiers?.length && !s.interrupt || s.damage.length > 8 || s.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel))) throw Error("invalid_compact_skill_profile");
+    if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || s.castTimeMs !== void 0 && (!Number.isSafeInteger(s.castTimeMs) || s.castTimeMs < 0 || s.castTimeMs > 5e3) || !Number.isFinite(s.priority) || !Array.isArray(s.damage) || !s.damage.length && !s.dots?.length && !s.modifiers?.length && !s.interrupt || s.damage.length > 8 || s.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel))) throw Error("invalid_compact_skill_profile");
     if (!validSpend(s.resourceSpend) || s.resourceSpend && !profile.resource || s.taunt !== void 0 && s.taunt !== true) throw Error("invalid_compact_resource_spend");
     if (s.interrupt !== void 0 && s.interrupt !== true || s.interruptOnly !== void 0 && (s.interruptOnly !== true || s.interrupt !== true)) throw Error("invalid_compact_interrupt");
     if (s.modifiers !== void 0 && (!Array.isArray(s.modifiers) || s.modifiers.length > 8 || s.modifiers.some((e) => !["self", "enemy"].includes(e.subject) || !["damage_done", "damage_taken"].includes(e.tag) || !Number.isFinite(e.value) || Math.abs(e.value) > 0.5 || !Number.isSafeInteger(e.durationMs) || e.durationMs < 500 || e.durationMs > 6e4))) throw Error("invalid_compact_modifier");
@@ -44711,7 +44711,7 @@ function assertCompactSkillsV2(profile, classId) {
     if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s) => s.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
     for (const s of profile.support) {
       if (!validSpend(s.resourceSpend) || s.resourceSpend && !profile.resource) throw Error("invalid_compact_resource_spend");
-      if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || !Number.isFinite(s.priority) || !["always", "below50", "below80", "threatened"].includes(s.condition) || !Array.isArray(s.effects) || !s.effects.length || s.effects.length > 8 || s.effects.some((e) => !["heal", "shield", "hot"].includes(e.kind) || e.kind === "hot" && (!profile.timedSupport || !validTiming(e.durationMs, e.tickMs)) || !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || e.belowHpPct !== void 0 && (!Number.isFinite(e.belowHpPct) || e.belowHpPct < 0 || e.belowHpPct > 0.75) || e.bonus !== void 0 && (!Number.isFinite(e.bonus) || e.bonus < 0 || e.bonus > 0.4))) throw Error("invalid_compact_support_profile");
+      if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || s.castTimeMs !== void 0 && (!Number.isSafeInteger(s.castTimeMs) || s.castTimeMs < 0 || s.castTimeMs > 5e3) || !Number.isFinite(s.priority) || !["always", "below50", "below80", "threatened"].includes(s.condition) || !Array.isArray(s.effects) || !s.effects.length || s.effects.length > 8 || s.effects.some((e) => !["heal", "shield", "hot"].includes(e.kind) || e.kind === "hot" && (!profile.timedSupport || !validTiming(e.durationMs, e.tickMs)) || !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || e.belowHpPct !== void 0 && (!Number.isFinite(e.belowHpPct) || e.belowHpPct < 0 || e.belowHpPct > 0.75) || e.bonus !== void 0 && (!Number.isFinite(e.bonus) || e.bonus < 0 || e.bonus > 0.4))) throw Error("invalid_compact_support_profile");
     }
   }
   return profile;
@@ -44748,7 +44748,7 @@ function resolveCompactSupportV2(profile, readyAt, input) {
     const healBudget = skill2.effects.filter((e) => e.kind === "heal").reduce((n, e) => n + Math.max(0, input.healingBase) * e.coeff * bonus(e, Math.max(0, after / maxHp)) * Math.max(0, input.healingMultiplier), 0);
     const healing = after > 0 ? Math.max(0, Math.min(maxHp - after - Math.max(0, input.baseHealing), maxHp * 0.35, healBudget * spendScale)) : 0;
     const hots = profile.timedSupport && after > 0 && after + Math.max(0, input.baseHealing) + healing < maxHp ? skill2.effects.flatMap((e, index) => e.kind === "hot" ? [{ id: skill2.id, name: skill2.name, index, amount: Math.min(maxHp * 0.35, Math.max(0, input.healingBase) * e.coeff * Math.max(0, input.healingMultiplier)), nextAtMs: atMs + e.tickMs, endAtMs: atMs + e.durationMs, tickMs: e.tickMs }] : []).filter((e) => e.amount > 0) : [];
-    if (blocked3 > 1e-6 || healing > 1e-6 || hots.length) return { skill: skill2, blocked: blocked3, damage, healing, remainingShield: profile.timedSupport ? granted - blocked3 : 0, hots, readyAtMs: atMs + skill2.cooldownMs };
+    if (blocked3 > 1e-6 || healing > 1e-6 || hots.length) return { skill: skill2, blocked: blocked3, damage, healing, remainingShield: profile.timedSupport ? granted - blocked3 : 0, hots, readyAtMs: atMs + (skill2.castTimeMs ?? 0) + skill2.cooldownMs };
   }
   return void 0;
 }
@@ -44848,10 +44848,10 @@ function compactInterruptWindowV2(strike, strikeAtMs, atMs) {
   return strike.interruptible === true && strike.telegraphMs > 0 && atMs >= strikeAtMs - strike.telegraphMs && atMs < strikeAtMs;
 }
 function compactResourceStateV2(profile) {
-  return profile?.resource ? { resource: profile.resource, stacks: 0, lastEarnedAt: {} } : void 0;
+  return profile?.resource ? { resource: profile.resource, stacks: 0, lastEarnedAt: {}, spentTotal: 0, pendingDamageBonus: 0, pendingCritMultiplierBonus: 0, pendingHealingBonus: 0, procCounters: {}, ...profile.capstoneId ? { capstoneId: profile.capstoneId } : {} } : void 0;
 }
 function compactGainResourceV2(state, trigger, atMs, sourceId) {
-  if (!state || !TRIGGERS_V2[state.resource].includes(trigger) || !Number.isFinite(atMs) || atMs < 0 || !safeId(sourceId) || /^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER)/.test(sourceId)) return void 0;
+  if (!state || !TRIGGERS_V2[state.resource].includes(trigger) || !Number.isFinite(atMs) || atMs < 0 || !safeId(sourceId)) return void 0;
   const key = trigger + ":" + sourceId;
   if (state.lastEarnedAt[key] === atMs) return void 0;
   state.lastEarnedAt[key] = atMs;
@@ -44870,12 +44870,12 @@ function compactSpendResourceV2(state, config) {
   if (!state || !result.spent) return { ...result, change: void 0 };
   const before = state.stacks;
   state.stacks -= result.spent;
+  state.spentTotal += result.spent;
   return { ...result, change: { before, after: state.stacks } };
 }
 function compactHuntResourceV2(profile, lane) {
   if (!profile?.resource) return void 0;
-  const supported = lane === "offense" ? ["focus", "threads", "rhythm"] : ["barrier", "radiance", "resonance"];
-  return supported.includes(profile.resource) ? compactResourceStateV2(profile) : void 0;
+  return compactResourceStateV2(profile);
 }
 function compactResetResourceV2(state) {
   if (state) {
@@ -45303,7 +45303,7 @@ function regionalHuntPlan(options) {
     const critical = landed && random01(seed + ":critical", i) < clamp4(options.critChance, 0, 0.65);
     const spread = 0.9 + random01(seed + ":variance", i) * 0.2;
     const skill2 = options.compactSkills ? compactReadySkillV2(options.compactSkills, skillReadyAt, atSeconds * 1e3) : void 0;
-    if (skill2) skillReadyAt.set(skill2.id, atSeconds * 1e3 + skill2.cooldownMs);
+    if (skill2) skillReadyAt.set(skill2.id, atSeconds * 1e3 + (skill2.castTimeMs ?? 0) + skill2.cooldownMs);
     const beforeResource = resource?.stacks;
     const spent = compactSpendResourceV2(resource, skill2?.resourceSpend);
     const scale = options.compactSkills ? compactStrikeScaleV2(skill2, options.treeDamage, options.abilityPower ?? 0) : 1;
@@ -67041,20 +67041,14 @@ function compileGameplayCompactSkillsV2(classId, level, raw2) {
     });
     const directEligible = eligible && (damage.length > 0 || dots.length > 0 || interrupt || modifiers.length > 0) || condition === "always" && modifiers.length > 0 && !effects.length;
     const supportEligible = !directEligible && condition !== void 0 && effects.length > 0 && !a.effects.some((e) => e.kind === "damage" || e.kind === "dot");
-    if (directEligible) direct.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, damage, ...dots.length ? { dots } : {}, ...modifiers.length ? { modifiers } : {}, ...interrupt ? { interrupt: true } : {}, ...interruptOnly ? { interruptOnly: true } : {}, ...taunt ? { taunt: true } : {}, ...resourceSpend ? { resourceSpend } : {} });
-    if (supportEligible) support.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, condition, effects, ...resourceSpend ? { resourceSpend } : {} });
-    if (!directEligible && !supportEligible || a.effects.some((e) => (directEligible ? e.kind !== "damage" && e.kind !== "dot" && !(e.kind === "interrupt" && interrupt) && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken") && modifiers.some((m) => m.tag === e.tag && m.value === e.value && m.durationMs === e.durationMs)) : e.kind !== "heal" && e.kind !== "shield" && e.kind !== "hot") || e.flat || e.executeBonus || e.lifestealPct || e.penetrationPct || e.bonusVsDebuffed || e.consumeOwnedDotFraction || e.additionalExecuteBonus || e.shieldReflectPct) || a.combatV2 || a.castTimeMs > 0 || a.aiCondition === "ally_below_50_or_dot") unresolved.push(a.id);
+    if (directEligible) direct.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, damage, ...dots.length ? { dots } : {}, ...modifiers.length ? { modifiers } : {}, ...interrupt ? { interrupt: true } : {}, ...interruptOnly ? { interruptOnly: true } : {}, ...taunt ? { taunt: true } : {}, ...resourceSpend ? { resourceSpend } : {} });
+    if (supportEligible) support.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, condition, effects, ...resourceSpend ? { resourceSpend } : {} });
+    if (!directEligible && !supportEligible || a.effects.some((e) => (directEligible ? e.kind !== "damage" && e.kind !== "dot" && !(e.kind === "interrupt" && interrupt) && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken") && modifiers.some((m) => m.tag === e.tag && m.value === e.value && m.durationMs === e.durationMs)) : e.kind !== "heal" && e.kind !== "shield" && e.kind !== "hot") || e.flat || e.executeBonus || e.lifestealPct || e.penetrationPct || e.bonusVsDebuffed || e.consumeOwnedDotFraction || e.additionalExecuteBonus || e.shieldReflectPct)) unresolved.push(a.id);
   }
   const b = baseline.stats, s = actor.stats;
   const statBonus = { hp: s.maxHp / b.maxHp - 1, attack: s.attackPower / b.attackPower - 1, defense: s.defense / b.defense - 1, healing: s.healingPower / b.healingPower - 1, accuracy: (s.accuracy - b.accuracy) / 1400, speed: s.haste - b.haste + (s.evasion - b.evasion) / 1400, critChance: s.critChance - b.critChance, critMultiplier: s.critMultiplier - b.critMultiplier };
   const resource = actor.combatV2.resource;
-  if (["guard", "dread", "fury"].includes(resource)) unresolved.push("hunt_mixed_resource_lane");
-  if (resource === "rhythm") unresolved.push("hunt_evade_resource_trigger");
-  if (["barrier", "radiance", "resonance"].includes(resource) && direct.some((a) => a.resourceSpend)) unresolved.push("hunt_support_resource_offensive_spend");
-  if (["focus", "threads", "rhythm"].includes(resource) && support.some((a) => a.resourceSpend)) unresolved.push("hunt_offense_resource_support_spend");
-  if (Object.keys(selected2.talentRanks).length) unresolved.push("talent_runtime");
-  if (selected2.capstoneId) unresolved.push("capstone_runtime");
-  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support, timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
+  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support, timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, passiveRanks: actor.combatV2.passiveRanks, capstoneId: actor.combatV2.capstoneId, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
 }
 async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills = false) {
   const c = state.character;

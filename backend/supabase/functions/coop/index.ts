@@ -45410,7 +45410,7 @@ var RESOURCE_BY_CLASS_V2 = {
 };
 
 // ../apps/mobile/src/core/compact-skill-runtime-v2.ts
-var VERSION = "compact-direct-skills-v2-20261210";
+var VERSION = "compact-direct-skills-v2-20261211";
 var channels = /* @__PURE__ */ new Set(["physical", "fire", "ice", "shadow", "arcane", "nature"]);
 var validTiming = (duration, tick) => typeof duration === "number" && Number.isSafeInteger(duration) && duration >= 500 && duration <= 6e4 && typeof tick === "number" && Number.isSafeInteger(tick) && tick >= 500 && tick <= duration && Math.floor(duration / tick) <= 60;
 var validSpend = (s2) => s2 === void 0 || !!s2 && (s2.spend === "all" || Number.isSafeInteger(s2.spend) && s2.spend >= 1 && s2.spend <= 5) && Number.isFinite(s2.bonusPerStack) && s2.bonusPerStack >= 0 && s2.bonusPerStack <= 0.12;
@@ -45425,7 +45425,7 @@ function assertCompactSkillsV2(profile, classId) {
   }
   if (new Set(profile.direct.map((x) => x.id)).size !== profile.direct.length) throw Error("invalid_compact_skill_profile");
   for (const s2 of profile.direct) {
-    if (!safeId(s2.id) || !profile.selectedIds.includes(s2.id) || typeof s2.name !== "string" || s2.name.length > 100 || !Number.isSafeInteger(s2.cooldownMs) || s2.cooldownMs < 1200 || s2.cooldownMs > 6e4 || !Number.isFinite(s2.priority) || !Array.isArray(s2.damage) || !s2.damage.length && !s2.dots?.length && !s2.modifiers?.length && !s2.interrupt || s2.damage.length > 8 || s2.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel))) throw Error("invalid_compact_skill_profile");
+    if (!safeId(s2.id) || !profile.selectedIds.includes(s2.id) || typeof s2.name !== "string" || s2.name.length > 100 || !Number.isSafeInteger(s2.cooldownMs) || s2.cooldownMs < 1200 || s2.cooldownMs > 6e4 || s2.castTimeMs !== void 0 && (!Number.isSafeInteger(s2.castTimeMs) || s2.castTimeMs < 0 || s2.castTimeMs > 5e3) || !Number.isFinite(s2.priority) || !Array.isArray(s2.damage) || !s2.damage.length && !s2.dots?.length && !s2.modifiers?.length && !s2.interrupt || s2.damage.length > 8 || s2.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel))) throw Error("invalid_compact_skill_profile");
     if (!validSpend(s2.resourceSpend) || s2.resourceSpend && !profile.resource || s2.taunt !== void 0 && s2.taunt !== true) throw Error("invalid_compact_resource_spend");
     if (s2.interrupt !== void 0 && s2.interrupt !== true || s2.interruptOnly !== void 0 && (s2.interruptOnly !== true || s2.interrupt !== true)) throw Error("invalid_compact_interrupt");
     if (s2.modifiers !== void 0 && (!Array.isArray(s2.modifiers) || s2.modifiers.length > 8 || s2.modifiers.some((e) => !["self", "enemy"].includes(e.subject) || !["damage_done", "damage_taken"].includes(e.tag) || !Number.isFinite(e.value) || Math.abs(e.value) > 0.5 || !Number.isSafeInteger(e.durationMs) || e.durationMs < 500 || e.durationMs > 6e4))) throw Error("invalid_compact_modifier");
@@ -45436,7 +45436,7 @@ function assertCompactSkillsV2(profile, classId) {
     if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s2) => s2.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
     for (const s2 of profile.support) {
       if (!validSpend(s2.resourceSpend) || s2.resourceSpend && !profile.resource) throw Error("invalid_compact_resource_spend");
-      if (!safeId(s2.id) || !profile.selectedIds.includes(s2.id) || typeof s2.name !== "string" || s2.name.length > 100 || !Number.isSafeInteger(s2.cooldownMs) || s2.cooldownMs < 1200 || s2.cooldownMs > 6e4 || !Number.isFinite(s2.priority) || !["always", "below50", "below80", "threatened"].includes(s2.condition) || !Array.isArray(s2.effects) || !s2.effects.length || s2.effects.length > 8 || s2.effects.some((e) => !["heal", "shield", "hot"].includes(e.kind) || e.kind === "hot" && (!profile.timedSupport || !validTiming(e.durationMs, e.tickMs)) || !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || e.belowHpPct !== void 0 && (!Number.isFinite(e.belowHpPct) || e.belowHpPct < 0 || e.belowHpPct > 0.75) || e.bonus !== void 0 && (!Number.isFinite(e.bonus) || e.bonus < 0 || e.bonus > 0.4))) throw Error("invalid_compact_support_profile");
+      if (!safeId(s2.id) || !profile.selectedIds.includes(s2.id) || typeof s2.name !== "string" || s2.name.length > 100 || !Number.isSafeInteger(s2.cooldownMs) || s2.cooldownMs < 1200 || s2.cooldownMs > 6e4 || s2.castTimeMs !== void 0 && (!Number.isSafeInteger(s2.castTimeMs) || s2.castTimeMs < 0 || s2.castTimeMs > 5e3) || !Number.isFinite(s2.priority) || !["always", "below50", "below80", "threatened"].includes(s2.condition) || !Array.isArray(s2.effects) || !s2.effects.length || s2.effects.length > 8 || s2.effects.some((e) => !["heal", "shield", "hot"].includes(e.kind) || e.kind === "hot" && (!profile.timedSupport || !validTiming(e.durationMs, e.tickMs)) || !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || e.belowHpPct !== void 0 && (!Number.isFinite(e.belowHpPct) || e.belowHpPct < 0 || e.belowHpPct > 0.75) || e.bonus !== void 0 && (!Number.isFinite(e.bonus) || e.bonus < 0 || e.bonus > 0.4))) throw Error("invalid_compact_support_profile");
     }
   }
   return profile;

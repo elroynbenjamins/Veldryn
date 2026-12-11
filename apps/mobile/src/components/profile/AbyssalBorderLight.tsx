@@ -1,3 +1,4 @@
+import {doubleProfileRailTracks} from '../../core/profile-effect-density';
 import {memo,useMemo,useState} from 'react';
 import {Animated,StyleSheet,View,type ImageSourcePropType} from 'react-native';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
@@ -5,7 +6,7 @@ import {ABYSSAL_BORDER_PHASE,abyssalBorderTracks} from '../../core/abyssal-borde
 import {ABYSSAL_CYCLE_MS} from '../../core/abyssal-showcase-layout';
 type Art={aura:ImageSourcePropType;mote:ImageSourcePropType};
 export const AbyssalBorderLight=memo(function AbyssalBorderLight({clock,width,height,art,showcase=false,fullSet=false}:{clock:Animated.Value;width:number;height:number;art:Art;showcase?:boolean;fullSet?:boolean}){
- const tracks=useMemo(()=>abyssalBorderTracks(width,height,showcase,fullSet).map(t=>({
+ const tracks=useMemo(()=>doubleProfileRailTracks(abyssalBorderTracks(width,height,showcase,fullSet),width,height).map(t=>({
   ...t,xTrack:clock.interpolate({inputRange:ABYSSAL_BORDER_PHASE,outputRange:t.x,extrapolate:'clamp'}),
   yTrack:clock.interpolate({inputRange:ABYSSAL_BORDER_PHASE,outputRange:t.y,extrapolate:'clamp'}),
   alpha:clock.interpolate({inputRange:ABYSSAL_BORDER_PHASE,outputRange:t.opacity,extrapolate:'clamp'}),

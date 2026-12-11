@@ -59,11 +59,11 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
    </View>
    <View style={s.copy}>
     <Text style={[s.eyebrow,{color:completed?C.good:C.accent}]}>{t(step.eyebrow)}</Text>
-    <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{t(step.title)}</Text>
+    <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{completed&&quest?gl(quest.name):t(step.title)}</Text>
    </View>
    {!required&&<Pressable accessibilityRole="button" accessibilityLabel={t('Close tutorial')} onPress={onLater} style={s.close}><ThemedIcon name="close" size={18}/></Pressable>}
   </View>
-  {visual?null:<Text style={[s.body,{color:C.text}]}>{t(step.body)}</Text>}
+  {completed&&quest&&step.questId!=='QST_003'?<Text style={[s.body,{color:C.text}]}>{gl(quest.description)}</Text>:visual?null:<Text style={[s.body,{color:C.text}]}>{t(step.body)}</Text>}
   {visual?<View style={s.steps} accessibilityHint={t(step.hint)}>
    {visual.caption?<Text style={[s.meta,{color:C.muted}]}>{t(visual.caption)}</Text>:null}
    {visual.rows.map((row,index)=>{

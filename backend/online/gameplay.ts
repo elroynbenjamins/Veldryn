@@ -13,6 +13,7 @@ import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe
 import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
 import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
+import type {SoloHuntTreeContextV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
 import type {GameState} from '../../apps/mobile/src/core/types';
@@ -262,18 +263,35 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const mode=await services.rpc<string>('frostfall_light_exchange_mode_2026',{p_account_id:accountId});
    if(mode!=='gold')throw new GameplayError('The gold exchange opens after Frostfall claims close.');
   }
-  // The trusted read and the existing gameplay CAS fence new hunt allocations.
-  // Already-running hunts use only their own frozen allocation, never this read.
+  // Fetch current choices only when this command can launch a new fight.
+  // A plain claim uses its frozen build, and unrelated commands need no
+  // extra choice query. Queue boundaries may still require the current build.
   const soloActive=!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},loaded.serverNow);
-  if(soloActive&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
+  const explicitCombat=(command.type==='start'&&command.args?.kind==='combat')||command.type==='boss';
+  const queuedCombat=state.character?.activityQueue?.some(entry=>entry.kind==='combat')===true;
+  const needsSolo=soloActive&&(explicitCombat||queuedCombat);
   const storyBossActive=!adminQa&&command.type==='boss'&&encounterTreeAuthorityActiveV2(services,loaded.serverNow);
-  if(storyBossActive&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
   const compactEnabled=!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.compactSkillTreeAuthorityFromMs},loaded.serverNow);
-  const soloProjection=(soloActive||storyBossActive)&&state.character?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version,compactEnabled):undefined;
-  const compactSkills=compactEnabled&&soloProjection?.skills&&state.character?compileGameplayCompactSkillsV2(state.character.classId,state.character.level,soloProjection.skills):undefined;
-  const projection=soloProjection?{...soloProjection,...(compactSkills?{compactSkills}:{})}:undefined;
-  const soloTree=soloActive&&projection?{activeFromMs:services.soloStatTreeAuthorityFromMs!,projection}:undefined;
-  const storyBossTree=storyBossActive&&projection?{activeFromMs:services.statTreeAuthorityFromMs!,projection}:undefined;
+  let soloTree:SoloHuntTreeContextV2|undefined,storyBossTree:SoloHuntTreeContextV2|undefined;
+  if((needsSolo||storyBossActive)&&state.character){
+   if(loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
+   try{
+    const saved=await readGameplayTreeV2(services.rpc,accountId,state,loaded.version,compactEnabled);
+    const compactSkills=compactEnabled&&saved?.skills?compileGameplayCompactSkillsV2(state.character.classId,state.character.level,saved.skills):undefined;
+    const projection=saved?{...saved,...(compactSkills?{compactSkills}:{})}:undefined;
+    if(needsSolo&&projection)soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,projection};
+    if(storyBossActive&&projection)storyBossTree={activeFromMs:services.statTreeAuthorityFromMs!,projection};
+   }catch(error){
+    const reason=error instanceof Error?error.message:'';
+    // A semantic build error cannot authorize a new encounter. For an
+    // automatic queue boundary defer it to the launch, which retains the
+    // queued entry and previously earned rewards. Never swallow ownership,
+    // revision, database or unexpected runtime errors.
+    const buildInvalid=/^choice_stats_(skill_selection(?:_|$)|budget_or_class$|node_identity$|disconnected_nodes$|invalid_stat$|skill_character_level_mismatch$)|^invalid_compact_(?:skill|support)_profile$/.test(reason);
+    if(!needsSolo||explicitCombat||!buildInvalid)throw error;
+    soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,blockedReason:'Review Stats & Skills before starting queued combat.'};
+   }
+  }
   let result:GameCommandResult;
   if(command.type==='event_remembrance_redeem'){
    // Resolve only the authenticated account, using the fresh runtime (never the retained display event).

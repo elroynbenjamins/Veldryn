@@ -1,4 +1,3 @@
-import {doubleProfilePaths} from '../../core/profile-effect-density';
 import {memo,useMemo,useState,type ReactNode} from 'react';
 import {Animated,Image,StyleSheet,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
@@ -23,9 +22,9 @@ const AbyssalTide=memo(function AbyssalTide({clock,k,assets}:{clock:Animated.Val
  const motion=useMemo(()=>{
   const opacity=clock.interpolate({inputRange:CURVE.phase,outputRange:CURVE.energy.map(e=>.14+.55*e)});
   const rise=clock.interpolate({inputRange:CURVE.phase,outputRange:CURVE.energy.map(e=>-9*k*e)});
-  const motes=doubleProfilePaths(ABYSSAL_MOTE_PATHS).map((p,i)=>{
+  const motes=ABYSSAL_MOTE_PATHS.map((p,i)=>{
    const inputRange=p.map((_,j)=>j/(p.length-1));
-   return {x:clock.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:clock.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:clock.interpolate({inputRange:CURVE.phase,outputRange:CURVE.energy.map(e=>.38+e*(.42-(i%3)*.04))})};
+   return {x:clock.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:clock.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:clock.interpolate({inputRange:CURVE.phase,outputRange:CURVE.energy.map(e=>.38+e*(.42-i*.04))})};
   });
   return {opacity,rise,motes};
  },[clock,k]);

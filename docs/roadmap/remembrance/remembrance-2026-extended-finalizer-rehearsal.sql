@@ -5,6 +5,8 @@ do $$declare a uuid:='00000000-0000-4000-8000-000000025581'; t timestamptz:='202
  insert into private.remembrance_2026_food_receipts values(a,'online_game_v1','test',t,3);
  insert into private.remembrance_2026_extended_receipts values(a,'test',t,'{"combat":90000,"mining":60000}',4);
  insert into private.remembrance_2026_extended_progress values(a,1,t,'{"charactersOwned":2,"highestCombatLevel":42,"petsOwned":0}');
+ insert into private.remembrance_2026_skill_observations values(a,1,t,'{"highestSkillLevel":55,"totalSkillLevels":650}');
+ insert into private.remembrance_2026_scouting_claims values(a,'test-route','route',t),(a,'test-camp','camp',t);
  begin
   perform private.finalize_remembrance_chronicle_2026();
   raise exception 'early reveal accepted';
@@ -13,7 +15,7 @@ do $$declare a uuid:='00000000-0000-4000-8000-000000025581'; t timestamptz:='202
  execute replace(d,'clock_timestamp()', '(timestamptz ''2026-12-31 00:00:05+00'')');
  perform private.finalize_remembrance_chronicle_2026();
  select metrics into strict m from private.remembrance_chronicle_snapshots where account_id=a and season_year=2026;
- if not m @> '[{"key":"monstersDefeated","value":11},{"key":"oreMined","value":7},{"key":"foodEaten","value":3},{"key":"activitySeconds","value":150},{"key":"combatSeconds","value":90},{"key":"miningSeconds","value":60},{"key":"craftingActions","value":4},{"key":"charactersOwned","value":2},{"key":"highestCombatLevel","value":42},{"key":"petsOwned","value":0}]' then raise exception 'snapshot metrics incorrect: %',m;end if;
+ if not m @> '[{"key":"monstersDefeated","value":11},{"key":"oreMined","value":7},{"key":"foodEaten","value":3},{"key":"activitySeconds","value":150},{"key":"combatSeconds","value":90},{"key":"miningSeconds","value":60},{"key":"craftingActions","value":4},{"key":"charactersOwned","value":2},{"key":"highestCombatLevel","value":42},{"key":"petsOwned","value":0},{"key":"highestSkillLevel","value":55},{"key":"totalSkillLevels","value":650},{"key":"explorationRoutesCompleted","value":1},{"key":"companionMissionsCompleted","value":1}]' then raise exception 'snapshot metrics incorrect: %',m;end if;
  if exists(select 1 from jsonb_array_elements(m) x where x->>'coverage'<>'partial' or (x->>'trackedSinceMs')::bigint<extract(epoch from t)*1000) then raise exception 'invalid coverage';end if;
  frozen:=m;
  update private.remembrance_2026_extended_progress set metrics='{"charactersOwned":99}' where account_id=a;

@@ -66,7 +66,7 @@ export function firstSessionTutorialStep(state:FirstSessionTutorialHost,complete
  if(quest.status==='complete')id=`claim_qst00${sequence.indexOf(questId)+1}` as FirstSessionTutorialId;
  else if(questId==='QST_001')id=state.activity?.kind==='combat'&&state.activity.targetId==='MOSS_RAT'?'first_hunt_collect':'first_hunt';
  else if(questId==='QST_002')id=state.activity&&['mining','woodcutting','fishing','herbalism'].includes(state.activity.kind)?'first_skill_collect':'first_skill';
- else if(questId==='QST_003'){if(state.character.level<7)id='ironwood_prepare';else id=(state.currentRegionId??'GREENFIELDS')!=='IRONWOOD'?'ironwood_travel':state.activity?.kind==='exploration'&&state.activity.targetId==='SCOUT_IRONWOOD'?'ironwood_scout_collect':'ironwood_scout';}
+ else if(questId==='QST_003'){id=(state.currentRegionId??'GREENFIELDS')!=='IRONWOOD'?'ironwood_travel':state.activity?.kind==='exploration'&&state.activity.targetId==='SCOUT_IRONWOOD'?'ironwood_scout_collect':'ironwood_scout';}
  else id=questId==='QST_004'?'gear_check':'level_ten';
  return completed.includes(id)?undefined:STEPS.find(row=>row.id===id);
 }
@@ -107,5 +107,5 @@ export function firstSessionTutorialForScoutingCutover(state:FirstSessionTutoria
  const prior=replay?replayFirstSessionTutorialStep(state,completed):firstSessionTutorialStep(state,completed);
  if(!enabled||!state.character||!['QST_001','QST_002'].every(id=>state.quests.some(q=>q.questId===id&&q.status==='claimed'))||!state.quests.some(q=>q.questId==='QST_003'&&q.status==='active'))return prior;
  if(!replay&&completed.includes('scouting2_open'))return undefined;
- return {id:'scouting2_open',questId:'QST_003',eyebrow:'EXPLORATION',title:'Map the trail to Ironwood',body:'Recruit your first companion, then send them from Exploration. Collect each route report and practice to unlock the Ironwood trail.',hint:'Open Exploration to see your next step. Scouting has its own timer; your character can continue other activities.',actionLabel:'Open Exploration',destination:'Skills',highlightPrimary:'Skills'};
+ return {id:'scouting2_open',questId:'QST_003',eyebrow:'EXPLORATION',title:'Your first exploration',body:'Recruit your first companion, send them to Greenfields, then collect their report. Discoveries reveal new encounters while your character continues other activities.',hint:'Open Exploration to see your next step. Scouting has its own timer; your character can continue other activities.',actionLabel:'Open Exploration',destination:'Skills',highlightPrimary:'Skills'};
 }

@@ -320,6 +320,7 @@ radianceReload.resource!.spentTotal=3;radianceReload.resource!.pendingDamageBonu
 compactResetResourceV2(radianceReload.resource);
 equal(radianceReload.resource,compactResourceStateV2({...supportProfile,classId:'DAWNKEEPER',resource:'radiance'}),'next monster resets every encounter-local resource counter');
 equal(compactHuntResourceV2({...focusProfile,classId:'RAVAGER',resource:'fury'},'offense'),undefined,'mixed-source Fury cannot be estimated from incomplete lane');
+rejectsCompact({...radianceProfile,classId:'DREADGUARD',resource:'dread'},'hunt','support_resource_timeline');
 console.log('PASS deterministic hunt resource transitions and persisted real support resource');
 
 

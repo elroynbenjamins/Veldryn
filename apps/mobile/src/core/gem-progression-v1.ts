@@ -267,7 +267,7 @@ export function resonanceWeekKeyV1(nowMs:number){
 export function resonanceCacheStatusV1(state:GameState,nowMs:number){
  const weekKey=resonanceWeekKeyV1(nowMs),raw=state.account.resonanceCache;
  if(!raw||raw.weekKey!==weekKey)return {weekKey,liveClears:0,claimed:false,effectChoices:[] as string[],dustReward:0,regionalCatalysts:0,radiantCatalysts:0,ready:false,remaining:RESONANCE_CACHE_REQUIRED_LIVE_CLEARS_V1};
- const liveClears=Math.min(RESONANCE_CACHE_REQUIRED_LIVE_CLEARS_V1,Math.max(0,Math.floor(raw.liveClears??0))),effectChoices=Array.isArray(raw.effectChoices)?raw.effectChoices.filter(id=>mobileGemFamilyV1(id)?.kind==='effect').slice(0,3):[];
+ const liveClears=Math.min(RESONANCE_CACHE_REQUIRED_LIVE_CLEARS_V1,Math.max(0,Math.floor(raw.liveClears??0))),effectChoices=Array.isArray(raw.effectChoices)?raw.effectChoices.filter(id=>gemProgressionFamily(id)?.kind==='effect').slice(0,3):[];
  return {...raw,weekKey,liveClears,effectChoices,dustReward:Math.max(0,Math.floor(raw.dustReward??0)),regionalCatalysts:Math.max(0,Math.floor(raw.regionalCatalysts??0)),radiantCatalysts:Math.max(0,Math.floor(raw.radiantCatalysts??0)),ready:liveClears>=RESONANCE_CACHE_REQUIRED_LIVE_CLEARS_V1&&effectChoices.length===3,remaining:Math.max(0,RESONANCE_CACHE_REQUIRED_LIVE_CLEARS_V1-liveClears)};
 }
 function addCacheRewardV1(state:GameState,itemId:string,quantityToAdd:number,nowMs:number):GameState{
@@ -289,7 +289,7 @@ function addCacheRewardV1(state:GameState,itemId:string,quantityToAdd:number,now
  return {...state,overflow:{stacks:overflow,expiresAtMs:Math.max(state.overflow.expiresAtMs??0,nowMs+72*60*60*1000)}};
 }
 export function claimResonanceCacheV1(state:GameState,familyId:string,nowMs:number){
- const raw=state.account.resonanceCache,status=resonanceCacheStatusV1(state,nowMs),family=mobileGemFamilyV1(familyId);
+ const raw=state.account.resonanceCache,status=resonanceCacheStatusV1(state,nowMs),family=gemProgressionFamily(familyId);
  if(!raw||raw.weekKey!==status.weekKey)throw new Error('This week’s Resonance Cache has no progress yet');
  if(raw.claimed)throw new Error('This week’s Resonance Cache was already claimed');
  if(!status.ready)throw new Error('Complete three successful Live co-op clears first');

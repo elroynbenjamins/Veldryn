@@ -1,4 +1,4 @@
-import {reviewGrantAllowsFullSet} from '../../core/ultra-luxe-review-integration';
+import {reviewGrantAllowsFullSet,type ReviewGrantSnapshot} from '../../core/ultra-luxe-review-integration';
 import {ULTRA_LUXE_FULL_SET_DEFINITIONS,verifiedUltraLuxeFullSetPlan,validLuxeEquipReceipt,type LuxeUndoToken} from '../../core/ultra-luxe-full-set-command';
 import {usePlayerBadges} from '../../online/PlayerBadgeProvider';
 import {luxeFullSetBadge,confirmUltraLuxeFullSetReadback,ultraLuxeFullSetEquipped,ultraLuxeFullSetNamePreset,type FullSetPlan,type VerifiedFullSetNames} from '../../core/ultra-luxe-full-set-name';
@@ -12,16 +12,15 @@ import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../../core/types';
 import type {ProfileCustomizationDestination} from '../../core/profile-customization';
 import {
- applyWardrobeEquipped,profileWardrobe,wardrobeEquipped,wardrobeSelection,wardrobeChanges,wardrobeDisplaySections,
- type WardrobeAssets,type WardrobeEquipped,type WardrobeKind,type WardrobeRow,
+ applyWardrobeEquipped,wardrobeEquipped,wardrobeSelection,wardrobeChanges,wardrobeDisplaySections,
+ type WardrobeAssets,type WardrobeCategory,type WardrobeEquipped,type WardrobeKind,type WardrobeRow,
 } from '../../core/profile-wardrobe';
 import {PROFILE_BACKGROUND_PREVIEWS,profileBackgroundPreviewById} from '../../theme/profile-background-assets';
 import {profileBorderSourceById} from '../../theme/profile-border-assets';
 import {BASE_PROFILE_BACKGROUNDS} from '../../core/profile-cosmetics';
 import {petArtSource} from '../../theme/pet-art';
 import {useAuthSession} from '../../online/AuthSessionProvider';
-import {useUltraLuxeCollectionProjection} from '../../online/useUltraLuxeCollectionProjection';
-import {appendOwnedUltraLuxeWardrobe,ownedNewUltraLuxeQuickSets,newUltraLuxeQuickSelection,newUltraLuxePatchAllowed} from '../../core/ultra-luxe-owned-wardrobe';
+import {ownedNewUltraLuxeQuickSets,newUltraLuxeQuickSelection,newUltraLuxePatchAllowed} from '../../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder} from '../../theme/ultra-luxe-candidate-art';
 
 import {radii,typography,type ThemeColors} from '../../theme/theme';
@@ -36,7 +35,7 @@ import {ProfileUnlockSheet} from './ProfileUnlockSheet';
 import {PROFILE_ALL_EFFECTS,profileAnimatedBorderDefinition} from '../../core/profile-effects';
 import {cosmeticArtByBorder,cosmeticArtByEffect} from '../../theme/profile-cosmetic-render-art';
 import {profileCosmeticRuntimeByEffect} from '../../theme/profile-cosmetic-runtime-v1';
-import {wardrobeVisualSections,wardrobeCollectionLabel,privateStandardReworkWardrobe,privateStandardReworkQuickSets} from './wardrobe-visual-tiers';
+import {wardrobeVisualSections,wardrobeCollectionLabel,privateStandardReworkQuickSets} from './wardrobe-visual-tiers';
 import {ProfileEffectThumbnail} from '../ProfileCosmeticMotion';
 
 /** Image ids/names only; the wardrobe model itself stays free of asset requires. */
@@ -55,8 +54,8 @@ export interface UltraLuxeFullSetPort{names:VerifiedFullSetNames;apply:(plan:Ful
 const LUXE_LABELS=['Celestial Sovereign','Draconic Dominion','Abyssal Majesty','Paradox Eternal','Sakura Enchantment','Stormforged Sovereign'];
 const LUXE_ACCENTS=['#F3C86F','#FF9460','#55C8C9','#B9A0F9','#F5A6C8','#63CFFF'];
 
-export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreviewStateChange,onDirtyChange,onNotice,onPreviewChoice,fullSetPort,fullSetEnabled=false,active=true}:{
- state:GameState;chip:ChipKind;onChange:(next:GameState)=>void|Promise<void>;onNavigateSource?:(destination:ProfileCustomizationDestination)=>void;
+export function ProfileLookPanel({state,chip,categories,verifiedCollections,onChange,onNavigateSource,onPreviewStateChange,onDirtyChange,onNotice,onPreviewChoice,fullSetPort,fullSetEnabled=false,active=true}:{
+ state:GameState;chip:ChipKind;categories:WardrobeCategory[];verifiedCollections?:ReviewGrantSnapshot;onChange:(next:GameState)=>void|Promise<void>;onNavigateSource?:(destination:ProfileCustomizationDestination)=>void;
  onPreviewStateChange?:(preview:GameState)=>void;onDirtyChange?:(dirty:boolean)=>void;onNotice?:(notice:ProfileEquipNotice|null)=>void;onPreviewChoice?:(choice:ProfilePreviewChoice|null)=>void;fullSetPort?:UltraLuxeFullSetPort;fullSetEnabled?:boolean;active?:boolean;
 }){
  const language=useGameLanguage();
@@ -64,8 +63,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  const character=state.character;
  const accountId=useAuthSession().session?.user.id??'';
  const badges=usePlayerBadges();
- // Self-only grant readback on the normal wardrobe, independent of tester or save hints.
- const verifiedCollections=useUltraLuxeCollectionProjection(!!character&&active,true);
+ // One account-scoped grant readback is shared with the wardrobe counts.
  const verifiedRef=useRef(verifiedCollections);verifiedRef.current=verifiedCollections;
  const grantScope=useMemo(()=>({accountId,characterId:character?.id??''}),[accountId,character?.id]);
  const [tryOn,setTryOn]=useState<WardrobeRow|null>(null),[sheet,setSheet]=useState<WardrobeRow|null>(null);
@@ -136,7 +134,6 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  },[savedKey,scope]);
  useEffect(()=>{setCustomTitle(saved.title)},[saved.title]);
 
- const categories=useMemo(()=>appendOwnedUltraLuxeWardrobe(privateStandardReworkWardrobe(state,profileWardrobe(state,WARDROBE_ASSETS)),state,grantScope,verifiedCollections),[state,grantScope,verifiedCollections]);
  const quickSets=useMemo(()=>{
   const legacy=privateStandardReworkQuickSets(state,[...quickCosmeticSets(state),...ownedNewUltraLuxeQuickSets(state,grantScope,verifiedCollections)]);
   if(!fullSetEnabled&&!fullSetPort)return legacy;

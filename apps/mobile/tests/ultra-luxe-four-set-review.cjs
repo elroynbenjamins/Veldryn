@@ -84,9 +84,11 @@ for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
  assert.equal(wardrobe.newUltraLuxeQuickSelection(noExtras,scope,grant,before,row.id,row.id).pet,before.pet);
 }
 const panel=read('components/profile/ProfileLookPanel.tsx');
-assert(panel.includes('useUltraLuxeCollectionProjection(!!character&&(newUltraLuxeHint(state)')&&panel.includes('reviewGrantAllowsFullSet(verifiedRef.current'));
+const customize=read('screens/ProfileCustomizeScreen.tsx');
+assert(customize.includes('useUltraLuxeCollectionProjection(!!state.character,true)')&&panel.includes('reviewGrantAllowsFullSet(verifiedRef.current'));
 assert(panel.includes('reviewGrantAllowsFullSet(verifiedCollections,scope,def[0])'));
-assert(panel.includes('appendOwnedUltraLuxeWardrobe(profileWardrobe(state,WARDROBE_ASSETS),state,grantScope,verifiedCollections)'));
+assert(customize.includes('appendOwnedUltraLuxeWardrobe(privateStandardReworkWardrobe(state,profileWardrobe(state,WARDROBE_ASSETS)),state,grantScope,verifiedCollections)'));
+assert(customize.includes('verifiedCollections={verifiedCollections} categories={categories}')&&!panel.includes('useUltraLuxeCollectionProjection('));
 assert(panel.includes('newUltraLuxePatchAllowed(base,{accountId:next.accountId,characterId:next.characterId},verifiedRef.current,next.patch)'));
 assert(panel.includes('newUltraLuxeQuickSelection(stateRef.current'));
 const hook=read('online/useUltraLuxeCollectionProjection.ts');

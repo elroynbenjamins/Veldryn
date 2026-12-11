@@ -37,11 +37,11 @@ assert.deepEqual([...wave.WAVE2_READY_SET_IDS],wave.WAVE2_SETS.map(s=>s.id),'rel
   assert.deepEqual(new Set(items.map(r=>r.id)),new Set([set.borderId,set.effectId,...set.iconIds]));
   assert.equal(quickCosmeticSets(owned).length,1);
   for(const id of set.iconIds){
-   const before=wardrobeEquipped(owned);
-   const selected=quickSetSelection(owned,before,set.id,id);
+   const before=wardrobeEquipped(ordinaryOwner);
+   const selected=quickSetSelection(ordinaryOwner,before,set.id,id);
    assert(selected);
    assert.deepEqual(selected,{...before,icon:id,frame:set.borderId,effect:set.effectId});
-   const after=executeGameCommand(owned,{type:'profile',args:{profileIconId:id,profileBorderId:set.borderId,profileEffectId:set.effectId}},0).state;
+   const after=executeGameCommand(ordinaryOwner,{type:'profile',args:{profileIconId:id,profileBorderId:set.borderId,profileEffectId:set.effectId}},0).state;
    assert.equal(after.account.profileIconId,id);
    assert.equal(after.character?.profileIconId,id);
    assert.equal(after.character?.profileBorderId,set.borderId);

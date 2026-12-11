@@ -83,7 +83,7 @@ export function wardrobeCollectionLabel(row:SetLabelRow){
  return {collection,short,item,fullName:collection+' · '+item};
 }
 
-/** Private presentation cutover only. Do not remove historical ownership, art,
+/** Active catalogue presentation cutover only. Do not remove historical ownership, art,
  * public rendering or the ordinary reward that happens to share a fallback. */
 const legacyStandardKey=(id:string)=>STANDARD_REWORK_LEGACY_KEYS.some(key=>key===id);
 const retiredStandardPieces=new Set<string>([

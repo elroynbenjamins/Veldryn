@@ -1,3 +1,4 @@
+import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -37,7 +38,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  }),[]);
  const [loadAttempt,setLoadAttempt]=useState(0);
  const [ready,setReady]=useState(false),[pending,setPending]=useState<PendingScoutAction>(),[busy,setBusy]=useState(false),[error,setError]=useState(false);
- const [tab,setTab]=useState<'Routes'|'Missions'|'Reports'|'Collection'>(()=>snapshot.assignments.some(a=>a.status==='active'||a.status==='completed')?'Reports':'Routes');
+ const [tab,setTab]=useState<'Routes'|'Missions'|'Reports'|'Collection'>(()=>snapshot.assignments.some(a=>a.status==='active'||a.status==='completed')?'Reports':SCOUT_OPTIONAL_MISSIONS.some(m=>m.requiredExplorationLevel<=snapshot.account.level&&m.minimumPenLevel<=snapshot.camp.level&&snapshot.character.discoveredRouteIds.includes(m.routeId.replace(/^scout2:/,''))&&SCOUT_ROUTES.some(r=>r.id===m.routeId&&r.released))?'Missions':'Routes');
  const [showOtherRoutes,setShowOtherRoutes]=useState(false);
  const [selected,setSelected]=useState<string>(),[team,setTeam]=useState<string[]>([]),[minutes,setMinutes]=useState<ScoutingTrainingMinutes>(5);
  const active=useRef(false),flight=useRef(false);
@@ -152,6 +153,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
    {scoutingAvailability(scout,route,'route')==='available'?button(copy.dispatch,()=>void run({kind:'dispatch',command:{kind:'route',routeId:route.id,companionIds:selectedTeam}}),disabled):null}
    {scoutingAvailability(scout,route,'practice')==='available'?<View style={s.root}>
     <View style={s.row}>{SCOUT_TRAINING_MINUTES.map(m=>button(m<60?m+'m':m/60+'h',()=>setMinutes(m),busy,minutes===m,String(m)))}</View>
+    <Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{scoutingRepeatXp(route.legacyId,minutes,'practice').toLocaleString(language)} XP</Text>
     {button(copy.practice,()=>void run({kind:'dispatch',command:{kind:'practice',routeId:route.id,companionIds:selectedTeam,trainingMinutes:minutes}}),disabled)}
     {scoutingAvailability(scout,route,'survey')==='available'?button(copy.survey,()=>void run({kind:'dispatch',command:{kind:'survey',routeId:route.id,companionIds:selectedTeam,trainingMinutes:minutes}}),disabled):null}
    </View>:null}

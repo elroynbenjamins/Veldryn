@@ -640,7 +640,7 @@ function VeldrynApp(){
     return true;
   };
   const scoutingStoryEntry=(!!scoutingConfirmedState||migratedScouting)&&rawVisibleTutorialStep?.questId==='QST_003'&&!!(scoutingConfirmedState??state)?.quests.some(q=>q.questId==='QST_003'&&q.status==='active');
-  const visibleTutorialStep=scoutingStoryEntry?(tab==='Skills'&&selectedSkill==='exploration'?undefined:{...rawVisibleTutorialStep!,title:'Your first exploration',body:'Recruit your first companion, send them to Greenfields and collect their report. Your character can keep hunting, gathering or crafting.',hint:'Open Skills → Exploration → Explore. Collect finished reports in Assignments.',actionLabel:'Open Exploration',destination:'Skills' as const,highlightPrimary:'Skills' as const,highlightBeacon:'scouting-overview'}):rawVisibleTutorialStep;
+  const visibleTutorialStep=scoutingStoryEntry?(tab==='Skills'&&selectedSkill==='exploration'?undefined:{...rawVisibleTutorialStep!,id:'scouting2_open' as const,title:'Your first exploration',body:'Recruit your first companion, send them to Greenfields and collect their report. Your character can keep hunting, gathering or crafting.',hint:'Open Skills → Exploration → Explore. Collect finished reports in Assignments.',actionLabel:'Open Exploration',destination:'Skills' as const,highlightPrimary:'Skills' as const,highlightBeacon:'scouting-overview'}):rawVisibleTutorialStep;
   useEffect(()=>{if(tutorialReplay&&!replayTutorialStep)setTutorialReplay(false);},[tutorialReplay,replayTutorialStep]);
   const foodGuideActive=tutorialStep?.id==='food_setup'&&tutorialDismissedId==='food_setup';
   const mainScreenTour=mainScreenTourIndex===undefined?undefined:mainScreenTourStep(mainScreenTourIndex);
@@ -1390,7 +1390,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} state={state} waiting={state&&(visibleTutorialStep?.id==='first_hunt_collect'||visibleTutorialStep?.id==='first_skill_collect')?previewActivityReward(state,now).kills:0} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(visibleTutorialStep.id);setTutorialReplay(false)}} onOpen={(skill,recipeId)=>{
     const step=visibleTutorialStep,characterId=state.character?.id;
     if(!step||!characterId||stateRef.current?.character?.id!==characterId)return;
-    setTutorialDismissedId(step.id);setTutorialReplay(false);
+    setTutorialDismissedId(scoutingStoryEntry?rawVisibleTutorialStep?.id:step.id);setTutorialReplay(false);
     if(scoutingStoryEntry){openScoutingSkill();return;} // Do not acknowledge the legacy foreground scouting step.
     // Completed objectives are claimed straight from the popup; the next guide step follows on its own.
     if(step.id.startsWith('claim_qst')){void (serverGameplayEnabled?perform({type:'quest',args:{id:step.questId}},false,false,true):commit(claimQuest(state,step.questId)));return;}

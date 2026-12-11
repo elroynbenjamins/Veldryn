@@ -37,7 +37,7 @@ interface Projection {
  readonly deferredEffectSources:readonly EffectGemReviewCopyV2[];
  readonly equippedInstanceIds:readonly string[];
 }
-type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerChannelV2[]};
+type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerChannelV2[];nativePrincipal?:{accountId:string;revision:number}};
 const tokens=new WeakMap<object,{inputDigest:string;row:Row}>();
 const supported=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_retaliation','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_aegis','effect_mercy','effect_renewal','effect_benediction','effect_shared_resolve','effect_sustenance','effect_battle_rhythm']);
 const fail=(why:string):never=>{throw Error('private_damage_gem_review_'+why);};
@@ -91,7 +91,7 @@ export function issueNativeEffectGemAuthorityV2<P extends NativeEffectGemProject
  let accepted=false;
  try{accepted=verifyPersisted(p,inputDigest)===true;}catch{accepted=false;}
  if(!accepted||inputDigest!==enemyV2SnapshotDigest(input)||projectionDigest!==enemyV2SnapshotDigest(p))fail('native_not_verified');
- const row:Row={actorId:p.actorId,digest:p.equipmentDigest,worn:[...p.wornIds],groups:JSON.parse(JSON.stringify(projected.groups)) as EffectTriggerChannelV2[]};
+ const row:Row={actorId:p.actorId,digest:p.equipmentDigest,worn:[...p.wornIds],groups:JSON.parse(JSON.stringify(projected.groups)) as EffectTriggerChannelV2[],nativePrincipal:{accountId:p.accountId,revision:p.revision}};
  const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
  tokens.set(token,{inputDigest,row});return token;
 }
@@ -102,6 +102,7 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
  if(!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||gear.size!==4)throw Error('private_damage_gem_review_token_mismatch');
  const source=gear.get(scope.row.actorId);
  if(!source||source.equipmentReceiptDigest!==scope.row.digest||
+  (scope.row.nativePrincipal&&(source.accountId!==scope.row.nativePrincipal.accountId||source.revision!==scope.row.nativePrincipal.revision))||
   JSON.stringify([...source.ownedEquippedInstanceIds].sort())!==JSON.stringify([...scope.row.worn].sort())||
   [...gear.values()].some(g=>g.traits.length||g.basicAttackDamagePct||g.abilityDamagePct||g.reflectDamagePct))
   fail('equipment_binding');

@@ -19,7 +19,7 @@ equal(CROSS_PROFESSION_COMPONENT_RECIPES.length,8,'Six core recipes plus two opt
 const strapStandard=CROSS_PROFESSION_COMPONENT_RECIPES.find(recipe=>recipe.id==='STITCH_REINFORCED_STRAPS')!;
 const strapRecycled=CROSS_PROFESSION_COMPONENT_RECIPES.find(recipe=>recipe.id==='STITCH_RECYCLED_REINFORCED_STRAPS')!;
 equal(strapStandard.inputs.map(input=>input.itemId+':'+input.quantity).join(','),'SUNSCALE:3,DUNEWOOD:4','Standard straps must use only Sunscale and Dunewood');
-equal(strapRecycled.inputs.map(input=>input.itemId+':'+input.quantity).join(','),'TORN_OATHCLOTH:2,SUNSCALE:2,DUNEWOOD:2','Recycled straps must use Torn Oathcloth as their alternate source');
+equal(strapRecycled.inputs.map(input=>input.itemId+':'+input.quantity).join(','),'TORN_OATHCLOTH:3,SUNSCALE:2,DUNEWOOD:2','Recycled straps must use Torn Oathcloth as their alternate source');
 
 const grouped=groupTwoVariantCraftingRecipes(CROSS_PROFESSION_COMPONENT_RECIPES);
 equal(grouped.length,6,'Two alternative component pairs must display as six craftable cards, not eight');

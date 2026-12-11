@@ -59,3 +59,24 @@ const thawgate=SCOUT_ROUTES.find(r=>r.legacyId==='SCOUT_FROSTMARCH')!;
 assert.equal(scoutingAvailability({...state,explorationLevel:12,discoveredRouteIds:['SCOUT_SUNSCAR']},thawgate,'route'),'prerequisite');
 assert.equal(scoutingAvailability({...state,explorationLevel:12,discoveredRouteIds:['SCOUT_SUNSCAR_CROWN']},thawgate,'route'),'available');
 assert.equal(scoutingAvailability({...state,explorationLevel:12,retainedPrerequisiteRouteIds:['SCOUT_SUNSCAR_CROWN']},thawgate,'route'),'available');
+
+// Repeat XP is independent of route discovery XP and frozen at dispatch.
+import {SCOUT_REPEAT_XP_PER_HOUR,scoutingRepeatXp} from '../../../backend/src/server/exploration/scouting-xp-policy';
+import {SPECIAL_SCOUTING_MISSIONS} from '../../../backend/src/server/exploration/scouting-special-missions-review';
+assert.equal(Object.keys(SCOUT_REPEAT_XP_PER_HOUR).length,SCOUT_ROUTES.length);
+for(const r of SCOUT_ROUTES){
+ assert.ok(scoutingRepeatXp(r.legacyId,60,'survey')>0);
+ assert.equal(scoutingRepeatXp(r.id,480,'practice'),scoutingRepeatXp(r.id,480,'survey'));
+ assert.equal(scoutingRepeatXp(r.id,480,'camp'),scoutingRepeatXp(r.id,480,'survey')/2);
+ assert.ok(scoutingRepeatXp(r.id,480,'survey')<=Math.ceil(r.xp*480*60/r.seconds));
+}
+assert.deepEqual(SPECIAL_SCOUTING_MISSIONS.map(m=>m.bonusExplorationXp),[900,2500,3000,4950,5400,8000]);
+const wyrm=reserveScout({...start,state:{...state,explorationLevel:27,discoveredRouteIds:['SCOUT_FROSTMARCH_WYRMSPINE']},routeId:'scout2:SCOUT_FROSTMARCH_WYRMSPINE',kind:'survey',companionIds:['UNIT_001'],trainingMinutes:480});
+assert.equal(wyrm.xp,32000);
+const wyrmState={...state,explorationLevel:27,discoveredRouteIds:['SCOUT_FROSTMARCH_WYRMSPINE']};
+const oldWyrm={...wyrm,xp:67826};
+assert.equal(scoutClaimPreview(oldWyrm,wyrmState,oldWyrm.endsAt).explorationXp,67826);
+assert.equal(scoutClaimPreview(wyrm,wyrmState,wyrm.endsAt).explorationXp,32000);
+assert.deepEqual(reserveScout({...start,state:wyrmState,routeId:wyrm.routeId,kind:'survey',companionIds:['UNIT_001'],trainingMinutes:480,receipts:[oldWyrm]}),oldWyrm);
+assert.throws(()=>scoutingRepeatXp('unknown',60,'survey'),/invalid_scout_xp_terms/);
+console.log('PASS regional XP rates, landmark ratios, independent discovery XP, frozen legacy replay');

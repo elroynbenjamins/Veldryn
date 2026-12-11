@@ -3,7 +3,7 @@ import type {AccountExploration} from './exploration-account-review';
 import {progressWithinLevel} from './progression';
 
 export const SCOUTING_2_UI_CUTOVER_RELEASED=false as const;
-export const SCOUTING_2_PRIMARY_DESTINATION={screen:'World',section:'Exploration',tab:'Routes'} as const;
+export const SCOUTING_2_PRIMARY_DESTINATION={screen:'Skills',section:'Exploration',tab:'Routes'} as const;
 export const SCOUTING_2_COMPANION_SECTIONS=['Collection','Training','Sanctuary','Trials'] as const;
 export type LegacyScoutingEntry=
  |{surface:'skills_exploration'}
@@ -28,10 +28,10 @@ export function accountExplorationHero(account:AccountExploration){
 }
 
 export const SCOUTING_2_SURFACE_REPLACEMENTS=[
- {old:'Skills → Exploration → ExplorationPanel',next:'World → Exploration → Scouting'},
- {old:'Companions → Expeditions',next:'World → Exploration → Missions'},
+ {old:'Skills → Exploration → ExplorationPanel',next:'Skills → Exploration → Scouting'},
+ {old:'Companions → Expeditions',next:'Skills → Exploration → Missions'},
  {old:'Expedition Pens',next:'Scouting Camp (same stored facility level)'},
- {old:'Expedition completed assignment',next:'World → Exploration → Reports → Previous expedition'},
+ {old:'Expedition completed assignment',next:'Skills → Exploration → Reports → Previous expedition'},
 ] as const;
 
 export function scouting2CompanionSectionAllowed(section:string){

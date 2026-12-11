@@ -1,7 +1,7 @@
 import {skillAffinityModifiers} from './class-skill-affinities';
 import {itemDef} from '../content/items';
 import {GEM_GRADE_LABEL_V1,MOBILE_GEM_FAMILIES_V1,mobileGemFamilyV1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1,normalizeGemRollPercentV1,gemRolledValueV1,gemValueRangeV1} from '../content/gems-v1';
-import {GEM_FAMILIES_V2,V1_TO_V2_GEM_CONVERSION,gemFamilyV2} from '../content/gems-v2';
+import {GEM_FAMILIES_V2,V1_TO_V2_GEM_CONVERSION,gemFamilyV2,gemRecipeIdV2} from '../content/gems-v2';
 import type {ClassId,GameState,ItemStack} from './types';
 import {levelFromXp,totalXpAtLevel} from './progression';
 import {consumeGemFromStorage,gemStorageQuantity,isGemPouchItemId,storePouchGem} from './gem-pouch';
@@ -161,7 +161,7 @@ export function recommendedEffectFamiliesV1(state:GameState,classId:ClassId){
  return rows;
 }
 
-export function gemFamilyRecipeIdV1(familyId:string){return gemFamilyV2(familyId)?'recipe_gem_v2_'+familyId:'recipe_gem_'+familyId.replace(/^effect_|^stat_/,'');}
+export function gemFamilyRecipeIdV1(familyId:string){return gemFamilyV2(familyId)?gemRecipeIdV2(familyId):'recipe_gem_'+familyId.replace(/^effect_|^stat_/,'');}
 export function isGemFamilyRecipeUnlockedV1(state:GameState,familyId:string){
  const family=gemProgressionFamily(familyId);if(!family)return false;
  const knowledge=state.account.unlockedKnowledgeIds??[];

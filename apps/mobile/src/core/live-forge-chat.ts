@@ -19,11 +19,16 @@ export function readForgeInspectSnapshot(raw:unknown):ForgeInspectSnapshot|null{
 export type ForgeBaseStats={attack:number;defense:number;hp:number};
 /** Rank-zero catalogue stats, scaled once using the verified craft-time rarity and quality.
  * Use the same displayed stat scale as the regular equipment inspector. */
+export function forgeInspectBaseStats(snapshot:ForgeInspectSnapshot,base?:ForgeBaseStats){
+ if(!base||![base.attack,base.defense,base.hp].every(value=>Number.isFinite(value)&&value>=0))return [];
+ return ([{kind:'attack',label:'Attack',value:base.attack},{kind:'defense',label:'Defense',value:base.defense},{kind:'health',label:'Health',value:base.hp}] as const)
+  .filter(row=>row.value>0).map(row=>({kind:row.kind,label:row.label,value:displayStatPrecise(row.value*snapshot.statMultiplier)}));
+}
+export function forgeInspectBonusStats(snapshot:ForgeInspectSnapshot){
+ return snapshot.rolls.map(roll=>({stat:roll.stat,label:ROLL_LABELS[roll.stat],value:'+'+Number((roll.basisPoints/100).toFixed(2))+'%'}));
+}
 export function forgeInspectLines(snapshot:ForgeInspectSnapshot,base?:ForgeBaseStats,translate:(label:string)=>string=label=>label):string[]{
- const stats=base&&[base.attack,base.defense,base.hp].every(value=>Number.isFinite(value)&&value>=0)
-  ?([{label:'Attack',value:base.attack},{label:'Defense',value:base.defense},{label:'Health',value:base.hp}].filter(row=>row.value>0).map(row=>translate(row.label)+': '+displayStatPrecise(row.value*snapshot.statMultiplier))):[];
- const rolls=snapshot.rolls.map(roll=>translate(ROLL_LABELS[roll.stat])+': +'+Number((roll.basisPoints/100).toFixed(2))+'%');
- return [...stats,...rolls];
+ return [...forgeInspectBaseStats(snapshot,base),...forgeInspectBonusStats(snapshot)].map(row=>translate(row.label)+': '+row.value);
 }
 export interface LiveForgeChatItem{
  id:string;itemId:string|null;forge:ForgeSystemAnnouncement;inspection:ForgeInspectSnapshot|null;

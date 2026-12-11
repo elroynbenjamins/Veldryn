@@ -13,18 +13,19 @@ export function useScoutingStoryRecoveryReview(input:{enabled:boolean;accountId:
  const [entry,setEntry]=useState<{owner:object;load:ScoutRecoveryLoad;displaySnapshot?:ScoutingSnapshotProjection}>();
  const owner=useMemo(()=>({scope,enabled}),[scope,enabled]);
  const loader=useMemo(()=>createScoutRecoveryLoader(characterId=>scoutingClient.snapshot(characterId,owner.scope.accountId),load=>setEntry(previous=>({owner,load,displaySnapshot:load.status==='ready'?load.snapshot:load.status==='loading'&&previous?.owner===owner?previous.displaySnapshot:undefined}))),[owner]);
- useEffect(()=>{
-  if(enabled)void loader.refresh(scope);
-  return ()=>loader.invalidate();
- },[enabled,loader,scope]);
  const load:ScoutRecoveryLoad=enabled&&entry?.owner===owner?entry.load:{status:'idle',scope};
  const recovery=projectLoadedScoutRecovery(scope,quest,load,nowMs);
  const refreshing=useRef<object|null>(null);
+ const activeOwner=useRef<object|null>(null);
  const refresh=useCallback(()=>{
-  if(!enabled||refreshing.current===owner)return;
+  if(!enabled||activeOwner.current!==owner||refreshing.current===owner)return;
   refreshing.current=owner;
   void loader.refresh(scope).finally(()=>{if(refreshing.current===owner)refreshing.current=null;});
  },[enabled,loader,owner,scope]);
- const acceptSnapshot=useCallback((snapshot:ScoutingSnapshotProjection)=>enabled&&loader.accept(scope,snapshot),[enabled,loader,scope]);
+ useEffect(()=>{
+  activeOwner.current=owner;refresh();
+  return ()=>{if(activeOwner.current===owner)activeOwner.current=null;if(refreshing.current===owner)refreshing.current=null;loader.invalidate();};
+ },[owner,refresh,loader]);
+ const acceptSnapshot=useCallback((snapshot:ScoutingSnapshotProjection)=>enabled&&activeOwner.current===owner&&loader.accept(scope,snapshot),[enabled,loader,scope,owner]);
  return {loadStatus:load.status,snapshot:load.status==='ready'?load.snapshot:undefined,displaySnapshot:enabled&&entry?.owner===owner?entry.displaySnapshot:undefined,recovery,canRefresh:enabled&&load.status!=='loading',refresh,acceptSnapshot};
 }

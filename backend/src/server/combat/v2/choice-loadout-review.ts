@@ -67,6 +67,12 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  if(request.expectedRevision!==state.builds.revision)fail('stale_revision');
  if((request.slot!==0&&request.slot!==1)||!ctx.allowedSlots.includes(request.slot))fail('slot_locked');
  const slot=request.slot,trees:[readonly string[]|null,readonly string[]|null]=[...state.trees];
+ // The production single-slot build inherits the already equipped gear. Saving
+ // its tree or skills is also selecting that build; commit both in one revision.
+ // Do not change multi-slot preset semantics or legacy review/staging contexts.
+ const activateSavedChoice=(builds:CharacterBuildStateV2):CharacterBuildStateV2=>
+  ctx.inheritedCombatGear!==undefined&&ctx.allowedSlots.length===1&&ctx.allowedSlots[0]===0&&slot===0
+   ?{...builds,selectedSlot:0}:builds;
  if(request.action==='create'){
   // Public creation must never overwrite an occupied slot or its passive tree.
   if(state.builds.presets[slot]!==null||trees[slot]!==null)fail('slot_occupied');
@@ -75,7 +81,7 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   const planned=planBuildMutationV2(state.builds,ctx,{...request,action:'save'});
   if(!planned.ok)return fail('create_validation');
   trees[slot]=[];
-  return Object.freeze({...state,builds:planned.next,trees:frozenTrees(trees)});
+  return Object.freeze({...state,builds:activateSavedChoice(planned.next),trees:frozenTrees(trees)});
  }
  if(request.action==='gear'){
   const preset=state.builds.presets[slot];if(!preset)return fail('empty_slot');
@@ -90,7 +96,7 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   const selected=parseLoadoutSkillsV2(request.selected);if(!selected)return fail('skills_invalid');
   const planned=planBuildMutationV2(state.builds,ctx,{action:'save',slot,expectedRevision:request.expectedRevision,name:preset.name,selected:{...selected,equipment:{...preset.selected.equipment}}});
   if(!planned.ok)return fail('skills_validation');
-  return Object.freeze({...state,builds:planned.next});
+  return Object.freeze({...state,builds:activateSavedChoice(planned.next)});
  }
  if(request.action==='extras'){
   if(!state.builds.presets[slot])fail('empty_slot');
@@ -113,7 +119,7 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   const selected=[...existing,...request.nodeIds];
   try{compileSelected(state.policyVersion,state.classId,ctx.verified.level,selected);}catch(e){if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');throw e;}
   trees[slot]=selected;
-  return Object.freeze({...state,builds:{...state.builds,revision:state.builds.revision+1},trees:frozenTrees(trees)});
+  return Object.freeze({...state,builds:activateSavedChoice({...state.builds,revision:state.builds.revision+1}),trees:frozenTrees(trees)});
  }
  if(request.action==='tree'){
   const existing=trees[slot];
@@ -135,7 +141,7 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
    throw e;
   }
   trees[slot]=selected;
-  return Object.freeze({...state,builds:{...state.builds,revision:state.builds.revision+1},trees:frozenTrees(trees)});
+  return Object.freeze({...state,builds:activateSavedChoice({...state.builds,revision:state.builds.revision+1}),trees:frozenTrees(trees)});
  }
  const planned=planBuildMutationV2(state.builds,ctx,request);
  if(!planned.ok)fail(planned.issues.map(i=>i.code).join(','));

@@ -35,7 +35,7 @@ export interface ChoiceLoadoutSqlDepsV2{
  resolveContext:(tx:CombatV2RewardSqlTransaction,scope:ChoiceLoadoutScopeV2,game:LockedChoiceGameV2)=>Promise<{context:ChoiceLoadoutContextV2;activityVerified:true}>;
  /** Explicit server-owned initialization only; must check previous build/tree
   * records and require approved migration disposition. No implicit empty seed. */
- resolveInitial:(tx:CombatV2RewardSqlTransaction,ctx:ChoiceLoadoutContextV2,game:LockedChoiceGameV2)=>Promise<ChoiceLoadoutStateV2>;
+ resolveInitial:(tx:CombatV2RewardSqlTransaction,ctx:ChoiceLoadoutContextV2,game:LockedChoiceGameV2,requestedAction?:ChoiceLoadoutMutationV2['action'])=>Promise<ChoiceLoadoutStateV2>;
 }
 /** Candidate encounter issuer binding. The actual issuer must write and
  * read back its immutable snapshot on the SAME SQL transaction. */
@@ -78,7 +78,7 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
    const saved=await tx.query<Row>('select account_id::text,revision::text,state from private.combat_v2_choice_loadouts_review_v1 where character_id=$1::uuid for update',[characterId]);
    if(saved.rows.length>1)fail('duplicate');
    const stored=saved.rows[0];
-   const state=stored?stored.state:await deps.resolveInitial(tx,ctx,structuredClone(game.rows[0]));
+   const state=stored?stored.state:await deps.resolveInitial(tx,ctx,structuredClone(game.rows[0]),mutation?.request.action);
    assertChoiceLoadoutStateV2(state,ctx);
    if(mutation?.policyVersion!==undefined&&mutation.policyVersion!==state.policyVersion)fail('policy_version');
    if(stored&&(stored.account_id!==accountId||revision(stored.revision)!==state.builds.revision))fail('corrupt_state');

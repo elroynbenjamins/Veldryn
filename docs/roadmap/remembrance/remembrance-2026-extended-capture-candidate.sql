@@ -11,7 +11,8 @@ end$$;
 create table private.remembrance_2026_extended_meta(
  singleton boolean primary key default true check(singleton),
  installed_at timestamptz not null default clock_timestamp(),
- receipt_tracked_since timestamptz,
+ duration_tracked_since timestamptz,
+ crafting_tracked_since timestamptz,
  backfilled_at timestamptz
 );
 create table private.remembrance_2026_extended_receipts(
@@ -66,12 +67,12 @@ $$;
 create function private.remembrance_extended_progress_2026(p_state jsonb)
 returns jsonb language sql immutable set search_path='' as $$
  with slots as (
-  select p_state s union all select value from jsonb_array_elements(
-   case when jsonb_typeof(p_state->'otherCharacters')='array' then p_state->'otherCharacters' else '[]'::jsonb end)
+  select p_state s,0::bigint ord union all select value,ordinality from jsonb_array_elements(
+   case when jsonb_typeof(p_state->'otherCharacters')='array' then p_state->'otherCharacters' else '[]'::jsonb end) with ordinality
  ), chars as (
   select distinct on (s#>>'{character,id}') s from slots
    where jsonb_typeof(s->'character')='object' and nullif(s#>>'{character,id}','') is not null
-   order by s#>>'{character,id}'
+   order by s#>>'{character,id}',ord
  ), pets as (
   select value #>> '{}' id from jsonb_array_elements(
    case when jsonb_typeof(p_state#>'{account,unlockedCosmeticPetIds}')='array' then p_state#>'{account,unlockedCosmeticPetIds}' else '[]'::jsonb end) where jsonb_typeof(value)='string'
@@ -88,12 +89,12 @@ returns jsonb language sql immutable set search_path='' as $$
    case when jsonb_typeof(s->'unlockedMonsterIds')='array' then s->'unlockedMonsterIds' else '[]'::jsonb end) v where jsonb_typeof(v.value)='string'
  )
  select jsonb_strip_nulls(jsonb_build_object(
-   'charactersOwned',(select count(*) from chars),
+   'charactersOwned',case when jsonb_typeof(p_state->'otherCharacters')='array' and jsonb_typeof(p_state->'account')='object' then (select count(*) from chars) end,
    'highestCombatLevel',(select max(case when s#>>'{character,level}' ~ '^[0-9]{1,4}$' then (s#>>'{character,level}')::int end) from chars),
-   'petsOwned',(select count(*) from pets where id<>''),
-   'companionsOwned',(select count(*) from companions where id<>''),
-   'uniqueBossesDefeated',(select count(*) from bosses where id<>''),
-   'uniqueMonstersUnlocked',(select count(*) from monsters where id<>'')));
+   'petsOwned',case when exists(select 1 from chars) and not exists(select 1 from chars where jsonb_typeof(s#>'{character,ownedPetIds}') is distinct from 'array') then (select count(*) from pets where id<>'') end,
+   'companionsOwned',case when jsonb_typeof(p_state#>'{account,unlockedCombatCompanionIds}')='array' then (select count(*) from companions where id<>'') end,
+   'uniqueBossesDefeated',case when exists(select 1 from chars) and not exists(select 1 from chars where jsonb_typeof(s->'defeatedBossIds') is distinct from 'array') then (select count(*) from bosses where id<>'') end,
+   'uniqueMonstersUnlocked',case when exists(select 1 from chars) and not exists(select 1 from chars where jsonb_typeof(s->'unlockedMonsterIds') is distinct from 'array') then (select count(*) from monsters where id<>'') end));
 $$;
 create function private.remembrance_extended_receipt_trigger_2026()
 returns trigger language plpgsql security definer set search_path='' as $$
@@ -124,7 +125,7 @@ begin
  insert into private.remembrance_2026_extended_progress as p
  values(new.account_id,new.revision,observed,private.remembrance_extended_progress_2026(new.state))
  on conflict(account_id) do update set revision=excluded.revision,observed_at=excluded.observed_at,metrics=excluded.metrics
- where excluded.revision>=p.revision and excluded.observed_at>=p.observed_at;
+ where excluded.observed_at>=p.observed_at;
  return new;
 exception when others then
  begin
@@ -137,7 +138,7 @@ exception when others then
 end$$;
 create function private.backfill_remembrance_extended_2026()
 returns bigint language plpgsql security definer set search_path='' as $$
-declare n bigint;started timestamptz:=clock_timestamp(); earliest timestamptz;
+declare n bigint;started timestamptz:=clock_timestamp(); earliest_duration timestamptz; earliest_crafting timestamptz;
 begin
  if started>=timestamptz '2026-12-31 00:00+00' then raise exception 'chronicle_backfill_after_cutoff';end if;
  perform 1 from private.remembrance_2026_extended_meta where singleton for update;
@@ -151,14 +152,14 @@ begin
   select account_id,idempotency_key,created_at,durations_ms,crafting_actions from retained
   where durations_ms<>'{}'::jsonb or crafting_actions>0 on conflict do nothing returning 1
  )
- select (select count(*) from added),(select min(created_at) from retained where durations_ms<>'{}'::jsonb or crafting_actions>0) into n,earliest;
+ select (select count(*) from added),(select min(created_at) from retained where durations_ms<>'{}'::jsonb),(select min(created_at) from retained where crafting_actions>0) into n,earliest_duration,earliest_crafting;
  insert into private.remembrance_2026_extended_progress as p
- select s.account_id,s.revision,started,private.remembrance_extended_progress_2026(s.state)
+ select s.account_id,s.revision,s.updated_at,private.remembrance_extended_progress_2026(s.state)
  from public.online_game_states s where s.updated_at<=started and private.remembrance_eligible_receipt_account_2026(s.account_id)
  on conflict(account_id) do update set revision=excluded.revision,observed_at=excluded.observed_at,metrics=excluded.metrics
- where excluded.revision>=p.revision and excluded.observed_at>=p.observed_at;
+ where excluded.observed_at>p.observed_at and excluded.revision>=p.revision;
  if clock_timestamp()>=timestamptz '2026-12-31 00:00+00' then raise exception 'chronicle_backfill_after_cutoff';end if;
- update private.remembrance_2026_extended_meta set receipt_tracked_since=least(coalesce(receipt_tracked_since,installed_at),coalesce(earliest,installed_at)),backfilled_at=clock_timestamp() where singleton;
+ update private.remembrance_2026_extended_meta set duration_tracked_since=least(coalesce(duration_tracked_since,installed_at),coalesce(earliest_duration,installed_at)),crafting_tracked_since=least(coalesce(crafting_tracked_since,installed_at),coalesce(earliest_crafting,installed_at)),backfilled_at=clock_timestamp() where singleton;
  return n;
 end$$;
 revoke all on function private.remembrance_extended_extract_2026(jsonb,timestamptz),private.remembrance_extended_progress_2026(jsonb),private.remembrance_extended_receipt_trigger_2026(),private.remembrance_extended_state_trigger_2026(),private.backfill_remembrance_extended_2026() from public,anon,authenticated,service_role;

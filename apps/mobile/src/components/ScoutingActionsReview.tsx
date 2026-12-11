@@ -56,7 +56,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const [page,setPage]=useState<'zones'|'detail'|'journal'>('zones');
  const [chapterId,setChapterId]=useState(()=>storyRecovery.status==='choose_route'?'ASTERFALL_HEARTLANDS':WORLD_CHAPTER_GROUPS.find(g=>g.regionIds.includes(currentRegionId(state))&&SCOUT_ROUTES.some(r=>r.released&&g.regionIds.includes(r.zoneId)))?.id??'ASTERFALL_HEARTLANDS');
  const [selected,setSelected]=useState<string>(),[teamOverride,setTeamOverride]=useState<string[]>(),[selectedMission,setSelectedMission]=useState<string>();
- const [showTeam,setShowTeam]=useState(false),[showSetup,setShowSetup]=useState(false),[trainingKind,setTrainingKind]=useState<'route'|'practice'|'survey'|'mission'>('route');
+ const [showTeam,setShowTeam]=useState(false),[showSetup,setShowSetup]=useState(false),[showAdvanced,setShowAdvanced]=useState(false),[trainingKind,setTrainingKind]=useState<'route'|'practice'|'survey'|'mission'>('route');
  const active=useRef(false),flight=useRef(false),deadlineChecked=useRef(new Set<string>());
  useEffect(()=>{
   active.current=true;
@@ -116,7 +116,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
   const status=locked?(scout.explorationLevel<r.requiredExplorationLevel?nav('level')+' '+r.requiredExplorationLevel:nav('prerequisite')+(prerequisite?' · '+prerequisite.name:'')):mapped?copy.mapped:nav('available');
   return {mapped,locked,status};
  };
- const openRoute=(id:string)=>{setSelected(id);setPage('detail');setTrainingKind(storySuggestion?.routeId===id?storySuggestion.kind:'route');setShowSetup(storySuggestion?.routeId===id);setSelectedMission(undefined);setTeamOverride(undefined);setShowTeam(false);};
+ const openRoute=(id:string)=>{setSelected(id);setPage('detail');setTrainingKind(storySuggestion?.routeId===id?storySuggestion.kind:'route');setShowSetup(storySuggestion?.routeId===id);setSelectedMission(undefined);setTeamOverride(undefined);setShowTeam(false);setShowAdvanced(false);};
  const zoneName=(id:string)=>WORLD_ZONES.find(z=>z.id===id)?.name??id;
  const routeFor=(id?:string|null)=>id?routes.find(r=>r.id===id||r.legacyId===id):undefined;
  const collectionZones=[...new Set(routes.map(r=>r.zoneId))];
@@ -151,6 +151,9 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const zoneMissions=eligibleMissions.filter(m=>m.routeId===route?.id);
  // Short training is a fallback even when a catalogue mission is unlocked but its team is not.
  const showPractice=canPractice;
+ const advancedCollapsed=zoneMissions.length>0&&!showAdvanced;
+ const rare=route?SCOUTING_ELITES.find(e=>e.routeId===route.legacyId&&!snapshot.eliteDiscoveries?.some(d=>d.eliteId===e.id)):undefined;
+ const rareHint=rare?(snapshot.account.level>=rare.explorationLevel?adventure('rareFinds'):adventure('rareLevel')+' '+rare.explorationLevel):undefined;
  const estimate=route&&validTeam&&selectedTeam.length&&selectedTeam.every(id=>!!owned[id])?adventureDurationLabel(adventureDurationMs(mode==='route'?route.seconds*1000:minutes*60000,route.zoneId,selectedTeam,owned,snapshot.account.level)):undefined;
  const selectAdventure=(kind:typeof trainingKind,missionId?:string)=>{setTrainingKind(kind);setSelectedMission(missionId);setTeamOverride(undefined);setShowSetup(true);setShowTeam(false);};
  const activityCard=(key:string,label:string,detail:string,action:()=>void,blocked=false)=><Pressable key={key} accessibilityRole="button" accessibilityState={{disabled:busy||blocked}} disabled={busy||blocked} onPress={action} style={[s.routeOption,{backgroundColor:C.panel,borderColor:C.line},(busy||blocked)&&s.disabled]}><View style={s.routeOptionText}><Text style={[s.heading,{color:C.text}]}>{label}</Text><Text style={[s.body,{color:C.muted}]}>{detail}</Text></View><Text style={{color:C.info}}>›</Text></Pressable>;
@@ -209,12 +212,11 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
    <Pressable accessibilityRole="button" onPress={()=>setPage('journal')} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}><LineworkIcon name="journal" size={22} tint={C.info}/><View style={s.selectorText}><Text style={[s.heading,{color:C.text}]}>{nav('journal')}</Text><Text style={[s.body,{color:C.muted}]}>{mappedCount}/{routes.length} · {copy.mapped}</Text></View><Text style={{color:C.info,fontSize:20}}>›</Text></Pressable>
   </View>:null}
   {visibleTab==='Explore'&&page==='detail'&&route?<View style={s.root}>
-   <Pressable accessibilityRole="button" disabled={busy} onPress={()=>setPage('zones')} style={s.back}><Text style={{color:C.info}}>‹ {nav('zones')}</Text></Pressable>
+   <Pressable accessibilityRole="button" disabled={busy} onPress={()=>showSetup?setShowSetup(false):setPage('zones')} style={s.back}><Text style={{color:C.info}}>‹ {showSetup?adventure('back'):nav('zones')}</Text></Pressable>
    <View style={[s.routeHero,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
-    <View style={[s.panorama,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={route.zoneId}/></View>
+    {!showSetup?<View style={[s.panorama,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={route.zoneId}/></View>:null}
     <Text accessibilityRole="header" style={[s.routeTitle,{color:C.text}]}>{zoneName(route.zoneId)}</Text>
-    <Text style={[s.body,{color:C.muted}]}>{WORLD_ZONES.find(z=>z.id===route.zoneId)?.subtitle}</Text><Text style={[s.heading,{color:C.text}]}>{route.name}</Text>
-    <Text style={[s.body,{color:routeState(route).mapped?C.good:C.muted}]}>{routeState(route).status}</Text>
+    {!showSetup?<><Text style={[s.body,{color:C.muted}]}>{WORLD_ZONES.find(z=>z.id===route.zoneId)?.subtitle}</Text><Text style={[s.heading,{color:C.text}]}>{route.name}</Text><Text style={[s.body,{color:routeState(route).mapped?C.good:C.muted}]}>{routeState(route).status}</Text></>:null}
     {showSetup&&mode==='route'&&canDiscover?<View style={s.routeMetrics}><Text style={[s.routeMetric,{color:C.text}]}>{adventure('estimatedTime')}: {estimate??baseDuration(route.seconds)}</Text><Text style={[s.routeMetric,{color:C.accent}]}>+{route.xp.toLocaleString(language)} XP</Text></View>:null}
    </View>
    {!showSetup?<View style={s.root}>
@@ -222,15 +224,16 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
     {canDiscover?activityCard('route',adventure('discover'),baseDuration(route.seconds)+' · +'+route.xp.toLocaleString(language)+' XP',()=>selectAdventure('route'),trainingBusy):null}
     {zoneMissions.map(m=>activityCard(m.missionId,m.name,m.durationMs/3600000+'h · '+(m.special?adventure('landmark')+' · '+adventure('materials'):adventure('essence')+' · '+adventure('companionXp')),()=>selectAdventure('mission',m.missionId)))}
     {!canDiscover&&!canSurvey&&!showPractice&&!zoneMissions.length?<Text style={[s.body,{color:C.muted}]}>{adventure('noAdventures')} · {routeState(route).status}</Text>:null}
-    {canSurvey?activityCard('survey',adventure('survey'),'8h · +'+scoutingRepeatXp(route.legacyId,480,'survey').toLocaleString(language)+' XP',()=>selectAdventure('survey'),trainingBusy):null}
-    {trainingBusy?<Text style={[s.body,{color:C.warning}]}>{adventure('trainingBusy')}</Text>:null}
-    {showPractice?activityCard('practice',adventure('train'),'5m · +'+scoutingRepeatXp(route.legacyId,5,'practice').toLocaleString(language)+' XP',()=>selectAdventure('practice'),trainingBusy):null}
+    {zoneMissions.length>0&&(canSurvey||showPractice)?<Pressable accessibilityRole="button" accessibilityState={{expanded:showAdvanced,disabled:busy}} disabled={busy} onPress={()=>setShowAdvanced(v=>!v)} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}><Text style={[s.heading,{flex:1,color:C.info}]}>{adventure('more')}</Text><Text style={{color:C.info}}>{showAdvanced?'⌃':'⌄'}</Text></Pressable>:null}
+    {!advancedCollapsed?<>{canSurvey?activityCard('survey',adventure('survey'),'8h · +'+scoutingRepeatXp(route.legacyId,480,'survey').toLocaleString(language)+' XP'+(rareHint?' · '+rareHint:''),()=>selectAdventure('survey'),trainingBusy):null}
+    {showPractice?activityCard('practice',adventure('train'),'5m · +'+scoutingRepeatXp(route.legacyId,5,'practice').toLocaleString(language)+' XP',()=>selectAdventure('practice'),trainingBusy):null}</>:null}
+    {trainingBusy&&(canDiscover||!advancedCollapsed&&(canSurvey||showPractice))?<Text style={[s.body,{color:C.warning}]}>{adventure('trainingBusy')}</Text>:null}
    </View>:null}
-   {showSetup?<Pressable accessibilityRole="button" disabled={busy} onPress={()=>setShowSetup(false)} style={s.back}><Text style={{color:C.info}}>‹ {adventure('back')}</Text></Pressable>:null}
    {showSetup&&!setupAvailable?<Text style={[s.body,{color:C.warning}]}>{copy.unavailable}</Text>:null}
    {showSetup&&setupAvailable&&mode==='mission'&&canMission?<ScoutingCampActionsReview key={route.id+':'+selectedMission} routeId={route.id} missionId={selectedMission} embedded onReleaseCompanion={equippedHere&&onCommand?()=>void releaseCompanion():undefined} state={state} snapshot={snapshot} available={available} trainingBusy={trainingBusy} busy={busy} onSend={command=>void run({kind:'dispatch',command})}/>:null}
    {showSetup&&setupAvailable&&mode!=='mission'?<View style={s.root}>
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{mode==='route'?adventure('discover'):mode==='practice'?adventure('train'):adventure('survey')}</Text>
+   {mode==='survey'&&rareHint?<Text style={[s.body,{color:C.muted}]}>{rareHint}</Text>:null}
    {trainingBusy?<Text style={[s.body,{color:C.muted}]}>{copy.waiting}</Text>:null}
    <View style={[s.selectorGroup,{borderColor:C.line,backgroundColor:C.panel}]}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:showTeam,disabled:busy}} disabled={busy} onPress={()=>setShowTeam(v=>!v)} style={s.selector}>

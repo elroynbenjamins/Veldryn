@@ -17,10 +17,10 @@ const Decorative=({children}:{children:ReactNode})=><View pointerEvents="none" a
 const ParadoxAmbient=memo(function ParadoxAmbient({clock,k,source}:{clock:Animated.Value;k:number;source:ImageSourcePropType}){
  const tracks=useMemo(()=>doubleProfilePaths(PARADOX_AMBIENT_PATHS).map((p,i)=>{
   const inputRange=p.map((_,j)=>j/(p.length-1));
-  const illumination=paradoxAmbientEnergy(i%3);
-  return {x:clock.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:clock.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:clock.interpolate({inputRange:illumination.phase,outputRange:illumination.opacity})};
+  const illumination=paradoxAmbientEnergy(i);
+  return {size:i>=3?6:8,x:clock.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:clock.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:clock.interpolate({inputRange:illumination.phase,outputRange:illumination.opacity})};
  }),[clock,k]);
- return <Decorative>{tracks.map((t,i)=><Animated.Image key={i} source={source} fadeDuration={0} resizeMode="contain" style={[pos(k,-4,-4,8,8),{opacity:t.opacity,transform:[{translateX:t.x},{translateY:t.y}]}]}/>)}</Decorative>;
+ return <Decorative>{tracks.map((t,i)=><Animated.Image key={i} source={source} fadeDuration={0} resizeMode="contain" style={[pos(k,-t.size/2,-t.size/2,t.size,t.size),{opacity:t.opacity,transform:[{translateX:t.x},{translateY:t.y}]}]}/>)}</Decorative>;
 });
 /** Pet-independent native showcase with one shared loop. */
 export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,alternatePetSource,petAccessibilityLabel,portrait,identity,combatPower,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){

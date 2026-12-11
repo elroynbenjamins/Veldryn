@@ -226,3 +226,9 @@ const nativeCacheClaim=claimResonanceCacheV1(nativeCacheReady,'effect2_bulwark',
 ok(gemStorageQuantity(nativeCacheClaim,'raw_gem:effect2_bulwark:g3')===gemStorageQuantity(nativeCacheReady,'raw_gem:effect2_bulwark:g3')+1,'Native cache pays the exact stored choice');
 ok(gemStorageQuantity(nativeCacheClaim,'raw_gem:effect_bulwark:g3')===gemStorageQuantity(nativeCacheReady,'raw_gem:effect_bulwark:g3'),'Native cache never converts old holdings');
 let nativeReplayBlocked=false;try{claimResonanceCacheV1(nativeCacheClaim,'effect2_mercy',cacheNow)}catch{nativeReplayBlocked=true}ok(nativeReplayBlocked,'Native cache remains single-claim');
+
+// Retire obsolete socket sigils, without touching unrelated crafting items.
+ok(nativeGemRewardItemIdV2('SWIFT_SIGIL')==='raw_gem:effect2_cadence:g1','Swift Sigil keeps historical Flow/Cadence effect lineage');
+ok(nativeGemRewardItemIdV2('BOSSBANE_SIGIL')==='raw_gem:effect2_predator:g1','Bossbane maps to Predator');
+ok(nativeGemRewardItemIdV2('BULWARK_SIGIL')==='raw_gem:effect2_bulwark:g1','Bulwark maps to Bulwark');
+ok(nativeGemRewardItemIdV2('REGENT_SIGIL')==='REGENT_SIGIL','Unrelated Regent Sigil remains a material');

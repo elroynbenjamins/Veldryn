@@ -40,7 +40,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  }),[]);
  const {fontScale}=useWindowDimensions();
  const [contentWidth,setContentWidth]=useState(0);
- const singleColumn=contentWidth>0&&(contentWidth<250||contentWidth/Math.max(1,fontScale)<230);
+ const singleColumn=contentWidth>0&&(contentWidth<250||contentWidth/Math.max(1,fontScale,state.settings.textScale??1)<230);
  const columnCount=singleColumn?1:2;
  const [loadAttempt,setLoadAttempt]=useState(0);
  const [ready,setReady]=useState(false),[pending,setPending]=useState<PendingScoutAction>(),[busy,setBusy]=useState(false),[error,setError]=useState(false);
@@ -130,7 +130,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  const mode=modes.includes(trainingKind)?trainingKind:modes[0]??'route';
  const modeLabel=(k:typeof mode)=>k==='route'?copy.dispatch:k==='practice'?copy.practice:k==='survey'?copy.survey:nav('missions');
  const durationLabel=(m:number)=>m<60?m+'m':m/60+'h';
- const teamLabel=selectedTeam.map(id=>companionServerDefinition(id)?.name??id).join(' · ')||copy.none;
+ const teamLabel=selectedTeam.map(id=>companionServerDefinition(id)?.name??id).join(' · ')||(available.length?copy.team:copy.none);
  const remaining=(endsAt:string)=>{const end=Date.parse(endsAt);if(!Number.isFinite(end)||!Number.isFinite(nowMs))return '—';const seconds=Math.max(0,Math.ceil((end-nowMs)/1000));return seconds>=3600?Math.floor(seconds/3600)+'h '+Math.floor(seconds%3600/60)+'m':Math.floor(seconds/60)+'m '+seconds%60+'s';};
  return <View style={s.root} onLayout={e=>{const width=e.nativeEvent.layout.width;setContentWidth(old=>Math.abs(old-width)>1?width:old);}}>
   <View accessibilityRole="tablist" style={[s.tabRow,{borderBottomColor:C.line}]}>{(['Explore','Assignments'] as const).filter(t=>!recruitmentRequired||t==='Assignments').map(t=><Pressable key={t} accessibilityRole="tab" accessibilityState={{selected:t===visibleTab,disabled:busy}} disabled={busy} onPress={()=>{setTab(t);if(t==='Explore')setPage('zones');}} style={[s.tabButton,{borderBottomColor:t===visibleTab?C.info:C.line},busy&&s.disabled]}><View style={s.tabLabel}>{!singleColumn&&fontScale<1.3?<LineworkIcon name={t==='Explore'?'expedition':'journal'} size={18} tint={t===visibleTab?C.info:C.muted}/>:null}<Text style={{fontSize:13,flexShrink:1,textAlign:'center',fontWeight:t===visibleTab?'800':'600',color:t===visibleTab?C.info:C.muted}}>{nav(t==='Explore'?'explore':'assignments')+(t==='Assignments'&&running.length?' ('+running.length+')':'')}</Text></View></Pressable>)}</View>

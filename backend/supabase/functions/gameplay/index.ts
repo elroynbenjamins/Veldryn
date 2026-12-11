@@ -477,7 +477,7 @@ function isRetiredStandardOffhandId(id2) {
 // ../apps/mobile/src/core/equipment-class-compatibility.ts
 function equipmentClassCompatible(item, classId) {
   if (item.classRestriction && item.classRestriction !== classId) return false;
-  return item.classRestrictions == null || classId !== void 0 && item.classRestrictions.some((allowed3) => allowed3 === classId);
+  return item.classRestrictions == null || classId !== void 0 && item.classRestrictions.some((allowed4) => allowed4 === classId);
 }
 
 // ../apps/mobile/src/core/account-exploration-progress.ts
@@ -44046,9 +44046,9 @@ var catalogueWeaponHands = new Map([
 function workshopProfileV2(piece) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return shared.profile;
-  const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = catalogueProfiles.get(piece.id);
-  if (known3 && allowed3.includes(known3)) return known3;
-  return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed3.includes(p)) ?? allowed3[0];
+  const allowed4 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = catalogueProfiles.get(piece.id);
+  if (known3 && allowed4.includes(known3)) return known3;
+  return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed4.includes(p)) ?? allowed4[0];
 }
 function workshopStatsV2(piece, quality) {
   const shared = sharedOffhandCandidateById(piece.id);
@@ -44725,9 +44725,6 @@ function assertCompactRuntimeSupportV2(profile, lane) {
   if (profile.capstoneId) unsupported("capstone:" + profile.capstoneId);
   if (Object.values(profile.passiveRanks ?? {}).some((rank) => rank > 0)) unsupported("reactive_or_conditional_passive");
   if ([...profile.direct, ...profile.support ?? []].some((skill2) => (skill2.castTimeMs ?? 0) > 0)) unsupported("cast_time");
-  if (profile.direct.some((skill2) => skill2.damage.some((effect2) => effect2.executeBelowHpPct !== void 0 || effect2.executeBonus !== void 0))) {
-    if (lane === "story") unsupported("execute");
-  }
   if (lane === "hunt") {
     if (profile.direct.some((skill2) => skill2.interrupt || skill2.taunt)) unsupported("interrupt_or_taunt");
     if (profile.direct.length && profile.support?.length && [...profile.direct, ...profile.support].some((skill2) => skill2.resourceSpend)) unsupported("split_resource");
@@ -44738,9 +44735,9 @@ function assertCompactRuntimeSupportV2(profile, lane) {
 function compactReadySkillV2(profile, readyAt, nowMs, targetCasting = false) {
   return [...profile.direct].sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id)).find((s) => (!s.interruptOnly || targetCasting) && nowMs + 1e-6 >= (readyAt.get(s.id) ?? 0));
 }
-function compactStrikeScaleV2(skill2, channels2, abilityPower) {
+function compactStrikeScaleV2(skill2, channels2, abilityPower, targetHpFraction = 1) {
   if (!skill2) return treeDamageMultiplierV2(channels2, "physical");
-  return skill2.damage.reduce((sum, e) => sum + e.coeff / 0.7 * treeDamageMultiplierV2(channels2, e.channel), 0) * Math.max(1, Math.min(1.5, 1 + abilityPower));
+  return skill2.damage.reduce((sum, e) => sum + e.coeff / 0.7 * treeDamageMultiplierV2(channels2, e.channel) * (e.executeBelowHpPct !== void 0 && targetHpFraction < e.executeBelowHpPct ? 1 + (e.executeBonus ?? 0) : 1), 0) * Math.max(1, Math.min(1.5, 1 + abilityPower));
 }
 function compactSupportCooldownsV2(profile, raw2, atMs) {
   const out = {};
@@ -44839,7 +44836,7 @@ function compactAbsorbShieldsV2(state, incoming, maxHp) {
 function compactStoreSupportV2(state, response, maxHp) {
   let storedShield = 0;
   if (response.remainingShield > 0) {
-    const room = Math.max(0, maxHp * 0.35 - state.shields.reduce((n, s) => n + s.remaining, 0)), amount = Math.min(room, response.remainingShield);
+    const room2 = Math.max(0, maxHp * 0.35 - state.shields.reduce((n, s) => n + s.remaining, 0)), amount = Math.min(room2, response.remainingShield);
     const old = state.shields.find((s) => s.id === response.skill.id);
     if (amount > 0) {
       storedShield = amount;
@@ -45364,11 +45361,10 @@ function regionalHuntPlan(options) {
     const beforeResource = resource?.stacks;
     const spent = compactSpendResourceV2(resource, skill2?.resourceSpend);
     if (spent.spent) compactTriggerSkillProcV2(resource, "spend", atSeconds * 1e3);
-    const scale = options.compactSkills ? compactStrikeScaleV2(skill2, options.treeDamage, options.abilityPower ?? 0) : 1;
-    const execute = skill2?.damage.reduce((best, e) => e.executeBelowHpPct !== void 0 && e.executeBonus !== void 0 && enemyHp / options.monsterHp < e.executeBelowHpPct ? Math.max(best, 1 + e.executeBonus) : best, 1) ?? 1;
+    const scale = options.compactSkills ? compactStrikeScaleV2(skill2, options.treeDamage, options.abilityPower ?? 0, enemyHp / monsterHp) : 1;
     const pendingDamage = resource && landed ? compactConsumePendingSkillBonusV2(resource, "damage") : 1;
     const pendingCrit = resource && critical ? compactConsumePendingSkillBonusV2(resource, "crit") : 1;
-    const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp4(options.critMultiplier * pendingCrit, 1, 3) : 1) * scale * spent.scale * pendingDamage * execute * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing")))) : 0;
+    const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp4(options.critMultiplier * pendingCrit, 1, 3) : 1) * scale * spent.scale * pendingDamage * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing")))) : 0;
     if (skill2 && skill2.modifiers?.length) {
       compactApplyModifiersV2(modifiers, skill2, atSeconds * 1e3, landed);
       casts.push({ skill: skill2, atMs: atSeconds * 1e3, landed });
@@ -45882,8 +45878,8 @@ function eventPrestigeSupplyOffers(definition) {
 function eventDailyFestivalBlessing(definition, eventDay) {
   const sources = ["gathering", "combat", "crafting", "boss"];
   const source = sources[Math.max(0, eventDay - 1) % sources.length];
-  const labels2 = { gathering: "Skilling", combat: "Combat", crafting: "Crafting", boss: "Bosses" };
-  return { day: Math.max(1, eventDay), source, name: `${labels2[source]} Festival Blessing`, description: `+10% ${definition.name} currency from ${labels2[source].toLowerCase()}.`, bonusBps: 1e3 };
+  const labels3 = { gathering: "Skilling", combat: "Combat", crafting: "Crafting", boss: "Bosses" };
+  return { day: Math.max(1, eventDay), source, name: `${labels3[source]} Festival Blessing`, description: `+10% ${definition.name} currency from ${labels3[source].toLowerCase()}.`, bonusBps: 1e3 };
 }
 var LIVE_EVENT_CATALOG = [VEILBREAK_EVENT, FROSTFALL_EVENT2];
 function annualEventSeriesId(id2) {
@@ -46464,11 +46460,11 @@ function equipmentStatsForSetPath(classId, path, base) {
   const neutralAttack = (1 - NEUTRAL_ANCHOR) * base.attack + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.attack;
   const neutralDefense2 = (1 - NEUTRAL_ANCHOR) * base.defense + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.defense;
   const neutralHpBudget = (1 - NEUTRAL_ANCHOR) * (base.hp / EQUIPMENT_PATH_HP_PER_POINT) + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.hp;
-  const round4 = (value) => Number(value.toFixed(6));
+  const round7 = (value) => Number(value.toFixed(6));
   return {
-    attack: round4(neutralAttack + sign * budget * shift.attack),
-    defense: round4(neutralDefense2 + sign * budget * shift.defense),
-    hp: round4((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
+    attack: round7(neutralAttack + sign * budget * shift.attack),
+    defense: round7(neutralDefense2 + sign * budget * shift.defense),
+    hp: round7((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
   };
 }
 
@@ -47318,8 +47314,8 @@ function companionRemainingLifetimeXp(def, level, xp = 0) {
   return Math.max(0, remaining - Math.max(0, Math.floor(xp)));
 }
 function requiredAscensionTierForLevel(def, level) {
-  const caps = COMPANION_STAGE_CAPS[def.rarity];
-  for (let tier = 0; tier < 4; tier++) if (level <= caps[tier]) return tier;
+  const caps2 = COMPANION_STAGE_CAPS[def.rarity];
+  for (let tier = 0; tier < 4; tier++) if (level <= caps2[tier]) return tier;
   return 3;
 }
 function nextCompanionAscension(def, progress) {
@@ -48231,8 +48227,8 @@ var CombatRng = class {
 var ACTION_STREAM_RNG_QA_V1 = "action-stream-qa-v1";
 var ACTION_STREAM_RNG_QA_V2 = "action-stream-qa-v2-full-range";
 var ActionStreamRngReview = class {
-  constructor(seed, policy = ACTION_STREAM_RNG_QA_V1) {
-    this.policy = policy;
+  constructor(seed, policy2 = ACTION_STREAM_RNG_QA_V1) {
+    this.policy = policy2;
     this.key = utf8(seed);
   }
   policy;
@@ -48760,8 +48756,8 @@ function gemOnDirectHealV1(now, source, target2, attempted, actual) {
   const result = { mercyBarrier: 0, renewalTotal: 0, renewalDuration: 0, renewalMax: 1 };
   const mercy = gem(source, "effect_mercy");
   if (mercy && attempted > actual) {
-    const cap = target2.definition.stats.maxHp * (mercy.resonance >= 2 ? 0.04 : 0.03), room = Math.max(0, cap - target2.shield);
-    result.mercyBarrier = Math.min(room, (attempted - actual) * mercy.totalValue);
+    const cap = target2.definition.stats.maxHp * (mercy.resonance >= 2 ? 0.04 : 0.03), room2 = Math.max(0, cap - target2.shield);
+    result.mercyBarrier = Math.min(room2, (attempted - actual) * mercy.totalValue);
   }
   const renewal = gem(source, "effect_renewal");
   if (renewal && actual > 0) {
@@ -51195,7 +51191,7 @@ function applyCompanionTrialModifiers(players, enemies, modifierIds) {
   return { players: nextPlayers, enemies: nextEnemies };
 }
 function applyCompanionTrialStageMatchups(players, floor) {
-  const { matchup, pair } = companionTrialStageTeamMatchup(floor, players.map((p) => companionAffinityById(p.id)));
+  const { matchup, pair: pair2 } = companionTrialStageTeamMatchup(floor, players.map((p) => companionAffinityById(p.id)));
   return players.map((player) => {
     const affinity = companionAffinityById(player.id);
     const offense = affinity === matchup.attackAffinity, guard2 = affinity === matchup.guardAffinity;
@@ -51206,8 +51202,8 @@ function applyCompanionTrialStageMatchups(players, floor) {
       maxHp: guard2 ? Math.round(stats4.maxHp * COMPANION_TRIAL_STAGE_GUARD_MULTIPLIER) : stats4.maxHp,
       defense: guard2 ? Number((stats4.defense * COMPANION_TRIAL_STAGE_GUARD_MULTIPLIER).toFixed(4)) : stats4.defense,
       healingPower: guard2 ? Number((stats4.healingPower * COMPANION_TRIAL_STAGE_GUARD_MULTIPLIER).toFixed(4)) : stats4.healingPower,
-      haste: Math.min(0.6, stats4.haste + (pair ? COMPANION_TRIAL_STAGE_PAIR_HASTE_BONUS : 0))
-    }, tags: [...player.tags ?? [], ...offense ? ["trial_matchup:offense"] : [], ...guard2 ? ["trial_matchup:guard"] : [], ...pair ? ["trial_matchup:pair"] : []] };
+      haste: Math.min(0.6, stats4.haste + (pair2 ? COMPANION_TRIAL_STAGE_PAIR_HASTE_BONUS : 0))
+    }, tags: [...player.tags ?? [], ...offense ? ["trial_matchup:offense"] : [], ...guard2 ? ["trial_matchup:guard"] : [], ...pair2 ? ["trial_matchup:pair"] : []] };
   });
 }
 function normalTrialProfiles(theme) {
@@ -51236,7 +51232,7 @@ function trialBossProfile(floor, theme) {
     [{ id: "TRIAL_PHASE_25_RIFT", name: "Rift Unbound", hpPct: 0.7, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.48, tag: "rift_phase" }] }, { id: "TRIAL_PHASE_25_FRENZY", name: "Riftfire Frenzy", hpPct: 0.35, target: "self", effects: [{ kind: "buff", value: 0.12, durationMs: 12e3, tag: "damage_done" }] }],
     [{ id: "TRIAL_PHASE_30_DECREE", name: "Final Decree", hpPct: 0.75, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.52, tag: "regent_phase" }, { kind: "debuff", value: 0.05, durationMs: 9e3, tag: "damage_taken" }] }, { id: "TRIAL_PHASE_30_CROWN", name: "Echo Crown", hpPct: 0.4, target: "self", effects: [{ kind: "buff", value: 0.15, durationMs: 14e3, tag: "damage_done" }, { kind: "buff", value: -0.08, durationMs: 14e3, tag: "damage_taken" }] }]
   ];
-  const profiles = [
+  const profiles2 = [
     [
       { id: "TRIAL_BOSS_5_SHOCKWAVE", name: "Runic Shockwave", cooldownMs: 15e3, castTimeMs: 0, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.66, tag: "runebound_colossus" }], priority: 80, aiCondition: "multiple_enemies" },
       { id: "TRIAL_BOSS_5_BRACE", name: "Stone Brace", cooldownMs: 18e3, castTimeMs: 0, target: "self", effects: [{ kind: "buff", value: -0.1, durationMs: 6e3, tag: "damage_taken" }], priority: 88, aiCondition: "self_below_50" }
@@ -51260,7 +51256,7 @@ function trialBossProfile(floor, theme) {
       { id: "TRIAL_BOSS_30_JUDGMENT", name: "Crown's Judgment", cooldownMs: 16500, castTimeMs: 1600, interruptible: true, target: "current_target", effects: [{ kind: "damage", coeff: 1.15, tag: "regent_judgment" }], priority: 90, aiCondition: "always" }
     ]
   ];
-  return { name: theme.bossName, hp: 1, attack: 1, defense: 1, haste: bossIndex >= 5 ? 0.015 : 0, basicMs: 2200, basicCoeff: 0.82, tags: [`trial_boss_theme:${theme.id}`], abilities: profiles[Math.min(profiles.length - 1, bossIndex - 1)], phases: phaseProfiles[Math.min(phaseProfiles.length - 1, bossIndex - 1)] };
+  return { name: theme.bossName, hp: 1, attack: 1, defense: 1, haste: bossIndex >= 5 ? 0.015 : 0, basicMs: 2200, basicCoeff: 0.82, tags: [`trial_boss_theme:${theme.id}`], abilities: profiles2[Math.min(profiles2.length - 1, bossIndex - 1)], phases: phaseProfiles[Math.min(phaseProfiles.length - 1, bossIndex - 1)] };
 }
 function rawCompanionTrialEncounter(floor) {
   const theme = companionTrialEncounterTheme(floor), boss2 = floor % COMPANION_TRIAL_BOSS_INTERVAL === 0;
@@ -51629,7 +51625,7 @@ function awardCompanionXpServer(input) {
     return { progress: p, companionEssence: input.companionEssence, overflow: normalizeOverflow(input.overflow, input.serverNowMs), convertedEssence: 0, droppedXp: Math.max(0, remaining - (bankedXp - prior)) };
   }
   if (p.level >= rarityMax && remaining > 0) {
-    const overflow = normalizeOverflow(input.overflow, input.serverNowMs), room = Math.max(0, COMPANION_MAX_XP_WEEKLY_ESSENCE_CAP - overflow.essenceConvertedThisWeek), converted = Math.min(room, Math.floor(remaining * COMPANION_MAX_XP_ESSENCE_RATE));
+    const overflow = normalizeOverflow(input.overflow, input.serverNowMs), room2 = Math.max(0, COMPANION_MAX_XP_WEEKLY_ESSENCE_CAP - overflow.essenceConvertedThisWeek), converted = Math.min(room2, Math.floor(remaining * COMPANION_MAX_XP_ESSENCE_RATE));
     return { progress: { ...p, xp: 0 }, companionEssence: input.companionEssence + converted, overflow: { ...overflow, essenceConvertedThisWeek: overflow.essenceConvertedThisWeek + converted }, convertedEssence: converted, droppedXp: remaining };
   }
   return { progress: p, companionEssence: input.companionEssence, overflow: normalizeOverflow(input.overflow, input.serverNowMs), convertedEssence: 0, droppedXp: 0 };
@@ -53261,17 +53257,17 @@ var CORE_PET_COLLECTIBLES = [
   pet("PET_042", "Heartfire Salamander", "Ashlands", "materialPreservation", "Epic", "Epic discovery while cutting Heartfire Cinderwood")
 ];
 var CORE_PET_IDS = new Set(CORE_PET_COLLECTIBLES.map((row) => row.id));
-function validateCorePetCatalog(catalog2 = CORE_PET_COLLECTIBLES) {
+function validateCorePetCatalog(catalog3 = CORE_PET_COLLECTIBLES) {
   const expected = Array.from({ length: 42 }, (_, index) => `PET_${String(index + 1).padStart(3, "0")}`).sort();
-  const actual = catalog2.map((row) => row.id).sort();
+  const actual = catalog3.map((row) => row.id).sort();
   if (actual.length !== 42) throw new Error(`Canonical core pet catalog must contain 42 pets, got ${actual.length}.`);
   if (actual.join("|") !== expected.join("|")) throw new Error("Canonical core pet IDs must remain PET_001 through PET_042.");
-  for (const row of catalog2) {
+  for (const row of catalog3) {
     const rarity = row.rarity;
     if (row.kind !== "pet" || row.collectionGroup !== "core" || row.ownedBps !== 50 || row.activeBps !== CORE_PET_ACTIVE_BPS[rarity]) throw new Error(`Invalid core pet ${row.id}.`);
   }
   for (const region of ["Asterfall", "Sunscar", "Frostmarch", "Ashlands"]) {
-    const rows3 = catalog2.filter((row) => row.region === region);
+    const rows3 = catalog3.filter((row) => row.region === region);
     const expectedCounts = region === "Asterfall" ? { Normal: 12, Rare: 3, Epic: 2, Mythic: 1 } : { Normal: 2, Rare: 3, Epic: 2, Mythic: 1 };
     for (const [rarity, count] of Object.entries(expectedCounts)) if (rows3.filter((row) => row.rarity === rarity).length !== count) throw new Error(`${region} must contain ${count} ${rarity} pets.`);
   }
@@ -53371,9 +53367,9 @@ var COLLECTIBLES = [
   ...PROFILE_COLLECTIBLES.filter((row) => row.collectionGroup !== "event")
 ];
 var COLLECTIBLE_TARGET_LABELS = { hp: "Maximum HP", attack: "Attack", defense: "Defense", skillXp: "Skill XP", characterXp: "Combat XP", gold: "Ordinary combat Gold", gatheringYield: "Ordinary gathered materials", dropChance: "Ordinary drop chance", actionSpeed: "Combat & Gathering Speed", cookingSpeed: "Cooking speed", herbalismSpeed: "Herbalism speed", healingEffectiveness: "Healing effectiveness", craftingSpeed: "Crafting speed", dungeonReward: "Dungeon reward quantity", fishingSpeed: "Fishing speed", materialPreservation: "Material preservation", guildContribution: "Guild contribution" };
-function validateCollectibleCatalog(catalog2 = COLLECTIBLES) {
+function validateCollectibleCatalog(catalog3 = COLLECTIBLES) {
   const ids2 = /* @__PURE__ */ new Set();
-  for (const row of catalog2) {
+  for (const row of catalog3) {
     if (!row.id || ids2.has(row.id) || row.ownedBps !== 50 || row.activeBps < 200 || !COLLECTIBLE_TARGET_LABELS[row.target]) throw new Error(`Invalid collectible ${row.id}`);
     if (row.kind === "pet" && !row.collectionGroup) throw new Error(`Pet ${row.id} is missing collectionGroup.`);
     ids2.add(row.id);
@@ -53539,9 +53535,9 @@ function selectCollectible(state, kind, id2) {
   const key = kind === "background" ? "profileBackgroundId" : "profileBorderId";
   return { ...state, character: state.character ? { ...state.character, [key]: id2 } : state.character };
 }
-function collectionBonusBreakdown(state, catalog2 = collectibleCatalogForState(state)) {
+function collectionBonusBreakdown(state, catalog3 = collectibleCatalogForState(state)) {
   const rows3 = /* @__PURE__ */ new Map();
-  for (const row of catalog2) {
+  for (const row of catalog3) {
     const owned = ids(state, row.kind).includes(row.id), active2 = selected(state, row.kind) === row.id;
     if (!owned) continue;
     const bucket = rows3.get(row.target) ?? { owned: /* @__PURE__ */ new Set(), active: /* @__PURE__ */ new Set(), ownedRaw: 0, activeRaw: 0 };
@@ -53906,9 +53902,9 @@ function affinityXpRemainderKey(ownerCharacterId, skillId) {
 function settleAffinitySkillXp(rawXp, remainder = 0, remainingXp = Number.MAX_SAFE_INTEGER) {
   if (!Number.isFinite(rawXp) || rawXp < 0) throw new Error("Invalid profession XP.");
   const carry = Number.isFinite(remainder) && remainder >= 0 && remainder < 1 ? remainder : 0;
-  const room = Number.isFinite(remainingXp) ? Math.max(0, Math.floor(remainingXp)) : Number.MAX_SAFE_INTEGER;
-  const raw2 = rawXp + carry, whole = Math.floor(raw2 + 1e-9), xp = Math.min(whole, room);
-  return { xp, remainder: xp >= room ? 0 : Math.max(0, Math.min(1 - Number.EPSILON, raw2 - whole)) };
+  const room2 = Number.isFinite(remainingXp) ? Math.max(0, Math.floor(remainingXp)) : Number.MAX_SAFE_INTEGER;
+  const raw2 = rawXp + carry, whole = Math.floor(raw2 + 1e-9), xp = Math.min(whole, room2);
+  return { xp, remainder: xp >= room2 ? 0 : Math.max(0, Math.min(1 - Number.EPSILON, raw2 - whole)) };
 }
 
 // ../apps/mobile/src/core/forge-mastery.ts
@@ -57406,9 +57402,9 @@ function representativePlanChain(plan) {
 }
 function preparationChainLabel(plans, finalOutputName) {
   const active2 = plans.filter((plan) => plan.remaining > 0), chains = active2.map(representativePlanChain).filter((chain) => chain.labels.length).sort((a, b) => b.depth - a.depth || b.knownEtaSeconds - a.knownEtaSeconds);
-  const labels2 = [...chains[0]?.labels ?? [], finalOutputName].filter((label, index, array) => index === 0 || label !== array[index - 1]);
+  const labels3 = [...chains[0]?.labels ?? [], finalOutputName].filter((label, index, array) => index === 0 || label !== array[index - 1]);
   const extra = Math.max(0, active2.length - 1), suffix = extra > 0 ? ` (+${extra} other input${extra === 1 ? "" : "s"})` : "";
-  return labels2.join(" \u2192 ") + suffix;
+  return labels3.join(" \u2192 ") + suffix;
 }
 function preparationBottleneck(steps) {
   const blocked3 = steps.find((step2) => step2.state === "locked" || step2.state === "info");
@@ -58731,8 +58727,8 @@ function roundFriendly(value) {
   return Math.max(50, Math.round(value / 50) * 50);
 }
 var WEEKLY_CONTRACT_TARGET_MULTIPLIER = 2;
-function targetFor(candidate, policy) {
-  const minutes = candidate.kind === "hunt" ? policy.huntTargetMinutes : candidate.kind === "regional" ? policy.regionalTargetMinutes : policy.professionTargetMinutes, floor = candidate.kind === "hunt" ? candidate.boss ? 1 : policy.minimumHuntTarget : candidate.kind === "regional" ? policy.minimumRegionalTarget : policy.minimumProfessionTarget;
+function targetFor(candidate, policy2) {
+  const minutes = candidate.kind === "hunt" ? policy2.huntTargetMinutes : candidate.kind === "regional" ? policy2.regionalTargetMinutes : policy2.professionTargetMinutes, floor = candidate.kind === "hunt" ? candidate.boss ? 1 : policy2.minimumHuntTarget : candidate.kind === "regional" ? policy2.minimumRegionalTarget : policy2.minimumProfessionTarget;
   const baseline = Math.max(floor, roundFriendly(candidate.estimatedPerHour * minutes / 60));
   return candidate.kind === "hunt" && candidate.boss ? 1 : baseline * WEEKLY_CONTRACT_TARGET_MULTIPLIER;
 }
@@ -58742,11 +58738,11 @@ function score(accountId, weekKey, c) {
 function select(accountId, weekKey, candidates, kind, slots2) {
   return candidates.filter((c) => c.kind === kind && c.available && c.source.available && Number.isFinite(c.estimatedPerHour) && c.estimatedPerHour > 0).sort((a, b) => score(accountId, weekKey, a) - score(accountId, weekKey, b) || a.id.localeCompare(b.id)).slice(0, Math.max(0, slots2));
 }
-function generateWeeklyOrders(accountId, nowMs, candidates, policy = DEFAULT_WEEKLY_ORDER_POLICY) {
+function generateWeeklyOrders(accountId, nowMs, candidates, policy2 = DEFAULT_WEEKLY_ORDER_POLICY) {
   if (!accountId) throw new Error("account_required");
   const window = weeklyOrderWindow(nowMs);
-  if (!policy.enabled) return { schemaVersion: 41, accountId, revision: 0, ...window, generatedAtMs: nowMs, orders: [], completionClaimed: false };
-  const chosen = [...select(accountId, window.weekKey, candidates, "hunt", policy.huntSlots), ...select(accountId, window.weekKey, candidates, "profession", policy.professionSlots), ...select(accountId, window.weekKey, candidates, "regional", policy.regionalSlots)];
+  if (!policy2.enabled) return { schemaVersion: 41, accountId, revision: 0, ...window, generatedAtMs: nowMs, orders: [], completionClaimed: false };
+  const chosen = [...select(accountId, window.weekKey, candidates, "hunt", policy2.huntSlots), ...select(accountId, window.weekKey, candidates, "profession", policy2.professionSlots), ...select(accountId, window.weekKey, candidates, "regional", policy2.regionalSlots)];
   return { schemaVersion: 41, accountId, revision: 0, ...window, generatedAtMs: nowMs, completionClaimed: false, orders: chosen.map((candidate, slot) => ({
     id: `${window.weekKey}:${candidate.kind}:${candidate.id}`,
     weekKey: window.weekKey,
@@ -58758,9 +58754,9 @@ function generateWeeklyOrders(accountId, nowMs, candidates, policy = DEFAULT_WEE
     regionId: candidate.regionId,
     activityId: candidate.activityId,
     source: { ...candidate.source },
-    target: targetFor(candidate, policy),
+    target: targetFor(candidate, policy2),
     progress: 0,
-    reward: { ...candidate.reward ?? (candidate.kind === "hunt" ? policy.defaultHuntReward : candidate.kind === "regional" ? policy.defaultRegionalReward : policy.defaultProfessionReward) },
+    reward: { ...candidate.reward ?? (candidate.kind === "hunt" ? policy2.defaultHuntReward : candidate.kind === "regional" ? policy2.defaultRegionalReward : policy2.defaultProfessionReward) },
     claimed: false,
     professionKind: candidate.kind === "profession" ? candidate.professionKind : void 0
   })) };
@@ -58786,11 +58782,11 @@ function claimWeeklyOrder(state, orderId) {
   order.claimed = true;
   return { claimKey: `${state.weekKey}:order:${order.id}`, reward: { ...order.reward }, orderId: order.id, weekKey: state.weekKey };
 }
-function claimWeeklyCompletion(state, policy = DEFAULT_WEEKLY_ORDER_POLICY) {
+function claimWeeklyCompletion(state, policy2 = DEFAULT_WEEKLY_ORDER_POLICY) {
   if (!state.orders.length || state.orders.some((o) => o.progress < o.target)) throw new Error("weekly_orders_incomplete");
   if (state.completionClaimed) throw new Error("weekly_completion_already_claimed");
   state.completionClaimed = true;
-  return { claimKey: `${state.weekKey}:completion`, reward: { ...policy.completionReward }, weekKey: state.weekKey };
+  return { claimKey: `${state.weekKey}:completion`, reward: { ...policy2.completionReward }, weekKey: state.weekKey };
 }
 
 // ../apps/mobile/src/core/bestiary-v40.ts
@@ -58851,15 +58847,15 @@ function newCollectionSetState(accountId) {
   if (!accountId) throw new Error("account_required");
   return { schemaVersion: 45, accountId, revision: 0, completedSets: {} };
 }
-function collectionSetViews(state, snapshot2, catalog2 = COLLECTION_SETS_V45) {
-  return catalog2.filter((set) => set.enabled).map((definition) => {
+function collectionSetViews(state, snapshot2, catalog3 = COLLECTION_SETS_V45) {
+  return catalog3.filter((set) => set.enabled).map((definition) => {
     const members = definition.members.map((member) => ({ ...member, key: collectionMemberKey(member), owned: snapshot2.ownedKeys[collectionMemberKey(member)] === true })), owned = members.filter((row) => row.owned).length, total = members.length;
     return { definition, members, owned, total, progress: total ? owned / total : 0, complete: owned === total, completedAtMs: state.completedSets[definition.id] };
   });
 }
-function applyCollectionSetSnapshot(state, snapshot2, nowMs, catalog2 = COLLECTION_SETS_V45) {
+function applyCollectionSetSnapshot(state, snapshot2, nowMs, catalog3 = COLLECTION_SETS_V45) {
   const newlyCompletedSetIds = [], grants = [];
-  for (const row of collectionSetViews(state, snapshot2, catalog2)) {
+  for (const row of collectionSetViews(state, snapshot2, catalog3)) {
     if (!row.complete || state.completedSets[row.definition.id] !== void 0) continue;
     state.completedSets[row.definition.id] = nowMs;
     newlyCompletedSetIds.push(row.definition.id);
@@ -60011,7 +60007,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
           bossHp = nextBossHp;
           return dealt;
         };
-        const scale = compactSkills ? compactStrikeScaleV2(selected2, player.treeDamageChannels, clamp9(player.gearAbilityDamage ?? 0, 0, 0.5)) * (selected2 ? ap : 1) : treeOutgoing("physical");
+        const scale = compactSkills ? compactStrikeScaleV2(selected2, player.treeDamageChannels, clamp9(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp) * (selected2 ? ap : 1) : treeOutgoing("physical");
         if (scale > 0) {
           const beforeBossHp = bossHp, amount = resolve(strikeDamage * plainStrikeScale * scale * spent.scale);
           push({ atMs: now, type: "player_hit", label: selected2?.name ?? (critical ? "Critical strike!" : "Strike"), abilityId: selected2?.id ?? "PLAYER_STRIKE", ...selected2 ? { skillKind: "damage" } : {}, amount, critical });
@@ -60565,8 +60561,8 @@ function addBounded(stacks, capacity, incoming) {
     const cap = itemStackCap(inc.itemId);
     let existing = next.find((s) => s.itemId === inc.itemId && s.instanceId === void 0);
     if (existing) {
-      const room = Math.max(0, cap - existing.quantity);
-      const add = Math.min(room, remaining);
+      const room2 = Math.max(0, cap - existing.quantity);
+      const add = Math.min(room2, remaining);
       existing.quantity += add;
       remaining -= add;
     }
@@ -63830,7 +63826,7 @@ function routeToBank(bank, baseOverflow, incoming, now) {
     let remaining = incomingStack.quantity, cap = stackCap(incomingStack.itemId);
     for (const existing of stacks.filter((row) => row.itemId === incomingStack.itemId && !row.instanceId)) {
       if (remaining <= 0) break;
-      const room = Math.max(0, cap - existing.quantity), moved = Math.min(room, remaining);
+      const room2 = Math.max(0, cap - existing.quantity), moved = Math.min(room2, remaining);
       existing.quantity += moved;
       remaining -= moved;
     }
@@ -65666,7 +65662,7 @@ var GAMEPLAY_SETTING_KEYS = ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "
 function validateSettingsPatch(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings_patch");
   const row = value, keys2 = Object.keys(row);
-  if (!keys2.length || keys2.some((key) => !PATCHABLE_SETTINGS.some((allowed3) => allowed3 === key))) throw new Error("invalid_settings_patch");
+  if (!keys2.length || keys2.some((key) => !PATCHABLE_SETTINGS.some((allowed4) => allowed4 === key))) throw new Error("invalid_settings_patch");
   for (const key of keys2) {
     const v = row[key];
     let valid = false;
@@ -67439,8 +67435,8 @@ function compareVersions(a, b) {
   }
   return 0;
 }
-function requiredAppVersion(policy, now = Date.now()) {
-  return policy.forceAfterMs !== void 0 && now >= policy.forceAfterMs && compareVersions(policy.latestVersion, policy.minimumVersion) > 0 ? policy.latestVersion : policy.minimumVersion;
+function requiredAppVersion(policy2, now = Date.now()) {
+  return policy2.forceAfterMs !== void 0 && now >= policy2.forceAfterMs && compareVersions(policy2.latestVersion, policy2.minimumVersion) > 0 ? policy2.latestVersion : policy2.minimumVersion;
 }
 function appPolicyFromRow(data) {
   if (![data.latest_version, data.minimum_version].every((value) => typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value))) throw new Error("invalid_release_policy");
@@ -67463,9 +67459,9 @@ function withReleaseGate(handler, loadPolicies, now = Date.now) {
       if (!rows3.length || platform === "ios" && rows3.length !== 1) throw new Error("release_policy_unavailable");
       const version = request.headers.get("x-app-version") ?? "0.1.0";
       for (const row of rows3) {
-        const policy = appPolicyFromRow(row);
-        if (policy.maintenanceMode) return json2({ error: "app_maintenance", policy: row }, 503);
-        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy, now())) < 0) return json2({ error: "app_update_required", policy: row }, 426);
+        const policy2 = appPolicyFromRow(row);
+        if (policy2.maintenanceMode) return json2({ error: "app_maintenance", policy: row }, 503);
+        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy2, now())) < 0) return json2({ error: "app_update_required", policy: row }, 426);
       }
     } catch {
       return json2({ error: "release_policy_unavailable" }, 503);
@@ -67537,8 +67533,8 @@ function signatureAssistEffects(id2, maxHp) {
 }
 function applyCharacterCompanionAssist(owner, progress) {
   if (!progress) return owner;
-  const policy = validateCompanionLoadout({ classId: owner.classId, companionId: progress.companionId, ownedCompanionIds: [progress.companionId] });
-  if (!policy.ok) throw new Error(policy.reason);
+  const policy2 = validateCompanionLoadout({ classId: owner.classId, companionId: progress.companionId, ownedCompanionIds: [progress.companionId] });
+  if (!policy2.ok) throw new Error(policy2.reason);
   const safe = validateProgressionSnapshot(progress.companionId, progress);
   if (safe.level !== progress.level || safe.ascensionTier !== progress.ascensionTier || safe.bondLevel !== progress.bondLevel) throw new Error("invalid_companion_snapshot");
   const def = companionServerDefinition(progress.companionId);
@@ -67596,8 +67592,9 @@ function combatantFromVerifiedSnapshot(s, abilities) {
     basicAttackMs: 2400,
     basicAttackCoeff: 0.7,
     abilities,
-    tags: s.bodyPresentation ? [`body:${s.bodyPresentation}`] : [],
+    tags: [...s.bodyPresentation ? [`body:${s.bodyPresentation}`] : [], ...s.combatV2 ? ["combat-v2"] : []],
     effectGems: s.effectGems,
+    ...s.combatV2 ? { combatV2: structuredClone(s.combatV2) } : {},
     ...gearAbilityDamage > 0 ? { gearAbilityDamage } : {}
   }), s.combatCompanion);
 }
@@ -67760,7 +67757,7 @@ var SUNSCAR_REGIONAL_COMBAT_CATALOG_V1 = [
   { encounterId: "REGCOM_SUN_010_BOSS", zoneId: "ZONE_010", kind: "regional_boss", contentId: "BOSS_002", name: "The Sand Tyrant", level: 45 }
 ];
 var damageType = (value) => value === "poison" ? "nature" : value;
-var neutralDefense = (armor, ward2) => Math.max(0, Math.round((armor + ward2) / 2));
+var neutralDefense = (armor, ward3) => Math.max(0, Math.round((armor + ward3) / 2));
 function basicAbility(id2, name, type, coeff = 1) {
   return { id: id2, name, cooldownMs: 6500, castTimeMs: 600, target: "current_target", priority: 70, effects: [{ kind: "damage", coeff, damageType: type }] };
 }
@@ -68069,6 +68066,9982 @@ var ROOTBOUND_ROLE_REFERENCES = Object.freeze({
   support: { level: 25, maxHp: 3800, attackPower: 330, healingPower: 650, defense: 900, accuracy: 700, evasion: 210 }
 });
 
+// src/server/combat/v2/skill-catalog.ts
+var CLASS_NAMES_V22 = {
+  IRONWARDEN: "Ironwarden",
+  BASTION: "Bastion",
+  DREADGUARD: "Dreadguard",
+  WAYFINDER: "Wayfinder",
+  RAVAGER: "Ravager",
+  HEXWEAVER: "Hexweaver",
+  KNIFE_DANCER: "Knife Dancer",
+  DAWNKEEPER: "Dawnkeeper",
+  STONECALLER: "Stonecaller"
+};
+var SKILL_CONCEPT_IDENTITY_V2 = { "Ironwarden": { "s": [["Sentinel", "Oathkeeper"], ["Warlord", "Runic Retribution"]], "a": [["Rune Challenge", 9, ["Vow of Steel", "Provocation", "War Cry"]], ["Oathwall", 12, ["Stone Oath", "Shared Oath", "Reflective Oath"]], ["Rune Bash", 7, ["Silencing Rune", "Breaker Rune", "Guarding Rune"]], ["Iron Riposte", 8, ["Unbroken", "Punisher", "Rallying"]], ["Shieldline", 14, ["Hold Fast", "Battle Line", "Bastion Link"]], ["Runic Judgment", 11, ["Execution Seal", "Defiant Seal", "Binding Seal"]]], "p": [["Iron Skin", "Steady Guard", "Last Bastion"], ["Firm Challenge", "Shared Resolve", "Stand Together"], ["Tempered Edge", "Rune Sparks", "Vengeful Rhythm"]] }, "Bastion": { "s": [["Fortress", "Immovable"], ["Guardian", "Sheltering Wall"]], "a": [["Bastion Challenge", 9, ["Anchor", "Defender", "Iron Threat"]], ["Layered Fortress", 12, ["Granite", "Shelter", "Reinforced"]], ["Fortress Rebuff", 8, ["Heavy Rebuff", "Sentry Rebuff", "Crushing Rebuff"]], ["Stone Brace", 10, ["Enduring Brace", "Shared Brace", "Iron Counter"]], ["Bulwark Pulse", 15, ["Deep Foundation", "Wide Rampart", "Renewing Stone"]], ["Citadel Slam", 11, ["Quake", "Unyielding", "Siegebreak"]]], "p": [["Stonehide", "Thick Walls", "Immovability"], ["Cover Line", "Safe Passage", "Last Refuge"], ["Heavy Presence", "Seismic Guard", "Unbroken Line"]] }, "Dreadguard": { "s": [["Bloodbound", "Blood Oath"], ["Harbinger", "Dread Dominion"]], "a": [["Dread Challenge", 9, ["Grim Call", "Blood Call", "Terror Call"]], ["Grim Resolve", 8, ["Sanguine", "Defiance", "Cruel Recovery"]], ["Binding Chain", 7, ["Severing Chain", "Barbed Chain", "Iron Chain"]], ["Soul Rend", 9, ["Blood Rend", "Terror Rend", "Savage Rend"]], ["Dark Mantle", 14, ["Graveguard", "Oppressive", "Bloodveil"]], ["Harbinger Strike", 12, ["Execution Chain", "Unnerving", "Reaper Guard"]]], "p": [["Blood Iron", "Pain Dividend", "Scar Pact"], ["Dark Presence", "Deep Terror", "Oppressive Gaze"], ["Cursed Chain", "Predator", "Unbroken Will"]] }, "Wayfinder": { "s": [["Deadeye", "Perfect Aim"], ["Pathfinder", "Unbroken Trail"]], "a": [["Perfect Quarry", 7, ["Sniper", "Reliable", "Hunting Party"]], ["Windshot", 5, ["Gale", "Piercing", "Swift"]], ["Hunter Mark", 10, ["Weak Point", "Trapper", "Coordinated"]], ["Twin Arrows", 8, ["Volley", "Twin Fang", "Defensive Fire"]], ["Snare Shot", 11, ["Binding", "Predator", "Escape"]], ["Heartseeker", 14, ["Execution", "Hawkeye", "Steady Hand"]]], "p": [["Eagle Eye", "Deadly Window", "True Shot"], ["Quick Nock", "Relentless Arrows", "Unbroken Pace"], ["Lightfoot", "Trail Sense", "Second Wind"]] }, "Ravager": { "s": [["Executioner", "Final Verdict"], ["Berserker", "Unbound Fury"]], "a": [["Crush Guard", 7, ["Shatter", "Maul", "Rallybreak"]], ["Titan Swing", 5, ["Brutal", "Wild", "Guarded"]], ["Bloodrush", 10, ["Reckless", "Measured", "Predatory"]], ["Sunder Blow", 8, ["Armor Break", "Bonebreak", "Seismic"]], ["Overpower", 12, ["Finisher", "Warpath", "Skullguard"]], ["War Cry", 16, ["Slaughter", "Iron Will", "Shared Roar"]]], "p": [["Heavy Hands", "Weak Point", "Merciless"], ["Adrenaline", "Relentless", "Unchained"], ["Scarred", "Steel Nerves", "Kill Sustain"]] }, "Hexweaver": { "s": [["Cursebinder", "Endless Weave"], ["Voidcaller", "Void Surge"]], "a": [["Black Thread", 7, ["Wither", "Rupture", "Deep Hex"]], ["Null Script", 8, ["Silence Script", "Erase Script", "Siphon Script"]], ["Curse of Frailty", 12, ["Withering", "Exposed", "Safeguard"]], ["Arcane Needle", 5, ["Forked", "Focused", "Lingering"]], ["Hex Detonation", 11, ["Voidburst", "Soul Rend", "Corruption"]], ["Veil of Ash", 15, ["Twilight", "Cinder Veil", "Spell Echo"]]], "p": [["Deep Ink", "Long Curse", "Unravel"], ["Spell Force", "Thread Focus", "Void Memory"], ["Shadow Ward", "Arcane Footing", "Calm Mind"]] }, "Knife Dancer": { "s": [["Bladedancer", "Scarlet Crescendo"], ["Shadowblade", "Silent Answer"]], "a": [["Scarlet Loop", 5, ["Flurry", "Red Edge", "Shadow Arc"]], ["Feintstep", 4, ["Ghoststep", "Lunge", "Counterstep"]], ["Blade Flurry", 8, ["Rapid", "Precise", "Shadow"]], ["Twin Fang", 7, ["Venom", "Finisher", "Safe Cut"]], ["Shadow Veil", 14, ["Untouchable", "Assassin", "Smoke Screen"]], ["Final Dance", 12, ["Blood Waltz", "Perfect Finale", "Flow State"]]], "p": [["Quick Steel", "Chain Keeper", "Endless Dance"], ["Fine Edge", "Critical Tempo", "Perfect Point"], ["Light Steps", "Countercraft", "Exit Wound"]] }, "Dawnkeeper": { "s": [["Lightbringer", "Dawn Renewal"], ["Sunwarden", "Solar Covenant"]], "a": [["Dawn Mend", 5, ["Mercy", "Steady Dawn", "Battle Dawn"]], ["Sunthread", 9, ["Golden Thread", "Shared Thread", "Vital Thread"]], ["Sun Smite", 6, ["Searing", "Merciful", "Dazzling"]], ["Beacon of Hope", 13, ["Bastion Sun", "Shared Light", "Renewal"]], ["Purifying Light", 14, ["Cleanse", "Restoration", "Shielded Purity"]], ["Solar Hymn", 17, ["Sanctuary", "War Hymn", "Enduring Hymn"]]], "p": [["Gentle Hands", "Healing Flow", "Last Light"], ["Blessed Shield", "Safe Dawn", "Grace"], ["Burning Hope", "Inspiring Light", "Chorus"]] }, "Stonecaller": { "s": [["Earthwarden", "Living Mountain"], ["Runeshaper", "Ritual Surge"]], "a": [["Resonant Armor", 7, ["Granite", "Conduit", "Electric"]], ["River Stone", 7, ["Spring", "Cleansing Stream", "Mender"]], ["Thunder Totem", 7, ["Storm Drum", "Runic Totem", "Earth Totem"]], ["Earthen Grasp", 10, ["Quake", "Stormbind", "Safeguard"]], ["Seismic Shelter", 14, ["Deep Roots", "Wide Roots", "Living Stone"]], ["Resonance Burst", 16, ["Earth Song", "Storm Song", "River Song"]]], "p": [["Stone Bond", "Earthskin", "Deep Shelter"], ["Clear Tone", "Echo Flow", "Harmonic Circle"], ["Storm Spark", "Static Rhythm", "Thundermark"]] } };
+var idPartV2 = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+var specializationIdV2 = (classId, name) => "v2:spec:" + idPartV2(classId) + ":" + idPartV2(name);
+var skillIdV2 = (classId, name) => "v2:skill:" + idPartV2(classId) + ":" + idPartV2(name);
+var variantIdV2 = (classId, skill2, variant) => skillIdV2(classId, skill2) + ":" + idPartV2(variant);
+var passiveIdV2 = (classId, node) => "v2:passive:" + idPartV2(classId) + ":" + idPartV2(node);
+var capstoneIdV2 = (classId, name) => "v2:capstone:" + idPartV2(classId) + ":" + idPartV2(name);
+var SKILL_IDENTITIES_V2 = Object.entries(CLASS_NAMES_V22).flatMap(([classId, name]) => {
+  const c = SKILL_CONCEPT_IDENTITY_V2[name];
+  return c.a.map(([skillName, seconds, variants2]) => ({
+    id: skillIdV2(classId, skillName),
+    classId,
+    name: skillName,
+    cooldownMs: seconds * 1e3,
+    variants: variants2.map((variant) => ({ id: variantIdV2(classId, skillName, variant), name: variant }))
+  }));
+});
+var SPECIALIZATIONS_V2 = Object.entries(CLASS_NAMES_V22).flatMap(
+  ([classId, name]) => SKILL_CONCEPT_IDENTITY_V2[name].s.map(([spec, capstone]) => ({
+    id: specializationIdV2(classId, spec),
+    classId,
+    capstoneId: capstoneIdV2(classId, capstone)
+  }))
+);
+var SKILLS_V2 = SKILL_IDENTITIES_V2.map((s) => {
+  const index = SKILL_CONCEPT_IDENTITY_V2[CLASS_NAMES_V22[s.classId]].a.findIndex((a) => a[0] === s.name);
+  const unlockLevel = [1, 1, 10, 20, 30, 40][index];
+  return { id: s.id, classId: s.classId, unlockLevel, defaultVariantId: s.variants[0].id, variantIds: s.variants.map((v) => v.id) };
+});
+var PASSIVES_V2 = Object.entries(CLASS_NAMES_V22).flatMap(([classId, name]) => {
+  const branches = SKILL_CONCEPT_IDENTITY_V2[name].p;
+  return branches.flatMap((nodes) => nodes.map((node, i) => ({
+    id: passiveIdV2(classId, node),
+    classId,
+    unlockLevel: [10, 20, 30][i],
+    maxRank: 3,
+    ...i > 0 ? { prerequisite: { id: passiveIdV2(classId, nodes[i - 1]), rank: i === 2 ? 2 : 1 } } : {}
+  })));
+});
+function serverBuildCatalogV22(itemsByInstanceId, setsById2) {
+  return {
+    itemsByInstanceId,
+    setsById: setsById2,
+    specializationsById: Object.fromEntries(SPECIALIZATIONS_V2.map((x) => [x.id, x])),
+    skillsById: Object.fromEntries(SKILLS_V2.map((x) => [x.id, x])),
+    passivesById: Object.fromEntries(PASSIVES_V2.map((x) => [x.id, x]))
+  };
+}
+
+// src/server/combat/v2/choice-elemental-variants.ts
+var CHOICE_ELEMENTAL_VARIANTS_V2 = Object.freeze([
+  { classId: "IRONWARDEN", skill: "Rune Bash", variant: "Breaker Rune", channel: "arcane", kind: "damage" },
+  { classId: "BASTION", skill: "Citadel Slam", variant: "Quake", channel: "nature", kind: "damage" },
+  { classId: "DREADGUARD", skill: "Dread Challenge", variant: "Terror Call", channel: "shadow", kind: "damage" },
+  { classId: "DREADGUARD", skill: "Binding Chain", variant: "Barbed Chain", channel: "shadow", kind: "damage" },
+  { classId: "DREADGUARD", skill: "Soul Rend", variant: "Terror Rend", channel: "shadow", kind: "damage" },
+  { classId: "DREADGUARD", skill: "Harbinger Strike", variant: "Unnerving", channel: "shadow", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Windshot", variant: "Gale", channel: "nature", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Perfect Quarry", variant: "Hunting Party", channel: "nature", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Twin Arrows", variant: "Twin Fang", channel: "nature", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Heartseeker", variant: "Hawkeye", channel: "nature", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Hunter Mark", variant: "Trapper", channel: "ice", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Snare Shot", variant: "Binding", channel: "ice", kind: "damage" },
+  { classId: "RAVAGER", skill: "Sunder Blow", variant: "Seismic", channel: "nature", kind: "damage" },
+  { classId: "KNIFE_DANCER", skill: "Scarlet Loop", variant: "Shadow Arc", channel: "shadow", kind: "damage" },
+  { classId: "KNIFE_DANCER", skill: "Feintstep", variant: "Ghoststep", channel: "shadow", kind: "damage" },
+  { classId: "KNIFE_DANCER", skill: "Blade Flurry", variant: "Shadow", channel: "shadow", kind: "damage" },
+  { classId: "KNIFE_DANCER", skill: "Twin Fang", variant: "Venom", channel: "nature", kind: "dot" },
+  { classId: "DAWNKEEPER", skill: "Sun Smite", variant: "Searing", channel: "fire", kind: "damage" },
+  { classId: "DAWNKEEPER", skill: "Sun Smite", variant: "Merciful", channel: "fire", kind: "damage" },
+  { classId: "DAWNKEEPER", skill: "Sun Smite", variant: "Dazzling", channel: "fire", kind: "damage" }
+].map((x) => Object.freeze(x)));
+function applyChoiceElementalVariantV2(classId, variantId, ability2) {
+  const rule = CHOICE_ELEMENTAL_VARIANTS_V2.find((r) => r.classId === classId && variantIdV2(r.classId, r.skill, r.variant) === variantId);
+  if (!rule) return ability2;
+  if (ability2.name !== rule.skill) throw Error("choice_elemental_variant_identity");
+  let converted = 0;
+  const effects = ability2.effects.map((e) => {
+    if (e.kind !== rule.kind || e.damageType !== void 0 && e.damageType !== "physical") return e;
+    converted++;
+    return { ...e, damageType: rule.channel };
+  });
+  if (!converted) throw Error("choice_elemental_variant_missing_physical_effect");
+  return { ...ability2, effects };
+}
+
+// src/server/combat/v2/secondary-offense.ts
+var SECONDARY_OFFENSE_RATES_V2 = {
+  BASTION: { defense: 0.2, hp: 0, healing: 0 },
+  IRONWARDEN: { defense: 0.15, hp: 0.01, healing: 0 },
+  DREADGUARD: { defense: 0, hp: 0.03, healing: 0 },
+  DAWNKEEPER: { defense: 0, hp: 0, healing: 0.35 },
+  STONECALLER: { defense: 0.1, hp: 0, healing: 0.2 }
+};
+var byClass = /* @__PURE__ */ new Map();
+for (const [classId, rates] of Object.entries(SECONDARY_OFFENSE_RATES_V2)) {
+  byClass.set(classId, rates);
+  byClass.set(CLASS_NAMES_V22[classId], rates);
+}
+
+// src/server/combat/v2/visual-state-frames-review.ts
+var labels2 = Object.freeze({
+  haste: "Haste",
+  ward: "Ward",
+  elemental_ward: "Ward",
+  ward_pct: "Ward",
+  burn: "Burn",
+  poison: "Poison",
+  frost: "Frost",
+  bleed: "Bleed",
+  hex: "Hex",
+  stun: "Stun",
+  slow: "Slow",
+  silence: "Silence"
+});
+
+// src/server/combat/v2/build-contract.ts
+var CLASS_ROLES_V2 = {
+  IRONWARDEN: "tank",
+  BASTION: "tank",
+  DREADGUARD: "tank",
+  WAYFINDER: "damage",
+  RAVAGER: "damage",
+  HEXWEAVER: "damage",
+  KNIFE_DANCER: "damage",
+  DAWNKEEPER: "support",
+  STONECALLER: "support"
+};
+var GEAR_SLOTS_V2 = ["helmet", "chest", "gloves", "legs", "boots", "weapon", "offhand", "cape", "amulet", "ring"];
+var BUILD_RULES_V2 = {
+  specializationLevel: 10,
+  variantLevel: 20,
+  signaturePassiveLevel: 30,
+  capstoneLevel: 50,
+  earlyActiveSlots: 2,
+  activeSlots: 3,
+  signaturePassiveSlots: 2,
+  maxTalentRank: 3,
+  talentPointLevels: [10, 15, 20, 25, 30, 35, 40, 45, 50]
+};
+var isSlot = (s) => GEAR_SLOTS_V2.includes(s);
+var talentPointsAtLevelV2 = (level) => BUILD_RULES_V2.talentPointLevels.filter((x) => level >= x).length;
+function validateBuildV22(verified, requested, catalog3) {
+  const issues = [];
+  const issue = (code, at) => {
+    issues.push({ code, at });
+  };
+  const level = verified.level, role = CLASS_ROLES_V2[verified.classId];
+  if (!Number.isSafeInteger(level) || level < 1) issue("invalid_level", "character.level");
+  const activeSkillSlots = level >= 10 ? BUILD_RULES_V2.activeSlots : BUILD_RULES_V2.earlyActiveSlots;
+  const availableTalentPoints = talentPointsAtLevelV2(level);
+  const spec = requested.specializationId ? catalog3.specializationsById[requested.specializationId] : void 0;
+  if (level < BUILD_RULES_V2.specializationLevel) {
+    if (requested.specializationId) issue("specialization_locked", "specializationId");
+  } else if (!requested.specializationId) issue("specialization_required", "specializationId");
+  else if (!spec || spec.id !== requested.specializationId || spec.classId !== verified.classId)
+    issue("specialization_invalid", "specializationId");
+  if (requested.capstoneId !== null) {
+    if (level < BUILD_RULES_V2.capstoneLevel) issue("capstone_locked", "capstoneId");
+    if (!spec || requested.capstoneId !== spec.capstoneId) issue("capstone_invalid", "capstoneId");
+  }
+  if (requested.activeSkills.length > activeSkillSlots) issue("too_many_active_skills", "activeSkills");
+  const seenSkills = /* @__PURE__ */ new Set();
+  requested.activeSkills.forEach((s, i) => {
+    const at = "activeSkills." + i;
+    if (seenSkills.has(s.skillId)) issue("duplicate_skill", at);
+    seenSkills.add(s.skillId);
+    const skill2 = catalog3.skillsById[s.skillId];
+    if (!skill2 || skill2.id !== s.skillId || skill2.classId !== verified.classId) {
+      issue("unknown_skill", at);
+      return;
+    }
+    if (skill2.unlockLevel > level) issue("skill_locked", at);
+    if (!skill2.variantIds.includes(s.variantId)) issue("invalid_variant", at);
+    if (level < BUILD_RULES_V2.variantLevel && s.variantId !== skill2.defaultVariantId)
+      issue("variant_locked", at);
+  });
+  const seenItems = /* @__PURE__ */ new Set(), counts = /* @__PURE__ */ new Map();
+  for (const [slot, instanceId] of Object.entries(requested.equipment)) {
+    const at = "equipment." + slot;
+    if (!isSlot(slot)) {
+      issue("unknown_equipment_slot", at);
+      continue;
+    }
+    if (typeof instanceId !== "string" || !instanceId) {
+      issue("unknown_item", at);
+      continue;
+    }
+    if (seenItems.has(instanceId)) issue("duplicate_item", at);
+    seenItems.add(instanceId);
+    if (!verified.ownedInstanceIds.has(instanceId)) {
+      issue("item_not_owned", at);
+      continue;
+    }
+    const item = catalog3.itemsByInstanceId[instanceId];
+    if (!item || item.instanceId !== instanceId) {
+      issue("unknown_item", at);
+      continue;
+    }
+    if (item.slot !== slot) {
+      issue("item_slot_mismatch", at);
+      continue;
+    }
+    if (item.requiredLevel !== void 0 && (!Number.isSafeInteger(item.requiredLevel) || item.requiredLevel < 1 || level < item.requiredLevel)) {
+      issue("item_level_ineligible", at);
+      continue;
+    }
+    const classLocked = Boolean(item.eligibleClasses?.length);
+    const roleLocked = Boolean(item.eligibleRoles?.length);
+    if (classLocked && !item.eligibleClasses.includes(verified.classId)) {
+      issue("item_class_ineligible", at);
+      continue;
+    }
+    if (roleLocked && !item.eligibleRoles.includes(role)) {
+      issue("item_role_ineligible", at);
+      continue;
+    }
+    if (!classLocked && !roleLocked) {
+      issue("item_role_ineligible", at);
+      continue;
+    }
+    if (!item.setFamilyId) continue;
+    const set = catalog3.setsById[item.setFamilyId];
+    if (!set || set.id !== item.setFamilyId || set.role !== role || !set.slots.includes(slot) || set.slots.includes("weapon") || set.slots.includes("offhand") || set.thresholds.some((t) => !Number.isSafeInteger(t) || t < 2 || t > set.slots.length)) {
+      issue("invalid_set_definition", at);
+      continue;
+    }
+    counts.set(set.id, (counts.get(set.id) ?? 0) + 1);
+  }
+  let spentTalentPoints = 0;
+  for (const [id2, rank] of Object.entries(requested.talentRanks)) {
+    const at = "talentRanks." + id2, node = catalog3.passivesById[id2];
+    if (!node || node.id !== id2 || node.classId !== verified.classId) {
+      issue("unknown_passive", at);
+      continue;
+    }
+    if (!Number.isSafeInteger(rank) || rank < 1 || rank > node.maxRank || rank > BUILD_RULES_V2.maxTalentRank) {
+      issue("invalid_talent_rank", at);
+      continue;
+    }
+    spentTalentPoints += rank;
+    if (node.unlockLevel > level) issue("talent_locked", at);
+    if (node.prerequisite && (requested.talentRanks[node.prerequisite.id] ?? 0) < node.prerequisite.rank)
+      issue("missing_prerequisite", at);
+  }
+  if (spentTalentPoints > availableTalentPoints) issue("too_many_talent_points", "talentRanks");
+  if (level < BUILD_RULES_V2.signaturePassiveLevel && requested.signaturePassiveIds.length)
+    issue("signature_passive_locked", "signaturePassiveIds");
+  if (requested.signaturePassiveIds.length > BUILD_RULES_V2.signaturePassiveSlots)
+    issue("too_many_signature_passives", "signaturePassiveIds");
+  const seenSignatures = /* @__PURE__ */ new Set();
+  requested.signaturePassiveIds.forEach((id2, i) => {
+    const at = "signaturePassiveIds." + i;
+    if (seenSignatures.has(id2)) issue("duplicate_signature_passive", at);
+    seenSignatures.add(id2);
+    const node = catalog3.passivesById[id2];
+    if (!node || node.id !== id2 || node.classId !== verified.classId || node.unlockLevel > level || !requested.talentRanks[id2]) issue("invalid_signature_passive", at);
+  });
+  const resolvedSets = [...counts.entries()].map(([familyId, pieces2]) => ({
+    familyId,
+    pieces: pieces2,
+    activeThresholds: [...new Set(catalog3.setsById[familyId].thresholds)].sort((a, b) => a - b).filter((t) => pieces2 >= t)
+  })).sort((a, b) => a.familyId.localeCompare(b.familyId));
+  return { valid: issues.length === 0, issues, activeSkillSlots, availableTalentPoints, spentTalentPoints, resolvedSets };
+}
+function buildMayAffectCombatV2(serverEnabled, validation) {
+  return serverEnabled === true && validation.valid;
+}
+
+// src/server/combat/v2/party-synchronization.ts
+var pair = (id2, name, a, b, ...bonuses) => ({ id: id2, name, classes: [a, b], bonuses });
+var CATALOG = [
+  pair("radiant_covenant", "Radiant Covenant", "BASTION", "DAWNKEEPER", ["healing_received_pct", 500], ["shield_strength_pct", 400], ["damage_reduction_pct", 300]),
+  pair("umbral_covenant", "Umbral Covenant", "DREADGUARD", "HEXWEAVER", ["dot_strength_pct", 500], ["lifesteal_strength_pct", 400], ["damage_vs_debuffed_pct", 300]),
+  pair("runebound_pact", "Runebound Pact", "IRONWARDEN", "STONECALLER", ["armor_pct", 500], ["ward_strength_pct", 500], ["shield_strength_pct", 300]),
+  pair("predators_instinct", "Predator's Instinct", "WAYFINDER", "KNIFE_DANCER", ["crit_chance_pp", 200], ["crit_damage_pct", 500], ["accuracy_pct", 300]),
+  pair("bloodbound_fury", "Bloodbound Fury", "DREADGUARD", "RAVAGER", ["physical_damage_pct", 300], ["execute_damage_pct", 500], ["lifesteal_strength_pct", 300]),
+  pair("mystic_harmony", "Mystic Harmony", "DAWNKEEPER", "STONECALLER", ["healing_done_pct", 500], ["resource_generation_pct", 1e3], ["harmful_effect_resist_pct", 500]),
+  pair("steel_vanguard", "Steel Vanguard", "IRONWARDEN", "RAVAGER", ["armor_penetration_pct", 400], ["physical_damage_pct", 300]),
+  pair("guardians_vigil", "Guardian's Vigil", "IRONWARDEN", "WAYFINDER", ["accuracy_pct", 400], ["damage_reduction_pct", 300]),
+  pair("sacred_bulwark", "Sacred Bulwark", "IRONWARDEN", "DAWNKEEPER", ["armor_pct", 400], ["healing_received_pct", 400]),
+  pair("unbroken_fortress", "Unbroken Fortress", "BASTION", "STONECALLER", ["shield_strength_pct", 500], ["damage_reduction_pct", 300]),
+  pair("divine_pursuit", "Divine Pursuit", "BASTION", "KNIFE_DANCER", ["haste_pct", 300], ["evasion_rating_pct", 400]),
+  pair("sanctified_hunt", "Sanctified Hunt", "BASTION", "WAYFINDER", ["accuracy_pct", 400], ["damage_vs_shielded_pct", 300]),
+  pair("twilight_accord", "Twilight Accord", "DREADGUARD", "DAWNKEEPER", ["healing_received_pct", 400], ["low_hp_damage_pct", 300]),
+  pair("crimson_veil", "Crimson Veil", "DREADGUARD", "KNIFE_DANCER", ["crit_damage_pct", 500], ["lifesteal_strength_pct", 300]),
+  pair("marked_for_death", "Marked for Death", "WAYFINDER", "HEXWEAVER", ["damage_vs_debuffed_pct", 400], ["accuracy_pct", 300]),
+  pair("shattering_force", "Shattering Force", "RAVAGER", "STONECALLER", ["armor_penetration_pct", 500], ["interrupt_recovery_pct", 300]),
+  pair("ruinous_assault", "Ruinous Assault", "RAVAGER", "HEXWEAVER", ["penetration_pct", 400], ["damage_vs_debuffed_pct", 300]),
+  pair("phantom_curse", "Phantom Curse", "HEXWEAVER", "KNIFE_DANCER", ["dot_strength_pct", 400], ["haste_pct", 300])
+];
+
+// src/server/combat/v2/party-dungeon-persistence-review.ts
+var reverseClass = new Map(
+  Object.entries(CLASS_NAMES_V22).flatMap(([id2, name]) => [
+    [id2, id2],
+    [name.toUpperCase().replace(/ /g, "_"), id2]
+  ])
+);
+
+// src/server/combat/v2/equipment-trait-engine-authority.ts
+var EXECUTABLE_EQUIPMENT_TRAITS_V2 = [
+  "thornbound_riposte",
+  "sword_dance",
+  "echoing_strike",
+  "mending_echo",
+  "restorative_bloom"
+];
+var allowed3 = new Set(EXECUTABLE_EQUIPMENT_TRAITS_V2);
+
+// src/server/combat/v2/choice-progression-policy.json
+var choice_progression_policy_default = {
+  version: "choice-progression-review-v7-build-paths",
+  releaseEnabled: false,
+  starts: {
+    IRONWARDEN: [
+      "defense:1",
+      "defense:2"
+    ],
+    BASTION: [
+      "vitality:1",
+      "vitality:2"
+    ],
+    DREADGUARD: [
+      "shadow:1",
+      "shadow:2"
+    ],
+    WAYFINDER: [
+      "nature:1",
+      "nature:2"
+    ],
+    RAVAGER: [
+      "physical:1",
+      "physical:2"
+    ],
+    HEXWEAVER: [
+      "arcane:1",
+      "arcane:2"
+    ],
+    KNIFE_DANCER: [
+      "physical:3",
+      "physical:4"
+    ],
+    DAWNKEEPER: [
+      "fire:1",
+      "fire:2"
+    ],
+    STONECALLER: [
+      "support:1",
+      "support:2"
+    ]
+  },
+  caps: {
+    physicalDamageBps: 1500,
+    critChanceBps: 1e3,
+    accuracyFlat: 84,
+    evasionFlat: 210,
+    hasteBps: 1e3,
+    defenseBps: 1600,
+    maxHpBps: 1800,
+    healingPowerBps: 1800,
+    shieldStrengthBps: 1500,
+    wardBps: 600,
+    fireDamageBps: 1500,
+    fireResistanceBps: 1200,
+    iceDamageBps: 1500,
+    iceResistanceBps: 1200,
+    shadowDamageBps: 1500,
+    shadowResistanceBps: 1200,
+    arcaneDamageBps: 1500,
+    arcaneResistanceBps: 1200,
+    natureDamageBps: 1500,
+    natureResistanceBps: 1200,
+    attackFlat: 100,
+    defenseFlat: 200,
+    maxHpFlat: 500,
+    healingPowerFlat: 100,
+    damageReductionBps: 800,
+    retaliationBps: 1200,
+    critDamageBps: 3e3,
+    penetrationBps: 2e3
+  },
+  nodes: [
+    {
+      id: "physical:1",
+      cluster: "physical",
+      ring: 1,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "physical:5",
+        "physical:2",
+        "physical:6"
+      ]
+    },
+    {
+      id: "physical:2",
+      cluster: "physical",
+      ring: 1,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "physicalDamageBps",
+      amount: 100,
+      neighbors: [
+        "physical:1",
+        "physical:6",
+        "physical:3"
+      ]
+    },
+    {
+      id: "physical:3",
+      cluster: "physical",
+      ring: 1,
+      spoke: 2,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:2",
+        "physical:7",
+        "physical:4",
+        "physical:8"
+      ]
+    },
+    {
+      id: "physical:4",
+      cluster: "physical",
+      ring: 1,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "physical:3",
+        "physical:8"
+      ]
+    },
+    {
+      id: "physical:5",
+      cluster: "physical",
+      ring: 2,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "physical:1",
+        "physical:9",
+        "physical:6",
+        "shadow:8"
+      ]
+    },
+    {
+      id: "physical:6",
+      cluster: "physical",
+      ring: 2,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "critChanceBps",
+      amount: 100,
+      neighbors: [
+        "physical:1",
+        "physical:2",
+        "physical:5",
+        "physical:10",
+        "physical:7",
+        "physical:11"
+      ]
+    },
+    {
+      id: "physical:7",
+      cluster: "physical",
+      ring: 2,
+      spoke: 2,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "physical:3",
+        "physical:6",
+        "physical:11",
+        "physical:8"
+      ]
+    },
+    {
+      id: "physical:8",
+      cluster: "physical",
+      ring: 2,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "physical:3",
+        "physical:4",
+        "physical:7",
+        "physical:12",
+        "fire:5"
+      ]
+    },
+    {
+      id: "physical:9",
+      cluster: "physical",
+      ring: 3,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:5",
+        "physical:13",
+        "physical:10",
+        "physical:14"
+      ]
+    },
+    {
+      id: "physical:10",
+      cluster: "physical",
+      ring: 3,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "retaliationBps",
+      amount: 100,
+      neighbors: [
+        "physical:6",
+        "physical:9",
+        "physical:14",
+        "physical:11"
+      ]
+    },
+    {
+      id: "physical:11",
+      cluster: "physical",
+      ring: 3,
+      spoke: 2,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "physical:6",
+        "physical:7",
+        "physical:10",
+        "physical:15",
+        "physical:12",
+        "physical:16"
+      ]
+    },
+    {
+      id: "physical:12",
+      cluster: "physical",
+      ring: 3,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "physical:8",
+        "physical:11",
+        "physical:16"
+      ]
+    },
+    {
+      id: "physical:13",
+      cluster: "physical",
+      ring: 4,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "physical:9",
+        "physical:17",
+        "physical:14",
+        "shadow:16"
+      ]
+    },
+    {
+      id: "physical:14",
+      cluster: "physical",
+      ring: 4,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "physicalDamageBps",
+      amount: 100,
+      neighbors: [
+        "physical:9",
+        "physical:10",
+        "physical:13",
+        "physical:18",
+        "physical:15",
+        "physical:19"
+      ]
+    },
+    {
+      id: "physical:15",
+      cluster: "physical",
+      ring: 4,
+      spoke: 2,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "physical:11",
+        "physical:14",
+        "physical:19",
+        "physical:16"
+      ]
+    },
+    {
+      id: "physical:16",
+      cluster: "physical",
+      ring: 4,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:11",
+        "physical:12",
+        "physical:15",
+        "physical:20",
+        "fire:13"
+      ]
+    },
+    {
+      id: "physical:17",
+      cluster: "physical",
+      ring: 5,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "physical:13",
+        "physical:21",
+        "physical:18",
+        "physical:22"
+      ]
+    },
+    {
+      id: "physical:18",
+      cluster: "physical",
+      ring: 5,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "physical:14",
+        "physical:17",
+        "physical:22",
+        "physical:19"
+      ]
+    },
+    {
+      id: "physical:19",
+      cluster: "physical",
+      ring: 5,
+      spoke: 2,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:14",
+        "physical:15",
+        "physical:18",
+        "physical:23",
+        "physical:20",
+        "physical:24"
+      ]
+    },
+    {
+      id: "physical:20",
+      cluster: "physical",
+      ring: 5,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "physical:16",
+        "physical:19",
+        "physical:24"
+      ]
+    },
+    {
+      id: "physical:21",
+      cluster: "physical",
+      ring: 6,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "physical:17",
+        "physical:22",
+        "shadow:24"
+      ]
+    },
+    {
+      id: "physical:22",
+      cluster: "physical",
+      ring: 6,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "physicalDamageBps",
+      amount: 100,
+      neighbors: [
+        "physical:17",
+        "physical:18",
+        "physical:21",
+        "physical:23"
+      ]
+    },
+    {
+      id: "physical:23",
+      cluster: "physical",
+      ring: 6,
+      spoke: 2,
+      kind: "notable",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 12,
+      neighbors: [
+        "physical:19",
+        "physical:22",
+        "physical:24"
+      ]
+    },
+    {
+      id: "physical:24",
+      cluster: "physical",
+      ring: 6,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "physical:19",
+        "physical:20",
+        "physical:23",
+        "fire:21"
+      ]
+    },
+    {
+      id: "fire:1",
+      cluster: "fire",
+      ring: 1,
+      spoke: 4,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "fire:5",
+        "fire:2",
+        "fire:6"
+      ]
+    },
+    {
+      id: "fire:2",
+      cluster: "fire",
+      ring: 1,
+      spoke: 5,
+      kind: "small",
+      cost: 1,
+      stat: "fireDamageBps",
+      amount: 100,
+      neighbors: [
+        "fire:1",
+        "fire:6",
+        "fire:3"
+      ]
+    },
+    {
+      id: "fire:3",
+      cluster: "fire",
+      ring: 1,
+      spoke: 6,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "fire:2",
+        "fire:7",
+        "fire:4",
+        "fire:8"
+      ]
+    },
+    {
+      id: "fire:4",
+      cluster: "fire",
+      ring: 1,
+      spoke: 7,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "fire:3",
+        "fire:8"
+      ]
+    },
+    {
+      id: "fire:5",
+      cluster: "fire",
+      ring: 2,
+      spoke: 4,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:8",
+        "fire:1",
+        "fire:9",
+        "fire:6"
+      ]
+    },
+    {
+      id: "fire:6",
+      cluster: "fire",
+      ring: 2,
+      spoke: 5,
+      kind: "small",
+      cost: 1,
+      stat: "fireResistanceBps",
+      amount: 100,
+      neighbors: [
+        "fire:1",
+        "fire:2",
+        "fire:5",
+        "fire:10",
+        "fire:7",
+        "fire:11"
+      ]
+    },
+    {
+      id: "fire:7",
+      cluster: "fire",
+      ring: 2,
+      spoke: 6,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "fire:3",
+        "fire:6",
+        "fire:11",
+        "fire:8"
+      ]
+    },
+    {
+      id: "fire:8",
+      cluster: "fire",
+      ring: 2,
+      spoke: 7,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "fire:3",
+        "fire:4",
+        "fire:7",
+        "fire:12",
+        "arcane:5"
+      ]
+    },
+    {
+      id: "fire:9",
+      cluster: "fire",
+      ring: 3,
+      spoke: 4,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "fire:5",
+        "fire:13",
+        "fire:10",
+        "fire:14"
+      ]
+    },
+    {
+      id: "fire:10",
+      cluster: "fire",
+      ring: 3,
+      spoke: 5,
+      kind: "small",
+      cost: 1,
+      stat: "fireDamageBps",
+      amount: 100,
+      neighbors: [
+        "fire:6",
+        "fire:9",
+        "fire:14",
+        "fire:11"
+      ]
+    },
+    {
+      id: "fire:11",
+      cluster: "fire",
+      ring: 3,
+      spoke: 6,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "fire:6",
+        "fire:7",
+        "fire:10",
+        "fire:15",
+        "fire:12",
+        "fire:16"
+      ]
+    },
+    {
+      id: "fire:12",
+      cluster: "fire",
+      ring: 3,
+      spoke: 7,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "fire:8",
+        "fire:11",
+        "fire:16"
+      ]
+    },
+    {
+      id: "fire:13",
+      cluster: "fire",
+      ring: 4,
+      spoke: 4,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "physical:16",
+        "fire:9",
+        "fire:17",
+        "fire:14"
+      ]
+    },
+    {
+      id: "fire:14",
+      cluster: "fire",
+      ring: 4,
+      spoke: 5,
+      kind: "small",
+      cost: 1,
+      stat: "critChanceBps",
+      amount: 100,
+      neighbors: [
+        "fire:9",
+        "fire:10",
+        "fire:13",
+        "fire:18",
+        "fire:15",
+        "fire:19"
+      ]
+    },
+    {
+      id: "fire:15",
+      cluster: "fire",
+      ring: 4,
+      spoke: 6,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "fire:11",
+        "fire:14",
+        "fire:19",
+        "fire:16"
+      ]
+    },
+    {
+      id: "fire:16",
+      cluster: "fire",
+      ring: 4,
+      spoke: 7,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "fire:11",
+        "fire:12",
+        "fire:15",
+        "fire:20",
+        "arcane:13"
+      ]
+    },
+    {
+      id: "fire:17",
+      cluster: "fire",
+      ring: 5,
+      spoke: 4,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "fire:13",
+        "fire:21",
+        "fire:18",
+        "fire:22"
+      ]
+    },
+    {
+      id: "fire:18",
+      cluster: "fire",
+      ring: 5,
+      spoke: 5,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "fire:14",
+        "fire:17",
+        "fire:22",
+        "fire:19"
+      ]
+    },
+    {
+      id: "fire:19",
+      cluster: "fire",
+      ring: 5,
+      spoke: 6,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "fire:14",
+        "fire:15",
+        "fire:18",
+        "fire:23",
+        "fire:20",
+        "fire:24"
+      ]
+    },
+    {
+      id: "fire:20",
+      cluster: "fire",
+      ring: 5,
+      spoke: 7,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "fire:16",
+        "fire:19",
+        "fire:24"
+      ]
+    },
+    {
+      id: "fire:21",
+      cluster: "fire",
+      ring: 6,
+      spoke: 4,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:24",
+        "fire:17",
+        "fire:22"
+      ]
+    },
+    {
+      id: "fire:22",
+      cluster: "fire",
+      ring: 6,
+      spoke: 5,
+      kind: "small",
+      cost: 1,
+      stat: "fireDamageBps",
+      amount: 100,
+      neighbors: [
+        "fire:17",
+        "fire:18",
+        "fire:21",
+        "fire:23"
+      ]
+    },
+    {
+      id: "fire:23",
+      cluster: "fire",
+      ring: 6,
+      spoke: 6,
+      kind: "notable",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 12,
+      neighbors: [
+        "fire:19",
+        "fire:22",
+        "fire:24"
+      ]
+    },
+    {
+      id: "fire:24",
+      cluster: "fire",
+      ring: 6,
+      spoke: 7,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "fire:19",
+        "fire:20",
+        "fire:23",
+        "arcane:21"
+      ]
+    },
+    {
+      id: "arcane:1",
+      cluster: "arcane",
+      ring: 1,
+      spoke: 8,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "arcane:5",
+        "arcane:2",
+        "arcane:6"
+      ]
+    },
+    {
+      id: "arcane:2",
+      cluster: "arcane",
+      ring: 1,
+      spoke: 9,
+      kind: "small",
+      cost: 1,
+      stat: "arcaneDamageBps",
+      amount: 100,
+      neighbors: [
+        "arcane:1",
+        "arcane:6",
+        "arcane:3"
+      ]
+    },
+    {
+      id: "arcane:3",
+      cluster: "arcane",
+      ring: 1,
+      spoke: 10,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "arcane:2",
+        "arcane:7",
+        "arcane:4",
+        "arcane:8"
+      ]
+    },
+    {
+      id: "arcane:4",
+      cluster: "arcane",
+      ring: 1,
+      spoke: 11,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "arcane:3",
+        "arcane:8"
+      ]
+    },
+    {
+      id: "arcane:5",
+      cluster: "arcane",
+      ring: 2,
+      spoke: 8,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "fire:8",
+        "arcane:1",
+        "arcane:9",
+        "arcane:6"
+      ]
+    },
+    {
+      id: "arcane:6",
+      cluster: "arcane",
+      ring: 2,
+      spoke: 9,
+      kind: "small",
+      cost: 1,
+      stat: "arcaneResistanceBps",
+      amount: 100,
+      neighbors: [
+        "arcane:1",
+        "arcane:2",
+        "arcane:5",
+        "arcane:10",
+        "arcane:7",
+        "arcane:11"
+      ]
+    },
+    {
+      id: "arcane:7",
+      cluster: "arcane",
+      ring: 2,
+      spoke: 10,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "arcane:3",
+        "arcane:6",
+        "arcane:11",
+        "arcane:8"
+      ]
+    },
+    {
+      id: "arcane:8",
+      cluster: "arcane",
+      ring: 2,
+      spoke: 11,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "arcane:3",
+        "arcane:4",
+        "arcane:7",
+        "arcane:12",
+        "support:5"
+      ]
+    },
+    {
+      id: "arcane:9",
+      cluster: "arcane",
+      ring: 3,
+      spoke: 8,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "arcane:5",
+        "arcane:13",
+        "arcane:10",
+        "arcane:14"
+      ]
+    },
+    {
+      id: "arcane:10",
+      cluster: "arcane",
+      ring: 3,
+      spoke: 9,
+      kind: "small",
+      cost: 1,
+      stat: "arcaneDamageBps",
+      amount: 100,
+      neighbors: [
+        "arcane:6",
+        "arcane:9",
+        "arcane:14",
+        "arcane:11"
+      ]
+    },
+    {
+      id: "arcane:11",
+      cluster: "arcane",
+      ring: 3,
+      spoke: 10,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "arcane:6",
+        "arcane:7",
+        "arcane:10",
+        "arcane:15",
+        "arcane:12",
+        "arcane:16"
+      ]
+    },
+    {
+      id: "arcane:12",
+      cluster: "arcane",
+      ring: 3,
+      spoke: 11,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "arcane:8",
+        "arcane:11",
+        "arcane:16"
+      ]
+    },
+    {
+      id: "arcane:13",
+      cluster: "arcane",
+      ring: 4,
+      spoke: 8,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "fire:16",
+        "arcane:9",
+        "arcane:17",
+        "arcane:14"
+      ]
+    },
+    {
+      id: "arcane:14",
+      cluster: "arcane",
+      ring: 4,
+      spoke: 9,
+      kind: "small",
+      cost: 1,
+      stat: "wardBps",
+      amount: 100,
+      neighbors: [
+        "arcane:9",
+        "arcane:10",
+        "arcane:13",
+        "arcane:18",
+        "arcane:15",
+        "arcane:19"
+      ]
+    },
+    {
+      id: "arcane:15",
+      cluster: "arcane",
+      ring: 4,
+      spoke: 10,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "arcane:11",
+        "arcane:14",
+        "arcane:19",
+        "arcane:16"
+      ]
+    },
+    {
+      id: "arcane:16",
+      cluster: "arcane",
+      ring: 4,
+      spoke: 11,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "arcane:11",
+        "arcane:12",
+        "arcane:15",
+        "arcane:20",
+        "support:13"
+      ]
+    },
+    {
+      id: "arcane:17",
+      cluster: "arcane",
+      ring: 5,
+      spoke: 8,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "arcane:13",
+        "arcane:21",
+        "arcane:18",
+        "arcane:22"
+      ]
+    },
+    {
+      id: "arcane:18",
+      cluster: "arcane",
+      ring: 5,
+      spoke: 9,
+      kind: "small",
+      cost: 1,
+      stat: "critChanceBps",
+      amount: 100,
+      neighbors: [
+        "arcane:14",
+        "arcane:17",
+        "arcane:22",
+        "arcane:19"
+      ]
+    },
+    {
+      id: "arcane:19",
+      cluster: "arcane",
+      ring: 5,
+      spoke: 10,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "arcane:14",
+        "arcane:15",
+        "arcane:18",
+        "arcane:23",
+        "arcane:20",
+        "arcane:24"
+      ]
+    },
+    {
+      id: "arcane:20",
+      cluster: "arcane",
+      ring: 5,
+      spoke: 11,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "arcane:16",
+        "arcane:19",
+        "arcane:24"
+      ]
+    },
+    {
+      id: "arcane:21",
+      cluster: "arcane",
+      ring: 6,
+      spoke: 8,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "fire:24",
+        "arcane:17",
+        "arcane:22"
+      ]
+    },
+    {
+      id: "arcane:22",
+      cluster: "arcane",
+      ring: 6,
+      spoke: 9,
+      kind: "small",
+      cost: 1,
+      stat: "arcaneDamageBps",
+      amount: 100,
+      neighbors: [
+        "arcane:17",
+        "arcane:18",
+        "arcane:21",
+        "arcane:23"
+      ]
+    },
+    {
+      id: "arcane:23",
+      cluster: "arcane",
+      ring: 6,
+      spoke: 10,
+      kind: "notable",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 20,
+      neighbors: [
+        "arcane:19",
+        "arcane:22",
+        "arcane:24"
+      ]
+    },
+    {
+      id: "arcane:24",
+      cluster: "arcane",
+      ring: 6,
+      spoke: 11,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "arcane:19",
+        "arcane:20",
+        "arcane:23",
+        "support:21"
+      ]
+    },
+    {
+      id: "support:1",
+      cluster: "support",
+      ring: 1,
+      spoke: 12,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:5",
+        "support:2",
+        "support:6"
+      ]
+    },
+    {
+      id: "support:2",
+      cluster: "support",
+      ring: 1,
+      spoke: 13,
+      kind: "small",
+      cost: 1,
+      stat: "shieldStrengthBps",
+      amount: 100,
+      neighbors: [
+        "support:1",
+        "support:6",
+        "support:3"
+      ]
+    },
+    {
+      id: "support:3",
+      cluster: "support",
+      ring: 1,
+      spoke: 14,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "support:2",
+        "support:7",
+        "support:4",
+        "support:8"
+      ]
+    },
+    {
+      id: "support:4",
+      cluster: "support",
+      ring: 1,
+      spoke: 15,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:3",
+        "support:8"
+      ]
+    },
+    {
+      id: "support:5",
+      cluster: "support",
+      ring: 2,
+      spoke: 12,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "arcane:8",
+        "support:1",
+        "support:9",
+        "support:6"
+      ]
+    },
+    {
+      id: "support:6",
+      cluster: "support",
+      ring: 2,
+      spoke: 13,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "support:1",
+        "support:2",
+        "support:5",
+        "support:10",
+        "support:7",
+        "support:11"
+      ]
+    },
+    {
+      id: "support:7",
+      cluster: "support",
+      ring: 2,
+      spoke: 14,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerBps",
+      amount: 100,
+      neighbors: [
+        "support:3",
+        "support:6",
+        "support:11",
+        "support:8"
+      ]
+    },
+    {
+      id: "support:8",
+      cluster: "support",
+      ring: 2,
+      spoke: 15,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:3",
+        "support:4",
+        "support:7",
+        "support:12",
+        "nature:5"
+      ]
+    },
+    {
+      id: "support:9",
+      cluster: "support",
+      ring: 3,
+      spoke: 12,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "support:5",
+        "support:13",
+        "support:10",
+        "support:14"
+      ]
+    },
+    {
+      id: "support:10",
+      cluster: "support",
+      ring: 3,
+      spoke: 13,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "support:6",
+        "support:9",
+        "support:14",
+        "support:11"
+      ]
+    },
+    {
+      id: "support:11",
+      cluster: "support",
+      ring: 3,
+      spoke: 14,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:6",
+        "support:7",
+        "support:10",
+        "support:15",
+        "support:12",
+        "support:16"
+      ]
+    },
+    {
+      id: "support:12",
+      cluster: "support",
+      ring: 3,
+      spoke: 15,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "support:8",
+        "support:11",
+        "support:16"
+      ]
+    },
+    {
+      id: "support:13",
+      cluster: "support",
+      ring: 4,
+      spoke: 12,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "arcane:16",
+        "support:9",
+        "support:17",
+        "support:14"
+      ]
+    },
+    {
+      id: "support:14",
+      cluster: "support",
+      ring: 4,
+      spoke: 13,
+      kind: "small",
+      cost: 1,
+      stat: "shieldStrengthBps",
+      amount: 100,
+      neighbors: [
+        "support:9",
+        "support:10",
+        "support:13",
+        "support:18",
+        "support:15",
+        "support:19"
+      ]
+    },
+    {
+      id: "support:15",
+      cluster: "support",
+      ring: 4,
+      spoke: 14,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "support:11",
+        "support:14",
+        "support:19",
+        "support:16"
+      ]
+    },
+    {
+      id: "support:16",
+      cluster: "support",
+      ring: 4,
+      spoke: 15,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "support:11",
+        "support:12",
+        "support:15",
+        "support:20",
+        "nature:13"
+      ]
+    },
+    {
+      id: "support:17",
+      cluster: "support",
+      ring: 5,
+      spoke: 12,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:13",
+        "support:21",
+        "support:18",
+        "support:22"
+      ]
+    },
+    {
+      id: "support:18",
+      cluster: "support",
+      ring: 5,
+      spoke: 13,
+      kind: "small",
+      cost: 1,
+      stat: "wardBps",
+      amount: 100,
+      neighbors: [
+        "support:14",
+        "support:17",
+        "support:22",
+        "support:19"
+      ]
+    },
+    {
+      id: "support:19",
+      cluster: "support",
+      ring: 5,
+      spoke: 14,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "support:14",
+        "support:15",
+        "support:18",
+        "support:23",
+        "support:20",
+        "support:24"
+      ]
+    },
+    {
+      id: "support:20",
+      cluster: "support",
+      ring: 5,
+      spoke: 15,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:16",
+        "support:19",
+        "support:24"
+      ]
+    },
+    {
+      id: "support:21",
+      cluster: "support",
+      ring: 6,
+      spoke: 12,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "arcane:24",
+        "support:17",
+        "support:22"
+      ]
+    },
+    {
+      id: "support:22",
+      cluster: "support",
+      ring: 6,
+      spoke: 13,
+      kind: "small",
+      cost: 1,
+      stat: "shieldStrengthBps",
+      amount: 100,
+      neighbors: [
+        "support:17",
+        "support:18",
+        "support:21",
+        "support:23"
+      ]
+    },
+    {
+      id: "support:23",
+      cluster: "support",
+      ring: 6,
+      spoke: 14,
+      kind: "notable",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 5,
+      neighbors: [
+        "support:19",
+        "support:22",
+        "support:24"
+      ]
+    },
+    {
+      id: "support:24",
+      cluster: "support",
+      ring: 6,
+      spoke: 15,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:19",
+        "support:20",
+        "support:23",
+        "nature:21"
+      ]
+    },
+    {
+      id: "nature:1",
+      cluster: "nature",
+      ring: 1,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "nature:5",
+        "nature:2",
+        "nature:6"
+      ]
+    },
+    {
+      id: "nature:2",
+      cluster: "nature",
+      ring: 1,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "natureDamageBps",
+      amount: 100,
+      neighbors: [
+        "nature:1",
+        "nature:6",
+        "nature:3"
+      ]
+    },
+    {
+      id: "nature:3",
+      cluster: "nature",
+      ring: 1,
+      spoke: 18,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:2",
+        "nature:7",
+        "nature:4",
+        "nature:8"
+      ]
+    },
+    {
+      id: "nature:4",
+      cluster: "nature",
+      ring: 1,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "nature:3",
+        "nature:8"
+      ]
+    },
+    {
+      id: "nature:5",
+      cluster: "nature",
+      ring: 2,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:8",
+        "nature:1",
+        "nature:9",
+        "nature:6"
+      ]
+    },
+    {
+      id: "nature:6",
+      cluster: "nature",
+      ring: 2,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "natureResistanceBps",
+      amount: 100,
+      neighbors: [
+        "nature:1",
+        "nature:2",
+        "nature:5",
+        "nature:10",
+        "nature:7",
+        "nature:11"
+      ]
+    },
+    {
+      id: "nature:7",
+      cluster: "nature",
+      ring: 2,
+      spoke: 18,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "nature:3",
+        "nature:6",
+        "nature:11",
+        "nature:8"
+      ]
+    },
+    {
+      id: "nature:8",
+      cluster: "nature",
+      ring: 2,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "nature:3",
+        "nature:4",
+        "nature:7",
+        "nature:12",
+        "ice:5"
+      ]
+    },
+    {
+      id: "nature:9",
+      cluster: "nature",
+      ring: 3,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:5",
+        "nature:13",
+        "nature:10",
+        "nature:14"
+      ]
+    },
+    {
+      id: "nature:10",
+      cluster: "nature",
+      ring: 3,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "natureDamageBps",
+      amount: 100,
+      neighbors: [
+        "nature:6",
+        "nature:9",
+        "nature:14",
+        "nature:11"
+      ]
+    },
+    {
+      id: "nature:11",
+      cluster: "nature",
+      ring: 3,
+      spoke: 18,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "nature:6",
+        "nature:7",
+        "nature:10",
+        "nature:15",
+        "nature:12",
+        "nature:16"
+      ]
+    },
+    {
+      id: "nature:12",
+      cluster: "nature",
+      ring: 3,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "nature:8",
+        "nature:11",
+        "nature:16"
+      ]
+    },
+    {
+      id: "nature:13",
+      cluster: "nature",
+      ring: 4,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "support:16",
+        "nature:9",
+        "nature:17",
+        "nature:14"
+      ]
+    },
+    {
+      id: "nature:14",
+      cluster: "nature",
+      ring: 4,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerBps",
+      amount: 100,
+      neighbors: [
+        "nature:9",
+        "nature:10",
+        "nature:13",
+        "nature:18",
+        "nature:15",
+        "nature:19"
+      ]
+    },
+    {
+      id: "nature:15",
+      cluster: "nature",
+      ring: 4,
+      spoke: 18,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "nature:11",
+        "nature:14",
+        "nature:19",
+        "nature:16"
+      ]
+    },
+    {
+      id: "nature:16",
+      cluster: "nature",
+      ring: 4,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:11",
+        "nature:12",
+        "nature:15",
+        "nature:20",
+        "ice:13"
+      ]
+    },
+    {
+      id: "nature:17",
+      cluster: "nature",
+      ring: 5,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "nature:13",
+        "nature:21",
+        "nature:18",
+        "nature:22"
+      ]
+    },
+    {
+      id: "nature:18",
+      cluster: "nature",
+      ring: 5,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "critChanceBps",
+      amount: 100,
+      neighbors: [
+        "nature:14",
+        "nature:17",
+        "nature:22",
+        "nature:19"
+      ]
+    },
+    {
+      id: "nature:19",
+      cluster: "nature",
+      ring: 5,
+      spoke: 18,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:14",
+        "nature:15",
+        "nature:18",
+        "nature:23",
+        "nature:20",
+        "nature:24"
+      ]
+    },
+    {
+      id: "nature:20",
+      cluster: "nature",
+      ring: 5,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "nature:16",
+        "nature:19",
+        "nature:24"
+      ]
+    },
+    {
+      id: "nature:21",
+      cluster: "nature",
+      ring: 6,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:24",
+        "nature:17",
+        "nature:22"
+      ]
+    },
+    {
+      id: "nature:22",
+      cluster: "nature",
+      ring: 6,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "natureDamageBps",
+      amount: 100,
+      neighbors: [
+        "nature:17",
+        "nature:18",
+        "nature:21",
+        "nature:23"
+      ]
+    },
+    {
+      id: "nature:23",
+      cluster: "nature",
+      ring: 6,
+      spoke: 18,
+      kind: "notable",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 14,
+      neighbors: [
+        "nature:19",
+        "nature:22",
+        "nature:24"
+      ]
+    },
+    {
+      id: "nature:24",
+      cluster: "nature",
+      ring: 6,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "nature:19",
+        "nature:20",
+        "nature:23",
+        "ice:21"
+      ]
+    },
+    {
+      id: "ice:1",
+      cluster: "ice",
+      ring: 1,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "ice:5",
+        "ice:2",
+        "ice:6"
+      ]
+    },
+    {
+      id: "ice:2",
+      cluster: "ice",
+      ring: 1,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "iceDamageBps",
+      amount: 100,
+      neighbors: [
+        "ice:1",
+        "ice:6",
+        "ice:3"
+      ]
+    },
+    {
+      id: "ice:3",
+      cluster: "ice",
+      ring: 1,
+      spoke: 22,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "ice:2",
+        "ice:7",
+        "ice:4",
+        "ice:8"
+      ]
+    },
+    {
+      id: "ice:4",
+      cluster: "ice",
+      ring: 1,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "ice:3",
+        "ice:8"
+      ]
+    },
+    {
+      id: "ice:5",
+      cluster: "ice",
+      ring: 2,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:8",
+        "ice:1",
+        "ice:9",
+        "ice:6"
+      ]
+    },
+    {
+      id: "ice:6",
+      cluster: "ice",
+      ring: 2,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "iceResistanceBps",
+      amount: 100,
+      neighbors: [
+        "ice:1",
+        "ice:2",
+        "ice:5",
+        "ice:10",
+        "ice:7",
+        "ice:11"
+      ]
+    },
+    {
+      id: "ice:7",
+      cluster: "ice",
+      ring: 2,
+      spoke: 22,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "ice:3",
+        "ice:6",
+        "ice:11",
+        "ice:8"
+      ]
+    },
+    {
+      id: "ice:8",
+      cluster: "ice",
+      ring: 2,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "ice:3",
+        "ice:4",
+        "ice:7",
+        "ice:12",
+        "defense:5"
+      ]
+    },
+    {
+      id: "ice:9",
+      cluster: "ice",
+      ring: 3,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "ice:5",
+        "ice:13",
+        "ice:10",
+        "ice:14"
+      ]
+    },
+    {
+      id: "ice:10",
+      cluster: "ice",
+      ring: 3,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "iceDamageBps",
+      amount: 100,
+      neighbors: [
+        "ice:6",
+        "ice:9",
+        "ice:14",
+        "ice:11"
+      ]
+    },
+    {
+      id: "ice:11",
+      cluster: "ice",
+      ring: 3,
+      spoke: 22,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "ice:6",
+        "ice:7",
+        "ice:10",
+        "ice:15",
+        "ice:12",
+        "ice:16"
+      ]
+    },
+    {
+      id: "ice:12",
+      cluster: "ice",
+      ring: 3,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "ice:8",
+        "ice:11",
+        "ice:16"
+      ]
+    },
+    {
+      id: "ice:13",
+      cluster: "ice",
+      ring: 4,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "nature:16",
+        "ice:9",
+        "ice:17",
+        "ice:14"
+      ]
+    },
+    {
+      id: "ice:14",
+      cluster: "ice",
+      ring: 4,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "ice:9",
+        "ice:10",
+        "ice:13",
+        "ice:18",
+        "ice:15",
+        "ice:19"
+      ]
+    },
+    {
+      id: "ice:15",
+      cluster: "ice",
+      ring: 4,
+      spoke: 22,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "ice:11",
+        "ice:14",
+        "ice:19",
+        "ice:16"
+      ]
+    },
+    {
+      id: "ice:16",
+      cluster: "ice",
+      ring: 4,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "ice:11",
+        "ice:12",
+        "ice:15",
+        "ice:20",
+        "defense:13"
+      ]
+    },
+    {
+      id: "ice:17",
+      cluster: "ice",
+      ring: 5,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "ice:13",
+        "ice:21",
+        "ice:18",
+        "ice:22"
+      ]
+    },
+    {
+      id: "ice:18",
+      cluster: "ice",
+      ring: 5,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "wardBps",
+      amount: 100,
+      neighbors: [
+        "ice:14",
+        "ice:17",
+        "ice:22",
+        "ice:19"
+      ]
+    },
+    {
+      id: "ice:19",
+      cluster: "ice",
+      ring: 5,
+      spoke: 22,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "ice:14",
+        "ice:15",
+        "ice:18",
+        "ice:23",
+        "ice:20",
+        "ice:24"
+      ]
+    },
+    {
+      id: "ice:20",
+      cluster: "ice",
+      ring: 5,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "ice:16",
+        "ice:19",
+        "ice:24"
+      ]
+    },
+    {
+      id: "ice:21",
+      cluster: "ice",
+      ring: 6,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:24",
+        "ice:17",
+        "ice:22"
+      ]
+    },
+    {
+      id: "ice:22",
+      cluster: "ice",
+      ring: 6,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "iceDamageBps",
+      amount: 100,
+      neighbors: [
+        "ice:17",
+        "ice:18",
+        "ice:21",
+        "ice:23"
+      ]
+    },
+    {
+      id: "ice:23",
+      cluster: "ice",
+      ring: 6,
+      spoke: 22,
+      kind: "notable",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 5,
+      neighbors: [
+        "ice:19",
+        "ice:22",
+        "ice:24"
+      ]
+    },
+    {
+      id: "ice:24",
+      cluster: "ice",
+      ring: 6,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "ice:19",
+        "ice:20",
+        "ice:23",
+        "defense:21"
+      ]
+    },
+    {
+      id: "defense:1",
+      cluster: "defense",
+      ring: 1,
+      spoke: 24,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:5",
+        "defense:2",
+        "defense:6"
+      ]
+    },
+    {
+      id: "defense:2",
+      cluster: "defense",
+      ring: 1,
+      spoke: 25,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "defense:1",
+        "defense:6",
+        "defense:3"
+      ]
+    },
+    {
+      id: "defense:3",
+      cluster: "defense",
+      ring: 1,
+      spoke: 26,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:2",
+        "defense:7",
+        "defense:4",
+        "defense:8"
+      ]
+    },
+    {
+      id: "defense:4",
+      cluster: "defense",
+      ring: 1,
+      spoke: 27,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "defense:3",
+        "defense:8"
+      ]
+    },
+    {
+      id: "defense:5",
+      cluster: "defense",
+      ring: 2,
+      spoke: 24,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "ice:8",
+        "defense:1",
+        "defense:9",
+        "defense:6"
+      ]
+    },
+    {
+      id: "defense:6",
+      cluster: "defense",
+      ring: 2,
+      spoke: 25,
+      kind: "small",
+      cost: 1,
+      stat: "retaliationBps",
+      amount: 100,
+      neighbors: [
+        "defense:1",
+        "defense:2",
+        "defense:5",
+        "defense:10",
+        "defense:7",
+        "defense:11"
+      ]
+    },
+    {
+      id: "defense:7",
+      cluster: "defense",
+      ring: 2,
+      spoke: 26,
+      kind: "small",
+      cost: 1,
+      stat: "wardBps",
+      amount: 100,
+      neighbors: [
+        "defense:3",
+        "defense:6",
+        "defense:11",
+        "defense:8"
+      ]
+    },
+    {
+      id: "defense:8",
+      cluster: "defense",
+      ring: 2,
+      spoke: 27,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:3",
+        "defense:4",
+        "defense:7",
+        "defense:12",
+        "vitality:5"
+      ]
+    },
+    {
+      id: "defense:9",
+      cluster: "defense",
+      ring: 3,
+      spoke: 24,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:5",
+        "defense:13",
+        "defense:10",
+        "defense:14"
+      ]
+    },
+    {
+      id: "defense:10",
+      cluster: "defense",
+      ring: 3,
+      spoke: 25,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "defense:6",
+        "defense:9",
+        "defense:14",
+        "defense:11"
+      ]
+    },
+    {
+      id: "defense:11",
+      cluster: "defense",
+      ring: 3,
+      spoke: 26,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:6",
+        "defense:7",
+        "defense:10",
+        "defense:15",
+        "defense:12",
+        "defense:16"
+      ]
+    },
+    {
+      id: "defense:12",
+      cluster: "defense",
+      ring: 3,
+      spoke: 27,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "defense:8",
+        "defense:11",
+        "defense:16"
+      ]
+    },
+    {
+      id: "defense:13",
+      cluster: "defense",
+      ring: 4,
+      spoke: 24,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "ice:16",
+        "defense:9",
+        "defense:17",
+        "defense:14"
+      ]
+    },
+    {
+      id: "defense:14",
+      cluster: "defense",
+      ring: 4,
+      spoke: 25,
+      kind: "small",
+      cost: 1,
+      stat: "retaliationBps",
+      amount: 100,
+      neighbors: [
+        "defense:9",
+        "defense:10",
+        "defense:13",
+        "defense:18",
+        "defense:15",
+        "defense:19"
+      ]
+    },
+    {
+      id: "defense:15",
+      cluster: "defense",
+      ring: 4,
+      spoke: 26,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "defense:11",
+        "defense:14",
+        "defense:19",
+        "defense:16"
+      ]
+    },
+    {
+      id: "defense:16",
+      cluster: "defense",
+      ring: 4,
+      spoke: 27,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:11",
+        "defense:12",
+        "defense:15",
+        "defense:20",
+        "vitality:13"
+      ]
+    },
+    {
+      id: "defense:17",
+      cluster: "defense",
+      ring: 5,
+      spoke: 24,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:13",
+        "defense:21",
+        "defense:18",
+        "defense:22"
+      ]
+    },
+    {
+      id: "defense:18",
+      cluster: "defense",
+      ring: 5,
+      spoke: 25,
+      kind: "small",
+      cost: 1,
+      stat: "shieldStrengthBps",
+      amount: 100,
+      neighbors: [
+        "defense:14",
+        "defense:17",
+        "defense:22",
+        "defense:19"
+      ]
+    },
+    {
+      id: "defense:19",
+      cluster: "defense",
+      ring: 5,
+      spoke: 26,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:14",
+        "defense:15",
+        "defense:18",
+        "defense:23",
+        "defense:20",
+        "defense:24"
+      ]
+    },
+    {
+      id: "defense:20",
+      cluster: "defense",
+      ring: 5,
+      spoke: 27,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "defense:16",
+        "defense:19",
+        "defense:24"
+      ]
+    },
+    {
+      id: "defense:21",
+      cluster: "defense",
+      ring: 6,
+      spoke: 24,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "ice:24",
+        "defense:17",
+        "defense:22"
+      ]
+    },
+    {
+      id: "defense:22",
+      cluster: "defense",
+      ring: 6,
+      spoke: 25,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "defense:17",
+        "defense:18",
+        "defense:21",
+        "defense:23"
+      ]
+    },
+    {
+      id: "defense:23",
+      cluster: "defense",
+      ring: 6,
+      spoke: 26,
+      kind: "notable",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 14,
+      neighbors: [
+        "defense:19",
+        "defense:22",
+        "defense:24"
+      ]
+    },
+    {
+      id: "defense:24",
+      cluster: "defense",
+      ring: 6,
+      spoke: 27,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:19",
+        "defense:20",
+        "defense:23",
+        "vitality:21"
+      ]
+    },
+    {
+      id: "vitality:1",
+      cluster: "vitality",
+      ring: 1,
+      spoke: 28,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "vitality:5",
+        "vitality:2",
+        "vitality:6"
+      ]
+    },
+    {
+      id: "vitality:2",
+      cluster: "vitality",
+      ring: 1,
+      spoke: 29,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "vitality:1",
+        "vitality:6",
+        "vitality:3"
+      ]
+    },
+    {
+      id: "vitality:3",
+      cluster: "vitality",
+      ring: 1,
+      spoke: 30,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "vitality:2",
+        "vitality:7",
+        "vitality:4",
+        "vitality:8"
+      ]
+    },
+    {
+      id: "vitality:4",
+      cluster: "vitality",
+      ring: 1,
+      spoke: 31,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "vitality:3",
+        "vitality:8"
+      ]
+    },
+    {
+      id: "vitality:5",
+      cluster: "vitality",
+      ring: 2,
+      spoke: 28,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:8",
+        "vitality:1",
+        "vitality:9",
+        "vitality:6"
+      ]
+    },
+    {
+      id: "vitality:6",
+      cluster: "vitality",
+      ring: 2,
+      spoke: 29,
+      kind: "small",
+      cost: 1,
+      stat: "retaliationBps",
+      amount: 100,
+      neighbors: [
+        "vitality:1",
+        "vitality:2",
+        "vitality:5",
+        "vitality:10",
+        "vitality:7",
+        "vitality:11"
+      ]
+    },
+    {
+      id: "vitality:7",
+      cluster: "vitality",
+      ring: 2,
+      spoke: 30,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpBps",
+      amount: 100,
+      neighbors: [
+        "vitality:3",
+        "vitality:6",
+        "vitality:11",
+        "vitality:8"
+      ]
+    },
+    {
+      id: "vitality:8",
+      cluster: "vitality",
+      ring: 2,
+      spoke: 31,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "vitality:3",
+        "vitality:4",
+        "vitality:7",
+        "vitality:12",
+        "shadow:5"
+      ]
+    },
+    {
+      id: "vitality:9",
+      cluster: "vitality",
+      ring: 3,
+      spoke: 28,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "vitality:5",
+        "vitality:13",
+        "vitality:10",
+        "vitality:14"
+      ]
+    },
+    {
+      id: "vitality:10",
+      cluster: "vitality",
+      ring: 3,
+      spoke: 29,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "vitality:6",
+        "vitality:9",
+        "vitality:14",
+        "vitality:11"
+      ]
+    },
+    {
+      id: "vitality:11",
+      cluster: "vitality",
+      ring: 3,
+      spoke: 30,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "vitality:6",
+        "vitality:7",
+        "vitality:10",
+        "vitality:15",
+        "vitality:12",
+        "vitality:16"
+      ]
+    },
+    {
+      id: "vitality:12",
+      cluster: "vitality",
+      ring: 3,
+      spoke: 31,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "vitality:8",
+        "vitality:11",
+        "vitality:16"
+      ]
+    },
+    {
+      id: "vitality:13",
+      cluster: "vitality",
+      ring: 4,
+      spoke: 28,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "defense:16",
+        "vitality:9",
+        "vitality:17",
+        "vitality:14"
+      ]
+    },
+    {
+      id: "vitality:14",
+      cluster: "vitality",
+      ring: 4,
+      spoke: 29,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "vitality:9",
+        "vitality:10",
+        "vitality:13",
+        "vitality:18",
+        "vitality:15",
+        "vitality:19"
+      ]
+    },
+    {
+      id: "vitality:15",
+      cluster: "vitality",
+      ring: 4,
+      spoke: 30,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "vitality:11",
+        "vitality:14",
+        "vitality:19",
+        "vitality:16"
+      ]
+    },
+    {
+      id: "vitality:16",
+      cluster: "vitality",
+      ring: 4,
+      spoke: 31,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "vitality:11",
+        "vitality:12",
+        "vitality:15",
+        "vitality:20",
+        "shadow:13"
+      ]
+    },
+    {
+      id: "vitality:17",
+      cluster: "vitality",
+      ring: 5,
+      spoke: 28,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "vitality:13",
+        "vitality:21",
+        "vitality:18",
+        "vitality:22"
+      ]
+    },
+    {
+      id: "vitality:18",
+      cluster: "vitality",
+      ring: 5,
+      spoke: 29,
+      kind: "small",
+      cost: 1,
+      stat: "retaliationBps",
+      amount: 100,
+      neighbors: [
+        "vitality:14",
+        "vitality:17",
+        "vitality:22",
+        "vitality:19"
+      ]
+    },
+    {
+      id: "vitality:19",
+      cluster: "vitality",
+      ring: 5,
+      spoke: 30,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "vitality:14",
+        "vitality:15",
+        "vitality:18",
+        "vitality:23",
+        "vitality:20",
+        "vitality:24"
+      ]
+    },
+    {
+      id: "vitality:20",
+      cluster: "vitality",
+      ring: 5,
+      spoke: 31,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "vitality:16",
+        "vitality:19",
+        "vitality:24"
+      ]
+    },
+    {
+      id: "vitality:21",
+      cluster: "vitality",
+      ring: 6,
+      spoke: 28,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:24",
+        "vitality:17",
+        "vitality:22"
+      ]
+    },
+    {
+      id: "vitality:22",
+      cluster: "vitality",
+      ring: 6,
+      spoke: 29,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "vitality:17",
+        "vitality:18",
+        "vitality:21",
+        "vitality:23"
+      ]
+    },
+    {
+      id: "vitality:23",
+      cluster: "vitality",
+      ring: 6,
+      spoke: 30,
+      kind: "notable",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 20,
+      neighbors: [
+        "vitality:19",
+        "vitality:22",
+        "vitality:24"
+      ]
+    },
+    {
+      id: "vitality:24",
+      cluster: "vitality",
+      ring: 6,
+      spoke: 31,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "vitality:19",
+        "vitality:20",
+        "vitality:23",
+        "shadow:21"
+      ]
+    },
+    {
+      id: "shadow:1",
+      cluster: "shadow",
+      ring: 1,
+      spoke: 32,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "shadow:5",
+        "shadow:2",
+        "shadow:6"
+      ]
+    },
+    {
+      id: "shadow:2",
+      cluster: "shadow",
+      ring: 1,
+      spoke: 33,
+      kind: "small",
+      cost: 1,
+      stat: "shadowDamageBps",
+      amount: 100,
+      neighbors: [
+        "shadow:1",
+        "shadow:6",
+        "shadow:3"
+      ]
+    },
+    {
+      id: "shadow:3",
+      cluster: "shadow",
+      ring: 1,
+      spoke: 34,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "shadow:2",
+        "shadow:7",
+        "shadow:4",
+        "shadow:8"
+      ]
+    },
+    {
+      id: "shadow:4",
+      cluster: "shadow",
+      ring: 1,
+      spoke: 35,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "shadow:3",
+        "shadow:8"
+      ]
+    },
+    {
+      id: "shadow:5",
+      cluster: "shadow",
+      ring: 2,
+      spoke: 32,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "vitality:8",
+        "shadow:1",
+        "shadow:9",
+        "shadow:6"
+      ]
+    },
+    {
+      id: "shadow:6",
+      cluster: "shadow",
+      ring: 2,
+      spoke: 33,
+      kind: "small",
+      cost: 1,
+      stat: "shadowResistanceBps",
+      amount: 100,
+      neighbors: [
+        "shadow:1",
+        "shadow:2",
+        "shadow:5",
+        "shadow:10",
+        "shadow:7",
+        "shadow:11"
+      ]
+    },
+    {
+      id: "shadow:7",
+      cluster: "shadow",
+      ring: 2,
+      spoke: 34,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "shadow:3",
+        "shadow:6",
+        "shadow:11",
+        "shadow:8"
+      ]
+    },
+    {
+      id: "shadow:8",
+      cluster: "shadow",
+      ring: 2,
+      spoke: 35,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "shadow:3",
+        "shadow:4",
+        "shadow:7",
+        "shadow:12",
+        "physical:5"
+      ]
+    },
+    {
+      id: "shadow:9",
+      cluster: "shadow",
+      ring: 3,
+      spoke: 32,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "shadow:5",
+        "shadow:13",
+        "shadow:10",
+        "shadow:14"
+      ]
+    },
+    {
+      id: "shadow:10",
+      cluster: "shadow",
+      ring: 3,
+      spoke: 33,
+      kind: "small",
+      cost: 1,
+      stat: "shadowDamageBps",
+      amount: 100,
+      neighbors: [
+        "shadow:6",
+        "shadow:9",
+        "shadow:14",
+        "shadow:11"
+      ]
+    },
+    {
+      id: "shadow:11",
+      cluster: "shadow",
+      ring: 3,
+      spoke: 34,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "shadow:6",
+        "shadow:7",
+        "shadow:10",
+        "shadow:15",
+        "shadow:12",
+        "shadow:16"
+      ]
+    },
+    {
+      id: "shadow:12",
+      cluster: "shadow",
+      ring: 3,
+      spoke: 35,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "shadow:8",
+        "shadow:11",
+        "shadow:16"
+      ]
+    },
+    {
+      id: "shadow:13",
+      cluster: "shadow",
+      ring: 4,
+      spoke: 32,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "vitality:16",
+        "shadow:9",
+        "shadow:17",
+        "shadow:14"
+      ]
+    },
+    {
+      id: "shadow:14",
+      cluster: "shadow",
+      ring: 4,
+      spoke: 33,
+      kind: "small",
+      cost: 1,
+      stat: "critChanceBps",
+      amount: 100,
+      neighbors: [
+        "shadow:9",
+        "shadow:10",
+        "shadow:13",
+        "shadow:18",
+        "shadow:15",
+        "shadow:19"
+      ]
+    },
+    {
+      id: "shadow:15",
+      cluster: "shadow",
+      ring: 4,
+      spoke: 34,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "shadow:11",
+        "shadow:14",
+        "shadow:19",
+        "shadow:16"
+      ]
+    },
+    {
+      id: "shadow:16",
+      cluster: "shadow",
+      ring: 4,
+      spoke: 35,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "shadow:11",
+        "shadow:12",
+        "shadow:15",
+        "shadow:20",
+        "physical:13"
+      ]
+    },
+    {
+      id: "shadow:17",
+      cluster: "shadow",
+      ring: 5,
+      spoke: 32,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "shadow:13",
+        "shadow:21",
+        "shadow:18",
+        "shadow:22"
+      ]
+    },
+    {
+      id: "shadow:18",
+      cluster: "shadow",
+      ring: 5,
+      spoke: 33,
+      kind: "small",
+      cost: 1,
+      stat: "retaliationBps",
+      amount: 100,
+      neighbors: [
+        "shadow:14",
+        "shadow:17",
+        "shadow:22",
+        "shadow:19"
+      ]
+    },
+    {
+      id: "shadow:19",
+      cluster: "shadow",
+      ring: 5,
+      spoke: 34,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "shadow:14",
+        "shadow:15",
+        "shadow:18",
+        "shadow:23",
+        "shadow:20",
+        "shadow:24"
+      ]
+    },
+    {
+      id: "shadow:20",
+      cluster: "shadow",
+      ring: 5,
+      spoke: 35,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "shadow:16",
+        "shadow:19",
+        "shadow:24"
+      ]
+    },
+    {
+      id: "shadow:21",
+      cluster: "shadow",
+      ring: 6,
+      spoke: 32,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "vitality:24",
+        "shadow:17",
+        "shadow:22"
+      ]
+    },
+    {
+      id: "shadow:22",
+      cluster: "shadow",
+      ring: 6,
+      spoke: 33,
+      kind: "small",
+      cost: 1,
+      stat: "shadowDamageBps",
+      amount: 100,
+      neighbors: [
+        "shadow:17",
+        "shadow:18",
+        "shadow:21",
+        "shadow:23"
+      ]
+    },
+    {
+      id: "shadow:23",
+      cluster: "shadow",
+      ring: 6,
+      spoke: 34,
+      kind: "notable",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 14,
+      neighbors: [
+        "shadow:19",
+        "shadow:22",
+        "shadow:24"
+      ]
+    },
+    {
+      id: "shadow:24",
+      cluster: "shadow",
+      ring: 6,
+      spoke: 35,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "shadow:19",
+        "shadow:20",
+        "shadow:23",
+        "physical:21"
+      ]
+    }
+  ],
+  classTrees: {
+    IRONWARDEN: {
+      name: "Iron Bastion",
+      paths: [
+        "Fortification",
+        "Retaliation",
+        "Shieldbreaker"
+      ],
+      focusSectors: [
+        "defense",
+        "vitality",
+        "physical"
+      ],
+      roots: [
+        "defense:1",
+        "defense:2"
+      ],
+      rotationSpokes: 12,
+      overrides: {
+        "defense:1": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:2": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:3": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:4": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:5": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:7": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:8": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "defense:9": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:10": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:12": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:13": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:14": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:16": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:17": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:18": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:19": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "defense:20": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:21": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:22": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:23": {
+          stat: "damageReductionBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Unyielding",
+          tradeoff: {
+            stat: "physicalDamageBps",
+            amount: -600
+          }
+        },
+        "defense:24": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:1": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "vitality:2": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:3": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:4": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:5": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "vitality:6": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:7": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "vitality:8": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "vitality:9": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:11": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "vitality:12": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:13": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "vitality:14": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:15": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:16": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "vitality:17": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "vitality:18": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:19": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "vitality:20": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:21": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:22": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:23": {
+          stat: "retaliationBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Barbed Oath",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -500
+          }
+        },
+        "vitality:24": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "physical:1": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:2": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:3": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:4": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:5": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:6": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:7": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "physical:8": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:9": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:10": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:11": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:12": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:13": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:14": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:15": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:16": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:18": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:19": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:20": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "physical:21": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:23": {
+          stat: "penetrationBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Sundering Rune",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -500
+          }
+        },
+        "physical:24": {
+          stat: "penetrationBps",
+          amount: 200
+        }
+      },
+      links: [
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ],
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ]
+      ]
+    },
+    BASTION: {
+      name: "Citadel",
+      paths: [
+        "Bulwark",
+        "Vitality",
+        "Guardian"
+      ],
+      focusSectors: [
+        "vitality",
+        "defense",
+        "support"
+      ],
+      roots: [
+        "vitality:1",
+        "vitality:2"
+      ],
+      rotationSpokes: 8,
+      overrides: {
+        "vitality:1": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "vitality:2": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:3": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:4": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "vitality:5": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "vitality:6": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:7": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "vitality:8": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "vitality:9": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:10": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:11": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "vitality:12": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "vitality:13": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "vitality:14": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:16": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "vitality:17": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "vitality:18": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:19": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "vitality:20": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "vitality:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:22": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:23": {
+          stat: "shieldStrengthBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Layered Stone",
+          tradeoff: {
+            stat: "physicalDamageBps",
+            amount: -600
+          }
+        },
+        "vitality:24": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:1": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:2": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:3": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:5": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:7": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:8": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:9": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:10": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:12": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "defense:13": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:14": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:15": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:16": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:17": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:18": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:19": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:20": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:21": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:22": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:23": {
+          stat: "maxHpBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Living Rampart",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -400
+          }
+        },
+        "defense:24": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:1": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:2": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:3": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:4": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "support:5": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:6": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:7": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:8": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:9": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:10": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:11": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "support:12": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:13": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:14": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:15": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:16": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:17": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:18": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "support:19": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:20": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:21": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:22": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:23": {
+          stat: "healingPowerBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Shared Shelter",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -400
+          }
+        },
+        "support:24": {
+          stat: "healingPowerFlat",
+          amount: 1
+        }
+      },
+      links: [
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ],
+        [
+          "support:9",
+          "support:11"
+        ],
+        [
+          "support:14",
+          "support:16"
+        ],
+        [
+          "support:17",
+          "support:19"
+        ]
+      ]
+    },
+    DREADGUARD: {
+      name: "Bloodbound Web",
+      paths: [
+        "Bloodguard",
+        "Dread",
+        "Reprisal"
+      ],
+      focusSectors: [
+        "shadow",
+        "vitality",
+        "defense"
+      ],
+      roots: [
+        "shadow:1",
+        "shadow:2"
+      ],
+      rotationSpokes: 4,
+      overrides: {
+        "shadow:1": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:2": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "shadow:3": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "shadow:4": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "shadow:5": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "shadow:6": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:7": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "shadow:8": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "shadow:9": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "shadow:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:11": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "shadow:12": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "shadow:13": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "shadow:14": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:15": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "shadow:16": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "shadow:17": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "shadow:18": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:19": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "shadow:20": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "shadow:21": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "shadow:22": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "shadow:23": {
+          stat: "healingPowerBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Blood Price",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -500
+          }
+        },
+        "shadow:24": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:1": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:3": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:4": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "vitality:5": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:6": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:8": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "vitality:9": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:10": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:11": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:12": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "vitality:13": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:14": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:16": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "vitality:18": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:19": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:20": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "vitality:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:22": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:23": {
+          stat: "shadowDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Dread Sovereign",
+          tradeoff: {
+            stat: "damageReductionBps",
+            amount: -300
+          }
+        },
+        "vitality:24": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:1": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:2": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:3": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:4": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:5": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:8": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:9": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:10": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:11": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:12": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:13": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:14": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:16": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:18": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:19": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:20": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:22": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:23": {
+          stat: "retaliationBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Cruel Reprisal",
+          tradeoff: {
+            stat: "healingPowerBps",
+            amount: -500
+          }
+        },
+        "defense:24": {
+          stat: "retaliationBps",
+          amount: 100
+        }
+      },
+      links: [
+        [
+          "shadow:10",
+          "shadow:12"
+        ],
+        [
+          "shadow:13",
+          "shadow:15"
+        ],
+        [
+          "shadow:18",
+          "shadow:20"
+        ],
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ]
+      ]
+    },
+    WAYFINDER: {
+      name: "Hunter's Web",
+      paths: [
+        "Marksman",
+        "Skirmisher",
+        "Wild Arrow"
+      ],
+      focusSectors: [
+        "nature",
+        "physical",
+        "ice"
+      ],
+      roots: [
+        "nature:1",
+        "nature:2"
+      ],
+      rotationSpokes: 20,
+      overrides: {
+        "nature:1": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:2": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:3": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:4": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "nature:5": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:6": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:7": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "nature:8": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:9": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:10": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:11": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "nature:12": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:13": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:14": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:15": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:16": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:17": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "nature:18": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:19": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:20": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "nature:21": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:22": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:23": {
+          stat: "critDamageBps",
+          amount: 800,
+          kind: "keystone",
+          name: "Killing Shot",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -500
+          }
+        },
+        "nature:24": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:1": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:2": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "physical:3": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:4": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:5": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "physical:6": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:7": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "physical:8": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:9": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:10": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:11": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "physical:12": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "physical:13": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:14": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "physical:15": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:16": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:17": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:18": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "physical:19": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "physical:20": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:21": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:22": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:23": {
+          stat: "hasteBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Never Still",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -500
+          }
+        },
+        "physical:24": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "ice:1": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "ice:3": {
+          stat: "iceDamageBps",
+          amount: 100
+        },
+        "ice:4": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:5": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "ice:6": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "ice:7": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "ice:8": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:9": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "ice:10": {
+          stat: "iceDamageBps",
+          amount: 100
+        },
+        "ice:11": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:12": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "ice:13": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:14": {
+          stat: "iceDamageBps",
+          amount: 100
+        },
+        "ice:15": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "ice:16": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "ice:18": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "ice:19": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "ice:20": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:21": {
+          stat: "iceDamageBps",
+          amount: 100
+        },
+        "ice:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "ice:23": {
+          stat: "natureDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Stormfletched",
+          tradeoff: {
+            stat: "physicalDamageBps",
+            amount: -600
+          }
+        },
+        "ice:24": {
+          stat: "natureDamageBps",
+          amount: 100
+        }
+      },
+      links: [
+        [
+          "nature:9",
+          "nature:11"
+        ],
+        [
+          "nature:14",
+          "nature:16"
+        ],
+        [
+          "nature:17",
+          "nature:19"
+        ],
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ],
+        [
+          "ice:9",
+          "ice:11"
+        ],
+        [
+          "ice:14",
+          "ice:16"
+        ],
+        [
+          "ice:17",
+          "ice:19"
+        ]
+      ]
+    },
+    RAVAGER: {
+      name: "Warpath",
+      paths: [
+        "Crushing Force",
+        "Fury",
+        "Survivor"
+      ],
+      focusSectors: [
+        "physical",
+        "vitality",
+        "defense"
+      ],
+      roots: [
+        "physical:1",
+        "physical:2"
+      ],
+      rotationSpokes: 0,
+      overrides: {
+        "physical:1": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:3": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:4": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:5": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:6": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:8": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:9": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:11": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:12": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:13": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:14": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:15": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:16": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:18": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:19": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:20": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:21": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:23": {
+          stat: "physicalDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Bonecrusher",
+          tradeoff: {
+            stat: "damageReductionBps",
+            amount: -300
+          }
+        },
+        "physical:24": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "vitality:1": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:2": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:3": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:5": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:6": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "vitality:8": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:9": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:10": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:12": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:13": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:14": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:15": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:16": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "vitality:18": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:19": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:20": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:21": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:22": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:23": {
+          stat: "hasteBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Red Mist",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -600
+          }
+        },
+        "vitality:24": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "defense:1": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:2": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:3": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:4": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:5": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:7": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:8": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:9": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:10": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:11": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:12": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:13": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:14": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:15": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:16": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:17": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:18": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:19": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:20": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:21": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:22": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:23": {
+          stat: "maxHpBps",
+          amount: 500,
+          kind: "keystone",
+          name: "Scar Tissue",
+          tradeoff: {
+            stat: "physicalDamageBps",
+            amount: -600
+          }
+        },
+        "defense:24": {
+          stat: "maxHpFlat",
+          amount: 5
+        }
+      },
+      links: [
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ],
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ]
+      ]
+    },
+    HEXWEAVER: {
+      name: "Runic Constellation",
+      paths: [
+        "Arcane Force",
+        "Hexes",
+        "Spellguard"
+      ],
+      focusSectors: [
+        "arcane",
+        "shadow",
+        "fire"
+      ],
+      roots: [
+        "arcane:1",
+        "arcane:2"
+      ],
+      rotationSpokes: 28,
+      overrides: {
+        "arcane:1": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "arcane:3": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "arcane:4": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "arcane:5": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:6": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "arcane:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "arcane:8": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:9": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "arcane:10": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "arcane:11": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:12": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "arcane:13": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:14": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "arcane:15": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "arcane:16": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "arcane:18": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "arcane:19": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:20": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "arcane:21": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "arcane:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "arcane:23": {
+          stat: "arcaneDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Glass Rune",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -500
+          }
+        },
+        "arcane:24": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "shadow:1": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:3": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:4": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:5": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:6": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "shadow:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:8": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:9": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:10": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:12": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:13": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:14": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:15": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:16": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:18": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "shadow:19": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:20": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:23": {
+          stat: "shadowDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Deep Curse",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -500
+          }
+        },
+        "shadow:24": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "fire:1": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:2": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:3": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:4": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "fire:5": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "fire:6": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:7": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "fire:8": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:9": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:11": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "fire:12": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:13": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "fire:14": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:15": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:16": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:17": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "fire:18": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:19": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "fire:20": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "fire:21": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:22": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:23": {
+          stat: "wardBps",
+          amount: 200,
+          kind: "keystone",
+          name: "Sealed Circle",
+          tradeoff: {
+            stat: "arcaneDamageBps",
+            amount: -600
+          }
+        },
+        "fire:24": {
+          stat: "maxHpFlat",
+          amount: 5
+        }
+      },
+      links: [
+        [
+          "arcane:9",
+          "arcane:11"
+        ],
+        [
+          "arcane:14",
+          "arcane:16"
+        ],
+        [
+          "arcane:17",
+          "arcane:19"
+        ],
+        [
+          "shadow:10",
+          "shadow:12"
+        ],
+        [
+          "shadow:13",
+          "shadow:15"
+        ],
+        [
+          "shadow:18",
+          "shadow:20"
+        ],
+        [
+          "fire:9",
+          "fire:11"
+        ],
+        [
+          "fire:14",
+          "fire:16"
+        ],
+        [
+          "fire:17",
+          "fire:19"
+        ]
+      ]
+    },
+    KNIFE_DANCER: {
+      name: "Blade Spiral",
+      paths: [
+        "Precision",
+        "Tempo",
+        "Shadowstep"
+      ],
+      focusSectors: [
+        "physical",
+        "shadow",
+        "nature"
+      ],
+      roots: [
+        "physical:3",
+        "physical:4"
+      ],
+      rotationSpokes: 34,
+      overrides: {
+        "physical:1": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:2": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:3": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:4": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:5": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:6": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:8": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:9": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:11": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:12": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:13": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:14": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:15": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:16": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:18": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:19": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:20": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:21": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:22": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:23": {
+          stat: "critDamageBps",
+          amount: 800,
+          kind: "keystone",
+          name: "Perfect Edge",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -500
+          }
+        },
+        "physical:24": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "shadow:1": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:3": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:4": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:5": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "shadow:6": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:8": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:9": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:11": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:12": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:13": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "shadow:14": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:15": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:16": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:18": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:19": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:20": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "shadow:21": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:23": {
+          stat: "hasteBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Unbroken Tempo",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -600
+          }
+        },
+        "shadow:24": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:1": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:2": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:3": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:4": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:5": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:6": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "nature:7": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:8": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:9": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:10": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:11": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:12": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:13": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:14": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:16": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:17": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:18": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "nature:19": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:20": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:22": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:23": {
+          stat: "evasionFlat",
+          amount: 28,
+          kind: "keystone",
+          name: "Vanish",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -400
+          }
+        },
+        "nature:24": {
+          stat: "evasionFlat",
+          amount: 7
+        }
+      },
+      links: [
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ],
+        [
+          "shadow:9",
+          "shadow:11"
+        ],
+        [
+          "shadow:14",
+          "shadow:16"
+        ],
+        [
+          "shadow:17",
+          "shadow:19"
+        ],
+        [
+          "nature:10",
+          "nature:12"
+        ],
+        [
+          "nature:13",
+          "nature:15"
+        ],
+        [
+          "nature:18",
+          "nature:20"
+        ]
+      ]
+    },
+    DAWNKEEPER: {
+      name: "Solar Halo",
+      paths: [
+        "Radiance",
+        "Renewal",
+        "Sunward"
+      ],
+      focusSectors: [
+        "fire",
+        "support",
+        "defense"
+      ],
+      roots: [
+        "fire:1",
+        "fire:2"
+      ],
+      rotationSpokes: 32,
+      overrides: {
+        "fire:1": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:3": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "fire:4": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "fire:5": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:6": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "fire:8": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:9": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "fire:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:11": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:12": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "fire:13": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "fire:14": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:15": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:16": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "fire:18": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:19": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:20": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "fire:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "fire:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:23": {
+          stat: "fireDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Burning Dawn",
+          tradeoff: {
+            stat: "healingPowerBps",
+            amount: -600
+          }
+        },
+        "fire:24": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "support:1": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:2": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:3": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:5": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:6": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:7": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:8": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:9": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:10": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:12": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:13": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:14": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:15": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:16": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:17": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:18": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:19": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:20": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:22": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:23": {
+          stat: "healingPowerBps",
+          amount: 500,
+          kind: "keystone",
+          name: "Wellspring",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -500
+          }
+        },
+        "support:24": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "defense:1": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:2": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:3": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:5": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:7": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:8": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:9": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:11": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:12": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:13": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:14": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:16": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:17": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:18": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:19": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:20": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:22": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:23": {
+          stat: "shieldStrengthBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Sunward Aegis",
+          tradeoff: {
+            stat: "fireDamageBps",
+            amount: -600
+          }
+        },
+        "defense:24": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        }
+      },
+      links: [
+        [
+          "fire:9",
+          "fire:11"
+        ],
+        [
+          "fire:14",
+          "fire:16"
+        ],
+        [
+          "fire:17",
+          "fire:19"
+        ],
+        [
+          "support:10",
+          "support:12"
+        ],
+        [
+          "support:13",
+          "support:15"
+        ],
+        [
+          "support:18",
+          "support:20"
+        ],
+        [
+          "defense:9",
+          "defense:11"
+        ],
+        [
+          "defense:14",
+          "defense:16"
+        ],
+        [
+          "defense:17",
+          "defense:19"
+        ]
+      ]
+    },
+    STONECALLER: {
+      name: "Rooted Constellation",
+      paths: [
+        "Earthguard",
+        "Restoration",
+        "Stormcraft"
+      ],
+      focusSectors: [
+        "support",
+        "nature",
+        "defense"
+      ],
+      roots: [
+        "support:1",
+        "support:2"
+      ],
+      rotationSpokes: 24,
+      overrides: {
+        "support:1": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:2": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:3": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "support:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:5": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:6": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:7": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "support:8": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:9": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "support:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:11": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:12": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:13": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:14": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "support:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:16": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:17": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "support:18": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:19": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:20": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "support:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:22": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:23": {
+          stat: "shieldStrengthBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Bedrock",
+          tradeoff: {
+            stat: "natureDamageBps",
+            amount: -600
+          }
+        },
+        "support:24": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "nature:1": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:2": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:3": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:5": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:6": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:7": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "nature:8": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:9": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:10": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:12": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:13": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:14": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:15": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:16": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:17": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "nature:18": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:19": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:20": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:22": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:23": {
+          stat: "healingPowerBps",
+          amount: 500,
+          kind: "keystone",
+          name: "Deep Spring",
+          tradeoff: {
+            stat: "natureDamageBps",
+            amount: -600
+          }
+        },
+        "nature:24": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "defense:1": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:3": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "defense:4": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "defense:5": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "defense:8": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:9": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "defense:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:11": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:12": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "defense:13": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:14": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:15": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "defense:16": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "defense:18": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:19": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:20": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "defense:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "defense:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:23": {
+          stat: "natureDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Stormcaller",
+          tradeoff: {
+            stat: "healingPowerBps",
+            amount: -600
+          }
+        },
+        "defense:24": {
+          stat: "natureDamageBps",
+          amount: 100
+        }
+      },
+      links: [
+        [
+          "support:10",
+          "support:12"
+        ],
+        [
+          "support:13",
+          "support:15"
+        ],
+        [
+          "support:18",
+          "support:20"
+        ],
+        [
+          "nature:9",
+          "nature:11"
+        ],
+        [
+          "nature:14",
+          "nature:16"
+        ],
+        [
+          "nature:17",
+          "nature:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ]
+      ]
+    }
+  }
+};
+
+// src/server/combat/v2/choice-progression-engine-authority.ts
+var CHOICE_POLICY_VERSION = choice_progression_policy_default.version;
+var caps = Object.freeze({ ...choice_progression_policy_default.caps });
+var fail2 = (reason) => {
+  throw Error("combat_v2_choice_" + reason);
+};
+var profiles = choice_progression_policy_default.classTrees;
+var scopedId = (cls, localId) => cls + ":" + localId;
+function classChoiceTreeV2(classId) {
+  if (!Object.hasOwn(CLASS_ROLES_V2, classId)) return fail2("budget_or_class");
+  const profile = profiles[classId], local = new Map(choice_progression_policy_default.nodes.map((n) => [n.id, { ...n, ...profile.overrides[n.id], neighbors: [...n.neighbors] }]));
+  for (const n of local.values()) {
+    const t = n.tradeoff;
+    if (!Object.hasOwn(caps, n.stat) || !Number.isSafeInteger(n.amount) || n.amount <= 0 || n.kind === "keystone" !== Boolean(t) || t && (!Object.hasOwn(caps, t.stat) || t.stat === n.stat || !Number.isSafeInteger(t.amount) || t.amount >= 0 || t.amount < -1e3)) return fail2("invalid_class_tree");
+  }
+  for (const [a, b] of profile.links) {
+    const one = local.get(a), two = local.get(b);
+    if (!one || !two || a === b || one.neighbors.includes(b) || two.neighbors.includes(a)) return fail2("invalid_class_tree");
+    one.neighbors.push(b);
+    two.neighbors.push(a);
+  }
+  const nodes = Object.freeze([...local.values()].map((n) => Object.freeze({ ...n, id: scopedId(classId, n.id), spoke: (n.spoke + profile.rotationSpokes) % 36, neighbors: Object.freeze(n.neighbors.map((v) => scopedId(classId, v))) })));
+  return Object.freeze({ classId, version: CHOICE_POLICY_VERSION, name: profile.name, paths: Object.freeze([...profile.paths]), roots: Object.freeze(profile.roots.map((v) => scopedId(classId, v))), nodes });
+}
+var classTrees = new Map(Object.keys(CLASS_ROLES_V2).map((cls) => {
+  const tree = classChoiceTreeV2(cls);
+  return [cls, { tree, map: new Map(tree.nodes.map((n) => [n.id, n])) }];
+}));
+
+// src/server/combat/v2/equipment-private-hit-qa-v22.ts
+var policy = "eq2-v22-private-current-hit-qa";
+var brand = Symbol(policy);
+var specs = Object.freeze({
+  "EQ2_RARE_T3_MIRAGE_PRECISION": { pct: 5, below: 0.5, cd: 18e3, physical: false, family: "mirage_precision" },
+  "EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_RAVAGER": { pct: 7, below: 0.35, cd: 2e4, physical: false, family: "winterbreaker" },
+  "EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_RAVAGER": { pct: 7, below: 0.35, cd: 2e4, physical: false, family: "winterbreaker" },
+  "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER": { pct: 7, below: 0.35, cd: 2e4, physical: false, family: "winterbreaker" },
+  "eq2_t5_avalanche:6": { pct: 8, below: 0.3, cd: 2e4, physical: true, family: "avalanche" }
+});
+var chargeSpecs = Object.freeze({
+  "EQ2_RARE_T4_SPELLTHREAD_ECHO": { pct: 7, window: 6e3, cd: 2e4, trigger: "class", consume: "class", count: 2, family: "spellthread_echo" },
+  "eq2_t5_avalanche:4": { pct: 6, window: 6e3, cd: 16e3, trigger: "physical", consume: "basic", count: 1, family: "avalanche_follow_through" },
+  "eq2_combo_t5_glacier_talons:2": { pct: 6, window: 5e3, cd: 14e3, trigger: "physical", consume: "basic", count: 1, family: "glacier_talons" },
+  "eq2_dungeon_rootbound_t2_thornstrider:4": { pct: 6, window: 6e3, cd: 18e3, trigger: "class", consume: "class", count: 2, family: "thornstrider" }
+});
+var defensiveSpecs = Object.freeze({
+  "EQ2_RARE_T4_STEADFAST_ANCHOR": { pct: 6, threshold: 0.08, window: 6e3, cd: 22e3, mode: "next_hit", family: "steadfast_anchor" },
+  "eq2_dungeon_observatory_t4_helioguard:4": { pct: 5, threshold: 0.06, window: 6e3, cd: 2e4, mode: "next_hit", family: "helioguard" },
+  "eq2_combo_t5_stonewinter_frame:2": { pct: 4, threshold: 0.06, window: 6e3, cd: 18e3, mode: "next_hit", family: "stonewinter" },
+  "eq2_dungeon_shiverlake_t5_rimevanguard:4": { pct: 6, threshold: 0.07, window: 5e3, cd: 22e3, mode: "timed", family: "rimevanguard" },
+  "eq2_t5_rimewatch:6": { pct: 6, threshold: 0, window: 4e3, cd: 3e4, mode: "timed", family: "weather_the_break" }
+});
+var timedSpecs = Object.freeze({
+  "eq2_t1_oathplate:4": { channel: "defense", pct: 3.2, window: 6e3, cd: 18e3, trigger: "hp_loss", threshold: 0.05, family: "oathplate" },
+  "eq2_t2_oathplate:4": { channel: "defense", pct: 3.6, window: 6e3, cd: 18e3, trigger: "hp_loss", threshold: 0.05, family: "oathplate" },
+  "eq2_t3_oathplate:4": { channel: "defense", pct: 4, window: 6e3, cd: 18e3, trigger: "hp_loss", threshold: 0.05, family: "oathplate" },
+  "eq2_t4_oathplate:4": { channel: "defense", pct: 4.4, window: 6e3, cd: 18e3, trigger: "hp_loss", threshold: 0.05, family: "oathplate" },
+  "eq2_t5_oathplate:4": { channel: "defense", pct: 4, window: 6e3, cd: 16e3, trigger: "hp_loss", threshold: 0.05, family: "oathplate" },
+  "EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_IRONWARDEN": { channel: "defense", pct: 4, window: 5e3, cd: 2e4, trigger: "mitigated", threshold: 0, family: "oathguard_riposte" },
+  "EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_IRONWARDEN": { channel: "defense", pct: 4, window: 5e3, cd: 2e4, trigger: "mitigated", threshold: 0, family: "oathguard_riposte" },
+  "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_IRONWARDEN": { channel: "defense", pct: 4, window: 5e3, cd: 2e4, trigger: "mitigated", threshold: 0, family: "oathguard_riposte" },
+  "eq2_t4_bastionmail:4": { channel: "defense", pct: 4, window: 5e3, cd: 14e3, trigger: "mitigated", threshold: 0, family: "braced_formation" },
+  "eq2_combo_t5_runeforge_link:2": { channel: "haste", pct: 2, window: 6e3, cd: 18e3, trigger: "hit_or_heal", threshold: 0, family: "runeforge_momentum" }
+});
+var shieldSpecs = Object.freeze({
+  "EQ2_RARE_T2_IRONROOT_GUARD": { pct: 3, threshold: 0.06, window: 6e3, cd: 24e3, trigger: "loss", family: "ironroot_guard" },
+  "eq2_t1_citadel:4": { pct: 3.2, threshold: 0.06, window: 6e3, cd: 24e3, trigger: "loss", family: "citadel_shield" },
+  "eq2_t2_citadel:4": { pct: 3.6, threshold: 0.06, window: 6e3, cd: 24e3, trigger: "loss", family: "citadel_shield" },
+  "eq2_t3_citadel:4": { pct: 4, threshold: 0.06, window: 6e3, cd: 24e3, trigger: "loss", family: "citadel_shield" },
+  "EQ2_SET_GLASSBOUND_BULWARK:4": { pct: 4.5, threshold: 0.06, window: 6e3, cd: 22e3, trigger: "loss", family: "glassbound_bulwark" },
+  "eq2_dungeon_rootbound_t2_heartward:4": { pct: 4, threshold: 0.06, window: 6e3, cd: 22e3, trigger: "loss", family: "heartward" },
+  "eq2_rare_t5_citadel:4": { pct: 6, threshold: 0.08, window: 6e3, cd: 18e3, trigger: "loss", family: "citadel_shield" },
+  "eq2_t4_bastionmail:6": { pct: 5, threshold: 0.35, window: 6e3, cd: 35e3, trigger: "cross_below", family: "hold_the_line" },
+  "eq2_t5_rimewatch:4": { pct: 4, threshold: 0.5, window: 6e3, cd: 24e3, trigger: "below_before", family: "rimeguard" }
+});
+var supportSpecs = Object.freeze({
+  "EQ2_RARE_T2_WOODLAND_MENDING": { channel: "defense", pct: 2.5, window: 5e3, cd: 2e4, family: "woodland_mending" },
+  "EQ2_RARE_T3_AMBERGLASS_WARD": { channel: "shield", pct: 3, window: 6e3, cd: 22e3, family: "amberglass_ward" },
+  "eq2_t1_brightweave:4": { channel: "shield", pct: 2.4, window: 6e3, cd: 2e4, family: "brightweave" },
+  "eq2_t2_brightweave:4": { channel: "shield", pct: 2.7, window: 6e3, cd: 2e4, family: "brightweave" },
+  "eq2_t3_brightweave:4": { channel: "shield", pct: 3, window: 6e3, cd: 2e4, family: "brightweave" },
+  "eq2_t4_brightweave:4": { channel: "shield", pct: 3.3, window: 6e3, cd: 2e4, family: "brightweave" },
+  "eq2_rare_t5_dawnspire:4": { channel: "shield", pct: 5, window: 6e3, cd: 2e4, family: "sanctuary_thread" },
+  "eq2_t5_dawnweave:4": { channel: "shield", pct: 3, window: 6e3, cd: 18e3, family: "soft_refuge" },
+  "eq2_dungeon_rootbound_t2_lifebloom:4": { channel: "defense", pct: 3, window: 6e3, cd: 2e4, family: "lifebloom" },
+  "eq2_combo_t5_dawnmender_chain:2": { channel: "defense", pct: 3, window: 6e3, cd: 18e3, family: "comforting_thread" }
+});
+var rareScope = Object.freeze({ "EQ2_RARE_T2_IRONROOT_GUARD": { "role": "tank", "wearLevel": 19 }, "EQ2_RARE_T2_WOODLAND_MENDING": { "role": "support", "wearLevel": 14 }, "EQ2_RARE_T3_MIRAGE_PRECISION": { "role": "damage", "wearLevel": 32 }, "EQ2_RARE_T3_AMBERGLASS_WARD": { "role": "support", "wearLevel": 36 }, "EQ2_RARE_T4_STEADFAST_ANCHOR": { "role": "tank", "wearLevel": 42 }, "EQ2_RARE_T4_SPELLTHREAD_ECHO": { "role": "damage", "wearLevel": 42 } });
+
+// src/server/equipment/gems/gem-catalog-v2-review.ts
+var vals3 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
+var EFFECT_GEM_BASELINE_REVIEW_V2 = [
+  { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals3(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
+  { familyId: "effect_execution", name: "Execution", category: "damage", values: vals3(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
+  { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals3(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
+  { familyId: "effect_predator", name: "Predator", category: "damage", values: vals3(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Increases damage against Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit grants +25% Predator effectiveness for 8s." },
+  { familyId: "effect_critical_surge", name: "Critical Surge", category: "damage", values: vals3(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), maxEquippedCopies: 3, baseDescription: "Critical direct hits grant stacking Haste for 5s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "At max stacks, critical hits refresh the oldest stack.", triggerCooldownMs: 750, durationMs: 5e3 },
+  { familyId: "effect_ruin", name: "Ruin", category: "damage", values: vals3(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Increases damage per different qualifying negative effect; max 2.", resonance2: "Counts up to 3 effects.", resonance3: "A fresh player Mark counts as two effects for 4s." },
+  { familyId: "effect_bulwark", name: "Bulwark", category: "defense", values: vals3(6e-3, 75e-4, 9e-3, 0.0105, 0.012), maxEquippedCopies: 3, baseDescription: "Block or qualifying defensive ability grants damage reduction for 4s.", resonance2: "Duration becomes 5s.", resonance3: "Successful blocks refresh duration.", durationMs: 4e3 },
+  { familyId: "effect_aegis", name: "Aegis", category: "defense", values: vals3(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Increases barriers generated by the player.", resonance2: "Naturally expired barriers heal 5% of unused value.", resonance3: "Maximum barrier cap increases by 5%." },
+  { familyId: "effect_last_stand", name: "Last Stand", category: "defense", values: vals3(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.", resonance2: "Threshold becomes 35% HP.", resonance3: "Duration becomes 8s.", durationMs: 6e3 },
+  { familyId: "effect_retaliation", name: "Retaliation", category: "defense", values: vals3(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.", resonance2: "Trigger threshold becomes 10% Max HP.", resonance3: "Consuming Retaliation restores 1% Max HP.", triggerCooldownMs: 8e3 },
+  { familyId: "effect_unyielding", name: "Unyielding", category: "defense", values: vals3(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Taking damage grants stacking Armor and Ward for 5s; max 4.", resonance2: "Maximum stacks becomes 5.", resonance3: "Stacks last 7s.", triggerCooldownMs: 750, durationMs: 5e3 },
+  { familyId: "effect_mercy", name: "Mercy", category: "support", values: vals3(0.04, 0.05, 0.06, 0.07, 0.08), maxEquippedCopies: 3, baseDescription: "A percentage of effective overhealing becomes an 8s barrier; cap 3% target Max HP.", resonance2: "Barrier cap becomes 4% Max HP.", resonance3: "Barrier duration becomes 10s.", durationMs: 8e3 },
+  { familyId: "effect_benediction", name: "Benediction", category: "support", values: vals3(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier.", resonance2: "May hold 2 charges.", resonance3: "Consuming a charge grants 2% Haste for 4s.", durationMs: 1e4 },
+  { familyId: "effect_guardians_gift", name: "Guardian's Gift", category: "support", values: vals3(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), maxEquippedCopies: 3, baseDescription: "Barrier applied to another player grants them DR for 4s.", resonance2: "Duration becomes 6s.", resonance3: "Caster receives 50% of the DR.", durationMs: 4e3 },
+  { familyId: "effect_renewal", name: "Renewal", category: "support", values: vals3(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Direct healing leaves additional healing over 4s.", resonance2: "Duration becomes 6s and total Renewal healing +20%.", resonance3: "Up to 2 Renewals may coexist per target.", durationMs: 4e3 },
+  { familyId: "effect_shared_resolve", name: "Shared Resolve", category: "support", values: vals3(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Buffing or shielding another player grants Potency for 6s; max 2.", resonance2: "Duration becomes 8s.", resonance3: "Maximum stacks becomes 3.", durationMs: 6e3 },
+  { familyId: "effect_sustenance", name: "Sustenance", category: "hybrid", values: vals3(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Defeating an enemy restores Max HP.", resonance2: "Elite/Champion kills restore 3x.", resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
+  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals3(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
+  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals3(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
+  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals3(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
+];
+var EFFECT_GEM_REVIEW_MULTIPLIERS_V2 = Object.freeze({
+  effect_momentum: 1.25,
+  effect_execution: 1.5,
+  effect_opening_strike: 1.5,
+  effect_predator: 1.25,
+  effect_critical_surge: 1.25,
+  effect_ruin: 1.25,
+  effect_bulwark: 1.25,
+  effect_aegis: 1.25,
+  effect_last_stand: 1.5,
+  effect_retaliation: 1.5,
+  effect_unyielding: 1.25,
+  effect_mercy: 1.25,
+  effect_benediction: 1.5,
+  effect_guardians_gift: 1.25,
+  effect_renewal: 1.5,
+  effect_shared_resolve: 1.25,
+  effect_sustenance: 1.5,
+  effect_battle_rhythm: 1.5,
+  effect_flow: 1.25,
+  effect_opportunist: 1.5
+});
+function scaledGemValuesV2(values, factor) {
+  return Object.freeze(Object.fromEntries([1, 2, 3, 4, 5].map((g) => [
+    g,
+    Math.round(values[g] * factor * 1e9) / 1e9
+  ])));
+}
+var RETIRED_STAT_GEM_FAMILIES_REVIEW_V2 = Object.freeze(["stat_resolute"]);
+var STAT_GEM_BASELINE_REVIEW_V2 = Object.freeze([
+  { familyId: "stat_might", name: "Might", stat: "power", unit: "percent", values: vals3(4e-3, 5e-3, 65e-4, 8e-3, 0.01) },
+  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals3(6e-3, 8e-3, 0.01, 0.0125, 0.015) },
+  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals3(5e-3, 65e-4, 8e-3, 0.01, 0.0125) },
+  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals3(5e-3, 65e-4, 8e-3, 0.01, 0.0125) },
+  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals3(3e-3, 4e-3, 5e-3, 65e-4, 8e-3) },
+  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals3(2e-3, 3e-3, 4e-3, 5e-3, 6e-3) },
+  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals3(0.01, 0.013, 0.016, 0.02, 0.025) },
+  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals3(25e-4, 35e-4, 45e-4, 6e-3, 75e-4) },
+  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals3(35e-4, 45e-4, 55e-4, 65e-4, 8e-3) },
+  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals3(5e-3, 65e-4, 8e-3, 0.01, 0.012) },
+  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals3(2e-3, 25e-4, 3e-3, 4e-3, 5e-3) }
+].map((def) => Object.freeze({ ...def, values: Object.freeze(def.values) })));
+var STAT_GEMS_REVIEW_V2 = Object.freeze(
+  STAT_GEM_BASELINE_REVIEW_V2.map((def) => Object.freeze({ ...def, values: scaledGemValuesV2(def.values, 2) }))
+);
+var EFFECT_GEMS_REVIEW_V2 = Object.freeze(
+  EFFECT_GEM_BASELINE_REVIEW_V2.map((def) => {
+    const factor = EFFECT_GEM_REVIEW_MULTIPLIERS_V2[def.familyId];
+    if (!factor) throw Error("gem_v2_missing_effect_magnitude");
+    return Object.freeze({ ...def, values: scaledGemValuesV2(def.values, factor) });
+  })
+);
+var SIMPLIFIED_GEM_POLICY_V2 = "gem-balance-simplified-stats-v2";
+var simplifiedGemStats = Object.freeze({
+  stat_might: "attack_pct",
+  stat_vitality: "max_hp_pct",
+  stat_iron: "defense_pct",
+  stat_ward: "ward_pp",
+  stat_precision: "accuracy_pp",
+  stat_keen: "crit_rate_pp",
+  stat_savage: "crit_damage_pct",
+  stat_piercing: "penetration_pp",
+  stat_swift: "speed_pp",
+  stat_potent: "ability_power_pct"
+});
+var SIMPLIFIED_STAT_GEMS_V2 = Object.freeze(STAT_GEMS_REVIEW_V2.filter((d) => Object.hasOwn(simplifiedGemStats, d.familyId)).map((d) => {
+  const stat = simplifiedGemStats[d.familyId];
+  return Object.freeze({
+    familyId: d.familyId,
+    name: d.name,
+    stat,
+    unit: stat.endsWith("_pp") ? "percentage_points" : "relative_percent",
+    values: d.values,
+    policy: SIMPLIFIED_GEM_POLICY_V2,
+    releaseEnabled: false
+  });
+}));
+var SIMPLIFIED_RETIRED_STAT_GEMS_V2 = Object.freeze(["stat_elusive", "stat_resolute"]);
+
+// src/server/combat/v2/dungeon-rewards-v2.ts
+var boon = (id2, name, stat, maxStacks = 3) => ({ id: id2, name, type: "boon", stage: "stat", stat, maxStacks });
+var artifact = (id2, name, stat) => ({ id: id2, name, type: "artifact", stage: "stat", stat, maxStacks: 2 });
+var room = (id2, name) => ({
+  id: id2,
+  name,
+  type: "boon",
+  stage: "room_only",
+  maxStacks: 3
+});
+var deferred = (id2, name, type, mechanic, trigger, cooldownMs, designNote) => ({
+  id: id2,
+  name,
+  type,
+  stage: "needs_engine_hook",
+  maxStacks: type === "artifact" ? 2 : 1,
+  mechanic,
+  trigger,
+  cooldownMs,
+  designNote
+});
+var executable = (id2, name, type, mechanic, trigger, cooldownMs, designNote) => ({
+  id: id2,
+  name,
+  type,
+  stage: "engine_hook",
+  maxStacks: type === "artifact" ? 2 : 1,
+  mechanic,
+  trigger,
+  cooldownMs,
+  designNote
+});
+var DUNGEON_REWARDS_V2 = Object.freeze([
+  // Preserve all nine currently offered 1.0.x boons by ID and broad intent.
+  boon("ROOM_BOON_STRIKE", "Battle Focus", { attack: 0.05 }),
+  boon("ROOM_BOON_WARD", "Stalwart Guard", { defense: 0.05 }),
+  room("ROOM_BOON_RECOVERY", "Second Wind"),
+  boon("ROOM_BOON_FURY", "Berserker Oath", { attack: 0.075, defense: -0.025 }),
+  boon("ROOM_BOON_SWIFT", "Quickstep", { haste: 0.04 }),
+  boon("ROOM_BOON_PRECISION", "Eagle Sight", { crit: 0.025 }),
+  boon("ROOM_BOON_HARMONY", "Healing Chorus", { heal: 0.1 }),
+  // Role-specific Guardian's Pact is applied using its separate rule below.
+  boon("ROOM_BOON_BULWARK", "Guardians Pact", {}),
+  room("ROOM_BOON_RESERVE", "Supplies Cache"),
+  // Seven NEW proposed 2.0 boons: two simple modifiers + five reactive hooks.
+  boon("ROOM_BOON_VANGUARD_STEP", "Vanguard Step", { defense: 0.025, haste: 0.02 }, 2),
+  boon("ROOM_BOON_BATTLE_TRANCE", "Battle Trance", { attack: 0.03, crit: 0.01 }, 2),
+  executable(
+    "ROOM_BOON_BLOODTHIRST",
+    "Bloodthirst",
+    "boon",
+    "bleed",
+    "original_critical_hit",
+    12e3,
+    "One bounded Bleed; cannot proc from DoT, reflect, trait or gem ticks."
+  ),
+  executable(
+    "ROOM_BOON_LAST_STAND",
+    "Last Stand",
+    "boon",
+    "last_stand",
+    "self_below_30pct",
+    45e3,
+    "Once per fight; defensive window after actual direct HP loss."
+  ),
+  executable(
+    "ROOM_BOON_CRIPPLING_BLOWS",
+    "Crippling Blows",
+    "boon",
+    "sunder",
+    "original_direct_hit",
+    18e3,
+    "Short armor debuff, boss resistance and per-target limit."
+  ),
+  deferred(
+    "ROOM_BOON_WARDWEAVE",
+    "Wardweave",
+    "boon",
+    "shield_link",
+    "original_shield",
+    2e4,
+    "Protect another ally, no recursion on generated shields."
+  ),
+  executable(
+    "ROOM_BOON_BURST_WINDOW",
+    "Burst Window",
+    "boon",
+    "burst_window",
+    "original_class_skill",
+    25e3,
+    "Controlled damage window after direct class skill; no proc-on-proc."
+  ),
+  // Eight pre-existing Endurance run artifacts.
+  artifact("RELIC_EMBER_HEART", "Ember Heart", { attack: 0.05 }),
+  artifact("RELIC_IRON_BARK", "Ironbark Idol", { defense: 0.07 }),
+  artifact("RELIC_QUICK_SILVER", "Quicksilver Feather", { haste: 0.04 }),
+  artifact("RELIC_EAGLE_EYE", "Eagle-Eye Lens", { crit: 0.025 }),
+  artifact("RELIC_MOON_WELL", "Moonwell Stone", { heal: 0.1 }),
+  artifact("RELIC_HUNTER_MARK", "Hunters Sigil", { attack: 0.06, enemyKind: "elite" }),
+  artifact("RELIC_BOSS_WARD", "Ward of Ancients", { defense: 0.08, enemyKind: "boss" }),
+  artifact("RELIC_PARTY_OATH", "Oathbound Crest", { attack: 0.04, defense: 0.04, role: "tank_or_support" }),
+  // Six NEW proposed 2.0 artifacts: 2 basic, 4 reactive.
+  artifact("RELIC_ASHEN_SIGIL", "Ashen Sigil", { attack: 0.03, crit: 0.01 }),
+  artifact("RELIC_DAWN_RELIQUARY", "Dawn Reliquary", { heal: 0.06, defense: 0.03, role: "support" }),
+  deferred(
+    "RELIC_THORNBOUND_AEGIS",
+    "Thornbound Aegis",
+    "artifact",
+    "thorn_reflect",
+    "original_direct_hp_loss",
+    15e3,
+    "Must share the EQ2 reflection 5-second enemy budget."
+  ),
+  executable(
+    "RELIC_TEMPORAL_ECHO",
+    "Temporal Echo",
+    "artifact",
+    "temporal_echo",
+    "original_class_skill",
+    3e4,
+    "At most one secondary effect, never an extra skill cast or action."
+  ),
+  deferred(
+    "RELIC_SOUL_LANTERN",
+    "Soul Lantern",
+    "artifact",
+    "soul_lantern",
+    "original_ally_heal",
+    24e3,
+    "Bounded secondary heal on a different ally; no healing loops."
+  ),
+  executable(
+    "RELIC_GLACIAL_CROWN",
+    "Glacial Crown",
+    "artifact",
+    "frostbind",
+    "original_direct_hit",
+    2e4,
+    "Slow on original direct hit; bosses must retain cast counterplay."
+  )
+]);
+var catalog2 = new Map(DUNGEON_REWARDS_V2.map((row) => [row.id, row]));
+var DUNGEON_REWARD_V2_TOTALS = Object.freeze({
+  boons: DUNGEON_REWARDS_V2.filter((row) => row.type === "boon").length,
+  artifacts: DUNGEON_REWARDS_V2.filter((row) => row.type === "artifact").length,
+  executable: DUNGEON_REWARDS_V2.filter((row) => row.stage === "engine_hook").length,
+  pending: DUNGEON_REWARDS_V2.filter((row) => row.stage === "needs_engine_hook").length
+});
+
+// src/server/combat/v2/dungeon-reward-engine-v2.ts
+var EXECUTABLE_DUNGEON_REWARDS_V2 = Object.freeze([
+  "ROOM_BOON_BLOODTHIRST",
+  "ROOM_BOON_LAST_STAND",
+  "ROOM_BOON_CRIPPLING_BLOWS",
+  "ROOM_BOON_BURST_WINDOW",
+  "RELIC_TEMPORAL_ECHO",
+  "RELIC_GLACIAL_CROWN"
+]);
+var recognized = new Set(EXECUTABLE_DUNGEON_REWARDS_V2);
+
+// src/server/combat/v2/reactive-passive-runtime.ts
+var REACTIVE_PASSIVES_V2 = {
+  IRONWARDEN: ["Steady Guard", "Last Bastion", "Stand Together", "Vengeful Rhythm"],
+  BASTION: ["Immovability", "Last Refuge", "Seismic Guard", "Unbroken Line"],
+  DREADGUARD: ["Pain Dividend", "Scar Pact", "Oppressive Gaze", "Predator", "Unbroken Will"],
+  WAYFINDER: ["Relentless Arrows", "Trail Sense", "Second Wind"],
+  RAVAGER: ["Adrenaline", "Relentless", "Unchained", "Kill Sustain"],
+  HEXWEAVER: ["Thread Focus", "Void Memory", "Calm Mind"],
+  KNIFE_DANCER: ["Endless Dance", "Critical Tempo", "Countercraft", "Exit Wound"],
+  DAWNKEEPER: ["Last Light", "Grace"],
+  STONECALLER: ["Echo Flow", "Harmonic Circle"]
+};
+var REACTIVE_PASSIVE_COUNT_V2 = Object.values(REACTIVE_PASSIVES_V2).reduce((n, x) => n + x.length, 0);
+
+// src/server/combat/v2/class-resource-policy-v2.ts
+var RESOURCE_BY_CLASS_V22 = {
+  IRONWARDEN: "guard",
+  BASTION: "barrier",
+  DREADGUARD: "dread",
+  WAYFINDER: "focus",
+  RAVAGER: "fury",
+  HEXWEAVER: "threads",
+  KNIFE_DANCER: "rhythm",
+  DAWNKEEPER: "radiance",
+  STONECALLER: "resonance"
+};
+
+// src/server/combat/v2/extra-active-skills.ts
+var ADDITIONAL_SKILLS_V2 = [
+  {
+    "classId": "IRONWARDEN",
+    "name": "Rune Bash",
+    "cooldownMs": 7e3,
+    "target": "interruptible_casting_enemy",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.05,
+        "damageType": "physical"
+      },
+      {
+        "kind": "interrupt"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.04,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "damage": 1.25
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 78,
+    "aiCondition": "target_casting"
+  },
+  {
+    "classId": "IRONWARDEN",
+    "name": "Iron Riposte",
+    "cooldownMs": 8e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.12,
+        "damageType": "physical"
+      },
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.04,
+        "durationMs": 3e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 3500,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "damage": 1.4,
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 1.5,
+            "damageType": "physical"
+          }
+        ]
+      },
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.03,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 67
+  },
+  {
+    "classId": "IRONWARDEN",
+    "name": "Shieldline",
+    "cooldownMs": 14e3,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.1,
+        "durationMs": 5e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 4e3,
+            "target": "all_allies"
+          }
+        ],
+        "target": "all_allies"
+      },
+      {
+        "adds": [
+          {
+            "kind": "shield",
+            "coeff": 0.45,
+            "target": "lowest_hp_ally"
+          }
+        ]
+      }
+    ],
+    "priority": 85
+  },
+  {
+    "classId": "IRONWARDEN",
+    "name": "Runic Judgment",
+    "cooldownMs": 11e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.65,
+        "damageType": "physical"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_done",
+        "value": -0.04,
+        "durationMs": 4500
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.25,
+        "cooldownDelta": 1e3
+      },
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "heal",
+            "coeff": 0.4,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "damage": 0.92,
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.06,
+            "durationMs": 5e3
+          }
+        ]
+      }
+    ],
+    "priority": 72
+  },
+  {
+    "classId": "BASTION",
+    "name": "Fortress Rebuff",
+    "cooldownMs": 8e3,
+    "target": "interruptible_casting_enemy",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.8,
+        "damageType": "physical"
+      },
+      {
+        "kind": "interrupt"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.3
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.06,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.05,
+            "durationMs": 5e3
+          }
+        ]
+      }
+    ],
+    "priority": 83,
+    "aiCondition": "target_casting"
+  },
+  {
+    "classId": "BASTION",
+    "name": "Stone Brace",
+    "cooldownMs": 1e4,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.12,
+        "durationMs": 4e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.06,
+            "durationMs": 3e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "target": "threatened_ally",
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.1,
+            "durationMs": 4500,
+            "target": "threatened_ally"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.04,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 87
+  },
+  {
+    "classId": "BASTION",
+    "name": "Bulwark Pulse",
+    "cooldownMs": 15e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "shield",
+        "coeff": 0.8
+      }
+    ],
+    "variants": [
+      {
+        "target": "self",
+        "shield": 1.5
+      },
+      {
+        "shield": 1.1
+      },
+      {
+        "shield": 0.92,
+        "adds": [
+          {
+            "kind": "hot",
+            "coeff": 0.07,
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 88
+  },
+  {
+    "classId": "BASTION",
+    "name": "Citadel Slam",
+    "cooldownMs": 11e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.4,
+        "damageType": "physical"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_done",
+        "value": -0.04,
+        "durationMs": 5e3
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.06,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "heal",
+            "coeff": 0.45,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "damage": 1.35,
+        "cooldownDelta": 1200
+      }
+    ],
+    "priority": 73
+  },
+  {
+    "classId": "DREADGUARD",
+    "name": "Binding Chain",
+    "cooldownMs": 7e3,
+    "target": "interruptible_casting_enemy",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.95,
+        "damageType": "physical"
+      },
+      {
+        "kind": "interrupt"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.05,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "dot",
+            "coeff": 0.12,
+            "damageType": "physical",
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 81,
+    "aiCondition": "target_casting"
+  },
+  {
+    "classId": "DREADGUARD",
+    "name": "Soul Rend",
+    "cooldownMs": 9e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.25,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.85,
+        "adds": [],
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 1.25,
+            "damageType": "physical",
+            "lifestealPct": 0.12
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.06,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "damage": 1.3
+      }
+    ],
+    "priority": 69
+  },
+  {
+    "classId": "DREADGUARD",
+    "name": "Dark Mantle",
+    "cooldownMs": 14e3,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.08,
+        "durationMs": 6e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ],
+        "cooldownDelta": 2e3
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.05,
+            "durationMs": 5e3,
+            "target": "current_target"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "hot",
+            "coeff": 0.05,
+            "durationMs": 6e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 83
+  },
+  {
+    "classId": "DREADGUARD",
+    "name": "Harbinger Strike",
+    "cooldownMs": 12e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.65,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.25
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "crit_taken",
+            "value": 0.04,
+            "durationMs": 6e3
+          }
+        ]
+      },
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.08,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 74
+  },
+  {
+    "classId": "WAYFINDER",
+    "name": "Hunter Mark",
+    "cooldownMs": 1e4,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.35,
+        "damageType": "physical"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_taken",
+        "value": 0.04,
+        "durationMs": 6e3
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "crit_taken",
+            "value": 0.03,
+            "durationMs": 6e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.05,
+            "durationMs": 6e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_taken",
+            "value": 0.02,
+            "durationMs": 6e3
+          }
+        ]
+      }
+    ],
+    "priority": 89
+  },
+  {
+    "classId": "WAYFINDER",
+    "name": "Twin Arrows",
+    "cooldownMs": 8e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.68,
+        "damageType": "physical"
+      },
+      {
+        "kind": "damage",
+        "coeff": 0.68,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.45,
+            "damageType": "physical"
+          },
+          {
+            "kind": "damage",
+            "coeff": 0.45,
+            "damageType": "physical"
+          },
+          {
+            "kind": "damage",
+            "coeff": 0.45,
+            "damageType": "physical"
+          }
+        ]
+      },
+      {
+        "damage": 1.22
+      },
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "evasion",
+            "value": 84,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 77
+  },
+  {
+    "classId": "WAYFINDER",
+    "name": "Snare Shot",
+    "cooldownMs": 11e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.95,
+        "damageType": "physical"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_done",
+        "value": -0.04,
+        "durationMs": 4e3
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.04,
+            "durationMs": 7e3
+          }
+        ]
+      },
+      {
+        "damage": 1.3
+      },
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "evasion",
+            "value": 112,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 73
+  },
+  {
+    "classId": "WAYFINDER",
+    "name": "Heartseeker",
+    "cooldownMs": 14e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.95,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 1.95,
+            "damageType": "physical",
+            "executeBelowHpPct": 0.35,
+            "executeBonus": 0.3
+          }
+        ]
+      },
+      {
+        "damage": 1.14
+      },
+      {
+        "damage": 0.88,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.03,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 76
+  },
+  {
+    "classId": "RAVAGER",
+    "name": "Bloodrush",
+    "cooldownMs": 1e4,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "haste",
+        "value": 0.06,
+        "durationMs": 6e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.04,
+            "durationMs": 5500,
+            "target": "self"
+          },
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": 0.03,
+            "durationMs": 5500,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.03,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "hot",
+            "coeff": 0.05,
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 82
+  },
+  {
+    "classId": "RAVAGER",
+    "name": "Sunder Blow",
+    "cooldownMs": 8e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.12,
+        "damageType": "physical"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_taken",
+        "value": 0.05,
+        "durationMs": 5500
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_taken",
+            "value": 0.03,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.05,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "damage": 1.25
+      }
+    ],
+    "priority": 75
+  },
+  {
+    "classId": "RAVAGER",
+    "name": "Overpower",
+    "cooldownMs": 12e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.8,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 1.8,
+            "damageType": "physical",
+            "executeBelowHpPct": 0.35,
+            "executeBonus": 0.3
+          }
+        ]
+      },
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.03,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "damage": 0.8,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.07,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 75
+  },
+  {
+    "classId": "RAVAGER",
+    "name": "War Cry",
+    "cooldownMs": 16e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_done",
+        "value": 0.045,
+        "durationMs": 6e3,
+        "target": "all_allies"
+      }
+    ],
+    "variants": [
+      {
+        "target": "self",
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.03,
+            "durationMs": 6e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.03,
+            "durationMs": 6e3,
+            "target": "all_allies"
+          }
+        ]
+      }
+    ],
+    "priority": 85
+  },
+  {
+    "classId": "HEXWEAVER",
+    "name": "Curse of Frailty",
+    "cooldownMs": 12e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.4,
+        "damageType": "shadow"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_done",
+        "value": -0.055,
+        "durationMs": 7e3
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "haste",
+            "value": -0.03,
+            "durationMs": 6e3
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.55,
+            "damageType": "shadow"
+          },
+          {
+            "kind": "debuff",
+            "tag": "damage_taken",
+            "value": 0.05,
+            "durationMs": 6e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 86
+  },
+  {
+    "classId": "HEXWEAVER",
+    "name": "Arcane Needle",
+    "cooldownMs": 5e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.92,
+        "damageType": "arcane"
+      }
+    ],
+    "variants": [
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.55,
+            "damageType": "arcane"
+          },
+          {
+            "kind": "damage",
+            "coeff": 0.55,
+            "damageType": "arcane"
+          }
+        ]
+      },
+      {
+        "damage": 1.25
+      },
+      {
+        "damage": 0.75,
+        "adds": [
+          {
+            "kind": "dot",
+            "coeff": 0.14,
+            "damageType": "arcane",
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 76
+  },
+  {
+    "classId": "HEXWEAVER",
+    "name": "Hex Detonation",
+    "cooldownMs": 11e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.68,
+        "damageType": "shadow"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.3,
+        "cooldownDelta": 1500
+      },
+      {
+        "damage": 0.82,
+        "adds": [],
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 1.68,
+            "damageType": "shadow",
+            "lifestealPct": 0.1
+          }
+        ]
+      },
+      {
+        "damage": 0.8,
+        "adds": [
+          {
+            "kind": "dot",
+            "coeff": 0.18,
+            "damageType": "shadow",
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 76
+  },
+  {
+    "classId": "HEXWEAVER",
+    "name": "Veil of Ash",
+    "cooldownMs": 15e3,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.08,
+        "durationMs": 6e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 5500,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "dot",
+            "coeff": 0.12,
+            "damageType": "shadow",
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.15,
+            "durationMs": 5e3,
+            "target": "self"
+          },
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": 0.04,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 84
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "name": "Blade Flurry",
+    "cooldownMs": 8e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.55,
+        "damageType": "physical"
+      },
+      {
+        "kind": "damage",
+        "coeff": 0.55,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "cooldownDelta": -1100
+      },
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.8,
+            "damageType": "physical"
+          },
+          {
+            "kind": "damage",
+            "coeff": 0.8,
+            "damageType": "physical"
+          }
+        ],
+        "cooldownDelta": 1500
+      },
+      {
+        "damage": 0.78,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "evasion",
+            "value": 84,
+            "durationMs": 4500,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 74
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "name": "Twin Fang",
+    "cooldownMs": 7e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.75,
+        "damageType": "physical"
+      },
+      {
+        "kind": "damage",
+        "coeff": 0.75,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "dot",
+            "coeff": 0.12,
+            "damageType": "physical",
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      },
+      {
+        "damage": 1.25
+      },
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "heal",
+            "coeff": 0.28,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 74
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "name": "Shadow Veil",
+    "cooldownMs": 14e3,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "evasion",
+        "value": 84,
+        "durationMs": 6e3,
+        "target": "self"
+      },
+      {
+        "kind": "buff",
+        "tag": "crit",
+        "value": 0.03,
+        "durationMs": 6e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "evasion",
+            "value": 56,
+            "durationMs": 6e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "crit",
+            "value": 0.08,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "target": "all_allies",
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "evasion",
+            "value": 42,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 85
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "name": "Final Dance",
+    "cooldownMs": 12e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.9,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.88,
+        "adds": [
+          {
+            "kind": "heal",
+            "coeff": 0.28,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "damage": 1.2
+      },
+      {
+        "damage": 0.88,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.04,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 75
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "name": "Sun Smite",
+    "cooldownMs": 6e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.75,
+        "damageType": "fire"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.3
+      },
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "healing_received",
+            "value": 0.06,
+            "durationMs": 4500,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.04,
+            "durationMs": 4500
+          }
+        ]
+      }
+    ],
+    "priority": 68
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "name": "Beacon of Hope",
+    "cooldownMs": 13e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.05,
+        "durationMs": 5e3,
+        "target": "all_allies"
+      }
+    ],
+    "variants": [
+      {
+        "target": "self",
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.09,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 5e3,
+            "target": "all_allies"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "hot",
+            "coeff": 0.1,
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 89
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "name": "Purifying Light",
+    "cooldownMs": 14e3,
+    "target": "lowest_hp_ally_with_dot",
+    "effects": [
+      {
+        "kind": "cleanse"
+      },
+      {
+        "kind": "heal",
+        "coeff": 0.55
+      }
+    ],
+    "variants": [
+      {
+        "cooldownDelta": -500
+      },
+      {
+        "heal": 1.35,
+        "cooldownDelta": 1800
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 4e3
+          }
+        ]
+      }
+    ],
+    "priority": 91,
+    "aiCondition": "ally_below_50_or_dot"
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "name": "Solar Hymn",
+    "cooldownMs": 17e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "heal",
+        "coeff": 0.65
+      },
+      {
+        "kind": "buff",
+        "tag": "damage_done",
+        "value": 0.035,
+        "durationMs": 6e3,
+        "target": "all_allies"
+      }
+    ],
+    "variants": [
+      {
+        "heal": 1.35,
+        "healBelowHpPct": 0.3,
+        "healBonus": 0.2,
+        "replaces": [
+          {
+            "kind": "heal",
+            "coeff": 0.88
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.03,
+            "durationMs": 5500,
+            "target": "all_allies"
+          }
+        ]
+      },
+      {
+        "heal": 0.8,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.035,
+            "durationMs": 8500,
+            "target": "all_allies"
+          }
+        ]
+      }
+    ],
+    "priority": 89
+  },
+  {
+    "classId": "STONECALLER",
+    "name": "Thunder Totem",
+    "cooldownMs": 7e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.95,
+        "damageType": "nature"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_taken",
+        "value": 0.05,
+        "durationMs": 4e3
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.25
+      },
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.65,
+            "damageType": "nature"
+          },
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.03,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.65,
+            "damageType": "nature"
+          },
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 73
+  },
+  {
+    "classId": "STONECALLER",
+    "name": "Earthen Grasp",
+    "cooldownMs": 1e4,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.9,
+        "damageType": "nature"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_done",
+        "value": -0.04,
+        "durationMs": 4500
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.04,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "damage": 1.3
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 75
+  },
+  {
+    "classId": "STONECALLER",
+    "name": "Seismic Shelter",
+    "cooldownMs": 14e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "shield",
+        "coeff": 0.75
+      }
+    ],
+    "variants": [
+      {
+        "target": "threatened_ally",
+        "shield": 1.35
+      },
+      {
+        "shield": 1.1,
+        "shieldBelowHpPct": 0.3,
+        "shieldBonus": 0.25
+      },
+      {
+        "shield": 0.9,
+        "adds": [
+          {
+            "kind": "hot",
+            "coeff": 0.08,
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 86
+  },
+  {
+    "classId": "STONECALLER",
+    "name": "Resonance Burst",
+    "cooldownMs": 16e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "heal",
+        "coeff": 0.65
+      },
+      {
+        "kind": "buff",
+        "tag": "defense_pct",
+        "value": 0.05,
+        "durationMs": 6e3,
+        "target": "all_allies"
+      }
+    ],
+    "variants": [
+      {
+        "heal": 0.85,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "defense_pct",
+            "value": 0.04,
+            "durationMs": 5e3,
+            "target": "all_allies"
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "heal",
+            "coeff": 0.45
+          },
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.04,
+            "durationMs": 6e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "heal": 1.3,
+        "cooldownDelta": 1500
+      }
+    ],
+    "priority": 88
+  }
+];
+function extraAbilityDefinitionV2(name, classId) {
+  const row = ADDITIONAL_SKILLS_V2.find((x) => x.classId === classId && x.name === name);
+  if (!row) return;
+  const suffix = name.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+  return {
+    id: "SK2_" + suffix,
+    name: row.name,
+    cooldownMs: row.cooldownMs,
+    castTimeMs: 0,
+    target: row.target,
+    priority: row.priority,
+    aiCondition: row.aiCondition,
+    effects: row.effects.map((e) => ({ ...e }))
+  };
+}
+function extraVariantRecipesV2(name, classId) {
+  return ADDITIONAL_SKILLS_V2.find((x) => x.classId === classId && x.name === name)?.variants;
+}
+
+// src/server/combat/v2/passive-ability-rules.ts
+var PASSIVE_ABILITY_RULES_V2 = [
+  {
+    "classId": "IRONWARDEN",
+    "node": "Tempered Edge",
+    "operation": "damage",
+    "skillNames": [
+      "Iron Riposte"
+    ],
+    "perRank": 0.03
+  },
+  {
+    "classId": "IRONWARDEN",
+    "node": "Rune Sparks",
+    "operation": "damage",
+    "skillNames": [
+      "Rune Bash"
+    ],
+    "perRank": 0.06
+  },
+  {
+    "classId": "BASTION",
+    "node": "Safe Passage",
+    "operation": "ally_evasion",
+    "skillNames": [
+      "Layered Fortress",
+      "Bulwark Pulse"
+    ],
+    "perRank": 28
+  },
+  {
+    "classId": "DREADGUARD",
+    "node": "Deep Terror",
+    "operation": "debuff_duration",
+    "skillNames": [],
+    "perRank": 1e3
+  },
+  {
+    "classId": "DREADGUARD",
+    "node": "Cursed Chain",
+    "operation": "damage",
+    "skillNames": [
+      "Binding Chain"
+    ],
+    "perRank": 0.06
+  },
+  {
+    "classId": "WAYFINDER",
+    "node": "Deadly Window",
+    "operation": "crit_vs_marked",
+    "skillNames": [],
+    "perRank": 0.04
+  },
+  {
+    "classId": "WAYFINDER",
+    "node": "True Shot",
+    "operation": "crit_hit_vs_marked",
+    "skillNames": [],
+    "perRank": 0.02
+  },
+  {
+    "classId": "WAYFINDER",
+    "node": "Unbroken Pace",
+    "operation": "haste_after_cast",
+    "skillNames": [
+      "Perfect Quarry",
+      "Heartseeker"
+    ],
+    "perRank": 0.02
+  },
+  {
+    "classId": "RAVAGER",
+    "node": "Heavy Hands",
+    "operation": "damage",
+    "skillNames": [
+      "Titan Swing",
+      "Overpower",
+      "Sunder Blow"
+    ],
+    "perRank": 0.03
+  },
+  {
+    "classId": "RAVAGER",
+    "node": "Weak Point",
+    "operation": "penetration",
+    "skillNames": [],
+    "perRank": 0.02
+  },
+  {
+    "classId": "RAVAGER",
+    "node": "Merciless",
+    "operation": "execute_below_30",
+    "skillNames": [],
+    "perRank": 0.04
+  },
+  {
+    "classId": "RAVAGER",
+    "node": "Steel Nerves",
+    "operation": "bloodrush_penalty",
+    "skillNames": [
+      "Bloodrush"
+    ],
+    "perRank": 0.02
+  },
+  {
+    "classId": "HEXWEAVER",
+    "node": "Long Curse",
+    "operation": "debuff_duration",
+    "skillNames": [],
+    "perRank": 1e3
+  },
+  {
+    "classId": "HEXWEAVER",
+    "node": "Unravel",
+    "operation": "damage_vs_debuff",
+    "skillNames": [],
+    "perRank": 0.03
+  },
+  {
+    "classId": "HEXWEAVER",
+    "node": "Shadow Ward",
+    "operation": "ward",
+    "skillNames": [],
+    "perRank": 0.02
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "node": "Chain Keeper",
+    "operation": "damage",
+    "skillNames": [
+      "Scarlet Loop",
+      "Blade Flurry",
+      "Twin Fang"
+    ],
+    "perRank": 0.03
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "node": "Perfect Point",
+    "operation": "crit_multiplier",
+    "skillNames": [
+      "Final Dance",
+      "Twin Fang"
+    ],
+    "perRank": 0.04
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "node": "Burning Hope",
+    "operation": "fire_damage",
+    "skillNames": [],
+    "perRank": 0.02
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "node": "Inspiring Light",
+    "operation": "party_damage_buff",
+    "skillNames": [],
+    "perRank": 0.01
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "node": "Chorus",
+    "operation": "skill_effectiveness",
+    "skillNames": [
+      "Solar Hymn"
+    ],
+    "perRank": 0.04
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "node": "Safe Dawn",
+    "operation": "ward",
+    "skillNames": [],
+    "perRank": 0.014
+  },
+  {
+    "classId": "STONECALLER",
+    "node": "Storm Spark",
+    "operation": "nature_damage",
+    "skillNames": [],
+    "perRank": 0.04
+  },
+  {
+    "classId": "STONECALLER",
+    "node": "Static Rhythm",
+    "operation": "totem_buff",
+    "skillNames": [
+      "Thunder Totem"
+    ],
+    "perRank": 0.01
+  },
+  {
+    "classId": "STONECALLER",
+    "node": "Thundermark",
+    "operation": "totem_mark",
+    "skillNames": [
+      "Thunder Totem"
+    ],
+    "perRank": 0.02
+  },
+  {
+    "classId": "STONECALLER",
+    "node": "Deep Shelter",
+    "operation": "ally_ward",
+    "skillNames": [
+      "Seismic Shelter",
+      "Resonant Armor"
+    ],
+    "perRank": 0.014
+  }
+];
+var round4 = (n) => Math.round(n * 1e6) / 1e6;
+var bound = (n, max) => Math.max(0, Math.min(max, n));
+var allyTarget = (skill2, fx) => ["threatened_ally", "lowest_hp_ally", "all_allies", "two_lowest_hp_allies"].includes(fx.target ?? skill2.target);
+var hasMark = (effect2) => effect2.kind === "damage";
+function passiveAbilityRuleIdsV2() {
+  return new Set(PASSIVE_ABILITY_RULES_V2.map((rule) => passiveIdV2(rule.classId, rule.node)));
+}
+function applyPassiveAbilityRulesV2(classId, skillName, base, talentRanks) {
+  let ability2 = { ...base, effects: base.effects.map((e) => ({ ...e })) };
+  for (const rule of PASSIVE_ABILITY_RULES_V2) {
+    if (rule.classId !== classId || rule.skillNames.length > 0 && !rule.skillNames.includes(skillName)) continue;
+    const rank = talentRanks[passiveIdV2(classId, rule.node)] ?? 0;
+    if (!rank) continue;
+    if (!Number.isSafeInteger(rank) || rank < 0 || rank > 3) throw Error("combat_v2_invalid_passive_rank");
+    const value = rule.perRank * rank;
+    switch (rule.operation) {
+      case "damage":
+      case "fire_damage":
+      case "nature_damage": {
+        ability2.effects = ability2.effects.map((e) => e.kind === "damage" && (rule.operation === "damage" || e.damageType === (rule.operation === "fire_damage" ? "fire" : "nature")) ? { ...e, coeff: typeof e.coeff === "number" ? round4(e.coeff * (1 + value)) : e.coeff } : e);
+        break;
+      }
+      case "crit_multiplier":
+        ability2.effects = ability2.effects.map((e) => e.kind === "damage" ? { ...e, critMultiplierBonus: bound((e.critMultiplierBonus ?? 0) + value, 0.5) } : e);
+        break;
+      case "crit_vs_marked":
+        ability2.effects = ability2.effects.map((e) => hasMark(e) ? { ...e, criticalDamageBonusVsMarked: bound((e.criticalDamageBonusVsMarked ?? 0) + value, 0.2) } : e);
+        break;
+      case "crit_hit_vs_marked":
+        ability2.effects = ability2.effects.map((e) => hasMark(e) ? { ...e, criticalHitBonusVsMarked: bound((e.criticalHitBonusVsMarked ?? 0) + value, 0.15) } : e);
+        break;
+      case "penetration":
+        ability2.effects = ability2.effects.map((e) => e.kind === "damage" || e.kind === "dot" ? { ...e, penetrationPct: bound((e.penetrationPct ?? 0) + value, 0.2) } : e);
+        break;
+      case "execute_below_30":
+        ability2.effects = ability2.effects.map((e) => e.kind === "damage" ? { ...e, additionalExecuteBelowHpPct: 0.3, additionalExecuteBonus: bound((e.additionalExecuteBonus ?? 0) + value, 0.15) } : e);
+        break;
+      case "damage_vs_debuff":
+        ability2.effects = ability2.effects.map((e) => e.kind === "damage" ? { ...e, bonusVsDebuffed: bound((e.bonusVsDebuffed ?? 0) + value, 0.2) } : e);
+        break;
+      case "debuff_duration":
+        ability2.effects = ability2.effects.map((e) => e.kind === "debuff" || e.kind === "dot" ? { ...e, durationMs: Math.min(3e4, (e.durationMs ?? 5e3) + value) } : e);
+        break;
+      case "ward":
+        ability2.effects = ability2.effects.map((e) => e.kind === "buff" && e.tag === "damage_taken" && (e.value ?? 0) < 0 ? { ...e, value: Math.max(-0.3, round4((e.value ?? 0) - value)) } : e);
+        break;
+      case "haste_after_cast":
+        ability2.effects = [
+          ...ability2.effects,
+          { kind: "buff", target: "self", tag: "haste", value: bound(value, 0.12), durationMs: 4e3 }
+        ];
+        break;
+      case "ally_evasion": {
+        if (ability2.effects.some((e) => e.kind === "shield" && allyTarget(ability2, e))) {
+          const target2 = ability2.effects.find((e) => e.kind === "shield" && allyTarget(ability2, e))?.target ?? ability2.target;
+          ability2.effects = [...ability2.effects, { kind: "buff", target: target2, tag: "evasion", value: bound(value, 120), durationMs: 4e3 }];
+        }
+        break;
+      }
+      case "ally_ward": {
+        if (ability2.effects.some((e) => e.kind === "shield" && allyTarget(ability2, e))) {
+          const target2 = ability2.effects.find((e) => e.kind === "shield" && allyTarget(ability2, e))?.target ?? ability2.target;
+          ability2.effects = [...ability2.effects, { kind: "buff", target: target2, tag: "damage_taken", value: -bound(value, 0.06), durationMs: 4e3 }];
+        }
+        break;
+      }
+      case "bloodrush_penalty":
+        ability2.effects = ability2.effects.map((e) => e.kind === "buff" && e.tag === "damage_taken" && (e.value ?? 0) > 0 ? { ...e, value: Math.max(0, round4((e.value ?? 0) - value)) } : e);
+        break;
+      case "party_damage_buff":
+        ability2.effects = ability2.effects.map((e) => e.kind === "buff" && e.tag === "damage_done" && (e.value ?? 0) > 0 && allyTarget(ability2, e) ? { ...e, value: bound((e.value ?? 0) + value, 0.2) } : e);
+        break;
+      case "totem_buff":
+        ability2.effects = ability2.effects.map((e) => e.kind === "buff" && (e.tag === "haste" || e.tag === "damage_done") && (e.value ?? 0) > 0 ? { ...e, value: bound((e.value ?? 0) + value, 0.2) } : e);
+        break;
+      case "skill_effectiveness":
+        ability2.effects = ability2.effects.map((e) => {
+          if ((e.kind === "damage" || e.kind === "heal" || e.kind === "shield" || e.kind === "hot") && typeof e.coeff === "number")
+            return { ...e, coeff: round4(e.coeff * (1 + value)) };
+          if (e.kind === "buff" && (e.value ?? 0) > 0) return { ...e, value: bound((e.value ?? 0) * (1 + value), 0.2) };
+          return e;
+        });
+        break;
+      case "totem_mark": {
+        if (ability2.effects.some((e) => e.kind === "damage"))
+          ability2.effects = [...ability2.effects, { kind: "debuff", tag: "damage_taken", value: bound(value, 0.08), durationMs: 5e3 }];
+        break;
+      }
+    }
+  }
+  return ability2;
+}
+
+// src/server/combat/v2/specialization-styles.ts
+var SPECIALIZATION_STYLES_V2 = [
+  { classId: "IRONWARDEN", name: "Sentinel", skill: "Oathwall", mode: "shield", amount: 0.06 },
+  { classId: "IRONWARDEN", name: "Warlord", skill: "Rune Challenge", mode: "add_debuff", amount: -0.025, effectTag: "damage_done", durationMs: 4e3 },
+  { classId: "BASTION", name: "Fortress", skill: "Layered Fortress", mode: "shield", amount: 0.06 },
+  { classId: "BASTION", name: "Guardian", skill: "Layered Fortress", mode: "add_buff", amount: -0.025, effectTag: "damage_taken", durationMs: 4500, target: "lowest_hp_ally" },
+  { classId: "DREADGUARD", name: "Bloodbound", skill: "Grim Resolve", mode: "heal", amount: 0.08 },
+  { classId: "DREADGUARD", name: "Harbinger", skill: "Dread Challenge", mode: "add_debuff", amount: -0.03, effectTag: "damage_done", durationMs: 5e3 },
+  { classId: "WAYFINDER", name: "Deadeye", skill: "Perfect Quarry", mode: "crit_bonus", amount: 0.05 },
+  { classId: "WAYFINDER", name: "Pathfinder", skill: "Windshot", mode: "cooldown", amount: -0.05 },
+  { classId: "RAVAGER", name: "Executioner", skill: "Crush Guard", mode: "damage", amount: 0.04 },
+  { classId: "RAVAGER", name: "Berserker", skill: "Titan Swing", mode: "add_buff", amount: 0.025, effectTag: "haste", durationMs: 4e3, target: "self" },
+  { classId: "HEXWEAVER", name: "Cursebinder", skill: "Black Thread", mode: "dot", amount: 0.06 },
+  { classId: "HEXWEAVER", name: "Voidcaller", skill: "Null Script", mode: "damage", amount: 0.06 },
+  { classId: "KNIFE_DANCER", name: "Bladedancer", skill: "Scarlet Loop", mode: "cooldown", amount: -0.06 },
+  { classId: "KNIFE_DANCER", name: "Shadowblade", skill: "Feintstep", mode: "add_buff", amount: 14, effectTag: "evasion", durationMs: 4500, target: "self" },
+  { classId: "DAWNKEEPER", name: "Lightbringer", skill: "Dawn Mend", mode: "heal", amount: 0.07 },
+  { classId: "DAWNKEEPER", name: "Sunwarden", skill: "Sunthread", mode: "add_buff", amount: 0.025, effectTag: "damage_done", durationMs: 5e3 },
+  { classId: "STONECALLER", name: "Earthwarden", skill: "Resonant Armor", mode: "shield", amount: 0.07 },
+  { classId: "STONECALLER", name: "Runeshaper", skill: "River Stone", mode: "add_buff", amount: 0.025, effectTag: "haste", durationMs: 4500 }
+];
+var round5 = (value) => Math.round(value * 1e6) / 1e6;
+function applySpecializationStyleV2(classId, specializationId, skillName, ability2) {
+  const style = SPECIALIZATION_STYLES_V2.find((row) => row.classId === classId && row.skill === skillName && specializationIdV2(row.classId, row.name) === specializationId);
+  if (!style) return ability2;
+  let touched = false;
+  const effects = ability2.effects.map((effect2) => {
+    const target2 = { ...effect2 };
+    const key = style.mode === "damage" ? "damage" : style.mode === "shield" ? "shield" : style.mode === "heal" ? "heal" : style.mode === "dot" ? "dot" : "";
+    if (effect2.kind === key && typeof effect2.coeff === "number") {
+      target2.coeff = round5(Math.max(0, effect2.coeff * (1 + style.amount)));
+      touched = true;
+    } else if (style.mode === "crit_bonus" && effect2.kind === "damage") {
+      target2.critMultiplierBonus = round5(Math.min(0.5, (effect2.critMultiplierBonus ?? 0) + style.amount));
+      touched = true;
+    }
+    return target2;
+  });
+  if (style.mode === "cooldown") {
+    return {
+      ...ability2,
+      cooldownMs: Math.max(1200, Math.round(ability2.cooldownMs * (1 + style.amount))),
+      effects
+    };
+  }
+  if (style.mode === "add_buff" || style.mode === "add_debuff") {
+    if (!style.effectTag || !style.durationMs) throw Error("combat_v2_invalid_specialization_effect");
+    effects.push({
+      kind: style.mode === "add_buff" ? "buff" : "debuff",
+      tag: style.effectTag,
+      value: style.amount,
+      durationMs: style.durationMs,
+      ...style.mode === "add_buff" ? { target: style.target ?? ability2.target } : {}
+    });
+    return { ...ability2, effects };
+  }
+  if (!touched) return ability2;
+  return { ...ability2, effects };
+}
+
+// src/server/combat/v2/skill-effects.ts
+var modifierKeys = [
+  "attack",
+  "defense",
+  "hp",
+  "healingPower",
+  "haste",
+  "critChance",
+  "critMultiplier",
+  "accuracy",
+  "evasion",
+  "direct",
+  "dot",
+  "hot",
+  "heal",
+  "shield",
+  "threat",
+  "cooldown"
+];
+function zeroMods() {
+  return Object.fromEntries(modifierKeys.map((key) => [key, 0]));
+}
+function addMods(to, from, scale = 1) {
+  for (const k of modifierKeys) {
+    const n = from[k] ?? 0;
+    if (!Number.isFinite(n) || Math.abs(n) > 100) throw Error("combat_v2_invalid_authored_modifier");
+    to[k] += n * scale;
+  }
+}
+var specMods = {
+  Sentinel: { defense: 0.06, shield: 0.1 },
+  Warlord: { attack: 0.06, direct: 0.06 },
+  Fortress: { defense: 0.06, hp: 0.04, shield: 0.08 },
+  Guardian: { shield: 0.12, healingPower: 0.05 },
+  Bloodbound: { hp: 0.05, heal: 0.12 },
+  Harbinger: { attack: 0.06, direct: 0.06 },
+  Deadeye: { critChance: 0.04, direct: 0.06 },
+  Pathfinder: { haste: 0.06, cooldown: -0.05 },
+  Executioner: { direct: 0.07, critMultiplier: 0.1 },
+  Berserker: { haste: 0.07, attack: 0.04 },
+  // Hidden balance candidate: modest shared spell-power floor, separate DoT/direct identities.
+  // Preserve healing, critical chance, control timing and resource mechanics.
+  Cursebinder: { attack: 0.06, dot: 0.2, heal: 0.02 },
+  Voidcaller: { attack: 0.06, direct: 0.14, critChance: 0.01 },
+  Bladedancer: { haste: 0.06, critChance: 0.03 },
+  Shadowblade: { evasion: 42, defense: 0.04, direct: 0.04 },
+  Lightbringer: { heal: 0.12, hot: 0.08 },
+  Sunwarden: { direct: 0.08, shield: 0.07 },
+  Earthwarden: { shield: 0.12, defense: 0.05 },
+  Runeshaper: { haste: 0.05, direct: 0.07 }
+};
+var passiveMods = {
+  "IRONWARDEN:Iron Skin": { defense: 0.03 },
+  "IRONWARDEN:Firm Challenge": { threat: 0.05 },
+  "IRONWARDEN:Shared Resolve": { shield: 0.04 },
+  "BASTION:Stonehide": { defense: 0.03 },
+  "BASTION:Thick Walls": { shield: 0.04 },
+  "BASTION:Cover Line": { shield: 0.04 },
+  "BASTION:Heavy Presence": { threat: 0.05 },
+  "DREADGUARD:Blood Iron": { heal: 0.04 },
+  "DREADGUARD:Dark Presence": { threat: 0.05 },
+  "WAYFINDER:Eagle Eye": { accuracy: 28 },
+  "WAYFINDER:Quick Nock": { haste: 0.02 },
+  "WAYFINDER:Lightfoot": { evasion: 28 },
+  "RAVAGER:Scarred": { hp: 0.02 },
+  "HEXWEAVER:Deep Ink": { dot: 0.04 },
+  "HEXWEAVER:Spell Force": { direct: 0.03 },
+  "HEXWEAVER:Arcane Footing": { evasion: 28 },
+  "KNIFE_DANCER:Quick Steel": { haste: 0.02 },
+  "KNIFE_DANCER:Fine Edge": { accuracy: 28 },
+  "KNIFE_DANCER:Light Steps": { evasion: 28 },
+  "DAWNKEEPER:Gentle Hands": { heal: 0.03 },
+  "DAWNKEEPER:Healing Flow": { hot: 0.04 },
+  "DAWNKEEPER:Blessed Shield": { shield: 0.04 },
+  "STONECALLER:Stone Bond": { shield: 0.04 },
+  "STONECALLER:Earthskin": { defense: 0.02 },
+  "STONECALLER:Clear Tone": { heal: 0.03 }
+};
+var supportedPassiveKeys = new Set(Object.keys(passiveMods));
+var supportedPassiveAbilityIds = passiveAbilityRuleIdsV2();
+var reactivePassiveIds = new Set(Object.entries(REACTIVE_PASSIVES_V2).flatMap(([classId, nodes]) => nodes.map((node) => passiveIdV2(classId, node))));
+var ward2 = (value, durationMs = 4e3) => ({ kind: "buff", target: "self", tag: "damage_taken", value: -value, durationMs });
+var weakening = (value, durationMs = 5e3) => ({ kind: "debuff", tag: "damage_done", value: -value, durationMs });
+var variants = {
+  "Rune Challenge": [
+    { damage: 0.85, adds: [ward2(0.08)] },
+    { adds: [{ kind: "taunt", value: 900 }] },
+    { damage: 1.25, adds: [{ kind: "debuff", tag: "damage_done", value: -0.02, durationMs: 3e3 }] }
+  ],
+  "Oathwall": [
+    { shield: 1.25, cooldownDelta: 2e3 },
+    { target: "threatened_ally", shield: 0.85, aiCondition: "ally_below_80_or_targeted" },
+    { adds: [{ kind: "shield", coeff: 1.25, shieldReflectPct: 0.15, target: "self" }], shield: 0 }
+  ],
+  "Bastion Challenge": [
+    { damage: 0.85, adds: [ward2(0.06)] },
+    { adds: [weakening(0.05)] },
+    { damage: 1.2, cooldownDelta: 1e3 }
+  ],
+  "Layered Fortress": [
+    { shield: 1.3, cooldownDelta: 2e3 },
+    { target: "threatened_ally", shield: 0.95, aiCondition: "ally_below_80_or_targeted" },
+    { shield: 1.12, cooldownDelta: 1e3 }
+  ],
+  "Dread Challenge": [
+    { damage: 0.85, adds: [ward2(0.05)] },
+    { adds: [{ kind: "taunt", value: 900 }] },
+    { adds: [weakening(0.06)] }
+  ],
+  "Grim Resolve": [
+    { heal: 1, cooldownDelta: 1e3, healBelowHpPct: 0.4, healBonus: 0.25 },
+    { adds: [ward2(0.07)] },
+    { heal: 1.1, cooldownDelta: -700 }
+  ],
+  "Perfect Quarry": [
+    { damage: 1.23, cooldownDelta: 2500 },
+    { damage: 1.05, cooldownDelta: -1e3 },
+    { damage: 0.85, adds: [{ kind: "debuff", tag: "damage_taken", value: 0.05, durationMs: 5e3 }] }
+  ],
+  "Windshot": [
+    { damage: 0.9, cooldownDelta: -900 },
+    { damage: 1.2, cooldownDelta: 1600 },
+    { cooldownDelta: -1200 }
+  ],
+  "Crush Guard": [
+    { damage: 1.12, adds: [{ kind: "debuff", tag: "damage_taken", value: 0.04, durationMs: 5e3 }] },
+    { damage: 1.22, cooldownDelta: 1500 },
+    { damage: 0.9, adds: [{ kind: "debuff", tag: "damage_taken", value: 0.06, durationMs: 4500 }] }
+  ],
+  "Titan Swing": [
+    { damage: 1.25, cooldownDelta: 2200 },
+    { target: "all_enemies", damage: 0.7, cooldownDelta: 1100 },
+    { damage: 0.88, adds: [ward2(0.06)] }
+  ],
+  "Black Thread": [
+    { damage: 0.85, dot: 1.15, adds: [weakening(0.03, 6500)] },
+    { replaces: [{ kind: "damage", coeff: 1.25, damageType: "shadow", consumeOwnedDotFraction: 0.35 }] },
+    { damage: 0.85, dot: 1.2 }
+  ],
+  "Null Script": [
+    { cooldownDelta: -700 },
+    { damage: 1.25, cooldownDelta: 1200 },
+    { damage: 0.9, adds: [ward2(0.05)] }
+  ],
+  "Scarlet Loop": [
+    { damage: 0.9, cooldownDelta: -1200 },
+    { damage: 1.27, cooldownDelta: 900 },
+    { damage: 0.85, adds: [ward2(0.05)] }
+  ],
+  "Feintstep": [
+    { damage: 0.85, adds: [{ kind: "buff", target: "self", tag: "evasion", value: 28, durationMs: 4500 }] },
+    { damage: 1.25, cooldownDelta: 900 },
+    { damage: 0.95, adds: [ward2(0.04)] }
+  ],
+  "Dawn Mend": [
+    { heal: 1, cooldownDelta: 1500, healBelowHpPct: 0.35, healBonus: 0.25 },
+    { heal: 0.9, adds: [{ kind: "hot", coeff: 0.1, durationMs: 4e3, tickMs: 2e3 }] },
+    { heal: 1.05, adds: [{ kind: "buff", tag: "damage_done", value: 0.03, durationMs: 5e3 }] }
+  ],
+  "Sunthread": [
+    { hot: 1.22, cooldownDelta: 1300 },
+    { target: "two_lowest_hp_allies", hot: 0.62, cooldownDelta: 1600 },
+    { hot: 1.1, cooldownDelta: 700 }
+  ],
+  "Resonant Armor": [
+    { shield: 1.25, cooldownDelta: 900 },
+    { shield: 0.85, adds: [{ kind: "buff", tag: "damage_done", value: 0.03, durationMs: 4e3 }] },
+    { shield: 1.12, adds: [ward2(0.03)] }
+  ],
+  "River Stone": [
+    { heal: 1.2, cooldownDelta: 1e3, healBelowHpPct: 0.4, healBonus: 0.25 },
+    { heal: 0.8, adds: [{ kind: "cleanse" }] },
+    { heal: 1.05, adds: [{ kind: "hot", coeff: 0.12, durationMs: 4e3, tickMs: 2e3 }] }
+  ]
+};
+var finite2 = (v, min, max) => Math.min(max, Math.max(min, v));
+var round6 = (v) => Math.round(v * 1e6) / 1e6;
+function applyRecipe(base, recipe2, mods) {
+  const adjust = (e, primary) => {
+    const n = { ...e };
+    const variant = primary ? e.kind === "damage" ? recipe2.damage ?? 1 : e.kind === "dot" ? recipe2.dot ?? 1 : e.kind === "heal" ? recipe2.heal ?? 1 : e.kind === "hot" ? recipe2.hot ?? 1 : e.kind === "shield" ? recipe2.shield ?? 1 : 1 : 1;
+    const bonus = e.kind === "damage" ? 1 + mods.direct : e.kind === "dot" ? 1 + mods.dot : e.kind === "heal" ? 1 + mods.heal : e.kind === "hot" ? 1 + mods.hot : e.kind === "shield" ? 1 + mods.shield : 1;
+    if (typeof e.coeff === "number") n.coeff = round6(e.coeff * finite2(variant * bonus, 0, 2));
+    if (primary && e.kind === "heal" && recipe2.healBelowHpPct !== void 0) {
+      n.healBelowHpPct = finite2(recipe2.healBelowHpPct, 0, 0.75);
+      n.healBonus = finite2(recipe2.healBonus ?? 0, 0, 0.4);
+    }
+    if (primary && e.kind === "shield" && recipe2.shieldBelowHpPct !== void 0) {
+      n.shieldBelowHpPct = finite2(recipe2.shieldBelowHpPct, 0, 0.75);
+      n.shieldBonus = finite2(recipe2.shieldBonus ?? 0, 0, 0.4);
+    }
+    if (e.kind === "taunt") n.value = round6((e.value ?? 100) * (1 + finite2(mods.threat, 0, 0.7)));
+    return n;
+  };
+  const effects = (recipe2.replaces ?? base.effects).map((e) => adjust(e, true));
+  for (const e of recipe2.adds ?? []) effects.push(adjust(e, false));
+  return {
+    ...base,
+    cooldownMs: Math.max(1200, Math.round((base.cooldownMs + (recipe2.cooldownDelta ?? 0)) * finite2((recipe2.cooldownMult ?? 1) * (1 + mods.cooldown), 0.75, 1.35))),
+    target: recipe2.target ?? base.target,
+    aiCondition: recipe2.aiCondition ?? base.aiCondition,
+    priority: base.priority + (recipe2.priorityDelta ?? 0),
+    effects
+  };
+}
+function modifiersFor(verified, selected2) {
+  const out = zeroMods();
+  const spec = selected2.specializationId;
+  if (spec) {
+    const name = Object.keys(specMods).find((label) => specializationIdV2(verified.classId, label) === spec);
+    if (!name) throw Error("combat_v2_specialization_effect_unimplemented");
+    addMods(out, specMods[name]);
+  }
+  for (const [id2, rank] of Object.entries(selected2.talentRanks)) {
+    const key = Object.keys(passiveMods).find((label) => {
+      const i = label.indexOf(":");
+      return label.slice(0, i) === verified.classId && passiveIdV2(verified.classId, label.slice(i + 1)) === id2;
+    });
+    if (key && supportedPassiveKeys.has(key)) {
+      addMods(out, passiveMods[key], rank);
+      continue;
+    }
+    if (supportedPassiveAbilityIds.has(id2) || reactivePassiveIds.has(id2)) continue;
+    throw Error("combat_v2_passive_effect_unimplemented:" + id2);
+  }
+  return out;
+}
+function compileServerSkillBuildV22(serverEnabled, input, choiceElementalVariants = false, simplifiedStatPolicyQA = false) {
+  if (!serverEnabled) return input.actor;
+  const { actor, verified, selected: selected2 } = input;
+  if (simplifiedStatPolicyQA && (process.env.NODE_ENV === "production" || !actor.id.startsWith("QA_PLAYER_") || !actor.tags?.includes("combat-v2-class-base-only"))) throw Error("simplified_skill_qa_scope");
+  if (actor.team !== "players" || actor.classId !== CLASS_NAMES_V22[verified.classId] && actor.classId !== verified.classId || actor.level !== verified.level || actor.role !== CLASS_ROLES_V2[verified.classId])
+    throw Error("combat_v2_actor_snapshot_mismatch");
+  const catalog3 = serverBuildCatalogV22(input.ownedItemsById, input.setsById);
+  const validation = validateBuildV22(verified, selected2, catalog3);
+  if (!buildMayAffectCombatV2(serverEnabled, validation))
+    throw Error("combat_v2_invalid_build:" + validation.issues.map((x) => x.code).join(","));
+  const mods = modifiersFor(verified, selected2);
+  const skillSpeed = simplifiedStatPolicyQA ? Math.round((mods.haste + mods.evasion / 1400) * 1e5) / 1e5 : 0;
+  if (simplifiedStatPolicyQA && (!Number.isFinite(skillSpeed) || skillSpeed < 0 || skillSpeed > 1)) throw Error("simplified_skill_qa_speed");
+  const abilities = selected2.activeSkills.map((slot) => {
+    const record4 = SKILL_IDENTITIES_V2.find((s2) => s2.id === slot.skillId && s2.classId === verified.classId);
+    if (!record4) throw Error("combat_v2_unknown_skill");
+    const recipes = variants[record4.name] ?? extraVariantRecipesV2(record4.name, verified.classId);
+    if (!recipes) throw Error("combat_v2_skill_effect_unimplemented:" + record4.name);
+    const index = record4.variants.findIndex((v) => v.id === slot.variantId);
+    if (index < 0 || index >= recipes.length) throw Error("combat_v2_variant_effect_unimplemented");
+    const base = actor.abilities.find((a) => a.name === record4.name) ?? extraAbilityDefinitionV2(record4.name, verified.classId);
+    if (!base) throw Error("combat_v2_missing_authoritative_technique:" + record4.name);
+    const upgraded = applySpecializationStyleV2(
+      verified.classId,
+      selected2.specializationId,
+      record4.name,
+      applyPassiveAbilityRulesV2(
+        verified.classId,
+        record4.name,
+        applyRecipe(base, recipes[index], mods),
+        selected2.talentRanks
+      )
+    );
+    const spenders = {
+      "Rune Challenge": 1,
+      "Layered Fortress": 1,
+      "Grim Resolve": 1,
+      "Windshot": 1,
+      "Crush Guard": 1,
+      "Black Thread": 1,
+      "Scarlet Loop": 1,
+      "Dawn Mend": 1,
+      "Resonant Armor": 1,
+      "Perfect Quarry": 3,
+      "Runic Judgment": "all",
+      "Citadel Slam": "all",
+      "Harbinger Strike": "all",
+      "Heartseeker": "all",
+      "Overpower": "all",
+      "Hex Detonation": "all",
+      "Final Dance": "all",
+      "Solar Hymn": "all",
+      "Resonance Burst": "all"
+    };
+    const cleansingStream = verified.classId === "STONECALLER" && record4.name === "River Stone" && index === 1;
+    const typed = choiceElementalVariants ? applyChoiceElementalVariantV2(verified.classId, slot.variantId, upgraded) : upgraded;
+    return {
+      ...typed,
+      id: base.id + ":v2:" + index,
+      ...cleansingStream ? {
+        target: "lowest_hp_ally_with_dot",
+        aiCondition: "ally_below_50_or_dot"
+      } : {},
+      ...spenders[record4.name] ? { combatV2: { spend: spenders[record4.name], bonusPerStack: 0.055 } } : {}
+    };
+  });
+  const s = actor.stats;
+  return {
+    ...actor,
+    combatV2: {
+      version: 2,
+      resource: RESOURCE_BY_CLASS_V22[verified.classId],
+      specializationId: selected2.specializationId,
+      passiveRanks: { ...selected2.talentRanks },
+      ...simplifiedStatPolicyQA ? { simplifiedSkillSpeedQA: skillSpeed } : {},
+      ...selected2.capstoneId ? { capstoneId: selected2.capstoneId } : {}
+    },
+    tags: [.../* @__PURE__ */ new Set([...actor.tags ?? [], "combat-v2"])],
+    stats: {
+      ...s,
+      maxHp: round6(s.maxHp * (1 + finite2(mods.hp, -0.1, 0.15))),
+      attackPower: round6(s.attackPower * (1 + finite2(mods.attack, -0.1, 0.15))),
+      defense: round6(s.defense * (1 + finite2(mods.defense, -0.1, 0.2))),
+      healingPower: round6(s.healingPower * (1 + finite2(mods.healingPower, -0.1, 0.15))),
+      accuracy: round6(s.accuracy + finite2(mods.accuracy, -200, 200)),
+      evasion: round6(s.evasion + (simplifiedStatPolicyQA ? 0 : finite2(mods.evasion, -200, 200))),
+      critChance: finite2(s.critChance + mods.critChance, 0, 0.75),
+      critMultiplier: finite2(s.critMultiplier + mods.critMultiplier, 1, 3),
+      haste: finite2(s.haste + (simplifiedStatPolicyQA ? 0 : mods.haste), -0.1, 0.55)
+    },
+    // One verified companion assist (tag 'combat_companion', issued through the trusted
+    // class profile) rides along unchanged; it is not a skill and takes no skill slot.
+    abilities: [...abilities, ...actor.abilities.filter((x) => x.tags?.includes("combat_companion") && x.id.endsWith(":assist")).slice(0, 1)]
+  };
+}
+
 // online/coop-loadout.ts
 function referenceStats(classId) {
   const reference = createCharacter(newGame(0), classId, "Calibration");
@@ -68076,7 +78049,7 @@ function referenceStats(classId) {
   reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
-function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree) {
+function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills) {
   const character = state.character ? rebaseCombatCharacter(state.character) : null;
   if (!character) throw new Error("character_required");
   if (!Number.isSafeInteger(version) || version < 1) throw new Error("invalid_game_version");
@@ -68113,7 +78086,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree) {
   if (companionId) assertCompanionIdle(state, companionId, { allowActiveTrial: true });
   const combatCompanion = companionId ? companionOwned(state)[companionId] : void 0;
   if (companionId && !combatCompanion) throw new Error("missing_companion_progress");
-  return {
+  const record4 = {
     accountId,
     characterId: character.id,
     classId: character.classId,
@@ -68149,6 +78122,44 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree) {
       ...effectGems.length ? { effectGems } : {}
     }
   };
+  if (!selectedSkills) return record4;
+  const actor = compileServerSkillBuildV22(true, {
+    actor: {
+      ...kit,
+      id: character.id,
+      level: character.level,
+      stats: {
+        ...kit.stats,
+        maxHp: record4.stats.maxHp,
+        attackPower: record4.stats.attackPower,
+        healingPower: record4.stats.healingPower,
+        defense: record4.stats.defense,
+        accuracy: record4.stats.accuracy,
+        evasion: record4.stats.evasion,
+        critChance: record4.stats.critChance,
+        critMultiplier: record4.stats.critMultiplier ?? kit.stats.critMultiplier,
+        haste: record4.stats.haste
+      },
+      abilities: record4.abilities
+    },
+    verified: { classId: character.classId, level: character.level, ownedInstanceIds: /* @__PURE__ */ new Set() },
+    selected: { ...selectedSkills, equipment: {} },
+    ownedItemsById: {},
+    setsById: {}
+  }, true);
+  return { ...record4, abilities: structuredClone(actor.abilities), stats: {
+    ...record4.stats,
+    maxHp: actor.stats.maxHp,
+    attackPower: actor.stats.attackPower,
+    healingPower: actor.stats.healingPower,
+    defense: actor.stats.defense,
+    accuracy: actor.stats.accuracy,
+    evasion: actor.stats.evasion,
+    critChance: actor.stats.critChance,
+    critMultiplier: actor.stats.critMultiplier,
+    haste: actor.stats.haste,
+    combatV2: structuredClone(actor.combatV2)
+  } };
 }
 
 // online/regional-combat.ts

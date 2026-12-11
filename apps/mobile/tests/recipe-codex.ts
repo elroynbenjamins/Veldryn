@@ -38,12 +38,8 @@ check(entries.every(row=>RECIPES.some(recipe=>recipe.id===row.id)),'Every Codex 
 // same output, level, Gold, XP, time and quantity but different real inputs.
 const groups=groupTwoVariantCraftingRecipes(RECIPES.filter(recipe=>recipe.skillId==='smithing'||recipe.skillId==='tailoring'));
 const twoMethodGroups=groups.filter(group=>group.recipes.length===2);
-check(twoMethodGroups.length===6,'Two legacy and four Equipment 2.0 two-method materials are registered');
+check(twoMethodGroups.length===2,'Exactly two authored two-method materials are currently shipped');
 const expectedMethods=[
- {output:'EQ2_DUNE_CLOTH',ids:['EQ2_PROCESS_DUNE_CLOTH','EQ2_PROCESS_RECYCLED_DUNE_CLOTH']},
- {output:'EQ2_SUNSCAR_LEATHER',ids:['EQ2_PROCESS_SUNSCAR_LEATHER','EQ2_PROCESS_RECYCLED_SUNSCAR_LEATHER']},
- {output:'EQ2_GLASSBOUND_RIVETS',ids:['EQ2_PROCESS_GLASSBOUND_RIVETS','EQ2_PROCESS_RECLAIMED_GLASSBOUND_RIVETS']},
- {output:'EQ2_HARDENED_SUNSCAR_LEATHER',ids:['EQ2_PROCESS_HARDENED_SUNSCAR_LEATHER','EQ2_PROCESS_RECYCLED_HARDENED_SUNSCAR_LEATHER']},
  {output:'ARMOR_RIVETS',ids:['FORGE_ARMOR_RIVETS','FORGE_RECLAIMED_ARMOR_RIVETS']},
  {output:'REINFORCED_STRAPS',ids:['STITCH_REINFORCED_STRAPS','STITCH_RECYCLED_REINFORCED_STRAPS']},
 ];

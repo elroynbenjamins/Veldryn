@@ -122,30 +122,16 @@ const LEGACY_ORE_ONLY_SMELTING:Readonly<Record<string,ItemStack>>={
  SMELT_ASTER_IRON_INGOT:{itemId:'ASTER_IRON_ORE',quantity:8},
  SMELT_OATHSTONE_INGOT:{itemId:'OATHSTONE_ORE',quantity:6},
 };
-/** Pre-2.1 guild commission input identities. Existing server-reserved
- * batches must settle/refund their saved quantities without charging new inputs.
- * No new processing start uses these legacy ingredient lists.
- */
-const PRE_SURPLUS_GUILD_INPUT_IDS:Readonly<Record<string,readonly string[]>>={
- GUILD_FORGE_RIVETS:['OATHSTONE_INGOT','OATHGLASS_SHARD'],
- GUILD_TAILOR_WAX:['ECHO_TOUCHED_PELT','TORN_OATHCLOTH'],
- GUILD_TAILOR_BEACON_OIL:['ECHO_TOUCHED_PELT','WINTERMINT'],
-};
 export function normalizeProcessingBatch(value:unknown,targetId:string):ProcessingBatchState{
   const p=value as ProcessingBatchState|undefined,recipe=processingRecipeDef(targetId);
   const integer=(n:unknown,min:number,max:number)=>Number.isSafeInteger(n)&&Number(n)>=min&&Number(n)<=max;
   // Modern reservations must contain all current ingredients. Exact ore-only
   // snapshots from the three pre-fuel recipes remain valid until fully settled.
   const legacy=LEGACY_ORE_ONLY_SMELTING[targetId];
-  const legacyGuild=PRE_SURPLUS_GUILD_INPUT_IDS[targetId];
   const inputsValid=!!p&&!!recipe&&Array.isArray(p.inputsPerBatch)&&(
     (p.inputsPerBatch.length===recipe.inputs.length&&recipe.inputs.every(input=>
       p.inputsPerBatch.filter(saved=>saved.itemId===input.itemId&&integer(saved.quantity,1,10000)).length===1))
     ||(!!legacy&&p.inputsPerBatch.length===1&&p.inputsPerBatch[0]?.itemId===legacy.itemId&&p.inputsPerBatch[0]?.quantity===legacy.quantity)
-    // Pre-2.1 guild runs have already paid the original inputs; keep their
-    // stored amounts under the same bounded quantity rules as current runs.
-    ||(!!legacyGuild&&p.inputsPerBatch.length===legacyGuild.length&&legacyGuild.every(id=>
-      p.inputsPerBatch.filter(saved=>saved.itemId===id&&integer(saved.quantity,1,10000)).length===1))
     // Live v77 Tailoring runs reserved Moss Fiber before the Copper Ore change.
     ||(targetId==='CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_TAILORING_2026'&&p.inputsPerBatch.length===3&&
       [{itemId:'MOSS_FIBER',quantity:8},{itemId:'DEWLEAF',quantity:4},{itemId:'WISP_DUST',quantity:1}].every(input=>p.inputsPerBatch.filter(saved=>saved.itemId===input.itemId&&saved.quantity===input.quantity).length===1)));

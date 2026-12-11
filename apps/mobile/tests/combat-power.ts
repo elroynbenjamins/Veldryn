@@ -169,6 +169,16 @@ const rejectsCompact=(profile:CompactSkillProfileV2,lane:'hunt'|'story',reason:s
  ok(message.includes('combat_v2_compact_unsupported_'+reason),'reloaded compact receipt must reject '+reason+': '+message);
 };
 rejectsCompact({...directProfile,unresolved:['TEST_SHOT']},'hunt','effects');
+const unsupportedContext={...soloContext,projection:{...soloContext.projection,compactSkills:{...directProfile,unresolved:['TEST_SHOT']}}};
+let startRejected=false;
+try{startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',unsupportedContext);}catch(e){startRejected=e instanceof Error&&e.message.includes('combat_v2_compact_unsupported_effects');}
+ok(startRejected,'unsupported build must be rejected before persisting a hunt');
+equal(soloBase.activity,null,'failed launch does not create an activity');
+const blockedContext={activeFromMs:1000,blockedReason:'Review Stats & Skills before starting queued combat.'};
+equal(claimActivity(frozen,end,undefined,undefined,blockedContext).reward,settled.reward,'invalid new build cannot change existing frozen settlement');
+let blockedLaunch=false;
+try{startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',blockedContext);}catch(e){blockedLaunch=e instanceof Error&&e.message===blockedContext.blockedReason;}
+ok(blockedLaunch,'deferred invalid build must never launch a legacy fallback');
 rejectsCompact({...directProfile,capstoneId:'v2:capstone:wayfinder:perfect_aim'},'story','capstone');
 rejectsCompact({...directProfile,passiveRanks:{'v2:passive:wayfinder:trail_sense':1}},'hunt','reactive_or_conditional_passive');
 rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],castTimeMs:500}]},'story','cast_time');

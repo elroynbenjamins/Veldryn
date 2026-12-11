@@ -3,6 +3,7 @@
  * revision and full compiled input digest. QA callbacks are not authentication.
  */
 import type {CombatInput} from '../types';
+import {authorizeChoiceEngineV2,type ChoiceEngineAuthority,type ChoicePlayerSource} from './choice-progression-engine-authority';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
@@ -127,4 +128,45 @@ export function authorizePartySyncV2(input:CombatInput,token?:PartySyncAuthority
  if(!saved)return reject('not_issued');
  if(enemyV2SnapshotDigest(input)!==saved.digest)return reject('input_mismatch');
  return new Map(saved.actorIds.map(id=>[id,saved.totals]));
+}
+
+/** Combined, private review authority for already compiled, independently
+ * pinned choice parties. No generic mixed-authority opt-in, no Q-Mode NPCs,
+ * no personal World/Guild Boss bonuses. The same choice token and exact
+ * normalized input must reach the engine. Existing standalone scopes stay
+ * unchanged. */
+const combinedChoiceScopes=new WeakMap<object,{choice:ChoiceEngineAuthority;digest:string}>();
+export function issueChoicePartySyncReviewV2(input:CombatInput,choice:ChoiceEngineAuthority,source:readonly ChoicePlayerSource[],
+ scope:{mode:'dungeon'|'party_event';bindingDigest:string},verify:(binding:string,combatDigest:string)=>boolean,reviewOnly=false){
+ if(reviewOnly!==true||process.env.NODE_ENV==='production'||typeof verify!=='function'||!scope||
+ !['dungeon','party_event'].includes(scope.mode)||!/^[a-f0-9]{64}$/.test(scope.bindingDigest)||
+ input.enemyDamageProfile!==undefined||input.players.length<2||input.players.length>4||source.length!==input.players.length||
+ new Set(source.map(s=>s.accountId)).size!==source.length||new Set(source.map(s=>s.actorId)).size!==source.length)return reject('choice_scope');
+ const profiles=authorizeChoiceEngineV2(input,choice);
+ if(profiles.size!==input.players.length+input.enemies.length)return reject('choice_scope');
+ const members=input.players.map(actor=>{
+  const s=source.find(s=>s.actorId===actor.id);
+  if(!s||!validId(s.accountId)||!validId(s.characterId)||!profiles.has(actor.id)||actor.team!=='players'||actor.combatV2?.version!==2||
+   actor.role!==CLASS_ROLES_V2[s.classId]||![s.classId,CLASS_NAMES_V2[s.classId]].includes(actor.classId as ClassIdV2)||
+   actor.tags?.includes(SIMPLIFIED_STAT_TAG_V2))return reject('choice_actor');
+  return {actorId:actor.id,characterId:s.characterId,classId:s.classId};
+ });
+ if(scope.mode==='dungeon'){
+  const roles=input.players.map(a=>a.role);
+  if(roles.length!==4||roles.filter(r=>r==='tank').length!==1||roles.filter(r=>r==='damage').length!==2||
+   roles.filter(r=>r==='support').length!==1||new Set(members.filter(m=>CLASS_ROLES_V2[m.classId]==='damage').map(m=>m.classId)).size!==2)return reject('dungeon_roles');
+ }else if(input.initialPlayerState!==undefined)return reject('choice_carry');
+ const plan=planPartySynchronizationV2(scope.mode,members);
+ const digest=enemyV2SnapshotDigest(input),binding=enemyV2SnapshotDigest({scope,source,members,plan});
+ let accepted=false;try{accepted=verify(binding,digest)===true;}catch{}
+ if(!accepted||enemyV2SnapshotDigest(input)!==digest||enemyV2SnapshotDigest({scope,source,members,plan})!==binding)return reject('unverified_scope');
+ const token=Object.freeze({[brand]:true}) as PartySyncAuthorityV2;
+ issued.set(token,{digest,totals:Object.freeze({...plan.totalsBps}),actorIds:Object.freeze(members.map(m=>m.actorId))});
+ combinedChoiceScopes.set(token,Object.freeze({choice,digest}));
+ return {authority:token,plan,binding};
+}
+export function isCombinedChoicePartySyncReviewV2(input:CombatInput,choice:ChoiceEngineAuthority,sync:PartySyncAuthorityV2):boolean{
+ if(process.env.NODE_ENV==='production')return false;
+ const scope=combinedChoiceScopes.get(sync);
+ return !!scope&&scope.choice===choice&&scope.digest===enemyV2SnapshotDigest(input);
 }

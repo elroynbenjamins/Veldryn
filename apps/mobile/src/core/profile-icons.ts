@@ -6,7 +6,7 @@ import {DUNGEON_SHOP_PROFILE_ICONS_V1} from '../content/dungeon-shop-collectible
 import {DUNGEON_MARKS_SHOP_RELEASED,PROFILE_COSMETICS_STORE_RELEASED} from './release-flags';
 import {PROFILE_COSMETIC_PORTRAITS} from './profile-cosmetic-icons';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
-import {profileCosmeticsTester,privateAnimatedProfileAccess} from './profile-cosmetic-access';
+import {privateAnimatedProfileAccess} from './profile-cosmetic-access';
 import type {GameState} from './types';
 import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-reward-visibility';
 
@@ -40,7 +40,7 @@ export const PROFILE_ICON_CATALOG:readonly ProfileIconCatalogRow[] = [
  {id:'starter:dune-warden',name:'Dune Warden',group:'Starter',source:'Available from the start.'},
  {id:'guild:stormwatch-crest',name:'Guildmaster (Male)',group:'Guild',source:'Guild Token Shop · Guild Level 4'},
  {id:'guild:guildmaster-female',name:'Guildmaster (Female)',group:'Guild',source:'Guild Token Shop · Guild Level 4'},
- ...PROFILE_COSMETIC_PORTRAITS.map(row=>({id:row.id,name:row.name,group:'Cosmetics',source:wave2SetFor('icon',row.id)?'Cosmetics set · Account ownership':'Cosmetics set · Tester access',artworkReady:row.artworkReady})),
+ ...PROFILE_COSMETIC_PORTRAITS.map(row=>({id:row.id,name:row.name,group:'Cosmetics',source:'Cosmetics set · Account ownership',artworkReady:row.artworkReady})),
  ...DUNGEON_SHOP_PROFILE_ICONS_V1.map(row=>({id:row.id,name:row.name,group:'Dungeon',source:'Dungeon Marks Shop · '+row.region})),
 ];
 /** New standard portraits may be equipped only after an authoritative set grant.
@@ -81,8 +81,7 @@ export function profileIconCollection(state:GameState,nowMs=Date.now()):ProfileI
  const rosterClasses=new Set([state.character?.classId??'IRONWARDEN',...(state.otherCharacters??[]).map(row=>row.character.classId)]);
  const base=CLASSES.filter(row=>rosterClasses.has(row.id)||selected===`class:${row.id}`).map(row=>({id:`class:${row.id}`,name:row.name,group:'Class',source:'Your account character class.',unlocked:true,artworkReady:true,selected:selected===`class:${row.id}`}));
  const owned=new Set(state.account.unlockedProfileIconIds??[]);
- const tester=profileCosmeticsTester(state);
- const portraits=PROFILE_ICON_CATALOG.filter(row=>privateAnimatedProfileAccess(state,row.id)).filter(row=>!wave2SetFor('icon',row.id)||wave2Owned(state.account,'icon',row.id)).filter(row=>(row.group!=='Dungeon'||DUNGEON_MARKS_SHOP_RELEASED||owned.has(row.id))&&(row.group!=='Cosmetics'||PROFILE_COSMETICS_STORE_RELEASED||tester||owned.has(row.id))).map(row=>{const artworkReady=row.group==='Cosmetics'&&tester&&!wave2SetFor('icon',row.id)?true:row.artworkReady??true;return {...row,artworkReady,selected:selected===row.id,unlocked:
+ const portraits=PROFILE_ICON_CATALOG.filter(row=>privateAnimatedProfileAccess(state,row.id)).filter(row=>!wave2SetFor('icon',row.id)||wave2Owned(state.account,'icon',row.id)).filter(row=>(row.group!=='Dungeon'||DUNGEON_MARKS_SHOP_RELEASED||owned.has(row.id))&&(row.group!=='Cosmetics'||PROFILE_COSMETICS_STORE_RELEASED||owned.has(row.id))).map(row=>{const artworkReady=row.artworkReady??true;return {...row,artworkReady,selected:selected===row.id,unlocked:
   row.group==='Starter'||(artworkReady&&owned.has(row.id))}});
  const replacementPortraits=STANDARD_REWORK_PROFILE_PORTRAITS.filter(row=>standardReplacementFor('icon',row.id)&&privateAnimatedProfileAccess(state,row.id)&&owned.has(row.id)).map(row=>({...row,artworkReady:true,unlocked:true,selected:selected===row.id}));
  const known=new Set<string>([...portraits,...replacementPortraits].map(row=>row.id));

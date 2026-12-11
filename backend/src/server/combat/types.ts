@@ -32,6 +32,8 @@ export interface CombatV2LoadoutMeta {
   version:2;
   /** Added only by the verified 2.0 equipment compiler. */
   equipmentEffects?:Readonly<CombatV2EquipmentEffects>;
+  /** Private choice compatibility review only, bound by the choice authority. */
+  choicePermanentIncomingMultiplier?:number;
   resource:CombatV2Resource;
   specializationId:string;
   capstoneId?:string;

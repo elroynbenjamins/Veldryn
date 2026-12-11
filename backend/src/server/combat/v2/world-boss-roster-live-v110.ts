@@ -34,6 +34,8 @@ import type {VerifiedSkillBuildV2} from './skill-effects';
 import type {TrustedEquipmentRuntimeV2} from './unified-equipment-encounter';
 import {WORLD_BOSS_MAX_ROSTER_V108} from './world-boss-balance-v108';
 import type {WorldBossCompiledCharacterV109,WorldBossRosterSourceV109} from './world-boss-fight-v109';
+import type {LockedChoiceEncounterV2} from './choice-loadout-sql-review';
+import {compileVersionedChoiceNodesV2} from './choice-progression-engine-authority';
 
 export const WORLD_BOSS_ROSTER_LIVE_V110=false as const;
 export const WORLD_BOSS_SNAPSHOT_SCHEMA_V110='wb_character_snapshot_v110' as const;
@@ -57,6 +59,8 @@ export interface WorldBossCharacterSourceV110{
  readonly selectedTraitInstanceIds:readonly string[];
  /** Combat actor ID; defaults to one derived from the character ID. */
  readonly actorId?:string;
+ /** A locked, ownership-verified selected choice row, not request JSON. */
+ readonly choice?:LockedChoiceEncounterV2;
 }
 export interface WorldBossCharacterSnapshotV110 extends WorldBossCharacterSourceV110{
  readonly schema:typeof WORLD_BOSS_SNAPSHOT_SCHEMA_V110;
@@ -104,11 +108,11 @@ export function defaultWorldBossSelectionV110(classId:ClassIdV2,level:number):Bu
 export function snapshotWorldBossCharacterV110(source:WorldBossCharacterSourceV110,accountId:string,
  policyVersion:string):WorldBossCharacterSnapshotV110{
  if(!source||!id(source.characterId)||!id(accountId))return fail('invalid_character');
- const actorId=source.actorId??'WBC_'+source.characterId;
+ const actorId=source.actorId??source.choice?.selected.source.actorId??'WBC_'+source.characterId;
  // A JSON round trip detaches the snapshot from the reader's objects and drops anything that is not data.
  return JSON.parse(JSON.stringify({schema:WORLD_BOSS_SNAPSHOT_SCHEMA_V110,policyVersion,accountId,actorId,
   characterId:source.characterId,name:source.name,classId:source.classId,level:source.level,sourceRevision:source.sourceRevision,
-  selection:source.selection,items:source.items,selectedTraitInstanceIds:source.selectedTraitInstanceIds}));
+  selection:source.selection,items:source.items,selectedTraitInstanceIds:source.selectedTraitInstanceIds,...(source.choice?{choice:source.choice}:{})}));
 }
 
 /**
@@ -122,6 +126,20 @@ export function compileWorldBossSnapshotV110(s:WorldBossCharacterSnapshotV110,po
   !id(s.actorId)||!isClass(s.classId)||!Number.isSafeInteger(s.level)||s.level<1||typeof s.name!=='string'||!s.name.trim()||
   s.name.length>64||!Number.isSafeInteger(s.sourceRevision)||s.sourceRevision<1||!s.selection||typeof s.selection!=='object'||
   !Array.isArray(s.items)||s.items.length>GEAR_SLOTS_V2.length||!Array.isArray(s.selectedTraitInstanceIds))return fail('invalid_snapshot');
+ // Freeze exact saved selection alongside the equipment receipt. The
+ // approved V111 class/gear compiler remains the only stat calibration.
+ let choice:WorldBossCompiledCharacterV109['choice'];
+ if(s.choice){
+  const {digest,...body}=s.choice,selected=body.selected,source=selected?.source;
+  if(process.env.NODE_ENV==='production'||!id(body.reservationId)||!/^[a-f0-9]{64}$/.test(digest)||enemyV2SnapshotDigest(body)!==digest||
+   body.accountId!==s.accountId||body.characterId!==s.characterId||body.gameRevision!==String(s.sourceRevision)||
+   !Number.isSafeInteger(body.buildRevision)||body.buildRevision<1||!source||source.accountId!==s.accountId||
+   source.characterId!==s.characterId||source.actorId!==s.actorId||source.classId!==s.classId||source.level!==s.level||
+   selected.revision!==body.buildRevision||source.revision!==body.buildRevision+1||selected.releaseActivation!==false||
+   selected.extras!==null||enemyV2SnapshotDigest(selected.selected)!==enemyV2SnapshotDigest(s.selection)||
+   enemyV2SnapshotDigest(compileVersionedChoiceNodesV2(source.policyVersion,source.classId,source.level,source.selectedNodeIds))!==enemyV2SnapshotDigest(selected.effects))return fail('choice_snapshot');
+  choice={source:structuredClone(source),snapshotDigest:digest};
+ }
  const profile=policy.classBaseline.profiles[s.classId];
  if(!profile)return fail('class_not_in_policy');
  const worn=Object.entries(s.selection.equipment??{});
@@ -153,7 +171,7 @@ export function compileWorldBossSnapshotV110(s:WorldBossCharacterSnapshotV110,po
  const approved=compileExactEquipmentTraitSourceV2(build,runtime,unsigned).equipmentReceiptDigest;
  const port:TrustedEquipmentTraitReceiptPortV2={...unsigned,verifyPersisted:(sources,hash)=>sources.length===1&&
   sources[0].equipmentReceiptDigest===approved&&/^[a-f0-9]{64}$/.test(hash)};
- return {actor,build,runtime,port,displayName:s.name};
+ return {actor,build,runtime,port,displayName:s.name,...(choice?{choice}:{})};
 }
 
 /** Identifies exactly these characters, builds and copies of this account. */
@@ -175,6 +193,7 @@ export function createWorldBossLiveRosterSourceV110(deps:WorldBossLiveRosterDeps
  const compile=(accountId:string,snapshots:readonly WorldBossCharacterSnapshotV110[])=>{
   if(!Array.isArray(snapshots)||snapshots.length<1||snapshots.length>WORLD_BOSS_MAX_ROSTER_V108||
    snapshots.some(s=>s?.accountId!==accountId))return fail('foreign_snapshot');
+  if(snapshots.some(s=>s.choice!==undefined)&&snapshots.some(s=>s.choice===undefined))return fail('mixed_choice_roster');
   const characters=snapshots.map(s=>compileWorldBossSnapshotV110(s,byVersion.get(s?.policyVersion)??fail('unknown_policy_version')));
   // One physical copy cannot be worn by two characters of the same attempt.
   const copies=snapshots.flatMap((s:WorldBossCharacterSnapshotV110)=>s.items.map((i:WorldBossItemSnapshotV110)=>i.instance.id));
@@ -214,7 +233,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const obj=(v:unknown):v is Record<string,unknown>=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
 /** What a character wears and has chosen. Injected until Equipment 2.0 and saved builds are released. */
 export type WorldBossLoadoutLoaderV110=(input:{sql:WorldBossSqlV110;accountId:string;characterId:string;classId:ClassIdV2;level:number;
- revision:number;state:Record<string,unknown>})=>Promise<Pick<WorldBossCharacterSourceV110,'selection'|'items'|'selectedTraitInstanceIds'>>;
+ revision:number;state:Record<string,unknown>})=>Promise<Pick<WorldBossCharacterSourceV110,'selection'|'items'|'selectedTraitInstanceIds'|'choice'>>;
 /** No saved Combat 2.0 build and no Equipment 2.0 gear: the default build, bare. */
 export const bareWorldBossLoadoutV110:WorldBossLoadoutLoaderV110=async({classId,level})=>
  ({selection:defaultWorldBossSelectionV110(classId,level),items:[],selectedTraitInstanceIds:[]});

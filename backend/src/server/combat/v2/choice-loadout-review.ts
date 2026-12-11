@@ -3,8 +3,9 @@
  * recheck ownership, inventory, entitlement and busy state under the same lock,
  * and persist an idempotency receipt. Do not mix with character-scoped v1 rows. */
 import {planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
-import {validateBuildV2,type ClassIdV2} from './build-contract';
-import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
+import {validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
+import {CHOICE_POLICY_VERSION,compileVersionedChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
+import {CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
 import {parseLoadoutGearV2,checkLoadoutGearHandsV2,type LoadoutGearV2,type GearDisplayV2} from './choice-loadout-gear-review';
 import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from './choice-loadout-skills-review';
 import {parseLoadoutExtrasV2,checkLoadoutExtrasV2,type LoadoutExtrasV2,type LoadoutExtrasCatalogV2} from './choice-loadout-extras-review';
@@ -21,23 +22,28 @@ export interface ChoiceLoadoutStateV2 {
 }
 export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
  readonly authenticatedAccountId:string;
+ /** Server-selected policy; older review graph is the compatibility default. */
+ readonly policyVersion?:string;
  /** Server-owned entitlement list, never supplied by client. */
  readonly allowedSlots:readonly BuildSlotV2[];
  readonly extrasCatalog?:LoadoutExtrasCatalogV2;
  readonly gearDisplayById?:Readonly<Record<string,GearDisplayV2>>;
+ /** Presence means the single-slot production policy inherits equipped copies.
+  * Null is an unresolved legacy copy: saving remains available, freeze fails. */
+ readonly inheritedCombatGear?:LoadoutGearV2|null;
 };
-export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
+export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree_route';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly nodeIds:readonly string[]}|{readonly action:'create';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string;readonly selected:BuildSelectionV2}|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
 export function assertChoiceLoadoutStateV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
  if(!ctx.authenticatedAccountId||!ctx.authenticatedCharacterId||state.accountId!==ctx.authenticatedAccountId||state.builds.characterId!==ctx.authenticatedCharacterId||state.classId!==ctx.verified.classId)fail('ownership');
- if(state.schema!=='choice-loadout-review-v1'||state.policyVersion!==CHOICE_POLICY_VERSION||state.trees.length!==2||state.builds.presets.length!==2||state.builds.schemaVersion!==1||!(state.builds.selectedSlot===null||state.builds.selectedSlot===0||state.builds.selectedSlot===1))fail('schema');
+ if(state.schema!=='choice-loadout-review-v1'||state.policyVersion!==(ctx.policyVersion??CHOICE_POLICY_VERSION)||state.trees.length!==2||state.builds.presets.length!==2||state.builds.schemaVersion!==1||!(state.builds.selectedSlot===null||state.builds.selectedSlot===0||state.builds.selectedSlot===1))fail('schema');
  if(!Number.isSafeInteger(state.builds.revision)||state.builds.revision<0||state.builds.revision>=Number.MAX_SAFE_INTEGER)fail('revision');
  if(!Array.isArray(ctx.allowedSlots)||ctx.allowedSlots.some(s=>s!==0&&s!==1))fail('entitlement');
  if(state.extras!==undefined&&(!Array.isArray(state.extras)||state.extras.length!==2))fail('extras_schema');
  for(const slot of [0,1] as const){
   const tree=state.trees[slot],preset=state.builds.presets[slot];
   if((tree===null)!==(preset===null))fail('tree_preset_mismatch');
-  if(tree!==null)compileChoiceNodesV2(state.classId,ctx.verified.level,tree);
+  if(tree!==null)compileVersionedChoiceNodesV2(state.policyVersion,state.classId,ctx.verified.level,tree);
   const extra=state.extras?.[slot];if(extra!=null&&(!preset||!parseLoadoutExtrasV2(extra)))fail('extras_schema');
  }
 }
@@ -50,7 +56,7 @@ export function initializeChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2,builds:Cha
  if(legacy.length&&(destination===null||(destination!==0&&destination!==1)||!builds.presets[destination]||!ctx.allowedSlots.includes(destination)))fail('migration_destination_required');
  const trees:[readonly string[]|null,readonly string[]|null]=[builds.presets[0]?[]:null,builds.presets[1]?[]:null];
  if(destination!==null&&legacy.length)trees[destination]=[...legacy];
- const state:ChoiceLoadoutStateV2={schema:'choice-loadout-review-v1',accountId:ctx.authenticatedAccountId,classId:ctx.verified.classId,policyVersion:CHOICE_POLICY_VERSION,builds:structuredClone(builds),trees:frozenTrees(trees)};
+ const state:ChoiceLoadoutStateV2={schema:'choice-loadout-review-v1',accountId:ctx.authenticatedAccountId,classId:ctx.verified.classId,policyVersion:ctx.policyVersion??CHOICE_POLICY_VERSION,builds:structuredClone(builds),trees:frozenTrees(trees)};
  assertChoiceLoadoutStateV2(state,ctx);return Object.freeze(state);
 }
 export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,request:ChoiceLoadoutMutationV2):ChoiceLoadoutStateV2{
@@ -59,6 +65,16 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  if(request.expectedRevision!==state.builds.revision)fail('stale_revision');
  if((request.slot!==0&&request.slot!==1)||!ctx.allowedSlots.includes(request.slot))fail('slot_locked');
  const slot=request.slot,trees:[readonly string[]|null,readonly string[]|null]=[...state.trees];
+ if(request.action==='create'){
+  // Public creation must never overwrite an occupied slot or its passive tree.
+  if(state.builds.presets[slot]!==null||trees[slot]!==null)fail('slot_occupied');
+  const selected=request.selected;
+  if(!checkLoadoutGearHandsV2(selected.equipment,ctx))fail('gear_hands');
+  const planned=planBuildMutationV2(state.builds,ctx,{...request,action:'save'});
+  if(!planned.ok)return fail('create_validation');
+  trees[slot]=[];
+  return Object.freeze({...state,builds:planned.next,trees:frozenTrees(trees)});
+ }
  if(request.action==='gear'){
   const preset=state.builds.presets[slot];if(!preset)return fail('empty_slot');
   const selected=parseLoadoutGearV2(request.selected);if(!selected)return fail('gear_invalid');
@@ -87,6 +103,16 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   const problem=checkLoadoutExtrasV2(selected,ctx.extrasCatalog,true);if(problem)fail(problem);
  }
  if(request.action==='activate'&&state.extras?.[slot]&&!ctx.extrasCatalog)fail('extras_context_unavailable');
+ if(request.action==='tree_route'){
+  const existing=trees[slot];if(existing===null)return fail('empty_slot');
+  if(state.policyVersion!==CONSTELLATION_POLICY_VERSION_V2||!Array.isArray(request.nodeIds)||!request.nodeIds.length||request.nodeIds.length>59||new Set(request.nodeIds).size!==request.nodeIds.length||request.nodeIds.some(id=>existing.includes(id)))return fail('tree_invalid');
+  // One receipt and one revision for an entire connected route. Every added
+  // node must be reachable in the final selection; no partial point spend.
+  const selected=[...existing,...request.nodeIds];
+  try{compileVersionedChoiceNodesV2(state.policyVersion,state.classId,ctx.verified.level,selected);}catch(e){if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');throw e;}
+  trees[slot]=selected;
+  return Object.freeze({...state,builds:{...state.builds,revision:state.builds.revision+1},trees:frozenTrees(trees)});
+ }
  if(request.action==='tree'){
   const existing=trees[slot];
   if(existing===null)return fail('empty_slot');
@@ -100,7 +126,12 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   }else if(op.kind==='reset'){
    if(!existing.length)fail('empty_reset');selected=[];
   }else return fail('operation');
-  compileChoiceNodesV2(state.classId,ctx.verified.level,selected);
+  try{compileVersionedChoiceNodesV2(state.policyVersion,state.classId,ctx.verified.level,selected);}catch(e){
+   // Only proposed invalid player choices are definitive. Corrupt stored trees
+   // or unknown engine failures must remain recoverable, not clear receipts.
+   if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');
+   throw e;
+  }
   trees[slot]=selected;
   return Object.freeze({...state,builds:{...state.builds,revision:state.builds.revision+1},trees:frozenTrees(trees)});
  }
@@ -116,16 +147,19 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  * locked read. Never sum trees or accept a client-selected combat slot. */
 export function selectedChoiceLoadoutV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,actorId:string){
  assertChoiceLoadoutStateV2(state,ctx);
- const slot=state.builds.selectedSlot;
+ const inherit=ctx.inheritedCombatGear!==undefined;
+ if(inherit&&(ctx.allowedSlots.length!==1||ctx.allowedSlots[0]!==0||state.builds.selectedSlot===1||ctx.inheritedCombatGear===null))return fail('inherited_equipment_unresolved');
+ const slot=inherit?0:state.builds.selectedSlot;
  if(slot===null||!ctx.allowedSlots.includes(slot))return fail('active_slot_required');
  const preset=state.builds.presets[slot],tree=state.trees[slot];
  if(!preset||!tree)return fail('active_slot_required');
- if(!checkLoadoutGearHandsV2(preset.selected.equipment,ctx))fail('gear_hands');
- if(!validateBuildV2(ctx.verified,preset.selected,ctx.catalog).valid)fail('active_build_invalid');
+ const selected=inherit?{...preset.selected,equipment:{...ctx.inheritedCombatGear!}}:preset.selected;
+ if(!checkLoadoutGearHandsV2(selected.equipment,ctx))fail('gear_hands');
+ if(!validateBuildV2(ctx.verified,selected,ctx.catalog).valid)fail('active_build_invalid');
  const extras=state.extras?.[slot]??null;
  if(ctx.extrasCatalog&&!extras)fail('extras_unresolved');
  if(extras){const problem=checkLoadoutExtrasV2(extras,ctx.extrasCatalog,true);if(problem)fail(problem);}
  if(!actorId)fail('actor');
  const source:ChoicePlayerSource=Object.freeze({actorId,accountId:state.accountId,characterId:state.builds.characterId,classId:state.classId,level:ctx.verified.level,revision:state.builds.revision+1,policyVersion:state.policyVersion,selectedNodeIds:Object.freeze([...tree])});
- return {slot,revision:state.builds.revision,selected:structuredClone(preset.selected),extras:structuredClone(extras),source,effects:compileChoiceNodesV2(state.classId,ctx.verified.level,tree),releaseActivation:false as const};
+ return {slot,revision:state.builds.revision,selected:structuredClone(selected),extras:structuredClone(extras),source,effects:compileVersionedChoiceNodesV2(state.policyVersion,state.classId,ctx.verified.level,tree),releaseActivation:false as const};
 }

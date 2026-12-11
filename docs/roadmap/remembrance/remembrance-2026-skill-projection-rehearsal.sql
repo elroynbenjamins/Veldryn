@@ -1,0 +1,6 @@
+do $$declare m jsonb;begin
+ if private.chronicle_skill_level_2026(199,false)<>1 or private.chronicle_skill_level_2026(200,false)<>2 or private.chronicle_skill_level_2026(1000,true)<>2 or private.chronicle_skill_level_2026(61113440,true)<>60 then raise exception 'curve boundary mismatch';end if;
+ m:=private.chronicle_skill_projection_2026('{"character":{"id":"a","classId":"BASTION","classSkills":[{"skillId":"guardcraft","xp":600},{"skillId":"warding","xp":400}]},"skills":[{"skillId":"mining","xp":200},{"skillId":"faith","xp":999999},{"skillId":"exploration","xp":999999}],"otherCharacters":[{"character":{"id":"b","classId":"WAYFINDER"},"skills":[{"skillId":"mining","xp":0},{"skillId":"faith","xp":999999}]}],"account":{"faithProgress":{"version":1,"earnedXp":200},"explorationProgress":{"version":1,"accountId":"a","xp":200,"retainedSlots":1},"longTermAccountScopeId":"a"}}');
+ if m is distinct from '{"highestSkillLevel":2,"totalSkillLevels":10}'::jsonb then raise exception 'skill projection mismatch: %',m;end if;
+ if private.chronicle_skill_projection_2026('{}')<>'{}'::jsonb then raise exception 'missing state fabricated levels';end if;
+end$$;rollback;

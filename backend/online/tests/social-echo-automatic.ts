@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
+import {CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
+import {combatTotalXpForLevelV2} from '../../src/server/progression/v2/combat-xp-curve';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {legacyCharacterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import {noviceItemId,noviceSetFor} from '../../../apps/mobile/src/content/novice-sets';
@@ -63,6 +65,24 @@ async function main(){
  assert.equal(listing[0].candidate.characterId,friend.character!.id);
  assert.equal(listing[0].candidate.relationship,'friend');
  assert.equal(validateSocialEchoCandidates(listing.map(x=>x.candidate)).length,2);
+ // The actual authenticated contact loader must apply saved allocations,
+ // not just the standalone co-op stat calculator.
+ const skilled=structuredClone(friend);
+ skilled.character!.classSkills=[{skillId:'marksmanship',xp:combatTotalXpForLevelV2(25),level:1},{skillId:'tracking',xp:0,level:1}];
+ const skilledSource={...sourceRow,state:skilled};
+ const confirmedCalls:string[]=[];
+ const confirmed=await prepareSocialEchoCandidates({statTreeAuthorityFromMs:1,rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+  confirmedCalls.push(name);
+  if(name==='coop_social_echo_sources_server_v1')return [skilledSource] as T;
+  if(name==='read_gameplay_tree_server_v2'){
+   assert.deepEqual(args,{p_account_id:sourceRow.accountId,p_character_id:sourceRow.characterId,p_expected_version:23});
+   return {accountId:sourceRow.accountId,characterId:sourceRow.characterId,gameRevision:23,buildRevision:1,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,nodes:['WAYFINDER:2:t1','WAYFINDER:2:t2']} as T;
+  }
+  throw Error('unexpected_rpc:'+name);
+ }},'host-account',10);
+ assert.equal(confirmed.length,1);
+ assert.ok(confirmed[0].record.stats.attackPower>deriveOnlineCoopLoadout(sourceRow.accountId,skilled,23).stats.attackPower);
+ assert.deepEqual(confirmedCalls,['coop_social_echo_sources_server_v1','read_gameplay_tree_server_v2']);
  const profileId='00000000-0000-4000-8000-000000000099';
  let publishedCount=0,runMembers:unknown[]=[];
  let serial=0;

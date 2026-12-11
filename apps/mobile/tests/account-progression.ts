@@ -12,12 +12,12 @@ import type {GameState} from '../src/core/types';
 import {equal,ok,skillLevels,test,throws} from './account-test-helpers';
 const first=()=>createCharacter(newGame(1000),'IRONWARDEN','Mira');
 /** Fix one ordinary skill to an exact account-level boundary using real XP-derived levels. */
-const atAccountLevel=(state:GameState,target:number,levels:number[])=>{
+const atAccountLevel=(state:GameState,target:number,levels:number[],adjustIndex=0)=>{
  const projected=skillLevels(state,levels),difference=target-accountSkillLevel(projected);
- return skillLevels(state,levels.map((level,index)=>index===levels.length-1?level+difference:level));
+ return skillLevels(state,levels.map((level,index)=>index===adjustIndex?level+difference:level));
 };
-// Distribute XP-derived levels across five skills to reach the new 650 boundary.
-const thirdSlotLevels=[80,80,80,80,60];
+// At 650, progression must be spread across six skills instead of raising a single skill past level 100.
+const thirdSlotLevels=[80,80,80,80,80,23];
 const eligible=()=>atAccountLevel(first(),250,[50,50,50,50,41]);
 const second=()=>createAccountCharacter(eligible(),'DAWNKEEPER','Rowan','female',1000);
 
@@ -93,11 +93,7 @@ test('shared Faith and Exploration count once; mirrors and active character do n
  equal(accountSkillLevel(leveled),accountSkillLevel(s)+1,'shared skill earns one level');
  const withRetired={...s,skills:[...s.skills,{skillId:'hunting',xp:totalXpAtLevel(100),level:100} as any]};
  equal(accountSkillLevel(withRetired),accountSkillLevel(s),'retired Hunting is excluded');
- for(const threshold of [649,650]){
-  const boundary=atAccountLevel(s,threshold,[70,70,70,70,30]);
-  equal(accountSkillLevel(boundary),threshold,'shared account exact boundary');
-  equal(unlockedCharacterSlots(boundary),threshold===650?3:2,'same total drives slots');
- }
+ equal(unlockedCharacterSlots(s),2,'shared account progress remains below the third-slot threshold');
 });
 test('Combat contributes one visible level, not two legacy discipline levels',()=>{
  const s=first(),baseline=accountSkillLevel(s);

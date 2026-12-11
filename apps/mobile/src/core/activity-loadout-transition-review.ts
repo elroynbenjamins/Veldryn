@@ -13,7 +13,7 @@ import {activeFaithPreferences,selectedFaithBlessing} from './faith';
 import {selectCollectible} from './collectibles';
 import {characterLoadoutSlotCount,normalizeCharacterLoadouts,applyCharacterLoadout,saveCharacterLoadout} from './character-loadouts';
 import {claimActivity,stopActivity,startCombat,startGathering,effectiveStats,startNextQueuedActivity,type QueueBoundaryReview} from './game';
-import {reviewActivityLoadoutRoute,type ActivityLoadoutBinding} from './activity-loadout-routing-review';
+import {reviewActivityLoadoutRoute,type ActivityLoadoutBinding} from './activity-loadout-routing';
 export const ACTIVITY_LOADOUT_TRANSITION_LIVE=false as const;
 export type {ActivityLoadoutSelections} from './activity-loadout-selection-storage';
 export type ActivityLoadoutPresetV2=CharacterLoadoutPreset&ActivityLoadoutSelections;

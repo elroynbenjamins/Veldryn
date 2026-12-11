@@ -21,6 +21,15 @@ for(const definition of CLASSES){
  assert.equal(JSON.stringify(state),before,'publication never grants or changes gear');
  state.character!.equipment=Object.fromEntries(noviceSetFor(definition.id).slots.map(slot=>[slot,noviceItemId(definition.id,slot)]));
  const full=deriveOnlineCoopLoadout('owner',state,2);
+ // Confirmed primary effects enter the existing dungeon calibration once.
+ assert.deepEqual(deriveOnlineCoopLoadout('owner',state,2,{}),full);
+ const boosted=deriveOnlineCoopLoadout('owner',state,2,{attackFlat:10,defenseFlat:10,maxHpFlat:20,healingPowerBps:100});
+ assert.ok(boosted.stats.attackPower>full.stats.attackPower);
+ assert.ok(boosted.stats.defense>full.stats.defense);
+ assert.ok(boosted.stats.maxHp>full.stats.maxHp);
+ assert.ok(boosted.combatPower!>full.combatPower!);
+ assert.ok((boosted.stats.abilityDamagePct??0)>(full.stats.abilityDamagePct??0));
+ assert.notEqual(onlineCoopLoadoutHash(boosted),onlineCoopLoadoutHash(full));
  assert.ok(full.stats.maxHp>=weak.stats.maxHp);assert.ok(full.stats.attackPower>=weak.stats.attackPower);assert.ok(full.stats.defense>=weak.stats.defense);
  const frozen=resolveAndFreezeLoadout({accountId:'owner',characterId:full.characterId,loadoutId:'current',expectedRevision:2,minLevel:rebasedCombatLevelFromLegacyLevel(15),syncLevel:25,repository:{getOwnedLoadout:()=>full}});
  assert.equal(frozen.readiness.ready,true);assert.equal(full.legalEquipment,true);
@@ -122,8 +131,24 @@ const frozenSavage=resolveAndFreezeLoadout({
 assert.ok(combatantFromVerifiedSnapshot(frozenSavage.normalized.snapshot,frozenSavage.normalized.abilities).stats.critMultiplier>1.5,
  'Authoritative dungeon engine must receive Savage Critical Damage rather than its default multiplier');
 equipped.account.craftedGearInstances=[{...gemmedInstance,ownerCharacterId:'another-character'}];
-assert.equal(deriveOnlineCoopLoadout('owner',equipped,10).stats.effectGems?.length??0,0,
- 'Forged gems owned by another character must never be credited to the equipped character');
+// Original crafter is not current custody. A genuine transferred copy keeps
+// its exact socket bonuses and published snapshot.
+const transferred=deriveOnlineCoopLoadout('owner',equipped,10);
+assert.deepEqual(transferred.stats,gemmed.stats);
+assert.deepEqual(transferred.stats.effectGems,gemmed.stats.effectGems);
+const duplicateBank=structuredClone(equipped);
+duplicateBank.bank.stacks.push({itemId:ringId,quantity:1,instanceId});
+assert.throws(()=>deriveOnlineCoopLoadout('owner',duplicateBank,10),/equipped_copy_custody_conflict/);
+const duplicateReceipt=structuredClone(equipped);
+duplicateReceipt.account.craftedGearInstances!.push({...gemmedInstance});
+assert.throws(()=>deriveOnlineCoopLoadout('owner',duplicateReceipt,10),/equipped_copy_custody_conflict/);
+const missingReceipt=structuredClone(equipped);
+missingReceipt.account.craftedGearInstances=[];
+assert.throws(()=>deriveOnlineCoopLoadout('owner',missingReceipt,10),/equipped_copy_custody_conflict/);
+const wrongDefinition=structuredClone(equipped);
+wrongDefinition.character!.equipmentInstanceIds!.ring='unowned-copy';
+assert.throws(()=>deriveOnlineCoopLoadout('owner',wrongDefinition,10),/equipped_copy_custody_conflict/);
+console.log('PASS: transferred gems retain stats; duplicate, missing and unowned equipped copy markers cannot enter a dungeon snapshot');
 
 console.log('online co-op loadout derivation PASS: nine distinct kits, owned equipment, early-dungeon Echo down-sync, no grants, revision hashes, slot validation');
 console.log('PASS: real equipped forged Stat/Effect Gems survive dungeon freeze and change combat');

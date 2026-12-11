@@ -1,6 +1,9 @@
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../src/core/progression';
 import {createCharacter,newGame,claimQuest,refreshQuests} from '../src/core/game';
 import {journalEntries,questDestination} from '../src/core/quest-journal';
+import {regionTravelLockReason} from '../src/core/world-navigation';
+import {WORLD_ZONES} from '../src/content/world-map';
+import {restoreCharacterWorldProgress,snapshotCharacterWorldProgress} from '../src/core/character-world-progress';
 import {QUESTS,QUEST_ACTS} from '../src/content/quests';
 import {STORY_DISCOVERIES,recoveredStoryDiscoveries,storyActProgress,storyDiscoveryText} from '../src/core/story-chronicle';
 import {itemDef} from '../src/content/items';
@@ -141,3 +144,9 @@ ok(firstSessionTutorialStep(firstScout,['ironwood_prepare','ironwood_travel','ir
 ok(replayFirstSessionTutorialStep(firstScout,['scouting2_open'])?.id==='scouting2_open','The current tutorial can be replayed after dismissal');
 ok(firstSessionTutorialStep(settledScout)?.id==='claim_qst003','Report settlement shows a separate quest claim');
 ok(firstSessionTutorialStep(claimedScout)?.questId==='QST_004','Next quest is independently introduced');
+
+const veteranLevel={...claimedScout,character:{...claimedScout.character!,level:60}};
+const mines=WORLD_ZONES.find(z=>z.id==='OLD_MINES')!;
+ok(!!regionTravelLockReason(veteranLevel,mines)?.includes('scouting'),'Finishing onboarding does not grant Old Mines travel');
+const restoredScout=restoreCharacterWorldProgress({character:claimedScout.character!,inventory:claimedScout.inventory,overflow:claimedScout.overflow,activity:claimedScout.activity,skills:claimedScout.skills,quests:claimedScout.quests,currentRegionId:claimedScout.currentRegionId,...snapshotCharacterWorldProgress(claimedScout)});
+ok(restoredScout.exploredRouteIds?.includes('SCOUT_GREENFIELDS')===true&&!restoredScout.exploredRouteIds?.includes('SCOUT_IRONWOOD'),'Character restoration cannot infer Ironwood from new tutorial claim');

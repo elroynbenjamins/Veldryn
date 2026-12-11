@@ -1142,7 +1142,54 @@ async function partyProjectionParallel(){
  }finally{h.restore();}
 }
 
+async function liveForgeChatLifecycle(){
+ const h=makeHarness();let tree;
+ const stored=new Map();
+ h.mocks.set('@react-native-async-storage/async-storage',{getItem:async key=>stored.get(key)??null,setItem:async(key,value)=>{stored.set(key,value);}});
+ try{
+  const {useLiveForgeChat,updateLiveForgeBlock}=h.load(path.join(app,'src/online/useLiveForgeChat'));
+  const snapshots={};
+  function Probe({id,account,active}){snapshots[id]=useLiveForgeChat(account,active);return null;}
+  const render=(account='alpha',active=true)=>React.createElement(React.Fragment,null,React.createElement(Probe,{key:'a',id:'a',account,active}),React.createElement(Probe,{key:'b',id:'b',account,active}));
+  await act(async()=>{tree=create(render());});
+  assert.equal(h.channels.length,1,'dock and log share one Forge subscription');
+  assert.equal(h.channels[0].filter.table,'world_milestone_feed');
+  assert.equal(h.channels[0].filter.event,'INSERT','no history or updates replayed');
+  const event=(id,account='crafter')=>({new:{feed_id:'forge:'+id,account_id:account,kind:'forge_epic',display_name:'Crafter',subject_name:'Helm',detail:'Q87/100',occurred_at:'2026-12-11T10:00:00Z'}});
+  await act(async()=>{h.channels[0].status('SUBSCRIBED');h.channels[0].insert(event('1'));h.channels[0].insert(event('1'));});
+  assert.equal(snapshots.a.rows.length,1);assert.equal(snapshots.a.rows[0].count,1,'duplicate events ignored');
+  assert.strictEqual(snapshots.a.rows,snapshots.b.rows);
+  await act(async()=>{snapshots.a.toggle();});
+  assert.equal(h.removed.length,1,'hiding closes socket');assert.equal(snapshots.b.rows.length,0);
+  assert.equal(stored.get('veldryn.chat.forge-hidden.v1:alpha'),'1');
+  await act(async()=>{h.channels[0].insert(event('2'));});
+  assert.equal(snapshots.a.rows.length,0,'stale channel cannot deliver');
+  await act(async()=>{snapshots.b.toggle();});
+  assert.equal(h.channels.length,2,'showing reconnects once');
+  await act(async()=>{h.channels[1].insert(event('3'));});
+  assert.equal(snapshots.a.rows.length,1);
+  await act(async()=>{updateLiveForgeBlock('alpha','crafter',true);h.channels[1].insert(event('4'));});
+  assert.equal(snapshots.a.rows.length,0,'blocked players are immediately removed and suppressed');
+  await h.state('background');
+  assert.equal(h.removed.length,2);
+  await act(async()=>{h.channels[1].insert(event('5','another'));});
+  assert.equal(snapshots.a.rows.length,0,'background deliveries ignored');
+  await h.state('active');
+  assert.equal(h.channels.length,3);assert.equal(snapshots.a.rows.length,0,'resume has no backlog');
+  await act(async()=>{snapshots.a.toggle();tree.update(render('bravo'));});
+  assert.equal(snapshots.a.hidden,false,'new account has independent preference');
+  assert.equal(snapshots.a.rows.length,0,'account switch clears chat rows');
+  await act(async()=>{tree.update(render('alpha'));});
+  assert.equal(snapshots.a.hidden,true,'stored preference restored after switching back');
+  assert.equal(snapshots.a.rows.length,0);
+  await act(async()=>{tree.unmount();});tree=null;
+  assert.equal(h.appListeners.size,0,'no foreground listener leak');
+  console.log('PASS Forge chat: shared socket, dedupe, preference, blocking, account isolation and no offline backlog');
+ }finally{if(tree)await act(async()=>tree.unmount());h.restore();}
+}
+
 async function main() {
+  await liveForgeChatLifecycle();
   await feedLifecycle();
   await initialNullState();
   await plainVisiblePolling();

@@ -1,5 +1,6 @@
 import {strict as assert} from 'node:assert';
 import {nativeEffectGemChannelsV2} from '../../combat/v2/native-effect-gem-channels';
+import {reviewPredatorHitV2,reviewEffectStackTransitionV2,emptyEffectStackReviewV2} from '../../combat/v2/effect-gem-trigger-review';
 import {EFFECT_GEMS_V2} from './gem-catalog-v2';
 import {summarizeMixedEffectSocketsV2,projectNativeEffectInstallV2} from './gem-effect-runtime-v2';
 import {nativeGemStatSourcesV2,summarizeNativeStatSocketsV2,projectNativeGemUtilityV2} from './gem-stat-runtime-v2';
@@ -181,3 +182,16 @@ const nativeMercy=nativeEffectGemChannelsV2([{instanceId:'a',gemId:'gem:effect2_
 assert.equal(nativeMercy[0].totalValue,.075);
 assert.ok(nativeMercy[1].totalValue<=.02,'Mercy overheal magnitude must not be used as HoT magnitude');
 assert.throws(()=>nativeEffectGemChannelsV2([{instanceId:'other',gemId:'gem:effect2_mercy:g5',rollPercent:100}],['a']),/native_effect_invalid_copy/);
+
+const nativeTriple=(familyId:string)=>nativeEffectGemChannelsV2(['a','b','c'].map(instanceId=>({instanceId,gemId:'gem:'+familyId+':g5',rollPercent:100})),['a','b','c']).groups;
+const predatorChannel=nativeTriple('effect2_predator').find(g=>g.familyId==='effect_predator')!;
+const bossTarget={id:'boss',boss:true,tags:[]};
+const firstPredator=reviewPredatorHitV2(predatorChannel,bossTarget,100,[],true);
+assert.equal(firstPredator.bonus,predatorChannel.totalValue);
+assert.ok(Math.abs(reviewPredatorHitV2(predatorChannel,bossTarget,200,firstPredator.windows,true).bonus-predatorChannel.totalValue*1.2)<1e-10);
+assert.equal(reviewPredatorHitV2(predatorChannel,bossTarget,8100,firstPredator.windows,true).boosted,false);
+const surgeChannel=nativeTriple('effect2_momentum').find(g=>g.familyId==='effect_critical_surge')!;
+let nativeSurge=emptyEffectStackReviewV2();
+for(let i=0;i<4;i++)nativeSurge=reviewEffectStackTransitionV2(surgeChannel,nativeSurge,{now:i*1000,actionSequence:i,kind:'direct_hit',eligible:true,successful:true,critical:true}).state;
+assert.deepEqual(nativeSurge.expiries,[8000,10000,12000,14000],'Native Momentum critical stacks decay one at a time');
+assert.equal(reviewEffectStackTransitionV2(surgeChannel,nativeSurge,{now:8000,actionSequence:4,kind:'tick',eligible:true,successful:true}).stacks,3);

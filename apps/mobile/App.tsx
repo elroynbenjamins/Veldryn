@@ -1402,9 +1402,9 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(step.id==='first_hunt_collect'||step.id==='first_skill_collect'){setTutorialDismissedId(undefined);if(serverGameplayEnabled){void perform({type:'claim'});return;}const result=claimActivity(state,Date.now());void commit(result.state);presentCollected(result.reward,state.activity,state,result.state);return;}
     // The armor checklist opens the exact place for each row: the hunt, the part recipe, or the piece in the Workshop.
     if(step.id==='first_gear'&&skill==='combat'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
-    if(step.id==='first_gear'&&(!skill||recipeId)){
+    if((step.id==='first_gear'&&(!skill||recipeId))||skill==='tutorial_armor'){
       const plan=tutorialFirstArmorPlan(state);
-      toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(recipeId??plan?.recipeId);setSkillsMode('crafting');setTab('Skills');return;
+      toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(skill==='tutorial_armor'?plan?.craftSkill??'smithing':skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(recipeId??plan?.recipeId);setSkillsMode('crafting');setTab('Skills');return;
     }
     if(step.id==='ironwood_prepare'&&!skill){setGoalMonsterId(undefined);setTab('Combat');return;}
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}

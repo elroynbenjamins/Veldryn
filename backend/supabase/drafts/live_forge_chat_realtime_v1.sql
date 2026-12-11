@@ -38,7 +38,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_result jsonb;
   v_rarity text;
@@ -75,8 +75,7 @@ begin
     v_item_name := left(btrim(coalesce(v_result ->> 'itemName', '')), 80);
     v_character_name := left(btrim(coalesce(v_result ->> 'crafterName', '')), 32);
 
-    if v_quality is null or v_quality !~ '^(100|[1-9]?[0-9])
-
+    if v_quality is null or v_quality !~ '^(100|[1-9]?[0-9])$'
        or nullif(v_instance_id, '') is null
        or nullif(v_item_name, '') is null
        or nullif(v_character_name, '') is null
@@ -124,7 +123,7 @@ begin
   end loop;
   return new;
 end;
-$;
+$$;
 
 revoke all on function private.publish_exceptional_forge_crafts_v1() from public, anon, authenticated;
 

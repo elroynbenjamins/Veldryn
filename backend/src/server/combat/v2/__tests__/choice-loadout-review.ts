@@ -114,3 +114,26 @@ const missingGrip={...gearCtx,gearDisplayById:{}};
 assert.throws(()=>selectedChoiceLoadoutV2(equipped,missingGrip,'P'),/gear_hands/);
 assert.deepEqual(selectedChoiceLoadoutV2(equipped,gearCtx,'P').selected.equipment,{weapon:'one',offhand:'shield'});
 console.log('PASS: independent gear edits preserve all other choices; ownership, role, level, slot, duplicate and grip checks.');
+
+ // Single-slot production saves activate atomically, while the multi-slot
+ // review flow above continues to require explicit activation.
+const liveCtx:ChoiceLoadoutContextV2={...ctx,allowedSlots:[0],inheritedCombatGear:{}};
+const liveEmpty=initializeChoiceLoadoutsV2(liveCtx,emptyCharacterBuildStateV2(characterId));
+const liveCreated=planChoiceLoadoutMutationV2(liveEmpty,liveCtx,{action:'create',slot:0,expectedRevision:0,name:'Combat',selected:full});
+assert.equal(liveCreated.builds.selectedSlot,0);
+assert.equal(liveCreated.builds.revision,1);
+assert.deepEqual(selectedChoiceLoadoutV2(liveCreated,liveCtx,'P').selected,full);
+const inactive={...liveCreated,builds:{...liveCreated.builds,selectedSlot:null}};
+const liveTree=planChoiceLoadoutMutationV2(inactive,liveCtx,{action:'tree',slot:0,expectedRevision:1,operation:{kind:'allocate',nodeId:graph.roots[0]}});
+assert.equal(liveTree.builds.selectedSlot,0);
+assert.equal(liveTree.builds.revision,2);
+assert.deepEqual(selectedChoiceLoadoutV2(liveTree,liveCtx,'P').effects,compileChoiceNodesV2(cls,75,[graph.roots[0]]));
+const liveSkills=planChoiceLoadoutMutationV2({...liveTree,builds:{...liveTree.builds,selectedSlot:null}},liveCtx,{action:'skills',slot:0,expectedRevision:2,selected:skillOnly(hybrid)});
+assert.equal(liveSkills.builds.selectedSlot,0);
+assert.equal(liveSkills.builds.revision,3);
+assert.deepEqual(liveSkills.trees,liveTree.trees);
+assert.deepEqual(selectedChoiceLoadoutV2(liveSkills,liveCtx,'P').selected,hybrid);
+assert.throws(()=>planChoiceLoadoutMutationV2(liveEmpty,liveCtx,{action:'create',slot:1,expectedRevision:0,name:'Locked',selected:full}),/slot_locked/);
+const reviewCreated=planChoiceLoadoutMutationV2( initializeChoiceLoadoutsV2(ctx,emptyCharacterBuildStateV2(characterId)),ctx,{action:'create',slot:0,expectedRevision:0,name:'Combat',selected:full});
+assert.equal(reviewCreated.builds.selectedSlot,null);
+console.log('PASS: production single-slot create, tree and skill saves activate in one revision; review presets and entitlement guards unchanged.');

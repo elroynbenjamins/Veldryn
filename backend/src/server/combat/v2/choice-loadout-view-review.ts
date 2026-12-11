@@ -12,7 +12,7 @@ import {validateBuildV2} from './build-contract';
 export function projectChoiceLoadoutsV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
  assertChoiceLoadoutStateV2(state,ctx);
  const {builds,classId,policyVersion}=state;
- return {characterId:builds.characterId,classId,version:policyVersion,revision:builds.revision,level:ctx.verified.level,busy:!!ctx.busyReason,activeSlot:builds.selectedSlot,skillOptions:projectLoadoutSkillOptionsV2(ctx),gearOptions:projectLoadoutGearOptionsV2(ctx),extrasOptions:ctx.extrasCatalog?{faith:ctx.extrasCatalog.faith.map(({id,category,label})=>({id,category,label})),pets:ctx.extrasCatalog.pets.map(({id,label})=>({id,label})),companions:ctx.extrasCatalog.companions.map(({id,label,available})=>({id,label,available}))}:null,
+ return {characterId:builds.characterId,classId,version:policyVersion,revision:builds.revision,level:ctx.verified.level,busy:!!ctx.busyReason,activeSlot:builds.selectedSlot,skillOptions:{...projectLoadoutSkillOptionsV2(ctx),...(ctx.inheritedCombatGear!==undefined?{requireFullActiveSlots:true as const}:{})},gearOptions:projectLoadoutGearOptionsV2(ctx),extrasOptions:ctx.extrasCatalog?{faith:ctx.extrasCatalog.faith.map(({id,category,label})=>({id,category,label})),pets:ctx.extrasCatalog.pets.map(({id,label})=>({id,label})),companions:ctx.extrasCatalog.companions.map(({id,label,available})=>({id,label,available}))}:null,
   slots:([0,1] as const).map(slot=>{
    const preset=builds.presets[slot],ids=state.trees[slot],allowed=ctx.allowedSlots.includes(slot);
    if(!preset||!ids)return {slot,allowed,name:null,skillCount:0,activationAllowed:false,tree:null,gear:null,skills:null,extras:null,extrasIssue:null};

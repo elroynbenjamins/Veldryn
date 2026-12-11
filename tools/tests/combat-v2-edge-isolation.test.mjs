@@ -23,6 +23,7 @@ for(const [path,exportName] of [
  ['skill-catalog','serverBuildCatalogV2'],
  ['skill-effects','compileServerSkillBuildV2'],
  ['skill-build-compiler','compileServerSkillBuildV2'],
+ ['skill-build-compiler','compactStaticTalentV2'],
 ]){
  const imported='../src/server/combat/v2/'+path;
  const tree='/repo/backend/online/gameplay-tree-authority-v2.ts';

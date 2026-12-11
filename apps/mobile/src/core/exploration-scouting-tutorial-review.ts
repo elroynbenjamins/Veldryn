@@ -114,6 +114,17 @@ export function scoutingStoryRecovery(input:{accountId:string;characterId:string
  // If an active server assignment is overdue, ask for a refresh instead of inferring completion.
  return {status:ends<=nowMs?'report_refresh_required':'report_waiting',assignmentId:a.assignmentId};
 }
+/** A presentation-only suggestion for the active Ironwood story. Follow the
+ * actual prerequisite chain instead of suggesting a locked or already settled route. */
+export function starterStoryZoneSuggestion(state:ScoutState,host:FirstSessionTutorialHost){
+ if(!state.accountId||!state.characterId||!host.character||!['QST_001','QST_002'].every(id=>host.quests.some(q=>q.questId===id&&q.status==='claimed'))||!host.quests.some(q=>q.questId==='QST_003'&&q.status==='active')||state.discoveredRouteIds.includes('SCOUT_IRONWOOD'))return undefined;
+ const chain=['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD'];
+ const next=chain.map(id=>SCOUT_ROUTES.find(r=>r.released&&r.legacyId===id)).find(r=>r&&!scoutingPrerequisiteMet(state,r.legacyId));
+ const target=next??SCOUT_ROUTES.find(r=>r.released&&r.legacyId==='SCOUT_IRONWOOD');
+ if(target&&scoutingAvailability(state,target,'route')==='available')return {routeId:target.id,kind:'route' as const};
+ const practice=SCOUT_ROUTES.filter(r=>r.released&&chain.includes(r.legacyId)&&scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>b.xp/b.seconds-a.xp/a.seconds)[0];
+ return practice?{routeId:practice.id,kind:'practice' as const}:undefined;
+}
 export const SCOUTING_STORY_COPY={questId:'QST_003',description:'Send a scout to trace Ironwood paths and discover the Ironwood Wolf encounter.',story:'The wardens have found wolf tracks. Send an available companion ahead to map the trail. Collect the report to reveal the route; travel and combat still have their own requirements.',objectiveRouteId:'SCOUT_IRONWOOD'} as const;
 export const SCOUTING_COMPANION_TOUR=COMPANION_TOUR_STEPS.map(s=>s.section==='Expeditions'?{...s,section:'Scouting' as const,title:'Send companions scouting',body:'Exploration and Expeditions now share a scouting board. Assign idle companions to routes and surveys while your character trains.',hint:'Open Skills → Exploration. Review availability, duration and rewards before dispatching; collect reports there.',action:'Open Exploration'}:s.section==='Sanctuary'?{...s,body:'Build facilities for daily XP, weekly Essence and scouting capacity. Housing improves individual companions.'}:s);
-export const SCOUTING_GAME_GUIDE={title:'Exploration & Companion Scouting',destination:'Skills',steps:['Open Skills → Exploration and choose a released route.','Send an idle companion; your character may continue other activities.','Collect the report to earn Exploration XP and record discoveries.','Train on mapped routes and select longer surveys when your companion roster is ready.','Discoveries do not bypass separate travel, profession or combat access requirements.']} as const;
+export const SCOUTING_GAME_GUIDE={title:'Exploration & Companion Scouting',destination:'Skills',steps:['Open Skills → Exploration → Explore and choose an illustrated zone.','Send an idle companion; your character may continue other activities.','Open Assignments and collect the report to earn Exploration XP and record discoveries.','Train on mapped routes and select longer surveys when your companion roster is ready.','Discoveries do not bypass separate travel, profession or combat access requirements.']} as const;

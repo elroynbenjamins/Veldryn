@@ -120,3 +120,12 @@ ok(recoveredStoryDiscoveries(finished,'en').length===6,'Completed accounts retro
 
 
 console.log('PASS: quest story acts, filters, search, destinations, claim advancement and finished campaign');
+
+// Starter discovery uses the same quest ID/reward and never implies Ironwood access.
+const firstScout=refreshQuests({...migratedJournal,quests:migratedJournal.quests.map(q=>q.questId==='QST_001'||q.questId==='QST_002'?{...q,status:'claimed' as const}:q.questId==='QST_003'?{...q,status:'locked' as const,progress:0}:q),exploredRouteIds:[]});
+ok(firstScout.quests.find(q=>q.questId==='QST_003')?.status==='active','Migrated tutorial starts after first two claims without a combat level gate');
+const settledScout=refreshQuests({...firstScout,exploredRouteIds:['SCOUT_GREENFIELDS']});
+ok(settledScout.quests.find(q=>q.questId==='QST_003')?.status==='complete','First settled Greenfields report completes story');
+ok(!settledScout.exploredRouteIds?.includes('SCOUT_IRONWOOD'),'Tutorial completion does not map Ironwood');
+const claimedScout=claimQuest(settledScout,'QST_003');
+ok(refreshQuests(claimedScout).quests.find(q=>q.questId==='QST_003')?.status==='claimed','Previously claimed starter reward stays claimed');

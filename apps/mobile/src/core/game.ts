@@ -1434,12 +1434,37 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
  const drill=state.character?.classTraining;
  const source=state.activity??(drill?{kind:'training' as const,targetId:'class_drills',startedAtMs:drill.lastClaimAtMs,lastClaimAtMs:drill.lastClaimAtMs}:null);
  const buff=state.character?.activeMealBuff;
+ // Rewards intentionally report whole seconds in several activities. Meal
+ // duration is fractional: using the rounded reward at the expiry boundary
+ // can leave a subsecond meal and recursively settle thousands of tiny
+ // intervals. Only use the exact clock when the same eligible activity is
+ // confirmed to have continued through the segment without an early stop.
+ const commitSettledMeal=(settled:{state:GameState;reward:RewardBundle},throughMs:number)=>{
+  if(buff&&source&&!settled.reward.stoppedReason){
+   const current=settled.state.activity;
+   const drillCursor=source.kind==='training'?settled.state.character?.classTraining?.lastClaimAtMs:undefined;
+   const sameActivity=current?.kind===source.kind&&current.targetId===source.targetId&&current.startedAtMs===source.startedAtMs;
+   const cursor=source.kind==='training'?drillCursor:current&&sameActivity?current.lastClaimAtMs:undefined;
+   const qualified=Math.min(settled.reward.elapsedSeconds,settled.reward.qualifyingActivitySeconds??settled.reward.elapsedSeconds);
+   if(cursor!==undefined&&Number.isFinite(cursor)&&cursor>=throughMs&&
+      (gatheringActivityKind(source.kind)||source.kind==='exploration'||source.kind==='combat'||source.kind==='training')){
+    const exact=Math.max(0,Math.min(offlineCapSeconds(state),(throughMs-source.lastClaimAtMs)/1000));
+    // Preserve genuinely shorter qualifying intervals. The tolerance only
+    // covers the sub-microsecond precision of epoch-millisecond arithmetic.
+    if(exact>=qualified-1e-6&&exact-qualified<1+1e-6){
+     const seconds=Math.abs(exact-buff.remainingSeconds)<=1e-6?buff.remainingSeconds:exact;
+     return commitMealActivityTime(settled.state,source,{...settled.reward,elapsedSeconds:seconds,qualifyingActivitySeconds:seconds});
+    }
+   }
+  }
+  return commitMealActivityTime(settled.state,source,settled.reward);
+ };
  if(source&&buff&&buff.remainingSeconds>0&&Number.isFinite(buff.remainingSeconds)&&nowMs>source.lastClaimAtMs){
   const cappedEnd=Math.min(nowMs,source.lastClaimAtMs+offlineCapSeconds(state)*1000);
   const cut=source.lastClaimAtMs+buff.remainingSeconds*1000;
   if(cut>source.lastClaimAtMs&&cut<cappedEnd){
    const first=claimActivitySegmentRaw(state,cut,boundaryReview,rateReview,soloTree);
-   const mealElapsed=commitMealActivityTime(first.state,source,first.reward);
+   const mealElapsed=commitSettledMeal(first,cut);
    const elapsedState=mealElapsed.character?{...mealElapsed,character:{...mealElapsed.character,activeDungeonCandy:tickDungeonCandy(mealElapsed.character.activeDungeonCandy,cut)}}:mealElapsed;
    const updated=retimeReservedMealCraft(elapsedState,state.character);
    if(!updated.activity&&!updated.character?.classTraining)return {state:updated,reward:first.reward};
@@ -1457,7 +1482,7 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
   }
  }
  const result=claimActivitySegmentRaw(state,nowMs,boundaryReview,rateReview,soloTree);
- const mealTicked=commitMealActivityTime(result.state,source,result.reward);
+ const mealTicked=commitSettledMeal(result,nowMs);
  const candyTicked=mealTicked.character?{...mealTicked,character:{...mealTicked.character,activeDungeonCandy:tickDungeonCandy(mealTicked.character.activeDungeonCandy,nowMs)}}:mealTicked;
  return {state:candyTicked,reward:result.reward};
 }

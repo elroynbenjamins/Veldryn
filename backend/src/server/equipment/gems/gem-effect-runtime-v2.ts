@@ -35,20 +35,44 @@ export function summarizeMixedEffectSocketsV2(sockets:readonly EffectSocketSourc
  }
  return {groups:[...groups.values()].map(g=>({...g,totalValue:round(g.totalValue),resonance:g.copies as 1|2|3})),successorCopies};
 }
+/** Candidate gate for the FINAL worn set, after an equip, replacement,
+ * gear swap or loadout change. Each old family keeps its own historical
+ * resonance cap. A successor containing any native socket must fit within
+ * three physical copies, even if the last addition is a legacy gem.
+ * Legacy-only successor groups can retain more than three across different
+ * predecessor families. Do not silently normalize or burn grandfathered
+ * sockets. The caller must independently verify custody of every copy.
+ */
+export function validateMixedEffectWornSetV2(sockets:readonly EffectSocketSourceV2[]){
+ const result=summarizeMixedEffectSocketsV2(sockets);
+ for(const group of result.groups){
+  if(group.native&&(result.successorCopies[group.successor]??0)>3)
+   throw Error('mixed_effect_successor_cap');
+ }
+ return result;
+}
+
+/** Validate either generation of replacement using the final worn set.
+ * Native same-ID rerolls retain the existing higher roll. The legacy
+ * command paths still own their historical reroll/custody rules.
+ * This is a pure candidate, not an equip or loadout authorization token.
+ */
+export function projectMixedEffectInstallV2(sockets:readonly EffectSocketSourceV2[],incoming:EffectSocketSourceV2){
+ const current=summarizeMixedEffectSocketsV2(sockets);
+ parse(incoming);
+ const old=sockets.find(s=>s.instanceId===incoming.instanceId);
+ if(old?.gemId===incoming.gemId&&(old.rollPercent??100)>=120)throw Error('native_effect_already_perfected');
+ const remaining=sockets.filter(s=>s.instanceId!==incoming.instanceId);
+ const adjusted=old?.gemId===incoming.gemId?{...incoming,rollPercent:Math.max(old.rollPercent??100,incoming.rollPercent??100)}:incoming;
+ const projected=validateMixedEffectWornSetV2([...remaining,adjusted]);
+ return {before:current,after:projected,installed:adjusted,releaseEnabled:false as const};
+}
+
 /** Validates only the proposed native install against a server-owned worn
  * snapshot. Replacing the same physical socket excludes its old contribution.
  * Do not pass client-owned inventory or assume this is a complete equip gate.
  */
 export function projectNativeEffectInstallV2(sockets:readonly EffectSocketSourceV2[],incoming:EffectSocketSourceV2){
- const current=summarizeMixedEffectSocketsV2(sockets);
- const next=parse(incoming);
- if(!next.native)throw Error('native_effect_required');
- const old=sockets.find(s=>s.instanceId===incoming.instanceId);
- if(old?.gemId===incoming.gemId&&(old.rollPercent??100)>=120)throw Error('native_effect_already_perfected');
- const remaining=sockets.filter(s=>s.instanceId!==incoming.instanceId);
- const adjusted=old?.gemId===incoming.gemId?{...incoming,rollPercent:Math.max(old.rollPercent??100,incoming.rollPercent??100)}:incoming;
- const projected=summarizeMixedEffectSocketsV2([...remaining,adjusted]);
- const count=projected.successorCopies[next.successor]??0;
- if(count>3)throw Error('mixed_effect_successor_cap');
- return {before:current,after:projected,installed:adjusted,releaseEnabled:false as const};
+ if(!parse(incoming).native)throw Error('native_effect_required');
+ return projectMixedEffectInstallV2(sockets,incoming);
 }

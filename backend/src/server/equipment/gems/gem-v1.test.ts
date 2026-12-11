@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert';
 import {nativeEffectGemChannelsV2} from '../../combat/v2/native-effect-gem-channels';
 import {reviewPredatorHitV2,reviewEffectStackTransitionV2,emptyEffectStackReviewV2} from '../../combat/v2/effect-gem-trigger-review';
 import {EFFECT_GEMS_V2} from './gem-catalog-v2';
-import {summarizeMixedEffectSocketsV2,projectNativeEffectInstallV2} from './gem-effect-runtime-v2';
+import {summarizeMixedEffectSocketsV2,projectNativeEffectInstallV2,projectMixedEffectInstallV2,validateMixedEffectWornSetV2} from './gem-effect-runtime-v2';
 import {nativeGemStatSourcesV2,summarizeNativeStatSocketsV2,projectNativeGemUtilityV2} from './gem-stat-runtime-v2';
 import {GEM_SOURCE_POOLS_V2,buildGemDropsForSourceV2,projectNewGemRewardV2,settleNewGemSourcePreviewV2,nativeResonanceCacheChoicesV2} from './gem-acquisition-v2';
 import {V1_TO_V2_GEM_CONVERSION} from './gem-catalog-v2';
@@ -216,3 +216,22 @@ const newCache=nativeResonanceCacheChoicesV2(cacheTickets);
 assert.equal(newCache.length,3);assert.equal(new Set(newCache).size,3);
 assert.ok(newCache.every(id=>id.startsWith('effect2_')));
 assert.throws(()=>nativeResonanceCacheChoicesV2([...cacheTickets.slice(1),cacheTickets[1]]),/invalid_cache_selection_tickets/);
+
+// Final-worn-set validation must apply irrespective of install order,
+// including a legacy socket added after a native successor.
+const mixedCapBase=[{instanceId:'cap_a',gemId:'gem:effect2_cadence:g1',rollPercent:100},{instanceId:'cap_b',gemId:'gem:effect_flow:g1',rollPercent:100},{instanceId:'cap_c',gemId:'gem:effect_battle_rhythm:g1',rollPercent:100}];
+assert.equal(validateMixedEffectWornSetV2(mixedCapBase).successorCopies.effect2_cadence,3);
+for(const incomingId of ['gem:effect_flow:g1','gem:effect_battle_rhythm:g1','gem:effect2_cadence:g1']){
+ const fourth={instanceId:'cap_d',gemId:incomingId,rollPercent:100};
+ assert.throws(()=>projectMixedEffectInstallV2(mixedCapBase,fourth),/mixed_effect_successor_cap/);
+ assert.throws(()=>validateMixedEffectWornSetV2([...mixedCapBase,fourth]),/mixed_effect_successor_cap/);
+}
+const legacyOnlyCap=[{instanceId:'cap_a',gemId:'gem:effect_flow:g1'},{instanceId:'cap_b',gemId:'gem:effect_flow:g1'},{instanceId:'cap_c',gemId:'gem:effect_battle_rhythm:g1'},{instanceId:'cap_d',gemId:'gem:effect_battle_rhythm:g1'}];
+assert.equal(validateMixedEffectWornSetV2(legacyOnlyCap).successorCopies.effect2_cadence,4,'Grandfather legacy-only groups');
+assert.throws(()=>projectMixedEffectInstallV2(legacyOnlyCap,{instanceId:'cap_d',gemId:'gem:effect2_cadence:g1'}),/mixed_effect_successor_cap/);
+const mixedCapSwap=projectMixedEffectInstallV2(mixedCapBase,{instanceId:'cap_b',gemId:'gem:effect2_cadence:g2',rollPercent:100});
+assert.equal(mixedCapSwap.after.successorCopies.effect2_cadence,3,'Replacement excludes the prior socket');
+assert.equal(mixedCapSwap.after.groups.find(x=>x.native)?.resonance,2,'Only native copies determine native resonance');
+const mixedCapUnrelated=projectMixedEffectInstallV2(mixedCapBase,{instanceId:'cap_d',gemId:'gem:effect2_ruin:g1'});
+assert.equal(mixedCapUnrelated.after.successorCopies.effect2_ruin,1,'Unrelated families keep independent caps');
+assert.throws(()=>validateMixedEffectWornSetV2([...mixedCapBase,mixedCapBase[0]]),/duplicate_or_invalid_effect_socket/);

@@ -1,4 +1,6 @@
 import {strict as assert} from 'node:assert';
+import {GEM_SOURCE_POOLS_V2,buildGemDropsForSourceV2,projectNewGemRewardV2} from './gem-acquisition-v2';
+import {V1_TO_V2_GEM_CONVERSION} from './gem-catalog-v2';
 import {EFFECT_GEMS_V1,STAT_GEMS_V1,validateGemCatalogV1} from './gem-catalog-v1';
 import {combineGemV1,dismantleGemV1,gemCombineSuccessPercentV1,type GemWallet} from './gem-progression-v1';
 import {applyStatGemsV1,summarizeGemLoadoutV1} from './gem-runtime-v1';
@@ -93,3 +95,31 @@ try{
 assert.ok(resonanceCapBlocked,'Fourth matching Effect Gem must be rejected');
 
 console.log('gem v1 tests passed');
+
+assert.equal(GEM_SOURCE_POOLS_V2.length,13);
+for(const pool of GEM_SOURCE_POOLS_V2){
+ const old=gemPoolForSourceV1(pool.id)!;
+ assert.equal(pool.chance,old.chance);
+ assert.equal(pool.grade,old.grade);
+ assert.equal(pool.pityAt,old.pityAt);
+ assert.equal(pool.recipeChance,old.recipeChance);
+ assert.equal(pool.catalystChance,old.catalystChance);
+ assert.ok(Math.abs(pool.families.reduce((sum,f)=>sum+f.weight,0)-1)<1e-10);
+ assert.equal(new Set(pool.families.map(f=>f.familyId)).size,pool.families.length);
+ for(const row of pool.families)assert.equal(row.weight,old.families.filter(f=>V1_TO_V2_GEM_CONVERSION[f]===row.familyId).length/old.families.length);
+ const drops=buildGemDropsForSourceV2(pool.id);
+ assert.ok(Math.abs(drops.reduce((sum,d)=>sum+d.chance,0)-old.chance)<1e-10);
+ assert.ok(drops.every(d=>/^raw_gem:(stat2_|effect2_)/.test(d.itemId)));
+}
+for(const result of [forcedPity,forcedElite,forcedRegionalBoss]){
+ const old=result.gem!;
+ const mapped=projectNewGemRewardV2(result)!;
+ assert.equal(mapped.familyId,V1_TO_V2_GEM_CONVERSION[old.familyId]);
+ assert.equal(mapped.grade,old.grade);
+ assert.equal(mapped.pityTriggered,old.pityTriggered);
+ assert.ok(mapped.itemId.startsWith('raw_gem:'));
+ assert.equal(result.gem,old,'Projection must never rewrite original settlement');
+}
+assert.deepEqual(buildGemDropsForSourceV2('unknown_source'),[]);
+assert.equal(projectNewGemRewardV2({...forcedPity,gem:undefined}),undefined);
+assert.throws(()=>projectNewGemRewardV2({...forcedPity,gem:{...forcedPity.gem!,grade:1}}),/invalid_gem_source_reward/);

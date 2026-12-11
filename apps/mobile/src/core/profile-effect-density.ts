@@ -64,3 +64,10 @@ export function doubleProfileKeyframeSprites<T extends {kind:string;radius:numbe
   return [{...t,radius,frames:frames.map(f=>({...f,x:fixed?clamp(nx*width,radius,width-radius):f.x,y:fixed?clamp(ny*height,radius,height-radius):f.y,opacity:f.opacity*.76}))}];
  })];
 }
+
+/** Constant animation channels use a plain native value, not a graph node.
+ * Empty inputs deliberately have no constant value. */
+export function constantProfileChannel<T extends number|string>(values:readonly T[]):T|undefined{
+ const first=values[0];
+ return values.length>0&&values.every(value=>value===first)?first:undefined;
+}

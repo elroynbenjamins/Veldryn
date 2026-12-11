@@ -4,7 +4,7 @@ import {reviewPredatorHitV2,reviewEffectStackTransitionV2,emptyEffectStackReview
 import {EFFECT_GEMS_V2} from './gem-catalog-v2';
 import {summarizeMixedEffectSocketsV2,projectNativeEffectInstallV2} from './gem-effect-runtime-v2';
 import {nativeGemStatSourcesV2,summarizeNativeStatSocketsV2,projectNativeGemUtilityV2} from './gem-stat-runtime-v2';
-import {GEM_SOURCE_POOLS_V2,buildGemDropsForSourceV2,projectNewGemRewardV2} from './gem-acquisition-v2';
+import {GEM_SOURCE_POOLS_V2,buildGemDropsForSourceV2,projectNewGemRewardV2,settleNewGemSourcePreviewV2,nativeResonanceCacheChoicesV2} from './gem-acquisition-v2';
 import {V1_TO_V2_GEM_CONVERSION} from './gem-catalog-v2';
 import {EFFECT_GEMS_V1,STAT_GEMS_V1,validateGemCatalogV1} from './gem-catalog-v1';
 import {combineGemV1,dismantleGemV1,gemCombineSuccessPercentV1,type GemWallet} from './gem-progression-v1';
@@ -195,3 +195,24 @@ let nativeSurge=emptyEffectStackReviewV2();
 for(let i=0;i<4;i++)nativeSurge=reviewEffectStackTransitionV2(surgeChannel,nativeSurge,{now:i*1000,actionSequence:i,kind:'direct_hit',eligible:true,successful:true,critical:true}).state;
 assert.deepEqual(nativeSurge.expiries,[8000,10000,12000,14000],'Native Momentum critical stacks decay one at a time');
 assert.equal(reviewEffectStackTransitionV2(surgeChannel,nativeSurge,{now:8000,actionSequence:4,kind:'tick',eligible:true,successful:true}).stacks,3);
+
+// Candidate settlement uses the exact original RNG stream and unchanged pity.
+for(const pool of GEM_SOURCE_POOLS_V2)for(let i=0;i<64;i++){
+ const seed='native-reward-'+pool.id+'-'+i;
+ const progress={pityBySource:{[pool.id]:i%2===0?(pool.pityAt??1)-1:0},unlockedRecipeIds:[]};
+ const old=settleGemSourceV1(pool.id,seed,progress),next=settleNewGemSourcePreviewV2(pool.id,seed,progress);
+ assert.deepEqual(next.pityBySource,old.pityBySource);
+ assert.equal(next.regionalCatalysts,old.regionalCatalysts);
+ assert.equal(!!next.gem,!!old.gem);
+ if(old.gem){assert.equal(next.gem!.familyId,V1_TO_V2_GEM_CONVERSION[old.gem.familyId]);assert.equal(next.gem!.grade,old.gem.grade);assert.equal(next.gem!.pityTriggered,old.gem.pityTriggered);}
+ assert.equal(!!next.recipeUnlockedId,!!old.recipeUnlockedId);
+ if(next.recipeUnlockedId){
+  const known=settleNewGemSourcePreviewV2(pool.id,seed,{...progress,unlockedRecipeIds:[next.recipeUnlockedId]});
+  assert.equal(known.recipeUnlockedId,undefined);assert.equal(known.duplicateRecipeDust,25);
+ }
+}
+const cacheTickets=gemPoolForSourceV1('LIVE_COOP_RESONANCE_CACHE')!.families;
+const newCache=nativeResonanceCacheChoicesV2(cacheTickets);
+assert.equal(newCache.length,3);assert.equal(new Set(newCache).size,3);
+assert.ok(newCache.every(id=>id.startsWith('effect2_')));
+assert.throws(()=>nativeResonanceCacheChoicesV2([...cacheTickets.slice(1),cacheTickets[1]]),/invalid_cache_selection_tickets/);

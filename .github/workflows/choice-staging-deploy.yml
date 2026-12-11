@@ -42,6 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
           pnpm --dir backend typecheck
           pnpm --dir backend build
           node backend/dist/server/combat/v2/__tests__/choice-loadout-sql-review.js

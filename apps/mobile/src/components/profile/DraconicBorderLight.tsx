@@ -1,10 +1,11 @@
+import {doubleProfileRailTracks} from '../../core/profile-effect-density';
 import {memo,useMemo} from 'react';
 import {Animated,StyleSheet,View,type ImageSourcePropType} from 'react-native';
 import {DRACONIC_BORDER_PHASE,draconicBorderTracks} from '../../core/draconic-border-motion';
 const GLOW=require('../../../assets/ascendant/shared/soft_glow.webp') as ImageSourcePropType;
 /** Uses the existing scene clock; only small ornament textures move. */
 export const DraconicBorderLight=memo(function DraconicBorderLight({clock,width,height,ember,showcase=false}:{clock:Animated.Value;width:number;height:number;ember:ImageSourcePropType;showcase?:boolean}){
- const tracks=useMemo(()=>draconicBorderTracks(width,height,showcase).map(t=>({
+ const tracks=useMemo(()=>doubleProfileRailTracks(draconicBorderTracks(width,height,showcase),width,height).map(t=>({
   ...t,
   xTrack:clock.interpolate({inputRange:DRACONIC_BORDER_PHASE,outputRange:t.x,extrapolate:'clamp'}),
   yTrack:clock.interpolate({inputRange:DRACONIC_BORDER_PHASE,outputRange:t.y,extrapolate:'clamp'}),

@@ -11,7 +11,7 @@ import {deriveWorldBossPreparationReviewV2,applyWorldBossStartingHpReviewV2,crea
  */
 import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine-v2-review';
 import {compileElementalGearV2,type StoredElementalRollV2,type ElementalGearEvidenceV2} from './choice-elemental-equipment';
-import {prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource} from './choice-progression-engine-authority';
+import {prepareChoiceEncounterV2,prepareChoiceWorldBossReviewV2,type ChoicePlayerSource,type ChoiceEnemySource} from './choice-progression-engine-authority';
 import {ACTION_STREAM_RNG_QA_V2,type ActionStreamRngReviewPolicy} from '../deterministic-rng-v2-review';
 import {compileDraftDungeonRewardCombatV2,type VerifiedDungeonRewardSnapshotV2} from './dungeon-rewards-v2';
 import {issueDungeonRewardEngineAuthorityV2} from './dungeon-reward-engine-v2';
@@ -641,6 +641,7 @@ export interface WorldBossSharedRosterReviewV2{
   readonly sourceHash:string;
   readonly equipmentReceiptRevision:number;
   readonly equipmentReceiptDigest:string;
+  readonly choice?:{readonly source:ChoicePlayerSource;readonly snapshotDigest:string};
  }[];
 }
 const wbReviewId=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/.test(x);
@@ -771,7 +772,12 @@ export function simulateWorldBossSharedEngineReviewV2(
  const compiled=compileWorldBossRosterReviewV2(input,builds,runtime,traitPorts,scope);
  const preparation=scope.preparation===undefined?undefined:deriveWorldBossPreparationReviewV2(scope.preparation,scope);
  const assembled:CombatInput={...input,players:compiled.players};
- const finalInput:CombatInput=structuredClone(preparation?applyWorldBossStartingHpReviewV2(assembled,preparation):assembled);
+ const hasChoices=scope.members.some(m=>m.choice!==undefined);
+ if(hasChoices&&(process.env.NODE_ENV==='production'||!scope.preparation||scope.members.some(m=>!m.choice||
+  !wbReviewHash(m.choice.snapshotDigest)||m.choice.source.accountId!==scope.accountId||
+  m.choice.source.characterId!==m.characterId||m.choice.source.actorId!==m.actorId)))wbReviewFail('choice_scope');
+ const chosen=hasChoices?prepareChoiceWorldBossReviewV2(assembled,scope.members.map(m=>m.choice!.source),scope.accountId,scope.preparation!,true):undefined;
+ const finalInput:CombatInput=chosen?chosen.input:structuredClone(preparation?applyWorldBossStartingHpReviewV2(assembled,preparation):assembled);
  const frozenScope=structuredClone(scope);
  const binding:WorldBossSharedPreviewBindingV2={
   scope:frozenScope,bossDefinitionDigest:enemyV2SnapshotDigest(finalInput.enemies[0]),
@@ -789,14 +795,15 @@ export function simulateWorldBossSharedEngineReviewV2(
    enemyV2SnapshotDigest(scope)===enemyV2SnapshotDigest(frozenScope);
  });
  const trace:ProtectionTraceV2[]=[];
- const guardRuntime=preparation?createWorldBossGuardRuntimeReviewV2(scope.bossId,preparation):undefined;
+ const guardRuntime=chosen?.guardRuntime??(preparation?createWorldBossGuardRuntimeReviewV2(scope.bossId,preparation):undefined);
  const combat=simulateCombatWithServerAuthoritiesV2(finalInput,{equipmentTrait:authority,aiPolicy:'tactical',
+  ...(chosen?{choice:chosen.authority}:{}),
   ...(guardRuntime?{worldBossGuardReview:guardRuntime.port}:{}),
   ...(collectProtection?{protectionTrace:trace}:{})});
  const protection=collectProtection?reviewWorldBossProtectionV2(trace,finalInput.players.map(p=>p.id),
   Object.fromEntries([...combat.players,...combat.enemies].map(p=>[p.definition.id,p.shield]))):null;
  const {players:_reviewPlayers,enemies:_reviewEnemies,...reviewRules}=finalInput;
- const review={combat,binding,reviewRulesDigest:enemyV2SnapshotDigest(reviewRules),protection,guardReview:guardRuntime?.read()??null,preparation:preparation??null,compiledActorDigests:compiled.compiledActorDigests,
+ const review={combat,binding,reviewRulesDigest:enemyV2SnapshotDigest(reviewRules),protection,guardReview:guardRuntime?.read()??null,preparation:preparation??null,compiledActorDigests:chosen?chosen.unpreparedPlayers.map(actor=>({actorId:actor.id,digest:enemyV2SnapshotDigest(actor)})):compiled.compiledActorDigests,
   equipmentEvidence:compiled.evidence,
   localBossHpLoss:Math.max(0,finalInput.enemies[0].stats.maxHp-combat.enemies[0].hp),
   globalHpCredited:0 as const,releaseReady:false as const,

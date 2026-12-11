@@ -38,6 +38,7 @@ import {HomeScreen} from './src/screens/HomeScreen';
 import {WorldScreen} from './src/screens/WorldScreen';
 import {InventoryScreen} from './src/screens/InventoryScreen';
 import {CharacterScreen} from './src/screens/CharacterScreen';
+import {confirmedTreeDisplayEffectsV2} from './src/core/stat-tree-stat-projection-v2';
 import {CombatCompanionPanel,type CompanionNavigationState} from './src/components/CombatCompanionPanel';
 import {executeGameCommand,settingsPatchBetween,settingsPatchMatches,validateSettingsPatch,type SettingsPatch,type ForgeCraftResult} from './src/core/game-commands';
 import {QuestRefinedScreen as QuestScreen,type QuestMode} from './src/screens/QuestRefinedScreen';
@@ -640,7 +641,7 @@ function VeldrynApp(){
     return true;
   };
   const scoutingStoryEntry=(!!scoutingConfirmedState||migratedScouting)&&rawVisibleTutorialStep?.questId==='QST_003'&&!!(scoutingConfirmedState??state)?.quests.some(q=>q.questId==='QST_003'&&q.status==='active');
-  const visibleTutorialStep=scoutingStoryEntry?(tab==='Skills'&&selectedSkill==='exploration'?undefined:{...rawVisibleTutorialStep!,title:'Meet your first scout',body:'Recruit your first companion, then choose the next story zone to send them scouting while your character continues other activities.',hint:'Open Skills → Exploration → Explore. Collect finished reports in Assignments.',actionLabel:'Open Exploration',destination:'Skills' as const,highlightPrimary:'Skills' as const,highlightBeacon:'scouting-overview'}):rawVisibleTutorialStep;
+  const visibleTutorialStep=scoutingStoryEntry?(tab==='Skills'&&selectedSkill==='exploration'?undefined:{...rawVisibleTutorialStep!,id:'scouting2_open' as const,eyebrow:'EXPLORATION',title:'Your first exploration',body:'Recruit your first companion, send them to Greenfields and collect their report. Your character can keep hunting, gathering or crafting.',hint:'Open Skills → Exploration → Explore. Collect finished reports in Assignments.',actionLabel:'Open Exploration',destination:'Skills' as const,highlightPrimary:'Skills' as const,highlightBeacon:'scouting-overview'}):rawVisibleTutorialStep;
   useEffect(()=>{if(tutorialReplay&&!replayTutorialStep)setTutorialReplay(false);},[tutorialReplay,replayTutorialStep]);
   const foodGuideActive=tutorialStep?.id==='food_setup'&&tutorialDismissedId==='food_setup';
   const mainScreenTour=mainScreenTourIndex===undefined?undefined:mainScreenTourStep(mainScreenTourIndex);
@@ -1387,24 +1388,24 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     updateAvailable={!!versionGate?.updateAvailable} reduceMotion={state.settings.reduceMotion}
     onUpdate={openStoreListing} onClose={closeWhatsNew}/>
   <RewardPopup reward={activeGlobalPopup==='activity-reward'?collected?.reward??null:null} activity={collected?.activity??null} classId={state.character?.classId} welcomeBack={!!collected?.welcomeBack} welcomeReport={collected?.welcomeReport} progressionMoments={collected?.progressionMoments??[]} reduceMotion={state.settings.reduceMotion} numberMode={state.settings.numberMode} onClose={()=>setCollected(null)} onInventory={()=>setTab('Inventory')} onCollections={()=>setTab('Collections')} onCompanions={()=>setTab('Companions')} onSkill={id=>{if(id==='exploration'&&openScoutingSkill())return;const skillId=id as SkillId;setSelectedSkill(skillId);setSkillsMode(id==='faith'?'faith':['mining','woodcutting','fishing','herbalism','exploration'].includes(id)?'gathering':'crafting');setTab('Skills')}}/>
-  <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} state={state} waiting={state&&(visibleTutorialStep?.id==='first_hunt_collect'||visibleTutorialStep?.id==='first_skill_collect')?previewActivityReward(state,now).kills:0} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(visibleTutorialStep.id);setTutorialReplay(false)}} onOpen={(skill,recipeId)=>{
+  <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} state={state} waiting={state&&(visibleTutorialStep?.id==='first_hunt_collect'||visibleTutorialStep?.id==='first_skill_collect')?previewActivityReward(state,now).kills:0} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(scoutingStoryEntry?rawVisibleTutorialStep?.id:visibleTutorialStep.id);setTutorialReplay(false)}} onOpen={(skill,recipeId)=>{
     const step=visibleTutorialStep,characterId=state.character?.id;
     if(!step||!characterId||stateRef.current?.character?.id!==characterId)return;
-    setTutorialDismissedId(step.id);setTutorialReplay(false);
+    setTutorialDismissedId(scoutingStoryEntry?rawVisibleTutorialStep?.id:step.id);setTutorialReplay(false);
     if(scoutingStoryEntry){openScoutingSkill();return;} // Do not acknowledge the legacy foreground scouting step.
     // Completed objectives are claimed straight from the popup; the next guide step follows on its own.
     if(step.id.startsWith('claim_qst')){void (serverGameplayEnabled?perform({type:'quest',args:{id:step.questId}},false,false,true):commit(claimQuest(state,step.questId)));return;}
     if(step.id==='food_setup'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
     if(step.id==='first_hunt')setGoalMonsterId('MOSS_RAT');
     // Opening a material row keeps the armor checklist available until the armor itself is handled.
-    if(!(step.id==='first_gear'&&skill))void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
+    if(!((step.id==='first_gear'||step.id==='gear_check')&&skill))void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
     // The collect tips collect in place; the player stays on the screen they are watching.
     if(step.id==='first_hunt_collect'||step.id==='first_skill_collect'){setTutorialDismissedId(undefined);if(serverGameplayEnabled){void perform({type:'claim'});return;}const result=claimActivity(state,Date.now());void commit(result.state);presentCollected(result.reward,state.activity,state,result.state);return;}
     // The armor checklist opens the exact place for each row: the hunt, the part recipe, or the piece in the Workshop.
     if(step.id==='first_gear'&&skill==='combat'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
-    if(step.id==='first_gear'&&(!skill||recipeId)){
+    if((step.id==='first_gear'&&(!skill||recipeId))||skill==='tutorial_armor'){
       const plan=tutorialFirstArmorPlan(state);
-      toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(recipeId??plan?.recipeId);setSkillsMode('crafting');setTab('Skills');return;
+      toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(skill==='tutorial_armor'?plan?.craftSkill??'smithing':skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(recipeId??plan?.recipeId);setSkillsMode('crafting');setTab('Skills');return;
     }
     if(step.id==='ironwood_prepare'&&!skill){setGoalMonsterId(undefined);setTab('Combat');return;}
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}

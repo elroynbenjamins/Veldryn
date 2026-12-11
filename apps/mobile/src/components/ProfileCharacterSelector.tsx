@@ -16,7 +16,7 @@ export function ProfileCharacterSelector({choices,selectedId,onSelect,disabled=f
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  if(!choices||choices.length<2)return null;
  return <View style={s.root}>
-  <Text style={s.kicker}>{socialIdentityT(language,"CHARACTER SHOWCASES")}</Text>
+  <Text style={s.kicker}>{socialIdentityT(language,"Character showcases")}</Text>
   <View style={s.row} accessibilityRole="tablist">
    {choices.map(hero=>{
     const selected=hero.id===selectedId;
@@ -32,7 +32,7 @@ export function ProfileCharacterSelector({choices,selectedId,onSelect,disabled=f
 }
 function styles(C:ThemeColors){return StyleSheet.create({
  root:{gap:6},
- kicker:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.6},
+ kicker:{...typography.caption,color:C.accent,fontWeight:'800',letterSpacing:.15},
  row:{flexDirection:'row',flexWrap:'wrap',gap:6},
  choice:{flexGrow:1,flexBasis:'30%',minWidth:86,minHeight:53,borderWidth:1,borderColor:C.line,borderRadius:radii.md,
   backgroundColor:C.panel2,paddingHorizontal:7,paddingVertical:6,justifyContent:'center',gap:3},

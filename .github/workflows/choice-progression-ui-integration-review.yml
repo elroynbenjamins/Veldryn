@@ -1,15 +1,25 @@
 name: Hidden choice progression UI integration review
+# Validate the reconciled candidate after the generated Edge rebuild and identical storage migration merge.
 on:
   push:
     branches:
       - feature/gathering-v2-resource-families-20261129
       - review/world-boss-v91-shared-engine-preview-20261126
+      - fix/2-0-authoritative-build-wiring-pass1
     paths:
       - 'apps/mobile/src/components/*V2*.tsx'
       - 'apps/mobile/src/core/*-v2.ts'
+      - 'apps/mobile/App.tsx'
+      - 'apps/mobile/src/online/choice-loadouts.ts'
+      - 'apps/mobile/src/screens/SkillsScreen.tsx'
+      - 'apps/mobile/src/screens/StatTreeScreen.tsx'
       - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
       - 'backend/src/server/combat/v2/choice-progression-policy.json'
       - 'backend/src/server/combat/**'
+      - 'backend/review/choice-loadout-*'
+      - 'apps/mobile/src/core/game.ts'
+      - 'apps/mobile/src/core/combat-power.ts'
+      - 'backend/supabase/migrations/*choice_loadout*'
       - 'tools/combat-v2-live-edge-isolation.mjs'
       - 'tools/tests/combat-v2-edge-isolation.test.mjs'
       - 'tools/*choice-equipment-source-review.mjs'
@@ -19,14 +29,24 @@ on:
       - 'docs/2-0/choice-*-storage-review.sql'
       - 'tools/test-passive-tree-*-review.mjs'
       - 'tools/test-choice-loadout-*-review.mjs'
+      - 'tools/check-stat-tree-constellation-parity.mjs'
+      - 'apps/mobile/src/core/stat-tree-concept-v2.ts'
       - '.github/workflows/choice-progression-ui-integration-review.yml'
   pull_request:
     paths:
       - 'apps/mobile/src/components/*V2*.tsx'
       - 'apps/mobile/src/core/*-v2.ts'
+      - 'apps/mobile/App.tsx'
+      - 'apps/mobile/src/online/choice-loadouts.ts'
+      - 'apps/mobile/src/screens/SkillsScreen.tsx'
+      - 'apps/mobile/src/screens/StatTreeScreen.tsx'
       - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
       - 'backend/src/server/combat/v2/choice-progression-policy.json'
       - 'backend/src/server/combat/**'
+      - 'backend/review/choice-loadout-*'
+      - 'apps/mobile/src/core/game.ts'
+      - 'apps/mobile/src/core/combat-power.ts'
+      - 'backend/supabase/migrations/*choice_loadout*'
       - 'tools/combat-v2-live-edge-isolation.mjs'
       - 'tools/tests/combat-v2-edge-isolation.test.mjs'
       - 'tools/*choice-equipment-source-review.mjs'
@@ -36,10 +56,27 @@ on:
       - 'docs/2-0/choice-*-storage-review.sql'
       - 'tools/test-passive-tree-*-review.mjs'
       - 'tools/test-choice-loadout-*-review.mjs'
+      - 'tools/check-stat-tree-constellation-parity.mjs'
+      - 'apps/mobile/src/core/stat-tree-concept-v2.ts'
       - '.github/workflows/choice-progression-ui-integration-review.yml'
 permissions:
   contents: read
 jobs:
+  isolated-transport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tools/check-stat-tree-constellation-parity.mjs
+      - run: node --experimental-strip-types tools/test-choice-loadout-transport-review.mjs
+      - run: node --experimental-strip-types tools/test-choice-loadout-client-review.mjs
+      - run: node apps/mobile/tests/skills-v2-preview-ui.cjs
+      - run: node --experimental-strip-types tools/test-choice-staging-scope-review.mjs
   isolated-client:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -58,6 +95,7 @@ jobs:
       - run: node --experimental-strip-types tools/test-passive-tree-alternatives-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-repository-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-client-review.mjs
+      - run: node --experimental-strip-types tools/test-choice-loadout-transport-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-ux-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-skill-draft-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-gear-draft-review.mjs
@@ -67,6 +105,50 @@ jobs:
             exit 1
           fi
 
+  canonical-context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-shared-engine.test.ts --bundle --platform=node --format=cjs --outfile=choice-shared-engine-test.cjs
+      - run: node backend/choice-shared-engine-test.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-dungeon-review.test.ts --bundle --platform=node --format=cjs --outfile=choice-dungeon-review-test.cjs
+      - run: node backend/choice-dungeon-review-test.cjs
+      - run: pnpm --dir backend exec esbuild src/server/combat/v2/__tests__/guild-weekly-concurrency-review.ts --bundle --platform=node --format=cjs --outfile=choice-guild-weekly-review-test.cjs
+      - run: node backend/choice-guild-weekly-review-test.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-world-boss-review.test.ts --bundle --platform=node --format=cjs --outfile=src/server/combat/v2/__tests__/choice-world-boss-review-bundle.cjs
+      - run: node backend/src/server/combat/v2/__tests__/choice-world-boss-review-bundle.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-party-event-review.test.ts --bundle --platform=node --format=cjs --outfile=choice-party-event-review-test.cjs
+      - run: node backend/choice-party-event-review-test.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-canonical-context.test.ts --bundle --platform=node --format=cjs --outfile=choice-context-test.cjs
+      - run: node backend/choice-context-test.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-encounter-ledger.test.ts --bundle --platform=node --format=cjs --external:@electric-sql/pglite --outfile=choice-encounter-ledger-test.cjs
+      - run: node backend/choice-encounter-ledger-test.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-staging-http.test.ts --bundle --platform=node --format=cjs --outfile=choice-http-test.cjs
+      - run: node backend/choice-http-test.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-staging-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts-staging/index.ts
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-production-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts/index.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: choice-loadouts-production-candidate-edge
+          path: backend/choice-loadouts/index.ts
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: choice-loadouts-staging-edge
+          path: backend/choice-loadouts-staging/index.ts
+          if-no-files-found: error
   isolated-server:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -88,6 +170,7 @@ jobs:
       - run: node backend/dist/server/combat/v2/__tests__/choice-allocation-sql-store.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-review.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-sql-review.js
+      - run: node backend/dist/server/combat/v2/__tests__/stat-tree-constellation.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-progression-engine.js
       - run: node backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js
       - run: node backend/dist/server/combat/v2/__tests__/advanced-affix-combat.js

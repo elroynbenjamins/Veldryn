@@ -27,3 +27,16 @@ await assert.rejects(repo.execute({action:'activate',slot:0,expectedRevision:2})
 corrupt=true;await assert.rejects(repo.refresh(),/tree_scope/);corrupt=false;
 saved={accountId:'B',command:calls[0]};await assert.rejects(repo.refresh(),/pending_scope/);assert.equal(saved.accountId,'B');assert.equal(gameplayRefreshes,3,'rejected commands and reads do not refresh gameplay');
 console.log('PASS: shared queue, exact slot replay, no automatic new action, independent trees, stale and wrong-scope rejection.');
+
+let creationPending=null,creationRevision=0,createdName=null,creationCalls=0;
+const skillDraft={specializationId:null,capstoneId:null,activeSkills:[{skillId:'skill',variantId:'variant'}],talentRanks:{},signaturePassiveIds:[]};
+const creationView=()=>({...view(),revision:creationRevision,activeSlot:null,skillOptions:{},gearOptions:[],slots:[0,1].map(slot=>({slot,allowed:true,name:slot===0?createdName:null,skillCount:0,activationAllowed:false,tree:slot===0&&createdName?{...view().slots[0].tree,revision:creationRevision,loadoutSlot:0}:null}))});
+const creator=new ChoiceLoadoutRepositoryV2('A','C','DAWNKEEPER','V',{read:async()=>({ok:true,view:creationView(),receiptRevision:null}),send:async cmd=>{creationCalls++;assert.equal(cmd.request.skills.activeSkills[0].variantId,'variant');createdName=cmd.request.name;creationRevision++;return {ok:true,view:creationView(),receiptRevision:creationRevision};}},{read:async()=>creationPending,write:async v=>{creationPending=structuredClone(v);}},()=>String(++id));
+await creator.refresh();
+const creation=creator.execute({action:'create',slot:0,expectedRevision:0,name:'Solo',skills:skillDraft,gear:{}});
+skillDraft.activeSkills[0].variantId='edited-after-queue';
+await creation;
+assert.equal(creationPending,null);assert.equal(createdName,'Solo');
+await assert.rejects(creator.execute({action:'create',slot:0,expectedRevision:1,name:'Overwrite',skills:skillDraft,gear:{}}),/blocked/);
+assert.equal(creationCalls,1);
+console.log('PASS: explicit empty slot creation snapshots draft and cannot overwrite occupied slot.');

@@ -6,9 +6,9 @@ import {subscribePlayerIdentityChanges} from './player-identity-cache';
 import {normalizeReviewGrantSnapshot,type ReviewGrantSnapshot} from '../core/ultra-luxe-review-integration';
 
 export const normalizeUltraLuxeCollectionProjection=normalizeReviewGrantSnapshot;
-/** Only query when a candidate ID was projected into the current gameplay state.
- * Missing RPC, failed request, wrong account, or hidden screen = no candidate choices.
- * State unlock lists are discovery hints, not proof of grants. */
+/** Query the authenticated account while an ownership-aware surface is mounted.
+ * Missing RPC, failed request, wrong account, or disabled surface = no candidate choices.
+ * A gameplay save or tester flag is not required for grant discovery. */
 export function useUltraLuxeCollectionProjection(enabled:boolean,allowSix=false){
  const accountId=useAuthSession().session?.user.id??'';
  const scope=enabled?accountId:'',key=scope?JSON.stringify([scope,allowSix]):'',scopeRef=useRef(key);scopeRef.current=key;

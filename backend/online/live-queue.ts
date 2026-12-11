@@ -5,12 +5,12 @@ import {EXPEDITIONS} from '../src/server/expeditions/content/launch-content';
 import {isPublishedCoopTier} from '../src/server/coop/config';
 import {publishedRegularDungeon,regularDungeonEntryError,regularDungeonReadyTier,regularDungeonTierRequiredLevel,regularDungeonTierRequiredPower,highestEligibleRegularDungeonTier} from '../src/server/coop/dungeon-entry-policy';
 import {resolveAndFreezeLoadout} from '../src/server/coop/loadout-snapshots';
-import {assessOnlineCoopLoadout,deriveOnlineCoopLoadout,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
+import {assessOnlineCoopLoadout,deriveConfirmedOnlineCoopLoadout,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
 import {OnlineLiveReady} from './live-ready';
 import {chooseQuickMatchExpedition,type CoopQuickMatchDemand} from '../src/server/coop/queue-service';
 
-type Services=Pick<GameplayServices,'rpc'|'randomId'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'>;
 export interface CoopQuickQueueRequest{requestId:string;characterId:string;loadoutId:string;loadoutRevision:number;}
 /** Live admission reuses matchmaking_tickets. The selected loadout is a reference,
  * never a source of client-supplied stats, role, readiness, owner or time. */
@@ -37,7 +37,7 @@ export class OnlineLiveQueue {
   // Rebuild stats and eligibility from the newest server state and let the atomic
   // join transaction guard the actual revision. Reject only impossible future versions.
   if(request.loadoutRevision>game.version){const receipt=await replay();if(receipt)return receipt.response;throw new GameplayError('stale_game_version',409);}
-  const record=deriveOnlineCoopLoadout(accountId,game.state,game.version);
+  const record=await deriveConfirmedOnlineCoopLoadout(this.services,accountId,game.state,game.version);
   const entryError=regularDungeonEntryError(definition,game.state,record.characterLevel,record.combatPower,request.tier);
   if(entryError)throw new GameplayError(entryError);
   if(!isPublishedCoopTier(request.tier))throw new GameplayError('dungeon_difficulty_unavailable');
@@ -68,7 +68,7 @@ export class OnlineLiveQueue {
   // Rebuild stats and eligibility from the newest server state and let the atomic
   // join transaction guard the actual revision. Reject only impossible future versions.
   if(request.loadoutRevision>game.version){const receipt=await replay();if(receipt)return receipt.response;throw new GameplayError('stale_game_version',409);}
-  const record=deriveOnlineCoopLoadout(accountId,game.state,game.version),{readiness}=assessOnlineCoopLoadout(record);
+  const record=await deriveConfirmedOnlineCoopLoadout(this.services,accountId,game.state,game.version),{readiness}=assessOnlineCoopLoadout(record);
   if(!readiness.ready)throw new GameplayError('role_not_ready');
   const eligible=Object.values(EXPEDITIONS).filter(definition=>publishedRegularDungeon(definition)&&!regularDungeonEntryError(definition,game.state,record.characterLevel,record.combatPower)&&highestEligibleRegularDungeonTier(definition,record.characterLevel,record.combatPower)!==undefined).sort((a,b)=>b.minLevel-a.minLevel||a.id.localeCompare(b.id));
   if(!eligible.length){

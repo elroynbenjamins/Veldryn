@@ -3,6 +3,7 @@ import {GATHERING} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
 import {ActiveActivity,ActivityLoadoutCategory,CombatTacticId,GameState,RewardBundle} from './types';
 import type {HuntGoalId} from './hunt-goals';
+import type {ConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
 import {claimActivity,effectiveStats,settleOutOfCombatRecovery,craftRecipe,startCombat,startGathering,startHerbalism,stopActivity} from './game';
 import {gatheringToolDef} from '../content/gathering-tools';
 import {equipmentCraftAvailability} from './equipment-crafting-queue';

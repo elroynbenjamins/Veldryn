@@ -44,7 +44,7 @@ const ONLINE_COMPILER_SHIMS=new Map([
 const ONLINE_COMPILER_NEUTRAL=new Map([
  ['legacy-blocked-skill-validation',`export function validateBuildV2(){ ${DISABLED} } export function completeUnlockedSkillSlotsV2(){ ${DISABLED} }`],
  ['legacy-blocked-skill-catalog',`export const CLASS_NAMES_V2=Object.freeze({}); export function serverBuildCatalogV2(){ ${DISABLED} }`],
- ['legacy-blocked-skill-compiler',`export function compileServerSkillBuildV2(){ ${DISABLED} }`],
+ ['legacy-blocked-skill-compiler',`export function compileServerSkillBuildV2(){ ${DISABLED} } export function compactStaticTalentV2(){ ${DISABLED} }`],
 ]);
 const neutral={
  './v2/resource-runtime':`

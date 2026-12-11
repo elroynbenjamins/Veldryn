@@ -23,8 +23,9 @@ async function main(){
  assert.equal(calls.length,0);
  const entry=await handler(request('entry')),projection=await entry.json();
  assert.equal(entry.status,200);assert.equal(projection.gameVersion,7);assert.equal(projection.serverNow,1000);
+ assert.equal(projection.characterCombatPower,combatPowerRating(state).total,'Entry exposes the canonical character-sheet Combat Power');
  assert.equal(projection.loadouts[0].characterId,state.character!.id);assert.equal(projection.loadouts[0].role,'tank');
- assert.equal(projection.dungeons[0].available,combatPowerRating(state).total>=2400);assert.equal(projection.dungeons[2].available,false);
+ assert.equal(projection.dungeons[0].available,true,'Solo availability is level-based, independent of Combat Power');assert.equal(projection.dungeons[2].available,false);
  for(const dungeon of projection.dungeons){
   assert.deepEqual(dungeon.difficulties,[1,2,3],'Only the three published tiers are offered');
   assert.deepEqual(Object.keys(dungeon.expectedMarksByTier),['1','2','3'],'Reward previews must only include selectable tiers');

@@ -2,7 +2,7 @@
  * gathering and manual gear presets retain their original identities and slots.
  * This is a migration plan only, not a grant or an equipment operation. */
 import {lockedChoiceCharacterV2,type LockedChoiceGameV2,type ChoiceLoadoutScopeV2} from '../src/server/combat/v2/choice-loadout-sql-review';
-import {reviewActivityLoadoutRoute,type ActivityLoadoutBinding} from '../../apps/mobile/src/core/activity-loadout-routing';
+import {resolveActivityLoadoutRoute,type ActivityLoadoutBinding} from '../../apps/mobile/src/core/activity-loadout-routing';
 const fail=():never=>{throw Error('choice_activity_mapping_invalid');};
 const obj=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 export function planExistingCombatActivityMappingV2(game:LockedChoiceGameV2,scope:ChoiceLoadoutScopeV2,slotCount:number){
@@ -16,7 +16,7 @@ export function planExistingCombatActivityMappingV2(game:LockedChoiceGameV2,scop
  });
  // Ignore the auto-switch toggle for migration discovery only: a manual
  // selection still retains its explicit combat mapping. Never infer by name.
- const route=reviewActivityLoadoutRoute({slotCount,autoSwitch:true,activity:'combat',bindings:bindings as ActivityLoadoutBinding[],availablePresets:presets});
+ const route=resolveActivityLoadoutRoute({slotCount,autoSwitch:true,activity:'combat',bindings:bindings as ActivityLoadoutBinding[],availablePresets:presets});
  const binding=(bindings as ActivityLoadoutBinding[]).find(b=>b.category==='combat');
  const source=route.decision==='candidate'?{presetId:route.presetId!,slotIndex:binding!.slotIndex}:null;
  return {combatBuildSlot:0 as const,source,decision:route.decision,

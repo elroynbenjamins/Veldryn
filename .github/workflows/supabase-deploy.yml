@@ -85,6 +85,10 @@ jobs:
       - name: Verify committed gameplay Edge bundle matches the shared engine
         run: node tools/verify-gameplay-edge.mjs --gameplay-only
 
+      - name: Build deployable choice-loadouts Edge bundle
+        if: ${{ github.event.inputs.deploy_choice == 'true' }}
+        run: node tools/build-choice-edge.mjs
+
       - name: Link project (only required for migrations)
         if: ${{ github.event.inputs.functions_only != 'true' }}
         run: supabase link --project-ref "$PROJECT_REF"

@@ -1211,12 +1211,12 @@ async function compactForgeInspection(){
   assert.equal(art.props.size,48,'compact equipment art');
   const icons=tree.root.findAllByType('StatIcon');
   assert.deepEqual(icons.map(icon=>icon.props.kind),['attack','defense'],'only nonzero stats receive icons');
-  assert.ok(icons.every(icon=>icon.props.size===16),'icons are compact');
+  assert.ok(icons.every(icon=>icon.props.size===20),'icons are compact');
   const visible=tree.root.findAllByType('Text').map(node=>node.props.children);
   assert.ok(visible.includes('175')&&visible.includes('70'),'adjusted base stats displayed');
   assert.ok(!visible.includes('Attack')&&!visible.includes('Defense')&&!visible.includes('Health'),'no redundant visible labels');
   const values=tree.root.findAllByType('Text').filter(node=>['175','70'].includes(node.props.children));
-  assert.ok(values.every(node=>node.props.style.fontSize===13),'base stats use normal compact text');
+  assert.ok(values.every(node=>node.props.style.fontSize===15),'base stats use normal compact text');
   assert.ok(tree.root.findAllByType('View').some(node=>node.props.accessibilityLabel==='Attack: 175'),'screen reader retains stat names');
   assert.ok(visible.includes('+1.25%'),'bonus remains exact');
   const fills=tree.root.findAllByType('View').filter(node=>Array.isArray(node.props.style)&&node.props.style.some(style=>style?.width==='75%'));

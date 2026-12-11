@@ -83,11 +83,12 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  const chapter=chapters[chapterIndex];
  const chapterRoutes=routes.filter(r=>chapter?.regionIds.includes(r.zoneId));
  const nav=(key:Parameters<typeof explorationNavigationText>[1])=>explorationNavigationText(language,key);
+ const eligibleMissions=availableScoutingMissions(snapshot);
  const routeState=(r:typeof routes[number])=>{
   const mapped=scout.discoveredRouteIds.includes(r.legacyId);
   const canMap=scoutingAvailability(scout,r,'route')==='available';
   const canTrain=scoutingAvailability(scout,r,'practice')==='available'||scoutingAvailability(scout,r,'survey')==='available';
-  const canMission=availableScoutingMissions(snapshot,r.id).length>0;
+  const canMission=eligibleMissions.some(m=>m.routeId===r.id);
   const locked=!canMap&&!canTrain&&!canMission;
   const prerequisite=routes.find(p=>p.legacyId===r.prerequisite);
   const status=locked?(scout.explorationLevel<r.requiredExplorationLevel?nav('level')+' '+r.requiredExplorationLevel:nav('prerequisite')+(prerequisite?' · '+prerequisite.name:'')):mapped?copy.mapped:nav('available');
@@ -119,7 +120,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  const canDiscover=!!route&&scoutingAvailability(scout,route,'route')==='available';
  const canPractice=!!route&&scoutingAvailability(scout,route,'practice')==='available';
  const canSurvey=!!route&&scoutingAvailability(scout,route,'survey')==='available';
- const canMission=!!route&&availableScoutingMissions(snapshot,route.id).length>0;
+ const canMission=!!route&&eligibleMissions.some(m=>m.routeId===route.id);
  const modes=(['route','practice','survey','mission'] as const).filter(k=>k==='route'?canDiscover:k==='practice'?canPractice:k==='survey'?canSurvey:canMission);
  const mode=modes.includes(trainingKind)?trainingKind:modes[0]??'route';
  const modeLabel=(k:typeof mode)=>k==='route'?copy.dispatch:k==='practice'?copy.practice:k==='survey'?copy.survey:nav('missions');
@@ -197,7 +198,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
     {mode!=='route'?<><Pressable accessibilityRole="button" accessibilityState={{expanded:showDuration,disabled:busy}} disabled={busy} onPress={()=>setShowDuration(v=>!v)} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}><Text style={[s.heading,{flex:1,color:C.text}]}>{copy.baseDuration}</Text><Text style={{color:C.info}}>{durationLabel(minutes)} {showDuration?'⌃':'⌄'}</Text></Pressable>
     {showDuration?SCOUT_TRAINING_MINUTES.map(m=><Pressable key={m} accessibilityRole="radio" accessibilityState={{checked:minutes===m,disabled:busy}} disabled={busy} onPress={()=>{setMinutes(m);setShowDuration(false)}} style={[s.choiceRow,{borderTopColor:C.line}]}><Text style={{flex:1,color:C.text}}>{durationLabel(m)}</Text><Text style={{color:minutes===m?C.good:C.muted}}>{minutes===m?'✓':'○'}</Text></Pressable>):null}</>:null}
    </View>
-   {mode!=='mission'&&modes.length>0?<Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={()=>{if(mode==='route')void run({kind:'dispatch',command:{kind:'route',routeId:route.id,companionIds:selectedTeam}});else if(mode==='practice'||mode==='survey')void run({kind:'dispatch',command:{kind:mode,routeId:route.id,companionIds:selectedTeam,trainingMinutes:minutes}})}} style={[s.primary,{backgroundColor:C.selection,borderColor:C.selectionLine,borderWidth:1},disabled&&s.disabled]}><Text style={{color:C.text,fontWeight:'800'}}>{modeLabel(mode)}</Text></Pressable>:null}
+   {modes.length>0?<Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={()=>{if(mode==='route')void run({kind:'dispatch',command:{kind:'route',routeId:route.id,companionIds:selectedTeam}});else if(mode==='practice'||mode==='survey')void run({kind:'dispatch',command:{kind:mode,routeId:route.id,companionIds:selectedTeam,trainingMinutes:minutes}})}} style={[s.primary,{backgroundColor:C.selection,borderColor:C.selectionLine,borderWidth:1},disabled&&s.disabled]}><Text style={{color:C.text,fontWeight:'800'}}>{modeLabel(mode)}</Text></Pressable>:null}
    </View>:null}
   </View>:null}
   {error?<Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning}]}>{copy.failed}</Text>:null}

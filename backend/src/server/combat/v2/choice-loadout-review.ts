@@ -86,7 +86,8 @@ export function completePersistedChoiceSkillsV2(state:ChoiceLoadoutStateV2,ctx:C
  if(ctx.inheritedCombatGear===undefined||ctx.allowedSlots.length!==1||ctx.allowedSlots[0]!==0)return state;
  const preset=state.builds.presets[0];
  if(!preset)return state;
- const selected=completeUnlockedSkillSlotsV2(preset.selected,ctx.verified,ctx.catalog);
+ const selected=completeUnlockedSkillSlotsV2(preset.selected,ctx.verified,ctx.catalog,true);
+ if(selected===preset.selected)return state;
  return {...state,builds:{...state.builds,presets:[{...preset,selected},state.builds.presets[1]]}};
 }
 export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,request:ChoiceLoadoutMutationV2):ChoiceLoadoutStateV2{

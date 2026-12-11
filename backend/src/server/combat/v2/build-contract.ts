@@ -77,9 +77,13 @@ export const talentPointsAtLevelV2=(level:number):number=>
 /** Complete vacant, unlocked slots in a trusted persisted selection (or a new
  * default). Never replace an equipped skill/variant or silently drop a bad ID.
  * Callers still validate the result. Do not use this to sanitize client writes. */
-export function completeUnlockedSkillSlotsV2<T extends Omit<BuildSelectionV2,'equipment'>>(selected:T,verified:VerifiedCharacterV2,catalog:BuildCatalogV2):T {
+export function completeUnlockedSkillSlotsV2<T extends Omit<BuildSelectionV2,'equipment'>>(selected:T,verified:VerifiedCharacterV2,catalog:BuildCatalogV2,progressionOnly=false):T {
  const {classId,level}=verified;
  const slots=level>=BUILD_RULES_V2.specializationLevel?BUILD_RULES_V2.activeSlots:BUILD_RULES_V2.earlyActiveSlots;
+ // Existing deliberately partial builds remain readable until their next
+ // explicit skill save. Only the normal two-to-three unlock is auto-filled.
+ if(progressionOnly&&(level<BUILD_RULES_V2.specializationLevel||
+   (selected.specializationId!==null&&selected.activeSkills.length!==BUILD_RULES_V2.earlyActiveSlots)))return selected;
  const specializationId=level>=BUILD_RULES_V2.specializationLevel&&selected.specializationId===null&&selected.capstoneId===null
   ?Object.values(catalog.specializationsById).find(s=>s.classId===classId)?.id??null:selected.specializationId;
  const activeSkills=[...selected.activeSkills];

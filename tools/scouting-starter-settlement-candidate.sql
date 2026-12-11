@@ -128,7 +128,7 @@ begin
  end if;
  -- Same canonical constants as content/exploration.ts; parity test required.
  case v_route
- when 'scout2:SCOUT_GREENFIELDS' then v_route:='SCOUT_GREENFIELDS';v_level:=1;v_seconds:=48;v_xp:=24;
+ when 'scout2:SCOUT_GREENFIELDS' then v_route:='SCOUT_GREENFIELDS';v_level:=1;v_seconds:=30;v_xp:=24;
  when 'scout2:SCOUT_SILVERBROOK' then v_route:='SCOUT_SILVERBROOK';v_prior:='SCOUT_GREENFIELDS';v_level:=1;v_seconds:=72;v_xp:=42;
  when 'scout2:SCOUT_IRONWOOD' then v_route:='SCOUT_IRONWOOD';v_prior:='SCOUT_SILVERBROOK';v_level:=3;v_seconds:=96;v_xp:=68;
  else raise exception 'ROUTE_UNAVAILABLE';end case;
@@ -160,7 +160,7 @@ begin
    if v_prior is not null and not (v_prior=any(c.completed_route_ids||c.prerequisite_route_ids)) then raise exception 'PREREQUISITE';end if;
   else
    if not (v_route=any(c.completed_route_ids||c.prerequisite_route_ids)) then raise exception 'DISCOVER_FIRST';end if;
-   v_xp:=floor(v_xp::numeric*v_minutes*60/v_seconds)::bigint;
+   v_xp:=floor(v_xp::numeric*v_minutes*60/(case when v_route='SCOUT_GREENFIELDS' then 48 else v_seconds end))::bigint;
   end if;
   v_duration_ms:=greatest(30000,round((case when v_kind='route' then v_seconds*1000 else v_minutes*60000 end)::numeric*(case when cardinality(v_ids)=0 then 1.25 else 1 end)/((1+0.02*least(10,a.level/10))*(1+least(0.20,v_bonus))))::bigint);
   insert into public.scouting_assignments_v1(account_id,assignment_id,request_id,character_id,kind,route_id,companion_ids,training_minutes,started_at,ends_at,status,exploration_xp,quote,policy_version)

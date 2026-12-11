@@ -55,6 +55,7 @@ export function adventureDurationMs(baseMs:number,zoneId:string,team:readonly st
  return Math.max(pensLevel===undefined?30000:60000,Math.round(baseMs*(pensLevel===undefined?1:1-(COMPANION_EXPEDITION_PEN_DURATION_REDUCTION[pensLevel]??0))/(explorationScoutingSpeedMultiplier(level)*(1+speed))));
 }
 export function adventureDurationLabel(ms:number){
- const minutes=Math.max(1,Math.ceil(ms/60000)),hours=Math.floor(minutes/60);
+ if(ms<60000)return Math.max(1,Math.ceil(ms/1000))+'s';
+ const minutes=Math.ceil(ms/60000),hours=Math.floor(minutes/60);
  return hours?hours+'h'+(minutes%60?' '+minutes%60+'m':''):minutes+'m';
 }

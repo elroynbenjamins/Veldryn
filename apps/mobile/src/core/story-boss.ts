@@ -398,7 +398,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       nextPlayerAt=now+playerAttackIntervalMs;
       continue;
     }
-    if(Math.min(nextPlayerAt,nextBossAt)>maxDurationMs)break;
+    if(compactSkills&&Math.min(nextPlayerAt,nextBossAt)>maxDurationMs)break;
     if(nextPlayerAt<=nextBossAt){
       now=nextPlayerAt;
       const upcoming=bossAttackCount+1,upcomingStrike=upcoming%6===0?boss.collapse:upcoming%3===0?boss.heavy:boss.basic;

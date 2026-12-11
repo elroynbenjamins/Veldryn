@@ -1,6 +1,6 @@
 import {REMEMBRANCE_2026 as season} from '../../apps/mobile/src/content/remembrance-policy';
 
-import {CHRONICLE_METRIC_KEYS,isChroniclePointMetric,type ChronicleMetricKey,type ChronicleMetric,type ChronicleView} from '../../apps/mobile/src/content/remembrance-view';
+import type {ChronicleMetricKey,ChronicleMetric,ChronicleView} from '../../apps/mobile/src/content/remembrance-view';
 export type {ChronicleMetricKey,ChronicleMetric,ChronicleView} from '../../apps/mobile/src/content/remembrance-view';
 export interface ChronicleSnapshot {
  accountId:string;year:number;cutoffAtMs:number;accountCreatedAtMs:number;
@@ -8,7 +8,7 @@ export interface ChronicleSnapshot {
  capturedAtMs:number;
  metrics:readonly ChronicleMetric[];
 }
-const metricKeys=new Set<ChronicleMetricKey>(CHRONICLE_METRIC_KEYS);
+const metricKeys=new Set<ChronicleMetricKey>(['monstersDefeated','foodEaten','oreMined','woodCollected','fishCaught','herbsGathered','itemsCrafted','professionActions','estimatedOnlineSeconds','activitySeconds','activeDays','charactersCreated']);
 function validTime(value:number){return Number.isSafeInteger(value)&&value>=0;}
 
 /** Private repository contract. The caller must pass the authenticated account ID.
@@ -42,7 +42,7 @@ export async function readRemembranceChronicle(input:{
    if(!metric||!metricKeys.has(metric.key)||seen.has(metric.key)||!Number.isSafeInteger(metric.value)||metric.value<0||
      !validTime(metric.trackedSinceMs)||metric.trackedSinceMs<start||metric.trackedSinceMs>=season.revealAtMs||
      (metric.coverage!=='complete'&&metric.coverage!=='partial')||
-     (metric.coverage==='complete'&&(metric.trackedSinceMs!==start||isChroniclePointMetric(metric.key))))throw Error('chronicle_invalid_metric');
+     (metric.coverage==='complete'&&metric.trackedSinceMs!==start))throw Error('chronicle_invalid_metric');
    seen.add(metric.key);
    if(metric.key==='activeDays'&&!season.includeActiveDays)continue;
    metrics.push({key:metric.key,value:metric.value,coverage:metric.coverage,trackedSinceMs:metric.trackedSinceMs});

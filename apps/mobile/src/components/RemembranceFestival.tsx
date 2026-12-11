@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,AppState,Image,ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
-import {CHRONICLE_ACTIVITY_METRICS,isChroniclePointMetric,isChronicleDurationMetric,type RemembranceFestivalView,type ChronicleView,type ChronicleMetric} from '../content/remembrance-view';
+import type {RemembranceFestivalView,ChronicleView,ChronicleMetric} from '../content/remembrance-view';
 import {remembranceDisplayRows} from '../content/remembrance-display';
 import {REMEMBRANCE_2026,REMEMBRANCE_VOUCHERS,type RemembranceKind} from '../content/remembrance-policy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -23,18 +23,16 @@ import {EVENT_COMPANIONS} from '../content/event-companions-v2';
 type Tab='year'|'shop';
 const kinds:RemembranceKind[]=['pet','companion','emote'];
 const chronicleGroups:readonly {label:RemembranceTextKey;icon:UiIconName;keys:readonly ChronicleMetric['key'][]}[]=[
- {label:'heroes',icon:'character',keys:['charactersOwned','highestCombatLevel','highestSkillLevel','totalSkillLevels','charactersCreated']},
- {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','uniqueMonstersUnlocked','uniqueBossesDefeated','dungeonRunsCompleted','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted']},
- {label:'collection',icon:'inventory',keys:['petsOwned','companionsOwned']},
+ {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','charactersCreated']},
  {label:'gathering',icon:'skills',keys:['oreMined','woodCollected','fishCaught','herbsGathered']},
- {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions','craftingActions']},
- {label:'time',icon:'calendar',keys:['activitySeconds',...CHRONICLE_ACTIVITY_METRICS,'estimatedOnlineSeconds']},
+ {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions']},
+ {label:'time',icon:'calendar',keys:['estimatedOnlineSeconds','activitySeconds']},
 ];
 const date=(value:number,language:string)=>new Date(value).toLocaleDateString(language,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
 function metricValue(metric:ChronicleMetric,language:string){
- if(isChronicleDurationMetric(metric.key)){
+ if(metric.key==='estimatedOnlineSeconds'||metric.key==='activitySeconds'){
   const hours=Math.floor(metric.value/3600),minutes=Math.floor((metric.value%3600)/60);
-  return metric.value<60?metric.value.toLocaleString(language)+'s':hours.toLocaleString(language)+'h '+minutes.toLocaleString(language)+'m';
+  return hours.toLocaleString(language)+'h '+minutes.toLocaleString(language)+'m';
  }
  return metric.value.toLocaleString(language);
 }
@@ -58,13 +56,6 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
  if(view.status!=='ready')return <Panel><Text style={[s.copy,{color:C.text}]}>{t(view.status==='pending'?'pending':'unavailable')}</Text></Panel>;
  // The 2026 policy also filters active days on display as defense in depth.
  const metrics=view.metrics.filter(metric=>metric.key!=='activeDays');
- // Compare only like-for-like positive tracked profession durations. Exclude
- // combat, training and legacy exploration. A tie has no unique favourite.
- const professionTimes=metrics.filter(metric=>CHRONICLE_ACTIVITY_METRICS.includes(metric.key as typeof CHRONICLE_ACTIVITY_METRICS[number])
-  && !['combatSeconds','trainingSeconds','explorationSeconds'].includes(metric.key)&&metric.value>0)
-  .sort((a,b)=>b.value-a.value);
- const favourite=professionTimes.length&&professionTimes.every(m=>m.trackedSinceMs===professionTimes[0].trackedSinceMs)
-  && (professionTimes.length===1||professionTimes[0].value>professionTimes[1].value)?professionTimes[0]:undefined;
  return <View style={s.stack}>
   <Panel accentColor={C.selectionLine}>
    <View style={s.detailRow}><UiIcon name="calendar" size={30}/><View style={s.flex}>
@@ -78,13 +69,6 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
    </View>
   </Panel>
   {metrics.some(metric=>metric.coverage==='partial')?<Text style={[s.copy,{color:C.muted}]}>{t('partial')}</Text>:null}
-  {favourite?<Panel accentColor={C.selectionLine}>
-   <View style={s.detailRow}><UiIcon name="skills" size={30}/><View style={s.flex}>
-    <Text style={[s.eyebrow,{color:C.accent}]}>{t('favouriteProfession')}</Text>
-    <Text style={[s.large,{color:C.text}]}>{t(favourite.key)}</Text>
-    <Text style={[s.copy,{color:C.muted}]}>{metricValue(favourite,language)} · {t('tracked')} {date(favourite.trackedSinceMs,language)}</Text>
-   </View></View>
-  </Panel>:null}
   {chronicleGroups.map(group=>{
    const rows=group.keys.flatMap(key=>metrics.filter(metric=>metric.key===key));
    if(!rows.length)return null;
@@ -93,7 +77,7 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
     <View style={[s.metricGrid,!compact&&s.grid]}>{rows.map(metric=><View key={metric.key} style={[s.metricCard,!compact&&s.half,{backgroundColor:C.panel2,borderColor:C.line}]}>
       <Text style={[s.metricValue,{color:C.accent}]}>{metricValue(metric,language)}</Text>
       <Text style={[s.title,{color:C.text}]}>{t(metric.key)}</Text>
-      {metric.coverage==='partial'?<Text style={[s.meta,{color:C.muted}]}>{t(isChroniclePointMetric(metric.key)?'observed':'tracked')} {date(metric.trackedSinceMs,language)}</Text>:null}
+      {metric.coverage==='partial'?<Text style={[s.meta,{color:C.muted}]}>{t('tracked')} {date(metric.trackedSinceMs,language)}</Text>:null}
     </View>)}</View>
    </Panel>;
   })}

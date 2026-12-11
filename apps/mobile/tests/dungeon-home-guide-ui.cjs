@@ -13,14 +13,16 @@ const app=read('App.tsx');
 const boon=fs.readFileSync(path.join(mobile,'../../backend/src/server/coop/room-boon-choices.ts'),'utf8');
 const merchant=read('src/components/coop/DungeonMerchantPanel.tsx');
 
-test('Dungeon Finder shows a manual, persistent Guild-style ? guide without blocking browsing',()=>{
+test('Dungeon Finder shows a persistent first-visit guide with manual replay',()=>{
  assert.match(browser,/<SectionGuide scope=\{guideScope\} area="dungeon" section="home" placement="header"/);
  assert.match(browser,/stepThrough\/>/);
  assert.match(browser,/onPress=\{onShop\}/);
  assert.match(browser,/onPress=\{onBack\}/);
  assert.match(browser,/accessibilityLabel=\{st\("World Chat"\)\}/);
  assert.match(screen,/guideScope=\{characterId\?\?''\}/);
- assert.ok(section.includes('const visible=open?.identity===identity&&open?.section===section'), 'Header modal only opens on explicit help tap');
+ assert.ok(section.includes('autoOpenFirstVisit=false'), 'First-visit opening is opt-in');
+ assert.ok(section.includes('const visible=(autoOpenFirstVisit&&!seen)||open?.identity===identity&&open?.section===section'), 'Guide opens once or on explicit help tap');
+ assert.ok(browser.includes('autoOpenFirstVisit={!activeRun&&!loading&&!error}'), 'Do not interrupt an active run or loading/error state');
  assert.ok(section.includes('store.complete(scope,area,section)'), 'Acknowledgement must persist');
  assert.ok(section.includes('!seen?<View accessible={false}'), 'Unseen topics show a subtle dot');
  assert.ok(!browser.includes('onPress={()=>setShowHelp(true)}'), 'No second conflicting help modal');
@@ -43,10 +45,11 @@ test('Event content leads the screen while real matchmaking, tiers and shops sta
  assert.match(browser,/onPress=\{onQuickMatch\}/);
  assert.match(browser,/mode==='live'&&liveTools/);
  assert.ok(!browser.includes('echoTools'),'Echo sharing controls were retired in favour of automatic friend/guild recruiting');
- assert.match(browser,/disabled=\{locked\} onPress=\{\(\)=>onTier\(value\)\}/);
- assert.match(browser,/coopTierEligibility\(dungeon,value,currentLevel,Number\.POSITIVE_INFINITY\)/);
+ assert.match(browser,/disabled=\{locked\|\|mode==='live'\} onPress=\{\(\)=>onTier\(value\)\}/);
+ assert.match(browser,/coopTierEligibility\(dungeon,value,currentLevel,mode==='live'\?currentPower:Number\.POSITIVE_INFINITY\)/);
  assert.match(browser,/mode==='live'\?currentPower:Number\.POSITIVE_INFINITY/);
- assert.match(screen,/currentLevel=\{state.character\?\.level\?\?0\} currentPower=\{combatPowerRating\(state\)\.total\}/);
+ assert.match(screen,/currentLevel=\{state.character\?\.level\?\?0\} currentPower=\{dungeonCombatPower\}/);
+ assert.match(screen,/Number\.isFinite\(entry\.characterCombatPower\)\?entry\.characterCombatPower:combatPowerRating\(state\)\.total/);
  assert.match(screen,/onShop=\{\(\)=>setShowShop\(true\)\}/);
  const activityBar=app.match(/showActivityBar=\{([^}]+)\}/)?.[1];
  assert.ok(activityBar,'top bar has a visibility predicate');

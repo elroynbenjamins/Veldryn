@@ -23,6 +23,7 @@ import {ZoneSceneArtwork} from './ZoneSceneArtwork';
 import {WORLD_ZONES} from '../content/world-map';
 import {WORLD_CHAPTER_GROUPS} from '../content/world-chapters';
 import {currentRegionId} from '../core/combat-region';
+import {starterStoryZoneSuggestion,scoutingStoryRecovery} from '../core/exploration-scouting-tutorial-review';
 
 // Never discard an uncertain nonce without an authoritative response.
 const queue=createScoutActionQueue(AsyncStorage,scoutingClient,randomUUID);
@@ -44,9 +45,10 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const columnCount=singleColumn?1:2;
  const [loadAttempt,setLoadAttempt]=useState(0);
  const [ready,setReady]=useState(false),[pending,setPending]=useState<PendingScoutAction>(),[busy,setBusy]=useState(false),[error,setError]=useState(false);
- const [tab,setTab]=useState<'Explore'|'Assignments'>(()=>snapshot.assignments.some(a=>a.status==='active'||a.status==='completed')?'Assignments':'Explore');
+ const storyRecovery=scoutingStoryRecovery({accountId:scope.accountId,characterId:scope.characterId,host:state,snapshot:snapshotFresh?snapshot:undefined,nowMs});
+ const [tab,setTab]=useState<'Explore'|'Assignments'>(()=>storyRecovery.status==='choose_route'?'Explore':snapshot.assignments.some(a=>a.status==='active'||a.status==='completed')?'Assignments':'Explore');
  const [page,setPage]=useState<'zones'|'detail'|'journal'>('zones');
- const [chapterId,setChapterId]=useState(()=>WORLD_CHAPTER_GROUPS.find(g=>g.regionIds.includes(currentRegionId(state))&&SCOUT_ROUTES.some(r=>r.released&&g.regionIds.includes(r.zoneId)))?.id??'ASTERFALL_HEARTLANDS');
+ const [chapterId,setChapterId]=useState(()=>storyRecovery.status==='choose_route'?'ASTERFALL_HEARTLANDS':WORLD_CHAPTER_GROUPS.find(g=>g.regionIds.includes(currentRegionId(state))&&SCOUT_ROUTES.some(r=>r.released&&g.regionIds.includes(r.zoneId)))?.id??'ASTERFALL_HEARTLANDS');
  const [selected,setSelected]=useState<string>(),[team,setTeam]=useState<string[]>([]),[minutes,setMinutes]=useState<ScoutingTrainingMinutes>(5);
  const [showTeam,setShowTeam]=useState(false),[showDuration,setShowDuration]=useState(false),[showMode,setShowMode]=useState(false),[trainingKind,setTrainingKind]=useState<'route'|'practice'|'survey'|'mission'>('route');
  const active=useRef(false),flight=useRef(false),deadlineChecked=useRef(new Set<string>());
@@ -86,6 +88,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  };
  const scout:ScoutState={accountId:scope.accountId,characterId:scope.characterId,explorationLevel:snapshot.account.level,explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.retainedPrerequisiteRouteIds};
  const routes=SCOUT_ROUTES.filter(r=>r.released);
+ const storySuggestion=storyRecovery.status==='choose_route'?starterStoryZoneSuggestion(scout,state):undefined;
  const mappedCount=routes.filter(r=>snapshot.account.creditedDiscoveryIds.includes(r.legacyId)).length;
  const route=routes.find(r=>r.id===selected);
  const here=currentRegionId(state);
@@ -105,7 +108,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
   const status=locked?(scout.explorationLevel<r.requiredExplorationLevel?nav('level')+' '+r.requiredExplorationLevel:nav('prerequisite')+(prerequisite?' · '+prerequisite.name:'')):mapped?copy.mapped:nav('available');
   return {mapped,locked,status};
  };
- const openRoute=(id:string)=>{setSelected(id);setPage('detail');setTrainingKind('route');setShowTeam(false);setShowMode(false);setShowDuration(false);};
+ const openRoute=(id:string)=>{setSelected(id);setPage('detail');setTrainingKind(storySuggestion?.routeId===id?storySuggestion.kind:'route');setShowTeam(false);setShowMode(false);setShowDuration(false);};
  const zoneName=(id:string)=>WORLD_ZONES.find(z=>z.id===id)?.name??id;
  const routeFor=(id?:string|null)=>id?routes.find(r=>r.id===id||r.legacyId===id):undefined;
  const collectionZones=[...new Set(routes.map(r=>r.zoneId))];
@@ -176,12 +179,13 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
    {snapshot.landmarks?.map(m=><View key={m.id} style={[s.report,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.good}]}>{m.name}</Text><Text style={{color:C.muted}}>{m.description}</Text></View>)}
   </View>:null}
   {visibleTab==='Explore'&&page==='zones'?<View style={s.root}>
+   {storySuggestion?<Pressable accessibilityRole="button" disabled={busy} onPress={()=>{const target=routes.find(r=>r.id===storySuggestion.routeId);const group=WORLD_CHAPTER_GROUPS.find(g=>target&&g.regionIds.includes(target.zoneId));if(group)setChapterId(group.id);openRoute(storySuggestion.routeId);}} style={[s.selector,{borderWidth:1,borderRadius:8,borderColor:C.selectionLine,backgroundColor:C.panel}]}><LineworkIcon name="quests" size={22} tint={C.accent}/><View style={s.selectorText}><Text style={[s.heading,{color:C.accent}]}>{nav('storyNext')}</Text><Text style={[s.body,{color:C.text}]}>{routes.find(r=>r.id===storySuggestion.routeId)?.name} · {storySuggestion.kind==='practice'?copy.practice:copy.dispatch}</Text></View><LineworkIcon name="next" size={18} tint={C.info}/></Pressable>:null}
    <View style={s.chapterRow}>
     <View style={s.selectorText}><Text accessibilityRole="header" style={[s.routeTitle,{color:C.text}]}>{chapter?.name}</Text><Text style={[s.body,{color:C.muted}]}>{chapterRoutes.filter(r=>snapshot.account.creditedDiscoveryIds.includes(r.legacyId)).length}/{chapterRoutes.length} · {copy.mapped}</Text></View>
     {[-1,1].map(delta=>{const next=chapters[chapterIndex+delta];return <Pressable key={delta} accessibilityRole="button" accessibilityLabel={next?.name??(delta<0?'‹':'›')} accessibilityState={{disabled:!next||busy}} disabled={!next||busy} onPress={()=>{if(next)setChapterId(next.id);}} style={[s.chapterArrow,{borderColor:C.line},(!next||busy)&&s.disabled]}><Text style={{fontSize:23,color:C.info}}>{delta<0?'‹':'›'}</Text></Pressable>})}
    </View>
    {Array.from({length:Math.ceil(chapterRoutes.length/columnCount)},(_,i)=>chapterRoutes.slice(i*columnCount,i*columnCount+columnCount)).map((row,i)=><View key={row[0]?.id??i} style={s.gridRow}>
-    {row.map(r=>{const status=routeState(r),z=WORLD_ZONES.find(z=>z.id===r.zoneId);return <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={zoneName(r.zoneId)+' · '+status.status} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>openRoute(r.id)} style={[s.zoneCard,{backgroundColor:C.panel,borderColor:r.zoneId===here?C.selectionLine:C.line},busy&&s.disabled]}>
+    {row.map(r=>{const status=routeState(r),z=WORLD_ZONES.find(z=>z.id===r.zoneId);return <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={zoneName(r.zoneId)+' · '+status.status} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>openRoute(r.id)} style={[s.zoneCard,{backgroundColor:C.panel,borderColor:r.id===storySuggestion?.routeId||r.zoneId===here?C.selectionLine:C.line},busy&&s.disabled]}>
       <View style={[s.zoneArt,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={r.zoneId} muted={status.locked}/>{status.locked||status.mapped?<View accessible={false} style={s.zoneMark}>{status.locked?<LineworkIcon name="unlocks" size={17} tint="#e3e7e8"/>:<Text style={{fontSize:17,fontWeight:'800',color:'#b8e4ba'}}>✓</Text>}</View>:null}</View>
       <View style={s.zoneInfo}><Text style={[s.zoneTitle,{color:C.text}]}>{zoneName(r.zoneId)}</Text>{z?.subtitle?<Text style={[s.body,{color:C.muted}]} numberOfLines={2}>{z.subtitle}</Text>:null}<Text style={[s.zoneStatus,{color:status.locked?C.muted:status.mapped?C.good:C.info}]}>{status.locked&&scout.explorationLevel>=r.requiredExplorationLevel?nav('prerequisite'):status.status}</Text>{r.zoneId===here?<Text style={[s.zoneStatus,{color:C.accent}]}>{nav('current')}</Text>:null}</View>
     </Pressable>})}
@@ -216,6 +220,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
     {showDuration?SCOUT_TRAINING_MINUTES.map(m=><Pressable key={m} accessibilityRole="radio" accessibilityState={{checked:minutes===m,disabled:busy}} disabled={busy} onPress={()=>{setMinutes(m);setShowDuration(false)}} style={[s.choiceRow,{borderTopColor:C.line}]}><Text style={{flex:1,color:C.text}}>{durationLabel(m)}</Text><Text style={{color:minutes===m?C.good:C.muted}}>{minutes===m?'✓':'○'}</Text></Pressable>):null}</>:null}
    </View>
    {modes.length>0?<Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={()=>{if(mode==='route')void run({kind:'dispatch',command:{kind:'route',routeId:route.id,companionIds:selectedTeam}});else if(mode==='practice'||mode==='survey')void run({kind:'dispatch',command:{kind:mode,routeId:route.id,companionIds:selectedTeam,trainingMinutes:minutes}})}} style={[s.primary,{backgroundColor:C.selection,borderColor:C.selectionLine,borderWidth:1},disabled&&s.disabled]}><Text style={{color:C.text,fontWeight:'800'}}>{modeLabel(mode)}</Text></Pressable>:null}
+   <Text style={[s.body,{color:C.muted,textAlign:'center'}]}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text>
    </View>:null}
   </View>:null}
   {error?<Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning}]}>{copy.failed}</Text>:null}

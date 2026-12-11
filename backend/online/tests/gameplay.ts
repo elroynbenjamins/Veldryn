@@ -4,7 +4,7 @@ import * as canonicalResourcePolicy from '../../src/server/combat/v2/class-resou
 import {gameplayHandler,GameplayError,type GameplayServices} from '../gameplay';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
-import {compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
+import {readGameplayTreeV2,compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
@@ -397,8 +397,34 @@ function verifiedGameplaySkillSelection(){
  assert.ok(compileGameplayCompactSkillsV2('HEXWEAVER',1,nullScript).direct.some(a=>a.interrupt&&a.interruptOnly),'authored Null Script retains its casting condition');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
+async function levelledSkillReadback(){
+ const accountId='levelled-owner';
+ const base=createCharacter(newGame(0),'WAYFINDER','Levelled Skills');
+ const state={...base,account:{...base.account,longTermAccountScopeId:accountId},character:{...base.character!,level:10,xp:characterTotalXpAtLevel(10)}};
+ const c=state.character;
+ const saved={specializationId:null,capstoneId:null,activeSkills:[
+  {skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'},
+  {skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}
+ ],talentRanks:{},signaturePassiveIds:[]};
+ const rpc=async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+  assert.equal(name,'read_gameplay_tree_server_v2');
+  assert.equal(args.p_character_id,c.id);
+  return {accountId,characterId:c.id,gameRevision:7,buildRevision:1,classId:c.classId,characterLevel:10,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:[],skills:saved} as T;
+ };
+ const projection=await readGameplayTreeV2(rpc,accountId,state,7,true);
+ assert.equal(projection?.skills?.activeSkills.length,3);
+ assert.deepEqual(projection?.skills?.activeSkills.slice(0,2),saved.activeSkills);
+ assert.equal(projection?.skills?.specializationId,'v2:spec:wayfinder:deadeye');
+ assert.equal(projection?.skills?.activeSkills[2]?.skillId,'v2:skill:wayfinder:hunter_mark');
+ assert.equal(saved.activeSkills.length,2);
+ const profile=compileGameplayCompactSkillsV2(c.classId,c.level,projection!.skills);
+ assert.equal(profile.selectedIds.length,3,'all three selected skills reach canonical compiler');
+ assert.equal(new Set(profile.selectedIds).size,3);
+ console.log('PASS: authenticated levelled skill readback and three selected skills reach combat compiler');
+}
 async function main(){
  verifiedGameplaySkillSelection();
+ await levelledSkillReadback();
  await telemetryDoesNotDelayResponse();
  await frostfallGoldExchangeAuthority();
  await latencyReadOverlap();

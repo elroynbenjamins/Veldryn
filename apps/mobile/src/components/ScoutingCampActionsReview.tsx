@@ -9,7 +9,10 @@ import {SCOUT_ROUTES} from '../core/exploration-scouting-review';
 import {scoutingProvisionQuote} from '../core/exploration-scouting-economy-review';
 import {companionExpeditionStaminaCost,COMPANION_STAMINA_HP_PER_POINT} from '../core/companion-provisions';
 import {ITEMS} from '../content/items';
-import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
+import {companionOwned} from '../core/companion-runtime';
+import {companionTeamPower} from '../../../../backend/src/server/companions/team';
+import {predictedCompanionMissionGrade} from '../../../../backend/src/server/companions/assignments';
+import {companionMission,companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {SCOUT_MISSION_COPY} from '../i18n/scouting-missions-review';
@@ -46,6 +49,10 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const quote=mission?scoutingProvisionQuote({costs:{gold:mission.costs.gold,materials:mission.costs.materials??{}},healingHpRequired:required},wallet,food):undefined;
  const supplied=food.reduce((n,r)=>n+(foodStock.find(i=>i.id===r.itemId)?.heal??0)*r.quantity,0);
  const validTeam=team.every(id=>available.includes(id));
+ const owned=companionOwned(state);
+ const teamPower=validTeam&&team.length&&team.every(id=>!!owned[id])?companionTeamPower(team,owned):0;
+ const regular=mission&&!mission.special?companionMission(mission.missionId):undefined;
+ const grade=regular&&teamPower?predictedCompanionMissionGrade(regular.id,team,owned):undefined;
  const canSend=!!mission&&!!quote?.ok&&quantitiesValid&&team.length>0&&validTeam&&snapshot.camp.active<snapshot.camp.capacity&&(!effectiveXp||!trainingBusy)&&!busy;
  const btn=(label:string,action:()=>void,selected=false,disabled=busy,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected,disabled}} onPress={action} disabled={disabled} style={[s.button,{borderColor:selected?C.selectionLine:C.secondaryButtonBorder,backgroundColor:selected?C.selection:C.secondaryButton,opacity:disabled?.5:1}]}><Text style={{color:selected?C.text:C.secondaryButtonText,fontWeight:'700',textAlign:'center'}}>{label}</Text></Pressable>;
  if(!mission)return <Text style={{color:C.muted}}>{copy.none}</Text>;
@@ -72,6 +79,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   <Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Choose companions')} · {team.length}/3</Text>
   <View style={s.row}>{available.map(id=>btn(companionServerDefinition(id)?.name??id,()=>setTeam(old=>old.includes(id)?old.filter(x=>x!==id):old.length<3?[...old,id]:old),team.includes(id),busy||team.length===3&&!team.includes(id),id))}{team.length?btn(actionCopy.clearTeam,()=>setTeam([]),false,busy,'clear-team'):null}</View>
   {!available.length?<Text style={{color:C.muted,fontSize:12}}>{actionCopy.noCampCompanions}</Text>:null}
+  {teamPower>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>{teamPower.toLocaleString(language)} CP{regular?' / '+regular.recommendedPower.toLocaleString(language)+' CP · '+grade:''}</Text>:null}
   {!validTeam?<Text accessibilityLiveRegion="polite" style={{color:C.warning,fontSize:12}}>{actionCopy.unavailable} {actionCopy.clearTeam}</Text>:null}
   {!mission.special&&effectiveXp?<Text style={{color:C.accent,fontWeight:'700'}}>+{scoutingRepeatXp(mission.routeId,mission.durationMs/60000,'camp').toLocaleString(language)} XP</Text>:null}
   {mission.special?<View style={[s.costCard,{backgroundColor:C.panel2,borderColor:C.line}]}><Text style={{color:C.accent,fontWeight:'700'}}>+{mission.bonusExplorationXp.toLocaleString(language)} XP</Text>{mission.rewardMaterials.map(r=><Text key={r.itemId} style={{color:C.text}}>{ITEMS.find(i=>i.id===r.itemId)?.name??r.itemId} ×{r.quantity}</Text>)}</View>:<View style={s.row}>{btn(copy.xp,()=>setEarnXp(true),effectiveXp,busy||trainingBusy)}{btn(copy.noXp,()=>setEarnXp(false),!effectiveXp,busy)}</View>}

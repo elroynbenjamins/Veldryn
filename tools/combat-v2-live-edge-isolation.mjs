@@ -39,6 +39,7 @@ const ONLINE_COMPILER_SHIMS=new Map([
  ['../src/server/combat/v2/build-contract','legacy-blocked-skill-validation'],
  ['../src/server/combat/v2/skill-catalog','legacy-blocked-skill-catalog'],
  ['../src/server/combat/v2/skill-effects','legacy-blocked-skill-compiler'],
+ ['../src/server/combat/v2/skill-build-compiler','legacy-blocked-skill-compiler'],
 ]);
 const ONLINE_COMPILER_NEUTRAL=new Map([
  ['legacy-blocked-skill-validation',`export function validateBuildV2(){ ${DISABLED} } export function completeUnlockedSkillSlotsV2(){ ${DISABLED} }`],
@@ -143,7 +144,7 @@ export function enemyV2AllowedShieldAmount(){ ${DISABLED} }
 };
 
 /** Used solely in production Edge esbuild, NEVER in the private V2 test engine. */
-export function liveEdgeCombatV2IsolationPlugin(){
+export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false}={}){
  return {
   name:'live-edge-combat-v2-isolation',
   setup(build){
@@ -153,6 +154,9 @@ export function liveEdgeCombatV2IsolationPlugin(){
     const onlineRegional=importer.endsWith('/backend/online/regional-combat.ts');
     const onlineCoop=importer.endsWith('/backend/online/coop-loadout.ts');
     const compilerShim=ONLINE_COMPILER_SHIMS.get(args.path);
+    // Explicit review-only gameplay build: allow just the pure compiler, its
+    // catalogue and validation. Regional full-engine/co-op imports stay blocked.
+    if(compactSkillCompiler&&onlineTree&&['../src/server/combat/v2/build-contract','../src/server/combat/v2/skill-catalog','../src/server/combat/v2/skill-build-compiler'].includes(args.path))return;
     if(compilerShim&&(onlineTree||(onlineRegional||onlineCoop)&&compilerShim==='legacy-blocked-skill-compiler'))
       return {path:compilerShim,namespace:'live-edge-v2-disabled'};
     if(!importer.endsWith(ENGINE_SUFFIX))return;
@@ -174,10 +178,19 @@ export function liveEdgeCombatV2IsolationPlugin(){
 }
 
 /** Fail the build if any newly reachable private V2 source sneaks into Edge. */
-export function assertLegacyEdgeIsolation(result,outputName){
+const COMPACT_COMPILER_INPUTS=new Set(['build-contract.ts','skill-catalog.ts','skill-build-compiler.ts','choice-elemental-variants.ts','extra-active-skills.ts','passive-ability-rules.ts','specialization-styles.ts','class-resource-policy-v2.ts','reactive-passive-catalog.ts']);
+function approvedCompactCompilerInput(input){
+ const clean=input.replaceAll(String.fromCharCode(92),'/');
+ const prefix='src/server/combat/v2/';
+ const offset=clean.lastIndexOf(prefix);
+ return offset>=0&&COMPACT_COMPILER_INPUTS.has(clean.slice(offset+prefix.length));
+}
+export function assertLegacyEdgeIsolation(result,outputName,{compactSkillCompiler=false}={}){
  if(!result?.metafile||!Array.isArray(result.outputFiles)||!result.outputFiles.length)
   throw Error('combat_v2_edge_isolation_missing_metafile:'+outputName);
- const imported=Object.keys(result.metafile.inputs).filter(input=>experimentalSource(input));
+ if(compactSkillCompiler&&outputName!=='gameplay')throw Error('compact_skill_candidate_gameplay_only');
+ const inputs=Object.keys(result.metafile.inputs);
+ const imported=inputs.filter(input=>experimentalSource(input)&&!(compactSkillCompiler&&approvedCompactCompilerInput(input)));
  if(imported.length)
   throw Error('combat_v2_edge_private_runtime_in_bundle:'+outputName+':'+imported.join(','));
  const js=result.outputFiles.filter(item=>item.path.endsWith('.js')||item.path.endsWith('.ts'))
@@ -201,6 +214,7 @@ export function assertLegacyEdgeIsolation(result,outputName){
   'issuePersistedPartyEnemyV2EngineAuthority','preparePartyEnemyKitsV2',
   'projectPartySynchronizationLobbyV2','previewPartySynchronizationCandidateV2',
  ]){
+  if(compactSkillCompiler&&['applyChoiceElementalVariantV2','choice_elemental_variant_identity'].includes(forbidden))continue;
   if(js.includes(forbidden))
    throw Error('combat_v2_edge_private_token_in_bundle:'+outputName+':'+forbidden);
  }

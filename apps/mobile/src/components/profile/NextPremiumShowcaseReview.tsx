@@ -1,4 +1,4 @@
-import {doubleProfileKeyframeSprites} from '../../core/profile-effect-density';
+import {constantProfileChannel,doubleProfileKeyframeSprites} from '../../core/profile-effect-density';
 import {LuxeCombatPower} from './LuxeCombatPower';
 import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
 import {LUXE_CENTERED_IDENTITY} from '../../core/luxe-showcase-identity-layout';
@@ -31,12 +31,14 @@ const FxNode=memo(function FxNode({clock,track,phase,source,ratio,spread=1,tint}
  const size=track.radius*Math.SQRT2*ratio*spread;
  const style=useMemo(()=>{
   const values=track.frames;
-  return {opacity:clock.interpolate({inputRange:phase,outputRange:values.map(f=>f.opacity),extrapolate:'clamp'}),
+  const sample=(outputRange:number[])=>constantProfileChannel(outputRange)??clock.interpolate({inputRange:phase,outputRange,extrapolate:'clamp'});
+  const rotations=values.map(f=>(f.rotate??0)+'deg');
+  return {opacity:sample(values.map(f=>f.opacity)),
    transform:[
-    {translateX:clock.interpolate({inputRange:phase,outputRange:values.map(f=>f.x*ratio-size/2),extrapolate:'clamp'})},
-    {translateY:clock.interpolate({inputRange:phase,outputRange:values.map(f=>f.y*ratio-size/2),extrapolate:'clamp'})},
-    {scale:clock.interpolate({inputRange:phase,outputRange:values.map(f=>f.scale),extrapolate:'clamp'})},
-    {rotate:clock.interpolate({inputRange:phase,outputRange:values.map(f=>(f.rotate??0)+'deg'),extrapolate:'clamp'})},
+    {translateX:sample(values.map(f=>f.x*ratio-size/2))},
+    {translateY:sample(values.map(f=>f.y*ratio-size/2))},
+    {scale:sample(values.map(f=>f.scale))},
+    {rotate:constantProfileChannel(rotations)??clock.interpolate({inputRange:phase,outputRange:rotations,extrapolate:'clamp'})},
    ]};
  },[clock,track,phase,ratio,size]);
  return <Animated.Image accessible={false} source={source} resizeMode="contain" fadeDuration={0} style={[s.fx,{width:size,height:size},tint?{tintColor:tint}:null,style]}/>;

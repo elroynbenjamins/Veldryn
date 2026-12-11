@@ -200,7 +200,18 @@ ok(emptyDirect.strikes.every(x=>!x.activeAbility),'empty active slots do not man
 ok(directPlan.cycleSeconds<emptyDirect.cycleSeconds,'selected direct damage changes real encounter cadence');
 const boostedDirect=regionalHuntPlan({...huntOptions,treeDamage:projectConfirmedTreeEffectsV2({natureDamageBps:1500}).elementalDamage});
 ok(boostedDirect.cycleSeconds<=directPlan.cycleSeconds,'matching selected damage type affects actual kill plan');
-console.log('PASS compact selected direct strikes, cooldown and deterministic replay');
+// Cast time is real encounter time, not just extra cooldown. Damage and
+// modifiers cannot land until completion, and enemy swings continue meanwhile.
+const castProfile:CompactSkillProfileV2={...directProfile,direct:[{...directProfile.direct[0],castTimeMs:2000}]};
+const castPlan=regionalHuntPlan({...huntOptions,compactSkills:castProfile});
+const castHits=castPlan.strikes.filter(x=>x.activeAbility?.id==='TEST_SHOT');
+ok(castHits.length>1,'cast-time ability executes more than once');
+equal(castHits[0].atSeconds,directCasts[0].atSeconds+2,'first ability damage waits full authored cast time');
+ok(castPlan.strikes.some(x=>x.actor==='enemy'&&x.atSeconds<castHits[0].atSeconds&&x.atSeconds>directCasts[0].atSeconds),'enemy can attack during cast');
+for(let i=1;i<castHits.length;i++)ok(castHits[i].atSeconds-castHits[i-1].atSeconds>=8-1e-6,'cooldown then cast time separate consecutive completions');
+equal(castPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),1000,'cast-time damage preserves exact HP accounting');
+equal(regionalHuntPlan({...huntOptions,compactSkills:JSON.parse(JSON.stringify(castProfile))}),castPlan,'cast-time profile replay is deterministic');
+console.log('PASS compact selected direct strikes, authored hunt cast times, cooldown and deterministic replay');
 
 const supportProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'WAYFINDER',selectedIds:['TEST_SHIELD_HEAL'],direct:[],support:[{id:'TEST_SHIELD_HEAL',name:'Selected Guard',cooldownMs:6000,priority:10,condition:'below50',effects:[{kind:'shield',coeff:2},{kind:'heal',coeff:1}]}],unresolved:[]};
 const supportInput={atMs:1000,hp:80,maxHp:200,incoming:30,baseHealing:0,healingBase:10,healingMultiplier:1,shieldBase:8,shieldMultiplier:1};

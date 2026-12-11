@@ -9,7 +9,7 @@ import {projectConfirmedTreeEffectsV2,type ConfirmedTreeEffectsV2} from '../../a
 import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
 import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from '../src/server/combat/skill-selection-contract';
 import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
-import {validateBuildV2} from '../src/server/combat/v2/build-contract';
+import {completeUnlockedSkillSlotsV2,validateBuildV2} from '../src/server/combat/v2/build-contract';
 import {CLASS_NAMES_V2,serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
 import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
@@ -107,7 +107,12 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
   // Do not silently rebase one side of the validated selection.
   if(!Object.hasOwn(row,'skills')||!Number.isSafeInteger(row.characterLevel)||row.characterLevel!==c.level)return fail('skill_read_scope');
   if(!Number.isSafeInteger(c.xp)||c.xp<0||characterLevelFromXp(c.xp)!==c.level)return fail('skill_character_level_mismatch');
-  if(row.skills!==null)skills=compileGameplaySkillSelectionV2(c.classId,c.level,row.skills);
+  if(row.skills!==null){
+   const saved=parseLoadoutSkillsV2(row.skills);
+   if(!saved)return fail('skill_selection');
+   const completed=completeUnlockedSkillSlotsV2(saved,{classId:c.classId,level:c.level,ownedInstanceIds:new Set()},serverBuildCatalogV2({},{}));
+   skills=compileGameplaySkillSelectionV2(c.classId,c.level,completed);
+  }
  }
  return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes),...(skills?{skills}: {})};
 }

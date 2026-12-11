@@ -26,11 +26,11 @@ import {currentRegionId} from '../core/combat-region';
 
 // Never discard an uncertain nonce without an authoritative response.
 const queue=createScoutActionQueue(AsyncStorage,scoutingClient,randomUUID);
-type Props={state:GameState;scope:ScoutActionScope;snapshot:ScoutingSnapshotProjection;nowMs:number;onRefresh:()=>void;recruitmentRequired?:boolean;onCommand?:(command:GameCommand)=>Promise<void>};
+type Props={state:GameState;scope:ScoutActionScope;snapshot:ScoutingSnapshotProjection;snapshotFresh?:boolean;nowMs:number;onRefresh:()=>void;onReportsRefresh?:()=>void;onSnapshot?:(snapshot:ScoutingSnapshotProjection)=>void;recruitmentRequired?:boolean;onCommand?:(command:GameCommand)=>Promise<void>};
 export function ScoutingActionsReview(props:Props){
  return <ScopedActions key={JSON.stringify([props.scope.accountId,props.scope.characterId])} {...props}/>;
 }
-function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitmentRequired=false}:Props){
+function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,onReportsRefresh,onSnapshot,onCommand,recruitmentRequired=false}:Props){
  const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_ACTION_COPY[language],missionCopy=SCOUT_MISSION_COPY[language],s=useMemo(()=>StyleSheet.create({
  root:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},body:{fontSize:12,lineHeight:17},report:{borderWidth:1,borderRadius:10,padding:10,gap:6},disabled:{opacity:.5},
  tabRow:{flexDirection:'row',borderBottomWidth:1},tabButton:{flex:1,minWidth:0,minHeight:44,borderBottomWidth:2,paddingHorizontal:4,paddingVertical:8,alignItems:'center',justifyContent:'center'},
@@ -49,7 +49,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  const [chapterId,setChapterId]=useState(()=>WORLD_CHAPTER_GROUPS.find(g=>g.regionIds.includes(currentRegionId(state))&&SCOUT_ROUTES.some(r=>r.released&&g.regionIds.includes(r.zoneId)))?.id??'ASTERFALL_HEARTLANDS');
  const [selected,setSelected]=useState<string>(),[team,setTeam]=useState<string[]>([]),[minutes,setMinutes]=useState<ScoutingTrainingMinutes>(5);
  const [showTeam,setShowTeam]=useState(false),[showDuration,setShowDuration]=useState(false),[showMode,setShowMode]=useState(false),[trainingKind,setTrainingKind]=useState<'route'|'practice'|'survey'|'mission'>('route');
- const active=useRef(false),flight=useRef(false);
+ const active=useRef(false),flight=useRef(false),deadlineChecked=useRef(new Set<string>());
  useEffect(()=>{
   active.current=true;
   let current=true;
@@ -61,6 +61,12 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  const running=snapshot.assignments.filter(a=>a.status==='active'||a.status==='completed');
  const reports=[...running].sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed')||Date.parse(a.endsAt)-Date.parse(b.endsAt)||a.assignmentId.localeCompare(b.assignmentId));
  const trainingBusy=running.some(a=>a.kind!=='camp'||a.explorationXp>0);
+ useEffect(()=>{
+  if(!owns||!snapshotFresh||!ready||busy||pending||flight.current||!onReportsRefresh)return;
+  const due=running.filter(a=>a.status==='active'&&Number.isFinite(Date.parse(a.endsAt))&&Date.parse(a.endsAt)<=nowMs&&!deadlineChecked.current.has(a.assignmentId));
+  if(!due.length)return;
+  due.forEach(a=>deadlineChecked.current.add(a.assignmentId));onReportsRefresh();
+ },[owns,snapshotFresh,ready,busy,pending,running,nowMs,onReportsRefresh]);
  const busyIds=new Set(running.flatMap(a=>a.companionIds));
  for(const c of [state.character,...(state.otherCharacters??[]).map(r=>r.character)])if(c?.equippedCombatCompanionId)busyIds.add(c.equippedCombatCompanionId);
  for(const id of state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds??[])busyIds.add(id);
@@ -72,7 +78,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  const selectedTeam=team.length===0&&available.length===1?[available[0]!]:team;
  const equippedHere=state.character?.equippedCombatCompanionId;
  const releaseCompanion=async()=>{
-  if(!onCommand||!equippedHere||flight.current)return;
+  if(!owns||!snapshotFresh||!onCommand||!equippedHere||flight.current)return;
   flight.current=true;setBusy(true);setError(false);
   try{await onCommand({type:'companion_unequip'});if(active.current)onRefresh();}
   catch{if(active.current)setError(true);}
@@ -105,9 +111,9 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  const collectionZones=[...new Set(routes.map(r=>r.zoneId))];
  const baseDuration=(seconds:number)=>seconds<60?seconds+'s':Math.floor(seconds/60)+'m '+seconds%60+'s';
  const run=async(action?:ScoutAction,resolve=false)=>{
-  if(!owns||!ready||flight.current||(recruitmentRequired&&action?.kind==='dispatch'))return;
+  if(!owns||!snapshotFresh||!ready||flight.current||(recruitmentRequired&&action?.kind==='dispatch'))return;
   flight.current=true;setBusy(true);setError(false);
-  try{if(resolve)await queue.resolve(scope);else await queue.run(scope,action);if(active.current){if(action?.kind==='dispatch'){setTab('Assignments');setPage('zones');}onRefresh();}}
+  try{const result=resolve?await queue.resolve(scope):await queue.run(scope,action);if(active.current){if((action??pending?.action)?.kind==='dispatch'&&(!('outcome' in result)||result.outcome==='committed')){setTab('Assignments');setPage('zones');}if(onSnapshot)onSnapshot(result.snapshot);else onRefresh();}}
   catch{if(active.current)setError(true);}
   finally{
    try{const p=await queue.load(scope.accountId);if(active.current)setPending(p);}
@@ -116,7 +122,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
   }
  };
  const button=(label:string,action:()=>void,disabled=false,selected=false,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{disabled,selected}} disabled={disabled} onPress={action} style={[s.button,{borderColor:selected?C.selectionLine:C.secondaryButtonBorder,backgroundColor:selected?C.selection:C.secondaryButton},disabled&&s.disabled]}><Text style={{color:selected?C.text:C.secondaryButtonText,fontWeight:'700',textAlign:'center'}}>{label}</Text></Pressable>;
- if(!owns)return null;
+ if(!owns||!snapshotFresh)return null;
  if(!ready)return <View style={s.root}><Text accessibilityLiveRegion="polite" style={[s.body,{color:error?C.warning:C.muted}]}>{error?copy.storage:copy.loading}</Text>{error?button(copy.retry,()=>setLoadAttempt(n=>n+1),busy):null}</View>;
  if(pending)return <View style={s.root}><Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning}]}>{pending.characterId!==scope.characterId?copy.other:busy?copy.busy:copy.failed}</Text>{pending.characterId===scope.characterId?<>{button(copy.retry,()=>void run(),busy)}<Text style={[s.body,{color:C.muted}]}>{missionCopy.resolveHint}</Text>{button(missionCopy.resolve,()=>void run(undefined,true),busy)}</>:null}</View>;
  if(recruitmentRequired&&!running.length)return null;
@@ -133,7 +139,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh,onCommand,recruitme
  const teamLabel=selectedTeam.map(id=>companionServerDefinition(id)?.name??id).join(' · ')||(available.length?copy.team:copy.none);
  const remaining=(endsAt:string)=>{const end=Date.parse(endsAt);if(!Number.isFinite(end)||!Number.isFinite(nowMs))return '—';const seconds=Math.max(0,Math.ceil((end-nowMs)/1000));return seconds>=3600?Math.floor(seconds/3600)+'h '+Math.floor(seconds%3600/60)+'m':Math.floor(seconds/60)+'m '+seconds%60+'s';};
  return <View style={s.root} onLayout={e=>{const width=e.nativeEvent.layout.width;setContentWidth(old=>Math.abs(old-width)>1?width:old);}}>
-  <View accessibilityRole="tablist" style={[s.tabRow,{borderBottomColor:C.line}]}>{(['Explore','Assignments'] as const).filter(t=>!recruitmentRequired||t==='Assignments').map(t=><Pressable key={t} accessibilityRole="tab" accessibilityState={{selected:t===visibleTab,disabled:busy}} disabled={busy} onPress={()=>{setTab(t);if(t==='Explore')setPage('zones');}} style={[s.tabButton,{borderBottomColor:t===visibleTab?C.info:C.line},busy&&s.disabled]}><View style={s.tabLabel}>{!singleColumn&&fontScale<1.3?<LineworkIcon name={t==='Explore'?'expedition':'journal'} size={18} tint={t===visibleTab?C.info:C.muted}/>:null}<Text style={{fontSize:13,flexShrink:1,textAlign:'center',fontWeight:t===visibleTab?'800':'600',color:t===visibleTab?C.info:C.muted}}>{nav(t==='Explore'?'explore':'assignments')+(t==='Assignments'&&running.length?' ('+running.length+')':'')}</Text></View></Pressable>)}</View>
+  <View accessibilityRole="tablist" style={[s.tabRow,{borderBottomColor:C.line}]}>{(['Explore','Assignments'] as const).filter(t=>!recruitmentRequired||t==='Assignments').map(t=><Pressable key={t} accessibilityRole="tab" accessibilityState={{selected:t===visibleTab,disabled:busy}} disabled={busy} onPress={()=>{if(t==='Explore'&&tab==='Explore')setPage('zones');setTab(t);}} style={[s.tabButton,{borderBottomColor:t===visibleTab?C.info:C.line},busy&&s.disabled]}><View style={s.tabLabel}>{!singleColumn&&fontScale<1.3?<LineworkIcon name={t==='Explore'?'expedition':'journal'} size={18} tint={t===visibleTab?C.info:C.muted}/>:null}<Text style={{fontSize:13,flexShrink:1,textAlign:'center',fontWeight:t===visibleTab?'800':'600',color:t===visibleTab?C.info:C.muted}}>{nav(t==='Explore'?'explore':'assignments')+(t==='Assignments'&&running.length?' ('+running.length+')':'')}</Text></View></Pressable>)}</View>
   {visibleTab==='Assignments'?<View style={s.root}>
    {!running.length?<><Text style={[s.body,{color:C.muted}]}>{copy.noReports}</Text>{!recruitmentRequired?button(nav('explore'),()=>{setTab('Explore');setPage('zones');},busy):null}</>:null}
    {reports.map(a=>{

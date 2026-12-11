@@ -45,7 +45,7 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
  const collectsHere=step.id==='first_hunt_collect'||step.id==='first_skill_collect';
  const progress=targetLevel?Math.min(targetLevel,Math.max(0,level)):objective?Math.min(objective.target,objective.current+(collectsHere?Math.max(0,Math.floor(waiting)):0)):0;
  const progressTarget=targetLevel??objective?.target;
- const progressLabel=targetLevel?t(prepare?'Ironwood access':'Character level'):t('Objective progress');
+ const progressLabel=targetLevel?t('Character level'):t('Objective progress');
  const primaryLabel=nextRow?nextRow.label:prepare?(prepSkill?preparation[prepSkill].label:'Show Combat'):step.actionLabel;
  const completed=step.id.startsWith('claim_qst');
  const claimsHere=completed&&!!visual?.rows.some(row=>row.reward!==undefined);

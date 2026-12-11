@@ -6,6 +6,7 @@ import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
 import {readGameplayTreeV2,compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {assertCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {totalXpAtLevel,characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
@@ -380,6 +381,13 @@ function verifiedGameplaySkillSelection(){
  assert.ok(profile.direct.some(a=>a.resourceSpend?.spend===1));
  const deadeye=compileGameplayCompactSkillsV2('WAYFINDER',20,{...early,specializationId:'v2:spec:wayfinder:deadeye'});
  assert.ok(Math.abs((deadeye.statBonus?.critChance??0)-.04)<1e-8,'Deadeye actual crit bonus derived from authored compiler');
+ const numerical=compileGameplayCompactSkillsV2('WAYFINDER',20,{...early,specializationId:'v2:spec:wayfinder:deadeye',talentRanks:{'v2:passive:wayfinder:eagle_eye':1}});
+ assert.ok(Math.abs((numerical.statBonus?.accuracy??0)-(deadeye.statBonus?.accuracy??0)-28/1400)<1e-8,'numerical Eagle Eye applied exactly once');
+ assert.deepEqual(numerical.passiveRanks,{},'fully compiled numerical talent requires no encounter proc');
+ assert.equal(assertCompactRuntimeSupportV2(numerical,'hunt'),numerical);
+ const conditional=compileGameplayCompactSkillsV2('WAYFINDER',30,{...early,specializationId:'v2:spec:wayfinder:deadeye',talentRanks:{'v2:passive:wayfinder:quick_nock':1,'v2:passive:wayfinder:relentless_arrows':1}});
+ assert.equal(conditional.passiveRanks?.['v2:passive:wayfinder:relentless_arrows'],1);
+ assert.throws(()=>assertCompactRuntimeSupportV2(conditional,'hunt'),/reactive_or_conditional_passive/);
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);

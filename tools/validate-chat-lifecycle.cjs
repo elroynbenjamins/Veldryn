@@ -434,7 +434,7 @@ function uiMocks(h) {
 function chatViewMocks(h) {
   // The live Forge channel has separate lifecycle coverage; isolate ordinary chat here.
   h.mocks.set(path.join(app,'src/online/useLiveForgeChat'),{useLiveForgeChat:()=>({rows:[],hidden:false,ready:true,toggle(){}}),updateLiveForgeBlock:()=>{}});
-  for (const name of ['Panel','ChatPlayerSheet','UiIcon','ChatMessageRow','ChatLog','ChatMentionSuggestions','GuildTaggedPlayerName']) {
+  for (const name of ['Panel','ChatPlayerSheet','UiIcon','ChatMessageRow','ChatLog','ChatMentionSuggestions','GuildTaggedPlayerName','ForgeChatInspectModal']) {
     h.mocks.set(path.join(app,'src/components',name),{[name]:name});
   }
 }
@@ -1188,7 +1188,38 @@ async function liveForgeChatLifecycle(){
  }finally{if(tree)await act(async()=>tree.unmount());h.restore();}
 }
 
+async function compactForgeInspection(){
+ const h=makeHarness(),cleanUi=uiMocks(h);let tree;
+ try{
+  h.mocks.set(path.join(app,'src/components/GameModalSurface'),{GameModalSurface:'GameModalSurface',GameModalHeader:'GameModalHeader'});
+  h.mocks.set(path.join(app,'src/components/StatIcon'),{StatIcon:'StatIcon'});
+  h.mocks.set(path.join(app,'src/content/items'),{itemDef:()=>({type:'gear'})});
+  h.mocks.set(path.join(app,'src/core/equipment-enhancement'),{gearStatsAtRank:()=>({attack:10,defense:4,hp:0})});
+  const {liveForgeChatRow}=h.load(path.join(app,'src/core/live-forge-chat'));
+  const {ForgeChatInspectModal}=h.load(path.join(app,'src/components/ForgeChatInspectModal'));
+  const row=liveForgeChatRow({feed_id:'forge:qa-compact',account_id:'crafter',subject_id:'QA_GEAR',kind:'forge_epic',display_name:'Crafter',subject_name:'QA Helm',detail:'Q87/100',occurred_at:'2026-12-11T10:00:00Z',forge_inspection:{statMultiplier:1.75,rolls:[{stat:'critRate',basisPoints:125}]}});
+  assert.ok(row);
+  let closed=0;
+  await act(async()=>{tree=create(React.createElement(ForgeChatInspectModal,{row,onClose:()=>closed++}));});
+  const icons=tree.root.findAllByType('StatIcon');
+  assert.deepEqual(icons.map(icon=>icon.props.kind),['attack','defense'],'only nonzero stats receive icons');
+  assert.ok(icons.every(icon=>icon.props.size===16),'icons are compact');
+  const visible=tree.root.findAllByType('Text').map(node=>node.props.children);
+  assert.ok(visible.includes('175')&&visible.includes('70'),'adjusted base stats displayed');
+  assert.ok(!visible.includes('Attack')&&!visible.includes('Defense')&&!visible.includes('Health'),'no redundant visible labels');
+  const values=tree.root.findAllByType('Text').filter(node=>['175','70'].includes(node.props.children));
+  assert.ok(values.every(node=>node.props.style.fontSize===13),'base stats use normal compact text');
+  assert.ok(tree.root.findAllByType('View').some(node=>node.props.accessibilityLabel==='Attack: 175'),'screen reader retains stat names');
+  assert.ok(visible.includes('+1.25%'),'bonus remains exact');
+  await act(async()=>tree.root.findByType('GameModalHeader').props.onClose());
+  assert.equal(closed,1);
+  await act(async()=>tree.unmount());tree=null;
+  console.log('PASS Forge compact inspection: icon-only base stats, accessible labels and exact bonuses');
+ }finally{if(tree)await act(async()=>tree.unmount());cleanUi();h.restore();}
+}
+
 async function main() {
+  await compactForgeInspection();
   await liveForgeChatLifecycle();
   await feedLifecycle();
   await initialNullState();

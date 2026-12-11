@@ -18,7 +18,7 @@ import {auditCraftedGearOwnership,disposeCraftedGearInstance} from './crafted-ge
 import {proposeCraftedGearSettlement} from './crafted-gear-settlement';
 import type {CraftedGearRetentionEntry} from './crafted-gear-retention';
 import {gemCombineRecipeV1,gemRefineRecipeV1,isGemFamilyRecipeUnlockedV1} from './gem-progression-v1';
-import {consumeGemFromStorage,gemStorageQuantity,isGemPouchItemId,storePouchGem} from './gem-pouch';
+import {consumeGemFromStorage,gemStorageQuantity,isGemPouchItemId,storePouchGem,tryStoreGemInPouch} from './gem-pouch';
 import {professionMasteryMultipliers} from './profession-mastery-v40';
 import {applyTrustedLongTermProgression} from './long-term-progression-runtime';
 import {accountEntitlementBenefits,entitlementStorageCapacity} from './account-entitlements';
@@ -574,8 +574,14 @@ export function claimAllReadyEquipmentCrafts(state:GameState,nowMs:number,truste
 export const EQUIPMENT_CRAFT_CANCEL_GOLD_REFUND=0;
 
 function addStackable(stacks:ItemStack[],capacity:number,itemId:string,quantityToAdd:number){
-  const existing=stacks.find(row=>row.itemId===itemId);
-  if(existing)return {stacks:stacks.map(row=>row.itemId===itemId?{...row,quantity:row.quantity+quantityToAdd}:row),remaining:0};
+  // A cancellation refunds one reservation, not one refund per duplicate row.
+  // Never merge stackable refunds into an individually owned equipment copy.
+  const index=stacks.findIndex(row=>row.itemId===itemId&&row.instanceId===undefined);
+  if(index>=0){
+    const quantity=stacks[index].quantity+quantityToAdd;
+    if(!Number.isSafeInteger(quantity))throw new Error('Refund stack quantity is too large');
+    return {stacks:stacks.map((row,i)=>i===index?{...row,quantity}:row),remaining:0};
+  }
   if(stacks.filter(row=>row.quantity>0).length>=capacity)return {stacks,remaining:quantityToAdd};
   return {stacks:[...stacks,{itemId,quantity:quantityToAdd}],remaining:0};
 }
@@ -585,6 +591,13 @@ function refundOwnerGold(state:GameState,ownerCharacterId:string,gold:number){
   return {...state,otherCharacters:(state.otherCharacters??[]).map(entry=>entry.character.id===ownerCharacterId?{...entry,character:{...entry.character,gold:entry.character.gold+gold}}:entry)};
 }
 function refundMaterialToOwner(state:GameState,ownerCharacterId:string,input:ItemStack){
+  // Both generations use the account-wide Gem Pouch. If it is full, fall
+  // back to the original owner's Inventory, then Bank; never another
+  // character's Inventory just because they are active at cancellation.
+  if(isGemPouchItemId(input.itemId)){
+    const pouch=tryStoreGemInPouch(state,input.itemId,input.quantity);
+    if(pouch)return pouch;
+  }
   if(state.character?.id===ownerCharacterId){
     const inv=addStackable(state.inventory.stacks,state.inventory.capacity,input.itemId,input.quantity);
     if(inv.remaining===0)return {...state,inventory:{...state.inventory,stacks:inv.stacks}};

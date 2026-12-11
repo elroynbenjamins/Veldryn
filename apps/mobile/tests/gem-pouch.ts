@@ -3,8 +3,8 @@ import {createCharacter,depositAllMaterials,depositToBank,newGame} from '../src/
 import {switchAccountCharacter} from '../src/core/account-actions';
 import {bulkTransferSelected} from '../src/core/inventory-bulk';
 import {inventoryFeedbackIntent,resolveInventoryActionFeedback} from '../src/core/inventory-action-feedback';
-import {socketGem,replaceGem,unsocketGem} from '../src/core/equipment-enhancement';
-import {claimAllReadyEquipmentCrafts,claimForgeJob,startGemRefinement,startGemCombine} from '../src/core/equipment-crafting-queue';
+import {gemSocketAvailable,gearEnhancement,socketGem,replaceGem,unsocketGem} from '../src/core/equipment-enhancement';
+import {cancelEquipmentCraft,claimAllReadyEquipmentCrafts,claimForgeJob,startGemRefinement,startGemCombine} from '../src/core/equipment-crafting-queue';
 import {gemDepositDestination,gemPouch,gemPouchUpgradePreview,gemStorageQuantity,migrateGemPouch,sellPouchGem,storePouchGem,upgradeGemPouch} from '../src/core/gem-pouch';
 import {gemRefineRecipeIdV1,gemCombineRecipeIdV1,dismantleGemV1,isGemFamilyRecipeUnlockedV1} from '../src/core/gem-progression-v1';
 import {gemPouchBonusDisplayV1} from '../src/core/gem-pouch-bonus-display';
@@ -194,7 +194,35 @@ ok(gemStorageQuantity(nativeSucceeded,'gem:stat_iron:g1')===2&&gemStorageQuantit
 const nativeDismantled=dismantleGemV1(nativeSucceeded,'gem:stat2_fortitude:g2',1);
 ok(gemStorageQuantity(nativeDismantled,'gem:stat2_fortitude:g2')===0&&gemStorageQuantity(nativeDismantled,'GEM_DUST')===3,'Native dismantling conserves dust and identity');
 ok(isGemFamilyRecipeUnlockedV1({...start,account:{...start.account,unlockedKnowledgeIds:['recipe_gem_flow']}},'effect2_cadence'),'Historical recipe knowledge carries forward without rewriting IDs');
-for(const action of [socketGem,replaceGem]){
- let blocked=false;try{action(nativeState,'basic_sword',nativeGemId,0)}catch(error){blocked=String(error).includes('not yet available')||String(error).includes('equipped')}
- ok(blocked,'Native sockets remain disabled until combat is ready');
+// A deliberately equipped real gear definition is required: the old test
+// could pass by hitting the unrelated not-equipped error before the gate.
+const nativeSocketBase=storePouchGem({...nativeState,character:{...nativeState.character!,equipment:{...nativeState.character!.equipment,weapon:'basic_sword'}}},'gem:effect2_cadence:g1',1);
+const nativeSocketOccupied=socketGem(nativeSocketBase,'basic_sword','gem:stat_iron:g1',.5);
+const socketBefore=JSON.stringify(gearEnhancement(nativeSocketOccupied,'basic_sword'));
+const nativeGuardState=JSON.stringify(nativeSocketOccupied);
+ok(gemSocketAvailable('gem:stat_iron:g1')&&!gemSocketAvailable(nativeGemId)&&!gemSocketAvailable('gem:effect2_cadence:g1'),'Only legacy socket families are currently available');
+for(const gem of [nativeGemId,'gem:effect2_cadence:g1']){
+ for(const action of [socketGem,replaceGem]){
+  let blocked=false;try{action(nativeSocketOccupied,'basic_sword',gem,0)}catch(error){blocked=String(error).includes('not yet available for socketing')}
+  ok(blocked,'Native gem must reach the exact release fence, not an unrelated validation error');
+ }
+ for(const type of ['socket','replace_socket']){
+  let blocked=false;try{executeGameCommand(nativeSocketOccupied,{type,args:{id:'basic_sword',gemId:gem}},nativeJob.job.completesAtMs+1000,{randomRoll:0})}catch(error){blocked=String(error).includes('not yet available for socketing')}
+  ok(blocked,'Trusted command must reject unsupported native sockets');
+ }
 }
+ok(JSON.stringify(nativeSocketOccupied)===nativeGuardState&&JSON.stringify(gearEnhancement(nativeSocketOccupied,'basic_sword'))===socketBefore,'Rejected sockets never change gems or equipment');
+// Branch from a reserved merge to test cancellation without consuming
+// the independent success/failure fixtures above.
+const cancelledNative=cancelEquipmentCraft(nativeMerge.state,nativeMerge.job.id,nativeMerge.job.startedAtMs);
+ok(gemStorageQuantity(cancelledNative.state,nativeGemId)===3&&gemPouch(cancelledNative.state).stacks.some(row=>row.itemId===nativeGemId&&row.quantity===3),'Native cancellation refunds all three original gems to shared pouch');
+ok(gemStorageQuantity(cancelledNative.state,'gem:stat_iron:g1')===2&&gemStorageQuantity(cancelledNative.state,'gem:stat_ward:g1')===2,'Cancelling cannot refund predecessor families');
+ok(!cancelledNative.state.account.equipmentCraftingQueue?.some(row=>row.id===nativeMerge.job.id),'Cancellation clears reservation exactly once');
+let repeatCancelBlocked=false;try{cancelEquipmentCraft(cancelledNative.state,nativeMerge.job.id,nativeMerge.job.startedAtMs)}catch{repeatCancelBlocked=true}
+ok(repeatCancelBlocked,'Cancelled job cannot refund twice');
+// Synthetic legacy duplicate rows in Inventory while the shared pouch is
+// full: one three-gem refund must produce 2+3+3, not 2+3+3+3.
+const duplicateRefundBase={...nativeMerge.state,account:{...nativeMerge.state.account,gemPouch:{capacity:30,stacks:filler}},inventory:{...nativeMerge.state.inventory,stacks:[{itemId:nativeGemId,quantity:2},{itemId:nativeGemId,quantity:3}]}};
+const duplicateRefund=cancelEquipmentCraft(duplicateRefundBase,nativeMerge.job.id,nativeMerge.job.startedAtMs).state;
+ok(gemStorageQuantity(duplicateRefund,nativeGemId)===8,'Full-pouch cancellation increases total duplicate stack quantity only once');
+ok(duplicateRefund.inventory.stacks.filter(row=>row.itemId===nativeGemId).map(row=>row.quantity).join(',')==='5,3','Refund preserves the untouched duplicate row');

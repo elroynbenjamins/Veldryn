@@ -70,7 +70,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
    })}
    {legacyError?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].failed}</Text>:null}
   </View>:null}
-  {(SCOUTING_2_ACTIONS_RELEASED||productionReady)&&scopeMatches?<ScoutingActionsReview snapshotFresh={!!confirmedSnapshot} recruitmentRequired={mustChooseStarter} state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reloadGameplay} onSnapshot={acceptMutation} onCommand={starterTutorial?.onCommand}/>:null}
+  {(SCOUTING_2_ACTIONS_RELEASED||productionReady)&&scopeMatches?<ScoutingActionsReview snapshotFresh={!!confirmedSnapshot} recruitmentRequired={mustChooseStarter} state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reloadGameplay} onReportsRefresh={reload} onSnapshot={acceptMutation} onCommand={starterTutorial?.onCommand}/>:null}
  </View>;
 }
 const styles=()=>StyleSheet.create({root:{gap:8},summaryRow:{flexDirection:'row',alignItems:'center',gap:8},summaryTitle:{flex:1,minWidth:0},summaryStats:{flexDirection:'row',gap:6},refresh:{width:44,minHeight:44,alignItems:'center',justifyContent:'center'},stat:{flex:1,minWidth:0,paddingVertical:5,alignItems:'center',gap:2},statValue:{fontSize:14,fontWeight:'800'},statLabel:{fontSize:11,lineHeight:15,textAlign:'center'},accessToggle:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8},progress:{height:6,borderRadius:3,overflow:'hidden'},card:{borderWidth:1,borderRadius:10,padding:12,gap:5},title:{fontSize:18,fontWeight:'800'},heading:{fontSize:14,fontWeight:'800'},button:{minHeight:44,borderWidth:1,borderRadius:8,justifyContent:'center',alignItems:'center',paddingHorizontal:12}});

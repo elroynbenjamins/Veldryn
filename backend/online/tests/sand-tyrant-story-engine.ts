@@ -249,7 +249,16 @@ async function main(){
  const supportSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const healerProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,supportSelection);
  const healer={...durable,classId:'DAWNKEEPER',maxHp:100000,currentHp:40000,attack:100,compactSkills:healerProfile};
- assert.throws(()=>simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer'),/combat_v2_compact_unsupported_cast_time/,'healing must wait for an authored cast window');
+ const healBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer');
+ const firstBossHit=healBattle.events.find(e=>e.type==='boss_hit')!;
+ const firstHeal=healBattle.events.find(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HEAL'))!;
+ assert.ok(firstBossHit&&firstHeal,'selected Dawn Mend actually heals after a boss hit');
+ assert.equal(firstHeal.atMs,firstBossHit.atMs+healerProfile.support![0].castTimeMs!,'Dawn Mend waits the full authored cast window');
+ assert.ok(firstHeal.playerHp>firstBossHit.playerHp);
+ assert.ok(healBattle.events.some(e=>e.type==='resource_gain'&&e.abilityId===firstHeal.abilityId&&e.atMs===firstHeal.atMs),'effective completed healing generates Radiance');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...healer,compactSkills:JSON.parse(JSON.stringify(healerProfile))},'compact-healer'),healBattle);
+ const fragile=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...healer,currentHp:1},'compact-healer');
+ assert.ok(!fragile.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'),'no delayed healing after a lethal hit');
  const periodicSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:sunthread',variantId:'v2:skill:dawnkeeper:sunthread:golden_thread'}],talentRanks:{},signaturePassiveIds:[]};
  const hotProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,periodicSelection);
  const hotBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...healer,compactSkills:hotProfile},'compact-hot');

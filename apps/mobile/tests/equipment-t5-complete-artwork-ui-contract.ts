@@ -24,9 +24,9 @@ const expected:Record<string,string>={
 };
 
 for(const [setId,path] of Object.entries(expected)){
- check(assets.includes(`${setId}:require('../../assets/${path}')`),`Tier 5 sheet must be registered: ${setId}`);
- check(fs.existsSync(`assets/${path}`),`Tier 5 sheet must exist: ${path}`);
+ check(!assets.includes(`${setId}:require(`),`Retired legacy Tier 5 sheet must not be registered: ${setId}`);
+ check(!fs.existsSync(`assets/${path}`),`Retired legacy Tier 5 sheet must not exist: ${path}`);
 }
 check(Object.keys(expected).length===18,'Tier 5 must cover two sets for all nine classes');
-console.log('PASS: all 18 Tier 5 equipment sheets are present and registered');
+console.log('PASS: all 18 retired legacy Tier 5 sheets excluded');
 export {};

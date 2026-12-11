@@ -95,9 +95,10 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const spent=compactSpendResourceV2(resource,skill?.resourceSpend);
     if(spent.spent)compactTriggerSkillProcV2(resource,'spend',atSeconds*1000);
     const scale=options.compactSkills?compactStrikeScaleV2(skill,options.treeDamage,options.abilityPower??0):1;
+    const execute=skill?.damage.reduce((best,e)=>e.executeBelowHpPct!==undefined&&e.executeBonus!==undefined&&enemyHp/options.monsterHp<e.executeBelowHpPct?Math.max(best,1+e.executeBonus):best,1)??1;
     const pendingDamage=resource&&landed?compactConsumePendingSkillBonusV2(resource,'damage'):1;
     const pendingCrit=resource&&critical?compactConsumePendingSkillBonusV2(resource,'crit'):1;
-    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')))):0;
+    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*execute*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')))):0;
     if(skill&&skill.modifiers?.length){compactApplyModifiersV2(modifiers,skill,atSeconds*1000,landed);casts.push({skill,atMs:atSeconds*1000,landed});}
     if(damage>0){const gained=compactGainResourceV2(resource,'direct_hit',atSeconds*1000,skill?.id??'BASIC');if(gained)compactTriggerSkillProcV2(resource,'gain',atSeconds*1000);compactTriggerSkillProcV2(resource,'hit',atSeconds*1000);}
     if(skill&&landed&&enemyHp>damage)compactApplyPeriodicV2(dots,compactDotEntriesV2(skill,atSeconds*1000,options.playerHit,options.treeDamage));

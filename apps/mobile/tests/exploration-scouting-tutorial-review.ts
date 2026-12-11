@@ -106,6 +106,7 @@ assert.equal(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,assignment
 assert.equal(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,account:{...snapshot.account,creditedDiscoveryIds:['SCOUT_IRONWOOD']}}}).status,'choose_route');
 const discoveredSnapshot={...snapshot,character:{...snapshot.character,discoveredRouteIds:['SCOUT_IRONWOOD']}};
 assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot}).status,'story_sync_required');
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,character:{...snapshot.character,discoveredRouteIds:['SCOUT_GREENFIELDS']}}}).status,'story_sync_required');
 const storyHost=(status:'complete'|'claimed'|'locked'):FirstSessionTutorialHost=>({...host,quests:host.quests.map(q=>q.questId==='QST_003'?{...q,status}:q)});
 assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot,host:storyHost('complete')}).status,'story_claim_ready');
 assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot,host:storyHost('claimed')}).status,'story_claimed');
@@ -138,10 +139,10 @@ for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
 console.log('PASS candidate early starter choice and one-companion role-neutral scouting');
 
 assert.deepEqual(starterStoryZoneSuggestion(initial,host),{routeId:'scout2:SCOUT_GREENFIELDS',kind:'route'});
-assert.deepEqual(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_GREENFIELDS']},host),{routeId:'scout2:SCOUT_SILVERBROOK',kind:'route'});
-assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host)?.kind,'practice');
-assert.deepEqual(starterStoryZoneSuggestion({...initial,explorationLevel:3,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),{routeId:'scout2:SCOUT_IRONWOOD',kind:'route'});
-assert.deepEqual(starterStoryZoneSuggestion({...initial,explorationLevel:3,retainedPrerequisiteRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),{routeId:'scout2:SCOUT_IRONWOOD',kind:'route'});
+assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_GREENFIELDS']},host),undefined);
+assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),undefined);
+assert.equal(starterStoryZoneSuggestion({...initial,explorationLevel:3,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),undefined);
+assert.equal(starterStoryZoneSuggestion({...initial,explorationLevel:3,retainedPrerequisiteRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK']},host),undefined);
 assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_IRONWOOD']},host),undefined);
 assert.equal(starterStoryZoneSuggestion(initial,storyHost('claimed')),undefined);
 assert.equal(starterStoryZoneSuggestion(initial,{...host,quests:host.quests.filter(q=>q.questId!=='QST_002')}),undefined);

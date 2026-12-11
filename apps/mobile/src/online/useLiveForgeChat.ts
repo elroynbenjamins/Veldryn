@@ -28,7 +28,7 @@ class Entry{
  subscribe=(listener:()=>void)=>{this.listeners.add(listener);return()=>{this.listeners.delete(listener);}};
  getSnapshot=()=>this.snapshot;
  publish(next:Snapshot){this.snapshot=next;for(const listener of this.listeners)listener();}
- clear(){this.seen.clear();if(this.snapshot.rows.length)this.publish({...this.snapshot,rows:[]});}
+ clear(){if(this.snapshot.rows.length)this.publish({...this.snapshot,rows:[]});}
  toggle=()=>{
   if(!this.snapshot.ready)return;
   const hidden=!this.snapshot.hidden;
@@ -50,21 +50,21 @@ function getEntry(accountId:string){
  return entry;
 }
 function watch(entry:Entry,accountId:string){
- let channel:RealtimeChannel|undefined,closed=false,generation=0;
- const disconnect=()=>{generation++;entry.clear();if(channel){const previous=channel;channel=undefined;void supabase?.removeChannel(previous);}};
+ let channel:RealtimeChannel|undefined,closed=false,generation=0,foreground=AppState.currentState==='active'||AppState.currentState===null;
+ const disconnect=()=>{generation++;if(channel){const previous=channel;channel=undefined;void supabase?.removeChannel(previous);}entry.clear();};
  const connect=()=>{
-  if(closed||channel||!supabase||!entry.snapshot.ready||entry.snapshot.hidden)return;
+  if(closed||!foreground||channel||!supabase||!entry.snapshot.ready||entry.snapshot.hidden)return;
   const current=++generation;
   channel=supabase.channel('live-forge:'+accountId+':'+(++sequence))
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'world_milestone_feed',filter:'kind=in.(forge_epic,forge_legendary,forge_mythic)'},payload=>{
-    if(!closed&&current===generation&&(AppState.currentState==='active'||AppState.currentState===null))entry.receive(payload.new);
+    if(!closed&&foreground&&current===generation)entry.receive(payload.new);
    })
    .subscribe(status=>{if(current===generation&&status!=='SUBSCRIBED')entry.clear();});
  };
- const onPreference=entry.subscribe(()=>{if(entry.snapshot.hidden){if(channel)disconnect();}else if(AppState.currentState==='active'||AppState.currentState===null)connect();});
+ const onPreference=entry.subscribe(()=>{if(entry.snapshot.hidden){if(channel)disconnect();}else if(foreground)connect();});
  entry.load();
- const appState=AppState.addEventListener('change',next=>{if(next==='active')connect();else disconnect();});
- if(AppState.currentState==='active'||AppState.currentState===null)connect();
+ const appState=AppState.addEventListener('change',next=>{foreground=next==='active';if(foreground)connect();else disconnect();});
+ if(foreground)connect();
  return()=>{closed=true;onPreference();appState.remove();disconnect();};
 }
 export function updateLiveForgeBlock(viewer:string,other:string,blocked:boolean){

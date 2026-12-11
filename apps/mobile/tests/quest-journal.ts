@@ -8,6 +8,7 @@ import {JOURNAL_TITLES_V42} from '../src/core/adventurers-journal-v42';
 import {migrateRetiredStoryRewards} from '../src/core/retired-story-rewards';
 import {JOURNAL_SKILL_LESSONS,journalSkillLessonProgress,journalSkillLessonSummary} from '../src/core/journal-skill-lessons';
 import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../src/content/equipment-recipes-v33';
+import {firstSessionTutorialStep,replayFirstSessionTutorialStep} from '../src/core/first-session-tutorial';
 import {questPresentationMeta,questPresentationTier} from '../src/core/quest-presentation';
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 const state=createCharacter(newGame(1000),'IRONWARDEN');
@@ -135,3 +136,8 @@ const otherScout=refreshQuests({...firstScout,account:{...firstScout.account,exp
 ok(otherScout.quests.find(q=>q.questId==='QST_003')?.status==='active','Account XP alone cannot complete a character objective');
 ok(refreshQuests({...firstScout,exploredRouteIds:['SCOUT_IRONWOOD']}).quests.find(q=>q.questId==='QST_003')?.status==='complete','Existing Ironwood discovery remains valid');
 let duplicateRejected=false;try{claimQuest(claimedScout,'QST_003')}catch{duplicateRejected=true}ok(duplicateRejected,'Starter quest cannot be claimed twice');
+
+ok(firstSessionTutorialStep(firstScout,['ironwood_prepare','ironwood_travel','ironwood_scout','ironwood_scout_collect'])?.id==='scouting2_open','Legacy acknowledgements cannot hide the new tutorial');
+ok(replayFirstSessionTutorialStep(firstScout,['scouting2_open'])?.id==='scouting2_open','The current tutorial can be replayed after dismissal');
+ok(firstSessionTutorialStep(settledScout)?.id==='claim_qst003','Report settlement shows a separate quest claim');
+ok(firstSessionTutorialStep(claimedScout)?.questId==='QST_004','Next quest is independently introduced');

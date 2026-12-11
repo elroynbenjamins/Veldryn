@@ -1,4 +1,5 @@
 import {convertLegacyGemsV2,parseLegacyGemConversionRowsV2} from './legacy-gem-conversion-v2';
+import {GEM_TRANSITION_ENABLED_V2} from '../content/gem-transition-v2';
 import {canUseProfileCosmetic} from './profile-cosmetics';
 import {accountExplorationProgress} from './account-exploration-progress';
 import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle,GatheringToolTier} from './types';
@@ -118,7 +119,10 @@ export function validateGameCommand(value:unknown):GameCommand{
  if(row.type==='start'||row.type==='queue_add'){const start=args as Record<string,unknown>,kind=oneOf(start.kind,row.type==='queue_add'?['combat','gathering','faith','exploration','alchemy','processing']:['combat','gathering']);if(start.tacticId!==undefined)oneOf(start.tacticId,COMBAT_TACTIC_IDS);if(start.goalId!==undefined)oneOf(start.goalId,HUNT_GOAL_IDS);if(kind!=='combat'&&(start.tacticId!==undefined||start.goalId!==undefined))throw new Error('invalid_combat_activity_option');if(row.type==='queue_add'){if(kind==='faith'&&start.count!=='all')integer(start,'count',1,1000);if((kind==='alchemy'||kind==='processing')&&start.count!==undefined)integer(start,'count',1,10000);else if(kind!=='faith'&&start.count!==undefined)throw new Error('invalid_count');const goal=start.goal===undefined?undefined:normalizeActivityQueueGoal(start.goal);if(start.goal!==undefined&&!goal)throw new Error('invalid_queue_goal');if(goal&&(kind==='faith'||kind==='alchemy'||kind==='processing'||kind==='combat'&&!['duration_seconds','session_kills','character_level','next_cycle'].includes(goal.kind)||kind==='gathering'&&['session_kills','character_level'].includes(goal.kind)||kind==='exploration'&&goal.kind!=='duration_seconds'))throw new Error('invalid_queue_goal');}}
  if(row.type==='bulk_transfer'){const bulk=args as Record<string,unknown>;oneOf(bulk.location,['inventory','bank']);stringArray(bulk,'ids',100,INVENTORY_SELECTION_ID_MAX);}
  if(row.type==='inventory_preference_bulk'){const bulk=args as Record<string,unknown>;stringArray(bulk,'ids',100,INVENTORY_SELECTION_ID_MAX);oneOf(bulk.kind,['lock','favorite']);if(typeof bulk.enabled!=='boolean')throw new Error('invalid_inventory_preference');}
- if(row.type==='gem_convert_legacy')parseLegacyGemConversionRowsV2(values.rows);
+ if(row.type==='gem_convert_legacy'){
+  const rows=parseLegacyGemConversionRowsV2(values.rows);
+  if(rows.some(row=>!row.expectedOutputId))throw Error('Review the conversion preview first');
+ }
  if(row.type==='gem_pouch_bulk_sell'||row.type==='gem_pouch_bulk_dismantle')stringArray(args as Record<string,unknown>,'ids',100,120);
   if(row.type==='bulk_sell'||row.type==='bulk_salvage'){const bulk=args as Record<string,unknown>;stringArray(bulk,'ids',100,INVENTORY_SELECTION_ID_MAX);if(bulk.location!==undefined)oneOf(bulk.location,['inventory','bank']);}
  return {type:row.type,args:args as Record<string,unknown>};
@@ -224,6 +228,7 @@ export function settingsForOnlineCommand(value:GameState['settings']):GameState[
 /** The caller provides a trusted clock, character ID and random roll on the server. */
 export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean;soloTree?:SoloHuntTreeContextV2;storyBossTree?:SoloHuntTreeContextV2}={}):GameCommandResult{
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
+ if(command.type==='gem_convert_legacy'&&!GEM_TRANSITION_ENABLED_V2)throw Error('Legacy gem conversion is not yet available');
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
  // The trusted account ID must be present before converting legacy rewards or

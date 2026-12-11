@@ -524,6 +524,16 @@ export function claimForgeJob(state:GameState,jobId:string,nowMs:number,rarityRo
     return {state:next,recipe:equipmentRecipe,job,kind:'equipment' as const,instance:draft,
       result:{...craftedInstanceResult(next,draft),autoSold,saleGold}};
   }
+  // Version-2 output is only valid for a job reserving exactly the identical
+  // source family and grade. Never treat a mixed or corrupted reservation as
+  // authorization to grant a native successor.
+  if(job.gemMergeOutputVersion===2){
+    if(!gemCombineRecipe||!job.reservedInputs)throw Error('Invalid gem merge reservation');
+    const expected=gemCombineRecipe.inputs;
+    const reserved=job.reservedInputs;
+    if(reserved.length!==expected.length||expected.some(input=>reserved.filter(row=>row.itemId===input.itemId).length!==1||!reserved.some(row=>row.itemId===input.itemId&&row.quantity===input.quantity)))
+      throw Error('Invalid gem merge reservation');
+  }
   // Legacy queued combines have no odds snapshot: honor their original 100% promise.
   // All new rolls are supplied by the authoritative claim command.
   const gemSucceeded=!gemCombineRecipe||job.combineSuccessChancePercent===undefined

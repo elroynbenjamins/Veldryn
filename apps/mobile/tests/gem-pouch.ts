@@ -252,5 +252,5 @@ ok(converted.character!.gold===conversionBase.character!.gold,'No conversion gol
 ok(legacyGemConversionTargetV2('EMBERHEART_GEM')==='gem:stat2_might:g2','Historical tier II preserved');
 let protectedBlocked=false;try{convertLegacyGemsV2({...conversionBase,settings:{...conversionBase.settings,lockedItemIds:['gem:stat_iron:g1']}},convertRows,true)}catch{protectedBlocked=true}
 ok(protectedBlocked,'Protected row blocks entire conversion');
-let releaseBlocked=false;try{executeGameCommand(conversionBase,{type:'gem_convert_legacy',args:{rows:convertRows}},50000)}catch(error){releaseBlocked=String(error).includes('not yet available')}
+let releaseBlocked=false;try{executeGameCommand(conversionBase,{type:'gem_convert_legacy',args:{rows:convertRows.map(row=>({...row,expectedOutputId:legacyGemConversionTargetV2(row.itemId)!}))}},50000)}catch(error){releaseBlocked=String(error).includes('not yet available')}
 ok(releaseBlocked,'Release fence blocks live conversion until native combat is ready');

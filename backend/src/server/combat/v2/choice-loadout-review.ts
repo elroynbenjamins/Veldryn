@@ -2,8 +2,8 @@
  * storage binding. A future adapter must commit this entire state atomically,
  * recheck ownership, inventory, entitlement and busy state under the same lock,
  * and persist an idempotency receipt. Do not mix with character-scoped v1 rows. */
-import {planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
-import {validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
+import {emptyCharacterBuildStateV2,planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
+import {BUILD_RULES_V2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
 import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
 import {CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
 import {compileConstellationV2} from './stat-tree-constellation-authority';
@@ -60,6 +60,22 @@ export function initializeChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2,builds:Cha
  if(destination!==null&&legacy.length)trees[destination]=[...legacy];
  const state:ChoiceLoadoutStateV2={schema:'choice-loadout-review-v1',accountId:ctx.authenticatedAccountId,classId:ctx.verified.classId,policyVersion:ctx.policyVersion??CHOICE_POLICY_VERSION,builds:structuredClone(builds),trees:frozenTrees(trees)};
  assertChoiceLoadoutStateV2(state,ctx);return Object.freeze(state);
+}
+/** Default first build from trusted class/level/catalogue. Revision zero is
+ * virtual: opening the editor never writes or changes an encounter. The first
+ * confirmed edit persists revision one using the existing transaction. */
+export function defaultChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2):ChoiceLoadoutStateV2{
+ if(ctx.allowedSlots.length!==1||ctx.allowedSlots[0]!==0||ctx.inheritedCombatGear===undefined)fail('default_slot_policy');
+ const {classId,level}=ctx.verified;
+ const spec=level>=BUILD_RULES_V2.specializationLevel?Object.values(ctx.catalog.specializationsById).find(s=>s.classId===classId):undefined;
+ const activeSlots=level>=BUILD_RULES_V2.specializationLevel?BUILD_RULES_V2.activeSlots:BUILD_RULES_V2.earlyActiveSlots;
+ const activeSkills=Object.values(ctx.catalog.skillsById).filter(s=>s.classId===classId&&s.unlockLevel<=level).sort((a,b)=>a.unlockLevel-b.unlockLevel).slice(0,activeSlots).map(s=>({skillId:s.id,variantId:s.defaultVariantId}));
+ const selected:BuildSelectionV2={specializationId:spec?.id??null,equipment:{},activeSkills,talentRanks:{},signaturePassiveIds:[],capstoneId:null};
+ if(activeSkills.length!==activeSlots||!validateBuildV2(ctx.verified,selected,ctx.catalog).valid)fail('default_selection_invalid');
+ const builds:CharacterBuildStateV2={...emptyCharacterBuildStateV2(ctx.authenticatedCharacterId),selectedSlot:0,presets:[{name:'Combat',selected,savedAtRevision:0},null]};
+ // The virtual seed has no write or combat effects, even when viewing a busy
+ // character. Real mutations still run all normal busy/ownership checks.
+ return initializeChoiceLoadoutsV2({...ctx,busyReason:undefined},builds);
 }
 export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,request:ChoiceLoadoutMutationV2):ChoiceLoadoutStateV2{
  assertChoiceLoadoutStateV2(state,ctx);

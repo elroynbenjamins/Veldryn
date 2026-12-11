@@ -50321,10 +50321,10 @@ var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
 // ../apps/mobile/src/core/gem-progression-v1.ts
 init_progression();
 var GEM_COMBINE_COSTS_V1 = {
-  1: { to: 2, copies: 3, dust: 0, gold: 1800, seconds: 5 * 60, level: 8, xp: 140 },
-  2: { to: 3, copies: 3, dust: 5, gold: 6e3, seconds: 15 * 60, level: 20, xp: 420 },
-  3: { to: 4, copies: 3, dust: 15, gold: 21600, seconds: 45 * 60, level: 40, xp: 1200, catalystId: "REGIONAL_CATALYST" },
-  4: { to: 5, copies: 3, dust: 40, gold: 72e3, seconds: 2 * 60 * 60, level: 60, xp: 3200, catalystId: "RADIANT_CATALYST" }
+  1: { to: 2, copies: 3, dust: 0, gold: 500, seconds: 5 * 60, level: 8, xp: 140 },
+  2: { to: 3, copies: 3, dust: 5, gold: 1500, seconds: 15 * 60, level: 20, xp: 420 },
+  3: { to: 4, copies: 3, dust: 15, gold: 5e3, seconds: 45 * 60, level: 40, xp: 1200, catalystId: "REGIONAL_CATALYST" },
+  4: { to: 5, copies: 3, dust: 40, gold: 15e3, seconds: 2 * 60 * 60, level: 60, xp: 3200, catalystId: "RADIANT_CATALYST" }
 };
 function canonicalGemMetaV1(itemId) {
   let item;
@@ -51022,9 +51022,6 @@ var WAVE2_SETS = [
   { id: "crimson-oath", name: "Crimson Oath", borderId: "cosmetic:crimson-oath:oathguard", borderName: "Crimson Oathguard", effectId: "effect_crimson_oath_scarlet_reverence", effectName: "Scarlet Reverence", iconIds: ["cosmetic:crimson-oath:portrait-justicar", "cosmetic:crimson-oath:portrait-knight"], iconNames: ["Crimson Justicar", "Crimson Knight"] }
 ];
 var WAVE2_READY_SET_IDS = ["tideborne", "clockwork", "stormforged", "crimson-oath"];
-function wave2SetFor(kind, id) {
-  return WAVE2_SETS.find((row) => kind === "border" ? row.borderId === id : kind === "effect" ? row.effectId === id : row.iconIds.some((icon) => icon === id));
-}
 
 // ../apps/mobile/src/core/profile-cosmetic-icons.ts
 var PROFILE_COSMETIC_PORTRAITS = [
@@ -51039,6 +51036,19 @@ var PROFILE_COSMETIC_PORTRAITS = [
   ...WAVE2_SETS.filter((row) => WAVE2_READY_SET_IDS.includes(row.id)).flatMap((row) => row.iconIds.map((id, i) => ({ id, name: row.iconNames[i], collectionId: row.id, presentation: i === 0 ? "female" : "male", artworkReady: true })))
 ];
 
+// ../apps/mobile/src/core/profile-standard-scenes.ts
+var STANDARD_SET_SCENES = [
+  { setKey: "gloamward", setName: "Gloamward", sceneId: "cosmetic:gloamward:scene", sceneName: "Gloamward Reliquary", borderId: "cosmetic:gloamward:arcane-frame" },
+  { setKey: "frostbound", setName: "Frostbound Chime", sceneId: "cosmetic:frostbound:scene", sceneName: "Chime of the Frozen Spire", borderId: "cosmetic:frostbound:chime-frame" },
+  { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
+  { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
+  { setKey: "tideborne", setName: "Tideborne", sceneId: "cosmetic:tideborne:scene", sceneName: "Pearl Tide Grotto", borderId: "cosmetic:tideborne:pearlframe" },
+  { setKey: "clockwork", setName: "Clockwork Covenant", sceneId: "cosmetic:clockwork:scene", sceneName: "Covenant Orrery", borderId: "cosmetic:clockwork:mechanism" },
+  { setKey: "stormforged", setName: "Stormforged", sceneId: "cosmetic:stormforged:scene", sceneName: "Thunderforge Peak", borderId: "cosmetic:stormforged:thunderframe" },
+  { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
+];
+var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
+
 // ../apps/mobile/src/core/profile-icons.ts
 var PROFILE_ICON_CATALOG = [
   { id: "starter:hooded-ranger", name: "Hooded Ranger", group: "Starter", source: "Available from the start." },
@@ -51052,7 +51062,7 @@ var PROFILE_ICON_CATALOG = [
   { id: "starter:dune-warden", name: "Dune Warden", group: "Starter", source: "Available from the start." },
   { id: "guild:stormwatch-crest", name: "Guildmaster (Male)", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
   { id: "guild:guildmaster-female", name: "Guildmaster (Female)", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
-  ...PROFILE_COSMETIC_PORTRAITS.map((row) => ({ id: row.id, name: row.name, group: "Cosmetics", source: wave2SetFor("icon", row.id) ? "Cosmetics set \xB7 Account ownership" : "Cosmetics set \xB7 Tester access", artworkReady: row.artworkReady })),
+  ...PROFILE_COSMETIC_PORTRAITS.map((row) => ({ id: row.id, name: row.name, group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: row.artworkReady })),
   ...DUNGEON_SHOP_PROFILE_ICONS_V1.map((row) => ({ id: row.id, name: row.name, group: "Dungeon", source: "Dungeon Marks Shop \xB7 " + row.region }))
 ];
 
@@ -52784,19 +52794,6 @@ function possibleDungeonCompanionCounters(dungeonId) {
   }
   return [...result];
 }
-
-// ../apps/mobile/src/core/profile-standard-scenes.ts
-var STANDARD_SET_SCENES = [
-  { setKey: "gloamward", setName: "Gloamward", sceneId: "cosmetic:gloamward:scene", sceneName: "Gloamward Reliquary", borderId: "cosmetic:gloamward:arcane-frame" },
-  { setKey: "frostbound", setName: "Frostbound Chime", sceneId: "cosmetic:frostbound:scene", sceneName: "Chime of the Frozen Spire", borderId: "cosmetic:frostbound:chime-frame" },
-  { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
-  { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
-  { setKey: "tideborne", setName: "Tideborne", sceneId: "cosmetic:tideborne:scene", sceneName: "Pearl Tide Grotto", borderId: "cosmetic:tideborne:pearlframe" },
-  { setKey: "clockwork", setName: "Clockwork Covenant", sceneId: "cosmetic:clockwork:scene", sceneName: "Covenant Orrery", borderId: "cosmetic:clockwork:mechanism" },
-  { setKey: "stormforged", setName: "Stormforged", sceneId: "cosmetic:stormforged:scene", sceneName: "Thunderforge Peak", borderId: "cosmetic:stormforged:thunderframe" },
-  { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
-];
-var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
 
 // ../apps/mobile/src/core/frostfall-light-gold.ts
 var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");

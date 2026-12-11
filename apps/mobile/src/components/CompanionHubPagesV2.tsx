@@ -77,9 +77,9 @@ export function CompanionSanctuaryV2({state,now,busy,onAct,onClaim,onOpenChallen
     {next&&upgrade?.cost?<View style={s.next}>
      <Text style={s.strong}>{t('Next: {value0}',{value0:companionContent(language,next.label)})}</Text>
      <Text style={s.muted}>{bonusText(tier+1)}</Text>
-     <View style={s.costRow}><ResourceIcon resourceId="gold" size={18}/><Text style={[s.body,e.gold>=upgrade.cost.gold?s.ok:s.short]}>{amount(e.gold)}/{amount(upgrade.cost.gold)}</Text></View>
+     <View style={s.costRow}><ResourceIcon resourceId="gold" size={24}/><Text style={[s.body,s.flex,e.gold>=upgrade.cost.gold?s.ok:s.short]}>{t('Gold')} · {amount(e.gold)}/{amount(upgrade.cost.gold)}</Text></View>
      {upgrade.materials.map(item=>{const enough=item.owned>=item.quantity,source=companionHousingMaterialSource(item.itemId);return <View key={item.itemId} style={s.costRow}>
-      <ResourceIcon resourceId={item.itemId} size={18}/><Text style={[s.body,s.flex,enough?s.ok:s.short]}>{companionMaterialName(item.itemId)} · {item.owned}/{item.quantity}</Text>
+      <ResourceIcon resourceId={item.itemId} size={24}/><Text style={[s.body,s.flex,enough?s.ok:s.short]}>{companionMaterialName(item.itemId)} · {amount(item.owned)}/{amount(item.quantity)}</Text>
       {!enough&&source&&source.kind!=='info'&&source.kind!=='companion'?<Pressable accessibilityRole="button" onPress={()=>goSource(source)} style={s.go}><Text style={s.link}>{t('Go')} ›</Text></Pressable>:null}
      </View>;})}
      <GameButton title={upgrade.ready?t('Upgrade Quarters'):t('Materials Required')} disabled={busy||!upgrade.ready} onPress={()=>onAct({type:'companion_housing_upgrade',args:{id:selectedDef.id}})}/>
@@ -164,7 +164,7 @@ export function CompanionCodexV2({state,now,busy,onAct,onOpenCompanion}:Shared&{
   {tab==='rewards'?<>
    <View style={s.group}>{codex.milestones.map(m=><View key={m.id} style={[s.milestone,m.complete&&!m.claimed&&{borderColor:C.good}]}>
     <View style={s.rowTop}><View style={s.flex}><Text style={s.strong}>{m.name}</Text><Text style={s.muted}>{companionContent(language,m.description)}</Text></View><Text style={[s.status,{color:m.claimed?C.muted:m.complete?C.good:C.warning}]}>{m.claimed?t('Reward claimed'):m.complete?t('Ready to claim'):t('In progress')}</Text></View>
-    <Text style={s.muted}>+{m.reward.companionEssence.toLocaleString(language)} {h('Essence')}{m.reward.rewardIds.length?' · '+m.reward.rewardIds.map(id=>companionContent(language,companionRewardLabel(id))).join(' · '):''}</Text>
+    <View style={s.costRow}><ResourceIcon resourceId="essence" size={20}/><Text style={[s.muted,s.flex]}>+{m.reward.companionEssence.toLocaleString(language)} {h('Essence')}{m.reward.rewardIds.length?' · '+m.reward.rewardIds.map(id=>companionContent(language,companionRewardLabel(id))).join(' · '):''}</Text></View>
     {m.complete&&!m.claimed?<GameButton compact title={t('Claim milestone')} disabled={busy} onPress={()=>onAct({type:'companion_codex',args:{id:m.id}})}/>:null}
    </View>)}</View>
    {earned.length?<><Text accessibilityRole="header" style={s.section}>{t('Unlocked collection rewards')}</Text><View style={s.card}>{earned.slice(-6).map(id=><Text key={id} style={s.body}>✦ {companionContent(language,companionRewardLabel(id))}</Text>)}</View></>:null}

@@ -184,7 +184,7 @@ for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
 }
 const audience=read('components/ProfileAudiencePreviewModal.tsx');
 assert(audience.includes('verifiedLocalLuxeAppearance({...state,character}')&&audience.includes('useUltraLuxeCollectionProjection(visible&&candidateAppearanceHint(raw),sixLuxeNamesEnabled)'));
-assert(audience.includes('nameStyle:privateName??effectivePlayerNameStyle(state)')&&audience.includes('cosmeticsPreview:profileCosmeticsTester(state)'));
+assert(audience.includes('nameStyle:privateName??effectivePlayerNameStyle(state)')&&audience.includes('cosmeticsPreview:profileAnimatedCosmeticsEnabled(state)'));
 assert(self.includes("sixLuxeNamesEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-'))"));
 for(const [stem,background,border,pet,asset] of [
  ['abyssal-majesty','forgotten-abyss','crown-of-the-depths','nhalzuun-abyssborn','getAbyssalReviewAssets'],

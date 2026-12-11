@@ -1,0 +1,71 @@
+name: Cosmetic ownership cutover reconciliation
+on:
+  push:
+    branches: ['fix/private-cosmetic-wardrobe-cutover']
+    paths:
+      - '.github/workflows/cosmetic-ownership-cutover-reconcile.yml'
+      - 'backend/supabase/drafts/profile_collection_ownership_v1.sql'
+      - 'apps/mobile/src/core/profile-*.ts'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cosmetic-ownership-cutover
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/fix/private-cosmetic-wardrobe-cutover'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Register reviewed SQL draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm --dir backend exec supabase migration new --help
+          shopt -s nullglob
+          files=(backend/supabase/migrations/*_profile_collection_ownership_v1.sql)
+          if (( ${#files[@]} == 0 )); then
+            pnpm --dir backend exec supabase migration new profile_collection_ownership_v1
+            files=(backend/supabase/migrations/*_profile_collection_ownership_v1.sql)
+          fi
+          test "${#files[@]}" = 1
+          cp backend/supabase/drafts/profile_collection_ownership_v1.sql "${files[0]}"
+          node tools/validate-recent-migration-versions.mjs
+      - name: Rebuild canonical Edge bundles
+        run: |
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+      - name: Validate owner-only selection
+        run: |
+          pnpm --dir apps/mobile typecheck
+          node tools/run-mobile-tests.mjs profile-icons profile-cosmetic-tester-access profile-cosmetic-wave2-integration profile-standard-scenes profile-wardrobe profile-cosmetic-runtime
+      - name: Commit only generated migration and canonical bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="$GITHUB_REF_NAME"
+          test "$branch" = 'fix/private-cosmetic-wardrobe-cutover'
+          git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$branch")"
+          git add backend/supabase/migrations/*_profile_collection_ownership_v1.sql
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build: register cosmetic ownership migration and canonical Edge bundles'
+          git push origin "HEAD:refs/heads/$branch"

@@ -29,7 +29,7 @@ for(const set of PREMIUM_PROFILE_COSMETICS){
 }
 const categories=profileWardrobe(state,{scenes:[],frames:[],effects:[]});
 ok(!categories.some(row=>row.kind==='effect'),'tester without owned effects does not see Effects');
-console.log('PASS: hidden tester entitlement exposes standard and Ascendant profile cosmetics without releasing the Store');
+console.log('PASS: no unowned cosmetic disclosure through the historical tester entitlement');
 
 
 /** Both granted premium IDs and the original private showcase IDs must resolve
@@ -72,7 +72,6 @@ equal(partition.animated[0].unlocked,false,'partition does not unlock an item');
 equal(wardrobeDisplaySections([ordinary]).animated.length,0,'no animated items means no animated section');
 ok(lookPanel.includes('sections.animated.length>0?')&&lookPanel.includes('profileT(language,"Animated sets")'),'inline divider appears only for visible animated rows');
 
-// Revoking the test entitlement must block current private pieces even if their
 // Exact ownership is sufficient without the old tester entitlement.
 import {privateAnimatedProfileAccess} from '../src/core/profile-cosmetic-access';
 import {canUseProfileCosmetic} from '../src/core/profile-cosmetics';

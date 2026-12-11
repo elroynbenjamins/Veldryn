@@ -12,5 +12,11 @@ do $$declare a uuid:='00000000-0000-4000-8000-000000025591'; t timestamptz:=cloc
  insert into public.server_action_receipts(account_id,action,idempotency_key,response,created_at) values(a,'online_game_v1','rollup-fixture-replay',payload,t);
  if (select count(*) from private.chronicle_stats_raw_v1 where account_id=a)<>1 then raise exception 'replay counted';end if;
  if not exists(select 1 from private.chronicle_online_capture_errors_v1 where reason='revision_replay_or_reset') then raise exception 'replay not diagnosed';end if;
+ if not exists(select 1 from private.chronicle_online_pending_v1 where account_id=a and receipt_id='rollup-fixture-replay' and revision=8 and metrics='{"oreMined":2,"durationMs.mining":60000}'::jsonb and resolved_at is null) then raise exception 'pending proof missing';end if;
+ begin
+  perform private.chronicle_online_compact_checked_v1();
+  raise exception 'compaction accepted unresolved receipt';
+ exception when raise_exception then if sqlerrm<>'chronicle_reconciliation_required' then raise;end if;end;
+ if has_table_privilege('authenticated','private.chronicle_online_pending_v1','SELECT') then raise exception 'pending queue ACL leak';end if;
 end$$;
 rollback;

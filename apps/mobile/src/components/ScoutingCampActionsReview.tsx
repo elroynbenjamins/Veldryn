@@ -22,8 +22,8 @@ export function availableScoutingMissions(snapshot:ScoutingSnapshotProjection,ro
   ...SPECIAL_SCOUTING_MISSIONS.filter(m=>m.materials.every(r=>ITEMS.some(i=>i.id===r.itemId))&&!snapshot.assignments.some(a=>a.missionId===m.id)).map(m=>({missionId:m.id,name:m.name,routeId:'scout2:'+m.routeId,requiredExplorationLevel:m.level,minimumPenLevel:m.camp,durationMs:m.minutes*60000,costs:{gold:m.gold,materials:{} as Record<string,number>},special:true})),
  ].filter(m=>SCOUT_ROUTES.some(r=>r.id===m.routeId&&r.released)&&snapshot.character.discoveredRouteIds.includes(m.routeId.replace(/^scout2:/,''))&&m.requiredExplorationLevel<=snapshot.account.level&&m.minimumPenLevel<=snapshot.camp.level).filter(m=>!routeId||m.routeId===routeId);
 }
-type Props={routeId?:string;state:GameState;snapshot:ScoutingSnapshotProjection;available:string[];trainingBusy:boolean;busy:boolean;onSend:(command:ScoutingDispatchCommand)=>void};
-export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy,busy,onSend,routeId}:Props){
+type Props={routeId?:string;embedded?:boolean;state:GameState;snapshot:ScoutingSnapshotProjection;available:string[];trainingBusy:boolean;busy:boolean;onSend:(command:ScoutingDispatchCommand)=>void};
+export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy,busy,onSend,routeId,embedded=false}:Props){
  const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_MISSION_COPY[language],actionCopy=SCOUT_ACTION_COPY[language];
  const [missionId,setMission]=useState<string>(),[team,setTeam]=useState<string[]>([]),[earnXp,setEarnXp]=useState(true),[quantities,setQuantities]=useState<Record<string,string>>({});
  const missions=availableScoutingMissions(snapshot,routeId);
@@ -55,7 +55,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const teamLabel=team.map(id=>companionServerDefinition(id)?.name??id).join(' · ')||actionCopy.noCampCompanions;
  return <View style={s.root}>
   <View style={[s.hero,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
-   {regionId?<View style={[s.panorama,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={regionId}/></View>:null}
+   {regionId&&!embedded?<View style={[s.panorama,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={regionId}/></View>:null}
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{mission.name}</Text>
    {regionId?<Text style={[s.meta,{color:C.muted}]}>{regionName(regionId)}</Text>:null}
   </View>

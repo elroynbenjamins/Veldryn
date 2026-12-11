@@ -60,6 +60,7 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  if(lane==='hunt'){
   if(profile.direct.some(skill=>skill.interrupt||skill.taunt))unsupported('interrupt_or_taunt');
   if(profile.direct.length&&profile.support?.length&&[...profile.direct,...profile.support].some(skill=>skill.resourceSpend))unsupported('split_resource');
+  if(profile.support?.some(skill=>skill.resourceSpend)&&profile.resource&&!['barrier','radiance','resonance'].includes(profile.resource))unsupported('support_resource_timeline');
   if(profile.direct.some(skill=>skill.resourceSpend)&&profile.resource&&TRIGGERS_V2[profile.resource].some(trigger=>['damage_taken','evade','taunt','interrupt','shield_absorb','shield_granted','effective_heal'].includes(trigger)))unsupported('resource_timeline');
  }
  return profile;

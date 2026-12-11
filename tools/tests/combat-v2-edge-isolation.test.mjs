@@ -19,6 +19,7 @@ assert.equal(resolve({path:'./calculation',importer:engine}),undefined);
 assert.equal(resolve({path:'../src/server/combat/skill-selection-contract',importer:'/repo/backend/online/gameplay-tree-authority-v2.ts'}),undefined,'pure structural parser may be shared; compiler stays blocked');
 for(const [path,exportName] of [
  ['build-contract','validateBuildV2'],
+ ['build-contract','completeUnlockedSkillSlotsV2'],
  ['skill-catalog','serverBuildCatalogV2'],
  ['skill-effects','compileServerSkillBuildV2'],
 ]){

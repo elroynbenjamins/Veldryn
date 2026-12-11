@@ -239,6 +239,7 @@ const beforeSpecial=await saved(),beforeSpecialXp=(await repo.snapshot(A,C)).acc
 await assert.rejects(repo.dispatch({...special,command:{...special.command,earnExplorationXp:true}}),/special_mission_rewards_only/);
 const specialStart=await repo.dispatch(special);
 assert.equal(specialStart.assignment.explorationXp,0);
+assert.equal(specialStart.assignment.bonusExplorationXp,900);
 assert.equal(specialStart.snapshot.landmarks.length,0);
 assert.equal((await saved()).wallet,beforeSpecial.wallet-100);
 assert.equal((await repo.dispatch(special)).idempotentReplay,true);
@@ -249,13 +250,15 @@ await db.transaction(async sql=>{
  await sql.query('update public.scouting_assignments_v1 set started_at=$3,ends_at=$4 where account_id=$1 and assignment_id=$2 returning assignment_id',[A,special.requestId,new Date(r.startedAt).toISOString(),new Date(r.endsAt).toISOString()]);
 });
 const specialClaim=await repo.claim({accountId:A,characterId:C,assignmentId:special.requestId,requestId:'special_claim_001',nowMs:0});
-assert.equal(specialClaim.explorationXpAwarded,0);
-assert.equal(specialClaim.snapshot.account.xp,beforeSpecialXp);
+assert.equal(specialClaim.explorationXpAwarded,900);
+assert.deepEqual(specialClaim.reward.materials,[{itemId:'GREENWOOD_LOG',quantity:24},{itemId:'COPPER_ORE',quantity:18}]);
+assert.equal(specialClaim.snapshot.account.xp,beforeSpecialXp+900);
 assert.equal(specialClaim.snapshot.landmarks[0].id,'SCOUT_LANDMARK_WAYSTONE');
 assert.equal((await saved()).wallet,beforeSpecial.wallet-100);
 const specialAfter=await saved();
 assert.equal((await repo.claim({accountId:A,characterId:C,assignmentId:special.requestId,requestId:'special_claim_002',nowMs:0})).idempotentReplay,true);
 assert.equal((await saved()).wallet,specialAfter.wallet);
+assert.equal((await repo.snapshot(A,C)).account.xp,beforeSpecialXp+900);
 await assert.rejects(repo.dispatch({...special,requestId:'special_real_002'}),/special_mission_already_reserved/);
 
 // A real settled mapping must reach the same canonical save read by the

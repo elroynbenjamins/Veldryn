@@ -1,5 +1,9 @@
+import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
+import {companionOwned} from '../core/companion-runtime';
+import {companionTeamPower} from '../../../../backend/src/server/companions/team';
+import {companionArtSource} from '../theme/companion-art';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {Image,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {LineworkIcon} from './LineworkIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {randomUUID} from 'expo-crypto';
@@ -36,7 +40,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  root:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},body:{fontSize:12,lineHeight:17},report:{borderWidth:1,borderRadius:10,padding:10,gap:6},disabled:{opacity:.5},
  tabRow:{flexDirection:'row',borderBottomWidth:1},tabButton:{flex:1,minWidth:0,minHeight:44,borderBottomWidth:2,paddingHorizontal:4,paddingVertical:8,alignItems:'center',justifyContent:'center'},
  gridRow:{flexDirection:'row',gap:8,alignItems:'stretch'},zoneCard:{flex:1,minWidth:0,borderWidth:1,borderRadius:10,overflow:'hidden'},zoneArt:{aspectRatio:16/9,overflow:'hidden'},zoneInfo:{padding:9,gap:4,flex:1},zoneTitle:{fontSize:14,fontWeight:'800',flexShrink:1},zoneStatus:{fontSize:11,lineHeight:16,flexShrink:1},zoneMark:{position:'absolute',right:6,top:6,width:25,height:25,borderRadius:6,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(14,22,28,.82)'},zoneStatusRow:{flexDirection:'row',alignItems:'center',gap:4},tabLabel:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},reportMeta:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'},reportTimer:{fontSize:18,fontWeight:'800',fontVariant:['tabular-nums']},reportFooter:{borderTopWidth:1,paddingTop:8,gap:5},reportArt:{width:78,height:54,borderRadius:7,overflow:'hidden'},reportHeading:{fontSize:15,fontWeight:'800'},chapterRow:{flexDirection:'row',alignItems:'center',gap:8},chapterArrow:{width:44,minHeight:44,justifyContent:'center',alignItems:'center',borderRadius:8,borderWidth:1},back:{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}, selector:{minHeight:48,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:6},selectorText:{flex:1,minWidth:0,gap:2},selectorGroup:{borderWidth:1,borderRadius:10,overflow:'hidden'},choiceRow:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:12,borderTopWidth:1},primary:{minHeight:48,borderRadius:8,alignItems:'center',justifyContent:'center',paddingHorizontal:12},
- journalRow:{flexDirection:'row',alignItems:'flex-start',gap:8},collectionTrack:{height:6,borderRadius:3,overflow:'hidden'},collectionEntry:{borderTopWidth:1,paddingTop:6,flexDirection:'row',alignItems:'center',gap:6},
+ reportCompanions:{flexDirection:'row',flexWrap:'wrap',gap:4},reportCompanion:{width:32,height:32,borderWidth:1,borderRadius:6,overflow:'hidden',alignItems:'center',justifyContent:'center'},reportCompanionImage:{width:'100%',height:'100%'},journalRow:{flexDirection:'row',alignItems:'flex-start',gap:8},collectionTrack:{height:6,borderRadius:3,overflow:'hidden'},collectionEntry:{borderTopWidth:1,paddingTop:6,flexDirection:'row',alignItems:'center',gap:6},
  routeHero:{borderWidth:1,borderRadius:10,padding:8,gap:6,overflow:'hidden'},panorama:{height:110,borderRadius:8,overflow:'hidden'},routeHeading:{flexDirection:'row',alignItems:'flex-start',gap:6},routeTitle:{flex:1,minWidth:0,fontSize:15,fontWeight:'800'},routeStatus:{maxWidth:'45%',fontSize:11,fontWeight:'800',textAlign:'right'},routeOptions:{gap:6},routeOption:{minHeight:58,borderWidth:1,borderRadius:8,padding:6,flexDirection:'row',alignItems:'center',gap:8},routeThumb:{width:66,height:48,borderRadius:6,overflow:'hidden'},routeOptionText:{flex:1,minWidth:0,gap:2},routeMetrics:{flexDirection:'row',flexWrap:'wrap',gap:6},routeMetric:{fontSize:12,fontWeight:'700'},
  }),[]);
  const {fontScale}=useWindowDimensions();
@@ -78,6 +82,8 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const validTeam=team.every(id=>available.includes(id));
  // A sole available starter is selected by default; an explicit team still wins.
  const selectedTeam=team.length===0&&available.length===1?[available[0]!]:team;
+ const owned=companionOwned(state);
+ const selectedPower=selectedTeam.length&&selectedTeam.every(id=>!!owned[id]&&!!companionServerDefinition(id))?companionTeamPower(selectedTeam,owned):0;
  const equippedHere=state.character?.equippedCombatCompanionId;
  const releaseCompanion=async()=>{
   if(!owns||!snapshotFresh||!onCommand||!equippedHere||flight.current)return;
@@ -108,7 +114,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
   const status=locked?(scout.explorationLevel<r.requiredExplorationLevel?nav('level')+' '+r.requiredExplorationLevel:nav('prerequisite')+(prerequisite?' · '+prerequisite.name:'')):mapped?copy.mapped:nav('available');
   return {mapped,locked,status};
  };
- const openRoute=(id:string)=>{setSelected(id);setPage('detail');setTrainingKind(storySuggestion?.routeId===id?storySuggestion.kind:'route');setShowTeam(false);setShowMode(false);setShowDuration(false);};
+ const openRoute=(id:string)=>{setSelected(id);setPage('detail');setTrainingKind(storySuggestion?.routeId===id?storySuggestion.kind:eligibleMissions.some(m=>m.routeId===id)?'mission':'route');setShowTeam(false);setShowMode(false);setShowDuration(false);};
  const zoneName=(id:string)=>WORLD_ZONES.find(z=>z.id===id)?.name??id;
  const routeFor=(id?:string|null)=>id?routes.find(r=>r.id===id||r.legacyId===id):undefined;
  const collectionZones=[...new Set(routes.map(r=>r.zoneId))];
@@ -153,8 +159,8 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
     return <View key={a.assignmentId} style={[s.report,{borderColor:a.status==='completed'?C.selectionLine:C.line,backgroundColor:a.status==='completed'?C.goodSurface:C.panel}]}>
     <View style={s.journalRow}>{region?<View style={[s.reportArt,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={region}/></View>:null}<View style={s.routeOptionText}>
     <Text style={[s.reportHeading,{color:C.text}]}>{a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.name??a.missionId:a.kind}</Text>
-    {a.explorationXp>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{a.explorationXp.toLocaleString(language)} XP</Text>:null}
-    <Text style={[s.body,{color:C.muted}]}>{a.companionIds.length?a.companionIds.map(id=>companionServerDefinition(id)?.name??id).join(' · '):copy.guide}</Text>
+    {a.explorationXp+(a.bonusExplorationXp??0)>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{(a.explorationXp+(a.bonusExplorationXp??0)).toLocaleString(language)} XP</Text>:null}
+    {a.companionIds.length?<View style={s.reportCompanions}>{a.companionIds.map(id=>{const art=companionArtSource(id),name=companionServerDefinition(id)?.name??id;return <View key={id} accessible accessibilityRole="image" accessibilityLabel={name} style={[s.reportCompanion,{backgroundColor:C.panel2,borderColor:C.line}]}>{art?<Image source={art} resizeMode="contain" style={s.reportCompanionImage}/>:<Text style={{color:C.muted,fontSize:10}}>{name.slice(0,2)}</Text>}</View>;})}</View>:<Text style={[s.body,{color:C.muted}]}>{copy.guide}</Text>}
     {region?<Text style={[s.body,{color:C.muted}]}>{zoneName(region)}</Text>:null}</View></View>
     <View style={[s.reportFooter,{borderTopColor:C.line}]}>
      <View style={s.reportMeta}><LineworkIcon name={completed?'journal':'calendar'} size={17} tint={completed?C.good:C.muted}/><Text style={[s.body,{flex:1,color:completed?C.good:C.muted}]}>{completed?scoutingReviewText(language,'Report ready'):elapsed?copy.refresh:copy.waiting}</Text>{!completed&&!elapsed?<Text style={[s.reportTimer,{color:C.text}]}>{remaining(a.endsAt)}</Text>:null}</View>
@@ -211,12 +217,12 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
    {trainingBusy?<Text style={[s.body,{color:C.muted}]}>{copy.waiting}</Text>:null}
    <View style={[s.selectorGroup,{borderColor:C.line,backgroundColor:C.panel}]}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:showTeam,disabled:busy}} disabled={busy} onPress={()=>setShowTeam(v=>!v)} style={s.selector}>
-     <View style={s.selectorText}><Text style={[s.heading,{color:C.text}]}>{copy.team} · {selectedTeam.length}/3</Text><Text style={[s.body,{color:C.muted}]}>{teamLabel}</Text></View><Text style={{color:C.info}}>{showTeam?'⌃':'⌄'}</Text>
+     <View style={s.selectorText}><Text style={[s.heading,{color:C.text}]}>{copy.team} · {selectedTeam.length}/3</Text><Text style={[s.body,{color:C.muted}]}>{teamLabel}{selectedPower>0?' · '+selectedPower.toLocaleString(language)+' CP':''}</Text></View><Text style={{color:C.info}}>{showTeam?'⌃':'⌄'}</Text>
     </Pressable>
     {showTeam?available.map(id=>{const checked=selectedTeam.includes(id),locked=busy||team.length===3&&!team.includes(id);return <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{checked,disabled:locked}} disabled={locked} onPress={()=>setTeam(current=>current.includes(id)?current.filter(x=>x!==id):current.length<3?[...current,id]:current)} style={[s.choiceRow,{borderTopColor:C.line},locked&&s.disabled]}><LineworkIcon name="companions" size={18} tint={checked?C.good:C.muted}/><Text style={{flex:1,color:C.text}}>{companionServerDefinition(id)?.name??id}</Text><Text style={{color:checked?C.good:C.muted}}>{checked?'✓':'○'}</Text></Pressable>}):null}
     {equippedHere&&onCommand&&!available.length?button(copy.releaseCompanion,()=>void releaseCompanion(),busy):null}
     {!validTeam?<><Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning,paddingHorizontal:10}]}>{copy.unavailable}</Text>{button(copy.clearTeam,()=>setTeam([]),busy)}</>:null}
-    {mode!=='route'?<><Pressable accessibilityRole="button" accessibilityState={{expanded:showDuration,disabled:busy}} disabled={busy} onPress={()=>setShowDuration(v=>!v)} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}><Text style={[s.heading,{flex:1,color:C.text}]}>{copy.baseDuration}</Text><Text style={{color:C.info}}>{durationLabel(minutes)} {showDuration?'⌃':'⌄'}</Text></Pressable>
+    {mode!=='route'?<><Pressable accessibilityRole="button" accessibilityState={{expanded:showDuration,disabled:busy}} disabled={busy} onPress={()=>setShowDuration(v=>!v)} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}><Text style={[s.heading,{flex:1,color:C.text}]}>{copy.baseDuration}</Text><Text style={{color:C.info}}>{durationLabel(minutes)} · +{scoutingRepeatXp(route.legacyId,minutes,'survey').toLocaleString(language)} XP {showDuration?'⌃':'⌄'}</Text></Pressable>
     {showDuration?SCOUT_TRAINING_MINUTES.map(m=><Pressable key={m} accessibilityRole="radio" accessibilityState={{checked:minutes===m,disabled:busy}} disabled={busy} onPress={()=>{setMinutes(m);setShowDuration(false)}} style={[s.choiceRow,{borderTopColor:C.line}]}><Text style={{flex:1,color:C.text}}>{durationLabel(m)}</Text><Text style={{color:minutes===m?C.good:C.muted}}>{minutes===m?'✓':'○'}</Text></Pressable>):null}</>:null}
    </View>
    {modes.length>0?<Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={()=>{if(mode==='route')void run({kind:'dispatch',command:{kind:'route',routeId:route.id,companionIds:selectedTeam}});else if(mode==='practice'||mode==='survey')void run({kind:'dispatch',command:{kind:mode,routeId:route.id,companionIds:selectedTeam,trainingMinutes:minutes}})}} style={[s.primary,{backgroundColor:C.selection,borderColor:C.selectionLine,borderWidth:1},disabled&&s.disabled]}><Text style={{color:C.text,fontWeight:'800'}}>{modeLabel(mode)}</Text></Pressable>:null}

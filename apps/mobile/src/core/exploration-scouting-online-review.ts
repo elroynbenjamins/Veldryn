@@ -1,3 +1,4 @@
+import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {SCOUT_ROUTES,scoutingAvailability,type ScoutState} from './exploration-scouting-review';
 import type {ScoutingSnapshotProjection} from '../../../../backend/src/server/exploration/scouting-types';
 export const SCOUTING_ONLINE_VIEW_RELEASED=false as const;
@@ -36,7 +37,7 @@ export function scoutingOnlineTutorial(snapshot:ScoutingSnapshotProjection,accou
  const starter=SCOUT_ROUTES.filter(r=>['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD'].includes(r.legacyId));
  const next=starter.find(r=>scoutingAvailability(state,r,'route')==='available');
  if(next)return {phase:'route',title:'Map your next route',body:'Choose an available companion. First-time route mapping is guaranteed and no food is needed.',label:next.name,routeId:next.id} as const;
- const practice=starter.filter(r=>scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>b.xp/b.seconds-a.xp/a.seconds)[0];
+ const practice=starter.filter(r=>scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>scoutingRepeatXp(b.legacyId,60,'practice')-scoutingRepeatXp(a.legacyId,60,'practice'))[0];
  if(practice)return {phase:'practice',title:'Train Exploration',body:'Repeat a mapped route with an available companion. Five-minute practice earns XP towards the next route requirement.',label:practice.name,routeId:practice.id} as const;
  return {phase:'unavailable',title:'Refresh Exploration',body:'Your next route could not be verified. No progress has been changed.',label:'Routes'} as const;
 }

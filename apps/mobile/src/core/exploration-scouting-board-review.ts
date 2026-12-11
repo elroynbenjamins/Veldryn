@@ -30,7 +30,7 @@ export function scoutingBoardReview(state:ScoutState,authority:ScoutAuthority,re
   const known=landmarkEvidence.some(e=>e.accountId===state.accountId&&e.missionId===m.id&&e.landmarkId===m.landmark.id&&e.settled===true&&e.discovered===true&&/^[A-Za-z0-9:_-]{1,128}$/.test(e.completionId)&&!!e.characterId);
   const started=(authority.campAssignments??[]).some(a=>a.accountId===state.accountId&&a.missionId===m.id&&a.status==='active');
   const requirement=known?'already_discovered':started?'mission_active':!mapped?'discover_route_first':state.explorationLevel<m.level?'exploration_level':pensLevel<m.camp?'camp_level':camp.free===0?'camp_full':'preview_only';
-  return {id:m.id,name:m.name,region:m.zoneId,requiredLevel:m.level,durationMs:m.minutes*60000,minimumCamp:m.camp,goldCost:m.gold,materials:m.materials,requirement,canDispatch:false as const};
+  return {id:m.id,name:m.name,region:m.zoneId,requiredLevel:m.level,durationMs:m.minutes*60000,minimumCamp:m.camp,goldCost:m.gold,bonusExplorationXp:m.bonusExplorationXp,materials:m.materials,requirement,canDispatch:false as const};
  });
  const landmarks=specialScoutingCollection(state.accountId,landmarkEvidence);
  return {specialMissions,landmarks,landmarkMilestones:specialScoutingMilestones(state.accountId,landmarkEvidence,claimedCollectionIds),elites,collection,released:SCOUT_BOARD_RELEASED,level:state.explorationLevel,xp:state.explorationXp,gatheringBonus:explorationGatheringSpeedBonus(state.explorationLevel),speedBonus:explorationScoutingSpeedMultiplier(state.explorationLevel)-1,camp,routes,missions,active:[...active,...campActive]};

@@ -1,3 +1,4 @@
+import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 /** Deterministic review simulation, using canonical XP and actual receipt policy.
  * No production economy changes. Times represent continuously available assignment
  * time; cadence gaps are modeled explicitly, not real user forecasts. */
@@ -12,7 +13,7 @@ export function simulateScoutingProgress(input:{authority:ScoutAuthority;compani
  while(state.explorationLevel<input.targetLevel){
   const route=SCOUT_ROUTES.find(r=>r.released&&scoutingAvailability(state,r,'route')==='available');
   const kind=route?'route':input.repeat;
-  const repeat=SCOUT_ROUTES.filter(r=>r.released&&scoutingAvailability(state,r,kind)==='available').sort((a,b)=>b.xp/b.seconds-a.xp/a.seconds)[0];
+  const repeat=SCOUT_ROUTES.filter(r=>r.released&&scoutingAvailability(state,r,kind)==='available').sort((a,b)=>scoutingRepeatXp(b.legacyId,60,input.repeat)-scoutingRepeatXp(a.legacyId,60,input.repeat))[0];
   const selected=route??repeat;if(!selected)throw Error('progression_deadlock');
   const r:ScoutReceipt=reserveScout({state,authority:input.authority,receipts:[],routeId:selected.id,kind,companionIds:input.companionIds,requestId:'simulation_'+String(++assignments),now,trainingMinutes:kind==='route'?undefined:input.trainingMinutes});
   const wait=r.endsAt-now;activeMs+=wait;now+=Math.ceil(wait/input.claimCadenceMs)*input.claimCadenceMs;

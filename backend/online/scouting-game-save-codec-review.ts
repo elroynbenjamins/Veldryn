@@ -102,5 +102,6 @@ export function applyScoutingGameReview(game:GameState,before:ScoutingTransactio
   result=reconcileCombatCompanionUnlocks(result,now);
  }
  result.account={...result.account,longTermAccountScopeId:a.account.accountId,explorationProgress:{version:1,accountId:a.account.accountId,xp:amount(a.account.xp),retainedSlots:a.account.retainedSlots}};
- return result;
+ // Install the authoritative account marker before evaluating the starter objective.
+ return refreshQuests(result);
 }

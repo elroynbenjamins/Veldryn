@@ -200,17 +200,33 @@ import {wardrobeEquipped,profileWardrobe} from '../src/core/profile-wardrobe';
 import {quickSetSelection} from '../src/core/profile-quick-set-equip';
 for(const row of STANDARD_REWORK_REPLACEMENTS){
  const owner={...base,account:{...base.account,entitlements:{...base.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileBorderIds:[row.borderId],unlockedProfileEffectIds:[row.effectId],unlockedProfileIconIds:[...row.iconIds]}};
- const denied={...owner,account:{...owner.account,entitlements:{...owner.account.entitlements,profile_cosmetics_tester_v1:false}}};
+ const ordinaryOwner={...owner,account:{...owner.account,entitlements:{...owner.account.entitlements,profile_cosmetics_tester_v1:false}}};
+ ok(quickCosmeticSets(ordinaryOwner).some(set=>set.id===row.setKey),'normal account grant exposes replacement set');
+ const denied={...ordinaryOwner,account:{...ordinaryOwner.account,unlockedProfileBorderIds:[],unlockedProfileEffectIds:[],unlockedProfileIconIds:[]}};
  const assets={scenes:[{id:row.sceneId,name:row.sceneName}],frames:[row.borderId],effects:[{id:row.effectId,name:row.setName}]};
- ok(profileWardrobe(owner,assets).flatMap(r=>r.rows).filter(r=>[row.sceneId,row.borderId,row.effectId,...row.iconIds].some(id=>id===r.id)).length===5,'all five private pieces discoverable: '+row.setKey);
- ok(!profileWardrobe(denied,assets).flatMap(r=>r.rows).some(r=>[row.sceneId,row.borderId,row.effectId,...row.iconIds].some(id=>id===r.id)),'stale ownership hidden without entitlement: '+row.setKey);
+ ok(profileWardrobe(ordinaryOwner,assets).flatMap(r=>r.rows).filter(r=>[row.sceneId,row.borderId,row.effectId,...row.iconIds].some(id=>id===r.id)).length===5,'all five private pieces discoverable: '+row.setKey);
+ ok(!profileWardrobe(denied,assets).flatMap(r=>r.rows).some(r=>[row.sceneId,row.borderId,row.effectId,...row.iconIds].some(id=>id===r.id)),'unowned pieces remain hidden: '+row.setKey);
  for(const icon of row.iconIds){
-  const choice=quickSetSelection(owner,wardrobeEquipped(owner),row.setKey,icon);
+  const choice=quickSetSelection(ordinaryOwner,wardrobeEquipped(ordinaryOwner),row.setKey,icon);
   ok(choice?.scene===row.sceneId&&choice.frame===row.borderId&&choice.effect===row.effectId&&choice.icon===icon,'quick equip full matching set: '+row.setKey);
   const args={profileBackgroundId:row.sceneId,profileBorderId:row.borderId,profileEffectId:row.effectId,profileIconId:icon};
-  const equipped=executeGameCommand(owner,{type:'profile',args},0).state;
+  const equipped=executeGameCommand(ordinaryOwner,{type:'profile',args},0).state;
   ok(equipped.account.profileIconId===icon&&equipped.character?.profileBackgroundId===row.sceneId&&equipped.character?.profileBorderId===row.borderId&&equipped.character?.profileEffectId===row.effectId,'authoritative owner equip: '+row.setKey);
-  let rejected=false;try{executeGameCommand(denied,{type:'profile',args},0);}catch(e){rejected=String(e).includes('feature_not_released');}ok(rejected,'server rejects non-tester with stale owned IDs');
+  let rejected=false;try{executeGameCommand(denied,{type:'profile',args},0);}catch(e){rejected=String(e).includes('cosmetic_not_owned');}ok(rejected,'server rejects missing ownership');
  }
 }
 console.log('PASS three private replacement full sets, both portraits, authoritative equip and denial');
+
+// Presentation cutover does not change the authoritative legacy catalog or save.
+import {privateStandardReworkWardrobe,privateStandardReworkQuickSets} from '../src/components/profile/wardrobe-visual-tiers';
+import type {WardrobeCategory} from '../src/core/profile-wardrobe';
+const cutoverIds=['cosmetic:gloamward:arcane-frame','cosmetic:clockwork:mechanism','cosmetic:stormforged:thunderframe','cosmetic:nightreaver:frame','frame_gloamward','ascendant-stormforged-steel-crown'];
+const cutoverCategory:WardrobeCategory={kind:'frame',label:'Frames',owned:cutoverIds.length,total:cutoverIds.length,rows:cutoverIds.map(id=>({kind:'frame',id,name:id,group:'Fixture',unlocked:true,equipped:false}))};
+const privateRows=privateStandardReworkWardrobe(retainedOwner,[cutoverCategory])[0];
+ok(privateRows.rows.map(r=>r.id).join(',')===cutoverIds.slice(3).join(','),'private cutover hides only three retired animated frames, preserves static reward and Luxe');
+ok(privateRows.owned===3&&privateRows.total===3&&cutoverCategory.rows.length===6,'counts follow presentation without mutating input');
+ok(privateStandardReworkWardrobe(base,[cutoverCategory])[0].rows.length===3,'ordinary account uses same active catalogue');
+const cutoverSets=['gloamward','clockwork','stormforged','nightreaver','ascendant-stormforged-sovereign'].map(id=>({id}));
+ok(privateStandardReworkQuickSets(retainedOwner,cutoverSets).map(s=>s.id).join(',')==='nightreaver,ascendant-stormforged-sovereign','private quick sets preserve premium Stormforged');
+ok(privateStandardReworkQuickSets(base,cutoverSets).length===2,'non-tester uses same active quick set catalogue');
+console.log('PASS ordinary wardrobe cutover and exact legacy preservation');

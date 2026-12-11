@@ -102,7 +102,8 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const landed=random01(seed+':accuracy',i)<clamp(options.hitChance,.55,.99);
     const critical=landed&&random01(seed+':critical',i)<clamp(options.critChance,0,.65);
     const spread=.9+random01(seed+':variance',i)*.2;
-    if(skill)skillReadyAt.set(skill.id,atSeconds*1000+skill.cooldownMs);
+    // The full engine starts the authored cooldown at cast initiation.
+    if(skill)skillReadyAt.set(skill.id,castStartSeconds*1000+skill.cooldownMs);
     const beforeResource=resource?.stacks;
     const spent=compactSpendResourceV2(resource,skill?.resourceSpend);
     if(spent.spent)compactTriggerSkillProcV2(resource,'spend',atSeconds*1000);

@@ -20,7 +20,9 @@ import {ChatMentionSuggestions} from './ChatMentionSuggestions';
 import {visibleWorldChatIndex} from '../core/world-chat-visibility';
 import {useOwnChatSocialName} from '../online/useOwnChatSocialName';
 import {useLiveForgeChat} from '../online/useLiveForgeChat';
-import {forgeInspectLines,mergeLiveForgeChat,type LiveForgeChatRow} from '../core/live-forge-chat';
+import {forgeInspectLines,mergeLiveForgeChat,type LiveForgeChatRow,type ForgeBaseStats} from '../core/live-forge-chat';
+import {itemDef} from '../content/items';
+import {gearStatsAtRank} from '../core/equipment-enhancement';
 import {rarityMeta,rarityNameColor} from '../core/item-rarity';
 
 export function OnlineWorldChat({playerName,language,unlockedEmoteIds=[],trayIds=[],bodyPresentation='male',onTrayChange,onManageEmotes,embedded=false,reduceMotion=false,selectedChannel,active=true}:{playerName:string;language:Language;unlockedEmoteIds?:readonly string[];trayIds?:readonly string[];bodyPresentation?:'male'|'female';onTrayChange?:(ids:string[])=>void|Promise<void>;onManageEmotes?:()=>void;embedded?:boolean;reduceMotion?:boolean;selectedChannel?:number;active?:boolean}){
@@ -57,8 +59,18 @@ export function OnlineWorldChat({playerName,language,unlockedEmoteIds=[],trayIds
   finally{sending.current=false;setBusy(false);}
  };
  const inspectForge=(row:LiveForgeChatRow)=>{
-  const heading=rarityMeta(row.forge.rarity).label+' '+row.forge.equipmentName;
-  const lines=[st('Crafted by {name}',{name:row.forge.characterName}),st('Quality')+' '+row.forge.quality+'/100',...(row.inspection?forgeInspectLines(row.inspection):[st('Detailed rolls unavailable for this announcement.')])];
+  const heading=row.items.length===1?rarityMeta(row.forge.rarity).label+' '+row.forge.equipmentName:st('Crafted equipment ({count})',{count:row.items.length});
+  const lines=[st('Crafted by {name}',{name:row.forge.characterName})];
+  for(const entry of row.items){
+   if(row.items.length>1)lines.push('',rarityMeta(entry.forge.rarity).label+' '+entry.forge.equipmentName);
+   lines.push(st('Quality')+' '+entry.forge.quality+'/100');
+   let base:ForgeBaseStats|undefined;
+   if(entry.itemId)try{const item=itemDef(entry.itemId);if(item.type==='gear'&&!entry.itemId.startsWith('WB64_'))base=gearStatsAtRank(entry.itemId,0);}catch{/* Unknown catalogue item: never invent base stats. */}
+   if(entry.inspection){
+    if(!base)lines.push(st('Base stats unavailable for this equipment.'));
+    lines.push(...forgeInspectLines(entry.inspection,base,st));
+   }else lines.push(st('Detailed rolls unavailable for this announcement.'));
+  }
   gameAlert.alert(heading,lines.join('\n'));
  };
  const mentionNames=[...new Map(rows.map(row=>[row.sender_name.toLocaleLowerCase(),row.sender_name])).values()];

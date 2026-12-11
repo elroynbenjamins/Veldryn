@@ -73,11 +73,7 @@ begin
   from private.remembrance_2026_extended_progress p cross join lateral jsonb_each(p.metrics) m
   where extended_ready and p.account_id=e.id and p.observed_at<cutoff
    and m.key in ('charactersOwned','highestCombatLevel','petsOwned','companionsOwned','uniqueBossesDefeated','uniqueMonstersUnlocked')
-   and jsonb_typeof(m.value)='number' and m.value#>>'{}' ~ '^[0-9]{1,9}
- on conflict(account_id,season_year) do nothing;
- get diagnostics inserted=row_count;return inserted;
-end $$;
-
+   and jsonb_typeof(m.value)='number' and m.value#>>'{}' ~ '^[0-9]{1,9}$'
  ),'[]'::jsonb)
  from eligible e
  on conflict(account_id,season_year) do nothing;

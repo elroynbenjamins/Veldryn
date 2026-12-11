@@ -640,7 +640,7 @@ function VeldrynApp(){
     return true;
   };
   const scoutingStoryEntry=(!!scoutingConfirmedState||migratedScouting)&&rawVisibleTutorialStep?.questId==='QST_003'&&!!(scoutingConfirmedState??state)?.quests.some(q=>q.questId==='QST_003'&&q.status==='active');
-  const visibleTutorialStep=scoutingStoryEntry?(tab==='Skills'&&selectedSkill==='exploration'?undefined:{...rawVisibleTutorialStep!,title:'Meet your first scout',body:'Recruit your first companion, then choose the next story zone to send them scouting while your character continues other activities.',hint:'Open Skills → Exploration → Explore. Collect finished reports in Assignments.',actionLabel:'Open Exploration',destination:'Skills' as const,highlightPrimary:'Skills' as const,highlightBeacon:'scouting-overview'}):rawVisibleTutorialStep;
+  const visibleTutorialStep=scoutingStoryEntry?(tab==='Skills'&&selectedSkill==='exploration'?undefined:{...rawVisibleTutorialStep!,title:'Your first exploration',body:'Recruit your first companion, send them to Greenfields and collect their report. Your character can keep hunting, gathering or crafting.',hint:'Open Skills → Exploration → Explore. Collect finished reports in Assignments.',actionLabel:'Open Exploration',destination:'Skills' as const,highlightPrimary:'Skills' as const,highlightBeacon:'scouting-overview'}):rawVisibleTutorialStep;
   useEffect(()=>{if(tutorialReplay&&!replayTutorialStep)setTutorialReplay(false);},[tutorialReplay,replayTutorialStep]);
   const foodGuideActive=tutorialStep?.id==='food_setup'&&tutorialDismissedId==='food_setup';
   const mainScreenTour=mainScreenTourIndex===undefined?undefined:mainScreenTourStep(mainScreenTourIndex);

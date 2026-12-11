@@ -12,7 +12,7 @@ import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
 import {completeUnlockedSkillSlotsV2,validateBuildV2} from '../src/server/combat/v2/build-contract';
 import {CLASS_NAMES_V2,serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
-import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-build-compiler';
+import {compileServerSkillBuildV2,compactStaticTalentV2} from '../src/server/combat/v2/skill-build-compiler';
 import {COMPACT_SKILL_VERSION_V2,assertCompactSkillsV2,type CompactSkillProfileV2,type CompactSkillV2,type CompactDotV2,type CompactModifierV2,type CompactSpendV2,type CompactSupportSkillV2,type CompactSupportEffectV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import type {TreeDamageChannelV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 
@@ -85,7 +85,7 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
  // Explicitly record the remaining split-lane hunt limitation rather than
  // pretending mixed incoming/outgoing class resources already have parity.
  const resource=actor.combatV2!.resource;
- return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,passiveRanks:actor.combatV2!.passiveRanks,...(actor.combatV2!.capstoneId?{capstoneId:actor.combatV2!.capstoneId}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
+ return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,passiveRanks:Object.fromEntries(Object.entries(actor.combatV2!.passiveRanks).filter(([id])=>!compactStaticTalentV2(classId,id))),...(actor.combatV2!.capstoneId?{capstoneId:actor.combatV2!.capstoneId}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
 }
 type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
 export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameState,version:number,includeSkills=false){

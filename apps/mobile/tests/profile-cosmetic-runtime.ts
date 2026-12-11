@@ -1,4 +1,4 @@
-import {doubleProfileMotionTracks,doubleProfileGlowTracks,PROFILE_EFFECT_DENSITY} from '../src/core/profile-effect-density';
+import {doubleProfileMotionTracks,doubleProfileGlowTracks,PROFILE_EFFECT_DENSITY,profileDensityUpgradeEnabled} from '../src/core/profile-effect-density';
 import {profileSceneBorderZones,profileSceneGlowBounds,profileSceneArtworkGlowBounds,profileFrameSegments} from '../src/core/profile-frame-layout';
 import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,cosmeticGlowOpacity,periodicCosmeticPhase,cosmeticViewportVisible} from '../src/core/profile-cosmetic-motion-v2';
 import {PROFILE_COSMETIC_RUNTIME,profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect,usesArtworkGlowAnchors} from '../src/theme/profile-cosmetic-runtime-v1';
@@ -59,7 +59,7 @@ const stageSource=fs.readFileSync('src/components/profile/ProfileStage.tsx','utf
 const audienceSource=fs.readFileSync('src/components/ProfileAudiencePreviewModal.tsx','utf8');
 const publicSource=fs.readFileSync('src/components/PublicProfileScene.tsx','utf8');
 ok(motionSource.includes('useCosmeticMotionPolicy(active,requestedReduceMotion)')&&!motionSource.includes('AppState.addEventListener'),'standard cosmetic layers share foreground and accessibility subscriptions');
-ok(motionSource.includes('const staticItems=useMemo')&&motionSource.includes('()=>!enabled?[]:doubleProfileMotionTracks(standardCosmeticTracks(runtime.motionProfile,runtime.tracks)).map'),'static effects skip native interpolation graphs');
+ok(motionSource.includes('const staticItems=useMemo')&&motionSource.includes('()=>!enabled?[]:(profileDensityUpgradeEnabled(runtime.motionProfile)?doubleProfileMotionTracks(standardCosmeticTracks(runtime.motionProfile,runtime.tracks)):standardCosmeticTracks(runtime.motionProfile,runtime.tracks)).map'),'static effects skip native interpolation graphs');
 ok(motionSource.includes('const glows=useMemo'),'procedural glow interpolation is memoized');
 const collapsedStart=stageSource.indexOf('if(collapsed)return'),collapsedEnd=stageSource.indexOf('if(dedicated||candidate)return');
 ok(collapsedStart>=0&&collapsedEnd>collapsedStart,'collapsed stage precedes every dedicated showcase');
@@ -210,6 +210,7 @@ ok(motionSource.includes('ambientParticle(runtime.motionProfile,i)')&&motionSour
 equal(PROFILE_EFFECT_DENSITY,2,'animated profile density target');
 for(const row of PROFILE_COSMETIC_RUNTIME){
  const base=standardCosmeticTracks(row.motionProfile,row.tracks),dense=doubleProfileMotionTracks(base);
+ if(!profileDensityUpgradeEnabled(row.motionProfile)){ok(['celestial','abyssal'].includes(row.motionProfile),'only historical Luxe themes are excluded');continue;}
  equal(dense.length,base.length*2,row.collection+' doubles visible particle count');
  for(let i=0;i<base.length;i++){
   const extra=dense[i+base.length];
@@ -223,5 +224,5 @@ for(const row of PROFILE_COSMETIC_RUNTIME){
   ok(!!profileSceneGlowBounds(340,205,extra.x,extra.y,extra.size),row.collection+' secondary glow fits the safe perimeter');
  }
 }
-ok(motionSource.includes('reduceMotion?runtime.glows:doubleProfileGlowTracks(runtime.glows)'),'reduced-motion borders retain the original sprite budget');
+ok(motionSource.includes('reduceMotion||!profileDensityUpgradeEnabled(runtime.motionProfile)?runtime.glows:doubleProfileGlowTracks(runtime.glows)'),'reduced-motion borders retain the original sprite budget');
 console.log('PASS: doubled visible standard profile particle and border density');

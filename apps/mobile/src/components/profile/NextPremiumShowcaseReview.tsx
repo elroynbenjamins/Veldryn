@@ -3,6 +3,7 @@ import {LuxeCombatPower} from './LuxeCombatPower';
 import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
 import {LUXE_CENTERED_IDENTITY} from '../../core/luxe-showcase-identity-layout';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
+import {LuxeSignatureLighting} from './LuxeSignatureLighting';
 import {nextPremiumStandardBorderTracks} from '../../core/next-premium-standard-border';
 import {memo,useMemo,useState,type ReactNode} from 'react';
 import {Animated,Image,StyleSheet,View,type ImageSourcePropType} from 'react-native';
@@ -41,7 +42,7 @@ const FxNode=memo(function FxNode({clock,track,phase,source,ratio,spread=1,tint}
  return <Animated.Image accessible={false} source={source} resizeMode="contain" fadeDuration={0} style={[s.fx,{width:size,height:size},tint?{tintColor:tint}:null,style]}/>;
 });
 const FxLayer=memo(function FxLayer({set,art,clock,ratio,fullSet,environment}:{set:NextPremiumSet;art:Art;clock:Animated.Value;ratio:number;fullSet:boolean;environment:boolean}){
- const tracks=useMemo(()=>doubleProfileKeyframeSprites(nextPremiumSignatureTracks<Track>(set.motion,environment?nextPremiumEnvironmentTracks(set.motion,fullSet):
+ const tracks=useMemo(()=>doubleProfileKeyframeSprites(nextPremiumSignatureTracks<Track>(set.motion,environment?nextPremiumEnvironmentTracks(set.motion,fullSet).filter(track=>track.kind!=='haze'&&track.kind!=='light'):
   set.motion==='petal-waltz'?sakuraV2OrnamentTracks('showcase',fullSet):stormforgedV2OrnamentTracks('showcase',fullSet),environment?'environment':'border',fullSet),340,205),[set,environment,fullSet]);
  const phase=environment?NEXT_ENVIRONMENT_PHASE:ORNAMENT_PHASE;
  return <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
@@ -62,6 +63,7 @@ const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremi
  const centered=!alternatePetArt;
  return <View style={[s.stage,{width,height}]}>
   <Image accessible={false} source={background} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
+  {running&&<LuxeSignatureLighting clock={clock} ratio={ratio} theme={set.motion==='petal-waltz'?'sakura':'stormforged'} primary={art.glow} secondary={set.motion==='petal-waltz'?art.haze:art.particle}/>}
   {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment/>}
   {alternatePetArt&&<Image accessible={false} source={alternatePetArt} resizeMode="contain" fadeDuration={0} style={box(b.alternatePet)}/>}
   <LuxeCombatPower value={combatPower} ratio={ratio} theme={set.motion==='petal-waltz'?'sakura':'stormforged'}/>

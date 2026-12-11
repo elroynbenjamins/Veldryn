@@ -1,4 +1,5 @@
 import {readForgeSystemAnnouncement,type ForgeSystemAnnouncement} from './forge-system-announcements';
+import {displayStatPrecise} from './stat-display';
 
 const ROLL_LABELS={maxHp:'Max HP',armor:'Defense',ward:'Ward',tenacity:'Tenacity',critRate:'Crit Rate',haste:'Speed',penetration:'Penetration',accuracy:'Accuracy',potency:'Potency',evasion:'Evasion',critDamage:'Crit Damage',abilityDamage:'Ability Power',healingPower:'Healing Power'} as const;
 export type ForgeInspectSnapshot={statMultiplier:number;rolls:readonly {stat:keyof typeof ROLL_LABELS;basisPoints:number}[]};
@@ -15,13 +16,23 @@ export function readForgeInspectSnapshot(raw:unknown):ForgeInspectSnapshot|null{
  }
  return {statMultiplier:multiplier,rolls};
 }
-export function forgeInspectLines(snapshot:ForgeInspectSnapshot):string[]{
- return ['Base stat multiplier: '+Math.round(snapshot.statMultiplier*1000)/1000+'×',...snapshot.rolls.map(roll=>ROLL_LABELS[roll.stat]+': +'+(roll.basisPoints/100).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'%')];
+export type ForgeBaseStats={attack:number;defense:number;hp:number};
+/** Rank-zero catalogue stats, scaled once using the verified craft-time rarity and quality.
+ * Use the same displayed stat scale as the regular equipment inspector. */
+export function forgeInspectLines(snapshot:ForgeInspectSnapshot,base?:ForgeBaseStats,translate:(label:string)=>string=label=>label):string[]{
+ const stats=base&&[base.attack,base.defense,base.hp].every(value=>Number.isFinite(value)&&value>=0)
+  ?([{label:'Attack',value:base.attack},{label:'Defense',value:base.defense},{label:'Health',value:base.hp}].filter(row=>row.value>0).map(row=>translate(row.label)+': '+displayStatPrecise(row.value*snapshot.statMultiplier))):[];
+ const rolls=snapshot.rolls.map(roll=>translate(ROLL_LABELS[roll.stat])+': +'+Number((roll.basisPoints/100).toFixed(2))+'%');
+ return [...stats,...rolls];
 }
-export interface LiveForgeChatRow{
- id:string;account_id:string;sender_name:string;body:string;created_at:string;
- forge:ForgeSystemAnnouncement;count:number;inspection:ForgeInspectSnapshot|null;
+export interface LiveForgeChatItem{
+ id:string;itemId:string|null;forge:ForgeSystemAnnouncement;inspection:ForgeInspectSnapshot|null;
 }
+export interface LiveForgeChatRow extends LiveForgeChatItem{
+ account_id:string;sender_name:string;body:string;created_at:string;count:number;
+ items:readonly LiveForgeChatItem[];
+}
+export const MAX_FORGE_GROUP_ITEMS=5;
 export function liveForgeChatRow(raw:Record<string,unknown>):LiveForgeChatRow|null{
  const {feed_id,account_id,kind,display_name,subject_name,detail,occurred_at}=raw;
  if(typeof feed_id!=='string'||!feed_id.startsWith('forge:')||typeof account_id!=='string'||!account_id||
@@ -29,12 +40,14 @@ export function liveForgeChatRow(raw:Record<string,unknown>):LiveForgeChatRow|nu
  typeof occurred_at!=='string'||!Number.isFinite(Date.parse(occurred_at)))return null;
  const forge=readForgeSystemAnnouncement({kind,display_name,subject_name,detail});
  if(!forge)return null;
- return {id:'live:'+feed_id,account_id,sender_name:'System',body:forge.characterName+' crafted '+forge.equipmentName+' ('+forge.rarity+', Q'+forge.quality+'/100)',created_at:occurred_at,forge,count:1,inspection:readForgeInspectSnapshot(raw.forge_inspection)};
+ const item:LiveForgeChatItem={id:'live:'+feed_id,itemId:typeof raw.subject_id==='string'&&raw.subject_id.length>0&&raw.subject_id.length<=160?raw.subject_id:null,forge,inspection:readForgeInspectSnapshot(raw.forge_inspection)};
+ return {...item,account_id,sender_name:'System',body:forge.characterName+' crafted '+forge.equipmentName+' ('+forge.rarity+', Q'+forge.quality+'/100)',created_at:occurred_at,count:1,items:[item]};
 }
 export function appendLiveForgeChat(rows:readonly LiveForgeChatRow[],row:LiveForgeChatRow):LiveForgeChatRow[]{
- const previous=rows.find(item=>item.account_id===row.account_id&&item.forge.characterName===row.forge.characterName&&Math.abs(Date.parse(row.created_at)-Date.parse(item.created_at))<=15000);
- const next=previous?{...row,count:previous.count+1}:row;
- return [...rows.filter(item=>item!==previous),next].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)).slice(-20);
+ const previous=rows.slice().reverse().find(item=>item.account_id===row.account_id&&item.forge.characterName===row.forge.characterName);
+ const group=previous&&previous.items.length<MAX_FORGE_GROUP_ITEMS&&Math.abs(Date.parse(row.created_at)-Date.parse(previous.created_at))<=15000?previous:undefined;
+ const next=group?{...row,count:group.count+1,items:[...group.items,...row.items]}:row;
+ return [...rows.filter(item=>item!==group),next].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)).slice(-20);
 }
 export function mergeLiveForgeChat<T extends {id:string;created_at:string}>(history:readonly T[],live:readonly LiveForgeChatRow[]):(T|LiveForgeChatRow)[]{
  if(!live.length)return [...history];

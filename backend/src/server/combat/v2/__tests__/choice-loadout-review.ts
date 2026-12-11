@@ -6,7 +6,7 @@ import {emptyCharacterBuildStateV2} from '../build-mutations';
 import {CLASS_ROLES_V2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from '../build-contract';
 import {serverBuildCatalogV2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
 import {classChoiceTreeV2,compileChoiceNodesV2} from '../choice-progression-engine-authority';
-import {defaultChoiceLoadoutsV2,initializeChoiceLoadoutsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
+import {completePersistedChoiceSkillsV2,defaultChoiceLoadoutsV2,initializeChoiceLoadoutsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
 const cls='DAWNKEEPER' as const,characterId='C',accountId='A';
 const ctx:ChoiceLoadoutContextV2={authenticatedAccountId:accountId,authenticatedCharacterId:characterId,verified:{classId:cls,level:75,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:[0,1]};
 const skill=(name:string)=>{const s=SKILL_IDENTITIES_V2.find(x=>x.classId===cls&&x.name===name)!;return {skillId:s.id,variantId:s.variants[0].id};};
@@ -191,3 +191,26 @@ const refunded=planChoiceLoadoutMutationV2(rootAllocated,hasTreePoints,{action:'
 assert.deepEqual(refunded.trees,[[],null]);
 assert.deepEqual(selectedChoiceLoadoutV2(refunded,hasTreePoints,'P').effects,constellationPolicy.compileConstellationV2(cls,10,[]));
 console.log('PASS: constellation point budget, saved effect readback and refunds use class-skill level; skill unlocks still use character level.');
+
+ // Crossing level 10 must not invalidate an already saved level-9 build.
+const atNine={...liveCtx,verified:{...liveCtx.verified,level:9}};
+const atTen={...liveCtx,verified:{...liveCtx.verified,level:10}};
+const earlySeed=defaultChoiceLoadoutsV2(atNine);
+const earlySaved=planChoiceLoadoutMutationV2(earlySeed,atNine,{action:'skills',slot:0,expectedRevision:0,selected:skillOnly(earlySeed.builds.presets[0]!.selected)});
+const levelled=completePersistedChoiceSkillsV2(earlySaved,atTen);
+assert.equal(levelled.builds.revision,1);
+assert.deepEqual(levelled.trees,earlySaved.trees);
+assert.equal(levelled.builds.presets[0]!.selected.activeSkills.length,3);
+assert.deepEqual(levelled.builds.presets[0]!.selected.activeSkills.slice(0,2),earlySaved.builds.presets[0]!.selected.activeSkills);
+assert.ok(validateBuildV2(atTen.verified,levelled.builds.presets[0]!.selected,atTen.catalog).valid);
+assert.equal(earlySaved.builds.presets[0]!.selected.specializationId,null);
+assert.equal(treeView.projectChoiceLoadoutsV2(levelled,atTen).skillOptions.requireFullActiveSlots,true);
+const levelledSkills=skillOnly(levelled.builds.presets[0]!.selected);
+assert.throws(()=>planChoiceLoadoutMutationV2(levelled,atTen,{action:'skills',slot:0,expectedRevision:1,selected:{...levelledSkills,activeSkills:levelledSkills.activeSkills.slice(0,2)}}),/skills_validation/);
+const savedThree=planChoiceLoadoutMutationV2(levelled,atTen,{action:'skills',slot:0,expectedRevision:1,selected:levelledSkills});
+assert.equal(savedThree.builds.revision,2);
+assert.deepEqual(savedThree.builds.presets[0]!.selected.activeSkills,levelledSkills.activeSkills);
+const custom={...hybrid,activeSkills:hybrid.activeSkills.map((s,i)=>i===0?{...s,variantId:SKILL_IDENTITIES_V2.find(x=>x.id===s.skillId)!.variants[1].id}:s)};
+const customBuild=planChoiceLoadoutMutationV2(liveEmpty,liveCtx,{action:'create',slot:0,expectedRevision:0,name:'Custom',selected:custom});
+assert.deepEqual(completePersistedChoiceSkillsV2(customBuild,liveCtx),customBuild);
+console.log('PASS: level-10 skill unlock, preserved skill/variant IDs, full production slot validation and unchanged stored revisions.');

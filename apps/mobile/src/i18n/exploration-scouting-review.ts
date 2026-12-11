@@ -24,14 +24,14 @@ export function scoutingReviewText(language:Language,key:ScoutingReviewKey){retu
 
 /** Compact Exploration navigation and zone status labels. */
 const explorationNavigation={
- en:['Explore','Assignments','Zones','Discovery journal','Ready to explore','Requires Exploration Lv.','Discover first','Current zone','Regional missions'],
- de:['Erkunden','Aufträge','Gebiete','Entdeckungsjournal','Bereit zur Erkundung','Erkundungsstufe erforderlich:','Zuerst entdecken','Aktuelles Gebiet','Regionale Aufträge'],
- es:['Explorar','Asignaciones','Zonas','Diario de descubrimientos','Listo para explorar','Requiere nivel de exploración','Descubre primero','Zona actual','Misiones regionales'],
- nl:['Verkennen','Opdrachten','Gebieden','Ontdekkingsjournaal','Klaar om te verkennen','Exploration-niveau vereist:','Ontdek eerst','Huidig gebied','Regionale opdrachten'],
- it:['Esplora','Incarichi','Zone','Diario delle scoperte','Pronto da esplorare','Livello esplorazione richiesto:','Scopri prima','Zona attuale','Missioni regionali'],
- fr:['Explorer','Missions en cours','Zones','Journal des découvertes','Prêt à explorer','Niveau exploration requis :','Découvrir d’abord','Zone actuelle','Missions régionales'],
- ru:['Исследовать','Задания','Зоны','Журнал открытий','Готово к разведке','Требуется уровень исследования','Сначала откройте','Текущая зона','Региональные задания'],
- tr:['Keşfet','Atamalar','Bölgeler','Keşif günlüğü','Keşfe hazır','Gerekli keşif seviyesi:','Önce keşfet','Mevcut bölge','Bölgesel görevler'],
+ en:['Explore','Assignments','Zones','Discovery journal','Ready to explore','Requires Exploration Lv.','Discover first','Current zone','Regional missions','Next story objective'],
+ de:['Erkunden','Aufträge','Gebiete','Entdeckungsjournal','Bereit zur Erkundung','Erkundungsstufe erforderlich:','Zuerst entdecken','Aktuelles Gebiet','Regionale Aufträge','Nächstes Storyziel'],
+ es:['Explorar','Asignaciones','Zonas','Diario de descubrimientos','Listo para explorar','Requiere nivel de exploración','Descubre primero','Zona actual','Misiones regionales','Siguiente objetivo de historia'],
+ nl:['Verkennen','Opdrachten','Gebieden','Ontdekkingsjournaal','Klaar om te verkennen','Exploration-niveau vereist:','Ontdek eerst','Huidig gebied','Regionale opdrachten','Volgend verhaaldoel'],
+ it:['Esplora','Incarichi','Zone','Diario delle scoperte','Pronto da esplorare','Livello esplorazione richiesto:','Scopri prima','Zona attuale','Missioni regionali','Prossimo obiettivo della storia'],
+ fr:['Explorer','Missions en cours','Zones','Journal des découvertes','Prêt à explorer','Niveau exploration requis :','Découvrir d’abord','Zone actuelle','Missions régionales','Prochain objectif de l’histoire'],
+ ru:['Исследовать','Задания','Зоны','Журнал открытий','Готово к разведке','Требуется уровень исследования','Сначала откройте','Текущая зона','Региональные задания','Следующая сюжетная цель'],
+ tr:['Keşfet','Atamalar','Bölgeler','Keşif günlüğü','Keşfe hazır','Gerekli keşif seviyesi:','Önce keşfet','Mevcut bölge','Bölgesel görevler','Sonraki hikâye hedefi'],
 } satisfies Record<Language,readonly string[]>;
-const navigationKeys=['explore','assignments','zones','journal','available','level','prerequisite','current','missions'] as const;
+const navigationKeys=['explore','assignments','zones','journal','available','level','prerequisite','current','missions','storyNext'] as const;
 export function explorationNavigationText(language:Language,key:typeof navigationKeys[number]){return explorationNavigation[language][navigationKeys.indexOf(key)]??explorationNavigation.en[navigationKeys.indexOf(key)];}

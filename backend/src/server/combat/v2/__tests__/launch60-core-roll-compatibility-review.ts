@@ -1,5 +1,7 @@
 import {SIMPLIFIED_STAT_GEMS_V2,SIMPLIFIED_GEM_POLICY_V2} from '../../../equipment/gems/gem-catalog-v2-review';
-import type {SimplifiedCoreGemSourceQA} from '../simplified-core-gem-sources';
+import {NATIVE_MERGED_GEM_QA_POLICY,type SimplifiedCoreGemSourceQA} from '../simplified-core-gem-sources';
+import {STAT_GEMS_V2} from '../../../equipment/gems/gem-catalog-v2';
+import {nativeGemStatSourcesV2} from '../../../equipment/gems/gem-stat-runtime-v2';
 import {reviewSimplifiedRatingInputsQA} from '../role-rating-candidate-review';
 /** Test-only generated equipment compatibility. Do not mount in gameplay. */
 import assert from 'node:assert/strict';
@@ -178,6 +180,31 @@ for(const j of scope){
     assert.deepEqual(result,compileGem(source));
     simplifiedGemCases++;
    }
+   // Native merged stats use the same verified exact-copy compiler. Every
+   // grade endpoint and both socket roll endpoints must reach actor stats.
+   for(const gem of STAT_GEMS_V2)for(const grade of [1,5] as const)for(const rollPercent of [80,120]){
+    const source={...socket('gem:'+gem.familyId+':g'+grade,rollPercent),policy:NATIVE_MERGED_GEM_QA_POLICY};
+    const result=compileGem(source),expected=nativeGemStatSourcesV2('gem:'+gem.familyId+':g'+grade,rollPercent);
+    assert.deepEqual(result.simplifiedGemEvidence?.sources.map(({stat,value,unit})=>({stat,value,unit})),expected);
+    const actual=result.actor.stats,prior=boosted.actor.stats,ae=result.actor.combatV2!.equipmentEffects!,be=boosted.actor.combatV2!.equipmentEffects!;
+    for(const {stat,value:v} of expected){
+     if(stat==='speed_pp'){
+      const speed=simplifiedSpeedProjectionQA(r5(expectedSpeed+.03+v));assert.equal(actual.haste,speed.haste);assert.equal(ae.evasionPp,speed.evasionPp);
+     }else if(stat==='ability_power_pct'){
+      assert.equal(ae.abilityDamagePct,r5(expectedPower+.03+v));assert.equal(ae.forgeHealingPowerPct,ae.abilityDamagePct);
+     }else if(stat==='attack_pct')assert.equal(actual.attackPower,r5(prior.attackPower+actor.stats.attackPower*v));
+     else if(stat==='defense_pct')assert.equal(actual.defense,r5(prior.defense+actor.stats.defense*v));
+     else if(stat==='max_hp_pct')assert.equal(actual.maxHp,r5(prior.maxHp+actor.stats.maxHp*v));
+     else if(stat==='crit_rate_pp')assert.equal(actual.critChance,r5(prior.critChance+v));
+     else if(stat==='crit_damage_pct')assert.equal(actual.critMultiplier,r5(prior.critMultiplier+actor.stats.critMultiplier*v));
+     else if(stat==='accuracy_pp')assert.equal(ae.accuracyPp,r5(be.accuracyPp+v));
+     else if(stat==='ward_pp')assert.equal(ae.wardPp,r5(be.wardPp+v));
+     else if(stat==='penetration_pp')assert.equal(ae.penetrationPp,r5(be.penetrationPp+v));
+    }
+    assert.deepEqual(result,compileGem(source));
+   }
+   assert.throws(()=>compileGem(socket('gem:stat2_might:g5',100)),/unknown_v2_socket_gem/);
+   assert.throws(()=>compileGem({...socket('gem:effect2_momentum:g5',100),policy:NATIVE_MERGED_GEM_QA_POLICY}),/unknown_v2_socket_gem/);
    const swift=socket('gem:stat_swift:g5',100);
    assert.throws(()=>compileGem({...swift,accountId:'QA_FOREIGN'}),/simplified_core_gem_qa_scope/);
    assert.throws(()=>compileGem({...swift,verifyPersisted:()=>false}),/unverified_snapshot/);

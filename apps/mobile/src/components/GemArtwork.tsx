@@ -17,16 +17,16 @@ import {
   gemSpriteSourceV1,
   rawGemSpriteSourceV1,
 } from '../theme/gem-assets';
-import {gemDisplayIdentityV2} from '../theme/gem-assets-v2';
+import {gemVisualIdentityV2} from '../theme/gem-assets-v2';
 import {gemIconSourceV2} from '../theme/gem-icons-v2';
 
 export function GemArtwork({itemId,size=58,framed=true}:{itemId:string;size?:number;framed?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),tr=(source:string,params?:Record<string,string|number>)=>visualText(language,source,params);
-  const v2=gemDisplayIdentityV2(itemId);
+  const v2=gemVisualIdentityV2(itemId);
   const v2Icon=v2?gemIconSourceV2(v2.familyId,v2.raw):undefined;
   if(v2&&v2Icon){
-    const gradeColor=rarityMeta(v2.legacy?GEM_GRADE_RARITY_V1[v2.grade]:GEM_GRADE_RARITY_V2[v2.grade]).color;
+    const gradeColor=rarityMeta(GEM_GRADE_RARITY_V2[v2.grade]).color;
     return <View accessibilityLabel={tr('Gem artwork')} style={[s.art,{width:size,height:size},framed&&s.frame]}>
       <View style={{width:size,height:size,overflow:'hidden'}}>
         <Image source={v2Icon} resizeMode="contain" fadeDuration={0}

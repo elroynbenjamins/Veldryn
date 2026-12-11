@@ -8,7 +8,7 @@ import {GameState,GearEnhancementState,GemEffectId,GemSocketKind,GemStat,ItemSta
 import {gemRollPercentFromUnitV1,gemRolledValueV1,mobileGemFamilyV1,normalizeGemRollPercentV1} from '../content/gems-v1';
 import {v33EquipmentRecipeForItem} from '../content/equipment-recipes-v33';
 import {ASTERFALL_MINERAL_ESSENCE_ID} from '../content/mining-essence';
-import {assertEffectGemEquipAllowedV1,canonicalGemMetaV1,gemProgressionMeta} from './gem-progression-v1';
+import {assertEffectGemEquipAllowedV1,canonicalGemMetaV1} from './gem-progression-v1';
 import {consumeGemFromStorage,gemStorageQuantity,isGemPouchItemId} from './gem-pouch';
 
 /** Each regional kit has four optional improvements.  A full set gains 16%,
@@ -37,11 +37,6 @@ export function upgradeGoldCost(itemId:string,targetRank:number,rarity:ItemRarit
 function safeGem(id:unknown){
   if(typeof id!=='string'||!id||id==='RENEWAL_SIGIL')return undefined;
   try{const item=itemDef(id);return item.type==='gem'?item:undefined}catch{return undefined}
-}
-/** Native merged gems are registered for custody/Forge, not live socketing.
- * Share this readiness check with the picker and authoritative reducer. */
-export function gemSocketAvailable(gemId:string):boolean{
- return !!safeGem(gemId)&&(!gemProgressionMeta(gemId)||!!canonicalGemMetaV1(gemId));
 }
 export function gemSocketKind(gemId:string):GemSocketKind{
   const gem=safeGem(gemId);if(!gem)throw new Error('That item is not a gem');
@@ -155,7 +150,6 @@ export function attemptEquipmentUpgrade(state:GameState,itemId:string,roll=Math.
 }
 export function socketGem(state:GameState,itemId:string,gemId:string,randomRoll=Math.random()){
   requireEquipped(state,itemId);const gem=safeGem(gemId);if(!gem)throw new Error('That item is not a gem');
-  if(!gemSocketAvailable(gemId))throw new Error('This gem is not yet available for socketing');
   const kind=gemSocketKind(gemId),enhancement=gearEnhancement(state,itemId);
   if(kind==='stat'&&!gem.gemStat&&!canonicalGemMetaV1(gemId))throw new Error('Stat Gems require a primary stat bonus');
   if(kind==='effect'&&!gem.gemEffect&&!canonicalGemMetaV1(gemId))throw new Error('Effect Gems require a combat effect');
@@ -174,7 +168,6 @@ export function unsocketGem(_state:GameState,_itemId:string,_index:number):GameS
 }
 export function replaceGem(state:GameState,itemId:string,gemId:string,randomRoll=Math.random()){
   requireEquipped(state,itemId);const gem=safeGem(gemId);if(!gem)throw new Error('That item is not a gem');
-  if(!gemSocketAvailable(gemId))throw new Error('This gem is not yet available for socketing');
   const kind=gemSocketKind(gemId),enhancement=gearEnhancement(state,itemId),currentId=kind==='stat'?enhancement.statGemId:enhancement.effectGemId;
   if(!currentId)return socketGem(state,itemId,gemId,randomRoll);
   // A second identical gem acts as a grindstone reroll. The consumable is

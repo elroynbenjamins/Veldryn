@@ -1,4 +1,3 @@
-import {V1_TO_V2_GEM_CONVERSION,findStatGemV2,findEffectGemV2} from '../../equipment/gems/gem-catalog-v2';
 /** One canonical dungeon per region carries the two original boss encounters.
  * Each newly created route freezes a deterministic 50/50 selection. Frostmarch
  * and Ashlands remain unlisted/unpublished until their respective content and
@@ -27,16 +26,4 @@ export const dungeonBossVariantsFor=(expeditionId:string):readonly DungeonBossVa
 export function publishedDungeonBossVariants(expeditionId:string){
  const bosses=dungeonBossVariantsFor(expeditionId);
  return bosses.map(boss=>({...boss,chancePercent:100/bosses.length,...DUNGEON_BOSS_REWARD_RATES}));
-}
-
-/** Candidate preview for published regional bosses only. Repeated successors
- * retain their distinct selection tickets; do not deduplicate before rolling. */
-export function nativeDungeonBossRewardPreviewV2(expeditionId:string){
- if(!['EXP_001','EXP_003'].includes(expeditionId))return [];
- const bosses=dungeonBossVariantsFor(expeditionId);
- return bosses.map(boss=>{
-  const counts=new Map<string,number>();
-  for(const old of boss.gemFamilies){const family=V1_TO_V2_GEM_CONVERSION[old];if(!family||(!findStatGemV2(family)&&!findEffectGemV2(family)))throw Error('unmapped_dungeon_gem');counts.set(family,(counts.get(family)??0)+1);}
-  return {...boss,gemFamilies:[...counts.keys()],familyWeights:[...counts].map(([familyId,count])=>({familyId,weight:count/boss.gemFamilies.length})),chancePercent:100/bosses.length,rawGemPercent:4.5,recipePercent:8,catalystPercent:15,gemPityClears:32,releaseEnabled:false as const};
- });
 }

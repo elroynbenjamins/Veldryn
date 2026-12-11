@@ -1,13 +1,11 @@
-import {convertLegacyGemsV2,legacyGemConversionTargetV2,previewLegacyGemConversionV2} from '../src/core/legacy-gem-conversion-v2';
-import {totalXpAtLevel} from '../src/core/progression';
 import {createCharacter,depositAllMaterials,depositToBank,newGame} from '../src/core/game';
 import {switchAccountCharacter} from '../src/core/account-actions';
 import {bulkTransferSelected} from '../src/core/inventory-bulk';
 import {inventoryFeedbackIntent,resolveInventoryActionFeedback} from '../src/core/inventory-action-feedback';
-import {gemSocketAvailable,gearEnhancement,socketGem,replaceGem,unsocketGem} from '../src/core/equipment-enhancement';
-import {cancelEquipmentCraft,claimAllReadyEquipmentCrafts,claimForgeJob,startGemRefinement,startGemCombine} from '../src/core/equipment-crafting-queue';
+import {socketGem,unsocketGem} from '../src/core/equipment-enhancement';
+import {claimAllReadyEquipmentCrafts,claimForgeJob,startGemRefinement} from '../src/core/equipment-crafting-queue';
 import {gemDepositDestination,gemPouch,gemPouchUpgradePreview,gemStorageQuantity,migrateGemPouch,sellPouchGem,storePouchGem,upgradeGemPouch} from '../src/core/gem-pouch';
-import {gemRefineRecipeIdV1,gemCombineRecipeIdV1,dismantleGemV1,isGemFamilyRecipeUnlockedV1} from '../src/core/gem-progression-v1';
+import {gemRefineRecipeIdV1} from '../src/core/gem-progression-v1';
 import {gemPouchBonusDisplayV1} from '../src/core/gem-pouch-bonus-display';
 import {MOBILE_GEM_FAMILIES_V1} from '../src/content/gems-v1';
 import {normalizeSave} from '../src/core/save-normalization';
@@ -176,81 +174,3 @@ ok(gemPouch(normalizeSave(switched)).stacks.find(stack=>stack.itemId===gemId)?.q
 ok(depositAllMaterials({...rawDeposited,inventory:{...rawDeposited.inventory,stacks:[{itemId:'COPPER_ORE',quantity:1}]}}).bank.stacks.some(s=>s.itemId==='COPPER_ORE'),'Ordinary auto-deposit materials still use Bank');
 
 console.log('PASS: account-shared Gem Pouch deposits, fallbacks, feedback, migration, stacking, recovery, upgrades');
-
-const nativeRawId='raw_gem:stat2_fortitude:g1',nativeGemId='gem:stat2_fortitude:g1';
-let nativeState=storePouchGem({...start,character:{...start.character!,gold:100000},skills:start.skills.map(row=>row.skillId==='enchanting'?{...row,level:20,xp:totalXpAtLevel(20)}:row),inventory:{...start.inventory,stacks:[{itemId:'WISP_DUST',quantity:2}]}},nativeRawId,1);
-nativeState=storePouchGem(nativeState,nativeGemId,2);
-nativeState=storePouchGem(nativeState,'gem:stat_iron:g1',2);
-nativeState=storePouchGem(nativeState,'gem:stat_ward:g1',2);
-ok(gemStorageQuantity(nativeState,nativeRawId)===1,'Native raw gem survives pouch normalization');
-const nativeJob=startGemRefinement(nativeState,gemRefineRecipeIdV1('stat2_fortitude',1),1000);
-nativeState=claimForgeJob(nativeJob.state,nativeJob.job.id,nativeJob.job.completesAtMs).state;
-ok(gemStorageQuantity(nativeState,nativeGemId)===3&&gemStorageQuantity(nativeState,nativeRawId)===0,'Refine yields exactly one native refined gem');
-const nativeMerge=startGemCombine(nativeState,gemCombineRecipeIdV1('stat2_fortitude',1),nativeJob.job.completesAtMs+1000);
-const nativeFailed=claimForgeJob(nativeMerge.state,nativeMerge.job.id,nativeMerge.job.completesAtMs,.99).state;
-ok(gemStorageQuantity(nativeFailed,nativeGemId)===2&&gemStorageQuantity(nativeFailed,'gem:stat2_fortitude:g2')===0,'Native failure returns two original gems');
-const nativeSucceeded=claimForgeJob(nativeMerge.state,nativeMerge.job.id,nativeMerge.job.completesAtMs,0).state;
-ok(gemStorageQuantity(nativeSucceeded,'gem:stat2_fortitude:g2')===1&&gemStorageQuantity(nativeSucceeded,nativeGemId)===0,'Native merge creates its own higher grade');
-ok(gemStorageQuantity(nativeSucceeded,'gem:stat_iron:g1')===2&&gemStorageQuantity(nativeSucceeded,'gem:stat_ward:g1')===2,'Legacy sibling stacks are never consumed');
-const nativeDismantled=dismantleGemV1(nativeSucceeded,'gem:stat2_fortitude:g2',1);
-ok(gemStorageQuantity(nativeDismantled,'gem:stat2_fortitude:g2')===0&&gemStorageQuantity(nativeDismantled,'GEM_DUST')===3,'Native dismantling conserves dust and identity');
-ok(isGemFamilyRecipeUnlockedV1({...start,account:{...start.account,unlockedKnowledgeIds:['recipe_gem_flow']}},'effect2_cadence'),'Historical recipe knowledge carries forward without rewriting IDs');
-// A deliberately equipped real gear definition is required: the old test
-// could pass by hitting the unrelated not-equipped error before the gate.
-const nativeSocketBase=storePouchGem({...nativeState,character:{...nativeState.character!,equipment:{...nativeState.character!.equipment,weapon:'basic_sword'}}},'gem:effect2_cadence:g1',1);
-const nativeSocketOccupied=socketGem(nativeSocketBase,'basic_sword','gem:stat_iron:g1',.5);
-const socketBefore=JSON.stringify(gearEnhancement(nativeSocketOccupied,'basic_sword'));
-const nativeGuardState=JSON.stringify(nativeSocketOccupied);
-ok(gemSocketAvailable('gem:stat_iron:g1')&&!gemSocketAvailable(nativeGemId)&&!gemSocketAvailable('gem:effect2_cadence:g1'),'Only legacy socket families are currently available');
-for(const gem of [nativeGemId,'gem:effect2_cadence:g1']){
- for(const action of [socketGem,replaceGem]){
-  let blocked=false;try{action(nativeSocketOccupied,'basic_sword',gem,0)}catch(error){blocked=String(error).includes('not yet available for socketing')}
-  ok(blocked,'Native gem must reach the exact release fence, not an unrelated validation error');
- }
- for(const type of ['socket','replace_socket']){
-  let blocked=false;try{executeGameCommand(nativeSocketOccupied,{type,args:{id:'basic_sword',gemId:gem}},nativeJob.job.completesAtMs+1000,{randomRoll:0})}catch(error){blocked=String(error).includes('not yet available for socketing')}
-  ok(blocked,'Trusted command must reject unsupported native sockets');
- }
-}
-ok(JSON.stringify(nativeSocketOccupied)===nativeGuardState&&JSON.stringify(gearEnhancement(nativeSocketOccupied,'basic_sword'))===socketBefore,'Rejected sockets never change gems or equipment');
-// Branch from a reserved merge to test cancellation without consuming
-// the independent success/failure fixtures above.
-const cancelledNative=cancelEquipmentCraft(nativeMerge.state,nativeMerge.job.id,nativeMerge.job.startedAtMs);
-ok(gemStorageQuantity(cancelledNative.state,nativeGemId)===3&&gemPouch(cancelledNative.state).stacks.some(row=>row.itemId===nativeGemId&&row.quantity===3),'Native cancellation refunds all three original gems to shared pouch');
-ok(gemStorageQuantity(cancelledNative.state,'gem:stat_iron:g1')===2&&gemStorageQuantity(cancelledNative.state,'gem:stat_ward:g1')===2,'Cancelling cannot refund predecessor families');
-ok(!cancelledNative.state.account.equipmentCraftingQueue?.some(row=>row.id===nativeMerge.job.id),'Cancellation clears reservation exactly once');
-let repeatCancelBlocked=false;try{cancelEquipmentCraft(cancelledNative.state,nativeMerge.job.id,nativeMerge.job.startedAtMs)}catch{repeatCancelBlocked=true}
-ok(repeatCancelBlocked,'Cancelled job cannot refund twice');
-// Synthetic legacy duplicate rows in Inventory while the shared pouch is
-// full: one three-gem refund must produce 2+3+3, not 2+3+3+3.
-const duplicateRefundBase={...nativeMerge.state,account:{...nativeMerge.state.account,gemPouch:{capacity:30,stacks:filler}},inventory:{...nativeMerge.state.inventory,stacks:[{itemId:nativeGemId,quantity:2},{itemId:nativeGemId,quantity:3}]}};
-const duplicateRefund=cancelEquipmentCraft(duplicateRefundBase,nativeMerge.job.id,nativeMerge.job.startedAtMs).state;
-ok(gemStorageQuantity(duplicateRefund,nativeGemId)===8,'Full-pouch cancellation increases total duplicate stack quantity only once');
-ok(duplicateRefund.inventory.stacks.filter(row=>row.itemId===nativeGemId).map(row=>row.quantity).join(',')==='5,3','Refund preserves the untouched duplicate row');
-
-// Opt-in cutover review: ordinary live callers still reserve legacy output.
-const transitionBase=storePouchGem(storePouchGem({...nativeState,account:{...nativeState.account,equipmentCraftingQueue:[]}},'gem:stat_iron:g1',1),'gem:stat_ward:g1',1);
-const oldMerge=startGemCombine(transitionBase,gemCombineRecipeIdV1('stat_iron',1),50000,1);
-const newMerge=startGemCombine(transitionBase,gemCombineRecipeIdV1('stat_iron',1),50000,2);
-ok(newMerge.recipe.output.itemId==='gem:stat2_fortitude:g2'&&newMerge.job.gemMergeOutputVersion===2,'New reservation freezes native output');
-ok(claimForgeJob(oldMerge.state,oldMerge.job.id,oldMerge.job.completesAtMs,0).state.account.gemPouch?.stacks.some(r=>r.itemId==='gem:stat_iron:g2'),'Previously queued merge preserves old output');
-const transitionSuccess=claimForgeJob(newMerge.state,newMerge.job.id,newMerge.job.completesAtMs,0).state;
-ok(gemStorageQuantity(transitionSuccess,'gem:stat2_fortitude:g2')===1&&gemStorageQuantity(transitionSuccess,'gem:stat_ward:g1')===3,'Legacy merge consumes only identical family and grade');
-const transitionFailure=claimForgeJob(newMerge.state,newMerge.job.id,newMerge.job.completesAtMs,.99).state;
-ok(gemStorageQuantity(transitionFailure,'gem:stat_iron:g1')===2&&gemStorageQuantity(transitionFailure,'gem:stat2_fortitude:g2')===0,'Failed merge refunds original legacy inputs');
-const mixedInsufficient=storePouchGem({...transitionBase,account:{...transitionBase.account,gemPouch:{capacity:30,stacks:[{itemId:'gem:stat_iron:g1',quantity:2}]}}},'gem:stat_ward:g1',1);
-let crossBlocked=false;try{startGemCombine(mixedInsufficient,gemCombineRecipeIdV1('stat_iron',1),50000,2)}catch{crossBlocked=true}
-ok(crossBlocked,'Cross-family merge cannot use successor siblings');
-const conversionBase=storePouchGem(transitionBase,'raw_gem:effect_flow:g3',2);
-const convertRows=[{itemId:'gem:stat_iron:g1',quantity:2},{itemId:'gem:stat_ward:g1',quantity:1},{itemId:'raw_gem:effect_flow:g3',quantity:2}];
-const beforeConversion=JSON.stringify(conversionBase),quote=previewLegacyGemConversionV2(conversionBase,convertRows);
-ok(quote.total===5&&quote.gold===0&&JSON.stringify(conversionBase)===beforeConversion,'Quote is free and read-only');
-const converted=convertLegacyGemsV2(conversionBase,convertRows,true).state;
-ok(gemStorageQuantity(converted,'gem:stat2_fortitude:g1')===gemStorageQuantity(conversionBase,'gem:stat2_fortitude:g1')+3,'Conversion grants one per source, even with common successor');
-ok(gemStorageQuantity(converted,'raw_gem:effect2_cadence:g3')===2,'Raw conversion preserves grade and raw status');
-ok(converted.character!.gold===conversionBase.character!.gold,'No conversion gold charge');
-ok(legacyGemConversionTargetV2('EMBERHEART_GEM')==='gem:stat2_might:g2','Historical tier II preserved');
-let protectedBlocked=false;try{convertLegacyGemsV2({...conversionBase,settings:{...conversionBase.settings,lockedItemIds:['gem:stat_iron:g1']}},convertRows,true)}catch{protectedBlocked=true}
-ok(protectedBlocked,'Protected row blocks entire conversion');
-let releaseBlocked=false;try{executeGameCommand(conversionBase,{type:'gem_convert_legacy',args:{rows:convertRows.map(row=>({...row,expectedOutputId:legacyGemConversionTargetV2(row.itemId)!}))}},50000)}catch(error){releaseBlocked=String(error).includes('not yet available')}
-ok(releaseBlocked,'Release fence blocks live conversion until native combat is ready');

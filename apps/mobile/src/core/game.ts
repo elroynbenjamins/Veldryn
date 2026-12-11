@@ -67,7 +67,6 @@ import {regionTravelAvailability,regionTravelLockReason,cumulativeMonsterUnlockI
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
 import {enhancedGearStats,equippedEffectGemBonuses,equippedGemBonuses,canDisposeLegacyEquipment} from './equipment-enhancement';
 import {activeEquipmentBuildStats,equipmentSetCombatModifiers} from './equipment-set-runtime';
-import {addCappedNativeGemGainV2,validateNativeGemStatPreviewV2,type NativeGemStatPreviewV2} from './native-gem-stat-preview-v2';
 import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
 import {awardCompanionRematchBondstone,companionRematchBondstoneStatus,recordCompanionActivity} from './companion-runtime';
 import {monsterMasteryCombatBonuses,recordMonsterMastery} from './monster-mastery';
@@ -177,8 +176,7 @@ export function createCharacter(state:GameState,classId:ClassId,name='Adventurer
     inventory:{...state.inventory,stacks:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:10}]},settings:{...state.settings,seenItemIds:[...new Set([...(state.settings.seenItemIds??[]),'TRAVEL_RATION'])]}}
 }
 
-export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2,compactProfile?:CompactSkillProfileV2,nativeGemPreview?:NativeGemStatPreviewV2){
-  const native=validateNativeGemStatPreviewV2(nativeGemPreview);
+export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2,compactProfile?:CompactSkillProfileV2){
   // Empty allocations are exactly equivalent to the legacy baseline.
   if(confirmedTree!==undefined){projectConfirmedTreeEffectsV2(confirmedTree);if(Object.values(confirmedTree).every(value=>value===0))confirmedTree=undefined;}
   const c=state.character;if(!c)return {hp:0,attack:0,defense:0,power:0,offense:0,critChance:0,critMultiplier:1.5,accuracy:.84,evasion:.04,haste:.05,armor:0,ward:0,tenacity:0,potency:0,penetration:0,classHealing:1,abilityDamage:0,healingPower:0};
@@ -196,9 +194,9 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   // each stage used to erase small upgrades, Iron gem Defense and class scaling.
   const setStats=activeEquipmentBuildStats(state);
   // V2 Might Gems increase Attack exactly once; they never multiply derived Power.
-  attack*= (1+setStats.attack)*(1+(native.attack_pct??0));
-  hp=Math.ceil(hp*(1+setStats.maxHp)*(1+(native.max_hp_pct??0)));
-  defense*= (1+setStats.armor)*(1+(native.defense_pct??0));
+  attack*=1+setStats.attack;
+  hp=Math.ceil(hp*(1+setStats.maxHp));
+  defense*=1+setStats.armor;
   // Legacy gems keep their original primary-stat behavior; canonical Stat Gems
   // are already included in activeEquipmentBuildStats above.
   const gems=equippedGemBonuses(state);hp=Math.ceil(hp*(1+gems.hp));attack*=1+gems.attack;defense*=1+gems.defense;
@@ -213,20 +211,8 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   if(confirmedTree){hp=Math.max(1,Math.ceil((hp+tree.hp)*tree.hpMultiplier));attack=Math.max(0,attack+tree.attack);defense=Math.max(0,(defense+tree.defense)*tree.defenseMultiplier);}
   const skillBonus=compactProfile?assertCompactSkillsV2(compactProfile,c.classId).statBonus:undefined;
   if(skillBonus){hp=Math.max(1,Math.ceil(hp*(1+skillBonus.hp)));attack=Math.max(0,attack*(1+skillBonus.attack));defense=Math.max(0,defense*(1+skillBonus.defense));}
-  // Compute the old tree/skill marginal first, then the native marginal
-  // on the SAME nominal curve. Never re-cap unrelated legacy statistics.
-  const baseNominalSpeed=tree.nominalSpeed+(skillBonus?.speed??0);
-  const treeSpeed=confirmedTree||skillBonus?treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed):0;
-  const nativeSpeed=native.speed_pp?Math.max(0,treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed+native.speed_pp)-treeSpeed):0;
-  const abilityDamage=addCappedNativeGemGainV2(confirmedTree?Math.max(0,Math.min(.5,setStats.abilityDamage+tree.abilityPower)):setStats.abilityDamage,native.ability_power_pct??0,.5);
-  const healingPower=addCappedNativeGemGainV2(confirmedTree?Math.max(0,Math.min(.5,setStats.healingPower+tree.abilityPower)):setStats.healingPower,native.ability_power_pct??0,.5);
+  const treeSpeed=confirmedTree||skillBonus?treeSpeedDeltaV2(setStats.haste+mastery.haste,tree.nominalSpeed+(skillBonus?.speed??0)):0;
   const role=CLASSES.find(def=>def.id===c.classId)?.role,baseCritChance=role==='Damage'?.10:.05,baseEvasion=role==='Damage'?.07:.04;
-  const baselineCritChance=confirmedTree||skillBonus?Math.max(0,Math.min(.75,baseCritChance+setStats.critRate+tree.critChance+(skillBonus?.critChance??0))):Math.min(.75,baseCritChance+setStats.critRate);
-  const baselineCritMultiplier=confirmedTree||skillBonus?Math.max(1,Math.min(3,1.5+setStats.critDamage+tree.critDamage+(skillBonus?.critMultiplier??0))):1.5+setStats.critDamage;
-  const baselineAccuracy=confirmedTree||skillBonus?Math.max(0,Math.min(.99,.84+setStats.accuracy+mastery.accuracy+tree.accuracy+(skillBonus?.accuracy??0))):Math.min(.99,.84+setStats.accuracy+mastery.accuracy);
-  const baselineEvasion=confirmedTree||skillBonus?Math.max(0,Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion+treeSpeed*.25)):Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion);
-  const baselineWard=confirmedTree?Math.max(0,Math.min(1,1-(1-setStats.ward)*(1-mastery.ward)+tree.ward)):1-(1-setStats.ward)*(1-mastery.ward);
-  const baselinePenetration=confirmedTree?Math.max(0,Math.min(1,setStats.penetration+mastery.penetration+tree.penetration)):setStats.penetration+mastery.penetration;
   // Power and offense are scaled by this class's own stat vector, so Tanks
   // convert Defense and HP into throughput instead of reading Attack alone.
   // See CLASS_COMBAT_SCALING: at role-typical gear these match the old values.
@@ -235,18 +221,18 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
     hp,attack,defense,power:Math.round(basePower*(1+setStats.power)),
     // Attack-scale throughput: equals Attack for Damage/Support classes.
     offense:classScaledOffense(c.classId,attack,defense,hp),
-    critChance:addCappedNativeGemGainV2(baselineCritChance,native.crit_rate_pp??0,.75),
-    critMultiplier:addCappedNativeGemGainV2(baselineCritMultiplier,native.crit_damage_pct?Math.max(0,baselineCritMultiplier)*native.crit_damage_pct:0,3),
-    accuracy:addCappedNativeGemGainV2(baselineAccuracy,native.accuracy_pp??0,.99),
-    evasion:addCappedNativeGemGainV2(baselineEvasion,nativeSpeed*.25,.50),
-    haste:.05+setStats.haste+mastery.haste+treeSpeed+nativeSpeed,
-    armor:native.defense_pct?(1+setStats.armor)*(1+native.defense_pct)-1:setStats.armor,
+    critChance:confirmedTree||skillBonus?Math.max(0,Math.min(.75,baseCritChance+setStats.critRate+tree.critChance+(skillBonus?.critChance??0))):Math.min(.75,baseCritChance+setStats.critRate),
+    critMultiplier:confirmedTree||skillBonus?Math.max(1,Math.min(3,1.5+setStats.critDamage+tree.critDamage+(skillBonus?.critMultiplier??0))):1.5+setStats.critDamage,
+    accuracy:confirmedTree||skillBonus?Math.max(0,Math.min(.99,.84+setStats.accuracy+mastery.accuracy+tree.accuracy+(skillBonus?.accuracy??0))):Math.min(.99,.84+setStats.accuracy+mastery.accuracy),
+    evasion:confirmedTree||skillBonus?Math.max(0,Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion+treeSpeed*.25)):Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion),
+    haste:.05+setStats.haste+mastery.haste+treeSpeed,
+    armor:setStats.armor,
     // Stack equipment and class wards multiplicatively.
-    ward:addCappedNativeGemGainV2(baselineWard,native.ward_pp??0,1),
+    ward:confirmedTree?Math.max(0,Math.min(1,1-(1-setStats.ward)*(1-mastery.ward)+tree.ward)):1-(1-setStats.ward)*(1-mastery.ward),
     tenacity:setStats.tenacity,potency:setStats.potency+mastery.potency,
-    penetration:addCappedNativeGemGainV2(baselinePenetration,native.penetration_pp??0,1),
-     classHealing:mastery.classHealing*(1+(skillBonus?.healing??0))*(1+healingPower),
-     abilityDamage,healingPower,
+    penetration:confirmedTree?Math.max(0,Math.min(1,setStats.penetration+mastery.penetration+tree.penetration)):setStats.penetration+mastery.penetration,
+     classHealing:mastery.classHealing*(1+(skillBonus?.healing??0))*(1+(confirmedTree?Math.max(0,Math.min(.5,setStats.healingPower+tree.abilityPower)):setStats.healingPower)),
+     abilityDamage:confirmedTree?Math.max(0,Math.min(.5,setStats.abilityDamage+tree.abilityPower)):setStats.abilityDamage,healingPower:confirmedTree?Math.max(0,Math.min(.5,setStats.healingPower+tree.abilityPower)):setStats.healingPower,
   }
 }
 

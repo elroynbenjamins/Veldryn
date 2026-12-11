@@ -110,8 +110,6 @@ export interface EquipmentCraftJob{
   reservedInputs?:ItemStack[];
   /** Frozen odds for new gem merges; missing means a legacy, guaranteed combine. */
   combineSuccessChancePercent?:number;
-  /** Frozen output generation: absent means the originally promised legacy output. */
-  gemMergeOutputVersion?:2;
   /** Relative rarity bonus captured at job reservation. */
   forgeRarityBonusPercent?:0|5|10|15;
 }

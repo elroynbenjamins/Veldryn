@@ -3,12 +3,10 @@
  * groups are used by the private QA harness only. */
 import type {reviewEffectGemResonanceV2} from './effect-gem-resonance-review';
 export type EffectTriggerReviewGroupV2=ReturnType<typeof reviewEffectGemResonanceV2>['families'][number];
-/** Trigger-facing scalar, separate from ownership evidence. */
-export type EffectTriggerChannelV2=Pick<EffectTriggerReviewGroupV2,'familyId'|'runtimeEnabled'|'resonance'|'copies'|'totalValue'>&{nativeFamilyId?:string};
 export const EFFECT_TRIGGER_REVIEW_V2='effect-trigger-boundaries-review-v2-20261126' as const;
 const fail=(why:string):never=>{throw Error('effect_trigger_review_'+why);};
 const finite=(x:number)=>Number.isFinite(x)&&x>=0;
-function group(g:EffectTriggerChannelV2,family:string){
+function group(g:EffectTriggerReviewGroupV2,family:string){
  if(g.familyId!==family||g.runtimeEnabled!==false||![1,2,3].includes(g.resonance)||
    g.copies!==g.resonance||!finite(g.totalValue)||g.totalValue<=0)fail('scope');
  return g;
@@ -17,7 +15,7 @@ export interface PredatorTargetReviewV2{readonly id:string;readonly boss:boolean
 export interface PredatorWindowReviewV2{readonly targetId:string;readonly expiresAt:number;}
 /** Eligibility is resonance-specific; first successful hit opens a
  * target-scoped window for subsequent hits. One window per target. */
-export function reviewPredatorHitV2(g:EffectTriggerChannelV2,target:PredatorTargetReviewV2,
+export function reviewPredatorHitV2(g:EffectTriggerReviewGroupV2,target:PredatorTargetReviewV2,
  now:number,windows:readonly PredatorWindowReviewV2[],successful:boolean){
  group(g,'effect_predator');
  if(!target.id||!finite(now))fail('predator_input');
@@ -27,13 +25,13 @@ export function reviewPredatorHitV2(g:EffectTriggerChannelV2,target:PredatorTarg
  const boosted=eligible&&g.resonance===3&&!!existing&&existing.expiresAt>now;
  const next=eligible&&successful&&g.resonance===3&&!existing?
   [...windows,{targetId:target.id,expiresAt:now+8000}]:[...windows];
- return {eligible,bonus:eligible?g.totalValue*(boosted?(g.nativeFamilyId==='effect2_predator'?1.2:1.25):1):0,windows:next,boosted};
+ return {eligible,bonus:eligible?g.totalValue*(boosted?1.25:1):0,windows:next,boosted};
 }
 export interface GuardianReductionReviewV2{readonly casterId:string;readonly recipientId:string;readonly value:number;readonly expiresAt:number;}
 /** One contribution per caster/recipient, including caster's shared
  * reduction. Refresh on successful nonzero ally barrier. Different
  * sources remain distinct; no unbounded repeated same-source stacking. */
-export function reviewGuardianBarrierV2(g:EffectTriggerChannelV2,casterId:string,recipientId:string,
+export function reviewGuardianBarrierV2(g:EffectTriggerReviewGroupV2,casterId:string,recipientId:string,
  now:number,granted:number,entries:readonly GuardianReductionReviewV2[]){
  group(g,'effect_guardians_gift');
  if(!casterId||!recipientId||!finite(now)||!finite(granted))fail('guardian_input');
@@ -51,7 +49,7 @@ export function reviewGuardianBarrierV2(g:EffectTriggerChannelV2,casterId:string
 /** Unyielding buffs base armor and ward relatively, not a second flat
  * Ward contribution. Track stack expiries independently with 750ms ICD. */
 export interface UnyieldingReviewStateV2{readonly expiries:readonly number[];readonly readyAt:number;}
-export function reviewUnyieldingDamageV2(g:EffectTriggerChannelV2,now:number,
+export function reviewUnyieldingDamageV2(g:EffectTriggerReviewGroupV2,now:number,
  damage:number,state:UnyieldingReviewStateV2,armor:number,ward:number){
  group(g,'effect_unyielding');
  if(![now,damage,armor,ward,state.readyAt].every(finite))fail('unyielding_input');
@@ -66,7 +64,7 @@ export function reviewUnyieldingDamageV2(g:EffectTriggerChannelV2,now:number,
 }
 /** Sustenance must not reduce an already larger barrier pool. The cap
  * limits this gem's added barrier, not the preexisting shield. */
-export function reviewSustenanceKillV2(g:EffectTriggerChannelV2,now:number,
+export function reviewSustenanceKillV2(g:EffectTriggerReviewGroupV2,now:number,
  readyAt:number,maxHp:number,hp:number,shield:number,eligibleElite:boolean){
  group(g,'effect_sustenance');
  if(![now,readyAt,maxHp,hp,shield].every(finite)||maxHp<=0||hp>maxHp)fail('sustenance_input');
@@ -91,7 +89,7 @@ function validateBarrierRows(rows:readonly GemBarrierSegmentReviewV2[]){
   (r.origin!=='aegis_authored'&&r.origin!=='mercy')||
   (r.origin==='mercy'&&r.expiryHealFraction!==0)))fail('barrier_rows');
 }
-function grantBarrier(g:EffectTriggerChannelV2,origin:GemBarrierSegmentReviewV2['origin'],
+function grantBarrier(g:EffectTriggerReviewGroupV2,origin:GemBarrierSegmentReviewV2['origin'],
  id:string,casterId:string,recipientId:string,now:number,requested:number,cap:number,duration:number,
  externalShield:number,rows:readonly GemBarrierSegmentReviewV2[],expiryHealFraction:number){
  validateBarrierRows(rows);
@@ -108,7 +106,7 @@ function grantBarrier(g:EffectTriggerChannelV2,origin:GemBarrierSegmentReviewV2[
  * supplied base barrier capacity relatively by 5% (candidate reading).
  * Rank 2+ naturally expired unused owned barrier heals recipient 5%.
  * Never run these effects for gem-generated, reflected or recursive shields. */
-export function reviewAegisBarrierV2(g:EffectTriggerChannelV2,input:{
+export function reviewAegisBarrierV2(g:EffectTriggerReviewGroupV2,input:{
  id:string;casterId:string;recipientId:string;now:number;authoredAmount:number;
  baseCapacity:number;durationMs:number;externalShield:number;
  rows:readonly GemBarrierSegmentReviewV2[];authored:boolean;
@@ -123,7 +121,7 @@ export function reviewAegisBarrierV2(g:EffectTriggerChannelV2,input:{
 /** Mercy converts only direct authored overheal. Its small cap accounts
  * for existing recipient shields; never shrinks the existing pool.
  * No Aegis multiplier or expiry healing on Mercy-generated shields. */
-export function reviewMercyBarrierV2(g:EffectTriggerChannelV2,input:{
+export function reviewMercyBarrierV2(g:EffectTriggerReviewGroupV2,input:{
  id:string;casterId:string;recipientId:string;now:number;attempted:number;actual:number;
  maxHp:number;externalShield:number;rows:readonly GemBarrierSegmentReviewV2[];authoredDirect:boolean;
 }){
@@ -169,7 +167,7 @@ export interface OpportunistWindowReviewV2{
 }
 /** Fresh authored effect application only, source/target scoped ICD.
  * Refreshes don't rearm. Effect identity must match at hit time. */
-export function reviewOpportunistApplicationV2(g:EffectTriggerChannelV2,
+export function reviewOpportunistApplicationV2(g:EffectTriggerReviewGroupV2,
  casterId:string,targetId:string,effectId:string,now:number,freshQualifying:boolean,
  windows:readonly OpportunistWindowReviewV2[]){
  group(g,'effect_opportunist');
@@ -179,7 +177,7 @@ export function reviewOpportunistApplicationV2(g:EffectTriggerChannelV2,
  return [...windows.filter(w=>w!==previous),{casterId,targetId,effectId,readyUntil:now+4000,
   cooldownUntil:now+(g.resonance>=2?3000:4000),consumed:false}];
 }
-export function reviewOpportunistHitV2(g:EffectTriggerChannelV2,
+export function reviewOpportunistHitV2(g:EffectTriggerReviewGroupV2,
  casterId:string,targetId:string,now:number,eligibleDirect:boolean,successful:boolean,critical:boolean,
  currentEffectId:string|null,currentEffectExpiry:number,windows:readonly OpportunistWindowReviewV2[]){
  group(g,'effect_opportunist');
@@ -194,7 +192,7 @@ export function reviewOpportunistHitV2(g:EffectTriggerChannelV2,
 /** Defensive action is explicitly qualified by the future engine.
  * Block starts an inactive effect at any rank; rank 3 refreshes active
  * effect on block. Defensive ability use refreshes at every rank. */
-export function reviewBulwarkTriggerV2(g:EffectTriggerChannelV2,
+export function reviewBulwarkTriggerV2(g:EffectTriggerReviewGroupV2,
  now:number,expiresAt:number,trigger:'defensive_ability'|'successful_block'|'other'){
  group(g,'effect_bulwark');
  if(!finite(now)||!finite(expiresAt))fail('bulwark_input');
@@ -224,7 +222,7 @@ export const emptyEffectStackReviewV2=():EffectStackReviewStateV2=>({
 /** Shared refresh families preserve a fixed first expiry and stagger
  * rank-3 decay by two seconds, mirroring the prior authored convention.
  * Repeated or ineligible actions do not extend their lifespan. */
-export function reviewEffectStackTransitionV2(g:EffectTriggerChannelV2,
+export function reviewEffectStackTransitionV2(g:EffectTriggerReviewGroupV2,
  state:EffectStackReviewStateV2,event:EffectStackReviewEventV2){
  const family=g.familyId;
  if(!['effect_momentum','effect_critical_surge','effect_flow','effect_shared_resolve'].includes(family))
@@ -253,7 +251,6 @@ export function reviewEffectStackTransitionV2(g:EffectTriggerChannelV2,
   }else if(family==='effect_critical_surge'&&event.kind==='direct_hit'&&event.critical===true&&now>=readyAt){
    if(expiries.length<cap){expiries.push(now+5000);triggered=true;}
    else if(g.resonance===3){expiries[0]=now+5000;triggered=true;}
-   if(triggered&&g.nativeFamilyId==='effect2_momentum'&&g.resonance===3)expiries=expiries.map((_,i)=>now+5000+i*2000);
    readyAt=now+750;lastActionSequence=actionSequence;
   }else if(family==='effect_flow'&&event.kind==='ability'){
    if(!event.abilityId)fail('flow_ability_id');
@@ -278,7 +275,7 @@ export function reviewEffectStackTransitionV2(g:EffectTriggerChannelV2,
 
 /** Execution uses the target's pre-hit HP; exact threshold equality is
  * excluded. Only eligible authored/basic damage, not secondary procs. */
-export function reviewExecutionDamageV2(g:EffectTriggerChannelV2,
+export function reviewExecutionDamageV2(g:EffectTriggerReviewGroupV2,
  hp:number,maxHp:number,eligible:boolean){
  group(g,'effect_execution');
  if(![hp,maxHp].every(finite)||maxHp<=0||hp>maxHp)fail('execution_input');
@@ -292,7 +289,7 @@ export interface OpeningStrikeReviewStateV2{
 }
 /** Encounter-local opening window. Only an authoritative flagged boss
  * phase can refresh once, without stacking two overlapping windows. */
-export function reviewOpeningStrikeV2(g:EffectTriggerChannelV2,
+export function reviewOpeningStrikeV2(g:EffectTriggerReviewGroupV2,
  now:number,state:OpeningStrikeReviewStateV2|null,flaggedBossPhase:boolean,eligibleDamage:boolean){
  group(g,'effect_opening_strike');
  if(!finite(now)||(state&&(![state.startedAt,state.expiresAt,state.lastAt].every(finite)||now<state.lastAt)))
@@ -311,7 +308,7 @@ export interface RuinEffectReviewV2{
 }
 /** Distinct qualifying negative-effect categories from the same actor
  * only. Mark freshness is explicit provenance, not a string substring. */
-export function reviewRuinDamageV2(g:EffectTriggerChannelV2,
+export function reviewRuinDamageV2(g:EffectTriggerReviewGroupV2,
  sourceId:string,targetId:string,now:number,eligibleDamage:boolean,rows:readonly RuinEffectReviewV2[]){
  group(g,'effect_ruin');
  if(!sourceId||!targetId||!finite(now))fail('ruin_input');
@@ -334,7 +331,7 @@ export const emptyRetaliationReviewV2=():RetaliationReviewStateV2=>({
 });
 /** Only actual HP damage from a qualifying hostile hit can arm it.
  * A miss, basic attack, periodic tick or proc cannot consume it. */
-export function reviewRetaliationTakenV2(g:EffectTriggerChannelV2,now:number,
+export function reviewRetaliationTakenV2(g:EffectTriggerReviewGroupV2,now:number,
  state:RetaliationReviewStateV2,maxHp:number,hpDamage:number,eligibleHostileHit:boolean,alive:boolean){
  group(g,'effect_retaliation');
  if(![now,maxHp,hpDamage,state.lastAt,state.readyUntil,state.cooldownUntil,state.healCooldownUntil].every(finite)||
@@ -344,7 +341,7 @@ export function reviewRetaliationTakenV2(g:EffectTriggerChannelV2,now:number,
  return {state:{...state,lastAt:now,readyUntil:armed?now+8000:state.readyUntil,
   cooldownUntil:armed?now+8000:state.cooldownUntil},armed,threshold};
 }
-export function reviewRetaliationHitV2(g:EffectTriggerChannelV2,now:number,
+export function reviewRetaliationHitV2(g:EffectTriggerReviewGroupV2,now:number,
  state:RetaliationReviewStateV2,maxHp:number,hp:number,eligibleAuthoredDirect:boolean,successful:boolean,alive:boolean){
  group(g,'effect_retaliation');
  if(![now,maxHp,hp,state.lastAt,state.readyUntil,state.cooldownUntil,state.healCooldownUntil].every(finite)||
@@ -360,7 +357,7 @@ export function reviewRetaliationHitV2(g:EffectTriggerChannelV2,now:number,
 /** Last Stand is a once-per-encounter threshold crossing, not a
  * persistent low-HP condition. Cannot rescue an already downed actor. */
 export interface LastStandReviewStateV2{readonly used:boolean;readonly expiresAt:number;}
-export function reviewLastStandV2(g:EffectTriggerChannelV2,now:number,
+export function reviewLastStandV2(g:EffectTriggerReviewGroupV2,now:number,
  state:LastStandReviewStateV2,maxHp:number,beforeHp:number,afterHp:number,eligibleHostileDamage:boolean){
  group(g,'effect_last_stand');
  if(![now,maxHp,beforeHp,afterHp,state.expiresAt].every(finite)||maxHp<=0||beforeHp>maxHp||afterHp>maxHp)
@@ -380,7 +377,7 @@ export const emptyBenedictionReviewV2=():BenedictionReviewStateV2=>({
 /** Complete one authored action atomically. Consume at most one prior
  * charge for all qualifying outputs; grant new charge only afterward.
  * Future engine must reserve that charge before resolving the action. */
-export function reviewBenedictionActionV2(g:EffectTriggerChannelV2,now:number,
+export function reviewBenedictionActionV2(g:EffectTriggerReviewGroupV2,now:number,
  state:BenedictionReviewStateV2,actionSequence:number,eligibleSupport:boolean,qualifyingHealOrBarrier:boolean){
  group(g,'effect_benediction');
  const cap=g.resonance>=2?2:1;
@@ -410,7 +407,7 @@ function validateRenewalRows(rows:readonly RenewalReviewApplicationV2[]){
 /** Each successful authored direct heal generates its own exact
  * periodic request. Cap per caster/target; oldest replacement forfeits
  * remaining ticks, never refreshes or multiplies other caster's HoT. */
-export function reviewRenewalApplyV2(g:EffectTriggerChannelV2,input:{
+export function reviewRenewalApplyV2(g:EffectTriggerReviewGroupV2,input:{
  id:string;casterId:string;targetId:string;now:number;actualHeal:number;authoredDirect:boolean;
  rows:readonly RenewalReviewApplicationV2[];
 }){
@@ -454,7 +451,7 @@ export const emptyBattleRhythmReviewV2=():BattleRhythmReviewStateV2=>({
 /** One bonus per qualifying authored opposite-category action, not per
  * target/hit. Neutral/basic/proc actions do not arm or consume. Apply
  * catalogue 6s trigger cooldown to empowered alternations. */
-export function reviewBattleRhythmActionV2(g:EffectTriggerChannelV2,now:number,
+export function reviewBattleRhythmActionV2(g:EffectTriggerReviewGroupV2,now:number,
  state:BattleRhythmReviewStateV2,actionSequence:number,category:'offense'|'support'|'neutral',
  eligible:boolean,successful:boolean){
  group(g,'effect_battle_rhythm');

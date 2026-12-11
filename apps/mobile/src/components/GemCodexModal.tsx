@@ -13,7 +13,7 @@ import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import {availableGemCombinesV1,availableGemRefinementsV1,resonanceCacheStatusV1} from '../core/gem-progression-v1';
 import {GEM_GRADE_LABEL_V1,type MobileGemGradeV1} from '../content/gems-v1';
-import {GEM_GRADE_LABEL_V2,GEM_GRADE_RARITY_V2,gemFamilyV2,nativeGemStatDisplayV2,type GemFamilyV2,type GemGradeV2} from '../content/gems-v2';
+import {GEM_GRADE_LABEL_V2,GEM_GRADE_RARITY_V2,gemFamilyV2,type GemFamilyV2,type GemGradeV2} from '../content/gems-v2';
 import {GEM_FAMILY_COUNT_V2,GEM_GRADES_V2,gemCodexArtIdV2,gemCodexRowsV2,gemCollectionSummaryV2,gemFamilyIdV2For,type GemCodexRowV2} from '../core/gem-codex-v2';
 import {rarityMeta} from '../core/item-rarity';
 import {GameButton} from './GameButton';
@@ -36,10 +36,9 @@ const CATEGORY_LABEL:Readonly<Record<GemFamilyV2['category'],string>>={stat:'STA
 const duration=(seconds:number)=>{const total=Math.ceil(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),s=total%60;return h?`${h}h${m?' '+m+'m':''}`:m?`${m}m${s?' '+s+'s':''}`:`${s}s`;};
 const trimNumber=(value:number)=>String(Number(value.toFixed(3)));
 function formatGemValueV2(family:GemFamilyV2,grade:GemGradeV2){
- if(family.kind==='stat')return nativeGemStatDisplayV2(family.familyId,grade).map(row=>'+'+trimNumber(row.value*100)+(row.unit==='percentage_point'?' pp ':'% ')+row.label).join(' · ');
  const value=trimNumber(family.values[grade]*100);
  if(family.unit==='percentage_point')return '+'+value+' pp';
- return value+'% effect value';
+ return family.kind==='stat'?'+'+value+'%':value+'% effect value';
 }
 
 /** Five-cell grade ladder: one cell per grade, lit by what the player owns. */

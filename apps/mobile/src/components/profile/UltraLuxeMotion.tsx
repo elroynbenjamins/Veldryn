@@ -1,3 +1,4 @@
+import {doubleProfilePoints} from '../../core/profile-effect-density';
 import {memo,type ReactNode} from 'react';
 import {Animated,StyleSheet,View,type ImageSourcePropType} from 'react-native';
 import {CelestialBorderLight} from './CelestialBorderLight';
@@ -29,12 +30,12 @@ function SignatureAwakening({clock,scale:k,theme,particle}:Common){
  if(celestial)return <Decorative>
   <Animated.View style={[StyleSheet.absoluteFill,{backgroundColor:'#03071d',opacity:Animated.multiply(energy,.12)}]}/>
   <Animated.Image source={GLOW} resizeMode="stretch" style={[pos(k,116,18,108,64),{tintColor:'#ffe1a0',opacity:Animated.multiply(energy,.95),transform:[{scale:haloScale}]}]}/>
-  {[[119,42],[220,42],[151,22],[188,22]].map(([x,y],i)=><Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,9,9),{opacity:energy,transform:[{scale:haloScale}]}]}/>)}
+  {doubleProfilePoints([[119,42],[220,42],[151,22],[188,22]]).map(([x,y],i)=><Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,9,9),{opacity:energy,transform:[{scale:haloScale}]}]}/>)}
  </Decorative>;
  return <Decorative>
   <Animated.Image source={HAZE} resizeMode="stretch" style={[pos(k,244,35,68,107),{tintColor:'#ff6b29',opacity:Animated.multiply(energy,.85),transform:[{translateY:ascent},{scale:haloScale}]}]}/>
   <Animated.Image source={GLOW} resizeMode="stretch" style={[pos(k,221,122,91,55),{tintColor:'#ffb347',opacity:Animated.multiply(energy,.8),transform:[{scale:haloScale}]}]}/>
-  {[[243,79],[263,65],[287,86],[303,105]].map(([x,y],i)=><Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,8,8),{opacity:energy,transform:[{translateY:ascent}]}]}/>)}
+  {doubleProfilePoints([[243,79],[263,65],[287,86],[303,105]]).map(([x,y],i)=><Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,8,8),{opacity:energy,transform:[{translateY:ascent}]}]}/>)}
  </Decorative>;
 }
 
@@ -49,11 +50,11 @@ function UltraLuxeEnvironmentLayer({clock,scale:k,theme,particle}:Common){
   {celestial?<CelestialAlignmentLines clock={clock} scale={k}/>:<DraconicHeatChannels clock={clock} scale={k}/>}
   <Animated.Image source={HAZE} resizeMode="stretch" style={[pos(k,112,9,118,75),{tintColor:celestial?'#a9b8ff':'#a95c48',opacity:glow,transform:[{scale:swell},{translateX:drift}]}]}/>
   <Animated.Image source={HAZE} resizeMode="stretch" style={[pos(k,237,46,77,112),{tintColor:light(theme),opacity:Animated.multiply(energy,.65),transform:[{scale:swell}]}]}/>
-  {FX_POINTS[theme].map(([x,y],i)=>{
-   const size=i%3===0?9:6;
+  {doubleProfilePoints(FX_POINTS[theme]).map(([x,y],i)=>{
+   const size=(i%3===0?9:6)*(i>=FX_POINTS[theme].length?.78:1);
    const dy=clock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed(celestial?[0,-3,-5,-2,1,3,4,2,0]:[0,-8,-15,-22,-29,-22,-13,-6,0],i).map(v=>v*k)});
    const dx=clock.interpolate({inputRange:[0,.25,.5,.75,1],outputRange:[0,(i%2?4:-4)*k,(i%2?8:-8)*k,2*k,0]});
-   return <Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,size,size),{opacity:pulse(clock,i),transform:[{translateX:dx},{translateY:dy}]}]}/>;
+   return <Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,size,size),{opacity:i>=FX_POINTS[theme].length?Animated.multiply(pulse(clock,i+3),.76):pulse(clock,i),transform:[{translateX:dx},{translateY:dy}]}]}/>;
   })}
   <Animated.Image source={GLOW} resizeMode="stretch" style={[pos(k,142,24,56,42),{tintColor:light(theme),opacity:Animated.multiply(energy,.95),transform:[{scale:swell}]}]}/>
  </Decorative>;
@@ -86,7 +87,7 @@ function UltraLuxeAscendantFlourishLayer({clock,scale:k,theme,particle}:Common){
  const energy=signatureEnergy(clock);
  const spread=clock.interpolate({inputRange:[...SIGNATURE_PHASE],outputRange:[0,0,3*k,11*k,6*k,0]});
  return <Decorative>
-  {[[136,13],[203,13],[30,181],[309,181]].map(([x,y],i)=><Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,9,9),{opacity:energy,transform:[{translateX:Animated.multiply(spread,i%2?1:-1)},{translateY:Animated.multiply(spread,i<2?.35:-.35)}]}]}/>)}
+  {doubleProfilePoints([[136,13],[203,13],[30,181],[309,181]]).map(([x,y],i)=><Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,9,9),{opacity:energy,transform:[{translateX:Animated.multiply(spread,i%2?1:-1)},{translateY:Animated.multiply(spread,i<2?.35:-.35)}]}]}/>)}
   <Animated.Image source={GLOW} resizeMode="stretch" style={[pos(k,133,0,74,32),{tintColor:light(theme),opacity:Animated.multiply(energy,.9)}]}/>
  </Decorative>;
 }

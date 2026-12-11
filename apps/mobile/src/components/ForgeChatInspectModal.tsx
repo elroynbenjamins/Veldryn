@@ -24,7 +24,7 @@ export function ForgeChatInspectModal({row,onClose,reduceMotion=false}:{row:Live
  return <GameModalSurface visible onClose={onClose} reduceMotion={reduceMotion} presentation="dialog" surfaceStyle={s.surface}>
   <GameModalHeader title={single?row.forge.equipmentName:st('Crafted equipment ({count})',{count:row.items.length})} titleColor={single?rarityNameColor(row.forge.rarity,C.dark,C.text):C.text} onClose={onClose}/>
   <Text style={s.meta}>{st('Crafted by {name}',{name:row.forge.characterName})}</Text>
-  <ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+  <ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {row.items.map(entry=>{
     const gear=single?singleGear:forgeGear(entry.itemId);
     let base:ForgeBaseStats|undefined;

@@ -236,7 +236,8 @@ async function main(){
  assert.ok(selectedPlayer.abilities.some((a:{id:string})=>a.id==='SK2_HEARTSEEKER:v2:0'));
  assert.ok(!selectedPlayer.abilities.some((a:{id:string})=>a.id==='WF_SHOT'),'unselected legacy abilities are removed');
  const compact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,selectedSkills);
- assert.throws(()=>simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed),/combat_v2_compact_unsupported_execute/,'story must not silently discard the authored execute');
+ const executeBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed);
+ assert.ok(executeBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'authored execute resolves in the story fight');
  const supportedSelection={specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{},signaturePassiveIds:[]};
  const supportedCompact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,supportedSelection);
  const compactBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:supportedCompact},seed);
@@ -260,11 +261,12 @@ async function main(){
  assert.ok(interruptBattle.events.some(e=>e.type==='interrupt'&&e.abilityId?.startsWith('HX_NULL')),'selected interrupt executes during actual eligible boss cast');
  assert.ok(interruptBattle.events.some(e=>e.type==='boss_hit'&&e.abilityId==='SOLAR_PILLAR'),'protected collapse is not suppressed');
  const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
+ selectedSkills={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}]};
  const beforeUnsupportedReservation=reservations.size;
- await assert.rejects(compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-execute'}),/combat_v2_compact_unsupported_execute/);
- const unsupportedHttp=await regionalCombatHandlerV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1})(new Request('https://example.test/regional-combat',{method:'POST',headers:{authorization:'Bearer test'},body:JSON.stringify({...request,requestId:'tyrant-compact-execute-http'})}));
+ await assert.rejects(compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-unsupported'}),/combat_v2_compact_unsupported_effects/);
+ const unsupportedHttp=await regionalCombatHandlerV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1})(new Request('https://example.test/regional-combat',{method:'POST',headers:{authorization:'Bearer test'},body:JSON.stringify({...request,requestId:'tyrant-compact-unsupported-http'})}));
  assert.equal(unsupportedHttp.status,409,'client receives a specific non-retryable compact capability conflict');
- assert.match((await unsupportedHttp.json() as {error:string}).error,/combat_v2_compact_unsupported_execute/);
+ assert.match((await unsupportedHttp.json() as {error:string}).error,/combat_v2_compact_unsupported_effects/);
  assert.equal(reservations.size,beforeUnsupportedReservation,'unsupported compact skill cannot leave a pending receipt');
  selectedSkills=supportedSelection;
  const compactStart=await compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-skill'});

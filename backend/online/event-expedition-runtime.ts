@@ -11,8 +11,9 @@ import {publicCoopRoomOutcome} from '../src/server/coop/qmode-public-projection'
 import {combatantFromVerifiedSnapshot} from '../src/server/combat/snapshot-adapter';
 import {expeditionEncounterPreview} from '../src/server/combat/expedition-combat-service';
 import type {CoopDecisionCommand,CoopRole} from '../src/shared/coop-types';
-import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
+import {deriveOnlineCoopSavedLoadout,onlineCoopLoadoutHash,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
+import {encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {frostfallRewardScale} from '../src/server/expeditions/frostfall-endurance';
 import {readFrostfallPracticeEventId} from './frostfall-preview-practice';
 import {promotedEventCurrency} from '../../apps/mobile/src/content/event-currency-promotion';
@@ -21,7 +22,7 @@ interface Game {state:GameState|null;version:number;serverNow:number;liveEvent?:
 interface Echo {profileId:string;sourceAccountId:string;publishedAtMs:number;record:AuthoritativeLoadoutRecord;}
 export interface OnlineEventExpeditionState {run:EventRun;seed:string;liveEventId:string;}
 interface Loaded {stateVersion:number;eventCursor:number;privateState:OnlineEventExpeditionState;clientProjection:unknown;serverNow:number;}
-type Services=Pick<GameplayServices,'rpc'|'randomId'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'>;
 export interface OnlineEventExpeditionStartRequest {requestId:string;eventExpeditionId:string;tier?:number;characterId:string;loadoutId:string;loadoutRevision:number;prelaunchPractice?:true;}
 
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -88,7 +89,7 @@ export class OnlineEventExpeditionRuntime{
   if(!Number.isInteger(dailyBudget)||dailyBudget<0||dailyBudget>2)throw new GameplayError('event_reward_budget_unavailable',503);
   const practiceOnly=prelaunchPractice||(frostfall&&dailyBudget===0);
   if(!game.state?.character)throw new GameplayError('character_required');
-  const record=deriveOnlineCoopLoadout(accountId,game.state,game.version);
+  const record=await deriveOnlineCoopSavedLoadout(this.services,accountId,game.state,game.version,game.serverNow);
   if(record.characterId!==request.characterId||request.loadoutId!=='current')throw new GameplayError('loadout_not_owned',403);
   // A stale preview after unrelated activity must not block an otherwise eligible run.
   // Freeze and validate the current server-derived character, never the preview revision.
@@ -96,16 +97,20 @@ export class OnlineEventExpeditionRuntime{
   const gateLevel=isFrostfallEventExpedition(definition.id)?requiredLevel:rebaseLevel(definition.minLevel);
   const freeze=(source:AuthoritativeLoadoutRecord,syncLevel=definition.minLevel)=>resolveAndFreezeLoadout({accountId:source.accountId,characterId:source.characterId,loadoutId:source.loadoutId,expectedRevision:source.revision,minLevel:gateLevel,syncLevel,repository:{getOwnedLoadout:()=>source}});
   const controllerForRole=freeze(record,isFrostfallEventExpedition(definition.id)?requiredLevel:definition.minLevel);
+  // Legacy Echo publications are not tied to their donor's current saved
+  // tree revision. Fill their seats with server-owned NPCs after cutover.
+  const treeActive=encounterTreeAuthorityActiveV2(this.services,game.serverNow);
   const raw=await this.services.rpc<Echo[]>('eligible_online_coop_echoes_server_v1',{p_actor_account_id:accountId,p_min_level:gateLevel});
   const profiles:PublishedEcho[]=[];
   for(const echo of raw){
+   if(treeActive)continue;
    if(echo.record.accountId!==echo.sourceAccountId)continue;
    try{profiles.push({profileId:echo.profileId,sourceAccountId:echo.sourceAccountId,publishedAtMs:echo.publishedAtMs,optedIn:true,contentVersion:ONLINE_COOP_BALANCE_VERSION,blockedAccountIds:[],snapshot:freeze(echo.record)});}catch{continue;}
   }
   const seed=this.services.randomId()+this.services.randomId();
   const recruitment={serverSecret:seed,requestId:request.requestId,controllerAccountId:accountId,controllerRole:controllerForRole.readiness.role,controllerClassId:controllerForRole.classId,contentVersion:ONLINE_COOP_BALANCE_VERSION,nowMs:game.serverNow,profiles};
-  const allies:ReadonlyArray<QModeAlly>=frostfall
-   ?recruitQModeAllies({...recruitment,npcSnapshots:createQModeNpcAllies({minimumLevel:requiredLevel,syncLevel:requiredLevel,controllerLevel:record.characterLevel})})
+  const allies:ReadonlyArray<QModeAlly>=frostfall||treeActive
+   ?recruitQModeAllies({...recruitment,npcSnapshots:createQModeNpcAllies({minimumLevel:gateLevel,syncLevel:gateLevel,controllerLevel:record.characterLevel})})
    :recruitEligibleEchoes(recruitment).map(echo=>({kind:'echo',snapshot:echo.snapshot,echo}));
   const sourceFor=(ally:QModeAlly)=>raw.find(item=>item.profileId===ally.echo?.profileId);
   const selectedSources=allies.flatMap(ally=>{if(ally.kind==='npc')return [];const source=sourceFor(ally);if(!source)throw new GameplayError('echo_no_longer_eligible',409);return [source];});

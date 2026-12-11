@@ -38,6 +38,8 @@ export interface GameplayServices{
  regionalSkillTreeAuthorityFromMs?:number;
  /** Development candidate: direct compact skills only; keep disabled for release. */
  compactSkillTreeAuthorityFromMs?:number;
+  /** Saved co-op build projection; independently staged after tree authority. */
+  coopSkillTreeAuthorityFromMs?:number;
  /** Separate default-off solo hunt activation. Frozen allocations survive settlement. */
  soloStatTreeAuthorityFromMs?:number;
  /** Default-off until the receipt query, shared custody and coordinated release are verified. */

@@ -20,6 +20,9 @@ import {normalizeCombatInput,ROOTBOUND_ROLE_REFERENCES} from '../src/server/coop
 import {companionOwned,assertCompanionIdle} from '../../apps/mobile/src/core/companion-runtime';
 import {validateCompanionLoadout} from '../src/server/companions/policy';
 import {dungeonConsumablePolicy} from '../src/server/coop/consumable-policy';
+import type {LoadoutSkillsV2} from '../src/server/combat/skill-selection-contract';
+import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
+import {readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 
 export const ONLINE_COOP_BALANCE_VERSION='online-coop-loadout-v1';
 export function onlineCoopConsumablePolicy(tier:number){return dungeonConsumablePolicy(tier);}
@@ -38,7 +41,7 @@ function referenceStats(classId:ClassId){
 
 /** Only call with a state loaded from online_game_states by the trusted server.
  * HTTP callers supply a selection/revision, never this state or its stats. */
-export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2):AuthoritativeLoadoutRecord{
+export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2,selectedSkills?:LoadoutSkillsV2):AuthoritativeLoadoutRecord{
  const character=state.character?rebaseCombatCharacter(state.character):null;if(!character)throw new Error('character_required');
  if(!Number.isSafeInteger(version)||version<1)throw new Error('invalid_game_version');
  if(confirmedTree&&Object.values(confirmedTree).some(value=>value!==0))assertEquippedCopyCustody(state);
@@ -78,7 +81,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  if(companionId)assertCompanionIdle(state,companionId,{allowActiveTrial:true});
  const combatCompanion=companionId?companionOwned(state)[companionId]:undefined;
  if(companionId&&!combatCompanion)throw new Error('missing_companion_progress');
- return {accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state,treeEffects).total,combatScalingLevel,
+ const record:AuthoritativeLoadoutRecord={accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state,treeEffects).total,combatScalingLevel,
   dungeonUnlocked:true,legalEquipment,capabilities,abilities:structuredClone(kit.abilities),stats:{
    characterId:character.id,classId:character.classId,displayName:character.name,bodyPresentation:character.bodyPresentation??'male',level:character.level,
    ...(combatCompanion?{combatCompanion:structuredClone(combatCompanion)}:{}),
@@ -97,12 +100,42 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
    ...(actual.critMultiplier!==reference.critMultiplier?{critMultiplier:kit.stats.critMultiplier+(actual.critMultiplier-reference.critMultiplier)}:{}),
    ...(effectGems.length?{effectGems}:{}),
   }};
+ if(!selectedSkills)return record;
+ // Compile before normalization, at the verified visible level. The normalizer
+ // then scales the same authored stats and abilities it will freeze in a run.
+ // Companion assistance is added later by the snapshot adapter exactly once.
+ const actor=compileServerSkillBuildV2(true,{
+  actor:{...kit,id:character.id,level:character.level,stats:{...kit.stats,
+   maxHp:record.stats.maxHp,attackPower:record.stats.attackPower,healingPower:record.stats.healingPower,
+   defense:record.stats.defense,accuracy:record.stats.accuracy,evasion:record.stats.evasion,
+   critChance:record.stats.critChance,critMultiplier:record.stats.critMultiplier??kit.stats.critMultiplier,haste:record.stats.haste},
+   abilities:record.abilities},
+  verified:{classId:character.classId,level:character.level,ownedInstanceIds:new Set()},
+  selected:{...selectedSkills,equipment:{}},ownedItemsById:{},setsById:{},
+ },true);
+ return {...record,abilities:structuredClone(actor.abilities),stats:{...record.stats,
+  maxHp:actor.stats.maxHp,attackPower:actor.stats.attackPower,healingPower:actor.stats.healingPower,
+  defense:actor.stats.defense,accuracy:actor.stats.accuracy,evasion:actor.stats.evasion,
+  critChance:actor.stats.critChance,critMultiplier:actor.stats.critMultiplier,haste:actor.stats.haste,
+  combatV2:structuredClone(actor.combatV2!)}};
+}
+/** The only live co-op projection entry point. Saved choices and the game
+ * revision come from one service-role read; callers never supply coefficients. */
+export async function deriveOnlineCoopSavedLoadout(services:{rpc:<T>(name:string,args:Record<string,unknown>)=>Promise<T>;statTreeAuthorityFromMs?:number;coopSkillTreeAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow:number){
+ const treeActive=encounterTreeAuthorityActiveV2(services,serverNow);
+ const skillsActive=encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.coopSkillTreeAuthorityFromMs},serverNow);
+ if(skillsActive&&!treeActive)throw Error('coop_choice_skills_requires_tree_authority');
+ const tree=treeActive?await readEncounterTreeV2(services,accountId,state,version,serverNow,skillsActive):undefined;
+ return deriveOnlineCoopLoadout(accountId,state,version,tree?.effects,skillsActive?tree?.skills:undefined);
 }
 export function onlineCoopLoadoutHash(record:AuthoritativeLoadoutRecord):string{
  const canonical=(value:unknown):string=>Array.isArray(value)?'['+value.map(canonical).join(',')+']':value!==null&&typeof value==='object'?'{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}':JSON.stringify(value);
  // PostgreSQL jsonb reorders object keys. Publication hashes must survive that
  // round trip so the final commitment can revalidate the exact donor snapshot.
- return createHash('sha256').update(canonical({version:ONLINE_COOP_BALANCE_VERSION,record})).digest('hex');
+ // Match the JSON payload sent to PostgreSQL: optional undefined properties
+ // disappear during transport and must not change a publication hash on reload.
+ const payload={version:ONLINE_COOP_BALANCE_VERSION,record};
+ return createHash('sha256').update(canonical(record.stats.combatV2?JSON.parse(JSON.stringify(payload)):payload)).digest('hex');
 }
 
 /** Entry-screen diagnostics include ineligible equipment; queue commitment still

@@ -54,8 +54,6 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  if(profile.capstoneId)unsupported('capstone:'+profile.capstoneId);
  if(Object.values(profile.passiveRanks??{}).some(rank=>rank>0))unsupported('reactive_or_conditional_passive');
  if([...profile.direct,...(profile.support??[])].some(skill=>(skill.castTimeMs??0)>0))unsupported('cast_time');
- if(profile.direct.some(skill=>skill.damage.some(effect=>effect.executeBelowHpPct!==undefined||effect.executeBonus!==undefined)))
-  if(lane==='story')unsupported('execute');
  if(lane==='hunt'){
   if(profile.direct.some(skill=>skill.interrupt||skill.taunt))unsupported('interrupt_or_taunt');
   if(profile.direct.length&&profile.support?.length&&[...profile.direct,...profile.support].some(skill=>skill.resourceSpend))unsupported('split_resource');
@@ -71,9 +69,10 @@ export function compactReadySkillV2(profile:CompactSkillProfileV2,readyAt:Readon
 /** Replace one basic swing, do not append another free attack. The existing
  * compact baseline corresponds to the launch kit's .70 basic coefficient.
  * Apply typed tree damage only to the appropriate authored portion. */
-export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:TreeDamageChannelsV2|undefined,abilityPower:number){
+export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:TreeDamageChannelsV2|undefined,abilityPower:number,targetHpFraction=1){
  if(!skill)return treeDamageMultiplierV2(channels,'physical');
- return skill.damage.reduce((sum,e)=>sum+e.coeff/.70*treeDamageMultiplierV2(channels,e.channel),0)*Math.max(1,Math.min(1.5,1+abilityPower));
+ return skill.damage.reduce((sum,e)=>sum+e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*
+  (e.executeBelowHpPct!==undefined&&targetHpFraction<e.executeBelowHpPct?1+(e.executeBonus??0):1),0)*Math.max(1,Math.min(1.5,1+abilityPower));
 }
 
 /** A support cast answers a real incoming strike. Cooldowns use the persisted

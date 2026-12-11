@@ -1,10 +1,12 @@
-import type { CombatantDefinition, CombatGemEffect, CombatRole } from './types';
+import type { CombatantDefinition, CombatGemEffect, CombatRole, CombatV2LoadoutMeta } from './types';
 import { COMBAT_LIMITS } from '../expeditions/constants';
 import type {OwnedCompanionSnapshot} from '../companions/domain';
 import {applyCharacterCompanionAssist} from '../companions/character-assist';
 import {withLaunchSkillShare} from './content/launch-combat';
 
 export interface VerifiedCombatSnapshot {
+  /** Compiled only from a revision-scoped server read; frozen with the receipt. */
+  combatV2?:CombatV2LoadoutMeta;
   combatCompanion?:OwnedCompanionSnapshot;
   characterId: string;
   classId: string;
@@ -39,7 +41,8 @@ export function combatantFromVerifiedSnapshot(s: VerifiedCombatSnapshot, abiliti
   return applyCharacterCompanionAssist(withLaunchSkillShare({
     id:s.characterId,classId:s.classId,name:s.displayName||s.classId,team:'players',role:s.role,level:s.level,
     stats:{maxHp:s.maxHp,attackPower:s.attackPower,healingPower:s.healingPower,defense:s.defense,accuracy:s.accuracy,evasion:s.evasion,critChance:Math.max(0,Math.min(COMBAT_LIMITS.critChanceCap,s.critChance)),critMultiplier:Math.max(1,Math.min(3,s.critMultiplier??COMBAT_LIMITS.defaultCritMultiplier)),haste:Math.max(-.25,Math.min(.75,s.haste))},
-    basicAttackMs:2400,basicAttackCoeff:.70,abilities,tags:s.bodyPresentation?[`body:${s.bodyPresentation}`]:[],effectGems:s.effectGems,
+    basicAttackMs:2400,basicAttackCoeff:.70,abilities,tags:[...(s.bodyPresentation?[`body:${s.bodyPresentation}`]:[]),...(s.combatV2?['combat-v2']:[])],effectGems:s.effectGems,
+    ...(s.combatV2?{combatV2:structuredClone(s.combatV2)}:{}),
     ...(gearAbilityDamage>0?{gearAbilityDamage}:{}),
   }),s.combatCompanion);
 }

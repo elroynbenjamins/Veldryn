@@ -11,6 +11,7 @@ import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree
 import {isValidCraftedGearQuality} from '../../apps/mobile/src/core/crafted-gear-instances';
 import {EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../../apps/mobile/src/content/equipment-v2-catalog';
 import {accountEntitlementBenefits,withServerCommerceEntitlements} from '../../apps/mobile/src/core/account-entitlements';
+import {combinedClassCombatSkillProgress} from '../../apps/mobile/src/core/class-skills';
 import type {GameState,CraftedGearInstance} from '../../apps/mobile/src/core/types';
 import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type EquipmentInstanceV2} from '../src/server/combat/v2/build-contract';
 import {serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
@@ -137,6 +138,9 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
     CHOICE_ACTIVITY_GUARDS_V2.some(mode=>!activity.checked.includes(mode))||
     !(activity.busyReason===null||CHOICE_ACTIVITY_GUARDS_V2.includes(activity.busyReason)))return fail('activity_unverified');
   const {state,selected}=validState(game,scope);
+  const scopedCharacter=state.character?.id===scope.characterId?state.character:state.otherCharacters?.find(x=>x.character.id===scope.characterId)?.character;
+  if(!scopedCharacter||scopedCharacter.id!==scope.characterId)return fail('save');
+  const treeLevel=combinedClassCombatSkillProgress(scopedCharacter).level;
   const savedActivity=state.character?.id===scope.characterId?state.activity:state.otherCharacters?.find(x=>x.character.id===scope.characterId)?.activity;
   // A stale external "idle" proof must never bypass the canonical combat flag.
   const busyReason=savedActivity?.kind==='combat'?'combat':activity.busyReason??undefined;
@@ -154,7 +158,7 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
     inheritedCombatGear[slot as keyof LoadoutGearV2]=marker;
    }
   }
-  const context:ChoiceLoadoutContextV2={...(inheritedCombatGear!==undefined?{inheritedCombatGear}:{}),policyVersion:CONSTELLATION_POLICY_VERSION_V2,authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:inventory.verified,catalog:inventory.catalog,
+  const context:ChoiceLoadoutContextV2={...(inheritedCombatGear!==undefined?{inheritedCombatGear}:{}),policyVersion:CONSTELLATION_POLICY_VERSION_V2,treeLevel,authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:inventory.verified,catalog:inventory.catalog,
     gearDisplayById:inventory.gearDisplayById,allowedSlots:[...slots],...(busyReason?{busyReason}:{})};
   return {context,activityVerified:true as const};
  };

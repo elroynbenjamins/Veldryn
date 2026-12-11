@@ -2,6 +2,11 @@ import type {SocialMessageKey} from './social';
 
 /** Player-facing Russian/Turkish Social, Guild and Dungeon copy. Unknown keys retain English fallback. */
 export const socialEarlyRows={
+  "This is your profile": ["Это ваш профиль","Bu senin profilin"],
+  "Player actions": ["Действия игрока","Oyuncu işlemleri"],
+  "Player profile": ["Профиль игрока","Oyuncu profili"],
+  "Loading profile": ["Загрузка профиля","Profil yükleniyor"],
+  "Profile bio": ["Биография","Profil biyografisi"],
   "Next room available in {seconds}s": ["Следующая комната доступна через {seconds} с","Sonraki oda {seconds} sn içinde açılacak"],
   "Minimize battle": ["Свернуть бой","Savaşı küçült"],
   "Guild XP": ["Опыт гильдии","Lonca XP"],

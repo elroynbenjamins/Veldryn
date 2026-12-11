@@ -40,7 +40,7 @@ export function projectScoutingTransactionReview(s:ScoutingTransactionState,acco
  const status=(r:{status:'active'|'claimed';endsAt:number}):ScoutingAssignmentProjection['status']=>r.status==='claimed'?'claimed':r.endsAt<=now?'completed':'active';
  const assignments:ScoutingAssignmentProjection[]=[
   ...l.training.map(r=>({assignmentId:r.requestId,characterId:r.characterId,kind:r.kind,routeId:r.routeId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.xp})),
-  ...allCamps(l).map(r=>({assignmentId:r.assignmentId,characterId:r.characterId,kind:'camp' as const,missionId:r.missionId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.explorationXp})),
+  ...allCamps(l).map(r=>({assignmentId:r.assignmentId,characterId:r.characterId,kind:'camp' as const,missionId:r.missionId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.explorationXp,...('bonusExplorationXp' in r?{bonusExplorationXp:r.bonusExplorationXp}: {})})),
  ];
  const camp=scoutingCampOverview(c,{...l.authority,campAssignments:allCamps(l)},l.training,l.pensLevel,now);
  return {account:{accountId:a.accountId,xp:a.xp,level:a.level,creditedDiscoveryIds:[...a.creditedDiscoveryIds],retainedSlots:a.retainedSlots},
@@ -134,7 +134,7 @@ export class ScoutingSettlementTransactionReview{
    if(prior||s.ledger.claims.some(r=>r.requestId===assignmentId)||(s.ledger.specialClaims??[]).some(r=>r.requestId===assignmentId))throw Error('claim_receipt_inconsistent');
    if((s.ledger.specialMissions??[]).some(r=>r.requestId===assignmentId)){
     const settled=claimSpecialScoutingReview(s.ledger,accountId,characterId,assignmentId,now);
-    const receipt:PublicClaim={assignmentId,explorationXpAwarded:0,reward:{materials:structuredClone(settled.claim.materials),landmark:structuredClone(settled.claim.landmark)}};
+    const receipt:PublicClaim={assignmentId,explorationXpAwarded:settled.claim.explorationXpAwarded??0,reward:{materials:structuredClone(settled.claim.materials),landmark:structuredClone(settled.claim.landmark)}};
     const next={...s,ledger:settled.ledger,claims:{...s.claims,[assignmentId]:receipt},claimRequests:[...s.claimRequests,binding]};
     return {state:next,value:{...structuredClone(receipt),requestId,idempotentReplay:false,snapshot:projectScoutingTransactionReview(next,accountId,characterId,now)}};
    }

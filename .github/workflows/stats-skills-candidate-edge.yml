@@ -42,7 +42,8 @@ jobs:
           node tools/tests/combat-v2-edge-isolation.test.mjs
           node tools/audit-v2-edge-candidate.mjs
           node tools/audit-v2-edge-candidate.mjs --compact-skills-candidate
-      - name: Verify focused gameplay and story combat regressions
+      # Includes the persisted support-clock replay and numerical talent tests.
+      - name: Verify focused gameplay, support replay and story combat regressions
         run: |
           node backend/dist/online/backend/online/tests/gameplay.js
           node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js

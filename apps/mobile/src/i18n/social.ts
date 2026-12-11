@@ -7,6 +7,7 @@ import {socialEarlyText} from './social-early-coverage';
 
 // Columns are German, Spanish, Dutch, Italian and French; keys are the English catalog.
 export const socialTranslationRows = {
+  "Next room available in {seconds}s":["Nächster Raum in {seconds} s verfügbar","Siguiente sala disponible en {seconds}s","Volgende kamer beschikbaar over {seconds}s","Prossima stanza disponibile tra {seconds}s","Prochaine salle disponible dans {seconds}s"],
   "Minimize battle": ["Kampf minimieren","Minimizar combate","Gevecht minimaliseren","Riduci battaglia","Réduire le combat"],
   "Materials": ["Materialien","Materiales","Materialen","Materiali","Matériaux"],
   "Guild XP": ["Gilden-EP","EXP del gremio","Gilde-XP","PE di gilda","XP de guilde"],
@@ -384,6 +385,7 @@ export const socialTranslationRows = {
  "Battle in progress · Results are saved online.":["Kampf läuft · Ergebnisse werden online gespeichert.","Combate en curso · Los resultados se guardan en línea.","Gevecht bezig · Resultaten worden online opgeslagen.","Combattimento in corso · I risultati vengono salvati online.","Combat en cours · Résultats enregistrés en ligne."],
  "View rewards":["Belohnungen ansehen","Ver recompensas","Beloningen bekijken","Visualizza ricompense","Voir les récompenses"],
  "Continue dungeon":["Dungeon fortsetzen","Continuar mazmorra","Dungeon vervolgen","Continua il dungeon","Continuer le donjon"],
+ "Next room available in {seconds}s":["Nächster Raum in {seconds} s verfügbar","Siguiente sala disponible en {seconds}s","Volgende kamer beschikbaar over {seconds}s","Prossima stanza disponibile tra {seconds}s","Prochaine salle disponible dans {seconds}s"],
  "Opening exchange":["Kampfauftakt","Primer intercambio","Openingsgevecht","Scambio iniziale","Premier échange"],
  "Preparing expedition rewards. You can retry if they have not appeared yet.":["Expeditionsbelohnungen werden vorbereitet. Erneut versuchen, falls sie noch nicht angezeigt werden.","Preparando recompensas. Vuelve a intentarlo si aún no aparecen.","Expeditiebeloningen voorbereiden. Probeer opnieuw als ze nog niet verschijnen.","Preparazione delle ricompense. Riprova se non sono ancora visibili.","Préparation des récompenses. Réessayez si elles n'apparaissent pas encore."],
  "Expedition Marks":["Expeditionsmarken","Marcas de expedición","Expeditiemarken","Marchi di spedizione","Marques d'expédition"],

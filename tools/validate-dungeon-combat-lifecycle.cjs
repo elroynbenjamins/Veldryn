@@ -463,6 +463,24 @@ async function dungeonRosterIdentityRendering() {
     assert.equal(identities[1].props.profileIconId, 'starter:dune-warden');
     assert.equal(identities[1].props.className, 'HEXWEAVER');
     assert.ok(text(tree).includes('WAYFINDER'), 'roster class text still comes from the frozen run loadout');
+
+    // The server can settle Q-Mode before its cosmetic replay ends. Closing
+    // the theater repeatedly must not reveal the next choice early.
+    const replayRun = {...run, lastCombat: makeRun().lastCombat};
+    await act(async () => { tree.update(React.createElement(CoopRunOverview, {language: 'en', run: replayRun, onBack: noop})); });
+    const theater = () => tree.root.findByType('CombatTheaterModal');
+    assert.equal(theater().props.closeDisabled, true, 'solo replay locks close');
+    await act(async () => { for (let i=0;i<20;i++) theater().props.onClose(); });
+    assert.equal(theater().props.closeDisabled, true, 'repeated close cannot dismiss the replay');
+    await act(async () => { tree.root.findByType('DungeonCombatStage').props.onPresentationComplete(); });
+    assert.equal(theater().props.closeDisabled, false, 'confirmed replay completion unlocks close');
+    const continuation = () => theater().props.footer;
+    assert.equal(continuation().props.disabled, true, 'fast or reduced-motion playback still observes cooldown');
+    await h.tick(7000);
+    assert.equal(continuation().props.disabled, false, 'cooldown expires without another network request');
+    await act(async () => { theater().props.onClose(); });
+    assert.equal(tree.root.findAllByType('CombatTheaterModal').length, 0, 'completed replay can be dismissed');
+
     await act(async () => { tree.unmount(); }); tree = null;
     assert.equal(h.timers.size, 0);
     console.log('PASS dungeon roster identities: ready members, waiting/refill placeholders, local portrait, LFG owner and Echo run overview');

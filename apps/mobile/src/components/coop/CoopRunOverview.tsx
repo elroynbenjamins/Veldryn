@@ -109,11 +109,28 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
   const liveServerNow=run.serverNow===undefined?undefined:clockAnchor.current.serverNow+Math.max(0,clockTick-clockAnchor.current.localAt);
   const secondsRemaining=run.phase==='awaiting_choice'&&run.options.length>1&&run.resolvesAtMs!==undefined&&liveServerNow!==undefined?Math.max(0,Math.ceil((run.resolvesAtMs-liveServerNow)/1000)):undefined;
   const replayKey=`${run.runId}:${run.lastCombat?.nodeId??'pending'}:${run.lastCombat?.durationMs??0}:${replayCues.length}:${replayCues[replayCues.length-1]?.atMs??0}`;
+  // Match the database's maximum 48-cue pacing floor (500 + 47*130).
+  // Starting from receipt arrival is conservative even after reconnect; the
+  // server remains authoritative, and normal playback overlaps this wait.
+  const soloCooldown=useRef({key:'',until:0});
+  if(soloCooldown.current.key!==replayKey){
+   soloCooldown.current={key:replayKey,until:run.mode==='qmode'&&run.lastCombat?Date.now()+6610:0};
+  }
+  const cooldownUntil=soloCooldown.current.until;
+  const soloCooldownSeconds=run.mode==='qmode'&&!terminal?Math.max(0,Math.ceil((cooldownUntil-Date.now())/1000)):0;
+  useEffect(()=>{
+   if(run.mode!=='qmode'||terminal||cooldownUntil<=Date.now())return;
+   const timer=setInterval(()=>{setClockTick(Date.now());if(Date.now()>=cooldownUntil)clearInterval(timer);},250);
+   return()=>clearInterval(timer);
+  },[run.mode,terminal,cooldownUntil]);
   const lastReplay=useRef(replayKey),wasInCombat=useRef(inCombat),wasTerminal=useRef(terminal);
   const [theaterOpen,setTheaterOpen]=useState(inCombat);
   const [rewardOpen,setRewardOpen]=useState(terminal);
   const [enteringCombat,setEnteringCombat]=useState(false);
-  const [battlePresentationReady,setBattlePresentationReady]=useState(false);
+  const [presentedReplayKey,setPresentedReplayKey]=useState<string|undefined>();
+  const battlePresentationReady=presentedReplayKey===replayKey;
+  const choiceInFlight=useRef(false);
+  useEffect(()=>{choiceInFlight.current=false;},[run.runId,run.stateVersion,run.decisionId,busy,notice]);
   const [entryCombatArchetypes,setEntryCombatArchetypes]=useState<Array<{id:string;label:string}>>([]);
   const [entryCombatEnemies,setEntryCombatEnemies]=useState<Array<{name:string;boss:boolean}>>([]);
   const [entryCombatNodeId,setEntryCombatNodeId]=useState<string|undefined>();
@@ -128,7 +145,7 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
   // Solo choices open as soon as the server confirms the previous room.
   // Live voting keeps its non-blocking informational outcome banner.
   useEffect(()=>setCompanionMemberId(undefined),[run.runId]);
-  useEffect(()=>{setBattlePresentationReady(false);setEntryCombatArchetypes([]);setEntryCombatEnemies([]);},[run.runId]);
+  useEffect(()=>{setPresentedReplayKey(undefined);setEntryCombatArchetypes([]);setEntryCombatEnemies([]);},[run.runId]);
   // Warm only the server-revealed room choices, including the party's class art.
   // Native decoding can overlap the time spent choosing the next route.
   useEffect(()=>{if(run.phase==='awaiting_choice')preloadDungeonCombatArt(run.options,run.roleSlots);},[run.phase,run.options,run.roleSlots]);
@@ -141,7 +158,7 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
    const newCombat=Boolean(run.lastCombat&&lastReplay.current!==replayKey);
    // Present each server-authorized battle once; never expose a replay control.
    if((inCombat&&!wasInCombat.current)||newCombat){
-    setTheaterOpen(true);setBattlePresentationReady(false);
+    setTheaterOpen(true);setPresentedReplayKey(undefined);
     if(terminal)setRewardOpen(false);
    }else if(terminal&&!wasTerminal.current&&!theaterOpen&&!inCombat){
     setRewardOpen(true);
@@ -152,19 +169,22 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
   // outcomes still come exclusively from the authoritative server response.
   const chooseRoom=(nodeId:string)=>{
    if(needsBoon&&!selectedBoonId)return;
+   if(run.mode==='qmode'&&(choiceInFlight.current||busy||theaterOpen||enteringCombat||enteringUtility||inCombat||Date.now()<cooldownUntil||run.phase!=='awaiting_choice'))return;
    const option=run.options.find(item=>item.nodeId===nodeId);
-   if(onChoose&&run.mode==='qmode'&&isCoopCombatNodeKind(option?.kind)){
+   if(!option||!onChoose)return;
+   if(run.mode==='qmode')choiceInFlight.current=true;
+   if(run.mode==='qmode'&&isCoopCombatNodeKind(option.kind)){
     enterFromVersion.current=run.stateVersion;
     enterFromNode.current=run.lastCombat?.nodeId;
     setEntryCombatNodeId(nodeId);setEntryCombatKind(option?.kind);
     setEntryCombatArchetypes(option?.encounterPreview?.archetypes??[]);
     setEntryCombatEnemies(option?.encounterPreview?.enemies??[]);
-    setBattlePresentationReady(false);
+    setPresentedReplayKey(undefined);
     setEnteringCombat(true);setTheaterOpen(true);
-   }else if(onChoose&&run.mode==='qmode'&&option){
+   }else if(run.mode==='qmode'){
     setEnteringUtility({nodeId,kind:option.kind,stateVersion:run.stateVersion,decisionId:run.decisionId});
    }
-   onChoose?.(nodeId,needsBoon?selectedBoonId:undefined);
+   onChoose(nodeId,needsBoon?selectedBoonId:undefined);
   };
   useEffect(()=>{
    if(!enteringUtility)return;
@@ -193,8 +213,12 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
   useMusicOverride(bossEncounter?'boss':'dungeon',bossEncounter
     ?dungeonBossMusicFor(run.expeditionId,activeBoss?.id,bossIdentity)
     :dungeonMusicFor(run.expeditionId,run.region));
-  const closeTheater=()=>{setTheaterOpen(false);if(terminal)setRewardOpen(true);};
-  const showBattleAction=battlePresentationReady&&!inCombat&&Boolean(run.lastCombat);
+  // Quick-mode and seasonal solo replays must not unlock navigation via the
+  // header close button or Android back while a new battle is still playing.
+  // Live battles retain their existing non-blocking minimize behaviour.
+  const closeBlocked=run.mode==='qmode'&&(enteringCombat||inCombat||Boolean(run.lastCombat&&!battlePresentationReady));
+  const closeTheater=()=>{if(closeBlocked)return;setTheaterOpen(false);if(terminal)setRewardOpen(true);};
+  const showBattleAction=battlePresentationReady&&!inCombat&&!enteringCombat&&Boolean(run.lastCombat);
   const marksBreakdown=terminal&&!seasonal?dungeonRunMarksBreakdown(rewards,run,combatMarks,rewardBudget,liveFellowshipRemaining):undefined;
   const marksPrimaryAmount=marksBreakdown?.total??marksBreakdown?.completion;
   const marksPrimaryEstimated=marksBreakdown?.estimated;
@@ -224,8 +248,9 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
       {needsBoon&&!selectedBoonId?<Text style={s.copy}>{artifactDraft?st('Choose your artifact above to continue.'):st('Choose your boon above to continue.')}</Text>:null}
        {bossNext&&run.options.length>1?<Text style={s.copy}>{run.mode==='live'?st('Vote to finish with the boss, or continue deeper together.'):st('Fight the boss to finish now, or continue deeper for a harder challenge.')}</Text>:null}
       {run.mode==='live'?<Text style={s.copy}>{st('The route with the most votes will be selected.')}{secondsRemaining!==undefined?` · ${st('Vote ends in {seconds}s',{seconds:secondsRemaining})}`:''}</Text>:null}
+      {soloCooldownSeconds>0?<Text style={s.copy} accessibilityLiveRegion="polite">{st('Next room available in {seconds}s',{seconds:soloCooldownSeconds})}</Text>:null}
       {!seasonal&&run.combatMarksEarned!==undefined?<Text style={s.routeEyebrow}>{st('Combat Marks')} · {run.combatMarksEarned}/{run.combatMarksCap??25}</Text>:null}
-       <DungeonRouteChoices options={run.options} combatMarksRemaining={Math.max(0,(run.combatMarksCap??25)-(run.combatMarksEarned??0))} mode={run.mode} phase={run.phase} busy={busy||(needsBoon&&!selectedBoonId)} onChoose={onChoose?chooseRoom:undefined} myVotedNodeId={myVotedNodeId} selfVoter={selfVoter}/>
+       <DungeonRouteChoices options={run.options} combatMarksRemaining={Math.max(0,(run.combatMarksCap??25)-(run.combatMarksEarned??0))} mode={run.mode} phase={run.phase} busy={busy||(needsBoon&&!selectedBoonId)||(run.mode==='qmode'&&(theaterOpen||enteringCombat||Boolean(enteringUtility)||inCombat||soloCooldownSeconds>0))} onChoose={onChoose?chooseRoom:undefined} myVotedNodeId={myVotedNodeId} selfVoter={selfVoter}/>
       <View style={s.partyMini} accessibilityLabel={st('Party & formation')}>
        {run.roleSlots.map((slot,index)=><View key={`${slot.role}-${index}`} accessible accessibilityLabel={`${slot.name}, ${t(language,`coopUi.${slot.role}`)}`} style={s.partyMiniMember}><IdentityArtwork name={slot.name} profileIconId={slot.profileIconId} className={slot.iconClassId??slot.classId} size={28}/><Text numberOfLines={1} style={s.partyMiniName}>{slot.name}</Text><Text numberOfLines={1} style={s.partyMiniRole}>{t(language,`coopUi.${slot.role}`)}</Text></View>)}
       </View>
@@ -377,8 +402,8 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
      </ScrollView>
     </View>
    </Modal>:null}
-   {theaterOpen?<CombatTheaterModal visible tone={seasonal?'event':'dungeon'} onClose={closeTheater} title={combatName} eyebrow={st('DUNGEON COMBAT')} compactHeader reduceMotion={reduceMotion} footer={showBattleAction?<GameButton title={terminal?st('View rewards'):st('Continue dungeon')} onPress={closeTheater}/>:onRefresh&&(inCombat||enteringCombat||awaitingCombatPlayback)?<GameButton title={st('Refresh battle status')} tone="secondary" disabled={busy} onPress={onRefresh}/>:undefined}>
-    <DungeonCombatStage run={run} vipPlus={vipPlus} playbackSpeed={playbackSpeed} onPlaybackSpeedChange={onPlaybackSpeedChange} anticipation={enteringCombat||awaitingCombatPlayback} entryNodeId={entryCombatNodeId} previewArchetypes={entryCombatArchetypes} previewEnemyRoster={entryCombatEnemies} onPresentationComplete={()=>setBattlePresentationReady(true)} seasonal={seasonal} eventName={eventName} reduceMotionSetting={reduceMotion} boss={enteringCombat||awaitingCombatPlayback?(entryCombatKind??run.selectedNodeKind)==='boss':Boolean((run.pendingCombat??run.lastCombat)?.combatants?.some(member=>member.boss))} enemyLabel={(entryCombatKind??run.selectedNodeKind)==='boss'?run.bossMechanic?.telegraph?.bossName:undefined}/>
+   {theaterOpen?<CombatTheaterModal visible tone={seasonal?'event':'dungeon'} onClose={closeTheater} closeDisabled={closeBlocked} title={combatName} eyebrow={st('DUNGEON COMBAT')} compactHeader reduceMotion={reduceMotion} footer={showBattleAction?<GameButton title={terminal?st('View rewards'):soloCooldownSeconds>0?st('Next room available in {seconds}s',{seconds:soloCooldownSeconds}):st('Continue dungeon')} disabled={soloCooldownSeconds>0} onPress={closeTheater}/>:onRefresh&&(inCombat||enteringCombat||awaitingCombatPlayback)?<GameButton title={st('Refresh battle status')} tone="secondary" disabled={busy} onPress={onRefresh}/>:undefined}>
+    <DungeonCombatStage run={run} vipPlus={vipPlus} playbackSpeed={playbackSpeed} onPlaybackSpeedChange={onPlaybackSpeedChange} anticipation={enteringCombat||awaitingCombatPlayback} entryNodeId={entryCombatNodeId} previewArchetypes={entryCombatArchetypes} previewEnemyRoster={entryCombatEnemies} onPresentationComplete={()=>setPresentedReplayKey(replayKey)} seasonal={seasonal} eventName={eventName} reduceMotionSetting={reduceMotion} boss={enteringCombat||awaitingCombatPlayback?(entryCombatKind??run.selectedNodeKind)==='boss':Boolean((run.pendingCombat??run.lastCombat)?.combatants?.some(member=>member.boss))} enemyLabel={(entryCombatKind??run.selectedNodeKind)==='boss'?run.bossMechanic?.telegraph?.bossName:undefined}/>
    </CombatTheaterModal>:null}
   </>;
 }

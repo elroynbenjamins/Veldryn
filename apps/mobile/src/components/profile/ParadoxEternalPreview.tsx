@@ -1,3 +1,5 @@
+import {LuxeSignatureLighting} from './LuxeSignatureLighting';
+import {doubleProfilePaths} from '../../core/profile-effect-density';
 import {LuxeCombatPower} from './LuxeCombatPower';
 import {luxeIdentityBoxes} from '../../core/luxe-showcase-identity-layout';
 import {memo,useMemo,useState,type ReactNode} from 'react';
@@ -13,12 +15,12 @@ const pos=(k:number,x:number,y:number,w:number,h:number)=>({position:'absolute' 
 const box=(k:number,b:{x:number;y:number;w:number;h:number})=>pos(k,b.x,b.y,b.w,b.h);
 const Decorative=({children}:{children:ReactNode})=><View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>{children}</View>;
 const ParadoxAmbient=memo(function ParadoxAmbient({clock,k,source}:{clock:Animated.Value;k:number;source:ImageSourcePropType}){
- const tracks=useMemo(()=>PARADOX_AMBIENT_PATHS.map((p,i)=>{
+ const tracks=useMemo(()=>doubleProfilePaths(PARADOX_AMBIENT_PATHS).map((p,i)=>{
   const inputRange=p.map((_,j)=>j/(p.length-1));
   const illumination=paradoxAmbientEnergy(i);
-  return {x:clock.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:clock.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:clock.interpolate({inputRange:illumination.phase,outputRange:illumination.opacity})};
+  return {size:i>=3?6:8,x:clock.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:clock.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:clock.interpolate({inputRange:illumination.phase,outputRange:illumination.opacity})};
  }),[clock,k]);
- return <Decorative>{tracks.map((t,i)=><Animated.Image key={i} source={source} fadeDuration={0} resizeMode="contain" style={[pos(k,-4,-4,8,8),{opacity:t.opacity,transform:[{translateX:t.x},{translateY:t.y}]}]}/>)}</Decorative>;
+ return <Decorative>{tracks.map((t,i)=><Animated.Image key={i} source={source} fadeDuration={0} resizeMode="contain" style={[pos(k,-t.size/2,-t.size/2,t.size,t.size),{opacity:t.opacity,transform:[{translateX:t.x},{translateY:t.y}]}]}/>)}</Decorative>;
 });
 /** Pet-independent native showcase with one shared loop. */
 export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,alternatePetSource,petAccessibilityLabel,portrait,identity,combatPower,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
@@ -31,6 +33,7 @@ export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,a
   {!supported?fallback:<View style={[s.card,{height:S.height*k}]}>
    <Decorative>
     <Image source={assets.background} fadeDuration={0} resizeMode="cover" style={s.fill}/>
+    {running?<LuxeSignatureLighting clock={clock} ratio={k} theme="paradox" primary={assets.aura} secondary={assets.aura}/>:null}
     {running?<ParadoxAmbient clock={clock} k={k} source={assets.glint}/>:null}
     {alternatePetSource?<Image source={alternatePetSource} fadeDuration={0} resizeMode="contain" style={box(k,B.alternate)}/>:null}
    </Decorative>

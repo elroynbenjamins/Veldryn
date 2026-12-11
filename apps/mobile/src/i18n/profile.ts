@@ -8,6 +8,9 @@ import {createTranslator} from './translator';
 // English source keys are limited to authored UI copy, never player-authored text.
 // Each row contains de, es, nl, it and fr, in SUPPORTED_LANGUAGES order after en.
 export const profileTranslationRows = {
+  "Equipped gear": ["Ausgerüstete Ausrüstung","Equipo actual","Uitgeruste uitrusting","Equipaggiamento indossato","Équipement porté"],
+  "Slot {number}": ["Platz {number}","Ranura {number}","Plaats {number}","Spazio {number}","Emplacement {number}"],
+  "Open slot": ["Freier Platz","Ranura libre","Vrije plaats","Spazio libero","Emplacement libre"],
   "Adventurer since {date}": ["Abenteurer seit {date}","Aventurero desde {date}","Avonturier sinds {date}","Avventuriero dal {date}","Aventurier depuis le {date}"],
   "Owned": ["Im Besitz","En propiedad","In bezit","Posseduti","Possédés"],
   "All": ["Alle","Todos","Alles","Tutti","Tous"],

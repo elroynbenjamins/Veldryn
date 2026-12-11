@@ -15,6 +15,12 @@ import {RUSSIAN_RELEASE_POLISH_ROWS} from './russian-release-polish';
 
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
+  "Equipped gear": ["Экипированное снаряжение","Kuşanılan ekipman"],
+  "Slot {number}": ["Ячейка {number}","Yuva {number}"],
+  "Open slot": ["Свободная ячейка","Boş yuva"],
+  "Favorite skill": ["Любимый навык","Favori beceri"],
+  "Favorite companion": ["Любимый спутник","Favori yoldaş"],
+  "Combat power": ["Боевая мощь","Savaş gücü"],
   "Level 1 rate shown. Higher-level enemies earn more.": ["Показана награда за уровень 1. Враги более высокого уровня приносят больше.","1. seviye oranı gösteriliyor. Daha yüksek seviyeli düşmanlar daha fazla kazandırır."],
   "Prepare for Ironwood": ["Подготовьтесь к Железному лесу","Ironwood için hazırlan"],
   "Prepare food for longer hunts. Combat rewards raise your character level.": ["Готовьте еду для долгих охот. Боевые награды повышают уровень персонажа.","Uzun avlar için yemek hazırla. Savaş ödülleri karakter seviyeni yükseltir."],

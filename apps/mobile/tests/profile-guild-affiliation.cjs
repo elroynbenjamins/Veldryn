@@ -51,6 +51,23 @@ function load(file,dependencies={}){const sandbox={exports:{},require:name=>depe
   assert.ok(styles.name.fontSize>styles.title.fontSize&&styles.title.fontSize>=11);
   assert.ok(styles.meta.fontSize>=10);assert.equal(styles.meta.textTransform,undefined);
   assert.equal(styles.title.fontStyle,undefined);
+  assert.match(styles.shade.backgroundImage,/^radial-gradient\(ellipse farthest-corner at 73% 31%/);
+  assert.ok(styles.shade.backgroundImage.includes(dark?'rgba(3,4,5,0) 84%':'rgba(255,255,255,0) 84%'),'Artwork fades to a transparent edge in both themes');
+  assert.equal(styles.shade.backgroundColor,undefined,'No full-art flat wash');
+ }
+ for(const surface of [personal,scene]){
+  assert.ok(surface.includes('<View pointerEvents="none" accessible={false} style={s.shade}/>'),'Shared decorative scrim does not intercept gestures or accessibility');
+  assert.ok(!surface.includes('rgba(3,4,5,.72)'),'Old full-scene dark overlay is removed');
+ }
+ assert.ok(scene.includes("accountText(language,'Combat power')"));
+ for(const [component,labels] of [
+  ['ChatPlayerSheet.tsx',['Player profile','This is your profile','Player actions','Profile bio']],
+  ['ProfileCharacterSelector.tsx',['Character showcases']],
+  ['ProfileEquippedGearShowcase.tsx',['Equipped gear']],
+  ['ProfileFavoriteHighlights.tsx',['Favorite skill','Favorite companion']],
+ ]){
+  const source=fs.readFileSync(path.join(root,'components',component),'utf8');
+  for(const label of labels){assert.ok(source.includes(label),component+': sentence-case '+label);assert.ok(!source.includes(label.toUpperCase()),component+': no uppercase '+label);}
  }
  console.log('PASS: live guild projection, no-guild and hidden-profile handling, failure fallback, and shared card rendering');
 })().catch(error=>{console.error(error);process.exitCode=1});

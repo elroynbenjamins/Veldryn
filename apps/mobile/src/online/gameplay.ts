@@ -15,10 +15,15 @@ export function createOnlineGameRepository(accountId:string){
  const pendingKey=`veldryn.online.pending.${accountId}`;
  const compactEnabled=process.env.EXPO_PUBLIC_GAMEPLAY_COMPACT_WIRE_V1==='true';
  let wireBaseline:WireBaselineV1|null=null,wireGeneration=0;
+ // A resource-limited worker cannot confirm whether a write committed. Keep
+ // the durable request ID and give the worker a brief recovery interval.
+ let resourceRetryAfter=0;
+ const resourceMessage='Server temporarily unavailable. Retry the pending action.';
  async function request(body?:PendingGameCommand,allowCompact=true):Promise<OnlineSnapshot>{
   if(!supabase||!url||!key)throw new Error('Online services are not configured.');
   const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;
   if(!session||session.user.id!==accountId){wireBaseline=null;wireGeneration++;throw new Error('Please sign in again.');}
+  if(body&&Date.now()<resourceRetryAfter)throw new OnlineCommandError(resourceMessage,false);
   const generation=++wireGeneration,negotiated=compactEnabled&&allowCompact&&!isLuxeCommand(body?.command?.type);
   const base=negotiated?wireBaseline:null;
   // Any failed/ambiguous command must recover via its original full receipt.
@@ -26,6 +31,12 @@ export function createOnlineGameRepository(accountId:string){
   const compactHeaders:Record<string,string>=negotiated?{[COMPACT_WIRE_HEADER_V1]:COMPACT_WIRE_MODE_V1,...(base?{[COMPACT_WIRE_TOKEN_HEADER_V1]:base.token}:{})}:{};
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
   try{const response=await fetch(`${url}/functions/v1/gameplay`,{method:body?'POST':'GET',signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:key,'Content-Type':'application/json',...compactHeaders},body:body?JSON.stringify(body):undefined});
+   // Supabase may terminate the worker before a JSON response is produced.
+   // Treat 546 as uncertain, never as a rejected command or a new request.
+   if(response.status===546||response.headers.get('sb-error-code')==='WORKER_RESOURCE_LIMIT'){
+    if(body)resourceRetryAfter=Math.max(resourceRetryAfter,Date.now()+15000);
+    throw new OnlineCommandError(body?resourceMessage:'Online service temporarily unavailable. Try again.',false);
+   }
    const payload=await response.json();if(!response.ok)throw new OnlineCommandError(payload.error??payload.message??'Online service unavailable.',response.status>=400&&response.status<500&&![408,426,429].includes(response.status));if(isLuxeCommand(body?.command?.type)){
     if(!payload?.gameplay||payload.gameplay.accountId!==accountId||payload.nameSelection?.accountId!==accountId||payload.badgeSelection?.accountId!==accountId||typeof payload.replayed!=='boolean')throw new Error('Full set readback unavailable. Retry the pending action.');
     return {...payload.gameplay,ultraLuxeNameSelection:payload.nameSelection,ultraLuxeBadgeSelection:payload.badgeSelection,ultraLuxeFullSetReplayed:payload.replayed,ultraLuxeUndoEquipRequestId:validLuxeEquipReceipt(payload.undoEquipRequestId)&&payload.undoEquipRequestId===body?.requestId?payload.undoEquipRequestId:null} as OnlineSnapshot;

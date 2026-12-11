@@ -69,7 +69,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
  const unknownGemIds=selected?[...new Set([selected.statGemId,selected.effectGemId,...(selected.gemIds??[])].filter((id):id is string=>!!id))].filter(id=>!sockets.some(socket=>socket.id===id)):[];
  return <View style={s.block}>
   <View style={s.heading}>
-   <View style={s.flex}><Text style={s.title}>{profileT(language,'EQUIPPED GEAR')}</Text><Text style={s.caption}>{profileT(language,'Tap an equipped item to inspect')}</Text></View>
+   <View style={s.flex}><Text style={s.title}>{profileT(language,'Equipped gear')}</Text><Text style={s.caption}>{profileT(language,'Tap an equipped item to inspect')}</Text></View>
    <View style={s.pill}><Text style={s.count}>{profileT(language,'{count}/10 equipped',{count:gear.length})}</Text></View>
   </View>
   <View onLayout={event=>setPanelWidth(Math.round(event.nativeEvent.layout.width))} style={s.grid}>
@@ -95,7 +95,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
   </View>
   {!gear.length?<Text style={s.emptyText}>{profileT(language,'No equipment equipped yet')}</Text>:null}
   <GameModalSurface visible={!!selected} reduceMotion={reduceMotion} onClose={()=>setSelectedSlot(null)} presentation="dialog" surfaceStyle={s.detail}>
-   <GameModalHeader domain="social" eyebrow={profileT(language,'EQUIPPED GEAR')} title={(item?localizedItemName(language,item.id):profileT(language,'Equipment'))+(selected?.rank?' +'+selected.rank:'')} titleColor={rarityId?rarityNameColor(rarityId,C.dark,C.text):C.text} onClose={()=>setSelectedSlot(null)}/>
+   <GameModalHeader domain="social" eyebrow={profileT(language,'Equipped gear')} title={(item?localizedItemName(language,item.id):profileT(language,'Equipment'))+(selected?.rank?' +'+selected.rank:'')} titleColor={rarityId?rarityNameColor(rarityId,C.dark,C.text):C.text} onClose={()=>setSelectedSlot(null)}/>
    {selected?<ScrollView style={s.scroll} contentContainerStyle={s.inspect} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <View style={s.inspectHead}>
      {item?<EquipmentArtwork item={item} rarity={selected.rarity??itemRarity(item)} size={62} framed/>:<GearIcon unknown/>}
@@ -136,7 +136,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  block:{gap:8,padding:10,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
  heading:{flexDirection:'row',alignItems:'center',gap:7},
  flex:{flex:1,minWidth:0},
- title:{fontSize:11,fontWeight:'900',letterSpacing:.7,color:C.accent},
+ title:{fontSize:11,fontWeight:'800',letterSpacing:.15,color:C.accent},
  caption:{fontSize:9,lineHeight:13,color:C.muted,marginTop:2},
  pill:{paddingHorizontal:7,paddingVertical:4,borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel},
  count:{fontSize:9,color:C.text,fontWeight:'800'},

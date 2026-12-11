@@ -61,11 +61,12 @@ export const PARADOX_AMBIENT_PATHS=[
  * geometry change or extra animation clock. Fold dimming precedes reversal. */
 export function paradoxAmbientEnergy(node:number){
  const {phase,energy}=paradoxAwakeningCurve();
- const offset=node*.055;
+ const secondary=node>=3;
+ const base=node%3,offset=node*.055;
  return {phase,opacity:phase.map((t,i)=>{
-  if(t===0||t===1)return .12;
+  if(t===0||t===1)return secondary?.09:.12;
   const wave=.5-.5*Math.cos(2*Math.PI*(2*t-offset));
   const fold=1-.78*Math.max(0,1-Math.abs(t-.5)/.10);
-  return (.12+(.62-node*.08)*energy[i]*(.45+.55*wave))*fold;
+  return (.12+(.62-base*.08)*energy[i]*(.45+.55*wave))*fold*(secondary?.76:1);
  })};
 }

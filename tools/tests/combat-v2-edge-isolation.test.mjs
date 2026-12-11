@@ -30,7 +30,8 @@ for(const [path,exportName] of [
  const m=await import('data:text/javascript;base64,'+Buffer.from(shim.contents,'utf8').toString('base64'));
  assert.throws(()=>m[exportName]({}),/not_available_in_live/);
  assert.equal(resolve({path:imported,importer:unrelated}),undefined,'no general bypass for private modules');
- if(path==='skill-effects')assert.equal(resolve({path:imported,importer:'/repo/backend/online/regional-combat.ts'})?.namespace,'live-edge-v2-disabled');
+ if(path==='skill-effects')for(const importer of ['/repo/backend/online/regional-combat.ts','/repo/backend/online/coop-loadout.ts'])
+  assert.equal(resolve({path:imported,importer})?.namespace,'live-edge-v2-disabled');
 }
 
 assert.throws(()=>resolve({path:'./v2/unexpected-new-runtime',importer:engine}),

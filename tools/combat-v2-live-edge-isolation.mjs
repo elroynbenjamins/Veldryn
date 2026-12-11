@@ -151,8 +151,9 @@ export function liveEdgeCombatV2IsolationPlugin(){
     const importer=args.importer.replaceAll(String.fromCharCode(92),'/');
     const onlineTree=importer.endsWith('/backend/online/gameplay-tree-authority-v2.ts');
     const onlineRegional=importer.endsWith('/backend/online/regional-combat.ts');
+    const onlineCoop=importer.endsWith('/backend/online/coop-loadout.ts');
     const compilerShim=ONLINE_COMPILER_SHIMS.get(args.path);
-    if(compilerShim&&(onlineTree||onlineRegional&&compilerShim==='legacy-blocked-skill-compiler'))
+    if(compilerShim&&(onlineTree||(onlineRegional||onlineCoop)&&compilerShim==='legacy-blocked-skill-compiler'))
       return {path:compilerShim,namespace:'live-edge-v2-disabled'};
     if(!importer.endsWith(ENGINE_SUFFIX))return;
     if(!args.path.startsWith('./v2/')&&args.path!=='./enemy-v2-status-rules')return;

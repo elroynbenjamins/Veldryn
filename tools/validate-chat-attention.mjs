@@ -4,7 +4,7 @@ import path from 'node:path';
 const root=path.resolve(import.meta.dirname,'..');
 const migration=fs.readFileSync(path.join(root,'backend/supabase/migrations/20261018000150_chat_unread_mentions.sql'),'utf8');
 const client=fs.readFileSync(path.join(root,'apps/mobile/src/online/social.ts'),'utf8');
-const hook=fs.readFileSync(path.join(root,'apps/mobile/src/online/useSocialNotificationCounts.ts'),'utf8');
+const hook=fs.readFileSync(path.join(root,'apps/mobile/src/online/useSocialNotificationCounts.ts'),'utf8').replace(/\r\n/g,'\n');
 const overlay=fs.readFileSync(path.join(root,'apps/mobile/src/components/ChatOverlay.tsx'),'utf8');
 const dock=fs.readFileSync(path.join(root,'apps/mobile/src/components/ChatDock.tsx'),'utf8');
 const guild=fs.readFileSync(path.join(root,'apps/mobile/src/components/GuildChat.tsx'),'utf8');

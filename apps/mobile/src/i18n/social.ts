@@ -7,6 +7,16 @@ import {socialEarlyText} from './social-early-coverage';
 
 // Columns are German, Spanish, Dutch, Italian and French; keys are the English catalog.
 export const socialTranslationRows = {
+  "{name} crafted": ["{name} hat hergestellt","{name} ha fabricado","{name} heeft gemaakt","{name} ha creato","{name} a fabriqué"],
+  "+{count} more Epic+ crafts": ["+{count} weitere epische Gegenstände","+{count} creaciones épicas más","+{count} extra epische creaties","+{count} altre creazioni epiche","+{count} créations épiques de plus"],
+  "Show crafting announcements": ["Herstellungsmitteilungen anzeigen","Mostrar avisos de fabricación","Maakmeldingen tonen","Mostra annunci di creazione","Afficher les annonces de fabrication"],
+  "Hide crafting announcements": ["Herstellungsmitteilungen ausblenden","Ocultar avisos de fabricación","Maakmeldingen verbergen","Nascondi annunci di creazione","Masquer les annonces de fabrication"],
+  "Inspect crafted equipment": ["Hergestellte Ausrüstung ansehen","Inspeccionar equipo fabricado","Gemaakte uitrusting bekijken","Esamina equipaggiamento creato","Examiner l’équipement fabriqué"],
+  "System · Crafting": ["System · Herstellung","Sistema · Fabricación","Systeem · Maken","Sistema · Creazione","Système · Fabrication"],
+  "Crafted equipment ({count})": ["Hergestellte Ausrüstung ({count})","Equipo fabricado ({count})","Gemaakte uitrusting ({count})","Equipaggiamento creato ({count})","Équipement fabriqué ({count})"],
+  "Crafted by {name}": ["Hergestellt von {name}","Fabricado por {name}","Gemaakt door {name}","Creato da {name}","Fabriqué par {name}"],
+  "Base stats unavailable for this equipment.": ["Basiswerte für diese Ausrüstung nicht verfügbar.","Estadísticas básicas no disponibles para este equipo.","Basiswaarden niet beschikbaar voor deze uitrusting.","Statistiche base non disponibili per questo equipaggiamento.","Statistiques de base indisponibles pour cet équipement."],
+  "Detailed rolls unavailable for this announcement.": ["Detaillierte Werte für diese Mitteilung nicht verfügbar.","Detalles de atributos no disponibles para este aviso.","Gedetailleerde waarden niet beschikbaar voor deze melding.","Valori dettagliati non disponibili per questo annuncio.","Valeurs détaillées indisponibles pour cette annonce."],
   "This is your profile": ["Das ist dein Profil","Este es tu perfil","Dit is je profiel","Questo è il tuo profilo","Ceci est votre profil"],
   "Player actions": ["Spieleraktionen","Acciones del jugador","Spelersacties","Azioni giocatore","Actions du joueur"],
   "Player profile": ["Spielerprofil","Perfil del jugador","Spelersprofiel","Profilo giocatore","Profil du joueur"],

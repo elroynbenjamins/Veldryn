@@ -23,6 +23,7 @@ import {dungeonConsumablePolicy} from '../src/server/coop/consumable-policy';
 import type {LoadoutSkillsV2} from '../src/server/combat/skill-selection-contract';
 import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
 import {readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
+import {GameplayError} from './gameplay';
 
 export const ONLINE_COOP_BALANCE_VERSION='online-coop-loadout-v1';
 export function onlineCoopConsumablePolicy(tier:number){return dungeonConsumablePolicy(tier);}
@@ -104,7 +105,8 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  // Compile before normalization, at the verified visible level. The normalizer
  // then scales the same authored stats and abilities it will freeze in a run.
  // Companion assistance is added later by the snapshot adapter exactly once.
- const actor=compileServerSkillBuildV2(true,{
+ let actor:ReturnType<typeof compileServerSkillBuildV2>;
+ try{actor=compileServerSkillBuildV2(true,{
   actor:{...kit,id:character.id,level:character.level,stats:{...kit.stats,
    maxHp:record.stats.maxHp,attackPower:record.stats.attackPower,healingPower:record.stats.healingPower,
    defense:record.stats.defense,accuracy:record.stats.accuracy,evasion:record.stats.evasion,
@@ -112,7 +114,10 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
    abilities:record.abilities},
   verified:{classId:character.classId,level:character.level,ownedInstanceIds:new Set()},
   selected:{...selectedSkills,equipment:{}},ownedItemsById:{},setsById:{},
- },true);
+ },true);}catch(error){
+  if(error instanceof Error&&error.message==='combat_v2_not_available_in_live_edge_bundle')throw new GameplayError('coop_saved_skills_unavailable',409);
+  throw error;
+ }
  return {...record,abilities:structuredClone(actor.abilities),stats:{...record.stats,
   maxHp:actor.stats.maxHp,attackPower:actor.stats.attackPower,healingPower:actor.stats.healingPower,
   defense:actor.stats.defense,accuracy:actor.stats.accuracy,evasion:actor.stats.evasion,

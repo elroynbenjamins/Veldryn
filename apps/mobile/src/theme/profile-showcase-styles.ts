@@ -9,7 +9,7 @@ export function profileShowcaseStyles(C:ThemeColors){
   shade:{...StyleSheet.absoluteFill,backgroundImage:C.dark
    ?'radial-gradient(ellipse farthest-corner at 73% 31%, rgba(3,4,5,0.84) 0%, rgba(3,4,5,0.73) 26%, rgba(3,4,5,0.28) 54%, rgba(3,4,5,0) 84%)'
    :'radial-gradient(ellipse farthest-corner at 73% 31%, rgba(255,255,255,0.90) 0%, rgba(255,255,255,0.76) 26%, rgba(255,255,255,0.28) 54%, rgba(255,255,255,0) 84%)'},
-  identityPlate:{position:'absolute',left:136,right:16,top:24,maxWidth:'100%',zIndex:4,paddingHorizontal:0,paddingVertical:0,borderWidth:0,borderColor:C.lineStrong,borderRadius:radii.md,backgroundColor:'transparent'},
+  identityPlate:{position:'absolute',left:136,right:16,top:24,maxWidth:'100%',zIndex:4,paddingHorizontal:4,paddingVertical:2,borderWidth:0,borderColor:C.lineStrong,borderRadius:radii.md,backgroundColor:C.dark?'rgba(3,4,5,.72)':'rgba(255,255,255,.68)'},
   /** The identity column is bracketed by the portrait beside it: the name's line box starts
    * at the portrait's top edge, and the badge shelf is pushed down to end on its bottom edge.
    * A minimum height rather than a fixed one, so a longer column (combat power, a wrapped

@@ -1941,6 +1941,10 @@ function makeV21Loadout(classId:ClassIdV2,specIndex:0|1,targetTier:1|2|3|4,targe
       const wearer=family.category==='defense'?0:family.category==='support'?3:1;
       for(const rank of [1,3] as const)assert.equal(fight.compareNativeEffect(wearer,family.familyId,rank).releaseEnabled,false);
      }
+     assert.equal(fight.compareMultipleNativeWearers().wearers,3);
+     const legacyDamage=members[1].effects.find(row=>row.family==='effect_momentum'&&row.rank===3);
+     assert.ok(legacyDamage,'legacy damage wearer fixture required');
+     assert.equal(fight.compareMultipleNativeWearers({index:1,projection:legacyDamage.projection}).wearers,3);
      nativeEffectMatrixDone=true;
     }
     for(const [i,member] of members.entries())for(const [j,arm] of arms.entries())

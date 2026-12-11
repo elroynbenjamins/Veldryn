@@ -2,7 +2,9 @@ import {readForgeSystemAnnouncement,type ForgeSystemAnnouncement} from './forge-
 import {displayStatPrecise} from './stat-display';
 
 const ROLL_LABELS={maxHp:'Max HP',armor:'Defense',ward:'Ward',tenacity:'Tenacity',critRate:'Crit Rate',haste:'Speed',penetration:'Penetration',accuracy:'Accuracy',potency:'Potency',evasion:'Evasion',critDamage:'Crit Damage',abilityDamage:'Ability Power',healingPower:'Healing Power'} as const;
-export type ForgeInspectSnapshot={statMultiplier:number;rolls:readonly {stat:keyof typeof ROLL_LABELS;basisPoints:number}[]};
+export type ForgeRollVersion=1|2|3|4|5|6|7|8;
+export type ForgeInspectRoll={stat:keyof typeof ROLL_LABELS;basisPoints:number;source?:'weapon'|'equipment';version?:ForgeRollVersion};
+export type ForgeInspectSnapshot={statMultiplier:number;rolls:readonly ForgeInspectRoll[]};
 export function readForgeInspectSnapshot(raw:unknown):ForgeInspectSnapshot|null{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
  const value=raw as Record<string,unknown>,multiplier=value.statMultiplier;
@@ -10,9 +12,11 @@ export function readForgeInspectSnapshot(raw:unknown):ForgeInspectSnapshot|null{
  const rolls:ForgeInspectSnapshot['rolls'][number][]=[];
  for(const rawRoll of value.rolls){
   if(!rawRoll||typeof rawRoll!=='object')return null;
-  const {stat,basisPoints}=rawRoll as Record<string,unknown>;
+  const {stat,basisPoints,source,version}=rawRoll as Record<string,unknown>;
   if(typeof stat!=='string'||!Object.prototype.hasOwnProperty.call(ROLL_LABELS,stat)||typeof basisPoints!=='number'||!Number.isSafeInteger(basisPoints)||basisPoints<0||basisPoints>10000)return null;
-  rolls.push({stat:stat as keyof typeof ROLL_LABELS,basisPoints});
+  const knownSource=source==='weapon'||source==='equipment'?source:undefined;
+  const knownVersion=typeof version==='number'&&Number.isInteger(version)&&version>=1&&version<=8?version as ForgeRollVersion:undefined;
+  rolls.push({stat:stat as keyof typeof ROLL_LABELS,basisPoints,...(knownSource&&knownVersion?{source:knownSource,version:knownVersion}:{})});
  }
  return {statMultiplier:multiplier,rolls};
 }
@@ -25,7 +29,7 @@ export function forgeInspectBaseStats(snapshot:ForgeInspectSnapshot,base?:ForgeB
   .filter(row=>row.value>0).map(row=>({kind:row.kind,label:row.label,value:displayStatPrecise(row.value*snapshot.statMultiplier)}));
 }
 export function forgeInspectBonusStats(snapshot:ForgeInspectSnapshot){
- return snapshot.rolls.map(roll=>({stat:roll.stat,label:ROLL_LABELS[roll.stat],value:'+'+Number((roll.basisPoints/100).toFixed(2))+'%'}));
+ return snapshot.rolls.map(roll=>({...roll,label:ROLL_LABELS[roll.stat],value:'+'+Number((roll.basisPoints/100).toFixed(2))+'%'}));
 }
 export function forgeInspectLines(snapshot:ForgeInspectSnapshot,base?:ForgeBaseStats,translate:(label:string)=>string=label=>label):string[]{
  return [...forgeInspectBaseStats(snapshot,base),...forgeInspectBonusStats(snapshot)].map(row=>translate(row.label)+': '+row.value);

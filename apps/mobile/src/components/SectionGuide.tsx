@@ -14,9 +14,9 @@ import {spacing,typography} from '../theme/theme';
 
 const store=createSectionGuideStore(AsyncStorage);
 type GuideText={title:string;body:string;detail?:string;topics?:readonly {id:string;title:string;body:string}[]};
-type Props={scope:string;area:string;section:string;guide:GuideText;context?:string;topicContext?:(id:string)=>string|undefined;topicAction?:(id:string)=>{label:string;onPress:()=>void}|undefined;translate?:(value:string)=>string;showReplay?:boolean;placement?:'card'|'header';header?:ReactNode;stepThrough?:boolean};
+type Props={scope:string;area:string;section:string;guide:GuideText;context?:string;topicContext?:(id:string)=>string|undefined;topicAction?:(id:string)=>{label:string;onPress:()=>void}|undefined;translate?:(value:string)=>string;showReplay?:boolean;placement?:'card'|'header';header?:ReactNode;stepThrough?:boolean;autoOpenFirstVisit?:boolean};
 /** One unobtrusive tip on first entry to each tab. Tabs and actions remain usable. */
-export function SectionGuide({scope,area,section,guide,context,topicContext,topicAction,translate,showReplay=true,placement='card',header,stepThrough=false}:Props){
+export function SectionGuide({scope,area,section,guide,context,topicContext,topicAction,translate,showReplay=true,placement='card',header,stepThrough=false,autoOpenFirstVisit=false}:Props){
  const C=useGameTheme(),language=useGameLanguage(),insets=useSafeAreaInsets();
  const t=(value:string)=>{const mapped=translate?.(value)??value;return mapped===value?accountText(language,value):mapped;};
  const identity=area+':'+scope;
@@ -50,7 +50,7 @@ export function SectionGuide({scope,area,section,guide,context,topicContext,topi
   }
  };
  if(placement==='header'||header!==undefined){
-  const visible=open?.identity===identity&&open?.section===section;
+  const visible=(autoOpenFirstVisit&&!seen)||open?.identity===identity&&open?.section===section;
   const trigger=<Pressable
     accessibilityRole="button"
     accessibilityLabel={dungeonHeader?t('Open dungeon guide'):t('Show guide for this tab')}

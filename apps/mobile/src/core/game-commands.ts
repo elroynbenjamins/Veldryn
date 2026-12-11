@@ -640,13 +640,13 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    for(const [key,input] of Object.entries(a)){if(input!==null&&(typeof input!=='string'||input.length>80))throw new Error('invalid_profile');patch[key]=input===null?undefined:input as string;}
    if(patch.profileTitle!==undefined&&patch.profileTitle.length>32)throw new Error('invalid_profile_title');
    if(!canUsePrivateTitleText(state,patch.profileTitle))throw new Error('cosmetic_not_owned');
-   // Authoritative shared command boundary: even a stale/accidental ownership
-   // grant cannot equip a private animated collection without release access.
-   for(const id of [patch.profileIconId,patch.profileBackgroundId,patch.profileBorderId,patch.profileEffectId])if(id&&!privateAnimatedProfileAccess(state,id))throw new Error('feature_not_released');
+   // Authoritative shared command boundary: exact account ownership, not Store or tester status.
+   // Slot-specific validation below remains mandatory.
+   for(const id of [patch.profileIconId,patch.profileBackgroundId,patch.profileBorderId,patch.profileEffectId])if(id&&!privateAnimatedProfileAccess(state,id))throw new Error('cosmetic_not_owned');
    if(patch.profileIconId&&!canUseProfileIcon(state,patch.profileIconId))throw new Error('cosmetic_not_owned');
    if(patch.profileBackgroundId&&!canUseProfileCosmetic(state,'background',patch.profileBackgroundId))throw new Error('cosmetic_not_owned');
    if(patch.profileBorderId&&(wave2SetFor('border',patch.profileBorderId)?!wave2Owned(state.account,'border',patch.profileBorderId):!state.account.unlockedProfileBorderIds?.includes(patch.profileBorderId)))throw new Error('cosmetic_not_owned');
-   if(patch.profileEffectId&&!profileAnimatedPieceEnabled(state,'effect',patch.profileEffectId)&&patch.profileEffectId!==state.character.profileEffectId)throw new Error('feature_not_released');
+   if(patch.profileEffectId&&!profileAnimatedPieceEnabled(state,'effect',patch.profileEffectId)&&patch.profileEffectId!==state.character.profileEffectId)throw new Error('cosmetic_not_owned');
    if(patch.profileEffectId&&!canUseProfileEffect(state,patch.profileEffectId))throw new Error('cosmetic_not_owned');
    if(patch.selectedCosmeticPetId&&!state.account.unlockedCosmeticPetIds?.includes(patch.selectedCosmeticPetId))throw new Error('cosmetic_not_owned');
    // An explicit validated icon write changes the account. Other cosmetics remain character-scoped.

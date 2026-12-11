@@ -34,6 +34,7 @@ export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2
 /** Presentation only: keep canonical quest identity, reward and unlock gates. */
 export function scoutingJournalCopy(def:QuestDef,enabled:boolean=SCOUTING_2_UI_CUTOVER_RELEASED):QuestDef{
  if(!enabled||def.kind!=='exploration')return def;
+ if(def.id==='QST_003')return {...def,targetId:'SCOUT_GREENFIELDS',requiredCharacterLevel:undefined,description:'Send a companion to Greenfields and collect their first exploration report.',story:'An idle companion can discover new routes and encounters while you hunt, gather or craft. Collect the first report to complete this quest. Silverbrook and Ironwood are later discoveries, with separate access requirements.'};
  const route=EXPLORATION_ROUTES.find(r=>r.id===def.targetId);
  return {...def,description:'Map '+(route?.name??'the required route')+' in Exploration and collect the report.',story:'Send an idle companion to explore. Practice mapped routes to meet the next Exploration level requirement. Collect the report; travel and combat access still have separate requirements.'};
 }

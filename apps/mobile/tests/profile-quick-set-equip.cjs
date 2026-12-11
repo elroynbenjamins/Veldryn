@@ -27,7 +27,7 @@ for(const row of standard){
  const state={...empty,account};
  assert.equal(quickCosmeticSets(state).length,1);
  const set=quickCosmeticSets(state)[0];assert.equal(set.choices.length,2);
- assert.deepEqual(quickCosmeticSets({...state,account:{...account,entitlements:{}}}),[]);
+ assert.deepEqual(quickCosmeticSets({...state,account:{...account,entitlements:{}}}),quickCosmeticSets(state));
  for(const choice of set.choices){
   const next=quickSetSelection(state,old,set.id,choice.id);
   assert.deepEqual(next,{...old,icon:choice.id,frame:row.border.itemId,effect:row.effect.itemId});

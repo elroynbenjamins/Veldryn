@@ -8,7 +8,7 @@ assert.match(entry,/EXPO_PUBLIC_VISUAL_QA_SCREEN==='intro-v2'\s*\?require\('\.\/
 assert.match(src,/skillsV2PreviewFor\(id\)/);
 assert.match(src,/CLASSES\.filter\(x=>x\.role===role\)/);
 assert.match(src,/import \{CHARACTER_SLOT_THRESHOLDS,MAX_NEW_ACCOUNT_CHARACTERS\} from '\.\.\/core\/account-roster'/);
-assert.match(read('src/core/account-roster.ts'),/CHARACTER_SLOT_THRESHOLDS=\[0,250,800\]/);
+assert.match(read('src/core/account-roster.ts'),/CHARACTER_SLOT_THRESHOLDS=\[0,250,650\]/);
 assert.match(src,/roster\.length<MAX_NEW_ACCOUNT_CHARACTERS&&total>=\(CHARACTER_SLOT_THRESHOLDS\[roster\.length\]\?\?Infinity\)&&!roster\.some/);
 assert.match(src,/if\(!available\|\|def\.role!==role\)return/);
 assert.match(src,/No build is locked in here/);

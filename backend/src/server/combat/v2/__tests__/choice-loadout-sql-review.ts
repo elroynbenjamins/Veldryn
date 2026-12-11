@@ -17,9 +17,9 @@ async function main(){
  try{
   await db.exec(`create role anon;create role authenticated;
   create table public.characters(id uuid primary key,account_id uuid not null,class_id text not null,level integer not null);
-  create table public.online_game_states(account_id uuid primary key,revision bigint not null,busy boolean not null,slot_two boolean not null);
+  create table public.online_game_states(account_id uuid primary key,character_id uuid,state jsonb,revision bigint not null,busy boolean not null,slot_two boolean not null);
   insert into public.characters values ('${C}','${A}','${cls}',75);
-  insert into public.online_game_states values ('${A}',1,false,true);`);
+  insert into public.online_game_states values ('${A}','${C}',jsonb_build_object('character',jsonb_build_object('id','${C}','classId','${cls}','level',75)),1,false,true);`);
   await db.exec(readFileSync(resolve(__dirname,'../../../../../../docs/2-0/choice-loadout-storage-review.sql'),'utf8'));
   let tail=Promise.resolve(),initialCalls=0;
   const pool:CombatV2SqlPool={async connect(){const prior=tail;let unlock!:()=>void;tail=new Promise<void>(r=>{unlock=r;});await prior;return {query:async <Row>(sql:string,params:readonly unknown[]=[])=>({rows:(await db.query<Row>(sql,[...params])).rows}),release:unlock};}};

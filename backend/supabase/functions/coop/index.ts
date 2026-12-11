@@ -52287,6 +52287,9 @@ init_progression();
 function validateBuildV2() {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
+function completeUnlockedSkillSlotsV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
 
 // live-edge-v2-disabled:legacy-blocked-skill-catalog
 var CLASS_NAMES_V2 = Object.freeze({});
@@ -52334,7 +52337,12 @@ async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills 
   if (includeSkills) {
     if (!Object.hasOwn(row, "skills") || !Number.isSafeInteger(row.characterLevel) || row.characterLevel !== c.level) return fail("skill_read_scope");
     if (!Number.isSafeInteger(c.xp) || c.xp < 0 || characterLevelFromXp(c.xp) !== c.level) return fail("skill_character_level_mismatch");
-    if (row.skills !== null) skills = compileGameplaySkillSelectionV2(c.classId, c.level, row.skills);
+    if (row.skills !== null) {
+      const saved = parseLoadoutSkillsV2(row.skills);
+      if (!saved) return fail("skill_selection");
+      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: c.level, ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
+      skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
+    }
   }
   return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects: compileGameplayTreeV2(c.classId, combinedClassCombatSkillProgress(c).level, row.nodes), ...skills ? { skills } : {} };
 }

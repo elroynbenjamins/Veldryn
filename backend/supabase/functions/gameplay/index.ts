@@ -44634,6 +44634,7 @@ function confirmedTreeDisplayEffectsV2(projection2, scope) {
 }
 function freezeSoloHuntTreeV2(state, nowMs, context) {
   if (!context || !Number.isSafeInteger(context.activeFromMs) || context.activeFromMs <= 0 || !Number.isSafeInteger(nowMs) || nowMs < context.activeFromMs || !state.character) return void 0;
+  if ("blockedReason" in context) throw Error(context.blockedReason);
   const { projection: p } = context;
   const effects = confirmedTreeDisplayEffectsV2(p, { accountId: state.account.longTermAccountScopeId, characterId: state.character.id, gameRevision: p.gameRevision });
   if (!effects) throw Error("invalid_solo_tree_scope");
@@ -60427,6 +60428,7 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (m.boss) throw new Error("Bosses use challengeFallenKnight");
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
   const frozenTree = freezeSoloHuntTreeV2(state, nowMs, soloTree);
+  if (frozenTree?.compactSkills) assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills, state.character.classId), "hunt");
   return { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
 }
 function regionalEquippedTierGap(state, expectedTier, tierOf) {
@@ -66947,6 +66949,9 @@ init_progression();
 function validateBuildV2() {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
+function completeUnlockedSkillSlotsV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
 
 // live-edge-v2-disabled:legacy-blocked-skill-catalog
 var CLASS_NAMES_V2 = Object.freeze({});
@@ -67127,7 +67132,12 @@ async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills 
   if (includeSkills) {
     if (!Object.hasOwn(row, "skills") || !Number.isSafeInteger(row.characterLevel) || row.characterLevel !== c.level) return fail("skill_read_scope");
     if (!Number.isSafeInteger(c.xp) || c.xp < 0 || characterLevelFromXp(c.xp) !== c.level) return fail("skill_character_level_mismatch");
-    if (row.skills !== null) skills = compileGameplaySkillSelectionV2(c.classId, c.level, row.skills);
+    if (row.skills !== null) {
+      const saved = parseLoadoutSkillsV2(row.skills);
+      if (!saved) return fail("skill_selection");
+      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: c.level, ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
+      skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
+    }
   }
   return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects: compileGameplayTreeV2(c.classId, combinedClassCombatSkillProgress(c).level, row.nodes), ...skills ? { skills } : {} };
 }
@@ -67358,15 +67368,27 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         if (mode !== "gold") throw new GameplayError("The gold exchange opens after Frostfall claims close.");
       }
       const soloActive = !adminQa && encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services2.soloStatTreeAuthorityFromMs }, loaded.serverNow);
-      if (soloActive && state.character && loaded.characterId !== state.character.id) throw new GameplayError("stale_state", 409);
+      const explicitCombat = command.type === "start" && command.args?.kind === "combat" || command.type === "boss";
+      const queuedCombat = state.character?.activityQueue?.some((entry2) => entry2.kind === "combat") === true;
+      const needsSolo = soloActive && (explicitCombat || queuedCombat);
       const storyBossActive = !adminQa && command.type === "boss" && encounterTreeAuthorityActiveV2(services2, loaded.serverNow);
-      if (storyBossActive && state.character && loaded.characterId !== state.character.id) throw new GameplayError("stale_state", 409);
       const compactEnabled = !adminQa && encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services2.compactSkillTreeAuthorityFromMs }, loaded.serverNow);
-      const soloProjection = (soloActive || storyBossActive) && state.character ? await readGameplayTreeV2(services2.rpc, accountId, state, loaded.version, compactEnabled) : void 0;
-      const compactSkills = compactEnabled && soloProjection?.skills && state.character ? compileGameplayCompactSkillsV2(state.character.classId, state.character.level, soloProjection.skills) : void 0;
-      const projection2 = soloProjection ? { ...soloProjection, ...compactSkills ? { compactSkills } : {} } : void 0;
-      const soloTree = soloActive && projection2 ? { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: projection2 } : void 0;
-      const storyBossTree = storyBossActive && projection2 ? { activeFromMs: services2.statTreeAuthorityFromMs, projection: projection2 } : void 0;
+      let soloTree, storyBossTree;
+      if ((needsSolo || storyBossActive) && state.character) {
+        if (loaded.characterId !== state.character.id) throw new GameplayError("stale_state", 409);
+        try {
+          const saved = await readGameplayTreeV2(services2.rpc, accountId, state, loaded.version, compactEnabled);
+          const compactSkills = compactEnabled && saved?.skills ? compileGameplayCompactSkillsV2(state.character.classId, state.character.level, saved.skills) : void 0;
+          const projection2 = saved ? { ...saved, ...compactSkills ? { compactSkills } : {} } : void 0;
+          if (needsSolo && projection2) soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: projection2 };
+          if (storyBossActive && projection2) storyBossTree = { activeFromMs: services2.statTreeAuthorityFromMs, projection: projection2 };
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : "";
+          const buildInvalid = /^choice_stats_(skill_selection(?:_|$)|budget_or_class$|node_identity$|disconnected_nodes$|invalid_stat$|skill_character_level_mismatch$)|^invalid_compact_(?:skill|support)_profile$/.test(reason);
+          if (!needsSolo || explicitCombat || !buildInvalid) throw error;
+          soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, blockedReason: "Review Stats & Skills before starting queued combat." };
+        }
+      }
       let result;
       if (command.type === "event_remembrance_redeem") {
         const authority = await services2.remembranceAuthority(accountId);

@@ -1,5 +1,4 @@
 import type {GameState} from './types';
-import {accountExplorationProgress} from './account-exploration-progress';
 /** Minimal read-only projection: navigation guidance never grants progress or completes quests. */
 export interface FirstSessionTutorialHost{
  character:{level:number;gold?:number;classId?:string;equipment?:Readonly<Record<string,unknown>>;starterFoodTutorial?:boolean;equippedFoodId?:string;foodQueueIds?:readonly string[]}|null;
@@ -10,6 +9,11 @@ export interface FirstSessionTutorialHost{
  activity?:{kind:string;targetId:string}|null;
  currentRegionId?:string;
  account?:GameState['account'];
+}
+/** Display-only account mode check; never authorizes gameplay or changes a quest. */
+export function tutorialCompanionScoutingEnabled(state:Pick<FirstSessionTutorialHost,'account'>){
+ const p=state.account?.explorationProgress;
+ return !!p&&p.version===1&&!!p.accountId&&p.accountId===state.account?.longTermAccountScopeId&&Number.isSafeInteger(p.xp)&&p.xp>=0&&Number.isInteger(p.retainedSlots)&&p.retainedSlots>=1&&p.retainedSlots<=5;
 }
 export const TUTORIAL_PREPARATION_SKILLS=['woodcutting','fishing','cooking'] as const;
 export type TutorialPreparationSkill=typeof TUTORIAL_PREPARATION_SKILLS[number];
@@ -61,7 +65,7 @@ export function firstSessionTutorialStep(state:FirstSessionTutorialHost,complete
  if(!questId)return undefined; // No extra Account tour on top of the QST_005 feature unlocks.
  const quest=state.quests.find(row=>row.questId===questId);
  let id:FirstSessionTutorialId;
- if(questId==='QST_003'&&quest?.status==='active'&&state.account&&accountExplorationProgress({account:state.account}))return completed.includes('scouting2_open')?undefined:STARTER_SCOUT_STEP;
+ if(questId==='QST_003'&&quest?.status==='active'&&tutorialCompanionScoutingEnabled(state))return completed.includes('scouting2_open')?undefined:STARTER_SCOUT_STEP;
  // Between the gathering objective and the Ironwood trail the story quest is level-locked.
  // Guide the first crafted armor piece first, then the remaining levels.
  if(quest?.status==='locked'&&questId==='QST_003'){

@@ -8,11 +8,11 @@ import { CombatRng,ActionStreamRngReview,ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_R
 import {applyEnemyV2Periodic,applyEnemyV2Modifier,enemyV2AllowedShieldAmount} from './enemy-v2-status-rules';
 import {authorizeEnemyV2EngineExecution,type EnemyV2EngineAuthority} from './v2/enemy-engine-authority';
 import {authorizeEquipmentV2TraitEngine,type EquipmentV2TraitEngineAuthority} from './v2/equipment-trait-engine-authority';
-import {authorizePartySyncV2,isCombinedChoicePartySyncReviewV2,type PartySyncAuthorityV2,type PartySyncRuntimeStatV2} from './v2/party-sync-authority';
+import {authorizePartySyncV2,type PartySyncAuthorityV2,type PartySyncRuntimeStatV2} from './v2/party-sync-authority';
 import {CRITICAL_SUPPORT_HP_V2,supportV2,tankV2,damageV2,emergencySupportRankV2,supportTargetsV2,incomingBossPressureV2,predictiveShieldTargetsV2,ordinaryHealSufficientV2,tankProtectionDecisionV2,damageTacticsV2,pureSingleHealV2,coordinatedHealV2,redundantPureShieldV2,sequenceDamageActionV2} from './v2/tactical-ai';
 import {EquipmentTraitRuntimeV2} from './v2/equipment-trait-engine-runtime';
 import {soloPotionReviewPlanV2,type SoloPotionReviewV2} from './v2/solo-potion-review';
-import {authorizeChoiceEngineV2,choiceDamageMultiplierV2,isChoiceWorldBossGuardReviewV2,type ChoiceEngineAuthority} from './v2/choice-progression-engine-authority';
+import {authorizeChoiceEngineV2,choiceDamageMultiplierV2,type ChoiceEngineAuthority} from './v2/choice-progression-engine-authority';
 import {authorizeEq2PrivateHitQaV22,type Eq2PrivateHitAuthorityV22} from './v2/equipment-private-hit-qa-v22';
 import {authorizePrivateDamageGemReviewV2,type PrivateDamageGemAuthorityV2} from './v2/effect-gem-private-damage-authority';
 import {authorizeDungeonRewardEngineV2,type DungeonRewardEngineAuthorityV2,
@@ -81,19 +81,18 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   // Optional private presentation sidecar; no canonical event fields or RNG changes.
   if(visualDamageTypes!==undefined){if(!enemyV2Authority||!(visualDamageTypes instanceof Map)||visualDamageTypes.size!==0)throw Error('combat_v2_visual_sidecar_invalid');}
   if (!input.players.length || !input.enemies.length) throw new Error('combat_requires_both_teams');
-  const choiceWorldBossGuard=choiceAuthority!==undefined&&worldBossGuardReview!==undefined&&isChoiceWorldBossGuardReviewV2(input,choiceAuthority,worldBossGuardReview);
   if(protectionTrace!==undefined&&(!Array.isArray(protectionTrace)||protectionTrace.length!==0||
     !equipmentTraitAuthority||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
-    dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||(choiceAuthority!==undefined&&!choiceWorldBossGuard)||soloPotionReview!==undefined))throw Error('combat_v2_invalid_protection_review_scope');
+    dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||choiceAuthority!==undefined||soloPotionReview!==undefined))throw Error('combat_v2_invalid_protection_review_scope');
   if(worldBossGuardReview!==undefined&&(!equipmentTraitAuthority||enemyV2Authority||dungeonRewardAuthority||
-    eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||(choiceAuthority!==undefined&&!choiceWorldBossGuard)||soloPotionReview!==undefined||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
+    eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||choiceAuthority!==undefined||soloPotionReview!==undefined||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
     input.enemies.length!==1||input.enemies[0].id!==worldBossGuardReview.bossId||!input.enemies[0].boss||
     input.players.some(p=>!p.combatV2||p.effectGems?.length||p.alchemyModifiers)||
     typeof worldBossGuardReview.resolveHit!=='function'||typeof worldBossGuardReview.restore!=='function'||
     !Number.isFinite(worldBossGuardReview.bossIncomingMultiplier)||worldBossGuardReview.bossIncomingMultiplier<.8||worldBossGuardReview.bossIncomingMultiplier>1||
     !Number.isFinite(worldBossGuardReview.healingMultiplier)||worldBossGuardReview.healingMultiplier<1||worldBossGuardReview.healingMultiplier>1.05))
     throw Error('combat_v2_invalid_world_boss_review_scope');
-  if(choiceAuthority!==undefined&&(dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||(partySyncAuthority!==undefined&&!isCombinedChoicePartySyncReviewV2(input,choiceAuthority,partySyncAuthority))||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined))
+  if(choiceAuthority!==undefined&&(dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||partySyncAuthority!==undefined||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined))
     throw Error('combat_v2_mixed_choice_review_authority');
   const choiceProfiles=authorizeChoiceEngineV2(input,choiceAuthority);
   // Choice profiles include enemies as well as players; a solo boss has two.
@@ -356,8 +355,6 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     raw*=1+(target.shield>0?sync(source,'damage_vs_shielded_pct'):0);
     raw*=1+(target.modifiers.some(m=>m.kind==='debuff'&&m.expiresAt>now)?sync(source,'damage_vs_debuffed_pct'):0);
     raw*=source.definition.alchemyModifiers?.outgoing??1; raw*=target.definition.alchemyModifiers?.incoming??1;
-    // Only the digest-bound private choice profile grants this multiplier.
-    raw*=choiceProfiles.get(target.definition.id)?.permanentIncomingMultiplier??1;
     raw*=gemOutgoingDamageMultiplierV1(source,target,now,abilityId,eventType==='dot_tick'); raw*=Math.max(.1,1+modifier(source,'damage_done',now)); raw*=Math.max(.1,1+modifier(target,'damage_taken',now)); raw*=gemIncomingDamageMultiplierV1(target,now);
     if(hpPct(target)<clamp(effect.executeBelowHpPct??0,0,1))raw*=1+clamp(effect.executeBonus??0,0,1);
     if(effect.bonusVsDebuffed&&target.modifiers.some(m=>m.kind==='debuff'&&m.expiresAt>now))raw*=1+clamp(effect.bonusVsDebuffed,0,.20);
@@ -373,7 +370,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(v2Encounter&&eventType==='damage'&&source.definition.combatV2&&
        source.definition.team==='players'&&abilityId!=='BASIC'&&
        !abilityId.startsWith('V2_')&&
-       source.definition.abilities.some(a=>a.id===abilityId&&(!source.definition.tags?.includes('choice-live-equipment-compatibility-v2')||!a.tags?.includes('combat_companion'))))
+       source.definition.abilities.some(a=>a.id===abilityId))
       raw*=1+clamp(sourceGear?.abilityDamagePct??0,0,1);
     // Private QA conditional damage lane, additive across equipped
     // families. Applied to original output before derived rupture.

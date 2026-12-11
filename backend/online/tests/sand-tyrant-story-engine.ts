@@ -10,8 +10,6 @@ import {characterTotalXpAtLevel,characterLevelFromXp} from '../../../apps/mobile
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
 import {compileGameplayTreeV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import type {GameplayServices} from '../gameplay';
-import {CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
-import {combatTotalXpForLevelV2} from '../../src/server/progression/v2/combat-xp-curve';
 
 // The live Sand Tyrant receipt resolves on the 2.0 story-boss engine, not the
 // shared co-op engine: same reservation, cadence and reward pipeline, new fight.
@@ -27,7 +25,7 @@ const treeReservations:Record<string,unknown>[]=[];
 const services:GameplayServices={
  async authenticate(){return 'account-1';},
  async rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
-  if(name==='load_online_game_server_v1')return {state,version:gameVersion,serverNow:Date.UTC(2026,11,6,12),characterId:state.character!.id,walletGold:0,guildMember:false,communityProgress:{}} as T;
+  if(name==='load_online_game_server_v1')return {state,version:7,serverNow:Date.UTC(2026,11,6,12),characterId:state.character!.id,walletGold:0,guildMember:false,communityProgress:{}} as T;
   if(name==='regional_combat_access_server_v1')return {allowed:true} as T;
   if(name==='read_gameplay_tree_server_v2'){
    assert.equal(args.p_expected_version,7);assert.equal(args.p_account_id,'account-1');assert.equal(args.p_character_id,state.character!.id);
@@ -41,12 +39,11 @@ const services:GameplayServices={
   if(name==='reserve_regional_combat_server_v1'||name==='reserve_regional_combat_with_tonic_server_v1'){
    const prior=[...reservations.values()].find(row=>row.requestId===String(args.p_request_id));
    if(prior){if(prior.requestHash!==String(args.p_request_hash))throw new Error('idempotency_key_conflict');return structuredClone(prior) as T;}
-   if(name==='reserve_regional_combat_tree_server_v2')assert.equal(args.p_expected_version,gameVersion);
-   if(name==='reserve_regional_combat_with_tonic_server_v1'||(name==='reserve_regional_combat_tree_server_v2'&&args.p_tonic_id!==null)){
+   if(name==='reserve_regional_combat_with_tonic_server_v1'){
     const id=String(args.p_tonic_id),stack=state.inventory.stacks.find(row=>row.itemId===id&&row.quantity>0);
     if(!stack)throw new Error('tonic_not_carried');
     state={...state,inventory:{...state.inventory,stacks:state.inventory.stacks.map(row=>row===stack?{...row,quantity:row.quantity-1}:row).filter(row=>row.quantity>0)}} as GameState;tonicSpends.push(id);
-   }else assert.equal(args.p_tonic_id,name==='reserve_regional_combat_tree_server_v2'?null:undefined);
+   }else assert.equal(args.p_tonic_id,undefined);
    const row={receiptId:String(args.p_receipt_id),requestId:String(args.p_request_id),requestHash:String(args.p_request_hash),accountId:'account-1',characterId:String(args.p_character_id),encounterId:String(args.p_encounter_id),zoneId:String(args.p_zone_id),kind:String(args.p_encounter_kind),contentId:String(args.p_content_id),serverSeed:String(args.p_server_seed),player:JSON.parse(JSON.stringify(args.p_player_definition)),createdAtMs:1};
    reservations.set(row.receiptId,row);return structuredClone(row) as T;
   }

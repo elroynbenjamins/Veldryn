@@ -1,6 +1,6 @@
 import type {GameState} from '../../apps/mobile/src/core/types';
 import type {SocialEchoCandidate} from '../../apps/mobile/src/core/coop-social-echoes';
-import {deriveConfirmedOnlineCoopLoadout,assessOnlineCoopLoadout} from './coop-loadout';
+import {deriveOnlineCoopLoadout,assessOnlineCoopLoadout} from './coop-loadout';
 import type {AuthoritativeLoadoutRecord} from '../src/server/coop/loadout-snapshots';
 import type {GameplayServices} from './gameplay';
 
@@ -18,7 +18,7 @@ export interface SocialEchoPrepared{
 }
 
 export async function prepareSocialEchoCandidates(
- services:Pick<GameplayServices,'rpc'|'statTreeAuthorityFromMs'>,actorAccountId:string,minimumLevel:number,
+ services:Pick<GameplayServices,'rpc'>,actorAccountId:string,minimumLevel:number,
 ):Promise<SocialEchoPrepared[]>{
  if(!Number.isSafeInteger(minimumLevel)||minimumLevel<1||minimumLevel>100)
   throw new Error('invalid_echo_level');
@@ -36,7 +36,7 @@ export async function prepareSocialEchoCandidates(
     ||source.state?.character?.id!==source.characterId)continue;
   seen.add(source.characterId);
   try{
-   const record=await deriveConfirmedOnlineCoopLoadout(services,source.accountId,source.state,Number(source.revision));
+   const record=deriveOnlineCoopLoadout(source.accountId,source.state,Number(source.revision));
    if(record.characterId!==source.characterId||record.characterLevel<minimumLevel
      ||!record.legalEquipment)continue;
    const {readiness}=assessOnlineCoopLoadout(record);

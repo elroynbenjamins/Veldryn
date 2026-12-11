@@ -1,14 +1,10 @@
 /** Private 2.0 choice progression. Nothing here mounts a route or verifies real DB ownership. */
 import policy from './choice-progression-policy.json';
-import {CONSTELLATION_POLICY_VERSION_V2,compileConstellationV2} from './stat-tree-constellation-authority';
 import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import type {CombatInput,CombatantDefinition,DamageType} from '../types';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {CLASS_NAMES_V2} from './skill-catalog';
-import {normalizeCombatInput,ROOTBOUND_ROLE_REFERENCES} from '../../coop/normalization';
-import type {PersistentActorState} from '../types';
-import {applyWorldBossStartingHpReviewV2,createWorldBossGuardRuntimeReviewV2,deriveWorldBossPreparationReviewV2,type WorldBossPreparationReviewV2,type WorldBossGuardPortReviewV2} from './world-boss-preparation-review';
 import {COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,isCompiledElementalGearV2,type ElementalGearEvidenceV2,type Element} from './choice-elemental-equipment';
 export const CHOICE_POLICY_VERSION=policy.version;
 const channels=['physical','fire','ice','shadow','arcane','nature'] as const;
@@ -60,12 +56,6 @@ export function compileChoiceNodesV2(classId:ClassIdV2,level:number,selected:rea
  for(const k of Object.keys(result))result[k]=Math.min(caps[k],result[k]);
  return Object.freeze(result);
 }
-/** Version-specific compiler: old review rows never silently become new nodes. */
-export function compileVersionedChoiceNodesV2(version:string,classId:ClassIdV2,level:number,selected:readonly string[]):Nodes{
- if(version===CONSTELLATION_POLICY_VERSION_V2)return compileConstellationV2(classId,level,selected);
- if(version===CHOICE_POLICY_VERSION)return compileChoiceNodesV2(classId,level,selected);
- return fail('policy_version');
-}
 export interface ChoicePlayerSource{
  readonly actorId:string;readonly accountId:string;readonly characterId:string;
  readonly classId:ClassIdV2;readonly level:number;readonly revision:number;
@@ -76,7 +66,7 @@ export interface ChoiceEnemySource{
  readonly actorId:string;readonly kitId:string;readonly revision:number;
  readonly resistanceBps:ChannelMap;
 }
-interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap;readonly damageReductionBps:number;readonly retaliationBps:number;readonly permanentIncomingMultiplier?:number;readonly ordinaryIds:readonly string[]}
+interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap;readonly damageReductionBps:number;readonly retaliationBps:number;readonly ordinaryIds:readonly string[]}
 const ordinaryIds=(a:CombatantDefinition)=>Object.freeze(['BASIC',...a.abilities.map(x=>x.id),...(a.phases??[]).map(x=>x.id)]);
 const brand:unique symbol=Symbol('choice-progression-private');
 export type ChoiceEngineAuthority=Readonly<{readonly [brand]:true}>;
@@ -132,16 +122,15 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   if(matches.length!==1||!p||!id(p.accountId)||!id(p.characterId)||characters.has(p.characterId)||!Number.isSafeInteger(p.revision)||p.revision<1||a.team!=='players'||a.combatV2?.version!==2||
    !Object.hasOwn(CLASS_ROLES_V2,p.classId)||a.role!==CLASS_ROLES_V2[p.classId]||a.classId!==CLASS_NAMES_V2[p.classId]&&a.classId!==p.classId||a.level!==p.level)fail('player_source');
   characters.add(p.characterId);
-  const nodes=compileVersionedChoiceNodesV2(p.policyVersion,p.classId,p.level,p.selectedNodeIds);
+  if(p.policyVersion!==CHOICE_POLICY_VERSION)fail('policy_version');
+  const nodes=compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
   const outgoing:Partial<Record<Channel,number>>={},resistance:Partial<Record<Channel,number>>={};
   const equipment=gear.find(g=>g.actorId===a.id);
   for(const ch of channels){
    outgoing[ch]=ch==='physical'?get(nodes,ch+'DamageBps'):Math.min(COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,get(nodes,ch+'DamageBps')+(equipment?.outgoing[ch as Element]??0));
    resistance[ch]=ch==='physical'?0:Math.min(COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,get(nodes,ch+'ResistanceBps')+(equipment?.resistance[ch as Element]??0));
   }
-  const permanentIncomingMultiplier=a.combatV2?.choicePermanentIncomingMultiplier;
-  if(permanentIncomingMultiplier!==undefined&&(process.env.NODE_ENV==='production'||!a.tags?.includes('choice-live-equipment-compatibility-v2')||!Number.isFinite(permanentIncomingMultiplier)||permanentIncomingMultiplier<.75||permanentIncomingMultiplier>1))fail('permanent_incoming_scope');
-  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps'),...(permanentIncomingMultiplier===undefined?{}:{permanentIncomingMultiplier}),ordinaryIds:ordinaryIds(a)}));
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps'),ordinaryIds:ordinaryIds(a)}));
   return applyStats(a,nodes);
  });
  for(const a of input.enemies){
@@ -150,172 +139,12 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps}),damageReductionBps:0,retaliationBps:0,ordinaryIds:ordinaryIds(a)}));
  }
  const final={...input,players:compiled},digest=enemyV2SnapshotDigest(final);
- const effectDigest=enemyV2SnapshotDigest({version:players.every(p=>p.policyVersion===CHOICE_POLICY_VERSION)?CHOICE_POLICY_VERSION:CONSTELLATION_POLICY_VERSION_V2,players,enemies,gear,profiles:[...profiles.entries()]});
+ const effectDigest=enemyV2SnapshotDigest({version:CHOICE_POLICY_VERSION,players,enemies,gear,profiles:[...profiles.entries()]});
  let verified=false;try{verified=verify(input,players,enemies,digest,gear,effectDigest)===true;}catch{}
  if(!verified)fail('unverified_source');
  // Scope freezes the compiled digest and derived values, not mutable client input.
  const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
  issued.set(token,Object.freeze({digest,profiles}));return {input:final,authority:token};
-}
-/** Private live-dungeon rehearsal. Apply choices before the EXISTING dungeon
- * normalization so tree and talent stats cannot bypass its soft/hard budgets.
- * Reissue an authority for the exact normalized room and carried HP/cooldowns,
- * never for arbitrary mutated input. Solo authority still rejects carry. */
-export type ChoicePartyNormalizationV2={actorId:string;calibrationLevel:number;syncLevel:number};
-export function prepareChoicePartyRoomReviewV2(
- input:CombatInput,players:readonly ChoicePlayerSource[],enemies:readonly ChoiceEnemySource[],
- normalization:readonly ChoicePartyNormalizationV2[],carry:Readonly<Record<string,PersistentActorState>>|undefined,
- verify:(proof:{originalDigest:string;compiledDigest:string;effectDigest:string;normalizationDigest:string})=>boolean,reviewOnly=false,
-):{input:CombatInput;authority:ChoiceEngineAuthority}{
- if(reviewOnly!==true||process.env.NODE_ENV==='production'||typeof verify!=='function')return fail('party_review_disabled');
- if(input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||players.length!==4||normalization.length!==4||
-  new Set(players.map(p=>p.accountId)).size!==4||new Set(normalization.map(n=>n.actorId)).size!==4)return fail('party_scope');
- const roles=players.map(p=>CLASS_ROLES_V2[p.classId]);
- if(roles.filter(r=>r==='tank').length!==1||roles.filter(r=>r==='damage').length!==2||roles.filter(r=>r==='support').length!==1||
-  new Set(players.filter(p=>CLASS_ROLES_V2[p.classId]==='damage').map(p=>p.classId)).size!==2)return fail('party_roles');
- const originalDigest=enemyV2SnapshotDigest({input,players,enemies,normalization,carry:carry??null});
- let effectDigest='';
- const raw=prepareChoiceEncounterV2(input,players,enemies,(_i,_p,_e,_c,_g,e)=>{effectDigest=e;return true;});
- const profile=issued.get(raw.authority);if(!profile)return fail('party_authority');
- const normalized=raw.input.players.map(actor=>{
-  const n=normalization.find(x=>x.actorId===actor.id),source=players.find(p=>p.actorId===actor.id)!;
-  const role=CLASS_ROLES_V2[source.classId];
-  if(!n||!Number.isInteger(n.calibrationLevel)||n.calibrationLevel<1||n.calibrationLevel>100||
-   !Number.isInteger(n.syncLevel)||n.syncLevel<1||n.syncLevel>100)return fail('party_normalization');
-  const snapshot={...actor.stats,characterId:source.characterId,classId:CLASS_NAMES_V2[source.classId],role,level:n.calibrationLevel};
-  const scaled=normalizeCombatInput(snapshot,actor.abilities,n.syncLevel,ROOTBOUND_ROLE_REFERENCES[role]);
-  const s=scaled.snapshot;
-  return {...actor,classId:CLASS_NAMES_V2[source.classId],level:scaled.effectiveLevel,abilities:scaled.abilities,
-   stats:{...actor.stats,maxHp:s.maxHp,attackPower:s.attackPower,healingPower:s.healingPower,defense:s.defense,accuracy:s.accuracy,evasion:s.evasion}};
- });
- const final:CombatInput={...raw.input,players:normalized};
- if(carry!==undefined){
-  if(Object.keys(carry).length!==4)return fail('party_carry_roster');
-  for(const actor of normalized){
-   const state=carry[actor.id];
-   if(!state||!Number.isFinite(state.hp)||state.hp<0||state.hp>actor.stats.maxHp||typeof state.downed!=='boolean'||state.downed!==(state.hp===0)||
-    !Number.isFinite(state.basicAttackRemainingMs)||state.basicAttackRemainingMs<0||state.basicAttackRemainingMs>300000||
-    !state.cooldownRemainingMs||typeof state.cooldownRemainingMs!=='object'||Array.isArray(state.cooldownRemainingMs)||
-    Object.entries(state.cooldownRemainingMs).some(([key,ms])=>!actor.abilities.some(a=>a.id===key)||!Number.isFinite(ms)||ms<0||ms>300000))return fail('party_carry_state');
-  }
-  final.initialPlayerState=structuredClone(carry);
- }
- const digest=enemyV2SnapshotDigest(final);
- const proof={originalDigest,compiledDigest:digest,effectDigest,normalizationDigest:enemyV2SnapshotDigest(normalization)};
- let verified=false;try{verified=verify(Object.freeze(proof))===true;}catch{}
- if(!verified||enemyV2SnapshotDigest({input,players,enemies,normalization,carry:carry??null})!==originalDigest||enemyV2SnapshotDigest(final)!==digest)return fail('party_unverified_source');
- const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
- issued.set(token,Object.freeze({digest,profiles:profile.profiles}));
- return {input:final,authority:token};
-}
-/** Rebind only inside the private, digest-pinned dungeon domain adapter.
- * The room pipeline has already applied boons, artifacts, tonic effects,
- * safety AI and companion counters to the once-normalized party. Do not
- * reapply tree or talent stats. Enemies must be the same authored scaled
- * definitions that produced the room profiles. */
-export function bindChoicePartyDomainRoomReviewV2(
- baseline:ReturnType<typeof prepareChoicePartyRoomReviewV2>,room:CombatInput,
- verify:(proof:{baselineDigest:string;roomDigest:string})=>boolean,reviewOnly=false,
-):ChoiceEngineAuthority{
- if(reviewOnly!==true||process.env.NODE_ENV==='production'||typeof verify!=='function')return fail('party_review_disabled');
- const scope=issued.get(baseline.authority);
- if(!scope||scope.digest!==enemyV2SnapshotDigest(baseline.input)||baseline.input.players.length!==4||room.players.length!==4||
-  room.enemyDamageProfile!==undefined||room.seed!==baseline.input.seed||enemyV2SnapshotDigest(room.enemies)!==enemyV2SnapshotDigest(baseline.input.enemies))return fail('party_domain_scope');
- const ids=new Set<string>(),profiles=new Map(scope.profiles);
- for(const actor of room.players){
-  const before=baseline.input.players.find(p=>p.id===actor.id);
-  if(!before||ids.has(actor.id)||actor.team!==before.team||actor.role!==before.role||actor.classId!==before.classId||actor.level!==before.level||
-   enemyV2SnapshotDigest(actor.combatV2)!==enemyV2SnapshotDigest(before.combatV2)||
-   actor.abilities.some(a=>!before.abilities.some(b=>a.id===b.id))||
-   Object.values(actor.stats).some(v=>typeof v!=='number'||!Number.isFinite(v)))return fail('party_domain_actor');
-  ids.add(actor.id);
-  const p=profiles.get(actor.id);if(!p)return fail('party_domain_profile');
-  profiles.set(actor.id,Object.freeze({...p,ordinaryIds:ordinaryIds(actor)}));
- }
- if(!room.initialPlayerState||Object.keys(room.initialPlayerState).length!==4)return fail('party_domain_carry');
- for(const actor of room.players){
-  const c=room.initialPlayerState[actor.id];
-  if(!c||!Number.isFinite(c.hp)||c.hp<0||typeof c.downed!=='boolean'||c.downed!==(c.hp===0)||
-   !Number.isFinite(c.basicAttackRemainingMs)||c.basicAttackRemainingMs<0||!c.cooldownRemainingMs||
-   Object.entries(c.cooldownRemainingMs).some(([k,v])=>!baseline.input.players.find(p=>p.id===actor.id)!.abilities.some(a=>a.id===k)||!Number.isFinite(v)||v<0))return fail('party_domain_carry');
- }
- const digest=enemyV2SnapshotDigest(room),proof={baselineDigest:scope.digest,roomDigest:digest};
- let verified=false;try{verified=verify(Object.freeze(proof))===true;}catch{}
- if(!verified||enemyV2SnapshotDigest(room)!==digest)return fail('party_domain_unverified');
- const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
- issued.set(token,Object.freeze({digest,profiles}));return token;
-}
-/** Q-Mode has exactly one owned choice actor. Legacy Echo/NPC definitions
- * remain frozen and do not acquire another account's private tree authority.
- * The controller is compiled once, then normalized using the live host policy. */
-export function prepareChoiceQModeControllerReviewV2(actor:CombatantDefinition,source:ChoicePlayerSource,
- enemies:CombatantDefinition[],enemySources:readonly ChoiceEnemySource[],seed:string,calibrationLevel:number,syncLevel:number,visibleLevel:number|undefined,reviewOnly=false){
- if(reviewOnly!==true||process.env.NODE_ENV==='production')return fail('qmode_review_disabled');
- const raw=prepareChoiceEncounterV2({players:[actor],enemies,seed},[source],enemySources,()=>true);
- const chosen=raw.input.players[0],role=CLASS_ROLES_V2[source.classId];
- const scaled=normalizeCombatInput({...chosen.stats,characterId:source.characterId,classId:CLASS_NAMES_V2[source.classId],role,level:calibrationLevel},chosen.abilities,syncLevel,ROOTBOUND_ROLE_REFERENCES[role],undefined,visibleLevel);
- const s=scaled.snapshot;
- const controller={...chosen,classId:CLASS_NAMES_V2[source.classId],level:scaled.effectiveLevel,abilities:scaled.abilities,stats:{...chosen.stats,maxHp:s.maxHp,attackPower:s.attackPower,healingPower:s.healingPower,defense:s.defense,accuracy:s.accuracy,evasion:s.evasion}};
- return {controller,raw};
-}
-/** A trusted Q-Mode domain owns the complete frozen party and applies normal
- * room modifiers before invoking this port. Only the controller has earned
- * choices; legacy allies get neutral channel profiles, preserving the
- * controller's mitigation against ordinary authored hits. */
-export function bindChoiceQModeRoomReviewV2(raw:ReturnType<typeof prepareChoiceEncounterV2>,room:CombatInput,frozenParty:readonly CombatantDefinition[],controllerId:string,
- verify:(proof:{roomDigest:string;partyDigest:string})=>boolean,reviewOnly=false):ChoiceEngineAuthority{
- if(reviewOnly!==true||process.env.NODE_ENV==='production'||typeof verify!=='function')return fail('qmode_review_disabled');
- const scope=issued.get(raw.authority);
- if(!scope||scope.digest!==enemyV2SnapshotDigest(raw.input)||raw.input.players.length!==1||raw.input.players[0].id!==controllerId||
-  room.enemyDamageProfile!=='qmode-v1'||room.seed!==raw.input.seed||enemyV2SnapshotDigest(room.enemies)!==enemyV2SnapshotDigest(raw.input.enemies)||
-  room.players.length!==4||frozenParty.length!==4||!room.initialPlayerState||Object.keys(room.initialPlayerState).length!==4)return fail('qmode_scope');
- const ids=new Set<string>(),profiles=new Map(scope.profiles);
- for(const actor of room.players){
-  const before=frozenParty.find(a=>a.id===actor.id);
-  if(!before||ids.has(actor.id)||actor.team!=='players'||actor.role!==before.role||actor.classId!==before.classId||actor.level!==before.level||
-   enemyV2SnapshotDigest(actor.combatV2??null)!==enemyV2SnapshotDigest(before.combatV2??null)||actor.abilities.some(a=>!before.abilities.some(b=>a.id===b.id))||
-   Object.values(actor.stats).some(v=>typeof v!=='number'||!Number.isFinite(v))||(actor.id!==controllerId&&actor.combatV2!==undefined))return fail('qmode_actor');
-  ids.add(actor.id);
-  const c=room.initialPlayerState[actor.id];
-  if(!c||!Number.isFinite(c.hp)||c.hp<0||typeof c.downed!=='boolean'||c.downed!==(c.hp===0)||!Number.isFinite(c.basicAttackRemainingMs)||c.basicAttackRemainingMs<0||
-   !c.cooldownRemainingMs||Object.entries(c.cooldownRemainingMs).some(([k,v])=>!before.abilities.some(a=>a.id===k)||!Number.isFinite(v)||v<0))return fail('qmode_carry');
-  const p=profiles.get(actor.id);
-  if(actor.id===controllerId&&!p)return fail('qmode_controller');
-  profiles.set(actor.id,Object.freeze(p?{...p,ordinaryIds:ordinaryIds(actor)}:{outgoing:Object.freeze({}),resistance:Object.freeze({}),damageReductionBps:0,retaliationBps:0,ordinaryIds:ordinaryIds(actor)}));
- }
- const roles=room.players.map(a=>a.role);
- if(roles.filter(r=>r==='tank').length!==1||roles.filter(r=>r==='damage').length!==2||roles.filter(r=>r==='support').length!==1||
-  new Set(room.players.filter(a=>a.role==='damage').map(a=>a.classId?.toUpperCase().replace(/ /g,'_'))).size!==2)return fail('qmode_roles');
- const digest=enemyV2SnapshotDigest(room),partyDigest=enemyV2SnapshotDigest(frozenParty);
- let verified=false;try{verified=verify(Object.freeze({roomDigest:digest,partyDigest}))===true;}catch{}
- if(!verified||enemyV2SnapshotDigest(room)!==digest||enemyV2SnapshotDigest(frozenParty)!==partyDigest)return fail('qmode_unverified');
- const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;issued.set(token,Object.freeze({digest,profiles}));return token;
-}
-/** Exact combined choice + World Boss preparation scope. Independent
- * equipment authority remains mandatory. Never authorize general mixing. */
-const choiceWorldBossGuards=new WeakMap<object,{digest:string;port:WorldBossGuardPortReviewV2}>();
-export function prepareChoiceWorldBossReviewV2(input:CombatInput,sources:readonly ChoicePlayerSource[],accountId:string,preparation:WorldBossPreparationReviewV2,reviewOnly=false){
- if(reviewOnly!==true||process.env.NODE_ENV==='production'||!id(accountId)||input.players.length<1||input.players.length>3||
-  sources.length!==input.players.length||sources.some(s=>s.accountId!==accountId)||input.enemies.length!==1||
-  !input.enemies[0].boss||input.enemies[0].id!==preparation?.bossId||input.tickMs!==100||
-  !Number.isSafeInteger(input.maxDurationMs)||input.maxDurationMs!<1000||input.maxDurationMs!>180000||
-  input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined)return fail('world_boss_scope');
- const effects=deriveWorldBossPreparationReviewV2(preparation,preparation);
- const raw=prepareChoiceEncounterV2(input,sources,[{actorId:input.enemies[0].id,kitId:input.enemies[0].id,revision:1,resistanceBps:{}}],()=>true);
- const scope=issued.get(raw.authority);if(!scope)return fail('world_boss_authority');
- // Camp starting HP applies AFTER tree and equipment exactly once.
- const final=structuredClone(applyWorldBossStartingHpReviewV2(raw.input,effects));
- const digest=enemyV2SnapshotDigest(final),guardRuntime=createWorldBossGuardRuntimeReviewV2(preparation.bossId,effects);
- const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
- issued.set(token,Object.freeze({digest,profiles:scope.profiles}));
- Object.freeze(guardRuntime.port);
- choiceWorldBossGuards.set(token,Object.freeze({digest,port:guardRuntime.port}));
- return {input:final,authority:token,guardRuntime,unpreparedPlayers:raw.input.players};
-}
-export function isChoiceWorldBossGuardReviewV2(input:CombatInput,token:ChoiceEngineAuthority,port:WorldBossGuardPortReviewV2):boolean{
- if(process.env.NODE_ENV==='production')return false;
- const scope=choiceWorldBossGuards.get(token);
- return !!scope&&scope.port===port&&scope.digest===enemyV2SnapshotDigest(input);
 }
 export function authorizeChoiceEngineV2(input:CombatInput,token?:ChoiceEngineAuthority):ReadonlyMap<string,ChannelProfile>{
  if(token===undefined)return new Map();

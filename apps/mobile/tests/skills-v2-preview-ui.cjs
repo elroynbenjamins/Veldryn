@@ -102,10 +102,3 @@ assert.match(account,/const accountDomains:Record<MoreDestination,GameplayDomain
 assert.match(account,/tint=tintOverride\?\?gameplayAccentV2\(C,accountDomains\[id\]\)/);
 assert.doesNotMatch(account,/items:\[[^\]]*'Arena'/);
 console.log('PASS: combat build tabs, local stat tree and Account semantic identity contract');
-
-for(const route of ['combat-stats','combat-abilities']){
- const line=hub.split('\n').find(l=>l.includes("if(initialSkill==='"+route+"')return"));
- assert.ok(line?.includes('level={combinedClassCombatSkillProgress(state.character!).level}'),route+' must use the same Combat level');
-}
-assert.match(app,/<SkillsV2PreviewScreen classId=\{state.character.classId\} level=\{combinedClassCombatSkillProgress\(state.character\).level\} characterId=\{state.character.id\}/);
-console.log('PASS: both stat and ability entry routes use Combat XP and character scope');

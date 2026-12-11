@@ -5,9 +5,9 @@ import {freezeCoopRosterAtCommit} from '../src/server/coop/loadout-snapshots';
 import {EXPEDITIONS} from '../src/server/expeditions/content/launch-content';
 import {publishedRegularDungeon,regularDungeonEntryError,regularDungeonTierRequiredLevel,regularDungeonTierRequiredPower} from '../src/server/coop/dungeon-entry-policy';
 import type {CoopTier} from '../src/server/coop/config';
-import {deriveConfirmedOnlineCoopLoadout} from './coop-loadout';
+import {deriveOnlineCoopLoadout} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
-type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'>;
 interface Candidates {tickets:CoopQueueTicket[];serverNow:number;refillId:string|null;requiredTicketIds:string[];blockedPairs?:Array<{blocker:string;blocked:string}>;}
 interface ReadySources {dungeonId:string;tier:CoopTier;members:Array<{accountId:string;characterId:string;loadoutId:string;loadoutRevision:number;loadoutSnapshotHash:string;state:GameState;version:number}>;}
 
@@ -38,7 +38,7 @@ export class OnlineLiveReady {
   if(request.accept){
    const source=await this.services.rpc<ReadySources>('online_live_ready_sources_server_v1',{p_account_id:accountId,p_check_id:checkId});
    const definition=EXPEDITIONS[source.dungeonId];if(!definition)throw new GameplayError('dungeon_unavailable');
-   const records=await Promise.all(source.members.map(member=>deriveConfirmedOnlineCoopLoadout(this.services,member.accountId,member.state,member.version)));
+   const records=source.members.map(member=>deriveOnlineCoopLoadout(member.accountId,member.state,member.version));
    source.members.forEach((member,index)=>{const issue=regularDungeonEntryError(definition,member.state,records[index].characterLevel,records[index].combatPower,source.tier);if(issue)throw new GameplayError(issue);});
    frozen=freezeCoopRosterAtCommit({minLevel:regularDungeonTierRequiredLevel(definition,source.tier),minCombatPower:regularDungeonTierRequiredPower(definition,source.tier),syncLevel:definition.recommendedLevel,
     selections:source.members.map(member=>({accountId:member.accountId,characterId:member.characterId,loadoutId:member.loadoutId,expectedRevision:member.loadoutRevision,queuedSnapshotHash:member.loadoutSnapshotHash})),

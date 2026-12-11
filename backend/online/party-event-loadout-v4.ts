@@ -10,7 +10,6 @@ import type {GameState,GearSlot} from '../../apps/mobile/src/core/types';
 import {itemDef} from '../../apps/mobile/src/content/items';
 import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
 import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash} from './coop-loadout';
-import {assertEquippedCopyCustody} from './equipped-copy-custody';
 import {freezePartyEventBossLoadout,type FrozenPartyBossLoadout} from '../src/server/party/weekly-party-boss-v2';
 import type {AuthoritativeLoadoutRecord,LoadoutRepository} from '../src/server/coop/loadout-snapshots';
 
@@ -21,8 +20,7 @@ export interface PartyEventTrustedSnapshotV4 {
  verifiedGameVersion:number;
 }
 /** Require each claimed forged copy in an equipped slot to be the exact
- * physically held, account-owned and slot-matching receipt; original crafter
- * is provenance rather than custody. Unmarked legacy gear keeps
+ * character-owned and slot-matching receipt; unmarked legacy gear keeps
  * the existing dungeon item-ID treatment. */
 export function verifyPartyEventEquippedCopyOwnershipV4(state:GameState):void{
  const character=state.character;
@@ -45,10 +43,9 @@ export function verifyPartyEventEquippedCopyOwnershipV4(state:GameState):void{
   if(!copyId)continue;
   seen.add(copyId);
   const copy=instances.get(copyId);
-  if(!copy||copy.itemId!==itemId)
+  if(!copy||copy.ownerCharacterId!==character.id||copy.itemId!==itemId)
    throw new Error('party_event_equipment_copy_not_owned');
  }
- try{assertEquippedCopyCustody(state);}catch{throw Error('party_event_equipment_copy_not_owned');}
 }
 /** Server revision is authoritative. Selection supplies only owned character,
  * current loadout and optimistic revision; never arbitrary equipment stats. */

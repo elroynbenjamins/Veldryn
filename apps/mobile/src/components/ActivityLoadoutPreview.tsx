@@ -6,7 +6,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,typography,touchTargetMin} from '../theme/theme';
 import {ACTIVITY_LOADOUT_GEAR_SLOTS} from '../core/activity-loadout-editor-review';
-import {reviewActivityLoadoutRoute,type ActivityLoadoutCategory} from '../core/activity-loadout-routing';
+import {reviewActivityLoadoutRoute,type ActivityLoadoutCategory} from '../core/activity-loadout-routing-review';
 import {GatheringBonusReviewPanel} from './GatheringBonusReviewPanel';
 import type {GatheringBonusDisplayInput} from '../core/gathering-bonus-display-review';
 import {GameButton} from './GameButton';

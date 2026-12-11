@@ -25,7 +25,7 @@ function validFaithSelections(raw:CharacterFaithState|undefined,level:number){
  return selections;
 }
 function safeFaithXp(xp:unknown){return typeof xp==='number'&&Number.isFinite(xp)?Math.max(0,Math.min(MAX_XP,Math.floor(xp))):0;}
-function stateFaithXp(state:GameState){return state.account?.faithProgress!==undefined?safeFaithXp(state.account.faithProgress.earnedXp):Math.max(safeFaithXp(state.character?.faith?.xp),safeFaithXp(state.skills.find(s=>s.skillId==='faith')?.xp));}
+function stateFaithXp(state:GameState){return safeFaithXp(state.account?.faithProgress?.earnedXp)||Math.max(safeFaithXp(state.character?.faith?.xp),safeFaithXp(state.skills.find(s=>s.skillId==='faith')?.xp));}
 export function accountFaithXp(state:GameState){return stateFaithXp(state);}
 export function normalizeFaith(raw:any):CharacterFaith{
  const xp=safeFaithXp(raw?.xp);

@@ -131,17 +131,11 @@ const fromWrongOwner=structuredClone(testCase.state);
 const ringId=fromWrongOwner.character!.equipmentInstanceIds!.ring!;
 const ring=fromWrongOwner.account.craftedGearInstances!.find(x=>x.id===ringId)!;
 ring.ownerCharacterId='another-character';
-const transferred=deriveOnlineCoopLoadout('v4-trusted-account-0',fromWrongOwner,71);
-assert(JSON.stringify(transferred.stats)===JSON.stringify(testCase.record.stats),'genuine transferred copy retains its stats and sockets');
-verifyPartyEventEquippedCopyOwnershipV4(fromWrongOwner);
-const conflicting=structuredClone(fromWrongOwner);
-conflicting.bank.stacks.push({itemId:ring.itemId,instanceId:ringId,quantity:1});
+const wrong=deriveOnlineCoopLoadout('v4-trusted-account-0',fromWrongOwner,71);
+assert(!wrong.stats.effectGems?.length,'foreign forged gems must not credit the owner');
 let ownershipDenied=false;
-try{verifyPartyEventEquippedCopyOwnershipV4(conflicting);}catch(e){ownershipDenied=String(e).includes('party_event_equipment_copy_not_owned');}
-assert(ownershipDenied,'Party Event must reject a copy simultaneously equipped and in the Bank');
-let coOpDenied=false;
-try{deriveOnlineCoopLoadout('v4-trusted-account-0',conflicting,71);}catch(e){coOpDenied=String(e).includes('equipped_copy_custody_conflict');}
-assert(coOpDenied,'co-op must reject the same physical custody conflict');
+try{verifyPartyEventEquippedCopyOwnershipV4(fromWrongOwner);}catch(e){ownershipDenied=String(e).includes('party_event_equipment_copy_not_owned');}
+assert(ownershipDenied,'Party Event must reject foreign quality/rarity/enchant copies outright');
 const duplicateCopy=structuredClone(testCase.state);
 const equippedSlots=Object.keys(duplicateCopy.character!.equipment) as GearSlot[];
 assert(equippedSlots.length>=2,'duplicate-copy coverage needs at least two slots');

@@ -5,7 +5,6 @@ import {executeUltraLuxeFullSetCommand,executeUltraLuxeUndoCommand,FullSetComman
 import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_UNDO_COMMAND,ULTRA_LUXE_UNDO_PREFIX,ULTRA_LUXE_REQUEST_PREFIX,canonicalUltraLuxeCollection} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
 import {reconcileAccountProfileIcon} from '../../apps/mobile/src/core/profile-icons';
 import {executeGameCommand,validateGameCommand,type GameCommandResult} from '../../apps/mobile/src/core/game-commands';
-import {readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import {migrateRetiredCompanionSupplies} from '../../apps/mobile/src/core/retired-companion-supplies';
 import {redeemRemembranceReward,type TrustedRemembranceContext} from './remembrance-redemption';
 import {buildRemembranceFestivalView} from './remembrance-view';
@@ -207,12 +206,6 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     }catch{/* Fail closed: no unverified XP or gathering-speed bonus. */}}})(),
    ]);
   }
-  const treeFrom=services.statTreeAuthorityFromMs;
-  // Cutover applies only to new intervals. Queues may hand off into combat
-  // during a non-combat settlement, so also fence their older intervals.
-  const readConfirmedTree=()=>!adminQa&&state.character&&Number.isSafeInteger(treeFrom)&&treeFrom!>0&&loaded.serverNow>=treeFrom!&&
-   (!state.activity||(state.activity.kind==='combat'?state.activity.startedAtMs:state.activity.lastClaimAtMs)>=treeFrom!)
-   ?readGameplayTreeV2(services.rpc,accountId,state,loaded.version):Promise.resolve(undefined);
   const readSnapshot={state,version:loaded.version,serverNow:loaded.serverNow,accountId};
   if(!body||!command){
    // Metadata only: do not persist effects in GameState or a command receipt.
@@ -316,10 +309,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    // Count verified instant crafts only when no timed crafting lane was settled.
    ...(projectSegments.some(({activity})=>activity.kind==='alchemy'||activity.kind==='processing')?[]:contributions.filter(event=>event.kind==='crafting'&&event.units>0).map(event=>({kind:'crafting',units:Math.min(100,event.units)}))),
   ];
-  // The commit CAS covers this exact build revision. Display metadata is
-  // outside GameState and never used as a combat input by the server.
-  const statTreeProjectionV2=confirmedTree&&result.state.character?.id===confirmedTree.characterId?{...confirmedTree,gameRevision:loaded.version+1}:undefined;
-  const response={...(statTreeProjectionV2?{statTreeProjectionV2}:{}),guildProjectEffort,guildPveEffort,state:restoreCumulativeMonsterUnlocks(result.state),version:loaded.version+1,serverNow:loaded.serverNow,accountId,reward:result.reward,activity:result.activity,message:result.message,won:result.won,storyBossBattle:result.storyBossBattle,upgrade:result.upgrade,forgeResults:result.forgeResults};
+  const response={guildProjectEffort,guildPveEffort,state:restoreCumulativeMonsterUnlocks(result.state),version:loaded.version+1,serverNow:loaded.serverNow,accountId,reward:result.reward,activity:result.activity,message:result.message,won:result.won,storyBossBattle:result.storyBossBattle,upgrade:result.upgrade,forgeResults:result.forgeResults};
   const commitRpc=privateGrants?'commit_online_game_ultra_luxe_v1':'commit_online_game_guild_pve_v1';
   const committed=await services.rpc(commitRpc,{p_account_id:accountId,p_expected_version:loaded.version,p_expected_gold:loaded.walletGold,p_request_id:body.requestId,p_request_hash:requestHash,p_response:response,p_contributions:contributions,...(privateGrants?{p_expected_grants:trustedCollectionIds}:{}),...(command.type==='roster_delete'?{p_deleted_character_id:(command.args as {id:string}).id}: {})});
   // The service-only bridge iterates contribution entries; an empty array is a

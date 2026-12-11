@@ -4,7 +4,6 @@ import {canUseProfileCosmetic} from './profile-cosmetics';
 import {accountExplorationProgress} from './account-exploration-progress';
 import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle,GatheringToolTier} from './types';
 import * as game from './game';
-import {projectConfirmedTreeEffectsV2,type ConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
 import {migrateRetiredStoryRewards} from './retired-story-rewards';
 import {migrateRetiredCompanionSupplies} from './retired-companion-supplies';
 import * as events from './live-events';
@@ -229,12 +228,6 @@ export function settingsForOnlineCommand(value:GameState['settings']):GameState[
 /** The caller provides a trusted clock, character ID and random roll on the server. */
 export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean;soloTree?:SoloHuntTreeContextV2;storyBossTree?:SoloHuntTreeContextV2}={}):GameCommandResult{
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
- // Server-only projection argument, never a command field. The host must
- // compile it from a locked, revision-checked persisted allocation.
- const confirmed=options.confirmedTree;
- if(confirmed&&(options.adminQa||!options.accountId||confirmed.accountId!==options.accountId||confirmed.characterId!==previous.character?.id))throw Error('choice_command_scope');
- if(confirmed)projectConfirmedTreeEffectsV2(confirmed.effects);
- const confirmedEffects=confirmed&&Object.values(confirmed.effects).some(value=>value!==0)?Object.freeze({...confirmed.effects}):undefined;
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
  // The trusted account ID must be present before converting legacy rewards or
@@ -327,7 +320,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'alchemy_start':state=game.beginAlchemyBatch(state,text(a,'id'),now,a.batchMode==='selected'?integer(a,'batches',1,10000):undefined);break;
   case 'processing_start':state=game.beginProcessingBatch(state,text(a,'id'),now,a.batchMode==='selected'?integer(a,'batches',1,10000):undefined);break;
   case 'class_focus':break;
-  case 'companion_boss_rematch':{const result=game.challengeFallenKnightRematch(state,now,undefined,confirmedEffects);state=result.state;message=result.message;won=result.won;if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}
+  case 'companion_boss_rematch':{const result=game.challengeFallenKnightRematch(state,now);state=result.state;message=result.message;won=result.won;if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}
   case 'companion_monthly':case 'companion_bond_reward':state=executeCompanionActivity(state,command.type,a,now);break;
   case 'companion_starter':state=companions.chooseStarterCombatCompanion(state,text(a,'id'),now,options.earlyStarterChoice===true);message='Starter companion recruited';break;
   case 'companion_recruit':state=companions.recruitEligibleCombatCompanion(state,text(a,'id'),now);message='Companion recruited';break;
@@ -496,18 +489,18 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   }
   case 'gear_move':state=moveCraftedGearInstance(state,text(a,'instanceId',180),oneOf(a.to,['inventory','bank','equipment_pouch']));message='Equipment copy transferred';break;
   case 'equipment_pouch_move':state=moveLegacyEquipmentPouchStack(state,text(a,'itemId'),integer(a,'quantity',1,100),oneOf(a.from,['inventory','bank','equipment_pouch']),oneOf(a.to,['inventory','bank','equipment_pouch']));message='Equipment moved';break;
-  case 'equipment_pouch_equip':state=game.equipItemFromEquipmentPouch(state,text(a,'itemId'),confirmedEffects);message='Equipment equipped from Equipment Pouch';break;
+  case 'equipment_pouch_equip':state=game.equipItemFromEquipmentPouch(state,text(a,'itemId'));message='Equipment equipped from Equipment Pouch';break;
   case 'equipment_pouch_upgrade':state=upgradeEquipmentPouch(state);message='Equipment Pouch capacity upgraded';break;
    case 'equipment_pouch_sell':{const ids=stringArray(a,'ids',100,EQUIPMENT_POUCH_SELECTION_ID_MAX_LENGTH);state=sellEquipmentPouchSelected(state,ids);message=`Sold ${ids.length} equipment ${ids.length===1?'copy':'copies'} from Equipment Pouch`;break;}
   case 'equipment_pouch_salvage':{const ids=stringArray(a,'ids',100,EQUIPMENT_POUCH_SELECTION_ID_MAX_LENGTH);state=salvageEquipmentPouchSelected(state,ids);message=`Salvaged ${ids.length} equipment ${ids.length===1?'copy':'copies'} from Equipment Pouch`;break;}
   case 'gear_lock':{if(typeof a.locked!=='boolean')throw new Error('invalid_locked');state=setCraftedGearInstanceLock(state,text(a,'instanceId',180),a.locked);message=a.locked?'Equipment copy locked':'Equipment copy unlocked';break;}
   case 'gear_sell':state=disposeCraftedGearInstance(state,text(a,'instanceId',180),'sell');message='Equipment copy sold';break;
   case 'gear_salvage':state=disposeCraftedGearInstance(state,text(a,'instanceId',180),'salvage');message='Equipment copy salvaged';break;
-  case 'equip':state=game.equipItem(state,text(a,'id'),confirmedEffects);break;
-  case 'unequip':state=game.unequipItem(state,oneOf(a.slot,['weapon','offhand','helmet','chest','legs','boots','gloves','cape','amulet','ring']) as GearSlot,confirmedEffects);break;
+  case 'equip':state=game.equipItem(state,text(a,'id'));break;
+  case 'unequip':state=game.unequipItem(state,oneOf(a.slot,['weapon','offhand','helmet','chest','legs','boots','gloves','cape','amulet','ring']) as GearSlot);break;
   case 'food':state=game.equipFood(state,text(a,'id'));break;
   case 'food_queue':state=game.setAutoEatFoodQueue(state,a.ids);break;
-  case 'eat':state=game.eatFood(state,a.id===undefined?undefined:text(a,'id'),confirmedEffects);break;
+  case 'eat':state=game.eatFood(state,a.id===undefined?undefined:text(a,'id'));break;
   case 'meal_bonus':{const prior=state.character;state=retimeReservedMealCraft(eatMealForBonus(state,text(a,'id')),prior);message='Meal bonus activated';break;}
   case 'sell':state=game.sellItem(state,text(a,'id'),a.quantity===undefined?1:integer(a,'quantity'));break;
   case 'salvage':state=game.salvageItem(state,text(a,'id'));break;
@@ -536,7 +529,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'tool_move':state=game.moveGatheringToolCopy(state,text(a,'instanceId',TOOL_INSTANCE_ID_MAX),oneOf(a.to,['inventory','bank']));break;
   case 'tool_sell':state=game.sellGatheringToolCopy(state,text(a,'instanceId',TOOL_INSTANCE_ID_MAX));break;
   case 'unequip_tool':{const toolId=text(a,'id'),tool=gatheringToolDef(toolId);if(!tool)throw new Error('Not a gathering tool');state=game.unequipGatheringTool(state,tool.skillId,now,toolId,oneOf(a.to??'inventory',['inventory','bank'] as const));break;}
-  case 'equip_set':state=game.equipNoviceSet(state,confirmedEffects);break;
+  case 'equip_set':state=game.equipNoviceSet(state);break;
   case 'upgrade':{if(options.randomRoll===undefined)throw new Error('trusted_random_required');const result=attemptEquipmentUpgrade(state,text(a,'id'),options.randomRoll);state=result.state;upgrade=result.result;break;}
   case 'socket':{if(options.randomRoll===undefined)throw new Error('trusted_random_required');state=socketGem(state,text(a,'id'),text(a,'gemId'),options.randomRoll);break;}
   case 'replace_socket':{if(options.randomRoll===undefined)throw new Error('trusted_random_required');state=replaceGem(state,text(a,'id'),text(a,'gemId'),options.randomRoll);break;}

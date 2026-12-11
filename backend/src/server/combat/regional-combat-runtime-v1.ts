@@ -24,20 +24,11 @@ export const SUNSCAR_REGIONAL_COMBAT_CATALOG_V1:readonly RegionalCombatCatalogEn
   {encounterId:'REGCOM_SUN_010_BOSS',zoneId:'ZONE_010',kind:'regional_boss',contentId:'BOSS_002',name:'The Sand Tyrant',level:45},
 ] as const;
 
-/** Versioned, server-owned extension for a different combat execution policy.
- * Legacy gameplay never constructs this player. An unrecognized or missing
- * policy resolver must reject a receipt, not silently replay a legacy fight. */
-export type RegionalReservedPlayerV1=CombatantDefinition&{
-  regionalSkillPolicy?:string;
-  regionalSkillEvidence?:unknown;
-};
 export interface VerifiedRegionalPlayerV1{
   snapshot:VerifiedCombatSnapshot;
   abilities:readonly AbilityDefinition[];
   /** Extra verified, server-derived data frozen with the reservation's player definition. */
   extra?:Readonly<Record<string,unknown>>;
-  /** Only a trusted backend compiler may provide a precompiled player. */
-  reservedSkillPlayer?:RegionalReservedPlayerV1;
 }
 export interface RegionalCombatAuthorizerV1{
   loadVerifiedPlayer(input:{accountId:string;characterId:string;encounter:RegionalCombatCatalogEntryV1}):Promise<VerifiedRegionalPlayerV1>;
@@ -54,7 +45,7 @@ export interface RegionalCombatReservationV1{
   kind:RegionalCombatEncounterKindV1;
   contentId:string;
   serverSeed:string;
-  player:RegionalReservedPlayerV1;
+  player:CombatantDefinition;
   createdAtMs:number;
 }
 export interface RegionalCombatReplayCueV1{
@@ -91,14 +82,7 @@ export interface RegionalCombatStoreV1{
 }
 /** A boss fight resolved outside the shared combat engine (the 2.0 story-boss engine). */
 export type RegionalBossOutcomeV1=Omit<RegionalCombatStoredResultV1,'receiptId'>;
-export interface RegionalReservedSkillPortV1{
-  readonly policy:string;
-  validate(reservation:RegionalCombatReservationV1,encounter:RegionalCombatCatalogEntryV1):void;
-  simulate(reservation:RegionalCombatReservationV1,encounter:RegionalCombatCatalogEntryV1,seed:string):CombatResult;
-}
 export interface RegionalCombatRuntimeDepsV1{
-  /** Trusted server assembly only; no HTTP field selects an engine policy. */
-  reservedSkills?:RegionalReservedSkillPortV1;
   /** Resolves a regional boss from its frozen reservation. Returning undefined (for
    * example a reservation made before this resolver existed) falls back to the engine. */
   resolveBoss?(reservation:RegionalCombatReservationV1,seed:string):RegionalBossOutcomeV1|undefined;
@@ -203,16 +187,13 @@ export async function startRegionalCombatV1(deps:RegionalCombatRuntimeDepsV1,inp
   await deps.authorizer.assertEncounterUnlocked({accountId:input.accountId,characterId:input.characterId,encounter});
   const verified=await deps.authorizer.loadVerifiedPlayer({accountId:input.accountId,characterId:input.characterId,encounter});
   if(verified.snapshot.characterId!==input.characterId)throw new Error('regional_snapshot_character_mismatch');
-  if(verified.reservedSkillPlayer&&verified.extra)throw Error('regional_skill_player_conflict');
-  const player:RegionalReservedPlayerV1=verified.reservedSkillPlayer?structuredClone(verified.reservedSkillPlayer):{...combatantFromVerifiedSnapshot(verified.snapshot,[...verified.abilities]),...(verified.extra??{})};
-  if(player.id!==input.characterId||player.team!=='players')throw Error('regional_snapshot_character_mismatch');
+  const player={...combatantFromVerifiedSnapshot(verified.snapshot,[...verified.abilities]),...(verified.extra??{})};
   const requestHash=createHash('sha256').update(JSON.stringify({characterId:input.characterId,encounterId:encounter.encounterId,...(input.tonicId?{tonicId:input.tonicId}:{})})).digest().toString('hex');
   const reservation:RegionalCombatReservationV1={
     receiptId:deps.randomId(),requestId:input.requestId,requestHash,accountId:input.accountId,characterId:input.characterId,
     encounterId:encounter.encounterId,zoneId:encounter.zoneId,kind:encounter.kind,contentId:encounter.contentId,
     serverSeed:deps.randomSeed(),player,createdAtMs:deps.nowMs(),
   };
-  validateReservedSkillPolicy(reservation,encounter,deps.reservedSkills);
   return deps.store.reserve(reservation);
 }
 
@@ -229,22 +210,13 @@ export async function resolveRegionalCombatV1(deps:RegionalCombatRuntimeDepsV1,i
   const encounter=regionalCombatCatalogEntryV1(reservation.encounterId);
   if(!encounter||encounter.zoneId!==reservation.zoneId||encounter.contentId!==reservation.contentId||encounter.kind!==reservation.kind)throw new Error('regional_combat_receipt_content_mismatch');
   const seed='regional:'+reservation.serverSeed+':'+reservation.receiptId;
-  const skills=validateReservedSkillPolicy(reservation,encounter,deps.reservedSkills);
   const bossOutcome=encounter.kind==='regional_boss'?deps.resolveBoss?.(reservation,seed):undefined;
-  const stored:RegionalCombatStoredResultV1=bossOutcome?{...bossOutcome,receiptId:reservation.receiptId}:engineResult(reservation,encounter,seed,skills);
+  const stored:RegionalCombatStoredResultV1=bossOutcome?{...bossOutcome,receiptId:reservation.receiptId}:engineResult(reservation,encounter,seed);
   const committed=await deps.store.commitResult(stored);
   const reward=committed.result.victory?await settleVerifiedRegionalGemEncounterV1(deps.rewards,{accountId:input.accountId,receiptKey:'regional:'+reservation.receiptId,zoneId:reservation.zoneId,kind:gemKind(reservation.kind),victory:true}):undefined;
   return {result:committed.result,reward,duplicate:committed.duplicate};
 }
-function validateReservedSkillPolicy(reservation:RegionalCombatReservationV1,encounter:RegionalCombatCatalogEntryV1,port?:RegionalReservedSkillPortV1){
-  const player=reservation.player;
-  if(player.regionalSkillPolicy===undefined&&player.regionalSkillEvidence===undefined&&player.combatV2===undefined)return undefined;
-  if(encounter.kind==='regional_boss'||!port||player.regionalSkillPolicy!==port.policy||player.regionalSkillEvidence===undefined||player.combatV2?.version!==2)
-    throw Error('regional_skill_policy_unavailable');
-  port.validate(reservation,encounter);
-  return port;
-}
-function engineResult(reservation:RegionalCombatReservationV1,encounter:RegionalCombatCatalogEntryV1,seed:string,skills?:RegionalReservedSkillPortV1):RegionalCombatStoredResultV1{
+function engineResult(reservation:RegionalCombatReservationV1,encounter:RegionalCombatCatalogEntryV1,seed:string):RegionalCombatStoredResultV1{
   const enemy=buildRegionalCombatEnemyV1(encounter);
   const input={seed,players:[structuredClone(reservation.player)],enemies:[enemy],maxDurationMs:180000};
   const version=(reservation.player as CombatantDefinition&{regionalSkillTreeVersion?:string}).regionalSkillTreeVersion;

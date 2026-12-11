@@ -1,7 +1,6 @@
 import type { CoopRouteGraph } from '../../shared/coop-types';
 import { combatantFromVerifiedSnapshot } from '../combat/snapshot-adapter';
 import type { CombatantDefinition } from '../combat/types';
-import type {ExpeditionCombatSimulator} from '../combat/expedition-combat-service';
 import { EXPEDITIONS } from '../expeditions/content/launch-content';
 import { initialPersistentRunState, purchaseMerchantOffer, resolveCoopNode, type PersistentRunState, type NodeResolutionResult } from '../expeditions/node-resolution';
 import { generateCoopRouteGraph,DUNGEON_ENDURANCE } from '../expeditions/route-generation';
@@ -47,7 +46,7 @@ function regionalCombatant(snapshot:FrozenLoadoutSnapshot,expeditionId:string,ba
 }
 
 export class QModeService{
- constructor(private repository:QModeRunRepository,private serverSecret:string,private simulator?:ExpeditionCombatSimulator){}
+ constructor(private repository:QModeRunRepository,private serverSecret:string){}
  create(input:{requestId:string;runId:string;controllerAccountId:string;controllerSnapshot:FrozenLoadoutSnapshot;expeditionId:string;tier:1|2|3|4|5;contentVersion:string;balanceVersion:string;nowMs:number;profiles:PublishedEcho[];npcSnapshots?:readonly FrozenLoadoutSnapshot[];preferredProfileIds?:readonly string[]}):QModeRun{
   const prior=this.repository.getByRequest(input.controllerAccountId,input.requestId);if(prior)return prior;
   const definition=EXPEDITIONS[input.expeditionId];if(!definition)throw new Error('unknown_expedition');if(!definition.coopImplemented)throw new Error('expedition_not_implemented');
@@ -117,7 +116,7 @@ export class QModeService{
   const bossTuning=run.regionalBalanceVersion===1&&run.tier===1&&selected.contentId==='BOSS_EXP_SOLAR'
    ?{profileId:'sunscar-regional-solar-ward-cadence-v1',abilityCooldownMultipliers:{BOSS_EXP_SOLAR_WARD:3}}
    :undefined;
-  const result=resolveCoopNode({runId:run.id,serverSecret:this.serverSecret,node:selected,players:isCombat?preparedCoopCombatants(run.players,run.persistentState.preparedAlchemyPotionIdsByActor):run.players,state:run.persistentState,tier:run.tierScalingVersion===2?run.tier:undefined,enemyAttackMultiplier:(run.qmodePressureVersion===1?1.005:1)*(regional?.attack??1)*depth.attack,enemyHpMultiplier:(regional?.hp??1)*depth.hp,enemyDefenseMultiplier:(regional?.defense??1)*depth.defense,enemyLevel:regional?.enemyLevel,enemyDamageProfile:run.qmodePressureVersion===1?'qmode-v1':undefined,enduranceLootVersion:run.enduranceRouteVersion,campfireBalanceVersion:run.graph.generatorVersion?.endsWith('-endurance-v2')?2:undefined,deferArtifactChoice:run.enduranceRouteVersion===1&&run.qmodePressureVersion===1,bossTuning,maxDurationMs,safetyAiPlayerIds:input.safetyAiPlayerIds},this.simulator);
+  const result=resolveCoopNode({runId:run.id,serverSecret:this.serverSecret,node:selected,players:isCombat?preparedCoopCombatants(run.players,run.persistentState.preparedAlchemyPotionIdsByActor):run.players,state:run.persistentState,tier:run.tierScalingVersion===2?run.tier:undefined,enemyAttackMultiplier:(run.qmodePressureVersion===1?1.005:1)*(regional?.attack??1)*depth.attack,enemyHpMultiplier:(regional?.hp??1)*depth.hp,enemyDefenseMultiplier:(regional?.defense??1)*depth.defense,enemyLevel:regional?.enemyLevel,enemyDamageProfile:run.qmodePressureVersion===1?'qmode-v1':undefined,enduranceLootVersion:run.enduranceRouteVersion,campfireBalanceVersion:run.graph.generatorVersion?.endsWith('-endurance-v2')?2:undefined,deferArtifactChoice:run.enduranceRouteVersion===1&&run.qmodePressureVersion===1,bossTuning,maxDurationMs,safetyAiPlayerIds:input.safetyAiPlayerIds});
   run.lastResolution={nodeId:selected.nodeId,result:structuredClone(result)};
   run.persistentState=result.state;run.currentNodeId=selected.nodeId;
   if(!result.success)run.phase='failed';

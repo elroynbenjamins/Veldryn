@@ -39,6 +39,3 @@ export function resolveActivityLoadoutRoute(input:{
  if(validPresets.get(binding.slotIndex)!==binding.presetId)return result('missing');
  return result('candidate',binding.presetId);
 }
-
-/** Compatibility alias for private review callers; identical pure policy. */
-export const reviewActivityLoadoutRoute=resolveActivityLoadoutRoute;

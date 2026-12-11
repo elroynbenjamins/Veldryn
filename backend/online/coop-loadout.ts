@@ -116,9 +116,3 @@ export function assessOnlineCoopLoadout(record:AuthoritativeLoadoutRecord,syncLe
  if(!record.legalEquipment){readiness.ready=false;readiness.failures.push('illegal_equipment');}
  return {normalized,readiness};
 }
-
-/** All callers must supply the server-owned save and its matching revision. */
-export async function deriveConfirmedOnlineCoopLoadout(services:Pick<GameplayServices,'rpc'|'statTreeAuthorityFromMs'>,accountId:string,state:GameState,version:number,serverNow?:number){
- const projection=await readEncounterTreeV2(services,accountId,state,version,serverNow);
- return deriveOnlineCoopLoadout(accountId,state,version,projection?.effects);
-}

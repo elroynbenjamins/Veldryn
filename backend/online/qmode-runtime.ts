@@ -13,7 +13,7 @@ import type {CoopRunRequest,CoopDecisionCommand} from '../src/shared/coop-types'
 import {marksForRun} from '../src/server/expeditions/rewards';
 import {frozenRunBaseMarks} from '../src/server/expeditions/reward-base';
 import {dungeonRewardState} from '../src/server/coop/dungeon-reward-balance';
-import {deriveConfirmedOnlineCoopLoadout,onlineCoopLoadoutHash,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
+import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
 import {REGIONAL_DUNGEON_BALANCE_VERSION} from '../src/server/coop/regional-power-balance';
 import {GameplayError,type GameplayServices} from './gameplay';
 import {validateSelectedSocialEchoCharacterIds} from '../../apps/mobile/src/core/coop-social-echoes';
@@ -21,13 +21,13 @@ import {prepareSocialEchoCandidates} from './coop-social-echoes';
 
 interface Game {state:GameState|null;version:number;serverNow:number;}
 interface Echo {profileId:string;sourceAccountId:string;publishedAtMs:number;record:AuthoritativeLoadoutRecord;}
-export interface OnlineQModeState {run:QModeRun;seed:string;pending?:{run:QModeRun;resolvesAtMs:number;startStateHash:string;settlement?:ReturnType<typeof qmodeSettlementForRun>};}
+export interface OnlineQModeState {run:QModeRun;seed:string;pending?:{run:QModeRun;resolvesAtMs:number;startStateHash:string;settlement?:ReturnType<typeof settlement>};}
 interface Loaded {stateVersion:number;eventCursor:number;privateState:OnlineQModeState;clientProjection:unknown;serverNow:number;}
-type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'>;
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const content=ONLINE_COOP_BALANCE_VERSION;
 const projection=(run:QModeRun,version:number,seed:string)=>({...projectQModeRun(run,'qmode',seed),stateVersion:version,decisionId:run.currentNodeId,decisionRevision:version});
-export function qmodeSettlementForRun(run:QModeRun,version:number,seed:string){
+function settlement(run:QModeRun,version:number,seed:string){
  const mapBaseMarks=frozenRunBaseMarks(run),last=run.lastResolution!;
  const node=run.graph.nodes.find(row=>row.nodeId===last.nodeId)!;
  const cleared=run.persistentState.visitedNodeIds.filter(id=>id!==run.graph.bossNodeId).length;
@@ -51,7 +51,7 @@ export class OnlineQModeRuntime{
   const definition=EXPEDITIONS[request.dungeonId];if(!definition)throw new GameplayError('dungeon_unavailable');
   const game=await this.services.rpc<Game>('load_online_game_server_v1',{p_account_id:accountId});
   if(!game.state?.character)throw new GameplayError('character_required');
-  const record=await deriveConfirmedOnlineCoopLoadout(this.services,accountId,game.state,game.version,game.serverNow);
+  const record=deriveOnlineCoopLoadout(accountId,game.state,game.version);
   const entryError=regularDungeonEntryError(definition,game.state,record.characterLevel,record.combatPower,request.tier,'qmode');
   if(entryError)throw new GameplayError(entryError);
   const minimum=regularDungeonTierRequiredLevel(definition,request.tier),sync=record.characterLevel;
@@ -117,7 +117,7 @@ export class OnlineQModeRuntime{
   const loaded=await this.services.rpc<Loaded>('load_online_qmode_server_v1',{p_account_id:accountId,p_run_id:runId});
   const pending=loaded.privateState.pending;
   if(!pending||loaded.serverNow<pending.resolvesAtMs)return loaded.clientProjection;
-  const run=pending.run,last=run.lastResolution!,final=qmodeSettlementForRun(run,loaded.stateVersion+1,loaded.privateState.seed);
+  const run=pending.run,last=run.lastResolution!,final=settlement(run,loaded.stateVersion+1,loaded.privateState.seed);
   try{
    return await this.services.rpc('finalize_online_qmode_node_server_v1',{p_account_id:accountId,p_run_id:runId,p_expected_version:loaded.stateVersion,p_private_state:{run,seed:loaded.privateState.seed},p_client_projection:final.projection,p_node_id:last.nodeId,p_result:last.result,p_start_state_hash:pending.startStateHash,p_enhanced_marks:final.enhancedMarks,p_assistance_marks:final.assistanceMarks});
   }catch(error){
@@ -167,7 +167,7 @@ export class OnlineQModeRuntime{
   // The offline worker needs the final projection even if the app disconnects.
   // This is server-authored and stored privately; only the preparing view is
   // exposed until the persisted node result is finalized.
-  const final=qmodeSettlementForRun(run,loaded.stateVersion+2,seed);
+  const final=settlement(run,loaded.stateVersion+2,seed);
   const chosen=run.graph.nodes.find(node=>node.nodeId===request.optionId);
   const duration=chosen?.kind==='boss'?1_800:chosen?.kind==='elite'?1_400:chosen?.kind==='battle'?900:0;
   const resolvesAtMs=loaded.serverNow+duration;

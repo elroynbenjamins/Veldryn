@@ -3,11 +3,11 @@ import {freezeCoopRosterAtCommit} from '../src/server/coop/loadout-snapshots';
 import {coopRequiredLevel,type CoopTier} from '../src/server/coop/config';
 import {EXPEDITIONS} from '../src/server/expeditions/content/launch-content';
 import {regularDungeonEntryError} from '../src/server/coop/dungeon-entry-policy';
-import {deriveConfirmedOnlineCoopLoadout} from './coop-loadout';
+import {deriveOnlineCoopLoadout} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
 import {OnlineLiveRuntime} from './live-runtime';
 
-type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'>;
 interface RematchSources{
  dungeonId:string;tier:CoopTier;
  members:Array<{accountId:string;characterId:string;loadoutId:string;loadoutRevision:number;version:number;state:GameState}>;
@@ -47,7 +47,7 @@ export class OnlineLiveRematch {
    const source=await this.services.rpc<RematchSources>('online_live_rematch_sources_server_v1',{p_account_id:accountId,p_run_id:runId});
    const definition=EXPEDITIONS[source.dungeonId];
    if(!definition)throw new GameplayError('dungeon_unavailable');
-   const records=await Promise.all(source.members.map(member=>deriveConfirmedOnlineCoopLoadout(this.services,member.accountId,member.state,member.version)));
+   const records=source.members.map(member=>deriveOnlineCoopLoadout(member.accountId,member.state,member.version));
    // Same gate as the live ready check: without Combat Power and the run's tier, every
    // published dungeon's power requirement rejected each rematch acceptance.
    source.members.forEach((member,index)=>{const issue=regularDungeonEntryError(definition,member.state,records[index].characterLevel,records[index].combatPower,source.tier);if(issue)throw new GameplayError(issue);});

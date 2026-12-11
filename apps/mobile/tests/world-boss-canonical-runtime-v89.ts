@@ -349,7 +349,7 @@ try{buildWorldBossChestOpeningReviewV97(account95,[opened97[0],opened97[0]]);}ca
 assert.equal(duplicateRejected97,true);
 console.log('WORLD_BOSS_V97: damage chest cap, deterministic replay, threshold remainder, bulk receipt presentation');
 
-import {reviewActivityLoadoutRoute,type ActivityLoadoutCategory} from '../src/core/activity-loadout-routing';
+import {reviewActivityLoadoutRoute,type ActivityLoadoutCategory} from '../src/core/activity-loadout-routing-review';
 const activityCategories:ActivityLoadoutCategory[]=['combat','mining','woodcutting','fishing'];
 const routeBindings=activityCategories.map((category,slotIndex)=>({category,slotIndex,presetId:'loadout-'+slotIndex}));
 const routePresets=routeBindings.map(({slotIndex,presetId})=>({slotIndex,id:presetId}));

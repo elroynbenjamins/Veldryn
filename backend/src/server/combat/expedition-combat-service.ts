@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { persistentPlayerState, simulateCombat } from './engine';
-import type { CombatInput, CombatantDefinition, CombatResult, EncounterBossTuning, PersistentActorState } from './types';
+import type { CombatantDefinition, CombatResult, EncounterBossTuning, PersistentActorState } from './types';
 import { EXPEDITION_ENCOUNTERS } from './content/expedition-encounters';
 import {pveEncounterPreview,type PveEncounterPreview} from './pve-encounter-identity';
 import {buildPveSimulationTelemetry,type PveSimulationTelemetry} from './pve-simulation-telemetry';
@@ -193,10 +193,7 @@ function publicReplay(result:CombatResult,initialPlayerState?:Record<string,Pers
   return{combatants,statuses,gemStates,cues:[...keptImportant,...keptActions].sort((a,b)=>a.atMs-b.atMs).concat(terminal)};
 }
 
-/** Server-internal simulation dependency. All authored enemy scaling, safety AI,
- * companion counters, replay projection and reward evidence stay shared. */
-export type ExpeditionCombatSimulator=(input:CombatInput)=>CombatResult;
-export function resolveExpeditionCombat(input:ResolveExpeditionCombatInput, includeDebugTrace=false, simulator?:ExpeditionCombatSimulator):ExpeditionCombatCommitPayload {
+export function resolveExpeditionCombat(input:ResolveExpeditionCombatInput, includeDebugTrace=false):ExpeditionCombatCommitPayload {
   const enemies=buildExpeditionEncounter(input);
   const safetyAiIds=new Set(input.safetyAiPlayerIds??[]);
   const players=input.players.map(player=>{
@@ -205,7 +202,7 @@ export function resolveExpeditionCombat(input:ResolveExpeditionCombatInput, incl
     return {...player,stats:{...player.stats,attackPower:player.stats.attackPower*.70,healingPower:player.stats.healingPower*.70},abilities:defensiveAbilities};
   });
   const matched=applyDungeonCompanionCounters(players,enemies,safetyAiIds);
-  const result=(simulator??simulateCombat)({seed:`${input.serverSeed}:${input.runId}:${input.nodeIndex}:${input.encounterId}`,players:matched.players,enemies,initialPlayerState:input.initialPlayerState,maxDurationMs:input.maxDurationMs??180000,enemyDamageProfile:input.enemyDamageProfile});
+  const result=simulateCombat({seed:`${input.serverSeed}:${input.runId}:${input.nodeIndex}:${input.encounterId}`,players:matched.players,enemies,initialPlayerState:input.initialPlayerState,maxDurationMs:input.maxDurationMs??180000,enemyDamageProfile:input.enemyDamageProfile});
   const eventDigest=createHash('sha256').update(JSON.stringify(result.events)).digest().toString('hex');
   const rec=(xs:CombatResult['players'],pick:(x:CombatResult['players'][number])=>number)=>Object.fromEntries(xs.map(x=>[x.definition.id,Number(pick(x).toFixed(2))]));
   const bossIds=new Set(result.enemies.filter(enemy=>enemy.definition.boss).map(enemy=>enemy.definition.id));

@@ -15,7 +15,6 @@
  * it has to implement. Nothing here is live.
  */
 import type {CombatEvent,CombatInput,CombatantDefinition} from '../types';
-import type {ChoicePlayerSource} from './choice-progression-engine-authority';
 import {makeWorldBossWarCampSnapshotV11,type WorldBossWarCampLevelsV11} from '../world-boss-war-camp-v11';
 import {CLASS_ROLES_V2} from './build-contract';
 import {compileExactEquipmentTraitSourceV2,type TrustedEquipmentTraitReceiptPortV2} from './equipment-trait-exact-copy-adapter';
@@ -42,14 +41,12 @@ export interface WorldBossCompiledCharacterV109{
  readonly port:TrustedEquipmentTraitReceiptPortV2;
  /** Name shown on the fight screen; defaults to the actor's name. */
  readonly displayName?:string;
- readonly choice?:{readonly source:ChoicePlayerSource;readonly snapshotDigest:string};
 }
 export interface WorldBossFightInputV109{
  readonly bossId:WorldBossReviewId;readonly phase:WorldBossReviewPhase;
  readonly characters:readonly WorldBossCompiledCharacterV109[];
  readonly seed:string;readonly accountId:string;readonly eventId:string;readonly attempt:number;
  readonly reservationId?:string;
- readonly rosterDigest?:string;
  readonly tactic?:WorldBossReviewTactic;
  readonly camp?:WorldBossWarCampLevelsV11;
  /** Balance sweeps only. The service never passes these. */
@@ -64,16 +61,10 @@ export function fightWorldBossRosterV109(input:WorldBossFightInputV109){
   new Set(characters.map(c=>c.actor.id)).size!==characters.length||
   new Set(characters.map(c=>c.runtime.characterId)).size!==characters.length)fail('invalid_fight_roster');
  if(characters.some(c=>c.port.accountId!==accountId||c.runtime.actorId!==c.actor.id))fail('foreign_character');
- const hasChoices=characters.some(c=>c.choice!==undefined);
- if(hasChoices&&(process.env.NODE_ENV==='production'||characters.some(c=>!c.choice||c.choice.source.accountId!==accountId||
-  c.choice.source.characterId!==c.runtime.characterId||c.choice.source.actorId!==c.actor.id||
-  c.choice.source.classId!==c.build.verified.classId||c.choice.source.level!==c.build.verified.level||
-  !/^[a-f0-9]{64}$/.test(c.choice.snapshotDigest))))fail('choice_scope');
- if(input.rosterDigest!==undefined&&!/^[a-f0-9]{64}$/.test(input.rosterDigest))fail('roster_digest');
  const builds=characters.map(c=>c.build),runtime=characters.map(c=>c.runtime);
  const sources=characters.map(c=>compileExactEquipmentTraitSourceV2(c.build,c.runtime,c.port));
  const traitPorts=characters.map((c,i)=>({...c.port,verifyPersisted:(rs:readonly typeof sources[number][],digest:string)=>
-  rs.length===1&&enemyV2SnapshotDigest(rs[0])===enemyV2SnapshotDigest(sources[i])&&/^[a-f0-9]{64}$/.test(digest)&&(!hasChoices||c.port.verifyPersisted(rs,digest)===true)}));
+  rs.length===1&&enemyV2SnapshotDigest(rs[0])===enemyV2SnapshotDigest(sources[i])&&/^[a-f0-9]{64}$/.test(digest)}));
  const boss=buildWorldBossAuthoredReviewV2(worldBossLocalProfileV108(bossId,phase,characters.length,input.pressure??1)).definition;
  const combatInput:CombatInput={seed:input.seed,players:characters.map(c=>c.actor),enemies:[boss],
   maxDurationMs:input.durationMs??WORLD_BOSS_ATTEMPT_DURATION_MS_V108,tickMs:WORLD_BOSS_TICK_MS_V108,
@@ -81,12 +72,12 @@ export function fightWorldBossRosterV109(input:WorldBossFightInputV109){
  const camp=makeWorldBossWarCampSnapshotV11({eventId,revision:1,
   levels:input.camp??{fortifications:0,fieldProvisions:0,siegecraft:0}});
  const scope:WorldBossSharedRosterReviewV2={accountId,eventId,reservationId:input.reservationId??'WB109_RESERVATION',
-  attempt:input.attempt,entitlementRevision:1,unlockedCharacterSlots:3,rosterDigest:hasChoices?(input.rosterDigest??enemyV2SnapshotDigest(characters.map(c=>c.choice))):'a'.repeat(64),
+  attempt:input.attempt,entitlementRevision:1,unlockedCharacterSlots:3,rosterDigest:'a'.repeat(64),
   contentVersion:WORLD_BOSS_CONTENT_VERSION_V109,balanceVersion:WORLD_BOSS_BALANCE_VERSION_V108,seed:input.seed,bossId,phase,
   preparation:{eventId,bossId,phase,tactic:input.tactic??'steady_assault',camp,guardMax:input.guardMax??worldBossGuardMaxV108(bossId,characters.length)},
   members:sources.map((s,i)=>({actorId:s.actorId,characterId:s.characterId,snapshotId:'WB109_SNAPSHOT_'+i,
-   sourceRevision:hasChoices?characters[i].port.receiptRevision:1,sourceHash:characters[i].choice?.snapshotDigest??(i+1).toString(16).repeat(64),
-   equipmentReceiptRevision:s.revision,equipmentReceiptDigest:s.equipmentReceiptDigest,...(characters[i].choice?{choice:characters[i].choice}:{})}))};
+   sourceRevision:1,sourceHash:(i+1).toString(16).repeat(64),
+   equipmentReceiptRevision:s.revision,equipmentReceiptDigest:s.equipmentReceiptDigest}))};
  const expected=enemyV2SnapshotDigest({scope:structuredClone(scope),
   bossDefinitionDigest:enemyV2SnapshotDigest(boss),
   compiledInputDigest:'',equipmentSourcesDigest:enemyV2SnapshotDigest(sources)} satisfies WorldBossSharedPreviewBindingV2);
@@ -242,7 +233,7 @@ export function worldBossCombatPortsV109(source:WorldBossRosterSourceV109):Pick<
     characters.map(roleOf).join(',')!==request.roster.roles.join(','))fail('frozen_roster_changed');
    const played=playWorldBossAttemptV109({bossId:request.bossId,phase:request.phase,characters,seed:request.seed,
     accountId:request.accountId,eventId:request.eventId,attempt:request.ordinal,camp:request.campLevels,
-    reservationId:'WB109_'+request.eventId+'_'+request.ordinal,rosterDigest:request.roster.digest});
+    reservationId:'WB109_'+request.eventId+'_'+request.ordinal});
    return {result:played.result,replay:played.replay};
   },
  };

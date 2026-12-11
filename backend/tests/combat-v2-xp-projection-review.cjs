@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const ts=require('typescript');
-const {projectClassXpReviewV2,projectProfessionXpReviewV2,previewCombinedClassSkillMigrationV2,projectCombinedClassXpReviewV2,combinedClassSkillTotalXpAtLevelV2,projectMigratedProfessionXpReviewV2,savedCombatChoiceLevelV2}=require('../dist/server/combat/v2/solo-reward-xp-projection-review.js');
+const {projectClassXpReviewV2,projectProfessionXpReviewV2,previewCombinedClassSkillMigrationV2,projectCombinedClassXpReviewV2,combinedClassSkillTotalXpAtLevelV2,projectMigratedProfessionXpReviewV2}=require('../dist/server/combat/v2/solo-reward-xp-projection-review.js');
 const root=path.resolve(__dirname,'../../apps/mobile/src');
 const cache=new Map();
 function sourceModule(rel){
@@ -32,11 +32,14 @@ for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
    let state={classId,trainingFocus:focus,classSkills:defs.map(d=>({skillId:d.id,xp,level:l})),gold:123};
    const snapshot=JSON.stringify(state);
    for(const amount of [1,3,7,100]){
-    const expected=legacy.awardClassSkillXp(state,amount).character;
+    // The current mobile implementation is deliberately balanced, while this
+    // private oracle remains historical and supports the original focus ratios.
+    const expected=legacy.awardClassSkillXp({...state,trainingFocus:'balanced'},amount).character;
+    assert.deepEqual(projectClassXpReviewV2({...state,trainingFocus:'balanced'},amount),expected);
     const actual=projectClassXpReviewV2(state,amount);
-    assert.deepEqual(actual,expected);
+    const shares=focus==='primary'?[.75,.25]:focus==='secondary'?[.25,.75]:[.5,.5];
     for(const [i,row] of actual.classSkills.entries()){
-     const old=state.classSkills[i],allocated=amount*.5+(state.classSkillRemainders?.[row.skillId]??0);
+     const old=state.classSkills[i],allocated=amount*shares[i]+(state.classSkillRemainders?.[row.skillId]??0);
      const whole=Math.floor(allocated+1e-9);
      assert.equal(row.xp,old.xp+whole);
      assert.equal(row.level,progression.classCombatSkillLevelFromXp(row.xp));
@@ -66,7 +69,7 @@ assert.throws(()=>projectProfessionXpReviewV2([{skillId:'mining',xp:progression.
 assert.throws(()=>projectProfessionXpReviewV2([{skillId:'mining',xp:0,level:2}],'mining',1),/skill_state_unverified/);
 assert.throws(()=>projectProfessionXpReviewV2([],'mining',1),/profession_target_unverified/);
 assert.throws(()=>projectProfessionXpReviewV2([],'faith',1),/profession_not_approved/);
-console.log('PASS: '+cases+' balanced mobile parity and legacy focus conservation cases; invalid targets, drift and cap rejection. Pure projection only.');
+console.log('PASS: '+cases+' balanced mobile parity and historical focus conservation cases; invalid targets, drift and cap rejection. Pure projection only.');
 const mobileCurve=sourceModule('core/combat-xp-curve-v2');
 const serverCurve=require('../dist/server/progression/v2/combat-xp-curve.js');
 assert.equal(mobileCurve.COMBAT_LEVEL_CAP_V2,serverCurve.COMBAT_LEVEL_CAP_V2);
@@ -202,28 +205,3 @@ for(let l=1;l<=100;l++){
  fullUiCases++;
 }
 console.log('PASS: '+fullUiCases+' complete progression UI threshold cases; separate combat, overall, mastery and profession levels.');
-
-// Actual released Combat skill, distinct from the older 100-level mastery
-// preview. Compare both sides of every floor and multiple bank splits.
-const curve=sourceModule('core/combat-xp-curve-v2');
-let combatChoiceCases=0;
-for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
- for(let l=1;l<=curve.COMBAT_LEVEL_CAP_V2;l++){
-  const floor=curve.combatTotalXpForLevelV2(l);
-  for(const xp of new Set([Math.max(0,floor-1),floor,floor+1])){
-   for(const a of [0,Math.floor(xp/2),xp]){
-    const b=xp-a;
-    if(a>cap||b>cap)continue;
-    const raw={classId,classSkills:defs.map((d,i)=>({skillId:d.id,xp:i?b:a,level:progression.classCombatSkillLevelFromXp(i?b:a)}))};
-    const mobile=legacy.combinedClassCombatSkillProgress(raw);
-    assert.equal(mobile.xp,xp);
-    assert.equal(mobile.level,curve.combatLevelFromXpV2(xp));
-    assert.equal(savedCombatChoiceLevelV2(raw),mobile.level);
-    combatChoiceCases++;
-   }
-  }
- }
-}
-assert.throws(()=>savedCombatChoiceLevelV2({classId:'BASTION',classSkills:[{skillId:'guardcraft',xp:0},{skillId:'guardcraft',xp:0}]}),/choice_xp_unverified/);
-assert.throws(()=>savedCombatChoiceLevelV2({classId:'BASTION',classSkills:[{skillId:'guardcraft',xp:-1},{skillId:'warding',xp:0}]}),/choice_xp_unverified/);
-console.log('PASS: '+combatChoiceCases+' actual 2.0 Combat XP gate cases across nine classes and all 60 level thresholds.');

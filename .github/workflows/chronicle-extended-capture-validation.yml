@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'docs/roadmap/remembrance/remembrance-2026-extended-*.sql'
+      - 'docs/roadmap/remembrance/remembrance-2026-extended-concurrency-ci.sh'
       - 'docs/roadmap/remembrance/chronicle-2026-storage-candidate.sql'
       - 'backend/supabase/migrations/20261210120500_realm_activity_daily_v1.sql'
       - '.github/workflows/chronicle-extended-capture-validation.yml'
@@ -35,6 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
       - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/remembrance-2026-extended-disposable-ci.sql
+      - run: bash docs/roadmap/remembrance/remembrance-2026-extended-concurrency-ci.sh
       - uses: supabase/setup-cli@v1
         with:
           version: 3.3.0

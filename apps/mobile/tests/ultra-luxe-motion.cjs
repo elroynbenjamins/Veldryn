@@ -316,3 +316,30 @@ assert(lightComponent.includes('pointerEvents="none"')&&!lightComponent.includes
 for(const file of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('components/profile/'+file+'.tsx').includes('<LuxeSignatureLighting'));
 for(const file of ['CelestialSovereignPreview','AbyssalMajestyPreview'])assert(!read('components/profile/'+file+'.tsx').includes('<LuxeSignatureLighting'));
 console.log('PASS: '+lightingChecks+' interpolated local-light frames, 16 rising ember tracks, four retained showcases only');
+
+const paradoxLayoutMod={exports:{}};
+new Function('exports','module',ts.transpileModule(read('core/paradox-showcase-layout.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(paradoxLayoutMod.exports,paradoxLayoutMod);
+const paradoxRailMod={exports:{}};
+new Function('exports','module','require',ts.transpileModule(read('core/paradox-border-motion.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(paradoxRailMod.exports,paradoxRailMod,id=>id==='./profile-frame-layout'?layoutMod.exports:id==='./paradox-showcase-layout'?paradoxLayoutMod.exports:require(id));
+let denseRailChecks=0;
+for(const [theme,build] of [['draconic',draconicBorderTracks],['paradox',paradoxRailMod.exports.paradoxBorderTracks]]){
+ for(const [w,h] of [[44,32],[64,64],[104,72],[160,90],[240,150],[320,193],[340,205],[480,289],[360,120],[180,240],[480,205]])for(const showcase of [false,true]){
+  const k=Math.min(showcase?1.42:1,w/340,h/205),q=Math.min(1,w/300,h/205);
+  const side=showcase?28*k:18*q,rail=showcase?(theme==='paradox'?34:32)*k:24*q;
+  const base=build(w,h,showcase,true),dense=doubleProfileRailTracks(base,w,h);
+  assert.equal(dense.length,showcase?16:12);
+  for(const t of dense)for(let i=1;i<t.x.length;i++)for(let j=0;j<=4;j++){
+   const p=j/4,x=t.x[i-1]+p*(t.x[i]-t.x[i-1]),y=t.y[i-1]+p*(t.y[i]-t.y[i-1]),r=t.size/2;
+   assert(x-r>=-1e-6&&x+r<=w+1e-6&&y-r>=-1e-6&&y+r<=h+1e-6,'expanded rail stays inside card');
+   assert(x+r<=side+1e-6||x-r>=w-side-1e-6||y+r<=rail+1e-6||y-r>=h-rail-1e-6,theme+' expanded rail stays outside identity');
+   denseRailChecks++;
+  }
+ }
+}
+const {constantProfileChannel}=density.exports;
+assert.equal(constantProfileChannel([0,0,0]),0);
+assert.equal(constantProfileChannel(['0deg','0deg']),'0deg');
+assert.equal(constantProfileChannel([0,1,0]),undefined);
+assert.equal(constantProfileChannel([]),undefined);
+assert(lightComponent.includes('constantProfileChannel(outputRange)??clock.interpolate'));
+console.log('PASS: '+denseRailChecks+' expanded Draconic/Paradox rail intervals and constant-channel optimization');

@@ -597,7 +597,6 @@ export const socialEarlyRows={
   "Purchased": ["Куплено","Satın alındı"],
   "Buy": ["Купить","Satın al"],
   "DUNGEON COMBAT": ["БОЙ В ПОДЗЕМЕЛЬЕ","ZİNDAN SAVAŞI"],
-  "Next room available in {seconds}s": ["Следующая комната доступна через {seconds} с","Sonraki oda {seconds} sn içinde açılacak"],
   "View battle": ["Посмотреть бой","Savaşı izle"],
   "Vote for the next path": ["Голосовать за следующий путь","Sonraki rotaya oy ver"],
   "Choose the next room": ["Выбрать следующую комнату","Sonraki odayı seç"],

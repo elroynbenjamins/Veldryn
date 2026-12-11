@@ -7,6 +7,13 @@ import {socialEarlyText} from './social-early-coverage';
 
 // Columns are German, Spanish, Dutch, Italian and French; keys are the English catalog.
 export const socialTranslationRows = {
+  "Show crafting announcements": ["Handwerksmeldungen anzeigen","Mostrar anuncios de fabricación","Craftingmeldingen tonen","Mostra annunci di creazione","Afficher les annonces de fabrication"],
+  "Hide crafting announcements": ["Handwerksmeldungen ausblenden","Ocultar anuncios de fabricación","Craftingmeldingen verbergen","Nascondi annunci di creazione","Masquer les annonces de fabrication"],
+  "System · Crafting": ["System · Handwerk","Sistema · Fabricación","Systeem · Crafting","Sistema · Creazione","Système · Fabrication"],
+  "Inspect crafted equipment": ["Hergestellte Ausrüstung ansehen","Inspeccionar equipo fabricado","Gemaakte uitrusting bekijken","Ispeziona equipaggiamento creato","Inspecter l’équipement fabriqué"],
+  "{name} crafted": ["{name} fertigte","{name} fabricó","{name} maakte","{name} ha creato","{name} a fabriqué"],
+  "Crafted by {name}": ["Hergestellt von {name}","Fabricado por {name}","Gemaakt door {name}","Creato da {name}","Fabriqué par {name}"],
+  "Detailed rolls unavailable for this announcement.": ["Detaillierte Werte sind für diese Meldung nicht verfügbar.","Los atributos detallados no están disponibles para este anuncio.","Gedetailleerde stats zijn niet beschikbaar voor deze melding.","Attributi dettagliati non disponibili per questo annuncio.","Les attributs détaillés ne sont pas disponibles pour cette annonce."],
   "Next room available in {seconds}s":["Nächster Raum in {seconds} s verfügbar","Siguiente sala disponible en {seconds}s","Volgende kamer beschikbaar over {seconds}s","Prossima stanza disponibile tra {seconds}s","Prochaine salle disponible dans {seconds}s"],
   "Minimize battle": ["Kampf minimieren","Minimizar combate","Gevecht minimaliseren","Riduci battaglia","Réduire le combat"],
   "Materials": ["Materialien","Materiales","Materialen","Materiali","Matériaux"],

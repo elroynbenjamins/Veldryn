@@ -98,3 +98,41 @@ for(const p of candidates){
 }
 assert.throws(()=>startEquipmentCraft(hero,'CRAFT_EQ2_OFFHAND_T1_IRONWARDEN',1000),/legacy offhand is no longer craftable/);
 console.log('PASS: shared offhand catalogue, mint receipt preservation, affix ranges, class restrictions and mixed-investment budget');
+
+/** Exercise the actual command path used by the online Gameplay Edge, not just
+ * catalogue lookup or direct instance minting. Every tier/archetype must
+ * reserve resources, settle exactly one copy, and equip it on a legal class. */
+import {executeGameCommand} from '../src/core/game-commands';
+import {equipmentCraftAvailability,equipmentCraftingQueue} from '../src/core/equipment-crafting-queue';
+import {craftedGearInstances} from '../src/core/crafted-gear-instances';
+import {totalXpAtLevel} from '../src/core/progression';
+for(const p of candidates){
+ const recipe=recipeDef(p.recipe[0])!;
+ const initial=createCharacter(newGame(0),p.classes[0],'Offhand Tester','male');
+ const funded={...initial,
+  character:{...initial.character!,level:60,gold:recipe.gold},
+  skills:initial.skills.map(s=>s.skillId===recipe.skillId?{...s,level:99,xp:totalXpAtLevel(99)}:s),
+  inventory:{...initial.inventory,capacity:200,stacks:recipe.inputs.map(i=>({...i}))},
+  bank:{...initial.bank,stacks:[]},
+ };
+ assert.equal(equipmentCraftAvailability(funded,recipe.id,1000).ready,true,p.id);
+ const started=executeGameCommand(funded,{type:'craft',args:{id:recipe.id}},1000).state;
+ const jobs=equipmentCraftingQueue(started);
+ assert.equal(jobs.length,1,p.id);
+ const job=jobs[0];
+ assert.equal(job.recipeId,recipe.id,p.id);
+ assert.equal(job.reservedGold,recipe.gold,p.id);
+ assert.deepEqual(job.reservedInputs,recipe.inputs,p.id);
+ assert.equal(started.character!.gold,0,p.id);
+ for(const input of recipe.inputs)assert.equal(started.inventory.stacks.filter(s=>s.itemId===input.itemId).reduce((n,s)=>n+s.quantity,0),0,p.id);
+ const settled=executeGameCommand(started,{type:'craft_claim_all'},job.completesAtMs,{randomRoll:.3}).state;
+ const copies=craftedGearInstances(settled).filter(i=>i.itemId===p.id);
+ assert.equal(copies.length,1,p.id);
+ assert.equal(copies[0].equipmentBonuses?.[0]?.stat,p.preferredStat,p.id);
+ const replay=executeGameCommand(settled,{type:'craft_claim_all'},job.completesAtMs,{randomRoll:.3}).state;
+ assert.equal(craftedGearInstances(replay).filter(i=>i.itemId===p.id).length,1,p.id);
+ const equipped=executeGameCommand(replay,{type:'gear_equip',args:{instanceId:copies[0].id}},job.completesAtMs).state;
+ assert.equal(equipped.character!.equipment.offhand,p.id,p.id);
+ assert.equal(equipped.character!.equipmentInstanceIds?.offhand,copies[0].id,p.id);
+}
+console.log('PASS: all 35 shared offhand recipes through craft, claim, replay and exact-copy equip commands');

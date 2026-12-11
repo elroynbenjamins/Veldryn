@@ -17,7 +17,8 @@ import type {compileRealFrozenForgeActorV2} from '../equipment-frozen-forge-brid
 import type {reviewFrozenForgeSocketsV2} from '../frozen-forge-socket-review';
 import {gentleStatGemActorReviewV2} from './gentle-stat-gem-combat-review';
 import {reviewPotentAuthoredActorV2} from './potent-authored-output-combat-review';
-import {issuePrivateDamageGemAuthorityV2,authorizePrivateDamageGemReviewV2} from '../effect-gem-private-damage-authority';
+import {issueNativeEffectGemAuthorityV2,issuePrivateDamageGemAuthorityV2,authorizePrivateDamageGemReviewV2} from '../effect-gem-private-damage-authority';
+import {NATIVE_EFFECT_GEM_POLICY_V2,nativeEffectGemChannelsV2,type NativeEffectGemCopyV2} from '../native-effect-gem-channels';
 import {secondaryOffenseActorReviewV2,type SecondaryOffenseArm} from './secondary-offense-review';
 type Projection=ReturnType<typeof reviewFrozenForgeSocketsV2>;
 type Member={classId:ClassIdV2;accountId:string;characterId:string;revision:number;
@@ -48,7 +49,7 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
  const kit={...proposed,source:'server-persisted-v2' as const,revision:3};
  const verified=verifyPersistedPartyEnemyKitsV2([profile.enemy],kit);
  const kitDigest=enemyV2SnapshotDigest(kit);
- const run=(projections:readonly Projection[],players:CombatantDefinition[])=>{
+ const run=(projections:readonly Projection[],players:CombatantDefinition[],native?:{index:number;copies:readonly NativeEffectGemCopyV2[]})=>{
   const input:CombatInput={seed,players,enemies:[...verified.enemies],maxDurationMs:60000,tickMs:100,...(profile.mitigationConstant===undefined?{}:{mitigationConstant:profile.mitigationConstant})};
   const roster:ReadyRosterMember[]=members.map((m,i)=>({accountId:m.accountId,characterId:m.characterId,
    ticketId:'QA_TICKET_'+i,role:CLASS_ROLES_V2[m.classId],originalEnqueuedAtMs:1,
@@ -78,7 +79,15 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
   assert.ok(effects.length<=1);
   const projection=effects[0];
   const projectionDigest=projection?enemyV2SnapshotDigest(projection):null;
-  const privateDamageGem=projection?issuePrivateDamageGemAuthorityV2(input,projection,
+  const nativeProjection=native?{policy:NATIVE_EFFECT_GEM_POLICY_V2,accountId:members[native.index].accountId,actorId:players[native.index].id,revision:members[native.index].revision,
+   equipmentDigest:projections[native.index].digest,wornIds:projections[native.index].equippedInstanceIds,copies:native.copies,releaseEnabled:false as const}:undefined;
+  const nativeDigest=nativeProjection?enemyV2SnapshotDigest(nativeProjection):null;
+  if(nativeProjection){
+   assert.equal(effects.length,0);
+   assert.throws(()=>issueNativeEffectGemAuthorityV2(input,nativeProjection,()=>false),/native_not_verified/);
+  }
+  const privateDamageGem=nativeProjection?issueNativeEffectGemAuthorityV2(input,nativeProjection,
+   (p,d)=>d===inputDigest&&enemyV2SnapshotDigest(p)===nativeDigest):projection?issuePrivateDamageGemAuthorityV2(input,projection,
    (p,d)=>d===inputDigest&&enemyV2SnapshotDigest(p)===projectionDigest):undefined;
   const result=simulateCombatWithServerAuthoritiesV2(input,{enemy,equipmentTrait,aiPolicy:'tactical',rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,
    ...(privateDamageGem?{privateDamageGem}:{})});
@@ -385,5 +394,19 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
    beforeReason:before.reason,afterReason:after.reason,scaling:candidates.map(x=>({ratio:x.ratio,additional:x.additional,skills:x.abilityIds.length})),
    releaseEnabled:false as const};
  };
- return Object.assign(compareGem,{compareSecondaryOffense});
+ const compareNativeEffect=(index:number,familyId:string,rank:1|2|3)=>{
+  const worn=empty[index].equippedInstanceIds;
+  assert.ok(worn.length>=rank);
+  const copies=worn.slice(0,rank).map(instanceId=>({instanceId,gemId:'gem:'+familyId+':g5',rollPercent:120}));
+  const channels=nativeEffectGemChannelsV2(copies,worn).groups;
+  const native={index,copies};
+  const after=run(empty,baseline,native);
+  assert.deepEqual(run(empty,baseline,native),after,'Native gem encounter must replay exactly');
+  assert.equal(JSON.stringify(members),snapshots);
+  const traces=after.events.filter(e=>/^private_qa_(damage|stack|haste)_gem:/.test(e.detail??''));
+  assert.ok(traces.every(e=>e.actorId===baseline[index].id&&channels.some(c=>c.familyId===e.detail!.split(':')[1])));
+  assert.ok(Object.values(measure(after,index)).every(Number.isFinite));
+  return {familyId,rank,traces:traces.length,releaseEnabled:false as const};
+ };
+ return Object.assign(compareGem,{compareSecondaryOffense,compareNativeEffect});
 }

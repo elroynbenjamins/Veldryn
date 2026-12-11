@@ -7,6 +7,19 @@ create table private.chronicle_online_checkpoint_v1(
 create table private.chronicle_online_capture_errors_v1(
  day date not null,reason text not null,failures bigint not null default 1,primary key(day,reason)
 );
+-- Exception-only queue. Retain compact extracted values, never the full save/response.
+create table private.chronicle_online_pending_v1(
+ account_id uuid not null references auth.users(id) on delete cascade,
+ receipt_id text not null, settled_at timestamptz not null, revision bigint,
+ metrics jsonb, reason text not null, detected_at timestamptz not null default clock_timestamp(),
+ resolved_at timestamptz, resolution text,
+ primary key(account_id,receipt_id,settled_at),
+ check(metrics is null or jsonb_typeof(metrics)='object'),
+ check((resolved_at is null and resolution is null) or (resolved_at is not null and length(resolution)>0))
+);
+create index chronicle_online_pending_unresolved_v1 on private.chronicle_online_pending_v1(settled_at) where resolved_at is null;
+alter table private.chronicle_online_pending_v1 enable row level security;
+revoke all on private.chronicle_online_pending_v1 from public,anon,authenticated,service_role;
 alter table private.chronicle_online_checkpoint_v1 enable row level security;
 alter table private.chronicle_online_capture_errors_v1 enable row level security;
 revoke all on private.chronicle_online_checkpoint_v1,private.chronicle_online_capture_errors_v1 from public,anon,authenticated,service_role;
@@ -32,6 +45,10 @@ declare rev bigint; actual bigint; previous bigint; data jsonb; outcome text; v_
 begin
  if new.action<>'online_game_v1' or new.created_at<timestamptz '2027-01-01 00:00+00'
  or not private.remembrance_eligible_receipt_account_2026(new.account_id) then return new;end if;
+ -- Keep the shared control lock across the inner exception handler, so
+ -- compaction cannot seal a period while a failed capture is being queued.
+ perform 1 from private.chronicle_stats_rollup_meta_v1 where singleton for share;
+ begin
  data:=private.chronicle_online_metrics_v1(new.response,new.created_at);
  if data='{}'::jsonb then return new;end if;
  if jsonb_typeof(new.response#>'{result,version}') is distinct from 'number'
@@ -50,12 +67,31 @@ begin
 exception when others then
  v_reason:=case when sqlerrm in ('invalid_revision','revision_mismatch','revision_replay_or_reset','unaccepted_rollup_receipt') then sqlerrm else sqlstate end;
  begin
+  insert into private.chronicle_online_pending_v1(account_id,receipt_id,settled_at,revision,metrics,reason)
+  values(new.account_id,new.idempotency_key,new.created_at,rev,data,v_reason)
+  on conflict(account_id,receipt_id,settled_at) do nothing;
   insert into private.chronicle_online_capture_errors_v1 as e(day,reason,failures)
   values((clock_timestamp() at time zone 'UTC')::date,v_reason,1)
   on conflict(day,reason) do update set failures=e.failures+1;
  exception when others then raise warning 'Chronicle diagnostics failed: %',sqlstate;end;
  return new;
+ end;
 end$$;
+
+-- An unresolved exception must stop archive movement before the source receipt
+-- identity can be pruned. Acquire the same exclusive barrier as the compactor.
+-- Owners reconcile each case using authoritative source proof; no bulk dismissal.
+create function private.chronicle_online_compact_checked_v1(p_as_of date default (clock_timestamp() at time zone 'UTC')::date)
+returns table(raw_moved bigint,daily_moved bigint,raw_before date,daily_before date)
+language plpgsql security definer set search_path='' as $$
+begin
+ perform 1 from private.chronicle_stats_rollup_meta_v1 where singleton for update;
+ if exists(select 1 from private.chronicle_online_pending_v1 where resolved_at is null) then
+  raise exception 'chronicle_reconciliation_required';
+ end if;
+ return query select * from private.chronicle_stats_compact_v1(p_as_of);
+end$$;
+revoke all on function private.chronicle_online_compact_checked_v1(date) from public,anon,authenticated,service_role;
 revoke all on function private.chronicle_online_metrics_v1(jsonb,timestamptz),private.chronicle_online_capture_v1() from public,anon,authenticated,service_role;
 -- Activation intentionally omitted: validate all writers, revision resets, reconciliation,
 -- current resource catalogue and compaction lock latency before attaching.

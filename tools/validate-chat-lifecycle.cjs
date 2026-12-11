@@ -40,6 +40,7 @@ function makeHarness(initialState = 'active') {
   const mocks = new Map([
     // Audio playback has its own tests; this offline UI harness must not load native audio or binary MP3 assets.
     [path.join(app, 'src/storage/audio'), {playSound: () => {}, useMusicOverride: () => {}, useRarityRevealSound: () => {}, useAudioPreferences: () => [{music:2,effects:2,musicContexts:{}}, () => {}], toggleAudioMute: () => 0, playMusicPreview: () => {}, stopMusicPreview: () => {}}],
+    ['@react-native-async-storage/async-storage', {getItem:async()=>null,setItem:async()=>{}}],
     ['react', React],
     ['react-native', {AppState}],
     [path.join(app, 'src/online/AuthSessionProvider'), {useAuthSession: () => auth}],
@@ -432,7 +433,7 @@ function uiMocks(h) {
 
 function chatViewMocks(h) {
   // The live Forge channel has separate lifecycle coverage; isolate ordinary chat here.
-  h.mocks.set(path.join(app,'src/online/useLiveForgeChat'),{useLiveForgeChat:()=>({rows:[],hidden:false,toggle(){}}),updateLiveForgeBlock:()=>{}});
+  h.mocks.set(path.join(app,'src/online/useLiveForgeChat'),{useLiveForgeChat:()=>({rows:[],hidden:false,ready:true,toggle(){}}),updateLiveForgeBlock:()=>{}});
   for (const name of ['Panel','ChatPlayerSheet','UiIcon','ChatMessageRow','ChatLog','ChatMentionSuggestions','GuildTaggedPlayerName']) {
     h.mocks.set(path.join(app,'src/components',name),{[name]:name});
   }

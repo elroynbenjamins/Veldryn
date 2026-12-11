@@ -1,3 +1,5 @@
+import type {GameState} from './types';
+import {accountExplorationProgress} from './account-exploration-progress';
 /** Minimal read-only projection: navigation guidance never grants progress or completes quests. */
 export interface FirstSessionTutorialHost{
  character:{level:number;gold?:number;classId?:string;equipment?:Readonly<Record<string,unknown>>;starterFoodTutorial?:boolean;equippedFoodId?:string;foodQueueIds?:readonly string[]}|null;
@@ -7,6 +9,7 @@ export interface FirstSessionTutorialHost{
  quests:readonly {questId:string;status:'locked'|'active'|'complete'|'claimed';progress:number}[];
  activity?:{kind:string;targetId:string}|null;
  currentRegionId?:string;
+ account?:GameState['account'];
 }
 export const TUTORIAL_PREPARATION_SKILLS=['woodcutting','fishing','cooking'] as const;
 export type TutorialPreparationSkill=typeof TUTORIAL_PREPARATION_SKILLS[number];
@@ -27,7 +30,9 @@ export interface FirstSessionTutorialStep{
  /** Optional in-screen beacon id activated while this step is visible. */
  highlightBeacon?:string;
 }
+const STARTER_SCOUT_STEP:FirstSessionTutorialStep={id:'scouting2_open',questId:'QST_003',eyebrow:'EXPLORATION',title:'Your first exploration',body:'Recruit your first companion, then send them to Greenfields and collect their report. Discoveries reveal new encounters while your character continues other activities.',hint:'Open Skills → Exploration → Explore. Collect finished reports in Assignments.',actionLabel:'Open Exploration',destination:'Skills',highlightPrimary:'Skills',highlightBeacon:'scouting-overview'};
 const STEPS:readonly FirstSessionTutorialStep[]=[
+ STARTER_SCOUT_STEP,
  {id:'first_hunt',questId:'QST_001',eyebrow:'FIRST HUNT',title:'Make the road safer',body:'Start with 5 Moss Rats. Your character handles the fight once you start the hunt. Set up your food rotation along the way — it keeps you healed automatically.',hint:'Open Combat and tap the Moss Rat card in Greenfields. Tapping an enemy card starts the hunt. The food setup opens automatically before your first fight.',actionLabel:'Show Combat',destination:'Combat'},
  {id:'first_hunt_collect',questId:'QST_001',eyebrow:'YOUR HUNT IS RUNNING',title:'Collect your progress',body:'Hunt rewards update your XP, items and quest progress when collected.',hint:'Use Collect on the activity screen when rewards are available. Keep hunting until all 5 rats are counted.',actionLabel:'Show activity',destination:'Home'},
  {id:'first_skill',questId:'QST_002',eyebrow:'ONE GATHERING SKILL',title:'Learn from the land',body:'Complete 3 gathering actions in any gathering skill.',hint:'Open Skills and tap a resource marked TAP TO GATHER. Tapping the card starts it. Collect its rewards to gain skill XP.',actionLabel:'Show Skills',destination:'Skills',highlightPrimary:'Skills'},
@@ -56,6 +61,7 @@ export function firstSessionTutorialStep(state:FirstSessionTutorialHost,complete
  if(!questId)return undefined; // No extra Account tour on top of the QST_005 feature unlocks.
  const quest=state.quests.find(row=>row.questId===questId);
  let id:FirstSessionTutorialId;
+ if(questId==='QST_003'&&quest?.status==='active'&&state.account&&accountExplorationProgress({account:state.account}))return completed.includes('scouting2_open')?undefined:STARTER_SCOUT_STEP;
  // Between the gathering objective and the Ironwood trail the story quest is level-locked.
  // Guide the first crafted armor piece first, then the remaining levels.
  if(quest?.status==='locked'&&questId==='QST_003'){
@@ -107,5 +113,5 @@ export function firstSessionTutorialForScoutingCutover(state:FirstSessionTutoria
  const prior=replay?replayFirstSessionTutorialStep(state,completed):firstSessionTutorialStep(state,completed);
  if(!enabled||!state.character||!['QST_001','QST_002'].every(id=>state.quests.some(q=>q.questId===id&&q.status==='claimed'))||!state.quests.some(q=>q.questId==='QST_003'&&q.status==='active'))return prior;
  if(!replay&&completed.includes('scouting2_open'))return undefined;
- return {id:'scouting2_open',questId:'QST_003',eyebrow:'EXPLORATION',title:'Your first exploration',body:'Recruit your first companion, send them to Greenfields, then collect their report. Discoveries reveal new encounters while your character continues other activities.',hint:'Open Exploration to see your next step. Scouting has its own timer; your character can continue other activities.',actionLabel:'Open Exploration',destination:'Skills',highlightPrimary:'Skills'};
+ return STARTER_SCOUT_STEP;
 }

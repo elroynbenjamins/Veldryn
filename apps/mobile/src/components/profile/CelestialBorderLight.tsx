@@ -1,4 +1,3 @@
-import {doubleProfileRailTracks} from '../../core/profile-effect-density';
 import {memo,useMemo} from 'react';
 import {Animated,StyleSheet,View,type ImageSourcePropType} from 'react-native';
 import {CELESTIAL_BORDER_PHASE,celestialBorderTracks} from '../../core/celestial-border-motion';
@@ -6,7 +5,7 @@ const GLOW=require('../../../assets/ascendant/shared/soft_glow.webp') as ImageSo
 /** Borrow the parent's clock. Decorative only; never owns a timer, touch target,
  * or a full-frame animated image. Geometry updates only when the card resizes. */
 export const CelestialBorderLight=memo(function CelestialBorderLight({clock,width,height,star,showcase=false}:{clock:Animated.Value;width:number;height:number;star:ImageSourcePropType;showcase?:boolean}){
- const tracks=useMemo(()=>doubleProfileRailTracks(celestialBorderTracks(width,height,showcase),width,height).map(t=>({
+ const tracks=useMemo(()=>celestialBorderTracks(width,height,showcase).map(t=>({
   ...t,
   translateX:clock.interpolate({inputRange:CELESTIAL_BORDER_PHASE,outputRange:t.x,extrapolate:'clamp'}),
   translateY:clock.interpolate({inputRange:CELESTIAL_BORDER_PHASE,outputRange:t.y,extrapolate:'clamp'}),

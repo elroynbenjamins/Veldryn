@@ -75,6 +75,12 @@ const rows={
  trainingSeconds:["Training","Training","Entrenamiento","Training","Allenamento","Entraînement","Тренировка","Antrenman"],
  explorationSeconds:["Legacy exploration","Frühere Erkundung","Exploración anterior","Eerdere verkenning","Esplorazione precedente","Exploration antérieure","Прежнее исследование","Eski keşif"],
  favouriteProfession:["Most time spent in a profession","Meiste Zeit in einem Beruf","Profesión con más tiempo","Meeste tijd in een beroep","Professione con più tempo","Métier le plus pratiqué","Больше всего времени в профессии","En çok zaman geçirilen meslek"],
+ highestSkillLevel:["Highest skill level","Höchste Fertigkeitsstufe","Nivel de habilidad máximo","Hoogste vaardigheidsniveau","Livello abilità massimo","Niveau de compétence maximal","Наивысший уровень навыка","En yüksek beceri seviyesi"],
+ totalSkillLevels:["Total skill levels","Fertigkeitsstufen gesamt","Niveles de habilidad totales","Totale vaardigheidsniveaus","Livelli abilità totali","Total des niveaux de compétence","Сумма уровней навыков","Toplam beceri seviyeleri"],
+ explorationRoutesCompleted:["Routes completed","Abgeschlossene Routen","Rutas completadas","Voltooide routes","Percorsi completati","Itinéraires terminés","Завершённые маршруты","Tamamlanan rotalar"],
+ explorationSurveysCompleted:["Surveys completed","Abgeschlossene Erkundungen","Reconocimientos completados","Voltooide verkenningen","Ricognizioni completate","Reconnaissances terminées","Завершённые разведки","Tamamlanan keşifler"],
+ companionMissionsCompleted:["Companion missions completed","Abgeschlossene Gefährtenmissionen","Misiones de compañeros completadas","Voltooide metgezellenmissies","Missioni dei compagni completate","Missions de compagnons terminées","Завершённые миссии спутников","Tamamlanan yoldaş görevleri"],
+ companionTrainingCompleted:["Training assignments completed","Abgeschlossene Trainingsaufträge","Entrenamientos completados","Voltooide trainingsopdrachten","Allenamenti completati","Entraînements terminés","Завершённые тренировки","Tamamlanan eğitimler"],
 } satisfies Record<string,Row>;
 export type RemembranceTextKey=keyof typeof rows;
 export function remembranceText(language:Language,key:RemembranceTextKey){

@@ -18,6 +18,10 @@ on:
         description: Deploy Edge Functions only (recommended while migration histories diverge)
         type: boolean
         default: true
+      deploy_coop:
+        description: Also deploy the coop Edge Function (leave off for gameplay-only hotfixes)
+        type: boolean
+        default: false
 
 concurrency:
   group: supabase-deploy-${{ github.event.inputs.environment }}
@@ -85,5 +89,6 @@ jobs:
         working-directory: backend/supabase
 
       - name: Deploy coop function
+        if: ${{ github.event.inputs.deploy_coop == 'true' }}
         run: supabase functions deploy coop --project-ref "$PROJECT_REF" --yes
         working-directory: backend/supabase

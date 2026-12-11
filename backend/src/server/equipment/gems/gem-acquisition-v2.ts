@@ -1,5 +1,5 @@
 import type {Drop} from '../../items/loot';
-import {GEM_SOURCE_POOLS_V1,gemPoolForSourceV1,type GemSourcePoolV1,type GemSourceSettlementV1} from './gem-acquisition-v1';
+import {GEM_SOURCE_POOLS_V1,gemPoolForSourceV1,settleGemSourceV1,gemRecipeKnowledgeIdV1,GEM_RECIPE_DUPLICATE_CONVERSION_DUST_V1,type GemAcquisitionProgressV1,type GemSourcePoolV1,type GemSourceSettlementV1} from './gem-acquisition-v1';
 import {findStatGemV2,findEffectGemV2,rawGemItemIdV2,V1_TO_V2_GEM_CONVERSION} from './gem-catalog-v2';
 
 /**
@@ -53,4 +53,31 @@ export function projectNewGemRewardV2(settlement:GemSourceSettlementV1){
  if(gem.grade!==source.grade||!source.families.includes(gem.familyId)||gem.itemId!==`raw_gem:${gem.familyId}:g${gem.grade}`)throw new Error('invalid_gem_source_reward');
  const familyId=mappedFamily(gem.familyId);
  return {familyId,grade:gem.grade,itemId:rawGemItemIdV2(familyId,gem.grade),pityTriggered:gem.pityTriggered};
+}
+
+export const nativeGemRecipeKnowledgeIdV2=(familyId:string)=>'recipe_gem_v2_'+familyId;
+/** Reuse the exact V1 roll stream, preserving source pity, the original
+ * weighted selection, catalyst roll and recipe chance. Only a fresh roll
+ * is projected: existing persisted results are returned unchanged by their
+ * owner before this function is called. No state or database writes here. */
+export function settleNewGemSourcePreviewV2(sourceId:string,seed:string,progress:GemAcquisitionProgressV1){
+ const rolled=settleGemSourceV1(sourceId,seed,{...progress,unlockedRecipeIds:[]});
+ const gem=projectNewGemRewardV2(rolled);
+ let recipeUnlockedId:string|undefined,duplicateRecipeDust=0;
+ if(rolled.recipeUnlockedId){
+  const old=Object.keys(V1_TO_V2_GEM_CONVERSION).find(id=>id.startsWith('effect_')&&gemRecipeKnowledgeIdV1(id)===rolled.recipeUnlockedId);
+  if(!old)throw Error('unmapped_gem_recipe');
+  const successor=mappedFamily(old),id=nativeGemRecipeKnowledgeIdV2(successor);
+  const known=progress.unlockedRecipeIds.includes(id)||Object.entries(V1_TO_V2_GEM_CONVERSION).some(([legacy,next])=>next===successor&&progress.unlockedRecipeIds.includes(gemRecipeKnowledgeIdV1(legacy)));
+  if(known)duplicateRecipeDust=GEM_RECIPE_DUPLICATE_CONVERSION_DUST_V1;else recipeUnlockedId=id;
+ }
+ return {...rolled,gem,recipeUnlockedId,duplicateRecipeDust,releaseEnabled:false as const};
+}
+/** An ordered list of old selection tickets (already deterministically
+ * shuffled by server RNG) maps to three DISTINCT successor choices.
+ * Do not change already stored choices; this is for a newly earned cache. */
+export function nativeResonanceCacheChoicesV2(orderedLegacyFamilies:readonly string[]){
+ const pool=gemPoolForSourceV1('LIVE_COOP_RESONANCE_CACHE')!;
+ if(orderedLegacyFamilies.length!==pool.families.length||new Set(orderedLegacyFamilies).size!==pool.families.length||orderedLegacyFamilies.some(f=>!pool.families.includes(f)))throw Error('invalid_cache_selection_tickets');
+ return [...new Set(orderedLegacyFamilies.map(mappedFamily))].slice(0,3);
 }

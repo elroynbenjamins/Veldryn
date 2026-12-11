@@ -3,7 +3,7 @@ import {memo,type ReactNode} from 'react';
 import {Animated,StyleSheet,View,type ImageSourcePropType} from 'react-native';
 import {CelestialBorderLight} from './CelestialBorderLight';
 import {DraconicBorderLight} from './DraconicBorderLight';
-import {FX_POINTS,LOOP_PHASE,SIGNATURE_PHASE,SIGNATURE_CURVE_PHASE,SIGNATURE_CURVE_ENERGY,shiftClosed,AWAKENING_CURVES,draconicHeatTrack} from '../../core/ultra-luxe-motion';
+import {FX_POINTS,LOOP_PHASE,SIGNATURE_PHASE,SIGNATURE_CURVE_PHASE,SIGNATURE_CURVE_ENERGY,shiftClosed,AWAKENING_CURVES,draconicHeatTrack,draconicEmberTrack} from '../../core/ultra-luxe-motion';
 const GLOW=require('../../../assets/ascendant/shared/soft_glow.webp') as ImageSourcePropType;
 const HAZE=require('../../../assets/ascendant/shared/drifting_haze.webp') as ImageSourcePropType;
 const light=(theme:'celestial'|'draconic')=>theme==='celestial'?'#ffdf9b':'#ff6928';
@@ -52,6 +52,11 @@ function UltraLuxeEnvironmentLayer({clock,scale:k,theme,particle}:Common){
   <Animated.Image source={HAZE} resizeMode="stretch" style={[pos(k,237,46,77,112),{tintColor:light(theme),opacity:Animated.multiply(energy,.65),transform:[{scale:swell}]}]}/>
   {(theme==='draconic'?doubleProfilePoints(FX_POINTS.draconic):FX_POINTS.celestial).map(([x,y],i)=>{
    const size=(i%3===0?9:6)*(i>=FX_POINTS[theme].length?.78:1);
+   if(!celestial){
+    const track=draconicEmberTrack(i,i>=FX_POINTS.draconic.length);
+    const sample=(key:'x'|'y'|'opacity'|'scale',factor=1)=>clock.interpolate({inputRange:track.phase,outputRange:track.samples.map(v=>v[key]*factor)});
+    return <Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,size,size),{opacity:sample('opacity'),transform:[{translateX:sample('x',k)},{translateY:sample('y',k)},{scale:sample('scale')}]}]}/>;
+   }
    const dy=clock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed(celestial?[0,-3,-5,-2,1,3,4,2,0]:[0,-8,-15,-22,-29,-22,-13,-6,0],i).map(v=>v*k)});
    const dx=clock.interpolate({inputRange:[0,.25,.5,.75,1],outputRange:[0,(i%2?4:-4)*k,(i%2?8:-8)*k,2*k,0]});
    return <Animated.Image key={i} source={particle} resizeMode="contain" style={[pos(k,x,y,size,size),{opacity:i>=FX_POINTS[theme].length?Animated.multiply(pulse(clock,i+3),.76):pulse(clock,i),transform:[{translateX:dx},{translateY:dy}]}]}/>;

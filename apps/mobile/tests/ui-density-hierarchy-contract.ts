@@ -505,3 +505,6 @@ ok(scenicMissions.includes('availableScoutingMissions(snapshot,routeId)')&&sceni
 
 ok(scenicScouting.includes('const columnCount=singleColumn?1:2')&&scenicScouting.includes('state.settings.textScale??1')&&scenicScouting.includes('zoneArt:{aspectRatio:16/9'),'Zone grid remains two columns on normal phones and reflows for accessibility');
 ok(scenicScouting.includes("completed=a.status==='completed'")&&scenicScouting.includes('remaining(a.endsAt)')&&scenicScouting.includes('completed?<View accessibilityRole="progressbar"'),'Report readiness follows confirmed server status rather than client countdown');
+
+ok(compactExploration.includes('snapshotFresh={!!confirmedSnapshot}')&&compactExploration.includes('confirmedSnapshot??displaySnapshot')&&scenicScouting.includes('if(!owns||!snapshotFresh)return null;'),'Exploration retains navigation on same-scope refresh without enabling actions on stale snapshots');
+ok(scenicScouting.includes('onSnapshot(result.snapshot)')&&scenicScouting.includes('deadlineChecked.current.add(a.assignmentId)')&&compactExploration.includes('onReportsRefresh={reload}'),'Mutation responses replace redundant scouting GETs and deadline refreshes are bounded');

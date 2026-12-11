@@ -41,6 +41,11 @@ jobs:
           node tools/verify-gameplay-edge.mjs
           node tools/tests/combat-v2-edge-isolation.test.mjs
           node tools/audit-v2-edge-candidate.mjs
+      - name: Verify focused gameplay and story combat regressions
+        run: |
+          node backend/dist/online/backend/online/tests/gameplay.js
+          node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
+          node tools/run-mobile-tests.mjs combat-power
       - name: Commit only generated files to this exact candidate branch
         shell: bash
         run: |
@@ -60,8 +65,3 @@ jobs:
           git fetch origin "$branch"
           test "$(git rev-parse HEAD^)" = "$(git rev-parse "origin/$branch")"
           git push origin "HEAD:$branch"
-      - name: Verify focused gameplay and story combat regressions
-        run: |
-          node backend/dist/online/backend/online/tests/gameplay.js
-          node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
-          node tools/run-mobile-tests.mjs combat-power

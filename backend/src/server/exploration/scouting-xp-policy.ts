@@ -17,3 +17,12 @@ export function scoutingRepeatXp(routeId:string,minutes:number,kind:ScoutXpActiv
  if(!Number.isSafeInteger(xp))throw Error('invalid_scout_xp_terms');
  return xp;
 }
+
+/** Only new Exploration companion missions use this progression budget.
+ * Apply after grade/specialty, before mastery/housing. Never rescale a frozen receipt.
+ */
+export const SCOUT_COMPANION_XP_PERCENT=70;
+export function scoutingCompanionXp(raw:number):number{
+ if(!Number.isSafeInteger(raw)||raw<0)throw Error('invalid_scout_companion_xp');
+ return Math.round(raw*(SCOUT_COMPANION_XP_PERCENT/100));
+}

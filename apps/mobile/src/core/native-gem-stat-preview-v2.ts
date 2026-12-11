@@ -12,3 +12,12 @@ export function validateNativeGemStatPreviewV2(source?:NativeGemStatPreviewV2):N
  }
  return source;
 }
+
+// Grandfather the existing value, cap only the marginal native contribution.
+// In particular an unrelated native socket cannot lower a legacy statistic.
+export function addCappedNativeGemGainV2(baseline:number,gain:number,cap:number){
+ if(gain===0)return baseline;
+ if(![baseline,gain,cap].every(Number.isFinite)||gain<0||cap<0)throw Error('invalid_native_gem_stat_gain');
+ if(baseline>=cap)return baseline;
+ return Math.min(cap,baseline+gain);
+}

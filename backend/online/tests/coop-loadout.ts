@@ -1,3 +1,4 @@
+import {addCappedNativeGemGainV2} from '../../../apps/mobile/src/core/native-gem-stat-preview-v2';
 import {projectPersistedNativeGemLoadoutV2,projectPersistedNativeGemStatsAndRatingV2} from '../native-gem-loadout-preview';
 import {legacyCharacterTotalXpAtLevel,rebasedCombatLevelFromLegacyLevel} from '../../../apps/mobile/src/core/progression';
 import {rebaseLegacyCombatLevel} from '../../src/server/coop/config';
@@ -334,3 +335,48 @@ assert.equal(potentRating.stats.attack,potentRating.baseline.attack);
 assert.equal(potentRating.stats.tenacity,potentRating.baseline.tenacity);
 assert.ok(Math.abs(potentRating.stats.abilityDamage-potentRating.baseline.abilityDamage-.0168)<1e-9);
 assert.ok(Math.abs(potentRating.stats.healingPower-potentRating.baseline.healingPower-.0168)<1e-9);
+
+// A new gem may add only its authored lanes; existing over-cap stats never
+// fall simply because a native stat argument was supplied.
+assert.equal(addCappedNativeGemGainV2(3.2,.04,3),3.2);
+assert.equal(addCappedNativeGemGainV2(.98,.03,.99),.99);
+assert.equal(addCappedNativeGemGainV2(1.1,0,1),1.1);
+assert.equal(addCappedNativeGemGainV2(.3,.02,.5),.32);
+const gemLaneChecks=[
+ ['stat2_might',['attack','power','offense']],
+ ['stat2_vitality',['hp','power','offense']],
+ ['stat2_fortitude',['defense','armor','ward','power','offense']],
+ ['stat2_ferocity',['critChance','critMultiplier']],
+ ['stat2_sharpness',['accuracy','penetration']],
+ ['stat2_swift',['haste','evasion']],
+ ['stat2_potent',['abilityDamage','healingPower','classHealing']],
+] as const;
+for(const definition of CLASSES){
+ const state=createCharacter(newGame(0),definition.id,'Native stat parity');
+ state.character!.level=25;state.character!.xp=legacyCharacterTotalXpAtLevel(25);
+ state.character!.equipment=Object.fromEntries(noviceSetFor(definition.id).slots.map(slot=>[slot,noviceItemId(definition.id,slot)]));
+ const weapon=state.character!.equipment.weapon!;
+ const savedCopy:CraftedGearInstance={...baseInstance,id:'gear:native-parity:'+definition.id,itemId:weapon,ownerCharacterId:state.character!.id,enhancement:{rank:0,failures:0,gemIds:[]}};
+ state.character!.equipmentInstanceIds={weapon:savedCopy.id};
+ for(const [family,allowed] of gemLaneChecks){
+  state.account.craftedGearInstances=[{...savedCopy,enhancement:{...savedCopy.enhancement,statGemId:'gem:'+family+':g5',statGemRollPercent:120}}];
+  for(const tree of [undefined,{hasteBps:2200,critDamageBps:200,wardBps:100}]){
+   const preview=projectPersistedNativeGemStatsAndRatingV2('owner',state,25,tree);
+   for(const key of Object.keys(preview.baseline) as Array<keyof typeof preview.baseline>){
+    const before=preview.baseline[key],after=preview.stats[key];
+    assert.ok(after>=before-1e-9,definition.id+' '+family+' reduced '+key);
+    if(!(allowed as readonly string[]).includes(key))assert.equal(after,before,definition.id+' '+family+' changed unrelated '+key);
+   }
+   assert.ok(preview.combatPowerDelta>=0);
+   assert.equal(preview.rating.rows.reduce((sum,row)=>sum+row.value,0),preview.rating.total);
+  }
+ }
+}
+const mixedSaved=structuredClone(nativeSaved);
+const mixedLegacyWeapon=mixedSaved.character!.equipment.weapon!;
+mixedSaved.character!.gearEnhancements={...mixedSaved.character!.gearEnhancements,[mixedLegacyWeapon]:{rank:0,failures:0,gemIds:[],effectGemId:'gem:effect_mercy:g5',effectGemRollPercent:100}};
+const mixedSavedProjection=projectPersistedNativeGemLoadoutV2('owner',mixedSaved,20);
+assert.equal(mixedSavedProjection.mixedChannels.copyCount,2);
+assert.equal(mixedSavedProjection.mixedChannels.groups.find(g=>g.familyId==='effect_mercy')?.resonance,1);
+assert.equal(mixedSavedProjection.mixedChannels.contributions.find(g=>g.familyId==='effect_mercy')?.legacyCopies,1);
+assert.equal(mixedSavedProjection.releaseEnabled,false);

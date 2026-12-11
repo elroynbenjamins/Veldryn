@@ -10,7 +10,7 @@ import {canonicalGemMetaV1,gemProgressionMeta} from '../../apps/mobile/src/core/
 import {assertEquippedCopyCustody} from './equipped-copy-custody';
 import {summarizeNativeStatSocketsV2} from '../src/server/equipment/gems/gem-stat-runtime-v2';
 import {validateMixedEffectWornSetV2,type EffectSocketSourceV2} from '../src/server/equipment/gems/gem-effect-runtime-v2';
-import {nativeEffectGemChannelsV2,type NativeEffectGemCopyV2} from '../src/server/combat/v2/native-effect-gem-channels';
+import {nativeEffectGemChannelsV2,mixedEffectGemChannelsV2,type NativeEffectGemCopyV2} from '../src/server/combat/v2/native-effect-gem-channels';
 
 export const NATIVE_GEM_LOADOUT_PREVIEW_V2='native-gem-persisted-loadout-preview-v2' as const;
 const isNative=(id:unknown):id is string=>typeof id==='string'&&/^gem:(stat2_|effect2_)/.test(id);
@@ -74,7 +74,10 @@ export function projectPersistedNativeGemLoadoutV2(accountId:string,state:GameSt
  const digest=createHash('sha256').update(canonical(identity)).digest('hex');
  return {policy:NATIVE_GEM_LOADOUT_PREVIEW_V2,accountId,characterId:character.id,revision,digest,wornIds,statCopies,effectCopies,
   nativeStats:summarizeNativeStatSocketsV2(statCopies),nativeEffects:nativeEffectGemChannelsV2(effectCopies,wornIds).groups,
-  mixedEffects:mixed,combatReady:false as const,cpApproved:false as const,releaseEnabled:false as const};
+  // Legacy unmarked slots use a scoped slot identity for preview only;
+  // they cannot be promoted to an exact-copy live authority.
+  mixedEffects:mixed,mixedChannels:mixedEffectGemChannelsV2(mixedEffects.map(row=>({...row,rollPercent:row.rollPercent??100})),[...wornIds,...mixedEffects.filter(row=>!wornIds.includes(row.instanceId)).map(row=>row.instanceId)]),
+  combatReady:false as const,cpApproved:false as const,releaseEnabled:false as const};
 }
 
 /** Candidate actual shared stat and CP calculation from fresh verified custody.

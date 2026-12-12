@@ -5,6 +5,8 @@ import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES,HERBALISM_ESSENCE_BY_ZONE} from '../content/herbalism';
 import {MINING_ESSENCE_BY_ZONE} from '../content/mining-essence';
 import {MONSTERS} from '../content/monsters';
+import {combatSustainProjection} from './game';
+import {combatBaselineProjection} from './balance-projection';
 import {WORLD_ZONES} from '../content/world-map';
 import {ITEMS} from '../content/items';
 import {DUNGEON_MATERIAL_SOURCES,dungeonMaterialSourceById,dungeonMaterialSourcesForItem} from '../content/dungeon-material-sources';
@@ -202,7 +204,9 @@ export function progressionGoalDestination(state:GameState,goal:ProgressionGoal)
 export function progressionGoalContext(state:GameState):GoalContext{
  const sources:Record<string,GoalSource>={},rates:NonNullable<GoalContext['rates']>={killsPerHour:{},itemPerHour:{}},recipePreparationOutputQuantities:Record<string,number>={};
  for(const skill of state.skills){const goal={id:'preview',characterId:state.character!.id,kind:'skill_level',title:'',createdAtMs:0,pinnedAtMs:0,skillId:skill.skillId,targetLevel:skill.level+1} as ProgressionGoal;const source=workingTowardSourceAvailability(state,progressionGoalDestination(state,goal));if(source)sources[`skill:${skill.skillId}`]=source;}
- for(const monster of MONSTERS){const destination:WorkingTowardDestination={kind:'combat',monsterId:monster.id,zoneName:monster.zone,regionId:regionForZoneName(monster.zone)?.id,button:'Hunt',detail:''};const source=workingTowardSourceAvailability(state,destination);if(source)sources[`monster:${monster.id}`]=source;rates.killsPerHour![monster.id]=3600/Math.max(1,monster.secondsPerKill);}
+ for(const monster of MONSTERS){const destination:WorkingTowardDestination={kind:'combat',monsterId:monster.id,zoneName:monster.zone,regionId:regionForZoneName(monster.zone)?.id,button:'Hunt',detail:''};const source=workingTowardSourceAvailability(state,destination);if(source)sources[`monster:${monster.id}`]=source;// Only calculate a forecast if a goal actually requests this monster's rate.
+  let cached:number|undefined;
+  Object.defineProperty(rates.killsPerHour!,monster.id,{enumerable:true,get:()=>cached??(cached=(!monster.boss?combatSustainProjection(state,monster.id)?.killsPerHour:undefined)??combatBaselineProjection(monster).killsPerHour)});}
  for(const action of gatherDefs){const destination:WorkingTowardDestination={kind:'skills',skillId:action.skillId as SkillId,mode:'gathering',actionId:action.id,regionId:action.zoneId,button:'Gather',detail:''};const source=workingTowardSourceAvailability(state,destination);if(source)sources[`mastery:${action.id}`]=source;rates.itemPerHour![action.itemId]=Math.max(.1,((action.min+action.max)/2)*3600/Math.max(1,action.seconds));}
  for(const recipe of RECIPES){const destination:WorkingTowardDestination={kind:'skills',skillId:recipe.skillId as SkillId,mode:'crafting',recipeId:recipe.id,button:'Craft',detail:''};const source=workingTowardSourceAvailability(state,destination);if(source){sources[`mastery:${recipe.id}`]=source;sources[`recipe:${recipe.id}`]=source;}}
  for(const goal of state.character?.progressionGoals??[]){if(goal.kind!=='recipe_preparation')continue;recipePreparationOutputQuantities[goal.outputItemId]=recipeOutputOwnedQuantity(state,goal.outputItemId);const recipe=RECIPES.find(row=>row.id===goal.recipeId);if(recipe){const destination:WorkingTowardDestination={kind:'skills',skillId:recipe.skillId as SkillId,mode:'crafting',recipeId:recipe.id,button:'Prepare',detail:''};const source=workingTowardSourceAvailability(state,destination);if(source)sources[`recipe_preparation:${recipe.id}`]=source;}}

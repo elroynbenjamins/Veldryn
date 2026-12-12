@@ -284,6 +284,13 @@ ok(procHits.every(x=>counterPlan.strikes.some(y=>y.actor==='enemy'&&y.missed&&y.
 ok(procHits.every(x=>x.resourceAfter===undefined),'counter hits cannot generate extra Rhythm');
 equal(counterPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),10000,'counter kills do not overkill or bypass exact HP');
 equal(regionalHuntPlan({...rhythmOptions,compactSkills:JSON.parse(JSON.stringify(counterProfile))}),counterPlan,'counter encounter replay deterministic');
+const ironRally:CompactSkillProfileV2={...directProfile,classId:'IRONWARDEN',resource:'guard',direct:[{...directProfile.direct[0],modifiers:[{subject:'self',tag:'haste',value:.03,durationMs:5000}]}]};
+assertCompactRuntimeSupportV2(ironRally,'hunt');
+const ironRallyPlan=regionalHuntPlan({...huntOptions,monsterHp:10000,compactSkills:ironRally});
+const ironPlainPlan=regionalHuntPlan({...huntOptions,monsterHp:10000,compactSkills:{...ironRally,direct:[{...ironRally.direct[0],modifiers:undefined}]}});
+const rallyAttacks=ironRallyPlan.strikes.filter(x=>x.actor==='player'),plainIronAttacks=ironPlainPlan.strikes.filter(x=>x.actor==='player');
+equal(rallyAttacks[0].atSeconds,plainIronAttacks[0].atSeconds,'Rallying cannot haste its own initial cast');
+ok(rallyAttacks[1].atSeconds<plainIronAttacks[1].atSeconds,'Rallying modifies the actual next idle attack');
 const scopedWayfinder:CompactSkillProfileV2={...directProfile,direct:[{...directProfile.direct[0],damage:[{coeff:.7,channel:'physical',critMultiplierBonus:.05}]}]};
 assertCompactRuntimeSupportV2(scopedWayfinder,'hunt');
 ok(Math.abs(compactStrikeScaleV2(scopedWayfinder.direct[0],undefined,0,1,1.5)*1.5-1.55)<1e-8,'Deadeye scoped bonus applies to critical Perfect Quarry damage');

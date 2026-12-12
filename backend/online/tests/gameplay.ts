@@ -503,6 +503,18 @@ function verifiedGameplaySkillSelection(){
   assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_interrupt_or_taunt/);
  }
  console.log('PASS Ironwarden Rune Challenge: three variants x two specializations, story lane only');
+ // Reuse reviewed direct-cast healing and temporary haste without changing
+ // the class coefficients or relaxing the mixed Guard resource hunt gate.
+ for(const spec of ['sentinel','warlord'])for(const [skill,...variants] of [['iron_riposte','unbroken','punisher','rallying'],['runic_judgment','execution_seal','defiant_seal','binding_seal']])for(const variant of variants){
+  const prefix='v2:skill:ironwarden:'+skill;
+  const p=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.deepEqual(p.unresolved,[],spec+'/'+skill+'/'+variant);assertCompactRuntimeSupportV2(p,'story');
+  if(skill==='iron_riposte')assertCompactRuntimeSupportV2(p,'hunt');
+  else assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_resource_timeline/);
+  if(variant==='rallying')assert.ok(p.direct.some(a=>a.modifiers?.some(m=>m.tag==='haste'&&m.value===.03&&m.durationMs===5000)));
+  if(variant==='defiant_seal')assert.equal(p.direct.find(a=>a.selfHealCoeff)?.selfHealCoeff,.4);
+ }
+ console.log('PASS Ironwarden Riposte and Judgment: twelve authored variants/specialization combinations');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

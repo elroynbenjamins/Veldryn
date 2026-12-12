@@ -321,6 +321,15 @@ async function main(){
  assert.ok(ironFight.events.some(e=>e.type==='interrupt'&&e.abilityId?.startsWith('IW_BASH')),'Rune Bash interrupts eligible casts');
  assert.ok(ironFight.events.some(e=>e.type==='boss_hit'&&e.abilityId==='SOLAR_PILLAR'),'protected boss collapse cannot be interrupted');
  assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...ironPlayer,compactSkills:JSON.parse(JSON.stringify(ironProfile))},'iron-guard'),ironFight);
+ const ironExtras=compileGameplayCompactSkillsV2('IRONWARDEN',45,{...ironSelection,activeSkills:[{skillId:'v2:skill:ironwarden:iron_riposte',variantId:'v2:skill:ironwarden:iron_riposte:rallying'},{skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}]});
+ const ironExtraPlayer={...ironPlayer,attack:100,compactSkills:ironExtras};
+ const ironExtraFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,ironExtraPlayer,'iron-extras');
+ assert.ok(ironExtraFight.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('SK2_RUNIC_JUDGMENT')&&(e.amount??0)>0),'Defiant Seal applies real effective self healing');
+ assert.ok(ironExtraFight.events.some(e=>e.type==='player_hit'&&e.abilityId?.startsWith('SK2_IRON_RIPOSTE')),'Rallying resolves authored damage');
+ const ironNoHaste={...ironExtras,direct:ironExtras.direct.map(a=>({...a,modifiers:a.modifiers?.filter(m=>m.tag!=='haste')}))};
+ const withoutRally=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...ironExtraPlayer,compactSkills:ironNoHaste},'iron-extras');
+ assert.notDeepEqual(ironExtraFight.events,withoutRally.events,'Rallying has a real timing effect');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...ironExtraPlayer,compactSkills:JSON.parse(JSON.stringify(ironExtras))},'iron-extras'),ironExtraFight);
  const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
  const markSelection={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}]};
  const markProfile=compileGameplayCompactSkillsV2('WAYFINDER',45,markSelection);

@@ -1,21 +1,21 @@
 import type {GatheringToolDef} from '../content/gathering-tools';
-import {GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,gatheringToolBaseMultiplier,gatheringToolQualityMultiplier,gatheringToolCombinedReduction,gatheringToolRawReduction} from './gathering-tool-rolls';
+import {GATHERING_TOOL_RARITY_OFFSETS,GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,gatheringToolBaseReduction,gatheringToolQualityMultiplier,gatheringToolCombinedReduction,gatheringToolRawReduction} from './gathering-tool-rolls';
 import type {CraftedGatheringTool} from './gathering-tool-rolls';
 import type {gatheringToolEffects} from './gathering-tools';
 
 /** Presentation-only breakdown: this mirrors the actual tier contribution
  * without suggesting that individual speed affixes add percentage points.
- * A legacy untracked tool stays at Uncommon/Q50 with no rolled bonus. */
+ * A legacy untracked tool stays at Rare/Q50 with no rolled bonus. */
 export function gatheringToolContribution(tool:Pick<GatheringToolDef,'actionTimeMultiplier'>,copy?:CraftedGatheringTool){
  const basePercent=(1-tool.actionTimeMultiplier)*100;
- const adjustedBasePercent=basePercent*gatheringToolBaseMultiplier(copy);
- const rarityMultiplier=copy?(GATHERING_TOOL_BASE_RARITY[copy.rarity]??1):1;
+ const adjustedBasePercent=gatheringToolBaseReduction(1-tool.actionTimeMultiplier,copy)*100;
+ const rarityOffset=copy?(GATHERING_TOOL_RARITY_OFFSETS[copy.rarity]??0):0;
  const qualityMultiplier=gatheringToolQualityMultiplier(copy?.quality??50);
  return {
   basePercent,
   adjustedBasePercent,
-  rarityAdjustmentPercent:(rarityMultiplier-1)*100,
-  qualityAdjustmentPercent:(qualityMultiplier-1)*100,
+  rarityAdjustmentPercent:rarityOffset*100,
+  qualityAdjustmentPercent:basePercent*(qualityMultiplier-1),
   speedRollPercent:copy?.bonus.stat==='speed'?copy.bonus.basisPoints/100:0,
   rarityRollPercent:copy?.bonus.stat==='rarity'?copy.bonus.basisPoints/100:0,
   skillXpRollPercent:copy?.bonus.stat==='xp'?copy.bonus.basisPoints/100:0,

@@ -1,5 +1,5 @@
 import type {GatheringToolDef} from '../content/gathering-tools';
-import {GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,gatheringToolBaseMultiplier,gatheringToolQualityMultiplier} from './gathering-tool-rolls';
+import {GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,gatheringToolBaseMultiplier,gatheringToolQualityMultiplier,gatheringToolCombinedReduction,gatheringToolRawReduction} from './gathering-tool-rolls';
 import type {CraftedGatheringTool} from './gathering-tool-rolls';
 import type {gatheringToolEffects} from './gathering-tools';
 
@@ -24,14 +24,16 @@ export function gatheringToolContribution(tool:Pick<GatheringToolDef,'actionTime
 }
 export function gatheringToolTotalBreakdown(effects:ReturnType<typeof gatheringToolEffects>){
  // The tier sum is additive; speed rolls apply to the remaining action time.
- // Once tier contributions hit the cap, a speed roll cannot add more benefit.
+ // The combined raw reduction is capped first, then diminishing returns apply.
  const rawTierPercent=Math.max(0,effects.baseReduction*100);
- const cappedTierPercent=Math.min(GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION*100,rawTierPercent);
+ const cappedTierPercent=gatheringToolRawReduction(effects.baseReduction)*100;
+ const rawCombinedPercent=gatheringToolRawReduction(effects.baseReduction,1-effects.rolledSpeedReduction)*100;
+ const effectiveTierPercent=gatheringToolCombinedReduction(effects.baseReduction)*100;
  const effectivePercent=Math.max(0,effects.effectiveReduction*100);
  return {
-  rawTierPercent,cappedTierPercent,effectivePercent,
-  speedRollGainPoints:Math.max(0,effectivePercent-cappedTierPercent),
-  capped:rawTierPercent>GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION*100+1e-9||effectivePercent>=GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION*100-1e-9,
+  rawTierPercent,cappedTierPercent,rawCombinedPercent,effectiveTierPercent,effectivePercent,
+  speedRollGainPoints:Math.max(0,effectivePercent-effectiveTierPercent),
+  capped:rawCombinedPercent>=GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION*100-1e-9,
   rarityChanceRelativePercent:(effects.rarityChanceMultiplier-1)*100,
   skillXpRelativePercent:(effects.skillXpMultiplier-1)*100,
  };

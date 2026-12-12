@@ -13,8 +13,6 @@ const SIGNATURE_ATLAS={
  amberglass:require('../../assets/profile-cosmetics-signatures/amberglass.png'),
  briarbound:require('../../assets/profile-cosmetics-signatures/briarbound.png'),
  tideborne:require('../../assets/profile-cosmetics-signatures/tideborne.png'),
- clockwork:require('../../assets/profile-cosmetics-signatures/clockwork.png'),
- stormforged:require('../../assets/profile-cosmetics-signatures/stormforged.png'),
  'crimson-oath':require('../../assets/profile-cosmetics-signatures/crimson-oath.png'),
 } as const;
 // Frostbound only: three small, transparent, hand-authored pixel silhouettes.
@@ -34,8 +32,6 @@ const AMBIENT_PARTICLES={
 // sprites, four-frame signature atlases and certified source manifests.
 const WAVE2_AMBIENT={
  tideborne:require('../../assets/profile-cosmetics-ambient/pearl-bubble.png'),
- clockwork:require('../../assets/profile-cosmetics-ambient/brass-gear.png'),
- stormforged:require('../../assets/profile-cosmetics-ambient/lightning-branch.png'),
  'crimson-oath':require('../../assets/profile-cosmetics-ambient/scarlet-petal.png'),
 } as const;
 // Premium collections use their own authored Ascendant sprites, never procedural shapes.
@@ -49,8 +45,6 @@ const PREMIUM_HALO=require('../../assets/ascendant/shared/soft_glow.webp') as Im
 function ambientParticle(profile:Parameters<typeof isStandardCosmeticMotion>[0],index:number):ImageSourcePropType|undefined{
  if(isPremiumCosmeticMotion(profile))return PREMIUM_PARTICLES[profile];
  if(profile==='tideborne'&&index>=0&&index<=2)return WAVE2_AMBIENT.tideborne;
- if(profile==='clockwork'&&(index===0||index===3))return WAVE2_AMBIENT.clockwork;
- if(profile==='stormforged'&&(index===0||index===1))return WAVE2_AMBIENT.stormforged;
  if(profile==='crimson-oath'&&index>=0&&index<=2)return WAVE2_AMBIENT['crimson-oath'];
  if(profile==='frostbound')return index>=7?FROST_PARTICLES.distant:index===1||index===3||index===4?FROST_PARTICLES.distant:index===0||index===6?FROST_PARTICLES.crystal:FROST_PARTICLES.flake;
  if(profile!=='gloamward'&&profile!=='amberglass'&&profile!=='briarbound')return undefined;
@@ -65,8 +59,6 @@ const AMBIENT_ATLAS={
  'amberglass':require('../../assets/profile-cosmetics-ambient-motion/amberglass.png'),
  'briarbound':require('../../assets/profile-cosmetics-ambient-motion/briarbound.png'),
  'tideborne':require('../../assets/profile-cosmetics-ambient-motion/tideborne.png'),
- 'clockwork':require('../../assets/profile-cosmetics-ambient-motion/clockwork.png'),
- 'stormforged':require('../../assets/profile-cosmetics-ambient-motion/stormforged.png'),
  'crimson-oath':require('../../assets/profile-cosmetics-ambient-motion/crimson-oath.png'),
 } as const;
 type SignatureSprite={source:ImageSourcePropType;translateX:Animated.AnimatedInterpolation<number>};

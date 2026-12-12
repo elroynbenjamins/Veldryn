@@ -5,7 +5,7 @@ import {STANDARD_SET_SCENES} from './profile-standard-scenes';
  * this does not authorize public checkout or grants.
  */
 export const STANDARD_REWORK_RETAINED_KEYS=['frostbound','tideborne','briarbound','amberglass','crimson-oath'] as const;
-export const STANDARD_REWORK_LEGACY_KEYS=['gloamward','clockwork','stormforged'] as const;
+export const STANDARD_REWORK_LEGACY_KEYS=['gloamward'] as const;
 
 export {STANDARD_REWORK_REPLACEMENTS} from './profile-standard-replacement-catalogue';
 import {STANDARD_REWORK_REPLACEMENTS} from './profile-standard-replacement-catalogue';

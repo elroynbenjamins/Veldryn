@@ -13,8 +13,6 @@ export const STANDARD_SET_SCENES:readonly StandardSetScene[]=[
  {setKey:'amberglass',setName:'Amberglass Loop',sceneId:'cosmetic:amberglass:scene',sceneName:'Amberglass Atelier',borderId:'cosmetic:amberglass:loop-frame'},
  {setKey:'briarbound',setName:'Briarbound',sceneId:'cosmetic:briarbound:scene',sceneName:'Briarbound Hollow',borderId:'cosmetic:briarbound:verdant-frame'},
  {setKey:'tideborne',setName:'Tideborne',sceneId:'cosmetic:tideborne:scene',sceneName:'Pearl Tide Grotto',borderId:'cosmetic:tideborne:pearlframe'},
- {setKey:'clockwork',setName:'Clockwork Covenant',sceneId:'cosmetic:clockwork:scene',sceneName:'Covenant Orrery',borderId:'cosmetic:clockwork:mechanism'},
- {setKey:'stormforged',setName:'Stormforged',sceneId:'cosmetic:stormforged:scene',sceneName:'Thunderforge Peak',borderId:'cosmetic:stormforged:thunderframe'},
  {setKey:'crimson-oath',setName:'Crimson Oath',sceneId:'cosmetic:crimson-oath:scene',sceneName:'Oathguard Bastion',borderId:'cosmetic:crimson-oath:oathguard'},
 ];
 

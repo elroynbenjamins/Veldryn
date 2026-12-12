@@ -48,8 +48,6 @@ export const PROFILE_COSMETIC_STORE_COLLECTIONS:readonly ProfileCosmeticStoreCol
  * Store checkout remains unchanged and new SKUs are not commerce products. */
 const WAVE2_META:Record<Wave2Id,{tagline:string;description:string;accent:string}>={
  tideborne:{tagline:'Coastal sea magic',description:'Pearl glints, sea-glass rails and drifting bubbles.',accent:'#94E4DD'},
- clockwork:{tagline:'Ancient machinery',description:'Brass mechanisms and mint-aether sparks.',accent:'#86C3AD'},
- stormforged:{tagline:'Stormsteel',description:'Restrained lightning sparks and steel glints.',accent:'#91BEFF'},
  'crimson-oath':{tagline:'Royal crimson',description:'Silver ornaments, ruby pulses and falling petals.',accent:'#D76381'},
 };
 export type ProfileCosmeticWardrobeCollection=Omit<ProfileCosmeticStoreCollection,'id'>&{id:ProfileCosmeticCollectionId|Wave2Id};

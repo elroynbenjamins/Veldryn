@@ -47,7 +47,7 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
  const craftPace=useMemo(()=>recipe?professionActionPace(state,recipe,'batch'):undefined,[state,recipe]);
  const node=entry.kind==='gathering'?[...GATHERING,...HERB_NODES].find(row=>row.id===entry.targetId):undefined;
  const gathering=useMemo(()=>node&&entry.kind==='gathering'?gatheringBalanceProjection(state,node,0):undefined,[state,node,entry.kind]);
- const hunt=useMemo(()=>combat?combatSustainProjection(state,entry.targetId,1,{tacticId:entry.combatTacticId}):undefined,[state,combat,entry.targetId,entry.combatTacticId]);
+ const hunt=useMemo(()=>combat?combatSustainProjection(state,entry.targetId,1,{tacticId:entry.combatTacticId,freshHunt:true}):undefined,[state,combat,entry.targetId,entry.combatTacticId]);
  const tier=faith?FAITH_TIERS.find(row=>row.id===entry.targetId):undefined;
  const max=faith?1000:craft?Math.min(10000,craftPace?Math.floor(offlineCapSeconds(state)/craftPace.cycleSeconds):0):30;
  const valid=faith&&allFaith?!!tier:(shared||amount.trim()!=='')&&Number.isFinite(count)&&count>=(craft||faith?1:.01)&&count<=max&&(craft||faith?Number.isSafeInteger(count)&&count>=1&&(craft?!!recipe:!!tier):!!goal);

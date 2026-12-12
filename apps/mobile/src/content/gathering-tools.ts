@@ -10,7 +10,7 @@ export interface GatheringToolBlueprintDef{
 }
 export interface GatheringToolDef{
   id:string;name:string;skillId:GatheringSkillId;tier:GatheringToolTier;
-  /** Standalone action-time reduction. Equipped tiers contribute additively, capped at 100% total; actual gathering actions retain a minimum duration. */
+  /** Standalone action-time reduction. Equipped tiers contribute additively, capped at 100% raw total, with diminishing returns above 30%; actual gathering actions retain a minimum duration. */
   actionTimeMultiplier:number;
   /** Required level in the tool's own gathering skill to equip and craft it. */
   unlockLevel:number;

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {COMPANION_MASTERY_MAX_XP,companionMasteryAward} from '../src/core/companion-mastery';
 import {newGame,createCharacter} from '../src/core/game';
 import {totalXpAtLevel,levelFromXp} from '../src/core/progression';
 import {accountSkillLevel,unlockedCharacterSlots} from '../src/core/account-roster';
@@ -58,6 +59,13 @@ assert.equal(l.bondstoneWeek?.used,1);
 assert.equal(l.wallets.c1.materials.TRIAL_SANCTUARY_MATERIAL,(beforeClaim.wallets.c1.materials.TRIAL_SANCTUARY_MATERIAL??0)+(reservedReward.materials.TRIAL_SANCTUARY_MATERIAL??0)+1);
 assert.deepEqual(beforeClaim.camps[0].frozen.reward,reservedReward,'claim must not mutate frozen roll');
 assert.ok((l.companionMasteryXp??0)>0);
+assert.equal(paid.claim.companionMasteryXpAwarded,(l.companionMasteryXp??0)-(beforeClaim.companionMasteryXp??0));
+assert.equal(paid.claim.companionMasteryXpAwarded,companionMasteryAward('expedition',{hours:(camp.receipt.endsAt-camp.receipt.startedAt)/3600000,grade:reservedGrade}));
+const cappedMastery=claimScoutingReview({...beforeClaim,companionMasteryXp:COMPANION_MASTERY_MAX_XP-1},'a','c1',mission.requestId,camp.receipt.endsAt);
+assert.equal(cappedMastery.claim.companionMasteryXpAwarded,1);
+assert.equal(cappedMastery.ledger.companionMasteryXp,COMPANION_MASTERY_MAX_XP);
+assert.equal(claimScoutingReview(cappedMastery.ledger,'a','c1',mission.requestId,camp.receipt.endsAt+1).claim.companionMasteryXpAwarded,1);
+assert.equal(claimScoutingReview({...beforeClaim,companionMasteryXp:COMPANION_MASTERY_MAX_XP},'a','c1',mission.requestId,camp.receipt.endsAt).claim.companionMasteryXpAwarded,0);
 assert.ok(Object.values(l.companionUnlockProgress??{}).some(x=>x===1));
 assert.equal(beforeClaim.companionXp.UNIT_001,undefined);
 // This fixture starts at the unascended level cap: earned XP is banked.

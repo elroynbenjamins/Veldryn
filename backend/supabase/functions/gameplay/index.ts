@@ -61043,7 +61043,7 @@ function regionalHuntSeed(state, monsterId, index) {
   const activity = state.activity?.kind === "combat" && state.activity.targetId === monsterId ? state.activity : void 0;
   return `${state.character.id}:${activity?.startedAtMs ?? 0}:${monsterId}:${(activity?.sessionKills ?? 0) + index}`;
 }
-function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0) {
+function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0, guardReview = false) {
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
   const activeTree = state.activity?.targetId === monsterId ? soloHuntTreeEffectsV2(state) : void 0, tree = projectConfirmedTreeEffectsV2(activeTree);
   const savedSkills = state.activity?.kind === "combat" && state.activity.targetId === monsterId ? state.activity.soloHuntTreeV2?.compactSkills : void 0;
@@ -61101,7 +61101,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
     quickFirstSearch: c.level < 10 && state.activity?.kind === "combat" && state.activity.targetId === monsterId
   } : void 0;
   const legacyKillCycleSeconds = m.secondsPerKill * COMBAT_TIME_SCALE * (environment?.actionTimeMultiplier ?? 1) / (speed * skillOutput * treeOutput);
-  const killCycleSeconds = huntOptions ? regionalHuntPlan(huntOptions).cycleSeconds : legacyKillCycleSeconds;
+  const killCycleSeconds = huntOptions ? regionalHuntPlan(guardReview ? { ...huntOptions, compactSkills: void 0 } : huntOptions).cycleSeconds : legacyKillCycleSeconds;
   return { c, m, stats: stats4, tree, compactSkills, treeOutput, treeIncoming, modifiers, companion, style, tactic, environment, effectGems, setCombat, secondary, classCounter, boostedDefense, killCycleSeconds, legacyKillCycleSeconds, progressionDamagePenalty, gearAttritionMultiplier, huntOptions };
 }
 function combatEncounterDamage(runtime, champion = false, enemyAttackCount, fightSeconds) {

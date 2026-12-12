@@ -69,7 +69,7 @@ try {
  assert.deepEqual(reopened.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort(),[...picked,node.id].sort());
  await call({...allocate,requestId:randomUUID(),request:{...allocate.request,expectedRevision:Math.max(0,reopened.revision-1)}},{status:409});
  const activated=await call({...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:reopened.revision}});
- assert.equal(activated.view.selectedSlot,0,'Production activation must confirm the selected build');
+ assert.equal(activated.view.activeSlot,0,'Production activation must confirm the selected build');
 } finally {
  // Only undo our own allocation, and only if the expected revision and exact
  // selection still match. Never reset a pre-existing tree or overwrite edits.

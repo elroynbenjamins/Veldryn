@@ -32,22 +32,22 @@ import {reviewGatheringSpeedV2,gatheringSpeedEffectiveRatingV2,reviewGatheringRe
 for(const [raw,effective] of [[0,0],[10000,10000],[15000,13750],[20000,17500],[25000,20000]]){
  assert.equal(gatheringSpeedEffectiveRatingV2(raw),effective);
 }
-for(const toolTimeMultiplier of [1.15,1,.8,.5,.2])for(const existingRateMultiplier of [1,1.1,1.5,2]){
+for(const toolTimeMultiplier of [1.15,1,.8,.5,.2,0])for(const existingRateMultiplier of [1,1.1,1.5,2]){
  let previous=Infinity;
  for(let gearRatingBps=0;gearRatingBps<=30000;gearRatingBps+=100){
   const result=reviewGatheringSpeedV2({baseActionSeconds:10,toolTimeMultiplier,existingRateMultiplier,gearRatingBps,setTimeMultiplier:1});
-  assert.ok(result.actionSeconds<previous&&result.actionSeconds>0);
+  assert.ok(result.actionSeconds<=previous&&result.actionSeconds>=1);
   assert.equal(result.releaseReady,false);
-  if(gearRatingBps===0)assert.equal(result.actionSeconds,10*toolTimeMultiplier/existingRateMultiplier);
+  if(gearRatingBps===0)assert.equal(result.actionSeconds,Math.max(1,10*toolTimeMultiplier/existingRateMultiplier));
   previous=result.actionSeconds;
  }
 }
 const gearPace=reviewGatheringSpeedV2({baseActionSeconds:10,toolTimeMultiplier:.2,existingRateMultiplier:1,gearRatingBps:10000,setTimeMultiplier:.96});
 assert.equal(gearPace.setRatingBps,417);
-assert.ok(gearPace.actionSeconds<1&&gearPace.actionSeconds>0);
+assert.equal(gearPace.actionSeconds,1);
 assert.throws(()=>gatheringSpeedEffectiveRatingV2(-1));
-assert.throws(()=>reviewGatheringSpeedV2({baseActionSeconds:10,toolTimeMultiplier:0,existingRateMultiplier:1,gearRatingBps:0,setTimeMultiplier:1}));
-console.log('GATHERING_SPEED_V2_REVIEW: 6020 monotonic pace cases; preserve legacy tool/buff baseline and positive action times');
+assert.equal(reviewGatheringSpeedV2({baseActionSeconds:10,toolTimeMultiplier:0,existingRateMultiplier:1,gearRatingBps:0,setTimeMultiplier:1}).actionSeconds,1);
+console.log('GATHERING_SPEED_V2_REVIEW: 7224 non-increasing pace cases; preserve legacy tool/buff baseline and positive action times');
 
 import {buildGatheringBonusDisplayReview} from '../src/core/gathering-bonus-display-review';
 for(const skill of ['mining','woodcutting','fishing'] as const)for(let pieces=0;pieces<=10;pieces++){

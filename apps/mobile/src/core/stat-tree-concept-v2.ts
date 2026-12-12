@@ -10,10 +10,10 @@
  * - Major (notable): a named node with a main stat and a second stat.
  * - Keystone: a big package with a trade-off, one per path.
  *
- * Design-time content only. It is not a gameplay source of truth: nothing
- * here is saved, sent to the server or applied to combat.
+ * Authored node definitions shared by the tree UI and server validation.
  */
 import type {ClassId} from './types';
+import {displayStat} from './stat-display';
 
 export const CONSTELLATION_POLICY_VERSION_V2='stat-constellation-v2-20261209';
 export type StatTreeKindV2='small'|'notable'|'keystone';
@@ -101,10 +101,10 @@ const MAJOR_NAMES:Readonly<Record<string,readonly [string,string,string]>>={
 const SMALL:Readonly<Record<string,number>>={attackFlat:1,defenseFlat:4,maxHpFlat:5,healingPowerFlat:1,accuracyFlat:7,evasionFlat:7,critChanceBps:25,damageReductionBps:50};
 const smallAmount=(stat:string)=>SMALL[stat]??100;
 export function statTreeLabelV2(stat:string){return STAT_LABELS[stat]??stat;}
-/** "+12" for flat stats, "+1.5%" for basis-point stats. */
+/** Use the same displayed flat-stat units as the Character screen. */
 export function statTreeValueV2(stat:string,amount:number){
  const sign=amount>0?'+':amount<0?'−':'',size=Math.abs(amount);
- return stat.endsWith('Bps')?sign+String(Math.round(size)/100)+'%':sign+String(Math.round(size));
+ return stat.endsWith('Bps')?sign+String(Math.round(size)/100)+'%':sign+String(displayStat(size));
 }
 /** Player-facing size names. */
 export const STAT_TREE_KIND_LABEL_V2:Readonly<Record<StatTreeKindV2,string>>={small:'Minor',notable:'Major',keystone:'Keystone'};

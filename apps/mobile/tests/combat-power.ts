@@ -7,6 +7,8 @@ import {unlockCombatCompanion,equipCombatCompanion} from '../src/core/combat-com
 import {equal,ok} from './account-test-helpers';
 import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTreeEffectsV2,treeHuntOutputMultiplierV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2} from '../src/core/stat-tree-stat-projection-v2';
 import {equipmentScreenModel} from '../src/core/equipment-screen';
+import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
+import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
 import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
@@ -62,6 +64,12 @@ console.log('PASS: Combat Power rating reweights companion to at most 18%, prese
 
 const original=JSON.stringify(state);
 const baselineStats=effectiveStats(state);
+const shieldbreakerIds=['b1a','b1b','b1c','b1n','k','t1','t2','t3','t4','t5','t6'].map(id=>'IRONWARDEN:2:'+id);
+const shieldbreaker=statTreeTotalsV2(statTreeV2('IRONWARDEN'),shieldbreakerIds);
+equal(shieldbreaker.find(row=>row.stat==='attackFlat')?.amount,9,'Shieldbreaker grants nine raw Attack');
+equal(shieldbreaker.find(row=>row.stat==='attackFlat')?.value,'+90','tree displays flat Attack in Character units');
+equal(displayStat(effectiveStats(state,{attackFlat:9}).attack)-displayStat(baselineStats.attack),90,'Character Attack gain reconciles with the tree label');
+equal(shieldbreaker.find(row=>row.stat==='physicalDamageBps')?.value,'+11%','physical damage remains a separate percentage');
 equal(JSON.stringify(effectiveStats(state,{})),JSON.stringify(baselineStats),'empty tree must preserve all existing stats');
 equal(JSON.stringify(effectiveStats(state,{attackFlat:0})),JSON.stringify(baselineStats),'zero allocation must preserve all existing stats');
 equal(JSON.stringify(combatPowerRating(state,{})),JSON.stringify(withCompanion),'empty tree must preserve CP and breakdown');

@@ -14,7 +14,7 @@ export function resolveActivityLoadoutRoute(input:{
  !Array.isArray(input.bindings)||input.bindings.length>5||
  !Array.isArray(input.availablePresets)||input.availablePresets.length>5)
   throw Error('activity_loadout_invalid_context');
- const seenCategories=new Set<string>(),seenSlots=new Set<number>(),seenIds=new Set<string>();
+ const seenCategories=new Set<string>(),seenIds=new Set<string>();
  const validPresets=new Map<number,string>();
  for(const preset of input.availablePresets){
   if(!preset||!Number.isInteger(preset.slotIndex)||preset.slotIndex<0||preset.slotIndex>=5||
@@ -26,9 +26,9 @@ export function resolveActivityLoadoutRoute(input:{
  for(const binding of input.bindings){
   if(!binding||!categories.includes(binding.category)||!Number.isInteger(binding.slotIndex)||
    binding.slotIndex<0||binding.slotIndex>=5||typeof binding.presetId!=='string'||!binding.presetId||binding.presetId.length>180||
-   seenCategories.has(binding.category)||seenSlots.has(binding.slotIndex))
+   seenCategories.has(binding.category))
    throw Error('activity_loadout_invalid_binding');
-  seenCategories.add(binding.category);seenSlots.add(binding.slotIndex);
+  seenCategories.add(binding.category);
  }
  const result=(decision:'manual'|'unassigned'|'locked'|'missing'|'candidate',presetId:string|null=null)=>({
   decision,presetId,mayEquip:false as const,releaseReady:false as const});

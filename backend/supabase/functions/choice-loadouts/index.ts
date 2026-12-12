@@ -8519,7 +8519,7 @@ var categories = ["combat", "mining", "woodcutting", "fishing", "herbalism"];
 function resolveActivityLoadoutRoute(input) {
   if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > 5 || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
     throw Error("activity_loadout_invalid_context");
-  const seenCategories = /* @__PURE__ */ new Set(), seenSlots = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
+  const seenCategories = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
   const validPresets = /* @__PURE__ */ new Map();
   for (const preset of input.availablePresets) {
     if (!preset || !Number.isInteger(preset.slotIndex) || preset.slotIndex < 0 || preset.slotIndex >= 5 || typeof preset.id !== "string" || !preset.id || preset.id.length > 180 || validPresets.has(preset.slotIndex) || seenIds.has(preset.id))
@@ -8528,10 +8528,9 @@ function resolveActivityLoadoutRoute(input) {
     seenIds.add(preset.id);
   }
   for (const binding2 of input.bindings) {
-    if (!binding2 || !categories.includes(binding2.category) || !Number.isInteger(binding2.slotIndex) || binding2.slotIndex < 0 || binding2.slotIndex >= 5 || typeof binding2.presetId !== "string" || !binding2.presetId || binding2.presetId.length > 180 || seenCategories.has(binding2.category) || seenSlots.has(binding2.slotIndex))
+    if (!binding2 || !categories.includes(binding2.category) || !Number.isInteger(binding2.slotIndex) || binding2.slotIndex < 0 || binding2.slotIndex >= 5 || typeof binding2.presetId !== "string" || !binding2.presetId || binding2.presetId.length > 180 || seenCategories.has(binding2.category))
       throw Error("activity_loadout_invalid_binding");
     seenCategories.add(binding2.category);
-    seenSlots.add(binding2.slotIndex);
   }
   const result = (decision, presetId = null) => ({
     decision,

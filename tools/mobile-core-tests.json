@@ -113,6 +113,7 @@
   ".core-build/apps/mobile/tests/class-selection.js",
   ".core-build/apps/mobile/tests/character-creation-onboarding.js",
   ".core-build/apps/mobile/tests/inventory-view.js",
+  "tests/inventory-text-children.cjs",
   ".core-build/apps/mobile/tests/gamewide-performance-scenarios.js",
   "../../tools/test-android-frame-summary.mjs",
   ".core-build/apps/mobile/tests/storage-bank.js",

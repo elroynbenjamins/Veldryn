@@ -96,9 +96,12 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
  if(!record(row)||row.accountId!==accountId||row.characterId!==c.id||row.gameRevision!==version)return fail('read_scope');
  if(row.buildRevision===null&&row.nodes===null&&row.policyVersion===null)return undefined;
  if(!Number.isSafeInteger(row.buildRevision)||Number(row.buildRevision)<1||row.classId!==c.classId||row.policyVersion!==CONSTELLATION_POLICY_VERSION_V2)return fail('read_build');
- // A legitimately empty combat slot has no effects. An unsupported selected
- // slot or corrupt tree still fails closed rather than pretending it is empty.
+ // A legitimately empty combat slot has no effects. The SQL reader returns
+ // `false` for a non-combat/alternate slot; that is an explicit no-tree
+ // result, not a malformed client payload. Treat it as legacy combat so an
+ // alternate loadout cannot strand the durable gameplay command in a 503 loop.
  if(row.nodes===null&&row.slotEmpty===true)return undefined;
+ if(row.nodes===false)return undefined;
  if(!Array.isArray(row.nodes)||row.slotEmpty===true)return fail('read_build');
  let skills:LoadoutSkillsV2|undefined;
  if(includeSkills){

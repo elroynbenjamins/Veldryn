@@ -641,6 +641,7 @@ export const RUSSIAN_RELEASE_POLISH_ROWS = {
   "You have received 10 Travel Rations and 10 Cooked Meadow Perch. Food restores health automatically during ordinary hunts.": "Вы получили 10 дорожных пайков и 10 приготовленных луговых окуней. Во время обычной охоты еда автоматически восстанавливает здоровье.",
   "Adventurer since {date}": "Авантюрист с {date}",
   "Assign a saved loadout to each activity. When auto-switch is on, your gear, faith blessings and pet change automatically.": "Назначьте сохранённый набор для каждого занятия. При автопереключении снаряжение, благословения веры и питомец меняются автоматически.",
+  "Select a saved loadout above, then choose the activities that should use it. One loadout can serve several activities.": "Выберите сохранённый набор выше, затем занятия, которые будут его использовать. Один набор можно назначить нескольким занятиям.",
   "Best grade": "Лучшая ступень",
   "Combat effects (2.0 preview)": "Боевые эффекты (предпросмотр 2.0)",
   "Combine": "Объединить",

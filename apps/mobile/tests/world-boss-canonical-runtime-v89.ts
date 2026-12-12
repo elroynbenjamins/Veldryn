@@ -369,6 +369,11 @@ assert.equal(reviewActivityLoadoutRoute({...routeContext,bindings:[]}).decision,
 let duplicateRouteRejected=false;
 try{reviewActivityLoadoutRoute({...routeContext,bindings:[routeBindings[0],routeBindings[0]]});}catch{duplicateRouteRejected=true;}
 assert.equal(duplicateRouteRejected,true);
+const sharedSlotBindings=[{category:'combat' as const,slotIndex:0,presetId:'loadout-0'},
+ {category:'mining' as const,slotIndex:0,presetId:'loadout-0'}];
+for(const activity of ['combat','mining'] as const)
+ assert.equal(reviewActivityLoadoutRoute({slotCount:1,autoSwitch:true,activity,
+  bindings:sharedSlotBindings,availablePresets:[{slotIndex:0,id:'loadout-0'}]}).decision,'candidate');
 console.log('ACTIVITY_LOADOUT_REVIEW: four release categories by unlocked slot count, manual/missing/locked states; no auto equip');
 
 import {reviewActivityLoadoutUnlocks,type RegionalLoadoutUnlockProof} from '../src/core/activity-loadout-unlocks-review';

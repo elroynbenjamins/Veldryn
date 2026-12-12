@@ -45,7 +45,7 @@ const rows={
  'How to recruit':['So rekrutierst du','Cómo reclutar','Zo rekruteer je','Come reclutare','Comment recruter','Как нанять','Nasıl katılır'],
  'Codex':['Kodex','Códice','Codex','Codice','Codex','Кодекс','Kodeks'],
  'Sanctuary':['Heiligtum','Santuario','Heiligdom','Santuario','Sanctuaire','Святилище','Sığınak'],
- 'Expeditions now live in Exploration':['Expeditionen findest du jetzt unter Erkundung','Las expediciones ahora están en Exploración','Expedities staan nu bij Verkenning','Le spedizioni ora sono in Esplorazione','Les expéditions sont désormais dans Exploration','Экспедиции теперь в разделе «Исследование»','Seferler artık Keşif bölümünde'],
+ 'Open Exploration missions':['Erkundungsmissionen öffnen','Abrir misiones de exploración','Open verkenningsmissies','Apri missioni di esplorazione','Ouvrir les missions d’exploration','Открыть разведывательные миссии','Keşif görevlerini aç'],
  'Back to companions':['Zurück zu den Begleitern','Volver a compañeros','Terug naar metgezellen','Torna ai compagni','Retour aux compagnons','Назад к спутникам','Yoldaşlara dön'],
  'Ascension complete':['Aufstieg abgeschlossen','Ascensión completada','Hemelvaart voltooid','Ascensione completata','Ascension terminée','Возвышение завершено','Yükseliş tamamlandı'],
  'Tier {tier}':['Rang {tier}','Rango {tier}','Rang {tier}','Grado {tier}','Rang {tier}','Ранг {tier}','Kademe {tier}'],

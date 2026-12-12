@@ -2,7 +2,7 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -345,6 +345,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   const playerHitChance=clamp(player.accuracy-bossSecondary.evasion,.55,.99);
   let nextPlayerAt=650,nextBossAt=1800;
   let pendingSupport:{skill:CompactSupportSkillV2;completesAt:number}|undefined;
+  let pendingDirect:CompactSkillV2|undefined;
   const push=(event:Omit<StoryBossEvent,'playerHp'|'bossHp'|'phase'>)=>events.push({...event,playerHp:Math.max(0,Math.round(playerHp)),bossHp:Math.max(0,Math.round(bossHp)),phase:phase as 1|2|3});
   push({atMs:0,type:'battle_start',label:boss.text.start});
   const resourceEvent=(type:'resource_gain'|'resource_spend',atMs:number,id:string,change:{before:number;after:number}|undefined)=>{
@@ -403,8 +404,17 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       now=nextPlayerAt;
       const upcoming=bossAttackCount+1,upcomingStrike=upcoming%6===0?boss.collapse:upcoming%3===0?boss.heavy:boss.basic;
       const targetCasting=interruptedBossAttack!==upcoming&&compactInterruptWindowV2(upcomingStrike,nextBossAt,now);
-      const selected=compactSkills?compactReadySkillV2(compactSkills,compactReadyAt,now,targetCasting):undefined;
-      if(selected)compactReadyAt.set(selected.id,now+selected.cooldownMs);
+      const completing=pendingDirect!==undefined;
+      const selected=pendingDirect??(compactSkills?compactReadySkillV2(compactSkills,compactReadyAt,now,targetCasting):undefined);
+      if(!completing&&selected){
+        compactReadyAt.set(selected.id,now+selected.cooldownMs);
+        if(selected.castTimeMs){
+          pendingDirect=selected;
+          nextPlayerAt=now+selected.castTimeMs;
+          continue;
+        }
+      }
+      pendingDirect=undefined;
       const spent=compactSpendResourceV2(classResource,selected?.resourceSpend);
       if(selected)resourceEvent('resource_spend',now,selected.id,spent.change);
       const hit=random01(seed,rngIndex++)<=playerHitChance;
@@ -487,7 +497,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       }
       const absorbed=compactSkills?.timedSupport?compactAbsorbShieldsV2(timedSupport,amount,playerMaxHp):undefined;
       if(absorbed)amount=absorbed.damage;
-      const candidate=compactSkills&&!pendingSupport?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap,shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5)),resourceStacks:classResource?.stacks}):undefined;
+      const candidate=compactSkills&&!pendingSupport&&!pendingDirect?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap,shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5)),resourceStacks:classResource?.stacks}):undefined;
       // Casted support never changes the triggering hit; schedule only if
       // the player survives it. Boss swings and periodic effects continue.
       const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;

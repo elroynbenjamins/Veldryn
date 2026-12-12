@@ -8,6 +8,7 @@ import type {ThemeColors} from '../theme/theme';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {companionTranslator} from '../i18n/companions';
 import {GameButton} from './GameButton';
+import {ResourceIcon} from './ResourceIcon';
 
 const REWARD_LEVELS=[2,4,6,8,10] as const;
 type RewardLevel=2|4|6|8;
@@ -48,13 +49,13 @@ export function CompanionBondProgressPanel({progress,companionId,claims,traitNam
  if(mode==='compact')return <Pressable accessibilityRole="button" accessibilityLabel={t('Bond {value0} of 10. Open Bond rewards.',{value0:bond.level})} onPress={onOpen} style={({pressed})=>[s.card,pressed&&s.pressed]}>
    {header}
    {claimable.length?<Text style={s.claimReady}>{t('{value0} Bond reward(s) ready to claim',{value0:claimable.length})}</Text>:null}
-   <Text style={s.next}>{bond.maxed?t('Bond 10 trait active · {value0}',{value0:traitName}):t('Next reward: Bond {value0} · {value1}',{value0:upcoming??10,value1:upcomingReward})}</Text>
+   <View style={s.rewardRow}>{upcoming&&upcoming!==10?<ResourceIcon resourceId="essence" size={18}/>:null}<Text style={s.next}>{bond.maxed?t('Bond 10 trait active · {value0}',{value0:traitName}):t('Next reward: Bond {value0} · {value1}',{value0:upcoming??10,value1:upcomingReward})}</Text></View>
    <Text style={s.open}>{t('View Bond rewards & trait')} ›</Text>
   </Pressable>;
  const sourceXp=COMPANION_BOND_CONFIG.sourceXp;
  const hallBonus=Math.min(15,Math.max(0,Math.floor(bondHallLevel))*5);
  return <View style={s.full}>
-  <View style={s.card}>{header}<Text style={s.next}>{bond.maxed?t('Bond 10 trait active · {value0}',{value0:traitName}):t('Next reward: Bond {value0} · {value1}',{value0:upcoming??10,value1:upcomingReward})}</Text><Text style={s.hint}>{t('Bond grows by adventuring together. Companion Level XP is separate.')}</Text></View>
+  <View style={s.card}>{header}<View style={s.rewardRow}>{upcoming&&upcoming!==10?<ResourceIcon resourceId="essence" size={18}/>:null}<Text style={s.next}>{bond.maxed?t('Bond 10 trait active · {value0}',{value0:traitName}):t('Next reward: Bond {value0} · {value1}',{value0:upcoming??10,value1:upcomingReward})}</Text></View><Text style={s.hint}>{t('Bond grows by adventuring together. Companion Level XP is separate.')}</Text></View>
   {claimable.length?<View style={s.readyCard}><Text style={s.readyTitle}>{t('Ready to claim')} · {claimable.length}</Text>
    <Text style={s.hint}>{t('Collect the Essence earned from your Bond milestones below.')}</Text></View>:null}
   <Text style={s.section}>{t('Bond milestones')}</Text>
@@ -67,7 +68,7 @@ export function CompanionBondProgressPanel({progress,companionId,claims,traitNam
    const status=claimed?(isTrait?t('Unlocked'):t('Claimed')):ready?t('Ready to claim'):next?t('Next'):t('Locked');
    return <View key={level} style={[s.milestone,ready&&s.milestoneReady]}>
     <View style={[s.levelMark,claimed&&s.markDone,ready&&s.markReady]}><Text style={s.markText}>{claimed?'✓':level===10?'✦':level}</Text></View>
-    <View style={s.details}><Text style={s.reward}>{reward}</Text><Text style={[s.status,ready&&s.claimReady,claimed&&s.claimed]}>{t('Bond {value0}',{value0:level})} · {status}</Text></View>
+    <View style={s.details}><View style={s.rewardRow}>{!isTrait?<ResourceIcon resourceId="essence" size={20}/>:null}<Text style={s.reward}>{reward}</Text></View><Text style={[s.status,ready&&s.claimReady,claimed&&s.claimed]}>{t('Bond {value0}',{value0:level})} · {status}</Text></View>
     {ready&&onClaim?<GameButton compact title={t('Claim')} disabled={busy} onPress={()=>onClaim(level as RewardLevel)}/>:null}
    </View>;
   })}</View>
@@ -92,7 +93,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  title:{color:C.text,fontWeight:'900',fontSize:15},counter:{color:C.accent,fontWeight:'800',fontSize:11},
  track:{height:9,backgroundColor:C.bg,borderRadius:5,overflow:'hidden'},fill:{height:'100%',backgroundColor:C.good},
  between:{flexDirection:'row',justifyContent:'space-between',flexWrap:'wrap',gap:4},value:{color:C.text,fontSize:11,fontWeight:'700'},
- remaining:{color:C.info,fontSize:11,fontWeight:'800'},next:{color:C.info,fontSize:11,fontWeight:'800'},
+ remaining:{color:C.info,fontSize:11,fontWeight:'800'},rewardRow:{flexDirection:'row',alignItems:'center',gap:6},next:{color:C.info,fontSize:11,fontWeight:'800',flexShrink:1},
  claimReady:{color:C.good,fontSize:11,fontWeight:'900'},open:{color:C.accent,fontSize:11,fontWeight:'800',marginTop:2},
  section:{color:C.accent,fontWeight:'900',fontSize:11,letterSpacing:.7,marginTop:3},
  hint:{color:C.muted,fontSize:13,lineHeight:18},readyCard:{borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface,borderRadius:8,padding:10,gap:3},
@@ -101,7 +102,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  milestoneReady:{backgroundColor:C.goodSurface},
  levelMark:{width:29,height:29,justifyContent:'center',alignItems:'center',borderColor:C.line,borderWidth:1,borderRadius:6,backgroundColor:C.bg},
  markDone:{borderColor:C.good},markReady:{borderColor:C.accent},markText:{color:C.text,fontWeight:'900',fontSize:12},
- details:{flex:1,minWidth:0},reward:{color:C.text,fontSize:14,fontWeight:'800'},status:{color:C.muted,fontSize:12,fontWeight:'700'},claimed:{color:C.good},
+ details:{flex:1,minWidth:0},reward:{color:C.text,fontSize:14,fontWeight:'800',flexShrink:1},status:{color:C.muted,fontSize:12,fontWeight:'700'},claimed:{color:C.good},
  trait:{padding:11,borderRadius:9,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,gap:4},traitUnlocked:{borderColor:C.good},
  traitTitle:{color:C.special,fontSize:14,fontWeight:'900'},traitStatus:{color:C.info,fontSize:10,fontWeight:'800'},
  sources:{flexDirection:'row',gap:6,flexWrap:'wrap'},source:{flexGrow:1,flexBasis:'45%',alignItems:'center',padding:8,gap:3,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,borderRadius:7},

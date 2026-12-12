@@ -61857,82 +61857,86 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloT
   state = reconcileWeeklyOrderRollover(state, nowMs).state;
   if (state.character?.classTraining || !state.activity || ["faith", "alchemy", "processing"].includes(state.activity.kind)) state = settleOutOfCombatRecovery(state, nowMs);
   if (state.character?.classTraining) {
-    const r = settleClassDrills(state, nowMs, offlineCapSeconds(state)), next2 = reconcileCombatCompanionUnlocks(r.state, nowMs);
-    return { state: next2, reward: withCompanionUnlocks(r.reward, state, next2) };
+    const r = settleClassDrills(state, nowMs, offlineCapSeconds(state)), next = reconcileCombatCompanionUnlocks(r.state, nowMs);
+    return { state: next, reward: withCompanionUnlocks(r.reward, state, next) };
   }
   if (state.activity?.kind === "faith") {
     const source = state.activity;
     const settled = settleFaithPractice(state, nowMs, offlineCapSeconds(state), faithSeasonalXpFactor(state)), supplyXpBase = eventCandyWindow(state, "skill") ? settleFaithPractice(state, nowMs, offlineCapSeconds(state), faithSeasonalXpFactor(state, false)).reward.xp : settled.reward.xp, boost = previewDailySupplyTimedReward(state, { ...settled.reward, supplyXpBase }, "skill"), reward4 = boost.reward;
-    const routed2 = settled.refund ? routeRewards(state, [{ itemId: HOLY_WATER_ID, quantity: settled.refund }], nowMs) : { inventory: state.inventory, bank: state.bank, overflow: state.overflow };
+    const routed = settled.refund ? routeRewards(state, [{ itemId: HOLY_WATER_ID, quantity: settled.refund }], nowMs) : { inventory: state.inventory, bank: state.bank, overflow: state.overflow };
     const faith = normalizeFaith(settled.state.character.faith);
     const faithXp = Math.min(totalXpAtLevel(100), Math.max(
       settled.state.character.faith?.xp ?? 0,
       (state.skills.find((x) => x.skillId === "faith")?.xp ?? 0) + (reward4.faithXp ?? 0)
     ));
-    const skills2 = state.skills.map((x) => x.skillId === "faith" ? { ...x, xp: faithXp, level: levelFromXp(faithXp) } : x);
+    const skills = state.skills.map((x) => x.skillId === "faith" ? { ...x, xp: faithXp, level: levelFromXp(faithXp) } : x);
     const nextAccount = settled.state.account?.faithProgress ? { ...settled.state.account, faithProgress: { ...settled.state.account.faithProgress, earnedXp: faithXp } } : settled.state.account;
-    const nextBase2 = { ...settled.state, ...routed2, account: nextAccount, skills: skills2, character: { ...settled.state.character, faith: { ...faith, xp: faithXp } }, activity: faith.practice ? settled.state.activity : null };
-    const next2 = commitDailySupplyTimedBoost(nextBase2, boost), reconciled = reconcileCombatCompanionUnlocks(next2, nowMs);
+    const nextBase = { ...settled.state, ...routed, account: nextAccount, skills, character: { ...settled.state.character, faith: { ...faith, xp: faithXp } }, activity: faith.practice ? settled.state.activity : null };
+    const next = commitDailySupplyTimedBoost(nextBase, boost), reconciled = reconcileCombatCompanionUnlocks(next, nowMs);
     const credited = recordSeasonalActivity(reconciled, "faith", reward4.faithActions ?? 0, nowMs);
-    const queuedState2 = !faith.practice && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(credited, nowMs, boundaryReview, source.kind, soloTree) : credited;
-    return { state: queuedState2, reward: withCompanionUnlocks(reward4, state, queuedState2) };
+    const queuedState = !faith.practice && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(credited, nowMs, boundaryReview, source.kind, soloTree) : credited;
+    return { state: queuedState, reward: withCompanionUnlocks(reward4, state, queuedState) };
   }
   if (state.activity?.kind === "alchemy") {
     const source = state.activity;
     if (nowMs <= state.activity.lastClaimAtMs) return { state, reward: previewActivityReward(state, state.activity.lastClaimAtMs) };
     const baseReward = alchemyTimedPreview(state, nowMs), boost = previewDailySupplyTimedReward(state, baseReward, "crafting"), reward4 = boost.reward, brew = state.activity.brew;
-    const routed2 = routeRewards(state, reward4.items, nowMs);
-    const skills2 = state.skills.map((x) => x.skillId === "alchemy" ? { ...x, xp: Math.min(totalXpAtLevel(100), x.xp + (reward4.xp ?? 0)), level: levelFromXp(Math.min(totalXpAtLevel(100), x.xp + (reward4.xp ?? 0))) } : x);
-    const nextBase2 = { ...state, ...routed2, skills: skills2, rewardRemainders: reward4.nextRewardRemainders, activity: reward4.nextBrewRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, brew: { ...brew, remainingBatches: reward4.nextBrewRemaining } } : null };
-    const actions = reward4.craftingActions ?? 0, next2 = commitDailySupplyTimedBoost(nextBase2, boost);
-    const progressed2 = actions > 0 ? applyTrustedLongTermProgression(next2, [{ kind: "crafting", contentId: brew.recipeId, units: actions, skillId: "alchemy", startedAtMs: state.activity.lastClaimAtMs }], reward4, nowMs, { accountId: longTermAccountScope(state), eventId: `alchemy:${state.character?.id ?? "unknown"}:${brew.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}` }).state : next2;
-    const eventApplied = applyEventDiscoveries(applyEventDrops(progressed2, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
-    const queuedState2 = !reward4.nextBrewRemaining && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(eventApplied, nowMs, boundaryReview, source.kind, soloTree) : eventApplied;
-    return { state: queuedState2, reward: reward4 };
+    const routed = routeRewards(state, reward4.items, nowMs);
+    const skills = state.skills.map((x) => x.skillId === "alchemy" ? { ...x, xp: Math.min(totalXpAtLevel(100), x.xp + (reward4.xp ?? 0)), level: levelFromXp(Math.min(totalXpAtLevel(100), x.xp + (reward4.xp ?? 0))) } : x);
+    const nextBase = { ...state, ...routed, skills, rewardRemainders: reward4.nextRewardRemainders, activity: reward4.nextBrewRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, brew: { ...brew, remainingBatches: reward4.nextBrewRemaining } } : null };
+    const actions = reward4.craftingActions ?? 0, next = commitDailySupplyTimedBoost(nextBase, boost);
+    const progressed = actions > 0 ? applyTrustedLongTermProgression(next, [{ kind: "crafting", contentId: brew.recipeId, units: actions, skillId: "alchemy", startedAtMs: state.activity.lastClaimAtMs }], reward4, nowMs, { accountId: longTermAccountScope(state), eventId: `alchemy:${state.character?.id ?? "unknown"}:${brew.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}` }).state : next;
+    const eventApplied = applyEventDiscoveries(applyEventDrops(progressed, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
+    const queuedState = !reward4.nextBrewRemaining && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(eventApplied, nowMs, boundaryReview, source.kind, soloTree) : eventApplied;
+    return { state: queuedState, reward: reward4 };
   }
   if (state.activity?.kind === "processing") {
     const source = state.activity;
     if (nowMs <= state.activity.lastClaimAtMs) return { state, reward: previewActivityReward(state, state.activity.lastClaimAtMs) };
     const { window, raw: raw2 } = processingTimedPreview(state, nowMs), boost = previewDailySupplyTimedReward(state, raw2, "crafting"), reward4 = window.expired ? { ...boost.reward, stoppedReason: window.weeklyExpired ? "Winter Hearth weekly crafting reset or cap reached. Unfinished reservations are refunded." : "Winter Hearth crafting ended. Unfinished reservations are refunded." } : boost.reward, processing = state.activity.processing;
     const unfinished = reward4.nextProcessingRemaining ?? 0, refund = window.expired && unfinished > 0 ? processingRefund({ ...processing, remainingBatches: unfinished }) : null;
-    const routed2 = routeRewards(state, [...reward4.items, ...refund?.items ?? []], nowMs), nextXp = (state.skills.find((x) => x.skillId === processing.skillId)?.xp ?? 0) + (reward4.xp ?? 0);
-    const skills2 = state.skills.map((x) => x.skillId === processing.skillId ? { ...x, xp: Math.min(totalXpAtLevel(100), nextXp), level: levelFromXp(Math.min(totalXpAtLevel(100), nextXp)) } : x);
-    const nextBase2 = { ...state, ...routed2, skills: skills2, ...refund && state.character ? { character: { ...state.character, gold: state.character.gold + refund.gold } } : {}, rewardRemainders: reward4.nextRewardRemainders, activity: !window.expired && reward4.nextProcessingRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, processing: { ...processing, remainingBatches: reward4.nextProcessingRemaining } } : null };
-    const actions = reward4.craftingActions ?? 0, withCraftLedger = isWinterHearthLightRecipe(processing.recipeId) ? recordWinterHearthCompletedBatches(nextBase2, source.startedAtMs, actions) : nextBase2, next2 = commitDailySupplyTimedBoost(withCraftLedger, boost);
-    let progressed2 = actions > 0 ? applyTrustedLongTermProgression(next2, [{ kind: "crafting", contentId: processing.recipeId, units: actions, skillId: processing.skillId, startedAtMs: state.activity.lastClaimAtMs }], reward4, nowMs, { accountId: longTermAccountScope(state), eventId: `processing:${state.character?.id ?? "unknown"}:${processing.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}` }).state : next2;
-    progressed2 = applyEventDiscoveries(applyEventDrops(progressed2, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
-    progressed2 = refreshQuests(progressed2);
-    const finalState2 = reconcileCombatCompanionUnlocks(progressed2, nowMs);
-    const queuedState2 = (!reward4.nextProcessingRemaining || window.expired) && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(finalState2, nowMs, boundaryReview, source.kind, soloTree) : finalState2;
-    return { state: queuedState2, reward: withCompanionUnlocks(reward4, state, queuedState2) };
+    const routed = routeRewards(state, [...reward4.items, ...refund?.items ?? []], nowMs), nextXp = (state.skills.find((x) => x.skillId === processing.skillId)?.xp ?? 0) + (reward4.xp ?? 0);
+    const skills = state.skills.map((x) => x.skillId === processing.skillId ? { ...x, xp: Math.min(totalXpAtLevel(100), nextXp), level: levelFromXp(Math.min(totalXpAtLevel(100), nextXp)) } : x);
+    const nextBase = { ...state, ...routed, skills, ...refund && state.character ? { character: { ...state.character, gold: state.character.gold + refund.gold } } : {}, rewardRemainders: reward4.nextRewardRemainders, activity: !window.expired && reward4.nextProcessingRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, processing: { ...processing, remainingBatches: reward4.nextProcessingRemaining } } : null };
+    const actions = reward4.craftingActions ?? 0, withCraftLedger = isWinterHearthLightRecipe(processing.recipeId) ? recordWinterHearthCompletedBatches(nextBase, source.startedAtMs, actions) : nextBase, next = commitDailySupplyTimedBoost(withCraftLedger, boost);
+    let progressed = actions > 0 ? applyTrustedLongTermProgression(next, [{ kind: "crafting", contentId: processing.recipeId, units: actions, skillId: processing.skillId, startedAtMs: state.activity.lastClaimAtMs }], reward4, nowMs, { accountId: longTermAccountScope(state), eventId: `processing:${state.character?.id ?? "unknown"}:${processing.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}` }).state : next;
+    progressed = applyEventDiscoveries(applyEventDrops(progressed, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
+    progressed = refreshQuests(progressed);
+    const finalState = reconcileCombatCompanionUnlocks(progressed, nowMs);
+    const queuedState = (!reward4.nextProcessingRemaining || window.expired) && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(finalState, nowMs, boundaryReview, source.kind, soloTree) : finalState;
+    return { state: queuedState, reward: withCompanionUnlocks(reward4, state, queuedState) };
   }
   if (!state.character || !state.activity) {
-    const recovered2 = settleOutOfCombatRecovery(state, nowMs);
-    return { state: recovered2, reward: previewActivityReward(state, nowMs) };
+    const recovered = settleOutOfCombatRecovery(state, nowMs);
+    return { state: recovered, reward: previewActivityReward(state, nowMs) };
   }
   const idleWindow = idleRuleSettlementWindow(state, nowMs, rateReview), settledAtMs = idleWindow.settleAtMs, idleStopReason = idleWindow.shouldStop ? idleWindow.reason : void 0, supply = idleWindow.supply, boosted = supply.reward;
   const reward3 = idleWindow.shouldStop && !boosted.stoppedReason ? { ...boosted, stoppedReason: idleStopReason, goalReached: !idleWindow.safety } : boosted;
   if (state.activity.kind !== "combat") {
     const recovering = settleOutOfCombatRecovery(state, settledAtMs);
-    const skills2 = state.skills.map((x) => x.skillId === state.activity.kind ? { ...x, xp: x.xp + reward3.xp, level: levelFromXp(x.xp + reward3.xp) } : x);
-    const routed2 = routeRewards(recovering, reward3.items, settledAtMs);
+    const skills = state.skills.map((x) => x.skillId === state.activity.kind ? { ...x, xp: x.xp + reward3.xp, level: levelFromXp(x.xp + reward3.xp) } : x);
+    const routed = routeRewards(recovering, reward3.items, settledAtMs);
     const exploredRouteIds = state.activity.kind === "exploration" && reward3.kills > 0 ? [.../* @__PURE__ */ new Set([...state.exploredRouteIds ?? [], state.activity.targetId])] : state.exploredRouteIds ?? [];
-    const nextBase2 = { ...recovering, skills: skills2, ...routed2, rewardRemainders: reward3.nextRewardRemainders ?? state.rewardRemainders, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...reward3.explorationDiscoveries ?? []])], exploredRouteIds, activity: idleWindow.shouldStop ? null : { ...state.activity, lastClaimAtMs: settledAtMs, progressFraction: reward3.nextProgressFraction } };
-    const next2 = commitDailySupplyTimedBoost(nextBase2, supply);
-    const progression = applyTrustedLongTermProgression(next2, [{ kind: "gathering", contentId: state.activity.targetId, units: reward3.kills, startedAtMs: state.activity.lastClaimAtMs }], reward3, settledAtMs, { accountId: longTermAccountScope(state), eventId: `activity:${state.character.id}:${state.activity.targetId}:${state.activity.lastClaimAtMs}:${settledAtMs}` }).state;
+    const nextBase = { ...recovering, skills, ...routed, rewardRemainders: reward3.nextRewardRemainders ?? state.rewardRemainders, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...reward3.explorationDiscoveries ?? []])], exploredRouteIds, activity: idleWindow.shouldStop ? null : { ...state.activity, lastClaimAtMs: settledAtMs, progressFraction: reward3.nextProgressFraction } };
+    const next = commitDailySupplyTimedBoost(nextBase, supply);
+    const progression = applyTrustedLongTermProgression(next, [{ kind: "gathering", contentId: state.activity.targetId, units: reward3.kills, startedAtMs: state.activity.lastClaimAtMs }], reward3, settledAtMs, { accountId: longTermAccountScope(state), eventId: `activity:${state.character.id}:${state.activity.targetId}:${state.activity.lastClaimAtMs}:${settledAtMs}` }).state;
     const gatherActions = ["mining", "woodcutting", "fishing", "herbalism"].includes(state.activity.kind) ? Math.max(0, Math.floor(reward3.kills)) : 0;
     const eventApplied = refreshQuests(applyEventDiscoveries(applyEventDrops(progression, reward3.eventDrops ?? []), reward3.eventDiscoveries ?? []), void 0, 0, gatherActions);
     const petSourceType = state.activity.kind === "exploration" ? "exploration" : "gathering";
-    const petResult2 = applyCorePetActivityDrops(eventApplied, petSourceType, state.activity.targetId, reward3.kills, `${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`, void 0, (() => {
+    const petResult = applyCorePetActivityDrops(eventApplied, petSourceType, state.activity.targetId, reward3.kills, `${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`, void 0, (() => {
       const candy = eventCandyWindow(state, "pet");
       return candy ? { startsAtMs: candy.startsAtMs, endsAtMs: candy.endsAtMs, settlementStartsAtMs: state.activity.lastClaimAtMs, settlementEndsAtMs: settledAtMs } : void 0;
     })());
-    const petReward2 = petResult2.drops.length ? { ...reward3, petDrops: [...reward3.petDrops ?? [], ...petResult2.drops] } : reward3;
-    const finalState2 = recordCompanionActivity(petResult2.state, "gathering", state.activity.targetId, reward3.kills, settledAtMs);
-    const queuedState2 = idleWindow.shouldStop && !idleWindow.safety ? autoAdvanceActivityQueue(finalState2, settledAtMs, state.activity, reward3, boundaryReview, soloTree) : idleWindow.shouldStop ? pauseActivityQueue(finalState2, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState2;
-    const recovered2 = queuedState2.activity?.kind === "combat" ? queuedState2 : settleOutOfCombatRecovery(queuedState2, nowMs);
-    return { state: recovered2, reward: withCompanionUnlocks(petReward2, state, recovered2) };
+    const petReward = petResult.drops.length ? { ...reward3, petDrops: [...reward3.petDrops ?? [], ...petResult.drops] } : reward3;
+    const finalState = recordCompanionActivity(petResult.state, "gathering", state.activity.targetId, reward3.kills, settledAtMs);
+    const queuedState = idleWindow.shouldStop && !idleWindow.safety ? autoAdvanceActivityQueue(finalState, settledAtMs, state.activity, reward3, boundaryReview, soloTree) : idleWindow.shouldStop ? pauseActivityQueue(finalState, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState;
+    const recovered = queuedState.activity?.kind === "combat" ? queuedState : settleOutOfCombatRecovery(queuedState, nowMs);
+    return { state: recovered, reward: withCompanionUnlocks(petReward, state, recovered) };
   }
+  return applyCombatSettlementV2(state, nowMs, settledAtMs, idleWindow, supply, reward3, idleStopReason, boundaryReview, soloTree);
+}
+function applyCombatSettlementV2(state, nowMs, settledAtMs, idleWindow, supply, reward3, idleStopReason, boundaryReview, soloTree, reviewTerminal = false) {
+  if (!state.character || state.activity?.kind !== "combat") throw Error("invalid_combat_settlement_scope");
   const xp = state.character.xp + reward3.xp, level = characterLevelFromXp(xp);
   const activeRegion = currentRegionId(state);
   const unlocked = MONSTERS.filter((m) => !m.boss && m.unlockLevel <= level && zoneIdForTarget(m.id) === activeRegion).map((m) => m.id);
@@ -61940,7 +61944,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloT
   for (const row of reward3.foodConsumedById ?? []) baseInventory = consume2(baseInventory, row.itemId, row.quantity);
   const nextFood = advanceAutoEatFoodSelection(state.character, baseInventory);
   const routed = routeRewards({ ...state, inventory: { ...state.inventory, stacks: baseInventory } }, reward3.items, settledAtMs);
-  const shouldStop = !!reward3.stoppedReason || idleWindow.shouldStop;
+  const shouldStop = reviewTerminal || !!reward3.stoppedReason || idleWindow.shouldStop;
   const combatStoppedAtMs = reward3.stoppedReason ? Math.min(settledAtMs, state.activity.lastClaimAtMs + Math.max(0, reward3.qualifyingActivitySeconds ?? reward3.elapsedSeconds) * 1e3) : settledAtMs;
   const trained = { ...state.character, classSkills: characterClassSkills(state.character).map((skill2) => {
     const xp2 = skill2.xp + (reward3.classSkillXp?.find((row) => row.skillId === skill2.skillId)?.xp ?? 0);
@@ -61975,7 +61979,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloT
     if (currentHp !== finalState.character.currentHp) finalState = { ...finalState, character: { ...finalState.character, currentHp } };
   }
   const plannedQueueAdvance = idleWindow.shouldStop && !idleWindow.safety && !reward3.stoppedReason?.includes("injured") && !reward3.stoppedReason?.includes("Out of food");
-  const queuedState = plannedQueueAdvance ? autoAdvanceActivityQueue(finalState, settledAtMs, state.activity, reward3, boundaryReview, soloTree) : shouldStop ? idleWindow.combatRecovery ? recoverCombatQueue(finalState, combatStoppedAtMs, reward3.stoppedReason ?? idleStopReason ?? "Combat recovery required.", boundaryReview, soloTree) : pauseActivityQueue(finalState, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState;
+  const queuedState = reviewTerminal ? finalState : plannedQueueAdvance ? autoAdvanceActivityQueue(finalState, settledAtMs, state.activity, reward3, boundaryReview, soloTree) : shouldStop ? idleWindow.combatRecovery ? recoverCombatQueue(finalState, combatStoppedAtMs, reward3.stoppedReason ?? idleStopReason ?? "Combat recovery required.", boundaryReview, soloTree) : pauseActivityQueue(finalState, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState;
   const recovered = queuedState.activity ? queuedState : settleOutOfCombatRecovery(queuedState, nowMs);
   return { state: recovered, reward: withCompanionUnlocks(petReward, state, recovered) };
 }

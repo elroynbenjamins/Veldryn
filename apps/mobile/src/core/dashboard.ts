@@ -13,6 +13,7 @@ import {characterPermanentMultipliers} from './permanent-boosts';
 import {classCombatStyle} from './class-combat';
 import {environmentEffectForActivity} from './world-weather';
 import {gatheringPacing} from './gathering-tools';
+import {clampGatheringActionSeconds} from './gathering-tool-rolls';
 import {companionCombatContribution} from './combat-companions';
 import {monsterMastery} from './monster-mastery';
 import {usesDamageDrivenHunts} from './ordinary-hunt';
@@ -109,7 +110,7 @@ export function activityCycleSeconds(state:GameState){
   if(faith)return faith.seconds;
   const modifiers=characterPermanentMultipliers(state);
   const environmentMultiplier=state.activity?environmentEffectForActivity(state.activity).effect.actionTimeMultiplier:1;
-  if(!monster){const specialty=gathering?.skillId==='fishing'?modifiers.fishingSpeedMultiplier:gathering?.skillId==='herbalism'?modifiers.herbalismSpeedMultiplier:1,herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=gathering?.skillId==='herbalism'?herbalismMethod(state.activity?.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;return ((gathering?.seconds??1)*GATHER_TIME_SCALE*(gathering?gatheringPacing(state,gathering).timeMultiplier:1)*environmentMultiplier*(method?.actionTimeMultiplier??1))/(modifiers.gatheringSpeedMultiplier*specialty);}
+  if(!monster){const specialty=gathering?.skillId==='fishing'?modifiers.fishingSpeedMultiplier:gathering?.skillId==='herbalism'?modifiers.herbalismSpeedMultiplier:1,herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=gathering?.skillId==='herbalism'?herbalismMethod(state.activity?.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;return clampGatheringActionSeconds(((gathering?.seconds??1)*GATHER_TIME_SCALE*(gathering?gatheringPacing(state,gathering).timeMultiplier:1)*environmentMultiplier*(method?.actionTimeMultiplier??1))/(modifiers.gatheringSpeedMultiplier*specialty));}
   // Damage-driven hunts use their real seeded strike plan rather than an
   // authored timer in every released region.
   if(state.activity?.kind==='combat'&&!monster.boss&&usesDamageDrivenHunts(monster.zone)){

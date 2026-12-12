@@ -31,7 +31,7 @@ assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'xp',basisPoints:410}},
 assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'xp',basisPoints:190}},repeat.itemId),'Tier 1 XP cannot roll below +2%');
 assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'speed',basisPoints:900}},repeat.itemId),'Forged invalid roll must be rejected');
 assert(gatheringToolBaseMultiplier({...repeat,rarity:'uncommon',quality:50})===1,'Uncommon Q50 remains neutral base');
-const expectedRarityMultipliers={common:.8,uncommon:1,rare:1.2,epic:1.4,legendary:1.6,mythic:1.8} as const;
+const expectedRarityMultipliers={common:.8,uncommon:1,rare:1.15,epic:1.3,legendary:1.45,mythic:1.6} as const;
 for(const rarity of Object.keys(expectedRarityMultipliers) as (keyof typeof expectedRarityMultipliers)[]){
  assert(GATHERING_TOOL_BASE_RARITY[rarity]===expectedRarityMultipliers[rarity],'Rarity scaling must match balance table');
  for(let quality=0;quality<=100;quality++){
@@ -113,9 +113,9 @@ const rolledContribution=gatheringToolContribution(tools[0],speedCopies[0]);
 assert(Math.abs(legacyContribution.basePercent-10)<1e-9&&Math.abs(legacyContribution.adjustedBasePercent-10)<1e-9&&legacyContribution.legacy,'Uncommon Q50 legacy tier has unchanged contribution');
 assert(Math.abs(rolledContribution.adjustedBasePercent-10)<1e-9&&rolledContribution.speedRollPercent===8,'Individual speed rolls are not additive tier percentage points');
 const rarityQualityContribution=gatheringToolContribution(tools[0],{...speedCopies[0],rarity:'epic',quality:87});
-assert(Math.abs(rarityQualityContribution.adjustedBasePercent-(10*1.4*1.074))<1e-9,'Tier contribution must multiply rarity and quality');
-assert(gatheringToolPercent(rarityQualityContribution.adjustedBasePercent)==='15.0','Rounded adjusted tier contribution should be readable');
-// Screenshot regression: Rare Q14 Aster-Iron hatchet has +16.7% tier speed
+assert(Math.abs(rarityQualityContribution.adjustedBasePercent-(10*1.3*1.074))<1e-9,'Tier contribution must multiply rarity and quality');
+assert(gatheringToolPercent(rarityQualityContribution.adjustedBasePercent)==='14.0','Rounded adjusted tier contribution should be readable');
+// Screenshot regression: Rare Q14 Aster-Iron hatchet has +16.0% tier speed
 // and a separate +4.5% rare-find roll. The roll must never inflate tier speed.
 const asterHatchet=GATHERING_TOOLS.find(row=>row.id==='ASTER_IRON_HATCHET')!;
 const screenshotCopy:CraftedGatheringTool={
@@ -123,7 +123,7 @@ const screenshotCopy:CraftedGatheringTool={
  rarity:'rare',quality:14,bonus:{stat:'rarity',basisPoints:450},
 };
 const screenshotContribution=gatheringToolContribution(asterHatchet,screenshotCopy);
-assert(gatheringToolPercent(screenshotContribution.adjustedBasePercent)==='16.7','Rare Q14 tier gathering speed is +16.7%');
+assert(gatheringToolPercent(screenshotContribution.adjustedBasePercent)==='16.0','Rare Q14 tier gathering speed is +16.0%');
 assert(screenshotContribution.rarityRollPercent===4.5&&screenshotContribution.speedRollPercent===0,'Rare find roll stays separate from gathering speed');
 assert(gatheringToolBonusLabel(screenshotCopy)==='+4.5% Gathering Rarity Chance','Rolled bonus remains readable independently');
 

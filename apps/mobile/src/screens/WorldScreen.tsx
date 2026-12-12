@@ -9,6 +9,7 @@ import {ContextualTravelCard} from '../components/ContextualTravelCard';
 import type {WorkingTowardDestination} from '../core/working-toward';
 import {WorldChapterNavigator} from '../components/WorldChapterNavigator';
 import {RegionalCombatPanel} from '../components/RegionalCombatPanel';
+import {REGIONAL_COMBAT_RELEASED} from '../core/release-flags';
 import {RegionalJournalPanel} from '../components/RegionalJournalPanel';
 import {RegionalStoryLeadsPanel} from '../components/RegionalStoryLeadsPanel';
 import {frostmarchProgressFromState,type RegionProgressV21} from '../core/region-content-v21';
@@ -52,7 +53,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
     return ()=>{mounted=false;};
   },[frostmarch]);
   const frostmarchProgress=serverFrostmarchProgress??frostmarchProgressFromState(state);
-  const extraContent=!!storyRegion||(sunscar&&!!onRegionalRewardsChanged)||frostmarch;
+  const extraContent=!!storyRegion||(REGIONAL_COMBAT_RELEASED&&sunscar&&!!onRegionalRewardsChanged)||frostmarch;
 
   // Region activities stay here; the chapter header links to the existing dungeon hub.
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
@@ -72,7 +73,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
         </Pressable>
         {expandedProgress?<View style={s.extraContent}>
           {storyRegion?<RegionalStoryLeadsPanel state={state} regionId={storyRegion} onOpenCombat={()=>onOpenCombat()}/>:null}
-          {sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
+          {REGIONAL_COMBAT_RELEASED&&sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
           {frostmarch?<RegionalJournalPanel name="Frostmarch" progress={frostmarchProgress}/>:null}
         </View>:null}
       </View>:null}

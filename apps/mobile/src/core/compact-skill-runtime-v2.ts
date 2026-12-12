@@ -7,7 +7,7 @@ import {treeDamageMultiplierV2,type TreeDamageChannelsV2,type TreeDamageChannelV
 import type {ClassId} from './types';
 import {RESOURCE_BY_CLASS_V2,RESOURCE_CAP_V2,TRIGGERS_V2,type CombatV2Resource,type ResourceTriggerV2} from './class-resource-policy-v2';
 const VERSION='compact-direct-skills-v2-20261211' as const;
-export type CompactDamageV2={coeff:number;channel:TreeDamageChannelV2;executeBelowHpPct?:number;executeBonus?:number};
+export type CompactDamageV2={coeff:number;channel:TreeDamageChannelV2;executeBelowHpPct?:number;executeBonus?:number;critMultiplierBonus?:number};
 export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
 export type CompactSpendV2={spend:'all'|number;bonusPerStack:number};
 export type CompactStatBonusV2={hp:number;attack:number;defense:number;healing:number;accuracy:number;speed:number;critChance:number;critMultiplier:number};
@@ -15,7 +15,7 @@ export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_
 export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
-export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;rhythmEvadeTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
+export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
 export const COMPACT_SKILL_VERSION_V2=VERSION;
 const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
 const validTiming=(duration:unknown,tick:unknown)=>typeof duration==='number'&&Number.isSafeInteger(duration)&&duration>=500&&duration<=60000&&typeof tick==='number'&&Number.isSafeInteger(tick)&&tick>=500&&tick<=duration&&Math.floor(duration/tick)<=60;
@@ -29,6 +29,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  if(new Set(profile.direct.map(x=>x.id)).size!==profile.direct.length)throw Error('invalid_compact_skill_profile');
  for(const s of profile.direct){
   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length&&!s.modifiers?.length&&!s.interrupt)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||e.executeBelowHpPct!==undefined&&(!Number.isFinite(e.executeBelowHpPct)||e.executeBelowHpPct<=0||e.executeBelowHpPct>.75)||e.executeBonus!==undefined&&(!Number.isFinite(e.executeBonus)||e.executeBonus<0||e.executeBonus>.5)))throw Error('invalid_compact_skill_profile');
+  if(s.damage.some(e=>e.critMultiplierBonus!==undefined&&(!profile.knifeTalentTimeline||!Number.isFinite(e.critMultiplierBonus)||e.critMultiplierBonus<0||e.critMultiplierBonus>.5)))throw Error('invalid_compact_crit_multiplier_bonus');
   if(s.selfHealCoeff!==undefined&&(!profile.rhythmEvadeTimeline||!s.damage.length||!Number.isFinite(s.selfHealCoeff)||s.selfHealCoeff<=0||s.selfHealCoeff>2))throw Error('invalid_compact_direct_self_heal');
   if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource||s.taunt!==undefined&&s.taunt!==true)throw Error('invalid_compact_resource_spend');
   if(s.interrupt!==undefined&&s.interrupt!==true||s.interruptOnly!==undefined&&(s.interruptOnly!==true||s.interrupt!==true))throw Error('invalid_compact_interrupt');
@@ -36,6 +37,8 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
   if(s.dots!==undefined&&(!Array.isArray(s.dots)||s.dots.length>8||s.dots.some((e:CompactDotV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||!validTiming(e.durationMs,e.tickMs))))throw Error('invalid_compact_dot');
  }
  if(profile.rhythmEvadeTimeline!==undefined&&(profile.rhythmEvadeTimeline!==true||profile.classId!=='KNIFE_DANCER'||profile.resource!=='rhythm'))throw Error('invalid_compact_rhythm_timeline');
+ if(profile.knifeTalentTimeline!==undefined&&(profile.knifeTalentTimeline!==true||!profile.rhythmEvadeTimeline))throw Error('invalid_compact_knife_talents');
+ if(profile.knifeTalentTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:knife_dancer:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_knife_talents');
  if(profile.timedSupport!==undefined&&profile.timedSupport!==true)throw Error('invalid_compact_support_profile');
  if(profile.support!==undefined){
   if(!Array.isArray(profile.support)||profile.support.length+profile.direct.length>3||new Set([...profile.direct,...profile.support].map(s=>s.id)).size!==profile.direct.length+profile.support.length)throw Error('invalid_compact_support_profile');
@@ -53,8 +56,9 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  assertCompactSkillsV2(profile,profile.classId);
  const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};
  if(profile.unresolved.length)unsupported('effects:'+profile.unresolved.join(','));
- if(profile.capstoneId)unsupported('capstone:'+profile.capstoneId);
- if(Object.values(profile.passiveRanks??{}).some(rank=>rank>0))unsupported('reactive_or_conditional_passive');
+ if(profile.capstoneId&&!(profile.knifeTalentTimeline&&profile.capstoneId==='v2:capstone:knife_dancer:scarlet_crescendo'))unsupported('capstone:'+profile.capstoneId);
+ const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound'].map(n=>'v2:passive:knife_dancer:'+n));
+ if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
@@ -76,10 +80,11 @@ export function compactReadySkillV2(profile:CompactSkillProfileV2,readyAt:Readon
 /** Replace one basic swing, do not append another free attack. The existing
  * compact baseline corresponds to the launch kit's .70 basic coefficient.
  * Apply typed tree damage only to the appropriate authored portion. */
-export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:TreeDamageChannelsV2|undefined,abilityPower:number,targetHpFraction=1){
+export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:TreeDamageChannelsV2|undefined,abilityPower:number,targetHpFraction=1,criticalMultiplier?:number){
  if(!skill)return treeDamageMultiplierV2(channels,'physical');
  return skill.damage.reduce((sum,e)=>sum+e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*
-  (e.executeBelowHpPct!==undefined&&targetHpFraction<e.executeBelowHpPct?1+(e.executeBonus??0):1),0)*Math.max(1,Math.min(1.5,1+abilityPower));
+  (e.executeBelowHpPct!==undefined&&targetHpFraction<e.executeBelowHpPct?1+(e.executeBonus??0):1)*
+  (criticalMultiplier===undefined?1:Math.min(3,criticalMultiplier+(e.critMultiplierBonus??0))/Math.max(1,criticalMultiplier)),0)*Math.max(1,Math.min(1.5,1+abilityPower));
 }
 
 /** A direct cast can restore its own caster even if its damage misses. The
@@ -332,6 +337,22 @@ const compactRank=(state:CompactResourceStateV2|undefined,name:string)=>{
  const key=name.toLowerCase().replace(/[^a-z0-9]+/g,'_');
  return Object.entries(state.passiveRanks??{}).find(([id])=>id.endsWith(':'+key))?.[1]??0;
 };
+/** Knife Dancer conditional damage uses the post-spend, pre-hit stack count.
+ * Exit Wound primes on an actual evade and is consumed only by landed direct
+ * damage, not by a miss, buff, companion or periodic tick. */
+export function compactKnifeOutgoingV2(state:CompactResourceStateV2|undefined){
+ if(state?.resource!=='rhythm')return 1;
+ let scale=state.stacks>=4?1+.02*compactRank(state,'Endless Dance'):1;
+ if(state.procCounters.exit_wound_ready){scale*=1+.04*compactRank(state,'Exit Wound');state.procCounters.exit_wound_ready=0;}
+ return Math.min(1.30,scale);
+}
+export function compactKnifeEvadeV2(state:CompactResourceStateV2|undefined){
+ if(state?.resource==='rhythm'&&compactRank(state,'Exit Wound'))state.procCounters.exit_wound_ready=1;
+}
+export function compactKnifeCriticalV2(state:CompactResourceStateV2|undefined,modifiers:CompactActiveModifierV2[],atMs:number){
+ const rank=state?.resource==='rhythm'?compactRank(state,'Critical Tempo'):0;
+ if(rank)compactApplyModifiersV2(modifiers,{id:'V2_PASSIVE:critical_tempo',name:'Critical Tempo',priority:0,cooldownMs:3000,damage:[],modifiers:[{subject:'self',tag:'haste',value:.02*rank,durationMs:3000}]},atMs,true);
+}
 /** Apply the server-authored proc identities that have a meaningful compact
  * equivalent. Permanent numerical talent effects are already in statBonus;
  * these are encounter-local bonuses only. */

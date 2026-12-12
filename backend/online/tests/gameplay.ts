@@ -468,6 +468,22 @@ function verifiedGameplaySkillSelection(){
  }
  assert.equal(knifeCoverage,36);
  console.log('PASS Knife Dancer 18 active variants x 2 specializations in both compact lanes; talents and capstones remain gated');
+ const talentId=(name:string)=>'v2:passive:knife_dancer:'+name;
+ const knifeRanks=Object.fromEntries(['quick_steel','chain_keeper','endless_dance','fine_edge','critical_tempo','perfect_point','light_steps','exit_wound'].map(n=>[talentId(n),n==='chain_keeper'||n==='critical_tempo'?2:1]));
+ // Exit Wound requires Countercraft, which is not yet a supported compact proc.
+ // Test it in isolation at the runtime boundary above, and retain the full
+ // build rejection until its prerequisite is supported.
+ delete knifeRanks[talentId('exit_wound')];
+ const knifeBuild={...early,specializationId:'v2:spec:knife_dancer:bladedancer',capstoneId:'v2:capstone:knife_dancer:scarlet_crescendo',activeSkills:[{skillId:'v2:skill:knife_dancer:twin_fang',variantId:'v2:skill:knife_dancer:twin_fang:finisher'}],talentRanks:knifeRanks};
+ const talentProfile=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,knifeBuild);
+ const untalentedProfile=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:{}});
+ assert.deepEqual(talentProfile.unresolved,[]);
+ assertCompactRuntimeSupportV2(talentProfile,'hunt');assertCompactRuntimeSupportV2(talentProfile,'story');
+ assert.ok(talentProfile.direct.some(a=>a.damage.some(d=>Math.abs((d.critMultiplierBonus??0)-.04)<1e-8)));
+ assert.ok(talentProfile.direct[0].damage[0].coeff>untalentedProfile.direct[0].damage[0].coeff,'Chain Keeper baked in exactly once');
+ assert.ok(talentProfile.statBonus!.speed>untalentedProfile.statBonus!.speed,'Light Steps and Quick Steel use simplified Speed');
+ assert.throws(()=>assertCompactRuntimeSupportV2({...talentProfile,capstoneId:'v2:capstone:knife_dancer:silent_answer'},'hunt'),/unsupported_capstone/);
+ console.log('PASS Knife Dancer supported talent and Scarlet Crescendo profile; evade counter prerequisite remains gated');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

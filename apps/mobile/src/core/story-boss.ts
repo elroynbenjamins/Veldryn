@@ -2,7 +2,7 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactConsumePendingSkillBonusV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -417,6 +417,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       pendingDirect=undefined;
       const spent=compactSpendResourceV2(classResource,selected?.resourceSpend);
       if(selected)resourceEvent('resource_spend',now,selected.id,spent.change);
+      const knifeTalents=compactSkills?.knifeTalentTimeline===true;
+      const queuedDamage=knifeTalents&&selected?.damage.length?compactConsumePendingSkillBonusV2(classResource,'damage'):1;
       const hit=random01(seed,rngIndex++)<=playerHitChance;
       if(!hit){
         push({atMs:now,type:'player_miss',label:'Your strike misses.',abilityId:'PLAYER_STRIKE'});
@@ -437,11 +439,12 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
           bossHp=nextBossHp;
           return dealt;
         };
-        const scale=compactSkills?compactStrikeScaleV2(selected,player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5),bossHp/bossMaxHp)*(selected?ap:1):treeOutgoing('physical');
+        const scale=compactSkills?compactStrikeScaleV2(selected,player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5),bossHp/bossMaxHp,knifeTalents&&critical?player.critMultiplier:undefined)*(selected?ap:1):treeOutgoing('physical');
         if(scale>0){
-          const beforeBossHp=bossHp,amount=resolve(strikeDamage*plainStrikeScale*scale*spent.scale);
+          const reactive=knifeTalents?compactKnifeOutgoingV2(classResource):1;
+          const beforeBossHp=bossHp,amount=resolve(strikeDamage*plainStrikeScale*scale*spent.scale*queuedDamage*reactive);
           push({atMs:now,type:'player_hit',label:selected?.name??(critical?'Critical strike!':'Strike'),abilityId:selected?.id??'PLAYER_STRIKE',...(selected?{skillKind:'damage' as const}:{}),amount,critical});
-          if(bossHp<beforeBossHp)gain('direct_hit',now,selected?.id??'BASIC');
+          if(bossHp<beforeBossHp){gain('direct_hit',now,selected?.id??'BASIC');if(knifeTalents){compactTriggerSkillProcV2(classResource,'hit',now);if(critical)compactKnifeCriticalV2(classResource,compactModifiers,now);}}
         }
         // A DoT snapshots the noncritical, pre-phase-ward strike basis;
         // phase ward is evaluated at the real tick, not twice at cast.
@@ -479,6 +482,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
     const bossHitChance=clamp(bossAccuracy-player.evasion-compactEvasionBonusV2(compactModifiers,now),.55,.99);
     if(random01(seed,rngIndex++)>bossHitChance){
       push({atMs:now,type:'boss_miss',label:`${label} misses.`,abilityId});gain('evade',now,abilityId);
+      if(compactSkills?.knifeTalentTimeline)compactKnifeEvadeV2(classResource);
     }else{
       const bossCritChance=clamp(bossSecondary.critChance+(phase===3?.08:0)+compactCriticalBonusV2(compactModifiers,now,'incoming'),0,.55);
       const critical=random01(seed,rngIndex++)<bossCritChance;

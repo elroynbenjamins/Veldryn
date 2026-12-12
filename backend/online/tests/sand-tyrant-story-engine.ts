@@ -276,6 +276,10 @@ async function main(){
  assert.ok(strikes(flowFight).length>=2&&strikes(baseFlowFight).length>=2);
  assert.equal(strikes(flowFight)[0].atMs,strikes(baseFlowFight)[0].atMs);
  assert.ok(strikes(flowFight)[1].atMs<strikes(baseFlowFight)[1].atMs,'Flow State changes actual story attack cadence');
+ const scarletBuild=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{specializationId:'v2:spec:knife_dancer:bladedancer',capstoneId:'v2:capstone:knife_dancer:scarlet_crescendo',activeSkills:[{skillId:'v2:skill:knife_dancer:scarlet_loop',variantId:'v2:skill:knife_dancer:scarlet_loop:flurry'}],talentRanks:{'v2:passive:knife_dancer:fine_edge':1,'v2:passive:knife_dancer:critical_tempo':2},signaturePassiveIds:[]});
+ const scarletPlayer={...knifeSnapshot,critChance:.65,compactSkills:scarletBuild};
+ const scarletFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,scarletPlayer,'knife-talents');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...scarletPlayer,compactSkills:JSON.parse(JSON.stringify(scarletBuild))},'knife-talents'),scarletFight);
  const healBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer');
  const firstBossHit=healBattle.events.find(e=>e.type==='boss_hit')!;
  const firstHeal=healBattle.events.find(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HEAL'))!;

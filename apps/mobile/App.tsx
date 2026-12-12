@@ -1418,13 +1418,14 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if((step.id==='first_gear'||step.id==='gear_check')&&skill==='combat'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
     if((step.id==='first_gear'&&(!skill||recipeId))||(step.id==='gear_check'&&recipeId)||skill==='tutorial_armor'){
       const plan=tutorialFirstArmorPlan(state);
-      toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(skill==='tutorial_armor'?plan?.craftSkill??'smithing':skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(recipeId??plan?.recipeId);setSkillsMode('crafting');setTab('Skills');return;
+      toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(skill==='tutorial_armor'?plan?.craftSkill??'smithing':skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(recipeId??plan?.recipeId);setSkillsMode('crafting');if(tab!=='Skills')setTab('Skills');return;
     }
     if(step.id==='ironwood_prepare'&&!skill){setGoalMonsterId(undefined);setTab('Combat');return;}
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}
     if(skill||step.id==='ironwood_scout'||step.id==='scouting2_open'){
       const skillId=skill??'exploration';
-      toolRecipeReturnRef.current=null;setGoalActionId(step.id==='ironwood_scout'?'SCOUT_IRONWOOD':undefined);setGoalRecipeId(undefined);
+      const armorMaterialTarget=(step.id==='first_gear'||step.id==='gear_check')?({mining:'GREENFIELDS_COPPER_OUTCROP',woodcutting:'GREENWOOD_TREE',herbalism:'EQ2_GATHER_NODE_MOSS_FIBER'} as Record<string,string>)[skillId]:undefined;
+      toolRecipeReturnRef.current=null;setGoalActionId(step.id==='ironwood_scout'?'SCOUT_IRONWOOD':armorMaterialTarget);setGoalRecipeId(undefined);
       if(tab!=='Skills')setTab('Skills');
       setSkillsOpenedAsLink(true);setSkillsMode(skillId==='cooking'?'crafting':'gathering');setSelectedSkill(skillId);return;
     }

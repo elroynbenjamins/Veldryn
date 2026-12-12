@@ -38,7 +38,9 @@ export class ChoiceLoadoutRepositoryV2{
    const s=v.slots.find(x=>x.slot===slot);
    if(!s||typeof s.allowed!=='boolean'||typeof s.activationAllowed!=='boolean'||(!s.allowed&&s.tree!==null)||(!s.tree&&s.allowed&&s.name!==null))throw Error('loadout_client_slot');
    const t=s.tree;
-   if(t&&(t.loadoutSlot!==slot||t.characterId!==v.characterId||t.classId!==v.classId||t.version!==v.version||t.revision!==v.revision||t.busy!==v.busy||!Array.isArray(t.nodes)||!Array.isArray(t.edges)||!Number.isSafeInteger(t.pointsAvailable)||t.pointsAvailable<0))throw Error('loadout_client_tree_scope');
+   // The server deliberately keeps the Stat Tree editable during ordinary
+   // combat: the overall loadout is busy, while the tree itself is not.
+   if(t&&(t.loadoutSlot!==slot||t.characterId!==v.characterId||t.classId!==v.classId||t.version!==v.version||t.revision!==v.revision||(t.busy!==v.busy&&!(v.busy&&t.busy===false))||!Array.isArray(t.nodes)||!Array.isArray(t.edges)||!Number.isSafeInteger(t.pointsAvailable)||t.pointsAvailable<0))throw Error('loadout_client_tree_scope');
   }
   if(this.snapshot&&v.revision<this.snapshot.revision)throw Error('loadout_client_stale_readback');
   this.snapshot=v;return v;

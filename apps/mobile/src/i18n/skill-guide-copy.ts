@@ -93,7 +93,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
     "companion-mastery": [
       "Companion Mastery",
       "Account-wide progression for all companions.",
-      "Claim Expeditions, Trial victories and Training Ground rewards.",
+      "Claim completed Exploration missions and Training Ground rewards.",
       "Boost companion stats, XP earned and assist effects.",
       "Mastery is shared across characters; Training Ground upgrades are separate."
     ],
@@ -193,7 +193,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
     "companion-mastery": [
       "Begleitermeisterschaft",
       "Kontoweiter Fortschritt für alle Begleiter.",
-      "Hole Belohnungen aus Expeditionen, Prüfungen und Training ab.",
+      "Hole Belohnungen aus abgeschlossenen Erkundungsmissionen und vom Trainingsplatz ab.",
       "Verbessere Begleiterwerte, erhaltene EP und Hilfseffekte.",
       "Die Meisterschaft gilt für alle Charaktere; Gebäudeausbau ist separat."
     ],
@@ -293,7 +293,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
     "companion-mastery": [
       "Maestría de compañeros",
       "Progreso compartido para todos los compañeros de la cuenta.",
-      "Reclama expediciones, victorias en pruebas y entrenamiento.",
+      "Reclama recompensas de misiones de exploración completadas y del campo de entrenamiento.",
       "Mejora estadísticas, EXP obtenida y efectos de asistencia.",
       "La maestría es de toda la cuenta; mejorar el campo es independiente."
     ],
@@ -393,7 +393,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
     "companion-mastery": [
       "Metgezellenmeesterschap",
       "Accountbrede voortgang voor al je metgezellen.",
-      "Claim expedities, beproevingen en trainingsbeloningen.",
+      "Claim voltooide verkenningsmissies en beloningen van het trainingsveld.",
       "Verhoog metgezellenstats, verdiende XP en hulpeffecten.",
       "Meesterschap geldt voor alle personages; het trainingsveld staat los."
     ],
@@ -493,7 +493,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
     "companion-mastery": [
       "Maestria compagni",
       "Progressione condivisa da tutti i compagni dell'account.",
-      "Riscatta Spedizioni, vittorie nelle Prove e ricompense di allenamento.",
+      "Riscatta le missioni di esplorazione completate e le ricompense del campo di allenamento.",
       "Aumenta statistiche, PE guadagnati ed efficacia dell'assistenza.",
       "La Maestria è condivisa; il campo di allenamento è distinto."
     ],
@@ -593,7 +593,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
     "companion-mastery": [
       "Maîtrise des compagnons",
       "Progression commune à tous les compagnons du compte.",
-      "Réclamez expéditions, victoires d'épreuves et entraînement.",
+      "Récupérez les récompenses des missions d'exploration terminées et du terrain d'entraînement.",
       "Renforcez statistiques, EXP gagnée et effets d'assistance.",
       "La maîtrise est partagée ; améliorer le terrain est un autre système."
     ],
@@ -693,7 +693,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
     "companion-mastery": [
       "Мастерство спутников",
       "Общий прогресс спутников всего аккаунта.",
-      "Получайте награды за экспедиции, испытания и тренировки.",
+      "Забирайте награды за завершённые разведывательные миссии и тренировки.",
       "Усиливайте характеристики спутников, опыт и помощь в бою.",
       "Мастерство общее для персонажей, а улучшение площадки — отдельное."
     ],
@@ -793,7 +793,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
     "companion-mastery": [
       "Yoldaş Ustalığı",
       "Hesaptaki tüm yoldaşlar için ortak gelişim.",
-      "Sefer, Sınav ve Eğitim Alanı ödüllerini al.",
+      "Tamamlanan keşif görevlerinin ve Eğitim Alanı'nın ödüllerini al.",
       "Yoldaş özelliklerini, XP kazancını ve destek etkilerini artır.",
       "Ustalık karakterler arasında ortaktır; Eğitim Alanı ayrı gelişir."
     ],
@@ -809,4 +809,149 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
 export function skillGuideCopy(language:Language,id:SkillGuideId):SkillGuideCopy{
  const [title,summary,training,usage,tip]=COPY[language][id];
  return {title,summary,training,usage,tip};
+}
+
+// Current 2.0 Companion Mastery and Training Ground player-facing copy.
+const MASTERY_MODAL_KEYS=["eyebrow","intro","level","bonus","current","max","hp","attack","defense","xp","assist","missions","training","note","trainingEligibility"] as const;
+type MasteryModalKey=typeof MASTERY_MODAL_KEYS[number];
+const MASTERY_MODAL_COPY:Record<Language,readonly [string,string,string,string,string,string,string,string,string,string,string,string,string,string,string]>={
+  "en": [
+    "Account-wide skill",
+    "Strengthen your companions through Exploration missions and Training Ground rewards. Progress is shared across all characters.",
+    "Mastery level",
+    "Bonus",
+    "Current",
+    "At level 100",
+    "HP",
+    "Attack",
+    "Defense",
+    "Companion XP",
+    "Companion assist",
+    "Claim completed Exploration missions.",
+    "Collect Training Ground rewards.",
+    "Bonuses improve companion stats and effectiveness, not your character's base stats.",
+    "Training accrues every 24 hours, up to seven days. Only eligible idle companions receive training."
+  ],
+  "de": [
+    "Kontoweite Fertigkeit",
+    "Stärke deine Gefährten durch Erkundungsmissionen und Belohnungen vom Trainingsplatz. Der Fortschritt gilt für alle Charaktere.",
+    "Meisterschaftsstufe",
+    "Bonus",
+    "Aktuell",
+    "Auf Stufe 100",
+    "LP",
+    "Angriff",
+    "Verteidigung",
+    "Gefährten-EP",
+    "Gefährtenhilfe",
+    "Hole abgeschlossene Erkundungsmissionen ab.",
+    "Hole Belohnungen vom Trainingsplatz ab.",
+    "Boni verbessern Gefährtenwerte und ihre Wirksamkeit, nicht die Grundwerte deines Charakters.",
+    "Training sammelt sich alle 24 Stunden für bis zu sieben Tage an. Nur berechtigte freie Gefährten erhalten Training."
+  ],
+  "es": [
+    "Habilidad de cuenta",
+    "Fortalece a tus compañeros con misiones de exploración y recompensas del campo de entrenamiento. El progreso se comparte entre todos los personajes.",
+    "Nivel de maestría",
+    "Bonificación",
+    "Actual",
+    "Al nivel 100",
+    "PV",
+    "Ataque",
+    "Defensa",
+    "EXP de compañeros",
+    "Asistencia",
+    "Reclama misiones de exploración completadas.",
+    "Recoge recompensas del campo de entrenamiento.",
+    "Las bonificaciones mejoran los atributos y la eficacia de los compañeros, no los atributos base de tu personaje.",
+    "El entrenamiento se acumula cada 24 horas, hasta siete días. Solo entrenan los compañeros libres que cumplen los requisitos."
+  ],
+  "nl": [
+    "Accountbrede vaardigheid",
+    "Versterk je metgezellen met verkenningsmissies en beloningen van het trainingsveld. Voortgang geldt voor alle personages.",
+    "Meesterschapsniveau",
+    "Bonus",
+    "Huidig",
+    "Op niveau 100",
+    "HP",
+    "Aanval",
+    "Verdediging",
+    "Metgezellen-XP",
+    "Metgezelhulp",
+    "Claim voltooide verkenningsmissies.",
+    "Verzamel beloningen van het trainingsveld.",
+    "Bonussen verbeteren de stats en effectiviteit van metgezellen, niet de basisstats van je personage.",
+    "Training bouwt elke 24 uur op tot zeven dagen. Alleen beschikbare metgezellen die aan de voorwaarden voldoen ontvangen training."
+  ],
+  "it": [
+    "Abilità dell'account",
+    "Rafforza i compagni con missioni di esplorazione e ricompense del campo di allenamento. I progressi sono condivisi tra tutti i personaggi.",
+    "Livello maestria",
+    "Bonus",
+    "Attuale",
+    "Al livello 100",
+    "PV",
+    "Attacco",
+    "Difesa",
+    "PE compagni",
+    "Assistenza",
+    "Riscatta le missioni di esplorazione completate.",
+    "Raccogli le ricompense del campo di allenamento.",
+    "I bonus migliorano le statistiche e l'efficacia dei compagni, non le statistiche base del personaggio.",
+    "L'allenamento si accumula ogni 24 ore, fino a sette giorni. Solo i compagni liberi idonei ricevono allenamento."
+  ],
+  "fr": [
+    "Compétence de compte",
+    "Renforcez vos compagnons grâce aux missions d'exploration et aux récompenses du terrain d'entraînement. La progression est partagée entre tous les personnages.",
+    "Niveau de maîtrise",
+    "Bonus",
+    "Actuel",
+    "Au niveau 100",
+    "PV",
+    "Attaque",
+    "Défense",
+    "EXP compagnons",
+    "Assistance",
+    "Récupérez les missions d'exploration terminées.",
+    "Récupérez les récompenses du terrain d'entraînement.",
+    "Les bonus améliorent les statistiques et l'efficacité des compagnons, pas les statistiques de base du personnage.",
+    "L'entraînement s'accumule toutes les 24 heures, jusqu'à sept jours. Seuls les compagnons libres éligibles en bénéficient."
+  ],
+  "ru": [
+    "Навык аккаунта",
+    "Усиливайте спутников с помощью разведывательных миссий и наград тренировочной площадки. Прогресс общий для всех персонажей.",
+    "Уровень мастерства",
+    "Бонус",
+    "Сейчас",
+    "На уровне 100",
+    "ОЗ",
+    "Атака",
+    "Защита",
+    "Опыт спутников",
+    "Помощь спутника",
+    "Забирайте награды завершённых разведывательных миссий.",
+    "Забирайте награды тренировочной площадки.",
+    "Бонусы усиливают характеристики и эффективность спутников, а не базовые характеристики персонажа.",
+    "Тренировки накапливаются каждые 24 часа, до семи дней. Их получают только свободные спутники, отвечающие требованиям."
+  ],
+  "tr": [
+    "Hesap geneli beceri",
+    "Keşif görevleri ve Eğitim Alanı ödülleriyle yoldaşlarını güçlendir. İlerleme tüm karakterler için ortaktır.",
+    "Ustalık seviyesi",
+    "Bonus",
+    "Mevcut",
+    "100. seviyede",
+    "Can",
+    "Saldırı",
+    "Savunma",
+    "Yoldaş XP",
+    "Yoldaş desteği",
+    "Tamamlanan keşif görevlerinin ödüllerini al.",
+    "Eğitim Alanı ödüllerini topla.",
+    "Bonuslar karakterinin temel özelliklerini değil, yoldaşların özelliklerini ve etkinliğini artırır.",
+    "Eğitim 24 saatte bir, en fazla yedi gün birikir. Yalnızca uygun ve boşta olan yoldaşlar eğitim alır."
+  ]
+};
+export function companionMasteryModalText(language:Language,key:MasteryModalKey):string{
+ return MASTERY_MODAL_COPY[language][MASTERY_MODAL_KEYS.indexOf(key)];
 }

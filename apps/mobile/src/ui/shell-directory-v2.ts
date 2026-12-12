@@ -56,7 +56,7 @@ export const SYSTEM_DIRECTORY_V2={
     [
       "companions",
       "Companions",
-      "Bond, ascension, trials and expedition progression",
+      "Bond, ascension, training and companion progression",
       "companions"
     ],
     [

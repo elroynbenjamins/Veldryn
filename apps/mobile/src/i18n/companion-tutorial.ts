@@ -98,7 +98,85 @@ const liveGuideLocales:Record<string,readonly [string,string]>={
  "Your combat helper cannot go on an Expedition while equipped. Choose a spare companion or unequip it first.":["Выбранный боевой спутник не может отправиться в экспедицию. Выберите свободного спутника или сначала снимите его с экипировки.","Kuşanılmış savaş yoldaşı sefere çıkamaz. Boşta olan bir yoldaş seç veya önce mevcut yoldaşı çıkar."],
  "Start small: equip a compatible helper, then use recruitment requirements to plan your next companion.":["Начните с малого: выберите помощника и изучите условия найма следующего спутника.","Küçük başla: bir yardımcı kuşan, sonra yeni yoldaşın gereksinimlerine bak."],
 };
+// Current mission and Sanctuary guidance, independent of legacy tour translations.
+const currentGuideRows:Record<string,readonly string[]>={
+  "Companions assist in combat and complete Exploration missions. Each has a Damage, Tank or Support role.": [
+    "Begleiter helfen im Kampf und erledigen Erkundungsmissionen. Jeder hat eine Schadens-, Tank- oder Unterstützungsrolle.",
+    "Los compañeros ayudan en combate y completan misiones de exploración. Cada uno tiene un rol de daño, tanque o apoyo.",
+    "Metgezellen helpen in gevechten en voltooien verkenningsmissies. Elk heeft een rol als schade, tank of ondersteuning.",
+    "I compagni aiutano in battaglia e completano missioni di esplorazione. Ognuno ha un ruolo Danno, Tank o Supporto.",
+    "Les compagnons aident au combat et accomplissent des missions d’exploration. Chacun a un rôle de dégâts, tank ou soutien.",
+    "Спутники помогают в бою и выполняют разведывательные миссии. У каждого есть роль бойца, танка или поддержки.",
+    "Yoldaşlar savaşta yardımcı olur ve keşif görevlerini tamamlar. Her birinin Hasar, Tank veya Destek rolü vardır."
+  ],
+  "Equip a helper for combat. Send available companions on missions through Skills → Exploration.": [
+    "Rüste einen Kampfhelfer aus. Sende freie Begleiter über Fertigkeiten → Erkundung auf Missionen.",
+    "Equipa un ayudante para el combate. Envía compañeros disponibles a misiones desde Habilidades → Exploración.",
+    "Rust een helper uit voor gevechten. Stuur beschikbare metgezellen op missies via Vaardigheden → Verkenning.",
+    "Equipaggia un aiutante per il combattimento. Invia i compagni disponibili in missione da Abilità → Esplorazione.",
+    "Équipez un allié pour le combat. Envoyez les compagnons disponibles en mission via Compétences → Exploration.",
+    "Выберите помощника для боя. Отправляйте свободных спутников на задания через Навыки → Исследование.",
+    "Savaş için bir yardımcı kuşan. Boştaki yoldaşları Beceriler → Keşif üzerinden göreve gönder."
+  ],
+  "Build facilities for daily XP, weekly Essence and Scouting Camp capacity. Housing improves individual companions.": [
+    "Baue Einrichtungen für tägliche EP, wöchentliche Essenz und Erkundungslager-Kapazität. Unterkünfte verbessern einzelne Begleiter.",
+    "Construye instalaciones para EXP diaria, esencia semanal y capacidad del campamento de exploración. El alojamiento mejora a cada compañero.",
+    "Bouw faciliteiten voor dagelijkse XP, wekelijkse Essentie en capaciteit van het verkenningskamp. Huisvesting verbetert individuele metgezellen.",
+    "Costruisci strutture per PE giornalieri, Essenza settimanale e capacità del campo di ricognizione. Gli alloggi migliorano i singoli compagni.",
+    "Construisez des installations pour l’EXP quotidienne, l’Essence hebdomadaire et la capacité du camp d’exploration. Les logements améliorent chaque compagnon.",
+    "Стройте здания для ежедневного опыта, еженедельной эссенции и вместимости разведлагеря. Жильё улучшает отдельных спутников.",
+    "Günlük XP, haftalık Öz ve Keşif Kampı kapasitesi için tesisler inşa et. Barınma tek tek yoldaşları geliştirir."
+  ],
+  "Scouting Camp controls parallel companion missions. One account-wide XP training slot does not require a camp.": [
+    "Das Erkundungslager bestimmt die Zahl paralleler Begleitermissionen. Ein kontoweiter EP-Trainingsplatz benötigt kein Lager.",
+    "El campamento controla las misiones simultáneas. Una plaza de entrenamiento de EXP por cuenta no requiere campamento.",
+    "Het verkenningskamp bepaalt het aantal gelijktijdige missies. Eén accountbreed XP-trainingsslot vereist geen kamp.",
+    "Il campo determina le missioni simultanee. Uno slot di allenamento PE per account non richiede un campo.",
+    "Le camp détermine les missions simultanées. Un emplacement d’entraînement EXP par compte ne nécessite pas de camp.",
+    "Лагерь определяет число одновременных миссий. Один общий слот тренировки опыта доступен без лагеря.",
+    "Keşif Kampı eşzamanlı yoldaş görevlerini belirler. Hesap genelindeki bir XP eğitim yuvası kamp gerektirmez."
+  ],
+  "Food provides stamina for companion missions. Completed reports retain their team until collected.": [
+    "Nahrung liefert Ausdauer für Begleitermissionen. Teams bleiben bis zur Abholung der Berichte gebunden.",
+    "La comida aporta aguante para las misiones. El equipo permanece asignado hasta recoger el informe.",
+    "Voedsel geeft uithoudingsvermogen voor missies. Teams blijven toegewezen tot het rapport is opgehaald.",
+    "Il cibo fornisce vigore per le missioni. La squadra resta assegnata fino al ritiro del rapporto.",
+    "La nourriture fournit de l’endurance pour les missions. L’équipe reste affectée jusqu’à la récupération du rapport.",
+    "Еда даёт выносливость для миссий. Команда остаётся занятой до получения отчёта.",
+    "Yiyecek görevler için dayanıklılık sağlar. Rapor alınana kadar ekip görevde kalır."
+  ],
+  "Choose available companions in Exploration. Complete assignments for upgrade rewards.": [
+    "Wähle freie Begleiter in Erkundung. Erledige Aufträge für Upgrade-Belohnungen.",
+    "Elige compañeros disponibles en Exploración. Completa misiones para obtener materiales de mejora.",
+    "Kies beschikbare metgezellen in Verkenning. Voltooi opdrachten voor upgradebeloningen.",
+    "Scegli compagni disponibili in Esplorazione. Completa incarichi per ottenere ricompense di potenziamento.",
+    "Choisissez des compagnons disponibles dans Exploration. Terminez des missions pour obtenir des récompenses d’amélioration.",
+    "Выбирайте свободных спутников в Исследовании. Выполняйте задания ради наград для улучшений.",
+    "Keşif'te boştaki yoldaşları seç. Geliştirme ödülleri için görevleri tamamla."
+  ],
+  "Open Challenges & Rewards in the Sanctuary for special recruitment and weekly objectives.": [
+    "Öffne Herausforderungen & Belohnungen in der Zuflucht für besondere Rekrutierung und Wochenziele.",
+    "Abre Desafíos y recompensas en el Santuario para reclutamiento especial y objetivos semanales.",
+    "Open Uitdagingen & Beloningen in het Heiligdom voor speciale rekrutering en weekdoelen.",
+    "Apri Sfide e ricompense nel Santuario per reclutamento speciale e obiettivi settimanali.",
+    "Ouvrez Défis et récompenses au Sanctuaire pour le recrutement spécial et les objectifs hebdomadaires.",
+    "Откройте испытания и награды в Убежище для особого найма и еженедельных целей.",
+    "Özel katılım ve haftalık hedefler için Sığınak'ta Mücadeleler ve Ödüller'i aç."
+  ],
+  "Open Skills → Exploration → Missions to send available companions. Collect completed assignments in Reports with their original rewards.": [
+    "Öffne Fertigkeiten → Erkundung → Missionen, um freie Begleiter zu entsenden. Hole abgeschlossene Aufträge mit ihren ursprünglichen Belohnungen in Berichte ab.",
+    "Abre Habilidades → Exploración → Misiones para enviar compañeros disponibles. Recoge las misiones completadas con sus recompensas originales en Informes.",
+    "Open Vaardigheden → Verkenning → Missies om beschikbare metgezellen te sturen. Claim voltooide opdrachten met hun oorspronkelijke beloningen in Rapporten.",
+    "Apri Abilità → Esplorazione → Missioni per inviare compagni disponibili. Riscatta gli incarichi completati con le ricompense originali in Rapporti.",
+    "Ouvrez Compétences → Exploration → Missions pour envoyer les compagnons disponibles. Récupérez les missions terminées avec leurs récompenses d’origine dans Rapports.",
+    "Откройте Навыки → Исследование → Задания, чтобы отправить свободных спутников. Заберите завершённые задания с исходными наградами в Отчётах.",
+    "Boştaki yoldaşları göndermek için Beceriler → Keşif → Görevler'i aç. Tamamlanan görevleri özgün ödülleriyle Raporlar'dan al."
+  ]
+};
 export function companionTutorialText(language:Language,source:string){
+ const currentIndex=['de','es','nl','it','fr','ru','tr'].indexOf(language);
+ const current=currentGuideRows[source]?.[currentIndex];
+ if(current)return current;
  if(language==='ru'||language==='tr'){
   const translated=liveGuideLocales[source];
   if(translated)return translated[language==='ru'?0:1];

@@ -5,7 +5,7 @@ import {GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,GATHERING_TOOL_MAX_XP_BONUS_BPS,g
 import type {CraftedGatheringTool} from './gathering-tool-rolls';
 
 export const NO_TOOL_TIME_MULTIPLIER=1.15;
-export const MAX_EQUIPPED_TOOL_TIME_REDUCTION=.75;
+export const MAX_EQUIPPED_TOOL_TIME_REDUCTION=GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION;
 
 /** Old saves store one tool per skill. New saves use five independently equipped
  * tiers. Never count the legacy best-tool pointer twice. */

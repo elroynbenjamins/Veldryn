@@ -61023,7 +61023,7 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
   const frozenTree = freezeSoloHuntTreeV2(state, nowMs, soloTree);
   const guardCandidate = !!frozenTree?.compactSkills?.guardTauntTimeline && !!soloTree && "projection" in soloTree && soloTree.guardCheckpointReview === true;
-  if (guardCandidate && (state.character.activeIdleRuleIdV40 || state.character.activityQueue?.length || projectConfirmedTreeEffectsV2(frozenTree.effects).retaliation > 0)) throw Error("guard_review_open_hunt_only");
+  if (guardCandidate && projectConfirmedTreeEffectsV2(frozenTree.effects).retaliation > 0) throw Error("guard_review_tree_retaliation_not_supported");
   if (frozenTree?.compactSkills) assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills, state.character.classId), guardCandidate ? "story" : "hunt");
   const next = { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, ...guardCandidate ? { guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1" } } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
   if (guardCandidate) {
@@ -61060,8 +61060,10 @@ function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index 
     const launch = allowAutoTravel && destination && destination.id !== prepared.currentRegionId ? { ...prepared, currentRegionId: destination.id } : prepared;
     const started = next.kind === "combat" ? startCombat(launch, next.targetId, nowMs, next.combatTacticId ?? "balanced", next.huntGoalId ?? "open", soloTree) : next.kind === "faith" ? reserveFaithPractice(launch, next.targetId, next.faithPracticeCount, nowMs) : next.kind === "exploration" ? startExploration(launch, next.targetId, nowMs) : next.kind === "alchemy" ? beginAlchemyBatch(launch, next.targetId, nowMs, next.craftBatchCount) : next.kind === "processing" ? beginProcessingBatch(launch, next.targetId, nowMs, next.craftBatchCount) : startGathering(launch, next.targetId, nowMs);
     if (next.kind === "combat" && settledCharacter.activityQueueCombatRecovery) {
-      const firstCycle = combatRuntimeDetails(started, next.targetId).killCycleSeconds;
-      if (simulateCombat2(started, next.targetId, firstCycle).stoppedReason) throw new Error("Recover more health before resuming queued combat.");
+      const candidate = started.activity?.guardCheckpointReviewV2;
+      const firstCycle = candidate ? guardHuntReviewInputV2(started, next.targetId, nowMs).searchMs / 1e3 + 5 : combatRuntimeDetails(started, next.targetId).killCycleSeconds;
+      const stopped = candidate ? previewGuardHuntSessionReviewV2(started, nowMs + firstCycle * 1e3).reward.stoppedReason : simulateCombat2(started, next.targetId, firstCycle).stoppedReason;
+      if (stopped) throw new Error("Recover more health before resuming queued combat.");
     }
     return { ...started, activity: { ...started.activity, queueManaged: true, queueGoal: next.goal }, character: { ...started.character, activityQueue: queue.filter((_, i) => i !== index), activityQueuePausedReason: void 0, activityQueueCombatRecovery: next.kind === "combat" ? void 0 : settledCharacter.activityQueueCombatRecovery } };
   } catch (error) {
@@ -61088,7 +61090,7 @@ function continueCompletedQueueActivity(state, nowMs, source, reward3) {
 function autoAdvanceActivityQueue(state, nowMs, source, reward3, boundaryReview, soloTree) {
   if (!state.character) return state;
   if (!normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state)).length) {
-    if (!source.queueManaged) return state;
+    if (!source.queueManaged || source.guardCheckpointReviewV2) return state;
     return continueCompletedQueueActivity(state, nowMs, source, reward3);
   }
   const next = tryStartNextQueuedActivity(state, nowMs, false, 0, true, boundaryReview, source.kind, soloTree);
@@ -62111,6 +62113,11 @@ function claimActivityWithQueue(state, nowMs, boundaryReview, rateReview, soloTr
     if (!state.activity || !result.reward.goalReached && !recoveredToGathering || state.activity.lastClaimAtMs >= until) break;
   }
   const reward3 = combineActivityRewards(results);
+  const guardDiscarded = !!state.activity?.guardCheckpointReviewV2 && nowMs > state.activity.lastClaimAtMs;
+  if (guardDiscarded) {
+    state = stopActivity(state, state.activity.lastClaimAtMs);
+    reward3.stoppedReason = "Offline review allowance reached.";
+  }
   if (state.activity) {
     const continuing = { kind: state.activity.kind, targetId: state.activity.targetId, queueGoalsCompleted: state.activity.queueGoalCompletedAtMs !== void 0 && !state.character?.activityQueue?.length && !state.character?.activityQueueCombatRecovery };
     const cappedMs = Math.max(0, nowMs - until);
@@ -62118,7 +62125,7 @@ function claimActivityWithQueue(state, nowMs, boundaryReview, rateReview, soloTr
     reward3.stoppedReason = void 0;
     reward3.continuingActivity = continuing;
   }
-  reward3.offlineCapReached = nowMs > until && !!state.activity;
+  reward3.offlineCapReached = nowMs > until && (!!state.activity || guardDiscarded);
   reward3.queuePausedReason = state.character?.activityQueuePausedReason;
   reward3.pendingQueue = state.character?.activityQueue;
   return { state: settleOutOfCombatRecovery(state, nowMs), reward: reward3 };
@@ -62172,7 +62179,7 @@ function claimActivitySegment(state, nowMs, boundaryReview, rateReview, soloTree
 }
 function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloTree) {
   state = reconcileWeeklyOrderRollover(state, nowMs).state;
-  if (state.activity?.guardCheckpointReviewV2) return settleGuardHuntCandidateV2(state, nowMs);
+  if (state.activity?.guardCheckpointReviewV2) return settleGuardHuntCandidateV2(state, nowMs, boundaryReview, soloTree);
   if (state.character?.classTraining || !state.activity || ["faith", "alchemy", "processing"].includes(state.activity.kind)) state = settleOutOfCombatRecovery(state, nowMs);
   if (state.character?.classTraining) {
     const r = settleClassDrills(state, nowMs, offlineCapSeconds(state)), next = reconcileCombatCompanionUnlocks(r.state, nowMs);
@@ -62308,7 +62315,7 @@ function guardCheckpointScopeV2(state) {
 }
 function restoreGuardHuntCheckpointReviewV2(state, checkpoint) {
   const scope = guardCheckpointScopeV2(state), a = state.activity, c = state.character;
-  if (a.queueManaged || a.queueGoal || c.activeIdleRuleIdV40 || c.activityQueue?.length || (a.progressFraction ?? 0) > 0) throw Error("guard_review_queue_not_supported");
+  if ((a.progressFraction ?? 0) > 0) throw Error("guard_checkpoint_legacy_progress");
   if (!checkpoint && (a.lastClaimAtMs !== a.startedAtMs || (a.sessionKills ?? 0) !== 0 || a.combatEnemyHp !== void 0)) throw Error("guard_checkpoint_required");
   const copy = state;
   let previous;
@@ -62337,15 +62344,15 @@ function restoreGuardHuntCheckpointReviewV2(state, checkpoint) {
   }
   return previous;
 }
-function settleGuardHuntCheckpointReviewV2(state, nowMs, checkpoint, goalWindow) {
+function settleGuardHuntCheckpointReviewV2(state, nowMs, checkpoint, goalWindow, boundaryReview, soloTree) {
   const a = state.activity;
   if (!a || !Number.isFinite(nowMs) || nowMs < a.lastClaimAtMs || nowMs > a.lastClaimAtMs + offlineCapSeconds(state) * 1e3) throw Error("guard_checkpoint_interval");
   const copy = JSON.parse(JSON.stringify(state));
   const previous = restoreGuardHuntCheckpointReviewV2(copy, checkpoint);
   const result = previewGuardHuntSessionReviewV2(copy, nowMs, previous);
   const reward3 = goalWindow?.shouldStop && !result.reward.stoppedReason ? { ...result.reward, stoppedReason: goalWindow.reason, goalReached: !goalWindow.safety } : result.reward;
-  const settled = applyCombatSettlementV2(copy, nowMs, nowMs, goalWindow ?? { shouldStop: false, safety: false, combatRecovery: false }, result.supply, reward3, goalWindow?.reason);
-  if (!settled.state.activity) return { ...settled, events: result.events, checkpoint: void 0 };
+  const settled = applyCombatSettlementV2(copy, nowMs, nowMs, goalWindow ?? { shouldStop: false, safety: false, combatRecovery: false }, result.supply, reward3, goalWindow?.reason, boundaryReview, soloTree);
+  if (!settled.state.activity || goalWindow?.shouldStop || result.reward.stoppedReason) return { ...settled, events: result.events, checkpoint: void 0 };
   const receipt = result.receipt;
   const next = { version: "guard-checkpoint-review-v1", scope: guardCheckpointScopeV2(settled.state), wallMs: nowMs, encounterStartedAtMs: receipt.encounterStartedAtMs, supportReadyWallMs: receipt.supportReadyWallMs };
   if (receipt.encounterInput && receipt.encounterState) {
@@ -62358,19 +62365,19 @@ function settleGuardHuntCheckpointReviewV2(state, nowMs, checkpoint, goalWindow)
   if (JSON.stringify(next).length > 16384) throw Error("guard_checkpoint_size");
   return { ...settled, events: result.events, checkpoint: next };
 }
-function settleGuardHuntCandidateV2(state, nowMs) {
+function settleGuardHuntCandidateV2(state, nowMs, boundaryReview, soloTree) {
   const a = state.activity, marker = a?.guardCheckpointReviewV2;
   if (!a || a.kind !== "combat" || marker?.engine !== "guard-checkpoint-review-v1") throw Error("guard_checkpoint_receipt");
   const end = Math.min(Math.max(a.lastClaimAtMs, nowMs), a.lastClaimAtMs + offlineCapSeconds(state) * 1e3);
   const previous = restoreGuardHuntCheckpointReviewV2(state, marker.checkpoint);
-  const window = a.huntGoal ? idleRuleSettlementWindow(state, end, void 0, (time) => previewGuardHuntSessionReviewV2(state, time, previous).supply) : void 0;
-  const result = settleGuardHuntCheckpointReviewV2(state, window?.settleAtMs ?? end, marker.checkpoint, window);
+  const window = a.huntGoal || a.queueGoal || a.queueManaged || state.character?.activeIdleRuleIdV40 || state.character?.activityQueue?.length ? idleRuleSettlementWindow(state, end, void 0, (time) => previewGuardHuntSessionReviewV2(state, time, previous).supply) : void 0;
+  const result = settleGuardHuntCheckpointReviewV2(state, window?.settleAtMs ?? end, marker.checkpoint, window, boundaryReview, soloTree);
   let next = result.state;
-  if (next.activity) {
-    if (!result.checkpoint) throw Error("guard_checkpoint_missing_after_settlement");
+  if (result.checkpoint) {
+    if (!next.activity?.guardCheckpointReviewV2) throw Error("guard_checkpoint_missing_after_settlement");
     next = { ...next, activity: { ...next.activity, guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1", checkpoint: result.checkpoint } } };
-  }
-  if (nowMs > end && next.activity) {
+  } else if (next.activity?.guardCheckpointReviewV2?.checkpoint) throw Error("guard_checkpoint_old_cursor_after_handoff");
+  if (nowMs > end && next.activity?.guardCheckpointReviewV2) {
     next = settleOutOfCombatRecovery(stopActivity(next, end), nowMs);
     return { state: next, reward: { ...result.reward, offlineCapReached: true, stoppedReason: "Offline review allowance reached." } };
   }
@@ -70874,7 +70881,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         await recordOutcome("conflict");
         return json({ error: "stale_state", state, version: loaded.version, serverNow: loaded.serverNow, accountId }, 409);
       }
-      if (state.activity?.guardCheckpointReviewV2 && command.type !== "claim" && command.type !== "stop") throw new GameplayError("Stop the mixed Guard review hunt before other actions.");
+      if (state.activity?.guardCheckpointReviewV2 && !["claim", "stop", "idle_rules_set", "queue_start", "queue_remove", "queue_move", "queue_clear"].includes(command.type) && !(command.type === "queue_add" && command.args?.handoffGoal === void 0)) throw new GameplayError("Stop the mixed Guard review hunt before other actions.");
       const legacyDispatch = command.type === "companion_assignment_start" || command.type === "explore" || command.type === "queue_add" && command.args?.kind === "exploration";
       if (legacyDispatch) {
         const phase = services2.scoutingCutoverPhase ? await services2.scoutingCutoverPhase(accountId) : void 0;
@@ -70921,7 +70928,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           failureStage = "combat_tree_compile";
           const compactSkills = compactEnabled && saved?.skills ? compileGameplayCompactSkillsV2(state.character.classId, state.character.level, saved.skills) : void 0;
           const projection2 = saved ? { ...saved, ...compactSkills ? { compactSkills } : {} } : void 0;
-          if (needsSolo && projection2) soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: projection2, ...command.type === "start" && command.args?.kind === "combat" && compactEnabled && services2.guardCheckpointReviewAccountId === accountId ? { guardCheckpointReview: true } : {} };
+          if (needsSolo && projection2) soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: projection2, ...(command.type === "start" && command.args?.kind === "combat" || queuedCombat) && compactEnabled && services2.guardCheckpointReviewAccountId === accountId ? { guardCheckpointReview: true } : {} };
           if (storyBossActive && projection2) storyBossTree = { activeFromMs: services2.statTreeAuthorityFromMs, projection: projection2 };
         } catch (error) {
           const reason = error instanceof Error ? error.message : "";

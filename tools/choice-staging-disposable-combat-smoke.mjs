@@ -68,8 +68,8 @@ try{
   const saved=await choice(create);assert.deepEqual(await choice(create),saved);
   view=(await choice(read)).view;
  }
- assert.ok(view.slots[0].tree.pointsAvailable>0,'QA level must have a Stat Tree point');
  if(view.slots[0].tree.pointsSpent===0){
+  assert.ok(view.slots[0].tree.pointsAvailable>0,'QA level must have a Stat Tree point');
   const node=view.slots[0].tree.nodes.find(n=>n.canAllocate);assert.ok(node);
   const allocate={...read,requestId:randomUUID(),request:{action:'tree_route',slot:0,expectedRevision:view.revision,nodeIds:[node.id]}};
   const saved=await choice(allocate);assert.deepEqual(await choice(allocate),saved);

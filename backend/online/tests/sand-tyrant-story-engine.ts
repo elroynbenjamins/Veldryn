@@ -342,6 +342,12 @@ async function main(){
  }
  assert.ok(ironWardFight.events.some(e=>e.abilityId===ironWards.direct.find(s=>s.selfShieldCoeff)!.id&&e.type==='class_skill'&&e.skillKind==='shield'&&(e.amount??0)>0),'Bastion Link shield actually absorbs damage');
  assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...ironWardPlayer,compactSkills:JSON.parse(JSON.stringify(ironWards))},'iron-wards'),ironWardFight);
+ const retribution=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...ironSelection,specializationId:'v2:spec:ironwarden:warlord',capstoneId:'v2:capstone:ironwarden:runic_retribution',activeSkills:[{skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:war_cry'},{skillId:'v2:skill:ironwarden:rune_bash',variantId:'v2:skill:ironwarden:rune_bash:silencing_rune'}],talentRanks:{'v2:passive:ironwarden:firm_challenge':1,'v2:passive:ironwarden:shared_resolve':2,'v2:passive:ironwarden:stand_together':1}});
+ const retributionPlayer={...ironPlayer,compactSkills:retribution};
+ const retributionFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,retributionPlayer,'iron-guard');
+ assert.ok(retributionFight.events.some(e=>e.abilityId==='V2_CAPSTONE:runic_retribution'&&(e.type==='player_hit'||e.type==='player_miss')),'Runic Retribution executes an actual authored counterattack');
+ assert.ok(!retributionFight.events.some(e=>e.type==='resource_gain'&&e.abilityId?.startsWith('V2_CAPSTONE:')),'capstone never farms Guard Marks');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...retributionPlayer,compactSkills:JSON.parse(JSON.stringify(retribution))},'iron-guard'),retributionFight);
  const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
  const markSelection={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}]};
  const markProfile=compileGameplayCompactSkillsV2('WAYFINDER',45,markSelection);

@@ -39,6 +39,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  }
  if(profile.rhythmEvadeTimeline!==undefined&&(profile.rhythmEvadeTimeline!==true||profile.classId!=='KNIFE_DANCER'||profile.resource!=='rhythm'))throw Error('invalid_compact_rhythm_timeline');
  if(profile.guardTauntTimeline!==undefined&&(profile.guardTauntTimeline!==true||profile.classId!=='IRONWARDEN'||profile.resource!=='guard'))throw Error('invalid_compact_guard_timeline');
+ if(profile.guardTauntTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:ironwarden:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_guard_talents');
  if(profile.knifeTalentTimeline!==undefined&&(profile.knifeTalentTimeline!==true||!profile.rhythmEvadeTimeline))throw Error('invalid_compact_knife_talents');
  if(profile.knifeTalentTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:knife_dancer:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_knife_talents');
  if(profile.timedSupport!==undefined&&profile.timedSupport!==true)throw Error('invalid_compact_support_profile');
@@ -58,9 +59,14 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  assertCompactSkillsV2(profile,profile.classId);
  const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};
  if(profile.unresolved.length)unsupported('effects:'+profile.unresolved.join(','));
- if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId)))unsupported('capstone:'+profile.capstoneId);
+ const ironStory=profile.guardTauntTimeline===true&&lane==='story';
+ if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!(ironStory&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId)))unsupported('capstone:'+profile.capstoneId);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
- if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))))unsupported('reactive_or_conditional_passive');
+ const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
+ // Firm Challenge is threat-only: a solo enemy has no other target. The
+ // party engine retains its authored threat coefficient. Ability-scoped
+ // Tempered Edge and Rune Sparks are already baked into the compiled effects.
+ if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!(ironStory&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
@@ -380,6 +386,33 @@ export function compactKnifeCountersV2(state:CompactResourceStateV2|undefined,mo
 export function compactKnifeCriticalV2(state:CompactResourceStateV2|undefined,modifiers:CompactActiveModifierV2[],atMs:number){
  const rank=state?.resource==='rhythm'?compactRank(state,'Critical Tempo'):0;
  if(rank)compactApplyModifiersV2(modifiers,{id:'V2_PASSIVE:critical_tempo',name:'Critical Tempo',priority:0,cooldownMs:3000,damage:[],modifiers:[{subject:'self',tag:'haste',value:.02*rank,durationMs:3000}]},atMs,true);
+}
+/** Ironwarden's story timeline shares the same resource and HP ledger.
+ * Steady Guard only protects while an actual shield exists before the hit. */
+export function compactIronIncomingV2(state:CompactResourceStateV2|undefined,hasShield:boolean){
+ return state?.resource==='guard'&&hasShield?1-.02*compactRank(state,'Steady Guard'):1;
+}
+export function compactIronProcV2(state:CompactResourceStateV2|undefined,modifiers:CompactActiveModifierV2[],atMs:number,trigger:'taunt'|'hit'|'damage_taken'|'spend'|'interrupt',ctx:{spent?:number;abilityName?:string;hpFraction?:number}={}){
+ if(state?.resource!=='guard')return undefined;
+ const rank=(name:string)=>compactRank(state,name);
+ const ready=(key:string,ms:number)=>{const k='cooldown:'+key;if(atMs-(state.procCounters[k]??-Infinity)<ms)return false;state.procCounters[k]=atMs;return true;};
+ const buff=(id:string,name:string,tag:'damage_taken'|'haste',value:number,durationMs:number)=>compactApplyModifiersV2(modifiers,{id,name,priority:0,cooldownMs:durationMs,damage:[],modifiers:[{subject:'self',tag,value,durationMs}]},atMs,true);
+ if(trigger==='taunt'&&rank('Stand Together'))buff('V2_PASSIVE:stand_together','Stand Together','damage_taken',-.02*rank('Stand Together'),4000);
+ if(trigger==='hit'&&ctx.abilityName==='Iron Riposte'&&rank('Vengeful Rhythm')){
+  const count=state.procCounters.iron_riposte_hits=(state.procCounters.iron_riposte_hits??0)+1;
+  if(count%3===0)buff('V2_PASSIVE:vengeful_rhythm','Vengeful Rhythm','haste',.02*rank('Vengeful Rhythm'),5000);
+ }
+ if(trigger==='damage_taken'&&rank('Last Bastion')&&(ctx.hpFraction??1)>0&&(ctx.hpFraction??1)<.35&&ready('last_bastion',30000))
+  buff('V2_PASSIVE:last_bastion','Last Bastion','damage_taken',-.04*rank('Last Bastion'),5000);
+ if(trigger==='spend'&&state.capstoneId==='v2:capstone:ironwarden:oathkeeper'){
+  const milestone=Math.floor(state.spentTotal/3);
+  if(milestone>(state.procCounters.oathkeeper??0)){
+   state.procCounters.oathkeeper=milestone;buff('V2_CAPSTONE:oathkeeper','Oathkeeper','damage_taken',-.08,4000);
+  }
+ }
+ if(state.capstoneId==='v2:capstone:ironwarden:runic_retribution'&&(trigger==='interrupt'||trigger==='spend'&&(ctx.spent??0)>=3)&&ready('runic_retribution',12000))
+  return {id:'V2_CAPSTONE:runic_retribution',name:'Runic Retribution',coeff:1.30};
+ return undefined;
 }
 /** Apply the server-authored proc identities that have a meaningful compact
  * equivalent. Permanent numerical talent effects are already in statBonus;

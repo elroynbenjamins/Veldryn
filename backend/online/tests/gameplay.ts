@@ -521,11 +521,21 @@ function verifiedGameplaySkillSelection(){
   const p=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
   assert.deepEqual(p.unresolved,[],spec+'/'+skill+'/'+variant);assertCompactRuntimeSupportV2(p,'story');
   if(variant==='reflective_oath'){assert.ok(p.support?.some(s=>s.effects.some(e=>e.reflectPct===.15)));assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_shield_timeline/);}
-  if(variant==='bastion_link'){assert.equal(p.direct.find(s=>s.selfShieldCoeff)?.selfShieldCoeff,.45);assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_shield_timeline/);}
+  if(variant==='bastion_link'){assert.ok(Math.abs((p.direct.find(s=>s.selfShieldCoeff)?.selfShieldCoeff??0)-.45*(spec==='sentinel'?1.10:1))<1e-8);assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_shield_timeline/);}
   ironWardVariants++;
  }
  assert.equal(ironWardVariants,18);
  console.log('PASS Ironwarden Oathwall, Shieldline and Rune Bash: eighteen authored story combinations');
+ const ironRows=[['iron_skin','steady_guard','last_bastion'],['firm_challenge','shared_resolve','stand_together'],['tempered_edge','rune_sparks','vengeful_rhythm']];
+ for(const [spec,capstone] of [['sentinel','oathkeeper'],['warlord','runic_retribution']]){
+  for(const row of ironRows){
+   const ranks=Object.fromEntries(row.map((n,i)=>['v2:passive:ironwarden:'+n,i===1?2:1]));
+   const p=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:'+spec,capstoneId:'v2:capstone:ironwarden:'+capstone,talentRanks:ranks,activeSkills:[{skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},{skillId:'v2:skill:ironwarden:iron_riposte',variantId:'v2:skill:ironwarden:iron_riposte:rallying'},{skillId:'v2:skill:ironwarden:rune_bash',variantId:'v2:skill:ironwarden:rune_bash:silencing_rune'}]});
+   assert.deepEqual(p.unresolved,[]);assertCompactRuntimeSupportV2(p,'story');
+   assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_capstone/);
+  }
+ }
+ console.log('PASS Ironwarden nine talents and both capstones in legal story profiles');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

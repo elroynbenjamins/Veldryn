@@ -44725,7 +44725,7 @@ function assertCompactRuntimeSupportV2(profile, lane) {
   if (profile.unresolved.length) unsupported("effects:" + profile.unresolved.join(","));
   if (profile.capstoneId) unsupported("capstone:" + profile.capstoneId);
   if (Object.values(profile.passiveRanks ?? {}).some((rank) => rank > 0)) unsupported("reactive_or_conditional_passive");
-  if (lane === "hunt" && (profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0) || lane === "story" && (profile.direct.some((skill2) => (skill2.castTimeMs ?? 0) > 0) || !profile.timedSupport && (profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0))) unsupported("cast_time");
+  if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0) && (lane === "hunt" || !profile.timedSupport)) unsupported("cast_time");
   if (lane === "hunt") {
     if (profile.direct.some((skill2) => skill2.interrupt || skill2.taunt)) unsupported("interrupt_or_taunt");
     if (profile.direct.length && profile.support?.length && [...profile.direct, ...profile.support].some((skill2) => skill2.resourceSpend)) unsupported("split_resource");
@@ -45399,28 +45399,37 @@ function regionalHuntPlan(options) {
   const resource = compactHuntResourceV2(options.compactSkills, "offense");
   const dots = [];
   const modifiers = [];
-  const casts = [];
-  let elapsedCastMs = 0;
-  const settleTicks = (throughMs) => {
-    let tick;
-    while (enemyHp > 0 && (tick = compactPopTickV2(dots, throughMs))) {
-      const damage = Math.min(enemyHp, Math.max(1, Math.round(tick.amount * compactDamageModifierV2(modifiers, tick.atMs, "outgoing"))));
-      enemyHp -= damage;
-      finishSeconds = tick.atMs / 1e3;
-      const gained = compactGainResourceV2(resource, "periodic_hit", tick.atMs, tick.id);
-      strikes.push({ actor: "player", atSeconds: finishSeconds, damage, critical: false, ...gained ? { resourceBefore: gained.before, resourceAfter: gained.after } : {}, activeAbility: { source: "class", id: tick.id, name: tick.name, kind: "damage", amount: damage } });
+  let enemySwing = 1, elapsedCastMs = 0;
+  const settleThrough = (throughMs) => {
+    while (enemyHp > 0) {
+      const enemyAt = round2(searchSeconds + enemySwing * enemyInterval) * 1e3;
+      const tickAt = compactNextTickAtV2(dots);
+      const next = Math.min(enemyAt, tickAt);
+      if (next > throughMs + 1e-6) break;
+      if (enemyAt <= tickAt) {
+        const incomingScale = compactDamageModifierV2(modifiers, enemyAt, "incoming");
+        strikes.push({ actor: "enemy", atSeconds: enemyAt / 1e3, damage: 0, critical: false, ...incomingScale !== 1 ? { incomingScale } : {} });
+        enemySwing++;
+      } else {
+        const tick = compactPopTickV2(dots, tickAt);
+        const damage = Math.min(enemyHp, Math.max(1, Math.round(tick.amount * compactDamageModifierV2(modifiers, tick.atMs, "outgoing"))));
+        enemyHp -= damage;
+        finishSeconds = tick.atMs / 1e3;
+        const gained = compactGainResourceV2(resource, "periodic_hit", tick.atMs, tick.id);
+        strikes.push({ actor: "player", atSeconds: finishSeconds, damage, critical: false, ...gained ? { resourceBefore: gained.before, resourceAfter: gained.after } : {}, activeAbility: { source: "class", id: tick.id, name: tick.name, kind: "damage", amount: damage } });
+      }
     }
   };
   for (let i = 0; i < 1e4; i++) {
     const castStartSeconds = round2(searchSeconds + (i + 1) * interval + elapsedCastMs / 1e3);
-    settleTicks(castStartSeconds * 1e3);
+    settleThrough(castStartSeconds * 1e3);
     if (enemyHp <= 0) break;
     const skill2 = options.compactSkills ? compactReadySkillV2(options.compactSkills, skillReadyAt, castStartSeconds * 1e3) : void 0;
     const castMs = skill2?.castTimeMs ?? 0;
     const atSeconds = round2(castStartSeconds + castMs / 1e3);
     if (castMs) {
       elapsedCastMs += castMs;
-      settleTicks(atSeconds * 1e3);
+      settleThrough(atSeconds * 1e3);
       if (enemyHp <= 0) break;
     }
     const landed = random01(seed + ":accuracy", i) < clamp4(options.hitChance, 0.55, 0.99);
@@ -45434,10 +45443,7 @@ function regionalHuntPlan(options) {
     const pendingDamage = resource && landed ? compactConsumePendingSkillBonusV2(resource, "damage") : 1;
     const pendingCrit = resource && critical ? compactConsumePendingSkillBonusV2(resource, "crit") : 1;
     const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp4(options.critMultiplier * pendingCrit, 1, 3) : 1) * scale * spent.scale * pendingDamage * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing")))) : 0;
-    if (skill2 && skill2.modifiers?.length) {
-      compactApplyModifiersV2(modifiers, skill2, atSeconds * 1e3, landed);
-      casts.push({ skill: skill2, atMs: atSeconds * 1e3, landed });
-    }
+    if (skill2 && skill2.modifiers?.length) compactApplyModifiersV2(modifiers, skill2, atSeconds * 1e3, landed);
     if (damage > 0) {
       const gained = compactGainResourceV2(resource, "direct_hit", atSeconds * 1e3, skill2?.id ?? "BASIC");
       if (gained) compactTriggerSkillProcV2(resource, "gain", atSeconds * 1e3);
@@ -45450,21 +45456,9 @@ function regionalHuntPlan(options) {
     if (enemyHp <= 0) break;
   }
   if (enemyHp > 0) throw new Error("Ordinary hunt exceeded the safe attack count");
-  const incomingModifiers = [];
-  let castIndex = 0;
-  for (let i = 1; searchSeconds + i * enemyInterval < finishSeconds - 1e-6; i++) {
-    const atSeconds = round2(searchSeconds + i * enemyInterval), atMs = atSeconds * 1e3;
-    while (castIndex < casts.length && casts[castIndex].atMs < atMs - 1e-6) {
-      const cast = casts[castIndex++];
-      compactApplyModifiersV2(incomingModifiers, cast.skill, cast.atMs, cast.landed);
-    }
-    const incomingScale = compactDamageModifierV2(incomingModifiers, atMs, "incoming");
-    const gained = compactGainResourceV2(resource, "damage_taken", atMs, "ENEMY_SWING");
-    if (gained) compactTriggerSkillProcV2(resource, "damage_taken", atMs);
-    strikes.push({ actor: "enemy", atSeconds, damage: 0, critical: false, ...incomingScale !== 1 ? { incomingScale } : {} });
-  }
-  strikes.sort((a, b) => a.atSeconds - b.atSeconds || (a.actor === "enemy" ? -1 : 1));
-  return { cycleSeconds: finishSeconds, searchSeconds, fightSeconds: round2(finishSeconds - searchSeconds), strikes, enemyAttackCount: strikes.filter((hit) => hit.actor === "enemy").length };
+  const settled = strikes.filter((hit) => hit.actor !== "enemy" || hit.atSeconds < finishSeconds - 1e-6);
+  settled.sort((a, b) => a.atSeconds - b.atSeconds || (a.actor === "enemy" ? -1 : 1));
+  return { cycleSeconds: finishSeconds, searchSeconds, fightSeconds: round2(finishSeconds - searchSeconds), strikes: settled, enemyAttackCount: settled.filter((hit) => hit.actor === "enemy").length };
 }
 
 // ../apps/mobile/src/core/combat-progression-pacing.ts
@@ -60005,6 +59999,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   const playerHitChance = clamp9(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
   let nextPlayerAt = 650, nextBossAt = 1800;
   let pendingSupport;
+  let pendingDirect;
   const push = (event) => events.push({ ...event, playerHp: Math.max(0, Math.round(playerHp)), bossHp: Math.max(0, Math.round(bossHp)), phase });
   push({ atMs: 0, type: "battle_start", label: boss2.text.start });
   const resourceEvent = (type, atMs, id2, change) => {
@@ -60073,8 +60068,17 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       now = nextPlayerAt;
       const upcoming = bossAttackCount + 1, upcomingStrike = upcoming % 6 === 0 ? boss2.collapse : upcoming % 3 === 0 ? boss2.heavy : boss2.basic;
       const targetCasting = interruptedBossAttack !== upcoming && compactInterruptWindowV2(upcomingStrike, nextBossAt, now);
-      const selected2 = compactSkills ? compactReadySkillV2(compactSkills, compactReadyAt, now, targetCasting) : void 0;
-      if (selected2) compactReadyAt.set(selected2.id, now + selected2.cooldownMs);
+      const completing = pendingDirect !== void 0;
+      const selected2 = pendingDirect ?? (compactSkills ? compactReadySkillV2(compactSkills, compactReadyAt, now, targetCasting) : void 0);
+      if (!completing && selected2) {
+        compactReadyAt.set(selected2.id, now + selected2.cooldownMs);
+        if (selected2.castTimeMs) {
+          pendingDirect = selected2;
+          nextPlayerAt = now + selected2.castTimeMs;
+          continue;
+        }
+      }
+      pendingDirect = void 0;
       const spent = compactSpendResourceV2(classResource, selected2?.resourceSpend);
       if (selected2) resourceEvent("resource_spend", now, selected2.id, spent.change);
       const hit = random01(seed, rngIndex++) <= playerHitChance;
@@ -60159,7 +60163,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       }
       const absorbed = compactSkills?.timedSupport ? compactAbsorbShieldsV2(timedSupport, amount, playerMaxHp) : void 0;
       if (absorbed) amount = absorbed.damage;
-      const candidate = compactSkills && !pendingSupport ? resolveCompactSupportV2(compactSkills, compactSupportReady, { atMs: now, hp: playerHp, maxHp: playerMaxHp, incoming: amount, baseHealing: 0, healingBase: player.attack * 0.35 + treeHealingFlat, healingMultiplier: classHealingScale * ap, shieldBase: playerMaxHp * 0.04, shieldMultiplier: ap * (1 + clamp9(player.gearAbilityDamage ?? 0, 0, 0.5)), resourceStacks: classResource?.stacks }) : void 0;
+      const candidate = compactSkills && !pendingSupport && !pendingDirect ? resolveCompactSupportV2(compactSkills, compactSupportReady, { atMs: now, hp: playerHp, maxHp: playerMaxHp, incoming: amount, baseHealing: 0, healingBase: player.attack * 0.35 + treeHealingFlat, healingMultiplier: classHealingScale * ap, shieldBase: playerMaxHp * 0.04, shieldMultiplier: ap * (1 + clamp9(player.gearAbilityDamage ?? 0, 0, 0.5)), resourceStacks: classResource?.stacks }) : void 0;
       const delayed = candidate && (candidate.skill.castTimeMs ?? 0) > 0 ? candidate : void 0;
       const support = delayed ? void 0 : candidate;
       if (delayed && playerHp > amount) {

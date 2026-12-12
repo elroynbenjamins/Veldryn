@@ -5,7 +5,7 @@ Owner direction: 2026-12-02. Internal planning only; version sequence is agreed 
 | Version | Focus |
 | --- | --- |
 | 2.0 | Combat, Enemies & Bosses, Skills & Abilities, Equipment; coordinated supporting progression and onboarding |
-| 2.1 | Refinement and polish |
+| 2.1 (2.1.0) | Refinement and polish; Regional Combat refinements and expansion |
 | 2.2 | World Bosses |
 | 2.3 | Party Events |
 | 2.4 | Player Market |
@@ -16,6 +16,9 @@ Owner direction: 2026-12-02. Internal planning only; version sequence is agreed 
 | 2.9 | Dynamic world events and regional crises |
 
 2.0 supporting scope: crafting, gathering/tools, class skill consolidation, Faith, activity loadouts, regional progression, economy/reward balancing and player migration/asset conservation. Exploration/Companion Scouting (#1723) and Main Story/Quests/Journal (#1947) must be reconciled with coordinated release readiness; required tutorial and progression compatibility must ship with the foundation. Do not silently promote unfinished optional features into 2.0. World Bosses, Party Events, Market, Collection Hub expansion, dungeon modifiers, Guild PvE and dynamic world events remain separately gated for their assigned releases. No dates promised.
+
+## 2.1.0 Regional Combat refinements
+Keep existing Regional Combat available throughout 2.0.x under its current region and online access conditions. Preserve existing encounters, rewards, receipts and player progress. Target additional or unfinished content for 2.1.0, subject to explicit approval, server access, cooldown and authoritative reward QA, Gem 2.0 economy review and staging/device validation. A version bump must not automatically activate unfinished content or change current access.
 
 ## Permanent priorities
 1. Tutorial and starter experience: 2.0 release requirement and ongoing priority.

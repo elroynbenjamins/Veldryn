@@ -287,6 +287,7 @@ ok(Math.abs(compactCriticalBonusV2(critMods,2500,'outgoing')-.07)<1e-10,'critica
 equal(compactCriticalBonusV2(critMods,2500,'incoming'),0,'enemy mark does not increase enemy critical chance');
 equal(compactDamageModifierV2(critMods,2500,'outgoing'),1,'critical chance is not counted as damage');
 equal(compactCriticalBonusV2(critMods,8000,'outgoing'),0,'critical modifiers expire on their own clocks');
+rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],modifiers:[{subject:'self',tag:'crit_taken',value:-.05,durationMs:4000}]}]},'hunt','incoming_critical_timeline');
 const critPlan=regionalHuntPlan({...huntOptions,monsterHp:100000,critChance:0,compactSkills:{...directProfile,direct:[{...criticalMark,modifiers:[{subject:'self',tag:'crit',value:.5,durationMs:60000}]}]}});
 ok(critPlan.strikes.some(x=>x.actor==='player'&&x.critical),'authored critical modifier changes actual strike rolls');
 console.log('PASS compact modifier refresh and expiration, critical chance, hunt damage lanes and explicit interrupt windows');
@@ -407,3 +408,21 @@ const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
 equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
 equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
 console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');
+// Split an unfinished compact fight at a real hit without changing the saved
+// build or encounter seed. Subsequent HP and reward accounting must agree.
+const compactReplay:GameState={...longHunt,activity:{...longHunt.activity!,soloHuntTreeV2:{...longHunt.activity!.soloHuntTreeV2!,effects:{maxHpFlat:500},compactSkills:focusProfile}}};
+const startMs=compactReplay.activity!.lastClaimAtMs;
+let splitAt=0,throughAt=0;
+for(let at=startMs+100;at<=startMs+60000;at+=100){
+ const frame=activeCombatHitProjection(compactReplay,at)!;
+ if(frame.stoppedReason||(frame.cursor.projected.activity?.sessionKills??0)>0)break;
+ if(frame.lastHit?.actor==='enemy'&&frame.lastHit.damage>0&&frame.playerHp>1&&frame.enemyHp>0){splitAt=at;throughAt=at+100;break;}
+}
+if(splitAt===0)throw Error('compact replay fixture missing actual enemy damage');
+const whole=claimActivity(compactReplay,throughAt);
+const split=claimActivity(compactReplay,splitAt);
+const resumed=claimActivity(JSON.parse(JSON.stringify(split.state)) as GameState,throughAt);
+equal(split.reward.kills+resumed.reward.kills,whole.reward.kills,'split compact settlement cannot duplicate encounter rewards');
+ok(Math.abs((resumed.reward.endHp??0)-(whole.reward.endHp??0))<1e-6,'split compact settlement preserves incoming HP damage');
+ok(Math.abs((resumed.reward.nextCombatEnemyHp??0)-(whole.reward.nextCombatEnemyHp??0))<1e-6,'split compact settlement preserves enemy HP');
+console.log('PASS compact encounter pressure and partial-claim replay');

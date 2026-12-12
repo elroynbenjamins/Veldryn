@@ -6,7 +6,7 @@ import type {MonsterDef} from '../content/monsters';
 import {MONSTERS} from '../content/monsters';
 import {GATHERING} from '../content/skills';
 import {HERB_NODES,HERBALISM_ESSENCE_BY_ZONE,herbalismInsightMultiplier,herbalismMethod} from '../content/herbalism';
-import {GATHER_TIME_SCALE,COMBAT_TIME_SCALE} from './game';
+import {GATHER_TIME_SCALE,COMBAT_TIME_SCALE,combatSustainProjection} from './game';
 import {environmentEffect,environmentEffectForActivity,environmentForZone} from './world-weather';
 import {gatheringPacing} from './gathering-tools';
 import {dailySupplySpeedMultiplier} from './daily-supplies';
@@ -176,8 +176,9 @@ export function acquisitionProjectionForDestination(state:GameState,itemId:strin
   if(destination.kind==='combat'){
     const monster=MONSTERS.find(row=>row.id===destination.monsterId),drop=monster?.drops.find(row=>row.itemId===itemId);
     if(!monster||!drop)return undefined;
-    const combat=combatBaselineProjection(monster),expectation=dropExpectation(drop.chance,drop.min,drop.max,combat.killsPerHour),rate=expectation.expectedQuantityPerHour;
-    return rate>0?{sourceKind:'combat',sourceId:monster.id,quantityPerHour:rate,etaSeconds:needed/rate*3600,basis:'base',chance:expectation.chance,oneIn:expectation.oneIn}:undefined;
+    const hunt=!monster.boss?combatSustainProjection(state,monster.id):undefined;
+    const combat=hunt??combatBaselineProjection(monster),expectation=dropExpectation(drop.chance,drop.min,drop.max,combat.killsPerHour),rate=expectation.expectedQuantityPerHour;
+    return rate>0?{sourceKind:'combat',sourceId:monster.id,quantityPerHour:rate,etaSeconds:needed/rate*3600,basis:hunt?'current':'base',chance:expectation.chance,oneIn:expectation.oneIn}:undefined;
   }
   if(destination.kind==='dungeon'&&destination.dungeonId){
     const source=dungeonMaterialSourcesForItem(itemId).find(row=>row.dungeonId===destination.dungeonId);

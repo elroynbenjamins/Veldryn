@@ -6,7 +6,7 @@ import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './persona
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
 import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
-import {assertCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactGuardSupportTimelineV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactGuardSupportTimelineV2,compactIronDefensiveHuntV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
@@ -694,7 +694,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
    }:undefined});
    const cast=runtime.compactSkills?guarded:huntClassSurvivalEvents(guarded,{classId:runtime.c.classId,classSkillLevel,...timing,classHealingMultiplier:runtime.stats.classHealing});
    seconds+=plan.cycleSeconds;
-   if(runtime.tree.retaliation>0||runtime.compactSkills?.support?.length||runtime.compactSkills?.direct.some(skill=>skill.selfHealCoeff||skill.selfShieldCoeff)){
+   if(runtime.tree.retaliation>0||runtime.compactSkills?.support?.length||runtime.compactSkills?.direct.some(skill=>skill.selfHealCoeff||skill.selfShieldCoeff)||compactIronDefensiveHuntV2(runtime.compactSkills)){
     let targetHp=runtime.m.hp,forecastHp=Math.max(1,Math.min(runtime.stats.hp,runtime.c.currentHp??runtime.stats.hp));
     const history:TreeRetaliationEntryV2[]=[];
     const forecastTimed:CompactTimedSupportStateV2={shields:[],hots:[],resource:compactHuntResourceV2(runtime.compactSkills,'support')};
@@ -712,6 +712,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
       continue;
      }
      if(runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
+      if(hit.ironWardSum!==undefined)hit.damage*=compactIronHuntIncomingV2(runtime.compactSkills,forecastTimed,hitClock,hit.ironWardSum);
       const absorbed=runtime.compactSkills.timedSupport?compactAbsorbShieldsV2(forecastTimed,hit.damage,runtime.stats.hp):undefined;
       if(absorbed){hit.damage=absorbed.damage;if(absorbed.blocked.length)compactGainResourceV2(forecastTimed.resource,'shield_absorb',hitClock,'ENEMY_SWING');if(compactGuardSupportTimelineV2(runtime.compactSkills))targetHp=Math.max(0,targetHp-absorbed.blocked.reduce((n,b)=>n+compactShieldReflectionV2(runtime.compactSkills,b.id,b.amount),0));}
       const candidate=forecastTimed.pendingCast||targetHp<=0?undefined:resolveCompactSupportV2(runtime.compactSkills,forecastSupportReady,{atMs:encounterStart+hit.fraction*plan.cycleSeconds*1000,hp:forecastHp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:forecastTimed.resource?.stacks});
@@ -721,6 +722,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
       if(response){compactSpendResourceV2(forecastTimed.resource,response.skill.resourceSpend);forecastSupportReady[response.skill.id]=response.readyAtMs;hit.damage=response.damage;hit.healing+=response.healing;const stored=runtime.compactSkills.timedSupport?compactStoreSupportV2(forecastTimed,response,runtime.stats.hp):0;if(response.blocked+stored>0)compactGainResourceV2(forecastTimed.resource,'shield_granted',hitClock,response.skill.id);if(response.blocked>0){compactGainResourceV2(forecastTimed.resource,'shield_absorb',hitClock,'ENEMY_SWING');if(compactGuardSupportTimelineV2(runtime.compactSkills))targetHp=Math.max(0,targetHp-compactShieldReflectionV2(runtime.compactSkills,response.skill.id,response.blocked));}if(response.healing>0)compactGainResourceV2(forecastTimed.resource,'effective_heal',hitClock,response.skill.id);}
      }
      const lost=Math.min(forecastHp,hit.damage);
+     if(hit.actor==='enemy'&&!hit.missed)compactIronHuntAfterDamageV2(runtime.compactSkills,forecastTimed,hitClock,forecastHp-hit.damage,runtime.stats.hp,lost);
      const survived=forecastHp>hit.damage;
      forecastHp=survived?Math.min(runtime.stats.hp,forecastHp-hit.damage+hit.healing):1;
      damage+=hit.damage;healing+=hit.healing;
@@ -816,7 +818,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const retaliationEnabled=dynamic&&plain.tree.retaliation>0;
  const shieldReflectionEnabled=dynamic&&compactGuardSupportTimelineV2(plain.compactSkills)&&plain.compactSkills?.support?.some(s=>s.effects.some(e=>e.reflectPct));
  const supportReady=plain.compactSkills?compactSupportCooldownsV2(plain.compactSkills,activity?.compactSupportCooldownsV2,startsAtMs):undefined;
- const timedSupport=plain.compactSkills?.timedSupport?compactTimedSupportStateV2(plain.compactSkills,activity?.compactTimedSupportV2,startsAtMs):undefined;
+ const timedSupport=plain.compactSkills&&(plain.compactSkills.timedSupport||compactIronDefensiveHuntV2(plain.compactSkills))?compactTimedSupportStateV2(plain.compactSkills,activity?.compactTimedSupportV2,startsAtMs):undefined;
  // Only an authoritative active hunt can carry this rolling budget. Copy it
  // rather than mutating the saved state during a preview or foreground frame.
  let retaliationHistory:TreeRetaliationEntryV2[]=retaliationEnabled?(activity.soloHuntRetaliationV2??[]).map(row=>({...row})):[];
@@ -834,7 +836,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
   if(!timedSupport||!runtime.compactSkills||hp<=1||enemyHp!==undefined&&enemyHp<=0)return;
   hp=compactAdvanceSupportV2(runtime.compactSkills,timedSupport,throughMs,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage},event=>recordSkillEffect({atMs:event.atMs,name:event.name,kind:'heal',amount:event.amount,source:'class'})).hp;
  };
- const resetTimedSupport=()=>{if(timedSupport){timedSupport.shields=[];timedSupport.hots=[];timedSupport.pendingCast=undefined;compactResetResourceV2(timedSupport.resource);}};
+ const resetTimedSupport=()=>{if(timedSupport){timedSupport.shields=[];timedSupport.hots=[];timedSupport.pendingCast=undefined;timedSupport.ironLastBastionAtMs=undefined;compactResetResourceV2(timedSupport.resource);}};
  const equippedAbilityCompanion=prepared.companion.contributionPct>0
   ?COMBAT_COMPANIONS.find(def=>def.id===c.equippedCombatCompanionId):undefined;
  const classTechniqueInput={classId:c.classId,classSkillLevel:characterClassSkills(c)[0]?.level??1};
@@ -908,6 +910,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          if(reflected>0){enemyHp=Math.max(0,enemyHp-reflected);recordSkillEffect({atMs:hitAtMs,name:'Reflective Oath',kind:'damage',amount:reflected,source:'class'});}
        };
        if(supportReady&&runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
+         if(hit.ironWardSum!==undefined)hit.damage*=compactIronHuntIncomingV2(runtime.compactSkills,timedSupport,hitAtMs,hit.ironWardSum);
          if(timedSupport){const absorbed=compactAbsorbShieldsV2(timedSupport,hit.damage,runtime.stats.hp);hit.damage=absorbed.damage;if(absorbed.blocked.length)compactGainResourceV2(timedSupport.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');for(const block of absorbed.blocked){recordSkillEffect({atMs:hitAtMs,name:block.name,kind:'shield',amount:block.amount,source:'class'});reflectShield(block.id,block.amount);}}
          const candidate=timedSupport?.pendingCast||enemyHp<=0?undefined:resolveCompactSupportV2(runtime.compactSkills,supportReady,{atMs:hitAtMs,hp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:timedSupport?.resource?.stacks});
          const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;
@@ -926,6 +929,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        }
        const hpAfterDamage=hp-hit.damage;
        const actualHpLost=Math.min(hp,Math.max(0,hit.damage));
+       if(hit.actor==='enemy'&&!hit.missed)compactIronHuntAfterDamageV2(runtime.compactSkills,timedSupport,hitAtMs,hpAfterDamage,runtime.stats.hp,actualHpLost);
        if(hit.guardAbility)recordSkillEffect({atMs:hitAtMs,name:hit.guardAbility.name,kind:'shield',amount:hit.guardAbility.amount,source:'companion'});
        if(hit.classGuardAbility)recordSkillEffect({atMs:hitAtMs,name:hit.classGuardAbility.name,kind:'shield',amount:hit.classGuardAbility.amount,source:'class'});
        const appliedHealing=hpAfterDamage>0?Math.min(hit.healing,Math.max(0,runtime.stats.hp-hpAfterDamage)):0;

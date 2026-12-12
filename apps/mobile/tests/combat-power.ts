@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -347,7 +347,18 @@ equal(compactIronProcV2(retributionState,[],13001,'spend',{spent:3})?.coeff,1.3,
 // affects subsequent attack times only after a real third Riposte hit.
 const directIronTalents:CompactSkillProfileV2={...directGuardProfile,passiveRanks:{'v2:passive:ironwarden:stand_together':3},capstoneId:'v2:capstone:ironwarden:oathkeeper'};
 assertCompactRuntimeSupportV2(directIronTalents,'hunt');
-rejectsCompact({...directIronTalents,passiveRanks:{'v2:passive:ironwarden:last_bastion':1}},'hunt','reactive_or_conditional_passive');
+const lastBastionProfile:CompactSkillProfileV2={...directIronTalents,passiveRanks:{'v2:passive:ironwarden:last_bastion':3,'v2:passive:ironwarden:steady_guard':2}};
+assertCompactRuntimeSupportV2(lastBastionProfile,'hunt');
+const lastBastionState=compactTimedSupportStateV2(lastBastionProfile,undefined,0);
+equal(compactIronHuntAfterDamageV2(lastBastionProfile,lastBastionState,1000,35,100,10),false,'threshold excludes exactly 35%');
+equal(compactIronHuntAfterDamageV2(lastBastionProfile,lastBastionState,1001,34,100,0),false,'fully absorbed hit cannot trigger low HP ward');
+equal(compactIronHuntAfterDamageV2(lastBastionProfile,lastBastionState,1002,0,100,34),false,'lethal hit cannot trigger ward');
+equal(compactIronHuntAfterDamageV2(lastBastionProfile,lastBastionState,1003,34,100,1),true,'surviving actual HP loss below threshold triggers Last Bastion');
+const savedBastion=compactTimedSupportStateV2(lastBastionProfile,JSON.parse(JSON.stringify(lastBastionState)),2000);
+ok(Math.abs(compactIronHuntIncomingV2(lastBastionProfile,savedBastion,2000,-.25)-.7/.75)<1e-8,'saved ward combines with existing mitigation and respects shared cap');
+equal(compactIronHuntIncomingV2(lastBastionProfile,savedBastion,6003,-.25),1,'ward expires at five seconds');
+equal(compactIronHuntAfterDamageV2(lastBastionProfile,savedBastion,31002,34,100,1),false,'cooldown survives JSON reload');
+equal(compactIronHuntAfterDamageV2(lastBastionProfile,savedBastion,31003,34,100,1),true,'30-second cooldown is exact');
 const ironProcOptions={...huntOptions,monsterHp:100000,playerHit:30,hitChance:.99,compactSkills:directIronTalents};
 const oathPlan=regionalHuntPlan(ironProcOptions);
 ok(oathPlan.strikes.some(s=>s.actor==='enemy'&&(s.incomingScale??1)<.9),'actual mark spend and taunt wards reduce incoming strike pressure');

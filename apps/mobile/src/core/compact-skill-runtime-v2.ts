@@ -61,13 +61,14 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  if(profile.unresolved.length)unsupported('effects:'+profile.unresolved.join(','));
  const ironStory=profile.guardTauntTimeline===true&&lane==='story';
  const ironDirectHunt=lane==='hunt'&&compactDirectGuardTimelineV2(profile);
+ const ironSupportHunt=lane==='hunt'&&compactGuardSupportTimelineV2(profile);
  if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId)))unsupported('capstone:'+profile.capstoneId);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
  // Firm Challenge is threat-only: a solo enemy has no other target. The
  // party engine retains its authored threat coefficient. Ability-scoped
  // Tempered Edge and Rune Sparks are already baked into the compiled effects.
- if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt&&id!=='v2:passive:ironwarden:last_bastion')&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
+ if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
@@ -185,7 +186,7 @@ export function compactPopTickV2(queue:CompactPeriodicV2[],throughMs:number){
 export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1):CompactPeriodicV2[]{
  return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs}));
 }
-export type CompactTimedSupportStateV2={shields:{id:string;name:string;remaining:number}[];hots:CompactPeriodicV2[];resource?:CompactResourceStateV2;pendingCast?:{id:string;startedAtMs:number;completesAtMs:number}};
+export type CompactTimedSupportStateV2={shields:{id:string;name:string;remaining:number}[];hots:CompactPeriodicV2[];resource?:CompactResourceStateV2;ironLastBastionAtMs?:number;pendingCast?:{id:string;startedAtMs:number;completesAtMs:number}};
 export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:CompactTimedSupportStateV2|undefined,atMs:number):CompactTimedSupportStateV2{
  const initialResource=compactHuntResourceV2(profile,'support');
  if(raw===undefined)return {shields:[],hots:[],...(initialResource?{resource:initialResource}:{})};
@@ -208,11 +209,12 @@ export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:Com
   if(entries.length>32||entries.some(([key,value])=>!['effective_heal','shield_granted','shield_absorb'].some(t=>key.startsWith(t+':'))||!safeId(key.slice(key.indexOf(':')+1))||!Number.isFinite(value)||value<0||value>atMs+1))throw Error('invalid_compact_hunt_resource');
   initialResource.stacks=r.stacks;initialResource.lastEarnedAt={...r.lastEarnedAt};
  }
+ if(raw.ironLastBastionAtMs!==undefined&&(!compactIronDefensiveHuntV2(profile)||!profile.passiveRanks?.['v2:passive:ironwarden:last_bastion']||!Number.isFinite(raw.ironLastBastionAtMs)||raw.ironLastBastionAtMs<0||raw.ironLastBastionAtMs>atMs+1))throw Error('invalid_compact_iron_defensive_state');
  if(raw.pendingCast!==undefined){
   const p=raw.pendingCast,s=profile.support?.find(x=>x.id===p?.id);
   if(!s||!s.castTimeMs||!Number.isFinite(p.startedAtMs)||p.startedAtMs<0||p.startedAtMs>atMs+1||!Number.isFinite(p.completesAtMs)||Math.abs(p.completesAtMs-p.startedAtMs-s.castTimeMs)>1e-6||p.completesAtMs<atMs-1||p.completesAtMs>atMs+5001)throw Error('invalid_compact_pending_support_cast');
  }
- return {shields:raw.shields.map(x=>({...x})),hots:raw.hots.map(x=>({...x})),...(initialResource?{resource:initialResource}:{}),...(raw.pendingCast?{pendingCast:{...raw.pendingCast}}:{})};
+ return {shields:raw.shields.map(x=>({...x})),hots:raw.hots.map(x=>({...x})),...(initialResource?{resource:initialResource}:{}),...(raw.pendingCast?{pendingCast:{...raw.pendingCast}}:{}),...(raw.ironLastBastionAtMs!==undefined?{ironLastBastionAtMs:raw.ironLastBastionAtMs}:{})};
 }
 /** Only identity and absolute clock persist; coefficients are frozen in the profile. */
 export function compactScheduleSupportCastV2(state:CompactTimedSupportStateV2,ready:CompactSupportCooldownsV2,skill:CompactSupportSkillV2,atMs:number){
@@ -294,9 +296,11 @@ export function compactApplyModifiersV2(active:CompactActiveModifierV2[],skill:C
   active.push({...e,id:skill.id,index,startsAtMs:atMs,endsAtMs:atMs+e.durationMs});
  }
 }
+export function compactDamageModifierSumV2(active:readonly CompactActiveModifierV2[],atMs:number,lane:'outgoing'|'incoming'){
+ return active.filter(e=>e.startsAtMs<=atMs&&atMs<e.endsAtMs&&(lane==='outgoing'?(e.subject==='self'&&e.tag==='damage_done'||e.subject==='enemy'&&e.tag==='damage_taken'):(e.subject==='self'&&e.tag==='damage_taken'||e.subject==='enemy'&&e.tag==='damage_done'))) .reduce((n,e)=>n+e.value,0);
+}
 export function compactDamageModifierV2(active:readonly CompactActiveModifierV2[],atMs:number,lane:'outgoing'|'incoming'){
- const sum=active.filter(e=>e.startsAtMs<=atMs&&atMs<e.endsAtMs&&(lane==='outgoing'?(e.subject==='self'&&e.tag==='damage_done'||e.subject==='enemy'&&e.tag==='damage_taken'):(e.subject==='self'&&e.tag==='damage_taken'||e.subject==='enemy'&&e.tag==='damage_done'))).reduce((n,e)=>n+e.value,0);
- return 1+Math.max(-.30,Math.min(.30,sum));
+ return 1+Math.max(-.30,Math.min(.30,compactDamageModifierSumV2(active,atMs,lane)));
 }
 /** Critical chance uses percentage points, not a damage multiplier.
  * A mark on the enemy affects outgoing critical rolls; a mark on the
@@ -390,6 +394,26 @@ export function compactKnifeCriticalV2(state:CompactResourceStateV2|undefined,mo
 }
 /** Ironwarden's story timeline shares the same resource and HP ledger.
  * Steady Guard only protects while an actual shield exists before the hit. */
+/** HP-dependent wards are settled after real damage, never forecast from
+ * a scheduled swing. Keep the last proc timestamp in the encounter receipt;
+ * no separate offense Guard ledger or retroactive healing is needed. */
+export function compactIronDefensiveHuntV2(profile:CompactSkillProfileV2|undefined){
+ return !!profile&&(compactDirectGuardTimelineV2(profile)||compactGuardSupportTimelineV2(profile))&&!!(profile.passiveRanks?.['v2:passive:ironwarden:steady_guard']||profile.passiveRanks?.['v2:passive:ironwarden:last_bastion']);
+}
+export function compactIronHuntIncomingV2(profile:CompactSkillProfileV2|undefined,state:CompactTimedSupportStateV2|undefined,atMs:number,plannedWardSum:number){
+ if(!state||!compactIronDefensiveHuntV2(profile))return 1;
+ const ranks=profile!.passiveRanks??{};
+ const base=1+Math.max(-.30,Math.min(.30,plannedWardSum));
+ const last=state.ironLastBastionAtMs;
+ const ward=last!==undefined&&last<=atMs&&atMs<last+5000 ? .04*(ranks['v2:passive:ironwarden:last_bastion']??0):0;
+ const combined=1+Math.max(-.30,Math.min(.30,plannedWardSum-ward));
+ const steady=state.shields.some(s=>s.remaining>0) ? .02*(ranks['v2:passive:ironwarden:steady_guard']??0):0;
+ return combined/base*(1-steady);
+}
+export function compactIronHuntAfterDamageV2(profile:CompactSkillProfileV2|undefined,state:CompactTimedSupportStateV2|undefined,atMs:number,hpAfterDamage:number,maxHp:number,actualDamage:number){
+ if(!state||!compactIronDefensiveHuntV2(profile)||!profile?.passiveRanks?.['v2:passive:ironwarden:last_bastion']||actualDamage<=0||hpAfterDamage<=0||hpAfterDamage/maxHp>=.35||atMs-(state.ironLastBastionAtMs??-Infinity)<30000)return false;
+ state.ironLastBastionAtMs=atMs;return true;
+}
 export function compactIronIncomingV2(state:CompactResourceStateV2|undefined,hasShield:boolean){
  return state?.resource==='guard'&&hasShield?1-.02*compactRank(state,'Steady Guard'):1;
 }

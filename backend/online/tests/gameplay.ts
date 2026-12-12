@@ -544,6 +544,8 @@ function verifiedGameplaySkillSelection(){
   assert.deepEqual(p.unresolved,[]);assertCompactRuntimeSupportV2(p,'hunt');
  }
  console.log('PASS Ironwarden direct-only hunt profiles with both capstones and legal non-HP-dependent talents');
+ const ironLastBastion=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:sentinel',capstoneId:'v2:capstone:ironwarden:oathkeeper',talentRanks:{'v2:passive:ironwarden:iron_skin':1,'v2:passive:ironwarden:steady_guard':2,'v2:passive:ironwarden:last_bastion':1},activeSkills:[{skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},{skillId:'v2:skill:ironwarden:iron_riposte',variantId:'v2:skill:ironwarden:iron_riposte:rallying'},{skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}]});
+ assertCompactRuntimeSupportV2(ironLastBastion,'hunt');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

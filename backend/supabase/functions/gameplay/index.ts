@@ -61389,8 +61389,8 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
     }
     const g = [...GATHERING, ...HERB_NODES].find((x) => x.id === state.activity.targetId);
     if (!g) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: elapsed };
-    const effect3 = environmentEffectForActivity(state.activity).effect;
-    const pacing = gatheringPacing(state, g), mastery2 = professionMasteryMultipliers(g.id, state.account.professionMasteryByAction?.[g.id]), affinity = activeSkillAffinity(state, g.skillId);
+    const effect2 = environmentEffectForActivity(state.activity).effect;
+    const pacing = gatheringPacing(state, g), mastery = professionMasteryMultipliers(g.id, state.account.professionMasteryByAction?.[g.id]), affinity = activeSkillAffinity(state, g.skillId);
     const herbLevel = state.skills.find((row) => row.skillId === "herbalism")?.level ?? 1, method = g.skillId === "herbalism" ? herbalismMethod(state.activity.herbalismMethodId ?? state.character.herbalismMethodId, herbLevel) : void 0;
     const specialtySpeed = g.skillId === "fishing" ? multipliers.fishingSpeedMultiplier : g.skillId === "herbalism" ? multipliers.herbalismSpeedMultiplier : 1;
     const gear = rateReview ? rateReview(state) : { rateMultiplier: 1, xpMultiplier: 1, rareChanceMultiplier: 1, toolEffects: void 0 };
@@ -61401,7 +61401,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
     if (tools && (g.skillId === "herbalism" || !Number.isFinite(tools.timeMultiplier) || tools.timeMultiplier < 0.15 - 1e-9 || tools.timeMultiplier > 1.15 + 1e-9 || !validGearMultiplier(tools.skillXpMultiplier, 1.6) || !validGearMultiplier(tools.rarityChanceMultiplier, 1.25))) throw Error("gathering_review_invalid_tool_effects");
     const toolPacing = tools ? g.difficultyMultiplier * tools.timeMultiplier : pacing.timeMultiplier;
     const supplyGatherSpeed = dailySupplySpeedMultiplier(state, "gathering_speed", elapsed);
-    const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * toolPacing * effect3.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery2.speed * affinity.speedMultiplier * gear.rateMultiplier * supplyGatherSpeed);
+    const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * toolPacing * effect2.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery.speed * affinity.speedMultiplier * gear.rateMultiplier * supplyGatherSpeed);
     const elapsedMs = Math.min(offlineCapSeconds(state) * 1e3, Math.max(0, effectiveNowMs - state.activity.lastClaimAtMs));
     const timeline = WINTER_HEARTH_GUILD_RELEASED && state.winterHearthBonusWindows?.length || state.frostfallRedeemWindow ? winterHearthGatheringTimeline({
       startsAtMs: state.activity.lastClaimAtMs,
@@ -61424,44 +61424,48 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
     const seed = `${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:yield`;
     let baseQuantity = 0;
     for (let i = 0; i < actions; i++) baseQuantity += g.min + Math.floor(random01(seed, i) * (g.max - g.min + 1));
-    const quantityFloat = baseQuantity * effect3.itemMultiplier * (method?.yieldMultiplier ?? 1) * multipliers.gatheringYieldMultiplier * mastery2.yield + (state.rewardRemainders?.[g.itemId] ?? 0);
+    const quantityFloat = baseQuantity * effect2.itemMultiplier * (method?.yieldMultiplier ?? 1) * multipliers.gatheringYieldMultiplier * mastery.yield + (state.rewardRemainders?.[g.itemId] ?? 0);
     const quantity2 = Math.floor(quantityFloat);
     const skill2 = state.skills.find((x) => x.skillId === g.skillId);
     const xpKey = affinityXpRemainderKey(state.character.id, g.skillId);
     const toolXpMultiplier = tools?.skillXpMultiplier ?? gatheringToolSkillXpMultiplier(state, g.skillId);
-    const gain = settleAffinitySkillXp(actions * g.xp * effect3.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery2.xp * affinity.xpMultiplier * seasonalXpMultiplier * gear.xpMultiplier * toolXpMultiplier, state.rewardRemainders?.[xpKey], totalXpAtLevel(100) - (skill2?.xp ?? 0));
+    const gain = settleAffinitySkillXp(actions * g.xp * effect2.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery.xp * affinity.xpMultiplier * seasonalXpMultiplier * gear.xpMultiplier * toolXpMultiplier, state.rewardRemainders?.[xpKey], totalXpAtLevel(100) - (skill2?.xp ?? 0));
     const xp = gain.xp;
-    const supplyXpBase2 = actions * g.xp * effect3.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery2.xp * affinity.xpMultiplier * seasonalActionXpAverage(state, timeline.encounters.map((row) => ({ ...row, candy: false })), "skill") * gear.xpMultiplier * toolXpMultiplier;
-    const items2 = quantity2 ? [{ itemId: g.itemId, quantity: quantity2 }] : [];
+    const supplyXpBase = actions * g.xp * effect2.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery.xp * affinity.xpMultiplier * seasonalActionXpAverage(state, timeline.encounters.map((row) => ({ ...row, candy: false })), "skill") * gear.xpMultiplier * toolXpMultiplier;
+    const items = quantity2 ? [{ itemId: g.itemId, quantity: quantity2 }] : [];
     if (g.skillId === "mining") {
       const essence = MINING_ESSENCE_BY_ZONE[g.zoneId];
       if (essence && actions > 0) {
         const toolRarityMultiplier = tools?.rarityChanceMultiplier ?? gatheringToolRarityChanceMultiplier(state, "mining");
-        const rareChance = Math.min(1, essence.baseChance * effect3.dropChanceMultiplier * multipliers.dropChanceMultiplier * gear.rareChanceMultiplier * toolRarityMultiplier);
+        const rareChance = Math.min(1, essence.baseChance * effect2.dropChanceMultiplier * multipliers.dropChanceMultiplier * gear.rareChanceMultiplier * toolRarityMultiplier);
         const rareSeed = `${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:mineral-essence`;
         let rareQuantity = 0;
         for (let i = 0; i < actions; i++) if (random01(rareSeed, i) < rareChance) rareQuantity++;
-        if (rareQuantity) items2.push({ itemId: essence.itemId, quantity: rareQuantity });
+        if (rareQuantity) items.push({ itemId: essence.itemId, quantity: rareQuantity });
       }
     }
     if (g.skillId === "herbalism") {
       const essence = HERBALISM_ESSENCE_BY_ZONE[g.zoneId];
       if (essence && actions > 0) {
-        const rareChance = Math.min(1, essence.baseChance * (method?.rareFindMultiplier ?? 1) * herbalismInsightMultiplier(herbLevel) * effect3.dropChanceMultiplier * multipliers.dropChanceMultiplier);
+        const rareChance = Math.min(1, essence.baseChance * (method?.rareFindMultiplier ?? 1) * herbalismInsightMultiplier(herbLevel) * effect2.dropChanceMultiplier * multipliers.dropChanceMultiplier);
         const rareSeed = `${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:botanical-essence`;
         let rareQuantity = 0;
         for (let i = 0; i < actions; i++) if (random01(rareSeed, i) < rareChance) rareQuantity++;
-        if (rareQuantity) items2.push({ itemId: essence.itemId, quantity: rareQuantity });
+        if (rareQuantity) items.push({ itemId: essence.itemId, quantity: rareQuantity });
       }
     }
-    const reward4 = { xp, supplyXpBase: supplyXpBase2, gold: 0, items: items2, kills: actions, elapsedSeconds: elapsed, nextProgressFraction: timeline.nextProgressFraction, nextRewardRemainders: { ...state.rewardRemainders ?? {}, [xpKey]: gain.remainder, [g.itemId]: Math.max(0, quantityFloat - quantity2) } };
-    return { ...reward4, ...gatheringEventRewards(state, reward4.elapsedSeconds) };
+    const reward3 = { xp, supplyXpBase, gold: 0, items, kills: actions, elapsedSeconds: elapsed, nextProgressFraction: timeline.nextProgressFraction, nextRewardRemainders: { ...state.rewardRemainders ?? {}, [xpKey]: gain.remainder, [g.itemId]: Math.max(0, quantityFloat - quantity2) } };
+    return { ...reward3, ...gatheringEventRewards(state, reward3.elapsedSeconds) };
   }
   const m = MONSTERS.find((x) => x.id === state.activity.targetId);
   if (!m) throw new Error("Unknown monster");
   if (m.boss) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: elapsed };
   const combatElapsed = Math.min(offlineCapSeconds(state), Math.max(0, (effectiveNowMs - state.activity.lastClaimAtMs) / 1e3)), sim = simulateCombat2(state, m.id, combatElapsed, effectiveNowMs);
-  const items = [];
+  return combatRewardFromSimulationV2(state, m, sim, elapsed);
+}
+function combatRewardFromSimulationV2(state, m, sim, elapsed) {
+  if (!state.character || state.activity?.kind !== "combat" || state.activity.targetId !== m.id) throw Error("invalid_combat_reward_scope");
+  const multipliers = characterPermanentMultipliers(state), items = [];
   const effect2 = environmentEffectForActivity(state.activity).effect;
   for (const drop of m.drops) {
     const dropDef = itemDef(drop.itemId), blueprintKnowledge = dropDef.knowledgeUnlockId;

@@ -53,3 +53,15 @@ assert(app.includes("case 'SkillGuide':return skillGuideUi(language,'Skill Guide
 assert(screen.includes("t('Back to Account')"),'Back label must reference Account');
 assert(!skills.includes('setGuideOpen(true)'),'Do not duplicate the guide button in Skills');
 console.log('Skill Guide: 14 entries, 8 fully populated locales, '+keys.length+' UI labels and Account navigation verified.');
+
+const masteryKeys=extract(copy,/MASTERY_MODAL_KEYS=(\[[^\n]+\]) as const;/,'mastery modal keys');
+const masteryCopy=extract(copy,/const MASTERY_MODAL_COPY:Record<Language,readonly \[[^\n]+\]>=([\s\S]+?);\r?\nexport function/,'mastery modal translations');
+for(const lang of languages){
+ assert.equal(masteryCopy[lang].length,masteryKeys.length,'Incomplete mastery modal '+lang);
+ assert(masteryCopy[lang].every(value=>value.trim().length>0),'Empty mastery modal copy '+lang);
+}
+assert(!/Expedition|Trial/.test(entries.en['companion-mastery'].join(' ')),'Mastery guide must describe released sources only');
+const masteryModal=skills.slice(skills.indexOf('<GameModalSurface visible={masteryInfoOpen}'),skills.indexOf('<GameModalSurface visible={trainingInfoOpen}'));
+assert(masteryModal.includes("mt('missions')")&&masteryModal.includes("mt('training')"),'Mastery modal describes active XP sources');
+assert(!/Expedition|Trial/.test(masteryModal),'No legacy activity descriptions in mastery modal');
+assert(masteryModal.includes('masteryRows.map')&&skills.includes('companionMasteryBonuses(COMPANION_MASTERY_MAX_XP)'),'Bonus comparison uses current and maximum derived values');

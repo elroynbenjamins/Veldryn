@@ -136,15 +136,6 @@ const currentGuideRows:Record<string,readonly string[]>={
     "Лагерь определяет число одновременных миссий. Один общий слот тренировки опыта доступен без лагеря.",
     "Keşif Kampı eşzamanlı yoldaş görevlerini belirler. Hesap genelindeki bir XP eğitim yuvası kamp gerektirmez."
   ],
-  "Open Skills → Exploration → Missions to send available companions and claim completed reports.": [
-    "Öffne Fertigkeiten → Erkundung → Missionen, um freie Begleiter zu entsenden und Berichte abzuholen.",
-    "Abre Habilidades → Exploración → Misiones para enviar compañeros disponibles y reclamar informes completados.",
-    "Open Vaardigheden → Verkenning → Missies om beschikbare metgezellen te sturen en voltooide rapporten te claimen.",
-    "Apri Abilità → Esplorazione → Missioni per inviare compagni disponibili e riscattare i rapporti completati.",
-    "Ouvrez Compétences → Exploration → Missions pour envoyer les compagnons disponibles et récupérer les rapports terminés.",
-    "Откройте Навыки → Исследование → Задания, чтобы отправить свободных спутников и забрать готовые отчёты.",
-    "Boştaki yoldaşları göndermek ve tamamlanan raporları almak için Beceriler → Keşif → Görevler'i aç."
-  ],
   "Food provides stamina for companion missions. Completed reports retain their team until collected.": [
     "Nahrung liefert Ausdauer für Begleitermissionen. Teams bleiben bis zur Abholung der Berichte gebunden.",
     "La comida aporta aguante para las misiones. El equipo permanece asignado hasta recoger el informe.",
@@ -171,6 +162,15 @@ const currentGuideRows:Record<string,readonly string[]>={
     "Ouvrez Défis et récompenses au Sanctuaire pour le recrutement spécial et les objectifs hebdomadaires.",
     "Откройте испытания и награды в Убежище для особого найма и еженедельных целей.",
     "Özel katılım ve haftalık hedefler için Sığınak'ta Mücadeleler ve Ödüller'i aç."
+  ],
+  "Open Skills → Exploration → Missions to send available companions. Collect completed assignments in Reports with their original rewards.": [
+    "Öffne Fertigkeiten → Erkundung → Missionen, um freie Begleiter zu entsenden. Hole abgeschlossene Aufträge mit ihren ursprünglichen Belohnungen in Berichte ab.",
+    "Abre Habilidades → Exploración → Misiones para enviar compañeros disponibles. Recoge las misiones completadas con sus recompensas originales en Informes.",
+    "Open Vaardigheden → Verkenning → Missies om beschikbare metgezellen te sturen. Claim voltooide opdrachten met hun oorspronkelijke beloningen in Rapporten.",
+    "Apri Abilità → Esplorazione → Missioni per inviare compagni disponibili. Riscatta gli incarichi completati con le ricompense originali in Rapporti.",
+    "Ouvrez Compétences → Exploration → Missions pour envoyer les compagnons disponibles. Récupérez les missions terminées avec leurs récompenses d’origine dans Rapports.",
+    "Откройте Навыки → Исследование → Задания, чтобы отправить свободных спутников. Заберите завершённые задания с исходными наградами в Отчётах.",
+    "Boştaki yoldaşları göndermek için Beceriler → Keşif → Görevler'i aç. Tamamlanan görevleri özgün ödülleriyle Raporlar'dan al."
   ]
 };
 export function companionTutorialText(language:Language,source:string){

@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GatheringToolDef} from '../content/gathering-tools';
-import {GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_RARITY_CHANCES,gatheringToolCombinedReduction,gatheringToolBonusRange,gatheringToolQualityMultiplier} from '../core/gathering-tool-rolls';
+import {gatheringToolBaseReduction,GATHERING_TOOL_RARITY_CHANCES,gatheringToolCombinedReduction,gatheringToolBonusRange} from '../core/gathering-tool-rolls';
 import {gatheringToolPercent} from '../core/gathering-tool-presentation';
 import {rarityMeta,type ItemRarity} from '../core/item-rarity';
 import {useGameplayText} from '../i18n/gameplay';
@@ -18,7 +18,7 @@ export function ToolStatsPreview({tool}:{tool:GatheringToolDef}){
  const dragOrigin=useRef<{pageX:number;localX:number}|null>(null);
  const speed=gatheringToolBonusRange(tool.id,'speed')!,rare=gatheringToolBonusRange(tool.id,'rarity')!,xp=gatheringToolBonusRange(tool.id,'xp');
  // Same base contribution and remaining-time speed roll as gatheringToolEffects.
- const base=(1-tool.actionTimeMultiplier)*GATHERING_TOOL_BASE_RARITY[rarity]*gatheringToolQualityMultiplier(quality);
+ const base=gatheringToolBaseReduction(1-tool.actionTimeMultiplier,{rarity,quality});
  const effective=(bps:number)=>gatheringToolCombinedReduction(base,1-bps/10000);
  const position=(quality+'%') as `${number}%`;
  const changeQuality=(x:number)=>{

@@ -5,9 +5,9 @@ import {combatCompanionUiModel,starterCombatCompanionChoicePending} from './comb
 
 export type CompanionTourSection='Collection'|'Training'|'Sanctuary'|'Trials'|'Challenges'|'Expeditions'|'Codex';
 export const COMPANION_TOUR_STEPS:readonly {section:CompanionTourSection;title:string;body:string;hint:string;action:string}[]=[
- {section:'Collection',title:'Meet your companions',body:'Companions are permanent combat helpers. Each has a Damage, Tank or Support role.',hint:'Equip a compatible companion to assist your character. Build all three roles for team content.',action:'Open Roster'},
+ {section:'Collection',title:'Meet your companions',body:'Companions assist in combat and complete Exploration missions. Each has a Damage, Tank or Support role.',hint:'Equip a helper for combat. Send available companions on missions through Skills → Exploration.',action:'Open Roster'},
  {section:'Training',title:'Make your team stronger',body:'Training costs Gold and Essence. Bond earns rewards; Ascension and Housing raise level caps.',hint:'Open Bond, Skills or Materials here to inspect milestones, techniques and where upgrade materials come from.',action:'Open Training'},
- {section:'Sanctuary',title:'Build a home for your roster',body:'Build facilities for daily XP, weekly Essence and more Expedition slots. Housing improves individual companions.',hint:'Housing improves each companion’s level cap. Check costs and material sources before upgrading.',action:'Open Sanctuary'},
+ {section:'Sanctuary',title:'Build a home for your roster',body:'Build facilities for daily XP, weekly Essence and Scouting Camp capacity. Housing improves individual companions.',hint:'Housing improves each companion’s level cap. Check costs and material sources before upgrading.',action:'Open Sanctuary'},
  {section:'Challenges',title:'Recruit and earn weekly rewards',body:'Open Challenges & Rewards for weekly goals and regional companion recruitment.',hint:'Complete regional scouting milestones, then select a balanced team for special recruitment encounters.',action:'Open Sanctuary'},
  {section:'Expeditions',title:'Explore with companions',body:'Use Exploration to send available companions on scouting assignments and earn upgrade materials.',hint:'Qualifying assignments of at least two hours award weekly Bondstones and Sanctuary Materials. Claim scouting rewards in Exploration.',action:'Open Exploration'},
  {section:'Codex',title:'Plan your next recruit',body:'Progress shows recruits and mastery targets. Showcase manages your favorites; Rewards holds collection milestones.',hint:'Open a target in Progress to see its requirements. Use Showcase for profile favorites and Rewards to claim completed milestones.',action:'Open Codex'},
@@ -51,8 +51,8 @@ export function createCompanionTutorialStore(storage:TutorialPreferenceStorage){
 export function companionSectionGuideForScouting(section:CompanionTourSection,enabled:boolean){
  const base=COMPANION_TOUR_STEPS.find(step=>step.section===section)??COMPANION_TOUR_STEPS[0];
  if(!enabled)return base;
- if(section==='Collection')return {...base,body:'Companions can assist in combat or be assigned to Exploration. Each has a Tank, Damage or Support role.',hint:'Equip a helper for combat. Send spare companions through Skills → Exploration; equipped, trial-locked or assigned companions cannot scout.'};
- if(section==='Sanctuary')return {...base,body:'Build facilities for daily XP, weekly Essence and Scouting Camp capacity. Existing Expedition Pens keep their level.',hint:'Scouting Camp controls parallel companion missions. One account-wide XP training slot does not require a camp.'};
- if(section==='Expeditions')return {...base,title:'Expeditions have moved',body:'Open Skills → Exploration → Missions to send spare companions. Collect previous assignments in Reports with their original rewards.',hint:'Food provides stamina for companion missions. Completed reports retain their team until collected.',action:'Open Exploration'};
+ if(section==='Collection')return base;
+ if(section==='Sanctuary')return {...base,body:'Build facilities for daily XP, weekly Essence and Scouting Camp capacity. Housing improves individual companions.',hint:'Scouting Camp controls parallel companion missions. One account-wide XP training slot does not require a camp.'};
+ if(section==='Expeditions')return {...base,title:'Explore with companions',body:'Open Skills → Exploration → Missions to send available companions and claim completed reports.',hint:'Food provides stamina for companion missions. Completed reports retain their team until collected.',action:'Open Exploration'};
  return base;
 }

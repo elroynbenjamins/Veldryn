@@ -76,11 +76,20 @@ assert(Math.abs(gatheringToolCombinedReduction(.6,.92**4)-gatheringToolEffective
 let toolChanceSum=0;
 for(const rarity of ['mythic','legendary','epic','rare','uncommon','common'] as const){
  const chance=GATHERING_TOOL_RARITY_CHANCES[rarity];
- assert(Math.abs(chance-({mythic:.001,legendary:.002,epic:.006,rare:.03,uncommon:.07,common:.891}[rarity]))<1e-12,'Displayed tool chance remains unchanged');
+ assert(Math.abs(chance-({mythic:.015,legendary:.025,epic:.04,rare:.10,uncommon:.23,common:.59}[rarity]))<1e-12,'Displayed tool chance matches the tool-only balance table');
  assert(gatheringToolRarityFromRoll(toolChanceSum+chance/2)===rarity,'Displayed chance must match roll band');
  toolChanceSum+=chance;
 }
 assert(Math.abs(toolChanceSum-1)<1e-12,'Tool crafting probabilities sum to one');
+const expectedBands=[['mythic',150],['legendary',400],['epic',800],['rare',1800],['uncommon',4100],['common',10000]] as const;
+let startBps=0;
+for(const [rarity,endBps] of expectedBands){
+ assert(gatheringToolRarityFromRoll(startBps/10000)===rarity,'Exact band start belongs to its own rarity');
+ assert(gatheringToolRarityFromRoll(endBps/10000-1e-12)===rarity,'Exact band end remains exclusive');
+ for(let bps=startBps;bps<endBps;bps++)assert(gatheringToolRarityFromRoll((bps+.5)/10000)===rarity,'Every basis-point bucket matches the rarity table');
+ startBps=endBps;
+}
+
 assert(Math.abs(gatheringToolBaseReduction(.1,{rarity:'rare',quality:0})-.09)<1e-12,'Q0 adjusts base by -10%');
 assert(Math.abs(gatheringToolBaseReduction(.1,{rarity:'rare',quality:100})-.11)<1e-12,'Q100 adjusts base by +10%');
 

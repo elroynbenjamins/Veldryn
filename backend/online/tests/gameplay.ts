@@ -6,6 +6,7 @@ import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
 import {readGameplayTreeV2,compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {createGuardEncounterV2,advanceGuardEncounterV2,type GuardEncounterInputV2} from '../../../apps/mobile/src/core/compact-guard-encounter-v2';
 import {assertCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
@@ -546,6 +547,57 @@ function verifiedGameplaySkillSelection(){
  console.log('PASS Ironwarden direct-only hunt profiles with both capstones and legal non-HP-dependent talents');
  const ironLastBastion=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:sentinel',capstoneId:'v2:capstone:ironwarden:oathkeeper',talentRanks:{'v2:passive:ironwarden:iron_skin':1,'v2:passive:ironwarden:steady_guard':2,'v2:passive:ironwarden:last_bastion':1},activeSkills:[{skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},{skillId:'v2:skill:ironwarden:iron_riposte',variantId:'v2:skill:ironwarden:iron_riposte:rallying'},{skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}]});
  assertCompactRuntimeSupportV2(ironLastBastion,'hunt');
+ // Enumerate the actual six-skill catalogue: choose three distinct abilities
+ // and one of three variants each, under each of the two specializations.
+ // Record the still-gated live combinations separately from the review clock.
+ const ironCatalogue=[
+  ['rune_challenge','vow_of_steel','provocation','war_cry'],
+  ['oathwall','stone_oath','shared_oath','reflective_oath'],
+  ['rune_bash','silencing_rune','breaker_rune','guarding_rune'],
+  ['iron_riposte','unbroken','punisher','rallying'],
+  ['shieldline','hold_fast','battle_line','bastion_link'],
+  ['runic_judgment','execution_seal','defiant_seal','binding_seal']
+ ];
+ const reviewInput=(profile:ReturnType<typeof compileGameplayCompactSkillsV2>,seed:string):GuardEncounterInputV2=>({profile,seed,maxHp:2000,maxEnemyHp:6000,playerHit:95,enemyHit:65,playerIntervalMs:2500,enemyIntervalMs:3500,searchMs:3000,hitChance:.95,critChance:.15,critMultiplier:1.5,abilityPower:.1,healingBase:60,healingMultiplier:1,shieldMultiplier:1});
+ let mixedCoverage=0,liveHuntReady=0;const mixedBlockers:Record<string,number>={};
+ for(const spec of ['sentinel','warlord'])for(let a=0;a<6;a++)for(let b=a+1;b<6;b++)for(let c=b+1;c<6;c++)for(let va=1;va<=3;va++)for(let vb=1;vb<=3;vb++)for(let vc=1;vc<=3;vc++){
+  const activeSkills=[[a,va],[b,vb],[c,vc]].map(([slot,variant])=>{const [name]=ironCatalogue[slot],skillId='v2:skill:ironwarden:'+name;return {skillId,variantId:skillId+':'+ironCatalogue[slot][variant]};});
+  const profile=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills});
+  assert.deepEqual(profile.unresolved,[]);assertCompactRuntimeSupportV2(profile,'story');
+  try{assertCompactRuntimeSupportV2(profile,'hunt');liveHuntReady++;}catch(e){if(!(e instanceof Error)||!e.message.startsWith('combat_v2_compact_unsupported_'))throw e;mixedBlockers[e.message]=(mixedBlockers[e.message]??0)+1;}
+  const input=reviewInput(profile,'iron-matrix:'+mixedCoverage);
+  const result=advanceGuardEncounterV2(input,createGuardEncounterV2(input,900),120000);
+  assert.ok(result.state.resource.stacks>=0&&result.state.resource.stacks<=3);
+  assert.ok(result.state.playerHp>=0&&result.state.playerHp<=input.maxHp&&result.state.enemyHp>=0&&result.state.enemyHp<=input.maxEnemyHp);
+  assert.ok(result.events.every(e=>(e.amount??0)>=0&&(e.after??0)<=3));
+  mixedCoverage++;
+ }
+ assert.equal(mixedCoverage,1080);
+ assert.equal(liveHuntReady+Object.values(mixedBlockers).reduce((n,count)=>n+count,0),mixedCoverage);
+ console.log('PASS Ironwarden 1080 three-skill review encounters and live capability audit',JSON.stringify({mixedCoverage,liveHuntReady,mixedBlockers}));
+ // Prove actual incoming shield absorption funds later offensive casts using
+ // a single ledger, including a partial-claim serialization boundary.
+ const mixedProfile=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:sentinel',capstoneId:'v2:capstone:ironwarden:oathkeeper',activeSkills:[
+  {skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},
+  {skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:reflective_oath'},
+  {skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}
+ ]});
+ const mixedInput=reviewInput(mixedProfile,'iron-mixed-guard');
+ const mixedStart=createGuardEncounterV2(mixedInput,900),mixedOriginal=JSON.stringify(mixedStart);
+ const mixedWhole=advanceGuardEncounterV2(mixedInput,mixedStart,60000);
+ assert.equal(JSON.stringify(mixedStart),mixedOriginal,'review cannot mutate the starting receipt');
+ assert.ok(mixedWhole.events.some(e=>e.kind==='gain'&&e.id==='ENEMY_SWING'),'actual shield absorption earns a mark');
+ assert.ok(mixedWhole.events.some(e=>e.kind==='spend'&&e.id.startsWith('SK2_RUNIC_JUDGMENT')),'Judgment consumes marks from the same ledger');
+ assert.ok(mixedWhole.events.some(e=>e.kind==='reflect'),'reflective shield returns real absorbed damage');
+ assert.ok(mixedWhole.events.some(e=>e.kind==='heal'&&e.id.startsWith('SK2_RUNIC_JUDGMENT')),'Judgment heals missing HP');
+ let cursor=mixedStart,allEvents:typeof mixedWhole.events=[];
+ for(const through of [6000,7999,12000,14000,24000,30000,60000]){
+  const result=advanceGuardEncounterV2(mixedInput,JSON.parse(JSON.stringify(cursor)),through);
+  cursor=result.state;allEvents.push(...result.events);
+ }
+ assert.deepEqual(cursor,mixedWhole.state,'split clock settlement equals uninterrupted encounter');
+ assert.deepEqual(allEvents,mixedWhole.events,'no repeated cast, absorption, spend, heal or reflection on resume');
+ console.log('PASS Ironwarden mixed Guard review clock: one ledger and exact partial-claim replay');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

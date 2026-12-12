@@ -11,6 +11,7 @@ on:
       - 'tools/audit-v2-edge-candidate.mjs'
       - 'tools/tests/compact-skill-edge-http.test.mjs'
       - 'apps/mobile/src/core/compact-skill-runtime-v2.ts'
+      - 'apps/mobile/src/core/compact-guard-encounter-v2.ts'
       - 'apps/mobile/src/core/ordinary-hunt.ts'
       - 'apps/mobile/src/core/story-boss.ts'
       - 'backend/online/tests/gameplay.ts'

@@ -99,14 +99,21 @@ jobs:
       - run: node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js
       - run: CHOICE_SOURCE_EQUIPMENT_REVIEW=1 node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-hybrid-party-review.js
-      - name: Confirm no public route imports private allocation or loadout authorities
+      - name: Verify isolation outside the approved authenticated choice-loadouts endpoint
         run: |
           # The approved additive private storage migration contains the schema discriminator, not a route import.
           migration=backend/supabase/migrations/20261209092024_combat_v2_choice_loadout_storage_guarded_v1.sql
           grep -Fq 'enable row level security' "$migration"
           grep -Fq 'from public,anon,authenticated,service_role;' "$migration"
           if grep -Ei 'create[[:space:]]+(or[[:space:]]+replace[[:space:]]+)?(function|procedure|view)|grant[[:space:]]' "$migration"; then exit 1; fi
-          if git grep -n -E 'prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review|choice-loadout-gear-review' -- apps/mobile/src backend/online backend/supabase ':!backend/supabase/migrations/20261209092024_combat_v2_choice_loadout_storage_guarded_v1.sql'; then
+          # The already shipped, authenticated choice endpoint is the only
+          # allowed generated artifact for these save authorities. Keep the
+          # source entrypoint pinned and all other routes under the deny check.
+          test "$(grep -Ec '^import ' backend/supabase/functions/choice-loadouts/index.source.ts)" = 1
+          grep -Fxq 'import "../../../review/choice-loadout-production-edge.ts";' backend/supabase/functions/choice-loadouts/index.source.ts
+          node tools/build-choice-edge.mjs
+          git diff --exit-code -- backend/supabase/functions/choice-loadouts/index.ts
+          if git grep -n -E 'prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review|choice-loadout-gear-review' -- apps/mobile/src backend/online backend/supabase ':!backend/supabase/migrations/20261209092024_combat_v2_choice_loadout_storage_guarded_v1.sql' ':!backend/supabase/functions/choice-loadouts/index.ts'; then
             exit 1
           fi
           if git grep -n -E 'choice-equipment-source-review|choice-equipment-t5-budget-candidates|choice-equipment-budget-review|choice-equipment-budget-matrix|choice-hybrid-gear-review|choice-hybrid-party-review|choice-hybrid-contribution-review' -- apps/mobile/src backend/src backend/online backend/supabase ':!backend/src/server/combat/v2/__tests__/*'; then

@@ -26,6 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Require exact candidate revision
         env:
@@ -61,6 +62,17 @@ jobs:
             edge-bundle-source-revision.txt
             edge-bundle-sha256.txt
           if-no-files-found: error
+          retention-days: 7
+      - name: Build and smoke-test gameplay-only compact skill compiler candidate
+        env:
+          EDGE_REVIEW_OUTPUT_DIR: ${{ runner.temp }}/compact-skills-review
+        run: node tools/audit-v2-edge-candidate.mjs --compact-skills-candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-compact-skill-compiler-candidate
+          path: ${{ runner.temp }}/compact-skills-review/
+          if-no-files-found: warn
           retention-days: 7
       - name: Require committed bundles to match the generated candidates
         run: git diff --exit-code -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts

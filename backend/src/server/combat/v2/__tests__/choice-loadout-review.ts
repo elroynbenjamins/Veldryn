@@ -1,9 +1,12 @@
+import * as constellationPolicy from '../stat-tree-constellation-authority';
+import * as constellation from '../stat-tree-constellation.generated';
+import * as treeView from '../choice-loadout-view-review';
 import {strict as assert} from 'node:assert';
 import {emptyCharacterBuildStateV2} from '../build-mutations';
-import type {BuildSelectionV2} from '../build-contract';
+import {CLASS_ROLES_V2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from '../build-contract';
 import {serverBuildCatalogV2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
 import {classChoiceTreeV2,compileChoiceNodesV2} from '../choice-progression-engine-authority';
-import {initializeChoiceLoadoutsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
+import {completePersistedChoiceSkillsV2,defaultChoiceLoadoutsV2,initializeChoiceLoadoutsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
 const cls='DAWNKEEPER' as const,characterId='C',accountId='A';
 const ctx:ChoiceLoadoutContextV2={authenticatedAccountId:accountId,authenticatedCharacterId:characterId,verified:{classId:cls,level:75,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:[0,1]};
 const skill=(name:string)=>{const s=SKILL_IDENTITIES_V2.find(x=>x.classId===cls&&x.name===name)!;return {skillId:s.id,variantId:s.variants[0].id};};
@@ -114,3 +117,100 @@ const missingGrip={...gearCtx,gearDisplayById:{}};
 assert.throws(()=>selectedChoiceLoadoutV2(equipped,missingGrip,'P'),/gear_hands/);
 assert.deepEqual(selectedChoiceLoadoutV2(equipped,gearCtx,'P').selected.equipment,{weapon:'one',offhand:'shield'});
 console.log('PASS: independent gear edits preserve all other choices; ownership, role, level, slot, duplicate and grip checks.');
+
+ // Single-slot production saves activate atomically, while the multi-slot
+ // review flow above continues to require explicit activation.
+const liveCtx:ChoiceLoadoutContextV2={...ctx,allowedSlots:[0],inheritedCombatGear:{}};
+const liveEmpty=initializeChoiceLoadoutsV2(liveCtx,emptyCharacterBuildStateV2(characterId));
+const liveCreated=planChoiceLoadoutMutationV2(liveEmpty,liveCtx,{action:'create',slot:0,expectedRevision:0,name:'Combat',selected:full});
+assert.equal(liveCreated.builds.selectedSlot,0);
+assert.equal(liveCreated.builds.revision,1);
+assert.deepEqual(selectedChoiceLoadoutV2(liveCreated,liveCtx,'P').selected,full);
+const inactive={...liveCreated,builds:{...liveCreated.builds,selectedSlot:null}};
+const liveTree=planChoiceLoadoutMutationV2(inactive,liveCtx,{action:'tree',slot:0,expectedRevision:1,operation:{kind:'allocate',nodeId:graph.roots[0]}});
+assert.equal(liveTree.builds.selectedSlot,0);
+assert.equal(liveTree.builds.revision,2);
+assert.deepEqual(selectedChoiceLoadoutV2(liveTree,liveCtx,'P').effects,compileChoiceNodesV2(cls,75,[graph.roots[0]]));
+const liveSkills=planChoiceLoadoutMutationV2({...liveTree,builds:{...liveTree.builds,selectedSlot:null}},liveCtx,{action:'skills',slot:0,expectedRevision:2,selected:skillOnly(hybrid)});
+assert.equal(liveSkills.builds.selectedSlot,0);
+assert.equal(liveSkills.builds.revision,3);
+assert.deepEqual(liveSkills.trees,liveTree.trees);
+assert.deepEqual(selectedChoiceLoadoutV2(liveSkills,liveCtx,'P').selected,hybrid);
+assert.throws(()=>planChoiceLoadoutMutationV2(liveEmpty,liveCtx,{action:'create',slot:1,expectedRevision:0,name:'Locked',selected:full}),/slot_locked/);
+const reviewCreated=planChoiceLoadoutMutationV2( initializeChoiceLoadoutsV2(ctx,emptyCharacterBuildStateV2(characterId)),ctx,{action:'create',slot:0,expectedRevision:0,name:'Combat',selected:full});
+assert.equal(reviewCreated.builds.selectedSlot,null);
+console.log('PASS: production single-slot create, tree and skill saves activate in one revision; review presets and entitlement guards unchanged.');
+
+ // Defaults use only the trusted catalogue; all nine classes start with two
+ // skills, gain a third at level 10, and retain the established unlock rules.
+for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
+ for(const level of [1,9,10,20,60]){
+  const seedCtx:ChoiceLoadoutContextV2={...liveCtx,verified:{...liveCtx.verified,classId,level}};
+  const seed=defaultChoiceLoadoutsV2(seedCtx);
+  assert.equal(seed.builds.revision,0);
+  assert.equal(seed.builds.selectedSlot,0);
+  assert.deepEqual(seed.trees,[[],null]);
+  const preset=seed.builds.presets[0]!;
+  assert.equal(preset.selected.activeSkills.length,level<10?2:3);
+  assert.equal(preset.selected.specializationId===null,level<10);
+  assert.ok(validateBuildV2(seedCtx.verified,preset.selected,seedCtx.catalog).valid);
+  assert.deepEqual(defaultChoiceLoadoutsV2({...seedCtx,busyReason:'combat'}),seed);
+  assert.throws(()=>planChoiceLoadoutMutationV2(seed,{...seedCtx,busyReason:'combat'},{action:'activate',slot:0,expectedRevision:0}),/busy/);
+ }
+}
+const seed=defaultChoiceLoadoutsV2(liveCtx);
+const firstAllocation=planChoiceLoadoutMutationV2(seed,liveCtx,{action:'tree',slot:0,expectedRevision:0,operation:{kind:'allocate',nodeId:graph.roots[0]}});
+assert.equal(firstAllocation.builds.revision,1);
+assert.deepEqual(firstAllocation.builds.presets,seed.builds.presets);
+assert.equal(firstAllocation.builds.selectedSlot,0);
+assert.throws(()=>defaultChoiceLoadoutsV2(ctx),/default_slot_policy/);
+console.log('PASS: all-class default builds, early unlocks, virtual busy reads, first allocation and unchanged write guards.');
+
+ // The actual constellation uses class-skill XP, not character XP.
+ // A high character level cannot spend points its class skills have not earned.
+
+const rootId=constellation.statTreeV2(cls).nodes.find(n=>n.root)!.id;
+const noTreePoints:ChoiceLoadoutContextV2={...liveCtx,policyVersion:constellationPolicy.CONSTELLATION_POLICY_VERSION_V2,treeLevel:1};
+const noPointsSeed=defaultChoiceLoadoutsV2(noTreePoints);
+assert.equal(treeView.projectChoiceLoadoutsV2(noPointsSeed,noTreePoints).slots[0].tree?.pointsTotal,0);
+const firstRoot={action:'tree',slot:0,expectedRevision:0,operation:{kind:'allocate',nodeId:rootId}} as const;
+assert.throws(()=>planChoiceLoadoutMutationV2(noPointsSeed,noTreePoints,firstRoot),/tree_invalid/);
+const hasTreePoints:ChoiceLoadoutContextV2={...noTreePoints,verified:{...noTreePoints.verified,level:1},treeLevel:10};
+const lowCharacter=defaultChoiceLoadoutsV2(hasTreePoints);
+const rootAllocated=planChoiceLoadoutMutationV2(lowCharacter,hasTreePoints,firstRoot);
+const projected=treeView.projectChoiceLoadoutsV2(rootAllocated,hasTreePoints);
+assert.equal(projected.level,1);
+assert.equal(projected.slots[0].tree?.level,10);
+assert.equal(projected.slots[0].tree?.pointsTotal,9);
+assert.equal(projected.skillOptions.activeSlots,2);
+assert.equal(projected.slots[0].skills?.activeSkills.length,2);
+const confirmed=selectedChoiceLoadoutV2(rootAllocated,hasTreePoints,'P');
+assert.equal(confirmed.source.level,10);
+assert.deepEqual(confirmed.effects,constellationPolicy.compileConstellationV2(cls,10,[rootId]));
+const refunded=planChoiceLoadoutMutationV2(rootAllocated,hasTreePoints,{action:'tree',slot:0,expectedRevision:1,operation:{kind:'refund',nodeId:rootId}});
+assert.deepEqual(refunded.trees,[[],null]);
+assert.deepEqual(selectedChoiceLoadoutV2(refunded,hasTreePoints,'P').effects,constellationPolicy.compileConstellationV2(cls,10,[]));
+console.log('PASS: constellation point budget, saved effect readback and refunds use class-skill level; skill unlocks still use character level.');
+
+ // Crossing level 10 must not invalidate an already saved level-9 build.
+const atNine={...liveCtx,verified:{...liveCtx.verified,level:9}};
+const atTen={...liveCtx,verified:{...liveCtx.verified,level:10}};
+const earlySeed=defaultChoiceLoadoutsV2(atNine);
+const earlySaved=planChoiceLoadoutMutationV2(earlySeed,atNine,{action:'skills',slot:0,expectedRevision:0,selected:skillOnly(earlySeed.builds.presets[0]!.selected)});
+const levelled=completePersistedChoiceSkillsV2(earlySaved,atTen);
+assert.equal(levelled.builds.revision,1);
+assert.deepEqual(levelled.trees,earlySaved.trees);
+assert.equal(levelled.builds.presets[0]!.selected.activeSkills.length,3);
+assert.deepEqual(levelled.builds.presets[0]!.selected.activeSkills.slice(0,2),earlySaved.builds.presets[0]!.selected.activeSkills);
+assert.ok(validateBuildV2(atTen.verified,levelled.builds.presets[0]!.selected,atTen.catalog).valid);
+assert.equal(earlySaved.builds.presets[0]!.selected.specializationId,null);
+assert.equal(treeView.projectChoiceLoadoutsV2(levelled,atTen).skillOptions.requireFullActiveSlots,true);
+const levelledSkills=skillOnly(levelled.builds.presets[0]!.selected);
+assert.throws(()=>planChoiceLoadoutMutationV2(levelled,atTen,{action:'skills',slot:0,expectedRevision:1,selected:{...levelledSkills,activeSkills:levelledSkills.activeSkills.slice(0,2)}}),/skills_validation/);
+const savedThree=planChoiceLoadoutMutationV2(levelled,atTen,{action:'skills',slot:0,expectedRevision:1,selected:levelledSkills});
+assert.equal(savedThree.builds.revision,2);
+assert.deepEqual(savedThree.builds.presets[0]!.selected.activeSkills,levelledSkills.activeSkills);
+const custom={...hybrid,activeSkills:hybrid.activeSkills.map((s,i)=>i===0?{...s,variantId:SKILL_IDENTITIES_V2.find(x=>x.id===s.skillId)!.variants[1].id}:s)};
+const customBuild=planChoiceLoadoutMutationV2(liveEmpty,liveCtx,{action:'create',slot:0,expectedRevision:0,name:'Custom',selected:custom});
+assert.deepEqual(completePersistedChoiceSkillsV2(customBuild,liveCtx),customBuild);
+console.log('PASS: level-10 skill unlock, preserved skill/variant IDs, full production slot validation and unchanged stored revisions.');

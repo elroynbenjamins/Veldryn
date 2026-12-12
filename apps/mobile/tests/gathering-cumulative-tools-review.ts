@@ -29,7 +29,7 @@ for(const skill of skills){
  const byStat=(stat:GatheringToolBonusStat)=>frozen(catalogue.map(row=>{const roll=rolled(row.itemId,row.tier,stat);return {itemId:row.itemId,instanceId:roll.id,roll}}));
  const speed=byStat('speed'),xp=byStat('xp'),rarity=byStat('rarity');
  close(reviewCumulativeTools(state,skill,plain).timeMultiplier,1-gatheringToolEffectiveReduction(.75));
- close(reviewCumulativeTools(state,skill,speed).timeMultiplier,1-gatheringToolEffectiveReduction(1-.25*.956**5));
+ close(reviewCumulativeTools(state,skill,speed).timeMultiplier,1-gatheringToolEffectiveReduction(1-.25*.975**5));
  close(reviewCumulativeTools(state,skill,xp).skillXpMultiplier,1.32);
  close(reviewCumulativeTools(state,skill,rarity).rarityChanceMultiplier,1.25);
  const legacyStarted=startGathering({...state,character:{...state.character!,equippedToolIds:{[skill]:catalogue[3].itemId}}},targets[skill],time);

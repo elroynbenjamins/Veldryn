@@ -61669,7 +61669,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloT
   const petReward = petResult.drops.length ? { ...reward3, petDrops: petResult.drops } : reward3;
   let finalState = recordCompanionActivity(progressed, "combat", state.activity.targetId, reward3.kills, settledAtMs);
   if (finalState.character) {
-    const currentHp = Math.max(1, Math.min(finalState.character.currentHp, effectiveStats(finalState).hp));
+    const currentHp = Math.max(1, Math.min(finalState.character.currentHp, soloHuntEffectiveStats(finalState).hp));
     if (currentHp !== finalState.character.currentHp) finalState = { ...finalState, character: { ...finalState.character, currentHp } };
   }
   const plannedQueueAdvance = idleWindow.shouldStop && !idleWindow.safety && !reward3.stoppedReason?.includes("injured") && !reward3.stoppedReason?.includes("Out of food");

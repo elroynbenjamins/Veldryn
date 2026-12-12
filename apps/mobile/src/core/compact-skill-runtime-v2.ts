@@ -53,10 +53,9 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  if(profile.unresolved.length)unsupported('effects:'+profile.unresolved.join(','));
  if(profile.capstoneId)unsupported('capstone:'+profile.capstoneId);
  if(Object.values(profile.passiveRanks??{}).some(rank=>rank>0))unsupported('reactive_or_conditional_passive');
- // Ordinary hunt direct casts have a chronological completion window. The
- // reactive support lane and story boss timeline still require their own
- // explicit cast scheduling before these profiles can be enabled.
- if(lane==='hunt'&&(profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)||lane==='story'&&(profile.direct.some(skill=>(skill.castTimeMs??0)>0)||!profile.timedSupport&&(profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)))unsupported('cast_time');
+ // Direct casts use a real completion window in both planners. Hunt support
+ // casts still need a shared HP-aware action clock before release.
+ if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
  if(lane==='hunt'){
   if(profile.direct.some(skill=>skill.interrupt||skill.taunt))unsupported('interrupt_or_taunt');
   if(profile.direct.length&&profile.support?.length&&[...profile.direct,...profile.support].some(skill=>skill.resourceSpend))unsupported('split_resource');

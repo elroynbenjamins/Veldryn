@@ -792,6 +792,35 @@ function verifiedGameplaySkillSelection(){
  assert.match(goalResult.reward.stoppedReason??'',/Hunt goal reached/);
  assert.equal((goalResult.state.account.monsterMasteryPoints?.MOSS_RAT??0)-(goalState.account.monsterMasteryPoints?.MOSS_RAT??0),50);
  console.log('PASS Ironwarden hunt goal and fractional meal expiry through shared claim wrapper');
+ const idleId='guard-review-stop';
+ const idleRule={id:idleId,characterId:foregroundState.character!.id,name:'Guard review stop',conditions:[{id:'three-kills',kind:'session_kills' as const,value:3,enabled:true}],stopIfOutOfFood:false,stopIfRewardsWouldOverflow:false,finishCurrentCycle:true};
+ const idleSource:GameState={...foregroundState,character:{...foregroundState.character!,activeIdleRuleIdV40:idleId,idleRulesV40:[idleRule]}};
+ const idleStop=claimActivity(idleSource,121000);
+ assert.equal(idleStop.reward.kills,3);
+ assert.equal(idleStop.reward.goalReached,true);
+ assert.equal(idleStop.state.activity,null);
+ assert.match(idleStop.reward.stoppedReason??'',/Configured stop target/);
+ const foodRule={...idleRule,conditions:[],stopIfOutOfFood:true};
+ const noFood:GameState={...idleSource,inventory:{...idleSource.inventory,stacks:[]},character:{...idleSource.character!,idleRulesV40:[foodRule]}};
+ const safetyStop=claimActivity(noFood,121000);
+ assert.equal(safetyStop.reward.kills,0);
+ assert.equal(safetyStop.state.activity,null);
+ assert.match(safetyStop.reward.stoppedReason??'',/Food reserve/);
+ const queueSource:GameState={...foregroundState,character:{...foregroundState.character!,activityQueue:[{kind:'gathering',targetId:'MEADOW_PERCH_POOL',goal:{kind:'duration_seconds',value:60}}]},activity:{...foregroundState.activity!,queueManaged:true,queueGoal:{kind:'session_kills',value:3}}};
+ const queueHandoff=claimActivity(queueSource,301000);
+ assert.ok(queueHandoff.reward.activityResults?.length);
+ assert.equal(queueHandoff.reward.activityResults![0].activity.kind,'combat');
+ assert.equal(queueHandoff.reward.activityResults![0].reward.kills,3);
+ assert.equal(queueHandoff.reward.activityResults![1]?.activity.kind,'fishing');
+ assert.equal(queueHandoff.state.activity?.kind,'fishing');
+ assert.equal(queueHandoff.state.activity?.guardCheckpointReviewV2,undefined);
+ assert.equal(queueHandoff.state.character?.activityQueue?.length,0);
+ assert.equal((queueHandoff.state.account.monsterMasteryPoints?.MOSS_RAT??0)-(queueSource.account.monsterMasteryPoints?.MOSS_RAT??0),3);
+ const emptyQueue={...queueSource,character:{...queueSource.character!,activityQueue:[]}};
+ const endedQueue=claimActivity(emptyQueue,121000);
+ assert.equal(endedQueue.reward.kills,3);
+ assert.equal(endedQueue.state.activity,null,'no stale guard checkpoint survives an empty queue goal');
+ console.log('PASS Ironwarden custom idle-rule and safety boundaries, queued gathering handoff and empty-queue termination');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 /** Exercise the real authenticated command handler and its existing

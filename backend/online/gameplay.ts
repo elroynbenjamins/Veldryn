@@ -233,7 +233,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   }
   // A review cursor has no released renderer or mutation/queue contract.
   // Allow claim and stop even if new candidate starts have been disabled.
-  if(state.activity?.guardCheckpointReviewV2&&command.type!=='claim'&&command.type!=='stop')throw new GameplayError('Stop the mixed Guard review hunt before other actions.');
+  if(state.activity?.guardCheckpointReviewV2&&!['claim','stop','idle_rules_set','queue_start','queue_remove','queue_move','queue_clear'].includes(command.type)&&!(command.type==='queue_add'&&command.args?.handoffGoal===undefined))throw new GameplayError('Stop the mixed Guard review hunt before other actions.');
   const legacyDispatch=command.type==='companion_assignment_start'||command.type==='explore'||(command.type==='queue_add'&&command.args?.kind==='exploration');
   if(legacyDispatch){
    const phase=services.scoutingCutoverPhase?await services.scoutingCutoverPhase(accountId):undefined;
@@ -289,7 +289,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     failureStage='combat_tree_compile';
     const compactSkills=compactEnabled&&saved?.skills?compileGameplayCompactSkillsV2(state.character.classId,state.character.level,saved.skills):undefined;
     const projection=saved?{...saved,...(compactSkills?{compactSkills}:{})}:undefined;
-    if(needsSolo&&projection)soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,projection,...(command.type==='start'&&command.args?.kind==='combat'&&compactEnabled&&services.guardCheckpointReviewAccountId===accountId?{guardCheckpointReview:true as const}:{})};
+    if(needsSolo&&projection)soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,projection,...((command.type==='start'&&command.args?.kind==='combat'||queuedCombat)&&compactEnabled&&services.guardCheckpointReviewAccountId===accountId?{guardCheckpointReview:true as const}:{})};
     if(storyBossActive&&projection)storyBossTree={activeFromMs:services.statTreeAuthorityFromMs!,projection};
    }catch(error){
     const reason=error instanceof Error?error.message:'';

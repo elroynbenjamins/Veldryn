@@ -18,7 +18,7 @@ assert.equal(keysResponse.status,200,'Production API key lookup unavailable');
 const keys=await keysResponse.json();
 const service=Array.isArray(keys)?keys.find(k=>k.name==='service_role'&&typeof k.api_key==='string')?.api_key:undefined;
 assert.ok(service,'Production service key unavailable');
-const query=async sql=>{const response=await fetch(`https://api.supabase.com/v1/projects/${project}/database/query`,{method:'POST',headers:management,body:JSON.stringify({query:sql,read_only:true}),signal:AbortSignal.timeout(20000)});assert.equal(response.status,200,'Production database query unavailable');return response.json();};
+const query=async sql=>{const response=await fetch(`https://api.supabase.com/v1/projects/${project}/database/query`,{method:'POST',headers:management,body:JSON.stringify({query:sql,read_only:true}),signal:AbortSignal.timeout(20000)});assert.ok([200,201].includes(response.status),'Production database query unavailable');return response.json();};
 const rows=await query(`select id::text from auth.users where email='${email}'`);
 assert.ok(Array.isArray(rows)&&rows.length<=1);
 const password=randomBytes(48).toString('base64url');

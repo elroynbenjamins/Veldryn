@@ -10,6 +10,8 @@ on:
       - 'tools/verify-gameplay-edge.mjs'
       - 'tools/audit-v2-edge-candidate.mjs'
       - 'tools/tests/compact-skill-edge-http.test.mjs'
+      - 'tools/online-staging-smoke.mjs'
+      - '.github/workflows/staging-gameplay-smoke.yml'
   workflow_dispatch:
 permissions:
   contents: write

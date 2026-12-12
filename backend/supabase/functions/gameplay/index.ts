@@ -45674,7 +45674,7 @@ function advanceGuardEncounterV2(input, previous, throughMs) {
       if (!food || !Number.isSafeInteger(count) || count < 0 || count > food.quantity) throw Error("guard_review_food_receipt");
     }
   }
-  const emit = (atMs, kind, id2, amount, change) => events.push({ atMs, kind, id: id2, ...amount !== void 0 ? { amount } : {}, ...change ?? {} });
+  const emit = (atMs, kind, id2, amount, change, critical = false) => events.push({ atMs, kind, id: id2, ...amount !== void 0 ? { amount } : {}, ...change ?? {}, ...critical ? { critical: true } : {} });
   const eat = (atMs) => {
     if (!settlement || s.playerHp <= 0) return;
     const spent = s.foodSpent;
@@ -45692,11 +45692,11 @@ function advanceGuardEncounterV2(input, previous, throughMs) {
     const change = compactGainResourceV2(s.resource, trigger, atMs, id2);
     if (change) emit(atMs, "gain", id2, void 0, change);
   };
-  const harmEnemy = (atMs, id2, raw2, kind = "damage") => {
+  const harmEnemy = (atMs, id2, raw2, kind = "damage", critical = false) => {
     const amount = Math.max(0, Math.min(s.enemyHp, raw2));
     if (amount > 0) {
       s.enemyHp -= amount;
-      emit(atMs, kind, id2, amount);
+      emit(atMs, kind, id2, amount, void 0, critical);
     }
     return amount;
   };
@@ -45719,7 +45719,7 @@ function advanceGuardEncounterV2(input, previous, throughMs) {
     const spread = 0.9 + 0.2 * random01(seed + ":variance", index);
     const damageScale = compactStrikeScaleV2(skill2, input.treeDamage, input.abilityPower, s.enemyHp / input.maxEnemyHp);
     if (damageScale <= 0) return false;
-    return harmEnemy(atMs, id2, Math.max(1, Math.round(input.playerHit * spread * (crit ? input.critMultiplier : 1) * damageScale * scale * compactDamageModifierV2(s.modifiers, atMs, "outgoing")))) > 0;
+    return harmEnemy(atMs, id2, Math.max(1, Math.round(input.playerHit * spread * (crit ? input.critMultiplier : 1) * damageScale * scale * compactDamageModifierV2(s.modifiers, atMs, "outgoing"))), "damage", crit) > 0;
   };
   const proc = (atMs, trigger, ctx = {}) => {
     if (s.playerHp <= 0 || s.enemyHp <= 0) return;
@@ -61365,7 +61365,7 @@ function guardHuntReviewInputV2(state, monsterId, nowMs) {
   const guard2 = unit?.role === "tank" && ["shield", "damage_reduction"].includes(unit.activeAbility.effect.kind) ? { id: unit.activeAbility.id, firstAtMs: pulse, rate: Math.min(0.025, Math.max(0, 1 - Math.min(1, runtime.companion.incomingDamageMultiplier)) * 0.35) } : void 0;
   return { profile, seed: options.seed, maxHp: runtime.stats.hp, maxEnemyHp: runtime.m.hp, playerHit: options.playerHit, enemyHit: swingReference.monsterDamage / Math.max(1, reference.enemyAttackCount), playerIntervalMs: interval, enemyIntervalMs: enemyInterval, searchMs: Math.round(reference.searchSeconds * 1e3), hitChance: clamp12(options.hitChance, 0.55, 0.99), critChance: clamp12(options.critChance, 0, 0.65), critMultiplier: clamp12(options.critMultiplier, 1, 3), abilityPower: clamp12(options.abilityPower ?? 0, 0, 0.5), healingBase: runtime.stats.attack * 0.35 + runtime.tree.healingFlat, healingMultiplier: runtime.stats.classHealing, shieldMultiplier: 1 + runtime.stats.abilityDamage, treeDamage: options.treeDamage, settlement: { fatigue: exchange.fatigue, healing: exchange.healing, foodThreshold: clamp12(state.settings.autoEatThresholdPct, 10, 90) / 100, food: autoEatFoodOrder(runtime.c).map((id2) => ({ id: id2, quantity: stackQty2(state.inventory.stacks, id2), heal: Math.max(1, Math.ceil((itemDef(id2).heal ?? 0) * runtime.modifiers.healingEffectivenessMultiplier)) })).filter((row) => row.quantity > 0 && itemDef(row.id).heal > 0), ...guard2 ? { guard: guard2 } : {} } };
 }
-function previewGuardHuntSessionReviewV2(state, nowMs, previous) {
+function simulateGuardHuntSessionReviewV2(state, nowMs, previous) {
   const activity = state.activity, c = state.character;
   if (!c || activity?.kind !== "combat" || c.classId !== "IRONWARDEN" || !activity.soloHuntTreeV2?.compactSkills?.guardTauntTimeline || (activity.progressFraction ?? 0) > 0) throw Error("guard_review_session_scope");
   const m = MONSTERS.find((x) => x.id === activity.targetId && !x.boss);
@@ -61429,9 +61429,13 @@ function previewGuardHuntSessionReviewV2(state, nowMs, previous) {
   const elapsed = (end - activity.lastClaimAtMs) / 1e3;
   const foodConsumedById = Object.entries(s.foodSpent).map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 }));
   const sim = { kills: s.completed.length, completed: s.completed, championKills: s.completed.filter((x) => x.champion).length, foodConsumed: foodConsumedById.reduce((n, x) => n + x.quantity, 0), foodConsumedById, endHp: s.hp, enemyHp: s.enemyHp, stoppedReason: s.stoppedReason, qualifyingActivitySeconds: (s.wallMs - activity.lastClaimAtMs) / 1e3, nextProgressFraction: 0, preparationEncounters: s.preparationEncounters, retaliationHistory: void 0, supportReady: void 0, timedSupport: void 0, lastHit: void 0, lastSkillEffect: void 0, lastSkillEffects: [] };
-  const raw2 = combatRewardFromSimulationV2(state, m, sim, Math.floor(elapsed));
+  return { receipt: s, events, sim, elapsed: Math.floor(elapsed), monster: m };
+}
+function previewGuardHuntSessionReviewV2(state, nowMs, previous) {
+  const { receipt, events, sim, elapsed, monster } = simulateGuardHuntSessionReviewV2(state, nowMs, previous);
+  const raw2 = combatRewardFromSimulationV2(state, monster, sim, elapsed);
   const supply = previewDailySupplyTimedReward(state, raw2, "combat");
-  return { receipt: s, events, reward: supply.reward, supply };
+  return { receipt, events, reward: supply.reward, supply };
 }
 function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
   const c = state.character, activity = state.activity, startsAtMs = activity?.lastClaimAtMs ?? nowMs - elapsed * 1e3;
@@ -62301,12 +62305,11 @@ function guardCheckpointScopeV2(state) {
   if (!a || a.kind !== "combat" || !c || c.classId !== "IRONWARDEN" || !p?.compactSkills?.guardTauntTimeline || p.accountId !== state.account.longTermAccountScopeId || p.characterId !== c.id) throw Error("guard_checkpoint_scope");
   return JSON.stringify([p.accountId, c.id, a.targetId, a.startedAtMs, a.lastClaimAtMs, a.sessionKills ?? 0, p.buildRevision]);
 }
-function settleGuardHuntCheckpointReviewV2(state, nowMs, checkpoint) {
+function restoreGuardHuntCheckpointReviewV2(state, checkpoint) {
   const scope = guardCheckpointScopeV2(state), a = state.activity, c = state.character;
-  if (!Number.isSafeInteger(nowMs) || nowMs < a.lastClaimAtMs || nowMs > a.lastClaimAtMs + offlineCapSeconds(state) * 1e3) throw Error("guard_checkpoint_interval");
   if (a.queueManaged || a.queueGoal || a.huntGoal || c.activeIdleRuleIdV40 || c.activityQueue?.length || (a.progressFraction ?? 0) > 0) throw Error("guard_review_queue_not_supported");
   if (!checkpoint && (a.lastClaimAtMs !== a.startedAtMs || (a.sessionKills ?? 0) !== 0 || a.combatEnemyHp !== void 0)) throw Error("guard_checkpoint_required");
-  const copy = JSON.parse(JSON.stringify(state));
+  const copy = state;
   let previous;
   if (checkpoint) {
     if (checkpoint.version !== "guard-checkpoint-review-v1" || checkpoint.scope !== scope || checkpoint.wallMs !== a.lastClaimAtMs || !Number.isFinite(checkpoint.encounterStartedAtMs) || checkpoint.encounterStartedAtMs > a.lastClaimAtMs || checkpoint.encounterStartedAtMs < a.startedAtMs || JSON.stringify(checkpoint).length > 16384) throw Error("guard_checkpoint_receipt");
@@ -62331,6 +62334,13 @@ function settleGuardHuntCheckpointReviewV2(state, nowMs, checkpoint) {
       previous.workAnchor = { wallMs: a.lastClaimAtMs, workMs: encounter.state.clockMs };
     }
   }
+  return previous;
+}
+function settleGuardHuntCheckpointReviewV2(state, nowMs, checkpoint) {
+  const a = state.activity;
+  if (!a || !Number.isSafeInteger(nowMs) || nowMs < a.lastClaimAtMs || nowMs > a.lastClaimAtMs + offlineCapSeconds(state) * 1e3) throw Error("guard_checkpoint_interval");
+  const copy = JSON.parse(JSON.stringify(state));
+  const previous = restoreGuardHuntCheckpointReviewV2(copy, checkpoint);
   const result = previewGuardHuntSessionReviewV2(copy, nowMs, previous);
   const settled = applyCombatSettlementV2(copy, nowMs, nowMs, { shouldStop: false, safety: false, combatRecovery: false }, result.supply, result.reward);
   if (!settled.state.activity) return { ...settled, events: result.events, checkpoint: void 0 };

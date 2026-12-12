@@ -791,7 +791,9 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
  const equippedGuardCompanion=runtime.companion.contributionPct>0
   ?COMBAT_COMPANIONS.find(unit=>unit.id===runtime.c.equippedCombatCompanionId):undefined;
  for(let index=0;index<count;index++){
-   const plan=regionalHuntPlan({...runtime.huntOptions,seed:regionalHuntSeed(state,monsterId,index)});
+   // Forecast rolls are independent of session start, claims and kill count.
+   // Actual settlement continues to use regionalHuntSeed unchanged.
+   const plan=regionalHuntPlan({...runtime.huntOptions,seed:`hunt-forecast-v1:${monsterId}:${index}`,quickFirstSearch:false});
    const exchange=combatEncounterDamage({...runtime,killCycleSeconds:plan.cycleSeconds},false,plan.enemyAttackCount,plan.fightSeconds);
    // Forecast actual companion and class protection from the same original
    // session clock as settlement. Never adjust enemy HP, XP, Gold or fatigue.
@@ -875,12 +877,12 @@ function averagedGuardHuntReviewV2(state:GameState,runtime:ReturnType<typeof com
  return {killCycleSeconds,damage:damage/divisor,healing:healing/divisor,onKillHealing:onKillHealing/divisor,net:(damage-healing)/divisor};
 }
 
-export function combatSustainProjection(state:GameState,monsterId:string,hours=1,options?:{tacticId?:CombatTacticId;nowMs?:number}){
+export function combatSustainProjection(state:GameState,monsterId:string,hours=1,options?:{tacticId?:CombatTacticId;nowMs?:number;freshHunt?:boolean}){
  const nowMs=options?.nowMs??Date.now();
  // Keep the actual hunt snapshot when active; otherwise forecast a new hunt
  // against this target, never borrowing weather or tactics from another activity.
- if(options&&(state.activity?.kind!=='combat'||state.activity.targetId!==monsterId)){
-   state={...state,activity:{kind:'combat',targetId:monsterId,combatTacticId:normalizeCombatTactic(options.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs)}};
+ if(options?.freshHunt||state.activity?.kind!=='combat'||state.activity.targetId!==monsterId){
+   state={...state,activity:{kind:'combat',targetId:monsterId,combatTacticId:normalizeCombatTactic(options?.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs)}};
  }
  if(!state.character)return undefined;
  const guard=state.activity?.targetId===monsterId&&!!state.activity.guardCheckpointReviewV2;

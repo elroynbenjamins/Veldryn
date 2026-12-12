@@ -102,8 +102,8 @@ export function newlyUnlockedEarlyFeatures(before:GameState|null|undefined,after
  });
  if(!earlyFeatureUnlocked(before,'companions')&&earlyFeatureUnlocked(after,'companions'))out.push({
   id:'companions',eyebrow:'NEW SYSTEM',title:'Companion Sanctuary Unlocked',
-  description:'Build a broader roster for combat assistance, Expeditions and the global monthly Companion Trial.',
-  bullets:['Companions use Tank, Damage or Support roles plus an Affinity.','Train, raise Bond and improve Housing to unlock higher level caps.','Expeditions consume food-based Stamina; Trials rotate globally every month.'],
+  description:'Build a roster for combat assistance, Exploration missions and Sanctuary training.',
+  bullets:['Companions use Tank, Damage or Support roles plus an Affinity.','Train, raise Bond and improve Housing to unlock higher level caps.','Exploration missions use food-based Stamina and reward companion upgrade materials.'],
   actionLabel:'Open Companion Sanctuary',destination:'Companions',
  });
  if(!earlyFeatureUnlocked(before,'guild')&&earlyFeatureUnlocked(after,'guild'))out.push({

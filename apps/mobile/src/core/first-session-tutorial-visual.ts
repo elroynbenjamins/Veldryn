@@ -26,7 +26,7 @@ const STARTER_PARTS:Record<string,string>={COPPER_INGOT:'Smelt Copper Ingots',EQ
 const RAW_ROWS:Record<string,{icon:TutorialVisualIcon;label:string;openSkill:string}>={
  COPPER_ORE:{icon:{kind:'skill',id:'mining'},label:'Gather Copper Ore',openSkill:'mining'},
  GREENWOOD_LOG:{icon:{kind:'item',id:'GREENWOOD_LOG'},label:'Gather Greenwood Logs',openSkill:'woodcutting'},
- MOSS_FIBER:{icon:{kind:'skill',id:'herbalism'},label:'Gather Moss Fiber',openSkill:'herbalism'},
+ MOSS_FIBER:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats for Moss Fiber',openSkill:'combat'},
  EQ2_MOSS_RAT_PELT:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats for pelts',openSkill:'combat'},
 };
 const STARTER_SLOTS=['gloves','boots','helmet','cape','legs','chest'];

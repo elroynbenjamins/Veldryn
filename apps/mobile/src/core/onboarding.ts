@@ -1,4 +1,3 @@
-import {SCOUTING_2_UI_CUTOVER_RELEASED} from './exploration-scouting-cutover-ui-review';
 import {accountQuestClaimed,earlyFeatureUnlocked,PARTY_UNLOCK_LEVEL,GUILD_UNLOCK_LEVEL,type FeatureUnlockHost} from './feature-unlocks';
 import {EVENTS_RELEASED} from './release-flags';
 export type GameGuideId='getting_started'|'seasons_weather'|'chat_social'|'parties'|'gathering_crafting'|'faith_blessings'|'guilds'|'combat_companions'|'coop_dungeons'|'companion_trials'|'live_events'|'additional_characters'|'equipment_inventory'|'gems_enhancements'|'monster_mastery'|'dungeon_shop';
@@ -55,8 +54,8 @@ const GUIDE_ACTIONS:Partial<Record<GameGuideId,readonly (GameGuideAction|undefin
  dungeon_shop:[undefined,{destination:'Coop'}],
  equipment_inventory:[{destination:'Character'},{destination:'Inventory'}],
  gathering_crafting:[{destination:'Skills'},{destination:'Home'},{destination:'Skills',skillId:'smithing'}],
- combat_companions:[{destination:'Companions',companionSection:'Collection'},undefined,{destination:'Companions',companionSection:'Training'},SCOUTING_2_UI_CUTOVER_RELEASED?{destination:'Skills',skillId:'exploration'}:{destination:'Companions',companionSection:'Expeditions'}],
- companion_trials:[{destination:'Companions',companionSection:'Trials'}],
+ combat_companions:[{destination:'Companions',companionSection:'Collection'},undefined,{destination:'Companions',companionSection:'Training'},{destination:'Skills',skillId:'exploration'}],
+ companion_trials:[{destination:'Companions',companionSection:'Sanctuary'}],
  faith_blessings:[{destination:'Skills',skillId:'faith'}],
  gems_enhancements:[{destination:'Inventory',inventorySection:'gem_pouch'},{destination:'Character'},{destination:'Skills',skillId:'enchanting'}],
 };

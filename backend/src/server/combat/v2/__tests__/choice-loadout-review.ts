@@ -156,6 +156,11 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
   assert.ok(validateBuildV2(seedCtx.verified,preset.selected,seedCtx.catalog).valid);
   assert.deepEqual(defaultChoiceLoadoutsV2({...seedCtx,busyReason:'combat'}),seed);
   assert.throws(()=>planChoiceLoadoutMutationV2(seed,{...seedCtx,busyReason:'combat'},{action:'activate',slot:0,expectedRevision:0}),/busy/);
+  if(level>1){
+   const combatTree=planChoiceLoadoutMutationV2(seed,{...seedCtx,busyReason:'combat'},{action:'tree',slot:0,expectedRevision:0,operation:{kind:'allocate',nodeId:classChoiceTreeV2(classId).roots[0]}});
+   assert.equal(combatTree.builds.revision,1);
+  }
+  assert.equal(treeView.projectChoiceLoadoutsV2(seed,{...seedCtx,busyReason:'combat'}).slots[0].tree?.busy,false);
  }
 }
 const seed=defaultChoiceLoadoutsV2(liveCtx);

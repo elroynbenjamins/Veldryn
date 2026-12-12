@@ -21,7 +21,7 @@ assert.ok(service,'Production service key unavailable');
 const query=async sql=>{const response=await fetch(`https://api.supabase.com/v1/projects/${project}/database/query`,{method:'POST',headers:management,body:JSON.stringify({query:sql,read_only:true}),signal:AbortSignal.timeout(20000)});assert.ok([200,201].includes(response.status),'Production database query unavailable');return response.json();};
 const rows=await query(`select id::text from auth.users where email='${email}'`);
 assert.ok(Array.isArray(rows)&&rows.length<=1);
-const password=randomBytes(48).toString('base64url');
+const password='Qa!'+randomBytes(48).toString('base64url')+'A1';
 const existing=rows[0]?.id;
 const admin=await fetch(base+'/auth/v1/admin/users'+(existing?'/'+existing:''),{method:existing?'PUT':'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({...(existing?{}:{email,app_metadata:{admin_qa:true,choice_production_qa:true}}),password,email_confirm:true,app_metadata:{admin_qa:true,choice_production_qa:true}}),signal:AbortSignal.timeout(20000)});
 if(![200,201].includes(admin.status))throw Error('Production QA identity provisioning failed: HTTP '+admin.status+' '+(await admin.text()).slice(0,240));

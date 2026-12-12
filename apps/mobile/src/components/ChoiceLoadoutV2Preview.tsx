@@ -28,7 +28,7 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
   if(pending.current)throw Error('loadout_pending');
   const generation=epoch.current;pending.current=true;setBusy(true);setError('');
   try{const next=await work();if(epoch.current===generation){setLoaded({repository,view:next});if(firstRead.current){firstRead.current=false;const ready=next.slots.find(x=>x.allowed&&x.tree);if(ready&&initialSection==='stats')setSlot(ready.slot);if(ready&&(initialSection==='skills'||initialSection==='talents')&&ready.skills)setSkillsSlot(ready.slot);}setSlot(s=>s!==null&&next.slots.some(x=>x.slot===s&&x.tree)?s:null);setExtrasSlot(s=>s!==null&&next.extrasOptions&&next.slots.some(x=>x.slot===s&&x.tree)?s:null);setSkillsSlot(s=>s!==null&&next.skillOptions&&next.slots.some(x=>x.slot===s&&x.tree&&x.skills)?s:null);setGearSlot(s=>s!==null&&next.gearOptions&&next.slots.some(x=>x.slot===s&&x.tree&&x.gear)?s:null);} return next; }
-  catch(e){if(epoch.current===generation)setError('Changes not confirmed. Refresh to continue.');throw e;}
+  catch(e){if(epoch.current===generation)setError(e instanceof Error&&e.message?`Changes not confirmed: ${e.message}`:'Changes not confirmed. Refresh to continue.');throw e;}
   finally{if(epoch.current===generation){pending.current=false;setBusy(false);}}
  }
  const refresh=()=>run(()=>repository.refresh());

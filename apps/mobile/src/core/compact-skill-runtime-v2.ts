@@ -58,6 +58,8 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
  if(lane==='hunt'){
   if(profile.direct.some(skill=>skill.interrupt||skill.taunt))unsupported('interrupt_or_taunt');
+  // Ordinary enemy pressure is normalized, not a per-strike critical roll.
+  if(profile.direct.some(skill=>skill.modifiers?.some(m=>m.subject==='enemy'&&m.tag==='crit'||m.subject==='self'&&m.tag==='crit_taken')))unsupported('incoming_critical_timeline');
   if(profile.direct.length&&profile.support?.length&&[...profile.direct,...profile.support].some(skill=>skill.resourceSpend))unsupported('split_resource');
   if(profile.support?.some(skill=>skill.resourceSpend)&&profile.resource&&!['barrier','radiance','resonance'].includes(profile.resource))unsupported('support_resource_timeline');
   if(profile.direct.some(skill=>skill.resourceSpend)&&profile.resource&&TRIGGERS_V2[profile.resource].some(trigger=>['damage_taken','evade','taunt','interrupt','shield_absorb','shield_granted','effective_heal'].includes(trigger)))unsupported('resource_timeline');
@@ -246,7 +248,7 @@ export function compactStoreSupportV2(state:CompactTimedSupportStateV2,response:
  return storedShield;
 }
 
-/** Only damage_done and damage_taken are translated in the compact lane.
+/** Timed damage and critical-chance modifiers are translated in the compact lane.
  * Recast refreshes the same source and effect; distinct sources combine.
  * The per-lane cap is a compact balance guard, not a new global V2 policy. */
 export type CompactActiveModifierV2=CompactModifierV2&{id:string;index:number;startsAtMs:number;endsAtMs:number};

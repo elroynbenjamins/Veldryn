@@ -2,7 +2,7 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactConsumePendingSkillBonusV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactConsumePendingSkillBonusV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -482,7 +482,26 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
     const bossHitChance=clamp(bossAccuracy-player.evasion-compactEvasionBonusV2(compactModifiers,now),.55,.99);
     if(random01(seed,rngIndex++)>bossHitChance){
       push({atMs:now,type:'boss_miss',label:`${label} misses.`,abilityId});gain('evade',now,abilityId);
-      if(compactSkills?.knifeTalentTimeline)compactKnifeEvadeV2(classResource);
+      if(compactSkills?.knifeTalentTimeline){
+        compactKnifeEvadeV2(classResource);
+        for(const proc of compactKnifeCountersV2(classResource,compactModifiers,now)){
+          if(bossHp<=0)break;
+          const rollSeed=seed+':counter:'+proc.id;
+          const hit=random01(rollSeed+':accuracy',bossAttackCount)<playerHitChance;
+          if(!hit){push({atMs:now,type:'player_miss',label:proc.name+' misses.',abilityId:proc.id});continue;}
+          const critical=random01(rollSeed+':critical',bossAttackCount)<clamp(player.critChance+compactCriticalBonusV2(compactModifiers,now,'outgoing'),0,.75);
+          const variance=.94+random01(rollSeed+':variance',bossAttackCount)*.12;
+          const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*(1-treePenetration)*15);
+          const ward=now<phaseWardUntilMs?.86+.14*treePenetration:1;
+          const scale=compactStrikeScaleV2({id:proc.id,name:proc.name,priority:0,cooldownMs:10000,damage:[{coeff:proc.coeff,channel:'physical'}]},player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5),bossHp/bossMaxHp)*ap;
+          const raw=base*variance*player.damageMultiplier*(1+hexPower)*ward*(critical?player.critMultiplier:1)/bossResilience*compactDamageModifierV2(compactModifiers,now,'outgoing')*plainStrikeScale*scale;
+          const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
+          const amount=Math.max(0,Math.min(bossHp-gate,Math.max(1,Math.round(raw))));
+          if(amount>0){bossHp-=amount;push({atMs:now,type:'player_hit',label:proc.name,abilityId:proc.id,skillKind:'damage',amount,critical});}
+          if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
+          else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
+        }
+      }
     }else{
       const bossCritChance=clamp(bossSecondary.critChance+(phase===3?.08:0)+compactCriticalBonusV2(compactModifiers,now,'incoming'),0,.55);
       const critical=random01(seed,rngIndex++)<bossCritChance;

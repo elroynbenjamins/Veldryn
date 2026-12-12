@@ -280,6 +280,14 @@ async function main(){
  const scarletPlayer={...knifeSnapshot,critChance:.65,compactSkills:scarletBuild};
  const scarletFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,scarletPlayer,'knife-talents');
  assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...scarletPlayer,compactSkills:JSON.parse(JSON.stringify(scarletBuild))},'knife-talents'),scarletFight);
+ const counterBuild=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{specializationId:'v2:spec:knife_dancer:shadowblade',capstoneId:'v2:capstone:knife_dancer:silent_answer',activeSkills:[{skillId:'v2:skill:knife_dancer:feintstep',variantId:'v2:skill:knife_dancer:feintstep:ghoststep'}],talentRanks:{'v2:passive:knife_dancer:light_steps':1,'v2:passive:knife_dancer:countercraft':2,'v2:passive:knife_dancer:exit_wound':1},signaturePassiveIds:[]});
+ const counterPlayer={...knifeSnapshot,evasion:.45,compactSkills:counterBuild};
+ const counterFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,counterPlayer,'knife-counter');
+ const counters=counterFight.events.filter(e=>e.type==='player_hit'&&(e.abilityId==='V2_CAPSTONE:silent_answer'||e.abilityId==='V2_PASSIVE:countercraft'));
+ assert.ok(counters.length>0,'evade counter deals actual story boss damage');
+ assert.ok(counters.every(e=>counterFight.events.some(m=>m.type==='boss_miss'&&m.atMs===e.atMs)));
+ assert.ok(!counterFight.events.some(e=>e.type==='resource_gain'&&e.abilityId?.startsWith('V2_')));
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...counterPlayer,compactSkills:JSON.parse(JSON.stringify(counterBuild))},'knife-counter'),counterFight);
  const healBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer');
  const firstBossHit=healBattle.events.find(e=>e.type==='boss_hit')!;
  const firstHeal=healBattle.events.find(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HEAL'))!;

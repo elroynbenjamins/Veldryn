@@ -56,8 +56,8 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  assertCompactSkillsV2(profile,profile.classId);
  const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};
  if(profile.unresolved.length)unsupported('effects:'+profile.unresolved.join(','));
- if(profile.capstoneId&&!(profile.knifeTalentTimeline&&profile.capstoneId==='v2:capstone:knife_dancer:scarlet_crescendo'))unsupported('capstone:'+profile.capstoneId);
- const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound'].map(n=>'v2:passive:knife_dancer:'+n));
+ if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId)))unsupported('capstone:'+profile.capstoneId);
+ const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
@@ -348,6 +348,22 @@ export function compactKnifeOutgoingV2(state:CompactResourceStateV2|undefined){
 }
 export function compactKnifeEvadeV2(state:CompactResourceStateV2|undefined){
  if(state?.resource==='rhythm'&&compactRank(state,'Exit Wound'))state.procCounters.exit_wound_ready=1;
+}
+/** Evade-triggered attacks are separate authored procs, never ordinary strikes.
+ * Capstone first, then talent; cooldown is spent even if the counter misses.
+ * This function deliberately does not grant resources or prime further procs. */
+export function compactKnifeCountersV2(state:CompactResourceStateV2|undefined,modifiers:CompactActiveModifierV2[],atMs:number){
+ const actions:Array<{id:string;name:string;coeff:number}>=[];
+ if(state?.resource!=='rhythm')return actions;
+ const ready=(key:string,cooldown:number)=>{const k='cooldown:'+key;if(atMs-(state.procCounters[k]??-Infinity)<cooldown)return false;state.procCounters[k]=atMs;return true;};
+ if(state.capstoneId==='v2:capstone:knife_dancer:silent_answer'&&ready('silent_answer',10000)){
+  const id='V2_CAPSTONE:silent_answer',name='Silent Answer';
+  actions.push({id,name,coeff:.90});
+  compactApplyModifiersV2(modifiers,{id,name,priority:0,cooldownMs:10000,damage:[],modifiers:[{subject:'self',tag:'damage_taken',value:-.03,durationMs:3000}]},atMs,true);
+ }
+ const rank=compactRank(state,'Countercraft');
+ if(rank&&ready('countercraft',8000))actions.push({id:'V2_PASSIVE:countercraft',name:'Countercraft',coeff:.30*(1+.06*rank)});
+ return actions;
 }
 export function compactKnifeCriticalV2(state:CompactResourceStateV2|undefined,modifiers:CompactActiveModifierV2[],atMs:number){
  const rank=state?.resource==='rhythm'?compactRank(state,'Critical Tempo'):0;

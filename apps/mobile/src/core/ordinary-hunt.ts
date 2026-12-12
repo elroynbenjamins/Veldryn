@@ -1,6 +1,6 @@
 import {random01} from './rng';
 import {balanceZone} from './balance-zone';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
 import type {HuntActiveAbility} from './hunt-active-abilities';
 
@@ -101,6 +101,19 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
         const gained=missed?compactGainResourceV2(resource,'evade',enemyAt,'ENEMY_SWING'):undefined;
         if(missed&&knifeTalents)compactKnifeEvadeV2(resource);
         strikes.push({actor:'enemy',atSeconds:enemyAt/1000,damage:0,critical:false,...(missed?{missed:true}:{}),...(incomingScale!==1?{incomingScale}:{}),...(gained?{resourceBefore:gained.before,resourceAfter:gained.after}:{})});
+        if(missed&&knifeTalents){
+          for(const proc of compactKnifeCountersV2(resource,modifiers,enemyAt)){
+            if(enemyHp<=0)break;
+            const rollSeed=seed+':counter:'+proc.id;
+            const landed=random01(rollSeed+':accuracy',enemySwing-1)<clamp(options.hitChance,.55,.99);
+            const critical=landed&&random01(rollSeed+':critical',enemySwing-1)<clamp(options.critChance+compactCriticalBonusV2(modifiers,enemyAt,'outgoing'),0,.65);
+            const spread=.9+random01(rollSeed+':variance',enemySwing-1)*.2;
+            const scale=compactStrikeScaleV2({id:proc.id,name:proc.name,priority:0,cooldownMs:10000,damage:[{coeff:proc.coeff,channel:'physical'}]},options.treeDamage,options.abilityPower??0,enemyHp/monsterHp);
+            const damage=landed?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)*scale*compactDamageModifierV2(modifiers,enemyAt,'outgoing')))):0;
+            enemyHp-=damage;finishSeconds=enemyAt/1000;
+            strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical,...(landed?{activeAbility:{source:'class',id:proc.id,name:proc.name,kind:'damage',amount:damage} as const}:{missed:true})});
+          }
+        }
         enemySwing++;
       }else{
         const tick=compactPopTickV2(dots,tickAt)!;
@@ -155,7 +168,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   if(enemyHp>0)throw new Error('Ordinary hunt exceeded the safe attack count');
   // Preserve the established kill boundary: no enemy retaliation at or after
   // the exact lethal timestamp, including a simultaneous periodic kill.
-  const settled=strikes.filter(hit=>hit.actor!=='enemy'||hit.atSeconds<finishSeconds-1e-6);
+  const settled=strikes.filter(hit=>hit.actor!=='enemy'||hit.atSeconds<finishSeconds-1e-6||knifeTalents&&hit.missed===true&&hit.atSeconds<=finishSeconds);
   settled.sort((a,b)=>a.atSeconds-b.atSeconds||(a.actor==='enemy'?-1:1));
   return {cycleSeconds:finishSeconds,searchSeconds,fightSeconds:round(finishSeconds-searchSeconds),strikes:settled,enemyAttackCount:settled.filter(hit=>hit.actor==='enemy').length};
 }

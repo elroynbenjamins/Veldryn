@@ -183,6 +183,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const currentSelection=selected?.kind==='story'?QUESTS.find(q=>q.id===selected.id):selected?.kind==='contract'?board.orders.find(q=>q.id===selected.id):selected?.kind==='challenge'?allChallenges.find(q=>q.id===selected.id):undefined;
  const originalStory=selected?.kind==='story'?currentSelection as QuestDef|undefined:undefined;
  const chosenStory=originalStory?scoutingJournalCopy(originalStory,accountExplorationProgress(state)?true:undefined):undefined;
+ const chosenStoryDestination=chosenStory?questDestination(chosenStory,accountExplorationProgress(state)?true:undefined,state):undefined;
  const chosenOrder=selected?.kind==='contract'?currentSelection as WeeklyOrder|undefined:undefined;
  const chosenChallenge=selected?.kind==='challenge'?currentSelection as SeasonalQuest|undefined:undefined;
  const sheetOpen=!!(selected&&currentSelection);
@@ -438,7 +439,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
     </>
    </ScrollView>
    <View style={[styles.sheetFooter,{borderColor:C.line}]}>
-    {hasClaim?<GameButton title={p('Claim rewards')} disabled={claimingKey!==null} onPress={submitClaim}/>:chosenStory&&selectedStatus==='active'?<GameButton title={localizedQuestDestinationText(language,chosenStory,'label',accountExplorationProgress(state)?true:undefined)} onPress={()=>{const target=questDestination(chosenStory,accountExplorationProgress(state)?true:undefined);closeSheet();onNavigate(target)}}/>:chosenChallenge&&selectedStatus==='active'&&challengeDestination?<GameButton title={p(challengeDestination.label)} onPress={()=>{closeSheet();onNavigate(challengeDestination)}}/>:chosenOrder&&selectedStatus==='active'?<>
+    {hasClaim?<GameButton title={p('Claim rewards')} disabled={claimingKey!==null} onPress={submitClaim}/>:chosenStory&&selectedStatus==='active'?<GameButton title={chosenStoryDestination?.recipeId?p(chosenStoryDestination.label):localizedQuestDestinationText(language,chosenStory,'label',accountExplorationProgress(state)?true:undefined)} onPress={()=>{if(!chosenStoryDestination)return;closeSheet();onNavigate(chosenStoryDestination)}}/>:chosenChallenge&&selectedStatus==='active'&&challengeDestination?<GameButton title={p(challengeDestination.label)} onPress={()=>{closeSheet();onNavigate(challengeDestination)}}/>:chosenOrder&&selectedStatus==='active'?<>
      <GameButton title={weeklyOrderDestinationLabel(language,chosenOrder,'button')} onPress={()=>{closeSheet();onOpenWeeklyOrder(chosenOrder)}}/>
      {chosenQueueable?<View style={styles.actionPair}>
       <View style={styles.flex}><GameButton compact tone="secondary" title={queueFull?p('Queue full'):p('Queue')} disabled={queueFull} onPress={()=>{onQueueWeeklyOrder(chosenOrder);closeSheet()}}/></View>

@@ -53,6 +53,6 @@ export function companionSectionGuideForScouting(section:CompanionTourSection,en
  if(!enabled)return base;
  if(section==='Collection')return base;
  if(section==='Sanctuary')return {...base,body:'Build facilities for daily XP, weekly Essence and Scouting Camp capacity. Housing improves individual companions.',hint:'Scouting Camp controls parallel companion missions. One account-wide XP training slot does not require a camp.'};
- if(section==='Expeditions')return {...base,title:'Explore with companions',body:'Open Skills → Exploration → Missions to send available companions and claim completed reports.',hint:'Food provides stamina for companion missions. Completed reports retain their team until collected.',action:'Open Exploration'};
+ if(section==='Expeditions')return {...base,title:'Explore with companions',body:'Open Skills → Exploration → Missions to send available companions. Collect completed assignments in Reports with their original rewards.',hint:'Food provides stamina for companion missions. Completed reports retain their team until collected.',action:'Open Exploration'};
  return base;
 }

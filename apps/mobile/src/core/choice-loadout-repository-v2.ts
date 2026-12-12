@@ -78,7 +78,9 @@ export class ChoiceLoadoutRepositoryV2{
    if(p){await this.send(p);throw Error('loadout_client_recovered_refresh');}
    const v=this.snapshot??await this.read(),s=v.slots.find(x=>x.slot===captured.slot);
    if(v.revision!==captured.expectedRevision)throw Error('loadout_client_stale_revision');
-   if(v.busy||!s?.allowed||(captured.action==='create'?(s.name!==null||s.tree!==null||!v.skillOptions||!v.gearOptions):!s.tree)||captured.action==='gear'&&(!v.gearOptions||!s.gear)||captured.action==='skills'&&(!v.skillOptions||!s.skills)||captured.action==='extras'&&!v.extrasOptions||captured.action==='activate'&&!s.activationAllowed)throw Error('loadout_client_blocked');
+   // Combat locks gear/abilities, but the server intentionally permits Stat
+   // Tree allocation/refunds while combat is active.
+   if((v.busy&&captured.action!=='tree'&&captured.action!=='tree_route')||!s?.allowed||(captured.action==='create'?(s.name!==null||s.tree!==null||!v.skillOptions||!v.gearOptions):!s.tree)||captured.action==='gear'&&(!v.gearOptions||!s.gear)||captured.action==='skills'&&(!v.skillOptions||!s.skills)||captured.action==='extras'&&!v.extrasOptions||captured.action==='activate'&&!s.activationAllowed)throw Error('loadout_client_blocked');
    const requestId=this.newId();if(!/^[A-Za-z0-9_:-]{1,128}$/.test(requestId))throw Error('loadout_client_request_id');
    const next={accountId:this.accountId,command:{characterId:this.characterId,policyVersion:this.version,requestId,request:captured}};
    await this.pending.write(next);return this.send(next);

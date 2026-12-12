@@ -60,6 +60,13 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
   if(slot===null||!tree||command.characterId!==tree.characterId||command.policyVersion!==tree.version||command.expectedRevision!==tree.revision)throw Error('loadout_tree_scope');
   return saveAndActivate({action:'tree',slot,expectedRevision:command.expectedRevision,operation:command.operation},slot).then(()=>undefined);
  };
+ if(initialSection==='stats')return <View style={s.root}>
+  <View style={s.header}><Text accessibilityRole="header" style={s.title}>Stat Tree</Text><Text style={s.muted}>{tree?`${tree.pointsSpent}/${tree.pointsTotal} points`:''}</Text></View>
+  {view?.busy?<Text style={{color:C.warning}}>Combat is active; stat points remain editable.</Text>:null}
+  {error?<View style={s.notice}><Text accessibilityLiveRegion="polite" style={s.body}>{error}</Text><GameButton compact title="Refresh" disabled={busy} onPress={()=>refresh().catch(()=>{})}/></View>:null}
+  <GameButton compact tone="secondary" title="Close stats" disabled={busy} onPress={leave}/>
+  {tree&&slot!==null&&constellation&&matching?<StatTreeBoardV2 key={repository.characterId+'|'+slot} classId={tree.classId as ClassId} level={tree.level} taken={picked} blocked={busy||!!error||tree.busy} onChange={changeConstellation} onSave={()=>{if(view?.activeSlot!==slot)void execute({action:'activate',slot,expectedRevision:view?.revision??tree.revision}).catch(()=>{});}} confirmedTotals={tree.effects.map(e=>{const amount=e.stat.endsWith('Bps')?e.value*100:e.value;return {stat:e.stat,label:e.label,amount,value:statTreeValueV2(e.stat,amount)};})}/>:!view&&!error?<Text style={s.muted}>Loading Stat Tree…</Text>:null}
+ </View>;
  return <View style={s.root}>
   <View style={s.header}><Text accessibilityRole="header" style={s.title}>Combat loadouts</Text><Text style={s.muted}>{view?view.slots.filter(x=>x.name!==null).length+'/'+view.slots.length+' saved':''}</Text></View>
   {saveOnly?<Text style={s.warning}>Save-only preview · saved choices do not affect combat or equipped items yet.</Text>:null}

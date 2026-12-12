@@ -63,7 +63,8 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
  assertInput(input);
  if(previous.version!==GUARD_ENCOUNTER_REVIEW_VERSION_V2||!Number.isFinite(throughMs)||!Number.isFinite(previous.clockMs)||throughMs<previous.clockMs||throughMs>24*3600000||previous.resource.resource!=='guard'||!Number.isSafeInteger(previous.resource.stacks)||previous.resource.stacks<0||previous.resource.stacks>3||!Number.isSafeInteger(previous.playerIndex)||!Number.isSafeInteger(previous.enemyIndex)||previous.playerIndex<0||previous.enemyIndex<0||!Number.isFinite(previous.playerHp)||previous.playerHp<0||previous.playerHp>input.maxHp||!Number.isFinite(previous.enemyHp)||previous.enemyHp<0||previous.enemyHp>input.maxEnemyHp||!Number.isFinite(previous.nextPlayerAt)||!Number.isFinite(previous.nextEnemyAt)||previous.nextPlayerAt<previous.clockMs||previous.nextEnemyAt<previous.clockMs||previous.timed.resource!==undefined)throw Error('guard_review_receipt');
  const s=JSON.parse(JSON.stringify(previous)) as GuardEncounterStateV2;
- s.resource.passiveRanks=input.profile.passiveRanks;s.resource.capstoneId=input.profile.capstoneId;
+ if(input.profile.passiveRanks)s.resource.passiveRanks=input.profile.passiveRanks;else delete s.resource.passiveRanks;
+ if(input.profile.capstoneId)s.resource.capstoneId=input.profile.capstoneId;else delete s.resource.capstoneId;
  const events:GuardEncounterEventV2[]=[];
  const emit=(atMs:number,kind:GuardEncounterEventV2['kind'],id:string,amount?:number,change?:{before:number;after:number})=>events.push({atMs,kind,id,...(amount!==undefined?{amount}:{}),...(change??{})});
  const gain=(atMs:number,trigger:'taunt'|'shield_absorb',id:string)=>{
@@ -79,7 +80,7 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
   if(amount>0){s.playerHp+=amount;emit(atMs,'heal',id,amount);}
  };
  const attack=(atMs:number,id:string,skill:CompactSkillV2|undefined,scale:number,index:number,proc=false)=>{
-  if(s.enemyHp<=0)return false;
+  if(s.enemyHp<=0||skill&&!skill.damage.length)return false;
   const seed=input.seed+(proc?':proc:'+id:':player');
   const landed=random01(seed+':accuracy',index)<input.hitChance;
   if(!landed){emit(atMs,'miss',id,0);return false;}
@@ -117,7 +118,7 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
     emit(atMs,'cast',skill.id);
     if(skill.castTimeMs){s.pendingDirectId=skill.id;s.nextPlayerAt=atMs+skill.castTimeMs;continue;}
    }
-   s.pendingDirectId=undefined;
+   delete s.pendingDirectId;
    const id=skill?.id??'BASIC',scale=spend(atMs,id,skill?.resourceSpend),index=s.playerIndex++;
    if(s.enemyHp>0){
     // Accuracy is resolved for the damage effect only; self effects and

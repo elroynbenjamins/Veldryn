@@ -1,3 +1,4 @@
+import {gatheringToolEffectiveReduction} from '../src/core/gathering-tool-rolls';
 /** Frozen-rate review on the current legacy node/tool/recipe runtime.
  * Synthetic receipts, no actual equipment ownership or resource grant. */
 import assert from 'node:assert/strict';
@@ -51,7 +52,7 @@ for(const band of bands)for(const targetId of band.nodes)for(const toolMode of [
  const source=activityLoadoutSnapshotDigest(started);
  const tool={count:equippedGatheringTool(started,skill)?1:0,timeMultiplier:gatheringToolTimeMultiplier(started,skill)};
  const cumulativeTools:FrozenCumulativeToolsReview|undefined=toolMode==='cumulative_eligible_tools'?{policy:'current-cumulative-tools-v1',receiptDigest:'c'.repeat(64),activeSlots:equipped.map(t=>({itemId:t.id}))}:undefined;
- const expectedTime=cumulativeTools?(equipped.length?Math.max(0,1-equipped.reduce((sum,t)=>sum+1-CURRENT_CUMULATIVE_TOOL_CATALOG.find(row=>row.itemId===t.id)!.actionTimeMultiplier,0)):1.15):tool.timeMultiplier;
+ const expectedTime=cumulativeTools?(equipped.length?1-gatheringToolEffectiveReduction(equipped.reduce((sum,t)=>sum+1-CURRENT_CUMULATIVE_TOOL_CATALOG.find(row=>row.itemId===t.id)!.actionTimeMultiplier,0)):1.15):tool.timeMultiplier;
  let previous=-1,zeroGearActions=-1;
  for(const arm of gearArms){
   const frozen:FrozenGatheringRateReview={accountId:'matrix-account',characterId:started.character!.id,

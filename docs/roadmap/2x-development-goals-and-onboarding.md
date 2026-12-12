@@ -5,7 +5,7 @@ Owner direction: 2026-12-02. Internal planning only; version sequence is agreed 
 | Version | Focus |
 | --- | --- |
 | 2.0 | Combat, Enemies & Bosses, Skills & Abilities, Equipment; coordinated supporting progression and onboarding |
-| 2.1 (2.1.0) | Refinement and polish; Regional Combat (Sunscar patrol, elites and regional boss) |
+| 2.1 (2.1.0) | Refinement and polish; Regional Combat refinements and expansion |
 | 2.2 | World Bosses |
 | 2.3 | Party Events |
 | 2.4 | Player Market |
@@ -17,8 +17,8 @@ Owner direction: 2026-12-02. Internal planning only; version sequence is agreed 
 
 2.0 supporting scope: crafting, gathering/tools, class skill consolidation, Faith, activity loadouts, regional progression, economy/reward balancing and player migration/asset conservation. Exploration/Companion Scouting (#1723) and Main Story/Quests/Journal (#1947) must be reconciled with coordinated release readiness; required tutorial and progression compatibility must ship with the foundation. Do not silently promote unfinished optional features into 2.0. World Bosses, Party Events, Market, Collection Hub expansion, dungeon modifiers, Guild PvE and dynamic world events remain separately gated for their assigned releases. No dates promised.
 
-## 2.1.0 Regional Combat
-Owner direction: 2026-12-12. Hide the World Regional Combat panel throughout 2.0.x; preserve its catalogue, runtime, receipts and reward foundations. Target 2.1.0, not automatic activation at a version bump. Before release, activate the intended regional content through the approved server rollout, validate story/level access, cooldowns, authoritative reward settlement and Gem 2.0 economy, and ensure the UI reflects actual access. Review compact zone integration, monster/gem icons and idle repeat encounters before launch. Existing gems and progress must be preserved. Explicit release approval and staging/device QA are required; do not activate any unrelated regional or future-release systems.
+## 2.1.0 Regional Combat refinements
+Keep existing Regional Combat available throughout 2.0.x under its current region and online access conditions. Preserve existing encounters, rewards, receipts and player progress. Target additional or unfinished content for 2.1.0, subject to explicit approval, server access, cooldown and authoritative reward QA, Gem 2.0 economy review and staging/device validation. A version bump must not automatically activate unfinished content or change current access.
 
 ## Permanent priorities
 1. Tutorial and starter experience: 2.0 release requirement and ongoing priority.

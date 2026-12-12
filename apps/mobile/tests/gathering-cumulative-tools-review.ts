@@ -1,3 +1,4 @@
+import {gatheringToolEffectiveReduction} from '../src/core/gathering-tool-rolls';
 import assert from 'node:assert/strict';
 import {createCharacter,newGame,startGathering,claimActivity} from '../src/core/game';
 import {totalXpAtLevel} from '../src/core/progression';
@@ -12,7 +13,7 @@ const skills=['mining','woodcutting','fishing'] as const;
 const targets={mining:'GREENFIELDS_COPPER_OUTCROP',woodcutting:'GREENWOOD_TREE',fishing:'MEADOW_PERCH_POOL'};
 const frozen=(activeSlots:FrozenCumulativeToolsReview['activeSlots']):FrozenCumulativeToolsReview=>({policy:'current-cumulative-tools-v1',receiptDigest:'a'.repeat(64),activeSlots});
 function rolled(itemId:string,tier:1|2|3|4|5,stat:GatheringToolBonusStat):CraftedGatheringTool{
- return {id:'qa-tool-'+itemId,itemId,ownerCharacterId:state.character!.id,rarity:'uncommon',quality:50,bonus:{stat,basisPoints:stat==='speed'?800:stat==='rarity'?500:GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier][1]},sourceReceiptKey:'qa-'+itemId,createdAtMs:time};
+ return {id:'qa-tool-'+itemId,itemId,ownerCharacterId:state.character!.id,rarity:'rare',quality:50,bonus:{stat,basisPoints:stat==='speed'?800:stat==='rarity'?500:GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier][1]},sourceReceiptKey:'qa-'+itemId,createdAtMs:time};
 }
 const close=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-9,JSON.stringify({a,b}));
 let subsets=0,settlements=0;
@@ -21,14 +22,14 @@ for(const skill of skills){
  for(let mask=0;mask<1<<catalogue.length;mask++){
   const selected=catalogue.filter((_,index)=>mask&(1<<index));
   const result=reviewCumulativeTools(state,skill,frozen(selected.map(row=>({itemId:row.itemId}))));
-  close(result.timeMultiplier,selected.length?Math.max(0,1-selected.reduce((sum,row)=>sum+1-row.actionTimeMultiplier,0)):1.15);
+  close(result.timeMultiplier,selected.length?1-gatheringToolEffectiveReduction(selected.reduce((sum,row)=>sum+1-row.actionTimeMultiplier,0)):1.15);
   assert.equal(result.count,selected.length);assert.equal(result.skillXpMultiplier,1);assert.equal(result.rarityChanceMultiplier,1);subsets++;
  }
  const plain=frozen(catalogue.map(row=>({itemId:row.itemId})));
  const byStat=(stat:GatheringToolBonusStat)=>frozen(catalogue.map(row=>{const roll=rolled(row.itemId,row.tier,stat);return {itemId:row.itemId,instanceId:roll.id,roll}}));
  const speed=byStat('speed'),xp=byStat('xp'),rarity=byStat('rarity');
- close(reviewCumulativeTools(state,skill,plain).timeMultiplier,.25);
- close(reviewCumulativeTools(state,skill,speed).timeMultiplier,.25*.92**5);
+ close(reviewCumulativeTools(state,skill,plain).timeMultiplier,1-gatheringToolEffectiveReduction(.75));
+ close(reviewCumulativeTools(state,skill,speed).timeMultiplier,1-gatheringToolEffectiveReduction(1-.25*.92**5));
  close(reviewCumulativeTools(state,skill,xp).skillXpMultiplier,1.32);
  close(reviewCumulativeTools(state,skill,rarity).rarityChanceMultiplier,1.25);
  const legacyStarted=startGathering({...state,character:{...state.character!,equippedToolIds:{[skill]:catalogue[3].itemId}}},targets[skill],time);

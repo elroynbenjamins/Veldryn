@@ -26,7 +26,7 @@ const STARTER_PARTS:Record<string,string>={COPPER_INGOT:'Smelt Copper Ingots',EQ
 const RAW_ROWS:Record<string,{icon:TutorialVisualIcon;label:string;openSkill:string}>={
  COPPER_ORE:{icon:{kind:'skill',id:'mining'},label:'Gather Copper Ore',openSkill:'mining'},
  GREENWOOD_LOG:{icon:{kind:'item',id:'GREENWOOD_LOG'},label:'Gather Greenwood Logs',openSkill:'woodcutting'},
- MOSS_FIBER:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats for Moss Fiber',openSkill:'combat'},
+ MOSS_FIBER:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Gather Moss Fiber',openSkill:'herbalism'},
  EQ2_MOSS_RAT_PELT:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats for pelts',openSkill:'combat'},
 };
 const STARTER_SLOTS=['gloves','boots','helmet','cape','legs','chest'];
@@ -37,6 +37,7 @@ export function tutorialFirstArmorRecipe(classId:ClassId){
  return EQ2_GEAR_RECIPES.filter(recipe=>{
   const item=EQ2_GEAR_ITEMS.find(row=>row.id===recipe.output.itemId);
   return !!item&&item.equipmentTier===1&&recipe.skillId===craftSkill&&!recipe.requiredKnowledgeId&&(!recipe.classId||recipe.classId===classId)
+   &&recipe.level===1&&(recipe.characterLevel??1)===1&&(!item.classRestrictions||item.classRestrictions.includes(classId))
    &&STARTER_SLOTS.includes(item.slot)&&recipe.inputs.every(input=>input.itemId in STARTER_PARTS);
  }).sort((a,b)=>a.gold-b.gold||weight(a)-weight(b)||a.id.localeCompare(b.id))[0];
 }
@@ -100,14 +101,20 @@ export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionT
    {id:'collect',icon:nav('home'),label:'Collect your rewards'}]};
   case 'first_gear':{
    const plan=tutorialFirstArmorPlan(state);if(!plan)return undefined;
-   return {rows:[...plan.rows,{id:'gold',icon:{kind:'gold'},label:'Gold',have:plan.gold.have,need:plan.gold.need,done:plan.gold.have>=plan.gold.need},{id:'craft',icon:skill(plan.craftSkill),label:'Craft your armor',done:false}]};
+   return {rows:[...plan.rows,{id:'gold',icon:{kind:'gold'},label:'Gold',have:plan.gold.have,need:plan.gold.need,done:plan.gold.have>=plan.gold.need},{id:'craft',icon:skill(plan.craftSkill),label:'Craft your armor',done:false,openSkill:plan.craftSkill,openRecipeId:plan.recipeId}]};
   }
   case 'ironwood_travel':return {rows:[{id:'travel',icon:nav('world'),label:'Travel to Ironwood Forest'}]};
   case 'ironwood_scout':return {rows:[
    {id:'open',icon:skill('exploration'),label:'Open Exploration'},
    {id:'start',icon:skill('exploration'),label:'Start Trace Ironwood paths'}]};
   case 'ironwood_scout_collect':return {rows:[{id:'collect',icon:skill('exploration'),label:'Collect the finished route'}]};
-  case 'gear_check':{const have=Math.min(2,tutorialEquippedGearCount(state));return {rows:[{id:'equip',icon:nav('inventory'),label:'Equip 2 gear pieces',detail:'Your weapon counts as one',have,need:2,done:have>=2},...(have<2?[{id:'craft-optional',icon:skill('smithing'),label:'Craft your first armor',detail:'If you need another piece',openSkill:'tutorial_armor'},{id:'cook-optional',icon:skill('cooking'),label:'Prepare food',detail:'Optional for longer hunts',openSkill:'cooking'}]:[])]};}
+  case 'gear_check':{
+   const have=Math.min(2,tutorialEquippedGearCount(state)),plan=tutorialFirstArmorPlan(state);
+   const equip:TutorialVisualRow={id:'equip',icon:nav('inventory'),label:'Equip 2 gear pieces',detail:'Your weapon counts as one',have,need:2,done:have>=2};
+   // If the recommended piece is already owned, return to Inventory instead of crafting another.
+   if(have>=2||!plan||ownedQuantity(state,plan.itemId)>0)return {rows:[equip]};
+   return {rows:[equip,...plan.rows,{id:'gold',icon:{kind:'gold'},label:'Gold',have:plan.gold.have,need:plan.gold.need,done:plan.gold.have>=plan.gold.need},{id:'craft',icon:skill(plan.craftSkill),label:'Craft your armor',openSkill:plan.craftSkill,openRecipeId:plan.recipeId}]};
+  }
   case 'level_ten':return {rows:[{id:'hunt',icon:skill('combat'),label:'Hunt to level up'}]};
   default:return undefined;
  }

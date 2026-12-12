@@ -32,6 +32,7 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
   finally{if(epoch.current===generation){pending.current=false;setBusy(false);}}
  }
  const refresh=()=>run(()=>repository.refresh());
+ const leave=()=>{void refresh().catch(()=>{}).finally(onClose);};
  useEffect(()=>{epoch.current++;pending.current=false;firstRead.current=true;setCreateSlot(null);setLoaded(null);setSlot(null);setExtrasSlot(null);setSkillsSlot(null);setGearSlot(null);void refresh().catch(()=>{});return()=>{epoch.current++;};},[repository]);
  const execute=(request:LoadoutActionV2)=>run(()=>repository.execute(request));
  const saveAndActivate=async(request:LoadoutActionV2,loadoutSlot:LoadoutSlotV2)=>{
@@ -87,7 +88,7 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
    {createSlot===item.slot&&view.skillOptions&&!item.tree?<ChoiceLoadoutSkillsV2 key={'create-'+item.slot+'|'+view.revision} creating initial={{specializationId:null,capstoneId:null,activeSkills:[],talentRanks:{},signaturePassiveIds:[]}} options={view.skillOptions} busy={busy} locked={view.busy} needsRecovery={!!error} onCancel={()=>setCreateSlot(null)} onRecover={async()=>{try{await refresh();setCreateSlot(null);}catch{/* keep recovery visible */}}} onSave={async skills=>{try{await saveAndActivate({action:'create',slot:item.slot,expectedRevision:view.revision,name:'Combat',skills,gear:{}},item.slot);setCreateSlot(null);if(initialSection==='stats')setSlot(item.slot);if(initialSection==='skills'||initialSection==='talents')setSkillsSlot(item.slot);}catch{/* show recovery */}}}/>:null}
   </View>)}
   {!error?<GameButton compact title="Refresh" tone="secondary" disabled={busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={()=>refresh().catch(()=>{})}/>:null}
-  <GameButton title="Back" tone="secondary" disabled={busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={onClose}/>
+  <GameButton title="Back" tone="secondary" disabled={busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={leave}/>
   {tree&&slot!==null?(constellation?(matching?<View style={s.root}><GameButton compact tone="secondary" title="Close stats" disabled={busy} onPress={()=>{if(!pending.current){setSlot(null);void refresh().catch(()=>{});}}}/><StatTreeBoardV2 key={repository.characterId+'|'+slot} classId={tree.classId as ClassId} level={tree.level} taken={picked} blocked={busy||!!error||tree.busy} onChange={changeConstellation} onSave={()=>{if(view?.activeSlot!==slot)void execute({action:'activate',slot,expectedRevision:view?.revision??tree.revision}).catch(()=>{});}} confirmedTotals={tree.effects.map(e=>{const amount=e.stat.endsWith('Bps')?e.value*100:e.value;return {stat:e.stat,label:e.label,amount,value:statTreeValueV2(e.stat,amount)};})}/></View>:<Text style={s.warning}>Stat tree version mismatch. Update the game before editing.</Text>):<PassiveTreeV2Modal key={slot} visible tree={tree} onClose={()=>{if(!pending.current){setSlot(null);void refresh().catch(()=>{});}}} onMutate={mutate} onRefresh={()=>refresh().then(()=>undefined)}/>):null}
  </View>;
 }

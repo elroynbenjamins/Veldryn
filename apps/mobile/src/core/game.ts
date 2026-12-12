@@ -13,7 +13,7 @@ import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHu
 import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
 import {ordinaryHuntProgressionModifiers,regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
-import type {GuardEncounterInputV2} from './compact-guard-encounter-v2';
+import {createGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,type GuardEncounterInputV2,type GuardEncounterStateV2,type GuardReviewCandyV2} from './compact-guard-encounter-v2';
 import {balanceZone} from './balance-zone';
 import {characterCombatXpScale} from './combat-progression-pacing';
 import {eventCandyWindow} from './live-events';
@@ -682,6 +682,66 @@ export function guardHuntReviewInputV2(state:GameState,monsterId:string,nowMs:nu
  return {profile,seed:options.seed,maxHp:runtime.stats.hp,maxEnemyHp:runtime.m.hp,playerHit:options.playerHit,enemyHit:exchange.monsterDamage/Math.max(1,reference.enemyAttackCount),playerIntervalMs:interval,enemyIntervalMs:enemyInterval,searchMs:Math.round(reference.searchSeconds*1000),hitChance:clamp(options.hitChance,.55,.99),critChance:clamp(options.critChance,0,.65),critMultiplier:clamp(options.critMultiplier,1,3),abilityPower:clamp(options.abilityPower??0,0,.5),healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldMultiplier:1+runtime.stats.abilityDamage,treeDamage:options.treeDamage,settlement:{fatigue:exchange.fatigue,healing:exchange.healing,foodThreshold:clamp(state.settings.autoEatThresholdPct,10,90)/100,food:autoEatFoodOrder(runtime.c).map(id=>({id,quantity:stackQty(state.inventory.stacks,id),heal:Math.max(1,Math.ceil((itemDef(id).heal??0)*runtime.modifiers.healingEffectivenessMultiplier))})).filter(row=>row.quantity>0&&itemDef(row.id).heal!>0),...(guard?{guard}:{})}};
 }
 
+/** Review receipt stays outside ActiveActivity and the live claim handler.
+ * Keep cumulative completed encounters against the same immutable source so
+ * reward previews after a split use the original reward seed and remainder.
+ * Production will need a compact durable cursor and authoritative CAS. */
+export type GuardHuntSessionReviewV2={
+ sourceKey:string;wallMs:number;encounterStartedAtMs:number;
+ encounterInput?:GuardEncounterInputV2;encounterState?:GuardEncounterStateV2;
+ completed:{atMs:number;candy:boolean;champion:boolean}[];
+ foodSpent:Record<string,number>;preparationEncounters:number;hp:number;enemyHp:number;stoppedReason:string;
+ candy?:GuardReviewCandyV2;
+};
+export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,previous?:GuardHuntSessionReviewV2){
+ const activity=state.activity,c=state.character;
+ if(!c||activity?.kind!=='combat'||c.classId!=='IRONWARDEN'||!activity.soloHuntTreeV2?.compactSkills?.guardTauntTimeline||(activity.progressFraction??0)>0)throw Error('guard_review_session_scope');
+ const m=MONSTERS.find(x=>x.id===activity.targetId&&!x.boss);if(!m)throw Error('guard_review_hunt');
+ const sourceKey=JSON.stringify([activity.soloHuntTreeV2.accountId,c.id,activity.targetId,activity.startedAtMs,activity.lastClaimAtMs,activity.sessionKills??0,activity.soloHuntTreeV2.buildRevision]);
+ const end=Math.min(activity.lastClaimAtMs+offlineCapSeconds(state)*1000,Math.max(activity.lastClaimAtMs,nowMs));
+ const window=eventCandyWindow(state,'combat'),candy=window?{...window,speedFactor:1+.1/dailySupplySpeedMultiplier(state,'combat_speed',0)}:undefined;
+ const initial=previous?undefined:guardHuntReviewInputV2(state,m.id,activity.lastClaimAtMs);
+ const s:GuardHuntSessionReviewV2=previous?JSON.parse(JSON.stringify(previous)):{sourceKey,wallMs:activity.lastClaimAtMs,encounterStartedAtMs:activity.lastClaimAtMs,completed:[],foodSpent:{},preparationEncounters:0,hp:Math.min(c.currentHp??initial!.maxHp,initial!.maxHp),enemyHp:m.hp,stoppedReason:'',...(candy?{candy}:{})};
+ if(s.sourceKey!==sourceKey||!Number.isFinite(end)||end<s.wallMs||JSON.stringify(s.candy)!==JSON.stringify(candy))throw Error('guard_review_session_receipt');
+ const events:ReturnType<typeof advanceGuardWallClockV2>['events']=[];
+ while(s.wallMs<end&&!s.stoppedReason){
+  if(s.hp<=1){s.stoppedReason='Too injured';break;}
+  if(s.completed.length>30000)throw Error('guard_review_session_budget');
+  if(!s.encounterInput||!s.encounterState){
+   let preparation=c.preparation;
+   for(let i=0;i<s.preparationEncounters&&preparation;i++)preparation=spendPreparationEncounter(preparation,preparation.itemId);
+   const inventory={...state.inventory,stacks:Object.entries(s.foodSpent).reduce((rows,[id,qty])=>consume(rows,id,qty),state.inventory.stacks)};
+   const projected:GameState={...state,inventory,character:{...c,...advanceAutoEatFoodSelection(c,inventory.stacks),preparation,currentHp:s.hp},activity:{...activity,sessionKills:(activity.sessionKills??0)+s.completed.length,progressFraction:0}};
+   s.encounterStartedAtMs=s.wallMs;
+   s.encounterInput=guardHuntReviewInputV2(projected,m.id,s.wallMs);
+   const guard=s.encounterInput.settlement?.guard;
+   if(guard)guard.firstAtMs=guardReviewClockV2(s.wallMs,candy).workAt(s.wallMs+guard.firstAtMs);
+   s.encounterState=createGuardEncounterV2(s.encounterInput,Math.min(s.hp,s.encounterInput.maxHp));
+  }
+  const input=s.encounterInput,before=s.encounterState;
+  const result=advanceGuardWallClockV2(input,before,s.encounterStartedAtMs,end,candy);
+  for(const [id,count] of Object.entries(result.state.foodSpent??{})){
+   const delta=count-(before.foodSpent?.[id]??0);
+   if(delta<0)throw Error('guard_review_food_regression');
+   if(delta>0)s.foodSpent[id]=(s.foodSpent[id]??0)+delta;
+  }
+  events.push(...result.events);s.encounterState=result.state;s.wallMs=result.wallMs;s.hp=result.state.playerHp;s.enemyHp=result.state.enemyHp;
+  if(result.state.outcome==='too_injured'){s.stoppedReason=autoEatFoodOrder(c).length&&state.settings.stopCombatWhenOutOfFood?'Out of food / too injured':'Too injured';s.hp=1;break;}
+  if(result.state.outcome!=='completed')break;
+  const champion=isChampionEncounter(c.id,activity.startedAtMs,m.id,(activity.sessionKills??0)+s.completed.length);
+  s.completed.push({atMs:s.wallMs,candy:!!candy&&s.wallMs>=candy.startsAtMs&&s.wallMs<candy.endsAtMs,champion});
+  if(s.preparationEncounters<(c.preparation?.remainingEncounters??0))s.preparationEncounters++;
+  delete s.encounterInput;delete s.encounterState;s.enemyHp=m.hp;
+ }
+ const elapsed=(end-activity.lastClaimAtMs)/1000;
+ const foodConsumedById=Object.entries(s.foodSpent).map(([itemId,quantity])=>({itemId,quantity}));
+ const sim:ReturnType<typeof simulateCombat>={kills:s.completed.length,completed:s.completed,championKills:s.completed.filter(x=>x.champion).length,foodConsumed:foodConsumedById.reduce((n,x)=>n+x.quantity,0),foodConsumedById,endHp:s.hp,enemyHp:s.enemyHp,stoppedReason:s.stoppedReason,qualifyingActivitySeconds:(s.wallMs-activity.lastClaimAtMs)/1000,nextProgressFraction:0,preparationEncounters:s.preparationEncounters,retaliationHistory:undefined,supportReady:undefined,timedSupport:undefined,lastHit:undefined,lastSkillEffect:undefined,lastSkillEffects:[]};
+ // Intentionally cumulative preview only. Never hand this review result to
+ // claimActivity: it lacks a durable server cursor and inventory CAS.
+ const raw=combatRewardFromSimulationV2(state,m,sim,Math.floor(elapsed));
+ return {receipt:s,events,reward:raw};
+}
+
 /** Stable forecasting uses a sample of real deterministic encounters so a
  * single random crit or miss cannot misrepresent eight hours of food demand. */
 function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnType<typeof combatRuntimeDetails>){
@@ -1167,7 +1227,12 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
   }
   const m=MONSTERS.find(x=>x.id===state.activity!.targetId);if(!m)throw new Error('Unknown monster');
   if(m.boss)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:elapsed};
-  const combatElapsed=Math.min(offlineCapSeconds(state),Math.max(0,(effectiveNowMs-state.activity.lastClaimAtMs)/1000)),sim=simulateCombat(state,m.id,combatElapsed,effectiveNowMs);const items:ItemStack[]=[];
+  const combatElapsed=Math.min(offlineCapSeconds(state),Math.max(0,(effectiveNowMs-state.activity.lastClaimAtMs)/1000)),sim=simulateCombat(state,m.id,combatElapsed,effectiveNowMs);
+  return combatRewardFromSimulationV2(state,m,sim,elapsed);
+}
+function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],sim:ReturnType<typeof simulateCombat>,elapsed:number):RewardBundle{
+  if(!state.character||state.activity?.kind!=='combat'||state.activity.targetId!==m.id)throw Error('invalid_combat_reward_scope');
+  const multipliers=characterPermanentMultipliers(state),items:ItemStack[]=[];
   const effect=environmentEffectForActivity(state.activity).effect;
   for(const drop of m.drops){const dropDef=itemDef(drop.itemId),blueprintKnowledge=dropDef.knowledgeUnlockId;if(blueprintKnowledge&&((state.account.unlockedKnowledgeIds??[]).includes(blueprintKnowledge)||combinedQty(state,drop.itemId)+(state.overflow.stacks.find(stack=>stack.itemId===drop.itemId)?.quantity??0)>0))continue;let qty=0;const chance=Math.min(1,drop.chance*effect.dropChanceMultiplier*multipliers.dropChanceMultiplier);const seed=`${state.character.id}:${state.activity.lastClaimAtMs}:${m.id}:${drop.itemId}`;for(let i=0;i<sim.kills;i++){if(random01(seed,i)>=chance)continue;qty+=drop.min+Math.floor(random01(seed,i+50000)*(drop.max-drop.min+1));if(blueprintKnowledge){qty=1;break;}}if(qty>0)items.push({itemId:drop.itemId,quantity:qty});}
   const candyKills=sim.completed.filter(row=>row.candy).length,combatCandy=sim.kills?1+.1*candyKills/sim.kills:1;

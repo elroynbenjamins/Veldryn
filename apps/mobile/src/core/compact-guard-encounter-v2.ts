@@ -210,3 +210,27 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
  if(!s.outcome&&s.playerHp>0&&s.enemyHp>0)s.clockMs=throughMs;
  return {state:s,events};
 }
+
+/** Candy accelerates encounter work, not the wall clock. Derive work from
+ * the original encounter boundary on every claim, so fractional speed and
+ * window crossings cannot accumulate rounding drift on reload. */
+export type GuardReviewCandyV2={startsAtMs:number;endsAtMs:number;speedFactor:number};
+export function guardReviewClockV2(encounterStartedAtMs:number,candy?:GuardReviewCandyV2){
+ if(!Number.isFinite(encounterStartedAtMs)||candy&&(![candy.startsAtMs,candy.endsAtMs,candy.speedFactor].every(Number.isFinite)||candy.endsAtMs<candy.startsAtMs||candy.speedFactor<1||candy.speedFactor>2))throw Error('guard_review_clock');
+ const start=candy?Math.max(0,candy.startsAtMs-encounterStartedAtMs):0;
+ const end=candy?Math.max(start,candy.endsAtMs-encounterStartedAtMs):0;
+ const factor=candy?.speedFactor??1,bonus=(end-start)*(factor-1);
+ const workAt=(wallMs:number)=>{
+  const elapsed=Math.max(0,wallMs-encounterStartedAtMs);
+  return elapsed+Math.max(0,Math.min(end,elapsed)-start)*(factor-1);
+ };
+ const wallAt=(workMs:number)=>encounterStartedAtMs+(workMs<=start?workMs:workMs<=end+bonus?start+(workMs-start)/factor:workMs-bonus);
+ return {workAt,wallAt,candyAt:(wallMs:number)=>!!candy&&wallMs>=candy.startsAtMs&&wallMs<candy.endsAtMs};
+}
+export function advanceGuardWallClockV2(input:GuardEncounterInputV2,state:GuardEncounterStateV2,encounterStartedAtMs:number,throughWallMs:number,candy?:GuardReviewCandyV2){
+ if(!input.settlement||!Number.isFinite(throughWallMs)||throughWallMs<encounterStartedAtMs)throw Error('guard_review_wall_interval');
+ const clock=guardReviewClockV2(encounterStartedAtMs,candy);
+ const result=advanceGuardEncounterV2(input,state,clock.workAt(throughWallMs));
+ const wallMs=result.state.outcome?clock.wallAt(result.state.clockMs):throughWallMs;
+ return {...result,wallMs,events:result.events.map(e=>({...e,atMs:clock.wallAt(e.atMs)}))};
+}

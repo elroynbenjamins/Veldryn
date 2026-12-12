@@ -6,7 +6,7 @@ import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
 import {readGameplayTreeV2,compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
-import {createGuardEncounterV2,advanceGuardEncounterV2,type GuardEncounterInputV2} from '../../../apps/mobile/src/core/compact-guard-encounter-v2';
+import {createGuardEncounterV2,advanceGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,type GuardEncounterInputV2} from '../../../apps/mobile/src/core/compact-guard-encounter-v2';
 import {assertCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
@@ -18,7 +18,7 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,guardHuntReviewInputV2} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2} from '../../../apps/mobile/src/core/game';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
 import {gemRefineRecipeIdV1,gemRefineRecipeV1} from '../../../apps/mobile/src/core/gem-progression-v1';
@@ -630,6 +630,29 @@ function verifiedGameplaySkillSelection(){
  assert.equal(lethalResult.state.outcome,'too_injured');
  assert.ok(!lethalResult.events.some(e=>e.kind==='complete'||e.kind==='food'),'lethal fatigue cannot award or revive');
  console.log('PASS Ironwarden review adapter: real game stats, bounded food, companion guard, fatigue and exactly-once encounter completion');
+ const candyClock={startsAtMs:8000,endsAtMs:19000,speedFactor:1.1};
+ const wallClock=guardReviewClockV2(1000,candyClock);
+ assert.equal(wallClock.workAt(8000),7000);
+ assert.equal(wallClock.workAt(19000),19100);
+ assert.equal(wallClock.wallAt(19100),19000);
+ const wallWhole=advanceGuardWallClockV2(fedInput,fedStart,1000,121000,candyClock);
+ const wallFirst=advanceGuardWallClockV2(fedInput,fedStart,1000,15555,candyClock);
+ const wallResumed=advanceGuardWallClockV2(fedInput,JSON.parse(JSON.stringify(wallFirst.state)),1000,121000,candyClock);
+ assert.deepEqual(wallResumed.state,wallWhole.state);
+ assert.deepEqual([...wallFirst.events,...wallResumed.events],wallWhole.events);
+ assert.equal(wallResumed.wallMs,wallWhole.wallMs);
+ assert.ok(wallWhole.wallMs<1000+fedWhole.state.clockMs,'candy reduces wall duration without changing action work');
+ const sessionWhole=previewGuardHuntSessionReviewV2(reviewState,121000);
+ assert.ok(sessionWhole.reward.kills>0);
+ assert.equal(sessionWhole.reward.kills,sessionWhole.receipt.completed.length);
+ assert.ok(sessionWhole.reward.xp>0&&sessionWhole.reward.gold>0);
+ const sessionFirst=previewGuardHuntSessionReviewV2(reviewState,15555);
+ const sessionResume=previewGuardHuntSessionReviewV2(reviewState,121000,JSON.parse(JSON.stringify(sessionFirst.receipt)));
+ assert.deepEqual(sessionResume.receipt,sessionWhole.receipt);
+ assert.deepEqual(sessionResume.reward,sessionWhole.reward,'cumulative reward preview is identical across partial review claims');
+ assert.deepEqual([...sessionFirst.events,...sessionResume.events],sessionWhole.events);
+ assert.equal(JSON.stringify(reviewState),originalReview,'review reward never changes live inventory or progression');
+ console.log('PASS Ironwarden multi-encounter review: candy wall clock, shared reward calculator and exact cumulative preview');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

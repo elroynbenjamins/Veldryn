@@ -36,6 +36,9 @@ import {COMPANION_SANCTUARY_TRAINING_XP_PER_DAY} from '../content/combat-compani
 import {companionSanctuaryUpgradeCost} from '../core/combat-companions';
 import {assertCompanionIdle} from '../core/companion-runtime';
 import {companionMasteryBonuses,companionMasteryProgress} from '../core/companion-mastery';
+import {COMPANION_MASTERY_MAX_XP} from '../core/companion-mastery';
+import {companionMasteryModalText} from '../i18n/skill-guide-copy';
+import {StatIcon} from '../components/StatIcon';
 import {EquipmentCraftQueuePanel} from '../components/EquipmentCraftQueuePanel';
 import {SkillsV2PreviewScreen} from './SkillsV2PreviewScreen';
 import {StatTreeScreen} from './StatTreeScreen';
@@ -208,7 +211,7 @@ function SkillHero({state,skillId,kind,region}:{state:GameState;skillId:string;k
 }
 
 function makeHubStyles(C:ThemeColors){return StyleSheet.create({
- hub:{padding:spacing.md,gap:8,paddingBottom:spacing.xl,maxWidth:660,width:'100%',alignSelf:'center'},hubTitle:{...typography.hero,color:C.text},hubSub:{...typography.body,color:C.muted},sectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:4},sectionLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},sectionCount:{...typography.caption,color:C.muted,fontWeight:'800'},combatOpen:{gap:6},combatTreeButton:{flex:1,minWidth:115,minHeight:44,flexDirection:'row',alignItems:'center',gap:6,padding:8,borderRadius:8,borderWidth:1,backgroundColor:C.panel2},categoryHeading:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:8,borderRadius:9,borderWidth:1,backgroundColor:C.panel},categoryHeadingLabel:{flex:1,minWidth:0},cardGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},skillCardWide:{width:'100%',minWidth:0},navigatorLevelRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},skillIcon:{width:36,height:36},cardPressed:{opacity:.72},skillName:{...typography.bodyStrong,color:C.text},skillKind:{...typography.caption,color:C.info,fontWeight:'700'},skillLevel:{...typography.bodyStrong,color:C.accent},openMark:{fontSize:20,lineHeight:20,color:C.muted,fontWeight:'700'},modalBody:{gap:6,paddingTop:0,paddingBottom:2},modalTheme:{...typography.bodyStrong,color:C.accent},modalCopy:{...typography.body,color:C.muted,lineHeight:18},modalStat:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:2},modalLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},modalValue:{...typography.title,color:C.text},modalProgressTrack:{height:8,borderRadius:4,overflow:'hidden',backgroundColor:C.panel2},modalProgressFill:{height:'100%',backgroundColor:C.accent},modalProgressText:{...typography.caption,color:C.muted,lineHeight:15},skillNext:{fontSize:9,color:C.info,fontWeight:'800',letterSpacing:.25},
+ hub:{padding:spacing.md,gap:8,paddingBottom:spacing.xl,maxWidth:660,width:'100%',alignSelf:'center'},hubTitle:{...typography.hero,color:C.text},hubSub:{...typography.body,color:C.muted},sectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:4},sectionLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},sectionCount:{...typography.caption,color:C.muted,fontWeight:'800'},combatOpen:{gap:6},combatTreeButton:{flex:1,minWidth:115,minHeight:44,flexDirection:'row',alignItems:'center',gap:6,padding:8,borderRadius:8,borderWidth:1,backgroundColor:C.panel2},categoryHeading:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:8,borderRadius:9,borderWidth:1,backgroundColor:C.panel},categoryHeadingLabel:{flex:1,minWidth:0},cardGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},skillCardWide:{width:'100%',minWidth:0},navigatorLevelRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},skillIcon:{width:36,height:36},cardPressed:{opacity:.72},skillName:{...typography.bodyStrong,color:C.text},skillKind:{...typography.caption,color:C.info,fontWeight:'700'},skillLevel:{...typography.bodyStrong,color:C.accent},openMark:{fontSize:20,lineHeight:20,color:C.muted,fontWeight:'700'},modalBody:{gap:6,paddingTop:0,paddingBottom:2},masteryHeading:{...typography.bodyStrong,color:C.text},masteryTable:{gap:0,marginVertical:4},masteryTableRow:{flexDirection:'row',alignItems:'center',gap:6,paddingVertical:5,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.panel2},masteryName:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:5},masteryNameText:{...typography.caption,color:C.text,flexShrink:1},masteryColumn:{flexBasis:0,flexGrow:.72,textAlign:'right'},masteryColumnHeading:{...typography.caption,color:C.muted},masteryCurrent:{...typography.bodyStrong,color:C.text,fontVariant:['tabular-nums']},masteryMax:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},modalTheme:{...typography.bodyStrong,color:C.accent},modalCopy:{...typography.body,color:C.muted,lineHeight:18},modalStat:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:2},modalLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},modalValue:{...typography.title,color:C.text},modalProgressTrack:{height:8,borderRadius:4,overflow:'hidden',backgroundColor:C.panel2},modalProgressFill:{height:'100%',backgroundColor:C.accent},modalProgressText:{...typography.caption,color:C.muted,lineHeight:15},skillNext:{fontSize:9,color:C.info,fontWeight:'800',letterSpacing:.25},
  navigatorHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  navigatorTotal:{...typography.caption,color:C.accent,fontWeight:'900'},
  navigatorToolbar:{flexDirection:'row',alignItems:'center',gap:8},
@@ -247,6 +250,10 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
  const [masteryInfoOpen,setMasteryInfoOpen]=useState(initialMasteryInfoOpen);
  const closeMasteryInfo=()=>{setMasteryInfoOpen(false);if(initialMasteryInfoOpen)onMasteryClosed?.();};
  const mastery=companionMasteryProgress(state.account.companionMasteryXp),masteryBonuses=companionMasteryBonuses(state.account.companionMasteryXp);
+ const masteryMaxBonuses=companionMasteryBonuses(COMPANION_MASTERY_MAX_XP);
+ const mt=(key:Parameters<typeof companionMasteryModalText>[1])=>companionMasteryModalText(language,key);
+ const masteryRows=[{key:'hp',icon:'health',current:masteryBonuses.statPct,max:masteryMaxBonuses.statPct},{key:'attack',icon:'attack',current:masteryBonuses.statPct,max:masteryMaxBonuses.statPct},{key:'defense',icon:'defense',current:masteryBonuses.statPct,max:masteryMaxBonuses.statPct},{key:'xp',icon:null,current:masteryBonuses.companionXpPct,max:masteryMaxBonuses.companionXpPct},{key:'assist',icon:null,current:masteryBonuses.assistPct,max:masteryMaxBonuses.assistPct}] as const;
+ const masteryPercent=(value:number,decimals:number)=>germanPercentSpacing(language,'+'+(value*100).toLocaleString(language,{minimumFractionDigits:decimals,maximumFractionDigits:decimals})+'%');
  const facilityLevel=Math.max(0,Math.min(3,state.account.companionSanctuary?.trainingGroundLevel??0));
  const facilityXpPerDay=COMPANION_SANCTUARY_TRAINING_XP_PER_DAY[facilityLevel];
  const facilityCost=companionSanctuaryUpgradeCost(state,'trainingGround');
@@ -401,20 +408,24 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   </View>:null}
  </GameModalSurface>
   <GameModalSurface visible={masteryInfoOpen} presentation="dialog" onClose={closeMasteryInfo}>
- <GameModalHeader domain="crafting" eyebrow={a('ACCOUNT-WIDE SKILL')} title={a('Companion Mastery')} onClose={closeMasteryInfo}/>
+ <GameModalHeader domain="companions" eyebrow={mt('eyebrow')} title={a('Companion Mastery')} onClose={closeMasteryInfo}/>
  <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}>
-  <Text style={hubStyles.modalCopy}>{a("Strengthen all companions through completed Expeditions, successful Trial floors and claimed Training Ground rewards. Mastery is shared across your characters.")}</Text>
-  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("MASTERY LEVEL")}</Text><Text style={hubStyles.modalValue}>{mastery.level}/100</Text></View>
+  <Text style={hubStyles.modalCopy}>{mt('intro')}</Text>
+  <View style={hubStyles.modalStat}><Text style={hubStyles.masteryHeading}>{mt('level')}</Text><Text style={hubStyles.modalValue}>{mastery.level}/100</Text></View>
   <View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:(mastery.need?Math.min(100,100*mastery.current/mastery.need):100)+'%'}]}/></View>
   <Text style={hubStyles.modalProgressText}>{mastery.need?a('{current} / {need} XP to next level',{current:mastery.current.toLocaleString(language),need:mastery.need.toLocaleString(language)}):a('Mastery reached · all bonuses unlocked')}</Text>
-  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("COMPANION HP / ATTACK / DEFENSE")}</Text><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,'+'+(masteryBonuses.statPct*100).toFixed(2)+'%')}</Text></View>
-  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("COMPANION XP EARNED")}</Text><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,'+'+(masteryBonuses.companionXpPct*100).toFixed(2)+'%')}</Text></View>
-  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("EQUIPPED COMPANION ASSIST")}</Text><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,'+'+(masteryBonuses.assistPct*100).toFixed(2)+'%')}</Text></View>
-  <Text style={hubStyles.modalTheme}>{a("At Level 100")}</Text>
-  <Text style={hubStyles.modalCopy}>{a("+5% HP, Attack and Defense for all companions · +10% companion XP · +5% companion assist effectiveness. These are bonuses to companion values, not an extra 5% of your character's raw stats.")}</Text>
+  <View style={hubStyles.masteryTable}>
+   <View style={hubStyles.masteryTableRow}><Text style={[hubStyles.masteryHeading,hubStyles.masteryName]}>{mt('bonus')}</Text><Text style={[hubStyles.masteryColumn,hubStyles.masteryColumnHeading]}>{mt('current')}</Text><Text style={[hubStyles.masteryColumn,hubStyles.masteryColumnHeading]}>{mt('max')}</Text></View>
+   {masteryRows.map(row=><View key={row.key} style={hubStyles.masteryTableRow}>
+    <View style={hubStyles.masteryName}>{row.icon?<StatIcon kind={row.icon} size={17}/>:<Image source={row.key==='xp'?uiIcons.training:uiIcons.companions} style={{width:17,height:17}} resizeMode="contain"/>}<Text style={hubStyles.masteryNameText}>{mt(row.key)}</Text></View>
+    <Text style={[hubStyles.masteryColumn,hubStyles.masteryCurrent]}>{masteryPercent(row.current,2)}</Text>
+    <Text style={[hubStyles.masteryColumn,hubStyles.masteryMax]}>{masteryPercent(row.max,0)}</Text>
+   </View>)}
+  </View>
   <Text style={hubStyles.modalTheme}>{a("How to earn Mastery XP")}</Text>
-  <Text style={hubStyles.modalCopy}>{a("Claim finished Expeditions, defeat Trial floors and collect completed Training Ground days. Failed or abandoned activities grant no Mastery XP. Repeated claims cannot earn the same reward twice.")}</Text>
-  <Text style={hubStyles.modalCopy}>{a("Training Ground upgrades are separate from this skill. Combat bonuses also apply to companions fighting in Trials and are reflected in Expedition Power previews.")}</Text>
+  <Text style={hubStyles.modalCopy}>• {mt('missions')}</Text>
+  <Text style={hubStyles.modalCopy}>• {mt('training')}</Text>
+  <Text style={hubStyles.modalProgressText}>{mt('note')}</Text>
  </ScrollView>
  </GameModalSurface><GameModalSurface visible={trainingInfoOpen} presentation="dialog" onClose={()=>setTrainingInfoOpen(false)}>
  <GameModalHeader domain="crafting" eyebrow={a('SANCTUARY FACILITY')} title={a('Companion Training')} onClose={()=>setTrainingInfoOpen(false)}/>
@@ -424,7 +435,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("XP PER ELIGIBLE COMPANION / DAY")}</Text><Text style={hubStyles.modalValue}>{facilityXpPerDay}</Text></View>
   <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("DAYS READY TO CLAIM")}</Text><Text style={hubStyles.modalValue}>{trainingDaysReady}/7</Text></View>
   <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("ELIGIBLE COMPANIONS")}</Text><Text style={hubStyles.modalValue}>{idleCompanions.length}</Text></View>
-  <Text style={hubStyles.modalCopy}>{a("Training accrues every 24 hours, up to seven days. Companions on Expeditions or active Trials do not receive this claim.")}</Text>
+  <Text style={hubStyles.modalCopy}>{mt('trainingEligibility')}</Text>
   {facilityCost?<><Text style={hubStyles.modalTheme}>{a("Next Training Ground upgrade")}</Text>
    <Text style={hubStyles.modalCopy}>{facilityCost.gold.toLocaleString(language)} {gl('Gold')} · {facilityCost.companionEssence.toLocaleString(language)} {gl('Companion Essence')}{facilityCost.materialId?' · '+facilityCost.materialQuantity+' '+localizedItemName(language,facilityCost.materialId):''}</Text>
    <Text style={hubStyles.modalCopy}>{a('Next level: {amount} XP/day · {status}',{amount:COMPANION_SANCTUARY_TRAINING_XP_PER_DAY[Math.min(3,facilityLevel+1)],status:a(trainingUpgradeReady?'Materials ready':'Collect the listed materials first')})}</Text>

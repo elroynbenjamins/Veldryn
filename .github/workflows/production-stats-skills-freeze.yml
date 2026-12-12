@@ -1,0 +1,51 @@
+name: Freeze production Stats and Skills 2.0
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type FREEZE_PRODUCTION_STATS_SKILLS to disable production authority
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Serialize with the existing production deployment workflow.
+concurrency:
+  group: supabase-deploy-production
+  cancel-in-progress: false
+
+jobs:
+  freeze:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: supabase-production
+    timeout-minutes: 10
+    env:
+      PROJECT_REF: nyjwigipamnvpdvpauuv
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      CONFIRMATION: ${{ inputs.confirmation }}
+    steps:
+      - name: Validate explicit confirmation and production target
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = FREEZE_PRODUCTION_STATS_SKILLS
+          test "$PROJECT_REF" = nyjwigipamnvpdvpauuv
+          test -n "$SUPABASE_ACCESS_TOKEN"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Disable all Stats and Skills 2.0 execution and save flags
+        run: |
+          set -euo pipefail
+          supabase secrets set \
+            SOLO_STAT_TREE_AUTHORITY=false \
+            REGIONAL_STAT_TREE_AUTHORITY=false \
+            COMPACT_SKILL_TREE_AUTHORITY=false \
+            REGIONAL_SKILL_TREE_AUTHORITY=false \
+            COOP_STAT_TREE_AUTHORITY=false \
+            COOP_SKILL_TREE_AUTHORITY=false \
+            VELDRYN_PRODUCTION_CHOICE_SAVE_ENABLED=false \
+            --project-ref "$PROJECT_REF" --yes
+          echo "Authority freeze submitted successfully. Verify live gameplay and saved builds before closing the incident."
+# No deployment, database migration, player-state mutation, or staging access.

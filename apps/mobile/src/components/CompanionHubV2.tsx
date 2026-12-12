@@ -234,7 +234,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
   </View>
 
   {onOpenScouting?<View style={s.footer}>
-   <Pressable accessibilityRole="button" onPress={()=>{onOpenScouting();}} style={({pressed})=>[s.footerLink,pressed&&s.pressed]}><Text style={s.footerMuted}>{h('Expeditions now live in Exploration')} →</Text></Pressable>
+   <Pressable accessibilityRole="button" onPress={()=>{onOpenScouting();}} style={({pressed})=>[s.footerLink,pressed&&s.pressed]}><Text style={s.footerMuted}>{h('Open Exploration missions')} →</Text></Pressable>
   </View>:null}
   </>}
 

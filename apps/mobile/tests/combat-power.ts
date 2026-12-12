@@ -363,7 +363,7 @@ const ironProcOptions={...huntOptions,monsterHp:100000,playerHit:30,hitChance:.9
 const oathPlan=regionalHuntPlan(ironProcOptions);
 ok(oathPlan.strikes.some(s=>s.actor==='enemy'&&(s.incomingScale??1)<.9),'actual mark spend and taunt wards reduce incoming strike pressure');
 equal(regionalHuntPlan({...ironProcOptions,compactSkills:JSON.parse(JSON.stringify(directIronTalents))}),oathPlan,'direct Ironwarden talent replay');
-const retributionProfile:CompactSkillProfileV2={...directGuardProfile,capstoneId:'v2:capstone:ironwarden:runic_retribution',direct:directGuardProfile.direct.map(a=>a.taunt?{...a,cooldownMs:2500,resourceSpend:undefined}:a.name==='Runic Judgment'?{...a,cooldownMs:16000}:a)};
+const retributionProfile:CompactSkillProfileV2={...directGuardProfile,capstoneId:'v2:capstone:ironwarden:runic_retribution',direct:directGuardProfile.direct.map(a=>a.taunt?{...a,cooldownMs:5000,resourceSpend:undefined}:a.name==='Runic Judgment'?{...a,cooldownMs:24000}:a)};
 assertCompactRuntimeSupportV2(retributionProfile,'hunt');
 const retributionPlan=regionalHuntPlan({...ironProcOptions,compactSkills:retributionProfile});
 const retributionHits=retributionPlan.strikes.filter(s=>s.activeAbility?.id==='V2_CAPSTONE:runic_retribution');

@@ -62,6 +62,7 @@ import {auditCraftedGearOwnership} from './crafted-gear-ownership';
 import {equippedGatheringTools,reservedGatheringTool,gatheringPacing,gatheringToolRarityChanceMultiplier,gatheringToolSkillXpMultiplier} from './gathering-tools';
 import {mintGatheringTool,validateGatheringToolRoll} from './gathering-tool-rolls';
 import {gatheringToolDef} from '../content/gathering-tools';
+import {MIN_GATHERING_ACTION_SECONDS} from './gathering-tool-rolls';
 import {currentRegionId} from './combat-region';
 import {regionTravelAvailability,regionTravelLockReason,cumulativeMonsterUnlockIds,encounterLockRequirement} from './world-navigation';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
@@ -1071,18 +1072,18 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     if(!gear||!validGearMultiplier(gear.rateMultiplier,6.75)||!validGearMultiplier(gear.xpMultiplier,1.48)||!validGearMultiplier(gear.rareChanceMultiplier,1.925))throw Error('gathering_review_invalid_multiplier');
     if(g.skillId==='herbalism'&&(gear.rateMultiplier!==1||gear.xpMultiplier!==1||gear.rareChanceMultiplier!==1))throw Error('gathering_review_herbalism_not_authored');
     const tools=gear.toolEffects;
-    if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<.15-1e-9||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.6)||!validGearMultiplier(tools.rarityChanceMultiplier,1.25)))throw Error('gathering_review_invalid_tool_effects');
+    if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<0||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.6)||!validGearMultiplier(tools.rarityChanceMultiplier,1.25)))throw Error('gathering_review_invalid_tool_effects');
     const toolPacing=tools?g.difficultyMultiplier*tools.timeMultiplier:pacing.timeMultiplier;
     const supplyGatherSpeed=dailySupplySpeedMultiplier(state,'gathering_speed',elapsed);
     const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*toolPacing*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier*supplyGatherSpeed);
     const elapsedMs=Math.min(offlineCapSeconds(state)*1000,Math.max(0,effectiveNowMs-state.activity.lastClaimAtMs));
     const timeline=(WINTER_HEARTH_GUILD_RELEASED&&state.winterHearthBonusWindows?.length)||state.frostfallRedeemWindow
       ?winterHearthGatheringTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,
-        progressFraction:state.activity.progressFraction??0,cycleSeconds:effectiveActionSeconds,
+        progressFraction:state.activity.progressFraction??0,cycleSeconds:effectiveActionSeconds,minCycleSeconds:MIN_GATHERING_ACTION_SECONDS,
         candy:eventCandyWindow(state,'skill'),candySpeedFactor:1+.1/supplyGatherSpeed},WINTER_HEARTH_GUILD_RELEASED?state.winterHearthBonusWindows??[]:[],state.frostfallRedeemWindow)
       :combatTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,
         progressFraction:state.activity.progressFraction??0,preparationEncounters:0,
-        cycleSeconds:effectiveActionSeconds,preparedCycleSeconds:effectiveActionSeconds,
+        cycleSeconds:effectiveActionSeconds,preparedCycleSeconds:effectiveActionSeconds,minCycleSeconds:MIN_GATHERING_ACTION_SECONDS,
         candy:eventCandyWindow(state,'skill'),candySpeedFactor:1+.1/supplyGatherSpeed});
     const actions=timeline.encounters.length,seasonalXpMultiplier=seasonalActionXpAverage(state,timeline.encounters,'skill');
     const seed=`${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:yield`;

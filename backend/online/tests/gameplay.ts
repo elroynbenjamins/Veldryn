@@ -18,7 +18,7 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../../../apps/mobile/src/core/regional-combat-fixtures';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
@@ -741,6 +741,27 @@ function verifiedGameplaySkillSelection(){
  assert.equal(checkpointThird.state.character!.xp-reviewState.character!.xp,checkpointFirst.reward.xp+checkpointSecond.reward.xp+checkpointThird.reward.xp);
  assert.equal(JSON.stringify(reviewState),originalReview);
  console.log('PASS Ironwarden bounded checkpoint: three committed deltas, no cumulative rewards, stale and cross-scope cursor rejection');
+ const foregroundState:GameState={...reviewState,activity:{...reviewState.activity!,guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1'}}};
+ const foregroundOriginal=JSON.stringify(foregroundState);
+ const foregroundEarly=activeCombatHitProjection(foregroundState,1000)!;
+ assert.equal(foregroundEarly.searching,true);
+ assert.equal(foregroundEarly.lastHit,undefined);
+ let foreground=foregroundEarly;
+ for(const at of [2000,7555,9555,15555,21555,61555,121000])foreground=activeCombatHitProjection(foregroundState,at,foreground.cursor)!;
+ const foregroundWhole=activeCombatHitProjection(foregroundState,121000)!;
+ assert.equal(foreground.playerHp,foregroundWhole.playerHp);
+ assert.equal(foreground.enemyHp,foregroundWhole.enemyHp);
+ assert.equal(foreground.searching,foregroundWhole.searching);
+ assert.equal(foreground.playerHp,sessionWhole.receipt.hp);
+ assert.equal(foreground.enemyHp,sessionWhole.receipt.enemyHp);
+ assert.deepEqual(foreground.cursor.guardReviewReceipt,foregroundWhole.cursor.guardReviewReceipt);
+ assert.equal(JSON.stringify(foregroundState),foregroundOriginal,'foreground replay never mutates inventory, XP or gold');
+ const resumedForeground:GameState={...checkpointFirst.state,activity:{...checkpointFirst.state.activity!,guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1',checkpoint:checkpointFirst.checkpoint}}};
+ const afterReload=activeCombatHitProjection(resumedForeground,21555,foreground.cursor)!;
+ assert.equal(afterReload.playerHp,checkpointSecond.state.character!.currentHp);
+ assert.equal(afterReload.enemyHp,checkpointSecond.state.activity!.combatEnemyHp);
+ assert.equal(afterReload.cursor.source,resumedForeground);
+ console.log('PASS Ironwarden foreground review projection: actual events, incremental replay and checkpoint reload without reward mutation');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 /** Exercise the real authenticated command handler and its existing

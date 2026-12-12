@@ -51,7 +51,7 @@ export type GuardEncounterStateV2={
 };
 export type GuardEncounterEventV2={
  atMs:number;kind:'cast'|'damage'|'miss'|'incoming'|'shield'|'heal'|'gain'|'spend'|'reflect'|'food'|'fatigue'|'complete'|'companion_guard';
- id:string;amount?:number;before?:number;after?:number;
+ id:string;amount?:number;before?:number;after?:number;critical?:true;
 };
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 function assertInput(i:GuardEncounterInputV2){
@@ -80,7 +80,7 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
  const events:GuardEncounterEventV2[]=[];
  const settlement=input.settlement;
  if(settlement){s.foodSpent??={};for(const [id,count] of Object.entries(s.foodSpent)){const food=settlement.food.find(x=>x.id===id);if(!food||!Number.isSafeInteger(count)||count<0||count>food.quantity)throw Error('guard_review_food_receipt');}}
- const emit=(atMs:number,kind:GuardEncounterEventV2['kind'],id:string,amount?:number,change?:{before:number;after:number})=>events.push({atMs,kind,id,...(amount!==undefined?{amount}:{}),...(change??{})});
+ const emit=(atMs:number,kind:GuardEncounterEventV2['kind'],id:string,amount?:number,change?:{before:number;after:number},critical=false)=>events.push({atMs,kind,id,...(amount!==undefined?{amount}:{}),...(change??{}),...(critical?{critical:true as const}:{})});
  const eat=(atMs:number)=>{
   if(!settlement||s.playerHp<=0)return;
   const spent=s.foodSpent!;
@@ -93,9 +93,9 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
  const gain=(atMs:number,trigger:'taunt'|'shield_absorb',id:string)=>{
   const change=compactGainResourceV2(s.resource,trigger,atMs,id);if(change)emit(atMs,'gain',id,undefined,change);
  };
- const harmEnemy=(atMs:number,id:string,raw:number,kind:'damage'|'reflect'='damage')=>{
+ const harmEnemy=(atMs:number,id:string,raw:number,kind:'damage'|'reflect'='damage',critical=false)=>{
   const amount=Math.max(0,Math.min(s.enemyHp,raw));
-  if(amount>0){s.enemyHp-=amount;emit(atMs,kind,id,amount);}
+  if(amount>0){s.enemyHp-=amount;emit(atMs,kind,id,amount,undefined,critical);}
   return amount;
  };
  const restore=(atMs:number,id:string,coeff:number)=>{
@@ -111,7 +111,7 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
   const spread=.9+.2*random01(seed+':variance',index);
   const damageScale=compactStrikeScaleV2(skill,input.treeDamage,input.abilityPower,s.enemyHp/input.maxEnemyHp);
   if(damageScale<=0)return false;
-  return harmEnemy(atMs,id,Math.max(1,Math.round(input.playerHit*spread*(crit?input.critMultiplier:1)*damageScale*scale*compactDamageModifierV2(s.modifiers,atMs,'outgoing'))))>0;
+  return harmEnemy(atMs,id,Math.max(1,Math.round(input.playerHit*spread*(crit?input.critMultiplier:1)*damageScale*scale*compactDamageModifierV2(s.modifiers,atMs,'outgoing'))),'damage',crit)>0;
  };
  const proc=(atMs:number,trigger:Parameters<typeof compactIronProcV2>[3],ctx:Parameters<typeof compactIronProcV2>[4]={})=>{
   if(s.playerHp<=0||s.enemyHp<=0)return;

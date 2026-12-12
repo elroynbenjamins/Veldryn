@@ -1,6 +1,6 @@
 import {random01} from './rng';
 import {balanceZone} from './balance-zone';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
 import type {HuntActiveAbility} from './hunt-active-abilities';
 
@@ -111,7 +111,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
       if(enemyHp<=0)break;
     }
     const landed=random01(seed+':accuracy',i)<clamp(options.hitChance,.55,.99);
-    const critical=landed&&random01(seed+':critical',i)<clamp(options.critChance,0,.65);
+    const critical=landed&&random01(seed+':critical',i)<clamp(options.critChance+compactCriticalBonusV2(modifiers,atSeconds*1000,'outgoing'),0,.65);
     const spread=.9+random01(seed+':variance',i)*.2;
     // The full engine starts the authored cooldown at cast initiation.
     if(skill)skillReadyAt.set(skill.id,castStartSeconds*1000+skill.cooldownMs);

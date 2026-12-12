@@ -10,7 +10,7 @@ const hub=read('components/CompanionHubV2.tsx');
 assert(screen.includes('<CompanionHubV2'),'Companions opens on the 2.0 hub');
 assert(!/['"]Trials['"]/.test(hub),'The hub never offers Companion Trials');
 assert(!hub.includes('CompanionExpeditionsV50Panel'),'Expeditions are not rendered inside Companions');
-assert(hub.includes("h('Expeditions now live in Exploration')")&&hub.includes('onOpenScouting?<View style={s.footer}>'),'Expeditions link to Exploration only when it can open');
+assert(hub.includes("h('Open Exploration missions')")&&hub.includes('onOpenScouting?<View style={s.footer}>'),'Expeditions link to Exploration only when it can open');
 
 // Header rows must stay independent: the SectionGuide owns title/help only.
 assert.equal((hub.match(/<View style=\{s\.titleRow\}>\{sectionGuide\(/g)??[]).length,2,'Hub and subpages each isolate title/help');

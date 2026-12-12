@@ -44702,19 +44702,25 @@ function assertCompactSkillsV2(profile, classId) {
   if (new Set(profile.direct.map((x) => x.id)).size !== profile.direct.length) throw Error("invalid_compact_skill_profile");
   for (const s of profile.direct) {
     if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || s.castTimeMs !== void 0 && (!Number.isSafeInteger(s.castTimeMs) || s.castTimeMs < 0 || s.castTimeMs > 5e3) || !Number.isFinite(s.priority) || !Array.isArray(s.damage) || !s.damage.length && !s.dots?.length && !s.modifiers?.length && !s.interrupt || s.damage.length > 8 || s.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel) || e.executeBelowHpPct !== void 0 && (!Number.isFinite(e.executeBelowHpPct) || e.executeBelowHpPct <= 0 || e.executeBelowHpPct > 0.75) || e.executeBonus !== void 0 && (!Number.isFinite(e.executeBonus) || e.executeBonus < 0 || e.executeBonus > 0.5))) throw Error("invalid_compact_skill_profile");
-    if (s.selfHealCoeff !== void 0 && (!profile.rhythmEvadeTimeline || !s.damage.length || !Number.isFinite(s.selfHealCoeff) || s.selfHealCoeff <= 0 || s.selfHealCoeff > 2)) throw Error("invalid_compact_direct_self_heal");
+    if (s.damage.some((e) => e.critMultiplierBonus !== void 0 && (!profile.knifeTalentTimeline && profile.classId !== "WAYFINDER" || !Number.isFinite(e.critMultiplierBonus) || e.critMultiplierBonus < 0 || e.critMultiplierBonus > 0.5))) throw Error("invalid_compact_crit_multiplier_bonus");
+    if (s.selfShieldCoeff !== void 0 && (profile.classId !== "IRONWARDEN" || !s.modifiers?.length || !Number.isFinite(s.selfShieldCoeff) || s.selfShieldCoeff <= 0 || s.selfShieldCoeff > 2)) throw Error("invalid_compact_direct_self_shield");
+    if (s.selfHealCoeff !== void 0 && (!profile.rhythmEvadeTimeline && profile.classId !== "IRONWARDEN" || !s.damage.length || !Number.isFinite(s.selfHealCoeff) || s.selfHealCoeff <= 0 || s.selfHealCoeff > 2)) throw Error("invalid_compact_direct_self_heal");
     if (!validSpend(s.resourceSpend) || s.resourceSpend && !profile.resource || s.taunt !== void 0 && s.taunt !== true) throw Error("invalid_compact_resource_spend");
     if (s.interrupt !== void 0 && s.interrupt !== true || s.interruptOnly !== void 0 && (s.interruptOnly !== true || s.interrupt !== true)) throw Error("invalid_compact_interrupt");
-    if (s.modifiers !== void 0 && (!Array.isArray(s.modifiers) || s.modifiers.length > 8 || s.modifiers.some((e) => !["self", "enemy"].includes(e.subject) || !["damage_done", "damage_taken", "crit", "crit_taken", "evasion", "haste"].includes(e.tag) || e.tag === "evasion" && (!profile.rhythmEvadeTimeline || e.subject !== "self" || e.value < 0 || e.value > 0.15) || e.tag === "haste" && (!profile.rhythmEvadeTimeline || e.subject !== "self" || e.value < 0 || e.value > 0.2) || !Number.isFinite(e.value) || Math.abs(e.value) > 0.5 || !Number.isSafeInteger(e.durationMs) || e.durationMs < 500 || e.durationMs > 6e4))) throw Error("invalid_compact_modifier");
+    if (s.modifiers !== void 0 && (!Array.isArray(s.modifiers) || s.modifiers.length > 8 || s.modifiers.some((e) => !["self", "enemy"].includes(e.subject) || !["damage_done", "damage_taken", "crit", "crit_taken", "evasion", "haste"].includes(e.tag) || e.tag === "evasion" && (!profile.rhythmEvadeTimeline || e.subject !== "self" || e.value < 0 || e.value > 0.15) || e.tag === "haste" && (!profile.rhythmEvadeTimeline && profile.classId !== "IRONWARDEN" || e.subject !== "self" || e.value < 0 || e.value > 0.2) || !Number.isFinite(e.value) || Math.abs(e.value) > 0.5 || !Number.isSafeInteger(e.durationMs) || e.durationMs < 500 || e.durationMs > 6e4))) throw Error("invalid_compact_modifier");
     if (s.dots !== void 0 && (!Array.isArray(s.dots) || s.dots.length > 8 || s.dots.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel) || !validTiming(e.durationMs, e.tickMs)))) throw Error("invalid_compact_dot");
   }
   if (profile.rhythmEvadeTimeline !== void 0 && (profile.rhythmEvadeTimeline !== true || profile.classId !== "KNIFE_DANCER" || profile.resource !== "rhythm")) throw Error("invalid_compact_rhythm_timeline");
+  if (profile.guardTauntTimeline !== void 0 && (profile.guardTauntTimeline !== true || profile.classId !== "IRONWARDEN" || profile.resource !== "guard")) throw Error("invalid_compact_guard_timeline");
+  if (profile.guardTauntTimeline && Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => !id2.startsWith("v2:passive:ironwarden:") || !Number.isSafeInteger(rank) || rank < 1 || rank > 3)) throw Error("invalid_compact_guard_talents");
+  if (profile.knifeTalentTimeline !== void 0 && (profile.knifeTalentTimeline !== true || !profile.rhythmEvadeTimeline)) throw Error("invalid_compact_knife_talents");
+  if (profile.knifeTalentTimeline && Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => !id2.startsWith("v2:passive:knife_dancer:") || !Number.isSafeInteger(rank) || rank < 1 || rank > 3)) throw Error("invalid_compact_knife_talents");
   if (profile.timedSupport !== void 0 && profile.timedSupport !== true) throw Error("invalid_compact_support_profile");
   if (profile.support !== void 0) {
     if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s) => s.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
     for (const s of profile.support) {
       if (!validSpend(s.resourceSpend) || s.resourceSpend && !profile.resource) throw Error("invalid_compact_resource_spend");
-      if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || s.castTimeMs !== void 0 && (!Number.isSafeInteger(s.castTimeMs) || s.castTimeMs < 0 || s.castTimeMs > 5e3) || !Number.isFinite(s.priority) || !["always", "below50", "below80", "threatened"].includes(s.condition) || !Array.isArray(s.effects) || !s.effects.length || s.effects.length > 8 || s.effects.some((e) => !["heal", "shield", "hot"].includes(e.kind) || e.kind === "hot" && (!profile.timedSupport || !validTiming(e.durationMs, e.tickMs)) || !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || e.belowHpPct !== void 0 && (!Number.isFinite(e.belowHpPct) || e.belowHpPct < 0 || e.belowHpPct > 0.75) || e.bonus !== void 0 && (!Number.isFinite(e.bonus) || e.bonus < 0 || e.bonus > 0.4))) throw Error("invalid_compact_support_profile");
+      if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || s.castTimeMs !== void 0 && (!Number.isSafeInteger(s.castTimeMs) || s.castTimeMs < 0 || s.castTimeMs > 5e3) || !Number.isFinite(s.priority) || !["always", "below50", "below80", "threatened"].includes(s.condition) || !Array.isArray(s.effects) || !s.effects.length || s.effects.length > 8 || s.effects.some((e) => !["heal", "shield", "hot"].includes(e.kind) || e.reflectPct !== void 0 && (profile.classId !== "IRONWARDEN" || e.kind !== "shield" || !Number.isFinite(e.reflectPct) || e.reflectPct <= 0 || e.reflectPct > 0.5) || e.kind === "hot" && (!profile.timedSupport || !validTiming(e.durationMs, e.tickMs)) || !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || e.belowHpPct !== void 0 && (!Number.isFinite(e.belowHpPct) || e.belowHpPct < 0 || e.belowHpPct > 0.75) || e.bonus !== void 0 && (!Number.isFinite(e.bonus) || e.bonus < 0 || e.bonus > 0.4))) throw Error("invalid_compact_support_profile");
     }
   }
   return profile;
@@ -44725,24 +44731,29 @@ function assertCompactRuntimeSupportV2(profile, lane) {
     throw Error("combat_v2_compact_unsupported_" + reason);
   };
   if (profile.unresolved.length) unsupported("effects:" + profile.unresolved.join(","));
-  if (profile.capstoneId) unsupported("capstone:" + profile.capstoneId);
-  if (Object.values(profile.passiveRanks ?? {}).some((rank) => rank > 0)) unsupported("reactive_or_conditional_passive");
+  const ironStory = profile.guardTauntTimeline === true && lane === "story";
+  if (profile.capstoneId && !(profile.knifeTalentTimeline && ["v2:capstone:knife_dancer:scarlet_crescendo", "v2:capstone:knife_dancer:silent_answer"].includes(profile.capstoneId)) && !(ironStory && ["v2:capstone:ironwarden:oathkeeper", "v2:capstone:ironwarden:runic_retribution"].includes(profile.capstoneId))) unsupported("capstone:" + profile.capstoneId);
+  const reviewedKnifeTalents = new Set(["chain_keeper", "perfect_point", "light_steps", "endless_dance", "critical_tempo", "exit_wound", "countercraft"].map((n) => "v2:passive:knife_dancer:" + n));
+  const reviewedIronTalents = new Set(["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion", "stand_together", "vengeful_rhythm"].map((n) => "v2:passive:ironwarden:" + n));
+  if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !(ironStory && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
   if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0) && (lane === "hunt" || !profile.timedSupport)) unsupported("cast_time");
   if (lane === "hunt") {
-    if (profile.direct.some((skill2) => skill2.interrupt || skill2.taunt)) unsupported("interrupt_or_taunt");
+    const directGuard = compactDirectGuardTimelineV2(profile);
+    if (profile.direct.some((skill2) => skill2.selfShieldCoeff) || (profile.support ?? []).some((skill2) => skill2.effects.some((e) => e.reflectPct))) unsupported("shield_timeline");
+    if (profile.direct.some((skill2) => skill2.interrupt || skill2.taunt && !directGuard)) unsupported("interrupt_or_taunt");
     if (profile.direct.some((skill2) => skill2.modifiers?.some((m) => m.subject === "enemy" && m.tag === "crit" || m.subject === "self" && m.tag === "crit_taken"))) unsupported("incoming_critical_timeline");
     if (profile.direct.length && profile.support?.length && [...profile.direct, ...profile.support].some((skill2) => skill2.resourceSpend)) unsupported("split_resource");
     if (profile.support?.some((skill2) => skill2.resourceSpend) && profile.resource && !["barrier", "radiance", "resonance"].includes(profile.resource)) unsupported("support_resource_timeline");
-    if (profile.direct.some((skill2) => skill2.resourceSpend) && profile.resource && TRIGGERS_V2[profile.resource].some((trigger) => ["damage_taken", "evade", "taunt", "interrupt", "shield_absorb", "shield_granted", "effective_heal"].includes(trigger) && !(trigger === "evade" && profile.rhythmEvadeTimeline))) unsupported("resource_timeline");
+    if (profile.direct.some((skill2) => skill2.resourceSpend) && profile.resource && TRIGGERS_V2[profile.resource].some((trigger) => ["damage_taken", "evade", "taunt", "interrupt", "shield_absorb", "shield_granted", "effective_heal"].includes(trigger) && !(trigger === "evade" && profile.rhythmEvadeTimeline) && !directGuard)) unsupported("resource_timeline");
   }
   return profile;
 }
 function compactReadySkillV2(profile, readyAt, nowMs, targetCasting = false) {
   return [...profile.direct].sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id)).find((s) => (!s.interruptOnly || targetCasting) && nowMs + 1e-6 >= (readyAt.get(s.id) ?? 0));
 }
-function compactStrikeScaleV2(skill2, channels2, abilityPower, targetHpFraction = 1) {
+function compactStrikeScaleV2(skill2, channels2, abilityPower, targetHpFraction = 1, criticalMultiplier) {
   if (!skill2) return treeDamageMultiplierV2(channels2, "physical");
-  return skill2.damage.reduce((sum, e) => sum + e.coeff / 0.7 * treeDamageMultiplierV2(channels2, e.channel) * (e.executeBelowHpPct !== void 0 && targetHpFraction < e.executeBelowHpPct ? 1 + (e.executeBonus ?? 0) : 1), 0) * Math.max(1, Math.min(1.5, 1 + abilityPower));
+  return skill2.damage.reduce((sum, e) => sum + e.coeff / 0.7 * treeDamageMultiplierV2(channels2, e.channel) * (e.executeBelowHpPct !== void 0 && targetHpFraction < e.executeBelowHpPct ? 1 + (e.executeBonus ?? 0) : 1) * (criticalMultiplier === void 0 ? 1 : Math.min(3, criticalMultiplier + (e.critMultiplierBonus ?? 0)) / Math.max(1, criticalMultiplier)), 0) * Math.max(1, Math.min(1.5, 1 + abilityPower));
 }
 function compactDirectSelfHealV2(coeff, input) {
   if (!coeff || !Number.isFinite(coeff) || coeff <= 0 || ![input.hp, input.maxHp, input.healingBase, input.healingMultiplier].every(Number.isFinite) || input.hp <= 0 || input.maxHp <= 0) return 0;
@@ -44893,19 +44904,24 @@ function compactAbsorbShieldsV2(state, incoming, maxHp) {
   state.shields = state.shields.filter((s) => s.remaining > 1e-6);
   return { damage: remaining, blocked: blocked3 };
 }
-function compactStoreSupportV2(state, response, maxHp) {
-  let storedShield = 0;
-  if (response.remainingShield > 0) {
-    const room = Math.max(0, maxHp * 0.35 - state.shields.reduce((n, s) => n + s.remaining, 0)), amount = Math.min(room, response.remainingShield);
-    const old = state.shields.find((s) => s.id === response.skill.id);
-    if (amount > 0) {
-      storedShield = amount;
-      if (old) old.remaining += amount;
-      else state.shields.push({ id: response.skill.id, name: response.skill.name, remaining: amount });
-    }
+function compactGrantShieldV2(state, skill2, budget, maxHp) {
+  const room = Math.max(0, maxHp * 0.35 - state.shields.reduce((n, s) => n + s.remaining, 0)), amount = Math.min(room, Math.max(0, budget));
+  const old = state.shields.find((s) => s.id === skill2.id);
+  if (amount > 0) {
+    if (old) old.remaining += amount;
+    else state.shields.push({ id: skill2.id, name: skill2.name, remaining: amount });
   }
+  return amount;
+}
+function compactStoreSupportV2(state, response, maxHp) {
+  const storedShield = compactGrantShieldV2(state, response.skill, response.remainingShield, maxHp);
   compactApplyPeriodicV2(state.hots, response.hots);
   return storedShield;
+}
+function compactShieldReflectionV2(profile, skillId, absorbed) {
+  const shields = profile?.support?.find((s) => s.id === skillId)?.effects.filter((e) => e.kind === "shield") ?? [];
+  const rate = shields[0]?.reflectPct;
+  return rate && shields.every((e) => e.reflectPct === rate) && Number.isFinite(absorbed) ? Math.max(0, absorbed) * rate : 0;
 }
 function compactApplyModifiersV2(active2, skill2, atMs, landed) {
   for (let i = active2.length - 1; i >= 0; i--) if (active2[i].endsAtMs <= atMs) active2.splice(i, 1);
@@ -44964,6 +44980,71 @@ var compactRank = (state, name) => {
   const key = name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
   return Object.entries(state.passiveRanks ?? {}).find(([id2]) => id2.endsWith(":" + key))?.[1] ?? 0;
 };
+function compactKnifeOutgoingV2(state) {
+  if (state?.resource !== "rhythm") return 1;
+  let scale = state.stacks >= 4 ? 1 + 0.02 * compactRank(state, "Endless Dance") : 1;
+  if (state.procCounters.exit_wound_ready) {
+    scale *= 1 + 0.04 * compactRank(state, "Exit Wound");
+    state.procCounters.exit_wound_ready = 0;
+  }
+  return Math.min(1.3, scale);
+}
+function compactKnifeEvadeV2(state) {
+  if (state?.resource === "rhythm" && compactRank(state, "Exit Wound")) state.procCounters.exit_wound_ready = 1;
+}
+function compactKnifeCountersV2(state, modifiers, atMs) {
+  const actions = [];
+  if (state?.resource !== "rhythm") return actions;
+  const ready = (key, cooldown2) => {
+    const k = "cooldown:" + key;
+    if (atMs - (state.procCounters[k] ?? -Infinity) < cooldown2) return false;
+    state.procCounters[k] = atMs;
+    return true;
+  };
+  if (state.capstoneId === "v2:capstone:knife_dancer:silent_answer" && ready("silent_answer", 1e4)) {
+    const id2 = "V2_CAPSTONE:silent_answer", name = "Silent Answer";
+    actions.push({ id: id2, name, coeff: 0.9 });
+    compactApplyModifiersV2(modifiers, { id: id2, name, priority: 0, cooldownMs: 1e4, damage: [], modifiers: [{ subject: "self", tag: "damage_taken", value: -0.03, durationMs: 3e3 }] }, atMs, true);
+  }
+  const rank = compactRank(state, "Countercraft");
+  if (rank && ready("countercraft", 8e3)) actions.push({ id: "V2_PASSIVE:countercraft", name: "Countercraft", coeff: 0.3 * (1 + 0.06 * rank) });
+  return actions;
+}
+function compactKnifeCriticalV2(state, modifiers, atMs) {
+  const rank = state?.resource === "rhythm" ? compactRank(state, "Critical Tempo") : 0;
+  if (rank) compactApplyModifiersV2(modifiers, { id: "V2_PASSIVE:critical_tempo", name: "Critical Tempo", priority: 0, cooldownMs: 3e3, damage: [], modifiers: [{ subject: "self", tag: "haste", value: 0.02 * rank, durationMs: 3e3 }] }, atMs, true);
+}
+function compactIronIncomingV2(state, hasShield) {
+  return state?.resource === "guard" && hasShield ? 1 - 0.02 * compactRank(state, "Steady Guard") : 1;
+}
+function compactIronProcV2(state, modifiers, atMs, trigger, ctx = {}) {
+  if (state?.resource !== "guard") return void 0;
+  const rank = (name) => compactRank(state, name);
+  const ready = (key, ms) => {
+    const k = "cooldown:" + key;
+    if (atMs - (state.procCounters[k] ?? -Infinity) < ms) return false;
+    state.procCounters[k] = atMs;
+    return true;
+  };
+  const buff = (id2, name, tag, value, durationMs) => compactApplyModifiersV2(modifiers, { id: id2, name, priority: 0, cooldownMs: durationMs, damage: [], modifiers: [{ subject: "self", tag, value, durationMs }] }, atMs, true);
+  if (trigger === "taunt" && rank("Stand Together")) buff("V2_PASSIVE:stand_together", "Stand Together", "damage_taken", -0.02 * rank("Stand Together"), 4e3);
+  if (trigger === "hit" && ctx.abilityName === "Iron Riposte" && rank("Vengeful Rhythm")) {
+    const count = state.procCounters.iron_riposte_hits = (state.procCounters.iron_riposte_hits ?? 0) + 1;
+    if (count % 3 === 0) buff("V2_PASSIVE:vengeful_rhythm", "Vengeful Rhythm", "haste", 0.02 * rank("Vengeful Rhythm"), 5e3);
+  }
+  if (trigger === "damage_taken" && rank("Last Bastion") && (ctx.hpFraction ?? 1) > 0 && (ctx.hpFraction ?? 1) < 0.35 && ready("last_bastion", 3e4))
+    buff("V2_PASSIVE:last_bastion", "Last Bastion", "damage_taken", -0.04 * rank("Last Bastion"), 5e3);
+  if (trigger === "spend" && state.capstoneId === "v2:capstone:ironwarden:oathkeeper") {
+    const milestone = Math.floor(state.spentTotal / 3);
+    if (milestone > (state.procCounters.oathkeeper ?? 0)) {
+      state.procCounters.oathkeeper = milestone;
+      buff("V2_CAPSTONE:oathkeeper", "Oathkeeper", "damage_taken", -0.08, 4e3);
+    }
+  }
+  if (state.capstoneId === "v2:capstone:ironwarden:runic_retribution" && (trigger === "interrupt" || trigger === "spend" && (ctx.spent ?? 0) >= 3) && ready("runic_retribution", 12e3))
+    return { id: "V2_CAPSTONE:runic_retribution", name: "Runic Retribution", coeff: 1.3 };
+  return void 0;
+}
 function compactTriggerSkillProcV2(state, trigger, atMs) {
   if (!state) return;
   const rank = (name) => compactRank(state, name);
@@ -44994,9 +45075,12 @@ function compactConsumePendingSkillBonusV2(state, kind) {
   state[key] = 0;
   return 1 + value;
 }
+function compactDirectGuardTimelineV2(profile) {
+  return profile?.guardTauntTimeline === true && !profile.support?.length && !profile.direct.some((s) => s.selfShieldCoeff || s.interrupt);
+}
 function compactHuntResourceV2(profile, lane) {
   if (!profile?.resource) return void 0;
-  if (lane === "offense" && profile.resource !== "focus" && profile.resource !== "threads" && !(profile.resource === "rhythm" && profile.rhythmEvadeTimeline)) return void 0;
+  if (lane === "offense" && profile.resource !== "focus" && profile.resource !== "threads" && !(profile.resource === "rhythm" && profile.rhythmEvadeTimeline) && !compactDirectGuardTimelineV2(profile)) return void 0;
   if (lane === "support" && !["barrier", "radiance", "resonance"].includes(profile.resource)) return void 0;
   return compactResourceStateV2(profile);
 }
@@ -45421,7 +45505,9 @@ function regionalHuntPlan(options) {
   const dots = [];
   const modifiers = [];
   let enemySwing = 1, elapsedCastMs = 0, nextPlayerSeconds = round2(searchSeconds + interval);
-  const timedHaste = options.compactSkills?.direct.some((skill2) => skill2.modifiers?.some((m) => m.tag === "haste")) === true;
+  const knifeTalents = options.compactSkills?.knifeTalentTimeline === true;
+  const directGuard = compactDirectGuardTimelineV2(options.compactSkills);
+  const timedHaste = options.compactSkills?.direct.some((skill2) => skill2.modifiers?.some((m) => m.tag === "haste")) === true || knifeTalents && !!options.compactSkills?.passiveRanks?.["v2:passive:knife_dancer:critical_tempo"];
   const settleThrough = (throughMs) => {
     while (enemyHp > 0) {
       const enemyAt = round2(searchSeconds + enemySwing * enemyInterval) * 1e3;
@@ -45433,7 +45519,22 @@ function regionalHuntPlan(options) {
         const missed = rhythm && random01(seed + ":enemy-accuracy", enemySwing - 1) >= chance;
         const incomingScale = missed ? 0 : compactDamageModifierV2(modifiers, enemyAt, "incoming") / enemyHitChance;
         const gained = missed ? compactGainResourceV2(resource, "evade", enemyAt, "ENEMY_SWING") : void 0;
+        if (missed && knifeTalents) compactKnifeEvadeV2(resource);
         strikes.push({ actor: "enemy", atSeconds: enemyAt / 1e3, damage: 0, critical: false, ...missed ? { missed: true } : {}, ...incomingScale !== 1 ? { incomingScale } : {}, ...gained ? { resourceBefore: gained.before, resourceAfter: gained.after } : {} });
+        if (missed && knifeTalents) {
+          for (const proc of compactKnifeCountersV2(resource, modifiers, enemyAt)) {
+            if (enemyHp <= 0) break;
+            const rollSeed = seed + ":counter:" + proc.id;
+            const landed = random01(rollSeed + ":accuracy", enemySwing - 1) < clamp4(options.hitChance, 0.55, 0.99);
+            const critical = landed && random01(rollSeed + ":critical", enemySwing - 1) < clamp4(options.critChance + compactCriticalBonusV2(modifiers, enemyAt, "outgoing"), 0, 0.65);
+            const spread = 0.9 + random01(rollSeed + ":variance", enemySwing - 1) * 0.2;
+            const scale = compactStrikeScaleV2({ id: proc.id, name: proc.name, priority: 0, cooldownMs: 1e4, damage: [{ coeff: proc.coeff, channel: "physical" }] }, options.treeDamage, options.abilityPower ?? 0, enemyHp / monsterHp);
+            const damage = landed ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp4(options.critMultiplier, 1, 3) : 1) * scale * compactDamageModifierV2(modifiers, enemyAt, "outgoing")))) : 0;
+            enemyHp -= damage;
+            finishSeconds = enemyAt / 1e3;
+            strikes.push({ actor: "player", atSeconds: finishSeconds, damage, critical, ...landed ? { activeAbility: { source: "class", id: proc.id, name: proc.name, kind: "damage", amount: damage } } : { missed: true } });
+          }
+        }
         enemySwing++;
       } else {
         const tick = compactPopTickV2(dots, tickAt);
@@ -45464,16 +45565,19 @@ function regionalHuntPlan(options) {
     const beforeResource = resource?.stacks;
     const spent = compactSpendResourceV2(resource, skill2?.resourceSpend);
     if (spent.spent) compactTriggerSkillProcV2(resource, "spend", atSeconds * 1e3);
-    const scale = options.compactSkills ? compactStrikeScaleV2(skill2, options.treeDamage, options.abilityPower ?? 0, enemyHp / monsterHp) : 1;
-    const pendingDamage = resource && landed ? compactConsumePendingSkillBonusV2(resource, "damage") : 1;
+    const scale = options.compactSkills ? compactStrikeScaleV2(skill2, options.treeDamage, options.abilityPower ?? 0, enemyHp / monsterHp, (knifeTalents || options.compactSkills?.classId === "WAYFINDER") && critical ? options.critMultiplier : void 0) : 1;
+    const pendingDamage = resource && (knifeTalents ? !!skill2?.damage.length : landed) ? compactConsumePendingSkillBonusV2(resource, "damage") : 1;
+    const reactive = knifeTalents && landed && scale > 0 ? compactKnifeOutgoingV2(resource) : 1;
     const pendingCrit = resource && critical ? compactConsumePendingSkillBonusV2(resource, "crit") : 1;
-    const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp4(options.critMultiplier * pendingCrit, 1, 3) : 1) * scale * spent.scale * pendingDamage * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing")))) : 0;
+    const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp4(options.critMultiplier * pendingCrit, 1, 3) : 1) * scale * spent.scale * pendingDamage * reactive * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing")))) : 0;
     if (skill2 && skill2.modifiers?.length) compactApplyModifiersV2(modifiers, skill2, atSeconds * 1e3, landed);
     if (damage > 0) {
       const gained = compactGainResourceV2(resource, "direct_hit", atSeconds * 1e3, skill2?.id ?? "BASIC");
       if (gained) compactTriggerSkillProcV2(resource, "gain", atSeconds * 1e3);
       compactTriggerSkillProcV2(resource, "hit", atSeconds * 1e3);
+      if (knifeTalents && critical) compactKnifeCriticalV2(resource, modifiers, atSeconds * 1e3);
     }
+    if (directGuard && skill2?.taunt && enemyHp > damage) compactGainResourceV2(resource, "taunt", atSeconds * 1e3, skill2.id);
     if (skill2 && landed && enemyHp > damage) compactApplyPeriodicV2(dots, compactDotEntriesV2(skill2, atSeconds * 1e3, options.playerHit, options.treeDamage));
     strikes.push({ actor: "player", atSeconds, damage, critical, ...resource && beforeResource !== void 0 && (beforeResource !== resource.stacks || spent.spent) ? { resourceBefore: beforeResource, resourceAfter: resource.stacks, resourceSpent: spent.spent } : {}, ...landed ? {} : { missed: true }, ...skill2?.selfHealCoeff ? { selfHeal: { id: skill2.id, name: skill2.name, coeff: skill2.selfHealCoeff * spent.scale } } : {}, ...skill2 && damage > 0 ? { activeAbility: { source: "class", id: skill2.id, name: skill2.name, kind: "damage", amount: damage } } : {} });
     if (damage > 0) enemyHp -= damage;
@@ -45482,7 +45586,7 @@ function regionalHuntPlan(options) {
     if (enemyHp <= 0) break;
   }
   if (enemyHp > 0) throw new Error("Ordinary hunt exceeded the safe attack count");
-  const settled = strikes.filter((hit) => hit.actor !== "enemy" || hit.atSeconds < finishSeconds - 1e-6);
+  const settled = strikes.filter((hit) => hit.actor !== "enemy" || hit.atSeconds < finishSeconds - 1e-6 || knifeTalents && hit.missed === true && hit.atSeconds <= finishSeconds);
   settled.sort((a, b) => a.atSeconds - b.atSeconds || (a.actor === "enemy" ? -1 : 1));
   return { cycleSeconds: finishSeconds, searchSeconds, fightSeconds: round2(finishSeconds - searchSeconds), strikes: settled, enemyAttackCount: settled.filter((hit) => hit.actor === "enemy").length };
 }
@@ -60044,6 +60148,30 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       push({ atMs: atMs + 30, type: "phase", label: boss2.text.phase3Label });
     }
   };
+  const ironProc = (atMs, trigger, ctx = {}) => {
+    if (!compactSkills?.guardTauntTimeline || bossHp <= 0 || playerHp <= 0) return;
+    const proc = compactIronProcV2(classResource, compactModifiers, atMs, trigger, ctx);
+    if (!proc) return;
+    const rollSeed = seed + ":" + proc.id;
+    if (random01(rollSeed + ":accuracy", atMs) >= playerHitChance) {
+      push({ atMs, type: "player_miss", label: proc.name + " misses.", abilityId: proc.id });
+      return;
+    }
+    const critical = random01(rollSeed + ":critical", atMs) < clamp9(player.critChance + compactCriticalBonusV2(compactModifiers, atMs, "outgoing"), 0, 0.75);
+    const variance = 0.94 + random01(rollSeed + ":variance", atMs) * 0.12;
+    const base = Math.max(1, player.power * 38 + (player.offense ?? player.attack) * 14 - monster.defense * (1 - armorBreak) * (1 - treePenetration) * 15);
+    const ward3 = atMs < phaseWardUntilMs ? 0.86 + 0.14 * treePenetration : 1;
+    const scale = compactStrikeScaleV2({ id: proc.id, name: proc.name, priority: 0, cooldownMs: 12e3, damage: [{ coeff: proc.coeff, channel: "physical" }] }, player.treeDamageChannels, clamp9(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp) * ap;
+    const raw2 = base * variance * player.damageMultiplier * (1 + hexPower) * ward3 * (critical ? player.critMultiplier : 1) / bossResilience * compactDamageModifierV2(compactModifiers, atMs, "outgoing") * plainStrikeScale * scale;
+    const gate = mode === "story" && phase === 1 ? phase2GateHp : mode === "story" && phase === 2 ? phase3GateHp : 0;
+    const amount = Math.max(0, Math.min(bossHp - gate, Math.max(1, Math.round(raw2))));
+    if (amount > 0) {
+      bossHp -= amount;
+      push({ atMs, type: "player_hit", label: proc.name, abilityId: proc.id, skillKind: "damage", amount, critical });
+    }
+    if (phase === 1 && bossHp <= phase2GateHp && bossHp > 0) enterPhase(atMs, 2);
+    else if (phase === 2 && bossHp <= phase3GateHp && bossHp > 0) enterPhase(atMs, 3);
+  };
   let now = 0;
   while (now < maxDurationMs && bossHp > 0 && playerHp > 0) {
     const nextHotAt = compactNextTickAtV2(timedSupport.hots), nextDotAt = compactNextTickAtV2(compactDots);
@@ -60107,6 +60235,10 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       pendingDirect = void 0;
       const spent = compactSpendResourceV2(classResource, selected2?.resourceSpend);
       if (selected2) resourceEvent("resource_spend", now, selected2.id, spent.change);
+      if (spent.spent) ironProc(now, "spend", { spent: spent.spent });
+      if (bossHp <= 0) break;
+      const knifeTalents = compactSkills?.knifeTalentTimeline === true;
+      const queuedDamage = knifeTalents && selected2?.damage.length ? compactConsumePendingSkillBonusV2(classResource, "damage") : 1;
       const hit = random01(seed, rngIndex++) <= playerHitChance;
       if (!hit) {
         push({ atMs: now, type: "player_miss", label: "Your strike misses.", abilityId: "PLAYER_STRIKE" });
@@ -60125,14 +60257,22 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
           bossHp = nextBossHp;
           return dealt;
         };
-        const scale = compactSkills ? compactStrikeScaleV2(selected2, player.treeDamageChannels, clamp9(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp) * (selected2 ? ap : 1) : treeOutgoing("physical");
+        const scale = compactSkills ? compactStrikeScaleV2(selected2, player.treeDamageChannels, clamp9(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp, (knifeTalents || compactSkills?.classId === "WAYFINDER") && critical ? player.critMultiplier : void 0) * (selected2 ? ap : 1) : treeOutgoing("physical");
         if (scale > 0) {
-          const beforeBossHp = bossHp, amount = resolve(strikeDamage * plainStrikeScale * scale * spent.scale);
+          const reactive = knifeTalents ? compactKnifeOutgoingV2(classResource) : 1;
+          const beforeBossHp = bossHp, amount = resolve(strikeDamage * plainStrikeScale * scale * spent.scale * queuedDamage * reactive);
           push({ atMs: now, type: "player_hit", label: selected2?.name ?? (critical ? "Critical strike!" : "Strike"), abilityId: selected2?.id ?? "PLAYER_STRIKE", ...selected2 ? { skillKind: "damage" } : {}, amount, critical });
-          if (bossHp < beforeBossHp) gain("direct_hit", now, selected2?.id ?? "BASIC");
+          if (bossHp < beforeBossHp) {
+            gain("direct_hit", now, selected2?.id ?? "BASIC");
+            ironProc(now, "hit", { abilityName: selected2?.name });
+            if (knifeTalents) {
+              compactTriggerSkillProcV2(classResource, "hit", now);
+              if (critical) compactKnifeCriticalV2(classResource, compactModifiers, now);
+            }
+          }
         }
         if (selected2 && bossHp > 0) compactApplyPeriodicV2(compactDots, compactDotEntriesV2(selected2, now, base * player.damageMultiplier * (1 + hexPower) * plainStrikeScale / bossResilience, player.treeDamageChannels, ap));
-        if (selected2?.interrupt && targetCasting && bossHp > 0) {
+        if (selected2?.interrupt && targetCasting && bossHp > 0 && compactSkills?.classId !== "IRONWARDEN") {
           interruptedBossAttack = upcoming;
           push({ atMs: now + 1, type: "interrupt", label: selected2.name, abilityId: selected2.id });
           gain("interrupt", now, selected2.id);
@@ -60146,6 +60286,10 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         if (phase === 1 && bossHp <= phase2GateHp && bossHp > 0) enterPhase(now, 2);
         else if (phase === 2 && bossHp <= phase3GateHp && bossHp > 0) enterPhase(now, 3);
       }
+      if (selected2?.selfShieldCoeff) {
+        const granted = compactGrantShieldV2(timedSupport, selected2, playerMaxHp * 0.04 * selected2.selfShieldCoeff * spent.scale * ap * (1 + clamp9(player.gearAbilityDamage ?? 0, 0, 0.5)), playerMaxHp);
+        if (granted > 0) gain("shield_granted", now, selected2.id);
+      }
       if (selected2?.selfHealCoeff) {
         const restored = compactDirectSelfHealV2(selected2.selfHealCoeff * spent.scale, { hp: playerHp, maxHp: playerMaxHp, healingBase: player.attack * 0.35 + treeHealingFlat, healingMultiplier: classHealingScale * ap });
         if (restored > 0) {
@@ -60155,8 +60299,17 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         }
       }
       if (selected2) {
+        if (compactSkills?.classId === "IRONWARDEN" && selected2.interrupt && targetCasting && bossHp > 0) {
+          interruptedBossAttack = upcoming;
+          push({ atMs: now + 1, type: "interrupt", label: selected2.name, abilityId: selected2.id });
+          gain("interrupt", now, selected2.id);
+          ironProc(now, "interrupt");
+        }
         compactApplyModifiersV2(compactModifiers, selected2, now, hit);
-        if (selected2.taunt && bossHp > 0) gain("taunt", now, selected2.id);
+        if (selected2.taunt && bossHp > 0) {
+          gain("taunt", now, selected2.id);
+          ironProc(now, "taunt");
+        }
       }
       nextPlayerAt += Math.max(900, Math.round(playerAttackIntervalMs / compactHasteScaleV2(compactModifiers, now)));
       continue;
@@ -60177,13 +60330,39 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
     if (random01(seed, rngIndex++) > bossHitChance) {
       push({ atMs: now, type: "boss_miss", label: `${label} misses.`, abilityId });
       gain("evade", now, abilityId);
+      if (compactSkills?.knifeTalentTimeline) {
+        compactKnifeEvadeV2(classResource);
+        for (const proc of compactKnifeCountersV2(classResource, compactModifiers, now)) {
+          if (bossHp <= 0) break;
+          const rollSeed = seed + ":counter:" + proc.id;
+          const hit = random01(rollSeed + ":accuracy", bossAttackCount) < playerHitChance;
+          if (!hit) {
+            push({ atMs: now, type: "player_miss", label: proc.name + " misses.", abilityId: proc.id });
+            continue;
+          }
+          const critical = random01(rollSeed + ":critical", bossAttackCount) < clamp9(player.critChance + compactCriticalBonusV2(compactModifiers, now, "outgoing"), 0, 0.75);
+          const variance = 0.94 + random01(rollSeed + ":variance", bossAttackCount) * 0.12;
+          const base = Math.max(1, player.power * 38 + (player.offense ?? player.attack) * 14 - monster.defense * (1 - armorBreak) * (1 - treePenetration) * 15);
+          const ward3 = now < phaseWardUntilMs ? 0.86 + 0.14 * treePenetration : 1;
+          const scale = compactStrikeScaleV2({ id: proc.id, name: proc.name, priority: 0, cooldownMs: 1e4, damage: [{ coeff: proc.coeff, channel: "physical" }] }, player.treeDamageChannels, clamp9(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp) * ap;
+          const raw2 = base * variance * player.damageMultiplier * (1 + hexPower) * ward3 * (critical ? player.critMultiplier : 1) / bossResilience * compactDamageModifierV2(compactModifiers, now, "outgoing") * plainStrikeScale * scale;
+          const gate = mode === "story" && phase === 1 ? phase2GateHp : mode === "story" && phase === 2 ? phase3GateHp : 0;
+          const amount = Math.max(0, Math.min(bossHp - gate, Math.max(1, Math.round(raw2))));
+          if (amount > 0) {
+            bossHp -= amount;
+            push({ atMs: now, type: "player_hit", label: proc.name, abilityId: proc.id, skillKind: "damage", amount, critical });
+          }
+          if (phase === 1 && bossHp <= phase2GateHp && bossHp > 0) enterPhase(now, 2);
+          else if (phase === 2 && bossHp <= phase3GateHp && bossHp > 0) enterPhase(now, 3);
+        }
+      }
     } else {
       const bossCritChance = clamp9(bossSecondary.critChance + (phase === 3 ? 0.08 : 0) + compactCriticalBonusV2(compactModifiers, now, "incoming"), 0, 0.55);
       const critical = random01(seed, rngIndex++) < bossCritChance;
       const variance = 0.95 + random01(seed, rngIndex++) * 0.1;
       const raw2 = monster.attack * 0.29 + monster.level * 0.14;
       const phaseDamage = phase === 3 ? 1.18 : phase === 2 ? 1.06 : 1;
-      const incoming = Math.max(1, Math.round(raw2 * (1 - mitigation(player.defense)) * coeff * phaseDamage * variance * player.incomingDamageMultiplier * (kit?.pressure ?? 1) * (critical ? bossSecondary.critMultiplier : 1) * treeIncoming(strike.damageChannel ?? "physical") * compactDamageModifierV2(compactModifiers, now, "incoming")));
+      const incoming = Math.max(1, Math.round(raw2 * (1 - mitigation(player.defense)) * coeff * phaseDamage * variance * player.incomingDamageMultiplier * (kit?.pressure ?? 1) * (critical ? bossSecondary.critMultiplier : 1) * treeIncoming(strike.damageChannel ?? "physical") * compactDamageModifierV2(compactModifiers, now, "incoming") * compactIronIncomingV2(classResource, timedSupport.shields.some((s) => s.remaining > 0))));
       let amount = incoming, prevented = 0, restored = 0;
       const defensive = !!classAbility && now >= nextClassReadyAtMs && !!(kit?.guard || kit?.heal);
       if (defensive && kit.guard) {
@@ -60195,7 +60374,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         prevented = incoming - amount;
         fortressFollowup = false;
       }
-      const absorbed = compactSkills?.timedSupport ? compactAbsorbShieldsV2(timedSupport, amount, playerMaxHp) : void 0;
+      const absorbed = compactSkills && (compactSkills.timedSupport || compactSkills.direct.some((s) => s.selfShieldCoeff)) ? compactAbsorbShieldsV2(timedSupport, amount, playerMaxHp) : void 0;
       if (absorbed) amount = absorbed.damage;
       const candidate = compactSkills && !pendingSupport && !pendingDirect ? resolveCompactSupportV2(compactSkills, compactSupportReady, { atMs: now, hp: playerHp, maxHp: playerMaxHp, incoming: amount, baseHealing: 0, healingBase: player.attack * 0.35 + treeHealingFlat, healingMultiplier: classHealingScale * ap, shieldBase: playerMaxHp * 0.04, shieldMultiplier: ap * (1 + clamp9(player.gearAbilityDamage ?? 0, 0, 0.5)), resourceStacks: classResource?.stacks }) : void 0;
       const delayed = candidate && (candidate.skill.castTimeMs ?? 0) > 0 ? candidate : void 0;
@@ -60209,6 +60388,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       if (support) {
         const spentSupport = compactSpendResourceV2(classResource, support.skill.resourceSpend);
         resourceEvent("resource_spend", now, support.skill.id, spentSupport.change);
+        if (spentSupport.spent) ironProc(now, "spend", { spent: spentSupport.spent });
         amount = support.damage;
         compactSupportReady[support.skill.id] = support.readyAtMs;
         const stored = compactSkills?.timedSupport ? compactStoreSupportV2(timedSupport, support, playerMaxHp) : 0;
@@ -60217,7 +60397,10 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       const actualHpLost = Math.min(playerHp, amount);
       playerHp = Math.max(0, playerHp - amount);
       push({ atMs: now, type: "boss_hit", label, abilityId, amount, critical });
-      if (actualHpLost > 0) gain("damage_taken", now, abilityId);
+      if (actualHpLost > 0) {
+        gain("damage_taken", now, abilityId);
+        ironProc(now, "damage_taken", { hpFraction: playerHp / playerMaxHp });
+      }
       if ((absorbed?.blocked.length ?? 0) > 0 || (support?.blocked ?? 0) > 0) gain("shield_absorb", now, abilityId);
       for (const block of absorbed?.blocked ?? []) push({ atMs: now + 1, type: "class_skill", label: block.name, abilityId: block.id, skillKind: "shield", amount: block.amount });
       if (support) {
@@ -60264,6 +60447,18 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
           skillKind: "shield",
           amount: prevented
         });
+      }
+      if (compactSkills?.classId === "IRONWARDEN" && bossHp > 0) {
+        const reflectBlocks = [...absorbed?.blocked ?? [], ...support && support.blocked > 0 ? [{ id: support.skill.id, name: support.skill.name, amount: support.blocked }] : []];
+        for (const block of reflectBlocks) {
+          const gate = mode === "story" && phase === 1 ? phase2GateHp : mode === "story" && phase === 2 ? phase3GateHp : 0;
+          const reflected = Math.max(0, Math.min(bossHp - gate, Math.floor(compactShieldReflectionV2(compactSkills, block.id, block.amount))));
+          if (reflected <= 0) continue;
+          bossHp -= reflected;
+          push({ atMs: now + 2, type: "player_hit", label: "Reflective Oath", abilityId: "V2_SHIELD_REFLECT:" + block.id, skillKind: "damage", amount: reflected });
+          if (phase === 1 && bossHp <= phase2GateHp && bossHp > 0) enterPhase(now + 2, 2);
+          else if (phase === 2 && bossHp <= phase3GateHp && bossHp > 0) enterPhase(now + 2, 3);
+        }
       }
       if (retaliation > 0 && playerHp > 0 && actualHpLost > 0 && bossHp > 0) {
         while (retaliationHistory.length && now - retaliationHistory[0].atMs >= 5e3) retaliationHistory.shift();
@@ -69957,31 +70152,33 @@ function compileGameplayCompactSkillsV2(classId, level, raw2) {
     const interrupt = a.effects.some((e) => e.kind === "interrupt" && enemyTargets.includes(e.target ?? a.target));
     const interruptOnly = interrupt && (a.aiCondition === "target_casting" || a.target === "interruptible_casting_enemy");
     const eligible = (a.aiCondition === void 0 || a.aiCondition === "always" || interruptOnly) && enemyTargets.includes(a.target);
-    const damage = a.effects.flatMap((e) => e.kind === "damage" && (!e.target || enemyTargets.includes(e.target)) && typeof e.coeff === "number" && e.coeff > 0 && channels2.has(e.damageType ?? "physical") ? [{ coeff: e.coeff, channel: e.damageType ?? "physical", ...e.executeBelowHpPct !== void 0 ? { executeBelowHpPct: e.executeBelowHpPct } : {}, ...e.executeBonus !== void 0 ? { executeBonus: e.executeBonus } : {} }] : []);
+    const damage = a.effects.flatMap((e) => e.kind === "damage" && (!e.target || enemyTargets.includes(e.target)) && typeof e.coeff === "number" && e.coeff > 0 && channels2.has(e.damageType ?? "physical") ? [{ coeff: e.coeff, channel: e.damageType ?? "physical", ...e.executeBelowHpPct !== void 0 ? { executeBelowHpPct: e.executeBelowHpPct } : {}, ...e.executeBonus !== void 0 ? { executeBonus: e.executeBonus } : {}, ...(classId === "KNIFE_DANCER" || classId === "WAYFINDER") && e.critMultiplierBonus !== void 0 ? { critMultiplierBonus: e.critMultiplierBonus } : {} }] : []);
     const dots = a.effects.flatMap((e) => e.kind === "dot" && (!e.target || enemyTargets.includes(e.target)) && typeof e.coeff === "number" && e.coeff > 0 && channels2.has(e.damageType ?? "physical") ? [{ coeff: e.coeff, channel: e.damageType ?? "physical", durationMs: e.durationMs ?? 3e3, tickMs: e.tickMs ?? 1e3 }] : []);
     const condition = a.aiCondition === void 0 || a.aiCondition === "always" ? "always" : a.aiCondition === "self_below_50" || a.aiCondition === "ally_below_50" || a.aiCondition === "ally_below_50_or_dot" ? "below50" : a.aiCondition === "ally_below_80" ? "below80" : a.aiCondition === "ally_below_80_or_targeted" ? "threatened" : void 0;
     const modifiers = a.effects.flatMap((e) => {
       const target2 = e.target ?? a.target, subject = allyTargets.includes(target2) ? "self" : enemyTargets.includes(target2) ? "enemy" : void 0;
-      if (e.kind !== "buff" && e.kind !== "debuff" || !subject || e.tag !== "damage_done" && e.tag !== "damage_taken" && e.tag !== "crit" && e.tag !== "crit_taken" && !(classId === "KNIFE_DANCER" && subject === "self" && (e.tag === "evasion" || e.tag === "haste")) || typeof e.value !== "number" || typeof e.durationMs !== "number") return [];
+      if (e.kind !== "buff" && e.kind !== "debuff" || !subject || e.tag !== "damage_done" && e.tag !== "damage_taken" && e.tag !== "crit" && e.tag !== "crit_taken" && !(subject === "self" && (classId === "KNIFE_DANCER" && (e.tag === "evasion" || e.tag === "haste") || classId === "IRONWARDEN" && e.tag === "haste")) || typeof e.value !== "number" || typeof e.durationMs !== "number") return [];
       return [{ subject, tag: e.tag, value: e.tag === "evasion" ? e.value / 1400 : e.value, durationMs: e.durationMs }];
     });
     const effects = a.effects.flatMap((e) => {
       if (e.kind !== "heal" && e.kind !== "shield" && e.kind !== "hot" || !allyTargets.includes(e.target ?? a.target) || typeof e.coeff !== "number" || e.coeff <= 0) return [];
       const belowHpPct = e.kind === "heal" ? e.healBelowHpPct : e.shieldBelowHpPct, bonus = e.kind === "heal" ? e.healBonus : e.shieldBonus;
-      return [{ kind: e.kind, coeff: e.coeff, ...e.kind === "hot" ? { durationMs: e.durationMs ?? 3e3, tickMs: e.tickMs ?? 1e3 } : {}, ...belowHpPct === void 0 ? {} : { belowHpPct }, ...bonus === void 0 ? {} : { bonus } }];
+      return [{ kind: e.kind, coeff: e.coeff, ...classId === "IRONWARDEN" && e.kind === "shield" && e.shieldReflectPct ? { reflectPct: e.shieldReflectPct } : {}, ...e.kind === "hot" ? { durationMs: e.durationMs ?? 3e3, tickMs: e.tickMs ?? 1e3 } : {}, ...belowHpPct === void 0 ? {} : { belowHpPct }, ...bonus === void 0 ? {} : { bonus } }];
     });
-    const directEligible = eligible && (damage.length > 0 || dots.length > 0 || interrupt || modifiers.length > 0) || condition === "always" && modifiers.length > 0 && !effects.length;
+    const directShield = (e) => classId === "IRONWARDEN" && a.name === "Shieldline" && condition === "always" && e.kind === "shield" && allyTargets.includes(e.target ?? a.target) && typeof e.coeff === "number" && e.coeff > 0 && !e.flat && !e.shieldBelowHpPct && !e.shieldBonus && !e.shieldReflectPct;
+    const selfShieldCoeff = a.effects.filter(directShield).reduce((sum, e) => sum + e.coeff, 0);
+    const directEligible = eligible && (damage.length > 0 || dots.length > 0 || interrupt || modifiers.length > 0) || condition === "always" && modifiers.length > 0 && (!effects.length || selfShieldCoeff > 0 && a.effects.filter((e) => e.kind === "shield" || e.kind === "heal" || e.kind === "hot").every(directShield));
     const supportEligible = !directEligible && condition !== void 0 && effects.length > 0 && !a.effects.some((e) => e.kind === "damage" || e.kind === "dot");
-    const directHeal = (e) => classId === "KNIFE_DANCER" && damage.length > 0 && e.kind === "heal" && (e.target ?? a.target) === "self" && typeof e.coeff === "number" && e.coeff > 0 && !e.healBelowHpPct && !e.healBonus && !e.flat;
+    const directHeal = (e) => (classId === "KNIFE_DANCER" || classId === "IRONWARDEN") && damage.length > 0 && e.kind === "heal" && (e.target ?? a.target) === "self" && typeof e.coeff === "number" && e.coeff > 0 && !e.healBelowHpPct && !e.healBonus && !e.flat;
     const selfHealCoeff = directEligible ? a.effects.filter(directHeal).reduce((sum, e) => sum + e.coeff, 0) : 0;
-    if (directEligible) direct.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, damage, ...selfHealCoeff ? { selfHealCoeff } : {}, ...dots.length ? { dots } : {}, ...modifiers.length ? { modifiers } : {}, ...interrupt ? { interrupt: true } : {}, ...interruptOnly ? { interruptOnly: true } : {}, ...taunt ? { taunt: true } : {}, ...resourceSpend ? { resourceSpend } : {} });
+    if (directEligible) direct.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, damage, ...selfShieldCoeff ? { selfShieldCoeff } : {}, ...selfHealCoeff ? { selfHealCoeff } : {}, ...dots.length ? { dots } : {}, ...modifiers.length ? { modifiers } : {}, ...interrupt ? { interrupt: true } : {}, ...interruptOnly ? { interruptOnly: true } : {}, ...taunt ? { taunt: true } : {}, ...resourceSpend ? { resourceSpend } : {} });
     if (supportEligible) support.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, condition, effects, ...resourceSpend ? { resourceSpend } : {} });
-    if (!directEligible && !supportEligible || a.effects.some((e) => (directEligible ? e.kind !== "damage" && e.kind !== "dot" && !directHeal(e) && !(e.kind === "interrupt" && interrupt) && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken" || e.tag === "crit" || e.tag === "crit_taken" || (e.tag === "evasion" || e.tag === "haste") && classId === "KNIFE_DANCER") && modifiers.some((m) => m.tag === e.tag && m.value === (e.tag === "evasion" ? e.value / 1400 : e.value) && m.durationMs === e.durationMs)) : e.kind !== "heal" && e.kind !== "shield" && e.kind !== "hot") || e.flat || e.lifestealPct || e.penetrationPct || e.bonusVsDebuffed || e.consumeOwnedDotFraction || e.additionalExecuteBonus || e.shieldReflectPct)) unresolved.push(a.id);
+    if (!directEligible && !supportEligible || a.effects.some((e) => (directEligible ? e.kind !== "damage" && e.kind !== "dot" && !directHeal(e) && !directShield(e) && !(e.kind === "interrupt" && interrupt) && !(classId === "IRONWARDEN" && e.kind === "taunt" && taunt) && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken" || e.tag === "crit" || e.tag === "crit_taken" || (e.tag === "evasion" || e.tag === "haste") && classId === "KNIFE_DANCER" || e.tag === "haste" && classId === "IRONWARDEN") && modifiers.some((m) => m.tag === e.tag && m.value === (e.tag === "evasion" ? e.value / 1400 : e.value) && m.durationMs === e.durationMs)) : e.kind !== "heal" && e.kind !== "shield" && e.kind !== "hot") || e.flat || e.lifestealPct || e.penetrationPct || e.bonusVsDebuffed || e.consumeOwnedDotFraction || e.additionalExecuteBonus || e.shieldReflectPct && !(classId === "IRONWARDEN" && supportEligible && e.kind === "shield" && effects.filter((x) => x.kind === "shield").every((x) => x.reflectPct === e.shieldReflectPct)) || e.critMultiplierBonus && classId !== "KNIFE_DANCER" && classId !== "WAYFINDER" || e.criticalDamageBonusVsMarked || e.criticalHitBonusVsMarked)) unresolved.push(a.id);
   }
   const b = baseline.stats, s = actor.stats;
   const statBonus = { hp: s.maxHp / b.maxHp - 1, attack: s.attackPower / b.attackPower - 1, defense: s.defense / b.defense - 1, healing: s.healingPower / b.healingPower - 1, accuracy: (s.accuracy - b.accuracy) / 1400, speed: s.haste - b.haste + (s.evasion - b.evasion) / 1400, critChance: s.critChance - b.critChance, critMultiplier: s.critMultiplier - b.critMultiplier };
   const resource = actor.combatV2.resource;
-  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support, timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
+  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support, timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, ...classId === "IRONWARDEN" ? { guardTauntTimeline: true } : {}, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true, knifeTalentTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
 }
 function gameplayCompactSkillCompilerAvailableV2() {
   return CLASSES.every((c) => Object.hasOwn(CLASS_NAMES_V2, c.id)) && CLASSES.length === 9;

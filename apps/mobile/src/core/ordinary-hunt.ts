@@ -1,6 +1,6 @@
 import {random01} from './rng';
 import {balanceZone} from './balance-zone';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
 import type {HuntActiveAbility} from './hunt-active-abilities';
 
@@ -71,17 +71,28 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   const resource=compactHuntResourceV2(options.compactSkills,'offense');
   const dots:CompactPeriodicV2[]=[];
   const modifiers:CompactActiveModifierV2[]=[];
-  const casts:{skill:CompactSkillV2;atMs:number;landed:boolean}[]=[];
-  let elapsedCastMs=0;
-  // Tick both before starting a cast and during its cast window. A lethal
-  // periodic effect cancels the pending cast; it never creates another hit.
-  const settleTicks=(throughMs:number)=>{
-    let tick;
-    while(enemyHp>0&&(tick=compactPopTickV2(dots,throughMs))){
-      const damage=Math.min(enemyHp,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(modifiers,tick.atMs,'outgoing'))));
-      enemyHp-=damage;finishSeconds=tick.atMs/1000;
-      const gained=compactGainResourceV2(resource,'periodic_hit',tick.atMs,tick.id);
-      strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical:false,...(gained?{resourceBefore:gained.before,resourceAfter:gained.after}:{}),activeAbility:{source:'class',id:tick.id,name:tick.name,kind:'damage',amount:damage}});
+  let enemySwing=1,elapsedCastMs=0;
+  // One chronological planner for enemy swings, periodic damage and cast
+  // boundaries. The actual incoming HP damage is still settled by game.ts
+  // from the existing normalized pressure budget; never fabricate a hit or
+  // grant an incoming-damage resource merely because a swing is scheduled.
+  const settleThrough=(throughMs:number)=>{
+    while(enemyHp>0){
+      const enemyAt=round(searchSeconds+enemySwing*enemyInterval)*1000;
+      const tickAt=compactNextTickAtV2(dots);
+      const next=Math.min(enemyAt,tickAt);
+      if(next>throughMs+1e-6)break;
+      if(enemyAt<=tickAt){
+        const incomingScale=compactDamageModifierV2(modifiers,enemyAt,'incoming');
+        strikes.push({actor:'enemy',atSeconds:enemyAt/1000,damage:0,critical:false,...(incomingScale!==1?{incomingScale}:{})});
+        enemySwing++;
+      }else{
+        const tick=compactPopTickV2(dots,tickAt)!;
+        const damage=Math.min(enemyHp,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(modifiers,tick.atMs,'outgoing'))));
+        enemyHp-=damage;finishSeconds=tick.atMs/1000;
+        const gained=compactGainResourceV2(resource,'periodic_hit',tick.atMs,tick.id);
+        strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical:false,...(gained?{resourceBefore:gained.before,resourceAfter:gained.after}:{}),activeAbility:{source:'class',id:tick.id,name:tick.name,kind:'damage',amount:damage}});
+      }
     }
   };
   // A genuinely undergeared player keeps attacking for as long as needed.
@@ -89,14 +100,14 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   // with the minimum hit chance; there is never a fabricated killing strike.
   for(let i=0;i<10000;i++){
     const castStartSeconds=round(searchSeconds+(i+1)*interval+elapsedCastMs/1000);
-    settleTicks(castStartSeconds*1000);
+    settleThrough(castStartSeconds*1000);
     if(enemyHp<=0)break;
     const skill=options.compactSkills?compactReadySkillV2(options.compactSkills,skillReadyAt,castStartSeconds*1000):undefined;
     const castMs=skill?.castTimeMs??0;
     const atSeconds=round(castStartSeconds+castMs/1000);
     if(castMs){
       elapsedCastMs+=castMs;
-      settleTicks(atSeconds*1000);
+      settleThrough(atSeconds*1000);
       if(enemyHp<=0)break;
     }
     const landed=random01(seed+':accuracy',i)<clamp(options.hitChance,.55,.99);
@@ -111,7 +122,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const pendingDamage=resource&&landed?compactConsumePendingSkillBonusV2(resource,'damage'):1;
     const pendingCrit=resource&&critical?compactConsumePendingSkillBonusV2(resource,'crit'):1;
     const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')))):0;
-    if(skill&&skill.modifiers?.length){compactApplyModifiersV2(modifiers,skill,atSeconds*1000,landed);casts.push({skill,atMs:atSeconds*1000,landed});}
+    if(skill&&skill.modifiers?.length)compactApplyModifiersV2(modifiers,skill,atSeconds*1000,landed);
     if(damage>0){const gained=compactGainResourceV2(resource,'direct_hit',atSeconds*1000,skill?.id??'BASIC');if(gained)compactTriggerSkillProcV2(resource,'gain',atSeconds*1000);compactTriggerSkillProcV2(resource,'hit',atSeconds*1000);}
     if(skill&&landed&&enemyHp>damage)compactApplyPeriodicV2(dots,compactDotEntriesV2(skill,atSeconds*1000,options.playerHit,options.treeDamage));
     // Preserve the resolved swing even when the accuracy roll fails. A miss
@@ -122,16 +133,9 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     if(enemyHp<=0)break;
   }
   if(enemyHp>0)throw new Error('Ordinary hunt exceeded the safe attack count');
-  const incomingModifiers:CompactActiveModifierV2[]=[];let castIndex=0;
-  for(let i=1;searchSeconds+i*enemyInterval<finishSeconds-1e-6;i++){
-    const atSeconds=round(searchSeconds+i*enemyInterval),atMs=atSeconds*1000;
-    // Enemy swings precede simultaneous player casts, matching timeline order.
-    while(castIndex<casts.length&&casts[castIndex].atMs<atMs-1e-6){const cast=casts[castIndex++];compactApplyModifiersV2(incomingModifiers,cast.skill,cast.atMs,cast.landed);}
-    const incomingScale=compactDamageModifierV2(incomingModifiers,atMs,'incoming');
-    const gained=compactGainResourceV2(resource,'damage_taken',atMs,'ENEMY_SWING');
-    if(gained)compactTriggerSkillProcV2(resource,'damage_taken',atMs);
-    strikes.push({actor:'enemy',atSeconds,damage:0,critical:false,...(incomingScale!==1?{incomingScale}:{})});
-  }
-  strikes.sort((a,b)=>a.atSeconds-b.atSeconds||(a.actor==='enemy'?-1:1));
-  return {cycleSeconds:finishSeconds,searchSeconds,fightSeconds:round(finishSeconds-searchSeconds),strikes,enemyAttackCount:strikes.filter(hit=>hit.actor==='enemy').length};
+  // Preserve the established kill boundary: no enemy retaliation at or after
+  // the exact lethal timestamp, including a simultaneous periodic kill.
+  const settled=strikes.filter(hit=>hit.actor!=='enemy'||hit.atSeconds<finishSeconds-1e-6);
+  settled.sort((a,b)=>a.atSeconds-b.atSeconds||(a.actor==='enemy'?-1:1));
+  return {cycleSeconds:finishSeconds,searchSeconds,fightSeconds:round(finishSeconds-searchSeconds),strikes:settled,enemyAttackCount:settled.filter(hit=>hit.actor==='enemy').length};
 }

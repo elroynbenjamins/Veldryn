@@ -44411,6 +44411,10 @@ function workshopStatsV2(piece, quality) {
 
 // ../apps/mobile/src/content/equipment-v2-items.ts
 var round = (n) => Math.round(n);
+var STARTER_GLOVE_INPUT_REDUCTIONS = {
+  EQ2_FIELDBORN_TRAIL_GLOVES: { EQ2_STARTER_SOFT_LEATHER: 1 },
+  EQ2_LAUNCH_T1_BLOODSTEEL_GLOVES: { COPPER_INGOT: 1 }
+};
 var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id2, name, tier, slot, role2, classRestriction, setId, setName, acquisition, wearLevel, recipe2, classRestrictions]) => ({ id: id2, name, tier, slot, role: role2, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2, classRestrictions })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
   const stats6 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
@@ -44462,7 +44466,7 @@ var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
     xp,
     gold,
     seconds,
-    inputs: inputs.map(({ itemId, quantity }) => ({ itemId, quantity })),
+    inputs: inputs.map(({ itemId, quantity }) => ({ itemId, quantity: STARTER_GLOVE_INPUT_REDUCTIONS[p.id]?.[itemId] ?? quantity })),
     output: { itemId: p.id, quantity: 1 },
     characterLevel: 1,
     ...p.classRestriction ? { classId: p.classRestriction } : {},

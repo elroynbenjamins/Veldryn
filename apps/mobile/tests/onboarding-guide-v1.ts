@@ -82,8 +82,8 @@ deepEqual(gameGuideStepAction('equipment_inventory',1,true),{destination:'Invent
 equal(gameGuideStepAction('equipment_inventory',2,true),undefined,'avoid repeated actions for the same destination');
 deepEqual(gameGuideStepAction('gathering_crafting',2,true),{destination:'Skills',skillId:'smithing'},'crafting guidance targets Smithing');
 deepEqual(gameGuideStepAction('combat_companions',2,true),{destination:'Companions',companionSection:'Training'},'training opens the exact companion section');
-deepEqual(gameGuideStepAction('combat_companions',3,true),{destination:'Companions',companionSection:'Expeditions'},'expedition guidance opens the correct section');
-deepEqual(gameGuideStepAction('companion_trials',0,true),{destination:'Companions',companionSection:'Trials'},'trial guidance opens Trials');
+deepEqual(gameGuideStepAction('combat_companions',3,true),{destination:'Skills',skillId:'exploration'},'mission guidance opens Exploration');
+deepEqual(gameGuideStepAction('companion_trials',0,true),{destination:'Companions',companionSection:'Sanctuary'},'challenge guidance opens Sanctuary');
 deepEqual(gameGuideStepAction('faith_blessings',0,true),{destination:'Skills',skillId:'faith'},'faith guide opens Faith');
 deepEqual(gameGuideStepAction('gems_enhancements',2,true),{destination:'Skills',skillId:'enchanting'},'gem guide opens Enchanting');
 equal(gameGuideStepAction('combat_companions',2,false),undefined,'locked previews cannot navigate');

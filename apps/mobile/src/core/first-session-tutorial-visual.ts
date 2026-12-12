@@ -77,10 +77,10 @@ export function tutorialFirstArmorPlan(state:FirstSessionTutorialHost){
  return {craftSkill:recipe.skillId,recipeId:recipe.id,itemId:recipe.output.itemId,rows,gold:{have:Math.min(gold,goldNeed),need:goldNeed}};
 }
 /** Only an owned, wearable piece for an empty slot can advance this objective. */
-function hasAdditionalWearableGear(state:FirstSessionTutorialHost){
+export function hasAdditionalWearableGear(state:FirstSessionTutorialHost){
  const character=state.character;
  if(!character)return false;
- return [...(state.inventory?.stacks??[]),...(state.bank?.stacks??[])].some(stack=>{
+ return [...(state.inventory?.stacks??[]),...(state.bank?.stacks??[]),...(character.equipmentPouch?.stacks??[])].some(stack=>{
   if(stack.quantity<=0)return false;
   try{
    const item=itemDef(stack.itemId);

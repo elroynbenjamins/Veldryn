@@ -13,7 +13,7 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {PassiveTreeV2Modal,type PassiveTreeCommandV2} from './PassiveTreeV2Modal';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {ChoiceLoadoutRepositoryV2,LoadoutSlotV2,LoadoutViewV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
-type HostProps={repository:ChoiceLoadoutRepositoryV2;onClose:()=>void;saveOnly?:boolean;initialSection?:'stats'|'skills'|'talents'|'builds'};
+type HostProps={repository:ChoiceLoadoutRepositoryV2;onClose:()=>void;saveOnly?:boolean;initialSection?:string};
 export function ChoiceLoadoutV2Preview({repository,onClose,saveOnly=false,initialSection='builds'}:HostProps){
  // Remount the whole controller on session/character/repository changes.
  return <LoadoutHost key={repository.accountId+'|'+repository.characterId+'|'+repository.version} repository={repository} onClose={onClose} saveOnly={saveOnly} initialSection={initialSection}/>;
@@ -62,9 +62,9 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
  };
  if(initialSection==='stats')return <View style={s.root}>
   <View style={s.header}><Text accessibilityRole="header" style={s.title}>Stat Tree</Text><Text style={s.muted}>{tree?`${tree.pointsSpent}/${tree.pointsTotal} points`:''}</Text></View>
-  {view?.busy?<Text style={{color:C.warning}}>Combat is active; stat points remain editable.</Text>:null}
+  {/* Stat editing remains available during combat; the editor state makes that
+      clear through the enabled controls without adding another banner. */}
   {error?<View style={s.notice}><Text accessibilityLiveRegion="polite" style={s.body}>{error}</Text><GameButton compact title="Refresh" disabled={busy} onPress={()=>refresh().catch(()=>{})}/></View>:null}
-  <GameButton compact tone="secondary" title="Close stats" disabled={busy} onPress={leave}/>
   {tree&&slot!==null&&constellation&&matching?<StatTreeBoardV2 key={repository.characterId+'|'+slot} classId={tree.classId as ClassId} level={tree.level} taken={picked} blocked={busy||!!error||tree.busy} onChange={changeConstellation} onSave={()=>{if(view?.activeSlot!==slot)void execute({action:'activate',slot,expectedRevision:view?.revision??tree.revision}).catch(()=>{});}} confirmedTotals={tree.effects.map(e=>{const amount=e.stat.endsWith('Bps')?e.value*100:e.value;return {stat:e.stat,label:e.label,amount,value:statTreeValueV2(e.stat,amount)};})}/>:!view&&!error?<Text style={s.muted}>Loading Stat Tree…</Text>:null}
  </View>;
  return <View style={s.root}>

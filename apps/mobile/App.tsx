@@ -1415,8 +1415,8 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     // The collect tips collect in place; the player stays on the screen they are watching.
     if(step.id==='first_hunt_collect'||step.id==='first_skill_collect'){setTutorialDismissedId(undefined);if(serverGameplayEnabled){void perform({type:'claim'});return;}const result=claimActivity(state,Date.now());void commit(result.state);presentCollected(result.reward,state.activity,state,result.state);return;}
     // The armor checklist opens the exact place for each row: the hunt, the part recipe, or the piece in the Workshop.
-    if(step.id==='first_gear'&&skill==='combat'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
-    if((step.id==='first_gear'&&(!skill||recipeId))||skill==='tutorial_armor'){
+    if((step.id==='first_gear'||step.id==='gear_check')&&skill==='combat'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
+    if((step.id==='first_gear'&&(!skill||recipeId))||(step.id==='gear_check'&&recipeId)||skill==='tutorial_armor'){
       const plan=tutorialFirstArmorPlan(state);
       toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(skill==='tutorial_armor'?plan?.craftSkill??'smithing':skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(recipeId??plan?.recipeId);setSkillsMode('crafting');setTab('Skills');return;
     }

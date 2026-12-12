@@ -6,13 +6,14 @@ import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './persona
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
 import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
-import {assertCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactGuardSupportTimelineV2,compactIronDefensiveHuntV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
 import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
 import {ordinaryHuntProgressionModifiers,regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
+import {createGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,guardReviewAnchoredClockV2,type GuardEncounterInputV2,type GuardEncounterStateV2,type GuardReviewCandyV2} from './compact-guard-encounter-v2';
 import {balanceZone} from './balance-zone';
 import {characterCombatXpScale} from './combat-progression-pacing';
 import {eventCandyWindow} from './live-events';
@@ -282,8 +283,14 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
   const frozenTree=freezeSoloHuntTreeV2(state,nowMs,soloTree);
   // Refuse an unsupported new profile before it becomes an activity that
   // cannot be previewed, claimed or stopped. Queue handoffs keep their entry.
-  if(frozenTree?.compactSkills)assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills,state.character.classId),'hunt');
-  return {...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}}
+  // This account-scoped internal candidate is not wired to Edge configuration.
+  // Never infer its activation from a client command or an existing build.
+  const guardCandidate=!!frozenTree?.compactSkills?.guardTauntTimeline&&!!soloTree&&'projection' in soloTree&&soloTree.guardCheckpointReview===true;
+  if(guardCandidate&&projectConfirmedTreeEffectsV2(frozenTree!.effects).retaliation>0)throw Error('guard_review_tree_retaliation_not_supported');
+  if(frozenTree?.compactSkills)assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills,state.character.classId),guardCandidate?'story':'hunt');
+  const next:GameState={...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),...(guardCandidate?{guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1' as const}}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}};
+  if(guardCandidate){const input=guardHuntReviewInputV2(next,monsterId,nowMs);createGuardEncounterV2(input,Math.min(next.character!.currentHp,input.maxHp));}
+  return next;
 }
 
 /** Average missing tier across all 10 gear slots, including empty/novice slots.
@@ -334,8 +341,12 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
        ?beginProcessingBatch(launch,next.targetId,nowMs,next.craftBatchCount)
      :startGathering(launch,next.targetId,nowMs);
   if(next.kind==='combat'&&settledCharacter.activityQueueCombatRecovery){
-   const firstCycle=combatRuntimeDetails(started,next.targetId).killCycleSeconds;
-   if(simulateCombat(started,next.targetId,firstCycle).stoppedReason)throw new Error('Recover more health before resuming queued combat.');
+   // The unified candidate must never enter the incompatible split-resource
+   // hunt planner, including the recovery-readiness check.
+   const candidate=started.activity?.guardCheckpointReviewV2;
+   const firstCycle=candidate?guardHuntReviewInputV2(started,next.targetId,nowMs).searchMs/1000+5:combatRuntimeDetails(started,next.targetId).killCycleSeconds;
+   const stopped=candidate?previewGuardHuntSessionReviewV2(started,nowMs+firstCycle*1000).reward.stoppedReason:simulateCombat(started,next.targetId,firstCycle).stoppedReason;
+   if(stopped)throw new Error('Recover more health before resuming queued combat.');
   }
   return {...started,activity:{...started.activity!,queueManaged:true,queueGoal:next.goal},character:{...started.character!,activityQueue:queue.filter((_,i)=>i!==index),activityQueuePausedReason:undefined,activityQueueCombatRecovery:next.kind==='combat'?undefined:settledCharacter.activityQueueCombatRecovery}};
  }catch(error){
@@ -363,7 +374,9 @@ function continueCompletedQueueActivity(state:GameState,nowMs:number,source:Acti
 function autoAdvanceActivityQueue(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle,boundaryReview?:QueueBoundaryReview,soloTree?:SoloHuntTreeContextV2){
  if(!state.character)return state;
  if(!normalizeActivityQueue(state.character.activityQueue,activityQueueCapacity(state)).length){
-  if(!source.queueManaged)return state;
+  // A completed review hunt stops if the queue is empty. Do not copy a
+  // spent encounter cursor into a new continuation of the old source.
+  if(!source.queueManaged||source.guardCheckpointReviewV2)return state;
   return continueCompletedQueueActivity(state,nowMs,source,reward);
  }
  const next=tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,source.kind,soloTree);
@@ -539,7 +552,7 @@ function regionalHuntSeed(state:GameState,monsterId:string,index:number){
  const activity=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity:undefined;
  return `${state.character!.id}:${activity?.startedAtMs??0}:${monsterId}:${(activity?.sessionKills??0)+index}`;
 }
-function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0){
+function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0,guardReview=false){
   const c=state.character!,baseMonster=MONSTERS.find(x=>x.id===monsterId)!;
   const activeTree=state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined,tree=projectConfirmedTreeEffectsV2(activeTree);
   const savedSkills=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity.soloHuntTreeV2?.compactSkills:undefined;
@@ -608,7 +621,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
     zone:m.zone,monsterHp:m.hp,
     playerHit:huntBasePlayerHit(Math.round(stats.offense),m.defense,
       penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier*huntProgression.damage*(compactSkills?1-skillShare:treeOutput),
-    ...(compactSkills?{compactSkills,treeDamage:tree.elementalDamage,abilityPower:stats.abilityDamage}:{}),
+    ...(compactSkills?{compactSkills,treeDamage:tree.elementalDamage,abilityPower:stats.abilityDamage,...(compactSkills.rhythmEvadeTimeline?{enemyHitChance:secondary.enemyHitChance}:{})}:{}),
     hitChance:secondary.playerHitChance,critChance:stats.critChance,critMultiplier:stats.critMultiplier,
     haste:stats.haste,enemyHaste:secondary.enemy.haste,
     // Role conversion applies only to ordinary solo-hunt strikes, never bosses or co-op.
@@ -619,7 +632,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
     quickFirstSearch:c.level<10&&state.activity?.kind==='combat'&&state.activity.targetId===monsterId,
   }:undefined;
   const legacyKillCycleSeconds=m.secondsPerKill*COMBAT_TIME_SCALE*(environment?.actionTimeMultiplier??1)/(speed*skillOutput*treeOutput);
-  const killCycleSeconds=huntOptions?regionalHuntPlan(huntOptions).cycleSeconds:legacyKillCycleSeconds;
+  const killCycleSeconds=huntOptions?regionalHuntPlan(guardReview?{...huntOptions,compactSkills:undefined}:huntOptions).cycleSeconds:legacyKillCycleSeconds;
   return {c,m,stats,tree,compactSkills,treeOutput,treeIncoming,modifiers,companion,style,tactic,environment,effectGems,setCombat,secondary,classCounter,boostedDefense,killCycleSeconds,legacyKillCycleSeconds,progressionDamagePenalty,gearAttritionMultiplier,huntOptions};
 }
 
@@ -658,6 +671,110 @@ function combatEncounterDamage(runtime:ReturnType<typeof combatRuntimeDetails>,c
  return {damage:incoming,monsterDamage,fatigue,healing,onKillHealing,net:incoming-healing};
 }
 
+/** Internal review adapter only. Uses the real hunt stat pipeline, with a
+ * deterministic basic-attack reference cycle to break the circular dependency
+ * between incoming pressure, shield-generated marks and actual kill duration.
+ * No gameplay handler calls this adapter. Reference-cycle balance still needs
+ * a regional comparison before it can replace existing live settlement. */
+export function guardHuntReviewInputV2(state:GameState,monsterId:string,nowMs:number):GuardEncounterInputV2{
+ const activity=state.activity;
+ if(state.character?.classId!=='IRONWARDEN'||activity?.kind!=='combat'||activity.targetId!==monsterId||!activity.soloHuntTreeV2?.compactSkills?.guardTauntTimeline||!MONSTERS.some(m=>m.id===monsterId&&!m.boss))throw Error('guard_review_activity');
+ const runtime=combatRuntimeDetails(state,monsterId,nowMs,0,true),options=runtime.huntOptions,profile=runtime.compactSkills;
+ if(!options||!profile)throw Error('guard_review_hunt');
+ const reference=regionalHuntPlan({...options,compactSkills:undefined});
+ const champion=isChampionEncounter(runtime.c.id,activity.startedAtMs,monsterId,activity.sessionKills??0);
+ const exchange=combatEncounterDamage({...runtime,killCycleSeconds:reference.cycleSeconds},champion,reference.enemyAttackCount,reference.fightSeconds);
+ const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
+ const interval=Math.round(clamp(2.5/(clamp(options.tempo,.35,3)*clamp(1+options.haste,.65,2)),1,5)*1000);
+ const enemyInterval=Math.round(clamp(3.5/clamp(1+options.enemyHaste,.65,2),2,5)*1000);
+ // A reference one-shot has no incoming budget. A defensive loadout can
+ // nevertheless prolong the actual encounter. Price its first possible
+ // real swing instead of making that enemy harmless; fatigue stays based
+ // on the reference so this does not add a second fatigue charge.
+ const firstSwingCycle=reference.searchSeconds+enemyInterval/1000+.001;
+ const swingReference=reference.enemyAttackCount?exchange:combatEncounterDamage({...runtime,killCycleSeconds:Math.max(reference.cycleSeconds,firstSwingCycle)},champion,1,enemyInterval/1000);
+ const unit=runtime.companion.contributionPct>0?COMBAT_COMPANIONS.find(c=>c.id===runtime.c.equippedCombatCompanionId):undefined;
+ const period=unit?Math.max(1000,Math.round(unit.activeAbility.cooldownSeconds*1000)):0;
+ const pulse=period?Math.max(0,activity.startedAtMs+Math.ceil((nowMs-activity.startedAtMs-1e-5)/period)*period-nowMs):0;
+ const guard=unit?.role==='tank'&&['shield','damage_reduction'].includes(unit.activeAbility.effect.kind)?{id:unit.activeAbility.id,firstAtMs:pulse,rate:Math.min(.025,Math.max(0,1-Math.min(1,runtime.companion.incomingDamageMultiplier))*.35)}:undefined;
+ return {profile,seed:options.seed,maxHp:runtime.stats.hp,maxEnemyHp:runtime.m.hp,playerHit:options.playerHit,enemyHit:swingReference.monsterDamage/Math.max(1,reference.enemyAttackCount),playerIntervalMs:interval,enemyIntervalMs:enemyInterval,searchMs:Math.round(reference.searchSeconds*1000),hitChance:clamp(options.hitChance,.55,.99),critChance:clamp(options.critChance,0,.65),critMultiplier:clamp(options.critMultiplier,1,3),abilityPower:clamp(options.abilityPower??0,0,.5),healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldMultiplier:1+runtime.stats.abilityDamage,treeDamage:options.treeDamage,settlement:{fatigue:exchange.fatigue,healing:exchange.healing,foodThreshold:clamp(state.settings.autoEatThresholdPct,10,90)/100,food:autoEatFoodOrder(runtime.c).map(id=>({id,quantity:stackQty(state.inventory.stacks,id),heal:Math.max(1,Math.ceil((itemDef(id).heal??0)*runtime.modifiers.healingEffectivenessMultiplier))})).filter(row=>row.quantity>0&&itemDef(row.id).heal!>0),...(guard?{guard}:{})}};
+}
+
+/** Review receipt stays outside ActiveActivity and the live claim handler.
+ * Keep cumulative completed encounters against the same immutable source so
+ * reward previews after a split use the original reward seed and remainder.
+ * Production will need a compact durable cursor and authoritative CAS. */
+export type GuardHuntSessionReviewV2={
+ sourceKey:string;wallMs:number;encounterStartedAtMs:number;
+ encounterInput?:GuardEncounterInputV2;encounterState?:GuardEncounterStateV2;
+ completed:{atMs:number;candy:boolean;champion:boolean}[];
+ foodSpent:Record<string,number>;preparationEncounters:number;hp:number;enemyHp:number;stoppedReason:string;
+ /** Outstanding support cooldowns are absolute wall times, independent of kills. */
+ supportReadyWallMs:Record<string,number>;
+ candy?:GuardReviewCandyV2;
+ workAnchor?:{wallMs:number;workMs:number};
+};
+function simulateGuardHuntSessionReviewV2(state:GameState,nowMs:number,previous?:GuardHuntSessionReviewV2){
+ const activity=state.activity,c=state.character;
+ if(!c||activity?.kind!=='combat'||c.classId!=='IRONWARDEN'||!activity.soloHuntTreeV2?.compactSkills?.guardTauntTimeline||(activity.progressFraction??0)>0)throw Error('guard_review_session_scope');
+ const m=MONSTERS.find(x=>x.id===activity.targetId&&!x.boss);if(!m)throw Error('guard_review_hunt');
+ const sourceKey=JSON.stringify([activity.soloHuntTreeV2.accountId,c.id,activity.targetId,activity.startedAtMs,activity.lastClaimAtMs,activity.sessionKills??0,activity.soloHuntTreeV2.buildRevision]);
+ const end=Math.min(activity.lastClaimAtMs+offlineCapSeconds(state)*1000,Math.max(activity.lastClaimAtMs,nowMs));
+ const window=eventCandyWindow(state,'combat'),candy=window?{...window,speedFactor:1+.1/dailySupplySpeedMultiplier(state,'combat_speed',0)}:undefined;
+ const initial=previous?undefined:guardHuntReviewInputV2(state,m.id,activity.lastClaimAtMs);
+ const s:GuardHuntSessionReviewV2=previous?JSON.parse(JSON.stringify(previous)):{sourceKey,wallMs:activity.lastClaimAtMs,encounterStartedAtMs:activity.lastClaimAtMs,completed:[],foodSpent:{},supportReadyWallMs:{},preparationEncounters:0,hp:Math.min(c.currentHp??initial!.maxHp,initial!.maxHp),enemyHp:m.hp,stoppedReason:'',...(candy?{candy}:{})};
+ if(s.sourceKey!==sourceKey||!Number.isFinite(end)||end<s.wallMs||JSON.stringify(s.candy)!==JSON.stringify(candy)||!s.supportReadyWallMs||Object.entries(s.supportReadyWallMs).some(([id,at])=>!activity.soloHuntTreeV2!.compactSkills!.support?.some(skill=>skill.id===id)||!Number.isFinite(at)||at<0||at>s.wallMs+60001))throw Error('guard_review_session_receipt');
+ const events:ReturnType<typeof advanceGuardWallClockV2>['events']=[];
+ while(s.wallMs<end&&!s.stoppedReason){
+  if(s.hp<=1){s.stoppedReason='Too injured';break;}
+  if(s.completed.length>30000)throw Error('guard_review_session_budget');
+  if(!s.encounterInput||!s.encounterState){
+   let preparation=c.preparation;
+   for(let i=0;i<s.preparationEncounters&&preparation;i++)preparation=spendPreparationEncounter(preparation,preparation.itemId);
+   const inventory={...state.inventory,stacks:Object.entries(s.foodSpent).reduce((rows,[id,qty])=>consume(rows,id,qty),state.inventory.stacks)};
+   const projected:GameState={...state,inventory,character:{...c,...advanceAutoEatFoodSelection(c,inventory.stacks),preparation,currentHp:s.hp},activity:{...activity,sessionKills:(activity.sessionKills??0)+s.completed.length,progressFraction:0}};
+   s.encounterStartedAtMs=s.wallMs;delete s.workAnchor;
+   s.encounterInput=guardHuntReviewInputV2(projected,m.id,s.wallMs);
+   const guard=s.encounterInput.settlement?.guard;
+   if(guard)guard.firstAtMs=guardReviewClockV2(s.wallMs,candy).workAt(s.wallMs+guard.firstAtMs);
+   s.encounterState=createGuardEncounterV2(s.encounterInput,Math.min(s.hp,s.encounterInput.maxHp));
+   // Like the current authoritative support lane, support cooldowns carry
+   // between enemies. Resource stacks and shields remain encounter-local.
+   const clock=guardReviewClockV2(s.wallMs,candy);
+   s.encounterState.supportReady=Object.fromEntries(Object.entries(s.supportReadyWallMs).filter(([,at])=>at>s.wallMs).map(([id,at])=>[id,clock.workAt(at)]));
+   s.supportReadyWallMs=Object.fromEntries(Object.entries(s.supportReadyWallMs).filter(([,at])=>at>s.wallMs));
+  }
+  const input=s.encounterInput,before=s.encounterState;
+  const result=advanceGuardWallClockV2(input,before,s.encounterStartedAtMs,end,candy,s.workAnchor);
+  for(const [id,count] of Object.entries(result.state.foodSpent??{})){
+   const delta=count-(before.foodSpent?.[id]??0);
+   if(delta<0)throw Error('guard_review_food_regression');
+   if(delta>0)s.foodSpent[id]=(s.foodSpent[id]??0)+delta;
+  }
+  events.push(...result.events);s.encounterState=result.state;s.wallMs=result.wallMs;s.hp=result.state.playerHp;s.enemyHp=result.state.enemyHp;
+  if(result.state.outcome==='too_injured'){s.stoppedReason=autoEatFoodOrder(c).length&&state.settings.stopCombatWhenOutOfFood?'Out of food / too injured':'Too injured';s.hp=1;break;}
+  if(result.state.outcome!=='completed')break;
+  const clock=guardReviewAnchoredClockV2(s.encounterStartedAtMs,candy,s.workAnchor);
+  s.supportReadyWallMs=Object.fromEntries(Object.entries(result.state.supportReady).map(([id,at])=>[id,clock.wallAt(at)]).filter(([,at])=>(at as number)>s.wallMs));
+  const champion=isChampionEncounter(c.id,activity.startedAtMs,m.id,(activity.sessionKills??0)+s.completed.length);
+  s.completed.push({atMs:s.wallMs,candy:!!candy&&s.wallMs>=candy.startsAtMs&&s.wallMs<candy.endsAtMs,champion});
+  if(s.preparationEncounters<(c.preparation?.remainingEncounters??0))s.preparationEncounters++;
+  delete s.encounterInput;delete s.encounterState;delete s.workAnchor;s.enemyHp=m.hp;
+ }
+ const elapsed=(end-activity.lastClaimAtMs)/1000;
+ const foodConsumedById=Object.entries(s.foodSpent).map(([itemId,quantity])=>({itemId,quantity}));
+ const sim:ReturnType<typeof simulateCombat>={kills:s.completed.length,completed:s.completed,championKills:s.completed.filter(x=>x.champion).length,foodConsumed:foodConsumedById.reduce((n,x)=>n+x.quantity,0),foodConsumedById,endHp:s.hp,enemyHp:s.enemyHp,stoppedReason:s.stoppedReason,qualifyingActivitySeconds:(s.wallMs-activity.lastClaimAtMs)/1000,nextProgressFraction:0,preparationEncounters:s.preparationEncounters,retaliationHistory:undefined,supportReady:undefined,timedSupport:undefined,lastHit:undefined,lastSkillEffect:undefined,lastSkillEffects:[]};
+ // Intentionally cumulative preview only. Never hand this review result to
+ // claimActivity: it lacks a durable server cursor and inventory CAS.
+ return {receipt:s,events,sim,elapsed:Math.floor(elapsed),monster:m};
+}
+export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,previous?:GuardHuntSessionReviewV2){
+ const {receipt,events,sim,elapsed,monster}=simulateGuardHuntSessionReviewV2(state,nowMs,previous);
+ const raw=combatRewardFromSimulationV2(state,monster,sim,elapsed);
+ const supply=previewDailySupplyTimedReward(state,raw,'combat');
+ return {receipt,events,reward:supply.reward,supply};
+}
+
 /** Stable forecasting uses a sample of real deterministic encounters so a
  * single random crit or miss cannot misrepresent eight hours of food demand. */
 function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnType<typeof combatRuntimeDetails>){
@@ -694,7 +811,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
    }:undefined});
    const cast=runtime.compactSkills?guarded:huntClassSurvivalEvents(guarded,{classId:runtime.c.classId,classSkillLevel,...timing,classHealingMultiplier:runtime.stats.classHealing});
    seconds+=plan.cycleSeconds;
-   if(runtime.tree.retaliation>0||runtime.compactSkills?.support?.length){
+   if(runtime.tree.retaliation>0||runtime.compactSkills?.support?.length||runtime.compactSkills?.direct.some(skill=>skill.selfHealCoeff||skill.selfShieldCoeff)||compactIronDefensiveHuntV2(runtime.compactSkills)){
     let targetHp=runtime.m.hp,forecastHp=Math.max(1,Math.min(runtime.stats.hp,runtime.c.currentHp??runtime.stats.hp));
     const history:TreeRetaliationEntryV2[]=[];
     const forecastTimed:CompactTimedSupportStateV2={shields:[],hots:[],resource:compactHuntResourceV2(runtime.compactSkills,'support')};
@@ -705,17 +822,24 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
       forecastHp=advanced.hp;healing+=advanced.healing;
      }
      if(hit.actor!=='fatigue'&&targetHp<=0)continue;
-     if(hit.actor==='player'){targetHp=Math.max(0,targetHp-hit.damage);continue;}
+     if(hit.actor==='player'){
+      targetHp=Math.max(0,targetHp-hit.damage);
+      if(targetHp>0&&forecastHp>0&&hit.selfShield)compactGrantShieldV2(forecastTimed,hit.selfShield,runtime.stats.hp*.04*hit.selfShield.coeff*(1+runtime.stats.abilityDamage),runtime.stats.hp);
+      if(forecastHp>0&&hit.selfHeal){const restored=compactDirectSelfHealV2(hit.selfHeal.coeff,{hp:forecastHp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing});forecastHp+=restored;healing+=restored;}
+      continue;
+     }
      if(runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
+      if(hit.ironWardSum!==undefined)hit.damage*=compactIronHuntIncomingV2(runtime.compactSkills,forecastTimed,hitClock,hit.ironWardSum);
       const absorbed=runtime.compactSkills.timedSupport?compactAbsorbShieldsV2(forecastTimed,hit.damage,runtime.stats.hp):undefined;
-      if(absorbed){hit.damage=absorbed.damage;if(absorbed.blocked.length)compactGainResourceV2(forecastTimed.resource,'shield_absorb',hitClock,'ENEMY_SWING');}
-      const candidate=forecastTimed.pendingCast?undefined:resolveCompactSupportV2(runtime.compactSkills,forecastSupportReady,{atMs:encounterStart+hit.fraction*plan.cycleSeconds*1000,hp:forecastHp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:forecastTimed.resource?.stacks});
+      if(absorbed){hit.damage=absorbed.damage;if(absorbed.blocked.length)compactGainResourceV2(forecastTimed.resource,'shield_absorb',hitClock,'ENEMY_SWING');if(compactGuardSupportTimelineV2(runtime.compactSkills))targetHp=Math.max(0,targetHp-absorbed.blocked.reduce((n,b)=>n+compactShieldReflectionV2(runtime.compactSkills,b.id,b.amount),0));}
+      const candidate=forecastTimed.pendingCast||targetHp<=0?undefined:resolveCompactSupportV2(runtime.compactSkills,forecastSupportReady,{atMs:encounterStart+hit.fraction*plan.cycleSeconds*1000,hp:forecastHp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:forecastTimed.resource?.stacks});
       const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;
       if(delayed&&forecastHp>hit.damage)compactScheduleSupportCastV2(forecastTimed,forecastSupportReady,delayed.skill,hitClock);
       const response=delayed?undefined:candidate;
-      if(response){compactSpendResourceV2(forecastTimed.resource,response.skill.resourceSpend);forecastSupportReady[response.skill.id]=response.readyAtMs;hit.damage=response.damage;hit.healing+=response.healing;const stored=runtime.compactSkills.timedSupport?compactStoreSupportV2(forecastTimed,response,runtime.stats.hp):0;if(response.blocked+stored>0)compactGainResourceV2(forecastTimed.resource,'shield_granted',hitClock,response.skill.id);if(response.blocked>0)compactGainResourceV2(forecastTimed.resource,'shield_absorb',hitClock,'ENEMY_SWING');if(response.healing>0)compactGainResourceV2(forecastTimed.resource,'effective_heal',hitClock,response.skill.id);}
+      if(response){compactSpendResourceV2(forecastTimed.resource,response.skill.resourceSpend);forecastSupportReady[response.skill.id]=response.readyAtMs;hit.damage=response.damage;hit.healing+=response.healing;const stored=runtime.compactSkills.timedSupport?compactStoreSupportV2(forecastTimed,response,runtime.stats.hp):0;if(response.blocked+stored>0)compactGainResourceV2(forecastTimed.resource,'shield_granted',hitClock,response.skill.id);if(response.blocked>0){compactGainResourceV2(forecastTimed.resource,'shield_absorb',hitClock,'ENEMY_SWING');if(compactGuardSupportTimelineV2(runtime.compactSkills))targetHp=Math.max(0,targetHp-compactShieldReflectionV2(runtime.compactSkills,response.skill.id,response.blocked));}if(response.healing>0)compactGainResourceV2(forecastTimed.resource,'effective_heal',hitClock,response.skill.id);}
      }
      const lost=Math.min(forecastHp,hit.damage);
+     if(hit.actor==='enemy'&&!hit.missed)compactIronHuntAfterDamageV2(runtime.compactSkills,forecastTimed,hitClock,forecastHp-hit.damage,runtime.stats.hp,lost);
      const survived=forecastHp>hit.damage;
      forecastHp=survived?Math.min(runtime.stats.hp,forecastHp-hit.damage+hit.healing):1;
      damage+=hit.damage;healing+=hit.healing;
@@ -735,6 +859,22 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
  const killCycleSeconds=seconds/count;
  return {killCycleSeconds,damage:damage/count,healing:healing/count,onKillHealing:onKillHealing/count,net:(damage-healing)/count};
 }
+/** A bounded read-only sample of the actual unified engine. Report active
+ * throughput and effective HP loss, rather than asking the legacy planner
+ * to compile a mixed-resource build. Never apply loot or XP in a forecast.
+ * The sample includes a partial encounter and may stop early on low HP. */
+function averagedGuardHuntReviewV2(state:GameState,runtime:ReturnType<typeof combatRuntimeDetails>){
+ const a=state.activity!,checkpoint=a.guardCheckpointReviewV2?.checkpoint;
+ const prior=restoreGuardHuntCheckpointReviewV2(state,checkpoint);
+ const {receipt,events}=simulateGuardHuntSessionReviewV2(state,a.lastClaimAtMs+Math.min(300,offlineCapSeconds(state))*1000,prior);
+ const count=receipt.completed.length,seconds=Math.max(.1,(receipt.wallMs-a.lastClaimAtMs)/1000);
+ const damage=events.filter(e=>e.kind==='incoming'||e.kind==='fatigue').reduce((n,e)=>n+(e.amount??0),0);
+ const healing=events.filter(e=>e.kind==='heal').reduce((n,e)=>n+(e.amount??0),0);
+ const onKillHealing=events.filter(e=>e.kind==='heal'&&e.id==='BASE_RECOVERY').reduce((n,e)=>n+(e.amount??0),0);
+ const divisor=Math.max(1,count),killCycleSeconds=count?seconds/count:Math.max(300,runtime.killCycleSeconds);
+ return {killCycleSeconds,damage:damage/divisor,healing:healing/divisor,onKillHealing:onKillHealing/divisor,net:(damage-healing)/divisor};
+}
+
 export function combatSustainProjection(state:GameState,monsterId:string,hours=1,options?:{tacticId?:CombatTacticId;nowMs?:number}){
  const nowMs=options?.nowMs??Date.now();
  // Keep the actual hunt snapshot when active; otherwise forecast a new hunt
@@ -743,8 +883,9 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
    state={...state,activity:{kind:'combat',targetId:monsterId,combatTacticId:normalizeCombatTactic(options.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs)}};
  }
  if(!state.character)return undefined;
- const runtime=combatRuntimeDetails(state,monsterId,nowMs),foodId=autoEatFoodOrder(state.character).find(id=>stackQty(state.inventory.stacks,id)>0)??state.character.equippedFoodId,food=foodId?itemDef(foodId):undefined;
- const average=averagedRegionalHunt(state,monsterId,runtime),exchange=average??combatEncounterDamage(runtime),damagePerKill=exchange.damage;
+ const guard=state.activity?.targetId===monsterId&&!!state.activity.guardCheckpointReviewV2;
+ const runtime=combatRuntimeDetails(state,monsterId,nowMs,0,guard),foodId=autoEatFoodOrder(state.character).find(id=>stackQty(state.inventory.stacks,id)>0)??state.character.equippedFoodId,food=foodId?itemDef(foodId):undefined;
+ const average=guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,monsterId,runtime),exchange=average??combatEncounterDamage(runtime),damagePerKill=exchange.damage;
  const killCycleSeconds=average?.killCycleSeconds??runtime.killCycleSeconds;
  const killsPerHour=3600/Math.max(.1,killCycleSeconds),companionHealingPerHour=runtime.stats.hp*runtime.companion.directHealingPctPerHour*(1+runtime.stats.healingPower);
  const recoveryPerKill=exchange.onKillHealing,netDamagePerKill=exchange.net;
@@ -760,11 +901,12 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
 
 export function activeCombatRuntimeProjection(state:GameState){
   if(!state.character||state.activity?.kind!=='combat')return undefined;
-  const runtime=combatRuntimeDetails(state,state.activity.targetId);
+  const guard=!!state.activity.guardCheckpointReviewV2;
+  const runtime=combatRuntimeDetails(state,state.activity.targetId,Date.now(),0,guard);
   const effect=runtime.environment;
   // A first-encounter crit/miss is not a representative hourly hunt rate.
   // Share the same deterministic sample as food forecasting and the HUD.
-  const meanCycleSeconds=averagedRegionalHunt(state,state.activity.targetId,runtime)?.killCycleSeconds??runtime.killCycleSeconds;
+  const meanCycleSeconds=(guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,state.activity.targetId,runtime))?.killCycleSeconds??runtime.killCycleSeconds;
   const killsPerHour=3600/Math.max(.1,meanCycleSeconds);
   const xpPerKill=runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(effect?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier;
   const goldPerKill=runtime.m.gold*(effect?.goldMultiplier??1)*runtime.modifiers.goldMultiplier;
@@ -809,8 +951,9 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const completed:Array<{atMs:number;candy:boolean;champion:boolean}>=[];
  let activeEncounterIndex=0,enemyHp:number|undefined=activity?.combatEnemyHp;
  const retaliationEnabled=dynamic&&plain.tree.retaliation>0;
+ const shieldReflectionEnabled=dynamic&&compactGuardSupportTimelineV2(plain.compactSkills)&&plain.compactSkills?.support?.some(s=>s.effects.some(e=>e.reflectPct));
  const supportReady=plain.compactSkills?compactSupportCooldownsV2(plain.compactSkills,activity?.compactSupportCooldownsV2,startsAtMs):undefined;
- const timedSupport=plain.compactSkills?.timedSupport?compactTimedSupportStateV2(plain.compactSkills,activity?.compactTimedSupportV2,startsAtMs):undefined;
+ const timedSupport=plain.compactSkills&&(plain.compactSkills.timedSupport||compactIronDefensiveHuntV2(plain.compactSkills))?compactTimedSupportStateV2(plain.compactSkills,activity?.compactTimedSupportV2,startsAtMs):undefined;
  // Only an authoritative active hunt can carry this rolling budget. Copy it
  // rather than mutating the saved state during a preview or foreground frame.
  let retaliationHistory:TreeRetaliationEntryV2[]=retaliationEnabled?(activity.soloHuntRetaliationV2??[]).map(row=>({...row})):[];
@@ -828,7 +971,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
   if(!timedSupport||!runtime.compactSkills||hp<=1||enemyHp!==undefined&&enemyHp<=0)return;
   hp=compactAdvanceSupportV2(runtime.compactSkills,timedSupport,throughMs,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage},event=>recordSkillEffect({atMs:event.atMs,name:event.name,kind:'heal',amount:event.amount,source:'class'})).hp;
  };
- const resetTimedSupport=()=>{if(timedSupport){timedSupport.shields=[];timedSupport.hots=[];timedSupport.pendingCast=undefined;compactResetResourceV2(timedSupport.resource);}};
+ const resetTimedSupport=()=>{if(timedSupport){timedSupport.shields=[];timedSupport.hots=[];timedSupport.pendingCast=undefined;timedSupport.ironLastBastionAtMs=undefined;compactResetResourceV2(timedSupport.resource);}};
  const equippedAbilityCompanion=prepared.companion.contributionPct>0
   ?COMBAT_COMPANIONS.find(def=>def.id===c.equippedCombatCompanionId):undefined;
  const classTechniqueInput={classId:c.classId,classSkillLevel:characterClassSkills(c)[0]?.level??1};
@@ -878,7 +1021,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      advanceSupport(hitAtMs,runtime);
      // A retaliation kill stops further strikes against this monster, but
      // does not skip the existing fatigue cost or accelerate the reward clock.
-     if(retaliationEnabled&&enemyHp<=0&&hit.actor!=='fatigue')continue;
+     if((retaliationEnabled||shieldReflectionEnabled)&&enemyHp<=0&&hit.actor!=='fatigue')continue;
      if(hit.actor==='player'){
        enemyHp=Math.max(0,enemyHp-hit.damage);
        // This class technique actually concentrates the damage of a landed
@@ -887,12 +1030,24 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        // hiding the companion behind the character's class technique.
        for(const effect of [hit.companionAssist,hit.activeAbility])if(effect)
          recordSkillEffect({atMs:hitAtMs,name:effect.name,kind:'damage',amount:effect.amount,source:effect.source});
+       if(timedSupport&&hit.selfShield&&enemyHp>0)compactGrantShieldV2(timedSupport,hit.selfShield,runtime.stats.hp*.04*hit.selfShield.coeff*(1+runtime.stats.abilityDamage),runtime.stats.hp);
+       if(hit.selfHeal){
+         const restored=compactDirectSelfHealV2(hit.selfHeal.coeff,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing});
+         hp+=restored;
+         if(restored>0)recordSkillEffect({atMs:hitAtMs,name:hit.selfHeal.name,kind:'heal',amount:restored,source:'class'});
+       }
      }else{
        // Incoming damage is applied on the strike, not at the kill/claim boundary.
        // Healing cannot retroactively prevent a lethal hit.
+       const reflectShield=(id:string,amount:number)=>{
+         if(!shieldReflectionEnabled||enemyHp===undefined||enemyHp<=0)return;
+         const reflected=Math.min(enemyHp,compactShieldReflectionV2(runtime.compactSkills,id,amount));
+         if(reflected>0){enemyHp=Math.max(0,enemyHp-reflected);recordSkillEffect({atMs:hitAtMs,name:'Reflective Oath',kind:'damage',amount:reflected,source:'class'});}
+       };
        if(supportReady&&runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
-         if(timedSupport){const absorbed=compactAbsorbShieldsV2(timedSupport,hit.damage,runtime.stats.hp);hit.damage=absorbed.damage;if(absorbed.blocked.length)compactGainResourceV2(timedSupport.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');for(const block of absorbed.blocked)recordSkillEffect({atMs:hitAtMs,name:block.name,kind:'shield',amount:block.amount,source:'class'});}
-         const candidate=timedSupport?.pendingCast?undefined:resolveCompactSupportV2(runtime.compactSkills,supportReady,{atMs:hitAtMs,hp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:timedSupport?.resource?.stacks});
+         if(hit.ironWardSum!==undefined)hit.damage*=compactIronHuntIncomingV2(runtime.compactSkills,timedSupport,hitAtMs,hit.ironWardSum);
+         if(timedSupport){const absorbed=compactAbsorbShieldsV2(timedSupport,hit.damage,runtime.stats.hp);hit.damage=absorbed.damage;if(absorbed.blocked.length)compactGainResourceV2(timedSupport.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');for(const block of absorbed.blocked){recordSkillEffect({atMs:hitAtMs,name:block.name,kind:'shield',amount:block.amount,source:'class'});reflectShield(block.id,block.amount);}}
+         const candidate=timedSupport?.pendingCast||enemyHp<=0?undefined:resolveCompactSupportV2(runtime.compactSkills,supportReady,{atMs:hitAtMs,hp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:timedSupport?.resource?.stacks});
          const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;
          if(delayed&&timedSupport&&hp>hit.damage)compactScheduleSupportCastV2(timedSupport,supportReady,delayed.skill,hitAtMs);
          const response=delayed?undefined:candidate;
@@ -901,7 +1056,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
            supportReady[response.skill.id]=response.readyAtMs;
            const stored=timedSupport?compactStoreSupportV2(timedSupport,response,runtime.stats.hp):0;
            if(response.blocked+stored>0)compactGainResourceV2(timedSupport?.resource,'shield_granted',hitAtMs,response.skill.id);
-           if(response.blocked>0)compactGainResourceV2(timedSupport?.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');
+           if(response.blocked>0){compactGainResourceV2(timedSupport?.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');reflectShield(response.skill.id,response.blocked);}
            hit.damage=response.damage;
            if(response.blocked>0)hit.classGuardAbility={id:response.skill.id,name:response.skill.name,source:'class',kind:'shield',amount:response.blocked};
            if(response.healing>0){hit.healing+=response.healing;hit.classHealingBudget=response.healing;hit.classHealAbility={id:response.skill.id,name:response.skill.name,source:'class',kind:'heal',amount:response.healing};}
@@ -909,6 +1064,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        }
        const hpAfterDamage=hp-hit.damage;
        const actualHpLost=Math.min(hp,Math.max(0,hit.damage));
+       if(hit.actor==='enemy'&&!hit.missed)compactIronHuntAfterDamageV2(runtime.compactSkills,timedSupport,hitAtMs,hpAfterDamage,runtime.stats.hp,actualHpLost);
        if(hit.guardAbility)recordSkillEffect({atMs:hitAtMs,name:hit.guardAbility.name,kind:'shield',amount:hit.guardAbility.amount,source:'companion'});
        if(hit.classGuardAbility)recordSkillEffect({atMs:hitAtMs,name:hit.classGuardAbility.name,kind:'shield',amount:hit.classGuardAbility.amount,source:'class'});
        const appliedHealing=hpAfterDamage>0?Math.min(hit.healing,Math.max(0,runtime.stats.hp-hpAfterDamage)):0;
@@ -969,7 +1125,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    if(segment.toFraction>=1-1e-9){
      // Retaliation can remove the last HP earlier, but awards still occur
      // at the original encounter boundary after surviving fatigue.
-     if(retaliationEnabled&&enemyHp>1e-6)throw Error('solo_retaliation_incomplete_encounter');
+     if((retaliationEnabled||shieldReflectionEnabled)&&enemyHp>1e-6)throw Error('solo_retaliation_incomplete_encounter');
      completed.push({atMs:segment.endsAtMs,candy:segment.candy,champion});
      if(segment.prepared)preparationEncounters++;
      if(champion)championKills++;
@@ -992,11 +1148,14 @@ export interface ActiveCombatHitCursor{
  lastHit?:{atMs:number;actor:'player'|'enemy';damage:number;critical:boolean;missed?:boolean};
  lastSkillEffect?:ActiveHuntSkillEffect;
  lastSkillEffects?:ActiveHuntSkillEffect[];
+ /** Read-only incremental replay for the isolated Guard encounter lane. */
+ guardReviewReceipt?:GuardHuntSessionReviewV2;
 }
 /** Exact hit projection, with optional incremental replay so a foreground clock
  * never recalculates a full 24-hour AFK backlog every animation tick. */
 export function activeCombatHitProjection(state:GameState,nowMs:number,previous?:ActiveCombatHitCursor){
  if(!state.character||state.activity?.kind!=='combat')return undefined;
+ if(state.activity.guardCheckpointReviewV2)return activeGuardHuntHitProjectionV2(state,nowMs,previous);
  const original=state.activity;
  const maxAtMs=original.lastClaimAtMs+offlineCapSeconds(state)*1000;
  const atMs=Math.min(maxAtMs,Math.max(original.lastClaimAtMs,nowMs));
@@ -1040,6 +1199,49 @@ export function activeCombatHitProjection(state:GameState,nowMs:number,previous?
  const cursor:ActiveCombatHitCursor={source:state,projected,atMs,stoppedReason:current.stoppedReason,lastHit:visibleHit,lastSkillEffect,lastSkillEffects};
  return {searching,playerHp:current.endHp,playerMaxHp:runtime.stats.hp,enemyHp:current.enemyHp,enemyMaxHp:runtime.m.hp,
    progressFraction:current.nextProgressFraction,stoppedReason:current.stoppedReason,lastHit:visibleHit,lastSkillEffect,lastSkillEffects,cursor};
+}
+
+/** Feed the existing hunt renderer from actual chronological events. Never
+ * use the old split-resource plan or apply rewards in a foreground tick.
+ * A new server snapshot invalidates the incremental cursor automatically. */
+function activeGuardHuntHitProjectionV2(state:GameState,nowMs:number,previous?:ActiveCombatHitCursor){
+ const a=state.activity!,c=state.character!,marker=a.guardCheckpointReviewV2!;
+ const atMs=Math.min(a.lastClaimAtMs+offlineCapSeconds(state)*1000,Math.max(a.lastClaimAtMs,Math.floor(nowMs)));
+ const usable=previous?.source===state&&!!previous.guardReviewReceipt&&atMs>=previous.atMs;
+ const prior=usable?previous.guardReviewReceipt:restoreGuardHuntCheckpointReviewV2(state,marker.checkpoint);
+ const configured=!!(a.huntGoal||a.queueGoal||a.queueManaged||c.activeIdleRuleIdV40||c.activityQueue?.length);
+ const base=()=>restoreGuardHuntCheckpointReviewV2(state,marker.checkpoint);
+ const priorAt=(time:number)=>prior&&time>=prior.wallMs?prior:base();
+ const window=configured&&!prior?.stoppedReason?idleRuleSettlementWindow(state,atMs,undefined,time=>previewGuardHuntSessionReviewV2(state,time,priorAt(time)).supply):undefined;
+ const through=prior?.stoppedReason?prior.wallMs:window?.settleAtMs??atMs;
+ const {receipt,events}=simulateGuardHuntSessionReviewV2(state,through,priorAt(through));
+ if(window?.shouldStop&&!receipt.stoppedReason)receipt.stoppedReason=window.reason??'Configured stop target reached.';
+ const current=receipt.encounterState,input=receipt.encounterInput;
+ const profile=a.soloHuntTreeV2!.compactSkills!;
+ const names=new Map([...profile.direct,...(profile.support??[])].map(skill=>[skill.id,skill.name]));
+ names.set('V2_CAPSTONE:runic_retribution','Runic Retribution');
+ const latestBoundary=receipt.completed[receipt.completed.length-1]?.atMs??receipt.encounterStartedAtMs;
+ const searching=!receipt.stoppedReason&&(!current||current.clockMs<(input?.searchMs??0));
+ const hits:NonNullable<ActiveCombatHitCursor['lastHit']>[]=[];
+ for(const event of events){
+  if(event.kind!=='damage'&&event.kind!=='reflect'&&event.kind!=='incoming'&&event.kind!=='miss')continue;
+  hits.push({atMs:event.atMs,actor:event.kind==='incoming'?'enemy':'player',damage:event.amount??0,critical:!!event.critical,...(event.kind==='miss'?{missed:true}:{})});
+ }
+ const lastHit=hits[hits.length-1]??(usable?previous.lastHit:undefined);
+ const visibleHit=!receipt.stoppedReason&&!searching&&lastHit&&lastHit.atMs>latestBoundary&&lastHit.atMs<=receipt.wallMs?lastHit:undefined;
+ const effects:ActiveHuntSkillEffect[]=[...(usable?previous.lastSkillEffects??[]:[])].filter(effect=>effect.atMs<=receipt.wallMs);
+ for(const event of events){
+  const name=names.get(event.id);
+  if(event.amount===undefined||event.amount<=0)continue;
+  if(name&&(event.kind==='damage'||event.kind==='reflect'||event.kind==='heal'||event.kind==='shield'))effects.push({atMs:event.atMs,name:event.kind==='reflect'?name+' Reflection':name,kind:event.kind==='reflect'?'damage':event.kind,amount:event.amount,source:'class'});
+  else if(event.kind==='companion_guard')effects.push({atMs:event.atMs,name:'Companion Guard',kind:'shield',amount:event.amount,source:'companion'});
+ }
+ const lastSkillEffects=effects.filter((effect,index)=>effects.findIndex(x=>Math.round(x.atMs)===Math.round(effect.atMs)&&x.name===effect.name&&x.kind===effect.kind)===index).slice(-4);
+ const lastSkillEffect=lastSkillEffects[lastSkillEffects.length-1];
+ const playerMaxHp=input?.maxHp??effectiveStats(state,soloHuntTreeEffectsV2(state),profile).hp;
+ const enemyMaxHp=input?.maxEnemyHp??MONSTERS.find(m=>m.id===a.targetId)!.hp;
+ const cursor:ActiveCombatHitCursor={source:state,projected:state,atMs,stoppedReason:receipt.stoppedReason,lastHit:visibleHit,lastSkillEffect,lastSkillEffects,guardReviewReceipt:receipt};
+ return {searching,playerHp:receipt.hp,playerMaxHp,enemyHp:receipt.enemyHp,enemyMaxHp,progressFraction:searching?0:Math.min(.999999999,Math.max(0,1-receipt.enemyHp/enemyMaxHp)),stoppedReason:receipt.stoppedReason,lastHit:visibleHit,lastSkillEffect,lastSkillEffects,cursor};
 }
 
 /** Nonpersisted gathering rate review; ordinary callers omit it. */
@@ -1122,7 +1324,12 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
   }
   const m=MONSTERS.find(x=>x.id===state.activity!.targetId);if(!m)throw new Error('Unknown monster');
   if(m.boss)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:elapsed};
-  const combatElapsed=Math.min(offlineCapSeconds(state),Math.max(0,(effectiveNowMs-state.activity.lastClaimAtMs)/1000)),sim=simulateCombat(state,m.id,combatElapsed,effectiveNowMs);const items:ItemStack[]=[];
+  const combatElapsed=Math.min(offlineCapSeconds(state),Math.max(0,(effectiveNowMs-state.activity.lastClaimAtMs)/1000)),sim=simulateCombat(state,m.id,combatElapsed,effectiveNowMs);
+  return combatRewardFromSimulationV2(state,m,sim,elapsed);
+}
+function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],sim:ReturnType<typeof simulateCombat>,elapsed:number):RewardBundle{
+  if(!state.character||state.activity?.kind!=='combat'||state.activity.targetId!==m.id)throw Error('invalid_combat_reward_scope');
+  const multipliers=characterPermanentMultipliers(state),items:ItemStack[]=[];
   const effect=environmentEffectForActivity(state.activity).effect;
   for(const drop of m.drops){const dropDef=itemDef(drop.itemId),blueprintKnowledge=dropDef.knowledgeUnlockId;if(blueprintKnowledge&&((state.account.unlockedKnowledgeIds??[]).includes(blueprintKnowledge)||combinedQty(state,drop.itemId)+(state.overflow.stacks.find(stack=>stack.itemId===drop.itemId)?.quantity??0)>0))continue;let qty=0;const chance=Math.min(1,drop.chance*effect.dropChanceMultiplier*multipliers.dropChanceMultiplier);const seed=`${state.character.id}:${state.activity.lastClaimAtMs}:${m.id}:${drop.itemId}`;for(let i=0;i<sim.kills;i++){if(random01(seed,i)>=chance)continue;qty+=drop.min+Math.floor(random01(seed,i+50000)*(drop.max-drop.min+1));if(blueprintKnowledge){qty=1;break;}}if(qty>0)items.push({itemId:drop.itemId,quantity:qty});}
   const candyKills=sim.completed.filter(row=>row.candy).length,combatCandy=sim.kills?1+.1*candyKills/sim.kills:1;
@@ -1207,16 +1414,17 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
     elapsedSeconds:Math.max(0,Math.floor((settleAtMs-activity.startedAtMs)/1000)),projectedRewardFits:afterOverflow<=beforeOverflow
   };
 }
-function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview){
+function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview,previewOverride?:(time:number)=>ReturnType<typeof previewStandardActivityRewardWithSupplies>){
+  const preview=previewOverride??((time:number)=>previewStandardActivityRewardWithSupplies(state,time,rateReview));
   const rule=activeIdleRuleForState(state),activity=state.activity;
-  if(!activity||!state.character)return {supply:previewStandardActivityRewardWithSupplies(state,nowMs,rateReview),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
+  if(!activity||!state.character)return {supply:preview(nowMs),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
   const node=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId),queueGoal=activity.queueGoal;
   const condition=queueGoal?{id:'queue-goal',kind:queueGoal.kind==='next_cycle'?'session_kills':queueGoal.kind==='character_level'?'skill_level':queueGoal.kind,targetId:queueGoal.kind==='character_level'?'__character_level':queueGoal.kind==='item_quantity'?node?.itemId:queueGoal.kind==='skill_level'?node?.skillId:undefined,value:queueGoal.value,enabled:true}:activity.kind==='combat'&&activity.huntGoal?{id:'hunt-goal-condition',kind:activity.huntGoal.kind,targetId:activity.targetId,value:activity.huntGoal.value,enabled:true}:undefined;
   const goalRule=condition&&activity.queueGoalCompletedAtMs===undefined?{id:'activity-goal',characterId:state.character.id,name:'Activity goal',conditions:[condition],stopIfOutOfFood:false,stopIfRewardsWouldOverflow:false,finishCurrentCycle:true} as IdleRuleSet:undefined;
-  if(!rule&&!goalRule&&!activity.queueManaged&&!state.character.activityQueue?.length)return {supply:previewStandardActivityRewardWithSupplies(state,nowMs,rateReview),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
+  if(!rule&&!goalRule&&!activity.queueManaged&&!state.character.activityQueue?.length)return {supply:preview(nowMs),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
   const capAtMs=activity.lastClaimAtMs+offlineCapSeconds(state)*1000,upper=Math.max(activity.lastClaimAtMs,Math.min(nowMs,capAtMs));
   const evaluateAt=(time:number)=>{
-    const supply=previewStandardActivityRewardWithSupplies(state,time,rateReview);
+    const supply=preview(time);
     const reward=supply.reward,ctx=projectedIdleContext(state,reward,time),saved=rule?evaluateIdleRuleSet(rule,ctx):{shouldStop:false,safety:false},goal=goalRule?evaluateIdleRuleSet(goalRule,ctx):{shouldStop:false,safety:false};
     const evaluation=reward.stoppedReason?{shouldStop:true,safety:true,reason:reward.stoppedReason}:saved.safety?saved:goal.shouldStop?{...goal,reason:queueGoal?'Queue goal reached.':`Hunt goal reached: ${activity.huntGoal?.label??'target'}.`}:saved;
     const combatRecovery=activity.kind==='combat'&&(!!reward.stoppedReason?.toLowerCase().includes('injured')||saved.safety&&(saved.reason==='Food reserve is empty.'||rule?.conditions.some(row=>row.id===saved.conditionId&&row.kind==='food_below')===true));
@@ -1236,7 +1444,7 @@ function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:Gathe
   let settleAtMs=high,supply=final.supply;
   if(final.evaluation.safety&&final.evaluation.reason==='Storage cannot safely accept the next reward.'&&settleAtMs>activity.lastClaimAtMs){
     settleAtMs=Math.max(activity.lastClaimAtMs,settleAtMs-1);
-    supply=settleAtMs===low?below.supply:previewStandardActivityRewardWithSupplies(state,settleAtMs,rateReview);
+    supply=settleAtMs===low?below.supply:preview(settleAtMs);
   }
   return {supply,settleAtMs,shouldStop:true as const,safety:final.evaluation.safety,combatRecovery:final.combatRecovery,reason:final.evaluation.reason??'Configured Idle Rule target reached.'};
 }
@@ -1270,6 +1478,7 @@ function processingTimedPreview(state:GameState,nowMs:number){
  return {window:capReached?{...window,expired:true,weeklyExpired:true}:window,raw:{...raw,supplyXpBase,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])}}
 }
 export function previewActivityReward(state:GameState,nowMs:number,rateReview?:GatheringRateReview):RewardBundle{
+  if(state.activity?.guardCheckpointReviewV2)return claimActivity(state,nowMs).reward;
   if(state.character?.classTraining)return settleClassDrills(state,nowMs,offlineCapSeconds(state)).reward;
   if(state.activity?.kind==='faith'){
     const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state),faithSeasonalXpFactor(state));
@@ -1420,6 +1629,13 @@ function claimActivityWithQueue(state:GameState,nowMs:number,boundaryReview?:Que
   if(!state.activity||(!result.reward.goalReached&&!recoveredToGathering)||state.activity.lastClaimAtMs>=until)break;
  }
  const reward=combineActivityRewards(results);
+ const guardDiscarded=!!state.activity?.guardCheckpointReviewV2&&nowMs>state.activity.lastClaimAtMs;
+ if(guardDiscarded){
+  // The legacy queue shifts its activity start on an offline cap. That would
+  // invalidate a unified checkpoint. Terminate instead of repricing skipped work.
+  state=stopActivity(state,state.activity!.lastClaimAtMs);
+  reward.stoppedReason='Offline review allowance reached.';
+ }
  if(state.activity){
   const continuing={kind:state.activity.kind,targetId:state.activity.targetId,queueGoalsCompleted:state.activity.queueGoalCompletedAtMs!==undefined&&!state.character?.activityQueue?.length&&!state.character?.activityQueueCombatRecovery};
   const cappedMs=Math.max(0,nowMs-until);
@@ -1428,7 +1644,7 @@ function claimActivityWithQueue(state:GameState,nowMs:number,boundaryReview?:Que
   reward.stoppedReason=undefined;
   reward.continuingActivity=continuing;
  }
- reward.offlineCapReached=nowMs>until&&!!state.activity;
+ reward.offlineCapReached=nowMs>until&&(!!state.activity||guardDiscarded);
  reward.queuePausedReason=state.character?.activityQueuePausedReason;
  reward.pendingQueue=state.character?.activityQueue;
  return {state:settleOutOfCombatRecovery(state,nowMs),reward};
@@ -1486,7 +1702,7 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
    ]);
    // A capped AFK interval cannot be reclaimed simply by repeating the claim.
    const hasCappedRemainder=nowMs>cappedEnd&&!!second.state.activity;
-   const final=hasCappedRemainder?{...second.state,activity:{...second.state.activity!,lastClaimAtMs:nowMs}}:second.state;
+   const final=hasCappedRemainder?(second.state.activity?.guardCheckpointReviewV2?settleOutOfCombatRecovery(stopActivity(second.state,cappedEnd),nowMs):{...second.state,activity:{...second.state.activity!,lastClaimAtMs:nowMs}}):second.state;
    return {state:final,reward:{...combined,offlineCapReached:hasCappedRemainder||combined.offlineCapReached}};
   }
  }
@@ -1498,6 +1714,7 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
 function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2){
 
   state=reconcileWeeklyOrderRollover(state,nowMs).state;
+  if(state.activity?.guardCheckpointReviewV2)return settleGuardHuntCandidateV2(state,nowMs,boundaryReview,soloTree);
   if(state.character?.classTraining||!state.activity||['faith','alchemy','processing'].includes(state.activity.kind))state=settleOutOfCombatRecovery(state,nowMs);
   if(state.character?.classTraining){const r=settleClassDrills(state,nowMs,offlineCapSeconds(state)),next=reconcileCombatCompanionUnlocks(r.state,nowMs);return {state:next,reward:withCompanionUnlocks(r.reward,state,next)};}
   if(state.activity?.kind==='faith'){
@@ -1568,6 +1785,14 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     const recovered=queuedState.activity?.kind==='combat'?queuedState:settleOutOfCombatRecovery(queuedState,nowMs);
     return {state:recovered,reward:withCompanionUnlocks(petReward,state,recovered)};
   }
+  return applyCombatSettlementV2(state,nowMs,settledAtMs,idleWindow,supply,reward,idleStopReason,boundaryReview,soloTree);
+}
+
+/** Both live settlement and the isolated review use this exact reward
+ * application. The review always terminates its activity so its result
+ * cannot accidentally resume through the legacy combat engine. */
+function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number,idleWindow:{shouldStop:boolean;safety:boolean;combatRecovery:boolean},supply:ReturnType<typeof previewDailySupplyTimedReward>,reward:RewardBundle,idleStopReason?:string,boundaryReview?:QueueBoundaryReview,soloTree?:SoloHuntTreeContextV2,reviewTerminal=false){
+  if(!state.character||state.activity?.kind!=='combat')throw Error('invalid_combat_settlement_scope');
   const xp=state.character.xp+reward.xp,level=characterLevelFromXp(xp);
   const activeRegion=currentRegionId(state);
   const unlocked=MONSTERS.filter(m=>!m.boss&&m.unlockLevel<=level&&zoneIdForTarget(m.id)===activeRegion).map(m=>m.id);
@@ -1575,7 +1800,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   for(const row of reward.foodConsumedById??[])baseInventory=consume(baseInventory,row.itemId,row.quantity);
   const nextFood=advanceAutoEatFoodSelection(state.character,baseInventory);
   const routed=routeRewards({...state,inventory:{...state.inventory,stacks:baseInventory}} as GameState,reward.items,settledAtMs);
-  const shouldStop=!!reward.stoppedReason||idleWindow.shouldStop;
+  const shouldStop=reviewTerminal||!!reward.stoppedReason||idleWindow.shouldStop;
   const combatStoppedAtMs=reward.stoppedReason?Math.min(settledAtMs,state.activity.lastClaimAtMs+Math.max(0,reward.qualifyingActivitySeconds??reward.elapsedSeconds)*1000):settledAtMs;
   const trained={...state.character,classSkills:characterClassSkills(state.character).map(skill=>{const xp=skill.xp+(reward.classSkillXp?.find(row=>row.skillId===skill.skillId)?.xp??0);return {...skill,xp,level:classCombatSkillLevelFromXp(xp)};}),classSkillRemainders:reward.nextCombatClassSkillRemainders??state.character.classSkillRemainders};
   const skills=state.skills.map(skill=>{
@@ -1602,12 +1827,131 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     if(currentHp!==finalState.character.currentHp)finalState={...finalState,character:{...finalState.character,currentHp}};
   }
   const plannedQueueAdvance=idleWindow.shouldStop&&!idleWindow.safety&&!reward.stoppedReason?.includes('injured')&&!reward.stoppedReason?.includes('Out of food');
-  const queuedState=plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview,soloTree):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.',boundaryReview,soloTree):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
+  const queuedState=reviewTerminal?finalState:plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview,soloTree):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.',boundaryReview,soloTree):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
   // A combat stop can occur well before the player returns. Apply the recovery
   // window from that exact stop time now, rather than requiring a second claim
   // or a new foreground action before offline healing becomes visible.
   const recovered=queuedState.activity?queuedState:settleOutOfCombatRecovery(queuedState,nowMs);
   return {state:recovered,reward:withCompanionUnlocks(petReward,state,recovered)}
+}
+
+/** Offline fixture review only: calculate the authoritative reward internally
+ * and exercise inventory, character, mastery, class skill and companion
+ * progression on an in-memory copy. No external receipt, reward, persistence,
+ * queue advancement or production activation is accepted. */
+export function settleGuardHuntReviewV2(state:GameState,nowMs:number){
+ if(state.activity?.queueManaged||state.activity?.queueGoal||state.activity?.huntGoal||state.character?.activeIdleRuleIdV40||state.character?.activityQueue?.length)throw Error('guard_review_queue_not_supported');
+ const copy=JSON.parse(JSON.stringify(state)) as GameState;
+ const result=previewGuardHuntSessionReviewV2(copy,nowMs);
+ const settledAtMs=Math.min(nowMs,copy.activity!.lastClaimAtMs+offlineCapSeconds(copy)*1000);
+ return applyCombatSettlementV2(copy,settledAtMs,settledAtMs,{shouldStop:false,safety:false,combatRecovery:false},result.supply,result.reward,undefined,undefined,undefined,true);
+}
+
+/**
+ * Bounded server-side candidate cursor. This is intentionally NOT accepted by
+ * gameplay commands, ActiveActivity, or client saves yet. It holds only the
+ * unfinished encounter and future support cooldowns; prior kills/rewards
+ * belong to the already committed GameState. A future CAS must persist both
+ * atomically. Do not retain or trust the cumulative review receipt.
+ */
+export type GuardHuntCheckpointReviewV2={
+ version:'guard-checkpoint-review-v1';scope:string;wallMs:number;
+ encounterStartedAtMs:number;encounter?:{
+  input:Omit<GuardEncounterInputV2,'profile'>;state:GuardEncounterStateV2;
+  companionGuardWallMs?:number;
+ };
+ supportReadyWallMs:Record<string,number>;
+};
+function guardCheckpointScopeV2(state:GameState){
+ const a=state.activity,c=state.character,p=a?.soloHuntTreeV2;
+ if(!a||a.kind!=='combat'||!c||c.classId!=='IRONWARDEN'||!p?.compactSkills?.guardTauntTimeline||p.accountId!==state.account.longTermAccountScopeId||p.characterId!==c.id)throw Error('guard_checkpoint_scope');
+ return JSON.stringify([p.accountId,c.id,a.targetId,a.startedAtMs,a.lastClaimAtMs,a.sessionKills??0,p.buildRevision]);
+}
+function restoreGuardHuntCheckpointReviewV2(state:GameState,checkpoint?:GuardHuntCheckpointReviewV2){
+ const scope=guardCheckpointScopeV2(state),a=state.activity!,c=state.character!;
+ if((a.progressFraction??0)>0)throw Error('guard_checkpoint_legacy_progress');
+ if(!checkpoint&&(a.lastClaimAtMs!==a.startedAtMs||(a.sessionKills??0)!==0||a.combatEnemyHp!==undefined))throw Error('guard_checkpoint_required');
+ const copy=state;
+ let previous:GuardHuntSessionReviewV2|undefined;
+ if(checkpoint){
+  if(checkpoint.version!=='guard-checkpoint-review-v1'||checkpoint.scope!==scope||checkpoint.wallMs!==a.lastClaimAtMs||!Number.isFinite(checkpoint.encounterStartedAtMs)||checkpoint.encounterStartedAtMs>a.lastClaimAtMs||checkpoint.encounterStartedAtMs<a.startedAtMs||JSON.stringify(checkpoint).length>16384)throw Error('guard_checkpoint_receipt');
+  const saved=JSON.parse(JSON.stringify(checkpoint)) as GuardHuntCheckpointReviewV2;
+  const window=eventCandyWindow(copy,'combat'),candy=window?{...window,speedFactor:1+.1/dailySupplySpeedMultiplier(copy,'combat_speed',0)}:undefined;
+  const encounter=saved.encounter;
+  previous={sourceKey:scope,wallMs:saved.wallMs,encounterStartedAtMs:saved.encounterStartedAtMs,completed:[],foodSpent:{},preparationEncounters:0,hp:c.currentHp,enemyHp:encounter?.state.enemyHp??MONSTERS.find(m=>m.id===a.targetId)!.hp,stoppedReason:'',supportReadyWallMs:saved.supportReadyWallMs,...(candy?{candy}:{})};
+  if(encounter){
+   if(encounter.state.outcome||encounter.state.playerHp<1||Math.abs(encounter.state.playerHp-c.currentHp)>1e-6||encounter.state.enemyHp!==a.combatEnemyHp)throw Error('guard_checkpoint_encounter');
+   const fresh=guardHuntReviewInputV2(copy,a.targetId,a.lastClaimAtMs);
+   // Combat coefficients and the current enemy are fixed until this encounter
+   // ends. Food is reloaded from authoritative inventory every claim. No
+   // previously consumed food or prior reward total can survive this rebase.
+   const input:GuardEncounterInputV2={...encounter.input,profile:a.soloHuntTreeV2!.compactSkills!};
+   if(!input.settlement||!fresh.settlement)throw Error('guard_checkpoint_settlement');
+   input.settlement={...input.settlement,food:fresh.settlement.food,foodThreshold:fresh.settlement.foodThreshold};
+   encounter.state.foodSpent={};
+   if(input.settlement.guard&&!encounter.state.companionGuardUsed){
+    const wall=encounter.companionGuardWallMs;
+    if(wall===undefined||!Number.isFinite(wall))throw Error('guard_checkpoint_companion');
+    input.settlement.guard.firstAtMs=encounter.state.clockMs+guardReviewClockV2(a.lastClaimAtMs,candy).workAt(Math.max(a.lastClaimAtMs,wall));
+   }
+   previous.encounterInput=input;previous.encounterState=encounter.state;
+   previous.workAnchor={wallMs:a.lastClaimAtMs,workMs:encounter.state.clockMs};
+  }
+ }
+ return previous;
+}
+export function settleGuardHuntCheckpointReviewV2(state:GameState,nowMs:number,checkpoint?:GuardHuntCheckpointReviewV2,goalWindow?:{shouldStop:boolean;safety:boolean;combatRecovery:boolean;reason?:string},boundaryReview?:QueueBoundaryReview,soloTree?:SoloHuntTreeContextV2){
+ const a=state.activity;
+ if(!a||!Number.isFinite(nowMs)||nowMs<a.lastClaimAtMs||nowMs>a.lastClaimAtMs+offlineCapSeconds(state)*1000)throw Error('guard_checkpoint_interval');
+ const copy=JSON.parse(JSON.stringify(state)) as GameState;
+ const previous=restoreGuardHuntCheckpointReviewV2(copy,checkpoint);
+ const result=previewGuardHuntSessionReviewV2(copy,nowMs,previous);
+ const reward=goalWindow?.shouldStop&&!result.reward.stoppedReason?{...result.reward,stoppedReason:goalWindow.reason,goalReached:!goalWindow.safety}:result.reward;
+ const settled=applyCombatSettlementV2(copy,nowMs,nowMs,goalWindow??{shouldStop:false,safety:false,combatRecovery:false},result.supply,reward,goalWindow?.reason,boundaryReview,soloTree);
+ // A queue handoff is a new activity, even when it targets the same monster.
+ // Only the continuing original encounter receives its checkpoint.
+ if(!settled.state.activity||goalWindow?.shouldStop||result.reward.stoppedReason)return {...settled,events:result.events,checkpoint:undefined};
+ const receipt=result.receipt;
+ const next:GuardHuntCheckpointReviewV2={version:'guard-checkpoint-review-v1',scope:guardCheckpointScopeV2(settled.state),wallMs:nowMs,encounterStartedAtMs:receipt.encounterStartedAtMs,supportReadyWallMs:receipt.supportReadyWallMs};
+ if(receipt.encounterInput&&receipt.encounterState){
+  const {profile:_,...input}=receipt.encounterInput,state=receipt.encounterState;
+  const guard=input.settlement?.guard;
+  const clock=guardReviewAnchoredClockV2(receipt.encounterStartedAtMs,receipt.candy,receipt.workAnchor);
+  const companionGuardWallMs=guard&&!state.companionGuardUsed?clock.wallAt(guard.firstAtMs):undefined;
+  next.encounter={input,state:{...state,playerHp:settled.state.character!.currentHp,foodSpent:{}},...(companionGuardWallMs!==undefined?{companionGuardWallMs}:{})};
+ }
+ if(JSON.stringify(next).length>16384)throw Error('guard_checkpoint_size');
+ return {...settled,events:result.events,checkpoint:next};
+}
+
+/** Candidate save routing: the checkpoint lives inside the same authoritative
+ * GameState that the normal gameplay commit already writes with its revision
+ * fence. A successful claim persists both progression and the cursor, or neither.
+ * A disabled start gate cannot reinterpret or strand an already frozen receipt.
+ * Internal fixture only: queue handoffs and idle-rule evaluation use the
+ * existing claim boundary; no production account can select this engine.
+ */
+function settleGuardHuntCandidateV2(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,soloTree?:SoloHuntTreeContextV2):{state:GameState;reward:RewardBundle}{
+ const a=state.activity,marker=a?.guardCheckpointReviewV2;
+ if(!a||a.kind!=='combat'||marker?.engine!=='guard-checkpoint-review-v1')throw Error('guard_checkpoint_receipt');
+ const end=Math.min(Math.max(a.lastClaimAtMs,nowMs),a.lastClaimAtMs+offlineCapSeconds(state)*1000);
+ // Use the existing goal/safety boundary search, with a read-only unified
+ // preview instead of invoking the incompatible legacy hunt planner.
+ const previous=restoreGuardHuntCheckpointReviewV2(state,marker.checkpoint);
+ const window=a.huntGoal||a.queueGoal||a.queueManaged||state.character?.activeIdleRuleIdV40||state.character?.activityQueue?.length?idleRuleSettlementWindow(state,end,undefined,time=>previewGuardHuntSessionReviewV2(state,time,previous).supply):undefined;
+ const result=settleGuardHuntCheckpointReviewV2(state,window?.settleAtMs??end,marker.checkpoint,window,boundaryReview,soloTree);
+ let next=result.state;
+ if(result.checkpoint){
+  if(!next.activity?.guardCheckpointReviewV2)throw Error('guard_checkpoint_missing_after_settlement');
+  next={...next,activity:{...next.activity,guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1',checkpoint:result.checkpoint}}};
+ }else if(next.activity?.guardCheckpointReviewV2?.checkpoint)throw Error('guard_checkpoint_old_cursor_after_handoff');
+ // In the restricted review lane, terminate at the offline allowance instead
+ // of carrying an old work anchor over discarded time. Never award it twice.
+ if(nowMs>end&&next.activity?.guardCheckpointReviewV2){
+  next=settleOutOfCombatRecovery(stopActivity(next,end),nowMs);
+  return {state:next,reward:{...result.reward,offlineCapReached:true,stoppedReason:'Offline review allowance reached.'}};
+ }
+ return {state:next,reward:result.reward};
 }
 
 export function finishClassDrills(state:GameState,now:number):GameState{

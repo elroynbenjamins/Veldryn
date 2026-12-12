@@ -6,6 +6,7 @@ import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
 import {readGameplayTreeV2,compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {createGuardEncounterV2,advanceGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,type GuardEncounterInputV2} from '../../../apps/mobile/src/core/compact-guard-encounter-v2';
 import {assertCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
@@ -17,7 +18,8 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,combatSustainProjection,claimActivity,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
+import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../../../apps/mobile/src/core/regional-combat-fixtures';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
 import {gemRefineRecipeIdV1,gemRefineRecipeV1} from '../../../apps/mobile/src/core/gem-progression-v1';
@@ -429,8 +431,499 @@ function verifiedGameplaySkillSelection(){
  assert.ok(compileGameplayCompactSkillsV2('RAVAGER',1,crush).direct.some(a=>a.modifiers?.some(m=>m.subject==='enemy'&&m.tag==='damage_taken')),'authored Crush Guard vulnerability is compiled');
  const nullScript={...early,activeSkills:[{skillId:'v2:skill:hexweaver:null_script',variantId:'v2:skill:hexweaver:null_script:silence_script'}]};
  assert.ok(compileGameplayCompactSkillsV2('HEXWEAVER',1,nullScript).direct.some(a=>a.interrupt&&a.interruptOnly),'authored Null Script retains its casting condition');
+ // Knife Dancer authored evasion variants must reach the compact profile
+ // with their original rating and duration, including pure defensive casts.
+ for(const [skill,variant,rating,duration] of [
+  ['feintstep','ghoststep',28,4500],['blade_flurry','shadow',84,4500],['shadow_veil','untouchable',56,6000],
+ ] as const){
+  const prefix='v2:skill:knife_dancer:'+skill;
+  const profile=compileGameplayCompactSkillsV2('KNIFE_DANCER',40,{...early,specializationId:'v2:spec:knife_dancer:bladedancer',activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.equal(profile.rhythmEvadeTimeline,true);
+  assert.deepEqual(profile.unresolved,[],skill+' should compile without discarding the evasion effect');
+  assert.ok(profile.direct.some(a=>a.modifiers?.some(m=>m.tag==='evasion'&&Math.abs(m.value-rating/1400)<1e-9&&m.durationMs===duration)),skill+' original authored rating and duration');
+  assertCompactRuntimeSupportV2(profile,'hunt');assertCompactRuntimeSupportV2(profile,'story');
+ }
+ for(const [skill,variant] of [['twin_fang','safe_cut'],['final_dance','blood_waltz']] as const){
+  const prefix='v2:skill:knife_dancer:'+skill;
+  const profile=compileGameplayCompactSkillsV2('KNIFE_DANCER',40,{...early,specializationId:'v2:spec:knife_dancer:bladedancer',activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.deepEqual(profile.unresolved,[]);
+  assert.equal(profile.direct.find(a=>a.selfHealCoeff)?.selfHealCoeff,.28);
+  assertCompactRuntimeSupportV2(profile,'hunt');assertCompactRuntimeSupportV2(profile,'story');
+ }
+ // Full active catalogue: all eighteen variants under both specializations.
+ const knifeVariants=[
+  ['scarlet_loop','flurry','red_edge','shadow_arc'],
+  ['feintstep','ghoststep','lunge','counterstep'],
+  ['blade_flurry','rapid','precise','shadow'],
+  ['twin_fang','venom','finisher','safe_cut'],
+  ['shadow_veil','untouchable','assassin','smoke_screen'],
+  ['final_dance','blood_waltz','perfect_finale','flow_state']
+ ];
+ let knifeCoverage=0;
+ for(const spec of ['bladedancer','shadowblade'])for(const [skill,...variants] of knifeVariants)for(const variant of variants){
+  const prefix='v2:skill:knife_dancer:'+skill;
+  const profile=compileGameplayCompactSkillsV2('KNIFE_DANCER',40,{...early,specializationId:'v2:spec:knife_dancer:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.deepEqual(profile.unresolved,[],spec+'/'+skill+'/'+variant);
+  assertCompactRuntimeSupportV2(profile,'hunt');assertCompactRuntimeSupportV2(profile,'story');
+  if(variant==='flow_state')assert.ok(profile.direct.some(a=>a.modifiers?.some(m=>m.tag==='haste'&&m.value===.04&&m.durationMs===5000)));
+  knifeCoverage++;
+ }
+ assert.equal(knifeCoverage,36);
+ console.log('PASS Knife Dancer 18 active variants x 2 specializations in both compact lanes; talents and capstones remain gated');
+ const talentId=(name:string)=>'v2:passive:knife_dancer:'+name;
+ // Max nine points at level 60; all nine nodes cannot be simultaneously
+ // invested because the third node in each row needs two prior ranks.
+ const knifeBuild={...early,specializationId:'v2:spec:knife_dancer:bladedancer',capstoneId:'v2:capstone:knife_dancer:scarlet_crescendo',activeSkills:[{skillId:'v2:skill:knife_dancer:twin_fang',variantId:'v2:skill:knife_dancer:twin_fang:finisher'}]};
+ const talentRows=[['quick_steel','chain_keeper','endless_dance'],['fine_edge','critical_tempo','perfect_point'],['light_steps','countercraft','exit_wound']];
+ const untalentedProfile=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:{}});
+ const legalProfiles=talentRows.map(row=>compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:Object.fromEntries(row.map((name,i)=>[talentId(name),i===1?2:1]))}));
+ for(const p of legalProfiles){assert.deepEqual(p.unresolved,[]);assertCompactRuntimeSupportV2(p,'hunt');assertCompactRuntimeSupportV2(p,'story');}
+ assert.ok(legalProfiles[1].direct.some(a=>a.damage.some(d=>Math.abs((d.critMultiplierBonus??0)-.04)<1e-8)));
+ assert.ok(legalProfiles[0].direct[0].damage[0].coeff>untalentedProfile.direct[0].damage[0].coeff,'Chain Keeper baked in exactly once');
+ assert.ok(legalProfiles[0].statBonus!.speed>untalentedProfile.statBonus!.speed,'Quick Steel uses simplified Speed');
+ assert.ok(legalProfiles[2].statBonus!.speed>untalentedProfile.statBonus!.speed,'Light Steps uses simplified Speed');
+ const counterRanks=Object.fromEntries(talentRows[2].map((name,i)=>[talentId(name),i===1?2:1]));
+ const counterBuild=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:counterRanks,specializationId:'v2:spec:knife_dancer:shadowblade',capstoneId:'v2:capstone:knife_dancer:silent_answer'});
+ assert.deepEqual(counterBuild.unresolved,[]);
+ assertCompactRuntimeSupportV2(counterBuild,'hunt');assertCompactRuntimeSupportV2(counterBuild,'story');
+ assert.throws(()=>compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:{},capstoneId:'v2:capstone:knife_dancer:silent_answer'}),/capstone_invalid/);
+ console.log('PASS Knife Dancer nine talent nodes tested in legal prerequisite rows and both specialization capstones');
+ // Deadeye's specialization is an authored scoped critical multiplier, not
+ // an unresolved effect or a permanent global critical increase.
+ const deadeyeScoped=compileGameplayCompactSkillsV2('WAYFINDER',40,{...early,specializationId:'v2:spec:wayfinder:deadeye',activeSkills:[{skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'}]});
+ assert.deepEqual(deadeyeScoped.unresolved,[]);
+ assert.ok(deadeyeScoped.direct.some(a=>a.damage.some(d=>d.critMultiplierBonus===.05)));
+ assertCompactRuntimeSupportV2(deadeyeScoped,'hunt');assertCompactRuntimeSupportV2(deadeyeScoped,'story');
+ // Ironwarden: story bosses have a single chronological Guard Mark state
+ // and real interrupt windows. Direct-only taunt hunts now have a bounded
+ // Guard Mark timeline; mixed shield/interrupt profiles remain gated.
+ for(const spec of ['sentinel','warlord'])for(const variant of ['vow_of_steel','provocation','war_cry']){
+  const prefix='v2:skill:ironwarden:rune_challenge';
+  const p=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.deepEqual(p.unresolved,[]);
+  assert.equal(p.resource,'guard');assert.ok(p.direct.some(a=>a.taunt&&a.resourceSpend?.spend===1));
+  assertCompactRuntimeSupportV2(p,'story');
+  assertCompactRuntimeSupportV2(p,'hunt');
+ }
+ console.log('PASS Ironwarden Rune Challenge: three variants x two specializations, direct hunt and story lanes');
+ // Reuse reviewed direct-cast healing and temporary haste without changing
+ // the class coefficients or relaxing the mixed Guard resource hunt gate.
+ for(const spec of ['sentinel','warlord'])for(const [skill,...variants] of [['iron_riposte','unbroken','punisher','rallying'],['runic_judgment','execution_seal','defiant_seal','binding_seal']])for(const variant of variants){
+  const prefix='v2:skill:ironwarden:'+skill;
+  const p=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.deepEqual(p.unresolved,[],spec+'/'+skill+'/'+variant);assertCompactRuntimeSupportV2(p,'story');
+  assertCompactRuntimeSupportV2(p,'hunt');
+  if(variant==='rallying')assert.ok(p.direct.some(a=>a.modifiers?.some(m=>m.tag==='haste'&&m.value===.03&&m.durationMs===5000)));
+  if(variant==='defiant_seal')assert.equal(p.direct.find(a=>a.selfHealCoeff)?.selfHealCoeff,.4);
+ }
+ console.log('PASS Ironwarden Riposte and Judgment: twelve authored variants/specialization combinations');
+ let ironWardVariants=0;
+ for(const spec of ['sentinel','warlord'])for(const [skill,...variants] of [['oathwall','stone_oath','shared_oath','reflective_oath'],['shieldline','hold_fast','battle_line','bastion_link'],['rune_bash','silencing_rune','breaker_rune','guarding_rune']])for(const variant of variants){
+  const prefix='v2:skill:ironwarden:'+skill;
+  const p=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.deepEqual(p.unresolved,[],spec+'/'+skill+'/'+variant);assertCompactRuntimeSupportV2(p,'story');
+  if(variant==='reflective_oath'){assert.ok(p.support?.some(s=>s.effects.some(e=>e.reflectPct===.15)));assertCompactRuntimeSupportV2(p,'hunt');}
+  if(variant==='bastion_link'){assert.ok(Math.abs((p.direct.find(s=>s.selfShieldCoeff)?.selfShieldCoeff??0)-.45*(spec==='sentinel'?1.10:1))<1e-8);assertCompactRuntimeSupportV2(p,'hunt');}
+  ironWardVariants++;
+ }
+ assert.equal(ironWardVariants,18);
+ console.log('PASS Ironwarden Oathwall, Shieldline and Rune Bash: eighteen authored story combinations');
+ const ironMixed=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:sentinel',activeSkills:[{skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:reflective_oath'},{skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}]});
+ assert.throws(()=>assertCompactRuntimeSupportV2(ironMixed,'hunt'),/unsupported_shield_timeline/);
+ assertCompactRuntimeSupportV2(ironMixed,'story');
+ const ironRows=[['iron_skin','steady_guard','last_bastion'],['firm_challenge','shared_resolve','stand_together'],['tempered_edge','rune_sparks','vengeful_rhythm']];
+ for(const [spec,capstone] of [['sentinel','oathkeeper'],['warlord','runic_retribution']]){
+  for(const row of ironRows){
+   const ranks=Object.fromEntries(row.map((n,i)=>['v2:passive:ironwarden:'+n,i===1?2:1]));
+   const p=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:'+spec,capstoneId:'v2:capstone:ironwarden:'+capstone,talentRanks:ranks,activeSkills:[{skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},{skillId:'v2:skill:ironwarden:iron_riposte',variantId:'v2:skill:ironwarden:iron_riposte:rallying'},{skillId:'v2:skill:ironwarden:rune_bash',variantId:'v2:skill:ironwarden:rune_bash:silencing_rune'}]});
+   assert.deepEqual(p.unresolved,[]);assertCompactRuntimeSupportV2(p,'story');
+   assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_capstone/);
+  }
+ }
+ console.log('PASS Ironwarden nine talents and both capstones in legal story profiles');
+ for(const [spec,capstone] of [['sentinel','oathkeeper'],['warlord','runic_retribution']]){
+  const p=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:'+spec,capstoneId:'v2:capstone:ironwarden:'+capstone,talentRanks:{'v2:passive:ironwarden:firm_challenge':1,'v2:passive:ironwarden:shared_resolve':2,'v2:passive:ironwarden:stand_together':1,'v2:passive:ironwarden:tempered_edge':1,'v2:passive:ironwarden:rune_sparks':2,'v2:passive:ironwarden:vengeful_rhythm':1},activeSkills:[{skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},{skillId:'v2:skill:ironwarden:iron_riposte',variantId:'v2:skill:ironwarden:iron_riposte:rallying'},{skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}]});
+  assert.deepEqual(p.unresolved,[]);assertCompactRuntimeSupportV2(p,'hunt');
+ }
+ console.log('PASS Ironwarden direct-only hunt profiles with both capstones and legal non-HP-dependent talents');
+ const ironLastBastion=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:sentinel',capstoneId:'v2:capstone:ironwarden:oathkeeper',talentRanks:{'v2:passive:ironwarden:iron_skin':1,'v2:passive:ironwarden:steady_guard':2,'v2:passive:ironwarden:last_bastion':1},activeSkills:[{skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},{skillId:'v2:skill:ironwarden:iron_riposte',variantId:'v2:skill:ironwarden:iron_riposte:rallying'},{skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}]});
+ assertCompactRuntimeSupportV2(ironLastBastion,'hunt');
+ // Enumerate the actual six-skill catalogue: choose three distinct abilities
+ // and one of three variants each, under each of the two specializations.
+ // Record the still-gated live combinations separately from the review clock.
+ const ironCatalogue=[
+  ['rune_challenge','vow_of_steel','provocation','war_cry'],
+  ['oathwall','stone_oath','shared_oath','reflective_oath'],
+  ['rune_bash','silencing_rune','breaker_rune','guarding_rune'],
+  ['iron_riposte','unbroken','punisher','rallying'],
+  ['shieldline','hold_fast','battle_line','bastion_link'],
+  ['runic_judgment','execution_seal','defiant_seal','binding_seal']
+ ];
+ const reviewInput=(profile:ReturnType<typeof compileGameplayCompactSkillsV2>,seed:string):GuardEncounterInputV2=>({profile,seed,maxHp:2000,maxEnemyHp:6000,playerHit:95,enemyHit:65,playerIntervalMs:2500,enemyIntervalMs:3500,searchMs:3000,hitChance:.95,critChance:.15,critMultiplier:1.5,abilityPower:.1,healingBase:60,healingMultiplier:1,shieldMultiplier:1});
+ let mixedCoverage=0,liveHuntReady=0;const mixedBlockers:Record<string,number>={};
+ for(const spec of ['sentinel','warlord'])for(let a=0;a<6;a++)for(let b=a+1;b<6;b++)for(let c=b+1;c<6;c++)for(let va=1;va<=3;va++)for(let vb=1;vb<=3;vb++)for(let vc=1;vc<=3;vc++){
+  const activeSkills=[[a,va],[b,vb],[c,vc]].map(([slot,variant])=>{const [name]=ironCatalogue[slot],skillId='v2:skill:ironwarden:'+name;return {skillId,variantId:skillId+':'+ironCatalogue[slot][variant]};});
+  const profile=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills});
+  assert.deepEqual(profile.unresolved,[]);assertCompactRuntimeSupportV2(profile,'story');
+  try{assertCompactRuntimeSupportV2(profile,'hunt');liveHuntReady++;}catch(e){if(!(e instanceof Error)||!e.message.startsWith('combat_v2_compact_unsupported_'))throw e;mixedBlockers[e.message]=(mixedBlockers[e.message]??0)+1;}
+  const input=reviewInput(profile,'iron-matrix:'+mixedCoverage);
+  const result=advanceGuardEncounterV2(input,createGuardEncounterV2(input,900),120000);
+  assert.ok(result.state.resource.stacks>=0&&result.state.resource.stacks<=3);
+  assert.ok(result.state.playerHp>=0&&result.state.playerHp<=input.maxHp&&result.state.enemyHp>=0&&result.state.enemyHp<=input.maxEnemyHp);
+  assert.ok(result.events.every(e=>(e.amount??0)>=0&&(e.after??0)<=3));
+  mixedCoverage++;
+ }
+ assert.equal(mixedCoverage,1080);
+ assert.equal(liveHuntReady+Object.values(mixedBlockers).reduce((n,count)=>n+count,0),mixedCoverage);
+ console.log('PASS Ironwarden 1080 three-skill review encounters and live capability audit',JSON.stringify({mixedCoverage,liveHuntReady,mixedBlockers}));
+ // Prove actual incoming shield absorption funds later offensive casts using
+ // a single ledger, including a partial-claim serialization boundary.
+ const mixedProfile=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:sentinel',capstoneId:'v2:capstone:ironwarden:oathkeeper',activeSkills:[
+  {skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},
+  {skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:reflective_oath'},
+  {skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}
+ ]});
+ const mixedInput=reviewInput(mixedProfile,'iron-mixed-guard');
+ const mixedStart=createGuardEncounterV2(mixedInput,900),mixedOriginal=JSON.stringify(mixedStart);
+ const mixedWhole=advanceGuardEncounterV2(mixedInput,mixedStart,60000);
+ assert.equal(JSON.stringify(mixedStart),mixedOriginal,'review cannot mutate the starting receipt');
+ assert.ok(mixedWhole.events.some(e=>e.kind==='gain'&&e.id==='ENEMY_SWING'),'actual shield absorption earns a mark');
+ assert.ok(mixedWhole.events.some(e=>e.kind==='spend'&&e.id.startsWith('SK2_RUNIC_JUDGMENT')),'Judgment consumes marks from the same ledger');
+ assert.ok(mixedWhole.events.some(e=>e.kind==='reflect'),'reflective shield returns real absorbed damage');
+ assert.ok(mixedWhole.events.some(e=>e.kind==='heal'&&e.id.startsWith('SK2_RUNIC_JUDGMENT')),'Judgment heals missing HP');
+ let cursor=mixedStart,allEvents:typeof mixedWhole.events=[];
+ for(const through of [6000,7999,12000,14000,24000,30000,60000]){
+  const result=advanceGuardEncounterV2(mixedInput,JSON.parse(JSON.stringify(cursor)),through);
+  cursor=result.state;allEvents.push(...result.events);
+ }
+ assert.deepEqual(cursor,mixedWhole.state,'split clock settlement equals uninterrupted encounter');
+ assert.deepEqual(allEvents,mixedWhole.events,'no repeated cast, absorption, spend, heal or reflection on resume');
+ console.log('PASS Ironwarden mixed Guard review clock: one ledger and exact partial-claim replay');
+ const reviewBase=createCharacter(newGame(1000),'IRONWARDEN','Guard Review');
+ reviewBase.account.longTermAccountScopeId='guard-review-owner';
+ const reviewState:GameState={...reviewBase,character:{...reviewBase.character!,level:40,xp:characterTotalXpAtLevel(40)},activity:{kind:'combat',targetId:'MOSS_RAT',startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0,soloHuntTreeV2:{accountId:'guard-review-owner',characterId:reviewBase.character!.id,buildRevision:1,effects:{maxHpFlat:500},compactSkills:mixedProfile}}};
+ const adapted=guardHuntReviewInputV2(reviewState,'MOSS_RAT',1000);
+ assert.equal(adapted.profile,mixedProfile);
+ assert.equal(adapted.maxHp,effectiveStats(reviewState,{maxHpFlat:500},mixedProfile).hp);
+ assert.ok(adapted.settlement&&adapted.settlement.fatigue>0);
+ const originalReview=JSON.stringify(reviewState);
+ const adaptedFight=advanceGuardEncounterV2(adapted,createGuardEncounterV2(adapted),120000);
+ assert.ok(adaptedFight.state.outcome==='completed'||adaptedFight.state.outcome==='too_injured');
+ assert.equal(JSON.stringify(reviewState),originalReview,'review adapter cannot mutate live state');
+ // Food, companion and fatigue accounting are tested with a deterministic
+ // resource-bearing fight and an independently frozen inventory.
+ const fedInput={...mixedInput,maxEnemyHp:2000,playerHit:80,enemyHit:100,settlement:{fatigue:10,healing:5,foodThreshold:.5,food:[{id:'FIRST',quantity:1,heal:200},{id:'SECOND',quantity:30,heal:150}],guard:{id:'TANK_GUARD',firstAtMs:5000,rate:.025}}};
+ const fedStart=createGuardEncounterV2(fedInput,900);
+ const fedWhole=advanceGuardEncounterV2(fedInput,fedStart,120000);
+ assert.equal(fedWhole.state.outcome,'completed');
+ assert.ok(fedWhole.events.some(e=>e.kind==='food'&&e.id==='FIRST'));
+ assert.equal(fedWhole.events.filter(e=>e.kind==='companion_guard').length,1);
+ assert.equal(fedWhole.events.filter(e=>e.kind==='fatigue').length,1);
+ assert.equal(fedWhole.events.filter(e=>e.kind==='complete').length,1);
+ const fedSplit=advanceGuardEncounterV2(fedInput,fedStart,14000);
+ const fedResume=advanceGuardEncounterV2(fedInput,JSON.parse(JSON.stringify(fedSplit.state)),120000);
+ assert.deepEqual(fedResume.state,fedWhole.state);
+ assert.deepEqual([...fedSplit.events,...fedResume.events],fedWhole.events);
+ const afterComplete=advanceGuardEncounterV2(fedInput,JSON.parse(JSON.stringify(fedWhole.state)),120000);
+ assert.deepEqual(afterComplete.events,[],'completed encounter cannot award again');
+ const lethalFatigue={...fedInput,maxEnemyHp:1,settlement:{...fedInput.settlement,fatigue:5000}};
+ const lethalResult=advanceGuardEncounterV2(lethalFatigue,createGuardEncounterV2(lethalFatigue),120000);
+ assert.equal(lethalResult.state.outcome,'too_injured');
+ assert.ok(!lethalResult.events.some(e=>e.kind==='complete'||e.kind==='food'),'lethal fatigue cannot award or revive');
+ console.log('PASS Ironwarden review adapter: real game stats, bounded food, companion guard, fatigue and exactly-once encounter completion');
+ const candyClock={startsAtMs:8000,endsAtMs:19000,speedFactor:1.1};
+ const wallClock=guardReviewClockV2(1000,candyClock);
+ assert.equal(wallClock.workAt(8000),7000);
+ assert.equal(wallClock.workAt(19000),19100);
+ assert.equal(wallClock.wallAt(19100),19000);
+ const wallWhole=advanceGuardWallClockV2(fedInput,fedStart,1000,121000,candyClock);
+ const wallFirst=advanceGuardWallClockV2(fedInput,fedStart,1000,15555,candyClock);
+ const wallResumed=advanceGuardWallClockV2(fedInput,JSON.parse(JSON.stringify(wallFirst.state)),1000,121000,candyClock);
+ assert.deepEqual(wallResumed.state,wallWhole.state);
+ assert.deepEqual([...wallFirst.events,...wallResumed.events],wallWhole.events);
+ assert.equal(wallResumed.wallMs,wallWhole.wallMs);
+ assert.ok(wallWhole.wallMs<1000+fedWhole.state.clockMs,'candy reduces wall duration without changing action work');
+ const sessionWhole=previewGuardHuntSessionReviewV2(reviewState,121000);
+ assert.ok(sessionWhole.reward.kills>0);
+ assert.equal(sessionWhole.reward.kills,sessionWhole.receipt.completed.length);
+ assert.ok(sessionWhole.reward.xp>0&&sessionWhole.reward.gold>0);
+ const sessionFirst=previewGuardHuntSessionReviewV2(reviewState,15555);
+ const sessionResume=previewGuardHuntSessionReviewV2(reviewState,121000,JSON.parse(JSON.stringify(sessionFirst.receipt)));
+ assert.deepEqual(sessionResume.receipt,sessionWhole.receipt);
+ assert.deepEqual(sessionResume.reward,sessionWhole.reward,'cumulative reward preview is identical across partial review claims');
+ assert.deepEqual([...sessionFirst.events,...sessionResume.events],sessionWhole.events);
+ assert.equal(JSON.stringify(reviewState),originalReview,'review reward never changes live inventory or progression');
+ console.log('PASS Ironwarden multi-encounter review: candy wall clock, shared reward calculator and exact cumulative preview');
+ // Review the balance of the new pressure reference using existing regional
+ // equipment fixtures. Do not equate passing accounting invariants with
+ // approved tuning: report observed kill, XP, food and remaining-HP deltas.
+ const balanceRows:Array<{region:string;preparation:string;spec:string;legacyKills:number;reviewKills:number;legacyXp:number;reviewXp:number;legacyFood:number;reviewFood:number;legacyHp:number;reviewHp:number;stopped:string}>=[];
+ for(const def of REGIONAL_COMBAT_FIXTURES)for(const prep of ['underprepared','prepared','optimized'] as const)for(const spec of ['sentinel','warlord']){
+  const base=regionalCombatFixture(def,prep,'IRONWARDEN'),owner='guard-balance-owner';
+  base.account.longTermAccountScopeId=owner;
+  const profile=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:'+spec,capstoneId:'v2:capstone:ironwarden:'+(spec==='sentinel'?'oathkeeper':'runic_retribution'),activeSkills:[
+   {skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},
+   {skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:reflective_oath'},
+   {skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}
+  ]});
+  const baseActivity={kind:'combat' as const,targetId:def.monsterId,startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0};
+  const source:GameState={...base,inventory:{...base.inventory,stacks:[...base.inventory.stacks.filter(x=>x.itemId!==def.foodId),{itemId:def.foodId,quantity:100}]},activity:baseActivity};
+  const candidate:GameState={...source,activity:{...baseActivity,soloHuntTreeV2:{accountId:owner,characterId:base.character!.id,buildRevision:1,effects:{},compactSkills:profile}}};
+  const legacy=previewActivityReward(source,301000),review=previewGuardHuntSessionReviewV2(candidate,301000),r=review.reward;
+  assert.ok([r.kills,r.xp,r.gold,r.endHp??0,r.foodConsumed??0].every(x=>Number.isFinite(x)&&x>=0));
+  assert.equal(r.kills,review.receipt.completed.length);
+  assert.ok((r.foodConsumed??0)<=100);
+  assert.ok(r.kills>0||r.xp===0&&r.gold===0&&r.items.length===0);
+  balanceRows.push({region:def.regionName,preparation:prep,spec,legacyKills:legacy.kills,reviewKills:r.kills,legacyXp:legacy.xp,reviewXp:r.xp,legacyFood:legacy.foodConsumed??0,reviewFood:r.foodConsumed??0,legacyHp:Math.round(legacy.endHp??0),reviewHp:Math.round(r.endHp??0),stopped:r.stoppedReason??''});
+ }
+ assert.equal(balanceRows.length,48);
+ console.log('PASS Ironwarden 48 regional balance review comparisons (not tuning approval)',JSON.stringify(balanceRows));
+ // These longer fixtures start at 30% HP, where food and Oathwall matter,
+ // instead of relying on the five-minute full-HP comparison alone.
+ const sustainRows:Array<{region:string;foodStock:number;kills:number;foodUsed:number;endHp:number;stopped:string}>=[];
+ for(const def of REGIONAL_COMBAT_FIXTURES.filter(d=>['Greenfields','Old Mines','Mirage Basin','Wyrmspine'].includes(d.regionName)))for(const stock of [0,5,100]){
+  const base=regionalCombatFixture(def,'underprepared','IRONWARDEN'),owner='guard-sustain-owner';
+  base.account.longTermAccountScopeId=owner;
+  const activity={kind:'combat' as const,targetId:def.monsterId,startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0,soloHuntTreeV2:{accountId:owner,characterId:base.character!.id,buildRevision:1,effects:{},compactSkills:mixedProfile}};
+  const source:GameState={...base,settings:{...base.settings,autoEatThresholdPct:50},character:{...base.character!,currentHp:Math.max(2,Math.floor(effectiveStats(base,{},mixedProfile).hp*.3)),foodQueueIds:[]},inventory:{...base.inventory,stacks:[...base.inventory.stacks.filter(x=>x.itemId!==def.foodId),...(stock?[{itemId:def.foodId,quantity:stock}]:[])]},activity};
+  const full=previewGuardHuntSessionReviewV2(source,3601000);
+  const first=previewGuardHuntSessionReviewV2(source,621001);
+  const resumed=previewGuardHuntSessionReviewV2(source,3601000,JSON.parse(JSON.stringify(first.receipt)));
+  assert.deepEqual(resumed.receipt,full.receipt);
+  assert.deepEqual(resumed.reward,full.reward);
+  assert.ok((full.reward.foodConsumed??0)<=stock);
+  assert.equal(full.reward.kills,full.receipt.completed.length);
+  const oathId=mixedProfile.support!.find(s=>s.name==='Oathwall')!.id;
+  const oathCasts=full.events.filter(e=>e.kind==='cast'&&e.id===oathId);
+  const oathCooldown=mixedProfile.support!.find(s=>s.id===oathId)!.cooldownMs;
+  for(let i=1;i<oathCasts.length;i++)assert.ok(oathCasts[i].atMs-oathCasts[i-1].atMs>=oathCooldown-1e-6,'Oathwall cooldown persists across consecutive encounters');
+  sustainRows.push({region:def.regionName,foodStock:stock,kills:full.reward.kills,foodUsed:full.reward.foodConsumed??0,endHp:Math.round(full.reward.endHp??0),stopped:full.reward.stoppedReason??''});
+ }
+ assert.equal(sustainRows.length,12);
+ assert.ok(sustainRows.some(row=>row.foodUsed>0),'sustain review must actually exercise food');
+ assert.ok(sustainRows.filter(row=>row.foodStock===0).every(row=>row.foodUsed===0));
+ console.log('PASS Ironwarden 12 one-hour injured sustain reviews and cross-encounter cooldown continuity',JSON.stringify(sustainRows));
+ // Apply the shared production reward pipeline to a detached fixture, never
+ // a live account. The result must stop the review activity; no second
+ // settlement of that completed window or legacy resume is possible.
+ const committedReview=settleGuardHuntReviewV2(reviewState,121000);
+ assert.equal(committedReview.state.activity,null);
+ assert.equal(committedReview.state.character!.xp-reviewState.character!.xp,committedReview.reward.xp);
+ assert.equal(committedReview.reward.kills,sessionWhole.reward.kills);
+ assert.equal(committedReview.reward.xp,sessionWhole.reward.xp);
+ assert.equal(committedReview.reward.gold,sessionWhole.reward.gold);
+ assert.equal(committedReview.state.character!.gold-reviewState.character!.gold,committedReview.reward.gold);
+ assert.equal((committedReview.state.account.monsterMasteryPoints?.MOSS_RAT??0)-(reviewState.account.monsterMasteryPoints?.MOSS_RAT??0),committedReview.reward.kills);
+ assert.throws(()=>settleGuardHuntReviewV2(committedReview.state,121000),/guard_review_session_scope/);
+ assert.equal(JSON.stringify(reviewState),originalReview,'detached settlement leaves the source untouched');
+ console.log('PASS Ironwarden shared reward application on detached fixture: inventory, XP, gold, mastery and terminal review scope');
+ // An actual committed delta starts from the new GameState, not the original
+ // fixture and its historical kill list. The bounded cursor travels alongside
+ // that state. It is not a public gameplay input.
+ const checkpointFirst=settleGuardHuntCheckpointReviewV2(reviewState,7555);
+ assert.ok(checkpointFirst.checkpoint&&checkpointFirst.state.activity);
+ assert.equal(checkpointFirst.state.activity.lastClaimAtMs,7555);
+ const checkpointSaved=JSON.parse(JSON.stringify(checkpointFirst.checkpoint));
+ assert.ok(!('completed' in checkpointSaved)&&!('foodSpent' in checkpointSaved));
+ assert.ok(JSON.stringify(checkpointSaved).length<16384);
+ const checkpointSecond=settleGuardHuntCheckpointReviewV2(JSON.parse(JSON.stringify(checkpointFirst.state)),21555,checkpointSaved);
+ assert.ok(checkpointSecond.checkpoint&&checkpointSecond.state.activity);
+ assert.equal(checkpointSecond.state.activity.sessionKills,(checkpointFirst.state.activity.sessionKills??0)+checkpointSecond.reward.kills);
+ assert.equal(checkpointSecond.state.character!.xp,checkpointFirst.state.character!.xp+checkpointSecond.reward.xp);
+ assert.equal(checkpointSecond.state.character!.gold,checkpointFirst.state.character!.gold+checkpointSecond.reward.gold);
+ assert.throws(()=>settleGuardHuntCheckpointReviewV2(checkpointSecond.state,31555,checkpointSaved),/guard_checkpoint_receipt/);
+ assert.throws(()=>settleGuardHuntCheckpointReviewV2(checkpointSecond.state,31555),/guard_checkpoint_required/);
+ assert.throws(()=>settleGuardHuntCheckpointReviewV2(checkpointFirst.state,21555,{...checkpointSaved,scope:'wrong-account'}),/guard_checkpoint_receipt/);
+ const checkpointThird=settleGuardHuntCheckpointReviewV2(JSON.parse(JSON.stringify(checkpointSecond.state)),121000,JSON.parse(JSON.stringify(checkpointSecond.checkpoint)));
+ const rewardCount=checkpointFirst.reward.kills+checkpointSecond.reward.kills+checkpointThird.reward.kills;
+ assert.equal(checkpointThird.state.activity?.sessionKills,rewardCount);
+ assert.equal((checkpointThird.state.account.monsterMasteryPoints?.MOSS_RAT??0)-(reviewState.account.monsterMasteryPoints?.MOSS_RAT??0),rewardCount);
+ assert.equal(checkpointThird.state.character!.xp-reviewState.character!.xp,checkpointFirst.reward.xp+checkpointSecond.reward.xp+checkpointThird.reward.xp);
+ assert.equal(JSON.stringify(reviewState),originalReview);
+ console.log('PASS Ironwarden bounded checkpoint: three committed deltas, no cumulative rewards, stale and cross-scope cursor rejection');
+ const foregroundState:GameState={...reviewState,activity:{...reviewState.activity!,guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1'}}};
+ const foregroundOriginal=JSON.stringify(foregroundState);
+ const foregroundEarly=activeCombatHitProjection(foregroundState,1000)!;
+ assert.equal(foregroundEarly.searching,true);
+ assert.equal(foregroundEarly.lastHit,undefined);
+ let foreground=foregroundEarly;
+ for(const at of [2000,7555,9555,15555,21555,61555,121000])foreground=activeCombatHitProjection(foregroundState,at,foreground.cursor)!;
+ const foregroundWhole=activeCombatHitProjection(foregroundState,121000)!;
+ assert.equal(foreground.playerHp,foregroundWhole.playerHp);
+ assert.equal(foreground.enemyHp,foregroundWhole.enemyHp);
+ assert.equal(foreground.searching,foregroundWhole.searching);
+ assert.equal(foreground.playerHp,sessionWhole.receipt.hp);
+ assert.equal(foreground.enemyHp,sessionWhole.receipt.enemyHp);
+ assert.deepEqual(foreground.cursor.guardReviewReceipt,foregroundWhole.cursor.guardReviewReceipt);
+ assert.equal(JSON.stringify(foregroundState),foregroundOriginal,'foreground replay never mutates inventory, XP or gold');
+ const resumedForeground:GameState={...checkpointFirst.state,activity:{...checkpointFirst.state.activity!,guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1',checkpoint:checkpointFirst.checkpoint}}};
+ const afterReload=activeCombatHitProjection(resumedForeground,21555,foreground.cursor)!;
+ assert.equal(afterReload.playerHp,checkpointSecond.state.character!.currentHp);
+ assert.equal(afterReload.enemyHp,checkpointSecond.state.activity!.combatEnemyHp);
+ assert.equal(afterReload.cursor.source,resumedForeground);
+ console.log('PASS Ironwarden foreground review projection: actual events, incremental replay and checkpoint reload without reward mutation');
+ // The actual claim wrapper owns meal expiry, including fractional seconds.
+ // A meal affects combat XP only, not attack timing. Compare one claim across
+ // the boundary with an explicit split at that same boundary.
+ const mealState:GameState={...foregroundState,character:{...foregroundState.character!,activeMealBuff:{itemId:'SUNSCAR_SPICED_PLATTER',remainingSeconds:21.5555}}};
+ const mealBefore=JSON.stringify(mealState),mealCut=22555.5;
+ const mealWhole=claimActivity(mealState,121000);
+ const mealPart=claimActivity(mealState,mealCut);
+ assert.equal(mealPart.state.character!.activeMealBuff,undefined);
+ assert.equal(mealPart.state.activity?.lastClaimAtMs,mealCut);
+ assert.equal(mealPart.state.activity?.guardCheckpointReviewV2?.checkpoint?.wallMs,mealCut);
+ const mealRest=claimActivity(JSON.parse(JSON.stringify(mealPart.state)),121000);
+ assert.equal(mealWhole.state.character!.xp,mealRest.state.character!.xp);
+ assert.equal(mealWhole.state.character!.gold,mealRest.state.character!.gold);
+ assert.deepEqual(mealWhole.state.activity,mealRest.state.activity);
+ assert.equal(mealWhole.reward.kills,mealPart.reward.kills+mealRest.reward.kills);
+ assert.equal(mealWhole.state.character!.activeMealBuff,undefined);
+ assert.equal(previewActivityReward(mealState,121000).xp,mealWhole.reward.xp);
+ assert.equal(JSON.stringify(mealState),mealBefore);
+ // Use a real authored 50-kill goal across multiple committed claims.
+ // The final claim must stop at exactly 50 kills.
+ const goalState:GameState={...foregroundState,activity:{...foregroundState.activity!,huntGoal:{kind:'session_kills',value:50,label:'50 kills'}}};
+ const goalFirst=claimActivity(goalState,121000);
+ assert.ok(goalFirst.state.activity&&goalFirst.state.activity.sessionKills!<50);
+ const goalResult=claimActivity(goalFirst.state,3601000);
+ assert.equal(goalResult.state.activity,null);
+ assert.equal(goalFirst.reward.kills+goalResult.reward.kills,50);
+ assert.equal(goalResult.reward.goalReached,true);
+ assert.match(goalResult.reward.stoppedReason??'',/Hunt goal reached/);
+ assert.equal((goalResult.state.account.monsterMasteryPoints?.MOSS_RAT??0)-(goalState.account.monsterMasteryPoints?.MOSS_RAT??0),50);
+ console.log('PASS Ironwarden hunt goal and fractional meal expiry through shared claim wrapper');
+ const idleId='guard-review-stop';
+ const idleRule={id:idleId,characterId:foregroundState.character!.id,name:'Guard review stop',conditions:[{id:'three-kills',kind:'session_kills' as const,value:3,enabled:true}],stopIfOutOfFood:false,stopIfRewardsWouldOverflow:false,finishCurrentCycle:true};
+ const idleSource:GameState={...foregroundState,character:{...foregroundState.character!,activeIdleRuleIdV40:idleId,idleRulesV40:[idleRule]}};
+ const idleStop=claimActivity(idleSource,121000);
+ assert.equal(idleStop.reward.kills,3);
+ assert.equal(idleStop.reward.goalReached,true);
+ assert.equal(idleStop.state.activity,null);
+ assert.match(idleStop.reward.stoppedReason??'',/Configured stop target/);
+ const foodRule={...idleRule,conditions:[],stopIfOutOfFood:true};
+ const noFood:GameState={...idleSource,inventory:{...idleSource.inventory,stacks:[]},character:{...idleSource.character!,idleRulesV40:[foodRule]}};
+ const safetyStop=claimActivity(noFood,121000);
+ assert.equal(safetyStop.reward.kills,0);
+ assert.equal(safetyStop.state.activity,null);
+ assert.match(safetyStop.reward.stoppedReason??'',/Food reserve/);
+ const queueSource:GameState={...foregroundState,character:{...foregroundState.character!,activityQueue:[{kind:'gathering',targetId:'MEADOW_PERCH_POOL',goal:{kind:'duration_seconds',value:60}}]},activity:{...foregroundState.activity!,queueManaged:true,queueGoal:{kind:'session_kills',value:3}}};
+ const queueHandoff=claimActivity(queueSource,301000);
+ assert.ok(queueHandoff.reward.activityResults?.length);
+ assert.equal(queueHandoff.reward.activityResults![0].activity.kind,'combat');
+ assert.equal(queueHandoff.reward.activityResults![0].reward.kills,3);
+ assert.equal(queueHandoff.reward.activityResults![1]?.activity.kind,'fishing');
+ assert.equal(queueHandoff.state.activity?.kind,'fishing');
+ assert.equal(queueHandoff.state.activity?.guardCheckpointReviewV2,undefined);
+ assert.equal(queueHandoff.state.character?.activityQueue?.length,0);
+ assert.equal((queueHandoff.state.account.monsterMasteryPoints?.MOSS_RAT??0)-(queueSource.account.monsterMasteryPoints?.MOSS_RAT??0),3);
+ const emptyQueue={...queueSource,character:{...queueSource.character!,activityQueue:[]}};
+ const endedQueue=claimActivity(emptyQueue,121000);
+ assert.equal(endedQueue.reward.kills,3);
+ assert.equal(endedQueue.state.activity,null,'no stale guard checkpoint survives an empty queue goal');
+ console.log('PASS Ironwarden custom idle-rule and safety boundaries, queued gathering handoff and empty-queue termination');
+ const guardedRate=activeCombatRuntimeProjection(foregroundState)!;
+ const guardedSustain=combatSustainProjection(foregroundState,'MOSS_RAT',1,{nowMs:1000})!;
+ assert.ok(Number.isFinite(guardedRate.killsPerHour)&&guardedRate.killsPerHour>0);
+ assert.equal(guardedRate.killCycleSeconds,guardedSustain.killCycleSeconds);
+ const idleView=activeCombatHitProjection(idleSource,121000)!;
+ assert.match(idleView.stoppedReason??'',/Configured stop target/);
+ assert.equal(idleView.cursor.guardReviewReceipt!.completed.length,3);
+ const idleViewLater=activeCombatHitProjection(idleSource,241000,idleView.cursor)!;
+ assert.deepEqual(idleViewLater.cursor.guardReviewReceipt,idleView.cursor.guardReviewReceipt);
+ assert.equal(idleViewLater.lastHit,undefined);
+ assert.equal(idleViewLater.playerHp,idleView.playerHp);
+ assert.equal(activeCombatHitProjection(noFood,121000)!.cursor.guardReviewReceipt!.completed.length,0);
+ assert.equal(JSON.stringify(foregroundState),foregroundOriginal);
+ console.log('PASS Ironwarden foreground goal freeze and unified bounded rate/sustain projection');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
+/** Exercise the real authenticated command handler and its existing
+ * revision-fenced commit RPC with a fully detached fake database. The review
+ * account is an injected service fixture, never a deployed Edge option. */
+async function guardCheckpointHttpReview(){
+ const accountId='guard-http-review-owner',characterId='11111111-1111-4111-8111-111111111111';
+ let state=createCharacter(newGame(0),'IRONWARDEN','Guard HTTP Review');
+ state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:{...awardClassSkillXp(state.character!,5913540).character,id:characterId,level:40,xp:characterTotalXpAtLevel(40),activityQueue:[]},activity:null};
+ state.character!.currentHp=effectiveStats(state).hp;
+ const skills={specializationId:'v2:spec:ironwarden:sentinel',capstoneId:null,talentRanks:{},signaturePassiveIds:[],activeSkills:[
+  {skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},
+  {skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:reflective_oath'},
+  {skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}
+ ]};
+ let version=7,clock=1000,commits=0,treeReads=0,lostResponse=false;
+ const receipts=new Map<string,{requestHash:string;response:unknown}>();
+ const services:GameplayServices={
+  authenticate:async token=>token==='guard-token'?accountId:null,
+  randomId:()=>characterId,randomRoll:()=>.25,soloStatTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_online_command_outcome_server_v1'||name==='guild_quest_record_contributions_v1'||name==='record_player_activity_server_v1')return null as T;
+   assert.equal(args.p_account_id,accountId);
+   if(name==='load_online_game_server_v1')return {state:JSON.parse(JSON.stringify(state)),version,serverNow:clock,characterId,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
+   if(name==='read_gameplay_tree_server_v2'){
+    treeReads++;assert.equal(args.p_expected_version,version);assert.equal(args.p_character_id,characterId);
+    return {accountId,characterId,gameRevision:version,buildRevision:1,classId:'IRONWARDEN',characterLevel:state.character!.level,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:[],skills} as T;
+   }
+   if(name==='commit_online_game_guild_pve_v1'){
+    assert.equal(args.p_expected_version,version);
+    const response=JSON.parse(JSON.stringify(args.p_response)) as {state:GameState;version:number;reward?:{kills:number}};
+    // The full save and checkpoint are one commit argument. No other write
+    // can advance resources, HP, inventory or the encounter independently.
+    state=response.state;version=response.version;commits++;
+    receipts.set(String(args.p_request_id),{requestHash:String(args.p_request_hash),response});
+    if(lostResponse){lostResponse=false;throw Error('fixture_lost_response_after_commit');}
+    return response as T;
+   }
+   throw Error('unexpected_rpc:'+name);
+  },
+ };
+ const handler=gameplayHandler(services),url='https://example.invalid/gameplay',headers={Authorization:'Bearer guard-token'};
+ const post=(command:unknown,requestId:string,expectedVersion=version)=>handler(new Request(url,{method:'POST',headers,body:JSON.stringify({command,requestId,expectedVersion})}));
+ const start={type:'start',args:{kind:'combat',id:'MOSS_RAT'}};
+ assert.equal((await post(start,'guard-gate-off-01')).status,400);
+ assert.equal(commits,0,'mixed profile cannot start on the default handler');
+ services.guardCheckpointReviewAccountId='different-account';
+ assert.equal((await post(start,'guard-gate-wrong-01')).status,400);
+ assert.equal(commits,0);
+ services.guardCheckpointReviewAccountId=accountId;
+ assert.equal((await post({...start,args:{...start.args,guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1'}}},'guard-injection-01')).status,400);
+ assert.equal(commits,0);
+ const started=await post(start,'guard-start-01');assert.equal(started.status,200,await started.clone().text());
+ assert.equal(state.activity?.guardCheckpointReviewV2?.engine,'guard-checkpoint-review-v1');
+ assert.equal(state.activity?.guardCheckpointReviewV2?.checkpoint,undefined);
+ clock=7555;
+ const first=await post({type:'claim'},'guard-claim-01');assert.equal(first.status,200,await first.clone().text());
+ const firstPayload=await first.json() as {state:GameState};
+ const cursor=firstPayload.state.activity?.guardCheckpointReviewV2?.checkpoint;
+ assert.ok(cursor&&cursor.wallMs===clock);
+ assert.deepEqual(cursor,(state as GameState).activity?.guardCheckpointReviewV2?.checkpoint);
+ assert.equal(commits,2);
+ const loaded=await handler(new Request(url,{headers}));assert.equal(loaded.status,200);
+ assert.deepEqual((await loaded.json()).state.activity.guardCheckpointReviewV2.checkpoint,cursor);
+ // Pause new starts, leave existing frozen combat claimable, and exercise a
+ // lost response *after* the one atomic save + receipt commit.
+ services.guardCheckpointReviewAccountId=undefined;
+ services.compactSkillTreeAuthorityFromMs=undefined;
+ const beforeVersion=version,beforeGold=state.character!.gold,readsBeforeClaim=treeReads;
+ clock=121000;lostResponse=true;
+ const failed=await post({type:'claim'},'guard-claim-02',beforeVersion);assert.equal(failed.status,503);
+ assert.equal(commits,3);
+ const replay=await post({type:'claim'},'guard-claim-02',beforeVersion);assert.equal(replay.status,200);
+ const payload=await replay.json();
+ assert.ok(payload.reward.kills>0);
+ assert.equal(payload.state.character.gold,beforeGold+payload.reward.gold);
+ assert.deepEqual(payload.state.activity.guardCheckpointReviewV2.checkpoint,state.activity!.guardCheckpointReviewV2!.checkpoint);
+ assert.equal(commits,3,'receipt replay cannot apply the reward twice');
+ assert.equal(treeReads,readsBeforeClaim,'frozen claim does not reread current selections');
+ assert.equal((await post({type:'claim'},'guard-stale-01',beforeVersion)).status,409);
+ assert.equal(commits,3);
+ clock+=1000;
+ const stop=await post({type:'stop'},'guard-stop-01');assert.equal(stop.status,200,await stop.clone().text());
+ assert.equal(state.activity,null);
+ assert.equal(commits,4);
+ console.log('PASS mixed Ironwarden authenticated transaction fixture: default off, account scope, atomic checkpoint, reload, paused claim, lost-response receipt replay, stale revision and stop');
+}
+
 async function levelledSkillReadback(){
  const accountId='levelled-owner';
  const base=createCharacter(newGame(0),'WAYFINDER','Levelled Skills');
@@ -467,6 +960,7 @@ async function main(){
  await latencyReadOverlap();
  await confirmedTreeReadback();
  await confirmedSoloHuntSettlement();
+ await guardCheckpointHttpReview();
  await fullSetHttpRouting();
  await grantAuthoritySurvivesFullSetPause();
  let state:GameState|null=null,version=0,commits=0,clock=1700000000000,transportFailure=false,suppressLiveEvent=false,generatedIds=0,blockedDeleteCharacterId:string|null=null,deletedCommitCharacterId:string|null=null;

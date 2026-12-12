@@ -7,7 +7,7 @@ import {wave2Ready} from '../core/profile-cosmetic-wave2';
 /** Keep the pinned legacy V3 art registry intact. New art uses the same native
  * rendering layers, without borrowing reward art or creating a preview UI. */
 export type Wave2CosmeticArt=Omit<CosmeticArt,'motionProfile'|'matte'>&{
- motionProfile:'tideborne'|'clockwork'|'stormforged'|'crimson-oath';matte?:ImageSourcePropType;
+ motionProfile:'tideborne'|'crimson-oath';matte?:ImageSourcePropType;
 };
 export type CosmeticRenderArt=CosmeticArt|Wave2CosmeticArt;
 /** Scene-only art can be reviewed independently of a finished frame glow bundle. */

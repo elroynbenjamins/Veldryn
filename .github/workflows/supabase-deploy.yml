@@ -26,16 +26,24 @@ on:
         description: Deploy the production choice-loadouts save endpoint
         type: boolean
         default: false
+      rollback_skills_only:
+        description: Disable saved skill execution only (preserve Stat Tree authority and player builds; no deployment)
+        type: boolean
+        default: false
       enable_stat_tree:
         description: Enable server-authoritative saved Stat Tree effects for solo and regional combat
         type: boolean
         default: false
       enable_regional_skills:
-        description: Enable the complete server-authoritative Skills 2.0 regional combat path
+        description: Reserved for future full-engine release (current isolated bundles reject activation)
         type: boolean
         default: false
       enable_compact_skills:
         description: Enable the server-compiled Skills 2.0 solo/hunt compact combat path
+        type: boolean
+        default: false
+      confirm_compact_hosted_qa:
+        description: Confirm authenticated staging QA and combat-effect parity for this exact production candidate
         type: boolean
         default: false
       source_ref:
@@ -49,7 +57,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  rollback-skills:
+    if: ${{ github.event.inputs.rollback_skills_only == 'true' }}
+    runs-on: ubuntu-latest
+    environment: supabase-${{ github.event.inputs.environment }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ github.event.inputs.environment == 'production' && 'nyjwigipamnvpdvpauuv' || 'iqfmmpvwanvvmxcftfxw' }}
+    steps:
+      - name: Reject contradictory activation inputs
+        if: ${{ github.event.inputs.enable_compact_skills == 'true' || github.event.inputs.enable_regional_skills == 'true' || github.event.inputs.enable_stat_tree == 'true' || github.event.inputs.confirm_compact_hosted_qa == 'true' || github.event.inputs.deploy_coop == 'true' || github.event.inputs.deploy_choice == 'true' || github.event.inputs.functions_only != 'true' }}
+        run: exit 1
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Disable incompatible skill execution without changing stat authority
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          supabase secrets set COMPACT_SKILL_TREE_AUTHORITY=false REGIONAL_SKILL_TREE_AUTHORITY=false --project-ref "$PROJECT_REF" --yes
+
   deploy:
+    if: ${{ github.event.inputs.rollback_skills_only != 'true' }}
     runs-on: ubuntu-latest
     # Production maps to a protected environment so it can require approval.
     environment: supabase-${{ github.event.inputs.environment }}
@@ -61,6 +90,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.source_ref }}
+          fetch-depth: 0
 
       - name: Validate selected deployment credentials
         run: |
@@ -94,8 +124,36 @@ jobs:
           # Pin so a new CLI major cannot silently change deployment semantics.
           version: 3.3.0
 
-      - name: Verify committed gameplay Edge bundle matches the shared engine
-        run: node tools/verify-gameplay-edge.mjs --gameplay-only
+      - name: Verify committed gameplay Edge bundle and skill capability
+        id: gameplay-capability
+        env:
+          ENABLE_COMPACT: ${{ github.event.inputs.enable_compact_skills }}
+          ENABLE_REGIONAL: ${{ github.event.inputs.enable_regional_skills }}
+          TARGET_ENV: ${{ github.event.inputs.environment }}
+          HOSTED_QA: ${{ github.event.inputs.confirm_compact_hosted_qa }}
+        run: |
+          set -euo pipefail
+          bundle=backend/supabase/functions/gameplay/index.ts
+          if [ "$ENABLE_REGIONAL" = true ]; then
+            echo "::error::Full regional Skills 2.0 is not supported by the isolated gameplay Edge bundle."
+            exit 1
+          fi
+          if [ "$TARGET_ENV" = production ] && [ "$ENABLE_COMPACT" = true ] && [ "$HOSTED_QA" != true ]; then
+            echo "::error::Authenticated staging start/claim/replay and combat-effect parity must be verified for this candidate before production activation."
+            exit 1
+          fi
+          if grep -Fq 'live-edge-v2-disabled:legacy-blocked-skill-catalog' "$bundle"; then
+            if [ "$ENABLE_COMPACT" = true ]; then
+              echo "::error::Cannot enable compact Skills 2.0: the committed bundle has the disabled compiler."
+              exit 1
+            fi
+            node tools/verify-gameplay-edge.mjs --gameplay-only
+            echo "compact=false" >> "$GITHUB_OUTPUT"
+          else
+            node tools/verify-gameplay-edge.mjs --gameplay-only --compact-skills
+            node tools/audit-v2-edge-candidate.mjs --compact-skills-candidate
+            echo "compact=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build deployable choice-loadouts Edge bundle
         if: ${{ github.event.inputs.deploy_choice == 'true' }}
@@ -110,6 +168,16 @@ jobs:
         if: ${{ github.event.inputs.functions_only != 'true' }}
         run: supabase db push --remote --yes
         working-directory: backend/supabase
+
+      # False enable inputs mean "do not activate", not "clear an old secret".
+      # Reconcile incompatible persisted flags BEFORE deploying an isolated bundle.
+      # Compact execution requires an explicit reviewed activation on each deployment;
+      # default-off prevents an old secret activating unreviewed new bytes.
+      # Do not change the Stat Tree flags or activation timestamps.
+      - name: Clear unsupported gameplay skill authority
+        run: |
+          set -euo pipefail
+          supabase secrets set COMPACT_SKILL_TREE_AUTHORITY=false REGIONAL_SKILL_TREE_AUTHORITY=false --project-ref "$PROJECT_REF" --yes
 
       - name: Deploy gameplay function
         run: supabase functions deploy gameplay --project-ref "$PROJECT_REF" --yes
@@ -138,20 +206,8 @@ jobs:
             --project-ref "$PROJECT_REF" --yes
         working-directory: backend/supabase
 
-      - name: Enable complete regional Skills 2.0 authority
-        if: ${{ github.event.inputs.enable_regional_skills == 'true' && github.event.inputs.environment == 'production' }}
-        run: |
-          set -euo pipefail
-          active_from_ms="$(date +%s%3N)"
-          supabase secrets set \
-            REGIONAL_SKILL_TREE_AUTHORITY=true \
-            REGIONAL_STAT_TREE_AUTHORITY=true \
-            REGIONAL_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
-            --project-ref "$PROJECT_REF" --yes
-        working-directory: backend/supabase
-
       - name: Enable compact solo/hunt Skills 2.0 authority
-        if: ${{ github.event.inputs.enable_compact_skills == 'true' && github.event.inputs.environment == 'production' }}
+        if: ${{ github.event.inputs.enable_compact_skills == 'true' && steps.gameplay-capability.outputs.compact == 'true' }}
         run: |
           set -euo pipefail
           active_from_ms="$(date +%s%3N)"

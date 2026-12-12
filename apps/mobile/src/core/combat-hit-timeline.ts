@@ -14,6 +14,12 @@ export interface HuntHit {
   critical:boolean;
   missed?:boolean;
   index:number;
+  /** Unclamped timed ward sum, for HP-dependent Ironwarden defenses. */
+  ironWardSum?:number;
+  /** Authored self-restoration resolved at this cast, independent of accuracy. */
+  selfHeal?:{id:string;name:string;coeff:number};
+  /** Authored self-shield cast, settled in the actual HP timeline. */
+  selfShield?:{id:string;name:string;coeff:number};
   /** Budgeted skill that landed on this real player hit. */
   activeAbility?:HuntActiveAbility;
   /** Deterministically resolved outgoing resource transitions. */
@@ -89,10 +95,13 @@ export function regionalHuntHits(plan:RegionalHuntPlan,input:{monsterDamage:numb
   const hits:HuntHit[]=plan.strikes.map((strike,index)=>({
     fraction:Math.min(1,strike.atSeconds/plan.cycleSeconds),
     actor:strike.actor,
-    damage:strike.actor==='enemy'?Math.max(0,input.monsterDamage)/attacks*(strike.incomingScale??1):strike.damage,
+    damage:strike.actor==='enemy'?(strike.missed?0:Math.max(0,input.monsterDamage)/attacks*(strike.incomingScale??1)):strike.damage,
     healing:0,
     critical:strike.critical,
     ...(strike.missed?{missed:true}:{}),
+    ...(strike.ironWardSum!==undefined?{ironWardSum:strike.ironWardSum}:{}),
+    ...(strike.selfShield?{selfShield:{...strike.selfShield}}:{}),
+    ...(strike.selfHeal?{selfHeal:{...strike.selfHeal}}:{}),
     ...(strike.activeAbility?{activeAbility:{...strike.activeAbility}}:{}),
     ...(strike.resourceAfter!==undefined?{resourceBefore:strike.resourceBefore,resourceAfter:strike.resourceAfter,resourceSpent:strike.resourceSpent}:{}),
     index,

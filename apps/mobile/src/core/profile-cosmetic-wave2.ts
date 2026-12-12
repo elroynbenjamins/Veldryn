@@ -3,8 +3,6 @@
  * exact binary art, native rendering, server and public projection validation. */
 export const WAVE2_SETS=[
  {id:'tideborne',name:'Tideborne',borderId:'cosmetic:tideborne:pearlframe',borderName:'Tideborne Pearlframe',effectId:'effect_tideborne_tidal_reverie',effectName:'Tidal Reverie',iconIds:['cosmetic:tideborne:portrait-siren','cosmetic:tideborne:portrait-corsair'],iconNames:['Tideborne Siren','Tideborne Corsair']},
- {id:'clockwork',name:'Clockwork Covenant',borderId:'cosmetic:clockwork:mechanism',borderName:'Clockwork Mechanism',effectId:'effect_clockwork_aetherwork_pulse',effectName:'Aetherwork Pulse',iconIds:['cosmetic:clockwork:portrait-artificer','cosmetic:clockwork:portrait-engineer'],iconNames:['Covenant Artificer','Covenant Engineer']},
- {id:'stormforged',name:'Stormforged',borderId:'cosmetic:stormforged:thunderframe',borderName:'Stormforged Thunderframe',effectId:'effect_stormforged_static_surge',effectName:'Static Surge',iconIds:['cosmetic:stormforged:portrait-tempest','cosmetic:stormforged:portrait-sentinel'],iconNames:['Stormforged Tempest','Stormforged Sentinel']},
  {id:'crimson-oath',name:'Crimson Oath',borderId:'cosmetic:crimson-oath:oathguard',borderName:'Crimson Oathguard',effectId:'effect_crimson_oath_scarlet_reverence',effectName:'Scarlet Reverence',iconIds:['cosmetic:crimson-oath:portrait-justicar','cosmetic:crimson-oath:portrait-knight'],iconNames:['Crimson Justicar','Crimson Knight']},
 ] as const;
 export type Wave2Set=(typeof WAVE2_SETS)[number];
@@ -14,7 +12,8 @@ type Ownership={unlockedProfileBorderIds?:readonly string[];unlockedProfileEffec
 /** Release candidate: ownership-based availability in both mobile and shared
  * server engine. No store release or legacy tester entitlement required.
  * Do not deploy this candidate before native acceptance / staged rollout approval. */
-export const WAVE2_READY_SET_IDS:readonly Wave2Id[]=['tideborne','clockwork','stormforged','crimson-oath'];
+export const WAVE2_READY_SET_IDS:readonly Wave2Id[]=['tideborne','crimson-oath'];
+export const WAVE2_CATALOGUE_SET_IDS:readonly Wave2Id[]=['tideborne','crimson-oath'];
 export function wave2SetFor(kind:Wave2Kind,id:string){
  return WAVE2_SETS.find(row=>kind==='border'?row.borderId===id:kind==='effect'?row.effectId===id:row.iconIds.some(icon=>icon===id));
 }

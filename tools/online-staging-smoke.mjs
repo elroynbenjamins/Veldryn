@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
 import {preflightIndependentIosPolicy} from './ios-staging-policy-preflight.mjs';
 /**
  * Live staging smoke for the authoritative gameplay Edge Function.
@@ -102,10 +103,18 @@ if(candidateSuffix){
   }});
   console.log('PASS: authenticated iOS candidate gameplay and co-op reads with pinned app version');
 }
+const skillExpectation=process.env.ONLINE_SMOKE_COMPACT_SKILL_EXPECTATION??'ignore';
+if(!['ignore','required','paused'].includes(skillExpectation))throw Error('Invalid compact skill expectation');
+if(skillExpectation!=='ignore'&&process.env.ONLINE_SMOKE_GAMEPLAY_LOOP!=='true')throw Error('Compact skill validation requires the full gameplay loop');
 const before=await gameplay('GET');
 if(before.accountId!==session.user.id||!before.state||!Number.isSafeInteger(before.version))throw new Error('Gameplay read returned an invalid account-scoped snapshot.');
 if(before.state.activity)throw new Error('Dedicated smoke account must be idle before the settings idempotency check.');
 if(!before.state.character)throw new Error('Dedicated staging smoke account needs a character for co-op entry verification.');
+if(skillExpectation!=='ignore'){
+  const tree=before.confirmedTreeV2;
+  if(!tree||tree.accountId!==session.user.id||tree.characterId!==before.state.character.id||tree.gameRevision!==before.version||!Object.values(tree.effects??{}).some(v=>typeof v==='number'&&v!==0))throw Error('Dedicated staging character needs an active nonempty saved Stat Tree');
+  if((before.state.character.activityQueue??[]).length)throw Error('Dedicated staging character must have an empty queue');
+}
 const request={requestId:`staging-smoke-${Date.now()}-${Math.random().toString(36).slice(2,10)}`,expectedVersion:before.version,command:{type:'settings',args:{settings:before.state.settings}}};
 const committed=await gameplay('POST',request);
 const retried=await gameplay('POST',request);
@@ -148,8 +157,22 @@ if(gameplayLoop){
     return {result,body};
   };
   const character=state=>state.character??{};
-  const started=(await send({type:'start',args:{kind:'combat',id:huntId}})).result;
+  const start=await send({type:'start',args:{kind:'combat',id:huntId}});
+  const started=start.result;
   if(started.state.activity?.kind!=='combat'||started.state.activity.targetId!==huntId)throw new Error('Hunt did not start on the requested enemy.');
+  if(skillExpectation!=='ignore'){
+    const frozen=started.state.activity.soloHuntTreeV2;
+    if(!frozen)throw Error('Combat start lost the authoritative Stat Tree snapshot');
+    assert.equal(frozen.buildRevision,before.confirmedTreeV2.buildRevision);
+    assert.deepEqual(frozen.effects,before.confirmedTreeV2.effects);
+    const compact=frozen.compactSkills;
+    if(skillExpectation==='required'){
+      if(!compact||!Array.isArray(compact.selectedIds)||new Set(compact.selectedIds).size!==3||!Array.isArray(compact.unresolved)||compact.unresolved.length)throw Error('Dedicated QA character must have three supported, compiled skills');
+    }else if(compact!==undefined)throw Error('Paused skill authority must not freeze a compact skill profile');
+    const startReplay=await gameplay('POST',start.body);
+    assert.deepEqual(startReplay,started,'Starting combat twice with the exact request must replay one receipt');
+    loopChecks.push('stat_tree_frozen','start_idempotent',skillExpectation==='required'?'three_selected_skills_frozen':'compact_skills_paused');
+  }
   loopChecks.push('hunt_start');
   const queued=(await send({type:'queue_add',args:{kind:'combat',id:huntId}})).result;
   if(!Array.isArray(queued.state.character?.activityQueue)||queued.state.character.activityQueue.length<1)throw new Error('Queued activity was not stored.');

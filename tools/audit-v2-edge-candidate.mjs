@@ -70,6 +70,7 @@ if(compactSkillCompiler&&!failed){
    target:'es2022',write:false,metafile:true,logLevel:'silent',plugins:[liveEdgeCombatV2IsolationPlugin({compactSkillCompiler:true})]});
   assertLegacyEdgeIsolation(smoke,'gameplay',{compactSkillCompiler:true});
   const m=await import('data:text/javascript;base64,'+Buffer.from(smoke.outputFiles[0].contents).toString('base64'));
+  assert.equal(m.gameplayCompactSkillCompilerAvailableV2(),true,'real catalogue is available in candidate');
   const early={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{},signaturePassiveIds:[]};
   const one=m.compileGameplayCompactSkillsV2('WAYFINDER',1,early);
   assert.equal(one.selectedIds.length,1);
@@ -80,7 +81,63 @@ if(compactSkillCompiler&&!failed){
    {skillId:'v2:skill:wayfinder:heartseeker',variantId:'v2:skill:wayfinder:heartseeker:execution'}]});
   assert.equal(new Set(three.selectedIds).size,3);
   assert.throws(()=>m.compileGameplayCompactSkillsV2('HEXWEAVER',1,early),/unknown_skill/);
-  report.compactCompilerSmoke={passed:true,selectedIds:three.selectedIds,unresolved:three.unresolved,releaseApproved:false};
+  // Exercise all nine classes with a three-skill selection against the actual isolated compiler.
+  const fixtures=[
+   ['IRONWARDEN','sentinel',[['rune_challenge','vow_of_steel'],['oathwall','stone_oath'],['rune_bash','silencing_rune']]],
+   ['BASTION','fortress',[['bastion_challenge','anchor'],['layered_fortress','granite'],['fortress_rebuff','heavy_rebuff']]],
+   ['DREADGUARD','bloodbound',[['dread_challenge','grim_call'],['grim_resolve','sanguine'],['binding_chain','severing_chain']]],
+   ['WAYFINDER','deadeye',[['perfect_quarry','sniper'],['windshot','gale'],['hunter_mark','weak_point']]],
+   ['RAVAGER','executioner',[['crush_guard','shatter'],['titan_swing','brutal'],['bloodrush','reckless']]],
+   ['HEXWEAVER','cursebinder',[['black_thread','wither'],['null_script','silence_script'],['curse_of_frailty','withering']]],
+   ['KNIFE_DANCER','bladedancer',[['scarlet_loop','flurry'],['feintstep','lunge'],['blade_flurry','rapid']]],
+   ['DAWNKEEPER','lightbringer',[['dawn_mend','mercy'],['sunthread','golden_thread'],['sun_smite','searing']]],
+   ['STONECALLER','earthwarden',[['resonant_armor','granite'],['river_stone','spring'],['thunder_totem','storm_drum']]],
+  ];
+  const coverage=[];
+  for(const [classId,spec,choices] of fixtures){
+   const key=classId.toLowerCase(),selected={...early,specializationId:'v2:spec:'+key+':'+spec,
+    activeSkills:choices.map(([skill,variant])=>({skillId:'v2:skill:'+key+':'+skill,variantId:'v2:skill:'+key+':'+skill+':'+variant}))};
+   const compact=m.compileGameplayCompactSkillsV2(classId,36,selected);
+   assert.equal(new Set(compact.selectedIds).size,3,classId+' selected skill count');
+   coverage.push({classId,unresolved:compact.unresolved});
+  }
+  // Anonymized regression of the reported level-36 Knife Dancer build. The
+  // validated database read succeeded; the old live compiler shim then threw.
+  const accountId='fixture-account',characterId='fixture-character',version=2243;
+  const classId='KNIFE_DANCER',nodes=[];
+  for(let branch=0;branch<4;branch++)for(const suffix of ['a','b','c','f','m','n'])if(branch!==3||suffix!=='m')nodes.push(classId+':1:b'+branch+suffix);
+  nodes.push(classId+':1:k',...Array.from({length:6},(_,i)=>classId+':1:t'+(i+1)));
+  assert.equal(nodes.length,30);
+  const skills={...early,specializationId:'v2:spec:knife_dancer:bladedancer',
+   talentRanks:{'v2:passive:knife_dancer:quick_steel':3},
+   activeSkills:fixtures[6][2].map(([skill,variant])=>({skillId:'v2:skill:knife_dancer:'+skill,variantId:'v2:skill:knife_dancer:'+skill+':'+variant}))};
+  const state={account:{longTermAccountScopeId:accountId},character:{id:characterId,classId,level:36,xp:3810941,
+   classSkills:[{skillId:'blade_rhythm',xp:2956770,level:36},{skillId:'precision',xp:2956770,level:36}]}};
+  const rpc=async(name,args)=>{
+   assert.equal(name,'read_gameplay_tree_server_v2');
+   assert.deepEqual(args,{p_account_id:accountId,p_character_id:characterId,p_expected_version:version});
+   return {accountId,characterId,gameRevision:version,buildRevision:15,classId,characterLevel:36,policyVersion:'stat-constellation-v2-20261209',slotEmpty:false,nodes,skills};
+  };
+  const saved=await m.readGameplayTreeV2(rpc,accountId,state,version,true);
+  assert.equal(saved.buildRevision,15);
+  assert.equal(saved.skills.activeSkills.length,3);
+  const incidentProfile=m.compileGameplayCompactSkillsV2(classId,36,saved.skills);
+  assert.equal(new Set(incidentProfile.selectedIds).size,3);
+  assert.equal(incidentProfile.rhythmEvadeTimeline,true);
+  for(const [skill,variant] of [['feintstep','ghoststep'],['blade_flurry','shadow'],['shadow_veil','untouchable']]){
+   const prefix='v2:skill:knife_dancer:'+skill;
+   const profile=m.compileGameplayCompactSkillsV2(classId,40,{...early,specializationId:'v2:spec:knife_dancer:bladedancer',activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+   assert.deepEqual(profile.unresolved,[]);
+   assert.ok(profile.direct.some(a=>a.modifiers?.some(e=>e.tag==='evasion')));
+  }
+  let knifeVariantCoverage=0;
+  for(const spec of ['bladedancer','shadowblade'])for(const [skill,...variants] of [['scarlet_loop','flurry','red_edge','shadow_arc'],['feintstep','ghoststep','lunge','counterstep'],['blade_flurry','rapid','precise','shadow'],['twin_fang','venom','finisher','safe_cut'],['shadow_veil','untouchable','assassin','smoke_screen'],['final_dance','blood_waltz','perfect_finale','flow_state']])for(const variant of variants){
+   const prefix='v2:skill:knife_dancer:'+skill;
+   const profile=m.compileGameplayCompactSkillsV2(classId,40,{...early,specializationId:'v2:spec:knife_dancer:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+   assert.deepEqual(profile.unresolved,[],spec+'/'+skill+'/'+variant);knifeVariantCoverage++;
+  }
+  assert.equal(knifeVariantCoverage,36);
+  report.compactCompilerSmoke={knifeVariantCoverage,passed:true,selectedIds:three.selectedIds,unresolved:three.unresolved,coverage,incidentFixturePassed:true,releaseApproved:false};
   console.log('PASS real bundled compiler; full runtime parity is NOT established',JSON.stringify(report.compactCompilerSmoke));
  }catch(error){report.compactCompilerSmoke={passed:false,error:String(error),releaseApproved:false};console.error(error);failed=true;}
 }

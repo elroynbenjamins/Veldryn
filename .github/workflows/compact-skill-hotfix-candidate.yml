@@ -1,0 +1,99 @@
+name: Compact skill hotfix candidate (branch only)
+on:
+  push:
+    branches: ['hotfix/compact-skill-edge-authority-guard']
+    paths:
+      - '.github/workflows/compact-skill-hotfix-candidate.yml'
+      - 'backend/online/edge.ts'
+      - 'backend/online/gameplay.ts'
+      - 'apps/mobile/src/core/types.ts'
+      - 'apps/mobile/src/core/stat-tree-stat-projection-v2.ts'
+      - 'backend/online/gameplay-tree-authority-v2.ts'
+      - 'tools/build-online.mjs'
+      - 'tools/verify-gameplay-edge.mjs'
+      - 'tools/audit-v2-edge-candidate.mjs'
+      - 'tools/tests/compact-skill-edge-http.test.mjs'
+      - 'apps/mobile/src/core/compact-skill-runtime-v2.ts'
+      - 'apps/mobile/src/core/compact-guard-encounter-v2.ts'
+      - 'apps/mobile/src/core/ordinary-hunt.ts'
+      - 'apps/mobile/src/core/story-boss.ts'
+      - 'backend/online/tests/gameplay.ts'
+      - 'backend/online/tests/sand-tyrant-story-engine.ts'
+      - 'apps/mobile/src/core/combat-hit-timeline.ts'
+      - 'apps/mobile/src/core/game.ts'
+      - 'apps/mobile/tests/combat-power.ts'
+      - 'tools/online-staging-smoke.mjs'
+      - '.github/workflows/staging-gameplay-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: compact-skill-hotfix-candidate
+  cancel-in-progress: false
+jobs:
+  regenerate:
+    if: github.ref == 'refs/heads/hotfix/compact-skill-edge-authority-guard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install locked dependencies and compile tests
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+          pnpm --dir backend exec tsc -p tsconfig.online.json
+      - name: Prove the legacy runtime guard and compiler isolation
+        run: |
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+          node tools/build-online.mjs --legacy-skills --gameplay-only
+          node tools/verify-gameplay-edge.mjs --legacy-skills --gameplay-only
+          node tools/tests/compact-skill-edge-http.test.mjs legacy
+      - name: Build and verify the actual compact compiler candidate
+        env:
+          EDGE_REVIEW_OUTPUT_DIR: ${{ runner.temp }}/compact-skills-review
+        run: |
+          node tools/build-online.mjs --compact-skills --gameplay-only
+          node tools/verify-gameplay-edge.mjs --compact-skills --gameplay-only
+          node tools/audit-v2-edge-candidate.mjs --compact-skills-candidate
+          node tools/tests/compact-skill-edge-http.test.mjs compact
+          node backend/dist/online/backend/online/tests/gameplay.js
+          node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
+          node tools/run-mobile-tests.mjs combat-power
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compact-skills-hotfix-review
+          path: ${{ runner.temp }}/compact-skills-review/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Commit only the verified generated gameplay artifact
+        run: |
+          set -euo pipefail
+          branch=hotfix/compact-skill-edge-authority-guard
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git diff --name-only | grep -Fxv 'backend/supabase/functions/gameplay/index.ts' || true)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add backend/supabase/functions/gameplay/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'build(edge): regenerate isolated compact skill hotfix candidate'
+          git fetch origin "$branch"
+          if [ "$(git rev-parse HEAD^)" != "$(git rev-parse "origin/$branch")" ]; then
+            echo 'Candidate checks passed but source advanced; skip stale artifact push.'
+            exit 0
+          fi
+          git push origin "HEAD:$branch"
+# No deployment, database, secret, or player-save operations.

@@ -932,8 +932,6 @@ export const germanCosmeticStoreCopy:Readonly<Record<string,string>>={
   "Amberglass Loop Collection": "Amberglass Loop-Sammlung",
   "Briarbound Collection": "Briarbound-Sammlung",
   "Tideborne Collection": "Tideborne-Sammlung",
-  "Clockwork Covenant Collection": "Clockwork Covenant-Sammlung",
-  "Stormforged Collection": "Stormforged-Sammlung",
   "Crimson Oath Collection": "Crimson Oath-Sammlung",
   "Celestial Sovereign Collection": "Celestial Sovereign-Sammlung",
   "Draconic Dominion Collection": "Draconic Dominion-Sammlung",

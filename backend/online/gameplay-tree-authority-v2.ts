@@ -59,24 +59,30 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
   const interrupt=a.effects.some(e=>e.kind==='interrupt'&&enemyTargets.includes(e.target??a.target));
   const interruptOnly=interrupt&&(a.aiCondition==='target_casting'||a.target==='interruptible_casting_enemy');
   const eligible=(a.aiCondition===undefined||a.aiCondition==='always'||interruptOnly)&&enemyTargets.includes(a.target);
-  const damage=a.effects.flatMap(e=>e.kind==='damage'&&(!e.target||enemyTargets.includes(e.target))&&typeof e.coeff==='number'&&e.coeff>0&&channels.has(e.damageType??'physical')?[{coeff:e.coeff,channel:(e.damageType??'physical') as TreeDamageChannelV2,...(e.executeBelowHpPct!==undefined?{executeBelowHpPct:e.executeBelowHpPct}:{}) ,...(e.executeBonus!==undefined?{executeBonus:e.executeBonus}:{})}]:[]);
+  const damage=a.effects.flatMap(e=>e.kind==='damage'&&(!e.target||enemyTargets.includes(e.target))&&typeof e.coeff==='number'&&e.coeff>0&&channels.has(e.damageType??'physical')?[{coeff:e.coeff,channel:(e.damageType??'physical') as TreeDamageChannelV2,...(e.executeBelowHpPct!==undefined?{executeBelowHpPct:e.executeBelowHpPct}:{}) ,...(e.executeBonus!==undefined?{executeBonus:e.executeBonus}:{}),...(e.critMultiplierBonus!==undefined?{critMultiplierBonus:e.critMultiplierBonus}:{})}]:[]);
   const dots:CompactDotV2[]=a.effects.flatMap(e=>e.kind==='dot'&&(!e.target||enemyTargets.includes(e.target))&&typeof e.coeff==='number'&&e.coeff>0&&channels.has(e.damageType??'physical')?[{coeff:e.coeff,channel:(e.damageType??'physical') as TreeDamageChannelV2,durationMs:e.durationMs??3000,tickMs:e.tickMs??1000}]:[]);
   const condition=a.aiCondition===undefined||a.aiCondition==='always'?'always':a.aiCondition==='self_below_50'||a.aiCondition==='ally_below_50'||a.aiCondition==='ally_below_50_or_dot'?'below50':a.aiCondition==='ally_below_80'?'below80':a.aiCondition==='ally_below_80_or_targeted'?'threatened':undefined;
   const modifiers:CompactModifierV2[]=a.effects.flatMap(e=>{
    const target=e.target??a.target,subject=allyTargets.includes(target)?'self':enemyTargets.includes(target)?'enemy':undefined;
-   if((e.kind!=='buff'&&e.kind!=='debuff')||!subject||e.tag!=='damage_done'&&e.tag!=='damage_taken'&&e.tag!=='crit'&&e.tag!=='crit_taken'||typeof e.value!=='number'||typeof e.durationMs!=='number')return [];
-   return [{subject,tag:e.tag,value:e.value,durationMs:e.durationMs}];
+   if((e.kind!=='buff'&&e.kind!=='debuff')||!subject||e.tag!=='damage_done'&&e.tag!=='damage_taken'&&e.tag!=='crit'&&e.tag!=='crit_taken'&&e.tag!=='haste'&&!(subject==='self'&&(e.tag==='evasion'||e.tag==='healing_received'||e.tag==='defense_pct'))||typeof e.value!=='number'||typeof e.durationMs!=='number')return [];
+   return [{subject,tag:e.tag,value:e.tag==='evasion'?e.value/1400:e.value,durationMs:e.durationMs}];
   });
   const effects:CompactSupportEffectV2[]=a.effects.flatMap(e=>{
    if((e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||!allyTargets.includes(e.target??a.target)||typeof e.coeff!=='number'||e.coeff<=0)return [];
    const belowHpPct=e.kind==='heal'?e.healBelowHpPct:e.shieldBelowHpPct,bonus=e.kind==='heal'?e.healBonus:e.shieldBonus;
-   return [{kind:e.kind,coeff:e.coeff,...(e.kind==='hot'?{durationMs:e.durationMs??3000,tickMs:e.tickMs??1000}:{}),...(belowHpPct===undefined?{}:{belowHpPct}),...(bonus===undefined?{}:{bonus})}];
+   return [{kind:e.kind,coeff:e.coeff,...(classId==='IRONWARDEN'&&e.kind==='shield'&&e.shieldReflectPct?{reflectPct:e.shieldReflectPct}:{}),...(e.kind==='hot'?{durationMs:e.durationMs??3000,tickMs:e.tickMs??1000}:{}),...(belowHpPct===undefined?{}:{belowHpPct}),...(bonus===undefined?{}:{bonus})}];
   });
-  const directEligible=eligible&&(damage.length>0||dots.length>0||interrupt||modifiers.length>0)||condition==='always'&&modifiers.length>0&&!effects.length;
+  const directShield=(e:typeof a.effects[number])=>classId==='IRONWARDEN'&&a.name==='Shieldline'&&condition==='always'&&e.kind==='shield'&&allyTargets.includes(e.target??a.target)&&typeof e.coeff==='number'&&e.coeff>0&&!e.flat&&!e.shieldBelowHpPct&&!e.shieldBonus&&!e.shieldReflectPct;
+  const selfShieldCoeff=a.effects.filter(directShield).reduce((sum,e)=>sum+e.coeff!,0);
+  const directEligible=eligible&&(damage.length>0||dots.length>0||interrupt||modifiers.length>0)||condition==='always'&&modifiers.length>0&&(!effects.length||selfShieldCoeff>0&&a.effects.filter(e=>e.kind==='shield'||e.kind==='heal'||e.kind==='hot').every(directShield));
   const supportEligible=!directEligible&&condition!==undefined&&effects.length>0&&!a.effects.some(e=>e.kind==='damage'||e.kind==='dot');
-  if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,...(a.castTimeMs?{castTimeMs:a.castTimeMs}:{}),damage,...(dots.length?{dots}:{}),...(modifiers.length?{modifiers}:{}),...(interrupt?{interrupt:true as const}:{}),...(interruptOnly?{interruptOnly:true as const}:{}),...(taunt?{taunt:true as const}:{}),...(resourceSpend?{resourceSpend}:{})});
+  // Only enable this reviewed lane for unconditional self heals on Knife Dancer
+  // and Ironwarden damage casts. Mixed support, thresholds, lifesteal and other effects stay gated.
+  const directHeal=(e:typeof a.effects[number])=>damage.length>0&&e.kind==='heal'&&(e.target??a.target)==='self'&&typeof e.coeff==='number'&&e.coeff>0&&!e.healBelowHpPct&&!e.healBonus&&!e.flat;
+  const selfHealCoeff=directEligible?a.effects.filter(directHeal).reduce((sum,e)=>sum+e.coeff!,0):0;
+  if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,...(a.castTimeMs?{castTimeMs:a.castTimeMs}:{}),damage,...(selfShieldCoeff?{selfShieldCoeff}:{}),...(selfHealCoeff?{selfHealCoeff}:{}),...(dots.length?{dots}:{}),...(modifiers.length?{modifiers}:{}),...(interrupt?{interrupt:true as const}:{}),...(interruptOnly?{interruptOnly:true as const}:{}),...(taunt&&classId==='IRONWARDEN'?{taunt:true as const}:{}),...(resourceSpend?{resourceSpend}:{})});
   if(supportEligible)support.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,...(a.castTimeMs?{castTimeMs:a.castTimeMs}:{}),condition:condition!,effects,...(resourceSpend?{resourceSpend}:{})});
-  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!(e.kind==='interrupt'&&interrupt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken'||e.tag==='crit'||e.tag==='crit_taken')&&modifiers.some(m=>m.tag===e.tag&&m.value===e.value&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct))unresolved.push(a.id);
+  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!directHeal(e)&&!directShield(e)&&!(e.kind==='interrupt'&&interrupt)&&!(e.kind==='taunt'&&taunt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken'||e.tag==='crit'||e.tag==='crit_taken'||e.tag==='evasion'||e.tag==='haste'||e.tag==='healing_received'||e.tag==='defense_pct')&&modifiers.some(m=>m.tag===e.tag&&m.value===(e.tag==='evasion'?e.value!/1400:e.value)&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot'&&e.kind!=='cleanse'&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken'||e.tag==='crit'||e.tag==='crit_taken'||e.tag==='evasion'||e.tag==='haste'||e.tag==='healing_received'||e.tag==='defense_pct')))||e.flat||e.lifestealPct&&!directEligible||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction&&!directEligible||e.additionalExecuteBonus||e.shieldReflectPct&&!(classId==='IRONWARDEN'&&supportEligible&&e.kind==='shield'&&effects.filter(x=>x.kind==='shield').every(x=>x.reflectPct===e.shieldReflectPct))||e.criticalDamageBonusVsMarked||e.criticalHitBonusVsMarked))unresolved.push(a.id);
  }
  // Permanent specialization and rank modifiers are derived once from the
  // canonical compiler; the compact stat model has probability-based ratings.
@@ -85,7 +91,13 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
  // Explicitly record the remaining split-lane hunt limitation rather than
  // pretending mixed incoming/outgoing class resources already have parity.
  const resource=actor.combatV2!.resource;
- return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,passiveRanks:Object.fromEntries(Object.entries(actor.combatV2!.passiveRanks??{}).filter(([id])=>!compactStaticTalentV2(classId,id))),...(actor.combatV2!.capstoneId?{capstoneId:actor.combatV2!.capstoneId}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
+ return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support}:{}),...(support.length||direct.some(s=>s.selfShieldCoeff)?{timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,...(classId==='IRONWARDEN'?{guardTauntTimeline:true as const}:{}),...(classId==='KNIFE_DANCER'?{rhythmEvadeTimeline:true as const,knifeTalentTimeline:true as const}:{}),passiveRanks:Object.fromEntries(Object.entries(actor.combatV2!.passiveRanks??{}).filter(([id])=>!compactStaticTalentV2(classId,id))),...(actor.combatV2!.capstoneId?{capstoneId:actor.combatV2!.capstoneId}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
+}
+/** The legacy Edge isolation plugin intentionally exports an empty class
+ * catalogue. Never call a throwing compiler shim merely because an old
+ * environment flag remains enabled. This check is independent of player data. */
+export function gameplayCompactSkillCompilerAvailableV2():boolean{
+ return CLASSES.every(c=>Object.hasOwn(CLASS_NAMES_V2,c.id))&&CLASSES.length===9;
 }
 type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
 export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameState,version:number,includeSkills=false){

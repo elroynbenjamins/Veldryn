@@ -1,5 +1,5 @@
 import type {GameState} from '../core/types';
-import {WAVE2_SETS,WAVE2_READY_SET_IDS,wave2SetFor,type Wave2Id} from '../core/profile-cosmetic-wave2';
+import {WAVE2_SETS,WAVE2_CATALOGUE_SET_IDS,wave2SetFor,type Wave2Id} from '../core/profile-cosmetic-wave2';
 import {PROFILE_EFFECTS} from '../core/profile-effects';
 import {profileCosmeticPortraits,type ProfileCosmeticPortraitDefinition} from '../core/profile-cosmetic-icons';
 
@@ -48,14 +48,12 @@ export const PROFILE_COSMETIC_STORE_COLLECTIONS:readonly ProfileCosmeticStoreCol
  * Store checkout remains unchanged and new SKUs are not commerce products. */
 const WAVE2_META:Record<Wave2Id,{tagline:string;description:string;accent:string}>={
  tideborne:{tagline:'Coastal sea magic',description:'Pearl glints, sea-glass rails and drifting bubbles.',accent:'#94E4DD'},
- clockwork:{tagline:'Ancient machinery',description:'Brass mechanisms and mint-aether sparks.',accent:'#86C3AD'},
- stormforged:{tagline:'Stormsteel',description:'Restrained lightning sparks and steel glints.',accent:'#91BEFF'},
  'crimson-oath':{tagline:'Royal crimson',description:'Silver ornaments, ruby pulses and falling petals.',accent:'#D76381'},
 };
 export type ProfileCosmeticWardrobeCollection=Omit<ProfileCosmeticStoreCollection,'id'>&{id:ProfileCosmeticCollectionId|Wave2Id};
 export const PROFILE_COSMETIC_WARDROBE_COLLECTIONS:readonly ProfileCosmeticWardrobeCollection[]=[
  ...PROFILE_COSMETIC_STORE_COLLECTIONS,
- ...WAVE2_SETS.filter(row=>WAVE2_READY_SET_IDS.includes(row.id)).map(row=>{
+ ...WAVE2_SETS.filter(row=>WAVE2_CATALOGUE_SET_IDS.includes(row.id)).map(row=>{
   const portraits=profileCosmeticPortraits(row.id);
   if(portraits.length!==2)throw new Error('wave2_portrait_catalog_mismatch');
   const pair=portraits as unknown as readonly [ProfileCosmeticPortraitDefinition,ProfileCosmeticPortraitDefinition];

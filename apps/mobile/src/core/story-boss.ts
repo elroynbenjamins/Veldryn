@@ -492,7 +492,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
           const critical=random01(rollSeed+':critical',bossAttackCount)<clamp(player.critChance+compactCriticalBonusV2(compactModifiers,now,'outgoing'),0,.75);
           const variance=.94+random01(rollSeed+':variance',bossAttackCount)*.12;
           const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*(1-treePenetration)*15);
-          const ward=now<phaseWardUntilMs?.86+.14*treePenetration:1;
+          const ward=now<phaseWardUntilMs ? .86+.14*treePenetration : 1;
           const scale=compactStrikeScaleV2({id:proc.id,name:proc.name,priority:0,cooldownMs:10000,damage:[{coeff:proc.coeff,channel:'physical'}]},player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5),bossHp/bossMaxHp)*ap;
           const raw=base*variance*player.damageMultiplier*(1+hexPower)*ward*(critical?player.critMultiplier:1)/bossResilience*compactDamageModifierV2(compactModifiers,now,'outgoing')*plainStrikeScale*scale;
           const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;

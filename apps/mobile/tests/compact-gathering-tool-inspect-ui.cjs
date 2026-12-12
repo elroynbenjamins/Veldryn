@@ -11,7 +11,7 @@ const effects=read('core/gathering-tools.ts');
 // The tier speed is derived from real rarity/quality multipliers, never the rolled stat.
 assert.match(inventory,/gatheringToolContribution\(inspectedToolDef,copy\)/);
 assert.match(inventory,/contribution\.adjustedBasePercent/);
-assert.match(presentation,/adjustedBasePercent=basePercent\*gatheringToolBaseMultiplier\(copy\)/);
+assert.match(presentation,/adjustedBasePercent=gatheringToolBaseReduction\(1-tool\.actionTimeMultiplier,copy\)\*100/);
 assert.match(effects,/speedMultiplier\*=1-copy\.bonus\.basisPoints\/10000/);
 assert.match(inventory,/gatheringToolPercent\(copy\.bonus\.basisPoints\/100\)/);
 const start=inventory.indexOf("inspected.type==='tool'&&exactToolCopies.length>0?");

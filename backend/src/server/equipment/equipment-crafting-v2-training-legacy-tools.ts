@@ -4,7 +4,7 @@
  * receipt/escrow/cutover authority is still required by the production service.
  */
 import {gatheringToolEffects} from '../../../../apps/mobile/src/core/gathering-tools';
-import {validateGatheringToolRoll,GATHERING_TOOL_BASE_RARITY,clampGatheringActionSeconds} from '../../../../apps/mobile/src/core/gathering-tool-rolls';
+import {validateGatheringToolRoll,GATHERING_TOOL_RARITY_OFFSETS,clampGatheringActionSeconds} from '../../../../apps/mobile/src/core/gathering-tool-rolls';
 import type {GameState,GatheringSkillId} from '../../../../apps/mobile/src/core/types';
 import {inspectOwnedTrainingTools} from './equipment-crafting-v2-training-owned-stock';
 type Row=Parameters<typeof inspectOwnedTrainingTools>[0];
@@ -17,7 +17,7 @@ export function previewLegacyTrainingToolEffects(row:Row,proof:Proof,skill:Gathe
  for(const t of tools){
   if(t.sourceRoll===null)continue;
   const roll=validateGatheringToolRoll(t.sourceRoll,t.itemId);
-  if(!roll||!Object.prototype.hasOwnProperty.call(GATHERING_TOOL_BASE_RARITY,roll.rarity)||
+  if(!roll||!Object.prototype.hasOwnProperty.call(GATHERING_TOOL_RARITY_OFFSETS,roll.rarity)||
     roll.id!==t.copyId||roll.ownerCharacterId!==proof.characterId||
     !roll.sourceReceiptKey||!Number.isSafeInteger(roll.createdAtMs)||roll.createdAtMs<0)
     fail('invalid_roll');

@@ -36,7 +36,7 @@ assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'xp',basisPoints:410}},
 assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'xp',basisPoints:190}},repeat.itemId),'Tier 1 XP cannot roll below +2%');
 assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'speed',basisPoints:900}},repeat.itemId),'Forged invalid roll must be rejected');
 // All old stored rolls stay valid, and preserve the original roll position.
-const expectedSpeedRanges={common:[100,400],uncommon:[110,420],rare:[120,440],epic:[130,460],legendary:[140,480],mythic:[150,500]} as const;
+const expectedSpeedRanges={common:[100,150],uncommon:[150,200],rare:[200,250],epic:[250,300],legendary:[300,400],mythic:[400,500]} as const;
 for(const tool of GATHERING_TOOLS){
  for(const rarity of Object.keys(expectedSpeedRanges) as (keyof typeof expectedSpeedRanges)[]){
   const [min,max]=expectedSpeedRanges[rarity];
@@ -138,15 +138,15 @@ const baseReward=previewActivityReward(withoutXp,1000+60*60*1000);
 const boostedReward=previewActivityReward(withXp,1000+60*60*1000);
 assert(baseReward.xp>0&&boostedReward.xp>baseReward.xp,'Tool XP roll must increase actual woodcutting preview and offline-equivalent rewards');
 assert(Math.abs(gatheringToolTotalBreakdown(gatheringToolEffects(xpTools,'woodcutting')).skillXpRelativePercent-23)<1e-9,'Stacked tool XP matches the actual skill multiplier');
-const expected=1-gatheringToolEffectiveReduction(1-.4*.956**4);
+const expected=1-gatheringToolEffectiveReduction(1-.4*.975**4);
 assert(Math.abs(gatheringToolTimeMultiplier(speeds,'woodcutting')-expected)<1e-9,'Four max speed rolls stack multiplicatively on remaining duration');
 assert(gatheringToolTimeMultiplier(speeds,'woodcutting')<.4192857142857143,'Gathering speed must exceed original 60% reduction');
 assert(Math.abs(gatheringToolEffects(speeds,'woodcutting').rarityChanceMultiplier-1)<1e-9,'Speed rolls must never become rare finds');
-assert(gatheringToolBonusLabel(speedCopies[0])==='+4.4% Gathering Speed','Speed stat should be clear');
+assert(gatheringToolBonusLabel(speedCopies[0])==='+2.5% Gathering Speed','Speed stat should be clear');
 const legacyContribution=gatheringToolContribution(tools[0]);
 const rolledContribution=gatheringToolContribution(tools[0],speedCopies[0]);
 assert(Math.abs(legacyContribution.basePercent-10)<1e-9&&Math.abs(legacyContribution.adjustedBasePercent-10)<1e-9&&legacyContribution.legacy,'Rare Q50 legacy tier has unchanged contribution');
-assert(Math.abs(rolledContribution.adjustedBasePercent-10)<1e-9&&rolledContribution.speedRollPercent===4.4,'Individual speed rolls are not additive tier percentage points');
+assert(Math.abs(rolledContribution.adjustedBasePercent-10)<1e-9&&rolledContribution.speedRollPercent===2.5,'Individual speed rolls are not additive tier percentage points');
 const rarityQualityContribution=gatheringToolContribution(tools[0],{...speedCopies[0],rarity:'epic',quality:87});
 assert(Math.abs(rarityQualityContribution.adjustedBasePercent-(10*1.074+1))<1e-9,'Tier contribution combines fixed rarity points and base quality');
 assert(gatheringToolPercent(rarityQualityContribution.adjustedBasePercent)==='11.7','Rounded adjusted tier contribution should be readable');

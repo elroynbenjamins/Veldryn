@@ -98,19 +98,19 @@ export function hasAdditionalWearableGear(state:FirstSessionTutorialHost){
 /** Next actionable requirement; shared by the popup and Journal. */
 export function tutorialNextArmorRow(rows:readonly TutorialVisualRow[]){
  const incomplete=rows.filter(row=>!row.done&&row.openSkill);
- return incomplete.find(row=>row.openSkill==='combat'&&row.id!=='gold'||row.openSkill==='mining'||row.openSkill==='woodcutting')
+ return incomplete.find(row=>row.id!=='gold'&&row.id!=='craft'&&row.id!=='equip'&&!row.openRecipeId)
   ??incomplete.find(row=>row.id==='gold')
   ??incomplete[0];
 }
-function armorChecklist(state:FirstSessionTutorialHost):TutorialVisualRow[]|undefined{
+export function tutorialArmorChecklist(state:FirstSessionTutorialHost):TutorialVisualRow[]|undefined{
  const have=Math.min(2,tutorialEquippedGearCount(state));
  const equip:TutorialVisualRow={id:'equip',icon:{kind:'nav',id:'inventory'},label:'Equip 2 gear pieces',detail:'Your starting weapon counts as one',have,need:2,done:have>=2};
  if(have>=2)return [equip];
  if(hasAdditionalWearableGear(state))return [{...equip,openSkill:'inventory',detail:'Equip an owned piece; withdraw it from Bank first if needed'}];
  const plan=tutorialFirstArmorPlan(state);if(!plan)return [{...equip,openSkill:'inventory'}];
  const goldReady=plan.gold.have>=plan.gold.need,partsReady=plan.rows.every(row=>row.done);
- const gold:TutorialVisualRow={id:'gold',icon:{kind:'gold'},label:'Own Gold',detail:'Pays for refining and crafting',have:plan.gold.have,need:plan.gold.need,done:goldReady,openSkill:goldReady?undefined:'combat'};
- const craft:TutorialVisualRow={id:'craft',icon:{kind:'skill',id:plan.craftSkill},label:'Craft your armor',detail:itemDef(plan.itemId).name,done:false,openSkill:partsReady&&goldReady?plan.craftSkill:undefined,openRecipeId:partsReady&&goldReady?plan.recipeId:undefined};
+ const gold:TutorialVisualRow={id:'gold',icon:{kind:'gold'},label:'Own Gold',detail:goldReady?'Pays for refining and crafting':'Hunt and collect rewards to earn Gold',have:plan.gold.have,need:plan.gold.need,done:goldReady,openSkill:goldReady?undefined:'combat'};
+ const craft:TutorialVisualRow={id:'craft',icon:{kind:'skill',id:plan.craftSkill},label:'Craft your armor',detail:itemDef(plan.itemId).name+' · Claim when finished',done:false,openSkill:partsReady&&goldReady?plan.craftSkill:undefined,openRecipeId:partsReady&&goldReady?plan.recipeId:undefined};
  return [...plan.rows,gold,craft,equip];
 }
 export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionTutorialStep):TutorialVisual|undefined{
@@ -139,7 +139,7 @@ export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionT
    {id:'collect',icon:nav('home'),label:'Collect your rewards'}]};
   case 'first_gear':
   case 'gear_check':{
-   const rows=armorChecklist(state);
+   const rows=tutorialArmorChecklist(state);
    return rows?{rows}:undefined;
   }
   case 'ironwood_travel':return {rows:[{id:'travel',icon:nav('world'),label:'Travel to Ironwood Forest'}]};

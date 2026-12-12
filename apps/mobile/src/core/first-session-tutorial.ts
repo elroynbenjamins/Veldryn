@@ -1,7 +1,7 @@
 import type {GameState} from './types';
 /** Minimal read-only projection: navigation guidance never grants progress or completes quests. */
 export interface FirstSessionTutorialHost{
- character:{level:number;gold?:number;classId?:string;equipment?:Readonly<Record<string,unknown>>;starterFoodTutorial?:boolean;equippedFoodId?:string;foodQueueIds?:readonly string[]}|null;
+ character:{level:number;gold?:number;classId?:string;equipment?:Readonly<Record<string,unknown>>;equipmentPouch?:{stacks:readonly {itemId:string;quantity:number}[]};starterFoodTutorial?:boolean;equippedFoodId?:string;foodQueueIds?:readonly string[]}|null;
  skills?:readonly {skillId:string;level:number;xp:number}[];
  inventory?:{stacks:readonly {itemId:string;quantity:number}[]};
  bank?:{stacks:readonly {itemId:string;quantity:number}[]};

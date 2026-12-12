@@ -29,6 +29,12 @@ export interface Eq2GearRecipe{
 }
 
 const round=(n:number)=>Math.round(n);
+// Small permanent entry-recipe adjustment, shared by Workshop, gameplay and salvage.
+// Only the two ordinary starter glove recipes are discounted; no legacy gear is revived.
+const STARTER_GLOVE_INPUT_REDUCTIONS:Readonly<Record<string,Readonly<Record<string,number>>>>={
+ EQ2_FIELDBORN_TRAIL_GLOVES:{EQ2_STARTER_SOFT_LEATHER:1},
+ EQ2_LAUNCH_T1_BLOODSTEEL_GLOVES:{COPPER_INGOT:1},
+};
 const pieces=LAUNCH_CATALOGUE_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,recipe,classRestrictions])=>
  ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe,classRestrictions})).filter(isEq2LivePiece);
 
@@ -62,7 +68,7 @@ export const EQ2_GEAR_RECIPES:Eq2GearRecipe[]=pieces.flatMap(p=>{
  const {gold,xp,inputs}=eq2TierScaledRecipe(p.tier,isEq2RareSet(p.setId)?eq2RareSetRecipe(p.tier,catalogueRecipe):catalogueRecipe);
  return [{
   id:'CRAFT_'+p.id,name:p.name,skillId:profession,level,xp,gold,seconds,
-  inputs:inputs.map(({itemId,quantity})=>({itemId,quantity})),output:{itemId:p.id,quantity:1},
+  inputs:inputs.map(({itemId,quantity})=>({itemId,quantity:STARTER_GLOVE_INPUT_REDUCTIONS[p.id]?.[itemId]??quantity})),output:{itemId:p.id,quantity:1},
   characterLevel:1,...(p.classRestriction?{classId:p.classRestriction}:{}),
   ...(blueprintId?{requiredKnowledgeId:eq2BlueprintKnowledgeId(blueprintId),knowledgeItemId:blueprintId}:{}),
  }];

@@ -6,21 +6,26 @@ import {WORLD_ZONES} from '../content/world-map';
 import {GATHERING} from '../content/skills';
 import {EXPLORATION_ROUTES} from '../content/exploration';
 import {GameState,SkillId} from './types';
+import {hasAdditionalWearableGear,tutorialFirstArmorPlan} from './first-session-tutorial-visual';
 
 export type JournalFilter='current'|'all'|'claimed'|'locked'|'boss';
-export type QuestDestination={tab:'World'|'Skills'|'Inventory'|'Combat'|'Events';zoneId?:string;skillId?:SkillId;mode?:'gathering'|'crafting'|'faith';label:string;hint:string};
+export type QuestDestination={tab:'World'|'Skills'|'Inventory'|'Combat'|'Events';zoneId?:string;skillId?:SkillId;recipeId?:string;mode?:'gathering'|'crafting'|'faith';label:string;hint:string};
 export function questLockHint(state:Pick<GameState,'character'|'quests'>,def:QuestDef):string{
   if(def.requiredCharacterLevel&&(state.character?.level??0)<def.requiredCharacterLevel)return `Reach character level ${def.requiredCharacterLevel} through Combat to unlock this objective.`;
   const index=QUESTS.findIndex(row=>row.id===def.id),previous=index>0?QUESTS[index-1]:undefined;
   return previous?`Claim “${previous.name}” to unlock this objective. Progress is not tracked while locked.`:'Continue the story to unlock this objective.';
 }
-export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2_UI_CUTOVER_RELEASED):QuestDestination{
+export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2_UI_CUTOVER_RELEASED,state?:GameState):QuestDestination{
   const monster=MONSTERS.find(item=>item.id===def.targetId);
   if((def.kind==='kills'||def.kind==='boss')&&monster)return {tab:'World',zoneId:WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id,label:`Visit ${monster.zone}`,hint:`${monster.name} · character level ${monster.unlockLevel}. Collect hunt rewards on Home to update kill objectives.`};
   if(def.kind==='exploration'){
     const route=EXPLORATION_ROUTES.find(row=>row.id===def.targetId),zone=WORLD_ZONES.find(row=>row.id===route?.zoneId);
     if(scoutingEnabled)return {tab:'Skills',skillId:'exploration',mode:'gathering',label:'Open Exploration',hint:'Map the required route in Exploration with an idle companion. Collect the report; personal travel and combat access remain separate.'};
     return {tab:'World',zoneId:route?.zoneId,label:`Travel to ${zone?.name??'the scouting region'}`,hint:`Travel to ${zone?.name??'the scouting region'} first. Then open Skills → Exploration and scout ${route?.name??'the route'} to discover the encounter.`};
+  }
+  if(def.id==='QST_004'&&state?.character&&!hasAdditionalWearableGear(state)&&Object.values(state.character.equipment??{}).filter(Boolean).length<def.required){
+    const plan=tutorialFirstArmorPlan(state);
+    if(plan)return {tab:'Skills',skillId:plan.craftSkill,recipeId:plan.recipeId,mode:'crafting',label:'Craft your first armor',hint:'Open the Workshop recipe, prepare the required materials, then equip the finished armor.'};
   }
   if(def.kind==='equip')return {tab:'Inventory',label:'Open equipment',hint:'Equip gear from Inventory. Items in Bank must be withdrawn first.'};
   if(def.kind==='item'){

@@ -678,6 +678,31 @@ function verifiedGameplaySkillSelection(){
  }
  assert.equal(balanceRows.length,48);
  console.log('PASS Ironwarden 48 regional balance review comparisons (not tuning approval)',JSON.stringify(balanceRows));
+ // These longer fixtures start at 30% HP, where food and Oathwall matter,
+ // instead of relying on the five-minute full-HP comparison alone.
+ const sustainRows:Array<{region:string;foodStock:number;kills:number;foodUsed:number;endHp:number;stopped:string}>=[];
+ for(const def of REGIONAL_COMBAT_FIXTURES.filter(d=>['Greenfields','Old Mines','Mirage Basin','Wyrmspine'].includes(d.regionName)))for(const stock of [0,5,100]){
+  const base=regionalCombatFixture(def,'underprepared','IRONWARDEN'),owner='guard-sustain-owner';
+  base.account.longTermAccountScopeId=owner;
+  const activity={kind:'combat' as const,targetId:def.monsterId,startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0,soloHuntTreeV2:{accountId:owner,characterId:base.character!.id,buildRevision:1,effects:{},compactSkills:mixedProfile}};
+  const source:GameState={...base,settings:{...base.settings,autoEatThresholdPct:50},character:{...base.character!,currentHp:Math.max(2,Math.floor(effectiveStats(base,{},mixedProfile).hp*.3)),foodQueueIds:[]},inventory:{...base.inventory,stacks:[...base.inventory.stacks.filter(x=>x.itemId!==def.foodId),...(stock?[{itemId:def.foodId,quantity:stock}]:[])]},activity};
+  const full=previewGuardHuntSessionReviewV2(source,3601000);
+  const first=previewGuardHuntSessionReviewV2(source,621001);
+  const resumed=previewGuardHuntSessionReviewV2(source,3601000,JSON.parse(JSON.stringify(first.receipt)));
+  assert.deepEqual(resumed.receipt,full.receipt);
+  assert.deepEqual(resumed.reward,full.reward);
+  assert.ok((full.reward.foodConsumed??0)<=stock);
+  assert.equal(full.reward.kills,full.receipt.completed.length);
+  const oathId=mixedProfile.support!.find(s=>s.name==='Oathwall')!.id;
+  const oathCasts=full.events.filter(e=>e.kind==='cast'&&e.id===oathId);
+  const oathCooldown=mixedProfile.support!.find(s=>s.id===oathId)!.cooldownMs;
+  for(let i=1;i<oathCasts.length;i++)assert.ok(oathCasts[i].atMs-oathCasts[i-1].atMs>=oathCooldown-1e-6,'Oathwall cooldown persists across consecutive encounters');
+  sustainRows.push({region:def.regionName,foodStock:stock,kills:full.reward.kills,foodUsed:full.reward.foodConsumed??0,endHp:Math.round(full.reward.endHp??0),stopped:full.reward.stoppedReason??''});
+ }
+ assert.equal(sustainRows.length,12);
+ assert.ok(sustainRows.some(row=>row.foodUsed>0),'sustain review must actually exercise food');
+ assert.ok(sustainRows.filter(row=>row.foodStock===0).every(row=>row.foodUsed===0));
+ console.log('PASS Ironwarden 12 one-hour injured sustain reviews and cross-encounter cooldown continuity',JSON.stringify(sustainRows));
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

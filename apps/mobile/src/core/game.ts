@@ -697,6 +697,8 @@ export type GuardHuntSessionReviewV2={
  encounterInput?:GuardEncounterInputV2;encounterState?:GuardEncounterStateV2;
  completed:{atMs:number;candy:boolean;champion:boolean}[];
  foodSpent:Record<string,number>;preparationEncounters:number;hp:number;enemyHp:number;stoppedReason:string;
+ /** Outstanding support cooldowns are absolute wall times, independent of kills. */
+ supportReadyWallMs:Record<string,number>;
  candy?:GuardReviewCandyV2;
 };
 export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,previous?:GuardHuntSessionReviewV2){
@@ -707,8 +709,8 @@ export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,pre
  const end=Math.min(activity.lastClaimAtMs+offlineCapSeconds(state)*1000,Math.max(activity.lastClaimAtMs,nowMs));
  const window=eventCandyWindow(state,'combat'),candy=window?{...window,speedFactor:1+.1/dailySupplySpeedMultiplier(state,'combat_speed',0)}:undefined;
  const initial=previous?undefined:guardHuntReviewInputV2(state,m.id,activity.lastClaimAtMs);
- const s:GuardHuntSessionReviewV2=previous?JSON.parse(JSON.stringify(previous)):{sourceKey,wallMs:activity.lastClaimAtMs,encounterStartedAtMs:activity.lastClaimAtMs,completed:[],foodSpent:{},preparationEncounters:0,hp:Math.min(c.currentHp??initial!.maxHp,initial!.maxHp),enemyHp:m.hp,stoppedReason:'',...(candy?{candy}:{})};
- if(s.sourceKey!==sourceKey||!Number.isFinite(end)||end<s.wallMs||JSON.stringify(s.candy)!==JSON.stringify(candy))throw Error('guard_review_session_receipt');
+ const s:GuardHuntSessionReviewV2=previous?JSON.parse(JSON.stringify(previous)):{sourceKey,wallMs:activity.lastClaimAtMs,encounterStartedAtMs:activity.lastClaimAtMs,completed:[],foodSpent:{},supportReadyWallMs:{},preparationEncounters:0,hp:Math.min(c.currentHp??initial!.maxHp,initial!.maxHp),enemyHp:m.hp,stoppedReason:'',...(candy?{candy}:{})};
+ if(s.sourceKey!==sourceKey||!Number.isFinite(end)||end<s.wallMs||JSON.stringify(s.candy)!==JSON.stringify(candy)||!s.supportReadyWallMs||Object.entries(s.supportReadyWallMs).some(([id,at])=>!activity.soloHuntTreeV2!.compactSkills!.support?.some(skill=>skill.id===id)||!Number.isFinite(at)||at<0||at>s.wallMs+60001))throw Error('guard_review_session_receipt');
  const events:ReturnType<typeof advanceGuardWallClockV2>['events']=[];
  while(s.wallMs<end&&!s.stoppedReason){
   if(s.hp<=1){s.stoppedReason='Too injured';break;}
@@ -723,6 +725,11 @@ export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,pre
    const guard=s.encounterInput.settlement?.guard;
    if(guard)guard.firstAtMs=guardReviewClockV2(s.wallMs,candy).workAt(s.wallMs+guard.firstAtMs);
    s.encounterState=createGuardEncounterV2(s.encounterInput,Math.min(s.hp,s.encounterInput.maxHp));
+   // Like the current authoritative support lane, support cooldowns carry
+   // between enemies. Resource stacks and shields remain encounter-local.
+   const clock=guardReviewClockV2(s.wallMs,candy);
+   s.encounterState.supportReady=Object.fromEntries(Object.entries(s.supportReadyWallMs).filter(([,at])=>at>s.wallMs).map(([id,at])=>[id,clock.workAt(at)]));
+   s.supportReadyWallMs=Object.fromEntries(Object.entries(s.supportReadyWallMs).filter(([,at])=>at>s.wallMs));
   }
   const input=s.encounterInput,before=s.encounterState;
   const result=advanceGuardWallClockV2(input,before,s.encounterStartedAtMs,end,candy);
@@ -734,6 +741,8 @@ export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,pre
   events.push(...result.events);s.encounterState=result.state;s.wallMs=result.wallMs;s.hp=result.state.playerHp;s.enemyHp=result.state.enemyHp;
   if(result.state.outcome==='too_injured'){s.stoppedReason=autoEatFoodOrder(c).length&&state.settings.stopCombatWhenOutOfFood?'Out of food / too injured':'Too injured';s.hp=1;break;}
   if(result.state.outcome!=='completed')break;
+  const clock=guardReviewClockV2(s.encounterStartedAtMs,candy);
+  s.supportReadyWallMs=Object.fromEntries(Object.entries(result.state.supportReady).map(([id,at])=>[id,clock.wallAt(at)]).filter(([,at])=>(at as number)>s.wallMs));
   const champion=isChampionEncounter(c.id,activity.startedAtMs,m.id,(activity.sessionKills??0)+s.completed.length);
   s.completed.push({atMs:s.wallMs,candy:!!candy&&s.wallMs>=candy.startsAtMs&&s.wallMs<candy.endsAtMs,champion});
   if(s.preparationEncounters<(c.preparation?.remainingEncounters??0))s.preparationEncounters++;

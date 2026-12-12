@@ -74,6 +74,7 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
  assertInput(input);
  if(previous.version!==GUARD_ENCOUNTER_REVIEW_VERSION_V2||!Number.isFinite(throughMs)||!Number.isFinite(previous.clockMs)||throughMs<previous.clockMs||throughMs>24*3600000||previous.resource.resource!=='guard'||!Number.isSafeInteger(previous.resource.stacks)||previous.resource.stacks<0||previous.resource.stacks>3||!Number.isSafeInteger(previous.playerIndex)||!Number.isSafeInteger(previous.enemyIndex)||previous.playerIndex<0||previous.enemyIndex<0||!Number.isFinite(previous.playerHp)||previous.playerHp<0||previous.playerHp>input.maxHp||!Number.isFinite(previous.enemyHp)||previous.enemyHp<0||previous.enemyHp>input.maxEnemyHp||!Number.isFinite(previous.nextPlayerAt)||!Number.isFinite(previous.nextEnemyAt)||previous.nextPlayerAt<previous.clockMs||previous.nextEnemyAt<previous.clockMs||previous.timed.resource!==undefined)throw Error('guard_review_receipt');
  const s=JSON.parse(JSON.stringify(previous)) as GuardEncounterStateV2;
+ if(!s.supportReady||Object.entries(s.supportReady).some(([id,at])=>!input.profile.support?.some(skill=>skill.id===id)||!Number.isFinite(at)||at<0||at>s.clockMs+65000))throw Error('guard_review_support_cooldown');
  if(input.profile.passiveRanks)s.resource.passiveRanks=input.profile.passiveRanks;else delete s.resource.passiveRanks;
  if(input.profile.capstoneId)s.resource.capstoneId=input.profile.capstoneId;else delete s.resource.capstoneId;
  const events:GuardEncounterEventV2[]=[];
@@ -185,7 +186,7 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
    }
    const actualLoss=Math.min(s.playerHp,Math.max(0,damage));
    s.playerHp-=actualLoss;emit(atMs,'incoming',incomingId,actualLoss);
-   if(shieldAbsorbed)gain(atMs,'shield_absorb',incomingId);
+   if(shieldAbsorbed&&s.playerHp>0)gain(atMs,'shield_absorb',incomingId);
    if(actualLoss>0)proc(atMs,'damage_taken',{hpFraction:s.playerHp/input.maxHp});
    for(const block of blocks){
     emit(atMs,'shield',block.id,block.amount);

@@ -1,3 +1,4 @@
+import {TutorialArmorJournalChecklist} from '../components/FirstSessionTutorialPopup';
 import {creationText} from '../i18n/creation';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,progressionError,type ProgressionKey} from '../i18n/progression';
@@ -187,7 +188,7 @@ export function QuestScreen({state,mode,onModeChange,focusedWeeklyOrderId,onClai
         <Text style={s.objectiveLabel}>{t("OBJECTIVE")}</Text><Text style={s.sub}>{localizedQuestStoryText(language,def,'description')}</Text>
         {quest.status==='locked'?<Text style={s.hint}>{localizedQuestLockHint(language,state,def)}</Text>:<><StatBar reduceMotion={state.settings.reduceMotion} label={t("Objective progress")} current={Math.min(def.required,quest.progress)} max={def.required}/><Text style={s.hint}>{quest.status==='claimed'?t("Reward already collected"):quest.status==='complete'?t("Objective complete — claim your reward"):t("{count} remaining",{count:remaining})}</Text></>}
         <QuestReward gold={def.rewardGold} itemId={def.rewardItemId} quantity={def.rewardItemQty??1} label={quest.status==='claimed'?t("Rewards collected"):t("Chapter rewards")}/>
-        {quest.status==='active'&&<><Text style={s.sub}>{destination.tutorial?creationText(language,destination.hint):destination.recipeId?p(destination.hint):localizedQuestDestinationText(language,def,'hint',accountExplorationProgress(state)?true:undefined)}</Text><GameButton title={destination.tutorial?creationText(language,destination.label):destination.recipeId?p(destination.label):localizedQuestDestinationText(language,def,'label',accountExplorationProgress(state)?true:undefined)} tone="secondary" onPress={()=>onNavigate(destination)}/></>}
+        {quest.status==='active'&&<>{def.id==='QST_004'?<TutorialArmorJournalChecklist state={state}/>:null}<Text style={s.sub}>{destination.tutorial?creationText(language,destination.hint):destination.recipeId?p(destination.hint):localizedQuestDestinationText(language,def,'hint',accountExplorationProgress(state)?true:undefined)}</Text><GameButton title={destination.tutorial?creationText(language,destination.label):destination.recipeId?p(destination.label):localizedQuestDestinationText(language,def,'label',accountExplorationProgress(state)?true:undefined)} tone="secondary" onPress={()=>onNavigate(destination)}/></>}
         {quest.status==='complete'&&<GameButton title={t("Claim chapter rewards")} onPress={()=>claim(def.id)}/>}
       </QuestPosting>;
     })}

@@ -1,0 +1,58 @@
+name: Choice loadouts production deploy and disposable QA
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type I_UNDERSTAND_PRODUCTION_CHOICE_DEPLOY_AND_QA
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: choice-loadouts-production
+  cancel-in-progress: false
+jobs:
+  deploy-and-qa:
+    if: github.ref == 'refs/heads/fix/choice-save-atomic-activation-20261211'
+    environment: supabase-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROJECT_REF: nyjwigipamnvpdvpauuv
+      CONFIRMATION: ${{ inputs.confirmation }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require exact production scope
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = I_UNDERSTAND_PRODUCTION_CHOICE_DEPLOY_AND_QA
+          test "$PROJECT_REF" = nyjwigipamnvpdvpauuv
+          test -n "$SUPABASE_ACCESS_TOKEN"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir backend typecheck
+      - run: pnpm --dir backend build
+      - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-sql-review.js
+      - run: node tools/build-choice-edge.mjs
+      - run: git diff --exit-code -- backend/supabase/functions/choice-loadouts/index.ts
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Deploy choice endpoint only
+        working-directory: backend/supabase
+        run: supabase functions deploy choice-loadouts --project-ref "$PROJECT_REF" --yes
+      - name: Exercise authenticated production persistence and CAS
+        run: node tools/choice-production-disposable-qa.mjs
+      - if: always()
+        run: echo 'Only choice-loadouts was deployed. QA used one marked Admin-QA identity and restored its own tree/skill edits; no gameplay, reward, guild or database migration writes were authorized.' >> "$GITHUB_STEP_SUMMARY"

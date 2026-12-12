@@ -40,8 +40,8 @@ export const clampGatheringActionSeconds=(seconds:number)=>Math.max(MIN_GATHERIN
  * invalidated old copy or change to deterministic mint identity is needed. */
 export const GATHERING_TOOL_STORED_SPEED_RANGE_BPS=[200,800] as const;
 export const GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY:Readonly<Record<ItemRarity,readonly [number,number]>>={
- common:[100,400],uncommon:[110,420],rare:[120,440],
- epic:[130,460],legendary:[140,480],mythic:[150,500],
+ common:[100,150],uncommon:[150,200],rare:[200,250],
+ epic:[250,300],legendary:[300,400],mythic:[400,500],
 };
 export const GATHERING_TOOL_RARITY_RANGE_BPS=[200,500] as const;
 /** Additive across distinct equipped tool tiers for one skill; future T5–T9

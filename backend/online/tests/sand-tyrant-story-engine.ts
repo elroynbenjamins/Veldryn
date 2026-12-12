@@ -284,7 +284,14 @@ async function main(){
  assert.ok(interruptBattle.events.some(e=>e.type==='interrupt'&&e.abilityId?.startsWith('HX_NULL')),'selected interrupt executes during actual eligible boss cast');
  assert.ok(interruptBattle.events.some(e=>e.type==='boss_hit'&&e.abilityId==='SOLAR_PILLAR'),'protected collapse is not suppressed');
  const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
- selectedSkills={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}]};
+ const markSelection={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}]};
+ const markProfile=compileGameplayCompactSkillsV2('WAYFINDER',45,markSelection);
+ assert.deepEqual(markProfile.unresolved,[]);
+ assert.ok(markProfile.direct.some(a=>a.modifiers?.some(m=>m.tag==='crit_taken'&&m.subject==='enemy')));
+ const markBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:markProfile},seed);
+ assert.ok(markBattle.events.some(e=>e.type==='player_hit'&&e.abilityId===markProfile.selectedIds[0]&&(e.amount??0)>0),'default Hunter Mark executes actual boss damage');
+ // Keep a real unsupported effect fixture rather than weakening the rejection.
+ selectedSkills={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:twin_arrows',variantId:'v2:skill:wayfinder:twin_arrows:defensive_fire'}]};
  const beforeUnsupportedReservation=reservations.size;
  await assert.rejects(compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-unsupported'}),/combat_v2_compact_unsupported_effects/);
  const unsupportedHttp=await regionalCombatHandlerV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1})(new Request('https://example.test/regional-combat',{method:'POST',headers:{authorization:'Bearer test'},body:JSON.stringify({...request,requestId:'tyrant-compact-unsupported-http'})}));

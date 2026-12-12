@@ -8,7 +8,7 @@ import {localizedQuestStoryText} from '../i18n/quest-story-copy';
 import {MONSTERS} from '../content/monsters';
 import {MonsterPortraitFrame} from './MonsterPortraitFrame';
 import {tutorialObjectiveProgress,tutorialPreparationProgress,type FirstSessionTutorialHost,type FirstSessionTutorialStep,type TutorialPreparationSkill} from '../core/first-session-tutorial';
-import {tutorialVisual,tutorialNextArmorRow,type TutorialVisualIcon} from '../core/first-session-tutorial-visual';
+import {tutorialVisual,tutorialNextArmorRow,tutorialArmorChecklist,type TutorialVisualIcon} from '../core/first-session-tutorial-visual';
 import type {ActivityIconId} from '../theme/skill-assets';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography} from '../theme/theme';
@@ -99,6 +99,20 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
    <View accessibilityRole="progressbar" accessibilityLabel={progressLabel} accessibilityValue={{min:0,max:progressTarget,now:progress}} style={[s.track,{backgroundColor:C.panel2}]}><View style={[s.fill,{backgroundColor:progress===progressTarget?C.good:C.accent,width:`${progress/progressTarget*100}%`}]}/></View>
   </View>:null}
  </OnboardingModalShell>;
+}
+/** Same read-only recipe plan on the persistent Journal, even after dismissing the tutorial. */
+export function TutorialArmorJournalChecklist({state}:{state:FirstSessionTutorialHost}){
+ const language=useGameLanguage(),C=useGameTheme(),{gl}=useGameplayText();
+ const rows=tutorialArmorChecklist(state)??[],next=tutorialNextArmorRow(rows);
+ const t=(value:string)=>creationText(language,value);
+ return <View style={s.steps}>
+  {rows.map((row,index)=><View key={row.id} style={[s.step,{backgroundColor:C.panel2,borderColor:row===next?C.selectionLine:C.line}]}>
+   <View style={[s.number,{backgroundColor:row.done?C.goodSurface:C.selection}]}><Text style={[s.numberText,{color:row.done?C.good:C.accent}]}>{row.done?'✓':index+1}</Text></View>
+   <TutorialRowIcon icon={row.icon}/>
+   <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{t(row.label)}</Text>{row.detail?<Text style={[s.meta,{color:C.muted}]}>{t(row.detail)}</Text>:null}{row.inputs?.length?<Text style={[s.meta,{color:C.muted}]}>{t('Requires')}: {row.inputs.map(input=>input.quantity+' × '+gl(input.name)).join(' · ')}</Text>:null}</View>
+   {row.need!==undefined?<Text style={[s.stepTitle,{color:row.done?C.good:C.accent}]}>{row.have??0} / {row.need}</Text>:null}
+  </View>)}
+ </View>;
 }
 const mossRat=MONSTERS.find(row=>row.id==='MOSS_RAT');
 const navIcon={world:'world',skills:'skills',inventory:'inventory',quests:'quests',home:'home'} as const;

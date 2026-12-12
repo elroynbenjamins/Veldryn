@@ -6,10 +6,10 @@ import {WORLD_ZONES} from '../content/world-map';
 import {GATHERING} from '../content/skills';
 import {EXPLORATION_ROUTES} from '../content/exploration';
 import {GameState,SkillId} from './types';
-import {hasAdditionalWearableGear,tutorialFirstArmorPlan} from './first-session-tutorial-visual';
+import {tutorialArmorChecklist,tutorialNextArmorRow} from './first-session-tutorial-visual';
 
 export type JournalFilter='current'|'all'|'claimed'|'locked'|'boss';
-export type QuestDestination={tab:'World'|'Skills'|'Inventory'|'Combat'|'Events';zoneId?:string;skillId?:SkillId;recipeId?:string;mode?:'gathering'|'crafting'|'faith';label:string;hint:string};
+export type QuestDestination={tab:'World'|'Skills'|'Inventory'|'Combat'|'Events';zoneId?:string;actionId?:string;monsterId?:string;tutorial?:boolean;skillId?:SkillId;recipeId?:string;mode?:'gathering'|'crafting'|'faith';label:string;hint:string};
 export function questLockHint(state:Pick<GameState,'character'|'quests'>,def:QuestDef):string{
   if(def.requiredCharacterLevel&&(state.character?.level??0)<def.requiredCharacterLevel)return `Reach character level ${def.requiredCharacterLevel} through Combat to unlock this objective.`;
   const index=QUESTS.findIndex(row=>row.id===def.id),previous=index>0?QUESTS[index-1]:undefined;
@@ -23,14 +23,20 @@ export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2
     if(scoutingEnabled)return {tab:'Skills',skillId:'exploration',mode:'gathering',label:'Open Exploration',hint:'Map the required route in Exploration with an idle companion. Collect the report; personal travel and combat access remain separate.'};
     return {tab:'World',zoneId:route?.zoneId,label:`Travel to ${zone?.name??'the scouting region'}`,hint:`Travel to ${zone?.name??'the scouting region'} first. Then open Skills → Exploration and scout ${route?.name??'the route'} to discover the encounter.`};
   }
-  if(def.id==='QST_004'&&state?.character&&!hasAdditionalWearableGear(state)&&Object.values(state.character.equipment??{}).filter(Boolean).length<def.required){
-    const plan=tutorialFirstArmorPlan(state);
-    if(plan)return {tab:'Skills',skillId:plan.craftSkill,recipeId:plan.recipeId,mode:'crafting',label:'Craft your first armor',hint:'Open the Workshop recipe, prepare the required materials, then equip the finished armor.'};
+  if(def.id==='QST_004'&&state?.character){
+    const next=tutorialNextArmorRow(tutorialArmorChecklist(state)??[]);
+    if(next){
+      const label=next.id==='gold'?'Earn Gold':next.label,hint=next.detail??'Follow the equipment checklist.';
+      if(next.openSkill==='combat')return {tab:'Combat',zoneId:'GREENFIELDS',monsterId:'MOSS_RAT',label,hint,tutorial:true};
+      if(next.openSkill==='inventory')return {tab:'Inventory',label,hint,tutorial:true};
+      const gathering=GATHERING.find(row=>row.itemId===next.id&&row.skillId===next.openSkill);
+      if(next.openSkill)return {tab:'Skills',skillId:next.openSkill as SkillId,recipeId:next.openRecipeId,actionId:gathering?.id,zoneId:gathering?.zoneId,mode:next.openRecipeId?'crafting':'gathering',label,hint,tutorial:true};
+    }
   }
   if(def.kind==='equip')return {tab:'Inventory',label:'Open equipment',hint:'Equip gear from Inventory. Items in Bank must be withdrawn first.'};
   if(def.kind==='item'){
     const gathering=GATHERING.find(item=>item.itemId===def.targetId);
-    return {tab:gathering?'Skills':'Inventory',label:gathering?'Find gathering activities':'Check Inventory',hint:gathering?`${gathering.name} · ${gathering.skillId} level ${gathering.unlockLevel}. Item objectives count carried Inventory items, not Bank storage.`:'Item objectives count carried Inventory items, not Bank storage.'};
+    return {tab:gathering?'Skills':'Inventory',skillId:gathering?.skillId,actionId:gathering?.id,zoneId:gathering?.zoneId,mode:gathering?'gathering':undefined,label:gathering?'Find gathering activities':'Check Inventory',hint:gathering?`${gathering.name} · ${gathering.skillId} level ${gathering.unlockLevel}. Item objectives count carried Inventory items, not Bank storage.`:'Item objectives count carried Inventory items, not Bank storage.'};
   }
   if(def.kind==='gather')return {tab:'Skills',label:'Open skills & crafting',hint:'Start any available gathering activity, then collect its rewards. Each completed action counts.'};
   if(def.kind==='skillLevel'||def.kind==='craft')return {tab:'Skills',label:'Open skills & crafting',hint:'Gather materials and collect their rewards, or craft eligible recipes, to increase skill XP.'};

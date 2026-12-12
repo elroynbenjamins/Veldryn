@@ -35,6 +35,13 @@ let rejected=false;
 try{transitionActivity(combat,61000,{kind:'gathering',id:'invalid'})}catch{rejected=true}
 ok(rejected,'Invalid transition rejects');
 ok(JSON.stringify(combat)===snapshot,'Invalid switch leaves input untouched');
+const staleBinding={...initial,character:{...initial.character!,activityLoadoutAutoSwitch:true,
+ activityLoadoutBindings:[{category:'combat' as const,presetId:'deleted-preset',slotIndex:0}]}};
+let staleError='';
+try{transitionActivity(staleBinding,1000,{kind:'combat',id:'MOSS_RAT'});}
+catch(error){staleError=error instanceof Error?error.message:'';}
+ok(staleError.includes('missing'),'A missing assigned loadout blocks start with an explicit error');
+ok(staleBinding.activity===null,'Rejected loadout switch leaves original state idle');
 for(const item of expected.items){
   const before=initial.inventory.stacks.find(s=>s.itemId===item.itemId)?.quantity??0;
   const after=stopped.state.inventory.stacks.find(s=>s.itemId===item.itemId)?.quantity??0;

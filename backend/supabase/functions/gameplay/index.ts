@@ -63722,7 +63722,7 @@ var categories = ["combat", "mining", "woodcutting", "fishing", "herbalism"];
 function resolveActivityLoadoutRoute(input) {
   if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > 5 || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
     throw Error("activity_loadout_invalid_context");
-  const seenCategories = /* @__PURE__ */ new Set(), seenSlots = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
+  const seenCategories = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
   const validPresets = /* @__PURE__ */ new Map();
   for (const preset of input.availablePresets) {
     if (!preset || !Number.isInteger(preset.slotIndex) || preset.slotIndex < 0 || preset.slotIndex >= 5 || typeof preset.id !== "string" || !preset.id || preset.id.length > 180 || validPresets.has(preset.slotIndex) || seenIds.has(preset.id))
@@ -63731,10 +63731,9 @@ function resolveActivityLoadoutRoute(input) {
     seenIds.add(preset.id);
   }
   for (const binding2 of input.bindings) {
-    if (!binding2 || !categories.includes(binding2.category) || !Number.isInteger(binding2.slotIndex) || binding2.slotIndex < 0 || binding2.slotIndex >= 5 || typeof binding2.presetId !== "string" || !binding2.presetId || binding2.presetId.length > 180 || seenCategories.has(binding2.category) || seenSlots.has(binding2.slotIndex))
+    if (!binding2 || !categories.includes(binding2.category) || !Number.isInteger(binding2.slotIndex) || binding2.slotIndex < 0 || binding2.slotIndex >= 5 || typeof binding2.presetId !== "string" || !binding2.presetId || binding2.presetId.length > 180 || seenCategories.has(binding2.category))
       throw Error("activity_loadout_invalid_binding");
     seenCategories.add(binding2.category);
-    seenSlots.add(binding2.slotIndex);
   }
   const result = (decision, presetId = null) => ({
     decision,
@@ -63773,10 +63772,9 @@ function transitionActivity(state, nowMs, next, soloTree) {
         availablePresets: presets.map((p) => ({ id: p.id, slotIndex: p.slotIndex }))
       });
       if (route.decision === "candidate" && route.presetId) {
-        try {
-          stopped = applyCharacterLoadoutFull(stopped, route.presetId);
-        } catch {
-        }
+        stopped = applyCharacterLoadoutFull(stopped, route.presetId);
+      } else if (route.decision === "locked" || route.decision === "missing") {
+        throw new Error(`Assigned ${category} loadout is ${route.decision}. Review its saved equipment before starting.`);
       }
     }
   }
@@ -66793,6 +66791,13 @@ async function buildRemembranceFestivalView(input) {
   return { accountId, year: 2026, phase, serverNowMs: context.serverNowMs, claimsEndAtMs: REMEMBRANCE_2026.claimsEndAtMs, remaining, offers, chronicle };
 }
 
+// ../apps/mobile/src/core/stat-display.ts
+var DISPLAY_STAT_MULTIPLIER = 10;
+function displayStat(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round(value * DISPLAY_STAT_MULTIPLIER);
+}
+
 // ../apps/mobile/src/core/stat-tree-concept-v2.ts
 var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
 var P = (name, theme, trade) => ({ name, theme, trade });
@@ -66898,7 +66903,7 @@ function statTreeLabelV2(stat) {
 }
 function statTreeValueV2(stat, amount) {
   const sign = amount > 0 ? "+" : amount < 0 ? "\u2212" : "", size = Math.abs(amount);
-  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(Math.round(size));
+  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(displayStat(size));
 }
 var BRANCHES = [
   { from: 1, side: 1, fan: [22, 34, 43] },

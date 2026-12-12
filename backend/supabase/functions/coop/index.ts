@@ -52032,6 +52032,13 @@ function compileServerSkillBuildV2() {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
 
+// ../apps/mobile/src/core/stat-display.ts
+var DISPLAY_STAT_MULTIPLIER = 10;
+function displayStat(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round(value * DISPLAY_STAT_MULTIPLIER);
+}
+
 // ../apps/mobile/src/core/stat-tree-concept-v2.ts
 var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
 var P = (name, theme, trade) => ({ name, theme, trade });
@@ -52137,7 +52144,7 @@ function statTreeLabelV2(stat) {
 }
 function statTreeValueV2(stat, amount) {
   const sign = amount > 0 ? "+" : amount < 0 ? "\u2212" : "", size = Math.abs(amount);
-  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(Math.round(size));
+  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(displayStat(size));
 }
 var BRANCHES = [
   { from: 1, side: 1, fan: [22, 34, 43] },

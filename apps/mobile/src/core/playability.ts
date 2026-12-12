@@ -32,7 +32,9 @@ export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'com
         bindings:stopped.character!.activityLoadoutBindings??[],
         availablePresets:presets.map(p=>({id:p.id,slotIndex:p.slotIndex}))});
       if(route.decision==='candidate'&&route.presetId){
-        try{stopped=applyCharacterLoadoutFull(stopped,route.presetId);}catch{}
+        stopped=applyCharacterLoadoutFull(stopped,route.presetId);
+      }else if(route.decision==='locked'||route.decision==='missing'){
+        throw new Error(`Assigned ${category} loadout is ${route.decision}. Review its saved equipment before starting.`);
       }
     }
   }

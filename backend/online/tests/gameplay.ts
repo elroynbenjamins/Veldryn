@@ -485,6 +485,24 @@ function verifiedGameplaySkillSelection(){
  assertCompactRuntimeSupportV2(counterBuild,'hunt');assertCompactRuntimeSupportV2(counterBuild,'story');
  assert.throws(()=>compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,capstoneId:'v2:capstone:knife_dancer:silent_answer'}),/capstone_invalid/);
  console.log('PASS Knife Dancer nine talent nodes and both specialization capstones compile into supported compact profiles');
+ // Deadeye's specialization is an authored scoped critical multiplier, not
+ // an unresolved effect or a permanent global critical increase.
+ const deadeye=compileGameplayCompactSkillsV2('WAYFINDER',40,{...early,specializationId:'v2:spec:wayfinder:deadeye',activeSkills:[{skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'}]});
+ assert.deepEqual(deadeye.unresolved,[]);
+ assert.ok(deadeye.direct.some(a=>a.damage.some(d=>d.critMultiplierBonus===.05)));
+ assertCompactRuntimeSupportV2(deadeye,'hunt');assertCompactRuntimeSupportV2(deadeye,'story');
+ // Ironwarden: story bosses have a single chronological Guard Mark state
+ // and real interrupt windows. Hunts do not yet share their shield ledger
+ // with outgoing attacks, so retain the explicit capability gate.
+ for(const spec of ['sentinel','warlord'])for(const variant of ['vow_of_steel','provocation','war_cry']){
+  const prefix='v2:skill:ironwarden:rune_challenge';
+  const p=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.deepEqual(p.unresolved,[]);
+  assert.equal(p.resource,'guard');assert.ok(p.direct.some(a=>a.taunt&&a.resourceSpend?.spend===1));
+  assertCompactRuntimeSupportV2(p,'story');
+  assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_interrupt_or_taunt/);
+ }
+ console.log('PASS Ironwarden Rune Challenge: three variants x two specializations, story lane only');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

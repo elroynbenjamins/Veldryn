@@ -147,7 +147,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const beforeResource=resource?.stacks;
     const spent=compactSpendResourceV2(resource,skill?.resourceSpend);
     if(spent.spent)compactTriggerSkillProcV2(resource,'spend',atSeconds*1000);
-    const scale=options.compactSkills?compactStrikeScaleV2(skill,options.treeDamage,options.abilityPower??0,enemyHp/monsterHp,knifeTalents&&critical?options.critMultiplier:undefined):1;
+    const scale=options.compactSkills?compactStrikeScaleV2(skill,options.treeDamage,options.abilityPower??0,enemyHp/monsterHp,(knifeTalents||options.compactSkills?.classId==='WAYFINDER')&&critical?options.critMultiplier:undefined):1;
     // Scarlet Crescendo is consumed by the next eligible skill cast, even
     // if it misses; a basic strike or defensive buff cannot spend it.
     const pendingDamage=resource&&(knifeTalents?!!skill?.damage.length:landed)?compactConsumePendingSkillBonusV2(resource,'damage'):1;

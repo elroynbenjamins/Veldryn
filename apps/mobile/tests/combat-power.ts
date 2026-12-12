@@ -284,6 +284,10 @@ ok(procHits.every(x=>counterPlan.strikes.some(y=>y.actor==='enemy'&&y.missed&&y.
 ok(procHits.every(x=>x.resourceAfter===undefined),'counter hits cannot generate extra Rhythm');
 equal(counterPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),10000,'counter kills do not overkill or bypass exact HP');
 equal(regionalHuntPlan({...rhythmOptions,compactSkills:JSON.parse(JSON.stringify(counterProfile))}),counterPlan,'counter encounter replay deterministic');
+const scopedWayfinder:CompactSkillProfileV2={...directProfile,direct:[{...directProfile.direct[0],damage:[{coeff:.7,channel:'physical',critMultiplierBonus:.05}]}]};
+assertCompactRuntimeSupportV2(scopedWayfinder,'hunt');
+ok(Math.abs(compactStrikeScaleV2(scopedWayfinder.direct[0],undefined,0,1,1.5)*1.5-1.55)<1e-8,'Deadeye scoped bonus applies to critical Perfect Quarry damage');
+equal(compactStrikeScaleV2(scopedWayfinder.direct[0],undefined,0),1,'Deadeye bonus cannot change noncritical damage');
 const directPlan=regionalHuntPlan(huntOptions);
 const directCasts=directPlan.strikes.filter(x=>x.activeAbility);
 ok(directCasts.length>1,'selected active skill produces landed damage');

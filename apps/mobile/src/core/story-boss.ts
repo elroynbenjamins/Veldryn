@@ -439,7 +439,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
           bossHp=nextBossHp;
           return dealt;
         };
-        const scale=compactSkills?compactStrikeScaleV2(selected,player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5),bossHp/bossMaxHp,knifeTalents&&critical?player.critMultiplier:undefined)*(selected?ap:1):treeOutgoing('physical');
+        const scale=compactSkills?compactStrikeScaleV2(selected,player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5),bossHp/bossMaxHp,(knifeTalents||compactSkills?.classId==='WAYFINDER')&&critical?player.critMultiplier:undefined)*(selected?ap:1):treeOutgoing('physical');
         if(scale>0){
           const reactive=knifeTalents?compactKnifeOutgoingV2(classResource):1;
           const beforeBossHp=bossHp,amount=resolve(strikeDamage*plainStrikeScale*scale*spent.scale*queuedDamage*reactive);
@@ -449,7 +449,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         // A DoT snapshots the noncritical, pre-phase-ward strike basis;
         // phase ward is evaluated at the real tick, not twice at cast.
         if(selected&&bossHp>0)compactApplyPeriodicV2(compactDots,compactDotEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap));
-        if(selected?.interrupt&&targetCasting&&bossHp>0){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);}
+        if(selected?.interrupt&&targetCasting&&bossHp>0&&compactSkills?.classId!=='IRONWARDEN'){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);}
         // A skill strike is its own hit: offensive classes on cooldown, defensive
         // classes on the first landed strike after their guard or heal.
         if((offensive||skillStrikePending)&&bossHp>0&&skillStrikeCoeff>0){
@@ -465,7 +465,12 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         const restored=compactDirectSelfHealV2(selected.selfHealCoeff*spent.scale,{hp:playerHp,maxHp:playerMaxHp,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap});
         if(restored>0){playerHp+=restored;push({atMs:now,type:'class_skill',label:selected.name,abilityId:selected.id,skillKind:'heal',amount:restored});gain('effective_heal',now,selected.id);}
       }
-      if(selected){compactApplyModifiersV2(compactModifiers,selected,now,hit);if(selected.taunt&&bossHp>0)gain('taunt',now,selected.id);}
+      if(selected){
+        // A taunt or interrupt is a separate authored control effect, not a
+        // damage-hit reward. Guard Marks are deduplicated by cast/trigger.
+        if(compactSkills?.classId==='IRONWARDEN'&&selected.interrupt&&targetCasting&&bossHp>0){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);}
+        compactApplyModifiersV2(compactModifiers,selected,now,hit);if(selected.taunt&&bossHp>0)gain('taunt',now,selected.id);
+      }
       nextPlayerAt+=Math.max(900,Math.round(playerAttackIntervalMs/compactHasteScaleV2(compactModifiers,now)));
       continue;
     }

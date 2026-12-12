@@ -1,7 +1,7 @@
 import {gatheringToolDef,gatheringToolsFor} from '../content/gathering-tools';
 import type {GatherDef} from '../content/skills';
 import type {GameState,GatheringSkillId,GatheringToolTier} from './types';
-import {GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,GATHERING_TOOL_MAX_XP_BONUS_BPS,gatheringToolBaseMultiplier,gatheringToolCombinedReduction,validateGatheringToolRoll} from './gathering-tool-rolls';
+import {GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,GATHERING_TOOL_MAX_XP_BONUS_BPS,gatheringToolBaseReduction,gatheringToolCombinedReduction,validateGatheringToolRoll} from './gathering-tool-rolls';
 import type {CraftedGatheringTool} from './gathering-tool-rolls';
 
 export const NO_TOOL_TIME_MULTIPLIER=1.15;
@@ -57,7 +57,7 @@ export function gatheringToolEffects(state:GameState,skillId:GatheringSkillId){
  let baseReduction=0,speedMultiplier=1,rarityBonus=0,xpBonus=0;
  for(const tool of tools){
   const copy=equippedGatheringToolRoll(state,skillId,tool.tier);
-  baseReduction+=(1-tool.actionTimeMultiplier)*gatheringToolBaseMultiplier(copy);
+  baseReduction+=gatheringToolBaseReduction(1-tool.actionTimeMultiplier,copy);
   if(copy?.bonus.stat==='speed')speedMultiplier*=1-copy.bonus.basisPoints/10000;
   if(copy?.bonus.stat==='rarity')rarityBonus+=copy.bonus.basisPoints/10000;
   // XP rolls add across distinct equipped tiers of this skill only.

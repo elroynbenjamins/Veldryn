@@ -44,7 +44,7 @@ import {displayStat} from '../core/stat-display';
 import {ot} from '../i18n';
 import {itemRarity,rarityMeta} from '../core/item-rarity';
 import {craftedGearInstances,craftedGearDisplayQuality} from '../core/crafted-gear-instances';
-import {validateGatheringToolRoll,gatheringToolBonusLabel} from '../core/gathering-tool-rolls';
+import {validateGatheringToolRoll,gatheringToolBonusLabel,gatheringToolBonusBasisPoints} from '../core/gathering-tool-rolls';
 import {gatheringToolDef} from '../content/gathering-tools';
 import {gatheringToolContribution,gatheringToolPercent} from '../core/gathering-tool-presentation';
 import {equippedGatheringToolRoll,equippedGatheringTools} from '../core/gathering-tools';
@@ -250,7 +250,7 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
   const closeInspect=()=>{if(inspectId&&newItemSet.has(inspectId))run(()=>onAcknowledgeItem(inspectId));setInspectId(null);setSelectedInstanceId(null)};
   const renderStack=(stack:ItemStack)=>{
     const item=itemDef(stack.itemId),exactRecord=stack.instanceId?exactRecordsById.get(stack.instanceId):undefined,toolRecord=stack.instanceId?validateGatheringToolRoll(toolRecordsById.get(stack.instanceId),stack.itemId):undefined,favorite=favoriteSet.has(item.id),locked=lockedSet.has(item.id)||exactRecord?.locked===true,newItem=newItemSet.has(item.id),selected=selectedSet.has(inventoryBulkSelectionId(stack)),autoEat=state.character?.equippedFoodId===item.id,rarity=rarityMeta(exactRecord?.rarity??itemRarity(item)),displayRarity=toolRecord?rarityMeta(toolRecord.rarity):rarity,goalProtected=goalProtection.has(item.id);
-    const label=[gt('{name}, {count} owned',{name:localizedItemName(language,item.id),count:formatGameNumber(stack.quantity,state.settings.numberMode,state.settings.language)}),favorite?gt('favorite'):'',locked?gt('Locked'):'',exactRecord||toolRecord?displayRarity.label:'',toolRecord?'Q'+toolRecord.quality+' · +'+gatheringToolPercent(toolRecord.bonus.basisPoints/100)+'% '+gt(toolRecord.bonus.stat==='speed'?'Gathering Speed':'Gathering Rarity Chance'):'',newItem?gt('New'):'',goalProtected?gt('needed for Working Toward'):''].filter(Boolean).join(', ');
+    const label=[gt('{name}, {count} owned',{name:localizedItemName(language,item.id),count:formatGameNumber(stack.quantity,state.settings.numberMode,state.settings.language)}),favorite?gt('favorite'):'',locked?gt('Locked'):'',exactRecord||toolRecord?displayRarity.label:'',toolRecord?'Q'+toolRecord.quality+' · +'+gatheringToolPercent(gatheringToolBonusBasisPoints(toolRecord)/100)+'% '+gt(toolRecord.bonus.stat==='speed'?'Gathering Speed':'Gathering Rarity Chance'):'',newItem?gt('New'):'',goalProtected?gt('needed for Working Toward'):''].filter(Boolean).join(', ');
     return <View key={`${location}:${item.id}:${stack.instanceId??'legacy'}`} style={[s.itemCell,{width:tileSize}]}><View style={[s.itemTile,{width:tileSize,height:tileSize,borderColor:displayRarity.color,borderWidth:displayRarity.borderWidth,backgroundColor:selected?C.selection:C.panel2}]}>
       <Pressable accessibilityRole={selectMode?'checkbox':'button'} accessibilityLabel={selectMode?gt(selected?'Deselect {label}':'Select {label}',{label}):label} accessibilityHint={selectMode?gt("Select this stack for bulk management"):item.type==='gear'&&location==='inventory'?gl("Preview the equipment swap before equipping"):gt("Open item details, sources and crafting uses")} accessibilityState={selectMode?{checked:selected}:undefined} onPress={()=>{if(selectMode){toggleSelection(inventoryBulkSelectionId(stack));return;}if(item.type==='gear'&&location==='inventory'){setPreviewInstanceId(stack.instanceId??null);setPreviewId(item.id);return;}setSelectedInstanceId(stack.instanceId??null);setInspectQuantity(stack.instanceId?1:transferAmount(stack.quantity,quantity));setInspectId(item.id)}} style={({pressed})=>[s.itemOpen,pressed&&s.pressed]}>
         <ItemArtwork itemId={item.id} size={iconSize}/>
@@ -427,7 +427,7 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
         {equippedSameTierCopy?<Text style={[s.toolCopyCaption,{color:rarityMeta(equippedSameTierCopy.rarity).color}]}>{rarityMeta(equippedSameTierCopy.rarity).label} · Q{equippedSameTierCopy.quality}</Text>:null}
       </View>
       <Text style={s.toolCompareName}>{localizedItemName(language,equippedSameTier.id)} · +{gatheringToolPercent(equippedSameTierSpeed??0)}% {gt('Gathering Speed')}</Text>
-      <Text style={s.toolCompareBonus}>{equippedSameTierCopy?('+'+gatheringToolPercent(equippedSameTierCopy.bonus.basisPoints/100)+'% '+(equippedSameTierCopy.bonus.stat==='speed'?gt('Gathering Speed'):equippedSameTierCopy.bonus.stat==='rarity'?gt('Gathering Rarity Chance'):gl(equippedSameTier.skillId)+' XP')):equippedSameTierReceipt?gt('Tool roll record unavailable · no bonus is assumed.'):gt('Tier base · No bonus roll')}</Text>
+      <Text style={s.toolCompareBonus}>{equippedSameTierCopy?('+'+gatheringToolPercent(gatheringToolBonusBasisPoints(equippedSameTierCopy)/100)+'% '+(equippedSameTierCopy.bonus.stat==='speed'?gt('Gathering Speed'):equippedSameTierCopy.bonus.stat==='rarity'?gt('Gathering Rarity Chance'):gl(equippedSameTier.skillId)+' XP')):equippedSameTierReceipt?gt('Tool roll record unavailable · no bonus is assumed.'):gt('Tier base · No bonus roll')}</Text>
     </View>:null;
   const inspectActions=inspected?<View style={s.inspectActions}>
     {inspected.type==='tool'&&exactToolCopies.length>0?<View style={s.toolCopies}>
@@ -454,7 +454,7 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
               <Text style={s.toolStatEyebrow}>{gt('BONUS STAT ROLL')}</Text>
               <Text style={s.toolStatLabel}>{copy.bonus.stat==='speed'?gt('Gathering Speed'):copy.bonus.stat==='rarity'?gt('Gathering Rarity Chance'):gl(inspectedToolDef?.skillId)+' XP'}</Text>
             </View>
-            <Text style={[s.toolBonusValue,{color:rarityMeta(copy.rarity).color}]}>+{gatheringToolPercent(copy.bonus.basisPoints/100)}%</Text>
+            <Text style={[s.toolBonusValue,{color:rarityMeta(copy.rarity).color}]}>+{gatheringToolPercent(gatheringToolBonusBasisPoints(copy)/100)}%</Text>
           </View>
           {equippedSameTier&&!isEquipped&&exactToolCopies.length===1?equippedToolComparison:null}
           <View style={s.toolActionRow}>

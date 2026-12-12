@@ -38,7 +38,7 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
  const rows=prepare?tutorialPreparationProgress(state):[];
  const visual=!prepare&&!required?tutorialVisual(state,step):undefined;
  // Checklist steps point the main button at the first unfinished row instead of a dead end.
- const nextRow=step.id==='first_gear'?visual?.rows.find(row=>!row.done&&row.openSkill):undefined;
+ const nextRow=(step.id==='first_gear'||step.id==='gear_check')?visual?.rows.find(row=>!row.done&&row.openSkill):undefined;
  const prepSkill=rows.find(row=>!row.practiced)?.skillId;
  const nextSkill:string|undefined=nextRow?.openSkill??prepSkill;
  const level=state.character?.level??0;

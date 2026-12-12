@@ -5,6 +5,7 @@ import {RECIPES} from '../src/content/skills';
 import {createCharacter,newGame,refreshQuests,startGathering,claimActivity} from '../src/core/game';
 import {dashboardRecommendation} from '../src/core/dashboard';
 import {QUESTS} from '../src/content/quests';
+import {questDestination} from '../src/core/quest-journal';
 import {MONSTERS} from '../src/content/monsters';
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 
@@ -153,4 +154,30 @@ console.log('PASS: claim popup reward rows');
   ok(firstHuntObjectiveCount({quests,activity:{kind:'combat',targetId:'FIELD_WISP'}},5,4)?.current===1,'defeats of another enemy do not count');
   ok(firstHuntObjectiveCount({quests:[{questId:'QST_001',status:'claimed' as const,progress:5}],activity:null},5,0)===undefined,'no counter once the first objective is done');
   console.log('PASS: first-hunt objective counter');
+}
+
+// Regression: returning QST_004 characters get the same live armor path as first-session players.
+{
+ const hex=createCharacter(newGame(10_000),'HEXWEAVER','Elyr regression');
+ const first=tutorialFirstArmorRecipe('HEXWEAVER')!;
+ ok(first.id==='CRAFT_EQ2_FIELDBORN_TRAIL_GLOVES','Hexweaver uses affordable Fieldborn gloves, not retired novice gear');
+ ok(first.inputs.find(row=>row.itemId==='EQ2_STARTER_SOFT_LEATHER')?.quantity===1,'starter cloth gloves need only one leather');
+ ok(tutorialFirstArmorRecipe('IRONWARDEN')!.inputs.find(row=>row.itemId==='COPPER_INGOT')?.quantity===1,'starter metal gloves need only one ingot');
+ const host={...hex,character:{...hex.character!,level:6,gold:1000},inventory:{...hex.inventory,stacks:first.inputs.map(input=>({...input}))}};
+ const rows=tutorialVisual(host,stepById('gear_check'))!.rows;
+ ok(rows.some(row=>row.id==='craft'&&row.openSkill==='tailoring'&&row.openRecipeId===first.id),'QST_004 opens the exact live tailoring recipe');
+ ok(rows.filter(row=>row.need!==undefined&&row.id!=='equip').every(row=>row.done===true),'funded QST_004 ingredients are marked ready');
+ const owned={...host,bank:{...host.bank,stacks:[{itemId:first.output.itemId,quantity:1}]}};
+ ok(tutorialVisual(owned,stepById('gear_check'))!.rows.every(row=>row.id!=='craft'),'a banked armor piece leads to equip, not another craft');
+ const empty={...host,inventory:{...host.inventory,stacks:[]}};
+ ok(tutorialVisual(empty,stepById('gear_check'))!.rows.some(row=>row.id==='MOSS_FIBER'&&row.openSkill==='combat'),'missing moss opens its live Moss Rat source');
+ const emptyRows=tutorialVisual(empty,stepById('gear_check'))!.rows;
+ for(const id of ['GREENWOOD_LOG','MOSS_FIBER','EQ2_MOSS_RAT_PELT'])ok(emptyRows.some(row=>row.id===id&&row.have===0),'all missing raw materials shown: '+id);
+ const gearQuest=QUESTS.find(q=>q.id==='QST_004')!;
+ ok(questDestination(gearQuest,true,empty).recipeId===first.id,'journal opens the exact recipe without relying on the tutorial popup');
+ ok(questDestination(gearQuest,true,owned).tab==='Inventory','journal sends an owner to equipment');
+ const pouch={...host,character:{...host.character,equipmentPouch:{capacity:20,stacks:[{itemId:first.output.itemId,quantity:1}]}}};
+ ok(questDestination(gearQuest,true,pouch).tab==='Inventory','gear pouch ownership prevents unnecessary duplicate crafting');
+ ok(tutorialVisual(pouch,stepById('gear_check'))!.rows.every(row=>row.id!=='craft'),'gear pouch ownership is recognized by tutorial');
+
 }

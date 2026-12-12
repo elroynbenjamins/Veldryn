@@ -1,4 +1,5 @@
 import {gameplayHandler,GameplayError,type GameplayServices} from './gameplay';
+import {gameplayCompactSkillCompilerAvailableV2} from './gameplay-tree-authority-v2';
 import type {ChronicleSnapshot} from './remembrance-chronicle';
 import {withReleaseGate,releasePolicyLoader} from './release-gate';
 import {regionalCombatHandlerV1} from './regional-combat';
@@ -31,7 +32,9 @@ if(Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger
 // compiler is bundled from the shared engine; the flags remain independent so
 // a rollback can disable skill execution without disabling saved Stat Trees.
 const regionalSkillAuthority=Deno.env.get('REGIONAL_SKILL_TREE_AUTHORITY')==='true';
-const compactSkillAuthority=Deno.env.get('COMPACT_SKILL_TREE_AUTHORITY')==='true';
+const compactSkillRequested=Deno.env.get('COMPACT_SKILL_TREE_AUTHORITY')==='true';
+const compactSkillAuthority=compactSkillRequested&&gameplayCompactSkillCompilerAvailableV2();
+if(compactSkillRequested&&!compactSkillAuthority)console.warn('gameplay_compact_skill_authority_disabled_missing_compiler');
 if((regionalSkillAuthority||compactSkillAuthority)&&(!Number.isSafeInteger(treeFrom)||treeFrom<=0))throw Error('choice_skills_activation_configuration');
 const soloTreeFrom=Number(Deno.env.get('SOLO_STAT_TREE_ACTIVE_FROM_MS')??'0');
 if(Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(soloTreeFrom)||soloTreeFrom<=0))throw Error('solo_choice_stats_activation_configuration');

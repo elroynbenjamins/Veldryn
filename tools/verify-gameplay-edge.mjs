@@ -13,7 +13,9 @@ const require=createRequire(path.join(root,'backend/package.json'));
 const backendRoot=path.join(root,'backend');
 const {build}=require('esbuild');
 const output=path.join(root,'backend/supabase/functions/gameplay/index.ts');
-const compactSkillCompiler=process.argv.includes('--compact-skills');
+const checkedIn=readFileSync(output,'utf8');
+if(process.argv.includes('--compact-skills')&&process.argv.includes('--legacy-skills'))throw Error('conflicting_gameplay_bundle_modes');
+const compactSkillCompiler=process.argv.includes('--compact-skills')||(!process.argv.includes('--legacy-skills')&&checkedIn.includes('// src/server/combat/v2/skill-build-compiler.ts'));
 const built=await build({
  absWorkingDir:backendRoot,
  entryPoints:[path.join(root,'backend/online/edge.ts')],
@@ -28,7 +30,7 @@ if(compactSkillCompiler){
  if(!Object.keys(built.metafile.inputs).some(input=>input.endsWith('/combat/v2/skill-build-compiler.ts')))throw Error('compact_candidate_missing_real_compiler');
 }
 if(built.outputFiles.length!==1)throw Error('Unexpected gameplay bundle output count');
-const checkedIn=readFileSync(output,'utf8'),rebuilt=built.outputFiles[0].text;
+const rebuilt=built.outputFiles[0].text;
 if(checkedIn!==rebuilt){
 
  let offset=0;while(offset<Math.min(checkedIn.length,rebuilt.length)&&checkedIn[offset]===rebuilt[offset])offset++;

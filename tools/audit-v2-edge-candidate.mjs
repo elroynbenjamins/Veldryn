@@ -70,6 +70,7 @@ if(compactSkillCompiler&&!failed){
    target:'es2022',write:false,metafile:true,logLevel:'silent',plugins:[liveEdgeCombatV2IsolationPlugin({compactSkillCompiler:true})]});
   assertLegacyEdgeIsolation(smoke,'gameplay',{compactSkillCompiler:true});
   const m=await import('data:text/javascript;base64,'+Buffer.from(smoke.outputFiles[0].contents).toString('base64'));
+  assert.equal(m.gameplayCompactSkillCompilerAvailableV2(),true,'real catalogue is available in candidate');
   const early={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{},signaturePassiveIds:[]};
   const one=m.compileGameplayCompactSkillsV2('WAYFINDER',1,early);
   assert.equal(one.selectedIds.length,1);

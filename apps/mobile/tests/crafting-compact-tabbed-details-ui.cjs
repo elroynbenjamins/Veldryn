@@ -82,3 +82,5 @@ assert.ok(recipe.includes('alwaysOpen textScale={state.settings.textScale??1}')&
  for(const stat of ['speed','rarity','xp'])assert.ok(toolPreview.includes("gatheringToolBonusRange(tool.id,'"+stat+"')"));
  for(const label of ['Tier contribution','With a speed roll','Preview only · this tool, before other equipped tiers or buffs.','One random bonus per crafted tool.'])assert.ok(language.includes('"'+label+'"'));
  console.log('PASS: tool stat previews and requirements-only crafting controls');
+
+ assert.ok(toolPreview.includes('GATHERING_TOOL_RARITY_CHANCES[value]*100')&&toolPreview.includes("gt('Chance')"),'Rarity picker displays actual tool mint odds');

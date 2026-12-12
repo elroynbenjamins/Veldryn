@@ -67229,6 +67229,7 @@ async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills 
   if (row.buildRevision === null && row.nodes === null && row.policyVersion === null) return void 0;
   if (!Number.isSafeInteger(row.buildRevision) || Number(row.buildRevision) < 1 || row.classId !== c.classId || row.policyVersion !== CONSTELLATION_POLICY_VERSION_V2) return fail("read_build");
   if (row.nodes === null && row.slotEmpty === true) return void 0;
+  if (row.nodes === false) return void 0;
   if (!Array.isArray(row.nodes) || row.slotEmpty === true) return fail("read_build");
   let skills;
   if (includeSkills) {

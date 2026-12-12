@@ -2,7 +2,7 @@ import {GATHERING_TOOLS} from '../src/content/gathering-tools';
 import {GATHERING} from '../src/content/skills';
 import {createCharacter,newGame,craftRecipe,startGathering,previewActivityReward,equipGatheringTool,unequipGatheringTool,depositToBank,withdrawFromBank,moveGatheringToolCopy,sellGatheringToolCopy} from '../src/core/game';
 import {equippedGatheringToolRoll,gatheringToolEffects,gatheringToolTimeMultiplier,gatheringToolSkillXpMultiplier,reservedGatheringTool} from '../src/core/gathering-tools';
-import {mintGatheringTool,validateGatheringToolRoll,gatheringToolBaseMultiplier,gatheringToolBonusLabel,gatheringToolBonusRange,GATHERING_TOOL_XP_RANGE_BPS_BY_TIER} from '../src/core/gathering-tool-rolls';
+import {mintGatheringTool,validateGatheringToolRoll,gatheringToolBaseMultiplier,gatheringToolBonusLabel,gatheringToolBonusRange,GATHERING_TOOL_XP_RANGE_BPS_BY_TIER,GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_RARITY_CHANCES,gatheringToolRarityFromRoll} from '../src/core/gathering-tool-rolls';
 import {auditCraftedGearOwnership} from '../src/core/crafted-gear-ownership';
 import {equipmentCopyDisposalDecision} from '../src/core/equipment-disposal-guidance';
 import {gatheringToolContribution,gatheringToolTotalBreakdown,gatheringToolPercent} from '../src/core/gathering-tool-presentation';
@@ -31,6 +31,21 @@ assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'xp',basisPoints:410}},
 assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'xp',basisPoints:190}},repeat.itemId),'Tier 1 XP cannot roll below +2%');
 assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'speed',basisPoints:900}},repeat.itemId),'Forged invalid roll must be rejected');
 assert(gatheringToolBaseMultiplier({...repeat,rarity:'uncommon',quality:50})===1,'Uncommon Q50 remains neutral base');
+const expectedRarityMultipliers={common:.8,uncommon:1,rare:1.2,epic:1.4,legendary:1.6,mythic:1.8} as const;
+for(const rarity of Object.keys(expectedRarityMultipliers) as (keyof typeof expectedRarityMultipliers)[]){
+ assert(GATHERING_TOOL_BASE_RARITY[rarity]===expectedRarityMultipliers[rarity],'Rarity scaling must match balance table');
+ for(let quality=0;quality<=100;quality++){
+  assert(Math.abs(gatheringToolBaseMultiplier({...repeat,rarity,quality})-expectedRarityMultipliers[rarity]*(1+(quality-50)*.002))<1e-12,'Quality scales the rarity-adjusted base');
+ }
+}
+let toolChanceSum=0;
+for(const rarity of ['mythic','legendary','epic','rare','uncommon','common'] as const){
+ const chance=GATHERING_TOOL_RARITY_CHANCES[rarity];
+ assert(Math.abs(chance-({mythic:.001,legendary:.002,epic:.006,rare:.03,uncommon:.07,common:.891}[rarity]))<1e-12,'Displayed tool chance remains unchanged');
+ assert(gatheringToolRarityFromRoll(toolChanceSum+chance/2)===rarity,'Displayed chance must match roll band');
+ toolChanceSum+=chance;
+}
+assert(Math.abs(toolChanceSum-1)<1e-12,'Tool crafting probabilities sum to one');
 assert(gatheringToolBaseMultiplier({...repeat,rarity:'uncommon',quality:0})===.9,'Q0 adjusts base by -10%');
 assert(gatheringToolBaseMultiplier({...repeat,rarity:'uncommon',quality:100})===1.1,'Q100 adjusts base by +10%');
 
@@ -98,9 +113,9 @@ const rolledContribution=gatheringToolContribution(tools[0],speedCopies[0]);
 assert(Math.abs(legacyContribution.basePercent-10)<1e-9&&Math.abs(legacyContribution.adjustedBasePercent-10)<1e-9&&legacyContribution.legacy,'Uncommon Q50 legacy tier has unchanged contribution');
 assert(Math.abs(rolledContribution.adjustedBasePercent-10)<1e-9&&rolledContribution.speedRollPercent===8,'Individual speed rolls are not additive tier percentage points');
 const rarityQualityContribution=gatheringToolContribution(tools[0],{...speedCopies[0],rarity:'epic',quality:87});
-assert(Math.abs(rarityQualityContribution.adjustedBasePercent-(10*1.04*1.074))<1e-9,'Tier contribution must multiply rarity and quality');
-assert(gatheringToolPercent(rarityQualityContribution.adjustedBasePercent)==='11.2','Rounded adjusted tier contribution should be readable');
-// Screenshot regression: Rare Q14 Aster-Iron hatchet has +14.2% tier speed
+assert(Math.abs(rarityQualityContribution.adjustedBasePercent-(10*1.4*1.074))<1e-9,'Tier contribution must multiply rarity and quality');
+assert(gatheringToolPercent(rarityQualityContribution.adjustedBasePercent)==='15.0','Rounded adjusted tier contribution should be readable');
+// Screenshot regression: Rare Q14 Aster-Iron hatchet has +16.7% tier speed
 // and a separate +4.5% rare-find roll. The roll must never inflate tier speed.
 const asterHatchet=GATHERING_TOOLS.find(row=>row.id==='ASTER_IRON_HATCHET')!;
 const screenshotCopy:CraftedGatheringTool={
@@ -108,7 +123,7 @@ const screenshotCopy:CraftedGatheringTool={
  rarity:'rare',quality:14,bonus:{stat:'rarity',basisPoints:450},
 };
 const screenshotContribution=gatheringToolContribution(asterHatchet,screenshotCopy);
-assert(gatheringToolPercent(screenshotContribution.adjustedBasePercent)==='14.2','Rare Q14 tier gathering speed is +14.2%');
+assert(gatheringToolPercent(screenshotContribution.adjustedBasePercent)==='16.7','Rare Q14 tier gathering speed is +16.7%');
 assert(screenshotContribution.rarityRollPercent===4.5&&screenshotContribution.speedRollPercent===0,'Rare find roll stays separate from gathering speed');
 assert(gatheringToolBonusLabel(screenshotCopy)==='+4.5% Gathering Rarity Chance','Rolled bonus remains readable independently');
 

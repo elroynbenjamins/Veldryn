@@ -1781,6 +1781,7 @@ export function settleGuardHuntCheckpointReviewV2(state:GameState,nowMs:number,c
  const scope=guardCheckpointScopeV2(state),a=state.activity!,c=state.character!;
  if(!Number.isSafeInteger(nowMs)||nowMs<a.lastClaimAtMs||nowMs>a.lastClaimAtMs+offlineCapSeconds(state)*1000)throw Error('guard_checkpoint_interval');
  if(a.queueManaged||a.queueGoal||a.huntGoal||c.activeIdleRuleIdV40||c.activityQueue?.length||(a.progressFraction??0)>0)throw Error('guard_review_queue_not_supported');
+ if(!checkpoint&&(a.lastClaimAtMs!==a.startedAtMs||(a.sessionKills??0)!==0||a.combatEnemyHp!==undefined))throw Error('guard_checkpoint_required');
  const copy=JSON.parse(JSON.stringify(state)) as GameState;
  let previous:GuardHuntSessionReviewV2|undefined;
  if(checkpoint){

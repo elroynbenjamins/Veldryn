@@ -732,6 +732,7 @@ function verifiedGameplaySkillSelection(){
  assert.equal(checkpointSecond.state.character!.xp,checkpointFirst.state.character!.xp+checkpointSecond.reward.xp);
  assert.equal(checkpointSecond.state.character!.gold,checkpointFirst.state.character!.gold+checkpointSecond.reward.gold);
  assert.throws(()=>settleGuardHuntCheckpointReviewV2(checkpointSecond.state,31555,checkpointSaved),/guard_checkpoint_receipt/);
+ assert.throws(()=>settleGuardHuntCheckpointReviewV2(checkpointSecond.state,31555),/guard_checkpoint_required/);
  assert.throws(()=>settleGuardHuntCheckpointReviewV2(checkpointFirst.state,21555,{...checkpointSaved,scope:'wrong-account'}),/guard_checkpoint_receipt/);
  const checkpointThird=settleGuardHuntCheckpointReviewV2(JSON.parse(JSON.stringify(checkpointSecond.state)),121000,JSON.parse(JSON.stringify(checkpointSecond.checkpoint)));
  const rewardCount=checkpointFirst.reward.kills+checkpointSecond.reward.kills+checkpointThird.reward.kills;

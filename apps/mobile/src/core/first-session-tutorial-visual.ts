@@ -17,6 +17,8 @@ export interface TutorialVisualRow{
  openSkill?:string;
  /** With a crafting skill: the recipe to open there. */
  openRecipeId?:string;
+ /** Required inputs for the outstanding refining batches, shown even while blocked. */
+ inputs?:readonly {itemId:string;quantity:number;name:string}[];
 }
 export interface TutorialVisual{caption?:string;rows:TutorialVisualRow[]}
 /** Crafting draws from the bag and the bank, so the checklist counts both. */
@@ -56,9 +58,12 @@ export function tutorialFirstArmorPlan(state:FirstSessionTutorialHost){
   const process=RECIPES.find(row=>row.output.itemId===input.itemId&&row.repeatableTraining);
   if(!process){parts.push({id:input.itemId,icon,label,have,need:input.quantity,done:false});continue;}
   const batches=Math.ceil((input.quantity-have)/process.output.quantity);
+  if(state.activity?.kind==='processing'&&state.activity.targetId===process.id){
+   parts.push({id:input.itemId,icon,label:'Collect refined materials',detail:process.name,have,need:input.quantity,done:false,openSkill:'home'});continue;
+  }
   goldNeed+=batches*process.gold;
   for(const raw of process.inputs)rawNeeds.set(raw.itemId,(rawNeeds.get(raw.itemId)??0)+raw.quantity*batches);
-  parts.push({id:input.itemId,icon,label,detail:process.skillId==='smithing'?'Smithing · Refine materials':process.skillId==='tailoring'?'Tailoring · Refine materials':'Crafting · Refine materials',have,need:input.quantity,done:false,openSkill:process.skillId,openRecipeId:process.id});
+  parts.push({id:input.itemId,icon,label,detail:process.skillId==='smithing'?'Smithing · Refine materials':process.skillId==='tailoring'?'Tailoring · Refine materials':'Crafting · Refine materials',have,need:input.quantity,done:false,inputs:process.inputs.map(raw=>({itemId:raw.itemId,name:itemDef(raw.itemId).name,quantity:raw.quantity*batches})),openSkill:process.skillId,openRecipeId:process.id});
  }
  const rawRows:TutorialVisualRow[]=[];
  for(const [id,need] of rawNeeds){
@@ -98,7 +103,8 @@ export function hasAdditionalWearableGear(state:FirstSessionTutorialHost){
 /** Next actionable requirement; shared by the popup and Journal. */
 export function tutorialNextArmorRow(rows:readonly TutorialVisualRow[]){
  const incomplete=rows.filter(row=>!row.done&&row.openSkill);
- return incomplete.find(row=>row.id!=='gold'&&row.id!=='craft'&&row.id!=='equip'&&!row.openRecipeId)
+ return incomplete.find(row=>row.openSkill==='home')
+  ??incomplete.find(row=>row.id!=='gold'&&row.id!=='craft'&&row.id!=='equip'&&!row.openRecipeId)
   ??incomplete.find(row=>row.id==='gold')
   ??incomplete[0];
 }
@@ -108,6 +114,8 @@ export function tutorialArmorChecklist(state:FirstSessionTutorialHost):TutorialV
  if(have>=2)return [equip];
  if(hasAdditionalWearableGear(state))return [{...equip,openSkill:'inventory',detail:'Equip an owned piece; withdraw it from Bank first if needed'}];
  const plan=tutorialFirstArmorPlan(state);if(!plan)return [{...equip,openSkill:'inventory'}];
+ const pending=state.character?.id&&state.account?.equipmentCraftingQueue?.some(job=>job.ownerCharacterId===state.character?.id&&job.recipeId===plan.recipeId);
+ if(pending)return [{id:'craft',icon:{kind:'skill',id:plan.craftSkill},label:'Collect your crafted armor',detail:'Open the Workshop and claim the finished item',openSkill:plan.craftSkill,openRecipeId:plan.recipeId},equip];
  const goldReady=plan.gold.have>=plan.gold.need,partsReady=plan.rows.every(row=>row.done);
  const gold:TutorialVisualRow={id:'gold',icon:{kind:'gold'},label:'Own Gold',detail:goldReady?'Pays for refining and crafting':'Hunt and collect rewards to earn Gold',have:plan.gold.have,need:plan.gold.need,done:goldReady,openSkill:goldReady?undefined:'combat'};
  const craft:TutorialVisualRow={id:'craft',icon:{kind:'skill',id:plan.craftSkill},label:'Craft your armor',detail:itemDef(plan.itemId).name+' · Claim when finished',done:false,openSkill:partsReady&&goldReady?plan.craftSkill:undefined,openRecipeId:partsReady&&goldReady?plan.recipeId:undefined};

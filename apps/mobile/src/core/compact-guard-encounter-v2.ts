@@ -31,6 +31,13 @@ export type GuardEncounterInputV2={
  searchMs:number;hitChance:number;critChance:number;critMultiplier:number;
  abilityPower:number;healingBase:number;healingMultiplier:number;shieldMultiplier:number;
  treeDamage?:TreeDamageChannelsV2;
+ /** Frozen review settlement: pressure is based on a reference fight, not
+  * recalculated from a kill time that depends on shield absorption. */
+ settlement?:{
+  fatigue:number;healing:number;foodThreshold:number;
+  food:readonly {id:string;quantity:number;heal:number}[];
+  guard?:{id:string;firstAtMs:number;rate:number};
+ };
 };
 export type GuardEncounterStateV2={
  version:typeof GUARD_ENCOUNTER_REVIEW_VERSION_V2;
@@ -39,9 +46,11 @@ export type GuardEncounterStateV2={
  timed:CompactTimedSupportStateV2;modifiers:CompactActiveModifierV2[];
  directReady:Record<string,number>;supportReady:Record<string,number>;
  pendingDirectId?:string;
+ foodSpent?:Record<string,number>;companionGuardUsed?:true;
+ outcome?:'completed'|'too_injured';
 };
 export type GuardEncounterEventV2={
- atMs:number;kind:'cast'|'damage'|'miss'|'incoming'|'shield'|'heal'|'gain'|'spend'|'reflect';
+ atMs:number;kind:'cast'|'damage'|'miss'|'incoming'|'shield'|'heal'|'gain'|'spend'|'reflect'|'food'|'fatigue'|'complete'|'companion_guard';
  id:string;amount?:number;before?:number;after?:number;
 };
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
@@ -51,6 +60,8 @@ function assertInput(i:GuardEncounterInputV2){
  if(!i.profile.guardTauntTimeline||i.profile.classId!=='IRONWARDEN'||i.profile.resource!=='guard')throw Error('guard_review_class');
  if(i.profile.direct.some(s=>s.dots?.length)||i.profile.support?.some(s=>s.castTimeMs||s.effects.some(e=>e.kind!=='shield')))throw Error('guard_review_unhandled_effect');
  if(typeof i.seed!=='string'||!i.seed||i.seed.length>256||![i.maxHp,i.maxEnemyHp,i.playerHit,i.enemyHit,i.playerIntervalMs,i.enemyIntervalMs,i.searchMs,i.hitChance,i.critChance,i.critMultiplier,i.abilityPower,i.healingBase,i.healingMultiplier,i.shieldMultiplier].every(Number.isFinite)||i.maxHp<=0||i.maxEnemyHp<=0||i.playerHit<=0||i.enemyHit<0||i.playerIntervalMs<1000||i.enemyIntervalMs<1000||i.searchMs<0||i.hitChance<.55||i.hitChance>.99||i.critChance<0||i.critChance>.65||i.critMultiplier<1||i.critMultiplier>3||i.abilityPower<0||i.abilityPower>.5||i.healingBase<0||i.healingMultiplier<0||i.shieldMultiplier<0)throw Error('guard_review_input');
+ const q=i.settlement;
+ if(q&&(![q.fatigue,q.healing,q.foodThreshold].every(Number.isFinite)||q.fatigue<0||q.healing<0||q.foodThreshold<.1||q.foodThreshold>.9||!Array.isArray(q.food)||q.food.length>20||new Set(q.food.map(x=>x.id)).size!==q.food.length||q.food.some(x=>typeof x.id!=='string'||!x.id||!Number.isSafeInteger(x.quantity)||x.quantity<0||!Number.isFinite(x.heal)||x.heal<=0)||q.guard&&(!Number.isFinite(q.guard.firstAtMs)||q.guard.firstAtMs<0||!Number.isFinite(q.guard.rate)||q.guard.rate<0||q.guard.rate>.025)))throw Error('guard_review_settlement');
 }
 export function createGuardEncounterV2(input:GuardEncounterInputV2,hp=input.maxHp):GuardEncounterStateV2{
  assertInput(input);
@@ -66,7 +77,18 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
  if(input.profile.passiveRanks)s.resource.passiveRanks=input.profile.passiveRanks;else delete s.resource.passiveRanks;
  if(input.profile.capstoneId)s.resource.capstoneId=input.profile.capstoneId;else delete s.resource.capstoneId;
  const events:GuardEncounterEventV2[]=[];
+ const settlement=input.settlement;
+ if(settlement){s.foodSpent??={};for(const [id,count] of Object.entries(s.foodSpent)){const food=settlement.food.find(x=>x.id===id);if(!food||!Number.isSafeInteger(count)||count<0||count>food.quantity)throw Error('guard_review_food_receipt');}}
  const emit=(atMs:number,kind:GuardEncounterEventV2['kind'],id:string,amount?:number,change?:{before:number;after:number})=>events.push({atMs,kind,id,...(amount!==undefined?{amount}:{}),...(change??{})});
+ const eat=(atMs:number)=>{
+  if(!settlement||s.playerHp<=0)return;
+  const spent=s.foodSpent!;
+  while(s.playerHp/input.maxHp<=settlement.foodThreshold){
+   const food=settlement.food.find(x=>(spent[x.id]??0)<x.quantity);if(!food)break;
+   const amount=Math.min(input.maxHp-s.playerHp,food.heal);if(amount<=0)break;
+   spent[food.id]=(spent[food.id]??0)+1;s.playerHp+=amount;emit(atMs,'food',food.id,amount);
+  }
+ };
  const gain=(atMs:number,trigger:'taunt'|'shield_absorb',id:string)=>{
   const change=compactGainResourceV2(s.resource,trigger,atMs,id);if(change)emit(atMs,'gain',id,undefined,change);
  };
@@ -101,7 +123,7 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
   return result.scale;
  };
  let steps=0;
- while(s.playerHp>0&&s.enemyHp>0){
+ while(!s.outcome&&s.playerHp>(settlement?1:0)&&s.enemyHp>0){
   const atMs=Math.min(s.nextPlayerAt,s.nextEnemyAt);
   if(atMs>throughMs)break;
   if(++steps>20000)throw Error('guard_review_event_budget');
@@ -139,7 +161,13 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
   }else{
    const incomingId='ENEMY_SWING',index=s.enemyIndex++;
    const variance=.95+.1*random01(input.seed+':enemy:variance',index);
-   const incoming=input.enemyHit*variance*compactDamageModifierV2(s.modifiers,atMs,'incoming')*compactIronIncomingV2(s.resource,s.timed.shields.some(x=>x.remaining>0));
+   let incoming=input.enemyHit*variance*compactDamageModifierV2(s.modifiers,atMs,'incoming')*compactIronIncomingV2(s.resource,s.timed.shields.some(x=>x.remaining>0));
+   // Companion passive mitigation is already included in the pressure.
+   // Attribute only its existing capped one-swing active guard.
+   const guard=settlement?.guard;
+   if(guard&&!s.companionGuardUsed&&atMs>=guard.firstAtMs&&incoming>0&&guard.rate>0){
+    const prevented=incoming*guard.rate;incoming-=prevented;s.companionGuardUsed=true;emit(atMs,'companion_guard',guard.id,prevented);
+   }
    const absorbed=compactAbsorbShieldsV2(s.timed,incoming,input.maxHp);
    let damage=absorbed.damage,shieldAbsorbed=absorbed.blocked.length>0;
    // Reactive support uses the same pre-cast marks as offensive spending.
@@ -163,11 +191,22 @@ export function advanceGuardEncounterV2(input:GuardEncounterInputV2,previous:Gua
     emit(atMs,'shield',block.id,block.amount);
     harmEnemy(atMs,block.id,compactShieldReflectionV2(input.profile,block.id,block.amount),'reflect');
    }
+   if(settlement)eat(atMs);
    s.nextEnemyAt=atMs+input.enemyIntervalMs;
   }
  }
+ // One terminal settlement event, including when a reflective hit kills.
+ // Food never revives a dead actor and fatigue cannot generate Guard Marks.
+ if(settlement&&!s.outcome&&(s.enemyHp<=0||s.playerHp<=1)){
+  if(s.playerHp>1&&s.enemyHp<=0){
+   const loss=Math.min(s.playerHp,settlement.fatigue);s.playerHp-=loss;emit(s.clockMs,'fatigue','FATIGUE',loss);
+   if(s.playerHp>0){const healed=Math.min(input.maxHp-s.playerHp,settlement.healing);if(healed>0){s.playerHp+=healed;emit(s.clockMs,'heal','BASE_RECOVERY',healed);}eat(s.clockMs);}
+  }
+  s.outcome=s.playerHp>1&&s.enemyHp<=0?'completed':'too_injured';
+  if(s.outcome==='completed')emit(s.clockMs,'complete','ENCOUNTER',1);
+ }
  // The receipt represents only the consumed clock interval. A completed
  // encounter freezes at the actual death timestamp, not the requested end.
- if(s.playerHp>0&&s.enemyHp>0)s.clockMs=throughMs;
+ if(!s.outcome&&s.playerHp>0&&s.enemyHp>0)s.clockMs=throughMs;
  return {state:s,events};
 }

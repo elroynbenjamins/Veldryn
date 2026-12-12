@@ -18,7 +18,7 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,guardHuntReviewInputV2} from '../../../apps/mobile/src/core/game';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
 import {gemRefineRecipeIdV1,gemRefineRecipeV1} from '../../../apps/mobile/src/core/gem-progression-v1';
@@ -598,6 +598,38 @@ function verifiedGameplaySkillSelection(){
  assert.deepEqual(cursor,mixedWhole.state,'split clock settlement equals uninterrupted encounter');
  assert.deepEqual(allEvents,mixedWhole.events,'no repeated cast, absorption, spend, heal or reflection on resume');
  console.log('PASS Ironwarden mixed Guard review clock: one ledger and exact partial-claim replay');
+ const reviewBase=createCharacter(newGame(1000),'IRONWARDEN','Guard Review');
+ reviewBase.account.longTermAccountScopeId='guard-review-owner';
+ const reviewState:GameState={...reviewBase,character:{...reviewBase.character!,level:40,xp:characterTotalXpAtLevel(40)},activity:{kind:'combat',targetId:'MOSS_RAT',startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0,soloHuntTreeV2:{accountId:'guard-review-owner',characterId:reviewBase.character!.id,buildRevision:1,effects:{maxHpFlat:500},compactSkills:mixedProfile}}};
+ const adapted=guardHuntReviewInputV2(reviewState,'MOSS_RAT',1000);
+ assert.equal(adapted.profile,mixedProfile);
+ assert.equal(adapted.maxHp,effectiveStats(reviewState,{maxHpFlat:500},mixedProfile).hp);
+ assert.ok(adapted.settlement&&adapted.settlement.fatigue>0);
+ const originalReview=JSON.stringify(reviewState);
+ const adaptedFight=advanceGuardEncounterV2(adapted,createGuardEncounterV2(adapted),120000);
+ assert.ok(adaptedFight.state.outcome==='completed'||adaptedFight.state.outcome==='too_injured');
+ assert.equal(JSON.stringify(reviewState),originalReview,'review adapter cannot mutate live state');
+ // Food, companion and fatigue accounting are tested with a deterministic
+ // resource-bearing fight and an independently frozen inventory.
+ const fedInput={...mixedInput,maxEnemyHp:2000,playerHit:80,enemyHit:100,settlement:{fatigue:10,healing:5,foodThreshold:.5,food:[{id:'FIRST',quantity:1,heal:200},{id:'SECOND',quantity:30,heal:150}],guard:{id:'TANK_GUARD',firstAtMs:5000,rate:.025}}};
+ const fedStart=createGuardEncounterV2(fedInput,900);
+ const fedWhole=advanceGuardEncounterV2(fedInput,fedStart,120000);
+ assert.equal(fedWhole.state.outcome,'completed');
+ assert.ok(fedWhole.events.some(e=>e.kind==='food'&&e.id==='FIRST'));
+ assert.equal(fedWhole.events.filter(e=>e.kind==='companion_guard').length,1);
+ assert.equal(fedWhole.events.filter(e=>e.kind==='fatigue').length,1);
+ assert.equal(fedWhole.events.filter(e=>e.kind==='complete').length,1);
+ const fedSplit=advanceGuardEncounterV2(fedInput,fedStart,14000);
+ const fedResume=advanceGuardEncounterV2(fedInput,JSON.parse(JSON.stringify(fedSplit.state)),120000);
+ assert.deepEqual(fedResume.state,fedWhole.state);
+ assert.deepEqual([...fedSplit.events,...fedResume.events],fedWhole.events);
+ const afterComplete=advanceGuardEncounterV2(fedInput,JSON.parse(JSON.stringify(fedWhole.state)),120000);
+ assert.deepEqual(afterComplete.events,[],'completed encounter cannot award again');
+ const lethalFatigue={...fedInput,maxEnemyHp:1,settlement:{...fedInput.settlement,fatigue:5000}};
+ const lethalResult=advanceGuardEncounterV2(lethalFatigue,createGuardEncounterV2(lethalFatigue),120000);
+ assert.equal(lethalResult.state.outcome,'too_injured');
+ assert.ok(!lethalResult.events.some(e=>e.kind==='complete'||e.kind==='food'),'lethal fatigue cannot award or revive');
+ console.log('PASS Ironwarden review adapter: real game stats, bounded food, companion guard, fatigue and exactly-once encounter completion');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

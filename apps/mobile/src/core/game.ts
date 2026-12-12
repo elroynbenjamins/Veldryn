@@ -13,6 +13,7 @@ import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHu
 import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
 import {ordinaryHuntProgressionModifiers,regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
+import type {GuardEncounterInputV2} from './compact-guard-encounter-v2';
 import {balanceZone} from './balance-zone';
 import {characterCombatXpScale} from './combat-progression-pacing';
 import {eventCandyWindow} from './live-events';
@@ -539,7 +540,7 @@ function regionalHuntSeed(state:GameState,monsterId:string,index:number){
  const activity=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity:undefined;
  return `${state.character!.id}:${activity?.startedAtMs??0}:${monsterId}:${(activity?.sessionKills??0)+index}`;
 }
-function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0){
+function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0,guardReview=false){
   const c=state.character!,baseMonster=MONSTERS.find(x=>x.id===monsterId)!;
   const activeTree=state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined,tree=projectConfirmedTreeEffectsV2(activeTree);
   const savedSkills=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity.soloHuntTreeV2?.compactSkills:undefined;
@@ -619,7 +620,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
     quickFirstSearch:c.level<10&&state.activity?.kind==='combat'&&state.activity.targetId===monsterId,
   }:undefined;
   const legacyKillCycleSeconds=m.secondsPerKill*COMBAT_TIME_SCALE*(environment?.actionTimeMultiplier??1)/(speed*skillOutput*treeOutput);
-  const killCycleSeconds=huntOptions?regionalHuntPlan(huntOptions).cycleSeconds:legacyKillCycleSeconds;
+  const killCycleSeconds=huntOptions?regionalHuntPlan(guardReview?{...huntOptions,compactSkills:undefined}:huntOptions).cycleSeconds:legacyKillCycleSeconds;
   return {c,m,stats,tree,compactSkills,treeOutput,treeIncoming,modifiers,companion,style,tactic,environment,effectGems,setCombat,secondary,classCounter,boostedDefense,killCycleSeconds,legacyKillCycleSeconds,progressionDamagePenalty,gearAttritionMultiplier,huntOptions};
 }
 
@@ -656,6 +657,29 @@ function combatEncounterDamage(runtime:ReturnType<typeof combatRuntimeDetails>,c
  // Healers reduce attrition, but exertion always retains a small food cost.
  const healing=runtime.huntOptions?Math.min(rawHealing,monsterDamage+fatigue*.65):rawHealing;
  return {damage:incoming,monsterDamage,fatigue,healing,onKillHealing,net:incoming-healing};
+}
+
+/** Internal review adapter only. Uses the real hunt stat pipeline, with a
+ * deterministic basic-attack reference cycle to break the circular dependency
+ * between incoming pressure, shield-generated marks and actual kill duration.
+ * No gameplay handler calls this adapter. Reference-cycle balance still needs
+ * a regional comparison before it can replace existing live settlement. */
+export function guardHuntReviewInputV2(state:GameState,monsterId:string,nowMs:number):GuardEncounterInputV2{
+ const activity=state.activity;
+ if(state.character?.classId!=='IRONWARDEN'||activity?.kind!=='combat'||activity.targetId!==monsterId||!activity.soloHuntTreeV2?.compactSkills?.guardTauntTimeline||!MONSTERS.some(m=>m.id===monsterId&&!m.boss))throw Error('guard_review_activity');
+ const runtime=combatRuntimeDetails(state,monsterId,nowMs,0,true),options=runtime.huntOptions,profile=runtime.compactSkills;
+ if(!options||!profile)throw Error('guard_review_hunt');
+ const reference=regionalHuntPlan({...options,compactSkills:undefined});
+ const champion=isChampionEncounter(runtime.c.id,activity.startedAtMs,monsterId,activity.sessionKills??0);
+ const exchange=combatEncounterDamage({...runtime,killCycleSeconds:reference.cycleSeconds},champion,reference.enemyAttackCount,reference.fightSeconds);
+ const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
+ const interval=Math.round(clamp(2.5/(clamp(options.tempo,.35,3)*clamp(1+options.haste,.65,2)),1,5)*1000);
+ const enemyInterval=Math.round(clamp(3.5/clamp(1+options.enemyHaste,.65,2),2,5)*1000);
+ const unit=runtime.companion.contributionPct>0?COMBAT_COMPANIONS.find(c=>c.id===runtime.c.equippedCombatCompanionId):undefined;
+ const period=unit?Math.max(1000,Math.round(unit.activeAbility.cooldownSeconds*1000)):0;
+ const pulse=period?Math.max(0,activity.startedAtMs+Math.ceil((nowMs-activity.startedAtMs-1e-5)/period)*period-nowMs):0;
+ const guard=unit?.role==='tank'&&['shield','damage_reduction'].includes(unit.activeAbility.effect.kind)?{id:unit.activeAbility.id,firstAtMs:pulse,rate:Math.min(.025,Math.max(0,1-Math.min(1,runtime.companion.incomingDamageMultiplier))*.35)}:undefined;
+ return {profile,seed:options.seed,maxHp:runtime.stats.hp,maxEnemyHp:runtime.m.hp,playerHit:options.playerHit,enemyHit:exchange.monsterDamage/Math.max(1,reference.enemyAttackCount),playerIntervalMs:interval,enemyIntervalMs:enemyInterval,searchMs:Math.round(reference.searchSeconds*1000),hitChance:clamp(options.hitChance,.55,.99),critChance:clamp(options.critChance,0,.65),critMultiplier:clamp(options.critMultiplier,1,3),abilityPower:clamp(options.abilityPower??0,0,.5),healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldMultiplier:1+runtime.stats.abilityDamage,treeDamage:options.treeDamage,settlement:{fatigue:exchange.fatigue,healing:exchange.healing,foodThreshold:clamp(state.settings.autoEatThresholdPct,10,90)/100,food:autoEatFoodOrder(runtime.c).map(id=>({id,quantity:stackQty(state.inventory.stacks,id),heal:Math.max(1,Math.ceil((itemDef(id).heal??0)*runtime.modifiers.healingEffectivenessMultiplier))})).filter(row=>row.quantity>0&&itemDef(row.id).heal!>0),...(guard?{guard}:{})}};
 }
 
 /** Stable forecasting uses a sample of real deterministic encounters so a

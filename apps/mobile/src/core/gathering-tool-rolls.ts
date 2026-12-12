@@ -4,7 +4,7 @@ import {gatheringToolDef} from '../content/gathering-tools';
 import {CRAFTED_COMMON_CHANCE,CRAFTED_MYTHIC_CHANCE,CRAFTED_LEGENDARY_CHANCE,CRAFTED_EPIC_CHANCE,CRAFTED_RARE_CHANCE,CRAFTED_UNCOMMON_CHANCE,deterministicCraftRarityRoll} from './crafted-gear-rarity';
 
 /** One immutable roll per physical gathering tool. Legacy untracked tools keep
- * their original tier bonus (equivalent to Uncommon / Quality 50), without a
+ * their original tier bonus (equivalent to Rare / Quality 50), without a
  * fabricated bonus roll. Existing speed and rarity ranges remain unchanged;
  * Skill XP ranges scale with the relevant tool tier. */
 export type GatheringToolBonusStat='speed'|'rarity'|'xp';
@@ -50,24 +50,25 @@ export function gatheringToolBonusRange(itemId:string,stat:GatheringToolBonusSta
  const tier=gatheringToolDef(itemId)?.tier;
  return tier?GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier]:undefined;
 }
-/** Rarity scales the BASE tier benefit only (never the affix). Uncommon/Q50 remains the legacy baseline. */
-export const GATHERING_TOOL_BASE_RARITY:Readonly<Record<ItemRarity,number>>={
- common:.8,uncommon:1,rare:1.15,epic:1.3,legendary:1.45,mythic:1.6,
+/** Fixed percentage-point adjustment to each tool's authored base, regardless of tier. */
+export const GATHERING_TOOL_RARITY_OFFSETS:Readonly<Record<ItemRarity,number>>={
+ common:-.02,uncommon:-.01,rare:0,epic:.01,legendary:.02,mythic:.03,
 };
 export function gatheringToolQualityMultiplier(quality:number){
  const q=Number.isFinite(quality)?Math.max(0,Math.min(100,quality)):50;
  return 1+(q-50)*.002; // Q0=90%, Q50=100%, Q100=110%.
 }
-export function gatheringToolBaseMultiplier(roll?:CraftedGatheringTool){
- if(!roll)return 1;
- return (GATHERING_TOOL_BASE_RARITY[roll.rarity]??1)*gatheringToolQualityMultiplier(roll.quality);
+/** Quality adjusts the authored base; rarity adds fixed points afterwards. */
+export function gatheringToolBaseReduction(base:number,roll?:Pick<CraftedGatheringTool,'rarity'|'quality'>){
+ if(!roll)return base;
+ return Math.max(0,base*gatheringToolQualityMultiplier(roll.quality)+(GATHERING_TOOL_RARITY_OFFSETS[roll.rarity]??0));
 }
 export function validateGatheringToolRoll(raw:unknown,itemId:string):CraftedGatheringTool|undefined{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return undefined;
  const row=raw as Partial<CraftedGatheringTool>,bonus=row.bonus;
  if(typeof row.id!=='string'||!row.id||row.itemId!==itemId||typeof row.ownerCharacterId!=='string'||!row.ownerCharacterId
   ||typeof row.quality!=='number'||!Number.isInteger(row.quality)||row.quality<0||row.quality>100
-  ||!row.rarity||!(row.rarity in GATHERING_TOOL_BASE_RARITY)
+  ||!row.rarity||!(Object.prototype.hasOwnProperty.call(GATHERING_TOOL_RARITY_OFFSETS,row.rarity))
   ||typeof row.sourceReceiptKey!=='string'||!Number.isFinite(row.createdAtMs)
   ||!bonus||!['speed','rarity','xp'].includes(bonus.stat)||!Number.isInteger(bonus.basisPoints))return undefined;
  const range=gatheringToolBonusRange(itemId,bonus.stat);

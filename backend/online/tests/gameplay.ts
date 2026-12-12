@@ -469,22 +469,23 @@ function verifiedGameplaySkillSelection(){
  assert.equal(knifeCoverage,36);
  console.log('PASS Knife Dancer 18 active variants x 2 specializations in both compact lanes; talents and capstones remain gated');
  const talentId=(name:string)=>'v2:passive:knife_dancer:'+name;
- const knifeRanks=Object.fromEntries(['quick_steel','chain_keeper','endless_dance','fine_edge','critical_tempo','perfect_point','light_steps','countercraft','exit_wound'].map(n=>[talentId(n),n==='chain_keeper'||n==='critical_tempo'||n==='countercraft'?2:1]));
- // Every prerequisite is present: the third talent in each row needs two
- // ranks in the second talent. Both capstones retain their specialization gate.
- const knifeBuild={...early,specializationId:'v2:spec:knife_dancer:bladedancer',capstoneId:'v2:capstone:knife_dancer:scarlet_crescendo',activeSkills:[{skillId:'v2:skill:knife_dancer:twin_fang',variantId:'v2:skill:knife_dancer:twin_fang:finisher'}],talentRanks:knifeRanks};
- const talentProfile=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,knifeBuild);
+ // Max nine points at level 60; all nine nodes cannot be simultaneously
+ // invested because the third node in each row needs two prior ranks.
+ const knifeBuild={...early,specializationId:'v2:spec:knife_dancer:bladedancer',capstoneId:'v2:capstone:knife_dancer:scarlet_crescendo',activeSkills:[{skillId:'v2:skill:knife_dancer:twin_fang',variantId:'v2:skill:knife_dancer:twin_fang:finisher'}]};
+ const talentRows=[['quick_steel','chain_keeper','endless_dance'],['fine_edge','critical_tempo','perfect_point'],['light_steps','countercraft','exit_wound']];
  const untalentedProfile=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:{}});
- assert.deepEqual(talentProfile.unresolved,[]);
- assertCompactRuntimeSupportV2(talentProfile,'hunt');assertCompactRuntimeSupportV2(talentProfile,'story');
- assert.ok(talentProfile.direct.some(a=>a.damage.some(d=>Math.abs((d.critMultiplierBonus??0)-.04)<1e-8)));
- assert.ok(talentProfile.direct[0].damage[0].coeff>untalentedProfile.direct[0].damage[0].coeff,'Chain Keeper baked in exactly once');
- assert.ok(talentProfile.statBonus!.speed>untalentedProfile.statBonus!.speed,'Light Steps and Quick Steel use simplified Speed');
- const counterBuild=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,specializationId:'v2:spec:knife_dancer:shadowblade',capstoneId:'v2:capstone:knife_dancer:silent_answer'});
+ const legalProfiles=talentRows.map(row=>compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:Object.fromEntries(row.map((name,i)=>[talentId(name),i===1?2:1]))}));
+ for(const p of legalProfiles){assert.deepEqual(p.unresolved,[]);assertCompactRuntimeSupportV2(p,'hunt');assertCompactRuntimeSupportV2(p,'story');}
+ assert.ok(legalProfiles[1].direct.some(a=>a.damage.some(d=>Math.abs((d.critMultiplierBonus??0)-.04)<1e-8)));
+ assert.ok(legalProfiles[0].direct[0].damage[0].coeff>untalentedProfile.direct[0].damage[0].coeff,'Chain Keeper baked in exactly once');
+ assert.ok(legalProfiles[0].statBonus!.speed>untalentedProfile.statBonus!.speed,'Quick Steel uses simplified Speed');
+ assert.ok(legalProfiles[2].statBonus!.speed>untalentedProfile.statBonus!.speed,'Light Steps uses simplified Speed');
+ const counterRanks=Object.fromEntries(talentRows[2].map((name,i)=>[talentId(name),i===1?2:1]));
+ const counterBuild=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:counterRanks,specializationId:'v2:spec:knife_dancer:shadowblade',capstoneId:'v2:capstone:knife_dancer:silent_answer'});
  assert.deepEqual(counterBuild.unresolved,[]);
  assertCompactRuntimeSupportV2(counterBuild,'hunt');assertCompactRuntimeSupportV2(counterBuild,'story');
- assert.throws(()=>compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,capstoneId:'v2:capstone:knife_dancer:silent_answer'}),/capstone_invalid/);
- console.log('PASS Knife Dancer nine talent nodes and both specialization capstones compile into supported compact profiles');
+ assert.throws(()=>compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:{},capstoneId:'v2:capstone:knife_dancer:silent_answer'}),/capstone_invalid/);
+ console.log('PASS Knife Dancer nine talent nodes tested in legal prerequisite rows and both specialization capstones');
  // Deadeye's specialization is an authored scoped critical multiplier, not
  // an unresolved effect or a permanent global critical increase.
  const deadeyeScoped=compileGameplayCompactSkillsV2('WAYFINDER',40,{...early,specializationId:'v2:spec:wayfinder:deadeye',activeSkills:[{skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'}]});

@@ -44707,6 +44707,7 @@ function assertCompactSkillsV2(profile, classId) {
     if (s.modifiers !== void 0 && (!Array.isArray(s.modifiers) || s.modifiers.length > 8 || s.modifiers.some((e) => !["self", "enemy"].includes(e.subject) || !["damage_done", "damage_taken", "crit", "crit_taken"].includes(e.tag) || !Number.isFinite(e.value) || Math.abs(e.value) > 0.5 || !Number.isSafeInteger(e.durationMs) || e.durationMs < 500 || e.durationMs > 6e4))) throw Error("invalid_compact_modifier");
     if (s.dots !== void 0 && (!Array.isArray(s.dots) || s.dots.length > 8 || s.dots.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel) || !validTiming(e.durationMs, e.tickMs)))) throw Error("invalid_compact_dot");
   }
+  if (profile.rhythmEvadeTimeline !== void 0 && (profile.rhythmEvadeTimeline !== true || profile.classId !== "KNIFE_DANCER" || profile.resource !== "rhythm")) throw Error("invalid_compact_rhythm_timeline");
   if (profile.timedSupport !== void 0 && profile.timedSupport !== true) throw Error("invalid_compact_support_profile");
   if (profile.support !== void 0) {
     if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s) => s.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
@@ -44731,7 +44732,7 @@ function assertCompactRuntimeSupportV2(profile, lane) {
     if (profile.direct.some((skill2) => skill2.modifiers?.some((m) => m.subject === "enemy" && m.tag === "crit" || m.subject === "self" && m.tag === "crit_taken"))) unsupported("incoming_critical_timeline");
     if (profile.direct.length && profile.support?.length && [...profile.direct, ...profile.support].some((skill2) => skill2.resourceSpend)) unsupported("split_resource");
     if (profile.support?.some((skill2) => skill2.resourceSpend) && profile.resource && !["barrier", "radiance", "resonance"].includes(profile.resource)) unsupported("support_resource_timeline");
-    if (profile.direct.some((skill2) => skill2.resourceSpend) && profile.resource && TRIGGERS_V2[profile.resource].some((trigger) => ["damage_taken", "evade", "taunt", "interrupt", "shield_absorb", "shield_granted", "effective_heal"].includes(trigger))) unsupported("resource_timeline");
+    if (profile.direct.some((skill2) => skill2.resourceSpend) && profile.resource && TRIGGERS_V2[profile.resource].some((trigger) => ["damage_taken", "evade", "taunt", "interrupt", "shield_absorb", "shield_granted", "effective_heal"].includes(trigger) && !(trigger === "evade" && profile.rhythmEvadeTimeline))) unsupported("resource_timeline");
   }
   return profile;
 }
@@ -44983,7 +44984,7 @@ function compactConsumePendingSkillBonusV2(state, kind) {
 }
 function compactHuntResourceV2(profile, lane) {
   if (!profile?.resource) return void 0;
-  if (lane === "offense" && profile.resource !== "focus" && profile.resource !== "threads") return void 0;
+  if (lane === "offense" && profile.resource !== "focus" && profile.resource !== "threads" && !(profile.resource === "rhythm" && profile.rhythmEvadeTimeline)) return void 0;
   if (lane === "support" && !["barrier", "radiance", "resonance"].includes(profile.resource)) return void 0;
   return compactResourceStateV2(profile);
 }
@@ -45152,7 +45153,7 @@ function regionalHuntHits(plan, input) {
   const hits = plan.strikes.map((strike, index) => ({
     fraction: Math.min(1, strike.atSeconds / plan.cycleSeconds),
     actor: strike.actor,
-    damage: strike.actor === "enemy" ? Math.max(0, input.monsterDamage) / attacks * (strike.incomingScale ?? 1) : strike.damage,
+    damage: strike.actor === "enemy" ? strike.missed ? 0 : Math.max(0, input.monsterDamage) / attacks * (strike.incomingScale ?? 1) : strike.damage,
     healing: 0,
     critical: strike.critical,
     ...strike.missed ? { missed: true } : {},
@@ -45401,6 +45402,9 @@ function regionalHuntPlan(options) {
   let enemyHp = monsterHp, finishSeconds = searchSeconds + interval;
   const skillReadyAt = /* @__PURE__ */ new Map();
   const resource = compactHuntResourceV2(options.compactSkills, "offense");
+  const rhythm = options.compactSkills?.rhythmEvadeTimeline === true;
+  if (rhythm && (!Number.isFinite(options.enemyHitChance) || options.enemyHitChance < 0.55 || options.enemyHitChance > 0.99)) throw Error("invalid_compact_rhythm_enemy_accuracy");
+  const enemyHitChance = rhythm ? options.enemyHitChance : 1;
   const dots = [];
   const modifiers = [];
   let enemySwing = 1, elapsedCastMs = 0;
@@ -45411,8 +45415,10 @@ function regionalHuntPlan(options) {
       const next = Math.min(enemyAt, tickAt);
       if (next > throughMs + 1e-6) break;
       if (enemyAt <= tickAt) {
-        const incomingScale = compactDamageModifierV2(modifiers, enemyAt, "incoming");
-        strikes.push({ actor: "enemy", atSeconds: enemyAt / 1e3, damage: 0, critical: false, ...incomingScale !== 1 ? { incomingScale } : {} });
+        const missed = rhythm && random01(seed + ":enemy-accuracy", enemySwing - 1) >= enemyHitChance;
+        const incomingScale = missed ? 0 : compactDamageModifierV2(modifiers, enemyAt, "incoming") / enemyHitChance;
+        const gained = missed ? compactGainResourceV2(resource, "evade", enemyAt, "ENEMY_SWING") : void 0;
+        strikes.push({ actor: "enemy", atSeconds: enemyAt / 1e3, damage: 0, critical: false, ...missed ? { missed: true } : {}, ...incomingScale !== 1 ? { incomingScale } : {}, ...gained ? { resourceBefore: gained.before, resourceAfter: gained.after } : {} });
         enemySwing++;
       } else {
         const tick = compactPopTickV2(dots, tickAt);
@@ -60813,7 +60819,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
       m.defense,
       penetrationMultiplier * masteryBonuses.damageMultiplier * progressionSpeedPenalty * outgoingPreparation * skillOutput
     ) * style.soloHuntDamageMultiplier * classCounter.outputMultiplier * huntProgression.damage * (compactSkills ? 1 - skillShare : treeOutput),
-    ...compactSkills ? { compactSkills, treeDamage: tree.elementalDamage, abilityPower: stats4.abilityDamage } : {},
+    ...compactSkills ? { compactSkills, treeDamage: tree.elementalDamage, abilityPower: stats4.abilityDamage, ...compactSkills.rhythmEvadeTimeline ? { enemyHitChance: secondary.enemyHitChance } : {} } : {},
     hitChance: secondary.playerHitChance,
     critChance: stats4.critChance,
     critMultiplier: stats4.critMultiplier,
@@ -69944,7 +69950,7 @@ function compileGameplayCompactSkillsV2(classId, level, raw2) {
   const b = baseline.stats, s = actor.stats;
   const statBonus = { hp: s.maxHp / b.maxHp - 1, attack: s.attackPower / b.attackPower - 1, defense: s.defense / b.defense - 1, healing: s.healingPower / b.healingPower - 1, accuracy: (s.accuracy - b.accuracy) / 1400, speed: s.haste - b.haste + (s.evasion - b.evasion) / 1400, critChance: s.critChance - b.critChance, critMultiplier: s.critMultiplier - b.critMultiplier };
   const resource = actor.combatV2.resource;
-  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support, timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
+  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support, timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
 }
 function gameplayCompactSkillCompilerAvailableV2() {
   return CLASSES.every((c) => Object.hasOwn(CLASS_NAMES_V2, c.id)) && CLASSES.length === 9;
@@ -71821,7 +71827,9 @@ async function authenticatePlayer(token) {
 }
 var treeFrom = Number(Deno.env.get("REGIONAL_STAT_TREE_ACTIVE_FROM_MS") ?? "0");
 if (Deno.env.get("REGIONAL_STAT_TREE_AUTHORITY") === "true" && (!Number.isSafeInteger(treeFrom) || treeFrom <= 0)) throw Error("choice_stats_activation_configuration");
-var regionalSkillAuthority = Deno.env.get("REGIONAL_SKILL_TREE_AUTHORITY") === "true";
+var regionalSkillRequested = Deno.env.get("REGIONAL_SKILL_TREE_AUTHORITY") === "true";
+var regionalSkillAuthority = false;
+if (regionalSkillRequested) console.warn("gameplay_regional_skill_authority_disabled_missing_engine");
 var compactSkillRequested = Deno.env.get("COMPACT_SKILL_TREE_AUTHORITY") === "true";
 var compactSkillAuthority = compactSkillRequested && gameplayCompactSkillCompilerAvailableV2();
 if (compactSkillRequested && !compactSkillAuthority) console.warn("gameplay_compact_skill_authority_disabled_missing_compiler");

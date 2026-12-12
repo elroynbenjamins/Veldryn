@@ -28,7 +28,7 @@ assert.equal(f.xpBps,800);assert.equal(f.cycleMs,Math.max(1000,Math.round(120000
 const capped=fixture();
 for(const copy of capped.state.account.craftedGatheringToolInstances){copy.rarity='mythic';copy.quality=100;copy.bonus={stat:'speed',basisPoints:800};}
 const cappedTerms=freezeLegacyTrainingToolTerms(capped,proof,'mining',120);
-const raw=1-.22*.92**4, effective=raw-.3*(raw-.3)**2/1.4;
+const raw=1-.22*.95**4, effective=raw-.3*(raw-.3)**2/1.4;
 assert.ok(Math.abs(cappedTerms.snapshot.effects.timeMultiplier-(1-effective))<1e-9);
 assert.equal(cappedTerms.cycleMs,Math.round(120000*(1-effective)));
 const old=fixture();const legacy={...old,state:{...old.state,character:{id:'hero',gold:99,equippedToolIds:{mining:ids[0]}}}};

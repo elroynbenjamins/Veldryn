@@ -1,5 +1,9 @@
 import {GATHERING_TOOLS} from '../src/content/gathering-tools';
 import {GATHERING} from '../src/content/skills';
+import {combatTimeline} from '../src/core/combat-timing';
+import {winterHearthGatheringTimeline} from '../src/core/winter-hearth-bonus-windows';
+import {activityCycleSeconds} from '../src/core/dashboard';
+import {gatheringBalanceProjection,activeGatheringRuntimeProjection} from '../src/core/balance-projection';
 import {createCharacter,newGame,craftRecipe,startGathering,previewActivityReward,equipGatheringTool,unequipGatheringTool,depositToBank,withdrawFromBank,moveGatheringToolCopy,sellGatheringToolCopy} from '../src/core/game';
 import {equippedGatheringToolRoll,gatheringToolEffects,gatheringToolTimeMultiplier,gatheringToolSkillXpMultiplier,reservedGatheringTool} from '../src/core/gathering-tools';
 import {mintGatheringTool,validateGatheringToolRoll,gatheringToolBaseMultiplier,gatheringToolBonusLabel,gatheringToolBonusRange,GATHERING_TOOL_XP_RANGE_BPS_BY_TIER,GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_RARITY_CHANCES,gatheringToolRarityFromRoll} from '../src/core/gathering-tool-rolls';
@@ -143,6 +147,15 @@ assert(Math.abs(gatheringToolEffects(rarities,'woodcutting').rarityChanceMultipl
 assert(gatheringToolBonusLabel(rareCopies[0])==='+5.0% Gathering Rarity Chance','Rarity stat should be clear');
 const ultra:GameState={...speeds,account:{...speeds.account,craftedGatheringToolInstances:speedCopies.map(copy=>({...copy,rarity:'mythic',quality:100}))}};
 assert(gatheringToolTimeMultiplier(ultra,'woodcutting')===0,'Maximum Mythic Q100 rolls must improve speed and reach the 100% raw cap');
+const cappedGathering=startGathering(ultra,woodcuttingNode.id,1000);
+const cappedReward=previewActivityReward(cappedGathering,61000);
+assert(cappedReward.kills===60,'Capped gathering settles exactly one action per second, not instantaneous actions');
+assert(activityCycleSeconds(cappedGathering)===1,'Dashboard respects minimum gathering duration');
+assert(gatheringBalanceProjection(ultra,woodcuttingNode,1).cycleSeconds===1,'Planning preview respects minimum gathering duration');
+assert(activeGatheringRuntimeProjection(cappedGathering)?.cycleSeconds===1,'Active preview respects minimum gathering duration');
+const timelineInput={startsAtMs:1000,elapsedSeconds:60,progressFraction:0,cycleSeconds:0,minCycleSeconds:1,candy:{startsAtMs:1000,endsAtMs:61000},candySpeedFactor:1.1};
+assert(combatTimeline({...timelineInput,preparationEncounters:0,preparedCycleSeconds:0}).encounters.length===60,'Candy cannot bypass minimum gathering duration');
+assert(winterHearthGatheringTimeline(timelineInput,[]).encounters.length===60,'Seasonal timeline also retains the gathering floor');
 
 let crafted=createCharacter(newGame(0),'IRONWARDEN','Actual Craft');
 crafted={...crafted,character:{...crafted.character!,level:16,gold:100000},skills:crafted.skills.map(sk=>sk.skillId==='woodcutting'?{...sk,level:3,xp:totalXpAtLevel(3)}:sk),

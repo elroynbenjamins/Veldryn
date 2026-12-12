@@ -4,7 +4,7 @@
  * receipt/escrow/cutover authority is still required by the production service.
  */
 import {gatheringToolEffects} from '../../../../apps/mobile/src/core/gathering-tools';
-import {validateGatheringToolRoll,GATHERING_TOOL_BASE_RARITY} from '../../../../apps/mobile/src/core/gathering-tool-rolls';
+import {validateGatheringToolRoll,GATHERING_TOOL_RARITY_OFFSETS,clampGatheringActionSeconds} from '../../../../apps/mobile/src/core/gathering-tool-rolls';
 import type {GameState,GatheringSkillId} from '../../../../apps/mobile/src/core/types';
 import {inspectOwnedTrainingTools} from './equipment-crafting-v2-training-owned-stock';
 type Row=Parameters<typeof inspectOwnedTrainingTools>[0];
@@ -17,7 +17,7 @@ export function previewLegacyTrainingToolEffects(row:Row,proof:Proof,skill:Gathe
  for(const t of tools){
   if(t.sourceRoll===null)continue;
   const roll=validateGatheringToolRoll(t.sourceRoll,t.itemId);
-  if(!roll||!Object.prototype.hasOwnProperty.call(GATHERING_TOOL_BASE_RARITY,roll.rarity)||
+  if(!roll||!Object.prototype.hasOwnProperty.call(GATHERING_TOOL_RARITY_OFFSETS,roll.rarity)||
     roll.id!==t.copyId||roll.ownerCharacterId!==proof.characterId||
     !roll.sourceReceiptKey||!Number.isSafeInteger(roll.createdAtMs)||roll.createdAtMs<0)
     fail('invalid_roll');
@@ -25,7 +25,7 @@ export function previewLegacyTrainingToolEffects(row:Row,proof:Proof,skill:Gathe
  // The scope and all active pointers were verified first. Use the actual
  // existing function, including its legacy single-pointer fallback.
  const effects=gatheringToolEffects(row.state as GameState,skill);
- if(effects.count!==tools.length||!Number.isFinite(effects.timeMultiplier)||effects.timeMultiplier<=0||
+ if(effects.count!==tools.length||!Number.isFinite(effects.timeMultiplier)||effects.timeMultiplier<0||
     !Number.isFinite(effects.skillXpMultiplier)||!Number.isFinite(effects.rarityChanceMultiplier))
     fail('effect_mismatch');
  return Object.freeze({policy:LEGACY_TOOL_EFFECT_POLICY,skill,characterId:proof.characterId,
@@ -44,7 +44,7 @@ export function freezeLegacyTrainingToolTerms(row:Row,proof:Proof,skill:Gatherin
  if(snapshot.requiresRareAuthority&&!rareAuthorityVerified)return fail('rare_authority_required');
  const timeMultiplier=snapshot.tools.length?snapshot.effects.timeMultiplier:1;
  const xpBps=Math.round((snapshot.effects.skillXpMultiplier-1)*10000);
- const cycleMs=Math.round(baseSeconds*1000*timeMultiplier);
+ const cycleMs=Math.round(clampGatheringActionSeconds(baseSeconds*timeMultiplier)*1000);
  if(!Number.isSafeInteger(cycleMs)||cycleMs<1||!Number.isSafeInteger(xpBps)||xpBps<0)fail('invalid_terms');
  return {snapshot,cycleMs,xpBps};
 }

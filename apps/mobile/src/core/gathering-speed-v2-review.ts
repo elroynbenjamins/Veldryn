@@ -2,6 +2,7 @@
  * Rating is action RATE, not subtractive action-time reduction.
  * Existing tool pace and other established sources are applied once, unchanged.
  * Proposed thresholds are review-only until economy approval. */
+import {clampGatheringActionSeconds} from './gathering-tool-rolls';
 export const GATHERING_SPEED_V2_LIVE=false as const;
 export type GatheringGearSkillV2='mining'|'woodcutting'|'fishing';
 export const GATHERING_SPEED_CURVE_V2=Object.freeze({
@@ -27,7 +28,7 @@ export function reviewGatheringSpeedV2(input:{
 }){
  const {baseActionSeconds,toolTimeMultiplier,existingRateMultiplier,gearRatingBps,setTimeMultiplier}=input;
  if(!Number.isFinite(baseActionSeconds)||baseActionSeconds<=0||
- !Number.isFinite(toolTimeMultiplier)||toolTimeMultiplier<.2-1e-9||toolTimeMultiplier>1.15+1e-9||
+ !Number.isFinite(toolTimeMultiplier)||toolTimeMultiplier<0||toolTimeMultiplier>1.15+1e-9||
  !Number.isFinite(existingRateMultiplier)||existingRateMultiplier<=0||
  !Number.isSafeInteger(gearRatingBps)||gearRatingBps<0||
  (setTimeMultiplier!==1&&setTimeMultiplier!==.96))throw Error('gathering_speed_invalid_pace');
@@ -36,7 +37,7 @@ export function reviewGatheringSpeedV2(input:{
  const effectiveRatingBps=gatheringSpeedEffectiveRatingV2(rawRatingBps);
  const gearRateMultiplier=1+effectiveRatingBps/10000;
  const existingSeconds=baseActionSeconds*toolTimeMultiplier/existingRateMultiplier;
- const actionSeconds=existingSeconds/gearRateMultiplier;
+ const actionSeconds=clampGatheringActionSeconds(existingSeconds/gearRateMultiplier);
  if(!Number.isFinite(actionSeconds)||actionSeconds<=0)throw Error('gathering_speed_invalid_result');
  return {rawRatingBps,effectiveRatingBps,setRatingBps,gearRateMultiplier,existingSeconds,actionSeconds,
   relativeTimeReduction:1-1/gearRateMultiplier,live:false as const,releaseReady:false as const};

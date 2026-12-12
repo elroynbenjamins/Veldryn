@@ -6,7 +6,7 @@ import {activityCycleSeconds} from '../src/core/dashboard';
 import {gatheringBalanceProjection,activeGatheringRuntimeProjection} from '../src/core/balance-projection';
 import {createCharacter,newGame,craftRecipe,startGathering,previewActivityReward,equipGatheringTool,unequipGatheringTool,depositToBank,withdrawFromBank,moveGatheringToolCopy,sellGatheringToolCopy} from '../src/core/game';
 import {equippedGatheringToolRoll,gatheringToolEffects,gatheringToolTimeMultiplier,gatheringToolSkillXpMultiplier,reservedGatheringTool} from '../src/core/gathering-tools';
-import {mintGatheringTool,validateGatheringToolRoll,gatheringToolBaseMultiplier,gatheringToolBonusLabel,gatheringToolBonusRange,GATHERING_TOOL_XP_RANGE_BPS_BY_TIER,GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_RARITY_CHANCES,gatheringToolRarityFromRoll} from '../src/core/gathering-tool-rolls';
+import {mintGatheringTool,validateGatheringToolRoll,gatheringToolBaseReduction,gatheringToolBonusLabel,gatheringToolBonusRange,GATHERING_TOOL_XP_RANGE_BPS_BY_TIER,GATHERING_TOOL_RARITY_OFFSETS,GATHERING_TOOL_RARITY_CHANCES,gatheringToolRarityFromRoll,gatheringToolEffectiveReduction,gatheringToolCombinedReduction} from '../src/core/gathering-tool-rolls';
 import {auditCraftedGearOwnership} from '../src/core/crafted-gear-ownership';
 import {equipmentCopyDisposalDecision} from '../src/core/equipment-disposal-guidance';
 import {gatheringToolContribution,gatheringToolTotalBreakdown,gatheringToolPercent} from '../src/core/gathering-tool-presentation';
@@ -34,14 +34,28 @@ assert(newMints.every(row=>validateGatheringToolRoll(row,row.itemId)),'All new r
 assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'xp',basisPoints:410}},repeat.itemId),'Tier 1 XP exceeds its +4% max');
 assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'xp',basisPoints:190}},repeat.itemId),'Tier 1 XP cannot roll below +2%');
 assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'speed',basisPoints:900}},repeat.itemId),'Forged invalid roll must be rejected');
-assert(gatheringToolBaseMultiplier({...repeat,rarity:'uncommon',quality:50})===1,'Uncommon Q50 remains neutral base');
-const expectedRarityMultipliers={common:.8,uncommon:1,rare:1.15,epic:1.3,legendary:1.45,mythic:1.6} as const;
-for(const rarity of Object.keys(expectedRarityMultipliers) as (keyof typeof expectedRarityMultipliers)[]){
- assert(GATHERING_TOOL_BASE_RARITY[rarity]===expectedRarityMultipliers[rarity],'Rarity scaling must match balance table');
- for(let quality=0;quality<=100;quality++){
-  assert(Math.abs(gatheringToolBaseMultiplier({...repeat,rarity,quality})-expectedRarityMultipliers[rarity]*(1+(quality-50)*.002))<1e-12,'Quality scales the rarity-adjusted base');
+const expectedOffsets={common:-.02,uncommon:-.01,rare:0,epic:.01,legendary:.02,mythic:.03} as const;
+for(const tool of GATHERING_TOOLS){
+ const base=1-tool.actionTimeMultiplier;
+ assert(gatheringToolBaseReduction(base)===base,'Legacy unrolled tools keep their authored base');
+ for(const rarity of Object.keys(expectedOffsets) as (keyof typeof expectedOffsets)[]){
+  assert(GATHERING_TOOL_RARITY_OFFSETS[rarity]===expectedOffsets[rarity],'Fixed rarity offset');
+  for(let quality=0;quality<=100;quality++){
+   const actual=gatheringToolBaseReduction(base,{rarity,quality});
+   assert(Math.abs(actual-(base*(1+(quality-50)*.002)+expectedOffsets[rarity]))<1e-12,'Every tool tier uses the same fixed rarity steps and quality scaling');
+  }
  }
 }
+for(const [raw,effective] of [[0,0],[.3,.3],[.4,.3978571428571429],[.6,.5807142857142857],[.8,.7464285714285714],[1,.895],[1.2,.895]]){
+ assert(Math.abs(gatheringToolEffectiveReduction(raw)-effective)<1e-10,'Curve anchor mismatch');
+}
+let previousGain=1;
+for(let i=1;i<=1000;i++){
+ const raw=i/1000,gain=(gatheringToolEffectiveReduction(raw)-gatheringToolEffectiveReduction(raw-.001))/.001;
+ assert(gain>=.7-1e-9&&gain<=previousGain+1e-9,'Marginal returns decline smoothly');
+ previousGain=gain;
+}
+assert(Math.abs(gatheringToolCombinedReduction(.6,.92**4)-gatheringToolEffectiveReduction(1-.4*.92**4))<1e-12,'Apply curve once after combining rolls');
 let toolChanceSum=0;
 for(const rarity of ['mythic','legendary','epic','rare','uncommon','common'] as const){
  const chance=GATHERING_TOOL_RARITY_CHANCES[rarity];
@@ -50,14 +64,14 @@ for(const rarity of ['mythic','legendary','epic','rare','uncommon','common'] as 
  toolChanceSum+=chance;
 }
 assert(Math.abs(toolChanceSum-1)<1e-12,'Tool crafting probabilities sum to one');
-assert(gatheringToolBaseMultiplier({...repeat,rarity:'uncommon',quality:0})===.9,'Q0 adjusts base by -10%');
-assert(gatheringToolBaseMultiplier({...repeat,rarity:'uncommon',quality:100})===1.1,'Q100 adjusts base by +10%');
+assert(Math.abs(gatheringToolBaseReduction(.1,{rarity:'rare',quality:0})-.09)<1e-12,'Q0 adjusts base by -10%');
+assert(Math.abs(gatheringToolBaseReduction(.1,{rarity:'rare',quality:100})-.11)<1e-12,'Q100 adjusts base by +10%');
 
 let state=createCharacter(newGame(0),'IRONWARDEN','Tool Affix Tester');
 state={...state,character:{...state.character!,level:46,gold:100000},skills:state.skills.map(sk=>sk.skillId==='woodcutting'?{...sk,level:46,xp:totalXpAtLevel(46)}:sk),
  inventory:{...state.inventory,stacks:GATHERING_TOOLS.filter(t=>t.skillId==='woodcutting'&&t.tier<=4).map(t=>({itemId:t.id,quantity:1}))}};
 for(const tool of GATHERING_TOOLS.filter(t=>t.skillId==='woodcutting'&&t.tier<=4))state=equipGatheringTool(state,tool.id,100);
-assert(Math.abs(gatheringToolTimeMultiplier(state,'woodcutting')-.4)<1e-9,'Legacy four tiers preserve 60% reduction');
+assert(Math.abs(gatheringToolTimeMultiplier(state,'woodcutting')-.4192857142857143)<1e-9,'Legacy four tiers keep 60% raw reduction, with diminishing returns');
 assert(Math.abs(gatheringToolEffects(state,'woodcutting').rarityChanceMultiplier-1)<1e-9,'Legacy tools receive no fabricated affix');
 assert(gatheringToolSkillXpMultiplier(state,'woodcutting')===1,'Legacy tools receive no invented XP roll');
 
@@ -86,7 +100,7 @@ assert(auditCraftedGearOwnership(doubleTool).problems.some(problem=>problem.incl
 
 const tools=GATHERING_TOOLS.filter(t=>t.skillId==='woodcutting'&&t.tier<=4);
 const speedCopies:CraftedGatheringTool[]=tools.map((tool,index)=>({
- ...repeat,id:'gtool:test:speed:'+index,itemId:tool.id,rarity:'uncommon',quality:50,bonus:{stat:'speed',basisPoints:800},
+ ...repeat,id:'gtool:test:speed:'+index,itemId:tool.id,rarity:'rare',quality:50,bonus:{stat:'speed',basisPoints:800},
 }));
 const speeds:GameState={...state,account:{...state.account,craftedGatheringToolInstances:speedCopies},
  character:{...state.character!,equippedToolInstanceIdsByTier:{woodcutting:{1:speedCopies[0].id,2:speedCopies[1].id,3:speedCopies[2].id,4:speedCopies[3].id}}}};
@@ -107,19 +121,19 @@ const baseReward=previewActivityReward(withoutXp,1000+60*60*1000);
 const boostedReward=previewActivityReward(withXp,1000+60*60*1000);
 assert(baseReward.xp>0&&boostedReward.xp>baseReward.xp,'Tool XP roll must increase actual woodcutting preview and offline-equivalent rewards');
 assert(Math.abs(gatheringToolTotalBreakdown(gatheringToolEffects(xpTools,'woodcutting')).skillXpRelativePercent-23)<1e-9,'Stacked tool XP matches the actual skill multiplier');
-const expected=.4*.92**4;
+const expected=1-gatheringToolEffectiveReduction(1-.4*.92**4);
 assert(Math.abs(gatheringToolTimeMultiplier(speeds,'woodcutting')-expected)<1e-9,'Four max speed rolls stack multiplicatively on remaining duration');
-assert(gatheringToolTimeMultiplier(speeds,'woodcutting')<.4,'Gathering speed must exceed original 60% reduction');
+assert(gatheringToolTimeMultiplier(speeds,'woodcutting')<.4192857142857143,'Gathering speed must exceed original 60% reduction');
 assert(Math.abs(gatheringToolEffects(speeds,'woodcutting').rarityChanceMultiplier-1)<1e-9,'Speed rolls must never become rare finds');
 assert(gatheringToolBonusLabel(speedCopies[0])==='+8.0% Gathering Speed','Speed stat should be clear');
 const legacyContribution=gatheringToolContribution(tools[0]);
 const rolledContribution=gatheringToolContribution(tools[0],speedCopies[0]);
-assert(Math.abs(legacyContribution.basePercent-10)<1e-9&&Math.abs(legacyContribution.adjustedBasePercent-10)<1e-9&&legacyContribution.legacy,'Uncommon Q50 legacy tier has unchanged contribution');
+assert(Math.abs(legacyContribution.basePercent-10)<1e-9&&Math.abs(legacyContribution.adjustedBasePercent-10)<1e-9&&legacyContribution.legacy,'Rare Q50 legacy tier has unchanged contribution');
 assert(Math.abs(rolledContribution.adjustedBasePercent-10)<1e-9&&rolledContribution.speedRollPercent===8,'Individual speed rolls are not additive tier percentage points');
 const rarityQualityContribution=gatheringToolContribution(tools[0],{...speedCopies[0],rarity:'epic',quality:87});
-assert(Math.abs(rarityQualityContribution.adjustedBasePercent-(10*1.3*1.074))<1e-9,'Tier contribution must multiply rarity and quality');
-assert(gatheringToolPercent(rarityQualityContribution.adjustedBasePercent)==='14.0','Rounded adjusted tier contribution should be readable');
-// Screenshot regression: Rare Q14 Aster-Iron hatchet has +16.0% tier speed
+assert(Math.abs(rarityQualityContribution.adjustedBasePercent-(10*1.074+1))<1e-9,'Tier contribution combines fixed rarity points and base quality');
+assert(gatheringToolPercent(rarityQualityContribution.adjustedBasePercent)==='11.7','Rounded adjusted tier contribution should be readable');
+// Screenshot regression: Rare Q14 Aster-Iron hatchet has +13.9% tier speed
 // and a separate +4.5% rare-find roll. The roll must never inflate tier speed.
 const asterHatchet=GATHERING_TOOLS.find(row=>row.id==='ASTER_IRON_HATCHET')!;
 const screenshotCopy:CraftedGatheringTool={
@@ -127,32 +141,32 @@ const screenshotCopy:CraftedGatheringTool={
  rarity:'rare',quality:14,bonus:{stat:'rarity',basisPoints:450},
 };
 const screenshotContribution=gatheringToolContribution(asterHatchet,screenshotCopy);
-assert(gatheringToolPercent(screenshotContribution.adjustedBasePercent)==='16.0','Rare Q14 tier gathering speed is +16.0%');
+assert(gatheringToolPercent(screenshotContribution.adjustedBasePercent)==='13.9','Rare Q14 tier gathering speed is +13.9%');
 assert(screenshotContribution.rarityRollPercent===4.5&&screenshotContribution.speedRollPercent===0,'Rare find roll stays separate from gathering speed');
 assert(gatheringToolBonusLabel(screenshotCopy)==='+4.5% Gathering Rarity Chance','Rolled bonus remains readable independently');
 
 const totals=gatheringToolTotalBreakdown(gatheringToolEffects(speeds,'woodcutting'));
 assert(Math.abs(totals.rawTierPercent-60)<1e-9,'Displayed combined tier bonuses must preserve real additive baseline');
 assert(Math.abs(totals.effectivePercent-(1-expected)*100)<1e-9,'Displayed combined speed must match gameplay multiplier');
-assert(Math.abs(totals.speedRollGainPoints-(totals.effectivePercent-60))<1e-9,'Displayed roll gain must be percentage-point difference, not raw 32%');
+assert(Math.abs(totals.speedRollGainPoints-(totals.effectivePercent-totals.effectiveTierPercent))<1e-9,'Displayed roll gain must be percentage-point difference, not raw 32%');
 assert(!totals.capped,'Default 4 speed rolls do not hit 100% cap');
-const cappedTotals=gatheringToolTotalBreakdown({...gatheringToolEffects(speeds,'woodcutting'),baseReduction:1.05,effectiveReduction:1});
-assert(cappedTotals.capped&&cappedTotals.effectivePercent===100&&cappedTotals.speedRollGainPoints===0,'At cap do not show invented extra speed gains');
+const cappedTotals=gatheringToolTotalBreakdown({...gatheringToolEffects(speeds,'woodcutting'),baseReduction:1.05,effectiveReduction:.895});
+assert(cappedTotals.capped&&Math.abs(cappedTotals.effectivePercent-89.5)<1e-9&&cappedTotals.speedRollGainPoints===0,'At cap do not show invented extra speed gains');
 
 
 const rareCopies:CraftedGatheringTool[]=speedCopies.map(copy=>({...copy,bonus:{stat:'rarity' as const,basisPoints:500}}));
 const rarities:GameState={...speeds,account:{...speeds.account,craftedGatheringToolInstances:rareCopies}};
-assert(Math.abs(gatheringToolTimeMultiplier(rarities,'woodcutting')-.4)<1e-9,'Rarity rolls must not affect gathering speed');
+assert(Math.abs(gatheringToolTimeMultiplier(rarities,'woodcutting')-.4192857142857143)<1e-9,'Rarity rolls must not affect gathering speed');
 assert(Math.abs(gatheringToolEffects(rarities,'woodcutting').rarityChanceMultiplier-1.20)<1e-9,'Four +5% rolls yield +20% relative rare chance');
 assert(gatheringToolBonusLabel(rareCopies[0])==='+5.0% Gathering Rarity Chance','Rarity stat should be clear');
 const ultra:GameState={...speeds,account:{...speeds.account,craftedGatheringToolInstances:speedCopies.map(copy=>({...copy,rarity:'mythic',quality:100}))}};
-assert(gatheringToolTimeMultiplier(ultra,'woodcutting')===0,'Maximum Mythic Q100 rolls must improve speed and reach the 100% raw cap');
+assert(Math.abs(gatheringToolTimeMultiplier(ultra,'woodcutting')-(1-gatheringToolEffectiveReduction(1-.22*.92**4)))<1e-9,'Maximum Mythic Q100 rolls respect the combined diminishing curve');
 const cappedGathering=startGathering(ultra,woodcuttingNode.id,1000);
 const cappedReward=previewActivityReward(cappedGathering,61000);
-assert(cappedReward.kills===60,'Capped gathering settles exactly one action per second, not instantaneous actions');
-assert(activityCycleSeconds(cappedGathering)===1,'Dashboard respects minimum gathering duration');
-assert(gatheringBalanceProjection(ultra,woodcuttingNode,1).cycleSeconds===1,'Planning preview respects minimum gathering duration');
-assert(activeGatheringRuntimeProjection(cappedGathering)?.cycleSeconds===1,'Active preview respects minimum gathering duration');
+assert(cappedReward.kills>0&&cappedReward.kills<=60,'High speed gathering stays finite');
+assert(activityCycleSeconds(cappedGathering)>=1,'Dashboard respects minimum gathering duration');
+assert(gatheringBalanceProjection(ultra,woodcuttingNode,1).cycleSeconds>=1,'Planning preview respects minimum gathering duration');
+assert((activeGatheringRuntimeProjection(cappedGathering)?.cycleSeconds??0)>=1,'Active preview respects minimum gathering duration');
 const timelineInput={startsAtMs:1000,elapsedSeconds:60,progressFraction:0,cycleSeconds:0,minCycleSeconds:1,candy:{startsAtMs:1000,endsAtMs:61000},candySpeedFactor:1.1};
 assert(combatTimeline({...timelineInput,preparationEncounters:0,preparedCycleSeconds:0}).encounters.length===60,'Candy cannot bypass minimum gathering duration');
 assert(winterHearthGatheringTimeline(timelineInput,[]).encounters.length===60,'Seasonal timeline also retains the gathering floor');
@@ -214,7 +228,7 @@ broken.account.craftedGatheringToolInstances.push({...second});
 const cleaned=normalizeSave(broken);
 assert(cleaned.account.craftedGatheringToolInstances?.length===1,'Save normalizer rejects invalid and duplicate copy metadata');
 const legacyReload=normalizeSave(JSON.parse(JSON.stringify(state)));
-assert(Math.abs(gatheringToolTimeMultiplier(legacyReload,'woodcutting')-.4)<1e-9,'Legacy four-tier 60% bonus remains stable across reload');
+assert(Math.abs(gatheringToolTimeMultiplier(legacyReload,'woodcutting')-.4192857142857143)<1e-9,'Legacy four-tier 60% bonus remains stable across reload');
 
 
 // Regression: tapping an exact crafted tool must use the tool receipt, not the

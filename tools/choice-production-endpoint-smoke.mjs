@@ -78,7 +78,7 @@ try {
   const refunded=await call({...read,requestId:randomUUID(),request:{action:'tree',slot:0,expectedRevision:current.revision,operation:{kind:'refund',nodeId:node.id}}});
   assert.equal(refunded.receiptRevision,current.revision+1);
   assert.deepEqual((await call(read)).view.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort(),picked);
- }else if(JSON.stringify(ids)!==JSON.stringify(picked)){throw Error('QA tree changed concurrently; manual reconciliation required');}
+ }else if(JSON.stringify(ids)!==JSON.stringify(picked)){throw Error('QA tree changed concurrently; manual reconciliation required: '+JSON.stringify({revision:current.revision,picked,ids,expected:[...picked,node.id].sort()}));}
 }
 // Read fresh skill options from the authenticated endpoint, not a local
 // catalogue. Preserve the existing specialization and every unrelated pick.

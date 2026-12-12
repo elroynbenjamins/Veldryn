@@ -1,5 +1,5 @@
 import type {GameState} from '../core/types';
-import {WAVE2_SETS,WAVE2_READY_SET_IDS,wave2SetFor,type Wave2Id} from '../core/profile-cosmetic-wave2';
+import {WAVE2_SETS,WAVE2_CATALOGUE_SET_IDS,wave2SetFor,type Wave2Id} from '../core/profile-cosmetic-wave2';
 import {PROFILE_EFFECTS} from '../core/profile-effects';
 import {profileCosmeticPortraits,type ProfileCosmeticPortraitDefinition} from '../core/profile-cosmetic-icons';
 
@@ -55,7 +55,7 @@ const WAVE2_META:Record<Wave2Id,{tagline:string;description:string;accent:string
 export type ProfileCosmeticWardrobeCollection=Omit<ProfileCosmeticStoreCollection,'id'>&{id:ProfileCosmeticCollectionId|Wave2Id};
 export const PROFILE_COSMETIC_WARDROBE_COLLECTIONS:readonly ProfileCosmeticWardrobeCollection[]=[
  ...PROFILE_COSMETIC_STORE_COLLECTIONS,
- ...WAVE2_SETS.filter(row=>WAVE2_READY_SET_IDS.includes(row.id)).map(row=>{
+ ...WAVE2_SETS.filter(row=>WAVE2_CATALOGUE_SET_IDS.includes(row.id)).map(row=>{
   const portraits=profileCosmeticPortraits(row.id);
   if(portraits.length!==2)throw new Error('wave2_portrait_catalog_mismatch');
   const pair=portraits as unknown as readonly [ProfileCosmeticPortraitDefinition,ProfileCosmeticPortraitDefinition];

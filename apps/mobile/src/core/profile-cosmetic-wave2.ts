@@ -15,6 +15,9 @@ type Ownership={unlockedProfileBorderIds?:readonly string[];unlockedProfileEffec
  * server engine. No store release or legacy tester entitlement required.
  * Do not deploy this candidate before native acceptance / staged rollout approval. */
 export const WAVE2_READY_SET_IDS:readonly Wave2Id[]=['tideborne','clockwork','stormforged','crimson-oath'];
+/** Sets shown in the wardrobe and store catalogue. Legacy Clockwork and
+ * Stormforged render for existing owners but are not discoverable. */
+export const WAVE2_CATALOGUE_SET_IDS:readonly Wave2Id[]=['tideborne','crimson-oath'];
 export function wave2SetFor(kind:Wave2Kind,id:string){
  return WAVE2_SETS.find(row=>kind==='border'?row.borderId===id:kind==='effect'?row.effectId===id:row.iconIds.some(icon=>icon===id));
 }

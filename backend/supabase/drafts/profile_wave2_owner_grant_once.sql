@@ -34,9 +34,9 @@ begin
   v_state:=g.state;
   v_account:=v_state->'account';
   for v_field,v_ids in select * from (values
-    ('unlockedProfileBorderIds',array['cosmetic:tideborne:pearlframe','cosmetic:clockwork:mechanism','cosmetic:stormforged:thunderframe','cosmetic:crimson-oath:oathguard']::text[]),
-    ('unlockedProfileEffectIds',array['effect_tideborne_tidal_reverie','effect_clockwork_aetherwork_pulse','effect_stormforged_static_surge','effect_crimson_oath_scarlet_reverence']::text[]),
-    ('unlockedProfileIconIds',array['cosmetic:tideborne:portrait-siren','cosmetic:tideborne:portrait-corsair','cosmetic:clockwork:portrait-artificer','cosmetic:clockwork:portrait-engineer','cosmetic:stormforged:portrait-tempest','cosmetic:stormforged:portrait-sentinel','cosmetic:crimson-oath:portrait-justicar','cosmetic:crimson-oath:portrait-knight']::text[])
+    ('unlockedProfileBorderIds',array['cosmetic:tideborne:pearlframe','cosmetic:crimson-oath:oathguard']::text[]),
+    ('unlockedProfileEffectIds',array['effect_tideborne_tidal_reverie','effect_crimson_oath_scarlet_reverence']::text[]),
+    ('unlockedProfileIconIds',array['cosmetic:tideborne:portrait-siren','cosmetic:tideborne:portrait-corsair','cosmetic:crimson-oath:portrait-justicar','cosmetic:crimson-oath:portrait-knight']::text[])
   ) as grant_fields(field,ids)
   loop
     v_owned:=coalesce(v_account->v_field,'[]'::jsonb);

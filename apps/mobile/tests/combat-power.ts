@@ -9,7 +9,7 @@ import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTree
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -278,7 +278,18 @@ ok(modPlan.strikes.some(x=>x.actor==='enemy'&&x.incomingScale===.9),'weakening c
 ok(compactInterruptWindowV2({interruptible:true,telegraphMs:900},5000,4500),'real casting window is interruptible');
 equal(compactInterruptWindowV2({telegraphMs:900},5000,4500),false,'unmarked cast is immune');
 equal(compactInterruptWindowV2({interruptible:true,telegraphMs:900},5000,5000),false,'interrupt cannot cancel a completed cast');
-console.log('PASS compact modifier refresh and expiration, hunt damage lanes and explicit interrupt windows');
+const criticalMark:CompactSkillV2={...directProfile.direct[0],modifiers:[{subject:'enemy',tag:'crit_taken',value:.03,durationMs:6000},{subject:'self',tag:'crit',value:.04,durationMs:3000}]};
+const critMods:CompactActiveModifierV2[]=[];
+compactApplyModifiersV2(critMods,criticalMark,1000,false);
+ok(Math.abs(compactCriticalBonusV2(critMods,1500,'outgoing')-.04)<1e-10,'self buff applies on cast, missed enemy mark does not');
+compactApplyModifiersV2(critMods,criticalMark,2000,true);
+ok(Math.abs(compactCriticalBonusV2(critMods,2500,'outgoing')-.07)<1e-10,'critical vulnerability adds chance not damage');
+equal(compactCriticalBonusV2(critMods,2500,'incoming'),0,'enemy mark does not increase enemy critical chance');
+equal(compactDamageModifierV2(critMods,2500,'outgoing'),1,'critical chance is not counted as damage');
+equal(compactCriticalBonusV2(critMods,8000,'outgoing'),0,'critical modifiers expire on their own clocks');
+const critPlan=regionalHuntPlan({...huntOptions,monsterHp:100000,critChance:0,compactSkills:{...directProfile,direct:[{...criticalMark,modifiers:[{subject:'self',tag:'crit',value:.5,durationMs:60000}]}]}});
+ok(critPlan.strikes.some(x=>x.actor==='player'&&x.critical),'authored critical modifier changes actual strike rolls');
+console.log('PASS compact modifier refresh and expiration, critical chance, hunt damage lanes and explicit interrupt windows');
 
 const focusProfile:CompactSkillProfileV2={...directProfile,resource:'focus',direct:[{...directProfile.direct[0],resourceSpend:{spend:'all',bonusPerStack:.055}}]};
 const focus=compactResourceStateV2(focusProfile)!;

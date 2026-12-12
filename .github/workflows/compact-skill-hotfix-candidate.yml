@@ -1,0 +1,79 @@
+name: Compact skill hotfix candidate (branch only)
+on:
+  push:
+    branches: ['hotfix/compact-skill-edge-authority-guard']
+    paths:
+      - '.github/workflows/compact-skill-hotfix-candidate.yml'
+      - 'backend/online/edge.ts'
+      - 'backend/online/gameplay-tree-authority-v2.ts'
+      - 'tools/build-online.mjs'
+      - 'tools/verify-gameplay-edge.mjs'
+      - 'tools/audit-v2-edge-candidate.mjs'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: compact-skill-hotfix-candidate
+  cancel-in-progress: false
+jobs:
+  regenerate:
+    if: github.ref == 'refs/heads/hotfix/compact-skill-edge-authority-guard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install locked dependencies and compile tests
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+          pnpm --dir backend exec tsc -p tsconfig.online.json
+      - name: Prove the legacy runtime guard and compiler isolation
+        run: |
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+          node tools/build-online.mjs --legacy-skills --gameplay-only
+          node tools/verify-gameplay-edge.mjs --legacy-skills --gameplay-only
+          grep -Fq 'gameplay_compact_skill_authority_disabled_missing_compiler' backend/supabase/functions/gameplay/index.ts
+      - name: Build and verify the actual compact compiler candidate
+        env:
+          EDGE_REVIEW_OUTPUT_DIR: ${{ runner.temp }}/compact-skills-review
+        run: |
+          node tools/build-online.mjs --compact-skills --gameplay-only
+          node tools/verify-gameplay-edge.mjs --compact-skills --gameplay-only
+          node tools/audit-v2-edge-candidate.mjs --compact-skills-candidate
+          node backend/dist/online/backend/online/tests/gameplay.js
+          node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compact-skills-hotfix-review
+          path: ${{ runner.temp }}/compact-skills-review/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Commit only the verified generated gameplay artifact
+        run: |
+          set -euo pipefail
+          branch=hotfix/compact-skill-edge-authority-guard
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git diff --name-only | grep -Fxv 'backend/supabase/functions/gameplay/index.ts' || true)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add backend/supabase/functions/gameplay/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'build(edge): regenerate isolated compact skill hotfix candidate'
+          git fetch origin "$branch"
+          test "$(git rev-parse HEAD^)" = "$(git rev-parse "origin/$branch")"
+          git push origin "HEAD:$branch"
+# No deployment, database, secret, or player-save operations.

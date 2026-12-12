@@ -31,7 +31,7 @@ export function gatheringToolBonusRange(itemId:string,stat:GatheringToolBonusSta
 }
 /** Rarity scales the BASE tier benefit only (never the affix). Uncommon/Q50 remains the legacy baseline. */
 export const GATHERING_TOOL_BASE_RARITY:Readonly<Record<ItemRarity,number>>={
- common:.8,uncommon:1,rare:1.2,epic:1.4,legendary:1.6,mythic:1.8,
+ common:.8,uncommon:1,rare:1.15,epic:1.3,legendary:1.45,mythic:1.6,
 };
 export function gatheringToolQualityMultiplier(quality:number){
  const q=Number.isFinite(quality)?Math.max(0,Math.min(100,quality)):50;

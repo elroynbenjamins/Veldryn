@@ -15,7 +15,7 @@ export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_
 export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;reflectPct?:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
-export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
+export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
 export const COMPACT_SKILL_VERSION_V2=VERSION;
 const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
 const validTiming=(duration:unknown,tick:unknown)=>typeof duration==='number'&&Number.isSafeInteger(duration)&&duration>=500&&duration<=60000&&typeof tick==='number'&&Number.isSafeInteger(tick)&&tick>=500&&tick<=duration&&Math.floor(duration/tick)<=60;
@@ -38,6 +38,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
   if(s.dots!==undefined&&(!Array.isArray(s.dots)||s.dots.length>8||s.dots.some((e:CompactDotV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||!validTiming(e.durationMs,e.tickMs))))throw Error('invalid_compact_dot');
  }
  if(profile.rhythmEvadeTimeline!==undefined&&(profile.rhythmEvadeTimeline!==true||profile.classId!=='KNIFE_DANCER'||profile.resource!=='rhythm'))throw Error('invalid_compact_rhythm_timeline');
+ if(profile.guardTauntTimeline!==undefined&&(profile.guardTauntTimeline!==true||profile.classId!=='IRONWARDEN'||profile.resource!=='guard'))throw Error('invalid_compact_guard_timeline');
  if(profile.knifeTalentTimeline!==undefined&&(profile.knifeTalentTimeline!==true||!profile.rhythmEvadeTimeline))throw Error('invalid_compact_knife_talents');
  if(profile.knifeTalentTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:knife_dancer:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_knife_talents');
  if(profile.timedSupport!==undefined&&profile.timedSupport!==true)throw Error('invalid_compact_support_profile');
@@ -64,13 +65,14 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
  if(lane==='hunt'){
+  const directGuard=compactDirectGuardTimelineV2(profile);
   if(profile.direct.some(skill=>skill.selfShieldCoeff)||(profile.support??[]).some(skill=>skill.effects.some(e=>e.reflectPct)))unsupported('shield_timeline');
-  if(profile.direct.some(skill=>skill.interrupt||skill.taunt))unsupported('interrupt_or_taunt');
+  if(profile.direct.some(skill=>skill.interrupt||skill.taunt&&!directGuard))unsupported('interrupt_or_taunt');
   // Ordinary enemy pressure is normalized, not a per-strike critical roll.
   if(profile.direct.some(skill=>skill.modifiers?.some(m=>m.subject==='enemy'&&m.tag==='crit'||m.subject==='self'&&m.tag==='crit_taken')))unsupported('incoming_critical_timeline');
   if(profile.direct.length&&profile.support?.length&&[...profile.direct,...profile.support].some(skill=>skill.resourceSpend))unsupported('split_resource');
   if(profile.support?.some(skill=>skill.resourceSpend)&&profile.resource&&!['barrier','radiance','resonance'].includes(profile.resource))unsupported('support_resource_timeline');
-  if(profile.direct.some(skill=>skill.resourceSpend)&&profile.resource&&TRIGGERS_V2[profile.resource].some(trigger=>['damage_taken','evade','taunt','interrupt','shield_absorb','shield_granted','effective_heal'].includes(trigger)&&!(trigger==='evade'&&profile.rhythmEvadeTimeline)))unsupported('resource_timeline');
+  if(profile.direct.some(skill=>skill.resourceSpend)&&profile.resource&&TRIGGERS_V2[profile.resource].some(trigger=>['damage_taken','evade','taunt','interrupt','shield_absorb','shield_granted','effective_heal'].includes(trigger)&&!(trigger==='evade'&&profile.rhythmEvadeTimeline)&&!directGuard))unsupported('resource_timeline');
  }
  return profile;
 }
@@ -411,11 +413,17 @@ export function compactConsumePendingSkillBonusV2(state:CompactResourceStateV2|u
 
 /** Every authored class resource is represented by the same encounter-local
  * state. The hunt loop supplies the actual trigger events it can observe. */
+/** Taunts have a real effect on the sole ordinary-hunt enemy, even when
+ * the damage component misses. Only enable this reviewed lane when there
+ * is no shield ledger and no interruptible cast to share. */
+export function compactDirectGuardTimelineV2(profile:CompactSkillProfileV2|undefined){
+ return profile?.guardTauntTimeline===true&&!(profile.support?.length)&&!profile.direct.some(s=>s.selfShieldCoeff||s.interrupt);
+}
 export function compactHuntResourceV2(profile:CompactSkillProfileV2|undefined,lane:'offense'|'support'){
  if(!profile?.resource)return undefined;
  // The offense planner resolves enemy strikes after its damage schedule. A
  // mixed incoming/outgoing source cannot be credited on that schedule.
- if(lane==='offense'&&profile.resource!=='focus'&&profile.resource!=='threads'&&!(profile.resource==='rhythm'&&profile.rhythmEvadeTimeline))return undefined;
+ if(lane==='offense'&&profile.resource!=='focus'&&profile.resource!=='threads'&&!(profile.resource==='rhythm'&&profile.rhythmEvadeTimeline)&&!compactDirectGuardTimelineV2(profile))return undefined;
  if(lane==='support'&&!['barrier','radiance','resonance'].includes(profile.resource))return undefined;
  return compactResourceStateV2(profile);
 }

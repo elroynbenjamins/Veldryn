@@ -291,6 +291,14 @@ const ironPlainPlan=regionalHuntPlan({...huntOptions,monsterHp:10000,compactSkil
 const rallyAttacks=ironRallyPlan.strikes.filter(x=>x.actor==='player'),plainIronAttacks=ironPlainPlan.strikes.filter(x=>x.actor==='player');
 equal(rallyAttacks[0].atSeconds,plainIronAttacks[0].atSeconds,'Rallying cannot haste its own initial cast');
 ok(rallyAttacks[1].atSeconds<plainIronAttacks[1].atSeconds,'Rallying modifies the actual next idle attack');
+const directGuardProfile:CompactSkillProfileV2={...ironRally,guardTauntTimeline:true,direct:[{id:'IRON_TAUNT',name:'Rune Challenge',priority:95,cooldownMs:9000,damage:[{coeff:.55,channel:'physical'}],taunt:true,resourceSpend:{spend:1,bonusPerStack:.055}},{id:'IRON_JUDGMENT',name:'Runic Judgment',priority:72,cooldownMs:11000,damage:[{coeff:1.65,channel:'physical'}],resourceSpend:{spend:'all',bonusPerStack:.055}}],selectedIds:['IRON_TAUNT','IRON_JUDGMENT']};
+assertCompactRuntimeSupportV2(directGuardProfile,'hunt');
+const directGuardPlan=regionalHuntPlan({...huntOptions,monsterHp:10000,hitChance:.55,compactSkills:directGuardProfile});
+ok(directGuardPlan.strikes.some(s=>s.actor==='player'&&s.resourceAfter===1),'actual taunt earns Guard Marks');
+ok(directGuardPlan.strikes.some(s=>s.actor==='player'&&(s.resourceSpent??0)>0),'Judgment and Rune Challenge spend previously earned marks');
+ok(directGuardPlan.strikes.every(s=>(s.resourceAfter??0)<=3),'Guard Marks are capped at three');
+ok(directGuardPlan.strikes.every(s=>s.actor==='player'||s.resourceAfter===undefined),'normal enemy swings do not create Guard Marks');
+equal(regionalHuntPlan({...huntOptions,monsterHp:10000,hitChance:.55,compactSkills:JSON.parse(JSON.stringify(directGuardProfile))}),directGuardPlan,'Guard Mark encounter replay is deterministic');
 const shieldReflectProfile:CompactSkillProfileV2={...ironRally,direct:[],support:[{id:'OATH',name:'Oathwall',priority:90,cooldownMs:12000,condition:'below50',effects:[{kind:'shield',coeff:1.25,reflectPct:.15}]}],timedSupport:true,selectedIds:['OATH']};
 assertCompactRuntimeSupportV2(shieldReflectProfile,'story');
 rejectsCompact(shieldReflectProfile,'hunt','shield_timeline');

@@ -492,25 +492,24 @@ function verifiedGameplaySkillSelection(){
  assert.ok(deadeyeScoped.direct.some(a=>a.damage.some(d=>d.critMultiplierBonus===.05)));
  assertCompactRuntimeSupportV2(deadeyeScoped,'hunt');assertCompactRuntimeSupportV2(deadeyeScoped,'story');
  // Ironwarden: story bosses have a single chronological Guard Mark state
- // and real interrupt windows. Hunts do not yet share their shield ledger
- // with outgoing attacks, so retain the explicit capability gate.
+ // and real interrupt windows. Direct-only taunt hunts now have a bounded
+ // Guard Mark timeline; mixed shield/interrupt profiles remain gated.
  for(const spec of ['sentinel','warlord'])for(const variant of ['vow_of_steel','provocation','war_cry']){
   const prefix='v2:skill:ironwarden:rune_challenge';
   const p=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
   assert.deepEqual(p.unresolved,[]);
   assert.equal(p.resource,'guard');assert.ok(p.direct.some(a=>a.taunt&&a.resourceSpend?.spend===1));
   assertCompactRuntimeSupportV2(p,'story');
-  assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_interrupt_or_taunt/);
+  assertCompactRuntimeSupportV2(p,'hunt');
  }
- console.log('PASS Ironwarden Rune Challenge: three variants x two specializations, story lane only');
+ console.log('PASS Ironwarden Rune Challenge: three variants x two specializations, direct hunt and story lanes');
  // Reuse reviewed direct-cast healing and temporary haste without changing
  // the class coefficients or relaxing the mixed Guard resource hunt gate.
  for(const spec of ['sentinel','warlord'])for(const [skill,...variants] of [['iron_riposte','unbroken','punisher','rallying'],['runic_judgment','execution_seal','defiant_seal','binding_seal']])for(const variant of variants){
   const prefix='v2:skill:ironwarden:'+skill;
   const p=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
   assert.deepEqual(p.unresolved,[],spec+'/'+skill+'/'+variant);assertCompactRuntimeSupportV2(p,'story');
-  if(skill==='iron_riposte')assertCompactRuntimeSupportV2(p,'hunt');
-  else assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_resource_timeline/);
+  assertCompactRuntimeSupportV2(p,'hunt');
   if(variant==='rallying')assert.ok(p.direct.some(a=>a.modifiers?.some(m=>m.tag==='haste'&&m.value===.03&&m.durationMs===5000)));
   if(variant==='defiant_seal')assert.equal(p.direct.find(a=>a.selfHealCoeff)?.selfHealCoeff,.4);
  }

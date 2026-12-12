@@ -64,7 +64,7 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
   const condition=a.aiCondition===undefined||a.aiCondition==='always'?'always':a.aiCondition==='self_below_50'||a.aiCondition==='ally_below_50'||a.aiCondition==='ally_below_50_or_dot'?'below50':a.aiCondition==='ally_below_80'?'below80':a.aiCondition==='ally_below_80_or_targeted'?'threatened':undefined;
   const modifiers:CompactModifierV2[]=a.effects.flatMap(e=>{
    const target=e.target??a.target,subject=allyTargets.includes(target)?'self':enemyTargets.includes(target)?'enemy':undefined;
-   if((e.kind!=='buff'&&e.kind!=='debuff')||!subject||e.tag!=='damage_done'&&e.tag!=='damage_taken'||typeof e.value!=='number'||typeof e.durationMs!=='number')return [];
+   if((e.kind!=='buff'&&e.kind!=='debuff')||!subject||e.tag!=='damage_done'&&e.tag!=='damage_taken'&&e.tag!=='crit'&&e.tag!=='crit_taken'||typeof e.value!=='number'||typeof e.durationMs!=='number')return [];
    return [{subject,tag:e.tag,value:e.value,durationMs:e.durationMs}];
   });
   const effects:CompactSupportEffectV2[]=a.effects.flatMap(e=>{
@@ -76,7 +76,7 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
   const supportEligible=!directEligible&&condition!==undefined&&effects.length>0&&!a.effects.some(e=>e.kind==='damage'||e.kind==='dot');
   if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,...(a.castTimeMs?{castTimeMs:a.castTimeMs}:{}),damage,...(dots.length?{dots}:{}),...(modifiers.length?{modifiers}:{}),...(interrupt?{interrupt:true as const}:{}),...(interruptOnly?{interruptOnly:true as const}:{}),...(taunt?{taunt:true as const}:{}),...(resourceSpend?{resourceSpend}:{})});
   if(supportEligible)support.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,...(a.castTimeMs?{castTimeMs:a.castTimeMs}:{}),condition:condition!,effects,...(resourceSpend?{resourceSpend}:{})});
-  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!(e.kind==='interrupt'&&interrupt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken')&&modifiers.some(m=>m.tag===e.tag&&m.value===e.value&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct))unresolved.push(a.id);
+  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!(e.kind==='interrupt'&&interrupt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken'||e.tag==='crit'||e.tag==='crit_taken')&&modifiers.some(m=>m.tag===e.tag&&m.value===e.value&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct))unresolved.push(a.id);
  }
  // Permanent specialization and rank modifiers are derived once from the
  // canonical compiler; the compact stat model has probability-based ratings.

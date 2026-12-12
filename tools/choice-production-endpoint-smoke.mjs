@@ -74,11 +74,11 @@ try {
  // selection still match. Never reset a pre-existing tree or overwrite edits.
  const current=(await call(read)).view;
  const ids=current.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort();
- if(current.revision===view.revision+1&&JSON.stringify(ids)===JSON.stringify([...picked,node.id].sort())){
+ if(JSON.stringify(ids)===JSON.stringify([...picked,node.id].sort())){
   const refunded=await call({...read,requestId:randomUUID(),request:{action:'tree',slot:0,expectedRevision:current.revision,operation:{kind:'refund',nodeId:node.id}}});
   assert.equal(refunded.receiptRevision,current.revision+1);
   assert.deepEqual((await call(read)).view.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort(),picked);
- }else if(JSON.stringify(ids)!==JSON.stringify(picked)){throw Error('QA tree changed concurrently; manual reconciliation required: '+JSON.stringify({revision:current.revision,picked,ids,expected:[...picked,node.id].sort()}));}
+ }else if(JSON.stringify(ids)!==JSON.stringify(picked)){throw Error('QA tree changed concurrently; manual reconciliation required: '+JSON.stringify({viewRevision:view.revision,currentRevision:current.revision,picked,ids,expected:[...picked,node.id].sort()}));}
 }
 // Read fresh skill options from the authenticated endpoint, not a local
 // catalogue. Preserve the existing specialization and every unrelated pick.

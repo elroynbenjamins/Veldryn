@@ -1416,6 +1416,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     // The collect tips collect in place; the player stays on the screen they are watching.
     if(step.id==='first_hunt_collect'||step.id==='first_skill_collect'){setTutorialDismissedId(undefined);if(serverGameplayEnabled){void perform({type:'claim'});return;}const result=claimActivity(state,Date.now());void commit(result.state);presentCollected(result.reward,state.activity,state,result.state);return;}
     // The armor checklist opens the exact place for each row: the hunt, the part recipe, or the piece in the Workshop.
+    if((step.id==='first_gear'||step.id==='gear_check')&&skill==='home'){setTab('Home');return;}
     if((step.id==='first_gear'||step.id==='gear_check')&&skill==='inventory'){setTab('Inventory');return;}
     if((step.id==='first_gear'||step.id==='gear_check')&&skill==='combat'){openWorkingTowardDestination({kind:'combat',monsterId:'MOSS_RAT',zoneName:'Greenfields',regionId:'GREENFIELDS',button:'Hunt Moss Rats',detail:'Collect the hunt rewards'});return;}
     if((step.id==='first_gear'&&(!skill||recipeId))||(step.id==='gear_check'&&recipeId)||skill==='tutorial_armor'){
@@ -1426,7 +1427,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}
     if(skill||step.id==='ironwood_scout'||step.id==='scouting2_open'){
       const skillId=skill??'exploration';
-      const armorMaterialTarget=(step.id==='first_gear'||step.id==='gear_check')?({mining:'GREENFIELDS_COPPER_OUTCROP',woodcutting:'GREENWOOD_TREE'} as Record<string,string>)[skillId]:undefined;
+      const armorMaterialTarget=(step.id==='first_gear'||step.id==='gear_check'||step.id==='first_skill')?({mining:'GREENFIELDS_COPPER_OUTCROP',woodcutting:'GREENWOOD_TREE',fishing:'MEADOW_PERCH_POOL'} as Record<string,string>)[skillId]:undefined;
       if(armorMaterialTarget){openWorkingTowardDestination({kind:'skills',skillId:skillId as SkillId,mode:'gathering',actionId:armorMaterialTarget,regionId:'GREENFIELDS',button:'Gather materials',detail:'Collect the gathering rewards'});return;}
       toolRecipeReturnRef.current=null;setGoalActionId(step.id==='ironwood_scout'?'SCOUT_IRONWOOD':armorMaterialTarget);setGoalRecipeId(undefined);
       if(tab!=='Skills')setTab('Skills');

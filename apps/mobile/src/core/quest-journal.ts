@@ -9,7 +9,7 @@ import {GameState,SkillId} from './types';
 import {tutorialArmorChecklist,tutorialNextArmorRow} from './first-session-tutorial-visual';
 
 export type JournalFilter='current'|'all'|'claimed'|'locked'|'boss';
-export type QuestDestination={tab:'World'|'Skills'|'Inventory'|'Combat'|'Events';zoneId?:string;actionId?:string;monsterId?:string;tutorial?:boolean;skillId?:SkillId;recipeId?:string;mode?:'gathering'|'crafting'|'faith';label:string;hint:string};
+export type QuestDestination={tab:'World'|'Skills'|'Inventory'|'Combat'|'Events'|'Home';zoneId?:string;actionId?:string;monsterId?:string;tutorial?:boolean;skillId?:SkillId;recipeId?:string;mode?:'gathering'|'crafting'|'faith';label:string;hint:string};
 export function questLockHint(state:Pick<GameState,'character'|'quests'>,def:QuestDef):string{
   if(def.requiredCharacterLevel&&(state.character?.level??0)<def.requiredCharacterLevel)return `Reach character level ${def.requiredCharacterLevel} through Combat to unlock this objective.`;
   const index=QUESTS.findIndex(row=>row.id===def.id),previous=index>0?QUESTS[index-1]:undefined;
@@ -28,6 +28,7 @@ export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2
     if(next){
       const label=next.id==='gold'?'Earn Gold':next.label,hint=next.detail??'Follow the equipment checklist.';
       if(next.openSkill==='combat')return {tab:'Combat',zoneId:'GREENFIELDS',monsterId:'MOSS_RAT',label,hint,tutorial:true};
+      if(next.openSkill==='home')return {tab:'Home',label,hint,tutorial:true};
       if(next.openSkill==='inventory')return {tab:'Inventory',label,hint,tutorial:true};
       const gathering=GATHERING.find(row=>row.itemId===next.id&&row.skillId===next.openSkill);
       if(next.openSkill)return {tab:'Skills',skillId:next.openSkill as SkillId,recipeId:next.openRecipeId,actionId:gathering?.id,zoneId:gathering?.zoneId,mode:next.openRecipeId?'crafting':'gathering',label,hint,tutorial:true};

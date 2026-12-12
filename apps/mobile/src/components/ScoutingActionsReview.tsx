@@ -67,7 +67,8 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  },[scope.accountId,loadAttempt]);
  const owns=scoutSnapshotMatches(scope,snapshot)&&state.account.longTermAccountScopeId===scope.accountId&&state.character?.id===scope.characterId;
  const running=snapshot.assignments.filter(a=>a.status==='active'||a.status==='completed');
- const reports=[...running].sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed')||Date.parse(a.endsAt)-Date.parse(b.endsAt)||a.assignmentId.localeCompare(b.assignmentId));
+ const recentClaimed=recruitmentRequired?[]:snapshot.assignments.filter(a=>a.status==='claimed'&&a.characterId===scope.characterId&&a.companionMasteryXpAwarded!==undefined).sort((a,b)=>Date.parse(b.endsAt)-Date.parse(a.endsAt)||a.assignmentId.localeCompare(b.assignmentId)).slice(0,5);
+ const reports=[...running].sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed')||Date.parse(a.endsAt)-Date.parse(b.endsAt)||a.assignmentId.localeCompare(b.assignmentId)).concat(recentClaimed);
  const trainingBusy=running.some(a=>a.kind!=='camp'||a.explorationXp>0);
  useEffect(()=>{
   if(!owns||!snapshotFresh||!ready||busy||pending||flight.current||!onReportsRefresh)return;
@@ -162,20 +163,21 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  return <View style={s.root} onLayout={e=>{const width=e.nativeEvent.layout.width;setContentWidth(old=>Math.abs(old-width)>1?width:old);}}>
   <View accessibilityRole="tablist" style={[s.tabRow,{borderBottomColor:C.line}]}>{(['Explore','Assignments'] as const).filter(t=>!recruitmentRequired||t==='Assignments').map(t=><Pressable key={t} accessibilityRole="tab" accessibilityState={{selected:t===visibleTab,disabled:busy}} disabled={busy} onPress={()=>{if(t==='Explore'&&tab==='Explore')setPage('zones');setTab(t);}} style={[s.tabButton,{borderBottomColor:t===visibleTab?C.info:C.line},busy&&s.disabled]}><View style={s.tabLabel}>{!singleColumn&&fontScale<1.3?<LineworkIcon name={t==='Explore'?'expedition':'journal'} size={18} tint={t===visibleTab?C.info:C.muted}/>:null}<Text style={{fontSize:13,flexShrink:1,textAlign:'center',fontWeight:t===visibleTab?'800':'600',color:t===visibleTab?C.info:C.muted}}>{nav(t==='Explore'?'explore':'assignments')+(t==='Assignments'&&running.length?' ('+running.length+')':'')}</Text></View></Pressable>)}</View>
   {visibleTab==='Assignments'?<View style={s.root}>
-   {!running.length?<><Text style={[s.body,{color:C.muted}]}>{copy.noReports}</Text>{!recruitmentRequired?button(nav('explore'),()=>{setTab('Explore');setPage('zones');},busy):null}</>:null}
+   {!reports.length?<><Text style={[s.body,{color:C.muted}]}>{copy.noReports}</Text>{!recruitmentRequired?button(nav('explore'),()=>{setTab('Explore');setPage('zones');},busy):null}</>:null}
    {reports.map(a=>{
     const missionRoute=a.missionId?(SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.routeId??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.routeId):undefined;
     const region=routeFor(a.routeId??missionRoute)?.zoneId;
-    const completed=a.status==='completed',elapsed=a.status==='active'&&Number.isFinite(Date.parse(a.endsAt))&&Date.parse(a.endsAt)<=nowMs;
+    const claimed=a.status==='claimed',completed=a.status==='completed',elapsed=a.status==='active'&&Number.isFinite(Date.parse(a.endsAt))&&Date.parse(a.endsAt)<=nowMs;
     const owner=a.characterId===scope.characterId;
     return <View key={a.assignmentId} style={[s.report,{borderColor:a.status==='completed'?C.selectionLine:C.line,backgroundColor:a.status==='completed'?C.goodSurface:C.panel}]}>
     <View style={s.journalRow}>{region?<View style={[s.reportArt,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={region}/></View>:null}<View style={s.routeOptionText}>
     <Text style={[s.reportHeading,{color:C.text}]}>{a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.name??a.missionId:a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.kind}</Text>
-    {a.explorationXp+(a.bonusExplorationXp??0)>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{(a.explorationXp+(a.bonusExplorationXp??0)).toLocaleString(language)} XP</Text>:null}
+    {!claimed&&a.explorationXp+(a.bonusExplorationXp??0)>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{(a.explorationXp+(a.bonusExplorationXp??0)).toLocaleString(language)} XP</Text>:null}
+    {claimed&&a.companionMasteryXpAwarded!==undefined?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{a.companionMasteryXpAwarded.toLocaleString(language)} {adventure('masteryXp')}</Text>:null}
     {a.companionIds.length?<View style={s.reportCompanions}>{a.companionIds.map(id=>{const art=companionArtSource(id),name=companionServerDefinition(id)?.name??id;return <View key={id} accessible accessibilityRole="image" accessibilityLabel={name} style={[s.reportCompanion,{backgroundColor:C.panel2,borderColor:C.line}]}>{art?<Image source={art} resizeMode="contain" style={s.reportCompanionImage}/>:<Text style={{color:C.muted,fontSize:10}}>{name.slice(0,2)}</Text>}</View>;})}</View>:<Text style={[s.body,{color:C.muted}]}>{copy.guide}</Text>}
     {region?<Text style={[s.body,{color:C.muted}]}>{zoneName(region)}</Text>:null}</View></View>
     <View style={[s.reportFooter,{borderTopColor:C.line}]}>
-     <View style={s.reportMeta}><LineworkIcon name={completed?'journal':'calendar'} size={17} tint={completed?C.good:C.muted}/><Text style={[s.body,{flex:1,color:completed?C.good:C.muted}]}>{completed?scoutingReviewText(language,'Report ready'):elapsed?copy.refresh:copy.waiting}</Text>{!completed&&!elapsed?<Text style={[s.reportTimer,{color:C.text}]}>{remaining(a.endsAt)}</Text>:null}</View>
+     <View style={s.reportMeta}><LineworkIcon name={completed||claimed?'journal':'calendar'} size={17} tint={completed?C.good:C.muted}/><Text style={[s.body,{flex:1,color:completed?C.good:C.muted}]}>{claimed?adventure('done'):completed?scoutingReviewText(language,'Report ready'):elapsed?copy.refresh:copy.waiting}</Text>{!claimed&&!completed&&!elapsed?<Text style={[s.reportTimer,{color:C.text}]}>{remaining(a.endsAt)}</Text>:null}</View>
      {!owner?<Text style={[s.body,{color:C.muted}]}>{scoutingReviewText(language,'Assigned by another character')}</Text>:null}
      {completed?<View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:100}} style={[s.collectionTrack,{backgroundColor:C.panel2}]}><View style={{height:'100%',width:'100%',backgroundColor:C.good}}/></View>:null}
     </View>

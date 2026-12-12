@@ -9,7 +9,7 @@ import type {CompanionStaminaFoodSelection} from './companion-stamina-selection'
 import {freezeScoutCompanionReward,settleScoutRareReward,applyScoutCompanionProgress,type FrozenScoutReward,type ScoutBondstoneWeek} from './exploration-scouting-companion-reward-review';
 import {companionMission} from '../../../../backend/src/server/companions/content';
 import {rolloverCompanionAssignmentStatuses} from '../../../../backend/src/server/companions/assignments';
-import {awardCompanionMasteryXp,companionMasteryAward} from './companion-mastery';
+import {awardCompanionMasteryXp,companionMasteryAward,normalizeCompanionMasteryXp} from './companion-mastery';
 import type {CompanionOverflowState,CompanionAssignmentReward} from '../../../../backend/src/server/companions/domain';
 import type {GameState} from './types';
 import {SPECIAL_SCOUTING_MISSIONS,type LandmarkEvidence} from '../../../../backend/src/server/exploration/scouting-special-missions-review';
@@ -22,7 +22,7 @@ type Wallet={gold:number;materials:Record<string,number>};
 type CampReceipt=ScoutCampAssignment&{requestId:string;quote:Quote;food:readonly CompanionStaminaFoodSelection[];earnExplorationXp:boolean;startedAt:number;frozen:FrozenScoutReward};
 type SpecialReceipt=ScoutCampAssignment&{requestId:string;startedAt:number;food:readonly CompanionStaminaFoodSelection[];goldCost:number;materialRewards:readonly {itemId:string;quantity:number}[];landmarkId:string;bonusExplorationXp?:number;policy:'special-scout-v1'|'special-scout-v2'};
 type SpecialClaim={requestId:string;characterId:string;materials:readonly {itemId:string;quantity:number}[];explorationXpAwarded?:number;landmark:LandmarkEvidence};
-type Claim={requestId:string;characterId:string;xp:number;discoveryId:string|null;kind:'training'|'camp';companionReward?:CompanionAssignmentReward;grade?:FrozenScoutReward['grade']};
+type Claim={requestId:string;characterId:string;xp:number;discoveryId:string|null;kind:'training'|'camp';companionReward?:CompanionAssignmentReward;grade?:FrozenScoutReward['grade'];companionMasteryXpAwarded?:number};
 export type ScoutLedger={specialMissions?:SpecialReceipt[];specialClaims?:SpecialClaim[];account:AccountExploration;characters:Record<string,ScoutState>;wallets:Record<string,Wallet>;authority:ScoutAuthority;pensLevel:number;training:ScoutReceipt[];camps:CampReceipt[];claims:Claim[];essence:number;companionXp:Record<string,number>;bondXp:Record<string,number>;bondstones?:number;bondstoneWeek?:ScoutBondstoneWeek;companionOverflow?:CompanionOverflowState;companionMasteryXp?:number;housingTiers?:GameState['account']['companionHousingTiers'];bondHallLevel?:number;companionUnlockProgress?:Record<string,number>};
 const fail=(s:string):never=>{throw Error(s)};
 const nonce=(id:string)=>/^[A-Za-z0-9_-]{8,128}$/.test(id);
@@ -141,7 +141,7 @@ export function claimScoutingReview(l:ScoutLedger,accountId:string,characterId:s
  const mastery=awardCompanionMasteryXp({companionMasteryXp:l.companionMasteryXp},companionMasteryAward('expedition',{hours:(camp.endsAt-camp.startedAt)/3600000,grade:camp.frozen.grade}));
  const unlockProgress={...l.companionUnlockProgress},origin=companionMission(camp.missionId)?.originId;
  if(origin){const key='COMPANION_MISSIONS:'+origin;unlockProgress[key]=add(unlockProgress[key]??0,1);if(camp.frozen.grade==='S'){const gradeKey='COMPANION_S_GRADE:'+origin;unlockProgress[gradeKey]=add(unlockProgress[gradeKey]??0,1);}}
- const claim:Claim={requestId,characterId,xp:credit.awarded,discoveryId:null,kind:'camp',companionReward:structuredClone(q),grade:camp.frozen.grade};
+ const claim:Claim={requestId,characterId,xp:credit.awarded,discoveryId:null,kind:'camp',companionReward:structuredClone(q),grade:camp.frozen.grade,companionMasteryXpAwarded:normalizeCompanionMasteryXp(mastery.companionMasteryXp)-normalizeCompanionMasteryXp(l.companionMasteryXp)};
  return {ledger:{...l,account:credit.account,wallets:{...l.wallets,[characterId]:{gold:add(wallet.gold,q.gold),materials}},essence:progressed.essence,authority:{...l.authority,owned:progressed.owned},companionOverflow:progressed.overflow,companionMasteryXp:mastery.companionMasteryXp,companionUnlockProgress:unlockProgress,bondstones:add(l.bondstones??0,q.bondstones),bondstoneWeek:settled.weekly,companionXp,bondXp,camps:l.camps.map(r=>r===camp?{...r,status:'claimed' as const}:r),claims:[...l.claims,claim]},claim};
 }
 

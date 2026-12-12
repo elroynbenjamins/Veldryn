@@ -429,6 +429,18 @@ function verifiedGameplaySkillSelection(){
  assert.ok(compileGameplayCompactSkillsV2('RAVAGER',1,crush).direct.some(a=>a.modifiers?.some(m=>m.subject==='enemy'&&m.tag==='damage_taken')),'authored Crush Guard vulnerability is compiled');
  const nullScript={...early,activeSkills:[{skillId:'v2:skill:hexweaver:null_script',variantId:'v2:skill:hexweaver:null_script:silence_script'}]};
  assert.ok(compileGameplayCompactSkillsV2('HEXWEAVER',1,nullScript).direct.some(a=>a.interrupt&&a.interruptOnly),'authored Null Script retains its casting condition');
+ // Knife Dancer authored evasion variants must reach the compact profile
+ // with their original rating and duration, including pure defensive casts.
+ for(const [skill,variant,rating,duration] of [
+  ['feintstep','ghoststep',28,4500],['blade_flurry','shadow',84,4500],['shadow_veil','untouchable',56,6000],
+ ] as const){
+  const prefix='v2:skill:knife_dancer:'+skill;
+  const profile=compileGameplayCompactSkillsV2('KNIFE_DANCER',40,{...early,specializationId:'v2:spec:knife_dancer:bladedancer',activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.equal(profile.rhythmEvadeTimeline,true);
+  assert.deepEqual(profile.unresolved,[],skill+' should compile without discarding the evasion effect');
+  assert.ok(profile.direct.some(a=>a.modifiers?.some(m=>m.tag==='evasion'&&Math.abs(m.value-rating/1400)<1e-9&&m.durationMs===duration)),skill+' original authored rating and duration');
+  assertCompactRuntimeSupportV2(profile,'hunt');assertCompactRuntimeSupportV2(profile,'story');
+ }
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

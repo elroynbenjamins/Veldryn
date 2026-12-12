@@ -1,6 +1,6 @@
 import {random01} from './rng';
 import {balanceZone} from './balance-zone';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
 import type {HuntActiveAbility} from './hunt-active-abilities';
 
@@ -93,7 +93,8 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
         // Resolve actual evades before the next player cast, using a distinct
         // deterministic roll. Compensate landed pressure for the existing
         // expected-value hit chance, rather than reducing mitigation twice.
-        const missed=rhythm&&random01(seed+':enemy-accuracy',enemySwing-1)>=enemyHitChance;
+        const chance=rhythm?clamp(enemyHitChance-compactEvasionBonusV2(modifiers,enemyAt),.55,.99):1;
+        const missed=rhythm&&random01(seed+':enemy-accuracy',enemySwing-1)>=chance;
         const incomingScale=missed?0:compactDamageModifierV2(modifiers,enemyAt,'incoming')/enemyHitChance;
         const gained=missed?compactGainResourceV2(resource,'evade',enemyAt,'ENEMY_SWING'):undefined;
         strikes.push({actor:'enemy',atSeconds:enemyAt/1000,damage:0,critical:false,...(missed?{missed:true}:{}),...(incomingScale!==1?{incomingScale}:{}),...(gained?{resourceBefore:gained.before,resourceAfter:gained.after}:{})});

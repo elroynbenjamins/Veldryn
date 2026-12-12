@@ -121,7 +121,15 @@ if(compactSkillCompiler&&!failed){
   const saved=await m.readGameplayTreeV2(rpc,accountId,state,version,true);
   assert.equal(saved.buildRevision,15);
   assert.equal(saved.skills.activeSkills.length,3);
-  assert.equal(new Set(m.compileGameplayCompactSkillsV2(classId,36,saved.skills).selectedIds).size,3);
+  const incidentProfile=m.compileGameplayCompactSkillsV2(classId,36,saved.skills);
+  assert.equal(new Set(incidentProfile.selectedIds).size,3);
+  assert.equal(incidentProfile.rhythmEvadeTimeline,true);
+  for(const [skill,variant] of [['feintstep','ghoststep'],['blade_flurry','shadow'],['shadow_veil','untouchable']]){
+   const prefix='v2:skill:knife_dancer:'+skill;
+   const profile=m.compileGameplayCompactSkillsV2(classId,40,{...early,specializationId:'v2:spec:knife_dancer:bladedancer',activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+   assert.deepEqual(profile.unresolved,[]);
+   assert.ok(profile.direct.some(a=>a.modifiers?.some(e=>e.tag==='evasion')));
+  }
   report.compactCompilerSmoke={passed:true,selectedIds:three.selectedIds,unresolved:three.unresolved,coverage,incidentFixturePassed:true,releaseApproved:false};
   console.log('PASS real bundled compiler; full runtime parity is NOT established',JSON.stringify(report.compactCompilerSmoke));
  }catch(error){report.compactCompilerSmoke={passed:false,error:String(error),releaseApproved:false};console.error(error);failed=true;}

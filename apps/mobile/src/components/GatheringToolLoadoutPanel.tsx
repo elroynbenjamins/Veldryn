@@ -84,7 +84,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  emptyHint:{fontSize:12,color:C.muted,textAlign:'center'},
 });}
 function copyLabel(copy?:CraftedGatheringTool){
- return copy?copy.rarity+' · Q'+copy.quality+' · '+gatheringToolBonusLabel(copy):'Legacy · Uncommon · Q50 · Base bonus only';
+ return copy?copy.rarity+' · Q'+copy.quality+' · '+gatheringToolBonusLabel(copy):'Legacy · Q50 · Base bonus only';
 }
 /** Inventory copies are explicit receipts. No simulated bonuses are attached to
  * untracked legacy stacks. A generic stack may be consumed one at a time. */

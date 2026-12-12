@@ -1598,7 +1598,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   // Progression, mastery or expired preparation can change the final stat cap.
   // Keep the settled HP within the new cap before a queued hunt can start.
   if(finalState.character){
-    const currentHp=Math.max(1,Math.min(finalState.character.currentHp,effectiveStats(finalState).hp));
+    const currentHp=Math.max(1,Math.min(finalState.character.currentHp,soloHuntEffectiveStats(finalState).hp));
     if(currentHp!==finalState.character.currentHp)finalState={...finalState,character:{...finalState.character,currentHp}};
   }
   const plannedQueueAdvance=idleWindow.shouldStop&&!idleWindow.safety&&!reward.stoppedReason?.includes('injured')&&!reward.stoppedReason?.includes('Out of food');

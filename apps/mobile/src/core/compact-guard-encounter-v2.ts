@@ -228,9 +228,16 @@ export function guardReviewClockV2(encounterStartedAtMs:number,candy?:GuardRevie
  const wallAt=(workMs:number)=>encounterStartedAtMs+(workMs<=start?workMs:workMs<=end+bonus?start+(workMs-start)/factor:workMs-bonus);
  return {workAt,wallAt,candyAt:(wallMs:number)=>!!candy&&wallMs>=candy.startsAtMs&&wallMs<candy.endsAtMs};
 }
-export function advanceGuardWallClockV2(input:GuardEncounterInputV2,state:GuardEncounterStateV2,encounterStartedAtMs:number,throughWallMs:number,candy?:GuardReviewCandyV2){
+/** Reanchor at the last committed wall boundary when a candy window changes.
+ * Already executed combat work is never repriced by the new speed. */
+export function guardReviewAnchoredClockV2(encounterStartedAtMs:number,candy?:GuardReviewCandyV2,anchor?:{wallMs:number;workMs:number}){
+ if(anchor&&(!Number.isFinite(anchor.wallMs)||!Number.isFinite(anchor.workMs)||anchor.wallMs<encounterStartedAtMs||anchor.workMs<0))throw Error('guard_review_clock_anchor');
+ const clock=guardReviewClockV2(anchor?.wallMs??encounterStartedAtMs,candy),offset=anchor?.workMs??0;
+ return {workAt:(at:number)=>offset+clock.workAt(at),wallAt:(work:number)=>clock.wallAt(work-offset),candyAt:clock.candyAt};
+}
+export function advanceGuardWallClockV2(input:GuardEncounterInputV2,state:GuardEncounterStateV2,encounterStartedAtMs:number,throughWallMs:number,candy?:GuardReviewCandyV2,anchor?:{wallMs:number;workMs:number}){
  if(!input.settlement||!Number.isFinite(throughWallMs)||throughWallMs<encounterStartedAtMs)throw Error('guard_review_wall_interval');
- const clock=guardReviewClockV2(encounterStartedAtMs,candy);
+ const clock=guardReviewAnchoredClockV2(encounterStartedAtMs,candy,anchor);
  const result=advanceGuardEncounterV2(input,state,clock.workAt(throughWallMs));
  const wallMs=result.state.outcome?clock.wallAt(result.state.clockMs):throughWallMs;
  return {...result,wallMs,events:result.events.map(e=>({...e,atMs:clock.wallAt(e.atMs)}))};

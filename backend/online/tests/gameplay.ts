@@ -18,7 +18,7 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../../../apps/mobile/src/core/regional-combat-fixtures';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
@@ -717,6 +717,29 @@ function verifiedGameplaySkillSelection(){
  assert.throws(()=>settleGuardHuntReviewV2(committedReview.state,121000),/guard_review_session_scope/);
  assert.equal(JSON.stringify(reviewState),originalReview,'detached settlement leaves the source untouched');
  console.log('PASS Ironwarden shared reward application on detached fixture: inventory, XP, gold, mastery and terminal review scope');
+ // An actual committed delta starts from the new GameState, not the original
+ // fixture and its historical kill list. The bounded cursor travels alongside
+ // that state. It is not a public gameplay input.
+ const checkpointFirst=settleGuardHuntCheckpointReviewV2(reviewState,7555);
+ assert.ok(checkpointFirst.checkpoint&&checkpointFirst.state.activity);
+ assert.equal(checkpointFirst.state.activity.lastClaimAtMs,7555);
+ const checkpointSaved=JSON.parse(JSON.stringify(checkpointFirst.checkpoint));
+ assert.ok(!('completed' in checkpointSaved)&&!('foodSpent' in checkpointSaved));
+ assert.ok(JSON.stringify(checkpointSaved).length<16384);
+ const checkpointSecond=settleGuardHuntCheckpointReviewV2(JSON.parse(JSON.stringify(checkpointFirst.state)),21555,checkpointSaved);
+ assert.ok(checkpointSecond.checkpoint&&checkpointSecond.state.activity);
+ assert.equal(checkpointSecond.state.activity.sessionKills,(checkpointFirst.state.activity.sessionKills??0)+checkpointSecond.reward.kills);
+ assert.equal(checkpointSecond.state.character!.xp,checkpointFirst.state.character!.xp+checkpointSecond.reward.xp);
+ assert.equal(checkpointSecond.state.character!.gold,checkpointFirst.state.character!.gold+checkpointSecond.reward.gold);
+ assert.throws(()=>settleGuardHuntCheckpointReviewV2(checkpointSecond.state,31555,checkpointSaved),/guard_checkpoint_receipt/);
+ assert.throws(()=>settleGuardHuntCheckpointReviewV2(checkpointFirst.state,21555,{...checkpointSaved,scope:'wrong-account'}),/guard_checkpoint_receipt/);
+ const checkpointThird=settleGuardHuntCheckpointReviewV2(JSON.parse(JSON.stringify(checkpointSecond.state)),121000,JSON.parse(JSON.stringify(checkpointSecond.checkpoint)));
+ const rewardCount=checkpointFirst.reward.kills+checkpointSecond.reward.kills+checkpointThird.reward.kills;
+ assert.equal(checkpointThird.state.activity?.sessionKills,rewardCount);
+ assert.equal((checkpointThird.state.account.monsterMasteryPoints?.MOSS_RAT??0)-(reviewState.account.monsterMasteryPoints?.MOSS_RAT??0),rewardCount);
+ assert.equal(checkpointThird.state.character!.xp-reviewState.character!.xp,checkpointFirst.reward.xp+checkpointSecond.reward.xp+checkpointThird.reward.xp);
+ assert.equal(JSON.stringify(reviewState),originalReview);
+ console.log('PASS Ironwarden bounded checkpoint: three committed deltas, no cumulative rewards, stale and cross-scope cursor rejection');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

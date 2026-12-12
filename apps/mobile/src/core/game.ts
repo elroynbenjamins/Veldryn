@@ -13,7 +13,7 @@ import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHu
 import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
 import {ordinaryHuntProgressionModifiers,regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
-import {createGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,type GuardEncounterInputV2,type GuardEncounterStateV2,type GuardReviewCandyV2} from './compact-guard-encounter-v2';
+import {createGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,guardReviewAnchoredClockV2,type GuardEncounterInputV2,type GuardEncounterStateV2,type GuardReviewCandyV2} from './compact-guard-encounter-v2';
 import {balanceZone} from './balance-zone';
 import {characterCombatXpScale} from './combat-progression-pacing';
 import {eventCandyWindow} from './live-events';
@@ -700,6 +700,7 @@ export type GuardHuntSessionReviewV2={
  /** Outstanding support cooldowns are absolute wall times, independent of kills. */
  supportReadyWallMs:Record<string,number>;
  candy?:GuardReviewCandyV2;
+ workAnchor?:{wallMs:number;workMs:number};
 };
 export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,previous?:GuardHuntSessionReviewV2){
  const activity=state.activity,c=state.character;
@@ -720,7 +721,7 @@ export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,pre
    for(let i=0;i<s.preparationEncounters&&preparation;i++)preparation=spendPreparationEncounter(preparation,preparation.itemId);
    const inventory={...state.inventory,stacks:Object.entries(s.foodSpent).reduce((rows,[id,qty])=>consume(rows,id,qty),state.inventory.stacks)};
    const projected:GameState={...state,inventory,character:{...c,...advanceAutoEatFoodSelection(c,inventory.stacks),preparation,currentHp:s.hp},activity:{...activity,sessionKills:(activity.sessionKills??0)+s.completed.length,progressFraction:0}};
-   s.encounterStartedAtMs=s.wallMs;
+   s.encounterStartedAtMs=s.wallMs;delete s.workAnchor;
    s.encounterInput=guardHuntReviewInputV2(projected,m.id,s.wallMs);
    const guard=s.encounterInput.settlement?.guard;
    if(guard)guard.firstAtMs=guardReviewClockV2(s.wallMs,candy).workAt(s.wallMs+guard.firstAtMs);
@@ -732,7 +733,7 @@ export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,pre
    s.supportReadyWallMs=Object.fromEntries(Object.entries(s.supportReadyWallMs).filter(([,at])=>at>s.wallMs));
   }
   const input=s.encounterInput,before=s.encounterState;
-  const result=advanceGuardWallClockV2(input,before,s.encounterStartedAtMs,end,candy);
+  const result=advanceGuardWallClockV2(input,before,s.encounterStartedAtMs,end,candy,s.workAnchor);
   for(const [id,count] of Object.entries(result.state.foodSpent??{})){
    const delta=count-(before.foodSpent?.[id]??0);
    if(delta<0)throw Error('guard_review_food_regression');
@@ -741,12 +742,12 @@ export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,pre
   events.push(...result.events);s.encounterState=result.state;s.wallMs=result.wallMs;s.hp=result.state.playerHp;s.enemyHp=result.state.enemyHp;
   if(result.state.outcome==='too_injured'){s.stoppedReason=autoEatFoodOrder(c).length&&state.settings.stopCombatWhenOutOfFood?'Out of food / too injured':'Too injured';s.hp=1;break;}
   if(result.state.outcome!=='completed')break;
-  const clock=guardReviewClockV2(s.encounterStartedAtMs,candy);
+  const clock=guardReviewAnchoredClockV2(s.encounterStartedAtMs,candy,s.workAnchor);
   s.supportReadyWallMs=Object.fromEntries(Object.entries(result.state.supportReady).map(([id,at])=>[id,clock.wallAt(at)]).filter(([,at])=>(at as number)>s.wallMs));
   const champion=isChampionEncounter(c.id,activity.startedAtMs,m.id,(activity.sessionKills??0)+s.completed.length);
   s.completed.push({atMs:s.wallMs,candy:!!candy&&s.wallMs>=candy.startsAtMs&&s.wallMs<candy.endsAtMs,champion});
   if(s.preparationEncounters<(c.preparation?.remainingEncounters??0))s.preparationEncounters++;
-  delete s.encounterInput;delete s.encounterState;s.enemyHp=m.hp;
+  delete s.encounterInput;delete s.encounterState;delete s.workAnchor;s.enemyHp=m.hp;
  }
  const elapsed=(end-activity.lastClaimAtMs)/1000;
  const foodConsumedById=Object.entries(s.foodSpent).map(([itemId,quantity])=>({itemId,quantity}));
@@ -1754,6 +1755,73 @@ export function settleGuardHuntReviewV2(state:GameState,nowMs:number){
  const result=previewGuardHuntSessionReviewV2(copy,nowMs);
  const settledAtMs=Math.min(nowMs,copy.activity!.lastClaimAtMs+offlineCapSeconds(copy)*1000);
  return applyCombatSettlementV2(copy,settledAtMs,settledAtMs,{shouldStop:false,safety:false,combatRecovery:false},result.supply,result.reward,undefined,undefined,undefined,true);
+}
+
+/**
+ * Bounded server-side candidate cursor. This is intentionally NOT accepted by
+ * gameplay commands, ActiveActivity, or client saves yet. It holds only the
+ * unfinished encounter and future support cooldowns; prior kills/rewards
+ * belong to the already committed GameState. A future CAS must persist both
+ * atomically. Do not retain or trust the cumulative review receipt.
+ */
+export type GuardHuntCheckpointReviewV2={
+ version:'guard-checkpoint-review-v1';scope:string;wallMs:number;
+ encounterStartedAtMs:number;encounter?:{
+  input:Omit<GuardEncounterInputV2,'profile'>;state:GuardEncounterStateV2;
+  companionGuardWallMs?:number;
+ };
+ supportReadyWallMs:Record<string,number>;
+};
+function guardCheckpointScopeV2(state:GameState){
+ const a=state.activity,c=state.character,p=a?.soloHuntTreeV2;
+ if(!a||a.kind!=='combat'||!c||c.classId!=='IRONWARDEN'||!p?.compactSkills?.guardTauntTimeline||p.accountId!==state.account.longTermAccountScopeId||p.characterId!==c.id)throw Error('guard_checkpoint_scope');
+ return JSON.stringify([p.accountId,c.id,a.targetId,a.startedAtMs,a.lastClaimAtMs,a.sessionKills??0,p.buildRevision]);
+}
+export function settleGuardHuntCheckpointReviewV2(state:GameState,nowMs:number,checkpoint?:GuardHuntCheckpointReviewV2){
+ const scope=guardCheckpointScopeV2(state),a=state.activity!,c=state.character!;
+ if(!Number.isSafeInteger(nowMs)||nowMs<a.lastClaimAtMs||nowMs>a.lastClaimAtMs+offlineCapSeconds(state)*1000)throw Error('guard_checkpoint_interval');
+ if(a.queueManaged||a.queueGoal||a.huntGoal||c.activeIdleRuleIdV40||c.activityQueue?.length||(a.progressFraction??0)>0)throw Error('guard_review_queue_not_supported');
+ const copy=JSON.parse(JSON.stringify(state)) as GameState;
+ let previous:GuardHuntSessionReviewV2|undefined;
+ if(checkpoint){
+  if(checkpoint.version!=='guard-checkpoint-review-v1'||checkpoint.scope!==scope||checkpoint.wallMs!==a.lastClaimAtMs||!Number.isFinite(checkpoint.encounterStartedAtMs)||checkpoint.encounterStartedAtMs>a.lastClaimAtMs||checkpoint.encounterStartedAtMs<a.startedAtMs||JSON.stringify(checkpoint).length>16384)throw Error('guard_checkpoint_receipt');
+  const saved=JSON.parse(JSON.stringify(checkpoint)) as GuardHuntCheckpointReviewV2;
+  const window=eventCandyWindow(copy,'combat'),candy=window?{...window,speedFactor:1+.1/dailySupplySpeedMultiplier(copy,'combat_speed',0)}:undefined;
+  const encounter=saved.encounter;
+  previous={sourceKey:scope,wallMs:saved.wallMs,encounterStartedAtMs:saved.encounterStartedAtMs,completed:[],foodSpent:{},preparationEncounters:0,hp:c.currentHp,enemyHp:encounter?.state.enemyHp??MONSTERS.find(m=>m.id===a.targetId)!.hp,stoppedReason:'',supportReadyWallMs:saved.supportReadyWallMs,...(candy?{candy}:{})};
+  if(encounter){
+   if(encounter.state.outcome||encounter.state.playerHp<1||Math.abs(encounter.state.playerHp-c.currentHp)>1e-6||encounter.state.enemyHp!==a.combatEnemyHp)throw Error('guard_checkpoint_encounter');
+   const fresh=guardHuntReviewInputV2(copy,a.targetId,a.lastClaimAtMs);
+   // Combat coefficients and the current enemy are fixed until this encounter
+   // ends. Food is reloaded from authoritative inventory every claim. No
+   // previously consumed food or prior reward total can survive this rebase.
+   const input:GuardEncounterInputV2={...encounter.input,profile:a.soloHuntTreeV2!.compactSkills!};
+   if(!input.settlement||!fresh.settlement)throw Error('guard_checkpoint_settlement');
+   input.settlement={...input.settlement,food:fresh.settlement.food,foodThreshold:fresh.settlement.foodThreshold};
+   encounter.state.foodSpent={};
+   if(input.settlement.guard&&!encounter.state.companionGuardUsed){
+    const wall=encounter.companionGuardWallMs;
+    if(wall===undefined||!Number.isFinite(wall))throw Error('guard_checkpoint_companion');
+    input.settlement.guard.firstAtMs=encounter.state.clockMs+guardReviewClockV2(a.lastClaimAtMs,candy).workAt(Math.max(a.lastClaimAtMs,wall));
+   }
+   previous.encounterInput=input;previous.encounterState=encounter.state;
+   previous.workAnchor={wallMs:a.lastClaimAtMs,workMs:encounter.state.clockMs};
+  }
+ }
+ const result=previewGuardHuntSessionReviewV2(copy,nowMs,previous);
+ const settled=applyCombatSettlementV2(copy,nowMs,nowMs,{shouldStop:false,safety:false,combatRecovery:false},result.supply,result.reward);
+ if(!settled.state.activity)return {...settled,events:result.events,checkpoint:undefined};
+ const receipt=result.receipt;
+ const next:GuardHuntCheckpointReviewV2={version:'guard-checkpoint-review-v1',scope:guardCheckpointScopeV2(settled.state),wallMs:nowMs,encounterStartedAtMs:receipt.encounterStartedAtMs,supportReadyWallMs:receipt.supportReadyWallMs};
+ if(receipt.encounterInput&&receipt.encounterState){
+  const {profile:_,...input}=receipt.encounterInput,state=receipt.encounterState;
+  const guard=input.settlement?.guard;
+  const clock=guardReviewAnchoredClockV2(receipt.encounterStartedAtMs,receipt.candy,receipt.workAnchor);
+  const companionGuardWallMs=guard&&!state.companionGuardUsed?clock.wallAt(guard.firstAtMs):undefined;
+  next.encounter={input,state:{...state,playerHp:settled.state.character!.currentHp,foodSpent:{}},...(companionGuardWallMs!==undefined?{companionGuardWallMs}:{})};
+ }
+ if(JSON.stringify(next).length>16384)throw Error('guard_checkpoint_size');
+ return {...settled,events:result.events,checkpoint:next};
 }
 
 export function finishClassDrills(state:GameState,now:number):GameState{

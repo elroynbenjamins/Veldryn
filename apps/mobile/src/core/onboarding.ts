@@ -1,11 +1,11 @@
 import {accountQuestClaimed,earlyFeatureUnlocked,PARTY_UNLOCK_LEVEL,GUILD_UNLOCK_LEVEL,type FeatureUnlockHost} from './feature-unlocks';
 import {EVENTS_RELEASED} from './release-flags';
-export type GameGuideId='getting_started'|'seasons_weather'|'chat_social'|'parties'|'gathering_crafting'|'faith_blessings'|'guilds'|'combat_companions'|'coop_dungeons'|'companion_trials'|'live_events'|'additional_characters'|'equipment_inventory'|'gems_enhancements'|'monster_mastery'|'dungeon_shop';
+export type GameGuideId='getting_started'|'seasons_weather'|'chat_social'|'parties'|'gathering_crafting'|'faith_blessings'|'guilds'|'combat_companions'|'coop_dungeons'|'companion_trials'|'live_events'|'additional_characters'|'equipment_inventory'|'gems_enhancements'|'monster_mastery'|'dungeon_shop'|'stats_combat_power'|'loadout'|'exploration';
 export type GameGuideDestination='Home'|'World'|'Skills'|'Inventory'|'Character'|'Guild'|'Coop'|'Companions'|'Social'|'Party'|'Recruitment'|'More'|'Events'|'Settings';
 export interface OnboardingGuideState{seenGuideIds:GameGuideId[];acknowledgedGuideIds:GameGuideId[];}
 export type GameGuideCategory='basics'|'progress'|'social'|'adventures';
 export interface GameGuideDefinition{id:GameGuideId;title:string;summary:string;unlockHint:string;destination:GameGuideDestination;unlock:(state:OnboardingGuideHost)=>boolean;}
-export const GAME_GUIDE_CATEGORIES:Record<GameGuideId,GameGuideCategory>={getting_started:'basics',seasons_weather:'basics',equipment_inventory:'basics',gathering_crafting:'progress',faith_blessings:'progress',gems_enhancements:'progress',monster_mastery:'progress',additional_characters:'progress',chat_social:'social',parties:'social',guilds:'social',combat_companions:'adventures',companion_trials:'adventures',coop_dungeons:'adventures',dungeon_shop:'adventures',live_events:'adventures'};
+export const GAME_GUIDE_CATEGORIES:Record<GameGuideId,GameGuideCategory>={getting_started:'basics',seasons_weather:'basics',equipment_inventory:'basics',stats_combat_power:'basics',loadout:'basics',gathering_crafting:'progress',faith_blessings:'progress',gems_enhancements:'progress',monster_mastery:'progress',additional_characters:'progress',exploration:'progress',chat_social:'social',parties:'social',guilds:'social',combat_companions:'adventures',companion_trials:'adventures',coop_dungeons:'adventures',dungeon_shop:'adventures',live_events:'adventures'};
 export interface OnboardingGuideHost extends FeatureUnlockHost{character?:{level?:number}|null;defeatedBossIds?:readonly string[];account:{guildMember?:boolean;unlockedCombatCompanionIds?:readonly string[];companionTrialProgress?:unknown;liveEvent?:{enabled?:boolean}|null;unlockedCharacterSlots?:number;guideState?:Partial<OnboardingGuideState>;}}
 const level=(state:OnboardingGuideHost)=>Math.max(0,Math.floor(Number(state.character?.level)||0));
 export const GAME_GUIDE:readonly GameGuideDefinition[]=[
@@ -21,10 +21,13 @@ export const GAME_GUIDE:readonly GameGuideDefinition[]=[
  {id:'guilds',title:'Guilds',summary:'Find a Guild, follow weekly Quests and Projects in Activities, and review shared Hall upgrades.',unlockHint:`Reach Level ${GUILD_UNLOCK_LEVEL}`,destination:'Guild',unlock:s=>earlyFeatureUnlocked(s,'guild')},
  {id:'combat_companions',title:'Combat Companions',summary:'Equip an account-owned Companion that complements your character role.',unlockHint:'Complete Into Ironwood',destination:'Companions',unlock:s=>earlyFeatureUnlocked(s,'companions')},
  {id:'coop_dungeons',title:'Co-op Dungeons',summary:'Enter with NPC or Echo allies, or team up live to tackle three dungeon tiers.',unlockHint:'Reach Level 10 to explore Solo/NPC dungeons; Combat Power is advisory in Solo.',destination:'Coop',unlock:s=>!!s.character&&level(s)>=10},
- {id:'dungeon_shop',title:'Dungeon Rewards & Shop',summary:'Earn Expedition Marks from dungeon runs and trade them for useful rewards.',unlockHint:'Reach Level 10 to start preparing for Asterfall solo dungeons.',destination:'Coop',unlock:s=>!!s.character&&level(s)>=10},
- {id:'companion_trials',title:'Weekly Proving Grounds',summary:'Earn weekly companion rewards through normal gameplay.',unlockHint:'Complete Into Ironwood',destination:'Companions',unlock:s=>earlyFeatureUnlocked(s,'companions')},
+ {id:'dungeon_shop',title:'Dungeon Rewards & Shop',summary:'Earn Expedition Marks from dungeon runs and trade them for useful rewards.',unlockHint:'Reach Level 15 and clear your first dungeon.',destination:'Coop',unlock:s=>!!s.character&&level(s)>=15},
+ {id:'companion_trials',title:'Weekly Proving Grounds',summary:'Earn weekly companion rewards through regular combat, bosses and dungeons.',unlockHint:'Complete Into Ironwood',destination:'Companions',unlock:s=>earlyFeatureUnlocked(s,'companions')},
  {id:'live_events',title:'Live Events',summary:'Time-limited events add activities, rewards and cosmetics.',unlockHint:'Wait for an active Live Event.',destination:'Events',unlock:s=>EVENTS_RELEASED&&earlyFeatureUnlocked(s,'events')&&s.account.liveEvent?.enabled===true},
  {id:'additional_characters',title:'Additional Characters',summary:'Recruit up to three characters: one Tank, one Damage and one Support.',unlockHint:'Unlock your second character slot with account skill levels.',destination:'More',unlock:s=>Math.max(1,Math.floor(Number(s.account.unlockedCharacterSlots)||1))>=2},
+ {id:'stats_combat_power',title:'Stats & Combat Power',summary:'Understand what feeds into your Combat Power and how to improve it.',unlockHint:'Reach character level 3.',destination:'Character',unlock:s=>!!s.character&&level(s)>=3},
+ {id:'loadout',title:'Loadout & Builds',summary:'Save equipment loadouts for different activities and switch between them.',unlockHint:'Equip at least 3 gear pieces.',destination:'Character',unlock:s=>!!s.character&&level(s)>=5},
+ {id:'exploration',title:'Exploration & Scouting',summary:'Send companions to discover new routes and encounters while you train.',unlockHint:'Claim your first story reward.',destination:'Skills',unlock:s=>accountQuestClaimed(s,'QST_001')},
 ];
 export const GAME_GUIDE_STEPS:Record<GameGuideId,readonly string[]>={
  getting_started:['Start a hunt in Combat, then collect rewards on Home.','Claim completed story rewards in the Asterfall Journal to unlock your next objective.','Follow your current activity in the top bar; queued activities can continue after the current task.'],
@@ -38,11 +41,14 @@ export const GAME_GUIDE_STEPS:Record<GameGuideId,readonly string[]>={
  monster_mastery:['Fight monsters in Combat to build progress toward each species mastery.','Defeating monsters also improves their broader enemy type mastery, with longer-term milestones.','Review mastery rewards while planning hunts; mastery is progress earned through combat, not a separate action you need to start.'],
  guilds:['Reach Level 7 to browse or join a Guild; a persistent Party is a separate system.','Use Activities for weekly Quests and Muster. Open Progress for Projects and Guild Skills; use Guild Chat for announcements.','Your Hall contains Overview, Construction, Bank, Legacy and Shop. Guild Skills are in Progress and use earned skill points.','Use PvE for Weekly and Event bosses. The Guild Bank accepts construction donations only when an active project needs those resources.'],
  combat_companions:['Open your roster and select an owned companion to equip.','Review its Tank, Damage or Support role, affinity, and special abilities before equipping it.','Train levels with Essence and Gold, raise Ascension to increase the cap, and improve Housing for companion bonuses.','Exploration uses available companions. Your active companion can help in eligible dungeon runs.'],
- coop_dungeons:['Asterfall dungeons start at Level 10. Sunscar requires Level 25 and defeating the Fallen Knight. Combat Power is suggested for Solo and required for Live.', 'Choose Solo with NPC or Echo allies, or Live with three other players. Live groups use 1 Tank, 2 Damage and 1 Support.','Each regular regional dungeon offers three difficulty tiers. Review the suggested Solo or required Live Combat Power and your loadout before entering.','Vote on route choices in live runs; artifacts and boons provide temporary advantages within the run. Dungeon parties are separate from persistent Parties.'],
+ coop_dungeons:['Start with Asterfall Solo dungeons at Level 10. NPC or Echo allies join you; Combat Power is suggested but not enforced.','Choose Solo for practice or Live to group with other players. Live groups use 1 Tank, 2 Damage and 1 Support and enforce minimum Combat Power.','Each dungeon has three difficulty tiers. Higher tiers award better loot and more Expedition Marks.','Sunscar dungeons unlock at Level 25 after defeating the Fallen Knight. Review the regional requirements before attempting higher regions.'],
  dungeon_shop:['Earn Expedition Marks from normal and elite dungeon encounters and clear rewards. Higher tiers offer greater rewards.','Open the Shop from the Dungeons home screen to browse cosmetics, pets, companions and crafting resource packs.','Main resource packs contain 100 materials and respect the crafting tiers you have unlocked. Prices and availability are shown before purchase.','Purchases and reward balances are saved online; your dungeon loadout and available charges are checked when starting runs.'],
- companion_trials:['Open Weekly Proving Grounds in the Companion Sanctuary.','Earn weekly rewards from regular battles, bosses and dungeons.','Claim completed weekly objectives in the Sanctuary.'],
+ companion_trials:['Weekly objectives reward companion materials from your regular gameplay: combat, bosses and dungeons all count.','Check your weekly progress in the Companion hub. Objectives reset each Monday.','Claim completed weekly milestones for Essence, Bondstones and upgrade materials.'],
  live_events:['Overview shows your journey, daily gift and event progress.','Activities shows what to do; Rewards shows unlocks and collection progress.','Use Shop to spend event currency before the event ends.'],
  additional_characters:['Open Characters from Account and review your account skill total and available slots.','New accounts may create up to three characters. Each character must fill a different role: Tank, Damage or Support.','The second and third slots unlock through account skill milestones. Equipment and personal progression stay character-specific; eligible cosmetics and other account bonuses are shared.'],
+ stats_combat_power:['Open Character to see your equipped gear, base stats and Combat Power total.','Combat Power combines Attack, Defense, HP, Haste and bonuses from gems, food, blessings and companions.','Improving any contributing stat raises your Combat Power. Focus on the weakest area for the biggest gains.','Dungeons and live group content use Combat Power as a readiness check. Solo content shows it as a suggestion.'],
+ loadout:['Open Character and review your equipped weapon, armor and accessories.','Compare gear in Inventory before equipping. Stats, bonus rolls and innate effects all matter.','Save a loadout so you can switch between combat and gathering setups without re-equipping each piece.','Food, blessings and companion choices complement your loadout. Review them together before harder content.'],
+ exploration:['Open Skills and choose Exploration to see available zones and routes.','Assign an idle companion to scout a route. Your character continues other activities while scouting runs.','Collect completed reports in Assignments to earn Exploration XP and discover new encounters.','Practice mapped routes for extra XP. Longer surveys can reveal rare discoveries once your roster is ready.','Discoveries do not bypass separate travel, profession or combat access requirements.'],
 };
 /** Read-only navigation actions for individual guide steps. Never start, buy, equip or claim. */
 export type GameGuideCompanionSection='Collection'|'Training'|'Sanctuary'|'Trials'|'Expeditions'|'Codex';
@@ -55,7 +61,10 @@ const GUIDE_ACTIONS:Partial<Record<GameGuideId,readonly (GameGuideAction|undefin
  equipment_inventory:[{destination:'Character'},{destination:'Inventory'}],
  gathering_crafting:[{destination:'Skills'},{destination:'Home'},{destination:'Skills',skillId:'smithing'}],
  combat_companions:[{destination:'Companions',companionSection:'Collection'},undefined,{destination:'Companions',companionSection:'Training'},{destination:'Skills',skillId:'exploration'}],
- companion_trials:[{destination:'Companions',companionSection:'Sanctuary'}],
+ companion_trials:[{destination:'Companions',companionSection:'Collection'}],
+ stats_combat_power:[{destination:'Character'}],
+ loadout:[{destination:'Character'},{destination:'Inventory'}],
+ exploration:[{destination:'Skills',skillId:'exploration'}],
  faith_blessings:[{destination:'Skills',skillId:'faith'}],
  gems_enhancements:[{destination:'Inventory',inventorySection:'gem_pouch'},{destination:'Character'},{destination:'Skills',skillId:'enchanting'}],
 };
@@ -72,3 +81,37 @@ export function newlyUnlockedGameGuide(state:OnboardingGuideHost){const saved=no
 export function acknowledgeGameGuide<T extends OnboardingGuideHost>(state:T,id:GameGuideId,markSeen=false):T{const definition=guideDefinition(id);if(!definition.unlock(state))throw new Error('This Game Guide topic is not unlocked yet.');const saved=normalizeOnboardingGuideState(state.account.guideState);return {...state,account:{...state.account,guideState:{seenGuideIds:markSeen?[...new Set([...saved.seenGuideIds,id])]:saved.seenGuideIds,acknowledgedGuideIds:[...new Set([...saved.acknowledgedGuideIds,id])]}}} as T;}
 export function markGameGuideSeen<T extends OnboardingGuideHost>(state:T,id:GameGuideId):T{return acknowledgeGameGuide(state,id,true);}
 export function acknowledgeAllUnlockedGameGuide<T extends OnboardingGuideHost>(state:T):T{const saved=normalizeOnboardingGuideState(state.account.guideState);return {...state,account:{...state.account,guideState:{seenGuideIds:saved.seenGuideIds,acknowledgedGuideIds:[...new Set([...saved.acknowledgedGuideIds,...unlockedGameGuide(state).map(item=>item.id)])]}}} as T;}
+
+/** Contextual nudges: surface a guide topic the player may have missed. */
+export type ContextualNudge={guideId:GameGuideId;message:string};
+export interface ContextualNudgeHost extends OnboardingGuideHost{
+ gemPouchSize?:number;faithLevel?:number;companionCount?:number;dungeonClears?:number;
+ lastLoginDaysAgo?:number;
+}
+export function contextualNudges(state:ContextualNudgeHost):ContextualNudge[]{
+ const saved=normalizeOnboardingGuideState(state.account.guideState);
+ const seen=new Set(saved.seenGuideIds);
+ const lv=level(state);
+ const nudges:ContextualNudge[]=[];
+ if(lv>=15&&!seen.has('gems_enhancements')&&(state.gemPouchSize??0)>0)
+  nudges.push({guideId:'gems_enhancements',message:'You have unrefined gems waiting. The Gem Pouch guide explains socketing and merging.'});
+ if(lv>=5&&!seen.has('faith_blessings')&&(state.faithLevel??0)===0)
+  nudges.push({guideId:'faith_blessings',message:'Faith blessings are free permanent buffs. Train Faith to unlock your first choice.'});
+ if(lv>=10&&!seen.has('combat_companions')&&(state.companionCount??0)===0)
+  nudges.push({guideId:'combat_companions',message:'Companions fight alongside you and unlock scouting. Recruit your first one.'});
+ if(lv>=10&&!seen.has('coop_dungeons')&&(state.dungeonClears??0)===0)
+  nudges.push({guideId:'coop_dungeons',message:'Solo dungeons are available at your level. Try Asterfall with NPC allies for extra rewards.'});
+ if(lv>=5&&!seen.has('stats_combat_power'))
+  nudges.push({guideId:'stats_combat_power',message:'Check your Combat Power breakdown to find which stat needs the most attention.'});
+ if(lv>=10&&!seen.has('exploration')&&accountQuestClaimed(state,'QST_001'))
+  nudges.push({guideId:'exploration',message:'Companion scouting discovers routes and encounters while you train other skills.'});
+ return nudges;
+}
+
+/** Returning player: guides that are most useful after a long break. */
+export function returningPlayerGuides(state:ContextualNudgeHost):GameGuideId[]{
+ if((state.lastLoginDaysAgo??0)<14)return [];
+ const unlocked=new Set(unlockedGameGuide(state).map(g=>g.id));
+ const priority:GameGuideId[]=['getting_started','stats_combat_power','equipment_inventory','gathering_crafting','combat_companions','exploration'];
+ return priority.filter(id=>unlocked.has(id));
+}

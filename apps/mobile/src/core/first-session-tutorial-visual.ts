@@ -118,6 +118,13 @@ export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionT
    const plan=tutorialFirstArmorPlan(state);if(!plan)return undefined;
    return {rows:[...plan.rows,{id:'gold',icon:{kind:'gold'},label:'Gold',have:plan.gold.have,need:plan.gold.need,done:plan.gold.have>=plan.gold.need},{id:'craft',icon:skill(plan.craftSkill),label:'Craft your armor',done:false,openSkill:plan.craftSkill,openRecipeId:plan.recipeId}]};
   }
+  case 'food_intro':return {rows:[
+   {id:'equip',icon:item('TRAVEL_RATION'),label:'Equip Travel Ration or cooked food'},
+   {id:'auto',icon:item('COOKED_MEADOW_PERCH'),label:'Auto-healing keeps you topped up'}]};
+  case 'gear_ready':{
+   const have=Math.min(2,tutorialEquippedGearCount(state));
+   return {rows:[{id:'equip',icon:nav('inventory'),label:'Equip at least 2 gear pieces',detail:'Weapon + armor for Ironwood',have,need:2,done:have>=2}]};
+  }
   case 'ironwood_travel':return {rows:[{id:'travel',icon:nav('world'),label:'Travel to Ironwood Forest'}]};
   case 'ironwood_scout':return {rows:[
    {id:'open',icon:skill('exploration'),label:'Open Exploration'},

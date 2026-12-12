@@ -359,8 +359,29 @@ async function confirmedSoloHuntSettlement(){
  assert.equal(commits,2);
  const replay=await post({type:'claim'},'solo-claim-01',claimVersion);
  assert.equal(replay.status,200);assert.deepEqual(await replay.json(),payload);assert.equal(commits,2);
- const badStart=await post(start,'solo-invalid-build-01');assert.notEqual(badStart.status,200);assert.equal(commits,2);
+ const badStart=await post(start,'solo-invalid-build-01');assert.equal(badStart.status,400,'invalid selected nodes are a definitive pre-commit rejection');assert.equal(commits,2);
+ assert.equal((await badStart.json()).error,'Review Stats & Skills before starting combat.');
  assert.equal(treeReads,readsBeforeClaim+1,'new combat must read and validate the latest build');
+ // Reproduce the reported non-combat freeze: a valid fishing/forge command
+ // must commit even when the saved combat tree is no longer compilable.
+ state={...state,character:{...state.character!,level:10,xp:characterTotalXpAtLevel(10),gold:10000,activityQueue:[]},skills:state.skills.map(skill=>skill.skillId==='fishing'?{...skill,level:10,xp:totalXpAtLevel(10)}:skill),inventory:{...state.inventory,stacks:[...state.inventory.stacks.filter(x=>x.itemId!=='GREENWOOD_LOG'&&x.itemId!=='MOSS_FIBER'),{itemId:'GREENWOOD_LOG',quantity:100},{itemId:'MOSS_FIBER',quantity:100}]}};
+ const readsBeforeFishing=treeReads;
+ const fishing=await post({type:'start',args:{kind:'gathering',id:'MEADOW_PERCH_POOL'}},'solo-fishing-01');
+ assert.equal(fishing.status,200);assert.equal(state.activity?.kind,'fishing');
+ clock+=120000;
+ const fishVersion=version;
+ const fishClaim=await post({type:'claim'},'solo-fish-claim-01');
+ assert.equal(fishClaim.status,200);const fishPayload=await fishClaim.json();assert.ok(fishPayload.reward.kills>0);
+ const fishReplay=await post({type:'claim'},'solo-fish-claim-01',fishVersion);
+ assert.equal(fishReplay.status,200);assert.deepEqual(await fishReplay.json(),fishPayload);
+ const craftVersion=version;
+ const craft=await post({type:'craft',args:{id:'CRAFT_REEDLINE_ROD',quantity:1}},'solo-fish-craft-01');
+ assert.equal(craft.status,200);const craftPayload=await craft.json();
+ assert.ok(state.account.equipmentCraftingQueue?.some(job=>job.recipeId==='CRAFT_REEDLINE_ROD'));
+ const craftReplay=await post({type:'craft',args:{id:'CRAFT_REEDLINE_ROD',quantity:1}},'solo-fish-craft-01',craftVersion);
+ assert.equal(craftReplay.status,200);assert.deepEqual(await craftReplay.json(),craftPayload);
+ assert.equal(treeReads,readsBeforeFishing,'fishing and crafting never read an unrelated combat build');
+ assert.equal(commits,5,'claims and crafts replay without duplicate commits');
  console.log('PASS server solo start, frozen allocation reload, offline settlement independent of invalid new build and idempotent claim');
 }
 

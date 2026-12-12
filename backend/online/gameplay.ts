@@ -83,6 +83,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(!['GET','POST'].includes(request.method))return json({error:'method_not_allowed'},405);
  const startedAt=Date.now();let telemetryCommandType:string|undefined;
+ let failureStage='request_validation';
  // Telemetry never decides the response. With a host hook it finishes after the reply is sent.
  const afterResponse=(work:Promise<unknown>):Promise<unknown>|undefined=>{if(!services.background)return work;services.background(work);return undefined;};
  const recordOutcome=(outcome:'committed'|'replayed'|'conflict'|'rejected'|'retryable_failure')=>{
@@ -153,6 +154,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    ]);
    if(prior){if(prior.requestHash!==requestHash){await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}await recordOutcome('replayed');return json(prior.response);}
   }
+  failureStage='save_load';
   const [loaded]=await Promise.all([
    services.rpc<LoadedGame>(loadRpc,{p_account_id:accountId}),
    request.method==='GET'?recordActivity('foreground'):Promise.resolve(),
@@ -169,6 +171,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    return canonicalId;
   }).sort():[];
   if(new Set(trustedCollectionIds).size!==trustedCollectionIds.length)throw Error('ultra_luxe_grant_projection_invalid');
+  failureStage='snapshot_projection';
   const storedState=rebaseCombatGameState(privateGrants?withVerifiedUltraLuxeGrants(loaded.state??newGame(loaded.serverNow),trustedCollectionIds,true,true):loaded.state??newGame(loaded.serverNow));
   const trustedState=request.method==='POST'
     ?snapshotEarnedLegacySeasonalClaims(storedState,loaded.serverNow)
@@ -276,7 +279,9 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   if((needsSolo||storyBossActive)&&state.character){
    if(loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
    try{
+    failureStage='combat_tree_read';
     const saved=await readGameplayTreeV2(services.rpc,accountId,state,loaded.version,compactEnabled);
+    failureStage='combat_tree_compile';
     const compactSkills=compactEnabled&&saved?.skills?compileGameplayCompactSkillsV2(state.character.classId,state.character.level,saved.skills):undefined;
     const projection=saved?{...saved,...(compactSkills?{compactSkills}:{})}:undefined;
     if(needsSolo&&projection)soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,projection};
@@ -288,10 +293,16 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     // queued entry and previously earned rewards. Never swallow ownership,
     // revision, database or unexpected runtime errors.
     const buildInvalid=/^choice_stats_(skill_selection(?:_|$)|budget_or_class$|node_identity$|disconnected_nodes$|invalid_stat$|skill_character_level_mismatch$)|^invalid_compact_(?:skill|support)_profile$/.test(reason);
-    if(!needsSolo||explicitCombat||!buildInvalid)throw error;
+    if(!buildInvalid)throw error;
+    // These are deterministic, pre-commit semantic rejections, not a lost write.
+    // A definitive 400 lets the existing mobile journal release this request;
+    // the player can repair the saved build and issue a new command.
+    if(explicitCombat)throw new GameplayError('Review Stats & Skills before starting combat.');
+    if(!needsSolo)throw error;
     soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,blockedReason:'Review Stats & Skills before starting queued combat.'};
    }
   }
+  failureStage='command_simulation';
   let result:GameCommandResult;
   if(command.type==='event_remembrance_redeem'){
    // Resolve only the authenticated account, using the fresh runtime (never the retained display event).
@@ -303,6 +314,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
   }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,soloTree,storyBossTree});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
   // Translate verified actions using the same current content as the simulation, never client weights.
+  failureStage='contribution_projection';
   const contributions=(adminQa?[]:result.contributions).map(event=>{
    let metric='',units=event.units;
    if(event.kind==='gathering'){const target=[...GATHERING,...HERB_NODES].find(row=>row.id===event.contentId);if(!target)throw new Error('unknown_gathering');metric='verified_weighted_gather_actions';return {...event,metric,units:units*target.seconds/22,skillId:target.skillId,questUnits:event.units};}
@@ -331,6 +343,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   ];
   const response={guildProjectEffort,guildPveEffort,state:restoreCumulativeMonsterUnlocks(result.state),version:loaded.version+1,serverNow:loaded.serverNow,accountId,reward:result.reward,activity:result.activity,message:result.message,won:result.won,storyBossBattle:result.storyBossBattle,upgrade:result.upgrade,forgeResults:result.forgeResults};
   const commitRpc=privateGrants?'commit_online_game_ultra_luxe_v1':'commit_online_game_guild_pve_v1';
+  failureStage='transaction_commit';
   const committed=await services.rpc(commitRpc,{p_account_id:accountId,p_expected_version:loaded.version,p_expected_gold:loaded.walletGold,p_request_id:body.requestId,p_request_hash:requestHash,p_response:response,p_contributions:contributions,...(privateGrants?{p_expected_grants:trustedCollectionIds}:{}),...(command.type==='roster_delete'?{p_deleted_character_id:(command.args as {id:string}).id}: {})});
   // The service-only bridge iterates contribution entries; an empty array is a
   // verified no-op. Do not send a database request for an unrelated command.
@@ -338,8 +351,13 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // the outcome metric depends on the other, so they are sent together instead of in sequence.
   const questTelemetry=contributions.length>0?services.rpc('guild_quest_record_contributions_v1',{p_account_id:accountId,p_contributions:contributions.map(e=>({...e,units:(e as typeof e&{questUnits?:number}).questUnits??e.units}))}).catch(()=>undefined):Promise.resolve();
   await Promise.all([afterResponse(questTelemetry),recordOutcome('committed')]);
+  failureStage='response_encoding';
   // Compact only the HTTP response after the full authoritative receipt commits.
   // Earlier replay/conflict/private-view branches retain their existing wire shapes.
   return json(compactWire?await encodeGameplayWireV1(committed,accountId,knownWireToken,wireBase,true,hash):committed);
- }catch(error){const message=error instanceof Error?error.message:'server_error';const conflict=/stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);const status=conflict?409:error instanceof GameplayError||error instanceof FullSetCommandError?error.status:503;await recordOutcome(conflict?'conflict':status===503?'retryable_failure':'rejected');return json({error:status===503?'Server temporarily unavailable. Retry the pending action.':message},status);}
+ }catch(error){const message=error instanceof Error?error.message:'server_error';const conflict=/stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);const status=conflict?409:error instanceof GameplayError||error instanceof FullSetCommandError?error.status:503;if(status===503){
+  // Never emit raw RPC messages, command arguments, auth tokens or player data.
+  const reason=/^(choice_stats_[a-z_]+|invalid_compact_(?:skill|support)_profile|unknown_recipe|unknown_gathering|unknown_monster|ultra_luxe_grant_projection_(?:missing|invalid))$/.test(message)?message:'unexpected';
+  console.error('gameplay_retryable_failure',{command:telemetryCommandType??'read',stage:failureStage,reason});
+ }await recordOutcome(conflict?'conflict':status===503?'retryable_failure':'rejected');return json({error:status===503?'Server temporarily unavailable. Retry the pending action.':message},status);}
 };}

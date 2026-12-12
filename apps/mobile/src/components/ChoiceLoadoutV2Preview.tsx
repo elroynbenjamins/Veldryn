@@ -28,7 +28,7 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
   if(pending.current)throw Error('loadout_pending');
   const generation=epoch.current;pending.current=true;setBusy(true);setError('');
   try{const next=await work();if(epoch.current===generation){setLoaded({repository,view:next});if(firstRead.current){firstRead.current=false;const ready=next.slots.find(x=>x.allowed&&x.tree);if(ready&&initialSection==='stats')setSlot(ready.slot);if(ready&&(initialSection==='skills'||initialSection==='talents')&&ready.skills)setSkillsSlot(ready.slot);}setSlot(s=>s!==null&&next.slots.some(x=>x.slot===s&&x.tree)?s:null);setExtrasSlot(s=>s!==null&&next.extrasOptions&&next.slots.some(x=>x.slot===s&&x.tree)?s:null);setSkillsSlot(s=>s!==null&&next.skillOptions&&next.slots.some(x=>x.slot===s&&x.tree&&x.skills)?s:null);setGearSlot(s=>s!==null&&next.gearOptions&&next.slots.some(x=>x.slot===s&&x.tree&&x.gear)?s:null);} return next; }
-  catch(e){if(epoch.current===generation)setError(e instanceof Error&&e.message?`Changes not confirmed: ${e.message}`:'Changes not confirmed. Refresh to continue.');throw e;}
+  catch(e){if(epoch.current===generation)setError(e instanceof Error&&e.message==='feature_disabled'?'feature_disabled':e instanceof Error&&e.message?`Changes not confirmed: ${e.message}`:'Changes not confirmed. Refresh to continue.');throw e;}
   finally{if(epoch.current===generation){pending.current=false;setBusy(false);}}
  }
  const refresh=()=>run(()=>repository.refresh());
@@ -60,6 +60,13 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
   if(slot===null||!tree||command.characterId!==tree.characterId||command.policyVersion!==tree.version||command.expectedRevision!==tree.revision)throw Error('loadout_tree_scope');
   return saveAndActivate({action:'tree',slot,expectedRevision:command.expectedRevision,operation:command.operation},slot).then(()=>undefined);
  };
+ // An intentional server-side freeze is not an uncertain gameplay failure.
+ // Keep any durable pending receipt for later reconciliation; do not retry on exit.
+ if(error==='feature_disabled')return <View style={s.root}>
+  <Text accessibilityRole="header" style={s.title}>{initialSection==='stats'?'Stat Tree':'Combat loadouts'}</Text>
+  <View style={s.notice}><Text accessibilityLiveRegion="polite" style={s.body}>Stats and Skills are temporarily unavailable.</Text><Text style={s.muted}>Your saved builds are retained. You can continue playing normally.</Text></View>
+  <GameButton title="Back" tone="secondary" onPress={onClose}/>
+ </View>;
  if(initialSection==='stats')return <View style={s.root}>
   <View style={s.header}><Text accessibilityRole="header" style={s.title}>Stat Tree</Text><Text style={s.muted}>{tree?`${tree.pointsSpent}/${tree.pointsTotal} points`:''}</Text></View>
   {/* Stat editing remains available during combat; the editor state makes that

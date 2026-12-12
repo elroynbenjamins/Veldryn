@@ -246,6 +246,20 @@ async function main(){
  assert.ok(compactBattle.events.some(e=>e.type==='resource_gain'&&e.resourceAfter===1),'story boss earns canonical Focus from actual hit');
  assert.ok(compactBattle.events.some(e=>e.type==='resource_spend'&&(e.resourceBefore??0)>(e.resourceAfter??0)),'selected story finisher spends held Focus');
  assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:JSON.parse(JSON.stringify(supportedCompact))},seed),compactBattle);
+ // All three chosen authored abilities must actually damage a boss, not
+ // merely be returned by the compiler.
+ const triple=compileGameplayCompactSkillsV2('WAYFINDER',45,{...supportedSelection,activeSkills:[...supportedSelection.activeSkills,{skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'},{skillId:'v2:skill:wayfinder:heartseeker',variantId:'v2:skill:wayfinder:heartseeker:execution'}]});
+ const tripleFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:triple},seed);
+ for(const id of triple.selectedIds)assert.ok(tripleFight.events.some(e=>e.abilityId===id&&e.type==='player_hit'&&(e.amount??0)>0),'selected skill must land: '+id);
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:JSON.parse(JSON.stringify(triple))},seed),tripleFight);
+ // A timed direct skill completes at the end of its cast, not the start.
+ // Use an authored Black Thread build to verify the real 600ms cast.
+ const hex=compileGameplayCompactSkillsV2('HEXWEAVER',45,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:wither'}],talentRanks:{},signaturePassiveIds:[]});
+ assert.ok(hex.direct[0].castTimeMs);
+ const castFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,classId:'HEXWEAVER',compactSkills:hex},seed);
+ assert.ok(castFight.events.some(e=>e.type==='player_hit'&&e.abilityId===hex.selectedIds[0]&&(e.amount??0)>0));
+ assert.ok(castFight.events.filter(e=>e.type==='player_hit'||e.type==='player_miss').every(e=>e.atMs>=650+hex.direct[0].castTimeMs!),'no damage or miss before the first cast completes');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,classId:'HEXWEAVER',compactSkills:JSON.parse(JSON.stringify(hex))},seed),castFight);
  const supportSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const healerProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,supportSelection);
  const healer={...durable,classId:'DAWNKEEPER',maxHp:100000,currentHp:40000,attack:100,compactSkills:healerProfile};

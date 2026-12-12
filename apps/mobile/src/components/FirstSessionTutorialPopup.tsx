@@ -38,7 +38,7 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
  const rows=prepare?tutorialPreparationProgress(state):[];
  const visual=!prepare&&!required?tutorialVisual(state,step):undefined;
  // Checklist steps point the main button at the first unfinished row instead of a dead end.
- const nextRow=(step.id==='first_gear'||step.id==='gear_check')?visual?tutorialNextArmorRow(visual.rows):undefined:undefined;
+ const nextRow=(step.id==='first_gear'||step.id==='gear_check')&&visual?tutorialNextArmorRow(visual.rows):undefined;
  const prepSkill=rows.find(row=>!row.practiced)?.skillId;
  const nextSkill:string|undefined=nextRow?.openSkill??prepSkill;
  const level=state.character?.level??0;
@@ -75,7 +75,7 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
     const content=<>
      <View style={[s.number,{backgroundColor:row.done?C.goodSurface:C.selection}]}><Text style={[s.numberText,{color:row.done?C.good:C.accent}]}>{row.done?'✓':row.reward!==undefined?'+':visual.caption?'•':index+1}</Text></View>
      <TutorialRowIcon icon={row.icon}/>
-     <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{rowTitle}</Text>{row.detail?<Text style={[s.meta,{color:C.muted}]}>{t(row.detail)}</Text>:null}</View>
+     <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{rowTitle}</Text>{row.detail?<Text style={[s.meta,{color:C.muted}]}>{t(row.detail)}</Text>:null}{row.inputs?.length?<Text style={[s.meta,{color:C.muted}]}>{t('Requires')}: {row.inputs.map(input=>`${input.quantity} × ${gl(input.name)}`).join(' · ')}</Text>:null}</View>
      {counted?<Text style={[s.stepTitle,{color:row.done?C.good:C.accent}]}>{row.have??0} / {row.need}</Text>:null}
      {row.reward!==undefined?<Text style={[s.stepTitle,{color:C.good}]}>+{row.reward}</Text>:null}
      {row.openSkill?<Text accessible={false} style={[s.arrow,{color:C.muted}]}>›</Text>:null}
@@ -102,7 +102,7 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
 }
 const mossRat=MONSTERS.find(row=>row.id==='MOSS_RAT');
 const navIcon={world:'world',skills:'skills',inventory:'inventory',quests:'quests',home:'home'} as const;
-function TutorialRowIcon({icon}:{icon:TutorialVisualIcon}){
+export function TutorialRowIcon({icon}:{icon:TutorialVisualIcon}){
  if(icon.kind==='skill')return <ActivityArtwork id={icon.id as ActivityIconId} size={30}/>;
  if(icon.kind==='item')return <ItemArtwork itemId={icon.id} size={30}/>;
  if(icon.kind==='monster'){const monster=MONSTERS.find(row=>row.id===icon.id);return monster?<View style={s.navIcon}><MonsterPortraitFrame monster={monster} size={40} framed={false} reduceMotion/></View>:<ActivityArtwork id="combat" size={30}/>;}

@@ -627,7 +627,11 @@ function VeldrynApp(){
     void productionChoiceRepository.probeAvailability().then(()=>{if(active)setApprovedChoiceRepository(productionChoiceRepository);},()=>{if(active)setApprovedChoiceRepository(undefined);});
     return()=>{active=false;};
   },[productionChoiceRepository,choiceScreenOpen,state?.activity?.kind]);
-  const choiceRepository=stagingChoiceRepository??(approvedChoiceRepository===productionChoiceRepository?productionChoiceRepository:undefined);
+  // Once the authenticated production scope is valid, always mount the
+  // server-backed editor. The repository's read/refresh path is the authority;
+  // gating the mount on a separate probe caused valid accounts to fall back to
+  // the local practice tree whenever that probe raced hydration.
+  const choiceRepository=stagingChoiceRepository??productionChoiceRepository;
   // A choice save advances gameplay CAS independently of the gameplay repository.
   // Refresh after returning from the editor, and after gameplay commands on Character.
   // Do not retain old effects from another account, character, or pending command.

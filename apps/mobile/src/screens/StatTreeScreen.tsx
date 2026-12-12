@@ -17,6 +17,7 @@ import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
 import {ChoiceLoadoutV2Preview} from '../components/ChoiceLoadoutV2Preview';
+declare const process:{env:Record<string,string|undefined>};
 import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
 import {statTreeSanitizeV2,statTreeV2} from '../core/stat-tree-concept-v2';
@@ -31,8 +32,8 @@ const statPicks=new Map<string,readonly string[]>();
 export function seedStatTreePicksForReview(characterId:string|undefined,classId:ClassId,taken:readonly string[]){statPicks.set((characterId??'local')+':'+classId,taken);}
 
 export function StatTreeScreen({
- classId,level,characterLabel,characterId,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,
-}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2}){
+ classId,level,characterLabel,characterId,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,authoritative,
+}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2;authoritative?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const data=skillsV2PreviewFor(classId);
  const [showPassiveTree,setShowPassiveTree]=useState(false);
@@ -46,6 +47,8 @@ export function StatTreeScreen({
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[classId,characterId,characterLabel,level]);
  const changeStats=(next:readonly string[])=>{statPicks.set(statKey,next);setStatTaken(next);};
+ const authoritativeOnline=authoritative||process.env.EXPO_PUBLIC_SERVER_GAMEPLAY==='true';
+ if(authoritativeOnline)return <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.root}>{loadoutRepository?.classId===classId&&loadoutRepository.characterId===characterId?<ChoiceLoadoutV2Preview initialSection="stats" repository={loadoutRepository} onClose={onClose??(()=>{})}/>:<Text style={s.previewText}>Connecting to the confirmed Stat Tree…</Text>}</ScrollView>;
  if(loadoutRepository?.classId===classId&&loadoutRepository.characterId===characterId)return <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.root}><ChoiceLoadoutV2Preview initialSection="stats" repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>

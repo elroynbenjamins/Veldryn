@@ -42,7 +42,7 @@ jobs:
           node tools/tests/combat-v2-edge-isolation.test.mjs
           node tools/audit-v2-edge-candidate.mjs
           node tools/audit-v2-edge-candidate.mjs --compact-skills-candidate
-      # Includes the persisted support-clock replay and numerical talent tests.
+      # Includes shared hunt scheduling and three authored boss-skill execution tests.
       - name: Verify focused gameplay, support replay and story combat regressions
         run: |
           node backend/dist/online/backend/online/tests/gameplay.js

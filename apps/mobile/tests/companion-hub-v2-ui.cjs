@@ -64,4 +64,16 @@ for(const [key,row] of Object.entries(COMPANION_HUB_ROWS)){
 const used=[...(hub+pages).matchAll(/\bh\('([^']+)'/g)].map(match=>match[1]);
 for(const key of used)assert(Object.prototype.hasOwnProperty.call(COMPANION_HUB_ROWS,key),`Missing hub copy: ${key}`);
 assert.equal(companionHubText('de','{name} reached Lv {level}',{name:'Dawnwing',level:7}),'Dawnwing hat Stufe 7 erreicht');
+
+// Current tutorial copy must describe available features and have authored locale coverage.
+const guideSource=read('core/companion-tutorial.ts');
+const guideCopy=read('i18n/companion-tutorial.ts');
+const currentRows=JSON.parse(guideCopy.match(/const currentGuideRows:Record<string,readonly string\[\]>=([\s\S]+?);\nexport function/)[1]);
+for(const [source,translations] of Object.entries(currentRows)){
+ assert(guideSource.includes(source),'Guide translation must have a current source: '+source);
+ assert.equal(translations.length,7,'Current guide copy requires seven translations');
+ assert(translations.every(value=>typeof value==='string'&&value.trim()&&value!==source),'Current guide copy must not fall back to English');
+}
+assert(!guideSource.includes('trial-locked')&&!guideSource.includes('Expeditions have moved'),'Retired activities must not appear in current guide hints');
+assert(guideSource.includes('Skills → Exploration')&&guideSource.includes('original rewards'),'Exploration navigation and legacy report rewards remain explained');
 console.log('companion hub v2 ui contract ok');

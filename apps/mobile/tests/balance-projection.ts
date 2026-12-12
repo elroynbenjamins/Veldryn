@@ -95,7 +95,7 @@ ok(formatBalanceDuration(30)==='<1m'&&formatBalanceDuration(3600)==='1h'&&format
 const gatherAcquisition=acquisitionProjectionForDestination(state,'GREENWOOD_LOG',10,{kind:'skills',skillId:'woodcutting',mode:'gathering',actionId:'GREENWOOD_TREE',regionId:'GREENFIELDS',button:'Gather',detail:''});
 ok(gatherAcquisition?.sourceKind==='gathering'&&gatherAcquisition.basis==='current'&&(gatherAcquisition.etaSeconds??0)>0,'Material acquisition projection must use current player gathering pace');
 const combatAcquisition=acquisitionProjectionForDestination(state,'MOSS_FIBER',10,{kind:'combat',monsterId:'MOSS_RAT',zoneName:'Greenfields',regionId:'GREENFIELDS',button:'Hunt',detail:''});
-ok(combatAcquisition?.sourceKind==='combat'&&combatAcquisition.basis==='base'&&(combatAcquisition.chance??0)>0,'Monster material projection must use authored drop odds and baseline hunt pace');
+ok(combatAcquisition?.sourceKind==='combat'&&combatAcquisition.basis==='current'&&(combatAcquisition.chance??0)>0,'Monster material projection must use authored drop odds and current character hunt pace');
 const dungeonAcquisition=acquisitionProjectionForDestination(state,'REGIONAL_CATALYST',1,{kind:'dungeon',dungeonId:'COP_004',button:'Open dungeon',detail:''});
 close(dungeonAcquisition?.etaSeconds??0,2*3600,1,'Caravan of Glass catalyst estimate must combine its 18-minute authored run duration with the canonical 15% boss reward chance');
 ok(acquisitionEstimateLabel(dungeonAcquisition!).includes('average clears'),'Dungeon source estimates must clearly identify their average-clear basis');

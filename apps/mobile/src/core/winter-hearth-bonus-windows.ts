@@ -121,7 +121,8 @@ export function winterHearthGatheringTimeline(input:{
    startsAtMs:relative?0:start,elapsedSeconds:(stop-start)/1000,progressFraction:progress,
    preparationEncounters:0,cycleSeconds:effectiveCycle,preparedCycleSeconds:effectiveCycle,minCycleSeconds:input.minCycleSeconds,
   });
-  encounters.push(...part.encounters.map(row=>({...row,atMs:relative?Math.min(stop,start+row.atMs):row.atMs,candy})));
+  // Avoid spreading large offline claims into a single function call.
+  for(const row of part.encounters)encounters.push({...row,atMs:relative?Math.min(stop,start+row.atMs):row.atMs,candy});
   progress=part.nextProgressFraction;
  }
  return {encounters,nextProgressFraction:progress,segments:[]};

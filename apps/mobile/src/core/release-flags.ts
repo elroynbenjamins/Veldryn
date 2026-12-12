@@ -43,3 +43,6 @@ export const PROFILE_COSMETICS_STORE_RELEASED=false;
  * privacy/support review, multilingual copy and Android keyboard QA pass.
  * This does NOT enable destructive user erasure. */
 export const ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED=true;
+
+/** Regional Combat targets 2.1.0; keep hidden until content, server access and reward QA are approved. */
+export const REGIONAL_COMBAT_RELEASED=false;

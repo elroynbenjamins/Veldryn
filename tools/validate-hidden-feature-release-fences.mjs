@@ -20,6 +20,7 @@ const paths={
   routes:'apps/mobile/src/core/feature-hub-routes.ts',
   app:'apps/mobile/App.tsx',
   store:'apps/mobile/src/screens/StoreScreen.tsx',
+  worldScreen:'apps/mobile/src/screens/WorldScreen.tsx',
   cosmeticGrant:'backend/src/server/control-center/profile-cosmetic-grant-service-v1.ts',
   worldRead:'backend/online/world-boss-current-read-route-v52.ts',
   worldAction:'backend/online/world-boss-current-action-v62.ts',
@@ -62,6 +63,9 @@ function check(read,migrations){
   requireExportFalse('flags','ACCOUNT_SOCIAL_IDENTITY_RELEASED');
   requireExportFalse('flags','PROFILE_ANIMATED_COSMETICS_RELEASED');
   requireExportFalse('flags','PROFILE_COSMETICS_STORE_RELEASED');
+  requireExportFalse('flags','REGIONAL_COMBAT_RELEASED');
+  if(!/REGIONAL_COMBAT_RELEASED&&sunscar&&onRegionalRewardsChanged\?\s*<RegionalCombatPanel\b/.test(source('worldScreen')))
+    failures.push('Regional Combat must stay behind the 2.1.0 release fence');
   requireExportFalse('cosmeticGrant','PROFILE_COSMETIC_COMMERCE_GRANTS_LIVE');
   const store=source('store');
   if(!/const\s+STORE_COSMETICS_VISIBLE\s*=\s*PROFILE_COSMETICS_STORE_RELEASED\s*;/.test(store))
@@ -142,6 +146,8 @@ function selfTest(){
   const migrations=realMigrations();
   assert.deepEqual(check(read,migrations),[],'Current main must pass baseline guard');
   const mutations=[
+    ['regional-combat-release',paths.flags,'REGIONAL_COMBAT_RELEASED=false','REGIONAL_COMBAT_RELEASED=true'],
+    ['regional-combat-render-bypass',paths.worldScreen,'REGIONAL_COMBAT_RELEASED&&sunscar&&onRegionalRewardsChanged?','sunscar&&onRegionalRewardsChanged?'],
     ['rankings-release',paths.flags,'RANKINGS_RELEASED=false','RANKINGS_RELEASED=true'],
     ['market-auth-release',paths.flags,'MARKET_AUTHENTICATED_SERVICE_READY=false','MARKET_AUTHENTICATED_SERVICE_READY=true'],
     ['social-name-shared-flag-bypass',paths.flags,'ACCOUNT_SOCIAL_IDENTITY_RELEASED=false','ACCOUNT_SOCIAL_IDENTITY_RELEASED=true'],

@@ -41,7 +41,10 @@ export function projectScoutingTransactionReview(s:ScoutingTransactionState,acco
  const status=(r:{status:'active'|'claimed';endsAt:number}):ScoutingAssignmentProjection['status']=>r.status==='claimed'?'claimed':r.endsAt<=now?'completed':'active';
  const assignments:ScoutingAssignmentProjection[]=[
   ...l.training.map(r=>({assignmentId:r.requestId,characterId:r.characterId,kind:r.kind,routeId:r.routeId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.xp})),
-  ...allCamps(l).map(r=>({assignmentId:r.assignmentId,characterId:r.characterId,kind:'camp' as const,missionId:r.missionId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.explorationXp,...('bonusExplorationXp' in r?{bonusExplorationXp:r.bonusExplorationXp}: {})})),
+  ...allCamps(l).map(r=>{
+   const awarded=r.status==='claimed'&&r.characterId===characterId?s.claims[r.assignmentId]?.reward?.companionMasteryXpAwarded:undefined;
+   return {assignmentId:r.assignmentId,characterId:r.characterId,kind:'camp' as const,missionId:r.missionId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.explorationXp,...('bonusExplorationXp' in r?{bonusExplorationXp:r.bonusExplorationXp}: {}),...(typeof awarded==='number'&&Number.isSafeInteger(awarded)&&awarded>=0?{companionMasteryXpAwarded:awarded}:{})};
+  }),
  ];
  const camp=scoutingCampOverview(c,{...l.authority,campAssignments:allCamps(l)},l.training,l.pensLevel,now);
  return {account:{accountId:a.accountId,xp:a.xp,level:a.level,creditedDiscoveryIds:[...a.creditedDiscoveryIds],retainedSlots:a.retainedSlots},
@@ -150,7 +153,7 @@ export class ScoutingSettlementTransactionReview{
    }
    const reward:Record<string,unknown>={};
    if(settled.claim.discoveryId)reward.discoveryId=settled.claim.discoveryId;
-   if(settled.claim.companionReward){reward.companionReward=structuredClone(settled.claim.companionReward);reward.grade=settled.claim.grade;}
+   if(settled.claim.companionReward){reward.companionReward=structuredClone(settled.claim.companionReward);reward.grade=settled.claim.grade;if(settled.claim.companionMasteryXpAwarded!==undefined)reward.companionMasteryXpAwarded=settled.claim.companionMasteryXpAwarded;}
    if(discovery?.discovered)reward.eliteDiscovery=structuredClone(discovery);
    const receipt:PublicClaim={assignmentId,explorationXpAwarded:settled.claim.xp,reward:Object.keys(reward).length?reward:null};
    const next={...s,ledger:settled.ledger,surveyOutcomes,claims:{...s.claims,[assignmentId]:receipt},claimRequests:[...s.claimRequests,binding]};

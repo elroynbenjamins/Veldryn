@@ -841,7 +841,9 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    let hits;
    if(runtime.huntOptions){
      const plan=planFor(index,isPrepared);
-     const exchange=combatEncounterDamage(runtime,champion,plan.enemyAttackCount,plan.fightSeconds);
+     // For a frozen compact build, pressure belongs to its exact planned
+     // encounter, not the current candy-scaled segment or first encounter.
+     const exchange=combatEncounterDamage(runtime.compactSkills?{...runtime,killCycleSeconds:plan.cycleSeconds}:runtime,champion,plan.enemyAttackCount,plan.fightSeconds);
      hits=regionalHuntHits(plan,{monsterDamage:exchange.monsterDamage,fatigueDamage:exchange.fatigue,healingPerEncounter:exchange.healing});
    }else{
      const exchange=combatEncounterDamage(runtime,champion);

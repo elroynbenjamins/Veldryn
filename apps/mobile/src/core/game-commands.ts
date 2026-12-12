@@ -1,3 +1,4 @@
+import {gatheringToolBonusLabel} from './gathering-tool-rolls';
 import {canUseProfileCosmetic} from './profile-cosmetics';
 import {accountExplorationProgress} from './account-exploration-progress';
 import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle,GatheringToolTier} from './types';
@@ -429,7 +430,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    message=result.kind==='equipment'
     ?`${result.result.rarity.toUpperCase()} ${result.recipe.name}${result.result.qualityProc?' · rarity upgrade':''}${result.result.duplicateCount?` · duplicate ${result.result.duplicateCount+1}`:''}`
     :result.kind==='tool'
-    ?`${result.recipe.name} crafted · ${result.tool.rarity} · Q${result.tool.quality} · +${(result.tool.bonus.basisPoints/100).toFixed(1)}% ${result.tool.bonus.stat==='speed'?'Gathering Speed':'Gathering Rarity Chance'}`
+    ?`${result.recipe.name} crafted · ${result.tool.rarity} · Q${result.tool.quality} · ${gatheringToolBonusLabel(result.tool)}`
     :result.gemAction==='refine'
       ?`Refined ${result.recipe.name} · Gem Pouch`
       :result.gemSucceeded

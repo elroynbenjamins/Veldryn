@@ -60,13 +60,14 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};
  if(profile.unresolved.length)unsupported('effects:'+profile.unresolved.join(','));
  const ironStory=profile.guardTauntTimeline===true&&lane==='story';
- if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!(ironStory&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId)))unsupported('capstone:'+profile.capstoneId);
+ const ironDirectHunt=lane==='hunt'&&compactDirectGuardTimelineV2(profile);
+ if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId)))unsupported('capstone:'+profile.capstoneId);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
  // Firm Challenge is threat-only: a solo enemy has no other target. The
  // party engine retains its authored threat coefficient. Ability-scoped
  // Tempered Edge and Rune Sparks are already baked into the compiled effects.
- if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!(ironStory&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
+ if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt&&id!=='v2:passive:ironwarden:last_bastion')&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');

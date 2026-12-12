@@ -903,7 +903,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        // Incoming damage is applied on the strike, not at the kill/claim boundary.
        // Healing cannot retroactively prevent a lethal hit.
        const reflectShield=(id:string,amount:number)=>{
-         if(!shieldReflectionEnabled)return;
+         if(!shieldReflectionEnabled||enemyHp===undefined||enemyHp<=0)return;
          const reflected=Math.min(enemyHp,compactShieldReflectionV2(runtime.compactSkills,id,amount));
          if(reflected>0){enemyHp=Math.max(0,enemyHp-reflected);recordSkillEffect({atMs:hitAtMs,name:'Reflective Oath',kind:'damage',amount:reflected,source:'class'});}
        };

@@ -342,6 +342,23 @@ equal(compactIronProcV2(retributionState,[],1000,'spend',{spent:2}),undefined,'R
 equal(compactIronProcV2(retributionState,[],1001,'interrupt')?.coeff,1.3,'actual interrupt triggers authored counter');
 equal(compactIronProcV2(retributionState,[],13000,'spend',{spent:3}),undefined,'12 second shared cooldown');
 equal(compactIronProcV2(retributionState,[],13001,'spend',{spent:3})?.coeff,1.3,'three-mark spend triggers when ready');
+// No shield or HP-dependent talent in this direct-only route. Stand Together
+// and Oathkeeper change actual incoming strike budgets; Vengeful Rhythm
+// affects subsequent attack times only after a real third Riposte hit.
+const directIronTalents:CompactSkillProfileV2={...directGuardProfile,passiveRanks:{'v2:passive:ironwarden:stand_together':3},capstoneId:'v2:capstone:ironwarden:oathkeeper'};
+assertCompactRuntimeSupportV2(directIronTalents,'hunt');
+rejectsCompact({...directIronTalents,passiveRanks:{'v2:passive:ironwarden:last_bastion':1}},'hunt','reactive_or_conditional_passive');
+const ironProcOptions={...huntOptions,monsterHp:100000,playerHit:30,hitChance:.99,compactSkills:directIronTalents};
+const oathPlan=regionalHuntPlan(ironProcOptions);
+ok(oathPlan.strikes.some(s=>s.actor==='enemy'&&(s.incomingScale??1)<.9),'actual mark spend and taunt wards reduce incoming strike pressure');
+equal(regionalHuntPlan({...ironProcOptions,compactSkills:JSON.parse(JSON.stringify(directIronTalents))}),oathPlan,'direct Ironwarden talent replay');
+const retributionProfile:CompactSkillProfileV2={...directGuardProfile,capstoneId:'v2:capstone:ironwarden:runic_retribution',direct:directGuardProfile.direct.map(a=>a.taunt?{...a,cooldownMs:2500,resourceSpend:undefined}:a.name==='Runic Judgment'?{...a,cooldownMs:16000}:a)};
+assertCompactRuntimeSupportV2(retributionProfile,'hunt');
+const retributionPlan=regionalHuntPlan({...ironProcOptions,compactSkills:retributionProfile});
+const retributionHits=retributionPlan.strikes.filter(s=>s.activeAbility?.id==='V2_CAPSTONE:runic_retribution');
+ok(retributionHits.length>0,'three earned marks trigger real Runic Retribution damage');
+ok(retributionHits.every(s=>s.resourceAfter===undefined),'counter itself cannot create marks');
+equal(retributionPlan.strikes.filter(s=>s.actor==='player').reduce((n,s)=>n+s.damage,0),100000,'counter damage is part of the actual monster HP budget');
 const scopedWayfinder:CompactSkillProfileV2={...directProfile,direct:[{...directProfile.direct[0],damage:[{coeff:.7,channel:'physical',critMultiplierBonus:.05}]}]};
 assertCompactRuntimeSupportV2(scopedWayfinder,'hunt');
 ok(Math.abs(compactStrikeScaleV2(scopedWayfinder.direct[0],undefined,0,1,1.5)*1.5-1.55)<1e-8,'Deadeye scoped bonus applies to critical Perfect Quarry damage');

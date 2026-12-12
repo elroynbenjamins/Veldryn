@@ -539,6 +539,11 @@ function verifiedGameplaySkillSelection(){
   }
  }
  console.log('PASS Ironwarden nine talents and both capstones in legal story profiles');
+ for(const [spec,capstone] of [['sentinel','oathkeeper'],['warlord','runic_retribution']]){
+  const p=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:'+spec,capstoneId:'v2:capstone:ironwarden:'+capstone,talentRanks:{'v2:passive:ironwarden:firm_challenge':1,'v2:passive:ironwarden:shared_resolve':2,'v2:passive:ironwarden:stand_together':1,'v2:passive:ironwarden:tempered_edge':1,'v2:passive:ironwarden:rune_sparks':2,'v2:passive:ironwarden:vengeful_rhythm':1},activeSkills:[{skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},{skillId:'v2:skill:ironwarden:iron_riposte',variantId:'v2:skill:ironwarden:iron_riposte:rallying'},{skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}]});
+  assert.deepEqual(p.unresolved,[]);assertCompactRuntimeSupportV2(p,'hunt');
+ }
+ console.log('PASS Ironwarden direct-only hunt profiles with both capstones and legal non-HP-dependent talents');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

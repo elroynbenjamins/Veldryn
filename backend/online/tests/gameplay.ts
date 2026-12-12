@@ -520,12 +520,15 @@ function verifiedGameplaySkillSelection(){
   const prefix='v2:skill:ironwarden:'+skill;
   const p=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
   assert.deepEqual(p.unresolved,[],spec+'/'+skill+'/'+variant);assertCompactRuntimeSupportV2(p,'story');
-  if(variant==='reflective_oath'){assert.ok(p.support?.some(s=>s.effects.some(e=>e.reflectPct===.15)));assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_shield_timeline/);}
-  if(variant==='bastion_link'){assert.ok(Math.abs((p.direct.find(s=>s.selfShieldCoeff)?.selfShieldCoeff??0)-.45*(spec==='sentinel'?1.10:1))<1e-8);assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_shield_timeline/);}
+  if(variant==='reflective_oath'){assert.ok(p.support?.some(s=>s.effects.some(e=>e.reflectPct===.15)));assertCompactRuntimeSupportV2(p,'hunt');}
+  if(variant==='bastion_link'){assert.ok(Math.abs((p.direct.find(s=>s.selfShieldCoeff)?.selfShieldCoeff??0)-.45*(spec==='sentinel'?1.10:1))<1e-8);assertCompactRuntimeSupportV2(p,'hunt');}
   ironWardVariants++;
  }
  assert.equal(ironWardVariants,18);
  console.log('PASS Ironwarden Oathwall, Shieldline and Rune Bash: eighteen authored story combinations');
+ const ironMixed=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:sentinel',activeSkills:[{skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:reflective_oath'},{skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}]});
+ assert.throws(()=>assertCompactRuntimeSupportV2(ironMixed,'hunt'),/unsupported_shield_timeline/);
+ assertCompactRuntimeSupportV2(ironMixed,'story');
  const ironRows=[['iron_skin','steady_guard','last_bastion'],['firm_challenge','shared_resolve','stand_together'],['tempered_edge','rune_sparks','vengeful_rhythm']];
  for(const [spec,capstone] of [['sentinel','oathkeeper'],['warlord','runic_retribution']]){
   for(const row of ironRows){

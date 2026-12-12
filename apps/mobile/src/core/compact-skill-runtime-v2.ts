@@ -72,7 +72,7 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
  if(lane==='hunt'){
   const directGuard=compactDirectGuardTimelineV2(profile);
-  if(profile.direct.some(skill=>skill.selfShieldCoeff)||(profile.support??[]).some(skill=>skill.effects.some(e=>e.reflectPct)))unsupported('shield_timeline');
+  if((profile.direct.some(skill=>skill.selfShieldCoeff)||(profile.support??[]).some(skill=>skill.effects.some(e=>e.reflectPct)))&&!compactGuardSupportTimelineV2(profile))unsupported('shield_timeline');
   if(profile.direct.some(skill=>skill.interrupt||skill.taunt&&!directGuard))unsupported('interrupt_or_taunt');
   // Ordinary enemy pressure is normalized, not a per-strike critical roll.
   if(profile.direct.some(skill=>skill.modifiers?.some(m=>m.subject==='enemy'&&m.tag==='crit'||m.subject==='self'&&m.tag==='crit_taken')))unsupported('incoming_critical_timeline');
@@ -191,8 +191,8 @@ export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:Com
  if(!raw||!Array.isArray(raw.shields)||!Array.isArray(raw.hots)||raw.shields.length>3||raw.hots.length>24)throw Error('invalid_compact_timed_support_state');
  const ids=new Set<string>(),keys=new Set<string>();
  for(const s of raw.shields){
-  const skill=profile.support?.find(x=>x.id===s.id);
-  if(!skill||skill.name!==s.name||!skill.effects.some(e=>e.kind==='shield')||ids.has(s.id)||!Number.isFinite(s.remaining)||s.remaining<=0)throw Error('invalid_compact_shield_state');
+  const skill=profile.support?.find(x=>x.id===s.id),direct=compactGuardSupportTimelineV2(profile)?profile.direct.find(x=>x.id===s.id&&x.selfShieldCoeff):undefined;
+  if(!(skill&&skill.name===s.name&&skill.effects.some(e=>e.kind==='shield')||direct&&direct.name===s.name)||ids.has(s.id)||!Number.isFinite(s.remaining)||s.remaining<=0)throw Error('invalid_compact_shield_state');
   ids.add(s.id);
  }
  for(const e of raw.hots){
@@ -452,12 +452,18 @@ export function compactConsumePendingSkillBonusV2(state:CompactResourceStateV2|u
 export function compactDirectGuardTimelineV2(profile:CompactSkillProfileV2|undefined){
  return profile?.guardTauntTimeline===true&&!(profile.support?.length)&&!profile.direct.some(s=>s.selfShieldCoeff||s.interrupt);
 }
+/** Shield-only Guard state can be settled from actual absorbed damage.
+ * Do not enable a second Guard state when any outgoing spender, taunt or
+ * interrupt would require the same marks before the kill plan is built. */
+export function compactGuardSupportTimelineV2(profile:CompactSkillProfileV2|undefined){
+ return profile?.guardTauntTimeline===true&&profile.timedSupport===true&&!!(profile.support?.some(s=>s.effects.some(e=>e.kind==='shield'))||profile.direct.some(s=>s.selfShieldCoeff))&&!profile.direct.some(s=>s.resourceSpend||s.taunt||s.interrupt)&&!(profile.support??[]).some(s=>s.resourceSpend);
+}
 export function compactHuntResourceV2(profile:CompactSkillProfileV2|undefined,lane:'offense'|'support'){
  if(!profile?.resource)return undefined;
  // The offense planner resolves enemy strikes after its damage schedule. A
  // mixed incoming/outgoing source cannot be credited on that schedule.
  if(lane==='offense'&&profile.resource!=='focus'&&profile.resource!=='threads'&&!(profile.resource==='rhythm'&&profile.rhythmEvadeTimeline)&&!compactDirectGuardTimelineV2(profile))return undefined;
- if(lane==='support'&&!['barrier','radiance','resonance'].includes(profile.resource))return undefined;
+ if(lane==='support'&&!['barrier','radiance','resonance'].includes(profile.resource)&&!compactGuardSupportTimelineV2(profile))return undefined;
  return compactResourceStateV2(profile);
 }
 export function compactResetResourceV2(state:CompactResourceStateV2|undefined){

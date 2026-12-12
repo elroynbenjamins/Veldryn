@@ -299,9 +299,16 @@ ok(directGuardPlan.strikes.some(s=>s.actor==='player'&&(s.resourceSpent??0)>0),'
 ok(directGuardPlan.strikes.every(s=>(s.resourceAfter??0)<=3),'Guard Marks are capped at three');
 ok(directGuardPlan.strikes.every(s=>s.actor==='player'||s.resourceAfter===undefined),'normal enemy swings do not create Guard Marks');
 equal(regionalHuntPlan({...huntOptions,monsterHp:10000,hitChance:.55,compactSkills:JSON.parse(JSON.stringify(directGuardProfile))}),directGuardPlan,'Guard Mark encounter replay is deterministic');
-const shieldReflectProfile:CompactSkillProfileV2={...ironRally,direct:[],support:[{id:'OATH',name:'Oathwall',priority:90,cooldownMs:12000,condition:'below50',effects:[{kind:'shield',coeff:1.25,reflectPct:.15}]}],timedSupport:true,selectedIds:['OATH']};
+const shieldReflectProfile:CompactSkillProfileV2={...ironRally,guardTauntTimeline:true,direct:[],support:[{id:'OATH',name:'Oathwall',priority:90,cooldownMs:12000,condition:'below50',effects:[{kind:'shield',coeff:1.25,reflectPct:.15}]}],timedSupport:true,selectedIds:['OATH']};
 assertCompactRuntimeSupportV2(shieldReflectProfile,'story');
-rejectsCompact(shieldReflectProfile,'hunt','shield_timeline');
+assertCompactRuntimeSupportV2(shieldReflectProfile,'hunt');
+rejectsCompact({...shieldReflectProfile,direct:directGuardProfile.direct,selectedIds:[...directGuardProfile.selectedIds,'OATH']},'hunt','shield_timeline');
+const shieldGuard=compactHuntResourceV2(shieldReflectProfile,'support')!;
+equal(shieldGuard.resource,'guard','actual shield settlement owns Guard Marks');
+equal(compactHuntResourceV2(shieldReflectProfile,'offense'),undefined,'shield-only profile cannot have a duplicate resource ledger');
+compactGainResourceV2(shieldGuard,'shield_absorb',1000,'ENEMY_SWING');
+compactGainResourceV2(shieldGuard,'shield_absorb',1000,'ENEMY_SWING');
+equal(shieldGuard.stacks,1,'one Guard Mark per actual absorbed swing');
 const layers:Parameters<typeof compactGrantShieldV2>[0]={shields:[],hots:[]};
 equal(compactGrantShieldV2(layers,{id:'PLAIN',name:'Plain ward'},100,1000),100,'ordinary shield grant');
 equal(compactGrantShieldV2(layers,{id:'OATH',name:'Oathwall'},500,1000),250,'all layers share the aggregate shield cap');
@@ -596,3 +603,29 @@ const healAfter=claimActivity(JSON.parse(JSON.stringify(healBefore.state)),healA
 ok(Math.abs((healAfter.reward.endHp??0)-(healWhole.reward.endHp??0))<1e-6,'direct healing is not duplicated or lost after reload');
 equal(healBefore.reward.kills+healAfter.reward.kills,healWhole.reward.kills,'mixed heal does not duplicate reward claims');
 console.log('PASS Knife Dancer mixed damage and effective self-healing settlement');
+// Use real regional HP settlement, not a standalone shield estimate. The
+// reflecting enemy may die early; the original planned reward boundary stays.
+let ironShieldHunt:GameState|undefined,ironReflectAt=0;
+for(const def of REGIONAL_COMBAT_FIXTURES.slice(1,7)){
+ const base=regionalCombatFixture(def,'underprepared','IRONWARDEN');
+ base.account.longTermAccountScopeId='iron-shield-owner';
+ const effects={maxHpFlat:500};
+ const candidate:GameState={...base,character:{...base.character!,equipment:{},currentHp:Math.floor(effectiveStats({...base,character:{...base.character!,equipment:{}}},effects).hp*.4)},activity:{kind:'combat',targetId:def.monsterId,startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0,soloHuntTreeV2:{accountId:'iron-shield-owner',characterId:base.character!.id,buildRevision:1,effects,compactSkills:shieldReflectProfile}}};
+ for(let at=1100;at<61000;at+=200){
+  const frame=activeCombatHitProjection(candidate,at)!;
+  if(frame.stoppedReason||(frame.cursor.projected.activity?.sessionKills??0)>0)break;
+  if(frame.lastSkillEffects.some(e=>e.name==='Reflective Oath'&&e.kind==='damage'&&(e.amount??0)>0)){
+   ironShieldHunt=candidate;ironReflectAt=at;break;
+  }
+ }
+ if(ironShieldHunt)break;
+}
+if(!ironShieldHunt)throw Error('iron_shield_reflection_fixture_missing');
+const shieldWhole=claimActivity(ironShieldHunt,ironReflectAt+200);
+const shieldFirst=claimActivity(ironShieldHunt,ironReflectAt);
+ok((shieldFirst.state.activity?.compactTimedSupportV2?.resource?.stacks??0)>0,'actual absorbed damage persists Guard Marks');
+const shieldResumed=claimActivity(JSON.parse(JSON.stringify(shieldFirst.state)),ironReflectAt+200);
+equal(shieldFirst.reward.kills+shieldResumed.reward.kills,shieldWhole.reward.kills,'shield reflection cannot duplicate reward claims');
+ok(Math.abs((shieldResumed.reward.endHp??0)-(shieldWhole.reward.endHp??0))<1e-6,'shield settlement retains actual HP across reload');
+ok(Math.abs((shieldResumed.reward.nextCombatEnemyHp??0)-(shieldWhole.reward.nextCombatEnemyHp??0))<1e-6,'reflection damage is not repeated on replay');
+console.log('PASS Ironwarden shield-only hunt reflection and Guard Mark persistence');

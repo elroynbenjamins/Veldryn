@@ -16,6 +16,8 @@ export interface HuntHit {
   index:number;
   /** Authored self-restoration resolved at this cast, independent of accuracy. */
   selfHeal?:{id:string;name:string;coeff:number};
+  /** Authored self-shield cast, settled in the actual HP timeline. */
+  selfShield?:{id:string;name:string;coeff:number};
   /** Budgeted skill that landed on this real player hit. */
   activeAbility?:HuntActiveAbility;
   /** Deterministically resolved outgoing resource transitions. */
@@ -95,6 +97,7 @@ export function regionalHuntHits(plan:RegionalHuntPlan,input:{monsterDamage:numb
     healing:0,
     critical:strike.critical,
     ...(strike.missed?{missed:true}:{}),
+    ...(strike.selfShield?{selfShield:{...strike.selfShield}}:{}),
     ...(strike.selfHeal?{selfHeal:{...strike.selfHeal}}:{}),
     ...(strike.activeAbility?{activeAbility:{...strike.activeAbility}}:{}),
     ...(strike.resourceAfter!==undefined?{resourceBefore:strike.resourceBefore,resourceAfter:strike.resourceAfter,resourceSpent:strike.resourceSpent}:{}),

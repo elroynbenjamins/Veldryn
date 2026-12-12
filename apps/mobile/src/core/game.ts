@@ -755,7 +755,7 @@ export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,pre
  // claimActivity: it lacks a durable server cursor and inventory CAS.
  const raw=combatRewardFromSimulationV2(state,m,sim,Math.floor(elapsed));
  const supply=previewDailySupplyTimedReward(state,raw,'combat');
- return {receipt:s,events,reward:supply.reward};
+ return {receipt:s,events,reward:supply.reward,supply};
 }
 
 /** Stable forecasting uses a sample of real deterministic encounters so a
@@ -1694,6 +1694,14 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     const recovered=queuedState.activity?.kind==='combat'?queuedState:settleOutOfCombatRecovery(queuedState,nowMs);
     return {state:recovered,reward:withCompanionUnlocks(petReward,state,recovered)};
   }
+  return applyCombatSettlementV2(state,nowMs,settledAtMs,idleWindow,supply,reward,idleStopReason,boundaryReview,soloTree);
+}
+
+/** Both live settlement and the isolated review use this exact reward
+ * application. The review always terminates its activity so its result
+ * cannot accidentally resume through the legacy combat engine. */
+function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number,idleWindow:{shouldStop:boolean;safety:boolean;combatRecovery:boolean},supply:ReturnType<typeof previewDailySupplyTimedReward>,reward:RewardBundle,idleStopReason?:string,boundaryReview?:QueueBoundaryReview,soloTree?:SoloHuntTreeContextV2,reviewTerminal=false){
+  if(!state.character||state.activity?.kind!=='combat')throw Error('invalid_combat_settlement_scope');
   const xp=state.character.xp+reward.xp,level=characterLevelFromXp(xp);
   const activeRegion=currentRegionId(state);
   const unlocked=MONSTERS.filter(m=>!m.boss&&m.unlockLevel<=level&&zoneIdForTarget(m.id)===activeRegion).map(m=>m.id);
@@ -1701,7 +1709,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   for(const row of reward.foodConsumedById??[])baseInventory=consume(baseInventory,row.itemId,row.quantity);
   const nextFood=advanceAutoEatFoodSelection(state.character,baseInventory);
   const routed=routeRewards({...state,inventory:{...state.inventory,stacks:baseInventory}} as GameState,reward.items,settledAtMs);
-  const shouldStop=!!reward.stoppedReason||idleWindow.shouldStop;
+  const shouldStop=reviewTerminal||!!reward.stoppedReason||idleWindow.shouldStop;
   const combatStoppedAtMs=reward.stoppedReason?Math.min(settledAtMs,state.activity.lastClaimAtMs+Math.max(0,reward.qualifyingActivitySeconds??reward.elapsedSeconds)*1000):settledAtMs;
   const trained={...state.character,classSkills:characterClassSkills(state.character).map(skill=>{const xp=skill.xp+(reward.classSkillXp?.find(row=>row.skillId===skill.skillId)?.xp??0);return {...skill,xp,level:classCombatSkillLevelFromXp(xp)};}),classSkillRemainders:reward.nextCombatClassSkillRemainders??state.character.classSkillRemainders};
   const skills=state.skills.map(skill=>{
@@ -1728,12 +1736,24 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     if(currentHp!==finalState.character.currentHp)finalState={...finalState,character:{...finalState.character,currentHp}};
   }
   const plannedQueueAdvance=idleWindow.shouldStop&&!idleWindow.safety&&!reward.stoppedReason?.includes('injured')&&!reward.stoppedReason?.includes('Out of food');
-  const queuedState=plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview,soloTree):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.',boundaryReview,soloTree):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
+  const queuedState=reviewTerminal?finalState:plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview,soloTree):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.',boundaryReview,soloTree):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
   // A combat stop can occur well before the player returns. Apply the recovery
   // window from that exact stop time now, rather than requiring a second claim
   // or a new foreground action before offline healing becomes visible.
   const recovered=queuedState.activity?queuedState:settleOutOfCombatRecovery(queuedState,nowMs);
   return {state:recovered,reward:withCompanionUnlocks(petReward,state,recovered)}
+}
+
+/** Offline fixture review only: calculate the authoritative reward internally
+ * and exercise inventory, character, mastery, class skill and companion
+ * progression on an in-memory copy. No external receipt, reward, persistence,
+ * queue advancement or production activation is accepted. */
+export function settleGuardHuntReviewV2(state:GameState,nowMs:number){
+ if(state.activity?.queueManaged||state.activity?.queueGoal||state.activity?.huntGoal||state.character?.activeIdleRuleIdV40||state.character?.activityQueue?.length)throw Error('guard_review_queue_not_supported');
+ const copy=JSON.parse(JSON.stringify(state)) as GameState;
+ const result=previewGuardHuntSessionReviewV2(copy,nowMs);
+ const settledAtMs=Math.min(nowMs,copy.activity!.lastClaimAtMs+offlineCapSeconds(copy)*1000);
+ return applyCombatSettlementV2(copy,settledAtMs,settledAtMs,{shouldStop:false,safety:false,combatRecovery:false},result.supply,result.reward,undefined,undefined,undefined,true);
 }
 
 export function finishClassDrills(state:GameState,now:number):GameState{

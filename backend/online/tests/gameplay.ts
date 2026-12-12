@@ -18,7 +18,7 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2} from '../../../apps/mobile/src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../../../apps/mobile/src/core/regional-combat-fixtures';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
@@ -703,6 +703,20 @@ function verifiedGameplaySkillSelection(){
  assert.ok(sustainRows.some(row=>row.foodUsed>0),'sustain review must actually exercise food');
  assert.ok(sustainRows.filter(row=>row.foodStock===0).every(row=>row.foodUsed===0));
  console.log('PASS Ironwarden 12 one-hour injured sustain reviews and cross-encounter cooldown continuity',JSON.stringify(sustainRows));
+ // Apply the shared production reward pipeline to a detached fixture, never
+ // a live account. The result must stop the review activity; no second
+ // settlement of that completed window or legacy resume is possible.
+ const committedReview=settleGuardHuntReviewV2(reviewState,121000);
+ assert.equal(committedReview.state.activity,null);
+ assert.equal(committedReview.state.character!.xp-reviewState.character!.xp,committedReview.reward.xp);
+ assert.equal(committedReview.reward.kills,sessionWhole.reward.kills);
+ assert.equal(committedReview.reward.xp,sessionWhole.reward.xp);
+ assert.equal(committedReview.reward.gold,sessionWhole.reward.gold);
+ assert.equal(committedReview.state.character!.gold-reviewState.character!.gold,committedReview.reward.gold);
+ assert.equal((committedReview.state.account.monsterMasteryPoints?.MOSS_RAT??0)-(reviewState.account.monsterMasteryPoints?.MOSS_RAT??0),committedReview.reward.kills);
+ assert.throws(()=>settleGuardHuntReviewV2(committedReview.state,121000),/guard_review_session_scope/);
+ assert.equal(JSON.stringify(reviewState),originalReview,'detached settlement leaves the source untouched');
+ console.log('PASS Ironwarden shared reward application on detached fixture: inventory, XP, gold, mastery and terminal review scope');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

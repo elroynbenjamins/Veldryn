@@ -45640,6 +45640,223 @@ function regionalHuntPlan(options) {
   return { cycleSeconds: finishSeconds, searchSeconds, fightSeconds: round2(finishSeconds - searchSeconds), strikes: settled, enemyAttackCount: settled.filter((hit) => hit.actor === "enemy").length };
 }
 
+// ../apps/mobile/src/core/compact-guard-encounter-v2.ts
+var GUARD_ENCOUNTER_REVIEW_VERSION_V2 = "guard-encounter-review-v1";
+var clamp5 = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function assertInput(i) {
+  assertCompactRuntimeSupportV2(i.profile, "story");
+  if (!i.profile.guardTauntTimeline || i.profile.classId !== "IRONWARDEN" || i.profile.resource !== "guard") throw Error("guard_review_class");
+  if (i.profile.direct.some((s) => s.dots?.length) || i.profile.support?.some((s) => s.castTimeMs || s.effects.some((e) => e.kind !== "shield"))) throw Error("guard_review_unhandled_effect");
+  if (typeof i.seed !== "string" || !i.seed || i.seed.length > 256 || ![i.maxHp, i.maxEnemyHp, i.playerHit, i.enemyHit, i.playerIntervalMs, i.enemyIntervalMs, i.searchMs, i.hitChance, i.critChance, i.critMultiplier, i.abilityPower, i.healingBase, i.healingMultiplier, i.shieldMultiplier].every(Number.isFinite) || i.maxHp <= 0 || i.maxEnemyHp <= 0 || i.playerHit <= 0 || i.enemyHit < 0 || i.playerIntervalMs < 1e3 || i.enemyIntervalMs < 1e3 || i.searchMs < 0 || i.hitChance < 0.55 || i.hitChance > 0.99 || i.critChance < 0 || i.critChance > 0.65 || i.critMultiplier < 1 || i.critMultiplier > 3 || i.abilityPower < 0 || i.abilityPower > 0.5 || i.healingBase < 0 || i.healingMultiplier < 0 || i.shieldMultiplier < 0) throw Error("guard_review_input");
+  const q2 = i.settlement;
+  if (q2 && (![q2.fatigue, q2.healing, q2.foodThreshold].every(Number.isFinite) || q2.fatigue < 0 || q2.healing < 0 || q2.foodThreshold < 0.1 || q2.foodThreshold > 0.9 || !Array.isArray(q2.food) || q2.food.length > 20 || new Set(q2.food.map((x) => x.id)).size !== q2.food.length || q2.food.some((x) => typeof x.id !== "string" || !x.id || !Number.isSafeInteger(x.quantity) || x.quantity < 0 || !Number.isFinite(x.heal) || x.heal <= 0) || q2.guard && (!Number.isFinite(q2.guard.firstAtMs) || q2.guard.firstAtMs < 0 || !Number.isFinite(q2.guard.rate) || q2.guard.rate < 0 || q2.guard.rate > 0.025))) throw Error("guard_review_settlement");
+}
+function createGuardEncounterV2(input, hp = input.maxHp) {
+  assertInput(input);
+  if (!Number.isFinite(hp) || hp <= 0 || hp > input.maxHp) throw Error("guard_review_hp");
+  return { version: GUARD_ENCOUNTER_REVIEW_VERSION_V2, clockMs: 0, playerHp: hp, enemyHp: input.maxEnemyHp, nextPlayerAt: input.searchMs + input.playerIntervalMs, nextEnemyAt: input.searchMs + input.enemyIntervalMs, playerIndex: 0, enemyIndex: 0, resource: compactResourceStateV2(input.profile), timed: { shields: [], hots: [] }, modifiers: [], directReady: {}, supportReady: {} };
+}
+function advanceGuardEncounterV2(input, previous, throughMs) {
+  assertInput(input);
+  if (previous.version !== GUARD_ENCOUNTER_REVIEW_VERSION_V2 || !Number.isFinite(throughMs) || !Number.isFinite(previous.clockMs) || throughMs < previous.clockMs || throughMs > 24 * 36e5 || previous.resource.resource !== "guard" || !Number.isSafeInteger(previous.resource.stacks) || previous.resource.stacks < 0 || previous.resource.stacks > 3 || !Number.isSafeInteger(previous.playerIndex) || !Number.isSafeInteger(previous.enemyIndex) || previous.playerIndex < 0 || previous.enemyIndex < 0 || !Number.isFinite(previous.playerHp) || previous.playerHp < 0 || previous.playerHp > input.maxHp || !Number.isFinite(previous.enemyHp) || previous.enemyHp < 0 || previous.enemyHp > input.maxEnemyHp || !Number.isFinite(previous.nextPlayerAt) || !Number.isFinite(previous.nextEnemyAt) || previous.nextPlayerAt < previous.clockMs || previous.nextEnemyAt < previous.clockMs || previous.timed.resource !== void 0) throw Error("guard_review_receipt");
+  const s = JSON.parse(JSON.stringify(previous));
+  if (!s.supportReady || Object.entries(s.supportReady).some(([id2, at]) => !input.profile.support?.some((skill2) => skill2.id === id2) || !Number.isFinite(at) || at < 0 || at > s.clockMs + 65e3)) throw Error("guard_review_support_cooldown");
+  if (input.profile.passiveRanks) s.resource.passiveRanks = input.profile.passiveRanks;
+  else delete s.resource.passiveRanks;
+  if (input.profile.capstoneId) s.resource.capstoneId = input.profile.capstoneId;
+  else delete s.resource.capstoneId;
+  const events = [];
+  const settlement = input.settlement;
+  if (settlement) {
+    s.foodSpent ??= {};
+    for (const [id2, count] of Object.entries(s.foodSpent)) {
+      const food = settlement.food.find((x) => x.id === id2);
+      if (!food || !Number.isSafeInteger(count) || count < 0 || count > food.quantity) throw Error("guard_review_food_receipt");
+    }
+  }
+  const emit = (atMs, kind, id2, amount, change) => events.push({ atMs, kind, id: id2, ...amount !== void 0 ? { amount } : {}, ...change ?? {} });
+  const eat = (atMs) => {
+    if (!settlement || s.playerHp <= 0) return;
+    const spent = s.foodSpent;
+    while (s.playerHp / input.maxHp <= settlement.foodThreshold) {
+      const food = settlement.food.find((x) => (spent[x.id] ?? 0) < x.quantity);
+      if (!food) break;
+      const amount = Math.min(input.maxHp - s.playerHp, food.heal);
+      if (amount <= 0) break;
+      spent[food.id] = (spent[food.id] ?? 0) + 1;
+      s.playerHp += amount;
+      emit(atMs, "food", food.id, amount);
+    }
+  };
+  const gain = (atMs, trigger, id2) => {
+    const change = compactGainResourceV2(s.resource, trigger, atMs, id2);
+    if (change) emit(atMs, "gain", id2, void 0, change);
+  };
+  const harmEnemy = (atMs, id2, raw2, kind = "damage") => {
+    const amount = Math.max(0, Math.min(s.enemyHp, raw2));
+    if (amount > 0) {
+      s.enemyHp -= amount;
+      emit(atMs, kind, id2, amount);
+    }
+    return amount;
+  };
+  const restore = (atMs, id2, coeff) => {
+    const amount = compactDirectSelfHealV2(coeff, { hp: s.playerHp, maxHp: input.maxHp, healingBase: input.healingBase, healingMultiplier: input.healingMultiplier });
+    if (amount > 0) {
+      s.playerHp += amount;
+      emit(atMs, "heal", id2, amount);
+    }
+  };
+  const attack = (atMs, id2, skill2, scale, index, proc2 = false) => {
+    if (s.enemyHp <= 0 || skill2 && !skill2.damage.length) return false;
+    const seed = input.seed + (proc2 ? ":proc:" + id2 : ":player");
+    const landed = random01(seed + ":accuracy", index) < input.hitChance;
+    if (!landed) {
+      emit(atMs, "miss", id2, 0);
+      return false;
+    }
+    const crit = random01(seed + ":critical", index) < clamp5(input.critChance + compactCriticalBonusV2(s.modifiers, atMs, "outgoing"), 0, 0.65);
+    const spread = 0.9 + 0.2 * random01(seed + ":variance", index);
+    const damageScale = compactStrikeScaleV2(skill2, input.treeDamage, input.abilityPower, s.enemyHp / input.maxEnemyHp);
+    if (damageScale <= 0) return false;
+    return harmEnemy(atMs, id2, Math.max(1, Math.round(input.playerHit * spread * (crit ? input.critMultiplier : 1) * damageScale * scale * compactDamageModifierV2(s.modifiers, atMs, "outgoing")))) > 0;
+  };
+  const proc = (atMs, trigger, ctx = {}) => {
+    if (s.playerHp <= 0 || s.enemyHp <= 0) return;
+    const action = compactIronProcV2(s.resource, s.modifiers, atMs, trigger, ctx);
+    if (action) attack(atMs, action.id, { id: action.id, name: action.name, priority: 0, cooldownMs: 12e3, damage: [{ coeff: action.coeff, channel: "physical" }] }, 1, atMs, true);
+  };
+  const spend2 = (atMs, id2, config) => {
+    const result = compactSpendResourceV2(s.resource, config);
+    if (result.spent) {
+      emit(atMs, "spend", id2, result.spent, result.change);
+      proc(atMs, "spend", { spent: result.spent });
+    }
+    return result.scale;
+  };
+  let steps = 0;
+  while (!s.outcome && s.playerHp > (settlement ? 1 : 0) && s.enemyHp > 0) {
+    const atMs = Math.min(s.nextPlayerAt, s.nextEnemyAt);
+    if (atMs > throughMs) break;
+    if (++steps > 2e4) throw Error("guard_review_event_budget");
+    s.clockMs = atMs;
+    if (s.nextPlayerAt <= s.nextEnemyAt) {
+      const completing = s.pendingDirectId !== void 0;
+      const skill2 = completing ? input.profile.direct.find((a) => a.id === s.pendingDirectId) : compactReadySkillV2(input.profile, new Map(Object.entries(s.directReady)), atMs, false);
+      if (completing && !skill2) throw Error("guard_review_pending_cast");
+      if (skill2 && !completing) {
+        s.directReady[skill2.id] = atMs + Math.round(skill2.cooldownMs / compactHasteScaleV2(s.modifiers, atMs));
+        emit(atMs, "cast", skill2.id);
+        if (skill2.castTimeMs) {
+          s.pendingDirectId = skill2.id;
+          s.nextPlayerAt = atMs + skill2.castTimeMs;
+          continue;
+        }
+      }
+      delete s.pendingDirectId;
+      const id2 = skill2?.id ?? "BASIC", scale = spend2(atMs, id2, skill2?.resourceSpend), index = s.playerIndex++;
+      if (s.enemyHp > 0) {
+        const landed = attack(atMs, id2, skill2, scale, index);
+        if (landed) proc(atMs, "hit", { abilityName: skill2?.name });
+        if (skill2) {
+          compactApplyModifiersV2(s.modifiers, skill2, atMs, landed);
+          if (skill2.selfShieldCoeff && s.enemyHp > 0) {
+            const amount = compactGrantShieldV2(s.timed, skill2, input.maxHp * 0.04 * skill2.selfShieldCoeff * scale * input.shieldMultiplier, input.maxHp);
+            if (amount > 0) emit(atMs, "shield", skill2.id, amount);
+          }
+          if (skill2.selfHealCoeff) restore(atMs, skill2.id, skill2.selfHealCoeff * scale);
+          if (skill2.taunt && s.enemyHp > 0) {
+            gain(atMs, "taunt", id2);
+            proc(atMs, "taunt");
+          }
+        }
+      }
+      s.nextPlayerAt = atMs + Math.max(1e3, Math.round(input.playerIntervalMs / compactHasteScaleV2(s.modifiers, atMs)));
+    } else {
+      const incomingId = "ENEMY_SWING", index = s.enemyIndex++;
+      const variance = 0.95 + 0.1 * random01(input.seed + ":enemy:variance", index);
+      let incoming = input.enemyHit * variance * compactDamageModifierV2(s.modifiers, atMs, "incoming") * compactIronIncomingV2(s.resource, s.timed.shields.some((x) => x.remaining > 0));
+      const guard2 = settlement?.guard;
+      if (guard2 && !s.companionGuardUsed && atMs >= guard2.firstAtMs && incoming > 0 && guard2.rate > 0) {
+        const prevented = incoming * guard2.rate;
+        incoming -= prevented;
+        s.companionGuardUsed = true;
+        emit(atMs, "companion_guard", guard2.id, prevented);
+      }
+      const absorbed = compactAbsorbShieldsV2(s.timed, incoming, input.maxHp);
+      let damage = absorbed.damage, shieldAbsorbed = absorbed.blocked.length > 0;
+      const response = resolveCompactSupportV2(input.profile, s.supportReady, { atMs, hp: s.playerHp, maxHp: input.maxHp, incoming: damage, baseHealing: 0, healingBase: input.healingBase, healingMultiplier: input.healingMultiplier, shieldBase: input.maxHp * 0.04, shieldMultiplier: input.shieldMultiplier, resourceStacks: s.resource.stacks });
+      const blocks = [...absorbed.blocked];
+      if (response) {
+        emit(atMs, "cast", response.skill.id);
+        spend2(atMs, response.skill.id, response.skill.resourceSpend);
+        s.supportReady[response.skill.id] = response.readyAtMs;
+        damage = response.damage;
+        const stored = compactStoreSupportV2(s.timed, response, input.maxHp);
+        if (stored > 0) emit(atMs, "shield", response.skill.id, stored);
+        if (response.blocked > 0) {
+          shieldAbsorbed = true;
+          blocks.push({ id: response.skill.id, name: response.skill.name, amount: response.blocked });
+        }
+      }
+      const actualLoss = Math.min(s.playerHp, Math.max(0, damage));
+      s.playerHp -= actualLoss;
+      emit(atMs, "incoming", incomingId, actualLoss);
+      if (shieldAbsorbed && s.playerHp > 0) gain(atMs, "shield_absorb", incomingId);
+      if (actualLoss > 0) proc(atMs, "damage_taken", { hpFraction: s.playerHp / input.maxHp });
+      for (const block of blocks) {
+        emit(atMs, "shield", block.id, block.amount);
+        harmEnemy(atMs, block.id, compactShieldReflectionV2(input.profile, block.id, block.amount), "reflect");
+      }
+      if (settlement) eat(atMs);
+      s.nextEnemyAt = atMs + input.enemyIntervalMs;
+    }
+  }
+  if (settlement && !s.outcome && (s.enemyHp <= 0 || s.playerHp <= 1)) {
+    if (s.playerHp > 1 && s.enemyHp <= 0) {
+      const loss = Math.min(s.playerHp, settlement.fatigue);
+      s.playerHp -= loss;
+      emit(s.clockMs, "fatigue", "FATIGUE", loss);
+      if (s.playerHp > 0) {
+        const healed = Math.min(input.maxHp - s.playerHp, settlement.healing);
+        if (healed > 0) {
+          s.playerHp += healed;
+          emit(s.clockMs, "heal", "BASE_RECOVERY", healed);
+        }
+        eat(s.clockMs);
+      }
+    }
+    s.outcome = s.playerHp > 1 && s.enemyHp <= 0 ? "completed" : "too_injured";
+    if (s.outcome === "completed") emit(s.clockMs, "complete", "ENCOUNTER", 1);
+  }
+  if (!s.outcome && s.playerHp > 0 && s.enemyHp > 0) s.clockMs = throughMs;
+  return { state: s, events };
+}
+function guardReviewClockV2(encounterStartedAtMs, candy) {
+  if (!Number.isFinite(encounterStartedAtMs) || candy && (![candy.startsAtMs, candy.endsAtMs, candy.speedFactor].every(Number.isFinite) || candy.endsAtMs < candy.startsAtMs || candy.speedFactor < 1 || candy.speedFactor > 2)) throw Error("guard_review_clock");
+  const start = candy ? Math.max(0, candy.startsAtMs - encounterStartedAtMs) : 0;
+  const end = candy ? Math.max(start, candy.endsAtMs - encounterStartedAtMs) : 0;
+  const factor = candy?.speedFactor ?? 1, bonus = (end - start) * (factor - 1);
+  const workAt = (wallMs) => {
+    const elapsed = Math.max(0, wallMs - encounterStartedAtMs);
+    return elapsed + Math.max(0, Math.min(end, elapsed) - start) * (factor - 1);
+  };
+  const wallAt = (workMs) => encounterStartedAtMs + (workMs <= start ? workMs : workMs <= end + bonus ? start + (workMs - start) / factor : workMs - bonus);
+  return { workAt, wallAt, candyAt: (wallMs) => !!candy && wallMs >= candy.startsAtMs && wallMs < candy.endsAtMs };
+}
+function guardReviewAnchoredClockV2(encounterStartedAtMs, candy, anchor) {
+  if (anchor && (!Number.isFinite(anchor.wallMs) || !Number.isFinite(anchor.workMs) || anchor.wallMs < encounterStartedAtMs || anchor.workMs < 0)) throw Error("guard_review_clock_anchor");
+  const clock = guardReviewClockV2(anchor?.wallMs ?? encounterStartedAtMs, candy), offset = anchor?.workMs ?? 0;
+  return { workAt: (at) => offset + clock.workAt(at), wallAt: (work) => clock.wallAt(work - offset), candyAt: clock.candyAt };
+}
+function advanceGuardWallClockV2(input, state, encounterStartedAtMs, throughWallMs, candy, anchor) {
+  if (!input.settlement || !Number.isFinite(throughWallMs) || throughWallMs < encounterStartedAtMs) throw Error("guard_review_wall_interval");
+  const clock = guardReviewAnchoredClockV2(encounterStartedAtMs, candy, anchor);
+  const result = advanceGuardEncounterV2(input, state, clock.workAt(throughWallMs));
+  const wallMs = result.state.outcome ? clock.wallAt(result.state.clockMs) : throughWallMs;
+  return { ...result, wallMs, events: result.events.map((e) => ({ ...e, atMs: clock.wallAt(e.atMs) })) };
+}
+
 // ../apps/mobile/src/core/combat-progression-pacing.ts
 function characterCombatXpScale(enemyLevel, boss2 = false) {
   if (boss2) return 1;
@@ -48003,7 +48220,7 @@ var COMBAT_LIMITS = {
 };
 
 // src/server/combat/calculations.ts
-var clamp5 = (v, min, max) => Math.max(min, Math.min(max, v));
+var clamp6 = (v, min, max) => Math.max(min, Math.min(max, v));
 function roleAdjustedAttackPower(input) {
   const attack = Math.max(0, input.attackPower);
   if (input.team !== "players" || input.role === "damage" || input.role === "enemy") return attack;
@@ -48012,13 +48229,13 @@ function roleAdjustedAttackPower(input) {
 }
 function defenseMitigation(defense, mitigationConstant) {
   const raw2 = defense / Math.max(1, defense + mitigationConstant);
-  return clamp5(raw2, COMBAT_LIMITS.mitigationMin, COMBAT_LIMITS.mitigationMax);
+  return clamp6(raw2, COMBAT_LIMITS.mitigationMin, COMBAT_LIMITS.mitigationMax);
 }
 function hitChance(accuracy, evasion, accuracyScale) {
-  return clamp5(0.75 + (accuracy - evasion) / accuracyScale, COMBAT_LIMITS.hitChanceMin, COMBAT_LIMITS.hitChanceMax);
+  return clamp6(0.75 + (accuracy - evasion) / accuracyScale, COMBAT_LIMITS.hitChanceMin, COMBAT_LIMITS.hitChanceMax);
 }
 function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, variance, crit = false, critMultiplier = COMBAT_LIMITS.defaultCritMultiplier) {
-  const varianceClamped = clamp5(variance, COMBAT_LIMITS.damageVarianceMin, COMBAT_LIMITS.damageVarianceMax);
+  const varianceClamped = clamp6(variance, COMBAT_LIMITS.damageVarianceMin, COMBAT_LIMITS.damageVarianceMax);
   const normal = Math.max(1, attackPowerValue * abilityCoeff * varianceClamped * (1 - mitigation2));
   return crit ? normal * critMultiplier : normal;
 }
@@ -49357,7 +49574,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const v2Evasion = target2.definition.tags?.includes("combat-v2") ? modifier(target2, "evasion", now) : 0;
     const sourceGear = v2Encounter ? source.definition.combatV2?.equipmentEffects : void 0;
     const targetGear = v2Encounter ? target2.definition.combatV2?.equipmentEffects : void 0;
-    const hc = clamp5(hitChance(
+    const hc = clamp6(hitChance(
       source.definition.stats.accuracy * (1 + sync(source, "accuracy_pct")),
       target2.definition.stats.evasion * (1 + sync(target2, "evasion_rating_pct")) + v2Evasion,
       accuracyScale
@@ -49382,7 +49599,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       return;
     }
     const v2Defense = v2Encounter && (target2.definition.tags?.includes("combat-v2") || Boolean(dungeonRewards) && target2.definition.team === "enemies") ? Math.max(0.7, Math.min(1.3, 1 + modifier(target2, "defense_pct", now))) : 1;
-    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp5((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
+    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp6((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
     const eq2TimedDefense = eq2PrivateHit && effect2.damageType !== void 0 && effect2.damageType !== "true" ? eq2PrivateHit.timedStat(target2.definition.id, now, "defense") : void 0;
     const privateDefense = privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true" ? privateDamageGem.defenseFraction(now, target2) : 0;
     const effectiveDefense = effect2.damageType === "true" ? 0 : gemEffectiveDefenseV1(target2, now) * v2Defense * (1 - authoredPenetration) * (1 + (effect2.damageType === "physical" ? sync(target2, "armor_pct") : 0)) * (1 + privateDefense);
@@ -49397,14 +49614,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         amount: eq2TimedDefense.pct,
         detail: "private_qa_timed_defense_used"
       });
-    const crit = (actionRoll ? actionRoll("crit") : rng.next(`${now}:${source.definition.id}:${abilityId}:crit`)) < clamp5(source.definition.stats.critChance + sync(source, "crit_chance_pp") + modifier(source, "crit", now) + modifier(target2, "crit_taken", now), 0, 0.75);
+    const crit = (actionRoll ? actionRoll("crit") : rng.next(`${now}:${source.definition.id}:${abilityId}:crit`)) < clamp6(source.definition.stats.critChance + sync(source, "crit_chance_pp") + modifier(source, "crit", now) + modifier(target2, "crit_taken", now), 0, 0.75);
     const qmodeStrike = input.enemyDamageProfile === "qmode-v1" && source.definition.team === "enemies" && target2.definition.team === "players" && eventType === "damage";
     const varianceRoll = actionRoll ? actionRoll("var") : rng.next(`${now}:${abilityId}:var`);
     const variance = qmodeStrike ? 0.925 + varianceRoll * 0.2 : 0.95 + varianceRoll * 0.1;
     const heavyHit = qmodeStrike && !crit && rng.next(`${now}:${source.definition.id}:${target2.definition.id}:${abilityId}:heavy`) * 2 < 0.04;
     const roleAttack = roleAdjustedAttackPower({ team: source.definition.team, role: source.definition.role, attackPower: source.definition.stats.attackPower, defense: source.definition.stats.defense, maxHp: source.definition.stats.maxHp, healingPower: source.definition.stats.healingPower });
     const isMarked = v2Encounter && Boolean(source.definition.combatV2) && target2.modifiers.some((m) => m.kind === "debuff" && m.sourceId === source.definition.id && m.tag === "damage_taken" && m.expiresAt > now);
-    const critBoost = v2Encounter && Boolean(source.definition.combatV2) ? clamp5(effect2.critMultiplierBonus ?? 0, 0, 0.5) + (crit && isMarked ? clamp5(effect2.criticalDamageBonusVsMarked ?? 0, 0, 0.2) : 0) : 0;
+    const critBoost = v2Encounter && Boolean(source.definition.combatV2) ? clamp6(effect2.critMultiplierBonus ?? 0, 0, 0.5) + (crit && isMarked ? clamp6(effect2.criticalDamageBonusVsMarked ?? 0, 0, 0.2) : 0) : 0;
     let raw2 = damageAfterMitigation(roleAttack, effect2.coeff ?? 0, mit, variance, crit, source.definition.stats.critMultiplier * (1 + sync(source, "crit_damage_pct")) + critBoost) + (effect2.flat ?? 0);
     if (heavyHit) raw2 *= 1.1;
     raw2 *= 1 + (effect2.damageType === "physical" ? sync(source, "physical_damage_pct") : 0);
@@ -49421,15 +49638,15 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     raw2 *= Math.max(0.1, 1 + modifier(source, "damage_done", now));
     raw2 *= Math.max(0.1, 1 + modifier(target2, "damage_taken", now));
     raw2 *= gemIncomingDamageMultiplierV1(target2, now);
-    if (hpPct(target2) < clamp5(effect2.executeBelowHpPct ?? 0, 0, 1)) raw2 *= 1 + clamp5(effect2.executeBonus ?? 0, 0, 1);
-    if (effect2.bonusVsDebuffed && target2.modifiers.some((m) => m.kind === "debuff" && m.expiresAt > now)) raw2 *= 1 + clamp5(effect2.bonusVsDebuffed, 0, 0.2);
-    if (isMarked && crit) raw2 *= 1 + clamp5(effect2.criticalHitBonusVsMarked ?? 0, 0, 0.15);
-    if (v2Encounter && source.definition.combatV2 && hpPct(target2) < clamp5(effect2.additionalExecuteBelowHpPct ?? 0, 0, 0.5))
-      raw2 *= 1 + clamp5(effect2.additionalExecuteBonus ?? 0, 0, target2.definition.boss ? 0.08 : 0.15);
+    if (hpPct(target2) < clamp6(effect2.executeBelowHpPct ?? 0, 0, 1)) raw2 *= 1 + clamp6(effect2.executeBonus ?? 0, 0, 1);
+    if (effect2.bonusVsDebuffed && target2.modifiers.some((m) => m.kind === "debuff" && m.expiresAt > now)) raw2 *= 1 + clamp6(effect2.bonusVsDebuffed, 0, 0.2);
+    if (isMarked && crit) raw2 *= 1 + clamp6(effect2.criticalHitBonusVsMarked ?? 0, 0, 0.15);
+    if (v2Encounter && source.definition.combatV2 && hpPct(target2) < clamp6(effect2.additionalExecuteBelowHpPct ?? 0, 0, 0.5))
+      raw2 *= 1 + clamp6(effect2.additionalExecuteBonus ?? 0, 0, target2.definition.boss ? 0.08 : 0.15);
     if (v2Encounter && eventType === "damage" && !abilityId.startsWith("V2_CAPSTONE") && source.definition.combatV2?.capstoneId?.endsWith(":final_verdict") && hpPct(target2) < 0.3)
       raw2 *= target2.definition.boss ? 1.08 : 1.18;
     if (v2Encounter && eventType === "damage" && source.definition.combatV2 && source.definition.team === "players" && abilityId !== "BASIC" && !abilityId.startsWith("V2_") && source.definition.abilities.some((a) => a.id === abilityId))
-      raw2 *= 1 + clamp5(sourceGear?.abilityDamagePct ?? 0, 0, 1);
+      raw2 *= 1 + clamp6(sourceGear?.abilityDamagePct ?? 0, 0, 1);
     if (privateDamageGem) {
       const bonuses = privateDamageGem.onSuccessfulHit(now, source, target2, effect2, abilityId, eventType, crit);
       raw2 *= 1 + bonuses.reduce((n, x) => n + x.fraction, 0);
@@ -49471,7 +49688,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       if (i >= 0) {
         const [dot] = target2.periodic.splice(i, 1);
         const ticks = Math.max(0, Math.floor((dot.expiresAt - dot.nextTickAt) / Math.max(1, dot.tickMs)) + 1);
-        const fraction = clamp5(effect2.consumeOwnedDotFraction ?? 0, 0, 0.5);
+        const fraction = clamp6(effect2.consumeOwnedDotFraction ?? 0, 0, 0.5);
         const rupture = Math.min(
           source.definition.stats.attackPower * (target2.definition.boss ? 0.35 : 0.65),
           source.definition.stats.attackPower * Math.max(0, dot.coeff) * ticks * fraction
@@ -49490,13 +49707,13 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (v2Encounter && targetGear && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
-      raw2 *= 1 - clamp5(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+      raw2 *= 1 - clamp6(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
     }
     if (choiceAuthority !== void 0) raw2 *= choiceDamageMultiplierV2(choiceProfiles, source.definition.id, target2.definition.id, effect2.damageType, abilityId);
     raw2 *= 1 - sync(target2, "damage_reduction_pct");
     if (privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true") {
       for (const row of privateDamageGem.incomingReductions(now, target2)) {
-        raw2 *= 1 - clamp5(row.fraction, 0, 1);
+        raw2 *= 1 - clamp6(row.fraction, 0, 1);
         events.push({
           atMs: now,
           type: "gem_state",
@@ -49718,7 +49935,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (eventType === "damage" && source.combatV2 && !abilityId.startsWith("V2_") && (effect2.lifestealPct ?? 0) > 0 && dealt > 0 && source.alive) {
       const healed = Math.min(
         source.definition.stats.maxHp - source.hp,
-        dealt * clamp5((effect2.lifestealPct ?? 0) * (1 + sync(source, "lifesteal_strength_pct")), 0, 0.2) * (1 + sync(source, "healing_received_pct"))
+        dealt * clamp6((effect2.lifestealPct ?? 0) * (1 + sync(source, "lifesteal_strength_pct")), 0, 0.2) * (1 + sync(source, "healing_received_pct"))
       );
       if (healed > 0) {
         source.hp += healed;
@@ -49960,14 +50177,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   };
   const thresholdSupportMultiplier = (source, target2, abilityId, threshold, bonus) => {
     if (!source.alive || !target2.alive || !source.combatV2 || source.definition.team !== "players" || target2.definition.team !== "players" || !abilityId.includes(":v2:") || !source.definition.abilities.some((a) => a.id === abilityId) || threshold === void 0 || bonus === void 0 || !Number.isFinite(threshold) || !Number.isFinite(bonus) || threshold <= 0 || threshold > 0.75 || hpPct(target2) >= threshold) return 1;
-    return 1 + clamp5(bonus, 0, 0.4);
+    return 1 + clamp6(bonus, 0, 0.4);
   };
   const applyHeal = (now, source, target2, effect2, abilityId, eventType = "heal") => {
     if (!target2.alive) return;
     const direct = eventType === "heal", sourceMult = direct ? gemHealingMultiplierV1(source, now) : 1, receivedMult = Math.max(0, 1 + modifier(target2, "healing_received", now));
     const v2HealBonus = direct ? thresholdSupportMultiplier(source, target2, abilityId, effect2.healBelowHpPct, effect2.healBonus) : 1;
     const authoredClassHeal = v2Encounter && source.definition.team === "players" && Boolean(source.definition.combatV2) && source.definition.abilities.some((a) => a.id === abilityId);
-    const forgeHealMultiplier = authoredClassHeal ? 1 + clamp5(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
+    const forgeHealMultiplier = authoredClassHeal ? 1 + clamp6(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
     const hpBeforeHeal = target2.hp;
     const amount = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
     (eventType === "hot_tick" && (abilityId === "GEM_RENEWAL" || abilityId === "V2_EQUIPMENT_TRAIT:restorative_bloom") ? 1 : (1 + sync(source, "healing_done_pct")) * (1 + sync(target2, "healing_received_pct"))));
@@ -50129,7 +50346,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const forgeStatusDuration = (source, target2, abilityId, baseDurationMs) => {
     if (!v2Encounter || source.definition.team !== "enemies" || source.definition.boss || target2.definition.team !== "players" || !target2.definition.combatV2 || !source.definition.abilities.some((a) => a.id === abilityId))
       return baseDurationMs;
-    const tenacity = clamp5(target2.definition.combatV2.equipmentEffects?.tenacityPp ?? 0, 0, 1);
+    const tenacity = clamp6(target2.definition.combatV2.equipmentEffects?.tenacityPp ?? 0, 0, 1);
     return Math.max(1, Math.round(baseDurationMs * (1 - tenacity)));
   };
   const applyEffect = (now, source, target2, effect2, abilityId) => {
@@ -50137,7 +50354,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "heal") return applyHeal(now, source, target2, effect2, abilityId);
     if (effect2.kind === "shield") {
       if (v2Encounter && !target2.alive) return;
-      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp5(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
+      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp6(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
       const privateAegis = privateDamageGem?.aegisBarrier(now, source, target2, abilityId, requested, effect2);
       const amt = privateAegis?.amount ?? (enemyV2Effects && target2.definition.team === "enemies" ? enemyV2AllowedShieldAmount(target2.definition.stats.maxHp, target2.shield, requested) : requested);
       target2.shield += amt;
@@ -50163,7 +50380,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           expiresAtMs: row.expiresAt,
           detail: "private_qa_defense_earned:" + row.familyId
         });
-      if (effect2.shieldReflectPct && amt > 0) (target2.reflectiveShields ??= []).push({ remaining: amt, rate: clamp5(effect2.shieldReflectPct, 0, 0.5), sourceId: source.definition.id });
+      if (effect2.shieldReflectPct && amt > 0) (target2.reflectiveShields ??= []).push({ remaining: amt, rate: clamp6(effect2.shieldReflectPct, 0, 0.5), sourceId: source.definition.id });
       gemOnShieldAppliedV1(now, source, target2);
       gemConsumeSupportChargeV1(now, source);
       emitGemState(now);
@@ -50180,7 +50397,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
     if (effect2.kind === "dot" || effect2.kind === "hot") {
       const isHex = effect2.kind === "dot" && (effect2.damageType === "shadow" || effect2.damageType === "arcane" || effect2.damageType === "nature");
-      const hexBonus = isHex && v2Encounter ? clamp5(source.definition.combatV2?.equipmentEffects?.hexPotencyPct ?? 0, 0, 1) : 0;
+      const hexBonus = isHex && v2Encounter ? clamp6(source.definition.combatV2?.equipmentEffects?.hexPotencyPct ?? 0, 0, 1) : 0;
       const expiresAt = now + (effect2.kind === "dot" ? forgeStatusDuration(source, target2, abilityId, effect2.durationMs ?? 3e3) : effect2.durationMs ?? 3e3);
       const harmfulResist = effect2.kind === "dot" && source.definition.team === "enemies" && target2.definition.team === "players" ? sync(target2, "harmful_effect_resist_pct") : 0;
       const periodic = {
@@ -51119,7 +51336,7 @@ function companionTrialSeasonDefinition(seasonKey) {
 
 // src/server/companions/combat-adapter.ts
 var COMMON_MAX_INVESTMENT_MULTIPLIER = 1.5;
-var clamp6 = (value, min, max) => Math.max(min, Math.min(max, value));
+var clamp7 = (value, min, max) => Math.max(min, Math.min(max, value));
 var ROLE_ANCHORS = {
   damage: { hp: 180, power: 22, defense: 12, attackSpeed: 2 },
   tank: { hp: 260, power: 14, defense: 24, attackSpeed: 2.6 },
@@ -51128,19 +51345,19 @@ var ROLE_ANCHORS = {
 function companionBalancedBaseStats(def) {
   const a = ROLE_ANCHORS[def.role], b = def.baseStats;
   return {
-    hp: a.hp * clamp6(b.hp / a.hp, 0.95, 1.05),
-    power: a.power * clamp6(b.power / a.power, 0.95, 1.05),
-    defense: a.defense * clamp6(b.defense / a.defense, 0.95, 1.05),
-    attackSpeed: a.attackSpeed * clamp6(b.attackSpeed / a.attackSpeed, 0.9, 1.1)
+    hp: a.hp * clamp7(b.hp / a.hp, 0.95, 1.05),
+    power: a.power * clamp7(b.power / a.power, 0.95, 1.05),
+    defense: a.defense * clamp7(b.defense / a.defense, 0.95, 1.05),
+    attackSpeed: a.attackSpeed * clamp7(b.attackSpeed / a.attackSpeed, 0.9, 1.1)
   };
 }
 function companionVerifiedHousingStatMultiplier(progress) {
-  return clamp6(Number.isFinite(progress.housingStatMultiplier) ? progress.housingStatMultiplier : 1, 1, 1.03);
+  return clamp7(Number.isFinite(progress.housingStatMultiplier) ? progress.housingStatMultiplier : 1, 1, 1.03);
 }
 function companionInvestmentMultiplier(def, progress) {
   const max = COMPANION_RARITY_MAX_LEVEL[def.rarity];
   const endpoint = COMMON_MAX_INVESTMENT_MULTIPLIER * COMPANION_RARITY_TARGET[def.rarity];
-  const fraction = max <= 1 ? 1 : clamp6((progress.level - 1) / (max - 1), 0, 1);
+  const fraction = max <= 1 ? 1 : clamp7((progress.level - 1) / (max - 1), 0, 1);
   return 1 + (endpoint - 1) * fraction;
 }
 function identityModifiers(def, progress) {
@@ -51211,20 +51428,20 @@ function engineEffects(def, progress, context) {
       return [{ kind: "buff", value: -Math.max(0.01, levelCoeff * identity.mitigationMultiplier), durationMs: 5e3, tag: "damage_taken" }];
     case "utility":
     default:
-      if (def.id === "UNIT_012") return [{ kind: "buff", value: clamp6(0.05 * identity.utilityMultiplier * (1 + tDamage), 0.03, 0.07), durationMs: 6e3, tag: "damage_done" }];
-      if (def.role === "support" && context.mode !== "character_assist") return [{ kind: "heal", coeff: clamp6(levelCoeff * 0.18, 0.035, 0.08) * (1 + tHeal) * identity.activeHealMultiplier * identity.utilityMultiplier, tag: "companion_utility" }];
-      return def.role === "support" ? [{ kind: "buff", value: clamp6(levelCoeff * identity.utilityMultiplier, 0.03, 0.07), durationMs: 5e3, tag: "damage_done" }] : [{ kind: "damage", coeff: Math.max(0.05, levelCoeff * identity.activeDamageMultiplier), tag: "companion_active" }];
+      if (def.id === "UNIT_012") return [{ kind: "buff", value: clamp7(0.05 * identity.utilityMultiplier * (1 + tDamage), 0.03, 0.07), durationMs: 6e3, tag: "damage_done" }];
+      if (def.role === "support" && context.mode !== "character_assist") return [{ kind: "heal", coeff: clamp7(levelCoeff * 0.18, 0.035, 0.08) * (1 + tHeal) * identity.activeHealMultiplier * identity.utilityMultiplier, tag: "companion_utility" }];
+      return def.role === "support" ? [{ kind: "buff", value: clamp7(levelCoeff * identity.utilityMultiplier, 0.03, 0.07), durationMs: 5e3, tag: "damage_done" }] : [{ kind: "damage", coeff: Math.max(0.05, levelCoeff * identity.activeDamageMultiplier), tag: "companion_active" }];
   }
 }
 function buildCompanionCombatant(def, progress, context) {
   if (progress.companionId !== def.id) throw new Error("companion_progress_definition_mismatch");
-  const base = companionBalancedBaseStats(def), identity = identityModifiers(def, progress), scale = companionInvestmentMultiplier(def, progress), synergy = clamp6(context.teamSynergyMultiplier ?? 1, 1, 1.06), hasteBonus = clamp6(context.teamHasteBonus ?? 0, 0, 0.06), cooldownChange = effectValue(progress, "cooldown"), target2 = resolvedTarget(def, context);
+  const base = companionBalancedBaseStats(def), identity = identityModifiers(def, progress), scale = companionInvestmentMultiplier(def, progress), synergy = clamp7(context.teamSynergyMultiplier ?? 1, 1, 1.06), hasteBonus = clamp7(context.teamHasteBonus ?? 0, 0, 0.06), cooldownChange = effectValue(progress, "cooldown"), target2 = resolvedTarget(def, context);
   const bond = progress.bondTraitUnlocked ? 1.03 : 1, ascension = 1 + progress.ascensionTier * 6e-3, mastery = Math.min(1.05, Math.max(1, Number.isFinite(progress.masteryStatMultiplier) ? progress.masteryStatMultiplier : 1)), derived = scale * synergy * bond * ascension * mastery * companionVerifiedHousingStatMultiplier(progress);
   const maxHp = Math.round(base.hp * derived), attackPower = Number((base.power * derived).toFixed(2));
   const standalone = context.mode !== "character_assist";
   const healingPower = standalone ? def.role === "support" ? maxHp * 2.5 : def.role === "tank" ? maxHp * 2 : attackPower * 0.35 : base.power * (def.role === "support" ? 0.9 : 0.35) * derived;
   const ability2 = { id: def.active.id, name: def.active.name, cooldownMs: Math.max(3e3, Math.round(def.active.cooldownMs * identity.activeCooldownMultiplier * (1 + cooldownChange))), castTimeMs: 0, target: def.active.effectKind === "interrupt" ? "interruptible_casting_enemy" : def.id === "UNIT_008" ? "lowest_hp_ally_with_dot" : target2.target, exactTargetId: target2.exactTargetId, effects: engineEffects(def, progress, context), priority: def.role === "support" ? 85 : def.role === "tank" ? 80 : 70, aiCondition: def.active.effectKind === "interrupt" ? "target_casting" : def.id === "UNIT_008" ? "ally_below_50_or_dot" : def.active.effectKind === "heal" ? "ally_below_80" : "always", tags: ["combat_companion", def.role, context.mode, ...techniqueEffects(progress).map((x) => `technique:${x.kind}:${x.value}`)] };
-  return { id: def.id, name: def.name, team: "players", role: def.role, level: progress.level, stats: { maxHp, attackPower, healingPower: Number(healingPower.toFixed(2)), defense: Number((base.defense * derived * identity.defenseMultiplier * (1 + clamp6(effectValue(progress, "defense"), -0.15, 0.15))).toFixed(2)), accuracy: Math.min(0.98, 0.84 + progress.level * 2e-3), evasion: Math.min(0.22, 0.04 + (def.role === "damage" ? 0.03 : 0)), critChance: def.role === "damage" ? 0.1 : 0.05, critMultiplier: 1.5, haste: Math.min(0.45, 0.04 + hasteBonus + identity.hasteBonus + Math.max(0, 2.5 - base.attackSpeed) * 0.03 + clamp6(effectValue(progress, "haste"), -0.15, 0.15)) }, basicAttackMs: Math.max(850, Math.round(base.attackSpeed * 1e3)), basicAttackCoeff: (def.role === "damage" ? 0.72 : def.role === "tank" ? 0.46 : 0.4) * identity.basicDamageMultiplier, abilities: [ability2], tags: ["combat_companion", def.rarity, def.originId, context.mode] };
+  return { id: def.id, name: def.name, team: "players", role: def.role, level: progress.level, stats: { maxHp, attackPower, healingPower: Number(healingPower.toFixed(2)), defense: Number((base.defense * derived * identity.defenseMultiplier * (1 + clamp7(effectValue(progress, "defense"), -0.15, 0.15))).toFixed(2)), accuracy: Math.min(0.98, 0.84 + progress.level * 2e-3), evasion: Math.min(0.22, 0.04 + (def.role === "damage" ? 0.03 : 0)), critChance: def.role === "damage" ? 0.1 : 0.05, critMultiplier: 1.5, haste: Math.min(0.45, 0.04 + hasteBonus + identity.hasteBonus + Math.max(0, 2.5 - base.attackSpeed) * 0.03 + clamp7(effectValue(progress, "haste"), -0.15, 0.15)) }, basicAttackMs: Math.max(850, Math.round(base.attackSpeed * 1e3)), basicAttackCoeff: (def.role === "damage" ? 0.72 : def.role === "tank" ? 0.46 : 0.4) * identity.basicDamageMultiplier, abilities: [ability2], tags: ["combat_companion", def.rarity, def.originId, context.mode] };
 }
 function buildOwnedCompanionCombatant(progress, context) {
   const def = companionServerDefinition(progress.companionId);
@@ -59281,11 +59498,11 @@ function newJournalState(accountId) {
   if (!accountId) throw new Error("account_required");
   return { schemaVersion: 42, accountId, revision: 0, unlockedAchievements: {}, unlockedTitles: {}, selectedTitleByCharacter: {}, records: {} };
 }
-var clamp7 = (value) => Math.max(0, Math.min(1, value));
+var clamp8 = (value) => Math.max(0, Math.min(1, value));
 function journalAchievementProgress(state, snapshot2) {
   return JOURNAL_ACHIEVEMENTS_V42.map((definition) => {
     const current = Math.max(0, snapshot2.metrics[definition.metricKey] ?? 0);
-    return { definition, current, target: definition.target, progress: clamp7(definition.target ? current / definition.target : 1), complete: current >= definition.target, unlockedAtMs: state.unlockedAchievements[definition.id] };
+    return { definition, current, target: definition.target, progress: clamp8(definition.target ? current / definition.target : 1), complete: current >= definition.target, unlockedAtMs: state.unlockedAchievements[definition.id] };
   });
 }
 function applyJournalSnapshot(state, snapshot2, nowMs) {
@@ -59958,8 +60175,8 @@ var BY_PROFILE = {
   REVENANT: { accuracy: 0.9, evasion: 0.05, critChance: 0.07, critMultiplier: 1.6, haste: 0.03 },
   FALLEN_KNIGHT: { accuracy: 0.93, evasion: 0.05, critChance: 0.1, critMultiplier: 1.75, haste: 0.05 }
 };
-var clamp8 = (value, min, max) => Math.max(min, Math.min(max, value));
-var expectedCrit = (chance, multiplier) => 1 + clamp8(chance, 0, 0.75) * Math.max(0, multiplier - 1);
+var clamp9 = (value, min, max) => Math.max(min, Math.min(max, value));
+var expectedCrit = (chance, multiplier) => 1 + clamp9(chance, 0, 0.75) * Math.max(0, multiplier - 1);
 var HUNT_CHANNEL_OVERRIDES = {
   CINDER_TITAN: "fire",
   FROSTNEEDLE_BROOD: "ice",
@@ -59988,31 +60205,31 @@ function regionalEnemySecondaryStats(monster) {
 }
 function regionalSecondaryExchange(player, monster, basePlayerCritChance = 0.05) {
   const enemy2 = regionalEnemySecondaryStats(monster);
-  const playerHitChance = clamp8(player.accuracy - enemy2.evasion, 0.55, 0.99);
-  const enemyHitChance = clamp8(enemy2.accuracy - player.evasion, 0.55, 0.99);
+  const playerHitChance = clamp9(player.accuracy - enemy2.evasion, 0.55, 0.99);
+  const enemyHitChance = clamp9(enemy2.accuracy - player.evasion, 0.55, 0.99);
   const baselinePlayerHit = 0.84 - NEUTRAL2.evasion;
   const baselineEnemyHit = NEUTRAL2.accuracy - 0.04;
   const playerCritExpected = expectedCrit(player.critChance, player.critMultiplier);
   const enemyCritExpected = expectedCrit(enemy2.critChance, enemy2.critMultiplier);
   const baselinePlayerCritExpected = expectedCrit(basePlayerCritChance, 1.5);
   const baselineEnemyCritExpected = expectedCrit(NEUTRAL2.critChance, NEUTRAL2.critMultiplier);
-  const playerHasteMultiplier = clamp8((1 + player.haste) / 1.05, 0.75, 1.5);
+  const playerHasteMultiplier = clamp9((1 + player.haste) / 1.05, 0.75, 1.5);
   return {
     enemy: enemy2,
     playerHitChance,
     enemyHitChance,
     playerCritExpected,
     enemyCritExpected,
-    playerOutputMultiplier: clamp8(playerHitChance / baselinePlayerHit * (playerCritExpected / baselinePlayerCritExpected) * playerHasteMultiplier, 0.7, 1.45),
-    incomingPressureMultiplier: clamp8(enemyHitChance / baselineEnemyHit * (enemyCritExpected / baselineEnemyCritExpected) * (1 + enemy2.haste), 0.7, 1.45)
+    playerOutputMultiplier: clamp9(playerHitChance / baselinePlayerHit * (playerCritExpected / baselinePlayerCritExpected) * playerHasteMultiplier, 0.7, 1.45),
+    incomingPressureMultiplier: clamp9(enemyHitChance / baselineEnemyHit * (enemyCritExpected / baselineEnemyCritExpected) * (1 + enemy2.haste), 0.7, 1.45)
   };
 }
 
 // ../apps/mobile/src/core/story-boss.ts
-var clamp9 = (value, min, max) => Math.max(min, Math.min(max, value));
+var clamp10 = (value, min, max) => Math.max(min, Math.min(max, value));
 var FALLEN_KNIGHT_MAX_DURATION_MS = 1e5;
 function mitigation(defense) {
-  return clamp9(defense / Math.max(1, defense + 110), 0, 0.72);
+  return clamp10(defense / Math.max(1, defense + 110), 0, 0.72);
 }
 var FALLEN_KNIGHT_SKILL_KITS = {
   IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.58, resilience: 1.024 },
@@ -60138,7 +60355,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
 function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   const monster = boss2, bossSecondary = boss2.secondary, maxDurationMs = boss2.maxDurationMs;
   const bossMaxHp = monster.hp, playerMaxHp = Math.max(1, Math.round(player.maxHp));
-  let bossHp = bossMaxHp, playerHp = clamp9(Math.round(player.currentHp || playerMaxHp), 1, playerMaxHp);
+  let bossHp = bossMaxHp, playerHp = clamp10(Math.round(player.currentHp || playerMaxHp), 1, playerMaxHp);
   let phase = 1, phaseWardUntilMs = 0, rngIndex = 0, bossAttackCount = 0;
   const phase2GateHp = Math.ceil(bossMaxHp * boss2.phase2At), phase3GateHp = Math.ceil(bossMaxHp * boss2.phase3At);
   const classId = Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES, player.classId) ? player.classId : void 0;
@@ -60153,20 +60370,20 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   const classAbility = !compactSkills && classId ? HUNT_CLASS_TECHNIQUES[classId] : void 0;
   const classRank = Number.isFinite(player.classSkillLevel) ? Math.max(1, Math.min(100, Math.floor(player.classSkillLevel))) : 1;
   const classScale = 1 + 0.3 * (classRank - 1) / 99;
-  const armorBreak = classId === "RAVAGER" ? clamp9(player.armorPenetration ?? 0, 0, 0.05) : 0;
-  const treePenetration = clamp9(player.treePenetration ?? 0, 0, 0.2);
-  const treeGuardPower = 1 + clamp9(player.treeGuardAbilityPower ?? 0, 0, 0.5);
-  const treeHealingFlat = clamp9(player.treeHealingFlat ?? 0, 0, 100);
+  const armorBreak = classId === "RAVAGER" ? clamp10(player.armorPenetration ?? 0, 0, 0.05) : 0;
+  const treePenetration = clamp10(player.treePenetration ?? 0, 0, 0.2);
+  const treeGuardPower = 1 + clamp10(player.treeGuardAbilityPower ?? 0, 0, 0.5);
+  const treeHealingFlat = clamp10(player.treeHealingFlat ?? 0, 0, 100);
   const treeOutgoing = (channel) => treeDamageMultiplierV2(player.treeDamageChannels, channel);
   const treeIncoming = (channel) => treeResistanceMultiplierV2(player.treeResistanceChannels, channel);
-  const retaliation = clamp9(player.treeRetaliation ?? 0, 0, 0.12);
+  const retaliation = clamp10(player.treeRetaliation ?? 0, 0, 0.12);
   const retaliationHistory = [];
-  const hexPower = classId === "HEXWEAVER" ? clamp9(player.hexPotency ?? 0, 0, 0.05) : 0;
-  const classHealingScale = clamp9(player.classHealingMultiplier ?? 1, 1, 1.2);
-  const abilityPower = 1 + clamp9(player.tonicAbilityPower ?? 0, 0, 1);
+  const hexPower = classId === "HEXWEAVER" ? clamp10(player.hexPotency ?? 0, 0, 0.05) : 0;
+  const classHealingScale = clamp10(player.classHealingMultiplier ?? 1, 1, 1.2);
+  const abilityPower = 1 + clamp10(player.tonicAbilityPower ?? 0, 0, 1);
   const ap = abilityPower;
-  const skillDamage = ap * (1 + clamp9(player.gearAbilityDamage ?? 0, 0, 0.5));
-  const playerAttackIntervalMs = clamp9(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
+  const skillDamage = ap * (1 + clamp10(player.gearAbilityDamage ?? 0, 0, 0.5));
+  const playerAttackIntervalMs = clamp10(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
   let nextClassReadyAtMs = 0, fortressFollowup = false, skillStrikePending = false;
   const kit = classId ? { ...FALLEN_KNIGHT_SKILL_KITS[classId], pressure: boss2.pressure[classId] } : void 0;
   const bossResilience = Math.max(0.1, classId ? boss2.resilience[classId] ?? 1 : 1);
@@ -60175,7 +60392,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   const strikesPerCast = Math.max(1, castEveryMs / playerAttackIntervalMs);
   const skillStrikeCoeff = skillStrikeShare * strikesPerCast * (kit?.strikeTune ?? 1);
   const phasesReached = [1], events = [];
-  const playerHitChance = clamp9(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
+  const playerHitChance = clamp10(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
   let nextPlayerAt = 650, nextBossAt = 1800;
   let pendingSupport;
   let pendingDirect;
@@ -60206,11 +60423,11 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       push({ atMs, type: "player_miss", label: proc.name + " misses.", abilityId: proc.id });
       return;
     }
-    const critical = random01(rollSeed + ":critical", atMs) < clamp9(player.critChance + compactCriticalBonusV2(compactModifiers, atMs, "outgoing"), 0, 0.75);
+    const critical = random01(rollSeed + ":critical", atMs) < clamp10(player.critChance + compactCriticalBonusV2(compactModifiers, atMs, "outgoing"), 0, 0.75);
     const variance = 0.94 + random01(rollSeed + ":variance", atMs) * 0.12;
     const base = Math.max(1, player.power * 38 + (player.offense ?? player.attack) * 14 - monster.defense * (1 - armorBreak) * (1 - treePenetration) * 15);
     const ward3 = atMs < phaseWardUntilMs ? 0.86 + 0.14 * treePenetration : 1;
-    const scale = compactStrikeScaleV2({ id: proc.id, name: proc.name, priority: 0, cooldownMs: 12e3, damage: [{ coeff: proc.coeff, channel: "physical" }] }, player.treeDamageChannels, clamp9(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp) * ap;
+    const scale = compactStrikeScaleV2({ id: proc.id, name: proc.name, priority: 0, cooldownMs: 12e3, damage: [{ coeff: proc.coeff, channel: "physical" }] }, player.treeDamageChannels, clamp10(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp) * ap;
     const raw2 = base * variance * player.damageMultiplier * (1 + hexPower) * ward3 * (critical ? player.critMultiplier : 1) / bossResilience * compactDamageModifierV2(compactModifiers, atMs, "outgoing") * plainStrikeScale * scale;
     const gate = mode === "story" && phase === 1 ? phase2GateHp : mode === "story" && phase === 2 ? phase3GateHp : 0;
     const amount = Math.max(0, Math.min(bossHp - gate, Math.max(1, Math.round(raw2))));
@@ -60255,7 +60472,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       pendingSupport = void 0;
       const spent = compactSpendResourceV2(classResource, skill2.resourceSpend);
       resourceEvent("resource_spend", now, skill2.id, spent.change);
-      const completed = completeCompactSupportCastV2(skill2, { atMs: now, hp: playerHp, maxHp: playerMaxHp, healingBase: player.attack * 0.35 + treeHealingFlat, healingMultiplier: classHealingScale * ap, shieldBase: playerMaxHp * 0.04, shieldMultiplier: ap * (1 + clamp9(player.gearAbilityDamage ?? 0, 0, 0.5)), spendScale: spent.scale });
+      const completed = completeCompactSupportCastV2(skill2, { atMs: now, hp: playerHp, maxHp: playerMaxHp, healingBase: player.attack * 0.35 + treeHealingFlat, healingMultiplier: classHealingScale * ap, shieldBase: playerMaxHp * 0.04, shieldMultiplier: ap * (1 + clamp10(player.gearAbilityDamage ?? 0, 0, 0.5)), spendScale: spent.scale });
       const stored = compactStoreSupportV2(timedSupport, completed, playerMaxHp);
       if (stored > 0) gain("shield_granted", now, skill2.id);
       if (completed.healing > 0) {
@@ -60292,7 +60509,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       if (!hit) {
         push({ atMs: now, type: "player_miss", label: "Your strike misses.", abilityId: "PLAYER_STRIKE" });
       } else {
-        const critical = random01(seed, rngIndex++) < clamp9(player.critChance + compactCriticalBonusV2(compactModifiers, now, "outgoing"), 0, 0.75);
+        const critical = random01(seed, rngIndex++) < clamp10(player.critChance + compactCriticalBonusV2(compactModifiers, now, "outgoing"), 0, 0.75);
         const variance = 0.94 + random01(seed, rngIndex++) * 0.12;
         const bossWard = now < phaseWardUntilMs ? 0.86 + 0.14 * treePenetration : 1;
         const base = Math.max(1, player.power * 38 + (player.offense ?? player.attack) * 14 - monster.defense * (1 - armorBreak) * (1 - treePenetration) * 15);
@@ -60306,7 +60523,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
           bossHp = nextBossHp;
           return dealt;
         };
-        const scale = compactSkills ? compactStrikeScaleV2(selected2, player.treeDamageChannels, clamp9(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp, (knifeTalents || compactSkills?.classId === "WAYFINDER") && critical ? player.critMultiplier : void 0) * (selected2 ? ap : 1) : treeOutgoing("physical");
+        const scale = compactSkills ? compactStrikeScaleV2(selected2, player.treeDamageChannels, clamp10(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp, (knifeTalents || compactSkills?.classId === "WAYFINDER") && critical ? player.critMultiplier : void 0) * (selected2 ? ap : 1) : treeOutgoing("physical");
         if (scale > 0) {
           const reactive = knifeTalents ? compactKnifeOutgoingV2(classResource) : 1;
           const beforeBossHp = bossHp, amount = resolve(strikeDamage * plainStrikeScale * scale * spent.scale * queuedDamage * reactive);
@@ -60336,7 +60553,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         else if (phase === 2 && bossHp <= phase3GateHp && bossHp > 0) enterPhase(now, 3);
       }
       if (selected2?.selfShieldCoeff) {
-        const granted = compactGrantShieldV2(timedSupport, selected2, playerMaxHp * 0.04 * selected2.selfShieldCoeff * spent.scale * ap * (1 + clamp9(player.gearAbilityDamage ?? 0, 0, 0.5)), playerMaxHp);
+        const granted = compactGrantShieldV2(timedSupport, selected2, playerMaxHp * 0.04 * selected2.selfShieldCoeff * spent.scale * ap * (1 + clamp10(player.gearAbilityDamage ?? 0, 0, 0.5)), playerMaxHp);
         if (granted > 0) gain("shield_granted", now, selected2.id);
       }
       if (selected2?.selfHealCoeff) {
@@ -60366,7 +60583,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
     now = nextBossAt;
     bossAttackCount++;
     const phaseHaste = phase === 3 ? 0.18 : phase === 2 ? 0.07 : 0;
-    const attackInterval = clamp9(Math.round(2850 / (1 + bossSecondary.haste + phaseHaste)), 1450, 3400);
+    const attackInterval = clamp10(Math.round(2850 / (1 + bossSecondary.haste + phaseHaste)), 1450, 3400);
     const strike = bossAttackCount % 6 === 0 ? boss2.collapse : bossAttackCount % 3 === 0 ? boss2.heavy : boss2.basic;
     const abilityId = strike.id, label = strike.label, coeff = strike.coeff, telegraph = strike.telegraphMs;
     if (telegraph) push({ atMs: Math.max(0, now - telegraph), type: "telegraph", label: `${label} incoming`, abilityId });
@@ -60374,8 +60591,8 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       nextBossAt += attackInterval;
       continue;
     }
-    const bossAccuracy = clamp9(bossSecondary.accuracy + (phase === 3 ? 0.025 : 0), 0.55, 0.99);
-    const bossHitChance = clamp9(bossAccuracy - player.evasion - compactEvasionBonusV2(compactModifiers, now), 0.55, 0.99);
+    const bossAccuracy = clamp10(bossSecondary.accuracy + (phase === 3 ? 0.025 : 0), 0.55, 0.99);
+    const bossHitChance = clamp10(bossAccuracy - player.evasion - compactEvasionBonusV2(compactModifiers, now), 0.55, 0.99);
     if (random01(seed, rngIndex++) > bossHitChance) {
       push({ atMs: now, type: "boss_miss", label: `${label} misses.`, abilityId });
       gain("evade", now, abilityId);
@@ -60389,11 +60606,11 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
             push({ atMs: now, type: "player_miss", label: proc.name + " misses.", abilityId: proc.id });
             continue;
           }
-          const critical = random01(rollSeed + ":critical", bossAttackCount) < clamp9(player.critChance + compactCriticalBonusV2(compactModifiers, now, "outgoing"), 0, 0.75);
+          const critical = random01(rollSeed + ":critical", bossAttackCount) < clamp10(player.critChance + compactCriticalBonusV2(compactModifiers, now, "outgoing"), 0, 0.75);
           const variance = 0.94 + random01(rollSeed + ":variance", bossAttackCount) * 0.12;
           const base = Math.max(1, player.power * 38 + (player.offense ?? player.attack) * 14 - monster.defense * (1 - armorBreak) * (1 - treePenetration) * 15);
           const ward3 = now < phaseWardUntilMs ? 0.86 + 0.14 * treePenetration : 1;
-          const scale = compactStrikeScaleV2({ id: proc.id, name: proc.name, priority: 0, cooldownMs: 1e4, damage: [{ coeff: proc.coeff, channel: "physical" }] }, player.treeDamageChannels, clamp9(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp) * ap;
+          const scale = compactStrikeScaleV2({ id: proc.id, name: proc.name, priority: 0, cooldownMs: 1e4, damage: [{ coeff: proc.coeff, channel: "physical" }] }, player.treeDamageChannels, clamp10(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp) * ap;
           const raw2 = base * variance * player.damageMultiplier * (1 + hexPower) * ward3 * (critical ? player.critMultiplier : 1) / bossResilience * compactDamageModifierV2(compactModifiers, now, "outgoing") * plainStrikeScale * scale;
           const gate = mode === "story" && phase === 1 ? phase2GateHp : mode === "story" && phase === 2 ? phase3GateHp : 0;
           const amount = Math.max(0, Math.min(bossHp - gate, Math.max(1, Math.round(raw2))));
@@ -60406,7 +60623,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         }
       }
     } else {
-      const bossCritChance = clamp9(bossSecondary.critChance + (phase === 3 ? 0.08 : 0) + compactCriticalBonusV2(compactModifiers, now, "incoming"), 0, 0.55);
+      const bossCritChance = clamp10(bossSecondary.critChance + (phase === 3 ? 0.08 : 0) + compactCriticalBonusV2(compactModifiers, now, "incoming"), 0, 0.55);
       const critical = random01(seed, rngIndex++) < bossCritChance;
       const variance = 0.95 + random01(seed, rngIndex++) * 0.1;
       const raw2 = monster.attack * 0.29 + monster.level * 0.14;
@@ -60425,7 +60642,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
       }
       const absorbed = compactSkills && (compactSkills.timedSupport || compactSkills.direct.some((s) => s.selfShieldCoeff)) ? compactAbsorbShieldsV2(timedSupport, amount, playerMaxHp) : void 0;
       if (absorbed) amount = absorbed.damage;
-      const candidate = compactSkills && !pendingSupport && !pendingDirect ? resolveCompactSupportV2(compactSkills, compactSupportReady, { atMs: now, hp: playerHp, maxHp: playerMaxHp, incoming: amount, baseHealing: 0, healingBase: player.attack * 0.35 + treeHealingFlat, healingMultiplier: classHealingScale * ap, shieldBase: playerMaxHp * 0.04, shieldMultiplier: ap * (1 + clamp9(player.gearAbilityDamage ?? 0, 0, 0.5)), resourceStacks: classResource?.stacks }) : void 0;
+      const candidate = compactSkills && !pendingSupport && !pendingDirect ? resolveCompactSupportV2(compactSkills, compactSupportReady, { atMs: now, hp: playerHp, maxHp: playerMaxHp, incoming: amount, baseHealing: 0, healingBase: player.attack * 0.35 + treeHealingFlat, healingMultiplier: classHealingScale * ap, shieldBase: playerMaxHp * 0.04, shieldMultiplier: ap * (1 + clamp10(player.gearAbilityDamage ?? 0, 0, 0.5)), resourceStacks: classResource?.stacks }) : void 0;
       const delayed = candidate && (candidate.skill.castTimeMs ?? 0) > 0 ? candidate : void 0;
       const support = delayed ? void 0 : candidate;
       if (delayed && playerHp > amount) {
@@ -60548,7 +60765,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
     potionConsumed: 0,
     phasesReached,
     events,
-    player: { hitChance: playerHitChance, critChance: clamp9(player.critChance, 0, 0.75), attackIntervalMs: playerAttackIntervalMs },
+    player: { hitChance: playerHitChance, critChance: clamp10(player.critChance, 0, 0.75), attackIntervalMs: playerAttackIntervalMs },
     boss: { accuracy: bossSecondary.accuracy, evasion: bossSecondary.evasion, critChance: bossSecondary.critChance, critMultiplier: bossSecondary.critMultiplier, haste: bossSecondary.haste }
   };
 }
@@ -60805,8 +61022,15 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (m.boss) throw new Error("Bosses use challengeFallenKnight");
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
   const frozenTree = freezeSoloHuntTreeV2(state, nowMs, soloTree);
-  if (frozenTree?.compactSkills) assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills, state.character.classId), "hunt");
-  return { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
+  const guardCandidate = !!frozenTree?.compactSkills?.guardTauntTimeline && !!soloTree && "projection" in soloTree && soloTree.guardCheckpointReview === true;
+  if (guardCandidate && (huntGoalId !== "open" || state.character.activeIdleRuleIdV40 || state.character.activityQueue?.length || state.character.activeMealBuff || projectConfirmedTreeEffectsV2(frozenTree.effects).retaliation > 0)) throw Error("guard_review_open_hunt_only");
+  if (frozenTree?.compactSkills) assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills, state.character.classId), guardCandidate ? "story" : "hunt");
+  const next = { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, ...guardCandidate ? { guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1" } } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
+  if (guardCandidate) {
+    const input = guardHuntReviewInputV2(next, monsterId, nowMs);
+    createGuardEncounterV2(input, Math.min(next.character.currentHp, input.maxHp));
+  }
+  return next;
 }
 function regionalEquippedTierGap(state, expectedTier, tierOf) {
   if (!state.character || expectedTier <= 0) return 0;
@@ -61121,6 +61345,93 @@ function combatEncounterDamage(runtime, champion = false, enemyAttackCount, figh
   const rawHealing = stats4.hp * companion.directHealingPctPerHour * killCycleSeconds / 3600 * (1 + stats4.healingPower) * (c.preparation ? preparationEffects(c.preparation).healing : 1) + onKillHealing;
   const healing = runtime.huntOptions ? Math.min(rawHealing, monsterDamage + fatigue * 0.65) : rawHealing;
   return { damage: incoming, monsterDamage, fatigue, healing, onKillHealing, net: incoming - healing };
+}
+function guardHuntReviewInputV2(state, monsterId, nowMs) {
+  const activity = state.activity;
+  if (state.character?.classId !== "IRONWARDEN" || activity?.kind !== "combat" || activity.targetId !== monsterId || !activity.soloHuntTreeV2?.compactSkills?.guardTauntTimeline || !MONSTERS.some((m) => m.id === monsterId && !m.boss)) throw Error("guard_review_activity");
+  const runtime = combatRuntimeDetails(state, monsterId, nowMs, 0, true), options = runtime.huntOptions, profile = runtime.compactSkills;
+  if (!options || !profile) throw Error("guard_review_hunt");
+  const reference = regionalHuntPlan({ ...options, compactSkills: void 0 });
+  const champion = isChampionEncounter(runtime.c.id, activity.startedAtMs, monsterId, activity.sessionKills ?? 0);
+  const exchange = combatEncounterDamage({ ...runtime, killCycleSeconds: reference.cycleSeconds }, champion, reference.enemyAttackCount, reference.fightSeconds);
+  const clamp12 = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const interval = Math.round(clamp12(2.5 / (clamp12(options.tempo, 0.35, 3) * clamp12(1 + options.haste, 0.65, 2)), 1, 5) * 1e3);
+  const enemyInterval = Math.round(clamp12(3.5 / clamp12(1 + options.enemyHaste, 0.65, 2), 2, 5) * 1e3);
+  const firstSwingCycle = reference.searchSeconds + enemyInterval / 1e3 + 1e-3;
+  const swingReference = reference.enemyAttackCount ? exchange : combatEncounterDamage({ ...runtime, killCycleSeconds: Math.max(reference.cycleSeconds, firstSwingCycle) }, champion, 1, enemyInterval / 1e3);
+  const unit = runtime.companion.contributionPct > 0 ? COMBAT_COMPANIONS.find((c) => c.id === runtime.c.equippedCombatCompanionId) : void 0;
+  const period = unit ? Math.max(1e3, Math.round(unit.activeAbility.cooldownSeconds * 1e3)) : 0;
+  const pulse = period ? Math.max(0, activity.startedAtMs + Math.ceil((nowMs - activity.startedAtMs - 1e-5) / period) * period - nowMs) : 0;
+  const guard2 = unit?.role === "tank" && ["shield", "damage_reduction"].includes(unit.activeAbility.effect.kind) ? { id: unit.activeAbility.id, firstAtMs: pulse, rate: Math.min(0.025, Math.max(0, 1 - Math.min(1, runtime.companion.incomingDamageMultiplier)) * 0.35) } : void 0;
+  return { profile, seed: options.seed, maxHp: runtime.stats.hp, maxEnemyHp: runtime.m.hp, playerHit: options.playerHit, enemyHit: swingReference.monsterDamage / Math.max(1, reference.enemyAttackCount), playerIntervalMs: interval, enemyIntervalMs: enemyInterval, searchMs: Math.round(reference.searchSeconds * 1e3), hitChance: clamp12(options.hitChance, 0.55, 0.99), critChance: clamp12(options.critChance, 0, 0.65), critMultiplier: clamp12(options.critMultiplier, 1, 3), abilityPower: clamp12(options.abilityPower ?? 0, 0, 0.5), healingBase: runtime.stats.attack * 0.35 + runtime.tree.healingFlat, healingMultiplier: runtime.stats.classHealing, shieldMultiplier: 1 + runtime.stats.abilityDamage, treeDamage: options.treeDamage, settlement: { fatigue: exchange.fatigue, healing: exchange.healing, foodThreshold: clamp12(state.settings.autoEatThresholdPct, 10, 90) / 100, food: autoEatFoodOrder(runtime.c).map((id2) => ({ id: id2, quantity: stackQty2(state.inventory.stacks, id2), heal: Math.max(1, Math.ceil((itemDef(id2).heal ?? 0) * runtime.modifiers.healingEffectivenessMultiplier)) })).filter((row) => row.quantity > 0 && itemDef(row.id).heal > 0), ...guard2 ? { guard: guard2 } : {} } };
+}
+function previewGuardHuntSessionReviewV2(state, nowMs, previous) {
+  const activity = state.activity, c = state.character;
+  if (!c || activity?.kind !== "combat" || c.classId !== "IRONWARDEN" || !activity.soloHuntTreeV2?.compactSkills?.guardTauntTimeline || (activity.progressFraction ?? 0) > 0) throw Error("guard_review_session_scope");
+  const m = MONSTERS.find((x) => x.id === activity.targetId && !x.boss);
+  if (!m) throw Error("guard_review_hunt");
+  const sourceKey = JSON.stringify([activity.soloHuntTreeV2.accountId, c.id, activity.targetId, activity.startedAtMs, activity.lastClaimAtMs, activity.sessionKills ?? 0, activity.soloHuntTreeV2.buildRevision]);
+  const end = Math.min(activity.lastClaimAtMs + offlineCapSeconds(state) * 1e3, Math.max(activity.lastClaimAtMs, nowMs));
+  const window = eventCandyWindow(state, "combat"), candy = window ? { ...window, speedFactor: 1 + 0.1 / dailySupplySpeedMultiplier(state, "combat_speed", 0) } : void 0;
+  const initial = previous ? void 0 : guardHuntReviewInputV2(state, m.id, activity.lastClaimAtMs);
+  const s = previous ? JSON.parse(JSON.stringify(previous)) : { sourceKey, wallMs: activity.lastClaimAtMs, encounterStartedAtMs: activity.lastClaimAtMs, completed: [], foodSpent: {}, supportReadyWallMs: {}, preparationEncounters: 0, hp: Math.min(c.currentHp ?? initial.maxHp, initial.maxHp), enemyHp: m.hp, stoppedReason: "", ...candy ? { candy } : {} };
+  if (s.sourceKey !== sourceKey || !Number.isFinite(end) || end < s.wallMs || JSON.stringify(s.candy) !== JSON.stringify(candy) || !s.supportReadyWallMs || Object.entries(s.supportReadyWallMs).some(([id2, at]) => !activity.soloHuntTreeV2.compactSkills.support?.some((skill2) => skill2.id === id2) || !Number.isFinite(at) || at < 0 || at > s.wallMs + 60001)) throw Error("guard_review_session_receipt");
+  const events = [];
+  while (s.wallMs < end && !s.stoppedReason) {
+    if (s.hp <= 1) {
+      s.stoppedReason = "Too injured";
+      break;
+    }
+    if (s.completed.length > 3e4) throw Error("guard_review_session_budget");
+    if (!s.encounterInput || !s.encounterState) {
+      let preparation = c.preparation;
+      for (let i = 0; i < s.preparationEncounters && preparation; i++) preparation = spendPreparationEncounter(preparation, preparation.itemId);
+      const inventory = { ...state.inventory, stacks: Object.entries(s.foodSpent).reduce((rows3, [id2, qty4]) => consume2(rows3, id2, qty4), state.inventory.stacks) };
+      const projected = { ...state, inventory, character: { ...c, ...advanceAutoEatFoodSelection(c, inventory.stacks), preparation, currentHp: s.hp }, activity: { ...activity, sessionKills: (activity.sessionKills ?? 0) + s.completed.length, progressFraction: 0 } };
+      s.encounterStartedAtMs = s.wallMs;
+      delete s.workAnchor;
+      s.encounterInput = guardHuntReviewInputV2(projected, m.id, s.wallMs);
+      const guard2 = s.encounterInput.settlement?.guard;
+      if (guard2) guard2.firstAtMs = guardReviewClockV2(s.wallMs, candy).workAt(s.wallMs + guard2.firstAtMs);
+      s.encounterState = createGuardEncounterV2(s.encounterInput, Math.min(s.hp, s.encounterInput.maxHp));
+      const clock2 = guardReviewClockV2(s.wallMs, candy);
+      s.encounterState.supportReady = Object.fromEntries(Object.entries(s.supportReadyWallMs).filter(([, at]) => at > s.wallMs).map(([id2, at]) => [id2, clock2.workAt(at)]));
+      s.supportReadyWallMs = Object.fromEntries(Object.entries(s.supportReadyWallMs).filter(([, at]) => at > s.wallMs));
+    }
+    const input = s.encounterInput, before = s.encounterState;
+    const result = advanceGuardWallClockV2(input, before, s.encounterStartedAtMs, end, candy, s.workAnchor);
+    for (const [id2, count] of Object.entries(result.state.foodSpent ?? {})) {
+      const delta = count - (before.foodSpent?.[id2] ?? 0);
+      if (delta < 0) throw Error("guard_review_food_regression");
+      if (delta > 0) s.foodSpent[id2] = (s.foodSpent[id2] ?? 0) + delta;
+    }
+    events.push(...result.events);
+    s.encounterState = result.state;
+    s.wallMs = result.wallMs;
+    s.hp = result.state.playerHp;
+    s.enemyHp = result.state.enemyHp;
+    if (result.state.outcome === "too_injured") {
+      s.stoppedReason = autoEatFoodOrder(c).length && state.settings.stopCombatWhenOutOfFood ? "Out of food / too injured" : "Too injured";
+      s.hp = 1;
+      break;
+    }
+    if (result.state.outcome !== "completed") break;
+    const clock = guardReviewAnchoredClockV2(s.encounterStartedAtMs, candy, s.workAnchor);
+    s.supportReadyWallMs = Object.fromEntries(Object.entries(result.state.supportReady).map(([id2, at]) => [id2, clock.wallAt(at)]).filter(([, at]) => at > s.wallMs));
+    const champion = isChampionEncounter(c.id, activity.startedAtMs, m.id, (activity.sessionKills ?? 0) + s.completed.length);
+    s.completed.push({ atMs: s.wallMs, candy: !!candy && s.wallMs >= candy.startsAtMs && s.wallMs < candy.endsAtMs, champion });
+    if (s.preparationEncounters < (c.preparation?.remainingEncounters ?? 0)) s.preparationEncounters++;
+    delete s.encounterInput;
+    delete s.encounterState;
+    delete s.workAnchor;
+    s.enemyHp = m.hp;
+  }
+  const elapsed = (end - activity.lastClaimAtMs) / 1e3;
+  const foodConsumedById = Object.entries(s.foodSpent).map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 }));
+  const sim = { kills: s.completed.length, completed: s.completed, championKills: s.completed.filter((x) => x.champion).length, foodConsumed: foodConsumedById.reduce((n, x) => n + x.quantity, 0), foodConsumedById, endHp: s.hp, enemyHp: s.enemyHp, stoppedReason: s.stoppedReason, qualifyingActivitySeconds: (s.wallMs - activity.lastClaimAtMs) / 1e3, nextProgressFraction: 0, preparationEncounters: s.preparationEncounters, retaliationHistory: void 0, supportReady: void 0, timedSupport: void 0, lastHit: void 0, lastSkillEffect: void 0, lastSkillEffects: [] };
+  const raw2 = combatRewardFromSimulationV2(state, m, sim, Math.floor(elapsed));
+  const supply = previewDailySupplyTimedReward(state, raw2, "combat");
+  return { receipt: s, events, reward: supply.reward, supply };
 }
 function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
   const c = state.character, activity = state.activity, startsAtMs = activity?.lastClaimAtMs ?? nowMs - elapsed * 1e3;
@@ -61655,6 +61966,7 @@ function processingTimedPreview(state, nowMs) {
   return { window: capReached ? { ...window, expired: true, weeklyExpired: true } : window, raw: { ...raw2, supplyXpBase, ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) } };
 }
 function previewActivityReward(state, nowMs, rateReview) {
+  if (state.activity?.guardCheckpointReviewV2) return settleGuardHuntCandidateV2(state, nowMs).reward;
   if (state.character?.classTraining) return settleClassDrills(state, nowMs, offlineCapSeconds(state)).reward;
   if (state.activity?.kind === "faith") {
     const settled = settleFaithPractice(state, nowMs, offlineCapSeconds(state), faithSeasonalXpFactor(state));
@@ -61855,6 +62167,7 @@ function claimActivitySegment(state, nowMs, boundaryReview, rateReview, soloTree
 }
 function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloTree) {
   state = reconcileWeeklyOrderRollover(state, nowMs).state;
+  if (state.activity?.guardCheckpointReviewV2) return settleGuardHuntCandidateV2(state, nowMs);
   if (state.character?.classTraining || !state.activity || ["faith", "alchemy", "processing"].includes(state.activity.kind)) state = settleOutOfCombatRecovery(state, nowMs);
   if (state.character?.classTraining) {
     const r = settleClassDrills(state, nowMs, offlineCapSeconds(state)), next = reconcileCombatCompanionUnlocks(r.state, nowMs);
@@ -61982,6 +62295,72 @@ function applyCombatSettlementV2(state, nowMs, settledAtMs, idleWindow, supply, 
   const queuedState = reviewTerminal ? finalState : plannedQueueAdvance ? autoAdvanceActivityQueue(finalState, settledAtMs, state.activity, reward3, boundaryReview, soloTree) : shouldStop ? idleWindow.combatRecovery ? recoverCombatQueue(finalState, combatStoppedAtMs, reward3.stoppedReason ?? idleStopReason ?? "Combat recovery required.", boundaryReview, soloTree) : pauseActivityQueue(finalState, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState;
   const recovered = queuedState.activity ? queuedState : settleOutOfCombatRecovery(queuedState, nowMs);
   return { state: recovered, reward: withCompanionUnlocks(petReward, state, recovered) };
+}
+function guardCheckpointScopeV2(state) {
+  const a = state.activity, c = state.character, p = a?.soloHuntTreeV2;
+  if (!a || a.kind !== "combat" || !c || c.classId !== "IRONWARDEN" || !p?.compactSkills?.guardTauntTimeline || p.accountId !== state.account.longTermAccountScopeId || p.characterId !== c.id) throw Error("guard_checkpoint_scope");
+  return JSON.stringify([p.accountId, c.id, a.targetId, a.startedAtMs, a.lastClaimAtMs, a.sessionKills ?? 0, p.buildRevision]);
+}
+function settleGuardHuntCheckpointReviewV2(state, nowMs, checkpoint) {
+  const scope = guardCheckpointScopeV2(state), a = state.activity, c = state.character;
+  if (!Number.isSafeInteger(nowMs) || nowMs < a.lastClaimAtMs || nowMs > a.lastClaimAtMs + offlineCapSeconds(state) * 1e3) throw Error("guard_checkpoint_interval");
+  if (a.queueManaged || a.queueGoal || a.huntGoal || c.activeIdleRuleIdV40 || c.activityQueue?.length || (a.progressFraction ?? 0) > 0) throw Error("guard_review_queue_not_supported");
+  if (!checkpoint && (a.lastClaimAtMs !== a.startedAtMs || (a.sessionKills ?? 0) !== 0 || a.combatEnemyHp !== void 0)) throw Error("guard_checkpoint_required");
+  const copy = JSON.parse(JSON.stringify(state));
+  let previous;
+  if (checkpoint) {
+    if (checkpoint.version !== "guard-checkpoint-review-v1" || checkpoint.scope !== scope || checkpoint.wallMs !== a.lastClaimAtMs || !Number.isFinite(checkpoint.encounterStartedAtMs) || checkpoint.encounterStartedAtMs > a.lastClaimAtMs || checkpoint.encounterStartedAtMs < a.startedAtMs || JSON.stringify(checkpoint).length > 16384) throw Error("guard_checkpoint_receipt");
+    const saved = JSON.parse(JSON.stringify(checkpoint));
+    const window = eventCandyWindow(copy, "combat"), candy = window ? { ...window, speedFactor: 1 + 0.1 / dailySupplySpeedMultiplier(copy, "combat_speed", 0) } : void 0;
+    const encounter = saved.encounter;
+    previous = { sourceKey: scope, wallMs: saved.wallMs, encounterStartedAtMs: saved.encounterStartedAtMs, completed: [], foodSpent: {}, preparationEncounters: 0, hp: c.currentHp, enemyHp: encounter?.state.enemyHp ?? MONSTERS.find((m) => m.id === a.targetId).hp, stoppedReason: "", supportReadyWallMs: saved.supportReadyWallMs, ...candy ? { candy } : {} };
+    if (encounter) {
+      if (encounter.state.outcome || encounter.state.playerHp < 1 || Math.abs(encounter.state.playerHp - c.currentHp) > 1e-6 || encounter.state.enemyHp !== a.combatEnemyHp) throw Error("guard_checkpoint_encounter");
+      const fresh = guardHuntReviewInputV2(copy, a.targetId, a.lastClaimAtMs);
+      const input = { ...encounter.input, profile: a.soloHuntTreeV2.compactSkills };
+      if (!input.settlement || !fresh.settlement) throw Error("guard_checkpoint_settlement");
+      input.settlement = { ...input.settlement, food: fresh.settlement.food, foodThreshold: fresh.settlement.foodThreshold };
+      encounter.state.foodSpent = {};
+      if (input.settlement.guard && !encounter.state.companionGuardUsed) {
+        const wall = encounter.companionGuardWallMs;
+        if (wall === void 0 || !Number.isFinite(wall)) throw Error("guard_checkpoint_companion");
+        input.settlement.guard.firstAtMs = encounter.state.clockMs + guardReviewClockV2(a.lastClaimAtMs, candy).workAt(Math.max(a.lastClaimAtMs, wall));
+      }
+      previous.encounterInput = input;
+      previous.encounterState = encounter.state;
+      previous.workAnchor = { wallMs: a.lastClaimAtMs, workMs: encounter.state.clockMs };
+    }
+  }
+  const result = previewGuardHuntSessionReviewV2(copy, nowMs, previous);
+  const settled = applyCombatSettlementV2(copy, nowMs, nowMs, { shouldStop: false, safety: false, combatRecovery: false }, result.supply, result.reward);
+  if (!settled.state.activity) return { ...settled, events: result.events, checkpoint: void 0 };
+  const receipt = result.receipt;
+  const next = { version: "guard-checkpoint-review-v1", scope: guardCheckpointScopeV2(settled.state), wallMs: nowMs, encounterStartedAtMs: receipt.encounterStartedAtMs, supportReadyWallMs: receipt.supportReadyWallMs };
+  if (receipt.encounterInput && receipt.encounterState) {
+    const { profile: _, ...input } = receipt.encounterInput, state2 = receipt.encounterState;
+    const guard2 = input.settlement?.guard;
+    const clock = guardReviewAnchoredClockV2(receipt.encounterStartedAtMs, receipt.candy, receipt.workAnchor);
+    const companionGuardWallMs = guard2 && !state2.companionGuardUsed ? clock.wallAt(guard2.firstAtMs) : void 0;
+    next.encounter = { input, state: { ...state2, playerHp: settled.state.character.currentHp, foodSpent: {} }, ...companionGuardWallMs !== void 0 ? { companionGuardWallMs } : {} };
+  }
+  if (JSON.stringify(next).length > 16384) throw Error("guard_checkpoint_size");
+  return { ...settled, events: result.events, checkpoint: next };
+}
+function settleGuardHuntCandidateV2(state, nowMs) {
+  const a = state.activity, marker = a?.guardCheckpointReviewV2;
+  if (!a || a.kind !== "combat" || marker?.engine !== "guard-checkpoint-review-v1") throw Error("guard_checkpoint_receipt");
+  const end = Math.min(Math.max(a.lastClaimAtMs, Math.floor(nowMs)), a.lastClaimAtMs + offlineCapSeconds(state) * 1e3);
+  const result = settleGuardHuntCheckpointReviewV2(state, end, marker.checkpoint);
+  let next = result.state;
+  if (next.activity) {
+    if (!result.checkpoint) throw Error("guard_checkpoint_missing_after_settlement");
+    next = { ...next, activity: { ...next.activity, guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1", checkpoint: result.checkpoint } } };
+  }
+  if (nowMs > end && next.activity) {
+    next = settleOutOfCombatRecovery(stopActivity(next, end), nowMs);
+    return { state: next, reward: { ...result.reward, offlineCapReached: true, stoppedReason: "Offline review allowance reached." } };
+  }
+  return { state: next, reward: result.reward };
 }
 function finishClassDrills(state, now) {
   if (!state.character?.classTraining) return state;
@@ -70481,6 +70860,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         await recordOutcome("conflict");
         return json({ error: "stale_state", state, version: loaded.version, serverNow: loaded.serverNow, accountId }, 409);
       }
+      if (state.activity?.guardCheckpointReviewV2 && command.type !== "claim" && command.type !== "stop") throw new GameplayError("Stop the mixed Guard review hunt before other actions.");
       const legacyDispatch = command.type === "companion_assignment_start" || command.type === "explore" || command.type === "queue_add" && command.args?.kind === "exploration";
       if (legacyDispatch) {
         const phase = services2.scoutingCutoverPhase ? await services2.scoutingCutoverPhase(accountId) : void 0;
@@ -70527,7 +70907,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           failureStage = "combat_tree_compile";
           const compactSkills = compactEnabled && saved?.skills ? compileGameplayCompactSkillsV2(state.character.classId, state.character.level, saved.skills) : void 0;
           const projection2 = saved ? { ...saved, ...compactSkills ? { compactSkills } : {} } : void 0;
-          if (needsSolo && projection2) soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: projection2 };
+          if (needsSolo && projection2) soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: projection2, ...command.type === "start" && command.args?.kind === "combat" && compactEnabled && services2.guardCheckpointReviewAccountId === accountId ? { guardCheckpointReview: true } : {} };
           if (storyBossActive && projection2) storyBossTree = { activeFromMs: services2.statTreeAuthorityFromMs, projection: projection2 };
         } catch (error) {
           const reason = error instanceof Error ? error.message : "";
@@ -70681,7 +71061,7 @@ init_progression();
 import { createHash } from "node:crypto";
 
 // src/server/companions/character-assist.ts
-var clamp10 = (n, min, max) => Math.max(min, Math.min(max, n));
+var clamp11 = (n, min, max) => Math.max(min, Math.min(max, n));
 function signatureAssistEffects(id2, maxHp) {
   switch (id2) {
     case "UNIT_001":
@@ -70722,7 +71102,7 @@ function applyCharacterCompanionAssist(owner, progress) {
   const value = (kind2) => technique?.companionId === def.id ? technique.effects.filter((e) => e.kind === kind2).reduce((sum, e) => sum + e.value, 0) : 0;
   const identity = def.identity ?? {}, bond = progress.bondTraitUnlocked ? identity.bond ?? {} : {};
   const multiplier = (key) => (identity[key] ?? 1) * (bond[key] ?? 1);
-  const budget = clamp10(0.07 * COMPANION_RARITY_TARGET[def.rarity] * (0.55 + 0.35 * progress.level / COMPANION_RARITY_MAX_LEVEL[def.rarity] + 0.1 * progress.bondLevel / 10) * (1 + value("damage")) * def.active.cooldownMs / active2.cooldownMs, 0.015, 0.12);
+  const budget = clamp11(0.07 * COMPANION_RARITY_TARGET[def.rarity] * (0.55 + 0.35 * progress.level / COMPANION_RARITY_MAX_LEVEL[def.rarity] + 0.1 * progress.bondLevel / 10) * (1 + value("damage")) * def.active.cooldownMs / active2.cooldownMs, 0.015, 0.12);
   const kind = def.active.effectKind, ownerHp = owner.stats.maxHp;
   const baseDamageCoeff = budget * owner.basicAttackCoeff * active2.cooldownMs / Math.max(850, owner.basicAttackMs);
   const effectActive = active2.effects[0];
@@ -70730,7 +71110,7 @@ function applyCharacterCompanionAssist(owner, progress) {
   let effects;
   if (kind === "damage") {
     target2 = "current_target";
-    effects = [{ kind: "damage", coeff: baseDamageCoeff * multiplier("activeDamageMultiplier"), executeBelowHpPct: 0.3, executeBonus: clamp10(effectActive?.executeBonus ?? 0, 0, 0.3), ...def.id === "UNIT_009" ? { bonusVsDebuffed: 0.12 } : {}, tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
+    effects = [{ kind: "damage", coeff: baseDamageCoeff * multiplier("activeDamageMultiplier"), executeBelowHpPct: 0.3, executeBonus: clamp11(effectActive?.executeBonus ?? 0, 0, 0.3), ...def.id === "UNIT_009" ? { bonusVsDebuffed: 0.12 } : {}, tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "interrupt") {
     target2 = "interruptible_casting_enemy";
     condition = "target_casting";
@@ -70738,20 +71118,20 @@ function applyCharacterCompanionAssist(owner, progress) {
   } else if (kind === "shield") {
     target2 = def.id === "UNIT_008" ? "lowest_hp_ally_with_dot" : "self";
     condition = def.id === "UNIT_008" ? "ally_below_50_or_dot" : "always";
-    effects = [{ kind: "shield", flat: ownerHp * budget * 0.67 * (1 + value("shield_strength")) * multiplier("activeShieldMultiplier"), shieldReflectPct: clamp10(effectActive?.shieldReflectPct ?? 0, 0, 0.3), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
+    effects = [{ kind: "shield", flat: ownerHp * budget * 0.67 * (1 + value("shield_strength")) * multiplier("activeShieldMultiplier"), shieldReflectPct: clamp11(effectActive?.shieldReflectPct ?? 0, 0, 0.3), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "heal") {
     target2 = "lowest_hp_ally";
     condition = "ally_below_80";
     effects = [{ kind: "heal", flat: ownerHp * budget * 0.6 * (1 + value("heal_strength")) * multiplier("activeHealMultiplier"), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "mitigation") {
-    effects = [{ kind: "buff", value: -clamp10(def.active.baseCoeff * multiplier("mitigationMultiplier") * (1 + value("shield_strength") * 0.5), 0.035, 0.1), durationMs: 6e3, tag: "damage_taken" }];
+    effects = [{ kind: "buff", value: -clamp11(def.active.baseCoeff * multiplier("mitigationMultiplier") * (1 + value("shield_strength") * 0.5), 0.035, 0.1), durationMs: 6e3, tag: "damage_taken" }];
   } else {
-    effects = [{ kind: "buff", value: clamp10((def.id === "UNIT_012" ? 0.05 : def.active.baseCoeff) * multiplier("utilityMultiplier") * (1 + value("damage")), 0.035, 0.075), durationMs: 6e3, tag: "damage_done" }, ...def.id === "UNIT_012" ? [] : [{ kind: "heal", flat: ownerHp * budget * 0.2 * (1 + value("heal_strength")), tag: "companion_utility_heal" }]];
+    effects = [{ kind: "buff", value: clamp11((def.id === "UNIT_012" ? 0.05 : def.active.baseCoeff) * multiplier("utilityMultiplier") * (1 + value("damage")), 0.035, 0.075), durationMs: 6e3, tag: "damage_done" }, ...def.id === "UNIT_012" ? [] : [{ kind: "heal", flat: ownerHp * budget * 0.2 * (1 + value("heal_strength")), tag: "companion_utility_heal" }]];
   }
   const ability2 = { ...active2, id: `${owner.id}:${def.id}:assist`, name: `${def.name}: ${active2.name}`, target: target2, aiCondition: condition, effects, tags: ["combat_companion", def.id, def.role, `companion_signature:${def.id}`] };
-  const extraHaste = clamp10(value("haste") + (def.id === "UNIT_005" ? 0.015 : 0), -0.15, 0.15);
-  const extraDefense = clamp10(value("defense"), -0.15, 0.15);
-  const stats4 = extraHaste || extraDefense ? { ...owner.stats, haste: clamp10(owner.stats.haste + extraHaste, 0, 0.75), defense: owner.stats.defense * (1 + extraDefense) } : owner.stats;
+  const extraHaste = clamp11(value("haste") + (def.id === "UNIT_005" ? 0.015 : 0), -0.15, 0.15);
+  const extraDefense = clamp11(value("defense"), -0.15, 0.15);
+  const stats4 = extraHaste || extraDefense ? { ...owner.stats, haste: clamp11(owner.stats.haste + extraHaste, 0, 0.75), defense: owner.stats.defense * (1 + extraDefense) } : owner.stats;
   return { ...owner, stats: stats4, abilities: [...owner.abilities, ability2], tags: [...owner.tags ?? [], `companion:${def.id}`] };
 }
 

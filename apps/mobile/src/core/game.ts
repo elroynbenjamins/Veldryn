@@ -675,11 +675,17 @@ export function guardHuntReviewInputV2(state:GameState,monsterId:string,nowMs:nu
  const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
  const interval=Math.round(clamp(2.5/(clamp(options.tempo,.35,3)*clamp(1+options.haste,.65,2)),1,5)*1000);
  const enemyInterval=Math.round(clamp(3.5/clamp(1+options.enemyHaste,.65,2),2,5)*1000);
+ // A reference one-shot has no incoming budget. A defensive loadout can
+ // nevertheless prolong the actual encounter. Price its first possible
+ // real swing instead of making that enemy harmless; fatigue stays based
+ // on the reference so this does not add a second fatigue charge.
+ const firstSwingCycle=reference.searchSeconds+enemyInterval/1000+.001;
+ const swingReference=reference.enemyAttackCount?exchange:combatEncounterDamage({...runtime,killCycleSeconds:Math.max(reference.cycleSeconds,firstSwingCycle)},champion,1,enemyInterval/1000);
  const unit=runtime.companion.contributionPct>0?COMBAT_COMPANIONS.find(c=>c.id===runtime.c.equippedCombatCompanionId):undefined;
  const period=unit?Math.max(1000,Math.round(unit.activeAbility.cooldownSeconds*1000)):0;
  const pulse=period?Math.max(0,activity.startedAtMs+Math.ceil((nowMs-activity.startedAtMs-1e-5)/period)*period-nowMs):0;
  const guard=unit?.role==='tank'&&['shield','damage_reduction'].includes(unit.activeAbility.effect.kind)?{id:unit.activeAbility.id,firstAtMs:pulse,rate:Math.min(.025,Math.max(0,1-Math.min(1,runtime.companion.incomingDamageMultiplier))*.35)}:undefined;
- return {profile,seed:options.seed,maxHp:runtime.stats.hp,maxEnemyHp:runtime.m.hp,playerHit:options.playerHit,enemyHit:exchange.monsterDamage/Math.max(1,reference.enemyAttackCount),playerIntervalMs:interval,enemyIntervalMs:enemyInterval,searchMs:Math.round(reference.searchSeconds*1000),hitChance:clamp(options.hitChance,.55,.99),critChance:clamp(options.critChance,0,.65),critMultiplier:clamp(options.critMultiplier,1,3),abilityPower:clamp(options.abilityPower??0,0,.5),healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldMultiplier:1+runtime.stats.abilityDamage,treeDamage:options.treeDamage,settlement:{fatigue:exchange.fatigue,healing:exchange.healing,foodThreshold:clamp(state.settings.autoEatThresholdPct,10,90)/100,food:autoEatFoodOrder(runtime.c).map(id=>({id,quantity:stackQty(state.inventory.stacks,id),heal:Math.max(1,Math.ceil((itemDef(id).heal??0)*runtime.modifiers.healingEffectivenessMultiplier))})).filter(row=>row.quantity>0&&itemDef(row.id).heal!>0),...(guard?{guard}:{})}};
+ return {profile,seed:options.seed,maxHp:runtime.stats.hp,maxEnemyHp:runtime.m.hp,playerHit:options.playerHit,enemyHit:swingReference.monsterDamage/Math.max(1,reference.enemyAttackCount),playerIntervalMs:interval,enemyIntervalMs:enemyInterval,searchMs:Math.round(reference.searchSeconds*1000),hitChance:clamp(options.hitChance,.55,.99),critChance:clamp(options.critChance,0,.65),critMultiplier:clamp(options.critMultiplier,1,3),abilityPower:clamp(options.abilityPower??0,0,.5),healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldMultiplier:1+runtime.stats.abilityDamage,treeDamage:options.treeDamage,settlement:{fatigue:exchange.fatigue,healing:exchange.healing,foodThreshold:clamp(state.settings.autoEatThresholdPct,10,90)/100,food:autoEatFoodOrder(runtime.c).map(id=>({id,quantity:stackQty(state.inventory.stacks,id),heal:Math.max(1,Math.ceil((itemDef(id).heal??0)*runtime.modifiers.healingEffectivenessMultiplier))})).filter(row=>row.quantity>0&&itemDef(row.id).heal!>0),...(guard?{guard}:{})}};
 }
 
 /** Review receipt stays outside ActiveActivity and the live claim handler.
@@ -739,7 +745,8 @@ export function previewGuardHuntSessionReviewV2(state:GameState,nowMs:number,pre
  // Intentionally cumulative preview only. Never hand this review result to
  // claimActivity: it lacks a durable server cursor and inventory CAS.
  const raw=combatRewardFromSimulationV2(state,m,sim,Math.floor(elapsed));
- return {receipt:s,events,reward:raw};
+ const supply=previewDailySupplyTimedReward(state,raw,'combat');
+ return {receipt:s,events,reward:supply.reward};
 }
 
 /** Stable forecasting uses a sample of real deterministic encounters so a

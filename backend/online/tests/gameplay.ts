@@ -19,6 +19,7 @@ import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-it
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
 import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2} from '../../../apps/mobile/src/core/game';
+import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../../../apps/mobile/src/core/regional-combat-fixtures';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
 import {gemRefineRecipeIdV1,gemRefineRecipeV1} from '../../../apps/mobile/src/core/gem-progression-v1';
@@ -653,6 +654,30 @@ function verifiedGameplaySkillSelection(){
  assert.deepEqual([...sessionFirst.events,...sessionResume.events],sessionWhole.events);
  assert.equal(JSON.stringify(reviewState),originalReview,'review reward never changes live inventory or progression');
  console.log('PASS Ironwarden multi-encounter review: candy wall clock, shared reward calculator and exact cumulative preview');
+ // Review the balance of the new pressure reference using existing regional
+ // equipment fixtures. Do not equate passing accounting invariants with
+ // approved tuning: report observed kill, XP, food and remaining-HP deltas.
+ const balanceRows:Array<{region:string;preparation:string;spec:string;legacyKills:number;reviewKills:number;legacyXp:number;reviewXp:number;legacyFood:number;reviewFood:number;legacyHp:number;reviewHp:number;stopped:string}>=[];
+ for(const def of REGIONAL_COMBAT_FIXTURES)for(const prep of ['underprepared','prepared','optimized'] as const)for(const spec of ['sentinel','warlord']){
+  const base=regionalCombatFixture(def,prep,'IRONWARDEN'),owner='guard-balance-owner';
+  base.account.longTermAccountScopeId=owner;
+  const profile=compileGameplayCompactSkillsV2('IRONWARDEN',60,{...early,specializationId:'v2:spec:ironwarden:'+spec,capstoneId:'v2:capstone:ironwarden:'+(spec==='sentinel'?'oathkeeper':'runic_retribution'),activeSkills:[
+   {skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},
+   {skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:reflective_oath'},
+   {skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}
+  ]});
+  const baseActivity={kind:'combat' as const,targetId:def.monsterId,startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0};
+  const source:GameState={...base,inventory:{...base.inventory,stacks:[...base.inventory.stacks.filter(x=>x.itemId!==def.foodId),{itemId:def.foodId,quantity:100}]},activity:baseActivity};
+  const candidate:GameState={...source,activity:{...baseActivity,soloHuntTreeV2:{accountId:owner,characterId:base.character!.id,buildRevision:1,effects:{},compactSkills:profile}}};
+  const legacy=previewActivityReward(source,301000),review=previewGuardHuntSessionReviewV2(candidate,301000),r=review.reward;
+  assert.ok([r.kills,r.xp,r.gold,r.endHp??0,r.foodConsumed??0].every(x=>Number.isFinite(x)&&x>=0));
+  assert.equal(r.kills,review.receipt.completed.length);
+  assert.ok((r.foodConsumed??0)<=100);
+  assert.ok(r.kills>0||r.xp===0&&r.gold===0&&r.items.length===0);
+  balanceRows.push({region:def.regionName,preparation:prep,spec,legacyKills:legacy.kills,reviewKills:r.kills,legacyXp:legacy.xp,reviewXp:r.xp,legacyFood:legacy.foodConsumed??0,reviewFood:r.foodConsumed??0,legacyHp:Math.round(legacy.endHp??0),reviewHp:Math.round(r.endHp??0),stopped:r.stoppedReason??''});
+ }
+ assert.equal(balanceRows.length,48);
+ console.log('PASS Ironwarden 48 regional balance review comparisons (not tuning approval)',JSON.stringify(balanceRows));
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

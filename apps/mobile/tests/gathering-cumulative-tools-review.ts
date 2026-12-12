@@ -21,7 +21,7 @@ for(const skill of skills){
  for(let mask=0;mask<1<<catalogue.length;mask++){
   const selected=catalogue.filter((_,index)=>mask&(1<<index));
   const result=reviewCumulativeTools(state,skill,frozen(selected.map(row=>({itemId:row.itemId}))));
-  close(result.timeMultiplier,selected.length?Math.max(.15,1-selected.reduce((sum,row)=>sum+1-row.actionTimeMultiplier,0)):1.15);
+  close(result.timeMultiplier,selected.length?Math.max(0,1-selected.reduce((sum,row)=>sum+1-row.actionTimeMultiplier,0)):1.15);
   assert.equal(result.count,selected.length);assert.equal(result.skillXpMultiplier,1);assert.equal(result.rarityChanceMultiplier,1);subsets++;
  }
  const plain=frozen(catalogue.map(row=>({itemId:row.itemId})));

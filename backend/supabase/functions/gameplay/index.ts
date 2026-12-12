@@ -44732,14 +44732,16 @@ function assertCompactRuntimeSupportV2(profile, lane) {
   };
   if (profile.unresolved.length) unsupported("effects:" + profile.unresolved.join(","));
   const ironStory = profile.guardTauntTimeline === true && lane === "story";
-  if (profile.capstoneId && !(profile.knifeTalentTimeline && ["v2:capstone:knife_dancer:scarlet_crescendo", "v2:capstone:knife_dancer:silent_answer"].includes(profile.capstoneId)) && !(ironStory && ["v2:capstone:ironwarden:oathkeeper", "v2:capstone:ironwarden:runic_retribution"].includes(profile.capstoneId))) unsupported("capstone:" + profile.capstoneId);
+  const ironDirectHunt = lane === "hunt" && compactDirectGuardTimelineV2(profile);
+  const ironSupportHunt = lane === "hunt" && compactGuardSupportTimelineV2(profile);
+  if (profile.capstoneId && !(profile.knifeTalentTimeline && ["v2:capstone:knife_dancer:scarlet_crescendo", "v2:capstone:knife_dancer:silent_answer"].includes(profile.capstoneId)) && !((ironStory || ironDirectHunt) && ["v2:capstone:ironwarden:oathkeeper", "v2:capstone:ironwarden:runic_retribution"].includes(profile.capstoneId))) unsupported("capstone:" + profile.capstoneId);
   const reviewedKnifeTalents = new Set(["chain_keeper", "perfect_point", "light_steps", "endless_dance", "critical_tempo", "exit_wound", "countercraft"].map((n) => "v2:passive:knife_dancer:" + n));
   const reviewedIronTalents = new Set(["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion", "stand_together", "vengeful_rhythm"].map((n) => "v2:passive:ironwarden:" + n));
-  if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !(ironStory && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
+  if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !((ironStory || ironDirectHunt || ironSupportHunt && ["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion"].some((n) => id2 === "v2:passive:ironwarden:" + n)) && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
   if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0) && (lane === "hunt" || !profile.timedSupport)) unsupported("cast_time");
   if (lane === "hunt") {
     const directGuard = compactDirectGuardTimelineV2(profile);
-    if (profile.direct.some((skill2) => skill2.selfShieldCoeff) || (profile.support ?? []).some((skill2) => skill2.effects.some((e) => e.reflectPct))) unsupported("shield_timeline");
+    if ((profile.direct.some((skill2) => skill2.selfShieldCoeff) || (profile.support ?? []).some((skill2) => skill2.effects.some((e) => e.reflectPct))) && !compactGuardSupportTimelineV2(profile)) unsupported("shield_timeline");
     if (profile.direct.some((skill2) => skill2.interrupt || skill2.taunt && !directGuard)) unsupported("interrupt_or_taunt");
     if (profile.direct.some((skill2) => skill2.modifiers?.some((m) => m.subject === "enemy" && m.tag === "crit" || m.subject === "self" && m.tag === "crit_taken"))) unsupported("incoming_critical_timeline");
     if (profile.direct.length && profile.support?.length && [...profile.direct, ...profile.support].some((skill2) => skill2.resourceSpend)) unsupported("split_resource");
@@ -44827,8 +44829,8 @@ function compactTimedSupportStateV2(profile, raw2, atMs) {
   if (!raw2 || !Array.isArray(raw2.shields) || !Array.isArray(raw2.hots) || raw2.shields.length > 3 || raw2.hots.length > 24) throw Error("invalid_compact_timed_support_state");
   const ids2 = /* @__PURE__ */ new Set(), keys2 = /* @__PURE__ */ new Set();
   for (const s of raw2.shields) {
-    const skill2 = profile.support?.find((x) => x.id === s.id);
-    if (!skill2 || skill2.name !== s.name || !skill2.effects.some((e) => e.kind === "shield") || ids2.has(s.id) || !Number.isFinite(s.remaining) || s.remaining <= 0) throw Error("invalid_compact_shield_state");
+    const skill2 = profile.support?.find((x) => x.id === s.id), direct = compactGuardSupportTimelineV2(profile) ? profile.direct.find((x) => x.id === s.id && x.selfShieldCoeff) : void 0;
+    if (!(skill2 && skill2.name === s.name && skill2.effects.some((e) => e.kind === "shield") || direct && direct.name === s.name) || ids2.has(s.id) || !Number.isFinite(s.remaining) || s.remaining <= 0) throw Error("invalid_compact_shield_state");
     ids2.add(s.id);
   }
   for (const e of raw2.hots) {
@@ -44844,11 +44846,12 @@ function compactTimedSupportStateV2(profile, raw2, atMs) {
     initialResource.stacks = r.stacks;
     initialResource.lastEarnedAt = { ...r.lastEarnedAt };
   }
+  if (raw2.ironLastBastionAtMs !== void 0 && (!compactIronDefensiveHuntV2(profile) || !profile.passiveRanks?.["v2:passive:ironwarden:last_bastion"] || !Number.isFinite(raw2.ironLastBastionAtMs) || raw2.ironLastBastionAtMs < 0 || raw2.ironLastBastionAtMs > atMs + 1)) throw Error("invalid_compact_iron_defensive_state");
   if (raw2.pendingCast !== void 0) {
     const p = raw2.pendingCast, s = profile.support?.find((x) => x.id === p?.id);
     if (!s || !s.castTimeMs || !Number.isFinite(p.startedAtMs) || p.startedAtMs < 0 || p.startedAtMs > atMs + 1 || !Number.isFinite(p.completesAtMs) || Math.abs(p.completesAtMs - p.startedAtMs - s.castTimeMs) > 1e-6 || p.completesAtMs < atMs - 1 || p.completesAtMs > atMs + 5001) throw Error("invalid_compact_pending_support_cast");
   }
-  return { shields: raw2.shields.map((x) => ({ ...x })), hots: raw2.hots.map((x) => ({ ...x })), ...initialResource ? { resource: initialResource } : {}, ...raw2.pendingCast ? { pendingCast: { ...raw2.pendingCast } } : {} };
+  return { shields: raw2.shields.map((x) => ({ ...x })), hots: raw2.hots.map((x) => ({ ...x })), ...initialResource ? { resource: initialResource } : {}, ...raw2.pendingCast ? { pendingCast: { ...raw2.pendingCast } } : {}, ...raw2.ironLastBastionAtMs !== void 0 ? { ironLastBastionAtMs: raw2.ironLastBastionAtMs } : {} };
 }
 function compactScheduleSupportCastV2(state, ready, skill2, atMs) {
   if (state.pendingCast || !skill2.castTimeMs || atMs + 1e-5 < (ready[skill2.id] ?? 0)) return false;
@@ -44932,9 +44935,11 @@ function compactApplyModifiersV2(active2, skill2, atMs, landed) {
     active2.push({ ...e, id: skill2.id, index, startsAtMs: atMs, endsAtMs: atMs + e.durationMs });
   }
 }
+function compactDamageModifierSumV2(active2, atMs, lane) {
+  return active2.filter((e) => e.startsAtMs <= atMs && atMs < e.endsAtMs && (lane === "outgoing" ? e.subject === "self" && e.tag === "damage_done" || e.subject === "enemy" && e.tag === "damage_taken" : e.subject === "self" && e.tag === "damage_taken" || e.subject === "enemy" && e.tag === "damage_done")).reduce((n, e) => n + e.value, 0);
+}
 function compactDamageModifierV2(active2, atMs, lane) {
-  const sum = active2.filter((e) => e.startsAtMs <= atMs && atMs < e.endsAtMs && (lane === "outgoing" ? e.subject === "self" && e.tag === "damage_done" || e.subject === "enemy" && e.tag === "damage_taken" : e.subject === "self" && e.tag === "damage_taken" || e.subject === "enemy" && e.tag === "damage_done")).reduce((n, e) => n + e.value, 0);
-  return 1 + Math.max(-0.3, Math.min(0.3, sum));
+  return 1 + Math.max(-0.3, Math.min(0.3, compactDamageModifierSumV2(active2, atMs, lane)));
 }
 function compactCriticalBonusV2(active2, atMs, lane) {
   return active2.filter((e) => e.startsAtMs <= atMs && atMs < e.endsAtMs && (lane === "outgoing" ? e.subject === "self" && e.tag === "crit" || e.subject === "enemy" && e.tag === "crit_taken" : e.subject === "enemy" && e.tag === "crit" || e.subject === "self" && e.tag === "crit_taken")).reduce((sum, e) => sum + e.value, 0);
@@ -45014,6 +45019,24 @@ function compactKnifeCriticalV2(state, modifiers, atMs) {
   const rank = state?.resource === "rhythm" ? compactRank(state, "Critical Tempo") : 0;
   if (rank) compactApplyModifiersV2(modifiers, { id: "V2_PASSIVE:critical_tempo", name: "Critical Tempo", priority: 0, cooldownMs: 3e3, damage: [], modifiers: [{ subject: "self", tag: "haste", value: 0.02 * rank, durationMs: 3e3 }] }, atMs, true);
 }
+function compactIronDefensiveHuntV2(profile) {
+  return !!profile && (compactDirectGuardTimelineV2(profile) || compactGuardSupportTimelineV2(profile)) && !!(profile.passiveRanks?.["v2:passive:ironwarden:steady_guard"] || profile.passiveRanks?.["v2:passive:ironwarden:last_bastion"]);
+}
+function compactIronHuntIncomingV2(profile, state, atMs, plannedWardSum) {
+  if (!state || !compactIronDefensiveHuntV2(profile)) return 1;
+  const ranks = profile.passiveRanks ?? {};
+  const base = 1 + Math.max(-0.3, Math.min(0.3, plannedWardSum));
+  const last = state.ironLastBastionAtMs;
+  const ward3 = last !== void 0 && last <= atMs && atMs < last + 5e3 ? 0.04 * (ranks["v2:passive:ironwarden:last_bastion"] ?? 0) : 0;
+  const combined = 1 + Math.max(-0.3, Math.min(0.3, plannedWardSum - ward3));
+  const steady = state.shields.some((s) => s.remaining > 0) ? 0.02 * (ranks["v2:passive:ironwarden:steady_guard"] ?? 0) : 0;
+  return combined / base * (1 - steady);
+}
+function compactIronHuntAfterDamageV2(profile, state, atMs, hpAfterDamage, maxHp, actualDamage) {
+  if (!state || !compactIronDefensiveHuntV2(profile) || !profile?.passiveRanks?.["v2:passive:ironwarden:last_bastion"] || actualDamage <= 0 || hpAfterDamage <= 0 || hpAfterDamage / maxHp >= 0.35 || atMs - (state.ironLastBastionAtMs ?? -Infinity) < 3e4) return false;
+  state.ironLastBastionAtMs = atMs;
+  return true;
+}
 function compactIronIncomingV2(state, hasShield) {
   return state?.resource === "guard" && hasShield ? 1 - 0.02 * compactRank(state, "Steady Guard") : 1;
 }
@@ -45078,10 +45101,13 @@ function compactConsumePendingSkillBonusV2(state, kind) {
 function compactDirectGuardTimelineV2(profile) {
   return profile?.guardTauntTimeline === true && !profile.support?.length && !profile.direct.some((s) => s.selfShieldCoeff || s.interrupt);
 }
+function compactGuardSupportTimelineV2(profile) {
+  return profile?.guardTauntTimeline === true && profile.timedSupport === true && !!(profile.support?.some((s) => s.effects.some((e) => e.kind === "shield")) || profile.direct.some((s) => s.selfShieldCoeff)) && !profile.direct.some((s) => s.resourceSpend || s.taunt || s.interrupt) && !(profile.support ?? []).some((s) => s.resourceSpend);
+}
 function compactHuntResourceV2(profile, lane) {
   if (!profile?.resource) return void 0;
   if (lane === "offense" && profile.resource !== "focus" && profile.resource !== "threads" && !(profile.resource === "rhythm" && profile.rhythmEvadeTimeline) && !compactDirectGuardTimelineV2(profile)) return void 0;
-  if (lane === "support" && !["barrier", "radiance", "resonance"].includes(profile.resource)) return void 0;
+  if (lane === "support" && !["barrier", "radiance", "resonance"].includes(profile.resource) && !compactGuardSupportTimelineV2(profile)) return void 0;
   return compactResourceStateV2(profile);
 }
 function compactResetResourceV2(state) {
@@ -45253,6 +45279,8 @@ function regionalHuntHits(plan, input) {
     healing: 0,
     critical: strike.critical,
     ...strike.missed ? { missed: true } : {},
+    ...strike.ironWardSum !== void 0 ? { ironWardSum: strike.ironWardSum } : {},
+    ...strike.selfShield ? { selfShield: { ...strike.selfShield } } : {},
     ...strike.selfHeal ? { selfHeal: { ...strike.selfHeal } } : {},
     ...strike.activeAbility ? { activeAbility: { ...strike.activeAbility } } : {},
     ...strike.resourceAfter !== void 0 ? { resourceBefore: strike.resourceBefore, resourceAfter: strike.resourceAfter, resourceSpent: strike.resourceSpent } : {},
@@ -45507,7 +45535,7 @@ function regionalHuntPlan(options) {
   let enemySwing = 1, elapsedCastMs = 0, nextPlayerSeconds = round2(searchSeconds + interval);
   const knifeTalents = options.compactSkills?.knifeTalentTimeline === true;
   const directGuard = compactDirectGuardTimelineV2(options.compactSkills);
-  const timedHaste = options.compactSkills?.direct.some((skill2) => skill2.modifiers?.some((m) => m.tag === "haste")) === true || knifeTalents && !!options.compactSkills?.passiveRanks?.["v2:passive:knife_dancer:critical_tempo"];
+  const timedHaste = options.compactSkills?.direct.some((skill2) => skill2.modifiers?.some((m) => m.tag === "haste")) === true || knifeTalents && !!options.compactSkills?.passiveRanks?.["v2:passive:knife_dancer:critical_tempo"] || directGuard && !!options.compactSkills?.passiveRanks?.["v2:passive:ironwarden:vengeful_rhythm"];
   const settleThrough = (throughMs) => {
     while (enemyHp > 0) {
       const enemyAt = round2(searchSeconds + enemySwing * enemyInterval) * 1e3;
@@ -45520,7 +45548,7 @@ function regionalHuntPlan(options) {
         const incomingScale = missed ? 0 : compactDamageModifierV2(modifiers, enemyAt, "incoming") / enemyHitChance;
         const gained = missed ? compactGainResourceV2(resource, "evade", enemyAt, "ENEMY_SWING") : void 0;
         if (missed && knifeTalents) compactKnifeEvadeV2(resource);
-        strikes.push({ actor: "enemy", atSeconds: enemyAt / 1e3, damage: 0, critical: false, ...missed ? { missed: true } : {}, ...incomingScale !== 1 ? { incomingScale } : {}, ...gained ? { resourceBefore: gained.before, resourceAfter: gained.after } : {} });
+        strikes.push({ actor: "enemy", atSeconds: enemyAt / 1e3, damage: 0, critical: false, ...missed ? { missed: true } : {}, ...incomingScale !== 1 ? { incomingScale } : {}, ...compactIronDefensiveHuntV2(options.compactSkills) ? { ironWardSum: compactDamageModifierSumV2(modifiers, enemyAt, "incoming") } : {}, ...gained ? { resourceBefore: gained.before, resourceAfter: gained.after } : {} });
         if (missed && knifeTalents) {
           for (const proc of compactKnifeCountersV2(resource, modifiers, enemyAt)) {
             if (enemyHp <= 0) break;
@@ -45565,6 +45593,23 @@ function regionalHuntPlan(options) {
     const beforeResource = resource?.stacks;
     const spent = compactSpendResourceV2(resource, skill2?.resourceSpend);
     if (spent.spent) compactTriggerSkillProcV2(resource, "spend", atSeconds * 1e3);
+    if (directGuard && spent.spent) {
+      const proc = compactIronProcV2(resource, modifiers, atSeconds * 1e3, "spend", { spent: spent.spent });
+      if (proc) {
+        const procSeed = seed + ":" + proc.id;
+        const hit = random01(procSeed + ":accuracy", i) < clamp4(options.hitChance, 0.55, 0.99);
+        const crit = hit && random01(procSeed + ":critical", i) < clamp4(options.critChance + compactCriticalBonusV2(modifiers, atSeconds * 1e3, "outgoing"), 0, 0.65);
+        const spread2 = 0.9 + random01(procSeed + ":variance", i) * 0.2;
+        const scale2 = compactStrikeScaleV2({ id: proc.id, name: proc.name, priority: 0, cooldownMs: 12e3, damage: [{ coeff: proc.coeff, channel: "physical" }] }, options.treeDamage, options.abilityPower ?? 0, enemyHp / monsterHp);
+        const amount = hit ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread2 * (crit ? clamp4(options.critMultiplier, 1, 3) : 1) * scale2 * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing")))) : 0;
+        enemyHp -= amount;
+        strikes.push({ actor: "player", atSeconds, damage: amount, critical: crit, ...hit ? { activeAbility: { source: "class", id: proc.id, name: proc.name, kind: "damage", amount } } : { missed: true } });
+        if (enemyHp <= 0) {
+          finishSeconds = atSeconds;
+          break;
+        }
+      }
+    }
     const scale = options.compactSkills ? compactStrikeScaleV2(skill2, options.treeDamage, options.abilityPower ?? 0, enemyHp / monsterHp, (knifeTalents || options.compactSkills?.classId === "WAYFINDER") && critical ? options.critMultiplier : void 0) : 1;
     const pendingDamage = resource && (knifeTalents ? !!skill2?.damage.length : landed) ? compactConsumePendingSkillBonusV2(resource, "damage") : 1;
     const reactive = knifeTalents && landed && scale > 0 ? compactKnifeOutgoingV2(resource) : 1;
@@ -45577,9 +45622,13 @@ function regionalHuntPlan(options) {
       compactTriggerSkillProcV2(resource, "hit", atSeconds * 1e3);
       if (knifeTalents && critical) compactKnifeCriticalV2(resource, modifiers, atSeconds * 1e3);
     }
-    if (directGuard && skill2?.taunt && enemyHp > damage) compactGainResourceV2(resource, "taunt", atSeconds * 1e3, skill2.id);
+    if (directGuard && damage > 0) compactIronProcV2(resource, modifiers, atSeconds * 1e3, "hit", { abilityName: skill2?.name });
+    if (directGuard && skill2?.taunt && enemyHp > damage) {
+      compactGainResourceV2(resource, "taunt", atSeconds * 1e3, skill2.id);
+      compactIronProcV2(resource, modifiers, atSeconds * 1e3, "taunt");
+    }
     if (skill2 && landed && enemyHp > damage) compactApplyPeriodicV2(dots, compactDotEntriesV2(skill2, atSeconds * 1e3, options.playerHit, options.treeDamage));
-    strikes.push({ actor: "player", atSeconds, damage, critical, ...resource && beforeResource !== void 0 && (beforeResource !== resource.stacks || spent.spent) ? { resourceBefore: beforeResource, resourceAfter: resource.stacks, resourceSpent: spent.spent } : {}, ...landed ? {} : { missed: true }, ...skill2?.selfHealCoeff ? { selfHeal: { id: skill2.id, name: skill2.name, coeff: skill2.selfHealCoeff * spent.scale } } : {}, ...skill2 && damage > 0 ? { activeAbility: { source: "class", id: skill2.id, name: skill2.name, kind: "damage", amount: damage } } : {} });
+    strikes.push({ actor: "player", atSeconds, damage, critical, ...resource && beforeResource !== void 0 && (beforeResource !== resource.stacks || spent.spent) ? { resourceBefore: beforeResource, resourceAfter: resource.stacks, resourceSpent: spent.spent } : {}, ...landed ? {} : { missed: true }, ...skill2?.selfShieldCoeff ? { selfShield: { id: skill2.id, name: skill2.name, coeff: skill2.selfShieldCoeff * spent.scale } } : {}, ...skill2?.selfHealCoeff ? { selfHeal: { id: skill2.id, name: skill2.name, coeff: skill2.selfHealCoeff * spent.scale } } : {}, ...skill2 && damage > 0 ? { activeAbility: { source: "class", id: skill2.id, name: skill2.name, kind: "damage", amount: damage } } : {} });
     if (damage > 0) enemyHp -= damage;
     finishSeconds = atSeconds;
     if (timedHaste) nextPlayerSeconds = round2(atSeconds + Math.max(1, interval / compactHasteScaleV2(modifiers, atSeconds * 1e3)));
@@ -61107,8 +61156,9 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
   const completed = [];
   let activeEncounterIndex = 0, enemyHp = activity?.combatEnemyHp;
   const retaliationEnabled = dynamic && plain.tree.retaliation > 0;
+  const shieldReflectionEnabled = dynamic && compactGuardSupportTimelineV2(plain.compactSkills) && plain.compactSkills?.support?.some((s) => s.effects.some((e) => e.reflectPct));
   const supportReady = plain.compactSkills ? compactSupportCooldownsV2(plain.compactSkills, activity?.compactSupportCooldownsV2, startsAtMs) : void 0;
-  const timedSupport = plain.compactSkills?.timedSupport ? compactTimedSupportStateV2(plain.compactSkills, activity?.compactTimedSupportV2, startsAtMs) : void 0;
+  const timedSupport = plain.compactSkills && (plain.compactSkills.timedSupport || compactIronDefensiveHuntV2(plain.compactSkills)) ? compactTimedSupportStateV2(plain.compactSkills, activity?.compactTimedSupportV2, startsAtMs) : void 0;
   let retaliationHistory = retaliationEnabled ? (activity.soloHuntRetaliationV2 ?? []).map((row) => ({ ...row })) : [];
   if (retaliationHistory.length > 8 || retaliationHistory.some((row, index) => !Number.isFinite(row.atMs) || !Number.isFinite(row.amount) || row.amount <= 0 || row.atMs < activity.startedAtMs - 1 || row.atMs > startsAtMs + 1 || index > 0 && row.atMs < retaliationHistory[index - 1].atMs)) throw Error("invalid_solo_retaliation_history");
   let lastHit;
@@ -61128,6 +61178,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
       timedSupport.shields = [];
       timedSupport.hots = [];
       timedSupport.pendingCast = void 0;
+      timedSupport.ironLastBastionAtMs = void 0;
       compactResetResourceV2(timedSupport.resource);
     }
   };
@@ -61192,25 +61243,38 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
     for (const hit of huntHitsBetween(hits, segment.fromFraction, segment.toFraction)) {
       const hitAtMs = segment.startsAtMs + (hit.fraction - segment.fromFraction) * segment.cycleSeconds * 1e3;
       advanceSupport(hitAtMs, runtime);
-      if (retaliationEnabled && enemyHp <= 0 && hit.actor !== "fatigue") continue;
+      if ((retaliationEnabled || shieldReflectionEnabled) && enemyHp <= 0 && hit.actor !== "fatigue") continue;
       if (hit.actor === "player") {
         enemyHp = Math.max(0, enemyHp - hit.damage);
         for (const effect2 of [hit.companionAssist, hit.activeAbility]) if (effect2)
           recordSkillEffect({ atMs: hitAtMs, name: effect2.name, kind: "damage", amount: effect2.amount, source: effect2.source });
+        if (timedSupport && hit.selfShield && enemyHp > 0) compactGrantShieldV2(timedSupport, hit.selfShield, runtime.stats.hp * 0.04 * hit.selfShield.coeff * (1 + runtime.stats.abilityDamage), runtime.stats.hp);
         if (hit.selfHeal) {
           const restored = compactDirectSelfHealV2(hit.selfHeal.coeff, { hp, maxHp: runtime.stats.hp, healingBase: runtime.stats.attack * 0.35 + runtime.tree.healingFlat, healingMultiplier: runtime.stats.classHealing });
           hp += restored;
           if (restored > 0) recordSkillEffect({ atMs: hitAtMs, name: hit.selfHeal.name, kind: "heal", amount: restored, source: "class" });
         }
       } else {
+        const reflectShield = (id2, amount) => {
+          if (!shieldReflectionEnabled || enemyHp === void 0 || enemyHp <= 0) return;
+          const reflected = Math.min(enemyHp, compactShieldReflectionV2(runtime.compactSkills, id2, amount));
+          if (reflected > 0) {
+            enemyHp = Math.max(0, enemyHp - reflected);
+            recordSkillEffect({ atMs: hitAtMs, name: "Reflective Oath", kind: "damage", amount: reflected, source: "class" });
+          }
+        };
         if (supportReady && runtime.compactSkills && hit.actor === "enemy" && !hit.missed && hit.damage > 0) {
+          if (hit.ironWardSum !== void 0) hit.damage *= compactIronHuntIncomingV2(runtime.compactSkills, timedSupport, hitAtMs, hit.ironWardSum);
           if (timedSupport) {
             const absorbed = compactAbsorbShieldsV2(timedSupport, hit.damage, runtime.stats.hp);
             hit.damage = absorbed.damage;
             if (absorbed.blocked.length) compactGainResourceV2(timedSupport.resource, "shield_absorb", hitAtMs, "ENEMY_SWING");
-            for (const block of absorbed.blocked) recordSkillEffect({ atMs: hitAtMs, name: block.name, kind: "shield", amount: block.amount, source: "class" });
+            for (const block of absorbed.blocked) {
+              recordSkillEffect({ atMs: hitAtMs, name: block.name, kind: "shield", amount: block.amount, source: "class" });
+              reflectShield(block.id, block.amount);
+            }
           }
-          const candidate = timedSupport?.pendingCast ? void 0 : resolveCompactSupportV2(runtime.compactSkills, supportReady, { atMs: hitAtMs, hp, maxHp: runtime.stats.hp, incoming: hit.damage, baseHealing: hit.healing, healingBase: runtime.stats.attack * 0.35 + runtime.tree.healingFlat, healingMultiplier: runtime.stats.classHealing, shieldBase: runtime.stats.hp * 0.04, shieldMultiplier: 1 + runtime.stats.abilityDamage, resourceStacks: timedSupport?.resource?.stacks });
+          const candidate = timedSupport?.pendingCast || enemyHp <= 0 ? void 0 : resolveCompactSupportV2(runtime.compactSkills, supportReady, { atMs: hitAtMs, hp, maxHp: runtime.stats.hp, incoming: hit.damage, baseHealing: hit.healing, healingBase: runtime.stats.attack * 0.35 + runtime.tree.healingFlat, healingMultiplier: runtime.stats.classHealing, shieldBase: runtime.stats.hp * 0.04, shieldMultiplier: 1 + runtime.stats.abilityDamage, resourceStacks: timedSupport?.resource?.stacks });
           const delayed = candidate && (candidate.skill.castTimeMs ?? 0) > 0 ? candidate : void 0;
           if (delayed && timedSupport && hp > hit.damage) compactScheduleSupportCastV2(timedSupport, supportReady, delayed.skill, hitAtMs);
           const response = delayed ? void 0 : candidate;
@@ -61219,7 +61283,10 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
             supportReady[response.skill.id] = response.readyAtMs;
             const stored = timedSupport ? compactStoreSupportV2(timedSupport, response, runtime.stats.hp) : 0;
             if (response.blocked + stored > 0) compactGainResourceV2(timedSupport?.resource, "shield_granted", hitAtMs, response.skill.id);
-            if (response.blocked > 0) compactGainResourceV2(timedSupport?.resource, "shield_absorb", hitAtMs, "ENEMY_SWING");
+            if (response.blocked > 0) {
+              compactGainResourceV2(timedSupport?.resource, "shield_absorb", hitAtMs, "ENEMY_SWING");
+              reflectShield(response.skill.id, response.blocked);
+            }
             hit.damage = response.damage;
             if (response.blocked > 0) hit.classGuardAbility = { id: response.skill.id, name: response.skill.name, source: "class", kind: "shield", amount: response.blocked };
             if (response.healing > 0) {
@@ -61231,6 +61298,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
         }
         const hpAfterDamage = hp - hit.damage;
         const actualHpLost = Math.min(hp, Math.max(0, hit.damage));
+        if (hit.actor === "enemy" && !hit.missed) compactIronHuntAfterDamageV2(runtime.compactSkills, timedSupport, hitAtMs, hpAfterDamage, runtime.stats.hp, actualHpLost);
         if (hit.guardAbility) recordSkillEffect({ atMs: hitAtMs, name: hit.guardAbility.name, kind: "shield", amount: hit.guardAbility.amount, source: "companion" });
         if (hit.classGuardAbility) recordSkillEffect({ atMs: hitAtMs, name: hit.classGuardAbility.name, kind: "shield", amount: hit.classGuardAbility.amount, source: "class" });
         const appliedHealing = hpAfterDamage > 0 ? Math.min(hit.healing, Math.max(0, runtime.stats.hp - hpAfterDamage)) : 0;
@@ -61284,7 +61352,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
     if (stoppedReason) break;
     advanceSupport(segment.endsAtMs, runtime);
     if (segment.toFraction >= 1 - 1e-9) {
-      if (retaliationEnabled && enemyHp > 1e-6) throw Error("solo_retaliation_incomplete_encounter");
+      if ((retaliationEnabled || shieldReflectionEnabled) && enemyHp > 1e-6) throw Error("solo_retaliation_incomplete_encounter");
       completed.push({ atMs: segment.endsAtMs, candy: segment.candy, champion });
       if (segment.prepared) preparationEncounters++;
       if (champion) championKills++;
@@ -70178,7 +70246,7 @@ function compileGameplayCompactSkillsV2(classId, level, raw2) {
   const b = baseline.stats, s = actor.stats;
   const statBonus = { hp: s.maxHp / b.maxHp - 1, attack: s.attackPower / b.attackPower - 1, defense: s.defense / b.defense - 1, healing: s.healingPower / b.healingPower - 1, accuracy: (s.accuracy - b.accuracy) / 1400, speed: s.haste - b.haste + (s.evasion - b.evasion) / 1400, critChance: s.critChance - b.critChance, critMultiplier: s.critMultiplier - b.critMultiplier };
   const resource = actor.combatV2.resource;
-  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support, timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, ...classId === "IRONWARDEN" ? { guardTauntTimeline: true } : {}, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true, knifeTalentTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
+  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support } : {}, ...support.length || direct.some((s2) => s2.selfShieldCoeff) ? { timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, ...classId === "IRONWARDEN" ? { guardTauntTimeline: true } : {}, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true, knifeTalentTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
 }
 function gameplayCompactSkillCompilerAvailableV2() {
   return CLASSES.every((c) => Object.hasOwn(CLASS_NAMES_V2, c.id)) && CLASSES.length === 9;

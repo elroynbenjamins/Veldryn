@@ -31,7 +31,11 @@ if(Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger
 // Saved 2.0.1 skills use the same reviewed cutover as the Stat Tree. The
 // compiler is bundled from the shared engine; the flags remain independent so
 // a rollback can disable skill execution without disabling saved Stat Trees.
-const regionalSkillAuthority=Deno.env.get('REGIONAL_SKILL_TREE_AUTHORITY')==='true';
+// Both current gameplay bundle modes isolate the full regional skill engine.
+// A stale deployment secret must not route regional combat into its throwing shim.
+const regionalSkillRequested=Deno.env.get('REGIONAL_SKILL_TREE_AUTHORITY')==='true';
+const regionalSkillAuthority=false;
+if(regionalSkillRequested)console.warn('gameplay_regional_skill_authority_disabled_missing_engine');
 const compactSkillRequested=Deno.env.get('COMPACT_SKILL_TREE_AUTHORITY')==='true';
 const compactSkillAuthority=compactSkillRequested&&gameplayCompactSkillCompilerAvailableV2();
 if(compactSkillRequested&&!compactSkillAuthority)console.warn('gameplay_compact_skill_authority_disabled_missing_compiler');

@@ -9,6 +9,7 @@ on:
       - 'tools/build-online.mjs'
       - 'tools/verify-gameplay-edge.mjs'
       - 'tools/audit-v2-edge-candidate.mjs'
+      - 'tools/tests/compact-skill-edge-http.test.mjs'
   workflow_dispatch:
 permissions:
   contents: write
@@ -45,7 +46,7 @@ jobs:
           node tools/tests/combat-v2-edge-isolation.test.mjs
           node tools/build-online.mjs --legacy-skills --gameplay-only
           node tools/verify-gameplay-edge.mjs --legacy-skills --gameplay-only
-          grep -Fq 'gameplay_compact_skill_authority_disabled_missing_compiler' backend/supabase/functions/gameplay/index.ts
+          node tools/tests/compact-skill-edge-http.test.mjs legacy
       - name: Build and verify the actual compact compiler candidate
         env:
           EDGE_REVIEW_OUTPUT_DIR: ${{ runner.temp }}/compact-skills-review
@@ -53,6 +54,7 @@ jobs:
           node tools/build-online.mjs --compact-skills --gameplay-only
           node tools/verify-gameplay-edge.mjs --compact-skills --gameplay-only
           node tools/audit-v2-edge-candidate.mjs --compact-skills-candidate
+          node tools/tests/compact-skill-edge-http.test.mjs compact
           node backend/dist/online/backend/online/tests/gameplay.js
           node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
       - uses: actions/upload-artifact@v4

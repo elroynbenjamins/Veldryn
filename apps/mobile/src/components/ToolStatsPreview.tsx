@@ -16,7 +16,7 @@ export function ToolStatsPreview({tool}:{tool:GatheringToolDef}){
  const C=useGameTheme(),{gt,gl}=useGameplayText();
  const [rarity,setRarity]=useState<ItemRarity>('uncommon'),[quality,setQuality]=useState(50),[trackWidth,setTrackWidth]=useState(0);
  const dragOrigin=useRef<{pageX:number;localX:number}|null>(null);
- const speed=gatheringToolBonusRange(tool.id,'speed')!,rare=gatheringToolBonusRange(tool.id,'rarity')!,xp=gatheringToolBonusRange(tool.id,'xp');
+ const speed=gatheringToolBonusRange(tool.id,'speed',rarity)!,rare=gatheringToolBonusRange(tool.id,'rarity')!,xp=gatheringToolBonusRange(tool.id,'xp');
  // Same base contribution and remaining-time speed roll as gatheringToolEffects.
  const base=gatheringToolBaseReduction(1-tool.actionTimeMultiplier,{rarity,quality});
  const effective=(bps:number)=>gatheringToolCombinedReduction(base,1-bps/10000);

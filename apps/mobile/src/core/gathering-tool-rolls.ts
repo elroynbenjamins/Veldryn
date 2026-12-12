@@ -1,7 +1,7 @@
 import type {ItemRarity} from './item-rarity';
 import type {GatheringToolTier} from './types';
 import {gatheringToolDef} from '../content/gathering-tools';
-import {CRAFTED_MYTHIC_CHANCE,CRAFTED_LEGENDARY_CHANCE,CRAFTED_EPIC_CHANCE,CRAFTED_RARE_CHANCE,CRAFTED_UNCOMMON_CHANCE,deterministicCraftRarityRoll} from './crafted-gear-rarity';
+import {CRAFTED_COMMON_CHANCE,CRAFTED_MYTHIC_CHANCE,CRAFTED_LEGENDARY_CHANCE,CRAFTED_EPIC_CHANCE,CRAFTED_RARE_CHANCE,CRAFTED_UNCOMMON_CHANCE,deterministicCraftRarityRoll} from './crafted-gear-rarity';
 
 /** One immutable roll per physical gathering tool. Legacy untracked tools keep
  * their original tier bonus (equivalent to Uncommon / Quality 50), without a
@@ -29,9 +29,9 @@ export function gatheringToolBonusRange(itemId:string,stat:GatheringToolBonusSta
  const tier=gatheringToolDef(itemId)?.tier;
  return tier?GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier]:undefined;
 }
-/** Modest rarity multiplier on the BASE tier benefit only (never the affix). */
+/** Rarity scales the BASE tier benefit only (never the affix). Uncommon/Q50 remains the legacy baseline. */
 export const GATHERING_TOOL_BASE_RARITY:Readonly<Record<ItemRarity,number>>={
- common:.95,uncommon:1,rare:1.02,epic:1.04,legendary:1.06,mythic:1.08,
+ common:.8,uncommon:1,rare:1.2,epic:1.4,legendary:1.6,mythic:1.8,
 };
 export function gatheringToolQualityMultiplier(quality:number){
  const q=Number.isFinite(quality)?Math.max(0,Math.min(100,quality)):50;
@@ -55,14 +55,15 @@ export function validateGatheringToolRoll(raw:unknown,itemId:string):CraftedGath
  if(bonus.basisPoints<min||bonus.basisPoints>max||bonus.basisPoints%10!==0)return undefined;
  return row as CraftedGatheringTool;
 }
-function rarityFromRoll(sample:number):ItemRarity{
- const bands:ReadonlyArray<[ItemRarity,number]>=[
-  ['mythic',CRAFTED_MYTHIC_CHANCE],['legendary',CRAFTED_LEGENDARY_CHANCE],
-  ['epic',CRAFTED_EPIC_CHANCE],['rare',CRAFTED_RARE_CHANCE],
-  ['uncommon',CRAFTED_UNCOMMON_CHANCE],
- ];
+/** Exact tool crafting chances: shared by the authoritative roll and the UI preview. */
+export const GATHERING_TOOL_RARITY_CHANCES:Readonly<Record<ItemRarity,number>>={
+ common:CRAFTED_COMMON_CHANCE,uncommon:CRAFTED_UNCOMMON_CHANCE,rare:CRAFTED_RARE_CHANCE,
+ epic:CRAFTED_EPIC_CHANCE,legendary:CRAFTED_LEGENDARY_CHANCE,mythic:CRAFTED_MYTHIC_CHANCE,
+};
+export function gatheringToolRarityFromRoll(sample:number):ItemRarity{
+ const bands:readonly ItemRarity[]=['mythic','legendary','epic','rare','uncommon'];
  let limit=0;
- for(const [rarity,chance] of bands){limit+=chance;if(sample<limit)return rarity}
+ for(const rarity of bands){limit+=GATHERING_TOOL_RARITY_CHANCES[rarity];if(sample<limit)return rarity}
  return 'common';
 }
 export function mintGatheringTool(itemId:string,characterId:string,receiptKey:string,createdAtMs:number):CraftedGatheringTool{
@@ -73,7 +74,7 @@ export function mintGatheringTool(itemId:string,characterId:string,receiptKey:st
  const range=gatheringToolBonusRange(itemId,stat);
  if(!range)throw new Error('Unknown gathering tool bonus range');
  const [min,max]=range;
- const rarity=rarityFromRoll(draw('rarity'));
+ const rarity=gatheringToolRarityFromRoll(draw('rarity'));
  const quality=Math.min(100,Math.floor(draw('quality')*101));
  // Only XP rolls use a slight rarity/quality bias; speed and rare-find
  // rolls retain their established distribution and percentage ranges.

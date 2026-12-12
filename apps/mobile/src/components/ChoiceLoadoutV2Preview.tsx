@@ -51,9 +51,10 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
   if(!tree||slot===null||!matching||!view||tree.busy||pending.current||error)return;
   const added=next.filter(id=>!picked.includes(id)),removed=picked.filter(id=>!next.includes(id));
   const common={slot,expectedRevision:tree.revision};
-  if(added.length&&!removed.length)void saveAndActivate({...common,action:'tree_route',nodeIds:added},slot).catch(()=>{});
-  else if(!added.length&&removed.length===1)void saveAndActivate({...common,action:'tree',operation:{kind:'refund',nodeId:removed[0]}},slot).catch(()=>{});
-  else if(!next.length&&picked.length)void saveAndActivate({...common,action:'tree',operation:{kind:'reset'}},slot).catch(()=>{});
+  const report=(reason:unknown)=>setError(reason instanceof Error?reason.message:'Stat allocation was not confirmed. Refresh and retry.');
+  if(added.length&&!removed.length)void saveAndActivate({...common,action:'tree_route',nodeIds:added},slot).catch(report);
+  else if(!added.length&&removed.length===1)void saveAndActivate({...common,action:'tree',operation:{kind:'refund',nodeId:removed[0]}},slot).catch(report);
+  else if(!next.length&&picked.length)void saveAndActivate({...common,action:'tree',operation:{kind:'reset'}},slot).catch(report);
  };
  const mutate=(command:PassiveTreeCommandV2)=>{
   if(slot===null||!tree||command.characterId!==tree.characterId||command.policyVersion!==tree.version||command.expectedRevision!==tree.revision)throw Error('loadout_tree_scope');

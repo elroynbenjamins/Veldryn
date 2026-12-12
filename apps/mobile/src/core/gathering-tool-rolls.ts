@@ -13,8 +13,26 @@ export interface CraftedGatheringTool {
  id:string;itemId:string;ownerCharacterId:string;rarity:ItemRarity;
  quality:number;bonus:GatheringToolBonus;sourceReceiptKey:string;createdAtMs:number;
 }
+/** Raw combined tool reduction is capped at 100%, before diminishing returns. */
 export const GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION=1;
-/** A capped tool bonus may yield zero raw time; settlement and previews must floor the actual cycle. */
+export const GATHERING_TOOL_DIMINISHING_START=.3;
+export const GATHERING_TOOL_DIMINISHING_END_EFFICIENCY=.7;
+/** Marginal effectiveness decreases linearly from 100% at 30% raw to 70% at
+ * 100% raw. Integrating the slope gives a continuous, monotone curve. */
+export function gatheringToolEffectiveReduction(raw:number){
+ const capped=Math.max(0,Math.min(GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,raw));
+ const excess=Math.max(0,capped-GATHERING_TOOL_DIMINISHING_START);
+ return capped-(1-GATHERING_TOOL_DIMINISHING_END_EFFICIENCY)*excess*excess/(2*(GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION-GATHERING_TOOL_DIMINISHING_START));
+}
+/** Preserve additive tier contributions and multiplicative remaining-time affixes,
+ * then apply diminishing returns once to their combined raw reduction. */
+export function gatheringToolRawReduction(baseReduction:number,speedMultiplier=1){
+ return Math.max(0,Math.min(GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,1-Math.max(0,1-baseReduction)*speedMultiplier));
+}
+export function gatheringToolCombinedReduction(baseReduction:number,speedMultiplier=1){
+ return gatheringToolEffectiveReduction(gatheringToolRawReduction(baseReduction,speedMultiplier));
+}
+/** Other buffs can still shorten actions; settlement retains a finite cycle floor. */
 export const MIN_GATHERING_ACTION_SECONDS=1;
 export const clampGatheringActionSeconds=(seconds:number)=>Math.max(MIN_GATHERING_ACTION_SECONDS,seconds);
 export const GATHERING_TOOL_SPEED_RANGE_BPS=[200,800] as const;

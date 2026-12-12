@@ -743,6 +743,91 @@ function verifiedGameplaySkillSelection(){
  console.log('PASS Ironwarden bounded checkpoint: three committed deltas, no cumulative rewards, stale and cross-scope cursor rejection');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
+/** Exercise the real authenticated command handler and its existing
+ * revision-fenced commit RPC with a fully detached fake database. The review
+ * account is an injected service fixture, never a deployed Edge option. */
+async function guardCheckpointHttpReview(){
+ const accountId='guard-http-review-owner',characterId='11111111-1111-4111-8111-111111111111';
+ let state=createCharacter(newGame(0),'IRONWARDEN','Guard HTTP Review');
+ state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:{...awardClassSkillXp(state.character!,5913540).character,id:characterId,level:40,xp:characterTotalXpAtLevel(40),activityQueue:[]},activity:null};
+ state.character!.currentHp=effectiveStats(state).hp;
+ const skills={specializationId:'v2:spec:ironwarden:sentinel',capstoneId:null,talentRanks:{},signaturePassiveIds:[],activeSkills:[
+  {skillId:'v2:skill:ironwarden:rune_challenge',variantId:'v2:skill:ironwarden:rune_challenge:vow_of_steel'},
+  {skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:reflective_oath'},
+  {skillId:'v2:skill:ironwarden:runic_judgment',variantId:'v2:skill:ironwarden:runic_judgment:defiant_seal'}
+ ]};
+ let version=7,clock=1000,commits=0,treeReads=0,lostResponse=false;
+ const receipts=new Map<string,{requestHash:string;response:unknown}>();
+ const services:GameplayServices={
+  authenticate:async token=>token==='guard-token'?accountId:null,
+  randomId:()=>characterId,randomRoll:()=>.25,soloStatTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_online_command_outcome_server_v1'||name==='guild_quest_record_contributions_v1'||name==='record_player_activity_server_v1')return null as T;
+   assert.equal(args.p_account_id,accountId);
+   if(name==='load_online_game_server_v1')return {state:JSON.parse(JSON.stringify(state)),version,serverNow:clock,characterId,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
+   if(name==='read_gameplay_tree_server_v2'){
+    treeReads++;assert.equal(args.p_expected_version,version);assert.equal(args.p_character_id,characterId);
+    return {accountId,characterId,gameRevision:version,buildRevision:1,classId:'IRONWARDEN',characterLevel:state.character!.level,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:[],skills} as T;
+   }
+   if(name==='commit_online_game_guild_pve_v1'){
+    assert.equal(args.p_expected_version,version);
+    const response=JSON.parse(JSON.stringify(args.p_response)) as {state:GameState;version:number;reward?:{kills:number}};
+    // The full save and checkpoint are one commit argument. No other write
+    // can advance resources, HP, inventory or the encounter independently.
+    state=response.state;version=response.version;commits++;
+    receipts.set(String(args.p_request_id),{requestHash:String(args.p_request_hash),response});
+    if(lostResponse){lostResponse=false;throw Error('fixture_lost_response_after_commit');}
+    return response as T;
+   }
+   throw Error('unexpected_rpc:'+name);
+  },
+ };
+ const handler=gameplayHandler(services),url='https://example.invalid/gameplay',headers={Authorization:'Bearer guard-token'};
+ const post=(command:unknown,requestId:string,expectedVersion=version)=>handler(new Request(url,{method:'POST',headers,body:JSON.stringify({command,requestId,expectedVersion})}));
+ const start={type:'start',args:{kind:'combat',id:'MOSS_RAT'}};
+ assert.equal((await post(start,'guard-gate-off-01')).status,400);
+ assert.equal(commits,0,'mixed profile cannot start on the default handler');
+ services.guardCheckpointReviewAccountId='different-account';
+ assert.equal((await post(start,'guard-gate-wrong-01')).status,400);
+ assert.equal(commits,0);
+ services.guardCheckpointReviewAccountId=accountId;
+ assert.equal((await post({...start,args:{...start.args,guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1'}}},'guard-injection-01')).status,400);
+ assert.equal(commits,0);
+ const started=await post(start,'guard-start-01');assert.equal(started.status,200,await started.clone().text());
+ assert.equal(state.activity?.guardCheckpointReviewV2?.engine,'guard-checkpoint-review-v1');
+ assert.equal(state.activity?.guardCheckpointReviewV2?.checkpoint,undefined);
+ clock=7555;
+ const first=await post({type:'claim'},'guard-claim-01');assert.equal(first.status,200,await first.clone().text());
+ const cursor=state.activity?.guardCheckpointReviewV2?.checkpoint;
+ assert.ok(cursor&&cursor.wallMs===clock);
+ assert.equal(commits,2);
+ const loaded=await handler(new Request(url,{headers}));assert.equal(loaded.status,200);
+ assert.deepEqual((await loaded.json()).state.activity.guardCheckpointReviewV2.checkpoint,cursor);
+ // Pause new starts, leave existing frozen combat claimable, and exercise a
+ // lost response *after* the one atomic save + receipt commit.
+ services.guardCheckpointReviewAccountId=undefined;
+ services.compactSkillTreeAuthorityFromMs=undefined;
+ const beforeVersion=version,beforeGold=state.character!.gold,readsBeforeClaim=treeReads;
+ clock=121000;lostResponse=true;
+ const failed=await post({type:'claim'},'guard-claim-02',beforeVersion);assert.equal(failed.status,503);
+ assert.equal(commits,3);
+ const replay=await post({type:'claim'},'guard-claim-02',beforeVersion);assert.equal(replay.status,200);
+ const payload=await replay.json();
+ assert.ok(payload.reward.kills>0);
+ assert.equal(payload.state.character.gold,beforeGold+payload.reward.gold);
+ assert.deepEqual(payload.state.activity.guardCheckpointReviewV2.checkpoint,state.activity!.guardCheckpointReviewV2!.checkpoint);
+ assert.equal(commits,3,'receipt replay cannot apply the reward twice');
+ assert.equal(treeReads,readsBeforeClaim,'frozen claim does not reread current selections');
+ assert.equal((await post({type:'claim'},'guard-stale-01',beforeVersion)).status,409);
+ assert.equal(commits,3);
+ clock+=1000;
+ const stop=await post({type:'stop'},'guard-stop-01');assert.equal(stop.status,200,await stop.clone().text());
+ assert.equal(state.activity,null);
+ assert.equal(commits,4);
+ console.log('PASS mixed Ironwarden authenticated transaction fixture: default off, account scope, atomic checkpoint, reload, paused claim, lost-response receipt replay, stale revision and stop');
+}
+
 async function levelledSkillReadback(){
  const accountId='levelled-owner';
  const base=createCharacter(newGame(0),'WAYFINDER','Levelled Skills');
@@ -779,6 +864,7 @@ async function main(){
  await latencyReadOverlap();
  await confirmedTreeReadback();
  await confirmedSoloHuntSettlement();
+ await guardCheckpointHttpReview();
  await fullSetHttpRouting();
  await grantAuthoritySurvivesFullSetPause();
  let state:GameState|null=null,version=0,commits=0,clock=1700000000000,transportFailure=false,suppressLiveEvent=false,generatedIds=0,blockedDeleteCharacterId:string|null=null,deletedCommitCharacterId:string|null=null;

@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/compact-skill-hotfix-candidate.yml'
       - 'backend/online/edge.ts'
+      - 'backend/online/gameplay.ts'
+      - 'apps/mobile/src/core/types.ts'
+      - 'apps/mobile/src/core/stat-tree-stat-projection-v2.ts'
       - 'backend/online/gameplay-tree-authority-v2.ts'
       - 'tools/build-online.mjs'
       - 'tools/verify-gameplay-edge.mjs'

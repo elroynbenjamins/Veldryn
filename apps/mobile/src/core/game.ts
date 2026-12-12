@@ -283,8 +283,14 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
   const frozenTree=freezeSoloHuntTreeV2(state,nowMs,soloTree);
   // Refuse an unsupported new profile before it becomes an activity that
   // cannot be previewed, claimed or stopped. Queue handoffs keep their entry.
-  if(frozenTree?.compactSkills)assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills,state.character.classId),'hunt');
-  return {...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}}
+  // This account-scoped internal candidate is not wired to Edge configuration.
+  // Never infer its activation from a client command or an existing build.
+  const guardCandidate=!!frozenTree?.compactSkills?.guardTauntTimeline&&!!soloTree&&'projection' in soloTree&&soloTree.guardCheckpointReview===true;
+  if(guardCandidate&&(huntGoalId!=='open'||state.character.activeIdleRuleIdV40||state.character.activityQueue?.length||state.character.activeMealBuff||projectConfirmedTreeEffectsV2(frozenTree!.effects).retaliation>0))throw Error('guard_review_open_hunt_only');
+  if(frozenTree?.compactSkills)assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills,state.character.classId),guardCandidate?'story':'hunt');
+  const next:GameState={...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),...(guardCandidate?{guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1' as const}}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}};
+  if(guardCandidate){const input=guardHuntReviewInputV2(next,monsterId,nowMs);createGuardEncounterV2(input,Math.min(next.character!.currentHp,input.maxHp));}
+  return next;
 }
 
 /** Average missing tier across all 10 gear slots, including empty/novice slots.
@@ -867,7 +873,8 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
 }
 
 export function activeCombatRuntimeProjection(state:GameState){
-  if(!state.character||state.activity?.kind!=='combat')return undefined;
+  // The internal transaction candidate has no released foreground renderer.
+  if(!state.character||state.activity?.kind!=='combat'||state.activity.guardCheckpointReviewV2)return undefined;
   const runtime=combatRuntimeDetails(state,state.activity.targetId);
   const effect=runtime.environment;
   // A first-encounter crit/miss is not a representative hourly hunt rate.
@@ -1118,7 +1125,7 @@ export interface ActiveCombatHitCursor{
 /** Exact hit projection, with optional incremental replay so a foreground clock
  * never recalculates a full 24-hour AFK backlog every animation tick. */
 export function activeCombatHitProjection(state:GameState,nowMs:number,previous?:ActiveCombatHitCursor){
- if(!state.character||state.activity?.kind!=='combat')return undefined;
+ if(!state.character||state.activity?.kind!=='combat'||state.activity.guardCheckpointReviewV2)return undefined;
  const original=state.activity;
  const maxAtMs=original.lastClaimAtMs+offlineCapSeconds(state)*1000;
  const atMs=Math.min(maxAtMs,Math.max(original.lastClaimAtMs,nowMs));
@@ -1397,6 +1404,7 @@ function processingTimedPreview(state:GameState,nowMs:number){
  return {window:capReached?{...window,expired:true,weeklyExpired:true}:window,raw:{...raw,supplyXpBase,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])}}
 }
 export function previewActivityReward(state:GameState,nowMs:number,rateReview?:GatheringRateReview):RewardBundle{
+  if(state.activity?.guardCheckpointReviewV2)return settleGuardHuntCandidateV2(state,nowMs).reward;
   if(state.character?.classTraining)return settleClassDrills(state,nowMs,offlineCapSeconds(state)).reward;
   if(state.activity?.kind==='faith'){
     const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state),faithSeasonalXpFactor(state));
@@ -1625,6 +1633,7 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
 function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2){
 
   state=reconcileWeeklyOrderRollover(state,nowMs).state;
+  if(state.activity?.guardCheckpointReviewV2)return settleGuardHuntCandidateV2(state,nowMs);
   if(state.character?.classTraining||!state.activity||['faith','alchemy','processing'].includes(state.activity.kind))state=settleOutOfCombatRecovery(state,nowMs);
   if(state.character?.classTraining){const r=settleClassDrills(state,nowMs,offlineCapSeconds(state)),next=reconcileCombatCompanionUnlocks(r.state,nowMs);return {state:next,reward:withCompanionUnlocks(r.reward,state,next)};}
   if(state.activity?.kind==='faith'){
@@ -1823,6 +1832,32 @@ export function settleGuardHuntCheckpointReviewV2(state:GameState,nowMs:number,c
  }
  if(JSON.stringify(next).length>16384)throw Error('guard_checkpoint_size');
  return {...settled,events:result.events,checkpoint:next};
+}
+
+/** Candidate save routing: the checkpoint lives inside the same authoritative
+ * GameState that the normal gameplay commit already writes with its revision
+ * fence. A successful claim persists both progression and the cursor, or neither.
+ * A disabled start gate cannot reinterpret or strand an already frozen receipt.
+ * Internal fixture only: open hunts, no meal/queue/idle-rule or live renderer.
+ */
+function settleGuardHuntCandidateV2(state:GameState,nowMs:number):{state:GameState;reward:RewardBundle}{
+ const a=state.activity,marker=a?.guardCheckpointReviewV2;
+ if(!a||a.kind!=='combat'||marker?.engine!=='guard-checkpoint-review-v1')throw Error('guard_checkpoint_receipt');
+ const end=Math.min(Math.max(a.lastClaimAtMs,Math.floor(nowMs)),a.lastClaimAtMs+offlineCapSeconds(state)*1000);
+ // The review engine uses integer authoritative wall timestamps.
+ const result=settleGuardHuntCheckpointReviewV2(state,end,marker.checkpoint);
+ let next=result.state;
+ if(next.activity){
+  if(!result.checkpoint)throw Error('guard_checkpoint_missing_after_settlement');
+  next={...next,activity:{...next.activity,guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1',checkpoint:result.checkpoint}}};
+ }
+ // In the restricted review lane, terminate at the offline allowance instead
+ // of carrying an old work anchor over discarded time. Never award it twice.
+ if(nowMs>end&&next.activity){
+  next=settleOutOfCombatRecovery(stopActivity(next,end),nowMs);
+  return {state:next,reward:{...result.reward,offlineCapReached:true,stoppedReason:'Offline review allowance reached.'}};
+ }
+ return {state:next,reward:result.reward};
 }
 
 export function finishClassDrills(state:GameState,now:number):GameState{

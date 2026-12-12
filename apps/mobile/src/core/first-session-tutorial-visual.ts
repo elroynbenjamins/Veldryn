@@ -1,5 +1,5 @@
 import {EQ2_GEAR_ITEMS,EQ2_GEAR_RECIPES} from '../content/equipment-v2-items';
-import {RECIPES} from '../content/skills';
+import {RECIPES,GATHERING} from '../content/skills';
 import {QUESTS} from '../content/quests';
 import {itemDef} from '../content/items';
 import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../content/equipment-recipes-v33';
@@ -22,12 +22,12 @@ export interface TutorialVisual{caption?:string;rows:TutorialVisualRow[]}
 /** Crafting draws from the bag and the bank, so the checklist counts both. */
 function ownedQuantity(state:FirstSessionTutorialHost,itemId:string){return [...(state.inventory?.stacks??[]),...(state.bank?.stacks??[])].filter(row=>row.itemId===itemId).reduce((sum,row)=>sum+row.quantity,0);}
 /** Parts every Tier 1 Workshop piece is made of, and how a new character gets each one. */
-const STARTER_PARTS:Record<string,string>={COPPER_INGOT:'Smelt Copper Ingots',EQ2_GREENWOOD_PLANK:'Saw Greenwood Planks',EQ2_STARTER_SOFT_LEATHER:'Tan Soft Leather',EQ2_MOSS_CLOTH:'Weave Moss Cloth'};
-const RAW_ROWS:Record<string,{icon:TutorialVisualIcon;label:string;openSkill:string}>={
- COPPER_ORE:{icon:{kind:'skill',id:'mining'},label:'Gather Copper Ore',openSkill:'mining'},
- GREENWOOD_LOG:{icon:{kind:'item',id:'GREENWOOD_LOG'},label:'Gather Greenwood Logs',openSkill:'woodcutting'},
- MOSS_FIBER:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats for Moss Fiber',openSkill:'combat'},
- EQ2_MOSS_RAT_PELT:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats for pelts',openSkill:'combat'},
+const STARTER_PARTS:Record<string,string>={COPPER_INGOT:'Craft Copper Ingots',EQ2_GREENWOOD_PLANK:'Craft Greenwood Planks',EQ2_STARTER_SOFT_LEATHER:'Craft Soft Leather',EQ2_MOSS_CLOTH:'Craft Moss Cloth'};
+const RAW_ROWS:Record<string,{icon:TutorialVisualIcon;label:string;detail:string;openSkill:string}>={
+ COPPER_ORE:{icon:{kind:'item',id:'COPPER_ORE'},label:'Gather Copper Ore',detail:'Mining · Greenfields',openSkill:'mining'},
+ GREENWOOD_LOG:{icon:{kind:'item',id:'GREENWOOD_LOG'},label:'Gather Greenwood Logs',detail:'Woodcutting · Greenfields',openSkill:'woodcutting'},
+ MOSS_FIBER:{icon:{kind:'item',id:'MOSS_FIBER'},label:'Collect Moss Fiber',detail:'Combat · Defeat Moss Rats and collect rewards',openSkill:'combat'},
+ EQ2_MOSS_RAT_PELT:{icon:{kind:'item',id:'EQ2_MOSS_RAT_PELT'},label:'Collect Moss Rat Pelts',detail:'Combat · Defeat Moss Rats and collect rewards',openSkill:'combat'},
 };
 const STARTER_SLOTS=['gloves','boots','helmet','cape','legs','chest'];
 /** The cheapest Tier 1 Workshop armor piece the class's own craft skill makes from starter parts only. */
@@ -52,26 +52,31 @@ export function tutorialFirstArmorPlan(state:FirstSessionTutorialHost){
  let goldNeed=recipe.gold;
  for(const input of recipe.inputs){
   const have=ownedQuantity(state,input.itemId),label=STARTER_PARTS[input.itemId],icon:TutorialVisualIcon={kind:'item',id:input.itemId};
-  if(have>=input.quantity){parts.push({id:input.itemId,icon,label,have:input.quantity,need:input.quantity,done:true});continue;}
+  if(have>=input.quantity){parts.push({id:input.itemId,icon,label,detail:'Already owned',have:input.quantity,need:input.quantity,done:true});continue;}
   const process=RECIPES.find(row=>row.output.itemId===input.itemId&&row.repeatableTraining);
   if(!process){parts.push({id:input.itemId,icon,label,have,need:input.quantity,done:false});continue;}
   const batches=Math.ceil((input.quantity-have)/process.output.quantity);
   goldNeed+=batches*process.gold;
   for(const raw of process.inputs)rawNeeds.set(raw.itemId,(rawNeeds.get(raw.itemId)??0)+raw.quantity*batches);
-  parts.push({id:input.itemId,icon,label,have,need:input.quantity,done:false,openSkill:process.skillId,openRecipeId:process.id});
+  parts.push({id:input.itemId,icon,label,detail:process.skillId==='smithing'?'Smithing · Refine materials':process.skillId==='tailoring'?'Tailoring · Refine materials':'Crafting · Refine materials',have,need:input.quantity,done:false,openSkill:process.skillId,openRecipeId:process.id});
  }
- const shortages:TutorialVisualRow[]=[];
+ const rawRows:TutorialVisualRow[]=[];
  for(const [id,need] of rawNeeds){
   const have=ownedQuantity(state,id),source=RAW_ROWS[id];
-  if(have<need&&source)shortages.push({id,...source,have,need,done:false});
+  if(source)rawRows.push({id,...source,have:Math.min(have,need),need,done:have>=need,openSkill:have<need?source.openSkill:undefined});
+  else {
+   const gathering=GATHERING.find(row=>row.itemId===id);
+   rawRows.push({id,icon:{kind:'item',id},label:'Collect '+itemDef(id).name,detail:gathering?'Gather and collect rewards':'Check material sources',have:Math.min(have,need),need,done:have>=need,openSkill:have<need?gathering?.skillId:undefined});
+  }
  }
- // Show all shortages first; funded parts retain exact recipe links. Do not
- // make a processing step the next action while its ingredients are missing.
- const blocked=new Set(shortages.map(row=>row.id));
- const rows=[...shortages,...parts.filter(part=>{
-  if(part.done||!part.openRecipeId)return true;
+ // Keep the entire relevant production chain visible, but do not send players
+ // into processing before all shared raw ingredients are available.
+ const blocked=new Set(rawRows.filter(row=>!row.done).map(row=>row.id));
+ const rows=[...rawRows,...parts.map(part=>{
+  if(part.done||!part.openRecipeId)return part;
   const process=RECIPES.find(row=>row.id===part.openRecipeId);
-  return !process?.inputs.some(raw=>blocked.has(raw.itemId));
+  return process?.inputs.some(raw=>blocked.has(raw.itemId))
+   ?{...part,openSkill:undefined,openRecipeId:undefined}:part;
  })];
  const gold=Math.max(0,Math.floor(state.character?.gold??0));
  return {craftSkill:recipe.skillId,recipeId:recipe.id,itemId:recipe.output.itemId,rows,gold:{have:Math.min(gold,goldNeed),need:goldNeed}};
@@ -90,6 +95,24 @@ export function hasAdditionalWearableGear(state:FirstSessionTutorialHost){
   }catch{return false;}
  });
 }
+/** Next actionable requirement; shared by the popup and Journal. */
+export function tutorialNextArmorRow(rows:readonly TutorialVisualRow[]){
+ const incomplete=rows.filter(row=>!row.done&&row.openSkill);
+ return incomplete.find(row=>row.openSkill==='combat'&&row.id!=='gold'||row.openSkill==='mining'||row.openSkill==='woodcutting')
+  ??incomplete.find(row=>row.id==='gold')
+  ??incomplete[0];
+}
+function armorChecklist(state:FirstSessionTutorialHost):TutorialVisualRow[]|undefined{
+ const have=Math.min(2,tutorialEquippedGearCount(state));
+ const equip:TutorialVisualRow={id:'equip',icon:{kind:'nav',id:'inventory'},label:'Equip 2 gear pieces',detail:'Your starting weapon counts as one',have,need:2,done:have>=2};
+ if(have>=2)return [equip];
+ if(hasAdditionalWearableGear(state))return [{...equip,openSkill:'inventory',detail:'Equip an owned piece; withdraw it from Bank first if needed'}];
+ const plan=tutorialFirstArmorPlan(state);if(!plan)return [{...equip,openSkill:'inventory'}];
+ const goldReady=plan.gold.have>=plan.gold.need,partsReady=plan.rows.every(row=>row.done);
+ const gold:TutorialVisualRow={id:'gold',icon:{kind:'gold'},label:'Own Gold',detail:'Pays for refining and crafting',have:plan.gold.have,need:plan.gold.need,done:goldReady,openSkill:goldReady?undefined:'combat'};
+ const craft:TutorialVisualRow={id:'craft',icon:{kind:'skill',id:plan.craftSkill},label:'Craft your armor',detail:itemDef(plan.itemId).name,done:false,openSkill:partsReady&&goldReady?plan.craftSkill:undefined,openRecipeId:partsReady&&goldReady?plan.recipeId:undefined};
+ return [...plan.rows,gold,craft,equip];
+}
 export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionTutorialStep):TutorialVisual|undefined{
  const skill=(id:string):TutorialVisualIcon=>({kind:'skill',id}),nav=(id:'world'|'skills'|'inventory'|'quests'|'home'):TutorialVisualIcon=>({kind:'nav',id}),item=(id:string):TutorialVisualIcon=>({kind:'item',id});
  if(step.id.startsWith('claim_qst')){
@@ -101,36 +124,30 @@ export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionT
  }
  switch(step.id){
   case 'first_hunt':return {rows:[
-   {id:'open',icon:nav('world'),label:'Open Combat'},
-   {id:'tap',icon:{kind:'monster',id:'MOSS_RAT'},label:'Tap the Moss Rat',detail:'Tapping an enemy starts the hunt'},
-   {id:'food',icon:item('TRAVEL_RATION'),label:'Food heals you automatically'}]};
+   {id:'open',icon:nav('world'),label:'Open Combat',detail:'Find Moss Rats in Greenfields'},
+   {id:'tap',icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats',detail:'Tap the enemy card to start combat'},
+   {id:'food',icon:item('TRAVEL_RATION'),label:'Equip food for automatic healing',detail:'Food is consumed when your health falls below the selected threshold'}]};
   case 'first_hunt_collect':return {rows:[
    {id:'run',icon:{kind:'monster',id:'MOSS_RAT'},label:'The hunt runs on its own'},
-   {id:'collect',icon:nav('home'),label:'Collect your rewards'}]};
+   {id:'collect',icon:nav('home'),label:'Collect your rewards',detail:'Collected rewards update quest progress and inventory'}]};
   case 'first_skill':return {caption:'Pick one, then tap a resource to start',rows:[
-   {id:'mining',icon:skill('mining'),label:'Mine ore',openSkill:'mining'},
-   {id:'woodcutting',icon:skill('woodcutting'),label:'Gather wood',openSkill:'woodcutting'},
-   {id:'fishing',icon:skill('fishing'),label:'Catch fish',openSkill:'fishing'}]};
+   {id:'mining',icon:skill('mining'),label:'Gather Copper Ore',detail:'Mining · Collect ore for Smithing',openSkill:'mining'},
+   {id:'woodcutting',icon:skill('woodcutting'),label:'Gather Greenwood Logs',detail:'Woodcutting · Collect wood for crafting',openSkill:'woodcutting'},
+   {id:'fishing',icon:skill('fishing'),label:'Catch Meadow Perch',detail:'Fishing · Collect fish for Cooking',openSkill:'fishing'}]};
   case 'first_skill_collect':return {rows:[
    {id:'run',icon:skill(state.activity?.kind&&['mining','woodcutting','fishing','herbalism'].includes(state.activity.kind)?state.activity.kind:'mining'),label:'Gathering runs on its own'},
    {id:'collect',icon:nav('home'),label:'Collect your rewards'}]};
-  case 'first_gear':{
-   const plan=tutorialFirstArmorPlan(state);if(!plan)return undefined;
-   return {rows:[...plan.rows,{id:'gold',icon:{kind:'gold'},label:'Gold',have:plan.gold.have,need:plan.gold.need,done:plan.gold.have>=plan.gold.need},{id:'craft',icon:skill(plan.craftSkill),label:'Craft your armor',done:false,openSkill:plan.craftSkill,openRecipeId:plan.recipeId}]};
+  case 'first_gear':
+  case 'gear_check':{
+   const rows=armorChecklist(state);
+   return rows?{rows}:undefined;
   }
   case 'ironwood_travel':return {rows:[{id:'travel',icon:nav('world'),label:'Travel to Ironwood Forest'}]};
   case 'ironwood_scout':return {rows:[
    {id:'open',icon:skill('exploration'),label:'Open Exploration'},
-   {id:'start',icon:skill('exploration'),label:'Start Trace Ironwood paths'}]};
-  case 'ironwood_scout_collect':return {rows:[{id:'collect',icon:skill('exploration'),label:'Collect the finished route'}]};
-  case 'gear_check':{
-   const have=Math.min(2,tutorialEquippedGearCount(state)),plan=tutorialFirstArmorPlan(state);
-   const equip:TutorialVisualRow={id:'equip',icon:nav('inventory'),label:'Equip 2 gear pieces',detail:'Your weapon counts as one',have,need:2,done:have>=2};
-   // If the recommended piece is already owned, return to Inventory instead of crafting another.
-   if(have>=2||!plan||hasAdditionalWearableGear(state))return {rows:[equip]};
-   return {rows:[equip,...plan.rows,{id:'gold',icon:{kind:'gold'},label:'Gold',have:plan.gold.have,need:plan.gold.need,done:plan.gold.have>=plan.gold.need},{id:'craft',icon:skill(plan.craftSkill),label:'Craft your armor',openSkill:plan.craftSkill,openRecipeId:plan.recipeId}]};
-  }
-  case 'level_ten':return {rows:[{id:'hunt',icon:skill('combat'),label:'Hunt to level up'}]};
+   {id:'start',icon:skill('exploration'),label:'Start Trace Ironwood paths',detail:'Discover the Ironwood Wolf encounter'}]};
+  case 'ironwood_scout_collect':return {rows:[{id:'collect',icon:skill('exploration'),label:'Collect the finished route',detail:'Claim the report to register the discovery'}]};
+  case 'level_ten':return {rows:[{id:'hunt',icon:skill('combat'),label:'Hunt to level up',detail:'Collect combat XP to raise character level'}]};
   default:return undefined;
  }
 }

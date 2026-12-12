@@ -9,10 +9,10 @@ import {projectConfirmedTreeEffectsV2,type ConfirmedTreeEffectsV2} from '../../a
 import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
 import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from '../src/server/combat/skill-selection-contract';
 import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
-import {validateBuildV2} from '../src/server/combat/v2/build-contract';
+import {completeUnlockedSkillSlotsV2,validateBuildV2} from '../src/server/combat/v2/build-contract';
 import {CLASS_NAMES_V2,serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
-import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
+import {compileServerSkillBuildV2,compactStaticTalentV2} from '../src/server/combat/v2/skill-build-compiler';
 import {COMPACT_SKILL_VERSION_V2,assertCompactSkillsV2,type CompactSkillProfileV2,type CompactSkillV2,type CompactDotV2,type CompactModifierV2,type CompactSpendV2,type CompactSupportSkillV2,type CompactSupportEffectV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import type {TreeDamageChannelV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 
@@ -64,7 +64,7 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
   const condition=a.aiCondition===undefined||a.aiCondition==='always'?'always':a.aiCondition==='self_below_50'||a.aiCondition==='ally_below_50'||a.aiCondition==='ally_below_50_or_dot'?'below50':a.aiCondition==='ally_below_80'?'below80':a.aiCondition==='ally_below_80_or_targeted'?'threatened':undefined;
   const modifiers:CompactModifierV2[]=a.effects.flatMap(e=>{
    const target=e.target??a.target,subject=allyTargets.includes(target)?'self':enemyTargets.includes(target)?'enemy':undefined;
-   if((e.kind!=='buff'&&e.kind!=='debuff')||!subject||e.tag!=='damage_done'&&e.tag!=='damage_taken'||typeof e.value!=='number'||typeof e.durationMs!=='number')return [];
+   if((e.kind!=='buff'&&e.kind!=='debuff')||!subject||e.tag!=='damage_done'&&e.tag!=='damage_taken'&&e.tag!=='crit'&&e.tag!=='crit_taken'||typeof e.value!=='number'||typeof e.durationMs!=='number')return [];
    return [{subject,tag:e.tag,value:e.value,durationMs:e.durationMs}];
   });
   const effects:CompactSupportEffectV2[]=a.effects.flatMap(e=>{
@@ -76,7 +76,7 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
   const supportEligible=!directEligible&&condition!==undefined&&effects.length>0&&!a.effects.some(e=>e.kind==='damage'||e.kind==='dot');
   if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,...(a.castTimeMs?{castTimeMs:a.castTimeMs}:{}),damage,...(dots.length?{dots}:{}),...(modifiers.length?{modifiers}:{}),...(interrupt?{interrupt:true as const}:{}),...(interruptOnly?{interruptOnly:true as const}:{}),...(taunt?{taunt:true as const}:{}),...(resourceSpend?{resourceSpend}:{})});
   if(supportEligible)support.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,...(a.castTimeMs?{castTimeMs:a.castTimeMs}:{}),condition:condition!,effects,...(resourceSpend?{resourceSpend}:{})});
-  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!(e.kind==='interrupt'&&interrupt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken')&&modifiers.some(m=>m.tag===e.tag&&m.value===e.value&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct))unresolved.push(a.id);
+  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!(e.kind==='interrupt'&&interrupt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken'||e.tag==='crit'||e.tag==='crit_taken')&&modifiers.some(m=>m.tag===e.tag&&m.value===e.value&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct))unresolved.push(a.id);
  }
  // Permanent specialization and rank modifiers are derived once from the
  // canonical compiler; the compact stat model has probability-based ratings.
@@ -85,7 +85,7 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
  // Explicitly record the remaining split-lane hunt limitation rather than
  // pretending mixed incoming/outgoing class resources already have parity.
  const resource=actor.combatV2!.resource;
- return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,passiveRanks:actor.combatV2!.passiveRanks,...(actor.combatV2!.capstoneId?{capstoneId:actor.combatV2!.capstoneId}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
+ return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,passiveRanks:Object.fromEntries(Object.entries(actor.combatV2!.passiveRanks??{}).filter(([id])=>!compactStaticTalentV2(classId,id))),...(actor.combatV2!.capstoneId?{capstoneId:actor.combatV2!.capstoneId}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
 }
 type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
 export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameState,version:number,includeSkills=false){
@@ -107,7 +107,12 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
   // Do not silently rebase one side of the validated selection.
   if(!Object.hasOwn(row,'skills')||!Number.isSafeInteger(row.characterLevel)||row.characterLevel!==c.level)return fail('skill_read_scope');
   if(!Number.isSafeInteger(c.xp)||c.xp<0||characterLevelFromXp(c.xp)!==c.level)return fail('skill_character_level_mismatch');
-  if(row.skills!==null)skills=compileGameplaySkillSelectionV2(c.classId,c.level,row.skills);
+  if(row.skills!==null){
+   const saved=parseLoadoutSkillsV2(row.skills);
+   if(!saved)return fail('skill_selection');
+   const completed=completeUnlockedSkillSlotsV2(saved,{classId:c.classId,level:c.level,ownedInstanceIds:new Set()},serverBuildCatalogV2({},{}),true);
+   skills=compileGameplaySkillSelectionV2(c.classId,c.level,completed);
+  }
  }
  return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes),...(skills?{skills}: {})};
 }

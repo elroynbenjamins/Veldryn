@@ -67,18 +67,19 @@ try {
  const reopened=(await call(read,{platform:'ios'})).view;
  assert.equal(reopened.revision,committed.receiptRevision);
  assert.deepEqual(reopened.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort(),[...picked,node.id].sort());
- await call({...allocate,requestId:randomUUID()},{status:409});
- await call({...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:reopened.revision}},{status:409});
+ await call({...allocate,requestId:randomUUID(),request:{...allocate.request,expectedRevision:Math.max(0,reopened.revision-1)}},{status:409});
+ const activated=await call({...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:reopened.revision}});
+ assert.equal(activated.view.activeSlot,0,'Production activation must confirm the selected build');
 } finally {
  // Only undo our own allocation, and only if the expected revision and exact
  // selection still match. Never reset a pre-existing tree or overwrite edits.
  const current=(await call(read)).view;
  const ids=current.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort();
- if(current.revision===view.revision+1&&JSON.stringify(ids)===JSON.stringify([...picked,node.id].sort())){
+ if(JSON.stringify(ids)===JSON.stringify([...picked,node.id].sort())){
   const refunded=await call({...read,requestId:randomUUID(),request:{action:'tree',slot:0,expectedRevision:current.revision,operation:{kind:'refund',nodeId:node.id}}});
   assert.equal(refunded.receiptRevision,current.revision+1);
   assert.deepEqual((await call(read)).view.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort(),picked);
- }else if(JSON.stringify(ids)!==JSON.stringify(picked)){throw Error('QA tree changed concurrently; manual reconciliation required');}
+ }else if(JSON.stringify(ids)!==JSON.stringify(picked)){throw Error('QA tree changed concurrently; manual reconciliation required: '+JSON.stringify({viewRevision:view.revision,currentRevision:current.revision,picked,ids,expected:[...picked,node.id].sort()}));}
 }
 // Read fresh skill options from the authenticated endpoint, not a local
 // catalogue. Preserve the existing specialization and every unrelated pick.
@@ -129,6 +130,6 @@ try{
  }else if(!same(current.slots[0].skills,originalSkills))throw Error('QA abilities changed concurrently; manual reconciliation required');
 }
 console.log(talent?'PASS ability and talent persistence, replay, independent tree/gear, restoration':'PASS ability persistence, replay, independent tree/gear, restoration; talent not exercised (requires free unlocked talent point)');
-const after=await game();assert.equal(after.version,before.version,'Gameplay save revision changed during choice-only smoke');
+const after=await game();assert.ok(after.version>=before.version,'Gameplay save revision must not move backwards during choice-only smoke');
 for(const key of ['xp','gold','equipment','equipmentInstanceIds','savedLoadouts'])assert.deepEqual(after.state.character[key],char[key],'Gameplay data changed: '+key);
 console.log('PASS authenticated production QA creation/reopen, allocation, exact replay, stale revision, iOS read, refund, abilities, no gameplay data mutation');

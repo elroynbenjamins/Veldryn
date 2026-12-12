@@ -10,6 +10,7 @@ const look=fs.readFileSync('src/components/profile/ProfileLookPanel.tsx','utf8')
 const stage=fs.readFileSync('src/components/profile/ProfileStage.tsx','utf8');
 const modalShell=fs.readFileSync('src/components/GameModalSurface.tsx','utf8');
 const publicScene=fs.readFileSync('src/components/PublicProfileScene.tsx','utf8');
+const sharedShowcase=fs.readFileSync('src/theme/profile-showcase-styles.ts','utf8');
 const preview=fs.readFileSync('src/components/ProfileScenePreview.tsx','utf8');
 const profile=fs.readFileSync('src/screens/ProfileScreen.tsx','utf8');
 
@@ -25,7 +26,7 @@ ok(editor.includes('C.infoSurface')&&editor.includes('C.selection'),'Appearance 
 ok(look.includes('C.selection')&&stage.includes('C.infoSurface'),'Look tab and stage must use semantic selection/info surfaces');
 ok(identity.includes('C.warningSurface')&&showcase.includes('C.warningSurface')&&showcase.includes('GameModalSurface')&&look.includes('C.warningSurface')&&modalShell.includes('C.overlay'),'Social profile settings must keep semantic warning surfaces and delegate overlay rendering to the shared modal shell');
 ok(profile.includes('color={publicError?C.warning:online?C.good:C.muted}'),'Profile status badges must use semantic success/warning surfaces');
-ok(publicScene.includes("C.dark?'rgba(3,4,5,.72)':'rgba(255,255,255,.68)'"),"Public showcase identity plate must remain legible in dark and light themes");
+ok(publicScene.includes('profileShowcaseStyles(C)')&&sharedShowcase.includes("C.dark?'rgba(3,4,5,.72)':'rgba(255,255,255,.68)'"),"Public showcase identity plate must remain legible in dark and light themes");
 ok(preview.includes('profileT(language,"Pet preview")')&&!preview.includes("'Companion preview'"),'Cosmetic profile preview must call the cosmetic a Pet');
 
 console.log('PASS: profile customization is theme-aware across Obsidian and Ivory Steel');

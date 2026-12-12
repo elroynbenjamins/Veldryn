@@ -77,10 +77,13 @@ export function confirmedTreeDisplayEffectsV2(projection:unknown,scope:{accountI
 
 /** A new solo hunt freezes only the tree allocation. Equipment, meals, food,
  * mastery and normal progression retain their existing settlement behavior. */
-export type SoloHuntTreeContextV2={activeFromMs:number;projection:ConfirmedTreeDisplayV2};
+/** An invalid current build can prevent a new queue launch without invalidating
+ * the already frozen activity being settled. This context is never persisted. */
+export type SoloHuntTreeContextV2={activeFromMs:number;projection:ConfirmedTreeDisplayV2}|{activeFromMs:number;blockedReason:string};
 export type SoloHuntTreeSnapshotV2={accountId:string;characterId:string;buildRevision:number;effects:ConfirmedTreeEffectsV2;compactSkills?:import('./compact-skill-runtime-v2').CompactSkillProfileV2};
 export function freezeSoloHuntTreeV2(state:import('./types').GameState,nowMs:number,context?:SoloHuntTreeContextV2):SoloHuntTreeSnapshotV2|undefined{
  if(!context||!Number.isSafeInteger(context.activeFromMs)||context.activeFromMs<=0||!Number.isSafeInteger(nowMs)||nowMs<context.activeFromMs||!state.character)return undefined;
+ if('blockedReason' in context)throw Error(context.blockedReason);
  const {projection:p}=context;
  const effects=confirmedTreeDisplayEffectsV2(p,{accountId:state.account.longTermAccountScopeId,characterId:state.character.id,gameRevision:p.gameRevision});
  if(!effects)throw Error('invalid_solo_tree_scope');

@@ -24,7 +24,7 @@ function metrics(row:Motion,w:number,h:number){
 }
 const standard=PROFILE_COSMETIC_RUNTIME.filter(r=>['gloamward','frostbound','amberglass','briarbound'].includes(r.motionProfile));
 ok(standard.length===4,'standard reference collections');
-const registry=readFileSync('src/theme/profile-cosmetic-wave2-assets.ts','utf8');
+const registry=readFileSync('src/theme/profile-cosmetic-wave2-assets.ts','utf8').replace(/\r\n/g,'\n');
 const activeProfiles=new Set<string>();
 for(const set of WAVE2_SETS){
  const dir='assets/profile-cosmetics-wave2/'+set.id;

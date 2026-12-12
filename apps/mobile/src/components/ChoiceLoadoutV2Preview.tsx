@@ -32,6 +32,7 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
   finally{if(epoch.current===generation){pending.current=false;setBusy(false);}}
  }
  const refresh=()=>run(()=>repository.refresh());
+ const leave=()=>{void refresh().catch(()=>{}).finally(onClose);};
  useEffect(()=>{epoch.current++;pending.current=false;firstRead.current=true;setCreateSlot(null);setLoaded(null);setSlot(null);setExtrasSlot(null);setSkillsSlot(null);setGearSlot(null);void refresh().catch(()=>{});return()=>{epoch.current++;};},[repository]);
  const execute=(request:LoadoutActionV2)=>run(()=>repository.execute(request));
  const saveAndActivate=async(request:LoadoutActionV2,loadoutSlot:LoadoutSlotV2)=>{
@@ -47,7 +48,7 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
  const picked=tree?.nodes.filter(n=>n.allocated).map(n=>n.id)??[];
  const matching=constellation&&tree&&Object.hasOwn(statTreeV2(tree.classId as ClassId),'byId')&&tree.nodes.length===statTreeV2(tree.classId as ClassId).nodes.length&&new Set(tree.nodes.map(n=>n.id)).size===tree.nodes.length&&tree.nodes.every(n=>statTreeV2(tree.classId as ClassId).byId.has(n.id));
  const changeConstellation=(next:readonly string[])=>{
-  if(!tree||slot===null||!matching||!view||view.busy||pending.current||error)return;
+  if(!tree||slot===null||!matching||!view||tree.busy||pending.current||error)return;
   const added=next.filter(id=>!picked.includes(id)),removed=picked.filter(id=>!next.includes(id));
   const common={slot,expectedRevision:tree.revision};
   if(added.length&&!removed.length)void saveAndActivate({...common,action:'tree_route',nodeIds:added},slot).catch(()=>{});
@@ -61,7 +62,7 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
  return <View style={s.root}>
   <View style={s.header}><Text accessibilityRole="header" style={s.title}>Combat loadouts</Text><Text style={s.muted}>{view?view.slots.filter(x=>x.name!==null).length+'/'+view.slots.length+' saved':''}</Text></View>
   {saveOnly?<Text style={s.warning}>Save-only preview · saved choices do not affect combat or equipped items yet.</Text>:null}
-  {view?.busy?<Text style={{color:C.warning}}>Changes locked during combat.</Text>:null}
+  {view?.busy?<Text style={{color:C.warning}}>Equipment and abilities stay locked during combat; stat points can still be saved.</Text>:null}
   {error?<View style={s.notice}><Text accessibilityLiveRegion="polite" style={s.body}>{error}</Text><GameButton compact title="Refresh" disabled={busy} onPress={()=>refresh().catch(()=>{})}/></View>:null}
   {!view&&!error?<Text style={{color:C.muted}}>Loading loadouts…</Text>:null}
   {view?.slots.map(item=><View key={item.slot} style={[s.card,view.activeSlot===item.slot&&s.activeCard]}>
@@ -87,8 +88,8 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
    {createSlot===item.slot&&view.skillOptions&&!item.tree?<ChoiceLoadoutSkillsV2 key={'create-'+item.slot+'|'+view.revision} creating initial={{specializationId:null,capstoneId:null,activeSkills:[],talentRanks:{},signaturePassiveIds:[]}} options={view.skillOptions} busy={busy} locked={view.busy} needsRecovery={!!error} onCancel={()=>setCreateSlot(null)} onRecover={async()=>{try{await refresh();setCreateSlot(null);}catch{/* keep recovery visible */}}} onSave={async skills=>{try{await saveAndActivate({action:'create',slot:item.slot,expectedRevision:view.revision,name:'Combat',skills,gear:{}},item.slot);setCreateSlot(null);if(initialSection==='stats')setSlot(item.slot);if(initialSection==='skills'||initialSection==='talents')setSkillsSlot(item.slot);}catch{/* show recovery */}}}/>:null}
   </View>)}
   {!error?<GameButton compact title="Refresh" tone="secondary" disabled={busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={()=>refresh().catch(()=>{})}/>:null}
-  <GameButton title="Back" tone="secondary" disabled={busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={onClose}/>
-  {tree&&slot!==null?(constellation?(matching?<View style={s.root}><GameButton compact tone="secondary" title="Close stats" disabled={busy} onPress={()=>setSlot(null)}/><StatTreeBoardV2 key={repository.characterId+'|'+slot} classId={tree.classId as ClassId} level={tree.level} taken={picked} blocked={busy||!!error||tree.busy} onChange={changeConstellation} onSave={()=>{if(view?.activeSlot!==slot)void execute({action:'activate',slot,expectedRevision:view?.revision??tree.revision}).catch(()=>{});}} confirmedTotals={tree.effects.map(e=>{const amount=e.stat.endsWith('Bps')?e.value*100:e.value;return {stat:e.stat,label:e.label,amount,value:statTreeValueV2(e.stat,amount)};})}/></View>:<Text style={s.warning}>Stat tree version mismatch. Update the game before editing.</Text>):<PassiveTreeV2Modal key={slot} visible tree={tree} onClose={()=>{if(!pending.current)setSlot(null);}} onMutate={mutate} onRefresh={()=>refresh().then(()=>undefined)}/>):null}
+  <GameButton title="Back" tone="secondary" disabled={busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={leave}/>
+  {tree&&slot!==null?(constellation?(matching?<View style={s.root}><GameButton compact tone="secondary" title="Close stats" disabled={busy} onPress={()=>{if(!pending.current){setSlot(null);void refresh().catch(()=>{});}}}/><StatTreeBoardV2 key={repository.characterId+'|'+slot} classId={tree.classId as ClassId} level={tree.level} taken={picked} blocked={busy||!!error||tree.busy} onChange={changeConstellation} onSave={()=>{if(view?.activeSlot!==slot)void execute({action:'activate',slot,expectedRevision:view?.revision??tree.revision}).catch(()=>{});}} confirmedTotals={tree.effects.map(e=>{const amount=e.stat.endsWith('Bps')?e.value*100:e.value;return {stat:e.stat,label:e.label,amount,value:statTreeValueV2(e.stat,amount)};})}/></View>:<Text style={s.warning}>Stat tree version mismatch. Update the game before editing.</Text>):<PassiveTreeV2Modal key={slot} visible tree={tree} onClose={()=>{if(!pending.current){setSlot(null);void refresh().catch(()=>{});}}} onMutate={mutate} onRefresh={()=>refresh().then(()=>undefined)}/>):null}
  </View>;
 }
 

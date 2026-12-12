@@ -30,6 +30,19 @@ var BUILD_RULES_V2 = {
 };
 var isSlot = (s) => GEAR_SLOTS_V2.includes(s);
 var talentPointsAtLevelV2 = (level) => BUILD_RULES_V2.talentPointLevels.filter((x) => level >= x).length;
+function completeUnlockedSkillSlotsV2(selected, verified, catalog2, progressionOnly = false) {
+  const { classId, level } = verified;
+  const slots = level >= BUILD_RULES_V2.specializationLevel ? BUILD_RULES_V2.activeSlots : BUILD_RULES_V2.earlyActiveSlots;
+  if (progressionOnly && (level < BUILD_RULES_V2.specializationLevel || selected.specializationId !== null && selected.activeSkills.length !== BUILD_RULES_V2.earlyActiveSlots)) return selected;
+  const specializationId = level >= BUILD_RULES_V2.specializationLevel && selected.specializationId === null && selected.capstoneId === null ? Object.values(catalog2.specializationsById).find((s) => s.classId === classId)?.id ?? null : selected.specializationId;
+  const activeSkills = [...selected.activeSkills];
+  const candidates = Object.values(catalog2.skillsById).filter((s) => s.classId === classId && s.unlockLevel <= level).sort((a, b) => a.unlockLevel - b.unlockLevel);
+  for (const skill2 of candidates) {
+    if (activeSkills.length >= slots) break;
+    if (!activeSkills.some((s) => s.skillId === skill2.id)) activeSkills.push({ skillId: skill2.id, variantId: skill2.defaultVariantId });
+  }
+  return { ...selected, specializationId, activeSkills };
+}
 function validateBuildV2(verified, requested, catalog2) {
   const issues = [];
   const issue = (code, at) => {
@@ -7415,17 +7428,17 @@ var SHA256 = class extends HashMD {
     this.H = SHA256_IV[7] | 0;
   }
   get() {
-    const { A, B, C, D, E, F, G, H } = this;
-    return [A, B, C, D, E, F, G, H];
+    const { A, B, C, D, E, F: F2, G, H } = this;
+    return [A, B, C, D, E, F2, G, H];
   }
   // prettier-ignore
-  set(A, B, C, D, E, F, G, H) {
+  set(A, B, C, D, E, F2, G, H) {
     this.A = A | 0;
     this.B = B | 0;
     this.C = C | 0;
     this.D = D | 0;
     this.E = E | 0;
-    this.F = F | 0;
+    this.F = F2 | 0;
     this.G = G | 0;
     this.H = H | 0;
   }
@@ -7439,15 +7452,15 @@ var SHA256 = class extends HashMD {
       const s1 = rotr(W2, 17) ^ rotr(W2, 19) ^ W2 >>> 10;
       SHA256_W[i] = s1 + SHA256_W[i - 7] + s0 + SHA256_W[i - 16] | 0;
     }
-    let { A, B, C, D, E, F, G, H } = this;
+    let { A, B, C, D, E, F: F2, G, H } = this;
     for (let i = 0; i < 64; i++) {
       const sigma1 = rotr(E, 6) ^ rotr(E, 11) ^ rotr(E, 25);
-      const T1 = H + sigma1 + Chi(E, F, G) + SHA256_K[i] + SHA256_W[i] | 0;
+      const T1 = H + sigma1 + Chi(E, F2, G) + SHA256_K[i] + SHA256_W[i] | 0;
       const sigma0 = rotr(A, 2) ^ rotr(A, 13) ^ rotr(A, 22);
       const T2 = sigma0 + Maj(A, B, C) | 0;
       H = G;
-      G = F;
-      F = E;
+      G = F2;
+      F2 = E;
       E = D + T1 | 0;
       D = C;
       C = B;
@@ -7459,10 +7472,10 @@ var SHA256 = class extends HashMD {
     C = C + this.C | 0;
     D = D + this.D | 0;
     E = E + this.E | 0;
-    F = F + this.F | 0;
+    F2 = F2 + this.F | 0;
     G = G + this.G | 0;
     H = H + this.H | 0;
-    this.set(A, B, C, D, E, F, G, H);
+    this.set(A, B, C, D, E, F2, G, H);
   }
   roundClean() {
     clean(SHA256_W);
@@ -7995,6 +8008,9 @@ var fail3 = (code) => {
   throw Error("choice_loadout_" + code);
 };
 var compileSelected = (policy2, classId, level, ids) => policy2 === CONSTELLATION_POLICY_VERSION_V2 ? compileConstellationV2(classId, level, ids) : compileChoiceNodesV2(classId, level, ids);
+function choiceTreeLevelV2(ctx) {
+  return ctx.policyVersion === CONSTELLATION_POLICY_VERSION_V2 ? ctx.treeLevel ?? ctx.verified.level : ctx.verified.level;
+}
 function assertChoiceLoadoutStateV2(state, ctx) {
   if (!ctx.authenticatedAccountId || !ctx.authenticatedCharacterId || state.accountId !== ctx.authenticatedAccountId || state.builds.characterId !== ctx.authenticatedCharacterId || state.classId !== ctx.verified.classId) fail3("ownership");
   if (state.schema !== "choice-loadout-review-v1" || state.policyVersion !== (ctx.policyVersion ?? CHOICE_POLICY_VERSION) || state.trees.length !== 2 || state.builds.presets.length !== 2 || state.builds.schemaVersion !== 1 || !(state.builds.selectedSlot === null || state.builds.selectedSlot === 0 || state.builds.selectedSlot === 1)) fail3("schema");
@@ -8004,7 +8020,7 @@ function assertChoiceLoadoutStateV2(state, ctx) {
   for (const slot of [0, 1]) {
     const tree = state.trees[slot], preset = state.builds.presets[slot];
     if (tree === null !== (preset === null)) fail3("tree_preset_mismatch");
-    if (tree !== null) compileSelected(state.policyVersion, state.classId, ctx.verified.level, tree);
+    if (tree !== null) compileSelected(state.policyVersion, state.classId, choiceTreeLevelV2(ctx), tree);
     const extra = state.extras?.[slot];
     if (extra != null && (!preset || !parseLoadoutExtrasV2(extra))) fail3("extras_schema");
   }
@@ -8020,20 +8036,41 @@ function initializeChoiceLoadoutsV2(ctx, builds, legacy = [], destination = null
   assertChoiceLoadoutStateV2(state, ctx);
   return Object.freeze(state);
 }
+function defaultChoiceLoadoutsV2(ctx) {
+  if (ctx.allowedSlots.length !== 1 || ctx.allowedSlots[0] !== 0 || ctx.inheritedCombatGear === void 0) fail3("default_slot_policy");
+  const selected = completeUnlockedSkillSlotsV2({ specializationId: null, equipment: {}, activeSkills: [], talentRanks: {}, signaturePassiveIds: [], capstoneId: null }, ctx.verified, ctx.catalog);
+  const validation = validateBuildV2(ctx.verified, selected, ctx.catalog);
+  if (selected.activeSkills.length !== validation.activeSkillSlots || !validation.valid) fail3("default_selection_invalid");
+  const builds = { ...emptyCharacterBuildStateV2(ctx.authenticatedCharacterId), selectedSlot: 0, presets: [{ name: "Combat", selected, savedAtRevision: 0 }, null] };
+  return initializeChoiceLoadoutsV2({ ...ctx, busyReason: void 0 }, builds);
+}
+function completePersistedChoiceSkillsV2(state, ctx) {
+  if (ctx.inheritedCombatGear === void 0 || ctx.allowedSlots.length !== 1 || ctx.allowedSlots[0] !== 0) return state;
+  const preset = state.builds.presets[0];
+  if (!preset) return state;
+  const selected = completeUnlockedSkillSlotsV2(preset.selected, ctx.verified, ctx.catalog, true);
+  if (selected === preset.selected) return state;
+  return { ...state, builds: { ...state.builds, presets: [{ ...preset, selected }, state.builds.presets[1]] } };
+}
 function planChoiceLoadoutMutationV2(state, ctx, request) {
   assertChoiceLoadoutStateV2(state, ctx);
-  if (ctx.busyReason) fail3("busy");
+  const statTreeEdit = request.action === "tree" || request.action === "tree_route";
+  if (ctx.busyReason && !(ctx.busyReason === "combat" && statTreeEdit)) fail3("busy");
   if (request.expectedRevision !== state.builds.revision) fail3("stale_revision");
   if (request.slot !== 0 && request.slot !== 1 || !ctx.allowedSlots.includes(request.slot)) fail3("slot_locked");
   const slot = request.slot, trees = [...state.trees];
+  const productionSlot = ctx.inheritedCombatGear !== void 0 && ctx.allowedSlots.length === 1 && ctx.allowedSlots[0] === 0 && slot === 0;
+  const fullSkills = (selected) => !productionSlot || selected.activeSkills.length === (ctx.verified.level >= BUILD_RULES_V2.specializationLevel ? BUILD_RULES_V2.activeSlots : BUILD_RULES_V2.earlyActiveSlots);
+  const activateSavedChoice = (builds) => productionSlot ? { ...builds, selectedSlot: 0 } : builds;
   if (request.action === "create") {
     if (state.builds.presets[slot] !== null || trees[slot] !== null) fail3("slot_occupied");
     const selected = request.selected;
+    if (!fullSkills(selected)) fail3("create_validation");
     if (!checkLoadoutGearHandsV2(selected.equipment, ctx)) fail3("gear_hands");
     const planned2 = planBuildMutationV2(state.builds, ctx, { ...request, action: "save" });
     if (!planned2.ok) return fail3("create_validation");
     trees[slot] = [];
-    return Object.freeze({ ...state, builds: planned2.next, trees: frozenTrees(trees) });
+    return Object.freeze({ ...state, builds: activateSavedChoice(planned2.next), trees: frozenTrees(trees) });
   }
   if (request.action === "gear") {
     const preset = state.builds.presets[slot];
@@ -8050,9 +8087,10 @@ function planChoiceLoadoutMutationV2(state, ctx, request) {
     if (!preset) return fail3("empty_slot");
     const selected = parseLoadoutSkillsV2(request.selected);
     if (!selected) return fail3("skills_invalid");
+    if (!fullSkills(selected)) return fail3("skills_validation");
     const planned2 = planBuildMutationV2(state.builds, ctx, { action: "save", slot, expectedRevision: request.expectedRevision, name: preset.name, selected: { ...selected, equipment: { ...preset.selected.equipment } } });
     if (!planned2.ok) return fail3("skills_validation");
-    return Object.freeze({ ...state, builds: planned2.next });
+    return Object.freeze({ ...state, builds: activateSavedChoice(planned2.next) });
   }
   if (request.action === "extras") {
     if (!state.builds.presets[slot]) fail3("empty_slot");
@@ -8078,13 +8116,13 @@ function planChoiceLoadoutMutationV2(state, ctx, request) {
     if (state.policyVersion !== CONSTELLATION_POLICY_VERSION_V2 || !Array.isArray(request.nodeIds) || !request.nodeIds.length || request.nodeIds.length > 59 || new Set(request.nodeIds).size !== request.nodeIds.length || request.nodeIds.some((id6) => existing.includes(id6))) return fail3("tree_invalid");
     const selected = [...existing, ...request.nodeIds];
     try {
-      compileSelected(state.policyVersion, state.classId, ctx.verified.level, selected);
+      compileSelected(state.policyVersion, state.classId, choiceTreeLevelV2(ctx), selected);
     } catch (e) {
       if (e instanceof Error && ["combat_v2_choice_budget_or_class", "combat_v2_choice_node_identity", "combat_v2_choice_disconnected_nodes"].includes(e.message)) return fail3("tree_invalid");
       throw e;
     }
     trees[slot] = selected;
-    return Object.freeze({ ...state, builds: { ...state.builds, revision: state.builds.revision + 1 }, trees: frozenTrees(trees) });
+    return Object.freeze({ ...state, builds: activateSavedChoice({ ...state.builds, revision: state.builds.revision + 1 }), trees: frozenTrees(trees) });
   }
   if (request.action === "tree") {
     const existing = trees[slot];
@@ -8102,13 +8140,13 @@ function planChoiceLoadoutMutationV2(state, ctx, request) {
       selected = [];
     } else return fail3("operation");
     try {
-      compileSelected(state.policyVersion, state.classId, ctx.verified.level, selected);
+      compileSelected(state.policyVersion, state.classId, choiceTreeLevelV2(ctx), selected);
     } catch (e) {
       if (e instanceof Error && ["combat_v2_choice_budget_or_class", "combat_v2_choice_node_identity", "combat_v2_choice_disconnected_nodes"].includes(e.message)) return fail3("tree_invalid");
       throw e;
     }
     trees[slot] = selected;
-    return Object.freeze({ ...state, builds: { ...state.builds, revision: state.builds.revision + 1 }, trees: frozenTrees(trees) });
+    return Object.freeze({ ...state, builds: activateSavedChoice({ ...state.builds, revision: state.builds.revision + 1 }), trees: frozenTrees(trees) });
   }
   const planned = planBuildMutationV2(state.builds, ctx, request);
   if (!planned.ok) fail3(planned.issues.map((i) => i.code).join(","));
@@ -8136,8 +8174,8 @@ function selectedChoiceLoadoutV2(state, ctx, actorId) {
     if (problem) fail3(problem);
   }
   if (!actorId) fail3("actor");
-  const source = Object.freeze({ actorId, accountId: state.accountId, characterId: state.builds.characterId, classId: state.classId, level: ctx.verified.level, revision: state.builds.revision + 1, policyVersion: state.policyVersion, selectedNodeIds: Object.freeze([...tree]) });
-  return { slot, revision: state.builds.revision, selected: structuredClone(selected), extras: structuredClone(extras), source, effects: compileSelected(state.policyVersion, state.classId, ctx.verified.level, tree), releaseActivation: false };
+  const source = Object.freeze({ actorId, accountId: state.accountId, characterId: state.builds.characterId, classId: state.classId, level: choiceTreeLevelV2(ctx), revision: state.builds.revision + 1, policyVersion: state.policyVersion, selectedNodeIds: Object.freeze([...tree]) });
+  return { slot, revision: state.builds.revision, selected: structuredClone(selected), extras: structuredClone(extras), source, effects: compileSelected(state.policyVersion, state.classId, choiceTreeLevelV2(ctx), tree), releaseActivation: false };
 }
 
 // src/server/combat/v2/choice-tree-view.ts
@@ -8331,14 +8369,15 @@ function projectChoiceLoadoutsV2(state, ctx) {
     level: ctx.verified.level,
     busy: !!ctx.busyReason,
     activeSlot: builds.selectedSlot,
-    skillOptions: projectLoadoutSkillOptionsV2(ctx),
+    skillOptions: { ...projectLoadoutSkillOptionsV2(ctx), ...ctx.inheritedCombatGear !== void 0 ? { requireFullActiveSlots: true } : {} },
     gearOptions: projectLoadoutGearOptionsV2(ctx),
     extrasOptions: ctx.extrasCatalog ? { faith: ctx.extrasCatalog.faith.map(({ id: id6, category, label }) => ({ id: id6, category, label })), pets: ctx.extrasCatalog.pets.map(({ id: id6, label }) => ({ id: id6, label })), companions: ctx.extrasCatalog.companions.map(({ id: id6, label, available }) => ({ id: id6, label, available })) } : null,
     slots: [0, 1].map((slot) => {
       const preset = builds.presets[slot], ids = state.trees[slot], allowed3 = ctx.allowedSlots.includes(slot);
       if (!preset || !ids) return { slot, allowed: allowed3, name: null, skillCount: 0, activationAllowed: false, tree: null, gear: null, skills: null, extras: null, extrasIssue: null };
       const row = { accountId: state.accountId, characterId: builds.characterId, classId, policyVersion, revision: builds.revision, selectedNodeIds: ids };
-      const tree = allowed3 ? { ...policyVersion === CONSTELLATION_POLICY_VERSION_V2 ? projectConstellationViewV2(row, ctx.verified.level, !!ctx.busyReason) : projectChoiceTreeV2(makeView({ accountId: state.accountId, characterId: builds.characterId, classId, combatLevel: ctx.verified.level, busy: !!ctx.busyReason }, row)), loadoutSlot: slot } : null;
+      const statTreeBusy = ctx.busyReason !== void 0 && ctx.busyReason !== "combat";
+      const tree = allowed3 ? { ...policyVersion === CONSTELLATION_POLICY_VERSION_V2 ? projectConstellationViewV2(row, choiceTreeLevelV2(ctx), statTreeBusy) : projectChoiceTreeV2(makeView({ accountId: state.accountId, characterId: builds.characterId, classId, combatLevel: ctx.verified.level, busy: statTreeBusy }, row)), loadoutSlot: slot } : null;
       const extras = allowed3 ? state.extras?.[slot] ?? null : null;
       const extrasIssue = allowed3 ? extras ? checkLoadoutExtrasV2(extras, ctx.extrasCatalog, true) : ctx.extrasCatalog ? "extras_unresolved" : null : null;
       return { slot, allowed: allowed3, gear: allowed3 ? { ...preset.selected.equipment } : null, skills: allowed3 ? projectLoadoutSkillsV2(preset.selected) : null, extras, extrasIssue, name: preset.name, skillCount: preset.selected.activeSkills.length, activationAllowed: allowed3 && !ctx.busyReason && !extrasIssue && checkLoadoutGearHandsV2(preset.selected.equipment, ctx) && validateBuildV2(ctx.verified, preset.selected, ctx.catalog).valid, tree };
@@ -8409,7 +8448,9 @@ function transactionalChoiceLoadoutsV2(deps) {
       const saved = await tx.query("select account_id::text,revision::text,state from private.combat_v2_choice_loadouts_review_v1 where character_id=$1::uuid for update", [characterId]);
       if (saved.rows.length > 1) fail4("duplicate");
       const stored = saved.rows[0];
-      const state = stored ? stored.state : await deps.resolveInitial(tx, ctx, structuredClone(game.rows[0]));
+      const rawState = stored ? stored.state : await deps.resolveInitial(tx, ctx, structuredClone(game.rows[0]), mutation?.request.action);
+      assertChoiceLoadoutStateV2(rawState, ctx);
+      const state = stored ? completePersistedChoiceSkillsV2(rawState, ctx) : rawState;
       assertChoiceLoadoutStateV2(state, ctx);
       if (mutation?.policyVersion !== void 0 && mutation.policyVersion !== state.policyVersion) fail4("policy_version");
       if (stored && (stored.account_id !== accountId || revision(stored.revision) !== state.builds.revision)) fail4("corrupt_state");
@@ -8426,7 +8467,16 @@ function transactionalChoiceLoadoutsV2(deps) {
           receiptRevision = current.builds.revision;
           if (receiptRevision !== state.builds.revision + 1 || receiptRevision >= Number.MAX_SAFE_INTEGER) fail4("write_revision");
           const args = [characterId, accountId, receiptRevision, JSON.stringify(current)];
-          const write = stored ? await tx.query("update private.combat_v2_choice_loadouts_review_v1 set revision=$3,state=$4::jsonb where character_id=$1::uuid and account_id=$2::uuid and revision=$5 returning revision", [...args, state.builds.revision]) : await tx.query("insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1::uuid,$2::uuid,$3,$4::jsonb) on conflict(character_id) do nothing returning revision", args);
+          const invariant = await tx.query(
+            "select ($4::text::jsonb->>'accountId'=$2::uuid::text) as account_ok,($4::text::jsonb#>>'{builds,characterId}'=$1::uuid::text) as character_ok,($4::text::jsonb#>>'{builds,revision}'=$3::bigint::text) as revision_ok,($4::text::jsonb->>'schema'='choice-loadout-review-v1') as schema_ok,(jsonb_typeof($4::text::jsonb->'trees')='array' and jsonb_array_length(case when jsonb_typeof($4::text::jsonb->'trees')='array' then $4::text::jsonb->'trees' else '[]'::jsonb end)=2) as trees_ok",
+            args
+          );
+          const checks = invariant.rows[0];
+          if (!checks || Object.entries(checks).some(([, ok]) => ok !== true)) {
+            console.error("choice_loadout_storage_invariant", checks);
+            fail4("storage_invariant");
+          }
+          const write = stored ? await tx.query("update private.combat_v2_choice_loadouts_review_v1 set revision=$3,state=$4::text::jsonb where character_id=$1::uuid and account_id=$2::uuid and revision=$5 returning revision", [...args, state.builds.revision]) : await tx.query("insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1::uuid,$2::uuid,$3,$4::text::jsonb) on conflict(character_id) do nothing returning revision", args);
           if (write.rows.length !== 1) fail4("cas");
           const receipt = await tx.query("insert into private.combat_v2_choice_loadout_receipts_review_v1(character_id,account_id,request_id,fingerprint,revision) values($1::uuid,$2::uuid,$3,$4,$5) returning request_id", [characterId, accountId, mutation.requestId, fingerprint, receiptRevision]);
           if (receipt.rows.length !== 1) fail4("receipt");
@@ -8559,6 +8609,9 @@ function levelFromXpWith(totalXp, need) {
 }
 function characterLevelFromXp(totalXp) {
   return levelFromXpWith(totalXp, characterXpForNextLevel);
+}
+function classCombatSkillLevelFromXp(totalXp) {
+  return levelFromXpWith(totalXp, classCombatSkillXpForNextLevel);
 }
 function totalXpAtLevelWith(level, need) {
   let xp = 0;
@@ -54988,7 +55041,7 @@ var EXECUTABLE_DUNGEON_REWARDS_V2 = Object.freeze([
 ]);
 var recognized = new Set(EXECUTABLE_DUNGEON_REWARDS_V2);
 
-// src/server/combat/v2/reactive-passive-runtime.ts
+// src/server/combat/v2/reactive-passive-catalog.ts
 var REACTIVE_PASSIVES_V2 = {
   IRONWARDEN: ["Steady Guard", "Last Bastion", "Stand Together", "Vengeful Rhythm"],
   BASTION: ["Immovability", "Last Refuge", "Seismic Guard", "Unbroken Line"],
@@ -55424,6 +55477,7 @@ var CLASS_SKILLS = {
   KNIFE_DANCER: [skill("blade_rhythm", "Blade Rhythm", "Attack rhythm"), skill("precision", "Precision", "Accuracy and evasion")],
   STONECALLER: [skill("resonance", "Resonance", "Support and recovery"), skill("geomancy", "Geomancy", "Protection and resilience")]
 };
+var classSkillsFor = (id6) => CLASS_SKILLS[id6];
 
 // ../apps/mobile/src/content/quests.ts
 var QUESTS = [
@@ -55453,8 +55507,37 @@ var QUESTS = [
 var POST_CHAPTER_ONE_REGIONS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS, "ASHLANDS"]);
 var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS]);
 
+// ../apps/mobile/src/core/combat-xp-curve-v2.ts
+var COMBAT_LEVEL_CAP_V2 = 60;
+var F = [0, 0, 1e3, 3816, 9064, 17272, 28912, 44432, 64240, 88728, 118272, 153232, 198011, 254172, 323339, 407250, 507696, 626568, 765834, 927525, 1113752, 1326712, 1568669, 1841951, 2148946, 2492139, 2874073, 3297347, 3764636, 4278665, 4842232, 5458206, 6129505, 6859139, 7650142, 8505609, 9428736, 10422726, 11490881, 12636535, 13863122, 15174077, 16572898, 18063178, 19648542, 21332676, 23119293, 25012203, 27015240, 29132336, 31367408, 33724470, 36207557, 38820799, 41568347, 44454410, 47483251, 50659193, 53986618, 57469869, 61113440];
+function combatLevelFromXpV2(xp) {
+  if (!(xp >= 0)) return 1;
+  let level = 1;
+  while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
+  return level;
+}
+function combatXpProgressV2(xp) {
+  const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
+  const floor = F[level], next = maxed ? floor : F[level + 1];
+  const current = maxed ? 0 : Math.max(0, xp - floor), need = maxed ? 0 : next - floor;
+  return { level, xp, current, need, maxed, ratio: maxed ? 1 : need > 0 ? Math.min(1, current / need) : 0 };
+}
+
 // ../apps/mobile/src/core/class-skills.ts
 var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
+function normalizeClassSkills(id6, raw2) {
+  const rows2 = Array.isArray(raw2) ? raw2 : [];
+  return classSkillsFor(id6).map((d) => {
+    const entry2 = rows2.find((r) => r?.skillId === d.id);
+    const xp = typeof entry2?.xp === "number" && Number.isFinite(entry2.xp) ? Math.max(0, Math.min(MAX_CLASS_SKILL_XP, Math.floor(entry2.xp))) : 0;
+    return { skillId: d.id, xp, level: classCombatSkillLevelFromXp(xp) };
+  });
+}
+var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
+function combinedClassCombatSkillProgress(c) {
+  const xp = characterClassSkills(c).reduce((sum, s) => sum + Math.max(0, s.xp), 0);
+  return combatXpProgressV2(xp);
+}
 
 // ../apps/mobile/src/core/offline-cap.ts
 var BASE_OFFLINE_CAP_HOURS = 8;
@@ -56216,6 +56299,9 @@ function createCanonicalChoiceContextResolverV2(deps) {
     const activity = await deps.readActivity(tx, Object.freeze({ ...scope }), structuredClone(game));
     if (!activity || activity.accountId !== scope.accountId || activity.characterId !== scope.characterId || activity.gameRevision !== game.revision || !Array.isArray(activity.checked) || activity.checked.length !== CHOICE_ACTIVITY_GUARDS_V2.length || new Set(activity.checked).size !== CHOICE_ACTIVITY_GUARDS_V2.length || CHOICE_ACTIVITY_GUARDS_V2.some((mode) => !activity.checked.includes(mode)) || !(activity.busyReason === null || CHOICE_ACTIVITY_GUARDS_V2.includes(activity.busyReason))) return fail6("activity_unverified");
     const { state, selected } = validState(game, scope);
+    const scopedCharacter = state.character?.id === scope.characterId ? state.character : state.otherCharacters?.find((x) => x.character.id === scope.characterId)?.character;
+    if (!scopedCharacter || scopedCharacter.id !== scope.characterId) return fail6("save");
+    const treeLevel = combinedClassCombatSkillProgress(scopedCharacter).level;
     const savedActivity = state.character?.id === scope.characterId ? state.activity : state.otherCharacters?.find((x) => x.character.id === scope.characterId)?.activity;
     const busyReason = savedActivity?.kind === "combat" ? "combat" : activity.busyReason ?? void 0;
     let inheritedCombatGear;
@@ -56236,6 +56322,7 @@ function createCanonicalChoiceContextResolverV2(deps) {
     const context = {
       ...inheritedCombatGear !== void 0 ? { inheritedCombatGear } : {},
       policyVersion: CONSTELLATION_POLICY_VERSION_V2,
+      treeLevel,
       authenticatedAccountId: scope.accountId,
       authenticatedCharacterId: scope.characterId,
       verified: inventory.verified,
@@ -56249,10 +56336,11 @@ function createCanonicalChoiceContextResolverV2(deps) {
 }
 
 // review/choice-loadout-initializer.ts
-var resolveCanonicalFirstChoiceV2 = async (tx, ctx, game) => {
+var resolveCanonicalFirstChoiceV2 = async (tx, ctx, game, requestedAction) => {
   if (ctx.policyVersion !== CONSTELLATION_POLICY_VERSION_V2 || lockedChoiceCombatLevelV2(game, ctx.authenticatedCharacterId, ctx.verified.classId) !== ctx.verified.level) throw Error("choice_initial_scope");
   const prior = await tx.query("select to_regclass('private.combat_v2_choice_allocations_v1')::text as old_tree,to_regclass('private.combat_v2_character_builds_v1')::text as old_build");
   if (prior.rows.length !== 1 || prior.rows[0].old_tree !== null || prior.rows[0].old_build !== null) throw Error("choice_initial_legacy_reconciliation_required");
+  if (ctx.inheritedCombatGear !== void 0 && requestedAction !== "create") return defaultChoiceLoadoutsV2(ctx);
   return initializeChoiceLoadoutsV2(ctx, emptyCharacterBuildStateV2(ctx.authenticatedCharacterId));
 };
 
@@ -56375,7 +56463,8 @@ function createSaveOnlyChoiceHttpV2(deps, expectedProject) {
     } catch (e) {
       return reply(e instanceof Error && e.message === "too_large" ? 413 : 400, e instanceof Error && e.message === "too_large" ? "request_too_large" : "invalid_json", true);
     }
-    if (body && typeof body === "object" && "request" in body && body.request && typeof body.request === "object" && "action" in body.request && !["create", "tree", "tree_route", "skills"].includes(String(body.request.action))) return reply(409, "staging_action_disabled", true);
+    const allowedActions = ["create", "tree", "tree_route", "skills", "activate"];
+    if (body && typeof body === "object" && "request" in body && body.request && typeof body.request === "object" && "action" in body.request && !allowedActions.includes(String(body.request.action))) return reply(409, "staging_action_disabled", true);
     const result = await handlePrivateChoiceLoadoutV2({ store, enabled, policyVersion: CONSTELLATION_POLICY_VERSION_V2, authenticate: async (token) => token === authorization.slice(7) ? session : null, eligible: async (id6) => deps.allowAllAccounts === true || accounts.has(id6) }, authorization, body);
     return new Response(JSON.stringify(result.body), { status: result.status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   };

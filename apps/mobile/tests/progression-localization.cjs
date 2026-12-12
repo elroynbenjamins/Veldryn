@@ -95,6 +95,7 @@ function renderComponent(name, language, props) {
     if (id.endsWith('/ThemeContext')) return {useGameTheme:()=>({panel:'',line:'',muted:'',accent:'',info:'',text:''})};
     if (id === './ItemArtwork') return {ItemArtwork:()=>null};
     if (id === './ResourceIcon') return {ResourceIcon:()=>null};
+    if (id === './GoldIcon') return {GoldIcon:()=>null};
     return normalRequire(id);
   };
   loaded._compile(compile(fs.readFileSync(filename,'utf8'),filename),filename);

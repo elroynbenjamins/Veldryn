@@ -2,8 +2,8 @@
  * storage binding. A future adapter must commit this entire state atomically,
  * recheck ownership, inventory, entitlement and busy state under the same lock,
  * and persist an idempotency receipt. Do not mix with character-scoped v1 rows. */
-import {planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
-import {validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
+import {emptyCharacterBuildStateV2,planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
+import {BUILD_RULES_V2,completeUnlockedSkillSlotsV2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
 import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
 import {CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
 import {compileConstellationV2} from './stat-tree-constellation-authority';
@@ -25,6 +25,9 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
  readonly authenticatedAccountId:string;
  /** Server-selected policy; older review graph is the compatibility default. */
  readonly policyVersion?:string;
+ /** Combined class-combat skill level funds constellation points. Character
+  * level still controls equipment, specialization and active skill unlocks. */
+ readonly treeLevel?:number;
  /** Server-owned entitlement list, never supplied by client. */
  readonly allowedSlots:readonly BuildSlotV2[];
  readonly extrasCatalog?:LoadoutExtrasCatalogV2;
@@ -36,6 +39,9 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
 export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree_route';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly nodeIds:readonly string[]}|{readonly action:'create';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string;readonly selected:BuildSelectionV2}|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
 const compileSelected=(policy:string,classId:ClassIdV2,level:number,ids:readonly string[])=>policy===CONSTELLATION_POLICY_VERSION_V2?compileConstellationV2(classId,level,ids):compileChoiceNodesV2(classId,level,ids);
+export function choiceTreeLevelV2(ctx:ChoiceLoadoutContextV2){
+ return ctx.policyVersion===CONSTELLATION_POLICY_VERSION_V2?(ctx.treeLevel??ctx.verified.level):ctx.verified.level;
+}
 export function assertChoiceLoadoutStateV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
  if(!ctx.authenticatedAccountId||!ctx.authenticatedCharacterId||state.accountId!==ctx.authenticatedAccountId||state.builds.characterId!==ctx.authenticatedCharacterId||state.classId!==ctx.verified.classId)fail('ownership');
  if(state.schema!=='choice-loadout-review-v1'||state.policyVersion!==(ctx.policyVersion??CHOICE_POLICY_VERSION)||state.trees.length!==2||state.builds.presets.length!==2||state.builds.schemaVersion!==1||!(state.builds.selectedSlot===null||state.builds.selectedSlot===0||state.builds.selectedSlot===1))fail('schema');
@@ -45,7 +51,7 @@ export function assertChoiceLoadoutStateV2(state:ChoiceLoadoutStateV2,ctx:Choice
  for(const slot of [0,1] as const){
   const tree=state.trees[slot],preset=state.builds.presets[slot];
   if((tree===null)!==(preset===null))fail('tree_preset_mismatch');
-  if(tree!==null)compileSelected(state.policyVersion,state.classId,ctx.verified.level,tree);
+  if(tree!==null)compileSelected(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),tree);
   const extra=state.extras?.[slot];if(extra!=null&&(!preset||!parseLoadoutExtrasV2(extra)))fail('extras_schema');
  }
 }
@@ -61,21 +67,56 @@ export function initializeChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2,builds:Cha
  const state:ChoiceLoadoutStateV2={schema:'choice-loadout-review-v1',accountId:ctx.authenticatedAccountId,classId:ctx.verified.classId,policyVersion:ctx.policyVersion??CHOICE_POLICY_VERSION,builds:structuredClone(builds),trees:frozenTrees(trees)};
  assertChoiceLoadoutStateV2(state,ctx);return Object.freeze(state);
 }
+/** Default first build from trusted class/level/catalogue. Revision zero is
+ * virtual: opening the editor never writes or changes an encounter. The first
+ * confirmed edit persists revision one using the existing transaction. */
+export function defaultChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2):ChoiceLoadoutStateV2{
+ if(ctx.allowedSlots.length!==1||ctx.allowedSlots[0]!==0||ctx.inheritedCombatGear===undefined)fail('default_slot_policy');
+ const selected=completeUnlockedSkillSlotsV2<BuildSelectionV2>({specializationId:null,equipment:{},activeSkills:[],talentRanks:{},signaturePassiveIds:[],capstoneId:null},ctx.verified,ctx.catalog);
+ const validation=validateBuildV2(ctx.verified,selected,ctx.catalog);
+ if(selected.activeSkills.length!==validation.activeSkillSlots||!validation.valid)fail('default_selection_invalid');
+ const builds:CharacterBuildStateV2={...emptyCharacterBuildStateV2(ctx.authenticatedCharacterId),selectedSlot:0,presets:[{name:'Combat',selected,savedAtRevision:0},null]};
+ // The virtual seed has no write or combat effects, even when viewing a busy
+ // character. Real mutations still run all normal busy/ownership checks.
+ return initializeChoiceLoadoutsV2({...ctx,busyReason:undefined},builds);
+}
+/** Normalize only the production single-slot persisted selection, preserving
+ * gear, tree, revision, talents and variants. Read-only until a real edit. */
+export function completePersistedChoiceSkillsV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2):ChoiceLoadoutStateV2{
+ if(ctx.inheritedCombatGear===undefined||ctx.allowedSlots.length!==1||ctx.allowedSlots[0]!==0)return state;
+ const preset=state.builds.presets[0];
+ if(!preset)return state;
+ const selected=completeUnlockedSkillSlotsV2(preset.selected,ctx.verified,ctx.catalog,true);
+ if(selected===preset.selected)return state;
+ return {...state,builds:{...state.builds,presets:[{...preset,selected},state.builds.presets[1]]}};
+}
 export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,request:ChoiceLoadoutMutationV2):ChoiceLoadoutStateV2{
  assertChoiceLoadoutStateV2(state,ctx);
- if(ctx.busyReason)fail('busy');
+ const statTreeEdit=request.action==='tree'||request.action==='tree_route';
+ // Stat allocation may be saved during a solo hunt. The current encounter
+ // keeps its frozen start snapshot; the new build applies to the next one.
+ if(ctx.busyReason&&!(ctx.busyReason==='combat'&&statTreeEdit))fail('busy');
  if(request.expectedRevision!==state.builds.revision)fail('stale_revision');
  if((request.slot!==0&&request.slot!==1)||!ctx.allowedSlots.includes(request.slot))fail('slot_locked');
  const slot=request.slot,trees:[readonly string[]|null,readonly string[]|null]=[...state.trees];
+ // The production single-slot build inherits the already equipped gear. Saving
+ // its tree or skills is also selecting that build; commit both in one revision.
+ // Do not change multi-slot preset semantics or legacy review/staging contexts.
+ const productionSlot=ctx.inheritedCombatGear!==undefined&&ctx.allowedSlots.length===1&&ctx.allowedSlots[0]===0&&slot===0;
+ const fullSkills=(selected:LoadoutSkillsV2)=>!productionSlot||selected.activeSkills.length===(ctx.verified.level>=BUILD_RULES_V2.specializationLevel?BUILD_RULES_V2.activeSlots:BUILD_RULES_V2.earlyActiveSlots);
+ const activateSavedChoice=(builds:CharacterBuildStateV2):CharacterBuildStateV2=>
+  productionSlot
+   ?{...builds,selectedSlot:0}:builds;
  if(request.action==='create'){
   // Public creation must never overwrite an occupied slot or its passive tree.
   if(state.builds.presets[slot]!==null||trees[slot]!==null)fail('slot_occupied');
   const selected=request.selected;
+  if(!fullSkills(selected))fail('create_validation');
   if(!checkLoadoutGearHandsV2(selected.equipment,ctx))fail('gear_hands');
   const planned=planBuildMutationV2(state.builds,ctx,{...request,action:'save'});
   if(!planned.ok)return fail('create_validation');
   trees[slot]=[];
-  return Object.freeze({...state,builds:planned.next,trees:frozenTrees(trees)});
+  return Object.freeze({...state,builds:activateSavedChoice(planned.next),trees:frozenTrees(trees)});
  }
  if(request.action==='gear'){
   const preset=state.builds.presets[slot];if(!preset)return fail('empty_slot');
@@ -88,9 +129,10 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  if(request.action==='skills'){
   const preset=state.builds.presets[slot];if(!preset)return fail('empty_slot');
   const selected=parseLoadoutSkillsV2(request.selected);if(!selected)return fail('skills_invalid');
+  if(!fullSkills(selected))return fail('skills_validation');
   const planned=planBuildMutationV2(state.builds,ctx,{action:'save',slot,expectedRevision:request.expectedRevision,name:preset.name,selected:{...selected,equipment:{...preset.selected.equipment}}});
   if(!planned.ok)return fail('skills_validation');
-  return Object.freeze({...state,builds:planned.next});
+  return Object.freeze({...state,builds:activateSavedChoice(planned.next)});
  }
  if(request.action==='extras'){
   if(!state.builds.presets[slot])fail('empty_slot');
@@ -111,9 +153,9 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   // One receipt and one revision for an entire connected route. Every added
   // node must be reachable in the final selection; no partial point spend.
   const selected=[...existing,...request.nodeIds];
-  try{compileSelected(state.policyVersion,state.classId,ctx.verified.level,selected);}catch(e){if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');throw e;}
+  try{compileSelected(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),selected);}catch(e){if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');throw e;}
   trees[slot]=selected;
-  return Object.freeze({...state,builds:{...state.builds,revision:state.builds.revision+1},trees:frozenTrees(trees)});
+  return Object.freeze({...state,builds:activateSavedChoice({...state.builds,revision:state.builds.revision+1}),trees:frozenTrees(trees)});
  }
  if(request.action==='tree'){
   const existing=trees[slot];
@@ -128,14 +170,14 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   }else if(op.kind==='reset'){
    if(!existing.length)fail('empty_reset');selected=[];
   }else return fail('operation');
-  try{compileSelected(state.policyVersion,state.classId,ctx.verified.level,selected);}catch(e){
+  try{compileSelected(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),selected);}catch(e){
    // Only proposed invalid player choices are definitive. Corrupt stored trees
    // or unknown engine failures must remain recoverable, not clear receipts.
    if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');
    throw e;
   }
   trees[slot]=selected;
-  return Object.freeze({...state,builds:{...state.builds,revision:state.builds.revision+1},trees:frozenTrees(trees)});
+  return Object.freeze({...state,builds:activateSavedChoice({...state.builds,revision:state.builds.revision+1}),trees:frozenTrees(trees)});
  }
  const planned=planBuildMutationV2(state.builds,ctx,request);
  if(!planned.ok)fail(planned.issues.map(i=>i.code).join(','));
@@ -162,6 +204,6 @@ export function selectedChoiceLoadoutV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoa
  if(ctx.extrasCatalog&&!extras)fail('extras_unresolved');
  if(extras){const problem=checkLoadoutExtrasV2(extras,ctx.extrasCatalog,true);if(problem)fail(problem);}
  if(!actorId)fail('actor');
- const source:ChoicePlayerSource=Object.freeze({actorId,accountId:state.accountId,characterId:state.builds.characterId,classId:state.classId,level:ctx.verified.level,revision:state.builds.revision+1,policyVersion:state.policyVersion,selectedNodeIds:Object.freeze([...tree])});
- return {slot,revision:state.builds.revision,selected:structuredClone(selected),extras:structuredClone(extras),source,effects:compileSelected(state.policyVersion,state.classId,ctx.verified.level,tree),releaseActivation:false as const};
+ const source:ChoicePlayerSource=Object.freeze({actorId,accountId:state.accountId,characterId:state.builds.characterId,classId:state.classId,level:choiceTreeLevelV2(ctx),revision:state.builds.revision+1,policyVersion:state.policyVersion,selectedNodeIds:Object.freeze([...tree])});
+ return {slot,revision:state.builds.revision,selected:structuredClone(selected),extras:structuredClone(extras),source,effects:compileSelected(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),tree),releaseActivation:false as const};
 }

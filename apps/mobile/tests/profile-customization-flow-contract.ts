@@ -47,7 +47,7 @@ ok(screen.includes('notice.undo()')&&screen.includes('"UNDO"'),'An instant equip
 // Look tab: direct categories, preview before explicit equip, locked tiles explain themselves.
 ok(look.includes('onDirtyChange?:(dirty:boolean)=>void')&&look.includes('onPreviewStateChange?:(preview:GameState)=>void'),'Look panel must expose draft/dirty callbacks');
 const chips=fs.readFileSync('src/components/profile/ProfileWardrobeChips.tsx','utf8');
-ok(look.includes('profileWardrobe(state,WARDROBE_ASSETS)')&&screen.includes('profileWardrobe(state,WARDROBE_ASSETS)'),'The wardrobe model must drive both the chips and the grid');
+ok(screen.includes('profileWardrobe(state,WARDROBE_ASSETS)')&&screen.includes('<ProfileWardrobeChips categories={categories}')&&screen.includes('<ProfileLookPanel verifiedCollections={verifiedCollections} categories={categories}')&&look.includes('const category=categories.find(row=>row.kind===chip)'),'The same wardrobe model must drive both the chips and the grid');
 ok(chips.includes('row.owned')&&chips.includes('row.total'),'Category chips must carry their owned/total unlock counts');
 const wardrobe=fs.readFileSync('src/core/profile-wardrobe.ts','utf8');
 ok(wardrobe.includes("['icon','scene','frame','effect','pet','title']")&&wardrobe.includes("effect:'Effects'"),'Effects must be a first-class wardrobe family between Frames and Pets');

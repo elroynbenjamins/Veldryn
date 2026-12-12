@@ -4,6 +4,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,copyFileSync,rmSync} fr
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 const base='https://nyjwigipamnvpdvpauuv.supabase.co';
 const A='11111111-1111-4111-8111-111111111111',C='22222222-2222-4222-8222-222222222222';
@@ -62,7 +63,7 @@ process.on('exit',()=>writeFileSync(process.env.MOCK_AUDIT,JSON.stringify({reque
 `);
  const run=(mode,scenario='normal',patch={})=>{
   rmSync(audit,{force:true});
-  const result=spawnSync(process.execPath,['--import',mock,script],{encoding:'utf8',env:{...process.env,CHOICE_PROD_SMOKE_MODE:mode,CHOICE_PROD_QA_ACCOUNT_ID:A,CHOICE_PROD_QA_CHARACTER_ID:C,CHOICE_PROD_QA_EMAIL:'qa@example.invalid',CHOICE_PROD_QA_PASSWORD:'fake-password',MOCK_SCENARIO:scenario,MOCK_AUDIT:audit,...patch}});
+  const result=spawnSync(process.execPath,['--import',pathToFileURL(mock).href,script],{encoding:'utf8',env:{...process.env,CHOICE_PROD_SMOKE_MODE:mode,CHOICE_PROD_QA_ACCOUNT_ID:A,CHOICE_PROD_QA_CHARACTER_ID:C,CHOICE_PROD_QA_EMAIL:'qa@example.invalid',CHOICE_PROD_QA_PASSWORD:'fake-password',MOCK_SCENARIO:scenario,MOCK_AUDIT:audit,...patch}});
   return {result,audit:JSON.parse(readFileSync(audit,'utf8'))};
  };
  let x=run('READ_ONLY');assert.equal(x.result.status,0,x.result.stderr);assert.deepEqual(x.audit.mutations,[]);assert.equal(x.audit.receiptCount,0);assert.match(x.result.stdout,/no choice mutations requested/);

@@ -9,7 +9,7 @@ import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTree
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -169,9 +169,19 @@ const rejectsCompact=(profile:CompactSkillProfileV2,lane:'hunt'|'story',reason:s
  ok(message.includes('combat_v2_compact_unsupported_'+reason),'reloaded compact receipt must reject '+reason+': '+message);
 };
 rejectsCompact({...directProfile,unresolved:['TEST_SHOT']},'hunt','effects');
+const unsupportedContext={...soloContext,projection:{...soloContext.projection,compactSkills:{...directProfile,unresolved:['TEST_SHOT']}}};
+let startRejected=false;
+try{startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',unsupportedContext);}catch(e){startRejected=e instanceof Error&&e.message.includes('combat_v2_compact_unsupported_effects');}
+ok(startRejected,'unsupported build must be rejected before persisting a hunt');
+equal(soloBase.activity,null,'failed launch does not create an activity');
+const blockedContext={activeFromMs:1000,blockedReason:'Review Stats & Skills before starting queued combat.'};
+equal(claimActivity(frozen,end,undefined,undefined,blockedContext).reward,settled.reward,'invalid new build cannot change existing frozen settlement');
+let blockedLaunch=false;
+try{startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',blockedContext);}catch(e){blockedLaunch=e instanceof Error&&e.message===blockedContext.blockedReason;}
+ok(blockedLaunch,'deferred invalid build must never launch a legacy fallback');
 rejectsCompact({...directProfile,capstoneId:'v2:capstone:wayfinder:perfect_aim'},'story','capstone');
 rejectsCompact({...directProfile,passiveRanks:{'v2:passive:wayfinder:trail_sense':1}},'hunt','reactive_or_conditional_passive');
-rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],castTimeMs:500}]},'story','cast_time');
+ok(assertCompactRuntimeSupportV2({...directProfile,direct:[{...directProfile.direct[0],castTimeMs:500}]},'story').direct[0].castTimeMs===500,'story permits direct casts with scheduled completion');
 const executeProfile:CompactSkillProfileV2={...directProfile,direct:[{...directProfile.direct[0],damage:[{coeff:1.4,channel:'nature',executeBelowHpPct:.3,executeBonus:.2}]}]};
 ok(assertCompactRuntimeSupportV2(executeProfile,'story')===executeProfile,'authored execute is supported in story');
 ok(compactStrikeScaleV2(executeProfile.direct[0],undefined,0,.29)>compactStrikeScaleV2(executeProfile.direct[0],undefined,0,.30),'execute applies only below authored HP threshold');
@@ -190,7 +200,24 @@ ok(emptyDirect.strikes.every(x=>!x.activeAbility),'empty active slots do not man
 ok(directPlan.cycleSeconds<emptyDirect.cycleSeconds,'selected direct damage changes real encounter cadence');
 const boostedDirect=regionalHuntPlan({...huntOptions,treeDamage:projectConfirmedTreeEffectsV2({natureDamageBps:1500}).elementalDamage});
 ok(boostedDirect.cycleSeconds<=directPlan.cycleSeconds,'matching selected damage type affects actual kill plan');
-console.log('PASS compact selected direct strikes, cooldown and deterministic replay');
+// Cast time is real encounter time, not just extra cooldown. Damage and
+// modifiers cannot land until completion, and enemy swings continue meanwhile.
+const castProfile:CompactSkillProfileV2={...directProfile,direct:[{...directProfile.direct[0],castTimeMs:2000}]};
+const castPlan=regionalHuntPlan({...huntOptions,compactSkills:castProfile});
+const castHits=castPlan.strikes.filter(x=>x.activeAbility?.id==='TEST_SHOT');
+ok(castHits.length>1,'cast-time ability executes more than once');
+const firstSwing=directPlan.strikes.find(x=>x.actor==='player')!,firstCompletion=castPlan.strikes.find(x=>x.actor==='player')!;
+ok(Math.abs(firstCompletion.atSeconds-firstSwing.atSeconds-2)<1e-6,'first ability resolves after full authored cast time');
+ok(castPlan.strikes.some(x=>x.actor==='enemy'&&x.atSeconds<firstCompletion.atSeconds&&x.atSeconds>firstSwing.atSeconds),'enemy can attack during cast');
+for(let i=1;i<castHits.length;i++)ok(castHits[i].atSeconds-castHits[i-1].atSeconds>=6-1e-6,'authored cooldown measured from cast start separates completions');
+equal(castPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),1000,'cast-time damage preserves exact HP accounting');
+equal(regionalHuntPlan({...huntOptions,compactSkills:JSON.parse(JSON.stringify(castProfile))}),castPlan,'cast-time profile replay is deterministic');
+for(const plan of [directPlan,castPlan,emptyDirect]){
+ equal(plan.enemyAttackCount,plan.strikes.filter(x=>x.actor==='enemy').length,'scheduled incoming count matches emitted swings');
+ ok(plan.strikes.every((x,i)=>i===0||x.atSeconds>=plan.strikes[i-1].atSeconds),'shared planner events are chronological');
+ ok(plan.strikes.filter(x=>x.actor==='enemy').every(x=>x.atSeconds<plan.cycleSeconds),'no incoming swing at or after lethal damage');
+}
+console.log('PASS compact selected direct strikes, chronological enemy swings, authored hunt cast times, cooldown and deterministic replay');
 
 const supportProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'WAYFINDER',selectedIds:['TEST_SHIELD_HEAL'],direct:[],support:[{id:'TEST_SHIELD_HEAL',name:'Selected Guard',cooldownMs:6000,priority:10,condition:'below50',effects:[{kind:'shield',coeff:2},{kind:'heal',coeff:1}]}],unresolved:[]};
 const supportInput={atMs:1000,hp:80,maxHp:200,incoming:30,baseHealing:0,healingBase:10,healingMultiplier:1,shieldBase:8,shieldMultiplier:1};
@@ -251,12 +278,25 @@ ok(modPlan.strikes.some(x=>x.actor==='enemy'&&x.incomingScale===.9),'weakening c
 ok(compactInterruptWindowV2({interruptible:true,telegraphMs:900},5000,4500),'real casting window is interruptible');
 equal(compactInterruptWindowV2({telegraphMs:900},5000,4500),false,'unmarked cast is immune');
 equal(compactInterruptWindowV2({interruptible:true,telegraphMs:900},5000,5000),false,'interrupt cannot cancel a completed cast');
-console.log('PASS compact modifier refresh and expiration, hunt damage lanes and explicit interrupt windows');
+const criticalMark:CompactSkillV2={...directProfile.direct[0],modifiers:[{subject:'enemy',tag:'crit_taken',value:.03,durationMs:6000},{subject:'self',tag:'crit',value:.04,durationMs:3000}]};
+const critMods:CompactActiveModifierV2[]=[];
+compactApplyModifiersV2(critMods,criticalMark,1000,false);
+ok(Math.abs(compactCriticalBonusV2(critMods,1500,'outgoing')-.04)<1e-10,'self buff applies on cast, missed enemy mark does not');
+compactApplyModifiersV2(critMods,criticalMark,2000,true);
+ok(Math.abs(compactCriticalBonusV2(critMods,2500,'outgoing')-.07)<1e-10,'critical vulnerability adds chance not damage');
+equal(compactCriticalBonusV2(critMods,2500,'incoming'),0,'enemy mark does not increase enemy critical chance');
+equal(compactDamageModifierV2(critMods,2500,'outgoing'),1,'critical chance is not counted as damage');
+equal(compactCriticalBonusV2(critMods,8000,'outgoing'),0,'critical modifiers expire on their own clocks');
+rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],modifiers:[{subject:'self',tag:'crit_taken',value:-.05,durationMs:4000}]}]},'hunt','incoming_critical_timeline');
+const critPlan=regionalHuntPlan({...huntOptions,monsterHp:100000,critChance:0,compactSkills:{...directProfile,direct:[{...criticalMark,modifiers:[{subject:'self',tag:'crit',value:.5,durationMs:60000}]}]}});
+ok(critPlan.strikes.some(x=>x.actor==='player'&&x.critical),'authored critical modifier changes actual strike rolls');
+console.log('PASS compact modifier refresh and expiration, critical chance, hunt damage lanes and explicit interrupt windows');
 
 const focusProfile:CompactSkillProfileV2={...directProfile,resource:'focus',direct:[{...directProfile.direct[0],resourceSpend:{spend:'all',bonusPerStack:.055}}]};
 const focus=compactResourceStateV2(focusProfile)!;
 equal(focus.stacks,0,'new encounter starts with empty resource');
 equal(compactGainResourceV2(focus,'damage_taken',1000,'BOSS_STRIKE'),undefined,'wrong trigger does not grant Focus');
+for(const source of ['GEM_TEST','COMPANION_TEST','V2_PASSIVE_TEST','V2_CAPSTONE_TEST','V2_TOTEM_TEST','V2_COUNTER_TEST'])equal(compactGainResourceV2(focus,'direct_hit',1000,source),undefined,'synthetic source must not generate class resource');
 equal(compactGainResourceV2(focus,'direct_hit',1000,'TEST_SHOT')?.after,1,'real direct hit earns Focus');
 equal(compactGainResourceV2(focus,'direct_hit',1000,'TEST_SHOT'),undefined,'same source and tick are deduplicated');
 for(let t=2000;t<=6000;t+=1000)compactGainResourceV2(focus,'direct_hit',t,'BASIC');
@@ -293,10 +333,29 @@ const unboostedGuard=resolveCompactSupportV2(radianceProfile,{},supportInput)!;
 ok(boostedGuard.blocked+boostedGuard.remainingShield>unboostedGuard.blocked+unboostedGuard.remainingShield,'held resource increases actual shield budget');
 compactSpendResourceV2(radianceReload.resource,boostedGuard.skill.resourceSpend);
 equal(radianceReload.resource?.stacks,1,'successful support cast consumes held stack');
+radianceReload.resource!.spentTotal=3;radianceReload.resource!.pendingDamageBonus=.2;radianceReload.resource!.pendingCritMultiplierBonus=.25;radianceReload.resource!.pendingHealingBonus=.15;radianceReload.resource!.procCounters={test:4};
 compactResetResourceV2(radianceReload.resource);
-equal(radianceReload.resource?.stacks,0,'next monster resets support resource');
+equal(radianceReload.resource,compactResourceStateV2({...supportProfile,classId:'DAWNKEEPER',resource:'radiance'}),'next monster resets every encounter-local resource counter');
 equal(compactHuntResourceV2({...focusProfile,classId:'RAVAGER',resource:'fury'},'offense'),undefined,'mixed-source Fury cannot be estimated from incomplete lane');
-console.log('PASS deterministic hunt resource transitions and persisted real support resource');
+rejectsCompact({...radianceProfile,classId:'DREADGUARD',resource:'dread'},'hunt','support_resource_timeline');
+const delayedProfile:CompactSkillProfileV2={...radianceProfile,support:[{...radianceProfile.support![0],castTimeMs:2000,effects:[{kind:'heal',coeff:1},{kind:'shield',coeff:1}]}]};
+rejectsCompact(delayedProfile,'hunt','cast_time'); // full shared offensive timeline remains a release gate
+const pending=compactTimedSupportStateV2(delayedProfile,undefined,1000),ready:Record<string,number>={};
+ok(compactScheduleSupportCastV2(pending,ready,delayedProfile.support![0],1000),'starts delayed support cast');
+ok(!compactScheduleSupportCastV2(pending,ready,delayedProfile.support![0],1100),'cannot stack concurrent support casts');
+const delayedInput={hp:40,maxHp:200,healingBase:30,healingMultiplier:1,shieldBase:8,shieldMultiplier:1};
+equal(compactAdvanceSupportV2(delayedProfile,pending,2000,delayedInput).hp,40,'no healing before completion');
+equal(pending.shields,[],'no shield before completion');
+const restoredPending=compactTimedSupportStateV2(delayedProfile,JSON.parse(JSON.stringify(pending)),2000);
+equal(restoredPending.pendingCast,pending.pendingCast,'pending cast survives partial claim and reload');
+const fullSupport=compactAdvanceSupportV2(delayedProfile,pending,3000,delayedInput);
+const resumedSupport=compactAdvanceSupportV2(delayedProfile,restoredPending,3000,delayedInput);
+equal(fullSupport,resumedSupport,'split and uninterrupted support completion agree');
+ok(fullSupport.hp>40&&pending.shields.length===1,'completion applies actual heal and shield');
+equal(pending,restoredPending,'resource and support state identical after reload');
+equal(compactAdvanceSupportV2(delayedProfile,restoredPending,3000,{...delayedInput,hp:fullSupport.hp}).healing,0,'completion cannot replay twice');
+equal(compactAdvanceSupportV2(delayedProfile,{...pending,pendingCast:{id:delayedProfile.support![0].id,startedAtMs:1000,completesAtMs:3000}},3000,{...delayedInput,hp:1}).hp,1,'no healing after defeat');
+console.log('PASS deterministic hunt resource transitions and persisted delayed support completion');
 
 
 // Use the established progression-valid regional fixtures, not a level-one
@@ -349,3 +408,21 @@ const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
 equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
 equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
 console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');
+// Split an unfinished compact fight at a real hit without changing the saved
+// build or encounter seed. Subsequent HP and reward accounting must agree.
+const compactReplay:GameState={...longHunt,activity:{...longHunt.activity!,soloHuntTreeV2:{...longHunt.activity!.soloHuntTreeV2!,effects:{maxHpFlat:500},compactSkills:focusProfile}}};
+const startMs=compactReplay.activity!.lastClaimAtMs;
+let splitAt=0,throughAt=0;
+for(let at=startMs+100;at<=startMs+60000;at+=100){
+ const frame=activeCombatHitProjection(compactReplay,at)!;
+ if(frame.stoppedReason||(frame.cursor.projected.activity?.sessionKills??0)>0)break;
+ if(frame.lastHit?.actor==='enemy'&&frame.lastHit.damage>0&&frame.playerHp>1&&frame.enemyHp>0){splitAt=at;throughAt=at+100;break;}
+}
+if(splitAt===0)throw Error('compact replay fixture missing actual enemy damage');
+const whole=claimActivity(compactReplay,throughAt);
+const split=claimActivity(compactReplay,splitAt);
+const resumed=claimActivity(JSON.parse(JSON.stringify(split.state)) as GameState,throughAt);
+equal(split.reward.kills+resumed.reward.kills,whole.reward.kills,'split compact settlement cannot duplicate encounter rewards');
+ok(Math.abs((resumed.reward.endHp??0)-(whole.reward.endHp??0))<1e-6,'split compact settlement preserves incoming HP damage');
+ok(Math.abs((resumed.reward.nextCombatEnemyHp??0)-(whole.reward.nextCombatEnemyHp??0))<1e-6,'split compact settlement preserves enemy HP');
+console.log('PASS compact encounter pressure and partial-claim replay');

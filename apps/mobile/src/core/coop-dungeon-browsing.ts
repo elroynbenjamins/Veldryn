@@ -100,6 +100,13 @@ export function highestEligibleCoopTier(dungeon:CoopDungeonView,currentLevel:num
   return [...dungeon.difficulties].sort((a,b)=>b-a).find(tier=>currentLevel>=dungeon.tierMinLevels[tier]&&currentPower>=dungeon.tierMinPower[tier]);
 }
 
+/** Use the verified server tier when present; never silently replace an invalid server recommendation. */
+export function resolveLiveDungeonTier(dungeon:CoopDungeonView,currentLevel:number,currentPower:number):CoopTier|undefined{
+ if(!Number.isFinite(currentPower)||currentPower<0)return undefined;
+ const tier=dungeon.recommendedLiveTier??highestEligibleCoopTier(dungeon,currentLevel,currentPower);
+ return tier&&coopTierEligibility(dungeon,tier,currentLevel,currentPower).eligible?tier:undefined;
+}
+
 /** Guide-only recommendation. Never creates a run, changes mode or overrides a gate. */
 export function coopDungeonGuideTarget(dungeons:readonly CoopDungeonView[],currentLevel:number,currentPower:number,mode:'qmode'|'live',liveAvailable:boolean,preferredId?:string|null){
  if(!Number.isInteger(currentLevel)||currentLevel<1||!Number.isFinite(currentPower)||currentPower<0||(mode==='live'&&!liveAvailable))return undefined;
@@ -109,7 +116,7 @@ export function coopDungeonGuideTarget(dungeons:readonly CoopDungeonView[],curre
  for(const dungeon of candidates){
   if(!dungeon.available)continue;
   const power=mode==='live'?currentPower:Number.POSITIVE_INFINITY;
-  const tier=mode==='live'?(dungeon.recommendedLiveTier??highestEligibleCoopTier(dungeon,currentLevel,power)):[...dungeon.difficulties].sort((a,b)=>a-b).find(value=>coopTierEligibility(dungeon,value,currentLevel,power).eligible);
+  const tier=mode==='live'?(resolveLiveDungeonTier(dungeon,currentLevel,power)):[...dungeon.difficulties].sort((a,b)=>a-b).find(value=>coopTierEligibility(dungeon,value,currentLevel,power).eligible);
   if(tier&&coopTierEligibility(dungeon,tier,currentLevel,power).eligible)return {dungeon,tier,eligibility:coopTierEligibility(dungeon,tier,currentLevel,power)};
  }
  return undefined;

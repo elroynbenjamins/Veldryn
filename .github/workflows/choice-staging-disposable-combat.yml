@@ -1,0 +1,55 @@
+name: Choice saved-build disposable Staging combat (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type I_UNDERSTAND_STAGING_CHOICE_WRITES
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: choice-loadouts-staging
+  cancel-in-progress: false
+jobs:
+  combat:
+    if: github.ref == 'refs/heads/main'
+    environment: supabase-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CHOICE_SMOKE_CONFIRM: ${{ inputs.confirmation }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      CODEX_STAGING_PASSWORD: ${{ secrets.CODEX_STAGING_PASSWORD }}
+      ONLINE_SMOKE_ACCOUNT_ID: ${{ secrets.ONLINE_SMOKE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require deliberate isolated Staging test
+        run: |
+          set -euo pipefail
+          test "$CHOICE_SMOKE_CONFIRM" = I_UNDERSTAND_STAGING_CHOICE_WRITES
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          test -n "$CODEX_STAGING_PASSWORD"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Run dedicated account, saved build, and hosted hunt
+        run: |
+          set -euo pipefail
+          mkdir -p backend/supabase/.temp
+          printf '%s' iqfmmpvwanvvmxcftfxw > backend/supabase/.temp/project-ref
+          node tools/choice-staging-disposable-combat-smoke.mjs
+      - name: Record scope
+        if: always()
+        run: echo 'Dedicated confirmed Staging account only. The script restores the existing choice allowlist and disables the solo authority flag in finally.' >> "$GITHUB_STEP_SUMMARY"

@@ -31,7 +31,12 @@ export function OnlineWorldChat({playerName,language,unlockedEmoteIds=[],trayIds
  const channel=visibleWorldChatIndex(selectedChannel??localChannel),channelId=VISIBLE_WORLD_CHANNELS[channel].id;
  const {value:rows,error,accountId,refresh,setValue:setRows}=useChatFeed<WorldMessage[]>({key:`world:${channelId}`,read:()=>worldMessages(channelId),initial:[],active:active&&(open||embedded),channelType:'world',channelId});
  const live=useLiveForgeChat(accountId,active&&(open||embedded));
- const chatRows=useMemo(()=>mergeLiveForgeChat(rows,live.rows),[rows,live.rows]);
+ const mergedRows=useMemo(()=>mergeLiveForgeChat(rows,live.rows),[rows,live.rows]);
+ // Visibility changes can replace the feed arrays without changing any row.
+ // Preserve the cached log identity so hiding the dock does not reset scroll.
+ const cachedRows=useRef(mergedRows);
+ if(cachedRows.current!==mergedRows&&JSON.stringify(cachedRows.current)!==JSON.stringify(mergedRows))cachedRows.current=mergedRows;
+ const chatRows=cachedRows.current;
  const selectedForge=active&&(open||embedded)&&!live.hidden&&selectedForgeId?live.rows.find(row=>row.id===selectedForgeId):undefined;
  const draftKey=`${accountId}:${channelId}`,text=drafts[draftKey]??'',currentAccount=useRef(accountId),sending=useRef(false),pending=useRef(new Map<string,{body:string;key:string}>());currentAccount.current=accountId;
  const chatPlayerName=useOwnChatSocialName(accountId,active&&(open||embedded))??playerName;

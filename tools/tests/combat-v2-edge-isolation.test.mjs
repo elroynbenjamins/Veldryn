@@ -19,8 +19,11 @@ assert.equal(resolve({path:'./calculation',importer:engine}),undefined);
 assert.equal(resolve({path:'../src/server/combat/skill-selection-contract',importer:'/repo/backend/online/gameplay-tree-authority-v2.ts'}),undefined,'pure structural parser may be shared; compiler stays blocked');
 for(const [path,exportName] of [
  ['build-contract','validateBuildV2'],
+ ['build-contract','completeUnlockedSkillSlotsV2'],
  ['skill-catalog','serverBuildCatalogV2'],
  ['skill-effects','compileServerSkillBuildV2'],
+ ['skill-build-compiler','compileServerSkillBuildV2'],
+ ['skill-build-compiler','compactStaticTalentV2'],
 ]){
  const imported='../src/server/combat/v2/'+path;
  const tree='/repo/backend/online/gameplay-tree-authority-v2.ts';
@@ -30,7 +33,8 @@ for(const [path,exportName] of [
  const m=await import('data:text/javascript;base64,'+Buffer.from(shim.contents,'utf8').toString('base64'));
  assert.throws(()=>m[exportName]({}),/not_available_in_live/);
  assert.equal(resolve({path:imported,importer:unrelated}),undefined,'no general bypass for private modules');
- if(path==='skill-effects')assert.equal(resolve({path:imported,importer:'/repo/backend/online/regional-combat.ts'})?.namespace,'live-edge-v2-disabled');
+ if(path==='skill-effects')for(const importer of ['/repo/backend/online/regional-combat.ts','/repo/backend/online/coop-loadout.ts'])
+  assert.equal(resolve({path:imported,importer})?.namespace,'live-edge-v2-disabled');
 }
 
 assert.throws(()=>resolve({path:'./v2/unexpected-new-runtime',importer:engine}),
@@ -150,6 +154,23 @@ for(const leak of ['issueEnemyV2EngineAuthority','combat_v2_solo_test',
  /private_token_in_bundle/);
 }
 assert.throws(()=>assertLegacyEdgeIsolation({},'gameplay'),/missing_metafile/);
+// The opt-in compiler candidate is not the full private encounter runtime.
+let compactResolve;
+liveEdgeCombatV2IsolationPlugin({compactSkillCompiler:true}).setup({
+ onResolve(_options,callback){compactResolve=callback;},onLoad(){},
+});
+const onlineTree='/repo/backend/online/gameplay-tree-authority-v2.ts';
+for(const p of ['build-contract','skill-catalog','skill-build-compiler'])
+ assert.equal(compactResolve({path:'../src/server/combat/v2/'+p,importer:onlineTree}),undefined);
+for(const importer of ['/repo/backend/online/regional-combat.ts','/repo/backend/online/coop-loadout.ts'])
+ assert.equal(compactResolve({path:'../src/server/combat/v2/skill-effects',importer})?.namespace,'live-edge-v2-disabled');
+const pure=fake('backend/src/server/combat/v2/skill-build-compiler.ts','applyChoiceElementalVariantV2');
+assert.equal(assertLegacyEdgeIsolation(pure,'gameplay',{compactSkillCompiler:true}).entry,'gameplay');
+assert.throws(()=>assertLegacyEdgeIsolation(pure,'coop',{compactSkillCompiler:true}),/gameplay_only/);
+assert.throws(()=>assertLegacyEdgeIsolation(pure,'gameplay'),/private_runtime_in_bundle/);
+for(const p of ['party-sync-authority.ts','resource-runtime.ts','reactive-passive-runtime.ts','dungeon-reward-engine-v2.ts'])
+ assert.throws(()=>assertLegacyEdgeIsolation(fake('backend/src/server/combat/v2/'+p),'gameplay',{compactSkillCompiler:true}),/private_runtime_in_bundle/);
+assert.throws(()=>assertLegacyEdgeIsolation(fake('backend/src/server/combat/v2/skill-build-compiler.ts','issuePartySyncAuthorityV2'),'gameplay',{compactSkillCompiler:true}),/private_token_in_bundle/);
 // Exercise actual esbuild output, not merely the resolve/load callbacks.
 // No real private files are needed, and no production entrypoint is invoked.
 const require=createRequire(new URL('../../backend/package.json',import.meta.url));

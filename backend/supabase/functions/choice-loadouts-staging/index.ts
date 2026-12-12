@@ -12,7 +12,7 @@ const deno = (globalThis as unknown as {
 const url = deno.env.get("SUPABASE_URL") ?? "";
 const dbUrl = deno.env.get("SUPABASE_DB_URL") ?? "";
 const anonKey = deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const accounts = (deno.env.get("VELDRYN_STAGING_CHOICE_ACCOUNTS") ?? "")
+const accounts = (deno.env.get("VELDRYN_STAGING_CHOICE_ACCOUNT_IDS") ?? "")
   .split(",").map(value => value.trim()).filter(Boolean);
 const enabled = () => deno.env.get("VELDRYN_STAGING_CHOICE_SAVE_ENABLED") === "true";
 const client = enabled() && url === STAGING_CHOICE_PROJECT_URL && dbUrl && anonKey

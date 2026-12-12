@@ -34,7 +34,8 @@ equal(guildBorder.name,'Fellowship Silver','guild border keeps its player-facing
 
 const effectUnlockState={...state,account:{...state.account,unlockedProfileEffectIds:['effect_gloamward_wisps']}};
 const effectUnlocks=newlyUnlockedProfileRewards(state,effectUnlockState);
-equal(effectUnlocks.length,0,'unreleased animated effects do not generate player-facing unlock notices');
+equal(effectUnlocks.length,1,'an explicitly granted animated effect creates one ownership notice');
+equal(effectUnlocks[0].name,'Arcane Wisps','the granted effect uses its authored display name');
 
 const eventUnlockState={...state,account:{...state.account,
  unlockedTitleIds:['title_veil_watcher'],

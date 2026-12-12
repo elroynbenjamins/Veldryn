@@ -3,7 +3,7 @@
  * pinned transaction, and fence all competing writers before launch. */
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
-import {assertChoiceLoadoutStateV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from './choice-loadout-review';
+import {assertChoiceLoadoutStateV2,completePersistedChoiceSkillsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from './choice-loadout-review';
 import type {CombatV2SqlPool,CombatV2RewardSqlTransaction} from './solo-reward-transactional-store';
 import {projectChoiceLoadoutsV2} from './choice-loadout-view-review';
 export type ChoiceLoadoutScopeV2={accountId:string;characterId:string;classId:ClassIdV2;level:number};
@@ -35,7 +35,7 @@ export interface ChoiceLoadoutSqlDepsV2{
  resolveContext:(tx:CombatV2RewardSqlTransaction,scope:ChoiceLoadoutScopeV2,game:LockedChoiceGameV2)=>Promise<{context:ChoiceLoadoutContextV2;activityVerified:true}>;
  /** Explicit server-owned initialization only; must check previous build/tree
   * records and require approved migration disposition. No implicit empty seed. */
- resolveInitial:(tx:CombatV2RewardSqlTransaction,ctx:ChoiceLoadoutContextV2,game:LockedChoiceGameV2)=>Promise<ChoiceLoadoutStateV2>;
+ resolveInitial:(tx:CombatV2RewardSqlTransaction,ctx:ChoiceLoadoutContextV2,game:LockedChoiceGameV2,requestedAction?:ChoiceLoadoutMutationV2['action'])=>Promise<ChoiceLoadoutStateV2>;
 }
 /** Candidate encounter issuer binding. The actual issuer must write and
  * read back its immutable snapshot on the SAME SQL transaction. */
@@ -78,7 +78,9 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
    const saved=await tx.query<Row>('select account_id::text,revision::text,state from private.combat_v2_choice_loadouts_review_v1 where character_id=$1::uuid for update',[characterId]);
    if(saved.rows.length>1)fail('duplicate');
    const stored=saved.rows[0];
-   const state=stored?stored.state:await deps.resolveInitial(tx,ctx,structuredClone(game.rows[0]));
+   const rawState=stored?stored.state:await deps.resolveInitial(tx,ctx,structuredClone(game.rows[0]),mutation?.request.action);
+   assertChoiceLoadoutStateV2(rawState,ctx);
+   const state=stored?completePersistedChoiceSkillsV2(rawState,ctx):rawState;
    assertChoiceLoadoutStateV2(state,ctx);
    if(mutation?.policyVersion!==undefined&&mutation.policyVersion!==state.policyVersion)fail('policy_version');
    if(stored&&(stored.account_id!==accountId||revision(stored.revision)!==state.builds.revision))fail('corrupt_state');
@@ -94,7 +96,18 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
      receiptRevision=current.builds.revision;
      if(receiptRevision!==state.builds.revision+1||receiptRevision>=Number.MAX_SAFE_INTEGER)fail('write_revision');
      const args=[characterId,accountId,receiptRevision,JSON.stringify(current)];
-     const write=stored?await tx.query('update private.combat_v2_choice_loadouts_review_v1 set revision=$3,state=$4::jsonb where character_id=$1::uuid and account_id=$2::uuid and revision=$5 returning revision',[...args,state.builds.revision]):await tx.query('insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1::uuid,$2::uuid,$3,$4::jsonb) on conflict(character_id) do nothing returning revision',args);
+     // Keep the database constraint as the final guard. This check reports
+     // which part of the serialized state disagrees with the locked row.
+     const invariant=await tx.query<{account_ok:boolean;character_ok:boolean;revision_ok:boolean;schema_ok:boolean;trees_ok:boolean}>(
+      "select ($4::text::jsonb->>'accountId'=$2::uuid::text) as account_ok,($4::text::jsonb#>>'{builds,characterId}'=$1::uuid::text) as character_ok,($4::text::jsonb#>>'{builds,revision}'=$3::bigint::text) as revision_ok,($4::text::jsonb->>'schema'='choice-loadout-review-v1') as schema_ok,(jsonb_typeof($4::text::jsonb->'trees')='array' and jsonb_array_length(case when jsonb_typeof($4::text::jsonb->'trees')='array' then $4::text::jsonb->'trees' else '[]'::jsonb end)=2) as trees_ok",args);
+     const checks=invariant.rows[0];
+     if(!checks||Object.entries(checks).some(([,ok])=>ok!==true)){
+      console.error('choice_loadout_storage_invariant',checks);
+      fail('storage_invariant');
+     }
+     // postgres.js infers a JSONB parameter from ::jsonb and JSON-encodes the
+     // already serialized string a second time. Bind text, then parse once.
+     const write=stored?await tx.query('update private.combat_v2_choice_loadouts_review_v1 set revision=$3,state=$4::text::jsonb where character_id=$1::uuid and account_id=$2::uuid and revision=$5 returning revision',[...args,state.builds.revision]):await tx.query('insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1::uuid,$2::uuid,$3,$4::text::jsonb) on conflict(character_id) do nothing returning revision',args);
      if(write.rows.length!==1)fail('cas');
      const receipt=await tx.query('insert into private.combat_v2_choice_loadout_receipts_review_v1(character_id,account_id,request_id,fingerprint,revision) values($1::uuid,$2::uuid,$3,$4,$5) returning request_id',[characterId,accountId,mutation.requestId,fingerprint,receiptRevision]);
      if(receipt.rows.length!==1)fail('receipt');

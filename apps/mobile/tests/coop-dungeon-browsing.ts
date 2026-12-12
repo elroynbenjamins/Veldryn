@@ -1,4 +1,4 @@
-import {coopDungeonGuideTarget,coopTierEligibility,filterCoopDungeons,groupCoopDungeonsByRegion,highestEligibleCoopTier,presentCoopDungeon,validateCoopDungeonView,type CoopRoomType} from '../src/core/coop-dungeon-browsing';
+import {coopDungeonGuideTarget,coopTierEligibility,filterCoopDungeons,groupCoopDungeonsByRegion,highestEligibleCoopTier,resolveLiveDungeonTier,presentCoopDungeon,validateCoopDungeonView,type CoopRoomType} from '../src/core/coop-dungeon-browsing';
 import {seasonalEventExpeditionInfo,seasonalEventHasExpedition,validateCoopEventExpeditionPreview} from '../src/core/coop-event-expeditions';
 import {COOP_MESSAGE_COUNT,SUPPORTED_LANGUAGES,coopPolicyText,translatedCoopMessageCount} from '../src/i18n';
 
@@ -53,3 +53,14 @@ equal(coopDungeonGuideTarget([locked],99,999999,'qmode',true),undefined,'Locked 
 equal(coopDungeonGuideTarget([rootbound],10,NaN,'qmode',true),undefined,'Unknown CP does not produce a misleading recommendation');
 equal(JSON.stringify([rootbound,locked]),beforeGuide,'Guidance is read-only');
 console.log('PASS dungeon guide eligibility');
+
+const eq2Rootbound=presentCoopDungeon({...rootbound,tierMinPower:{1:2400,2:3750,3:4250}});
+equal(resolveLiveDungeonTier(eq2Rootbound,10,2399),undefined,'Live below Tier I CP is locked');
+equal(resolveLiveDungeonTier(eq2Rootbound,10,2400),1,'Tier I opens at exactly 2400 CP');
+equal(resolveLiveDungeonTier(eq2Rootbound,10,3749),1,'Tier II is not a Tier I requirement');
+equal(resolveLiveDungeonTier(eq2Rootbound,10,3750),2,'Tier II opens at exactly 3750 CP');
+equal(resolveLiveDungeonTier(eq2Rootbound,10,4250),3,'Tier III opens at exactly 4250 CP');
+equal(resolveLiveDungeonTier(eq2Rootbound,9,4250),undefined,'Combat level is a separate entry gate');
+equal(resolveLiveDungeonTier({...eq2Rootbound,recommendedLiveTier:2},10,2400),undefined,'Stale verified tier requires refresh, not substitution');
+equal(resolveLiveDungeonTier(eq2Rootbound,10,NaN),undefined,'Unknown Combat Power cannot authorize Live');
+equal(coopTierEligibility(eq2Rootbound,1,10,Infinity).eligible,true,'Solo CP recommendation is not an entry gate');

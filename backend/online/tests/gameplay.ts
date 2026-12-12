@@ -4,8 +4,9 @@ import * as canonicalResourcePolicy from '../../src/server/combat/v2/class-resou
 import {gameplayHandler,GameplayError,type GameplayServices} from '../gameplay';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
-import {compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
+import {readGameplayTreeV2,compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {assertCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {totalXpAtLevel,characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
@@ -245,7 +246,7 @@ async function confirmedTreeReadback(){
  const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
  assert.ok(root&&level>1&&level<=60);
  const effects=compileGameplayTreeV2('WAYFINDER',level,[root.id]);
- let version=7,buildRevision=1,reads=0,mode:'normal'|'foreign'|'stale'|'empty'='normal';
+ let version=7,buildRevision=1,reads=0,mode:'normal'|'foreign'|'stale'|'empty'|'refunded'='normal';
  const services:GameplayServices={
   authenticate:async token=>token==='tree-token'?accountId:null,
   randomId:()=>{throw Error('unexpected_random');},randomRoll:()=>{throw Error('unexpected_random');},
@@ -257,7 +258,7 @@ async function confirmedTreeReadback(){
    if(name==='read_gameplay_tree_server_v2'){
     reads++;assert.equal(args.p_character_id,characterId);assert.equal(args.p_expected_version,version);
     if(mode==='stale')throw Error('stale_state');
-    return {accountId:mode==='foreign'?'another-owner':accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:mode==='empty',nodes:mode==='empty'?null:[root.id]} as T;
+    return {accountId:mode==='foreign'?'another-owner':accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:mode==='empty',nodes:mode==='empty'?null:mode==='refunded'?[]:[root.id]} as T;
    }
    throw Error('unexpected_rpc:'+name);
   },
@@ -284,6 +285,16 @@ async function confirmedTreeReadback(){
  assert.equal(repeat.status,200);
  const reopened=decodeWireSnapshotV1(await repeat.json(),accountId,decoded.baseline,false);
  assert.deepEqual(reopened.snapshot.confirmedTreeV2,decoded.snapshot.confirmedTreeV2);
+ // A refunded final node is a valid persisted active build, not an empty
+ // slot. Reopening at the new revision removes only the allocated bonuses.
+ version++;buildRevision++;mode='refunded';
+ const refunded=await handler(new Request(url,{headers}));
+ assert.equal(refunded.status,200);
+ const refundedProjection=confirmedTreeDisplayEffectsV2((await refunded.json()).confirmedTreeV2,{accountId,characterId,gameRevision:version});
+ assert.deepEqual(refundedProjection,{});
+ assert.deepEqual(effectiveStats(gameplayState,refundedProjection),effectiveStats(gameplayState));
+ assert.deepEqual(combatPowerRating(gameplayState,refundedProjection),combatPowerRating(gameplayState));
+ assert.equal(confirmedTreeDisplayEffectsV2(decoded.snapshot.confirmedTreeV2,{accountId,characterId,gameRevision:version}),undefined);
  version++;buildRevision++;mode='empty';
  const empty=await handler(new Request(url,{headers}));
  assert.equal(empty.status,200);assert.equal((await empty.json()).confirmedTreeV2,null);
@@ -298,7 +309,7 @@ async function confirmedSoloHuntSettlement(){
  state={...state,character:{...awardClassSkillXp(state.character!,10000).character,id:characterId}};
  const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
  const effects={...compileGameplayTreeV2('WAYFINDER',combinedClassCombatSkillProgress(state.character!).level,[root.id])};
- let version=7,clock=1000,buildRevision=1,nodes=[root.id],commits=0;
+ let version=7,clock=1000,buildRevision=1,nodes=[root.id],commits=0,treeReads=0;
  const receipts=new Map<string,{requestHash:string;response:unknown}>();
  const services:GameplayServices={
   authenticate:async token=>token==='solo-token'?accountId:null,
@@ -310,6 +321,7 @@ async function confirmedSoloHuntSettlement(){
    if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:clock,characterId,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
    if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
    if(name==='read_gameplay_tree_server_v2'){
+    treeReads++;
     assert.equal(args.p_character_id,characterId);assert.equal(args.p_expected_version,version);
     return {accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes} as T;
    }
@@ -337,15 +349,19 @@ async function confirmedSoloHuntSettlement(){
  assert.ok(activeCombatRuntimeProjection(state)!.playerHitChance>=activeCombatRuntimeProjection(legacy)!.playerHitChance);
  clock+=120000;const expected=previewActivityReward(state,clock);
  // Simulate a later accepted allocation change independently of this hunt.
- nodes=[];buildRevision++;version++;
+ nodes=['invalid-new-build'];buildRevision++;version++;
+ const readsBeforeClaim=treeReads;
  const claimVersion=version;
  const claimed=await post({type:'claim'},'solo-claim-01');assert.equal(claimed.status,200);
  const payload=await claimed.json();
  assert.equal(payload.reward.kills,expected.kills);assert.equal(payload.reward.endHp,expected.endHp);
+ assert.equal(treeReads,readsBeforeClaim,'claim without queue never rereads the new build');
  assert.equal(commits,2);
  const replay=await post({type:'claim'},'solo-claim-01',claimVersion);
  assert.equal(replay.status,200);assert.deepEqual(await replay.json(),payload);assert.equal(commits,2);
- console.log('PASS server solo start, frozen allocation reload, offline settlement and idempotent claim');
+ const badStart=await post(start,'solo-invalid-build-01');assert.notEqual(badStart.status,200);assert.equal(commits,2);
+ assert.equal(treeReads,readsBeforeClaim+1,'new combat must read and validate the latest build');
+ console.log('PASS server solo start, frozen allocation reload, offline settlement independent of invalid new build and idempotent claim');
 }
 
 function verifiedGameplaySkillSelection(){
@@ -365,6 +381,13 @@ function verifiedGameplaySkillSelection(){
  assert.ok(profile.direct.some(a=>a.resourceSpend?.spend===1));
  const deadeye=compileGameplayCompactSkillsV2('WAYFINDER',20,{...early,specializationId:'v2:spec:wayfinder:deadeye'});
  assert.ok(Math.abs((deadeye.statBonus?.critChance??0)-.04)<1e-8,'Deadeye actual crit bonus derived from authored compiler');
+ const numerical=compileGameplayCompactSkillsV2('WAYFINDER',20,{...early,specializationId:'v2:spec:wayfinder:deadeye',talentRanks:{'v2:passive:wayfinder:eagle_eye':1}});
+ assert.ok(Math.abs((numerical.statBonus?.accuracy??0)-(deadeye.statBonus?.accuracy??0)-28/1400)<1e-8,'numerical Eagle Eye applied exactly once');
+ assert.deepEqual(numerical.passiveRanks,{},'fully compiled numerical talent requires no encounter proc');
+ assert.equal(assertCompactRuntimeSupportV2(numerical,'hunt'),numerical);
+ const conditional=compileGameplayCompactSkillsV2('WAYFINDER',30,{...early,specializationId:'v2:spec:wayfinder:deadeye',talentRanks:{'v2:passive:wayfinder:quick_nock':1,'v2:passive:wayfinder:relentless_arrows':1}});
+ assert.equal(conditional.passiveRanks?.['v2:passive:wayfinder:relentless_arrows'],1);
+ assert.throws(()=>assertCompactRuntimeSupportV2(conditional,'hunt'),/reactive_or_conditional_passive/);
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);
@@ -387,8 +410,37 @@ function verifiedGameplaySkillSelection(){
  assert.ok(compileGameplayCompactSkillsV2('HEXWEAVER',1,nullScript).direct.some(a=>a.interrupt&&a.interruptOnly),'authored Null Script retains its casting condition');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
+async function levelledSkillReadback(){
+ const accountId='levelled-owner';
+ const base=createCharacter(newGame(0),'WAYFINDER','Levelled Skills');
+ const state={...base,account:{...base.account,longTermAccountScopeId:accountId},character:{...base.character!,level:10,xp:characterTotalXpAtLevel(10)}};
+ const c=state.character;
+ const saved={specializationId:null,capstoneId:null,activeSkills:[
+  {skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'},
+  {skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}
+ ],talentRanks:{},signaturePassiveIds:[]};
+ const rpc=async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+  assert.equal(name,'read_gameplay_tree_server_v2');
+  assert.equal(args.p_character_id,c.id);
+  return {accountId,characterId:c.id,gameRevision:7,buildRevision:1,classId:c.classId,characterLevel:10,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:[],skills:saved} as T;
+ };
+ const projection=await readGameplayTreeV2(rpc,accountId,state,7,true);
+ assert.equal(projection?.skills?.activeSkills.length,3);
+ assert.deepEqual(projection?.skills?.activeSkills.slice(0,2),saved.activeSkills);
+ assert.equal(projection?.skills?.specializationId,'v2:spec:wayfinder:deadeye');
+ assert.equal(projection?.skills?.activeSkills[2]?.skillId,'v2:skill:wayfinder:hunter_mark');
+ assert.equal(saved.activeSkills.length,2);
+ const profile=compileGameplayCompactSkillsV2(c.classId,c.level,projection!.skills);
+ assert.equal(profile.selectedIds.length,3,'all three selected skills reach canonical compiler');
+ assert.equal(new Set(profile.selectedIds).size,3);
+ assert.deepEqual(profile.unresolved,[],'level-ten default Hunter Mark no longer blocks the three-skill build');
+ assertCompactRuntimeSupportV2(profile,'hunt');
+ assertCompactRuntimeSupportV2(profile,'story');
+ console.log('PASS: authenticated levelled skill readback and three selected skills reach supported combat compiler');
+}
 async function main(){
  verifiedGameplaySkillSelection();
+ await levelledSkillReadback();
  await telemetryDoesNotDelayResponse();
  await frostfallGoldExchangeAuthority();
  await latencyReadOverlap();

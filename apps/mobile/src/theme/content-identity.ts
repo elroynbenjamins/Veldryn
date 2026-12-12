@@ -17,7 +17,7 @@ export function statIdentityColor(C:ThemeColors,kind:StatIconKind):string{
  switch(kind){
   case 'health':case 'currentHealth':return C.good;
   case 'attack':case 'penetration':case 'physical':case 'retaliation':return C.bad;
-  case 'power':case 'potency':case 'critDamage':case 'fire':return C.warning;
+  case 'power':case 'potency':case 'critDamage':case 'fire':case 'ice':return C.warning;
   case 'defense':case 'armor':case 'tenacity':case 'ward':case 'resistance':case 'arcane':return C.info;
   case 'critChance':case 'accuracy':case 'readiness':case 'nature':return C.good;
   case 'evasion':case 'haste':case 'shadow':return C.special;

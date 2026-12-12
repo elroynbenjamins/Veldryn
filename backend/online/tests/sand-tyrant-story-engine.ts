@@ -246,10 +246,33 @@ async function main(){
  assert.ok(compactBattle.events.some(e=>e.type==='resource_gain'&&e.resourceAfter===1),'story boss earns canonical Focus from actual hit');
  assert.ok(compactBattle.events.some(e=>e.type==='resource_spend'&&(e.resourceBefore??0)>(e.resourceAfter??0)),'selected story finisher spends held Focus');
  assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:JSON.parse(JSON.stringify(supportedCompact))},seed),compactBattle);
+ // All three chosen authored abilities must actually damage a boss, not
+ // merely be returned by the compiler.
+ const triple=compileGameplayCompactSkillsV2('WAYFINDER',45,{...supportedSelection,activeSkills:[...supportedSelection.activeSkills,{skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'},{skillId:'v2:skill:wayfinder:heartseeker',variantId:'v2:skill:wayfinder:heartseeker:execution'}]});
+ const tripleFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:triple},seed);
+ for(const id of triple.selectedIds)assert.ok(tripleFight.events.some(e=>e.abilityId===id&&e.type==='player_hit'&&(e.amount??0)>0),'selected skill must land: '+id);
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:JSON.parse(JSON.stringify(triple))},seed),tripleFight);
+ // A timed direct skill completes at the end of its cast, not the start.
+ // Use an authored Black Thread build to verify the real 600ms cast.
+ const hex=compileGameplayCompactSkillsV2('HEXWEAVER',45,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:wither'}],talentRanks:{},signaturePassiveIds:[]});
+ assert.ok(hex.direct[0].castTimeMs);
+ const castFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,classId:'HEXWEAVER',compactSkills:hex},seed);
+ assert.ok(castFight.events.some(e=>e.type==='player_hit'&&e.abilityId===hex.selectedIds[0]&&(e.amount??0)>0));
+ assert.ok(castFight.events.filter(e=>e.type==='player_hit'||e.type==='player_miss').every(e=>e.atMs>=650+hex.direct[0].castTimeMs!),'no damage or miss before the first cast completes');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,classId:'HEXWEAVER',compactSkills:JSON.parse(JSON.stringify(hex))},seed),castFight);
  const supportSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const healerProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,supportSelection);
  const healer={...durable,classId:'DAWNKEEPER',maxHp:100000,currentHp:40000,attack:100,compactSkills:healerProfile};
- assert.throws(()=>simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer'),/combat_v2_compact_unsupported_cast_time/,'healing must wait for an authored cast window');
+ const healBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer');
+ const firstBossHit=healBattle.events.find(e=>e.type==='boss_hit')!;
+ const firstHeal=healBattle.events.find(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HEAL'))!;
+ assert.ok(firstBossHit&&firstHeal,'selected Dawn Mend actually heals after a boss hit');
+ assert.equal(firstHeal.atMs,firstBossHit.atMs+healerProfile.support![0].castTimeMs!,'Dawn Mend waits the full authored cast window');
+ assert.ok(firstHeal.playerHp>firstBossHit.playerHp);
+ assert.ok(healBattle.events.some(e=>e.type==='resource_gain'&&e.abilityId===firstHeal.abilityId&&e.atMs===firstHeal.atMs),'effective completed healing generates Radiance');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...healer,compactSkills:JSON.parse(JSON.stringify(healerProfile))},'compact-healer'),healBattle);
+ const fragile=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...healer,currentHp:1},'compact-healer');
+ assert.ok(!fragile.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'),'no delayed healing after a lethal hit');
  const periodicSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:sunthread',variantId:'v2:skill:dawnkeeper:sunthread:golden_thread'}],talentRanks:{},signaturePassiveIds:[]};
  const hotProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,periodicSelection);
  const hotBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...healer,compactSkills:hotProfile},'compact-hot');
@@ -261,7 +284,14 @@ async function main(){
  assert.ok(interruptBattle.events.some(e=>e.type==='interrupt'&&e.abilityId?.startsWith('HX_NULL')),'selected interrupt executes during actual eligible boss cast');
  assert.ok(interruptBattle.events.some(e=>e.type==='boss_hit'&&e.abilityId==='SOLAR_PILLAR'),'protected collapse is not suppressed');
  const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
- selectedSkills={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}]};
+ const markSelection={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}]};
+ const markProfile=compileGameplayCompactSkillsV2('WAYFINDER',45,markSelection);
+ assert.deepEqual(markProfile.unresolved,[]);
+ assert.ok(markProfile.direct.some(a=>a.modifiers?.some(m=>m.tag==='crit_taken'&&m.subject==='enemy')));
+ const markBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:markProfile},seed);
+ assert.ok(markBattle.events.some(e=>e.type==='player_hit'&&e.abilityId===markProfile.selectedIds[0]&&(e.amount??0)>0),'default Hunter Mark executes actual boss damage');
+ // Keep a real unsupported effect fixture rather than weakening the rejection.
+ selectedSkills={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:twin_arrows',variantId:'v2:skill:wayfinder:twin_arrows:defensive_fire'}]};
  const beforeUnsupportedReservation=reservations.size;
  await assert.rejects(compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-unsupported'}),/combat_v2_compact_unsupported_effects/);
  const unsupportedHttp=await regionalCombatHandlerV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1})(new Request('https://example.test/regional-combat',{method:'POST',headers:{authorization:'Bearer test'},body:JSON.stringify({...request,requestId:'tyrant-compact-unsupported-http'})}));

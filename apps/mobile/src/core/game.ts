@@ -6,7 +6,7 @@ import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './persona
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
 import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
-import {assertCompactSkillsV2,compactSupportCooldownsV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
@@ -280,6 +280,9 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
   if(m.boss)throw new Error('Bosses use challengeFallenKnight');
   if(zoneIdForTarget(monsterId)!==currentRegionId(state))throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
   const frozenTree=freezeSoloHuntTreeV2(state,nowMs,soloTree);
+  // Refuse an unsupported new profile before it becomes an activity that
+  // cannot be previewed, claimed or stopped. Queue handoffs keep their entry.
+  if(frozenTree?.compactSkills)assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills,state.character.classId),'hunt');
   return {...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}}
 }
 
@@ -697,14 +700,19 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
     const forecastTimed:CompactTimedSupportStateV2={shields:[],hots:[],resource:compactHuntResourceV2(runtime.compactSkills,'support')};
     for(const hit of cast){
      const hitClock=encounterStart+hit.fraction*plan.cycleSeconds*1000;
-     let hot;
-     if(targetHp>0)while((hot=compactPopTickV2(forecastTimed.hots,hitClock))){const restored=Math.max(0,Math.min(runtime.stats.hp-forecastHp,hot.amount));forecastHp+=restored;healing+=restored;if(restored>0)compactGainResourceV2(forecastTimed.resource,'effective_heal',hot.atMs,hot.id);}
+     if(targetHp>0&&runtime.compactSkills){
+      const advanced=compactAdvanceSupportV2(runtime.compactSkills,forecastTimed,hitClock,{hp:forecastHp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage});
+      forecastHp=advanced.hp;healing+=advanced.healing;
+     }
      if(hit.actor!=='fatigue'&&targetHp<=0)continue;
      if(hit.actor==='player'){targetHp=Math.max(0,targetHp-hit.damage);continue;}
      if(runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
       const absorbed=runtime.compactSkills.timedSupport?compactAbsorbShieldsV2(forecastTimed,hit.damage,runtime.stats.hp):undefined;
       if(absorbed){hit.damage=absorbed.damage;if(absorbed.blocked.length)compactGainResourceV2(forecastTimed.resource,'shield_absorb',hitClock,'ENEMY_SWING');}
-      const response=resolveCompactSupportV2(runtime.compactSkills,forecastSupportReady,{atMs:encounterStart+hit.fraction*plan.cycleSeconds*1000,hp:forecastHp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:forecastTimed.resource?.stacks});
+      const candidate=forecastTimed.pendingCast?undefined:resolveCompactSupportV2(runtime.compactSkills,forecastSupportReady,{atMs:encounterStart+hit.fraction*plan.cycleSeconds*1000,hp:forecastHp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:forecastTimed.resource?.stacks});
+      const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;
+      if(delayed&&forecastHp>hit.damage)compactScheduleSupportCastV2(forecastTimed,forecastSupportReady,delayed.skill,hitClock);
+      const response=delayed?undefined:candidate;
       if(response){compactSpendResourceV2(forecastTimed.resource,response.skill.resourceSpend);forecastSupportReady[response.skill.id]=response.readyAtMs;hit.damage=response.damage;hit.healing+=response.healing;const stored=runtime.compactSkills.timedSupport?compactStoreSupportV2(forecastTimed,response,runtime.stats.hp):0;if(response.blocked+stored>0)compactGainResourceV2(forecastTimed.resource,'shield_granted',hitClock,response.skill.id);if(response.blocked>0)compactGainResourceV2(forecastTimed.resource,'shield_absorb',hitClock,'ENEMY_SWING');if(response.healing>0)compactGainResourceV2(forecastTimed.resource,'effective_heal',hitClock,response.skill.id);}
      }
      const lost=Math.min(forecastHp,hit.damage);
@@ -816,15 +824,11 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
   lastSkillEffect=effect;lastSkillEffects.push(effect);
   if(lastSkillEffects.length>4)lastSkillEffects.shift();
  };
- const advanceSupport=(throughMs:number,maxHp:number)=>{
-  if(!timedSupport||hp<=1||enemyHp!==undefined&&enemyHp<=0)return;
-  let tick;
-  while((tick=compactPopTickV2(timedSupport.hots,throughMs))){
-   const amount=Math.max(0,Math.min(maxHp-hp,tick.amount));
-   if(amount>0){hp+=amount;compactGainResourceV2(timedSupport.resource,'effective_heal',tick.atMs,tick.id);recordSkillEffect({atMs:tick.atMs,name:tick.name,kind:'heal',amount,source:'class'});}
-  }
+ const advanceSupport=(throughMs:number,runtime:typeof plain)=>{
+  if(!timedSupport||!runtime.compactSkills||hp<=1||enemyHp!==undefined&&enemyHp<=0)return;
+  hp=compactAdvanceSupportV2(runtime.compactSkills,timedSupport,throughMs,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage},event=>recordSkillEffect({atMs:event.atMs,name:event.name,kind:'heal',amount:event.amount,source:'class'})).hp;
  };
- const resetTimedSupport=()=>{if(timedSupport){timedSupport.shields=[];timedSupport.hots=[];compactResetResourceV2(timedSupport.resource);}};
+ const resetTimedSupport=()=>{if(timedSupport){timedSupport.shields=[];timedSupport.hots=[];timedSupport.pendingCast=undefined;compactResetResourceV2(timedSupport.resource);}};
  const equippedAbilityCompanion=prepared.companion.contributionPct>0
   ?COMBAT_COMPANIONS.find(def=>def.id===c.equippedCombatCompanionId):undefined;
  const classTechniqueInput={classId:c.classId,classSkillLevel:characterClassSkills(c)[0]?.level??1};
@@ -837,7 +841,9 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    let hits;
    if(runtime.huntOptions){
      const plan=planFor(index,isPrepared);
-     const exchange=combatEncounterDamage(runtime,champion,plan.enemyAttackCount,plan.fightSeconds);
+     // For a frozen compact build, pressure belongs to its exact planned
+     // encounter, not the current candy-scaled segment or first encounter.
+     const exchange=combatEncounterDamage(runtime.compactSkills?{...runtime,killCycleSeconds:plan.cycleSeconds}:runtime,champion,plan.enemyAttackCount,plan.fightSeconds);
      hits=regionalHuntHits(plan,{monsterDamage:exchange.monsterDamage,fatigueDamage:exchange.fatigue,healingPerEncounter:exchange.healing});
    }else{
      const exchange=combatEncounterDamage(runtime,champion);
@@ -869,7 +875,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    const hits=hitsFor(runtime,segment.encounterIndex,champion,segment.prepared?prepared.killCycleSeconds:plain.killCycleSeconds,segment.prepared,encounterStartedAtMs);
    for(const hit of huntHitsBetween(hits,segment.fromFraction,segment.toFraction)){
      const hitAtMs=segment.startsAtMs+(hit.fraction-segment.fromFraction)*segment.cycleSeconds*1000;
-     advanceSupport(hitAtMs,runtime.stats.hp);
+     advanceSupport(hitAtMs,runtime);
      // A retaliation kill stops further strikes against this monster, but
      // does not skip the existing fatigue cost or accelerate the reward clock.
      if(retaliationEnabled&&enemyHp<=0&&hit.actor!=='fatigue')continue;
@@ -886,7 +892,10 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        // Healing cannot retroactively prevent a lethal hit.
        if(supportReady&&runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
          if(timedSupport){const absorbed=compactAbsorbShieldsV2(timedSupport,hit.damage,runtime.stats.hp);hit.damage=absorbed.damage;if(absorbed.blocked.length)compactGainResourceV2(timedSupport.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');for(const block of absorbed.blocked)recordSkillEffect({atMs:hitAtMs,name:block.name,kind:'shield',amount:block.amount,source:'class'});}
-         const response=resolveCompactSupportV2(runtime.compactSkills,supportReady,{atMs:hitAtMs,hp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:timedSupport?.resource?.stacks});
+         const candidate=timedSupport?.pendingCast?undefined:resolveCompactSupportV2(runtime.compactSkills,supportReady,{atMs:hitAtMs,hp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:timedSupport?.resource?.stacks});
+         const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;
+         if(delayed&&timedSupport&&hp>hit.damage)compactScheduleSupportCastV2(timedSupport,supportReady,delayed.skill,hitAtMs);
+         const response=delayed?undefined:candidate;
          if(response){
            compactSpendResourceV2(timedSupport?.resource,response.skill.resourceSpend);
            supportReady[response.skill.id]=response.readyAtMs;
@@ -956,7 +965,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      }
    }
    if(stoppedReason)break;
-   advanceSupport(segment.endsAtMs,runtime.stats.hp);
+   advanceSupport(segment.endsAtMs,runtime);
    if(segment.toFraction>=1-1e-9){
      // Retaliation can remove the last HP earlier, but awards still occur
      // at the original encounter boundary after surviving fatigue.
@@ -1589,7 +1598,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   // Progression, mastery or expired preparation can change the final stat cap.
   // Keep the settled HP within the new cap before a queued hunt can start.
   if(finalState.character){
-    const currentHp=Math.max(1,Math.min(finalState.character.currentHp,effectiveStats(finalState).hp));
+    const currentHp=Math.max(1,Math.min(finalState.character.currentHp,soloHuntEffectiveStats(finalState).hp));
     if(currentHp!==finalState.character.currentHp)finalState={...finalState,character:{...finalState.character,currentHp}};
   }
   const plannedQueueAdvance=idleWindow.shouldStop&&!idleWindow.safety&&!reward.stoppedReason?.includes('injured')&&!reward.stoppedReason?.includes('Out of food');

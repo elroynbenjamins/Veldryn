@@ -12,7 +12,7 @@ export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
 export type CompactSpendV2={spend:'all'|number;bonusPerStack:number};
 export type CompactStatBonusV2={hp:number;attack:number;defense:number;healing:number;accuracy:number;speed:number;critChance:number;critMultiplier:number};
 export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken'|'crit'|'crit_taken'|'evasion';value:number;durationMs:number};
-export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
+export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
 export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;rhythmEvadeTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
@@ -29,6 +29,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  if(new Set(profile.direct.map(x=>x.id)).size!==profile.direct.length)throw Error('invalid_compact_skill_profile');
  for(const s of profile.direct){
   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length&&!s.modifiers?.length&&!s.interrupt)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||e.executeBelowHpPct!==undefined&&(!Number.isFinite(e.executeBelowHpPct)||e.executeBelowHpPct<=0||e.executeBelowHpPct>.75)||e.executeBonus!==undefined&&(!Number.isFinite(e.executeBonus)||e.executeBonus<0||e.executeBonus>.5)))throw Error('invalid_compact_skill_profile');
+  if(s.selfHealCoeff!==undefined&&(!profile.rhythmEvadeTimeline||!s.damage.length||!Number.isFinite(s.selfHealCoeff)||s.selfHealCoeff<=0||s.selfHealCoeff>2))throw Error('invalid_compact_direct_self_heal');
   if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource||s.taunt!==undefined&&s.taunt!==true)throw Error('invalid_compact_resource_spend');
   if(s.interrupt!==undefined&&s.interrupt!==true||s.interruptOnly!==undefined&&(s.interruptOnly!==true||s.interrupt!==true))throw Error('invalid_compact_interrupt');
   if(s.modifiers!==undefined&&(!Array.isArray(s.modifiers)||s.modifiers.length>8||s.modifiers.some((e:CompactModifierV2)=>!['self','enemy'].includes(e.subject)||!['damage_done','damage_taken','crit','crit_taken','evasion'].includes(e.tag)||e.tag==='evasion'&&(!profile.rhythmEvadeTimeline||e.subject!=='self'||e.value<0||e.value>.15)||!Number.isFinite(e.value)||Math.abs(e.value)>.5||!Number.isSafeInteger(e.durationMs)||e.durationMs<500||e.durationMs>60000)))throw Error('invalid_compact_modifier');
@@ -81,6 +82,13 @@ export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:Tre
   (e.executeBelowHpPct!==undefined&&targetHpFraction<e.executeBelowHpPct?1+(e.executeBonus??0):1),0)*Math.max(1,Math.min(1.5,1+abilityPower));
 }
 
+/** A direct cast can restore its own caster even if its damage misses. The
+ * original heal coefficient is separate from the damage, and effective HP
+ * recovery is capped by missing HP and the existing compact support ceiling. */
+export function compactDirectSelfHealV2(coeff:number|undefined,input:{hp:number;maxHp:number;healingBase:number;healingMultiplier:number}){
+ if(!coeff||!Number.isFinite(coeff)||coeff<=0||![input.hp,input.maxHp,input.healingBase,input.healingMultiplier].every(Number.isFinite)||input.hp<=0||input.maxHp<=0)return 0;
+ return Math.max(0,Math.min(input.maxHp-input.hp,input.maxHp*.35,Math.max(0,input.healingBase)*Math.max(0,input.healingMultiplier)*coeff));
+}
 /** A support cast answers a real incoming strike. Cooldowns use the persisted
  * absolute activity clock; only an applied benefit consumes a cooldown.
  * With timedSupport, unused shields persist for the current encounter and

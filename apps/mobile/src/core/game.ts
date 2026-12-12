@@ -6,7 +6,7 @@ import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './persona
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
 import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
-import {assertCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
@@ -694,7 +694,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
    }:undefined});
    const cast=runtime.compactSkills?guarded:huntClassSurvivalEvents(guarded,{classId:runtime.c.classId,classSkillLevel,...timing,classHealingMultiplier:runtime.stats.classHealing});
    seconds+=plan.cycleSeconds;
-   if(runtime.tree.retaliation>0||runtime.compactSkills?.support?.length){
+   if(runtime.tree.retaliation>0||runtime.compactSkills?.support?.length||runtime.compactSkills?.direct.some(skill=>skill.selfHealCoeff)){
     let targetHp=runtime.m.hp,forecastHp=Math.max(1,Math.min(runtime.stats.hp,runtime.c.currentHp??runtime.stats.hp));
     const history:TreeRetaliationEntryV2[]=[];
     const forecastTimed:CompactTimedSupportStateV2={shields:[],hots:[],resource:compactHuntResourceV2(runtime.compactSkills,'support')};
@@ -705,7 +705,11 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
       forecastHp=advanced.hp;healing+=advanced.healing;
      }
      if(hit.actor!=='fatigue'&&targetHp<=0)continue;
-     if(hit.actor==='player'){targetHp=Math.max(0,targetHp-hit.damage);continue;}
+     if(hit.actor==='player'){
+      targetHp=Math.max(0,targetHp-hit.damage);
+      if(forecastHp>0&&hit.selfHeal){const restored=compactDirectSelfHealV2(hit.selfHeal.coeff,{hp:forecastHp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing});forecastHp+=restored;healing+=restored;}
+      continue;
+     }
      if(runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
       const absorbed=runtime.compactSkills.timedSupport?compactAbsorbShieldsV2(forecastTimed,hit.damage,runtime.stats.hp):undefined;
       if(absorbed){hit.damage=absorbed.damage;if(absorbed.blocked.length)compactGainResourceV2(forecastTimed.resource,'shield_absorb',hitClock,'ENEMY_SWING');}
@@ -887,6 +891,11 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        // hiding the companion behind the character's class technique.
        for(const effect of [hit.companionAssist,hit.activeAbility])if(effect)
          recordSkillEffect({atMs:hitAtMs,name:effect.name,kind:'damage',amount:effect.amount,source:effect.source});
+       if(hit.selfHeal){
+         const restored=compactDirectSelfHealV2(hit.selfHeal.coeff,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing});
+         hp+=restored;
+         if(restored>0)recordSkillEffect({atMs:hitAtMs,name:hit.selfHeal.name,kind:'heal',amount:restored,source:'class'});
+       }
      }else{
        // Incoming damage is applied on the strike, not at the kill/claim boundary.
        // Healing cannot retroactively prevent a lethal hit.

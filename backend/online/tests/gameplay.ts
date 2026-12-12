@@ -441,6 +441,13 @@ function verifiedGameplaySkillSelection(){
   assert.ok(profile.direct.some(a=>a.modifiers?.some(m=>m.tag==='evasion'&&Math.abs(m.value-rating/1400)<1e-9&&m.durationMs===duration)),skill+' original authored rating and duration');
   assertCompactRuntimeSupportV2(profile,'hunt');assertCompactRuntimeSupportV2(profile,'story');
  }
+ for(const [skill,variant] of [['twin_fang','safe_cut'],['final_dance','blood_waltz']] as const){
+  const prefix='v2:skill:knife_dancer:'+skill;
+  const profile=compileGameplayCompactSkillsV2('KNIFE_DANCER',40,{...early,specializationId:'v2:spec:knife_dancer:bladedancer',activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.deepEqual(profile.unresolved,[]);
+  assert.equal(profile.direct.find(a=>a.selfHealCoeff)?.selfHealCoeff,.28);
+  assertCompactRuntimeSupportV2(profile,'hunt');assertCompactRuntimeSupportV2(profile,'story');
+ }
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

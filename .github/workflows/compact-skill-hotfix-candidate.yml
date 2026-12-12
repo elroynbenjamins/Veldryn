@@ -14,6 +14,7 @@ on:
       - 'apps/mobile/src/core/ordinary-hunt.ts'
       - 'apps/mobile/src/core/story-boss.ts'
       - 'backend/online/tests/gameplay.ts'
+      - 'backend/online/tests/sand-tyrant-story-engine.ts'
       - 'apps/mobile/src/core/combat-hit-timeline.ts'
       - 'apps/mobile/src/core/game.ts'
       - 'apps/mobile/tests/combat-power.ts'

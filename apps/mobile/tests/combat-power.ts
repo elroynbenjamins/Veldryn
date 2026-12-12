@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -221,6 +221,14 @@ compactApplyModifiersV2(activeEvades,timedEvade,2000,true);
 ok(Math.abs(compactEvasionBonusV2(activeEvades,3000)-.06)<1e-8,'recasting refreshes rather than duplicating evasion');
 const timedRhythm={...rhythmProfile,direct:[timedEvade]};
 ok(assertCompactRuntimeSupportV2(timedRhythm,'hunt')===timedRhythm,'timed self evasion is supported');
+const mixedHeal={...rhythmProfile,direct:[{...rhythmProfile.direct[0],selfHealCoeff:.28}]};
+const mixedPlan=regionalHuntPlan({...rhythmOptions,hitChance:.55,compactSkills:mixedHeal});
+ok(mixedPlan.strikes.some(x=>x.missed&&x.actor==='player'&&x.selfHeal?.coeff),'self heal is independent of the damage accuracy roll');
+ok(mixedPlan.strikes.filter(x=>x.selfHeal).every(x=>x.actor==='player'&&x.selfHeal!.coeff>=.28),'self heal occurs only on authored casts, including spend scaling');
+equal(regionalHuntPlan({...rhythmOptions,hitChance:.55,compactSkills:JSON.parse(JSON.stringify(mixedHeal))}),mixedPlan,'mixed heal timeline survives reload');
+ok(Math.abs(compactDirectSelfHealV2(.28,{hp:50,maxHp:100,healingBase:100,healingMultiplier:1})-28)<1e-8,'authored healing coefficient');
+equal(compactDirectSelfHealV2(.28,{hp:99,maxHp:100,healingBase:100,healingMultiplier:1}),1,'overheal is never credited');
+equal(compactDirectSelfHealV2(.28,{hp:0,maxHp:100,healingBase:100,healingMultiplier:1}),0,'a heal cannot revive');
 const directPlan=regionalHuntPlan(huntOptions);
 const directCasts=directPlan.strikes.filter(x=>x.activeAbility);
 ok(directCasts.length>1,'selected active skill produces landed damage');
@@ -458,3 +466,23 @@ equal(split.reward.kills+resumed.reward.kills,whole.reward.kills,'split compact 
 ok(Math.abs((resumed.reward.endHp??0)-(whole.reward.endHp??0))<1e-6,'split compact settlement preserves incoming HP damage');
 ok(Math.abs((resumed.reward.nextCombatEnemyHp??0)-(whole.reward.nextCombatEnemyHp??0))<1e-6,'split compact settlement preserves enemy HP');
 console.log('PASS compact encounter pressure and partial-claim replay');
+// Prove actual HP restoration, not merely an authored descriptor, across a
+// saved/reloaded partial claim at the first cast of a real Knife Dancer hunt.
+const knifeBase=createCharacter(newGame(0),'KNIFE_DANCER','Heal Fixture');
+knifeBase.account.longTermAccountScopeId='knife-heal-owner';
+const knifeEffects={maxHpFlat:500};
+const knifeProfile:CompactSkillProfileV2={...rhythmProfile,direct:[{...rhythmProfile.direct[0],selfHealCoeff:.28}]};
+const knifeHp=effectiveStats(knifeBase,knifeEffects).hp;
+const injuredKnife:GameState={...knifeBase,character:{...knifeBase.character!,currentHp:Math.floor(knifeHp*.5)},activity:{kind:'combat',targetId:'MOSS_RAT',startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0,soloHuntTreeV2:{accountId:'knife-heal-owner',characterId:knifeBase.character!.id,buildRevision:1,effects:knifeEffects,compactSkills:knifeProfile}}};
+let healAt=0;
+for(let at=1100;at<25000;at+=100){
+ const frame=activeCombatHitProjection(injuredKnife,at)!;
+ if(frame.lastSkillEffects.some(e=>e.name==='Selected Shot'&&e.kind==='heal'&&(e.amount??0)>0)){healAt=at;break;}
+}
+ok(healAt>0,'actual direct cast restores missing HP');
+const healWhole=claimActivity(injuredKnife,healAt+250);
+const healBefore=claimActivity(injuredKnife,healAt-100);
+const healAfter=claimActivity(JSON.parse(JSON.stringify(healBefore.state)),healAt+250);
+ok(Math.abs((healAfter.reward.endHp??0)-(healWhole.reward.endHp??0))<1e-6,'direct healing is not duplicated or lost after reload');
+equal(healBefore.reward.kills+healAfter.reward.kills,healWhole.reward.kills,'mixed heal does not duplicate reward claims');
+console.log('PASS Knife Dancer mixed damage and effective self-healing settlement');

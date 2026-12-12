@@ -263,6 +263,11 @@ async function main(){
  const supportSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const healerProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,supportSelection);
  const healer={...durable,classId:'DAWNKEEPER',maxHp:100000,currentHp:40000,attack:100,compactSkills:healerProfile};
+ const knifeHeal=compileGameplayCompactSkillsV2('KNIFE_DANCER',40,{specializationId:'v2:spec:knife_dancer:bladedancer',capstoneId:null,activeSkills:[{skillId:'v2:skill:knife_dancer:twin_fang',variantId:'v2:skill:knife_dancer:twin_fang:safe_cut'}],talentRanks:{},signaturePassiveIds:[]});
+ const knifeSnapshot={...healer,classId:'KNIFE_DANCER',compactSkills:knifeHeal};
+ const knifeBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,knifeSnapshot,'compact-knife-heal');
+ assert.ok(knifeBattle.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId===knifeHeal.direct.find(a=>a.selfHealCoeff)!.id&&(e.amount??0)>0),'mixed direct cast restores actual story boss HP');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...knifeSnapshot,compactSkills:JSON.parse(JSON.stringify(knifeHeal))},'compact-knife-heal'),knifeBattle);
  const healBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer');
  const firstBossHit=healBattle.events.find(e=>e.type==='boss_hit')!;
  const firstHeal=healBattle.events.find(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HEAL'))!;

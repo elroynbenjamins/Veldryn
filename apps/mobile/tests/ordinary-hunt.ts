@@ -88,6 +88,13 @@ assert.equal(unrelatedPreview.xpPerHour,preview.xpPerHour,'preview must use targ
 assert.equal(unrelatedPreview.goldPerHour,preview.goldPerHour,'preview must use target-specific gold modifiers');
 assert.equal(unrelated.activity.kind,'mining','forecast must not mutate the current activity');
 assert.ok(strongBase.activity?.kind!=='combat','forecast must not start a hunt');
+// Reopening a preview or restarting a hunt must not reroll its hourly pace.
+const laterPreview=combatSustainProjection(strongBase,'MOSS_RAT',1,{nowMs:T+1})!;
+assert.equal(laterPreview.killsPerHour,preview.killsPerHour,'unchanged environment and build must not reroll forecast samples');
+const restarted={...strong,activity:{...strong.activity!,startedAtMs:T+1000,lastClaimAtMs:T+1000,sessionKills:0}};
+assert.equal(activeCombatRuntimeProjection(restarted)!.killsPerHour,strongRate.killsPerHour,'restarting an identical hunt does not reroll forecast');
+const progressed={...strong,activity:{...strong.activity!,sessionKills:37}};
+assert.equal(activeCombatRuntimeProjection(progressed)!.killsPerHour,strongRate.killsPerHour,'claiming kills does not reroll forecast');
 const dashboard=activityRate(strong);
 assert.equal(dashboard.actionsPerHour,Math.floor(strongRate.killsPerHour),'home kill rate must agree with live combat');
 assert.equal(dashboard.xpPerHour,Math.floor(strongRate.xpPerHour),'home XP rate must agree with live combat');

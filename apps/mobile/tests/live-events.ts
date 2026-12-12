@@ -143,6 +143,9 @@ let frost=setLocalEventEnabled(createCharacter(newGame(frostTime),'IRONWARDEN','
 ok(liveEventDef(frostId)?.name==='Frostfall Festival','Frostfall is in the playable event catalogue');
 ok(liveEventDef('EVT_ANNUAL_012_2027')?.name==='Frostfall Festival','Frostfall can recur with isolated annual IDs');
 ok(EQUIPMENT_MAIN_RESOURCE_BUNDLES.length===7,'Both shops use seven reviewed equipment resource inputs');
+const weeklyFrostfallPrices=[800,800,1700,1700,3200,3200,5600];
+ok(EQUIPMENT_MAIN_RESOURCE_BUNDLES.every((bundle,index)=>bundle.frostfallTokens===weeklyFrostfallPrices[index]),'All seven weekly Frostfall resource bundles cost twice their original token price');
+ok(EQUIPMENT_MAIN_RESOURCE_BUNDLES.every((bundle,index)=>bundle.dungeonMarks===[150,150,300,300,600,600,1000][index]),'Frostfall rebalance does not change Dungeon Marks prices');
 ok(eventShopOffers(frost,frostTime).filter(offer=>offer.reward.kind==='crafting_material').length===7,'Frostfall offers all seven selectable main materials');
 ok(eventShopOffers(frost,frostTime).length>=20,'Frostfall has a full holiday catalogue beyond the original five rewards');
 const frostShopCatalog=liveEventDef(frostId)!.shop;
@@ -198,7 +201,7 @@ ok(equipmentShopTierUnlocked(frost,4),'High-level Smithing or Tailoring unlocks 
 const bankBefore=frost.bank.stacks.find(row=>row.itemId==='SUNSTONE_INGOT')?.quantity??0;
 frost=purchaseEventOffer(frost,bundleId,frostTime);
 ok((frost.bank.stacks.find(row=>row.itemId==='SUNSTONE_INGOT')?.quantity??0)===bankBefore+100,'Resource purchase deposits exactly 100 items in the shared Bank');
-ok(frost.account.eventCurrencyBalanceById?.[frostId]===50000-2800,'The server-authored Frostfall bundle price is deducted once');
+ok(frost.account.eventCurrencyBalanceById?.[frostId]===50000-5600,'The server-authored Frostfall bundle price is deducted once');
 ok(eventOfferPurchaseCount(frost,frostId,bundleId,frostTime)===1,'One bundle purchased in the current UTC week');
 let weeklyLimitBlocked=false;try{purchaseEventOffer(frost,bundleId,frostTime+1000)}catch{weeklyLimitBlocked=true}
 ok(weeklyLimitBlocked,'A second bundle of the same type is blocked until the next UTC week');

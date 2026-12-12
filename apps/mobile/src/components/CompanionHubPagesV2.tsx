@@ -56,9 +56,9 @@ export function CompanionSanctuaryV2({state,now,busy,onAct,onClaim,onOpenChallen
    </View>;})}
   </View>
 
-  <Pressable accessibilityRole="button" accessibilityLabel={t('Challenges & Rewards')} onPress={onOpenChallenges} style={({pressed})=>[s.row,s.challenges,pressed&&s.pressed]}>
+  <Pressable accessibilityRole="button" accessibilityLabel={t('Weekly Proving Grounds')} onPress={onOpenChallenges} style={({pressed})=>[s.row,s.challenges,pressed&&s.pressed]}>
    <View style={s.rowIcon}><UiIcon name="quests" size={24}/></View>
-   <View style={s.flex}><Text style={[s.strong,{color:C.special}]}>{t('Challenges & Rewards')}</Text><Text style={s.muted}>{t('Weekly Proving Grounds')} · {t('Special challenges')}</Text></View>
+   <View style={s.flex}><Text style={[s.strong,{color:C.special}]}>{t('Weekly Proving Grounds')}</Text></View>
    <Text style={s.chevron}>›</Text>
   </Pressable>
 

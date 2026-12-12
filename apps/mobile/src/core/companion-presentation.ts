@@ -96,7 +96,7 @@ export function companionUnlockRequirementGuidance(req:CompanionDefinition['unlo
  if(req.type==='achievement'&&target.startsWith('COMPANION_MISSIONS:'))return {label:'Scouting',detail:req.description};
  if(req.type==='achievement'&&target.startsWith('COMPANION_S_GRADE:'))return {label:'Scouting',detail:req.description};
  if(req.type==='meta'&&target.startsWith('COMPANION_BOND:')){const id=target.slice('COMPANION_BOND:'.length),name=COMBAT_COMPANIONS.find(def=>def.id===id)?.name??id;return {label:`Raise ${name} Bond`,detail:`Reach Bond ${amount} with ${name}.`};}
- if(req.type==='event_challenge'&&target.startsWith('CHALLENGE_'))return {label:'Complete its Special Companion Challenge',detail:req.description};
+ if(req.type==='event_challenge'&&target.startsWith('CHALLENGE_'))return {label:'Companion Trials are currently unavailable.',detail:'Requirements tied to unreleased game content remain locked.'};
  return {label:req.description,detail:`Progress ${amount} required.`};
 }
 export function companionUnlockGuidance(state:GameState,def:CompanionDefinition){
@@ -140,7 +140,7 @@ export function companionStarterTeamProgress(state:GameState){
 }
 export function companionNextUnlockTargets(state:GameState,limit=3){
  const owned=new Set(state.account.unlockedCombatCompanionIds??[]);
- return COMBAT_COMPANIONS.filter(def=>!owned.has(def.id)&&def.origin.type!=='event'&&def.unlockRequirements.length>0)
+ return COMBAT_COMPANIONS.filter(def=>!owned.has(def.id)&&def.origin.type!=='event'&&def.unlockRequirements.length>0&&!def.unlockRequirements.some(req=>req.type==='event_challenge'&&(req.target??'').startsWith('CHALLENGE_')&&!companionUnlockRequirementMet(state,req)))
   .map(def=>({def,progress:companionUnlockCompletion(state,def)}))
   .sort((a,b)=>{
     const ownedRoles=new Set((state.account.unlockedCombatCompanionIds??[]).map(id=>combatCompanionDef(id)?.role).filter(Boolean));

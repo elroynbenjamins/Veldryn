@@ -433,7 +433,10 @@ async function levelledSkillReadback(){
  const profile=compileGameplayCompactSkillsV2(c.classId,c.level,projection!.skills);
  assert.equal(profile.selectedIds.length,3,'all three selected skills reach canonical compiler');
  assert.equal(new Set(profile.selectedIds).size,3);
- console.log('PASS: authenticated levelled skill readback and three selected skills reach combat compiler');
+ assert.deepEqual(profile.unresolved,[],'level-ten default Hunter Mark no longer blocks the three-skill build');
+ assertCompactRuntimeSupportV2(profile,'hunt');
+ assertCompactRuntimeSupportV2(profile,'story');
+ console.log('PASS: authenticated levelled skill readback and three selected skills reach supported combat compiler');
 }
 async function main(){
  verifiedGameplaySkillSelection();

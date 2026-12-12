@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GatheringToolDef} from '../content/gathering-tools';
-import {GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,gatheringToolBonusRange,gatheringToolQualityMultiplier} from '../core/gathering-tool-rolls';
+import {GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_RARITY_CHANCES,GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,gatheringToolBonusRange,gatheringToolQualityMultiplier} from '../core/gathering-tool-rolls';
 import {gatheringToolPercent} from '../core/gathering-tool-presentation';
 import {rarityMeta,type ItemRarity} from '../core/item-rarity';
 import {useGameplayText} from '../i18n/gameplay';
@@ -28,13 +28,14 @@ export function ToolStatsPreview({tool}:{tool:GatheringToolDef}){
  const adjust=(delta:number)=>setQuality(value=>Math.max(0,Math.min(100,value+delta)));
  const pct=(value:number)=>gatheringToolPercent(value*100)+'%';
  return <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel2}]}>
-  <Text style={[s.heading,{color:C.text}]}>{gt('Rarity & quality')}</Text>
+  <View style={s.row}><Text style={[s.heading,{color:C.text}]}>{gt('Rarity & quality')}</Text><Text style={[s.note,{color:C.muted}]}>{gt('Chance')}</Text></View>
   <View style={s.rarityGrid}>
    {rarities.map(value=>{
-    const meta=rarityMeta(value),selected=value===rarity;
-    return <Pressable key={value} accessibilityRole="button" accessibilityState={{selected}} accessibilityLabel={gt(rarityNames[value])} onPress={()=>setRarity(value)}
+    const meta=rarityMeta(value),selected=value===rarity,chance=(GATHERING_TOOL_RARITY_CHANCES[value]*100).toFixed(2)+'%';
+    return <Pressable key={value} accessibilityRole="button" accessibilityState={{selected}} accessibilityLabel={gt(rarityNames[value])+', '+chance+' '+gt('Chance')} onPress={()=>setRarity(value)}
      style={[s.rarity,{backgroundColor:selected?meta.surface:C.panel,borderColor:selected?meta.color:C.line}]}>
      <Text style={[s.rarityText,{color:C.dark?meta.color:meta.lightTextColor}]}>{gt(rarityNames[value])}{selected?' ✓':''}</Text>
+     <Text style={[s.note,{color:C.muted}]}>{chance}</Text>
     </Pressable>;
    })}
   </View>
@@ -74,7 +75,7 @@ const s=StyleSheet.create({
  heading:{fontSize:12,lineHeight:17,fontWeight:'800'},note:{fontSize:11,lineHeight:16,flexShrink:1},
  row:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},
  rarityGrid:{flexDirection:'row',flexWrap:'wrap',gap:5},
- rarity:{flexGrow:1,flexBasis:78,minWidth:0,minHeight:44,paddingHorizontal:5,justifyContent:'center',alignItems:'center',borderWidth:1,borderRadius:7},
+ rarity:{flexGrow:1,flexBasis:78,minWidth:0,minHeight:54,paddingVertical:5,paddingHorizontal:5,justifyContent:'center',alignItems:'center',borderWidth:1,borderRadius:7},
  rarityText:{fontSize:11,lineHeight:16,fontWeight:'800',textAlign:'center'},
  sliderRow:{flexDirection:'row',alignItems:'center',gap:5},step:{minWidth:42,minHeight:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderRadius:8},stepText:{fontSize:21,fontWeight:'700'},
  sliderHit:{flex:1,minHeight:44,justifyContent:'center',paddingHorizontal:INSET},track:{height:6,borderRadius:5,position:'relative',justifyContent:'center'},

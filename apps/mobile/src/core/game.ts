@@ -286,7 +286,7 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
   // This account-scoped internal candidate is not wired to Edge configuration.
   // Never infer its activation from a client command or an existing build.
   const guardCandidate=!!frozenTree?.compactSkills?.guardTauntTimeline&&!!soloTree&&'projection' in soloTree&&soloTree.guardCheckpointReview===true;
-  if(guardCandidate&&(huntGoalId!=='open'||state.character.activeIdleRuleIdV40||state.character.activityQueue?.length||state.character.activeMealBuff||projectConfirmedTreeEffectsV2(frozenTree!.effects).retaliation>0))throw Error('guard_review_open_hunt_only');
+  if(guardCandidate&&(state.character.activeIdleRuleIdV40||state.character.activityQueue?.length||projectConfirmedTreeEffectsV2(frozenTree!.effects).retaliation>0))throw Error('guard_review_open_hunt_only');
   if(frozenTree?.compactSkills)assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills,state.character.classId),guardCandidate?'story':'hunt');
   const next:GameState={...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),...(guardCandidate?{guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1' as const}}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}};
   if(guardCandidate){const input=guardHuntReviewInputV2(next,monsterId,nowMs);createGuardEncounterV2(input,Math.min(next.character!.currentHp,input.maxHp));}
@@ -1385,16 +1385,17 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
     elapsedSeconds:Math.max(0,Math.floor((settleAtMs-activity.startedAtMs)/1000)),projectedRewardFits:afterOverflow<=beforeOverflow
   };
 }
-function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview){
+function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview,previewOverride?:(time:number)=>ReturnType<typeof previewStandardActivityRewardWithSupplies>){
+  const preview=previewOverride??((time:number)=>previewStandardActivityRewardWithSupplies(state,time,rateReview));
   const rule=activeIdleRuleForState(state),activity=state.activity;
-  if(!activity||!state.character)return {supply:previewStandardActivityRewardWithSupplies(state,nowMs,rateReview),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
+  if(!activity||!state.character)return {supply:preview(nowMs),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
   const node=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId),queueGoal=activity.queueGoal;
   const condition=queueGoal?{id:'queue-goal',kind:queueGoal.kind==='next_cycle'?'session_kills':queueGoal.kind==='character_level'?'skill_level':queueGoal.kind,targetId:queueGoal.kind==='character_level'?'__character_level':queueGoal.kind==='item_quantity'?node?.itemId:queueGoal.kind==='skill_level'?node?.skillId:undefined,value:queueGoal.value,enabled:true}:activity.kind==='combat'&&activity.huntGoal?{id:'hunt-goal-condition',kind:activity.huntGoal.kind,targetId:activity.targetId,value:activity.huntGoal.value,enabled:true}:undefined;
   const goalRule=condition&&activity.queueGoalCompletedAtMs===undefined?{id:'activity-goal',characterId:state.character.id,name:'Activity goal',conditions:[condition],stopIfOutOfFood:false,stopIfRewardsWouldOverflow:false,finishCurrentCycle:true} as IdleRuleSet:undefined;
-  if(!rule&&!goalRule&&!activity.queueManaged&&!state.character.activityQueue?.length)return {supply:previewStandardActivityRewardWithSupplies(state,nowMs,rateReview),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
+  if(!rule&&!goalRule&&!activity.queueManaged&&!state.character.activityQueue?.length)return {supply:preview(nowMs),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
   const capAtMs=activity.lastClaimAtMs+offlineCapSeconds(state)*1000,upper=Math.max(activity.lastClaimAtMs,Math.min(nowMs,capAtMs));
   const evaluateAt=(time:number)=>{
-    const supply=previewStandardActivityRewardWithSupplies(state,time,rateReview);
+    const supply=preview(time);
     const reward=supply.reward,ctx=projectedIdleContext(state,reward,time),saved=rule?evaluateIdleRuleSet(rule,ctx):{shouldStop:false,safety:false},goal=goalRule?evaluateIdleRuleSet(goalRule,ctx):{shouldStop:false,safety:false};
     const evaluation=reward.stoppedReason?{shouldStop:true,safety:true,reason:reward.stoppedReason}:saved.safety?saved:goal.shouldStop?{...goal,reason:queueGoal?'Queue goal reached.':`Hunt goal reached: ${activity.huntGoal?.label??'target'}.`}:saved;
     const combatRecovery=activity.kind==='combat'&&(!!reward.stoppedReason?.toLowerCase().includes('injured')||saved.safety&&(saved.reason==='Food reserve is empty.'||rule?.conditions.some(row=>row.id===saved.conditionId&&row.kind==='food_below')===true));
@@ -1414,7 +1415,7 @@ function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:Gathe
   let settleAtMs=high,supply=final.supply;
   if(final.evaluation.safety&&final.evaluation.reason==='Storage cannot safely accept the next reward.'&&settleAtMs>activity.lastClaimAtMs){
     settleAtMs=Math.max(activity.lastClaimAtMs,settleAtMs-1);
-    supply=settleAtMs===low?below.supply:previewStandardActivityRewardWithSupplies(state,settleAtMs,rateReview);
+    supply=settleAtMs===low?below.supply:preview(settleAtMs);
   }
   return {supply,settleAtMs,shouldStop:true as const,safety:final.evaluation.safety,combatRecovery:final.combatRecovery,reason:final.evaluation.reason??'Configured Idle Rule target reached.'};
 }
@@ -1448,7 +1449,7 @@ function processingTimedPreview(state:GameState,nowMs:number){
  return {window:capReached?{...window,expired:true,weeklyExpired:true}:window,raw:{...raw,supplyXpBase,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])}}
 }
 export function previewActivityReward(state:GameState,nowMs:number,rateReview?:GatheringRateReview):RewardBundle{
-  if(state.activity?.guardCheckpointReviewV2)return settleGuardHuntCandidateV2(state,nowMs).reward;
+  if(state.activity?.guardCheckpointReviewV2)return claimActivity(state,nowMs).reward;
   if(state.character?.classTraining)return settleClassDrills(state,nowMs,offlineCapSeconds(state)).reward;
   if(state.activity?.kind==='faith'){
     const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state),faithSeasonalXpFactor(state));
@@ -1665,7 +1666,7 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
    ]);
    // A capped AFK interval cannot be reclaimed simply by repeating the claim.
    const hasCappedRemainder=nowMs>cappedEnd&&!!second.state.activity;
-   const final=hasCappedRemainder?{...second.state,activity:{...second.state.activity!,lastClaimAtMs:nowMs}}:second.state;
+   const final=hasCappedRemainder?(second.state.activity?.guardCheckpointReviewV2?settleOutOfCombatRecovery(stopActivity(second.state,cappedEnd),nowMs):{...second.state,activity:{...second.state.activity!,lastClaimAtMs:nowMs}}):second.state;
    return {state:final,reward:{...combined,offlineCapReached:hasCappedRemainder||combined.offlineCapReached}};
   }
  }
@@ -1832,7 +1833,7 @@ function guardCheckpointScopeV2(state:GameState){
 }
 function restoreGuardHuntCheckpointReviewV2(state:GameState,checkpoint?:GuardHuntCheckpointReviewV2){
  const scope=guardCheckpointScopeV2(state),a=state.activity!,c=state.character!;
- if(a.queueManaged||a.queueGoal||a.huntGoal||c.activeIdleRuleIdV40||c.activityQueue?.length||(a.progressFraction??0)>0)throw Error('guard_review_queue_not_supported');
+ if(a.queueManaged||a.queueGoal||c.activeIdleRuleIdV40||c.activityQueue?.length||(a.progressFraction??0)>0)throw Error('guard_review_queue_not_supported');
  if(!checkpoint&&(a.lastClaimAtMs!==a.startedAtMs||(a.sessionKills??0)!==0||a.combatEnemyHp!==undefined))throw Error('guard_checkpoint_required');
  const copy=state;
  let previous:GuardHuntSessionReviewV2|undefined;
@@ -1863,13 +1864,14 @@ function restoreGuardHuntCheckpointReviewV2(state:GameState,checkpoint?:GuardHun
  }
  return previous;
 }
-export function settleGuardHuntCheckpointReviewV2(state:GameState,nowMs:number,checkpoint?:GuardHuntCheckpointReviewV2){
+export function settleGuardHuntCheckpointReviewV2(state:GameState,nowMs:number,checkpoint?:GuardHuntCheckpointReviewV2,goalWindow?:{shouldStop:boolean;safety:boolean;combatRecovery:boolean;reason?:string}){
  const a=state.activity;
- if(!a||!Number.isSafeInteger(nowMs)||nowMs<a.lastClaimAtMs||nowMs>a.lastClaimAtMs+offlineCapSeconds(state)*1000)throw Error('guard_checkpoint_interval');
+ if(!a||!Number.isFinite(nowMs)||nowMs<a.lastClaimAtMs||nowMs>a.lastClaimAtMs+offlineCapSeconds(state)*1000)throw Error('guard_checkpoint_interval');
  const copy=JSON.parse(JSON.stringify(state)) as GameState;
  const previous=restoreGuardHuntCheckpointReviewV2(copy,checkpoint);
  const result=previewGuardHuntSessionReviewV2(copy,nowMs,previous);
- const settled=applyCombatSettlementV2(copy,nowMs,nowMs,{shouldStop:false,safety:false,combatRecovery:false},result.supply,result.reward);
+ const reward=goalWindow?.shouldStop&&!result.reward.stoppedReason?{...result.reward,stoppedReason:goalWindow.reason,goalReached:!goalWindow.safety}:result.reward;
+ const settled=applyCombatSettlementV2(copy,nowMs,nowMs,goalWindow??{shouldStop:false,safety:false,combatRecovery:false},result.supply,reward,goalWindow?.reason);
  if(!settled.state.activity)return {...settled,events:result.events,checkpoint:undefined};
  const receipt=result.receipt;
  const next:GuardHuntCheckpointReviewV2={version:'guard-checkpoint-review-v1',scope:guardCheckpointScopeV2(settled.state),wallMs:nowMs,encounterStartedAtMs:receipt.encounterStartedAtMs,supportReadyWallMs:receipt.supportReadyWallMs};
@@ -1888,14 +1890,17 @@ export function settleGuardHuntCheckpointReviewV2(state:GameState,nowMs:number,c
  * GameState that the normal gameplay commit already writes with its revision
  * fence. A successful claim persists both progression and the cursor, or neither.
  * A disabled start gate cannot reinterpret or strand an already frozen receipt.
- * Internal fixture only: open hunts, no meal/queue/idle-rule or live renderer.
+ * Internal fixture only: no queue or custom idle-rule activation.
  */
 function settleGuardHuntCandidateV2(state:GameState,nowMs:number):{state:GameState;reward:RewardBundle}{
  const a=state.activity,marker=a?.guardCheckpointReviewV2;
  if(!a||a.kind!=='combat'||marker?.engine!=='guard-checkpoint-review-v1')throw Error('guard_checkpoint_receipt');
- const end=Math.min(Math.max(a.lastClaimAtMs,Math.floor(nowMs)),a.lastClaimAtMs+offlineCapSeconds(state)*1000);
- // The review engine uses integer authoritative wall timestamps.
- const result=settleGuardHuntCheckpointReviewV2(state,end,marker.checkpoint);
+ const end=Math.min(Math.max(a.lastClaimAtMs,nowMs),a.lastClaimAtMs+offlineCapSeconds(state)*1000);
+ // Use the existing goal/safety boundary search, with a read-only unified
+ // preview instead of invoking the incompatible legacy hunt planner.
+ const previous=restoreGuardHuntCheckpointReviewV2(state,marker.checkpoint);
+ const window=a.huntGoal?idleRuleSettlementWindow(state,end,undefined,time=>previewGuardHuntSessionReviewV2(state,time,previous).supply):undefined;
+ const result=settleGuardHuntCheckpointReviewV2(state,window?.settleAtMs??end,marker.checkpoint,window);
  let next=result.state;
  if(next.activity){
   if(!result.checkpoint)throw Error('guard_checkpoint_missing_after_settlement');

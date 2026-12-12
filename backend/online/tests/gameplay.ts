@@ -18,7 +18,7 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,claimActivity,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../../../apps/mobile/src/core/regional-combat-fixtures';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
@@ -762,6 +762,36 @@ function verifiedGameplaySkillSelection(){
  assert.equal(afterReload.enemyHp,checkpointSecond.state.activity!.combatEnemyHp);
  assert.equal(afterReload.cursor.source,resumedForeground);
  console.log('PASS Ironwarden foreground review projection: actual events, incremental replay and checkpoint reload without reward mutation');
+ // The actual claim wrapper owns meal expiry, including fractional seconds.
+ // A meal affects combat XP only, not attack timing. Compare one claim across
+ // the boundary with an explicit split at that same boundary.
+ const mealState:GameState={...foregroundState,character:{...foregroundState.character!,activeMealBuff:{itemId:'SUNSCAR_SPICED_PLATTER',remainingSeconds:21.5555}}};
+ const mealBefore=JSON.stringify(mealState),mealCut=22555.5;
+ const mealWhole=claimActivity(mealState,121000);
+ const mealPart=claimActivity(mealState,mealCut);
+ assert.equal(mealPart.state.character!.activeMealBuff,undefined);
+ assert.equal(mealPart.state.activity?.lastClaimAtMs,mealCut);
+ assert.equal(mealPart.state.activity?.guardCheckpointReviewV2?.checkpoint?.wallMs,mealCut);
+ const mealRest=claimActivity(JSON.parse(JSON.stringify(mealPart.state)),121000);
+ assert.equal(mealWhole.state.character!.xp,mealRest.state.character!.xp);
+ assert.equal(mealWhole.state.character!.gold,mealRest.state.character!.gold);
+ assert.deepEqual(mealWhole.state.activity,mealRest.state.activity);
+ assert.equal(mealWhole.reward.kills,mealPart.reward.kills+mealRest.reward.kills);
+ assert.equal(mealWhole.state.character!.activeMealBuff,undefined);
+ assert.equal(previewActivityReward(mealState,121000).xp,mealWhole.reward.xp);
+ assert.equal(JSON.stringify(mealState),mealBefore);
+ // Use a real authored 50-kill goal across multiple committed claims.
+ // The final claim must stop at exactly 50 kills.
+ const goalState:GameState={...foregroundState,activity:{...foregroundState.activity!,huntGoal:{kind:'session_kills',value:50,label:'50 kills'}}};
+ const goalFirst=claimActivity(goalState,121000);
+ assert.ok(goalFirst.state.activity&&goalFirst.state.activity.sessionKills!<50);
+ const goalResult=claimActivity(goalFirst.state,3601000);
+ assert.equal(goalResult.state.activity,null);
+ assert.equal(goalFirst.reward.kills+goalResult.reward.kills,50);
+ assert.equal(goalResult.reward.goalReached,true);
+ assert.match(goalResult.reward.stoppedReason??'',/Hunt goal reached/);
+ assert.equal((goalResult.state.account.monsterMasteryPoints?.MOSS_RAT??0)-(goalState.account.monsterMasteryPoints?.MOSS_RAT??0),50);
+ console.log('PASS Ironwarden hunt goal and fractional meal expiry through shared claim wrapper');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 /** Exercise the real authenticated command handler and its existing

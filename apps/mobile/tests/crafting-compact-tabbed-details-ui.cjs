@@ -54,7 +54,7 @@ assert.match(recipe,/WeaponBonusPool key=\{output\.id\}/);
 assert.match(browser,/controlledExpanded=\{openRecipeKey===recipeGroup\.key\}/);
 assert.match(recipe,/onExpandedChange\?\.\(open\)/);
 assert.match(recipe,/\[wantedQuantity,setWantedQuantity\]=useState\(1\)/);
-assert.match(recipe,/!detailsOnly\?\(sharedQueue\?<QueueActivitySheet/);
+assert.match(recipe,/showCraftControls\?\(sharedQueue\?<QueueActivitySheet/);
 assert.match(recipe,/<GameButton title=\{craftConfirmed/);
 assert.ok(recipe.includes('onQueueCommand&&(alchemy||processing)')&&recipe.includes('sharedCraftCount={quantity}')&&recipe.includes('<QueueActivitySheet'),'Repeatable crafting uses a separate queue action; Forge remains independent');
 for(const label of ['Stats','Progress','Materials & sources'])assert.ok(language.includes("'"+label+"'")||language.includes('"'+label+'"'),'Missing translation for '+label);
@@ -67,3 +67,18 @@ assert.ok(recipe.includes('style={s.productionControls}')&&recipe.includes('styl
 
 assert.ok(recipe.includes("output.type==='gear'?(['materials','rarity','rolls'] as const):(['materials','stats','progress'] as const)")&&recipe.includes("output.type==='gear'&&detailTab==='rarity'")&&recipe.includes("output.type==='gear'&&detailTab==='rolls'"),'Gear uses three revised tabs; non-gear keeps original tabs');
 assert.ok(recipe.includes('alwaysOpen textScale={state.settings.textScale??1}')&&recipe.includes('<WeaponBonusPool key={output.id} itemId={output.id} alwaysOpen/>'),'Dedicated equipment tabs have no nested disclosure');
+
+ // Stats and Progress are read-only; Requirements alone owns recipe production.
+ const toolPreview=read('src/components/ToolStatsPreview.tsx');
+ assert.ok(recipe.includes("const showCraftControls=!detailsOnly&&detailTab==='materials';"));
+ for(const marker of ['{showCraftControls?<View style={s.productionControls}>','{showCraftControls&&(!sharedQueue','{showCraftControls?(sharedQueue?<QueueActivitySheet','{showCraftControls&&actionError?'])assert.ok(recipe.includes(marker),'Missing tab guard '+marker);
+ assert.ok(recipe.includes('<ToolStatsPreview key={tool.id} tool={tool}/>')&&recipe.includes("detailTab==='stats'&&!detailsOnly&&output.type!=='tool'"));
+ assert.ok(recipe.includes("detailTab==='materials'&&output.type==='tool'")&&recipe.includes('toolBlueprintLearned'));
+ assert.match(toolPreview,/useState<ItemRarity>\('uncommon'\)/);
+ assert.match(toolPreview,/\[quality,setQuality\]=useState\(50\)/);
+ assert.match(toolPreview,/accessibilityValue=\{\{min:0,max:100,now:quality\}\}/);
+ assert.ok(toolPreview.includes('GATHERING_TOOL_BASE_RARITY[rarity]*gatheringToolQualityMultiplier(quality)'));
+ assert.ok(toolPreview.includes('1-Math.max(0,1-base)*(1-bps/10000)'));
+ for(const stat of ['speed','rarity','xp'])assert.ok(toolPreview.includes("gatheringToolBonusRange(tool.id,'"+stat+"')"));
+ for(const label of ['Tier contribution','With a speed roll','Preview only · this tool, before other equipped tiers or buffs.','One random bonus per crafted tool.'])assert.ok(language.includes('"'+label+'"'));
+ console.log('PASS: tool stat previews and requirements-only crafting controls');

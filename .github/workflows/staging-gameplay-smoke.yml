@@ -9,6 +9,11 @@ on:
         description: Type I_UNDERSTAND_STAGING_WRITES to authorize the disposable-account write
         type: string
         required: true
+      compact_skill_expectation:
+        description: Require active compact skills or verify the Stat Tree-only rollback on the disposable account
+        type: choice
+        options: [ignore, required, paused]
+        default: ignore
       gameplay_loop:
         description: Also rehearse hunt, collect, queue and stop on the disposable account (about one extra minute)
         type: boolean
@@ -26,6 +31,7 @@ jobs:
       ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
       ONLINE_SMOKE_CONFIRM: ${{ inputs.confirmation }}
       ONLINE_SMOKE_GAMEPLAY_LOOP: ${{ inputs.gameplay_loop }}
+      ONLINE_SMOKE_COMPACT_SKILL_EXPECTATION: ${{ inputs.compact_skill_expectation }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

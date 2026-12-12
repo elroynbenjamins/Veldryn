@@ -1424,7 +1424,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}
     if(skill||step.id==='ironwood_scout'||step.id==='scouting2_open'){
       const skillId=skill??'exploration';
-      const armorMaterialTarget=(step.id==='first_gear'||step.id==='gear_check')?({mining:'GREENFIELDS_COPPER_OUTCROP',woodcutting:'GREENWOOD_TREE',herbalism:'EQ2_GATHER_NODE_MOSS_FIBER'} as Record<string,string>)[skillId]:undefined;
+      const armorMaterialTarget=(step.id==='first_gear'||step.id==='gear_check')?({mining:'GREENFIELDS_COPPER_OUTCROP',woodcutting:'GREENWOOD_TREE'} as Record<string,string>)[skillId]:undefined;
       toolRecipeReturnRef.current=null;setGoalActionId(step.id==='ironwood_scout'?'SCOUT_IRONWOOD':armorMaterialTarget);setGoalRecipeId(undefined);
       if(tab!=='Skills')setTab('Skills');
       setSkillsOpenedAsLink(true);setSkillsMode(skillId==='cooking'?'crafting':'gathering');setSelectedSkill(skillId);return;

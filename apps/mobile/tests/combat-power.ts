@@ -181,7 +181,7 @@ try{startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',blockedContext);}catc
 ok(blockedLaunch,'deferred invalid build must never launch a legacy fallback');
 rejectsCompact({...directProfile,capstoneId:'v2:capstone:wayfinder:perfect_aim'},'story','capstone');
 rejectsCompact({...directProfile,passiveRanks:{'v2:passive:wayfinder:trail_sense':1}},'hunt','reactive_or_conditional_passive');
-rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],castTimeMs:500}]},'story','cast_time');
+ok(assertCompactRuntimeSupportV2({...directProfile,direct:[{...directProfile.direct[0],castTimeMs:500}]},'story').direct[0].castTimeMs===500,'story permits direct casts with scheduled completion');
 const executeProfile:CompactSkillProfileV2={...directProfile,direct:[{...directProfile.direct[0],damage:[{coeff:1.4,channel:'nature',executeBelowHpPct:.3,executeBonus:.2}]}]};
 ok(assertCompactRuntimeSupportV2(executeProfile,'story')===executeProfile,'authored execute is supported in story');
 ok(compactStrikeScaleV2(executeProfile.direct[0],undefined,0,.29)>compactStrikeScaleV2(executeProfile.direct[0],undefined,0,.30),'execute applies only below authored HP threshold');
@@ -212,7 +212,12 @@ ok(castPlan.strikes.some(x=>x.actor==='enemy'&&x.atSeconds<firstCompletion.atSec
 for(let i=1;i<castHits.length;i++)ok(castHits[i].atSeconds-castHits[i-1].atSeconds>=6-1e-6,'authored cooldown measured from cast start separates completions');
 equal(castPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),1000,'cast-time damage preserves exact HP accounting');
 equal(regionalHuntPlan({...huntOptions,compactSkills:JSON.parse(JSON.stringify(castProfile))}),castPlan,'cast-time profile replay is deterministic');
-console.log('PASS compact selected direct strikes, authored hunt cast times, cooldown and deterministic replay');
+for(const plan of [directPlan,castPlan,emptyDirect]){
+ equal(plan.enemyAttackCount,plan.strikes.filter(x=>x.actor==='enemy').length,'scheduled incoming count matches emitted swings');
+ ok(plan.strikes.every((x,i)=>i===0||x.atSeconds>=plan.strikes[i-1].atSeconds),'shared planner events are chronological');
+ ok(plan.strikes.filter(x=>x.actor==='enemy').every(x=>x.atSeconds<plan.cycleSeconds),'no incoming swing at or after lethal damage');
+}
+console.log('PASS compact selected direct strikes, chronological enemy swings, authored hunt cast times, cooldown and deterministic replay');
 
 const supportProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'WAYFINDER',selectedIds:['TEST_SHIELD_HEAL'],direct:[],support:[{id:'TEST_SHIELD_HEAL',name:'Selected Guard',cooldownMs:6000,priority:10,condition:'below50',effects:[{kind:'shield',coeff:2},{kind:'heal',coeff:1}]}],unresolved:[]};
 const supportInput={atMs:1000,hp:80,maxHp:200,incoming:30,baseHealing:0,healingBase:10,healingMultiplier:1,shieldBase:8,shieldMultiplier:1};

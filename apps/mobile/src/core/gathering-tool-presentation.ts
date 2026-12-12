@@ -1,5 +1,5 @@
 import type {GatheringToolDef} from '../content/gathering-tools';
-import {GATHERING_TOOL_RARITY_OFFSETS,GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,gatheringToolBaseReduction,gatheringToolQualityMultiplier,gatheringToolCombinedReduction,gatheringToolRawReduction} from './gathering-tool-rolls';
+import {GATHERING_TOOL_RARITY_OFFSETS,GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,gatheringToolBaseReduction,gatheringToolQualityMultiplier,gatheringToolBonusBasisPoints,gatheringToolCombinedReduction,gatheringToolRawReduction} from './gathering-tool-rolls';
 import type {CraftedGatheringTool} from './gathering-tool-rolls';
 import type {gatheringToolEffects} from './gathering-tools';
 
@@ -16,7 +16,7 @@ export function gatheringToolContribution(tool:Pick<GatheringToolDef,'actionTime
   adjustedBasePercent,
   rarityAdjustmentPercent:rarityOffset*100,
   qualityAdjustmentPercent:basePercent*(qualityMultiplier-1),
-  speedRollPercent:copy?.bonus.stat==='speed'?copy.bonus.basisPoints/100:0,
+  speedRollPercent:copy?.bonus.stat==='speed'?gatheringToolBonusBasisPoints(copy)/100:0,
   rarityRollPercent:copy?.bonus.stat==='rarity'?copy.bonus.basisPoints/100:0,
   skillXpRollPercent:copy?.bonus.stat==='xp'?copy.bonus.basisPoints/100:0,
   legacy:!copy,

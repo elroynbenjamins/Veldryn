@@ -13,7 +13,10 @@ export interface CraftedGatheringTool {
  id:string;itemId:string;ownerCharacterId:string;rarity:ItemRarity;
  quality:number;bonus:GatheringToolBonus;sourceReceiptKey:string;createdAtMs:number;
 }
-export const GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION=.85;
+export const GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION=1;
+/** A capped tool bonus may yield zero raw time; settlement and previews must floor the actual cycle. */
+export const MIN_GATHERING_ACTION_SECONDS=1;
+export const clampGatheringActionSeconds=(seconds:number)=>Math.max(MIN_GATHERING_ACTION_SECONDS,seconds);
 export const GATHERING_TOOL_SPEED_RANGE_BPS=[200,800] as const;
 export const GATHERING_TOOL_RARITY_RANGE_BPS=[200,500] as const;
 /** Additive across distinct equipped tool tiers for one skill; future T5–T9

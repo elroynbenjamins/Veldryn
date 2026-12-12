@@ -1,7 +1,7 @@
 import type {ItemRarity} from './item-rarity';
 import type {GatheringToolTier} from './types';
 import {gatheringToolDef} from '../content/gathering-tools';
-import {CRAFTED_COMMON_CHANCE,CRAFTED_MYTHIC_CHANCE,CRAFTED_LEGENDARY_CHANCE,CRAFTED_EPIC_CHANCE,CRAFTED_RARE_CHANCE,CRAFTED_UNCOMMON_CHANCE,deterministicCraftRarityRoll} from './crafted-gear-rarity';
+import {deterministicCraftRarityRoll} from './crafted-gear-rarity';
 
 /** One immutable roll per physical gathering tool. Legacy untracked tools keep
  * their original tier bonus (equivalent to Rare / Quality 50), without a
@@ -97,15 +97,16 @@ export function validateGatheringToolRoll(raw:unknown,itemId:string):CraftedGath
  if(bonus.basisPoints<min||bonus.basisPoints>max||bonus.basisPoints%10!==0)return undefined;
  return row as CraftedGatheringTool;
 }
-/** Exact tool crafting chances: shared by the authoritative roll and the UI preview. */
+/** Tool-only crafting odds, shared by authoritative minting and UI preview.
+ * Regular equipment retains its independent Forge rarity table. */
 export const GATHERING_TOOL_RARITY_CHANCES:Readonly<Record<ItemRarity,number>>={
- common:CRAFTED_COMMON_CHANCE,uncommon:CRAFTED_UNCOMMON_CHANCE,rare:CRAFTED_RARE_CHANCE,
- epic:CRAFTED_EPIC_CHANCE,legendary:CRAFTED_LEGENDARY_CHANCE,mythic:CRAFTED_MYTHIC_CHANCE,
+ common:.59,uncommon:.23,rare:.10,
+ epic:.04,legendary:.025,mythic:.015,
 };
 export function gatheringToolRarityFromRoll(sample:number):ItemRarity{
  const bands:readonly ItemRarity[]=['mythic','legendary','epic','rare','uncommon'];
- let limit=0;
- for(const rarity of bands){limit+=GATHERING_TOOL_RARITY_CHANCES[rarity];if(sample<limit)return rarity}
+ let limitBps=0;
+ for(const rarity of bands){limitBps+=Math.round(GATHERING_TOOL_RARITY_CHANCES[rarity]*10000);if(sample<limitBps/10000)return rarity}
  return 'common';
 }
 export function mintGatheringTool(itemId:string,characterId:string,receiptKey:string,createdAtMs:number):CraftedGatheringTool{

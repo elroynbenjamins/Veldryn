@@ -1,4 +1,7 @@
 import {strict as assert} from 'node:assert';
+import {CLASSES} from '../../../apps/mobile/src/content/classes';
+import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
+import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
 import {characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
@@ -31,6 +34,7 @@ async function main(){
  const base=deriveOnlineCoopLoadout(accountId,state,version);
  const saved=await deriveOnlineCoopSavedLoadout(services,accountId,state,version,1000);
  assert.equal(reads,1);
+ assert.equal(saved.combatPower,combatPowerRating(state,compileGameplayTreeV2('WAYFINDER',25,nodes)).total,'Server saved allocation and character sheet CP must agree');
  assert.ok(saved.stats.accuracy>base.stats.accuracy,'saved root changes co-op base accuracy');
  assert.ok(saved.stats.critChance>base.stats.critChance,'saved specialization changes actual crit chance');
  assert.equal(saved.stats.combatV2?.resource,'focus');
@@ -51,6 +55,18 @@ async function main(){
  assert.deepEqual(freeze(saved),frozen,'old receipt remains immutable after later build edit');
  const stale={...services,rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>({...await services.rpc<T>(name,args),gameRevision:version+1} as T)};
  await assert.rejects(deriveOnlineCoopSavedLoadout(stale,accountId,state,version,1000),/choice_stats_read_scope/);
+ for(const def of CLASSES){
+  const hero=createCharacter(newGame(0),def.id,'CP parity');
+  hero.account.longTermAccountScopeId=accountId;
+  hero.character={...hero.character!,level:25,xp:characterTotalXpAtLevel(25),equipment:Object.fromEntries(noviceSetFor(def.id).slots.map(slot=>[slot,noviceItemId(def.id,slot)]))};
+  const tree=statTreeV2(def.id),root=tree.nodes.find(node=>node.root);
+  assert.ok(root,def.id+' has an authored root');
+  const effects=compileGameplayTreeV2(def.id,25,[root.id]);
+  const projection=deriveOnlineCoopLoadout(accountId,hero,version,effects);
+  assert.equal(projection.combatPower,combatPowerRating(hero,effects).total,def.id+' confirmed tree CP parity');
+  assert.equal(deriveOnlineCoopLoadout(accountId,hero,version).combatPower,combatPowerRating(hero).total,def.id+' base CP parity');
+ }
+ console.log('PASS all-class dungeon/character CP parity with confirmed trees and novice equipment');
  console.log('PASS saved co-op tree and skill freeze, combat execution, JSON replay and stale revision rejection');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

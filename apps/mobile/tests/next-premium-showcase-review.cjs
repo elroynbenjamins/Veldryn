@@ -46,7 +46,7 @@ for(const [i,set] of sets.entries()){
  const badge=i===0?'blossom_crest_64':'wolf_crest_64';
  const p={setId:set.id,width:340,fontScale:1,clock,running:true,fullSet:true,badgeId:set.badge,combatPower:24850,identity:'Identity',guild:'Guild',fallback:'Fallback'};
  const live=render(p);
- assert.equal(count(live,'Animated.Image'),14);
+ assert.equal(count(live,'Animated.Image'),26);
  assert.equal(bySource(live,badge).length,1);
  assert.equal(bySource(live,badge)[0].type,'Image');
  assert.equal(bySource(live,badge)[0].props.accessibilityLabel,set.badgeName);
@@ -58,14 +58,14 @@ for(const [i,set] of sets.entries()){
  const realIdentity=render({...p,portrait:{type:'Portrait',props:{}},badges:{type:'BadgeShelf',props:{}}});
  assert.equal(count(realIdentity,'Portrait'),1);assert.equal(count(realIdentity,'BadgeShelf'),1);
  assert.equal(bySource(realIdentity,badge).length,0);
- assert.equal(count(realIdentity,'Animated.Image'),14);
+ assert.equal(count(realIdentity,'Animated.Image'),26);
  const alternate=render({...p,alternatePetArt:'other.webp'});
- assert.equal(count(alternate,'Animated.Image'),14);assert.equal(count(alternate,'Pressable'),0);
+ assert.equal(count(alternate,'Animated.Image'),26);assert.equal(count(alternate,'Pressable'),0);
  assert.equal(bySource(alternate,'other.webp').length,1);
  assert.equal(bySource(alternate,'other.webp')[0].type,'Image');
  assert.equal(bySource(live,'other.webp').length,0);
  assert.equal(bySource(render({...p,badgeId:'other'}),badge).length,0);
- for(const width of [320,480])assert.equal(count(render({...p,width}),'Animated.Image'),14);
+ for(const width of [320,480])assert.equal(count(render({...p,width}),'Animated.Image'),26);
  for(const invalid of [{width:319},{width:481},{fontScale:1.06},{setId:'unknown'}]){
   const tree=render({...p,...invalid});assert.equal(tree.type,'Fragment');assert.equal(tree.props.children,'Fallback');
  }
@@ -79,7 +79,7 @@ const adapter=fs.readFileSync(path.join(src,'components/profile/VerifiedCandidat
 assert(adapter.includes('useCosmeticMotionPolicy(active&&supported,reduceMotion)')&&adapter.includes('useLoopProgress(NEXT_PREMIUM_STAGE.loopMs,running)')&&adapter.includes('alternatePetArt={alternatePetSource}')&&!adapter.includes('badgeId={fullSet?set.badge:undefined}')&&adapter.includes('portrait={portrait}')&&adapter.includes('badges={badges}'));
 const source=fs.readFileSync(component,'utf8');
 assert(!/Animated\.loop\(|setInterval\(|setTimeout\(|\.start\(/.test(source));
-console.log('Both isolated showcase trees, 14 FX nodes, no Deluxe pet atlas, static badge, fallback and import isolation passed in mocked host.');
+console.log('Both isolated showcase trees, 26 FX nodes, no Deluxe pet atlas, static badge, fallback and import isolation passed in mocked host.');
 
 const standard=load(path.join(src,'core/next-premium-standard-border.ts'));
 const safe=load(path.join(src,'core/profile-frame-layout.ts')).PROFILE_SCENE_SAFE_LAYOUT;
@@ -104,7 +104,7 @@ for(const set of sets){
  const props={collectionId:set.id,active:true,fullSet:true,combatPower:24850,portrait:'Portrait',identity:'Identity',badges:'Badge shelf',guild:'Guild',fallback:'Fallback'};
  mockWidth=340;mockFontScale=1;
  const tree=VerifiedCandidateShowcase(props);
- assert.equal(count(tree,'Animated.Image'),14);
+ assert.equal(count(tree,'Animated.Image'),26);
  assert.equal(bySource(tree,'_crest_64').length,0,'avoid duplicate static badge when a shelf is supplied');
  assert(JSON.stringify(tree).includes('Portrait')&&JSON.stringify(tree).includes('Badge shelf'));
  assert.equal(count(VerifiedCandidateShowcase({...props,active:false}),'Animated.Image'),0);
@@ -112,9 +112,9 @@ for(const set of sets){
  mockWidth=319;assert(JSON.stringify(VerifiedCandidateShowcase(props)).includes('Fallback'));
  mockWidth=340;mockFontScale=1.1;assert(JSON.stringify(VerifiedCandidateShowcase(props)).includes('Fallback'));mockFontScale=1;
  mockSize={width:340,height:205};
- assert.equal(count(VerifiedCandidateBorderEffects({id:set.border,active:true}),'Animated.Image'),12,'six rail glints, each over one premium halo');
+ assert.equal(count(VerifiedCandidateBorderEffects({id:set.border,active:true}),'Animated.Image'),24,'twelve rail glints, each over one premium halo');
  assert.equal(count(VerifiedCandidateBorderEffects({id:set.border,active:true,reduceMotion:true}),'Animated.Image'),0);
  assert.equal(count(VerifiedCandidateBorderEffects({id:set.border,active:false}),'Animated.Image'),0);
 }
 assert(motionCalls.some(([active,reduced])=>active&&reduced)&&motionCalls.some(([active])=>!active));
-console.log('PASS: verified native route mock, portrait/badge shelf, static fallback, six-glint standard rails with premium halos; '+checks+' interpolated perimeter samples');
+console.log('PASS: verified native route mock, portrait/badge shelf, static fallback, twelve-glint standard rails with premium halos; '+checks+' interpolated perimeter samples');

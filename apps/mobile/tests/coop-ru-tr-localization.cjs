@@ -28,7 +28,8 @@ const assertCatalog=(name,rows,expectedCount,englishValue,translatedValue)=>{
 };
 assertCatalog('Co-op expedition browser',coopEarlyRows,COOP_MESSAGE_COUNT,key=>ct('en',key),(lang,key)=>ct(lang,key));
 assertCatalog('Co-op loadout',coopLoadoutEarlyRows,COOP_LOADOUT_MESSAGE_COUNT,key=>clt('en',key),(lang,key)=>clt(lang,key));
-assert.equal(Object.keys(dungeonPreparationEarlyRows).length,36,'All 36 preparation labels must be covered');
+assert.equal(Object.keys(dungeonPreparationEarlyRows).length,46,'All 46 preparation and entry checklist labels must be covered');
+for(const key of ['Combat level','Entry requirements','Required Combat Power','Recommended Combat Power','Review requirements','Refresh requirements','Combat Power is recommended for Solo, not required.','Gain Combat XP to increase your Combat level.','Upgrade your combat gear or choose Solo.','Live also verifies your combat loadout and role.'])assert.ok(Object.hasOwn(dungeonPreparationEarlyRows,key),'Missing dungeon entry checklist key '+key);
 for(const [key,values] of Object.entries(dungeonPreparationEarlyRows)){
  for(const [index,language] of ['ru','tr'].entries()){
   assert.ok(values[index].trim(),language+' empty preparation string: '+key);

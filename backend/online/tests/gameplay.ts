@@ -799,8 +799,10 @@ async function guardCheckpointHttpReview(){
  assert.equal(state.activity?.guardCheckpointReviewV2?.checkpoint,undefined);
  clock=7555;
  const first=await post({type:'claim'},'guard-claim-01');assert.equal(first.status,200,await first.clone().text());
- const cursor=state.activity?.guardCheckpointReviewV2?.checkpoint;
+ const firstPayload=await first.json() as {state:GameState};
+ const cursor=firstPayload.state.activity?.guardCheckpointReviewV2?.checkpoint;
  assert.ok(cursor&&cursor.wallMs===clock);
+ assert.deepEqual(cursor,(state as GameState).activity?.guardCheckpointReviewV2?.checkpoint);
  assert.equal(commits,2);
  const loaded=await handler(new Request(url,{headers}));assert.equal(loaded.status,200);
  assert.deepEqual((await loaded.json()).state.activity.guardCheckpointReviewV2.checkpoint,cursor);

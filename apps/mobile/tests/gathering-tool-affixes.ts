@@ -156,6 +156,10 @@ assert(activeGatheringRuntimeProjection(cappedGathering)?.cycleSeconds===1,'Acti
 const timelineInput={startsAtMs:1000,elapsedSeconds:60,progressFraction:0,cycleSeconds:0,minCycleSeconds:1,candy:{startsAtMs:1000,endsAtMs:61000},candySpeedFactor:1.1};
 assert(combatTimeline({...timelineInput,preparationEncounters:0,preparedCycleSeconds:0}).encounters.length===60,'Candy cannot bypass minimum gathering duration');
 assert(winterHearthGatheringTimeline(timelineInput,[]).encounters.length===60,'Seasonal timeline also retains the gathering floor');
+const seasonalStart=Date.parse('2026-12-12T00:00:00Z'),seasonalSeconds=30*3600;
+const seasonalEnd=seasonalStart+seasonalSeconds*1000;
+const seasonalClaim=winterHearthGatheringTimeline({...timelineInput,startsAtMs:seasonalStart,elapsedSeconds:seasonalSeconds,candy:{startsAtMs:seasonalStart,endsAtMs:seasonalEnd}},[{percent:100,startsAt:new Date(seasonalStart).toISOString(),endsAt:new Date(seasonalEnd).toISOString(),gatheringSpeedBps:1000,skillXpBps:1000,combatXpBps:1000}],{startsAt:new Date(seasonalStart).toISOString(),endsAt:new Date(seasonalStart+72*3600000).toISOString()});
+assert(seasonalClaim.encounters.length===108000&&seasonalClaim.encounters.every(action=>action.cycleSeconds===1),'Full offline claim stays finite under stacked event bonuses without array spread overflow');
 
 let crafted=createCharacter(newGame(0),'IRONWARDEN','Actual Craft');
 crafted={...crafted,character:{...crafted.character!,level:16,gold:100000},skills:crafted.skills.map(sk=>sk.skillId==='woodcutting'?{...sk,level:3,xp:totalXpAtLevel(3)}:sk),

@@ -209,11 +209,16 @@ await db.transaction(async sql=>{
  await sql.query('update public.scouting_assignments_v1 set started_at=$3,ends_at=$4 where account_id=$1 and assignment_id=$2 returning assignment_id',[A,camp.requestId,new Date(r.startedAt).toISOString(),new Date(r.endsAt).toISOString()]);
 });
 assert.equal((await repo.snapshot(A,C)).assignments[0].status,'completed');
+assert.equal((await repo.snapshot(A,C)).assignments[0].companionMasteryXpAwarded,undefined,'unclaimed outcomes remain private');
 const claim={accountId:A,characterId:C,assignmentId:camp.requestId,requestId:'claim_real_001',nowMs:0};
 const paid=await Promise.all([repo.claim(claim),repo.claim(claim)]);
 assert.equal(paid.filter(r=>!r.idempotentReplay).length,1);
 assert.deepEqual(paid[0].reward,paid[1].reward);
 const after=await saved(),reward=paid[0].reward.companionReward;
+const masteryAward=paid[0].reward.companionMasteryXpAwarded;
+assert.ok(masteryAward>0);
+assert.equal(masteryAward,(after.state.account.companionMasteryXp??0)-(debited.state.account.companionMasteryXp??0));
+assert.equal((await repo.snapshot(A,C)).assignments.find(a=>a.assignmentId===camp.requestId).companionMasteryXpAwarded,masteryAward,'persisted report matches actual credited mastery XP');
 assert.equal(after.wallet,700+reward.gold);
 assert.equal(after.state.character.gold,after.wallet);
 assert.equal(after.state.account.companionUnlockProgress?.['COMPANION_MISSIONS:REG_001'],(debited.state.account.companionUnlockProgress?.['COMPANION_MISSIONS:REG_001']??0)+1,'a real camp claim increments regional recruitment progress exactly once');

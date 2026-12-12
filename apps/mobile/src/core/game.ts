@@ -2070,7 +2070,7 @@ export function craftRecipe(state:GameState,recipeId:string,nowMs=Date.now(),seq
   }
   // Each newly crafted tool is a distinct, verifiable one-affix item. The
   // receipt is stable for deterministic offline replay; old tool stacks stay
-  // neutral Uncommon/Q50 without acquiring fabricated rolls.
+  // neutral base/Q50 without acquiring fabricated rolls.
   const receiptKey=`${nowMs}:${boostedState.account.craftedGatheringToolInstances?.length??0}:${r.id}`;
   const craftedTool=tool?mintGatheringTool(tool.id,boostedState.character!.id,receiptKey,nowMs):undefined;
   const output=addBounded(inv,entitlementStorageCapacity(boostedState,'inventory'),[

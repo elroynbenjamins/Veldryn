@@ -8054,7 +8054,8 @@ function completePersistedChoiceSkillsV2(state, ctx) {
 }
 function planChoiceLoadoutMutationV2(state, ctx, request) {
   assertChoiceLoadoutStateV2(state, ctx);
-  if (ctx.busyReason) fail3("busy");
+  const statTreeEdit = request.action === "tree" || request.action === "tree_route";
+  if (ctx.busyReason && !(ctx.busyReason === "combat" && statTreeEdit)) fail3("busy");
   if (request.expectedRevision !== state.builds.revision) fail3("stale_revision");
   if (request.slot !== 0 && request.slot !== 1 || !ctx.allowedSlots.includes(request.slot)) fail3("slot_locked");
   const slot = request.slot, trees = [...state.trees];
@@ -8375,7 +8376,8 @@ function projectChoiceLoadoutsV2(state, ctx) {
       const preset = builds.presets[slot], ids = state.trees[slot], allowed3 = ctx.allowedSlots.includes(slot);
       if (!preset || !ids) return { slot, allowed: allowed3, name: null, skillCount: 0, activationAllowed: false, tree: null, gear: null, skills: null, extras: null, extrasIssue: null };
       const row = { accountId: state.accountId, characterId: builds.characterId, classId, policyVersion, revision: builds.revision, selectedNodeIds: ids };
-      const tree = allowed3 ? { ...policyVersion === CONSTELLATION_POLICY_VERSION_V2 ? projectConstellationViewV2(row, choiceTreeLevelV2(ctx), !!ctx.busyReason) : projectChoiceTreeV2(makeView({ accountId: state.accountId, characterId: builds.characterId, classId, combatLevel: ctx.verified.level, busy: !!ctx.busyReason }, row)), loadoutSlot: slot } : null;
+      const statTreeBusy = ctx.busyReason !== void 0 && ctx.busyReason !== "combat";
+      const tree = allowed3 ? { ...policyVersion === CONSTELLATION_POLICY_VERSION_V2 ? projectConstellationViewV2(row, choiceTreeLevelV2(ctx), statTreeBusy) : projectChoiceTreeV2(makeView({ accountId: state.accountId, characterId: builds.characterId, classId, combatLevel: ctx.verified.level, busy: statTreeBusy }, row)), loadoutSlot: slot } : null;
       const extras = allowed3 ? state.extras?.[slot] ?? null : null;
       const extrasIssue = allowed3 ? extras ? checkLoadoutExtrasV2(extras, ctx.extrasCatalog, true) : ctx.extrasCatalog ? "extras_unresolved" : null : null;
       return { slot, allowed: allowed3, gear: allowed3 ? { ...preset.selected.equipment } : null, skills: allowed3 ? projectLoadoutSkillsV2(preset.selected) : null, extras, extrasIssue, name: preset.name, skillCount: preset.selected.activeSkills.length, activationAllowed: allowed3 && !ctx.busyReason && !extrasIssue && checkLoadoutGearHandsV2(preset.selected.equipment, ctx) && validateBuildV2(ctx.verified, preset.selected, ctx.catalog).valid, tree };

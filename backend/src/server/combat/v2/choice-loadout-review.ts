@@ -92,7 +92,10 @@ export function completePersistedChoiceSkillsV2(state:ChoiceLoadoutStateV2,ctx:C
 }
 export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,request:ChoiceLoadoutMutationV2):ChoiceLoadoutStateV2{
  assertChoiceLoadoutStateV2(state,ctx);
- if(ctx.busyReason)fail('busy');
+ const statTreeEdit=request.action==='tree'||request.action==='tree_route';
+ // Stat allocation may be saved during a solo hunt. The current encounter
+ // keeps its frozen start snapshot; the new build applies to the next one.
+ if(ctx.busyReason&&!(ctx.busyReason==='combat'&&statTreeEdit))fail('busy');
  if(request.expectedRevision!==state.builds.revision)fail('stale_revision');
  if((request.slot!==0&&request.slot!==1)||!ctx.allowedSlots.includes(request.slot))fail('slot_locked');
  const slot=request.slot,trees:[readonly string[]|null,readonly string[]|null]=[...state.trees];

@@ -170,7 +170,7 @@ console.log('PASS: claim popup reward rows');
  const owned={...host,bank:{...host.bank,stacks:[{itemId:first.output.itemId,quantity:1}]}};
  ok(tutorialVisual(owned,stepById('gear_check'))!.rows.every(row=>row.id!=='craft'),'a banked armor piece leads to equip, not another craft');
  const empty={...host,inventory:{...host.inventory,stacks:[]}};
- ok(tutorialVisual(empty,stepById('gear_check'))!.rows.some(row=>row.id==='MOSS_FIBER'&&row.openSkill==='herbalism'),'missing moss has a gathering shortcut');
+ ok(tutorialVisual(empty,stepById('gear_check'))!.rows.some(row=>row.id==='MOSS_FIBER'&&row.openSkill==='combat'),'missing moss opens its live Moss Rat source');
  const emptyRows=tutorialVisual(empty,stepById('gear_check'))!.rows;
  for(const id of ['GREENWOOD_LOG','MOSS_FIBER','EQ2_MOSS_RAT_PELT'])ok(emptyRows.some(row=>row.id===id&&row.have===0),'all missing raw materials shown: '+id);
  const gearQuest=QUESTS.find(q=>q.id==='QST_004')!;

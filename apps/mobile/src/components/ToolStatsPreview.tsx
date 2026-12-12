@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GatheringToolDef} from '../content/gathering-tools';
-import {GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_RARITY_CHANCES,GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,gatheringToolBonusRange,gatheringToolQualityMultiplier} from '../core/gathering-tool-rolls';
+import {GATHERING_TOOL_BASE_RARITY,GATHERING_TOOL_RARITY_CHANCES,gatheringToolCombinedReduction,gatheringToolBonusRange,gatheringToolQualityMultiplier} from '../core/gathering-tool-rolls';
 import {gatheringToolPercent} from '../core/gathering-tool-presentation';
 import {rarityMeta,type ItemRarity} from '../core/item-rarity';
 import {useGameplayText} from '../i18n/gameplay';
@@ -19,7 +19,7 @@ export function ToolStatsPreview({tool}:{tool:GatheringToolDef}){
  const speed=gatheringToolBonusRange(tool.id,'speed')!,rare=gatheringToolBonusRange(tool.id,'rarity')!,xp=gatheringToolBonusRange(tool.id,'xp');
  // Same base contribution and remaining-time speed roll as gatheringToolEffects.
  const base=(1-tool.actionTimeMultiplier)*GATHERING_TOOL_BASE_RARITY[rarity]*gatheringToolQualityMultiplier(quality);
- const effective=(bps:number)=>Math.min(GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,1-Math.max(0,1-base)*(1-bps/10000));
+ const effective=(bps:number)=>gatheringToolCombinedReduction(base,1-bps/10000);
  const position=(quality+'%') as `${number}%`;
  const changeQuality=(x:number)=>{
   const width=trackWidth-2*INSET;
@@ -57,9 +57,9 @@ export function ToolStatsPreview({tool}:{tool:GatheringToolDef}){
   <View style={s.row}>{[0,50,100].map(value=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:quality===value}} accessibilityLabel={'Q'+value} onPress={()=>setQuality(value)} style={[s.anchor,{borderColor:quality===value?C.selectionLine:C.line,backgroundColor:quality===value?C.selection:C.panel}]}><Text style={[s.note,{color:C.text}]}>Q{value}</Text></Pressable>)}</View>
   <View style={[s.result,{borderColor:C.line,backgroundColor:C.panel}]}>
    <Text style={[s.note,{color:C.muted}]}>{gt('Tier contribution')}</Text>
-   <Text accessibilityLiveRegion="polite" style={[s.value,{color:C.good}]}>{gt('{percent}% shorter action time',{percent:gatheringToolPercent(base*100)})}</Text>
+   <Text accessibilityLiveRegion="polite" style={[s.value,{color:C.good}]}>{gt('{percent}% shorter action time',{percent:gatheringToolPercent(gatheringToolCombinedReduction(base)*100)})}</Text>
    <Text style={[s.note,{color:C.muted}]}>{gt('With a speed roll')}: {pct(effective(speed[0]))}–{pct(effective(speed[1]))}</Text>
-   <Text style={[s.note,{color:C.muted}]}>{gt('Preview only · this tool, before other equipped tiers or buffs.')}</Text>
+   <Text style={[s.note,{color:C.muted}]}>{gt('Preview only · this tool, before other equipped tiers or buffs.')} {gt('Diminishing returns begin above 30% combined tool reduction.')}</Text>
   </View>
   <Text style={[s.heading,{color:C.text}]}>{gt('Bonus rolls')}</Text>
   <Text style={[s.note,{color:C.muted}]}>{gt('One random bonus per crafted tool.')}</Text>

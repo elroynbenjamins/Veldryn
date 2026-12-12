@@ -448,6 +448,26 @@ function verifiedGameplaySkillSelection(){
   assert.equal(profile.direct.find(a=>a.selfHealCoeff)?.selfHealCoeff,.28);
   assertCompactRuntimeSupportV2(profile,'hunt');assertCompactRuntimeSupportV2(profile,'story');
  }
+ // Full active catalogue: all eighteen variants under both specializations.
+ const knifeVariants=[
+  ['scarlet_loop','flurry','red_edge','shadow_arc'],
+  ['feintstep','ghoststep','lunge','counterstep'],
+  ['blade_flurry','rapid','precise','shadow'],
+  ['twin_fang','venom','finisher','safe_cut'],
+  ['shadow_veil','untouchable','assassin','smoke_screen'],
+  ['final_dance','blood_waltz','perfect_finale','flow_state']
+ ];
+ let knifeCoverage=0;
+ for(const spec of ['bladedancer','shadowblade'])for(const [skill,...variants] of knifeVariants)for(const variant of variants){
+  const prefix='v2:skill:knife_dancer:'+skill;
+  const profile=compileGameplayCompactSkillsV2('KNIFE_DANCER',40,{...early,specializationId:'v2:spec:knife_dancer:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.deepEqual(profile.unresolved,[],spec+'/'+skill+'/'+variant);
+  assertCompactRuntimeSupportV2(profile,'hunt');assertCompactRuntimeSupportV2(profile,'story');
+  if(variant==='flow_state')assert.ok(profile.direct.some(a=>a.modifiers?.some(m=>m.tag==='haste'&&m.value===.04&&m.durationMs===5000)));
+  knifeCoverage++;
+ }
+ assert.equal(knifeCoverage,36);
+ console.log('PASS Knife Dancer 18 active variants x 2 specializations in both compact lanes; talents and capstones remain gated');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

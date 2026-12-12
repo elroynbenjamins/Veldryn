@@ -130,7 +130,14 @@ if(compactSkillCompiler&&!failed){
    assert.deepEqual(profile.unresolved,[]);
    assert.ok(profile.direct.some(a=>a.modifiers?.some(e=>e.tag==='evasion')));
   }
-  report.compactCompilerSmoke={passed:true,selectedIds:three.selectedIds,unresolved:three.unresolved,coverage,incidentFixturePassed:true,releaseApproved:false};
+  let knifeVariantCoverage=0;
+  for(const spec of ['bladedancer','shadowblade'])for(const [skill,...variants] of [['scarlet_loop','flurry','red_edge','shadow_arc'],['feintstep','ghoststep','lunge','counterstep'],['blade_flurry','rapid','precise','shadow'],['twin_fang','venom','finisher','safe_cut'],['shadow_veil','untouchable','assassin','smoke_screen'],['final_dance','blood_waltz','perfect_finale','flow_state']])for(const variant of variants){
+   const prefix='v2:skill:knife_dancer:'+skill;
+   const profile=m.compileGameplayCompactSkillsV2(classId,40,{...early,specializationId:'v2:spec:knife_dancer:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+   assert.deepEqual(profile.unresolved,[],spec+'/'+skill+'/'+variant);knifeVariantCoverage++;
+  }
+  assert.equal(knifeVariantCoverage,36);
+  report.compactCompilerSmoke={knifeVariantCoverage,passed:true,selectedIds:three.selectedIds,unresolved:three.unresolved,coverage,incidentFixturePassed:true,releaseApproved:false};
   console.log('PASS real bundled compiler; full runtime parity is NOT established',JSON.stringify(report.compactCompilerSmoke));
  }catch(error){report.compactCompilerSmoke={passed:false,error:String(error),releaseApproved:false};console.error(error);failed=true;}
 }

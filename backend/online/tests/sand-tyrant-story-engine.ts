@@ -268,6 +268,14 @@ async function main(){
  const knifeBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,knifeSnapshot,'compact-knife-heal');
  assert.ok(knifeBattle.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId===knifeHeal.direct.find(a=>a.selfHealCoeff)!.id&&(e.amount??0)>0),'mixed direct cast restores actual story boss HP');
  assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...knifeSnapshot,compactSkills:JSON.parse(JSON.stringify(knifeHeal))},'compact-knife-heal'),knifeBattle);
+ const flowState=compileGameplayCompactSkillsV2('KNIFE_DANCER',40,{specializationId:'v2:spec:knife_dancer:bladedancer',capstoneId:null,activeSkills:[{skillId:'v2:skill:knife_dancer:final_dance',variantId:'v2:skill:knife_dancer:final_dance:flow_state'}],talentRanks:{},signaturePassiveIds:[]});
+ const flowFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...knifeSnapshot,compactSkills:flowState},'compact-flow');
+ const noFlow={...flowState,direct:flowState.direct.map(a=>({...a,modifiers:a.modifiers?.filter(m=>m.tag!=='haste')}))};
+ const baseFlowFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...knifeSnapshot,compactSkills:noFlow},'compact-flow');
+ const strikes=(battle:typeof flowFight)=>battle.events.filter(e=>e.type==='player_hit'||e.type==='player_miss');
+ assert.ok(strikes(flowFight).length>=2&&strikes(baseFlowFight).length>=2);
+ assert.equal(strikes(flowFight)[0].atMs,strikes(baseFlowFight)[0].atMs);
+ assert.ok(strikes(flowFight)[1].atMs<strikes(baseFlowFight)[1].atMs,'Flow State changes actual story attack cadence');
  const healBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer');
  const firstBossHit=healBattle.events.find(e=>e.type==='boss_hit')!;
  const firstHeal=healBattle.events.find(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HEAL'))!;

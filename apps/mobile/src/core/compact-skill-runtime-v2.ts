@@ -11,7 +11,7 @@ export type CompactDamageV2={coeff:number;channel:TreeDamageChannelV2;executeBel
 export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
 export type CompactSpendV2={spend:'all'|number;bonusPerStack:number};
 export type CompactStatBonusV2={hp:number;attack:number;defense:number;healing:number;accuracy:number;speed:number;critChance:number;critMultiplier:number};
-export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken'|'crit'|'crit_taken'|'evasion';value:number;durationMs:number};
+export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken'|'crit'|'crit_taken'|'evasion'|'haste';value:number;durationMs:number};
 export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
@@ -32,7 +32,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
   if(s.selfHealCoeff!==undefined&&(!profile.rhythmEvadeTimeline||!s.damage.length||!Number.isFinite(s.selfHealCoeff)||s.selfHealCoeff<=0||s.selfHealCoeff>2))throw Error('invalid_compact_direct_self_heal');
   if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource||s.taunt!==undefined&&s.taunt!==true)throw Error('invalid_compact_resource_spend');
   if(s.interrupt!==undefined&&s.interrupt!==true||s.interruptOnly!==undefined&&(s.interruptOnly!==true||s.interrupt!==true))throw Error('invalid_compact_interrupt');
-  if(s.modifiers!==undefined&&(!Array.isArray(s.modifiers)||s.modifiers.length>8||s.modifiers.some((e:CompactModifierV2)=>!['self','enemy'].includes(e.subject)||!['damage_done','damage_taken','crit','crit_taken','evasion'].includes(e.tag)||e.tag==='evasion'&&(!profile.rhythmEvadeTimeline||e.subject!=='self'||e.value<0||e.value>.15)||!Number.isFinite(e.value)||Math.abs(e.value)>.5||!Number.isSafeInteger(e.durationMs)||e.durationMs<500||e.durationMs>60000)))throw Error('invalid_compact_modifier');
+  if(s.modifiers!==undefined&&(!Array.isArray(s.modifiers)||s.modifiers.length>8||s.modifiers.some((e:CompactModifierV2)=>!['self','enemy'].includes(e.subject)||!['damage_done','damage_taken','crit','crit_taken','evasion','haste'].includes(e.tag)||e.tag==='evasion'&&(!profile.rhythmEvadeTimeline||e.subject!=='self'||e.value<0||e.value>.15)||e.tag==='haste'&&(!profile.rhythmEvadeTimeline||e.subject!=='self'||e.value<0||e.value>.2)||!Number.isFinite(e.value)||Math.abs(e.value)>.5||!Number.isSafeInteger(e.durationMs)||e.durationMs<500||e.durationMs>60000)))throw Error('invalid_compact_modifier');
   if(s.dots!==undefined&&(!Array.isArray(s.dots)||s.dots.length>8||s.dots.some((e:CompactDotV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||!validTiming(e.durationMs,e.tickMs))))throw Error('invalid_compact_dot');
  }
  if(profile.rhythmEvadeTimeline!==undefined&&(profile.rhythmEvadeTimeline!==true||profile.classId!=='KNIFE_DANCER'||profile.resource!=='rhythm'))throw Error('invalid_compact_rhythm_timeline');
@@ -285,6 +285,12 @@ export function compactCriticalBonusV2(active:readonly CompactActiveModifierV2[]
  * affects the next incoming hit roll. No permanent speed bonus is added. */
 export function compactEvasionBonusV2(active:readonly CompactActiveModifierV2[],atMs:number){
  return Math.max(0,Math.min(.5,active.filter(e=>e.subject==='self'&&e.tag==='evasion'&&e.startsAtMs<=atMs&&atMs<e.endsAtMs).reduce((sum,e)=>sum+e.value,0)));
+}
+/** Mirror the canonical per-action temporary Haste multiplier. The buff is
+ * sampled when the action/cooldown is scheduled, never applied retroactively. */
+export function compactHasteScaleV2(active:readonly CompactActiveModifierV2[],atMs:number){
+ const bonus=active.filter(e=>e.subject==='self'&&e.tag==='haste'&&e.startsAtMs<=atMs&&atMs<e.endsAtMs).reduce((sum,e)=>sum+e.value,0);
+ return 1+Math.max(-.2,Math.min(.2,bonus));
 }
 /** Require a real authored casting window. Basic swings, phase transitions
  * and enrage cannot be interrupted. */

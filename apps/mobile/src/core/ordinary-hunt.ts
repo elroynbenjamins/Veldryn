@@ -1,6 +1,6 @@
 import {random01} from './rng';
 import {balanceZone} from './balance-zone';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
 import type {HuntActiveAbility} from './hunt-active-abilities';
 
@@ -76,7 +76,8 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   const enemyHitChance=rhythm?options.enemyHitChance!:1;
   const dots:CompactPeriodicV2[]=[];
   const modifiers:CompactActiveModifierV2[]=[];
-  let enemySwing=1,elapsedCastMs=0;
+  let enemySwing=1,elapsedCastMs=0,nextPlayerSeconds=round(searchSeconds+interval);
+  const timedHaste=options.compactSkills?.direct.some(skill=>skill.modifiers?.some(m=>m.tag==='haste'))===true;
   // One chronological planner for enemy swings, periodic damage and cast
   // boundaries. The actual incoming HP damage is still settled by game.ts
   // from the existing normalized pressure budget; never fabricate a hit or
@@ -112,7 +113,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   // The bound comfortably exceeds the maximum authored early-region HP even
   // with the minimum hit chance; there is never a fabricated killing strike.
   for(let i=0;i<10000;i++){
-    const castStartSeconds=round(searchSeconds+(i+1)*interval+elapsedCastMs/1000);
+    const castStartSeconds=timedHaste?nextPlayerSeconds:round(searchSeconds+(i+1)*interval+elapsedCastMs/1000);
     settleThrough(castStartSeconds*1000);
     if(enemyHp<=0)break;
     const skill=options.compactSkills?compactReadySkillV2(options.compactSkills,skillReadyAt,castStartSeconds*1000):undefined;
@@ -127,7 +128,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const critical=landed&&random01(seed+':critical',i)<clamp(options.critChance+compactCriticalBonusV2(modifiers,atSeconds*1000,'outgoing'),0,.65);
     const spread=.9+random01(seed+':variance',i)*.2;
     // The full engine starts the authored cooldown at cast initiation.
-    if(skill)skillReadyAt.set(skill.id,castStartSeconds*1000+skill.cooldownMs);
+    if(skill)skillReadyAt.set(skill.id,castStartSeconds*1000+Math.round(skill.cooldownMs/compactHasteScaleV2(modifiers,castStartSeconds*1000)));
     const beforeResource=resource?.stacks;
     const spent=compactSpendResourceV2(resource,skill?.resourceSpend);
     if(spent.spent)compactTriggerSkillProcV2(resource,'spend',atSeconds*1000);
@@ -143,6 +144,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     strikes.push({actor:'player',atSeconds,damage,critical,...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill?.selfHealCoeff?{selfHeal:{id:skill.id,name:skill.name,coeff:skill.selfHealCoeff*spent.scale}}:{}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
     if(damage>0)enemyHp-=damage;
     finishSeconds=atSeconds;
+    if(timedHaste)nextPlayerSeconds=round(atSeconds+Math.max(1,interval/compactHasteScaleV2(modifiers,atSeconds*1000)));
     if(enemyHp<=0)break;
   }
   if(enemyHp>0)throw new Error('Ordinary hunt exceeded the safe attack count');

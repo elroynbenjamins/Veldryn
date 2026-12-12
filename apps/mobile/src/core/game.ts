@@ -859,6 +859,22 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
  const killCycleSeconds=seconds/count;
  return {killCycleSeconds,damage:damage/count,healing:healing/count,onKillHealing:onKillHealing/count,net:(damage-healing)/count};
 }
+/** A bounded read-only sample of the actual unified engine. Report active
+ * throughput and effective HP loss, rather than asking the legacy planner
+ * to compile a mixed-resource build. Never apply loot or XP in a forecast.
+ * The sample includes a partial encounter and may stop early on low HP. */
+function averagedGuardHuntReviewV2(state:GameState,runtime:ReturnType<typeof combatRuntimeDetails>){
+ const a=state.activity!,checkpoint=a.guardCheckpointReviewV2?.checkpoint;
+ const prior=restoreGuardHuntCheckpointReviewV2(state,checkpoint);
+ const {receipt,events}=simulateGuardHuntSessionReviewV2(state,a.lastClaimAtMs+Math.min(300,offlineCapSeconds(state))*1000,prior);
+ const count=receipt.completed.length,seconds=Math.max(.1,(receipt.wallMs-a.lastClaimAtMs)/1000);
+ const damage=events.filter(e=>e.kind==='incoming'||e.kind==='fatigue').reduce((n,e)=>n+(e.amount??0),0);
+ const healing=events.filter(e=>e.kind==='heal').reduce((n,e)=>n+(e.amount??0),0);
+ const onKillHealing=events.filter(e=>e.kind==='heal'&&e.id==='BASE_RECOVERY').reduce((n,e)=>n+(e.amount??0),0);
+ const divisor=Math.max(1,count),killCycleSeconds=count?seconds/count:Math.max(300,runtime.killCycleSeconds);
+ return {killCycleSeconds,damage:damage/divisor,healing:healing/divisor,onKillHealing:onKillHealing/divisor,net:(damage-healing)/divisor};
+}
+
 export function combatSustainProjection(state:GameState,monsterId:string,hours=1,options?:{tacticId?:CombatTacticId;nowMs?:number}){
  const nowMs=options?.nowMs??Date.now();
  // Keep the actual hunt snapshot when active; otherwise forecast a new hunt
@@ -867,8 +883,9 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
    state={...state,activity:{kind:'combat',targetId:monsterId,combatTacticId:normalizeCombatTactic(options.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs)}};
  }
  if(!state.character)return undefined;
- const runtime=combatRuntimeDetails(state,monsterId,nowMs),foodId=autoEatFoodOrder(state.character).find(id=>stackQty(state.inventory.stacks,id)>0)??state.character.equippedFoodId,food=foodId?itemDef(foodId):undefined;
- const average=averagedRegionalHunt(state,monsterId,runtime),exchange=average??combatEncounterDamage(runtime),damagePerKill=exchange.damage;
+ const guard=state.activity?.targetId===monsterId&&!!state.activity.guardCheckpointReviewV2;
+ const runtime=combatRuntimeDetails(state,monsterId,nowMs,0,guard),foodId=autoEatFoodOrder(state.character).find(id=>stackQty(state.inventory.stacks,id)>0)??state.character.equippedFoodId,food=foodId?itemDef(foodId):undefined;
+ const average=guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,monsterId,runtime),exchange=average??combatEncounterDamage(runtime),damagePerKill=exchange.damage;
  const killCycleSeconds=average?.killCycleSeconds??runtime.killCycleSeconds;
  const killsPerHour=3600/Math.max(.1,killCycleSeconds),companionHealingPerHour=runtime.stats.hp*runtime.companion.directHealingPctPerHour*(1+runtime.stats.healingPower);
  const recoveryPerKill=exchange.onKillHealing,netDamagePerKill=exchange.net;
@@ -883,13 +900,13 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
 }
 
 export function activeCombatRuntimeProjection(state:GameState){
-  // The internal transaction candidate has no released foreground renderer.
-  if(!state.character||state.activity?.kind!=='combat'||state.activity.guardCheckpointReviewV2)return undefined;
-  const runtime=combatRuntimeDetails(state,state.activity.targetId);
+  if(!state.character||state.activity?.kind!=='combat')return undefined;
+  const guard=!!state.activity.guardCheckpointReviewV2;
+  const runtime=combatRuntimeDetails(state,state.activity.targetId,Date.now(),0,guard);
   const effect=runtime.environment;
   // A first-encounter crit/miss is not a representative hourly hunt rate.
   // Share the same deterministic sample as food forecasting and the HUD.
-  const meanCycleSeconds=averagedRegionalHunt(state,state.activity.targetId,runtime)?.killCycleSeconds??runtime.killCycleSeconds;
+  const meanCycleSeconds=(guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,state.activity.targetId,runtime))?.killCycleSeconds??runtime.killCycleSeconds;
   const killsPerHour=3600/Math.max(.1,meanCycleSeconds);
   const xpPerKill=runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(effect?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier;
   const goldPerKill=runtime.m.gold*(effect?.goldMultiplier??1)*runtime.modifiers.goldMultiplier;
@@ -1192,7 +1209,13 @@ function activeGuardHuntHitProjectionV2(state:GameState,nowMs:number,previous?:A
  const atMs=Math.min(a.lastClaimAtMs+offlineCapSeconds(state)*1000,Math.max(a.lastClaimAtMs,Math.floor(nowMs)));
  const usable=previous?.source===state&&!!previous.guardReviewReceipt&&atMs>=previous.atMs;
  const prior=usable?previous.guardReviewReceipt:restoreGuardHuntCheckpointReviewV2(state,marker.checkpoint);
- const {receipt,events}=simulateGuardHuntSessionReviewV2(state,atMs,prior);
+ const configured=!!(a.huntGoal||a.queueGoal||a.queueManaged||c.activeIdleRuleIdV40||c.activityQueue?.length);
+ const base=()=>restoreGuardHuntCheckpointReviewV2(state,marker.checkpoint);
+ const priorAt=(time:number)=>prior&&time>=prior.wallMs?prior:base();
+ const window=configured&&!prior?.stoppedReason?idleRuleSettlementWindow(state,atMs,undefined,time=>previewGuardHuntSessionReviewV2(state,time,priorAt(time)).supply):undefined;
+ const through=prior?.stoppedReason?prior.wallMs:window?.settleAtMs??atMs;
+ const {receipt,events}=simulateGuardHuntSessionReviewV2(state,through,priorAt(through));
+ if(window?.shouldStop&&!receipt.stoppedReason)receipt.stoppedReason=window.reason??'Configured stop target reached.';
  const current=receipt.encounterState,input=receipt.encounterInput;
  const profile=a.soloHuntTreeV2!.compactSkills!;
  const names=new Map([...profile.direct,...(profile.support??[])].map(skill=>[skill.id,skill.name]));
@@ -1205,8 +1228,8 @@ function activeGuardHuntHitProjectionV2(state:GameState,nowMs:number,previous?:A
   hits.push({atMs:event.atMs,actor:event.kind==='incoming'?'enemy':'player',damage:event.amount??0,critical:!!event.critical,...(event.kind==='miss'?{missed:true}:{})});
  }
  const lastHit=hits[hits.length-1]??(usable?previous.lastHit:undefined);
- const visibleHit=!searching&&lastHit&&lastHit.atMs>latestBoundary?lastHit:undefined;
- const effects:ActiveHuntSkillEffect[]=[...(usable?previous.lastSkillEffects??[]:[])];
+ const visibleHit=!receipt.stoppedReason&&!searching&&lastHit&&lastHit.atMs>latestBoundary&&lastHit.atMs<=receipt.wallMs?lastHit:undefined;
+ const effects:ActiveHuntSkillEffect[]=[...(usable?previous.lastSkillEffects??[]:[])].filter(effect=>effect.atMs<=receipt.wallMs);
  for(const event of events){
   const name=names.get(event.id);
   if(event.amount===undefined||event.amount<=0)continue;

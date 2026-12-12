@@ -18,7 +18,7 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,claimActivity,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,combatSustainProjection,claimActivity,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../../../apps/mobile/src/core/regional-combat-fixtures';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
@@ -821,6 +821,20 @@ function verifiedGameplaySkillSelection(){
  assert.equal(endedQueue.reward.kills,3);
  assert.equal(endedQueue.state.activity,null,'no stale guard checkpoint survives an empty queue goal');
  console.log('PASS Ironwarden custom idle-rule and safety boundaries, queued gathering handoff and empty-queue termination');
+ const guardedRate=activeCombatRuntimeProjection(foregroundState)!;
+ const guardedSustain=combatSustainProjection(foregroundState,'MOSS_RAT',1,{nowMs:1000})!;
+ assert.ok(Number.isFinite(guardedRate.killsPerHour)&&guardedRate.killsPerHour>0);
+ assert.equal(guardedRate.killCycleSeconds,guardedSustain.killCycleSeconds);
+ const idleView=activeCombatHitProjection(idleSource,121000)!;
+ assert.match(idleView.stoppedReason??'',/Configured stop target/);
+ assert.equal(idleView.cursor.guardReviewReceipt!.completed.length,3);
+ const idleViewLater=activeCombatHitProjection(idleSource,241000,idleView.cursor)!;
+ assert.deepEqual(idleViewLater.cursor.guardReviewReceipt,idleView.cursor.guardReviewReceipt);
+ assert.equal(idleViewLater.lastHit,undefined);
+ assert.equal(idleViewLater.playerHp,idleView.playerHp);
+ assert.equal(activeCombatHitProjection(noFood,121000)!.cursor.guardReviewReceipt!.completed.length,0);
+ assert.equal(JSON.stringify(foregroundState),foregroundOriginal);
+ console.log('PASS Ironwarden foreground goal freeze and unified bounded rate/sustain projection');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 /** Exercise the real authenticated command handler and its existing

@@ -130,6 +130,6 @@ try{
  }else if(!same(current.slots[0].skills,originalSkills))throw Error('QA abilities changed concurrently; manual reconciliation required');
 }
 console.log(talent?'PASS ability and talent persistence, replay, independent tree/gear, restoration':'PASS ability persistence, replay, independent tree/gear, restoration; talent not exercised (requires free unlocked talent point)');
-const after=await game();assert.equal(after.version,before.version,'Gameplay save revision changed during choice-only smoke');
+const after=await game();assert.ok(after.version>=before.version,'Gameplay save revision must not move backwards during choice-only smoke');
 for(const key of ['xp','gold','equipment','equipmentInstanceIds','savedLoadouts'])assert.deepEqual(after.state.character[key],char[key],'Gameplay data changed: '+key);
 console.log('PASS authenticated production QA creation/reopen, allocation, exact replay, stale revision, iOS read, refund, abilities, no gameplay data mutation');

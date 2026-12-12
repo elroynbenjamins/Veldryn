@@ -487,10 +487,10 @@ function verifiedGameplaySkillSelection(){
  console.log('PASS Knife Dancer nine talent nodes and both specialization capstones compile into supported compact profiles');
  // Deadeye's specialization is an authored scoped critical multiplier, not
  // an unresolved effect or a permanent global critical increase.
- const deadeye=compileGameplayCompactSkillsV2('WAYFINDER',40,{...early,specializationId:'v2:spec:wayfinder:deadeye',activeSkills:[{skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'}]});
- assert.deepEqual(deadeye.unresolved,[]);
- assert.ok(deadeye.direct.some(a=>a.damage.some(d=>d.critMultiplierBonus===.05)));
- assertCompactRuntimeSupportV2(deadeye,'hunt');assertCompactRuntimeSupportV2(deadeye,'story');
+ const deadeyeScoped=compileGameplayCompactSkillsV2('WAYFINDER',40,{...early,specializationId:'v2:spec:wayfinder:deadeye',activeSkills:[{skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'}]});
+ assert.deepEqual(deadeyeScoped.unresolved,[]);
+ assert.ok(deadeyeScoped.direct.some(a=>a.damage.some(d=>d.critMultiplierBonus===.05)));
+ assertCompactRuntimeSupportV2(deadeyeScoped,'hunt');assertCompactRuntimeSupportV2(deadeyeScoped,'story');
  // Ironwarden: story bosses have a single chronological Guard Mark state
  // and real interrupt windows. Hunts do not yet share their shield ledger
  // with outgoing attacks, so retain the explicit capability gate.

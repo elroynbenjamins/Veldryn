@@ -85,7 +85,7 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
  // Explicitly record the remaining split-lane hunt limitation rather than
  // pretending mixed incoming/outgoing class resources already have parity.
  const resource=actor.combatV2!.resource;
- return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,passiveRanks:Object.fromEntries(Object.entries(actor.combatV2!.passiveRanks??{}).filter(([id])=>!compactStaticTalentV2(classId,id))),...(actor.combatV2!.capstoneId?{capstoneId:actor.combatV2!.capstoneId}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
+ return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,...(classId==='KNIFE_DANCER'?{rhythmEvadeTimeline:true as const}:{}),passiveRanks:Object.fromEntries(Object.entries(actor.combatV2!.passiveRanks??{}).filter(([id])=>!compactStaticTalentV2(classId,id))),...(actor.combatV2!.capstoneId?{capstoneId:actor.combatV2!.capstoneId}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
 }
 /** The legacy Edge isolation plugin intentionally exports an empty class
  * catalogue. Never call a throwing compiler shim merely because an old

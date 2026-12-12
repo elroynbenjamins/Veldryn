@@ -23,7 +23,7 @@ const selections={
  WAYFINDER:{spec:'deadeye',choices:[['windshot','gale'],['perfect_quarry','sniper'],['hunter_mark','weak_point']],talentRanks:{}},
 };
 async function runCase(classId,requested,expected){
- let state=createCharacter(newGame(0),classId,'Synthetic Edge Fixture');
+ let state=createCharacter(newGame(0),classId,'Edge Fixture');
  const fixture=selections[classId],key=classId.toLowerCase();
  state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:{...awardClassSkillXp(state.character,5913540).character,id:characterId,level:36,xp:characterTotalXpAtLevel(36),activityQueue:[]},activity:null};
  if(classId==='KNIFE_DANCER'){
@@ -110,7 +110,7 @@ try{
  if(mode==='legacy')await runCase('KNIFE_DANCER',true,'legacy');
  else{
   await runCase('KNIFE_DANCER',false,'legacy');
-  await runCase('KNIFE_DANCER',true,'unsupported');
+  await runCase('KNIFE_DANCER',true,'compiled');
   await runCase('WAYFINDER',true,'compiled');
  }
 }finally{globalThis.fetch=origFetch;globalThis.Deno=origDeno;console.warn=origWarn;rmSync(dir,{recursive:true,force:true});}

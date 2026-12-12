@@ -34,6 +34,8 @@ export interface RegionalHuntOptions {
   zone:string; monsterHp:number; playerHit:number; hitChance:number;
   critChance:number; critMultiplier:number; haste:number; tempo:number;
   enemyHaste:number; environmentTimeMultiplier:number; seed:string;
+  /** Required for newly compiled Rhythm encounters; legacy pressure stays averaged. */
+  enemyHitChance?:number;
   /** New characters find the first enemy of a hunt quickly. Applies only to the
    * first encounter after starting (seed index 0), so it never raises long-run kill rates. */
   quickFirstSearch?:boolean;
@@ -69,6 +71,9 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   let enemyHp=monsterHp,finishSeconds=searchSeconds+interval;
   const skillReadyAt=new Map<string,number>();
   const resource=compactHuntResourceV2(options.compactSkills,'offense');
+  const rhythm=options.compactSkills?.rhythmEvadeTimeline===true;
+  if(rhythm&&(!Number.isFinite(options.enemyHitChance)||options.enemyHitChance!<.55||options.enemyHitChance!>.99))throw Error('invalid_compact_rhythm_enemy_accuracy');
+  const enemyHitChance=rhythm?options.enemyHitChance!:1;
   const dots:CompactPeriodicV2[]=[];
   const modifiers:CompactActiveModifierV2[]=[];
   let enemySwing=1,elapsedCastMs=0;
@@ -76,6 +81,8 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   // boundaries. The actual incoming HP damage is still settled by game.ts
   // from the existing normalized pressure budget; never fabricate a hit or
   // grant an incoming-damage resource merely because a swing is scheduled.
+  // Rhythm is different: its evade trigger is resolved here, and a missed
+  // swing is a zero-damage settlement event.
   const settleThrough=(throughMs:number)=>{
     while(enemyHp>0){
       const enemyAt=round(searchSeconds+enemySwing*enemyInterval)*1000;
@@ -83,8 +90,13 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
       const next=Math.min(enemyAt,tickAt);
       if(next>throughMs+1e-6)break;
       if(enemyAt<=tickAt){
-        const incomingScale=compactDamageModifierV2(modifiers,enemyAt,'incoming');
-        strikes.push({actor:'enemy',atSeconds:enemyAt/1000,damage:0,critical:false,...(incomingScale!==1?{incomingScale}:{})});
+        // Resolve actual evades before the next player cast, using a distinct
+        // deterministic roll. Compensate landed pressure for the existing
+        // expected-value hit chance, rather than reducing mitigation twice.
+        const missed=rhythm&&random01(seed+':enemy-accuracy',enemySwing-1)>=enemyHitChance;
+        const incomingScale=missed?0:compactDamageModifierV2(modifiers,enemyAt,'incoming')/enemyHitChance;
+        const gained=missed?compactGainResourceV2(resource,'evade',enemyAt,'ENEMY_SWING'):undefined;
+        strikes.push({actor:'enemy',atSeconds:enemyAt/1000,damage:0,critical:false,...(missed?{missed:true}:{}),...(incomingScale!==1?{incomingScale}:{}),...(gained?{resourceBefore:gained.before,resourceAfter:gained.after}:{})});
         enemySwing++;
       }else{
         const tick=compactPopTickV2(dots,tickAt)!;

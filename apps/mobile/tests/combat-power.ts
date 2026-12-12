@@ -197,6 +197,20 @@ rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],taunt:true}
 rejectsCompact({...directProfile,classId:'RAVAGER',resource:'fury',direct:[{...directProfile.direct[0],resourceSpend:{spend:1,bonusPerStack:.055}}]},'hunt','resource_timeline');
 equal(assertCompactRuntimeSupportV2(JSON.parse(JSON.stringify(directProfile)),'hunt'),directProfile,'supported saved skill survives reload');
 const huntOptions={zone:'Greenfields',monsterHp:1000,playerHit:30,hitChance:.99,critChance:0,critMultiplier:1.5,haste:0,tempo:1,enemyHaste:0,environmentTimeMultiplier:1,seed:'compact-skill-test',compactSkills:directProfile};
+// Knife Dancer pass 1: the saved opt-in marker preserves the old receipt
+// boundary and grants Rhythm only from a real landed direct hit or enemy miss.
+const rhythmProfile:CompactSkillProfileV2={...directProfile,classId:'KNIFE_DANCER',resource:'rhythm',rhythmEvadeTimeline:true,direct:[{...directProfile.direct[0],resourceSpend:{spend:1,bonusPerStack:.055}}]};
+rejectsCompact({...rhythmProfile,rhythmEvadeTimeline:undefined},'hunt','resource_timeline');
+const rhythmOptions={...huntOptions,monsterHp:10000,playerHit:30,enemyHitChance:.55,compactSkills:rhythmProfile};
+const rhythmPlan=regionalHuntPlan(rhythmOptions);
+const dodges=rhythmPlan.strikes.filter(x=>x.actor==='enemy'&&x.missed);
+ok(dodges.length>0,'Rhythm planner resolves actual enemy evades');
+ok(dodges.every(x=>x.incomingScale===0),'enemy misses carry no incoming damage');
+ok(dodges.some(x=>x.resourceAfter!==undefined&&x.resourceAfter>x.resourceBefore!),'real evades generate Rhythm');
+ok(rhythmPlan.strikes.some(x=>x.actor==='player'&&(x.resourceSpent??0)>0),'Scarlet Loop spends earned Rhythm');
+ok(rhythmPlan.strikes.filter(x=>x.actor==='enemy'&&!x.missed).every(x=>Math.abs((x.incomingScale??1)-1/.55)<1e-8),'landed pressure compensates the preexisting expected hit chance exactly once');
+equal(regionalHuntPlan({...rhythmOptions,compactSkills:JSON.parse(JSON.stringify(rhythmProfile))}),rhythmPlan,'Rhythm receipt replay is deterministic');
+equal(rhythmPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),10000,'Rhythm combat preserves exact enemy HP settlement');
 const directPlan=regionalHuntPlan(huntOptions);
 const directCasts=directPlan.strikes.filter(x=>x.activeAbility);
 ok(directCasts.length>1,'selected active skill produces landed damage');

@@ -10,6 +10,11 @@ on:
       - 'tools/verify-gameplay-edge.mjs'
       - 'tools/audit-v2-edge-candidate.mjs'
       - 'tools/tests/compact-skill-edge-http.test.mjs'
+      - 'apps/mobile/src/core/compact-skill-runtime-v2.ts'
+      - 'apps/mobile/src/core/ordinary-hunt.ts'
+      - 'apps/mobile/src/core/combat-hit-timeline.ts'
+      - 'apps/mobile/src/core/game.ts'
+      - 'apps/mobile/tests/combat-power.ts'
       - 'tools/online-staging-smoke.mjs'
       - '.github/workflows/staging-gameplay-smoke.yml'
   workflow_dispatch:
@@ -59,6 +64,7 @@ jobs:
           node tools/tests/compact-skill-edge-http.test.mjs compact
           node backend/dist/online/backend/online/tests/gameplay.js
           node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
+          node tools/run-mobile-tests.mjs combat-power
       - uses: actions/upload-artifact@v4
         if: always()
         with:

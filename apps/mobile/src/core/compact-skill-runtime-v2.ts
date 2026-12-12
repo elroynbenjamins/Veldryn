@@ -12,8 +12,8 @@ export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
 export type CompactSpendV2={spend:'all'|number;bonusPerStack:number};
 export type CompactStatBonusV2={hp:number;attack:number;defense:number;healing:number;accuracy:number;speed:number;critChance:number;critMultiplier:number};
 export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken'|'crit'|'crit_taken'|'evasion'|'haste';value:number;durationMs:number};
-export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
-export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
+export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
+export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;reflectPct?:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
 export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
 export const COMPACT_SKILL_VERSION_V2=VERSION;
@@ -30,6 +30,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  for(const s of profile.direct){
   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length&&!s.modifiers?.length&&!s.interrupt)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||e.executeBelowHpPct!==undefined&&(!Number.isFinite(e.executeBelowHpPct)||e.executeBelowHpPct<=0||e.executeBelowHpPct>.75)||e.executeBonus!==undefined&&(!Number.isFinite(e.executeBonus)||e.executeBonus<0||e.executeBonus>.5)))throw Error('invalid_compact_skill_profile');
   if(s.damage.some((e:CompactDamageV2)=>e.critMultiplierBonus!==undefined&&((!profile.knifeTalentTimeline&&profile.classId!=='WAYFINDER')||!Number.isFinite(e.critMultiplierBonus)||e.critMultiplierBonus<0||e.critMultiplierBonus>.5)))throw Error('invalid_compact_crit_multiplier_bonus');
+  if(s.selfShieldCoeff!==undefined&&(profile.classId!=='IRONWARDEN'||!s.modifiers?.length||!Number.isFinite(s.selfShieldCoeff)||s.selfShieldCoeff<=0||s.selfShieldCoeff>2))throw Error('invalid_compact_direct_self_shield');
   if(s.selfHealCoeff!==undefined&&((!profile.rhythmEvadeTimeline&&profile.classId!=='IRONWARDEN')||!s.damage.length||!Number.isFinite(s.selfHealCoeff)||s.selfHealCoeff<=0||s.selfHealCoeff>2))throw Error('invalid_compact_direct_self_heal');
   if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource||s.taunt!==undefined&&s.taunt!==true)throw Error('invalid_compact_resource_spend');
   if(s.interrupt!==undefined&&s.interrupt!==true||s.interruptOnly!==undefined&&(s.interruptOnly!==true||s.interrupt!==true))throw Error('invalid_compact_interrupt');
@@ -44,7 +45,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
   if(!Array.isArray(profile.support)||profile.support.length+profile.direct.length>3||new Set([...profile.direct,...profile.support].map(s=>s.id)).size!==profile.direct.length+profile.support.length)throw Error('invalid_compact_support_profile');
   for(const s of profile.support){
    if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource)throw Error('invalid_compact_resource_spend');
-   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!['always','below50','below80','threatened'].includes(s.condition)||!Array.isArray(s.effects)||!s.effects.length||s.effects.length>8||s.effects.some((e:CompactSupportEffectV2)=>!['heal','shield','hot'].includes(e.kind)||e.kind==='hot'&&(!profile.timedSupport||!validTiming(e.durationMs,e.tickMs))||!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||e.belowHpPct!==undefined&&(!Number.isFinite(e.belowHpPct)||e.belowHpPct<0||e.belowHpPct>.75)||e.bonus!==undefined&&(!Number.isFinite(e.bonus)||e.bonus<0||e.bonus>.4)))throw Error('invalid_compact_support_profile');
+   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!['always','below50','below80','threatened'].includes(s.condition)||!Array.isArray(s.effects)||!s.effects.length||s.effects.length>8||s.effects.some((e:CompactSupportEffectV2)=>!['heal','shield','hot'].includes(e.kind)||e.reflectPct!==undefined&&(profile.classId!=='IRONWARDEN'||e.kind!=='shield'||!Number.isFinite(e.reflectPct)||e.reflectPct<=0||e.reflectPct>.5)||e.kind==='hot'&&(!profile.timedSupport||!validTiming(e.durationMs,e.tickMs))||!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||e.belowHpPct!==undefined&&(!Number.isFinite(e.belowHpPct)||e.belowHpPct<0||e.belowHpPct>.75)||e.bonus!==undefined&&(!Number.isFinite(e.bonus)||e.bonus<0||e.bonus>.4)))throw Error('invalid_compact_support_profile');
   }
  }
  return profile;
@@ -63,6 +64,7 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
  if(lane==='hunt'){
+  if(profile.direct.some(skill=>skill.selfShieldCoeff)||(profile.support??[]).some(skill=>skill.effects.some(e=>e.reflectPct)))unsupported('shield_timeline');
   if(profile.direct.some(skill=>skill.interrupt||skill.taunt))unsupported('interrupt_or_taunt');
   // Ordinary enemy pressure is normalized, not a per-strike critical roll.
   if(profile.direct.some(skill=>skill.modifiers?.some(m=>m.subject==='enemy'&&m.tag==='crit'||m.subject==='self'&&m.tag==='crit_taken')))unsupported('incoming_critical_timeline');
@@ -251,15 +253,23 @@ export function compactAbsorbShieldsV2(state:CompactTimedSupportStateV2,incoming
  state.shields=state.shields.filter(s=>s.remaining>1e-6);
  return {damage:remaining,blocked};
 }
+export function compactGrantShieldV2(state:CompactTimedSupportStateV2,skill:{id:string;name:string},budget:number,maxHp:number){
+ const room=Math.max(0,maxHp*.35-state.shields.reduce((n,s)=>n+s.remaining,0)),amount=Math.min(room,Math.max(0,budget));
+ const old=state.shields.find(s=>s.id===skill.id);
+ if(amount>0){if(old)old.remaining+=amount;else state.shields.push({id:skill.id,name:skill.name,remaining:amount});}
+ return amount;
+}
 export function compactStoreSupportV2(state:CompactTimedSupportStateV2,response:NonNullable<ReturnType<typeof resolveCompactSupportV2>>,maxHp:number){
- let storedShield=0;
- if(response.remainingShield>0){
-  const room=Math.max(0,maxHp*.35-state.shields.reduce((n,s)=>n+s.remaining,0)),amount=Math.min(room,response.remainingShield);
-  const old=state.shields.find(s=>s.id===response.skill.id);
-  if(amount>0){storedShield=amount;if(old)old.remaining+=amount;else state.shields.push({id:response.skill.id,name:response.skill.name,remaining:amount});}
- }
+ const storedShield=compactGrantShieldV2(state,response.skill,response.remainingShield,maxHp);
  compactApplyPeriodicV2(state.hots,response.hots);
  return storedShield;
+}
+/** Reflect only actual absorption belonging to a fully reflective authored
+ * layer. The compiler rejects mixed reflective/nonreflective shield grants. */
+export function compactShieldReflectionV2(profile:CompactSkillProfileV2|undefined,skillId:string,absorbed:number){
+ const shields=profile?.support?.find(s=>s.id===skillId)?.effects.filter(e=>e.kind==='shield')??[];
+ const rate=shields[0]?.reflectPct;
+ return rate&&shields.every(e=>e.reflectPct===rate)&&Number.isFinite(absorbed)?Math.max(0,absorbed)*rate:0;
 }
 
 /** Timed damage and critical-chance modifiers are translated in the compact lane.

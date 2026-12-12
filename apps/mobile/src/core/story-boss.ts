@@ -2,7 +2,7 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactConsumePendingSkillBonusV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactConsumePendingSkillBonusV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -461,6 +461,10 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
         else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
       }
+      if(selected?.selfShieldCoeff){
+        const granted=compactGrantShieldV2(timedSupport,selected,playerMaxHp*.04*selected.selfShieldCoeff*spent.scale*ap*(1+clamp(player.gearAbilityDamage??0,0,.5)),playerMaxHp);
+        if(granted>0)gain('shield_granted',now,selected.id);
+      }
       if(selected?.selfHealCoeff){
         const restored=compactDirectSelfHealV2(selected.selfHealCoeff*spent.scale,{hp:playerHp,maxHp:playerMaxHp,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap});
         if(restored>0){playerHp+=restored;push({atMs:now,type:'class_skill',label:selected.name,abilityId:selected.id,skillKind:'heal',amount:restored});gain('effective_heal',now,selected.id);}
@@ -527,7 +531,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         prevented=incoming-amount;
         fortressFollowup=false;
       }
-      const absorbed=compactSkills?.timedSupport?compactAbsorbShieldsV2(timedSupport,amount,playerMaxHp):undefined;
+      const absorbed=compactSkills&&(compactSkills.timedSupport||compactSkills.direct.some(s=>s.selfShieldCoeff))?compactAbsorbShieldsV2(timedSupport,amount,playerMaxHp):undefined;
       if(absorbed)amount=absorbed.damage;
       const candidate=compactSkills&&!pendingSupport&&!pendingDirect?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap,shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5)),resourceStacks:classResource?.stacks}):undefined;
       // Casted support never changes the triggering hit; schedule only if
@@ -574,6 +578,19 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         // A residual fortress layer is protective, not a second ability cast.
         push({atMs:now+1,type:'class_skill',label:classAbility!.name,
           abilityId:classAbility!.id,skillKind:'shield',amount:prevented});
+      }
+      // Oathwall reflection uses only the absorbed portion of its own
+      // shield. It does not roll accuracy, award resources or trigger procs.
+      if(compactSkills?.classId==='IRONWARDEN'&&bossHp>0){
+        const reflectBlocks=[...(absorbed?.blocked??[]),...(support&&support.blocked>0?[{id:support.skill.id,name:support.skill.name,amount:support.blocked}]:[])];
+        for(const block of reflectBlocks){
+          const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
+          const reflected=Math.max(0,Math.min(bossHp-gate,Math.floor(compactShieldReflectionV2(compactSkills,block.id,block.amount))));
+          if(reflected<=0)continue;
+          bossHp-=reflected;push({atMs:now+2,type:'player_hit',label:'Reflective Oath',abilityId:'V2_SHIELD_REFLECT:'+block.id,skillKind:'damage',amount:reflected});
+          if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now+2,2);
+          else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now+2,3);
+        }
       }
       // Mirror the existing V2 passive retaliation lane: HP lost plus max-HP
       // scaling and a rolling five-second regional-boss budget. No proc on a

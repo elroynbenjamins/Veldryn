@@ -515,6 +515,17 @@ function verifiedGameplaySkillSelection(){
   if(variant==='defiant_seal')assert.equal(p.direct.find(a=>a.selfHealCoeff)?.selfHealCoeff,.4);
  }
  console.log('PASS Ironwarden Riposte and Judgment: twelve authored variants/specialization combinations');
+ let ironWardVariants=0;
+ for(const spec of ['sentinel','warlord'])for(const [skill,...variants] of [['oathwall','stone_oath','shared_oath','reflective_oath'],['shieldline','hold_fast','battle_line','bastion_link'],['rune_bash','silencing_rune','breaker_rune','guarding_rune']])for(const variant of variants){
+  const prefix='v2:skill:ironwarden:'+skill;
+  const p=compileGameplayCompactSkillsV2('IRONWARDEN',40,{...early,specializationId:'v2:spec:ironwarden:'+spec,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}]});
+  assert.deepEqual(p.unresolved,[],spec+'/'+skill+'/'+variant);assertCompactRuntimeSupportV2(p,'story');
+  if(variant==='reflective_oath'){assert.ok(p.support?.some(s=>s.effects.some(e=>e.reflectPct===.15)));assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_shield_timeline/);}
+  if(variant==='bastion_link'){assert.equal(p.direct.find(s=>s.selfShieldCoeff)?.selfShieldCoeff,.45);assert.throws(()=>assertCompactRuntimeSupportV2(p,'hunt'),/unsupported_shield_timeline/);}
+  ironWardVariants++;
+ }
+ assert.equal(ironWardVariants,18);
+ console.log('PASS Ironwarden Oathwall, Shieldline and Rune Bash: eighteen authored story combinations');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function levelledSkillReadback(){

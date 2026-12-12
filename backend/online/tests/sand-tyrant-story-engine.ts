@@ -330,6 +330,18 @@ async function main(){
  const withoutRally=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...ironExtraPlayer,compactSkills:ironNoHaste},'iron-extras');
  assert.notDeepEqual(ironExtraFight.events,withoutRally.events,'Rallying has a real timing effect');
  assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...ironExtraPlayer,compactSkills:JSON.parse(JSON.stringify(ironExtras))},'iron-extras'),ironExtraFight);
+ const ironWards=compileGameplayCompactSkillsV2('IRONWARDEN',45,{...ironSelection,activeSkills:[{skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:reflective_oath'},{skillId:'v2:skill:ironwarden:shieldline',variantId:'v2:skill:ironwarden:shieldline:bastion_link'}]});
+ const ironWardPlayer={...ironPlayer,compactSkills:ironWards};
+ const ironWardFight=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,ironWardPlayer,'iron-wards');
+ const reflections=ironWardFight.events.filter(e=>e.abilityId?.startsWith('V2_SHIELD_REFLECT:'));
+ assert.ok(reflections.length>0,'Reflective Oath returns actual absorbed damage');
+ for(const e of reflections){
+  const shieldId=e.abilityId!.slice('V2_SHIELD_REFLECT:'.length);
+  const absorbed=ironWardFight.events.filter(x=>x.abilityId===shieldId&&x.type==='class_skill'&&x.skillKind==='shield'&&x.atMs===e.atMs-1).reduce((sum,x)=>sum+(x.amount??0),0);
+  assert.ok((e.amount??0)<=absorbed*.15+1e-8,'reflection cannot exceed its own absorbed shield amount');
+ }
+ assert.ok(ironWardFight.events.some(e=>e.abilityId===ironWards.direct.find(s=>s.selfShieldCoeff)!.id&&e.type==='class_skill'&&e.skillKind==='shield'&&(e.amount??0)>0),'Bastion Link shield actually absorbs damage');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...ironWardPlayer,compactSkills:JSON.parse(JSON.stringify(ironWards))},'iron-wards'),ironWardFight);
  const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
  const markSelection={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}]};
  const markProfile=compileGameplayCompactSkillsV2('WAYFINDER',45,markSelection);

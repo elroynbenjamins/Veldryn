@@ -557,7 +557,15 @@ function VeldrynApp(){
   }),[goBack]);
   const loadGame=useCallback(async()=>{setReady(false);setLoadError('');try{setRecoveryLanguage(await repo.loadLanguage());const saved=await repo.load();if(initialCharacterAtLaunchRef.current===undefined)initialCharacterAtLaunchRef.current=!!saved?.character;const restored=retireGoalPlanner(normalizeProfileIcon(migrateRetiredStoryRewards(saved??newGame(Date.now()),Date.now())));const startup=saved?settleStartupActivity(restored,Date.now()):{state:restored,reward:null,activity:null};const next=startup.state;if(saved)queueCustomizationUnlocks(restored,next);stateRef.current=next;setState(next);setRecoveryLanguage(next.settings.language);if(startup.reward&&startup.reward.elapsedSeconds>=WELCOME_BACK_MIN_SECONDS)setCollected({reward:startup.reward,activity:startup.activity,welcomeBack:true,welcomeReport:buildWelcomeBackFromStates(restored,next,startup.reward,startup.activity),progressionMoments:rewardProgressionMoments(restored,next)});if(saved){try{await repo.save(next)}catch{showAlert('Save upgrade pending','Your progress loaded, but the upgraded save could not be written yet. Keep the app open and try another saved action.')}}}catch(error){stateRef.current=null;setState(null);setLoadError(error instanceof Error?error.message:'The local save could not be read.')}finally{setReady(true)}},[]);
   useEffect(()=>{if(!serverGameplayEnabled)void loadGame()},[loadGame]);
-  useEffect(()=>{if(!serverGameplayEnabled)return;const snapshot=online.snapshot,next=snapshot?.state?retireGoalPlanner(migrateRetiredStoryRewards(snapshot.state,Date.now())):null,before=stateRef.current;queuePreparationNotices(before,next);if(before&&next&&before.createdAtMs===next.createdAtMs)queueCustomizationUnlocks(before,next);if(!before&&next&&initialCharacterAtLaunchRef.current===undefined)initialCharacterAtLaunchRef.current=!!next.character;if(!before&&next&&snapshot?.reward&&rewardHasProgress(snapshot.reward)&&snapshot.reward.elapsedSeconds>=WELCOME_BACK_MIN_SECONDS){setCollected({reward:snapshot.reward,activity:snapshot.activity??null,welcomeBack:true,progressionMoments:[]});}stateRef.current=next;setState(next);setLoadError('');},[online.snapshot]);
+  useEffect(()=>{if(!serverGameplayEnabled)return;const snapshot=online.snapshot;
+    // Older production gameplay rows do not carry the account scope mirror.
+    // The authenticated snapshot account is authoritative, so hydrate the
+    // compatibility mirror before stat-tree projection and combat snapshots.
+    const rawNext=snapshot?.state?retireGoalPlanner(migrateRetiredStoryRewards(snapshot.state,Date.now())):null;
+    const next=rawNext&&snapshot?.accountId&&!rawNext.account.longTermAccountScopeId
+      ?{...rawNext,account:{...rawNext.account,longTermAccountScopeId:snapshot.accountId}}
+      :rawNext;
+    const before=stateRef.current;queuePreparationNotices(before,next);if(before&&next&&before.createdAtMs===next.createdAtMs)queueCustomizationUnlocks(before,next);if(!before&&next&&initialCharacterAtLaunchRef.current===undefined)initialCharacterAtLaunchRef.current=!!next.character;if(!before&&next&&snapshot?.reward&&rewardHasProgress(snapshot.reward)&&snapshot.reward.elapsedSeconds>=WELCOME_BACK_MIN_SECONDS){setCollected({reward:snapshot.reward,activity:snapshot.activity??null,welcomeBack:true,progressionMoments:[]});}stateRef.current=next;setState(next);setLoadError('');},[online.snapshot]);
   // Loading-only changes must not rerun save migrations or reward/unlock projections.
   useEffect(()=>{if(serverGameplayEnabled){setReady(!online.loading);setLoadError('');}},[online.loading]);
   useEffect(()=>{
@@ -630,7 +638,7 @@ function VeldrynApp(){
     if(characterTreeReadReady)void online.refresh();
   },[characterTreeReadReady,auth.session?.user.id,state?.character?.id,characterTreeRevision,online.refresh]);
   const confirmedCharacterTree=characterTreeReadReady&&online.snapshot?.state.character?.id===state?.character?.id&&online.snapshot?.accountId===auth.session?.user.id
-    ?confirmedTreeDisplayEffectsV2(online.snapshot?.confirmedTreeV2,{accountId:state?.account.longTermAccountScopeId,characterId:state?.character?.id,gameRevision:characterTreeRevision}):undefined;
+    ?confirmedTreeDisplayEffectsV2(online.snapshot?.confirmedTreeV2,{accountId:auth.session?.user.id,characterId:state?.character?.id,gameRevision:characterTreeRevision}):undefined;
   const migratedScouting=!!state&&!!accountExplorationProgress(state)&&state.account.longTermAccountScopeId===auth.session?.user.id;
   const openScoutingSkill=()=>{
     const character=scoutingConfirmedState?.character??(migratedScouting?state?.character:undefined);

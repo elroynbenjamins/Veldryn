@@ -46,34 +46,49 @@ export function tutorialFirstArmorPlan(state:FirstSessionTutorialHost){
  const classId=state.character?.classId as ClassId|undefined;
  const recipe=classId?tutorialFirstArmorRecipe(classId):undefined;
  if(!classId||!recipe)return undefined;
- const reserved=new Map<string,number>();
+ // Aggregate raw needs across all missing processing batches before deciding which
+ // parts can be crafted. This avoids hiding a second shortage or counting wood twice.
+ const rawNeeds=new Map<string,number>(),parts:TutorialVisualRow[]=[];
  let goldNeed=recipe.gold;
- const rows=recipe.inputs.map((input):TutorialVisualRow=>{
+ for(const input of recipe.inputs){
   const have=ownedQuantity(state,input.itemId),label=STARTER_PARTS[input.itemId],icon:TutorialVisualIcon={kind:'item',id:input.itemId};
-  if(have>=input.quantity)return {id:input.itemId,icon,label,have:input.quantity,need:input.quantity,done:true};
+  if(have>=input.quantity){parts.push({id:input.itemId,icon,label,have:input.quantity,need:input.quantity,done:true});continue;}
   const process=RECIPES.find(row=>row.output.itemId===input.itemId&&row.repeatableTraining);
-  if(!process)return {id:input.itemId,icon,label,have,need:input.quantity,done:false};
+  if(!process){parts.push({id:input.itemId,icon,label,have,need:input.quantity,done:false});continue;}
   const batches=Math.ceil((input.quantity-have)/process.output.quantity);
   goldNeed+=batches*process.gold;
-  let short:TutorialVisualRow|undefined;
-  for(const raw of process.inputs){
-   const need=raw.quantity*batches,free=Math.max(0,ownedQuantity(state,raw.itemId)-(reserved.get(raw.itemId)??0));
-   reserved.set(raw.itemId,(reserved.get(raw.itemId)??0)+Math.min(free,need));
-   const source=RAW_ROWS[raw.itemId];
-   if(free<need&&!short&&source)short={id:raw.itemId,...source,have:free,need,done:false};
-  }
-  return short??{id:input.itemId,icon,label,have,need:input.quantity,done:false,openSkill:process.skillId,openRecipeId:process.id};
- });
- // A resource can be required by more than one starter part. Show it once and add the quantities.
- const grouped=new Map<string,TutorialVisualRow>();
- for(const row of rows){
-  const prior=grouped.get(row.id);
-  if(!prior){grouped.set(row.id,{...row});continue;}
-  const have=(prior.have??0)+(row.have??0),need=(prior.need??0)+(row.need??0);
-  grouped.set(row.id,{...prior,have,need,done:have>=need,openSkill:prior.openSkill??row.openSkill,openRecipeId:prior.openRecipeId??row.openRecipeId});
+  for(const raw of process.inputs)rawNeeds.set(raw.itemId,(rawNeeds.get(raw.itemId)??0)+raw.quantity*batches);
+  parts.push({id:input.itemId,icon,label,have,need:input.quantity,done:false,openSkill:process.skillId,openRecipeId:process.id});
  }
+ const shortages:TutorialVisualRow[]=[];
+ for(const [id,need] of rawNeeds){
+  const have=ownedQuantity(state,id),source=RAW_ROWS[id];
+  if(have<need&&source)shortages.push({id,...source,have,need,done:false});
+ }
+ // Show all shortages first; funded parts retain exact recipe links. Do not
+ // make a processing step the next action while its ingredients are missing.
+ const blocked=new Set(shortages.map(row=>row.id));
+ const rows=[...shortages,...parts.filter(part=>{
+  if(part.done||!part.openRecipeId)return true;
+  const process=RECIPES.find(row=>row.id===part.openRecipeId);
+  return !process?.inputs.some(raw=>blocked.has(raw.itemId));
+ })];
  const gold=Math.max(0,Math.floor(state.character?.gold??0));
- return {craftSkill:recipe.skillId,recipeId:recipe.id,itemId:recipe.output.itemId,rows:[...grouped.values()],gold:{have:Math.min(gold,goldNeed),need:goldNeed}};
+ return {craftSkill:recipe.skillId,recipeId:recipe.id,itemId:recipe.output.itemId,rows,gold:{have:Math.min(gold,goldNeed),need:goldNeed}};
+}
+/** Only an owned, wearable piece for an empty slot can advance this objective. */
+function hasAdditionalWearableGear(state:FirstSessionTutorialHost){
+ const character=state.character;
+ if(!character)return false;
+ return [...(state.inventory?.stacks??[]),...(state.bank?.stacks??[])].some(stack=>{
+  if(stack.quantity<=0)return false;
+  try{
+   const item=itemDef(stack.itemId);
+   return item.type==='gear'&&!!item.slot&&!character.equipment?.[item.slot]
+    &&(item.requiredLevel??1)<=character.level&&(!item.classRestriction||item.classRestriction===character.classId)
+    &&(!item.classRestrictions||item.classRestrictions.some(id=>id===character.classId));
+  }catch{return false;}
+ });
 }
 export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionTutorialStep):TutorialVisual|undefined{
  const skill=(id:string):TutorialVisualIcon=>({kind:'skill',id}),nav=(id:'world'|'skills'|'inventory'|'quests'|'home'):TutorialVisualIcon=>({kind:'nav',id}),item=(id:string):TutorialVisualIcon=>({kind:'item',id});
@@ -112,7 +127,7 @@ export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionT
    const have=Math.min(2,tutorialEquippedGearCount(state)),plan=tutorialFirstArmorPlan(state);
    const equip:TutorialVisualRow={id:'equip',icon:nav('inventory'),label:'Equip 2 gear pieces',detail:'Your weapon counts as one',have,need:2,done:have>=2};
    // If the recommended piece is already owned, return to Inventory instead of crafting another.
-   if(have>=2||!plan||ownedQuantity(state,plan.itemId)>0)return {rows:[equip]};
+   if(have>=2||!plan||hasAdditionalWearableGear(state))return {rows:[equip]};
    return {rows:[equip,...plan.rows,{id:'gold',icon:{kind:'gold'},label:'Gold',have:plan.gold.have,need:plan.gold.need,done:plan.gold.have>=plan.gold.need},{id:'craft',icon:skill(plan.craftSkill),label:'Craft your armor',openSkill:plan.craftSkill,openRecipeId:plan.recipeId}]};
   }
   case 'level_ten':return {rows:[{id:'hunt',icon:skill('combat'),label:'Hunt to level up'}]};

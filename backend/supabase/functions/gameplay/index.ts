@@ -67290,6 +67290,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
     if (!["GET", "POST"].includes(request.method)) return json({ error: "method_not_allowed" }, 405);
     const startedAt = Date.now();
     let telemetryCommandType;
+    let failureStage = "request_validation";
     const afterResponse = (work) => {
       if (!services2.background) return work;
       services2.background(work);
@@ -67376,6 +67377,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           return json(prior.response);
         }
       }
+      failureStage = "save_load";
       const [loaded] = await Promise.all([
         services2.rpc(loadRpc, { p_account_id: accountId }),
         request.method === "GET" ? recordActivity("foreground") : Promise.resolve()
@@ -67387,6 +67389,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         return canonicalId;
       }).sort() : [];
       if (new Set(trustedCollectionIds).size !== trustedCollectionIds.length) throw Error("ultra_luxe_grant_projection_invalid");
+      failureStage = "snapshot_projection";
       const storedState = rebaseCombatGameState(privateGrants ? withVerifiedUltraLuxeGrants(loaded.state ?? newGame(loaded.serverNow), trustedCollectionIds, true, true) : loaded.state ?? newGame(loaded.serverNow));
       const trustedState = request.method === "POST" ? snapshotEarnedLegacySeasonalClaims(storedState, loaded.serverNow) : storedState;
       let state = reconcileAccountProfileIcon(restoreCumulativeMonsterUnlocks(ensurePersonalSeasonalState(trustedState)));
@@ -67485,7 +67488,9 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       if ((needsSolo || storyBossActive) && state.character) {
         if (loaded.characterId !== state.character.id) throw new GameplayError("stale_state", 409);
         try {
+          failureStage = "combat_tree_read";
           const saved = await readGameplayTreeV2(services2.rpc, accountId, state, loaded.version, compactEnabled);
+          failureStage = "combat_tree_compile";
           const compactSkills = compactEnabled && saved?.skills ? compileGameplayCompactSkillsV2(state.character.classId, state.character.level, saved.skills) : void 0;
           const projection2 = saved ? { ...saved, ...compactSkills ? { compactSkills } : {} } : void 0;
           if (needsSolo && projection2) soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: projection2 };
@@ -67493,10 +67498,13 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         } catch (error) {
           const reason = error instanceof Error ? error.message : "";
           const buildInvalid = /^choice_stats_(skill_selection(?:_|$)|budget_or_class$|node_identity$|disconnected_nodes$|invalid_stat$|skill_character_level_mismatch$)|^invalid_compact_(?:skill|support)_profile$/.test(reason);
-          if (!needsSolo || explicitCombat || !buildInvalid) throw error;
+          if (!buildInvalid) throw error;
+          if (explicitCombat) throw new GameplayError("Review Stats & Skills before starting combat.");
+          if (!needsSolo) throw error;
           soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, blockedReason: "Review Stats & Skills before starting queued combat." };
         }
       }
+      failureStage = "command_simulation";
       let result;
       if (command.type === "event_remembrance_redeem") {
         const authority = await services2.remembranceAuthority(accountId);
@@ -67512,6 +67520,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       } catch (e) {
         throw new GameplayError(e instanceof Error ? e.message : "invalid_command");
       }
+      failureStage = "contribution_projection";
       const contributions = (adminQa ? [] : result.contributions).map((event) => {
         let metric = "", units = event.units;
         if (event.kind === "gathering") {
@@ -67541,14 +67550,20 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       ];
       const response = { guildProjectEffort, guildPveEffort, state: restoreCumulativeMonsterUnlocks(result.state), version: loaded.version + 1, serverNow: loaded.serverNow, accountId, reward: result.reward, activity: result.activity, message: result.message, won: result.won, storyBossBattle: result.storyBossBattle, upgrade: result.upgrade, forgeResults: result.forgeResults };
       const commitRpc = privateGrants ? "commit_online_game_ultra_luxe_v1" : "commit_online_game_guild_pve_v1";
+      failureStage = "transaction_commit";
       const committed = await services2.rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: trustedCollectionIds } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
       const questTelemetry = contributions.length > 0 ? services2.rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) }).catch(() => void 0) : Promise.resolve();
       await Promise.all([afterResponse(questTelemetry), recordOutcome("committed")]);
+      failureStage = "response_encoding";
       return json(compactWire ? await encodeGameplayWireV1(committed, accountId, knownWireToken, wireBase, true, hash2) : committed);
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
       const conflict = /stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);
       const status = conflict ? 409 : error instanceof GameplayError || error instanceof FullSetCommandError ? error.status : 503;
+      if (status === 503) {
+        const reason = /^(choice_stats_[a-z_]+|invalid_compact_(?:skill|support)_profile|unknown_recipe|unknown_gathering|unknown_monster|ultra_luxe_grant_projection_(?:missing|invalid))$/.test(message) ? message : "unexpected";
+        console.error("gameplay_retryable_failure", { command: telemetryCommandType ?? "read", stage: failureStage, reason });
+      }
       await recordOutcome(conflict ? "conflict" : status === 503 ? "retryable_failure" : "rejected");
       return json({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
     }

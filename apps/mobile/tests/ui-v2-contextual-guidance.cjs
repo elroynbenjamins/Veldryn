@@ -15,8 +15,15 @@ assert.doesNotMatch(read('App.tsx'),/ContextualGuideV2|OnboardingHubV2Review/);
  const verify=(snapshot,id,target)=>{const step=firstSessionTutorialStep(snapshot);assert.equal(step?.id,id);assert.equal(tutorialActionV2(step).target,target);};
  verify(state(0,{character:{level:1,starterFoodTutorial:true}}),'first_hunt','combat');
  verify(state(0),'first_hunt','combat');verify(state(0,{activity:{kind:'combat',targetId:'MOSS_RAT'}}),'first_hunt_collect','activity');
- verify(state(1),'first_skill','gathering');verify(state(1,{activity:{kind:'mining',targetId:'GREENFIELDS_COPPER_OUTCROP'}}),'first_skill_collect','activity');
- verify(state(2),'ironwood_prepare','crafting');verify(state(2,{character:{level:7}}),'ironwood_travel','regions');verify(state(2,{character:{level:7},currentRegionId:'IRONWOOD'}),'ironwood_scout','scouting');verify(state(2,{character:{level:7},currentRegionId:'IRONWOOD',activity:{kind:'exploration',targetId:'SCOUT_IRONWOOD'}}),'ironwood_scout_collect','activity');
+ // Food comes before the first gathering skill: carrying rations is not the same
+ // as having a rotation set, so the step holds until one of them is chosen.
+ verify(state(1),'food_intro','food');
+ verify(state(1,{character:{level:1,starterFoodTutorial:false,equippedFoodId:'TRAVEL_RATION'}}),'first_skill','gathering');
+ verify(state(1,{character:{level:1,starterFoodTutorial:false,foodQueueIds:['TRAVEL_RATION']}}),'first_skill','gathering');
+ verify(state(1,{character:{level:1,starterFoodTutorial:false,equippedFoodId:'TRAVEL_RATION'},activity:{kind:'mining',targetId:'GREENFIELDS_COPPER_OUTCROP'}}),'first_skill_collect','activity');
+ verify(state(2),'ironwood_prepare','crafting');verify(state(2,{character:{level:7}}),'gear_ready','inventory');
+ // The level alone is not readiness: Ironwood waits on a weapon and one armor piece.
+ verify(state(2,{character:{level:7,equipment:{weapon:'W',chest:'C'}}}),'ironwood_travel','regions');verify(state(2,{character:{level:7},currentRegionId:'IRONWOOD'}),'ironwood_scout','scouting');verify(state(2,{character:{level:7},currentRegionId:'IRONWOOD',activity:{kind:'exploration',targetId:'SCOUT_IRONWOOD'}}),'ironwood_scout_collect','activity');
  verify(state(3),'gear_check','inventory');verify(state(4),'level_ten','combat');
  for(let i=0;i<5;i++){const snapshot=state(i);snapshot.quests[i].status='complete';verify(snapshot,'claim_qst00'+(i+1),'quests');}
  assert.equal(firstSessionTutorialStep(state(5)),undefined);

@@ -51092,6 +51092,12 @@ var LAUNCH_MATERIALS_V2 = [
   ["WOLF_PELT", "Wolf Pelt", "Asterfall", 2, "legacy enemy candidate", ["IRONWOOD_WOLF"], 7, null, null]
 ];
 
+// ../apps/mobile/src/core/equipment-crafting-v2-economy.ts
+var EQUIPMENT_V2_LEVEL_FLOORS = {
+  character: { 1: 2, 2: 12, 3: 26, 4: 40 },
+  profession: { 1: 1, 2: 8, 3: 20, 4: 34 }
+};
+
 // ../apps/mobile/src/content/equipment-v2-materials.ts
 var EQ2_TUPLES = LAUNCH_MATERIALS_V2.filter((row) => row[0].startsWith("EQ2_"));
 var TIER_VALUE = [0, 6, 14, 40, 90, 160];
@@ -51110,13 +51116,14 @@ var EQ2_MATERIAL_ITEMS = EQ2_TUPLES.map((row) => {
   };
 });
 var EQ2_MATERIAL_IDS = new Set(EQ2_MATERIAL_ITEMS.map((item) => item.id));
+var T5_ENTRY_CRAFT_LEVEL = 42;
 var TIER_PROCESS = [
   null,
-  { level: 1, xp: 60, gold: 20, seconds: 40 },
-  { level: 8, xp: 130, gold: 40, seconds: 48 },
-  { level: 26, xp: 340, gold: 160, seconds: 150 },
-  { level: 34, xp: 470, gold: 260, seconds: 200 },
-  { level: 46, xp: 820, gold: 560, seconds: 360 }
+  { level: EQUIPMENT_V2_LEVEL_FLOORS.profession[1], xp: 60, gold: 20, seconds: 40 },
+  { level: EQUIPMENT_V2_LEVEL_FLOORS.profession[2], xp: 130, gold: 40, seconds: 48 },
+  { level: EQUIPMENT_V2_LEVEL_FLOORS.profession[3], xp: 340, gold: 160, seconds: 150 },
+  { level: EQUIPMENT_V2_LEVEL_FLOORS.profession[4], xp: 470, gold: 260, seconds: 200 },
+  { level: T5_ENTRY_CRAFT_LEVEL, xp: 820, gold: 560, seconds: 360 }
 ];
 var verb = { smithing: "Forge", tailoring: "Weave", woodcutting: "Saw", alchemy: "Brew" };
 var processRows = EQ2_TUPLES.filter(crafted);

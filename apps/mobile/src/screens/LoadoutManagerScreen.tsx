@@ -1,5 +1,5 @@
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
 import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
@@ -7,20 +7,28 @@ import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS} from '../content/faith';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {SkillIconV2} from '../components/SkillIconV2';
+import {EquipmentArtwork} from '../components/EquipmentArtwork';
 import {itemDef} from '../content/items';
+import {itemRarity,GEAR_RARITIES} from '../core/item-rarity';
 import {EQUIPMENT_SLOT_ORDER,EQUIPMENT_SLOT_LABELS} from '../core/equipment-screen';
+import {effectiveStats} from '../core/game';
+import {combatPowerRating} from '../core/combat-power';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
 import {GameButton} from '../components/GameButton';
 import {Panel} from '../components/Panel';
+import {LineworkIcon} from '../components/LineworkIcon';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {profileText} from '../i18n/profile';
 
-type MenuTarget={index:number;x:number;y:number}|null;
-
 const MODE_LABELS:Record<ActivityLoadoutCategory,string>={combat:'Combat',mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'};
 const MODE_ORDER:ActivityLoadoutCategory[]=['combat','mining','woodcutting','fishing','herbalism'];
+const CLASS_LABELS:Record<ClassId,string>={
+ IRONWARDEN:'Ironwarden',BASTION:'Bastion',DREADGUARD:'Dreadguard',WAYFINDER:'Wayfinder',
+ RAVAGER:'Ravager',HEXWEAVER:'Hexweaver',KNIFE_DANCER:'Knife Dancer',DAWNKEEPER:'Dawnkeeper',
+ STONECALLER:'Stonecaller',
+};
 
 /** Design guidance only. Server-authoritative class/role eligibility is
  * checked again against the actual item instance when activating a build. */
@@ -36,346 +44,526 @@ const GEAR_GUIDANCE_V2:Record<ClassId,{weapon:string;sets:string;stats:string}>=
  STONECALLER:{weapon:'Staff',sets:'Brightweave · Stormthread · Rootshield · Echohide',stats:'Ability Power · Defense · Speed'},
 };
 
-export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onChange,loadoutRepository}:{
+const num=(value:number)=>Math.round(value).toLocaleString('en-US');
+
+export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onEditGear,onChange,loadoutRepository}:{
  state:GameState;
  onClose:()=>void;
  onEditStats:()=>void;
  onEditSkills:()=>void;
+ onEditGear?:()=>void;
  onChange:(next:GameState)=>Promise<void>|void;
  loadoutRepository?:ChoiceLoadoutRepositoryV2;
 }){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage();
- const {width}=useWindowDimensions();
  const character=state.character!;
  const capacity=characterLoadoutSlotCount(state);
  const presets=normalizeCharacterLoadouts(character.savedLoadouts,character.classId,capacity);
  const [selectedIndex,setSelectedIndex]=useState(0);
- const [menu,setMenu]=useState<MenuTarget>(null);
- const [dialog,setDialog]=useState<'rename'|'reset'|null>(null);
+ const [menuOpen,setMenuOpen]=useState(false);
+ const [dialog,setDialog]=useState<'rename'|'reset'|'mapping'|'stats'|'help'|null>(null);
  const [renameValue,setRenameValue]=useState('');
  const selected=presets[selectedIndex]??null;
- const activeCompanion=COMBAT_COMPANIONS.find(row=>row.id===character.equippedCombatCompanionId);
  const bindings=character.activityLoadoutBindings??[];
 
- // Equipment/faith live on the character's saved slots, stats and skills on the
- // server build slots. Show a tab for whichever gives this account more builds.
- const [repoSlotCount,setRepoSlotCount]=useState(0);
+ // Equipment, food and faith live on the character's saved slots; the stat tree
+ // and skills live on the server build slots. Show a tab per available build.
+ const [repoView,setRepoView]=useState<LoadoutViewV2|null>(null);
+ const [repoBusy,setRepoBusy]=useState(false);
+ const [repoError,setRepoError]=useState('');
+ const repoEpoch=useRef(0),repoPending=useRef(false);
+ const repoLoad=useCallback(async()=>{
+  if(!loadoutRepository||repoPending.current)return;
+  const gen=repoEpoch.current;repoPending.current=true;
+  try{const v=await loadoutRepository.refresh();if(repoEpoch.current===gen)setRepoView(v);}
+  catch{/* an unavailable build service leaves the client preset usable */}
+  finally{if(repoEpoch.current===gen)repoPending.current=false;}
+ },[loadoutRepository]);
+ useEffect(()=>{
+  if(!loadoutRepository)return;
+  repoEpoch.current++;repoPending.current=false;setRepoView(null);
+  void repoLoad();
+  return()=>{repoEpoch.current++;};
+ },[loadoutRepository,repoLoad]);
+
+ const repoSlotCount=repoView?repoView.slots.filter(x=>x.allowed).length:0;
  const slots=Array.from({length:Math.max(capacity,presets.length,repoSlotCount)},(_,i)=>presets[i]??null);
+ const repoSlot=(selectedIndex===0||selectedIndex===1)?selectedIndex as LoadoutSlotV2:undefined;
+ const repoSlotView=repoSlot!==undefined?repoView?.slots.find(x=>x.slot===repoSlot):undefined;
+ const serverActive=repoView?.activeSlot!==null&&repoView?.activeSlot===repoSlot;
+ const treeEffects=repoSlotView?.tree?.effects??[];
+ const content=skillsV2PreviewFor(character.classId);
 
- const openMenu=useCallback((index:number,event:any)=>{
-  const pageX=event?.nativeEvent?.pageX??0;
-  const pageY=event?.nativeEvent?.pageY??0;
-  setMenu(prev=>prev?.index===index?null:{index,x:pageX,y:pageY});
- },[]);
+ /** Server skill ids resolve to the authored name so the icon and its one-line
+  * description match what the Skills screen shows. Unknown ids fall back to text. */
+ const loadoutSkills=(repoSlotView?.skills?.activeSkills??[]).map(entry=>{
+  const option=repoView?.skillOptions?.skills.find(s=>s.id===entry.skillId);
+  const authored=option?content.skills.find(s=>s.name===option.label):undefined;
+  const variantLabel=option?.variants.find(v=>v.id===entry.variantId)?.label;
+  return {id:entry.skillId,name:option?.label??entry.skillId,variant:variantLabel,
+   description:authored?.description,known:!!authored};
+ });
+ const activeSlotTotal=repoView?.skillOptions?.activeSlots??loadoutSkills.length;
+ const talentPoints=Object.values(repoSlotView?.skills?.talentRanks??{}).reduce((sum,v)=>sum+v,0);
 
- const closeMenu=useCallback(()=>setMenu(null),[]);
+ // Stats and combat power for the *selected* build: the saved equipment of this
+ // slot, not whatever the character happens to be wearing.
+ const previewState=useMemo(()=>{
+  if(!selected?.equipment)return state;
+  return {...state,character:{...character,equipment:selected.equipment}};
+ },[state,character,selected]);
+ /** The server tree belongs to this slot, so it only applies to this slot's
+  * numbers. A projection the client cannot read is skipped rather than guessed. */
+ const confirmedTree=useMemo(()=>{
+  if(!treeEffects.length)return undefined;
+  try{
+   const record=Object.fromEntries(treeEffects.map(e=>[e.stat,e.value]));
+   effectiveStats(previewState,record);
+   return record as Readonly<Record<string,number>>;
+  }catch{return undefined;}
+ },[treeEffects,previewState]);
+ const stats=useMemo(()=>effectiveStats(previewState,confirmedTree),[previewState,confirmedTree]);
+ const power=useMemo(()=>combatPowerRating(previewState,confirmedTree),[previewState,confirmedTree]);
+
+ const statTiles=[
+  {label:'Attack',value:num(stats.attack),domain:'combat' as const},
+  {label:'Health',value:num(stats.hp),domain:'companions' as const},
+  {label:'Defense',value:num(stats.defense),domain:'dungeons' as const},
+  {label:'Power',value:num(stats.power),domain:'quests' as const},
+ ];
+ const detailStats:[string,string][]=[
+  ['Attack',num(stats.attack)],['Health',num(stats.hp)],['Defense',num(stats.defense)],
+  ['Power',num(stats.power)],['Ward',num(stats.ward)],['Armor',num(stats.armor)],
+  ['Critical chance',(stats.critChance*100).toFixed(1)+'%'],
+  ['Critical damage',(stats.critMultiplier*100).toFixed(0)+'%'],
+  ['Accuracy',(stats.accuracy*100).toFixed(1)+'%'],
+  ['Evasion',(stats.evasion*100).toFixed(1)+'%'],
+  ['Haste',(stats.haste*100).toFixed(1)+'%'],
+  ['Penetration',num(stats.penetration)],
+ ];
+
+ const equippedSlots=EQUIPMENT_SLOT_ORDER.map(slot=>{
+  const id=(selected?.equipment as Record<string,string|undefined>|undefined)?.[slot];
+  let def=null,rarity=null,tier:number|undefined;
+  if(id){try{def=itemDef(id);rarity=itemRarity(def);tier=def.equipmentTier;}catch{/* unknown id shows as empty */}}
+  return {slot,itemId:id,label:EQUIPMENT_SLOT_LABELS[slot],def,rarity,tier};
+ });
+ const filledCount=equippedSlots.filter(e=>e.def).length;
+ const guidance=GEAR_GUIDANCE_V2[character.classId];
+ const loadoutCompanion=selected?.companionId
+  ?COMBAT_COMPANIONS.find(c=>c.id===selected.companionId)
+  :COMBAT_COMPANIONS.find(row=>row.id===character.equippedCombatCompanionId);
+ const faithSelections=selected?.faithSelections;
+ const faithRows=FAITH_BLESSING_GROUPS.map(group=>{
+  const id=faithSelections?.[group.id as keyof typeof faithSelections];
+  return {id:group.id,label:group.label,name:(id?FAITH_BLESSINGS.find(b=>b.id===id)?.name:undefined)??'None'};
+ });
+
+ const loadoutName=selected?.name??repoSlotView?.name??`Loadout ${selectedIndex+1}`;
 
  const handleSave=useCallback(async(index:number)=>{
   const name=presets[index]?.name??`Loadout ${index+1}`;
   await onChange(saveCharacterLoadout(state,index,name));
  },[state,presets,onChange]);
-
  const handleRenameStart=useCallback(()=>{
-  if(menu===null)return;
-  setRenameValue(presets[menu.index]?.name??`Loadout ${menu.index+1}`);
-  setDialog('rename');
-  closeMenu();
- },[menu,presets,closeMenu]);
-
+  setRenameValue(loadoutName);setDialog('rename');setMenuOpen(false);
+ },[loadoutName]);
  const handleRenameConfirm=useCallback(async()=>{
-  if(selected&&renameValue.trim()){
-   await onChange(renameCharacterLoadout(state,selected.id,renameValue.trim()));
-  }
+  if(selected&&renameValue.trim())await onChange(renameCharacterLoadout(state,selected.id,renameValue.trim()));
   setDialog(null);
  },[selected,renameValue,state,onChange]);
-
- const handleResetStart=useCallback(()=>{
-  setDialog('reset');
-  closeMenu();
- },[closeMenu]);
-
  const handleResetConfirm=useCallback(async()=>{
-  if(selected){
-   await onChange(deleteCharacterLoadout(state,selected.id));
-  }
+  if(selected)await onChange(deleteCharacterLoadout(state,selected.id));
   setDialog(null);
  },[selected,state,onChange]);
-
- const handleActivate=useCallback(()=>{
-  closeMenu();
- },[closeMenu]);
-
+ /** Equipping is the server activation: it is what makes the combat engine use
+  * this build's stat tree and skills. */
+ const handleEquip=useCallback(async()=>{
+  if(!loadoutRepository||!repoView||repoSlot===undefined||repoBusy)return;
+  setMenuOpen(false);setRepoBusy(true);setRepoError('');
+  const gen=repoEpoch.current;
+  try{
+   const v=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});
+   if(repoEpoch.current===gen)setRepoView(v);
+  }catch(e){if(repoEpoch.current===gen)setRepoError(e instanceof Error?e.message:'Could not equip this build.');}
+  finally{if(repoEpoch.current===gen)setRepoBusy(false);}
+ },[loadoutRepository,repoView,repoSlot,repoBusy]);
  const toggleMode=useCallback(async(category:ActivityLoadoutCategory)=>{
   if(!selected)return;
   const bound=bindings.find(b=>b.category===category);
-  if(bound&&bound.slotIndex===selectedIndex){
-   await onChange(clearActivityLoadoutBinding(state,category));
-  }else{
-   await onChange(setActivityLoadoutBinding(state,category,selectedIndex));
-  }
+  if(bound&&bound.slotIndex===selectedIndex)await onChange(clearActivityLoadoutBinding(state,category));
+  else await onChange(setActivityLoadoutBinding(state,category,selectedIndex));
  },[selected,bindings,selectedIndex,state,onChange]);
+ useEffect(()=>{setMenuOpen(false);setRepoError('');},[selectedIndex]);
 
- useEffect(()=>{setMenu(null)},[selectedIndex]);
-
- // The server-backed build (stat tree + skills) for this slot, when available.
- // Equipment, faith and pet stay on the client preset this screen already owns.
- const [repoView,setRepoView]=useState<LoadoutViewV2|null>(null);
- const repoEpoch=useRef(0);
- useEffect(()=>{
-  if(!loadoutRepository)return;
-  const gen=++repoEpoch.current;
-  void loadoutRepository.refresh().then(v=>{if(repoEpoch.current===gen){setRepoView(v);setRepoSlotCount(v.slots.filter(x=>x.allowed).length);}}).catch(()=>{});
-  return()=>{repoEpoch.current++;};
- },[loadoutRepository]);
- const repoSlotView=selectedIndex===0||selectedIndex===1
-  ?repoView?.slots.find(x=>x.slot===selectedIndex as LoadoutSlotV2)
-  :undefined;
- const treeEffects=repoSlotView?.tree?.effects??[];
- const content=skillsV2PreviewFor(character.classId);
- /** Server skill ids resolve to the authored name so the icon and its one-line
-  * description match what the Skills screen shows. Unknown ids fall back to text. */
- const loadoutSkills=(repoSlotView?.skills?.activeSkills??[]).map(entry=>{
-  const label=repoView?.skillOptions?.skills.find(s=>s.id===entry.skillId)?.label;
-  const authored=label?content.skills.find(s=>s.name===label):undefined;
-  const variantLabel=repoView?.skillOptions?.skills.find(s=>s.id===entry.skillId)?.variants.find(v=>v.id===entry.variantId)?.label;
-  return {id:entry.skillId,name:label??entry.skillId,variant:variantLabel,description:authored?.description,known:!!authored};
- });
- const talentPoints=Object.values(repoSlotView?.skills?.talentRanks??{}).reduce((sum,v)=>sum+v,0);
-
- const equippedSlots=EQUIPMENT_SLOT_ORDER.map(slot=>{
-  const id=selected?.equipment?.[slot];
-  return {slot,itemId:id,label:EQUIPMENT_SLOT_LABELS[slot],name:id?(()=>{try{return itemDef(id).name}catch{return id}})():null};
- });
- const filledCount=equippedSlots.filter(e=>e.itemId).length;
- const guidance=GEAR_GUIDANCE_V2[character.classId];
-
- const loadoutCompanion=selected?.companionId
-  ?COMBAT_COMPANIONS.find(c=>c.id===selected.companionId)
-  :activeCompanion;
- const faithSelections=selected?.faithSelections;
+ const sectionHead=(title:string,icon:React.ReactNode,action?:{label:string;onPress:()=>void},count?:string)=>
+  <View style={s.sectionTitle}>
+   <View style={s.sectionHeading}>{icon}<Text style={s.sectionHeadingText}>{title}</Text>
+    {count?<Text style={s.count}>{count}</Text>:null}</View>
+   {action?<Pressable accessibilityRole="button" onPress={action.onPress} style={s.textBtn}>
+    <Text style={s.textBtnLabel}>{action.label} ›</Text></Pressable>:null}
+  </View>;
 
  return <View style={s.screen}>
   <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
-   {/* Header */}
    <View style={s.header}>
-    <Pressable accessibilityRole="button" accessibilityLabel={profileText(language,'Back')} onPress={onClose} style={s.back}><Text style={s.backText}>‹ Back</Text></Pressable>
-    <Text style={s.eyebrow}>BUILD MANAGER</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={profileText(language,'Back')} onPress={onClose} style={s.back}>
+     <Text style={s.backText}>‹</Text></Pressable>
+    <View style={s.flex}>
+     <Text style={s.title}>Loadouts</Text>
+     <Text style={s.sub}>Manage your combat builds.</Text>
+    </View>
+    <Pressable accessibilityRole="button" accessibilityLabel="How loadouts work" onPress={()=>setDialog('help')} style={s.back}>
+     <Text style={s.backText}>i</Text></Pressable>
    </View>
-   <Text style={s.title}>Loadouts</Text>
-   <Text style={s.sub}>One build can serve several modes. Its Stats, Skills and equipment are used together.</Text>
 
-   {/* Loadout tabs */}
-   <View style={s.tabRow}>
+   {/* Build switcher */}
+   <View style={s.switcher} accessibilityRole="tablist">
     {slots.map((preset,index)=>{
-     const active=index===selectedIndex;
+     const on=index===selectedIndex;
      const name=preset?.name??repoView?.slots.find(x=>x.slot===index)?.name??`Loadout ${index+1}`;
-     const isBound=bindings.some(b=>b.slotIndex===index);
-     return <Pressable key={index} accessibilityRole="tab" accessibilityState={{selected:active}} onPress={()=>setSelectedIndex(index)} style={[s.tab,active&&s.tabActive]}>
-      <Text numberOfLines={1} style={[s.tabName,active&&s.tabNameActive]}>{name}</Text>
-      <Text style={s.tabMeta}>{index===0?'● Active':isBound?'● Assigned':'Slot '+(index+1)}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Options for ${name}`}
-       onPress={(e)=>{e.stopPropagation?.();openMenu(index,e)}}
-       style={s.dots}><Text style={s.dotsText}>⋮</Text></Pressable>
+     const isActive=repoView?.activeSlot===index;
+     const locked=repoView?.slots.find(x=>x.slot===index)?.allowed===false;
+     return <Pressable key={index} accessibilityRole="tab"
+      accessibilityState={{selected:on,disabled:locked}} disabled={locked}
+      accessibilityLabel={`Loadout ${index+1}: ${name}${isActive?', equipped':''}`}
+      onPress={()=>setSelectedIndex(index)} style={[s.loadoutTab,on&&s.loadoutTabOn,locked&&s.loadoutTabLocked]}>
+      <View style={s.tabTop}>
+       <Text style={s.tabIndex}>{'0'+String(index+1)}</Text>
+       {isActive?<Text style={s.activeDot}>● Active</Text>:locked?<Text style={s.tabIndex}>Locked</Text>:null}
+      </View>
+      <Text numberOfLines={1} style={[s.tabName,on&&s.tabNameOn]}>{name}</Text>
      </Pressable>;
     })}
    </View>
 
-   {/* Floating popup menu */}
-   <Modal transparent visible={menu!==null} animationType="none" onRequestClose={closeMenu}>
-    <Pressable style={s.menuBackdrop} onPress={closeMenu}>
-     {menu!==null&&<View style={[s.menu,{position:'absolute',right:Math.max(16,width-(menu.x||width-16)-165),top:Math.max(40,menu.y-10)}]}>
-      <Pressable onPress={handleActivate} style={s.menuItem}><Text style={s.menuText}>Select as active</Text></Pressable>
-      <Pressable onPress={handleRenameStart} style={s.menuItem}><Text style={s.menuText}>Rename</Text></Pressable>
-      <Pressable onPress={handleResetStart} style={s.menuItem}><Text style={[s.menuText,s.danger]}>Reset Stats & Skills</Text></Pressable>
-     </View>}
-    </Pressable>
-   </Modal>
+   {/* Hero */}
+   <Panel style={s.hero}>
+    <View style={s.heroMain}>
+     <View style={s.crest}><LineworkIcon name="training" size={30} tint={gameplayAccentV2(C,'quests')}/></View>
+     <View style={s.flex}>
+      <Text style={s.eyebrow}>COMBAT LOADOUT</Text>
+      <Text numberOfLines={1} style={s.heroName}>{loadoutName}</Text>
+      <Text style={s.heroSub}>Lv {character.level} · {CLASS_LABELS[character.classId]}</Text>
+     </View>
+     <Pressable accessibilityRole="button" accessibilityLabel="Loadout options"
+      accessibilityState={{expanded:menuOpen}} onPress={()=>setMenuOpen(v=>!v)} style={s.more}>
+      <Text style={s.moreText}>⋯</Text></Pressable>
+    </View>
+    <View style={s.heroFoot}>
+     <View style={s.cp}>
+      <Text style={s.cpValue}>{num(power.total)}</Text>
+      <Text style={s.cpLabel}>Combat Power</Text>
+     </View>
+     {serverActive
+      ?<Text style={s.badge}>✓ Equipped</Text>
+      :repoSlotView?.activationAllowed
+       ?<Pressable accessibilityRole="button" disabled={repoBusy} onPress={handleEquip} style={[s.equip,repoBusy&&s.equipBusy]}>
+         <Text style={s.equipText}>{repoBusy?'Equipping…':'Equip loadout ›'}</Text></Pressable>
+       :null}
+    </View>
+    {repoError?<Text style={s.error}>{repoError}</Text>:null}
+    {menuOpen?<View style={s.menu}>
+     <Pressable onPress={handleRenameStart} style={s.menuItem}><Text style={s.menuText}>Rename loadout</Text></Pressable>
+     <Pressable onPress={()=>{setMenuOpen(false);setDialog('mapping');}} style={s.menuItem}><Text style={s.menuText}>Activity mapping</Text></Pressable>
+     <Pressable onPress={()=>{setMenuOpen(false);setDialog('reset');}} style={s.menuItem}><Text style={[s.menuText,s.danger]}>Reset Stats & Skills</Text></Pressable>
+    </View>:null}
+   </Panel>
 
-   {/* Selected loadout content */}
-   {selected||repoSlotView?<>
-    <View style={s.row}><Text style={s.sectionTitle}>{selected?.name??repoSlotView?.name??`Loadout ${selectedIndex+1}`}</Text>{selectedIndex===0?<Text style={s.badge}>ACTIVE</Text>:null}</View>
+   {/* Stats */}
+   <View style={s.section}>
+    {sectionHead('Stats',<LineworkIcon name="character" size={16} tint={gameplayAccentV2(C,'quests')}/>,{label:'View all',onPress:()=>setDialog('stats')})}
+    <View style={s.statGrid}>{statTiles.map(tile=>
+     <View key={tile.label} style={s.statTile}>
+      <Text style={[s.statValue,{color:gameplayAccentV2(C,tile.domain)}]} numberOfLines={1}>{tile.value}</Text>
+      <Text style={s.statLabel}>{tile.label}</Text>
+     </View>)}</View>
+    {confirmedTree?null:<Text style={s.footnote}>Stat tree bonuses for this build are listed below.</Text>}
+   </View>
 
-    {/* Stat tree summary */}
-    <Panel style={s.panel}>
-     <View style={s.row}><Text style={s.cardLabel}>STAT TREE</Text>
-      <Text style={s.muted}>{repoSlotView?.tree?`${repoSlotView.tree.pointsAvailable} available / ${repoSlotView.tree.pointsTotal} earned`:'Not set'}</Text></View>
+   {/* Equipment */}
+   <View style={s.section}>
+    {sectionHead('Equipment',<LineworkIcon name="inventory" size={16} tint={gameplayAccentV2(C,'quests')}/>,
+      onEditGear?{label:'Manage',onPress:onEditGear}:undefined)}
+    <Panel style={s.flatPanel}>
+     <View style={s.gearGrid}>{equippedSlots.map(entry=>
+      <View key={entry.slot} style={s.gearSlot}>
+       <View style={[s.gearTile,{borderColor:entry.rarity?GEAR_RARITIES.find(r=>r.id===entry.rarity)?.color??C.lineStrong:C.line},!entry.def&&s.gearTileEmpty]}>
+        {entry.def
+         ?<EquipmentArtwork item={entry.def} rarity={entry.rarity??undefined} size={38} framed={false}/>
+         :<Text style={s.gearEmptyMark}>—</Text>}
+        {entry.tier?<Text style={s.tier}>T{entry.tier}</Text>:null}
+       </View>
+       <Text numberOfLines={1} style={s.gearSlotName}>{entry.label}</Text>
+      </View>)}</View>
+     <View style={s.gearFooter}>
+      <Text numberOfLines={1} style={s.gearSet}>{guidance.weapon} · {guidance.stats}</Text>
+      <Text style={s.muted}>{filledCount}/{EQUIPMENT_SLOT_ORDER.length} equipped</Text>
+     </View>
+    </Panel>
+    <Text style={s.footnote}>Role-set families: {guidance.sets}. Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.</Text>
+   </View>
+
+   {/* Active skills */}
+   <View style={s.section}>
+    {sectionHead('Active skills',<LineworkIcon name="skills" size={16} tint={gameplayAccentV2(C,'quests')}/>,
+      {label:'Edit',onPress:onEditSkills},loadoutSkills.length+' / '+activeSlotTotal)}
+    {loadoutSkills.length
+     ?<View style={s.skillGrid}>{loadoutSkills.map((skill,i)=>
+       <View key={skill.id} style={s.skillCard}>
+        <Text style={s.skillNum}>{'0'+String(i+1)}</Text>
+        <View style={s.skillGlyph}>
+         {skill.known
+          ?<SkillIconV2 classId={character.classId} name={skill.name} variant={skill.variant} size={30}/>
+          :<Text style={s.skillFallbackText}>{skill.name.slice(0,2).toUpperCase()}</Text>}
+        </View>
+        <Text numberOfLines={2} style={s.skillName}>{skill.name}</Text>
+        {skill.variant?<Text numberOfLines={1} style={s.skillRole}>{skill.variant}</Text>:null}
+       </View>)}</View>
+     :<Panel style={s.flatPanel}><Text style={s.cardValue}>No skills chosen for this build yet.</Text>
+       <GameButton title="Choose skills" tone="secondary" compact onPress={onEditSkills}/></Panel>}
+   </View>
+
+   {/* Stat tree */}
+   <View style={s.section}>
+    {sectionHead('Stat tree',<LineworkIcon name="world" size={16} tint={gameplayAccentV2(C,'quests')}/>,
+      {label:'Edit',onPress:onEditStats},
+      repoSlotView?.tree?`${repoSlotView.tree.pointsAvailable} left`:undefined)}
+    <Panel style={s.flatPanel}>
      {treeEffects.length
-      ?<View style={s.statGrid}>{treeEffects.slice(0,6).map(effect=>
-        <View key={effect.stat} style={s.statChip}>
-         <Text style={s.statChipLabel} numberOfLines={1}>{effect.label}</Text>
-         <Text style={[s.statChipValue,{color:effect.value<0?C.bad:C.good}]}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text>
+      ?<View style={s.chipGrid}>{treeEffects.slice(0,6).map(effect=>
+        <View key={effect.stat} style={s.chip}>
+         <Text numberOfLines={1} style={s.chipLabel}>{effect.label}</Text>
+         <Text style={[s.chipValue,{color:effect.value<0?C.bad:C.good}]}>
+          {(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text>
         </View>)}</View>
       :<Text style={s.cardValue}>No stat points assigned to this build yet.</Text>}
-     <GameButton title="Edit Stats" tone="secondary" compact onPress={onEditStats}/>
+     {talentPoints?<Text style={s.footnote}>{talentPoints} talent points invested.</Text>:null}
     </Panel>
+   </View>
 
-    {/* Skills summary */}
-    <Panel style={s.panel}>
-     <View style={s.row}><Text style={s.cardLabel}>SKILLS</Text>
-      <Text style={s.muted}>{talentPoints?talentPoints+' talent points':'Not set'}</Text></View>
-     {loadoutSkills.length
-      ?loadoutSkills.map(skill=><View key={skill.id} style={s.skillRow}>
-        {skill.known?<SkillIconV2 classId={character.classId} name={skill.name} variant={skill.variant} size={40}/>
-         :<View style={s.skillFallback}><Text style={s.skillFallbackText}>{skill.name.slice(0,2).toUpperCase()}</Text></View>}
-        <View style={s.flex}>
-         <Text style={s.skillName} numberOfLines={1}>{skill.name}{skill.variant?' · '+skill.variant:''}</Text>
-         {skill.description?<Text style={s.skillDesc} numberOfLines={2}>{skill.description}</Text>:null}
-        </View>
-       </View>)
-      :<Text style={s.cardValue}>No skills chosen for this build yet.</Text>}
-     <GameButton title="Edit Skills" tone="secondary" compact onPress={onEditSkills}/>
+   {/* Allies & Faith */}
+   <View style={s.section}>
+    {sectionHead('Allies & Faith',<LineworkIcon name="companions" size={16} tint={gameplayAccentV2(C,'quests')}/>)}
+    <Panel style={s.flatPanel}>
+     <View style={s.bondRow}>
+      <View style={s.bondIcon}><LineworkIcon name="companions" size={22} tint={gameplayAccentV2(C,'companions')}/></View>
+      <View style={s.flex}><Text style={s.bondKind}>Companion</Text>
+       <Text numberOfLines={1} style={s.bondName}>{loadoutCompanion?.name??'None'}</Text></View>
+     </View>
+     {faithRows.map(row=><View key={row.id} style={[s.bondRow,s.bondRowDivided]}>
+      <View style={s.bondIcon}><LineworkIcon name="sanctuary" size={22} tint={gameplayAccentV2(C,'magic')}/></View>
+      <View style={s.flex}><Text style={s.bondKind}>{row.label} blessing</Text>
+       <Text numberOfLines={1} style={s.bondName}>{row.name}</Text></View>
+     </View>)}
     </Panel>
+   </View>
 
-    {/* Equipment summary */}
-    <Panel style={s.panel}>
-     <View style={s.row}><Text style={s.cardLabel}>EQUIPMENT</Text>
-      <Text style={s.muted}>{filledCount}/{EQUIPMENT_SLOT_ORDER.length} slots</Text></View>
-     <View style={s.gearGrid}>{equippedSlots.map(entry=>
-      <View key={entry.slot} style={[s.gearChip,!entry.itemId&&s.gearChipEmpty]}>
-       <Text style={s.gearSlot} numberOfLines={1}>{entry.label}</Text>
-       <Text style={[s.gearName,!entry.itemId&&s.gearNameEmpty]} numberOfLines={1}>{entry.name??'Empty'}</Text>
-      </View>)}</View>
-     <Text style={s.guidance}>Suggested for {character.classId==='KNIFE_DANCER'?'Knife Dancer':character.classId.charAt(0)+character.classId.slice(1).toLowerCase()}: {guidance.weapon} · {guidance.stats}</Text>
-     <Text style={s.guidanceMuted}>Role-set families: {guidance.sets}. Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.</Text>
-    </Panel>
-
-    {/* A build that has no saved equipment yet still shows its stats and skills. */}
-    {!selected?<Panel style={s.panel}>
-     <Text style={s.cardValue}>Save your current equipment, food and companion into this slot to finish the build.</Text>
-     <GameButton title="Save current build" onPress={()=>handleSave(selectedIndex)}/>
-    </Panel>:null}
-
-    {/* Used for — mode assignments */}
-    {selected?<Panel style={s.panel}>
-     <View style={s.row}><Text style={s.sectionTitle}>Used for</Text><Text style={s.muted}>Multiple allowed</Text></View>
+   {/* Used for */}
+   {selected?<View style={s.section}>
+    {sectionHead('Used for',<LineworkIcon name="events" size={16} tint={gameplayAccentV2(C,'quests')}/>,undefined,'Multiple allowed')}
+    <Panel style={s.flatPanel}>
      {MODE_ORDER.map(cat=>{
       const bound=bindings.find(b=>b.category===cat);
-      const active=bound?.slotIndex===selectedIndex;
+      const on=bound?.slotIndex===selectedIndex;
       const boundName=bound?presets[bound.slotIndex]?.name??`Loadout ${bound.slotIndex+1}`:undefined;
       return <View key={cat} style={s.assignRow}>
        <Text style={s.assignLabel}>{MODE_LABELS[cat]}</Text>
-       <Pressable onPress={()=>toggleMode(cat)} style={[s.assignBtn,active&&s.assignBtnActive]}>
-        <Text style={[s.assignBtnText,active&&s.assignBtnTextActive]}>{active?'✓ '+selected.name:boundName??'Assign'}</Text>
+       <Pressable accessibilityRole="button" accessibilityState={{selected:on}}
+        onPress={()=>toggleMode(cat)} style={[s.assignBtn,on&&s.assignBtnOn]}>
+        <Text style={[s.assignBtnText,on&&s.assignBtnTextOn]}>{on?'✓ '+loadoutName:boundName??'Assign'}</Text>
        </Pressable>
       </View>;
      })}
-    </Panel>:null}
-
-    {/* Faith & pet */}
-    <Panel style={s.panel}>
-     <View style={s.row}><Text style={s.sectionTitle}>Faith & pet</Text><Text style={s.muted}>Per loadout</Text></View>
-     {FAITH_BLESSING_GROUPS.map(group=>{
-      const selectedId=faithSelections?.[group.id as keyof typeof faithSelections];
-      const blessing=selectedId?FAITH_BLESSINGS.find(b=>b.id===selectedId):undefined;
-      return <View key={group.id} style={s.assignRow}>
-       <Text style={s.assignLabel}>{group.label} blessing</Text>
-       <Pressable style={s.assignBtn}><Text style={s.assignBtnText}>{blessing?.name??'None'} ▾</Text></Pressable>
-      </View>;
-     })}
-     <View style={s.assignRow}>
-      <Text style={s.assignLabel}>Active pet</Text>
-      <Pressable style={s.assignBtn}><Text style={s.assignBtnText}>{loadoutCompanion?.name??'None'} ▾</Text></Pressable>
-     </View>
     </Panel>
+   </View>:null}
 
-   </>:<Panel style={s.panel}>
-    <Text style={s.sub}>Empty loadout slot. Save your current build here.</Text>
+   {!selected?<Panel style={s.flatPanel}>
+    <Text style={s.cardValue}>Save your current equipment, food and companion into this slot to finish the build.</Text>
     <GameButton title="Save current build" onPress={()=>handleSave(selectedIndex)}/>
-   </Panel>}
+   </Panel>:null}
 
-   <Text style={s.note}>At content start, the assigned loadout is applied as one build. A missing item or locked choice must be shown before starting.</Text>
+   <View style={s.usage}>
+    <Text style={s.usageMark}>✓</Text>
+    <View style={s.flex}>
+     <Text style={s.usageTitle}>{serverActive?'Equipped combat loadout':'Saved combat loadout'}</Text>
+     <Text style={s.usageText}>{serverActive?'Used when starting combat activities.':'Equip this loadout to use it in combat.'}</Text>
+    </View>
+   </View>
   </ScrollView>
 
-  {/* Rename dialog */}
   <Modal transparent visible={dialog==='rename'} animationType="fade" onRequestClose={()=>setDialog(null)}>
    <View style={s.overlay}><View style={s.dialog}>
     <Text style={s.dialogTitle}>Rename loadout</Text>
-    <Text style={s.dialogSub}>Choose a name for this slot.</Text>
+    <Text style={s.dialogSub}>Give this loadout a name that is easy to recognize.</Text>
     <TextInput style={s.input} value={renameValue} onChangeText={setRenameValue} maxLength={24} autoFocus selectTextOnFocus/>
     <View style={s.dialogRow}>
-     <View style={{flex:1}}><GameButton title="Cancel" tone="secondary" onPress={()=>setDialog(null)}/></View>
-     <View style={{flex:1}}><GameButton title="Save name" onPress={handleRenameConfirm}/></View>
+     <View style={s.flex}><GameButton title="Cancel" tone="secondary" onPress={()=>setDialog(null)}/></View>
+     <View style={s.flex}><GameButton title="Save name" onPress={handleRenameConfirm}/></View>
     </View>
    </View></View>
   </Modal>
 
-  {/* Reset dialog */}
   <Modal transparent visible={dialog==='reset'} animationType="fade" onRequestClose={()=>setDialog(null)}>
    <View style={s.overlay}><View style={s.dialog}>
-    <Text style={s.dialogTitle}>Reset {selected?.name??'loadout'}?</Text>
-    <Text style={s.dialogSub}>This clears its Stat tree and skill choices. Equipment and content assignments stay assigned.</Text>
+    <Text style={s.dialogTitle}>Reset {loadoutName}?</Text>
+    <Text style={s.dialogSub}>This clears its stat tree and skill choices. Equipment and activity assignments stay.</Text>
     <View style={s.dialogRow}>
-     <View style={{flex:1}}><GameButton title="Cancel" tone="secondary" onPress={()=>setDialog(null)}/></View>
-     <View style={{flex:1}}><GameButton title="Reset" onPress={handleResetConfirm}/></View>
+     <View style={s.flex}><GameButton title="Cancel" tone="secondary" onPress={()=>setDialog(null)}/></View>
+     <View style={s.flex}><GameButton title="Reset" onPress={handleResetConfirm}/></View>
     </View>
+   </View></View>
+  </Modal>
+
+  <Modal transparent visible={dialog==='mapping'} animationType="fade" onRequestClose={()=>setDialog(null)}>
+   <View style={s.overlay}><View style={s.dialog}>
+    <Text style={s.dialogTitle}>Activity mapping</Text>
+    <Text style={s.dialogSub}>The equipped build is used for combat activities. Viewing another build does not equip it.</Text>
+    {MODE_ORDER.map(cat=>{
+     const bound=bindings.find(b=>b.category===cat);
+     return <View key={cat} style={s.statLine}>
+      <Text style={s.assignLabel}>{MODE_LABELS[cat]}</Text>
+      <Text style={s.statLineValue}>{bound?presets[bound.slotIndex]?.name??`Loadout ${bound.slotIndex+1}`:'Not assigned'}</Text>
+     </View>;
+    })}
+    <GameButton title="Done" onPress={()=>setDialog(null)}/>
+   </View></View>
+  </Modal>
+
+  <Modal transparent visible={dialog==='stats'} animationType="fade" onRequestClose={()=>setDialog(null)}>
+   <View style={s.overlay}><View style={s.dialog}>
+    <Text style={s.dialogTitle}>Combat stats</Text>
+    <Text style={s.dialogSub}>The combined stats for {loadoutName}.</Text>
+    <ScrollView style={s.dialogScroll}>
+     {detailStats.map(([label,value])=><View key={label} style={s.statLine}>
+      <Text style={s.assignLabel}>{label}</Text><Text style={s.statLineValue}>{value}</Text></View>)}
+    </ScrollView>
+    <GameButton title="Done" onPress={()=>setDialog(null)}/>
+   </View></View>
+  </Modal>
+
+  <Modal transparent visible={dialog==='help'} animationType="fade" onRequestClose={()=>setDialog(null)}>
+   <View style={s.overlay}><View style={s.dialog}>
+    <Text style={s.dialogTitle}>About loadouts</Text>
+    <Text style={s.dialogSub}>Tap a build at the top to view or edit it. Equip loadout makes that build active for combat, so its stat tree and skills are the ones the combat engine uses.</Text>
+    <Text style={s.dialogSub}>Each build has its own stat tree and skills. Equipment, food, companion and faith are saved with the loadout slot.</Text>
+    <GameButton title="Understood" onPress={()=>setDialog(null)}/>
    </View></View>
   </Modal>
  </View>;
 }
 
 function makeStyles(C:ThemeColors){
- const gold=gameplayAccentV2(C,'quests');
+ const gold=gameplayAccentV2(C,'quests'),teal=gameplayAccentV2(C,'companions');
  return StyleSheet.create({
   screen:{flex:1,backgroundColor:C.bg},
-  root:{padding:spacing.md,paddingBottom:60,gap:spacing.sm,maxWidth:720,width:'100%',alignSelf:'center'},
-  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:4},
-  back:{minHeight:44,justifyContent:'center',paddingRight:12},
-  backText:{...typography.bodyStrong,color:gold},
-  eyebrow:{fontSize:10,letterSpacing:1.6,textTransform:'uppercase',color:gold,fontWeight:'800'},
-  title:{fontSize:25,fontWeight:'500',color:C.text,lineHeight:28},
-  sub:{fontSize:12,color:C.muted,lineHeight:18},
-  tabRow:{flexDirection:'row',gap:6,marginTop:spacing.sm},
-  tab:{position:'relative',flex:1,minWidth:0,minHeight:52,padding:8,paddingRight:28,borderWidth:1,borderColor:C.lineStrong,borderRadius:10,backgroundColor:C.panel},
-  tabActive:{borderColor:gold,backgroundColor:C.selection},
+  root:{padding:spacing.md,paddingBottom:60,gap:spacing.md,maxWidth:720,width:'100%',alignSelf:'center'},
+  flex:{flex:1,minWidth:0},
+  header:{flexDirection:'row',alignItems:'center',gap:10},
+  back:{minWidth:37,minHeight:44,borderWidth:1,borderColor:C.lineStrong,borderRadius:9,backgroundColor:C.panel,alignItems:'center',justifyContent:'center'},
+  backText:{...typography.title,color:gold},
+  title:{fontSize:26,fontWeight:'500',color:C.text,lineHeight:29},
+  sub:{fontSize:11,color:C.muted,lineHeight:16},
+
+  switcher:{flexDirection:'row',gap:6},
+  loadoutTab:{flex:1,minWidth:0,minHeight:60,gap:4,padding:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:9,backgroundColor:C.panel,justifyContent:'space-between'},
+  loadoutTabOn:{borderColor:gold,backgroundColor:C.selection},
+  loadoutTabLocked:{opacity:.5},
+  tabTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:3},
+  tabIndex:{fontSize:10,color:C.muted},
+  activeDot:{fontSize:9,color:teal,fontWeight:'700'},
   tabName:{...typography.caption,fontWeight:'700',color:C.text},
-  tabNameActive:{color:gold},
-  tabMeta:{fontSize:10,color:C.muted,marginTop:3},
-  dots:{position:'absolute',right:3,top:3,width:28,height:38,justifyContent:'center',alignItems:'center'},
-  dotsText:{color:gold,fontSize:21,lineHeight:21},
-  menuBackdrop:{flex:1},
-  menu:{borderWidth:1,borderColor:gold,borderRadius:11,backgroundColor:C.panel2,padding:5,width:165,alignSelf:'flex-end',shadowColor:'#000',shadowOffset:{width:0,height:12},shadowOpacity:.25,shadowRadius:25,elevation:8},
-  menuItem:{padding:10,borderRadius:7},
+  tabNameOn:{color:gold},
+
+  hero:{gap:spacing.sm},
+  heroMain:{flexDirection:'row',alignItems:'center',gap:11},
+  crest:{width:57,height:57,borderRadius:12,borderWidth:1,borderColor:gold,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
+  eyebrow:{fontSize:10,letterSpacing:1.2,color:gold,fontWeight:'800'},
+  heroName:{fontSize:21,fontWeight:'600',color:C.text,marginVertical:2},
+  heroSub:{fontSize:11,color:C.muted},
+  more:{width:32,height:33,borderWidth:1,borderColor:C.lineStrong,borderRadius:7,alignItems:'center',justifyContent:'center',alignSelf:'flex-start'},
+  moreText:{fontSize:17,color:gold,lineHeight:19},
+  heroFoot:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,borderTopWidth:1,borderTopColor:C.line,paddingTop:10},
+  cp:{flexDirection:'row',alignItems:'baseline',gap:7,flexShrink:1},
+  cpValue:{fontSize:20,fontWeight:'800',color:C.text},
+  cpLabel:{fontSize:11,color:C.muted},
+  badge:{fontSize:10,color:teal,fontWeight:'700'},
+  equip:{borderWidth:1,borderColor:gold,borderRadius:6,backgroundColor:C.selection,paddingVertical:7,paddingHorizontal:10,minHeight:44,justifyContent:'center'},
+  equipBusy:{opacity:.6},
+  equipText:{fontSize:11,fontWeight:'800',color:gold},
+  error:{fontSize:11,color:C.warning,lineHeight:16},
+  menu:{borderWidth:1,borderColor:gold,borderRadius:10,backgroundColor:C.panel2,padding:4},
+  menuItem:{padding:11,borderRadius:6,minHeight:44,justifyContent:'center'},
   menuText:{fontSize:12,color:C.text},
   danger:{color:C.bad},
-  panel:{gap:spacing.sm},
-  row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
-  sectionTitle:{...typography.title,color:C.text},
-  badge:{fontSize:11,color:C.good,fontWeight:'700'},
+
+  section:{gap:8},
+  sectionTitle:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+  sectionHeading:{flexDirection:'row',alignItems:'center',gap:7,flexShrink:1},
+  sectionHeadingText:{fontSize:17,fontWeight:'600',color:C.text},
+  count:{fontSize:11,color:C.muted},
+  textBtn:{minHeight:44,justifyContent:'center',paddingLeft:8},
+  textBtnLabel:{fontSize:11,color:teal},
+  flatPanel:{gap:spacing.sm},
   muted:{fontSize:11,color:C.muted},
-  cardLabel:{...typography.caption,color:gold,fontWeight:'700',letterSpacing:.8},
   cardValue:{fontSize:11,color:C.muted,lineHeight:17},
-  flex:{flex:1,minWidth:0},
-  statGrid:{flexDirection:'row',flexWrap:'wrap',gap:6},
-  statChip:{flexBasis:'31%',flexGrow:1,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel,paddingVertical:6,paddingHorizontal:8},
-  statChipLabel:{fontSize:10,color:C.muted},
-  statChipValue:{fontSize:13,fontWeight:'800',marginTop:1},
-  skillRow:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:7,borderTopWidth:1,borderTopColor:C.line},
-  skillFallback:{width:40,height:40,borderRadius:8,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
+  footnote:{fontSize:10,color:C.muted,lineHeight:15},
+
+  statGrid:{flexDirection:'row',gap:6},
+  statTile:{flex:1,minWidth:0,borderWidth:1,borderColor:C.lineStrong,borderRadius:9,backgroundColor:C.panel,paddingVertical:9,paddingHorizontal:5,alignItems:'center'},
+  statValue:{fontSize:17,fontWeight:'700'},
+  statLabel:{fontSize:10,color:C.muted,marginTop:3},
+
+  gearGrid:{flexDirection:'row',flexWrap:'wrap',gap:7},
+  gearSlot:{flexBasis:'22%',flexGrow:1,minWidth:0,alignItems:'center',gap:5},
+  gearTile:{width:'100%',aspectRatio:1.22,borderWidth:1,borderRadius:8,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  gearTileEmpty:{borderStyle:'dashed',backgroundColor:'transparent'},
+  gearEmptyMark:{fontSize:15,color:C.disabled},
+  tier:{position:'absolute',left:4,bottom:2,fontSize:9,fontWeight:'700',color:C.text},
+  gearSlotName:{fontSize:10,color:C.muted},
+  gearFooter:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,borderTopWidth:1,borderTopColor:C.line,paddingTop:8},
+  gearSet:{fontSize:11,color:gold,flexShrink:1},
+
+  skillGrid:{flexDirection:'row',flexWrap:'wrap',gap:7},
+  skillCard:{flexBasis:'31%',flexGrow:1,minWidth:0,borderWidth:1,borderColor:C.lineStrong,borderRadius:10,backgroundColor:C.panel,padding:9,gap:6},
+  skillNum:{position:'absolute',top:8,right:8,fontSize:10,color:C.muted},
+  skillGlyph:{width:39,height:39,borderRadius:7,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
   skillFallbackText:{fontSize:13,fontWeight:'800',color:C.muted},
-  skillName:{fontSize:12,fontWeight:'700',color:C.text},
-  skillDesc:{fontSize:11,color:C.muted,lineHeight:15,marginTop:1},
-  gearGrid:{flexDirection:'row',flexWrap:'wrap',gap:6},
-  gearChip:{flexBasis:'31%',flexGrow:1,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel,paddingVertical:6,paddingHorizontal:8},
-  gearChipEmpty:{borderStyle:'dashed',backgroundColor:'transparent'},
-  gearSlot:{fontSize:9,color:gold,fontWeight:'700',letterSpacing:.5,textTransform:'uppercase'},
-  gearName:{fontSize:11,color:C.text,marginTop:1},
-  gearNameEmpty:{color:C.disabled},
-  guidance:{fontSize:11,color:C.text,lineHeight:16,marginTop:4},
-  guidanceMuted:{fontSize:10,color:C.muted,lineHeight:15},
-  assignRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingVertical:9,borderTopWidth:1,borderTopColor:C.line},
+  skillName:{fontSize:11,fontWeight:'700',color:C.text,lineHeight:14},
+  skillRole:{fontSize:10,color:C.muted},
+
+  chipGrid:{flexDirection:'row',flexWrap:'wrap',gap:6},
+  chip:{flexBasis:'31%',flexGrow:1,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel,paddingVertical:6,paddingHorizontal:8},
+  chipLabel:{fontSize:10,color:C.muted},
+  chipValue:{fontSize:13,fontWeight:'800',marginTop:1},
+
+  bondRow:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:4},
+  bondRowDivided:{borderTopWidth:1,borderTopColor:C.line,paddingTop:10},
+  bondIcon:{width:43,height:43,borderRadius:9,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
+  bondKind:{fontSize:10,color:C.muted},
+  bondName:{fontSize:13,fontWeight:'600',color:C.text},
+
+  assignRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,paddingVertical:5},
   assignLabel:{fontSize:12,color:C.text},
-  assignValue:{fontSize:11,color:C.muted},
-  assignBtn:{minWidth:92,borderWidth:1,borderColor:'#617c79',backgroundColor:'#264540',borderRadius:8,paddingVertical:7,paddingHorizontal:10,alignItems:'center'},
-  assignBtnActive:{borderColor:gold,backgroundColor:'#3c3b32'},
-  assignBtnText:{fontSize:11,color:'#c3e6dc'},
-  assignBtnTextActive:{color:gold,fontWeight:'700'},
-  note:{fontSize:11,color:C.muted,lineHeight:16,marginTop:spacing.sm},
+  assignBtn:{minWidth:92,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,borderRadius:8,paddingVertical:7,paddingHorizontal:10,minHeight:44,alignItems:'center',justifyContent:'center'},
+  assignBtnOn:{borderColor:gold,backgroundColor:C.selection},
+  assignBtnText:{fontSize:11,color:C.muted},
+  assignBtnTextOn:{color:gold,fontWeight:'700'},
+
+  usage:{flexDirection:'row',alignItems:'center',gap:9,padding:11,borderWidth:1,borderStyle:'dashed',borderColor:C.lineStrong,borderRadius:9},
+  usageMark:{fontSize:15,color:teal},
+  usageTitle:{fontSize:11,fontWeight:'700',color:C.text},
+  usageText:{fontSize:11,color:C.muted,lineHeight:16},
+
   overlay:{flex:1,backgroundColor:'rgba(7,17,27,.79)',justifyContent:'center',alignItems:'center',padding:26},
   dialog:{width:'100%',maxWidth:360,backgroundColor:C.panel2,borderWidth:1,borderColor:gold,borderRadius:13,padding:17,gap:spacing.sm},
   dialogTitle:{...typography.title,color:C.text},
   dialogSub:{fontSize:12,color:C.muted,lineHeight:18},
   dialogRow:{flexDirection:'row',gap:8,marginTop:8},
+  dialogScroll:{maxHeight:260},
+  statLine:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},
+  statLineValue:{fontSize:12,fontWeight:'700',color:C.text},
   input:{width:'100%',padding:11,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.bg,color:C.text,...typography.body},
  });
 }

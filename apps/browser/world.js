@@ -1,5 +1,5 @@
 import {enter,runAction,dungeonStep} from './dungeon.js'
-import {crossing,woodland,openGround,solids,onLog,material,grass} from './public/terrain.js'
+import {stones,wading,crossing,woodland,openGround,solids,onLog,material,grass} from './public/terrain.js'
 import {craft} from './craft.js'
 import {plant,harvest} from './gather.js'
 import {maxHP,combat,hurt,recover,support,wilderness} from './combat.js'
@@ -31,18 +31,19 @@ function path(w,p,x,y){
  return route
 }
 export function createPlayer(name,job,id){
- return {name,job,id,bonus:0,armor:0,equip:0,items:[0],marks:0,ingots:0,smithXP:0,clears:0,mastery:[0,0,0],bag:[0,0,0,0,0,0],tools:[true,true,true],dust:0,repeat:false,prey:0,threshold:42,focus:100,auto:[true,true,true],cds:[],x:748,y:535,z:0,lvl:1,xp:0,hp:[150,110,105,120][job],gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,seen:1,quest:0,patrol:0,herbal:0,elderQuest:0}
+ return {name,job,id,attuned:false,bonus:0,armor:0,equip:0,items:[0],marks:0,ingots:0,smithXP:0,clears:0,mastery:[0,0,0],bag:[0,0,0,0,0,0],tools:[true,true,true],dust:0,repeat:false,prey:0,threshold:42,focus:100,auto:[true,true,true],cds:[],x:748,y:535,z:0,lvl:1,xp:0,hp:[150,110,105,120][job],gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,seen:1,quest:0,patrol:0,herbal:0,elderQuest:0}
 }
 export class World{
  instances=new Map()
  players=new Map()
  time=0
+ raised=false
  charge=0
  objects=places.map(([name,x,y,sprite],id)=>({name,x,y,sprite,id,z:+(id>=6)}))
  constructor(send){
   this.send=send
   for(const [x,y] of [[292,643],[570,300],[834,785],[1300,400],[670,637]])this.objects.push({id:this.objects.length,name:'Starleaf',x,y,z:1,herb:true})
-  for(const [x,y,type] of [[404,515,1],[588,698,2],[720,445,1],[980,341,2],[1050,564,1],[1240,495,2],[440,810,1],[775,345,3]]){
+  for(const [x,y,type] of [[404,515,1],[588,698,2],[720,445,1],[1075,316,2],[1050,564,1],[1240,495,2],[440,810,1],[775,345,3]]){
    const max=[0,68,85,420][type]
    this.objects.push({id:this.objects.length,x,y,baseX:x,baseY:y,z:1,type,name:['','Ironwood wolf','Field wisp','Elder of Thorns'][type],max,hp:max,hidden:type===3,hits:new Set()})
   }
@@ -51,6 +52,7 @@ export class World{
   for(const [z,x,y,name] of [[2,435,340,'The mill ledger'],[3,1230,752,'Lost cart'],[4,341,422,'Votive stone']])
    this.objects.push({id:this.objects.length,z,x,y,name,sprite:-1,secret:true})
   this.objects.push({...crossing,id:this.objects.length,z:2,node:0,name:'Ford oak · Fell to cross',stock:4,crossing:true})
+  for(const stone of stones)this.objects.push({...stone,id:this.objects.length,sprite:-1,waystone:true,name:'Waystone'})
   for(const [z,trees] of woodland.entries())for(const [x,y,size] of trees){
    this.objects.push({id:this.objects.length,x,y,size,z,node:z===1?3:0,name:z===1?'Ironwood log':'Greenwood log',stock:4,grove:true})
   }
@@ -58,8 +60,9 @@ export class World{
  passable(z){
   const blocks=solids(z,this.objects)
   const log=this.objects.some(o=>o.crossing&&o.ready)
-  return (_,x,y)=>clear(z,x,y)&&openGround(z,x,y,blocks,log)
+  return (_,x,y)=>clear(z,x,y)&&openGround(z,x,y,blocks,log,this.raised)
  }
+ pace(p){return p.z===1&&wading(p.x,p.y,this.raised)?6:p.z===2&&material(p.x,p.y)===grass?9:11}
  valid(o,x,y){return this.passable(o.z)(o.z,x,y)}
  stop(p){p.gather=null;p.queued=null;p.route=[];p.swing=null;p.talking=null;p.target=null;p.dx=p.dy=0}
  act(p,a){
@@ -159,6 +162,21 @@ export class World{
  travel(p,z){this.stop(p);p.assist=false;const [x,y]=arrival[z];Object.assign(p,{z,x,y,seen:(p.seen||1)|(1<<z)});this.note(p,zones[z])}
  interact(p,o){
   const tell=m=>this.note(p,m)
+  if(o.waystone){
+   if(p.z===1&&(!p.attuned||!this.raised)){
+    p.attuned=true
+    if(!this.raised)this.send({chat:p.name+' raised the stepping stones in southern Ironwood.'})
+    this.raised=true
+    this.send({effect:'attune',x:o.x,y:o.y,z:1})
+    return tell('Waystone lit • Southern crossing open • Town shortcut unlocked')
+   }
+   if(!p.attuned)return tell('Find the matching stone beyond the Ironwood ford.')
+   const dest=stones[1-p.z]
+   this.travel(p,dest.z);p.x=dest.x-42;p.y=dest.y+44
+   this.raised=true
+   this.send({effect:'shield',x:p.x,y:p.y,z:p.z})
+   return
+  }
   if(o.to===5)return enter(this,p)
   if(o.to!=null)return this.travel(p,o.to)
   if(o.secret){
@@ -233,14 +251,14 @@ export class World{
    if(o?.type&&!p.route?.length)p.route=path(this,p,o.x,o.y)
    const px=p.x,py=p.y
    if(p.route?.length){
-    let budget=p.z===2&&material(p.x,p.y)===grass?9:11
+    let budget=this.pace(p)
     while(p.route.length&&budget>0){
      const t=p.route.at(-1),d=distance(p,t)
      if(d<=budget){p.x=t.x;p.y=t.y;p.route.pop();budget-=d}
      else{p.x+=(t.x-p.x)*budget/d;p.y+=(t.y-p.y)*budget/d;break}
     }
    }else if(p.until>=this.time){
-    const speed=(p.slow?5:p.z===2&&material(p.x,p.y)===grass?9:11)/Math.max(1,Math.hypot(p.dx,p.dy))
+    const speed=(p.slow?5:this.pace(p))/Math.max(1,Math.hypot(p.dx,p.dy))
     if(this.valid(p,p.x+p.dx*speed,p.y))p.x+=p.dx*speed
     if(this.valid(p,p.x,p.y+p.dy*speed))p.y+=p.dy*speed
    }
@@ -318,6 +336,6 @@ export class World{
   }
  }
  snapshot(zone){
-  return {run:this.run,time:this.time,charge:this.charge,players:[...this.players.values()].filter(p=>this.instance||p.z!==5).map(({route,dx,dy,until,chat,...p})=>({...p,max:maxHP(p)})),objects:this.objects.filter(o=>!o.hidden&&(zone==null||o.z===zone)).map(({hits,returnAt,detour,repath,...o})=>o)}
+  return {raised:this.raised,run:this.run,time:this.time,charge:this.charge,players:[...this.players.values()].filter(p=>this.instance||p.z!==5).map(({route,dx,dy,until,chat,...p})=>({...p,max:maxHP(p)})),objects:this.objects.filter(o=>!o.hidden&&(zone==null||o.z===zone)).map(({hits,returnAt,detour,repath,...o})=>o)}
  }
 }

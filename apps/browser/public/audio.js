@@ -49,7 +49,7 @@ export function cue(m,p,actors){
   sound(1,job===1?6000:2250,1,.13,.24,'noise')
   if(m.critical)sound(1,1450,1110,.44,.17)
  }
- const notes={enter:[146,110],boss:[110,73,55],harvest:[620,835],forge:[1320,880,1760],heal:[523,784],hot:[440,660],shield:[267,534],level:[392,494,587,784],chest:[294,440,587,740,880],fall:[165,98]}[m.effect]
+ const notes={attune:[392,587,784,988,1175],enter:[146,110],boss:[110,73,55],harvest:[620,835],forge:[1320,880,1760],heal:[523,784],hot:[440,660],shield:[267,534],level:[392,494,587,784],chest:[294,440,587,740,880],fall:[165,98]}[m.effect]
  notes?.forEach((n,i)=>sound(1,n,n*.997,n<180?1.1:.51,.15,'triangle',i*.102))
 }
 export function ambience(t,p,pos,clock,run){

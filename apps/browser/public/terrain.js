@@ -43,8 +43,23 @@ export const woodland=[
  [[199,437,144],[600,817,167],[1317,745,138]],
  [[191,436,145],[374,261,183],[1001,355,148],[1280,575,162],[589,826,204],[485,827,169],[1051,852,176]],
  groves]
+// Ironwood. The upper ford is always passable. The lower span wakes with the shrine.
+export const stones=[{z:0,x:925,y:565},{z:1,x:1152,y:553}]
+export const channel=y=>886+Math.sin((y-280)/69)*32-140*Math.max(0,Math.min(1,(y-490)/230))
+export const span=(x,y)=>Math.abs(y-704)<=24&&Math.abs(x-channel(y))<97
+const forest=new Uint8Array(width*height)
+for(let i=0;i<forest.length;i++){
+ const x=i%width*cell,y=Math.floor(i/width)*cell
+ const depth=47+Math.sin(y/22)*7+Math.cos(y/67)*8-Math.hypot(x-channel(y),Math.max(0,281-y))+noise(x,y)*6
+ forest[i]=depth<-15?meadow:depth<=0?bank:Math.abs(y-490+Math.sin(x/29)*7)<33+noise(y,x)*10||depth<11?shallows:water
+}
+export const brook=(x,y)=>forest[Math.floor(y/cell)*width+Math.floor(x/cell)]
+export function wading(x,y,raised){return brook(x,y)===shallows&&!(raised&&span(x,y))}
 export const solids=(z,objects)=>objects.filter(o=>o.z===z&&o.node!=null&&o.node%3!==2&&!o.ready)
-export function openGround(z,x,y,rocks,log){
+export function openGround(z,x,y,rocks,log,raised=false){
+ if(z===1&&brook(x,y)===water&&!(raised&&span(x,y)))return false
+ const stone=stones[z]
+ if(stone&&((stone.x-x)**2+2*(stone.y-y)**2<32**2))return false
  if(z===2&&wet(material(x,y))&&!(log&&onLog(x,y)))return false
  for(const o of rocks)if((o.x-x)**2+2*(o.y-y)**2<(o.node%3?34:25)**2)return false
  return true

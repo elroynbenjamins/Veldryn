@@ -1,3 +1,4 @@
+import {brook} from './terrain.js'
 export const zones=['Asterfall','Ironwood Forest','Greenfields','Old Mines','Sunfall Abbey','Rootbound Vault']
 export const maps=['town','forest','greenfields','mines','ruins','vault','heart']
 export const bounds=[[60,195,1450,890],[60,235,1450,890],[95,165,1298,857],[164,250,1340,803],[156,276,1380,845],[206,300,1330,832]]
@@ -8,7 +9,7 @@ export const obstacles=[
  [[0,0,308,323],[0,323,236,472],[1275,0,1536,304],[0,726,205,1024]],
  [[0,0,304,358],[1190,0,1536,336],[0,755,286,1024],[1250,710,1536,1024]],[]]
 export const gates=[
- [0,2,130,505],[0,3,723,292],[1,4,1370,500],[2,0,148,488],[2,1,782,190],[3,0,202,522],[3,4,808,267],[4,1,222,500],[4,0,768,821],[4,5,789,355],[1,2,755,845]]
+ [0,2,130,505],[0,3,723,292],[1,4,1370,500],[2,0,148,488],[2,1,782,190],[3,0,202,522],[3,4,808,267],[4,1,222,500],[4,0,768,821],[4,5,789,355],[1,2,655,863]]
 export const doors=['West trail','North gate','Abbey road','Village road','Woodland pass','Cart track','Old stair','Forest path','Pilgrim gate','Seal of roots','Meadow trail']
 export const arrival=[[758,530],[224,555],[320,505],[363,535],[567,653],[764,748]]
 export function clear(z,x,y){
@@ -49,7 +50,7 @@ export function atmosphere(c,art,z,t,clock,p){
   for(let i=0;i<6;i++)prop(c,art.props,15,314+i*202+Math.sin(i+u)*42,370+i%3*166+Math.sin(u*2+i)*18,11+Math.sin(u*15)*5)
   for(let i=0;z!==2&&i<108;i++){
    const x=(i*269)%1240+155,y=273+i*173%546
-   if(z===0&&(Math.abs(y-515)<86||Math.abs(x-760)<100)||!clear(z,x,y))continue
+   if(z===1&&brook(x,y)||z===0&&(Math.abs(y-515)<114||Math.abs(x-760)<120)||!clear(z,x,y))continue
    const wind=Math.sin(u*2+x*.02)+(Math.hypot(p.x-x,p.y-y)<48?3:0)
    c.fillStyle=z===4?'#e98e35aa':'#678832aa'
    for(let j=0;j<4;j++)c.fillRect(x+j*wind,y-j*2,8-j*2,2)
@@ -67,10 +68,10 @@ export function atmosphere(c,art,z,t,clock,p){
  }
 }
 export function minimap(c,art,z,entities,me){
- c.drawImage(z===2&&art.field?art.field:art[maps[z===5&&entities.some(o=>o.boss)?6:z]],0,0,192,128)
+ c.drawImage(art.region?.[z]||art[maps[z===5&&entities.some(o=>o.boss)?6:z]],0,0,192,128)
  c.fillStyle='#08132949';c.fillRect(0,0,192,128)
  for(const o of entities){
-  c.fillStyle=o.id===me.id?'white':o.type?'#ff6557':o.node?'#67f6ae':o.sprite===-1?'#6ad5ff':'#ffda82'
+  c.fillStyle=o.id===me.id?'white':o.type?'#ff6557':o.node!=null?'#67f6ae':o.sprite===-1?'#6ad5ff':'#ffda82'
   const r=o.id===me.id?5:3
   c.beginPath();c.arc(o.x/8,o.y/8,r,0,Math.PI*2);c.fill();c.strokeStyle='#14172c';c.stroke()
  }

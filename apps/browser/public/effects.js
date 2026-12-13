@@ -12,7 +12,7 @@ export function effects(c,art,t,z){
  for(let i=events.length-1;i>=0;i--){
   const m=events[i],u=(t-m.start)/920
   if(u>=1||m.z!==z){events.splice(i,1);continue}
-  const dead=m.effect==='fall',glow=m.effect==='heal'||m.effect==='hot',level=m.effect==='level'
+  const dead=m.effect==='fall',glow=m.effect==='heal'||m.effect==='hot',level=m.effect==='level'||m.effect==='attune'
   const color=glow?'#86ffab':m.effect==='shield'?'#65eaff':m.effect==='curse'?'#dd9aff':'#ffe180'
   c.save();c.translate(m.x,m.y);c.globalAlpha=Math.min(1,2*(1-u))
   if(dead){
@@ -31,7 +31,7 @@ export function effects(c,art,t,z){
   if(m.effect==='chest')prop(c,art.props,12,0,-12,90)
   if(level||glow||m.amount){
    c.font='bold 20px Georgia';c.shadowColor='#080a15';c.shadowBlur=4
-   c.fillText(level?'LEVEL UP':m.amount?'+'+m.amount:'✦',0,-70-u*45)
+   c.fillText(m.effect==='attune'?'ATTUNED':level?'LEVEL UP':m.amount?'+'+m.amount:'✦',0,-70-u*45)
   }
   c.restore()
  }

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World,createPlayer} from './world.js'
-import {material,wet} from './public/terrain.js'
+import {material,wet,channel,brook,water} from './public/terrain.js'
 test('two players can change a route, walk on the log and defer regrowth by standing on it',()=>{
  const w=new World(()=>{})
  const a=createPlayer('Wood',0,'a'),b=createPlayer('Fish',2,'b')
@@ -70,4 +70,28 @@ test('melee creatures walk around a standing trunk',()=>{
   assert.ok(w.valid(pup,pup.x,pup.y))
  }
  assert.ok(p.hp<150)
+})
+
+test('Ironwood ford slows travel and the shared stepping stones require personal attunement for teleport',()=>{
+ const w=new World(()=>{})
+ const a=createPlayer('Scout',0,'a'),b=createPlayer('Leaf',1,'b')
+ for(const p of [a,b])w.players.set(p.id,p)
+ const use=(p,z)=>w.act(p,{kind:'use',id:w.objects.find(o=>o.waystone&&o.z===z).id})
+ const tick=n=>{while(n--)w.tick()}
+ use(a,0);tick(30);assert.equal(a.z,0);assert.ok(!a.attuned)
+ w.travel(a,1);w.travel(b,1)
+ const gate=w.objects.find(o=>o.z===1&&o.to===2)
+ assert.ok(w.valid(a,gate.x,gate.y))
+ w.act(b,{kind:'use',id:gate.id});tick(50);assert.equal(b.z,2)
+ w.travel(b,1)
+ const x=channel(704)
+ assert.equal(brook(x,704),water);assert.ok(!w.valid(b,x,704))
+ assert.equal(w.pace({z:1,x:channel(480),y:480}),6)
+ use(a,1);tick(72)
+ assert.ok(a.attuned);assert.ok(w.valid(b,x,704));assert.ok(!b.attuned)
+ assert.equal(w.pace({z:1,x,y:704}),11)
+ use(a,1);tick(8);assert.equal(a.z,0)
+ use(a,0);tick(8);assert.equal(a.z,1)
+ assert.ok(w.valid(a,a.x,a.y))
+ w.travel(b,0);use(b,0);tick(30);assert.equal(b.z,0)
 })

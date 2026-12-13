@@ -1,3 +1,4 @@
+import {landscape,waystone} from './landmarks.js'
 import {cue,settings,ambience} from './audio.js'
 import {party,summary,floor,intro} from './vault.js'
 let hitStop=0
@@ -103,6 +104,9 @@ function objective(){
  if(!me.elderQuest||me.elderQuest===2)return ['A restless root',me.elderQuest?'Report to Captain Rowan':'Meet Rowan for the Elder hunt',4]
  return ['The Starwell · '+state.charge+'/5',state.charge===5?'Defeat the Elder of Thorns':'Hunt together in Ironwood',me.z?7:5]
 }
+function stoneName(o){
+ return o.z===0?me.attuned?'Travel to Ironwood':'Inspect waystone':me.attuned&&state.raised?'Return to Asterfall':'Light waystone'
+}
 function update(){
  party(state)
  const r=state.run
@@ -138,10 +142,10 @@ function update(){
  const target=state.objects.find(o=>o.id===me.target&&o.type)
  $('#enemy').hidden=!target
  if(target)$('#enemy').textContent=target.name+'　'+target.hp+' / '+target.max+(target.dot?'　✧':'')+(target.stun>state.time?'　Stunned':'')
- const nearby=!r&&state.objects.find(o=>o.id<5&&o.z===me.z&&Math.hypot(me.x-o.x,me.y-o.y)<86)
+ const nearby=!r&&state.objects.find(o=>(o.id<5||o.waystone)&&o.z===me.z&&Math.hypot(me.x-o.x,me.y-o.y)<86)
  const prompt=$('#talk')
  prompt.hidden=!nearby||!!menu
- if(nearby){prompt.textContent='E　Talk to '+nearby.name.split(' ·')[0];prompt.onclick=()=>act('use',{id:nearby.id})}
+ if(nearby){prompt.textContent=nearby.waystone?'E　'+stoneName(nearby):'E　Talk to '+nearby.name.split(' ·')[0];prompt.onclick=()=>act('use',{id:nearby.id})}
  if(menu==='Talk'&&me.talking!==talk){menu='';panel()}
  if(menu)panel()
 }
@@ -161,7 +165,9 @@ function panel(){
  if(menu==='Market')h+='Realm exchange · '+me.gold+' gold<p>'+me.herbs+' Starleaf in your pack. Offers last while online.</p><button data-action="list">'+(me.listed?'Withdraw listing':'List one Starleaf for 7 gold')+'</button>'+state.players.filter(p=>p.listed&&p.id!==id).map(p=>'<button data-buy="'+p.id+'">Buy from '+p.name+' · 7 gold</button>').join('')
  if(menu==='Talk')h=dialogue(state.objects.find(o=>o.id===talk),me)
  if(menu==='Travel'){
-  h+='<small>ASTERFALL　/　'+zones[me.z].toUpperCase()+'</small><img class="map" src="'+(me.z===2&&art.fieldURL||"art/"+maps[me.z]+".webp")+'"><div class="roads">'+state.objects.filter(o=>o.z===me.z&&o.to!=null).map(o=>go(o.id,zones[o.to])).join('')+'</div>'
+  h+='<small>ASTERFALL　/　'+zones[me.z].toUpperCase()+'</small><img class="map" src="'+(art.mapURL?.[me.z]||"art/"+maps[me.z]+".webp")+'"><div class="roads">'+state.objects.filter(o=>o.z===me.z&&o.to!=null).map(o=>go(o.id,zones[o.to])).join('')+'</div>'
+  const stone=state.objects.find(o=>o.waystone)
+  if(stone)h+=go(stone.id,stoneName(stone))
   if(me.z===1)h+=go(6,'West trail • Asterfall')+go(7,'North • Starwell')
   if(me.z===0)h+=[5,4,0,1,2,3].map((n,i)=>go(n,['Ironwood Forest','Rowan • Forest patrol','Mira • Free healing','Orin • Brew 2 potions for 1 herb','Bram • Upgrade for 2 herbs + '+15*(1+me.gear)+' gold','Nell • Buy potion for 5 gold'][i])).join('')
  }
@@ -240,7 +246,7 @@ function tap(e){
  if(!me)return
  if(menu){toggle('');return}
  const x=e.clientX/zoom+cx,y=e.clientY/zoom+cy
- const hit=state.objects.find(o=>o.z===me.z&&!o.ready&&Math.abs(o.x-x)<(o.type===3?76:o.node%3===0?(o.size||165)*.4:49)&&y>=o.y-(o.size||(o.type===3||o.node%3===0?160:99))&&y<=o.y+22)
+ const hit=state.objects.find(o=>o.z===me.z&&!o.ready&&Math.abs(o.x-x)<(o.type===3?76:o.node%3===0?(o.size||165)*.4:49)&&y>=o.y-(o.size||(o.type===3||o.node%3===0?160:o.waystone?118:99))&&y<=o.y+22)
  if(hit)act('use',{id:hit.id})
  else {act('walk',{x,y});mark={x,y,at:performance.now()}}
 }
@@ -292,11 +298,13 @@ function draw(t){
  ctx.setTransform(s,0,0,s,Math.round(-cx*s),Math.round(-cy*s));ctx.imageSmoothingEnabled=false
  camera(ctx,t)
  const scene=state.run?.stage===5?6:me.z
- if(me.z===2){
-  art.field=ground(ctx,art.greenfields,t,entities.filter(o=>o.job!=null||o.type),entities.find(o=>o.crossing),state.time)
-  art.fieldURL??=art.field.toDataURL()
- }
- else ctx.drawImage(art[maps[scene]],0,0,1536,1024)
+ if(me.z<=2){
+  const actors=entities.filter(o=>o.job!=null||o.type).map(o=>positions.get(o.id))
+  const map=me.z===2?ground(ctx,art.greenfields,t,actors,entities.find(o=>o.crossing),state.time)
+    :landscape(ctx,art[maps[scene]],me.z,state.raised,t,actors)
+  art.region??=[];art.mapURL??=[]
+  if(art.region[me.z]!==map){art.region[me.z]=map;art.mapURL[me.z]=map.toDataURL()}
+ }else ctx.drawImage(art[maps[scene]],0,0,1536,1024)
  atmosphere(ctx,art,scene,t,state.time,player)
  if(state.run)floor(ctx,art,state.run,t,state.time)
  ctx.textAlign='center';ctx.lineJoin='round';ctx.font='bold 15px system-ui'
@@ -311,8 +319,14 @@ function draw(t){
    contact(ctx,pos.x,pos.y,size*.38)
   }else if(o.sprite>=0)shadow(ctx,art.folk,o.sprite%3*210,Math.floor(o.sprite/3)*210,210,210,pos.x,pos.y,80,80,state.time)
  }
- footsteps(ctx,player,t,me.z)
+ footsteps(ctx,player,t,me.z,state.raised)
  for(const o of layers.sort((a,b)=>a.y-b.y)){
+  if(o.waystone){
+   contact(ctx,o.x,o.y,60)
+   waystone(ctx,o,t,me.attuned||me.z===1&&state.raised)
+   if(me.target===o.id||Math.hypot(me.x-o.x,me.y-o.y)<215)label(stoneName(o),o.x,o.y-124,'#bbfff1')
+   continue
+  }
   if(o.node===0||o.node===3){
    oak(ctx,o,t,player,state.time,state.players.find(a=>a.gather?.id===o.id)?.gather)
    if((!me.gather&&Math.hypot(me.x-o.x,me.y-o.y)<(o.grove?86:165)||o.crossing))label(o.ready?o.crossing?'Log crossing · '+Math.ceil((o.ready-state.time)/10)+'s':'Regrowing':o.name,o.x,o.y-(o.ready?38:168),'#fff3bd')
@@ -358,6 +372,7 @@ function draw(t){
    }
   }
   if(o.secret)prop(ctx,art.props,11,x,y,52)
+  if(!hero&&!o.type&&o.herb&&Math.hypot(me.x-x,me.y-y)>260)continue
   if(!hero&&o.sprite!==-1&&!o.type&&!o.herb&&o.id!==4&&o.id!==1&&Math.hypot(me.x-x,me.y-y)>390)continue
   if(o.type&&o.hp===o.max&&me.target!==o.id&&!o.hunting&&Math.hypot(me.x-x,me.y-y)>370)continue
   const ty=y-(o.sprite===-1?18:height+10)

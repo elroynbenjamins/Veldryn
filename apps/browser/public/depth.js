@@ -1,3 +1,4 @@
+import {wading} from './terrain.js'
 import {prop} from './atlas.js'
 // Project silhouettes onto the ground. Cache one monochrome mask per sheet.
 const shadows=new WeakMap()
@@ -37,8 +38,8 @@ export function contact(c,x,y,width){
  c.fillStyle=grad;c.fillRect(-width,-width,width*2,width*2);c.restore()
 }
 const tracks=[]
-export function footsteps(c,p,t,z){
- if(p.walk&&(!p.stepAt||t-p.stepAt>130)){
+export function footsteps(c,p,t,z,raised){
+ if(p.walk&&!(z===1&&wading(p.x,p.y,raised))&&(!p.stepAt||t-p.stepAt>130)){
   p.stepAt=t;tracks.push({t,x:p.x,y:p.y,z,flip:tracks.length%2})
  }
  while(tracks[0]?.t<t-630)tracks.shift()

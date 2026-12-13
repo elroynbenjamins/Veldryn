@@ -9,33 +9,7 @@ import {equipmentCraftAvailability} from './equipment-crafting-queue';
 import {processingAvailability} from './processing';
 import {isWinterHearthLightRecipe} from './winter-hearth-2026';
 import {applyCharacterLoadoutFull,characterLoadoutSlotCount,normalizeCharacterLoadouts} from './character-loadouts';
-import {resolveActivityLoadoutRoute} from './activity-loadout-routing';
-
-function resolveCategory(next:{kind:'combat'|'gathering';id:string}):ActivityLoadoutCategory|undefined{
- if(next.kind==='combat')return 'combat';
- if(HERB_NODES.some(row=>row.id===next.id))return 'herbalism';
- const node=GATHERING.find(row=>row.id===next.id);
- return node?node.skillId as ActivityLoadoutCategory:undefined;
-}
-
-/**
- * Applies the build bound to an activity category, when the player has
- * auto-switch on and has bound one. Returns the state unchanged when
- * auto-switch is off, nothing is bound, or a fight is already underway — gear
- * cannot change mid-combat, and a boss attempt should not fail over it.
- */
-export function applyBoundActivityLoadout(state:GameState,category:ActivityLoadoutCategory):GameState{
-  if(!state.character?.activityLoadoutAutoSwitch||state.activity?.kind==='combat')return state;
-  const slotCount=characterLoadoutSlotCount(state);
-  const presets=normalizeCharacterLoadouts(state.character.savedLoadouts,state.character.classId,slotCount);
-  const route=resolveActivityLoadoutRoute({slotCount,autoSwitch:true,activity:category,
-    bindings:state.character.activityLoadoutBindings??[],
-    availablePresets:presets.map(p=>({id:p.id,slotIndex:p.slotIndex}))});
-  if(route.decision==='candidate'&&route.presetId)return applyCharacterLoadoutFull(state,route.presetId);
-  if(route.decision==='locked'||route.decision==='missing')
-    throw new Error(`Assigned ${category} loadout is ${route.decision}. Review its saved equipment before starting.`);
-  return state;
-}
+import {applyBoundActivityLoadout,resolveActivityLoadoutCategory as resolveCategory} from './activity-loadout-switch';
 
 /** Settle earned rewards before replacing or stopping an activity. Pure and atomic.
  * When auto-switch is enabled and the target category has a bound loadout, applies it. */

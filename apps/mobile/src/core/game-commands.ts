@@ -13,7 +13,8 @@ import {selectProfileIcon,canUseProfileIcon,reconcileAccountProfileIcon} from '.
 import {canUseProfileEffect} from './profile-effects';
 import {profileAnimatedPieceEnabled,privateAnimatedProfileAccess} from './profile-cosmetic-access';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
-import {transitionActivity,applyBoundActivityLoadout} from './playability';
+import {transitionActivity} from './playability';
+import {applyBoundActivityLoadout} from './activity-loadout-switch';
 import {freezeSoloHuntTreeV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
 import {SUPPORTED_LANGUAGES} from '../i18n/languages';
 import {normalizeQuickNavDestinations,QUICK_NAV_DESTINATIONS} from './quick-navigation';

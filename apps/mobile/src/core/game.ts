@@ -37,6 +37,7 @@ import {MINING_ESSENCE_BY_ZONE} from '../content/mining-essence';
 import {explorationRoute,explorationScoutingSpeedMultiplier,unmetScoutingPrerequisite} from '../content/exploration';
 import {QUESTS} from '../content/quests';
 import {GameState,ClassId,RewardBundle,ItemStack,GearSlot,BodyPresentation,GatheringSkillId,CombatTacticId} from './types';
+import {applyQueuedActivityLoadout} from './activity-loadout-switch';
 import {activityQueueCapacity,activityQueueRegion,activityQueueLocationIssue,normalizeActivityQueue,activityCanAdvanceCondition,queuedActivityReadiness} from './activity-queue';
 import type {ActiveActivity,GatheringToolTier} from './types';
 import {combineActivityRewards} from './activity-rewards';
@@ -328,8 +329,13 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
   // The previous activity has already been settled before this call. Travel
   // changes location only at the actual handoff boundary, never earns extra
   // offline time, and never bypasses travel, content or entitlement gates.
-  const launch=allowAutoTravel&&destination&&destination.id!==prepared.currentRegionId
+  const travelled=allowAutoTravel&&destination&&destination.id!==prepared.currentRegionId
    ?{...prepared,currentRegionId:destination.id}:prepared;
+  // After travel and before the activity starts, so the build bound to this
+  // activity is in hand for the one the queue is actually about to run. Without
+  // it the switch happened only when the player started an activity by hand,
+  // which is exactly when they least need it.
+  const launch=applyQueuedActivityLoadout(travelled,next);
   const started=next.kind==='combat'
    ?startCombat(launch,next.targetId,nowMs,next.combatTacticId??'balanced',next.huntGoalId??'open',soloTree)
    :next.kind==='faith'

@@ -25,6 +25,8 @@ import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange} from
 import {weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange} from '../core/weapon-bonus-rolls';
 import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
 import {StatIcon} from './StatIcon';
+import {EquipmentSetStripes} from './EquipmentSetStripes';
+import {gameplayAccentV2,identityTintV2} from '../theme/gameplay-identity-v2';
 import {validateGatheringToolRoll,gatheringToolBonusBasisPoints} from '../core/gathering-tool-rolls';
 import {gatheringToolDef} from '../content/gathering-tools';
 import {gatheringToolContribution,gatheringToolPercent} from '../core/gathering-tool-presentation';
@@ -122,7 +124,8 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   // Quality is an exact-copy property, independent of rarity. Never invent
   // a quality for a template or a stack without a selected copy.
   const gearQuality=item.type==='gear'&&model.selectedQuality!==undefined&&Number.isFinite(model.selectedQuality)?Math.max(0,Math.min(100,model.selectedQuality)):undefined;
-  const qualityColor=gearQuality===undefined?C.muted:gearQuality>=80?C.good:gearQuality>=50?C.warning:C.bad;
+  const qualityColor=gearQuality===undefined?C.muted:gearQuality>=75?C.good:gearQuality>=40?C.info:C.warning;
+  const gearAccent=gameplayAccentV2(C,'inventory'),gemAccent=gameplayAccentV2(C,'magic'),craftAccent=gameplayAccentV2(C,'crafting');
   const gearTier=item.type==='gear'?Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0):0;
   const header=<View style={[s.hero,compactHeader&&s.heroCompact]}>
           <View style={[s.artBox,{borderColor:rarity.color,backgroundColor:rarity.surface},item.type==='gear'&&{width:64,height:64,borderWidth:rarity.borderWidth}]}><InspectArt itemId={itemId} model={model}/></View>
@@ -190,17 +193,17 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
               </View>)}
             </View>
           </View>:null}
-          {gearDecision?.set?<View style={s.setDecision}>
-            <View style={s.gearSummaryHead}><Text style={s.setName}>{gearDecision.set.name}</Text><Text style={s.setCount}>{(canPreviewGear?gearDecision.set.currentPieces+' → '+gearDecision.set.previewPieces:gearDecision.set.currentPieces)+' / '+gearDecision.set.required}</Text></View>
-            <View style={s.setProgress} accessible={false}>{Array.from({length:gearDecision.set.required},(_,index)=><View key={index} style={[s.setSegment,{backgroundColor:index<(canPreviewGear?gearDecision.set!.previewPieces:gearDecision.set!.currentPieces)?C.accent:C.lineStrong}]}/>)}</View>
+          {gearDecision?.set?<View style={[s.setDecision,{backgroundColor:identityTintV2(C.panel2,gearAccent,.08),borderColor:identityTintV2(C.line,gearAccent,.4)}]}>
+            <View style={s.gearSummaryHead}><Text style={[s.setName,{color:gearAccent}]}>{gearDecision.set.name}</Text><Text style={s.setCount}>{(canPreviewGear?gearDecision.set.currentPieces+' → '+gearDecision.set.previewPieces:gearDecision.set.currentPieces)+' / '+gearDecision.set.required}</Text></View>
+            <EquipmentSetStripes count={canPreviewGear?gearDecision.set.previewPieces:gearDecision.set.currentPieces} total={gearDecision.set.required} next={gearDecision.set.next?.pieces} accent={gearAccent} marker={gameplayAccentV2(C,'quests')} empty={C.lineStrong} label={gearDecision.set.name}/>
             {gearDecision.set.active.map(row=><View key={row.pieces} style={s.setRuntimeRow}><Text style={[s.setRuntimePill,row.runtime==='live'?s.setRuntimeLive:s.setRuntimePending]}>{row.runtime==='live'?gt("LIVE"):it('HOOK')}</Text><Text style={[s.note,{flex:1}]}>{it('{pieces} pieces · {bonus}',{pieces:row.pieces,bonus:equipmentSetBonusText(language,row.bonus,gl)})}</Text></View>)}
             {gearDecision.set.next?<Text style={s.setNext}>{it('Next · {pieces} pieces · {bonus}',{pieces:gearDecision.set.next.pieces,bonus:equipmentSetBonusText(language,gearDecision.set.next.bonus,gl)})}</Text>:null}
           </View>:null}
           {gearDecision&&!gearDecision.compatible?<Text style={s.warningText}>{(state.character&&state.character.level<(item.requiredLevel??1)?gl('Requires level')+' '+(item.requiredLevel??1):gt("This item belongs to another class, so loadout impact cannot be previewed on this character."))}</Text>:null}
           {item.type==='gear'&&source==='bank'?<Text style={s.gearSummaryNote}>{ui('Withdraw to compare & equip.')}</Text>:item.type==='gear'&&model.craftedCopies>0&&!instanceId?<Text style={s.gearSummaryHint}>{gt('Choose a specific equipment copy to compare')}</Text>:null}
-          {upgrade&&upgrade.rank>0?<View style={s.setDecision}><View style={s.gearSummaryHead}><Text style={s.statHeading}>{gt("UPGRADE")}</Text><Text style={s.bodyStrong}>{it('Current +{rank}',{rank:upgrade.rank})}{upgrade.maxed?' · '+gt("MAXED"):''}</Text></View></View>:null}
+          {upgrade&&upgrade.rank>0?<View style={[s.setDecision,{backgroundColor:identityTintV2(C.panel2,craftAccent,.09),borderColor:identityTintV2(C.line,craftAccent,.4)}]}><View style={s.gearSummaryHead}><Text style={[s.statHeading,{color:craftAccent}]}>{gt("UPGRADE")}</Text><Text style={s.bodyStrong}>{it('Current +{rank}',{rank:upgrade.rank})}{upgrade.maxed?' · '+gt("MAXED"):''}</Text></View></View>:null}
 
-          {sockets&&sockets.capacity>0&&<Section title={gt("SOCKETS")}><Text style={s.body}>{it('{filled}/{capacity} filled · 1 Stat + 1 Effect',{filled:sockets.filled,capacity:sockets.capacity})}</Text>{gearDecision?.gems.length?gearDecision.gems.map(gem=><Text key={gem.id} style={s.body}>{(gem.kind==='stat'?'S ◆ ':'FX ✦ ')+gem.name+' · '+contentText(gem.detail)}</Text>):<><Text style={s.note}>{it('Stat · {gem}',{gem:sockets.statGemName??gt("Empty")})}</Text><Text style={s.note}>{it('Effect · {gem}',{gem:sockets.effectGemName??gt("Empty")})}</Text></>}</Section>}
+          {sockets&&sockets.capacity>0&&<Section title={gt("SOCKETS")} accent={gemAccent}><Text style={s.body}>{it('{filled}/{capacity} filled · 1 Stat + 1 Effect',{filled:sockets.filled,capacity:sockets.capacity})}</Text>{gearDecision?.gems.length?gearDecision.gems.map(gem=><Text key={gem.id} style={s.body}>{(gem.kind==='stat'?'S ◆ ':'FX ✦ ')+gem.name+' · '+contentText(gem.detail)}</Text>):<><Text style={s.note}>{it('Stat · {gem}',{gem:sockets.statGemName??gt("Empty")})}</Text><Text style={s.note}>{it('Effect · {gem}',{gem:sockets.effectGemName??gt("Empty")})}</Text></>}</Section>}
 
           <View style={s.footerRow}><Text style={s.sell}>{it('Sell value · {gold} gold each',{gold:formatGameNumber(itemVendorSellGold(item),state.settings.numberMode,language)})}</Text>{item.classRestriction&&<Text style={s.classText}>{item.classRestriction.replaceAll('_',' ')}</Text>}</View>
           {item.type==='tool'&&actions?<View style={s.foodActions}>{actions}</View>:null}
@@ -269,8 +272,8 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
          {!scrollWholeSheet?footer:null}
    </GameModalSurface>;
 }
-function Section({title,children}:{title:string;children:ReactNode}){const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);return <View style={s.section}><Text style={s.sectionTitle}>{title}</Text>{children}</View>}
-function Stat({label,value}:{label:string;value:number}){const {language}=useGameplayText();const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);return <View style={s.bonusRow}><Text style={s.bonusLabel}>{itemDetailText(language,label)}</Text><Text style={s.baseValue}>{displayStatPrecise(value)}</Text></View>}
+function Section({title,children,accent}:{title:string;children:ReactNode;accent?:string}){const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);return <View style={s.section}><Text style={[s.sectionTitle,accent?{color:accent}:undefined]}>{title}</Text>{children}</View>}
+function Stat({label,value}:{label:'ATK'|'DEF'|'HP';value:number}){const {gl}=useGameplayText();const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);const kind=label==='ATK'?'attack':label==='DEF'?'defense':'health';return <View accessible accessibilityLabel={gl(label==='ATK'?'Attack':label==='DEF'?'Defense':'Max HP')+' '+displayStatPrecise(value)} style={s.baseIconStat}><StatIcon kind={kind} size={20}/><Text style={s.baseValue}>{displayStatPrecise(value)}</Text></View>}
 function SourceRow({source,primary=false,onNavigate}:{source:ReturnType<typeof itemInspectModel>['sources'][number];primary?:boolean;onNavigate?:(destination:WorkingTowardDestination)=>void}){
  const {gt,gl,language}=useGameplayText();
  const it=(key:keyof typeof itemDetailRows,params?:Record<string,string|number>)=>itemDetailText(language,key,params);
@@ -309,7 +312,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
    impactPower:{fontSize:24,lineHeight:30,fontWeight:'900',fontVariant:['tabular-nums']},
    impactStat:{flexDirection:'row',alignItems:'center',gap:8,minHeight:28},
    rollGroup:{gap:3,paddingVertical:4},
-   rollTrack:{height:4,borderRadius:99,overflow:'hidden',backgroundColor:C.lineStrong},
+   rollTrack:{height:5,borderRadius:99,overflow:'hidden',backgroundColor:C.lineStrong},
    setProgress:{flexDirection:'row',gap:3},
    setSegment:{flex:1,height:5,borderRadius:2},
    footerDisposal:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.lineStrong,marginTop:spacing.sm,paddingTop:spacing.sm,gap:spacing.xs},
@@ -318,8 +321,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
    quickFooter:{padding:spacing.sm,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.panelRaised,flexShrink:0},
   statGroup:{gap:4},
   statHeading:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.7},
-  basePanel:{gap:3,paddingHorizontal:spacing.sm,paddingVertical:6,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
-  bonusPanel:{gap:3,paddingHorizontal:spacing.sm,paddingVertical:6,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:C.good,borderRadius:radii.md,backgroundColor:C.panel2},
+  baseIconStat:{flexDirection:'row',alignItems:'center',gap:4,flexShrink:1},basePanel:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8,paddingHorizontal:spacing.sm,paddingVertical:6,minHeight:44,justifyContent:'space-between',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
+  bonusPanel:{gap:3,paddingHorizontal:spacing.sm,paddingVertical:6,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
   bonusRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,minHeight:24},
   bonusLabel:{...typography.bodyStrong,color:C.text,flex:1},
   bonusValue:{...typography.bodyStrong,color:C.good,fontWeight:'900'},
@@ -332,7 +335,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   gearMetricValue:{...typography.title,color:C.text,fontWeight:'900',fontVariant:['tabular-nums']},
   gearSummaryNote:{...typography.caption,color:C.muted,flexShrink:1},
   gearSummaryHint:{...typography.caption,color:C.warning,fontWeight:'700'},
-  baseValue:{...typography.bodyStrong,color:C.text,fontWeight:'900'},
+  baseValue:{...typography.bodyStrong,fontSize:17,color:C.text,fontWeight:'900'},
   traitPanel:{paddingHorizontal:spacing.sm,paddingVertical:8,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
   traitText:{...typography.bodyStrong,color:C.text},
   section:{gap:6,paddingBottom:spacing.sm,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},sectionTitle:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.8},

@@ -13,6 +13,7 @@ export interface EquipmentBonusRoll{stat:EquipmentBonusStat;basisPoints:number;}
 /** v7 (2.0): v6 pool plus Ability Damage and Healing Power, from the weapon v8 ranges. */
 export const EQUIPMENT_BONUS_ROLL_VERSION=9 as const;
 export type EquipmentBonusRollVersion=1|2|3|4|5|6|7|8|9;
+const TIER_ONE_BONUS_ROLL_VERSIONS:readonly EquipmentBonusRollVersion[]=[5,6,7,9];
 export const SHARED_OFFHAND_BONUS_ROLL_VERSION=8 as const;
 const sharedCandidates=new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map(p=>[p.id,p] as const));
 export function equipmentBonusMintVersion(itemId:string):EquipmentBonusRollVersion{return sharedCandidates.has(itemId)?SHARED_OFFHAND_BONUS_ROLL_VERSION:EQUIPMENT_BONUS_ROLL_VERSION;}
@@ -109,7 +110,10 @@ export function equipmentBonusRange(tier:number,stat:EquipmentBonusStat,slot:Gea
   }
   const band=tier===1&&(version===5||version===6||version===7)?2:bandForTier(tier);
   if(band===undefined||tier<1||tier>9||!ELIGIBLE_SLOTS.has(slot)||(version!==1&&version!==2&&version!==3&&version!==4&&version!==5&&version!==6&&version!==7&&version!==9))return undefined;
-  if(tier===1&&version!==5&&version!==6&&version!==7&&version!==9)return undefined;
+  // Membership, not a chain of !==: the chain narrowed 9 away before its own
+  // clause could test for it, leaving that clause dead. Tier 1 stays limited to
+  // the versions that authored it.
+  if(tier===1&&!TIER_ONE_BONUS_ROLL_VERSIONS.includes(version))return undefined;
   if(version===7&&!ABILITY_POWER_BONUS_STATS.includes(stat))return undefined;
   if((version===5||version===6)&&!LAUNCH_SAFE_BONUS_STATS.includes(stat))return undefined;
   if((version===3||version===4||version===5||version===6)&&stat==='abilityDamage')return undefined;

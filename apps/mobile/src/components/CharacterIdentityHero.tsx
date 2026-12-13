@@ -13,7 +13,7 @@ import {CharacterPortrait} from './CharacterVisual';
 import {ZoneSceneArtwork} from './ZoneSceneArtwork';
 
 export function CharacterIdentityHero({state,onProfile,compact=false,combatPower,summary}:{state:GameState;onProfile?:()=>void;compact?:boolean;combatPower?:ReactNode;summary?:ReactNode}){
- const C=useGameTheme(),E=equipmentTheme(C),combatAccent=gameplayAccentV2(C,'combat'),language=useGameLanguage(),{width,fontScale}=useWindowDimensions(),s=useMemo(()=>StyleSheet.create({
+ const C=useGameTheme(),E=equipmentTheme(C),goldAccent=C.dark?E.goldSoft:E.gold,combatAccent=gameplayAccentV2(C,'combat'),language=useGameLanguage(),{width,fontScale}=useWindowDimensions(),s=useMemo(()=>StyleSheet.create({
   hero:{borderWidth:1,borderColor:C.lineStrong,borderRadius:14,overflow:'hidden',backgroundColor:C.panel},
   shade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(0,0,0,.55)':'rgba(255,255,255,.86)'},
   body:{padding:16,flexDirection:'row',alignItems:'center',gap:12},
@@ -25,18 +25,18 @@ export function CharacterIdentityHero({state,onProfile,compact=false,combatPower
   portrait:{width:112,height:112},compactPortrait:{width:76,height:76},
   // The compact toolkit is deliberately flat: one surface, one divider, no scenic backdrop.
   compactBody:{paddingHorizontal:12,paddingTop:0,paddingBottom:10,gap:0},
-  compactHero:{borderTopColor:E.goldSoft,borderTopWidth:2},compactTitle:{fontSize:17,lineHeight:23,fontWeight:'800',color:E.goldSoft,flexShrink:1},
+  compactHero:{borderTopColor:goldAccent,borderTopWidth:2},compactTitle:{fontSize:17,lineHeight:23,fontWeight:'800',color:goldAccent,flexShrink:1},
   compactHeading:{flex:1,minWidth:0},compactEdit:{minHeight:44,minWidth:44,flexShrink:1,flexDirection:'row',alignItems:'center',justifyContent:'flex-end',gap:5},
   compactEditMark:{fontSize:17,color:C.muted},compactEditText:{fontSize:12,lineHeight:17,fontWeight:'600',color:C.text,flexShrink:1},
   pressed:{opacity:.68},
   compactIdentity:{flexDirection:'row',alignItems:'center',gap:10},compactIdentityStack:{flexDirection:'column',alignItems:'stretch'},portraitCentered:{alignSelf:'center'},
   compactName:{fontSize:19,lineHeight:25,fontWeight:'800',color:C.text},
   compactMeta:{fontSize:12,lineHeight:18,color:C.muted,flexShrink:1},
-  portraitFrame:{width:76,height:76,borderRadius:12,backgroundColor:identityTintV2(C.panel2,E.goldSoft),borderWidth:1,borderColor:identityTintV2(C.lineStrong,E.goldSoft,.4),alignItems:'center',justifyContent:'center',flexShrink:0},
+  portraitFrame:{width:76,height:76,borderRadius:12,backgroundColor:identityTintV2(C.panel2,goldAccent),borderWidth:1,borderColor:identityTintV2(C.lineStrong,goldAccent,.4),alignItems:'center',justifyContent:'center',flexShrink:0},
   toolkitPortrait:{width:70,height:70},
-  compactPower:{alignSelf:'stretch',marginTop:9,paddingHorizontal:9,borderWidth:1,borderColor:identityTintV2(C.lineStrong,combatAccent,.4),borderLeftWidth:3,borderLeftColor:combatAccent,borderRadius:9,backgroundColor:identityTintV2(C.panel,combatAccent,.12)},stackedPower:{maxWidth:'100%'},xpMeta:{flexDirection:'row',justifyContent:'space-between',gap:4,flexWrap:'wrap',marginTop:4},xpTrack:{height:7,borderRadius:4,overflow:'hidden',backgroundColor:C.bg,marginTop:3},xpFill:{height:7,backgroundColor:E.goldSoft},xpDetail:{fontSize:10,lineHeight:15,color:C.muted,fontVariant:['tabular-nums']},
+  compactPower:{alignSelf:'stretch',marginTop:9,paddingHorizontal:9,borderWidth:1,borderColor:identityTintV2(C.lineStrong,combatAccent,.4),borderLeftWidth:3,borderLeftColor:combatAccent,borderRadius:9,backgroundColor:identityTintV2(C.panel,combatAccent,.12)},stackedPower:{maxWidth:'100%'},xpMeta:{flexDirection:'row',justifyContent:'space-between',gap:4,flexWrap:'wrap',marginTop:4},xpTrack:{height:7,borderRadius:4,overflow:'hidden',backgroundColor:C.bg,marginTop:3},xpFill:{height:7,backgroundColor:goldAccent},xpDetail:{fontSize:10,lineHeight:15,color:C.muted,fontVariant:['tabular-nums']},
   summary:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,marginHorizontal:12,paddingVertical:4},
- }),[C,E.goldSoft,E.lineStrong,combatAccent]);
+ }),[C,goldAccent,E.lineStrong,combatAccent]);
  if(!state.character)return null;
  const c=state.character,classDef=CLASSES.find(row=>row.id===c.classId),className=classDef?.name??c.classId;
  const progress=characterProgressWithinLevel(c.xp,c.level),pct=c.level>=100?100:Math.max(0,Math.min(100,Math.floor(progress.current/Math.max(1,progress.need)*100)));
@@ -52,7 +52,7 @@ export function CharacterIdentityHero({state,onProfile,compact=false,combatPower
    <View style={s.identityRow}>
     <View style={[s.compactIdentity,s.identityText,stackPortrait&&s.compactIdentityStack]}>
      <View style={[s.portraitFrame,stackPortrait&&s.portraitCentered]}><CharacterPortrait state={state} compact style={s.toolkitPortrait}/></View>
-     <View style={s.identityText}><Text style={s.compactName}>{c.name}</Text><Text style={s.compactMeta}>{className}{classDef?' · '+profileText(language,classDef.role):''}</Text><View style={s.xpMeta}><Text style={s.compactMeta}>{profileT(language,'Level {level}',{level:c.level})}</Text><Text style={[s.compactMeta,{color:E.goldSoft,fontWeight:'700'}]}>{pct}%</Text></View><View accessible accessibilityRole="progressbar" accessibilityLabel={profileText(language,'XP')} accessibilityValue={{min:0,max:100,now:pct}} style={s.xpTrack}><View style={[s.xpFill,{width:`${pct}%`}]}/></View>{c.level<100?<Text style={s.xpDetail}>{fmt(Math.min(progress.current,progress.need))} / {fmt(progress.need)} {profileText(language,'XP')}</Text>:null}</View>
+     <View style={s.identityText}><Text style={s.compactName}>{c.name}</Text><Text style={s.compactMeta}>{className}{classDef?' · '+profileText(language,classDef.role):''}</Text><View style={s.xpMeta}><Text style={s.compactMeta}>{profileT(language,'Level {level}',{level:c.level})}</Text><Text style={[s.compactMeta,{color:goldAccent,fontWeight:'700'}]}>{pct}%</Text></View><View accessible accessibilityRole="progressbar" accessibilityLabel={profileText(language,'XP')} accessibilityValue={{min:0,max:100,now:pct}} style={s.xpTrack}><View style={[s.xpFill,{width:`${pct}%`}]}/></View>{c.level<100?<Text style={s.xpDetail}>{fmt(Math.min(progress.current,progress.need))} / {fmt(progress.need)} {profileText(language,'XP')}</Text>:null}</View>
     </View>
    </View>
    {combatPower?<View style={s.compactPower}>{combatPower}</View>:null}

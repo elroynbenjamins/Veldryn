@@ -2,10 +2,9 @@
 export const SCOUTING_2_CONTENT_RELEASED=false as const;
 export const EXPLORATION_2_SKILL_COPY={
  name:'Exploration',
- scopeLabel:'Account-wide skill',
+ scopeLabel:'Shared across all your characters.',
  summary:'Send companions to map routes, train Exploration and scout regional opportunities while your characters continue other activities.',
  passive:'Every 10 Exploration levels improves gathering speed and scouting speed for the whole account.',
- characterSlots:'Exploration does not count toward character-slot unlock requirements.',
 } as const;
 export const EXPLORATION_2_COMPANION_COPY={
  oldSection:'Expeditions',newSection:'Scouting',

@@ -12,8 +12,9 @@ const PRODUCTION_SUPABASE_URL='https://nyjwigipamnvpdvpauuv.supabase.co';
 const PRODUCTION_SUPABASE_ANON_KEY='sb_publishable_EBP2NTN1cNnwDFFg3idkwg_DiNu5zRo';
 // EXPO_PUBLIC values are normally inlined by Metro. Release builds must not
 // silently fall back to the demo/offline social UI if EAS fails to inject them.
-const url=process.env.EXPO_PUBLIC_SUPABASE_URL??(!__DEV__?PRODUCTION_SUPABASE_URL:undefined);
-const key=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY??(!__DEV__?PRODUCTION_SUPABASE_ANON_KEY:undefined);
+const livingOffline=process.env.EXPO_PUBLIC_LIVING_PREVIEW==='1'&&process.env.EXPO_PUBLIC_SERVER_GAMEPLAY!=='true';
+const url=livingOffline?undefined:process.env.EXPO_PUBLIC_SUPABASE_URL??(!__DEV__?PRODUCTION_SUPABASE_URL:undefined);
+const key=livingOffline?undefined:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY??(!__DEV__?PRODUCTION_SUPABASE_ANON_KEY:undefined);
 /** Publishable client configuration for authenticated custom Edge GET routes. */
 export const supabasePublicEndpoint=url;
 export const supabasePublicKey=key;

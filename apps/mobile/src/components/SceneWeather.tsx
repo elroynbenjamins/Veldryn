@@ -32,9 +32,9 @@ const WEATHER:Record<'motes'|'snow'|'embers'|'sand',readonly Mote[]>={
  * Regional weather over a painted combat backdrop: snow, embers, blown sand or drifting motes.
  * Decorative only. It runs on the native driver and renders nothing while motion is off.
  */
-export function SceneWeather({biome,enabled}:{biome:GatheringSceneBiome;enabled:boolean}){
-  const loop=useLoopProgress(LOOP_MS,enabled);
-  const palette=BIOME_PARTICLES[biome],kind=palette.ambient;
+export function SceneWeather({biome,enabled,rain=false}:{rain?:boolean;biome:GatheringSceneBiome;enabled:boolean}){
+  const loop=useLoopProgress(rain?1300:LOOP_MS,enabled);
+  const palette=BIOME_PARTICLES[biome],kind=rain?'snow':palette.ambient;
   const tracks=useMemo(()=>WEATHER[kind].map(mote=>({
     mote,
     opacity:{inputRange:[0,mote.from,mote.from+.04,mote.to-.06,mote.to,1],outputRange:[0,0,mote.alpha,mote.alpha,0,0]},
@@ -45,7 +45,7 @@ export function SceneWeather({biome,enabled}:{biome:GatheringSceneBiome;enabled:
   const color=kind==='snow'?'#ffffff':kind==='sand'?'#f6dfa8':kind==='embers'?'#ff7a3c':palette.leaf;
   const light=kind==='embers'?'#ffd08a':palette.glintLight;
   return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-    {tracks.map(({mote,opacity,x,y},index)=><Animated.View key={index} style={{position:'absolute',left:mote.left,top:mote.top,width:mote.size,height:mote.size,borderRadius:mote.size/2,
+    {tracks.map(({mote,opacity,x,y},index)=><Animated.View key={index} style={{position:'absolute',left:mote.left,top:mote.top,width:rain?1:mote.size,height:rain?13:mote.size,borderRadius:mote.size/2,
       backgroundColor:mote.light?light:color,opacity:track(loop,opacity),transform:[{translateX:track(loop,x)},{translateY:track(loop,y)}]}}/>)}
   </View>;
 }

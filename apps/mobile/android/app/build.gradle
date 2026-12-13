@@ -50,7 +50,9 @@ react {
     //
     //   A list of extra flags to pass to the 'bundle' commands.
     //   See https://github.com/react-native-community/cli/blob/main/docs/commands.md#bundle
-    // extraPackagerArgs = []
+    if (project.hasProperty("livingPreview")) {
+        extraPackagerArgs = ["--max-workers", "2"]
+    }
 
     /* Hermes Commands */
     //   The hermes compiler command to run. By default it is 'hermesc'
@@ -86,6 +88,9 @@ android {
     buildToolsVersion = rootProject.ext.buildToolsVersion
     compileSdk = rootProject.ext.compileSdkVersion
     namespace 'com.elroybenjamins.veldryn'
+    if (project.hasProperty("livingPreview")) {
+        sourceSets.release.manifest.srcFile 'src/living/AndroidManifest.xml'
+    }
     defaultConfig {
         missingDimensionStrategy "platform", "play"
         applicationId 'com.elroybenjamins.veldryn'
@@ -123,7 +128,12 @@ android {
             signingConfig = signingConfigs.debug
         }
         release {
-            signingConfig = signingConfigs.release
+            if (project.hasProperty("livingPreview")) {
+                applicationIdSuffix ".living"
+                signingConfig = signingConfigs.debug
+            } else {
+                signingConfig = signingConfigs.release
+            }
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources = enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds

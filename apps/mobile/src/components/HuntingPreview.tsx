@@ -1,4 +1,4 @@
-import {Animated,Easing,Image,Platform,StyleSheet,Text,View} from 'react-native';
+import {Animated,Easing,Image,Pressable,Platform,StyleSheet,Text,View} from 'react-native';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {GameState} from '../core/types';
 import type {MonsterDef} from '../content/monsters';
@@ -17,10 +17,11 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {COMBAT_ARROW,COMBAT_FX,PIXEL_UNIT} from '../theme/pixel-scene-assets';
 import {battleText} from '../i18n/battle';
 import {progressionT} from '../i18n/progression';
-import {CharacterPortrait} from './CharacterVisual';
+import {HeroSprite,Landscape,Familiar} from './LivingScene';
+import {HuntBelt} from './HuntBelt';
 import {MonsterPortraitFrame} from './MonsterPortraitFrame';
 import {HuntAbilityCues} from './HuntAbilityCues';
-import {RegionArtwork} from './RegionArtwork';
+
 import {PixelFx,SpriteFrames} from './anim/SpriteFrames';
 import {useLoopProgress,useMotionEnabled} from './anim/motion';
 import {SceneWeather} from './SceneWeather';
@@ -42,7 +43,12 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  },[state]);
  // Every effect below replays a strike the hit projection already resolved. Nothing here
  // rolls damage, predicts an outcome or delays the hunt.
- const animate=useMotionEnabled(state.settings.reduceMotion,active&&!paused);
+ const [expanded,setExpanded]=useState(false);
+ const [staticView,setStaticView]=useState(false);
+ const motion=useMotionEnabled(state.settings.reduceMotion||staticView,!paused);
+ const animate=active&&motion;
+ const support=recentSkillEffects.slice().reverse().find(e=>e.kind!=='damage');
+ const cast=recentSkillEffects.slice().reverse().find(e=>e.kind==='damage');
  const strike=useMemo(()=>huntStrikePresentation(dungeonCombatClassFx(state.character?.classId)),[state.character?.classId]);
  const lastAnimatedHitAtMs=useRef<number|undefined>(undefined);
  const playerImpact=useRef(new Animated.Value(0)).current,enemyImpact=useRef(new Animated.Value(0)).current;
@@ -100,7 +106,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
   seenKills.current=active?kills:undefined;
   if(!active||paused)setDefeatKey(undefined);
  },[kills,active,paused]);
- const idle=useLoopProgress(1_800,animate&&searching);
+ const idle=useLoopProgress(2_200,motion);
  const number=(value:number)=>formatGameNumber(Math.round(value),state.settings.numberMode,state.settings.language);
  const hpText=(value:number)=>number(displayStat(value));
  // Show real fractional damage ticks precisely, on the same tenfold UI scale.
@@ -115,28 +121,32 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const accent=strike.accent==='gold'?C.warning:strike.accent==='cyan'?C.info:strike.accent==='danger'?C.bad:strike.accent==='violet'?C.special:C.good;
  const flight=Math.max(0,arenaWidth*.5-24);
  return <View style={{borderWidth:1,borderColor:C.line,borderRadius:16,overflow:'hidden',backgroundColor:C.panel}}>
-  <View style={{height:196,justifyContent:'flex-end'}}>
-   {regionId==='IRONWOOD'?<Image source={require('../../assets/combat-scenes/ironwood-clearing-v1.jpg')} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>:<RegionArtwork regionId={regionId}/>}
-   <View style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(3,7,10,.35)'}]}/>
-   {/* Regional weather sits between the backdrop and the fighters. */}
-   <SceneWeather biome={gatheringSceneBiome(regionId)} enabled={animate}/>
-   <View style={{position:'absolute',top:10,left:12,right:12,alignItems:'center',gap:2}}><Text style={{fontFamily:font,color:'#ADC8BC',fontSize:10,fontWeight:'700',letterSpacing:1}}>{active?progressionT(state.settings.language,'HUNTING'):tr(paused?'Paused preview':'Combat preview')}</Text><Text style={{fontFamily:font,color:'#F0F3F4',fontSize:21,fontWeight:'700'}}>{monster.name}</Text><Text numberOfLines={1} style={{fontFamily:font,color:'#BAC3CA',fontSize:12}}>{active?tr(fight?.searching?'Searching for an encounter...':'Live combat'):'Lv '+monster.level+' · HP '+hpText(monster.hp)+' · ATK '+hpText(monster.attack)+' · DEF '+hpText(monster.defense)}</Text></View>
-   <Animated.View onLayout={event=>{const width=Math.round(event.nativeEvent.layout.width);setArenaWidth(current=>current===width?current:width);}} style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'space-around',padding:10,gap:8,transform:[{translateX:shake}]}}>
-    <View style={{flex:1,alignItems:'center',gap:5}}><View pointerEvents="none" style={{position:'absolute',bottom:-3,width:78,height:12,borderRadius:39,backgroundColor:'rgba(0,0,0,.42)'}}/><Animated.View style={{padding:5,position:'relative',transform:[
-      {translateX:playerStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,-strike.windUpPx,strike.lungePx,0]})},
+  <View style={{height:sceneOnly?208:246,justifyContent:'flex-end',paddingBottom:sceneOnly?14:22}}>
+   <Landscape regionId={regionId} enabled={motion} environment={active?state.activity?.environment:undefined}/>
+   <View style={{position:'absolute',top:0,left:0,right:0,paddingVertical:9,paddingHorizontal:14,paddingRight:46,backgroundColor:'#07101ebd',alignItems:'flex-start',gap:1}}><Text numberOfLines={1} style={{fontFamily:'serif',color:'#ffe2a6',fontSize:20,fontWeight:'700'}}>{monster.name}</Text><Text numberOfLines={1} style={{fontFamily:font,color:'#BAC3CA',fontSize:12}}>{active?tr(fight?.stoppedReason?'Combat stopped':fight?.searching?'Searching for an encounter...':'Live combat'):'Lv '+monster.level+' · HP '+hpText(monster.hp)+' · ATK '+hpText(monster.attack)+' · DEF '+hpText(monster.defense)}</Text></View>
+   {!sceneOnly&&<Pressable accessibilityRole="switch" accessibilityLabel="Battery saver" accessibilityState={{checked:staticView}} onPress={()=>setStaticView(v=>!v)} style={{position:'absolute',top:4,right:0,width:44,height:44,alignItems:'center',justifyContent:'center'}}><Text style={{color:'#80e8d1',fontSize:18}}>{staticView?'▶':'Ⅱ'}</Text></Pressable>}
+   <Animated.View onLayout={event=>{const width=Math.round(event.nativeEvent.layout.width);setArenaWidth(current=>current===width?current:width);}} style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'space-around',paddingHorizontal:6,gap:8,transform:[{translateX:shake}]}}>
+    <View style={{flex:1,alignItems:'center',gap:5}}><View pointerEvents="none" style={{position:'absolute',bottom:4,width:78,height:12,borderRadius:39,backgroundColor:'rgba(0,0,0,.42)'}}/><Animated.View style={{padding:5,position:'relative',transform:[
+      {translateX:playerStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,-strike.windUpPx,strike.projectile?strike.lungePx:Math.max(strike.lungePx,flight-58),0]})},
       {translateX:playerImpact.interpolate({inputRange:[0,1],outputRange:[0,-5]})},
       {translateY:idle.interpolate({inputRange:[0,.5,1],outputRange:[0,-2,0]})},
-     ]}}><CharacterPortrait state={state} style={{width:72,height:72}}/><Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:50,backgroundColor:'#FF8995',opacity:playerImpact.interpolate({inputRange:[0,1],outputRange:[0,.35]})}]}/>
+     ]}}>
+      <HeroSprite classId={state.character!.classId} size={sceneOnly?84:104}/>
+      {equippedCompanion?<View style={{position:'absolute',bottom:3,left:-18}}><Familiar id={equippedCompanion.id}/></View>:null}
+      <View style={fx.center} pointerEvents="none">
+       <PixelFx name="heal" color={C.good} eventKey={support&&support.kind!=='shield'?support.atMs:undefined} enabled={animate}/>
+       <PixelFx name="ward" color={C.info} eventKey={support?.kind==='shield'?support.atMs:lastHit?.actor==='enemy'&&lastHit.damage===0?enemyHitKey:undefined} enabled={animate}/>
+       <PixelFx name="burst" color={C.accent} eventKey={defeatKey} enabled={animate}/>
+      </View><Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:50,backgroundColor:'#FF8995',opacity:playerImpact.interpolate({inputRange:[0,1],outputRange:[0,.35]})}]}/>
       {strike.castGlow?<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:50,borderWidth:2,borderColor:accent,opacity:playerStrike.interpolate({inputRange:[0,.15,.6,1],outputRange:[0,.9,.5,0]}),transform:[{scale:playerStrike.interpolate({inputRange:[0,1],outputRange:[.92,1.14]})}]}]}/>:null}
       <View pointerEvents="none" style={[fx.center,{transform:[{scaleX:-1}]}]}><PixelFx name="slash" color={C.bad} eventKey={enemyHitKey} delayMs={90} enabled={animate}/></View>
-      <Animated.View pointerEvents="none" style={{position:'absolute',top:9,left:-6,right:-6,alignItems:'center',opacity:playerImpact,transform:[{translateY:playerImpact.interpolate({inputRange:[0,1],outputRange:[-18,0]})}]}}><Text style={{fontSize:16,fontWeight:'900',color:'#FF8995',textShadowColor:'#210809',textShadowRadius:4}}>{lastHit?.actor==='enemy'?damageFloat(lastHit.damage):null}</Text></Animated.View></Animated.View><Text style={{fontFamily:font,color:'#E8ECEF',fontSize:11,fontWeight:'700',marginTop:-12,paddingHorizontal:7,paddingVertical:2,borderRadius:5,borderWidth:1,borderColor:'#758D88',backgroundColor:'#111B20'}}>Lv {state.character?.level}</Text></View>
-    <Text style={{color:'#C9CED2',fontWeight:'800',alignSelf:'center'}}>VS</Text>
+      <Animated.View pointerEvents="none" style={{position:'absolute',top:9,left:-6,right:-6,alignItems:'center',opacity:playerImpact,transform:[{translateY:playerImpact.interpolate({inputRange:[0,1],outputRange:[-18,0]})}]}}><Text style={{fontSize:16,fontWeight:'900',color:'#FF8995',textShadowColor:'#210809',textShadowRadius:4}}>{lastHit?.actor==='enemy'?damageFloat(lastHit.damage):null}</Text></Animated.View></Animated.View></View>
     <Animated.View style={{flex:1,alignItems:'center',gap:5,position:'relative',transform:[
-      {translateX:enemyStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,3,-9,0]})},
+      {translateX:enemyStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,3,-Math.max(9,flight-62),0]})},
       {translateX:enemyImpact.interpolate({inputRange:[0,1],outputRange:[0,strike.targetRecoilPx]})},
-     ]}}><View pointerEvents="none" style={{position:'absolute',bottom:-3,width:96,height:12,borderRadius:48,backgroundColor:'rgba(0,0,0,.42)'}}/><Animated.View style={{opacity:fight?.searching?(animate?idle.interpolate({inputRange:[0,.5,1],outputRange:[.55,.9,.55]}):.8):presence.interpolate({inputRange:[0,1],outputRange:[.18,1]}),transform:[{translateY:presence.interpolate({inputRange:[0,1],outputRange:[6,0]})}]}}><MonsterPortraitFrame monster={monster} size={116} framed={false} silhouette={!!fight?.searching} reduceMotion={state.settings.reduceMotion}/></Animated.View>
+     ]}}><View pointerEvents="none" style={{position:'absolute',bottom:3,width:96,height:12,borderRadius:48,backgroundColor:'rgba(0,0,0,.42)'}}/><Animated.View style={{opacity:fight?.searching?(animate?idle.interpolate({inputRange:[0,.5,1],outputRange:[.55,.9,.55]}):.8):presence.interpolate({inputRange:[0,1],outputRange:[0,1]}),transform:[{translateY:presence.interpolate({inputRange:[0,1],outputRange:[12,0]})},{translateY:idle.interpolate({inputRange:[0,.5,1],outputRange:[-2,0,-2]})},{scaleX:-1}]}}><MonsterPortraitFrame monster={monster} size={sceneOnly?88:108} framed={false} silhouette={!!fight?.searching} reduceMotion={state.settings.reduceMotion}/></Animated.View>
       <View pointerEvents="none" style={fx.center}><PixelFx name={critical?'crit':strike.impactFx} color={critical?C.warning:accent} eventKey={playerHitKey} delayMs={strike.travelMs} durationMs={critical?460:360} enabled={animate}/></View>
-      <View pointerEvents="none" style={fx.center}><PixelFx name="smash" color={C.warning} eventKey={defeatKey} durationMs={420} enabled={animate}/></View>
+      <View pointerEvents="none" style={fx.center}><PixelFx name="burst" color={accent} eventKey={cast?.atMs} enabled={animate}/><PixelFx name="smash" color={C.warning} eventKey={defeatKey} durationMs={420} enabled={animate}/></View>
       <Animated.View pointerEvents="none" style={{position:'absolute',top:12,left:-4,right:-4,alignItems:'center',opacity:lastHit?.missed?missFloat:enemyImpact,transform:[{translateY:(lastHit?.missed?missFloat:enemyImpact).interpolate({inputRange:[0,1],outputRange:[-20,0]})},{scale:enemyImpact.interpolate({inputRange:[0,.75,1],outputRange:[1,1,critical?1.3:1.1]})}]}}><Text style={{fontSize:critical?20:17,fontWeight:'900',color:lastHit?.missed?'#D1D8DE':critical?'#FFF1AD':'#FFDA8F',textShadowColor:'#241306',textShadowRadius:4}}>{lastHit?.actor==='player'?(lastHit.missed?tr('MISS'):`${damageFloat(lastHit.damage)}${lastHit.damage>0&&lastHit.critical?'!':''}`):null}</Text></Animated.View></Animated.View>
     {/* A ranged or spell strike visibly crosses the gap before it lands. */}
     {animate&&strike.projectile&&flight>0?<Animated.View pointerEvents="none" style={{position:'absolute',left:'25%',top:'46%',opacity:playerStrike.interpolate({inputRange:[0,.02,strike.travelMs/strike.attackMs,Math.min(1,strike.travelMs/strike.attackMs+.02)],outputRange:[0,1,1,0],extrapolate:'clamp'}),transform:[{translateX:playerStrike.interpolate({inputRange:[0,strike.travelMs/strike.attackMs],outputRange:[0,flight],extrapolate:'clamp'})}]}}>
@@ -149,7 +159,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
     </Animated.View>:null}
    </Animated.View>
   </View>
-  {sceneOnly&&showVitals&&fight?<View style={{paddingHorizontal:12,paddingVertical:8,flexDirection:'row',gap:12,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel}}>
+  {(!sceneOnly||showVitals)&&fight?<View style={{paddingHorizontal:12,paddingVertical:8,flexDirection:'row',gap:12,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel}}>
    {[{id:'player',label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good,available:true},{id:'enemy',label:monster.name,hp:fight.enemyHp,max:fight.enemyMaxHp,color:C.bad,available:!fight.searching&&!fight.stoppedReason}].map(row=><View key={row.id} style={{flex:1,minWidth:0,gap:3}}>
     <Text numberOfLines={1} style={{fontFamily:font,color:C.text,fontSize:11,fontWeight:'700'}}>{row.label}</Text>
     <Text numberOfLines={1} style={{fontFamily:font,color:C.muted,fontSize:11,fontVariant:['tabular-nums']}}>{row.available?hpText(row.hp)+' / '+hpText(row.max):'—'}</Text>
@@ -158,25 +168,16 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
     </View>
    </View>)}
   </View>:null}
-  {!sceneOnly&&fight?<View style={{paddingHorizontal:12,paddingVertical:10,gap:8,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel}}>
-   <Text style={{fontFamily:font,color:C.text,fontSize:12,fontWeight:'800'}}>{tr(fight.stoppedReason?'Combat stopped':fight.searching?'Searching for an encounter...':'Live combat')}</Text>
-   {(fight.searching
-      ?[{label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good}]
-      :[{label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good},{label:monster.name,hp:fight.enemyHp,max:fight.enemyMaxHp,color:C.bad}]
-   ).map(row=><View key={row.label} style={{gap:3}}>
-    <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8}}>
-     <Text numberOfLines={1} style={{fontFamily:font,color:C.text,fontSize:11,fontWeight:'700',flex:1}}>{row.label}</Text>
-     <Text style={{fontFamily:font,color:C.muted,fontSize:11}}>{hpText(row.hp)} / {hpText(row.max)}</Text>
-    </View>
-    <View style={{height:8,borderRadius:8,backgroundColor:C.line,overflow:'hidden'}}>
-     <View style={{width:`${Math.max(0,Math.min(100,row.hp/Math.max(1,row.max)*100))}%` as `${number}%`,height:'100%',backgroundColor:row.color,borderRadius:8}}/>
-    </View>
-   </View>)}
+  {!sceneOnly&&fight?<View style={{paddingHorizontal:10,paddingBottom:8,gap:4,backgroundColor:C.panel}}>
+   <HuntBelt state={state} clock={clock} effects={fight.lastSkillEffects??[]} searching={!!fight.searching} supportReady={fight.cursor.projected.activity?.compactSupportCooldownsV2}/>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>setExpanded(v=>!v)} style={{minHeight:36,justifyContent:'center'}}>
+    <Text numberOfLines={1} style={{color:C.accent,textAlign:'center',fontSize:12,fontWeight:'700'}}>{tr('Combat details')} {expanded?'⌃':'⌄'}</Text>
+   </Pressable>
+   {expanded?<View style={{gap:6}}>
    <HuntAbilityCues effects={recentSkillEffects} language={state.settings.language} classId={state.character!.classId} formatAmount={damageText}/>
    {narration&&!fight.stoppedReason&&!fight.searching?<Text accessibilityLiveRegion={narration.hit?'polite':'none'} numberOfLines={2} style={{fontFamily:font,fontSize:12,lineHeight:17,fontWeight:narration.hit?'700':'600',color:narration.tone==='danger'?C.bad:narration.tone==='accent'?C.accent:C.muted}}>
     {tr(narration.key,narration.params)}{narration.critical&&fight.lastHit?.actor==='player'?` · ${tr('CRITICAL!')}`:''}
    </Text>:null}
-   {state.character?<View style={{gap:4,borderTopWidth:1,borderTopColor:C.line,paddingTop:6}}>
     {equippedCompanion?<Text numberOfLines={1} style={{fontFamily:font,fontSize:10,color:C.muted}}>{tr('COMPANION · PASSIVE BONUS')} · {equippedCompanion.name}</Text>:null}
    </View>:null}
   </View>:null}

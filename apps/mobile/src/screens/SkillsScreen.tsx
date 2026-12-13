@@ -217,12 +217,12 @@ function makeHubStyles(C:ThemeColors){return StyleSheet.create({
  navigatorToolbar:{flexDirection:'row',alignItems:'center',gap:8},
  navigatorChevron:{fontSize:17,color:C.muted},
  navigatorSearch:{flex:1,minWidth:0},
- navigatorRow:{width:'48%',minWidth:138,minHeight:122,padding:10,gap:6,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel,justifyContent:'space-between'},
+ navigatorRow:{width:'48%',minWidth:138,minHeight:104,padding:9,gap:4,borderWidth:0,borderColor:C.line,borderRadius:12,backgroundColor:C.panel,justifyContent:'space-between'},
  navigatorTop:{flexDirection:'row',alignItems:'center',gap:9},
  navigatorCopy:{flex:1,minWidth:0,gap:2},
  navigatorTrailing:{alignItems:'flex-end',gap:3},
  navigatorProgress:{gap:4,alignItems:'stretch'},
- navigatorTrack:{height:6,width:'100%',backgroundColor:C.panel2,borderRadius:4,overflow:'hidden'},
+ navigatorTrack:{height:5,width:'100%',backgroundColor:C.stage,borderRadius:4,overflow:'hidden'},
  navigatorFill:{height:'100%',backgroundColor:C.good},
  navigatorHint:{...typography.caption,color:C.muted,fontSize:10,flexShrink:1},
  navigatorSection:{gap:6},
@@ -373,6 +373,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
  const selectedBonuses=state.character&&classSkillId?classSkillBonuses(state.character,classSkillId):[];
  return <><ScrollView contentContainerStyle={hubStyles.hub} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
   <View style={hubStyles.navigatorHeader}><Text accessibilityRole="header" style={hubStyles.hubTitle}>{gt('Skills')}</Text><Text style={hubStyles.navigatorTotal}>{gt('SKILL TOTAL')} {combatV2&&!combinedCombat?'—':total.toLocaleString(language)}</Text></View>
+  {state.activity?<Text numberOfLines={1} style={{color:C.selectionLine,fontWeight:'700',fontSize:12}}>◆  {state.activity.kind==='combat'?gl('Combat'):allEntries.find(row=>row.id===state.activity?.kind)?.name??state.activity.kind}   ·   {MONSTERS.find(m=>m.id===state.activity?.targetId)?.name??GATHERING.find(g=>g.id===state.activity?.targetId)?.name??state.activity.targetId.replace(/_/g,' ')}</Text>:null}
   <View style={hubStyles.navigatorToolbar}>
    <SearchField style={hubStyles.navigatorSearch} value={searchQuery} onChangeText={setSearchQuery}
     placeholder={sharedText(language,'Search')} accessibilityLabel={sharedText(language,'Search')}/>

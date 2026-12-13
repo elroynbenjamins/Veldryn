@@ -21,5 +21,21 @@ allprojects {
   }
 }
 
+// Keep generated C++ object paths within Ninja's Windows path limit.
+if (hasProperty('livingPreview') && System.getProperty('os.name').startsWith('Windows')) {
+  subprojects { project ->
+    ['com.android.library', 'com.android.application'].each { id ->
+      project.pluginManager.withPlugin(id) {
+        project.androidComponents.finalizeDsl { dsl ->
+          if (project.name == 'app' || dsl.externalNativeBuild.cmake.path != null) {
+            dsl.externalNativeBuild.cmake.buildStagingDirectory = new File(System.getProperty('java.io.tmpdir'), 'vl-' + Integer.toHexString(project.projectDir.absolutePath.hashCode()))
+            dsl.defaultConfig.externalNativeBuild.cmake.arguments.add('-DCMAKE_OBJECT_PATH_MAX=245')
+          }
+        }
+      }
+    }
+  }
+}
+
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"

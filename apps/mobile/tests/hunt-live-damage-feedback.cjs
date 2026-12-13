@@ -11,7 +11,7 @@ const stage=read('BattleStage.tsx');
 const playerFrame=hunt.match(/<Animated\.View style=\{\{([^{}]*?)transform:\[\s*\{translateX:playerStrike\.interpolate/);
 assert.ok(playerFrame,'Player portrait animation wrapper must remain present');
 assert.doesNotMatch(playerFrame[1],/border(?:Width|Color|Radius)|backgroundColor/,'No permanent circular frame or backing behind the hunting portrait');
-assert.ok(hunt.includes('<CharacterPortrait state={state} style={{width:72,height:72}}/>'),'Preserve the existing portrait size');
+assert.ok(hunt.includes('<HeroSprite classId={state.character!.classId} size={sceneOnly?84:104}/>'),'Render the selected class in the compact and full stage sizes');
 
 // The hit cursor retains the previous strike while searching for a new foe.
 // A finished encounter must never trigger a phantom opening attack.
@@ -59,7 +59,7 @@ assert.ok(bar.includes('useLiveHuntProjection(props.state,'));
 assert.ok(hunt.includes('useLiveHuntProjection(state,active,paused)'));
 assert.ok(shared.includes('new WeakMap<GameState'));
 assert.ok(shared.includes('const subscribe=paused?inactiveStore.subscribe:store.subscribe'));
-assert.ok(hunt.includes('useMotionEnabled(state.settings.reduceMotion,active&&!paused)'));
+assert.ok(hunt.includes('useMotionEnabled(state.settings.reduceMotion||staticView,!paused)')&&hunt.includes('const animate=active&&motion;'));
 assert.ok(shared.includes('activeCombatHitProjection(state,clock,snapshot.fight?.cursor)'));
 // Timer ownership now belongs to the shared foreground lifecycle helper.
 const foreground=read('../online/foreground-tasks.ts');

@@ -1,3 +1,4 @@
+import {Landscape} from './LivingScene';
 import {useMemo,type ReactNode} from 'react';
 import {StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
@@ -84,7 +85,7 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
   return <View style={s.root}>
     <View style={[s.current,{borderColor:current.accent}]}>
       <View style={s.currentHero}>
-        <ZoneSceneArtwork regionId={current.id}/><View pointerEvents="none" style={s.currentShade}/>
+        <Landscape regionId={current.id}/><View pointerEvents="none" style={s.currentShade}/>
         <View style={s.flex}>
           <View style={s.currentHeading}>
             <View style={s.flex}>
@@ -169,8 +170,8 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
           const zones=zonesForChapter(chapter);
           const goal=chapter.id===goalChapter?.id;
           return <View key={chapter.id} style={[s.dest,goal&&s.destGoal,development&&s.destDev]}>
-            <View style={s.destThumb}><ZoneSceneArtwork regionId={chapter.artRegionId} muted={!access}/>{!access&&!development?<View style={s.lockedTag}><Text style={s.lockedText}>{level>=range.min?t('SCOUT'):t('Level {level}',{level:range.min})}</Text></View>:null}</View>
-            <View style={s.flex}>
+            <View style={s.destThumb}>{development?<ZoneSceneArtwork regionId={chapter.artRegionId} muted/>:<Landscape regionId={chapter.artRegionId} muted={!access}/>}{!access&&!development?<View style={s.lockedTag}><Text style={s.lockedText}>{level>=range.min?t('SCOUT'):t('Level {level}',{level:range.min})}</Text></View>:null}</View>
+            <View>
               <View style={s.destHeadRow}>
                 <Text numberOfLines={1} style={[s.destName,development&&s.destNameDev]}>{p('Chapter')} {chapter.numeral} · {p(chapter.name)}</Text>
                 {goal?<Text style={s.goalBadge}>{t('GOAL')}</Text>:null}
@@ -194,7 +195,7 @@ function styles(C:ThemeColors){
     /* Current chapter: hero header + always-visible zone list, in one bordered card. */
     current:{borderWidth:1,borderRadius:13,backgroundColor:C.panel,overflow:'hidden'},
     currentHero:{flexDirection:'row',alignItems:'center',padding:12,minHeight:88,position:'relative',overflow:'hidden'},
-    currentShade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(0,0,0,.62)':'rgba(255,255,255,.86)'},currentHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},dungeonShortcut:{flexShrink:0,maxWidth:'45%'},
+    currentShade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(4,12,25,.54)':'rgba(255,255,255,.86)'},currentHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},dungeonShortcut:{flexShrink:0,maxWidth:'45%'},
     eyebrow:{fontSize:9,fontWeight:'800',letterSpacing:.9,color:equipmentColors.goldSoft},
     currentTitle:{fontSize:19,lineHeight:24,fontWeight:'800',color:C.text,marginTop:2},
     meta:{fontSize:12,lineHeight:17,color:C.text,marginTop:3},
@@ -206,11 +207,11 @@ function styles(C:ThemeColors){
     zoneHereCard:{borderRadius:11,overflow:'hidden',borderWidth:1,borderColor:C.info,backgroundColor:C.panel,minHeight:170,position:'relative'},
     zoneHereArtwork:{...StyleSheet.absoluteFill,backgroundColor:C.panel2},
     zoneHereShade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(5,12,20,.62)':'rgba(255,255,255,.60)'},
-    zoneHereBody:{padding:12,gap:4,justifyContent:'flex-end',flex:1,minHeight:170},
+    zoneHereBody:{padding:12,gap:4,justifyContent:'flex-end',flexGrow:1,minHeight:170},
     zoneHereKicker:{fontSize:9,fontWeight:'900',letterSpacing:1,color:C.info},
-    zoneHereName:{fontSize:20,fontWeight:'900',color:C.text,marginTop:2},
+    zoneHereName:{fontFamily:'serif',fontSize:21,fontWeight:'700',color:C.text,marginTop:2},
     zoneHereSubtitle:{fontSize:11,lineHeight:15,color:C.muted,marginTop:2},
-    zoneHereActions:{flexDirection:'row',gap:8,marginTop:9},zoneHereActionsStack:{flexDirection:'column',alignItems:'stretch'},zoneHereActionStack:{flex:0,width:'100%'},
+    zoneHereActions:{flexDirection:'row',gap:8,marginTop:9},zoneHereActionsStack:{flexDirection:'column',alignItems:'stretch'},zoneHereActionStack:{flexGrow:0,flexShrink:0,flexBasis:44,minHeight:44,width:'100%'},
 
     /* Sibling zones stay compact one-row entries. */
     zone:{flexDirection:'row',alignItems:'center',gap:8,padding:7,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},
@@ -242,10 +243,10 @@ function styles(C:ThemeColors){
     fill:{height:4,backgroundColor:C.accent,borderRadius:3},
 
     /* Other chapter rows: compact one-row-per-chapter. */
-    dest:{minHeight:92,flexDirection:'row',alignItems:'center',gap:9,padding:8,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:11},
+    dest:{minHeight:92,flexDirection:'column',alignItems:'stretch',gap:9,padding:8,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:11},
     destGoal:{borderColor:C.info,borderWidth:2},
     destDev:{opacity:.72,borderStyle:'dashed'},
-    destThumb:{width:66,height:76,borderRadius:9,overflow:'hidden',backgroundColor:C.panel2},
+    destThumb:{width:'100%',height:104,borderRadius:9,overflow:'hidden',backgroundColor:C.panel2},
     lockedTag:{position:'absolute',bottom:0,left:0,right:0,padding:3,backgroundColor:C.dark?'rgba(8,17,29,.80)':'rgba(255,255,255,.90)'},
     lockedText:{color:C.muted,textAlign:'center',fontSize:10,fontWeight:'800',letterSpacing:.3},
     destHeadRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},

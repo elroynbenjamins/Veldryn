@@ -20,7 +20,7 @@ import {StatBar} from '../components/StatBar';
 import {ActionQueuePanel} from '../components/ActionQueuePanel';
 import {progressionT,progressionText} from '../i18n/progression';
 
-export function CombatScreen({state,onCommand,onChangeRegion,onStart,onQueue,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onBoss,onOpenCodex,initialMonsterId}:{state:GameState;onCommand:(command:GameCommand)=>Promise<void>;onChangeRegion:()=>void;onStart:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueue:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onBoss:()=>void;onOpenCodex?:()=>void;initialMonsterId?:string}){
+export function CombatScreen({reward,onActivity,onStop,state,onCommand,onChangeRegion,onStart,onQueue,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onBoss,onOpenCodex,initialMonsterId}:{reward?:import('../core/types').RewardBundle;onActivity?:()=>void;onStop?:()=>void;state:GameState;onCommand:(command:GameCommand)=>Promise<void>;onChangeRegion:()=>void;onStart:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueue:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onBoss:()=>void;onOpenCodex?:()=>void;initialMonsterId?:string}){
  const {gt}=useGameplayText();
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const character=state.character!,progress=characterProgressWithinLevel(character.xp,character.level);
@@ -30,14 +30,18 @@ export function CombatScreen({state,onCommand,onChangeRegion,onStart,onQueue,onQ
   const [inspectedId,setInspectedId]=useState<string>();
   const detail=encounters.find(m=>m.id===inspectedId)??preview;
   useEffect(()=>{setInspectedId(undefined)},[zone.id]);
-  return <View style={{flex:1,minHeight:0,backgroundColor:C.bg}}><ScrollView style={{flex:1,minHeight:0}} contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-    <View style={s.combatHero}>
-      <ZoneSceneArtwork regionId={zone.id}/><View pointerEvents="none" style={s.combatHeroShade}/>
-      <View style={s.header}><View style={s.flex}><Text style={s.worldLink}>{gt("Combat")}</Text><Text accessibilityRole="header" style={s.regionName}>{zone.name}</Text></View>
+  const [offscreen,setOffscreen]=useState(false);
+  const live=state.activity?.kind==='combat'&&preview?.id===state.activity.targetId;
+  return <View style={{flex:1,minHeight:0,backgroundColor:C.bg}}><ScrollView scrollEventThrottle={160} onScroll={e=>setOffscreen(e.nativeEvent.contentOffset.y>420)} style={{flex:1,minHeight:0}} contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+    <View style={s.header}><View style={s.flex}><Text style={{...typography.title,color:C.accent}}>{zone.name}</Text>
+      <StatBar label={gt("Level {value}",{value:character.level})} current={progress.current} max={progress.need}/></View>
       <GameButton compact title={gt("Change")} tone="secondary" onPress={onChangeRegion}/></View>
-    <View style={s.xpRow}><View style={s.levelBadge}><Text style={s.levelBadgeText}>{gt("Level {value}",{value:character.level})}</Text></View><View style={s.flex}><StatBar rounded reduceMotion={state.settings.reduceMotion} label={gt("Combat XP")} current={progress.current} max={progress.need}/></View></View>
-    </View>
-    {preview?<HuntingPreview hideRewards state={state} monster={preview} regionId={zone.id}/>:null}
+    {preview?<HuntingPreview key={live?preview.id+state.activity?.startedAtMs:detail?.id} paused={offscreen} hideRewards state={state} monster={live?preview:detail??preview} regionId={zone.id}/>:null}
+    {live&&reward?<View style={{gap:8}}>
+      <Text style={{color:C.accent,fontWeight:'700',textAlign:'center'}}>+{reward.xp.toLocaleString()} XP    ·    +{reward.gold.toLocaleString()} {gt('Gold')}    ·    {reward.kills} {gt('Kills')}</Text>
+      <View style={{flexDirection:'row',gap:8}}>{onActivity?<View style={s.flex}><GameButton compact title={gt('Food')+' · '+progressionText(state.settings.language,'Collect')} onPress={onActivity}/></View>:null}
+      {onStop?<GameButton compact title={gt('Stop')} tone="secondary" onPress={onStop}/>:null}</View>
+    </View>:null}
     <View style={s.enemiesHeading}><Text style={[s.section,s.flex]}>{zone.name}</Text><Text style={s.sub}>{gt("{count} enemies",{count:encounters.length})}</Text></View>
     {explorationLock?.lock?.kind==='exploration'?<View style={s.unlockGuide}><Text style={s.unlockGuideTitle}>{progressionT(state.settings.language,"HOW TO UNLOCK")}</Text><Text style={s.unlockGuideText}>{progressionT(state.settings.language,"Level reached. Unlock {name} in Skills → Exploration → {route}.",{name:explorationLock.monster.name,route:explorationLock.lock.routeName})}</Text></View>:null}
     <RegionEncounterList hideKicker key={zone.id} state={state} zone={zone} presentation="all" initialExpandedId={initialMonsterId} onInspect={id=>setInspectedId(id)} onStart={(id,tactic,goal)=>{setInspectedId(id);onStart(id,tactic,goal);}} onQueue={onQueue} onQueueCommand={onCommand} onBoss={onBoss}/>

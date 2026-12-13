@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {levelFromXp} from '../src/core/progression';
+import {accountExplorationLevelFromXp} from '../src/core/progression';
 import {reserveScout,scoutClaimPreview,SCOUT_ROUTES,type ScoutAuthority,type ScoutState,type ScoutReceipt} from '../src/core/exploration-scouting-review';
 import {starterStoryZoneSuggestion,firstSessionScoutingReview,scoutingGuide,scoutingContextualGuide,scoutingStoryRecovery,scoutingStarterChoiceReview,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
 import {firstSessionTutorialStep,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
@@ -20,7 +20,7 @@ for(let i=0;i<30&&!state.discoveredRouteIds.includes('SCOUT_IRONWOOD');i++){
  const result=scoutClaimPreview(r,state,now);
  receipts=receipts.map(x=>x===r?result.receipt:x);
  const xp=state.explorationXp+result.explorationXp;
- state={...state,explorationXp:xp,explorationLevel:levelFromXp(xp),discoveredRouteIds:result.discoveredRouteIds};
+ state={...state,explorationXp:xp,explorationLevel:accountExplorationLevelFromXp(xp),discoveredRouteIds:result.discoveredRouteIds};
  now++;
 }
 assert.ok(state.discoveredRouteIds.includes('SCOUT_IRONWOOD'));

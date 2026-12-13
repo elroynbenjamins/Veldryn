@@ -14,7 +14,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {scoutingOnlineView} from '../core/exploration-scouting-online-review';
 import {useGameTheme} from '../theme/ThemeContext';
-import {progressWithinLevel} from '../core/progression';
+import {accountExplorationProgressWithinLevel} from '../core/progression';
 import {WORLD_ZONES} from '../content/world-map';
 import {explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from '../content/exploration';
 import {progressionText} from '../i18n/progression';
@@ -42,7 +42,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
  if(loadStatus==='loading'&&!snapshot)return <View style={s.root}><Text style={{color:C.muted}}>{SCOUT_ACTION_COPY[language].loadingExploration}</Text></View>;
  if(!snapshot)return <View style={s.root}><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>Exploration</Text><Text style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text>{canRefresh?<Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>{SCOUT_ACTION_COPY[language].refresh}</Text></Pressable>:null}</View></View>;
  let view;try{view=scoutingOnlineView(snapshot,characterId)}catch(e){return <View style={s.root}><Text style={{color:C.warning}}>{e instanceof Error?e.message:'Invalid Exploration snapshot.'}</Text></View>;}
- const xpProgress=progressWithinLevel(view.account.xp,view.account.level);
+ const xpProgress=accountExplorationProgressWithinLevel(view.account.xp,view.account.level);
  const xpPercent=view.account.level>=100?100:Math.max(0,Math.min(100,xpProgress.need>0?xpProgress.current/xpProgress.need*100:0));
  const gatherBonus=Math.round(explorationGatheringSpeedBonus(view.account.level)*100);
  const scoutBonus=Math.round((explorationScoutingSpeedMultiplier(view.account.level)-1)*100);

@@ -1,3 +1,4 @@
+import {accountExplorationLevelFromXp} from '../../apps/mobile/src/core/progression';
 import {isDeepStrictEqual} from 'node:util';
 /** Full-catalogue durable adapter, disposable PostgreSQL only.
  * One pinned connection; all writes rollback together. No hosted deployment.
@@ -83,6 +84,7 @@ function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-ca
    const revision=safe(save.revision);
    const ar=one((await sql.query<AccountRow>('select xp::text,level,credited_discovery_ids,retained_slots,source_character_ids from public.account_exploration_v1 where account_id=$1 for update',[accountId])).rows);
    const account:AccountExploration={version:'account-exploration-v1',accountId,xp:safe(ar.xp),level:ar.level,creditedDiscoveryIds:ar.credited_discovery_ids,retainedSlots:ar.retained_slots,sourceCharacterIds:ar.source_character_ids};
+   if(account.level!==accountExplorationLevelFromXp(account.xp))return fail('account_exploration_curve_cutover_required');
    const mirror=save.state.account.explorationProgress;
    if(!mirror||mirror.version!==1||mirror.accountId!==accountId||mirror.xp!==account.xp||mirror.retainedSlots!==account.retainedSlots)return fail('xp_projection_reconciliation_required');
    const access=(await sql.query<Access>('select character_id,retained_region_ids,retained_area_ids,prerequisite_route_ids,completed_route_ids from public.character_scouting_access_v1 where account_id=$1 for update',[accountId])).rows;

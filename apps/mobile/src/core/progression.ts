@@ -34,6 +34,26 @@ function levelFromXpWith(totalXp:number, need:(l:number)=>number):number {
   return 100;
 }
 export function levelFromXp(totalXp:number):number { return levelFromXpWith(totalXp,skillXpForNextLevel); }
+/** Account-wide Exploration only. Keep character-local legacy XP on the profession curve. */
+export function accountExplorationXpMultiplierPercent(level:number):number {
+  if(level<=5)return 150;
+  if(level<=10)return 150+(level-5)*30;
+  if(level<=30)return 300+(level-10)*10;
+  if(level<=50)return 500+(level-30)*5;
+  return 600;
+}
+export function accountExplorationXpForNextLevel(level:number):number {
+  return Math.floor(skillXpForNextLevel(level)*accountExplorationXpMultiplierPercent(level)/100);
+}
+export function accountExplorationLevelFromXp(totalXp:number):number {
+  return levelFromXpWith(totalXp,accountExplorationXpForNextLevel);
+}
+export function accountExplorationTotalXpAtLevel(level:number):number {
+  return totalXpAtLevelWith(level,accountExplorationXpForNextLevel);
+}
+export function accountExplorationProgressWithinLevel(totalXp:number,level:number){
+  return {current:Math.max(0,totalXp-accountExplorationTotalXpAtLevel(level)),need:accountExplorationXpForNextLevel(level)};
+}
 export function characterLevelFromXp(totalXp:number):number { return levelFromXpWith(totalXp,characterXpForNextLevel); }
 export function classCombatSkillLevelFromXp(totalXp:number):number { return levelFromXpWith(totalXp,classCombatSkillXpForNextLevel); }
 export function legacyCharacterLevelFromXp(totalXp:number):number { return levelFromXpWith(totalXp,legacyCharacterXpForNextLevel); }

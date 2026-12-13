@@ -13,6 +13,8 @@ on:
       - 'backend/online/scouting-*review.ts'
       - 'backend/online/scouting-hosted-*-candidate.ts'
       - 'tools/scouting-hosted-db-candidate-test.mjs'
+      - 'backend/supabase/release-candidates/account-exploration-xp-curve-v2.sql'
+      - 'apps/mobile/src/core/progression.ts'
       - 'backend/supabase/release-candidates/exploration-*.sql'
       - 'backend/supabase/release-candidates/scouting-*.sql'
       - 'backend/supabase/tests/exploration-*.sql'

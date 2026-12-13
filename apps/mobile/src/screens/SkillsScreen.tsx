@@ -1,4 +1,4 @@
-import {projectExplorationSkillRows} from '../core/account-exploration-progress';
+import {projectExplorationSkillRows,explorationSkillProgressWithinLevel} from '../core/account-exploration-progress';
 import {useGameplayText} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {accountText} from '../i18n/account';
@@ -335,7 +335,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   }
   const isSanctuary=entry.route==='sanctuary',isMastery=entry.route==='companion-mastery',isDiscipline=entry.route==='discipline';
   const level=entry.level??0;
-  const p=isMastery?{current:mastery.current,need:mastery.need}:entry.xp===undefined?undefined:isDiscipline?classCombatSkillProgressWithinLevel(entry.xp,level):progressWithinLevel(entry.xp,level);
+  const p=isMastery?{current:mastery.current,need:mastery.need}:entry.xp===undefined?undefined:isDiscipline?classCombatSkillProgressWithinLevel(entry.xp,level):entry.id==='exploration'?explorationSkillProgressWithinLevel(state):progressWithinLevel(entry.xp,level);
   const ratio=isSanctuary?Math.min(1,level/3):level>=100?1:p?Math.min(1,p.current/Math.max(1,p.need)):0;
   const anticipation=p&&level<100?progressAnticipation(p.current,p.need,{nearAt:.92,urgentAt:.98}):undefined;
   const skillRow=entry.route==='skill'?state.skills.find(row=>row.skillId===entry.id):undefined;

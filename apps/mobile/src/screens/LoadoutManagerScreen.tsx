@@ -1,10 +1,12 @@
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
-import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding} from '../core/character-loadouts';
+import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFull} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
-import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS} from '../content/faith';
+import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS,faithBlessingGroup,faithBlessingEffectLabel} from '../content/faith';
+import {faithLevel} from '../core/faith';
+import {collectibleJournal} from '../core/collectibles';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {SkillIconV2} from '../components/SkillIconV2';
 import {EquipmentArtwork} from '../components/EquipmentArtwork';
@@ -63,6 +65,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const [selectedIndex,setSelectedIndex]=useState(0);
  const [menuOpen,setMenuOpen]=useState(false);
  const [dialog,setDialog]=useState<'rename'|'reset'|'mapping'|'stats'|'help'|null>(null);
+ const [picker,setPicker]=useState<{kind:'companion'|'pet'|'faith';group?:string;label:string}|null>(null);
  const [renameValue,setRenameValue]=useState('');
  const selected=presets[selectedIndex]??null;
  const bindings=character.activityLoadoutBindings??[];
@@ -155,12 +158,50 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   ?COMBAT_COMPANIONS.find(c=>c.id===selected.companionId)
   :COMBAT_COMPANIONS.find(row=>row.id===character.equippedCombatCompanionId);
  const faithSelections=selected?.faithSelections;
- const faithRows=FAITH_BLESSING_GROUPS.map(group=>{
-  const id=faithSelections?.[group.id as keyof typeof faithSelections];
-  return {id:group.id,label:group.label,name:(id?FAITH_BLESSINGS.find(b=>b.id===id)?.name:undefined)??'None'};
- });
+ const pets=useMemo(()=>collectibleJournal(state).filter(row=>row.kind==='pet'),[state]);
+ const loadoutPet=selected?.petId?pets.find(row=>row.id===selected.petId):undefined;
+ const level=faithLevel(state);
+ /** One list for the editable per-loadout selections below the build's gear. */
+ const bondRows:{key:string;kind:'companion'|'pet'|'faith';group?:string;label:string;name:string;info?:string}[]=[
+  {key:'companion',kind:'companion',label:'Companion',name:loadoutCompanion?.name??'None',
+   info:loadoutCompanion?'Lv '+String(state.account.combatCompanionProgress?.[loadoutCompanion.id]?.level??1):undefined},
+  {key:'pet',kind:'pet',label:'Pet',name:loadoutPet?.name??'None'},
+  ...FAITH_BLESSING_GROUPS.map(group=>{
+   const id=faithSelections?.[group.id as keyof typeof faithSelections];
+   const blessing=id?FAITH_BLESSINGS.find(b=>b.id===id):undefined;
+   return {key:'faith:'+group.id,kind:'faith' as const,group:group.id,label:group.label+' blessing',
+    name:blessing?.name??'None',info:blessing?faithBlessingEffectLabel(blessing):undefined};
+  }),
+ ];
 
  const loadoutName=selected?.name??repoSlotView?.name??`Loadout ${selectedIndex+1}`;
+
+ /** Only what the account actually owns is offered; a blessing above the current
+  * faith level is shown but not selectable, so the ladder stays visible. */
+ const pickerOptions=useMemo<{id:string|null;name:string;info?:string;locked?:boolean}[]>(()=>{
+  if(!picker)return [];
+  if(picker.kind==='companion'){
+   const owned=new Set(state.account.unlockedCombatCompanionIds??[]);
+   return [{id:null,name:'None'},...COMBAT_COMPANIONS.filter(c=>owned.has(c.id)).map(c=>
+    ({id:c.id as string|null,name:c.name,info:'Lv '+String(state.account.combatCompanionProgress?.[c.id]?.level??1)}))];
+  }
+  if(picker.kind==='pet')
+   return [{id:null,name:'None'},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:p.name}))];
+  return [{id:null,name:'None'},...FAITH_BLESSINGS.filter(b=>faithBlessingGroup(b)===picker.group).map(b=>
+   ({id:b.id as string|null,name:b.name,
+     info:faithBlessingEffectLabel(b)+(b.level>level?' · Faith Lv '+String(b.level):''),
+     locked:b.level>level}))];
+ },[picker,pets,level,state.account]);
+
+ const chooseSelection=useCallback(async(value:string|null)=>{
+  if(!selected||!picker)return;
+  try{
+   if(picker.kind==='companion')await onChange(setCharacterLoadoutCompanion(state,selected.id,value??undefined));
+   else if(picker.kind==='pet')await onChange(setCharacterLoadoutPet(state,selected.id,value));
+   else if(picker.group)await onChange(setCharacterLoadoutFaith(state,selected.id,picker.group,value));
+  }catch(e){setRepoError(e instanceof Error?e.message:'Could not save that selection.');}
+  setPicker(null);
+ },[selected,picker,state,onChange]);
 
  const handleSave=useCallback(async(index:number)=>{
   const name=presets[index]?.name??`Loadout ${index+1}`;
@@ -177,18 +218,24 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   if(selected)await onChange(deleteCharacterLoadout(state,selected.id));
   setDialog(null);
  },[selected,state,onChange]);
- /** Equipping is the server activation: it is what makes the combat engine use
-  * this build's stat tree and skills. */
+ /** Equipping covers both halves of a build: the server activation, which makes
+  * the combat engine use this slot's stat tree and skills, and the client preset,
+  * which puts on its equipment, food, companion, pet and blessings. The preset is
+  * applied first, because it is the half that can legitimately refuse (a missing
+  * item, or combat already running). */
  const handleEquip=useCallback(async()=>{
-  if(!loadoutRepository||!repoView||repoSlot===undefined||repoBusy)return;
+  if(repoBusy)return;
   setMenuOpen(false);setRepoBusy(true);setRepoError('');
   const gen=repoEpoch.current;
   try{
-   const v=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});
-   if(repoEpoch.current===gen)setRepoView(v);
+   if(selected)await onChange(applyCharacterLoadoutFull(state,selected.id));
+   if(loadoutRepository&&repoView&&repoSlot!==undefined){
+    const v=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});
+    if(repoEpoch.current===gen)setRepoView(v);
+   }
   }catch(e){if(repoEpoch.current===gen)setRepoError(e instanceof Error?e.message:'Could not equip this build.');}
   finally{if(repoEpoch.current===gen)setRepoBusy(false);}
- },[loadoutRepository,repoView,repoSlot,repoBusy]);
+ },[loadoutRepository,repoView,repoSlot,repoBusy,selected,state,onChange]);
  const toggleMode=useCallback(async(category:ActivityLoadoutCategory)=>{
   if(!selected)return;
   const bound=bindings.find(b=>b.category===category);
@@ -258,7 +305,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
      </View>
      {serverActive
       ?<Text style={s.badge}>✓ Equipped</Text>
-      :repoSlotView?.activationAllowed
+      :selected||repoSlotView?.activationAllowed
        ?<Pressable accessibilityRole="button" disabled={repoBusy} onPress={handleEquip} style={[s.equip,repoBusy&&s.equipBusy]}>
          <Text style={s.equipText}>{repoBusy?'Equipping…':'Equip loadout ›'}</Text></Pressable>
        :null}
@@ -347,17 +394,22 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    <View style={s.section}>
     {sectionHead('Allies & Faith',<LineworkIcon name="companions" size={16} tint={gameplayAccentV2(C,'quests')}/>)}
     <Panel style={s.flatPanel}>
-     <View style={s.bondRow}>
-      <View style={s.bondIcon}><LineworkIcon name="companions" size={22} tint={gameplayAccentV2(C,'companions')}/></View>
-      <View style={s.flex}><Text style={s.bondKind}>Companion</Text>
-       <Text numberOfLines={1} style={s.bondName}>{loadoutCompanion?.name??'None'}</Text></View>
-     </View>
-     {faithRows.map(row=><View key={row.id} style={[s.bondRow,s.bondRowDivided]}>
-      <View style={s.bondIcon}><LineworkIcon name="sanctuary" size={22} tint={gameplayAccentV2(C,'magic')}/></View>
-      <View style={s.flex}><Text style={s.bondKind}>{row.label} blessing</Text>
+     {bondRows.map((row,i)=><Pressable key={row.key} accessibilityRole="button"
+      accessibilityLabel={`${row.label}: ${row.name}. Change.`}
+      disabled={!selected}
+      onPress={()=>setPicker({kind:row.kind,group:row.group,label:row.label})}
+      style={({pressed})=>[s.bondRow,i>0&&s.bondRowDivided,pressed&&{opacity:.74},!selected&&{opacity:.5}]}>
+      <View style={s.bondIcon}>
+       <LineworkIcon name={row.kind==='faith'?'sanctuary':'companions'} size={22}
+        tint={gameplayAccentV2(C,row.kind==='faith'?'magic':'companions')}/>
+      </View>
+      <View style={s.flex}><Text style={s.bondKind}>{row.label}</Text>
        <Text numberOfLines={1} style={s.bondName}>{row.name}</Text></View>
-     </View>)}
+      {row.info?<Text style={s.bondInfo}>{row.info}</Text>:null}
+      <Text style={s.chevron}>›</Text>
+     </Pressable>)}
     </Panel>
+    {selected?<Text style={s.footnote}>Saved with this loadout. Equipping the loadout applies them.</Text>:null}
    </View>
 
    {/* Used for */}
@@ -440,6 +492,31 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
       <Text style={s.assignLabel}>{label}</Text><Text style={s.statLineValue}>{value}</Text></View>)}
     </ScrollView>
     <GameButton title="Done" onPress={()=>setDialog(null)}/>
+   </View></View>
+  </Modal>
+
+  <Modal transparent visible={picker!==null} animationType="fade" onRequestClose={()=>setPicker(null)}>
+   <View style={s.overlay}><View style={s.dialog}>
+    <Text style={s.dialogTitle}>{picker?.label??''}</Text>
+    <Text style={s.dialogSub}>Assigned to {loadoutName}.</Text>
+    <ScrollView style={s.dialogScroll}>
+     {pickerOptions.map(option=>{
+      const on=picker?.kind==='companion'?(selected?.companionId??null)===option.id
+       :picker?.kind==='pet'?(selected?.petId??null)===option.id
+       :(faithSelections?.[picker?.group as keyof typeof faithSelections]??null)===option.id;
+      return <Pressable key={option.id??'none'} accessibilityRole="radio"
+       accessibilityState={{selected:on,disabled:option.locked}} disabled={option.locked}
+       accessibilityLabel={option.name+(option.info?', '+option.info:'')}
+       onPress={()=>void chooseSelection(option.id)}
+       style={({pressed})=>[s.option,on&&s.optionOn,option.locked&&{opacity:.45},pressed&&!option.locked&&{opacity:.74}]}>
+       <View style={s.flex}><Text style={[s.bondName,on&&{color:gameplayAccentV2(C,'quests')}]}>{option.name}</Text>
+        {option.info?<Text style={s.bondKind}>{option.info}</Text>:null}</View>
+       {on?<Text style={s.badge}>✓</Text>:null}
+      </Pressable>;
+     })}
+     {pickerOptions.length<=1?<Text style={s.cardValue}>Nothing available to assign yet.</Text>:null}
+    </ScrollView>
+    <GameButton title="Close" tone="secondary" onPress={()=>setPicker(null)}/>
    </View></View>
   </Modal>
 
@@ -543,6 +620,10 @@ function makeStyles(C:ThemeColors){
   bondIcon:{width:43,height:43,borderRadius:9,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
   bondKind:{fontSize:10,color:C.muted},
   bondName:{fontSize:13,fontWeight:'600',color:C.text},
+  bondInfo:{fontSize:10,color:C.muted,textAlign:'right',flexShrink:1},
+  chevron:{fontSize:15,color:C.muted},
+  option:{flexDirection:'row',alignItems:'center',gap:10,padding:11,borderWidth:1,borderColor:C.lineStrong,borderRadius:9,backgroundColor:C.panel,marginVertical:4,minHeight:44},
+  optionOn:{borderColor:gold,backgroundColor:C.selection},
 
   assignRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,paddingVertical:5},
   assignLabel:{fontSize:12,color:C.text},

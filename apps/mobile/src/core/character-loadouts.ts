@@ -10,7 +10,7 @@ import {equipCombatCompanion,unequipCombatCompanion} from './combat-companions';
 import {planLoadoutStorage} from './loadout-storage';
 import {accountEntitlementBenefits,entitlementStorageCapacity} from './account-entitlements';
 import {activeFaithPreferences,selectedFaithBlessing} from './faith';
-import {selectCollectible} from './collectibles';
+import {selectCollectible,collectibleJournal} from './collectibles';
 
 export const CHARACTER_LOADOUT_SLOT_COUNT=1;
 // Preserve legacy saved slots; entitlements determine which additional slots are usable.
@@ -136,4 +136,35 @@ export function applyCharacterLoadoutFull(state:GameState,id:string):GameState{
  }
  result.character!.currentHp=Math.min(result.character!.currentHp,effectiveStats(result).hp);
  return result;
+}
+
+/** Per-loadout companion, cosmetic pet and faith selections. These are stored on
+ * the preset and become live when the loadout is applied, so editing a build the
+ * character is not currently using never changes the character. */
+function updateCharacterLoadoutPreset(state:GameState,id:string,nowMs:number,change:(preset:CharacterLoadoutPreset)=>CharacterLoadoutPreset):GameState{
+ if(!state.character)throw new Error('Create a character first.');
+ const list=normalizeCharacterLoadouts(state.character.savedLoadouts,state.character.classId,MAX_CHARACTER_LOADOUT_SLOTS);
+ const index=list.findIndex(entry=>entry.id===id&&entry.slotIndex<characterLoadoutSlotCount(state));
+ if(index<0)throw new Error('Loadout not found.');
+ const next=[...list];
+ next[index]={...change(next[index]),updatedAtMs:nowMs};
+ return {...state,character:{...state.character,savedLoadouts:next}};
+}
+export function setCharacterLoadoutCompanion(state:GameState,id:string,companionId:string|undefined,nowMs=Date.now()):GameState{
+ if(companionId&&!COMBAT_COMPANIONS.some(def=>def.id===companionId))throw new Error('Unknown companion.');
+ return updateCharacterLoadoutPreset(state,id,nowMs,preset=>({...preset,companionId}));
+}
+export function setCharacterLoadoutPet(state:GameState,id:string,petId:string|null,nowMs=Date.now()):GameState{
+ if(petId&&!collectibleJournal(state).some(row=>row.kind==='pet'&&row.id===petId&&row.owned))throw new Error('Collectible is not owned.');
+ return updateCharacterLoadoutPreset(state,id,nowMs,preset=>({...preset,petId}));
+}
+export function setCharacterLoadoutFaith(state:GameState,id:string,group:string,blessingId:string|null,nowMs=Date.now()):GameState{
+ if(!ACTIVITY_LOADOUT_FAITH_GROUPS.some(row=>row===group))throw new Error('Unknown blessing group.');
+ if(blessingId&&!activityLoadoutBlessingMatchesGroup(group as typeof ACTIVITY_LOADOUT_FAITH_GROUPS[number],blessingId))
+  throw new Error('Blessing does not belong to this group.');
+ return updateCharacterLoadoutPreset(state,id,nowMs,preset=>{
+  const selections:Record<string,string>={...(preset.faithSelections??{})};
+  if(blessingId)selections[group]=blessingId;else delete selections[group];
+  return {...preset,faithSelections:selections};
+ });
 }

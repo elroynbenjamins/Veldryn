@@ -1,7 +1,7 @@
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
-import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutSelections} from '../core/character-loadouts';
+import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFullWithReport} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS,faithBlessingGroup,faithBlessingEffectLabel} from '../content/faith';
@@ -218,16 +218,21 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   if(selected)await onChange(deleteCharacterLoadout(state,selected.id));
   setDialog(null);
  },[selected,state,onChange]);
- /** Equipping activates the server build, so the combat engine uses this slot's
-  * stat tree and skills, and applies the selections that cost no storage:
-  * companion, pet and blessings. Equipment stays in its loadout slot rather than
-  * being moved through Inventory and Bank. */
+ /** Equipping dresses the character in the whole build and activates the server
+  * build, so the combat engine uses this slot's stat tree and skills. An item the
+  * build names but no copy can supply is reported rather than refused: that slot
+  * keeps what is on it and the rest of the build is still applied. */
  const handleEquip=useCallback(async()=>{
   if(repoBusy)return;
   setMenuOpen(false);setRepoBusy(true);setRepoError('');
   const gen=repoEpoch.current;
   try{
-   if(selected)await onChange(applyCharacterLoadoutSelections(state,selected.id));
+   if(selected){
+    const report=applyCharacterLoadoutFullWithReport(state,selected.id);
+    await onChange(report.state);
+    if(report.skipped.length)setRepoError('Not available, so left as it is: '
+     +report.skipped.map(id=>{try{return itemDef(id).name}catch{return id}}).join(', '));
+   }
    if(loadoutRepository&&repoView&&repoSlot!==undefined){
     const v=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});
     if(repoEpoch.current===gen)setRepoView(v);

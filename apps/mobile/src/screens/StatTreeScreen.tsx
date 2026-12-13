@@ -120,7 +120,7 @@ export function StatTreeScreen({
  const changeStats=(next:readonly string[])=>{statPicks.set(statKey,next);setStatTaken(next);};
 
  // When repo is loading, show loading state.
- if(selfLoad&&!repoView&&!repoError)return <ScrollView contentContainerStyle={s.root}><View style={s.topRow}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>Stats</Text><Text style={s.subtitle}>Loading…</Text></View></View></ScrollView>;
+ if(selfLoad&&!repoView&&!repoError)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><View style={s.topRow}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>Stats</Text><Text style={s.subtitle}>Loading…</Text></View></View></ScrollView>;
 
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>

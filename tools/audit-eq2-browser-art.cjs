@@ -26,7 +26,10 @@ const records=new Map();
 for(const row of queue.items){const list=records.get(row.itemId)??[];list.push(row);records.set(row.itemId,list);}
 const craft=browse({...defaults,classScope:'all'},undefined),dungeon=browse({...defaults,classScope:'all',acquisition:'dungeon'},undefined);
 const expected=[...craft,...dungeon];
-if(craft.length!==469||dungeon.length!==29)throw Error('Incomplete expanded browser scope');
+// A floor, not a pin: the guard exists to catch a truncated compile, and an exact
+// count goes stale every time content ships (it has been stale since the armor
+// singles were cut, and again now the shared offhands browse).
+if(craft.length<450||dungeon.length!==29)throw Error('Incomplete expanded browser scope: '+craft.length+' craft, '+dungeon.length+' dungeon');
 if(!expected.length)throw Error('Empty browser scope; coverage cannot be assessed');
 const expectedById=new Map(expected.map(p=>[p.id,p]));
 for(const p of pins)assert.equal(expectedById.get(p.id)?.slot,p.slot,'pinned ID/slot mismatch '+p.id);

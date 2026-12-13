@@ -294,7 +294,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   </View>;
 
  return <View style={s.screen}>
-  <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
+  <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View style={s.header}>
     <Pressable accessibilityRole="button" accessibilityLabel={profileText(language,'Back')} onPress={onClose} style={s.back}>
      <Text style={s.backText}>‹</Text></Pressable>
@@ -532,7 +532,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     <Text style={s.dialogSub}>The combined stats for {loadoutName}.</Text>
     {/* All twelve stats deserve the room; 260pt showed seven and hid the rest
         behind a scroll with no hint there was more. */}
-    <ScrollView style={{maxHeight:Math.round(windowHeight*0.56)}} contentContainerStyle={{paddingBottom:4}}>
+    <ScrollView style={{maxHeight:Math.round(windowHeight*0.56)}} contentContainerStyle={{paddingBottom:4}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {detailGroups.map(group=><View key={group.title} style={s.statGroup}>
       <Text style={s.statGroupTitle}>{group.title.toUpperCase()}</Text>
       {group.rows.map(row=><View key={row.label} style={s.statLine}>
@@ -550,7 +550,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    <View style={s.overlay}><View style={s.dialog}>
     <Text style={s.dialogTitle}>{picker?.label??''}</Text>
     <Text style={s.dialogSub}>Assigned to {loadoutName}.</Text>
-    <ScrollView style={s.dialogScroll}>
+    <ScrollView style={s.dialogScroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {pickerOptions.map(option=>{
       const on=picker?.kind==='companion'?(selected?.companionId??null)===option.id
        :picker?.kind==='pet'?(selected?.petId??null)===option.id

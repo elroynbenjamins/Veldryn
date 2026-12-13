@@ -45221,7 +45221,7 @@ function combatTimeline(input) {
   while (at < end) {
     const prepared = remaining > 0, candy = !!input.candy && at >= candyStart && at < candyEnd;
     const authoredSeconds = input.cycleSecondsForEncounter?.(encounters.length, prepared) ?? (prepared ? input.preparedCycleSeconds : input.cycleSeconds);
-    const cycleSeconds = authoredSeconds / (candy ? input.candySpeedFactor ?? 1.1 : 1);
+    const cycleSeconds = Math.max(input.minCycleSeconds ?? 0, authoredSeconds / (candy ? input.candySpeedFactor ?? 1.1 : 1));
     if (!Number.isFinite(cycleSeconds) || cycleSeconds <= 0) throw new Error("Invalid combat cycle");
     const boundary = Math.min(end, ...input.candy ? [candyStart, candyEnd].filter((t) => t > at) : []);
     const fromFraction = progress, startsAtMs = absolute(at);
@@ -51827,6 +51827,8 @@ function claimMonthlyCompanionChallenge(progress, challengeId, serverNowMs) {
 // src/server/companions/assignments.ts
 var companionExpeditionPenCapacity = (level) => level <= 0 ? 0 : Math.min(3, Math.max(1, Math.floor(level)));
 var COMPANION_EXPEDITION_WEEKLY_COUNT = 6;
+var COMPANION_EXPEDITION_WEEKLY_BONDSTONE_CAP = 2;
+var COMPANION_EXPEDITION_BONDSTONE_ROLL = Object.freeze({ B: 180, A: 180, S: 300 });
 function rotationHash(text3) {
   let h = 2166136261 >>> 0;
   for (const ch of text3) {
@@ -51991,12 +51993,13 @@ function claimCompanionAssignment(input) {
   const mission = companionMission(input.assignment.missionId);
   if (!mission || mission.missionVersion !== input.assignment.missionVersion) throw new Error("companion_mission_version_unavailable");
   const completed = input.assignment.status === "active" ? { ...input.assignment, status: "completed" } : input.assignment, grade = predictedCompanionMissionGrade(mission.id, completed.companionIds, input.owned), mult = grade === "S" ? 1.5 : grade === "A" ? 1.25 : grade === "B" ? 1.1 : 1, bonusRequirementMet = missionBonusSatisfied(mission.id, completed.companionIds, input.owned), bonusMult = bonusRequirementMet ? 1.1 : 1, specialty = bonusRequirementMet ? mission.specialtyBonus : void 0, xpMult = specialty?.companionXpMultiplier ?? 1, bondMult = specialty?.bondXpMultiplier ?? 1, materialMult = specialty?.materialMultiplier ?? 1, essenceMult = specialty?.essenceMultiplier ?? 1;
-  const bondstoneRoll = hash(`${completed.seed}|bondstone`) % 1e3, bondstones = mission.bondstoneEligible && input.bondstonesClaimedThisWeek < 1 && grade !== "C" && bondstoneRoll < (grade === "S" ? 60 : 25) ? 1 : 0;
+  const bondstoneRoll = hash(`${completed.seed}|bondstone`) % 1e3, bondstones = mission.bondstoneEligible && input.bondstonesClaimedThisWeek < COMPANION_EXPEDITION_WEEKLY_BONDSTONE_CAP && grade !== "C" && bondstoneRoll < COMPANION_EXPEDITION_BONDSTONE_ROLL[grade] ? 1 : 0;
   const perXp = Math.round(mission.baseRewards.companionXp * mult * xpMult), perBond = Math.max(1, Math.round(mission.baseRewards.bondXp * COMPANION_EXPEDITION_BOND_RATE * mult * bondMult));
   const chance = Math.min(COMPANION_EXPEDITION_BONUS_CHANCE_CAP, Math.max(0, mission.bonusRewardChanceByGrade?.[grade] ?? 0)), bonusRoll = hash(`${completed.seed}|bonus`) % 1e4 / 1e4, bonusRewardGranted = bonusRequirementMet && !!mission.bonusRewards && bonusRoll < chance;
   const materials = {};
   for (const [id2, q2] of Object.entries(mission.baseRewards.materials ?? {})) materials[id2] = Math.max(1, Math.round(q2 * mult * materialMult));
   if (bonusRewardGranted) for (const [id2, q2] of Object.entries(mission.bonusRewards?.materials ?? {})) materials[id2] = (materials[id2] ?? 0) + q2;
+  if (bondstones > 0 && completed.companionIds.some((id2) => companionServerDefinition(id2)?.originId.startsWith("EVENT_"))) materials.EVENT_BONDBLOOM = (materials.EVENT_BONDBLOOM ?? 0) + 1;
   const reward3 = { companionEssence: Math.round(mission.baseRewards.companionEssence * mult * bonusMult * essenceMult) + (bonusRewardGranted ? mission.bonusRewards?.companionEssence ?? 0 : 0), gold: Math.round(mission.baseRewards.gold * mult) + (bonusRewardGranted ? mission.bonusRewards?.gold ?? 0 : 0), companionXp: perXp, bondXp: perBond, bondstones, materials, companionXpById: Object.fromEntries(completed.companionIds.map((id2) => [id2, perXp])), bondXpById: Object.fromEntries(completed.companionIds.map((id2) => [id2, perBond])), bonusRewardGranted };
   return { assignment: { ...completed, status: "claimed", claimedAt: new Date(input.serverNowMs).toISOString(), performanceGrade: grade, rewardSnapshot: reward3 }, reward: reward3 };
 }
@@ -53549,9 +53552,10 @@ function winterHearthGatheringTimeline(input, windows, promo) {
       progressFraction: progress,
       preparationEncounters: 0,
       cycleSeconds: effectiveCycle,
-      preparedCycleSeconds: effectiveCycle
+      preparedCycleSeconds: effectiveCycle,
+      minCycleSeconds: input.minCycleSeconds
     });
-    encounters.push(...part.encounters.map((row) => ({ ...row, atMs: relative ? Math.min(stop, start + row.atMs) : row.atMs, candy })));
+    for (const row of part.encounters) encounters.push({ ...row, atMs: relative ? Math.min(stop, start + row.atMs) : row.atMs, candy });
     progress = part.nextProgressFraction;
   }
   return { encounters, nextProgressFraction: progress, segments: [] };
@@ -56660,8 +56664,31 @@ function craftedInstanceResult(state, instance) {
 }
 
 // ../apps/mobile/src/core/gathering-tool-rolls.ts
-var GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION = 0.85;
-var GATHERING_TOOL_SPEED_RANGE_BPS = [200, 800];
+var GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION = 1;
+var GATHERING_TOOL_DIMINISHING_START = 0.3;
+var GATHERING_TOOL_DIMINISHING_END_EFFICIENCY = 0.7;
+function gatheringToolEffectiveReduction(raw2) {
+  const capped = Math.max(0, Math.min(GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION, raw2));
+  const excess = Math.max(0, capped - GATHERING_TOOL_DIMINISHING_START);
+  return capped - (1 - GATHERING_TOOL_DIMINISHING_END_EFFICIENCY) * excess * excess / (2 * (GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION - GATHERING_TOOL_DIMINISHING_START));
+}
+function gatheringToolRawReduction(baseReduction, speedMultiplier = 1) {
+  return Math.max(0, Math.min(GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION, 1 - Math.max(0, 1 - baseReduction) * speedMultiplier));
+}
+function gatheringToolCombinedReduction(baseReduction, speedMultiplier = 1) {
+  return gatheringToolEffectiveReduction(gatheringToolRawReduction(baseReduction, speedMultiplier));
+}
+var MIN_GATHERING_ACTION_SECONDS = 1;
+var clampGatheringActionSeconds = (seconds) => Math.max(MIN_GATHERING_ACTION_SECONDS, seconds);
+var GATHERING_TOOL_STORED_SPEED_RANGE_BPS = [200, 800];
+var GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY = {
+  common: [100, 150],
+  uncommon: [150, 200],
+  rare: [200, 250],
+  epic: [250, 300],
+  legendary: [300, 400],
+  mythic: [400, 500]
+};
 var GATHERING_TOOL_RARITY_RANGE_BPS = [200, 500];
 var GATHERING_TOOL_MAX_XP_BONUS_BPS = 6e3;
 var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
@@ -56671,50 +56698,59 @@ var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
   4: [500, 800],
   5: [600, 900]
 };
-function gatheringToolBonusRange(itemId, stat) {
-  if (stat === "speed") return GATHERING_TOOL_SPEED_RANGE_BPS;
+function gatheringToolStoredBonusRange(itemId, stat) {
+  if (stat === "speed") return GATHERING_TOOL_STORED_SPEED_RANGE_BPS;
   if (stat === "rarity") return GATHERING_TOOL_RARITY_RANGE_BPS;
   const tier = gatheringToolDef(itemId)?.tier;
   return tier ? GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier] : void 0;
 }
-var GATHERING_TOOL_BASE_RARITY = {
-  common: 0.95,
-  uncommon: 1,
-  rare: 1.02,
-  epic: 1.04,
-  legendary: 1.06,
-  mythic: 1.08
+function gatheringToolBonusBasisPoints(copy) {
+  if (copy.bonus.stat !== "speed") return copy.bonus.basisPoints;
+  const [rawMin, rawMax] = GATHERING_TOOL_STORED_SPEED_RANGE_BPS;
+  const [min, max] = GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY[copy.rarity];
+  const position = Math.max(0, Math.min(1, (copy.bonus.basisPoints - rawMin) / (rawMax - rawMin)));
+  return Math.round((min + (max - min) * position) / 10) * 10;
+}
+var GATHERING_TOOL_RARITY_OFFSETS = {
+  common: -0.02,
+  uncommon: -0.01,
+  rare: 0,
+  epic: 0.01,
+  legendary: 0.02,
+  mythic: 0.03
 };
 function gatheringToolQualityMultiplier(quality) {
   const q2 = Number.isFinite(quality) ? Math.max(0, Math.min(100, quality)) : 50;
   return 1 + (q2 - 50) * 2e-3;
 }
-function gatheringToolBaseMultiplier(roll) {
-  if (!roll) return 1;
-  return (GATHERING_TOOL_BASE_RARITY[roll.rarity] ?? 1) * gatheringToolQualityMultiplier(roll.quality);
+function gatheringToolBaseReduction(base, roll) {
+  if (!roll) return base;
+  return Math.max(0, base * gatheringToolQualityMultiplier(roll.quality) + (GATHERING_TOOL_RARITY_OFFSETS[roll.rarity] ?? 0));
 }
 function validateGatheringToolRoll(raw2, itemId) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return void 0;
   const row = raw2, bonus = row.bonus;
-  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !(row.rarity in GATHERING_TOOL_BASE_RARITY) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
-  const range = gatheringToolBonusRange(itemId, bonus.stat);
+  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !Object.prototype.hasOwnProperty.call(GATHERING_TOOL_RARITY_OFFSETS, row.rarity) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
+  const range = gatheringToolStoredBonusRange(itemId, bonus.stat);
   if (!range) return void 0;
   const [min, max] = range;
   if (bonus.basisPoints < min || bonus.basisPoints > max || bonus.basisPoints % 10 !== 0) return void 0;
   return row;
 }
-function rarityFromRoll(sample) {
-  const bands = [
-    ["mythic", CRAFTED_MYTHIC_CHANCE],
-    ["legendary", CRAFTED_LEGENDARY_CHANCE],
-    ["epic", CRAFTED_EPIC_CHANCE],
-    ["rare", CRAFTED_RARE_CHANCE],
-    ["uncommon", CRAFTED_UNCOMMON_CHANCE]
-  ];
-  let limit = 0;
-  for (const [rarity, chance] of bands) {
-    limit += chance;
-    if (sample < limit) return rarity;
+var GATHERING_TOOL_RARITY_CHANCES = {
+  common: 0.59,
+  uncommon: 0.23,
+  rare: 0.1,
+  epic: 0.04,
+  legendary: 0.025,
+  mythic: 0.015
+};
+function gatheringToolRarityFromRoll(sample) {
+  const bands = ["mythic", "legendary", "epic", "rare", "uncommon"];
+  let limitBps = 0;
+  for (const rarity of bands) {
+    limitBps += Math.round(GATHERING_TOOL_RARITY_CHANCES[rarity] * 1e4);
+    if (sample < limitBps / 1e4) return rarity;
   }
   return "common";
 }
@@ -56723,10 +56759,10 @@ function mintGatheringTool(itemId, characterId, receiptKey, createdAtMs) {
   const draw = (part) => deterministicCraftRarityRoll(seed + ":" + part);
   const statSample = draw("stat");
   const stat = statSample < 1 / 3 ? "speed" : statSample < 2 / 3 ? "rarity" : "xp";
-  const range = gatheringToolBonusRange(itemId, stat);
+  const range = gatheringToolStoredBonusRange(itemId, stat);
   if (!range) throw new Error("Unknown gathering tool bonus range");
   const [min, max] = range;
-  const rarity = rarityFromRoll(draw("rarity"));
+  const rarity = gatheringToolRarityFromRoll(draw("rarity"));
   const quality = Math.min(100, Math.floor(draw("quality") * 101));
   const scarcityScore = { common: 0, uncommon: 0.2, rare: 0.4, epic: 0.6, legendary: 0.8, mythic: 1 };
   const sample = stat === "xp" ? Math.min(0.999999, draw("bonus") * 0.8 + quality / 100 * 0.15 + scarcityScore[rarity] * 0.05) : draw("bonus");
@@ -56741,6 +56777,10 @@ function mintGatheringTool(itemId, characterId, receiptKey, createdAtMs) {
     sourceReceiptKey: receiptKey,
     createdAtMs
   };
+}
+function gatheringToolBonusLabel(copy) {
+  const label = copy.bonus.stat === "speed" ? "Gathering Speed" : copy.bonus.stat === "rarity" ? "Gathering Rarity Chance" : ({ mining: "Mining", woodcutting: "Woodcutting", fishing: "Fishing" }[gatheringToolDef(copy.itemId)?.skillId] ?? "Skill") + " XP";
+  return "+" + (gatheringToolBonusBasisPoints(copy) / 100).toFixed(1) + "% " + label;
 }
 
 // ../apps/mobile/src/core/gathering-tools.ts
@@ -56784,12 +56824,12 @@ function gatheringToolEffects(state, skillId) {
   let baseReduction = 0, speedMultiplier = 1, rarityBonus = 0, xpBonus = 0;
   for (const tool2 of tools) {
     const copy = equippedGatheringToolRoll(state, skillId, tool2.tier);
-    baseReduction += (1 - tool2.actionTimeMultiplier) * gatheringToolBaseMultiplier(copy);
-    if (copy?.bonus.stat === "speed") speedMultiplier *= 1 - copy.bonus.basisPoints / 1e4;
+    baseReduction += gatheringToolBaseReduction(1 - tool2.actionTimeMultiplier, copy);
+    if (copy?.bonus.stat === "speed") speedMultiplier *= 1 - gatheringToolBonusBasisPoints(copy) / 1e4;
     if (copy?.bonus.stat === "rarity") rarityBonus += copy.bonus.basisPoints / 1e4;
     if (copy?.bonus.stat === "xp") xpBonus += copy.bonus.basisPoints / 1e4;
   }
-  const timeMultiplier = Math.max(1 - GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION, Math.max(0, 1 - baseReduction) * speedMultiplier);
+  const timeMultiplier = 1 - gatheringToolCombinedReduction(baseReduction, speedMultiplier);
   return { baseReduction, rolledSpeedReduction: 1 - speedMultiplier, effectiveReduction: 1 - timeMultiplier, timeMultiplier, rarityChanceMultiplier: 1 + rarityBonus, skillXpMultiplier: 1 + Math.min(xpBonus, GATHERING_TOOL_MAX_XP_BONUS_BPS / 1e4), count: tools.length };
 }
 function gatheringToolTimeMultiplier(state, skillId) {
@@ -56805,7 +56845,7 @@ function gatheringPacing(state, activity) {
   const tool2 = equippedGatheringTool(state, activity.skillId);
   const timeMultiplier = activity.difficultyMultiplier * gatheringToolTimeMultiplier(state, activity.skillId);
   const recommended = gatheringToolsFor(activity.skillId).find((entry2) => entry2.tier === activity.recommendedToolTier);
-  const recommendedMultiplier = 1 - gatheringToolsFor(activity.skillId).filter((entry2) => entry2.tier <= activity.recommendedToolTier).reduce((sum, entry2) => sum + (1 - entry2.actionTimeMultiplier), 0);
+  const recommendedMultiplier = 1 - gatheringToolCombinedReduction(gatheringToolsFor(activity.skillId).filter((entry2) => entry2.tier <= activity.recommendedToolTier).reduce((sum, entry2) => sum + (1 - entry2.actionTimeMultiplier), 0));
   const actualMultiplier = gatheringToolTimeMultiplier(state, activity.skillId);
   return { tool: tool2, recommended, timeMultiplier, atRecommendedTier: !!tool2 && actualMultiplier <= recommendedMultiplier + 1e-9 };
 }
@@ -57438,7 +57478,7 @@ function gatheringBalanceProjection(state, activity, offlineHours) {
   const environment = environmentForZone(activity.zoneId), effect2 = environmentEffect(activity.skillId, environment), pacing = gatheringPacing(state, activity), permanent = characterPermanentMultipliers(state), mastery = professionMasteryMultipliers(activity.id, state.account.professionMasteryByAction?.[activity.id]), rank = professionMasteryRankProgress(activity.id, state.account.professionMasteryByAction?.[activity.id]);
   const herbLevel = state.skills.find((row) => row.skillId === "herbalism")?.level ?? 1, method = activity.skillId === "herbalism" ? herbalismMethod(state.character?.herbalismMethodId, herbLevel) : void 0;
   const specialtySpeed = activity.skillId === "fishing" ? permanent.fishingSpeedMultiplier : activity.skillId === "herbalism" ? permanent.herbalismSpeedMultiplier : 1;
-  const cycleSeconds = activity.seconds * GATHER_TIME_SCALE * pacing.timeMultiplier * effect2.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (permanent.gatheringSpeedMultiplier * dailySupplySpeedMultiplier(state, "gathering_speed", 0) * specialtySpeed * mastery.speed * affinity.speedMultiplier), actionsPerHour = 3600 / Math.max(0.1, cycleSeconds);
+  const cycleSeconds = clampGatheringActionSeconds(activity.seconds * GATHER_TIME_SCALE * pacing.timeMultiplier * effect2.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (permanent.gatheringSpeedMultiplier * dailySupplySpeedMultiplier(state, "gathering_speed", 0) * specialtySpeed * mastery.speed * affinity.speedMultiplier)), actionsPerHour = 3600 / cycleSeconds;
   const meanItems = (activity.min + activity.max) / 2;
   const runtimeItemsPerHour = actionsPerHour * meanItems * effect2.itemMultiplier * (method?.yieldMultiplier ?? 1) * permanent.gatheringYieldMultiplier * mastery.yield;
   const authoredMeanItemsPerHour = runtimeItemsPerHour;
@@ -61854,7 +61894,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
     if (!gear || !validGearMultiplier(gear.rateMultiplier, 6.75) || !validGearMultiplier(gear.xpMultiplier, 1.48) || !validGearMultiplier(gear.rareChanceMultiplier, 1.925)) throw Error("gathering_review_invalid_multiplier");
     if (g.skillId === "herbalism" && (gear.rateMultiplier !== 1 || gear.xpMultiplier !== 1 || gear.rareChanceMultiplier !== 1)) throw Error("gathering_review_herbalism_not_authored");
     const tools = gear.toolEffects;
-    if (tools && (g.skillId === "herbalism" || !Number.isFinite(tools.timeMultiplier) || tools.timeMultiplier < 0.15 - 1e-9 || tools.timeMultiplier > 1.15 + 1e-9 || !validGearMultiplier(tools.skillXpMultiplier, 1.6) || !validGearMultiplier(tools.rarityChanceMultiplier, 1.25))) throw Error("gathering_review_invalid_tool_effects");
+    if (tools && (g.skillId === "herbalism" || !Number.isFinite(tools.timeMultiplier) || tools.timeMultiplier < 0 || tools.timeMultiplier > 1.15 + 1e-9 || !validGearMultiplier(tools.skillXpMultiplier, 1.6) || !validGearMultiplier(tools.rarityChanceMultiplier, 1.25))) throw Error("gathering_review_invalid_tool_effects");
     const toolPacing = tools ? g.difficultyMultiplier * tools.timeMultiplier : pacing.timeMultiplier;
     const supplyGatherSpeed = dailySupplySpeedMultiplier(state, "gathering_speed", elapsed);
     const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * toolPacing * effect2.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery.speed * affinity.speedMultiplier * gear.rateMultiplier * supplyGatherSpeed);
@@ -61864,6 +61904,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
       elapsedSeconds: elapsedMs / 1e3,
       progressFraction: state.activity.progressFraction ?? 0,
       cycleSeconds: effectiveActionSeconds,
+      minCycleSeconds: MIN_GATHERING_ACTION_SECONDS,
       candy: eventCandyWindow(state, "skill"),
       candySpeedFactor: 1 + 0.1 / supplyGatherSpeed
     }, WINTER_HEARTH_GUILD_RELEASED ? state.winterHearthBonusWindows ?? [] : [], state.frostfallRedeemWindow) : combatTimeline({
@@ -61873,6 +61914,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
       preparationEncounters: 0,
       cycleSeconds: effectiveActionSeconds,
       preparedCycleSeconds: effectiveActionSeconds,
+      minCycleSeconds: MIN_GATHERING_ACTION_SECONDS,
       candy: eventCandyWindow(state, "skill"),
       candySpeedFactor: 1 + 0.1 / supplyGatherSpeed
     });
@@ -66977,7 +67019,7 @@ function executeGameCommand(previous, value, now, options = {}) {
         forgeResults = [result.result];
       }
       contributions.push({ kind: "crafting", contentId: result.recipe.id, units: 1 });
-      message = result.kind === "equipment" ? `${result.result.rarity.toUpperCase()} ${result.recipe.name}${result.result.qualityProc ? " \xB7 rarity upgrade" : ""}${result.result.duplicateCount ? ` \xB7 duplicate ${result.result.duplicateCount + 1}` : ""}` : result.kind === "tool" ? `${result.recipe.name} crafted \xB7 ${result.tool.rarity} \xB7 Q${result.tool.quality} \xB7 +${(result.tool.bonus.basisPoints / 100).toFixed(1)}% ${result.tool.bonus.stat === "speed" ? "Gathering Speed" : "Gathering Rarity Chance"}` : result.gemAction === "refine" ? `Refined ${result.recipe.name} \xB7 Gem Pouch` : result.gemSucceeded ? `Combined ${result.recipe.name} \xB7 Gem Pouch` : `Gem merge failed: ${result.recipe.name} \xB7 1 gem lost, 2 returned \xB7 Gold and reagents spent`;
+      message = result.kind === "equipment" ? `${result.result.rarity.toUpperCase()} ${result.recipe.name}${result.result.qualityProc ? " \xB7 rarity upgrade" : ""}${result.result.duplicateCount ? ` \xB7 duplicate ${result.result.duplicateCount + 1}` : ""}` : result.kind === "tool" ? `${result.recipe.name} crafted \xB7 ${result.tool.rarity} \xB7 Q${result.tool.quality} \xB7 ${gatheringToolBonusLabel(result.tool)}` : result.gemAction === "refine" ? `Refined ${result.recipe.name} \xB7 Gem Pouch` : result.gemSucceeded ? `Combined ${result.recipe.name} \xB7 Gem Pouch` : `Gem merge failed: ${result.recipe.name} \xB7 1 gem lost, 2 returned \xB7 Gold and reagents spent`;
       break;
     }
     case "craft_claim_all": {

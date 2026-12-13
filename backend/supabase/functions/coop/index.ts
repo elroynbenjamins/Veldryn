@@ -48950,6 +48950,7 @@ function buildOwnedCompanionCombatant(progress, context) {
 }
 
 // src/server/companions/assignments.ts
+var COMPANION_EXPEDITION_BONDSTONE_ROLL = Object.freeze({ B: 180, A: 180, S: 300 });
 function busyCompanionIds(assignments) {
   return new Set(assignments.filter((x) => x.status !== "claimed" && x.status !== "cancelled").flatMap((x) => x.companionIds));
 }
@@ -50315,7 +50316,7 @@ function effectiveOwnedGearRarity(state, itemId, ownerCharacterId = state.charac
 }
 
 // ../apps/mobile/src/core/gathering-tool-rolls.ts
-var GATHERING_TOOL_SPEED_RANGE_BPS = [200, 800];
+var GATHERING_TOOL_STORED_SPEED_RANGE_BPS = [200, 800];
 var GATHERING_TOOL_RARITY_RANGE_BPS = [200, 500];
 var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
   1: [200, 400],
@@ -50324,25 +50325,25 @@ var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
   4: [500, 800],
   5: [600, 900]
 };
-function gatheringToolBonusRange(itemId, stat) {
-  if (stat === "speed") return GATHERING_TOOL_SPEED_RANGE_BPS;
+function gatheringToolStoredBonusRange(itemId, stat) {
+  if (stat === "speed") return GATHERING_TOOL_STORED_SPEED_RANGE_BPS;
   if (stat === "rarity") return GATHERING_TOOL_RARITY_RANGE_BPS;
   const tier = gatheringToolDef(itemId)?.tier;
   return tier ? GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier] : void 0;
 }
-var GATHERING_TOOL_BASE_RARITY = {
-  common: 0.95,
-  uncommon: 1,
-  rare: 1.02,
-  epic: 1.04,
-  legendary: 1.06,
-  mythic: 1.08
+var GATHERING_TOOL_RARITY_OFFSETS = {
+  common: -0.02,
+  uncommon: -0.01,
+  rare: 0,
+  epic: 0.01,
+  legendary: 0.02,
+  mythic: 0.03
 };
 function validateGatheringToolRoll(raw2, itemId) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return void 0;
   const row = raw2, bonus = row.bonus;
-  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !(row.rarity in GATHERING_TOOL_BASE_RARITY) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
-  const range = gatheringToolBonusRange(itemId, bonus.stat);
+  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !Object.prototype.hasOwnProperty.call(GATHERING_TOOL_RARITY_OFFSETS, row.rarity) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
+  const range = gatheringToolStoredBonusRange(itemId, bonus.stat);
   if (!range) return void 0;
   const [min, max] = range;
   if (bonus.basisPoints < min || bonus.basisPoints > max || bonus.basisPoints % 10 !== 0) return void 0;
@@ -54547,34 +54548,34 @@ var account = (id2, min, max, weight) => ({ kind: "account_resource", id: id2, m
 var pool = (id2, marks, rows3) => Object.freeze({ id: id2, marks, rows: Object.freeze(rows3.map(Object.freeze)) });
 var CHESTS = Object.freeze({
   Asterfall: pool("DUNGEON_ASTERFALL_CHEST", 300, [
-    bank("MOSS_FIBER", 50, 100, 18),
-    bank("GREENWOOD_LOG", 50, 100, 18),
-    bank("WOLF_PELT", 30, 60, 17),
+    bank("MOSS_FIBER", 50, 100, 17),
+    bank("GREENWOOD_LOG", 50, 100, 17),
+    bank("WOLF_PELT", 30, 60, 16),
     bank("IRONWOOD_LOG", 30, 60, 17),
     account("companionEssence", 25, 50, 12),
     bound("TEMPERING_DUST", 5, 10, 8),
     bound("GEM_DUST", 3, 6, 5),
-    account("bondstones", 1, 1, 3),
+    account("bondstones", 1, 2, 6),
     bound("TEMPERING_CORE", 1, 1, 2)
   ]),
   Sunscar: pool("DUNGEON_SUNSCAR_CHEST", 600, [
-    bank("DUNEWOOD", 50, 100, 22),
-    bank("SUNSCALE", 50, 100, 22),
-    bank("SUNSTONE_INGOT", 20, 40, 21),
+    bank("DUNEWOOD", 50, 100, 21),
+    bank("SUNSCALE", 50, 100, 21),
+    bank("SUNSTONE_INGOT", 20, 40, 19),
     account("companionEssence", 40, 80, 14),
     bound("TEMPERING_DUST", 8, 15, 8),
     bound("GEM_DUST", 5, 10, 5),
-    account("bondstones", 1, 2, 5),
+    account("bondstones", 1, 2, 9),
     bound("TEMPERING_CORE", 1, 2, 3)
   ]),
   Frostmarch: pool("DUNGEON_FROSTMARCH_CHEST", 900, [
-    bank("WHITEPINE_LOG", 40, 80, 22),
-    bank("FROSTIRON", 30, 60, 22),
-    bank("RIME_RESIN", 30, 60, 16),
+    bank("WHITEPINE_LOG", 40, 80, 21),
+    bank("FROSTIRON", 30, 60, 21),
+    bank("RIME_RESIN", 30, 60, 14),
     account("companionEssence", 60, 100, 15),
     bound("TEMPERING_DUST", 10, 20, 8),
     bound("GEM_DUST", 8, 12, 5),
-    account("bondstones", 1, 2, 7),
+    account("bondstones", 1, 2, 11),
     bound("TEMPERING_CORE", 1, 2, 5)
   ])
 });

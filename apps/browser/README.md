@@ -1,18 +1,20 @@
-# Veldryn • Asterfall
+# Veldryn · Asterfall
 
-A local multiplayer browser RPG. Use Node.js 24 and run `npm start` in this directory. Open http://127.0.0.1:4173 in a modern browser. No npm install is needed. Use a separate browser profile or private window to play a second character. One active tab per character is supported.
+Run `npm start` with Node.js 24 in this directory and open http://127.0.0.1:4173/. No package install is needed to play. Use a second browser profile for another character. Each character has one active session.
 
-## First adventure
+## The brook
 
-1. Choose Ironwarden for healing, Wayfinder for a ranged stun or Hexweaver for burst damage. Talk to Captain Rowan, accept Forest patrol, then take the east bridge. Press J for the journal and click an objective to walk to it. Nearby NPCs offer a Talk prompt. Orin offers a gathering quest, and Rowan unlocks an Elder hunt after you turn in the patrol. The location banner opens travel shortcuts.
-2. Click the ground to walk or use WASD and arrow keys. Click a creature for automatic basic attacks. Space targets the closest enemy. Q queues your class skill, F dodges in the movement direction or away from your current foe, R drinks a potion, E interacts, H recalls you to town and I shows your pack. Enter focuses realm chat. On touchscreens, tap a destination or drag on open ground for a floating movement stick. Use the bottom buttons for actions.
-3. Pick Starleaf. Trade with another connected player through the gold icon, brew potions at Orin or upgrade gear at Bram. Listings expire on disconnect. Three kills earn a bounty from Rowan.
-4. Every five regular kills across the realm awaken the Elder at the northern portal. Move out of red circles before they erupt. Participants who hit the boss and remain in the forest earn an echo bat companion on victory.
+Open the location banner or press M and take the west trail to Greenfields. Follow the lower fork east to the Ford oak. In Pack → Gathering mastery, enable Repeat harvest. Click the oak or tap its canopy. Four harvests drop the trunk across the brook for 60 seconds. Other players can cross it too. Head east to the ripples to fish, or use the permanent bridge upstream. Do not expect every distant tree in the painted borders to be harvestable.
 
-## Scope
+## Your first wayseal
 
-The server runs one in-memory realm on loopback. Node SQLite saves character progression every three seconds, at disconnect and on trades. The browser stores a random access token in local storage. Clearing site data loses access. There is no password recovery or production account integration. The realm resets when the server restarts. The maps and character sheet are original art generated for this prototype. Monsters and interface art come from the Veldryn mobile asset library.
+1. WASD or arrows move, Shift walks, F dodges. Click the ground to travel or drag for a touch stick. E interacts. Enter focuses chat. Talk to Rowan for the Ironwood patrol or open J for Bram’s crafting route. Click Follow objective again after each step.
+2. Select an enemy or press Space for basic attacks. Q, 1 and 2 activate abilities. T toggles Auto Hunt. K configures targets, auto skills, potion thresholds and audio. Move to cancel. R uses a potion, H returns home. Assistance requires an active connection.
+3. For Bram, collect 2 logs, 4 copper ore, a meadow perch and 1 wisp dust. Creatures drop dust and gathering sometimes yields it. Smelt the ingots, forge a wayseal and equip it with I. For other upgrades, pick Starleaf in Ironwood and bring it to Bram, Orin or the market. Five shared Ironwood kills awaken the Elder.
+4. Follow J through Old Mines and Sunfall Abbey to the Vault. Equip a wayseal first. Three AI party members fill the other roles in this private run. Move out of red circles and stripes. Pick the spring or fight for a bonus mark. Open the final chest, inspect the signet and use H to leave. Closing a room prompt is safe. Click the quest tracker to reopen it. Disconnecting ends the run.
 
-Combat uses 50 ms server steps. Hits resolve at the end of the windup. Moving cancels your windup. The character and creature sheets use 16 frames each with mirrored side views.
+## Local development
 
-Run `npm test` to exercise shared rewards, quest progression, trading, crafting, movement and defeat. This is a local development build. Public hosting needs real authentication, abuse protection, chat moderation, operational backups, and load testing with area-based updates.
+Run `npm test` for server tests. Optional browser checks `node qa/ford.cjs` and `node qa/play.cjs` require playwright-core on the module path and Microsoft Edge, or another installed channel set via BROWSER_CHANNEL. Run them separately. They start disposable in-memory servers, use real-time gameplay and write screenshots under saves-qa. They assume the default viewport and available ports 4198 and 4197.
+
+The loopback server saves heroes in saves.sqlite every three seconds, on trades, dungeon advances and disconnects. The browser stores a random access token. Clearing site data loses access. World resources reset on restart. There is no production login, password recovery, public moderation, offline accrual or real co-op Vault queue. The four-class combat model uses accelerated browser tuning. See docs/browser/MILESTONES.md in the repository for implementation notes.

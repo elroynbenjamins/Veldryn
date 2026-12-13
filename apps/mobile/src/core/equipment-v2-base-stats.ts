@@ -32,9 +32,27 @@ const catalogueWeaponHands=new Map([
   'EQ2_ALT_WEAPON_T'+tier+'_'+p.classId,p.hands,
  ] as const)),
 ]);
+/** 2.0.2: explicitly authored defensive paths for existing shared sets.
+ * Keep the same slot/quality/rarity budget, IDs and recipe costs. Other sets
+ * retain their existing profiles so offensive and HP-focused paths survive.
+ */
+function survivalSetProfile(piece:ProfilePiece):EquipmentV2Profile|undefined{
+ const id=piece.id;
+ const protectiveSupport=/^EQ2_LAUNCH_T[1-4]_ROOTSHIELD_/.test(id)||/^EQ2_LAUNCH_T5_WINTERROOT_/.test(id);
+ if(piece.role==='support'&&protectiveSupport&&['helmet','chest','legs','boots','cape'].includes(piece.slot))return 'defense_health';
+ const mobileDamage=/^EQ2_LAUNCH_T[1-4]_QUICKSTEP_/.test(id)||/^EQ2_LAUNCH_T5_WHITEFANG_/.test(id);
+ if(piece.role==='damage'&&mobileDamage){
+  if(piece.slot==='gloves')return 'attack_defense';
+  if(piece.slot==='boots')return 'defense_health';
+ }
+ const casterDamage=/^EQ2_LAUNCH_T[1-4]_BLACKSCRIPT_/.test(id)||/^EQ2_LAUNCH_T5_NIGHTGLASS_/.test(id);
+ if(piece.role==='damage'&&casterDamage&&piece.slot==='cape')return 'defense_health';
+ return undefined;
+}
+
 export function workshopProfileV2(piece:ProfilePiece):EquipmentV2Profile{
  const shared=sharedOffhandCandidateById(piece.id);if(shared)return shared.profile;
- const allowed=EQUIPMENT_V2_PROFILES[piece.slot],known=catalogueProfiles.get(piece.id);
+ const allowed=EQUIPMENT_V2_PROFILES[piece.slot],known=survivalSetProfile(piece)??catalogueProfiles.get(piece.id);
  if(known&&allowed.includes(known))return known;
  return ROLE_PROFILE_ORDER[piece.role].find(p=>allowed.includes(p))??allowed[0];
 }

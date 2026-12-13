@@ -1,5 +1,5 @@
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
 import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFullWithReport} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
@@ -21,11 +21,16 @@ import {spacing,typography,type ThemeColors} from '../theme/theme';
 import {GameButton} from '../components/GameButton';
 import {Panel} from '../components/Panel';
 import {LineworkIcon} from '../components/LineworkIcon';
+import {StatIcon,type StatIconKind} from '../components/StatIcon';
+import {statIdentityColor} from '../theme/content-identity';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {profileText} from '../i18n/profile';
 
-const MODE_LABELS:Record<ActivityLoadoutCategory,string>={combat:'Combat',mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'};
-const MODE_ORDER:ActivityLoadoutCategory[]=['combat','mining','woodcutting','fishing','herbalism'];
+const MODE_LABELS:Record<ActivityLoadoutCategory,string>={combat:'Combat',dungeon:'Dungeons',region_boss:'Region boss',
+ guild_boss:'Guild boss',mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'};
+/** Combat first, then the three set-piece fights that want a build of their own,
+ * then the gathering skills. */
+const MODE_ORDER:ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','mining','woodcutting','fishing','herbalism'];
 const CLASS_LABELS:Record<ClassId,string>={
  IRONWARDEN:'Ironwarden',BASTION:'Bastion',DREADGUARD:'Dreadguard',WAYFINDER:'Wayfinder',
  RAVAGER:'Ravager',HEXWEAVER:'Hexweaver',KNIFE_DANCER:'Knife Dancer',DAWNKEEPER:'Dawnkeeper',
@@ -58,6 +63,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  loadoutRepository?:ChoiceLoadoutRepositoryV2;
 }){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ const {height:windowHeight}=useWindowDimensions();
  const language=useGameLanguage();
  const character=state.character!;
  const capacity=characterLoadoutSlotCount(state);
@@ -135,15 +141,29 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   {label:'Defense',value:num(stats.defense),domain:'dungeons' as const},
   {label:'Power',value:num(stats.power),domain:'quests' as const},
  ];
- const detailStats:[string,string][]=[
-  ['Attack',num(stats.attack)],['Health',num(stats.hp)],['Defense',num(stats.defense)],
-  ['Power',num(stats.power)],['Ward',num(stats.ward)],['Armor',num(stats.armor)],
-  ['Critical chance',(stats.critChance*100).toFixed(1)+'%'],
-  ['Critical damage',(stats.critMultiplier*100).toFixed(0)+'%'],
-  ['Accuracy',(stats.accuracy*100).toFixed(1)+'%'],
-  ['Evasion',(stats.evasion*100).toFixed(1)+'%'],
-  ['Haste',(stats.haste*100).toFixed(1)+'%'],
-  ['Penetration',num(stats.penetration)],
+ /** Grouped so the twelve numbers read as three short lists rather than one long
+  * one. Each row carries its stat's own icon and identity colour, so a stat looks
+  * the same here as everywhere else in the game. */
+ const pct=(v:number,places=1)=>(v*100).toFixed(places)+'%';
+ const detailGroups:{title:string;rows:{kind:StatIconKind;label:string;value:string}[]}[]=[
+  {title:'Offense',rows:[
+   {kind:'attack',label:'Attack',value:num(stats.attack)},
+   {kind:'power',label:'Power',value:num(stats.power)},
+   {kind:'penetration',label:'Penetration',value:num(stats.penetration)},
+  ]},
+  {title:'Survival',rows:[
+   {kind:'health',label:'Health',value:num(stats.hp)},
+   {kind:'defense',label:'Defense',value:num(stats.defense)},
+   {kind:'armor',label:'Armor',value:num(stats.armor)},
+   {kind:'ward',label:'Ward',value:num(stats.ward)},
+  ]},
+  {title:'Precision',rows:[
+   {kind:'critChance',label:'Critical chance',value:pct(stats.critChance)},
+   {kind:'critDamage',label:'Critical damage',value:pct(stats.critMultiplier,0)},
+   {kind:'accuracy',label:'Accuracy',value:pct(stats.accuracy)},
+   {kind:'evasion',label:'Evasion',value:pct(stats.evasion)},
+   {kind:'haste',label:'Haste',value:pct(stats.haste)},
+  ]},
  ];
 
  const equippedSlots=EQUIPMENT_SLOT_ORDER.map(slot=>{
@@ -491,11 +511,19 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    <View style={s.overlay}><View style={s.dialog}>
     <Text style={s.dialogTitle}>Combat stats</Text>
     <Text style={s.dialogSub}>The combined stats for {loadoutName}.</Text>
-    <ScrollView style={s.dialogScroll}>
-     {detailStats.map(([label,value])=><View key={label} style={s.statLine}>
-      <Text style={s.assignLabel}>{label}</Text><Text style={s.statLineValue}>{value}</Text></View>)}
+    {/* All twelve stats deserve the room; 260pt showed seven and hid the rest
+        behind a scroll with no hint there was more. */}
+    <ScrollView style={{maxHeight:Math.round(windowHeight*0.56)}} contentContainerStyle={{paddingBottom:4}}>
+     {detailGroups.map(group=><View key={group.title} style={s.statGroup}>
+      <Text style={s.statGroupTitle}>{group.title.toUpperCase()}</Text>
+      {group.rows.map(row=><View key={row.label} style={s.statLine}>
+       <StatIcon kind={row.kind} size={18}/>
+       <Text style={[s.assignLabel,{flex:1}]}>{row.label}</Text>
+       <Text style={[s.statLineValue,{color:statIdentityColor(C,row.kind)}]}>{row.value}</Text>
+      </View>)}
+     </View>)}
     </ScrollView>
-    <GameButton title="Done" onPress={()=>setDialog(null)}/>
+    <GameButton title="Close" onPress={()=>setDialog(null)}/>
    </View></View>
   </Modal>
 
@@ -647,6 +675,8 @@ function makeStyles(C:ThemeColors){
   dialogSub:{fontSize:12,color:C.muted,lineHeight:18},
   dialogRow:{flexDirection:'row',gap:8,marginTop:8},
   dialogScroll:{maxHeight:260},
+  statGroup:{marginBottom:spacing.sm},
+  statGroupTitle:{fontSize:10,fontWeight:'700',letterSpacing:1.1,color:C.muted,marginBottom:2},
   statLine:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},
   statLineValue:{fontSize:12,fontWeight:'700',color:C.text},
   input:{width:'100%',padding:11,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.bg,color:C.text,...typography.body},

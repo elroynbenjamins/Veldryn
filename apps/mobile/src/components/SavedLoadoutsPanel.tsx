@@ -12,8 +12,9 @@ import {Panel} from './Panel';
 import {equipmentColors,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
-const ACTIVITY_CATEGORIES:ActivityLoadoutCategory[]=['combat','mining','woodcutting','fishing','herbalism'];
-const CATEGORY_LABELS={combat:'Combat',mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'} as const;
+const ACTIVITY_CATEGORIES:ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','mining','woodcutting','fishing','herbalism'];
+const CATEGORY_LABELS={combat:'Combat',dungeon:'Dungeon',region_boss:'Region boss',guild_boss:'Guild boss',
+ mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'} as const;
 
 export function SavedLoadoutsPanel({state,onChange,onCommand}:{state:GameState;onChange:(next:GameState)=>void|Promise<void>;onCommand?:(command:GameCommand)=>void|Promise<void>}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);

@@ -81,3 +81,7 @@ ok(character.includes('TutorialBeacon id="character-equipment"')&&character.incl
 const quickLoadouts=read('src/components/SavedLoadoutsPanel.tsx');
 ok(quickLoadouts.includes('preset.equipmentInstanceIds?.[key]===character.equipmentInstanceIds?.[key]')&&quickLoadouts.includes('preset.petId!==undefined')&&quickLoadouts.includes('preset.faithSelections!==undefined'),'Equipped preset indicators must use actual copy identities and recorded selections');
 ok(quickLoadouts.includes('commandPending.current')&&quickLoadouts.includes('deletePending===selected.id')&&quickLoadouts.includes('disabled={busy||combatLocked}'),'Loadout actions must guard duplicate submissions, confirm deletion and respect combat lock');
+
+ok(character.includes('current?.id!==owner||current.equipment[slot]!==itemId||current.equipmentInstanceIds?.[slot]!==copyId'),'Deferred equipment actions must not target changed characters, items or owned copies');
+ok(character.includes('if(gearActionPending.current)return')&&character.includes('if(latestCharacter.current?.id===owner)setMessage'),'Rapid duplicate gear actions and stale character feedback must be guarded');
+ok(character.includes('rollProgress:range&&bonusRollQualityRarity(basisPoints,range)!==undefined'),'Unknown or inconsistent historical roll ranges must not show a fabricated progress bar');

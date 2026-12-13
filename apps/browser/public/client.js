@@ -13,6 +13,7 @@ import {zones,maps,atmosphere,minimap,prop} from './atlas.js'
 let changedAt=0
 import {actor,interpolate,sparks} from './motion.js'
 import {dialogue,journal} from './dialogue.js'
+import {hud,nameplate} from './polish.js'
 let snapshotTime=0,lastDraw=0,talk=null
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d')
 const powers=kits.map((k,i)=>roles[i]+' · '+k.map(x=>x[0]).join(' / '))
@@ -141,13 +142,14 @@ function update(){
  }
  const target=state.objects.find(o=>o.id===me.target&&o.type)
  $('#enemy').hidden=!target
- if(target)$('#enemy').textContent=target.name+'　'+target.hp+' / '+target.max+(target.dot?'　✧':'')+(target.stun>state.time?'　Stunned':'')
+ if(target)nameplate(target,state.time)
  const nearby=!r&&state.objects.find(o=>(o.id<5||o.waystone)&&o.z===me.z&&Math.hypot(me.x-o.x,me.y-o.y)<86)
  const prompt=$('#talk')
  prompt.hidden=!nearby||!!menu
  if(nearby){prompt.textContent=nearby.waystone?'E　'+stoneName(nearby):'E　Talk to '+nearby.name.split(' ·')[0];prompt.onclick=()=>act('use',{id:nearby.id})}
  if(menu==='Talk'&&me.talking!==talk){menu='';panel()}
  if(menu)panel()
+ hud(me,state)
 }
 function toggle(name){if(state.run&&['Journal','Travel','Market'].includes(name))name='Vault';menu=menu===name?'':name;panel()}
 function panel(){

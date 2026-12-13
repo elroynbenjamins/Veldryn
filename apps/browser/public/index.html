@@ -1,24 +1,25 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="art/sanctuary.webp"><title>Veldryn • Asterfall</title><link rel="stylesheet" href="style.css"></head>
+<meta name="theme-color" content="#0c1626"><link rel="icon" href="art/sanctuary.webp"><title>Veldryn • Asterfall</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<canvas id="world" aria-label="Veldryn world"></canvas>
-<section id="login">
+<canvas id="world" aria-label="Veldryn world"></canvas><div id="grade" aria-hidden="true"></div>
+<section id="login"><div id="motes" aria-hidden="true"></div>
  <form id="create" class="frame">
  <small>✦　THE REALMS OF　✦</small><h1>Veldryn</h1>
  <div id="classes"></div><p id="spec"></p>
  <input id="name" autocomplete="off" placeholder="Character name" maxlength="16" required minlength="2" aria-label="Character name">
  <button class="primary">Enter Asterfall　›</button>
- <div id="error"></div>
+ <div id="error" role="alert"></div>
+ <p id="hint">WASD to move　·　E to interact　·　Enter to chat</p>
  </form>
 </section>
 <main hidden id="hud">
  <button id="profile" class="frame"><i id="face"></i><div><strong id="who"></strong><div id="health"><b></b><span></span></div><div id="focus"><b></b></div><div id="xp"><b></b></div></div></button>
  <div id="party" class="frame" hidden></div><div id="enemy" class="frame" hidden></div><button id="zone" class="frame"></button>
  <div id="side"><canvas id="mini" width="192" height="128" title="Travel map · M"></canvas><button class="frame" id="coins"></button><button id="quest" class="frame"></button></div>
- <div id="automation"><button id="hunt">▷ Auto Hunt</button><button id="config" title="Ability and Auto Hunt settings">⚙</button></div><button id="talk" class="frame" hidden></button><div id="notices"></div>
+ <div id="automation"><button id="hunt">▷ Auto Hunt</button><button id="config" title="Ability and Auto Hunt settings">⚙</button></div><button id="talk" class="frame" hidden></button><div id="notices"></div><div id="banner" aria-live="polite"></div>
  <aside class="frame" id="conversation"><div id="log"></div><form id="chat"><input placeholder="Realm chat　↵" aria-label="Realm chat" maxlength="120"><button>➤</button></form></aside>
  <nav id="skills" class="frame"></nav>
  <div id="menus"></div>
  <section id="panel" class="frame" hidden><button id="close" aria-label="Close">×</button><div id="content"></div></section>
-</main><script type="module" src="client.js"></script></body></html>
+</main><div id="tip" role="tooltip" hidden></div><script type="module" src="client.js"></script></body></html>

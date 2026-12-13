@@ -2,6 +2,17 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "veldryn-browser",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "process.env.DEMO='1';process.env.PORT='4188';import('./server.js')"
+      ],
+      "port": 4188,
+      "url": "http://127.0.0.1:4188",
+      "cwd": "apps/browser"
+    },
+    {
       "name": "veldryn-web",
       "runtimeExecutable": "npx.cmd",
       "runtimeArgs": [

@@ -80,9 +80,9 @@ const STAT_LABELS:Readonly<Record<string,string>>={
  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
  // own projection does (speed = hasteBps/10000 + evasionFlat/1400). Flat and basis-point sources
  // of one stat share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
- attackFlat:'Attack',defenseFlat:'Defense',maxHpFlat:'Max HP',healingPowerFlat:'Healing Power',accuracyFlat:'Accuracy',evasionFlat:'Speed',
- hasteBps:'Speed',critChanceBps:'Critical Chance',damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
- shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',healingPowerBps:'Healing Power',physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',
+ attackFlat:'Attack',defenseFlat:'Armor',maxHpFlat:'Max HP',healingPowerFlat:'Ability Power',accuracyFlat:'Accuracy',evasionFlat:'Speed',
+ hasteBps:'Speed',critChanceBps:'Crit Rate',damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
+ shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',healingPowerBps:'Ability Power',physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',
  shadowDamageBps:'Shadow Damage',arcaneDamageBps:'Arcane Damage',natureDamageBps:'Nature Damage',arcaneResistanceBps:'Arcane Resistance',
 };
 /** Three names per stat; Major nodes take them in turn so one tree rarely repeats a name. */

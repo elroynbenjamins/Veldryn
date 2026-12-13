@@ -15,6 +15,7 @@ import {itemDef} from '../content/items';
 import {itemRarity,GEAR_RARITIES} from '../core/item-rarity';
 import {EQUIPMENT_SLOT_ORDER,EQUIPMENT_SLOT_LABELS} from '../core/equipment-screen';
 import {effectiveStats} from '../core/game';
+import {displayStat,displayPercent} from '../core/stat-display';
 import {combatPowerRating} from '../core/combat-power';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -52,7 +53,10 @@ const GEAR_GUIDANCE_V2:Record<ClassId,{weapon:string;sets:string;stats:string}>=
  STONECALLER:{weapon:'Staff',sets:'Brightweave · Stormthread · Rootshield · Echohide',stats:'Ability Power · Defense · Speed'},
 };
 
-const num=(value:number)=>Math.round(value).toLocaleString('en-US');
+/** Flat stats are stored raw and shown ten times larger everywhere else in the
+ * game (see DISPLAY_STAT_MULTIPLIER). This screen printed the raw number, so the
+ * same build read Attack 8 here and Attack 80 on the character sheet. */
+const num=(value:number)=>displayStat(value).toLocaleString('en-US');
 
 export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onEditGear,onChange,loadoutRepository}:{
  state:GameState;
@@ -138,16 +142,21 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const stats=useMemo(()=>effectiveStats(previewState,confirmedTree),[previewState,confirmedTree]);
  const power=useMemo(()=>combatPowerRating(previewState,confirmedTree),[previewState,confirmedTree]);
 
+ // Potency, ability damage and healing power all report as Ability Power, the
+ // same merge the character sheet makes. stats.power is the retired flat Power
+ // stat: it is gone from this screen rather than relabelled, and Armor folds in
+ // tenacity the same way.
+ const abilityPowerPercent=stats.potency+stats.abilityDamage+stats.healingPower;
+ const armorPercent=stats.armor+stats.tenacity;
  const statTiles=[
   {label:'Attack',value:num(stats.attack),domain:'combat' as const},
   {label:'Max HP',value:num(stats.hp),domain:'companions' as const},
   {label:'Armor',value:num(stats.defense),domain:'dungeons' as const},
-  {label:'Ability Power',value:num(stats.power),domain:'quests' as const},
+  {label:'Ability Power',value:displayPercent(abilityPowerPercent),domain:'quests' as const},
  ];
- /** Grouped so the twelve numbers read as three short lists rather than one long
-  * one. Each row carries its stat's own icon and identity colour, so a stat looks
-  * the same here as everywhere else in the game. */
- const pct=(v:number,places=1)=>(v*100).toFixed(places)+'%';
+ /** Grouped so the numbers read as three short lists rather than one long one.
+  * Each row carries its stat's own icon and identity colour, so a stat looks the
+  * same here as everywhere else in the game. */
  const detailGroups:{title:string;rows:{kind:StatIconKind;label:string;value:string}[]}[]=[
   // The simplified 2.0 vocabulary, as equipment-v2-sets.ts defines it: Power and
   // Potency fold into Ability Power, Haste and Evasion into Speed, Tenacity and
@@ -158,19 +167,19 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   // character sheet shows both figures side by side, so this does too.
   {title:'Offense',rows:[
    {kind:'attack',label:'Attack',value:num(stats.attack)},
-   {kind:'potency',label:'Ability Power',value:num(stats.power)},
-   {kind:'penetration',label:'Penetration',value:num(stats.penetration)},
+   {kind:'potency',label:'Ability Power',value:displayPercent(abilityPowerPercent)},
+   {kind:'penetration',label:'Penetration',value:displayPercent(stats.penetration)},
   ]},
   {title:'Survival',rows:[
    {kind:'health',label:'Max HP',value:num(stats.hp)},
-   {kind:'armor',label:'Armor',value:num(stats.defense)+(stats.armor>0?' · +'+pct(stats.armor):'')},
-   {kind:'ward',label:'Ward',value:num(stats.ward)},
+   {kind:'armor',label:'Armor',value:num(stats.defense)+(armorPercent>0?' · +'+displayPercent(armorPercent):'')},
+   {kind:'ward',label:'Ward',value:displayPercent(stats.ward)},
   ]},
   {title:'Precision',rows:[
-   {kind:'critChance',label:'Crit Rate',value:pct(stats.critChance)},
-   {kind:'critDamage',label:'Crit Damage',value:pct(stats.critMultiplier,0)},
-   {kind:'accuracy',label:'Accuracy',value:pct(stats.accuracy)},
-   {kind:'haste',label:'Speed',value:pct(stats.haste)+' · '+pct(stats.evasion)+' dodge'},
+   {kind:'critChance',label:'Crit Rate',value:displayPercent(stats.critChance)},
+   {kind:'critDamage',label:'Crit Damage',value:displayPercent(stats.critMultiplier)},
+   {kind:'accuracy',label:'Accuracy',value:displayPercent(stats.accuracy)},
+   {kind:'haste',label:'Speed',value:displayPercent(stats.haste)+' · '+displayPercent(stats.evasion)+' dodge'},
   ]},
  ];
 
@@ -332,7 +341,9 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     </View>
     <View style={s.heroFoot}>
      <View style={s.cp}>
-      <Text style={s.cpValue}>{num(power.total)}</Text>
+      {/* A derived score, not a flat stat: it carries no display multiplier,
+          and the character screen prints the same raw total. */}
+      <Text style={s.cpValue}>{Math.round(power.total).toLocaleString('en-US')}</Text>
       <Text style={s.cpLabel}>Combat Power</Text>
      </View>
      {serverActive

@@ -3,6 +3,7 @@ import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GameState,SkillId} from '../core/types';
 import type {QuestDestination} from '../core/quest-journal';
 import {journalSkillLessonProgress,journalSkillLessonSummary,type JournalSkillLessonProgress} from '../core/journal-skill-lessons';
+import {projectExplorationSkillRows} from '../core/account-exploration-progress';
 import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../content/equipment-recipes-v33';
 import {questJournalText} from '../i18n/quest-journal-ui';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -48,16 +49,17 @@ export function JournalSkillPathsPanel({state,onNavigate,dedicated=false}:{state
  const [group,setGroup]=useState<'all'|keyof typeof groupLabel>('all');
  const language=state.settings.language;
  const p=(value:string)=>questJournalText(language,value);
- const allPaths=journalSkillLessonProgress(state),equipmentCraftingSkill=state.character?EQUIPMENT_CRAFT_SKILL_BY_CLASS[state.character.classId]:undefined;
+ const lessonState={...state,skills:projectExplorationSkillRows(state)};
+ const allPaths=journalSkillLessonProgress(lessonState),equipmentCraftingSkill=state.character?EQUIPMENT_CRAFT_SKILL_BY_CLASS[state.character.classId]:undefined;
  const paths=allPaths.filter(row=>!equipmentCraftingSkill||!(['smithing','tailoring'] as const).includes(row.lesson.skillId as 'smithing'|'tailoring')||row.lesson.skillId===equipmentCraftingSkill);
- const allSummary=journalSkillLessonSummary(state),summary={...allSummary,total:paths.length,practiced:paths.filter(row=>row.practiceComplete).length,started:paths.filter(row=>row.starterComplete).length,introduced:paths.filter(row=>row.introduced).length};
+ const allSummary=journalSkillLessonSummary(lessonState),summary={...allSummary,total:paths.length,practiced:paths.filter(row=>row.practiceComplete).length,started:paths.filter(row=>row.starterComplete).length,introduced:paths.filter(row=>row.introduced).length};
  const introductionRank=(row:JournalSkillLessonProgress)=>row.lesson.afterQuest==='QST_005'?5:row.lesson.afterQuest==='QST_004'?4:row.lesson.afterQuest==='QST_002'?3:row.lesson.characterLevel?3:row.lesson.afterQuest==='QST_001'?2:1;
  const recommended=paths.filter(row=>row.introduced&&!row.practiceComplete).sort((a,b)=>introductionRank(b)-introductionRank(a)||Number(a.starterComplete)-Number(b.starterComplete));
  const selected=showAll?paths:(recommended.length?recommended:paths.filter(row=>row.introduced)).slice(0,3);
- const rows=dedicated?paths.filter(row=>group==='all'||row.lesson.group===group):selected.length?selected:paths.slice(0,3);
+ const rows=dedicated?paths.filter(row=>group==='all'||row.lesson.group===group).sort((a,b)=>Number(b.introduced&&!b.practiceComplete)-Number(a.introduced&&!a.practiceComplete)||Number(a.practiceComplete)-Number(b.practiceComplete)):selected.length?selected:paths.slice(0,3);
  const openSkill=(row:JournalSkillLessonProgress)=>{
   const name=row.lesson.skillId.charAt(0).toUpperCase()+row.lesson.skillId.slice(1);
-  onNavigate({tab:'Skills',skillId:row.lesson.skillId,label:'Open '+name,hint:row.lesson.introduction});
+  onNavigate({tab:'Skills',skillId:row.lesson.skillId,label:'Open '+name,hint:row.lesson.introduction,mode:row.lesson.skillId==='faith'?'faith':row.lesson.group==='gather'?'gathering':'crafting'});
  };
  return <View style={styles.card}>
   <SectionHeadingV2 domain="quests" summary={summary.practiced+'/'+summary.total+' '+p('Practiced').toLocaleLowerCase(language)}>{p('Learn the skills of Asterfall')}</SectionHeadingV2>
@@ -81,7 +83,7 @@ export function JournalSkillPathsPanel({state,onNavigate,dedicated=false}:{state
      <View style={styles.fill}>
       <Text style={[styles.group,{color:accent}]}>{p(groupLabel[lesson.group])}</Text>
       <Text style={styles.lessonTitle} numberOfLines={2}>{p(lesson.title)}</Text>
-      <Text style={styles.lessonMeta}>{p('Level')} {row.level} · {stateLabel}</Text>
+      <Text style={styles.lessonMeta}>{p('Level')} {row.level} · {stateLabel} · {Math.min(5,row.level)}/5</Text>
       <ProgressLineV2 label={p(lesson.title)} current={Math.max(0,row.level-1)} max={4} domain={groupDomain[lesson.group]} complete={row.practiceComplete}/>
      </View>
      <Text style={styles.chevron}>{open?'−':'+'}</Text>

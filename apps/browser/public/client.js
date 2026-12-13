@@ -1,3 +1,4 @@
+import {drawNode,harvestPose,professions,resources} from './trades.js'
 import {jobs,kits,roles,icon,skillTitle,classPanel} from './kits.js'
 import {trigger,camera,effects} from './effects.js'
 import {zones,maps,atmosphere,minimap,prop} from './atlas.js'
@@ -9,7 +10,7 @@ const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('
 const powers=kits.map((k,i)=>roles[i]+' · '+k.map(x=>x[0]).join(' / '))
 let job=1,token=localStorage.veldryn||'',id,me,state,zoom,cx,cy,mark,menu='',lastZone
 const positions=new Map(),fx=[],keys=new Set(),art={}
-for(const name of ['folk','dawn','props',...maps,'motion0','motion1','motion2','motion3','echo_bat','consumables-herb-v2']){
+for(const name of ['tool0','tool1','tool2','folk','dawn','props',...maps,'motion0','motion1','motion2','motion3','echo_bat','consumables-herb-v2']){
  const img=new Image();img.src='art/'+name+'.webp';art[name]=img
 }
 function pick(n){
@@ -104,6 +105,8 @@ function update(){
  $('#potion').textContent=me.pots
  for(const [sel,time] of [['#dash',me.dash]])$(sel).textContent=time>state.time?Math.ceil((time-state.time)/10):''
  $('#focus b').style.width=me.focus+'%'
+ $('#hunt').textContent=me.assist?'■ Stop hunt':'▷ Auto Hunt'
+ $('#hunt').classList.toggle('on',!!me.assist)
  $('#assist').textContent=me.assist?'ON':''
  for(let i=0;i<3;i++){
   const el=$('#cast'+i),rem=Math.max(0,(me.cds[i]||0)-state.time)
@@ -126,8 +129,9 @@ function panel(){
  if(!menu)return
  let h='<h2>'+menu+'</h2>'
  const go=(i,t)=>'<button data-go="'+i+'">'+t+'　›</button>'
+ if(menu==='Mastery')h+=professions(me)
  if(menu==='Skills')h+=classPanel(me)
- if(menu==='Pack')h+='<button data-menu="Skills">Abilities & assist　K</button>'+jobs[me.job]+' · Level '+me.lvl+'<p>'+me.xp+' / '+100*me.lvl+' XP　•　Gear +'+me.gear+'</p>'+img('gold-coins')+' '+me.gold+' gold　'+img('consumables-herb-v2')+' '+me.herbs+' Starleaf<p>'+me.pots+' potions　•　'+me.bosses+' Elders defeated</p>'+powers[me.job]+'<p>'+(me.bosses?'Echo bat • Following':'Defeat the Elder to earn an echo bat.')+'</p>'
+ if(menu==='Pack')h+='<button data-menu="Mastery">Gathering mastery</button>'+resources.map((r,i)=>me.bag[i]?me.bag[i]+' '+r[0]+'<br>':'').join('')+'<button data-menu="Skills">Abilities & assist　K</button>'+jobs[me.job]+' · Level '+me.lvl+'<p>'+me.xp+' / '+100*me.lvl+' XP　•　Gear +'+me.gear+'</p>'+img('gold-coins')+' '+me.gold+' gold　'+img('consumables-herb-v2')+' '+me.herbs+' Starleaf<p>'+me.pots+' potions　•　'+me.bosses+' Elders defeated</p>'+powers[me.job]+'<p>'+(me.bosses?'Echo bat • Following':'Defeat the Elder to earn an echo bat.')+'</p>'
  if(menu==='Market')h+='Realm exchange · '+me.gold+' gold<p>'+me.herbs+' Starleaf in your pack. Offers last while online.</p><button data-action="list">'+(me.listed?'Withdraw listing':'List one Starleaf for 7 gold')+'</button>'+state.players.filter(p=>p.listed&&p.id!==id).map(p=>'<button data-buy="'+p.id+'">Buy from '+p.name+' · 7 gold</button>').join('')
  if(menu==='Talk')h=dialogue(state.objects.find(o=>o.id===talk),me)
  if(menu==='Travel'){
@@ -140,6 +144,8 @@ function panel(){
 }
 $('#content').onclick=e=>{
  const d=e.target.closest('button')?.dataset||{}
+ if('prey' in d)return act('prey',{value:(me.prey+1)%4})
+ if('threshold' in d){const levels=[0,25,42,60];return act('threshold',{value:levels[(levels.indexOf(me.threshold)+1)%4]})}
  if('auto' in d){act('auto',{slot:Number(d.auto)});return}
  if('reply' in d){
   act('reply',{choice:d.reply})
@@ -160,6 +166,8 @@ $('#content').onclick=e=>{
  menu='';panel()
 }
 for(const [el,n] of Object.entries({close:'',mini:'Travel',zone:'Travel',profile:'Pack',quest:'Journal',coins:'Market'}))$('#'+el).onclick=()=>toggle(n)
+$('#hunt').onclick=()=>act('assist')
+$('#config').onclick=()=>toggle('Skills')
 $('#chat').onsubmit=e=>{e.preventDefault();const input=$('#chat input');act('chat',{text:input.value});input.value='';input.blur()}
 function move(){
  const v=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -187,7 +195,7 @@ function tap(e){
  if(!me)return
  if(menu){toggle('');return}
  const x=e.clientX/zoom+cx,y=e.clientY/zoom+cy
- const hit=state.objects.find(o=>o.z===me.z&&Math.abs(o.x-x)<(o.type===3?76:49)&&y>=o.y-(o.type===3?160:99)&&y<=o.y+22)
+ const hit=state.objects.find(o=>o.z===me.z&&Math.abs(o.x-x)<(o.type===3?76:49)&&y>=o.y-(o.type===3||o.node%3===0?160:99)&&y<=o.y+22)
  if(hit)act('use',{id:hit.id})
  else {act('walk',{x,y});mark={x,y,at:performance.now()}}
 }
@@ -247,10 +255,20 @@ function draw(t){
   const height=o.type===3?142:o.herb?44:o.type===2?62:74
   const bob=Math.sin(t/360+x)*1.6
   if(me.target===o.id||self)ring(x,y,30,self?'#ffeb96':'#ff705a')
+  if(o.node!=null){
+   ctx.save()
+   if(o.node%3===0&&Math.abs(player.x-x)<82&&player.y<y&&player.y>y-142)ctx.globalAlpha=.48
+   drawNode(ctx,art,o,t,state.time)
+   ctx.restore()
+   if(!me.gather&&(Math.hypot(me.x-x,me.y-y)<200||me.target===o.id))label(o.ready?'Regrowing':o.name,x,y-(o.node%3===0?142:o.node%3===1?82:36),'#f8f4cd')
+   continue
+  }
   if(o.sprite!==-1){
    ctx.fillStyle='#14172c65';ctx.beginPath();ctx.ellipse(x,y,height*.32,8,0,0,7);ctx.fill()
    if(hero||o.type){
     actor(ctx,art,o,positions.get(o.id),positions,t,state.time+Math.max(0,Math.min(.5,(t-snapshotTime)/100)),fx)
+    const node=o.gather&&state.objects.find(n=>n.id===o.gather.id)
+    if(node)harvestPose(ctx,art,positions.get(o.id),node,o.gather,state.time)
     if(o.bosses)ctx.drawImage(art.echo_bat,x+27,y-70+Math.sin(t/160)*6,48,48)
    }else if(o.herb){
     const im=art['consumables-herb-v2']

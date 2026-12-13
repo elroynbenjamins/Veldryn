@@ -48,6 +48,7 @@ createServer(async(req,res)=>{
     if(!row)return fail('Unknown traveller',401)
     const old=clients.get(token)
     p=old?.p||JSON.parse(row.data)
+    p={...createPlayer(p.name,p.job,p.id),...p}
     p.focus??=100;p.cds??=[];p.auto??=[true,true,true];p.seen??=1
     p.patrol??=Math.min(p.kills,3);p.elderQuest??=0;p.herbal??=0
     old?.res.end()

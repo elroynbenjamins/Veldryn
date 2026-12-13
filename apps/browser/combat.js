@@ -35,9 +35,9 @@ export function recover(w,p){
   return true
  }
  if(!p.assist)return
- if(p.hp/maxHP(p)<.42&&p.pots)w.act(p,{kind:'potion'})
+ if(p.hp/maxHP(p)<p.threshold/100&&p.pots)w.act(p,{kind:'potion'})
  if(p.target==null&&w.time%5===0){
-  const mob=w.objects.filter(o=>o.type&&o.z===p.z&&!o.hidden&&dist(p,o)<660)
+  const mob=w.objects.filter(o=>o.type&&o.z===p.z&&!o.hidden&&(!p.prey||o.type===p.prey)&&dist(p,o)<660)
    .sort((a,b)=>Number(b.hits.has(p.id))-Number(a.hits.has(p.id))||dist(p,a)-dist(p,b))[0]
   if(mob)w.act(p,{kind:'attack',id:mob.id})
  }

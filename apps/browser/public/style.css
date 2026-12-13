@@ -49,3 +49,7 @@ i.item{display:inline-block;vertical-align:middle;width:28px;background-position
 #skills span{z-index:1}
 @media(max-width:1110px){#conversation{bottom:98px}#menus{bottom:98px}}
 @media(max-width:680px){#skills{gap:2px;padding:5px;scale:min(.94,1)}#skills img,nav i.item{width:7.8vw}#skills button{padding:1px}#enemy{top:67px;left:8px;translate:none;font-size:11px}#classes button{font-size:10px}#side{top:114px}#conversation,#menus{bottom:70px}}
+
+#automation{left:16px;top:118px;display:flex;gap:4px}#automation button{background:#101f31ec;color:#ffdea3;font-size:13px;border-color:#c2995e;padding:7px 12px}
+#automation button.on{background:#246252;color:white}
+@media(max-width:680px){#automation{top:72px;left:8px}#automation button{padding:5px 8px}#enemy{top:107px;max-width:48vw;white-space:normal}}

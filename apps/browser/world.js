@@ -1,3 +1,4 @@
+import {plant,harvest} from './gather.js'
 import {maxHP,combat,hurt,recover,support,wilderness} from './combat.js'
 export {maxHP}
 import {clear,zones,gates,arrival} from './public/atlas.js'
@@ -26,7 +27,7 @@ function path(p,x,y){
  return route
 }
 export function createPlayer(name,job,id){
- return {name,job,id,focus:100,auto:[true,true,true],cds:[],x:748,y:535,z:0,lvl:1,xp:0,hp:[150,110,105,120][job],gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,seen:1,quest:0,patrol:0,herbal:0,elderQuest:0}
+ return {name,job,id,mastery:[0,0,0],bag:[0,0,0,0,0,0],tools:[true,true,true],dust:0,repeat:false,prey:0,threshold:42,focus:100,auto:[true,true,true],cds:[],x:748,y:535,z:0,lvl:1,xp:0,hp:[150,110,105,120][job],gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,seen:1,quest:0,patrol:0,herbal:0,elderQuest:0}
 }
 export class World{
  players=new Map()
@@ -40,14 +41,17 @@ export class World{
    const max=[0,68,85,420][type]
    this.objects.push({id:this.objects.length,x,y,baseX:x,baseY:y,z:1,type,name:['','Ironwood wolf','Field wisp','Elder of Thorns'][type],max,hp:max,hidden:type===3,hits:new Set()})
   }
-  wilderness(this)
+  wilderness(this);plant(this)
   for(const [z,to,x,y] of gates)this.objects.push({id:this.objects.length,z,x,y,to,sprite:-1,name:zones[to]+' ›'})
   for(const [z,x,y,name] of [[2,435,340,'The mill ledger'],[3,1230,752,'Lost cart'],[4,341,422,'Votive stone']])
    this.objects.push({id:this.objects.length,z,x,y,name,sprite:-1,secret:true})
  }
- stop(p){p.queued=null;p.route=[];p.swing=null;p.talking=null;p.target=null;p.dx=p.dy=0}
+ stop(p){p.gather=null;p.queued=null;p.route=[];p.swing=null;p.talking=null;p.target=null;p.dx=p.dy=0}
  act(p,a){
   if(p.defeat)return
+  if(a.kind==='repeat'){p.repeat=!p.repeat;return}
+  if(a.kind==='prey'&&[0,1,2,3].includes(a.value)){p.prey=a.value;this.stop(p);return}
+  if(a.kind==='threshold'&&[0,25,42,60].includes(a.value)){p.threshold=a.value;return}
   if(a.kind==='auto'&&[0,1,2].includes(a.slot)){p.auto[a.slot]=!p.auto[a.slot];return}
   if(a.kind==='assist'){
    this.stop(p);p.assist=!p.assist&&!!p.z
@@ -169,7 +173,7 @@ export class World{
    const a=this.players.get(id)
    if(!a||a.z!==o.z)continue
    const xp=boss?140:o.z>=3?52:35,gold=boss?60:o.z>=3?16:9
-   a.kills++
+   a.kills++;a.dust++
    if(a.quest===1&&o.z===1)a.patrol=Math.min(3,(a.patrol||0)+1)
    if(boss){a.bosses++;if(a.elderQuest===1)a.elderQuest=2}
    a.gold+=gold;a.xp+=xp
@@ -190,8 +194,9 @@ export class World{
    if(recover(this,p))continue
    const o=this.objects[p.target]
    if(o&&(o.hidden||o.z!==p.z)){this.stop(p);continue}
-   if(o&&distance(p,o)<(o.type?[96,235,195,210][p.job]:85)){
+   if(o&&distance(p,o)<(o.type?[96,235,195,210][p.job]:o.node!=null?72:85)){
     if(o.type)combat(this,p,o)
+    else if(o.node!=null)harvest(this,p,o)
     else {
      this.stop(p)
      if(o.id<5){p.talking=o.id;this.send({talk:o.id},p.id)}
@@ -217,6 +222,7 @@ export class World{
    if(px!==p.x||py!==p.y){p.faceX=Math.sign(p.x-px);p.faceY=Math.sign(p.y-py)}
   }
   for(const o of this.objects){
+   if(o.ready<=this.time){o.stock=4;delete o.ready}
    if(o.hidden&&o.returnAt<=this.time){o.hidden=false;if(o.type){o.x=o.baseX;o.y=o.baseY;o.hp=o.max}}
    if(o.type&&!o.hidden&&!o.hits.size&&!o.swing&&!o.hunting&&!Array.from(this.players.values()).some(p=>p.target===o.id)){
     const x=o.baseX+Math.cos(this.time/10+o.id)*38,y=o.baseY+Math.sin(this.time/13+o.id)*26

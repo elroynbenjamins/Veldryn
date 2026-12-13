@@ -112,3 +112,21 @@ test('assist yields to steering and respects disabled auto skills',()=>{
  assert.ok(p.target);assert.equal(p.focus,100)
  w.act(p,{kind:'move',x:1,y:0});assert.equal(p.assist,false);assert.equal(p.target,null)
 })
+
+test('gathering timing, cancellation, depletion, regrowth and level gates',()=>{
+ const {w,tick,players:[p]}=fixture()
+ w.travel(p,2)
+ const node=w.objects.find(o=>o.node===0)
+ p.x=node.x-51;p.y=node.y
+ const start=()=>w.act(p,{kind:'use',id:node.id})
+ start();tick(10);assert.ok(p.gather)
+ w.act(p,{kind:'move',x:0,y:0.1});tick();assert.equal(p.bag[0],0);assert.equal(p.gather,null)
+ w.act(p,{kind:'repeat'});start();tick(92)
+ assert.ok(p.bag[0]>=4);assert.equal(p.mastery[0],32);assert.ok(node.ready);assert.equal(p.gather,null)
+ tick(150);assert.equal(node.stock,4)
+ for(const i of [1,2,5]){
+  const n=w.objects.find(o=>o.node===i)
+  w.act(p,{kind:'use',id:n.id});tick(142)
+  assert.equal(p.bag[i]>0,i!==5)
+ }
+})

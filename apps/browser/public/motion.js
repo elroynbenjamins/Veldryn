@@ -52,6 +52,7 @@ export function actor(c,art,o,a,positions,t,time,fx){
   frame=a.dir*4+(a.walk?(step===3?1:step):3)
   if(a.dir!==1)flip=step===2?-1:1
   if(active)frame=12+(follow?(recovery<.48?2:3):phase<.26?0:phase<(ranged?.54:.83)?1:phase<.75?2:ranged?3:2)
+  else if(o.gather){flip=(positions.get(o.gather.id)?.x??a.x)<a.x?-1:1;frame=(Math.floor(time/3)%2)?5:7}
   else if(o.casting>time)frame=13
   else if(o.evade>time)frame=4
   else if(!a.walk&&o.target!=null&&a.dir===1)frame=12

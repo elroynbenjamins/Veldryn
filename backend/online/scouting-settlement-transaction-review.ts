@@ -95,29 +95,33 @@ export class ScoutingSettlementTransactionReview{
   * execute after it. Never cancel a dispatched assignment or claw back rewards. */
  resolve(accountId:string,characterId:string,body:unknown){
   if(!this.enabled)throw Error('SCOUTING_RESOLUTION_CLOSED');
-  const action=parseScoutingResolveBody(body);
+  const {originCharacterId,...action}=parseScoutingResolveBody(body);
   return this.store.transact<ScoutingResolveResult>(accountId,(s,now)=>{
    own(s,accountId,characterId,now);
+   // Only the active character can authorize recovery. The original character
+   // must belong to this same account; its identity remains part of the receipt.
+   const origin=originCharacterId??characterId;
+   if(s.ledger.characters[origin]?.accountId!==accountId||s.ledger.characters[origin]?.characterId!==origin)throw Error('owner_mismatch');
    const prior=cancelled(s,action.operation,action.requestId);
    if(prior){
-    if(prior.characterId!==characterId||!isDeepStrictEqual(prior.action,action))throw Error('nonce_conflict');
+    if(prior.characterId!==origin||!isDeepStrictEqual(prior.action,action))throw Error('nonce_conflict');
     return {state:s,value:{requestId:action.requestId,operation:action.operation,outcome:'cancelled',snapshot:projectScoutingTransactionReview(s,accountId,characterId,now)}};
    }
    let committed=false;
    if(action.operation==='dispatch'){
     const existing=s.ledger.training.find(r=>r.requestId===action.requestId)??allCamps(s.ledger).find(r=>r.requestId===action.requestId);
     if(existing){
-     if(existing.characterId!==characterId)throw Error('owner_mismatch');
+     if(existing.characterId!==origin)throw Error('owner_mismatch');
      // Reuse the canonical replay validation; existing receipts never debit or draw again.
-     if(action.command.kind==='camp')dispatchCampOrSpecial(s,accountId,characterId,action.command,action.requestId,now,()=>{throw Error('unexpected_resolution_draw')});
-     else dispatchTrainingReview(s.ledger,accountId,characterId,{...action.command,requestId:action.requestId},now);
+     if(action.command.kind==='camp')dispatchCampOrSpecial(s,accountId,origin,action.command,action.requestId,now,()=>{throw Error('unexpected_resolution_draw')});
+     else dispatchTrainingReview(s.ledger,accountId,origin,{...action.command,requestId:action.requestId},now);
      committed=true;
     }
    }else{
     const binding=s.claimRequests.find(r=>r.requestId===action.requestId);
-    if(binding){if(binding.characterId!==characterId||binding.assignmentId!==action.assignmentId||!Object.hasOwn(s.claims,action.assignmentId))throw Error('claim_request_conflict');committed=true;}
+    if(binding){if(binding.characterId!==origin||binding.assignmentId!==action.assignmentId||!Object.hasOwn(s.claims,action.assignmentId))throw Error('claim_request_conflict');committed=true;}
    }
-   const next=committed?s:{...s,cancelledRequests:[...(s.cancelledRequests??[]),{characterId,action}]};
+   const next=committed?s:{...s,cancelledRequests:[...(s.cancelledRequests??[]),{characterId:origin,action}]};
    return {state:next,value:{requestId:action.requestId,operation:action.operation,outcome:committed?'committed':'cancelled',snapshot:projectScoutingTransactionReview(next,accountId,characterId,now)}};
   });
  }

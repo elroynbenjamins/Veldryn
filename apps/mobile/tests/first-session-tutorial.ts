@@ -13,9 +13,14 @@ check('running Moss Rat hunt explains Collect',()=>{const s=at(0);s.activity={ki
 check('unrelated hunt does not imply Moss Rat progress',()=>{const s=at(0);s.activity={kind:'combat',targetId:'FIELD_WISP'};assert.equal(step(s)?.id,'first_hunt')});
 check('uncollected preview does not complete a quest',()=>{const s=at(0);s.quests[0].progress=5;assert.equal(step(s)?.id,'first_hunt')});
 for(let i=0;i<questIds.length;i++)check(`${questIds[i]} complete means claim, not repeat objective`,()=>{const s=at(i,10);s.quests[i].status='complete';assert.equal(step(s)?.id,`claim_qst00${i+1}`);assert.equal(step(s)?.destination,'Quests');assert.equal(step(s)?.highlightPrimary,undefined)});
-check('gathering follows first quest claim',()=>assert.equal(step(at(1))?.id,'first_skill'));
-check('running guided gathering explains skill XP collection',()=>{const s=at(1);s.activity={kind:'fishing',targetId:'MEADOW_PERCH_POOL'};assert.equal(step(s)?.id,'first_skill_collect')});
-check('processing is not a gathering tutorial objective',()=>{const s=at(1);s.activity={kind:'processing',targetId:'SMELT_COPPER_INGOT'};assert.equal(step(s)?.id,'first_skill')});
+// QST_002 now teaches the food rotation before gathering, so a player who has set
+// neither a primary food nor a queue sees food_intro first. The gathering checks
+// below describe what comes after that step, so they acknowledge it.
+check('food rotation is taught before gathering',()=>{assert.equal(step(at(1))?.id,'food_intro');assert.equal(step(at(1))?.questId,'QST_002')});
+check('a set primary food lets gathering follow the first quest claim',()=>{const s=at(1);s.character!.equippedFoodId='COOKED_MEADOW_PERCH';assert.equal(step(s)?.id,'first_skill')});
+check('gathering follows first quest claim',()=>assert.equal(step(at(1),['food_intro'])?.id,'first_skill'));
+check('running guided gathering explains skill XP collection',()=>{const s=at(1);s.activity={kind:'fishing',targetId:'MEADOW_PERCH_POOL'};assert.equal(step(s,['food_intro'])?.id,'first_skill_collect')});
+check('processing is not a gathering tutorial objective',()=>{const s=at(1);s.activity={kind:'processing',targetId:'SMELT_COPPER_INGOT'};assert.equal(step(s,['food_intro'])?.id,'first_skill')});
 check('level 5 teaches wood, fish and cooking preparation before the trail unlocks',()=>{assert.equal(step(at(2,5))?.id,'ironwood_prepare');assert.equal(step(at(2,5))?.destination,'Skills');assert.ok(step(at(2,5))?.hint.includes('Combat rewards'))});
 check('preparation rows use skill practice, not inventory or navigation',()=>{
  const s=at(2,4);s.inventory={stacks:[{itemId:'COOKED_MEADOW_PERCH',quantity:10}]};
@@ -42,7 +47,10 @@ check('quest progress is clamped and read-only; active rewards are not treated a
  s.quests[0].status='locked';assert.equal(tutorialObjectiveProgress(s,guide,5),undefined);
  assert.equal(tutorialObjectiveProgress(s,guide,0),undefined);
 });
-check('level 7 first teaches travel to Ironwood before scouting',()=>{assert.equal(step(at(2,7))?.id,'ironwood_travel');assert.equal(step(at(2,7))?.destination,'World');assert.ok(step(at(2,7))?.hint.includes('Ironwood Forest'))});
+// An under-equipped character is sent to the gear check before the trail, since
+// Ironwood wolves outhit Moss Rats; travel guidance follows once it is seen.
+check('level 7 checks gear before sending anyone to Ironwood',()=>{assert.equal(step(at(2,7))?.id,'gear_ready');assert.equal(step(at(2,7))?.questId,'QST_003')});
+check('level 7 then teaches travel to Ironwood before scouting',()=>{const seen=['gear_ready'];assert.equal(step(at(2,7),seen)?.id,'ironwood_travel');assert.equal(step(at(2,7),seen)?.destination,'World');assert.ok(step(at(2,7),seen)?.hint.includes('Ironwood Forest'))});
 check('arriving in Ironwood directs the player to scout before hunting',()=>{const s=at(2,7);s.currentRegionId='IRONWOOD';assert.equal(step(s)?.id,'ironwood_scout');assert.equal(step(s)?.destination,'Skills');assert.ok(step(s)?.hint.includes('Trace Ironwood paths'))});
 check('running Ironwood scouting explains route collection',()=>{const s=at(2,7);s.currentRegionId='IRONWOOD';s.activity={kind:'exploration',targetId:'SCOUT_IRONWOOD'};assert.equal(step(s)?.id,'ironwood_scout_collect');assert.equal(step(s)?.destination,'Home')});
 check('equipment goal counts the starter weapon',()=>{assert.equal(step(at(3))?.destination,'Inventory');assert.ok(step(at(3))?.body.includes('starting weapon counts as one'))});

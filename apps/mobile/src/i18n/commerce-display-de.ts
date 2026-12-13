@@ -41,8 +41,11 @@ export const germanCommerceRows:Readonly<Record<string,string>>={
   "+10% Crafting speed": "+10 % Herstelltempo",
   "+10 inventory slots": "+10 Inventarplätze",
   "+5% Gathering speed": "+5 % Sammeltempo",
-  "Permanent benefits: +2h AFK, +10 Inventory, +20 Bank, +1 saved loadout, +5% Gathering speed and +5% Combat XP.": "Dauerhafte Vorteile: +2 Std. AFK, +10 Inventarplätze, +20 Bankplätze, +1 speicherbare Ausrüstungskonfiguration, +5 % Sammeltempo und +5 % Kampf-EP.",
-  "Permanent benefits: +2h AFK, +10 Inventory, +30 Bank, +1 saved loadout, +1 waiting activity slot, +1 active Forge slot, +5% drop chance, +10% Crafting speed and solid RGB name colors, plus 2× Dungeon Combat Replay Speed. Stacks with VIP.": "Dauerhafte Vorteile: +2 Std. AFK, +10 Inventarplätze, +30 Bankplätze, +1 speicherbare Ausrüstungskonfiguration, +1 Warteplatz für Aktivitäten, +1 aktiver Schmiedeplatz, +5 % Beutechance, +10 % Herstelltempo, einfarbige RGB-Namensfarben und 2× Wiedergabegeschwindigkeit im Dungeonkampf. Mit VIP kombinierbar.",
+  // Saved loadouts stopped being a VIP perk in 2.0.2, so the shipped product copy
+  // no longer lists one and these keys follow it. A stale key silently falls back
+  // to English, which is how this went unnoticed.
+  "Permanent benefits: +2h AFK, +10 Inventory, +20 Bank, +5% Gathering speed and +5% Combat XP.": "Dauerhafte Vorteile: +2 Std. AFK, +10 Inventarplätze, +20 Bankplätze, +5 % Sammeltempo und +5 % Kampf-EP.",
+  "Permanent benefits: +2h AFK, +10 Inventory, +30 Bank, +1 waiting activity slot, +1 active Forge slot, +5% drop chance, +10% Crafting speed and solid RGB name colors, plus 2× Dungeon Combat Replay Speed. Stacks with VIP.": "Dauerhafte Vorteile: +2 Std. AFK, +10 Inventarplätze, +30 Bankplätze, +1 Warteplatz für Aktivitäten, +1 aktiver Schmiedeplatz, +5 % Beutechance, +10 % Herstelltempo, einfarbige RGB-Namensfarben und 2× Wiedergabegeschwindigkeit im Dungeonkampf. Mit VIP kombinierbar.",
   "Stacks with VIP/VIP+: +2h AFK, +1 active Forge slot and advanced gradient/animated name styles while active.": "Mit VIP/VIP+ kombinierbar: +2 Std. AFK, +1 aktiver Schmiedeplatz und erweiterte Namensstile mit Farbverläufen oder Animationen während des aktiven Abos."
 };
 export function commerceDisplayText(language:Language,source:string,params:Record<string,string|number>={}):string{

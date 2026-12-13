@@ -65,7 +65,11 @@ assert(sheet.includes("disposalActions&&(item.type!=='gear'||disposalOpen)?<View
   'Sell and Salvage controls remain in the footer overflow');
 assert(sheet.includes('equipmentBonusRange(armorConfig.tier,roll.stat,armorConfig.slot,selectedCopy.rarity,equipmentVersion)')&&sheet.includes('weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity)'),'Use both exact mint-time range providers');
 assert(sheet.includes('equipmentVersion!==undefined')&&sheet.includes('weaponVersion!==undefined'),'Unknown historical versions must not default to current ranges');
-assert(rolls<sheet.indexOf('gearDecision?.set?<View style={s.setDecision}')&&sheet.includes('s.setSegment'),'Show set progress below bonus rolls');
+// The set block now carries a gear-identity tint, so its style is an array rather
+// than the bare s.setDecision. The ordering is what this guards, so match the
+// opening of the block instead of its exact style expression.
+const setBlock=sheet.indexOf('gearDecision?.set?<View style={[s.setDecision');
+assert(setBlock>-1&&rolls<setBlock&&sheet.includes('<EquipmentSetStripes count='),'Show set progress below bonus rolls');
 assert(!sheet.includes('gt("GEAR CHECK")')&&sheet.includes('!canPreviewGear||gearDecision?.alreadyEquipped'),'No duplicate gear check; show actual base stats when comparison is unavailable or already equipped');
 
 // All new player-facing labels have seven non-English equivalents.

@@ -109,3 +109,7 @@ backend/.equipment-v2-foundation-build/
 .claude/settings.local.json
 
 backend/.world-boss-shared-build/
+
+# Generated at deploy time by tools/build-choice-staging-edge.mjs and copied into
+# backend/supabase/functions/choice-loadouts-staging/ by choice-staging-deploy.yml.
+.choice-staging-edge/

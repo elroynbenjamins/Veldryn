@@ -1,3 +1,4 @@
+import {VaultMap} from './VaultMap';
 import {AccessibilityInfo,Animated,Easing,Pressable,StyleSheet,Text,View} from 'react-native';
 import {useEffect,useMemo,useState} from 'react';
 import type {CoopMode,CoopRouteOptionView} from '../../core/coop-presentation';
@@ -29,6 +30,10 @@ export function DungeonRouteChoices({options,mode,phase,busy=false,onChoose,myVo
  // Presentation-only priority: keep each server-owned node ID, vote and relative non-boss order intact.
  const orderedOptions=useMemo(()=>[...options].sort((a,b)=>Number(b.kind==='boss')-Number(a.kind==='boss')),[options]);
  const stepKey=orderedOptions.map(option=>option.nodeId).join('|');
+ const [focus,setFocus]=useState<string>();
+ const visibleOptions=orderedOptions.filter(o=>!o.hidden);
+ const selected=visibleOptions.find(o=>o.nodeId===focus)??visibleOptions.find(o=>o.nodeId===myVotedNodeId)??visibleOptions[0];
+ const mapped=visibleOptions.length>=2&&visibleOptions.length<=3;
  const [reduceMotion,setReduceMotion]=useState(false);
  const anims=useMemo(()=>orderedOptions.map(()=>new Animated.Value(0)),[stepKey]);
  useEffect(()=>{
@@ -46,7 +51,12 @@ export function DungeonRouteChoices({options,mode,phase,busy=false,onChoose,myVo
  },[anims,reduceMotion]);
  const bossAvailable=orderedOptions.length>1&&orderedOptions.some(option=>option.kind==='boss');
  return <View style={s.list}>
+  {mapped&&<VaultMap height={208} nodes={[
+   {id:'fork',kind:'echo',row:0,x:.5,next:visibleOptions.map(o=>o.nodeId)},
+   ...visibleOptions.map((o,i)=>({id:o.nodeId,kind:o.kind,x:(i+.5)/visibleOptions.length,row:1,next:[],label:live?String(o.votes??0)+' / 4':undefined})),
+  ]} path={['fork']} choices={visibleOptions.map(o=>o.nodeId)} selected={selected?.nodeId} inspect={setFocus}/>}
   {orderedOptions.map((option,optionIndex)=>{
+   if(mapped&&!option.hidden&&option.nodeId!==selected?.nodeId)return null;
    const enter=anims[optionIndex]??new Animated.Value(1);
    const enterStyle={opacity:enter,transform:[{translateY:enter.interpolate({inputRange:[0,1],outputRange:[10,0]})}]};
    const canPress=canChoose&&!option.hidden;

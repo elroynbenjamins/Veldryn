@@ -57,8 +57,14 @@ ok(character.includes('rollCountLabel')&&character.includes('expectedRollCount>=
 ok(character.includes('s.innateStrip')&&character.includes('borderLeftColor:C.special')&&character.includes('rarityNameColor(roll.rollQuality,C.dark,C.muted)')&&character.includes('selected.item?.passive?.trim()'),'Innate traits and random bonus values must be visually distinct and conditional');
 ok(character.includes('stackSockets=gearWidth-18<270||effectiveTextScale>1.2')&&character.includes('s.socketGrid,stackSockets&&s.stackedActions')&&character.includes('stackSockets&&s.stackedAction'),'Sockets must share a row when space permits and stack on narrow or large-text layouts');
 ok(character.includes('minHeight:44')&&character.includes('accessibilityLabel={profileT(language,kind')&&character.includes('equippedGemLabel(id,kind)'),'Socket targets and full gem accessibility labels must be preserved');
-ok(character.includes('showSelectedSet?<SetStripes count={setCount}')&&character.includes('activeMilestones.length'),'Set progress remains available without a permanent secondary progress bar');
-ok(character.includes('function SetStripes(')&&character.includes('Array.from({length:total}')&&character.includes('next===index+1?marker')&&(character.match(/<SetStripes /g)||[]).length===2,'Set progress is drawn as one stripe per piece with the next bonus marked, in the item and equipped-set panels');
+ok(character.includes('<SetStripes count={setCount}')&&character.includes('activeMilestones.length')&&character.includes('showSelectedSet?selectedMilestones.map'),'The item always shows slim progress stripes while bonus descriptions remain expandable');
+const stripes=read('src/components/EquipmentSetStripes.tsx');
+const quickInspect=read('src/components/ItemQuickInspect.tsx');
+ok(stripes.includes('Array.from({length:size}')&&stripes.includes('next===index+1?marker')&&stripes.includes('accessibilityRole="progressbar"')&&!stripes.includes('Pressable')&&(character.match(/<SetStripes /g)||[]).length===3&&!character.includes('s.setMilestones'),'Overview, inspector and expanded equipped sets share one passive stripe per piece, never milestone buttons');
+ok(quickInspect.includes('<EquipmentSetStripes count={canPreviewGear?gearDecision.set.previewPieces:gearDecision.set.currentPieces}')&&read('src/components/EquipmentPouchPanel.tsx').includes('<ItemQuickInspect')&&read('src/screens/InventoryScreen.tsx').includes('<ItemQuickInspect'),'Stored gear uses the same stripes without confusing actual and preview counts');
+ok(character.includes('<StatIcon kind={icon} size={20}/>')&&!character.includes('<Text style={s.detailStats}>{label}</Text><Text style={[s.baseValue')&&character.includes("gl(icon==='health'?'Max HP':icon==='attack'?'Attack':'Defense')"),'Base stats use large icons and values with localized spoken stat names');
+ok(character.includes('s.enhancementGroup')&&character.includes('identityButton(craftAccent)')&&character.includes('selectedDecision.upgrade.canAfford?s.toolSuccess:s.toolWarning'),'Enhancement identity is copper; success remains a separate status');
+ok(quickInspect.includes('s.baseIconStat')&&quickInspect.includes('size={20}')&&quickInspect.includes('accent={gemAccent}'),'Inventory and pouch share icon-first stats and gem identity');
 
 
 ok(preview.includes('useGameTheme'),'Equipment comparison must use the active theme');

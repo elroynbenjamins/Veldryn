@@ -14,6 +14,8 @@ import {formatGameNumber} from '../core/number-format';
 import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
 import {ZoneSceneArtwork} from '../components/ZoneSceneArtwork';
+import {CompanionExpeditionsV50Panel} from '../components/CompanionExpeditionsV50Panel';
+import {earlyFeatureUnlocked} from '../core/feature-unlocks';
 import {spacing,typography,radii,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
@@ -76,7 +78,7 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
 
   {tab==='Routes'&&selectedRouteId&&routes.find(r=>r.id===selectedRouteId)&&<RouteDispatchPanel route={routes.find(r=>r.id===selectedRouteId)!} scoutSpeed={scoutSpeed} level={level} onDispatch={()=>{void onCommand({type:'explore',args:{id:selectedRouteId}});setSelectedRouteId(null);}} onBack={()=>setSelectedRouteId(null)} s={s} C={C} p={p} t={t}/>}
 
-  {tab==='Missions'&&<MissionsTab s={s} C={C} p={p}/>}
+  {tab==='Missions'&&<MissionsTab s={s} p={p} state={state} now={now} onCommand={onCommand}/>}
 
   {tab==='Reports'&&<ReportsTab s={s} C={C} p={p}/>}
 
@@ -189,13 +191,19 @@ function RouteDispatchPanel({route,scoutSpeed,level,onDispatch,onBack,s,C,p,t}:{
  </>;
 }
 
-function MissionsTab({s,C,p}:{s:ReturnType<typeof makeStyles>;C:ThemeColors;p:Function}){
- return <View style={s.empty}>
+/**
+ * Companion expeditions, where the player sends companions out for resources,
+ * gold and XP. This is the dispatch board that already issues rewards, rather
+ * than the Scouting 2.0 mission catalogue, which so far only quotes them.
+ */
+function MissionsTab({s,p,state,now,onCommand}:{s:ReturnType<typeof makeStyles>;p:Function;
+ state:GameState;now:number;onCommand:(command:GameCommand)=>Promise<void>}){
+ if(!earlyFeatureUnlocked(state,'companions'))return <View style={s.empty}>
   <Text style={s.emptyIcon}>⚑</Text>
   <Text style={s.emptyTitle}>{p('Scouting Missions')}</Text>
-  <Text style={s.emptyText}>{p('Special missions unlock as your exploration level grows. Send companions on longer expeditions for unique discoveries.')}</Text>
-  <Text style={s.emptyHint}>{p('Coming soon')}</Text>
+  <Text style={s.emptyText}>{p('Recruit your first companion to send expeditions for resources, gold and Exploration XP.')}</Text>
  </View>;
+ return <CompanionExpeditionsV50Panel state={state} now={now} onCommand={onCommand}/>;
 }
 
 function ReportsTab({s,C,p}:{s:ReturnType<typeof makeStyles>;C:ThemeColors;p:Function}){

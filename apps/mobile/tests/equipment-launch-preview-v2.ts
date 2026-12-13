@@ -26,7 +26,8 @@ for(const alt of alternateWeapons){
  assert.equal(alt[6],null);assert.equal(alt[7],null);
 }
 assert.deepEqual(tiers(),[1,2,3,4,5]);
-assert.deepEqual(tiers().map(t=>all.filter(p=>p.tier===t).length),[82,85,85,94,108]);
+// One new defensive offhand per tier, so every tier gains exactly five.
+assert.deepEqual(tiers().map(t=>all.filter(p=>p.tier===t).length),[87,90,90,99,113]);
 const roles={IRONWARDEN:'tank',BASTION:'tank',DREADGUARD:'tank',WAYFINDER:'damage',RAVAGER:'damage',HEXWEAVER:'damage',KNIFE_DANCER:'damage',DAWNKEEPER:'support',STONECALLER:'support'} as const;
 const oneHand=new Set(['IRONWARDEN','BASTION','HEXWEAVER','DAWNKEEPER']);
 const slots=['helmet','chest','gloves','legs','boots','cape','weapon','offhand','amulet','ring'] as const;

@@ -1,4 +1,4 @@
-import {TutorialArmorJournalChecklist} from '../components/FirstSessionTutorialPopup';
+import {JournalObjectiveChecklist} from '../components/JournalObjectiveChecklist';
 import {creationText} from '../i18n/creation';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -67,8 +67,9 @@ function questRewardReceipt(moment:RewardMoment,language:Language){
 }
 
 function ProgressLine({current,max,C}:{current:number;max:number;C:ThemeColors}){
- const percentage=Math.max(0,Math.min(100,Math.round(current/Math.max(1,max)*100)));
- return <View accessible={false} style={[styles.progressTrack,{backgroundColor:C.line}]}>
+ const target=Number.isFinite(max)&&max>0?max:1,now=Number.isFinite(current)?Math.max(0,Math.min(current,target)):0;
+ const percentage=Math.round(now/target*100);
+ return <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:target,now}} style={[styles.progressTrack,{backgroundColor:C.line}]}>
   <View style={[styles.progressFill,{width:(percentage+'%') as `${number}%`,backgroundColor:percentage===100?C.good:C.accent}]}/>
  </View>;
 }
@@ -88,13 +89,13 @@ function CompactQuestRow({title,subtitle,eyebrow,status,current,max,art,reward,r
  title:string;subtitle:string;eyebrow:string;status:Status;current:number;max:number;art:ReactNode;reward?:string;rarity?:string;readyLabel?:string;onPress:()=>void;C:ThemeColors;language:Language;
 }){
  return <Pressable accessibilityRole="button" accessibilityLabel={questJournalText(language,'{title}, {status}, {current} of {max}',{title,status:statusText(status,language),current,max})+(status==='ready'?' · '+(readyLabel??questJournalText(language,'Claim')):'')}
-  onPress={onPress} style={({pressed})=>[styles.questRow,{backgroundColor:C.panelRaised,borderColor:status==='ready'?C.good:C.lineStrong},pressed&&styles.pressed,status==='locked'&&styles.locked]}>
+  onPress={onPress} style={({pressed})=>[styles.questRow,{backgroundColor:C.panelRaised,borderColor:status==='ready'?C.good:status==='active'?gameplayAccentV2(C,'quests'):C.lineStrong},pressed&&styles.pressed,status==='locked'&&styles.locked]}>
   <View style={[styles.iconBox,{backgroundColor:C.panel2,borderColor:C.line}]}>{art}</View>
   <View style={styles.rowBody}>
    <View style={styles.rowMeta}><Text numberOfLines={1} style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{eyebrow}</Text><StatusDotV2 label={statusText(status,language)} color={statusColor(status,C)}/></View>
    <Text numberOfLines={2} style={[styles.rowTitle,{color:C.text}]}>{title}</Text>
    <Text style={[styles.rowSubtitle,{color:C.muted}]}>{subtitle}</Text>
-   {status!=='locked'?<ProgressLine current={current} max={max} C={C}/>:null}
+   {status!=='locked'?<><Text style={[styles.mini,{color:status==='ready'||status==='claimed'?C.good:C.muted}]}>{Math.max(0,Math.min(current,max))}/{max}</Text><ProgressLine current={current} max={max} C={C}/></>:null}
    {reward||rarity?<Text style={[styles.rewardHint,{color:status==='ready'?C.good:C.accent}]}>{rarity?rarity+' · ':''}{reward??''}</Text>:null}
   </View>
   <Text accessible={false} style={[styles.chevron,{color:status==='ready'?C.good:C.accent}]}>{status==='ready'?(readyLabel??questJournalText(language,'Claim')):status==='processing'?'…':'›'}</Text>
@@ -130,7 +131,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const [filter,setFilter]=useState<JournalFilter>('current'),[query,setQuery]=useState('');
  const unifiedQuest=surface==='quests',journalSurface=surface==='journal';
  const contractsUnlocked=earlyFeatureUnlocked(state,'contracts');
- const [journalSection,setJournalSection]=useState<'chronicle'|'records'>('chronicle');
+ const [journalSection,setJournalSection]=useState<'chronicle'|'skills'|'records'>('chronicle');
  const [challengePeriod,setChallengePeriod]=useState<'all'|'daily'|'weekly'|'monthly'>(unifiedQuest&&mode==='contracts'?'weekly':'all');
  useEffect(()=>{if(unifiedQuest)setChallengePeriod(mode==='contracts'?'weekly':'all');},[unifiedQuest,mode,focusedWeeklyOrderId]);
  const [selected,setSelected]=useState<Selection|null>(null),[claimingKey,setClaimingKey]=useState<string|null>(null);
@@ -163,6 +164,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
   },[milestoneReceipt]);
   // The active quest tab can also change from navigation outside this screen.
  useEffect(()=>{setMoment(null);setMilestoneReceipt(null);},[mode]);
+ useEffect(()=>{setJournalSection('chronicle');setFilter('current');setQuery('');setChronicleExpanded(false);},[state.character?.id]);
  const previous=useRef({characterId:state.character?.id,story:state.quests.filter(q=>q.status==='claimed').map(q=>q.questId),challenges:state.character?.personalSeasonal?.claimIds??state.account.seasonalContractClaimIds??[]});
  const daily=seasonalQuestBoard(state,'daily'),weekly=seasonalQuestBoard(state,'weekly'),monthly=seasonalQuestBoard(state,'monthly');
  const allChallenges=[...daily,...weekly,...monthly];
@@ -172,9 +174,9 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const board=weeklyOrderBoardForState(state);
  const boardCompleted=board.orders.filter(q=>q.progress>=q.target).length;
  const nextOrder=board.orders.find(q=>q.id===focusedWeeklyOrderId)??board.orders.filter(q=>q.progress<q.target&&!weeklyOrderLockReason(state,q)).sort((a,b)=>Number(b.regionId===state.currentRegionId)-Number(a.regionId===state.currentRegionId)||b.progress/Math.max(1,b.target)-a.progress/Math.max(1,a.target))[0];
- const storyClaimed=state.quests.filter(q=>q.status==='claimed').length;
- const storyReady=state.quests.filter(q=>q.status==='complete').length;
- const nextChapter=scoutingJournalCopy(QUESTS.find(def=>state.quests.some(q=>q.questId===def.id&&q.status!=='claimed'))??QUESTS[QUESTS.length-1],accountExplorationProgress(state)?true:undefined);
+ const storyClaimed=QUESTS.filter(def=>state.quests.some(q=>q.questId===def.id&&q.status==='claimed')).length;
+ const storyReady=QUESTS.filter(def=>state.quests.some(q=>q.questId===def.id&&q.status==='complete')).length;
+ const nextChapter=scoutingJournalCopy(QUESTS.find(def=>state.quests.some(q=>q.questId===def.id&&(q.status==='complete'||q.status==='active')))??QUESTS.find(def=>state.quests.some(q=>q.questId===def.id&&q.status==='locked'))??QUESTS[QUESTS.length-1],accountExplorationProgress(state)?true:undefined);
  const chapterProgress=state.quests.find(q=>q.questId===nextChapter.id);
  const act=QUEST_ACTS[nextChapter.act];
   const actRows=storyActProgress(state),currentActProgress=actRows.find(row=>row.act===act.act)!;
@@ -307,9 +309,9 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  return <View style={styles.screen}>
   {journalSurface?<View style={[styles.journalNav,{borderBottomColor:C.line}]}>
    <Text accessibilityRole="header" style={[styles.headTitle,{color:gameplayAccentV2(C,'quests')}]}>{p('Journal')}</Text>
-   <TabsV2 domain="quests" active={journalSection} onChange={value=>{closeSheet();setJournalSection(value);}} options={[{id:'chronicle' as const,label:p('Chronicle')+(storyReady?' · '+storyReady:'')},{id:'records' as const,label:p('Records')}]}/>
+   <TabsV2 domain="quests" active={journalSection} onChange={value=>{closeSheet();setJournalSection(value);}} options={[{id:'chronicle' as const,label:p('Chronicle'),badge:storyReady?String(storyReady):undefined,domain:'quests'},{id:'skills' as const,label:p('Skill Paths'),domain:'gathering'},{id:'records' as const,label:p('Records'),domain:'magic'}]}/>
   </View>:null}
-  {journalSurface&&journalSection==='records'?records:<ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+  {journalSurface&&journalSection==='records'?records:journalSurface&&journalSection==='skills'?<ScrollView contentContainerStyle={styles.root} showsVerticalScrollIndicator={false}><JournalSkillPathsPanel key={state.character?.id} state={state} onNavigate={onNavigate} dedicated/></ScrollView>:<ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {mode==='story'?<>
     <View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{journalSurface?p('Chronicle'):summary.title}</Text>
      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{p('Act')+' '+(act.act===1?'I':act.act===2?'II':'III')+' · '+localizedQuestActText(language,act,'name')}</Text></View>
@@ -321,18 +323,20 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
      <ProgressLine current={storyClaimed} max={QUESTS.length} C={C}/>
     </View>
     {modeTabs}
-    {chapterProgress?.status!=='claimed'?<View style={[styles.featured,{backgroundColor:C.panelRaised,borderLeftColor:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>
-      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>{chapterProgress?.status==='complete'?p('Reward ready'):p('Current objective')}</Text><StatusDotV2 label={chapterProgress?.status==='complete'?p('Ready'):p('Active')} color={chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}/></View>
-      <Text style={[styles.featuredTitle,{color:C.text}]}>{localizedQuestStoryText(language,nextChapter,'name')}</Text>
+    {!campaignFinished&&chapterProgress?.status!=='claimed'?<View style={[styles.featured,{backgroundColor:C.panelRaised,borderLeftColor:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>
+      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>{chapterProgress?.status==='complete'?p('Reward ready'):p('Current objective')}</Text><StatusDotV2 label={chapterProgress?.status==='complete'?p('Ready'):chapterProgress?.status==='active'?p('Active'):p('Locked')} color={chapterProgress?.status==='complete'?C.good:chapterProgress?.status==='active'?gameplayAccentV2(C,'quests'):C.muted}/></View>
+      <View style={styles.featuredIdentity}><StoryArt quest={nextChapter}/><View style={styles.flex}><Text style={[styles.featuredTitle,{color:C.text}]}>{localizedQuestStoryText(language,nextChapter,'name')}</Text><Text style={[styles.mini,{color:C.muted}]}>{p(nextChapter.location)}</Text></View></View>
       <Text style={[styles.subtitle,{color:C.muted}]}>{localizedQuestStoryText(language,nextChapter,'description')}</Text>
-      <ProgressLine current={Math.min(nextChapter.required,chapterProgress?.progress??0)} max={nextChapter.required} C={C}/>
+      {chapterProgress?.status==='locked'?<Text style={[styles.footnote,{color:C.warning}]}>{localizedQuestLockHint(language,state,nextChapter)}</Text>:null}
+      <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{Math.min(nextChapter.required,chapterProgress?.progress??0)}/{nextChapter.required}</Text></View><ProgressLine current={Math.min(nextChapter.required,chapterProgress?.progress??0)} max={nextChapter.required} C={C}/>
+      {journalSurface&&chapterProgress?.status==='active'?<JournalObjectiveChecklist state={state} quest={nextChapter} onNavigate={onNavigate}/>:null}
       <QuestReward gold={nextChapter.rewardGold} itemId={nextChapter.rewardItemId} quantity={nextChapter.rewardItemQty??1} titleName={storyRewardTitle(nextChapter)} label={p('Reward preview')}/>
       <GameButton title={chapterProgress?.status==='complete'?p('Claim rewards'):p('View objective')} loading={claimingKey==='story:'+nextChapter.id} disabled={claimingKey!==null} onPress={()=>chapterProgress?.status==='complete'?submitClaimFor('story',nextChapter.id):open('story',nextChapter.id)}/>
      </View>:null}
     <View style={[styles.chronicleCard,{backgroundColor:C.panel,borderColor:C.lineStrong}]}>
      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{p('The chronicle')}</Text><Text style={[styles.mini,{color:C.muted}]}>{p('Recovered clues')} · {recoveredPages.length}/{STORY_DISCOVERIES.length}</Text></View>
-     <Text style={[styles.rowTitle,{color:C.text}]}>{latestPage?.title??localizedQuestStoryText(language,QUESTS[0],'name')}</Text>
-     <Text style={[styles.detailText,{color:C.muted}]}>{latestPage?.text??localizedQuestStoryText(language,QUESTS[0],'story')}</Text>
+     <Text style={[styles.rowTitle,{color:C.text}]}>{latestPage?.title??p('The chronicle')}</Text>
+     <Text style={[styles.detailText,{color:C.muted}]}>{latestPage?.text??p('No clues recovered yet. Claim story rewards to uncover the old oath.')}</Text>
      <Pressable accessibilityRole="button" accessibilityState={{expanded:chronicleExpanded}} onPress={()=>setChronicleExpanded(value=>!value)}
       style={[styles.chronicleToggle,{borderColor:C.line,backgroundColor:C.panel2}]}>
       <Text style={[styles.mini,{color:C.accent}]}>{chronicleExpanded?p('Hide recovered pages'):p('Read recovered pages')}</Text>
@@ -354,7 +358,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
      <Text style={[styles.subtitle,{color:C.muted}]}>{p('Regional story leads continue in the World.')}</Text>
      <GameButton compact title={p('Open Sunscar')} onPress={()=>onNavigate({tab:'World',zoneId:'SAFFRON_GATE',label:'Visit Sunscar',hint:'Follow the regional story leads beyond Asterfall.'})}/>
     </View>:null}
-    <JournalSkillPathsPanel state={state} onNavigate={onNavigate}/>
+    {!journalSurface?<JournalSkillPathsPanel state={state} onNavigate={onNavigate}/>:null}
     <View style={styles.sectionHead}><SectionHeadingV2 domain="quests" summary={QUESTS.length+' '+p('total')}>{p('Story chapters')}</SectionHeadingV2></View>
     <Rail selected={filter} onChange={setFilter} items={[{id:'current',label:p('Current')+' · '+journalEntries(state,'current','').length},{id:'all',label:p('All')},{id:'claimed',label:p('Completed')},{id:'locked',label:p('Locked')} ]}/>
     <SearchField accessibilityLabel={t('Search quests')} placeholder={p('Search chapters…')} placeholderTextColor={C.muted} value={query} onChangeText={setQuery}/>
@@ -404,7 +408,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
       <Text style={[styles.detailText,{color:C.text}]}>{chosenStory?localizedQuestStoryText(language,chosenStory,'description'):chosenOrder?(weeklyOrderBrief(language,chosenOrder)??weeklyOrderDestinationLabel(language,chosenOrder,'detail')):chosenChallenge?seasonalChallengeDescription(language,chosenChallenge):''}</Text>
       {selectedStatus==='locked'?<Text style={[styles.footnote,{color:C.warning}]}>{chosenOrder?(localizedWeeklyOrderLockReason(language,state,chosenOrder)??selectedLocked??''):chosenStory?localizedQuestLockHint(language,state,chosenStory):''}</Text>:<><View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{selectedValue}/{selectedGoal}</Text></View><ProgressLine current={selectedValue} max={selectedGoal} C={C}/></>}
      </View>
-     {chosenStory?.id==='QST_004'&&selectedStatus==='active'?<TutorialArmorJournalChecklist state={state}/>:null}
+     {chosenStory&&selectedStatus==='active'?<JournalObjectiveChecklist state={state} quest={chosenStory} onNavigate={destination=>{closeSheet();onNavigate(destination)}}/>:null}
      {chosenStory?<View style={styles.storyDisclosure}>
       {selectedStatus==='locked'?<Text style={[styles.footnote,{color:C.muted}]}>{p('Complete earlier chapters to read this story page.')}</Text>:<>
        <Pressable accessibilityRole="button" accessibilityState={{expanded:storyExpanded}} onPress={()=>setStoryExpanded(v=>!v)} style={[styles.disclosure,{borderColor:C.line}]}>
@@ -459,11 +463,11 @@ const styles=StyleSheet.create({
  headTitle:{fontSize:22,lineHeight:28,fontWeight:'800',letterSpacing:-.3},subtitle:{fontSize:12,lineHeight:18},
  eyebrow:{fontSize:12,lineHeight:16,fontWeight:'700'},groupLabel:{fontSize:14,lineHeight:19,fontWeight:'800'},mini:{fontSize:11,lineHeight:16,fontWeight:'700'},
  hero:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderRadius:12},scenicHero:{position:'relative',overflow:'hidden',gap:6,padding:12},scenicShade:{...StyleSheet.absoluteFill},heroNext:{minHeight:44,padding:8,gap:4,borderWidth:1,borderRadius:8},heroTitle:{fontSize:16,lineHeight:21,fontWeight:'900'},
- featured:{padding:spacing.md,gap:spacing.sm,borderLeftWidth:3,borderRadius:12},featuredTitle:{fontSize:16,lineHeight:22,fontWeight:'900'},
+ featuredIdentity:{flexDirection:'row',alignItems:'center',gap:9},featured:{padding:spacing.md,gap:spacing.sm,borderLeftWidth:3,borderRadius:12},featuredTitle:{fontSize:16,lineHeight:22,fontWeight:'900'},
  rowMeta:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,minWidth:0},sectionHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:spacing.sm},
  questListHead:{gap:spacing.sm,marginTop:4},
  questPeriodFilters:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:3,maxWidth:'100%'},
- progressTrack:{height:5,width:'100%',borderRadius:99,overflow:'hidden'},progressFill:{height:'100%',borderRadius:99},
+ progressTrack:{height:6,width:'100%',borderRadius:99,overflow:'hidden'},progressFill:{height:'100%',borderRadius:99},
  rail:{flexDirection:'row',gap:6,paddingVertical:2,paddingRight:spacing.md},
  questRow:{minHeight:76,paddingHorizontal:10,paddingVertical:10,gap:9,borderWidth:1,borderRadius:10,flexDirection:'row',alignItems:'center'},
  iconBox:{width:46,height:46,borderWidth:1,borderRadius:9,justifyContent:'center',alignItems:'center',overflow:'hidden'},

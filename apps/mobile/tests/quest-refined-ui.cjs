@@ -85,10 +85,10 @@ const lessonSyntax=ts.transpileModule(lessonPanel,{fileName:'JournalSkillPathsPa
 assert.equal(lessonSyntax.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,'Training panel must parse on mobile');
 assert.ok(screen.includes('<JournalSkillPathsPanel state={state} onNavigate={onNavigate}/>'),'Training lives alongside the canonical story journal');
 assert.ok(lessonPanel.includes('accessibilityRole="button"')&&lessonPanel.includes('minHeight:44'),'Training cards and browse control have accessible touch targets');
-assert.ok(lessonPanel.includes('journalSkillLessonProgress(state)')&&lessonModel.includes('status:practiceComplete?'),'Milestones follow the live skill state');
+assert.ok(lessonPanel.includes('journalSkillLessonProgress(lessonState)')&&lessonModel.includes('status:practiceComplete?'),'Milestones follow the live skill state');
 for(const skill of ['mining','woodcutting','fishing','herbalism','exploration','smithing','cooking','tailoring','alchemy','faith','enchanting'])assert.ok(lessonPanel.includes(skill+':{first:'),'Illustrated training path: '+skill);
 assert.ok(lessonPanel.includes('<ItemArtwork itemId={art.id}')&&lessonPanel.includes('companionArtSource(companionId)')&&lessonPanel.includes('art.links.map'),'Journal uses canonical item, companion and connection artwork');
-assert.ok(lessonModel.includes('Send a companion on an Exploration mission')&&lessonModel.includes('Reach Exploration level 5 through companion missions.'),'Exploration describes companion-led missions');
+assert.ok(lessonModel.includes('assign an idle companion and send them exploring')&&lessonModel.includes('Reach Exploration level 5 through companion missions.'),'Exploration describes companion-led missions');
 assert.ok(screen.includes('<QuestReward gold={nextChapter.rewardGold} itemId={nextChapter.rewardItemId}'),'Featured story quest previews actual reward artwork');
 assert.ok(app.includes("destination.skillId==='faith'?'faith'")&&app.includes("?'gathering':'crafting'"),'Quest deep links route to the correct skill mode');
 
@@ -112,3 +112,23 @@ const milestoneSyntax=ts.transpileModule(milestonePanel,{fileName:'MonthlyQuestM
 assert.equal(milestoneSyntax.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,'compact milestone panel must parse as TypeScript/JSX');
 assert.ok(milestonePanel.includes('milestoneInfo:{flex:1,minWidth:0,flexDirection:')&&milestonePanel.includes('minHeight:44,paddingVertical:5')&&milestonePanel.includes("t('Daily +1 · Weekly +3 · Monthly +5 Quest Points · Account-wide.')")&&!milestonePanel.includes('styles.pointsBadge'),'milestone rewards use compact wrapping rows, retain touch targets and explain point earning once');
 console.log('PASS: Quest direct claims, selected rewards, confirmed toast receipts and weekly controls');
+
+const checklist=fs.readFileSync(path.join(__dirname,'../src/components/JournalObjectiveChecklist.tsx'),'utf8');
+const records=fs.readFileSync(path.join(__dirname,'../src/screens/AdventurersJournalScreen.tsx'),'utf8');
+const journalCopy=fs.readFileSync(path.join(__dirname,'../src/i18n/quest-journal-ui.ts'),'utf8');
+for(const [file,source] of [['JournalObjectiveChecklist.tsx',checklist],['AdventurersJournalScreen.tsx',records]]){
+ const diagnostics=ts.transpileModule(source,{fileName:file,reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).diagnostics??[];
+ assert.equal(diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,file+' must parse');
+}
+assert.ok(screen.includes("useState<'chronicle'|'skills'|'records'>('chronicle')")&&screen.includes("journalSection==='skills'?<ScrollView")&&screen.includes('onNavigate={onNavigate} dedicated'),'Separate Skill Paths tab without duplicating lessons on Chronicle');
+assert.ok(screen.includes("!journalSurface?<JournalSkillPathsPanel")&&screen.includes("journalSurface&&journalSection==='records'?records"),'Preserve legacy and records surfaces');
+assert.ok(screen.includes('quest={nextChapter} onNavigate={onNavigate}')&&screen.includes('quest={chosenStory} onNavigate={destination=>{closeSheet();onNavigate(destination)}}'),'Checklist accessible from current chapter and detail sheet');
+assert.ok(checklist.includes("progress?.status!=='active'")&&checklist.includes('tutorialArmorChecklist(state)')&&checklist.includes('tutorialNextArmorRow(armor)'),'Never fabricate progress or offer requirements on a locked or claimed quest');
+assert.ok(checklist.includes('recipeId:row.openRecipeId')&&checklist.includes('actionId:gathering?.id')&&checklist.includes("tab:'Home'")&&checklist.includes("tab:'Inventory'"),'Rows open the relevant recipe, gathering action, collection or equipment');
+assert.ok(checklist.includes('tutorialCompanionScoutingEnabled(state)')&&checklist.includes('state.account.unlockedCombatCompanionIds')&&checklist.includes('destination:recruited?destination:undefined'),'Companion recruitment precedes route collection and follows account mode');
+assert.ok(checklist.includes("row.done?C.goodSurface")&&checklist.includes("p('Next step')")&&checklist.includes('ProgressLineV2'),'Checklist presents non-color completion and progress cues');
+assert.ok(lessonPanel.includes('projectExplorationSkillRows(state)')&&lessonPanel.includes('groupDomain[lesson.group]')&&lessonPanel.includes('setGroup(id);setExpanded(null)'),'Skill lessons follow account-wide Exploration and category selection');
+assert.ok(records.includes('JOURNAL_ACHIEVEMENTS_V42.length')&&records.includes('PERSONAL_RECORDS_V43.length')&&records.includes('s.recordTiles'),'Records show real achievement, title and personal record counters');
+assert.ok(screen.includes("setJournalSection('chronicle');setFilter('current');setQuery('')")&&screen.includes("q.status==='complete'||q.status==='active'"),'Character changes reset selection and current chapter is prioritized over locks');
+assert.ok(journalCopy.includes('"Skill Paths":')&&journalCopy.includes('"Recruit your first companion":')&&journalCopy.includes('"Next step":'),'New labels have authored translations');
+console.log('PASS: Journal 2.0.2 navigation, live objective guidance, skill paths, colors and Records contracts');

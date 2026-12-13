@@ -10,7 +10,8 @@ import {bestiaryProjection} from '../core/bestiary-v40';
 import {monsterCodexRegions} from '../core/monster-codex';
 import {journalMetrics} from '../core/long-term-progression-runtime';
 import {UiIcon} from '../components/UiIcon';
-import {DisclosureV2,StatStripV2} from '../components/GameUiV2';
+import {DisclosureV2,ProgressLineV2} from '../components/GameUiV2';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {labelCaseV2} from '../ui/label-case';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -21,7 +22,7 @@ import {MasteryHallPanel} from '../components/MasteryHallPanel';
 export type JournalDestination='Collections'|'Profile'|'Bestiary';
 export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{state:GameState;onNavigate:(destination:JournalDestination)=>void;embedded?:boolean}){
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackTiles=width<355||Math.max(fontScale,state.settings.textScale??1)>=1.3;
-  const [showMastery,setShowMastery]=useState(false),[showRecords,setShowRecords]=useState(false),[showAchievementInfo,setShowAchievementInfo]=useState(false);
+  const [showMastery,setShowMastery]=useState(false),[showRecords,setShowRecords]=useState(false),[showAchievementInfo,setShowAchievementInfo]=useState(true);
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const t=(key:ProgressionKey,params?:Record<string,string|number>)=>progressionT(language,key,params);
   const p=(text:string)=>progressionText(language,text);
@@ -45,15 +46,15 @@ export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{stat
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.journalHeader}>{!embedded?<Text accessibilityRole="header" style={s.heading}>{t("Adventurer's Journal")}</Text>:null}
   <View style={[s.accountTotal,stackTiles&&s.accountTotalStack]}><Text style={s.overline}>{t("Account Progress")}</Text><Text style={s.accountLevels}>{(currentLevels+reserveLevels).toLocaleString(language)}</Text></View>
-  <StatStripV2 domain="quests" items={[{label:labelCaseV2(t("ACHIEVEMENTS"),language),value:earnedAchievements+'/'+JOURNAL_ACHIEVEMENTS_V42.length},{label:labelCaseV2(t("TITLES"),language),value:earnedTitles+'/'+JOURNAL_TITLES_V42.length},{label:labelCaseV2(t("RECORDS"),language),value:earnedRecords+'/'+PERSONAL_RECORDS_V43.length}]}/>
+  <View style={s.recordTiles}>{([{label:labelCaseV2(t("ACHIEVEMENTS"),language),value:earnedAchievements,total:JOURNAL_ACHIEVEMENTS_V42.length,domain:'magic'},{label:labelCaseV2(t("TITLES"),language),value:earnedTitles,total:JOURNAL_TITLES_V42.length,domain:'quests'},{label:labelCaseV2(t("RECORDS"),language),value:earnedRecords,total:PERSONAL_RECORDS_V43.length,domain:'social'}] as const).map(row=><View key={row.domain} style={[s.recordTile,{borderTopColor:gameplayAccentV2(C,row.domain)}]}><Text style={s.sub}>{row.label}</Text><Text style={[s.recordNumber,{color:gameplayAccentV2(C,row.domain)}]}>{row.value}/{row.total}</Text><ProgressLineV2 label={row.label} current={row.value} max={row.total} domain={row.domain} complete={row.total>0&&row.value===row.total}/></View>)}</View>
   <Text style={s.sub}>{t("Combined account skill levels across your character roster.")}</Text></View>
   <View style={s.section}>
-    <View style={s.sectionTitle}><Text style={s.title}>{p("Monster Codex")}</Text><Text style={s.sectionValue}>{codexDiscovered}/{codexTotal}</Text></View>
-    <View accessibilityRole="progressbar" accessibilityLabel={p("Monster Codex")} accessibilityValue={{min:0,max:100,now:discoveryPercent}} style={s.track}><View style={[s.trackFill,{width:`${discoveryPercent}%`}]}/></View>
+    <View style={s.sectionTitle}><Text style={[s.title,{color:gameplayAccentV2(C,'combat')}]}>{p("Monster Codex")}</Text><Text style={s.sectionValue}>{codexDiscovered}/{codexTotal}</Text></View>
+    <ProgressLineV2 label={p("Monster Codex")} current={codexDiscovered} max={codexTotal} domain="combat" complete={codexTotal>0&&codexDiscovered>=codexTotal}/>
     <Text style={s.sub}>{t("{found}/{total} creatures discovered · {percent}% current discovery completion.",{found:codexDiscovered,total:codexTotal,percent:discoveryPercent})}</Text>
     <View style={[s.destinations,stackTiles&&s.destinationsStack]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={p("Open Monster Codex")} onPress={()=>onNavigate('Bestiary')} style={({pressed})=>[s.destination,pressed&&s.pressed]}><UiIcon name="world" size={25}/><Text style={s.destinationLabel}>{p("Open Monster Codex")}</Text><UiIcon name="next" size={16}/></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={t("Open Collections")} onPress={()=>onNavigate('Collections')} style={({pressed})=>[s.destination,pressed&&s.pressed]}><UiIcon name="inventory" size={25}/><Text style={s.destinationLabel}>{t("Open Collections")}</Text><UiIcon name="next" size={16}/></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={p("Open Monster Codex")} onPress={()=>onNavigate('Bestiary')} style={({pressed})=>[s.destination,pressed&&s.pressed]}><UiIcon name="world" size={25}/><Text style={[s.destinationLabel,{color:gameplayAccentV2(C,'combat')}]}>{p("Open Monster Codex")}</Text><UiIcon name="next" size={16}/></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Open Collections")} onPress={()=>onNavigate('Collections')} style={({pressed})=>[s.destination,pressed&&s.pressed]}><UiIcon name="inventory" size={25}/><Text style={[s.destinationLabel,{color:gameplayAccentV2(C,'inventory')}]}>{t("Open Collections")}</Text><UiIcon name="next" size={16}/></Pressable>
     </View>
   </View>
   <DisclosureV2 title={t("Long-term Achievements")} summary={earnedAchievements+'/'+JOURNAL_ACHIEVEMENTS_V42.length+' · '+categories.length+' '+t("categories")} expanded={showAchievementInfo} onToggle={()=>setShowAchievementInfo(value=>!value)}>
@@ -71,11 +72,12 @@ export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{stat
  </ScrollView>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
+ recordTiles:{flexDirection:'row',flexWrap:'wrap',gap:6},recordTile:{flex:1,minWidth:82,borderWidth:1,borderTopWidth:2,borderColor:C.line,borderRadius:8,padding:7,gap:5,backgroundColor:C.panel2},recordNumber:{...typography.title,fontSize:17,fontVariant:['tabular-nums']},
  root:{padding:spacing.md,gap:spacing.md,paddingBottom:110},heading:{...typography.hero,color:C.text},title:{...typography.title,color:C.text},sub:{...typography.caption,color:C.muted,lineHeight:18},overline:{...typography.caption,color:C.accent,fontWeight:'900'},flex:{flex:1,minWidth:0},
  journalHeader:{padding:10,gap:6,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},
  accountTotal:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},accountTotalStack:{flexDirection:'column',alignItems:'flex-start'},accountLevels:{fontSize:20,fontWeight:'800',color:C.text},
  section:{padding:12,gap:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},sectionTitle:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},sectionValue:{...typography.bodyStrong,color:C.accent},track:{height:6,overflow:'hidden',borderRadius:6,backgroundColor:C.panel2},trackFill:{height:'100%',borderRadius:6,backgroundColor:C.good},
  destinations:{flexDirection:'row',gap:8},destinationsStack:{flexDirection:'column'},destination:{flex:1,minWidth:0,minHeight:44,paddingHorizontal:10,gap:7,flexDirection:'row',alignItems:'center',borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},destinationLabel:{fontSize:12,color:C.text,fontWeight:'800',flex:1},
- nextAchievement:{gap:8,padding:12,borderRadius:10,backgroundColor:C.panel,borderWidth:1,borderColor:C.line},nextTitle:{...typography.bodyStrong,color:C.text},
+ nextAchievement:{gap:8,padding:12,borderRadius:10,backgroundColor:C.panel,borderWidth:1,borderColor:C.line},nextTitle:{...typography.bodyStrong,color:gameplayAccentV2(C,'magic')},
  profileAction:{minHeight:60,flexDirection:'row',alignItems:'center',gap:10,padding:12,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},actionText:{fontSize:11,color:C.accent,fontWeight:'800',maxWidth:110},pressed:{opacity:.76}
 });}

@@ -56,3 +56,5 @@ i.item{display:inline-block;vertical-align:middle;width:28px;background-position
 
 #content .tier1,.met{color:#87ebba}#content .tier2{color:#8bccff}#content .tier3{color:#d6a8ff}#content .tier4{color:#ffd47d}.short{color:#f5ae9e}
 #content button[data-craft]:enabled,#content button[data-guide]{background:#225645;border-color:#76b98f}
+
+#party{left:15px;top:147px;font-size:12px;padding:8px;pointer-events:none}#party meter{display:block;width:100%}@media(max-width:680px){#party{top:147px;font-size:10px;left:6px;padding:4px}}

@@ -78,13 +78,14 @@ export function actor(c,art,o,a,positions,t,time,fx){
  const row=frame>>2,col=frame%4
  const top=hero?(o.job===0?[0,122,242,369]:[0,129,255,385]):[0,115,253,366]
  const bottom=hero?(o.job===0?[116,235,359,493]:[125,248,378,506]):[101,241,358,501]
- const scale=hero?(o.job===0?.633:.602):wolf?.82:wisp?.61:1.04
+ const scale=hero?(o.job===0?.633:.602):wolf?.82:wisp?.61:o.boss?1.52:1.04
  const h=(bottom[row]-top[row])*scale
  shadow(c,image,col*128,top[row],128,bottom[row]-top[row],a.x,a.y,128*scale,h,time)
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(flip,1)
  if(o.defeat){c.rotate(-1.3*Math.min(1,(10-o.defeat+time)/6));c.globalAlpha=Math.max(.2,(o.defeat-time)/10)}
  if(o.shield>0){c.beginPath();c.arc(0,-34,44,0,7);c.strokeStyle='#92efff';c.lineWidth=3;c.stroke()}
  if(o.armored)c.filter='hue-rotate(134deg)'
+ if(o.boss)c.filter=o.hp<o.max/2?'hue-rotate(260deg) saturate(2)':'hue-rotate(129deg)'
  if(o.fast)c.filter='hue-rotate(304deg)'
  if(hit&&t-hit.start<90)c.filter='brightness(1.9)'
  if(o.evade>time){

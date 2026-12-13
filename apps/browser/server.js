@@ -14,14 +14,16 @@ const world=new World((event,id)=>{
 function persist(token,p){
  const data=Object.fromEntries(Object.keys(createPlayer()).map(k=>[k,p[k]]))
 
- data.cds=[];if(!data.hp)data.hp=100
+ data.cds=p.cds.map(t=>Math.max(0,t-world.time))
+ if(data.z===5)Object.assign(data,{z:4,x:567,y:653})
+ if(!data.hp)Object.assign(data,{hp:100,z:0,x:748,y:535})
  save.run(token,p.name,JSON.stringify(data))
 }
 setInterval(()=>{
  world.step()
  const data=JSON.stringify(world.snapshot())+'\n'
  for(const [token,{res,p}] of clients){
-  if(!res.writableNeedDrain)res.write(data)
+  if(!res.writableNeedDrain)res.write(world.instances.has(p.id)?JSON.stringify(world.instances.get(p.id).snapshot())+'\n':data)
   if(world.time%30===0)persist(token,p)
  }
 },50)
@@ -48,7 +50,11 @@ createServer(async(req,res)=>{
     if(!row)return fail('Unknown traveller',401)
     const old=clients.get(token)
     p=old?.p||JSON.parse(row.data)
-    p={...createPlayer(p.name,p.job,p.id),...p}
+    if(!old){
+     p={...createPlayer(p.name,p.job,p.id),...p}
+     p.cds=(p.cds||[]).map(t=>t+world.time)
+     if(!world.valid(p,p.x,p.y))world.travel(p,p.z)
+    }
     p.focus??=100;p.cds??=[];p.auto??=[true,true,true];p.seen??=1
     p.patrol??=Math.min(p.kills,3);p.elderQuest??=0;p.herbal??=0
     old?.res.end()
@@ -62,7 +68,7 @@ createServer(async(req,res)=>{
    res.write(JSON.stringify({token,id:p.id})+'\n')
    res.on('close',()=>{
     if(clients.get(token)?.res!==res)return
-    persist(token,p);clients.delete(token);world.players.delete(p.id)
+    persist(token,p);world.instances.delete(p.id);clients.delete(token);world.players.delete(p.id)
     for(const o of world.objects)o.hits?.delete(p.id)
    })
    return
@@ -72,6 +78,7 @@ createServer(async(req,res)=>{
   if(client.time!==world.time){client.time=world.time;client.count=0}
   if(++client.count<=5){
    world.act(client.p,a)
+   if(a.kind==='advance')persist(token,client.p)
    if(a.kind==='buy'){
     db.exec('BEGIN')
     try{for(const [key,c] of clients)persist(key,c.p);db.exec('COMMIT')}

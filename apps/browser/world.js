@@ -1,3 +1,4 @@
+import {enter,runAction,dungeonStep} from './dungeon.js'
 import {crossing,groves,openGround,solids,onLog,material,grass} from './public/terrain.js'
 import {craft} from './craft.js'
 import {plant,harvest} from './gather.js'
@@ -33,6 +34,7 @@ export function createPlayer(name,job,id){
  return {name,job,id,bonus:0,armor:0,equip:0,items:[0],marks:0,ingots:0,smithXP:0,clears:0,mastery:[0,0,0],bag:[0,0,0,0,0,0],tools:[true,true,true],dust:0,repeat:false,prey:0,threshold:42,focus:100,auto:[true,true,true],cds:[],x:748,y:535,z:0,lvl:1,xp:0,hp:[150,110,105,120][job],gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,seen:1,quest:0,patrol:0,herbal:0,elderQuest:0}
 }
 export class World{
+ instances=new Map()
  players=new Map()
  time=0
  charge=0
@@ -59,6 +61,7 @@ export class World{
  valid(o,x,y){return this.passable(o.z)(o.z,x,y)}
  stop(p){p.gather=null;p.queued=null;p.route=[];p.swing=null;p.talking=null;p.target=null;p.dx=p.dy=0}
  act(p,a){
+  if(this.instances.has(p.id)&&a.kind!=="chat")return runAction(this,p,a)
   if(p.defeat)return
   if(a.kind==='craft'||a.kind==='equip')return craft(this,p,a)
   if(a.kind==='route'&&[2,3].includes(a.to)){
@@ -154,7 +157,7 @@ export class World{
  travel(p,z){this.stop(p);p.assist=false;const [x,y]=arrival[z];Object.assign(p,{z,x,y,seen:(p.seen||1)|(1<<z)});this.note(p,zones[z])}
  interact(p,o){
   const tell=m=>this.note(p,m)
-  if(o.to===5)return tell('The seal needs a forged charm.')
+  if(o.to===5)return enter(this,p)
   if(o.to!=null)return this.travel(p,o.to)
   if(o.secret){
    const story=['','','The mill supplied the last expedition.','A tally of copper from a vanished crew.','The roots have sealed the abbey.'][p.z]
@@ -179,12 +182,14 @@ export class World{
   }
  }
  damage(p,o,amount,charged=false,critical=false,effect='basic'){
+  if(this.instance&&p.id===this.run.owner)this.run.damage+=Math.min(o.hp,amount)
   o.hp=Math.max(0,o.hp-amount);o.hits.add(p.id);o.lastHit=this.time
   this.send({fx:o.id,from:p.id,amount,special:charged,critical,effectName:effect,z:o.z})
   if(o.hp)return
   this.send({effect:"fall",x:o.x,y:o.y,type:o.type,z:o.z})
   o.dot=null;const boss=o.id===20&&o.z===1
   o.swing=null;o.warning=null;o.hidden=true;o.returnAt=boss?Infinity:this.time+115
+  if(this.instance){o.returnAt=Infinity;o.hits.clear();return}
   for(const id of o.hits){
    const a=this.players.get(id)
    if(!a||a.z!==o.z)continue
@@ -207,6 +212,8 @@ export class World{
  step(){
   this.time+=.5
   for(const p of this.players.values()){
+   if(this.instances.has(p.id)){dungeonStep(this,p);continue}
+   if(this.instance&&p.defeat)continue
    if(recover(this,p))continue
    const o=this.objects[p.target]
    if(o&&(o.hidden||o.z!==p.z)){this.stop(p);continue}
@@ -282,7 +289,7 @@ export class World{
     hurt(this,a,o,o.power||(o.type===3?19:8))
     continue
    }
-   const p=[...this.players.values()].filter(p=>!p.defeat&&p.z===o.z&&distFromHome(o,p)<425&&
+   const p=[...this.players.values()].filter(p=>!p.defeat&&p.z===o.z&&(this.instance||distFromHome(o,p)<425)&&
     (o.hits.has(p.id)||o.taunt>this.time&&o.aggro===p.id||distance(o,p)<(o.rage||0)))
     .sort((a,b)=>o.taunt>this.time&&a.id===o.aggro?-1:o.taunt>this.time&&b.id===o.aggro?1:distance(o,a)-distance(o,b))[0]
    if(!p){o.hunting=false;continue}
@@ -302,6 +309,6 @@ export class World{
   }
  }
  snapshot(){
-  return {time:this.time,charge:this.charge,players:[...this.players.values()].map(({route,dx,dy,until,chat,...p})=>({...p,max:maxHP(p)})),objects:this.objects.filter(o=>!o.hidden).map(({hits,returnAt,...o})=>o)}
+  return {run:this.run,time:this.time,charge:this.charge,players:[...this.players.values()].filter(p=>this.instance||p.z!==5).map(({route,dx,dy,until,chat,...p})=>({...p,max:maxHP(p)})),objects:this.objects.filter(o=>!o.hidden).map(({hits,returnAt,...o})=>o)}
  }
 }

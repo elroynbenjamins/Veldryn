@@ -1,3 +1,5 @@
+import {party,summary,floor,intro} from './vault.js'
+let runKey=''
 import {ground,oak} from './meadow.js'
 import {cover,canopy,shadow,contact,light,footsteps} from './depth.js'
 import {workshop,nextStep,equipment} from './forge.js'
@@ -98,13 +100,25 @@ function objective(){
  return ['The Starwell · '+state.charge+'/5',state.charge===5?'Defeat the Elder of Thorns':'Hunt together in Ironwood',me.z?7:5]
 }
 function update(){
+ party(state)
+ const r=state.run
+ const key=r?r.stage+r.mode:''
+ if(key!==runKey){
+  runKey=key
+  if(r){
+   menu=['intro','fight'].includes(r.mode)?'':'Vault'
+   if(r.mode==='intro'){positions.clear();changedAt=performance.now()}
+   panel()
+  }
+ }
  $('#who').textContent=me.name+' · Lv '+me.lvl
  $('#health b').style.width=100*me.hp/me.max+'%';$('#health span').textContent=me.hp+' / '+me.max
  $('#xp b').style.width=me.xp/me.lvl+'%'
  const set=(sel,h)=>{if($(sel).innerHTML!==h)$(sel).innerHTML=h}
  set('#zone',zones[me.z]+'<small>● '+state.players.length+' online　·　'+(me.z?'Wilds':'Safe zone')+'</small>')
  set('#coins',img('gold-coins')+' '+me.gold)
- const [title,desc]=objective()
+ const [title,desc]=r?[r.name,r.hazard?'Evade the roots • F':r.phase===2?'Phase II • Heart shards':'T • Assist   /   Tap for party info']:objective()
+ if(r)set('#zone','Vault　'+(r.stage+1)+' / 6<small>Solo • 3 AI companions</small>')
  set('#quest','<strong>✦ '+title+'</strong>'+desc)
  $('#potion').textContent=me.pots
  for(const [sel,time] of [['#dash',me.dash]])$(sel).textContent=time>state.time?Math.ceil((time-state.time)/10):''
@@ -120,19 +134,20 @@ function update(){
  const target=state.objects.find(o=>o.id===me.target&&o.type)
  $('#enemy').hidden=!target
  if(target)$('#enemy').textContent=target.name+'　'+target.hp+' / '+target.max+(target.dot?'　✧':'')+(target.stun>state.time?'　Stunned':'')
- const nearby=state.objects.find(o=>o.id<5&&o.z===me.z&&Math.hypot(me.x-o.x,me.y-o.y)<86)
+ const nearby=!r&&state.objects.find(o=>o.id<5&&o.z===me.z&&Math.hypot(me.x-o.x,me.y-o.y)<86)
  const prompt=$('#talk')
  prompt.hidden=!nearby||!!menu
  if(nearby){prompt.textContent='E　Talk to '+nearby.name.split(' ·')[0];prompt.onclick=()=>act('use',{id:nearby.id})}
  if(menu==='Talk'&&me.talking!==talk){menu='';panel()}
  if(menu)panel()
 }
-function toggle(name){menu=menu===name?'':name;panel()}
+function toggle(name){if(state.run&&['Journal','Travel','Market'].includes(name))name='Vault';menu=menu===name?'':name;panel()}
 function panel(){
  $('#panel').hidden=!menu
  if(!menu)return
  let h='<h2>'+menu+'</h2>'
  const go=(i,t)=>'<button data-go="'+i+'">'+t+'　›</button>'
+ if(menu==='Vault'&&state.run)h=summary(state.run)
  if(menu==='Mastery')h+=professions(me)
  if(menu==='Skills')h+=classPanel(me)
  if(menu==='Forge')h+=workshop(me)
@@ -149,6 +164,7 @@ function panel(){
 }
 $('#content').onclick=e=>{
  const d=e.target.closest('button')?.dataset||{}
+ if('advance' in d&&state.run)return act('advance',{stage:state.run.stage,mode:state.run.mode,bonus:+d.advance})
  if('equip' in d)return act('equip',{tier:+d.equip})
  if('craft' in d)return act('craft',{recipe:+d.craft})
  if('guide' in d){
@@ -266,12 +282,14 @@ function draw(t){
  const s=dpr*zoom
  ctx.setTransform(s,0,0,s,-cx*s,-cy*s);ctx.imageSmoothingEnabled=false
  camera(ctx,t)
+ const scene=state.run?.stage===5?6:me.z
  if(me.z===2){
   art.field=ground(ctx,art.greenfields,t,entities.filter(o=>o.job!=null||o.type),entities.find(o=>o.crossing),state.time)
   art.fieldURL??=art.field.toDataURL()
  }
- else ctx.drawImage(art[maps[me.z]],0,0,1536,1024)
- atmosphere(ctx,art,me.z,t,state.time,player)
+ else ctx.drawImage(art[maps[scene]],0,0,1536,1024)
+ atmosphere(ctx,art,scene,t,state.time,player)
+ if(state.run)floor(ctx,art,state.run,t,state.time)
  ctx.textAlign='center';ctx.lineJoin='round';ctx.font='bold 15px system-ui'
  if(mark&&t-mark.at<900)ring(mark.x,mark.y,16,'white')
  for(const {warning:a} of entities)if(a){ctx.beginPath();ctx.arc(a.x,a.y,105,0,7);ctx.lineWidth=4;ctx.strokeStyle='#ff5348';ctx.stroke();ctx.fillStyle='#ed250456';ctx.fill()}
@@ -293,7 +311,7 @@ function draw(t){
   }
   if(o.decor){canopy(ctx,art,o,t,player);continue}
   const {x,y}=positions.get(o.id),self=o.id===id,hero=o.job!=null
-  const height=o.type===3?142:o.herb?44:o.type===2?62:74
+  const height=o.boss?202:o.type===3?142:o.herb?44:o.type===2?62:74
   const bob=Math.sin(t/360+x)*1.6
   if(me.target===o.id||self)ring(x,y,30,self?'#ffeb96':'#ff705a')
   if(o.node!=null){
@@ -325,7 +343,7 @@ function draw(t){
   if(o.hp!=null){
    ctx.fillStyle='#101625';ctx.fillRect(x-26,ty+3,52,7);ctx.fillStyle=o.type?'#ed5656':'#66eaba';ctx.fillRect(x-25,ty+4,50*o.hp/o.max,5)
   }
-  if(o.id===4&&me.elderQuest!==3||o.id===1&&me.herbal!==2){
+  if(!me.z&&(o.id===4&&me.elderQuest!==3||o.id===1&&me.herbal!==2)){
    const offer=o.id===4?!me.quest||me.quest===2&&!me.elderQuest:!me.herbal
    const ready=o.id===4?me.quest===1&&me.patrol>=3||me.elderQuest===2:me.herbs>=2
    label(offer?'!':'?',x,ty-22,offer||ready?'#ffdc45':'#bbc7ce')
@@ -342,6 +360,7 @@ function draw(t){
  }
  if(t-changedAt<480){ctx.fillStyle='rgba(6,13,22,'+Math.max(0,Math.min(1,1-(t-changedAt)/480))+')';ctx.fillRect(0,0,1536,1024)}
  if(t%120<dt*1000)minimap($('#mini').getContext('2d'),art,me.z,entities,me)
+ if(state.run)intro(ctx,state.run,state.time,canvas.width,canvas.height)
  if(stick?.active){
   ctx.setTransform(dpr,0,0,dpr,0,0)
   const {x,y,dx,dy}=stick

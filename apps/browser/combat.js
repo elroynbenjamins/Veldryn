@@ -8,14 +8,17 @@ export function support(w,p,i,auto){
  const [, , ,coef,effect]=kits[p.job][i]
  if(!['heal','shield','hot'].includes(effect))return false
  if(!ready(p,i,w.time))return true
- const friends=[...w.players.values()].filter(a=>a.z===p.z&&dist(a,p)<360)
+ const friends=[...w.players.values()].filter(a=>!a.defeat&&a.z===p.z&&dist(a,p)<360)
  const target=effect==='shield'?p:friends.sort((a,b)=>a.hp/maxHP(a)-b.hp/maxHP(b))[0]
  if(auto&&target.hp/maxHP(target)>.78)return true
  pay(p,i,w.time)
  const amount=Math.round(attack(p)*coef*(effect==='shield'?1:1.75))
  if(effect==='shield'){target.shield=amount;target.ward=w.time+60}
  else if(effect==='hot'){target.hot={amount,next:w.time+20,count:3}}
- else target.hp=Math.min(maxHP(target),target.hp+amount)
+ else {
+  if(w.instance&&p.id===w.run.owner)w.run.healed+=Math.min(amount,maxHP(target)-target.hp)
+  target.hp=Math.min(maxHP(target),target.hp+amount)
+ }
  p.casting=w.time+4
  for(const o of w.objects)if(o.type&&o.z===p.z&&o.hits.has(target.id))o.hits.add(p.id)
  w.send({effect,x:target.x,y:target.y,z:p.z,amount})
@@ -37,7 +40,7 @@ export function recover(w,p){
  if(!p.assist)return
  if(p.hp/maxHP(p)<p.threshold/100&&p.pots)w.act(p,{kind:'potion'})
  if(p.target==null&&w.time%5===0){
-  const mob=w.objects.filter(o=>o.type&&o.z===p.z&&!o.hidden&&(!p.prey||o.type===p.prey)&&dist(p,o)<660)
+  const mob=w.objects.filter(o=>o.type&&o.z===p.z&&!o.hidden&&(w.instance||!p.prey||o.type===p.prey)&&dist(p,o)<660)
    .sort((a,b)=>Number(b.hits.has(p.id))-Number(a.hits.has(p.id))||dist(p,a)-dist(p,b))[0]
   if(mob)w.act(p,{kind:'attack',id:mob.id})
  }

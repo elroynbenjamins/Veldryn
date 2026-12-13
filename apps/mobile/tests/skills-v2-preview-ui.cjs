@@ -10,7 +10,7 @@ const detail=fs.readFileSync(path.join(root,'src/content/skills-v2-preview-descr
 const app=fs.readFileSync(path.join(root,'App.tsx'),'utf8');
 const statScreen=fs.readFileSync(path.join(root,'src/screens/StatTreeScreen.tsx'),'utf8');
 const hub=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
-assert.match(content,/SKILLS_V2_PUBLIC_ENABLED=false/,'Preview must default to private');
+assert.match(content,/SKILLS_V2_PUBLIC_ENABLED=true/,'Skills 2.0 ships in 2.0.2');
 // Equipment 2.0 routes the combat build and stat tree screens in the live app on
 // purpose, so the old "never routed" guard is replaced by one that pins the
 // routing that is meant to exist. Everything the preview must still keep out of

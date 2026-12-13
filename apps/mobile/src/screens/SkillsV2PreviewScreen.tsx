@@ -1,20 +1,21 @@
 /**
- * Combat build screen (Skills 2.0): action bar, skills and variants, skill
- * tree and saved builds. Stat growth is its own screen (StatTreeScreen).
+ * Combat build screen (Skills 2.0): action bar, skills and variants, and the
+ * talent tree. Stat growth is its own screen (StatTreeScreen).
  *
- * All actions edit a local draft only unless a private authenticated review
- * repository is explicitly injected; the connected host is separate from the
- * local draft. Connect authenticated, versioned server build APIs and
- * translations before these choices change a live character.
+ * The tabs at the top select which server build slot is being edited. Every
+ * change is saved to that build and the build is activated, so the combat
+ * engine uses exactly the skills and variants selected here. Without a
+ * repository the screen still edits locally and saves nothing.
  */
-import React,{useEffect,useMemo,useState} from 'react';
+import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {ClassId,GameState} from '../core/types';
 import {LoadoutTabStrip} from '../components/LoadoutTabStrip';
 import {CombinedClassMasteryV2} from '../components/CombinedClassMasteryV2';
 import type {CombinedClassMasteryEvidenceV2,CombinedMasteryReadV2} from '../core/combined-class-mastery-preview-v2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
-import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-v2';
+import type {ChoiceLoadoutRepositoryV2,LoadoutActionV2,LoadoutSlotV2,LoadoutViewV2} from '../core/choice-loadout-repository-v2';
+import {skillsDraftFromServerV2,skillsDraftToServerV2,skillsSelectionSignatureV2,type SkillsDraftV2} from '../core/skills-v2-server-bridge';
 import {Panel} from '../components/Panel';
 import {SectionV2,DisclosureV2,TabsV2} from '../components/GameUiV2';
 import {ClassResourceMeterV2} from '../components/ClassResourceMeterV2';
@@ -27,13 +28,7 @@ import {SkillIconV2} from '../components/SkillIconV2';
 /** 'overview' is kept for older callers; it opens the Skills tab. */
 type Tab='skills'|'talents';
 export type SkillsV2Tab=Tab|'overview';
-type Draft={
- specialization:number;
- equipped:(number|null)[];
- variants:Record<number,number>;
- talentRanks:Record<string,number>;
- signatureIds:string[];
-};
+type Draft=SkillsDraftV2;
 /** Stats and saved builds are their own screens; this screen is Skills and Talents. */
 const TAB_LABELS:Readonly<Record<Tab,string>>={skills:'Skills',talents:'Talents'};
 const UNLOCK_SKILL=[1,1,10,20,30,40];
@@ -89,7 +84,7 @@ export function SkillsV2PreviewScreen({
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compact=width<375||fontScale>=1.3;
- const data=skillsV2PreviewFor(classId);
+ const data=useMemo(()=>skillsV2PreviewFor(classId),[classId]);
  const startTab:Tab=!initialTabProp||initialTabProp==='overview'?'skills':initialTabProp;
  const [tab,setTab]=useState<Tab>(startTab);
  const [talentFocus,setTalentFocus]=useState(()=>nodeId(0,0));
@@ -105,6 +100,72 @@ export function SkillsV2PreviewScreen({
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[classId,characterId,characterLabel,level]);
  useEffect(()=>{if(initialTabProp)setTab(initialTabProp==='overview'?'skills':initialTabProp);},[initialTabProp]);
+ // Server build slots. The tab strip picks which build this screen edits, and
+ // every change is saved to that build and activated.
+ const [repoView,setRepoView]=useState<LoadoutViewV2|null>(null);
+ const [repoError,setRepoError]=useState('');
+ const [repoBusy,setRepoBusy]=useState(false);
+ const pendingRef=useRef(false),epochRef=useRef(0),savedRef=useRef('');
+ const repoRefresh=useCallback(async()=>{
+  if(!loadoutRepository||pendingRef.current)return;
+  const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
+  try{const v=await loadoutRepository.refresh();if(epochRef.current===gen)setRepoView(v);}
+  catch(e){if(epochRef.current===gen)setRepoError(e instanceof Error?e.message:'Could not load your builds.');}
+  finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
+ },[loadoutRepository]);
+ useEffect(()=>{
+  if(!loadoutRepository)return;
+  epochRef.current++;pendingRef.current=false;setRepoView(null);savedRef.current='';
+  void repoRefresh();
+  return()=>{epochRef.current++;};
+ },[loadoutRepository,characterId,repoRefresh]);
+ const repoSlot:LoadoutSlotV2=(loadoutIndex===1?1:0) as LoadoutSlotV2;
+ const skillOptions=repoView?.skillOptions;
+ const repoSkills=repoView?.slots.find(x=>x.slot===repoSlot)?.skills??null;
+ const repoTabSlots=repoView?repoView.slots.map(x=>({
+  name:x.name??`Build ${x.slot+1}`,
+  meta:!x.allowed?'Locked':repoView.activeSlot===x.slot?'● Active':x.skillCount?x.skillCount+' skills':'Empty',
+  locked:!x.allowed,
+ })):undefined;
+ useEffect(()=>{
+  if(repoTabSlots&&!repoTabSlots[loadoutIndex])setLoadoutIndex(0);
+ },[repoTabSlots,loadoutIndex]);
+ const repoExecute=useCallback(async(request:LoadoutActionV2)=>{
+  if(!loadoutRepository||pendingRef.current)return;
+  const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
+  try{
+   const v=await loadoutRepository.execute(request);
+   if(epochRef.current!==gen)return;
+   setRepoView(v);
+   if(v.activeSlot!==repoSlot){
+    const row=v.slots.find(x=>x.slot===repoSlot);
+    if(row?.activationAllowed){
+     const a=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:v.revision});
+     if(epochRef.current===gen)setRepoView(a);
+    }
+   }
+  }catch(e){if(epochRef.current===gen){setRepoError(e instanceof Error?e.message:'Skills were not saved.');void repoRefresh();}}
+  finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
+ },[loadoutRepository,repoSlot,repoRefresh]);
+ // Seed the editor from the saved build when the slot or the saved build changes.
+ useEffect(()=>{
+  if(!skillOptions||!repoSkills)return;
+  const signature=skillsSelectionSignatureV2(repoSkills);
+  if(savedRef.current===signature)return;
+  savedRef.current=signature;
+  setDraft(skillsDraftFromServerV2(repoSkills,data,skillOptions));
+ },[skillOptions,repoSkills,data]);
+ // Save each edit to the selected build.
+ useEffect(()=>{
+  if(!loadoutRepository||!skillOptions||!repoView||repoView.busy||pendingRef.current||repoError)return;
+  const next=skillsDraftToServerV2(draft,data,skillOptions);
+  if(!next)return;
+  const signature=skillsSelectionSignatureV2(next);
+  if(signature===savedRef.current)return;
+  savedRef.current=signature;
+  void repoExecute({action:'skills',slot:repoSlot,expectedRevision:repoView.revision,selected:next});
+ },[draft,skillOptions,repoView,repoError,repoSlot,data,loadoutRepository,repoExecute]);
+
  const points=tpoints(level);
  const used=Object.values(draft.talentRanks).reduce((sum,v)=>sum+v,0);
  const available=points-used;
@@ -323,8 +384,12 @@ export function SkillsV2PreviewScreen({
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
   <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={2} onChange={id=>{setTab(id);setNotice('');}}/>
-  <LoadoutTabStrip state={state} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>
+  <LoadoutTabStrip state={state} slots={repoTabSlots} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>
   {tab==='skills'?renderSkills():renderTalents()}
+  {repoBusy?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>Saving to {repoTabSlots?.[loadoutIndex]?.name??'your build'}…</Text></View>:null}
+  {repoError&&repoError!=='feature_disabled'
+    ?<View accessibilityLiveRegion="polite" style={s.message}><Text style={[s.messageText,{color:C.warning}]}>{repoError}</Text></View>
+    :null}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
  </ScrollView></>;
 }

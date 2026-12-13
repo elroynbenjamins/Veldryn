@@ -14,6 +14,7 @@ const world=new World((event,id)=>{
 function persist(token,p){
  const data=Object.fromEntries(Object.keys(createPlayer()).map(k=>[k,p[k]]))
 
+ data.cds=[];if(!data.hp)data.hp=100
  save.run(token,p.name,JSON.stringify(data))
 }
 setInterval(()=>{
@@ -47,10 +48,11 @@ createServer(async(req,res)=>{
     if(!row)return fail('Unknown traveller',401)
     const old=clients.get(token)
     p=old?.p||JSON.parse(row.data)
+    p.focus??=100;p.cds??=[];p.auto??=[true,true,true];p.seen??=1
     p.patrol??=Math.min(p.kills,3);p.elderQuest??=0;p.herbal??=0
     old?.res.end()
    }else{
-    if(!/^[a-zA-Z0-9 ]{2,16}$/.test(a.name)||typeof a.name!=='string'||a.name.trim().length<2||![0,1,2].includes(a.job))return fail('Use 2–16 letters or numbers.')
+    if(!/^[a-zA-Z0-9 ]{2,16}$/.test(a.name)||typeof a.name!=='string'||a.name.trim().length<2||![0,1,2,3].includes(a.job))return fail('Use 2–16 letters or numbers.')
     if(db.prepare('SELECT 1 FROM heroes WHERE name=?').get(a.name.trim()))return fail('Name in use. Try another.')
     token=randomUUID();p=createPlayer(a.name.trim(),a.job,randomUUID());p.x+=((clients.size%3)*110);persist(token,p)
    }

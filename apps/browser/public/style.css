@@ -39,3 +39,13 @@ i.item{display:inline-block;vertical-align:middle;width:28px;background-position
 #content .map{width:100%;height:auto;border-radius:6px;margin:8px 0}
 #content .roads{display:flex;flex-wrap:wrap;gap:4px}#content .roads button{width:auto;flex:1}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}#panel:not([hidden]){animation:rise .16s ease-out}
+
+#classes button:nth-child(4) i,i.dawn{background:url(art/dawn.webp) 0 0/400% auto!important}
+#classes i{max-width:min(19vw,84px)}
+#focus{height:5px;margin-top:3px;background:#0d1621}#focus b{background:#77b7ff}#xp b{background:#e8bc5b}
+#enemy{top:87px;left:50%;translate:-50%;font-weight:600;font-size:13px;padding:8px 15px;color:#ffcdc0;white-space:nowrap;pointer-events:none}
+#skills img,nav i.item{width:clamp(34px,3.8vw,52px)}
+#skills button:after{content:'';position:absolute;bottom:0;left:0;width:100%;height:var(--cd,0);background:#050a2066;pointer-events:none}
+#skills span{z-index:1}
+@media(max-width:1110px){#conversation{bottom:98px}#menus{bottom:98px}}
+@media(max-width:680px){#skills{gap:2px;padding:5px;scale:min(.94,1)}#skills img,nav i.item{width:7.8vw}#skills button{padding:1px}#enemy{top:67px;left:8px;translate:none;font-size:11px}#classes button{font-size:10px}#side{top:114px}#conversation,#menus{bottom:70px}}

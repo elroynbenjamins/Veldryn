@@ -93,3 +93,22 @@ test('elder contract can be turned in only once and merchant never auto-buys',()
  w.act(p,{kind:'visit',id:4});tick(40);reply('bounty');reply('bounty')
  assert.equal(p.elderQuest,3);assert.equal(p.gear,1);assert.equal(p.gold,145)
 })
+
+test('four classes can use all three slots and the Dawnkeeper heals nearby allies',()=>{
+ for(let job=0;job<4;job++)for(let slot=0;slot<3;slot++){
+  const {w,tick,players:[ally]}=fixture(),p=createPlayer('hero',job,'hero')
+  w.players.set(p.id,p)
+  const wolf=w.objects[13];Object.assign(p,{z:1,x:360,y:496});Object.assign(ally,{z:1,x:361,y:498,hp:30})
+  w.act(p,{kind:'skill',slot,id:wolf.id});tick(5)
+  assert.ok(p.cds[slot]>0,job+' / '+slot)
+  if(job===3&&slot===1)assert.ok(ally.hp>30)
+  if(job===0&&slot===1)assert.ok(p.shield>0)
+  if(job===2&&slot===1)assert.ok(wolf.dot)
+ }
+})
+test('assist yields to steering and respects disabled auto skills',()=>{
+ const {w,players:[p],tick}=fixture()
+ w.travel(p,1);p.auto=[false,false,false];w.act(p,{kind:'assist'});tick(12)
+ assert.ok(p.target);assert.equal(p.focus,100)
+ w.act(p,{kind:'move',x:1,y:0});assert.equal(p.assist,false);assert.equal(p.target,null)
+})

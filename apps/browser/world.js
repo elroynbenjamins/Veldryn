@@ -1,8 +1,11 @@
+import {maxHP,combat,hurt,recover,support,wilderness} from './combat.js'
+export {maxHP}
 import {clear,zones,gates,arrival} from './public/atlas.js'
 export const jobs=['Ironwarden','Wayfinder','Hexweaver']
 const places=[
  ['Mira · Inn',430,429,3],['Orin · Sage',1060,429,4],['Bram · Forge',495,608,5],['Nell · Market',1080,620,6],['Captain Rowan',854,372,7],['Ironwood →',1400,511,-1],['← Asterfall',90,560,-1],['Starwell',777,256,-1]
 ]
+const distFromHome=(o,p)=>Math.hypot(p.x-o.baseX,p.y-o.baseY)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 // Breadth-first tile search keeps click-to-walk paths clear of buildings.
 function path(p,x,y){
@@ -23,9 +26,8 @@ function path(p,x,y){
  return route
 }
 export function createPlayer(name,job,id){
- return {name,job,id,x:748,y:535,z:0,lvl:1,xp:0,hp:job===0?150:110,gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,seen:1,quest:0,patrol:0,herbal:0,elderQuest:0}
+ return {name,job,id,focus:100,auto:[true,true,true],cds:[],x:748,y:535,z:0,lvl:1,xp:0,hp:[150,110,105,120][job],gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,seen:1,quest:0,patrol:0,herbal:0,elderQuest:0}
 }
-export const maxHP=p=>(p.job===0?150:110)+(p.lvl-1)*12
 export class World{
  players=new Map()
  time=0
@@ -38,12 +40,24 @@ export class World{
    const max=[0,68,85,420][type]
    this.objects.push({id:this.objects.length,x,y,baseX:x,baseY:y,z:1,type,name:['','Ironwood wolf','Field wisp','Elder of Thorns'][type],max,hp:max,hidden:type===3,hits:new Set()})
   }
+  wilderness(this)
   for(const [z,to,x,y] of gates)this.objects.push({id:this.objects.length,z,x,y,to,sprite:-1,name:zones[to]+' ›'})
   for(const [z,x,y,name] of [[2,435,340,'The mill ledger'],[3,1230,752,'Lost cart'],[4,341,422,'Votive stone']])
    this.objects.push({id:this.objects.length,z,x,y,name,sprite:-1,secret:true})
  }
- stop(p){p.route=[];p.swing=null;p.talking=null;p.target=null;p.dx=p.dy=0}
+ stop(p){p.queued=null;p.route=[];p.swing=null;p.talking=null;p.target=null;p.dx=p.dy=0}
  act(p,a){
+  if(p.defeat)return
+  if(a.kind==='auto'&&[0,1,2].includes(a.slot)){p.auto[a.slot]=!p.auto[a.slot];return}
+  if(a.kind==='assist'){
+   this.stop(p);p.assist=!p.assist&&!!p.z
+   return this.note(p,p.assist?'Hunt assist on • move to stop':p.z?'Hunt assist off':'Hunting starts outside town')
+  }
+  if(['move','walk','dash','home','use','visit'].includes(a.kind))p.assist=false
+  if(a.kind==='skill'){
+   if(![0,1,2].includes(a.slot))a.slot=0
+   if(support(this,p,a.slot,false))return
+  }
   if(a.kind==='visit'&&Number.isInteger(a.id)&&a.id>=0&&a.id<5){
    this.travel(p,0)
    return this.act(p,{kind:'use',id:a.id})
@@ -112,12 +126,12 @@ export class World{
    const near=this.objects.filter(o=>!o.hidden&&o.z===p.z&&(!a.kind.match(/skill|attack/)||o.type)).sort((a,b)=>distance(a,p)-distance(b,p))
    const o=a.id==null?near[0]:near.find(o=>o.id===a.id)
    if(!o)return this.note(p,'Cross the east bridge to hunt')
-   if(p.target===o.id&&o.type){if(a.kind==='skill')p.special=true;return}
-   this.stop(p);p.target=o.id;p.special=a.kind==='skill';p.route=path(p,o.x,o.y)
+   if(p.target===o.id&&o.type){if(a.kind==='skill')p.queued=a.slot;return}
+   this.stop(p);p.target=o.id;p.queued=a.kind==='skill'?a.slot:null;p.route=path(p,o.x,o.y)
   }
  }
  note(p,msg){this.send({msg},p.id)}
- travel(p,z){this.stop(p);const [x,y]=arrival[z];Object.assign(p,{z,x,y,seen:(p.seen||1)|(1<<z)});this.note(p,zones[z])}
+ travel(p,z){this.stop(p);p.assist=false;const [x,y]=arrival[z];Object.assign(p,{z,x,y,seen:(p.seen||1)|(1<<z)});this.note(p,zones[z])}
  interact(p,o){
   const tell=m=>this.note(p,m)
   if(o.to===5)return tell('The seal needs a forged charm.')
@@ -144,39 +158,27 @@ export class World{
    case 7:return tell(this.charge<5?'Fell five creatures together to awaken the Elder':'The Elder has awakened!')
   }
  }
- fight(p,o){
-  if(p.next>this.time)return
-  const special=p.special&&!(p.cool>this.time)
-  if(!p.swing){
-   p.swing={start:this.time,at:this.time+(p.job===0?2:3),target:o.id,special}
-   p.special=false;return
-  }
-  if(p.swing.at>this.time)return
-  const charged=p.swing.special
-  p.next=p.swing.start+8;p.swing=null
-  if(charged)p.cool=this.time+50
-  const amount=(15+p.lvl*3+p.gear*6)*(charged?[2,2,3][p.job]:1)
-  if(charged&&p.job===0)p.hp=Math.min(maxHP(p),p.hp+35)
-  if(charged&&p.job===1)o.stun=this.time+24
+ damage(p,o,amount,charged=false,critical=false,effect='basic'){
   o.hp=Math.max(0,o.hp-amount);o.hits.add(p.id);o.lastHit=this.time
-  this.send({fx:o.id,from:p.id,amount,special:charged,z:o.z})
+  this.send({fx:o.id,from:p.id,amount,special:charged,critical,effectName:effect,z:o.z})
   if(o.hp)return
-  const boss=o.type===3
+  this.send({effect:"fall",x:o.x,y:o.y,type:o.type,z:o.z})
+  o.dot=null;const boss=o.id===20&&o.z===1
   o.swing=null;o.warning=null;o.hidden=true;o.returnAt=boss?Infinity:this.time+115
   for(const id of o.hits){
    const a=this.players.get(id)
    if(!a||a.z!==o.z)continue
-   const xp=boss?140:35,gold=boss?60:9
+   const xp=boss?140:o.z>=3?52:35,gold=boss?60:o.z>=3?16:9
    a.kills++
-   if(a.quest===1)a.patrol=Math.min(3,(a.patrol||0)+1)
+   if(a.quest===1&&o.z===1)a.patrol=Math.min(3,(a.patrol||0)+1)
    if(boss){a.bosses++;if(a.elderQuest===1)a.elderQuest=2}
    a.gold+=gold;a.xp+=xp
-   if(a.xp>=100*a.lvl){a.xp-=100*a.lvl;a.lvl++;a.hp=maxHP(a);this.note(a,'Level '+a.lvl+' • Health restored')}
+   if(a.xp>=100*a.lvl){a.xp-=100*a.lvl;a.lvl++;this.send({effect:"level",x:a.x,y:a.y,z:a.z});a.hp=maxHP(a);this.note(a,'Level '+a.lvl+' • Health restored')}
    this.note(a,'+'+xp+' XP   +'+gold+' gold')
   }
   o.hits.clear()
   if(boss){this.charge=0;this.send({chat:'The Elder has fallen! The forest is quiet again.'})}
-  else if(this.charge<5&&++this.charge===5){
+  else if(o.z===1&&this.charge<5&&++this.charge===5){
    const elder=this.objects[20];elder.x=elder.baseX;elder.y=elder.baseY;elder.hidden=false;elder.hp=elder.max
    this.send({chat:'The Starwell opens! The Elder awaits in northern Ironwood.'})
   }
@@ -185,10 +187,11 @@ export class World{
  step(){
   this.time+=.5
   for(const p of this.players.values()){
+   if(recover(this,p))continue
    const o=this.objects[p.target]
    if(o&&(o.hidden||o.z!==p.z)){this.stop(p);continue}
-   if(o&&distance(p,o)<(o.type?[96,235,195][p.job]:85)){
-    if(o.type)this.fight(p,o)
+   if(o&&distance(p,o)<(o.type?[96,235,195,210][p.job]:85)){
+    if(o.type)combat(this,p,o)
     else {
      this.stop(p)
      if(o.id<5){p.talking=o.id;this.send({talk:o.id},p.id)}
@@ -215,7 +218,7 @@ export class World{
   }
   for(const o of this.objects){
    if(o.hidden&&o.returnAt<=this.time){o.hidden=false;if(o.type){o.x=o.baseX;o.y=o.baseY;o.hp=o.max}}
-   if(o.type&&!o.hidden&&!o.hits.size&&!Array.from(this.players.values()).some(p=>p.target===o.id)){
+   if(o.type&&!o.hidden&&!o.hits.size&&!o.swing&&!o.hunting&&!Array.from(this.players.values()).some(p=>p.target===o.id)){
     const x=o.baseX+Math.cos(this.time/10+o.id)*38,y=o.baseY+Math.sin(this.time/13+o.id)*26
     const d=Math.hypot(x-o.x,y-o.y)
     const stride=Math.min(1,4/Math.max(.01,d))
@@ -226,11 +229,14 @@ export class World{
      if(t){o.x+=(t.x-o.x)*.2;o.y+=(t.y-o.y)*.2}
     }
    }
+   if(o.dot&&o.dot.next<=this.time){
+    const dot=o.dot,owner=this.players.get(dot.id)
+    if(--dot.count<=0)o.dot=null;dot.next+=20
+    if(owner?.z===o.z)this.damage(owner,o,dot.amount,false,false,'tick')
+   }
    if(o.warning&&o.warning.at<=this.time){
     for(const a of this.players.values())if(a.z===o.z&&!(a.evade>this.time)&&distance(a,o.warning)<105){
-     this.send({fx:a.id,from:o.id,amount:35,z:o.z})
-     a.hp-=35
-     if(a.hp<=0){a.hp=maxHP(a);this.travel(a,0)}
+     hurt(this,a,o,35)
     }
     o.warning=null
    }
@@ -244,15 +250,16 @@ export class World{
     const a=this.players.get(o.swing.target)
     o.swing=null
     if(a?.z!==o.z||a.evade>this.time||distance(o,a)>[0,117,305,204][o.type])continue
-    const amount=o.type===3?19:8
-    a.hp-=amount;this.send({fx:a.id,from:o.id,amount,z:o.z})
-    if(a.hp<=0){a.hp=maxHP(a);this.travel(a,0);this.note(a,'Mira brought you back to town.')}
+    hurt(this,a,o,o.power||(o.type===3?19:8))
     continue
    }
-   const p=[...this.players.values()].filter(p=>p.z===o.z&&o.hits.has(p.id)&&distance(o,p)<300).sort((a,b)=>distance(o,a)-distance(o,b))[0]
-   if(!p)continue
+   const p=[...this.players.values()].filter(p=>!p.defeat&&p.z===o.z&&distFromHome(o,p)<425&&
+    (o.hits.has(p.id)||o.taunt>this.time&&o.aggro===p.id||distance(o,p)<(o.rage||0)))
+    .sort((a,b)=>o.taunt>this.time&&a.id===o.aggro?-1:o.taunt>this.time&&b.id===o.aggro?1:distance(o,a)-distance(o,b))[0]
+   if(!p){o.hunting=false;continue}
+   o.hunting=true
    if(!o.warning&&distance(o,p)>[0,78,250,146][o.type]){
-    const speed=o.type===3?3:7
+    const speed=o.type===3?3:o.fast?11:7
     const x=o.x+(p.x-o.x)*speed/distance(o,p),y=o.y+(p.y-o.y)*speed/distance(o,p)
     if(clear(o.z,x,y)){o.x=x;o.y=y}
     continue
@@ -261,7 +268,7 @@ export class World{
    if(o.type===3&&!(o.burst>this.time)){
     o.warning={x:p.x,y:p.y,at:this.time+19};o.burst=this.time+55;o.next=this.time+23;continue
    }
-   o.next=this.time+13
+   o.next=this.time+(o.fast?9:13)
    o.swing={start:this.time,at:this.time+(o.type===3?6:4),target:p.id}
   }
  }

@@ -59,7 +59,18 @@ export function StatTreeScreen({
   void repoRefresh();
   return()=>{epochRef.current++;};
  },[selfLoad,repoRefresh]);
- const repoSlot:LoadoutSlotV2=(repoView?.activeSlot??0) as LoadoutSlotV2;
+ // The tab strip picks which build's tree is being edited. Server builds are
+ // slots 0 and 1; anything else falls back to the active slot.
+ const repoSlot:LoadoutSlotV2=(loadoutIndex===1?1:0) as LoadoutSlotV2;
+ const repoTabSlots=selfLoad&&repoView?repoView.slots.map(x=>({
+  name:x.name??`Build ${x.slot+1}`,
+  meta:!x.allowed?'Locked':repoView.activeSlot===x.slot?'● Active':x.tree?x.tree.nodes.filter(n=>n.allocated).length+' nodes':'Empty',
+  locked:!x.allowed,
+ })):undefined;
+ // Never leave the editor pointed at a slot this account cannot use.
+ useEffect(()=>{
+  if(repoTabSlots?.[loadoutIndex]?.locked)setLoadoutIndex(repoView?.activeSlot??0);
+ },[repoTabSlots,loadoutIndex,repoView?.activeSlot]);
  const repoTree=selfLoad?repoView?.slots.find(x=>x.slot===repoSlot)?.tree??null:null;
  const repoExecute=useCallback(async(request:LoadoutActionV2)=>{
   if(!loadoutRepository||pendingRef.current)return;
@@ -117,7 +128,7 @@ export function StatTreeScreen({
     <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {data.role} · Lv {level}</Text></View>
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
-  {state?<LoadoutTabStrip state={state} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>:null}
+  <LoadoutTabStrip state={state} slots={repoTabSlots} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>
   {repoError?<Text style={[s.previewText,{color:C.warning}]}>{repoError==='feature_disabled'?'Stat tree is not available yet.':repoError}</Text>:null}
   {!scopedTree&&!repoError?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
   <View style={s.section}>

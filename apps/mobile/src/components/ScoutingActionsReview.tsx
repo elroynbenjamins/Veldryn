@@ -52,7 +52,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const [loadAttempt,setLoadAttempt]=useState(0);
  const [ready,setReady]=useState(false),[pending,setPending]=useState<PendingScoutAction>(),[busy,setBusy]=useState(false),[error,setError]=useState(false);
  const storyRecovery=scoutingStoryRecovery({accountId:scope.accountId,characterId:scope.characterId,host:state,snapshot:snapshotFresh?snapshot:undefined,nowMs});
- const [tab,setTab]=useState<'Explore'|'Assignments'>(()=>storyRecovery.status==='choose_route'?'Explore':snapshot.assignments.some(a=>a.status==='active'||a.status==='completed')?'Assignments':'Explore');
+ const [tab,setTab]=useState<'Explore'|'Missions'|'Assignments'>(()=>storyRecovery.status==='choose_route'?'Explore':snapshot.assignments.some(a=>a.status==='active'||a.status==='completed')?'Assignments':'Explore');
  const [page,setPage]=useState<'zones'|'detail'|'journal'>('zones');
  const [chapterId,setChapterId]=useState(()=>storyRecovery.status==='choose_route'?'ASTERFALL_HEARTLANDS':WORLD_CHAPTER_GROUPS.find(g=>g.regionIds.includes(currentRegionId(state))&&SCOUT_ROUTES.some(r=>r.released&&g.regionIds.includes(r.zoneId)))?.id??'ASTERFALL_HEARTLANDS');
  const [selected,setSelected]=useState<string>(),[teamOverride,setTeamOverride]=useState<string[]>(),[selectedMission,setSelectedMission]=useState<string>();
@@ -118,6 +118,8 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
   return {mapped,locked,status};
  };
  const openRoute=(id:string)=>{setSelected(id);setPage('detail');setTrainingKind(storySuggestion?.routeId===id?storySuggestion.kind:'route');setShowSetup(storySuggestion?.routeId===id);setSelectedMission(undefined);setTeamOverride(undefined);setShowTeam(false);setShowAdvanced(false);};
+ // A mission row jumps straight to that mission's team setup on its own route.
+ const openMission=(routeId:string,missionId:string)=>{setTab('Explore');setSelected(routeId);setPage('detail');setTrainingKind('mission');setSelectedMission(missionId);setShowSetup(true);setTeamOverride(undefined);setShowTeam(false);setShowAdvanced(false);};
  const zoneName=(id:string)=>WORLD_ZONES.find(z=>z.id===id)?.name??id;
  const routeFor=(id?:string|null)=>id?routes.find(r=>r.id===id||r.legacyId===id):undefined;
  const collectionZones=[...new Set(routes.map(r=>r.zoneId))];
@@ -161,7 +163,27 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const teamLabel=selectedTeam.map(id=>companionServerDefinition(id)?.name??id).join(' · ')||(available.length?copy.team:copy.none);
  const remaining=(endsAt:string)=>{const end=Date.parse(endsAt);if(!Number.isFinite(end)||!Number.isFinite(nowMs))return '—';const seconds=Math.max(0,Math.ceil((end-nowMs)/1000));return seconds>=3600?Math.floor(seconds/3600)+'h '+Math.floor(seconds%3600/60)+'m':Math.floor(seconds/60)+'m '+seconds%60+'s';};
  return <View style={s.root} onLayout={e=>{const width=e.nativeEvent.layout.width;setContentWidth(old=>Math.abs(old-width)>1?width:old);}}>
-  <View accessibilityRole="tablist" style={[s.tabRow,{borderBottomColor:C.line}]}>{(['Explore','Assignments'] as const).filter(t=>!recruitmentRequired||t==='Assignments').map(t=><Pressable key={t} accessibilityRole="tab" accessibilityState={{selected:t===visibleTab,disabled:busy}} disabled={busy} onPress={()=>{if(t==='Explore'&&tab==='Explore')setPage('zones');setTab(t);}} style={[s.tabButton,{borderBottomColor:t===visibleTab?C.info:C.line},busy&&s.disabled]}><View style={s.tabLabel}>{!singleColumn&&fontScale<1.3?<LineworkIcon name={t==='Explore'?'expedition':'journal'} size={18} tint={t===visibleTab?C.info:C.muted}/>:null}<Text style={{fontSize:13,flexShrink:1,textAlign:'center',fontWeight:t===visibleTab?'800':'600',color:t===visibleTab?C.info:C.muted}}>{nav(t==='Explore'?'explore':'assignments')+(t==='Assignments'&&running.length?' ('+running.length+')':'')}</Text></View></Pressable>)}</View>
+  <View accessibilityRole="tablist" style={[s.tabRow,{borderBottomColor:C.line}]}>{(['Explore','Missions','Assignments'] as const).filter(t=>!recruitmentRequired||t==='Assignments').map(t=><Pressable key={t} accessibilityRole="tab" accessibilityState={{selected:t===visibleTab,disabled:busy}} disabled={busy} onPress={()=>{if(t==='Explore'&&tab==='Explore')setPage('zones');setTab(t);}} style={[s.tabButton,{borderBottomColor:t===visibleTab?C.info:C.line},busy&&s.disabled]}><View style={s.tabLabel}>{!singleColumn&&fontScale<1.3?<LineworkIcon name={t==='Explore'?'expedition':t==='Missions'?'quests':'journal'} size={18} tint={t===visibleTab?C.info:C.muted}/>:null}<Text style={{fontSize:13,flexShrink:1,textAlign:'center',fontWeight:t===visibleTab?'800':'600',color:t===visibleTab?C.info:C.muted}}>{nav(t==='Explore'?'explore':t==='Missions'?'missions':'assignments')+(t==='Missions'&&eligibleMissions.length?' ('+eligibleMissions.length+')':'')+(t==='Assignments'&&running.length?' ('+running.length+')':'')}</Text></View></Pressable>)}</View>
+  {visibleTab==='Missions'?<View style={s.root}>
+   {!eligibleMissions.length?<><Text style={[s.body,{color:C.muted}]}>{missionCopy.none}</Text>{button(nav('explore'),()=>{setTab('Explore');setPage('zones');},busy)}</>
+   :eligibleMissions.map(m=>{
+    const r=routeFor(m.routeId);
+    const hours=Math.round(m.durationMs/360000)/10;
+    return <Pressable key={m.missionId} accessibilityRole="button" accessibilityLabel={m.name} accessibilityState={{disabled:busy||trainingBusy}} disabled={busy||trainingBusy} onPress={()=>openMission(m.routeId,m.missionId)} style={[s.report,{borderColor:m.special?C.selectionLine:C.line,backgroundColor:C.panel},(busy||trainingBusy)&&s.disabled]}>
+     <View style={s.journalRow}>
+      {r?<View style={[s.routeThumb,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={r.zoneId}/></View>:null}
+      <View style={s.routeOptionText}>
+       <Text style={[s.reportHeading,{color:C.text}]}>{m.name}</Text>
+       {r?<Text style={[s.body,{color:C.muted}]}>{zoneName(r.zoneId)} · {r.name}</Text>:null}
+       <Text style={[s.body,{color:C.info}]}>{hours}h · {m.special?adventure('landmark')+' · '+adventure('materials'):adventure('essence')+' · '+adventure('companionXp')}</Text>
+       {m.bonusExplorationXp>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{m.bonusExplorationXp.toLocaleString(language)} XP</Text>:null}
+      </View>
+      <Text style={{color:C.info,fontSize:20}}>›</Text>
+     </View>
+    </Pressable>;
+   })}
+   {trainingBusy&&eligibleMissions.length?<Text style={[s.body,{color:C.warning}]}>{adventure('trainingBusy')}</Text>:null}
+  </View>:null}
   {visibleTab==='Assignments'?<View style={s.root}>
    {!reports.length?<><Text style={[s.body,{color:C.muted}]}>{copy.noReports}</Text>{!recruitmentRequired?button(nav('explore'),()=>{setTab('Explore');setPage('zones');},busy):null}</>:null}
    {reports.map(a=>{

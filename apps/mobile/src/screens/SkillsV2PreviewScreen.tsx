@@ -25,7 +25,7 @@ import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {SkillIconV2} from '../components/SkillIconV2';
 
 /** 'overview' is kept for older callers; it opens the Skills tab. */
-type Tab='skills'|'talents'|'builds';
+type Tab='skills'|'talents';
 export type SkillsV2Tab=Tab|'overview';
 type Draft={
  specialization:number;
@@ -34,9 +34,8 @@ type Draft={
  talentRanks:Record<string,number>;
  signatureIds:string[];
 };
-type Saved={name:string;draft:Draft}|null;
-/** Short labels fit three tabs in one row on a phone; Talents is the skill tree. Stats is its own screen. */
-const TAB_LABELS:Readonly<Record<Tab,string>>={skills:'Skills',talents:'Talents',builds:'Builds'};
+/** Stats and saved builds are their own screens; this screen is Skills and Talents. */
+const TAB_LABELS:Readonly<Record<Tab,string>>={skills:'Skills',talents:'Talents'};
 const UNLOCK_SKILL=[1,1,10,20,30,40];
 const UNLOCK_NODE=[10,20,30];
 const TALENT_LEVELS=[10,15,20,25,30,35,40,45,50];
@@ -49,19 +48,6 @@ const clone=(draft:Draft):Draft=>({
  specialization:draft.specialization,equipped:[...draft.equipped],
  variants:{...draft.variants},talentRanks:{...draft.talentRanks},signatureIds:[...draft.signatureIds],
 });
-/** Design guidance only. Server-authoritative class/role eligibility is
- * checked again against the actual item instance when activating a build. */
-const GEAR_GUIDANCE_V2:Record<ClassId,{weapon:string;sets:string;stats:string}>={
- IRONWARDEN:{weapon:'Sword',sets:'Oathplate · Citadel · Bloodsteel · Vigilhide',stats:'Defense · HP · Ward'},
- BASTION:{weapon:'Tower shield',sets:'Oathplate · Citadel · Bloodsteel · Vigilhide',stats:'Ability Power · HP · Defense'},
- DREADGUARD:{weapon:'Chained weapon',sets:'Oathplate · Citadel · Bloodsteel · Vigilhide',stats:'Ability Power · HP · Defense'},
- WAYFINDER:{weapon:'Bow',sets:'Quickstep · Horizon · Blackscript · Breakerforge',stats:'Accuracy · Crit Rate · Speed'},
- RAVAGER:{weapon:'Two-handed weapon',sets:'Quickstep · Horizon · Blackscript · Breakerforge',stats:'Attack · Penetration · Speed'},
- HEXWEAVER:{weapon:'Wand + focus',sets:'Quickstep · Horizon · Blackscript · Breakerforge',stats:'Ability Power · Attack · Speed'},
- KNIFE_DANCER:{weapon:'Blades',sets:'Quickstep · Horizon · Blackscript · Breakerforge',stats:'Speed · Crit Rate · Attack'},
- DAWNKEEPER:{weapon:'Mace',sets:'Brightweave · Stormthread · Rootshield · Echohide',stats:'Ability Power · Ward · Speed'},
- STONECALLER:{weapon:'Staff',sets:'Brightweave · Stormthread · Rootshield · Echohide',stats:'Ability Power · Defense · Speed'},
-};
 const resourceHelp:Record<ClassId,{gain:string;spend:string}>={
  IRONWARDEN:{gain:'Taunts, interrupts and blocked shield damage',spend:'Runic Judgment and defensive finishers'},
  BASTION:{gain:'Granting barriers and absorbing attacks',spend:'Citadel Slam and reinforced protection'},
@@ -111,12 +97,10 @@ export function SkillsV2PreviewScreen({
  const [draft,setDraft]=useState<Draft>(()=>newDraft(level));
  const [selectedSlot,setSelectedSlot]=useState(0);
  const [expanded,setExpanded]=useState<number|null>(null);
- const [saved,setSaved]=useState<[Saved,Saved]>([null,null]);
- const [slot,setSlot]=useState<0|1>(0);
  const [notice,setNotice]=useState('');
  useEffect(()=>{
-  // Never carry another character's draft, talent ranks or selected build.
-  setDraft(newDraft(level));setSaved([null,null]);setSelectedSlot(0);
+  // Never carry another character's draft or talent ranks.
+  setDraft(newDraft(level));setSelectedSlot(0);
   setTab(startTab);setNotice('');setExpanded(null);setResourceOpen(false);setTalentFocus(nodeId(0,0));
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[classId,characterId,characterLabel,level]);
@@ -173,20 +157,6 @@ export function SkillsV2PreviewScreen({
     }
     return next;
   });
- };
- const savePreview=()=>{
-  const name=slot===0?'Farming':'Dungeon';
-  setSaved(current=>{
-   const next:[Saved,Saved]=[current[0],current[1]];
-   next[slot]={name,draft:clone(draft)};return next;
-  });
-  setNotice('Saved as '+name+'. Builds stay on this device for now.');
- };
- const applyPreview=()=>{
-  const chosen=saved[slot];
-  if(!chosen)return;
-  setDraft(clone(chosen.draft));
-  setNotice(chosen.name+' build loaded.');
  };
  const skillTag=(index:number)=>{
   const at=draft.equipped.indexOf(index);
@@ -343,33 +313,7 @@ export function SkillsV2PreviewScreen({
   })()}
  </View>;
 
- // Builds tab ---------------------------------------------------------------
- const renderBuilds=()=><View style={s.section}>
-  {[0,1].map(i=>{
-   const entry=saved[i],active=slot===i,name=i===0?'Farming':'Dungeon',source=entry?.draft;
-   return <Pressable key={i} accessibilityRole="radio" accessibilityState={{selected:active}} accessibilityLabel={name+' build, '+(entry?'saved':'empty')}
-    onPress={()=>setSlot(i as 0|1)} style={({pressed})=>[s.buildCard,{borderColor:active?gameplayAccentV2(C,'magic'):C.line},pressed&&{opacity:.8}]}>
-    <View style={s.between}><Text style={[typography.title,{color:active?gameplayAccentV2(C,'magic'):C.text}]}>{name}</Text>
-     <Text style={[s.tagText,{color:entry?C.good:C.muted}]}>{entry?'SAVED':'EMPTY'}</Text></View>
-    {source?<>
-     <View style={s.buildIcons}>{source.equipped.map((index,k)=>index===null||index===undefined?null:<SkillIconV2 key={k} classId={classId} name={data.skills[index].name} variant={data.skills[index].variants[source.variants[index]??0]} size={36}/>)}</View>
-     <Text style={s.mutedSmall}>{data.specializations[source.specialization].name} · {Object.values(source.talentRanks).reduce((a,b)=>a+b,0)} talent points</Text>
-    </>:<Text style={s.mutedSmall}>Save your current skills, variants and talents here.</Text>}
-    {active?<View style={s.row}>
-     <View style={s.slotChip}><GameButton title={entry?'Overwrite':'Save current'} tone="secondary" onPress={savePreview}/></View>
-     <View style={s.slotChip}><GameButton title="Load build" disabled={!entry} onPress={applyPreview}/></View>
-    </View>:null}
-   </Pressable>;
-  })}
-  <SectionV2 title="Gear for this class" domain="inventory">
-    <Text style={s.skillName}>Weapon: {GEAR_GUIDANCE_V2[classId].weapon}</Text>
-    <Text style={s.helper}>Role-set families: {GEAR_GUIDANCE_V2[classId].sets}</Text>
-    <Text style={s.mutedSmall}>Useful stats: {GEAR_GUIDANCE_V2[classId].stats}</Text>
-    <Text style={s.mutedSmall}>Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.</Text>
-  </SectionV2>
- </View>;
-
- const tabOptions=(['skills','talents','builds'] as const).map(id=>({id,label:TAB_LABELS[id],
+ const tabOptions=(['skills','talents'] as const).map(id=>({id,label:TAB_LABELS[id],
   badge:id==='talents'&&available>0?String(available):undefined}));
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
@@ -378,18 +322,16 @@ export function SkillsV2PreviewScreen({
     <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {data.role} · Lv {level}</Text></View>
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
-  {state?<LoadoutTabStrip state={state} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>:null}
-  <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={3} onChange={id=>{setTab(id);setNotice('');}}/>
-  {tab==='skills'?renderSkills():tab==='talents'?renderTalents():renderBuilds()}
+  <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={2} onChange={id=>{setTab(id);setNotice('');}}/>
+  <LoadoutTabStrip state={state} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>
+  {tab==='skills'?renderSkills():renderTalents()}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
-  <Text style={s.previewText}>Changes are saved when you save your build.</Text>
  </ScrollView></>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,paddingBottom:40,gap:spacing.md,maxWidth:720,width:'100%',alignSelf:'center'},
  flex:{flex:1,minWidth:0},topRow:{flexDirection:'row',alignItems:'center',gap:8},
  title:{...typography.hero,color:gameplayAccentV2(C,'magic')},subtitle:{...typography.caption,color:C.muted},
- previewText:{...typography.caption,color:C.muted,textAlign:'center'},
  resource:{gap:8,paddingTop:spacing.sm,borderTopWidth:1,borderColor:C.line},
  section:{gap:spacing.md},panel:{gap:spacing.sm},
  sectionLabel:{...typography.bodyStrong,color:gameplayAccentV2(C,'magic')},
@@ -414,7 +356,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  variant:{flexDirection:'row',alignItems:'center',gap:10,minHeight:44,padding:spacing.sm,borderRadius:radii.md,borderWidth:1.5},
  fieldLabel:{...typography.caption,fontWeight:'700',color:C.accent,letterSpacing:.6},
  row:{flexDirection:'row',gap:8,flexWrap:'wrap',alignItems:'center'},
- slotChip:{flex:1,minWidth:100},
  pointCount:{...typography.bodyStrong,color:C.good},
  branchName:{...typography.title,color:gameplayAccentV2(C,'magic')},
  treeCrown:{alignSelf:'center',minHeight:44,justifyContent:'center',paddingHorizontal:16,borderRadius:22,borderWidth:2,borderColor:gameplayAccentV2(C,'magic'),backgroundColor:C.selection},
@@ -424,8 +365,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  treeNode:{width:56,height:56,borderRadius:28,borderWidth:2,alignItems:'center',justifyContent:'center'},treeRank:{...typography.bodyStrong},
  treeSignature:{position:'absolute',top:2,right:2,width:10,height:10,borderRadius:5},treeNodeName:{...typography.caption,color:C.muted,textAlign:'center',minHeight:34,paddingHorizontal:2,marginTop:2},
  talentRow:{minHeight:56,flexDirection:'row',alignItems:'center',gap:8,paddingTop:4},talentStack:{flexWrap:'wrap'},
- buildCard:{gap:spacing.sm,padding:spacing.md,borderWidth:1.5,borderRadius:radii.lg,backgroundColor:C.panel},
- buildIcons:{flexDirection:'row',gap:spacing.sm},
  message:{padding:10,borderWidth:1,borderColor:C.info,borderRadius:radii.md,backgroundColor:C.infoSurface},
  messageText:{...typography.caption,color:C.text},
 });}

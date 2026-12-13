@@ -499,7 +499,7 @@ ok(scenicMissions.includes('<ZoneSceneArtwork regionId={region}/>')&&scenicMissi
 
 console.log('PASS: UI hierarchy stays compact, theme-aware, safe-area aware, and free of redundant Home navigation');
 
-ok(scenicScouting.includes("(['Explore','Assignments'] as const)")&&scenicScouting.includes("page==='journal'")&&scenicScouting.includes("page==='detail'")&&scenicScouting.includes("routeId={route.id} missionId={selectedMission} embedded"),'Exploration uses two primary tabs, zone-scoped details and a separate discovery journal');
+ok(scenicScouting.includes("(['Explore','Missions','Assignments'] as const)")&&scenicScouting.includes("page==='journal'")&&scenicScouting.includes("page==='detail'")&&scenicScouting.includes("routeId={route.id} missionId={selectedMission} embedded"),'Exploration uses Explore, Missions and Assignments tabs, zone-scoped details and a separate discovery journal');
 ok(scenicScouting.includes("zoneCard:{flex:1,minWidth:0")&&scenicScouting.includes("columnCount===2&&row.length===1?<View style={{flex:1,minWidth:0}}")&&scenicScouting.includes('muted={status.locked}'),'Zone cards keep equal two-column widths, including odd final rows and locked zones');
 ok(scenicMissions.includes('availableScoutingMissions(snapshot,routeId)')&&scenicMissions.includes('!routeId||m.routeId===routeId'),'Regional mission choices remain scoped to the selected zone');
 

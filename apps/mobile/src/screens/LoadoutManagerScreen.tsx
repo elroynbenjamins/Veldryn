@@ -1,9 +1,14 @@
-import React,{useMemo,useState,useCallback,useEffect} from 'react';
+import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions} from 'react-native';
-import type {GameState,ActivityLoadoutCategory} from '../core/types';
+import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
 import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding} from '../core/character-loadouts';
+import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS} from '../content/faith';
+import {skillsV2PreviewFor} from '../content/skills-v2-preview';
+import {SkillIconV2} from '../components/SkillIconV2';
+import {itemDef} from '../content/items';
+import {EQUIPMENT_SLOT_ORDER,EQUIPMENT_SLOT_LABELS} from '../core/equipment-screen';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
@@ -17,12 +22,27 @@ type MenuTarget={index:number;x:number;y:number}|null;
 const MODE_LABELS:Record<ActivityLoadoutCategory,string>={combat:'Combat',mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'};
 const MODE_ORDER:ActivityLoadoutCategory[]=['combat','mining','woodcutting','fishing','herbalism'];
 
-export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onChange}:{
+/** Design guidance only. Server-authoritative class/role eligibility is
+ * checked again against the actual item instance when activating a build. */
+const GEAR_GUIDANCE_V2:Record<ClassId,{weapon:string;sets:string;stats:string}>={
+ IRONWARDEN:{weapon:'Sword',sets:'Oathplate · Citadel · Bloodsteel · Vigilhide',stats:'Defense · HP · Ward'},
+ BASTION:{weapon:'Tower shield',sets:'Oathplate · Citadel · Bloodsteel · Vigilhide',stats:'Ability Power · HP · Defense'},
+ DREADGUARD:{weapon:'Chained weapon',sets:'Oathplate · Citadel · Bloodsteel · Vigilhide',stats:'Ability Power · HP · Defense'},
+ WAYFINDER:{weapon:'Bow',sets:'Quickstep · Horizon · Blackscript · Breakerforge',stats:'Accuracy · Crit Rate · Speed'},
+ RAVAGER:{weapon:'Two-handed weapon',sets:'Quickstep · Horizon · Blackscript · Breakerforge',stats:'Attack · Penetration · Speed'},
+ HEXWEAVER:{weapon:'Wand + focus',sets:'Quickstep · Horizon · Blackscript · Breakerforge',stats:'Ability Power · Attack · Speed'},
+ KNIFE_DANCER:{weapon:'Blades',sets:'Quickstep · Horizon · Blackscript · Breakerforge',stats:'Speed · Crit Rate · Attack'},
+ DAWNKEEPER:{weapon:'Mace',sets:'Brightweave · Stormthread · Rootshield · Echohide',stats:'Ability Power · Ward · Speed'},
+ STONECALLER:{weapon:'Staff',sets:'Brightweave · Stormthread · Rootshield · Echohide',stats:'Ability Power · Defense · Speed'},
+};
+
+export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onChange,loadoutRepository}:{
  state:GameState;
  onClose:()=>void;
  onEditStats:()=>void;
  onEditSkills:()=>void;
  onChange:(next:GameState)=>Promise<void>|void;
+ loadoutRepository?:ChoiceLoadoutRepositoryV2;
 }){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage();
@@ -38,7 +58,10 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onC
  const activeCompanion=COMBAT_COMPANIONS.find(row=>row.id===character.equippedCombatCompanionId);
  const bindings=character.activityLoadoutBindings??[];
 
- const slots=Array.from({length:Math.max(capacity,presets.length)},(_,i)=>presets[i]??null);
+ // Equipment/faith live on the character's saved slots, stats and skills on the
+ // server build slots. Show a tab for whichever gives this account more builds.
+ const [repoSlotCount,setRepoSlotCount]=useState(0);
+ const slots=Array.from({length:Math.max(capacity,presets.length,repoSlotCount)},(_,i)=>presets[i]??null);
 
  const openMenu=useCallback((index:number,event:any)=>{
   const pageX=event?.nativeEvent?.pageX??0;
@@ -95,6 +118,38 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onC
 
  useEffect(()=>{setMenu(null)},[selectedIndex]);
 
+ // The server-backed build (stat tree + skills) for this slot, when available.
+ // Equipment, faith and pet stay on the client preset this screen already owns.
+ const [repoView,setRepoView]=useState<LoadoutViewV2|null>(null);
+ const repoEpoch=useRef(0);
+ useEffect(()=>{
+  if(!loadoutRepository)return;
+  const gen=++repoEpoch.current;
+  void loadoutRepository.refresh().then(v=>{if(repoEpoch.current===gen){setRepoView(v);setRepoSlotCount(v.slots.filter(x=>x.allowed).length);}}).catch(()=>{});
+  return()=>{repoEpoch.current++;};
+ },[loadoutRepository]);
+ const repoSlotView=selectedIndex===0||selectedIndex===1
+  ?repoView?.slots.find(x=>x.slot===selectedIndex as LoadoutSlotV2)
+  :undefined;
+ const treeEffects=repoSlotView?.tree?.effects??[];
+ const content=skillsV2PreviewFor(character.classId);
+ /** Server skill ids resolve to the authored name so the icon and its one-line
+  * description match what the Skills screen shows. Unknown ids fall back to text. */
+ const loadoutSkills=(repoSlotView?.skills?.activeSkills??[]).map(entry=>{
+  const label=repoView?.skillOptions?.skills.find(s=>s.id===entry.skillId)?.label;
+  const authored=label?content.skills.find(s=>s.name===label):undefined;
+  const variantLabel=repoView?.skillOptions?.skills.find(s=>s.id===entry.skillId)?.variants.find(v=>v.id===entry.variantId)?.label;
+  return {id:entry.skillId,name:label??entry.skillId,variant:variantLabel,description:authored?.description,known:!!authored};
+ });
+ const talentPoints=Object.values(repoSlotView?.skills?.talentRanks??{}).reduce((sum,v)=>sum+v,0);
+
+ const equippedSlots=EQUIPMENT_SLOT_ORDER.map(slot=>{
+  const id=selected?.equipment?.[slot];
+  return {slot,itemId:id,label:EQUIPMENT_SLOT_LABELS[slot],name:id?(()=>{try{return itemDef(id).name}catch{return id}})():null};
+ });
+ const filledCount=equippedSlots.filter(e=>e.itemId).length;
+ const guidance=GEAR_GUIDANCE_V2[character.classId];
+
  const loadoutCompanion=selected?.companionId
   ?COMBAT_COMPANIONS.find(c=>c.id===selected.companionId)
   :activeCompanion;
@@ -114,7 +169,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onC
    <View style={s.tabRow}>
     {slots.map((preset,index)=>{
      const active=index===selectedIndex;
-     const name=preset?.name??`Loadout ${index+1}`;
+     const name=preset?.name??repoView?.slots.find(x=>x.slot===index)?.name??`Loadout ${index+1}`;
      const isBound=bindings.some(b=>b.slotIndex===index);
      return <Pressable key={index} accessibilityRole="tab" accessibilityState={{selected:active}} onPress={()=>setSelectedIndex(index)} style={[s.tab,active&&s.tabActive]}>
       <Text numberOfLines={1} style={[s.tabName,active&&s.tabNameActive]}>{name}</Text>
@@ -138,24 +193,61 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onC
    </Modal>
 
    {/* Selected loadout content */}
-   {selected?<>
-    {/* Summary cards */}
+   {selected||repoSlotView?<>
+    <View style={s.row}><Text style={s.sectionTitle}>{selected?.name??repoSlotView?.name??`Loadout ${selectedIndex+1}`}</Text>{selectedIndex===0?<Text style={s.badge}>ACTIVE</Text>:null}</View>
+
+    {/* Stat tree summary */}
     <Panel style={s.panel}>
-     <View style={s.row}><Text style={s.sectionTitle}>{selected.name}</Text>{selectedIndex===0?<Text style={s.badge}>ACTIVE</Text>:null}</View>
-     <View style={s.summaryGrid}>
-      <View style={s.summaryCard}><Text style={s.cardLabel}>Stat tree</Text><Text style={s.cardValue}>{Object.keys(selected.equipment).length>0?'Configured':'Tap Edit Stats'}</Text></View>
-      <View style={s.summaryCard}><Text style={s.cardLabel}>Skills</Text><Text style={s.cardValue}>{Object.keys(selected.equipment).length>0?'Configured':'Tap Edit Skills'}</Text></View>
-      <View style={s.summaryCard}><Text style={s.cardLabel}>Equipment</Text><Text style={s.cardValue}>{Object.keys(selected.equipment).filter(k=>selected.equipment[k as keyof typeof selected.equipment]).length} slots filled</Text></View>
-      <View style={s.summaryCard}><Text style={s.cardLabel}>Faith & pet</Text><Text style={s.cardValue}>{loadoutCompanion?.name??'None'}</Text></View>
-     </View>
-     <View style={s.editRow}>
-      <View style={{flex:1}}><GameButton title="Edit Stats" tone="secondary" compact onPress={onEditStats}/></View>
-      <View style={{flex:1}}><GameButton title="Edit Skills" tone="secondary" compact onPress={onEditSkills}/></View>
-     </View>
+     <View style={s.row}><Text style={s.cardLabel}>STAT TREE</Text>
+      <Text style={s.muted}>{repoSlotView?.tree?`${repoSlotView.tree.pointsAvailable} available / ${repoSlotView.tree.pointsTotal} earned`:'Not set'}</Text></View>
+     {treeEffects.length
+      ?<View style={s.statGrid}>{treeEffects.slice(0,6).map(effect=>
+        <View key={effect.stat} style={s.statChip}>
+         <Text style={s.statChipLabel} numberOfLines={1}>{effect.label}</Text>
+         <Text style={[s.statChipValue,{color:effect.value<0?C.bad:C.good}]}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text>
+        </View>)}</View>
+      :<Text style={s.cardValue}>No stat points assigned to this build yet.</Text>}
+     <GameButton title="Edit Stats" tone="secondary" compact onPress={onEditStats}/>
     </Panel>
 
-    {/* Used for — mode assignments */}
+    {/* Skills summary */}
     <Panel style={s.panel}>
+     <View style={s.row}><Text style={s.cardLabel}>SKILLS</Text>
+      <Text style={s.muted}>{talentPoints?talentPoints+' talent points':'Not set'}</Text></View>
+     {loadoutSkills.length
+      ?loadoutSkills.map(skill=><View key={skill.id} style={s.skillRow}>
+        {skill.known?<SkillIconV2 classId={character.classId} name={skill.name} variant={skill.variant} size={40}/>
+         :<View style={s.skillFallback}><Text style={s.skillFallbackText}>{skill.name.slice(0,2).toUpperCase()}</Text></View>}
+        <View style={s.flex}>
+         <Text style={s.skillName} numberOfLines={1}>{skill.name}{skill.variant?' · '+skill.variant:''}</Text>
+         {skill.description?<Text style={s.skillDesc} numberOfLines={2}>{skill.description}</Text>:null}
+        </View>
+       </View>)
+      :<Text style={s.cardValue}>No skills chosen for this build yet.</Text>}
+     <GameButton title="Edit Skills" tone="secondary" compact onPress={onEditSkills}/>
+    </Panel>
+
+    {/* Equipment summary */}
+    <Panel style={s.panel}>
+     <View style={s.row}><Text style={s.cardLabel}>EQUIPMENT</Text>
+      <Text style={s.muted}>{filledCount}/{EQUIPMENT_SLOT_ORDER.length} slots</Text></View>
+     <View style={s.gearGrid}>{equippedSlots.map(entry=>
+      <View key={entry.slot} style={[s.gearChip,!entry.itemId&&s.gearChipEmpty]}>
+       <Text style={s.gearSlot} numberOfLines={1}>{entry.label}</Text>
+       <Text style={[s.gearName,!entry.itemId&&s.gearNameEmpty]} numberOfLines={1}>{entry.name??'Empty'}</Text>
+      </View>)}</View>
+     <Text style={s.guidance}>Suggested for {character.classId==='KNIFE_DANCER'?'Knife Dancer':character.classId.charAt(0)+character.classId.slice(1).toLowerCase()}: {guidance.weapon} · {guidance.stats}</Text>
+     <Text style={s.guidanceMuted}>Role-set families: {guidance.sets}. Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.</Text>
+    </Panel>
+
+    {/* A build that has no saved equipment yet still shows its stats and skills. */}
+    {!selected?<Panel style={s.panel}>
+     <Text style={s.cardValue}>Save your current equipment, food and companion into this slot to finish the build.</Text>
+     <GameButton title="Save current build" onPress={()=>handleSave(selectedIndex)}/>
+    </Panel>:null}
+
+    {/* Used for — mode assignments */}
+    {selected?<Panel style={s.panel}>
      <View style={s.row}><Text style={s.sectionTitle}>Used for</Text><Text style={s.muted}>Multiple allowed</Text></View>
      {MODE_ORDER.map(cat=>{
       const bound=bindings.find(b=>b.category===cat);
@@ -168,7 +260,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onC
        </Pressable>
       </View>;
      })}
-    </Panel>
+    </Panel>:null}
 
     {/* Faith & pet */}
     <Panel style={s.panel}>
@@ -251,11 +343,26 @@ function makeStyles(C:ThemeColors){
   sectionTitle:{...typography.title,color:C.text},
   badge:{fontSize:11,color:C.good,fontWeight:'700'},
   muted:{fontSize:11,color:C.muted},
-  summaryGrid:{flexDirection:'row',flexWrap:'wrap',gap:7},
-  summaryCard:{flexBasis:'47%',flexGrow:1,borderWidth:1,borderColor:C.lineStrong,borderRadius:9,backgroundColor:C.panel,padding:9},
-  cardLabel:{...typography.caption,color:gold,fontWeight:'700',marginBottom:3},
-  cardValue:{fontSize:11,color:C.text,lineHeight:17},
-  editRow:{flexDirection:'row',gap:8,marginTop:4},
+  cardLabel:{...typography.caption,color:gold,fontWeight:'700',letterSpacing:.8},
+  cardValue:{fontSize:11,color:C.muted,lineHeight:17},
+  flex:{flex:1,minWidth:0},
+  statGrid:{flexDirection:'row',flexWrap:'wrap',gap:6},
+  statChip:{flexBasis:'31%',flexGrow:1,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel,paddingVertical:6,paddingHorizontal:8},
+  statChipLabel:{fontSize:10,color:C.muted},
+  statChipValue:{fontSize:13,fontWeight:'800',marginTop:1},
+  skillRow:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:7,borderTopWidth:1,borderTopColor:C.line},
+  skillFallback:{width:40,height:40,borderRadius:8,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
+  skillFallbackText:{fontSize:13,fontWeight:'800',color:C.muted},
+  skillName:{fontSize:12,fontWeight:'700',color:C.text},
+  skillDesc:{fontSize:11,color:C.muted,lineHeight:15,marginTop:1},
+  gearGrid:{flexDirection:'row',flexWrap:'wrap',gap:6},
+  gearChip:{flexBasis:'31%',flexGrow:1,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel,paddingVertical:6,paddingHorizontal:8},
+  gearChipEmpty:{borderStyle:'dashed',backgroundColor:'transparent'},
+  gearSlot:{fontSize:9,color:gold,fontWeight:'700',letterSpacing:.5,textTransform:'uppercase'},
+  gearName:{fontSize:11,color:C.text,marginTop:1},
+  gearNameEmpty:{color:C.disabled},
+  guidance:{fontSize:11,color:C.text,lineHeight:16,marginTop:4},
+  guidanceMuted:{fontSize:10,color:C.muted,lineHeight:15},
   assignRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingVertical:9,borderTopWidth:1,borderTopColor:C.line},
   assignLabel:{fontSize:12,color:C.text},
   assignValue:{fontSize:11,color:C.muted},

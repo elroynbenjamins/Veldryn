@@ -38,6 +38,19 @@ function levelFromXpWith(totalXp, need) {
 function levelFromXp(totalXp) {
   return levelFromXpWith(totalXp, skillXpForNextLevel);
 }
+function accountExplorationXpMultiplierPercent(level) {
+  if (level <= 5) return 150;
+  if (level <= 10) return 150 + (level - 5) * 30;
+  if (level <= 30) return 300 + (level - 10) * 10;
+  if (level <= 50) return 500 + (level - 30) * 5;
+  return 600;
+}
+function accountExplorationXpForNextLevel(level) {
+  return Math.floor(skillXpForNextLevel(level) * accountExplorationXpMultiplierPercent(level) / 100);
+}
+function accountExplorationLevelFromXp(totalXp) {
+  return levelFromXpWith(totalXp, accountExplorationXpForNextLevel);
+}
 function characterLevelFromXp(totalXp) {
   return levelFromXpWith(totalXp, characterXpForNextLevel);
 }
@@ -45242,7 +45255,7 @@ function accountExplorationProgress(state) {
 }
 function explorationSkillView(state) {
   const p = accountExplorationProgress(state);
-  return p ? { skillId: "exploration", xp: p.xp, level: levelFromXp(p.xp) } : state.skills.find((s2) => s2.skillId === "exploration") ?? { skillId: "exploration", xp: 0, level: 1 };
+  return p ? { skillId: "exploration", xp: p.xp, level: accountExplorationLevelFromXp(p.xp) } : state.skills.find((s2) => s2.skillId === "exploration") ?? { skillId: "exploration", xp: 0, level: 1 };
 }
 function gatheringActivityKind(kind) {
   return kind === "mining" || kind === "woodcutting" || kind === "fishing" || kind === "herbalism";

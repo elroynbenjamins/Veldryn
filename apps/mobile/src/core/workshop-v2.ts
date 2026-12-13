@@ -1,5 +1,6 @@
 import {sharedOffhandCandidateById} from '../content/equipment-v2-shared-offhand-contract';
-import {sharedOffhandBonusConfig,equipmentBonusRange} from './equipment-bonus-rolls';
+import {sharedOffhandBonusConfig,equipmentBonusRange,equipmentBonusConfig,equipmentBonusMintVersion} from './equipment-bonus-rolls';
+import {weaponBonusConfig,weaponBonusRange,WEAPON_BONUS_ROLL_VERSION,WEAPON_BONUS_LABELS,type WeaponBonusStat} from './weapon-bonus-rolls';
 import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
 import {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
@@ -7,7 +8,7 @@ export {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
 import {eq2SetByCatalogueId} from '../content/equipment-v2-sets';
 import {EQ2_RARE_SET_MATERIAL,eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2TierScaledRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
 import {
- EQUIPMENT_V2_AFFIX_RANGES,EQUIPMENT_V2_RARITIES,
+ EQUIPMENT_V2_RARITIES,
  type EquipmentV2Affix,type EquipmentV2BaseStats,type EquipmentV2Profile,
 } from './equipment-crafting-v2-foundation';
 import {defaultLaunchPreviewFiltersV2,launchMaterialV2,launchPreviewItemsV2,type LaunchPreviewPieceV2} from './equipment-launch-preview-v2';
@@ -27,12 +28,6 @@ export type WorkshopSetV2={id:string;name:string;shortName:string;tier:number;ro
 export const WORKSHOP_QUALITY_PRESETS_V2=[{quality:42,label:'Typical'},{quality:75,label:'Good'},{quality:100,label:'Max'}] as const;
 export const WORKSHOP_SLOT_LABELS_V2:Readonly<Record<GearSlot,string>>={helmet:'Helmet',chest:'Chest',gloves:'Gloves',legs:'Legs',boots:'Boots',weapon:'Weapon',offhand:'Off-hand',cape:'Cape',amulet:'Amulet',ring:'Ring'};
 export const WORKSHOP_AFFIX_LABELS_V2:Readonly<Record<EquipmentV2Affix,string>>={armor:'Armor',maxHp:'Max HP',ward:'Ward',tenacity:'Tenacity',critRate:'Crit Rate',critDamage:'Crit Damage',haste:'Haste',penetration:'Penetration',accuracy:'Accuracy',potency:'Potency',abilityDamage:'Ability Damage',healingPower:'Healing Power'};
-/** Mirrors the server role pools (equipment-crafting-v2-rolls ROLE_WEIGHTS), names only. */
-const ROLE_AFFIXES:Readonly<Record<'tank'|'damage'|'support',readonly EquipmentV2Affix[]>>={
- tank:['armor','maxHp','ward','tenacity'],
- damage:['critRate','critDamage','haste','penetration','abilityDamage','accuracy'],
- support:['potency','healingPower','ward','haste','maxHp'],
-};
 const REGION_RE=/^(\S+)\s/;
 
 
@@ -143,26 +138,21 @@ export function workshopRecipeV2(piece:WorkshopPieceV2,player:WorkshopPlayerV2){
   wearNote:piece.wearLevel&&player.characterLevel<piece.wearLevel?'Wear from Lv '+piece.wearLevel+' (you are Lv '+player.characterLevel+')':null};
 }
 
-/** Roll-pool stats under the simplified Combat 2.0 names. Stats that now mean the same thing share one row
- * (Potency, Healing Power and Ability Damage → Ability Power; Haste → Speed); Tenacity has no simplified stat and is hidden. */
-const SIMPLIFIED_AFFIX_LABEL_V2:Readonly<Record<EquipmentV2Affix,string|null>>={armor:'Armor',maxHp:'Max HP',ward:'Ward',tenacity:null,
- critRate:'Crit Rate',critDamage:'Crit Damage',haste:'Speed',penetration:'Penetration',accuracy:'Accuracy',
- potency:'Ability Power',abilityDamage:'Ability Power',healingPower:'Ability Power'};
+/** Exact current Common mint pool and range; historical inspection uses receipt versions. */
 export function workshopBonusStatsV2(piece:WorkshopPieceV2){
  const shared=sharedOffhandBonusConfig(piece.id,'common');
- if(shared)return shared.pool.flatMap(affix=>{
-  const label=SIMPLIFIED_AFFIX_LABEL_V2[affix as EquipmentV2Affix],range=equipmentBonusRange(shared.tier,affix,'offhand','common',8);
-  return label&&range?[{affix:affix as EquipmentV2Affix,label:label+(affix===shared.preferred?' (Guaranteed)':''),range:'+'+fmt1(range[0]/100)+'–'+fmt1(range[1]/100)+'%'}]:[];
+ const version=equipmentBonusMintVersion(piece.id);
+ const weapon=piece.slot==='weapon'?weaponBonusConfig(piece.id,'common'):undefined;
+ const equipment=piece.slot!=='weapon'?equipmentBonusConfig(piece.id,'common',version):undefined;
+ const pool=weapon?.pool??equipment?.pool??[];
+ const label=(stat:WeaponBonusStat)=>shared
+  ?stat==='haste'?'Speed':stat==='abilityDamage'?'Ability Power':stat==='armor'?'Defense':WEAPON_BONUS_LABELS[stat]
+  :stat==='armor'?'Defense':WEAPON_BONUS_LABELS[stat];
+ return pool.flatMap(stat=>{
+  const range=weapon?weaponBonusRange(weapon.tier,stat,WEAPON_BONUS_ROLL_VERSION,'common')
+   :equipment?equipmentBonusRange(equipment.tier,stat,equipment.slot,'common',version):undefined;
+  return range?[{affix:stat,label:label(stat)+(stat===shared?.preferred?' (Guaranteed)':''),range:'+'+fmt1(range[0]/100)+'–'+fmt1(range[1]/100)+'%'}]:[];
  });
- const role=piece.role==='all'?'damage':piece.role,common=EQUIPMENT_V2_RARITIES[0].rollBand;
- const rows=new Map<string,{affix:EquipmentV2Affix;label:string;lo:number;hi:number}>();
- for(const affix of ROLE_AFFIXES[role]){
-  const label=SIMPLIFIED_AFFIX_LABEL_V2[affix];if(!label)continue;
-  const base=EQUIPMENT_V2_AFFIX_RANGES[affix][Math.min(piece.tier,4)-1],scale=piece.tier===5?1.2:1;
-  const lo=base[0]*scale,w=(base[1]-base[0])*scale,min=lo+w*common[0],max=lo+w*common[1],row=rows.get(label);
-  rows.set(label,row?{...row,lo:Math.min(row.lo,min),hi:Math.max(row.hi,max)}:{affix,label,lo:min,hi:max});
- }
- return [...rows.values()].map(r=>({affix:r.affix,label:r.label,range:'+'+fmt1(r.lo)+'–'+fmt1(r.hi)+'%'}));
 }
 
 /** P(quality ≥ q) for Q = floor(u^1.25 × 101), capped at 100. */

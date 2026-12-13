@@ -171,7 +171,9 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
     <View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact,{color:C.good}]}>+{fmt(reward.xp)}</Text><Text style={s.statLabel}>{localizedXpUnit(language).toLocaleUpperCase(language)}</Text></View>
     {reward.gold>0?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact,{color:C.accent}]}>+{fmt(reward.gold)}</Text><Text style={s.statLabel}>{gt("Gold").toLocaleUpperCase(language)}</Text></View>:null}
     {actionCount>0?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact]}>{fmt(actionCount)}</Text><Text style={s.statLabel}>{combatOnly&&reward.kills?gt("Kills").toLocaleUpperCase(language):gt("ACTIONS")}</Text></View>:null}
-    {reward.foodConsumed?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact]}>{fmt(reward.foodConsumed)}</Text><Text style={s.statLabel}>{gt("FOOD USED")}</Text></View>:null}
+    {/* Food used is already stated in the stopped-safely line above, where it
+        sits beside the ending HP that explains it. A fourth tile only wrapped
+        onto its own row and repeated the number. */}
    </View>
   </Reveal>
 

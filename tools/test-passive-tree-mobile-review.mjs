@@ -107,13 +107,24 @@ assert.match(ui,/s\.legend/);
 assert.match(ui,/requestAnimationFrame\(/);
 assert.match(ui,/dragging\?\[\]:treeDetailLabels/);
 assert.doesNotMatch(ui,/<Graph[^>]*focus=/);
-assert.match(preview,/characterId&&passiveTree\?\.classId===classId&&passiveTree\.characterId===characterId/);
-assert.match(preview,/loadoutRepository\?\.classId===classId&&loadoutRepository\.characterId===characterId/);
+// The scoped tree still needs a character and still rejects a tree belonging to
+// another class or character. Asserted in two parts, since a self-loaded repo
+// tree now follows as a fallback and the two halves are no longer adjacent.
+assert.match(preview,/const scopedTree=characterId&&/);
+assert.match(preview,/passiveTree\?\.classId===classId&&passiveTree\.characterId===characterId/);
+// A self-loaded repository tree is scoped the same way. The check moved off
+// loadoutRepository and onto repoTree, the only path by which its data reaches
+// the screen, so the guard sits on the tree that is actually rendered.
+assert.match(preview,/repoTree\?\.classId===classId&&repoTree\.characterId===characterId/);
 assert.match(preview,/<PassiveTreeV2Modal/);
 assert.match(live,/<StatTreeScreen classId=\{state\.character\.classId\}/);
 assert.doesNotMatch(live,/PassiveTreeV2Modal|ChoiceLoadoutV2Preview|PassiveTreeV2ConnectedPreview/);
 if(/loadoutRepository=\{choiceRepository\}/.test(live)){
  assert.match(live,/productionChoiceRepository\.probeAvailability\(\)/);
- assert.match(live,/approvedChoiceRepository===productionChoiceRepository\?productionChoiceRepository:undefined/);
+ // The probe is kept as a signal but no longer gates the mount: gating it raced
+ // hydration and dropped valid accounts onto the local practice tree. The
+ // repository's own read/refresh path is the authority, so staging takes
+ // precedence and production stands behind it.
+ assert.match(live,/const choiceRepository=stagingChoiceRepository\?\?productionChoiceRepository/);
 }
 console.log('PASS: passive tree camera, focal pinch, hit selection, isolated swipe-back guard and preview-only mount contract.');

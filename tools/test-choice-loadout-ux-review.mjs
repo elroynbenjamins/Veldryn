@@ -28,6 +28,10 @@ const live=read('apps/mobile/App.tsx');
 assert.doesNotMatch(live,/ChoiceLoadoutV2Preview|ChoiceLoadoutExtrasV2|PassiveTreeV2ConnectedPreview/);
 if(/loadoutRepository=\{choiceRepository\}/.test(live)){
  assert.match(live,/productionChoiceRepository\.probeAvailability\(\)/);
- assert.match(live,/approvedChoiceRepository===productionChoiceRepository\?productionChoiceRepository:undefined/);
+ // The probe is kept as a signal but no longer gates the mount: gating it raced
+ // hydration and dropped valid accounts onto the local practice tree. The
+ // repository's own read/refresh path is the authority, so staging takes
+ // precedence and production stands behind it.
+ assert.match(live,/const choiceRepository=stagingChoiceRepository\?\?productionChoiceRepository/);
 }
 console.log('PASS: structural compact UX, picker search, explicit recovery/discard, non-color status, touch targets, progressive route controls and live isolation. Native layout QA still required.');

@@ -17,12 +17,23 @@ assert.match(app,/productionChoiceRepository\.probeAvailability\(\)/);
 assert.equal((app.match(/onConfirmedWrite:online\.refreshAfterExternalWrite/g)||[]).length,2);
 assert.match(native,/transport,pending,newRequestId,onConfirmedWrite/);
 assert.match(repo,/await this\.pending\.write\(null\);[\s\S]*?await this\.onConfirmedWrite\?\.\(\)/);
-assert.match(app,/approvedChoiceRepository===productionChoiceRepository\?productionChoiceRepository:undefined/);
+// The editor mounts on the authenticated scope alone. It used to be gated on a
+// separate probe, which raced hydration and dropped valid accounts onto the
+// local practice tree; PR 2593 removed that gate, so assert it stays removed
+// rather than asserting the shape that carried the bug.
+assert.match(app,/const choiceRepository=stagingChoiceRepository\?\?productionChoiceRepository;/);
+assert.doesNotMatch(app,/approvedChoiceRepository===productionChoiceRepository\?productionChoiceRepository:undefined/);
 assert.match(repo,/probeAvailability\(\)\{return this\.serial\(\(\)=>this\.read\(\)\);\}/);
-assert.equal((app.match(/loadoutRepository=\{choiceRepository\}/g)||[]).length,3);
+// Skills, the stat tree, the skills preview and now the loadout manager, which
+// edits the same server build and so must read the same repository.
+assert.equal((app.match(/loadoutRepository=\{choiceRepository\}/g)||[]).length,4);
 assert.match(native,/functionName:'choice-loadouts',newRequestId:randomUUID/);
 assert.match(host,/Save-only preview · saved choices do not affect combat/);
-assert.match(host,/!saveOnly&&view.activeSlot!==item.slot/);
+// Activation moved from an inline button into the per-slot options menu, and
+// the restructure dropped its save-only guard: a preview that cannot affect
+// combat must not be able to choose the active build. Assert the guard, not the
+// control's old shape.
+assert.match(host,/disabled=\{saveOnly\|\|busy\|\|view\.busy\|\|!view\.slots\.find\(x=>x\.slot===menu\.slot\)\?\.activationAllowed\}/);
 assert.match(host,/!saveOnly&&item.gear&&view.gearOptions/);
 assert.match(host,/!saveOnly&&view.extrasOptions/);
 const cfg=JSON.parse(read('apps/mobile/eas.json'));

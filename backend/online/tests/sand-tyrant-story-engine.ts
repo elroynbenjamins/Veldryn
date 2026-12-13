@@ -145,11 +145,11 @@ async function main(){
  const level=combinedClassCombatSkillProgress(state.character!).level;
  assert.ok(level>1&&level<=60);
  const tree=statTreeV2('WAYFINDER');
- const root=tree.nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
+ const root=tree.nodes.find(n=>n.root&&n.stat==='accuracyBps')!;
  assert.ok(root);
  treeNodes=[root.id];
  const effects=compileGameplayTreeV2('WAYFINDER',level,treeNodes);
- assert.ok(effects.accuracyFlat>0);
+ assert.ok(effects.accuracyBps>0);
  assert.throws(()=>compileGameplayTreeV2('WAYFINDER',1,treeNodes!),/budget_or_class/);
  assert.throws(()=>compileGameplayTreeV2('WAYFINDER',level,[root.id,root.id]),/node_identity/);
  assert.throws(()=>compileGameplayTreeV2('WAYFINDER',level,[tree.nodes.find(n=>!n.root)!.id]),/disconnected_nodes/);

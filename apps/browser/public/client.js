@@ -1,3 +1,4 @@
+import {cue,settings,ambience} from './audio.js'
 import {party,summary,floor,intro} from './vault.js'
 let runKey=''
 import {ground,oak} from './meadow.js'
@@ -51,7 +52,8 @@ async function join(){
     if(m.talk!=null){talk=m.talk;menu='Talk'}
     if(m.chat)log(m.chat)
     if(m.msg)note(m.msg)
-    if(m.effect)trigger(m)
+    if(m.effect||m.fx!=null)cue(m,me,state?.players)
+    if(m.effect&&m.x!=null)trigger(m)
     if(m.critical&&m.z===me?.z){const point=positions.get(m.fx);if(point)trigger({...point,effect:'crit',z:m.z})}
     if(m.fx!=null&&m.z===me?.z){
      const a=positions.get(m.from),b=positions.get(m.fx)
@@ -149,7 +151,9 @@ function panel(){
  const go=(i,t)=>'<button data-go="'+i+'">'+t+'　›</button>'
  if(menu==='Vault'&&state.run)h=summary(state.run)
  if(menu==='Mastery')h+=professions(me)
- if(menu==='Skills')h+=classPanel(me)
+ if(menu==='Skills')h+='<button data-menu="Sound">Sound settings</button>'+classPanel(me)
+ if(menu==='Sound'&&$('#content h2')?.textContent==='Sound')return
+ if(menu==='Sound')h+=settings()
  if(menu==='Forge')h+=workshop(me)
  if(menu==='Pack')h+=equipment(me)+'<p>'+me.ingots+' ingots　·　'+me.dust+' wisp dust　·　'+me.marks+' marks</p>'+'<button data-menu="Mastery">Gathering mastery</button>'+resources.map((r,i)=>me.bag[i]?me.bag[i]+' '+r[0]+'<br>':'').join('')+'<button data-menu="Skills">Abilities & assist　K</button>'+jobs[me.job]+' · Level '+me.lvl+'<p>'+me.xp+' / '+100*me.lvl+' XP　•　Gear +'+me.gear+'</p>'+img('gold-coins')+' '+me.gold+' gold　'+img('consumables-herb-v2')+' '+me.herbs+' Starleaf<p>'+me.pots+' potions　•　'+me.bosses+' Elders defeated</p>'+powers[me.job]+'<p>'+(me.bosses?'Echo bat • Following':'Defeat the Elder to earn an echo bat.')+'</p>'
  if(menu==='Market')h+='Realm exchange · '+me.gold+' gold<p>'+me.herbs+' Starleaf in your pack. Offers last while online.</p><button data-action="list">'+(me.listed?'Withdraw listing':'List one Starleaf for 7 gold')+'</button>'+state.players.filter(p=>p.listed&&p.id!==id).map(p=>'<button data-buy="'+p.id+'">Buy from '+p.name+' · 7 gold</button>').join('')
@@ -275,6 +279,7 @@ function draw(t){
  const dt=Math.min(.09,(t-lastDraw)/1000);lastDraw=t
  for(const o of entities)positions.set(o.id,interpolate(o,positions.get(o.id),dt,t))
  const player=positions.get(id)
+ ambience(t,me,player,state.time,state.run)
  const cx0=Math.max(0,Math.min(1536-w/zoom,player.x-w/zoom/2))
  const cy0=Math.max(0,Math.min(1024-h/zoom,player.y-h/zoom/2))
  const ease=t-changedAt<120||cx==null?1:1-Math.exp(-dt*17)

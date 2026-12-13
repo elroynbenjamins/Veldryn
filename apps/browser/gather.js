@@ -10,7 +10,7 @@ export function harvest(w,p,o){
   w.stop(p);return w.note(p,o.ready?'Regrowing • '+Math.ceil((o.ready-w.time)/10)+'s':'Requires '+['woodcutting','mining','fishing'][skill]+' level '+required)
  }
  if(!p.gather){
-  p.gather={id:o.id,start:w.time,end:w.time+Math.round(seconds(o.node,p)*20)/2}
+  p.gather={tool:skill,id:o.id,start:w.time,end:w.time+Math.round(seconds(o.node,p)*20)/2}
   return
  }
  if(p.gather.end>w.time)return

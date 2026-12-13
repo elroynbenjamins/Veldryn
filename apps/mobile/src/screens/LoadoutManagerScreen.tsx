@@ -1,7 +1,7 @@
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
-import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFull} from '../core/character-loadouts';
+import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutSelections} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS,faithBlessingGroup,faithBlessingEffectLabel} from '../content/faith';
@@ -218,17 +218,16 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   if(selected)await onChange(deleteCharacterLoadout(state,selected.id));
   setDialog(null);
  },[selected,state,onChange]);
- /** Equipping covers both halves of a build: the server activation, which makes
-  * the combat engine use this slot's stat tree and skills, and the client preset,
-  * which puts on its equipment, food, companion, pet and blessings. The preset is
-  * applied first, because it is the half that can legitimately refuse (a missing
-  * item, or combat already running). */
+ /** Equipping activates the server build, so the combat engine uses this slot's
+  * stat tree and skills, and applies the selections that cost no storage:
+  * companion, pet and blessings. Equipment stays in its loadout slot rather than
+  * being moved through Inventory and Bank. */
  const handleEquip=useCallback(async()=>{
   if(repoBusy)return;
   setMenuOpen(false);setRepoBusy(true);setRepoError('');
   const gen=repoEpoch.current;
   try{
-   if(selected)await onChange(applyCharacterLoadoutFull(state,selected.id));
+   if(selected)await onChange(applyCharacterLoadoutSelections(state,selected.id));
    if(loadoutRepository&&repoView&&repoSlot!==undefined){
     const v=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});
     if(repoEpoch.current===gen)setRepoView(v);

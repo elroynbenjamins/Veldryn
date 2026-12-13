@@ -168,3 +168,23 @@ export function setCharacterLoadoutFaith(state:GameState,id:string,group:string,
   return {...preset,faithSelections:selections};
  });
 }
+
+/** Applies only the selections a loadout can change without touching storage:
+ * companion, cosmetic pet and blessings. Equipment and food stay where they are,
+ * so switching which build you are looking at never moves items between the
+ * character, Inventory and Bank. */
+export function applyCharacterLoadoutSelections(state:GameState,id:string):GameState{
+ if(!state.character)throw new Error('Create a character first.');
+ const preset=normalizeCharacterLoadouts(state.character.savedLoadouts,state.character.classId,characterLoadoutSlotCount(state)).find(entry=>entry.id===id);
+ if(!preset)throw new Error('Loadout not found.');
+ let result=preset.companionId?equipCombatCompanion(state,preset.companionId):unequipCombatCompanion(state);
+ if(preset.petId!==undefined){
+  try{result=selectCollectible(result,'pet',preset.petId??undefined);}catch{/* a locked or unowned pet is skipped */}
+ }
+ if(preset.faithSelections){
+  const faith=activeFaithPreferences(result);
+  result={...result,character:{...result.character!,faith:{...faith,selectedBlessingIds:{...preset.faithSelections},
+   selectedBlessingId:Object.values(preset.faithSelections)[0]}}};
+ }
+ return result;
+}

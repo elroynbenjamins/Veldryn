@@ -1,8 +1,8 @@
 import {WAVE2_SETS,WAVE2_READY_SET_IDS,wave2Ready,wave2Owned,wave2Complete,wave2HasEffect} from '../src/core/profile-cosmetic-wave2';
 function ok(value:unknown,message:string){if(!value)throw new Error(message);}
-ok(WAVE2_SETS.length===4,'four reserved collections');
+ok(WAVE2_SETS.length===2,'two reserved collections');
 const all=WAVE2_SETS.flatMap(s=>[s.borderId,s.effectId,...s.iconIds]);
-ok(new Set(all).size===16,'sixteen distinct piece IDs');
+ok(new Set(all).size===8,'eight distinct piece IDs');
 for(const row of WAVE2_SETS){
  const ownership={unlockedProfileBorderIds:[row.borderId],unlockedProfileEffectIds:[row.effectId],unlockedProfileIconIds:[...row.iconIds]};
  const ready=[row.id];

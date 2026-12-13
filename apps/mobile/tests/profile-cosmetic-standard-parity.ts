@@ -1,5 +1,4 @@
 import {CRIMSON_GLOWS,CRIMSON_TRACKS,CRIMSON_EFFECT_PERIOD_MS,CRIMSON_GLOW_PERIOD_MS} from '../src/dev/crimson-oath-motion-review';
-import {STORMFORGED_GLOWS,STORMFORGED_TRACKS,STORMFORGED_EFFECT_PERIOD_MS,STORMFORGED_GLOW_PERIOD_MS} from '../src/dev/stormforged-motion-review';
 import {PROFILE_COSMETIC_RUNTIME} from '../src/theme/profile-cosmetic-runtime-v1';
 import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,ambientFrameTimeline,standardSignatureMoment,standardOrnamentFrame,standardSignaturePhase,standardSignatureFrame,signatureSceneFrameTimeline,standardTrackInterpolation,standardTrackWrapTimes,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
 import {profileSceneFrameSegments} from '../src/core/profile-frame-layout';
@@ -141,8 +140,8 @@ for(const row of standard){
 }
 const tide=wardrobeCollectionLabel({...tile('frame','cosmetic:tideborne:pearlframe'),name:'Tideborne Pearlframe'});
 ok(tide?.short==='Tideborne'&&tide.item==='Pearlframe'&&tide.fullName==='Tideborne · Pearlframe','avoid repeated collection prefix');
-const clock=wardrobeCollectionLabel({...tile('icon','cosmetic:clockwork:portrait-engineer'),name:'Covenant Engineer'});
-ok(clock?.short==='Clockwork'&&clock.item==='Engineer'&&clock.collection==='Clockwork Covenant','compact label and full accessible collection');
+const luxe=wardrobeCollectionLabel({...tile('frame','ascendant-stormforged-steel-crown'),name:'Stormforged Steel Crown'});
+ok(luxe?.short==='Stormforged'&&luxe.item==='Steel Crown'&&luxe.collection==='Stormforged Sovereign','compact label and full accessible collection');
 for(const set of PREMIUM_PROFILE_COSMETICS){
  ok(wardrobeCollectionName(tile('frame',set.borderId))===set.name,'premium border label');
  ok(wardrobeCollectionName(tile('effect',set.effectId))===set.name,'premium effect label');
@@ -151,33 +150,6 @@ for(const set of PREMIUM_PROFILE_COSMETICS){
 }
 ok(!wardrobeCollectionName(clear),'no label on clear');
 console.log('PASS consistent set labels without ownership or ID changes');
-
- // Validate Stormforged motion authoring before bitmap import. Artwork geometry is
- // deliberately not certified here. The full manifest checks above apply after import.
-const storm:Motion={collection:'Stormforged',motionProfile:'stormforged',effectPeriodMs:STORMFORGED_EFFECT_PERIOD_MS,glows:STORMFORGED_GLOWS,tracks:STORMFORGED_TRACKS};
-ok(storm.glows.length===8&&storm.tracks.length===5,'Stormforged matches standard node budget');
-ok(STORMFORGED_GLOW_PERIOD_MS===12000&&storm.effectPeriodMs===10800,'Stormforged shared clock and cadence');
-for(const [w,h] of [[104,72],[260,174],[340,205],[480,270]]){
- const refs=standard.map(s=>metrics(s,w,h)),m=metrics(storm,w,h);
- for(const key of ['area','opacity','glow'] as const){
-  ok(m[key]>=Math.min(...refs.map(v=>v[key]))*.85&&m[key]<=Math.max(...refs.map(v=>v[key]))*1.15,'Stormforged '+key+' standard parity');
- }
- for(const t of storm.tracks){
-  ok(t.maxDp<=18&&t.opacity>=.35&&t.opacity<=.78,'Stormforged bounded sprite');
-  ok(JSON.stringify(sampleCosmeticTrack(t,0,w,h))===JSON.stringify(sampleCosmeticTrack(t,1,w,h)),'Stormforged closed path clock');
-  for(const f of MOTION_STEPS){
-   const p=sampleCosmeticTrack(t,f,w,h);
-   ok(p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6,'Stormforged track stays within card');
-  }
- }
-}
-for(const g of storm.glows){
- const samples=MOTION_STEPS.map(f=>cosmeticGlowOpacity('stormforged',f,g.periodMs,g.phaseMs,g.peakOpacity));
- ok(samples.every(v=>v>=0&&v<=.86),'Stormforged bounded glow');
- ok(samples[0]===samples[samples.length-1],'Stormforged closed glow clock');
- ok(samples.slice(1).every((v,i)=>Math.abs(v-samples[i])<.18),'Stormforged gradual glow, not abrupt strobe');
-}
-console.log('PASS Stormforged authoring motion parity; artwork still required');
 
 const crimson:Motion={collection:'Crimson Oath',motionProfile:'crimson-oath',effectPeriodMs:CRIMSON_EFFECT_PERIOD_MS,glows:CRIMSON_GLOWS,tracks:CRIMSON_TRACKS};
 ok(crimson.glows.length===8&&crimson.tracks.length===5,'Crimson matches standard node budget');
@@ -204,7 +176,7 @@ ok(!profileIcon.includes('ProfileFrameOverlay')&&!profileIcon.includes('profileB
 console.log('PASS Crimson authoring motion parity and independent icon renderer; artwork still requires review');
 
  // New atlas sprites are actual bundled frames, not opacity-only animation.
-const signatureProfiles=['gloamward','frostbound','amberglass','briarbound','tideborne','clockwork','stormforged','crimson-oath'] as const;
+const signatureProfiles=['gloamward','frostbound','amberglass','briarbound','tideborne','crimson-oath'] as const;
 const renderer=readFileSync('src/components/ProfileCosmeticMotion.tsx','utf8');
 const spriteHashes=new Set<string>();
 for(const profile of signatureProfiles){
@@ -244,7 +216,7 @@ for(const profile of signatureProfiles){
   ok(samples.slice(1).every((p,i)=>Math.abs(p.opacity-samples[i].opacity)<.22),profile+' no abrupt border flash');
  }
 }
-ok(spriteHashes.size===8,'eight distinct signature atlases');
+ok(spriteHashes.size===signatureProfiles.length,'one distinct signature atlas per profile');
 for(const offset of [0,3]){
  const {inputRange,frames}=signatureFrameTimeline(offset);
  ok(inputRange.length===97&&frames.length===97&&inputRange[0]===0&&inputRange[96]===1,'native frame timeline covers one loop');
@@ -253,7 +225,7 @@ for(const offset of [0,3]){
 }
 ok(renderer.includes('signatureSprite(art.motionProfile,i')&&renderer.includes('signatureSprite(runtime.motionProfile,i')&&renderer.includes('size*4,height:size,transform:[{translateX:sprite.translateX}]'),'both native scene paths use clipped sprite strips');
 ok(renderer.includes('samplePresentedCosmeticGlow(art.motionProfile')&&renderer.includes('samplePresentedCosmeticGlow(runtime.motionProfile'),'both native border paths use themed sweeps');
-console.log('PASS eight unique transparent signature atlases, real frames, closed native timeline and bounded border motion');
+console.log('PASS unique transparent signature atlases per profile, real frames, closed native timeline and bounded border motion');
 
  // Phone-sized signature sprites reserve their larger footprint before sampling.
 const momentShapes=new Set<string>();
@@ -276,7 +248,7 @@ for(const profile of signatureProfiles){
   ok(animated.join(',')===(d>=6?'0,4':''),profile+' maximum two ornaments with compact fallback');
  }
 }
-ok(momentShapes.size===8,'each standard collection has distinct signature timing');
+ok(momentShapes.size===signatureProfiles.length,'each standard collection has distinct signature timing');
 for(const premium of ['celestial','draconic','abyssal','paradox'] as const){
  ok(standardSignatureMoment(premium,.5)===0&&!standardOrnamentFrame(premium,0,20),'premium motion excluded');
 }
@@ -397,7 +369,7 @@ console.log('PASS distinct original standard ambient sprites and restrained moti
 
 // Wave 2 keeps its hashed base artwork/manifest and native budget; only its
 // presentation chooses richer primary motifs and theme-specific motion.
-for(const name of ['pearl-bubble','brass-gear','lightning-branch','scarlet-petal']){
+for(const name of ['pearl-bubble','scarlet-petal']){
  const png=readFileSync('assets/profile-cosmetics-ambient/'+name+'.png');
  ok(png.readUInt32BE(16)===16&&png.readUInt32BE(20)===16&&png[25]===6,'wave2 ambient RGBA dimensions: '+name);
 }
@@ -440,9 +412,9 @@ for(const profile of signatureProfiles){
  ok(inputRange.length<=61&&inputRange.slice(1).every((t,i)=>t>inputRange[i]),profile+' bounded held-frame graph');
  ok(renderer.includes('profile-cosmetics-ambient-motion/'+profile+'.png'),profile+' atlas is bundled in native renderer');
 }
-ok(ambientAtlasHashes.size===8,'eight distinct ambient animation atlases');
+ok(ambientAtlasHashes.size===signatureProfiles.length,'one distinct ambient animation atlas per profile');
 for(const profile of ['celestial','draconic','abyssal','paradox'] as const)ok(ambientFrameTimeline(profile).frames.join(',')==='0,0','premium excluded from new artwork cadence');
-console.log('PASS eight unique four-frame ambient sprite atlases and closed native cadence');
+console.log('PASS unique four-frame ambient sprite atlases per profile and closed native cadence');
 
 // The native ambient atlas now follows authored lifetime instead of spinning
 // independently; center readability and border ornaments are kept restrained.

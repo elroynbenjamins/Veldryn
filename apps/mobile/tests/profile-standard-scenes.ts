@@ -5,8 +5,8 @@ import {collectibleCatalogForState,collectionBonusBreakdown} from '../src/core/c
 import {WAVE2_SETS} from '../src/core/profile-cosmetic-wave2';
 function ok(value:unknown,message:string){if(!value)throw new Error(message);}
 
-ok(STANDARD_SET_SCENES.length===8,'one matching scene per standard animated set');
-ok(new Set(STANDARD_SET_SCENES.map(row=>row.sceneId)).size===8,'distinct scene IDs');
+ok(STANDARD_SET_SCENES.length===6,'one matching scene per standard animated set');
+ok(new Set(STANDARD_SET_SCENES.map(row=>row.sceneId)).size===STANDARD_SET_SCENES.length,'distinct scene IDs');
 for(const set of WAVE2_SETS)ok(STANDARD_SET_SCENES.some(row=>row.borderId===set.borderId),'wave 2 set has a scene slot: '+set.id);
 ok(standardSetScene('bg_forest_sanctum')===null&&standardSetScene(undefined)===null,'ordinary backgrounds are not set scenes');
 
@@ -220,13 +220,15 @@ console.log('PASS three private replacement full sets, both portraits, authorita
 // Presentation cutover does not change the authoritative legacy catalog or save.
 import {privateStandardReworkWardrobe,privateStandardReworkQuickSets} from '../src/components/profile/wardrobe-visual-tiers';
 import type {WardrobeCategory} from '../src/core/profile-wardrobe';
-const cutoverIds=['cosmetic:gloamward:arcane-frame','cosmetic:clockwork:mechanism','cosmetic:stormforged:thunderframe','cosmetic:nightreaver:frame','frame_gloamward','ascendant-stormforged-steel-crown'];
+// Clockwork and Stormforged standard sets were deleted outright, so their IDs can no
+// longer be produced as wardrobe rows and are not part of the presentation cutover.
+const cutoverIds=['cosmetic:gloamward:arcane-frame','cosmetic:nightreaver:frame','frame_gloamward','ascendant-stormforged-steel-crown'];
 const cutoverCategory:WardrobeCategory={kind:'frame',label:'Frames',owned:cutoverIds.length,total:cutoverIds.length,rows:cutoverIds.map(id=>({kind:'frame',id,name:id,group:'Fixture',unlocked:true,equipped:false}))};
 const privateRows=privateStandardReworkWardrobe(retainedOwner,[cutoverCategory])[0];
-ok(privateRows.rows.map(r=>r.id).join(',')===cutoverIds.slice(3).join(','),'private cutover hides only three retired animated frames, preserves static reward and Luxe');
-ok(privateRows.owned===3&&privateRows.total===3&&cutoverCategory.rows.length===6,'counts follow presentation without mutating input');
+ok(privateRows.rows.map(r=>r.id).join(',')===cutoverIds.slice(1).join(','),'private cutover hides only the retired animated frame, preserves static reward and Luxe');
+ok(privateRows.owned===3&&privateRows.total===3&&cutoverCategory.rows.length===4,'counts follow presentation without mutating input');
 ok(privateStandardReworkWardrobe(base,[cutoverCategory])[0].rows.length===3,'ordinary account uses same active catalogue');
-const cutoverSets=['gloamward','clockwork','stormforged','nightreaver','ascendant-stormforged-sovereign'].map(id=>({id}));
+const cutoverSets=['gloamward','nightreaver','ascendant-stormforged-sovereign'].map(id=>({id}));
 ok(privateStandardReworkQuickSets(retainedOwner,cutoverSets).map(s=>s.id).join(',')==='nightreaver,ascendant-stormforged-sovereign','private quick sets preserve premium Stormforged');
 ok(privateStandardReworkQuickSets(base,cutoverSets).length===2,'non-tester uses same active quick set catalogue');
 console.log('PASS ordinary wardrobe cutover and exact legacy preservation');

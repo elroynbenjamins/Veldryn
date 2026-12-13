@@ -7,6 +7,8 @@ import {dungeonGuideText} from './dungeon-home-guide';
 // Each row contains English, German, Spanish, Dutch, Italian and French.
 // English source keys also let owned views translate core-generated presentation text.
 export const accountTranslationRows = {
+  "Weekly Proving Grounds": ["Weekly Proving Grounds","Wöchentliche Bewährungsproben","Pruebas semanales","Wekelijkse krachtproeven","Prove settimanali","Épreuves hebdomadaires"],
+  "Earn weekly companion rewards through normal gameplay.": ["Earn weekly companion rewards through normal gameplay.","Verdiene wöchentliche Begleiterbelohnungen im normalen Spielverlauf.","Consigue recompensas semanales de compañeros jugando con normalidad.","Verdien wekelijkse metgezelbeloningen door gewoon te spelen.","Ottieni ricompense settimanali per i compagni giocando normalmente.","Gagnez des récompenses hebdomadaires de compagnons en jouant normalement."],
   "Show more": ["Show more","Mehr anzeigen","Mostrar más","Meer tonen","Mostra altro","Afficher plus"],
   "Show less": ["Show less","Weniger anzeigen","Mostrar menos","Minder tonen","Mostra meno","Afficher moins"],
   "Open the Veldryn Store": ["Open the Veldryn Store","Öffne den Veldryn-Shop","Abre la tienda de Veldryn","Open de Veldryn-winkel","Apri il negozio di Veldryn","Ouvre la boutique Veldryn"],
@@ -1747,7 +1749,7 @@ const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,strin
   'Show more':['Показать ещё','Daha fazla göster'],
   'Show less':['Показать меньше','Daha az göster'],
   'Open the Veldryn Store':['Открыть магазин Veldryn','Veldryn Mağazasını aç'],
-  'Dismiss':['Закрыть','Kapat'],
+  'Dismiss':['Закрыть','Kapat'],
   'Adventure':['Приключения','Macera'],
   'Social':['Общение','Sosyal'],
   'Rewards & bonuses':['Награды и бонусы','Ödüller ve bonuslar'],

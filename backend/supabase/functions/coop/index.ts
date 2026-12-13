@@ -45387,13 +45387,13 @@ if (recipesById.size !== RECIPES.length) throw new Error("Duplicate recipe IDs i
 var LEGACY_SEASONAL_CLAIM_CUTOFF_MS = Date.UTC(2026, 11, 1);
 
 // ../apps/mobile/src/core/stat-tree-stat-projection-v2.ts
-var keys = ["attackFlat", "defenseFlat", "defenseBps", "maxHpFlat", "maxHpBps", "healingPowerFlat", "accuracyFlat", "evasionFlat", "hasteBps", "critChanceBps", "critDamageBps", "wardBps", "shieldStrengthBps", "healingPowerBps", "penetrationBps", "damageReductionBps", "retaliationBps", "physicalDamageBps", "fireDamageBps", "iceDamageBps", "shadowDamageBps", "arcaneDamageBps", "natureDamageBps", "fireResistanceBps", "iceResistanceBps", "shadowResistanceBps", "arcaneResistanceBps", "natureResistanceBps"];
+var keys = ["attackFlat", "defenseFlat", "defenseBps", "maxHpFlat", "maxHpBps", "healingPowerFlat", "accuracyFlat", "accuracyBps", "evasionFlat", "evasionBps", "hasteBps", "critChanceBps", "critDamageBps", "wardBps", "shieldStrengthBps", "healingPowerBps", "penetrationBps", "damageReductionBps", "retaliationBps", "physicalDamageBps", "fireDamageBps", "iceDamageBps", "shadowDamageBps", "arcaneDamageBps", "natureDamageBps", "fireResistanceBps", "iceResistanceBps", "shadowResistanceBps", "arcaneResistanceBps", "natureResistanceBps"];
 var known = new Set(keys);
 var clamp2 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 function projectConfirmedTreeEffectsV2(effects) {
   if (effects !== void 0 && (!effects || typeof effects !== "object" || Array.isArray(effects) || Object.entries(effects).some(([k, v]) => !known.has(k) || !Number.isSafeInteger(v) || Math.abs(v) > 1e4))) throw Error("invalid_confirmed_tree_effects");
   const get2 = (k) => effects?.[k] ?? 0, bps = (k) => get2(k) / 1e4;
-  const nominalSpeed = bps("hasteBps") + get2("evasionFlat") / 1400;
+  const nominalSpeed = bps("hasteBps") + bps("evasionBps") + get2("evasionFlat") / 1400;
   const abilityPower = bps("healingPowerBps") + bps("shieldStrengthBps");
   return {
     attack: get2("attackFlat"),
@@ -45402,7 +45402,7 @@ function projectConfirmedTreeEffectsV2(effects) {
     hp: get2("maxHpFlat"),
     hpMultiplier: 1 + bps("maxHpBps"),
     healingFlat: get2("healingPowerFlat"),
-    accuracy: get2("accuracyFlat") / 1400,
+    accuracy: bps("accuracyBps") + get2("accuracyFlat") / 1400,
     nominalSpeed,
     abilityPower,
     critChance: bps("critChanceBps"),
@@ -52093,7 +52093,7 @@ var TREES = {
   IRONWARDEN: { name: "Iron Bastion", paths: [
     P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps"),
     P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps"),
-    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyFlat", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyBps", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
   ] },
   BASTION: { name: "Citadel", paths: [
     P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps"),
@@ -52102,59 +52102,59 @@ var TREES = {
   ] },
   DREADGUARD: { name: "Bloodbound Web", paths: [
     P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps"),
-    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
     P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat")
   ] },
   WAYFINDER: { name: "Hunter's Web", paths: [
     // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
-    P("Marksman", ["accuracyFlat", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
-    P("Skirmisher", ["evasionFlat", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
-    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyFlat", "critChanceBps", "evasionFlat"], "defenseFlat")
+    P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
+    P("Skirmisher", ["evasionBps", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "evasionBps"], "defenseFlat")
   ] },
   RAVAGER: { name: "Warpath", paths: [
-    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyFlat", "retaliationBps", "maxHpFlat"], "hasteBps"),
-    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionFlat", "physicalDamageBps"], "defenseFlat"),
-    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionFlat", "healingPowerFlat", "maxHpBps"], "attackFlat")
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionBps", "physicalDamageBps"], "defenseFlat"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionBps", "healingPowerFlat", "maxHpBps"], "attackFlat")
   ] },
   HEXWEAVER: { name: "Runic Constellation", paths: [
-    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyFlat", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
-    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyFlat", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
-    P("Spellguard", ["wardBps", "maxHpFlat", "evasionFlat", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "evasionBps", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
   ] },
   KNIFE_DANCER: { name: "Blade Spiral", paths: [
-    P("Precision", ["critChanceBps", "accuracyFlat", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
-    P("Tempo", ["hasteBps", "attackFlat", "evasionFlat", "critChanceBps", "accuracyFlat", "damageReductionBps"], "defenseFlat"),
-    P("Shadowstep", ["evasionFlat", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyFlat")
+    P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Tempo", ["hasteBps", "attackFlat", "evasionBps", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat"),
+    P("Shadowstep", ["evasionBps", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps")
   ] },
   DAWNKEEPER: { name: "Solar Halo", paths: [
-    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
     P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat"),
     P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps")
   ] },
   STONECALLER: { name: "Rooted Constellation", paths: [
     P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps"),
     P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat"),
-    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyFlat", "damageReductionBps"], "defenseFlat")
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyBps", "damageReductionBps"], "defenseFlat")
   ] }
 };
 var STAT_LABELS = {
   // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
-  // own projection does (speed = hasteBps/10000 + evasionFlat/1400). Flat and basis-point sources
-  // of one stat share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+  // own projection does (speed = hasteBps/10000 + evasionBps/10000). Two sources of one stat
+  // share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
   attackFlat: "Attack",
-  defenseFlat: "Defense",
+  defenseFlat: "Armor",
   maxHpFlat: "Max HP",
-  healingPowerFlat: "Healing Power",
-  accuracyFlat: "Accuracy",
-  evasionFlat: "Speed",
+  healingPowerFlat: "Ability Power",
+  accuracyBps: "Accuracy",
+  evasionBps: "Speed",
   hasteBps: "Speed",
-  critChanceBps: "Critical Chance",
+  critChanceBps: "Crit Rate",
   damageReductionBps: "Damage Reduction",
   retaliationBps: "Damage Retaliation",
   wardBps: "Elemental Ward",
   shieldStrengthBps: "Shield Strength",
   maxHpBps: "Max HP",
-  healingPowerBps: "Healing Power",
+  healingPowerBps: "Ability Power",
   physicalDamageBps: "Physical Damage",
   fireDamageBps: "Fire Damage",
   shadowDamageBps: "Shadow Damage",
@@ -52169,8 +52169,8 @@ var MAJOR_NAMES = {
   maxHpBps: ["Vigor", "Endurance", "Undying Frame"],
   healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
   healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
-  accuracyFlat: ["Keen Eye", "True Aim", "Steady Hand"],
-  evasionFlat: ["Light Feet", "Slip Away", "Blur"],
+  accuracyBps: ["Keen Eye", "True Aim", "Steady Hand"],
+  evasionBps: ["Light Feet", "Slip Away", "Blur"],
   hasteBps: ["Quickening", "Flow", "Swift Hands"],
   critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
   damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
@@ -52184,7 +52184,7 @@ var MAJOR_NAMES = {
   natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
   arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
 };
-var SMALL = { attackFlat: 1, defenseFlat: 4, maxHpFlat: 5, healingPowerFlat: 1, accuracyFlat: 7, evasionFlat: 7, critChanceBps: 25, damageReductionBps: 50 };
+var SMALL = { attackFlat: 1, defenseFlat: 1, maxHpFlat: 5, healingPowerFlat: 1, accuracyBps: 50, evasionBps: 50, critChanceBps: 25, damageReductionBps: 50 };
 var smallAmount = (stat) => SMALL[stat] ?? 100;
 function statTreeLabelV2(stat) {
   return STAT_LABELS[stat] ?? stat;
@@ -52352,7 +52352,7 @@ function serverBuildCatalogV2() {
 }
 
 // online/gameplay-tree-authority-v2.ts
-var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1500, "critChanceBps": 1e3, "accuracyFlat": 84, "evasionFlat": 210, "hasteBps": 1e3, "defenseBps": 1600, "maxHpBps": 1800, "healingPowerBps": 1800, "shieldStrengthBps": 1500, "wardBps": 600, "fireDamageBps": 1500, "fireResistanceBps": 1200, "iceDamageBps": 1500, "iceResistanceBps": 1200, "shadowDamageBps": 1500, "shadowResistanceBps": 1200, "arcaneDamageBps": 1500, "arcaneResistanceBps": 1200, "natureDamageBps": 1500, "natureResistanceBps": 1200, "attackFlat": 100, "defenseFlat": 200, "maxHpFlat": 500, "healingPowerFlat": 100, "damageReductionBps": 800, "retaliationBps": 1200, "critDamageBps": 3e3, "penetrationBps": 2e3 });
+var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1500, "critChanceBps": 1e3, "accuracyFlat": 84, "accuracyBps": 600, "evasionFlat": 210, "evasionBps": 1500, "hasteBps": 1e3, "defenseBps": 1600, "maxHpBps": 1800, "healingPowerBps": 1800, "shieldStrengthBps": 1500, "wardBps": 600, "fireDamageBps": 1500, "fireResistanceBps": 1200, "iceDamageBps": 1500, "iceResistanceBps": 1200, "shadowDamageBps": 1500, "shadowResistanceBps": 1200, "arcaneDamageBps": 1500, "arcaneResistanceBps": 1200, "natureDamageBps": 1500, "natureResistanceBps": 1200, "attackFlat": 100, "defenseFlat": 200, "maxHpFlat": 500, "healingPowerFlat": 100, "damageReductionBps": 800, "retaliationBps": 1200, "critDamageBps": 3e3, "penetrationBps": 2e3 });
 var fail = (reason) => {
   throw Error("choice_stats_" + reason);
 };

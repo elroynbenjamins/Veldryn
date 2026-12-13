@@ -140,32 +140,37 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
 
  const statTiles=[
   {label:'Attack',value:num(stats.attack),domain:'combat' as const},
-  {label:'Health',value:num(stats.hp),domain:'companions' as const},
-  {label:'Defense',value:num(stats.defense),domain:'dungeons' as const},
-  {label:'Power',value:num(stats.power),domain:'quests' as const},
+  {label:'Max HP',value:num(stats.hp),domain:'companions' as const},
+  {label:'Armor',value:num(stats.defense),domain:'dungeons' as const},
+  {label:'Ability Power',value:num(stats.power),domain:'quests' as const},
  ];
  /** Grouped so the twelve numbers read as three short lists rather than one long
   * one. Each row carries its stat's own icon and identity colour, so a stat looks
   * the same here as everywhere else in the game. */
  const pct=(v:number,places=1)=>(v*100).toFixed(places)+'%';
  const detailGroups:{title:string;rows:{kind:StatIconKind;label:string;value:string}[]}[]=[
+  // The simplified 2.0 vocabulary, as equipment-v2-sets.ts defines it: Power and
+  // Potency fold into Ability Power, Haste and Evasion into Speed, Tenacity and
+  // Defense into Armor. The retired names here contradicted every set bonus and
+  // the character sheet, which already speak the merged set. Armor and Speed each
+  // read as one row, but the two numbers behind them are not added: mitigation is
+  // flat and its set bonus a percentage, and dodge is not attack speed. The
+  // character sheet shows both figures side by side, so this does too.
   {title:'Offense',rows:[
    {kind:'attack',label:'Attack',value:num(stats.attack)},
-   {kind:'power',label:'Power',value:num(stats.power)},
+   {kind:'potency',label:'Ability Power',value:num(stats.power)},
    {kind:'penetration',label:'Penetration',value:num(stats.penetration)},
   ]},
   {title:'Survival',rows:[
-   {kind:'health',label:'Health',value:num(stats.hp)},
-   {kind:'defense',label:'Defense',value:num(stats.defense)},
-   {kind:'armor',label:'Armor',value:num(stats.armor)},
+   {kind:'health',label:'Max HP',value:num(stats.hp)},
+   {kind:'armor',label:'Armor',value:num(stats.defense)+(stats.armor>0?' · +'+pct(stats.armor):'')},
    {kind:'ward',label:'Ward',value:num(stats.ward)},
   ]},
   {title:'Precision',rows:[
-   {kind:'critChance',label:'Critical chance',value:pct(stats.critChance)},
-   {kind:'critDamage',label:'Critical damage',value:pct(stats.critMultiplier,0)},
+   {kind:'critChance',label:'Crit Rate',value:pct(stats.critChance)},
+   {kind:'critDamage',label:'Crit Damage',value:pct(stats.critMultiplier,0)},
    {kind:'accuracy',label:'Accuracy',value:pct(stats.accuracy)},
-   {kind:'evasion',label:'Evasion',value:pct(stats.evasion)},
-   {kind:'haste',label:'Haste',value:pct(stats.haste)},
+   {kind:'haste',label:'Speed',value:pct(stats.haste)+' · '+pct(stats.evasion)+' dodge'},
   ]},
  ];
 
@@ -627,8 +632,11 @@ function makeStyles(C:ThemeColors){
   statValue:{fontSize:17,fontWeight:'700'},
   statLabel:{fontSize:10,color:C.muted,marginTop:3},
 
-  gearGrid:{flexDirection:'row',flexWrap:'wrap',gap:7},
-  gearSlot:{flexBasis:'22%',flexGrow:1,minWidth:0,alignItems:'center',gap:5},
+  // Ten slots in two rows of five, the same shape the character screen uses, so a
+  // build looks the same wherever it is read. The basis leaves room for the four
+  // gaps; flexGrow then shares out the rounding remainder.
+  gearGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:7},
+  gearSlot:{flexBasis:'18%',maxWidth:'18%',minWidth:0,alignItems:'center',gap:5},
   gearTile:{width:'100%',aspectRatio:1.22,borderWidth:1,borderRadius:8,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',overflow:'hidden'},
   gearTileEmpty:{borderStyle:'dashed',backgroundColor:'transparent'},
   gearEmptyMark:{fontSize:15,color:C.disabled},

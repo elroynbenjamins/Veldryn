@@ -384,8 +384,10 @@ export function SkillsV2PreviewScreen({
     <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {data.role} · Lv {level}</Text></View>
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
-  <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={2} onChange={id=>{setTab(id);setNotice('');}}/>
+  {/* The build slot comes first: it decides what Skills and Talents are editing,
+      so reading it after the tabs put the question after the answer. */}
   <LoadoutTabStrip state={state} slots={repoTabSlots} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>
+  <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={2} onChange={id=>{setTab(id);setNotice('');}}/>
   {tab==='skills'?renderSkills():renderTalents()}
   {repoBusy?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>Saving to {repoTabSlots?.[loadoutIndex]?.name??'your build'}…</Text></View>:null}
   {repoError&&repoError!=='feature_disabled'

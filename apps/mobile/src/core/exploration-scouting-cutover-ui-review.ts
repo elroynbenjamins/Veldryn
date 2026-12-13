@@ -1,6 +1,6 @@
 /** Hidden UI cutover contract. No navigation registrations are changed here. */
 import type {AccountExploration} from './exploration-account-review';
-import {progressWithinLevel} from './progression';
+import {accountExplorationProgressWithinLevel} from './progression';
 
 export const SCOUTING_2_UI_CUTOVER_RELEASED=false as const;
 export const SCOUTING_2_PRIMARY_DESTINATION={screen:'Skills',section:'Exploration',tab:'Explore'} as const;
@@ -22,7 +22,7 @@ export function scouting2CutoverDestination(entry:LegacyScoutingEntry){
 
 /** Account projection replaces the old per-character SkillHero for Exploration. */
 export function accountExplorationHero(account:AccountExploration){
- const progress=progressWithinLevel(account.xp,account.level);
+ const progress=accountExplorationProgressWithinLevel(account.xp,account.level);
  return {name:'Exploration',scope:'Account-wide',level:account.level,xp:account.xp,currentXp:progress.current,nextXp:progress.need,
   characterSlotContribution:0 as const,subtitle:'Routes, Scouting & Discoveries'};
 }

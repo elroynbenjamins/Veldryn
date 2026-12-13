@@ -19,7 +19,7 @@ async function main(){
  state.account.longTermAccountScopeId=accountId;
  state.character={...awardClassSkillXp(state.character!,10000).character,id:characterId,level:25,xp:characterTotalXpAtLevel(25),
   equipment:Object.fromEntries(noviceSetFor('WAYFINDER').slots.map(slot=>[slot,noviceItemId('WAYFINDER',slot)]))};
- const root=statTreeV2('WAYFINDER').nodes.find(node=>node.root&&node.stat==='accuracyFlat')!;
+ const root=statTreeV2('WAYFINDER').nodes.find(node=>node.root&&node.stat==='accuracyBps')!;
  assert.ok(combinedClassCombatSkillProgress(state.character!).level>=2);
  const skills={specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,
   activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{},signaturePassiveIds:[]};

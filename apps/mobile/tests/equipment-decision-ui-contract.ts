@@ -1,4 +1,5 @@
 import {bonusRollQualityRarity} from '../src/core/bonus-roll-quality';
+import {gameplayAccentV2,identityTintV2} from '../src/theme/gameplay-identity-v2';
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 const read=(path:string)=>fs.readFileSync(path,'utf8');
@@ -21,11 +22,11 @@ ok(character.includes('equippedSetPieceCount(character.equipment,set!)'),'Select
 ok(character.includes('selectedDecision.upgrade.canAfford')&&!character.includes('Additional item details')&&read('src/components/EquipmentEnhancementModal.tsx').includes('materialCosts.map('),'Character shows current enhance readiness; exact material counts live in the Enhance sheet');
 ok(character.includes('selectedDecision.upgrade.successChance')&&character.includes('selectedDecision.upgrade.targetRank'),'Enhance tool must show the next rank and live success chance');
 ok(character.includes("onPress={()=>openEnhancement('upgrade')}")&&character.includes("onPress={()=>openEnhancement('gems')}")&&character.includes('setShowSets(value=>!value)')&&character.includes('setPickerSlot(selected.slot)'),'Direct actions must retain all four equipment workflows');
-ok(character.includes('EQUIPMENT_SLOT_ORDER.find')&&character.includes('onEquip?setPickerSlot(selected.slot):onInventory()'),'Character must show equipped gear first and keep swapping available');
+ok(character.includes('EQUIPMENT_SLOT_ORDER.find')&&character.includes('handoffInspector(()=>{if(onEquip)setPickerSlot(selected.slot);else onInventory()})'),'Character must show equipped gear first and keep swapping available');
 ok(!character.includes('showGuidance')&&!character.includes('s.toolTabs')&&character.includes('s.toolDisclosure'),'Equipment guidance must stay compact and progressively disclosed');
 ok(character.includes('effectiveTextScale>1.2')&&character.includes('event.nativeEvent.layout.width')&&character.includes('setGearWidth(previous=>'),'Equipment detail must respond to measured width and large text');
 ok(character.includes('setEnhancingItemId(itemId)')&&character.includes('itemId={enhancingItemId}')&&character.includes('onUpgrade={()=>onUpgrade(enhancingItemId)}'),'Enhancement operations must target the explicit selected item ID');
-ok(character.includes('s.itemFocus')&&character.includes('stackItem&&s.stackedActions')&&character.includes('selected.item?localizedItemName'),'Selected gear detail must stay visible and actions must stack on narrow devices');
+ok(character.includes('s.itemFocus')&&character.includes('stackItem&&s.stackedActions')&&character.includes('selected.item?localizedItemName'),'Selected gear detail must remain accessible and actions must stack on narrow devices');
 ok(character.includes("const visibleSets=showAllSets?equippedSets:equippedSets.slice(0,2)")&&character.includes('Next bonus at {count} pieces'),'Sets should prioritize visible progress and progressively reveal additional sets');
 ok(character.includes('state.character?.id')&&character.includes('setEnhancingItemId(null)'),'Character switching must clear pending equipment modal context');
 ok(character.includes('stackItem=width<360||effectiveTextScale>=1.3')&&character.includes('stackedAction:{flex:0,minWidth:0,width:')&&character.includes('effectiveTextScale>1.45'),'Compact action layout must accommodate narrow screens and enlarged text');
@@ -43,11 +44,11 @@ ok(bonusRollQualityRarity(400,undefined)===undefined&&bonusRollQualityRarity(601
 ok(bonusRollQualityRarity(400,[200,600])==='rare'&&bonusRollQualityRarity(400,[200,400])==='mythic','Same absolute roll must be graded against its own range');
 ok(character.includes('bonusRollQualityRarity(basisPoints,range)')&&character.includes('rarityNameColor(roll.rollQuality,C.dark,C.muted)')&&character.includes('profileText(language,rarityMeta(roll.rollQuality).label)'),'Character affix value must use independent roll color and accessible localized grade');
 ok(character.includes('const headerStatsInline=false')&&character.includes('headerName')&&character.includes("baseGrid:{flexDirection:'row',flexWrap:'wrap'"),'Equipment header keeps identity and wrapping full-width stats separate for narrow devices');
-ok(character.includes('{!headerStatsInline?baseStatSummary:null}')&&character.split('<StatHelpDisclosure').length===2,'Base stats must appear once beneath the equipment header');
+ok(character.includes('{baseStatSummary}')&&character.split('<StatHelpDisclosure').length===2,'Base stats must appear once beneath the equipment header');
 ok(character.includes('expanded={showBaseHelp} onExpandedChange={setShowBaseHelp} externalContent inline={headerStatsInline}')&&character.includes('<StatHelpContent entries={baseHelpEntries}/>')&&statHelp.includes('expanded&&!externalContent'),'Stat help must remain full width with one shared accessible trigger');
 ok(character.includes('setShowBaseHelp(false);')&&character.includes('setShowBaseHelp(false);setShowSelectedSet(false)},[character.id')&&character.includes('headerItemName:{flexShrink:1,minWidth:0}'),'Equipment changes must clear open help and names must remain able to wrap');
 ok(character.includes("baseCell:{flexDirection:'row'")&&character.includes('moreTrigger:{width:44,minHeight:44')&&character.includes('unequipLink:{minHeight:44'),'Base stats wrap and Unequip stays behind accessible 44 point overflow controls');
-ok(character.includes("unequipLink:{minHeight:44,position:'absolute',right:48,top:0")&&character.indexOf('{showMore&&selected.item?<Pressable')>character.indexOf('style={s.moreTrigger}')&&character.indexOf('{showMore&&selected.item?<Pressable')<character.indexOf('{!headerStatsInline?baseStatSummary:null}'),'Unequip must open to the left of the overflow trigger without adding a stats row');
+ok(character.includes("unequipLink:{minHeight:44,position:'absolute',right:52,top:8")&&character.includes('showMore&&selected.item?<View style={StyleSheet.absoluteFill}')&&character.includes('onPress={()=>setShowMore(false)}')&&character.includes('style={s.unequipLink}'),'Unequip must open to the left of the overflow trigger without adding a stats row');
 ok(character.includes('summary={<View style={[s.baseGrid,headerStatsInline&&s.baseRailGrid]}>')&&character.includes('summaryLabel={')&&statHelp.includes('summary!=null&&s.compactTrigger'),'Base stats must share one inline accessible help trigger');
 ok(character.includes('inspectStats:{gap:5}')&&character.includes("baseCell:{flexDirection:'row'"),'Base stats must not return to a padded nested card or vertical stat column');
 ok(character.includes('selectedCopy?.equipmentBonusRollVersion')&&character.includes('selectedCopy?.weaponBonusRollVersion')&&character.includes('equipmentBonusRange(armorConfig.tier,roll.stat,armorConfig.slot,selectedCopy.rarity,equipmentVersion)')&&character.includes('weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity)'),'Roll ranges must use exact-copy mint version and rarity for both weapon and non-weapon gear');
@@ -56,8 +57,14 @@ ok(character.includes('rollCountLabel')&&character.includes('expectedRollCount>=
 ok(character.includes('s.innateStrip')&&character.includes('borderLeftColor:C.special')&&character.includes('rarityNameColor(roll.rollQuality,C.dark,C.muted)')&&character.includes('selected.item?.passive?.trim()'),'Innate traits and random bonus values must be visually distinct and conditional');
 ok(character.includes('stackSockets=gearWidth-18<270||effectiveTextScale>1.2')&&character.includes('s.socketGrid,stackSockets&&s.stackedActions')&&character.includes('stackSockets&&s.stackedAction'),'Sockets must share a row when space permits and stack on narrow or large-text layouts');
 ok(character.includes('minHeight:44')&&character.includes('accessibilityLabel={profileT(language,kind')&&character.includes('equippedGemLabel(id,kind)'),'Socket targets and full gem accessibility labels must be preserved');
-ok(character.includes('showSelectedSet?<SetStripes count={setCount}')&&character.includes('activeMilestones.length'),'Set progress remains available without a permanent secondary progress bar');
-ok(character.includes('function SetStripes(')&&character.includes('Array.from({length:total}')&&character.includes('next===index+1?marker')&&(character.match(/<SetStripes /g)||[]).length===2,'Set progress is drawn as one stripe per piece with the next bonus marked, in the item and equipped-set panels');
+ok(character.includes('<SetStripes count={setCount}')&&character.includes('activeMilestones.length')&&character.includes('showSelectedSet?selectedMilestones.map'),'The item always shows slim progress stripes while bonus descriptions remain expandable');
+const stripes=read('src/components/EquipmentSetStripes.tsx');
+const quickInspect=read('src/components/ItemQuickInspect.tsx');
+ok(stripes.includes('Array.from({length:size}')&&stripes.includes('next===index+1?marker')&&stripes.includes('accessibilityRole="progressbar"')&&!stripes.includes('Pressable')&&(character.match(/<SetStripes /g)||[]).length===3&&!character.includes('s.setMilestones'),'Overview, inspector and expanded equipped sets share one passive stripe per piece, never milestone buttons');
+ok(quickInspect.includes('<EquipmentSetStripes count={canPreviewGear?gearDecision.set.previewPieces:gearDecision.set.currentPieces}')&&read('src/components/EquipmentPouchPanel.tsx').includes('<ItemQuickInspect')&&read('src/screens/InventoryScreen.tsx').includes('<ItemQuickInspect'),'Stored gear uses the same stripes without confusing actual and preview counts');
+ok(character.includes('<StatIcon kind={icon} size={20}/>')&&!character.includes('<Text style={s.detailStats}>{label}</Text><Text style={[s.baseValue')&&character.includes("gl(icon==='health'?'Max HP':icon==='attack'?'Attack':'Defense')"),'Base stats use large icons and values with localized spoken stat names');
+ok(character.includes('s.enhancementGroup')&&character.includes('identityButton(craftAccent)')&&character.includes('selectedDecision.upgrade.canAfford?s.toolSuccess:s.toolWarning'),'Enhancement identity is copper; success remains a separate status');
+ok(quickInspect.includes('s.baseIconStat')&&quickInspect.includes('size={20}')&&quickInspect.includes('accent={gemAccent}'),'Inventory and pouch share icon-first stats and gem identity');
 
 
 ok(preview.includes('useGameTheme'),'Equipment comparison must use the active theme');
@@ -73,3 +80,31 @@ ok(decision.includes('upgradeQuote'),'Decision model must reuse authoritative en
 ok(decision.includes('equipmentSetDef'),'Decision model must reuse the V33 set catalog');
 
 console.log('PASS: equipment decision surfaces are compact, rarity-aware, set-aware and theme-safe');
+
+// Character 2.0.2: preserve actions and precise item data in the new modal presentation.
+ok(character.includes('visible={showInspector}')&&character.includes('onDismiss={finishInspectorHandoff}')&&character.includes("Platform.OS!=='ios'")&&character.includes('pendingInspectorAction.current=null'),'Inspector must hand off to another native modal only after dismissal and clear stale work');
+ok(character.includes('roll.rollProgress!==undefined')&&character.includes('basisPoints-range[0]')&&character.includes('range[1]-range[0]'),'Affix progress must be computed from the owned roll range');
+ok(character.includes('TutorialBeacon id="character-equipment"')&&character.includes('visible={showPower||showStats}'),'Equipment tutorial and separate detail sheets must remain accessible');
+const quickLoadouts=read('src/components/SavedLoadoutsPanel.tsx');
+ok(quickLoadouts.includes('preset.equipmentInstanceIds?.[key]===character.equipmentInstanceIds?.[key]')&&quickLoadouts.includes('preset.petId!==undefined')&&quickLoadouts.includes('preset.faithSelections!==undefined'),'Equipped preset indicators must use actual copy identities and recorded selections');
+ok(quickLoadouts.includes('commandPending.current')&&quickLoadouts.includes('deletePending===selected.id')&&quickLoadouts.includes('disabled={busy||combatLocked}'),'Loadout actions must guard duplicate submissions, confirm deletion and respect combat lock');
+
+ok(character.includes('current?.id!==owner||current.equipment[slot]!==itemId||current.equipmentInstanceIds?.[slot]!==copyId'),'Deferred equipment actions must not target changed characters, items or owned copies');
+ok(character.includes('if(gearActionPending.current)return')&&character.includes('if(latestCharacter.current?.id===owner)setMessage'),'Rapid duplicate gear actions and stale character feedback must be guarded');
+ok(character.includes('rollProgress:range&&bonusRollQualityRarity(basisPoints,range)!==undefined'),'Unknown or inconsistent historical roll ranges must not show a fabricated progress bar');
+
+// Character accents use the established 2.0 identities, independent of rarity or feedback.
+const characterHero=read('src/components/CharacterIdentityHero.tsx');
+ok(identityTintV2('#000000','#FFFFFF',.1)==='#1a1a1a'&&identityTintV2('#123456','#ffffff',0)==='#123456','Identity surface tint must be a subtle opaque color mix');
+ok(identityTintV2('#123456','transparent')==='#123456'&&identityTintV2('#123456','#ffffff',NaN)==='#123456','Invalid tint inputs must preserve the neutral surface');
+ok(gameplayAccentV2({dark:true},'combat')!==gameplayAccentV2({dark:false},'combat'),'Domain accents must respect the theme');
+ok(characterHero.includes('borderLeftColor:combatAccent')&&characterHero.includes('backgroundColor:identityTintV2(C.panel,combatAccent,.12)')&&characterHero.includes('backgroundColor:goldAccent'),'Character identity and combat progression must use distinct accents');
+ok(character.includes('statIdentityColor(C,icon)')&&character.includes('borderTopColor:statIdentityColor(C,icon)'),'Stat tiles must retain canonical stat colors');
+ok(character.includes('identityCard(combatAccent)')&&character.includes('identityCard(gearAccent)')&&character.includes('identityCard(companionAccent)')&&character.includes('identityCard(petAccent)')&&character.includes('identityCard(statsAccent)'),'Character categories must use distinct domain accents on neutral surfaces');
+// The standalone Gem Codex row was removed from the equipment panel by request;
+// the codex is still reached from an item's Gems tab, via onOpenCodex on the
+// enhancement modal, which is asserted below. Only the enhancement shortcut
+// carries an identity colour here now.
+ok(character.includes('identityButton(craftAccent)'),'Enhancement shortcut must retain its crafting identity');
+ok(character.includes('onOpenCodex={()=>{')&&character.includes('setGemCodexOpen(true)'),'Gem codex must stay reachable from the enhancement modal');
+ok(quickLoadouts.includes("quickAction:{...typography.bodyStrong,color:gameplayAccentV2(C,'combat')}")&&quickLoadouts.includes('quickActionMatched:{color:C.good}')&&quickLoadouts.includes('matched&&s.quickActionMatched'),'Loadout identity must not misrepresent unapplied setups as successful');

@@ -7,7 +7,6 @@ export interface AccountEntitlementBenefits{
   afkHours:number;
   inventorySlots:number;
   bankSlots:number;
-  loadoutSlots:number;
   actionQueueSlots:number;
   crossRegionActivityQueue:boolean;
   forgeSlots:number;
@@ -43,7 +42,6 @@ export function accountEntitlementBenefits(state:GameState):AccountEntitlementBe
     afkHours:(vip?2:0)+(vipPlus?2:0)+(supporter?2:0),
     inventorySlots:(vip?10:0)+(vipPlus?10:0),
     bankSlots:(vip?20:0)+(vipPlus?30:0),
-    loadoutSlots:(vip?1:0)+(vipPlus?1:0),
     actionQueueSlots:vipPlus?1:0,
     crossRegionActivityQueue:vip||vipPlus||supporter,
     forgeSlots:(vipPlus?1:0)+(supporter?1:0),

@@ -237,6 +237,8 @@ export const profileTranslationRows = {
   "Ward": ["Schutz","Resguardo","Afweer","Protezione","Protection"],
   "Tenacity": ["Zähigkeit","Tenacidad","Vasthoudendheid","Tenacia","Ténacité"],
   "Potency": ["Wirksamkeit","Potencia","Werkzaamheid","Efficacia","Efficacité"],
+  // The 2.0 name Potency, Ability Damage and Healing Power all report under.
+  "Ability Power": ["Fähigkeitskraft","Poder de habilidad","Vaardigheidskracht","Potere delle abilità","Puissance des compétences"],
   "Penetration": ["Durchdringung","Penetración","Penetratie","Penetrazione","Pénétration"],
   "Ability Damage": ["Fähigkeitsschaden","Daño de habilidad","Vaardigheidsschade","Danni delle abilità","Dégâts des compétences"],
   "Healing Power": ["Heilkraft","Poder de curación","Genezingskracht","Potere curativo","Puissance de soin"],

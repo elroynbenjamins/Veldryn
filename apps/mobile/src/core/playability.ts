@@ -9,34 +9,16 @@ import {equipmentCraftAvailability} from './equipment-crafting-queue';
 import {processingAvailability} from './processing';
 import {isWinterHearthLightRecipe} from './winter-hearth-2026';
 import {applyCharacterLoadoutFull,characterLoadoutSlotCount,normalizeCharacterLoadouts} from './character-loadouts';
-import {resolveActivityLoadoutRoute} from './activity-loadout-routing';
-
-function resolveCategory(next:{kind:'combat'|'gathering';id:string}):ActivityLoadoutCategory|undefined{
- if(next.kind==='combat')return 'combat';
- if(HERB_NODES.some(row=>row.id===next.id))return 'herbalism';
- const node=GATHERING.find(row=>row.id===next.id);
- return node?node.skillId as ActivityLoadoutCategory:undefined;
-}
+import {applyBoundActivityLoadout,resolveActivityLoadoutCategory as resolveCategory} from './activity-loadout-switch';
 
 /** Settle earned rewards before replacing or stopping an activity. Pure and atomic.
  * When auto-switch is enabled and the target category has a bound loadout, applies it. */
 export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'combat'|'gathering';id:string;tacticId?:CombatTacticId;goalId?:HuntGoalId},soloTree?:import('./stat-tree-stat-projection-v2').SoloHuntTreeContextV2){
   const claimed=claimActivity(state,nowMs,undefined,undefined,soloTree);
   let stopped=stopActivity(claimed.state,nowMs);
-  if(next&&stopped.character?.activityLoadoutAutoSwitch){
+  if(next){
     const category=resolveCategory(next);
-    if(category){
-      const slotCount=characterLoadoutSlotCount(stopped);
-      const presets=normalizeCharacterLoadouts(stopped.character!.savedLoadouts,stopped.character!.classId,slotCount);
-      const route=resolveActivityLoadoutRoute({slotCount,autoSwitch:true,activity:category,
-        bindings:stopped.character!.activityLoadoutBindings??[],
-        availablePresets:presets.map(p=>({id:p.id,slotIndex:p.slotIndex}))});
-      if(route.decision==='candidate'&&route.presetId){
-        stopped=applyCharacterLoadoutFull(stopped,route.presetId);
-      }else if(route.decision==='locked'||route.decision==='missing'){
-        throw new Error(`Assigned ${category} loadout is ${route.decision}. Review its saved equipment before starting.`);
-      }
-    }
+    if(category)stopped=applyBoundActivityLoadout(stopped,category);
   }
   const updated=next
     ?next.kind==='combat'?startCombat(stopped,next.id,nowMs,next.tacticId??'balanced',next.goalId??'open',soloTree):startGathering(stopped,next.id,nowMs)

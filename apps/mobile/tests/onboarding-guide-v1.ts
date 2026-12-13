@@ -83,7 +83,10 @@ equal(gameGuideStepAction('equipment_inventory',2,true),undefined,'avoid repeate
 deepEqual(gameGuideStepAction('gathering_crafting',2,true),{destination:'Skills',skillId:'smithing'},'crafting guidance targets Smithing');
 deepEqual(gameGuideStepAction('combat_companions',2,true),{destination:'Companions',companionSection:'Training'},'training opens the exact companion section');
 deepEqual(gameGuideStepAction('combat_companions',3,true),{destination:'Skills',skillId:'exploration'},'mission guidance opens Exploration');
-deepEqual(gameGuideStepAction('companion_trials',0,true),{destination:'Companions',companionSection:'Sanctuary'},'challenge guidance opens Sanctuary');
+// The 2.0.2 guide rewrite points weekly objectives at the Companion hub rather
+// than the Sanctuary, because the rewards now come from regular combat, bosses
+// and dungeons instead of a separate proving-grounds screen. The copy moved with it.
+deepEqual(gameGuideStepAction('companion_trials',0,true),{destination:'Companions',companionSection:'Collection'},'challenge guidance opens the Companion hub');
 deepEqual(gameGuideStepAction('faith_blessings',0,true),{destination:'Skills',skillId:'faith'},'faith guide opens Faith');
 deepEqual(gameGuideStepAction('gems_enhancements',2,true),{destination:'Skills',skillId:'enchanting'},'gem guide opens Enchanting');
 equal(gameGuideStepAction('combat_companions',2,false),undefined,'locked previews cannot navigate');
@@ -99,11 +102,20 @@ deepEqual(gameGuideStepAction('guilds',3,true),{destination:'Guild',guildSection
 equal(gameGuideStepAction('guilds',3,false),undefined,'Locked guild preview cannot navigate');
 deepEqual(gameGuideStepAction('coop_dungeons',0,true),{destination:'Coop'},'Dungeon guide opens finder');
 equal(gameGuideStepAction('coop_dungeons',0,false),undefined,'Locked dungeon preview cannot navigate');
-equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('suggested for Solo and required for Live'),true,'Solo CP is advisory');
+// The 2.0.2 rewrite splits one dense sentence across two steps: Solo says Combat
+// Power is suggested, Live says it is enforced. Assert that distinction, which is
+// the thing players act on, rather than the single sentence that used to carry it.
+equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('suggested but not enforced'),true,'Solo CP is advisory');
+equal(GAME_GUIDE_STEPS.coop_dungeons[1].includes('enforce minimum Combat Power'),true,'Live CP is enforced');
 equal(GAME_GUIDE_STEPS.guilds[1].includes('Open Progress for Projects and Guild Skills'),true,'Guild guide reflects current navigation');
 console.log('PASS dungeon and guild actionable help routes');
 
-equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('Sunscar requires Level 25 and defeating the Fallen Knight'),true,'Story gate applies to Sunscar rather than every Live dungeon');
+// The regional story gate now has its own step instead of riding along in the
+// opening sentence. It must stay Sunscar-specific: the Live guidance above it
+// gates on role and Combat Power, never on the Fallen Knight.
+const sunscarStep=GAME_GUIDE_STEPS.coop_dungeons[3];
+equal(sunscarStep.includes('Sunscar')&&sunscarStep.includes('Level 25')&&sunscarStep.includes('Fallen Knight'),true,'Story gate applies to Sunscar rather than every Live dungeon');
+equal(GAME_GUIDE_STEPS.coop_dungeons[1].includes('Fallen Knight'),false,'Live grouping must not inherit the Sunscar story gate');
 
 deepEqual(gameGuideStepAction('gems_enhancements',0,true),{destination:'Inventory',inventorySection:'gem_pouch'},'Gem guide opens the pouch directly');
 equal(gameGuideStepAction('gems_enhancements',0,false),undefined,'locked Gem guide cannot navigate');

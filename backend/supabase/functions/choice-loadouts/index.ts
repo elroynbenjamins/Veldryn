@@ -7736,7 +7736,7 @@ var TREES = {
   IRONWARDEN: { name: "Iron Bastion", paths: [
     P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps"),
     P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps"),
-    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyFlat", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyBps", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
   ] },
   BASTION: { name: "Citadel", paths: [
     P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps"),
@@ -7745,59 +7745,59 @@ var TREES = {
   ] },
   DREADGUARD: { name: "Bloodbound Web", paths: [
     P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps"),
-    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
     P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat")
   ] },
   WAYFINDER: { name: "Hunter's Web", paths: [
     // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
-    P("Marksman", ["accuracyFlat", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
-    P("Skirmisher", ["evasionFlat", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
-    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyFlat", "critChanceBps", "evasionFlat"], "defenseFlat")
+    P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
+    P("Skirmisher", ["evasionBps", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "evasionBps"], "defenseFlat")
   ] },
   RAVAGER: { name: "Warpath", paths: [
-    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyFlat", "retaliationBps", "maxHpFlat"], "hasteBps"),
-    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionFlat", "physicalDamageBps"], "defenseFlat"),
-    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionFlat", "healingPowerFlat", "maxHpBps"], "attackFlat")
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionBps", "physicalDamageBps"], "defenseFlat"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionBps", "healingPowerFlat", "maxHpBps"], "attackFlat")
   ] },
   HEXWEAVER: { name: "Runic Constellation", paths: [
-    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyFlat", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
-    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyFlat", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
-    P("Spellguard", ["wardBps", "maxHpFlat", "evasionFlat", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "evasionBps", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
   ] },
   KNIFE_DANCER: { name: "Blade Spiral", paths: [
-    P("Precision", ["critChanceBps", "accuracyFlat", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
-    P("Tempo", ["hasteBps", "attackFlat", "evasionFlat", "critChanceBps", "accuracyFlat", "damageReductionBps"], "defenseFlat"),
-    P("Shadowstep", ["evasionFlat", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyFlat")
+    P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Tempo", ["hasteBps", "attackFlat", "evasionBps", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat"),
+    P("Shadowstep", ["evasionBps", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps")
   ] },
   DAWNKEEPER: { name: "Solar Halo", paths: [
-    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
     P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat"),
     P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps")
   ] },
   STONECALLER: { name: "Rooted Constellation", paths: [
     P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps"),
     P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat"),
-    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyFlat", "damageReductionBps"], "defenseFlat")
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyBps", "damageReductionBps"], "defenseFlat")
   ] }
 };
 var STAT_LABELS = {
   // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
-  // own projection does (speed = hasteBps/10000 + evasionFlat/1400). Flat and basis-point sources
-  // of one stat share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+  // own projection does (speed = hasteBps/10000 + evasionBps/10000). Two sources of one stat
+  // share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
   attackFlat: "Attack",
-  defenseFlat: "Defense",
+  defenseFlat: "Armor",
   maxHpFlat: "Max HP",
-  healingPowerFlat: "Healing Power",
-  accuracyFlat: "Accuracy",
-  evasionFlat: "Speed",
+  healingPowerFlat: "Ability Power",
+  accuracyBps: "Accuracy",
+  evasionBps: "Speed",
   hasteBps: "Speed",
-  critChanceBps: "Critical Chance",
+  critChanceBps: "Crit Rate",
   damageReductionBps: "Damage Reduction",
   retaliationBps: "Damage Retaliation",
   wardBps: "Elemental Ward",
   shieldStrengthBps: "Shield Strength",
   maxHpBps: "Max HP",
-  healingPowerBps: "Healing Power",
+  healingPowerBps: "Ability Power",
   physicalDamageBps: "Physical Damage",
   fireDamageBps: "Fire Damage",
   shadowDamageBps: "Shadow Damage",
@@ -7812,8 +7812,8 @@ var MAJOR_NAMES = {
   maxHpBps: ["Vigor", "Endurance", "Undying Frame"],
   healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
   healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
-  accuracyFlat: ["Keen Eye", "True Aim", "Steady Hand"],
-  evasionFlat: ["Light Feet", "Slip Away", "Blur"],
+  accuracyBps: ["Keen Eye", "True Aim", "Steady Hand"],
+  evasionBps: ["Light Feet", "Slip Away", "Blur"],
   hasteBps: ["Quickening", "Flow", "Swift Hands"],
   critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
   damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
@@ -7827,7 +7827,7 @@ var MAJOR_NAMES = {
   natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
   arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
 };
-var SMALL = { attackFlat: 1, defenseFlat: 4, maxHpFlat: 5, healingPowerFlat: 1, accuracyFlat: 7, evasionFlat: 7, critChanceBps: 25, damageReductionBps: 50 };
+var SMALL = { attackFlat: 1, defenseFlat: 1, maxHpFlat: 5, healingPowerFlat: 1, accuracyBps: 50, evasionBps: 50, critChanceBps: 25, damageReductionBps: 50 };
 var smallAmount = (stat) => SMALL[stat] ?? 100;
 function statTreeLabelV2(stat) {
   return STAT_LABELS[stat] ?? stat;
@@ -8181,23 +8181,29 @@ function selectedChoiceLoadoutV2(state, ctx, actorId) {
 // src/server/combat/v2/choice-tree-view.ts
 var previewCaps = Object.freeze({ ...choice_progression_policy_default.caps });
 var labels = {
+  // The 2.0 vocabulary: Defense and Tenacity read Armor, Haste and Evasion read
+  // Speed, Potency and Healing Power read Ability Power. The Bps spellings of
+  // accuracy and evasion are what the constellation authors; the Flat ones stay
+  // because this view also labels the cluster tree, which still emits them.
   attackFlat: "Attack",
-  defenseFlat: "Defense",
+  defenseFlat: "Armor",
   maxHpFlat: "Max HP",
-  healingPowerFlat: "Healing Power",
+  healingPowerFlat: "Ability Power",
   accuracyFlat: "Accuracy",
-  evasionFlat: "Evasion",
-  hasteBps: "Haste",
-  critChanceBps: "Critical Chance",
-  critDamageBps: "Critical Damage",
+  accuracyBps: "Accuracy",
+  evasionFlat: "Speed",
+  evasionBps: "Speed",
+  hasteBps: "Speed",
+  critChanceBps: "Crit Rate",
+  critDamageBps: "Crit Damage",
   penetrationBps: "Penetration",
   damageReductionBps: "Damage Reduction",
   retaliationBps: "Damage Retaliation",
   wardBps: "Elemental Ward",
   shieldStrengthBps: "Shield Strength",
   maxHpBps: "Max HP",
-  defenseBps: "Defense",
-  healingPowerBps: "Healing Power",
+  defenseBps: "Armor",
+  healingPowerBps: "Ability Power",
   physicalDamageBps: "Physical Damage",
   fireDamageBps: "Fire Damage",
   iceDamageBps: "Ice Damage",
@@ -8515,9 +8521,9 @@ function transactionalChoiceLoadoutsV2(deps) {
 }
 
 // ../apps/mobile/src/core/activity-loadout-routing.ts
-var categories = ["combat", "mining", "woodcutting", "fishing", "herbalism"];
+var categories = ["combat", "dungeon", "region_boss", "guild_boss", "mining", "woodcutting", "fishing", "herbalism"];
 function resolveActivityLoadoutRoute(input) {
-  if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > 5 || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
+  if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > categories.length || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
     throw Error("activity_loadout_invalid_context");
   const seenCategories = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
   const validPresets = /* @__PURE__ */ new Map();
@@ -51475,7 +51481,14 @@ var EQ2_SHARED_OFFHAND_ARCHETYPES = [
   { key: "QUIVER", name: "Quiver", classes: ["WAYFINDER"], profile: "attack", profession: "tailoring", preferredStat: "accuracy" },
   { key: "THROWING_KNIVES", name: "Throwing Knives", classes: ["KNIFE_DANCER"], profile: "attack", profession: "smithing", preferredStat: "critRate" },
   { key: "ARCANE_FOCUS", name: "Arcane Focus", classes: ["HEXWEAVER", "STONECALLER"], profile: "attack", profession: "tailoring", preferredStat: "abilityDamage" },
-  { key: "SACRED_RELIC", name: "Sacred Relic", classes: ["DAWNKEEPER"], profile: "defense_health", profession: "tailoring", preferredStat: "abilityDamage" }
+  { key: "SACRED_RELIC", name: "Sacred Relic", classes: ["DAWNKEEPER"], profile: "defense_health", profession: "tailoring", preferredStat: "abilityDamage" },
+  // 2.0.2 defensive alternatives: separate IDs keep existing crafted copies
+  // and preferred-roll receipts valid. Art is a release gate for the new items.
+  { key: "BLOOD_TALISMAN", name: "Blood Talisman", classes: ["DREADGUARD"], profile: "defense_health", profession: "tailoring", preferredStat: "ward" },
+  { key: "REINFORCED_QUIVER", name: "Reinforced Quiver", classes: ["WAYFINDER"], profile: "attack_defense", profession: "tailoring", preferredStat: "haste" },
+  { key: "WARD_FOCUS", name: "Ward Focus", classes: ["HEXWEAVER"], profile: "defense_health", profession: "tailoring", preferredStat: "ward" },
+  { key: "SMOKE_BOMB", name: "Smoke Bomb", classes: ["KNIFE_DANCER"], profile: "defense_health", profession: "tailoring", preferredStat: "haste" },
+  { key: "EARTH_TOTEM", name: "Earth Totem", classes: ["STONECALLER"], profile: "defense_health", profession: "tailoring", preferredStat: "abilityDamage" }
 ];
 var regions = ["Fieldborn", "Ironwood", "Sunscar", "Glassbound", "Frostmarch"];
 var EQ2_SHARED_OFFHAND_CANDIDATES = EQ2_SHARED_OFFHAND_TIERS.flatMap((tier) => EQ2_SHARED_OFFHAND_ARCHETYPES.map((a) => ({
@@ -51518,8 +51531,9 @@ var EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES = EQ2_SHARED_OFFHAND_CANDIDATES.map((p)
   const templateId = "EQ2_OFFHAND_T" + p.tier + "_" + (p.profession === "smithing" ? "IRONWARDEN" : "HEXWEAVER");
   const source = rows.get(templateId), template = source?.[10];
   if (!source || !template || source[9] == null || template[1] !== p.profession || template[6] !== null) throw new Error("shared_offhand_recipe_template_missing:" + p.id);
-  const bow = p.key === "QUIVER" ? rows.get("EQ2_WEAPON_T" + p.tier + "_WAYFINDER")?.[10] : null;
-  if (p.key === "QUIVER" && !bow) throw new Error("shared_offhand_quiver_template_missing:" + p.id);
+  const isQuiver = p.key === "QUIVER" || p.key === "REINFORCED_QUIVER";
+  const bow = isQuiver ? rows.get("EQ2_WEAPON_T" + p.tier + "_WAYFINDER")?.[10] : null;
+  if (isQuiver && !bow) throw new Error("shared_offhand_quiver_template_missing:" + p.id);
   const inputs = bow ? bow[7].map(([id6, q2]) => [id6, Math.max(1, Math.ceil(q2 * 0.8))]) : template[7];
   const recipe2 = ["CRAFT_" + p.id, p.profession, template[2], template[3], template[4], template[5], null, inputs];
   const scaled = eq2TierScaledRecipe(p.tier, { inputs: inputs.map(([itemId, quantity]) => ({ itemId, quantity })) });
@@ -52103,10 +52117,10 @@ var EQUIPMENT_V2_CLASS_ALT_WEAPONS = [
   { classId: "IRONWARDEN", name: "Oathbound Greathammer", weaponKind: "greathammer", profile: "attack_health", hands: "two" },
   { classId: "BASTION", name: "Citadel Warmaul", weaponKind: "warmaul", profile: "attack_health", hands: "two" },
   { classId: "DREADGUARD", name: "Dread Falchion", weaponKind: "falchion", profile: "attack_defense", hands: "two" },
-  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_health", hands: "two" },
+  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_defense", hands: "two" },
   { classId: "RAVAGER", name: "Ravager War Cleaver", weaponKind: "cleaver", profile: "attack_defense", hands: "two" },
-  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack", hands: "two" },
-  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_health", hands: "dual" },
+  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack_defense", hands: "two" },
+  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_defense", hands: "dual" },
   { classId: "DAWNKEEPER", name: "Dawnkeeper Crozier", weaponKind: "crozier", profile: "attack_health", hands: "two" },
   { classId: "STONECALLER", name: "Stonecaller Totem", weaponKind: "totem", profile: "attack_defense", hands: "two" }
 ];
@@ -52188,10 +52202,23 @@ var catalogueWeaponHands = new Map([
     p.hands
   ]))
 ]);
+function survivalSetProfile(piece) {
+  const id6 = piece.id;
+  const protectiveSupport = /^EQ2_LAUNCH_T[1-4]_ROOTSHIELD_/.test(id6) || /^EQ2_LAUNCH_T5_WINTERROOT_/.test(id6);
+  if (piece.role === "support" && protectiveSupport && ["helmet", "chest", "legs", "boots", "cape"].includes(piece.slot)) return "defense_health";
+  const mobileDamage = /^EQ2_LAUNCH_T[1-4]_QUICKSTEP_/.test(id6) || /^EQ2_LAUNCH_T5_WHITEFANG_/.test(id6);
+  if (piece.role === "damage" && mobileDamage) {
+    if (piece.slot === "gloves") return "attack_defense";
+    if (piece.slot === "boots") return "defense_health";
+  }
+  const casterDamage = /^EQ2_LAUNCH_T[1-4]_BLACKSCRIPT_/.test(id6) || /^EQ2_LAUNCH_T5_NIGHTGLASS_/.test(id6);
+  if (piece.role === "damage" && casterDamage && piece.slot === "cape") return "defense_health";
+  return void 0;
+}
 function workshopProfileV2(piece) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return shared.profile;
-  const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known2 = catalogueProfiles.get(piece.id);
+  const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known2 = survivalSetProfile(piece) ?? catalogueProfiles.get(piece.id);
   if (known2 && allowed3.includes(known2)) return known2;
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed3.includes(p)) ?? allowed3[0];
 }
@@ -52207,6 +52234,10 @@ function workshopStatsV2(piece, quality) {
 
 // ../apps/mobile/src/content/equipment-v2-items.ts
 var round2 = (n) => Math.round(n);
+var STARTER_GLOVE_INPUT_REDUCTIONS = {
+  EQ2_FIELDBORN_TRAIL_GLOVES: { EQ2_STARTER_SOFT_LEATHER: 1 },
+  EQ2_LAUNCH_T1_BLOODSTEEL_GLOVES: { COPPER_INGOT: 1 }
+};
 var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id6, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2, classRestrictions]) => ({ id: id6, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2, classRestrictions })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
   const stats2 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
@@ -52258,7 +52289,7 @@ var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
     xp,
     gold,
     seconds,
-    inputs: inputs.map(({ itemId, quantity }) => ({ itemId, quantity })),
+    inputs: inputs.map(({ itemId, quantity }) => ({ itemId, quantity: STARTER_GLOVE_INPUT_REDUCTIONS[p.id]?.[itemId] ?? quantity })),
     output: { itemId: p.id, quantity: 1 },
     characterLevel: 1,
     ...p.classRestriction ? { classId: p.classRestriction } : {},
@@ -52717,7 +52748,7 @@ function rarityAdjustedBonusRange(base, rarity2) {
 }
 
 // ../apps/mobile/src/core/weapon-bonus-rolls.ts
-var WEAPON_BONUS_ROLL_VERSION = 8;
+var WEAPON_BONUS_ROLL_VERSION = 9;
 var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
@@ -52755,6 +52786,7 @@ var ROLE_POOL = {
 };
 var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
 var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
+var WEAPON_BONUS_CURRENT_POOL = [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"];
 var ABILITY_POWER_BPS_BY_BAND = {
   2: [120, 330],
   3: [240, 600],
@@ -52838,14 +52870,15 @@ var V1_RANGE_BY_BAND = {
   9: [400, 600]
 };
 function weaponBonusRange(tier, stat, version = WEAPON_BONUS_ROLL_VERSION, rarity2 = "uncommon") {
-  const band = tier === 1 && (version === 6 || version === 7 || version === 8) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
-  if (band === void 0 || tier === 1 && version !== 6 && version !== 7 && version !== 8) return void 0;
+  if (version === 9 && stat !== "ward" && stat !== "penetration") return weaponBonusRange(tier, stat, 8, rarity2);
+  const band = tier === 1 && (version === 6 || version === 7 || version === 8 || version === 9) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
+  if (band === void 0 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return void 0;
   if ((version === 6 || version === 7) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
   if (version === 8 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   const legacy = WEAPON_BONUS_BPS_BY_BAND[band][stat];
   if (version === 1) return V1_RANGE_BY_BAND[band];
   if (version === 2) return legacy;
-  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return void 0;
+  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return void 0;
   if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "abilityDamage") return void 0;
   if ((version === 5 || version === 6 || version === 7 || version === 8) && stat === "tenacity") return void 0;
   const baseline = version === 8 && (stat === "abilityDamage" || stat === "healingPower") ? ABILITY_POWER_BPS_BY_BAND[band] : legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
@@ -52868,9 +52901,9 @@ function weaponBonusConfig(itemId, rarity2, version = WEAPON_BONUS_ROLL_VERSION)
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 || version !== 7 && version !== 8 && !role) return void 0;
-  const count = tier >= 5 || (version === 7 || version === 8 || tier >= 3) && HIGH_RARITIES.includes(rarity2) ? 2 : 1;
-  const pool = version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
+  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9 || version !== 7 && version !== 8 && version !== 9 && !role) return void 0;
+  const count = tier >= 5 || (version === 7 || version === 8 || version === 9 || tier >= 3) && HIGH_RARITIES.includes(rarity2) ? 2 : 1;
+  const pool = version === 9 ? WEAPON_BONUS_CURRENT_POOL : version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
   return { tier, role, count, pool };
 }
 function normalizeWeaponBonuses(itemId, rarity2, raw2, version = WEAPON_BONUS_ROLL_VERSION) {
@@ -52889,7 +52922,8 @@ function normalizeWeaponBonuses(itemId, rarity2, raw2, version = WEAPON_BONUS_RO
 }
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
-var EQUIPMENT_BONUS_ROLL_VERSION = 7;
+var EQUIPMENT_BONUS_ROLL_VERSION = 9;
+var TIER_ONE_BONUS_ROLL_VERSIONS = [5, 6, 7, 9];
 var SHARED_OFFHAND_BONUS_ROLL_VERSION = 8;
 var sharedCandidates = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
 function equipmentBonusMintVersion(itemId) {
@@ -52949,12 +52983,22 @@ function equipmentBonusConfig(itemId, rarity2, version = equipmentBonusMintVersi
   if (sharedCandidates.has(itemId)) return void 0;
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 || version !== 6 && version !== 7 && !role) return void 0;
-  const count = tier >= 5 || (version === 6 || version === 7 || tier >= 3) && HIGH_RARITIES2.includes(rarity2) ? 2 : 1;
-  const pool = version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
+  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 && version !== 9 || version !== 6 && version !== 7 && version !== 9 && !role) return void 0;
+  const count = tier >= 5 || (version === 6 || version === 7 || version === 9 || tier >= 3) && HIGH_RARITIES2.includes(rarity2) ? 2 : 1;
+  const pool = version === 9 ? [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"] : version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
   return { tier, role, slot: item.slot, count, pool };
 }
 function equipmentBonusRange(tier, stat, slot, rarity2 = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
+  if (version === 9) {
+    if (stat !== "ward" && stat !== "penetration") return equipmentBonusRange(tier, stat, slot, rarity2, 7);
+    if (!ELIGIBLE_SLOTS.has(slot)) return void 0;
+    const base2 = weaponBonusRange(tier, stat, 9, "uncommon");
+    if (!base2) return void 0;
+    const factor2 = slot === "offhand" ? 0.8 : slot === "amulet" || slot === "ring" ? 0.7 : 0.55;
+    const min2 = Math.max(STEP_BPS3, Math.ceil(base2[0] * factor2 / STEP_BPS3) * STEP_BPS3);
+    const max2 = Math.max(min2 + STEP_BPS3, Math.floor(base2[1] * factor2 / STEP_BPS3) * STEP_BPS3);
+    return rarityAdjustedBonusRange([min2, max2], rarity2);
+  }
   if (version === 8) {
     if (slot !== "offhand" || !Number.isInteger(tier) || tier < 1 || tier > 5 || stat === "evasion" || stat === "healingPower") return void 0;
     if (stat !== "ward" && stat !== "penetration") return equipmentBonusRange(tier, stat, slot, rarity2, 7);
@@ -52967,8 +53011,8 @@ function equipmentBonusRange(tier, stat, slot, rarity2 = "uncommon", version = E
     return rarityAdjustedBonusRange([min2, max2], rarity2);
   }
   const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
-  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
-  if (tier === 1 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 9) return void 0;
+  if (tier === 1 && !TIER_ONE_BONUS_ROLL_VERSIONS.includes(version)) return void 0;
   if (version === 7 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 5 || version === 6) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 3 || version === 4 || version === 5 || version === 6) && stat === "abilityDamage") return void 0;
@@ -52981,7 +53025,7 @@ function equipmentBonusRange(tier, stat, slot, rarity2 = "uncommon", version = E
   return version === 1 ? [min, max] : rarityAdjustedBonusRange([min, max], rarity2);
 }
 function normalizeEquipmentBonuses(itemId, rarity2, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return void 0;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity2, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   if (version === 8 && raw2[0]?.stat !== sharedOffhandBonusConfig(itemId, rarity2)?.preferred) return void 0;
@@ -53023,7 +53067,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity2 = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
@@ -53036,7 +53080,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity2, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity2, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 ? row.equipmentBonusRollVersion : void 0,
         acquireSource: "craft",
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
@@ -53061,33 +53105,6 @@ function effectiveOwnedGearRarity(state, itemId, ownerCharacterId = state.charac
 }
 
 // ../apps/mobile/src/core/account-entitlements.ts
-function has(state, ...keys2) {
-  const entitlements = state.account.entitlements ?? {};
-  return keys2.some((key) => entitlements[key] === true);
-}
-function accountEntitlementBenefits(state) {
-  const vipPlus = has(state, "vip_plus", "vipplus", "vip+");
-  const vip = has(state, "vip");
-  const supporter = has(state, "supporter", "supporter_subscription");
-  return {
-    vip,
-    vipPlus,
-    supporter,
-    afkHours: (vip ? 2 : 0) + (vipPlus ? 2 : 0) + (supporter ? 2 : 0),
-    inventorySlots: (vip ? 10 : 0) + (vipPlus ? 10 : 0),
-    bankSlots: (vip ? 20 : 0) + (vipPlus ? 30 : 0),
-    loadoutSlots: (vip ? 1 : 0) + (vipPlus ? 1 : 0),
-    actionQueueSlots: vipPlus ? 1 : 0,
-    crossRegionActivityQueue: vip || vipPlus || supporter,
-    forgeSlots: (vipPlus ? 1 : 0) + (supporter ? 1 : 0),
-    solidRgbNames: vipPlus || supporter,
-    advancedNameStyles: supporter,
-    gatheringSpeedMultiplier: vip ? 1.05 : 1,
-    combatXpMultiplier: vip ? 1.05 : 1,
-    dropChanceMultiplier: vipPlus ? 1.05 : 1,
-    craftingSpeedMultiplier: vipPlus ? 1.1 : 1
-  };
-}
 function withServerCommerceEntitlements(state, server) {
   const entitlements = { ...state.account.entitlements ?? {} };
   for (const key of ["vip", "vip_plus", "vipplus", "vip+", "supporter", "supporter_subscription"]) entitlements[key] = false;
@@ -53779,7 +53796,7 @@ var MAX_XP2 = totalXpAtLevel(100);
 var LEGACY_SEASONAL_CLAIM_CUTOFF_MS = Date.UTC(2026, 11, 1);
 
 // ../apps/mobile/src/core/stat-tree-stat-projection-v2.ts
-var keys = ["attackFlat", "defenseFlat", "defenseBps", "maxHpFlat", "maxHpBps", "healingPowerFlat", "accuracyFlat", "evasionFlat", "hasteBps", "critChanceBps", "critDamageBps", "wardBps", "shieldStrengthBps", "healingPowerBps", "penetrationBps", "damageReductionBps", "retaliationBps", "physicalDamageBps", "fireDamageBps", "iceDamageBps", "shadowDamageBps", "arcaneDamageBps", "natureDamageBps", "fireResistanceBps", "iceResistanceBps", "shadowResistanceBps", "arcaneResistanceBps", "natureResistanceBps"];
+var keys = ["attackFlat", "defenseFlat", "defenseBps", "maxHpFlat", "maxHpBps", "healingPowerFlat", "accuracyFlat", "accuracyBps", "evasionFlat", "evasionBps", "hasteBps", "critChanceBps", "critDamageBps", "wardBps", "shieldStrengthBps", "healingPowerBps", "penetrationBps", "damageReductionBps", "retaliationBps", "physicalDamageBps", "fireDamageBps", "iceDamageBps", "shadowDamageBps", "arcaneDamageBps", "natureDamageBps", "fireResistanceBps", "iceResistanceBps", "shadowResistanceBps", "arcaneResistanceBps", "natureResistanceBps"];
 var known = new Set(keys);
 
 // ../apps/mobile/src/core/class-stat-identity.ts
@@ -54053,13 +54070,13 @@ var FROSTFALL_EVENT = {
 
 // ../apps/mobile/src/content/equipment-main-resource-shop.ts
 var EQUIPMENT_MAIN_RESOURCE_BUNDLES = [
-  { itemId: "MOSS_FIBER", name: "Moss Fiber", tier: 1, dungeonMarks: 150, frostfallTokens: 400 },
-  { itemId: "GREENWOOD_LOG", name: "Greenwood Log", tier: 1, dungeonMarks: 150, frostfallTokens: 400 },
-  { itemId: "WOLF_PELT", name: "Wolf Pelt", tier: 2, dungeonMarks: 300, frostfallTokens: 850 },
-  { itemId: "IRONWOOD_LOG", name: "Ironwood Log", tier: 2, dungeonMarks: 300, frostfallTokens: 850 },
-  { itemId: "DUNEWOOD", name: "Dunewood", tier: 3, dungeonMarks: 600, frostfallTokens: 1600 },
-  { itemId: "SUNSCALE", name: "Sunscale", tier: 3, dungeonMarks: 600, frostfallTokens: 1600 },
-  { itemId: "SUNSTONE_INGOT", name: "Sunstone Ingot", tier: 4, dungeonMarks: 1e3, frostfallTokens: 2800 }
+  { itemId: "MOSS_FIBER", name: "Moss Fiber", tier: 1, dungeonMarks: 150, frostfallTokens: 800 },
+  { itemId: "GREENWOOD_LOG", name: "Greenwood Log", tier: 1, dungeonMarks: 150, frostfallTokens: 800 },
+  { itemId: "WOLF_PELT", name: "Wolf Pelt", tier: 2, dungeonMarks: 300, frostfallTokens: 1700 },
+  { itemId: "IRONWOOD_LOG", name: "Ironwood Log", tier: 2, dungeonMarks: 300, frostfallTokens: 1700 },
+  { itemId: "DUNEWOOD", name: "Dunewood", tier: 3, dungeonMarks: 600, frostfallTokens: 3200 },
+  { itemId: "SUNSCALE", name: "Sunscale", tier: 3, dungeonMarks: 600, frostfallTokens: 3200 },
+  { itemId: "SUNSTONE_INGOT", name: "Sunstone Ingot", tier: 4, dungeonMarks: 1e3, frostfallTokens: 5600 }
 ];
 
 // ../apps/mobile/src/content/annual-events-v2.ts
@@ -55502,6 +55519,9 @@ var QUESTS = [
   return { ...quest, required, requiredCharacterLevel, description };
 });
 
+// ../apps/mobile/src/core/character-loadouts.ts
+var CHARACTER_LOADOUT_SLOT_COUNT = 2;
+
 // ../apps/mobile/src/core/world-navigation.ts
 var POST_CHAPTER_ONE_REGIONS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS, "ASHLANDS"]);
 var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS]);
@@ -55570,7 +55590,7 @@ var QUICK_NAV_DESTINATIONS = [
 var allowed2 = new Set(QUICK_NAV_DESTINATIONS);
 
 // ../apps/mobile/src/core/gathering-tool-rolls.ts
-var GATHERING_TOOL_SPEED_RANGE_BPS = [200, 800];
+var GATHERING_TOOL_STORED_SPEED_RANGE_BPS = [200, 800];
 var GATHERING_TOOL_RARITY_RANGE_BPS = [200, 500];
 var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
   1: [200, 400],
@@ -55579,25 +55599,25 @@ var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
   4: [500, 800],
   5: [600, 900]
 };
-function gatheringToolBonusRange(itemId, stat) {
-  if (stat === "speed") return GATHERING_TOOL_SPEED_RANGE_BPS;
+function gatheringToolStoredBonusRange(itemId, stat) {
+  if (stat === "speed") return GATHERING_TOOL_STORED_SPEED_RANGE_BPS;
   if (stat === "rarity") return GATHERING_TOOL_RARITY_RANGE_BPS;
   const tier = gatheringToolDef(itemId)?.tier;
   return tier ? GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier] : void 0;
 }
-var GATHERING_TOOL_BASE_RARITY = {
-  common: 0.95,
-  uncommon: 1,
-  rare: 1.02,
-  epic: 1.04,
-  legendary: 1.06,
-  mythic: 1.08
+var GATHERING_TOOL_RARITY_OFFSETS = {
+  common: -0.02,
+  uncommon: -0.01,
+  rare: 0,
+  epic: 0.01,
+  legendary: 0.02,
+  mythic: 0.03
 };
 function validateGatheringToolRoll(raw2, itemId) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return void 0;
   const row = raw2, bonus = row.bonus;
-  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !(row.rarity in GATHERING_TOOL_BASE_RARITY) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
-  const range = gatheringToolBonusRange(itemId, bonus.stat);
+  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !Object.prototype.hasOwnProperty.call(GATHERING_TOOL_RARITY_OFFSETS, row.rarity) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
+  const range = gatheringToolStoredBonusRange(itemId, bonus.stat);
   if (!range) return void 0;
   const [min, max] = range;
   if (bonus.basisPoints < min || bonus.basisPoints > max || bonus.basisPoints % 10 !== 0) return void 0;
@@ -55795,8 +55815,8 @@ function historicalTiers(classId, role, count) {
   const texts = [row.two, row.four, row.six || row.four];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
 }
-function generatedTiers(tier, role, count, rare = false) {
-  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats2 = ROLE_STATS[role];
+function generatedTiers(tier, role, count, rare = false, setId = "") {
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats2 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats2[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
@@ -55816,7 +55836,7 @@ var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
   itemIds: row.itemIds,
   region: row.name.split(" ")[0],
   // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
-  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId), catalogueSetId)).map((b) => ({ ...b, text: simplifyStats(b.text) }))
 }));
 var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
 
@@ -55911,11 +55931,9 @@ var STANDARD_REWORK_REPLACEMENTS = [
 // ../apps/mobile/src/core/profile-cosmetic-wave2.ts
 var WAVE2_SETS = [
   { id: "tideborne", name: "Tideborne", borderId: "cosmetic:tideborne:pearlframe", borderName: "Tideborne Pearlframe", effectId: "effect_tideborne_tidal_reverie", effectName: "Tidal Reverie", iconIds: ["cosmetic:tideborne:portrait-siren", "cosmetic:tideborne:portrait-corsair"], iconNames: ["Tideborne Siren", "Tideborne Corsair"] },
-  { id: "clockwork", name: "Clockwork Covenant", borderId: "cosmetic:clockwork:mechanism", borderName: "Clockwork Mechanism", effectId: "effect_clockwork_aetherwork_pulse", effectName: "Aetherwork Pulse", iconIds: ["cosmetic:clockwork:portrait-artificer", "cosmetic:clockwork:portrait-engineer"], iconNames: ["Covenant Artificer", "Covenant Engineer"] },
-  { id: "stormforged", name: "Stormforged", borderId: "cosmetic:stormforged:thunderframe", borderName: "Stormforged Thunderframe", effectId: "effect_stormforged_static_surge", effectName: "Static Surge", iconIds: ["cosmetic:stormforged:portrait-tempest", "cosmetic:stormforged:portrait-sentinel"], iconNames: ["Stormforged Tempest", "Stormforged Sentinel"] },
   { id: "crimson-oath", name: "Crimson Oath", borderId: "cosmetic:crimson-oath:oathguard", borderName: "Crimson Oathguard", effectId: "effect_crimson_oath_scarlet_reverence", effectName: "Scarlet Reverence", iconIds: ["cosmetic:crimson-oath:portrait-justicar", "cosmetic:crimson-oath:portrait-knight"], iconNames: ["Crimson Justicar", "Crimson Knight"] }
 ];
-var WAVE2_READY_SET_IDS = ["tideborne", "clockwork", "stormforged", "crimson-oath"];
+var WAVE2_CATALOGUE_SET_IDS = ["tideborne", "crimson-oath"];
 
 // ../apps/mobile/src/core/profile-cosmetic-icons.ts
 var PROFILE_COSMETIC_PORTRAITS = [
@@ -55927,7 +55945,7 @@ var PROFILE_COSMETIC_PORTRAITS = [
   { id: "cosmetic:amberglass:portrait-vanguard", name: "Amberglass Vanguard", collectionId: "amberglass", presentation: "male", artworkReady: true },
   { id: "cosmetic:briarbound:portrait-ranger", name: "Briarbound Ranger", collectionId: "briarbound", presentation: "female", artworkReady: true },
   { id: "cosmetic:briarbound:portrait-warden", name: "Briarbound Warden", collectionId: "briarbound", presentation: "male", artworkReady: true },
-  ...WAVE2_SETS.filter((row) => WAVE2_READY_SET_IDS.includes(row.id)).flatMap((row) => row.iconIds.map((id6, i) => ({ id: id6, name: row.iconNames[i], collectionId: row.id, presentation: i === 0 ? "female" : "male", artworkReady: true })))
+  ...WAVE2_SETS.filter((row) => WAVE2_CATALOGUE_SET_IDS.includes(row.id)).flatMap((row) => row.iconIds.map((id6, i) => ({ id: id6, name: row.iconNames[i], collectionId: row.id, presentation: i === 0 ? "female" : "male", artworkReady: true })))
 ];
 
 // ../apps/mobile/src/core/profile-standard-scenes.ts
@@ -55937,8 +55955,6 @@ var STANDARD_SET_SCENES = [
   { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
   { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
   { setKey: "tideborne", setName: "Tideborne", sceneId: "cosmetic:tideborne:scene", sceneName: "Pearl Tide Grotto", borderId: "cosmetic:tideborne:pearlframe" },
-  { setKey: "clockwork", setName: "Clockwork Covenant", sceneId: "cosmetic:clockwork:scene", sceneName: "Covenant Orrery", borderId: "cosmetic:clockwork:mechanism" },
-  { setKey: "stormforged", setName: "Stormforged", sceneId: "cosmetic:stormforged:scene", sceneName: "Thunderforge Peak", borderId: "cosmetic:stormforged:thunderframe" },
   { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
 ];
 var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
@@ -56283,9 +56299,8 @@ async function readCanonicalChoiceCommerceV2(tx, scope, game) {
   const result = await tx.query("select vip,vip_plus,supporter from private.commerce_entitlements_v1($1::uuid)", [scope.accountId]);
   const e = result.rows[0];
   if (result.rows.length !== 1 || !e || typeof e.vip !== "boolean" || typeof e.vip_plus !== "boolean" || typeof e.supporter !== "boolean") return fail6("entitlements");
-  const authoritative = withServerCommerceEntitlements(state, { vip: e.vip, vipPlus: e.vip_plus, supporter: e.supporter, supporterExpiresAt: null });
-  const premiumSlots = accountEntitlementBenefits(authoritative).loadoutSlots;
-  return { premiumSlots, existingActivitySlotCount: Math.min(5, 1 + premiumSlots) };
+  withServerCommerceEntitlements(state, { vip: e.vip, vipPlus: e.vip_plus, supporter: e.supporter, supporterExpiresAt: null });
+  return { premiumSlots: 0, existingActivitySlotCount: CHARACTER_LOADOUT_SLOT_COUNT };
 }
 function createCanonicalChoiceContextResolverV2(deps) {
   if (typeof deps?.resolveCombatSlots !== "function" || typeof deps.readActivity !== "function") return fail6("dependencies");
@@ -56304,9 +56319,9 @@ function createCanonicalChoiceContextResolverV2(deps) {
     const savedActivity = state.character?.id === scope.characterId ? state.activity : state.otherCharacters?.find((x) => x.character.id === scope.characterId)?.activity;
     const busyReason = savedActivity?.kind === "combat" ? "combat" : activity.busyReason ?? void 0;
     let inheritedCombatGear;
-    if (deps.inheritSingleSlotEquipment) {
+    if (deps.inheritSingleSlotEquipment && slots.length === 1) {
       inheritedCombatGear = {};
-      if (slots.length !== 1 || slots[0] !== 0) return fail6("inherit_slot_policy");
+      if (slots[0] !== 0) return fail6("inherit_slot_policy");
       const gear = record4(selected.equipment) ? selected.equipment : {}, markers = record4(selected.equipmentInstanceIds) ? selected.equipmentInstanceIds : {};
       for (const [slot, itemId] of Object.entries(gear)) {
         if (itemId === void 0 || itemId === null || itemId === "") continue;
@@ -56393,6 +56408,14 @@ var PRODUCTION_CHOICE_PROJECT_URL = "https://nyjwigipamnvpdvpauuv.supabase.co";
 var uuid2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 var reply = (status, error2, definitive = false) => new Response(JSON.stringify({ ok: false, error: error2, definitive }), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 var MAX_BODY_BYTES = 16384;
+async function resolveApprovedCombatSlotsV2(tx, evidence) {
+  const result = await tx.query(
+    "select true as present from private.combat_v2_choice_loadouts_review_v1 where character_id=$1::uuid and account_id=$2::uuid",
+    [evidence.characterId, evidence.accountId]
+  );
+  if (result.rows.length > 1) throw Error("choice_slot_rows");
+  return result.rows.length === 1 ? [0, 1] : [0];
+}
 async function boundedBody(req2) {
   const declared = req2.headers.get("content-length");
   if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > MAX_BODY_BYTES)) throw Error("too_large");
@@ -56429,9 +56452,9 @@ function createSaveOnlyChoiceHttpV2(deps, expectedProject) {
   const store = transactionalChoiceLoadoutsV2({
     pool: deps.pool,
     resolveContext: createCanonicalChoiceContextResolverV2({
-      // Pilot one normal combat build only. Existing activity presets are not
-      // mutated; final paid-slot policy remains separate from this test.
-      resolveCombatSlots: async () => [0],
+      // Both builds, once the character is set up. Existing activity presets are
+      // still not mutated, and no slot is sold.
+      resolveCombatSlots: resolveApprovedCombatSlotsV2,
       inheritSingleSlotEquipment: expectedProject === PRODUCTION_CHOICE_PROJECT_URL,
       readActivity: expectedProject === PRODUCTION_CHOICE_PROJECT_URL ? readProductionChoiceActivityV2 : readStagingChoiceActivityV2
     }),

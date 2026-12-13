@@ -9,7 +9,7 @@ export type ClassId = 'IRONWARDEN' | 'BASTION' | 'DREADGUARD' | 'DAWNKEEPER' | '
 export type BodyPresentation = 'male' | 'female';
 export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'chest' | 'legs' | 'boots' | 'gloves' | 'cape' | 'amulet' | 'ring';
 export interface CharacterLoadoutPreset{id:string;slotIndex:number;name:string;classId:ClassId;equipment:Partial<Record<GearSlot,string>>;equipmentInstanceIds?:Partial<Record<GearSlot,string>>;foodId?:string;companionId?:string;petId?:string|null;faithSelections?:Partial<Record<Exclude<import('../content/faith').FaithBlessingGroup,'events'>,string>>;createdAtMs:number;updatedAtMs:number;}
-export type ActivityLoadoutCategory='combat'|'mining'|'woodcutting'|'fishing'|'herbalism';
+export type ActivityLoadoutCategory='combat'|'dungeon'|'region_boss'|'guild_boss'|'mining'|'woodcutting'|'fishing'|'herbalism';
 export interface ActivityLoadoutBindingEntry{category:ActivityLoadoutCategory;presetId:string;slotIndex:number;}
 export type GemStat = 'attack'|'defense'|'hp';
 export type GemSocketKind='stat'|'effect';

@@ -8,6 +8,7 @@ import {FAITH_BLESSINGS,FAITH_TIERS} from '../content/faith';
 import {CROSS_SKILL_DISCOVERIES_V45,crossSkillViews,newCrossSkillState} from './cross-skill-discoveries-v45';
 import {faithLevel} from './faith';
 import {progressWithinLevel} from './progression';
+import {explorationSkillView,explorationSkillProgressWithinLevel,projectExplorationSkillRows} from './account-exploration-progress';
 import type {GameState,SkillId} from './types';
 import type {WorkingTowardDestination} from './working-toward';
 import {GEM_COMBINE_COSTS_V1,GEM_REFINE_COSTS_V1,GEM_RESEARCH_V1} from './gem-progression-v1';
@@ -141,7 +142,7 @@ export function skillMilestones(state:GameState,skillId:SkillId):SkillMilestone[
 }
 
 export function skillMilestoneOverview(state:GameState,skillId:SkillId):SkillMilestoneOverview{
- const currentLevel=skillId==='faith'?faithLevel(state):(state.skills.find(row=>row.skillId===skillId)?.level??1),rows=skillMilestones(state,skillId);
+ const currentLevel=skillId==='exploration'?explorationSkillView(state).level:skillId==='faith'?faithLevel(state):(state.skills.find(row=>row.skillId===skillId)?.level??1),rows=skillMilestones(state,skillId);
  const past=rows.filter(row=>row.level<=currentLevel),future=rows.filter(row=>row.level>currentLevel);
  const latestLevel=past.length?Math.max(...past.map(row=>row.level)):undefined,nextLevel=future.length?Math.min(...future.map(row=>row.level)):undefined;
  return {currentLevel,latestLevel,latest:latestLevel===undefined?[]:past.filter(row=>row.level===latestLevel),nextLevel,next:nextLevel===undefined?[]:future.filter(row=>row.level===nextLevel)};
@@ -176,11 +177,11 @@ export function skillTrainingFocus(state:GameState):SkillTrainingFocus|undefined
   const skill=state.skills.filter(row=>['mining','woodcutting','fishing'].includes(row.skillId)&&row.level<2).sort((a,b)=>b.xp-a.xp)[0];
   if(skill){const progress=progressWithinLevel(skill.xp,skill.level);return {skillId:skill.skillId,skillName:pretty(skill.skillId),currentLevel:skill.level,nextLevel:2,levelsAway:1,currentLevelProgressPct:Math.round(Math.min(1,progress.current/Math.max(1,progress.need))*100),milestoneCount:1,milestoneTitles:['First Blood, First Skill'],tutorial:true};}
  }
- const candidates=state.skills.flatMap(skill=>{
+ const candidates=projectExplorationSkillRows(state).flatMap(skill=>{
   if(skill.level>=100)return [];
   const overview=skillMilestoneOverview(state,skill.skillId);
   if(overview.nextLevel===undefined||!overview.next.length)return [];
-  const progress=progressWithinLevel(skill.xp,skill.level),ratio=Math.min(1,progress.current/Math.max(1,progress.need));
+  const progress=skill.skillId==='exploration'?explorationSkillProgressWithinLevel(state):progressWithinLevel(skill.xp,skill.level),ratio=Math.min(1,progress.current/Math.max(1,progress.need));
   return [{
    skillId:skill.skillId,
    skillName:pretty(skill.skillId),

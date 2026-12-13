@@ -10,7 +10,8 @@ import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enha
 import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 import {isValidCraftedGearQuality} from '../../apps/mobile/src/core/crafted-gear-instances';
 import {EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../../apps/mobile/src/content/equipment-v2-catalog';
-import {accountEntitlementBenefits,withServerCommerceEntitlements} from '../../apps/mobile/src/core/account-entitlements';
+import {withServerCommerceEntitlements} from '../../apps/mobile/src/core/account-entitlements';
+import {CHARACTER_LOADOUT_SLOT_COUNT} from '../../apps/mobile/src/core/character-loadouts';
 import {combinedClassCombatSkillProgress} from '../../apps/mobile/src/core/class-skills';
 import type {GameState,CraftedGearInstance} from '../../apps/mobile/src/core/types';
 import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type EquipmentInstanceV2} from '../src/server/combat/v2/build-contract';
@@ -120,9 +121,11 @@ export async function readCanonicalChoiceCommerceV2(tx:CombatV2RewardSqlTransact
  const result=await tx.query<Commerce>('select vip,vip_plus,supporter from private.commerce_entitlements_v1($1::uuid)',[scope.accountId]);
  const e=result.rows[0];
  if(result.rows.length!==1||!e||typeof e.vip!=='boolean'||typeof e.vip_plus!=='boolean'||typeof e.supporter!=='boolean')return fail('entitlements');
- const authoritative=withServerCommerceEntitlements(state,{vip:e.vip,vipPlus:e.vip_plus,supporter:e.supporter,supporterExpiresAt:null});
- const premiumSlots=accountEntitlementBenefits(authoritative).loadoutSlots;
- return {premiumSlots,existingActivitySlotCount:Math.min(5,1+premiumSlots)};
+ // Entitlements are still read and validated, so an account whose commerce row
+ // cannot be resolved fails closed. They no longer decide how many loadouts an
+ // account has: every account now has the same two, one per combat build slot.
+ withServerCommerceEntitlements(state,{vip:e.vip,vipPlus:e.vip_plus,supporter:e.supporter,supporterExpiresAt:null});
+ return {premiumSlots:0,existingActivitySlotCount:CHARACTER_LOADOUT_SLOT_COUNT};
 }
 export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV2):ChoiceLoadoutSqlDepsV2['resolveContext']{
  if(typeof deps?.resolveCombatSlots!=='function'||typeof deps.readActivity!=='function')return fail('dependencies');
@@ -145,9 +148,13 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
   // A stale external "idle" proof must never bypass the canonical combat flag.
   const busyReason=savedActivity?.kind==='combat'?'combat':activity.busyReason??undefined;
   let inheritedCombatGear:LoadoutGearV2|null|undefined;
-  if(deps.inheritSingleSlotEquipment){
+  // Only while the character still has the one opening slot. Inheriting the
+  // live combat gear is a one-time setup step, and a character holding both
+  // builds has already had it; the flag itself is static per project, so
+  // without this the second slot would fail every production request.
+  if(deps.inheritSingleSlotEquipment&&slots.length===1){
    inheritedCombatGear={};
-   if(slots.length!==1||slots[0]!==0)return fail('inherit_slot_policy');
+   if(slots[0]!==0)return fail('inherit_slot_policy');
    const gear=record(selected.equipment)?selected.equipment:{},markers=record(selected.equipmentInstanceIds)?selected.equipmentInstanceIds:{};
    for(const [slot,itemId] of Object.entries(gear)){
     if(itemId===undefined||itemId===null||itemId==='')continue;

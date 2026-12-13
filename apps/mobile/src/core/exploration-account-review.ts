@@ -1,5 +1,5 @@
 /** Hidden account skill contract. No live roster thresholds, save writes or grants. */
-import {levelFromXp} from './progression';
+import {accountExplorationLevelFromXp} from './progression';
 import {accountSkillLevel,unlockedCharacterSlots,accountCharacters} from './account-roster';
 import type {GameState} from './types';
 import type {LegacyScoutingAccess} from './exploration-scouting-cutover-review';
@@ -20,7 +20,7 @@ export function migrateAccountExploration(accountId:string,legacy:readonly Legac
   for(const id of row.completedRouteIds)discoveries.add(id);
  }
  if(seen.size!==ids.size)throw Error('incomplete_roster_snapshot');
- return {version:ACCOUNT_EXPLORATION_VERSION,accountId,xp,level:levelFromXp(xp),creditedDiscoveryIds:[...discoveries].sort(),retainedSlots:unlockedCharacterSlots(state),sourceCharacterIds:[...seen].sort()};
+ return {version:ACCOUNT_EXPLORATION_VERSION,accountId,xp,level:accountExplorationLevelFromXp(xp),creditedDiscoveryIds:[...discoveries].sort(),retainedSlots:unlockedCharacterSlots(state),sourceCharacterIds:[...seen].sort()};
 }
 export function projectAccountExploration(state:ScoutState,account:AccountExploration):ScoutState{
  if(state.accountId!==account.accountId)throw Error('owner_mismatch');
@@ -41,5 +41,5 @@ export function creditAccountExploration(account:AccountExploration,xp:number,di
  if(!validXp(xp)||!validXp(account.xp+xp))throw Error('invalid_xp');
  const duplicate=!!discoveryId&&account.creditedDiscoveryIds.includes(discoveryId);
  const awarded=duplicate?0:xp,total=account.xp+awarded;
- return {awarded,account:{...account,xp:total,level:levelFromXp(total),creditedDiscoveryIds:discoveryId&&!duplicate?[...account.creditedDiscoveryIds,discoveryId].sort():account.creditedDiscoveryIds}};
+ return {awarded,account:{...account,xp:total,level:accountExplorationLevelFromXp(total),creditedDiscoveryIds:discoveryId&&!duplicate?[...account.creditedDiscoveryIds,discoveryId].sort():account.creditedDiscoveryIds}};
 }

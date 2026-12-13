@@ -14,8 +14,9 @@ export const EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES=EQ2_SHARED_OFFHAND_CANDIDATES.
  if(!source||!template||source[9]==null||template[1]!==p.profession||template[6]!==null)throw new Error('shared_offhand_recipe_template_missing:'+p.id);
  // Quivers use the same tier materials as bows, reduced to the ordinary offhand
  // recipe scale. Other archetypes initially use existing offhand material templates.
- const bow=p.key==='QUIVER'?rows.get('EQ2_WEAPON_T'+p.tier+'_WAYFINDER')?.[10]:null;
- if(p.key==='QUIVER'&&!bow)throw new Error('shared_offhand_quiver_template_missing:'+p.id);
+ const isQuiver=p.key==='QUIVER'||p.key==='REINFORCED_QUIVER';
+ const bow=isQuiver?rows.get('EQ2_WEAPON_T'+p.tier+'_WAYFINDER')?.[10]:null;
+ if(isQuiver&&!bow)throw new Error('shared_offhand_quiver_template_missing:'+p.id);
  const inputs=bow?bow[7].map(([id,q])=>[id,Math.max(1,Math.ceil(q*.8))] as const):template[7];
  const recipe:LaunchRecipeTupleV2=['CRAFT_'+p.id,p.profession,template[2],template[3],template[4],template[5],null,inputs];
  const scaled=eq2TierScaledRecipe(p.tier,{inputs:inputs.map(([itemId,quantity])=>({itemId,quantity}))});

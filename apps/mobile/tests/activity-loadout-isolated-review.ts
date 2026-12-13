@@ -126,7 +126,12 @@ assert.equal(reviewActivityLoadoutRoute({...routeContext,bindings:bindings.slice
 assert.equal(reviewActivityLoadoutRoute({...routeContext,availablePresets:availablePresets.slice(0,4)}).decision,'missing');
 assert.equal(reviewActivityLoadoutRoute({...routeContext,activity:'smithing'}).decision,'manual');
 assert.throws(()=>reviewActivityLoadoutRoute({...routeContext,bindings:[bindings[0],{...bindings[1],category:'combat'}]}));
-assert.throws(()=>reviewActivityLoadoutRoute({...routeContext,bindings:[bindings[0],{...bindings[1],slotIndex:0}]}));
+// Two activities may point at the same build, so sharing a slot is allowed and
+// resolves to the preset living there. Only a repeated category is rejected.
+const shared=reviewActivityLoadoutRoute({...routeContext,activity:bindings[1].category,
+ bindings:[bindings[0],{...bindings[1],slotIndex:bindings[0].slotIndex,presetId:bindings[0].presetId}]});
+assert.equal(shared.decision,'candidate');
+assert.equal(shared.presetId,bindings[0].presetId);
 assert.throws(()=>reviewActivityLoadoutRoute({...routeContext,availablePresets:[availablePresets[0],{...availablePresets[1],id:availablePresets[0].id}]}));
 console.log('ACTIVITY_LOADOUT_ROUTING: 25 slot/category pairs and fail-closed routing; no equip or slot grant');
 
@@ -141,7 +146,8 @@ assert.ok(legacyWeapon);
 const savedPreset:CharacterLoadoutPreset={id:'locked-five',slotIndex:4,name:'Locked fifth',classId:'IRONWARDEN',equipment:{weapon:legacyWeapon.id},createdAtMs:1,updatedAtMs:1};
 // Minimal detached state: none of these review operations may equip or claim.
 const protectedState={character:{id:'qa-active',classId:'IRONWARDEN',equipment:{},savedLoadouts:[savedPreset]},account:{entitlements:{}},inventory:{stacks:[{itemId:legacyWeapon.id,quantity:3}]},bank:{stacks:[]},overflow:{stacks:[]},otherCharacters:[]} as unknown as GameState;
-assert.equal(characterLoadoutSlotCount(protectedState),1);
+// Both loadouts belong to every account; no entitlement raises or lowers it.
+assert.equal(characterLoadoutSlotCount(protectedState),2);
 assert.equal(normalizeCharacterLoadouts([savedPreset],'IRONWARDEN')[0].slotIndex,4);
 assert.deepEqual(normalizeCharacterLoadouts([savedPreset],'IRONWARDEN',1),[]);
 assert.throws(()=>applyCharacterLoadout(protectedState,savedPreset.id));

@@ -43,7 +43,9 @@ assert.match(read('src/components/ActivityArtwork.tsx'),/memo\(function Activity
  const mod={exports:{}};
  // The source-contract workflow intentionally installs no npm dependencies.
  // Use Node 22's existing type stripper and inject only the two runtime ports.
- const eventSource=events.replace(/^import (?:type )?[^\n]+;\n/gm,'').replace(/^export (?=async function)/gm,'');
+ // \r? so the strip works in a CRLF checkout too. Without it every import
+ // survived and the eval died on the first one, never reaching what is tested.
+ const eventSource=events.replace(/^import (?:type )?[^\n]+;\r?\n/gm,'').replace(/^export (?=async function)/gm,'');
  vm.runInNewContext(stripTypeScriptTypes(eventSource)+'\nexports.fetchActiveEventRuntime=fetchActiveEventRuntime;',{exports:mod.exports,supabase:fake,RequestSingleflight});
  const fetchEvent=mod.exports.fetchActiveEventRuntime;
  const first=fetchEvent(100000),joined=fetchEvent(200000),strict=fetchEvent(100000,true);

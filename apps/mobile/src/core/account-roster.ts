@@ -3,7 +3,7 @@ import type {GameState,CharacterState,SkillState} from './types';
 import {combinedClassCombatSkillProgress} from './class-skills';
 import {CLASSES} from '../content/classes';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
-import {levelFromXp} from './progression';
+import {levelFromXp,accountExplorationLevelFromXp} from './progression';
 import {snapshotCharacterWorldProgress,restoreCharacterWorldProgress} from './character-world-progress';
 import {restoreCumulativeMonsterUnlocks,regionTravelLockReason} from './world-navigation';
 import {ensurePersonalSeasonalState,personalSeasonalAccountView} from './personal-seasonal-state';
@@ -34,7 +34,7 @@ export function accountSkillLevel(state:GameState){
  const personal=(skills:SkillState[],character:CharacterState)=>characterSkillTotal(skills.filter(s=>!(exploration&&s.skillId==='exploration')&&!(sharedFaith&&s.skillId==='faith')),character);
  let total=personal(state.skills,state.character);
  for(const entry of state.otherCharacters??[])total+=personal(entry.skills,entry.character);
- if(exploration)total+=safeLevel(exploration);
+ if(exploration)total+=accountExplorationLevelFromXp(exploration.xp);
  if(sharedFaith)total+=safeLevel({xp:sharedFaith.earnedXp});
  return total;
 }

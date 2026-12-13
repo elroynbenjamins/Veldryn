@@ -12,11 +12,11 @@ type Field={kind:'faith';category:string}|{kind:'pet'}|{kind:'companion'};
 type Option={id:string|null;label:string;available:boolean};
 const equal=(a:LoadoutExtrasV2,b:LoadoutExtrasV2)=>a.petId===b.petId&&a.companionId===b.companionId&&Object.keys(a.faith).length===Object.keys(b.faith).length&&Object.entries(a.faith).every(([k,v])=>b.faith[k]===v);
 const empty:LoadoutExtrasV2={faith:{},petId:null,companionId:null};
-export function ChoiceLoadoutExtrasV2({initial,options,busy,onSave,onCancel,onRecover,needsRecovery=false,active=false,locked=false}:{initial:LoadoutExtrasV2|null;options:LoadoutExtrasOptionsV2;busy:boolean;onSave:(selected:LoadoutExtrasV2)=>Promise<void>;onCancel:()=>void;onRecover?:()=>Promise<void>;needsRecovery?:boolean;active?:boolean;locked?:boolean}){
+export function ChoiceLoadoutExtrasV2({initial,options,busy,onSave,onCancel,onRecover,needsRecovery=false,active=false,locked=false,initialField=null}:{initial:LoadoutExtrasV2|null;options:LoadoutExtrasOptionsV2;busy:boolean;onSave:(selected:LoadoutExtrasV2)=>Promise<void>;onCancel:()=>void;onRecover?:()=>Promise<void>;needsRecovery?:boolean;active?:boolean;locked?:boolean;initialField?:'pet'|'companion'|null}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{width,fontScale}=useWindowDimensions();
  const compact=width<360||fontScale>1.2;
  const [draft,setDraft]=useState<LoadoutExtrasV2>(()=>initial?{...initial,faith:{...initial.faith}}:{...empty,faith:{}});
- const [field,setField]=useState<Field|null>(null),[search,setSearch]=useState(''),[discard,setDiscard]=useState(false),[confirmNew,setConfirmNew]=useState(false);
+ const [field,setField]=useState<Field|null>(initialField?{kind:initialField}:null),[search,setSearch]=useState(''),[discard,setDiscard]=useState(false),[confirmNew,setConfirmNew]=useState(false);
  const categories=[...new Set([...options.faith.map(x=>x.category),...Object.keys(draft.faith)])].sort();
  const faithCount=categories.filter(category=>!!draft.faith[category]&&options.faith.some(o=>o.category===category&&o.id===draft.faith[category])).length;
  const fields:Field[]=[...categories.map(category=>({kind:'faith' as const,category})),{kind:'pet'},{kind:'companion'}];

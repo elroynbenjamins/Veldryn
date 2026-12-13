@@ -9,6 +9,7 @@ import {ACTIVITY_LOADOUT_GEAR_SLOTS} from '../core/activity-loadout-editor-revie
 import {reviewActivityLoadoutRoute,type ActivityLoadoutCategory} from '../core/activity-loadout-routing-review';
 import {GatheringBonusReviewPanel} from './GatheringBonusReviewPanel';
 import type {GatheringBonusDisplayInput} from '../core/gathering-bonus-display-review';
+import type {GatheringGearSkillV2} from '../core/gathering-speed-v2-review';
 import {GameButton} from './GameButton';
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
 import {SectionV2,StatStripV2,TabsV2} from './GameUiV2';
@@ -24,7 +25,11 @@ const copy=(d:Draft):Draft=>({...d,gear:{...d.gear},faith:{...d.faith}});
 const gearExamples=['None','Example Common','Example Epic'];
 const faithExamples:Record<string,string[]>={Combat:['None','Ember Vow','Ward of Stone'],Gathering:['None','Verdant Whisper',"Nature's Covenant"],Production:['None',"Artisan's Prayer"],Experience:['None','Lantern of Wisdom']};
 function gatheringDemo(draft:Draft|null):GatheringBonusDisplayInput|null{
- if(!draft||draft.category==='combat'||draft.category==='manual'||draft.category==='herbalism')return null;
+ // An allow-list, not a deny-list: categories that are neither combat nor a
+ // gathering skill (dungeons, the bosses) have no gathering bonus to demo.
+ const gathering:GatheringGearSkillV2[]=['mining','woodcutting','fishing'];
+ const isGathering=(value:string):value is GatheringGearSkillV2=>(gathering as string[]).includes(value);
+ if(!draft||!isGathering(draft.category))return null;
  const pieces=Object.values(draft.gear).filter(value=>value==='Example Common'||value==='Example Epic');
  return {skill:draft.category,matchingSetPieces:pieces.length,gearRatingBps:pieces.reduce((sum,value)=>sum+(value==='Example Epic'?1500:1000),0)};
 }

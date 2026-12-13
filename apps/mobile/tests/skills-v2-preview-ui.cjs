@@ -10,7 +10,7 @@ const detail=fs.readFileSync(path.join(root,'src/content/skills-v2-preview-descr
 const app=fs.readFileSync(path.join(root,'App.tsx'),'utf8');
 const statScreen=fs.readFileSync(path.join(root,'src/screens/StatTreeScreen.tsx'),'utf8');
 const hub=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
-assert.match(content,/SKILLS_V2_PUBLIC_ENABLED=false/,'Preview must default to private');
+assert.match(content,/SKILLS_V2_PUBLIC_ENABLED=true/,'Skills 2.0 ships in 2.0.2');
 // Equipment 2.0 routes the combat build and stat tree screens in the live app on
 // purpose, so the old "never routed" guard is replaced by one that pins the
 // routing that is meant to exist. Everything the preview must still keep out of
@@ -18,7 +18,7 @@ assert.match(content,/SKILLS_V2_PUBLIC_ENABLED=false/,'Preview must default to p
 assert.match(app,/import \{SkillsV2PreviewScreen,type SkillsV2Tab\} from '\.\/src\/screens\/SkillsV2PreviewScreen';/,'the combat build screen is routed in the live app');
 assert.match(app,/import \{StatTreeScreen\} from '\.\/src\/screens\/StatTreeScreen';/,'the stat tree screen is routed in the live app');
 assert.match(app,/combatBuildsTab==='stats'/,'the CombatBuilds route sends stats to the stat tree screen');
-assert.match(screen,/Preview · choices here are not saved to your character yet/);
+assert.doesNotMatch(screen,/Preview · choices here are not saved|preview values are design targets/i,'the combat build screen no longer calls itself a preview to the player');
 assert.match(screen,/useGameTheme/);
 assert.match(screen,/<TabsV2<Tab>/);
 assert.match(fs.readFileSync(path.join(root,'src/components/GameUiV2.tsx'),'utf8'),/accessibilityRole="tablist"/);
@@ -41,12 +41,13 @@ assert.doesNotMatch(gear,/\bfetch\(|\bonCommand\b|\bAsyncStorage\b|supabase\./,
 assert.match(screen,/Base .*cooldown/,'Cooldowns must not be presented as final variant values');
 assert.match(screen,/\[classId,characterId,characterLabel,level\]/,'Preview draft must reset for new level or character');
 
-assert.match(screen,/GEAR_GUIDANCE_V2/,'The build overview should explain class weapon and role-set choices');
-assert.match(screen,/Actual gear eligibility and owned item instances are checked by the server/);
+const loadoutManager=fs.readFileSync(path.join(root,'src/screens/LoadoutManagerScreen.tsx'),'utf8');
+assert.match(loadoutManager,/GEAR_GUIDANCE_V2/,'the Loadout Manager should explain class weapon and role-set choices beside the equipment it lists');
+assert.match(loadoutManager,/Actual gear eligibility and owned item instances are checked by the server/);
 assert.match(screen,/talentRanks/);
 assert.match(screen,/skill\.variantEffects/);
 assert.match(screen,/branch\.nodeDescriptions/);
-assert.match(screen,/setSaved/,'Preset edits remain in component state');
+assert.match(screen,/setDraft/,'Skill and talent edits remain in component state');
 assert.doesNotMatch(screen,/\bonCommand\b|\bfetch\(|\bAsyncStorage\b|supabase\./,'No live writes or API access from the preview');
 const match=content.match(/export const SKILLS_V2_DESIGN_CATALOGUE=([\s\S]*?) as const;/);
 assert.ok(match,'Expected embedded server-matched design catalogue');
@@ -75,14 +76,15 @@ const mastery=fs.readFileSync(path.join(root,'src/components/CombinedClassMaster
 const masteryProjection=fs.readFileSync(path.join(root,'src/core/combined-class-mastery-preview-v2.ts'),'utf8');
 assert.doesNotMatch(screen,/CLASS TRAINING \(UNCHANGED\)|classSkillsFor|discipline\[|trainingFocus/);
 assert.match(screen,/initialTabProp==='overview'\?'skills'/,'older callers asking for the overview land on Skills');
-assert.match(screen,/skills:'Skills',talents:'Talents',builds:'Builds'/,'the combat build screen keeps three tabs once Stats moves out');
+assert.match(screen,/skills:'Skills',talents:'Talents'\}/,'the combat build screen keeps Skills and Talents once Stats and Builds move out');
+assert.doesNotMatch(screen,/'builds'|renderBuilds/,'saved builds live in the Loadout Manager, not a tab here');
 assert.doesNotMatch(screen,/const renderStats=|StatTreeBoardV2|statTreePointsV2/,'the stat tree is no longer a tab of the combat build screen');
 assert.match(statScreen,/export function StatTreeScreen/,'stat growth is its own screen');
 assert.match(hub,/if\(initialSkill==='combat-stats'\)return <StatTreeScreen/,'the hub Stats button opens the stat tree screen');
 assert.match(hub,/if\(initialSkill==='combat-abilities'\)return <SkillsV2PreviewScreen/,'the hub Skills button opens the combat build screen');
 assert.doesNotMatch(statScreen,/<TabsV2/,'the stat tree screen carries no tab bar of its own');
 assert.doesNotMatch(screen,/tab==='overview'\?<>[\s\S]{0,400}Open stat tree/,'the stat tree is no longer tucked into the overview');
-assert.equal((screen.match(/<CombinedClassMasteryV2 /g)||[]).length,2,'Local and repository paths each show one mastery card');
+assert.equal((screen.match(/<CombinedClassMasteryV2 /g)||[]).length,1,'the combat build screen shows one mastery card');
 assert.match(mastery,/One class skill · All earned class XP/);
 assert.match(mastery,/accessibilityRole="progressbar"/);
 assert.match(mastery,/Mastery progress unavailable until verified migration data is supplied/);
@@ -94,7 +96,7 @@ console.log('PASS: hidden single mastery UI, unchanged tab IDs, exact scope and 
 
 assert.match(statScreen,/<StatTreeBoardV2 classId=\{classId\} level=\{level\}/,'without a server tree the Stats screen shows the local constellation');
 assert.doesNotMatch(statScreen,/\bonCommand\b|\bfetch\(|\bAsyncStorage\b|supabase\./,'no live writes from the stat tree screen');
-assert.match(statScreen,/Preview · choices here are not saved to your character yet/);
+assert.doesNotMatch(statScreen,/Preview · choices here are not saved|Practice tree only/i,'the Stats screen no longer calls itself a practice or preview tree');
 assert.match(screen,/<SkillIconV2 classId=\{classId\} name=\{skill.name\} variant=\{variant\}/,'variants show their own skill icon');
 assert.match(screen,/<TabsV2<Tab> options=\{tabOptions\}/);
 const account=fs.readFileSync(path.join(root,'src/screens/MoreScreen.tsx'),'utf8');

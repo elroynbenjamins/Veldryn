@@ -20,11 +20,11 @@ const stacked={...base,account:{...base.account,entitlements:{vip:true,vip_plus:
 
 let b=accountEntitlementBenefits(vip);
 ok(b.vip&&!b.vipPlus&&!b.supporter,'VIP entitlement should remain distinct');
-eq(b.inventorySlots,10,'VIP Inventory slots');eq(b.bankSlots,20,'VIP Bank slots');eq(b.loadoutSlots,1,'VIP loadout slots');
+eq(b.inventorySlots,10,'VIP Inventory slots');eq(b.bankSlots,20,'VIP Bank slots');
 b=accountEntitlementBenefits(vipPlus);
-ok(!b.vip&&b.vipPlus,'VIP+ alone must not grant VIP');eq(b.afkHours,2,'VIP+ independent offline hours');eq(b.inventorySlots,10,'VIP+ independent Inventory slots');eq(b.bankSlots,30,'VIP+ independent Bank slots');eq(b.loadoutSlots,1,'VIP+ independent loadouts');eq(b.actionQueueSlots,1,'VIP+ Action Queue slot');eq(b.forgeSlots,1,'VIP+ Forge slot');
+ok(!b.vip&&b.vipPlus,'VIP+ alone must not grant VIP');eq(b.afkHours,2,'VIP+ independent offline hours');eq(b.inventorySlots,10,'VIP+ independent Inventory slots');eq(b.bankSlots,30,'VIP+ independent Bank slots');eq(b.actionQueueSlots,1,'VIP+ Action Queue slot');eq(b.forgeSlots,1,'VIP+ Forge slot');
 b=accountEntitlementBenefits(both);
-ok(b.vip&&b.vipPlus&&!b.supporter,'Both permanent tiers stay active independently');eq(b.afkHours,4,'Both tiers offline hours');eq(b.inventorySlots,20,'Both tiers Inventory slots');eq(b.bankSlots,50,'Both tiers Bank slots');eq(b.loadoutSlots,2,'Both tiers loadouts');
+ok(b.vip&&b.vipPlus&&!b.supporter,'Both permanent tiers stay active independently');eq(b.afkHours,4,'Both tiers offline hours');eq(b.inventorySlots,20,'Both tiers Inventory slots');eq(b.bankSlots,50,'Both tiers Bank slots');
 b=accountEntitlementBenefits(supporter);
 ok(b.supporter&&!b.vip&&!b.vipPlus,'Supporter should stack independently');eq(b.forgeSlots,1,'Supporter Forge slot');eq(b.inventorySlots,0,'Supporter must not grant temporary storage');
 b=accountEntitlementBenefits(plusSupporter);
@@ -38,7 +38,7 @@ m=characterPermanentMultipliers(both);
 eq(m.gatheringSpeedMultiplier,1.05,'Stacked tiers keep VIP Gathering speed');eq(m.characterXpMultiplier,1.05,'Stacked tiers keep VIP Combat XP');eq(m.dropChanceMultiplier,1.05,'Stacked tiers keep VIP+ drops');eq(m.craftingSpeedMultiplier,1.10,'Stacked tiers keep VIP+ Crafting speed');
 eq(entitlementStorageCapacity(vipPlus,'inventory'),40,'VIP+ effective starter Inventory');eq(entitlementStorageCapacity(vipPlus,'bank'),150,'VIP+ effective starter Bank');
 eq(entitlementStorageCapacity(both,'inventory'),50,'Both tiers effective starter Inventory');eq(entitlementStorageCapacity(both,'bank'),170,'Both tiers effective starter Bank');
-eq(characterLoadoutSlotCount(vipPlus),2,'VIP+ independent loadout capacity');eq(characterLoadoutSlotCount(both),3,'Both tiers loadout capacity');eq(activityQueueCapacity(vipPlus),3,'VIP+ queue capacity');
+eq(characterLoadoutSlotCount(vipPlus),2,'VIP+ independent loadout capacity');eq(characterLoadoutSlotCount(both),2,'Both tiers loadout capacity');eq(activityQueueCapacity(vipPlus),3,'VIP+ queue capacity');
 eq(offlineCapBreakdown(vipPlus).hours-offlineCapBreakdown(base).hours,2,'Offline runtime gives VIP+ only its own reserve grant');
 eq(offlineCapBreakdown(both).hours-offlineCapBreakdown(base).hours,4,'Offline runtime stacks both permanent tiers');
 eq(equipmentCraftSlotBreakdown(stacked).capacity,7,'Fully stacked Forge capacity should reach seven');
@@ -63,7 +63,7 @@ eq(GOOGLE_PLAY_ONE_TIME_PRODUCT_IDS.join(','),'vip,vip_plus','Only independent V
 ok(COMMERCE_PRODUCTS.every(row=>!('priceEur' in row)),'Prices must not be hardcoded in the app; Google Play supplies localized prices');
 for(const [id,state] of [['vip',vip],['vip_plus',vipPlus],['supporter_monthly',supporter]] as const){
  const actual=accountEntitlementBenefits(state),items=COMMERCE_PRODUCT_BONUSES[id].items;
- for(const [value,label] of [[actual.afkHours,'hours offline reserve'],[actual.inventorySlots,'inventory slots'],[actual.bankSlots,'bank slots'],[actual.loadoutSlots,'saved loadout'],[actual.forgeSlots,'active Forge slot']] as const){
+ for(const [value,label] of [[actual.afkHours,'hours offline reserve'],[actual.inventorySlots,'inventory slots'],[actual.bankSlots,'bank slots'],[actual.forgeSlots,'active Forge slot']] as const){
   if(value)ok(items.some(item=>item.startsWith(`+${value} ${label}`)),`${id} bonus display matches ${label}`);
  }
 }

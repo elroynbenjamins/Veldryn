@@ -1,9 +1,9 @@
 /** Shared pure activity loadout routing policy. No equip or slot grant authority.
  * Runtime callers resolve activity kind from the canonical target and separately
  * own settlement, equipment application and entitlement checks. */
-export type ActivityLoadoutCategory='combat'|'mining'|'woodcutting'|'fishing'|'herbalism';
+export type ActivityLoadoutCategory='combat'|'dungeon'|'region_boss'|'guild_boss'|'mining'|'woodcutting'|'fishing'|'herbalism';
 export type ActivityLoadoutBinding={readonly slotIndex:number;readonly presetId:string;readonly category:ActivityLoadoutCategory};
-const categories:readonly ActivityLoadoutCategory[]=['combat','mining','woodcutting','fishing','herbalism'];
+const categories:readonly ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','mining','woodcutting','fishing','herbalism'];
 export function resolveActivityLoadoutRoute(input:{
  readonly slotCount:number;readonly autoSwitch:boolean;readonly activity:string;
  readonly bindings:readonly ActivityLoadoutBinding[];
@@ -11,7 +11,7 @@ export function resolveActivityLoadoutRoute(input:{
 }){
  if(!input||!Number.isInteger(input.slotCount)||input.slotCount<1||input.slotCount>5||
  typeof input.autoSwitch!=='boolean'||typeof input.activity!=='string'||
- !Array.isArray(input.bindings)||input.bindings.length>5||
+ !Array.isArray(input.bindings)||input.bindings.length>categories.length||
  !Array.isArray(input.availablePresets)||input.availablePresets.length>5)
   throw Error('activity_loadout_invalid_context');
  const seenCategories=new Set<string>(),seenIds=new Set<string>();

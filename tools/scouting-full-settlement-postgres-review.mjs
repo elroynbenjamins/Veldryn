@@ -8,7 +8,7 @@ const {migrateCanonicalScoutingReview}=require('../apps/mobile/.core-build/backe
 const {createScoutingSqlRepositoryReview}=require('../apps/mobile/.core-build/backend/online/scouting-sql-repository-review.js');
 const {createScoutingRuntimeReview}=require('../apps/mobile/.core-build/backend/online/scouting-runtime-review.js');
 const {newGame,createCharacter}=require('../apps/mobile/.core-build/apps/mobile/src/core/game.js');
-const {totalXpAtLevel}=require('../apps/mobile/.core-build/apps/mobile/src/core/progression.js');
+const {totalXpAtLevel,accountExplorationLevelFromXp,accountExplorationTotalXpAtLevel}=require('../apps/mobile/.core-build/apps/mobile/src/core/progression.js');
 const {defaultCompanionSanctuary}=require('../apps/mobile/.core-build/apps/mobile/src/core/combat-companions.js');
 const {applyScoutingGameReview,loadScoutingGameReview,emptyScoutingHistory}=require('../apps/mobile/.core-build/backend/online/scouting-game-save-codec-review.js');
 // Test-only pinned psql transport; no package dependency or hosted credentials.
@@ -56,6 +56,11 @@ const db={async transaction(fn){
 }};
 const A='00000000-0000-4000-8000-000000000101',C='00000000-0000-4000-8000-000000000102';
 const read=async(sql,params=[])=>db.transaction(tx=>tx.query(sql,params).then(r=>r.rows));
+// Compare every exact level boundary and the XP immediately below it across SQL and TypeScript.
+const thresholds=Array.from({length:100},(_,i)=>accountExplorationTotalXpAtLevel(i+1));
+const cases=thresholds.flatMap((xp,i)=>i===0?[[xp,1]]:[[xp-1,i],[xp,i+1]]);
+const parity=await read('select xp, expected, public.scouting_skill_level_from_xp_v1(xp) as actual from (values '+cases.map(([xp,level])=>'('+xp+'::bigint,'+level+')').join(',')+') t(xp,expected)');
+assert.equal(parity.length,cases.length);assert.ok(parity.every(r=>r.actual===r.expected),'SQL/account Exploration curve parity');
 const state=createCharacter(newGame(Date.now()),'IRONWARDEN','Scouting QA');
 state.character.id=C;state.character.gold=1000;delete state.character.equippedCombatCompanionId;
 state.account.longTermAccountScopeId=A;
@@ -91,7 +96,7 @@ assert.equal(migrations[1].xp,migrations[0].xp);
 const afterMigration=(await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]))[0];
 assert.deepEqual(afterMigration.state,{...beforeMigration.state,account:{...beforeMigration.state.account,explorationProgress:{version:1,accountId:A,xp:totalXpAtLevel(20),retainedSlots:migrations[0].retainedSlots}}},'migration changes only the account mirror');
 assert.equal(Number(afterMigration.revision),Number(beforeMigration.revision)+1,'one migration advances revision exactly once');
-assert.equal((await repo.snapshot(A,C)).account.level,20);
+assert.equal((await repo.snapshot(A,C)).account.level,accountExplorationLevelFromXp(totalXpAtLevel(20)));
 assert.equal((await repo.snapshot(A,C)).character.discoveredRouteIds[0],'SCOUT_GREENFIELDS');
 const migrateAgain=await repo.migrateAccount({accountId:A,nowMs:0});
 assert.equal(migrateAgain.alreadyMigrated,true);
@@ -173,7 +178,7 @@ const initial=await saved();
 // transitions, independently of the actual Asterfall camp tested below.
 const recruitmentGame=structuredClone(initial.state);
 recruitmentGame.account.companionUnlockProgress={'COMPANION_MISSIONS:REG_SUNSCAR':3,'COMPANION_S_GRADE:REG_SUNSCAR':1};
-const recruitmentAccount={version:'account-exploration-v1',accountId:A,xp:totalXpAtLevel(20),level:20,creditedDiscoveryIds:[],retainedSlots:1,sourceCharacterIds:[C]};
+const recruitmentAccount={version:'account-exploration-v1',accountId:A,xp:accountExplorationTotalXpAtLevel(20),level:20,creditedDiscoveryIds:[],retainedSlots:1,sourceCharacterIds:[C]};
 const recruitmentBefore=loadScoutingGameReview(recruitmentGame,recruitmentAccount,{[C]:{accountId:A,characterId:C,explorationLevel:20,explorationXp:recruitmentAccount.xp,discoveredRouteIds:[],visitedZoneIds:[]}}, {[C]:[]},emptyScoutingHistory(),initial.wallet);
 assert.ok(!applyScoutingGameReview(recruitmentGame,recruitmentBefore,recruitmentBefore,Date.now()).account.unlockedCombatCompanionIds.includes('UNIT_014'));
 const recruitmentAfter=structuredClone(recruitmentBefore);

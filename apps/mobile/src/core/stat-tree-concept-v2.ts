@@ -40,49 +40,49 @@ const TREES:Readonly<Record<ClassId,{name:string;paths:readonly [PathDef,PathDef
  IRONWARDEN:{name:'Iron Bastion',paths:[
   P('Fortification',['defenseFlat','maxHpFlat','damageReductionBps','shieldStrengthBps','wardBps','maxHpBps'],'hasteBps'),
   P('Retaliation',['retaliationBps','defenseFlat','attackFlat','maxHpFlat','damageReductionBps','critChanceBps'],'shieldStrengthBps'),
-  P('Shieldbreaker',['attackFlat','physicalDamageBps','accuracyFlat','critChanceBps','hasteBps','damageReductionBps'],'defenseFlat')]},
+  P('Shieldbreaker',['attackFlat','physicalDamageBps','accuracyBps','critChanceBps','hasteBps','damageReductionBps'],'defenseFlat')]},
  BASTION:{name:'Citadel',paths:[
   P('Bulwark',['defenseFlat','shieldStrengthBps','damageReductionBps','wardBps','maxHpBps','retaliationBps'],'hasteBps'),
   P('Vitality',['maxHpFlat','maxHpBps','healingPowerFlat','defenseFlat','damageReductionBps','healingPowerBps'],'attackFlat'),
   P('Guardian',['wardBps','damageReductionBps','maxHpFlat','retaliationBps','shieldStrengthBps','arcaneResistanceBps'],'hasteBps')]},
  DREADGUARD:{name:'Bloodbound Web',paths:[
   P('Bloodguard',['maxHpFlat','healingPowerFlat','defenseFlat','maxHpBps','damageReductionBps','retaliationBps'],'wardBps'),
-  P('Dread',['shadowDamageBps','attackFlat','accuracyFlat','critChanceBps','hasteBps','maxHpFlat'],'defenseFlat'),
+  P('Dread',['shadowDamageBps','attackFlat','accuracyBps','critChanceBps','hasteBps','maxHpFlat'],'defenseFlat'),
   P('Reprisal',['retaliationBps','damageReductionBps','attackFlat','defenseFlat','shadowDamageBps','maxHpBps'],'healingPowerFlat')]},
  WAYFINDER:{name:"Hunter's Web",paths:[
   // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
-  P('Marksman',['accuracyFlat','critChanceBps','attackFlat','physicalDamageBps','hasteBps','natureDamageBps'],'defenseFlat'),
-  P('Skirmisher',['evasionFlat','hasteBps','attackFlat','maxHpFlat','damageReductionBps','critChanceBps'],'physicalDamageBps'),
-  P('Wild Arrow',['natureDamageBps','attackFlat','hasteBps','accuracyFlat','critChanceBps','evasionFlat'],'defenseFlat')]},
+  P('Marksman',['accuracyBps','critChanceBps','attackFlat','physicalDamageBps','hasteBps','natureDamageBps'],'defenseFlat'),
+  P('Skirmisher',['evasionBps','hasteBps','attackFlat','maxHpFlat','damageReductionBps','critChanceBps'],'physicalDamageBps'),
+  P('Wild Arrow',['natureDamageBps','attackFlat','hasteBps','accuracyBps','critChanceBps','evasionBps'],'defenseFlat')]},
  RAVAGER:{name:'Warpath',paths:[
-  P('Crushing Force',['attackFlat','physicalDamageBps','critChanceBps','accuracyFlat','retaliationBps','maxHpFlat'],'hasteBps'),
-  P('Fury',['hasteBps','attackFlat','critChanceBps','fireDamageBps','evasionFlat','physicalDamageBps'],'defenseFlat'),
-  P('Survivor',['maxHpFlat','defenseFlat','damageReductionBps','evasionFlat','healingPowerFlat','maxHpBps'],'attackFlat')]},
+  P('Crushing Force',['attackFlat','physicalDamageBps','critChanceBps','accuracyBps','retaliationBps','maxHpFlat'],'hasteBps'),
+  P('Fury',['hasteBps','attackFlat','critChanceBps','fireDamageBps','evasionBps','physicalDamageBps'],'defenseFlat'),
+  P('Survivor',['maxHpFlat','defenseFlat','damageReductionBps','evasionBps','healingPowerFlat','maxHpBps'],'attackFlat')]},
  HEXWEAVER:{name:'Runic Constellation',paths:[
-  P('Arcane Force',['arcaneDamageBps','attackFlat','critChanceBps','accuracyFlat','hasteBps','shadowDamageBps'],'maxHpFlat'),
-  P('Hexes',['shadowDamageBps','hasteBps','accuracyFlat','attackFlat','critChanceBps','arcaneDamageBps'],'defenseFlat'),
-  P('Spellguard',['wardBps','maxHpFlat','evasionFlat','arcaneResistanceBps','damageReductionBps','shieldStrengthBps'],'attackFlat')]},
+  P('Arcane Force',['arcaneDamageBps','attackFlat','critChanceBps','accuracyBps','hasteBps','shadowDamageBps'],'maxHpFlat'),
+  P('Hexes',['shadowDamageBps','hasteBps','accuracyBps','attackFlat','critChanceBps','arcaneDamageBps'],'defenseFlat'),
+  P('Spellguard',['wardBps','maxHpFlat','evasionBps','arcaneResistanceBps','damageReductionBps','shieldStrengthBps'],'attackFlat')]},
  KNIFE_DANCER:{name:'Blade Spiral',paths:[
-  P('Precision',['critChanceBps','accuracyFlat','attackFlat','physicalDamageBps','hasteBps','shadowDamageBps'],'maxHpFlat'),
-  P('Tempo',['hasteBps','attackFlat','evasionFlat','critChanceBps','accuracyFlat','damageReductionBps'],'defenseFlat'),
-  P('Shadowstep',['evasionFlat','shadowDamageBps','maxHpFlat','hasteBps','critChanceBps','damageReductionBps'],'accuracyFlat')]},
+  P('Precision',['critChanceBps','accuracyBps','attackFlat','physicalDamageBps','hasteBps','shadowDamageBps'],'maxHpFlat'),
+  P('Tempo',['hasteBps','attackFlat','evasionBps','critChanceBps','accuracyBps','damageReductionBps'],'defenseFlat'),
+  P('Shadowstep',['evasionBps','shadowDamageBps','maxHpFlat','hasteBps','critChanceBps','damageReductionBps'],'accuracyBps')]},
  DAWNKEEPER:{name:'Solar Halo',paths:[
-  P('Radiance',['fireDamageBps','attackFlat','accuracyFlat','critChanceBps','hasteBps','healingPowerFlat'],'defenseFlat'),
+  P('Radiance',['fireDamageBps','attackFlat','accuracyBps','critChanceBps','hasteBps','healingPowerFlat'],'defenseFlat'),
   P('Renewal',['healingPowerFlat','healingPowerBps','hasteBps','maxHpFlat','wardBps','shieldStrengthBps'],'attackFlat'),
   P('Sunward',['shieldStrengthBps','wardBps','defenseFlat','maxHpFlat','damageReductionBps','healingPowerBps'],'hasteBps')]},
  STONECALLER:{name:'Rooted Constellation',paths:[
   P('Earthguard',['defenseFlat','shieldStrengthBps','maxHpFlat','damageReductionBps','wardBps','natureDamageBps'],'hasteBps'),
   P('Restoration',['healingPowerFlat','healingPowerBps','maxHpFlat','hasteBps','shieldStrengthBps','wardBps'],'attackFlat'),
-  P('Stormcraft',['natureDamageBps','attackFlat','critChanceBps','hasteBps','accuracyFlat','damageReductionBps'],'defenseFlat')]},
+  P('Stormcraft',['natureDamageBps','attackFlat','critChanceBps','hasteBps','accuracyBps','damageReductionBps'],'defenseFlat')]},
 };
 
 const STAT_LABELS:Readonly<Record<string,string>>={
  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
- // own projection does (speed = hasteBps/10000 + evasionFlat/1400). Flat and basis-point sources
- // of one stat share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
- attackFlat:'Attack',defenseFlat:'Defense',maxHpFlat:'Max HP',healingPowerFlat:'Healing Power',accuracyFlat:'Accuracy',evasionFlat:'Speed',
- hasteBps:'Speed',critChanceBps:'Critical Chance',damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
- shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',healingPowerBps:'Healing Power',physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',
+ // own projection does (speed = hasteBps/10000 + evasionBps/10000). Two sources of one stat
+ // share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+ attackFlat:'Attack',defenseFlat:'Armor',maxHpFlat:'Max HP',healingPowerFlat:'Ability Power',accuracyBps:'Accuracy',evasionBps:'Speed',
+ hasteBps:'Speed',critChanceBps:'Crit Rate',damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
+ shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',healingPowerBps:'Ability Power',physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',
  shadowDamageBps:'Shadow Damage',arcaneDamageBps:'Arcane Damage',natureDamageBps:'Nature Damage',arcaneResistanceBps:'Arcane Resistance',
 };
 /** Three names per stat; Major nodes take them in turn so one tree rarely repeats a name. */
@@ -90,7 +90,7 @@ const MAJOR_NAMES:Readonly<Record<string,readonly [string,string,string]>>={
  attackFlat:['Honed Strikes','Brutal Edge','Killing Intent'],defenseFlat:['Iron Skin','Steel Plating','Stoneguard'],
  maxHpFlat:['Hardy Frame','Deep Reserves','Lifeblood'],maxHpBps:['Vigor','Endurance','Undying Frame'],
  healingPowerFlat:['Mending Touch','Gentle Hands','Warm Light'],healingPowerBps:['Wellspring','Overflowing Grace','Second Dawn'],
- accuracyFlat:['Keen Eye','True Aim','Steady Hand'],evasionFlat:['Light Feet','Slip Away','Blur'],
+ accuracyBps:['Keen Eye','True Aim','Steady Hand'],evasionBps:['Light Feet','Slip Away','Blur'],
  hasteBps:['Quickening','Flow','Swift Hands'],critChanceBps:['Weak Spots','Precise Cuts','Lethal Focus'],
  damageReductionBps:['Unbroken','Hold the Line','Bastion Stance'],retaliationBps:['Thorns','Answer in Kind','Spiked Guard'],
  wardBps:['Runed Shell','Warding Sigil','Spell Mantle'],shieldStrengthBps:['Reinforced Shield','Barrier Craft','Layered Guard'],
@@ -98,7 +98,13 @@ const MAJOR_NAMES:Readonly<Record<string,readonly [string,string,string]>>={
  shadowDamageBps:['Umbral Touch','Night Edge','Dread Shade'],arcaneDamageBps:['Spell Weave','Arcane Surge','Runic Power'],
  natureDamageBps:['Wild Growth','Storm Call','Thornroot'],arcaneResistanceBps:['Null Shell','Spell Ward','Anti-Magic'],
 };
-const SMALL:Readonly<Record<string,number>>={attackFlat:1,defenseFlat:4,maxHpFlat:5,healingPowerFlat:1,accuracyFlat:7,evasionFlat:7,critChanceBps:25,damageReductionBps:50};
+/** Defense takes the same step as attack. It used to take four, which made one
+ * minor node worth a third of a new character's whole armour and about 35% of a
+ * level-65 one's across the tree, against roughly 3% for attack and 4% for HP.
+ * Defense is also flat subtraction from incoming damage (×.58, no diminishing
+ * returns, floor of 1), so a point of it already buys more than a point of
+ * attack; four of them made every other node on the board a mistake. */
+const SMALL:Readonly<Record<string,number>>={attackFlat:1,defenseFlat:1,maxHpFlat:5,healingPowerFlat:1,accuracyBps:50,evasionBps:50,critChanceBps:25,damageReductionBps:50};
 const smallAmount=(stat:string)=>SMALL[stat]??100;
 export function statTreeLabelV2(stat:string){return STAT_LABELS[stat]??stat;}
 /** Use the same displayed flat-stat units as the Character screen. */

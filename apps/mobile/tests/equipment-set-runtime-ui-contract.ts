@@ -33,7 +33,11 @@ ok(!game.includes('setCombat.recoveryMultiplier')&&game.includes('OUT_OF_COMBAT_
 
 ok(character.includes('ACTIVE SET STATS'),'Character stats must surface live set-only combat stats');
 ok(character.includes('helpId="speed" label={profileT(language,"Speed")}')&&character.includes('displayPercent(model.stats.haste??0)')&&character.includes('displayPercent(model.stats.evasion??0)'),'The simplified Speed display retains the actual haste and dodge values');
-ok(character.includes('label={profileT(language,"Armor")}')&&character.includes('label={profileT(language,"Ward")}')&&character.includes('label={profileT(language,"Tenacity")}'),'Character stats must surface V33 defensive set stats');
+// Tenacity has no row of its own in the 2.0 vocabulary: equipment-v2-sets maps it
+// to Armor, so the sheet folds it into the Armor row's percentage rather than
+// dropping it. Assert the fold, so a set that rolls tenacity is still reported.
+ok(character.includes('label={profileT(language,"Armor")}')&&character.includes('label={profileT(language,"Ward")}'),'Character stats must surface V33 defensive set stats');
+ok(character.includes('(model.stats.tenacity??0)'),'Tenacity must still reach the sheet through the merged Armor row');
 
 ok(inspect.includes("row.runtime==='live'?gt(\"LIVE\"):it('HOOK')"),'Item inspect must distinguish live thresholds from conditional hooks');
 ok(inspect.includes('gearDecision.set.active.map')&&inspect.includes('gearDecision.set.next')&&inspect.includes('gearDecision.set.currentPieces'),'Item inspect shows set progress, active bonuses and the next threshold from the canonical decision');

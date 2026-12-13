@@ -12,3 +12,6 @@ DO $$ BEGIN
  IF has_table_privilege('authenticated','scouting_qa.full_history_v1','SELECT') OR has_table_privilege('anon','scouting_qa.full_history_v1','SELECT') THEN RAISE EXCEPTION 'history exposed';END IF;
  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='scouting_qa.full_history_v1'::regclass) THEN RAISE EXCEPTION 'history RLS missing';END IF;
 END $$;
+
+-- Apply the proposed rebase only in this disposable full-settlement fixture.
+\ir ../backend/supabase/release-candidates/account-exploration-xp-curve-v2.sql

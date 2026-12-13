@@ -1730,6 +1730,8 @@ const details={
 "Close item quick inspect":["Close item quick inspect","Gegenstandsinformation schließen","Cerrar inspección rápida","Snelle inspectie sluiten","Chiudi ispezione rapida","Fermer l’inspection rapide"],
 "Monster Drop":["Monster Drop","Monsterbeute","Botín de monstruo","Monsterbuit","Bottino mostri","Butin de monstre"],
 "Dungeon":["Dungeon","Verlies","Mazmorra","Kerker","Spedizione","Donjon"],
+"Guild boss":["Guild boss","Gildenboss","Jefe de hermandad","Gildebaas","Boss di gilda","Boss de guilde"],
+"Region boss":["Region boss","Regionsboss","Jefe de región","Regiobaas","Boss regionale","Boss de région"],
 "Starting":["Starting","Start","Inicial","Begin","Iniziale","Départ"],
 "GOAL DONE":["GOAL DONE","ZIEL ERREICHT","OBJETIVO COMPLETO","DOEL VOLTOOID","OBIETTIVO COMPLETO","OBJECTIF ATTEINT"],
 "TRACKED":["TRACKED","VERFOLGT","SEGUIDO","GEVOLGD","SEGUITO","SUIVI"],

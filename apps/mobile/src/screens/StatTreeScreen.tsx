@@ -10,17 +10,17 @@
  * chosen here is saved to the character or sent to the server unless a server
  * tree is injected; the local board is a draft kept while the app is open.
  */
-import React,{useEffect,useMemo,useState} from 'react';
+import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ScrollView,StyleSheet,Text,View} from 'react-native';
-import type {ClassId} from '../core/types';
+import type {ClassId,GameState} from '../core/types';
+import {LoadoutTabStrip,type LoadoutTabSlot} from '../components/LoadoutTabStrip';
 import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
-import {ChoiceLoadoutV2Preview} from '../components/ChoiceLoadoutV2Preview';
-declare const process:{env:Record<string,string|undefined>};
-import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-v2';
+import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
+import {CHOICE_LOADOUT_SLOT_COUNT} from '../core/choice-loadout-repository-v2';
+import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2} from '../core/stat-tree-concept-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
-import {statTreeSanitizeV2,statTreeV2} from '../core/stat-tree-concept-v2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -32,24 +32,96 @@ const statPicks=new Map<string,readonly string[]>();
 export function seedStatTreePicksForReview(characterId:string|undefined,classId:ClassId,taken:readonly string[]){statPicks.set((characterId??'local')+':'+classId,taken);}
 
 export function StatTreeScreen({
- classId,level,characterLabel,characterId,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,authoritative,
-}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2;authoritative?:boolean}){
+ classId,level,characterLabel,characterId,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,authoritative,state,
+}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2;authoritative?:boolean;state?:GameState}){
+ const [loadoutIndex,setLoadoutIndex]=useState(0);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const data=skillsV2PreviewFor(classId);
  const [showPassiveTree,setShowPassiveTree]=useState(false);
- useEffect(()=>{setShowPassiveTree(false);},[classId,characterId,passiveTree?.characterId,passiveTree?.version]);
- const scopedTree=characterId&&passiveTree?.classId===classId&&passiveTree.characterId===characterId?passiveTree:undefined;
- const statKey=(characterId??'local')+':'+classId,statTree=statTreeV2(classId);
- const [statTaken,setStatTaken]=useState<readonly string[]>(()=>statTreeSanitizeV2(statTree,statPicks.get(statKey)??[],level));
+
+ // Self-loading: when a loadoutRepository is available but no passiveTree
+ // was injected, load the tree from the repository directly.
+ const [repoView,setRepoView]=useState<LoadoutViewV2|null>(null);
+ const [repoError,setRepoError]=useState('');
+ const [repoBusy,setRepoBusy]=useState(false);
+ const pendingRef=useRef(false);
+ const epochRef=useRef(0);
+ const selfLoad=!passiveTree&&!!loadoutRepository;
+ const repoRefresh=useCallback(async()=>{
+  if(!loadoutRepository||pendingRef.current)return;
+  const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
+  try{const v=await loadoutRepository.refresh();if(epochRef.current===gen)setRepoView(v);}
+  catch(e){if(epochRef.current===gen)setRepoError(e instanceof Error?e.message:'Could not load stat tree.');}
+  finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
+ },[loadoutRepository]);
  useEffect(()=>{
-  // Never carry another character's stat picks.
+  if(!selfLoad)return;
+  epochRef.current++;pendingRef.current=false;setRepoView(null);
+  void repoRefresh();
+  return()=>{epochRef.current++;};
+ },[selfLoad,repoRefresh]);
+ // The tab strip picks which build's tree is being edited. Server builds are
+ // slots 0 and 1; anything else falls back to the active slot.
+ const repoSlot:LoadoutSlotV2=(loadoutIndex===1?1:0) as LoadoutSlotV2;
+ const repoTabSlots:LoadoutTabSlot[]=selfLoad&&repoView?repoView.slots.map(x=>({
+  name:x.name??`Loadout ${x.slot+1}`,
+  meta:!x.allowed?'Locked':repoView.activeSlot===x.slot?'● Active':x.tree?x.tree.nodes.filter(n=>n.allocated).length+' nodes':'Empty',
+  locked:!x.allowed,
+ })):Array.from({length:CHOICE_LOADOUT_SLOT_COUNT},(_,i)=>({name:`Loadout ${i+1}`}));
+ // Never leave the editor pointed at a slot this account cannot use.
+ useEffect(()=>{
+  if(repoTabSlots?.[loadoutIndex]?.locked)setLoadoutIndex(repoView?.activeSlot??0);
+ },[repoTabSlots,loadoutIndex,repoView?.activeSlot]);
+ const repoTree=selfLoad?repoView?.slots.find(x=>x.slot===repoSlot)?.tree??null:null;
+ const repoExecute=useCallback(async(request:LoadoutActionV2)=>{
+  if(!loadoutRepository||pendingRef.current)return;
+  const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
+  try{const v=await loadoutRepository.execute(request);if(epochRef.current===gen)setRepoView(v);
+   if(v.activeSlot!==repoSlot){const row=v.slots.find(x=>x.slot===repoSlot);
+    if(row?.activationAllowed){const a=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:v.revision});if(epochRef.current===gen)setRepoView(a);}}
+  }catch(e){if(epochRef.current===gen)setRepoError(e instanceof Error?e.message:'Stat allocation not confirmed.');void repoRefresh();}
+  finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
+ },[loadoutRepository,repoSlot,repoRefresh]);
+
+ // Resolve the effective tree: injected passiveTree, self-loaded repo tree, or none (local draft).
+ useEffect(()=>{setShowPassiveTree(false);},[classId,characterId,passiveTree?.characterId,passiveTree?.version,repoTree?.characterId,repoTree?.version]);
+ const scopedTree=characterId&&(
+  (passiveTree?.classId===classId&&passiveTree.characterId===characterId?passiveTree:undefined)
+  ??(repoTree?.classId===classId&&repoTree.characterId===characterId?repoTree:undefined)
+ );
+
+ // Constellation auto-save: when the user changes stat picks with a repo-loaded tree,
+ // save immediately through the repository (no manual save step).
+ const constellation=repoTree?.version===CONSTELLATION_POLICY_VERSION_V2;
+ const repoPicked=repoTree?.nodes.filter(n=>n.allocated).map(n=>n.id)??[];
+ const localStatTree=statTreeV2(classId);
+ const matching=constellation&&repoTree&&Object.hasOwn(localStatTree,'byId')&&repoTree.nodes.length===localStatTree.nodes.length&&new Set(repoTree.nodes.map(n=>n.id)).size===repoTree.nodes.length&&repoTree.nodes.every(n=>localStatTree.byId.has(n.id));
+ const changeConstellation=useCallback((next:readonly string[])=>{
+  if(!repoTree||!matching||!repoView||repoTree.busy||pendingRef.current||repoError)return;
+  const added=next.filter(id=>!repoPicked.includes(id)),removed=repoPicked.filter(id=>!next.includes(id));
+  const common={slot:repoSlot,expectedRevision:repoTree.revision};
+  if(added.length&&!removed.length)void repoExecute({...common,action:'tree_route',nodeIds:added});
+  else if(!added.length&&removed.length===1)void repoExecute({...common,action:'tree',operation:{kind:'refund',nodeId:removed[0]}});
+  else if(!next.length&&repoPicked.length)void repoExecute({...common,action:'tree',operation:{kind:'reset'}});
+ },[repoTree,matching,repoView,repoError,repoPicked,repoSlot,repoExecute]);
+
+ const repoMutate=useCallback((command:PassiveTreeCommandV2)=>{
+  if(!repoTree||!repoView||command.characterId!==repoTree.characterId||command.policyVersion!==repoTree.version||command.expectedRevision!==repoTree.revision)throw Error('loadout_tree_scope');
+  return repoExecute({action:'tree',slot:repoSlot,expectedRevision:command.expectedRevision,operation:command.operation}).then(()=>undefined);
+ },[repoTree,repoView,repoSlot,repoExecute]);
+
+ // Local draft fallback (no repository available).
+ const statKey=(characterId??'local')+':'+classId;
+ const [statTaken,setStatTaken]=useState<readonly string[]>(()=>statTreeSanitizeV2(localStatTree,statPicks.get(statKey)??[],level));
+ useEffect(()=>{
   setStatTaken(statTreeSanitizeV2(statTreeV2(classId),statPicks.get((characterId??'local')+':'+classId)??[],level));
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[classId,characterId,characterLabel,level]);
  const changeStats=(next:readonly string[])=>{statPicks.set(statKey,next);setStatTaken(next);};
- const authoritativeOnline=authoritative||process.env.EXPO_PUBLIC_SERVER_GAMEPLAY==='true';
- if(authoritativeOnline)return <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.root}>{loadoutRepository?.classId===classId&&loadoutRepository.characterId===characterId?<ChoiceLoadoutV2Preview initialSection="stats" repository={loadoutRepository} onClose={onClose??(()=>{})}/>:<Text style={s.previewText}>Connecting to the confirmed Stat Tree…</Text>}</ScrollView>;
- if(loadoutRepository?.classId===classId&&loadoutRepository.characterId===characterId)return <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.root}><ChoiceLoadoutV2Preview initialSection="stats" repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
+
+ // When repo is loading, show loading state.
+ if(selfLoad&&!repoView&&!repoError)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><View style={s.topRow}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>Stats</Text><Text style={s.subtitle}>Loading…</Text></View></View></ScrollView>;
+
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>
@@ -57,7 +129,11 @@ export function StatTreeScreen({
     <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {data.role} · Lv {level}</Text></View>
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
-  {!scopedTree?<Text accessibilityRole="alert" style={s.previewText}>Practice tree only. Points and bonuses are not applied to your character.</Text>:null}
+  <LoadoutTabStrip state={state} slots={repoTabSlots} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>
+  {/* A server that has the build feature switched off is not an error the
+      player can act on: fall back to the local board without a warning. */}
+  {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
+  {!scopedTree?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
   <View style={s.section}>
    {scopedTree?<Panel style={s.panel}>
     <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>
@@ -65,10 +141,10 @@ export function StatTreeScreen({
     {scopedTree.effects.length?scopedTree.effects.slice(0,8).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.statValue}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text></View>)
       :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
     <GameButton title="Open stat tree" onPress={()=>setShowPassiveTree(true)}/>
-   </Panel>:<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} onChange={changeStats}/>}
+   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} onChange={changeConstellation}/>
+   :<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} onChange={changeStats}/>}
   </View>
-  {!scopedTree?<Text style={s.previewText}>Preview · choices here are not saved to your character yet.</Text>:null}
- </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={onPassiveMutation} onRefresh={onPassiveRefresh}/>:null}</>;
+ </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={passiveTree?onPassiveMutation:repoMutate} onRefresh={passiveTree?onPassiveRefresh:()=>repoRefresh().then(()=>undefined)}/>:null}</>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,paddingBottom:40,gap:spacing.md,maxWidth:720,width:'100%',alignSelf:'center'},

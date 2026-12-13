@@ -9,10 +9,12 @@ const all=browse({...defaults,classScope:'all'},undefined),drops=browse({...defa
 assert.equal(LAUNCH_PIECES_V2.length,423);
 assert.equal(new Set(LAUNCH_PIECES_V2.map(r=>r[0])).size,423);
 assert.ok(LAUNCH_PIECES_V2.every(r=>!/^EQ2_(EXP_|SOLO_|ALT_(?!WEAPON))/.test(r[0])),'Removed armor singles must not return');
-assert.equal(LAUNCH_CATALOGUE_PIECES_V2.length,503);
-assert.equal(new Set(LAUNCH_CATALOGUE_PIECES_V2.map(r=>r[0])).size,503);
-assert.equal(all.length,454);
-assert.equal(all.filter(p=>sharedOffhandCandidateById(p.id)).length,35);
+// 2.0.2 adds five defensive shared offhands, one per class, across five tiers:
+// every count below moves by exactly 25 and nothing else shifts.
+assert.equal(LAUNCH_CATALOGUE_PIECES_V2.length,528);
+assert.equal(new Set(LAUNCH_CATALOGUE_PIECES_V2.map(r=>r[0])).size,528);
+assert.equal(all.length,479);
+assert.equal(all.filter(p=>sharedOffhandCandidateById(p.id)).length,60);
 assert.ok(!all.some(p=>isRetiredStandardOffhandId(p.id)));assert.equal(drops.length,29);
 const alternateWeapons=LAUNCH_CATALOGUE_PIECES_V2.filter(r=>r[0].startsWith('EQ2_ALT_WEAPON_T'));
 assert.equal(alternateWeapons.length,45);
@@ -24,7 +26,8 @@ for(const alt of alternateWeapons){
  assert.equal(alt[6],null);assert.equal(alt[7],null);
 }
 assert.deepEqual(tiers(),[1,2,3,4,5]);
-assert.deepEqual(tiers().map(t=>all.filter(p=>p.tier===t).length),[82,85,85,94,108]);
+// One new defensive offhand per tier, so every tier gains exactly five.
+assert.deepEqual(tiers().map(t=>all.filter(p=>p.tier===t).length),[87,90,90,99,113]);
 const roles={IRONWARDEN:'tank',BASTION:'tank',DREADGUARD:'tank',WAYFINDER:'damage',RAVAGER:'damage',HEXWEAVER:'damage',KNIFE_DANCER:'damage',DAWNKEEPER:'support',STONECALLER:'support'} as const;
 const oneHand=new Set(['IRONWARDEN','BASTION','HEXWEAVER','DAWNKEEPER']);
 const slots=['helmet','chest','gloves','legs','boots','cape','weapon','offhand','amulet','ring'] as const;

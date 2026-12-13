@@ -58,9 +58,11 @@ export function scoutingMigrationPreview(state:ScoutState){
 export const scoutingPrerequisiteMet=(state:ScoutState,id:string)=>state.discoveredRouteIds.includes(id)||(state.retainedPrerequisiteRouteIds??[]).includes(id);
 export function scoutingAvailability(state:ScoutState,route:ScoutRoute,kind:ScoutKind){
  if(!route.released)return 'unreleased';
- if(state.explorationLevel<route.requiredExplorationLevel)return 'exploration_level';
  const known=state.discoveredRouteIds.includes(route.legacyId);
  if(kind==='route'&&known)return 'already_discovered';
+ // A curve rebase must not revoke a genuinely completed route. New routes
+ // and rare-discovery eligibility still use their current level requirements.
+ if(!known&&state.explorationLevel<route.requiredExplorationLevel)return 'exploration_level';
  if(kind==='practice'&&!scoutingPrerequisiteMet(state,route.legacyId))return 'discover_first';
  if(kind==='survey'&&!known)return 'discover_first';
  if(!known&&route.prerequisite&&!scoutingPrerequisiteMet(state,route.prerequisite))return 'prerequisite';

@@ -11,8 +11,9 @@ import type {GearSlot} from './types';
 export type EquipmentBonusStat=WeaponBonusStat;
 export interface EquipmentBonusRoll{stat:EquipmentBonusStat;basisPoints:number;}
 /** v7 (2.0): v6 pool plus Ability Damage and Healing Power, from the weapon v8 ranges. */
-export const EQUIPMENT_BONUS_ROLL_VERSION=7 as const;
-export type EquipmentBonusRollVersion=1|2|3|4|5|6|7|8;
+export const EQUIPMENT_BONUS_ROLL_VERSION=9 as const;
+export type EquipmentBonusRollVersion=1|2|3|4|5|6|7|8|9;
+const TIER_ONE_BONUS_ROLL_VERSIONS:readonly EquipmentBonusRollVersion[]=[5,6,7,9];
 export const SHARED_OFFHAND_BONUS_ROLL_VERSION=8 as const;
 const sharedCandidates=new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map(p=>[p.id,p] as const));
 export function equipmentBonusMintVersion(itemId:string):EquipmentBonusRollVersion{return sharedCandidates.has(itemId)?SHARED_OFFHAND_BONUS_ROLL_VERSION:EQUIPMENT_BONUS_ROLL_VERSION;}
@@ -77,14 +78,25 @@ export function equipmentBonusConfig(itemId:string,rarity:ItemRarity,version:Equ
   if(sharedCandidates.has(itemId))return undefined;
   const tier=Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0);
   const role=CLASSES.find(c=>c.id===item.classRestriction)?.role;
-  if(item.type!=='gear'||!item.slot||!ELIGIBLE_SLOTS.has(item.slot)||tier<1||tier>9||(tier===1&&version!==5&&version!==6&&version!==7)||(version!==6&&version!==7&&!role))return undefined;
-  const count=tier>=5||((version===6||version===7||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;
-  const pool:readonly EquipmentBonusStat[]=version===7?ABILITY_POWER_BONUS_STATS:version===6?LAUNCH_SAFE_BONUS_STATS:version===1?LEGACY_ROLE_POOL[role!]:version===2?V2_ROLE_POOL[role!]:version===3?V3_ROLE_POOL[role!]:version===4?ROLE_POOL[role!]:LAUNCH_SAFE_ROLE_POOL[role!];
+  if(item.type!=='gear'||!item.slot||!ELIGIBLE_SLOTS.has(item.slot)||tier<1||tier>9||(tier===1&&version!==5&&version!==6&&version!==7&&version!==9)||(version!==6&&version!==7&&version!==9&&!role))return undefined;
+  const count=tier>=5||((version===6||version===7||version===9||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;
+  const pool:readonly EquipmentBonusStat[]=version===9?[...ABILITY_POWER_BONUS_STATS,'ward','penetration']:version===7?ABILITY_POWER_BONUS_STATS:version===6?LAUNCH_SAFE_BONUS_STATS:version===1?LEGACY_ROLE_POOL[role!]:version===2?V2_ROLE_POOL[role!]:version===3?V3_ROLE_POOL[role!]:version===4?ROLE_POOL[role!]:LAUNCH_SAFE_ROLE_POOL[role!];
   return {tier,role,slot:item.slot,count,pool};
 }
 
 /** Smaller per-slot percentages than weapons, guarding against nine-slot stacking. */
 export function equipmentBonusRange(tier:number,stat:EquipmentBonusStat,slot:GearSlot,rarity:ItemRarity='uncommon',version:EquipmentBonusRollVersion=EQUIPMENT_BONUS_ROLL_VERSION):readonly [number,number]|undefined{
+  if(version===9){
+    // Historical v7 values and alias semantics are identical; v8 remains
+    // reserved for the shared offhand preferred-roll receipt.
+    if(stat!=='ward'&&stat!=='penetration')return equipmentBonusRange(tier,stat,slot,rarity,7);
+    if(!ELIGIBLE_SLOTS.has(slot))return undefined;
+    const base=weaponBonusRange(tier,stat,9,'uncommon');if(!base)return undefined;
+    const factor=slot==='offhand'?.8:slot==='amulet'||slot==='ring'?.7:.55;
+    const min=Math.max(STEP_BPS,Math.ceil(base[0]*factor/STEP_BPS)*STEP_BPS);
+    const max=Math.max(min+STEP_BPS,Math.floor(base[1]*factor/STEP_BPS)*STEP_BPS);
+    return rarityAdjustedBonusRange([min,max],rarity);
+  }
   if(version===8){
     if(slot!=='offhand'||!Number.isInteger(tier)||tier<1||tier>5||stat==='evasion'||stat==='healingPower')return undefined;
     if(stat!=='ward'&&stat!=='penetration')return equipmentBonusRange(tier,stat,slot,rarity,7);
@@ -97,8 +109,11 @@ export function equipmentBonusRange(tier:number,stat:EquipmentBonusStat,slot:Gea
     return rarityAdjustedBonusRange([min,max],rarity);
   }
   const band=tier===1&&(version===5||version===6||version===7)?2:bandForTier(tier);
-  if(band===undefined||tier<1||tier>9||!ELIGIBLE_SLOTS.has(slot)||(version!==1&&version!==2&&version!==3&&version!==4&&version!==5&&version!==6&&version!==7))return undefined;
-  if(tier===1&&version!==5&&version!==6&&version!==7)return undefined;
+  if(band===undefined||tier<1||tier>9||!ELIGIBLE_SLOTS.has(slot)||(version!==1&&version!==2&&version!==3&&version!==4&&version!==5&&version!==6&&version!==7&&version!==9))return undefined;
+  // Membership, not a chain of !==: the chain narrowed 9 away before its own
+  // clause could test for it, leaving that clause dead. Tier 1 stays limited to
+  // the versions that authored it.
+  if(tier===1&&!TIER_ONE_BONUS_ROLL_VERSIONS.includes(version))return undefined;
   if(version===7&&!ABILITY_POWER_BONUS_STATS.includes(stat))return undefined;
   if((version===5||version===6)&&!LAUNCH_SAFE_BONUS_STATS.includes(stat))return undefined;
   if((version===3||version===4||version===5||version===6)&&stat==='abilityDamage')return undefined;
@@ -124,11 +139,11 @@ export function rollEquipmentBonuses(itemId:string,rarity:ItemRarity,receiptKey:
   const available=[...cfg.pool],result:EquipmentBonusRoll[]=[];
   const seed=`${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for(let index=0;index<cfg.count;index++){
-    const choice=deterministicCraftRarityRoll(`equipment-affix:v7:stat:${seed}:${index}`);
+    const choice=deterministicCraftRarityRoll(`equipment-affix:v9:stat:${seed}:${index}`);
     const [stat]=available.splice(Math.min(available.length-1,Math.floor(choice*available.length)),1);
-    const [minimum,maximum]=equipmentBonusRange(cfg.tier,stat,cfg.slot,rarity)!;
+    const [minimum,maximum]=equipmentBonusRange(cfg.tier,stat,cfg.slot,rarity,version)!;
     const steps=(maximum-minimum)/STEP_BPS;
-    const roll=deterministicCraftRarityRoll(`equipment-affix:v7:value:${seed}:${index}`);
+    const roll=deterministicCraftRarityRoll(`equipment-affix:v9:value:${seed}:${index}`);
     result.push({stat,basisPoints:minimum+STEP_BPS*Math.min(steps,Math.floor(roll*(steps+1)))});
   }
   return result;
@@ -154,7 +169,7 @@ export function rollSharedOffhandBonuses(itemId:string,rarity:ItemRarity,receipt
 
 /** Missing receipts remain unrolled. Reject any malformed/version-mismatched stat set. */
 export function normalizeEquipmentBonuses(itemId:string,rarity:ItemRarity,raw:unknown,version:unknown):EquipmentBonusRoll[]|undefined{
-  if(version!==1&&version!==2&&version!==3&&version!==4&&version!==5&&version!==6&&version!==7&&version!==8)return undefined;
+  if(version!==1&&version!==2&&version!==3&&version!==4&&version!==5&&version!==6&&version!==7&&version!==8&&version!==9)return undefined;
   const cfg=equipmentBonusConfig(itemId,rarity,version);
   if(!cfg||!Array.isArray(raw)||raw.length!==cfg.count)return undefined;
   if(version===8&&raw[0]?.stat!==sharedOffhandBonusConfig(itemId,rarity)?.preferred)return undefined;

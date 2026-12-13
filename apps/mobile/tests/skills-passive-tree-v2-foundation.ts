@@ -21,7 +21,7 @@ for(const classId of classes){
  assert.ok(model.branches.every(branch=>branch.nodes.length===3&&branch.nodeDescriptions.length===3),classId+' passive branch copy');
  assert.ok(classTreeStyleV2(classId).name.trim());
 }
-assert.equal(SKILLS_V2_PUBLIC_ENABLED,false);
+assert.equal(SKILLS_V2_PUBLIC_ENABLED,true);
 
 const nodes:InspectNode[]=[
  {id:'root',root:true,allocated:false,canAllocate:true,canRefund:false,stat:'defenseBps',kind:'minor',capped:false,display:{label:'Guard',value:1}},

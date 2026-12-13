@@ -245,7 +245,7 @@ async function confirmedTreeReadback(){
  let state=createCharacter(newGame(0),'WAYFINDER','Tree Readback');
  state={...state,character:awardClassSkillXp(state.character!,10000).character};
  const characterId=state.character!.id,level=combinedClassCombatSkillProgress(state.character!).level;
- const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
+ const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyBps')!;
  assert.ok(root&&level>1&&level<=60);
  const effects=compileGameplayTreeV2('WAYFINDER',level,[root.id]);
  let version=7,buildRevision=1,reads=0,mode:'normal'|'foreign'|'stale'|'empty'|'refunded'='normal';
@@ -309,7 +309,7 @@ async function confirmedSoloHuntSettlement(){
  const accountId='solo-tree-owner',characterId='11111111-1111-4111-8111-111111111111';
  let state=createCharacter(newGame(0),'WAYFINDER','Solo Tree Tester');
  state={...state,character:{...awardClassSkillXp(state.character!,10000).character,id:characterId}};
- const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
+ const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyBps')!;
  const effects={...compileGameplayTreeV2('WAYFINDER',combinedClassCombatSkillProgress(state.character!).level,[root.id])};
  let version=7,clock=1000,buildRevision=1,nodes=[root.id],commits=0,treeReads=0;
  const receipts=new Map<string,{requestHash:string;response:unknown}>();

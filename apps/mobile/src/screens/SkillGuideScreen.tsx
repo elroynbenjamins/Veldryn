@@ -7,6 +7,7 @@ import {GameTextInput} from '../components/GameTextInput';
 import {UiIcon} from '../components/UiIcon';
 import {combinedClassCombatSkillProgress} from '../core/class-skills';
 import {companionMasteryProgress} from '../core/companion-mastery';
+import {explorationSkillView,explorationSkillProgressWithinLevel} from '../core/account-exploration-progress';
 import {skillMilestoneOverview,type SkillMilestoneKind} from '../core/skill-milestones';
 import {characterProgressWithinLevel,progressWithinLevel} from '../core/progression';
 import type {GameState,SkillId} from '../core/types';
@@ -49,7 +50,7 @@ export function SkillGuideScreen({state,onClose,onOpenSkill,onOpenCombat,onOpenM
   if(id==='combat')return state.character?.level??1;
   if(id==='companion-mastery')return mastery.level;
   if(id==='companion')return state.account.companionSanctuary?.trainingGroundLevel??0;
-  return state.skills.find(row=>row.skillId===id)?.level??1;
+  return id==='exploration'?explorationSkillView(state).level:state.skills.find(row=>row.skillId===id)?.level??1;
  };
  const progressFor=(id:SkillGuideId):number=>{
   if(id==='companion')return clamp(levelOf(id)/3);
@@ -59,9 +60,9 @@ export function SkillGuideScreen({state,onClose,onOpenSkill,onOpenCombat,onOpenM
    const progress=characterProgressWithinLevel(state.character.xp,state.character.level);
    return state.character.level>=100?1:clamp(progress.current/Math.max(1,progress.need));
   }
-  const skill=state.skills.find(row=>row.skillId===id);
+  const skill=id==='exploration'?explorationSkillView(state):state.skills.find(row=>row.skillId===id);
   if(!skill)return 0;
-  const progress=progressWithinLevel(skill.xp,skill.level);
+  const progress=id==='exploration'?explorationSkillProgressWithinLevel(state):progressWithinLevel(skill.xp,skill.level);
   return skill.level>=100?1:clamp(progress.current/Math.max(1,progress.need));
  };
  const needle=query.trim().toLocaleLowerCase(language);

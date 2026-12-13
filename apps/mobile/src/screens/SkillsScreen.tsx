@@ -1,4 +1,4 @@
-import {projectExplorationSkillRows} from '../core/account-exploration-progress';
+import {projectExplorationSkillRows,explorationSkillProgressWithinLevel} from '../core/account-exploration-progress';
 import {useGameplayText} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {accountText} from '../i18n/account';
@@ -143,10 +143,9 @@ export function SkillsScreen({state,loadoutRepository,authoritative=false,now=Da
   if(initialSkill==='exploration'){
     const scoutingReady=!!scoutingReview&&(scoutingReview.productionReady===true||(SCOUT_TUTORIAL_RELEASED&&SCOUTING_2_UI_CUTOVER_RELEASED))&&scoutingReview.state.character?.id===state.character?.id&&scoutingReview.state.account.longTermAccountScopeId===scoutingReview.accountId;
     if(scoutingReady&&scoutingReview)return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-      {onBackToHub?<Pressable accessibilityRole="button" onPress={onBackToHub} style={{minHeight:44,flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start'}}><LineworkIcon name="back" size={18}/><Text style={s.sub}>{gt('Skills')}</Text></Pressable>:null}
       <ExplorationScoutingOnlineReview key={scoutingReview.accountId+':'+scoutingReview.state.character?.id} productionReady={scoutingReview.productionReady} state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/>
     </ScrollView>;
-    if(SCOUTING_2_UI_CUTOVER_RELEASED||scoutingReview||accountExplorationProgress(state))return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{onBackToHub?<Pressable accessibilityRole="button" onPress={onBackToHub} style={{minHeight:44,flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start'}}><LineworkIcon name="back" size={18}/><Text style={s.sub}>{gt('Skills')}</Text></Pressable>:null}<Text style={s.sub}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text></ScrollView>;
+    if(SCOUTING_2_UI_CUTOVER_RELEASED||scoutingReview||accountExplorationProgress(state))return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text></ScrollView>;
   }
   if(initialSkill==='exploration')return <ExplorationScreen state={state} now={now} onCommand={onCommand} onBack={onBackToHub}/>;
   const detailKind=initialSkill==='faith'?gt("Devotion skill"):(["mining","woodcutting","fishing","herbalism"] as string[]).includes(initialSkill)?gt("Gathering skill"):gt("Crafting skill");
@@ -336,7 +335,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   }
   const isSanctuary=entry.route==='sanctuary',isMastery=entry.route==='companion-mastery',isDiscipline=entry.route==='discipline';
   const level=entry.level??0;
-  const p=isMastery?{current:mastery.current,need:mastery.need}:entry.xp===undefined?undefined:isDiscipline?classCombatSkillProgressWithinLevel(entry.xp,level):progressWithinLevel(entry.xp,level);
+  const p=isMastery?{current:mastery.current,need:mastery.need}:entry.xp===undefined?undefined:isDiscipline?classCombatSkillProgressWithinLevel(entry.xp,level):entry.id==='exploration'?explorationSkillProgressWithinLevel(state):progressWithinLevel(entry.xp,level);
   const ratio=isSanctuary?Math.min(1,level/3):level>=100?1:p?Math.min(1,p.current/Math.max(1,p.need)):0;
   const anticipation=p&&level<100?progressAnticipation(p.current,p.need,{nearAt:.92,urgentAt:.98}):undefined;
   const skillRow=entry.route==='skill'?state.skills.find(row=>row.skillId===entry.id):undefined;

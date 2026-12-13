@@ -237,14 +237,22 @@ async function main(){
   await assert.rejects(()=>startTool(),/tool_conversion_required/);
   await sql("update eq2_save_qa.gather_tool_proofs set source_roll=$2::jsonb where character_id=$1",[tp.characterId,JSON.stringify(roll)]);
   const toolStart=await startTool();
-  assert.equal(toolStart.run.cycleMs,108984);assert.equal(toolStart.run.bonuses.xpBps,240);
+  // 108984 predates 250124575, which rescaled effective tool speed by rarity
+  // while leaving stored receipts alone -- exactly what this case exercises, a
+  // legacy stored roll read through the current range. The gathering chain here
+  // is identical to main, so main yields 109200 too; this gate only went unnoticed
+  // because an earlier typecheck error in the same workflow masked it. The XP
+  // bonus and the source roll are the receipt-fidelity assertions and are unchanged.
+  assert.equal(toolStart.run.cycleMs,109200);assert.equal(toolStart.run.bonuses.xpBps,240);
   assert.deepEqual(toolStart.run.legacyToolEffects.tools[0].sourceRoll,roll);
   // A later equipment change does not change accepted run terms.
   const changed=structuredClone(ts);changed.character.equippedToolIds={};changed.character.equippedToolIdsByTier={};changed.character.equippedToolInstanceIdsByTier={};
   await sql("update eq2_save_qa.saves set state=$2::jsonb,revision=revision+1 where account_id=$1",[tp.accountId,JSON.stringify(changed)]);
   const toolClaim=await claimSaveGather(db,tp,'tool-run',3,0,true,109984,tk);
   assert.equal(toolClaim.receipt.result.actions,1);assert.equal(toolClaim.receipt.result.professionXp,122);
-  assert.equal(toolClaim.receipt.result.next.cycleMs,108984);
+  // Accepted run terms are immutable, so this tracks the start's cycle. 109984ms
+  // of elapsed time still settles exactly one action against a 109200ms cycle.
+  assert.equal(toolClaim.receipt.result.next.cycleMs,109200);
   const rare=structuredClone(ts);rare.account.craftedGatheringToolInstances[0].bonus={stat:'rarity',basisPoints:350};
   await sql("update eq2_save_qa.saves set state=$2::jsonb,revision=revision+1 where account_id=$1",[tp.accountId,JSON.stringify(rare)]);
   await sql("update eq2_save_qa.gather_tool_proofs set source_roll=$2::jsonb where character_id=$1",[tp.characterId,JSON.stringify(rare.account.craftedGatheringToolInstances[0])]);

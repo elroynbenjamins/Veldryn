@@ -13,6 +13,14 @@ const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9:_-]{1,128}$/
 const nonce=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_-]{8,128}$/.test(v);
 const scopeMatches=(a:ScoutActionScope,b:ScoutActionScope)=>a.accountId===b.accountId&&a.characterId===b.characterId;
 export function scoutSnapshotMatches(scope:ScoutActionScope,snapshot:ScoutingSnapshotProjection|undefined){return !!snapshot&&snapshot.account?.accountId===scope.accountId&&snapshot.character?.characterId===scope.characterId;}
+// A fresh server snapshot may corroborate a lost response. It never grants
+// permission to clear storage: only the transactional resolve endpoint can do so.
+export function scoutSnapshotHasPendingEvidence(scope:ScoutActionScope,pending:PendingScoutAction,snapshot:ScoutingSnapshotProjection|undefined){
+ if(pending.accountId!==scope.accountId||!scoutSnapshotMatches(scope,snapshot))return false;
+ const a=pending.action;
+ return snapshot!.assignments.some(row=>row.characterId===pending.characterId&&
+  (a.kind==='dispatch'?row.assignmentId===pending.requestId:row.assignmentId===a.assignmentId&&row.status==='claimed'));
+}
 const validTeam=(v:unknown)=>Array.isArray(v)&&v.length<=3&&v.every(id)&&new Set(v).size===v.length;
 const validMinutes=(n:unknown)=>[5,15,30,60,120,240,480].includes(n as number);
 function validAction(value:unknown):value is ScoutAction{
@@ -50,9 +58,9 @@ export function createScoutActionQueue(storage:ScoutActionStorage,transport:Scou
    running.add(scope.accountId);
    return serial(scope.accountId,async()=>{
     const p=await read(scope.accountId);
-    if(!p||!scopeMatches(p,scope)||!transport.resolve)throw Error('scouting_resolution_unavailable');
+    if(!p||p.accountId!==scope.accountId||!id(scope.characterId)||!transport.resolve)throw Error('scouting_resolution_unavailable');
     const command:ScoutingResolveCommand=p.action.kind==='dispatch'?{operation:'dispatch',requestId:p.requestId,command:p.action.command}:{operation:'claim',requestId:p.requestId,assignmentId:p.action.assignmentId};
-    const result=await transport.resolve(scope.characterId,command,scope.accountId);
+    const result=await transport.resolve(scope.characterId,p.characterId===scope.characterId?command:{...command,originCharacterId:p.characterId},scope.accountId);
     if(result.requestId!==p.requestId||result.operation!==command.operation||!['committed','cancelled'].includes(result.outcome)||!scoutSnapshotMatches(scope,result.snapshot))throw Error('scouting_resolution_scope_mismatch');
     await storage.removeItem(key(scope.accountId));
     return result;

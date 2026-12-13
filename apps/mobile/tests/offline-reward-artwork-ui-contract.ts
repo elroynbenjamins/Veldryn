@@ -18,4 +18,10 @@ ok(popup.includes('<WelcomeBackSummary collected={!welcomeBack}')&&read('src/com
 
 ok(summary.includes('<ItemArtwork itemId={row.itemId} size={compact?28:32}/>')&&summary.includes('<EventDiscoveryArtwork eventId={find.eventId} discoveryId={find.discoveryId}'),'Welcome-back loot grid and highlights must use the shared item and event discovery artwork');
 ok(summary.includes('<MonsterPortraitFrame monster={monster} size={28} framed={false}/>'),'Welcome-back queue rows must show the hunted enemy');
+const linework=read('src/components/NavigationLinework.tsx');
+ok(summary.includes("if(moment.kind==='character_level')return 'rewardCharacterLevel'")&&summary.includes("exploration:'skillOther'"),'Character and Exploration highlights must have distinct shield and compass symbols');
+ok(summary.includes('art:highlightIcon(progressionHighlightIcon(moment),accent)'),'Progression icons must inherit the highlight accent');
+ok(summary.includes("highlightIcon('rewardGem',C.special)")&&artwork.includes('<NavigationLinework name="rewardGem" size={size} color={C.special}/>'),'Rare discoveries must use a violet outline gem when artwork is unavailable');
+ok(summary.includes("highlightIcon('quests',C.good)")&&summary.includes("highlightIcon('trophy',C.accent)"),'Completed orders and milestones must have distinct symbols');
+ok(linework.includes('rewardCharacterLevel:{lines:')&&linework.includes('rewardGem:{lines:')&&linework.includes('skillOther:{boxes:'),'Reward symbols must use the existing dependency-free linework renderer');
 console.log('PASS: offline reward presentation uses item, event discovery, and hunted-enemy artwork');

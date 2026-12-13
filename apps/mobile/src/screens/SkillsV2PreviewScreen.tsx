@@ -15,6 +15,7 @@ import {CombinedClassMasteryV2} from '../components/CombinedClassMasteryV2';
 import type {CombinedClassMasteryEvidenceV2,CombinedMasteryReadV2} from '../core/combined-class-mastery-preview-v2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import type {ChoiceLoadoutRepositoryV2,LoadoutActionV2,LoadoutSlotV2,LoadoutViewV2} from '../core/choice-loadout-repository-v2';
+import {CHOICE_LOADOUT_SLOT_COUNT} from '../core/choice-loadout-repository-v2';
 import {skillsDraftFromServerV2,skillsDraftToServerV2,skillsSelectionSignatureV2,type SkillsDraftV2} from '../core/skills-v2-server-bridge';
 import {Panel} from '../components/Panel';
 import {SectionV2,DisclosureV2,TabsV2} from '../components/GameUiV2';
@@ -123,10 +124,10 @@ export function SkillsV2PreviewScreen({
  const skillOptions=repoView?.skillOptions;
  const repoSkills=repoView?.slots.find(x=>x.slot===repoSlot)?.skills??null;
  const repoTabSlots=repoView?repoView.slots.map(x=>({
-  name:x.name??`Build ${x.slot+1}`,
+  name:x.name??`Loadout ${x.slot+1}`,
   meta:!x.allowed?'Locked':repoView.activeSlot===x.slot?'● Active':x.skillCount?x.skillCount+' skills':'Empty',
   locked:!x.allowed,
- })):undefined;
+ })):Array.from({length:CHOICE_LOADOUT_SLOT_COUNT},(_,i)=>({name:`Loadout ${i+1}`}));
  useEffect(()=>{
   if(repoTabSlots&&!repoTabSlots[loadoutIndex])setLoadoutIndex(0);
  },[repoTabSlots,loadoutIndex]);

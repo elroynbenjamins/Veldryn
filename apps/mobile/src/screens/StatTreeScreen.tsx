@@ -13,11 +13,12 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {ClassId,GameState} from '../core/types';
-import {LoadoutTabStrip} from '../components/LoadoutTabStrip';
+import {LoadoutTabStrip,type LoadoutTabSlot} from '../components/LoadoutTabStrip';
 import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
+import {CHOICE_LOADOUT_SLOT_COUNT} from '../core/choice-loadout-repository-v2';
 import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2} from '../core/stat-tree-concept-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
@@ -62,11 +63,11 @@ export function StatTreeScreen({
  // The tab strip picks which build's tree is being edited. Server builds are
  // slots 0 and 1; anything else falls back to the active slot.
  const repoSlot:LoadoutSlotV2=(loadoutIndex===1?1:0) as LoadoutSlotV2;
- const repoTabSlots=selfLoad&&repoView?repoView.slots.map(x=>({
-  name:x.name??`Build ${x.slot+1}`,
+ const repoTabSlots:LoadoutTabSlot[]=selfLoad&&repoView?repoView.slots.map(x=>({
+  name:x.name??`Loadout ${x.slot+1}`,
   meta:!x.allowed?'Locked':repoView.activeSlot===x.slot?'● Active':x.tree?x.tree.nodes.filter(n=>n.allocated).length+' nodes':'Empty',
   locked:!x.allowed,
- })):undefined;
+ })):Array.from({length:CHOICE_LOADOUT_SLOT_COUNT},(_,i)=>({name:`Loadout ${i+1}`}));
  // Never leave the editor pointed at a slot this account cannot use.
  useEffect(()=>{
   if(repoTabSlots?.[loadoutIndex]?.locked)setLoadoutIndex(repoView?.activeSlot??0);

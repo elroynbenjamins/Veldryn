@@ -18,25 +18,33 @@ function resolveCategory(next:{kind:'combat'|'gathering';id:string}):ActivityLoa
  return node?node.skillId as ActivityLoadoutCategory:undefined;
 }
 
+/**
+ * Applies the build bound to an activity category, when the player has
+ * auto-switch on and has bound one. Returns the state unchanged when
+ * auto-switch is off, nothing is bound, or a fight is already underway — gear
+ * cannot change mid-combat, and a boss attempt should not fail over it.
+ */
+export function applyBoundActivityLoadout(state:GameState,category:ActivityLoadoutCategory):GameState{
+  if(!state.character?.activityLoadoutAutoSwitch||state.activity?.kind==='combat')return state;
+  const slotCount=characterLoadoutSlotCount(state);
+  const presets=normalizeCharacterLoadouts(state.character.savedLoadouts,state.character.classId,slotCount);
+  const route=resolveActivityLoadoutRoute({slotCount,autoSwitch:true,activity:category,
+    bindings:state.character.activityLoadoutBindings??[],
+    availablePresets:presets.map(p=>({id:p.id,slotIndex:p.slotIndex}))});
+  if(route.decision==='candidate'&&route.presetId)return applyCharacterLoadoutFull(state,route.presetId);
+  if(route.decision==='locked'||route.decision==='missing')
+    throw new Error(`Assigned ${category} loadout is ${route.decision}. Review its saved equipment before starting.`);
+  return state;
+}
+
 /** Settle earned rewards before replacing or stopping an activity. Pure and atomic.
  * When auto-switch is enabled and the target category has a bound loadout, applies it. */
 export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'combat'|'gathering';id:string;tacticId?:CombatTacticId;goalId?:HuntGoalId},soloTree?:import('./stat-tree-stat-projection-v2').SoloHuntTreeContextV2){
   const claimed=claimActivity(state,nowMs,undefined,undefined,soloTree);
   let stopped=stopActivity(claimed.state,nowMs);
-  if(next&&stopped.character?.activityLoadoutAutoSwitch){
+  if(next){
     const category=resolveCategory(next);
-    if(category){
-      const slotCount=characterLoadoutSlotCount(stopped);
-      const presets=normalizeCharacterLoadouts(stopped.character!.savedLoadouts,stopped.character!.classId,slotCount);
-      const route=resolveActivityLoadoutRoute({slotCount,autoSwitch:true,activity:category,
-        bindings:stopped.character!.activityLoadoutBindings??[],
-        availablePresets:presets.map(p=>({id:p.id,slotIndex:p.slotIndex}))});
-      if(route.decision==='candidate'&&route.presetId){
-        stopped=applyCharacterLoadoutFull(stopped,route.presetId);
-      }else if(route.decision==='locked'||route.decision==='missing'){
-        throw new Error(`Assigned ${category} loadout is ${route.decision}. Review its saved equipment before starting.`);
-      }
-    }
+    if(category)stopped=applyBoundActivityLoadout(stopped,category);
   }
   const updated=next
     ?next.kind==='combat'?startCombat(stopped,next.id,nowMs,next.tacticId??'balanced',next.goalId??'open',soloTree):startGathering(stopped,next.id,nowMs)

@@ -2,6 +2,11 @@
 import type {PassiveTreeUiV2,PassiveTreeActionV2} from '../components/PassiveTreeV2Modal';
 import type {DurablePendingStore} from './session-pending-store';
 export type LoadoutSlotV2=0|1;
+/** Stat trees and skills always live on these two server build slots, whatever
+ * the account's character loadout capacity is. The switcher above Stats and
+ * Skills shows both before the server view arrives, so it never collapses to a
+ * single tab while loading or offline. */
+export const CHOICE_LOADOUT_SLOT_COUNT=2;
 export const LOADOUT_GEAR_SLOTS_V2=['helmet','chest','gloves','legs','boots','weapon','offhand','cape','amulet','ring'] as const;
 export type LoadoutGearSlotV2=typeof LOADOUT_GEAR_SLOTS_V2[number];
 export type LoadoutGearV2=Partial<Record<LoadoutGearSlotV2,string>>;

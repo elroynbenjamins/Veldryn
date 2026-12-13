@@ -3,6 +3,7 @@ import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimen
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
 import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFullWithReport} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
+import {CHOICE_LOADOUT_SLOT_COUNT} from '../core/choice-loadout-repository-v2';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS,faithBlessingGroup,faithBlessingEffectLabel} from '../content/faith';
 import {faithLevel} from '../core/faith';
@@ -97,7 +98,9 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  },[loadoutRepository,repoLoad]);
 
  const repoSlotCount=repoView?repoView.slots.filter(x=>x.allowed).length:0;
- const slots=Array.from({length:Math.max(capacity,presets.length,repoSlotCount)},(_,i)=>presets[i]??null);
+ // At least the two server build slots, so the stat tree and skills a player
+ // edited under Stats and Skills always have a build tab to appear under here.
+ const slots=Array.from({length:Math.max(capacity,presets.length,repoSlotCount,CHOICE_LOADOUT_SLOT_COUNT)},(_,i)=>presets[i]??null);
  const repoSlot=(selectedIndex===0||selectedIndex===1)?selectedIndex as LoadoutSlotV2:undefined;
  const repoSlotView=repoSlot!==undefined?repoView?.slots.find(x=>x.slot===repoSlot):undefined;
  const serverActive=repoView?.activeSlot!==null&&repoView?.activeSlot===repoSlot;

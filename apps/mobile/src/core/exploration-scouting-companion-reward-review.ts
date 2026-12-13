@@ -29,6 +29,25 @@ export function freezeScoutCompanionReward(input:{missionId:string;assignmentId:
 // 2.0: two guaranteed Bondstones per account/week through qualifying scouting,
 // plus at most one bonus from the original rare roll. Legacy assignments retain
 // their old claim rules and must share the authoritative account/week counter.
+//
+// NOT SHIPPED, and further from shipping than it looks. These constants read
+// like approved balance, but no player can reach them: `ScoutBondstoneWeek` is
+// persisted nowhere (no account field, no save codec, no sanitizer), no live
+// settlement calls `settleScoutRareReward`, and the only non-test caller is
+// `exploration-scouting-settlement-review`, whose `ScoutLedger` is an in-memory
+// model that is never built from or written back to real game state. The
+// scouting UI, once its flags flip, claims through the live
+// `companion_assignment_claim` command instead, so the rules that actually pay
+// out are the ones in `backend/src/server/companions/assignments.ts`.
+//
+// Two things to settle before anyone wires this up. `qualifies` below gates on
+// duration alone and ignores `bondstoneEligible`, and every one of the 17
+// missions is at least 2h, so as written this grants a flat 2 stones a week
+// from any mission — against ~0.19 on the live path, which only 3 missions can
+// award at all. That is a ~12x increase and probably an oversight rather than
+// intent. And the account/week counter the comment above requires does not yet
+// exist: `companionAssignmentBondstones` is the live one, and the two have to
+// become a single counter or the weekly cap is bypassable by mixing paths.
 export const SCOUT_BONDSTONE_WEEKLY_GUARANTEE=2;
 export const SCOUT_BONDSTONE_WEEKLY_CAP=3;
 export const SCOUT_BONDSTONE_MIN_DURATION_MS=2*3600_000;

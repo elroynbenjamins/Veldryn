@@ -5,13 +5,26 @@ import type {CompanionAssignment,CompanionAssignmentReward,CompanionEconomyState
 
 export const companionExpeditionPenCapacity=(level:number)=>level<=0?0:Math.min(3,Math.max(1,Math.floor(level)));
 export const COMPANION_EXPEDITION_WEEKLY_COUNT=6;
-/** 2.0 bonding faucet. Expeditions were the thinnest Bondstone source in the
- * game: one stone per account per week, behind a 2.5% roll (6% at S grade),
- * so a fully engaged player averaged about a third of a stone a week. The cap
- * is what keeps Bondstones rare, not the roll, so the cap moves to two and the
- * roll is widened enough to actually reach it. Still well inside the 2 + 1
- * shape the unreleased scouting path already specifies
- * (SCOUT_BONDSTONE_WEEKLY_GUARANTEE / SCOUT_BONDSTONE_WEEKLY_CAP). */
+/** 2.0 bonding faucet. Expeditions are the thinnest Bondstone source in the
+ * game: one stone per account per week behind a 2.5% roll, 6% at S grade. The
+ * cap rather than the roll is what keeps Bondstones rare, so the cap moves to
+ * two and the roll widens to 18%, 30% at S.
+ *
+ * Be aware this is a far smaller change than it looks, and the cap below is
+ * mostly unreachable. Only three of the seventeen missions set
+ * `bondstoneEligible` (MISSION_FROST_8H, MISSION_ASH_12H,
+ * MISSION_PRESTIGE_VIGIL_12H), and `activeCompanionMissions` rotates six
+ * missions a week drawn across the whole pool, so a player is offered ~0.94
+ * eligible missions in an average week. Expected yield therefore moves from
+ * roughly 0.03 to 0.19 stones a week, not the ~1.3 a six-claims-a-week reading
+ * would suggest. The binding constraint is the rotation, not the cap or the
+ * roll; widening `bondstoneEligible` is the only lever that would make this a
+ * real faucet, and that is a content decision taken separately.
+ *
+ * The unreleased scouting path specifies a different shape for the same
+ * missions (SCOUT_BONDSTONE_WEEKLY_GUARANTEE 2 / SCOUT_BONDSTONE_WEEKLY_CAP 3),
+ * but note it is a paper spec: nothing persists its weekly counter and no live
+ * settlement calls it. Do not treat those constants as shipped design. */
 export const COMPANION_EXPEDITION_WEEKLY_BONDSTONE_CAP=2;
 /** Per-mille chance of the Bondstone roll landing, by performance grade. */
 export const COMPANION_EXPEDITION_BONDSTONE_ROLL:Readonly<Record<'B'|'A'|'S',number>>=Object.freeze({B:180,A:180,S:300});

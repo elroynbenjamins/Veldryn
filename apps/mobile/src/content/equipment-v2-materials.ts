@@ -1,5 +1,6 @@
 import type {ItemRarity} from '../core/item-rarity';
 import {LAUNCH_MATERIALS_V2} from './equipment-v2-launch-preview.generated';
+import {EQUIPMENT_V2_LEVEL_FLOORS} from '../core/equipment-crafting-v2-economy';
 
 /** Live Equipment 2.0 materials.
  *
@@ -28,14 +29,33 @@ export const EQ2_MATERIAL_ITEMS:Eq2MaterialItemDef[]=EQ2_TUPLES.map(row=>{
 });
 export const EQ2_MATERIAL_IDS:ReadonlySet<string>=new Set(EQ2_MATERIAL_ITEMS.map(item=>item.id));
 
-/** Processing lane by catalogue profession; the level band follows the material's tier. */
+/** The lowest craft level any tier-5 piece asks for. T5 sits outside EquipmentV2Tier and
+ * has a spread of craft levels (42, 43, 44 and 48) rather than one floor, so its materials
+ * follow the entry point: clearing the first T5 recipe must also clear its inputs. */
+const T5_ENTRY_CRAFT_LEVEL=42;
+
+/** Processing lane by catalogue profession; the level band follows the material's tier.
+ *
+ * The level IS the tier's gear profession floor, read from the same constant the recipes
+ * use, so a tier whose gear you can craft is a tier whose materials you can process.
+ * Tier 3 read 26, which is the T3 *character* floor rather than its profession floor of
+ * 20: the components feeding T3 gear demanded six profession levels more than the gear
+ * itself, so hitting the advertised unlock left the recipe uncraftable. Tiers 1, 2 and 4
+ * already matched, which is why only tier 3 stranded players.
+ *
+ * Tier 5 is outside EquipmentV2Tier, so it cannot read a floor and is pinned instead to
+ * 42, the lowest craft level any T5 piece asks for. It read 46, which stranded the 76 T5
+ * pieces that unlock at 42, 43 or 44 -- the same fault as tier 3, in a tier whose gear
+ * levels are a spread rather than one floor. The 20 pieces at 48 are unaffected either
+ * way: gear needing more than its materials costs a player nothing.
+ */
 const TIER_PROCESS=[
  null,
- {level:1,xp:60,gold:20,seconds:40},
- {level:8,xp:130,gold:40,seconds:48},
- {level:26,xp:340,gold:160,seconds:150},
- {level:34,xp:470,gold:260,seconds:200},
- {level:46,xp:820,gold:560,seconds:360},
+ {level:EQUIPMENT_V2_LEVEL_FLOORS.profession[1],xp:60,gold:20,seconds:40},
+ {level:EQUIPMENT_V2_LEVEL_FLOORS.profession[2],xp:130,gold:40,seconds:48},
+ {level:EQUIPMENT_V2_LEVEL_FLOORS.profession[3],xp:340,gold:160,seconds:150},
+ {level:EQUIPMENT_V2_LEVEL_FLOORS.profession[4],xp:470,gold:260,seconds:200},
+ {level:T5_ENTRY_CRAFT_LEVEL,xp:820,gold:560,seconds:360},
 ] as const;
 const verb:Record<string,string>={smithing:'Forge',tailoring:'Weave',woodcutting:'Saw',alchemy:'Brew'};
 

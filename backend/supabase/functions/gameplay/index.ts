@@ -53960,7 +53960,6 @@ function accountEntitlementBenefits(state) {
     afkHours: (vip ? 2 : 0) + (vipPlus ? 2 : 0) + (supporter ? 2 : 0),
     inventorySlots: (vip ? 10 : 0) + (vipPlus ? 10 : 0),
     bankSlots: (vip ? 20 : 0) + (vipPlus ? 30 : 0),
-    loadoutSlots: (vip ? 1 : 0) + (vipPlus ? 1 : 0),
     actionQueueSlots: vipPlus ? 1 : 0,
     crossRegionActivityQueue: vip || vipPlus || supporter,
     forgeSlots: (vipPlus ? 1 : 0) + (supporter ? 1 : 0),
@@ -64401,10 +64400,7 @@ function normalizeSavedActivitySelections(raw2) {
 
 // ../apps/mobile/src/core/loadout-storage.ts
 var qty3 = (stacks, id2) => stacks.find((entry2) => entry2.itemId === id2)?.quantity ?? 0;
-var take3 = (stacks, id2) => {
-  if (qty3(stacks, id2) < 1) throw new Error(`MISSING:${id2}`);
-  return stacks.map((entry2) => entry2.itemId === id2 ? { ...entry2, quantity: entry2.quantity - 1 } : { ...entry2 }).filter((entry2) => entry2.quantity > 0);
-};
+var take3 = (stacks, id2) => stacks.map((entry2) => entry2.itemId === id2 ? { ...entry2, quantity: entry2.quantity - 1 } : { ...entry2 }).filter((entry2) => entry2.quantity > 0);
 var put = (stacks, capacity, id2) => {
   const index = stacks.findIndex((entry2) => entry2.itemId === id2);
   if (index >= 0) {
@@ -64418,16 +64414,31 @@ var put = (stacks, capacity, id2) => {
 function planLoadoutStorage(input) {
   let inventory = input.inventory.map((entry2) => ({ ...entry2 })), bank = input.bank.map((entry2) => ({ ...entry2 }));
   const slots2 = [.../* @__PURE__ */ new Set([...Object.keys(input.currentEquipment), ...Object.keys(input.desiredEquipment)])];
+  const equipment = {}, skipped = [];
   for (const slot of slots2) {
     const wanted = input.desiredEquipment[slot], equipped = input.currentEquipment[slot];
-    if (!wanted || wanted === equipped) continue;
-    if (qty3(inventory, wanted) > 0) inventory = take3(inventory, wanted);
-    else if (qty3(bank, wanted) > 0) bank = take3(bank, wanted);
-    else throw new Error(`MISSING:${wanted}`);
+    if (wanted === equipped) {
+      equipment[slot] = equipped;
+      continue;
+    }
+    if (!wanted) {
+      equipment[slot] = void 0;
+      continue;
+    }
+    if (qty3(inventory, wanted) > 0) {
+      inventory = take3(inventory, wanted);
+      equipment[slot] = wanted;
+    } else if (qty3(bank, wanted) > 0) {
+      bank = take3(bank, wanted);
+      equipment[slot] = wanted;
+    } else {
+      skipped.push(wanted);
+      equipment[slot] = equipped;
+    }
   }
   for (const slot of slots2) {
-    const old = input.currentEquipment[slot], wanted = input.desiredEquipment[slot];
-    if (!old || old === wanted) continue;
+    const old = input.currentEquipment[slot];
+    if (!old || equipment[slot] === old) continue;
     try {
       inventory = put(inventory, input.inventoryCapacity, old);
     } catch (error) {
@@ -64435,15 +64446,15 @@ function planLoadoutStorage(input) {
       else throw error;
     }
   }
-  return { inventory, bank };
+  return { inventory, bank, equipment, skipped };
 }
 
 // ../apps/mobile/src/core/character-loadouts.ts
 init_faith2();
-var CHARACTER_LOADOUT_SLOT_COUNT = 1;
+var CHARACTER_LOADOUT_SLOT_COUNT = 2;
 var MAX_CHARACTER_LOADOUT_SLOTS = 5;
-function characterLoadoutSlotCount(state) {
-  return Math.min(MAX_CHARACTER_LOADOUT_SLOTS, CHARACTER_LOADOUT_SLOT_COUNT + accountEntitlementBenefits(state).loadoutSlots);
+function characterLoadoutSlotCount(_state) {
+  return CHARACTER_LOADOUT_SLOT_COUNT;
 }
 var slots = ["weapon", "offhand", "helmet", "chest", "legs", "boots", "gloves", "cape", "amulet", "ring"];
 var cleanName = (value, fallback2) => typeof value === "string" && value.trim() ? value.trim().slice(0, 28) : fallback2;
@@ -64486,6 +64497,7 @@ function applyExactCharacterLoadout(state, preset) {
   const audit = auditCraftedGearOwnership(state);
   if (audit.problems.length) throw new Error("Equipment identity conflict; resolve it before applying a loadout");
   let next = state;
+  const skipped = [];
   for (const slot of slots) {
     const wanted = preset.equipment[slot], wantedCopy = preset.equipmentInstanceIds?.[slot];
     const current = next.character.equipment[slot], currentCopy = next.character.equipmentInstanceIds?.[slot];
@@ -64498,32 +64510,38 @@ function applyExactCharacterLoadout(state, preset) {
     }
     if (wantedCopy) {
       let loc = auditCraftedGearOwnership(next).linked.find((row) => row.instanceId === wantedCopy);
-      if (!loc) throw new Error("A saved equipment copy cannot be found. Review this loadout manually.");
+      if (!loc) {
+        skipped.push(wanted);
+        continue;
+      }
       if (loc.place === "bank") {
         next = moveCraftedGearInstance(next, wantedCopy, "inventory");
         loc = auditCraftedGearOwnership(next).linked.find((row) => row.instanceId === wantedCopy);
       }
-      if (loc?.place !== "inventory" && loc?.place !== "equipment_pouch" || loc.holderCharacterId !== next.character?.id)
-        throw new Error("The saved equipment copy belongs to another character or cannot be equipped");
+      if (loc?.place !== "inventory" && loc?.place !== "equipment_pouch" || loc.holderCharacterId !== next.character?.id) {
+        skipped.push(wanted);
+        continue;
+      }
       next = equipCraftedGearInstance(next, wantedCopy);
     } else {
-      if (currentCopy) next = unequipCraftedGearInstance(next, currentCopy);
-      if (!next.inventory.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0)) {
-        if (!next.bank.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0))
-          throw new Error(`${itemDef(wanted).name} is not available as an unassigned equipment copy`);
-        next = withdrawFromBank(next, wanted, 1);
+      const inInventory = next.inventory.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0);
+      const inBank = next.bank.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0);
+      if (!inInventory && !inBank) {
+        skipped.push(wanted);
+        continue;
       }
+      if (currentCopy) next = unequipCraftedGearInstance(next, currentCopy);
+      if (!inInventory) next = withdrawFromBank(next, wanted, 1);
       next = equipItem(next, wanted);
     }
   }
-  if (preset.foodId && !next.inventory.stacks.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0))
-    throw new Error(`${itemDef(preset.foodId).name} must be carried in Inventory before this loadout can use it.`);
-  next = { ...next, character: { ...next.character, equippedFoodId: preset.foodId } };
+  if (preset.foodId && !next.inventory.stacks.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0)) skipped.push(preset.foodId);
+  else next = { ...next, character: { ...next.character, equippedFoodId: preset.foodId } };
   next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
   next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
-  return next;
+  return { state: next, skipped };
 }
-function applyCharacterLoadout(state, id2) {
+function applyCharacterLoadoutWithReport(state, id2) {
   if (!state.character) throw new Error("Create a character first.");
   if (state.activity?.kind === "combat") throw new Error("Stop combat before changing loadouts.");
   const preset = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state)).find((entry2) => entry2.id === id2);
@@ -64540,14 +64558,16 @@ function applyCharacterLoadout(state, id2) {
   try {
     planned = planLoadoutStorage({ inventory: state.inventory.stacks, bank: state.bank.stacks, inventoryCapacity: entitlementStorageCapacity(state, "inventory"), bankCapacity: entitlementStorageCapacity(state, "bank"), currentEquipment: state.character.equipment, desiredEquipment: preset.equipment });
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith("MISSING:")) throw new Error(`${itemDef(error.message.slice(8)).name} is not equipped, in Inventory, or in Bank.`);
+    if (error instanceof Error && error.message === "STORAGE_FULL") throw new Error("Inventory and Bank are both full, so nothing can be taken off.");
     throw error;
   }
-  if (preset.foodId && !planned.inventory.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0)) throw new Error(`${itemDef(preset.foodId).name} must be carried in Inventory before this loadout can use it.`);
-  let next = { ...state, inventory: { ...state.inventory, stacks: planned.inventory }, bank: { ...state.bank, stacks: planned.bank }, character: { ...state.character, equipment: preset.equipment, equippedFoodId: preset.foodId } };
+  const skipped = [...planned.skipped];
+  const foodCarried = !preset.foodId || planned.inventory.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0);
+  if (preset.foodId && !foodCarried) skipped.push(preset.foodId);
+  let next = { ...state, inventory: { ...state.inventory, stacks: planned.inventory }, bank: { ...state.bank, stacks: planned.bank }, character: { ...state.character, equipment: planned.equipment, equippedFoodId: foodCarried ? preset.foodId : state.character.equippedFoodId } };
   next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
   next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
-  return next;
+  return { state: next, skipped };
 }
 function setActivityLoadoutBinding(state, category, slotIndex) {
   if (!state.character) throw new Error("Create a character first.");
@@ -64582,10 +64602,14 @@ function saveCharacterLoadoutFull(state, index, name, nowMs = Date.now()) {
   return { ...saved, character: { ...saved.character, savedLoadouts: saved.character.savedLoadouts?.map((row) => row.slotIndex === index ? { ...row, ...selections } : row) } };
 }
 function applyCharacterLoadoutFull(state, id2) {
-  const next = applyCharacterLoadout(state, id2);
-  if (!next.character) return next;
+  return applyCharacterLoadoutFullWithReport(state, id2).state;
+}
+function applyCharacterLoadoutFullWithReport(state, id2) {
+  const report = applyCharacterLoadoutWithReport(state, id2);
+  const next = report.state;
+  if (!next.character) return report;
   const preset = normalizeCharacterLoadouts(next.character.savedLoadouts, next.character.classId, characterLoadoutSlotCount(next)).find((entry2) => entry2.id === id2);
-  if (!preset) return next;
+  if (!preset) return report;
   let result = next;
   if (preset.petId !== void 0) {
     try {
@@ -64598,13 +64622,13 @@ function applyCharacterLoadoutFull(state, id2) {
     result = { ...result, character: { ...result.character, faith: { ...faith, selectedBlessingIds: { ...preset.faithSelections }, selectedBlessingId: Object.values(preset.faithSelections)[0] } } };
   }
   result.character.currentHp = Math.min(result.character.currentHp, effectiveStats(result).hp);
-  return result;
+  return { state: result, skipped: report.skipped };
 }
 
 // ../apps/mobile/src/core/activity-loadout-routing.ts
-var categories = ["combat", "mining", "woodcutting", "fishing", "herbalism"];
+var categories = ["combat", "dungeon", "region_boss", "guild_boss", "mining", "woodcutting", "fishing", "herbalism"];
 function resolveActivityLoadoutRoute(input) {
-  if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > 5 || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
+  if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > categories.length || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
     throw Error("activity_loadout_invalid_context");
   const seenCategories = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
   const validPresets = /* @__PURE__ */ new Map();
@@ -64640,27 +64664,28 @@ function resolveCategory(next) {
   const node = GATHERING.find((row) => row.id === next.id);
   return node ? node.skillId : void 0;
 }
+function applyBoundActivityLoadout(state, category) {
+  if (!state.character?.activityLoadoutAutoSwitch || state.activity?.kind === "combat") return state;
+  const slotCount = characterLoadoutSlotCount(state);
+  const presets = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, slotCount);
+  const route = resolveActivityLoadoutRoute({
+    slotCount,
+    autoSwitch: true,
+    activity: category,
+    bindings: state.character.activityLoadoutBindings ?? [],
+    availablePresets: presets.map((p) => ({ id: p.id, slotIndex: p.slotIndex }))
+  });
+  if (route.decision === "candidate" && route.presetId) return applyCharacterLoadoutFull(state, route.presetId);
+  if (route.decision === "locked" || route.decision === "missing")
+    throw new Error(`Assigned ${category} loadout is ${route.decision}. Review its saved equipment before starting.`);
+  return state;
+}
 function transitionActivity(state, nowMs, next, soloTree) {
   const claimed = claimActivity(state, nowMs, void 0, void 0, soloTree);
   let stopped = stopActivity(claimed.state, nowMs);
-  if (next && stopped.character?.activityLoadoutAutoSwitch) {
+  if (next) {
     const category = resolveCategory(next);
-    if (category) {
-      const slotCount = characterLoadoutSlotCount(stopped);
-      const presets = normalizeCharacterLoadouts(stopped.character.savedLoadouts, stopped.character.classId, slotCount);
-      const route = resolveActivityLoadoutRoute({
-        slotCount,
-        autoSwitch: true,
-        activity: category,
-        bindings: stopped.character.activityLoadoutBindings ?? [],
-        availablePresets: presets.map((p) => ({ id: p.id, slotIndex: p.slotIndex }))
-      });
-      if (route.decision === "candidate" && route.presetId) {
-        stopped = applyCharacterLoadoutFull(stopped, route.presetId);
-      } else if (route.decision === "locked" || route.decision === "missing") {
-        throw new Error(`Assigned ${category} loadout is ${route.decision}. Review its saved equipment before starting.`);
-      }
-    }
+    if (category) stopped = applyBoundActivityLoadout(stopped, category);
   }
   const updated = next ? next.kind === "combat" ? startCombat(stopped, next.id, nowMs, next.tacticId ?? "balanced", next.goalId ?? "open", soloTree) : startGathering(stopped, next.id, nowMs) : stopped;
   return { state: updated, reward: claimed.reward };
@@ -66980,7 +67005,10 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "travel":
       state = travelToRegion(state, text2(a, "id"), now).state;
       break;
+    // Equip the region boss build before the tree is frozen, so the snapshot the
+    // fight runs on is the one the player assigned to this boss.
     case "boss": {
+      state = applyBoundActivityLoadout(state, "region_boss");
       const frozen = freezeSoloHuntTreeV2(state, now, options.storyBossTree ?? options.soloTree);
       const result = challengeFallenKnight(state, now, a.tonicId === void 0 ? void 0 : text2(a, "tonicId", 64), frozen?.effects, frozen?.compactSkills);
       state = result.state;

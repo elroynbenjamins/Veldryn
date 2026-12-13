@@ -8515,9 +8515,9 @@ function transactionalChoiceLoadoutsV2(deps) {
 }
 
 // ../apps/mobile/src/core/activity-loadout-routing.ts
-var categories = ["combat", "mining", "woodcutting", "fishing", "herbalism"];
+var categories = ["combat", "dungeon", "region_boss", "guild_boss", "mining", "woodcutting", "fishing", "herbalism"];
 function resolveActivityLoadoutRoute(input) {
-  if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > 5 || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
+  if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > categories.length || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
     throw Error("activity_loadout_invalid_context");
   const seenCategories = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
   const validPresets = /* @__PURE__ */ new Map();
@@ -52207,6 +52207,10 @@ function workshopStatsV2(piece, quality) {
 
 // ../apps/mobile/src/content/equipment-v2-items.ts
 var round2 = (n) => Math.round(n);
+var STARTER_GLOVE_INPUT_REDUCTIONS = {
+  EQ2_FIELDBORN_TRAIL_GLOVES: { EQ2_STARTER_SOFT_LEATHER: 1 },
+  EQ2_LAUNCH_T1_BLOODSTEEL_GLOVES: { COPPER_INGOT: 1 }
+};
 var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id6, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2, classRestrictions]) => ({ id: id6, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2, classRestrictions })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
   const stats2 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
@@ -52258,7 +52262,7 @@ var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
     xp,
     gold,
     seconds,
-    inputs: inputs.map(({ itemId, quantity }) => ({ itemId, quantity })),
+    inputs: inputs.map(({ itemId, quantity }) => ({ itemId, quantity: STARTER_GLOVE_INPUT_REDUCTIONS[p.id]?.[itemId] ?? quantity })),
     output: { itemId: p.id, quantity: 1 },
     characterLevel: 1,
     ...p.classRestriction ? { classId: p.classRestriction } : {},
@@ -53061,33 +53065,6 @@ function effectiveOwnedGearRarity(state, itemId, ownerCharacterId = state.charac
 }
 
 // ../apps/mobile/src/core/account-entitlements.ts
-function has(state, ...keys2) {
-  const entitlements = state.account.entitlements ?? {};
-  return keys2.some((key) => entitlements[key] === true);
-}
-function accountEntitlementBenefits(state) {
-  const vipPlus = has(state, "vip_plus", "vipplus", "vip+");
-  const vip = has(state, "vip");
-  const supporter = has(state, "supporter", "supporter_subscription");
-  return {
-    vip,
-    vipPlus,
-    supporter,
-    afkHours: (vip ? 2 : 0) + (vipPlus ? 2 : 0) + (supporter ? 2 : 0),
-    inventorySlots: (vip ? 10 : 0) + (vipPlus ? 10 : 0),
-    bankSlots: (vip ? 20 : 0) + (vipPlus ? 30 : 0),
-    loadoutSlots: (vip ? 1 : 0) + (vipPlus ? 1 : 0),
-    actionQueueSlots: vipPlus ? 1 : 0,
-    crossRegionActivityQueue: vip || vipPlus || supporter,
-    forgeSlots: (vipPlus ? 1 : 0) + (supporter ? 1 : 0),
-    solidRgbNames: vipPlus || supporter,
-    advancedNameStyles: supporter,
-    gatheringSpeedMultiplier: vip ? 1.05 : 1,
-    combatXpMultiplier: vip ? 1.05 : 1,
-    dropChanceMultiplier: vipPlus ? 1.05 : 1,
-    craftingSpeedMultiplier: vipPlus ? 1.1 : 1
-  };
-}
 function withServerCommerceEntitlements(state, server) {
   const entitlements = { ...state.account.entitlements ?? {} };
   for (const key of ["vip", "vip_plus", "vipplus", "vip+", "supporter", "supporter_subscription"]) entitlements[key] = false;
@@ -54053,13 +54030,13 @@ var FROSTFALL_EVENT = {
 
 // ../apps/mobile/src/content/equipment-main-resource-shop.ts
 var EQUIPMENT_MAIN_RESOURCE_BUNDLES = [
-  { itemId: "MOSS_FIBER", name: "Moss Fiber", tier: 1, dungeonMarks: 150, frostfallTokens: 400 },
-  { itemId: "GREENWOOD_LOG", name: "Greenwood Log", tier: 1, dungeonMarks: 150, frostfallTokens: 400 },
-  { itemId: "WOLF_PELT", name: "Wolf Pelt", tier: 2, dungeonMarks: 300, frostfallTokens: 850 },
-  { itemId: "IRONWOOD_LOG", name: "Ironwood Log", tier: 2, dungeonMarks: 300, frostfallTokens: 850 },
-  { itemId: "DUNEWOOD", name: "Dunewood", tier: 3, dungeonMarks: 600, frostfallTokens: 1600 },
-  { itemId: "SUNSCALE", name: "Sunscale", tier: 3, dungeonMarks: 600, frostfallTokens: 1600 },
-  { itemId: "SUNSTONE_INGOT", name: "Sunstone Ingot", tier: 4, dungeonMarks: 1e3, frostfallTokens: 2800 }
+  { itemId: "MOSS_FIBER", name: "Moss Fiber", tier: 1, dungeonMarks: 150, frostfallTokens: 800 },
+  { itemId: "GREENWOOD_LOG", name: "Greenwood Log", tier: 1, dungeonMarks: 150, frostfallTokens: 800 },
+  { itemId: "WOLF_PELT", name: "Wolf Pelt", tier: 2, dungeonMarks: 300, frostfallTokens: 1700 },
+  { itemId: "IRONWOOD_LOG", name: "Ironwood Log", tier: 2, dungeonMarks: 300, frostfallTokens: 1700 },
+  { itemId: "DUNEWOOD", name: "Dunewood", tier: 3, dungeonMarks: 600, frostfallTokens: 3200 },
+  { itemId: "SUNSCALE", name: "Sunscale", tier: 3, dungeonMarks: 600, frostfallTokens: 3200 },
+  { itemId: "SUNSTONE_INGOT", name: "Sunstone Ingot", tier: 4, dungeonMarks: 1e3, frostfallTokens: 5600 }
 ];
 
 // ../apps/mobile/src/content/annual-events-v2.ts
@@ -55570,7 +55547,7 @@ var QUICK_NAV_DESTINATIONS = [
 var allowed2 = new Set(QUICK_NAV_DESTINATIONS);
 
 // ../apps/mobile/src/core/gathering-tool-rolls.ts
-var GATHERING_TOOL_SPEED_RANGE_BPS = [200, 800];
+var GATHERING_TOOL_STORED_SPEED_RANGE_BPS = [200, 800];
 var GATHERING_TOOL_RARITY_RANGE_BPS = [200, 500];
 var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
   1: [200, 400],
@@ -55579,25 +55556,25 @@ var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
   4: [500, 800],
   5: [600, 900]
 };
-function gatheringToolBonusRange(itemId, stat) {
-  if (stat === "speed") return GATHERING_TOOL_SPEED_RANGE_BPS;
+function gatheringToolStoredBonusRange(itemId, stat) {
+  if (stat === "speed") return GATHERING_TOOL_STORED_SPEED_RANGE_BPS;
   if (stat === "rarity") return GATHERING_TOOL_RARITY_RANGE_BPS;
   const tier = gatheringToolDef(itemId)?.tier;
   return tier ? GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier] : void 0;
 }
-var GATHERING_TOOL_BASE_RARITY = {
-  common: 0.95,
-  uncommon: 1,
-  rare: 1.02,
-  epic: 1.04,
-  legendary: 1.06,
-  mythic: 1.08
+var GATHERING_TOOL_RARITY_OFFSETS = {
+  common: -0.02,
+  uncommon: -0.01,
+  rare: 0,
+  epic: 0.01,
+  legendary: 0.02,
+  mythic: 0.03
 };
 function validateGatheringToolRoll(raw2, itemId) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return void 0;
   const row = raw2, bonus = row.bonus;
-  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !(row.rarity in GATHERING_TOOL_BASE_RARITY) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
-  const range = gatheringToolBonusRange(itemId, bonus.stat);
+  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !Object.prototype.hasOwnProperty.call(GATHERING_TOOL_RARITY_OFFSETS, row.rarity) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
+  const range = gatheringToolStoredBonusRange(itemId, bonus.stat);
   if (!range) return void 0;
   const [min, max] = range;
   if (bonus.basisPoints < min || bonus.basisPoints > max || bonus.basisPoints % 10 !== 0) return void 0;
@@ -55911,11 +55888,9 @@ var STANDARD_REWORK_REPLACEMENTS = [
 // ../apps/mobile/src/core/profile-cosmetic-wave2.ts
 var WAVE2_SETS = [
   { id: "tideborne", name: "Tideborne", borderId: "cosmetic:tideborne:pearlframe", borderName: "Tideborne Pearlframe", effectId: "effect_tideborne_tidal_reverie", effectName: "Tidal Reverie", iconIds: ["cosmetic:tideborne:portrait-siren", "cosmetic:tideborne:portrait-corsair"], iconNames: ["Tideborne Siren", "Tideborne Corsair"] },
-  { id: "clockwork", name: "Clockwork Covenant", borderId: "cosmetic:clockwork:mechanism", borderName: "Clockwork Mechanism", effectId: "effect_clockwork_aetherwork_pulse", effectName: "Aetherwork Pulse", iconIds: ["cosmetic:clockwork:portrait-artificer", "cosmetic:clockwork:portrait-engineer"], iconNames: ["Covenant Artificer", "Covenant Engineer"] },
-  { id: "stormforged", name: "Stormforged", borderId: "cosmetic:stormforged:thunderframe", borderName: "Stormforged Thunderframe", effectId: "effect_stormforged_static_surge", effectName: "Static Surge", iconIds: ["cosmetic:stormforged:portrait-tempest", "cosmetic:stormforged:portrait-sentinel"], iconNames: ["Stormforged Tempest", "Stormforged Sentinel"] },
   { id: "crimson-oath", name: "Crimson Oath", borderId: "cosmetic:crimson-oath:oathguard", borderName: "Crimson Oathguard", effectId: "effect_crimson_oath_scarlet_reverence", effectName: "Scarlet Reverence", iconIds: ["cosmetic:crimson-oath:portrait-justicar", "cosmetic:crimson-oath:portrait-knight"], iconNames: ["Crimson Justicar", "Crimson Knight"] }
 ];
-var WAVE2_READY_SET_IDS = ["tideborne", "clockwork", "stormforged", "crimson-oath"];
+var WAVE2_CATALOGUE_SET_IDS = ["tideborne", "crimson-oath"];
 
 // ../apps/mobile/src/core/profile-cosmetic-icons.ts
 var PROFILE_COSMETIC_PORTRAITS = [
@@ -55927,7 +55902,7 @@ var PROFILE_COSMETIC_PORTRAITS = [
   { id: "cosmetic:amberglass:portrait-vanguard", name: "Amberglass Vanguard", collectionId: "amberglass", presentation: "male", artworkReady: true },
   { id: "cosmetic:briarbound:portrait-ranger", name: "Briarbound Ranger", collectionId: "briarbound", presentation: "female", artworkReady: true },
   { id: "cosmetic:briarbound:portrait-warden", name: "Briarbound Warden", collectionId: "briarbound", presentation: "male", artworkReady: true },
-  ...WAVE2_SETS.filter((row) => WAVE2_READY_SET_IDS.includes(row.id)).flatMap((row) => row.iconIds.map((id6, i) => ({ id: id6, name: row.iconNames[i], collectionId: row.id, presentation: i === 0 ? "female" : "male", artworkReady: true })))
+  ...WAVE2_SETS.filter((row) => WAVE2_CATALOGUE_SET_IDS.includes(row.id)).flatMap((row) => row.iconIds.map((id6, i) => ({ id: id6, name: row.iconNames[i], collectionId: row.id, presentation: i === 0 ? "female" : "male", artworkReady: true })))
 ];
 
 // ../apps/mobile/src/core/profile-standard-scenes.ts
@@ -55937,8 +55912,6 @@ var STANDARD_SET_SCENES = [
   { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
   { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
   { setKey: "tideborne", setName: "Tideborne", sceneId: "cosmetic:tideborne:scene", sceneName: "Pearl Tide Grotto", borderId: "cosmetic:tideborne:pearlframe" },
-  { setKey: "clockwork", setName: "Clockwork Covenant", sceneId: "cosmetic:clockwork:scene", sceneName: "Covenant Orrery", borderId: "cosmetic:clockwork:mechanism" },
-  { setKey: "stormforged", setName: "Stormforged", sceneId: "cosmetic:stormforged:scene", sceneName: "Thunderforge Peak", borderId: "cosmetic:stormforged:thunderframe" },
   { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
 ];
 var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
@@ -56184,6 +56157,9 @@ function auditCraftedGearOwnership(state) {
   return audit;
 }
 
+// ../apps/mobile/src/core/character-loadouts.ts
+var CHARACTER_LOADOUT_SLOT_COUNT = 2;
+
 // review/choice-loadout-canonical-context.ts
 var fail6 = (code) => {
   throw Error("choice_canonical_" + code);
@@ -56283,9 +56259,8 @@ async function readCanonicalChoiceCommerceV2(tx, scope, game) {
   const result = await tx.query("select vip,vip_plus,supporter from private.commerce_entitlements_v1($1::uuid)", [scope.accountId]);
   const e = result.rows[0];
   if (result.rows.length !== 1 || !e || typeof e.vip !== "boolean" || typeof e.vip_plus !== "boolean" || typeof e.supporter !== "boolean") return fail6("entitlements");
-  const authoritative = withServerCommerceEntitlements(state, { vip: e.vip, vipPlus: e.vip_plus, supporter: e.supporter, supporterExpiresAt: null });
-  const premiumSlots = accountEntitlementBenefits(authoritative).loadoutSlots;
-  return { premiumSlots, existingActivitySlotCount: Math.min(5, 1 + premiumSlots) };
+  withServerCommerceEntitlements(state, { vip: e.vip, vipPlus: e.vip_plus, supporter: e.supporter, supporterExpiresAt: null });
+  return { premiumSlots: 0, existingActivitySlotCount: CHARACTER_LOADOUT_SLOT_COUNT };
 }
 function createCanonicalChoiceContextResolverV2(deps) {
   if (typeof deps?.resolveCombatSlots !== "function" || typeof deps.readActivity !== "function") return fail6("dependencies");

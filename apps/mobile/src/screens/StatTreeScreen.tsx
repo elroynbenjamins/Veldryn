@@ -129,8 +129,10 @@ export function StatTreeScreen({
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
   <LoadoutTabStrip state={state} slots={repoTabSlots} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>
-  {repoError?<Text style={[s.previewText,{color:C.warning}]}>{repoError==='feature_disabled'?'Stat tree is not available yet.':repoError}</Text>:null}
-  {!scopedTree&&!repoError?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
+  {/* A server that has the build feature switched off is not an error the
+      player can act on: fall back to the local board without a warning. */}
+  {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
+  {!scopedTree?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
   <View style={s.section}>
    {scopedTree?<Panel style={s.panel}>
     <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>

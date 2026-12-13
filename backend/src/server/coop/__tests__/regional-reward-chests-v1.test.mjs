@@ -70,9 +70,16 @@ test('regionalChestWeek rejects invalid input',()=>{
 });
 
 test('SQL reward table mirrors the JS chest pools exactly',async()=>{
- const {readFileSync}=await import('node:fs');
- const sql=readFileSync(new URL('../../../../supabase/migrations/20261207230000_regional_chests_v2.sql',import.meta.url),'utf8');
- const body=sql.split('create or replace function public.regional_chest_reward_table_v2()')[1].split('$$')[1];
+ const {readFileSync,readdirSync}=await import('node:fs');
+ // A later migration may redefine the allowlist, so mirror the definition that
+ // actually wins: the newest migration that declares the function.
+ const dir=new URL('../../../../supabase/migrations/',import.meta.url);
+ const marker='create or replace function public.regional_chest_reward_table_v2()';
+ const defining=readdirSync(dir).filter(name=>name.endsWith('.sql')
+  &&readFileSync(new URL(name,dir),'utf8').includes(marker)).sort();
+ assert.ok(defining.length>0,'no migration defines regional_chest_reward_table_v2');
+ const sql=readFileSync(new URL(defining[defining.length-1],dir),'utf8');
+ const body=sql.split(marker)[1].split('$$')[1];
  const rows=[...body.matchAll(/\('(\w+)','(\w+)','(\w+)',(\d+),(\d+)\)/g)].map(m=>[m[1],m[2],m[3],Number(m[4]),Number(m[5])].join('|')).sort();
  const expected=Object.entries(CHESTS).flatMap(([region,pool])=>pool.rows.map(r=>[region,r.kind,r.id,r.min,r.max].join('|'))).sort();
  assert.deepEqual(rows,expected);

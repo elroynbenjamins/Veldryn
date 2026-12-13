@@ -14,14 +14,14 @@ const account=(id,min,max,weight)=>({kind:'account_resource',id,min,max,weight})
 const pool=(id,marks,rows)=>Object.freeze({id,marks,rows:Object.freeze(rows.map(Object.freeze))});
 export const CHESTS=Object.freeze({
  Asterfall:pool('DUNGEON_ASTERFALL_CHEST',300,[
- bank('MOSS_FIBER',50,100,18),bank('GREENWOOD_LOG',50,100,18),bank('WOLF_PELT',30,60,17),bank('IRONWOOD_LOG',30,60,17),
- account('companionEssence',25,50,12),bound('TEMPERING_DUST',5,10,8),bound('GEM_DUST',3,6,5),account('bondstones',1,1,3),bound('TEMPERING_CORE',1,1,2)]),
+ bank('MOSS_FIBER',50,100,17),bank('GREENWOOD_LOG',50,100,17),bank('WOLF_PELT',30,60,16),bank('IRONWOOD_LOG',30,60,17),
+ account('companionEssence',25,50,12),bound('TEMPERING_DUST',5,10,8),bound('GEM_DUST',3,6,5),account('bondstones',1,2,6),bound('TEMPERING_CORE',1,1,2)]),
  Sunscar:pool('DUNGEON_SUNSCAR_CHEST',600,[
- bank('DUNEWOOD',50,100,22),bank('SUNSCALE',50,100,22),bank('SUNSTONE_INGOT',20,40,21),
- account('companionEssence',40,80,14),bound('TEMPERING_DUST',8,15,8),bound('GEM_DUST',5,10,5),account('bondstones',1,2,5),bound('TEMPERING_CORE',1,2,3)]),
+ bank('DUNEWOOD',50,100,21),bank('SUNSCALE',50,100,21),bank('SUNSTONE_INGOT',20,40,19),
+ account('companionEssence',40,80,14),bound('TEMPERING_DUST',8,15,8),bound('GEM_DUST',5,10,5),account('bondstones',1,2,9),bound('TEMPERING_CORE',1,2,3)]),
  Frostmarch:pool('DUNGEON_FROSTMARCH_CHEST',900,[
- bank('WHITEPINE_LOG',40,80,22),bank('FROSTIRON',30,60,22),bank('RIME_RESIN',30,60,16),
- account('companionEssence',60,100,15),bound('TEMPERING_DUST',10,20,8),bound('GEM_DUST',8,12,5),account('bondstones',1,2,7),bound('TEMPERING_CORE',1,2,5)])
+ bank('WHITEPINE_LOG',40,80,21),bank('FROSTIRON',30,60,21),bank('RIME_RESIN',30,60,14),
+ account('companionEssence',60,100,15),bound('TEMPERING_DUST',10,20,8),bound('GEM_DUST',8,12,5),account('bondstones',1,2,11),bound('TEMPERING_CORE',1,2,5)])
 });
 export const REPLACED_SHOP_OFFERS=Object.freeze(['dshop_tempering_satchel','dshop_gem_dust_cache','dshop_tempering_core_cache','dshop_moss_fiber_100','dshop_greenwood_log_100','dshop_wolf_pelt_100','dshop_ironwood_log_100','dshop_dunewood_100','dshop_sunscale_100','dshop_sunstone_ingot_100','dshop_companion_essence','dshop_bondstone']);
 for(const {rows} of Object.values(CHESTS)){

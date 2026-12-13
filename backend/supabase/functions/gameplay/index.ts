@@ -434,7 +434,14 @@ var EQ2_SHARED_OFFHAND_ARCHETYPES = [
   { key: "QUIVER", name: "Quiver", classes: ["WAYFINDER"], profile: "attack", profession: "tailoring", preferredStat: "accuracy" },
   { key: "THROWING_KNIVES", name: "Throwing Knives", classes: ["KNIFE_DANCER"], profile: "attack", profession: "smithing", preferredStat: "critRate" },
   { key: "ARCANE_FOCUS", name: "Arcane Focus", classes: ["HEXWEAVER", "STONECALLER"], profile: "attack", profession: "tailoring", preferredStat: "abilityDamage" },
-  { key: "SACRED_RELIC", name: "Sacred Relic", classes: ["DAWNKEEPER"], profile: "defense_health", profession: "tailoring", preferredStat: "abilityDamage" }
+  { key: "SACRED_RELIC", name: "Sacred Relic", classes: ["DAWNKEEPER"], profile: "defense_health", profession: "tailoring", preferredStat: "abilityDamage" },
+  // 2.0.2 defensive alternatives: separate IDs keep existing crafted copies
+  // and preferred-roll receipts valid. Art is a release gate for the new items.
+  { key: "BLOOD_TALISMAN", name: "Blood Talisman", classes: ["DREADGUARD"], profile: "defense_health", profession: "tailoring", preferredStat: "ward" },
+  { key: "REINFORCED_QUIVER", name: "Reinforced Quiver", classes: ["WAYFINDER"], profile: "attack_defense", profession: "tailoring", preferredStat: "haste" },
+  { key: "WARD_FOCUS", name: "Ward Focus", classes: ["HEXWEAVER"], profile: "defense_health", profession: "tailoring", preferredStat: "ward" },
+  { key: "SMOKE_BOMB", name: "Smoke Bomb", classes: ["KNIFE_DANCER"], profile: "defense_health", profession: "tailoring", preferredStat: "haste" },
+  { key: "EARTH_TOTEM", name: "Earth Totem", classes: ["STONECALLER"], profile: "defense_health", profession: "tailoring", preferredStat: "abilityDamage" }
 ];
 var regions = ["Fieldborn", "Ironwood", "Sunscar", "Glassbound", "Frostmarch"];
 var EQ2_SHARED_OFFHAND_CANDIDATES = EQ2_SHARED_OFFHAND_TIERS.flatMap((tier) => EQ2_SHARED_OFFHAND_ARCHETYPES.map((a) => ({
@@ -43373,8 +43380,9 @@ var EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES = EQ2_SHARED_OFFHAND_CANDIDATES.map((p)
   const templateId = "EQ2_OFFHAND_T" + p.tier + "_" + (p.profession === "smithing" ? "IRONWARDEN" : "HEXWEAVER");
   const source = rows.get(templateId), template = source?.[10];
   if (!source || !template || source[9] == null || template[1] !== p.profession || template[6] !== null) throw new Error("shared_offhand_recipe_template_missing:" + p.id);
-  const bow = p.key === "QUIVER" ? rows.get("EQ2_WEAPON_T" + p.tier + "_WAYFINDER")?.[10] : null;
-  if (p.key === "QUIVER" && !bow) throw new Error("shared_offhand_quiver_template_missing:" + p.id);
+  const isQuiver = p.key === "QUIVER" || p.key === "REINFORCED_QUIVER";
+  const bow = isQuiver ? rows.get("EQ2_WEAPON_T" + p.tier + "_WAYFINDER")?.[10] : null;
+  if (isQuiver && !bow) throw new Error("shared_offhand_quiver_template_missing:" + p.id);
   const inputs = bow ? bow[7].map(([id2, q2]) => [id2, Math.max(1, Math.ceil(q2 * 0.8))]) : template[7];
   const recipe2 = ["CRAFT_" + p.id, p.profession, template[2], template[3], template[4], template[5], null, inputs];
   const scaled = eq2TierScaledRecipe(p.tier, { inputs: inputs.map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })) });
@@ -43958,10 +43966,10 @@ var EQUIPMENT_V2_CLASS_ALT_WEAPONS = [
   { classId: "IRONWARDEN", name: "Oathbound Greathammer", weaponKind: "greathammer", profile: "attack_health", hands: "two" },
   { classId: "BASTION", name: "Citadel Warmaul", weaponKind: "warmaul", profile: "attack_health", hands: "two" },
   { classId: "DREADGUARD", name: "Dread Falchion", weaponKind: "falchion", profile: "attack_defense", hands: "two" },
-  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_health", hands: "two" },
+  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_defense", hands: "two" },
   { classId: "RAVAGER", name: "Ravager War Cleaver", weaponKind: "cleaver", profile: "attack_defense", hands: "two" },
-  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack", hands: "two" },
-  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_health", hands: "dual" },
+  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack_defense", hands: "two" },
+  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_defense", hands: "dual" },
   { classId: "DAWNKEEPER", name: "Dawnkeeper Crozier", weaponKind: "crozier", profile: "attack_health", hands: "two" },
   { classId: "STONECALLER", name: "Stonecaller Totem", weaponKind: "totem", profile: "attack_defense", hands: "two" }
 ];
@@ -44043,10 +44051,23 @@ var catalogueWeaponHands = new Map([
     p.hands
   ]))
 ]);
+function survivalSetProfile(piece) {
+  const id2 = piece.id;
+  const protectiveSupport = /^EQ2_LAUNCH_T[1-4]_ROOTSHIELD_/.test(id2) || /^EQ2_LAUNCH_T5_WINTERROOT_/.test(id2);
+  if (piece.role === "support" && protectiveSupport && ["helmet", "chest", "legs", "boots", "cape"].includes(piece.slot)) return "defense_health";
+  const mobileDamage = /^EQ2_LAUNCH_T[1-4]_QUICKSTEP_/.test(id2) || /^EQ2_LAUNCH_T5_WHITEFANG_/.test(id2);
+  if (piece.role === "damage" && mobileDamage) {
+    if (piece.slot === "gloves") return "attack_defense";
+    if (piece.slot === "boots") return "defense_health";
+  }
+  const casterDamage = /^EQ2_LAUNCH_T[1-4]_BLACKSCRIPT_/.test(id2) || /^EQ2_LAUNCH_T5_NIGHTGLASS_/.test(id2);
+  if (piece.role === "damage" && casterDamage && piece.slot === "cape") return "defense_health";
+  return void 0;
+}
 function workshopProfileV2(piece) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return shared.profile;
-  const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = catalogueProfiles.get(piece.id);
+  const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = survivalSetProfile(piece) ?? catalogueProfiles.get(piece.id);
   if (known3 && allowed3.includes(known3)) return known3;
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed3.includes(p)) ?? allowed3[0];
 }
@@ -54566,1078 +54587,710 @@ var QUESTS = [
   return { ...quest, required, requiredCharacterLevel, description };
 });
 
-// ../apps/mobile/src/core/combat-tactics.ts
-var COMBAT_TACTIC_IDS = ["assault", "balanced", "guarded"];
-var COMBAT_TACTICS = {
-  assault: { id: "assault", name: "Assault", summary: "+12% hunt speed \xB7 +12% damage taken \xB7 higher food pressure", speedMultiplier: 1.12, damageTakenMultiplier: 1.12, recoveryMultiplier: 1 },
-  balanced: { id: "balanced", name: "Balanced", summary: "Standard hunt speed, incoming damage and food pressure.", speedMultiplier: 1, damageTakenMultiplier: 1, recoveryMultiplier: 1 },
-  guarded: { id: "guarded", name: "Guarded", summary: "-10% hunt speed \xB7 -18% damage taken \xB7 lower food pressure", speedMultiplier: 0.9, damageTakenMultiplier: 0.82, recoveryMultiplier: 1 }
-};
-var normalizeCombatTactic = (value) => value === "assault" || value === "guarded" ? value : "balanced";
-var combatTactic = (value) => COMBAT_TACTICS[normalizeCombatTactic(value)];
-
-// ../apps/mobile/src/core/hunt-goals.ts
-var HUNT_GOAL_IDS = ["open", "kills_50", "kills_100", "champion_1", "duration_30m"];
-var HUNT_GOALS = {
-  open: { id: "open", label: "Open", summary: "Run until you stop it, storage fills, or a safety rule triggers." },
-  kills_50: { id: "kills_50", label: "50 Kills", summary: "Stop after 50 kills in this hunt session.", goal: { kind: "session_kills", value: 50, label: "50 kills" } },
-  kills_100: { id: "kills_100", label: "100 Kills", summary: "Stop after 100 kills in this hunt session.", goal: { kind: "session_kills", value: 100, label: "100 kills" } },
-  champion_1: { id: "champion_1", label: "1 Champion", summary: "Stop after defeating the first rare Champion in this hunt.", goal: { kind: "champion_defeats", value: 1, label: "1 Champion" } },
-  duration_30m: { id: "duration_30m", label: "30 Min", summary: "Stop after 30 minutes of session time.", goal: { kind: "duration_seconds", value: 1800, label: "30 minutes" } }
-};
-function normalizeHuntGoalId(value) {
-  return HUNT_GOAL_IDS.includes(value) ? value : "open";
-}
-function huntGoalSnapshot(value) {
-  return HUNT_GOALS[normalizeHuntGoalId(value)].goal;
-}
-var HUNT_MOMENTUM_TIERS = [
-  { id: "tracking", name: "Tracking", minKills: 0, bonus: 0 },
-  { id: "focused", name: "Focused", minKills: 25, bonus: 0.02 },
-  { id: "dominant", name: "Dominant", minKills: 75, bonus: 0.04 },
-  { id: "relentless", name: "Relentless", minKills: 150, bonus: 0.06 }
-];
-function huntMomentumBonus(basePerKill, existingKills, newKills) {
-  const start = Math.max(0, Math.floor(existingKills)), count = Math.max(0, Math.floor(newKills));
-  if (!count || !Number.isFinite(basePerKill) || basePerKill <= 0) return 0;
-  const end = start + count;
-  let bonus = 0;
-  for (let i = 1; i < HUNT_MOMENTUM_TIERS.length; i++) {
-    const tier = HUNT_MOMENTUM_TIERS[i], next = HUNT_MOMENTUM_TIERS[i + 1], from = Math.max(start, tier.minKills), to = Math.min(end, next?.minKills ?? end);
-    if (to > from) bonus += (to - from) * basePerKill * tier.bonus;
-  }
-  return Math.max(0, Math.floor(bonus + 1e-9));
-}
-
-// ../apps/mobile/src/core/activity-queue.ts
+// ../apps/mobile/src/core/activity-loadout-selection-storage.ts
 init_faith();
-init_faith2();
-
-// ../apps/mobile/src/core/alchemy.ts
-init_progression();
-function storedQuantity(stacks, itemId) {
-  return stacks.filter((stack) => stack.itemId === itemId).reduce((total, stack) => total + stack.quantity, 0);
+var ACTIVITY_LOADOUT_FAITH_GROUPS = ["combat", "gathering", "production", "experience"];
+function isActivityLoadoutFaithGroup(value) {
+  return ACTIVITY_LOADOUT_FAITH_GROUPS.some((group) => group === value);
 }
-function take(stacks, itemId, quantity2) {
-  let remaining = quantity2;
-  const next = stacks.map((stack) => {
-    const amount = stack.itemId === itemId ? Math.min(remaining, stack.quantity) : 0;
-    remaining -= amount;
-    return { ...stack, quantity: stack.quantity - amount };
-  }).filter((stack) => stack.quantity > 0);
-  if (remaining > 0) throw new Error("Not enough ingredients.");
+function activityLoadoutBlessingMatchesGroup(group, id2) {
+  const blessing = faithBlessingDef(id2);
+  return !!blessing && FAITH_BLESSING_GROUPS.some((row) => row.id === group && row.families.includes(blessing.family));
+}
+function normalizeSavedActivitySelections(raw2) {
+  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return {};
+  const source = raw2, pet2 = source.petId, faith = source.faithSelections;
+  const petField = pet2 === null || typeof pet2 === "string" && pet2.trim().length > 0 && pet2.length <= 180 ? { petId: pet2 } : {};
+  if (!faith || typeof faith !== "object" || Array.isArray(faith)) return petField;
+  const selections = {};
+  for (const [group, id2] of Object.entries(faith)) {
+    if (isActivityLoadoutFaithGroup(group) && typeof id2 === "string" && activityLoadoutBlessingMatchesGroup(group, id2)) selections[group] = id2;
+  }
+  return { ...petField, faithSelections: selections };
+}
+
+// ../apps/mobile/src/core/activity-loadout-protection.ts
+function savedLoadoutProtection(state, itemId, instanceId) {
+  const references = [];
+  for (const character of [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)]) {
+    if (!character) continue;
+    for (const preset of character.savedLoadouts ?? []) {
+      if (!preset) continue;
+      const exact2 = instanceId !== void 0 && Object.values(preset.equipmentInstanceIds ?? {}).includes(instanceId);
+      const legacy = Object.entries(preset.equipment ?? {}).some(([slot, id2]) => id2 === itemId && !preset.equipmentInstanceIds?.[slot]);
+      if (exact2 || legacy) references.push({ characterId: character.id, loadoutId: preset.id, slotIndex: preset.slotIndex, kind: exact2 ? "exact" : "legacy" });
+    }
+  }
+  return { protected: references.length > 0, references };
+}
+
+// ../apps/mobile/src/core/crafted-gear-rarity.ts
+var CRAFTED_MYTHIC_CHANCE = 1e-3;
+var CRAFTED_LEGENDARY_CHANCE = 2e-3;
+var CRAFTED_EPIC_CHANCE = 6e-3;
+var CRAFTED_RARE_CHANCE = 0.03;
+var CRAFTED_UNCOMMON_CHANCE = 0.07;
+var CRAFTED_COMMON_CHANCE = 1 - (CRAFTED_MYTHIC_CHANCE + CRAFTED_LEGENDARY_CHANCE + CRAFTED_EPIC_CHANCE + CRAFTED_RARE_CHANCE + CRAFTED_UNCOMMON_CHANCE);
+var forgeRarityRolls = [
+  { rarity: "mythic", chance: CRAFTED_MYTHIC_CHANCE },
+  { rarity: "legendary", chance: CRAFTED_LEGENDARY_CHANCE },
+  { rarity: "epic", chance: CRAFTED_EPIC_CHANCE },
+  { rarity: "rare", chance: CRAFTED_RARE_CHANCE },
+  { rarity: "uncommon", chance: CRAFTED_UNCOMMON_CHANCE },
+  { rarity: "common", chance: CRAFTED_COMMON_CHANCE }
+];
+var EQ2_RARITY_ROLLS = [
+  { rarity: "mythic", chance: 1e-3, statMultiplier: 1.85 },
+  { rarity: "legendary", chance: 4e-3, statMultiplier: 1.65 },
+  { rarity: "epic", chance: 0.015, statMultiplier: 1.42 },
+  { rarity: "rare", chance: 0.05, statMultiplier: 1.25 },
+  { rarity: "uncommon", chance: 0.13, statMultiplier: 1.1 },
+  { rarity: "common", chance: 0.8, statMultiplier: 1 }
+];
+var isEq2GearId = (itemId) => itemId.startsWith("EQ2_");
+function rollTable(itemId) {
+  return isEq2GearId(itemId) ? EQ2_RARITY_ROLLS : forgeRarityRolls;
+}
+function forgeOdds(bonusPercent, rolls = forgeRarityRolls) {
+  const factor = 1 + ([0, 5, 10, 15].includes(bonusPercent) ? bonusPercent : 0) / 100;
+  const elevated = rolls.map((row) => ({ rarity: row.rarity, chance: row.rarity === "common" ? 0 : row.rarity === "uncommon" ? row.chance : row.chance * factor }));
+  const sum = elevated.reduce((total, row) => total + row.chance, 0);
+  return elevated.map((row) => row.rarity === "common" ? { ...row, chance: 1 - sum } : row);
+}
+function craftedGearRarity(itemId, roll, bonusPercent = 0) {
+  if (!Number.isFinite(roll) || roll < 0 || roll >= 1) throw new Error("Invalid crafted rarity roll");
+  const item = itemDef(itemId);
+  if (item.type !== "gear") throw new Error("Crafted rarity only applies to equipment");
+  const sample = Math.floor(roll * 1e6);
+  let cutoff = 0;
+  for (const outcome of forgeOdds(bonusPercent, rollTable(itemId))) {
+    cutoff += Math.round(outcome.chance * 1e6);
+    if (sample < cutoff) return outcome.rarity;
+  }
+  return "common";
+}
+var CRAFTED_HIGHER_TIER_RARITY_UPLIFT_RETENTION = 0.75;
+function craftedRarityStatMultiplier(itemId, rarity) {
+  const item = itemDef(itemId);
+  if (item.type !== "gear") throw new Error("Forged rarity requires equipment");
+  if (isEq2GearId(itemId)) return EQ2_RARITY_ROLLS.find((row) => row.rarity === rarity)?.statMultiplier ?? 1;
+  const rolled = rarityMeta(rarity).statMultiplier;
+  const catalogBase = rarityMeta(itemRarity(item)).statMultiplier;
+  const beforeRecentBuff = Math.max(1, rolled / catalogBase);
+  return beforeRecentBuff + (rolled - beforeRecentBuff) * CRAFTED_HIGHER_TIER_RARITY_UPLIFT_RETENTION;
+}
+function deterministicCraftRarityRoll(seed) {
+  let hash3 = 2166136261;
+  for (const ch of seed) {
+    hash3 ^= ch.charCodeAt(0);
+    hash3 = Math.imul(hash3, 16777619) >>> 0;
+  }
+  return hash3 % 1e6 / 1e6;
+}
+
+// ../apps/mobile/src/core/bonus-roll-rarity.ts
+var BONUS_ROLL_RARITY_MULTIPLIER = {
+  common: 0.85,
+  uncommon: 1,
+  rare: 1.2,
+  epic: 1.35,
+  legendary: 1.45,
+  mythic: 1.5
+};
+var STEP_BPS = 10;
+function rarityAdjustedBonusRange(base, rarity) {
+  const multiplier = BONUS_ROLL_RARITY_MULTIPLIER[rarity];
+  const min = Math.max(STEP_BPS, Math.round(base[0] * multiplier / STEP_BPS) * STEP_BPS);
+  const max = Math.max(min + STEP_BPS, Math.round(base[1] * multiplier / STEP_BPS) * STEP_BPS);
+  return [min, max];
+}
+
+// ../apps/mobile/src/core/weapon-bonus-rolls.ts
+var WEAPON_BONUS_ROLL_VERSION = 9;
+var WEAPON_BONUS_LABELS = {
+  maxHp: "Max HP",
+  armor: "Armor",
+  ward: "Ward",
+  tenacity: "Tenacity",
+  critRate: "Crit Rate",
+  haste: "Haste",
+  penetration: "Penetration",
+  accuracy: "Accuracy",
+  potency: "Potency",
+  evasion: "Evasion",
+  critDamage: "Crit Damage",
+  abilityDamage: "Ability Damage",
+  healingPower: "Healing Power"
+};
+var LEGACY_ROLE_POOL = {
+  Tank: ["armor", "maxHp", "ward", "tenacity"],
+  Damage: ["critRate", "haste", "penetration", "accuracy"],
+  Support: ["potency", "haste", "ward", "maxHp"]
+};
+var V3_ROLE_POOL = {
+  Tank: ["armor", "maxHp", "ward", "tenacity", "evasion", "haste"],
+  Damage: ["critRate", "critDamage", "abilityDamage", "haste", "penetration", "accuracy", "evasion"],
+  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "tenacity", "critRate"]
+};
+var V4_ROLE_POOL = {
+  Tank: ["armor", "maxHp", "ward", "tenacity", "evasion", "haste"],
+  Damage: ["critRate", "critDamage", "haste", "penetration", "accuracy", "evasion"],
+  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "tenacity", "critRate"]
+};
+var ROLE_POOL = {
+  Tank: ["armor", "maxHp", "ward", "evasion", "haste"],
+  Damage: ["critRate", "critDamage", "haste", "penetration", "accuracy", "evasion"],
+  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "critRate"]
+};
+var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
+var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
+var WEAPON_BONUS_CURRENT_POOL = [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"];
+var ABILITY_POWER_BPS_BY_BAND = {
+  2: [120, 330],
+  3: [240, 600],
+  5: [360, 750],
+  7: [450, 900],
+  9: [600, 1050]
+};
+var LAUNCH_SAFE_ROLE_POOL = {
+  Tank: ["maxHp", "armor", "evasion", "haste"],
+  Damage: ["critRate", "critDamage", "accuracy", "evasion", "haste"],
+  Support: ["maxHp", "armor", "accuracy", "evasion", "haste"]
+};
+var WEAPON_BONUS_BPS_BY_BAND = {
+  2: {
+    maxHp: [100, 250],
+    armor: [80, 180],
+    ward: [30, 90],
+    tenacity: [100, 240],
+    critRate: [30, 80],
+    haste: [40, 110],
+    penetration: [50, 130],
+    accuracy: [30, 90],
+    potency: [80, 200]
+  },
+  3: {
+    maxHp: [200, 400],
+    armor: [150, 300],
+    ward: [50, 150],
+    tenacity: [200, 400],
+    critRate: [50, 150],
+    haste: [80, 200],
+    penetration: [100, 250],
+    accuracy: [50, 150],
+    potency: [150, 350]
+  },
+  5: {
+    maxHp: [300, 550],
+    armor: [200, 400],
+    ward: [80, 200],
+    tenacity: [300, 500],
+    critRate: [80, 200],
+    haste: [120, 250],
+    penetration: [150, 300],
+    accuracy: [80, 200],
+    potency: [250, 450]
+  },
+  7: {
+    maxHp: [400, 700],
+    armor: [250, 450],
+    ward: [100, 250],
+    tenacity: [400, 600],
+    critRate: [100, 250],
+    haste: [150, 300],
+    penetration: [200, 350],
+    accuracy: [100, 250],
+    potency: [300, 550]
+  },
+  9: {
+    maxHp: [500, 800],
+    armor: [300, 500],
+    ward: [150, 300],
+    tenacity: [500, 700],
+    critRate: [150, 300],
+    haste: [200, 350],
+    penetration: [250, 400],
+    accuracy: [150, 300],
+    potency: [400, 650]
+  }
+};
+var V3_EXTRA_BPS_BY_BAND = {
+  2: { evasion: [20, 70], critDamage: [100, 280], abilityDamage: [80, 200], healingPower: [80, 200] },
+  3: { evasion: [40, 120], critDamage: [200, 450], abilityDamage: [120, 300], healingPower: [120, 300] },
+  5: { evasion: [60, 150], critDamage: [300, 700], abilityDamage: [200, 500], healingPower: [200, 500] },
+  7: { evasion: [80, 180], critDamage: [400, 850], abilityDamage: [260, 600], healingPower: [260, 600] },
+  9: { evasion: [100, 200], critDamage: [500, 1e3], abilityDamage: [320, 700], healingPower: [320, 700] }
+};
+var V1_RANGE_BY_BAND = {
+  3: [100, 300],
+  5: [200, 400],
+  7: [300, 500],
+  9: [400, 600]
+};
+function weaponBonusRange(tier, stat, version = WEAPON_BONUS_ROLL_VERSION, rarity = "uncommon") {
+  if (version === 9 && stat !== "ward" && stat !== "penetration") return weaponBonusRange(tier, stat, 8, rarity);
+  const band = tier === 1 && (version === 6 || version === 7 || version === 8 || version === 9) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
+  if (band === void 0 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return void 0;
+  if ((version === 6 || version === 7) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
+  if (version === 8 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
+  const legacy = WEAPON_BONUS_BPS_BY_BAND[band][stat];
+  if (version === 1) return V1_RANGE_BY_BAND[band];
+  if (version === 2) return legacy;
+  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return void 0;
+  if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "abilityDamage") return void 0;
+  if ((version === 5 || version === 6 || version === 7 || version === 8) && stat === "tenacity") return void 0;
+  const baseline = version === 8 && (stat === "abilityDamage" || stat === "healingPower") ? ABILITY_POWER_BPS_BY_BAND[band] : legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
+  if (!baseline) return void 0;
+  if (tier === 1) {
+    const low = Math.max(10, Math.round(baseline[0] / 20) * 10);
+    const high = Math.max(low + 10, Math.round(baseline[1] / 20) * 10);
+    return rarityAdjustedBonusRange([low, high], rarity);
+  }
+  return rarityAdjustedBonusRange(baseline, rarity);
+}
+var HIGH_RARITIES = ["epic", "legendary", "mythic"];
+var STEP_BPS2 = 10;
+function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) {
+  let item;
+  try {
+    item = itemDef(itemId);
+  } catch {
+    return void 0;
+  }
+  const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
+  const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
+  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9 || version !== 7 && version !== 8 && version !== 9 && !role) return void 0;
+  const count = tier >= 5 || (version === 7 || version === 8 || version === 9 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
+  const pool = version === 9 ? WEAPON_BONUS_CURRENT_POOL : version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
+  return { tier, role, count, pool };
+}
+function rollWeaponBonuses(itemId, rarity, receiptKey, trustedRoll) {
+  if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid trusted weapon roll");
+  const cfg = weaponBonusConfig(itemId, rarity);
+  if (!cfg) return void 0;
+  const pool = [...cfg.pool], out = [];
+  const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
+  for (let index = 0; index < cfg.count; index++) {
+    const statUnit = deterministicCraftRarityRoll(`weapon-affix:v9:stat:${seed}:${index}`);
+    const position = Math.min(pool.length - 1, Math.floor(statUnit * pool.length));
+    const [stat] = pool.splice(position, 1);
+    const valueUnit = deterministicCraftRarityRoll(`weapon-affix:v9:value:${seed}:${index}`);
+    const range = weaponBonusRange(cfg.tier, stat, WEAPON_BONUS_ROLL_VERSION, rarity);
+    const steps = (range[1] - range[0]) / STEP_BPS2;
+    out.push({ stat, basisPoints: range[0] + STEP_BPS2 * Math.min(steps, Math.floor(valueUnit * (steps + 1))) });
+  }
+  return out;
+}
+function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROLL_VERSION) {
+  const cfg = weaponBonusConfig(itemId, rarity, version);
+  if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
+  const seen = /* @__PURE__ */ new Set(), out = [];
+  for (const entry2 of raw2) {
+    if (!entry2 || typeof entry2 !== "object") return void 0;
+    const { stat, basisPoints } = entry2;
+    const range = typeof stat === "string" && cfg.pool.includes(stat) ? weaponBonusRange(cfg.tier, stat, version, rarity) : void 0;
+    if (!range || seen.has(stat) || typeof basisPoints !== "number" || !Number.isInteger(basisPoints) || basisPoints < range[0] || basisPoints > range[1] || (basisPoints - range[0]) % STEP_BPS2 !== 0) return void 0;
+    seen.add(stat);
+    out.push({ stat, basisPoints });
+  }
+  return out;
+}
+
+// ../apps/mobile/src/core/equipment-bonus-rolls.ts
+var EQUIPMENT_BONUS_ROLL_VERSION = 9;
+var TIER_ONE_BONUS_ROLL_VERSIONS = [5, 6, 7, 9];
+var SHARED_OFFHAND_BONUS_ROLL_VERSION = 8;
+var sharedCandidates = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
+function equipmentBonusMintVersion(itemId) {
+  return sharedCandidates.has(itemId) ? SHARED_OFFHAND_BONUS_ROLL_VERSION : EQUIPMENT_BONUS_ROLL_VERSION;
+}
+var HIGH_RARITIES2 = ["epic", "legendary", "mythic"];
+var LEGACY_ROLE_POOL2 = {
+  Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
+  Damage: ["critRate", "critDamage", "haste", "penetration", "accuracy", "evasion"],
+  Support: ["potency", "haste", "ward", "maxHp", "tenacity", "critRate"]
+};
+var V2_ROLE_POOL = {
+  Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
+  Damage: ["critRate", "critDamage", "abilityDamage", "haste", "penetration", "accuracy", "evasion"],
+  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "tenacity", "critRate"]
+};
+var V3_ROLE_POOL2 = {
+  Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
+  Damage: ["critRate", "critDamage", "haste", "penetration", "accuracy", "evasion"],
+  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "tenacity", "critRate"]
+};
+var ROLE_POOL2 = {
+  Tank: ["maxHp", "armor", "ward", "evasion", "haste"],
+  Damage: ["critRate", "critDamage", "haste", "penetration", "accuracy", "evasion"],
+  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "critRate"]
+};
+var EXTRA_RANGES = {
+  2: { evasion: [20, 70], critDamage: [50, 160] },
+  3: { evasion: [40, 120], critDamage: [100, 300] },
+  5: { evasion: [60, 150], critDamage: [150, 400] },
+  7: { evasion: [80, 180], critDamage: [200, 450] },
+  9: { evasion: [100, 200], critDamage: [250, 500] }
+};
+var BONUS_LABELS = {
+  ...WEAPON_BONUS_LABELS
+};
+var STEP_BPS3 = 10;
+var ELIGIBLE_SLOTS = /* @__PURE__ */ new Set(["helmet", "chest", "gloves", "legs", "boots", "offhand", "cape", "amulet", "ring"]);
+function bandForTier(tier) {
+  return tier >= 9 ? 9 : tier >= 7 ? 7 : tier >= 5 ? 5 : tier >= 3 ? 3 : tier === 2 ? 2 : void 0;
+}
+function sharedOffhandBonusConfig(itemId, rarity) {
+  const piece = sharedCandidates.get(itemId);
+  if (!piece) return void 0;
+  const preferred = piece.preferredStat;
+  const pool = [.../* @__PURE__ */ new Set([preferred, ...ABILITY_POWER_BONUS_STATS.filter((stat) => stat !== "evasion" && stat !== "healingPower")])];
+  return { tier: piece.tier, role: void 0, slot: "offhand", count: piece.tier >= 5 || HIGH_RARITIES2.includes(rarity) ? 2 : 1, pool, preferred };
+}
+function equipmentBonusConfig(itemId, rarity, version = equipmentBonusMintVersion(itemId)) {
+  let item;
+  try {
+    item = itemDef(itemId);
+  } catch {
+    return void 0;
+  }
+  if (version === 8) return item.type === "gear" && item.slot === "offhand" ? sharedOffhandBonusConfig(itemId, rarity) : void 0;
+  if (sharedCandidates.has(itemId)) return void 0;
+  const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
+  const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
+  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 && version !== 9 || version !== 6 && version !== 7 && version !== 9 && !role) return void 0;
+  const count = tier >= 5 || (version === 6 || version === 7 || version === 9 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
+  const pool = version === 9 ? [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"] : version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
+  return { tier, role, slot: item.slot, count, pool };
+}
+function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
+  if (version === 9) {
+    if (stat !== "ward" && stat !== "penetration") return equipmentBonusRange(tier, stat, slot, rarity, 7);
+    if (!ELIGIBLE_SLOTS.has(slot)) return void 0;
+    const base2 = weaponBonusRange(tier, stat, 9, "uncommon");
+    if (!base2) return void 0;
+    const factor2 = slot === "offhand" ? 0.8 : slot === "amulet" || slot === "ring" ? 0.7 : 0.55;
+    const min2 = Math.max(STEP_BPS3, Math.ceil(base2[0] * factor2 / STEP_BPS3) * STEP_BPS3);
+    const max2 = Math.max(min2 + STEP_BPS3, Math.floor(base2[1] * factor2 / STEP_BPS3) * STEP_BPS3);
+    return rarityAdjustedBonusRange([min2, max2], rarity);
+  }
+  if (version === 8) {
+    if (slot !== "offhand" || !Number.isInteger(tier) || tier < 1 || tier > 5 || stat === "evasion" || stat === "healingPower") return void 0;
+    if (stat !== "ward" && stat !== "penetration") return equipmentBonusRange(tier, stat, slot, rarity, 7);
+    const band2 = tier <= 2 ? 2 : tier <= 4 ? 3 : 5;
+    const baseline = WEAPON_BONUS_BPS_BY_BAND[band2][stat];
+    const raw2 = tier === 1 ? [Math.max(10, Math.round(baseline[0] / 20) * 10), Math.max(Math.max(10, Math.round(baseline[0] / 20) * 10) + 10, Math.round(baseline[1] / 20) * 10)] : baseline;
+    const base2 = rarityAdjustedBonusRange(raw2, "uncommon");
+    const min2 = Math.max(STEP_BPS3, Math.ceil(base2[0] * 0.8 / STEP_BPS3) * STEP_BPS3);
+    const max2 = Math.max(min2 + STEP_BPS3, Math.floor(base2[1] * 0.8 / STEP_BPS3) * STEP_BPS3);
+    return rarityAdjustedBonusRange([min2, max2], rarity);
+  }
+  const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
+  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 9) return void 0;
+  if (tier === 1 && !TIER_ONE_BONUS_ROLL_VERSIONS.includes(version)) return void 0;
+  if (version === 7 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
+  if ((version === 5 || version === 6) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
+  if ((version === 3 || version === 4 || version === 5 || version === 6) && stat === "abilityDamage") return void 0;
+  if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "tenacity") return void 0;
+  const base = version === 1 ? stat === "evasion" || stat === "critDamage" ? EXTRA_RANGES[band][stat] : weaponBonusRange(tier, stat, 2) : weaponBonusRange(tier, stat, version === 7 ? 8 : version === 6 ? 7 : version === 5 ? 6 : 3, "uncommon");
+  if (!base) return void 0;
+  const factor = slot === "offhand" ? 0.8 : slot === "amulet" || slot === "ring" ? 0.7 : 0.55;
+  const min = Math.max(STEP_BPS3, Math.ceil(base[0] * factor / STEP_BPS3) * STEP_BPS3);
+  const max = Math.max(min + STEP_BPS3, Math.floor(base[1] * factor / STEP_BPS3) * STEP_BPS3);
+  return version === 1 ? [min, max] : rarityAdjustedBonusRange([min, max], rarity);
+}
+function rollEquipmentBonuses(itemId, rarity, receiptKey, trustedRoll) {
+  if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid trusted equipment roll");
+  const version = equipmentBonusMintVersion(itemId);
+  const cfg = equipmentBonusConfig(itemId, rarity, version);
+  if (!cfg) return void 0;
+  if (version === 8) return rollSharedOffhandBonuses(itemId, rarity, receiptKey, trustedRoll);
+  const available = [...cfg.pool], result = [];
+  const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
+  for (let index = 0; index < cfg.count; index++) {
+    const choice = deterministicCraftRarityRoll(`equipment-affix:v9:stat:${seed}:${index}`);
+    const [stat] = available.splice(Math.min(available.length - 1, Math.floor(choice * available.length)), 1);
+    const [minimum, maximum] = equipmentBonusRange(cfg.tier, stat, cfg.slot, rarity, version);
+    const steps = (maximum - minimum) / STEP_BPS3;
+    const roll = deterministicCraftRarityRoll(`equipment-affix:v9:value:${seed}:${index}`);
+    result.push({ stat, basisPoints: minimum + STEP_BPS3 * Math.min(steps, Math.floor(roll * (steps + 1))) });
+  }
+  return result;
+}
+function rollSharedOffhandBonuses(itemId, rarity, receiptKey, trustedRoll) {
+  if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid trusted equipment roll");
+  const cfg = sharedOffhandBonusConfig(itemId, rarity);
+  if (!cfg) return void 0;
+  const available = cfg.pool.filter((stat) => stat !== cfg.preferred);
+  const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
+  const result = [];
+  for (let index = 0; index < cfg.count; index++) {
+    const choice = deterministicCraftRarityRoll(`equipment-affix:v8:stat:${seed}:${index}`);
+    const stat = index === 0 ? cfg.preferred : available.splice(Math.min(available.length - 1, Math.floor(choice * available.length)), 1)[0];
+    const range = equipmentBonusRange(cfg.tier, stat, cfg.slot, rarity, 8);
+    if (!range) throw new Error("shared_offhand_bonus_range_missing");
+    const steps = (range[1] - range[0]) / STEP_BPS3;
+    const roll = deterministicCraftRarityRoll(`equipment-affix:v8:value:${seed}:${index}`);
+    result.push({ stat, basisPoints: range[0] + STEP_BPS3 * Math.min(steps, Math.floor(roll * (steps + 1))) });
+  }
+  return result;
+}
+function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return void 0;
+  const cfg = equipmentBonusConfig(itemId, rarity, version);
+  if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
+  if (version === 8 && raw2[0]?.stat !== sharedOffhandBonusConfig(itemId, rarity)?.preferred) return void 0;
+  const seen = /* @__PURE__ */ new Set(), result = [];
+  for (const entry2 of raw2) {
+    if (!entry2 || typeof entry2 !== "object") return void 0;
+    const { stat, basisPoints } = entry2;
+    if (!stat || !cfg.pool.includes(stat) || seen.has(stat)) return void 0;
+    const range = equipmentBonusRange(cfg.tier, stat, cfg.slot, rarity, version);
+    if (!range || typeof basisPoints !== "number" || !Number.isInteger(basisPoints) || basisPoints < range[0] || basisPoints > range[1] || (basisPoints - range[0]) % STEP_BPS3 !== 0) return void 0;
+    seen.add(stat);
+    result.push({ stat, basisPoints });
+  }
+  return result;
+}
+
+// ../apps/mobile/src/core/crafted-gear-instances.ts
+var MAX_CRAFTED_GEAR_INSTANCES = 500;
+var CRAFTED_GEAR_QUALITY_MIN = 0;
+var CRAFTED_GEAR_QUALITY_MAX = 100;
+var LEGACY_CRAFTED_GEAR_QUALITY = 50;
+var CRAFTED_GEAR_QUALITY_POWER = 1.25;
+function isValidCraftedGearQuality(quality) {
+  return typeof quality === "number" && Number.isInteger(quality) && quality >= CRAFTED_GEAR_QUALITY_MIN && quality <= CRAFTED_GEAR_QUALITY_MAX;
+}
+function craftedGearDisplayQuality(instance) {
+  return instance.quality ?? LEGACY_CRAFTED_GEAR_QUALITY;
+}
+var TARGET_CRAFTED_GEAR_COPIES_PER_ITEM = 25;
+function craftedGearQualityFromUnitRoll(roll) {
+  if (!Number.isFinite(roll) || roll < 0 || roll >= 1) throw new Error("Invalid crafted quality roll");
+  return Math.min(CRAFTED_GEAR_QUALITY_MAX, Math.floor(Math.pow(roll, CRAFTED_GEAR_QUALITY_POWER) * (CRAFTED_GEAR_QUALITY_MAX + 1)));
+}
+function craftedGearQualityRoll(trustedRoll, jobId) {
+  if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid crafted quality roll");
+  return craftedGearQualityFromUnitRoll(deterministicCraftRarityRoll(`quality:${trustedRoll.toFixed(12)}:${jobId}`));
+}
+function craftedGearQualityMultiplier(quality) {
+  if (!isValidCraftedGearQuality(quality)) throw new Error("Invalid crafted quality");
+  return 0.75 + quality * 5e-3;
+}
+function clampStatRoll(raw2) {
+  return typeof raw2 === "number" && Number.isFinite(raw2) && raw2 >= 0 && raw2 < 1 ? raw2 : void 0;
+}
+var emptyEnhancement = () => ({ rank: 0, failures: 0, gemIds: [] });
+function normalizeCraftedGearInstances(raw2) {
+  if (!Array.isArray(raw2)) return [];
+  return raw2.filter((row) => row && typeof row === "object" && typeof row.id === "string" && typeof row.itemId === "string" && typeof row.ownerCharacterId === "string").flatMap((row) => {
+    try {
+      const item = itemDef(String(row.itemId));
+      if (item.type !== "gear") return [];
+      const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
+      const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
+      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      return [{
+        id: String(row.id).slice(0, 180),
+        itemId: item.id,
+        ownerCharacterId: String(row.ownerCharacterId).slice(0, 120),
+        rarity,
+        // Preserve absence as a legacy marker. In particular, do not invent an authoritative Forge roll.
+        quality: isValidCraftedGearQuality(row.quality) ? row.quality : void 0,
+        locked: row.locked === true,
+        statRoll: clampStatRoll(row.statRoll),
+        weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
+        weaponBonusRollVersion: version,
+        equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 ? row.equipmentBonusRollVersion : void 0,
+        acquireSource: "craft",
+        sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
+        createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
+        enhancement: { rank: Math.max(0, Math.min(4, Math.floor(Number(enhancement.rank) || 0))), failures: Math.max(0, Math.floor(Number(enhancement.failures) || 0)), statGemId: typeof enhancement.statGemId === "string" ? enhancement.statGemId : void 0, effectGemId: typeof enhancement.effectGemId === "string" ? enhancement.effectGemId : void 0, statGemRollPercent: normalizeGemRollPercentV1(enhancement.statGemRollPercent), effectGemRollPercent: normalizeGemRollPercentV1(enhancement.effectGemRollPercent), gemIds: Array.isArray(enhancement.gemIds) ? enhancement.gemIds.filter((x) => typeof x === "string").slice(0, 2) : [] }
+      }];
+    } catch {
+      return [];
+    }
+  });
+}
+function craftedGearInstances(state) {
+  return normalizeCraftedGearInstances(state.account.craftedGearInstances);
+}
+function craftedInstancesForItem(state, itemId, ownerCharacterId = state.character?.id) {
+  return craftedGearInstances(state).filter((row) => row.itemId === itemId && (!ownerCharacterId || row.ownerCharacterId === ownerCharacterId));
+}
+function craftedGearCopyCapacity(state, itemId) {
+  const audit = craftedGearLegacyOwnershipAudit(state, itemId);
+  const count = Math.max(audit.physicalCopies, audit.recordedCraftedCopies);
+  return { count, limit: TARGET_CRAFTED_GEAR_COPIES_PER_ITEM, remaining: Math.max(0, TARGET_CRAFTED_GEAR_COPIES_PER_ITEM - count), verified: false };
+}
+function craftedGearLegacyOwnershipAudit(state, itemId) {
+  const count = (stacks) => (stacks ?? []).reduce((sum, stack) => sum + (stack.itemId === itemId && Number.isSafeInteger(stack.quantity) && stack.quantity > 0 ? stack.quantity : 0), 0);
+  const equipped = (equipment) => Object.values(equipment ?? {}).filter((id2) => id2 === itemId).length;
+  const characterInventory = count(state.inventory.stacks) + (state.otherCharacters ?? []).reduce((sum, entry2) => sum + count(entry2.inventory.stacks), 0);
+  const characterPouches = count(state.character?.equipmentPouch?.stacks) + (state.otherCharacters ?? []).reduce((sum, entry2) => sum + count(entry2.character.equipmentPouch?.stacks), 0);
+  const characterOverflow = count(state.overflow.stacks) + (state.otherCharacters ?? []).reduce((sum, entry2) => sum + count(entry2.overflow.stacks), 0);
+  const equippedCopies = equipped(state.character?.equipment) + (state.otherCharacters ?? []).reduce((sum, entry2) => sum + equipped(entry2.character.equipment), 0);
+  const bankCopies = count(state.bank.stacks);
+  const physicalCount = characterInventory + characterPouches + characterOverflow + equippedCopies + bankCopies;
+  const instances = craftedGearInstances(state).filter((row) => row.itemId === itemId);
+  return {
+    itemId,
+    recordedCraftedCopies: instances.length,
+    physicalCopies: physicalCount,
+    inventoryCopies: characterInventory,
+    equipmentPouchCopies: characterPouches,
+    bankCopies,
+    overflowCopies: characterOverflow,
+    equippedCopies,
+    /** Physical stacks may also contain uncrafted gear, hence this is only a lower-bound warning. */
+    minimumUnlocatedInstanceCount: Math.max(0, instances.length - physicalCount),
+    possibleUntrackedCopies: Math.max(0, physicalCount - instances.length),
+    /** No copy-specific ownership evidence exists in legacy itemId-only slots. */
+    verifiedForAutoSell: false
+  };
+}
+function bestCraftedInstanceForItem(state, itemId, ownerCharacterId = state.character?.id) {
+  return craftedInstancesForItem(state, itemId, ownerCharacterId).slice().sort((a, b) => craftedRarityStatMultiplier(itemId, b.rarity) - craftedRarityStatMultiplier(itemId, a.rarity) || b.enhancement.rank - a.enhancement.rank || craftedGearDisplayQuality(b) - craftedGearDisplayQuality(a) || b.createdAtMs - a.createdAtMs)[0];
+}
+function effectiveOwnedGearRarity(state, itemId, ownerCharacterId = state.character?.id) {
+  return bestCraftedInstanceForItem(state, itemId, ownerCharacterId)?.rarity ?? itemRarity(itemDef(itemId));
+}
+function draftCraftedGearInstance(args) {
+  const rarity = craftedGearRarity(args.itemId, args.roll, args.forgeRarityBonusPercent);
+  const weaponBonuses = rollWeaponBonuses(args.itemId, rarity, args.jobId, args.roll);
+  const equipmentBonuses = rollEquipmentBonuses(args.itemId, rarity, args.jobId, args.roll);
+  return {
+    id: `gear:${args.ownerCharacterId}:${args.jobId}`,
+    itemId: args.itemId,
+    ownerCharacterId: args.ownerCharacterId,
+    rarity,
+    quality: craftedGearQualityRoll(args.roll, args.jobId),
+    weaponBonuses,
+    // Never stamp a version without an actual minted bonus payload.
+    weaponBonusRollVersion: weaponBonuses?.length ? WEAPON_BONUS_ROLL_VERSION : void 0,
+    equipmentBonuses,
+    equipmentBonusRollVersion: equipmentBonuses?.length ? equipmentBonusMintVersion(args.itemId) : void 0,
+    locked: false,
+    statRoll: deterministicCraftRarityRoll(`stat:${args.jobId}:${args.ownerCharacterId}`),
+    acquireSource: "craft",
+    sourceReceiptKey: args.jobId,
+    createdAtMs: args.createdAtMs,
+    enhancement: emptyEnhancement()
+  };
+}
+function createCraftedGearInstance(state, args) {
+  const previous = craftedGearInstances(state);
+  if (previous.some((row) => row.sourceReceiptKey === args.jobId)) throw new Error("Crafting receipt has already been claimed");
+  if (previous.length >= MAX_CRAFTED_GEAR_INSTANCES) throw new Error("Crafted equipment storage is full; existing equipment was not removed");
+  const instance = draftCraftedGearInstance(args);
+  return { state: { ...state, account: { ...state.account, craftedGearInstances: [...previous, instance] } }, instance };
+}
+function craftClaimSubRoll(trustedRoll, jobId) {
+  if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid crafted rarity roll");
+  return deterministicCraftRarityRoll(`${trustedRoll.toFixed(12)}:${jobId}`);
+}
+function craftedInstanceResult(state, instance) {
+  const copies = craftedInstancesForItem(state, instance.itemId, instance.ownerCharacterId), baseRarity = "common";
+  return {
+    instanceId: instance.id,
+    itemId: instance.itemId,
+    rarity: instance.rarity,
+    quality: instance.quality,
+    baseRarity,
+    weaponBonuses: instance.weaponBonuses,
+    weaponBonusRollVersion: instance.weaponBonusRollVersion,
+    equipmentBonuses: instance.equipmentBonuses,
+    equipmentBonusRollVersion: instance.equipmentBonusRollVersion,
+    // Trusted command response metadata for read-only public forge announcements.
+    itemName: itemDef(instance.itemId).name,
+    crafterName: state.character?.id === instance.ownerCharacterId ? state.character.name : (state.otherCharacters ?? []).find((row) => row.character.id === instance.ownerCharacterId)?.character.name ?? "Adventurer",
+    qualityProc: instance.rarity !== baseRarity,
+    duplicateCount: Math.max(0, copies.length - 1),
+    statMultiplier: craftedRarityStatMultiplier(instance.itemId, instance.rarity) * (instance.quality === void 0 ? 1 : craftedGearQualityMultiplier(instance.quality)),
+    autoSold: void 0,
+    saleGold: 0
+  };
+}
+
+// ../apps/mobile/src/core/equipment-pouch.ts
+var EQUIPMENT_POUCH_BASE_CAPACITY = 30;
+var EQUIPMENT_POUCH_UPGRADES = [
+  { capacity: 40, cost: 1e4, level: 10 },
+  { capacity: 50, cost: 3e4, level: 20 },
+  { capacity: 60, cost: 8e4, level: 35 },
+  { capacity: 75, cost: 2e5, level: 50 },
+  { capacity: 100, cost: 5e5, level: 70 }
+];
+function isEquipmentPouchItemId(id2) {
+  try {
+    return itemDef(id2).type === "gear";
+  } catch {
+    return false;
+  }
+}
+function equipmentPouchForCharacter(character) {
+  const raw2 = character?.equipmentPouch;
+  const capacity = raw2 && [EQUIPMENT_POUCH_BASE_CAPACITY, ...EQUIPMENT_POUCH_UPGRADES.map((row) => row.capacity)].includes(raw2.capacity) ? raw2.capacity : EQUIPMENT_POUCH_BASE_CAPACITY;
+  return { capacity, stacks: Array.isArray(raw2?.stacks) ? raw2.stacks.map((row) => ({ ...row })) : [] };
+}
+function equipmentPouch(state) {
+  return equipmentPouchForCharacter(state.character);
+}
+function equipmentPouchUpgradePreview(state) {
+  return EQUIPMENT_POUCH_UPGRADES.find((row) => row.capacity > equipmentPouch(state).capacity) ?? null;
+}
+function upgradeEquipmentPouch(state) {
+  if (!state.character) throw new Error("Create a character first");
+  const next = equipmentPouchUpgradePreview(state);
+  if (!next) throw new Error("Equipment Pouch is already at maximum capacity");
+  if (state.character.level < next.level) throw new Error(`Requires Level ${next.level}`);
+  if (state.character.gold < next.cost) throw new Error(`Requires ${next.cost.toLocaleString()} Gold`);
+  return { ...state, character: {
+    ...state.character,
+    gold: state.character.gold - next.cost,
+    equipmentPouch: { ...equipmentPouch(state), capacity: next.capacity }
+  } };
+}
+function tryStoreEquipmentInPouch(state, stack, ownerCharacterId = state.character?.id) {
+  if (!ownerCharacterId || !isEquipmentPouchItemId(stack.itemId) || !Number.isSafeInteger(stack.quantity) || stack.quantity !== 1) return null;
+  const active2 = state.character?.id === ownerCharacterId;
+  const index = active2 ? -1 : state.otherCharacters?.findIndex((row) => row.character.id === ownerCharacterId) ?? -1;
+  const character = active2 ? state.character : index >= 0 ? state.otherCharacters[index].character : void 0;
+  if (!character) return null;
+  const pouch = equipmentPouchForCharacter(character);
+  if (pouch.stacks.length >= pouch.capacity) return null;
+  if (stack.instanceId && pouch.stacks.some((row) => row.instanceId === stack.instanceId)) throw new Error("Duplicate equipment copy");
+  const updated = { ...character, equipmentPouch: { ...pouch, stacks: [...pouch.stacks, { ...stack }] } };
+  if (active2) return { ...state, character: updated };
+  return { ...state, otherCharacters: state.otherCharacters.map((row, i) => i === index ? { ...row, character: updated } : row) };
+}
+function moveLegacyEquipmentPouchStack(state, itemId, quantity2, from, to) {
+  if (!state.character) throw new Error("Create a character first");
+  if (!isEquipmentPouchItemId(itemId) || !Number.isSafeInteger(quantity2) || quantity2 < 1 || quantity2 > 100) throw new Error("Invalid equipment transfer");
+  if (from === to) return state;
+  const source = from === "equipment_pouch" ? equipmentPouch(state).stacks : state[from].stacks;
+  const matches = source.filter((row) => row.itemId === itemId && row.instanceId === void 0);
+  if (matches.reduce((n, row) => n + row.quantity, 0) < quantity2) throw new Error("Not enough unlinked equipment in this storage");
+  let left = quantity2;
+  const updated = source.flatMap((row) => {
+    if (row.itemId !== itemId || row.instanceId !== void 0 || left <= 0) return [row];
+    const taken = Math.min(left, row.quantity);
+    left -= taken;
+    return row.quantity > taken ? [{ ...row, quantity: row.quantity - taken }] : [];
+  });
+  const dest = to === "equipment_pouch" ? equipmentPouch(state) : state[to];
+  const cap = to === "equipment_pouch" ? dest.capacity : entitlementStorageCapacity(state, to);
+  if (dest.stacks.filter((row) => row.quantity > 0).length + quantity2 > cap) throw new Error("Destination storage is full");
+  const nextDest = [...dest.stacks, ...Array.from({ length: quantity2 }, () => ({ itemId, quantity: 1 }))];
+  let next = { ...state };
+  if (from === "equipment_pouch") next = { ...next, character: { ...next.character, equipmentPouch: { ...equipmentPouch(state), stacks: updated } } };
+  else next = { ...next, [from]: { ...state[from], stacks: updated } };
+  if (to === "equipment_pouch") next = { ...next, character: { ...next.character, equipmentPouch: { ...equipmentPouch(next), stacks: nextDest } } };
+  else next = { ...next, [to]: { ...state[to], stacks: nextDest } };
   return next;
 }
-function alchemyAvailability(state, recipeId, batches = 1) {
-  const recipe2 = alchemyRecipeDef(recipeId), countValid = Number.isSafeInteger(batches) && batches >= 1 && batches <= MAX_ALCHEMY_BATCHES;
-  const count = countValid ? batches : 1;
-  const inputs = (recipe2?.inputs ?? []).map((input) => ({
-    ...input,
-    quantity: input.quantity * count,
-    inventory: storedQuantity(state.inventory.stacks, input.itemId),
-    bank: storedQuantity(state.bank.stacks, input.itemId)
-  }));
-  const gold = (recipe2?.gold ?? 0) * count, skill2 = state.skills.find((entry2) => entry2.skillId === "alchemy");
-  const materialMax = recipe2 ? Math.min(...recipe2.inputs.map((input) => Math.floor((storedQuantity(state.inventory.stacks, input.itemId) + storedQuantity(state.bank.stacks, input.itemId)) / input.quantity))) : 0;
-  const goldMax = recipe2?.gold ? Math.floor((state.character?.gold ?? 0) / recipe2.gold) : MAX_ALCHEMY_BATCHES;
-  const maxBatches = Math.max(0, Math.min(MAX_ALCHEMY_BATCHES, materialMax, goldMax));
-  const reason = !recipe2 ? "Unknown alchemy recipe." : !state.character ? "Create a character first." : !countValid ? "Recipes are made one at a time." : (skill2?.level ?? 0) < recipe2.level ? `Requires Alchemy level ${recipe2.level}.` : state.character.gold < gold ? `Requires ${gold} Gold on this character.` : inputs.some((input) => input.inventory + input.bank < input.quantity) ? "Missing ingredients. Inventory and Bank are available; overflow is not." : "Ready to reserve and brew.";
-  return { ready: !!recipe2 && !!state.character && countValid && (skill2?.level ?? 0) >= recipe2.level && state.character.gold >= gold && inputs.every((input) => input.inventory + input.bank >= input.quantity), reason, inputs, gold, maxBatches, recipe: recipe2 };
-}
-function startAlchemyBatch(state, recipeId, batches, nowMs) {
-  if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("Invalid brewing time.");
-  if (state.activity) throw new Error("Settle and stop the current activity before reserving a brew.");
-  const status = alchemyAvailability(state, recipeId, batches);
-  if (!status.ready) throw new Error(status.reason);
-  const recipe2 = status.recipe;
-  let inventory = state.inventory.stacks, bank = state.bank.stacks;
-  for (const input of status.inputs) {
-    const fromInventory = Math.min(storedQuantity(inventory, input.itemId), input.quantity);
-    inventory = take(inventory, input.itemId, fromInventory);
-    bank = take(bank, input.itemId, input.quantity - fromInventory);
-  }
-  const bonuses = characterPermanentMultipliers(state), pace = professionActionPace(state, recipe2, "batch");
-  const brew = {
-    version: 1,
-    recipeId: recipe2.id,
-    totalBatches: batches,
-    remainingBatches: batches,
-    inputsPerBatch: recipe2.inputs.map((input) => ({ ...input })),
-    goldPerBatch: recipe2.gold,
-    outputPerBatch: { ...recipe2.output },
-    cycleSeconds: pace.cycleSeconds,
-    xpPerBatch: pace.xpPerAction
-  };
-  return {
-    ...state,
-    character: { ...state.character, gold: state.character.gold - status.gold },
-    inventory: { ...state.inventory, stacks: inventory },
-    bank: { ...state.bank, stacks: bank },
-    activity: { kind: "alchemy", targetId: recipe2.id, startedAtMs: nowMs, lastClaimAtMs: nowMs, progressFraction: 0, bonusSnapshot: bonuses, skillAffinity: captureSkillAffinity(state, "alchemy"), brew }
-  };
-}
-function alchemyRunCapacity(state, recipeId, afkCapSeconds) {
-  const status = alchemyAvailability(state, recipeId, 1);
-  const cycleSeconds = status.ready && status.recipe ? professionActionPace(state, status.recipe, "batch").cycleSeconds : 0;
-  const timeBatches = cycleSeconds > 0 && Number.isFinite(afkCapSeconds) ? Math.max(0, Math.floor(Math.max(0, afkCapSeconds) / cycleSeconds)) : 0;
-  return { ...status, timeBatches, availableBatches: status.ready ? Math.min(status.maxBatches, timeBatches) : 0 };
-}
-function startAlchemyUntilLimited(state, recipeId, nowMs, afkCapSeconds) {
-  const status = alchemyRunCapacity(state, recipeId, afkCapSeconds);
-  if (!status.ready) throw new Error(status.reason);
-  const batches = status.availableBatches;
-  if (batches < 1) throw new Error("Not enough AFK time for one brewing cycle.");
-  return startAlchemyBatch(state, status.recipe.id, batches, nowMs);
-}
-function previewAlchemyReward(state, elapsed, xpFactorAtWorkTime) {
-  const activity = state.activity, brew = activity?.brew;
-  if (activity?.kind !== "alchemy" || !brew) throw new Error("Missing reserved alchemy batch.");
-  const progress = elapsed / brew.cycleSeconds + (activity.progressFraction ?? 0);
-  const actions = Math.min(brew.remainingBatches, Math.max(0, Math.floor(progress + 1e-10)));
-  const remaining = brew.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
-  const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * brew.cycleSeconds);
-  const times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * brew.cycleSeconds) * 1e3));
-  const mastery = professionMasteryMultipliers(brew.recipeId, state.account.professionMasteryByAction?.[brew.recipeId]), xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, "alchemy") : "xp:alchemy", raw2 = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * brew.xpPerBatch + (remainders[xpKey] ?? 0), whole = Math.floor(raw2 + 1e-10);
-  const xp = Math.max(0, Math.min(whole, totalXpAtLevel(100) - (state.skills.find((s) => s.skillId === "alchemy")?.xp ?? 0)));
-  remainders[xpKey] = xp < whole ? 0 : Math.max(0, raw2 - whole);
-  const qualifyingActivitySeconds = remaining ? elapsed : actions ? Math.max(0, Math.min(elapsed, (times[times.length - 1] - activity.lastClaimAtMs) / 1e3)) : 0;
-  const yieldKey = `mastery:alchemy:${brew.recipeId}:yield`, yieldRaw = actions * brew.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = Math.floor(yieldRaw + 1e-10);
-  remainders[yieldKey] = Math.max(0, yieldRaw - yieldQuantity);
-  return {
-    xp,
-    gold: 0,
-    items: actions && yieldQuantity ? [{ itemId: brew.outputPerBatch.itemId, quantity: yieldQuantity }] : [],
-    kills: 0,
-    craftingActions: actions,
-    elapsedSeconds: elapsed,
-    qualifyingActivitySeconds,
-    nextBrewRemaining: remaining,
-    nextProgressFraction: remaining ? Math.max(0, Math.min(1 - Number.EPSILON, progress - actions)) : 0,
-    nextRewardRemainders: remainders,
-    craftingCompletedAtMs: times,
-    stoppedReason: remaining ? void 0 : "Reserved brewing batch complete"
-  };
-}
-function alchemyRefund(brew) {
-  return { items: brew.inputsPerBatch.map((input) => ({ itemId: input.itemId, quantity: input.quantity * brew.remainingBatches })), gold: brew.goldPerBatch * brew.remainingBatches };
-}
-function preparationEffects(_preparation) {
-  return { attack: 1, outgoing: 1, damage: 1, healing: 1, shielding: 1, itemId: void 0 };
-}
-function spendPreparationEncounter(preparation, itemId) {
-  if (!itemId || !preparation || preparation.itemId !== itemId) return preparation;
-  return preparation.remainingEncounters > 1 ? { ...preparation, remainingEncounters: preparation.remainingEncounters - 1 } : void 0;
-}
-
-// ../apps/mobile/src/core/world-navigation.ts
-var FIRST_CHAPTER_BOSS_ID = "FALLEN_KNIGHT";
-var POST_CHAPTER_ONE_REGIONS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS, "ASHLANDS"]);
-var REGION_SCOUT_REQUIREMENTS = {
-  OLD_MINES: "SCOUT_IRONWOOD",
-  KINGS_ROAD: "SCOUT_OLD_MINES",
-  SAFFRON_GATE: "SCOUT_KINGS_ROAD",
-  SCORCHWIND_FLATS: "SCOUT_SUNSCAR",
-  MIRAGE_BASIN: "SCOUT_SUNSCAR_SCORCHWIND",
-  TYRANTS_CROWN: "SCOUT_SUNSCAR_MIRAGE",
-  THAWGATE: "SCOUT_SUNSCAR_CROWN",
-  WHITEPINE_REACH: "SCOUT_FROSTMARCH",
-  SHIVERLAKE: "SCOUT_FROSTMARCH_WHITEPINE",
-  WYRMSPINE: "SCOUT_FROSTMARCH_SHIVERLAKE",
-  ASHLANDS: "SCOUT_FROSTMARCH_WYRMSPINE"
-};
-var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS]);
-function retainedRegionalVisit(state, zone) {
-  if (!RETAINED_VISIT_IDS.has(zone.id)) return false;
-  const order = (id2) => WORLD_ZONES.findIndex((row) => row.id === id2);
-  const here = WORLD_CHAPTER_GROUPS.find((chapter) => chapter.id === state.currentRegionId)?.regionIds[0] ?? state.currentRegionId;
-  if (here === zone.id) return true;
-  const position = order(here);
-  if (position >= 0 && position > order(zone.id)) return true;
-  return MONSTERS.some((monster) => monster.zone === zone.name && (state.unlockedMonsterIds ?? []).includes(monster.id));
-}
-function regionTravelLockReason(state, zone) {
-  if (worldZoneInDevelopment(zone)) return zone.name + " is still in development";
-  const level = state.character?.level ?? 1;
-  const retainedVisit = retainedRegionalVisit(state, zone);
-  if (level < zone.minLevel && !retainedVisit) return `Reach Level ${zone.minLevel} to travel to ${zone.name}`;
-  if (POST_CHAPTER_ONE_REGIONS.has(zone.id) && !(state.defeatedBossIds ?? []).includes(FIRST_CHAPTER_BOSS_ID) && !retainedVisit) return `Defeat the Fallen Knight to unlock ${zone.name}`;
-  const routeId = REGION_SCOUT_REQUIREMENTS[zone.id];
-  if (routeId && !(state.exploredRouteIds ?? []).includes(routeId) && !retainedVisit) {
-    const source = routeId.replace(/^SCOUT_/, "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
-    return `Complete ${source} scouting to discover the route to ${zone.name}`;
-  }
-  return void 0;
-}
-function regionTravelAvailability(state, zone) {
-  if (worldZoneInDevelopment(zone)) return "inDevelopment";
-  return regionTravelLockReason(state, zone) ? "locked" : "available";
-}
-function furthestUnlockedCombatZone(state) {
-  if (!state.character) return void 0;
-  const released = WORLD_ZONES.filter((zone) => !worldZoneInDevelopment(zone));
-  let highest = 0;
-  const consider = (id2) => {
-    const index = released.findIndex((zone) => zone.id === id2);
-    if (index > highest) highest = index;
-  };
-  for (const zone of released) {
-    if (regionTravelAvailability(state, zone) === "available") consider(zone.id);
-  }
-  consider(state.currentRegionId);
-  const known3 = new Set(state.unlockedMonsterIds ?? []);
-  if (state.activity?.kind === "combat") known3.add(state.activity.targetId);
-  for (const monster of MONSTERS) {
-    if (!monster.boss && known3.has(monster.id)) {
-      const zone = released.find((zone2) => zone2.name === monster.zone);
-      if (zone) consider(zone.id);
-    }
-  }
-  return released[highest];
-}
-function cumulativeMonsterUnlockIds(state) {
-  const furthest = furthestUnlockedCombatZone(state);
-  const original = state.unlockedMonsterIds ?? [];
-  if (!furthest) return original;
-  const released = WORLD_ZONES.filter((zone) => !worldZoneInDevelopment(zone));
-  const chapterIds = SUNSCAR_CHAPTER_IDS.has(furthest.id) ? SUNSCAR_CHAPTER_IDS : FROSTMARCH_CHAPTER_IDS.has(furthest.id) ? FROSTMARCH_CHAPTER_IDS : void 0;
-  const maxIndex = released.reduce((highest, zone, index) => zone.id === furthest.id || chapterIds?.has(zone.id) ? Math.max(highest, index) : highest, -1);
-  const level = state.character?.level ?? 0;
-  const eligible = MONSTERS.filter((monster) => !monster.boss && (!REGIONAL_CHAPTER_NEW_MONSTER_IDS.has(monster.id) || level >= monster.unlockLevel) && released.some((zone, index) => index <= maxIndex && zone.name === monster.zone)).map((monster) => monster.id);
-  return [.../* @__PURE__ */ new Set([...original, ...eligible])];
-}
-function restoreCumulativeMonsterUnlocks(state) {
-  const ids2 = cumulativeMonsterUnlockIds(state);
-  const old = state.unlockedMonsterIds ?? [];
-  return ids2.length === old.length && ids2.every((id2, index) => id2 === old[index]) ? state : { ...state, unlockedMonsterIds: ids2 };
-}
-function encounterLockRequirement(state, monster) {
-  const region = WORLD_ZONES.find((zone) => zone.name === monster.zone), level = state.character?.level ?? 0;
-  if (region && worldZoneInDevelopment(region)) return { kind: "regionProgression" };
-  if (REGIONAL_CHAPTER_NEW_MONSTER_IDS.has(monster.id)) {
-    const required = Math.max(monster.unlockLevel, region?.minLevel ?? 1);
-    if (level < required) return { kind: "level", level: required };
-  }
-  if (!monster.boss && cumulativeMonsterUnlockIds(state).includes(monster.id)) return void 0;
-  if (level < (region?.minLevel ?? 1)) return { kind: "level", level: region?.minLevel ?? 1 };
-  if (monster.boss) {
-    if (level < monster.unlockLevel) return { kind: "level", level: monster.unlockLevel };
-    return state.quests.find((q2) => q2.questId === "QST_014")?.status === "locked" ? { kind: "story" } : void 0;
-  }
-  if (state.unlockedMonsterIds.includes(monster.id)) return void 0;
-  if (level < monster.unlockLevel) return { kind: "level", level: monster.unlockLevel };
-  const route = EXPLORATION_ROUTES.find((row) => row.unlockMonsterId === monster.id);
-  if (route && !(state.exploredRouteIds ?? []).includes(route.id)) return { kind: "exploration", routeId: route.id, routeName: route.name };
-  return { kind: "regionProgression" };
-}
-
-// ../apps/mobile/src/core/processing.ts
-init_progression();
-init_meal_buffs();
-var MAX_PROCESSING_BATCHES = 1e4;
-function storedQuantity2(stacks, itemId) {
-  return stacks.filter((stack) => stack.itemId === itemId).reduce((total, stack) => total + stack.quantity, 0);
-}
-function take2(stacks, itemId, quantity2) {
-  let remaining = quantity2;
-  const next = stacks.map((stack) => {
-    const amount = stack.itemId === itemId ? Math.min(remaining, stack.quantity) : 0;
-    remaining -= amount;
-    return { ...stack, quantity: stack.quantity - amount };
-  }).filter((stack) => stack.quantity > 0);
-  if (remaining > 0) throw new Error("Not enough ingredients.");
-  return next;
-}
-function processingRecipeDef(recipeId) {
-  const recipe2 = recipeDef(recipeId);
-  if (!recipe2 || !recipe2.repeatableTraining || recipe2.skillId === "alchemy" || recipe2.noviceSetId) return void 0;
-  const output = itemDef(recipe2.output.itemId);
-  return output.type === "material" || output.type === "food" ? recipe2 : void 0;
-}
-function isTimedProcessingRecipe(recipeId) {
-  return !!processingRecipeDef(recipeId);
-}
-function processingAvailability(state, recipeId, batches = 1, allowActivityReplacement = false, nowMs = Date.now()) {
-  const recipe2 = processingRecipeDef(recipeId), countValid = Number.isSafeInteger(batches) && batches >= 1 && batches <= MAX_PROCESSING_BATCHES, count = countValid ? batches : 1;
-  const inputs = (recipe2?.inputs ?? []).map((input) => ({ ...input, quantity: input.quantity * count, inventory: storedQuantity2(state.inventory.stacks, input.itemId), bank: storedQuantity2(state.bank.stacks, input.itemId) }));
-  const gold = (recipe2?.gold ?? 0) * count, skill2 = recipe2 ? state.skills.find((entry2) => entry2.skillId === recipe2.skillId) : void 0;
-  const materialMax = recipe2 && recipe2.inputs.length ? Math.min(...recipe2.inputs.map((input) => Math.floor((storedQuantity2(state.inventory.stacks, input.itemId) + storedQuantity2(state.bank.stacks, input.itemId)) / input.quantity))) : MAX_PROCESSING_BATCHES;
-  const goldMax = recipe2?.gold ? Math.floor((state.character?.gold ?? 0) / recipe2.gold) : MAX_PROCESSING_BATCHES;
-  const seasonal = isWinterHearthLightRecipe(recipeId), seasonalOpen = !seasonal || winterHearthLightRecipeAvailable(state, nowMs), weeklyBatches = seasonal ? seasonalOpen ? winterHearthRemainingCraftBatches(state, nowMs) : 0 : MAX_PROCESSING_BATCHES;
-  const maxBatches = Math.max(0, Math.min(MAX_PROCESSING_BATCHES, materialMax, goldMax, weeklyBatches));
-  const reason = !recipe2 ? "This recipe is not a repeatable processing recipe." : !state.character ? "Create a character first." : !countValid ? `Choose 1\u2013${MAX_PROCESSING_BATCHES.toLocaleString()} batches.` : !seasonalOpen ? "Winter Hearth crafting is closed." : seasonal && count > weeklyBatches ? "Winter Hearth weekly crafting allowance reached." : state.activity && !allowActivityReplacement ? "Stop the current activity before starting processing." : recipe2.classId && recipe2.classId !== state.character.classId ? "This recipe belongs to another class." : state.character.level < (recipe2.characterLevel ?? 1) ? `Requires character level ${recipe2.characterLevel}.` : (skill2?.level ?? 0) < recipe2.level ? `Requires ${recipe2.skillId} level ${recipe2.level}.` : state.character.gold < gold ? `Requires ${gold} Gold on this character.` : inputs.some((input) => input.inventory + input.bank < input.quantity) ? "Missing ingredients. Inventory and Bank are available; overflow is not." : "Ready to reserve and process.";
-  return { ready: !!recipe2 && !!state.character && countValid && seasonalOpen && count <= weeklyBatches && (allowActivityReplacement || !state.activity) && (!recipe2.classId || recipe2.classId === state.character.classId) && state.character.level >= (recipe2.characterLevel ?? 1) && (skill2?.level ?? 0) >= recipe2.level && state.character.gold >= gold && inputs.every((input) => input.inventory + input.bank >= input.quantity), reason, inputs, gold, maxBatches, recipe: recipe2, weeklyRemainingLights: seasonal ? weeklyBatches * WINTER_HEARTH_LIGHTS_PER_BATCH : void 0 };
-}
-function startProcessingBatch(state, recipeId, batches, nowMs) {
-  if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("Invalid processing time.");
-  if (isWinterHearthLightRecipe(recipeId) && !winterHearthLightRecipeAvailable(state, nowMs)) throw new Error("Winter Hearth crafting is closed.");
-  const status = processingAvailability(state, recipeId, batches, false, nowMs);
-  if (!status.ready) throw new Error(status.reason);
-  const recipe2 = status.recipe;
-  let inventory = state.inventory.stacks, bank = state.bank.stacks;
-  for (const input of status.inputs) {
-    const fromInventory = Math.min(storedQuantity2(inventory, input.itemId), input.quantity);
-    inventory = take2(inventory, input.itemId, fromInventory);
-    bank = take2(bank, input.itemId, input.quantity - fromInventory);
-  }
-  const bonuses = characterPermanentMultipliers(state), pace = professionActionPace(state, recipe2, "batch");
-  const processing = {
-    version: 1,
-    recipeId: recipe2.id,
-    skillId: recipe2.skillId,
-    totalBatches: batches,
-    remainingBatches: batches,
-    inputsPerBatch: recipe2.inputs.map((input) => ({ ...input })),
-    goldPerBatch: recipe2.gold,
-    outputPerBatch: { ...recipe2.output },
-    ...recipe2.skillId === "cooking" && mealBonusDef(recipe2.output.itemId) ? { fixedMealOutput: true } : {},
-    cycleSeconds: pace.cycleSeconds,
-    xpPerBatch: pace.xpPerAction,
-    ...isWinterHearthLightRecipe(recipe2.id) ? { seasonEndsAtMs: Math.min(WINTER_HEARTH_2026_END_MS, state.account.liveEvent.endsAtMs, winterHearthCraftWeekEndMs(nowMs)) } : {}
-  };
-  return {
-    ...state,
-    character: { ...state.character, gold: state.character.gold - status.gold },
-    inventory: { ...state.inventory, stacks: inventory },
-    bank: { ...state.bank, stacks: bank },
-    activity: { kind: "processing", targetId: recipe2.id, startedAtMs: nowMs, lastClaimAtMs: nowMs, progressFraction: 0, bonusSnapshot: bonuses, skillAffinity: captureSkillAffinity(state, recipe2.skillId), processing }
-  };
-}
-function processingRunCapacity(state, recipeId, afkCapSeconds, allowActivityReplacement = false, nowMs = Date.now()) {
-  const status = processingAvailability(state, recipeId, 1, allowActivityReplacement, nowMs);
-  const cycleSeconds = status.ready && status.recipe ? professionActionPace(state, status.recipe, "batch").cycleSeconds : 0;
-  const timeBatches = cycleSeconds > 0 && Number.isFinite(afkCapSeconds) ? Math.max(0, Math.floor(Math.max(0, afkCapSeconds) / cycleSeconds)) : 0;
-  return { ...status, timeBatches, availableBatches: status.ready ? Math.min(status.maxBatches, timeBatches) : 0 };
-}
-function startProcessingUntilLimited(state, recipeId, nowMs, afkCapSeconds) {
-  const status = processingRunCapacity(state, recipeId, afkCapSeconds, false, nowMs);
-  if (!status.ready) throw new Error(status.reason);
-  const batches = status.availableBatches;
-  if (batches < 1) throw new Error("Not enough AFK time for one processing cycle.");
-  return startProcessingBatch(state, recipeId, batches, nowMs);
-}
-function previewProcessingReward(state, elapsed, xpFactorAtWorkTime) {
-  const activity = state.activity, processing = activity?.processing;
-  if (activity?.kind !== "processing" || !processing) throw new Error("Missing reserved processing batch.");
-  const seasonal = isWinterHearthLightRecipe(processing.recipeId), progress = elapsed / processing.cycleSeconds + (activity.progressFraction ?? 0), actions = Math.min(processing.remainingBatches, seasonal ? winterHearthCompletedBatchAllowance(state, activity.startedAtMs) : MAX_PROCESSING_BATCHES, Math.max(0, Math.floor(progress + 1e-10))), remaining = processing.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
-  const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * processing.cycleSeconds), times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * processing.cycleSeconds) * 1e3));
-  const xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, processing.skillId) : `xp:processing:${processing.skillId}`, rawXp = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * processing.xpPerBatch + (remainders[xpKey] ?? 0), wholeXp = Math.floor(rawXp + 1e-10), skill2 = state.skills.find((row) => row.skillId === processing.skillId);
-  const xp = Math.max(0, Math.min(wholeXp, totalXpAtLevel(100) - (skill2?.xp ?? 0)));
-  remainders[xpKey] = xp < wholeXp ? 0 : Math.max(0, rawXp - wholeXp);
-  const mastery = professionMasteryMultipliers(processing.recipeId, state.account.professionMasteryByAction?.[processing.recipeId]), yieldKey = `mastery:processing:${processing.recipeId}:yield`, yieldRaw = actions * processing.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = seasonal ? actions * WINTER_HEARTH_LIGHTS_PER_BATCH : processing.fixedMealOutput ? actions : Math.floor(yieldRaw + 1e-10);
-  if (!seasonal && !processing.fixedMealOutput) remainders[yieldKey] = Math.max(0, yieldRaw - yieldQuantity);
-  const qualifyingActivitySeconds = remaining ? elapsed : actions ? Math.max(0, Math.min(elapsed, (times[times.length - 1] - activity.lastClaimAtMs) / 1e3)) : 0;
-  return {
-    xp,
-    gold: 0,
-    items: actions && yieldQuantity ? [{ itemId: processing.outputPerBatch.itemId, quantity: yieldQuantity }] : [],
-    kills: 0,
-    craftingActions: actions,
-    elapsedSeconds: elapsed,
-    qualifyingActivitySeconds,
-    nextProcessingRemaining: remaining,
-    nextProgressFraction: remaining ? Math.max(0, Math.min(1 - Number.EPSILON, progress - actions)) : 0,
-    nextRewardRemainders: remainders,
-    craftingCompletedAtMs: times,
-    stoppedReason: remaining ? void 0 : "Reserved processing batch complete"
-  };
-}
-function processingRefund(processing) {
-  return { items: processing.inputsPerBatch.map((input) => ({ itemId: input.itemId, quantity: input.quantity * processing.remainingBatches })), gold: processing.goldPerBatch * processing.remainingBatches };
-}
-
-// ../apps/mobile/src/core/class-skills.ts
-init_meal_buffs();
-init_progression();
-
-// ../apps/mobile/src/core/combat-xp-curve-v2.ts
-var COMBAT_LEVEL_CAP_V2 = 60;
-var F = [0, 0, 1e3, 3816, 9064, 17272, 28912, 44432, 64240, 88728, 118272, 153232, 198011, 254172, 323339, 407250, 507696, 626568, 765834, 927525, 1113752, 1326712, 1568669, 1841951, 2148946, 2492139, 2874073, 3297347, 3764636, 4278665, 4842232, 5458206, 6129505, 6859139, 7650142, 8505609, 9428736, 10422726, 11490881, 12636535, 13863122, 15174077, 16572898, 18063178, 19648542, 21332676, 23119293, 25012203, 27015240, 29132336, 31367408, 33724470, 36207557, 38820799, 41568347, 44454410, 47483251, 50659193, 53986618, 57469869, 61113440];
-function combatLevelFromXpV2(xp) {
-  if (!(xp >= 0)) return 1;
-  let level = 1;
-  while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
-  return level;
-}
-function combatXpProgressV2(xp) {
-  const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
-  const floor = F[level], next = maxed ? floor : F[level + 1];
-  const current = maxed ? 0 : Math.max(0, xp - floor), need = maxed ? 0 : next - floor;
-  return { level, xp, current, need, maxed, ratio: maxed ? 1 : need > 0 ? Math.min(1, current / need) : 0 };
-}
-
-// ../apps/mobile/src/core/class-skills.ts
-var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
-var CLASS_DRILL_BASE_XP = 24;
-var normalizeTrainingFocus = (v) => v === "primary" || v === "secondary" ? v : "balanced";
-function normalizeClassSkills(id2, raw2) {
-  const rows3 = Array.isArray(raw2) ? raw2 : [];
-  return classSkillsFor(id2).map((d) => {
-    const entry2 = rows3.find((r) => r?.skillId === d.id);
-    const xp = typeof entry2?.xp === "number" && Number.isFinite(entry2.xp) ? Math.max(0, Math.min(MAX_CLASS_SKILL_XP, Math.floor(entry2.xp))) : 0;
-    return { skillId: d.id, xp, level: classCombatSkillLevelFromXp(xp) };
-  });
-}
-var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
-function awardCombatClassXp(c, kills, perKill, _firstFocus, firstMultiplier, averageMultiplier) {
-  kills = Number.isFinite(kills) ? Math.floor(kills) : 0;
-  if (kills <= 0 || !Number.isFinite(perKill) || perKill <= 0) return { character: c, awards: characterClassSkills(c).map((s) => ({ skillId: s.skillId, xp: 0 })) };
-  const totalPool = kills * perKill;
-  const result = awardClassSkillXp(c, totalPool);
-  return { character: result.character, awards: result.awards };
-}
-function normalizeClassDrills(raw2) {
-  if (!raw2 || !Number.isSafeInteger(raw2.lastClaimAtMs) || raw2.lastClaimAtMs < 0) return void 0;
-  return { lastClaimAtMs: raw2.lastClaimAtMs, progressMs: Math.min(59999, Math.max(0, Math.floor(Number(raw2.progressMs) || 0))), focus: normalizeTrainingFocus(raw2.focus), xpPerDrill: Math.max(CLASS_DRILL_BASE_XP, Math.min(120, Number(raw2.xpPerDrill) || CLASS_DRILL_BASE_XP)) };
-}
-function trainingFocusShares(focus) {
-  return focus === "primary" ? [0.75, 0.25] : focus === "secondary" ? [0.25, 0.75] : [0.5, 0.5];
-}
-function awardClassSkillXp(c, pool, _focus) {
-  const shares = trainingFocusShares("balanced"), remainders = { ...c.classSkillRemainders ?? {} };
-  if (!Number.isFinite(pool)) pool = 0;
-  const awards = [];
-  const classSkills = characterClassSkills(c).map((s, i) => {
-    const prior = Number.isFinite(remainders[s.skillId]) ? Math.max(0, Math.min(0.999999, remainders[s.skillId])) : 0;
-    const amount = Math.max(0, pool) * shares[i] + prior;
-    const whole = Math.floor(amount + 1e-9), gain = Math.min(MAX_CLASS_SKILL_XP - s.xp, whole);
-    remainders[s.skillId] = s.xp + gain >= MAX_CLASS_SKILL_XP ? 0 : Math.max(0, amount - whole);
-    awards.push({ skillId: s.skillId, xp: gain });
-    return { ...s, xp: s.xp + gain, level: classCombatSkillLevelFromXp(s.xp + gain) };
-  });
-  return { character: { ...c, classSkills, classSkillRemainders: remainders }, awards };
-}
-function characterClassEffects(c) {
-  const [a, b] = characterClassSkills(c).map((s) => (s.level - 1) / 99);
-  const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
-  switch (c.classId) {
-    case "IRONWARDEN":
-      return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
-    case "BASTION":
-      return { ...base, defense: 1 + 0.1 * a, ward: 0.06 * b };
-    case "DREADGUARD":
-      return { ...base, attack: 1 + 0.07 * a, ward: 0.05 * b };
-    case "DAWNKEEPER":
-      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.1 * a, hp: 1 + 0.06 * b, ward: 0.04 * b };
-    case "WAYFINDER":
-      return { ...base, attack: 1 + 0.07 * a, accuracy: 0.04 * b, haste: 0.02 * b };
-    case "RAVAGER":
-      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, penetration: 0.05 * b };
-    case "HEXWEAVER":
-      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, potency: 0.05 * b };
-    case "KNIFE_DANCER":
-      return { ...base, attack: 1 + 0.03 * a, haste: 0.04 * a, accuracy: 0.03 * b, evasion: 0.06 * b };
-    case "STONECALLER":
-      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.08 * a, defense: 1 + 0.08 * b, ward: 0.03 * b };
-  }
-  return base;
-}
-function settleClassDrills(state, now, capSeconds) {
-  const c = state.character, drill = normalizeClassDrills(c?.classTraining);
-  const empty2 = { xp: 0, gold: 0, kills: 0, items: [], elapsedSeconds: 0 };
-  if (!c || !drill || !Number.isFinite(now) || now <= drill.lastClaimAtMs) return { state, reward: empty2 };
-  const rawSpeed = mealSpeedFactor(c, "noncombat");
-  const speed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? rawSpeed : 1;
-  const elapsed = Math.min(Math.max(0, Number.isFinite(capSeconds) ? capSeconds : 0) * 1e3, now - drill.lastClaimAtMs);
-  const total = elapsed * speed + drill.progressMs, actions = Math.floor(total / 6e4);
-  let character = c;
-  const awards = {};
-  const apply = (count) => {
-    if (!count) return;
-    const earned = awardClassSkillXp(character, drill.xpPerDrill * count);
-    character = earned.character;
-    for (const a of earned.awards) awards[a.skillId] = (awards[a.skillId] ?? 0) + a.xp;
-  };
-  let completed = characterClassSkills(c).every((s) => s.level === 100) ? 0 : Math.min(1, actions);
-  apply(completed);
-  const shares = trainingFocusShares("balanced");
-  const remainingToCap = Math.max(...characterClassSkills(character).map((s, i) => Math.max(0, Math.ceil((MAX_CLASS_SKILL_XP - s.xp - (character.classSkillRemainders?.[s.skillId] ?? 0)) / (drill.xpPerDrill * shares[i])))));
-  const rest = Math.min(Math.max(0, actions - completed), remainingToCap);
-  apply(rest);
-  completed += rest;
-  const capped = characterClassSkills(character).every((s) => s.level === 100);
-  character = { ...character, classTraining: capped ? void 0 : { ...drill, lastClaimAtMs: now, progressMs: Math.floor(total % 6e4), focus: "balanced" } };
-  const qualified = capped ? Math.max(0, Math.min(elapsed, (completed * 6e4 - drill.progressMs) / speed)) : elapsed;
-  return { state: { ...state, character }, reward: { ...empty2, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds: Math.floor(qualified / 1e3), trainingActions: completed, classSkillXp: Object.entries(awards).map(([skillId, xp]) => ({ skillId, xp })) } };
-}
-function combinedClassCombatSkillProgress(c) {
-  const xp = characterClassSkills(c).reduce((sum, s) => sum + Math.max(0, s.xp), 0);
-  return combatXpProgressV2(xp);
-}
-
-// ../apps/mobile/src/core/account-roster.ts
-init_progression();
-
-// ../apps/mobile/src/core/character-world-progress.ts
-var COMPLETED = /* @__PURE__ */ new Set(["complete", "claimed"]);
-function hasCompletedQuest(entry2, questId) {
-  return entry2.quests.some((quest) => quest.questId === questId && COMPLETED.has(quest.status));
-}
-function snapshotCharacterWorldProgress(state) {
-  return {
-    outOfCombatSinceMs: state.outOfCombatSinceMs,
-    outOfCombatRegenRemainder: state.outOfCombatRegenRemainder,
-    unlockedMonsterIds: [...state.unlockedMonsterIds],
-    exploredRouteIds: [...state.exploredRouteIds ?? []],
-    defeatedBossIds: [...state.defeatedBossIds]
-  };
-}
-function legacyWorldProgress(entry2) {
-  const routes = /* @__PURE__ */ new Set();
-  const region = entry2.currentRegionId;
-  const inSunscar = region === "SUNSCAR" || region === "SAFFRON_GATE" || region === "SCORCHWIND_FLATS" || region === "MIRAGE_BASIN" || region === "TYRANTS_CROWN";
-  const inFrostmarch = region === "FROSTMARCH" || region === "THAWGATE" || region === "WHITEPINE_REACH" || region === "SHIVERLAKE" || region === "WYRMSPINE";
-  if (hasCompletedQuest(entry2, "QST_003") || ["OLD_MINES", "KINGS_ROAD"].includes(region) || inSunscar || inFrostmarch) routes.add("SCOUT_IRONWOOD");
-  if (["KINGS_ROAD"].includes(region) || inSunscar || inFrostmarch || ["QST_012", "QST_013", "QST_014"].some((id2) => hasCompletedQuest(entry2, id2))) routes.add("SCOUT_OLD_MINES");
-  if (inSunscar || inFrostmarch || hasCompletedQuest(entry2, "QST_010")) routes.add("SCOUT_KINGS_ROAD");
-  if (inFrostmarch) routes.add("SCOUT_SUNSCAR");
-  const defeatedBossIds = hasCompletedQuest(entry2, "QST_014") ? ["FALLEN_KNIGHT"] : [];
-  const unlocked = /* @__PURE__ */ new Set(["MOSS_RAT"]);
-  for (const quest of QUESTS) {
-    if (quest.kind === "kills" && quest.targetId && hasCompletedQuest(entry2, quest.id)) unlocked.add(quest.targetId);
-  }
-  for (const route of EXPLORATION_ROUTES) {
-    if (routes.has(route.id) && route.unlockMonsterId) unlocked.add(route.unlockMonsterId);
-  }
-  return { unlockedMonsterIds: [...unlocked], exploredRouteIds: [...routes], defeatedBossIds };
-}
-function restoreCharacterWorldProgress(entry2) {
-  const legacy = legacyWorldProgress(entry2);
-  return {
-    outOfCombatSinceMs: entry2.outOfCombatSinceMs,
-    outOfCombatRegenRemainder: entry2.outOfCombatRegenRemainder,
-    unlockedMonsterIds: Array.isArray(entry2.unlockedMonsterIds) ? [...entry2.unlockedMonsterIds] : legacy.unlockedMonsterIds,
-    exploredRouteIds: Array.isArray(entry2.exploredRouteIds) ? [...entry2.exploredRouteIds] : legacy.exploredRouteIds,
-    defeatedBossIds: Array.isArray(entry2.defeatedBossIds) ? [...entry2.defeatedBossIds] : legacy.defeatedBossIds
-  };
-}
-
-// ../apps/mobile/src/core/account-roster.ts
-var MAX_NEW_ACCOUNT_CHARACTERS = 3;
-var CHARACTER_SLOT_THRESHOLDS = [0, 250, 650];
-var REGION_AFK_MILESTONES = ["SUNSCAR", "FROSTMARCH", "ASHLANDS"];
-var ENABLED_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "smithing", "cooking", "herbalism", "alchemy", "exploration", "tailoring", "enchanting", "faith", "forge"]);
-var safeLevel = (row) => typeof row?.xp === "number" && Number.isFinite(row.xp) && row.xp >= 0 ? levelFromXp(row.xp) : 1;
-function characterSkillTotal(skills, character) {
-  const ordinary = /* @__PURE__ */ new Set();
-  let total = 0;
-  for (const s of skills) {
-    if (ENABLED_SKILLS.has(s.skillId) && !ordinary.has(s.skillId)) {
-      ordinary.add(s.skillId);
-      total += safeLevel(s);
-    }
-  }
-  if (character) total += combinedClassCombatSkillProgress(character).level;
-  return total;
-}
-function accountSkillLevel(state) {
-  if (!state.character) return 0;
-  const exploration = accountExplorationProgress(state);
-  const faith = state.account.faithProgress;
-  const sharedFaith = faith?.version === 1 && Number.isSafeInteger(faith.earnedXp) && faith.earnedXp >= 0 ? faith : void 0;
-  const personal = (skills, character) => characterSkillTotal(skills.filter((s) => !(exploration && s.skillId === "exploration") && !(sharedFaith && s.skillId === "faith")), character);
-  let total = personal(state.skills, state.character);
-  for (const entry2 of state.otherCharacters ?? []) total += personal(entry2.skills, entry2.character);
-  if (exploration) total += safeLevel(exploration);
-  if (sharedFaith) total += safeLevel({ xp: sharedFaith.earnedXp });
-  return total;
-}
-function accountCharacters(state) {
-  return [{ character: state.character }, ...state.otherCharacters ?? []].filter((entry2) => entry2.character);
-}
-function occupiedCharacterRoles(state) {
-  const occupied = new Set(accountCharacters(state).map((entry2) => CLASSES.find((def) => def.id === entry2.character.classId)?.role).filter((role) => !!role));
-  return ["Tank", "Damage", "Support"].filter((role) => occupied.has(role));
-}
-function unlockedCharacterSlots(state) {
-  const saved = Number(state.account.unlockedCharacterSlots ?? 0), earned = Number.isFinite(saved) ? Math.max(0, Math.floor(saved)) : 0;
-  const shared = accountExplorationProgress(state);
-  const slotTotal = accountSkillLevel(state);
-  const threshold = CHARACTER_SLOT_THRESHOLDS.filter((n) => n <= slotTotal).length;
-  return Math.min(5, Math.max(accountCharacters(state).length, shared?.retainedSlots ?? 1, Math.min(MAX_NEW_ACCOUNT_CHARACTERS, Math.max(1, earned, threshold))));
-}
-var MILESTONE_ZONE_ID = { SUNSCAR: "SAFFRON_GATE", FROSTMARCH: "THAWGATE" };
-function accountRegionAfkUnlocked(state, id2) {
-  const zoneId = MILESTONE_ZONE_ID[id2] ?? id2;
-  const zone = WORLD_ZONES.find((row) => row.id === zoneId);
-  if (!zone || worldZoneInDevelopment(zone)) return false;
-  if (state.account.earnedAfkRegionIds?.includes(id2)) return true;
-  const targetIndex = WORLD_ZONES.findIndex((row) => row.id === zoneId);
-  const roster = [{ character: state.character, currentRegionId: state.currentRegionId, defeatedBossIds: state.defeatedBossIds, exploredRouteIds: state.exploredRouteIds }, ...state.otherCharacters ?? []];
-  return roster.some((entry2) => {
-    if (!entry2.character) return false;
-    const visitedIndex = WORLD_ZONES.findIndex((row) => row.id === entry2.currentRegionId);
-    if (visitedIndex >= targetIndex && !worldZoneInDevelopment(WORLD_ZONES[visitedIndex])) return true;
-    const personal = { ...state, character: entry2.character, defeatedBossIds: entry2.defeatedBossIds ?? [], exploredRouteIds: entry2.exploredRouteIds ?? [] };
-    return !regionTravelLockReason(personal, zone);
-  });
-}
-function recordAccountProgress(state) {
-  const slots2 = unlockedCharacterSlots(state);
-  const regions2 = REGION_AFK_MILESTONES.filter((id2) => accountRegionAfkUnlocked(state, id2));
-  const forgeMastery1050Earned = state.account.forgeMastery1050Earned === true || Number(state.account.unlockedCharacterSlots ?? 0) >= 4 || accountSkillLevel(state) >= 1050;
-  return { ...state, account: { ...state.account, unlockedCharacterSlots: slots2, forgeMastery1050Earned, earnedAfkRegionIds: [...regions2] } };
-}
-
-// ../apps/mobile/src/core/offline-cap.ts
-var BASE_OFFLINE_CAP_HOURS = 8;
-var FREE_OFFLINE_CAP_HOURS = 24;
-var MAX_OFFLINE_CAP_HOURS = 30;
-var OFFLINE_CAP_SECONDS = BASE_OFFLINE_CAP_HOURS * 60 * 60;
-function offlineCapBreakdown(state) {
-  const questMilestone = state.quests.some((q2) => q2.questId === "QST_005" && q2.status === "claimed");
-  const unlockedSlots = unlockedCharacterSlots(state);
-  const secondSlot = unlockedSlots >= 2;
-  const thirdSlot = unlockedSlots >= 3;
-  const guildMember = state.account.guildMember;
-  const firstBoss = state.defeatedBossIds.length > 0;
-  const benefits = accountEntitlementBenefits(state), vip = benefits.vip, vipPlus = benefits.vipPlus, supporter = benefits.supporter;
-  const sources = [
-    { id: "region_sunscar", name: "Unlock Sunscar", category: "progression", hours: accountRegionAfkUnlocked(state, "SUNSCAR") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "SUNSCAR") },
-    { id: "quest_milestone", name: "Claim chapter 5", category: "progression", hours: questMilestone ? 2 : 0, earned: questMilestone },
-    { id: "first_boss", name: "Defeat first boss", category: "progression", hours: firstBoss ? 2 : 0, earned: firstBoss },
-    { id: "character_slot_2", name: "Unlock character slot #2", category: "progression", hours: secondSlot ? 2 : 0, earned: secondSlot },
-    { id: "guild", name: "Join a guild", category: "progression", hours: guildMember ? 2 : 0, earned: guildMember },
-    { id: "character_slot_3", name: "Unlock character slot #3", category: "progression", hours: thirdSlot ? 2 : 0, earned: thirdSlot },
-    { id: "region_frostmarch", name: "Unlock Frostmarch", category: "progression", hours: accountRegionAfkUnlocked(state, "FROSTMARCH") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "FROSTMARCH") },
-    { id: "region_ashlands", name: "Unlock Ashlands", category: "progression", hours: accountRegionAfkUnlocked(state, "ASHLANDS") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "ASHLANDS") },
-    { id: "vip", name: "VIP", category: "paid", hours: vip ? 2 : 0, earned: vip },
-    { id: "vip_plus", name: "VIP+", category: "paid", hours: vipPlus ? 2 : 0, earned: vipPlus },
-    { id: "supporter", name: "Supporter", category: "paid", hours: supporter ? 2 : 0, earned: supporter }
-  ];
-  const earnedHours = sources.reduce((sum, source) => sum + source.hours, 0), hours = Math.min(MAX_OFFLINE_CAP_HOURS, BASE_OFFLINE_CAP_HOURS + earnedHours);
-  return { baseHours: BASE_OFFLINE_CAP_HOURS, freeMaxHours: FREE_OFFLINE_CAP_HOURS, maxHours: MAX_OFFLINE_CAP_HOURS, hours, sources };
-}
-function offlineCapSeconds(state) {
-  return offlineCapBreakdown(state).hours * 60 * 60;
-}
-
-// ../apps/mobile/src/core/food-queue.ts
-var MAX_FOOD_BACKUPS = 4;
-var foodIds = new Set(ITEMS.filter((item) => item.type === "food" && (item.heal ?? 0) > 0).map((item) => item.id));
-function normalizeFoodQueueIds(value, selectedId) {
-  if (value === void 0 || value === null) return [];
-  if (!Array.isArray(value) || value.length > MAX_FOOD_BACKUPS) throw new Error("Invalid food queue.");
-  const seen = new Set(selectedId ? [selectedId] : []);
-  const ids2 = [];
-  for (const id2 of value) {
-    if (typeof id2 !== "string" || !foodIds.has(id2) || seen.has(id2)) throw new Error("Invalid food queue.");
-    seen.add(id2);
-    ids2.push(id2);
-  }
-  if (ids2.length && !selectedId) throw new Error("Select an auto-eat food before adding backups.");
-  return ids2;
-}
-function autoEatFoodOrder(character) {
-  const selected2 = character?.equippedFoodId;
-  if (!selected2 || !foodIds.has(selected2)) return [];
-  return [selected2, ...normalizeFoodQueueIds(character?.foodQueueIds, selected2)];
-}
-function queuedFoodQuantity(character, stacks, consumed = []) {
-  const ids2 = new Set(autoEatFoodOrder(character));
-  const spent = /* @__PURE__ */ new Map();
-  for (const row of consumed) spent.set(row.itemId, (spent.get(row.itemId) ?? 0) + row.quantity);
-  return Math.max(0, stacks.reduce((sum, row) => sum + (ids2.has(row.itemId) ? row.quantity : 0), 0) - [...spent].reduce((sum, [id2, quantity2]) => sum + (ids2.has(id2) ? quantity2 : 0), 0));
-}
-function advanceAutoEatFoodSelection(character, stacks) {
-  const order = autoEatFoodOrder(character);
-  const available = new Set(stacks.filter((row) => row.quantity > 0).map((row) => row.itemId));
-  const next = order.findIndex((id2) => available.has(id2));
-  if (next < 0) return { equippedFoodId: order[order.length - 1] ?? character.equippedFoodId, foodQueueIds: [] };
-  return { equippedFoodId: order[next], foodQueueIds: order.slice(next + 1).filter((id2) => available.has(id2)) };
-}
-function setAutoEatFoodQueue(state, value) {
-  if (!state.character) throw new Error("Create a character first.");
-  const ids2 = normalizeFoodQueueIds(value, state.character.equippedFoodId);
-  for (const id2 of ids2) if (!state.inventory.stacks.some((row) => row.itemId === id2 && row.quantity > 0))
-    throw new Error("Queued food must be carried in Inventory.");
-  return { ...state, character: { ...state.character, foodQueueIds: ids2 } };
-}
-
-// ../apps/mobile/src/core/activity-queue.ts
-var BASE_ACTIVITY_QUEUE = 2;
-var MAX_ACTIVITY_QUEUE = 3;
-function normalizeActivityQueueGoal(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
-  const row = value;
-  if (!["duration_seconds", "item_quantity", "skill_level", "session_kills", "character_level", "next_cycle"].includes(String(row.kind)) || !Number.isSafeInteger(row.value) || Number(row.value) < 1) return void 0;
-  const kind = row.kind, maximum = kind === "next_cycle" ? 1 : kind === "skill_level" || kind === "character_level" ? 100 : kind === "duration_seconds" ? 30 * 3600 : 1e6;
-  return Number(row.value) <= maximum ? { kind, value: Number(row.value) } : void 0;
-}
-function activityQueueGoalLabel(goal) {
-  return goal.kind === "next_cycle" ? "After current action" : goal.kind === "character_level" ? `Character level ${goal.value}` : goal.kind === "duration_seconds" ? `${goal.value / 60} min` : goal.kind === "skill_level" ? `Level ${goal.value}` : goal.kind === "session_kills" ? `${goal.value.toLocaleString()} defeats` : `${goal.value.toLocaleString()} in storage`;
-}
-function activityQueueGoalCurrentValue(state, activity) {
-  if (activity.kind === "combat" && activity.goal?.kind === "character_level") return state.character?.level ?? 1;
-  if (activity.kind !== "gathering") return void 0;
-  const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
-  if (!node) return void 0;
-  if (activity.goal?.kind === "skill_level") return state.skills.find((row) => row.skillId === node.skillId)?.level ?? 1;
-  if (activity.goal?.kind === "item_quantity") return [...state.inventory.stacks, ...state.bank.stacks, ...state.overflow.stacks].reduce((total, row) => total + (row.itemId === node.itemId ? row.quantity : 0), 0);
-  return void 0;
-}
-function activityQueueGoalIssue(state, activity) {
-  const goal = activity.goal;
-  if (activity.kind === "combat" && goal?.kind === "character_level" && goal.value <= (state.character?.level ?? 1)) return "Choose a character level above the current level.";
-  if (!goal || activity.kind !== "gathering" || goal.kind !== "skill_level" && goal.kind !== "item_quantity") return void 0;
-  const current = activityQueueGoalCurrentValue(state, activity);
-  if (current === void 0 || goal.value > current) return void 0;
-  const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
-  if (goal.kind === "skill_level") return current >= 100 ? `${node.skillId} is already level 100. Choose a duration or resource goal.` : `${node.skillId} is already level ${current}. Choose level ${current + 1} or higher.`;
-  const item = itemDef(node.itemId).name;
-  return `Already holding ${current.toLocaleString()} ${item} across inventory, bank and overflow. Choose a storage target above ${current.toLocaleString()}.`;
-}
-function activityQueueRegion(activity) {
-  let id2;
-  if (activity.kind === "combat") {
-    const monster = MONSTERS.find((row) => row.id === activity.targetId);
-    id2 = monster ? WORLD_ZONES.find((zone) => zone.name === monster.zone)?.id : void 0;
-  } else if (activity.kind === "gathering") {
-    id2 = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.zoneId;
-  } else if (activity.kind === "exploration") {
-    id2 = EXPLORATION_ROUTES.find((row) => row.id === activity.targetId)?.zoneId;
-  }
-  const region = id2 ? WORLD_ZONES.find((zone) => zone.id === id2) : void 0;
-  return region ? { id: region.id, name: region.name } : void 0;
-}
-function activityQueueCrossRegionAllowed(state) {
-  return accountEntitlementBenefits(state).crossRegionActivityQueue;
-}
-function activityQueueSchedulingIssue(state, activity) {
-  if (activity.kind === "exploration" && accountExplorationProgress(state)) return "Use Scouting to explore this route.";
-  if (activity.kind === "faith") return FAITH_TIERS.some((tier) => tier.id === activity.targetId) ? void 0 : "Queued Faith practice is no longer available.";
-  if (activity.kind === "alchemy") return alchemyRecipeDef(activity.targetId) ? void 0 : "Queued alchemy recipe is no longer available.";
-  if (activity.kind === "processing") return processingRecipeDef(activity.targetId) ? void 0 : "Queued processing recipe is no longer available.";
-  if (activity.kind === "combat" && MONSTERS.some((monster) => monster.id === activity.targetId && monster.boss)) return "Boss encounters cannot be queued.";
-  const required = activityQueueRegion(activity);
-  if (!required) return "This activity has no valid region. Choose a different activity.";
-  if (required.id === state.currentRegionId) return void 0;
-  const region = WORLD_ZONES.find((zone) => zone.id === required.id);
-  if (!activityQueueCrossRegionAllowed(state)) return `Travel to ${required.name} before queuing this activity. VIP, VIP+ or Supporter can queue unlocked regions remotely.`;
-  if (regionTravelAvailability(state, region) !== "available") return regionTravelLockReason(state, region) ?? `Unlock ${required.name} before queuing it.`;
-  if (activity.kind === "combat" && !state.unlockedMonsterIds.includes(activity.targetId)) return "Unlock this enemy before queuing it from another region.";
-  if (activity.kind === "gathering") {
-    const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
-    if ((state.skills.find((skill2) => skill2.skillId === node.skillId)?.level ?? 1) < node.unlockLevel) return `Requires ${node.skillId} level ${node.unlockLevel} before queuing ${node.name}.`;
-  }
-  if (activity.kind === "exploration") {
-    const route = EXPLORATION_ROUTES.find((row) => row.id === activity.targetId);
-    if ((state.character?.level ?? 1) < route.requiredLevel) return `Reach character level ${route.requiredLevel} before queuing ${route.name}.`;
-    if ((state.skills.find((skill2) => skill2.skillId === "exploration")?.level ?? 1) < route.requiredExplorationLevel) return `Requires Exploration level ${route.requiredExplorationLevel} before queuing ${route.name}.`;
-    const prerequisite2 = unmetScoutingPrerequisite(route, state.exploredRouteIds);
-    if (prerequisite2) return `Complete ${prerequisite2.name} before queuing ${route.name}.`;
-  }
-  return void 0;
-}
-function activityQueueLocationIssue(state, activity, allowAutoTravel = true) {
-  if (activity.kind === "faith" || activity.kind === "alchemy" || activity.kind === "processing") return void 0;
-  const required = activityQueueRegion(activity);
-  if (!required) return "This activity has no valid region. Choose a different activity.";
-  if (required.id === state.currentRegionId) return void 0;
-  const current = WORLD_ZONES.find((zone) => zone.id === state.currentRegionId)?.name ?? state.currentRegionId;
-  if (!activityQueueCrossRegionAllowed(state)) return `Travel to ${required.name} to use this activity. Current region: ${current}. Cross-region queuing requires VIP, VIP+ or Supporter.`;
-  const region = WORLD_ZONES.find((zone) => zone.id === required.id);
-  if (regionTravelAvailability(state, region) !== "available") return regionTravelLockReason(state, region) ?? `Unlock ${required.name} before continuing.`;
-  if (!allowAutoTravel || state.settings.autoTravelQueuedActivities !== true) return `Travel to ${required.name} to continue, or enable Auto-travel in Settings. Current region: ${current}.`;
-  return void 0;
-}
-function currentActivityHandoffGoalIssue(state, targetId, goal) {
-  const activity = state.activity;
-  if (!activity || activity.targetId !== targetId) return "The current activity changed. Reopen the queue and choose its handoff again.";
-  if (activity.queueGoalCompletedAtMs !== void 0) return "The current activity has already reached its goal. Collect results before choosing a new handoff.";
-  if (!["combat", "mining", "woodcutting", "fishing", "herbalism"].includes(activity.kind)) return "This activity does not support a custom queue handoff. Wait for it to finish or stop it manually.";
-  if (activity.kind === "combat") {
-    if (!["duration_seconds", "session_kills", "character_level", "next_cycle"].includes(goal.kind)) return "Combat handoffs require a time or defeat target.";
-  } else if (!["duration_seconds", "item_quantity", "skill_level", "next_cycle"].includes(goal.kind)) return "Gathering handoffs require a time, inventory or skill target.";
-  if (!normalizeActivityQueueGoal(goal)) return "Choose a valid handoff target.";
-  return activityQueueGoalIssue(state, { kind: activity.kind === "combat" ? "combat" : "gathering", targetId, goal });
-}
-function currentActivityNeedsQueueHandoff(state) {
-  if (!state.activity || state.activity.queueGoalCompletedAtMs !== void 0) return false;
-  const queue = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state));
-  if (queue.length) return false;
-  const probe = state.activity.kind === "combat" ? { kind: "combat", targetId: state.activity.targetId } : { kind: "gathering", targetId: state.activity.targetId };
-  const planned = state.character ? { ...state, character: { ...state.character, activityQueue: [...queue, probe] } } : state;
-  return !activityQueueHandoffStatus(planned).armed;
-}
-function activityQueueCapacity(state) {
-  return Math.min(MAX_ACTIVITY_QUEUE, BASE_ACTIVITY_QUEUE + accountEntitlementBenefits(state).actionQueueSlots);
-}
-function normalizeQueuedActivity(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
-  const row = value, kind = row.kind, targetId = typeof row.targetId === "string" ? row.targetId.trim() : "";
-  if (kind !== "combat" && kind !== "gathering" && kind !== "faith" && kind !== "exploration" && kind !== "alchemy" && kind !== "processing" || !targetId || targetId.length > 100) return void 0;
-  const goal = normalizeActivityQueueGoal(row.goal);
-  if (row.goal !== void 0 && (!goal || kind === "combat" && !["duration_seconds", "session_kills", "character_level", "next_cycle"].includes(goal.kind) || kind === "gathering" && ["session_kills", "character_level"].includes(goal.kind) || (kind === "faith" || kind === "alchemy" || kind === "processing") || kind === "exploration" && goal.kind !== "duration_seconds")) return void 0;
-  if (kind === "gathering") return { kind, targetId, ...goal ? { goal } : {} };
-  if (kind === "exploration") return { kind, targetId, ...goal ? { goal } : {} };
-  if (kind === "faith") {
-    const faithPracticeCount = row.faithPracticeCount;
-    if (faithPracticeCount === "all") return { kind, targetId, faithPracticeCount: "all" };
-    if (!Number.isSafeInteger(faithPracticeCount) || Number(faithPracticeCount) < 1 || Number(faithPracticeCount) > 1e3) return void 0;
-    return { kind, targetId, faithPracticeCount: Number(faithPracticeCount) };
-  }
-  if (kind === "alchemy" || kind === "processing") {
-    const count = row.craftBatchCount;
-    if (count !== void 0 && (!Number.isSafeInteger(count) || Number(count) < 1 || Number(count) > 1e4)) return void 0;
-    return { kind, targetId, ...count !== void 0 ? { craftBatchCount: Number(count) } : {} };
-  }
-  const combatTacticId = COMBAT_TACTIC_IDS.includes(row.combatTacticId) ? row.combatTacticId : void 0;
-  const huntGoalId = HUNT_GOAL_IDS.includes(row.huntGoalId) ? row.huntGoalId : void 0;
-  return { kind, targetId, ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...goal ? { goal } : {} };
-}
-function normalizeActivityQueue(value, limit = BASE_ACTIVITY_QUEUE) {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((row) => {
-    const normalized = normalizeQueuedActivity(row);
-    return normalized ? [normalized] : [];
-  }).slice(0, Math.max(BASE_ACTIVITY_QUEUE, Math.min(MAX_ACTIVITY_QUEUE, limit)));
-}
-function enqueueActivity(state, activity) {
-  if (!state.character) throw new Error("Create a character first.");
-  const capacity = activityQueueCapacity(state), queue = normalizeActivityQueue(state.character.activityQueue, capacity), next = normalizeQueuedActivity(activity);
-  if (!next) throw new Error("Invalid queued activity.");
-  if (queue.length >= capacity) throw new Error(`Action queue is full (${capacity}/${capacity}).`);
-  const goalIssue = activityQueueGoalIssue(state, next);
-  if (goalIssue) throw new Error(goalIssue);
-  const locationIssue = activityQueueSchedulingIssue(state, next);
-  if (locationIssue) throw new Error(locationIssue);
-  return { ...state, character: { ...state.character, activityQueue: [...queue, next] } };
-}
-function removeQueuedActivity(state, index) {
-  if (!state.character) throw new Error("Create a character first.");
-  const queue = normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state));
-  if (!Number.isSafeInteger(index) || index < 0 || index >= queue.length) throw new Error("Queued action was not found.");
-  return { ...state, character: { ...state.character, activityQueue: queue.filter((_, i) => i !== index), activityQueuePausedReason: void 0 } };
-}
-function moveQueuedActivity(state, index, direction) {
-  if (!state.character) throw new Error("Create a character first.");
-  const queue = normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state));
-  if (!Number.isSafeInteger(index) || index < 0 || index >= queue.length) throw new Error("Queued action was not found.");
-  const target2 = direction === "up" ? index - 1 : index + 1;
-  if (target2 < 0 || target2 >= queue.length) return state;
-  const next = [...queue], [moved] = next.splice(index, 1);
-  next.splice(target2, 0, moved);
-  return { ...state, character: { ...state.character, activityQueue: next, activityQueuePausedReason: void 0 } };
-}
-function clearActivityQueue(state) {
-  if (!state.character) return state;
-  return { ...state, character: { ...state.character, activityQueue: [], activityQueuePausedReason: void 0, activityQueueCombatRecovery: void 0 } };
-}
-function activityQueueLabel(activity) {
-  if (activity.kind === "combat") {
-    const monster = MONSTERS.find((row) => row.id === activity.targetId), tactic = activity.combatTacticId ? COMBAT_TACTICS[activity.combatTacticId] : void 0, goal = activity.huntGoalId ? HUNT_GOALS[activity.huntGoalId] : void 0;
-    return [monster?.name ?? activity.targetId, tactic && tactic.id !== "balanced" ? tactic.name : void 0, activity.goal ? activityQueueGoalLabel(activity.goal) : goal && goal.id !== "open" ? goal.label : void 0].filter(Boolean).join(" \xB7 ");
-  }
-  if (activity.kind === "faith") {
-    const tier = FAITH_TIERS.find((row) => row.id === activity.targetId);
-    return [tier?.name ?? activity.targetId, activity.faithPracticeCount === "all" ? "Use all resources" : activity.faithPracticeCount ? `${activity.faithPracticeCount.toLocaleString()} practices` : void 0].filter(Boolean).join(" \xB7 ");
-  }
-  if (activity.kind === "exploration") return [EXPLORATION_ROUTES.find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
-  if (activity.kind === "alchemy" || activity.kind === "processing") return [(activity.kind === "alchemy" ? alchemyRecipeDef(activity.targetId) : processingRecipeDef(activity.targetId))?.name ?? activity.targetId, activity.craftBatchCount !== void 0 ? `${activity.craftBatchCount.toLocaleString()} batches` : "Use available materials"].join(" \xB7 ");
-  return [[...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
-}
-function queuedActivityReadiness(state, activity, allowAutoTravel = true, nowMs = Date.now()) {
-  if (!activity) return { ready: false, blocker: void 0 };
-  if (!state.character) return { ready: false, blocker: "Create a character first." };
-  const goalIssue = activityQueueGoalIssue(state, activity);
-  if (goalIssue) return { ready: false, blocker: goalIssue };
-  if (activity.kind === "combat") {
-    const monster = MONSTERS.find((row) => row.id === activity.targetId);
-    if (!monster) return { ready: false, blocker: "Queued monster is no longer available." };
-    if (monster.boss) return { ready: false, blocker: "Boss encounters cannot be queued." };
-    if (encounterLockRequirement(state, monster)) return { ready: false, blocker: `${monster.name} is not unlocked yet.` };
-    const locationIssue2 = activityQueueLocationIssue(state, activity, allowAutoTravel);
-    if (locationIssue2) return { ready: false, blocker: locationIssue2 };
-    const recovery = state.character.activityQueueCombatRecovery;
-    if (state.character.currentHp <= 1) return { ready: false, blocker: "Heal before resuming queued combat." };
-    if (recovery && recovery.minimumFood > 0) {
-      const food = queuedFoodQuantity(state.character, state.inventory.stacks);
-      if (food < recovery.minimumFood) return { ready: false, blocker: `Restock equipped food (${recovery.minimumFood} required) before queued combat.` };
-    }
-    return { ready: true, blocker: void 0 };
-  }
-  if (activity.kind === "faith") {
-    const tier = FAITH_TIERS.find((row) => row.id === activity.targetId), count = activity.faithPracticeCount;
-    if (!tier || !count) return { ready: false, blocker: "Queued Faith practice is no longer available." };
-    if (faithLevel(state) >= 100) return { ready: false, blocker: "Faith is mastered." };
-    if (count === "all") return tier.level > faithLevel(state) ? { ready: false, blocker: "Faith tier is locked." } : allFaithPracticeCount(state, tier.id) > 0 ? { ready: true } : { ready: false, blocker: "Not enough Holy Water." };
-    const availability = faithPracticeAvailability(state, tier.id, count);
-    return availability.ready ? { ready: true } : { ready: false, blocker: availability.reason };
-  }
-  if (activity.kind === "exploration") {
-    const route = EXPLORATION_ROUTES.find((row) => row.id === activity.targetId);
-    if (!route) return { ready: false, blocker: "Queued exploration route is no longer available." };
-    if (accountExplorationProgress(state)) return { ready: false, blocker: "Use Scouting to explore this route." };
-    const locationIssue2 = activityQueueLocationIssue(state, activity, allowAutoTravel);
-    if (locationIssue2) return { ready: false, blocker: locationIssue2 };
-    if (state.character.level < route.requiredLevel) return { ready: false, blocker: `Reach character level ${route.requiredLevel} for ${route.name}.` };
-    const level2 = state.skills.find((skill2) => skill2.skillId === "exploration")?.level ?? 1;
-    if (level2 < route.requiredExplorationLevel) return { ready: false, blocker: `Requires Exploration level ${route.requiredExplorationLevel} for ${route.name}.` };
-    const prerequisite2 = unmetScoutingPrerequisite(route, state.exploredRouteIds);
-    if (prerequisite2) return { ready: false, blocker: `Complete ${prerequisite2.name} before scouting ${route.name}.` };
-    return { ready: true, blocker: void 0 };
-  }
-  if (activity.kind === "alchemy") {
-    const count = activity.craftBatchCount ?? 1, availability = alchemyAvailability(state, activity.targetId, count);
-    if (!availability.ready) return { ready: false, blocker: availability.reason };
-    const capacity = alchemyRunCapacity(state, activity.targetId, offlineCapSeconds(state));
-    return count <= capacity.availableBatches ? { ready: true } : { ready: false, blocker: "Selected brew count exceeds available AFK time." };
-  }
-  if (activity.kind === "processing") {
-    const count = activity.craftBatchCount ?? 1, availability = processingAvailability(state, activity.targetId, count, true, nowMs);
-    if (!availability.ready) return { ready: false, blocker: availability.reason };
-    const capacity = processingRunCapacity(state, activity.targetId, offlineCapSeconds(state), true, nowMs);
-    return count <= capacity.availableBatches ? { ready: true } : { ready: false, blocker: "Selected processing count exceeds available AFK time." };
-  }
-  const gather = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
-  if (!gather) return { ready: false, blocker: "Queued gathering activity is no longer available." };
-  const locationIssue = activityQueueLocationIssue(state, activity, allowAutoTravel);
-  if (locationIssue) return { ready: false, blocker: locationIssue };
-  const level = state.skills.find((skill2) => skill2.skillId === gather.skillId)?.level ?? 1;
-  if (level < gather.unlockLevel) return { ready: false, blocker: `Requires ${gather.skillId} level ${gather.unlockLevel} for ${gather.name}.` };
-  return { ready: true, blocker: void 0 };
-}
-function activeRegionId(state) {
-  const activity = state.activity;
-  if (!activity) return void 0;
-  if (activity.kind === "combat") {
-    const monster = MONSTERS.find((row) => row.id === activity.targetId);
-    return monster ? WORLD_ZONES.find((zone) => zone.name === monster.zone)?.id : void 0;
-  }
-  if (activity.kind === "exploration") return EXPLORATION_ROUTES.find((row) => row.id === activity.targetId)?.zoneId;
-  return [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.zoneId;
-}
-function activityCanAdvanceWeeklyOrder(state, orderId) {
-  const activity = state.activity, order = state.account.weeklyOrders?.orders.find((row) => row.id === orderId);
-  if (!activity || !order) return false;
-  if (order.kind === "hunt") return activity.kind === "combat" && order.targetId === activity.targetId;
-  if (order.kind === "profession") return activity.kind !== "combat" && activity.kind !== "exploration" && order.targetId === activity.targetId;
-  if (order.kind === "regional") return order.targetId === activeRegionId(state) && (activity.kind === "combat" || ["mining", "woodcutting", "fishing", "herbalism"].includes(activity.kind));
-  return false;
-}
-function activityCanAdvanceCondition(state, condition) {
-  if (!condition.enabled) return false;
-  const activity = state.activity;
-  if (!activity) return false;
-  if (condition.kind === "duration_seconds") return true;
-  if (condition.kind === "session_kills" || condition.kind === "champion_defeats") return activity.kind === "combat";
-  if (condition.kind === "monster_kills") return activity.kind === "combat" && condition.targetId === activity.targetId;
-  if (condition.kind === "weekly_order_progress") return !!condition.targetId && activityCanAdvanceWeeklyOrder(state, condition.targetId);
-  if (condition.kind === "skill_level") {
-    if (activity.kind === "combat" || activity.kind === "exploration") return false;
-    return [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.skillId === condition.targetId;
-  }
-  if (condition.kind === "item_quantity") {
-    if (activity.kind === "combat") return MONSTERS.find((row) => row.id === activity.targetId)?.drops.some((drop) => drop.itemId === condition.targetId) ?? false;
-    if (activity.kind === "exploration") return false;
-    return [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.itemId === condition.targetId;
-  }
-  return false;
-}
-function activityQueueHandoffStatus(state, nowMs = Date.now()) {
-  const queue = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state)), next = queue[0], character = state.character, activity = state.activity;
-  const rule = character?.activeIdleRuleIdV40 ? character.idleRulesV40?.find((row) => row.id === character.activeIdleRuleIdV40) : void 0;
-  const nonSafetyApplicable = rule?.conditions.some((condition) => condition.kind !== "food_below" && condition.kind !== "free_slots_below" && activityCanAdvanceCondition(state, condition)) ?? false;
-  const completed = activity?.queueGoalCompletedAtMs !== void 0;
-  const huntGoal = !completed && activity?.kind === "combat" ? activity.huntGoal : void 0;
-  const queueGoal = !completed ? activity?.queueGoal : void 0;
-  const finiteReservation = activity?.kind === "alchemy" || activity?.kind === "faith" || activity?.kind === "processing";
-  const sources = [queueGoal ? activityQueueGoalLabel(queueGoal) : void 0, huntGoal?.label, finiteReservation ? "Reserved work complete" : void 0, !completed && nonSafetyApplicable ? rule?.name : void 0].filter(Boolean);
-  const safetyEnabled = !!rule && (rule.stopIfOutOfFood || rule.stopIfRewardsWouldOverflow || rule.conditions.some((condition) => condition.enabled && (condition.kind === "food_below" || condition.kind === "free_slots_below")));
-  const readiness = queuedActivityReadiness(state, next, true, nowMs);
-  return { armed: !!activity && !!next && !completed && (!!queueGoal || !!huntGoal || finiteReservation || nonSafetyApplicable), sourceLabel: sources.join(" + ") || void 0, nextLabel: next ? activityQueueLabel(next) : void 0, safetyEnabled, nextReady: readiness.ready, nextBlocker: readiness.blocker };
-}
-
-// ../apps/mobile/src/core/activity-rewards.ts
-function sumRows(rows3, key, amount) {
-  const merged = /* @__PURE__ */ new Map();
-  for (const row of rows3) {
-    const id2 = key(row), before = merged.get(id2);
-    merged.set(id2, before ? { ...before, [amount]: Number(before[amount]) + Number(row[amount]) } : { ...row });
-  }
-  return [...merged.values()];
-}
-function combineActivityRewards(results) {
-  const rewards = results.map((row) => row.reward), last = rewards[rewards.length - 1];
-  const sum = (key) => rewards.reduce((total, row) => total + (typeof row[key] === "number" ? row[key] : 0), 0);
-  return {
-    ...last,
-    xp: sum("xp"),
-    gold: sum("gold"),
-    kills: sum("kills"),
-    elapsedSeconds: sum("elapsedSeconds"),
-    qualifyingActivitySeconds: sum("qualifyingActivitySeconds"),
-    items: sumRows(rewards.flatMap((row) => row.items), (row) => row.itemId, "quantity"),
-    foodConsumed: sum("foodConsumed"),
-    foodConsumedById: sumRows(rewards.flatMap((row) => row.foodConsumedById ?? []), (row) => row.itemId, "quantity"),
-    explorationXp: sum("explorationXp"),
-    craftingActions: sum("craftingActions"),
-    trainingActions: sum("trainingActions"),
-    faithActions: sum("faithActions"),
-    faithXp: sum("faithXp"),
-    holyWaterConsumed: sum("holyWaterConsumed"),
-    craftingCompletedAtMs: rewards.flatMap((row) => row.craftingCompletedAtMs ?? []),
-    classSkillXp: sumRows(rewards.flatMap((row) => row.classSkillXp ?? []), (row) => row.skillId, "xp"),
-    eventDrops: sumRows(rewards.flatMap((row) => row.eventDrops ?? []), (row) => row.eventId + ":" + row.currencyId, "quantity"),
-    eventDiscoveries: sumRows(rewards.flatMap((row) => row.eventDiscoveries ?? []), (row) => row.eventId + ":" + row.discoveryId, "quantity"),
-    petDrops: rewards.flatMap((row) => row.petDrops ?? []),
-    companionUnlocks: rewards.flatMap((row) => row.companionUnlocks ?? []),
-    explorationDiscoveries: [...new Set(rewards.flatMap((row) => row.explorationDiscoveries ?? []))],
-    activityResults: results
-  };
-}
-
-// ../apps/mobile/src/core/game.ts
-init_meal_buffs();
-init_progression();
-
-// ../apps/mobile/src/core/identity-names.ts
-var LATIN_WORD = String.raw`\p{Script=Latin}[\p{Script=Latin}\p{M}]*`;
-var SAFE_IDENTITY_NAME = new RegExp(`^${LATIN_WORD}(?:[ '-]${LATIN_WORD})*$`, "u");
-var RESERVED_NAME_TOKENS = /* @__PURE__ */ new Set(["admin", "administrator", "moderator", "mod", "developer", "dev", "staff", "support", "system", "official", "owner", "gamemaster", "game master", "gm", "bot", "null", "undefined", "deleted", "veldryn"]);
-var OFFENSIVE_NAME_TOKENS = /* @__PURE__ */ new Set(["fuck", "fucker", "fucking", "shit", "shite", "bitch", "cunt", "dick", "pussy", "whore", "slut", "bastard", "retard", "rape", "rapist", "pedo", "porn", "nazi", "nigger", "nigga"]);
-function normalizeIdentityName(value) {
-  return value.normalize("NFKC").replace(/[’‘‛]/g, "'").replace(/[‐‑‒–—−]/g, "-").replace(/[\u00A0\t\r\n]+/g, " ").replace(/ +/g, " ").trim();
-}
-function identityNameError(value, min, max, label) {
-  const name = normalizeIdentityName(value);
-  if (name.length < min) return `Use at least ${min} characters.`;
-  if (name.length > max) return `Use no more than ${max} characters.`;
-  if (!SAFE_IDENTITY_NAME.test(name)) return `Use Latin letters, single spaces, apostrophes, or hyphens for ${label}.`;
-  const tokens = name.toLocaleLowerCase().split(/[ '-]+/).filter(Boolean), compact = tokens.join("");
-  if (tokens.some((token) => RESERVED_NAME_TOKENS.has(token)) || RESERVED_NAME_TOKENS.has(compact)) return "That name is reserved and cannot be used.";
-  if (tokens.some((token) => OFFENSIVE_NAME_TOKENS.has(token)) || OFFENSIVE_NAME_TOKENS.has(compact)) return "That name is not allowed.";
-  return "";
-}
-function normalizeCharacterName(value) {
-  return normalizeIdentityName(value);
-}
-function characterNameError(value) {
-  return identityNameError(value, 2, 20, "character names");
-}
-
-// ../apps/mobile/src/core/early-level-scaling.ts
-var EARLY_LEVEL_FULL_STRENGTH_LEVEL = 12;
-var EARLY_LEVEL_MIN_SCALE = 0.4;
-function earlyLevelBaseStatScale(level) {
-  const safe = Number.isFinite(level) ? Math.max(1, level) : 1;
-  if (safe >= EARLY_LEVEL_FULL_STRENGTH_LEVEL) return 1;
-  return EARLY_LEVEL_MIN_SCALE + (1 - EARLY_LEVEL_MIN_SCALE) * (safe - 1) / (EARLY_LEVEL_FULL_STRENGTH_LEVEL - 1);
-}
-
-// ../apps/mobile/src/core/class-combat.ts
-var CLASS_COMBAT_STYLES = {
-  IRONWARDEN: { name: "Runic Guard", description: "Reduces incoming damage by 12%.", speedMultiplier: 0.98, damageTakenMultiplier: 0.88, recoveryPct: 0.012, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.08 },
-  BASTION: { name: "Hold the Line", description: "Reduces incoming damage by 16%, but attacks more slowly.", speedMultiplier: 0.94, damageTakenMultiplier: 0.84, recoveryPct: 0.014, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.08 },
-  DREADGUARD: { name: "Dread Momentum", description: "Hunts 4% faster while retaining heavy protection.", speedMultiplier: 1.04, damageTakenMultiplier: 0.94, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.05 },
-  DAWNKEEPER: { name: "Sunlit Guard", description: "Trades stronger protection for a slightly faster, steadier hunt.", speedMultiplier: 1.03, damageTakenMultiplier: 0.94, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.04 },
-  WAYFINDER: { name: "Marked Quarry", description: "Hunts 8% faster through careful targeting.", speedMultiplier: 1.08, damageTakenMultiplier: 1, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
-  RAVAGER: { name: "Bloodrush", description: "Hunts 14% faster, takes 9% more damage and restores a little HP after kills.", speedMultiplier: 1.14, damageTakenMultiplier: 1.09, recoveryPct: 8e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1, onKillAttackHealPct: 0.01 },
-  HEXWEAVER: { name: "Withering Hex", description: "Hunts 7% faster and weakens incoming attacks.", speedMultiplier: 1.07, damageTakenMultiplier: 0.95, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
-  KNIFE_DANCER: { name: "Blade Rhythm", description: "Hunts 13% faster and avoids 12% of incoming damage.", speedMultiplier: 1.13, damageTakenMultiplier: 0.88, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
-  STONECALLER: { name: "Earthen Ward", description: "Strong damage reduction and offense at the cost of a slower hunt.", speedMultiplier: 0.95, damageTakenMultiplier: 0.91, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.06 }
-};
-var classCombatStyle = (id2) => CLASS_COMBAT_STYLES[id2];
 
 // ../apps/mobile/src/core/world-weather.ts
 var SEASON_DEFINITIONS = {
@@ -55813,850 +55466,6 @@ function environmentEffect(kind, env) {
 function environmentEffectForActivity(activity) {
   const env = environmentForActivity(activity);
   return { environment: env, effect: environmentEffect(activity.kind, env) };
-}
-
-// ../apps/mobile/src/core/quick-navigation.ts
-var QUICK_NAV_DESTINATIONS = [
-  "Guild",
-  "Quests",
-  "AdventurersJournal",
-  "ResourceCodex",
-  "Party",
-  "Activity",
-  "Forge",
-  "Dungeon",
-  "Companions",
-  "Pets",
-  "Collections",
-  "Friends",
-  "Social",
-  "Events",
-  "Settings"
-];
-var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party", "Activity"];
-var allowed = new Set(QUICK_NAV_DESTINATIONS);
-function normalizeQuickNavDestinations(value) {
-  if (!Array.isArray(value)) return [...DEFAULT_QUICK_NAV_DESTINATIONS];
-  const used = /* @__PURE__ */ new Set();
-  const slots2 = Array.from({ length: 5 }, (_, index) => {
-    const entry2 = value[index];
-    if (typeof entry2 !== "string" || !allowed.has(entry2) || used.has(entry2)) return void 0;
-    const destination = entry2;
-    used.add(destination);
-    return destination;
-  });
-  return slots2.map((destination) => {
-    if (destination) return destination;
-    const next = [...DEFAULT_QUICK_NAV_DESTINATIONS, ...QUICK_NAV_DESTINATIONS].find((candidate) => !used.has(candidate));
-    used.add(next);
-    return next;
-  });
-}
-
-// ../apps/mobile/src/core/gem-pouch.ts
-var GEM_POUCH_BASE_CAPACITY = 30;
-var GEM_POUCH_UPGRADES = [
-  { capacity: 40, cost: 5e3, level: 10 },
-  { capacity: 50, cost: 15e3, level: 20 },
-  { capacity: 60, cost: 4e4, level: 35 },
-  { capacity: 75, cost: 1e5, level: 50 },
-  { capacity: 100, cost: 25e4, level: 70 }
-];
-function isGemPouchItemId(itemId) {
-  try {
-    const item = itemDef(itemId);
-    return item.type === "gem" || !!item.rawGemFamilyId;
-  } catch {
-    return false;
-  }
-}
-function normalizeGemPouch(raw2) {
-  const value = raw2 && typeof raw2 === "object" && !Array.isArray(raw2) ? raw2 : {};
-  const capacity = [GEM_POUCH_BASE_CAPACITY, ...GEM_POUCH_UPGRADES.map((t) => t.capacity)].includes(Number(value.capacity)) ? Number(value.capacity) : GEM_POUCH_BASE_CAPACITY;
-  const grouped2 = /* @__PURE__ */ new Map();
-  for (const stack of Array.isArray(value.stacks) ? value.stacks : []) {
-    if (!stack || typeof stack.itemId !== "string" || !isGemPouchItemId(stack.itemId) || stack.instanceId !== void 0 || !Number.isSafeInteger(stack.quantity) || stack.quantity <= 0) continue;
-    const next = (grouped2.get(stack.itemId) ?? 0) + stack.quantity;
-    if (Number.isSafeInteger(next)) grouped2.set(stack.itemId, next);
-  }
-  return { capacity, stacks: [...grouped2].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })) };
-}
-function gemPouch(state) {
-  return normalizeGemPouch(state.account.gemPouch);
-}
-function gemPouchUpgradePreview(state) {
-  return GEM_POUCH_UPGRADES.find((tier) => tier.capacity > gemPouch(state).capacity) ?? null;
-}
-function upgradeGemPouch(state) {
-  if (!state.character) throw new Error("Create a character first");
-  const next = gemPouchUpgradePreview(state);
-  if (!next) throw new Error("Gem Pouch is already at maximum capacity");
-  if (state.character.level < next.level) throw new Error(`Requires Level ${next.level}`);
-  if (state.character.gold < next.cost) throw new Error(`Requires ${next.cost.toLocaleString()} Gold`);
-  return {
-    ...state,
-    character: { ...state.character, gold: state.character.gold - next.cost },
-    account: { ...state.account, gemPouch: { ...gemPouch(state), capacity: next.capacity } }
-  };
-}
-function stackQty(stacks, id2) {
-  return stacks.reduce((total, row) => total + (row.itemId === id2 && row.instanceId === void 0 ? row.quantity : 0), 0);
-}
-function gemStorageQuantity(state, id2) {
-  return stackQty(state.inventory.stacks, id2) + stackQty(state.bank.stacks, id2) + (isGemPouchItemId(id2) ? stackQty(gemPouch(state).stacks, id2) : 0);
-}
-function addStack2(stacks, capacity, itemId, quantity2) {
-  const index = stacks.findIndex((row) => row.itemId === itemId && row.instanceId === void 0);
-  if (index >= 0) {
-    const next = stacks.map((row) => ({ ...row }));
-    const amount = next[index].quantity + quantity2;
-    if (!Number.isSafeInteger(amount)) throw new Error("Gem stack quantity is too large");
-    next[index].quantity = amount;
-    return next;
-  }
-  if (stacks.filter((row) => row.quantity > 0).length >= capacity) return null;
-  return [...stacks, { itemId, quantity: quantity2 }];
-}
-function tryStoreGemInPouch(state, itemId, quantity2) {
-  if (!isGemPouchItemId(itemId)) return null;
-  if (!Number.isSafeInteger(quantity2) || quantity2 < 1) throw new Error("Invalid gem quantity");
-  const pouch = gemPouch(state), stored = addStack2(pouch.stacks, pouch.capacity, itemId, quantity2);
-  return stored ? { ...state, account: { ...state.account, gemPouch: { ...pouch, stacks: stored } } } : null;
-}
-function storePouchGem(state, itemId, quantity2 = 1) {
-  if (!isGemPouchItemId(itemId) || !Number.isSafeInteger(quantity2) || quantity2 < 1) throw new Error("Invalid gem reward");
-  const stored = tryStoreGemInPouch(state, itemId, quantity2);
-  if (stored) return stored;
-  const inv = addStack2(state.inventory.stacks, entitlementStorageCapacity(state, "inventory"), itemId, quantity2);
-  if (inv) return { ...state, inventory: { ...state.inventory, stacks: inv } };
-  const bank = addStack2(state.bank.stacks, entitlementStorageCapacity(state, "bank"), itemId, quantity2);
-  if (bank) return { ...state, bank: { ...state.bank, stacks: bank } };
-  throw new Error("Gem Pouch, Inventory and Bank are full");
-}
-function sellPouchGem(state, itemId, quantity2) {
-  if (!state.character) throw new Error("Create a character first");
-  if (!isGemPouchItemId(itemId) || !Number.isSafeInteger(quantity2) || quantity2 < 1) throw new Error("Invalid gem sale");
-  if (state.settings.favoriteItemIds?.includes(itemId)) throw new Error("Favorite gems cannot be sold");
-  if (state.settings.lockedItemIds?.includes(itemId)) throw new Error("Locked gems cannot be sold");
-  const pouch = gemPouch(state), owned = stackQty(pouch.stacks, itemId);
-  if (owned < quantity2) throw new Error("Not enough gems in the pouch");
-  const proceeds = itemDef(itemId).value * quantity2;
-  if (!Number.isSafeInteger(proceeds) || !Number.isSafeInteger(state.character.gold + proceeds)) throw new Error("Gold amount exceeds supported limit");
-  const stacks = pouch.stacks.map((row) => row.itemId === itemId ? { ...row, quantity: row.quantity - quantity2 } : row).filter((row) => row.quantity > 0);
-  return {
-    ...state,
-    account: { ...state.account, gemPouch: { ...pouch, stacks } },
-    character: { ...state.character, gold: state.character.gold + proceeds }
-  };
-}
-function consumeGemFromStorage(state, itemId, quantity2) {
-  if (!Number.isSafeInteger(quantity2) || quantity2 < 1 || gemStorageQuantity(state, itemId) < quantity2)
-    throw new Error(`Need ${quantity2} ${itemDef(itemId).name}`);
-  let left = quantity2;
-  const take4 = (stacks) => stacks.map((row) => {
-    if (row.itemId !== itemId || row.instanceId !== void 0 || left <= 0) return row;
-    const used = Math.min(left, row.quantity);
-    left -= used;
-    return { ...row, quantity: row.quantity - used };
-  }).filter((row) => row.quantity > 0);
-  const pouch = gemPouch(state), pouchStacks = isGemPouchItemId(itemId) ? take4(pouch.stacks) : pouch.stacks;
-  const inventory = take4(state.inventory.stacks), bank = take4(state.bank.stacks);
-  return {
-    ...state,
-    account: { ...state.account, gemPouch: { ...pouch, stacks: pouchStacks } },
-    inventory: { ...state.inventory, stacks: inventory },
-    bank: { ...state.bank, stacks: bank }
-  };
-}
-function migrateGemPouch(state) {
-  if (state.account.gemPouchMigrationDone === true) return state;
-  let pouch = gemPouch(state);
-  const move = (stacks) => stacks.filter((row) => {
-    if (!row || typeof row.itemId !== "string" || row.instanceId !== void 0 || !isGemPouchItemId(row.itemId) || !Number.isSafeInteger(row.quantity) || row.quantity <= 0) return true;
-    const placed = addStack2(pouch.stacks, pouch.capacity, row.itemId, row.quantity);
-    if (!placed) return true;
-    pouch = { ...pouch, stacks: placed };
-    return false;
-  });
-  const inventory = move(state.inventory.stacks), bank = move(state.bank.stacks);
-  const otherCharacters = state.otherCharacters?.map((entry2) => ({ ...entry2, inventory: { ...entry2.inventory, stacks: move(Array.isArray(entry2.inventory?.stacks) ? entry2.inventory.stacks : []) } }));
-  return {
-    ...state,
-    account: { ...state.account, gemPouch: pouch, gemPouchMigrationDone: true },
-    otherCharacters,
-    inventory: { ...state.inventory, stacks: inventory },
-    bank: { ...state.bank, stacks: bank }
-  };
-}
-
-// ../apps/mobile/src/core/equipment-pouch.ts
-var EQUIPMENT_POUCH_BASE_CAPACITY = 30;
-var EQUIPMENT_POUCH_UPGRADES = [
-  { capacity: 40, cost: 1e4, level: 10 },
-  { capacity: 50, cost: 3e4, level: 20 },
-  { capacity: 60, cost: 8e4, level: 35 },
-  { capacity: 75, cost: 2e5, level: 50 },
-  { capacity: 100, cost: 5e5, level: 70 }
-];
-function isEquipmentPouchItemId(id2) {
-  try {
-    return itemDef(id2).type === "gear";
-  } catch {
-    return false;
-  }
-}
-function equipmentPouchForCharacter(character) {
-  const raw2 = character?.equipmentPouch;
-  const capacity = raw2 && [EQUIPMENT_POUCH_BASE_CAPACITY, ...EQUIPMENT_POUCH_UPGRADES.map((row) => row.capacity)].includes(raw2.capacity) ? raw2.capacity : EQUIPMENT_POUCH_BASE_CAPACITY;
-  return { capacity, stacks: Array.isArray(raw2?.stacks) ? raw2.stacks.map((row) => ({ ...row })) : [] };
-}
-function equipmentPouch(state) {
-  return equipmentPouchForCharacter(state.character);
-}
-function equipmentPouchUpgradePreview(state) {
-  return EQUIPMENT_POUCH_UPGRADES.find((row) => row.capacity > equipmentPouch(state).capacity) ?? null;
-}
-function upgradeEquipmentPouch(state) {
-  if (!state.character) throw new Error("Create a character first");
-  const next = equipmentPouchUpgradePreview(state);
-  if (!next) throw new Error("Equipment Pouch is already at maximum capacity");
-  if (state.character.level < next.level) throw new Error(`Requires Level ${next.level}`);
-  if (state.character.gold < next.cost) throw new Error(`Requires ${next.cost.toLocaleString()} Gold`);
-  return { ...state, character: {
-    ...state.character,
-    gold: state.character.gold - next.cost,
-    equipmentPouch: { ...equipmentPouch(state), capacity: next.capacity }
-  } };
-}
-function tryStoreEquipmentInPouch(state, stack, ownerCharacterId = state.character?.id) {
-  if (!ownerCharacterId || !isEquipmentPouchItemId(stack.itemId) || !Number.isSafeInteger(stack.quantity) || stack.quantity !== 1) return null;
-  const active2 = state.character?.id === ownerCharacterId;
-  const index = active2 ? -1 : state.otherCharacters?.findIndex((row) => row.character.id === ownerCharacterId) ?? -1;
-  const character = active2 ? state.character : index >= 0 ? state.otherCharacters[index].character : void 0;
-  if (!character) return null;
-  const pouch = equipmentPouchForCharacter(character);
-  if (pouch.stacks.length >= pouch.capacity) return null;
-  if (stack.instanceId && pouch.stacks.some((row) => row.instanceId === stack.instanceId)) throw new Error("Duplicate equipment copy");
-  const updated = { ...character, equipmentPouch: { ...pouch, stacks: [...pouch.stacks, { ...stack }] } };
-  if (active2) return { ...state, character: updated };
-  return { ...state, otherCharacters: state.otherCharacters.map((row, i) => i === index ? { ...row, character: updated } : row) };
-}
-function moveLegacyEquipmentPouchStack(state, itemId, quantity2, from, to) {
-  if (!state.character) throw new Error("Create a character first");
-  if (!isEquipmentPouchItemId(itemId) || !Number.isSafeInteger(quantity2) || quantity2 < 1 || quantity2 > 100) throw new Error("Invalid equipment transfer");
-  if (from === to) return state;
-  const source = from === "equipment_pouch" ? equipmentPouch(state).stacks : state[from].stacks;
-  const matches = source.filter((row) => row.itemId === itemId && row.instanceId === void 0);
-  if (matches.reduce((n, row) => n + row.quantity, 0) < quantity2) throw new Error("Not enough unlinked equipment in this storage");
-  let left = quantity2;
-  const updated = source.flatMap((row) => {
-    if (row.itemId !== itemId || row.instanceId !== void 0 || left <= 0) return [row];
-    const taken = Math.min(left, row.quantity);
-    left -= taken;
-    return row.quantity > taken ? [{ ...row, quantity: row.quantity - taken }] : [];
-  });
-  const dest = to === "equipment_pouch" ? equipmentPouch(state) : state[to];
-  const cap = to === "equipment_pouch" ? dest.capacity : entitlementStorageCapacity(state, to);
-  if (dest.stacks.filter((row) => row.quantity > 0).length + quantity2 > cap) throw new Error("Destination storage is full");
-  const nextDest = [...dest.stacks, ...Array.from({ length: quantity2 }, () => ({ itemId, quantity: 1 }))];
-  let next = { ...state };
-  if (from === "equipment_pouch") next = { ...next, character: { ...next.character, equipmentPouch: { ...equipmentPouch(state), stacks: updated } } };
-  else next = { ...next, [from]: { ...state[from], stacks: updated } };
-  if (to === "equipment_pouch") next = { ...next, character: { ...next.character, equipmentPouch: { ...equipmentPouch(next), stacks: nextDest } } };
-  else next = { ...next, [to]: { ...state[to], stacks: nextDest } };
-  return next;
-}
-
-// ../apps/mobile/src/core/activity-loadout-protection.ts
-function savedLoadoutProtection(state, itemId, instanceId) {
-  const references = [];
-  for (const character of [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)]) {
-    if (!character) continue;
-    for (const preset of character.savedLoadouts ?? []) {
-      if (!preset) continue;
-      const exact2 = instanceId !== void 0 && Object.values(preset.equipmentInstanceIds ?? {}).includes(instanceId);
-      const legacy = Object.entries(preset.equipment ?? {}).some(([slot, id2]) => id2 === itemId && !preset.equipmentInstanceIds?.[slot]);
-      if (exact2 || legacy) references.push({ characterId: character.id, loadoutId: preset.id, slotIndex: preset.slotIndex, kind: exact2 ? "exact" : "legacy" });
-    }
-  }
-  return { protected: references.length > 0, references };
-}
-
-// ../apps/mobile/src/core/crafted-gear-rarity.ts
-var CRAFTED_MYTHIC_CHANCE = 1e-3;
-var CRAFTED_LEGENDARY_CHANCE = 2e-3;
-var CRAFTED_EPIC_CHANCE = 6e-3;
-var CRAFTED_RARE_CHANCE = 0.03;
-var CRAFTED_UNCOMMON_CHANCE = 0.07;
-var CRAFTED_COMMON_CHANCE = 1 - (CRAFTED_MYTHIC_CHANCE + CRAFTED_LEGENDARY_CHANCE + CRAFTED_EPIC_CHANCE + CRAFTED_RARE_CHANCE + CRAFTED_UNCOMMON_CHANCE);
-var forgeRarityRolls = [
-  { rarity: "mythic", chance: CRAFTED_MYTHIC_CHANCE },
-  { rarity: "legendary", chance: CRAFTED_LEGENDARY_CHANCE },
-  { rarity: "epic", chance: CRAFTED_EPIC_CHANCE },
-  { rarity: "rare", chance: CRAFTED_RARE_CHANCE },
-  { rarity: "uncommon", chance: CRAFTED_UNCOMMON_CHANCE },
-  { rarity: "common", chance: CRAFTED_COMMON_CHANCE }
-];
-var EQ2_RARITY_ROLLS = [
-  { rarity: "mythic", chance: 1e-3, statMultiplier: 1.85 },
-  { rarity: "legendary", chance: 4e-3, statMultiplier: 1.65 },
-  { rarity: "epic", chance: 0.015, statMultiplier: 1.42 },
-  { rarity: "rare", chance: 0.05, statMultiplier: 1.25 },
-  { rarity: "uncommon", chance: 0.13, statMultiplier: 1.1 },
-  { rarity: "common", chance: 0.8, statMultiplier: 1 }
-];
-var isEq2GearId = (itemId) => itemId.startsWith("EQ2_");
-function rollTable(itemId) {
-  return isEq2GearId(itemId) ? EQ2_RARITY_ROLLS : forgeRarityRolls;
-}
-function forgeOdds(bonusPercent, rolls = forgeRarityRolls) {
-  const factor = 1 + ([0, 5, 10, 15].includes(bonusPercent) ? bonusPercent : 0) / 100;
-  const elevated = rolls.map((row) => ({ rarity: row.rarity, chance: row.rarity === "common" ? 0 : row.rarity === "uncommon" ? row.chance : row.chance * factor }));
-  const sum = elevated.reduce((total, row) => total + row.chance, 0);
-  return elevated.map((row) => row.rarity === "common" ? { ...row, chance: 1 - sum } : row);
-}
-function craftedGearRarity(itemId, roll, bonusPercent = 0) {
-  if (!Number.isFinite(roll) || roll < 0 || roll >= 1) throw new Error("Invalid crafted rarity roll");
-  const item = itemDef(itemId);
-  if (item.type !== "gear") throw new Error("Crafted rarity only applies to equipment");
-  const sample = Math.floor(roll * 1e6);
-  let cutoff = 0;
-  for (const outcome of forgeOdds(bonusPercent, rollTable(itemId))) {
-    cutoff += Math.round(outcome.chance * 1e6);
-    if (sample < cutoff) return outcome.rarity;
-  }
-  return "common";
-}
-var CRAFTED_HIGHER_TIER_RARITY_UPLIFT_RETENTION = 0.75;
-function craftedRarityStatMultiplier(itemId, rarity) {
-  const item = itemDef(itemId);
-  if (item.type !== "gear") throw new Error("Forged rarity requires equipment");
-  if (isEq2GearId(itemId)) return EQ2_RARITY_ROLLS.find((row) => row.rarity === rarity)?.statMultiplier ?? 1;
-  const rolled = rarityMeta(rarity).statMultiplier;
-  const catalogBase = rarityMeta(itemRarity(item)).statMultiplier;
-  const beforeRecentBuff = Math.max(1, rolled / catalogBase);
-  return beforeRecentBuff + (rolled - beforeRecentBuff) * CRAFTED_HIGHER_TIER_RARITY_UPLIFT_RETENTION;
-}
-function deterministicCraftRarityRoll(seed) {
-  let hash3 = 2166136261;
-  for (const ch of seed) {
-    hash3 ^= ch.charCodeAt(0);
-    hash3 = Math.imul(hash3, 16777619) >>> 0;
-  }
-  return hash3 % 1e6 / 1e6;
-}
-
-// ../apps/mobile/src/core/bonus-roll-rarity.ts
-var BONUS_ROLL_RARITY_MULTIPLIER = {
-  common: 0.85,
-  uncommon: 1,
-  rare: 1.2,
-  epic: 1.35,
-  legendary: 1.45,
-  mythic: 1.5
-};
-var STEP_BPS = 10;
-function rarityAdjustedBonusRange(base, rarity) {
-  const multiplier = BONUS_ROLL_RARITY_MULTIPLIER[rarity];
-  const min = Math.max(STEP_BPS, Math.round(base[0] * multiplier / STEP_BPS) * STEP_BPS);
-  const max = Math.max(min + STEP_BPS, Math.round(base[1] * multiplier / STEP_BPS) * STEP_BPS);
-  return [min, max];
-}
-
-// ../apps/mobile/src/core/weapon-bonus-rolls.ts
-var WEAPON_BONUS_ROLL_VERSION = 8;
-var WEAPON_BONUS_LABELS = {
-  maxHp: "Max HP",
-  armor: "Armor",
-  ward: "Ward",
-  tenacity: "Tenacity",
-  critRate: "Crit Rate",
-  haste: "Haste",
-  penetration: "Penetration",
-  accuracy: "Accuracy",
-  potency: "Potency",
-  evasion: "Evasion",
-  critDamage: "Crit Damage",
-  abilityDamage: "Ability Damage",
-  healingPower: "Healing Power"
-};
-var LEGACY_ROLE_POOL = {
-  Tank: ["armor", "maxHp", "ward", "tenacity"],
-  Damage: ["critRate", "haste", "penetration", "accuracy"],
-  Support: ["potency", "haste", "ward", "maxHp"]
-};
-var V3_ROLE_POOL = {
-  Tank: ["armor", "maxHp", "ward", "tenacity", "evasion", "haste"],
-  Damage: ["critRate", "critDamage", "abilityDamage", "haste", "penetration", "accuracy", "evasion"],
-  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "tenacity", "critRate"]
-};
-var V4_ROLE_POOL = {
-  Tank: ["armor", "maxHp", "ward", "tenacity", "evasion", "haste"],
-  Damage: ["critRate", "critDamage", "haste", "penetration", "accuracy", "evasion"],
-  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "tenacity", "critRate"]
-};
-var ROLE_POOL = {
-  Tank: ["armor", "maxHp", "ward", "evasion", "haste"],
-  Damage: ["critRate", "critDamage", "haste", "penetration", "accuracy", "evasion"],
-  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "critRate"]
-};
-var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
-var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
-var ABILITY_POWER_BPS_BY_BAND = {
-  2: [120, 330],
-  3: [240, 600],
-  5: [360, 750],
-  7: [450, 900],
-  9: [600, 1050]
-};
-var LAUNCH_SAFE_ROLE_POOL = {
-  Tank: ["maxHp", "armor", "evasion", "haste"],
-  Damage: ["critRate", "critDamage", "accuracy", "evasion", "haste"],
-  Support: ["maxHp", "armor", "accuracy", "evasion", "haste"]
-};
-var WEAPON_BONUS_BPS_BY_BAND = {
-  2: {
-    maxHp: [100, 250],
-    armor: [80, 180],
-    ward: [30, 90],
-    tenacity: [100, 240],
-    critRate: [30, 80],
-    haste: [40, 110],
-    penetration: [50, 130],
-    accuracy: [30, 90],
-    potency: [80, 200]
-  },
-  3: {
-    maxHp: [200, 400],
-    armor: [150, 300],
-    ward: [50, 150],
-    tenacity: [200, 400],
-    critRate: [50, 150],
-    haste: [80, 200],
-    penetration: [100, 250],
-    accuracy: [50, 150],
-    potency: [150, 350]
-  },
-  5: {
-    maxHp: [300, 550],
-    armor: [200, 400],
-    ward: [80, 200],
-    tenacity: [300, 500],
-    critRate: [80, 200],
-    haste: [120, 250],
-    penetration: [150, 300],
-    accuracy: [80, 200],
-    potency: [250, 450]
-  },
-  7: {
-    maxHp: [400, 700],
-    armor: [250, 450],
-    ward: [100, 250],
-    tenacity: [400, 600],
-    critRate: [100, 250],
-    haste: [150, 300],
-    penetration: [200, 350],
-    accuracy: [100, 250],
-    potency: [300, 550]
-  },
-  9: {
-    maxHp: [500, 800],
-    armor: [300, 500],
-    ward: [150, 300],
-    tenacity: [500, 700],
-    critRate: [150, 300],
-    haste: [200, 350],
-    penetration: [250, 400],
-    accuracy: [150, 300],
-    potency: [400, 650]
-  }
-};
-var V3_EXTRA_BPS_BY_BAND = {
-  2: { evasion: [20, 70], critDamage: [100, 280], abilityDamage: [80, 200], healingPower: [80, 200] },
-  3: { evasion: [40, 120], critDamage: [200, 450], abilityDamage: [120, 300], healingPower: [120, 300] },
-  5: { evasion: [60, 150], critDamage: [300, 700], abilityDamage: [200, 500], healingPower: [200, 500] },
-  7: { evasion: [80, 180], critDamage: [400, 850], abilityDamage: [260, 600], healingPower: [260, 600] },
-  9: { evasion: [100, 200], critDamage: [500, 1e3], abilityDamage: [320, 700], healingPower: [320, 700] }
-};
-var V1_RANGE_BY_BAND = {
-  3: [100, 300],
-  5: [200, 400],
-  7: [300, 500],
-  9: [400, 600]
-};
-function weaponBonusRange(tier, stat, version = WEAPON_BONUS_ROLL_VERSION, rarity = "uncommon") {
-  const band = tier === 1 && (version === 6 || version === 7 || version === 8) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
-  if (band === void 0 || tier === 1 && version !== 6 && version !== 7 && version !== 8) return void 0;
-  if ((version === 6 || version === 7) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
-  if (version === 8 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
-  const legacy = WEAPON_BONUS_BPS_BY_BAND[band][stat];
-  if (version === 1) return V1_RANGE_BY_BAND[band];
-  if (version === 2) return legacy;
-  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return void 0;
-  if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "abilityDamage") return void 0;
-  if ((version === 5 || version === 6 || version === 7 || version === 8) && stat === "tenacity") return void 0;
-  const baseline = version === 8 && (stat === "abilityDamage" || stat === "healingPower") ? ABILITY_POWER_BPS_BY_BAND[band] : legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
-  if (!baseline) return void 0;
-  if (tier === 1) {
-    const low = Math.max(10, Math.round(baseline[0] / 20) * 10);
-    const high = Math.max(low + 10, Math.round(baseline[1] / 20) * 10);
-    return rarityAdjustedBonusRange([low, high], rarity);
-  }
-  return rarityAdjustedBonusRange(baseline, rarity);
-}
-var HIGH_RARITIES = ["epic", "legendary", "mythic"];
-var STEP_BPS2 = 10;
-function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) {
-  let item;
-  try {
-    item = itemDef(itemId);
-  } catch {
-    return void 0;
-  }
-  const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
-  const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 || version !== 7 && version !== 8 && !role) return void 0;
-  const count = tier >= 5 || (version === 7 || version === 8 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
-  const pool = version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
-  return { tier, role, count, pool };
-}
-function rollWeaponBonuses(itemId, rarity, receiptKey, trustedRoll) {
-  if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid trusted weapon roll");
-  const cfg = weaponBonusConfig(itemId, rarity);
-  if (!cfg) return void 0;
-  const pool = [...cfg.pool], out = [];
-  const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
-  for (let index = 0; index < cfg.count; index++) {
-    const statUnit = deterministicCraftRarityRoll(`weapon-affix:v8:stat:${seed}:${index}`);
-    const position = Math.min(pool.length - 1, Math.floor(statUnit * pool.length));
-    const [stat] = pool.splice(position, 1);
-    const valueUnit = deterministicCraftRarityRoll(`weapon-affix:v8:value:${seed}:${index}`);
-    const range = weaponBonusRange(cfg.tier, stat, WEAPON_BONUS_ROLL_VERSION, rarity);
-    const steps = (range[1] - range[0]) / STEP_BPS2;
-    out.push({ stat, basisPoints: range[0] + STEP_BPS2 * Math.min(steps, Math.floor(valueUnit * (steps + 1))) });
-  }
-  return out;
-}
-function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROLL_VERSION) {
-  const cfg = weaponBonusConfig(itemId, rarity, version);
-  if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
-  const seen = /* @__PURE__ */ new Set(), out = [];
-  for (const entry2 of raw2) {
-    if (!entry2 || typeof entry2 !== "object") return void 0;
-    const { stat, basisPoints } = entry2;
-    const range = typeof stat === "string" && cfg.pool.includes(stat) ? weaponBonusRange(cfg.tier, stat, version, rarity) : void 0;
-    if (!range || seen.has(stat) || typeof basisPoints !== "number" || !Number.isInteger(basisPoints) || basisPoints < range[0] || basisPoints > range[1] || (basisPoints - range[0]) % STEP_BPS2 !== 0) return void 0;
-    seen.add(stat);
-    out.push({ stat, basisPoints });
-  }
-  return out;
-}
-
-// ../apps/mobile/src/core/equipment-bonus-rolls.ts
-var EQUIPMENT_BONUS_ROLL_VERSION = 7;
-var SHARED_OFFHAND_BONUS_ROLL_VERSION = 8;
-var sharedCandidates = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
-function equipmentBonusMintVersion(itemId) {
-  return sharedCandidates.has(itemId) ? SHARED_OFFHAND_BONUS_ROLL_VERSION : EQUIPMENT_BONUS_ROLL_VERSION;
-}
-var HIGH_RARITIES2 = ["epic", "legendary", "mythic"];
-var LEGACY_ROLE_POOL2 = {
-  Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
-  Damage: ["critRate", "critDamage", "haste", "penetration", "accuracy", "evasion"],
-  Support: ["potency", "haste", "ward", "maxHp", "tenacity", "critRate"]
-};
-var V2_ROLE_POOL = {
-  Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
-  Damage: ["critRate", "critDamage", "abilityDamage", "haste", "penetration", "accuracy", "evasion"],
-  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "tenacity", "critRate"]
-};
-var V3_ROLE_POOL2 = {
-  Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
-  Damage: ["critRate", "critDamage", "haste", "penetration", "accuracy", "evasion"],
-  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "tenacity", "critRate"]
-};
-var ROLE_POOL2 = {
-  Tank: ["maxHp", "armor", "ward", "evasion", "haste"],
-  Damage: ["critRate", "critDamage", "haste", "penetration", "accuracy", "evasion"],
-  Support: ["healingPower", "potency", "haste", "ward", "maxHp", "critRate"]
-};
-var EXTRA_RANGES = {
-  2: { evasion: [20, 70], critDamage: [50, 160] },
-  3: { evasion: [40, 120], critDamage: [100, 300] },
-  5: { evasion: [60, 150], critDamage: [150, 400] },
-  7: { evasion: [80, 180], critDamage: [200, 450] },
-  9: { evasion: [100, 200], critDamage: [250, 500] }
-};
-var BONUS_LABELS = {
-  ...WEAPON_BONUS_LABELS
-};
-var STEP_BPS3 = 10;
-var ELIGIBLE_SLOTS = /* @__PURE__ */ new Set(["helmet", "chest", "gloves", "legs", "boots", "offhand", "cape", "amulet", "ring"]);
-function bandForTier(tier) {
-  return tier >= 9 ? 9 : tier >= 7 ? 7 : tier >= 5 ? 5 : tier >= 3 ? 3 : tier === 2 ? 2 : void 0;
-}
-function sharedOffhandBonusConfig(itemId, rarity) {
-  const piece = sharedCandidates.get(itemId);
-  if (!piece) return void 0;
-  const preferred = piece.preferredStat;
-  const pool = [.../* @__PURE__ */ new Set([preferred, ...ABILITY_POWER_BONUS_STATS.filter((stat) => stat !== "evasion" && stat !== "healingPower")])];
-  return { tier: piece.tier, role: void 0, slot: "offhand", count: piece.tier >= 5 || HIGH_RARITIES2.includes(rarity) ? 2 : 1, pool, preferred };
-}
-function equipmentBonusConfig(itemId, rarity, version = equipmentBonusMintVersion(itemId)) {
-  let item;
-  try {
-    item = itemDef(itemId);
-  } catch {
-    return void 0;
-  }
-  if (version === 8) return item.type === "gear" && item.slot === "offhand" ? sharedOffhandBonusConfig(itemId, rarity) : void 0;
-  if (sharedCandidates.has(itemId)) return void 0;
-  const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
-  const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 || version !== 6 && version !== 7 && !role) return void 0;
-  const count = tier >= 5 || (version === 6 || version === 7 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
-  const pool = version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
-  return { tier, role, slot: item.slot, count, pool };
-}
-function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
-  if (version === 8) {
-    if (slot !== "offhand" || !Number.isInteger(tier) || tier < 1 || tier > 5 || stat === "evasion" || stat === "healingPower") return void 0;
-    if (stat !== "ward" && stat !== "penetration") return equipmentBonusRange(tier, stat, slot, rarity, 7);
-    const band2 = tier <= 2 ? 2 : tier <= 4 ? 3 : 5;
-    const baseline = WEAPON_BONUS_BPS_BY_BAND[band2][stat];
-    const raw2 = tier === 1 ? [Math.max(10, Math.round(baseline[0] / 20) * 10), Math.max(Math.max(10, Math.round(baseline[0] / 20) * 10) + 10, Math.round(baseline[1] / 20) * 10)] : baseline;
-    const base2 = rarityAdjustedBonusRange(raw2, "uncommon");
-    const min2 = Math.max(STEP_BPS3, Math.ceil(base2[0] * 0.8 / STEP_BPS3) * STEP_BPS3);
-    const max2 = Math.max(min2 + STEP_BPS3, Math.floor(base2[1] * 0.8 / STEP_BPS3) * STEP_BPS3);
-    return rarityAdjustedBonusRange([min2, max2], rarity);
-  }
-  const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
-  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
-  if (tier === 1 && version !== 5 && version !== 6 && version !== 7) return void 0;
-  if (version === 7 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
-  if ((version === 5 || version === 6) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
-  if ((version === 3 || version === 4 || version === 5 || version === 6) && stat === "abilityDamage") return void 0;
-  if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "tenacity") return void 0;
-  const base = version === 1 ? stat === "evasion" || stat === "critDamage" ? EXTRA_RANGES[band][stat] : weaponBonusRange(tier, stat, 2) : weaponBonusRange(tier, stat, version === 7 ? 8 : version === 6 ? 7 : version === 5 ? 6 : 3, "uncommon");
-  if (!base) return void 0;
-  const factor = slot === "offhand" ? 0.8 : slot === "amulet" || slot === "ring" ? 0.7 : 0.55;
-  const min = Math.max(STEP_BPS3, Math.ceil(base[0] * factor / STEP_BPS3) * STEP_BPS3);
-  const max = Math.max(min + STEP_BPS3, Math.floor(base[1] * factor / STEP_BPS3) * STEP_BPS3);
-  return version === 1 ? [min, max] : rarityAdjustedBonusRange([min, max], rarity);
-}
-function rollEquipmentBonuses(itemId, rarity, receiptKey, trustedRoll) {
-  if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid trusted equipment roll");
-  const version = equipmentBonusMintVersion(itemId);
-  const cfg = equipmentBonusConfig(itemId, rarity, version);
-  if (!cfg) return void 0;
-  if (version === 8) return rollSharedOffhandBonuses(itemId, rarity, receiptKey, trustedRoll);
-  const available = [...cfg.pool], result = [];
-  const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
-  for (let index = 0; index < cfg.count; index++) {
-    const choice = deterministicCraftRarityRoll(`equipment-affix:v7:stat:${seed}:${index}`);
-    const [stat] = available.splice(Math.min(available.length - 1, Math.floor(choice * available.length)), 1);
-    const [minimum, maximum] = equipmentBonusRange(cfg.tier, stat, cfg.slot, rarity);
-    const steps = (maximum - minimum) / STEP_BPS3;
-    const roll = deterministicCraftRarityRoll(`equipment-affix:v7:value:${seed}:${index}`);
-    result.push({ stat, basisPoints: minimum + STEP_BPS3 * Math.min(steps, Math.floor(roll * (steps + 1))) });
-  }
-  return result;
-}
-function rollSharedOffhandBonuses(itemId, rarity, receiptKey, trustedRoll) {
-  if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid trusted equipment roll");
-  const cfg = sharedOffhandBonusConfig(itemId, rarity);
-  if (!cfg) return void 0;
-  const available = cfg.pool.filter((stat) => stat !== cfg.preferred);
-  const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
-  const result = [];
-  for (let index = 0; index < cfg.count; index++) {
-    const choice = deterministicCraftRarityRoll(`equipment-affix:v8:stat:${seed}:${index}`);
-    const stat = index === 0 ? cfg.preferred : available.splice(Math.min(available.length - 1, Math.floor(choice * available.length)), 1)[0];
-    const range = equipmentBonusRange(cfg.tier, stat, cfg.slot, rarity, 8);
-    if (!range) throw new Error("shared_offhand_bonus_range_missing");
-    const steps = (range[1] - range[0]) / STEP_BPS3;
-    const roll = deterministicCraftRarityRoll(`equipment-affix:v8:value:${seed}:${index}`);
-    result.push({ stat, basisPoints: range[0] + STEP_BPS3 * Math.min(steps, Math.floor(roll * (steps + 1))) });
-  }
-  return result;
-}
-function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return void 0;
-  const cfg = equipmentBonusConfig(itemId, rarity, version);
-  if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
-  if (version === 8 && raw2[0]?.stat !== sharedOffhandBonusConfig(itemId, rarity)?.preferred) return void 0;
-  const seen = /* @__PURE__ */ new Set(), result = [];
-  for (const entry2 of raw2) {
-    if (!entry2 || typeof entry2 !== "object") return void 0;
-    const { stat, basisPoints } = entry2;
-    if (!stat || !cfg.pool.includes(stat) || seen.has(stat)) return void 0;
-    const range = equipmentBonusRange(cfg.tier, stat, cfg.slot, rarity, version);
-    if (!range || typeof basisPoints !== "number" || !Number.isInteger(basisPoints) || basisPoints < range[0] || basisPoints > range[1] || (basisPoints - range[0]) % STEP_BPS3 !== 0) return void 0;
-    seen.add(stat);
-    result.push({ stat, basisPoints });
-  }
-  return result;
-}
-
-// ../apps/mobile/src/core/crafted-gear-instances.ts
-var MAX_CRAFTED_GEAR_INSTANCES = 500;
-var CRAFTED_GEAR_QUALITY_MIN = 0;
-var CRAFTED_GEAR_QUALITY_MAX = 100;
-var LEGACY_CRAFTED_GEAR_QUALITY = 50;
-var CRAFTED_GEAR_QUALITY_POWER = 1.25;
-function isValidCraftedGearQuality(quality) {
-  return typeof quality === "number" && Number.isInteger(quality) && quality >= CRAFTED_GEAR_QUALITY_MIN && quality <= CRAFTED_GEAR_QUALITY_MAX;
-}
-function craftedGearDisplayQuality(instance) {
-  return instance.quality ?? LEGACY_CRAFTED_GEAR_QUALITY;
-}
-var TARGET_CRAFTED_GEAR_COPIES_PER_ITEM = 25;
-function craftedGearQualityFromUnitRoll(roll) {
-  if (!Number.isFinite(roll) || roll < 0 || roll >= 1) throw new Error("Invalid crafted quality roll");
-  return Math.min(CRAFTED_GEAR_QUALITY_MAX, Math.floor(Math.pow(roll, CRAFTED_GEAR_QUALITY_POWER) * (CRAFTED_GEAR_QUALITY_MAX + 1)));
-}
-function craftedGearQualityRoll(trustedRoll, jobId) {
-  if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid crafted quality roll");
-  return craftedGearQualityFromUnitRoll(deterministicCraftRarityRoll(`quality:${trustedRoll.toFixed(12)}:${jobId}`));
-}
-function craftedGearQualityMultiplier(quality) {
-  if (!isValidCraftedGearQuality(quality)) throw new Error("Invalid crafted quality");
-  return 0.75 + quality * 5e-3;
-}
-function clampStatRoll(raw2) {
-  return typeof raw2 === "number" && Number.isFinite(raw2) && raw2 >= 0 && raw2 < 1 ? raw2 : void 0;
-}
-var emptyEnhancement = () => ({ rank: 0, failures: 0, gemIds: [] });
-function normalizeCraftedGearInstances(raw2) {
-  if (!Array.isArray(raw2)) return [];
-  return raw2.filter((row) => row && typeof row === "object" && typeof row.id === "string" && typeof row.itemId === "string" && typeof row.ownerCharacterId === "string").flatMap((row) => {
-    try {
-      const item = itemDef(String(row.itemId));
-      if (item.type !== "gear") return [];
-      const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
-      const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
-      return [{
-        id: String(row.id).slice(0, 180),
-        itemId: item.id,
-        ownerCharacterId: String(row.ownerCharacterId).slice(0, 120),
-        rarity,
-        // Preserve absence as a legacy marker. In particular, do not invent an authoritative Forge roll.
-        quality: isValidCraftedGearQuality(row.quality) ? row.quality : void 0,
-        locked: row.locked === true,
-        statRoll: clampStatRoll(row.statRoll),
-        weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
-        weaponBonusRollVersion: version,
-        equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 ? row.equipmentBonusRollVersion : void 0,
-        acquireSource: "craft",
-        sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
-        createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
-        enhancement: { rank: Math.max(0, Math.min(4, Math.floor(Number(enhancement.rank) || 0))), failures: Math.max(0, Math.floor(Number(enhancement.failures) || 0)), statGemId: typeof enhancement.statGemId === "string" ? enhancement.statGemId : void 0, effectGemId: typeof enhancement.effectGemId === "string" ? enhancement.effectGemId : void 0, statGemRollPercent: normalizeGemRollPercentV1(enhancement.statGemRollPercent), effectGemRollPercent: normalizeGemRollPercentV1(enhancement.effectGemRollPercent), gemIds: Array.isArray(enhancement.gemIds) ? enhancement.gemIds.filter((x) => typeof x === "string").slice(0, 2) : [] }
-      }];
-    } catch {
-      return [];
-    }
-  });
-}
-function craftedGearInstances(state) {
-  return normalizeCraftedGearInstances(state.account.craftedGearInstances);
-}
-function craftedInstancesForItem(state, itemId, ownerCharacterId = state.character?.id) {
-  return craftedGearInstances(state).filter((row) => row.itemId === itemId && (!ownerCharacterId || row.ownerCharacterId === ownerCharacterId));
-}
-function craftedGearCopyCapacity(state, itemId) {
-  const audit = craftedGearLegacyOwnershipAudit(state, itemId);
-  const count = Math.max(audit.physicalCopies, audit.recordedCraftedCopies);
-  return { count, limit: TARGET_CRAFTED_GEAR_COPIES_PER_ITEM, remaining: Math.max(0, TARGET_CRAFTED_GEAR_COPIES_PER_ITEM - count), verified: false };
-}
-function craftedGearLegacyOwnershipAudit(state, itemId) {
-  const count = (stacks) => (stacks ?? []).reduce((sum, stack) => sum + (stack.itemId === itemId && Number.isSafeInteger(stack.quantity) && stack.quantity > 0 ? stack.quantity : 0), 0);
-  const equipped = (equipment) => Object.values(equipment ?? {}).filter((id2) => id2 === itemId).length;
-  const characterInventory = count(state.inventory.stacks) + (state.otherCharacters ?? []).reduce((sum, entry2) => sum + count(entry2.inventory.stacks), 0);
-  const characterPouches = count(state.character?.equipmentPouch?.stacks) + (state.otherCharacters ?? []).reduce((sum, entry2) => sum + count(entry2.character.equipmentPouch?.stacks), 0);
-  const characterOverflow = count(state.overflow.stacks) + (state.otherCharacters ?? []).reduce((sum, entry2) => sum + count(entry2.overflow.stacks), 0);
-  const equippedCopies = equipped(state.character?.equipment) + (state.otherCharacters ?? []).reduce((sum, entry2) => sum + equipped(entry2.character.equipment), 0);
-  const bankCopies = count(state.bank.stacks);
-  const physicalCount = characterInventory + characterPouches + characterOverflow + equippedCopies + bankCopies;
-  const instances = craftedGearInstances(state).filter((row) => row.itemId === itemId);
-  return {
-    itemId,
-    recordedCraftedCopies: instances.length,
-    physicalCopies: physicalCount,
-    inventoryCopies: characterInventory,
-    equipmentPouchCopies: characterPouches,
-    bankCopies,
-    overflowCopies: characterOverflow,
-    equippedCopies,
-    /** Physical stacks may also contain uncrafted gear, hence this is only a lower-bound warning. */
-    minimumUnlocatedInstanceCount: Math.max(0, instances.length - physicalCount),
-    possibleUntrackedCopies: Math.max(0, physicalCount - instances.length),
-    /** No copy-specific ownership evidence exists in legacy itemId-only slots. */
-    verifiedForAutoSell: false
-  };
-}
-function bestCraftedInstanceForItem(state, itemId, ownerCharacterId = state.character?.id) {
-  return craftedInstancesForItem(state, itemId, ownerCharacterId).slice().sort((a, b) => craftedRarityStatMultiplier(itemId, b.rarity) - craftedRarityStatMultiplier(itemId, a.rarity) || b.enhancement.rank - a.enhancement.rank || craftedGearDisplayQuality(b) - craftedGearDisplayQuality(a) || b.createdAtMs - a.createdAtMs)[0];
-}
-function effectiveOwnedGearRarity(state, itemId, ownerCharacterId = state.character?.id) {
-  return bestCraftedInstanceForItem(state, itemId, ownerCharacterId)?.rarity ?? itemRarity(itemDef(itemId));
-}
-function draftCraftedGearInstance(args) {
-  const rarity = craftedGearRarity(args.itemId, args.roll, args.forgeRarityBonusPercent);
-  const weaponBonuses = rollWeaponBonuses(args.itemId, rarity, args.jobId, args.roll);
-  const equipmentBonuses = rollEquipmentBonuses(args.itemId, rarity, args.jobId, args.roll);
-  return {
-    id: `gear:${args.ownerCharacterId}:${args.jobId}`,
-    itemId: args.itemId,
-    ownerCharacterId: args.ownerCharacterId,
-    rarity,
-    quality: craftedGearQualityRoll(args.roll, args.jobId),
-    weaponBonuses,
-    // Never stamp a version without an actual minted bonus payload.
-    weaponBonusRollVersion: weaponBonuses?.length ? WEAPON_BONUS_ROLL_VERSION : void 0,
-    equipmentBonuses,
-    equipmentBonusRollVersion: equipmentBonuses?.length ? equipmentBonusMintVersion(args.itemId) : void 0,
-    locked: false,
-    statRoll: deterministicCraftRarityRoll(`stat:${args.jobId}:${args.ownerCharacterId}`),
-    acquireSource: "craft",
-    sourceReceiptKey: args.jobId,
-    createdAtMs: args.createdAtMs,
-    enhancement: emptyEnhancement()
-  };
-}
-function createCraftedGearInstance(state, args) {
-  const previous = craftedGearInstances(state);
-  if (previous.some((row) => row.sourceReceiptKey === args.jobId)) throw new Error("Crafting receipt has already been claimed");
-  if (previous.length >= MAX_CRAFTED_GEAR_INSTANCES) throw new Error("Crafted equipment storage is full; existing equipment was not removed");
-  const instance = draftCraftedGearInstance(args);
-  return { state: { ...state, account: { ...state.account, craftedGearInstances: [...previous, instance] } }, instance };
-}
-function craftClaimSubRoll(trustedRoll, jobId) {
-  if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid crafted rarity roll");
-  return deterministicCraftRarityRoll(`${trustedRoll.toFixed(12)}:${jobId}`);
-}
-function craftedInstanceResult(state, instance) {
-  const copies = craftedInstancesForItem(state, instance.itemId, instance.ownerCharacterId), baseRarity = "common";
-  return {
-    instanceId: instance.id,
-    itemId: instance.itemId,
-    rarity: instance.rarity,
-    quality: instance.quality,
-    baseRarity,
-    weaponBonuses: instance.weaponBonuses,
-    weaponBonusRollVersion: instance.weaponBonusRollVersion,
-    equipmentBonuses: instance.equipmentBonuses,
-    equipmentBonusRollVersion: instance.equipmentBonusRollVersion,
-    // Trusted command response metadata for read-only public forge announcements.
-    itemName: itemDef(instance.itemId).name,
-    crafterName: state.character?.id === instance.ownerCharacterId ? state.character.name : (state.otherCharacters ?? []).find((row) => row.character.id === instance.ownerCharacterId)?.character.name ?? "Adventurer",
-    qualityProc: instance.rarity !== baseRarity,
-    duplicateCount: Math.max(0, copies.length - 1),
-    statMultiplier: craftedRarityStatMultiplier(instance.itemId, instance.rarity) * (instance.quality === void 0 ? 1 : craftedGearQualityMultiplier(instance.quality)),
-    autoSold: void 0,
-    saleGold: 0
-  };
 }
 
 // ../apps/mobile/src/core/gathering-tool-rolls.ts
@@ -57189,6 +55998,144 @@ function dailySupplyActivityMode(activity) {
 
 // ../apps/mobile/src/core/gem-progression-v1.ts
 init_progression();
+
+// ../apps/mobile/src/core/gem-pouch.ts
+var GEM_POUCH_BASE_CAPACITY = 30;
+var GEM_POUCH_UPGRADES = [
+  { capacity: 40, cost: 5e3, level: 10 },
+  { capacity: 50, cost: 15e3, level: 20 },
+  { capacity: 60, cost: 4e4, level: 35 },
+  { capacity: 75, cost: 1e5, level: 50 },
+  { capacity: 100, cost: 25e4, level: 70 }
+];
+function isGemPouchItemId(itemId) {
+  try {
+    const item = itemDef(itemId);
+    return item.type === "gem" || !!item.rawGemFamilyId;
+  } catch {
+    return false;
+  }
+}
+function normalizeGemPouch(raw2) {
+  const value = raw2 && typeof raw2 === "object" && !Array.isArray(raw2) ? raw2 : {};
+  const capacity = [GEM_POUCH_BASE_CAPACITY, ...GEM_POUCH_UPGRADES.map((t) => t.capacity)].includes(Number(value.capacity)) ? Number(value.capacity) : GEM_POUCH_BASE_CAPACITY;
+  const grouped2 = /* @__PURE__ */ new Map();
+  for (const stack of Array.isArray(value.stacks) ? value.stacks : []) {
+    if (!stack || typeof stack.itemId !== "string" || !isGemPouchItemId(stack.itemId) || stack.instanceId !== void 0 || !Number.isSafeInteger(stack.quantity) || stack.quantity <= 0) continue;
+    const next = (grouped2.get(stack.itemId) ?? 0) + stack.quantity;
+    if (Number.isSafeInteger(next)) grouped2.set(stack.itemId, next);
+  }
+  return { capacity, stacks: [...grouped2].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })) };
+}
+function gemPouch(state) {
+  return normalizeGemPouch(state.account.gemPouch);
+}
+function gemPouchUpgradePreview(state) {
+  return GEM_POUCH_UPGRADES.find((tier) => tier.capacity > gemPouch(state).capacity) ?? null;
+}
+function upgradeGemPouch(state) {
+  if (!state.character) throw new Error("Create a character first");
+  const next = gemPouchUpgradePreview(state);
+  if (!next) throw new Error("Gem Pouch is already at maximum capacity");
+  if (state.character.level < next.level) throw new Error(`Requires Level ${next.level}`);
+  if (state.character.gold < next.cost) throw new Error(`Requires ${next.cost.toLocaleString()} Gold`);
+  return {
+    ...state,
+    character: { ...state.character, gold: state.character.gold - next.cost },
+    account: { ...state.account, gemPouch: { ...gemPouch(state), capacity: next.capacity } }
+  };
+}
+function stackQty(stacks, id2) {
+  return stacks.reduce((total, row) => total + (row.itemId === id2 && row.instanceId === void 0 ? row.quantity : 0), 0);
+}
+function gemStorageQuantity(state, id2) {
+  return stackQty(state.inventory.stacks, id2) + stackQty(state.bank.stacks, id2) + (isGemPouchItemId(id2) ? stackQty(gemPouch(state).stacks, id2) : 0);
+}
+function addStack2(stacks, capacity, itemId, quantity2) {
+  const index = stacks.findIndex((row) => row.itemId === itemId && row.instanceId === void 0);
+  if (index >= 0) {
+    const next = stacks.map((row) => ({ ...row }));
+    const amount = next[index].quantity + quantity2;
+    if (!Number.isSafeInteger(amount)) throw new Error("Gem stack quantity is too large");
+    next[index].quantity = amount;
+    return next;
+  }
+  if (stacks.filter((row) => row.quantity > 0).length >= capacity) return null;
+  return [...stacks, { itemId, quantity: quantity2 }];
+}
+function tryStoreGemInPouch(state, itemId, quantity2) {
+  if (!isGemPouchItemId(itemId)) return null;
+  if (!Number.isSafeInteger(quantity2) || quantity2 < 1) throw new Error("Invalid gem quantity");
+  const pouch = gemPouch(state), stored = addStack2(pouch.stacks, pouch.capacity, itemId, quantity2);
+  return stored ? { ...state, account: { ...state.account, gemPouch: { ...pouch, stacks: stored } } } : null;
+}
+function storePouchGem(state, itemId, quantity2 = 1) {
+  if (!isGemPouchItemId(itemId) || !Number.isSafeInteger(quantity2) || quantity2 < 1) throw new Error("Invalid gem reward");
+  const stored = tryStoreGemInPouch(state, itemId, quantity2);
+  if (stored) return stored;
+  const inv = addStack2(state.inventory.stacks, entitlementStorageCapacity(state, "inventory"), itemId, quantity2);
+  if (inv) return { ...state, inventory: { ...state.inventory, stacks: inv } };
+  const bank = addStack2(state.bank.stacks, entitlementStorageCapacity(state, "bank"), itemId, quantity2);
+  if (bank) return { ...state, bank: { ...state.bank, stacks: bank } };
+  throw new Error("Gem Pouch, Inventory and Bank are full");
+}
+function sellPouchGem(state, itemId, quantity2) {
+  if (!state.character) throw new Error("Create a character first");
+  if (!isGemPouchItemId(itemId) || !Number.isSafeInteger(quantity2) || quantity2 < 1) throw new Error("Invalid gem sale");
+  if (state.settings.favoriteItemIds?.includes(itemId)) throw new Error("Favorite gems cannot be sold");
+  if (state.settings.lockedItemIds?.includes(itemId)) throw new Error("Locked gems cannot be sold");
+  const pouch = gemPouch(state), owned = stackQty(pouch.stacks, itemId);
+  if (owned < quantity2) throw new Error("Not enough gems in the pouch");
+  const proceeds = itemDef(itemId).value * quantity2;
+  if (!Number.isSafeInteger(proceeds) || !Number.isSafeInteger(state.character.gold + proceeds)) throw new Error("Gold amount exceeds supported limit");
+  const stacks = pouch.stacks.map((row) => row.itemId === itemId ? { ...row, quantity: row.quantity - quantity2 } : row).filter((row) => row.quantity > 0);
+  return {
+    ...state,
+    account: { ...state.account, gemPouch: { ...pouch, stacks } },
+    character: { ...state.character, gold: state.character.gold + proceeds }
+  };
+}
+function consumeGemFromStorage(state, itemId, quantity2) {
+  if (!Number.isSafeInteger(quantity2) || quantity2 < 1 || gemStorageQuantity(state, itemId) < quantity2)
+    throw new Error(`Need ${quantity2} ${itemDef(itemId).name}`);
+  let left = quantity2;
+  const take4 = (stacks) => stacks.map((row) => {
+    if (row.itemId !== itemId || row.instanceId !== void 0 || left <= 0) return row;
+    const used = Math.min(left, row.quantity);
+    left -= used;
+    return { ...row, quantity: row.quantity - used };
+  }).filter((row) => row.quantity > 0);
+  const pouch = gemPouch(state), pouchStacks = isGemPouchItemId(itemId) ? take4(pouch.stacks) : pouch.stacks;
+  const inventory = take4(state.inventory.stacks), bank = take4(state.bank.stacks);
+  return {
+    ...state,
+    account: { ...state.account, gemPouch: { ...pouch, stacks: pouchStacks } },
+    inventory: { ...state.inventory, stacks: inventory },
+    bank: { ...state.bank, stacks: bank }
+  };
+}
+function migrateGemPouch(state) {
+  if (state.account.gemPouchMigrationDone === true) return state;
+  let pouch = gemPouch(state);
+  const move = (stacks) => stacks.filter((row) => {
+    if (!row || typeof row.itemId !== "string" || row.instanceId !== void 0 || !isGemPouchItemId(row.itemId) || !Number.isSafeInteger(row.quantity) || row.quantity <= 0) return true;
+    const placed = addStack2(pouch.stacks, pouch.capacity, row.itemId, row.quantity);
+    if (!placed) return true;
+    pouch = { ...pouch, stacks: placed };
+    return false;
+  });
+  const inventory = move(state.inventory.stacks), bank = move(state.bank.stacks);
+  const otherCharacters = state.otherCharacters?.map((entry2) => ({ ...entry2, inventory: { ...entry2.inventory, stacks: move(Array.isArray(entry2.inventory?.stacks) ? entry2.inventory.stacks : []) } }));
+  return {
+    ...state,
+    account: { ...state.account, gemPouch: pouch, gemPouchMigrationDone: true },
+    otherCharacters,
+    inventory: { ...state.inventory, stacks: inventory },
+    bank: { ...state.bank, stacks: bank }
+  };
+}
+
+// ../apps/mobile/src/core/gem-progression-v1.ts
 var GEM_EFFECT_RESONANCE_CAP_V1 = 3;
 var GEM_COMBINE_SUCCESS_PERCENT_V1 = { 1: 90, 2: 80, 3: 70, 4: 60, 5: 55, 6: 50 };
 function gemCombineSuccessPercentV1(fromGrade) {
@@ -57514,6 +56461,222 @@ function acquisitionProjectionForDestination(state, itemId, quantity2, destinati
     return { sourceKind: "dungeon", sourceId: source.dungeonId, quantityPerHour: rate, etaSeconds: needed / rate * 3600, basis: "average", chance: source.chance, oneIn: 1 / source.chance };
   }
   return void 0;
+}
+
+// ../apps/mobile/src/core/processing.ts
+init_progression();
+init_meal_buffs();
+var MAX_PROCESSING_BATCHES = 1e4;
+function storedQuantity(stacks, itemId) {
+  return stacks.filter((stack) => stack.itemId === itemId).reduce((total, stack) => total + stack.quantity, 0);
+}
+function take(stacks, itemId, quantity2) {
+  let remaining = quantity2;
+  const next = stacks.map((stack) => {
+    const amount = stack.itemId === itemId ? Math.min(remaining, stack.quantity) : 0;
+    remaining -= amount;
+    return { ...stack, quantity: stack.quantity - amount };
+  }).filter((stack) => stack.quantity > 0);
+  if (remaining > 0) throw new Error("Not enough ingredients.");
+  return next;
+}
+function processingRecipeDef(recipeId) {
+  const recipe2 = recipeDef(recipeId);
+  if (!recipe2 || !recipe2.repeatableTraining || recipe2.skillId === "alchemy" || recipe2.noviceSetId) return void 0;
+  const output = itemDef(recipe2.output.itemId);
+  return output.type === "material" || output.type === "food" ? recipe2 : void 0;
+}
+function isTimedProcessingRecipe(recipeId) {
+  return !!processingRecipeDef(recipeId);
+}
+function processingAvailability(state, recipeId, batches = 1, allowActivityReplacement = false, nowMs = Date.now()) {
+  const recipe2 = processingRecipeDef(recipeId), countValid = Number.isSafeInteger(batches) && batches >= 1 && batches <= MAX_PROCESSING_BATCHES, count = countValid ? batches : 1;
+  const inputs = (recipe2?.inputs ?? []).map((input) => ({ ...input, quantity: input.quantity * count, inventory: storedQuantity(state.inventory.stacks, input.itemId), bank: storedQuantity(state.bank.stacks, input.itemId) }));
+  const gold = (recipe2?.gold ?? 0) * count, skill2 = recipe2 ? state.skills.find((entry2) => entry2.skillId === recipe2.skillId) : void 0;
+  const materialMax = recipe2 && recipe2.inputs.length ? Math.min(...recipe2.inputs.map((input) => Math.floor((storedQuantity(state.inventory.stacks, input.itemId) + storedQuantity(state.bank.stacks, input.itemId)) / input.quantity))) : MAX_PROCESSING_BATCHES;
+  const goldMax = recipe2?.gold ? Math.floor((state.character?.gold ?? 0) / recipe2.gold) : MAX_PROCESSING_BATCHES;
+  const seasonal = isWinterHearthLightRecipe(recipeId), seasonalOpen = !seasonal || winterHearthLightRecipeAvailable(state, nowMs), weeklyBatches = seasonal ? seasonalOpen ? winterHearthRemainingCraftBatches(state, nowMs) : 0 : MAX_PROCESSING_BATCHES;
+  const maxBatches = Math.max(0, Math.min(MAX_PROCESSING_BATCHES, materialMax, goldMax, weeklyBatches));
+  const reason = !recipe2 ? "This recipe is not a repeatable processing recipe." : !state.character ? "Create a character first." : !countValid ? `Choose 1\u2013${MAX_PROCESSING_BATCHES.toLocaleString()} batches.` : !seasonalOpen ? "Winter Hearth crafting is closed." : seasonal && count > weeklyBatches ? "Winter Hearth weekly crafting allowance reached." : state.activity && !allowActivityReplacement ? "Stop the current activity before starting processing." : recipe2.classId && recipe2.classId !== state.character.classId ? "This recipe belongs to another class." : state.character.level < (recipe2.characterLevel ?? 1) ? `Requires character level ${recipe2.characterLevel}.` : (skill2?.level ?? 0) < recipe2.level ? `Requires ${recipe2.skillId} level ${recipe2.level}.` : state.character.gold < gold ? `Requires ${gold} Gold on this character.` : inputs.some((input) => input.inventory + input.bank < input.quantity) ? "Missing ingredients. Inventory and Bank are available; overflow is not." : "Ready to reserve and process.";
+  return { ready: !!recipe2 && !!state.character && countValid && seasonalOpen && count <= weeklyBatches && (allowActivityReplacement || !state.activity) && (!recipe2.classId || recipe2.classId === state.character.classId) && state.character.level >= (recipe2.characterLevel ?? 1) && (skill2?.level ?? 0) >= recipe2.level && state.character.gold >= gold && inputs.every((input) => input.inventory + input.bank >= input.quantity), reason, inputs, gold, maxBatches, recipe: recipe2, weeklyRemainingLights: seasonal ? weeklyBatches * WINTER_HEARTH_LIGHTS_PER_BATCH : void 0 };
+}
+function startProcessingBatch(state, recipeId, batches, nowMs) {
+  if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("Invalid processing time.");
+  if (isWinterHearthLightRecipe(recipeId) && !winterHearthLightRecipeAvailable(state, nowMs)) throw new Error("Winter Hearth crafting is closed.");
+  const status = processingAvailability(state, recipeId, batches, false, nowMs);
+  if (!status.ready) throw new Error(status.reason);
+  const recipe2 = status.recipe;
+  let inventory = state.inventory.stacks, bank = state.bank.stacks;
+  for (const input of status.inputs) {
+    const fromInventory = Math.min(storedQuantity(inventory, input.itemId), input.quantity);
+    inventory = take(inventory, input.itemId, fromInventory);
+    bank = take(bank, input.itemId, input.quantity - fromInventory);
+  }
+  const bonuses = characterPermanentMultipliers(state), pace = professionActionPace(state, recipe2, "batch");
+  const processing = {
+    version: 1,
+    recipeId: recipe2.id,
+    skillId: recipe2.skillId,
+    totalBatches: batches,
+    remainingBatches: batches,
+    inputsPerBatch: recipe2.inputs.map((input) => ({ ...input })),
+    goldPerBatch: recipe2.gold,
+    outputPerBatch: { ...recipe2.output },
+    ...recipe2.skillId === "cooking" && mealBonusDef(recipe2.output.itemId) ? { fixedMealOutput: true } : {},
+    cycleSeconds: pace.cycleSeconds,
+    xpPerBatch: pace.xpPerAction,
+    ...isWinterHearthLightRecipe(recipe2.id) ? { seasonEndsAtMs: Math.min(WINTER_HEARTH_2026_END_MS, state.account.liveEvent.endsAtMs, winterHearthCraftWeekEndMs(nowMs)) } : {}
+  };
+  return {
+    ...state,
+    character: { ...state.character, gold: state.character.gold - status.gold },
+    inventory: { ...state.inventory, stacks: inventory },
+    bank: { ...state.bank, stacks: bank },
+    activity: { kind: "processing", targetId: recipe2.id, startedAtMs: nowMs, lastClaimAtMs: nowMs, progressFraction: 0, bonusSnapshot: bonuses, skillAffinity: captureSkillAffinity(state, recipe2.skillId), processing }
+  };
+}
+function processingRunCapacity(state, recipeId, afkCapSeconds, allowActivityReplacement = false, nowMs = Date.now()) {
+  const status = processingAvailability(state, recipeId, 1, allowActivityReplacement, nowMs);
+  const cycleSeconds = status.ready && status.recipe ? professionActionPace(state, status.recipe, "batch").cycleSeconds : 0;
+  const timeBatches = cycleSeconds > 0 && Number.isFinite(afkCapSeconds) ? Math.max(0, Math.floor(Math.max(0, afkCapSeconds) / cycleSeconds)) : 0;
+  return { ...status, timeBatches, availableBatches: status.ready ? Math.min(status.maxBatches, timeBatches) : 0 };
+}
+function startProcessingUntilLimited(state, recipeId, nowMs, afkCapSeconds) {
+  const status = processingRunCapacity(state, recipeId, afkCapSeconds, false, nowMs);
+  if (!status.ready) throw new Error(status.reason);
+  const batches = status.availableBatches;
+  if (batches < 1) throw new Error("Not enough AFK time for one processing cycle.");
+  return startProcessingBatch(state, recipeId, batches, nowMs);
+}
+function previewProcessingReward(state, elapsed, xpFactorAtWorkTime) {
+  const activity = state.activity, processing = activity?.processing;
+  if (activity?.kind !== "processing" || !processing) throw new Error("Missing reserved processing batch.");
+  const seasonal = isWinterHearthLightRecipe(processing.recipeId), progress = elapsed / processing.cycleSeconds + (activity.progressFraction ?? 0), actions = Math.min(processing.remainingBatches, seasonal ? winterHearthCompletedBatchAllowance(state, activity.startedAtMs) : MAX_PROCESSING_BATCHES, Math.max(0, Math.floor(progress + 1e-10))), remaining = processing.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
+  const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * processing.cycleSeconds), times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * processing.cycleSeconds) * 1e3));
+  const xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, processing.skillId) : `xp:processing:${processing.skillId}`, rawXp = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * processing.xpPerBatch + (remainders[xpKey] ?? 0), wholeXp = Math.floor(rawXp + 1e-10), skill2 = state.skills.find((row) => row.skillId === processing.skillId);
+  const xp = Math.max(0, Math.min(wholeXp, totalXpAtLevel(100) - (skill2?.xp ?? 0)));
+  remainders[xpKey] = xp < wholeXp ? 0 : Math.max(0, rawXp - wholeXp);
+  const mastery = professionMasteryMultipliers(processing.recipeId, state.account.professionMasteryByAction?.[processing.recipeId]), yieldKey = `mastery:processing:${processing.recipeId}:yield`, yieldRaw = actions * processing.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = seasonal ? actions * WINTER_HEARTH_LIGHTS_PER_BATCH : processing.fixedMealOutput ? actions : Math.floor(yieldRaw + 1e-10);
+  if (!seasonal && !processing.fixedMealOutput) remainders[yieldKey] = Math.max(0, yieldRaw - yieldQuantity);
+  const qualifyingActivitySeconds = remaining ? elapsed : actions ? Math.max(0, Math.min(elapsed, (times[times.length - 1] - activity.lastClaimAtMs) / 1e3)) : 0;
+  return {
+    xp,
+    gold: 0,
+    items: actions && yieldQuantity ? [{ itemId: processing.outputPerBatch.itemId, quantity: yieldQuantity }] : [],
+    kills: 0,
+    craftingActions: actions,
+    elapsedSeconds: elapsed,
+    qualifyingActivitySeconds,
+    nextProcessingRemaining: remaining,
+    nextProgressFraction: remaining ? Math.max(0, Math.min(1 - Number.EPSILON, progress - actions)) : 0,
+    nextRewardRemainders: remainders,
+    craftingCompletedAtMs: times,
+    stoppedReason: remaining ? void 0 : "Reserved processing batch complete"
+  };
+}
+function processingRefund(processing) {
+  return { items: processing.inputsPerBatch.map((input) => ({ itemId: input.itemId, quantity: input.quantity * processing.remainingBatches })), gold: processing.goldPerBatch * processing.remainingBatches };
+}
+
+// ../apps/mobile/src/core/world-navigation.ts
+var FIRST_CHAPTER_BOSS_ID = "FALLEN_KNIGHT";
+var POST_CHAPTER_ONE_REGIONS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS, "ASHLANDS"]);
+var REGION_SCOUT_REQUIREMENTS = {
+  OLD_MINES: "SCOUT_IRONWOOD",
+  KINGS_ROAD: "SCOUT_OLD_MINES",
+  SAFFRON_GATE: "SCOUT_KINGS_ROAD",
+  SCORCHWIND_FLATS: "SCOUT_SUNSCAR",
+  MIRAGE_BASIN: "SCOUT_SUNSCAR_SCORCHWIND",
+  TYRANTS_CROWN: "SCOUT_SUNSCAR_MIRAGE",
+  THAWGATE: "SCOUT_SUNSCAR_CROWN",
+  WHITEPINE_REACH: "SCOUT_FROSTMARCH",
+  SHIVERLAKE: "SCOUT_FROSTMARCH_WHITEPINE",
+  WYRMSPINE: "SCOUT_FROSTMARCH_SHIVERLAKE",
+  ASHLANDS: "SCOUT_FROSTMARCH_WYRMSPINE"
+};
+var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS]);
+function retainedRegionalVisit(state, zone) {
+  if (!RETAINED_VISIT_IDS.has(zone.id)) return false;
+  const order = (id2) => WORLD_ZONES.findIndex((row) => row.id === id2);
+  const here = WORLD_CHAPTER_GROUPS.find((chapter) => chapter.id === state.currentRegionId)?.regionIds[0] ?? state.currentRegionId;
+  if (here === zone.id) return true;
+  const position = order(here);
+  if (position >= 0 && position > order(zone.id)) return true;
+  return MONSTERS.some((monster) => monster.zone === zone.name && (state.unlockedMonsterIds ?? []).includes(monster.id));
+}
+function regionTravelLockReason(state, zone) {
+  if (worldZoneInDevelopment(zone)) return zone.name + " is still in development";
+  const level = state.character?.level ?? 1;
+  const retainedVisit = retainedRegionalVisit(state, zone);
+  if (level < zone.minLevel && !retainedVisit) return `Reach Level ${zone.minLevel} to travel to ${zone.name}`;
+  if (POST_CHAPTER_ONE_REGIONS.has(zone.id) && !(state.defeatedBossIds ?? []).includes(FIRST_CHAPTER_BOSS_ID) && !retainedVisit) return `Defeat the Fallen Knight to unlock ${zone.name}`;
+  const routeId = REGION_SCOUT_REQUIREMENTS[zone.id];
+  if (routeId && !(state.exploredRouteIds ?? []).includes(routeId) && !retainedVisit) {
+    const source = routeId.replace(/^SCOUT_/, "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+    return `Complete ${source} scouting to discover the route to ${zone.name}`;
+  }
+  return void 0;
+}
+function regionTravelAvailability(state, zone) {
+  if (worldZoneInDevelopment(zone)) return "inDevelopment";
+  return regionTravelLockReason(state, zone) ? "locked" : "available";
+}
+function furthestUnlockedCombatZone(state) {
+  if (!state.character) return void 0;
+  const released = WORLD_ZONES.filter((zone) => !worldZoneInDevelopment(zone));
+  let highest = 0;
+  const consider = (id2) => {
+    const index = released.findIndex((zone) => zone.id === id2);
+    if (index > highest) highest = index;
+  };
+  for (const zone of released) {
+    if (regionTravelAvailability(state, zone) === "available") consider(zone.id);
+  }
+  consider(state.currentRegionId);
+  const known3 = new Set(state.unlockedMonsterIds ?? []);
+  if (state.activity?.kind === "combat") known3.add(state.activity.targetId);
+  for (const monster of MONSTERS) {
+    if (!monster.boss && known3.has(monster.id)) {
+      const zone = released.find((zone2) => zone2.name === monster.zone);
+      if (zone) consider(zone.id);
+    }
+  }
+  return released[highest];
+}
+function cumulativeMonsterUnlockIds(state) {
+  const furthest = furthestUnlockedCombatZone(state);
+  const original = state.unlockedMonsterIds ?? [];
+  if (!furthest) return original;
+  const released = WORLD_ZONES.filter((zone) => !worldZoneInDevelopment(zone));
+  const chapterIds = SUNSCAR_CHAPTER_IDS.has(furthest.id) ? SUNSCAR_CHAPTER_IDS : FROSTMARCH_CHAPTER_IDS.has(furthest.id) ? FROSTMARCH_CHAPTER_IDS : void 0;
+  const maxIndex = released.reduce((highest, zone, index) => zone.id === furthest.id || chapterIds?.has(zone.id) ? Math.max(highest, index) : highest, -1);
+  const level = state.character?.level ?? 0;
+  const eligible = MONSTERS.filter((monster) => !monster.boss && (!REGIONAL_CHAPTER_NEW_MONSTER_IDS.has(monster.id) || level >= monster.unlockLevel) && released.some((zone, index) => index <= maxIndex && zone.name === monster.zone)).map((monster) => monster.id);
+  return [.../* @__PURE__ */ new Set([...original, ...eligible])];
+}
+function restoreCumulativeMonsterUnlocks(state) {
+  const ids2 = cumulativeMonsterUnlockIds(state);
+  const old = state.unlockedMonsterIds ?? [];
+  return ids2.length === old.length && ids2.every((id2, index) => id2 === old[index]) ? state : { ...state, unlockedMonsterIds: ids2 };
+}
+function encounterLockRequirement(state, monster) {
+  const region = WORLD_ZONES.find((zone) => zone.name === monster.zone), level = state.character?.level ?? 0;
+  if (region && worldZoneInDevelopment(region)) return { kind: "regionProgression" };
+  if (REGIONAL_CHAPTER_NEW_MONSTER_IDS.has(monster.id)) {
+    const required = Math.max(monster.unlockLevel, region?.minLevel ?? 1);
+    if (level < required) return { kind: "level", level: required };
+  }
+  if (!monster.boss && cumulativeMonsterUnlockIds(state).includes(monster.id)) return void 0;
+  if (level < (region?.minLevel ?? 1)) return { kind: "level", level: region?.minLevel ?? 1 };
+  if (monster.boss) {
+    if (level < monster.unlockLevel) return { kind: "level", level: monster.unlockLevel };
+    return state.quests.find((q2) => q2.questId === "QST_014")?.status === "locked" ? { kind: "story" } : void 0;
+  }
+  if (state.unlockedMonsterIds.includes(monster.id)) return void 0;
+  if (level < monster.unlockLevel) return { kind: "level", level: monster.unlockLevel };
+  const route = EXPLORATION_ROUTES.find((row) => row.unlockMonsterId === monster.id);
+  if (route && !(state.exploredRouteIds ?? []).includes(route.id)) return { kind: "exploration", routeId: route.id, routeName: route.name };
+  return { kind: "regionProgression" };
 }
 
 // ../apps/mobile/src/core/working-toward.ts
@@ -58268,6 +57431,1189 @@ function disposeCraftedGearInstance(state, instanceId, method) {
   return next;
 }
 
+// ../apps/mobile/src/core/loadout-storage.ts
+var qty2 = (stacks, id2) => stacks.find((entry2) => entry2.itemId === id2)?.quantity ?? 0;
+var take2 = (stacks, id2) => stacks.map((entry2) => entry2.itemId === id2 ? { ...entry2, quantity: entry2.quantity - 1 } : { ...entry2 }).filter((entry2) => entry2.quantity > 0);
+var put = (stacks, capacity, id2) => {
+  const index = stacks.findIndex((entry2) => entry2.itemId === id2);
+  if (index >= 0) {
+    const next = stacks.map((entry2) => ({ ...entry2 }));
+    next[index].quantity += 1;
+    return next;
+  }
+  if (stacks.length >= capacity) throw new Error("STORAGE_FULL");
+  return [...stacks.map((entry2) => ({ ...entry2 })), { itemId: id2, quantity: 1 }];
+};
+function planLoadoutStorage(input) {
+  let inventory = input.inventory.map((entry2) => ({ ...entry2 })), bank = input.bank.map((entry2) => ({ ...entry2 }));
+  const slots2 = [.../* @__PURE__ */ new Set([...Object.keys(input.currentEquipment), ...Object.keys(input.desiredEquipment)])];
+  const equipment = {}, skipped = [];
+  for (const slot of slots2) {
+    const wanted = input.desiredEquipment[slot], equipped = input.currentEquipment[slot];
+    if (wanted === equipped) {
+      equipment[slot] = equipped;
+      continue;
+    }
+    if (!wanted) {
+      equipment[slot] = void 0;
+      continue;
+    }
+    if (qty2(inventory, wanted) > 0) {
+      inventory = take2(inventory, wanted);
+      equipment[slot] = wanted;
+    } else if (qty2(bank, wanted) > 0) {
+      bank = take2(bank, wanted);
+      equipment[slot] = wanted;
+    } else {
+      skipped.push(wanted);
+      equipment[slot] = equipped;
+    }
+  }
+  for (const slot of slots2) {
+    const old = input.currentEquipment[slot];
+    if (!old || equipment[slot] === old) continue;
+    try {
+      inventory = put(inventory, input.inventoryCapacity, old);
+    } catch (error) {
+      if (error instanceof Error && error.message === "STORAGE_FULL") bank = put(bank, input.bankCapacity, old);
+      else throw error;
+    }
+  }
+  return { inventory, bank, equipment, skipped };
+}
+
+// ../apps/mobile/src/core/character-loadouts.ts
+init_faith2();
+var CHARACTER_LOADOUT_SLOT_COUNT = 2;
+var MAX_CHARACTER_LOADOUT_SLOTS = 5;
+function characterLoadoutSlotCount(_state) {
+  return CHARACTER_LOADOUT_SLOT_COUNT;
+}
+var slots = ["weapon", "offhand", "helmet", "chest", "legs", "boots", "gloves", "cape", "amulet", "ring"];
+var cleanName = (value, fallback2) => typeof value === "string" && value.trim() ? value.trim().slice(0, 28) : fallback2;
+function normalizeCharacterLoadouts(value, classId, slotCount = MAX_CHARACTER_LOADOUT_SLOTS) {
+  if (!Array.isArray(value)) return [];
+  const limit = Math.max(CHARACTER_LOADOUT_SLOT_COUNT, Math.min(MAX_CHARACTER_LOADOUT_SLOTS, slotCount)), bySlot = /* @__PURE__ */ new Map();
+  value.slice(0, 12).forEach((raw2, index) => {
+    if (!raw2 || typeof raw2 !== "object" || raw2.classId !== classId) return;
+    const slotIndex = Number.isInteger(raw2.slotIndex) ? raw2.slotIndex : index;
+    if (slotIndex < 0 || slotIndex >= limit || bySlot.has(slotIndex)) return;
+    const equipment = {};
+    for (const slot of slots) {
+      const id2 = raw2.equipment?.[slot];
+      const def = typeof id2 === "string" ? ITEMS.find((item) => item.id === id2) : void 0;
+      if (def?.type === "gear" && isReleasedEquipmentItemId(id2) && def.slot === slot && equipmentClassCompatible(def, classId)) equipment[slot] = id2;
+    }
+    const foodId = typeof raw2.foodId === "string" && ITEMS.some((item) => item.id === raw2.foodId && item.type === "food") ? raw2.foodId : void 0;
+    const companionId = typeof raw2.companionId === "string" && COMBAT_COMPANIONS.some((def) => def.id === raw2.companionId) ? raw2.companionId : void 0;
+    const equipmentInstanceIds = {};
+    for (const slot of slots) {
+      const instanceId = raw2.equipmentInstanceIds?.[slot];
+      if (equipment[slot] && typeof instanceId === "string" && instanceId.trim() && instanceId.length <= 180) equipmentInstanceIds[slot] = instanceId;
+    }
+    bySlot.set(slotIndex, { ...normalizeSavedActivitySelections(raw2), equipmentInstanceIds, id: typeof raw2.id === "string" && raw2.id ? raw2.id : `loadout-${slotIndex + 1}`, slotIndex, name: cleanName(raw2.name, `Loadout ${slotIndex + 1}`), classId, equipment, foodId, companionId, createdAtMs: Number.isFinite(raw2.createdAtMs) ? raw2.createdAtMs : 0, updatedAtMs: Number.isFinite(raw2.updatedAtMs) ? raw2.updatedAtMs : 0 });
+  });
+  return [...bySlot.values()].sort((a, b) => a.slotIndex - b.slotIndex);
+}
+function saveCharacterLoadout(state, index, name, nowMs = Date.now()) {
+  if (!state.character) throw new Error("Create a character first.");
+  const capacity = characterLoadoutSlotCount(state);
+  if (index < 0 || index >= capacity) throw new Error("Invalid loadout slot.");
+  const current = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS), existing = current.find((entry2) => entry2.slotIndex === index), preset = { ...normalizeSavedActivitySelections(existing), id: existing?.id ?? `loadout-${index + 1}`, slotIndex: index, name: cleanName(name, existing?.name ?? `Loadout ${index + 1}`), classId: state.character.classId, equipment: { ...state.character.equipment }, equipmentInstanceIds: { ...state.character.equipmentInstanceIds ?? {} }, foodId: state.character.equippedFoodId, companionId: state.character.equippedCombatCompanionId, createdAtMs: existing?.createdAtMs ?? nowMs, updatedAtMs: nowMs };
+  return { ...state, character: { ...state.character, savedLoadouts: [...current.filter((entry2) => entry2.slotIndex !== index), preset].sort((a, b) => a.slotIndex - b.slotIndex) } };
+}
+function deleteCharacterLoadout(state, id2) {
+  return !state.character ? state : { ...state, character: { ...state.character, savedLoadouts: normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS).filter((entry2) => entry2.id !== id2 || entry2.slotIndex >= characterLoadoutSlotCount(state)) } };
+}
+function applyExactCharacterLoadout(state, preset) {
+  if (!state.character) throw new Error("No active character");
+  const audit = auditCraftedGearOwnership(state);
+  if (audit.problems.length) throw new Error("Equipment identity conflict; resolve it before applying a loadout");
+  let next = state;
+  const skipped = [];
+  for (const slot of slots) {
+    const wanted = preset.equipment[slot], wantedCopy = preset.equipmentInstanceIds?.[slot];
+    const current = next.character.equipment[slot], currentCopy = next.character.equipmentInstanceIds?.[slot];
+    if (wantedCopy && currentCopy === wantedCopy && current === wanted) continue;
+    if (!wantedCopy && !currentCopy && wanted === current) continue;
+    if (!wanted) {
+      if (currentCopy) next = unequipCraftedGearInstance(next, currentCopy);
+      else if (current) next = unequipItem(next, slot);
+      continue;
+    }
+    if (wantedCopy) {
+      let loc = auditCraftedGearOwnership(next).linked.find((row) => row.instanceId === wantedCopy);
+      if (!loc) {
+        skipped.push(wanted);
+        continue;
+      }
+      if (loc.place === "bank") {
+        next = moveCraftedGearInstance(next, wantedCopy, "inventory");
+        loc = auditCraftedGearOwnership(next).linked.find((row) => row.instanceId === wantedCopy);
+      }
+      if (loc?.place !== "inventory" && loc?.place !== "equipment_pouch" || loc.holderCharacterId !== next.character?.id) {
+        skipped.push(wanted);
+        continue;
+      }
+      next = equipCraftedGearInstance(next, wantedCopy);
+    } else {
+      const inInventory = next.inventory.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0);
+      const inBank = next.bank.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0);
+      if (!inInventory && !inBank) {
+        skipped.push(wanted);
+        continue;
+      }
+      if (currentCopy) next = unequipCraftedGearInstance(next, currentCopy);
+      if (!inInventory) next = withdrawFromBank(next, wanted, 1);
+      next = equipItem(next, wanted);
+    }
+  }
+  if (preset.foodId && !next.inventory.stacks.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0)) skipped.push(preset.foodId);
+  else next = { ...next, character: { ...next.character, equippedFoodId: preset.foodId } };
+  next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
+  next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
+  return { state: next, skipped };
+}
+function applyCharacterLoadoutWithReport(state, id2) {
+  if (!state.character) throw new Error("Create a character first.");
+  if (state.activity?.kind === "combat") throw new Error("Stop combat before changing loadouts.");
+  const preset = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state)).find((entry2) => entry2.id === id2);
+  if (!preset) throw new Error("Loadout not found.");
+  const affected = new Set([...Object.values(state.character.equipment), ...Object.values(preset.equipment)].filter((id3) => !!id3));
+  if (Object.keys(state.character.equipmentInstanceIds ?? {}).length || Object.keys(preset.equipmentInstanceIds ?? {}).length || [...state.inventory.stacks, ...state.bank.stacks, ...state.character.equipmentPouch?.stacks ?? []].some((row) => row.instanceId && affected.has(row.itemId))) return applyExactCharacterLoadout(state, preset);
+  for (const slot of slots) {
+    const wanted = preset.equipment[slot];
+    if (!wanted) continue;
+    const def = itemDef(wanted);
+    if (def.type !== "gear" || !isReleasedEquipmentItemId(wanted) || def.slot !== slot || !equipmentClassCompatible(def, state.character.classId)) throw new Error(`${def.name} is not valid for this loadout.`);
+  }
+  let planned;
+  try {
+    planned = planLoadoutStorage({ inventory: state.inventory.stacks, bank: state.bank.stacks, inventoryCapacity: entitlementStorageCapacity(state, "inventory"), bankCapacity: entitlementStorageCapacity(state, "bank"), currentEquipment: state.character.equipment, desiredEquipment: preset.equipment });
+  } catch (error) {
+    if (error instanceof Error && error.message === "STORAGE_FULL") throw new Error("Inventory and Bank are both full, so nothing can be taken off.");
+    throw error;
+  }
+  const skipped = [...planned.skipped];
+  const foodCarried = !preset.foodId || planned.inventory.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0);
+  if (preset.foodId && !foodCarried) skipped.push(preset.foodId);
+  let next = { ...state, inventory: { ...state.inventory, stacks: planned.inventory }, bank: { ...state.bank, stacks: planned.bank }, character: { ...state.character, equipment: planned.equipment, equippedFoodId: foodCarried ? preset.foodId : state.character.equippedFoodId } };
+  next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
+  next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
+  return { state: next, skipped };
+}
+function setActivityLoadoutBinding(state, category, slotIndex) {
+  if (!state.character) throw new Error("Create a character first.");
+  const presets = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state));
+  const preset = presets.find((entry2) => entry2.slotIndex === slotIndex);
+  if (!preset) throw new Error("Save a loadout in that slot first.");
+  const bindings = (state.character.activityLoadoutBindings ?? []).filter((b) => b.category !== category);
+  bindings.push({ category, presetId: preset.id, slotIndex });
+  return { ...state, character: { ...state.character, activityLoadoutBindings: bindings } };
+}
+function clearActivityLoadoutBinding(state, category) {
+  if (!state.character) return state;
+  const bindings = (state.character.activityLoadoutBindings ?? []).filter((b) => b.category !== category);
+  return { ...state, character: { ...state.character, activityLoadoutBindings: bindings.length ? bindings : void 0 } };
+}
+function setActivityLoadoutAutoSwitch(state, enabled) {
+  if (!state.character) throw new Error("Create a character first.");
+  return { ...state, character: { ...state.character, activityLoadoutAutoSwitch: enabled || void 0 } };
+}
+function captureCurrentSelections(state) {
+  if (!state.character) return {};
+  const faith = activeFaithPreferences(state), legacy = selectedFaithBlessing(state);
+  const group = legacy && ACTIVITY_LOADOUT_FAITH_GROUPS.find((g) => activityLoadoutBlessingMatchesGroup(g, legacy.id));
+  return {
+    petId: state.character.selectedCosmeticPetId ?? null,
+    faithSelections: faith.selectedBlessingIds ?? (group && legacy ? { [group]: legacy.id } : {})
+  };
+}
+function saveCharacterLoadoutFull(state, index, name, nowMs = Date.now()) {
+  const selections = captureCurrentSelections(state);
+  const saved = saveCharacterLoadout(state, index, name, nowMs);
+  return { ...saved, character: { ...saved.character, savedLoadouts: saved.character.savedLoadouts?.map((row) => row.slotIndex === index ? { ...row, ...selections } : row) } };
+}
+function applyCharacterLoadoutFull(state, id2) {
+  return applyCharacterLoadoutFullWithReport(state, id2).state;
+}
+function applyCharacterLoadoutFullWithReport(state, id2) {
+  const report = applyCharacterLoadoutWithReport(state, id2);
+  const next = report.state;
+  if (!next.character) return report;
+  const preset = normalizeCharacterLoadouts(next.character.savedLoadouts, next.character.classId, characterLoadoutSlotCount(next)).find((entry2) => entry2.id === id2);
+  if (!preset) return report;
+  let result = next;
+  if (preset.petId !== void 0) {
+    try {
+      result = selectCollectible(result, "pet", preset.petId ?? void 0);
+    } catch {
+    }
+  }
+  if (preset.faithSelections) {
+    const faith = activeFaithPreferences(result);
+    result = { ...result, character: { ...result.character, faith: { ...faith, selectedBlessingIds: { ...preset.faithSelections }, selectedBlessingId: Object.values(preset.faithSelections)[0] } } };
+  }
+  result.character.currentHp = Math.min(result.character.currentHp, effectiveStats(result).hp);
+  return { state: result, skipped: report.skipped };
+}
+
+// ../apps/mobile/src/core/activity-loadout-routing.ts
+var categories = ["combat", "dungeon", "region_boss", "guild_boss", "mining", "woodcutting", "fishing", "herbalism"];
+function resolveActivityLoadoutRoute(input) {
+  if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > categories.length || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
+    throw Error("activity_loadout_invalid_context");
+  const seenCategories = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
+  const validPresets = /* @__PURE__ */ new Map();
+  for (const preset of input.availablePresets) {
+    if (!preset || !Number.isInteger(preset.slotIndex) || preset.slotIndex < 0 || preset.slotIndex >= 5 || typeof preset.id !== "string" || !preset.id || preset.id.length > 180 || validPresets.has(preset.slotIndex) || seenIds.has(preset.id))
+      throw Error("activity_loadout_invalid_presets");
+    validPresets.set(preset.slotIndex, preset.id);
+    seenIds.add(preset.id);
+  }
+  for (const binding2 of input.bindings) {
+    if (!binding2 || !categories.includes(binding2.category) || !Number.isInteger(binding2.slotIndex) || binding2.slotIndex < 0 || binding2.slotIndex >= 5 || typeof binding2.presetId !== "string" || !binding2.presetId || binding2.presetId.length > 180 || seenCategories.has(binding2.category))
+      throw Error("activity_loadout_invalid_binding");
+    seenCategories.add(binding2.category);
+  }
+  const result = (decision, presetId = null) => ({
+    decision,
+    presetId,
+    mayEquip: false,
+    releaseReady: false
+  });
+  if (!input.autoSwitch || !categories.includes(input.activity)) return result("manual");
+  const binding = input.bindings.find((b) => b.category === input.activity);
+  if (!binding) return result("unassigned");
+  if (binding.slotIndex >= input.slotCount) return result("locked");
+  if (validPresets.get(binding.slotIndex) !== binding.presetId) return result("missing");
+  return result("candidate", binding.presetId);
+}
+
+// ../apps/mobile/src/core/activity-loadout-switch.ts
+function resolveActivityLoadoutCategory(next) {
+  if (next.kind === "combat") return "combat";
+  if (HERB_NODES.some((row) => row.id === next.id)) return "herbalism";
+  const node = GATHERING.find((row) => row.id === next.id);
+  return node ? node.skillId : void 0;
+}
+function applyBoundActivityLoadout(state, category) {
+  if (!state.character?.activityLoadoutAutoSwitch || state.activity?.kind === "combat") return state;
+  const slotCount = characterLoadoutSlotCount(state);
+  const presets = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, slotCount);
+  const route = resolveActivityLoadoutRoute({
+    slotCount,
+    autoSwitch: true,
+    activity: category,
+    bindings: state.character.activityLoadoutBindings ?? [],
+    availablePresets: presets.map((p) => ({ id: p.id, slotIndex: p.slotIndex }))
+  });
+  if (route.decision === "candidate" && route.presetId) return applyCharacterLoadoutFull(state, route.presetId);
+  if (route.decision === "locked" || route.decision === "missing")
+    throw new Error(`Assigned ${category} loadout is ${route.decision}. Review its saved equipment before starting.`);
+  return state;
+}
+function applyQueuedActivityLoadout(state, next) {
+  if (next.kind !== "combat" && next.kind !== "gathering") return state;
+  const category = resolveActivityLoadoutCategory({ kind: next.kind, id: next.targetId });
+  return category ? applyBoundActivityLoadout(state, category) : state;
+}
+
+// ../apps/mobile/src/core/combat-tactics.ts
+var COMBAT_TACTIC_IDS = ["assault", "balanced", "guarded"];
+var COMBAT_TACTICS = {
+  assault: { id: "assault", name: "Assault", summary: "+12% hunt speed \xB7 +12% damage taken \xB7 higher food pressure", speedMultiplier: 1.12, damageTakenMultiplier: 1.12, recoveryMultiplier: 1 },
+  balanced: { id: "balanced", name: "Balanced", summary: "Standard hunt speed, incoming damage and food pressure.", speedMultiplier: 1, damageTakenMultiplier: 1, recoveryMultiplier: 1 },
+  guarded: { id: "guarded", name: "Guarded", summary: "-10% hunt speed \xB7 -18% damage taken \xB7 lower food pressure", speedMultiplier: 0.9, damageTakenMultiplier: 0.82, recoveryMultiplier: 1 }
+};
+var normalizeCombatTactic = (value) => value === "assault" || value === "guarded" ? value : "balanced";
+var combatTactic = (value) => COMBAT_TACTICS[normalizeCombatTactic(value)];
+
+// ../apps/mobile/src/core/hunt-goals.ts
+var HUNT_GOAL_IDS = ["open", "kills_50", "kills_100", "champion_1", "duration_30m"];
+var HUNT_GOALS = {
+  open: { id: "open", label: "Open", summary: "Run until you stop it, storage fills, or a safety rule triggers." },
+  kills_50: { id: "kills_50", label: "50 Kills", summary: "Stop after 50 kills in this hunt session.", goal: { kind: "session_kills", value: 50, label: "50 kills" } },
+  kills_100: { id: "kills_100", label: "100 Kills", summary: "Stop after 100 kills in this hunt session.", goal: { kind: "session_kills", value: 100, label: "100 kills" } },
+  champion_1: { id: "champion_1", label: "1 Champion", summary: "Stop after defeating the first rare Champion in this hunt.", goal: { kind: "champion_defeats", value: 1, label: "1 Champion" } },
+  duration_30m: { id: "duration_30m", label: "30 Min", summary: "Stop after 30 minutes of session time.", goal: { kind: "duration_seconds", value: 1800, label: "30 minutes" } }
+};
+function normalizeHuntGoalId(value) {
+  return HUNT_GOAL_IDS.includes(value) ? value : "open";
+}
+function huntGoalSnapshot(value) {
+  return HUNT_GOALS[normalizeHuntGoalId(value)].goal;
+}
+var HUNT_MOMENTUM_TIERS = [
+  { id: "tracking", name: "Tracking", minKills: 0, bonus: 0 },
+  { id: "focused", name: "Focused", minKills: 25, bonus: 0.02 },
+  { id: "dominant", name: "Dominant", minKills: 75, bonus: 0.04 },
+  { id: "relentless", name: "Relentless", minKills: 150, bonus: 0.06 }
+];
+function huntMomentumBonus(basePerKill, existingKills, newKills) {
+  const start = Math.max(0, Math.floor(existingKills)), count = Math.max(0, Math.floor(newKills));
+  if (!count || !Number.isFinite(basePerKill) || basePerKill <= 0) return 0;
+  const end = start + count;
+  let bonus = 0;
+  for (let i = 1; i < HUNT_MOMENTUM_TIERS.length; i++) {
+    const tier = HUNT_MOMENTUM_TIERS[i], next = HUNT_MOMENTUM_TIERS[i + 1], from = Math.max(start, tier.minKills), to = Math.min(end, next?.minKills ?? end);
+    if (to > from) bonus += (to - from) * basePerKill * tier.bonus;
+  }
+  return Math.max(0, Math.floor(bonus + 1e-9));
+}
+
+// ../apps/mobile/src/core/activity-queue.ts
+init_faith();
+init_faith2();
+
+// ../apps/mobile/src/core/alchemy.ts
+init_progression();
+function storedQuantity2(stacks, itemId) {
+  return stacks.filter((stack) => stack.itemId === itemId).reduce((total, stack) => total + stack.quantity, 0);
+}
+function take3(stacks, itemId, quantity2) {
+  let remaining = quantity2;
+  const next = stacks.map((stack) => {
+    const amount = stack.itemId === itemId ? Math.min(remaining, stack.quantity) : 0;
+    remaining -= amount;
+    return { ...stack, quantity: stack.quantity - amount };
+  }).filter((stack) => stack.quantity > 0);
+  if (remaining > 0) throw new Error("Not enough ingredients.");
+  return next;
+}
+function alchemyAvailability(state, recipeId, batches = 1) {
+  const recipe2 = alchemyRecipeDef(recipeId), countValid = Number.isSafeInteger(batches) && batches >= 1 && batches <= MAX_ALCHEMY_BATCHES;
+  const count = countValid ? batches : 1;
+  const inputs = (recipe2?.inputs ?? []).map((input) => ({
+    ...input,
+    quantity: input.quantity * count,
+    inventory: storedQuantity2(state.inventory.stacks, input.itemId),
+    bank: storedQuantity2(state.bank.stacks, input.itemId)
+  }));
+  const gold = (recipe2?.gold ?? 0) * count, skill2 = state.skills.find((entry2) => entry2.skillId === "alchemy");
+  const materialMax = recipe2 ? Math.min(...recipe2.inputs.map((input) => Math.floor((storedQuantity2(state.inventory.stacks, input.itemId) + storedQuantity2(state.bank.stacks, input.itemId)) / input.quantity))) : 0;
+  const goldMax = recipe2?.gold ? Math.floor((state.character?.gold ?? 0) / recipe2.gold) : MAX_ALCHEMY_BATCHES;
+  const maxBatches = Math.max(0, Math.min(MAX_ALCHEMY_BATCHES, materialMax, goldMax));
+  const reason = !recipe2 ? "Unknown alchemy recipe." : !state.character ? "Create a character first." : !countValid ? "Recipes are made one at a time." : (skill2?.level ?? 0) < recipe2.level ? `Requires Alchemy level ${recipe2.level}.` : state.character.gold < gold ? `Requires ${gold} Gold on this character.` : inputs.some((input) => input.inventory + input.bank < input.quantity) ? "Missing ingredients. Inventory and Bank are available; overflow is not." : "Ready to reserve and brew.";
+  return { ready: !!recipe2 && !!state.character && countValid && (skill2?.level ?? 0) >= recipe2.level && state.character.gold >= gold && inputs.every((input) => input.inventory + input.bank >= input.quantity), reason, inputs, gold, maxBatches, recipe: recipe2 };
+}
+function startAlchemyBatch(state, recipeId, batches, nowMs) {
+  if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("Invalid brewing time.");
+  if (state.activity) throw new Error("Settle and stop the current activity before reserving a brew.");
+  const status = alchemyAvailability(state, recipeId, batches);
+  if (!status.ready) throw new Error(status.reason);
+  const recipe2 = status.recipe;
+  let inventory = state.inventory.stacks, bank = state.bank.stacks;
+  for (const input of status.inputs) {
+    const fromInventory = Math.min(storedQuantity2(inventory, input.itemId), input.quantity);
+    inventory = take3(inventory, input.itemId, fromInventory);
+    bank = take3(bank, input.itemId, input.quantity - fromInventory);
+  }
+  const bonuses = characterPermanentMultipliers(state), pace = professionActionPace(state, recipe2, "batch");
+  const brew = {
+    version: 1,
+    recipeId: recipe2.id,
+    totalBatches: batches,
+    remainingBatches: batches,
+    inputsPerBatch: recipe2.inputs.map((input) => ({ ...input })),
+    goldPerBatch: recipe2.gold,
+    outputPerBatch: { ...recipe2.output },
+    cycleSeconds: pace.cycleSeconds,
+    xpPerBatch: pace.xpPerAction
+  };
+  return {
+    ...state,
+    character: { ...state.character, gold: state.character.gold - status.gold },
+    inventory: { ...state.inventory, stacks: inventory },
+    bank: { ...state.bank, stacks: bank },
+    activity: { kind: "alchemy", targetId: recipe2.id, startedAtMs: nowMs, lastClaimAtMs: nowMs, progressFraction: 0, bonusSnapshot: bonuses, skillAffinity: captureSkillAffinity(state, "alchemy"), brew }
+  };
+}
+function alchemyRunCapacity(state, recipeId, afkCapSeconds) {
+  const status = alchemyAvailability(state, recipeId, 1);
+  const cycleSeconds = status.ready && status.recipe ? professionActionPace(state, status.recipe, "batch").cycleSeconds : 0;
+  const timeBatches = cycleSeconds > 0 && Number.isFinite(afkCapSeconds) ? Math.max(0, Math.floor(Math.max(0, afkCapSeconds) / cycleSeconds)) : 0;
+  return { ...status, timeBatches, availableBatches: status.ready ? Math.min(status.maxBatches, timeBatches) : 0 };
+}
+function startAlchemyUntilLimited(state, recipeId, nowMs, afkCapSeconds) {
+  const status = alchemyRunCapacity(state, recipeId, afkCapSeconds);
+  if (!status.ready) throw new Error(status.reason);
+  const batches = status.availableBatches;
+  if (batches < 1) throw new Error("Not enough AFK time for one brewing cycle.");
+  return startAlchemyBatch(state, status.recipe.id, batches, nowMs);
+}
+function previewAlchemyReward(state, elapsed, xpFactorAtWorkTime) {
+  const activity = state.activity, brew = activity?.brew;
+  if (activity?.kind !== "alchemy" || !brew) throw new Error("Missing reserved alchemy batch.");
+  const progress = elapsed / brew.cycleSeconds + (activity.progressFraction ?? 0);
+  const actions = Math.min(brew.remainingBatches, Math.max(0, Math.floor(progress + 1e-10)));
+  const remaining = brew.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
+  const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * brew.cycleSeconds);
+  const times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * brew.cycleSeconds) * 1e3));
+  const mastery = professionMasteryMultipliers(brew.recipeId, state.account.professionMasteryByAction?.[brew.recipeId]), xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, "alchemy") : "xp:alchemy", raw2 = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * brew.xpPerBatch + (remainders[xpKey] ?? 0), whole = Math.floor(raw2 + 1e-10);
+  const xp = Math.max(0, Math.min(whole, totalXpAtLevel(100) - (state.skills.find((s) => s.skillId === "alchemy")?.xp ?? 0)));
+  remainders[xpKey] = xp < whole ? 0 : Math.max(0, raw2 - whole);
+  const qualifyingActivitySeconds = remaining ? elapsed : actions ? Math.max(0, Math.min(elapsed, (times[times.length - 1] - activity.lastClaimAtMs) / 1e3)) : 0;
+  const yieldKey = `mastery:alchemy:${brew.recipeId}:yield`, yieldRaw = actions * brew.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = Math.floor(yieldRaw + 1e-10);
+  remainders[yieldKey] = Math.max(0, yieldRaw - yieldQuantity);
+  return {
+    xp,
+    gold: 0,
+    items: actions && yieldQuantity ? [{ itemId: brew.outputPerBatch.itemId, quantity: yieldQuantity }] : [],
+    kills: 0,
+    craftingActions: actions,
+    elapsedSeconds: elapsed,
+    qualifyingActivitySeconds,
+    nextBrewRemaining: remaining,
+    nextProgressFraction: remaining ? Math.max(0, Math.min(1 - Number.EPSILON, progress - actions)) : 0,
+    nextRewardRemainders: remainders,
+    craftingCompletedAtMs: times,
+    stoppedReason: remaining ? void 0 : "Reserved brewing batch complete"
+  };
+}
+function alchemyRefund(brew) {
+  return { items: brew.inputsPerBatch.map((input) => ({ itemId: input.itemId, quantity: input.quantity * brew.remainingBatches })), gold: brew.goldPerBatch * brew.remainingBatches };
+}
+function preparationEffects(_preparation) {
+  return { attack: 1, outgoing: 1, damage: 1, healing: 1, shielding: 1, itemId: void 0 };
+}
+function spendPreparationEncounter(preparation, itemId) {
+  if (!itemId || !preparation || preparation.itemId !== itemId) return preparation;
+  return preparation.remainingEncounters > 1 ? { ...preparation, remainingEncounters: preparation.remainingEncounters - 1 } : void 0;
+}
+
+// ../apps/mobile/src/core/class-skills.ts
+init_meal_buffs();
+init_progression();
+
+// ../apps/mobile/src/core/combat-xp-curve-v2.ts
+var COMBAT_LEVEL_CAP_V2 = 60;
+var F = [0, 0, 1e3, 3816, 9064, 17272, 28912, 44432, 64240, 88728, 118272, 153232, 198011, 254172, 323339, 407250, 507696, 626568, 765834, 927525, 1113752, 1326712, 1568669, 1841951, 2148946, 2492139, 2874073, 3297347, 3764636, 4278665, 4842232, 5458206, 6129505, 6859139, 7650142, 8505609, 9428736, 10422726, 11490881, 12636535, 13863122, 15174077, 16572898, 18063178, 19648542, 21332676, 23119293, 25012203, 27015240, 29132336, 31367408, 33724470, 36207557, 38820799, 41568347, 44454410, 47483251, 50659193, 53986618, 57469869, 61113440];
+function combatLevelFromXpV2(xp) {
+  if (!(xp >= 0)) return 1;
+  let level = 1;
+  while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
+  return level;
+}
+function combatXpProgressV2(xp) {
+  const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
+  const floor = F[level], next = maxed ? floor : F[level + 1];
+  const current = maxed ? 0 : Math.max(0, xp - floor), need = maxed ? 0 : next - floor;
+  return { level, xp, current, need, maxed, ratio: maxed ? 1 : need > 0 ? Math.min(1, current / need) : 0 };
+}
+
+// ../apps/mobile/src/core/class-skills.ts
+var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
+var CLASS_DRILL_BASE_XP = 24;
+var normalizeTrainingFocus = (v) => v === "primary" || v === "secondary" ? v : "balanced";
+function normalizeClassSkills(id2, raw2) {
+  const rows3 = Array.isArray(raw2) ? raw2 : [];
+  return classSkillsFor(id2).map((d) => {
+    const entry2 = rows3.find((r) => r?.skillId === d.id);
+    const xp = typeof entry2?.xp === "number" && Number.isFinite(entry2.xp) ? Math.max(0, Math.min(MAX_CLASS_SKILL_XP, Math.floor(entry2.xp))) : 0;
+    return { skillId: d.id, xp, level: classCombatSkillLevelFromXp(xp) };
+  });
+}
+var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
+function awardCombatClassXp(c, kills, perKill, _firstFocus, firstMultiplier, averageMultiplier) {
+  kills = Number.isFinite(kills) ? Math.floor(kills) : 0;
+  if (kills <= 0 || !Number.isFinite(perKill) || perKill <= 0) return { character: c, awards: characterClassSkills(c).map((s) => ({ skillId: s.skillId, xp: 0 })) };
+  const totalPool = kills * perKill;
+  const result = awardClassSkillXp(c, totalPool);
+  return { character: result.character, awards: result.awards };
+}
+function normalizeClassDrills(raw2) {
+  if (!raw2 || !Number.isSafeInteger(raw2.lastClaimAtMs) || raw2.lastClaimAtMs < 0) return void 0;
+  return { lastClaimAtMs: raw2.lastClaimAtMs, progressMs: Math.min(59999, Math.max(0, Math.floor(Number(raw2.progressMs) || 0))), focus: normalizeTrainingFocus(raw2.focus), xpPerDrill: Math.max(CLASS_DRILL_BASE_XP, Math.min(120, Number(raw2.xpPerDrill) || CLASS_DRILL_BASE_XP)) };
+}
+function trainingFocusShares(focus) {
+  return focus === "primary" ? [0.75, 0.25] : focus === "secondary" ? [0.25, 0.75] : [0.5, 0.5];
+}
+function awardClassSkillXp(c, pool, _focus) {
+  const shares = trainingFocusShares("balanced"), remainders = { ...c.classSkillRemainders ?? {} };
+  if (!Number.isFinite(pool)) pool = 0;
+  const awards = [];
+  const classSkills = characterClassSkills(c).map((s, i) => {
+    const prior = Number.isFinite(remainders[s.skillId]) ? Math.max(0, Math.min(0.999999, remainders[s.skillId])) : 0;
+    const amount = Math.max(0, pool) * shares[i] + prior;
+    const whole = Math.floor(amount + 1e-9), gain = Math.min(MAX_CLASS_SKILL_XP - s.xp, whole);
+    remainders[s.skillId] = s.xp + gain >= MAX_CLASS_SKILL_XP ? 0 : Math.max(0, amount - whole);
+    awards.push({ skillId: s.skillId, xp: gain });
+    return { ...s, xp: s.xp + gain, level: classCombatSkillLevelFromXp(s.xp + gain) };
+  });
+  return { character: { ...c, classSkills, classSkillRemainders: remainders }, awards };
+}
+function characterClassEffects(c) {
+  const [a, b] = characterClassSkills(c).map((s) => (s.level - 1) / 99);
+  const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
+  switch (c.classId) {
+    case "IRONWARDEN":
+      return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
+    case "BASTION":
+      return { ...base, defense: 1 + 0.1 * a, ward: 0.06 * b };
+    case "DREADGUARD":
+      return { ...base, attack: 1 + 0.07 * a, ward: 0.05 * b };
+    case "DAWNKEEPER":
+      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.1 * a, hp: 1 + 0.06 * b, ward: 0.04 * b };
+    case "WAYFINDER":
+      return { ...base, attack: 1 + 0.07 * a, accuracy: 0.04 * b, haste: 0.02 * b };
+    case "RAVAGER":
+      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, penetration: 0.05 * b };
+    case "HEXWEAVER":
+      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, potency: 0.05 * b };
+    case "KNIFE_DANCER":
+      return { ...base, attack: 1 + 0.03 * a, haste: 0.04 * a, accuracy: 0.03 * b, evasion: 0.06 * b };
+    case "STONECALLER":
+      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.08 * a, defense: 1 + 0.08 * b, ward: 0.03 * b };
+  }
+  return base;
+}
+function settleClassDrills(state, now, capSeconds) {
+  const c = state.character, drill = normalizeClassDrills(c?.classTraining);
+  const empty2 = { xp: 0, gold: 0, kills: 0, items: [], elapsedSeconds: 0 };
+  if (!c || !drill || !Number.isFinite(now) || now <= drill.lastClaimAtMs) return { state, reward: empty2 };
+  const rawSpeed = mealSpeedFactor(c, "noncombat");
+  const speed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? rawSpeed : 1;
+  const elapsed = Math.min(Math.max(0, Number.isFinite(capSeconds) ? capSeconds : 0) * 1e3, now - drill.lastClaimAtMs);
+  const total = elapsed * speed + drill.progressMs, actions = Math.floor(total / 6e4);
+  let character = c;
+  const awards = {};
+  const apply = (count) => {
+    if (!count) return;
+    const earned = awardClassSkillXp(character, drill.xpPerDrill * count);
+    character = earned.character;
+    for (const a of earned.awards) awards[a.skillId] = (awards[a.skillId] ?? 0) + a.xp;
+  };
+  let completed = characterClassSkills(c).every((s) => s.level === 100) ? 0 : Math.min(1, actions);
+  apply(completed);
+  const shares = trainingFocusShares("balanced");
+  const remainingToCap = Math.max(...characterClassSkills(character).map((s, i) => Math.max(0, Math.ceil((MAX_CLASS_SKILL_XP - s.xp - (character.classSkillRemainders?.[s.skillId] ?? 0)) / (drill.xpPerDrill * shares[i])))));
+  const rest = Math.min(Math.max(0, actions - completed), remainingToCap);
+  apply(rest);
+  completed += rest;
+  const capped = characterClassSkills(character).every((s) => s.level === 100);
+  character = { ...character, classTraining: capped ? void 0 : { ...drill, lastClaimAtMs: now, progressMs: Math.floor(total % 6e4), focus: "balanced" } };
+  const qualified = capped ? Math.max(0, Math.min(elapsed, (completed * 6e4 - drill.progressMs) / speed)) : elapsed;
+  return { state: { ...state, character }, reward: { ...empty2, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds: Math.floor(qualified / 1e3), trainingActions: completed, classSkillXp: Object.entries(awards).map(([skillId, xp]) => ({ skillId, xp })) } };
+}
+function combinedClassCombatSkillProgress(c) {
+  const xp = characterClassSkills(c).reduce((sum, s) => sum + Math.max(0, s.xp), 0);
+  return combatXpProgressV2(xp);
+}
+
+// ../apps/mobile/src/core/account-roster.ts
+init_progression();
+
+// ../apps/mobile/src/core/character-world-progress.ts
+var COMPLETED = /* @__PURE__ */ new Set(["complete", "claimed"]);
+function hasCompletedQuest(entry2, questId) {
+  return entry2.quests.some((quest) => quest.questId === questId && COMPLETED.has(quest.status));
+}
+function snapshotCharacterWorldProgress(state) {
+  return {
+    outOfCombatSinceMs: state.outOfCombatSinceMs,
+    outOfCombatRegenRemainder: state.outOfCombatRegenRemainder,
+    unlockedMonsterIds: [...state.unlockedMonsterIds],
+    exploredRouteIds: [...state.exploredRouteIds ?? []],
+    defeatedBossIds: [...state.defeatedBossIds]
+  };
+}
+function legacyWorldProgress(entry2) {
+  const routes = /* @__PURE__ */ new Set();
+  const region = entry2.currentRegionId;
+  const inSunscar = region === "SUNSCAR" || region === "SAFFRON_GATE" || region === "SCORCHWIND_FLATS" || region === "MIRAGE_BASIN" || region === "TYRANTS_CROWN";
+  const inFrostmarch = region === "FROSTMARCH" || region === "THAWGATE" || region === "WHITEPINE_REACH" || region === "SHIVERLAKE" || region === "WYRMSPINE";
+  if (hasCompletedQuest(entry2, "QST_003") || ["OLD_MINES", "KINGS_ROAD"].includes(region) || inSunscar || inFrostmarch) routes.add("SCOUT_IRONWOOD");
+  if (["KINGS_ROAD"].includes(region) || inSunscar || inFrostmarch || ["QST_012", "QST_013", "QST_014"].some((id2) => hasCompletedQuest(entry2, id2))) routes.add("SCOUT_OLD_MINES");
+  if (inSunscar || inFrostmarch || hasCompletedQuest(entry2, "QST_010")) routes.add("SCOUT_KINGS_ROAD");
+  if (inFrostmarch) routes.add("SCOUT_SUNSCAR");
+  const defeatedBossIds = hasCompletedQuest(entry2, "QST_014") ? ["FALLEN_KNIGHT"] : [];
+  const unlocked = /* @__PURE__ */ new Set(["MOSS_RAT"]);
+  for (const quest of QUESTS) {
+    if (quest.kind === "kills" && quest.targetId && hasCompletedQuest(entry2, quest.id)) unlocked.add(quest.targetId);
+  }
+  for (const route of EXPLORATION_ROUTES) {
+    if (routes.has(route.id) && route.unlockMonsterId) unlocked.add(route.unlockMonsterId);
+  }
+  return { unlockedMonsterIds: [...unlocked], exploredRouteIds: [...routes], defeatedBossIds };
+}
+function restoreCharacterWorldProgress(entry2) {
+  const legacy = legacyWorldProgress(entry2);
+  return {
+    outOfCombatSinceMs: entry2.outOfCombatSinceMs,
+    outOfCombatRegenRemainder: entry2.outOfCombatRegenRemainder,
+    unlockedMonsterIds: Array.isArray(entry2.unlockedMonsterIds) ? [...entry2.unlockedMonsterIds] : legacy.unlockedMonsterIds,
+    exploredRouteIds: Array.isArray(entry2.exploredRouteIds) ? [...entry2.exploredRouteIds] : legacy.exploredRouteIds,
+    defeatedBossIds: Array.isArray(entry2.defeatedBossIds) ? [...entry2.defeatedBossIds] : legacy.defeatedBossIds
+  };
+}
+
+// ../apps/mobile/src/core/account-roster.ts
+var MAX_NEW_ACCOUNT_CHARACTERS = 3;
+var CHARACTER_SLOT_THRESHOLDS = [0, 250, 650];
+var REGION_AFK_MILESTONES = ["SUNSCAR", "FROSTMARCH", "ASHLANDS"];
+var ENABLED_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "smithing", "cooking", "herbalism", "alchemy", "exploration", "tailoring", "enchanting", "faith", "forge"]);
+var safeLevel = (row) => typeof row?.xp === "number" && Number.isFinite(row.xp) && row.xp >= 0 ? levelFromXp(row.xp) : 1;
+function characterSkillTotal(skills, character) {
+  const ordinary = /* @__PURE__ */ new Set();
+  let total = 0;
+  for (const s of skills) {
+    if (ENABLED_SKILLS.has(s.skillId) && !ordinary.has(s.skillId)) {
+      ordinary.add(s.skillId);
+      total += safeLevel(s);
+    }
+  }
+  if (character) total += combinedClassCombatSkillProgress(character).level;
+  return total;
+}
+function accountSkillLevel(state) {
+  if (!state.character) return 0;
+  const exploration = accountExplorationProgress(state);
+  const faith = state.account.faithProgress;
+  const sharedFaith = faith?.version === 1 && Number.isSafeInteger(faith.earnedXp) && faith.earnedXp >= 0 ? faith : void 0;
+  const personal = (skills, character) => characterSkillTotal(skills.filter((s) => !(exploration && s.skillId === "exploration") && !(sharedFaith && s.skillId === "faith")), character);
+  let total = personal(state.skills, state.character);
+  for (const entry2 of state.otherCharacters ?? []) total += personal(entry2.skills, entry2.character);
+  if (exploration) total += safeLevel(exploration);
+  if (sharedFaith) total += safeLevel({ xp: sharedFaith.earnedXp });
+  return total;
+}
+function accountCharacters(state) {
+  return [{ character: state.character }, ...state.otherCharacters ?? []].filter((entry2) => entry2.character);
+}
+function occupiedCharacterRoles(state) {
+  const occupied = new Set(accountCharacters(state).map((entry2) => CLASSES.find((def) => def.id === entry2.character.classId)?.role).filter((role) => !!role));
+  return ["Tank", "Damage", "Support"].filter((role) => occupied.has(role));
+}
+function unlockedCharacterSlots(state) {
+  const saved = Number(state.account.unlockedCharacterSlots ?? 0), earned = Number.isFinite(saved) ? Math.max(0, Math.floor(saved)) : 0;
+  const shared = accountExplorationProgress(state);
+  const slotTotal = accountSkillLevel(state);
+  const threshold = CHARACTER_SLOT_THRESHOLDS.filter((n) => n <= slotTotal).length;
+  return Math.min(5, Math.max(accountCharacters(state).length, shared?.retainedSlots ?? 1, Math.min(MAX_NEW_ACCOUNT_CHARACTERS, Math.max(1, earned, threshold))));
+}
+var MILESTONE_ZONE_ID = { SUNSCAR: "SAFFRON_GATE", FROSTMARCH: "THAWGATE" };
+function accountRegionAfkUnlocked(state, id2) {
+  const zoneId = MILESTONE_ZONE_ID[id2] ?? id2;
+  const zone = WORLD_ZONES.find((row) => row.id === zoneId);
+  if (!zone || worldZoneInDevelopment(zone)) return false;
+  if (state.account.earnedAfkRegionIds?.includes(id2)) return true;
+  const targetIndex = WORLD_ZONES.findIndex((row) => row.id === zoneId);
+  const roster = [{ character: state.character, currentRegionId: state.currentRegionId, defeatedBossIds: state.defeatedBossIds, exploredRouteIds: state.exploredRouteIds }, ...state.otherCharacters ?? []];
+  return roster.some((entry2) => {
+    if (!entry2.character) return false;
+    const visitedIndex = WORLD_ZONES.findIndex((row) => row.id === entry2.currentRegionId);
+    if (visitedIndex >= targetIndex && !worldZoneInDevelopment(WORLD_ZONES[visitedIndex])) return true;
+    const personal = { ...state, character: entry2.character, defeatedBossIds: entry2.defeatedBossIds ?? [], exploredRouteIds: entry2.exploredRouteIds ?? [] };
+    return !regionTravelLockReason(personal, zone);
+  });
+}
+function recordAccountProgress(state) {
+  const slots2 = unlockedCharacterSlots(state);
+  const regions2 = REGION_AFK_MILESTONES.filter((id2) => accountRegionAfkUnlocked(state, id2));
+  const forgeMastery1050Earned = state.account.forgeMastery1050Earned === true || Number(state.account.unlockedCharacterSlots ?? 0) >= 4 || accountSkillLevel(state) >= 1050;
+  return { ...state, account: { ...state.account, unlockedCharacterSlots: slots2, forgeMastery1050Earned, earnedAfkRegionIds: [...regions2] } };
+}
+
+// ../apps/mobile/src/core/offline-cap.ts
+var BASE_OFFLINE_CAP_HOURS = 8;
+var FREE_OFFLINE_CAP_HOURS = 24;
+var MAX_OFFLINE_CAP_HOURS = 30;
+var OFFLINE_CAP_SECONDS = BASE_OFFLINE_CAP_HOURS * 60 * 60;
+function offlineCapBreakdown(state) {
+  const questMilestone = state.quests.some((q2) => q2.questId === "QST_005" && q2.status === "claimed");
+  const unlockedSlots = unlockedCharacterSlots(state);
+  const secondSlot = unlockedSlots >= 2;
+  const thirdSlot = unlockedSlots >= 3;
+  const guildMember = state.account.guildMember;
+  const firstBoss = state.defeatedBossIds.length > 0;
+  const benefits = accountEntitlementBenefits(state), vip = benefits.vip, vipPlus = benefits.vipPlus, supporter = benefits.supporter;
+  const sources = [
+    { id: "region_sunscar", name: "Unlock Sunscar", category: "progression", hours: accountRegionAfkUnlocked(state, "SUNSCAR") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "SUNSCAR") },
+    { id: "quest_milestone", name: "Claim chapter 5", category: "progression", hours: questMilestone ? 2 : 0, earned: questMilestone },
+    { id: "first_boss", name: "Defeat first boss", category: "progression", hours: firstBoss ? 2 : 0, earned: firstBoss },
+    { id: "character_slot_2", name: "Unlock character slot #2", category: "progression", hours: secondSlot ? 2 : 0, earned: secondSlot },
+    { id: "guild", name: "Join a guild", category: "progression", hours: guildMember ? 2 : 0, earned: guildMember },
+    { id: "character_slot_3", name: "Unlock character slot #3", category: "progression", hours: thirdSlot ? 2 : 0, earned: thirdSlot },
+    { id: "region_frostmarch", name: "Unlock Frostmarch", category: "progression", hours: accountRegionAfkUnlocked(state, "FROSTMARCH") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "FROSTMARCH") },
+    { id: "region_ashlands", name: "Unlock Ashlands", category: "progression", hours: accountRegionAfkUnlocked(state, "ASHLANDS") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "ASHLANDS") },
+    { id: "vip", name: "VIP", category: "paid", hours: vip ? 2 : 0, earned: vip },
+    { id: "vip_plus", name: "VIP+", category: "paid", hours: vipPlus ? 2 : 0, earned: vipPlus },
+    { id: "supporter", name: "Supporter", category: "paid", hours: supporter ? 2 : 0, earned: supporter }
+  ];
+  const earnedHours = sources.reduce((sum, source) => sum + source.hours, 0), hours = Math.min(MAX_OFFLINE_CAP_HOURS, BASE_OFFLINE_CAP_HOURS + earnedHours);
+  return { baseHours: BASE_OFFLINE_CAP_HOURS, freeMaxHours: FREE_OFFLINE_CAP_HOURS, maxHours: MAX_OFFLINE_CAP_HOURS, hours, sources };
+}
+function offlineCapSeconds(state) {
+  return offlineCapBreakdown(state).hours * 60 * 60;
+}
+
+// ../apps/mobile/src/core/food-queue.ts
+var MAX_FOOD_BACKUPS = 4;
+var foodIds = new Set(ITEMS.filter((item) => item.type === "food" && (item.heal ?? 0) > 0).map((item) => item.id));
+function normalizeFoodQueueIds(value, selectedId) {
+  if (value === void 0 || value === null) return [];
+  if (!Array.isArray(value) || value.length > MAX_FOOD_BACKUPS) throw new Error("Invalid food queue.");
+  const seen = new Set(selectedId ? [selectedId] : []);
+  const ids2 = [];
+  for (const id2 of value) {
+    if (typeof id2 !== "string" || !foodIds.has(id2) || seen.has(id2)) throw new Error("Invalid food queue.");
+    seen.add(id2);
+    ids2.push(id2);
+  }
+  if (ids2.length && !selectedId) throw new Error("Select an auto-eat food before adding backups.");
+  return ids2;
+}
+function autoEatFoodOrder(character) {
+  const selected2 = character?.equippedFoodId;
+  if (!selected2 || !foodIds.has(selected2)) return [];
+  return [selected2, ...normalizeFoodQueueIds(character?.foodQueueIds, selected2)];
+}
+function queuedFoodQuantity(character, stacks, consumed = []) {
+  const ids2 = new Set(autoEatFoodOrder(character));
+  const spent = /* @__PURE__ */ new Map();
+  for (const row of consumed) spent.set(row.itemId, (spent.get(row.itemId) ?? 0) + row.quantity);
+  return Math.max(0, stacks.reduce((sum, row) => sum + (ids2.has(row.itemId) ? row.quantity : 0), 0) - [...spent].reduce((sum, [id2, quantity2]) => sum + (ids2.has(id2) ? quantity2 : 0), 0));
+}
+function advanceAutoEatFoodSelection(character, stacks) {
+  const order = autoEatFoodOrder(character);
+  const available = new Set(stacks.filter((row) => row.quantity > 0).map((row) => row.itemId));
+  const next = order.findIndex((id2) => available.has(id2));
+  if (next < 0) return { equippedFoodId: order[order.length - 1] ?? character.equippedFoodId, foodQueueIds: [] };
+  return { equippedFoodId: order[next], foodQueueIds: order.slice(next + 1).filter((id2) => available.has(id2)) };
+}
+function setAutoEatFoodQueue(state, value) {
+  if (!state.character) throw new Error("Create a character first.");
+  const ids2 = normalizeFoodQueueIds(value, state.character.equippedFoodId);
+  for (const id2 of ids2) if (!state.inventory.stacks.some((row) => row.itemId === id2 && row.quantity > 0))
+    throw new Error("Queued food must be carried in Inventory.");
+  return { ...state, character: { ...state.character, foodQueueIds: ids2 } };
+}
+
+// ../apps/mobile/src/core/activity-queue.ts
+var BASE_ACTIVITY_QUEUE = 2;
+var MAX_ACTIVITY_QUEUE = 3;
+function normalizeActivityQueueGoal(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
+  const row = value;
+  if (!["duration_seconds", "item_quantity", "skill_level", "session_kills", "character_level", "next_cycle"].includes(String(row.kind)) || !Number.isSafeInteger(row.value) || Number(row.value) < 1) return void 0;
+  const kind = row.kind, maximum = kind === "next_cycle" ? 1 : kind === "skill_level" || kind === "character_level" ? 100 : kind === "duration_seconds" ? 30 * 3600 : 1e6;
+  return Number(row.value) <= maximum ? { kind, value: Number(row.value) } : void 0;
+}
+function activityQueueGoalLabel(goal) {
+  return goal.kind === "next_cycle" ? "After current action" : goal.kind === "character_level" ? `Character level ${goal.value}` : goal.kind === "duration_seconds" ? `${goal.value / 60} min` : goal.kind === "skill_level" ? `Level ${goal.value}` : goal.kind === "session_kills" ? `${goal.value.toLocaleString()} defeats` : `${goal.value.toLocaleString()} in storage`;
+}
+function activityQueueGoalCurrentValue(state, activity) {
+  if (activity.kind === "combat" && activity.goal?.kind === "character_level") return state.character?.level ?? 1;
+  if (activity.kind !== "gathering") return void 0;
+  const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
+  if (!node) return void 0;
+  if (activity.goal?.kind === "skill_level") return state.skills.find((row) => row.skillId === node.skillId)?.level ?? 1;
+  if (activity.goal?.kind === "item_quantity") return [...state.inventory.stacks, ...state.bank.stacks, ...state.overflow.stacks].reduce((total, row) => total + (row.itemId === node.itemId ? row.quantity : 0), 0);
+  return void 0;
+}
+function activityQueueGoalIssue(state, activity) {
+  const goal = activity.goal;
+  if (activity.kind === "combat" && goal?.kind === "character_level" && goal.value <= (state.character?.level ?? 1)) return "Choose a character level above the current level.";
+  if (!goal || activity.kind !== "gathering" || goal.kind !== "skill_level" && goal.kind !== "item_quantity") return void 0;
+  const current = activityQueueGoalCurrentValue(state, activity);
+  if (current === void 0 || goal.value > current) return void 0;
+  const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
+  if (goal.kind === "skill_level") return current >= 100 ? `${node.skillId} is already level 100. Choose a duration or resource goal.` : `${node.skillId} is already level ${current}. Choose level ${current + 1} or higher.`;
+  const item = itemDef(node.itemId).name;
+  return `Already holding ${current.toLocaleString()} ${item} across inventory, bank and overflow. Choose a storage target above ${current.toLocaleString()}.`;
+}
+function activityQueueRegion(activity) {
+  let id2;
+  if (activity.kind === "combat") {
+    const monster = MONSTERS.find((row) => row.id === activity.targetId);
+    id2 = monster ? WORLD_ZONES.find((zone) => zone.name === monster.zone)?.id : void 0;
+  } else if (activity.kind === "gathering") {
+    id2 = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.zoneId;
+  } else if (activity.kind === "exploration") {
+    id2 = EXPLORATION_ROUTES.find((row) => row.id === activity.targetId)?.zoneId;
+  }
+  const region = id2 ? WORLD_ZONES.find((zone) => zone.id === id2) : void 0;
+  return region ? { id: region.id, name: region.name } : void 0;
+}
+function activityQueueCrossRegionAllowed(state) {
+  return accountEntitlementBenefits(state).crossRegionActivityQueue;
+}
+function activityQueueSchedulingIssue(state, activity) {
+  if (activity.kind === "exploration" && accountExplorationProgress(state)) return "Use Scouting to explore this route.";
+  if (activity.kind === "faith") return FAITH_TIERS.some((tier) => tier.id === activity.targetId) ? void 0 : "Queued Faith practice is no longer available.";
+  if (activity.kind === "alchemy") return alchemyRecipeDef(activity.targetId) ? void 0 : "Queued alchemy recipe is no longer available.";
+  if (activity.kind === "processing") return processingRecipeDef(activity.targetId) ? void 0 : "Queued processing recipe is no longer available.";
+  if (activity.kind === "combat" && MONSTERS.some((monster) => monster.id === activity.targetId && monster.boss)) return "Boss encounters cannot be queued.";
+  const required = activityQueueRegion(activity);
+  if (!required) return "This activity has no valid region. Choose a different activity.";
+  if (required.id === state.currentRegionId) return void 0;
+  const region = WORLD_ZONES.find((zone) => zone.id === required.id);
+  if (!activityQueueCrossRegionAllowed(state)) return `Travel to ${required.name} before queuing this activity. VIP, VIP+ or Supporter can queue unlocked regions remotely.`;
+  if (regionTravelAvailability(state, region) !== "available") return regionTravelLockReason(state, region) ?? `Unlock ${required.name} before queuing it.`;
+  if (activity.kind === "combat" && !state.unlockedMonsterIds.includes(activity.targetId)) return "Unlock this enemy before queuing it from another region.";
+  if (activity.kind === "gathering") {
+    const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
+    if ((state.skills.find((skill2) => skill2.skillId === node.skillId)?.level ?? 1) < node.unlockLevel) return `Requires ${node.skillId} level ${node.unlockLevel} before queuing ${node.name}.`;
+  }
+  if (activity.kind === "exploration") {
+    const route = EXPLORATION_ROUTES.find((row) => row.id === activity.targetId);
+    if ((state.character?.level ?? 1) < route.requiredLevel) return `Reach character level ${route.requiredLevel} before queuing ${route.name}.`;
+    if ((state.skills.find((skill2) => skill2.skillId === "exploration")?.level ?? 1) < route.requiredExplorationLevel) return `Requires Exploration level ${route.requiredExplorationLevel} before queuing ${route.name}.`;
+    const prerequisite2 = unmetScoutingPrerequisite(route, state.exploredRouteIds);
+    if (prerequisite2) return `Complete ${prerequisite2.name} before queuing ${route.name}.`;
+  }
+  return void 0;
+}
+function activityQueueLocationIssue(state, activity, allowAutoTravel = true) {
+  if (activity.kind === "faith" || activity.kind === "alchemy" || activity.kind === "processing") return void 0;
+  const required = activityQueueRegion(activity);
+  if (!required) return "This activity has no valid region. Choose a different activity.";
+  if (required.id === state.currentRegionId) return void 0;
+  const current = WORLD_ZONES.find((zone) => zone.id === state.currentRegionId)?.name ?? state.currentRegionId;
+  if (!activityQueueCrossRegionAllowed(state)) return `Travel to ${required.name} to use this activity. Current region: ${current}. Cross-region queuing requires VIP, VIP+ or Supporter.`;
+  const region = WORLD_ZONES.find((zone) => zone.id === required.id);
+  if (regionTravelAvailability(state, region) !== "available") return regionTravelLockReason(state, region) ?? `Unlock ${required.name} before continuing.`;
+  if (!allowAutoTravel || state.settings.autoTravelQueuedActivities !== true) return `Travel to ${required.name} to continue, or enable Auto-travel in Settings. Current region: ${current}.`;
+  return void 0;
+}
+function currentActivityHandoffGoalIssue(state, targetId, goal) {
+  const activity = state.activity;
+  if (!activity || activity.targetId !== targetId) return "The current activity changed. Reopen the queue and choose its handoff again.";
+  if (activity.queueGoalCompletedAtMs !== void 0) return "The current activity has already reached its goal. Collect results before choosing a new handoff.";
+  if (!["combat", "mining", "woodcutting", "fishing", "herbalism"].includes(activity.kind)) return "This activity does not support a custom queue handoff. Wait for it to finish or stop it manually.";
+  if (activity.kind === "combat") {
+    if (!["duration_seconds", "session_kills", "character_level", "next_cycle"].includes(goal.kind)) return "Combat handoffs require a time or defeat target.";
+  } else if (!["duration_seconds", "item_quantity", "skill_level", "next_cycle"].includes(goal.kind)) return "Gathering handoffs require a time, inventory or skill target.";
+  if (!normalizeActivityQueueGoal(goal)) return "Choose a valid handoff target.";
+  return activityQueueGoalIssue(state, { kind: activity.kind === "combat" ? "combat" : "gathering", targetId, goal });
+}
+function currentActivityNeedsQueueHandoff(state) {
+  if (!state.activity || state.activity.queueGoalCompletedAtMs !== void 0) return false;
+  const queue = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state));
+  if (queue.length) return false;
+  const probe = state.activity.kind === "combat" ? { kind: "combat", targetId: state.activity.targetId } : { kind: "gathering", targetId: state.activity.targetId };
+  const planned = state.character ? { ...state, character: { ...state.character, activityQueue: [...queue, probe] } } : state;
+  return !activityQueueHandoffStatus(planned).armed;
+}
+function activityQueueCapacity(state) {
+  return Math.min(MAX_ACTIVITY_QUEUE, BASE_ACTIVITY_QUEUE + accountEntitlementBenefits(state).actionQueueSlots);
+}
+function normalizeQueuedActivity(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
+  const row = value, kind = row.kind, targetId = typeof row.targetId === "string" ? row.targetId.trim() : "";
+  if (kind !== "combat" && kind !== "gathering" && kind !== "faith" && kind !== "exploration" && kind !== "alchemy" && kind !== "processing" || !targetId || targetId.length > 100) return void 0;
+  const goal = normalizeActivityQueueGoal(row.goal);
+  if (row.goal !== void 0 && (!goal || kind === "combat" && !["duration_seconds", "session_kills", "character_level", "next_cycle"].includes(goal.kind) || kind === "gathering" && ["session_kills", "character_level"].includes(goal.kind) || (kind === "faith" || kind === "alchemy" || kind === "processing") || kind === "exploration" && goal.kind !== "duration_seconds")) return void 0;
+  if (kind === "gathering") return { kind, targetId, ...goal ? { goal } : {} };
+  if (kind === "exploration") return { kind, targetId, ...goal ? { goal } : {} };
+  if (kind === "faith") {
+    const faithPracticeCount = row.faithPracticeCount;
+    if (faithPracticeCount === "all") return { kind, targetId, faithPracticeCount: "all" };
+    if (!Number.isSafeInteger(faithPracticeCount) || Number(faithPracticeCount) < 1 || Number(faithPracticeCount) > 1e3) return void 0;
+    return { kind, targetId, faithPracticeCount: Number(faithPracticeCount) };
+  }
+  if (kind === "alchemy" || kind === "processing") {
+    const count = row.craftBatchCount;
+    if (count !== void 0 && (!Number.isSafeInteger(count) || Number(count) < 1 || Number(count) > 1e4)) return void 0;
+    return { kind, targetId, ...count !== void 0 ? { craftBatchCount: Number(count) } : {} };
+  }
+  const combatTacticId = COMBAT_TACTIC_IDS.includes(row.combatTacticId) ? row.combatTacticId : void 0;
+  const huntGoalId = HUNT_GOAL_IDS.includes(row.huntGoalId) ? row.huntGoalId : void 0;
+  return { kind, targetId, ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...goal ? { goal } : {} };
+}
+function normalizeActivityQueue(value, limit = BASE_ACTIVITY_QUEUE) {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((row) => {
+    const normalized = normalizeQueuedActivity(row);
+    return normalized ? [normalized] : [];
+  }).slice(0, Math.max(BASE_ACTIVITY_QUEUE, Math.min(MAX_ACTIVITY_QUEUE, limit)));
+}
+function enqueueActivity(state, activity) {
+  if (!state.character) throw new Error("Create a character first.");
+  const capacity = activityQueueCapacity(state), queue = normalizeActivityQueue(state.character.activityQueue, capacity), next = normalizeQueuedActivity(activity);
+  if (!next) throw new Error("Invalid queued activity.");
+  if (queue.length >= capacity) throw new Error(`Action queue is full (${capacity}/${capacity}).`);
+  const goalIssue = activityQueueGoalIssue(state, next);
+  if (goalIssue) throw new Error(goalIssue);
+  const locationIssue = activityQueueSchedulingIssue(state, next);
+  if (locationIssue) throw new Error(locationIssue);
+  return { ...state, character: { ...state.character, activityQueue: [...queue, next] } };
+}
+function removeQueuedActivity(state, index) {
+  if (!state.character) throw new Error("Create a character first.");
+  const queue = normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state));
+  if (!Number.isSafeInteger(index) || index < 0 || index >= queue.length) throw new Error("Queued action was not found.");
+  return { ...state, character: { ...state.character, activityQueue: queue.filter((_, i) => i !== index), activityQueuePausedReason: void 0 } };
+}
+function moveQueuedActivity(state, index, direction) {
+  if (!state.character) throw new Error("Create a character first.");
+  const queue = normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state));
+  if (!Number.isSafeInteger(index) || index < 0 || index >= queue.length) throw new Error("Queued action was not found.");
+  const target2 = direction === "up" ? index - 1 : index + 1;
+  if (target2 < 0 || target2 >= queue.length) return state;
+  const next = [...queue], [moved] = next.splice(index, 1);
+  next.splice(target2, 0, moved);
+  return { ...state, character: { ...state.character, activityQueue: next, activityQueuePausedReason: void 0 } };
+}
+function clearActivityQueue(state) {
+  if (!state.character) return state;
+  return { ...state, character: { ...state.character, activityQueue: [], activityQueuePausedReason: void 0, activityQueueCombatRecovery: void 0 } };
+}
+function activityQueueLabel(activity) {
+  if (activity.kind === "combat") {
+    const monster = MONSTERS.find((row) => row.id === activity.targetId), tactic = activity.combatTacticId ? COMBAT_TACTICS[activity.combatTacticId] : void 0, goal = activity.huntGoalId ? HUNT_GOALS[activity.huntGoalId] : void 0;
+    return [monster?.name ?? activity.targetId, tactic && tactic.id !== "balanced" ? tactic.name : void 0, activity.goal ? activityQueueGoalLabel(activity.goal) : goal && goal.id !== "open" ? goal.label : void 0].filter(Boolean).join(" \xB7 ");
+  }
+  if (activity.kind === "faith") {
+    const tier = FAITH_TIERS.find((row) => row.id === activity.targetId);
+    return [tier?.name ?? activity.targetId, activity.faithPracticeCount === "all" ? "Use all resources" : activity.faithPracticeCount ? `${activity.faithPracticeCount.toLocaleString()} practices` : void 0].filter(Boolean).join(" \xB7 ");
+  }
+  if (activity.kind === "exploration") return [EXPLORATION_ROUTES.find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
+  if (activity.kind === "alchemy" || activity.kind === "processing") return [(activity.kind === "alchemy" ? alchemyRecipeDef(activity.targetId) : processingRecipeDef(activity.targetId))?.name ?? activity.targetId, activity.craftBatchCount !== void 0 ? `${activity.craftBatchCount.toLocaleString()} batches` : "Use available materials"].join(" \xB7 ");
+  return [[...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
+}
+function queuedActivityReadiness(state, activity, allowAutoTravel = true, nowMs = Date.now()) {
+  if (!activity) return { ready: false, blocker: void 0 };
+  if (!state.character) return { ready: false, blocker: "Create a character first." };
+  const goalIssue = activityQueueGoalIssue(state, activity);
+  if (goalIssue) return { ready: false, blocker: goalIssue };
+  if (activity.kind === "combat") {
+    const monster = MONSTERS.find((row) => row.id === activity.targetId);
+    if (!monster) return { ready: false, blocker: "Queued monster is no longer available." };
+    if (monster.boss) return { ready: false, blocker: "Boss encounters cannot be queued." };
+    if (encounterLockRequirement(state, monster)) return { ready: false, blocker: `${monster.name} is not unlocked yet.` };
+    const locationIssue2 = activityQueueLocationIssue(state, activity, allowAutoTravel);
+    if (locationIssue2) return { ready: false, blocker: locationIssue2 };
+    const recovery = state.character.activityQueueCombatRecovery;
+    if (state.character.currentHp <= 1) return { ready: false, blocker: "Heal before resuming queued combat." };
+    if (recovery && recovery.minimumFood > 0) {
+      const food = queuedFoodQuantity(state.character, state.inventory.stacks);
+      if (food < recovery.minimumFood) return { ready: false, blocker: `Restock equipped food (${recovery.minimumFood} required) before queued combat.` };
+    }
+    return { ready: true, blocker: void 0 };
+  }
+  if (activity.kind === "faith") {
+    const tier = FAITH_TIERS.find((row) => row.id === activity.targetId), count = activity.faithPracticeCount;
+    if (!tier || !count) return { ready: false, blocker: "Queued Faith practice is no longer available." };
+    if (faithLevel(state) >= 100) return { ready: false, blocker: "Faith is mastered." };
+    if (count === "all") return tier.level > faithLevel(state) ? { ready: false, blocker: "Faith tier is locked." } : allFaithPracticeCount(state, tier.id) > 0 ? { ready: true } : { ready: false, blocker: "Not enough Holy Water." };
+    const availability = faithPracticeAvailability(state, tier.id, count);
+    return availability.ready ? { ready: true } : { ready: false, blocker: availability.reason };
+  }
+  if (activity.kind === "exploration") {
+    const route = EXPLORATION_ROUTES.find((row) => row.id === activity.targetId);
+    if (!route) return { ready: false, blocker: "Queued exploration route is no longer available." };
+    if (accountExplorationProgress(state)) return { ready: false, blocker: "Use Scouting to explore this route." };
+    const locationIssue2 = activityQueueLocationIssue(state, activity, allowAutoTravel);
+    if (locationIssue2) return { ready: false, blocker: locationIssue2 };
+    if (state.character.level < route.requiredLevel) return { ready: false, blocker: `Reach character level ${route.requiredLevel} for ${route.name}.` };
+    const level2 = state.skills.find((skill2) => skill2.skillId === "exploration")?.level ?? 1;
+    if (level2 < route.requiredExplorationLevel) return { ready: false, blocker: `Requires Exploration level ${route.requiredExplorationLevel} for ${route.name}.` };
+    const prerequisite2 = unmetScoutingPrerequisite(route, state.exploredRouteIds);
+    if (prerequisite2) return { ready: false, blocker: `Complete ${prerequisite2.name} before scouting ${route.name}.` };
+    return { ready: true, blocker: void 0 };
+  }
+  if (activity.kind === "alchemy") {
+    const count = activity.craftBatchCount ?? 1, availability = alchemyAvailability(state, activity.targetId, count);
+    if (!availability.ready) return { ready: false, blocker: availability.reason };
+    const capacity = alchemyRunCapacity(state, activity.targetId, offlineCapSeconds(state));
+    return count <= capacity.availableBatches ? { ready: true } : { ready: false, blocker: "Selected brew count exceeds available AFK time." };
+  }
+  if (activity.kind === "processing") {
+    const count = activity.craftBatchCount ?? 1, availability = processingAvailability(state, activity.targetId, count, true, nowMs);
+    if (!availability.ready) return { ready: false, blocker: availability.reason };
+    const capacity = processingRunCapacity(state, activity.targetId, offlineCapSeconds(state), true, nowMs);
+    return count <= capacity.availableBatches ? { ready: true } : { ready: false, blocker: "Selected processing count exceeds available AFK time." };
+  }
+  const gather = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
+  if (!gather) return { ready: false, blocker: "Queued gathering activity is no longer available." };
+  const locationIssue = activityQueueLocationIssue(state, activity, allowAutoTravel);
+  if (locationIssue) return { ready: false, blocker: locationIssue };
+  const level = state.skills.find((skill2) => skill2.skillId === gather.skillId)?.level ?? 1;
+  if (level < gather.unlockLevel) return { ready: false, blocker: `Requires ${gather.skillId} level ${gather.unlockLevel} for ${gather.name}.` };
+  return { ready: true, blocker: void 0 };
+}
+function activeRegionId(state) {
+  const activity = state.activity;
+  if (!activity) return void 0;
+  if (activity.kind === "combat") {
+    const monster = MONSTERS.find((row) => row.id === activity.targetId);
+    return monster ? WORLD_ZONES.find((zone) => zone.name === monster.zone)?.id : void 0;
+  }
+  if (activity.kind === "exploration") return EXPLORATION_ROUTES.find((row) => row.id === activity.targetId)?.zoneId;
+  return [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.zoneId;
+}
+function activityCanAdvanceWeeklyOrder(state, orderId) {
+  const activity = state.activity, order = state.account.weeklyOrders?.orders.find((row) => row.id === orderId);
+  if (!activity || !order) return false;
+  if (order.kind === "hunt") return activity.kind === "combat" && order.targetId === activity.targetId;
+  if (order.kind === "profession") return activity.kind !== "combat" && activity.kind !== "exploration" && order.targetId === activity.targetId;
+  if (order.kind === "regional") return order.targetId === activeRegionId(state) && (activity.kind === "combat" || ["mining", "woodcutting", "fishing", "herbalism"].includes(activity.kind));
+  return false;
+}
+function activityCanAdvanceCondition(state, condition) {
+  if (!condition.enabled) return false;
+  const activity = state.activity;
+  if (!activity) return false;
+  if (condition.kind === "duration_seconds") return true;
+  if (condition.kind === "session_kills" || condition.kind === "champion_defeats") return activity.kind === "combat";
+  if (condition.kind === "monster_kills") return activity.kind === "combat" && condition.targetId === activity.targetId;
+  if (condition.kind === "weekly_order_progress") return !!condition.targetId && activityCanAdvanceWeeklyOrder(state, condition.targetId);
+  if (condition.kind === "skill_level") {
+    if (activity.kind === "combat" || activity.kind === "exploration") return false;
+    return [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.skillId === condition.targetId;
+  }
+  if (condition.kind === "item_quantity") {
+    if (activity.kind === "combat") return MONSTERS.find((row) => row.id === activity.targetId)?.drops.some((drop) => drop.itemId === condition.targetId) ?? false;
+    if (activity.kind === "exploration") return false;
+    return [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.itemId === condition.targetId;
+  }
+  return false;
+}
+function activityQueueHandoffStatus(state, nowMs = Date.now()) {
+  const queue = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state)), next = queue[0], character = state.character, activity = state.activity;
+  const rule = character?.activeIdleRuleIdV40 ? character.idleRulesV40?.find((row) => row.id === character.activeIdleRuleIdV40) : void 0;
+  const nonSafetyApplicable = rule?.conditions.some((condition) => condition.kind !== "food_below" && condition.kind !== "free_slots_below" && activityCanAdvanceCondition(state, condition)) ?? false;
+  const completed = activity?.queueGoalCompletedAtMs !== void 0;
+  const huntGoal = !completed && activity?.kind === "combat" ? activity.huntGoal : void 0;
+  const queueGoal = !completed ? activity?.queueGoal : void 0;
+  const finiteReservation = activity?.kind === "alchemy" || activity?.kind === "faith" || activity?.kind === "processing";
+  const sources = [queueGoal ? activityQueueGoalLabel(queueGoal) : void 0, huntGoal?.label, finiteReservation ? "Reserved work complete" : void 0, !completed && nonSafetyApplicable ? rule?.name : void 0].filter(Boolean);
+  const safetyEnabled = !!rule && (rule.stopIfOutOfFood || rule.stopIfRewardsWouldOverflow || rule.conditions.some((condition) => condition.enabled && (condition.kind === "food_below" || condition.kind === "free_slots_below")));
+  const readiness = queuedActivityReadiness(state, next, true, nowMs);
+  return { armed: !!activity && !!next && !completed && (!!queueGoal || !!huntGoal || finiteReservation || nonSafetyApplicable), sourceLabel: sources.join(" + ") || void 0, nextLabel: next ? activityQueueLabel(next) : void 0, safetyEnabled, nextReady: readiness.ready, nextBlocker: readiness.blocker };
+}
+
+// ../apps/mobile/src/core/activity-rewards.ts
+function sumRows(rows3, key, amount) {
+  const merged = /* @__PURE__ */ new Map();
+  for (const row of rows3) {
+    const id2 = key(row), before = merged.get(id2);
+    merged.set(id2, before ? { ...before, [amount]: Number(before[amount]) + Number(row[amount]) } : { ...row });
+  }
+  return [...merged.values()];
+}
+function combineActivityRewards(results) {
+  const rewards = results.map((row) => row.reward), last = rewards[rewards.length - 1];
+  const sum = (key) => rewards.reduce((total, row) => total + (typeof row[key] === "number" ? row[key] : 0), 0);
+  return {
+    ...last,
+    xp: sum("xp"),
+    gold: sum("gold"),
+    kills: sum("kills"),
+    elapsedSeconds: sum("elapsedSeconds"),
+    qualifyingActivitySeconds: sum("qualifyingActivitySeconds"),
+    items: sumRows(rewards.flatMap((row) => row.items), (row) => row.itemId, "quantity"),
+    foodConsumed: sum("foodConsumed"),
+    foodConsumedById: sumRows(rewards.flatMap((row) => row.foodConsumedById ?? []), (row) => row.itemId, "quantity"),
+    explorationXp: sum("explorationXp"),
+    craftingActions: sum("craftingActions"),
+    trainingActions: sum("trainingActions"),
+    faithActions: sum("faithActions"),
+    faithXp: sum("faithXp"),
+    holyWaterConsumed: sum("holyWaterConsumed"),
+    craftingCompletedAtMs: rewards.flatMap((row) => row.craftingCompletedAtMs ?? []),
+    classSkillXp: sumRows(rewards.flatMap((row) => row.classSkillXp ?? []), (row) => row.skillId, "xp"),
+    eventDrops: sumRows(rewards.flatMap((row) => row.eventDrops ?? []), (row) => row.eventId + ":" + row.currencyId, "quantity"),
+    eventDiscoveries: sumRows(rewards.flatMap((row) => row.eventDiscoveries ?? []), (row) => row.eventId + ":" + row.discoveryId, "quantity"),
+    petDrops: rewards.flatMap((row) => row.petDrops ?? []),
+    companionUnlocks: rewards.flatMap((row) => row.companionUnlocks ?? []),
+    explorationDiscoveries: [...new Set(rewards.flatMap((row) => row.explorationDiscoveries ?? []))],
+    activityResults: results
+  };
+}
+
+// ../apps/mobile/src/core/game.ts
+init_meal_buffs();
+init_progression();
+
+// ../apps/mobile/src/core/identity-names.ts
+var LATIN_WORD = String.raw`\p{Script=Latin}[\p{Script=Latin}\p{M}]*`;
+var SAFE_IDENTITY_NAME = new RegExp(`^${LATIN_WORD}(?:[ '-]${LATIN_WORD})*$`, "u");
+var RESERVED_NAME_TOKENS = /* @__PURE__ */ new Set(["admin", "administrator", "moderator", "mod", "developer", "dev", "staff", "support", "system", "official", "owner", "gamemaster", "game master", "gm", "bot", "null", "undefined", "deleted", "veldryn"]);
+var OFFENSIVE_NAME_TOKENS = /* @__PURE__ */ new Set(["fuck", "fucker", "fucking", "shit", "shite", "bitch", "cunt", "dick", "pussy", "whore", "slut", "bastard", "retard", "rape", "rapist", "pedo", "porn", "nazi", "nigger", "nigga"]);
+function normalizeIdentityName(value) {
+  return value.normalize("NFKC").replace(/[’‘‛]/g, "'").replace(/[‐‑‒–—−]/g, "-").replace(/[\u00A0\t\r\n]+/g, " ").replace(/ +/g, " ").trim();
+}
+function identityNameError(value, min, max, label) {
+  const name = normalizeIdentityName(value);
+  if (name.length < min) return `Use at least ${min} characters.`;
+  if (name.length > max) return `Use no more than ${max} characters.`;
+  if (!SAFE_IDENTITY_NAME.test(name)) return `Use Latin letters, single spaces, apostrophes, or hyphens for ${label}.`;
+  const tokens = name.toLocaleLowerCase().split(/[ '-]+/).filter(Boolean), compact = tokens.join("");
+  if (tokens.some((token) => RESERVED_NAME_TOKENS.has(token)) || RESERVED_NAME_TOKENS.has(compact)) return "That name is reserved and cannot be used.";
+  if (tokens.some((token) => OFFENSIVE_NAME_TOKENS.has(token)) || OFFENSIVE_NAME_TOKENS.has(compact)) return "That name is not allowed.";
+  return "";
+}
+function normalizeCharacterName(value) {
+  return normalizeIdentityName(value);
+}
+function characterNameError(value) {
+  return identityNameError(value, 2, 20, "character names");
+}
+
+// ../apps/mobile/src/core/early-level-scaling.ts
+var EARLY_LEVEL_FULL_STRENGTH_LEVEL = 12;
+var EARLY_LEVEL_MIN_SCALE = 0.4;
+function earlyLevelBaseStatScale(level) {
+  const safe = Number.isFinite(level) ? Math.max(1, level) : 1;
+  if (safe >= EARLY_LEVEL_FULL_STRENGTH_LEVEL) return 1;
+  return EARLY_LEVEL_MIN_SCALE + (1 - EARLY_LEVEL_MIN_SCALE) * (safe - 1) / (EARLY_LEVEL_FULL_STRENGTH_LEVEL - 1);
+}
+
+// ../apps/mobile/src/core/class-combat.ts
+var CLASS_COMBAT_STYLES = {
+  IRONWARDEN: { name: "Runic Guard", description: "Reduces incoming damage by 12%.", speedMultiplier: 0.98, damageTakenMultiplier: 0.88, recoveryPct: 0.012, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.08 },
+  BASTION: { name: "Hold the Line", description: "Reduces incoming damage by 16%, but attacks more slowly.", speedMultiplier: 0.94, damageTakenMultiplier: 0.84, recoveryPct: 0.014, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.08 },
+  DREADGUARD: { name: "Dread Momentum", description: "Hunts 4% faster while retaining heavy protection.", speedMultiplier: 1.04, damageTakenMultiplier: 0.94, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.05 },
+  DAWNKEEPER: { name: "Sunlit Guard", description: "Trades stronger protection for a slightly faster, steadier hunt.", speedMultiplier: 1.03, damageTakenMultiplier: 0.94, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.04 },
+  WAYFINDER: { name: "Marked Quarry", description: "Hunts 8% faster through careful targeting.", speedMultiplier: 1.08, damageTakenMultiplier: 1, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
+  RAVAGER: { name: "Bloodrush", description: "Hunts 14% faster, takes 9% more damage and restores a little HP after kills.", speedMultiplier: 1.14, damageTakenMultiplier: 1.09, recoveryPct: 8e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1, onKillAttackHealPct: 0.01 },
+  HEXWEAVER: { name: "Withering Hex", description: "Hunts 7% faster and weakens incoming attacks.", speedMultiplier: 1.07, damageTakenMultiplier: 0.95, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
+  KNIFE_DANCER: { name: "Blade Rhythm", description: "Hunts 13% faster and avoids 12% of incoming damage.", speedMultiplier: 1.13, damageTakenMultiplier: 0.88, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
+  STONECALLER: { name: "Earthen Ward", description: "Strong damage reduction and offense at the cost of a slower hunt.", speedMultiplier: 0.95, damageTakenMultiplier: 0.91, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.06 }
+};
+var classCombatStyle = (id2) => CLASS_COMBAT_STYLES[id2];
+
+// ../apps/mobile/src/core/quick-navigation.ts
+var QUICK_NAV_DESTINATIONS = [
+  "Guild",
+  "Quests",
+  "AdventurersJournal",
+  "ResourceCodex",
+  "Party",
+  "Activity",
+  "Forge",
+  "Dungeon",
+  "Companions",
+  "Pets",
+  "Collections",
+  "Friends",
+  "Social",
+  "Events",
+  "Settings"
+];
+var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party", "Activity"];
+var allowed = new Set(QUICK_NAV_DESTINATIONS);
+function normalizeQuickNavDestinations(value) {
+  if (!Array.isArray(value)) return [...DEFAULT_QUICK_NAV_DESTINATIONS];
+  const used = /* @__PURE__ */ new Set();
+  const slots2 = Array.from({ length: 5 }, (_, index) => {
+    const entry2 = value[index];
+    if (typeof entry2 !== "string" || !allowed.has(entry2) || used.has(entry2)) return void 0;
+    const destination = entry2;
+    used.add(destination);
+    return destination;
+  });
+  return slots2.map((destination) => {
+    if (destination) return destination;
+    const next = [...DEFAULT_QUICK_NAV_DESTINATIONS, ...QUICK_NAV_DESTINATIONS].find((candidate) => !used.has(candidate));
+    used.add(next);
+    return next;
+  });
+}
+
 // ../apps/mobile/src/core/combat-region.ts
 function currentRegionId(state) {
   const usable = (id2) => WORLD_ZONES.find((zone) => zone.id === id2 && !worldZoneInDevelopment(zone) && regionTravelAvailability(state, zone) === "available")?.id;
@@ -58409,7 +58755,7 @@ function upgradeQuote(state, itemId, instanceId) {
   const rarity = instance?.rarity ?? effectiveOwnedGearRarity(state, itemId), pity = Math.min(0.1, current.failures * 0.02);
   return { currentRank: current.rank, targetRank, successChance: Math.min(1, SUCCESS_BY_TARGET[targetRank] + pity), dust: DUST_BY_TARGET[targetRank], cores: CORE_BY_TARGET[targetRank], gold: upgradeGoldCost(itemId, targetRank, rarity), materials: upgradeMaterialCosts(itemId, targetRank), maxed: false };
 }
-function qty2(stacks, id2) {
+function qty3(stacks, id2) {
   return stacks.find((s) => s.itemId === id2)?.quantity ?? 0;
 }
 function combinedQuantity(state, id2) {
@@ -58427,7 +58773,7 @@ function consume(stacks, id2, amount) {
 function consumeAcross(state, id2, amount) {
   if (isGemPouchItemId(id2)) return consumeGemFromStorage(state, id2, amount);
   if (combinedQuantity(state, id2) < amount) throw new Error(`Need ${amount} ${itemDef(id2).name}`);
-  const inventory = consume(state.inventory.stacks, id2, amount), used = qty2(state.inventory.stacks, id2) - qty2(inventory, id2);
+  const inventory = consume(state.inventory.stacks, id2, amount), used = qty3(state.inventory.stacks, id2) - qty3(inventory, id2);
   return { ...state, inventory: { ...state.inventory, stacks: inventory }, bank: { ...state.bank, stacks: consume(state.bank.stacks, id2, amount - used) } };
 }
 function setEnhancement(state, itemId, value) {
@@ -58683,8 +59029,8 @@ function historicalTiers(classId, role, count) {
   const texts = [row.two, row.four, row.six || row.four];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
 }
-function generatedTiers(tier, role, count, rare = false) {
-  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats4 = ROLE_STATS[role];
+function generatedTiers(tier, role, count, rare = false, setId = "") {
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats4 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats4[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
@@ -58704,7 +59050,7 @@ var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
   itemIds: row.itemIds,
   region: row.name.split(" ")[0],
   // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
-  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId), catalogueSetId)).map((b) => ({ ...b, text: simplifyStats(b.text) }))
 }));
 var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
 
@@ -61096,7 +61442,8 @@ function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index 
     const readiness = queuedActivityReadiness(prepared, next, allowAutoTravel, nowMs);
     if (!readiness.ready) throw new Error(readiness.blocker);
     const destination = activityQueueRegion(next);
-    const launch = allowAutoTravel && destination && destination.id !== prepared.currentRegionId ? { ...prepared, currentRegionId: destination.id } : prepared;
+    const travelled = allowAutoTravel && destination && destination.id !== prepared.currentRegionId ? { ...prepared, currentRegionId: destination.id } : prepared;
+    const launch = applyQueuedActivityLoadout(travelled, next);
     const started = next.kind === "combat" ? startCombat(launch, next.targetId, nowMs, next.combatTacticId ?? "balanced", next.huntGoalId ?? "open", soloTree) : next.kind === "faith" ? reserveFaithPractice(launch, next.targetId, next.faithPracticeCount, nowMs) : next.kind === "exploration" ? startExploration(launch, next.targetId, nowMs) : next.kind === "alchemy" ? beginAlchemyBatch(launch, next.targetId, nowMs, next.craftBatchCount) : next.kind === "processing" ? beginProcessingBatch(launch, next.targetId, nowMs, next.craftBatchCount) : startGathering(launch, next.targetId, nowMs);
     if (next.kind === "combat" && settledCharacter.activityQueueCombatRecovery) {
       const candidate = started.activity?.guardCheckpointReviewV2;
@@ -64376,315 +64723,12 @@ function moveWaitingEquipmentCraft(state, jobId, direction, nowMs) {
   return { ...projected, account: { ...projected.account, equipmentCraftingQueue: scheduled } };
 }
 
-// ../apps/mobile/src/core/activity-loadout-selection-storage.ts
-init_faith();
-var ACTIVITY_LOADOUT_FAITH_GROUPS = ["combat", "gathering", "production", "experience"];
-function isActivityLoadoutFaithGroup(value) {
-  return ACTIVITY_LOADOUT_FAITH_GROUPS.some((group) => group === value);
-}
-function activityLoadoutBlessingMatchesGroup(group, id2) {
-  const blessing = faithBlessingDef(id2);
-  return !!blessing && FAITH_BLESSING_GROUPS.some((row) => row.id === group && row.families.includes(blessing.family));
-}
-function normalizeSavedActivitySelections(raw2) {
-  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return {};
-  const source = raw2, pet2 = source.petId, faith = source.faithSelections;
-  const petField = pet2 === null || typeof pet2 === "string" && pet2.trim().length > 0 && pet2.length <= 180 ? { petId: pet2 } : {};
-  if (!faith || typeof faith !== "object" || Array.isArray(faith)) return petField;
-  const selections = {};
-  for (const [group, id2] of Object.entries(faith)) {
-    if (isActivityLoadoutFaithGroup(group) && typeof id2 === "string" && activityLoadoutBlessingMatchesGroup(group, id2)) selections[group] = id2;
-  }
-  return { ...petField, faithSelections: selections };
-}
-
-// ../apps/mobile/src/core/loadout-storage.ts
-var qty3 = (stacks, id2) => stacks.find((entry2) => entry2.itemId === id2)?.quantity ?? 0;
-var take3 = (stacks, id2) => stacks.map((entry2) => entry2.itemId === id2 ? { ...entry2, quantity: entry2.quantity - 1 } : { ...entry2 }).filter((entry2) => entry2.quantity > 0);
-var put = (stacks, capacity, id2) => {
-  const index = stacks.findIndex((entry2) => entry2.itemId === id2);
-  if (index >= 0) {
-    const next = stacks.map((entry2) => ({ ...entry2 }));
-    next[index].quantity += 1;
-    return next;
-  }
-  if (stacks.length >= capacity) throw new Error("STORAGE_FULL");
-  return [...stacks.map((entry2) => ({ ...entry2 })), { itemId: id2, quantity: 1 }];
-};
-function planLoadoutStorage(input) {
-  let inventory = input.inventory.map((entry2) => ({ ...entry2 })), bank = input.bank.map((entry2) => ({ ...entry2 }));
-  const slots2 = [.../* @__PURE__ */ new Set([...Object.keys(input.currentEquipment), ...Object.keys(input.desiredEquipment)])];
-  const equipment = {}, skipped = [];
-  for (const slot of slots2) {
-    const wanted = input.desiredEquipment[slot], equipped = input.currentEquipment[slot];
-    if (wanted === equipped) {
-      equipment[slot] = equipped;
-      continue;
-    }
-    if (!wanted) {
-      equipment[slot] = void 0;
-      continue;
-    }
-    if (qty3(inventory, wanted) > 0) {
-      inventory = take3(inventory, wanted);
-      equipment[slot] = wanted;
-    } else if (qty3(bank, wanted) > 0) {
-      bank = take3(bank, wanted);
-      equipment[slot] = wanted;
-    } else {
-      skipped.push(wanted);
-      equipment[slot] = equipped;
-    }
-  }
-  for (const slot of slots2) {
-    const old = input.currentEquipment[slot];
-    if (!old || equipment[slot] === old) continue;
-    try {
-      inventory = put(inventory, input.inventoryCapacity, old);
-    } catch (error) {
-      if (error instanceof Error && error.message === "STORAGE_FULL") bank = put(bank, input.bankCapacity, old);
-      else throw error;
-    }
-  }
-  return { inventory, bank, equipment, skipped };
-}
-
-// ../apps/mobile/src/core/character-loadouts.ts
-init_faith2();
-var CHARACTER_LOADOUT_SLOT_COUNT = 2;
-var MAX_CHARACTER_LOADOUT_SLOTS = 5;
-function characterLoadoutSlotCount(_state) {
-  return CHARACTER_LOADOUT_SLOT_COUNT;
-}
-var slots = ["weapon", "offhand", "helmet", "chest", "legs", "boots", "gloves", "cape", "amulet", "ring"];
-var cleanName = (value, fallback2) => typeof value === "string" && value.trim() ? value.trim().slice(0, 28) : fallback2;
-function normalizeCharacterLoadouts(value, classId, slotCount = MAX_CHARACTER_LOADOUT_SLOTS) {
-  if (!Array.isArray(value)) return [];
-  const limit = Math.max(CHARACTER_LOADOUT_SLOT_COUNT, Math.min(MAX_CHARACTER_LOADOUT_SLOTS, slotCount)), bySlot = /* @__PURE__ */ new Map();
-  value.slice(0, 12).forEach((raw2, index) => {
-    if (!raw2 || typeof raw2 !== "object" || raw2.classId !== classId) return;
-    const slotIndex = Number.isInteger(raw2.slotIndex) ? raw2.slotIndex : index;
-    if (slotIndex < 0 || slotIndex >= limit || bySlot.has(slotIndex)) return;
-    const equipment = {};
-    for (const slot of slots) {
-      const id2 = raw2.equipment?.[slot];
-      const def = typeof id2 === "string" ? ITEMS.find((item) => item.id === id2) : void 0;
-      if (def?.type === "gear" && isReleasedEquipmentItemId(id2) && def.slot === slot && equipmentClassCompatible(def, classId)) equipment[slot] = id2;
-    }
-    const foodId = typeof raw2.foodId === "string" && ITEMS.some((item) => item.id === raw2.foodId && item.type === "food") ? raw2.foodId : void 0;
-    const companionId = typeof raw2.companionId === "string" && COMBAT_COMPANIONS.some((def) => def.id === raw2.companionId) ? raw2.companionId : void 0;
-    const equipmentInstanceIds = {};
-    for (const slot of slots) {
-      const instanceId = raw2.equipmentInstanceIds?.[slot];
-      if (equipment[slot] && typeof instanceId === "string" && instanceId.trim() && instanceId.length <= 180) equipmentInstanceIds[slot] = instanceId;
-    }
-    bySlot.set(slotIndex, { ...normalizeSavedActivitySelections(raw2), equipmentInstanceIds, id: typeof raw2.id === "string" && raw2.id ? raw2.id : `loadout-${slotIndex + 1}`, slotIndex, name: cleanName(raw2.name, `Loadout ${slotIndex + 1}`), classId, equipment, foodId, companionId, createdAtMs: Number.isFinite(raw2.createdAtMs) ? raw2.createdAtMs : 0, updatedAtMs: Number.isFinite(raw2.updatedAtMs) ? raw2.updatedAtMs : 0 });
-  });
-  return [...bySlot.values()].sort((a, b) => a.slotIndex - b.slotIndex);
-}
-function saveCharacterLoadout(state, index, name, nowMs = Date.now()) {
-  if (!state.character) throw new Error("Create a character first.");
-  const capacity = characterLoadoutSlotCount(state);
-  if (index < 0 || index >= capacity) throw new Error("Invalid loadout slot.");
-  const current = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS), existing = current.find((entry2) => entry2.slotIndex === index), preset = { ...normalizeSavedActivitySelections(existing), id: existing?.id ?? `loadout-${index + 1}`, slotIndex: index, name: cleanName(name, existing?.name ?? `Loadout ${index + 1}`), classId: state.character.classId, equipment: { ...state.character.equipment }, equipmentInstanceIds: { ...state.character.equipmentInstanceIds ?? {} }, foodId: state.character.equippedFoodId, companionId: state.character.equippedCombatCompanionId, createdAtMs: existing?.createdAtMs ?? nowMs, updatedAtMs: nowMs };
-  return { ...state, character: { ...state.character, savedLoadouts: [...current.filter((entry2) => entry2.slotIndex !== index), preset].sort((a, b) => a.slotIndex - b.slotIndex) } };
-}
-function deleteCharacterLoadout(state, id2) {
-  return !state.character ? state : { ...state, character: { ...state.character, savedLoadouts: normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS).filter((entry2) => entry2.id !== id2 || entry2.slotIndex >= characterLoadoutSlotCount(state)) } };
-}
-function applyExactCharacterLoadout(state, preset) {
-  if (!state.character) throw new Error("No active character");
-  const audit = auditCraftedGearOwnership(state);
-  if (audit.problems.length) throw new Error("Equipment identity conflict; resolve it before applying a loadout");
-  let next = state;
-  const skipped = [];
-  for (const slot of slots) {
-    const wanted = preset.equipment[slot], wantedCopy = preset.equipmentInstanceIds?.[slot];
-    const current = next.character.equipment[slot], currentCopy = next.character.equipmentInstanceIds?.[slot];
-    if (wantedCopy && currentCopy === wantedCopy && current === wanted) continue;
-    if (!wantedCopy && !currentCopy && wanted === current) continue;
-    if (!wanted) {
-      if (currentCopy) next = unequipCraftedGearInstance(next, currentCopy);
-      else if (current) next = unequipItem(next, slot);
-      continue;
-    }
-    if (wantedCopy) {
-      let loc = auditCraftedGearOwnership(next).linked.find((row) => row.instanceId === wantedCopy);
-      if (!loc) {
-        skipped.push(wanted);
-        continue;
-      }
-      if (loc.place === "bank") {
-        next = moveCraftedGearInstance(next, wantedCopy, "inventory");
-        loc = auditCraftedGearOwnership(next).linked.find((row) => row.instanceId === wantedCopy);
-      }
-      if (loc?.place !== "inventory" && loc?.place !== "equipment_pouch" || loc.holderCharacterId !== next.character?.id) {
-        skipped.push(wanted);
-        continue;
-      }
-      next = equipCraftedGearInstance(next, wantedCopy);
-    } else {
-      const inInventory = next.inventory.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0);
-      const inBank = next.bank.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0);
-      if (!inInventory && !inBank) {
-        skipped.push(wanted);
-        continue;
-      }
-      if (currentCopy) next = unequipCraftedGearInstance(next, currentCopy);
-      if (!inInventory) next = withdrawFromBank(next, wanted, 1);
-      next = equipItem(next, wanted);
-    }
-  }
-  if (preset.foodId && !next.inventory.stacks.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0)) skipped.push(preset.foodId);
-  else next = { ...next, character: { ...next.character, equippedFoodId: preset.foodId } };
-  next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
-  next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
-  return { state: next, skipped };
-}
-function applyCharacterLoadoutWithReport(state, id2) {
-  if (!state.character) throw new Error("Create a character first.");
-  if (state.activity?.kind === "combat") throw new Error("Stop combat before changing loadouts.");
-  const preset = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state)).find((entry2) => entry2.id === id2);
-  if (!preset) throw new Error("Loadout not found.");
-  const affected = new Set([...Object.values(state.character.equipment), ...Object.values(preset.equipment)].filter((id3) => !!id3));
-  if (Object.keys(state.character.equipmentInstanceIds ?? {}).length || Object.keys(preset.equipmentInstanceIds ?? {}).length || [...state.inventory.stacks, ...state.bank.stacks, ...state.character.equipmentPouch?.stacks ?? []].some((row) => row.instanceId && affected.has(row.itemId))) return applyExactCharacterLoadout(state, preset);
-  for (const slot of slots) {
-    const wanted = preset.equipment[slot];
-    if (!wanted) continue;
-    const def = itemDef(wanted);
-    if (def.type !== "gear" || !isReleasedEquipmentItemId(wanted) || def.slot !== slot || !equipmentClassCompatible(def, state.character.classId)) throw new Error(`${def.name} is not valid for this loadout.`);
-  }
-  let planned;
-  try {
-    planned = planLoadoutStorage({ inventory: state.inventory.stacks, bank: state.bank.stacks, inventoryCapacity: entitlementStorageCapacity(state, "inventory"), bankCapacity: entitlementStorageCapacity(state, "bank"), currentEquipment: state.character.equipment, desiredEquipment: preset.equipment });
-  } catch (error) {
-    if (error instanceof Error && error.message === "STORAGE_FULL") throw new Error("Inventory and Bank are both full, so nothing can be taken off.");
-    throw error;
-  }
-  const skipped = [...planned.skipped];
-  const foodCarried = !preset.foodId || planned.inventory.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0);
-  if (preset.foodId && !foodCarried) skipped.push(preset.foodId);
-  let next = { ...state, inventory: { ...state.inventory, stacks: planned.inventory }, bank: { ...state.bank, stacks: planned.bank }, character: { ...state.character, equipment: planned.equipment, equippedFoodId: foodCarried ? preset.foodId : state.character.equippedFoodId } };
-  next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
-  next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
-  return { state: next, skipped };
-}
-function setActivityLoadoutBinding(state, category, slotIndex) {
-  if (!state.character) throw new Error("Create a character first.");
-  const presets = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state));
-  const preset = presets.find((entry2) => entry2.slotIndex === slotIndex);
-  if (!preset) throw new Error("Save a loadout in that slot first.");
-  const bindings = (state.character.activityLoadoutBindings ?? []).filter((b) => b.category !== category);
-  bindings.push({ category, presetId: preset.id, slotIndex });
-  return { ...state, character: { ...state.character, activityLoadoutBindings: bindings } };
-}
-function clearActivityLoadoutBinding(state, category) {
-  if (!state.character) return state;
-  const bindings = (state.character.activityLoadoutBindings ?? []).filter((b) => b.category !== category);
-  return { ...state, character: { ...state.character, activityLoadoutBindings: bindings.length ? bindings : void 0 } };
-}
-function setActivityLoadoutAutoSwitch(state, enabled) {
-  if (!state.character) throw new Error("Create a character first.");
-  return { ...state, character: { ...state.character, activityLoadoutAutoSwitch: enabled || void 0 } };
-}
-function captureCurrentSelections(state) {
-  if (!state.character) return {};
-  const faith = activeFaithPreferences(state), legacy = selectedFaithBlessing(state);
-  const group = legacy && ACTIVITY_LOADOUT_FAITH_GROUPS.find((g) => activityLoadoutBlessingMatchesGroup(g, legacy.id));
-  return {
-    petId: state.character.selectedCosmeticPetId ?? null,
-    faithSelections: faith.selectedBlessingIds ?? (group && legacy ? { [group]: legacy.id } : {})
-  };
-}
-function saveCharacterLoadoutFull(state, index, name, nowMs = Date.now()) {
-  const selections = captureCurrentSelections(state);
-  const saved = saveCharacterLoadout(state, index, name, nowMs);
-  return { ...saved, character: { ...saved.character, savedLoadouts: saved.character.savedLoadouts?.map((row) => row.slotIndex === index ? { ...row, ...selections } : row) } };
-}
-function applyCharacterLoadoutFull(state, id2) {
-  return applyCharacterLoadoutFullWithReport(state, id2).state;
-}
-function applyCharacterLoadoutFullWithReport(state, id2) {
-  const report = applyCharacterLoadoutWithReport(state, id2);
-  const next = report.state;
-  if (!next.character) return report;
-  const preset = normalizeCharacterLoadouts(next.character.savedLoadouts, next.character.classId, characterLoadoutSlotCount(next)).find((entry2) => entry2.id === id2);
-  if (!preset) return report;
-  let result = next;
-  if (preset.petId !== void 0) {
-    try {
-      result = selectCollectible(result, "pet", preset.petId ?? void 0);
-    } catch {
-    }
-  }
-  if (preset.faithSelections) {
-    const faith = activeFaithPreferences(result);
-    result = { ...result, character: { ...result.character, faith: { ...faith, selectedBlessingIds: { ...preset.faithSelections }, selectedBlessingId: Object.values(preset.faithSelections)[0] } } };
-  }
-  result.character.currentHp = Math.min(result.character.currentHp, effectiveStats(result).hp);
-  return { state: result, skipped: report.skipped };
-}
-
-// ../apps/mobile/src/core/activity-loadout-routing.ts
-var categories = ["combat", "dungeon", "region_boss", "guild_boss", "mining", "woodcutting", "fishing", "herbalism"];
-function resolveActivityLoadoutRoute(input) {
-  if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > categories.length || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
-    throw Error("activity_loadout_invalid_context");
-  const seenCategories = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
-  const validPresets = /* @__PURE__ */ new Map();
-  for (const preset of input.availablePresets) {
-    if (!preset || !Number.isInteger(preset.slotIndex) || preset.slotIndex < 0 || preset.slotIndex >= 5 || typeof preset.id !== "string" || !preset.id || preset.id.length > 180 || validPresets.has(preset.slotIndex) || seenIds.has(preset.id))
-      throw Error("activity_loadout_invalid_presets");
-    validPresets.set(preset.slotIndex, preset.id);
-    seenIds.add(preset.id);
-  }
-  for (const binding2 of input.bindings) {
-    if (!binding2 || !categories.includes(binding2.category) || !Number.isInteger(binding2.slotIndex) || binding2.slotIndex < 0 || binding2.slotIndex >= 5 || typeof binding2.presetId !== "string" || !binding2.presetId || binding2.presetId.length > 180 || seenCategories.has(binding2.category))
-      throw Error("activity_loadout_invalid_binding");
-    seenCategories.add(binding2.category);
-  }
-  const result = (decision, presetId = null) => ({
-    decision,
-    presetId,
-    mayEquip: false,
-    releaseReady: false
-  });
-  if (!input.autoSwitch || !categories.includes(input.activity)) return result("manual");
-  const binding = input.bindings.find((b) => b.category === input.activity);
-  if (!binding) return result("unassigned");
-  if (binding.slotIndex >= input.slotCount) return result("locked");
-  if (validPresets.get(binding.slotIndex) !== binding.presetId) return result("missing");
-  return result("candidate", binding.presetId);
-}
-
 // ../apps/mobile/src/core/playability.ts
-function resolveCategory(next) {
-  if (next.kind === "combat") return "combat";
-  if (HERB_NODES.some((row) => row.id === next.id)) return "herbalism";
-  const node = GATHERING.find((row) => row.id === next.id);
-  return node ? node.skillId : void 0;
-}
-function applyBoundActivityLoadout(state, category) {
-  if (!state.character?.activityLoadoutAutoSwitch || state.activity?.kind === "combat") return state;
-  const slotCount = characterLoadoutSlotCount(state);
-  const presets = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, slotCount);
-  const route = resolveActivityLoadoutRoute({
-    slotCount,
-    autoSwitch: true,
-    activity: category,
-    bindings: state.character.activityLoadoutBindings ?? [],
-    availablePresets: presets.map((p) => ({ id: p.id, slotIndex: p.slotIndex }))
-  });
-  if (route.decision === "candidate" && route.presetId) return applyCharacterLoadoutFull(state, route.presetId);
-  if (route.decision === "locked" || route.decision === "missing")
-    throw new Error(`Assigned ${category} loadout is ${route.decision}. Review its saved equipment before starting.`);
-  return state;
-}
 function transitionActivity(state, nowMs, next, soloTree) {
   const claimed = claimActivity(state, nowMs, void 0, void 0, soloTree);
   let stopped = stopActivity(claimed.state, nowMs);
   if (next) {
-    const category = resolveCategory(next);
+    const category = resolveActivityLoadoutCategory(next);
     if (category) stopped = applyBoundActivityLoadout(stopped, category);
   }
   const updated = next ? next.kind === "combat" ? startCombat(stopped, next.id, nowMs, next.tacticId ?? "balanced", next.goalId ?? "open", soloTree) : startGathering(stopped, next.id, nowMs) : stopped;

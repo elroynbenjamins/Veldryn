@@ -5,6 +5,7 @@ import {GATHERING} from '../content/skills';
 import {questDestination,type QuestDestination} from '../core/quest-journal';
 import {tutorialArmorChecklist,tutorialNextArmorRow,type TutorialVisualRow} from '../core/first-session-tutorial-visual';
 import {tutorialCompanionScoutingEnabled} from '../core/first-session-tutorial';
+import {combatCompanionDef} from '../content/combat-companions';
 import {TutorialRowIcon} from './FirstSessionTutorialPopup';
 import {creationText} from '../i18n/creation';
 import {questJournalText} from '../i18n/quest-journal-ui';
@@ -41,22 +42,26 @@ export function JournalObjectiveChecklist({state,quest,onNavigate}:{state:GameSt
  const destination=questDestination(quest,scouting?true:undefined,state);
  let rows:ObjectiveRow[]=[];
  let nextId:string|undefined;
+ const questCount=Number.isFinite(progress.progress)?Math.max(0,Math.min(quest.required,progress.progress)):0;
  if(quest.id==='QST_004'){
   const armor=tutorialArmorChecklist(state)??[];
   nextId=tutorialNextArmorRow(armor)?.id;
   rows=armor.map(row=>({...row,...(row.id==='craft'?{have:0,need:1}:{}),domain:armorDomain(row),destination:armorDestination(row)}));
  }else if(quest.id==='QST_003'&&scouting){
-  const recruited=(state.account.unlockedCombatCompanionIds??[]).length>0;
+  const recruited=(state.account.unlockedCombatCompanionIds??[]).some(id=>!!combatCompanionDef(id));
   rows=[
    {id:'recruit',icon:{kind:'skill',id:'exploration'},label:'Recruit your first companion',have:recruited?1:0,need:1,done:recruited,domain:'companions',destination:recruited?undefined:destination},
-   {id:'report',icon:{kind:'skill',id:'exploration'},label:localizedQuestStoryText(language,quest,'description'),localized:true,have:Math.min(quest.required,progress.progress),need:quest.required,done:progress.progress>=quest.required,domain:'gathering',destination:recruited?destination:undefined}
+   {id:'report',icon:{kind:'skill',id:'exploration'},label:localizedQuestStoryText(language,quest,'description'),localized:true,have:questCount,need:quest.required,done:progress.progress>=quest.required,domain:'gathering',destination:recruited?destination:undefined}
   ];
  }else{
   const domain:GameplayDomainV2=quest.kind==='gather'||quest.kind==='exploration'||quest.kind==='item'?'gathering':quest.kind==='craft'?'crafting':quest.kind==='equip'?'inventory':'combat';
   const icon:TutorialVisualRow['icon']=(quest.kind==='kills'||quest.kind==='boss')&&quest.targetId?{kind:'monster',id:quest.targetId}:quest.kind==='item'&&quest.targetId?{kind:'item',id:quest.targetId}:{kind:'skill',id:quest.skillId??(domain==='gathering'?'mining':'combat')};
-  rows=[{id:'objective',icon,label:localizedQuestStoryText(language,quest,'description'),localized:true,have:Math.min(quest.required,progress.progress),need:quest.required,done:progress.progress>=quest.required,domain,destination:quest.id==='QST_001'?{...destination,tab:'Combat',monsterId:'MOSS_RAT',zoneId:'GREENFIELDS'}:destination}];
+  rows=[{id:'objective',icon,label:localizedQuestStoryText(language,quest,'description'),localized:true,have:questCount,need:quest.required,done:progress.progress>=quest.required,domain,destination:quest.id==='QST_001'?{...destination,tab:'Combat',monsterId:'MOSS_RAT',zoneId:'GREENFIELDS'}:destination}];
   if(((quest.kind==='kills'||quest.kind==='boss')&&state.activity?.kind==='combat'&&state.activity.targetId===quest.targetId)||(quest.kind==='gather'&&state.activity&&['mining','woodcutting','fishing','herbalism'].includes(state.activity.kind))){
-   rows.push({id:'collect',icon:{kind:'nav',id:'home'},label:'Collect your rewards',domain,destination:{tab:'Home',label:'Show activity',hint:'Collect your rewards'}});
+   const collect:QuestDestination={tab:'Home',label:'Show activity',hint:'Collect your rewards'};
+   // Do not send a player back to the start screen while the relevant activity is running.
+   rows=rows.map(row=>({...row,destination:undefined}));
+   rows.push({id:'collect',icon:{kind:'nav',id:'home'},label:'Collect your rewards',domain,destination:collect});
    nextId='collect';
   }
  }
@@ -64,8 +69,8 @@ export function JournalObjectiveChecklist({state,quest,onNavigate}:{state:GameSt
  const next=nextId??rows.find(row=>!row.done&&row.destination)?.id;
  return <View style={s.root}><SectionHeadingV2 domain="quests">{p('Requirements')}</SectionHeadingV2>
   {rows.map(row=>{
-   const accent=gameplayAccentV2(C,row.domain??'quests'),action=!!row.destination&&!row.done,label=row.localized?row.label:t(row.label),current=Math.max(0,Math.min(row.need??0,row.have??0));
-   const content=<><View accessible={false} importantForAccessibility="no-hide-descendants" style={[s.art,{backgroundColor:C.panel,borderColor:row.done?C.good:accent}]}><TutorialRowIcon icon={row.icon}/></View><View style={s.copy}>{action&&row.id===next?<Text style={[s.next,{color:accent}]}>{p('Next step')}</Text>:null}<Text style={[s.label,{color:C.text}]}>{row.done?'✓ ':''}{label}</Text>{row.detail?<Text style={[s.detail,{color:C.muted}]}>{t(row.detail)}</Text>:null}{row.inputs?.length?<Text style={[s.detail,{color:C.muted}]}>{t('Requires')}: {row.inputs.map(input=>input.quantity+' × '+localizedItemName(language,input.itemId)).join(' · ')}</Text>:null}{row.need!==undefined?<Text style={[s.count,{color:row.done?C.good:accent}]}>{current.toLocaleString(language)} / {row.need.toLocaleString(language)}</Text>:null}{row.need!==undefined&&row.need>1?<ProgressLineV2 label={label} current={current} max={row.need} domain={row.domain??'quests'} complete={row.done}/>:null}</View>{action?<Text accessible={false} style={[s.arrow,{color:accent}]}>›</Text>:row.done?<Text accessible={false} style={[s.arrow,{color:C.good}]}>✓</Text>:null}</>;
+   const accent=gameplayAccentV2(C,row.domain??'quests'),action=!!row.destination&&!row.done,label=row.localized?row.label:t(row.label),current=Number.isFinite(row.have)?Math.max(0,Math.min(row.need??0,row.have??0)):0;
+   const content=<><View accessible={false} importantForAccessibility="no-hide-descendants" style={[s.art,{backgroundColor:C.panel,borderColor:row.done?C.good:accent}]}><TutorialRowIcon icon={row.icon}/></View><View style={s.copy}>{action&&row.id===next?<Text style={[s.next,{color:accent}]}>{p('Next step')}</Text>:null}<Text style={[s.label,{color:C.text}]}>{row.done?'✓ ':''}{label}</Text>{row.detail?<Text style={[s.detail,{color:C.muted}]}>{t(row.detail)}</Text>:null}{row.inputs?.length?<Text style={[s.detail,{color:C.muted}]}>{t('Requires')}: {row.inputs.map(input=>input.quantity+' × '+localizedItemName(language,input.itemId)).join(' · ')}</Text>:null}{row.need!==undefined?<Text style={[s.count,{color:row.done?C.good:accent}]}>{current.toLocaleString(language)} / {row.need.toLocaleString(language)}</Text>:null}{!action&&!row.done&&quest.id==='QST_004'&&row.need!==undefined?<Text style={[s.detail,{color:C.muted}]}>{p('Requirements missing')}</Text>:null}{row.need!==undefined&&row.need>1?<ProgressLineV2 label={label} current={current} max={row.need} domain={row.domain??'quests'} complete={row.done}/>:null}</View>{action?<Text accessible={false} style={[s.arrow,{color:accent}]}>›</Text>:row.done?<Text accessible={false} style={[s.arrow,{color:C.good}]}>✓</Text>:null}</>;
    const style=[s.row,{backgroundColor:row.done?C.goodSurface:row.id===next?C.panelRaised:C.panel2,borderColor:row.done?C.good:row.id===next?accent:C.line,borderLeftColor:row.done?C.good:accent}];
    return action?<Pressable key={row.id} accessibilityRole="button" accessibilityLabel={label+(row.need!==undefined?' · '+current+' / '+row.need:'')+(row.id===next?' · '+p('Next step'):'')} accessibilityHint={row.detail?t(row.detail):undefined} onPress={()=>row.destination&&onNavigate(row.destination)} style={({pressed})=>[style,pressed&&s.pressed]}>{content}</Pressable>:<View key={row.id} style={style}>{content}</View>;
   })}

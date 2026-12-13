@@ -80,10 +80,13 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
   const [showLoadouts,setShowLoadouts]=useState(false);
   const [showInspector,setShowInspector]=useState(false);
   const pendingInspectorAction=useRef<null|(()=>void)>(null);
+  const latestCharacter=useRef(state.character);
+  latestCharacter.current=state.character;
+  const gearActionPending=useRef(false);
   const inspectorTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const closeInspector=()=>{setShowInspector(false);setShowMore(false)};
   const finishInspectorHandoff=()=>{if(inspectorTimer.current!==null){clearTimeout(inspectorTimer.current);inspectorTimer.current=null;}const action=pendingInspectorAction.current;pendingInspectorAction.current=null;action?.();};
-  const handoffInspector=(action:()=>void)=>{if(pendingInspectorAction.current)return;pendingInspectorAction.current=action;closeInspector();if(Platform.OS!=='ios')inspectorTimer.current=setTimeout(finishInspectorHandoff,300);};
+  const handoffInspector=(action:()=>void)=>{if(pendingInspectorAction.current||gearActionPending.current)return;const owner=character.id,slot=selected.slot,itemId=selected.item?.id,copyId=character.equipmentInstanceIds?.[slot];pendingInspectorAction.current=()=>{const current=latestCharacter.current;if(current?.id!==owner||current.equipment[slot]!==itemId||current.equipmentInstanceIds?.[slot]!==copyId)return;action();};closeInspector();if(Platform.OS!=='ios')inspectorTimer.current=setTimeout(finishInspectorHandoff,state.settings.reduceMotion?0:300);};
   useEffect(()=>()=>{pendingInspectorAction.current=null;if(inspectorTimer.current!==null)clearTimeout(inspectorTimer.current);},[state.character?.id]);
   const [enhancing,setEnhancing]=useState(false),[enhancingItemId,setEnhancingItemId]=useState<string|null>(null);
   const [confirming,setConfirming]=useState(false),[busy,setBusy]=useState<Busy>(null),[message,setMessage]=useState('');
@@ -108,6 +111,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
     setShowSelectedSet(false);
     setExpandedSet(null);
     setShowAllSets(false);
+    setMessage('');
   },[state.character?.id]);
   const character=state.character!,classDef=CLASSES.find(item=>item.id===character.classId)!;
   const model=equipmentScreenModel(state,confirmedTree),progress=noviceSetProgress(state);
@@ -139,7 +143,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
     ...(selectedCopy?.weaponBonuses??[]).map(roll=>({line:weaponBonusCompactLine(roll),basisPoints:roll.basisPoints,range:weaponConfig&&selectedCopy&&weaponVersion!==undefined?weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity):undefined})),
   ].map(({line,range,basisPoints})=>{
     const match=/^([+-]\d+(?:\.\d+)?%)\s+(.+)$/.exec(line);
-    return {label:match?.[2]??line,value:match?.[1]??'',range,rollProgress:range&&range[1]>range[0]?Math.max(0,Math.min(100,(basisPoints-range[0])/(range[1]-range[0])*100)):undefined,rollQuality:bonusRollQualityRarity(basisPoints,range)};
+    return {label:match?.[2]??line,value:match?.[1]??'',range,rollProgress:range&&bonusRollQualityRarity(basisPoints,range)!==undefined?(range[1]===range[0]?100:Math.max(0,Math.min(100,(basisPoints-range[0])/(range[1]-range[0])*100))):undefined,rollQuality:bonusRollQualityRarity(basisPoints,range)};
   });
   const hasRollRanges=bonusRows.some(row=>!!row.range);
   const expectedRollCount=(armorConfig?.count??0)+(weaponConfig?.count??0);
@@ -164,7 +168,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
   const favorite=!!selected.item&&!!state.settings.favoriteItemIds?.includes(selected.item.id);
   const activeLoadoutId=selectedLoadout??model.loadouts[0]?.id;
   const loadout=model.loadouts.find(entry=>entry.id===activeLoadoutId);
-  const run=async(kind:Exclude<Busy,null>,action:()=>Promise<void>|void,success:string)=>{setBusy(kind);setMessage('');try{await action();setMessage(success)}catch(e){setMessage(profileError(language,e,'Action failed. Please try again.'))}finally{setBusy(null)}};
+  const run=async(kind:Exclude<Busy,null>,action:()=>Promise<void>|void,success:string)=>{if(gearActionPending.current)return;gearActionPending.current=true;const owner=character.id;setBusy(kind);setMessage('');try{await action();if(latestCharacter.current?.id===owner)setMessage(success)}catch(e){if(latestCharacter.current?.id===owner)setMessage(profileError(language,e,'Action failed. Please try again.'))}finally{gearActionPending.current=false;setBusy(null)}};
   const loadoutSlots=Array.from({length:3},(_,index)=>model.loadouts[index]);
   const equippedSets=[...new Set(model.slots.map(row=>row.item?.equipmentSetId).filter(Boolean))].map(id=>equipmentSetDef(id!)).filter(Boolean).sort((a,b)=>equippedSetPieceCount(character.equipment,b!)-equippedSetPieceCount(character.equipment,a!));
   const visibleSets=showAllSets?equippedSets:equippedSets.slice(0,2);

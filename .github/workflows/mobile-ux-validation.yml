@@ -45,6 +45,22 @@ jobs:
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Install backend dependencies for mobile checks
         run: pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
+      - name: Validate Character equipment and loadout contracts
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const ts = require('typescript');
+          require.extensions['.ts'] = (module, filename) => {
+            const result = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+              compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+              fileName: filename,
+            });
+            module._compile(result.outputText, filename);
+          };
+          require('./tests/equipment-decision-ui-contract.ts');
+          NODE
+      - name: Typecheck app
+        run: pnpm typecheck
       - name: Verify bundled guild artwork references
         run: node tests/guild-art-release-preflight.cjs
       - name: Validate Inventory storage controls
@@ -100,8 +116,6 @@ jobs:
         run: node tests/celestial-showcase-layout.cjs && node tests/ascendant-celestial-assets.cjs && node tests/ultra-luxe-private-visibility.cjs && node tests/draconic-showcase.cjs && node tests/ultra-luxe-titles.cjs && node tests/ultra-luxe-motion.cjs && node tests/ultra-luxe-pet-poses.cjs && node tests/ultra-luxe-set-visuals.cjs && node tests/ultra-luxe-prestige.cjs && node tests/ultra-luxe-grants.cjs && node tests/next-premium-review.cjs && node tests/next-premium-frame-assets.cjs && node tests/next-premium-background-assets.cjs && node tests/next-premium-pet-review.cjs && node tests/next-premium-pet-assets.cjs && node tests/next-premium-decoration-assets.cjs && node tests/next-premium-showcase-review.cjs && node tests/next-premium-ownership-review.cjs && node tests/ultra-luxe-name-gradients.cjs && node tests/ultra-luxe-full-set-name.cjs && node tests/ultra-luxe-full-set-transport.cjs
       - name: Validate shared motion and static artwork lifecycle
         run: node tests/shared-motion-efficiency.cjs
-      - name: Typecheck app
-        run: pnpm typecheck
       - name: Validate focused Home layout and queue/reward safety
         run: node tests/home-priority-dashboard-ui.cjs
       - name: Verify compact Quest screens, modal safety and reward semantics

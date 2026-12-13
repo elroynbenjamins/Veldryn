@@ -1,4 +1,4 @@
-import {TutorialArmorJournalChecklist} from '../components/FirstSessionTutorialPopup';
+import {JournalObjectiveChecklist} from '../components/JournalObjectiveChecklist';
 import {creationText} from '../i18n/creation';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -323,9 +323,10 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
     {modeTabs}
     {chapterProgress?.status!=='claimed'?<View style={[styles.featured,{backgroundColor:C.panelRaised,borderLeftColor:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>
       <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>{chapterProgress?.status==='complete'?p('Reward ready'):p('Current objective')}</Text><StatusDotV2 label={chapterProgress?.status==='complete'?p('Ready'):p('Active')} color={chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}/></View>
-      <Text style={[styles.featuredTitle,{color:C.text}]}>{localizedQuestStoryText(language,nextChapter,'name')}</Text>
+      <View style={styles.featuredIdentity}><StoryArt quest={nextChapter}/><View style={styles.flex}><Text style={[styles.featuredTitle,{color:C.text}]}>{localizedQuestStoryText(language,nextChapter,'name')}</Text><Text style={[styles.mini,{color:C.muted}]}>{p(nextChapter.location)}</Text></View></View>
       <Text style={[styles.subtitle,{color:C.muted}]}>{localizedQuestStoryText(language,nextChapter,'description')}</Text>
-      <ProgressLine current={Math.min(nextChapter.required,chapterProgress?.progress??0)} max={nextChapter.required} C={C}/>
+      <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{Math.min(nextChapter.required,chapterProgress?.progress??0)}/{nextChapter.required}</Text></View><ProgressLine current={Math.min(nextChapter.required,chapterProgress?.progress??0)} max={nextChapter.required} C={C}/>
+      {journalSurface&&chapterProgress?.status==='active'?<JournalObjectiveChecklist state={state} quest={nextChapter} onNavigate={onNavigate}/>:null}
       <QuestReward gold={nextChapter.rewardGold} itemId={nextChapter.rewardItemId} quantity={nextChapter.rewardItemQty??1} titleName={storyRewardTitle(nextChapter)} label={p('Reward preview')}/>
       <GameButton title={chapterProgress?.status==='complete'?p('Claim rewards'):p('View objective')} loading={claimingKey==='story:'+nextChapter.id} disabled={claimingKey!==null} onPress={()=>chapterProgress?.status==='complete'?submitClaimFor('story',nextChapter.id):open('story',nextChapter.id)}/>
      </View>:null}
@@ -404,7 +405,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
       <Text style={[styles.detailText,{color:C.text}]}>{chosenStory?localizedQuestStoryText(language,chosenStory,'description'):chosenOrder?(weeklyOrderBrief(language,chosenOrder)??weeklyOrderDestinationLabel(language,chosenOrder,'detail')):chosenChallenge?seasonalChallengeDescription(language,chosenChallenge):''}</Text>
       {selectedStatus==='locked'?<Text style={[styles.footnote,{color:C.warning}]}>{chosenOrder?(localizedWeeklyOrderLockReason(language,state,chosenOrder)??selectedLocked??''):chosenStory?localizedQuestLockHint(language,state,chosenStory):''}</Text>:<><View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{selectedValue}/{selectedGoal}</Text></View><ProgressLine current={selectedValue} max={selectedGoal} C={C}/></>}
      </View>
-     {chosenStory?.id==='QST_004'&&selectedStatus==='active'?<TutorialArmorJournalChecklist state={state}/>:null}
+     {chosenStory&&selectedStatus==='active'?<JournalObjectiveChecklist state={state} quest={chosenStory} onNavigate={destination=>{closeSheet();onNavigate(destination)}}/>:null}
      {chosenStory?<View style={styles.storyDisclosure}>
       {selectedStatus==='locked'?<Text style={[styles.footnote,{color:C.muted}]}>{p('Complete earlier chapters to read this story page.')}</Text>:<>
        <Pressable accessibilityRole="button" accessibilityState={{expanded:storyExpanded}} onPress={()=>setStoryExpanded(v=>!v)} style={[styles.disclosure,{borderColor:C.line}]}>
@@ -459,7 +460,7 @@ const styles=StyleSheet.create({
  headTitle:{fontSize:22,lineHeight:28,fontWeight:'800',letterSpacing:-.3},subtitle:{fontSize:12,lineHeight:18},
  eyebrow:{fontSize:12,lineHeight:16,fontWeight:'700'},groupLabel:{fontSize:14,lineHeight:19,fontWeight:'800'},mini:{fontSize:11,lineHeight:16,fontWeight:'700'},
  hero:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderRadius:12},scenicHero:{position:'relative',overflow:'hidden',gap:6,padding:12},scenicShade:{...StyleSheet.absoluteFill},heroNext:{minHeight:44,padding:8,gap:4,borderWidth:1,borderRadius:8},heroTitle:{fontSize:16,lineHeight:21,fontWeight:'900'},
- featured:{padding:spacing.md,gap:spacing.sm,borderLeftWidth:3,borderRadius:12},featuredTitle:{fontSize:16,lineHeight:22,fontWeight:'900'},
+ featuredIdentity:{flexDirection:'row',alignItems:'center',gap:9},featured:{padding:spacing.md,gap:spacing.sm,borderLeftWidth:3,borderRadius:12},featuredTitle:{fontSize:16,lineHeight:22,fontWeight:'900'},
  rowMeta:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,minWidth:0},sectionHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:spacing.sm},
  questListHead:{gap:spacing.sm,marginTop:4},
  questPeriodFilters:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:3,maxWidth:'100%'},

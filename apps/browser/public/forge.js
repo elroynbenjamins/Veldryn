@@ -28,7 +28,7 @@ export function workshop(p){
  }).join('')+'<button data-menu="Pack">View equipment</button>'
 }
 export function nextStep(p){
- if(p.equip)return ['The Rootbound Vault','Follow the mine tracks to Sunfall Abbey',p.z===4?'Seal of roots':p.z===3?'Old stair':'North gate']
+ if(p.equip)return ['The Rootbound Vault',p.z===4?'Enter the seal of roots in the north':'Follow the mine tracks to Sunfall Abbey',p.z===4?'Seal of roots':p.z===3?'Old stair':'North gate']
  if(p.items.includes(1))return ['Equip the wayseal','Open your pack and equip the seal','Pack']
  for(const [k,n] of [[0,p.ingots?1:2],[1,p.ingots?0:4],[2,1]]){
   if(p.bag[k]<n)return ['Bram’s wayseal',resources[k][0]+'　'+p.bag[k]+' / '+n+' • Greenfields',k]

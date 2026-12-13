@@ -39,3 +39,35 @@ test('keyboard and dodge stop at water, an ordinary depleted trunk opens and reg
  for(let i=0;i<11;i++)w.tick()
  assert.equal(w.valid(p,o.x,o.y),false)
 })
+
+test('woodland footprints, slower steps and zone snapshot boundaries',()=>{
+ const w=new World(()=>{}),p=createPlayer('Scout',0,'p')
+ w.players.set(p.id,p)
+ w.act(p,{kind:'move',x:1,y:0,slow:true});w.tick()
+ assert.equal(p.x,758)
+ w.act(p,{kind:'move',x:1,y:0});w.tick();assert.equal(p.x,780)
+ for(const z of [0,1,2]){
+  const area=w.snapshot(z).objects
+  assert.ok(area.every(o=>o.z===z))
+  const tree=area.find(o=>o.grove)
+  assert.ok(tree)
+  w.travel(p,z)
+  assert.ok(!w.valid(p,tree.x,tree.y))
+  w.act(p,{kind:'use',id:tree.id})
+  p.mastery[0]=100
+  for(let i=0;i<100;i++)w.tick()
+  assert.equal(p.bag[tree.node]>0,true)
+ }
+})
+test('melee creatures walk around a standing trunk',()=>{
+ const w=new World(()=>{}),p=createPlayer('Scout',0,'p')
+ w.players.set(p.id,p)
+ Object.assign(p,{z:2,x:542,y:581})
+ const pup=w.objects.find(o=>o.name==='Briar pup')
+ Object.assign(pup,{x:386,y:581,rage:260})
+ for(let i=0;i<32;i++){
+  w.tick()
+  assert.ok(w.valid(pup,pup.x,pup.y))
+ }
+ assert.ok(p.hp<150)
+})

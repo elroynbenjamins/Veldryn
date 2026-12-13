@@ -95,6 +95,14 @@ export function actor(c,art,o,a,positions,t,time,fx){
  }
  c.drawImage(image,col*128,top[row],128,bottom[row]-top[row],-64*scale,-h,128*scale,h)
  c.restore()
+ if(o.boss){
+  c.save();c.translate(x,y-80);c.rotate(t/1000)
+  c.fillStyle=o.hp<o.max/2?'#ff533c':'#69ffe7'
+  c.shadowBlur=18;c.shadowColor=c.fillStyle
+  const r=9+Math.sin(t/125)*3
+  c.fillRect(-r,-r,r*2,r*2);c.fillStyle='#fffdcd';c.fillRect(-4,-4,8,8)
+  c.restore()
+ }
  if(o.stun>time){
   c.fillStyle='#ffe481'
   for(let i=0;i<3;i++)c.fillRect(x+Math.cos(t/140+i*2.1)*18,y-72+Math.sin(t/140+i*2.1)*4,5,5)

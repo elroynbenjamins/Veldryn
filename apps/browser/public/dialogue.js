@@ -42,6 +42,6 @@ export function journal(p,charge,go){
  h+=entry('A restless root','Five realm kills awaken the Elder at the Starwell. Dodge the red circles.',p.elderQuest===3?'Complete':p.elderQuest===2?'Report to Rowan':p.quest!==2?'Finish Forest patrol first':'Starwell '+charge+' / 5','80 gold • Gear +1',
   p.quest!==2||p.elderQuest===3?'':p.elderQuest!==1?nav(4,'Captain Rowan'):!p.z?east:charge===5?go(20,'Challenge the Elder'):hunt)
  const [name,desc]=nextStep(p)
- h=entry(name,desc,'Greenfields → Bram → Old Mines → Abbey','Gather 2 logs, 4 copper ore, a perch and 1 wisp dust.','<button data-guide>Follow objective　›</button>')+h
- return h+'<p>Move with WASD or tap the ground. E interacts. Space attacks. Q uses your skill. F dodges. R drinks a potion. H returns home.</p>'
+ h=entry(name,desc,'Greenfields → Bram → Old Mines → Abbey',p.equip?'Solo run with three AI allies. Choose a spring or bonus encounter.':'Gather 2 logs, 4 copper ore, a perch and 1 wisp dust. Pack → Gathering mastery enables repeat harvest.','<button data-guide>Follow objective　›</button>')+h
+ return h+'<p>Move with WASD or tap the ground. E interacts. Space attacks. Q, 1 and 2 use abilities. T starts Auto Hunt. K opens combat and audio settings. F dodges. R drinks a potion. H returns home.</p>'
 }

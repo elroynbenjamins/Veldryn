@@ -39,12 +39,13 @@ export const material=(x,y)=>ground[Math.floor(y/cell)*width+Math.floor(x/cell)]
 export const onLog=(x,y)=>Math.abs(y-crossing.y)<=19&&x>=957&&x<=1116
 export const wet=m=>m===water||m===shallows
 export const groves=[[310,390,144],[238,410,178],[178,432,136],[355,728,164],[396,804,179],[255,810,169],[161,686,182],[529,314,165],[580,244,181],[876,194,163],[930,247,133],[840,815,192],[910,770,165],[704,866,203],[1137,226,164],[1224,283,150],[1152,817,159]]
+export const woodland=[
+ [[199,437,144],[600,817,167],[1317,745,138]],
+ [[191,436,145],[374,261,183],[1001,355,148],[1280,575,162],[589,826,204],[485,827,169],[1051,852,176]],
+ groves]
 export const solids=(z,objects)=>objects.filter(o=>o.z===z&&o.node!=null&&o.node%3!==2&&!o.ready)
 export function openGround(z,x,y,rocks,log){
- if(z===2){
-  if(wet(material(x,y))&&!(log&&onLog(x,y)))return false
-
- }
+ if(z===2&&wet(material(x,y))&&!(log&&onLog(x,y)))return false
  for(const o of rocks)if((o.x-x)**2+2*(o.y-y)**2<(o.node%3?34:25)**2)return false
  return true
 }

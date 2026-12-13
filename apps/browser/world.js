@@ -1,5 +1,5 @@
 import {enter,runAction,dungeonStep} from './dungeon.js'
-import {crossing,groves,openGround,solids,onLog,material,grass} from './public/terrain.js'
+import {crossing,woodland,openGround,solids,onLog,material,grass} from './public/terrain.js'
 import {craft} from './craft.js'
 import {plant,harvest} from './gather.js'
 import {maxHP,combat,hurt,recover,support,wilderness} from './combat.js'
@@ -51,7 +51,9 @@ export class World{
   for(const [z,x,y,name] of [[2,435,340,'The mill ledger'],[3,1230,752,'Lost cart'],[4,341,422,'Votive stone']])
    this.objects.push({id:this.objects.length,z,x,y,name,sprite:-1,secret:true})
   this.objects.push({...crossing,id:this.objects.length,z:2,node:0,name:'Ford oak · Fell to cross',stock:4,crossing:true})
-  for(const [x,y,size] of groves)this.objects.push({id:this.objects.length,x,y,size,z:2,node:0,name:'Greenwood log',stock:4,grove:true})
+  for(const [z,trees] of woodland.entries())for(const [x,y,size] of trees){
+   this.objects.push({id:this.objects.length,x,y,size,z,node:z===1?3:0,name:z===1?'Ironwood log':'Greenwood log',stock:4,grove:true})
+  }
  }
  passable(z){
   const blocks=solids(z,this.objects)
@@ -135,7 +137,7 @@ export class World{
   }
   if(a.kind==='move'&&Number.isFinite(a.x)&&Number.isFinite(a.y)){
    if(!a.x&&!a.y&&!p.dx&&!p.dy)return
-   this.stop(p);p.dx=Math.sign(a.x);p.dy=Math.sign(a.y);p.until=this.time+6;return
+   this.stop(p);p.slow=a.slow===true;p.dx=Math.sign(a.x);p.dy=Math.sign(a.y);p.until=this.time+6;return
   }
   if(a.kind==='walk'&&Number.isFinite(a.x)&&Number.isFinite(a.y)){
    this.stop(p);p.route=path(this,p,Math.max(0,Math.min(1536,a.x)),Math.max(0,Math.min(1024,a.y)));return
@@ -238,7 +240,7 @@ export class World{
      else{p.x+=(t.x-p.x)*budget/d;p.y+=(t.y-p.y)*budget/d;break}
     }
    }else if(p.until>=this.time){
-    const speed=(p.z===2&&material(p.x,p.y)===grass?9:11)/Math.max(1,Math.hypot(p.dx,p.dy))
+    const speed=(p.slow?5:p.z===2&&material(p.x,p.y)===grass?9:11)/Math.max(1,Math.hypot(p.dx,p.dy))
     if(this.valid(p,p.x+p.dx*speed,p.y))p.x+=p.dx*speed
     if(this.valid(p,p.x,p.y+p.dy*speed))p.y+=p.dy*speed
    }
@@ -292,12 +294,19 @@ export class World{
    const p=[...this.players.values()].filter(p=>!p.defeat&&p.z===o.z&&(this.instance||distFromHome(o,p)<425)&&
     (o.hits.has(p.id)||o.taunt>this.time&&o.aggro===p.id||distance(o,p)<(o.rage||0)))
     .sort((a,b)=>o.taunt>this.time&&a.id===o.aggro?-1:o.taunt>this.time&&b.id===o.aggro?1:distance(o,a)-distance(o,b))[0]
-   if(!p){o.hunting=false;continue}
+   if(!p){o.detour=null;o.hunting=false;continue}
    o.hunting=true
    if(!o.warning&&distance(o,p)>[0,78,250,146][o.type]){
     const speed=o.type===3?3:o.fast?11:7
-    const x=o.x+(p.x-o.x)*speed/distance(o,p),y=o.y+(p.y-o.y)*speed/distance(o,p)
+    let goal=p
+    if(o.detour?.length){
+     if(distance(o,o.detour.at(-1))<=speed)o.detour.pop()
+     goal=o.detour.at(-1)||p
+    }
+    const ratio=Math.min(1,speed/Math.max(.1,distance(o,goal)))
+    const x=o.x+(goal.x-o.x)*ratio,y=o.y+(goal.y-o.y)*ratio
     if(this.valid(o,x,y)){o.x=x;o.y=y}
+    else if(!(o.repath>this.time)){o.detour=path(this,o,p.x,p.y);o.repath=this.time+6}
     continue
    }
    if(o.next>this.time)continue
@@ -308,7 +317,7 @@ export class World{
    o.swing={start:this.time,at:this.time+(o.type===3?6:4),target:p.id}
   }
  }
- snapshot(){
-  return {run:this.run,time:this.time,charge:this.charge,players:[...this.players.values()].filter(p=>this.instance||p.z!==5).map(({route,dx,dy,until,chat,...p})=>({...p,max:maxHP(p)})),objects:this.objects.filter(o=>!o.hidden).map(({hits,returnAt,...o})=>o)}
+ snapshot(zone){
+  return {run:this.run,time:this.time,charge:this.charge,players:[...this.players.values()].filter(p=>this.instance||p.z!==5).map(({route,dx,dy,until,chat,...p})=>({...p,max:maxHP(p)})),objects:this.objects.filter(o=>!o.hidden&&(zone==null||o.z===zone)).map(({hits,returnAt,detour,repath,...o})=>o)}
  }
 }

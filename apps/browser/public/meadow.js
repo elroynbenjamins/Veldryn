@@ -16,8 +16,12 @@ function build(base){
   let color=colors[m]
   const above=material(u,v-4),below=material(u,v+4)
   if(m===trail)color=above!==trail?'#947541':below!==trail?'#dfbc79':Math.sin(u/56)+Math.cos(v/27)>1.1?'#d7b575':color
-  if(m===bank)color=wet(above)?'#eed697':wet(below)?'#70563f':'#bd935b'
+  if(m===bank){
+   const east=wet(material(u+4,v)),west=wet(material(u-4,v))
+   color=wet(above)||west?'#f0d496':wet(below)||east?'#795534':n>.7?'#c29861':'#a97b49'
+  }
   if(m===shallows&&(!wet(above)||!wet(below)))color='#92ddc3'
+  if(m===shallows&&wet(above)&&wet(below))color=n>.85?'#70c8b3':'#459e9d'
   if(m===water&&Math.sin(v/27+u/53)>.5)color='#24718b'
   if(m===grass&&below!==grass)color='#618d43'
   if(m===0&&Math.cos(u/48+v/87)+Math.sin(v/45)>.89)color='#9aba56'
@@ -89,11 +93,12 @@ export function ground(c,base,t,actors,ford,clock){
 
 // Each crown consists of independently shaded clusters, rasterised once at world pixel density.
 const crowns=new Map()
-function crown(seed){
+function crown(seed,iron){
+ if(iron)seed+=10
  if(crowns.has(seed))return crowns.get(seed)
  const canvas=document.createElement('canvas');canvas.width=80;canvas.height=68
  const c=canvas.getContext('2d')
- const palette=seed%2?['#203f34','#295638','#3b753b','#57953c','#83b344','#acca59','#d7df73']:['#1b413b','#275b42','#367840','#519345','#79ab47','#9ec555','#cede71']
+ const palette=iron?['#102d34','#174341','#1d5948','#247052','#329064','#61a968','#9acc81']:seed%2?['#203f34','#295638','#3b753b','#57953c','#83b344','#acca59','#d7df73']:['#1b413b','#275b42','#367840','#519345','#79ab47','#9ec555','#cede71']
  for(const [cx,cy,r] of [[37,42,21],[20,42,17],[57,42,18],[26,29,18],[53,25,15],[40,18,16],[42,37,15],[16,47,10],[66,44,10],[32,48,10]]){
   for(let y=-r-3;y<=r+3;y++)for(let x=-r-3;x<=r+3;x++){
    const k=noise(Math.floor((x+cx)/3)+seed,Math.floor((y+cy)/2))
@@ -108,25 +113,46 @@ function crown(seed){
 export function oak(c,o,t,p,time,worker){
  const {x,y}=o,s=(o.size||165)/165,seed=(x+y)%7
  c.save();c.translate(x,y);c.scale(s,s)
- for(let i=0;i<7;i++)rect(c,i%2?'#527b36':'#688f39',-44+i*10,Math.sin(i*9)*7-3,23,7)
+ const growth=o.ready?o.crossing?0:Math.min(1,Math.max(0,1-(o.ready-time)/150)):1
+ const h=14+growth*(53+seed)
+ // Taper the trunk, splay the roots and let grass break up the contact edge.
+ const dark=o.node===3?'#1e2b2a':'#362c25'
+ for(let i=0;i<27;i++){
+  const a=noise(i,seed)*6.28
+  rect(c,i%2?'#44683096':'#36553373',Math.cos(a)*39-9,Math.sin(a)*11,14,5)
+ }
+ for(let i=0;i<h;i+=3){
+  const u=i/h,dx=Math.sin(u*4+seed)*4*u,r=Math.round(12+4*u+9*(1-u)**7)
+  rect(c,dark,dx-r,-i,2*r,4)
+  rect(c,i>27?'#583c30':'#764932',dx-r+3,-i,r*2-7,3)
+  rect(c,i>26?'#805237':'#b77a43',dx-r+4,-i,4,3)
+  rect(c,'#4e352c',dx+Math.sin(i/6+seed)*2,-i,3,3)
+  if(noise(i,seed)>.35)rect(c,'#96613b',dx-5,-i,3,3)
+ }
  for(let i=-2;i<=2;i++){
-  for(let j=0;j<8;j++){
-   rect(c,'#462f28',i*j*2-7,-16+j*3,14,5)
-   rect(c,i<0?'#ab7042':'#744732',i*j*2-5,-16+j*3,9,3)
+  const len=7+Math.floor(noise(i,seed)*5)
+  for(let j=0;j<len;j++){
+   const x=i*(5+j*1.6)+Math.sin(seed+j*.6)*2,y=(j/len)*23-12-Math.abs(i)*2
+   rect(c,dark,x-6,y,11-j*.45,5)
+   rect(c,j>len-3?'#626334':i<0?'#ab7042':'#744732',x-4,y,6-j*.4,3)
   }
  }
- const growth=o.ready?o.crossing?0:Math.max(0,1-(o.ready-time)/150):1
- const h=14+growth*57
- rect(c,'#402c26',-17,-h,34,h-5);rect(c,'#764531',-14,-h,27,h-7)
- rect(c,'#b87c48',-12,-h,6,h-12);rect(c,'#945733',-5,-h,9,h-7)
- for(let j=0;j<4;j++)rect(c,j%2?'#693e2b':'#9f6637',j*5-9,-h+6+4*j,2,Math.max(1,h-20-j*4))
- rect(c,'#eac182',-14,-h,28,5)
+ for(let i=0;i<18;i++){
+  const dx=noise(i,seed)*84-42,dy=noise(seed,i)*10+7
+  rect(c,'#436432',dx,dy-4,5,6)
+  rect(c,'#8dac4a',dx-1,dy-6,2,5)
+ }
+ if(growth<.25)rect(c,'#eac182',-14,-h,28,5)
  if(growth>.24){
   c.translate(0,-h+23);c.scale(growth,growth)
-  if(Math.abs(p.x-x)<78*s&&p.y<y+43&&p.y>y-136*s)c.globalAlpha=.4
+  if(Math.abs(p.x-x)<78*s&&p.y<y+38&&p.y>y-136*s)c.globalAlpha=.28
   const u=worker?(time-worker.start)/(worker.end-worker.start)*3%1:0
+  if(worker)for(let i=0;i<6;i++){
+   const fall=(time*.085+i/6)%1
+   rect(c,i%2?'#b8d83e':'#679437',Math.sin(i*54+fall*4)*63,-68+fall*115,7,4)
+  }
   const kick=u>.32&&u<.6?Math.sin(u*41)*6:0
-  c.drawImage(crown(seed),-80+Math.round(Math.sin(t/715+x)*2+kick),-116,160,136)
+  c.drawImage(crown(seed,o.node===3),-80+Math.round(Math.sin(t/715+x)*2+kick),-116,160,136)
  }
  c.restore()
 }

@@ -21,9 +21,13 @@ function persist(token,p){
 }
 setInterval(()=>{
  world.step()
- const data=JSON.stringify(world.snapshot())+'\n'
+ const zones=new Map()
  for(const [token,{res,p}] of clients){
-  if(!res.writableNeedDrain)res.write(world.instances.has(p.id)?JSON.stringify(world.instances.get(p.id).snapshot())+'\n':data)
+  if(!res.writableNeedDrain){
+   const room=world.instances.get(p.id)
+   if(!room&&!zones.has(p.z))zones.set(p.z,JSON.stringify(world.snapshot(p.z))+'\n')
+   res.write(room?JSON.stringify(room.snapshot())+'\n':zones.get(p.z))
+  }
   if(world.time%30===0)persist(token,p)
  }
 },50)

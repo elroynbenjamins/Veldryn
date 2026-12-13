@@ -19,6 +19,7 @@ export const prop=(c,s,n,x,y,size)=>{
  if(!s.naturalWidth)return
  c.drawImage(s,n%4*128,Math.floor(n/4)*128,128,128,Math.round(x-size/2),Math.round(y-size),size,size)
 }
+let flight=0
 const lights=[[[569,285],[313,790],[426,369]],[[786,150],[266,376]],[[215,162]],[[195,388],[1048,138],[1452,300]],[[785,138]],[[82,368],[1450,364],[584,142],[967,142],[510,886],[930,904]],[[752,103],[311,678],[1250,668]]]
 export function atmosphere(c,art,z,t,clock,p){
  const rain=z<3&&clock%2400>1940
@@ -41,7 +42,10 @@ export function atmosphere(c,art,z,t,clock,p){
  }
  if(z<3||z===4){
   const u=t/1000
-  prop(c,art.props,14,528+Math.cos(u*.4)*84,560-Math.max(0,Math.sin(u*9))*9,35)
+  const bunnyX=528+Math.cos(u*.4)*84
+  const scatter=Math.hypot(p.x-bunnyX,p.y-560)<115?1:0
+  flight+=(scatter-flight)*.055
+  prop(c,art.props,14,bunnyX+flight*88,560-Math.max(0,Math.sin(u*9))*9-flight*67,35)
   for(let i=0;i<6;i++)prop(c,art.props,15,314+i*202+Math.sin(i+u)*42,370+i%3*166+Math.sin(u*2+i)*18,11+Math.sin(u*15)*5)
   for(let i=0;z!==2&&i<108;i++){
    const x=(i*269)%1240+155,y=273+i*173%546
@@ -63,7 +67,7 @@ export function atmosphere(c,art,z,t,clock,p){
  }
 }
 export function minimap(c,art,z,entities,me){
- c.drawImage(z===2&&art.field?art.field:art[maps[z]],0,0,192,128)
+ c.drawImage(z===2&&art.field?art.field:art[maps[z===5&&entities.some(o=>o.boss)?6:z]],0,0,192,128)
  c.fillStyle='#08132949';c.fillRect(0,0,192,128)
  for(const o of entities){
   c.fillStyle=o.id===me.id?'white':o.type?'#ff6557':o.node?'#67f6ae':o.sprite===-1?'#6ad5ff':'#ffda82'

@@ -1,5 +1,6 @@
 import {cue,settings,ambience} from './audio.js'
 import {party,summary,floor,intro} from './vault.js'
+let hitStop=0
 let runKey=''
 import {ground,oak} from './meadow.js'
 import {cover,canopy,shadow,contact,light,footsteps} from './depth.js'
@@ -54,7 +55,7 @@ async function join(){
     if(m.msg)note(m.msg)
     if(m.effect||m.fx!=null)cue(m,me,state?.players)
     if(m.effect&&m.x!=null)trigger(m)
-    if(m.critical&&m.z===me?.z){const point=positions.get(m.fx);if(point)trigger({...point,effect:'crit',z:m.z})}
+    if(m.critical&&m.z===me?.z){if(m.from===id)hitStop=performance.now()+55;const point=positions.get(m.fx);if(point)trigger({...point,effect:'crit',z:m.z})}
     if(m.fx!=null&&m.z===me?.z){
      const a=positions.get(m.from),b=positions.get(m.fx)
      if(a&&b)fx.push({...m,a:{...a},b:{...b},start:performance.now()})
@@ -95,6 +96,7 @@ function execute(kind){
  act(kind,target&&['skill','attack'].includes(kind)?{id:target.id}:{})
 }
 function objective(){
+ if(me.z===2||me.equip&&me.z>=3)return nextStep(me)
  if(!me.quest)return ['Forest patrol','Meet Captain Rowan in Asterfall',4]
  if(me.quest===1)return me.patrol>=3?['Claim your reward','Return to Captain Rowan',4]:['Forest patrol · '+me.patrol+'/3',me.z?'Defeat forest creatures':'Cross the eastern bridge',me.z?null:5]
  if(!me.equip||me.elderQuest===3)return nextStep(me)
@@ -119,7 +121,7 @@ function update(){
  const set=(sel,h)=>{if($(sel).innerHTML!==h)$(sel).innerHTML=h}
  set('#zone',zones[me.z]+'<small>● '+state.players.length+' online　·　'+(me.z?'Wilds':'Safe zone')+'</small>')
  set('#coins',img('gold-coins')+' '+me.gold)
- const [title,desc]=r?[r.name,r.hazard?'Evade the roots • F':r.phase===2?'Phase II • Heart shards':'T • Assist   /   Tap for party info']:objective()
+ const [title,desc]=r?[r.name,r.mode==='won'?'Complete • H to return':r.mode==='chest'?'Open the chest':r.hazard?'Evade the roots • F':r.phase===2?'Phase II • Heart shards':'T • Assist   /   Tap for party info']:objective()
  if(r)set('#zone','Vault　'+(r.stage+1)+' / 6<small>Solo • 3 AI companions</small>')
  set('#quest','<strong>✦ '+title+'</strong>'+desc)
  $('#potion').textContent=me.pots
@@ -212,13 +214,15 @@ $('#config').onclick=()=>toggle('Skills')
 $('#chat').onsubmit=e=>{e.preventDefault();const input=$('#chat input');act('chat',{text:input.value});input.value='';input.blur()}
 function move(){
  const v=(a,b)=>Number(keys.has(a)||keys.has(b))
- act('move',{x:v('d','arrowright')-v('a','arrowleft'),y:v('s','arrowdown')-v('w','arrowup')})
+ act('move',{slow:keys.has('shift'),x:v('d','arrowright')-v('a','arrowleft'),y:v('s','arrowdown')-v('w','arrowup')})
 }
 const direction=k=>['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)
 window.onkeydown=e=>{
+ if(e.key==='Escape'&&menu){e.target.blur();toggle('');return}
  if(!me||e.target.tagName==='INPUT'||e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.key.toLowerCase()
  if(e.repeat)return
+ if(k==="shift")keys.add(k)
  if(direction(k)){keys.add(k);move();mark=null}
  if(k==='enter'){e.preventDefault();$('#chat input').focus()}
  if(k==='escape')toggle('')
@@ -236,7 +240,7 @@ function tap(e){
  if(!me)return
  if(menu){toggle('');return}
  const x=e.clientX/zoom+cx,y=e.clientY/zoom+cy
- const hit=state.objects.find(o=>o.z===me.z&&!o.ready&&Math.abs(o.x-x)<(o.type===3?76:49)&&y>=o.y-(o.type===3||o.node%3===0?160:99)&&y<=o.y+22)
+ const hit=state.objects.find(o=>o.z===me.z&&!o.ready&&Math.abs(o.x-x)<(o.type===3?76:o.node%3===0?(o.size||165)*.4:49)&&y>=o.y-(o.size||(o.type===3||o.node%3===0?160:99))&&y<=o.y+22)
  if(hit)act('use',{id:hit.id})
  else {act('walk',{x,y});mark={x,y,at:performance.now()}}
 }
@@ -277,15 +281,15 @@ function draw(t){
  zoom=Math.max(w/1536,h/1024,Math.min(1.35,Math.max(.82,w/1310)))
  const entities=[...state.objects,...state.players].filter(o=>o.z===me.z)
  const dt=Math.min(.09,(t-lastDraw)/1000);lastDraw=t
- for(const o of entities)positions.set(o.id,interpolate(o,positions.get(o.id),dt,t))
+ for(const o of entities)if(t>=hitStop||!positions.has(o.id))positions.set(o.id,interpolate(o,positions.get(o.id),dt,t))
  const player=positions.get(id)
  ambience(t,me,player,state.time,state.run)
  const cx0=Math.max(0,Math.min(1536-w/zoom,player.x-w/zoom/2))
- const cy0=Math.max(0,Math.min(1024-h/zoom,player.y-h/zoom/2))
+ const cy0=Math.max(0,Math.min(1024-h/zoom,(state.run&&h/zoom>670?Math.min(player.y,Math.max(505,player.y-h/zoom*.31+31)):player.y)-h/zoom/2))
  const ease=t-changedAt<120||cx==null?1:1-Math.exp(-dt*17)
  cx=Number.isFinite(cx)?cx+(cx0-cx)*ease:cx0;cy=cy==null?cy0:cy+(cy0-cy)*ease
  const s=dpr*zoom
- ctx.setTransform(s,0,0,s,-cx*s,-cy*s);ctx.imageSmoothingEnabled=false
+ ctx.setTransform(s,0,0,s,Math.round(-cx*s),Math.round(-cy*s));ctx.imageSmoothingEnabled=false
  camera(ctx,t)
  const scene=state.run?.stage===5?6:me.z
  if(me.z===2){
@@ -298,7 +302,7 @@ function draw(t){
  ctx.textAlign='center';ctx.lineJoin='round';ctx.font='bold 15px system-ui'
  if(mark&&t-mark.at<900)ring(mark.x,mark.y,16,'white')
  for(const {warning:a} of entities)if(a){ctx.beginPath();ctx.arc(a.x,a.y,105,0,7);ctx.lineWidth=4;ctx.strokeStyle='#ff5348';ctx.stroke();ctx.fillStyle='#ed250456';ctx.fill()}
- const layers=entities.concat(me.z===2?[]:cover(me.z))
+ const layers=entities.concat(cover(me.z))
  for(const o of layers){
   const pos=o.decor?o:positions.get(o.id)
   if(o.decor||o.node!=null&&o.node%3!==2){
@@ -309,9 +313,9 @@ function draw(t){
  }
  footsteps(ctx,player,t,me.z)
  for(const o of layers.sort((a,b)=>a.y-b.y)){
-  if(me.z===2&&(o.decor||o.node===0)){
+  if(o.node===0||o.node===3){
    oak(ctx,o,t,player,state.time,state.players.find(a=>a.gather?.id===o.id)?.gather)
-   if(!o.decor&&(!me.gather&&Math.hypot(me.x-o.x,me.y-o.y)<(o.grove?86:165)||o.crossing))label(o.ready?o.crossing?'Log crossing · '+Math.ceil((o.ready-state.time)/10)+'s':'Regrowing':o.name,o.x,o.y-(o.ready?38:168),'#fff3bd')
+   if((!me.gather&&Math.hypot(me.x-o.x,me.y-o.y)<(o.grove?86:165)||o.crossing))label(o.ready?o.crossing?'Log crossing · '+Math.ceil((o.ready-state.time)/10)+'s':'Regrowing':o.name,o.x,o.y-(o.ready?38:168),'#fff3bd')
    continue
   }
   if(o.decor){canopy(ctx,art,o,t,player);continue}
@@ -319,6 +323,10 @@ function draw(t){
   const height=o.boss?202:o.type===3?142:o.herb?44:o.type===2?62:74
   const bob=Math.sin(t/360+x)*1.6
   if(me.target===o.id||self)ring(x,y,30,self?'#ffeb96':'#ff705a')
+  if(o.gather){
+   const u=Math.min(1,(state.time-o.gather.start)/(o.gather.end-o.gather.start))
+   ctx.beginPath();ctx.ellipse(x,y,34,17,0,-1.57,-1.57+u*6.28);ctx.lineWidth=4;ctx.strokeStyle='#7affa3';ctx.stroke()
+  }
   if(o.node!=null){
    ctx.save()
    if(o.node%3===0&&Math.abs(player.x-x)<82&&player.y<y&&player.y>y-142)ctx.globalAlpha=.48
@@ -332,20 +340,29 @@ function draw(t){
    if(hero||o.type){
     actor(ctx,art,o,positions.get(o.id),positions,t,state.time+Math.max(0,Math.min(.5,(t-snapshotTime)/100)),fx)
     const node=o.gather&&state.objects.find(n=>n.id===o.gather.id)
-    if(node)harvestPose(ctx,art,positions.get(o.id),node,o.gather,state.time)
+    if(node)harvestPose(ctx,art,positions.get(o.id),node,o.gather,state.time+Math.min(.5,(t-snapshotTime)/100))
     if(o.bosses)ctx.drawImage(art.echo_bat,x+27,y-70+Math.sin(t/160)*6,48,48)
    }else if(o.herb){
     const im=art['consumables-herb-v2']
     ctx.drawImage(im,0,0,im.width/3,im.height/3,x-22,y-42-bob,44,44)
    }else{
     const j=o.sprite
-    ctx.drawImage(art.folk,j%3*210,Math.floor(j/3)*210,210,210,x-40,y-76-bob,80,80)
+    if(o.id===2){
+     const u=t/1450%1
+     if(u<.36)for(let i=0;i<9;i++){
+      ctx.fillStyle=i%2?'#ff8b3e':'#ffe6a5'
+      ctx.fillRect(x-30+Math.cos(i*13)*u*97,y-11-u*(90+7*i),4,4)
+     }
+    }
+    ctx.drawImage(art.folk,j%3*210,Math.floor(j/3)*210,210,210,x-40,y-76-bob+(o.id===2?5*Math.max(0,1-t%1450/240):0),80,80)
    }
   }
   if(o.secret)prop(ctx,art.props,11,x,y,52)
+  if(!hero&&o.sprite!==-1&&!o.type&&!o.herb&&o.id!==4&&o.id!==1&&Math.hypot(me.x-x,me.y-y)>390)continue
+  if(o.type&&o.hp===o.max&&me.target!==o.id&&!o.hunting&&Math.hypot(me.x-x,me.y-y)>370)continue
   const ty=y-(o.sprite===-1?18:height+10)
   label(o.name,x,ty,hero?(self?'#fff5b0':'#aaf4ff'):o.type?'#fff0de':'#ffdf8a')
-  if(o.hp!=null){
+  if(o.hp!=null&&(hero||o.hunting||o.hp!==o.max||o.id===me.target)){
    ctx.fillStyle='#101625';ctx.fillRect(x-26,ty+3,52,7);ctx.fillStyle=o.type?'#ed5656':'#66eaba';ctx.fillRect(x-25,ty+4,50*o.hp/o.max,5)
   }
   if(!me.z&&(o.id===4&&me.elderQuest!==3||o.id===1&&me.herbal!==2)){

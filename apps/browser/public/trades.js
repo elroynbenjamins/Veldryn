@@ -22,9 +22,16 @@ export function drawNode(c,art,o,t,time){
   if(!o.ready)prop(c,art.props,10,o.x,o.y+15+Math.sin(t/430)*4,36)
  }else{
   if(o.ready)prop(c,art.props,r[1]?6:2,o.x,o.y,42)
+  if(r[1]===1){
+   for(let j=0;j<20;j++){
+    const dx=Math.sin(o.x+j*7.7)*44,dy=Math.cos(j*2.7)*11
+    c.fillStyle=j%2?'#48423ac2':'#68523ecc';c.fillRect(o.x+dx,o.y+dy,8,5)
+    c.fillStyle=j%2?'#968775':'#bc976c';c.fillRect(o.x+dx,o.y+dy,6,2)
+   }
+  }
   if(growth>.28){
    const size=(r[1]?83:140)*growth
-   prop(c,art.props,r[5],o.x+Math.sin(t/470+o.id)*1.6,o.y+4,size)
+   prop(c,art.props,r[5],o.x,o.y+4,size)
   }
  }
 }

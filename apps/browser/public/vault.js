@@ -19,6 +19,8 @@ export function summary(r){
 }
 export function floor(c,art,r,t,time){
  const h=r.hazard
+ if(r.stage===2)for(let i=0;i<8;i++)prop(c,art.props,r.bonus?7:3,767+Math.cos(i*.785)*432,530+Math.sin(i*.785)*269,98)
+ if(r.stage===3||r.stage===4)for(let i=0;i<6;i++)prop(c,art.props,r.stage===3?7:1,315+(i%2)*894,346+Math.floor(i/2)*216,135)
  for(const x of [342,1185])prop(c,art.props,13,x,544+Math.sin(t/110)*3,82)
  if(h){
   c.save();c.beginPath()

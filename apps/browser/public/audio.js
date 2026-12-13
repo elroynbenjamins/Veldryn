@@ -56,9 +56,10 @@ export function ambience(t,p,pos,clock,run){
  if(!audio||audio.state!=='running')return
  if(lastZone!==p.z){lastZone=p.z;next=0;beat=0}
  const cave=p.z>=3
+ if(run?.phase===2&&beat<16){beat=16;next=0;sound(1,182,52,1.3,.24,'triangle')}
  if(t>next){
   const i=beat++%8,n=[1,1.5,2,2.25,1.25,1.5,1.875,1.5][i]*[147,130.81,164.81,98,110,73.42][p.z]
-  next=t+(run?.stage===5?420:870)
+  next=t+(run?.phase===2?310:run?.stage===5?420:870)
   sound(0,n,n,2.45,.115,'triangle')
   if(i%4===0)sound(0,n/2,n/2,3.8,.14)
   sound(2,p.z===2?Math.max(470,2500-Math.abs(p.x-1120)*3):cave?340:760,1,2.9,.13,'noise')

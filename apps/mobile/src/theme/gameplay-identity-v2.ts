@@ -49,3 +49,11 @@ export type GameplayDomainV2=keyof typeof GAMEPLAY_ACCENTS_V2;
 export function gameplayAccentV2(theme:Pick<ThemeColors,'dark'>,domain:GameplayDomainV2):string {
  return GAMEPLAY_ACCENTS_V2[domain][theme.dark?0:1];
 }
+
+/** Mix a small amount of an existing identity accent into a neutral, opaque
+ * surface. Do not reuse this as a rarity or success/failure colour. */
+export function identityTintV2(surface:string,accent:string,strength=0.09):string {
+ if(!/^#[0-9a-f]{6}$/i.test(surface)||!/^#[0-9a-f]{6}$/i.test(accent))return surface;
+ const amount=Number.isFinite(strength)?Math.max(0,Math.min(1,strength)):0;
+ return '#'+[1,3,5].map(i=>Math.round(parseInt(surface.slice(i,i+2),16)*(1-amount)+parseInt(accent.slice(i,i+2),16)*amount).toString(16).padStart(2,'0')).join('');
+}

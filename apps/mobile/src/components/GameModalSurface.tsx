@@ -10,14 +10,14 @@ import {resolveModalBottomInset,resolveModalKeyboardOverlap} from './modal-safe-
 import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
 
 type Presentation='sheet'|'dialog'|'fullscreen';
-type GameModalSurfaceProps=PropsWithChildren<{visible:boolean;onClose:()=>void;reduceMotion?:boolean;presentation?:Presentation;surfaceStyle?:StyleProp<ViewStyle>;backdropLabel?:string;dismissOnBackdrop?:boolean}>;
+type GameModalSurfaceProps=PropsWithChildren<{visible:boolean;onClose:()=>void;onDismiss?:()=>void;reduceMotion?:boolean;presentation?:Presentation;surfaceStyle?:StyleProp<ViewStyle>;backdropLabel?:string;dismissOnBackdrop?:boolean}>;
 
 export function GameModalSurface(props:GameModalSurfaceProps){
   const {visible,onClose,reduceMotion=false,presentation='sheet'}=props;
   const rootInsets=useSafeAreaInsets(),systemReduced=useSystemReduceMotion(visible);
   // A React Native Modal owns a separate native window on Android. Measure
   // safe areas inside that window, not against the underlying app screen.
-  return <Modal visible={visible} transparent={presentation!=='fullscreen'} statusBarTranslucent navigationBarTranslucent={Platform.OS==='android'} animationType={reduceMotion||systemReduced?'none':'fade'} onRequestClose={onClose}>
+  return <Modal visible={visible} transparent={presentation!=='fullscreen'} statusBarTranslucent navigationBarTranslucent={Platform.OS==='android'} animationType={reduceMotion||systemReduced?'none':'fade'} onRequestClose={onClose} onDismiss={props.onDismiss}>
     <SafeAreaProvider style={{flex:1}}>
       <GameModalWindow {...props} rootBottom={rootInsets.bottom} rootTop={rootInsets.top}/>
     </SafeAreaProvider>

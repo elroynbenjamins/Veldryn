@@ -18,9 +18,13 @@ eq(state.character?.activeIdleRuleIdV40,'one-hour','idle rule command activates 
 eq(state.character?.idleRulesV40?.[0].conditions[0].kind,'duration_seconds','idle rule remains stop-only duration condition');
 
 state=saveCharacterLoadout(state,0,'Boss');
-let baseSlotRejected=false;
-try{executeGameCommand(state,{type:'loadout_save',args:{index:1,name:'Gathering'}},4000,{accountId:'acct',eventId:'loadout-save'});}catch{baseSlotRejected=true}
-ok(baseSlotRejected,'server loadout save command rejects the second slot without an entitlement');
+// Both loadouts belong to every account, one per combat build slot, so the
+// second needs no entitlement. Only a slot past the two is refused.
+const secondSaved=executeGameCommand(state,{type:'loadout_save',args:{index:1,name:'Gathering'}},4000,{accountId:'acct',eventId:'loadout-save'});
+ok(secondSaved.state.character?.savedLoadouts?.some(row=>row.slotIndex===1),'the second loadout saves without an entitlement');
+let beyondRejected=false;
+try{executeGameCommand(state,{type:'loadout_save',args:{index:2,name:'Third'}},4100,{accountId:'acct',eventId:'loadout-save-3'});}catch{beyondRejected=true}
+ok(beyondRejected,'server loadout save command rejects a slot past the two builds');
 const first=state.character?.savedLoadouts?.find(row=>row.slotIndex===0);
 ok(first,'first loadout should exist');
 result=executeGameCommand(state,{type:'loadout_apply',args:{id:first!.id}},5000,{accountId:'acct',eventId:'loadout-apply'});
@@ -42,17 +46,19 @@ eq(result.state.account.weeklyOrders?.schemaVersion,41,'idle settlement still ad
 
 const vipPlusState={...state,account:{...state.account,entitlements:{vip_plus:true}}};
 const {characterLoadoutSlotCount}=require('../src/core/character-loadouts') as typeof import('../src/core/character-loadouts');
-eq(characterLoadoutSlotCount(state),1,'Base accounts keep one loadout slot');
-eq(characterLoadoutSlotCount({...state,account:{...state.account,entitlements:{vip:true}}}),2,'VIP adds one permanent loadout slot');
-eq(characterLoadoutSlotCount(vipPlusState),2,'VIP+ independently adds one permanent loadout slot');
+// Loadout slots are no longer a purchase: every account has the same two, one
+// per combat build slot, so a loadout's gear and its stat tree always line up.
+eq(characterLoadoutSlotCount(state),2,'Base accounts have both loadout slots');
+eq(characterLoadoutSlotCount({...state,account:{...state.account,entitlements:{vip:true}}}),2,'VIP buys no extra loadout slot');
+eq(characterLoadoutSlotCount(vipPlusState),2,'VIP+ buys no extra loadout slot');
 const second=saveCharacterLoadout(vipPlusState,1,'VIP+ Second');
 eq(second.character?.savedLoadouts?.some(row=>row.slotIndex===1),true,'VIP+ can save into the second loadout slot');
 let thirdRejected=false;try{saveCharacterLoadout(vipPlusState,2,'Locked Third')}catch{thirdRejected=true}
 ok(thirdRejected,'VIP+ alone cannot use a third slot reserved for both permanent tiers');
 const both={...vipPlusState,account:{...vipPlusState.account,entitlements:{vip:true,vip_plus:true}}};
-eq(characterLoadoutSlotCount(both),3,'Both permanent tiers add two loadout slots');
-const third=saveCharacterLoadout(both,2,'Both Tiers Third');
-eq(third.character?.savedLoadouts?.some(row=>row.slotIndex===2),true,'Owning both tiers can save into the third loadout slot');
+eq(characterLoadoutSlotCount(both),2,'Owning both permanent tiers still gives the same two');
+let bothThirdRejected=false;try{saveCharacterLoadout(both,2,'Both Tiers Third')}catch{bothThirdRejected=true}
+ok(bothThirdRejected,'no tier unlocks a third loadout slot');
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 const savedLoadoutUi=fs.readFileSync('src/components/SavedLoadoutsPanel.tsx','utf8');
 const profileEditorUi=fs.readFileSync('src/components/ProfileEditor.tsx','utf8');

@@ -156,7 +156,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
   const activeLoadoutId=selectedLoadout??model.loadouts[0]?.id;
   const loadout=model.loadouts.find(entry=>entry.id===activeLoadoutId);
   const run=async(kind:Exclude<Busy,null>,action:()=>Promise<void>|void,success:string)=>{setBusy(kind);setMessage('');try{await action();setMessage(success)}catch(e){setMessage(profileError(language,e,'Action failed. Please try again.'))}finally{setBusy(null)}};
-  const loadoutSlots=Array.from({length:3},(_,index)=>model.loadouts[index]);
+  const loadoutSlots=Array.from({length:characterLoadoutSlotCount(state)},(_,index)=>model.loadouts[index]);
   const equippedSets=[...new Set(model.slots.map(row=>row.item?.equipmentSetId).filter(Boolean))].map(id=>equipmentSetDef(id!)).filter(Boolean).sort((a,b)=>equippedSetPieceCount(character.equipment,b!)-equippedSetPieceCount(character.equipment,a!));
   const visibleSets=showAllSets?equippedSets:equippedSets.slice(0,2);
   const savedPresets=normalizeCharacterLoadouts(character.savedLoadouts,character.classId,characterLoadoutSlotCount(state));

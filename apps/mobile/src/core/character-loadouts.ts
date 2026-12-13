@@ -12,10 +12,13 @@ import {accountEntitlementBenefits,entitlementStorageCapacity} from './account-e
 import {activeFaithPreferences,selectedFaithBlessing} from './faith';
 import {selectCollectible,collectibleJournal} from './collectibles';
 
-export const CHARACTER_LOADOUT_SLOT_COUNT=1;
-// Preserve legacy saved slots; entitlements determine which additional slots are usable.
+/** Every account has the same two loadouts, one per server build slot, so a
+ * loadout's equipment and its stat tree and skills always line up. */
+export const CHARACTER_LOADOUT_SLOT_COUNT=2;
+// Preserve legacy saved slots: accounts that once held more keep the rows on
+// disk, hidden, rather than having them rewritten away.
 export const MAX_CHARACTER_LOADOUT_SLOTS=5;
-export function characterLoadoutSlotCount(state:GameState){return Math.min(MAX_CHARACTER_LOADOUT_SLOTS,CHARACTER_LOADOUT_SLOT_COUNT+accountEntitlementBenefits(state).loadoutSlots);}
+export function characterLoadoutSlotCount(_state?:GameState){return CHARACTER_LOADOUT_SLOT_COUNT;}
 const slots:GearSlot[]=['weapon','offhand','helmet','chest','legs','boots','gloves','cape','amulet','ring'];
 const cleanName=(value:unknown,fallback:string)=>typeof value==='string'&&value.trim()?value.trim().slice(0,28):fallback;
 export function normalizeCharacterLoadouts(value:any,classId:string,slotCount=MAX_CHARACTER_LOADOUT_SLOTS):CharacterLoadoutPreset[]{if(!Array.isArray(value))return [];const limit=Math.max(CHARACTER_LOADOUT_SLOT_COUNT,Math.min(MAX_CHARACTER_LOADOUT_SLOTS,slotCount)),bySlot=new Map<number,CharacterLoadoutPreset>();value.slice(0,12).forEach((raw:any,index)=>{if(!raw||typeof raw!=='object'||raw.classId!==classId)return;const slotIndex=Number.isInteger(raw.slotIndex)?raw.slotIndex:index;if(slotIndex<0||slotIndex>=limit||bySlot.has(slotIndex))return;const equipment:Partial<Record<GearSlot,string>>={};for(const slot of slots){const id=raw.equipment?.[slot];const def=typeof id==='string'?ITEMS.find(item=>item.id===id):undefined;if(def?.type==='gear'&&isReleasedEquipmentItemId(id)&&def.slot===slot&&equipmentClassCompatible(def,classId))equipment[slot]=id;}const foodId=typeof raw.foodId==='string'&&ITEMS.some(item=>item.id===raw.foodId&&item.type==='food')?raw.foodId:undefined;const companionId=typeof raw.companionId==='string'&&COMBAT_COMPANIONS.some(def=>def.id===raw.companionId)?raw.companionId:undefined;const equipmentInstanceIds:Partial<Record<GearSlot,string>>={};for(const slot of slots){const instanceId=raw.equipmentInstanceIds?.[slot];if(equipment[slot]&&typeof instanceId==='string'&&instanceId.trim()&&instanceId.length<=180)equipmentInstanceIds[slot]=instanceId;}bySlot.set(slotIndex,{...normalizeSavedActivitySelections(raw),equipmentInstanceIds,id:typeof raw.id==='string'&&raw.id?raw.id:`loadout-${slotIndex+1}`,slotIndex,name:cleanName(raw.name,`Loadout ${slotIndex+1}`),classId:classId as any,equipment,foodId,companionId,createdAtMs:Number.isFinite(raw.createdAtMs)?raw.createdAtMs:0,updatedAtMs:Number.isFinite(raw.updatedAtMs)?raw.updatedAtMs:0});});return [...bySlot.values()].sort((a,b)=>a.slotIndex-b.slotIndex);}

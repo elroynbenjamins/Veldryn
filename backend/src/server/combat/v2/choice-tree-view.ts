@@ -5,10 +5,15 @@ import policy from './choice-progression-policy.json';
 import type {ChoiceAllocationViewV2} from './choice-allocation-service';
 const previewCaps:Readonly<Record<string,number>>=Object.freeze({...policy.caps});
 const labels:Readonly<Record<string,string>>={
- attackFlat:'Attack',defenseFlat:'Defense',maxHpFlat:'Max HP',healingPowerFlat:'Healing Power',
- accuracyFlat:'Accuracy',evasionFlat:'Evasion',hasteBps:'Haste',critChanceBps:'Critical Chance',critDamageBps:'Critical Damage',penetrationBps:'Penetration',
+ // The 2.0 vocabulary: Defense and Tenacity read Armor, Haste and Evasion read
+ // Speed, Potency and Healing Power read Ability Power. The Bps spellings of
+ // accuracy and evasion are what the constellation authors; the Flat ones stay
+ // because this view also labels the cluster tree, which still emits them.
+ attackFlat:'Attack',defenseFlat:'Armor',maxHpFlat:'Max HP',healingPowerFlat:'Ability Power',
+ accuracyFlat:'Accuracy',accuracyBps:'Accuracy',evasionFlat:'Speed',evasionBps:'Speed',
+ hasteBps:'Speed',critChanceBps:'Crit Rate',critDamageBps:'Crit Damage',penetrationBps:'Penetration',
  damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
- shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',defenseBps:'Defense',healingPowerBps:'Healing Power',
+ shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',defenseBps:'Armor',healingPowerBps:'Ability Power',
  physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',iceDamageBps:'Ice Damage',
  shadowDamageBps:'Shadow Damage',arcaneDamageBps:'Arcane Damage',natureDamageBps:'Nature Damage',
  fireResistanceBps:'Fire Resistance',iceResistanceBps:'Ice Resistance',shadowResistanceBps:'Shadow Resistance',

@@ -3,7 +3,11 @@
  * The caller must validate the authoritative build revision and active slot.
  * Damage-channel/retaliation effects are kept separate for combat engines. */
 export type ConfirmedTreeEffectsV2=Readonly<Record<string,number>>;
-const keys=['attackFlat','defenseFlat','defenseBps','maxHpFlat','maxHpBps','healingPowerFlat','accuracyFlat','evasionFlat','hasteBps','critChanceBps','critDamageBps','wardBps','shieldStrengthBps','healingPowerBps','penetrationBps','damageReductionBps','retaliationBps','physicalDamageBps','fireDamageBps','iceDamageBps','shadowDamageBps','arcaneDamageBps','natureDamageBps','fireResistanceBps','iceResistanceBps','shadowResistanceBps','arcaneResistanceBps','natureResistanceBps'] as const;
+// accuracyBps and evasionBps are what the constellation authors now: both stats
+// read as a percentage everywhere, so a rating that had to be divided by 1400 to
+// mean anything was a unit nobody could check. The Flat keys stay readable here
+// because the cluster progression tree still emits them.
+const keys=['attackFlat','defenseFlat','defenseBps','maxHpFlat','maxHpBps','healingPowerFlat','accuracyFlat','accuracyBps','evasionFlat','evasionBps','hasteBps','critChanceBps','critDamageBps','wardBps','shieldStrengthBps','healingPowerBps','penetrationBps','damageReductionBps','retaliationBps','physicalDamageBps','fireDamageBps','iceDamageBps','shadowDamageBps','arcaneDamageBps','natureDamageBps','fireResistanceBps','iceResistanceBps','shadowResistanceBps','arcaneResistanceBps','natureResistanceBps'] as const;
 type Key=typeof keys[number];
 const known=new Set<string>(keys);
 const clamp=(n:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,n));
@@ -11,10 +15,10 @@ export function projectConfirmedTreeEffectsV2(effects?:ConfirmedTreeEffectsV2){
  if(effects!==undefined&&(!effects||typeof effects!=='object'||Array.isArray(effects)||Object.entries(effects).some(([k,v])=>!known.has(k)||!Number.isSafeInteger(v)||Math.abs(v)>10000)))throw Error('invalid_confirmed_tree_effects');
  const get=(k:Key)=>effects?.[k]??0,bps=(k:Key)=>get(k)/10000;
  // Match the existing simplified choice policy's conversion for evasion rating.
- const nominalSpeed=bps('hasteBps')+get('evasionFlat')/1400;
+ const nominalSpeed=bps('hasteBps')+bps('evasionBps')+get('evasionFlat')/1400;
  const abilityPower=bps('healingPowerBps')+bps('shieldStrengthBps');
  return {attack:get('attackFlat'),defense:get('defenseFlat'),defenseMultiplier:1+bps('defenseBps'),hp:get('maxHpFlat'),hpMultiplier:1+bps('maxHpBps'),
-  healingFlat:get('healingPowerFlat'),accuracy:get('accuracyFlat')/1400,nominalSpeed,abilityPower,
+  healingFlat:get('healingPowerFlat'),accuracy:bps('accuracyBps')+get('accuracyFlat')/1400,nominalSpeed,abilityPower,
   critChance:bps('critChanceBps'),critDamage:bps('critDamageBps'),ward:bps('wardBps'),penetration:bps('penetrationBps'),
   damageReduction:bps('damageReductionBps'),retaliation:bps('retaliationBps'),
   elementalDamage:{physical:bps('physicalDamageBps'),fire:bps('fireDamageBps'),ice:bps('iceDamageBps'),shadow:bps('shadowDamageBps'),arcane:bps('arcaneDamageBps'),nature:bps('natureDamageBps')},

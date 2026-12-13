@@ -8,7 +8,7 @@ import {localizedQuestStoryText} from '../i18n/quest-story-copy';
 import {MONSTERS} from '../content/monsters';
 import {MonsterPortraitFrame} from './MonsterPortraitFrame';
 import {tutorialObjectiveProgress,tutorialPreparationProgress,type FirstSessionTutorialHost,type FirstSessionTutorialStep,type TutorialPreparationSkill} from '../core/first-session-tutorial';
-import {tutorialVisual,type TutorialVisualIcon} from '../core/first-session-tutorial-visual';
+import {tutorialVisual,tutorialNextArmorRow,tutorialArmorChecklist,type TutorialVisualIcon} from '../core/first-session-tutorial-visual';
 import type {ActivityIconId} from '../theme/skill-assets';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography} from '../theme/theme';
@@ -38,7 +38,7 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
  const rows=prepare?tutorialPreparationProgress(state):[];
  const visual=!prepare&&!required?tutorialVisual(state,step):undefined;
  // Checklist steps point the main button at the first unfinished row instead of a dead end.
- const nextRow=(step.id==='first_gear'||step.id==='gear_check')?visual?.rows.find(row=>!row.done&&row.openSkill):undefined;
+ const nextRow=(step.id==='first_gear'||step.id==='gear_check')&&visual?tutorialNextArmorRow(visual.rows):undefined;
  const prepSkill=rows.find(row=>!row.practiced)?.skillId;
  const nextSkill:string|undefined=nextRow?.openSkill??prepSkill;
  const level=state.character?.level??0;
@@ -49,8 +49,8 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
  const collectsHere=step.id==='first_hunt_collect'||step.id==='first_skill_collect';
  const progress=targetLevel?Math.min(targetLevel,Math.max(0,level)):objective?Math.min(objective.target,objective.current+(collectsHere?Math.max(0,Math.floor(waiting)):0)):0;
  const progressTarget=targetLevel??objective?.target;
- const progressLabel=targetLevel?t('Character level'):t('Objective progress');
- const primaryLabel=nextRow?nextRow.label:prepare?(prepSkill?preparation[prepSkill].label:'Show Combat'):step.actionLabel;
+ const progressLabel=targetLevel?t('Character level'):step.id==='gear_check'?t('Equipment equipped'):t('Objective progress');
+ const primaryLabel=nextRow?(nextRow.id==='gold'?'Earn Gold':nextRow.label):prepare?(prepSkill?preparation[prepSkill].label:'Show Combat'):step.actionLabel;
  const completed=step.id.startsWith('claim_qst');
  const claimsHere=completed&&!!visual?.rows.some(row=>row.reward!==undefined);
  return <OnboardingModalShell contentKey={step.id} onClose={required?()=>{}:onLater} footer={<View style={[s.actions,stackActions&&s.actionsStack]}>
@@ -67,15 +67,15 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
    </View>
    {!required&&<Pressable accessibilityRole="button" accessibilityLabel={t('Close tutorial')} onPress={onLater} style={s.close}><ThemedIcon name="close" size={18}/></Pressable>}
   </View>
-  {completed&&quest?<Text style={[s.body,{color:C.text}]}>{localizedQuestStoryText(language,quest,'description')}</Text>:visual?null:<Text style={[s.body,{color:C.text}]}>{t(step.body)}</Text>}
+  {completed&&quest?<Text style={[s.body,{color:C.text}]}>{localizedQuestStoryText(language,quest,'description')}</Text>:visual&&step.id!=='gear_check'&&step.id!=='first_gear'?null:<Text style={[s.body,{color:C.text}]}>{t(step.body)}</Text>}
   {visual?<View style={s.steps} accessibilityHint={t(step.hint)}>
    {visual.caption?<Text style={[s.meta,{color:C.muted}]}>{t(visual.caption)}</Text>:null}
    {visual.rows.map((row,index)=>{
-    const counted=row.need!==undefined,rowTitle=row.itemId?gl(row.label):row.icon.kind==='gold'?gt('Gold'):t(row.label),label=rowTitle+(counted?' · '+(row.have??0)+' / '+row.need:'')+(row.reward!==undefined?' +'+row.reward:'');
+    const counted=row.need!==undefined,rowTitle=row.itemId?gl(row.label):row.icon.kind==='gold'&&row.reward!==undefined?gt('Gold'):t(row.label),label=rowTitle+(counted?' · '+(row.have??0)+' / '+row.need:'')+(row.reward!==undefined?' +'+row.reward:'');
     const content=<>
      <View style={[s.number,{backgroundColor:row.done?C.goodSurface:C.selection}]}><Text style={[s.numberText,{color:row.done?C.good:C.accent}]}>{row.done?'✓':row.reward!==undefined?'+':visual.caption?'•':index+1}</Text></View>
      <TutorialRowIcon icon={row.icon}/>
-     <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{rowTitle}</Text>{row.detail?<Text style={[s.meta,{color:C.muted}]}>{t(row.detail)}</Text>:null}</View>
+     <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{rowTitle}</Text>{row.detail?<Text style={[s.meta,{color:C.muted}]}>{t(row.detail)}</Text>:null}{row.inputs?.length?<Text style={[s.meta,{color:C.muted}]}>{t('Requires')}: {row.inputs.map(input=>`${input.quantity} × ${gl(input.name)}`).join(' · ')}</Text>:null}</View>
      {counted?<Text style={[s.stepTitle,{color:row.done?C.good:C.accent}]}>{row.have??0} / {row.need}</Text>:null}
      {row.reward!==undefined?<Text style={[s.stepTitle,{color:C.good}]}>+{row.reward}</Text>:null}
      {row.openSkill?<Text accessible={false} style={[s.arrow,{color:C.muted}]}>›</Text>:null}
@@ -100,9 +100,23 @@ export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:
   </View>:null}
  </OnboardingModalShell>;
 }
+/** Same read-only recipe plan on the persistent Journal, even after dismissing the tutorial. */
+export function TutorialArmorJournalChecklist({state}:{state:FirstSessionTutorialHost}){
+ const language=useGameLanguage(),C=useGameTheme(),{gl}=useGameplayText();
+ const rows=tutorialArmorChecklist(state)??[],next=tutorialNextArmorRow(rows);
+ const t=(value:string)=>creationText(language,value);
+ return <View style={s.steps}>
+  {rows.map((row,index)=><View key={row.id} style={[s.step,{backgroundColor:C.panel2,borderColor:row===next?C.selectionLine:C.line}]}>
+   <View style={[s.number,{backgroundColor:row.done?C.goodSurface:C.selection}]}><Text style={[s.numberText,{color:row.done?C.good:C.accent}]}>{row.done?'✓':index+1}</Text></View>
+   <TutorialRowIcon icon={row.icon}/>
+   <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{t(row.label)}</Text>{row.detail?<Text style={[s.meta,{color:C.muted}]}>{t(row.detail)}</Text>:null}{row.inputs?.length?<Text style={[s.meta,{color:C.muted}]}>{t('Requires')}: {row.inputs.map(input=>input.quantity+' × '+gl(input.name)).join(' · ')}</Text>:null}</View>
+   {row.need!==undefined?<Text style={[s.stepTitle,{color:row.done?C.good:C.accent}]}>{row.have??0} / {row.need}</Text>:null}
+  </View>)}
+ </View>;
+}
 const mossRat=MONSTERS.find(row=>row.id==='MOSS_RAT');
 const navIcon={world:'world',skills:'skills',inventory:'inventory',quests:'quests',home:'home'} as const;
-function TutorialRowIcon({icon}:{icon:TutorialVisualIcon}){
+export function TutorialRowIcon({icon}:{icon:TutorialVisualIcon}){
  if(icon.kind==='skill')return <ActivityArtwork id={icon.id as ActivityIconId} size={30}/>;
  if(icon.kind==='item')return <ItemArtwork itemId={icon.id} size={30}/>;
  if(icon.kind==='monster'){const monster=MONSTERS.find(row=>row.id===icon.id);return monster?<View style={s.navIcon}><MonsterPortraitFrame monster={monster} size={40} framed={false} reduceMotion/></View>:<ActivityArtwork id="combat" size={30}/>;}

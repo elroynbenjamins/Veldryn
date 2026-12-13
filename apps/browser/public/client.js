@@ -1,3 +1,5 @@
+import {zones,maps,atmosphere,minimap,prop} from './atlas.js'
+let changedAt=0
 import {actor,interpolate,sparks} from './motion.js'
 import {dialogue,journal} from './dialogue.js'
 let snapshotTime=0,lastDraw=0,talk=null
@@ -5,7 +7,7 @@ const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('
 const jobs=['Ironwarden','Wayfinder','Hexweaver'],powers=['Citadel Slam · Restore 35 HP on impact','Windshot · Stun your target for 2.4s','Arcane Needle · Deal triple damage']
 let job=1,token=localStorage.veldryn||'',id,me,state,zoom,cx,cy,mark,menu='',lastZone
 const positions=new Map(),fx=[],keys=new Set(),art={}
-for(const name of ['folk','town','forest','motion0','motion1','motion2','motion3','echo_bat','consumables-herb-v2']){
+for(const name of ['folk','props',...maps,'motion0','motion1','motion2','motion3','echo_bat','consumables-herb-v2']){
  const img=new Image();img.src='art/'+name+'.webp';art[name]=img
 }
 function pick(n){
@@ -48,7 +50,7 @@ async function join(){
     if(m.players){
      snapshotTime=performance.now();state=m;me=m.players.find(p=>p.id===id)
      if($('#hud').hidden){$('#login').hidden=true;$('#hud').hidden=false;setup()}
-     if(lastZone!==me.z){positions.clear();mark=null;fx.length=0;lastZone=me.z;menu='';panel()}
+     if(lastZone!==me.z){positions.clear();mark=null;fx.length=0;lastZone=me.z;changedAt=performance.now();menu='';panel()}
      update()
     }
    }
@@ -90,7 +92,7 @@ function update(){
  $('#health b').style.width=100*me.hp/me.max+'%';$('#health span').textContent=me.hp+' / '+me.max
  $('#xp b').style.width=me.xp/me.lvl+'%'
  const set=(sel,h)=>{if($(sel).innerHTML!==h)$(sel).innerHTML=h}
- set('#zone',(me.z?'Ironwood Forest':'Asterfall')+'<small>● '+state.players.length+' online　·　'+(me.z?'Wilds':'Safe zone')+'</small>')
+ set('#zone',zones[me.z]+'<small>● '+state.players.length+' online　·　'+(me.z?'Wilds':'Safe zone')+'</small>')
  set('#coins',img('gold-coins')+' '+me.gold)
  const [title,desc]=objective()
  set('#quest','<strong>✦ '+title+'</strong>'+desc)
@@ -112,7 +114,11 @@ function panel(){
  if(menu==='Pack')h+=jobs[me.job]+' · Level '+me.lvl+'<p>'+me.xp+' / '+100*me.lvl+' XP　•　Gear +'+me.gear+'</p>'+img('gold-coins')+' '+me.gold+' gold　'+img('consumables-herb-v2')+' '+me.herbs+' Starleaf<p>'+me.pots+' potions　•　'+me.bosses+' Elders defeated</p>'+powers[me.job]+'<p>'+(me.bosses?'Echo bat • Following':'Defeat the Elder to earn an echo bat.')+'</p>'
  if(menu==='Market')h+='Realm exchange · '+me.gold+' gold<p>'+me.herbs+' Starleaf in your pack. Offers last while online.</p><button data-action="list">'+(me.listed?'Withdraw listing':'List one Starleaf for 7 gold')+'</button>'+state.players.filter(p=>p.listed&&p.id!==id).map(p=>'<button data-buy="'+p.id+'">Buy from '+p.name+' · 7 gold</button>').join('')
  if(menu==='Talk')h=dialogue(state.objects.find(o=>o.id===talk),me)
- if(menu==='Travel')h+=me.z?go(6,'West trail • Asterfall')+go(7,'North • Starwell'):'<p>Choose a destination to walk there.</p>'+[5,4,0,1,2,3].map((n,i)=>go(n,['Ironwood Forest','Rowan • Forest patrol','Mira • Free healing','Orin • Brew 2 potions for 1 herb','Bram • Upgrade for 2 herbs + '+15*(1+me.gear)+' gold','Nell • Buy potion for 5 gold'][i])).join('')
+ if(menu==='Travel'){
+  h+='<small>ASTERFALL　/　'+zones[me.z].toUpperCase()+'</small><img class="map" src="art/'+maps[me.z]+'.webp"><div class="roads">'+state.objects.filter(o=>o.z===me.z&&o.to!=null).map(o=>go(o.id,zones[o.to])).join('')+'</div>'
+  if(me.z===1)h+=go(6,'West trail • Asterfall')+go(7,'North • Starwell')
+  if(me.z===0)h+=[5,4,0,1,2,3].map((n,i)=>go(n,['Ironwood Forest','Rowan • Forest patrol','Mira • Free healing','Orin • Brew 2 potions for 1 herb','Bram • Upgrade for 2 herbs + '+15*(1+me.gear)+' gold','Nell • Buy potion for 5 gold'][i])).join('')
+ }
  if(menu==='Journal')h+=journal(me,state.charge,go)
  if($('#content').innerHTML!==h)$('#content').innerHTML=h
 }
@@ -136,7 +142,7 @@ $('#content').onclick=e=>{
  else return
  menu='';panel()
 }
-for(const [el,n] of Object.entries({close:'',zone:'Travel',profile:'Pack',quest:'Journal',coins:'Market'}))$('#'+el).onclick=()=>toggle(n)
+for(const [el,n] of Object.entries({close:'',mini:'Travel',zone:'Travel',profile:'Pack',quest:'Journal',coins:'Market'}))$('#'+el).onclick=()=>toggle(n)
 $('#chat').onsubmit=e=>{e.preventDefault();const input=$('#chat input');act('chat',{text:input.value});input.value='';input.blur()}
 function move(){
  const v=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -151,6 +157,7 @@ window.onkeydown=e=>{
  if(k==='enter'){e.preventDefault();$('#chat input').focus()}
  if(k==='escape')toggle('')
  if(k==='i')toggle('Pack')
+ if(k==='m')toggle('Travel')
  if(k==='j')toggle('Journal')
  const a={' ':'attack',q:'skill',e:'use',r:'potion',h:'home',f:'dash'}[k]
  if(a){e.preventDefault();execute(a)}
@@ -197,7 +204,7 @@ function ring(x,y,r,c){
 }
 function draw(t){
  requestAnimationFrame(draw)
- if(!me||!art.folk.naturalWidth||!(me.z?art.forest:art.town).naturalWidth)return
+ if(!me||!art.folk.naturalWidth||!(art[maps[me.z]]).naturalWidth)return
  const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio,2)
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
  zoom=Math.max(w/1536,h/1024,Math.min(1.35,Math.max(.82,w/1310)))
@@ -205,17 +212,15 @@ function draw(t){
  const dt=Math.min(.09,(t-lastDraw)/1000);lastDraw=t
  for(const o of entities)positions.set(o.id,interpolate(o,positions.get(o.id),dt,t))
  const player=positions.get(id)
- cx=Math.max(0,Math.min(1536-w/zoom,player.x-w/zoom/2))
- cy=Math.max(0,Math.min(1024-h/zoom,player.y-h/zoom/2))
+ const cx0=Math.max(0,Math.min(1536-w/zoom,player.x-w/zoom/2))
+ const cy0=Math.max(0,Math.min(1024-h/zoom,player.y-h/zoom/2))
+ const ease=t-changedAt<120||cx==null?1:1-Math.exp(-dt*17)
+ cx=Number.isFinite(cx)?cx+(cx0-cx)*ease:cx0;cy=cy==null?cy0:cy+(cy0-cy)*ease
  const s=dpr*zoom
  ctx.setTransform(s,0,0,s,-cx*s,-cy*s);ctx.imageSmoothingEnabled=false
- ctx.drawImage(me.z?art.forest:art.town,0,0,1536,1024)
- ctx.fillStyle='rgba(15,24,85,'+(.03+.24*(1-Math.cos(state.time/1100)))+')';ctx.fillRect(0,0,1536,1024)
+ ctx.drawImage(art[maps[me.z]],0,0,1536,1024)
+ atmosphere(ctx,art,me.z,t,state.time,player)
  ctx.textAlign='center';ctx.lineJoin='round';ctx.font='bold 15px system-ui'
- for(let i=0;i<60;i++){
-  ctx.fillStyle='rgba(255,244,154,'+(.5+.45*Math.sin(i+t/420))+')'
-  ctx.fillRect((i*379+t/55)%1536,(i*257+t/89)%1024,3,3)
- }
  if(mark&&t-mark.at<900)ring(mark.x,mark.y,16,'white')
  for(const {warning:a} of entities)if(a){ctx.beginPath();ctx.arc(a.x,a.y,105,0,7);ctx.lineWidth=4;ctx.strokeStyle='#ff5348';ctx.stroke();ctx.fillStyle='#ed250456';ctx.fill()}
  for(const o of entities.sort((a,b)=>a.y-b.y)){
@@ -236,6 +241,7 @@ function draw(t){
     ctx.drawImage(art.folk,j%3*210,Math.floor(j/3)*210,210,210,x-40,y-76-bob,80,80)
    }
   }
+  if(o.secret)prop(ctx,art.props,11,x,y,52)
   const ty=y-(o.sprite===-1?18:height+10)
   label(o.name,x,ty,hero?(self?'#fff5b0':'#aaf4ff'):o.type?'#fff0de':'#ffdf8a')
   if(o.hp!=null){
@@ -254,6 +260,8 @@ function draw(t){
   sparks(ctx,f,u,color)
   ctx.font='bold 25px Georgia';label('−'+f.amount,f.b.x+40,f.b.y-14-u*48,color)
  }
+ if(t-changedAt<480){ctx.fillStyle='rgba(6,13,22,'+Math.max(0,Math.min(1,1-(t-changedAt)/480))+')';ctx.fillRect(0,0,1536,1024)}
+ if(t%120<dt*1000)minimap($('#mini').getContext('2d'),art,me.z,entities,me)
  if(stick?.active){
   ctx.setTransform(dpr,0,0,dpr,0,0)
   const {x,y,dx,dy}=stick

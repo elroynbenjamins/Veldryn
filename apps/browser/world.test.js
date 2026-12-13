@@ -20,7 +20,7 @@ test('paths across town, quest, teamwork, elder, turn in',()=>{
   all(o.id);tick(90)
  }
  assert.equal(w.charge,5)
- const elder=w.objects.at(-1)
+ const elder=w.objects[20]
  assert.equal(elder.hidden,false)
  all(elder.id);tick(160)
  assert.equal(w.charge,0)
@@ -86,7 +86,7 @@ test('elder contract can be turned in only once and merchant never auto-buys',()
  assert.equal(p.gold,10);reply('service');assert.equal(p.gold,5)
  p.quest=2;w.act(p,{kind:'use',id:4});tick(50);reply('elder')
  assert.equal(p.elderQuest,1)
- const elder=w.objects.at(-1);elder.hidden=false;elder.hp=1
+ const elder=w.objects[20];elder.hidden=false;elder.hp=1
  Object.assign(p,{z:1,x:elder.x-80,y:elder.y})
  w.act(p,{kind:'attack',id:elder.id});tick(8)
  assert.equal(p.elderQuest,2)

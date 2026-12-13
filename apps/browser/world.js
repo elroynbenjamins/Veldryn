@@ -1,15 +1,9 @@
+import {clear,zones,gates,arrival} from './public/atlas.js'
 export const jobs=['Ironwarden','Wayfinder','Hexweaver']
 const places=[
  ['Mira · Inn',430,429,3],['Orin · Sage',1060,429,4],['Bram · Forge',495,608,5],['Nell · Market',1080,620,6],['Captain Rowan',854,372,7],['Ironwood →',1400,511,-1],['← Asterfall',90,560,-1],['Starwell',777,256,-1]
 ]
-const walls=[
- [[202,123,559,397],[957,87,1260,400],[198,610,580,844],[916,630,1308,825],[1340,0,1536,484],[1340,536,1536,1024],[0,0,180,450],[0,567,180,1024],[1240,544,1400,626]],
- [[225,246,495,403],[1048,630,1260,777],[0,0,145,477],[0,630,160,1024],[1270,810,1536,1024]]
-]
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-function clear(z,x,y){
- return x>=60&&x<=1450&&y>=(z?235:195)&&y<=890&&!walls[z].some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b)
-}
 // Breadth-first tile search keeps click-to-walk paths clear of buildings.
 function path(p,x,y){
  const start=Math.round(p.y/16)*100+Math.round(p.x/16)
@@ -29,7 +23,7 @@ function path(p,x,y){
  return route
 }
 export function createPlayer(name,job,id){
- return {name,job,id,x:748,y:535,z:0,lvl:1,xp:0,hp:job===0?150:110,gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,quest:0,patrol:0,herbal:0,elderQuest:0}
+ return {name,job,id,x:748,y:535,z:0,lvl:1,xp:0,hp:job===0?150:110,gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,seen:1,quest:0,patrol:0,herbal:0,elderQuest:0}
 }
 export const maxHP=p=>(p.job===0?150:110)+(p.lvl-1)*12
 export class World{
@@ -44,6 +38,9 @@ export class World{
    const max=[0,68,85,420][type]
    this.objects.push({id:this.objects.length,x,y,baseX:x,baseY:y,z:1,type,name:['','Ironwood wolf','Field wisp','Elder of Thorns'][type],max,hp:max,hidden:type===3,hits:new Set()})
   }
+  for(const [z,to,x,y] of gates)this.objects.push({id:this.objects.length,z,x,y,to,sprite:-1,name:zones[to]+' ›'})
+  for(const [z,x,y,name] of [[2,435,340,'The mill ledger'],[3,1230,752,'Lost cart'],[4,341,422,'Votive stone']])
+   this.objects.push({id:this.objects.length,z,x,y,name,sprite:-1,secret:true})
  }
  stop(p){p.route=[];p.swing=null;p.talking=null;p.target=null;p.dx=p.dy=0}
  act(p,a){
@@ -104,7 +101,7 @@ export class World{
    this.stop(p);p.dx=Math.sign(a.x);p.dy=Math.sign(a.y);p.until=this.time+6;return
   }
   if(a.kind==='walk'&&Number.isFinite(a.x)&&Number.isFinite(a.y)){
-   this.stop(p);p.route=path(p,a.x,a.y);return
+   this.stop(p);p.route=path(p,Math.max(0,Math.min(1536,a.x)),Math.max(0,Math.min(1024,a.y)));return
   }
   if(a.kind==='home'){this.travel(p,0);return}
   if(a.kind==='potion'){
@@ -120,9 +117,16 @@ export class World{
   }
  }
  note(p,msg){this.send({msg},p.id)}
- travel(p,z){this.stop(p);Object.assign(p,{z,x:z?190:766,y:z?555:515});this.note(p,z?'Ironwood Forest · Hunt to charge the Starwell':'Asterfall · Safe haven')}
+ travel(p,z){this.stop(p);const [x,y]=arrival[z];Object.assign(p,{z,x,y,seen:(p.seen||1)|(1<<z)});this.note(p,zones[z])}
  interact(p,o){
   const tell=m=>this.note(p,m)
+  if(o.to===5)return tell('The seal needs a forged charm.')
+  if(o.to!=null)return this.travel(p,o.to)
+  if(o.secret){
+   const story=['','','The mill supplied the last expedition.','A tally of copper from a vanished crew.','The roots have sealed the abbey.'][p.z]
+   if((p.seen||0)&(1<<(8+p.z)))return tell(story)
+   p.seen|=1<<(8+p.z);p.gold+=12;return tell(story+' +12 gold')
+  }
   if(o.herb){o.hidden=true;o.returnAt=this.time+180;p.herbs++;return tell('+1 Starleaf · Bring to Bram or Orin')}
   switch(o.id){
    case 0:p.hp=maxHP(p);return tell('Mira • Rest here anytime. Health restored.')
@@ -155,13 +159,13 @@ export class World{
   if(charged&&p.job===0)p.hp=Math.min(maxHP(p),p.hp+35)
   if(charged&&p.job===1)o.stun=this.time+24
   o.hp=Math.max(0,o.hp-amount);o.hits.add(p.id);o.lastHit=this.time
-  this.send({fx:o.id,from:p.id,amount,special:charged,z:1})
+  this.send({fx:o.id,from:p.id,amount,special:charged,z:o.z})
   if(o.hp)return
   const boss=o.type===3
   o.swing=null;o.warning=null;o.hidden=true;o.returnAt=boss?Infinity:this.time+115
   for(const id of o.hits){
    const a=this.players.get(id)
-   if(!a||!a.z)continue
+   if(!a||a.z!==o.z)continue
    const xp=boss?140:35,gold=boss?60:9
    a.kills++
    if(a.quest===1)a.patrol=Math.min(3,(a.patrol||0)+1)
@@ -173,7 +177,7 @@ export class World{
   o.hits.clear()
   if(boss){this.charge=0;this.send({chat:'The Elder has fallen! The forest is quiet again.'})}
   else if(this.charge<5&&++this.charge===5){
-   const elder=this.objects.at(-1);elder.x=elder.baseX;elder.y=elder.baseY;elder.hidden=false;elder.hp=elder.max
+   const elder=this.objects[20];elder.x=elder.baseX;elder.y=elder.baseY;elder.hidden=false;elder.hp=elder.max
    this.send({chat:'The Starwell opens! The Elder awaits in northern Ironwood.'})
   }
  }
@@ -216,15 +220,15 @@ export class World{
     const d=Math.hypot(x-o.x,y-o.y)
     const stride=Math.min(1,4/Math.max(.01,d))
     const nx=o.x+(x-o.x)*stride,ny=o.y+(y-o.y)*stride
-    if(clear(1,nx,ny)){o.x=nx;o.y=ny}
+    if(clear(o.z,nx,ny)){o.x=nx;o.y=ny}
     else if(d>10){
      const t=path(o,o.baseX,o.baseY).at(-1)
      if(t){o.x+=(t.x-o.x)*.2;o.y+=(t.y-o.y)*.2}
     }
    }
    if(o.warning&&o.warning.at<=this.time){
-    for(const a of this.players.values())if(a.z&&!(a.evade>this.time)&&distance(a,o.warning)<105){
-     this.send({fx:a.id,from:o.id,amount:35,z:1})
+    for(const a of this.players.values())if(a.z===o.z&&!(a.evade>this.time)&&distance(a,o.warning)<105){
+     this.send({fx:a.id,from:o.id,amount:35,z:o.z})
      a.hp-=35
      if(a.hp<=0){a.hp=maxHP(a);this.travel(a,0)}
     }
@@ -239,18 +243,18 @@ export class World{
     if(o.swing.at>this.time)continue
     const a=this.players.get(o.swing.target)
     o.swing=null
-    if(!a?.z||a.evade>this.time||distance(o,a)>[0,117,305,204][o.type])continue
+    if(a?.z!==o.z||a.evade>this.time||distance(o,a)>[0,117,305,204][o.type])continue
     const amount=o.type===3?19:8
-    a.hp-=amount;this.send({fx:a.id,from:o.id,amount,z:1})
+    a.hp-=amount;this.send({fx:a.id,from:o.id,amount,z:o.z})
     if(a.hp<=0){a.hp=maxHP(a);this.travel(a,0);this.note(a,'Mira brought you back to town.')}
     continue
    }
-   const p=[...this.players.values()].filter(p=>p.z&&o.hits.has(p.id)&&distance(o,p)<300).sort((a,b)=>distance(o,a)-distance(o,b))[0]
+   const p=[...this.players.values()].filter(p=>p.z===o.z&&o.hits.has(p.id)&&distance(o,p)<300).sort((a,b)=>distance(o,a)-distance(o,b))[0]
    if(!p)continue
    if(!o.warning&&distance(o,p)>[0,78,250,146][o.type]){
     const speed=o.type===3?3:7
     const x=o.x+(p.x-o.x)*speed/distance(o,p),y=o.y+(p.y-o.y)*speed/distance(o,p)
-    if(clear(1,x,y)){o.x=x;o.y=y}
+    if(clear(o.z,x,y)){o.x=x;o.y=y}
     continue
    }
    if(o.next>this.time)continue

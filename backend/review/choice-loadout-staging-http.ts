@@ -14,6 +14,31 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const reply=(status:number,error:string,definitive=false)=>new Response(JSON.stringify({ok:false,error,definitive}),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 type Dependencies={projectUrl:string;anonKey:string;enabled:()=>boolean;allowlistedAccounts:readonly string[];allowAllAccounts?:boolean;pool:CombatV2SqlPool;fetchUser:typeof fetch};
 const MAX_BODY_BYTES=16384;
+/** Both build slots, but only once the character's own row exists.
+ *
+ * The first resolve for a character must report a single slot 0, because that
+ * is what lets the initializer create the opening build and, in production,
+ * inherit the live combat gear into it. Open both from the start and a brand
+ * new character fails default_slot_policy and cannot be set up at all.
+ *
+ * After that row exists the inheritance has already happened and is refused
+ * anyway, so slot 1 costs nothing and the account gains its second build. The
+ * single-slot pilot also stopped forcing the saved build to be the active one;
+ * with two slots the client says which is active through the activate action,
+ * which the request validator, the build planner and its gear and extras guards
+ * all already accept.
+ *
+ * This reads the table rather than entitlements on purpose: the slot is not
+ * sold, and an account whose commerce row cannot be resolved still fails
+ * closed earlier, in readCanonicalChoiceCommerceV2. */
+async function resolveApprovedCombatSlotsV2(tx:{query:<T>(sql:string,params:readonly unknown[])=>Promise<{rows:readonly T[]}>},
+ evidence:{accountId:string;characterId:string}):Promise<readonly (0|1)[]>{
+ const result=await tx.query<{present:boolean}>(
+  'select true as present from private.combat_v2_choice_loadouts_review_v1 where character_id=$1::uuid and account_id=$2::uuid',
+  [evidence.characterId,evidence.accountId]);
+ if(result.rows.length>1)throw Error('choice_slot_rows');
+ return result.rows.length===1?[0,1]:[0];
+}
 async function boundedBody(req:Request){
  const declared=req.headers.get('content-length');
  if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>MAX_BODY_BYTES))throw Error('too_large');
@@ -31,9 +56,9 @@ function createSaveOnlyChoiceHttpV2(deps:Dependencies,expectedProject:string){
  const enabled=()=>configured&&deps.enabled()===true;
  const store=transactionalChoiceLoadoutsV2({pool:deps.pool,
   resolveContext:createCanonicalChoiceContextResolverV2({
-   // Pilot one normal combat build only. Existing activity presets are not
-   // mutated; final paid-slot policy remains separate from this test.
-   resolveCombatSlots:async()=>[0],
+   // Both builds, once the character is set up. Existing activity presets are
+   // still not mutated, and no slot is sold.
+   resolveCombatSlots:resolveApprovedCombatSlotsV2,
    inheritSingleSlotEquipment:expectedProject===PRODUCTION_CHOICE_PROJECT_URL,
    readActivity:expectedProject===PRODUCTION_CHOICE_PROJECT_URL?readProductionChoiceActivityV2:readStagingChoiceActivityV2,
   }),resolveInitial:resolveCanonicalFirstChoiceV2});

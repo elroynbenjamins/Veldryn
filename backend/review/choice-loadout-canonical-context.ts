@@ -148,9 +148,13 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
   // A stale external "idle" proof must never bypass the canonical combat flag.
   const busyReason=savedActivity?.kind==='combat'?'combat':activity.busyReason??undefined;
   let inheritedCombatGear:LoadoutGearV2|null|undefined;
-  if(deps.inheritSingleSlotEquipment){
+  // Only while the character still has the one opening slot. Inheriting the
+  // live combat gear is a one-time setup step, and a character holding both
+  // builds has already had it; the flag itself is static per project, so
+  // without this the second slot would fail every production request.
+  if(deps.inheritSingleSlotEquipment&&slots.length===1){
    inheritedCombatGear={};
-   if(slots.length!==1||slots[0]!==0)return fail('inherit_slot_policy');
+   if(slots[0]!==0)return fail('inherit_slot_policy');
    const gear=record(selected.equipment)?selected.equipment:{},markers=record(selected.equipmentInstanceIds)?selected.equipmentInstanceIds:{};
    for(const [slot,itemId] of Object.entries(gear)){
     if(itemId===undefined||itemId===null||itemId==='')continue;

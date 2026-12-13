@@ -67,8 +67,9 @@ function questRewardReceipt(moment:RewardMoment,language:Language){
 }
 
 function ProgressLine({current,max,C}:{current:number;max:number;C:ThemeColors}){
- const percentage=Math.max(0,Math.min(100,Math.round(current/Math.max(1,max)*100)));
- return <View accessible={false} style={[styles.progressTrack,{backgroundColor:C.line}]}>
+ const target=Number.isFinite(max)&&max>0?max:1,now=Number.isFinite(current)?Math.max(0,Math.min(current,target)):0;
+ const percentage=Math.round(now/target*100);
+ return <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:target,now}} style={[styles.progressTrack,{backgroundColor:C.line}]}>
   <View style={[styles.progressFill,{width:(percentage+'%') as `${number}%`,backgroundColor:percentage===100?C.good:C.accent}]}/>
  </View>;
 }
@@ -88,13 +89,13 @@ function CompactQuestRow({title,subtitle,eyebrow,status,current,max,art,reward,r
  title:string;subtitle:string;eyebrow:string;status:Status;current:number;max:number;art:ReactNode;reward?:string;rarity?:string;readyLabel?:string;onPress:()=>void;C:ThemeColors;language:Language;
 }){
  return <Pressable accessibilityRole="button" accessibilityLabel={questJournalText(language,'{title}, {status}, {current} of {max}',{title,status:statusText(status,language),current,max})+(status==='ready'?' · '+(readyLabel??questJournalText(language,'Claim')):'')}
-  onPress={onPress} style={({pressed})=>[styles.questRow,{backgroundColor:C.panelRaised,borderColor:status==='ready'?C.good:C.lineStrong},pressed&&styles.pressed,status==='locked'&&styles.locked]}>
+  onPress={onPress} style={({pressed})=>[styles.questRow,{backgroundColor:C.panelRaised,borderColor:status==='ready'?C.good:status==='active'?gameplayAccentV2(C,'quests'):C.lineStrong},pressed&&styles.pressed,status==='locked'&&styles.locked]}>
   <View style={[styles.iconBox,{backgroundColor:C.panel2,borderColor:C.line}]}>{art}</View>
   <View style={styles.rowBody}>
    <View style={styles.rowMeta}><Text numberOfLines={1} style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{eyebrow}</Text><StatusDotV2 label={statusText(status,language)} color={statusColor(status,C)}/></View>
    <Text numberOfLines={2} style={[styles.rowTitle,{color:C.text}]}>{title}</Text>
    <Text style={[styles.rowSubtitle,{color:C.muted}]}>{subtitle}</Text>
-   {status!=='locked'?<ProgressLine current={current} max={max} C={C}/>:null}
+   {status!=='locked'?<><Text style={[styles.mini,{color:status==='ready'||status==='claimed'?C.good:C.muted}]}>{Math.max(0,Math.min(current,max))}/{max}</Text><ProgressLine current={current} max={max} C={C}/></>:null}
    {reward||rarity?<Text style={[styles.rewardHint,{color:status==='ready'?C.good:C.accent}]}>{rarity?rarity+' · ':''}{reward??''}</Text>:null}
   </View>
   <Text accessible={false} style={[styles.chevron,{color:status==='ready'?C.good:C.accent}]}>{status==='ready'?(readyLabel??questJournalText(language,'Claim')):status==='processing'?'…':'›'}</Text>
@@ -334,8 +335,8 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
      </View>:null}
     <View style={[styles.chronicleCard,{backgroundColor:C.panel,borderColor:C.lineStrong}]}>
      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{p('The chronicle')}</Text><Text style={[styles.mini,{color:C.muted}]}>{p('Recovered clues')} · {recoveredPages.length}/{STORY_DISCOVERIES.length}</Text></View>
-     <Text style={[styles.rowTitle,{color:C.text}]}>{latestPage?.title??localizedQuestStoryText(language,QUESTS[0],'name')}</Text>
-     <Text style={[styles.detailText,{color:C.muted}]}>{latestPage?.text??localizedQuestStoryText(language,QUESTS[0],'story')}</Text>
+     <Text style={[styles.rowTitle,{color:C.text}]}>{latestPage?.title??p('The chronicle')}</Text>
+     <Text style={[styles.detailText,{color:C.muted}]}>{latestPage?.text??p('No clues recovered yet. Claim story rewards to uncover the old oath.')}</Text>
      <Pressable accessibilityRole="button" accessibilityState={{expanded:chronicleExpanded}} onPress={()=>setChronicleExpanded(value=>!value)}
       style={[styles.chronicleToggle,{borderColor:C.line,backgroundColor:C.panel2}]}>
       <Text style={[styles.mini,{color:C.accent}]}>{chronicleExpanded?p('Hide recovered pages'):p('Read recovered pages')}</Text>
@@ -466,7 +467,7 @@ const styles=StyleSheet.create({
  rowMeta:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,minWidth:0},sectionHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:spacing.sm},
  questListHead:{gap:spacing.sm,marginTop:4},
  questPeriodFilters:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:3,maxWidth:'100%'},
- progressTrack:{height:5,width:'100%',borderRadius:99,overflow:'hidden'},progressFill:{height:'100%',borderRadius:99},
+ progressTrack:{height:6,width:'100%',borderRadius:99,overflow:'hidden'},progressFill:{height:'100%',borderRadius:99},
  rail:{flexDirection:'row',gap:6,paddingVertical:2,paddingRight:spacing.md},
  questRow:{minHeight:76,paddingHorizontal:10,paddingVertical:10,gap:9,borderWidth:1,borderRadius:10,flexDirection:'row',alignItems:'center'},
  iconBox:{width:46,height:46,borderWidth:1,borderRadius:9,justifyContent:'center',alignItems:'center',overflow:'hidden'},

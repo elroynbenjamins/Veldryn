@@ -1,5 +1,5 @@
 import type {GameState,SkillState} from './types';
-import {levelFromXp} from './progression';
+import {accountExplorationLevelFromXp,accountExplorationProgressWithinLevel,progressWithinLevel} from './progression';
 /** Read-only mirror of the authoritative account_exploration_v1 row.
  * Only the locked migration and Scouting settlement writers may install it.
  * Never derive this marker by summing character XP on client load. */
@@ -19,7 +19,7 @@ export function accountExplorationProgress(state:Pick<GameState,'account'>){
 /** Legacy skills remain untouched, including on parked characters. */
 export function explorationSkillView(state:Pick<GameState,'account'|'skills'>):SkillState{
  const p=accountExplorationProgress(state);
- return p?{skillId:'exploration',xp:p.xp,level:levelFromXp(p.xp)}:
+ return p?{skillId:'exploration',xp:p.xp,level:accountExplorationLevelFromXp(p.xp)}:
   state.skills.find(s=>s.skillId==='exploration')??{skillId:'exploration',xp:0,level:1};
 }
 export function projectExplorationSkillRows(state:Pick<GameState,'account'|'skills'>):SkillState[]{
@@ -47,4 +47,10 @@ export function explorationGatheringLevel(state:Pick<GameState,'account'|'skills
 }
 export function nextExplorationGatheringLevel(state:Pick<GameState,'account'|'skills'>){
  return accountExplorationProgress(state)?explorationSkillView(state).level:undefined;
+}
+
+/** Shared progress bar must use the same curve as the displayed account level. */
+export function explorationSkillProgressWithinLevel(state:Pick<GameState,'account'|'skills'>){
+ const s=explorationSkillView(state);
+ return accountExplorationProgress(state)?accountExplorationProgressWithinLevel(s.xp,s.level):progressWithinLevel(s.xp,s.level);
 }

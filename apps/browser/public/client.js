@@ -1,3 +1,5 @@
+import {cover,canopy,shadow,contact,light,footsteps} from './depth.js'
+import {workshop,nextStep,equipment} from './forge.js'
 import {drawNode,harvestPose,professions,resources} from './trades.js'
 import {jobs,kits,roles,icon,skillTitle,classPanel} from './kits.js'
 import {trigger,camera,effects} from './effects.js'
@@ -90,6 +92,7 @@ function execute(kind){
 function objective(){
  if(!me.quest)return ['Forest patrol','Meet Captain Rowan in Asterfall',4]
  if(me.quest===1)return me.patrol>=3?['Claim your reward','Return to Captain Rowan',4]:['Forest patrol · '+me.patrol+'/3',me.z?'Defeat forest creatures':'Cross the eastern bridge',me.z?null:5]
+ if(!me.equip||me.elderQuest===3)return nextStep(me)
  if(!me.elderQuest||me.elderQuest===2)return ['A restless root',me.elderQuest?'Report to Captain Rowan':'Meet Rowan for the Elder hunt',4]
  return ['The Starwell · '+state.charge+'/5',state.charge===5?'Defeat the Elder of Thorns':'Hunt together in Ironwood',me.z?7:5]
 }
@@ -131,7 +134,8 @@ function panel(){
  const go=(i,t)=>'<button data-go="'+i+'">'+t+'　›</button>'
  if(menu==='Mastery')h+=professions(me)
  if(menu==='Skills')h+=classPanel(me)
- if(menu==='Pack')h+='<button data-menu="Mastery">Gathering mastery</button>'+resources.map((r,i)=>me.bag[i]?me.bag[i]+' '+r[0]+'<br>':'').join('')+'<button data-menu="Skills">Abilities & assist　K</button>'+jobs[me.job]+' · Level '+me.lvl+'<p>'+me.xp+' / '+100*me.lvl+' XP　•　Gear +'+me.gear+'</p>'+img('gold-coins')+' '+me.gold+' gold　'+img('consumables-herb-v2')+' '+me.herbs+' Starleaf<p>'+me.pots+' potions　•　'+me.bosses+' Elders defeated</p>'+powers[me.job]+'<p>'+(me.bosses?'Echo bat • Following':'Defeat the Elder to earn an echo bat.')+'</p>'
+ if(menu==='Forge')h+=workshop(me)
+ if(menu==='Pack')h+=equipment(me)+'<p>'+me.ingots+' ingots　·　'+me.dust+' wisp dust　·　'+me.marks+' marks</p>'+'<button data-menu="Mastery">Gathering mastery</button>'+resources.map((r,i)=>me.bag[i]?me.bag[i]+' '+r[0]+'<br>':'').join('')+'<button data-menu="Skills">Abilities & assist　K</button>'+jobs[me.job]+' · Level '+me.lvl+'<p>'+me.xp+' / '+100*me.lvl+' XP　•　Gear +'+me.gear+'</p>'+img('gold-coins')+' '+me.gold+' gold　'+img('consumables-herb-v2')+' '+me.herbs+' Starleaf<p>'+me.pots+' potions　•　'+me.bosses+' Elders defeated</p>'+powers[me.job]+'<p>'+(me.bosses?'Echo bat • Following':'Defeat the Elder to earn an echo bat.')+'</p>'
  if(menu==='Market')h+='Realm exchange · '+me.gold+' gold<p>'+me.herbs+' Starleaf in your pack. Offers last while online.</p><button data-action="list">'+(me.listed?'Withdraw listing':'List one Starleaf for 7 gold')+'</button>'+state.players.filter(p=>p.listed&&p.id!==id).map(p=>'<button data-buy="'+p.id+'">Buy from '+p.name+' · 7 gold</button>').join('')
  if(menu==='Talk')h=dialogue(state.objects.find(o=>o.id===talk),me)
  if(menu==='Travel'){
@@ -140,10 +144,26 @@ function panel(){
   if(me.z===0)h+=[5,4,0,1,2,3].map((n,i)=>go(n,['Ironwood Forest','Rowan • Forest patrol','Mira • Free healing','Orin • Brew 2 potions for 1 herb','Bram • Upgrade for 2 herbs + '+15*(1+me.gear)+' gold','Nell • Buy potion for 5 gold'][i])).join('')
  }
  if(menu==='Journal')h+=journal(me,state.charge,go)
- if($('#content').innerHTML!==h)$('#content').innerHTML=h
+ if($('#content')._html!==h){$('#content')._html=h;$('#content').innerHTML=h}
 }
 $('#content').onclick=e=>{
  const d=e.target.closest('button')?.dataset||{}
+ if('equip' in d)return act('equip',{tier:+d.equip})
+ if('craft' in d)return act('craft',{recipe:+d.craft})
+ if('guide' in d){
+  const step=nextStep(me)[2]
+  if(step==='Pack')return toggle('Pack')
+  if(step==='forge')act('visit',{id:2})
+  else if(step==='hunt')act(me.z?'attack':'route',{to:2})
+  else if(typeof step==='number'&&me.z===2){
+   const dist=o=>Math.hypot(me.x-o.x,me.y-o.y)
+   const spot=state.objects.filter(o=>o.node===step&&!o.ready).sort((a,b)=>dist(a)-dist(b))[0]
+   if(spot)act('use',{id:spot.id});else note('Wait for a spot to replenish')
+  }else if(typeof step==='number')act('route',{to:2})
+  else if(me.z===3||me.z===4)act('use',{id:state.objects.find(o=>o.z===me.z&&o.to===me.z+1).id})
+  else act('route',{to:3})
+  toggle('');return
+ }
  if('prey' in d)return act('prey',{value:(me.prey+1)%4})
  if('threshold' in d){const levels=[0,25,42,60];return act('threshold',{value:levels[(levels.indexOf(me.threshold)+1)%4]})}
  if('auto' in d){act('auto',{slot:Number(d.auto)});return}
@@ -152,7 +172,7 @@ $('#content').onclick=e=>{
   if(['accept','elder','botany'].includes(d.reply)){menu='';panel()}
   return
  }
- if('menu' in d){menu=d.menu;panel();return}
+ if('menu' in d){menu=d.menu;$('#panel').scrollTop=0;panel();return}
  if('herb' in d){
   const dist=o=>Math.hypot(o.x-me.x,o.y-me.y)
   const herb=state.objects.filter(o=>o.herb).sort((a,b)=>dist(a)-dist(b))[0]
@@ -250,7 +270,18 @@ function draw(t){
  ctx.textAlign='center';ctx.lineJoin='round';ctx.font='bold 15px system-ui'
  if(mark&&t-mark.at<900)ring(mark.x,mark.y,16,'white')
  for(const {warning:a} of entities)if(a){ctx.beginPath();ctx.arc(a.x,a.y,105,0,7);ctx.lineWidth=4;ctx.strokeStyle='#ff5348';ctx.stroke();ctx.fillStyle='#ed250456';ctx.fill()}
- for(const o of entities.sort((a,b)=>a.y-b.y)){
+ const layers=entities.concat(cover(me.z))
+ for(const o of layers){
+  const pos=o.decor?o:positions.get(o.id)
+  if(o.decor||o.node!=null&&o.node%3!==2){
+   const cell=o.cell??resources[o.node][5],size=o.size||(o.node%3?80:140)
+   if(!o.ready)shadow(ctx,art.props,cell%4*128,Math.floor(cell/4)*128,128,128,pos.x,pos.y,size,size,state.time)
+   contact(ctx,pos.x,pos.y,size*.38)
+  }else if(o.sprite>=0)shadow(ctx,art.folk,o.sprite%3*210,Math.floor(o.sprite/3)*210,210,210,pos.x,pos.y,80,80,state.time)
+ }
+ footsteps(ctx,player,t,me.z)
+ for(const o of layers.sort((a,b)=>a.y-b.y)){
+  if(o.decor){canopy(ctx,art,o,t,player);continue}
   const {x,y}=positions.get(o.id),self=o.id===id,hero=o.job!=null
   const height=o.type===3?142:o.herb?44:o.type===2?62:74
   const bob=Math.sin(t/360+x)*1.6
@@ -264,7 +295,7 @@ function draw(t){
    continue
   }
   if(o.sprite!==-1){
-   ctx.fillStyle='#14172c65';ctx.beginPath();ctx.ellipse(x,y,height*.32,8,0,0,7);ctx.fill()
+   contact(ctx,x,y,height*.42)
    if(hero||o.type){
     actor(ctx,art,o,positions.get(o.id),positions,t,state.time+Math.max(0,Math.min(.5,(t-snapshotTime)/100)),fx)
     const node=o.gather&&state.objects.find(n=>n.id===o.gather.id)
@@ -290,6 +321,7 @@ function draw(t){
    label(offer?'!':'?',x,ty-22,offer||ready?'#ffdc45':'#bbc7ce')
   }
  }
+ light(ctx,me.z,player,t,cx,cy,w/zoom,h/zoom)
  effects(ctx,art,t,me.z)
  for(let i=fx.length-1;i>=0;i--){
   const f=fx[i],u=(t-f.start)/640

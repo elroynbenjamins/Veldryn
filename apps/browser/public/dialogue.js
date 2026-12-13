@@ -1,3 +1,4 @@
+import {nextStep} from './forge.js'
 const choice=(key,label,available=true)=>'<button data-reply="'+key+'" '+(available?'':'disabled')+'>'+label+'</button>'
 const entry=(name,body,progress,loot,action)=>'<article><strong>'+name+'</strong><p>'+body+'</p><div>'+progress+'</div><div class="loot">'+loot+'</div>'+action+'</article>'
 const lore=[
@@ -19,6 +20,7 @@ export function dialogue(o,p){
    !p.herbal?choice('botany','Accept quest'):p.herbal===1?choice('deliver','Hand over 2 Starleaf',p.herbs>=2):'')
  }
  if(n===2){
+  h+='<button data-menu="Forge">Refine & craft　›</button>'
   const price=15*(p.gear+1)
   h+=choice('service','Gear +'+p.gear+' → +'+(p.gear+1)+'　·　'+price+' gold + 2 Starleaf',p.gold>=price&&p.herbs>=2)
  }
@@ -34,10 +36,12 @@ export function journal(p,charge,go){
  const hunt='<button data-action="attack">Hunt nearest</button>'
  const east=go(5,'Cross the east bridge')
  let h=entry('Forest patrol','Captain Rowan • Asterfall',!p.quest?'Available':p.quest===2?'Complete':p.patrol+' / 3 creatures','40 gold • 3 potions',
-  !p.quest||p.quest===1&&p.patrol>=3?nav(4,'Captain Rowan'):p.quest===2?'':p.z?hunt:east)
+  !p.quest||p.quest===1&&p.patrol>=3?nav(4,'Captain Rowan'):p.quest===2?'':p.z===1?hunt:p.z?go(4,'Recall to Rowan'):east)
  h+=entry('A remedy for Mira','Orin • Asterfall',!p.herbal?'Available':p.herbal===2?'Complete':Math.min(2,p.herbs)+' / 2 Starleaf','25 gold • 5 potions',
-  p.herbal===2?'':!p.herbal||p.herbs>=2?nav(1,'Orin'):p.z?'<button data-herb>Find Starleaf</button>':east)
+  p.herbal===2?'':!p.herbal||p.herbs>=2?nav(1,'Orin'):p.z===1?'<button data-herb>Find Starleaf</button>':p.z?go(1,'Recall to Orin'):east)
  h+=entry('A restless root','Five realm kills awaken the Elder at the Starwell. Dodge the red circles.',p.elderQuest===3?'Complete':p.elderQuest===2?'Report to Rowan':p.quest!==2?'Finish Forest patrol first':'Starwell '+charge+' / 5','80 gold • Gear +1',
   p.quest!==2||p.elderQuest===3?'':p.elderQuest!==1?nav(4,'Captain Rowan'):!p.z?east:charge===5?go(20,'Challenge the Elder'):hunt)
+ const [name,desc]=nextStep(p)
+ h=entry(name,desc,'Greenfields → Bram → Old Mines → Abbey','Gather 2 logs, 4 copper ore, a perch and 1 wisp dust.','<button data-guide>Follow objective　›</button>')+h
  return h+'<p>Move with WASD or tap the ground. E interacts. Space attacks. Q uses your skill. F dodges. R drinks a potion. H returns home.</p>'
 }

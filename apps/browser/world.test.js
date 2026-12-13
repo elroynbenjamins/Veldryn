@@ -130,3 +130,17 @@ test('gathering timing, cancellation, depletion, regrowth and level gates',()=>{
   assert.equal(p.bag[i]>0,i!==5)
  }
 })
+
+test('guide to ore and forest, forge atomically, equip once',()=>{
+ const {w,tick,players:[p]}=fixture()
+ w.act(p,{kind:'route',to:2});tick(60);assert.equal(p.z,2)
+ p.bag=[2,4,1,0,0,0];p.dust=1
+ const make=recipe=>w.act(p,{kind:'craft',recipe})
+ make(0);assert.equal(p.ingots,0)
+ w.act(p,{kind:'visit',id:2});tick(40);make(0);make(0)
+ assert.equal(p.ingots,2);make(1);make(1)
+ assert.equal(p.items.length,2);assert.equal(p.ingots,0)
+ w.act(p,{kind:'equip',tier:4});assert.equal(p.bonus,0)
+ w.act(p,{kind:'equip',tier:1});assert.equal(p.bonus,5)
+ w.act(p,{kind:'route',to:3});tick(60);assert.equal(p.z,3)
+})

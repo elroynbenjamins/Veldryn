@@ -1,3 +1,4 @@
+import {craft} from './craft.js'
 import {plant,harvest} from './gather.js'
 import {maxHP,combat,hurt,recover,support,wilderness} from './combat.js'
 export {maxHP}
@@ -27,7 +28,7 @@ function path(p,x,y){
  return route
 }
 export function createPlayer(name,job,id){
- return {name,job,id,mastery:[0,0,0],bag:[0,0,0,0,0,0],tools:[true,true,true],dust:0,repeat:false,prey:0,threshold:42,focus:100,auto:[true,true,true],cds:[],x:748,y:535,z:0,lvl:1,xp:0,hp:[150,110,105,120][job],gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,seen:1,quest:0,patrol:0,herbal:0,elderQuest:0}
+ return {name,job,id,bonus:0,armor:0,equip:0,items:[0],marks:0,ingots:0,smithXP:0,clears:0,mastery:[0,0,0],bag:[0,0,0,0,0,0],tools:[true,true,true],dust:0,repeat:false,prey:0,threshold:42,focus:100,auto:[true,true,true],cds:[],x:748,y:535,z:0,lvl:1,xp:0,hp:[150,110,105,120][job],gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,seen:1,quest:0,patrol:0,herbal:0,elderQuest:0}
 }
 export class World{
  players=new Map()
@@ -49,6 +50,11 @@ export class World{
  stop(p){p.gather=null;p.queued=null;p.route=[];p.swing=null;p.talking=null;p.target=null;p.dx=p.dy=0}
  act(p,a){
   if(p.defeat)return
+  if(a.kind==='craft'||a.kind==='equip')return craft(this,p,a)
+  if(a.kind==='route'&&[2,3].includes(a.to)){
+   if(p.z!==0)this.travel(p,0)
+   return this.act(p,{kind:'use',id:this.objects.find(o=>o.z===0&&o.to===a.to).id})
+  }
   if(a.kind==='repeat'){p.repeat=!p.repeat;return}
   if(a.kind==='prey'&&[0,1,2,3].includes(a.value)){p.prey=a.value;this.stop(p);return}
   if(a.kind==='threshold'&&[0,25,42,60].includes(a.value)){p.threshold=a.value;return}

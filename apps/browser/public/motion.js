@@ -1,3 +1,4 @@
+import {shadow} from './depth.js'
 // Distances are world pixels. A simulation tick is 100 ms, split into two snapshots.
 export function interpolate(o,prev,dt,now){
  const a=prev||{x:o.x,y:o.y,dir:0,sign:1,stride:0}
@@ -79,6 +80,7 @@ export function actor(c,art,o,a,positions,t,time,fx){
  const bottom=hero?(o.job===0?[116,235,359,493]:[125,248,378,506]):[101,241,358,501]
  const scale=hero?(o.job===0?.633:.602):wolf?.82:wisp?.61:1.04
  const h=(bottom[row]-top[row])*scale
+ shadow(c,image,col*128,top[row],128,bottom[row]-top[row],a.x,a.y,128*scale,h,time)
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(flip,1)
  if(o.defeat){c.rotate(-1.3*Math.min(1,(10-o.defeat+time)/6));c.globalAlpha=Math.max(.2,(o.defeat-time)/10)}
  if(o.shield>0){c.beginPath();c.arc(0,-34,44,0,7);c.strokeStyle='#92efff';c.lineWidth=3;c.stroke()}

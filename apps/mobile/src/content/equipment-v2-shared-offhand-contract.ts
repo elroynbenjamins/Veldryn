@@ -17,6 +17,13 @@ export const EQ2_SHARED_OFFHAND_ARCHETYPES=[
  {key:'THROWING_KNIVES',name:'Throwing Knives',classes:['KNIFE_DANCER'],profile:'attack',profession:'smithing',preferredStat:'critRate'},
  {key:'ARCANE_FOCUS',name:'Arcane Focus',classes:['HEXWEAVER','STONECALLER'],profile:'attack',profession:'tailoring',preferredStat:'abilityDamage'},
  {key:'SACRED_RELIC',name:'Sacred Relic',classes:['DAWNKEEPER'],profile:'defense_health',profession:'tailoring',preferredStat:'abilityDamage'},
+ // 2.0.2 defensive alternatives: separate IDs keep existing crafted copies
+ // and preferred-roll receipts valid. Art is a release gate for the new items.
+ {key:'BLOOD_TALISMAN',name:'Blood Talisman',classes:['DREADGUARD'],profile:'defense_health',profession:'tailoring',preferredStat:'ward'},
+ {key:'REINFORCED_QUIVER',name:'Reinforced Quiver',classes:['WAYFINDER'],profile:'attack_defense',profession:'tailoring',preferredStat:'haste'},
+ {key:'WARD_FOCUS',name:'Ward Focus',classes:['HEXWEAVER'],profile:'defense_health',profession:'tailoring',preferredStat:'ward'},
+ {key:'SMOKE_BOMB',name:'Smoke Bomb',classes:['KNIFE_DANCER'],profile:'defense_health',profession:'tailoring',preferredStat:'haste'},
+ {key:'EARTH_TOTEM',name:'Earth Totem',classes:['STONECALLER'],profile:'defense_health',profession:'tailoring',preferredStat:'abilityDamage'},
 ] as const satisfies readonly Archetype[];
 const regions=['Fieldborn','Ironwood','Sunscar','Glassbound','Frostmarch'] as const;
 export const EQ2_SHARED_OFFHAND_CANDIDATES=EQ2_SHARED_OFFHAND_TIERS.flatMap(tier=>EQ2_SHARED_OFFHAND_ARCHETYPES.map(a=>({

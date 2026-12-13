@@ -297,3 +297,15 @@ for(const [level,xp] of [[5,4203],[10,34117],[20,291808],[30,963845],[50,4175203
 }
 assert.equal(accountExplorationLevelFromXp(194459),17);
 assert.equal(totalXpAtLevel(100),4344061,'other skills retain original curve');
+
+import {skillMilestoneOverview} from '../src/core/skill-milestones';
+import {SCOUT_ROUTES,scoutingAvailability} from '../src/core/exploration-scouting-review';
+const rebased:GameState={...shared,account:{...shared.account,explorationProgress:{version:1,accountId:'a',xp:194459,retainedSlots:2}}};
+const next=skillMilestoneOverview(rebased,'exploration');
+assert.equal(next.currentLevel,17);
+assert.ok(next.nextLevel===undefined||next.nextLevel>next.currentLevel);
+const highRoute=SCOUT_ROUTES.find(r=>r.released&&r.requiredExplorationLevel>1)!;
+const low={...first,discoveredRouteIds:[highRoute.legacyId]};
+assert.equal(scoutingAvailability(low,highRoute,'route'),'already_discovered');
+assert.equal(scoutingAvailability(low,highRoute,'survey'),'available');
+assert.equal(scoutingAvailability({...low,discoveredRouteIds:[]},highRoute,'route'),'exploration_level');

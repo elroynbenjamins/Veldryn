@@ -86,6 +86,32 @@ assert.ok(sunscarGreathammer.attack>0&&sunscarGreathammer.hp>0&&sunscarGreathamm
 assert.ok(sunscarGreathammer.attack>sunscarSword.attack&&sunscarGreathammer.hp>0,
  'the two-handed Greathammer spends its combined weapon/off-hand budget on a different stat profile');
 
+// 2.0.2: every class has a defensive weapon, and each tier has role-appropriate
+// survival armor that still spends the same base budget as its original slot.
+for(const tier of [1,2,3,4,5] as const){
+ for(const primary of EQUIPMENT_V2_CLASS_WEAPONS){
+  const weapons=['EQ2_WEAPON_T','EQ2_ALT_WEAPON_T'].map(prefix=>EQ2_GEAR_ITEMS.find(item=>item.id===prefix+tier+'_'+primary.classId)!);
+  assert.ok(weapons.every(Boolean),primary.classId+' weapon pair T'+tier);
+  assert.ok(weapons.some(item=>item.defense>0),primary.classId+' defensive weapon T'+tier);
+ }
+ const support=tier===5?'WINTERROOT':'ROOTSHIELD';
+ const mobile=tier===5?'WHITEFANG':'QUICKSTEP';
+ const caster=tier===5?'NIGHTGLASS':'BLACKSCRIPT';
+ const check=(family:string,slot:string,profile:string)=>{
+  const row=LIVE_PIECES.find(p=>p[0]==='EQ2_LAUNCH_T'+tier+'_'+family+'_'+slot)!;
+  assert.ok(row,'survival piece registered '+family+' '+slot);
+  assert.equal(workshopProfileV2({id:row[0],slot:row[3],role:row[4]}),profile);
+  assert.ok(EQ2_GEAR_ITEMS.find(p=>p.id===row[0])!.defense>0);
+ };
+ for(const slot of ['CHEST','HELMET','LEGS','BOOTS','CAPE'])check(support,slot,'defense_health');
+ check(mobile,'GLOVES','attack_defense');check(mobile,'BOOTS','defense_health');
+ check(caster,'CAPE','defense_health');
+ const bonuses=(family:string)=>EQ2_SETS.find(set=>set.catalogueSetId==='eq2_t'+tier+'_'+family.toLowerCase())!.bonusTiers;
+ assert.ok(bonuses(support).some(b=>b.text.includes('Ward')));
+ assert.ok(bonuses(mobile).some(b=>b.text.includes('Speed')));
+ assert.ok(bonuses(caster).some(b=>b.text.includes('Armor')));
+}
+
 // 3. Rarity: the 2.0 design table drives EQ2 pieces; legacy gear keeps its own table.
 assert.deepEqual(EQ2_RARITY_ROLLS.map(r=>r.chance).reverse(),EQUIPMENT_V2_RARITIES.map(r=>r.chance),'Forge table = design table');
 const eq2Id=LIVE_PIECES.find(p=>p[2]===1&&p[10])![0];

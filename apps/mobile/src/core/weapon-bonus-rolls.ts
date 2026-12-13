@@ -9,8 +9,8 @@ type LegacyWeaponBonusStat='maxHp'|'armor'|'ward'|'tenacity'|'critRate'|'haste'|
 export type WeaponBonusStat=LegacyWeaponBonusStat|'evasion'|'critDamage'|'abilityDamage'|'healingPower';
 type NewBonusStat=Exclude<WeaponBonusStat,LegacyWeaponBonusStat>;
 export interface WeaponBonusRoll{stat:WeaponBonusStat;basisPoints:number;}
-export const WEAPON_BONUS_ROLL_VERSION=8;
-export type WeaponBonusRollVersion=1|2|3|4|5|6|7|8;
+export const WEAPON_BONUS_ROLL_VERSION=9;
+export type WeaponBonusRollVersion=1|2|3|4|5|6|7|8|9;
 export const WEAPON_BONUS_LABELS:Readonly<Record<WeaponBonusStat,string>>={
   maxHp:'Max HP',armor:'Armor',ward:'Ward',tenacity:'Tenacity',
   critRate:'Crit Rate',haste:'Haste',penetration:'Penetration',
@@ -49,7 +49,7 @@ export const LAUNCH_SAFE_BONUS_STATS:readonly WeaponBonusStat[]=['maxHp','armor'
  * share of output (20-35%), so a full stack is worth at most share x 50%. */
 export const ABILITY_POWER_BONUS_STATS:readonly WeaponBonusStat[]=[...LAUNCH_SAFE_BONUS_STATS,'abilityDamage','healingPower'];
 /** Pool newly minted weapons and equipment roll from. v7 receipts used LAUNCH_SAFE_BONUS_STATS. */
-export const WEAPON_BONUS_CURRENT_POOL=ABILITY_POWER_BONUS_STATS;
+export const WEAPON_BONUS_CURRENT_POOL:readonly WeaponBonusStat[]=[...ABILITY_POWER_BONUS_STATS,'ward','penetration'];
 /** Ability Damage and Healing Power ranges for v8: 3x the Haste range at the same band.
  * 1% of either moves 0.2-0.35% of output (the class-skill share), so 3x keeps a roll's
  * value in line with a Haste roll and a full stack in line with a full Haste stack. */
@@ -104,14 +104,17 @@ const V1_RANGE_BY_BAND:Readonly<Partial<Record<WeaponTierBand,readonly [number,n
 export function weaponBonusRange(
   tier:number,stat:WeaponBonusStat,version:WeaponBonusRollVersion=WEAPON_BONUS_ROLL_VERSION,rarity:ItemRarity='uncommon',
 ):readonly [number,number]|undefined{
-  const band:WeaponTierBand|undefined=tier===1&&(version===6||version===7||version===8)?2:tier===9?9:tier>=7&&tier<=8?7:tier>=5&&tier<=6?5:tier>=3&&tier<=4?3:tier===2?2:undefined;
-  if(band===undefined||(tier===1&&version!==6&&version!==7&&version!==8))return undefined;
+  // v9 adds Ward and Penetration at the existing stat-specific budget.
+  // Delegate every historical stat to v8 unchanged.
+  if(version===9&&stat!=='ward'&&stat!=='penetration')return weaponBonusRange(tier,stat,8,rarity);
+  const band:WeaponTierBand|undefined=tier===1&&(version===6||version===7||version===8||version===9)?2:tier===9?9:tier>=7&&tier<=8?7:tier>=5&&tier<=6?5:tier>=3&&tier<=4?3:tier===2?2:undefined;
+  if(band===undefined||(tier===1&&version!==6&&version!==7&&version!==8&&version!==9))return undefined;
   if((version===6||version===7)&&!LAUNCH_SAFE_BONUS_STATS.includes(stat))return undefined;
   if(version===8&&!ABILITY_POWER_BONUS_STATS.includes(stat))return undefined;
   const legacy=(WEAPON_BONUS_BPS_BY_BAND[band] as Partial<Record<WeaponBonusStat,readonly [number,number]>>)[stat];
   if(version===1)return V1_RANGE_BY_BAND[band];
   if(version===2)return legacy;
-  if(version!==3&&version!==4&&version!==5&&version!==6&&version!==7&&version!==8)return undefined;
+  if(version!==3&&version!==4&&version!==5&&version!==6&&version!==7&&version!==8&&version!==9)return undefined;
   // Historical v1-v6 ranges remain untouched; newly minted v7 uses only seven universally useful stats.
   if((version===4||version===5||version===6||version===7)&&stat==='abilityDamage')return undefined;
   if((version===5||version===6||version===7||version===8)&&stat==='tenacity')return undefined;
@@ -134,9 +137,9 @@ export function weaponBonusConfig(itemId:string,rarity:ItemRarity,version:Weapon
   try{item=itemDef(itemId);}catch{return undefined;}
   const tier=Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0);
   const role=CLASSES.find(c=>c.id===item.classRestriction)?.role;
-  if(item.type!=='gear'||item.slot!=='weapon'||tier<1||tier>9||(tier===1&&version!==6&&version!==7&&version!==8)||(version!==7&&version!==8&&!role))return undefined;
-  const count=tier>=5||((version===7||version===8||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;
-  const pool:readonly WeaponBonusStat[]=version===8?ABILITY_POWER_BONUS_STATS:version===7?LAUNCH_SAFE_BONUS_STATS:version===6?LAUNCH_SAFE_ROLE_POOL[role!]:version===5?ROLE_POOL[role!]:version===4?V4_ROLE_POOL[role!]:version===3?V3_ROLE_POOL[role!]:LEGACY_ROLE_POOL[role!];
+  if(item.type!=='gear'||item.slot!=='weapon'||tier<1||tier>9||(tier===1&&version!==6&&version!==7&&version!==8&&version!==9)||(version!==7&&version!==8&&version!==9&&!role))return undefined;
+  const count=tier>=5||((version===7||version===8||version===9||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;
+  const pool:readonly WeaponBonusStat[]=version===9?WEAPON_BONUS_CURRENT_POOL:version===8?ABILITY_POWER_BONUS_STATS:version===7?LAUNCH_SAFE_BONUS_STATS:version===6?LAUNCH_SAFE_ROLE_POOL[role!]:version===5?ROLE_POOL[role!]:version===4?V4_ROLE_POOL[role!]:version===3?V3_ROLE_POOL[role!]:LEGACY_ROLE_POOL[role!];
   return {tier,role,count,pool};
 }
 
@@ -148,10 +151,10 @@ export function rollWeaponBonuses(itemId:string,rarity:ItemRarity,receiptKey:str
   const pool=[...cfg.pool],out:WeaponBonusRoll[]=[];
   const seed=`${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for(let index=0;index<cfg.count;index++){
-    const statUnit=deterministicCraftRarityRoll(`weapon-affix:v8:stat:${seed}:${index}`);
+    const statUnit=deterministicCraftRarityRoll(`weapon-affix:v9:stat:${seed}:${index}`);
     const position=Math.min(pool.length-1,Math.floor(statUnit*pool.length));
     const [stat]=pool.splice(position,1); // Two bonuses must have different stat types.
-    const valueUnit=deterministicCraftRarityRoll(`weapon-affix:v8:value:${seed}:${index}`);
+    const valueUnit=deterministicCraftRarityRoll(`weapon-affix:v9:value:${seed}:${index}`);
     const range=weaponBonusRange(cfg.tier,stat,WEAPON_BONUS_ROLL_VERSION,rarity)!;
     const steps=(range[1]-range[0])/STEP_BPS;
     out.push({stat,basisPoints:range[0]+STEP_BPS*Math.min(steps,Math.floor(valueUnit*(steps+1)))});

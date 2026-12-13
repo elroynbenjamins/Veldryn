@@ -8,13 +8,15 @@ import {equipmentClassCompatible} from '../src/core/equipment-class-compatibilit
 import {EQ2_SHARED_OFFHAND_TIERS,sharedOffhandBaseStats,sharedOffhandBudget,sharedOffhandWeaponBudget} from '../src/content/equipment-v2-shared-offhand-contract';
 import {EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES as candidates} from '../src/content/equipment-v2-shared-offhand-recipes';
 import {equipmentV2QualityMultiplier,equipmentV2StatBudget} from '../src/core/equipment-crafting-v2-foundation';
-assert.equal(candidates.length,35);
-assert.equal(new Set(candidates.map(p=>p.id)).size,35);
+const expandedClasses=new Set(['DREADGUARD','WAYFINDER','HEXWEAVER','KNIFE_DANCER','STONECALLER']);
+assert.equal(candidates.length,60);
+assert.equal(new Set(candidates.map(p=>p.id)).size,60);
 assert.equal(candidates.filter(p=>p.profession==='smithing').length,15);
-assert.equal(candidates.filter(p=>p.profession==='tailoring').length,20);
+assert.equal(candidates.filter(p=>p.profession==='tailoring').length,45);
 for(const tier of EQ2_SHARED_OFFHAND_TIERS)for(const cls of CLASSES){
  const matches=candidates.filter(p=>p.tier===tier&&equipmentClassCompatible(p,cls.id));
- assert.equal(matches.length,2,cls.id+':'+tier);
+ assert.equal(matches.length,expandedClasses.has(cls.id)?3:2,cls.id+':'+tier);
+ assert.ok(matches.some(p=>p.profile.includes('defense')),'defensive offhand '+cls.id);
  assert.ok(matches.some(p=>p.key==='WAR_CHARM'));
 }
 for(const p of candidates){
@@ -39,7 +41,7 @@ assert.ok(equipmentClassCompatible({},'IRONWARDEN'));
 assert.ok(!equipmentClassCompatible({classRestriction:'WAYFINDER'},'IRONWARDEN'));
 assert.ok(!equipmentClassCompatible({classRestrictions:[]},'IRONWARDEN'));
 assert.ok(!equipmentClassCompatible({classRestriction:'WAYFINDER',classRestrictions:['IRONWARDEN']},'IRONWARDEN'));
-console.log('Shared offhand recipe and budget contract: 35 candidates, 45 class/tier pairs');
+console.log('Shared offhand recipe and budget contract: 60 candidates, 45 class/tier pairs');
 
 for(const p of candidates)for(const rarity of ['common','uncommon','rare','epic','legendary','mythic'] as const){
  const config=sharedOffhandBonusConfig(p.id,rarity)!;
@@ -52,7 +54,7 @@ for(const p of candidates)for(const rarity of ['common','uncommon','rare','epic'
  for(const roll of rolls){const range=equipmentBonusRange(p.tier,roll.stat,'offhand',rarity,8)!;assert.ok(range&&roll.basisPoints>=range[0]&&roll.basisPoints<=range[1]&&(roll.basisPoints-range[0])%10===0);}
  assert.ok(!rolls.some(r=>r.stat==='evasion'||r.stat==='healingPower'));
 }
-assert.equal(equipmentBonusMintVersion('EQ2_OFFHAND_T1_IRONWARDEN'),7);
+assert.equal(equipmentBonusMintVersion('EQ2_OFFHAND_T1_IRONWARDEN'),9);
 assert.equal(equipmentBonusRange(1,'ward','offhand','common',7),undefined);
 assert.equal(equipmentBonusRange(1,'penetration','offhand','common',7),undefined);
 for(const tier of EQ2_SHARED_OFFHAND_TIERS)for(const profile of ['attack','attack_defense','attack_health'] as const){
@@ -65,7 +67,7 @@ import {createCharacter,newGame} from '../src/core/game';
 import {workshopCodexV2} from '../src/core/workshop-v2';
 for(const cls of CLASSES)for(const tier of EQ2_SHARED_OFFHAND_TIERS){
  const choices=workshopCodexV2(tier,'all',cls.id).weapons.filter(p=>p.slot==='offhand');
- assert.equal(choices.length,2,cls.id+':'+tier);
+ assert.equal(choices.length,expandedClasses.has(cls.id)?3:2,cls.id+':'+tier);
 }
 const hero=createCharacter(newGame(0),'WAYFINDER','Offhand Tester','male');
 hero.character!.equipment={weapon:'EQ2_WEAPON_T5_WAYFINDER'};
@@ -135,4 +137,4 @@ for(const p of candidates){
  assert.equal(equipped.character!.equipment.offhand,p.id,p.id);
  assert.equal(equipped.character!.equipmentInstanceIds?.offhand,copies[0].id,p.id);
 }
-console.log('PASS: all 35 shared offhand recipes through craft, claim, replay and exact-copy equip commands');
+console.log('PASS: all 60 shared offhand recipes through craft, claim, replay and exact-copy equip commands');

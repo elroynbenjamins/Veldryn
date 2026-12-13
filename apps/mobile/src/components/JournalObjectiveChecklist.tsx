@@ -1,0 +1,74 @@
+import {Pressable,StyleSheet,Text,View} from 'react-native';
+import type {GameState,SkillId} from '../core/types';
+import type {QuestDef} from '../content/quests';
+import {GATHERING} from '../content/skills';
+import {questDestination,type QuestDestination} from '../core/quest-journal';
+import {tutorialArmorChecklist,tutorialNextArmorRow,type TutorialVisualRow} from '../core/first-session-tutorial-visual';
+import {tutorialCompanionScoutingEnabled} from '../core/first-session-tutorial';
+import {TutorialRowIcon} from './FirstSessionTutorialPopup';
+import {creationText} from '../i18n/creation';
+import {questJournalText} from '../i18n/quest-journal-ui';
+import {localizedQuestStoryText} from '../i18n/quest-story-copy';
+import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
+import {SectionHeadingV2} from './GameUiV2';
+import {localizedItemName} from '../i18n/starter-item-names';
+
+type ObjectiveRow=TutorialVisualRow&{destination?:QuestDestination;domain?:GameplayDomainV2};
+/** Read-only objective guidance. Never grant, settle or complete a quest here. */
+function armorDestination(row:TutorialVisualRow):QuestDestination|undefined{
+ if(row.done||!row.openSkill)return undefined;
+ const base={label:row.label,hint:row.detail??row.label,tutorial:true};
+ if(row.openSkill==='combat')return {...base,tab:'Combat',zoneId:'GREENFIELDS',monsterId:'MOSS_RAT'};
+ if(row.openSkill==='home')return {...base,tab:'Home'};
+ if(row.openSkill==='inventory')return {...base,tab:'Inventory'};
+ const gathering=GATHERING.find(g=>g.itemId===row.id&&g.skillId===row.openSkill);
+ return {...base,tab:'Skills',skillId:row.openSkill as SkillId,recipeId:row.openRecipeId,actionId:gathering?.id,zoneId:gathering?.zoneId,mode:row.openRecipeId?'crafting':'gathering'};
+}
+function armorDomain(row:TutorialVisualRow):GameplayDomainV2{
+ if(row.icon.kind==='gold')return 'quests';
+ if(row.openSkill==='combat'||row.id==='EQ2_MOSS_RAT_PELT'||row.id==='MOSS_FIBER')return 'combat';
+ if(row.id==='equip')return 'inventory';
+ if(row.openRecipeId||row.id==='craft'||row.inputs?.length)return 'crafting';
+ if(row.icon.kind==='skill'&&['smithing','tailoring'].includes(row.icon.id))return 'crafting';
+ return 'gathering';
+}
+export function JournalObjectiveChecklist({state,quest,onNavigate}:{state:GameState;quest:QuestDef;onNavigate:(destination:QuestDestination)=>void}){
+ const C=useGameTheme(),language=state.settings.language,p=(v:string)=>questJournalText(language,v),t=(v:string)=>creationText(language,v);
+ const progress=state.quests.find(row=>row.questId===quest.id);
+ if(!state.character||progress?.status!=='active')return null;
+ const scouting=tutorialCompanionScoutingEnabled(state);
+ const destination=questDestination(quest,scouting?true:undefined,state);
+ let rows:ObjectiveRow[]=[];
+ let nextId:string|undefined;
+ if(quest.id==='QST_004'){
+  const armor=tutorialArmorChecklist(state)??[];
+  nextId=tutorialNextArmorRow(armor)?.id;
+  rows=armor.map(row=>({...row,domain:armorDomain(row),destination:armorDestination(row)}));
+ }else if(quest.id==='QST_003'&&scouting){
+  const recruited=(state.account.unlockedCombatCompanionIds??[]).length>0;
+  rows=[
+   {id:'recruit',icon:{kind:'skill',id:'exploration'},label:'Recruit your first companion',have:recruited?1:0,need:1,done:recruited,domain:'companions',destination:recruited?undefined:destination},
+   {id:'report',icon:{kind:'skill',id:'exploration'},label:'Send a companion to Greenfields and collect their first exploration report.',have:Math.min(quest.required,progress.progress),need:quest.required,done:progress.progress>=quest.required,domain:'gathering',destination:recruited?destination:undefined}
+  ];
+ }else if(quest.id==='QST_001'||quest.id==='QST_002'||quest.id==='QST_005'){
+  const domain=quest.id==='QST_002'?'gathering':'combat';
+  const icon=quest.id==='QST_001'?{kind:'monster' as const,id:'MOSS_RAT'}:{kind:'skill' as const,id:quest.id==='QST_002'?'mining':'combat'};
+  rows=[{id:'objective',icon,label:localizedQuestStoryText(language,quest,'description'),have:Math.min(quest.required,progress.progress),need:quest.required,done:progress.progress>=quest.required,domain,destination:quest.id==='QST_001'?{...destination,tab:'Combat',monsterId:'MOSS_RAT',zoneId:'GREENFIELDS'}:destination}];
+  if(quest.id==='QST_001'&&state.activity?.kind==='combat'&&state.activity.targetId==='MOSS_RAT'||quest.id==='QST_002'&&state.activity&&['mining','woodcutting','fishing','herbalism'].includes(state.activity.kind)){
+   rows.push({id:'collect',icon:{kind:'nav',id:'home'},label:'Collect your rewards',domain,destination:{tab:'Home',label:'Show activity',hint:'Collect your rewards'}});
+   nextId='collect';
+  }
+ }
+ if(!rows.length)return null;
+ const next=nextId??rows.find(row=>!row.done&&row.destination)?.id;
+ return <View style={s.root}><SectionHeadingV2 domain="quests">{p('Objective')}</SectionHeadingV2>
+  {rows.map(row=>{
+   const accent=gameplayAccentV2(C,row.domain??'quests'),action=!!row.destination&&!row.done;
+   const content=<><View style={[s.art,{backgroundColor:C.panel,borderColor:row.done?C.good:accent}]}><TutorialRowIcon icon={row.icon}/></View><View style={s.copy}><Text style={[s.label,{color:C.text}]}>{row.done?'✓ ':''}{t(row.label)}</Text>{row.detail?<Text style={[s.detail,{color:C.muted}]}>{t(row.detail)}</Text>:null}{row.inputs?.length?<Text style={[s.detail,{color:C.muted}]}>{t('Requires')}: {row.inputs.map(input=>input.quantity+' × '+localizedItemName(language,input.itemId)).join(' · ')}</Text>:null}{row.need!==undefined?<Text style={[s.count,{color:row.done?C.good:accent}]}>{Math.max(0,Math.min(row.need,row.have??0)).toLocaleString(language)} / {row.need.toLocaleString(language)}</Text>:null}</View>{action?<Text accessible={false} style={[s.arrow,{color:accent}]}>›</Text>:null}</>;
+   const style=[s.row,{backgroundColor:C.panel2,borderColor:row.done?C.good:row.id===next?accent:C.line,borderLeftColor:row.done?C.good:accent}];
+   return action?<Pressable key={row.id} accessibilityRole="button" accessibilityLabel={t(row.label)+(row.need!==undefined?' · '+(row.have??0)+' / '+row.need:'')} onPress={()=>row.destination&&onNavigate(row.destination)} style={({pressed})=>[style,pressed&&s.pressed]}>{content}</Pressable>:<View key={row.id} style={style}>{content}</View>;
+  })}
+ </View>;
+}
+const s=StyleSheet.create({root:{gap:6},row:{minHeight:54,borderWidth:1,borderLeftWidth:3,borderRadius:9,padding:7,gap:8,flexDirection:'row',alignItems:'center'},art:{width:42,height:42,borderRadius:8,borderWidth:1,alignItems:'center',justifyContent:'center'},copy:{flex:1,minWidth:0,gap:3},label:{fontSize:13,lineHeight:19,fontWeight:'700'},detail:{fontSize:12,lineHeight:17},count:{fontSize:12,lineHeight:17,fontWeight:'800',fontVariant:['tabular-nums']},arrow:{fontSize:22},pressed:{opacity:.72}});

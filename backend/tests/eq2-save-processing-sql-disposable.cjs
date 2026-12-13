@@ -248,10 +248,15 @@ async function main(){
   // A later equipment change does not change accepted run terms.
   const changed=structuredClone(ts);changed.character.equippedToolIds={};changed.character.equippedToolIdsByTier={};changed.character.equippedToolInstanceIdsByTier={};
   await sql("update eq2_save_qa.saves set state=$2::jsonb,revision=revision+1 where account_id=$1",[tp.accountId,JSON.stringify(changed)]);
-  const toolClaim=await claimSaveGather(db,tp,'tool-run',3,0,true,109984,tk);
+  // The claim clock is the start clock plus one whole cycle, which is what makes
+  // this the exact-finish case. startTool stamps the run at now=1000, so this has
+  // to be 1000+109200. It read 109984 because the cycle was 108984 before 250124575
+  // rescaled tool speed by rarity; left there, the claim lands 216ms short of the
+  // new cycle and settles nothing, which is what this gate was reporting.
+  const toolClaim=await claimSaveGather(db,tp,'tool-run',3,0,true,110200,tk);
   assert.equal(toolClaim.receipt.result.actions,1);assert.equal(toolClaim.receipt.result.professionXp,122);
-  // Accepted run terms are immutable, so this tracks the start's cycle. 109984ms
-  // of elapsed time still settles exactly one action against a 109200ms cycle.
+  // Accepted run terms are immutable, so this tracks the start's cycle rather than
+  // the tool-less character state the save was rewritten to above.
   assert.equal(toolClaim.receipt.result.next.cycleMs,109200);
   const rare=structuredClone(ts);rare.account.craftedGatheringToolInstances[0].bonus={stat:'rarity',basisPoints:350};
   await sql("update eq2_save_qa.saves set state=$2::jsonb,revision=revision+1 where account_id=$1",[tp.accountId,JSON.stringify(rare)]);

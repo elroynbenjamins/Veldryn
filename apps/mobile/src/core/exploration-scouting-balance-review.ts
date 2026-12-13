@@ -2,7 +2,7 @@ import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scout
 /** Deterministic review simulation, using canonical XP and actual receipt policy.
  * No production economy changes. Times represent continuously available assignment
  * time; cadence gaps are modeled explicitly, not real user forecasts. */
-import {levelFromXp,totalXpAtLevel} from './progression';
+import {accountExplorationLevelFromXp,accountExplorationTotalXpAtLevel} from './progression';
 import {SCOUT_ROUTES,reserveScout,scoutClaimPreview,scoutingAvailability,type ScoutState,type ScoutAuthority,type ScoutReceipt,type ScoutTrainingMinutes} from './exploration-scouting-review';
 export const SCOUT_BALANCE_RELEASED=false as const;
 export function simulateScoutingProgress(input:{authority:ScoutAuthority;companionIds:readonly string[];repeat:'practice'|'survey';claimCadenceMs:number;xpMultiplier:number;targetLevel:number;trainingMinutes?:ScoutTrainingMinutes}){
@@ -19,10 +19,10 @@ export function simulateScoutingProgress(input:{authority:ScoutAuthority;compani
   const wait=r.endsAt-now;activeMs+=wait;now+=Math.ceil(wait/input.claimCadenceMs)*input.claimCadenceMs;
   const result=scoutClaimPreview(r,state,now);
   const xp=state.explorationXp+Math.max(1,Math.floor(result.explorationXp*(kind==='route'?1:input.xpMultiplier)));
-  const level=levelFromXp(xp);
+  const level=accountExplorationLevelFromXp(xp);
   for(let l=state.explorationLevel+1;l<=level;l++)levels[l]=now;
   state={...state,explorationXp:xp,explorationLevel:level,discoveredRouteIds:result.discoveredRouteIds};
   if(assignments>250000)throw Error('simulation_limit');
  }
- return {hours:now/3600000,activeHours:activeMs/3600000,assignments,level:state.explorationLevel,xp:state.explorationXp,targetXp:totalXpAtLevel(input.targetLevel),discovered:state.discoveredRouteIds.length,levels};
+ return {hours:now/3600000,activeHours:activeMs/3600000,assignments,level:state.explorationLevel,xp:state.explorationXp,targetXp:accountExplorationTotalXpAtLevel(input.targetLevel),discovered:state.discoveredRouteIds.length,levels};
 }

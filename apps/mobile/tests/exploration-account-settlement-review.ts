@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {COMPANION_MASTERY_MAX_XP,companionMasteryAward} from '../src/core/companion-mastery';
 import {newGame,createCharacter} from '../src/core/game';
-import {totalXpAtLevel,levelFromXp} from '../src/core/progression';
+import {totalXpAtLevel,accountExplorationLevelFromXp,accountExplorationTotalXpAtLevel,accountExplorationProgressWithinLevel} from '../src/core/progression';
 import {accountSkillLevel,unlockedCharacterSlots} from '../src/core/account-roster';
 import {captureLegacyScoutingRoster} from '../src/core/exploration-scouting-cutover-review';
 import {migrateAccountExploration,projectAccountExploration,characterSlotSkillTotal2Review,unlockedCharacterSlots2Review,ACCOUNT_EXPLORATION_RELEASED} from '../src/core/exploration-account-review';
@@ -14,7 +14,7 @@ const otherSkills=alt.skills.map(s=>s.skillId==='exploration'?{...s,level:10,xp:
 const state:GameState={...base,character:{...base.character!,id:'c1'},skills,exploredRouteIds:['SCOUT_GREENFIELDS'],otherCharacters:[{character:{...alt.character!,id:'c2'},inventory:alt.inventory,overflow:alt.overflow,activity:null,skills:otherSkills,quests:alt.quests,currentRegionId:'GREENFIELDS',unlockedMonsterIds:['MOSS_RAT'],exploredRouteIds:[],defeatedBossIds:[]}],account:{...base.account,unlockedCharacterSlots:2}};
 const legacy=captureLegacyScoutingRoster('a',state,1000),account=migrateAccountExploration('a',legacy,state);
 assert.equal(ACCOUNT_EXPLORATION_RELEASED,false);
-assert.equal(account.xp,totalXpAtLevel(20)+totalXpAtLevel(10));assert.equal(account.level,levelFromXp(account.xp));
+assert.equal(account.xp,totalXpAtLevel(20)+totalXpAtLevel(10));assert.equal(account.level,accountExplorationLevelFromXp(account.xp));
 assert.equal(characterSlotSkillTotal2Review(state,account),accountSkillLevel(state)-30+account.level);
 assert.equal(unlockedCharacterSlots2Review(state,account),unlockedCharacterSlots(state));
 assert.equal(migrateAccountExploration('a',legacy,state,account),account);
@@ -268,7 +268,7 @@ import {projectCharacter} from '../src/core/account-roster';
 import {characterPermanentMultipliers} from '../src/core/permanent-boosts';
 import {startExploration} from '../src/core/game';
 import {activityQueueSchedulingIssue} from '../src/core/activity-queue';
-const shared:GameState={...state,account:{...state.account,longTermAccountScopeId:'a',explorationProgress:{version:1,accountId:'a',xp:totalXpAtLevel(40),retainedSlots:2}}};
+const shared:GameState={...state,account:{...state.account,longTermAccountScopeId:'a',explorationProgress:{version:1,accountId:'a',xp:accountExplorationTotalXpAtLevel(40),retainedSlots:2}}};
 assert.equal(explorationSkillView(shared).level,40);
 const switched=projectCharacter(shared,'c2');
 assert.equal(explorationSkillView(switched).level,40);
@@ -288,3 +288,12 @@ assert.equal(characterPermanentMultipliers(latest).combatPowerMultiplier,charact
 assert.throws(()=>startExploration(shared,'SCOUT_GREENFIELDS',2000),/legacy_exploration_dispatch_closed/);
 assert.match(activityQueueSchedulingIssue(shared,{kind:'exploration',targetId:'SCOUT_GREENFIELDS'})??'',/Use Scouting/);
 console.log('PASS shared XP views, parked character retention, rate boundaries and legacy dispatch closure');
+
+for(const [level,xp] of [[5,4203],[10,34117],[20,291808],[30,963845],[50,4175203],[75,12306109],[100,25324141]]){
+ assert.equal(accountExplorationTotalXpAtLevel(level),xp);
+ assert.equal(accountExplorationLevelFromXp(xp),level);
+ assert.equal(accountExplorationLevelFromXp(xp-1),level-1);
+ assert.equal(accountExplorationProgressWithinLevel(xp,level).current,0);
+}
+assert.equal(accountExplorationLevelFromXp(194459),17);
+assert.equal(totalXpAtLevel(100),4344061,'other skills retain original curve');

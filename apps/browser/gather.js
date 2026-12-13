@@ -20,7 +20,10 @@ export function harvest(w,p,o){
  if(rare)p.dust++
  w.send({effect:'harvest',x:o.x,y:o.y,z:o.z,tool:skill,amount:qty})
  w.note(p,'+'+qty+' '+name+' • +'+xp+' XP'+(rare?' • Rare wisp dust':''))
- if(!--o.stock)o.ready=w.time+150
+ if(!--o.stock){
+  o.ready=w.time+(o.crossing?600:150)
+  if(o.crossing)w.send({msg:'The oak spans the brook • Cross for 60s'},p.id)
+ }
  p.gather=null
  if(!p.repeat||o.ready)w.stop(p)
 }

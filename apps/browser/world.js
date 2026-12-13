@@ -1,3 +1,4 @@
+import {crossing,groves,openGround,solids,onLog,material,grass} from './public/terrain.js'
 import {craft} from './craft.js'
 import {plant,harvest} from './gather.js'
 import {maxHP,combat,hurt,recover,support,wilderness} from './combat.js'
@@ -10,14 +11,15 @@ const places=[
 const distFromHome=(o,p)=>Math.hypot(p.x-o.baseX,p.y-o.baseY)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 // Breadth-first tile search keeps click-to-walk paths clear of buildings.
-function path(p,x,y){
+function path(w,p,x,y){
+ const clear=w.passable(p.z)
  const start=Math.round(p.y/16)*100+Math.round(p.x/16)
  const q=[start],prev=new Map([[start,null]])
  let best=start,d=Infinity
  for(let i=0;i<q.length;i++){
   const n=q[i],a=n%100*16,b=Math.floor(n/100)*16,s=(a-x)**2+(b-y)**2
   if(s<d){best=n;d=s}
-  if(d<130)break
+  if(d<130||d<1100&&!clear(p.z,x,y))break
   for(const k of [1,-1,100,-100,101,-101,99,-99]){
    const m=n+k,u=m%100*16,v=Math.floor(m/100)*16
    if(!prev.has(m)&&clear(p.z,u,v)&&clear(p.z,a,v)&&clear(p.z,u,b)){q.push(m);prev.set(m,n)}
@@ -46,7 +48,15 @@ export class World{
   for(const [z,to,x,y] of gates)this.objects.push({id:this.objects.length,z,x,y,to,sprite:-1,name:zones[to]+' ›'})
   for(const [z,x,y,name] of [[2,435,340,'The mill ledger'],[3,1230,752,'Lost cart'],[4,341,422,'Votive stone']])
    this.objects.push({id:this.objects.length,z,x,y,name,sprite:-1,secret:true})
+  this.objects.push({...crossing,id:this.objects.length,z:2,node:0,name:'Ford oak · Fell to cross',stock:4,crossing:true})
+  for(const [x,y,size] of groves)this.objects.push({id:this.objects.length,x,y,size,z:2,node:0,name:'Greenwood log',stock:4,grove:true})
  }
+ passable(z){
+  const blocks=solids(z,this.objects)
+  const log=this.objects.some(o=>o.crossing&&o.ready)
+  return (_,x,y)=>clear(z,x,y)&&openGround(z,x,y,blocks,log)
+ }
+ valid(o,x,y){return this.passable(o.z)(o.z,x,y)}
  stop(p){p.gather=null;p.queued=null;p.route=[];p.swing=null;p.talking=null;p.target=null;p.dx=p.dy=0}
  act(p,a){
   if(p.defeat)return
@@ -112,7 +122,7 @@ export class World{
    this.stop(p);p.dash=this.time+30;p.evade=this.time+2
    for(let i=0;i<7;i++){
     const x=p.x+dx*21/Math.hypot(dx,dy),y=p.y+dy*21/Math.hypot(dx,dy)
-    if(!clear(p.z,x,y))break
+    if(!this.valid(p,x,y))break
     p.x=x;p.y=y
    }
    return
@@ -125,7 +135,7 @@ export class World{
    this.stop(p);p.dx=Math.sign(a.x);p.dy=Math.sign(a.y);p.until=this.time+6;return
   }
   if(a.kind==='walk'&&Number.isFinite(a.x)&&Number.isFinite(a.y)){
-   this.stop(p);p.route=path(p,Math.max(0,Math.min(1536,a.x)),Math.max(0,Math.min(1024,a.y)));return
+   this.stop(p);p.route=path(this,p,Math.max(0,Math.min(1536,a.x)),Math.max(0,Math.min(1024,a.y)));return
   }
   if(a.kind==='home'){this.travel(p,0);return}
   if(a.kind==='potion'){
@@ -137,7 +147,7 @@ export class World{
    const o=a.id==null?near[0]:near.find(o=>o.id===a.id)
    if(!o)return this.note(p,'Cross the east bridge to hunt')
    if(p.target===o.id&&o.type){if(a.kind==='skill')p.queued=a.slot;return}
-   this.stop(p);p.target=o.id;p.queued=a.kind==='skill'?a.slot:null;p.route=path(p,o.x,o.y)
+   this.stop(p);p.target=o.id;p.queued=a.kind==='skill'?a.slot:null;p.route=path(this,p,o.x,o.y)
   }
  }
  note(p,msg){this.send({msg},p.id)}
@@ -211,33 +221,40 @@ export class World{
     continue
    }
    if(o?.type)p.swing=null
-   if(o?.type&&!p.route?.length)p.route=path(p,o.x,o.y)
+   if(o?.type&&!p.route?.length)p.route=path(this,p,o.x,o.y)
    const px=p.x,py=p.y
    if(p.route?.length){
-    let budget=11
+    let budget=p.z===2&&material(p.x,p.y)===grass?9:11
     while(p.route.length&&budget>0){
      const t=p.route.at(-1),d=distance(p,t)
      if(d<=budget){p.x=t.x;p.y=t.y;p.route.pop();budget-=d}
      else{p.x+=(t.x-p.x)*budget/d;p.y+=(t.y-p.y)*budget/d;break}
     }
    }else if(p.until>=this.time){
-    const speed=11/Math.max(1,Math.hypot(p.dx,p.dy))
-    if(clear(p.z,p.x+p.dx*speed,p.y))p.x+=p.dx*speed
-    if(clear(p.z,p.x,p.y+p.dy*speed))p.y+=p.dy*speed
+    const speed=(p.z===2&&material(p.x,p.y)===grass?9:11)/Math.max(1,Math.hypot(p.dx,p.dy))
+    if(this.valid(p,p.x+p.dx*speed,p.y))p.x+=p.dx*speed
+    if(this.valid(p,p.x,p.y+p.dy*speed))p.y+=p.dy*speed
    }
    if(px!==p.x||py!==p.y){p.faceX=Math.sign(p.x-px);p.faceY=Math.sign(p.y-py)}
   }
   for(const o of this.objects){
-   if(o.ready<=this.time){o.stock=4;delete o.ready}
+   if(o.ready<=this.time){
+    const occupied=a=>a.z===o.z&&((a.x-o.x)**2+2*(a.y-o.y)**2<40**2||o.crossing&&onLog(a.x,a.y))
+    if(o.node%3!==2&&([...this.players.values()].some(occupied)||this.objects.some(a=>a.type&&!a.hidden&&occupied(a)))){o.ready=this.time+10;continue}
+    o.stock=4;delete o.ready
+    for(const p of this.players.values())if(p.z===o.z&&p.route?.length){
+     const goal=p.route[0];p.route=path(this,p,goal.x,goal.y)
+    }
+   }
    if(o.hidden&&o.returnAt<=this.time){o.hidden=false;if(o.type){o.x=o.baseX;o.y=o.baseY;o.hp=o.max}}
    if(o.type&&!o.hidden&&!o.hits.size&&!o.swing&&!o.hunting&&!Array.from(this.players.values()).some(p=>p.target===o.id)){
     const x=o.baseX+Math.cos(this.time/10+o.id)*38,y=o.baseY+Math.sin(this.time/13+o.id)*26
     const d=Math.hypot(x-o.x,y-o.y)
     const stride=Math.min(1,4/Math.max(.01,d))
     const nx=o.x+(x-o.x)*stride,ny=o.y+(y-o.y)*stride
-    if(clear(o.z,nx,ny)){o.x=nx;o.y=ny}
+    if(this.valid(o,nx,ny)){o.x=nx;o.y=ny}
     else if(d>10){
-     const t=path(o,o.baseX,o.baseY).at(-1)
+     const t=path(this,o,o.baseX,o.baseY).at(-1)
      if(t){o.x+=(t.x-o.x)*.2;o.y+=(t.y-o.y)*.2}
     }
    }
@@ -273,7 +290,7 @@ export class World{
    if(!o.warning&&distance(o,p)>[0,78,250,146][o.type]){
     const speed=o.type===3?3:o.fast?11:7
     const x=o.x+(p.x-o.x)*speed/distance(o,p),y=o.y+(p.y-o.y)*speed/distance(o,p)
-    if(clear(o.z,x,y)){o.x=x;o.y=y}
+    if(this.valid(o,x,y)){o.x=x;o.y=y}
     continue
    }
    if(o.next>this.time)continue

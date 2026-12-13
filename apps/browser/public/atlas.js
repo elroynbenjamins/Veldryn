@@ -1,6 +1,6 @@
 export const zones=['Asterfall','Ironwood Forest','Greenfields','Old Mines','Sunfall Abbey','Rootbound Vault']
 export const maps=['town','forest','greenfields','mines','ruins','vault','heart']
-export const bounds=[[60,195,1450,890],[60,235,1450,890],[95,165,1280,857],[164,250,1340,803],[156,276,1380,845],[206,300,1330,832]]
+export const bounds=[[60,195,1450,890],[60,235,1450,890],[95,165,1298,857],[164,250,1340,803],[156,276,1380,845],[206,300,1330,832]]
 export const obstacles=[
  [[202,123,559,397],[957,87,1260,400],[198,610,580,844],[916,630,1308,825],[1340,0,1536,484],[1340,536,1536,1024],[0,0,180,450],[0,567,180,1024],[1240,544,1400,626]],
  [[225,246,495,403],[1048,630,1260,777],[0,0,145,477],[0,630,160,1024],[1270,810,1536,1024]],
@@ -25,7 +25,7 @@ export function atmosphere(c,art,z,t,clock,p){
  const dusk=z<3?.28*(1-Math.cos(clock/1100)):0
  c.fillStyle='rgba(15,24,85,'+(.02+dusk+(rain?.12:0))+')';c.fillRect(0,0,1536,1024)
  if(z===0||z===2){
-  for(let i=0;i<46;i++){
+  for(let i=0;z===0&&i<46;i++){
    const y=(i*41+t/24)%930
    if(z===0&&(y<165||y>442&&y<563))continue
    const x=(z===0?1449:1430)+Math.sin(i*32)*34+Math.sin(y/140)*13
@@ -43,7 +43,7 @@ export function atmosphere(c,art,z,t,clock,p){
   const u=t/1000
   prop(c,art.props,14,528+Math.cos(u*.4)*84,560-Math.max(0,Math.sin(u*9))*9,35)
   for(let i=0;i<6;i++)prop(c,art.props,15,314+i*202+Math.sin(i+u)*42,370+i%3*166+Math.sin(u*2+i)*18,11+Math.sin(u*15)*5)
-  for(let i=0;i<108;i++){
+  for(let i=0;z!==2&&i<108;i++){
    const x=(i*269)%1240+155,y=273+i*173%546
    if(z===0&&(Math.abs(y-515)<86||Math.abs(x-760)<100)||!clear(z,x,y))continue
    const wind=Math.sin(u*2+x*.02)+(Math.hypot(p.x-x,p.y-y)<48?3:0)
@@ -63,7 +63,7 @@ export function atmosphere(c,art,z,t,clock,p){
  }
 }
 export function minimap(c,art,z,entities,me){
- c.drawImage(art[maps[z]],0,0,192,128)
+ c.drawImage(z===2&&art.field?art.field:art[maps[z]],0,0,192,128)
  c.fillStyle='#08132949';c.fillRect(0,0,192,128)
  for(const o of entities){
   c.fillStyle=o.id===me.id?'white':o.type?'#ff6557':o.node?'#67f6ae':o.sprite===-1?'#6ad5ff':'#ffda82'

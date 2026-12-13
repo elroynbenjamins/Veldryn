@@ -1,3 +1,4 @@
+import {ground,oak} from './meadow.js'
 import {cover,canopy,shadow,contact,light,footsteps} from './depth.js'
 import {workshop,nextStep,equipment} from './forge.js'
 import {drawNode,harvestPose,professions,resources} from './trades.js'
@@ -139,7 +140,7 @@ function panel(){
  if(menu==='Market')h+='Realm exchange · '+me.gold+' gold<p>'+me.herbs+' Starleaf in your pack. Offers last while online.</p><button data-action="list">'+(me.listed?'Withdraw listing':'List one Starleaf for 7 gold')+'</button>'+state.players.filter(p=>p.listed&&p.id!==id).map(p=>'<button data-buy="'+p.id+'">Buy from '+p.name+' · 7 gold</button>').join('')
  if(menu==='Talk')h=dialogue(state.objects.find(o=>o.id===talk),me)
  if(menu==='Travel'){
-  h+='<small>ASTERFALL　/　'+zones[me.z].toUpperCase()+'</small><img class="map" src="art/'+maps[me.z]+'.webp"><div class="roads">'+state.objects.filter(o=>o.z===me.z&&o.to!=null).map(o=>go(o.id,zones[o.to])).join('')+'</div>'
+  h+='<small>ASTERFALL　/　'+zones[me.z].toUpperCase()+'</small><img class="map" src="'+(me.z===2&&art.fieldURL||"art/"+maps[me.z]+".webp")+'"><div class="roads">'+state.objects.filter(o=>o.z===me.z&&o.to!=null).map(o=>go(o.id,zones[o.to])).join('')+'</div>'
   if(me.z===1)h+=go(6,'West trail • Asterfall')+go(7,'North • Starwell')
   if(me.z===0)h+=[5,4,0,1,2,3].map((n,i)=>go(n,['Ironwood Forest','Rowan • Forest patrol','Mira • Free healing','Orin • Brew 2 potions for 1 herb','Bram • Upgrade for 2 herbs + '+15*(1+me.gear)+' gold','Nell • Buy potion for 5 gold'][i])).join('')
  }
@@ -157,7 +158,7 @@ $('#content').onclick=e=>{
   else if(step==='hunt')act(me.z?'attack':'route',{to:2})
   else if(typeof step==='number'&&me.z===2){
    const dist=o=>Math.hypot(me.x-o.x,me.y-o.y)
-   const spot=state.objects.filter(o=>o.node===step&&!o.ready).sort((a,b)=>dist(a)-dist(b))[0]
+   const spot=state.objects.filter(o=>o.z===me.z&&o.node===step&&!o.ready).sort((a,b)=>dist(a)-dist(b))[0]
    if(spot)act('use',{id:spot.id});else note('Wait for a spot to replenish')
   }else if(typeof step==='number')act('route',{to:2})
   else if(me.z===3||me.z===4)act('use',{id:state.objects.find(o=>o.z===me.z&&o.to===me.z+1).id})
@@ -215,7 +216,7 @@ function tap(e){
  if(!me)return
  if(menu){toggle('');return}
  const x=e.clientX/zoom+cx,y=e.clientY/zoom+cy
- const hit=state.objects.find(o=>o.z===me.z&&Math.abs(o.x-x)<(o.type===3?76:49)&&y>=o.y-(o.type===3||o.node%3===0?160:99)&&y<=o.y+22)
+ const hit=state.objects.find(o=>o.z===me.z&&!o.ready&&Math.abs(o.x-x)<(o.type===3?76:49)&&y>=o.y-(o.type===3||o.node%3===0?160:99)&&y<=o.y+22)
  if(hit)act('use',{id:hit.id})
  else {act('walk',{x,y});mark={x,y,at:performance.now()}}
 }
@@ -265,12 +266,16 @@ function draw(t){
  const s=dpr*zoom
  ctx.setTransform(s,0,0,s,-cx*s,-cy*s);ctx.imageSmoothingEnabled=false
  camera(ctx,t)
- ctx.drawImage(art[maps[me.z]],0,0,1536,1024)
+ if(me.z===2){
+  art.field=ground(ctx,art.greenfields,t,entities.filter(o=>o.job!=null||o.type),entities.find(o=>o.crossing),state.time)
+  art.fieldURL??=art.field.toDataURL()
+ }
+ else ctx.drawImage(art[maps[me.z]],0,0,1536,1024)
  atmosphere(ctx,art,me.z,t,state.time,player)
  ctx.textAlign='center';ctx.lineJoin='round';ctx.font='bold 15px system-ui'
  if(mark&&t-mark.at<900)ring(mark.x,mark.y,16,'white')
  for(const {warning:a} of entities)if(a){ctx.beginPath();ctx.arc(a.x,a.y,105,0,7);ctx.lineWidth=4;ctx.strokeStyle='#ff5348';ctx.stroke();ctx.fillStyle='#ed250456';ctx.fill()}
- const layers=entities.concat(cover(me.z))
+ const layers=entities.concat(me.z===2?[]:cover(me.z))
  for(const o of layers){
   const pos=o.decor?o:positions.get(o.id)
   if(o.decor||o.node!=null&&o.node%3!==2){
@@ -281,6 +286,11 @@ function draw(t){
  }
  footsteps(ctx,player,t,me.z)
  for(const o of layers.sort((a,b)=>a.y-b.y)){
+  if(me.z===2&&(o.decor||o.node===0)){
+   oak(ctx,o,t,player,state.time,state.players.find(a=>a.gather?.id===o.id)?.gather)
+   if(!o.decor&&(!me.gather&&Math.hypot(me.x-o.x,me.y-o.y)<(o.grove?86:165)||o.crossing))label(o.ready?o.crossing?'Log crossing · '+Math.ceil((o.ready-state.time)/10)+'s':'Regrowing':o.name,o.x,o.y-(o.ready?38:168),'#fff3bd')
+   continue
+  }
   if(o.decor){canopy(ctx,art,o,t,player);continue}
   const {x,y}=positions.get(o.id),self=o.id===id,hero=o.job!=null
   const height=o.type===3?142:o.herb?44:o.type===2?62:74

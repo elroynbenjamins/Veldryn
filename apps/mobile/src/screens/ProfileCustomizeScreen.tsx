@@ -104,8 +104,8 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(null),NOTICE_MS);return()=>clearTimeout(timer)},[notice]);
  const collapsed=!expanded;
 
- return <><ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.root} stickyHeaderIndices={[0]} scrollEventThrottle={32} onScroll={({nativeEvent:{contentOffset}})=>{if(restoreFrame.current===null)positions.current[viewKey]=Math.max(0,contentOffset.y)}}
-   keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+ // Keep the decorative stage outside the native sticky-header transform.
+ return <>
   <View style={s.header} onLayout={({nativeEvent:{layout}})=>setHeaderHeight(previous=>previous===layout.height?previous:layout.height)}>
    <View style={s.headRow}>
     <Text accessibilityRole="header" style={s.heading}>{profileT(language,"Customize")}</Text>
@@ -117,6 +117,8 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
    {tab==='Look'?<ProfileWardrobeChips categories={categories} chip={chip} onChange={openCategory} reduceMotion={state.settings.reduceMotion}/>:null}
   </View>
 
+  <ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.root} scrollEventThrottle={32} onScroll={({nativeEvent:{contentOffset}})=>{if(restoreFrame.current===null)positions.current[viewKey]=Math.max(0,contentOffset.y)}}
+   keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={tab==='Look'?s.sectionShown:s.sectionHidden} pointerEvents={tab==='Look'?'auto':'none'}>
    <ProfileLookPanel verifiedCollections={verifiedCollections} categories={categories} fullSetEnabled={!!onEquipUltraLuxe||!!fullSetPort} fullSetPort={combinedPort} state={state} chip={chip} onChange={onChange} active={tab==='Look'} onNavigateSource={onNavigateSource}
     onDirtyChange={setAppearanceDirty} onPreviewStateChange={setAppearancePreview} onNotice={setNotice} onPreviewChoice={setChoice}/>
@@ -149,9 +151,9 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
 }
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- scroll:{flex:1},
+ scroll:{flex:1,minHeight:0,overflow:'hidden'},
  root:{padding:spacing.md,paddingTop:spacing.sm,gap:spacing.sm,paddingBottom:spacing.xl},
- header:{gap:5,paddingBottom:5,backgroundColor:C.bg,borderBottomWidth:1,borderBottomColor:C.line},
+ header:{flexShrink:0,marginHorizontal:spacing.md,marginTop:spacing.sm,gap:5,paddingBottom:5,backgroundColor:C.bg,borderBottomWidth:1,borderBottomColor:C.line},
  headRow:{flexDirection:'row',alignItems:'center',gap:8},
  heading:{...typography.title,color:C.text,flex:1,minWidth:0},
  dirty:{maxWidth:'40%'},

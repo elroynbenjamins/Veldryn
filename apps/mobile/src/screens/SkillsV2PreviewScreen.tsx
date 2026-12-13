@@ -9,11 +9,11 @@
  */
 import React,{useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
-import type {ClassId} from '../core/types';
+import type {ClassId,GameState} from '../core/types';
+import {LoadoutTabStrip} from '../components/LoadoutTabStrip';
 import {CombinedClassMasteryV2} from '../components/CombinedClassMasteryV2';
 import type {CombinedClassMasteryEvidenceV2,CombinedMasteryReadV2} from '../core/combined-class-mastery-preview-v2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
-import {ChoiceLoadoutV2Preview} from '../components/ChoiceLoadoutV2Preview';
 import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-v2';
 import {Panel} from '../components/Panel';
 import {SectionV2,DisclosureV2,TabsV2} from '../components/GameUiV2';
@@ -97,8 +97,9 @@ function Chip({title,active,disabled=false,hint,onPress,C}:ChipProps){
 }
 
 export function SkillsV2PreviewScreen({
- classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,loadoutRepository,initialTab:initialTabProp,
-}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;loadoutRepository?:ChoiceLoadoutRepositoryV2;initialTab?:SkillsV2Tab}){
+ classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,loadoutRepository,initialTab:initialTabProp,state,
+}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;loadoutRepository?:ChoiceLoadoutRepositoryV2;initialTab?:SkillsV2Tab;state?:GameState}){
+ const [loadoutIndex,setLoadoutIndex]=useState(0);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compact=width<375||fontScale>=1.3;
@@ -133,7 +134,7 @@ export function SkillsV2PreviewScreen({
    if(existing!==-1)next.equipped[existing]=next.equipped[slot]??null;
    next.equipped[slot]=index;return next;
   });
-  setNotice('Equipped in slot '+(Math.min(selectedSlot,capacity-1)+1)+' (preview).');
+  setNotice('Equipped in slot '+(Math.min(selectedSlot,capacity-1)+1)+'.');
  };
  const chooseVariant=(skillIndex:number,variantIndex:number)=>{
   if(level<20&&variantIndex>0)return;
@@ -271,7 +272,7 @@ export function SkillsV2PreviewScreen({
     })}
     <GameButton title={equipped?'Equipped in slot '+(draft.equipped.indexOf(index)+1):'Equip to slot '+(Math.min(selectedSlot,capacity-1)+1)}
       disabled={equipped} onPress={()=>assign(index)}/>
-    <Text style={s.mutedSmall}>Preview values are design targets. Final effects are validated by the server.</Text>
+    <Text style={s.mutedSmall}>Final effects are validated by the server.</Text>
    </View>:null}
   </View>;
  };
@@ -368,7 +369,6 @@ export function SkillsV2PreviewScreen({
   </SectionV2>
  </View>;
 
- if(loadoutRepository?.classId===classId&&loadoutRepository.characterId===characterId)return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}><CombinedClassMasteryV2 classId={classId} characterId={loadoutRepository.characterId} evidence={masteryEvidence} reader={masteryReader}/><ChoiceLoadoutV2Preview initialSection={startTab} repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
  const tabOptions=(['skills','talents','builds'] as const).map(id=>({id,label:TAB_LABELS[id],
   badge:id==='talents'&&available>0?String(available):undefined}));
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
@@ -378,10 +378,11 @@ export function SkillsV2PreviewScreen({
     <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {data.role} · Lv {level}</Text></View>
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
+  {state?<LoadoutTabStrip state={state} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>:null}
   <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={3} onChange={id=>{setTab(id);setNotice('');}}/>
   {tab==='skills'?renderSkills():tab==='talents'?renderTalents():renderBuilds()}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
-  <Text style={s.previewText}>Preview · choices here are not saved to your character yet.</Text>
+  <Text style={s.previewText}>Changes are saved when you save your build.</Text>
  </ScrollView></>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({

@@ -11,7 +11,7 @@ import {
 /** Account identity and per-character showcases have distinct saves and dirty flags.
  * Browsing a hero never changes the featured hero or the active gameplay character. */
 export interface ProfileExtensionDraft{
- online:boolean;guest:boolean;ready:boolean;busy:boolean;error:string;notice:string;
+ online:boolean;guest:boolean;ready:boolean;busy:boolean;error:string;notice:string;showcaseLoadError:string;
  value:ProfileExtensionSelfV43|null;bio:string;dirty:boolean;
  identityDirty:boolean;showcaseDirty:boolean;featuredCharacterId:string|null;
  setBio:(text:string)=>void;
@@ -67,6 +67,7 @@ export function useProfileExtensionDraft(fallbackCharacterId?:string):ProfileExt
  const [value,setValue]=useState<ProfileExtensionSelfV43|null>(null),[savedValue,setSavedValue]=useState<ProfileExtensionSelfV43|null>(null);
  const [featuredCharacterId,setFeaturedCharacterId]=useState<string|null>(null);
  const [bio,setBioState]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [showcaseLoadError,setShowcaseLoadError]=useState('');
  const mounted=useRef(true),requestVersion=useRef(0);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;requestVersion.current++}},[]);
 
@@ -77,8 +78,14 @@ export function useProfileExtensionDraft(fallbackCharacterId?:string):ProfileExt
   try{
    const row=await selfProfileExtensionV43();
    const selected=row.selectedCharacterId??fallbackCharacterId;
-   const showcase=ACCOUNT_SOCIAL_IDENTITY_RELEASED&&selected?await characterShowcaseSelfV1(selected):null;
+   // A separate showcase outage must not prevent reading or saving account identity.
+   let showcase:CharacterShowcaseFieldsV1|null=null,showcaseFailure='';
+   if(ACCOUNT_SOCIAL_IDENTITY_RELEASED&&selected){
+    try{showcase=await characterShowcaseSelfV1(selected);}
+    catch{showcaseFailure='Unable to load this character showcase.';}
+   }
    if(!mounted.current||version!==requestVersion.current)return;
+   setShowcaseLoadError(showcaseFailure);
    const resolved={...row,...showcase,selectedCharacterId:selected??null};
    setFeaturedCharacterId(row.selectedCharacterId??null);
    setValue(resolved);setSavedValue(resolved);setBioState(row.bio);
@@ -90,7 +97,7 @@ export function useProfileExtensionDraft(fallbackCharacterId?:string):ProfileExt
  },[accountId,fallbackCharacterId]);
  useEffect(()=>{
   requestVersion.current++;
-  setValue(null);setSavedValue(null);setFeaturedCharacterId(null);setBioState('');setNotice('');setError('');
+  setValue(null);setSavedValue(null);setFeaturedCharacterId(null);setBioState('');setNotice('');setError('');setShowcaseLoadError('');
   void reload();
  },[reload,guest]);
 
@@ -126,7 +133,7 @@ export function useProfileExtensionDraft(fallbackCharacterId?:string):ProfileExt
  const dirty=identityDirty||showcaseDirty;
 
  const selectCharacter=useCallback(async(characterId:string)=>{
-  if(!value||busy)return false;
+  if(!value||busy||showcaseLoadError)return false;
   if(!ACCOUNT_SOCIAL_IDENTITY_RELEASED){
    // Legacy editor already supported choosing a featured character. Preserve
    // that draft+Save behavior while the independent V2 showcases are hidden.
@@ -154,7 +161,7 @@ export function useProfileExtensionDraft(fallbackCharacterId?:string):ProfileExt
   }finally{
    if(mounted.current&&version===requestVersion.current)setBusy(false);
   }
- },[value,busy,showcaseDirty]);
+ },[value,busy,showcaseDirty,showcaseLoadError]);
 
  const saveIdentity=useCallback(async()=>{
   if(!value||busy||guest||!identityDirty)return;
@@ -178,7 +185,7 @@ export function useProfileExtensionDraft(fallbackCharacterId?:string):ProfileExt
 
  const saveShowcase=useCallback(async()=>{
   const characterId=value?.selectedCharacterId;
-  if(!value||!characterId||busy||guest||!showcaseDirty)return;
+  if(!value||!characterId||busy||guest||!showcaseDirty||showcaseLoadError)return;
   const version=requestVersion.current;
   setBusy(true);setError('');setNotice('');
   try{
@@ -193,11 +200,11 @@ export function useProfileExtensionDraft(fallbackCharacterId?:string):ProfileExt
   }catch(cause){
    if(mounted.current&&version===requestVersion.current)setError(showcaseSaveError(cause));
   }finally{if(mounted.current&&version===requestVersion.current)setBusy(false)}
- },[value,bio,busy,guest,showcaseDirty,fallbackCharacterId]);
+ },[value,bio,busy,guest,showcaseDirty,fallbackCharacterId,showcaseLoadError]);
 
  const setFeatured=useCallback(async()=>{
   const characterId=value?.selectedCharacterId;
-  if(!ACCOUNT_SOCIAL_IDENTITY_RELEASED||!characterId||busy||guest||characterId===featuredCharacterId)return;
+  if(!ACCOUNT_SOCIAL_IDENTITY_RELEASED||!characterId||busy||guest||showcaseLoadError||characterId===featuredCharacterId)return;
   if(showcaseDirty){
    setError('Save or revert this hero’s showcase before featuring it.');
    return;
@@ -212,12 +219,12 @@ export function useProfileExtensionDraft(fallbackCharacterId?:string):ProfileExt
   }catch{
    if(mounted.current&&version===requestVersion.current)setError('Unable to change your featured character.');
   }finally{if(mounted.current&&version===requestVersion.current)setBusy(false)}
- },[value,busy,guest,featuredCharacterId,showcaseDirty]);
+ },[value,busy,guest,featuredCharacterId,showcaseDirty,showcaseLoadError]);
 
  return useMemo(()=>({
-  online:onlineConfigured&&!!accountId,guest,ready:!!value,busy,error,notice,value,bio,
+  online:onlineConfigured&&!!accountId,guest,ready:!!value,busy,error,notice,showcaseLoadError,value,bio,
   dirty,identityDirty,showcaseDirty,featuredCharacterId,
   setBio,patch,selectCharacter,setFeatured,saveIdentity,saveShowcase,revertIdentity,revertShowcase,revert,reload:()=>void reload(),
- }),[accountId,guest,value,busy,error,notice,bio,dirty,identityDirty,showcaseDirty,featuredCharacterId,
+ }),[accountId,guest,value,busy,error,notice,showcaseLoadError,bio,dirty,identityDirty,showcaseDirty,featuredCharacterId,
      setBio,patch,selectCharacter,setFeatured,saveIdentity,saveShowcase,revertIdentity,revertShowcase,revert,reload]);
 }

@@ -203,6 +203,23 @@ async function transactionReview(){
  const cancelledClaim={operation:'claim',requestId:'claim_cancelled',assignmentId:campBody.requestId};
  assert.equal((await engine.resolve('a','c1',cancelledClaim)).outcome,'cancelled');
  await assert.rejects(engine.claim('a','c1',{requestId:cancelledClaim.requestId,assignmentId:cancelledClaim.assignmentId}),/scouting_request_cancelled/);
+ // A response lost on c1 can be recovered while c2 is active without
+ // switching the authoritative save or awarding anything twice.
+ persisted.activeCharacterId='c2';
+ const beforeCross=structuredClone(persisted.ledger);
+ const crossDispatch={operation:'dispatch',requestId:surveyId,command:surveyCommand,originCharacterId:'c1'};
+ await assert.rejects(engine.resolve('a','c1',crossDispatch),/owner_or_clock_invalid/);
+ await assert.rejects(engine.resolve('a','c2',{...crossDispatch,originCharacterId:'unknown'}),/owner_mismatch/);
+ await assert.rejects(engine.resolve('a','c2',{...crossDispatch,originCharacterId:'c2'}),/owner_mismatch/);
+ const crossResult=await engine.resolve('a','c2',crossDispatch);
+ assert.equal(crossResult.outcome,'committed');assert.equal(crossResult.snapshot.character.characterId,'c2');
+ assert.equal((await engine.resolve('a','c2',{operation:'claim',requestId:'claim_100',assignmentId:surveyId,originCharacterId:'c1'})).outcome,'committed');
+ const crossCancel={operation:'dispatch',requestId:'cross_cancel_100',command:surveyCommand,originCharacterId:'c1'};
+ assert.equal((await engine.resolve('a','c2',crossCancel)).outcome,'cancelled');
+ assert.equal((await engine.resolve('a','c2',crossCancel)).outcome,'cancelled');
+ assert.deepEqual(persisted.ledger,beforeCross);
+ persisted.activeCharacterId='c1';
+ await assert.rejects(engine.dispatch('a','c1',{...surveyCommand,requestId:crossCancel.requestId}),/scouting_request_cancelled/);
  const publicView=await engine.snapshot('a','c1');
  assert.equal(publicView.account.xp,persisted.ledger.account.xp);
  assert.equal(publicView.assignments.find(a=>a.assignmentId===surveyId)?.status,'claimed');

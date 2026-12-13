@@ -11,8 +11,10 @@
  * - Major (notable): a named node with a main stat and a second stat.
  * - Keystone: a big package with a trade-off, one per path.
  *
- * Design-time content only. It is not a gameplay source of truth: nothing
- * here is saved, sent to the server or applied to combat.
+ * Authored node definitions shared by the tree UI and server validation.
+ * This is a gameplay source of truth, despite what this comment used to say:
+ * gameplay-tree-authority-v2 and the choice edge bundles compile saved builds
+ * from these amounts, so a change here has to be mirrored and redeployed.
  */
 import type {ClassIdV2 as ClassId} from './build-contract';
 
@@ -81,9 +83,9 @@ const STAT_LABELS:Readonly<Record<string,string>>={
  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
  // own projection does (speed = hasteBps/10000 + evasionFlat/1400). Flat and basis-point sources
  // of one stat share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
- attackFlat:'Attack',defenseFlat:'Defense',maxHpFlat:'Max HP',healingPowerFlat:'Healing Power',accuracyFlat:'Accuracy',evasionFlat:'Speed',
- hasteBps:'Speed',critChanceBps:'Critical Chance',damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
- shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',healingPowerBps:'Healing Power',physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',
+ attackFlat:'Attack',defenseFlat:'Armor',maxHpFlat:'Max HP',healingPowerFlat:'Ability Power',accuracyFlat:'Accuracy',evasionFlat:'Speed',
+ hasteBps:'Speed',critChanceBps:'Crit Rate',damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
+ shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',healingPowerBps:'Ability Power',physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',
  shadowDamageBps:'Shadow Damage',arcaneDamageBps:'Arcane Damage',natureDamageBps:'Nature Damage',arcaneResistanceBps:'Arcane Resistance',
 };
 /** Three names per stat; Major nodes take them in turn so one tree rarely repeats a name. */
@@ -99,7 +101,7 @@ const MAJOR_NAMES:Readonly<Record<string,readonly [string,string,string]>>={
  shadowDamageBps:['Umbral Touch','Night Edge','Dread Shade'],arcaneDamageBps:['Spell Weave','Arcane Surge','Runic Power'],
  natureDamageBps:['Wild Growth','Storm Call','Thornroot'],arcaneResistanceBps:['Null Shell','Spell Ward','Anti-Magic'],
 };
-const SMALL:Readonly<Record<string,number>>={attackFlat:1,defenseFlat:4,maxHpFlat:5,healingPowerFlat:1,accuracyFlat:7,evasionFlat:7,critChanceBps:25,damageReductionBps:50};
+const SMALL:Readonly<Record<string,number>>={attackFlat:1,defenseFlat:1,maxHpFlat:5,healingPowerFlat:1,accuracyFlat:7,evasionFlat:7,critChanceBps:25,damageReductionBps:50};
 const smallAmount=(stat:string)=>SMALL[stat]??100;
 export function statTreeLabelV2(stat:string){return STAT_LABELS[stat]??stat;}
 /** "+12" for flat stats, "+1.5%" for basis-point stats. */

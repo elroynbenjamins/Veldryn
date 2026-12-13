@@ -98,7 +98,13 @@ const MAJOR_NAMES:Readonly<Record<string,readonly [string,string,string]>>={
  shadowDamageBps:['Umbral Touch','Night Edge','Dread Shade'],arcaneDamageBps:['Spell Weave','Arcane Surge','Runic Power'],
  natureDamageBps:['Wild Growth','Storm Call','Thornroot'],arcaneResistanceBps:['Null Shell','Spell Ward','Anti-Magic'],
 };
-const SMALL:Readonly<Record<string,number>>={attackFlat:1,defenseFlat:4,maxHpFlat:5,healingPowerFlat:1,accuracyFlat:7,evasionFlat:7,critChanceBps:25,damageReductionBps:50};
+/** Defense takes the same step as attack. It used to take four, which made one
+ * minor node worth a third of a new character's whole armour and about 35% of a
+ * level-65 one's across the tree, against roughly 3% for attack and 4% for HP.
+ * Defense is also flat subtraction from incoming damage (×.58, no diminishing
+ * returns, floor of 1), so a point of it already buys more than a point of
+ * attack; four of them made every other node on the board a mistake. */
+const SMALL:Readonly<Record<string,number>>={attackFlat:1,defenseFlat:1,maxHpFlat:5,healingPowerFlat:1,accuracyFlat:7,evasionFlat:7,critChanceBps:25,damageReductionBps:50};
 const smallAmount=(stat:string)=>SMALL[stat]??100;
 export function statTreeLabelV2(stat:string){return STAT_LABELS[stat]??stat;}
 /** Use the same displayed flat-stat units as the Character screen. */

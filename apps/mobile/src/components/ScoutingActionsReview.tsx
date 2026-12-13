@@ -14,7 +14,7 @@ import type {GameCommand} from '../core/game-commands';
 import type {ScoutingSnapshotProjection,ScoutingTrainingMinutes} from '../../../../backend/src/server/exploration/scouting-types';
 import {SCOUT_ROUTES,scoutingAvailability,type ScoutState} from '../core/exploration-scouting-review';
 import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
-import {createScoutActionQueue,scoutSnapshotMatches,type ScoutAction,type PendingScoutAction,type ScoutActionScope} from '../core/scouting-action-queue-review';
+import {createScoutActionQueue,scoutSnapshotMatches,scoutSnapshotHasPendingEvidence,type ScoutAction,type PendingScoutAction,type ScoutActionScope} from '../core/scouting-action-queue-review';
 import {scoutingClient} from '../online/scouting-client';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
@@ -57,7 +57,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const [chapterId,setChapterId]=useState(()=>storyRecovery.status==='choose_route'?'ASTERFALL_HEARTLANDS':WORLD_CHAPTER_GROUPS.find(g=>g.regionIds.includes(currentRegionId(state))&&SCOUT_ROUTES.some(r=>r.released&&g.regionIds.includes(r.zoneId)))?.id??'ASTERFALL_HEARTLANDS');
  const [selected,setSelected]=useState<string>(),[teamOverride,setTeamOverride]=useState<string[]>(),[selectedMission,setSelectedMission]=useState<string>();
  const [showTeam,setShowTeam]=useState(false),[showSetup,setShowSetup]=useState(false),[showAdvanced,setShowAdvanced]=useState(false),[trainingKind,setTrainingKind]=useState<'route'|'practice'|'survey'|'mission'>('route');
- const active=useRef(false),flight=useRef(false),deadlineChecked=useRef(new Set<string>());
+ const active=useRef(false),flight=useRef(false),deadlineChecked=useRef(new Set<string>()),autoRecoveryChecked=useRef(new Set<string>());
  useEffect(()=>{
   active.current=true;
   let current=true;
@@ -133,10 +133,18 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
    flight.current=false;if(active.current)setBusy(false);
   }
  };
+ // Auto-reconcile only when the current server snapshot already corroborates
+ // the action. An uncertain uncommitted request remains an explicit choice.
+ useEffect(()=>{
+  if(!owns||!snapshotFresh||!ready||!pending||busy||flight.current||autoRecoveryChecked.current.has(pending.requestId))return;
+  if(!scoutSnapshotHasPendingEvidence(scope,pending,snapshot))return;
+  autoRecoveryChecked.current.add(pending.requestId);
+  void run(undefined,true);
+ },[owns,snapshotFresh,ready,pending,busy,snapshot,scope]);
  const button=(label:string,action:()=>void,disabled=false,selected=false,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{disabled,selected}} disabled={disabled} onPress={action} style={[s.button,{borderColor:selected?C.selectionLine:C.secondaryButtonBorder,backgroundColor:selected?C.selection:C.secondaryButton},disabled&&s.disabled]}><Text style={{color:selected?C.text:C.secondaryButtonText,fontWeight:'700',textAlign:'center'}}>{label}</Text></Pressable>;
  if(!owns||!snapshotFresh)return null;
  if(!ready)return <View style={s.root}><Text accessibilityLiveRegion="polite" style={[s.body,{color:error?C.warning:C.muted}]}>{error?copy.storage:copy.loading}</Text>{error?button(copy.retry,()=>setLoadAttempt(n=>n+1),busy):null}</View>;
- if(pending)return <View style={s.root}><Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning}]}>{pending.characterId!==scope.characterId?copy.other:busy?copy.busy:copy.failed}</Text>{pending.characterId===scope.characterId?<>{button(copy.retry,()=>void run(),busy)}<Text style={[s.body,{color:C.muted}]}>{missionCopy.resolveHint}</Text>{button(missionCopy.resolve,()=>void run(undefined,true),busy)}</>:null}</View>;
+ if(pending)return <View style={s.root}><Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning}]}>{busy?copy.busy:pending.characterId===scope.characterId?copy.failed:copy.loading}</Text>{pending.characterId===scope.characterId?button(copy.retry,()=>void run(),busy):null}<Text style={[s.body,{color:C.muted}]}>{missionCopy.resolveHint}</Text>{button(missionCopy.resolve,()=>void run(undefined,true),busy)}{error?<Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning}]}>{copy.failed}</Text>:null}</View>;
  if(recruitmentRequired&&!running.length)return null;
  const visibleTab=recruitmentRequired?'Assignments':tab;
  const disabled=busy||trainingBusy||!validTeam||selectedTeam.length===0||recruitmentRequired;

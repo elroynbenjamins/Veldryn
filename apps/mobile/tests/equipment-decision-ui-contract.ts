@@ -1,4 +1,5 @@
 import {bonusRollQualityRarity} from '../src/core/bonus-roll-quality';
+import {gameplayAccentV2,identityTintV2} from '../src/theme/gameplay-identity-v2';
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 const read=(path:string)=>fs.readFileSync(path,'utf8');
@@ -85,3 +86,14 @@ ok(quickLoadouts.includes('commandPending.current')&&quickLoadouts.includes('del
 ok(character.includes('current?.id!==owner||current.equipment[slot]!==itemId||current.equipmentInstanceIds?.[slot]!==copyId'),'Deferred equipment actions must not target changed characters, items or owned copies');
 ok(character.includes('if(gearActionPending.current)return')&&character.includes('if(latestCharacter.current?.id===owner)setMessage'),'Rapid duplicate gear actions and stale character feedback must be guarded');
 ok(character.includes('rollProgress:range&&bonusRollQualityRarity(basisPoints,range)!==undefined'),'Unknown or inconsistent historical roll ranges must not show a fabricated progress bar');
+
+// Character accents use the established 2.0 identities, independent of rarity or feedback.
+const characterHero=read('src/components/CharacterIdentityHero.tsx');
+ok(identityTintV2('#000000','#FFFFFF',.1)==='#1a1a1a'&&identityTintV2('#123456','#ffffff',0)==='#123456','Identity surface tint must be a subtle opaque color mix');
+ok(identityTintV2('#123456','transparent')==='#123456'&&identityTintV2('#123456','#ffffff',NaN)==='#123456','Invalid tint inputs must preserve the neutral surface');
+ok(gameplayAccentV2({dark:true},'combat')!==gameplayAccentV2({dark:false},'combat'),'Domain accents must respect the theme');
+ok(characterHero.includes('borderLeftColor:combatAccent')&&characterHero.includes('backgroundColor:identityTintV2(C.panel,combatAccent,.12)')&&characterHero.includes('backgroundColor:goldAccent'),'Character identity and combat progression must use distinct accents');
+ok(character.includes('statIdentityColor(C,icon)')&&character.includes('borderTopColor:statIdentityColor(C,icon)'),'Stat tiles must retain canonical stat colors');
+ok(character.includes('identityCard(combatAccent)')&&character.includes('identityCard(gearAccent)')&&character.includes('identityCard(companionAccent)')&&character.includes('identityCard(petAccent)')&&character.includes('identityCard(statsAccent)'),'Character categories must use distinct domain accents on neutral surfaces');
+ok(character.includes('identityButton(craftAccent)')&&character.includes('kind="gems" size={18} color={statsAccent}'),'Enhancement and gem shortcuts must retain crafting and magic identities');
+ok(quickLoadouts.includes("quickAction:{...typography.bodyStrong,color:gameplayAccentV2(C,'combat')}")&&quickLoadouts.includes('quickActionMatched:{color:C.good}')&&quickLoadouts.includes('matched&&s.quickActionMatched'),'Loadout identity must not misrepresent unapplied setups as successful');

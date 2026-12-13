@@ -44420,23 +44420,10 @@ var catalogueWeaponHands = new Map([
     p.hands
   ]))
 ]);
-function survivalSetProfile(piece) {
-  const id2 = piece.id;
-  const protectiveSupport = /^EQ2_LAUNCH_T[1-4]_ROOTSHIELD_/.test(id2) || /^EQ2_LAUNCH_T5_WINTERROOT_/.test(id2);
-  if (piece.role === "support" && protectiveSupport && ["helmet", "chest", "legs", "boots", "cape"].includes(piece.slot)) return "defense_health";
-  const mobileDamage = /^EQ2_LAUNCH_T[1-4]_QUICKSTEP_/.test(id2) || /^EQ2_LAUNCH_T5_WHITEFANG_/.test(id2);
-  if (piece.role === "damage" && mobileDamage) {
-    if (piece.slot === "gloves") return "attack_defense";
-    if (piece.slot === "boots") return "defense_health";
-  }
-  const casterDamage = /^EQ2_LAUNCH_T[1-4]_BLACKSCRIPT_/.test(id2) || /^EQ2_LAUNCH_T5_NIGHTGLASS_/.test(id2);
-  if (piece.role === "damage" && casterDamage && piece.slot === "cape") return "defense_health";
-  return void 0;
-}
 function workshopProfileV2(piece) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return shared.profile;
-  const allowed2 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = survivalSetProfile(piece) ?? catalogueProfiles.get(piece.id);
+  const allowed2 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = catalogueProfiles.get(piece.id);
   if (known3 && allowed2.includes(known3)) return known3;
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed2.includes(p)) ?? allowed2[0];
 }

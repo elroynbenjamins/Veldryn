@@ -71,8 +71,13 @@ console.log('PASS: 29 Character/Profile strings and UI wiring in 8 supported lan
 const {STAT_HELP,statHelpText}=require('../src/i18n/stat-help.ts');
 // Equipment 2.0 folds Haste and Evasion into one Speed row on the Character screen;
 // both originals stay for gear tooltips, which still name them per bonus stat.
-const expectedHelp=['health','currentHealth','attack','defense','power','critChance','critDamage','accuracy','speed','armor','ward'];
-const extraHelp=['evasion','haste','gearQuality','toolQuality','gatheringSpeed','gatheringRarity','gatheringXp'];
+// 'armor' joins 'evasion' and 'haste' below: the percentage bonus no longer has
+// a Character row of its own, because it folds into the single Armor row the way
+// those two fold into Speed. Its help text stays for the gear comparison surfaces,
+// which still present it. The surfaced row carries helpId="defense", the stat it
+// reports -- the same split as Speed, which is surfaced while its two sources are not.
+const expectedHelp=['health','currentHealth','attack','defense','power','critChance','critDamage','accuracy','speed','ward'];
+const extraHelp=['armor','evasion','haste','gearQuality','toolQuality','gatheringSpeed','gatheringRarity','gatheringXp'];
 assert.deepEqual(Object.keys(STAT_HELP).sort(),[...expectedHelp,...extraHelp].sort());
 for(const id of [...expectedHelp,...extraHelp]){
  assert.equal(STAT_HELP[id].length,SUPPORTED_LANGUAGES.length);

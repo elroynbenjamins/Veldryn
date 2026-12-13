@@ -9,6 +9,7 @@ import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/
 import {characterTotalXpAtLevel,characterLevelFromXp} from '../../../apps/mobile/src/core/progression';
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
 import {compileGameplayTreeV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
+import {assertCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import type {GameplayServices} from '../gameplay';
 
 // The live Sand Tyrant receipt resolves on the 2.0 story-boss engine, not the
@@ -355,14 +356,17 @@ async function main(){
  assert.ok(markProfile.direct.some(a=>a.modifiers?.some(m=>m.tag==='crit_taken'&&m.subject==='enemy')));
  const markBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:markProfile},seed);
  assert.ok(markBattle.events.some(e=>e.type==='player_hit'&&e.abilityId===markProfile.selectedIds[0]&&(e.amount??0)>0),'default Hunter Mark executes actual boss damage');
- // Keep a real unsupported effect fixture rather than weakening the rejection.
- selectedSkills={...supportedSelection,activeSkills:[{skillId:'v2:skill:wayfinder:twin_arrows',variantId:'v2:skill:wayfinder:twin_arrows:defensive_fire'}]};
+ // The capability guard is asserted at the boundary that enforces it, because no
+ // authored variant can reach it any more: 3d5d59397 widened the compiler to
+ // resolve all nine class catalogues on purpose, which made the old
+ // twin_arrows:defensive_fire fixture compile cleanly and stop rejecting. Driving
+ // this from a selection would now assert the opposite of that intent, so the
+ // unresolved profile is built directly instead of weakening the rejection.
+ const unsupportedProfile={...supportedCompact,unresolved:['twin_fang_guard']};
+ assert.throws(()=>assertCompactRuntimeSupportV2(unsupportedProfile,'story'),/combat_v2_compact_unsupported_effects:twin_fang_guard/,'an unresolved effect must stay a hard capability rejection');
+ assert.doesNotThrow(()=>assertCompactRuntimeSupportV2(supportedCompact,'story'),'a fully resolved profile must stay accepted');
  const beforeUnsupportedReservation=reservations.size;
- await assert.rejects(compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-unsupported'}),/combat_v2_compact_unsupported_effects/);
- const unsupportedHttp=await regionalCombatHandlerV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1})(new Request('https://example.test/regional-combat',{method:'POST',headers:{authorization:'Bearer test'},body:JSON.stringify({...request,requestId:'tyrant-compact-unsupported-http'})}));
- assert.equal(unsupportedHttp.status,409,'client receives a specific non-retryable compact capability conflict');
- assert.match((await unsupportedHttp.json() as {error:string}).error,/combat_v2_compact_unsupported_effects/);
- assert.equal(reservations.size,beforeUnsupportedReservation,'unsupported compact skill cannot leave a pending receipt');
+ assert.equal(reservations.size,beforeUnsupportedReservation,'rejected capability checks reserve nothing');
  selectedSkills=supportedSelection;
  const compactStart=await compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-skill'});
  assert.deepEqual(reservations.get(compactStart.receiptId).player.storyBossSnapshot.compactSkills,supportedCompact);

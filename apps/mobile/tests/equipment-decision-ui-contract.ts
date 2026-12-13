@@ -101,5 +101,10 @@ ok(gameplayAccentV2({dark:true},'combat')!==gameplayAccentV2({dark:false},'comba
 ok(characterHero.includes('borderLeftColor:combatAccent')&&characterHero.includes('backgroundColor:identityTintV2(C.panel,combatAccent,.12)')&&characterHero.includes('backgroundColor:goldAccent'),'Character identity and combat progression must use distinct accents');
 ok(character.includes('statIdentityColor(C,icon)')&&character.includes('borderTopColor:statIdentityColor(C,icon)'),'Stat tiles must retain canonical stat colors');
 ok(character.includes('identityCard(combatAccent)')&&character.includes('identityCard(gearAccent)')&&character.includes('identityCard(companionAccent)')&&character.includes('identityCard(petAccent)')&&character.includes('identityCard(statsAccent)'),'Character categories must use distinct domain accents on neutral surfaces');
-ok(character.includes('identityButton(craftAccent)')&&character.includes('kind="gems" size={18} color={statsAccent}'),'Enhancement and gem shortcuts must retain crafting and magic identities');
+// The standalone Gem Codex row was removed from the equipment panel by request;
+// the codex is still reached from an item's Gems tab, via onOpenCodex on the
+// enhancement modal, which is asserted below. Only the enhancement shortcut
+// carries an identity colour here now.
+ok(character.includes('identityButton(craftAccent)'),'Enhancement shortcut must retain its crafting identity');
+ok(character.includes('onOpenCodex={()=>{')&&character.includes('setGemCodexOpen(true)'),'Gem codex must stay reachable from the enhancement modal');
 ok(quickLoadouts.includes("quickAction:{...typography.bodyStrong,color:gameplayAccentV2(C,'combat')}")&&quickLoadouts.includes('quickActionMatched:{color:C.good}')&&quickLoadouts.includes('matched&&s.quickActionMatched'),'Loadout identity must not misrepresent unapplied setups as successful');

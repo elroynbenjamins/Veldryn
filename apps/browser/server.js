@@ -17,13 +17,13 @@ function persist(token,p){
  save.run(token,p.name,JSON.stringify(data))
 }
 setInterval(()=>{
- world.tick()
+ world.step()
  const data=JSON.stringify(world.snapshot())+'\n'
  for(const [token,{res,p}] of clients){
   if(!res.writableNeedDrain)res.write(data)
   if(world.time%30===0)persist(token,p)
  }
-},100)
+},50)
 const types={html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp'}
 const port=Number(process.env.PORT||4173)
 createServer(async(req,res)=>{
@@ -47,6 +47,7 @@ createServer(async(req,res)=>{
     if(!row)return fail('Unknown traveller',401)
     const old=clients.get(token)
     p=old?.p||JSON.parse(row.data)
+    p.patrol??=Math.min(p.kills,3);p.elderQuest??=0;p.herbal??=0
     old?.res.end()
    }else{
     if(!/^[a-zA-Z0-9 ]{2,16}$/.test(a.name)||typeof a.name!=='string'||a.name.trim().length<2||![0,1,2].includes(a.job))return fail('Use 2–16 letters or numbers.')

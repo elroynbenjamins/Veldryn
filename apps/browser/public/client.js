@@ -1,8 +1,11 @@
+import {actor,interpolate,sparks} from './motion.js'
+import {dialogue,journal} from './dialogue.js'
+let snapshotTime=0,lastDraw=0,talk=null
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d')
 const jobs=['Ironwarden','Wayfinder','Hexweaver'],powers=['Citadel Slam · Restore 35 HP on impact','Windshot · Stun your target for 2.4s','Arcane Needle · Deal triple damage']
 let job=1,token=localStorage.veldryn||'',id,me,state,zoom,cx,cy,mark,menu='',lastZone
 const positions=new Map(),fx=[],keys=new Set(),art={}
-for(const name of ['folk','town','forest','ironwood_wolf','field_wisp','ancient_treant','echo_bat','consumables-herb-v2']){
+for(const name of ['folk','town','forest','motion0','motion1','motion2','motion3','echo_bat','consumables-herb-v2']){
  const img=new Image();img.src='art/'+name+'.webp';art[name]=img
 }
 function pick(n){
@@ -12,7 +15,7 @@ function pick(n){
 }
 pick(job)
 function note(text){
- const el=document.createElement('div');el.textContent=text;$('#notices').append(el);setTimeout(()=>el.remove(),3000)
+ const el=document.createElement('div');el.textContent=text;$('#notices').prepend(el);setTimeout(()=>el.remove(),3000)
 }
 function log(text){
  const e=document.createElement('div'),l=$('#log');e.textContent=text;l.append(e)
@@ -35,6 +38,7 @@ async function join(){
    for(const line of lines){
     const m=JSON.parse(line)
     if(m.token){token=localStorage.veldryn=m.token;id=m.id}
+    if(m.talk!=null){talk=m.talk;menu='Talk'}
     if(m.chat)log(m.chat)
     if(m.msg)note(m.msg)
     if(m.fx!=null&&m.z===me?.z){
@@ -42,7 +46,7 @@ async function join(){
      if(a&&b)fx.push({...m,a:{...a},b:{...b},start:performance.now()})
     }
     if(m.players){
-     state=m;me=m.players.find(p=>p.id===id)
+     snapshotTime=performance.now();state=m;me=m.players.find(p=>p.id===id)
      if($('#hud').hidden){$('#login').hidden=true;$('#hud').hidden=false;setup()}
      if(lastZone!==me.z){positions.clear();mark=null;fx.length=0;lastZone=me.z;menu='';panel()}
      update()
@@ -72,17 +76,13 @@ function setup(){
  log('Welcome to Asterfall! Tap Rowan or use WASD and E. Tap the location for travel.')
 }
 function execute(kind){
- if(kind==='use'&&!me.z){
-  const d=o=>Math.hypot(me.x-o.x,me.y-o.y)
-  const npc=state.objects.filter(o=>!o.z).sort((a,b)=>d(a)-d(b))[0]
-  if([1,2,3].includes(npc.id))return toggle(npc.name)
- }
  const target=state.objects.find(o=>o.id===me.target&&o.type)
  act(kind,target&&['skill','attack'].includes(kind)?{id:target.id}:{})
 }
 function objective(){
  if(!me.quest)return ['Forest patrol','Meet Captain Rowan in Asterfall',4]
- if(me.quest===1)return me.kills>=3?['Claim your reward','Return to Captain Rowan',4]:['Forest patrol · '+me.kills+'/3',me.z?'Defeat forest creatures':'Cross the eastern bridge',me.z?null:5]
+ if(me.quest===1)return me.patrol>=3?['Claim your reward','Return to Captain Rowan',4]:['Forest patrol · '+me.patrol+'/3',me.z?'Defeat forest creatures':'Cross the eastern bridge',me.z?null:5]
+ if(!me.elderQuest||me.elderQuest===2)return ['A restless root',me.elderQuest?'Report to Captain Rowan':'Meet Rowan for the Elder hunt',4]
  return ['The Starwell · '+state.charge+'/5',state.charge===5?'Defeat the Elder of Thorns':'Hunt together in Ironwood',me.z?7:5]
 }
 function update(){
@@ -96,6 +96,11 @@ function update(){
  set('#quest','<strong>✦ '+title+'</strong>'+desc)
  $('#potion').textContent=me.pots
  for(const [sel,time] of [['#skill',me.cool],['#dash',me.dash]])$(sel).textContent=time>state.time?Math.ceil((time-state.time)/10):''
+ const nearby=state.objects.find(o=>o.id<5&&o.z===me.z&&Math.hypot(me.x-o.x,me.y-o.y)<86)
+ const prompt=$('#talk')
+ prompt.hidden=!nearby||!!menu
+ if(nearby){prompt.textContent='E　Talk to '+nearby.name.split(' ·')[0];prompt.onclick=()=>act('use',{id:nearby.id})}
+ if(menu==='Talk'&&me.talking!==talk){menu='';panel()}
  if(menu)panel()
 }
 function toggle(name){menu=menu===name?'':name;panel()}
@@ -106,20 +111,26 @@ function panel(){
  const go=(i,t)=>'<button data-go="'+i+'">'+t+'　›</button>'
  if(menu==='Pack')h+=jobs[me.job]+' · Level '+me.lvl+'<p>'+me.xp+' / '+100*me.lvl+' XP　•　Gear +'+me.gear+'</p>'+img('gold-coins')+' '+me.gold+' gold　'+img('consumables-herb-v2')+' '+me.herbs+' Starleaf<p>'+me.pots+' potions　•　'+me.bosses+' Elders defeated</p>'+powers[me.job]+'<p>'+(me.bosses?'Echo bat • Following':'Defeat the Elder to earn an echo bat.')+'</p>'
  if(menu==='Market')h+='Realm exchange · '+me.gold+' gold<p>'+me.herbs+' Starleaf in your pack. Offers last while online.</p><button data-action="list">'+(me.listed?'Withdraw listing':'List one Starleaf for 7 gold')+'</button>'+state.players.filter(p=>p.listed&&p.id!==id).map(p=>'<button data-buy="'+p.id+'">Buy from '+p.name+' · 7 gold</button>').join('')
- for(const o of state.objects)if(o.name===menu){
-  const offer=['','Brew two potions for one Starleaf','Upgrade gear for two Starleaf and '+15*(me.gear+1)+' gold','Buy one potion for five gold'][o.id]
-  h+='<p>You have '+me.herbs+' Starleaf and '+me.gold+' gold.</p>'+go(o.id,offer)
- }
+ if(menu==='Talk')h=dialogue(state.objects.find(o=>o.id===talk),me)
  if(menu==='Travel')h+=me.z?go(6,'West trail • Asterfall')+go(7,'North • Starwell'):'<p>Choose a destination to walk there.</p>'+[5,4,0,1,2,3].map((n,i)=>go(n,['Ironwood Forest','Rowan • Forest patrol','Mira • Free healing','Orin • Brew 2 potions for 1 herb','Bram • Upgrade for 2 herbs + '+15*(1+me.gear)+' gold','Nell • Buy potion for 5 gold'][i])).join('')
- if(menu==='Journal'){
-  const [title,desc,n]=objective()
-  h+='<strong>'+title+'</strong><p>'+desc+'</p>'+(n===null?'<button data-action="attack">Hunt nearest</button>':go(n,'Track objective'))+'<p>Starwell · '+state.charge+'/5 creatures. At five, fight the Elder in northern Ironwood. Dodge red rings with F.</p><p>Click to move or use WASD. E interacts. Space attacks. Q casts your skill. R drinks a potion. H returns home.</p>'
- }
+ if(menu==='Journal')h+=journal(me,state.charge,go)
  if($('#content').innerHTML!==h)$('#content').innerHTML=h
 }
 $('#content').onclick=e=>{
  const d=e.target.dataset
- if(d.go){const n=+d.go;if(n===4&&me.z){act('home');note('Tap Rowan to continue')}else act('use',{id:n})}
+ if('reply' in d){
+  act('reply',{choice:d.reply})
+  if(['accept','elder','botany'].includes(d.reply)){menu='';panel()}
+  return
+ }
+ if('menu' in d){menu=d.menu;panel();return}
+ if('herb' in d){
+  const dist=o=>Math.hypot(o.x-me.x,o.y-me.y)
+  const herb=state.objects.filter(o=>o.herb).sort((a,b)=>dist(a)-dist(b))[0]
+  if(herb)act('use',{id:herb.id})
+  else note('Starleaf is regrowing')
+ }
+ else if(d.go){const n=+d.go;act(n<5&&me.z?'visit':'use',{id:n})}
  else if(d.action)act(d.action)
  else if(d.buy)act('buy',{id:d.buy})
  else return
@@ -140,21 +151,44 @@ window.onkeydown=e=>{
  if(k==='enter'){e.preventDefault();$('#chat input').focus()}
  if(k==='escape')toggle('')
  if(k==='i')toggle('Pack')
+ if(k==='j')toggle('Journal')
  const a={' ':'attack',q:'skill',e:'use',r:'potion',h:'home',f:'dash'}[k]
  if(a){e.preventDefault();execute(a)}
 }
 window.onkeyup=e=>{if(keys.delete(e.key.toLowerCase()))move()}
-window.onblur=()=>{keys.clear();move()}
+window.onblur=()=>{keys.clear();stick=null;move()}
 setInterval(()=>{if(keys.size)move()},220)
-canvas.onpointerdown=e=>{
+function tap(e){
  if(!me)return
  if(menu){toggle('');return}
  const x=e.clientX/zoom+cx,y=e.clientY/zoom+cy
  const hit=state.objects.find(o=>o.z===me.z&&Math.abs(o.x-x)<(o.type===3?76:49)&&y>=o.y-(o.type===3?160:99)&&y<=o.y+22)
- if(hit&&[1,2,3].includes(hit.id))toggle(hit.name)
- else if(hit)act('use',{id:hit.id})
+ if(hit)act('use',{id:hit.id})
  else {act('walk',{x,y});mark={x,y,at:performance.now()}}
 }
+let stick
+canvas.onpointerdown=e=>{
+ if(!me||stick)return
+ if(e.pointerType==='mouse'||menu)return tap(e)
+ canvas.setPointerCapture(e.pointerId)
+ stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}
+}
+canvas.onpointermove=e=>{
+ if(stick?.id!==e.pointerId)return
+ const x=e.clientX-stick.x,y=e.clientY-stick.y,d=Math.hypot(x,y)
+ if(d<11&&!stick.active)return
+ const dx=Math.abs(x)>Math.max(6,d*.38)?Math.sign(x):0
+ const dy=Math.abs(y)>Math.max(6,d*.38)?Math.sign(y):0
+ if(dx!==stick.dx||dy!==stick.dy)act('move',{x:dx,y:dy})
+ Object.assign(stick,{dx,dy,active:true})
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+ if(stick?.id!==e.pointerId)return
+ if(stick.active)act('move',{x:0,y:0})
+ else if(e.type==='pointerup')tap(e)
+ stick=null
+}
+setInterval(()=>{if(stick?.active)act('move',{x:stick.dx,y:stick.dy})},200)
 function label(t,x,y,color='#fff'){
  ctx.lineWidth=4;ctx.strokeStyle='#101827';ctx.strokeText(t,x,y);ctx.fillStyle=color;ctx.fillText(t,x,y)
 }
@@ -168,10 +202,8 @@ function draw(t){
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
  zoom=Math.max(w/1536,h/1024,Math.min(1.35,Math.max(.82,w/1310)))
  const entities=[...state.objects,...state.players].filter(o=>o.z===me.z)
- for(const o of entities){
-  const a=positions.get(o.id)||{x:o.x,y:o.y}
-  a.walk=Math.hypot(o.x-a.x,o.y-a.y)>2;a.x+=(o.x-a.x)*.32;a.y+=(o.y-a.y)*.32;positions.set(o.id,a)
- }
+ const dt=Math.min(.09,(t-lastDraw)/1000);lastDraw=t
+ for(const o of entities)positions.set(o.id,interpolate(o,positions.get(o.id),dt,t))
  const player=positions.get(id)
  cx=Math.max(0,Math.min(1536-w/zoom,player.x-w/zoom/2))
  cy=Math.max(0,Math.min(1024-h/zoom,player.y-h/zoom/2))
@@ -187,45 +219,48 @@ function draw(t){
  if(mark&&t-mark.at<900)ring(mark.x,mark.y,16,'white')
  for(const {warning:a} of entities)if(a){ctx.beginPath();ctx.arc(a.x,a.y,105,0,7);ctx.lineWidth=4;ctx.strokeStyle='#ff5348';ctx.stroke();ctx.fillStyle='#ed250456';ctx.fill()}
  for(const o of entities.sort((a,b)=>a.y-b.y)){
-  const {x,y,walk}=positions.get(o.id),self=o.id===id,hero=o.job!=null
-  const height=o.type===3?142:o.herb?44:74
-  const strike=fx.find(f=>f.from===o.id&&t-f.start<220)
-  const recoil=fx.find(f=>f.fx===o.id&&t-f.start<160)
-  const kick=strike?Math.sin((t-strike.start)/220*Math.PI)*10:0
-  const bob=walk?Math.abs(Math.sin(t/75))*7:Math.sin(t/360+x)*1.6
+  const {x,y}=positions.get(o.id),self=o.id===id,hero=o.job!=null
+  const height=o.type===3?142:o.herb?44:o.type===2?62:74
+  const bob=Math.sin(t/360+x)*1.6
   if(me.target===o.id||self)ring(x,y,30,self?'#ffeb96':'#ff705a')
   if(o.sprite!==-1){
    ctx.fillStyle='#14172c65';ctx.beginPath();ctx.ellipse(x,y,height*.32,8,0,0,7);ctx.fill()
-   ctx.save()
-   if(strike)ctx.translate(Math.sign(strike.b.x-strike.a.x)*kick,-kick*.5)
-   if(recoil)ctx.translate(Math.sign(recoil.b.x-recoil.a.x)*5,0)
-   if(o.type||o.herb){
-    const im=art[o.herb?'consumables-herb-v2':['','ironwood_wolf','field_wisp','ancient_treant'][o.type]]
-    if(o.herb)ctx.drawImage(im,0,0,im.width/3,im.height/3,x-22,y-42-bob,44,44)
-    else ctx.drawImage(im,0,im.height*.16,im.width,im.height*.69,x-height*.65,y-height-bob,height*1.3,height)
-   }else{
-    const j=o.job??o.sprite
-    ctx.drawImage(art.folk,j%3*210,Math.floor(j/3)*210,210,210,x-40,y-76-bob,80,80)
+   if(hero||o.type){
+    actor(ctx,art,o,positions.get(o.id),positions,t,state.time+Math.max(0,Math.min(.5,(t-snapshotTime)/100)),fx)
     if(o.bosses)ctx.drawImage(art.echo_bat,x+27,y-70+Math.sin(t/160)*6,48,48)
+   }else if(o.herb){
+    const im=art['consumables-herb-v2']
+    ctx.drawImage(im,0,0,im.width/3,im.height/3,x-22,y-42-bob,44,44)
+   }else{
+    const j=o.sprite
+    ctx.drawImage(art.folk,j%3*210,Math.floor(j/3)*210,210,210,x-40,y-76-bob,80,80)
    }
   }
-  if(o.sprite!==-1)ctx.restore()
   const ty=y-(o.sprite===-1?18:height+10)
   label(o.name,x,ty,hero?(self?'#fff5b0':'#aaf4ff'):o.type?'#fff0de':'#ffdf8a')
   if(o.hp!=null){
    ctx.fillStyle='#101625';ctx.fillRect(x-26,ty+3,52,7);ctx.fillStyle=o.type?'#ed5656':'#66eaba';ctx.fillRect(x-25,ty+4,50*o.hp/o.max,5)
   }
-  if(o.id===4&&me.quest<2)label(me.quest?'?':'!',x,ty-22,'#ffdc45')
+  if(o.id===4&&me.elderQuest!==3||o.id===1&&me.herbal!==2){
+   const offer=o.id===4?!me.quest||me.quest===2&&!me.elderQuest:!me.herbal
+   const ready=o.id===4?me.quest===1&&me.patrol>=3||me.elderQuest===2:me.herbs>=2
+   label(offer?'!':'?',x,ty-22,offer||ready?'#ffdc45':'#bbc7ce')
+  }
  }
  for(let i=fx.length-1;i>=0;i--){
   const f=fx[i],u=(t-f.start)/640
   if(u>1){fx.splice(i,1);continue}
   const color=typeof f.fx==='string'?'#ff8b79':f.special?'#84f6ff':'#ffec8c'
-  if(u<.36){
-   ctx.strokeStyle=color;ctx.lineWidth=f.special?7:3;ctx.beginPath();ctx.moveTo(f.a.x,f.a.y-34);ctx.lineTo(f.b.x,f.b.y-34);ctx.stroke()
-   ctx.beginPath();ctx.arc(f.b.x,f.b.y-34,6+u*85,0,Math.PI*2);ctx.stroke()
-  }
+  sparks(ctx,f,u,color)
   ctx.font='bold 25px Georgia';label('−'+f.amount,f.b.x+40,f.b.y-14-u*48,color)
+ }
+ if(stick?.active){
+  ctx.setTransform(dpr,0,0,dpr,0,0)
+  const {x,y,dx,dy}=stick
+  for(const [a,b,r] of [[x,y,42],[x+dx*19,y+dy*19,18]]){
+   ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fillStyle='#10203988';ctx.fill()
+   ctx.strokeStyle='#ffe2a1';ctx.lineWidth=2;ctx.stroke()
+  }
  }
 }
 requestAnimationFrame(draw)

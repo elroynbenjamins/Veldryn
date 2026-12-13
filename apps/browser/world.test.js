@@ -11,7 +11,10 @@ function fixture(){
 test('paths across town, quest, teamwork, elder, turn in',()=>{
  const {w,tick,players}=fixture()
  const all=id=>players.forEach(p=>w.act(p,{kind:'use',id}))
- all(4);tick(24);all(5);tick(75)
+ const reply=choice=>players.forEach(p=>w.act(p,{kind:'reply',choice}))
+ all(4);tick(24)
+ for(const p of players){assert.equal(p.quest,0);assert.equal(p.talking,4)}
+ reply('accept');all(5);tick(75)
  for(const p of players){assert.equal(p.quest,1);assert.equal(p.z,1)}
  for(const o of w.objects.filter(o=>o.type===1||o.type===2).slice(0,5)){
   all(o.id);tick(90)
@@ -25,10 +28,10 @@ test('paths across town, quest, teamwork, elder, turn in',()=>{
   assert.equal(p.bosses,1);assert.ok(p.lvl>1)
   w.act(p,{kind:'home'})
  }
- all(4);tick(30)
+ all(4);tick(30);reply('claim')
  for(const p of players)assert.equal(p.quest,2)
  const gold=players[0].gold
- all(4);tick(30);assert.equal(players[0].gold,gold)
+ all(4);tick(30);reply('claim');assert.equal(players[0].gold,gold)
 })
 test('harvest and trade are exclusive, upgrade consumes materials',()=>{
  const {w,tick,players:[a,b,c]}=fixture()
@@ -39,7 +42,7 @@ test('harvest and trade are exclusive, upgrade consumes materials',()=>{
  assert.equal(b.herbs,1);assert.equal(c.herbs,0)
  assert.equal(a.gold+b.gold+c.gold,30)
  w.travel(b,0);b.herbs++;b.gold=15
- w.act(b,{kind:'use',id:2});tick(60)
+ w.act(b,{kind:'use',id:2});tick(60);assert.equal(b.gold,15);w.act(b,{kind:'reply',choice:'service'})
  assert.equal(b.gear,1);assert.equal(b.gold+b.herbs,0)
 })
 test('cooldowns, movement boundaries and safe defeat',()=>{
@@ -49,4 +52,44 @@ test('cooldowns, movement boundaries and safe defeat',()=>{
  w.act(p,{kind:'walk',x:420,y:300});tick(100);assert.ok(p.y>=397)
  w.travel(p,1);p.hp=1;w.act(p,{kind:'attack'});tick(35)
  assert.equal(p.z,0);assert.equal(p.hp,150)
+})
+
+test('talk requires proximity and herbal delivery cannot pay twice',()=>{
+ const {w,tick,players:[p]}=fixture()
+ const reply=choice=>w.act(p,{kind:'reply',choice})
+ reply('botany');assert.equal(p.herbal,0)
+ w.act(p,{kind:'use',id:1});tick(42);reply('botany')
+ assert.equal(p.herbal,1);reply('deliver');assert.equal(p.herbal,1)
+ p.herbs=2;reply('deliver');reply('deliver')
+ assert.equal(p.gold,35);assert.equal(p.herbs,0);assert.equal(p.pots,8)
+ w.act(p,{kind:'walk',x:725,y:512});tick(45);p.herbs=1;reply('service')
+ assert.equal(p.herbs,1)
+})
+test('windups precede damage, movement cancels a swing, dash evades a bite',()=>{
+ const {w,tick,players:[p]}=fixture()
+ const mob=w.objects.find(o=>o.type===1)
+ Object.assign(p,{z:1,x:mob.x-70,y:mob.y})
+ w.act(p,{kind:'attack',id:mob.id});tick()
+ assert.ok(p.swing);assert.equal(mob.hp,mob.max)
+ w.act(p,{kind:'move',x:-1,y:0});tick()
+ assert.equal(p.swing,null);assert.equal(mob.hp,mob.max)
+ w.act(p,{kind:'attack',id:mob.id})
+ for(let t=0;t<14&&!mob.swing;t++)w.step()
+ assert.ok(mob.hp<mob.max);assert.ok(mob.swing)
+ w.act(p,{kind:'dash'});tick(4);assert.equal(p.hp,150)
+})
+
+test('elder contract can be turned in only once and merchant never auto-buys',()=>{
+ const {w,tick,players:[p]}=fixture()
+ const reply=choice=>w.act(p,{kind:'reply',choice})
+ w.act(p,{kind:'use',id:3});tick(50)
+ assert.equal(p.gold,10);reply('service');assert.equal(p.gold,5)
+ p.quest=2;w.act(p,{kind:'use',id:4});tick(50);reply('elder')
+ assert.equal(p.elderQuest,1)
+ const elder=w.objects.at(-1);elder.hidden=false;elder.hp=1
+ Object.assign(p,{z:1,x:elder.x-80,y:elder.y})
+ w.act(p,{kind:'attack',id:elder.id});tick(8)
+ assert.equal(p.elderQuest,2)
+ w.act(p,{kind:'visit',id:4});tick(40);reply('bounty');reply('bounty')
+ assert.equal(p.elderQuest,3);assert.equal(p.gear,1);assert.equal(p.gold,145)
 })

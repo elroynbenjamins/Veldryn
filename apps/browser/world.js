@@ -29,7 +29,7 @@ function path(p,x,y){
  return route
 }
 export function createPlayer(name,job,id){
- return {name,job,id,x:748,y:535,z:0,lvl:1,xp:0,hp:job===0?150:110,gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,quest:0}
+ return {name,job,id,x:748,y:535,z:0,lvl:1,xp:0,hp:job===0?150:110,gold:10,herbs:0,pots:3,gear:0,kills:0,bosses:0,quest:0,patrol:0,herbal:0,elderQuest:0}
 }
 export const maxHP=p=>(p.job===0?150:110)+(p.lvl-1)*12
 export class World{
@@ -45,8 +45,33 @@ export class World{
    this.objects.push({id:this.objects.length,x,y,baseX:x,baseY:y,z:1,type,name:['','Ironwood wolf','Field wisp','Elder of Thorns'][type],max,hp:max,hidden:type===3,hits:new Set()})
   }
  }
- stop(p){p.route=[];p.target=null;p.dx=p.dy=0}
+ stop(p){p.route=[];p.swing=null;p.talking=null;p.target=null;p.dx=p.dy=0}
  act(p,a){
+  if(a.kind==='visit'&&Number.isInteger(a.id)&&a.id>=0&&a.id<5){
+   this.travel(p,0)
+   return this.act(p,{kind:'use',id:a.id})
+  }
+  if(a.kind==='reply'){
+   const npc=this.objects[p.talking]
+   if(!npc||npc.z!==p.z||distance(p,npc)>86)return
+   const tell=msg=>this.note(p,msg)
+   if(a.choice==='service'&&npc.id<4)this.interact(p,npc)
+   if(npc.id===4){
+    if(a.choice==='accept'&&!p.quest){p.quest=1;p.patrol=0;tell('Forest patrol accepted')}
+    if(a.choice==='claim'&&p.quest===1&&p.patrol>=3){
+     p.quest=2;p.gold+=40;p.pots+=3;tell('Forest patrol complete • +40 gold +3 potions')
+    }
+    if(a.choice==='elder'&&p.quest===2&&!p.elderQuest){p.elderQuest=1;tell('A restless root accepted')}
+    if(a.choice==='bounty'&&p.elderQuest===2){p.elderQuest=3;p.gold+=80;p.gear++;tell('A restless root complete • +80 gold +1 gear')}
+   }
+   if(npc.id===1){
+    if(a.choice==='botany'&&!p.herbal){p.herbal=1;tell('A remedy for Mira accepted')}
+    if(a.choice==='deliver'&&p.herbal===1&&p.herbs>=2){
+     p.listed=false;p.herbs-=2;p.herbal=2;p.gold+=25;p.pots+=5;tell('Remedy delivered • +25 gold +5 potions')
+    }
+   }
+   return
+  }
   if(a.kind==='list'){
    if(!p.herbs)return this.note(p,'Gather Starleaf in Ironwood first')
    p.listed=!p.listed;return this.note(p,p.listed?'Selling one Starleaf for 7 gold':'Listing withdrawn')
@@ -58,8 +83,12 @@ export class World{
    this.note(seller,'Starleaf sold • +7 gold');return this.note(p,'Purchased Starleaf')
   }
   if(a.kind==='dash'&&!(p.dash>this.time)){
-   const dx=p.dx||(!p.dy?1:0),dy=p.dy||0
-   this.stop(p);p.dash=this.time+30
+   const target=this.objects[p.target]
+   let dx=p.dx||0,dy=p.dy||0
+   if(!dx&&!dy&&target?.type){dx=p.x-target.x;dy=p.y-target.y}
+   if(!dx&&!dy){dx=p.faceX||0;dy=p.faceY||0}
+   if(!dx&&!dy)dx=1
+   this.stop(p);p.dash=this.time+30;p.evade=this.time+2
    for(let i=0;i<7;i++){
     const x=p.x+dx*21/Math.hypot(dx,dy),y=p.y+dy*21/Math.hypot(dx,dy)
     if(!clear(p.z,x,y))break
@@ -71,6 +100,7 @@ export class World{
    p.chat=this.time+10;this.send({chat:p.name+': '+a.text.trim().slice(0,120)});return
   }
   if(a.kind==='move'&&Number.isFinite(a.x)&&Number.isFinite(a.y)){
+   if(!a.x&&!a.y&&!p.dx&&!p.dy)return
    this.stop(p);p.dx=Math.sign(a.x);p.dy=Math.sign(a.y);p.until=this.time+6;return
   }
   if(a.kind==='walk'&&Number.isFinite(a.x)&&Number.isFinite(a.y)){
@@ -85,6 +115,7 @@ export class World{
    const near=this.objects.filter(o=>!o.hidden&&o.z===p.z&&(!a.kind.match(/skill|attack/)||o.type)).sort((a,b)=>distance(a,p)-distance(b,p))
    const o=a.id==null?near[0]:near.find(o=>o.id===a.id)
    if(!o)return this.note(p,'Cross the east bridge to hunt')
+   if(p.target===o.id&&o.type){if(a.kind==='skill')p.special=true;return}
    this.stop(p);p.target=o.id;p.special=a.kind==='skill';p.route=path(p,o.x,o.y)
   }
  }
@@ -104,9 +135,6 @@ export class World{
    }
    case 3:if(p.gold<5)return tell('Nell • A potion costs 5 gold.')
     p.gold-=5;p.pots++;return tell('Bought a potion for 5 gold')
-   case 4:if(!p.quest){p.quest=1;return tell('Rowan • Defeat three creatures beyond the east bridge.')}
-    if(p.quest===1&&p.kills>=3){p.quest=2;p.gold+=40;p.pots+=3;return tell('Forest patrol complete • +40 gold +3 potions')}
-    return tell(p.quest===1?'Hunt three forest creatures • '+p.kills+'/3':'Rowan • Protect the Starwell. The Elder will return.')
    case 5:return this.travel(p,1)
    case 6:return this.travel(p,0)
    case 7:return tell(this.charge<5?'Fell five creatures together to awaken the Elder':'The Elder has awakened!')
@@ -115,21 +143,29 @@ export class World{
  fight(p,o){
   if(p.next>this.time)return
   const special=p.special&&!(p.cool>this.time)
-  if(special)p.cool=this.time+50
-  p.special=false;p.next=this.time+8
-  const amount=(15+p.lvl*3+p.gear*6)*(special?[2,2,3][p.job]:1)
-  if(special&&p.job===0)p.hp=Math.min(maxHP(p),p.hp+35)
-  if(special&&p.job===1)o.stun=this.time+24
+  if(!p.swing){
+   p.swing={start:this.time,at:this.time+(p.job===0?2:3),target:o.id,special}
+   p.special=false;return
+  }
+  if(p.swing.at>this.time)return
+  const charged=p.swing.special
+  p.next=p.swing.start+8;p.swing=null
+  if(charged)p.cool=this.time+50
+  const amount=(15+p.lvl*3+p.gear*6)*(charged?[2,2,3][p.job]:1)
+  if(charged&&p.job===0)p.hp=Math.min(maxHP(p),p.hp+35)
+  if(charged&&p.job===1)o.stun=this.time+24
   o.hp=Math.max(0,o.hp-amount);o.hits.add(p.id);o.lastHit=this.time
-  this.send({fx:o.id,from:p.id,amount,special,z:1})
+  this.send({fx:o.id,from:p.id,amount,special:charged,z:1})
   if(o.hp)return
   const boss=o.type===3
-  o.warning=null;o.hidden=true;o.returnAt=boss?Infinity:this.time+115
+  o.swing=null;o.warning=null;o.hidden=true;o.returnAt=boss?Infinity:this.time+115
   for(const id of o.hits){
    const a=this.players.get(id)
    if(!a||!a.z)continue
    const xp=boss?140:35,gold=boss?60:9
-   a.kills++;if(boss)a.bosses++
+   a.kills++
+   if(a.quest===1)a.patrol=Math.min(3,(a.patrol||0)+1)
+   if(boss){a.bosses++;if(a.elderQuest===1)a.elderQuest=2}
    a.gold+=gold;a.xp+=xp
    if(a.xp>=100*a.lvl){a.xp-=100*a.lvl;a.lvl++;a.hp=maxHP(a);this.note(a,'Level '+a.lvl+' • Health restored')}
    this.note(a,'+'+xp+' XP   +'+gold+' gold')
@@ -137,39 +173,57 @@ export class World{
   o.hits.clear()
   if(boss){this.charge=0;this.send({chat:'The Elder has fallen! The forest is quiet again.'})}
   else if(this.charge<5&&++this.charge===5){
-   const elder=this.objects.at(-1);elder.hidden=false;elder.hp=elder.max
+   const elder=this.objects.at(-1);elder.x=elder.baseX;elder.y=elder.baseY;elder.hidden=false;elder.hp=elder.max
    this.send({chat:'The Starwell opens! The Elder awaits in northern Ironwood.'})
   }
  }
- tick(){
-  this.time++
+ tick(){this.step();this.step()}
+ step(){
+  this.time+=.5
   for(const p of this.players.values()){
    const o=this.objects[p.target]
    if(o&&(o.hidden||o.z!==p.z)){this.stop(p);continue}
    if(o&&distance(p,o)<(o.type?[96,235,195][p.job]:85)){
     if(o.type)this.fight(p,o)
-    else {this.stop(p);this.interact(p,o)}
+    else {
+     this.stop(p)
+     if(o.id<5){p.talking=o.id;this.send({talk:o.id},p.id)}
+     else this.interact(p,o)
+    }
     continue
    }
+   if(o?.type)p.swing=null
    if(o?.type&&!p.route?.length)p.route=path(p,o.x,o.y)
+   const px=p.x,py=p.y
    if(p.route?.length){
-    const t=p.route.at(-1),d=distance(p,t)
-    if(d<=21){p.x=t.x;p.y=t.y;p.route.pop()}
-    else {p.x+=(t.x-p.x)*21/d;p.y+=(t.y-p.y)*21/d}
+    let budget=11
+    while(p.route.length&&budget>0){
+     const t=p.route.at(-1),d=distance(p,t)
+     if(d<=budget){p.x=t.x;p.y=t.y;p.route.pop();budget-=d}
+     else{p.x+=(t.x-p.x)*budget/d;p.y+=(t.y-p.y)*budget/d;break}
+    }
    }else if(p.until>=this.time){
-    const speed=22/Math.max(1,Math.hypot(p.dx,p.dy))
+    const speed=11/Math.max(1,Math.hypot(p.dx,p.dy))
     if(clear(p.z,p.x+p.dx*speed,p.y))p.x+=p.dx*speed
     if(clear(p.z,p.x,p.y+p.dy*speed))p.y+=p.dy*speed
    }
+   if(px!==p.x||py!==p.y){p.faceX=Math.sign(p.x-px);p.faceY=Math.sign(p.y-py)}
   }
   for(const o of this.objects){
-   if(o.hidden&&o.returnAt<=this.time){o.hidden=false;if(o.type)o.hp=o.max}
-   if(o.type&&o.type!==3&&!o.hidden&&!o.hits.size&&!Array.from(this.players.values()).some(p=>p.target===o.id)){
-    const x=o.baseX+Math.cos(this.time/31+o.id)*32,y=o.baseY+Math.sin(this.time/24+o.id)*22
-    if(clear(1,x,y)){o.x=x;o.y=y}
+   if(o.hidden&&o.returnAt<=this.time){o.hidden=false;if(o.type){o.x=o.baseX;o.y=o.baseY;o.hp=o.max}}
+   if(o.type&&!o.hidden&&!o.hits.size&&!Array.from(this.players.values()).some(p=>p.target===o.id)){
+    const x=o.baseX+Math.cos(this.time/10+o.id)*38,y=o.baseY+Math.sin(this.time/13+o.id)*26
+    const d=Math.hypot(x-o.x,y-o.y)
+    const stride=Math.min(1,4/Math.max(.01,d))
+    const nx=o.x+(x-o.x)*stride,ny=o.y+(y-o.y)*stride
+    if(clear(1,nx,ny)){o.x=nx;o.y=ny}
+    else if(d>10){
+     const t=path(o,o.baseX,o.baseY).at(-1)
+     if(t){o.x+=(t.x-o.x)*.2;o.y+=(t.y-o.y)*.2}
+    }
    }
    if(o.warning&&o.warning.at<=this.time){
-    for(const a of this.players.values())if(a.z&&distance(a,o.warning)<105){
+    for(const a of this.players.values())if(a.z&&!(a.evade>this.time)&&distance(a,o.warning)<105){
      this.send({fx:a.id,from:o.id,amount:35,z:1})
      a.hp-=35
      if(a.hp<=0){a.hp=maxHP(a);this.travel(a,0)}
@@ -179,16 +233,32 @@ export class World{
    if(o.type&&!o.hidden&&o.hp<o.max&&this.time-o.lastHit>100){
     o.hits.clear();o.hp=o.max
    }
-   if(o.hidden||!o.type||o.next>this.time||o.stun>this.time)continue
+   if(o.hidden||!o.type)continue
+   if(o.stun>this.time){o.swing=null;continue}
+   if(o.swing){
+    if(o.swing.at>this.time)continue
+    const a=this.players.get(o.swing.target)
+    o.swing=null
+    if(!a?.z||a.evade>this.time||distance(o,a)>[0,117,305,204][o.type])continue
+    const amount=o.type===3?19:8
+    a.hp-=amount;this.send({fx:a.id,from:o.id,amount,z:1})
+    if(a.hp<=0){a.hp=maxHP(a);this.travel(a,0);this.note(a,'Mira brought you back to town.')}
+    continue
+   }
    const p=[...this.players.values()].filter(p=>p.z&&o.hits.has(p.id)&&distance(o,p)<300).sort((a,b)=>distance(o,a)-distance(o,b))[0]
    if(!p)continue
+   if(!o.warning&&distance(o,p)>[0,78,250,146][o.type]){
+    const speed=o.type===3?3:7
+    const x=o.x+(p.x-o.x)*speed/distance(o,p),y=o.y+(p.y-o.y)*speed/distance(o,p)
+    if(clear(1,x,y)){o.x=x;o.y=y}
+    continue
+   }
+   if(o.next>this.time)continue
    if(o.type===3&&!(o.burst>this.time)){
     o.warning={x:p.x,y:p.y,at:this.time+19};o.burst=this.time+55;o.next=this.time+23;continue
    }
    o.next=this.time+13
-   const amount=o.type===3?19:8
-   p.hp-=amount;this.send({fx:p.id,from:o.id,amount,z:1})
-   if(p.hp<=0){p.hp=maxHP(p);this.travel(p,0);this.note(p,'Mira brought you back to town.')}
+   o.swing={start:this.time,at:this.time+(o.type===3?6:4),target:p.id}
   }
  }
  snapshot(){

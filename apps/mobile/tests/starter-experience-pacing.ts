@@ -1,6 +1,6 @@
 import {characterTotalXpAtLevel} from '../src/core/progression';
 import {itemDef} from '../src/content/items';
-import {tutorialFirstArmorPlan,tutorialFirstArmorRecipe} from '../src/core/first-session-tutorial-visual';
+import {tutorialFirstArmorPlan,tutorialFirstArmorRecipe,tutorialNextArmorRow} from '../src/core/first-session-tutorial-visual';
 import {RECIPES} from '../src/content/skills';
 import {createCharacter,newGame,refreshQuests,startGathering,claimActivity} from '../src/core/game';
 import {dashboardRecommendation} from '../src/core/dashboard';
@@ -98,7 +98,7 @@ ok(shortRows.some(row=>row.id==='GREENWOOD_LOG'&&row.have!<row.need!),'shared ra
 const gold=gearRows.find(row=>row.id==='gold');
 ok(gold?.need===totalGold&&gold.have===100&&!gold.done,'gold row includes authored processing and armor fees');
 const readyRows=tutorialVisual(armorHost(firstIron.inputs.map(input=>({...input})),firstIron.gold),stepById('first_gear'))!.rows;
-ok(readyRows.filter(row=>row.id!=='craft').every(row=>row.done===true),'owning every part and exact fee leaves only crafting');
+ok(readyRows.filter(row=>row.id!=='craft'&&row.id!=='equip').every(row=>row.done===true),'owning every part and exact fee leaves only crafting');
 import {CLASSES} from '../src/content/classes';
 for(const cls of CLASSES){const first=tutorialFirstArmorRecipe(cls.id);ok(!!first&&first.gold<=200&&first.level===1,cls.id+' has an affordable level 1 Workshop piece');}
 // Funded fixture isolates the real Forge reservation, claim and equip path from loot RNG.
@@ -172,9 +172,22 @@ console.log('PASS: claim popup reward rows');
  const empty={...host,inventory:{...host.inventory,stacks:[]}};
  ok(tutorialVisual(empty,stepById('gear_check'))!.rows.some(row=>row.id==='MOSS_FIBER'&&row.openSkill==='combat'),'missing moss opens its live Moss Rat source');
  const emptyRows=tutorialVisual(empty,stepById('gear_check'))!.rows;
+ const leather=emptyRows.find(row=>row.id==='EQ2_STARTER_SOFT_LEATHER');
+ const pelt=emptyRows.find(row=>row.id==='EQ2_MOSS_RAT_PELT');
+ ok(!!leather&&!!pelt&&leather.label==='Craft Soft Leather'&&!leather.openSkill&&emptyRows.indexOf(pelt)<emptyRows.indexOf(leather),'raw pelt requirement precedes visible blocked leather crafting');
+ ok(emptyRows.find(row=>row.id==='gold')?.label==='Own Gold','gold objective is explicitly named');
+ ok(emptyRows[emptyRows.length-1]?.id==='equip','equip is the final step');
+ ok(tutorialNextArmorRow(emptyRows)?.id!=='craft','missing resources never lead directly to armor crafting');
+ ok(tutorialNextArmorRow(rows)?.id==='craft','funded plan leads to crafting');
+ const broke={...host,character:{...host.character,gold:0}};
+ ok(tutorialNextArmorRow(tutorialVisual(broke,stepById('gear_check'))!.rows)?.id==='gold','insufficient Gold points to earning Gold before crafting');
+ const pending=startEquipmentCraft(host,first.id,10_000).state;
+ ok(tutorialNextArmorRow(tutorialVisual(pending,stepById('gear_check'))!.rows)?.label==='Collect your crafted armor','reserved Forge job points to claim instead of duplicating its ingredients');
+ ok(tutorialNextArmorRow(tutorialVisual(owned,stepById('first_gear'))!.rows)?.openSkill==='inventory','already owned armor routes to inventory from the earlier gear tutorial');
  for(const id of ['GREENWOOD_LOG','MOSS_FIBER','EQ2_MOSS_RAT_PELT'])ok(emptyRows.some(row=>row.id===id&&row.have===0),'all missing raw materials shown: '+id);
  const gearQuest=QUESTS.find(q=>q.id==='QST_004')!;
- ok(questDestination(gearQuest,true,empty).recipeId===first.id,'journal opens the exact recipe without relying on the tutorial popup');
+ ok(questDestination(gearQuest,true,empty).label===tutorialNextArmorRow(emptyRows)?.label,'journal and tutorial choose the same missing material');
+ ok(questDestination(gearQuest,true,host).recipeId===first.id,'funded journal opens the exact recipe');
  ok(questDestination(gearQuest,true,owned).tab==='Inventory','journal sends an owner to equipment');
  const pouch={...host,character:{...host.character,equipmentPouch:{capacity:20,stacks:[{itemId:first.output.itemId,quantity:1}]}}};
  ok(questDestination(gearQuest,true,pouch).tab==='Inventory','gear pouch ownership prevents unnecessary duplicate crafting');

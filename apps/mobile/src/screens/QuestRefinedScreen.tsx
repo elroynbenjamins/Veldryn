@@ -1,3 +1,5 @@
+import {TutorialArmorJournalChecklist} from '../components/FirstSessionTutorialPopup';
+import {creationText} from '../i18n/creation';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
@@ -402,6 +404,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
       <Text style={[styles.detailText,{color:C.text}]}>{chosenStory?localizedQuestStoryText(language,chosenStory,'description'):chosenOrder?(weeklyOrderBrief(language,chosenOrder)??weeklyOrderDestinationLabel(language,chosenOrder,'detail')):chosenChallenge?seasonalChallengeDescription(language,chosenChallenge):''}</Text>
       {selectedStatus==='locked'?<Text style={[styles.footnote,{color:C.warning}]}>{chosenOrder?(localizedWeeklyOrderLockReason(language,state,chosenOrder)??selectedLocked??''):chosenStory?localizedQuestLockHint(language,state,chosenStory):''}</Text>:<><View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{selectedValue}/{selectedGoal}</Text></View><ProgressLine current={selectedValue} max={selectedGoal} C={C}/></>}
      </View>
+     {chosenStory?.id==='QST_004'&&selectedStatus==='active'?<TutorialArmorJournalChecklist state={state}/>:null}
      {chosenStory?<View style={styles.storyDisclosure}>
       {selectedStatus==='locked'?<Text style={[styles.footnote,{color:C.muted}]}>{p('Complete earlier chapters to read this story page.')}</Text>:<>
        <Pressable accessibilityRole="button" accessibilityState={{expanded:storyExpanded}} onPress={()=>setStoryExpanded(v=>!v)} style={[styles.disclosure,{borderColor:C.line}]}>
@@ -439,7 +442,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
     </>
    </ScrollView>
    <View style={[styles.sheetFooter,{borderColor:C.line}]}>
-    {hasClaim?<GameButton title={p('Claim rewards')} disabled={claimingKey!==null} onPress={submitClaim}/>:chosenStory&&selectedStatus==='active'?<GameButton title={chosenStoryDestination?.recipeId?p(chosenStoryDestination.label):localizedQuestDestinationText(language,chosenStory,'label',accountExplorationProgress(state)?true:undefined)} onPress={()=>{if(!chosenStoryDestination)return;closeSheet();onNavigate(chosenStoryDestination)}}/>:chosenChallenge&&selectedStatus==='active'&&challengeDestination?<GameButton title={p(challengeDestination.label)} onPress={()=>{closeSheet();onNavigate(challengeDestination)}}/>:chosenOrder&&selectedStatus==='active'?<>
+    {hasClaim?<GameButton title={p('Claim rewards')} disabled={claimingKey!==null} onPress={submitClaim}/>:chosenStory&&selectedStatus==='active'?<GameButton title={chosenStoryDestination?.tutorial?creationText(language,chosenStoryDestination.label):chosenStoryDestination?.recipeId?p(chosenStoryDestination.label):localizedQuestDestinationText(language,chosenStory,'label',accountExplorationProgress(state)?true:undefined)} onPress={()=>{if(!chosenStoryDestination)return;closeSheet();onNavigate(chosenStoryDestination)}}/>:chosenChallenge&&selectedStatus==='active'&&challengeDestination?<GameButton title={p(challengeDestination.label)} onPress={()=>{closeSheet();onNavigate(challengeDestination)}}/>:chosenOrder&&selectedStatus==='active'?<>
      <GameButton title={weeklyOrderDestinationLabel(language,chosenOrder,'button')} onPress={()=>{closeSheet();onOpenWeeklyOrder(chosenOrder)}}/>
      {chosenQueueable?<View style={styles.actionPair}>
       <View style={styles.flex}><GameButton compact tone="secondary" title={queueFull?p('Queue full'):p('Queue')} disabled={queueFull} onPress={()=>{onQueueWeeklyOrder(chosenOrder);closeSheet()}}/></View>

@@ -45,7 +45,7 @@ check('quest progress is clamped and read-only; active rewards are not treated a
 check('level 7 first teaches travel to Ironwood before scouting',()=>{assert.equal(step(at(2,7))?.id,'ironwood_travel');assert.equal(step(at(2,7))?.destination,'World');assert.ok(step(at(2,7))?.hint.includes('Ironwood Forest'))});
 check('arriving in Ironwood directs the player to scout before hunting',()=>{const s=at(2,7);s.currentRegionId='IRONWOOD';assert.equal(step(s)?.id,'ironwood_scout');assert.equal(step(s)?.destination,'Skills');assert.ok(step(s)?.hint.includes('Trace Ironwood paths'))});
 check('running Ironwood scouting explains route collection',()=>{const s=at(2,7);s.currentRegionId='IRONWOOD';s.activity={kind:'exploration',targetId:'SCOUT_IRONWOOD'};assert.equal(step(s)?.id,'ironwood_scout_collect');assert.equal(step(s)?.destination,'Home')});
-check('equipment goal counts the starter weapon',()=>{assert.equal(step(at(3))?.destination,'Inventory');assert.ok(step(at(3))?.body.includes('already counts as one'))});
+check('equipment goal counts the starter weapon',()=>{assert.equal(step(at(3))?.destination,'Inventory');assert.ok(step(at(3))?.body.includes('starting weapon counts as one'))});
 check('level 10 objective distinguishes character and skill levels',()=>{assert.equal(step(at(4))?.id,'level_ten');assert.ok(step(at(4))?.body.includes('not the total'));assert.ok(step(at(4))?.hint.includes('combat rewards'))});
 check('no extra Account tour after QST_005',()=>assert.equal(step(at(5,10)),undefined));
 check('malformed or missing first quest fails quiet',()=>assert.equal(step({...at(0),quests:[]}),undefined));

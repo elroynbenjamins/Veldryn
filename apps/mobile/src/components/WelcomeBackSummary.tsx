@@ -23,6 +23,7 @@ import {hasResourceArtwork} from '../theme/resource-assets';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {ActivityArtwork} from './ActivityArtwork';
+import {NavigationLinework,type navigationLinework} from './NavigationLinework';
 import {MonsterPortraitFrame} from './MonsterPortraitFrame';
 import {ItemArtwork} from './ItemArtwork';
 import {EquipmentArtwork,hasEquipmentArtwork} from './EquipmentArtwork';
@@ -31,6 +32,17 @@ import {StatusPill} from './StatusPill';
 import {EventCurrencyArtwork,EventDiscoveryArtwork} from './RewardEventArtwork';
 
 type NumberMode='abbreviated'|'exact';
+type HighlightIcon=keyof typeof navigationLinework;
+const rewardSkillIcons:Record<NonNullable<RewardProgressionMoment['skillId']>,HighlightIcon>={
+ mining:'skillGathering',woodcutting:'rewardAxe',fishing:'rewardFish',herbalism:'rewardHerb',
+ smithing:'skillCrafting',cooking:'rewardCooking',alchemy:'rewardAlchemy',exploration:'skillOther',
+ tailoring:'rewardTailoring',enchanting:'rewardEnchanting',faith:'rewardFaith',forge:'rewardForge',
+};
+function progressionHighlightIcon(moment:RewardProgressionMoment):HighlightIcon{
+ if(moment.kind==='character_level')return 'rewardCharacterLevel';
+ if(moment.kind==='mastery_rank')return moment.mastered?'trophy':'mastery';
+ return moment.skillId?rewardSkillIcons[moment.skillId]??'unlocks':'unlocks';
+}
 interface Highlight{key:string;accent:string;surface:string;art:ReactNode;title:string;titleColor?:string;detail?:string;trailing?:ReactNode}
 interface LootTile{key:string;name:string;quantity:number;art:ReactNode;color?:string;surface?:string;testID?:string}
 
@@ -96,32 +108,33 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
 
  const lootHighlights=useMemo(()=>rewardLootHighlights(reward),[reward]);
  const highlights:Highlight[]=[];
+ const highlightIcon=(name:HighlightIcon,color:string)=><NavigationLinework name={name} size={compact?24:28} color={color}/>;
  const momentRank=(moment:RewardProgressionMoment)=>moment.kind==='character_level'?0:moment.kind==='mastery_rank'&&moment.mastered?1:moment.kind==='skill_level'?2:3;
  const momentRows=[...progressionMoments].sort((a,b)=>momentRank(a)-momentRank(b)).map(moment=>{const major=momentRank(moment)<=2;
   const mastery=moment.kind==='mastery_rank',character=moment.kind==='character_level',mastered=mastery&&moment.mastered;
   const accent=character?C.accent:mastered?C.special:mastery?C.info:C.good,surface=character?C.accentSurface:mastered?C.specialSurface:mastery?C.infoSurface:C.goodSurface;
   const unlocks=moment.unlocks.map(gl),extra=unlocks.length>2?' · '+gt('+{count} more',{count:unlocks.length-2}):'';
   return {major,key:'moment:'+moment.kind+':'+moment.id,accent,surface,
-   art:moment.skillId?<ActivityArtwork id={moment.skillId} size={compact?26:30}/>:<Text style={[s.glyph,{color:accent}]}>✦</Text>,
+   art:highlightIcon(progressionHighlightIcon(moment),accent),
    title:gl(moment.label),detail:unlocks.length?gt('Unlocked · {items}',{items:unlocks.slice(0,2).join(', ')})+extra:undefined,
    trailing:<Text style={[s.trailingText,{color:accent}]}>{mastery?'R':gt('Lv')+' '}{moment.beforeLevel} → {mastery?'R':''}{moment.afterLevel}</Text>};
  });
  highlights.push(...momentRows.filter(row=>row.major));
- for(const entry of reward.companionUnlocks??[]){const art=companionArtSource(entry.companionId);highlights.push({key:'companion:'+entry.companionId,accent:C.info,surface:C.infoSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:<Text style={[s.glyph,{color:C.info}]}>✦</Text>,title:entry.name,detail:`${gl(entry.rarity).toLocaleUpperCase(language)} · ${gl(entry.role).toLocaleUpperCase(language)} · ${gt('Combat Companion')}`,trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
- for(const drop of reward.petDrops??[]){const def=COLLECTIBLES.find(row=>row.id===drop.petId),art=petArtSource(drop.petId);highlights.push({key:'pet:'+drop.petId,accent:C.good,surface:C.goodSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:<Text style={[s.glyph,{color:C.good}]}>◆</Text>,title:drop.name,detail:def?gt('{target} · +{passive}% passive · +{active}% active',{target:gl(COLLECTIBLE_TARGET_LABELS[def.target]),passive:(def.ownedBps/100).toFixed(2),active:(def.activeBps/100).toFixed(2)}):gt("Added to your pet collection"),trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
+ for(const entry of reward.companionUnlocks??[]){const art=companionArtSource(entry.companionId);highlights.push({key:'companion:'+entry.companionId,accent:C.info,surface:C.infoSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:highlightIcon('rewardCompanion',C.info),title:entry.name,detail:`${gl(entry.rarity).toLocaleUpperCase(language)} · ${gl(entry.role).toLocaleUpperCase(language)} · ${gt('Combat Companion')}`,trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
+ for(const drop of reward.petDrops??[]){const def=COLLECTIBLES.find(row=>row.id===drop.petId),art=petArtSource(drop.petId);highlights.push({key:'pet:'+drop.petId,accent:C.good,surface:C.goodSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:highlightIcon('companions',C.good),title:drop.name,detail:def?gt('{target} · +{passive}% passive · +{active}% active',{target:gl(COLLECTIBLE_TARGET_LABELS[def.target]),passive:(def.ownedBps/100).toFixed(2),active:(def.activeBps/100).toFixed(2)}):gt("Added to your pet collection"),trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
  for(const row of lootHighlights.filter(entry=>entry.spotlight)){
   const item=itemDef(row.itemId),meta=rarityMeta(row.rarity);
   highlights.push({key:'loot:'+row.itemId,accent:meta.color,surface:meta.surface,
-   art:item.type==='gear'&&hasEquipmentArtwork(item)?<EquipmentArtwork item={item} compact framed={false}/>:hasResourceArtwork(row.itemId)?<ResourceArtwork itemId={row.itemId} size={compact?30:34} framed={false}/>:<Text style={[s.glyph,{color:meta.color}]}>{meta.symbol}</Text>,
+   art:item.type==='gear'&&hasEquipmentArtwork(item)?<EquipmentArtwork item={item} compact framed={false}/>:hasResourceArtwork(row.itemId)?<ResourceArtwork itemId={row.itemId} size={compact?30:34} framed={false}/>:highlightIcon(item.type==='gear'?'skillCombat':item.type==='gem'?'rewardGem':'supplies',meta.color),
    title:language==='de'?localizedItemName(language,row.itemId):row.name,titleColor:rarityNameColor(row.rarity,C.dark,C.text),
    detail:`${gl(meta.label).toLocaleUpperCase(language)} · ${gl(row.type).toLocaleUpperCase(language)}`,
    trailing:<Text style={[s.trailingText,{color:meta.color}]}>×{fmt(row.quantity)}</Text>});
  }
  highlights.push(...momentRows.filter(row=>!row.major));
- for(const find of report?.rareDiscoveries??[])highlights.push({key:'find:'+find.findId,accent:C.special,surface:C.specialSurface,art:<Text style={[s.glyph,{color:C.special}]}>◇</Text>,title:find.name,detail:`${gl(find.rarity).toLocaleUpperCase(language)} · ${gl(find.rewardLabel)}`,trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});
+ for(const find of report?.rareDiscoveries??[])highlights.push({key:'find:'+find.findId,accent:C.special,surface:C.specialSurface,art:highlightIcon('rewardGem',C.special),title:find.name,detail:`${gl(find.rarity).toLocaleUpperCase(language)} · ${gl(find.rewardLabel)}`,trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});
  for(const find of (reward.eventDiscoveries??[]).filter(row=>row.quantity>0))highlights.push({key:'event-find:'+find.eventId+':'+find.discoveryId,accent:C.special,surface:C.specialSurface,art:<EventDiscoveryArtwork eventId={find.eventId} discoveryId={find.discoveryId} size={compact?30:34}/>,title:gt('Rare discovery · {name}',{name:find.name}),trailing:<Text style={[s.trailingText,{color:C.special}]}>×{fmt(find.quantity)}</Text>});
- for(const order of (report?.weeklyOrderChanges??[]).filter(row=>row.completed))highlights.push({key:'order:'+order.orderId,accent:C.good,surface:C.goodSurface,art:<Text style={[s.glyph,{color:C.good}]}>✓</Text>,title:gl(order.title),detail:`${order.afterProgress} / ${order.target}`,trailing:<StatusPill label={gt("COMPLETE")} tone="good"/>});
- (report?.milestones??[]).forEach((milestone,index)=>highlights.push({key:'milestone:'+index,accent:C.accent,surface:C.accentSurface,art:<Text style={[s.glyph,{color:C.accent}]}>✦</Text>,title:gl(milestone)}));
+ for(const order of (report?.weeklyOrderChanges??[]).filter(row=>row.completed))highlights.push({key:'order:'+order.orderId,accent:C.good,surface:C.goodSurface,art:highlightIcon('quests',C.good),title:gl(order.title),detail:`${order.afterProgress} / ${order.target}`,trailing:<StatusPill label={gt("COMPLETE")} tone="good"/>});
+ (report?.milestones??[]).forEach((milestone,index)=>highlights.push({key:'milestone:'+index,accent:C.accent,surface:C.accentSurface,art:highlightIcon('trophy',C.accent),title:gl(milestone)}));
 
  const skillRows=report?.skillChanges??[],masteryRows=report?.masteryChanges??[],openOrders=(report?.weeklyOrderChanges??[]).filter(row=>!row.completed);
  const classXpTotal=(reward.classSkillXp??[]).reduce((sum,row)=>sum+Math.max(0,row.xp),0);
@@ -285,7 +298,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  rowMeta:{...typography.caption,color:C.muted},
  rowValue:{...typography.caption,color:C.good,fontWeight:'800'},
  highlight:{minHeight:60,flexDirection:'row',alignItems:'center',gap:spacing.md,borderWidth:1,borderRadius:radii.md,paddingHorizontal:spacing.md,paddingVertical:spacing.sm},
- highlightArt:{width:42,height:42,borderRadius:radii.sm,backgroundColor:C.stage,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+ highlightArt:{width:42,height:42,flexShrink:0,borderRadius:radii.sm,backgroundColor:C.stage,alignItems:'center',justifyContent:'center',overflow:'hidden'},
  highlightArtCompact:{width:36,height:36},
  highlightTitle:{...typography.bodyStrong,color:C.text,fontWeight:'900'},
  highlightDetail:{...typography.caption,fontWeight:'700'},

@@ -16,5 +16,5 @@ export interface ScoutingMigrationResult{accountId:string;alreadyMigrated:boolea
 
 /** A resolution cancels only an uncommitted request identity, never an assignment.
  * The server serializes it against the original mutation before returning proof. */
-export type ScoutingResolveCommand={operation:'dispatch';requestId:string;command:ScoutingDispatchCommand}|{operation:'claim';requestId:string;assignmentId:string};
+export type ScoutingResolveCommand=({operation:'dispatch';requestId:string;command:ScoutingDispatchCommand}|{operation:'claim';requestId:string;assignmentId:string})&{originCharacterId?:string};
 export interface ScoutingResolveResult{requestId:string;operation:'dispatch'|'claim';outcome:'committed'|'cancelled';snapshot:ScoutingSnapshotProjection}

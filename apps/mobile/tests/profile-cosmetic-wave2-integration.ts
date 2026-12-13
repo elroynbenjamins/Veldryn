@@ -61,8 +61,8 @@ assert.deepEqual([...wave.WAVE2_READY_SET_IDS],wave.WAVE2_SETS.map(s=>s.id),'rel
  }
  const allOwned:GameState={...base,account:{...base.account,entitlements:{...base.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileBorderIds:wave.WAVE2_SETS.map(s=>s.borderId),unlockedProfileEffectIds:wave.WAVE2_SETS.map(s=>s.effectId),unlockedProfileIconIds:wave.WAVE2_SETS.flatMap(s=>[...s.iconIds])}};
  assert(profileCosmeticsTester(allOwned));
- assert.equal(rows(allOwned).filter(r=>allIds.has(r.id)).length,16);
- assert.equal(quickCosmeticSets(allOwned).filter(s=>wave.WAVE2_SETS.some(w=>w.id===s.id)).length,4);
+ assert.equal(rows(allOwned).filter(r=>allIds.has(r.id)).length,8);
+ assert.equal(quickCosmeticSets(allOwned).filter(s=>wave.WAVE2_SETS.some(w=>w.id===s.id)).length,2);
  const first=wave.WAVE2_SETS[0],second=wave.WAVE2_SETS[1];
  const mixed:GameState={...base,account:{...base.account,unlockedProfileBorderIds:[first.borderId],unlockedProfileEffectIds:[second.effectId],unlockedProfileIconIds:[...first.iconIds]}};
  assert.equal(quickCosmeticSets(mixed).length,0,'mixed partial collections never unlock a full set');

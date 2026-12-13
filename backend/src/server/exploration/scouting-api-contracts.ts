@@ -16,16 +16,17 @@ export function parseScoutingClaimBody(input:unknown){const row=object(input);ex
 
 export function parseScoutingResolveBody(input:unknown):import('./scouting-types').ScoutingResolveCommand{
  const row=object(input);
+ const origin=row.originCharacterId===undefined?{}:{originCharacterId:id(row.originCharacterId,'origin_character_id')};
  if(row.operation==='dispatch'){
-  exact(row,['operation','requestId','command']);
+  exact(row,['operation','requestId','command','originCharacterId']);
   const command=object(row.command);
   if(Object.hasOwn(command,'requestId'))throw Error('INVALID_REQUEST_FIELDS');
   const parsed=parseScoutingDispatchBody({...command,requestId:row.requestId});
-  return {operation:'dispatch',...parsed};
+  return {operation:'dispatch',...parsed,...origin};
  }
  if(row.operation==='claim'){
-  exact(row,['operation','requestId','assignmentId']);
-  return {operation:'claim',...parseScoutingClaimBody({requestId:row.requestId,assignmentId:row.assignmentId})};
+  exact(row,['operation','requestId','assignmentId','originCharacterId']);
+  return {operation:'claim',...parseScoutingClaimBody({requestId:row.requestId,assignmentId:row.assignmentId}),...origin};
  }
  throw Error('INVALID_OPERATION');
 }

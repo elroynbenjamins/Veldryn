@@ -54,6 +54,13 @@ assert.ok(scoutingProvisionQuote(q,balances,automaticAdventureFood([{id:'TRAVEL_
 assert.equal(adventureBaseRewards('MISSION_SCOUT_2H',['UNIT_001'],owned,'C')?.companionXp,90);
 assert.equal(adventureBaseRewards('MISSION_SCOUT_2H',['UNIT_001'],owned,'S')?.companionXp,134);
 assert.equal(scoutingAdventureText('en','rewards'),'Expected rewards');
+assert.equal(scoutingAdventureText('en','train'),'Training');
+assert.equal(scoutingAdventureText('en','discover'),'Discover');
+assert.equal(scoutingAdventureText('en','survey'),'Survey');
+assert.equal(scoutingAdventureText('en','expedition'),'Expedition');
+for(const language of ['en','nl','de','es','it','fr','ru','tr'] as const){
+ for(const key of ['expedition','unlockLocation'] as const)assert.ok(scoutingAdventureText(language,key).length>0);
+}
 console.log('PASS recommended valid team, auto provision constraints and reduced companion XP preview');
 
 import {adventureDurationMs,adventureDurationLabel} from '../src/core/scouting-adventure-setup';

@@ -160,12 +160,14 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const adventure=(key:Parameters<typeof scoutingAdventureText>[1])=>scoutingAdventureText(language,key);
  const minutes:ScoutingTrainingMinutes=mode==='practice'?5:480;
  const zoneMissions=eligibleMissions.filter(m=>m.routeId===route?.id);
- // Short training is a fallback even when a catalogue mission is unlocked but its team is not.
- const showPractice=canPractice;
- const advancedCollapsed=zoneMissions.length>0&&!showAdvanced;
+ // Survey is the primary repeat activity; short Training stays available for quick XP.
+ const trainingSecondary=canPractice&&canSurvey&&available.length>0;
+ const showPractice=canPractice&&(!trainingSecondary||showAdvanced);
  const rare=route?SCOUTING_ELITES.find(e=>e.routeId===route.legacyId&&!snapshot.eliteDiscoveries?.some(d=>d.eliteId===e.id)):undefined;
  const rareHint=rare?(snapshot.account.level>=rare.explorationLevel?adventure('rareFinds'):adventure('rareLevel')+' '+rare.explorationLevel):undefined;
  const estimate=route&&validTeam&&selectedTeam.length&&selectedTeam.every(id=>!!owned[id])?adventureDurationLabel(adventureDurationMs(mode==='route'?route.seconds*1000:minutes*60000,route.zoneId,selectedTeam,owned,snapshot.account.level)):undefined;
+ const xpLabel=(xp:number)=>'+'+xp.toLocaleString(language)+' '+adventure('explorationXp');
+ const activityLabel=(kind:string)=>kind==='route'?adventure('discover'):kind==='practice'?adventure('train'):kind==='survey'?adventure('survey'):adventure('expedition');
  const selectAdventure=(kind:typeof trainingKind,missionId?:string)=>{setTrainingKind(kind);setSelectedMission(missionId);setTeamOverride(undefined);setShowSetup(true);setShowTeam(false);};
  const activityCard=(key:string,label:string,detail:string,action:()=>void,blocked=false)=><Pressable key={key} accessibilityRole="button" accessibilityState={{disabled:busy||blocked}} disabled={busy||blocked} onPress={action} style={[s.routeOption,{backgroundColor:C.panel,borderColor:C.line},(busy||blocked)&&s.disabled]}><View style={s.routeOptionText}><Text style={[s.heading,{color:C.text}]}>{label}</Text><Text style={[s.body,{color:C.muted}]}>{detail}</Text></View><Text style={{color:C.info}}>›</Text></Pressable>;
  const teamLabel=selectedTeam.map(id=>companionServerDefinition(id)?.name??id).join(' · ')||(available.length?copy.team:copy.none);
@@ -205,7 +207,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
     {!claimed&&a.explorationXp+(a.bonusExplorationXp??0)>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{(a.explorationXp+(a.bonusExplorationXp??0)).toLocaleString(language)} XP</Text>:null}
     {claimed&&a.companionMasteryXpAwarded!==undefined?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{a.companionMasteryXpAwarded.toLocaleString(language)} {adventure('masteryXp')}</Text>:null}
     {a.companionIds.length?<View style={s.reportCompanions}>{a.companionIds.map(id=>{const art=companionArtSource(id),name=companionServerDefinition(id)?.name??id;return <View key={id} accessible accessibilityRole="image" accessibilityLabel={name} style={[s.reportCompanion,{backgroundColor:C.panel2,borderColor:C.line}]}>{art?<Image source={art} resizeMode="contain" style={s.reportCompanionImage}/>:<Text style={{color:C.muted,fontSize:10}}>{name.slice(0,2)}</Text>}</View>;})}</View>:<Text style={[s.body,{color:C.muted}]}>{copy.guide}</Text>}
-    {region?<Text style={[s.body,{color:C.muted}]}>{zoneName(region)}</Text>:null}</View></View>
+    <Text style={[s.body,{color:C.muted}]}>{activityLabel(a.kind)}{region?' · '+zoneName(region):''}</Text></View></View>
     <View style={[s.reportFooter,{borderTopColor:C.line}]}>
      <View style={s.reportMeta}><LineworkIcon name={completed||claimed?'journal':'calendar'} size={17} tint={completed?C.good:C.muted}/><Text style={[s.body,{flex:1,color:completed?C.good:C.muted}]}>{claimed?adventure('done'):completed?scoutingReviewText(language,'Report ready'):elapsed?copy.refresh:copy.waiting}</Text>{!claimed&&!completed&&!elapsed?<Text style={[s.reportTimer,{color:C.text}]}>{remaining(a.endsAt)}</Text>:null}</View>
      {!owner?<Text style={[s.body,{color:C.muted}]}>{scoutingReviewText(language,'Assigned by another character')}</Text>:null}
@@ -253,18 +255,23 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
    </View>
    {!showSetup?<View style={s.root}>
     <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{adventure('adventures')}</Text>
-    {canDiscover?activityCard('route',adventure('discover'),baseDuration(route.seconds)+' · +'+route.xp.toLocaleString(language)+' XP',()=>selectAdventure('route'),trainingBusy):null}
-    {zoneMissions.map(m=>activityCard(m.missionId,m.name,m.durationMs/3600000+'h · '+(m.special?adventure('landmark')+' · '+adventure('materials'):adventure('essence')+' · '+adventure('companionXp')),()=>selectAdventure('mission',m.missionId)))}
-    {!canDiscover&&!canSurvey&&!showPractice&&!zoneMissions.length?<Text style={[s.body,{color:C.muted}]}>{adventure('noAdventures')} · {routeState(route).status}</Text>:null}
-    {zoneMissions.length>0&&(canSurvey||showPractice)?<Pressable accessibilityRole="button" accessibilityState={{expanded:showAdvanced,disabled:busy}} disabled={busy} onPress={()=>setShowAdvanced(v=>!v)} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}><Text style={[s.heading,{flex:1,color:C.info}]}>{adventure('more')}</Text><Text style={{color:C.info}}>{showAdvanced?'⌃':'⌄'}</Text></Pressable>:null}
-    {!advancedCollapsed?<>{canSurvey?activityCard('survey',adventure('survey'),'8h · +'+scoutingRepeatXp(route.legacyId,480,'survey').toLocaleString(language)+' XP'+(rareHint?' · '+rareHint:''),()=>selectAdventure('survey'),trainingBusy):null}
-    {showPractice?activityCard('practice',adventure('train'),'5m · +'+scoutingRepeatXp(route.legacyId,5,'practice').toLocaleString(language)+' XP',()=>selectAdventure('practice'),trainingBusy):null}</>:null}
-    {trainingBusy&&(canDiscover||!advancedCollapsed&&(canSurvey||showPractice))?<Text style={[s.body,{color:C.warning}]}>{adventure('trainingBusy')}</Text>:null}
+    {canDiscover?activityCard('route',adventure('discover'),adventure('unlockLocation')+' · '+baseDuration(route.seconds)+' · '+xpLabel(route.xp),()=>selectAdventure('route'),trainingBusy):null}
+    {canSurvey?activityCard('survey',adventure('survey'),'8h · '+xpLabel(scoutingRepeatXp(route.legacyId,480,'survey'))+(rareHint?' · '+rareHint:''),()=>selectAdventure('survey'),trainingBusy):null}
+    {zoneMissions.map(m=>{
+     const xp=m.special?m.bonusExplorationXp:trainingBusy?0:scoutingRepeatXp(m.routeId,m.durationMs/60000,'camp');
+     const rewards=m.special?[adventure('landmark'),adventure('materials')]:[adventure('companionXp'),adventure('bondXp'),adventure('essence'),adventure('gold'),adventure('materials')];
+     return activityCard(m.missionId,(m.special?adventure('landmark'):adventure('expedition'))+' · '+m.name,[m.durationMs/3600000+'h',...(xp>0?[xpLabel(xp)]:[]),...rewards].join(' · '),()=>selectAdventure('mission',m.missionId));
+    })}
+    {trainingSecondary?<Pressable accessibilityRole="button" accessibilityState={{expanded:showAdvanced,disabled:busy}} disabled={busy} onPress={()=>setShowAdvanced(v=>!v)} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}><Text style={[s.heading,{flex:1,color:C.info}]}>{adventure('more')} · {adventure('train')}</Text><Text style={{color:C.info}}>{showAdvanced?'⌃':'⌄'}</Text></Pressable>:null}
+    {showPractice?activityCard('practice',adventure('train'),'5m · '+xpLabel(scoutingRepeatXp(route.legacyId,5,'practice')),()=>selectAdventure('practice'),trainingBusy):null}
+    {!canDiscover&&!canSurvey&&!canPractice&&!zoneMissions.length?<Text style={[s.body,{color:C.muted}]}>{adventure('noAdventures')} · {routeState(route).status}</Text>:null}
+    {trainingBusy&&(canDiscover||canSurvey||canPractice)?<Text style={[s.body,{color:C.warning}]}>{adventure('trainingBusy')}</Text>:null}
    </View>:null}
    {showSetup&&!setupAvailable?<Text style={[s.body,{color:C.warning}]}>{copy.unavailable}</Text>:null}
    {showSetup&&setupAvailable&&mode==='mission'&&canMission?<ScoutingCampActionsReview key={route.id+':'+selectedMission} routeId={route.id} missionId={selectedMission} embedded onReleaseCompanion={equippedHere&&onCommand?()=>void releaseCompanion():undefined} state={state} snapshot={snapshot} available={available} trainingBusy={trainingBusy} busy={busy} onSend={command=>void run({kind:'dispatch',command})}/>:null}
    {showSetup&&setupAvailable&&mode!=='mission'?<View style={s.root}>
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{mode==='route'?adventure('discover'):mode==='practice'?adventure('train'):adventure('survey')}</Text>
+   {mode==='route'?<Text style={[s.body,{color:C.muted}]}>{adventure('unlockLocation')}</Text>:null}
    {mode==='survey'&&rareHint?<Text style={[s.body,{color:C.muted}]}>{rareHint}</Text>:null}
    {trainingBusy?<Text style={[s.body,{color:C.muted}]}>{copy.waiting}</Text>:null}
    <View style={[s.selectorGroup,{borderColor:C.line,backgroundColor:C.panel}]}>
@@ -274,7 +281,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
     {showTeam?available.map(id=>{const checked=selectedTeam.includes(id),locked=busy||selectedTeam.length===3&&!checked,art=companionArtSource(id);return <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{checked,disabled:locked}} disabled={locked} onPress={()=>setTeamOverride(checked?selectedTeam.filter(x=>x!==id):[...selectedTeam,id])} style={[s.choiceRow,{borderTopColor:C.line},locked&&s.disabled]}>{art?<View style={[s.reportCompanion,{backgroundColor:C.panel2,borderColor:checked?C.good:C.line}]}><Image source={art} resizeMode="contain" style={s.reportCompanionImage}/></View>:<LineworkIcon name="companions" size={18} tint={checked?C.good:C.muted}/>}<Text style={{flex:1,color:C.text}}>{companionServerDefinition(id)?.name??id}</Text><Text style={{color:checked?C.good:C.muted}}>{checked?'✓':'○'}</Text></Pressable>}):null}
     {equippedHere&&onCommand&&!available.length?button(copy.releaseCompanion,()=>void releaseCompanion(),busy):null}
     {!validTeam?<><Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning,paddingHorizontal:10}]}>{copy.unavailable}</Text>{button(copy.clearTeam,()=>setTeamOverride(undefined),busy)}</>:null}
-    {mode!=='route'?<View style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}><Text style={[s.heading,{flex:1,color:C.text}]}>{adventure('estimatedTime')}</Text><Text style={{color:C.info}}>{estimate??(minutes<60?minutes+'m':minutes/60+'h')} · +{scoutingRepeatXp(route.legacyId,minutes,mode==='practice'?'practice':'survey').toLocaleString(language)} XP</Text></View>:null}
+    {mode!=='route'?<View style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}><Text style={[s.heading,{flex:1,color:C.text}]}>{adventure('estimatedTime')}</Text><Text style={{color:C.info}}>{estimate??(minutes<60?minutes+'m':minutes/60+'h')} · +{scoutingRepeatXp(route.legacyId,minutes,mode==='practice'?'practice':'survey').toLocaleString(language)} {adventure('explorationXp')}</Text></View>:null}
    </View>
    {modes.length>0?<Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={()=>{if(mode==='route')void run({kind:'dispatch',command:{kind:'route',routeId:route.id,companionIds:selectedTeam}});else if(mode==='practice'||mode==='survey')void run({kind:'dispatch',command:{kind:mode,routeId:route.id,companionIds:selectedTeam,trainingMinutes:minutes}})}} style={[s.primary,{backgroundColor:C.selection,borderColor:C.selectionLine,borderWidth:1},disabled&&s.disabled]}><Text style={{color:C.text,fontWeight:'800'}}>{adventure('start')}</Text></Pressable>:null}
    <Text style={[s.body,{color:C.muted,textAlign:'center'}]}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text>

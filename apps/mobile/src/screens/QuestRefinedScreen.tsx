@@ -130,7 +130,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const [filter,setFilter]=useState<JournalFilter>('current'),[query,setQuery]=useState('');
  const unifiedQuest=surface==='quests',journalSurface=surface==='journal';
  const contractsUnlocked=earlyFeatureUnlocked(state,'contracts');
- const [journalSection,setJournalSection]=useState<'chronicle'|'records'>('chronicle');
+ const [journalSection,setJournalSection]=useState<'chronicle'|'skills'|'records'>('chronicle');
  const [challengePeriod,setChallengePeriod]=useState<'all'|'daily'|'weekly'|'monthly'>(unifiedQuest&&mode==='contracts'?'weekly':'all');
  useEffect(()=>{if(unifiedQuest)setChallengePeriod(mode==='contracts'?'weekly':'all');},[unifiedQuest,mode,focusedWeeklyOrderId]);
  const [selected,setSelected]=useState<Selection|null>(null),[claimingKey,setClaimingKey]=useState<string|null>(null);
@@ -307,9 +307,9 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  return <View style={styles.screen}>
   {journalSurface?<View style={[styles.journalNav,{borderBottomColor:C.line}]}>
    <Text accessibilityRole="header" style={[styles.headTitle,{color:gameplayAccentV2(C,'quests')}]}>{p('Journal')}</Text>
-   <TabsV2 domain="quests" active={journalSection} onChange={value=>{closeSheet();setJournalSection(value);}} options={[{id:'chronicle' as const,label:p('Chronicle')+(storyReady?' · '+storyReady:'')},{id:'records' as const,label:p('Records')}]}/>
+   <TabsV2 domain="quests" active={journalSection} onChange={value=>{closeSheet();setJournalSection(value);}} options={[{id:'chronicle' as const,label:p('Chronicle'),badge:storyReady?String(storyReady):undefined,domain:'quests'},{id:'skills' as const,label:p('Skill Paths'),domain:'gathering'},{id:'records' as const,label:p('Records'),domain:'magic'}]}/>
   </View>:null}
-  {journalSurface&&journalSection==='records'?records:<ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+  {journalSurface&&journalSection==='records'?records:journalSurface&&journalSection==='skills'?<ScrollView contentContainerStyle={styles.root} showsVerticalScrollIndicator={false}><JournalSkillPathsPanel key={state.character?.id} state={state} onNavigate={onNavigate} dedicated/></ScrollView>:<ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {mode==='story'?<>
     <View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{journalSurface?p('Chronicle'):summary.title}</Text>
      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{p('Act')+' '+(act.act===1?'I':act.act===2?'II':'III')+' · '+localizedQuestActText(language,act,'name')}</Text></View>
@@ -354,7 +354,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
      <Text style={[styles.subtitle,{color:C.muted}]}>{p('Regional story leads continue in the World.')}</Text>
      <GameButton compact title={p('Open Sunscar')} onPress={()=>onNavigate({tab:'World',zoneId:'SAFFRON_GATE',label:'Visit Sunscar',hint:'Follow the regional story leads beyond Asterfall.'})}/>
     </View>:null}
-    <JournalSkillPathsPanel state={state} onNavigate={onNavigate}/>
+    {!journalSurface?<JournalSkillPathsPanel state={state} onNavigate={onNavigate}/>:null}
     <View style={styles.sectionHead}><SectionHeadingV2 domain="quests" summary={QUESTS.length+' '+p('total')}>{p('Story chapters')}</SectionHeadingV2></View>
     <Rail selected={filter} onChange={setFilter} items={[{id:'current',label:p('Current')+' · '+journalEntries(state,'current','').length},{id:'all',label:p('All')},{id:'claimed',label:p('Completed')},{id:'locked',label:p('Locked')} ]}/>
     <SearchField accessibilityLabel={t('Search quests')} placeholder={p('Search chapters…')} placeholderTextColor={C.muted} value={query} onChangeText={setQuery}/>

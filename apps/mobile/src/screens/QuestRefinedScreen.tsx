@@ -163,6 +163,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
   },[milestoneReceipt]);
   // The active quest tab can also change from navigation outside this screen.
  useEffect(()=>{setMoment(null);setMilestoneReceipt(null);},[mode]);
+ useEffect(()=>{setJournalSection('chronicle');setFilter('current');setQuery('');setChronicleExpanded(false);},[state.character?.id]);
  const previous=useRef({characterId:state.character?.id,story:state.quests.filter(q=>q.status==='claimed').map(q=>q.questId),challenges:state.character?.personalSeasonal?.claimIds??state.account.seasonalContractClaimIds??[]});
  const daily=seasonalQuestBoard(state,'daily'),weekly=seasonalQuestBoard(state,'weekly'),monthly=seasonalQuestBoard(state,'monthly');
  const allChallenges=[...daily,...weekly,...monthly];
@@ -172,9 +173,9 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const board=weeklyOrderBoardForState(state);
  const boardCompleted=board.orders.filter(q=>q.progress>=q.target).length;
  const nextOrder=board.orders.find(q=>q.id===focusedWeeklyOrderId)??board.orders.filter(q=>q.progress<q.target&&!weeklyOrderLockReason(state,q)).sort((a,b)=>Number(b.regionId===state.currentRegionId)-Number(a.regionId===state.currentRegionId)||b.progress/Math.max(1,b.target)-a.progress/Math.max(1,a.target))[0];
- const storyClaimed=state.quests.filter(q=>q.status==='claimed').length;
- const storyReady=state.quests.filter(q=>q.status==='complete').length;
- const nextChapter=scoutingJournalCopy(QUESTS.find(def=>state.quests.some(q=>q.questId===def.id&&q.status!=='claimed'))??QUESTS[QUESTS.length-1],accountExplorationProgress(state)?true:undefined);
+ const storyClaimed=QUESTS.filter(def=>state.quests.some(q=>q.questId===def.id&&q.status==='claimed')).length;
+ const storyReady=QUESTS.filter(def=>state.quests.some(q=>q.questId===def.id&&q.status==='complete')).length;
+ const nextChapter=scoutingJournalCopy(QUESTS.find(def=>state.quests.some(q=>q.questId===def.id&&(q.status==='complete'||q.status==='active')))??QUESTS.find(def=>state.quests.some(q=>q.questId===def.id&&q.status==='locked'))??QUESTS[QUESTS.length-1],accountExplorationProgress(state)?true:undefined);
  const chapterProgress=state.quests.find(q=>q.questId===nextChapter.id);
  const act=QUEST_ACTS[nextChapter.act];
   const actRows=storyActProgress(state),currentActProgress=actRows.find(row=>row.act===act.act)!;
@@ -321,10 +322,11 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
      <ProgressLine current={storyClaimed} max={QUESTS.length} C={C}/>
     </View>
     {modeTabs}
-    {chapterProgress?.status!=='claimed'?<View style={[styles.featured,{backgroundColor:C.panelRaised,borderLeftColor:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>
-      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>{chapterProgress?.status==='complete'?p('Reward ready'):p('Current objective')}</Text><StatusDotV2 label={chapterProgress?.status==='complete'?p('Ready'):p('Active')} color={chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}/></View>
+    {!campaignFinished&&chapterProgress?.status!=='claimed'?<View style={[styles.featured,{backgroundColor:C.panelRaised,borderLeftColor:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>
+      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>{chapterProgress?.status==='complete'?p('Reward ready'):p('Current objective')}</Text><StatusDotV2 label={chapterProgress?.status==='complete'?p('Ready'):chapterProgress?.status==='active'?p('Active'):p('Locked')} color={chapterProgress?.status==='complete'?C.good:chapterProgress?.status==='active'?gameplayAccentV2(C,'quests'):C.muted}/></View>
       <View style={styles.featuredIdentity}><StoryArt quest={nextChapter}/><View style={styles.flex}><Text style={[styles.featuredTitle,{color:C.text}]}>{localizedQuestStoryText(language,nextChapter,'name')}</Text><Text style={[styles.mini,{color:C.muted}]}>{p(nextChapter.location)}</Text></View></View>
       <Text style={[styles.subtitle,{color:C.muted}]}>{localizedQuestStoryText(language,nextChapter,'description')}</Text>
+      {chapterProgress?.status==='locked'?<Text style={[styles.footnote,{color:C.warning}]}>{localizedQuestLockHint(language,state,nextChapter)}</Text>:null}
       <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{Math.min(nextChapter.required,chapterProgress?.progress??0)}/{nextChapter.required}</Text></View><ProgressLine current={Math.min(nextChapter.required,chapterProgress?.progress??0)} max={nextChapter.required} C={C}/>
       {journalSurface&&chapterProgress?.status==='active'?<JournalObjectiveChecklist state={state} quest={nextChapter} onNavigate={onNavigate}/>:null}
       <QuestReward gold={nextChapter.rewardGold} itemId={nextChapter.rewardItemId} quantity={nextChapter.rewardItemQty??1} titleName={storyRewardTitle(nextChapter)} label={p('Reward preview')}/>

@@ -5,7 +5,8 @@ import {HERB_NODES} from '../content/herbalism';
 import {MONSTERS} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
 import {equipmentSetDef,equippedSetPieceCount} from '../content/equipment-sets';
-import {isLiveSixPieceBonus} from './equipment-set-runtime';
+import {isLiveSixPieceBonus,equippedPartySetPieces23} from './equipment-set-runtime';
+import {partyEquipmentDefinition23,partyEquipmentSetDefinition23} from '../content/party-event-equipment-catalog-23';
 import {GameState,SkillId} from './types';
 import {workingTowardDestinationAvailability,workingTowardItemSourceEntries,type WorkingTowardDestination,type WorkingTowardDestinationAvailability} from './working-toward';
 import {enhancedGearStats,enhancedGearStatsAtRank,equippedCraftedInstance,gearEnhancement,normalizeEnhancementGemSlots,gemEffectDescription,gemSocketCapacity,gemSocketKind,gemSocketState,legacyGemBonusValue,MAX_UPGRADE_RANK,upgradeQuote} from './equipment-enhancement';
@@ -107,6 +108,11 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
   const bankQuantity=state.bank.stacks.reduce((total,stack)=>total+(stack.itemId===itemId?stack.quantity:0),0);
   const pouchQuantity=isGemPouchItemId(itemId)?gemPouch(state).stacks.find(stack=>stack.itemId===itemId)?.quantity??0:0;
   const effectLines:string[]=[];
+  const eventDefinition=partyEquipmentDefinition23(itemId);
+  if(eventDefinition){
+    effectLines.push('Party Event chest equipment · Tier '+eventDefinition.tier);
+    effectLines.push('Same-tier equipped copies are required for set bonuses. Bonuses are pending release.');
+  }
   if(itemId==='ASTERFALL_MINERAL_ESSENCE')effectLines.push('Rare Mining find · improves T1/T2 equipment (+1 to +4). Verdant Binding Resin remains a Forge material.');
   let upgrade:undefined|{rank:number;nextRank:number;successChance:number;dust:number;cores:number;gold:number;materials:{itemId:string;name:string;quantity:number}[];maxed:boolean;failures:number;equipped:boolean};
   let sockets:undefined|{filled:number;capacity:number;statGemName?:string;effectGemName?:string};
@@ -173,7 +179,18 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
       }
       const set=equipmentSetDef(item.equipmentSetId);
       let setDecision:ItemGearDecision['set'];
-      if(set){
+      const eventSet=partyEquipmentSetDefinition23(item.equipmentSetId);
+      if(eventSet){
+        const currentPieces=equippedPartySetPieces23(state,eventSet.id);
+        const previewPieces=compatible&&previewAvailable?equippedPartySetPieces23(previewState,eventSet.id):currentPieces;
+        const milestones=[{pieces:2,bonus:eventSet.twoPiece},...(eventSet.threePiece?[{pieces:3,bonus:eventSet.threePiece}]:[])];
+        // Do not display either review bonus as live in an ordinary combat
+        // preview. In particular, never report a proc as a static stat gain.
+        setDecision={name:eventSet.name,tier:'T'+eventSet.tier,currentPieces,previewPieces,
+          required:eventSet.itemIds.length,reached:[...milestones].reverse().find(row=>row.pieces<=previewPieces),
+          next:milestones.find(row=>row.pieces>previewPieces),
+          active:milestones.filter(row=>row.pieces<=previewPieces).map(row=>({...row,runtime:'trigger-hook-pending' as const}))};
+      }else if(set){
         const currentPieces=equippedSetPieceCount(state.character.equipment,set),previewPieces=compatible?equippedSetPieceCount(previewState.character!.equipment,set):currentPieces;
         const milestones=[{pieces:2,bonus:set.twoPiece},{pieces:4,bonus:set.fourPiece},{pieces:6,bonus:set.sixPiece},{pieces:8,bonus:set.eightPiece},{pieces:10,bonus:set.tenPiece}].filter(row=>row.bonus);
         setDecision={name:set.name,tier:set.tier,currentPieces,previewPieces,required:set.itemIds.length||10,reached:[...milestones].reverse().find(row=>row.pieces<=previewPieces),next:milestones.find(row=>row.pieces>previewPieces),active:milestones.filter(row=>row.pieces<=previewPieces).map(row=>({...row,runtime:row.pieces===6&&!isLiveSixPieceBonus(set)?'trigger-hook-pending':'live'} as const))};

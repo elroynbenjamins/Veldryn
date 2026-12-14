@@ -73,6 +73,16 @@ try{
   assert.equal(game.state.character.level,FIXTURE_LEVEL);assert.equal(game.state.character.xp,FIXTURE_TOTAL_XP);
   assert.ok(combinedClassXp(game.state.character)>=FIXTURE_TOTAL_XP,'Fixture must fund the stat tree');
  }
+ // A previous run leaves this fixture mid-hunt: the smoke deliberately proves
+ // that an in-combat character cannot edit its build, and never stops the
+ // hunt afterwards. Combat is a choice activity guard, so every edit below
+ // would answer choice_loadout_busy. Clear it on this disposable account.
+ if(game.state.activity){
+  const idle=structuredClone(game.state);idle.activity=null;
+  expect(await request(`/rest/v1/online_game_states?account_id=eq.${accountId}`,'PATCH',{state:idle,revision:game.version+1}),'Clear leftover activity');
+  game=expect(await request('/functions/v1/gameplay','GET',undefined,token,keys.anon),'Reload idle fixture');
+  assert.equal(game.state.activity,null,'Fixture must be idle before editing its build');
+ }
  secrets(`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${accountId}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');
  const choicePath='/functions/v1/choice-loadouts-staging';
  const read={characterId,policyVersion:'stat-constellation-v2-20261209'};

@@ -91,6 +91,7 @@ test('capture store uses owner-bound parameters and returns only a public challe
  const pool={query:async(sql,args)=>{
   calls.push({sql,args});
   assert.equal(args[0],accountId);assert.equal(args[1],session.sessionId);
+  if(sql.includes('reserve_attempt'))return {rows:[{attempt:'allowed'}]};
   if(sql.includes('issue_challenge'))return {rows:[{challenge:{challengeId,rawNonce,expiresAt,subject}}]};
   if(sql.includes('consume_challenge'))return {rows:[{challenge:{...session,challengeId,rawNonce,requestId,subject,revision:7,consumed:true}}]};
   if(sql.includes('persist_challenge'))return {rows:[{receipt}]};
@@ -98,11 +99,12 @@ test('capture store uses owner-bound parameters and returns only a public challe
   throw Error('unexpected SQL');
  }};
  const store=createAppleErasureCaptureStore({pool,newChallengeId:()=>challengeId,newNonce:()=>rawNonce});
+ assert.equal(await store.reserveAttempt(session,'capture'),'allowed');
  assert.deepEqual(await store.issueChallenge(session),{challengeId,rawNonce,expiresAt});
  assert.equal((await store.consumeChallenge({...session,challengeId})).subject,subject);
  assert.deepEqual(await store.persistGrant({...session,challengeId,requestId,revision:7,subject,envelope}),receipt);
  assert.deepEqual(await store.readCaptureReceipt({...session,challengeId}),receipt);
- assert.deepEqual(calls.map(x=>x.args),[[accountId,leaseToken,challengeId,rawNonce],[accountId,leaseToken,challengeId],[accountId,leaseToken,challengeId,requestId,7,subject,JSON.stringify(envelope)],[accountId,leaseToken,challengeId]]);
+ assert.deepEqual(calls.map(x=>x.args),[[accountId,leaseToken,'capture'],[accountId,leaseToken,challengeId,rawNonce],[accountId,leaseToken,challengeId],[accountId,leaseToken,challengeId,requestId,7,subject,JSON.stringify(envelope)],[accountId,leaseToken,challengeId]]);
  await assert.rejects(store.issueChallenge({...session,sessionId:'bad'}),/ERASURE_VAULT_UNAVAILABLE/);
- assert.equal(calls.length,4);
+ assert.equal(calls.length,5);
 });

@@ -10,8 +10,9 @@ import {v33EquipmentRecipeForItem} from '../content/equipment-recipes-v33';
 import {ASTERFALL_MINERAL_ESSENCE_ID} from '../content/mining-essence';
 import {assertEffectGemEquipAllowedV1,canonicalGemMetaV1,gemProgressionMeta} from './gem-progression-v1';
 import {consumeGemFromStorage,gemStorageQuantity,isGemPouchItemId} from './gem-pouch';
-import {NATIVE_STAT_GEMS_ENABLED_V2} from '../content/gem-transition-v2';
+import {NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2} from '../content/gem-transition-v2';
 import {nativeStatGemItemV2,requireNativeStatSocketCopyV2,projectWornNativeStatGemsV2} from './native-gem-stat-preview-v2';
+import {nativeEffectGemItemV2,assertNativeEffectFinalWornSetV2} from './native-effect-worn-set-v2';
 
 /** Each regional kit has four optional improvements.  A full set gains 16%,
  * still below the base-stat jump to the next equipment tier. */
@@ -44,9 +45,10 @@ function safeGem(id:unknown){
  * Share this readiness check with the picker and authoritative reducer. */
 export function gemSocketAvailable(gemId:string):boolean{
  const meta=gemProgressionMeta(gemId);
- return !!safeGem(gemId)&&(!meta||!!canonicalGemMetaV1(gemId)||(NATIVE_STAT_GEMS_ENABLED_V2&&meta.kind==='stat'&&nativeStatGemItemV2(gemId)));
+ return !!safeGem(gemId)&&(!meta||!!canonicalGemMetaV1(gemId)||(NATIVE_STAT_GEMS_ENABLED_V2&&meta.kind==='stat'&&nativeStatGemItemV2(gemId))||(NATIVE_EFFECT_GEMS_ENABLED_V2&&meta.kind==='effect'&&nativeEffectGemItemV2(gemId)));
 }
 function assertNativeStatInstallV2(state:GameState,itemId:string,gemId:string){
+ if(nativeEffectGemItemV2(gemId)){requireNativeStatSocketCopyV2(state,itemId);assertNativeEffectFinalWornSetV2(state);return;}
  if(!nativeStatGemItemV2(gemId))return;
  requireNativeStatSocketCopyV2(state,itemId);
  projectWornNativeStatGemsV2(state);
@@ -167,7 +169,7 @@ export function socketGem(state:GameState,itemId:string,gemId:string,randomRoll=
   const kind=gemSocketKind(gemId),enhancement=gearEnhancement(state,itemId);
   assertNativeStatInstallV2(state,itemId,gemId);
   if(kind==='stat'&&!gem.gemStat&&!gemProgressionMeta(gemId))throw new Error('Stat Gems require a primary stat bonus');
-  if(kind==='effect'&&!gem.gemEffect&&!canonicalGemMetaV1(gemId))throw new Error('Effect Gems require a combat effect');
+  if(kind==='effect'&&!gem.gemEffect&&!gemProgressionMeta(gemId))throw new Error('Effect Gems require a combat effect');
   if(kind==='effect')assertEffectGemEquipAllowedV1(state,itemId,gemId);
   if(kind==='stat'&&enhancement.statGemId)throw new Error('The Stat Gem socket is already filled');
   if(kind==='effect'&&enhancement.effectGemId)throw new Error('The Effect Gem socket is already filled');
@@ -175,6 +177,7 @@ export function socketGem(state:GameState,itemId:string,gemId:string,randomRoll=
   let next=consumeAcross(state,gemId,1);
   next=setEnhancement(next,itemId,{...enhancement,statGemId:kind==='stat'?gemId:enhancement.statGemId,effectGemId:kind==='effect'?gemId:enhancement.effectGemId,
     statGemRollPercent:kind==='stat'?rollPercent:enhancement.statGemRollPercent,effectGemRollPercent:kind==='effect'?rollPercent:enhancement.effectGemRollPercent,gemIds:[]});
+  if(NATIVE_EFFECT_GEMS_ENABLED_V2&&kind==='effect')assertNativeEffectFinalWornSetV2(next);
   return next;
 }
 /** Gems cannot be extracted once installed. Old clients are blocked by the trusted reducer too. */
@@ -196,9 +199,11 @@ export function replaceGem(state:GameState,itemId:string,gemId:string,randomRoll
     if((previous??100)>=120)throw new Error('This gem already has its maximum roll');
     const best=Math.max(previous??100,candidate);
     const next=consumeAcross(state,gemId,1);
-    return setEnhancement(next,itemId,{...enhancement,
+    const updated=setEnhancement(next,itemId,{...enhancement,
       statGemRollPercent:kind==='stat'?best:enhancement.statGemRollPercent,
       effectGemRollPercent:kind==='effect'?best:enhancement.effectGemRollPercent});
+    if(NATIVE_EFFECT_GEMS_ENABLED_V2&&kind==='effect')assertNativeEffectFinalWornSetV2(updated);
+    return updated;
   }
   if(kind==='effect')assertEffectGemEquipAllowedV1(state,itemId,gemId);
   if(combinedQuantity(state,gemId)<1)throw new Error('You do not own this gem');
@@ -207,6 +212,7 @@ export function replaceGem(state:GameState,itemId:string,gemId:string,randomRoll
   let next=consumeAcross(state,gemId,1);
   next=setEnhancement(next,itemId,{...enhancement,statGemId:kind==='stat'?gemId:enhancement.statGemId,effectGemId:kind==='effect'?gemId:enhancement.effectGemId,
     statGemRollPercent:kind==='stat'?rollPercent:enhancement.statGemRollPercent,effectGemRollPercent:kind==='effect'?rollPercent:enhancement.effectGemRollPercent,gemIds:[]});
+  if(NATIVE_EFFECT_GEMS_ENABLED_V2&&kind==='effect')assertNativeEffectFinalWornSetV2(next);
   return next;
 }
 /** Keep equipment values fractional until all equipped pieces are combined in

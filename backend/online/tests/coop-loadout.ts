@@ -1,3 +1,5 @@
+import {projectNativeCoopEffectGemsV2} from '../native-effect-coop-candidate-v2';
+import {projectWornEffectGemCopiesV2,validateNativeEffectWornCopiesV2} from '../../../apps/mobile/src/core/native-effect-worn-set-v2';
 import {addCappedNativeGemGainV2,projectWornNativeStatGemsV2} from '../../../apps/mobile/src/core/native-gem-stat-preview-v2';
 import {projectPersistedNativeGemLoadoutV2,projectPersistedNativeGemStatsAndRatingV2} from '../native-gem-loadout-preview';
 import {legacyCharacterTotalXpAtLevel,rebasedCombatLevelFromLegacyLevel} from '../../../apps/mobile/src/core/progression';
@@ -384,3 +386,19 @@ assert.equal(mixedSavedProjection.mixedChannels.copyCount,2);
 assert.equal(mixedSavedProjection.mixedChannels.groups.find(g=>g.familyId==='effect_mercy')?.resonance,1);
 assert.equal(mixedSavedProjection.mixedChannels.contributions.find(g=>g.familyId==='effect_mercy')?.legacyCopies,1);
 assert.equal(mixedSavedProjection.releaseEnabled,false);
+
+// Native co-op candidate maps reviewed channel keys rather than publishing
+// an unknown effect2_* trigger. Mixed rank is independent, coefficients once.
+const projectedMercy=projectNativeCoopEffectGemsV2(nativeSaved,[]);
+assert.equal(projectedMercy.length,2);
+assert.equal(projectedMercy.find(g=>g.familyId==='effect_mercy')?.totalValue,.075);
+assert.equal(projectedMercy.find(g=>g.familyId==='effect_renewal')?.resonance,1);
+const projectedMixed=projectNativeCoopEffectGemsV2(mixedSaved,[{familyId:'effect_mercy',copies:1,resonance:1,totalValue:.08,grades:[5]}]);
+assert.equal(projectedMixed.find(g=>g.familyId==='effect_mercy')?.totalValue,.155);
+assert.equal(projectedMixed.find(g=>g.familyId==='effect_mercy')?.resonance,1);
+assert.throws(()=>projectWornEffectGemCopiesV2(nativeDuplicate),/native_stat_copy_custody_conflict/);
+const overCap=[{instanceId:'a',gemId:'gem:effect_mercy:g1',rollPercent:100},{instanceId:'b',gemId:'gem:effect_renewal:g1',rollPercent:100},{instanceId:'c',gemId:'gem:effect_renewal:g1',rollPercent:100},{instanceId:'d',gemId:'gem:effect2_mercy:g1',rollPercent:100}];
+assert.doesNotThrow(()=>validateNativeEffectWornCopiesV2(overCap.slice(0,3)));
+assert.throws(()=>validateNativeEffectWornCopiesV2(overCap),/mixed_effect_successor_cap/);
+const grandfathered=overCap.map(row=>({...row,gemId:row.instanceId==='d'?'gem:effect_mercy:g1':row.gemId}));
+assert.doesNotThrow(()=>validateNativeEffectWornCopiesV2(grandfathered));

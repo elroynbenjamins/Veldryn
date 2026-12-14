@@ -11,6 +11,8 @@ import {assertEquippedCopyCustody} from './equipped-copy-custody';
 import {activeEquipmentBuildStats} from '../../apps/mobile/src/core/equipment-set-runtime';
 import {canonicalGemMetaV1,equippedCanonicalSocketsV1} from '../../apps/mobile/src/core/gem-progression-v1';
 import {summarizeGemLoadoutV1} from '../src/server/equipment/gems/gem-runtime-v1';
+import {NATIVE_EFFECT_GEMS_ENABLED_V2} from '../../apps/mobile/src/content/gem-transition-v2';
+import {projectNativeCoopEffectGemsV2} from './native-effect-coop-candidate-v2';
 import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
 import {rebaseCombatCharacter,legacyCharacterLevelFromXp} from '../../apps/mobile/src/core/progression';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
@@ -71,7 +73,8 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
   const gem={familyId:meta.familyId,grade:meta.grade,...(rollPercent===undefined?{}:{rollPercent})};
   return {equipmentItemId:'equipped_'+index,sockets:meta.kind==='stat'?{stat:gem}:{effect:gem}};
  });
- const effectGems=summarizeGemLoadoutV1(sockets).effects;
+ const legacyEffectGems=summarizeGemLoadoutV1(sockets).effects;
+ const effectGems=NATIVE_EFFECT_GEMS_ENABLED_V2?projectNativeCoopEffectGemsV2(state,legacyEffectGems):legacyEffectGems;
  const legalEquipment=Boolean(character.equipment.weapon)&&Object.entries(character.equipment).every(([slot,id])=>{
   if(!id)return true;const item=itemDef(id);return item.type==='gear'&&item.slot===slot&&(!item.classRestriction||item.classRestriction===character.classId);
  });

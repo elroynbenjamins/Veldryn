@@ -9,3 +9,7 @@ export const NATIVE_STAT_GEMS_ENABLED_V2:boolean=false;
 export const NATIVE_HUNT_GEM_REWARDS_ENABLED_V2:boolean=false;
 export type GemRewardVersion=1|2;
 export function newHuntGemRewardVersionV2():GemRewardVersion{return NATIVE_HUNT_GEM_REWARDS_ENABLED_V2?2:1;}
+
+/** Keep false until solo/story/co-op effect mechanics, reward and mixed-wearer
+ * parity are verified together. Never enable solely for the co-op candidate. */
+export const NATIVE_EFFECT_GEMS_ENABLED_V2:boolean=false;

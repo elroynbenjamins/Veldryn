@@ -425,7 +425,7 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
   assert.ok(after.players.every((_,i)=>Object.values(measure(after,i)).every(Number.isFinite)));
   const owners=new Set([...indexes,...(legacy?[legacy.index]:[])].map(i=>baseline[i].id));
   const traces=after.events.filter(e=>/^private_qa_(damage|stack|haste)_gem:/.test(e.detail??''));
-  assert.ok(traces.every(e=>owners.has(e.actorId)));
+  assert.ok(traces.every(e=>typeof e.actorId==='string'&&owners.has(e.actorId)));
   return {wearers:owners.size,releaseEnabled:false as const};
  };
  const compareMixedNativeWearer=(index:number)=>{

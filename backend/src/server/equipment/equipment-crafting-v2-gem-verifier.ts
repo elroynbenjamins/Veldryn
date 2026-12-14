@@ -10,6 +10,7 @@ const validRoll=(value:number)=>safe(value)&&value>=80&&value<=120&&(value-80)%5
 
 export function verifyEquipmentV2GemSidecar(
  items:readonly Pick<V2DraftItem,'id'>[],sidecar:V2GemSidecarState,
+ scope:'legacy'|'native-stat-preview'='legacy',
 ):void{
  if(!sidecar||!Array.isArray(sidecar.slots)||!Array.isArray(sidecar.receipts))fail('invalid_v2_gem_sidecar');
  const itemIds=new Set(items.map(row=>row.id));
@@ -23,7 +24,7 @@ export function verifyEquipmentV2GemSidecar(
   for(const kind of ['stat','effect'] as const){
    const gem=row[kind];
    if(!gem)continue;
-   if(!validRoll(gem.rollPercent)||v2ServerSocketGemKind(gem.gemId)!==kind)
+   if(!validRoll(gem.rollPercent)||v2ServerSocketGemKind(gem.gemId,scope)!==kind)
     fail('invalid_v2_installed_gem');
   }
  }
@@ -31,9 +32,9 @@ export function verifyEquipmentV2GemSidecar(
   if(!row||typeof row.requestId!=='string'||!row.requestId
    ||receiptIds.has(row.requestId)||!itemIds.has(row.instanceId)
    ||row.fingerprint!=='gem:'+row.instanceId+':'+row.gemId
-   ||!validRoll(row.rollPercent)||v2ServerSocketGemKind(row.gemId)!==row.socket
+   ||!validRoll(row.rollPercent)||v2ServerSocketGemKind(row.gemId,scope)!==row.socket
    ||!safe(row.version)||!['gem_pouch','inventory','bank'].includes(row.source)
-   ||(row.burnedGemId!==null&&v2ServerSocketGemKind(row.burnedGemId)!==row.socket))
+   ||(row.burnedGemId!==null&&v2ServerSocketGemKind(row.burnedGemId,scope)!==row.socket))
    fail('invalid_v2_gem_receipt');
   if(row.version<=lastVersion)fail('out_of_order_v2_gem_receipt');
   lastVersion=row.version;

@@ -3,7 +3,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {playSound} from '../storage/audio';
 import {Animated,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {ITEMS,itemDef} from '../content/items';
-import {combinedQuantity,enhancedGearStatsAtRank,gearEnhancement,gemEffectDescription,gemSocketCapacity,gemSocketKind,gemSocketState,MAX_UPGRADE_RANK,upgradeQuote} from '../core/equipment-enhancement';
+import {combinedQuantity,enhancedGearStatsAtRank,gearEnhancement,gemEffectDescription,gemSocketCapacity,gemSocketAvailable,gemSocketKind,gemSocketState,MAX_UPGRADE_RANK,upgradeQuote} from '../core/equipment-enhancement';
 import {equipmentDecisionModel} from '../core/equipment-decision';
 import {GameState} from '../core/types';
 import {itemRarity,rarityMeta} from '../core/item-rarity';
@@ -115,7 +115,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
   const canUpgrade=!quote.maxed&&gold>=quote.gold&&dust>=quote.dust&&cores>=quote.cores&&!missingMaterial;
   const totalChancePct=Math.round(quote.successChance*100),pityPct=enhancementPityBonusPct(enhancement.failures),baseChancePct=Math.max(0,totalChancePct-pityPct);
   const unavailable=quote.maxed?gt("All regional improvements are complete"):gold<quote.gold?`Missing ${(quote.gold-gold).toLocaleString()} gold`:dust<quote.dust?`Missing ${quote.dust-dust} Tempering Dust`:cores<quote.cores?`Missing ${quote.cores-cores} Tempering Cores`:missingMaterial?`Missing ${missingMaterial.quantity-combinedQuantity(state,missingMaterial.itemId)} ${itemDef(missingMaterial.itemId).name}`:'';
-  const ownedGems=useMemo(()=>ITEMS.filter(entry=>entry.type==='gem'&&combinedQuantity(state,entry.id)>0).sort((a,b)=>(b.gemTier??0)-(a.gemTier??0)||a.name.localeCompare(b.name)),[state]);
+  const ownedGems=useMemo(()=>ITEMS.filter(entry=>entry.type==='gem'&&gemSocketAvailable(entry.id)&&combinedQuantity(state,entry.id)>0).sort((a,b)=>(b.gemTier??0)-(a.gemTier??0)||a.name.localeCompare(b.name)),[state]);
   const recommendations=useMemo(()=>recommendedEffectFamiliesV1(state,state.character!.classId),[state]),recommendationRank=new Map(recommendations.map((row,index)=>[row.family.familyId,index]));
   const statGems=ownedGems.filter(gem=>gemSocketKind(gem.id)==='stat');
   const effectGems=ownedGems.filter(gem=>gemSocketKind(gem.id)==='effect').sort((a,b)=>{

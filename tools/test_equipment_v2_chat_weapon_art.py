@@ -11,12 +11,15 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "apps/mobile/assets/equipment-v2/weapons"
 REGISTRY = ROOT / "apps/mobile/src/theme/equipment-v2-weapon-art.generated.ts"
+# Accepted weapon/offhand expansion now has 199 runtime identities and 198 files.
+EXPECTED_IDENTITIES = 199
+EXPECTED_FILES = 198
 
 
 class ChatWeaponArtContract(unittest.TestCase):
     def test_unique_assets_use_canonical_canvas_and_safe_inset(self):
         files = sorted(ASSETS.glob("*.webp"))
-        self.assertEqual(len(files), 163)
+        self.assertEqual(len(files), EXPECTED_FILES)
         hashes: set[str] = set()
         for path in files:
             data = path.read_bytes()
@@ -38,7 +41,9 @@ class ChatWeaponArtContract(unittest.TestCase):
         source = REGISTRY.read_text(encoding="utf-8")
         identities = re.findall(r'^  "([A-Z0-9_]+)": require', source, re.MULTILINE)
         referenced = re.findall(r"weapons/([A-Z0-9_]+\.webp)'\)", source)
-        self.assertEqual(len(identities), 164)
+        self.assertEqual(len(identities), EXPECTED_IDENTITIES)
+        self.assertEqual(len(set(identities)), EXPECTED_IDENTITIES)
+        self.assertEqual(len(set(referenced)), EXPECTED_FILES)
         self.assertEqual(set(referenced), {path.name for path in ASSETS.glob("*.webp")})
         self.assertIn("T4_IRONWARDEN_GLASSBOUND_WARDBLADE", identities)
         self.assertIn("T4_IRONWARDEN_GLASSBOUND_WARDBLADE_DIAGONAL", identities)

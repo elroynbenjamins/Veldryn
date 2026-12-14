@@ -80,7 +80,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const presets=normalizeCharacterLoadouts(character.savedLoadouts,character.classId,capacity);
  const [selectedIndex,setSelectedIndex]=useState(0);
  const [menuOpen,setMenuOpen]=useState(false);
- const [dialog,setDialog]=useState<'rename'|'reset'|'mapping'|'stats'|'help'|null>(null);
+ const [dialog,setDialog]=useState<'rename'|'reset'|'mapping'|'stats'|'help'|'capture'|null>(null);
  const [picker,setPicker]=useState<{kind:'companion'|'pet'|'faith';group?:string;label:string}|null>(null);
  const [renameValue,setRenameValue]=useState('');
  const selected=presets[selectedIndex]??null;
@@ -285,6 +285,16 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   // which the local-only call here used to drop.
   await runLoadout(()=>saveCharacterLoadout(state,index,name),{type:'loadout_save',args:{index,name}});
  },[state,presets,runLoadout]);
+ /** Overwrite this slot's gear, food, pet, blessings and companion with what the
+  * character is wearing right now. The same loadout_save the empty-slot card
+  * uses: building a loadout by equipping what you want and then capturing it is
+  * far less work than filling ten slots by hand, and a saved slot had no way to
+  * be brought up to date at all. The stat tree and skills live on the server
+  * build and are deliberately untouched. */
+ const handleCaptureConfirm=useCallback(async()=>{
+  setDialog(null);
+  await handleSave(selectedIndex);
+ },[handleSave,selectedIndex]);
  const handleRenameStart=useCallback(()=>{
   setRenameValue(loadoutName);setDialog('rename');setMenuOpen(false);
  },[loadoutName]);
@@ -404,6 +414,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     {repoError?<Text style={s.error}>{repoError}</Text>:null}
     {menuOpen?<View style={s.menu}>
      <Pressable onPress={handleRenameStart} style={s.menuItem}><Text style={s.menuText}>Rename loadout</Text></Pressable>
+     <Pressable onPress={()=>{setMenuOpen(false);setDialog('capture');}} style={s.menuItem}><Text style={s.menuText}>Save worn gear here</Text></Pressable>
      <Pressable onPress={()=>{setMenuOpen(false);setDialog('mapping');}} style={s.menuItem}><Text style={s.menuText}>Activity mapping</Text></Pressable>
      <Pressable onPress={()=>{setMenuOpen(false);setDialog('reset');}} style={s.menuItem}><Text style={[s.menuText,s.danger]}>Reset Stats & Skills</Text></Pressable>
     </View>:null}
@@ -548,6 +559,19 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     <View style={s.dialogRow}>
      <View style={s.flex}><GameButton title="Cancel" tone="secondary" onPress={()=>setDialog(null)}/></View>
      <View style={s.flex}><GameButton title="Save name" onPress={handleRenameConfirm}/></View>
+    </View>
+   </View></View>
+  </Modal>
+
+  <Modal transparent visible={dialog==='capture'} animationType="fade" onRequestClose={()=>setDialog(null)}>
+   <View style={s.overlay}><View style={s.dialog}>
+    <Text style={s.dialogTitle}>Save worn gear to {loadoutName}?</Text>
+    <Text style={s.dialogSub}>{filledCount>0
+     ?`This replaces the ${filledCount} item${filledCount===1?'':'s'} saved here with the ${character.equipment?Object.values(character.equipment).filter(Boolean).length:0} you are wearing now, along with your food, pet, blessings and companion. Its stat tree and skills stay as they are.`
+     :'This stores the equipment you are wearing now, along with your food, pet, blessings and companion. Its stat tree and skills stay as they are.'}</Text>
+    <View style={s.dialogRow}>
+     <View style={s.flex}><GameButton title="Cancel" tone="secondary" onPress={()=>setDialog(null)}/></View>
+     <View style={s.flex}><GameButton title="Save worn gear" onPress={handleCaptureConfirm}/></View>
     </View>
    </View></View>
   </Modal>

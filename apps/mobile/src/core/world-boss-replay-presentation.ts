@@ -134,7 +134,7 @@ export function worldBossReplayCues(input:WorldBossReplayInput):WorldBossReplayC
   }
   if(e.type==='down'){push({kind:'down',act,targetName:nameOf(e.targetId),targetId:e.targetId??''},true);continue;}
   if(e.type==='guard_break'){push({kind:'boss_state',act,state:'guard_break',abilityId:e.abilityId,amount:nonNegative(e.amount),scale:'arena'},true,true);continue;}
-  if(e.type==='guard'){push({kind:'boss_state',act,state:'guard_restored',abilityId:e.abilityId,amount:nonNegative(e.amount),scale:'party'});continue;}
+  if(e.type==='guard'){if(telegraphed===e.abilityId)telegraphed=undefined;push({kind:'boss_state',act,state:'guard_restored',abilityId:e.abilityId,amount:nonNegative(e.amount),scale:'party'});continue;}
   if(e.type==='exposure'){push({kind:'boss_state',act,state:'exposed',abilityId:e.abilityId,amount:nonNegative(e.amount),scale:'arena'},false,true);continue;}
   if(e.type==='status_apply'||e.type==='status_tick'){
    push({kind:'boss_state',act,state:'status',abilityId:e.abilityId,targetName:nameOf(e.targetId),targetId:e.targetId,
@@ -154,6 +154,7 @@ export function worldBossReplayCues(input:WorldBossReplayInput):WorldBossReplayC
     abilityId:e.detail??e.abilityId,amount:0,scale:'arena'},true,true);continue;
   }
   if(e.type==='interrupt'&&isBoss(e.actorId)){
+   if(telegraphed===e.abilityId)telegraphed=undefined;
    push({kind:'boss_state',act,state:'special_cancelled',abilityId:e.abilityId,amount:0,scale:'arena'});continue;
   }
   const action=e.type==='basic'?'strike':e.type;

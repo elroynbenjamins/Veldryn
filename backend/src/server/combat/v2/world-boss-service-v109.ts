@@ -43,11 +43,14 @@ export interface WorldBossFrozenRosterV109{
  /** Digest of the frozen server-side builds. The fight port must fight exactly these characters. */
  readonly digest:string;
 }
+import {WORLD_BOSS_MECHANICS_VERSION_V119,type WorldBossMechanicsVersionV119} from './world-boss-mechanics-v119';
+
 export interface WorldBossReservationV109{
  readonly requestId:string;readonly ordinal:number;readonly phase:WorldBossPhaseV108;readonly seed:string;
  readonly roster:WorldBossFrozenRosterV109;readonly campLevels:WorldBossCampLevelsV109;readonly reservedAtMs:number;
  /** Frozen shared HP, not the artificial local boss health pool. */
  readonly worldRemainingBps?:number;
+ readonly mechanicsVersion?:WorldBossMechanicsVersionV119;
 }
 export interface WorldBossChestLootV109{
  readonly resources:readonly {readonly itemId:string;readonly name:string;readonly quantity:number}[];
@@ -109,6 +112,7 @@ export interface WorldBossFightRequestV109{
  readonly eventId:string;readonly accountId:string;readonly bossId:WorldBossIdV108;readonly phase:WorldBossPhaseV108;
  readonly seed:string;readonly ordinal:number;readonly roster:WorldBossFrozenRosterV109;readonly campLevels:WorldBossCampLevelsV109;
  readonly worldRemainingBps?:number;
+ readonly mechanicsVersion?:WorldBossMechanicsVersionV119;
 }
 export interface WorldBossPortsV109{
  readonly store:WorldBossStoreV109;
@@ -206,7 +210,7 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   if(typeof seed!=='string'||seed.length<16||seed.length>128)fail('invalid_seed');
   const reservation:WorldBossReservationV109={requestId,ordinal:current.account.attempts.length+1,
    phase:worldBossPhaseV108(battle.event,battle.world),seed,
-   ...(ev.event.battleStartsAtMs===undefined?{}:{worldRemainingBps:worldBossRemainingBpsV108(battle.event,battle.world)}),
+   ...(ev.event.battleStartsAtMs===undefined?{}:{worldRemainingBps:worldBossRemainingBpsV108(battle.event,battle.world),mechanicsVersion:WORLD_BOSS_MECHANICS_VERSION_V119}),
    roster:{characterIds:[...roster.characterIds],roles:[...roster.roles],digest:roster.digest},
    campLevels:{...campLevels},reservedAtMs:nowMs};
   await tx.putAccount({...current,reservation});
@@ -216,7 +220,8 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
  const {reservation,bossId}=reserved;
  const fought=await ports.fight({eventId:scope.eventId,accountId:scope.accountId,bossId,phase:reservation.phase,seed:reservation.seed,
   ordinal:reservation.ordinal,roster:reservation.roster,campLevels:reservation.campLevels,
-  ...(reservation.worldRemainingBps===undefined?{}:{worldRemainingBps:reservation.worldRemainingBps})});
+  ...(reservation.worldRemainingBps===undefined?{}:{worldRemainingBps:reservation.worldRemainingBps}),
+  ...(reservation.mechanicsVersion===undefined?{}:{mechanicsVersion:reservation.mechanicsVersion})});
  if(!fought||!fought.result||fought.result.phase!==reservation.phase||
   fought.result.roles.join(',')!==reservation.roster.roles.join(','))fail('fight_mismatch');
  const displayName=await ports.displayName(scope.accountId);

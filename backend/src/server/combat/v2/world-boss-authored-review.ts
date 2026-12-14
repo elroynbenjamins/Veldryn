@@ -7,6 +7,7 @@
  */
 import type {AbilityDefinition,AbilityEffect,CombatantDefinition,CombatStats} from '../types';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import {refineWorldBossCastsV119,worldBossGuardReformV119,WORLD_BOSS_MECHANICS_VERSION_V119,type WorldBossMechanicsVersionV119} from './world-boss-mechanics-v119';
 
 export const WORLD_BOSS_AUTHORED_REVIEW_LIVE=false as const;
 export type WorldBossReviewId='hollowroot'|'sunscar'|'frostmarch';
@@ -66,6 +67,7 @@ export interface WorldBossAuthoredProfileReviewV2{
  /** Independent QA threat profile, not derived from attacker stats. */
  readonly stats:CombatStats;
  readonly localShieldAmount:number;
+ readonly mechanics?:{version:WorldBossMechanicsVersionV119;guardMax:number};
 }
 export function buildWorldBossAuthoredReviewV2(profile:WorldBossAuthoredProfileReviewV2){
  if(!profile||!Object.prototype.hasOwnProperty.call(names,profile.bossId)||!['armored','exposed','enraged'].includes(profile.phase)||
@@ -79,8 +81,12 @@ export function buildWorldBossAuthoredReviewV2(profile:WorldBossAuthoredProfileR
     const value=profile.stats[key as keyof CombatStats];return !Number.isFinite(value)||value<0||value>1e12;
   }))
   throw Error('world_boss_review_invalid_profile');
- const abilities=authoredCasts(profile.bossId,profile.phase);
- if(profile.localShieldAmount>0){
+ const original=authoredCasts(profile.bossId,profile.phase);
+ if(profile.mechanics&&(profile.mechanics.version!==WORLD_BOSS_MECHANICS_VERSION_V119||profile.localShieldAmount!==0))throw Error('world_boss_v110_invalid_mechanics');
+ const abilities=profile.mechanics?refineWorldBossCastsV119(profile.bossId,profile.phase,original):original;
+ if(profile.mechanics&&profile.mechanics.guardMax>0){
+  abilities.unshift(worldBossGuardReformV119(profile.bossId,profile.phase,profile.mechanics.guardMax));
+ }else if(profile.localShieldAmount>0){
   const guardId=profile.bossId==='frostmarch'?'ICEBOUND_AEGIS':profile.bossId==='sunscar'?'SOLAR_PLATE':'WITHERING_BARK';
   abilities.unshift(cast(guardId,guardId==='ICEBOUND_AEGIS'?'Icebound Aegis':guardId==='SOLAR_PLATE'?'Solar Plate':'Withering Bark',
    'self',[{kind:'shield',flat:profile.localShieldAmount}],22000,1000,true,100));

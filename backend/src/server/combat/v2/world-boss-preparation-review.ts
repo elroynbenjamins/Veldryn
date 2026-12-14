@@ -96,6 +96,8 @@ export interface WorldBossGuardPortReviewV2{
  readonly bossIncomingMultiplier:number;
  readonly healingMultiplier:number;
  readonly worldRemainingBps?:number;
+ /** Gate only authored reform casts; never inspect client ability data. */
+ canReform?(atMs:number):boolean;
  resolveHit(atMs:number,actorId:string,abilityId:string,amount:number):number;
  restore(atMs:number,abilityId:string,amount:number):void;
 }
@@ -105,6 +107,7 @@ export function createWorldBossGuardRuntimeReviewV2(bossId:WorldBossReviewId,eff
  const port:WorldBossGuardPortReviewV2={
   bossId,bossIncomingMultiplier:effects.bossIncomingMultiplier,healingMultiplier:effects.healingMultiplier,
   ...(effects.worldRemainingBps===undefined?{}:{worldRemainingBps:effects.worldRemainingBps}),
+  canReform(atMs){return atMs>=12000&&state.max>0&&state.remaining<=state.max*.60&&atMs>=state.exposedUntilMs;},
   resolveHit(atMs,actorId,abilityId,amount){
    const next=advanceWorldBossGuardReviewV2(state,effects,{kind:'hit',atMs,amount});
    state=next.state;
@@ -113,6 +116,9 @@ export function createWorldBossGuardRuntimeReviewV2(bossId:WorldBossReviewId,eff
    return next.localHpCandidate;
   },
   restore(atMs,abilityId,amount){
+   // V119 reform casts that overlap a newly opened weak point fizzle rather
+   // than cancel the promised full exposure window. Older rehearsal shield IDs
+   // retain their original semantics.
    const next=advanceWorldBossGuardReviewV2(state,effects,{kind:'restore',atMs,amount});
    state=next.state;
    trace.push({atMs,actorId:bossId,abilityId,kind:'restore',inputAmount:amount,guardDamage:0,

@@ -1,4 +1,5 @@
 import type {WorldBossGuardPortReviewV2} from './v2/world-boss-preparation-review';
+import {WORLD_BOSS_GUARD_REFORM_TAG_V119} from './v2/world-boss-mechanics-v119';
 import type {ProtectionTraceV2} from './v2/world-boss-protection-review';
 import {SIMPLIFIED_STAT_TAG_V2,temporarySpeedProjectionQA} from './v2/simplified-speed-policy';
 import {secondaryOffenseAttackPowerV2} from './v2/secondary-offense';
@@ -835,7 +836,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   const applyEffect=(now:number, source:CombatantState,target:CombatantState,effect:AbilityEffect,abilityId:string)=>{
     if(effect.kind==='damage')return applyDamage(now,source,target,effect,abilityId);
     if(effect.kind==='heal')return applyHeal(now,source,target,effect,abilityId);
-    if(effect.kind==='shield'){if(v2Encounter&&!target.alive)return;if(worldBossGuardReview&&source===target&&target.definition.id===worldBossGuardReview.bossId&&abilityId.startsWith('WB2_')){worldBossGuardReview.restore(now,abilityId,Math.max(0,effect.flat??0));return;}const requested=Math.max(0,1+modifier(target,'shield_received',now))*Math.max(0,(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*gemShieldMultiplierV1(source,now)*(source.definition.alchemyModifiers?.shielding??1)*
+    if(effect.kind==='shield'){if(v2Encounter&&!target.alive)return;if(worldBossGuardReview&&source===target&&target.definition.id===worldBossGuardReview.bossId&&abilityId.startsWith('WB2_')){const reform=source.definition.abilities.find(a=>a.id===abilityId)?.tags?.includes(WORLD_BOSS_GUARD_REFORM_TAG_V119);if(!reform||worldBossGuardReview.canReform?.(now)===true)worldBossGuardReview.restore(now,abilityId,Math.max(0,effect.flat??0));return;}const requested=Math.max(0,1+modifier(target,'shield_received',now))*Math.max(0,(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*gemShieldMultiplierV1(source,now)*(source.definition.alchemyModifiers?.shielding??1)*
       thresholdSupportMultiplier(source,target,abilityId,effect.shieldBelowHpPct,effect.shieldBonus)*
       (source.combatV2?reactiveShieldMultiplierV2(source,target,now):1)*
       (v2Encounter?(source.definition.tags?.includes('combat-v2-core-unified-output-v1')?
@@ -1124,6 +1125,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       const healPlanFor=tacticalAi&&supportV2(actor)?memoizeCombatQuery(uncachedHealPlan):uncachedHealPlan;
       const uncachedAvailable=(a:AbilityDefinition)=>{
         if((actor.cooldownReadyAt[a.id]??0)>now||!conditionOk(a,actor,allies,foes))return false;
+        if(a.tags?.includes(WORLD_BOSS_GUARD_REFORM_TAG_V119))return actor.definition.id===worldBossGuardReview?.bossId&&worldBossGuardReview.canReform?.(now)===true;
         const healPlan=healPlanFor(a);
         return !(tacticalAi&&actor.combatV2&&a.id.includes(':v2:')&&a.target==='interruptible_casting_enemy'&&
           !foes.some(e=>e.alive&&e.casting&&e.definition.abilities.some(b=>b.id===e.casting!.abilityId&&b.interruptible)))&&

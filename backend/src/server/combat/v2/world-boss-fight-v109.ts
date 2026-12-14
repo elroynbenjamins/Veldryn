@@ -26,6 +26,7 @@ import {buildWorldBossAuthoredReviewV2,type WorldBossReviewId,type WorldBossRevi
 import {WORLD_BOSS_ATTEMPT_DURATION_MS_V108,WORLD_BOSS_BALANCE_VERSION_V108,WORLD_BOSS_MAX_ROSTER_V108,WORLD_BOSS_TICK_MS_V108,
  worldBossGuardMaxV108,worldBossLocalProfileV108,worldBossMitigationConstantV108,type WorldBossRoleV108} from './world-boss-balance-v108';
 import type {WorldBossReviewTactic} from './world-boss-preparation-review';
+import {WORLD_BOSS_MECHANICS_VERSION_V119,type WorldBossMechanicsVersionV119} from './world-boss-mechanics-v119';
 import type {WorldBossFightResultV108} from './world-boss-season-v108';
 import type {WorldBossFightRequestV109,WorldBossFrozenRosterV109,WorldBossPortsV109} from './world-boss-service-v109';
 
@@ -49,6 +50,7 @@ export interface WorldBossCompiledCharacterV109{
 export interface WorldBossFightInputV109{
  readonly bossId:WorldBossReviewId;readonly phase:WorldBossReviewPhase;
  readonly worldRemainingBps?:number;
+ readonly mechanicsVersion?:WorldBossMechanicsVersionV119;
  readonly characters:readonly WorldBossCompiledCharacterV109[];
  readonly seed:string;readonly accountId:string;readonly eventId:string;readonly attempt:number;
  readonly reservationId?:string;
@@ -70,7 +72,10 @@ export function fightWorldBossRosterV109(input:WorldBossFightInputV109){
  const sources=characters.map(c=>compileExactEquipmentTraitSourceV2(c.build,c.runtime,c.port));
  const traitPorts=characters.map((c,i)=>({...c.port,verifyPersisted:(rs:readonly typeof sources[number][],digest:string)=>
   rs.length===1&&enemyV2SnapshotDigest(rs[0])===enemyV2SnapshotDigest(sources[i])&&/^[a-f0-9]{64}$/.test(digest)}));
- const boss=buildWorldBossAuthoredReviewV2(worldBossLocalProfileV108(bossId,phase,characters.length,input.pressure??1)).definition;
+ const guardMax=input.guardMax??worldBossGuardMaxV108(bossId,characters.length);
+ if(input.mechanicsVersion!==undefined&&input.mechanicsVersion!==WORLD_BOSS_MECHANICS_VERSION_V119)return fail('unknown_mechanics_version');
+ const boss=buildWorldBossAuthoredReviewV2({...worldBossLocalProfileV108(bossId,phase,characters.length,input.pressure??1),
+  ...(input.mechanicsVersion?{mechanics:{version:input.mechanicsVersion,guardMax}}:{})}).definition;
  const combatInput:CombatInput={seed:input.seed,players:characters.map(c=>c.actor),enemies:[boss],
   maxDurationMs:input.durationMs??WORLD_BOSS_ATTEMPT_DURATION_MS_V108,tickMs:WORLD_BOSS_TICK_MS_V108,
   mitigationConstant:worldBossMitigationConstantV108(bossId)};
@@ -80,8 +85,8 @@ export function fightWorldBossRosterV109(input:WorldBossFightInputV109){
   attempt:input.attempt,entitlementRevision:1,unlockedCharacterSlots:3,
   rosterDigest:enemyV2SnapshotDigest(characters.map(c=>({characterId:c.runtime.characterId,
    sourceRevision:c.sourceRevision??c.port.receiptRevision,sourceHash:c.sourceHash??enemyV2SnapshotDigest(c.actor)}))),
-  contentVersion:WORLD_BOSS_CONTENT_VERSION_V109,balanceVersion:WORLD_BOSS_BALANCE_VERSION_V108,seed:input.seed,bossId,phase,
-  preparation:{eventId,bossId,phase,tactic:input.tactic??'steady_assault',camp,guardMax:input.guardMax??worldBossGuardMaxV108(bossId,characters.length),
+  contentVersion:input.mechanicsVersion??WORLD_BOSS_CONTENT_VERSION_V109,balanceVersion:WORLD_BOSS_BALANCE_VERSION_V108,seed:input.seed,bossId,phase,
+  preparation:{eventId,bossId,phase,tactic:input.tactic??'steady_assault',camp,guardMax,
     ...(input.worldRemainingBps===undefined?{}:{worldRemainingBps:input.worldRemainingBps})},
   members:sources.map((s,i)=>({actorId:s.actorId,characterId:s.characterId,snapshotId:'WB109_SNAPSHOT_'+i,
    sourceRevision:characters[i].sourceRevision??s.revision,sourceHash:characters[i].sourceHash??enemyV2SnapshotDigest(characters[i].actor),
@@ -145,37 +150,49 @@ export function exportWorldBossReplayV109(fight:WorldBossFightV109,characters:re
  };
  const single=(e:CombatEvent,type:string,abilityId:string,extra:Partial<WorldBossReplayEventV109>={})=>
   rows.push({round:roundOf(e.atMs),type,abilityId,actorId:actor(e.actorId),targetId:actor(e.targetId),order:rows.length,...extra});
- const statusSeen=new Set<string>(),telegraphed=new Set<string>();
- // A boss cast that will land on two or more characters is announced once per round.
- const castTargets=new Map<string,Set<string>>();
- for(const e of combat.events)if(e.type==='damage'&&e.actorId===bossActor&&e.abilityId&&e.abilityId!=='BASIC'&&e.targetId){
-  const k=roundOf(e.atMs)+'|'+e.abilityId;
-  castTargets.set(k,(castTargets.get(k)??new Set()).add(e.targetId));
- }
- const broken=fight.review.guardReview?.trace.filter(t=>t.broken)??[];
- let nextBreak=0;
- for(const e of combat.events){
-  while(nextBreak<broken.length&&broken[nextBreak].atMs<=e.atMs){
-   const b=broken[nextBreak++];
-   rows.push({round:roundOf(b.atMs),type:'guard_break',abilityId:ability(b.abilityId),actorId:actor(b.actorId),
-    amount:round2(fight.scope.preparation?.guardMax??0),order:rows.length});
+ const statusSeen=new Set<string>();
+ const alive=new Set(combat.players.map(p=>p.definition.id));
+ const bossAbilities=new Map(combat.enemies[0].definition.abilities.map(a=>[a.id,a]));
+ const guardEvents=fight.review.guardReview?.trace.filter(t=>t.broken||t.restored>0)??[];
+ let nextGuard=0;
+ const drainGuard=(atMs:number)=>{
+  while(nextGuard<guardEvents.length&&guardEvents[nextGuard].atMs<=atMs){
+   const g=guardEvents[nextGuard++];
+   rows.push({round:roundOf(g.atMs),type:g.broken?'guard_break':'guard',abilityId:ability(g.abilityId),actorId:actor(g.actorId),
+    targetId:bossKey,amount:round2(g.broken?g.guardDamage:g.restored),order:rows.length});
+   if(g.broken)rows.push({round:roundOf(g.atMs),type:'exposure',abilityId:'WEAK_POINT',actorId:bossKey,detail:'10000ms',order:rows.length});
   }
+ };
+ for(const e of combat.events){
+  drainGuard(e.atMs);
   const fromBoss=e.actorId===bossActor,name=ability(e.abilityId);
   if(e.type==='cast_start'&&fromBoss&&e.abilityId!=='BASIC'){
-   const k=roundOf(e.atMs)+'|'+e.abilityId,targets=castTargets.get(k);
-   if(targets&&targets.size>=2&&!telegraphed.has(k)){telegraphed.add(k);single(e,'telegraph',name,{targetId:undefined,detail:[...targets].map(actor).join(',')});}
+   const def=bossAbilities.get(e.abilityId??'');
+   const targets=def?.target==='all_enemies'?[...alive]:def?.target==='self'?[]:e.targetId&&alive.has(e.targetId)?[e.targetId]:[];
+   // Include solo, periodic, defensive and interrupted casts. Warnings must
+   // describe the cast as started, not predict its eventual hit results.
+   if(def)single(e,'telegraph',name,{targetId:undefined,detail:targets.map(actor).join(',')});
   }else if(e.type==='damage'&&fromBoss)add('boss|'+e.abilityId+'|'+e.targetId,e,'strike',name,e.amount??0,e.absorbed??0);
   else if(e.type==='dot_tick'&&fromBoss)add('dot|'+e.targetId,e,'status_tick',name,e.amount??0,e.absorbed??0);
   else if(e.type==='status_apply'&&fromBoss&&e.statusKind!=='buff'){
-   const k=e.abilityId+'|'+e.targetId;
-   if(!statusSeen.has(k)){statusSeen.add(k);single(e,'status_apply',name,{amount:0});}
-  }else if(e.type==='damage'&&!fromBoss)add('hit|'+e.actorId,e,'strike',name,e.amount??0,0,e.critical?'crit':undefined);
+   const k=roundOf(e.atMs)+'|'+e.abilityId+'|'+e.targetId+'|'+e.statusTag;
+   if(!statusSeen.has(k)){statusSeen.add(k);single(e,'status_apply',name,{amount:0,detail:e.statusTag});}
+  }else if((e.type==='damage'||e.type==='dot_tick')&&!fromBoss)add('hit|'+e.actorId+'|'+e.abilityId,e,'strike',name,e.amount??0,0,e.critical?'crit':undefined);
   else if(e.type==='miss'&&!fromBoss)add('miss|'+e.actorId,e,'miss',name,0);
   else if((e.type==='heal'||e.type==='hot_tick')&&!fromBoss)add('heal|'+e.actorId+'|'+e.targetId,e,'heal',name,e.amount??0);
   else if(e.type==='shield'&&!fromBoss)add('shield|'+e.actorId,e,'shield',name,e.amount??0);
-  else if(e.type==='interrupt'&&!fromBoss)single(e,'interrupt',name,{detail:ability(e.interruptedAbilityId)});
-  else if(e.type==='down'||e.type==='death')rows.push({round:roundOf(e.atMs),type:'down',abilityId:name,targetId:actor(e.targetId),order:rows.length});
+  else if(e.type==='interrupt'&&!fromBoss){
+   single(e,'interrupt',name,{detail:ability(e.interruptedAbilityId)});
+   if(e.targetId===bossActor&&e.interruptedAbilityId)single(e,'interrupt',ability(e.interruptedAbilityId),{actorId:bossKey,targetId:undefined,detail:'cancelled_special'});
+  }else if(e.type==='status_remove'&&!fromBoss&&e.actorId&&heroId.has(e.actorId)&&e.targetId&&heroId.has(e.targetId)&&['dot','debuff'].includes(e.statusKind??'')){
+   const k=e.atMs+'|'+e.actorId+'|'+e.targetId+'|'+e.abilityId;
+   if(!statusSeen.has(k)){statusSeen.add(k);single(e,'cleanse',name,{detail:e.statusTag});}
+  }else if(e.type==='down'||e.type==='death'){
+   if(e.targetId)alive.delete(e.targetId);
+   rows.push({round:roundOf(e.atMs),type:'down',abilityId:name,targetId:actor(e.targetId),order:rows.length});
+  }
  }
+ drainGuard(combat.durationMs);
  const wiped=combat.players.every(p=>!p.alive);
  rows.push({round:roundOf(combat.durationMs),type:'battle_end',abilityId:'BATTLE_END',detail:wiped?'wiped':'timeout',order:rows.length});
  const events=rows.sort((a,b)=>a.round-b.round||a.order-b.order).map(({order:_order,...e})=>{
@@ -244,7 +261,8 @@ export function worldBossCombatPortsV109(source:WorldBossRosterSourceV109):Pick<
    const played=playWorldBossAttemptV109({bossId:request.bossId,phase:request.phase,characters,seed:request.seed,
     accountId:request.accountId,eventId:request.eventId,attempt:request.ordinal,camp:request.campLevels,
     reservationId:'WB109_'+request.eventId+'_'+request.ordinal,
-    ...(request.worldRemainingBps===undefined?{}:{worldRemainingBps:request.worldRemainingBps})});
+    ...(request.worldRemainingBps===undefined?{}:{worldRemainingBps:request.worldRemainingBps}),
+    ...(request.mechanicsVersion===undefined?{}:{mechanicsVersion:request.mechanicsVersion})});
    return {result:played.result,replay:played.replay};
   },
  };

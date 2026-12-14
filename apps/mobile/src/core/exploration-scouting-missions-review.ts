@@ -3,7 +3,7 @@ import {scoutingRepeatXp,scoutingCompanionXp} from '../../../../backend/src/serv
 import {COMPANION_MISSIONS,COMPANION_EXPEDITION_BOND_RATE,COMPANION_EXPEDITION_PEN_DURATION_REDUCTION} from '../../../../backend/src/server/companions/content';
 import {validateCompanionMissionDefinitionTeam,rolloverCompanionAssignmentStatuses,companionExpeditionPenCapacity} from '../../../../backend/src/server/companions/assignments';
 import {SCOUT_ROUTES,scoutingAvailability,scoutingTeamBonus,scoutingReservedCompanionIds,type ScoutAuthority,type ScoutState,type ScoutReceipt} from './exploration-scouting-review';
-import {companionExpeditionStaminaCost,COMPANION_STAMINA_HP_PER_POINT} from './companion-provisions';
+import {companionExpeditionStaminaCost,rotatingExpeditionStaminaCost,COMPANION_STAMINA_HP_PER_POINT} from './companion-provisions';
 import {explorationScoutingSpeedMultiplier} from '../content/exploration';
 export const SCOUT_MISSION_REVIEW_RELEASED=false as const;
 const missionLevel:Readonly<Record<string,number>>={
@@ -53,7 +53,7 @@ export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuth
  const explorationXp=xpEnabled?scoutingRepeatXp(route.legacyId,m.durationMs/60000,'camp'):0;
  // New short offers scale provisions proportionally; existing missions keep
  // their historical food cost. No speed bonus reduces the provision charge.
- const stamina=trustedMission&&hours<2?Math.ceil(50*hours/2):companionExpeditionStaminaCost(hours);
+ const stamina=trustedMission?rotatingExpeditionStaminaCost(hours):companionExpeditionStaminaCost(hours);
  const base=m.base.baseRewards;
  return {ok:true as const,missionId:m.missionId,routeId:m.routeId,durationMs,explorationXp,grade:team.grade,stamina,healingHpRequired:stamina*COMPANION_STAMINA_HP_PER_POINT,
   costs:{gold:m.base.costs.gold,materials:{...m.base.costs.materials}},preview:{

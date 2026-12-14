@@ -1,3 +1,4 @@
+import {nextHuntGemRewardVersionV2} from '../src/content/gem-transition-v2';
 import {upgradeGuideText} from '../src/i18n/upgrade-guide';
 import {createCharacter,newGame} from '../src/core/game';
 import {equippedCanonicalStatGemBonusesV1,equippedGemBonuses,equippedEffectGemBonuses,gearEnhancement,normalizeEnhancementGemSlots,replaceGem,socketGem,unsocketGem} from '../src/core/equipment-enhancement';
@@ -243,3 +244,7 @@ const newGemTickets=settleHuntGemRewardRowsV2(gemTickets,2);
 ok(newGemTickets[0].itemId==='raw_gem:stat2_fortitude:g1'&&newGemTickets[1].itemId===newGemTickets[0].itemId&&newGemTickets[1].quantity===2,'Merged tickets retain independent original amounts');
 ok(newGemTickets[2].itemId==='raw_gem:effect2_mercy:g1'&&newGemTickets[3].itemId==='OATHGLASS_SHARD','Retired sigil is mapped, ordinary materials unchanged');
 ok(JSON.stringify(gemTickets)===gemTicketsBefore,'Settlement projection cannot mutate prior reward rows');
+
+ok(nextHuntGemRewardVersionV2(undefined,1000,2000,2)===2,'An old continuing hunt adopts native rewards after its original pending interval settles');
+ok(nextHuntGemRewardVersionV2(1,1000,1000,2)===1,'Zero-time claim cannot advance reward version');
+ok(nextHuntGemRewardVersionV2(2,1000,2000,1)===2,'A frozen native reward version never downgrades');

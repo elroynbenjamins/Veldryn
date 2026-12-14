@@ -13,3 +13,11 @@ export function newHuntGemRewardVersionV2():GemRewardVersion{return NATIVE_HUNT_
 /** Keep false until solo/story/co-op effect mechanics, reward and mixed-wearer
  * parity are verified together. Never enable solely for the co-op candidate. */
 export const NATIVE_EFFECT_GEMS_ENABLED_V2:boolean=false;
+
+/** Old offline intervals settle under their original version once. A continuing
+ * hunt adopts V2 only after an authoritative claim advances its clock. This
+ * avoids minting legacy gems forever on a hunt started before rollout. */
+export function nextHuntGemRewardVersionV2(current:GemRewardVersion|undefined,previousClaimMs:number,settledAtMs:number,newVersion:GemRewardVersion=newHuntGemRewardVersionV2()):GemRewardVersion|undefined{
+ if(current===2)return 2;
+ return newVersion===2&&settledAtMs>previousClaimMs?2:current;
+}

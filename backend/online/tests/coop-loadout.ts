@@ -402,3 +402,19 @@ assert.doesNotThrow(()=>validateNativeEffectWornCopiesV2(overCap.slice(0,3)));
 assert.throws(()=>validateNativeEffectWornCopiesV2(overCap),/mixed_effect_successor_cap/);
 const grandfathered=overCap.map(row=>({...row,gemId:row.instanceId==='d'?'gem:effect_mercy:g1':row.gemId}));
 assert.doesNotThrow(()=>validateNativeEffectWornCopiesV2(grandfathered));
+
+// Exercise the real snapshot adapter and existing co-op engine with an
+// explicitly projected native Predator, not a QA-only damage token.
+const nativePredatorState=structuredClone(nativeSaved);
+nativePredatorState.account.craftedGearInstances![0].enhancement.effectGemId='gem:effect2_predator:g5';
+const nativePredatorEffects=projectNativeCoopEffectGemsV2(nativePredatorState,[]);
+assert.equal(nativePredatorEffects.length,2);
+const nativePredatorLoadout=deriveOnlineCoopLoadout('owner',nativePredatorState,20);
+const nativePredatorActor=combatantFromVerifiedSnapshot({...nativePredatorLoadout.stats,role:deriveNativeTestRole(nativePredatorState),effectGems:nativePredatorEffects},nativePredatorLoadout.abilities);
+function deriveNativeTestRole(state:typeof nativePredatorState){const role=CLASSES.find(c=>c.id===state.character!.classId)!.role;return role==='Tank'?'tank' as const:role==='Support'?'support' as const:'damage' as const;}
+const nativePredatorDummy={id:'NATIVE_PREDATOR_TARGET',name:'Native gem target',team:'enemies' as const,role:'enemy' as const,level:25,stats:{...nativePredatorActor.stats,maxHp:10000000,attackPower:1,defense:0,evasion:0,accuracy:1},basicAttackMs:999999,basicAttackCoeff:.01,abilities:[],boss:true,tags:['elite']};
+const nativePredatorInput={seed:'native-coop-predator',players:[nativePredatorActor],enemies:[nativePredatorDummy],maxDurationMs:15000};
+const nativePredatorFight=simulateCombat(nativePredatorInput),noNativePredatorFight=simulateCombat({...nativePredatorInput,players:[{...nativePredatorActor,effectGems:[]}]});
+assert.deepEqual(simulateCombat(nativePredatorInput),nativePredatorFight,'Native effect channels replay deterministically through existing co-op engine');
+const actorDamage=(result:typeof nativePredatorFight)=>result.events.filter(e=>e.actorId===nativePredatorActor.id&&e.type==='damage').reduce((n,e)=>n+(e.amount??0),0);
+assert.ok(actorDamage(nativePredatorFight)>actorDamage(noNativePredatorFight),'Native Predator must increase actual engine damage against an elite boss');

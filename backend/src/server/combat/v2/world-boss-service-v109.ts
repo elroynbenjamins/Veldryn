@@ -45,6 +45,7 @@ export interface WorldBossFrozenRosterV109{
 }
 import {WORLD_BOSS_MECHANICS_VERSION_V119,type WorldBossMechanicsVersionV119} from './world-boss-mechanics-v119';
 import {worldBossCampRecipesV120,type WorldBossBundleReceiptV120} from './world-boss-camp-recipes-v120';
+import type {PointCampSnapshotV123} from './world-boss-point-snapshot-v123';
 
 export interface WorldBossReservationV109{
  readonly requestId:string;readonly ordinal:number;readonly phase:WorldBossPhaseV108;readonly seed:string;
@@ -52,6 +53,7 @@ export interface WorldBossReservationV109{
  /** Frozen shared HP, not the artificial local boss health pool. */
  readonly worldRemainingBps?:number;
  readonly mechanicsVersion?:WorldBossMechanicsVersionV119;
+ readonly pointCamp?:PointCampSnapshotV123;
 }
 export interface WorldBossChestLootV109{
  readonly resources:readonly {readonly itemId:string;readonly name:string;readonly quantity:number}[];
@@ -65,6 +67,7 @@ export interface WorldBossEventRowV109{
  /** Featured shop items stay on sale until the next boss awakens. */
  readonly shopClosesAtMs:number;
  readonly campProgress?:{readonly goals:CampGoalsV113;readonly counts:CampCountsV113};
+ readonly pointCamp?:PointCampSnapshotV123;
 }
 export interface WorldBossAccountRowV109{
  readonly account:WorldBossAccountEventV108;
@@ -116,6 +119,7 @@ export interface WorldBossFightRequestV109{
  readonly seed:string;readonly ordinal:number;readonly roster:WorldBossFrozenRosterV109;readonly campLevels:WorldBossCampLevelsV109;
  readonly worldRemainingBps?:number;
  readonly mechanicsVersion?:WorldBossMechanicsVersionV119;
+ readonly pointCamp?:PointCampSnapshotV123;
 }
 export interface WorldBossPortsV109{
  readonly store:WorldBossStoreV109;
@@ -215,7 +219,7 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
    phase:worldBossPhaseV108(battle.event,battle.world),seed,
    ...(ev.event.battleStartsAtMs===undefined?{}:{worldRemainingBps:worldBossRemainingBpsV108(battle.event,battle.world),mechanicsVersion:WORLD_BOSS_MECHANICS_VERSION_V119}),
    roster:{characterIds:[...roster.characterIds],roles:[...roster.roles],digest:roster.digest},
-   campLevels:{...campLevels},reservedAtMs:nowMs};
+   campLevels:{...campLevels},...(battle.pointCamp?{pointCamp:structuredClone(battle.pointCamp)}:{}),reservedAtMs:nowMs};
   await tx.putAccount({...current,reservation});
   return {done:null,reservation,bossId:ev.event.bossId};
  });
@@ -224,7 +228,8 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
  const fought=await ports.fight({eventId:scope.eventId,accountId:scope.accountId,bossId,phase:reservation.phase,seed:reservation.seed,
   ordinal:reservation.ordinal,roster:reservation.roster,campLevels:reservation.campLevels,
   ...(reservation.worldRemainingBps===undefined?{}:{worldRemainingBps:reservation.worldRemainingBps}),
-  ...(reservation.mechanicsVersion===undefined?{}:{mechanicsVersion:reservation.mechanicsVersion})});
+  ...(reservation.mechanicsVersion===undefined?{}:{mechanicsVersion:reservation.mechanicsVersion}),
+  ...(reservation.pointCamp?{pointCamp:reservation.pointCamp}:{})});
  if(!fought||!fought.result||fought.result.phase!==reservation.phase||
   fought.result.roles.join(',')!==reservation.roster.roles.join(','))fail('fight_mismatch');
  const displayName=await ports.displayName(scope.accountId);
@@ -234,7 +239,8 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   // A concurrent duplicate of this request may have settled first.
   const done=row.attacks.find(a=>a.requestId===requestId);
   if(done)return {receipt:done.receipt,repeated:true};
-  if(!row.reservation||row.reservation.requestId!==requestId||row.reservation.seed!==reservation.seed)fail('reservation_lost');
+  if(!row.reservation||row.reservation.requestId!==requestId||row.reservation.seed!==reservation.seed||
+   row.reservation.pointCamp?.digest!==reservation.pointCamp?.digest||ev.pointCamp?.digest!==reservation.pointCamp?.digest)fail('reservation_lost');
   // An attempt reserved before the event ended is honoured: it settles inside the event window.
   const nowMs=Math.min(ports.nowMs(),ev.event.endsAtMs-1);
   const settled=settleWorldBossAttemptV108({event:ev.event,world:ev.world,account:row.account,camp:campOf(ev.campLevels),nowMs,
@@ -258,6 +264,7 @@ export async function donateWorldBossSuppliesV109(ports:WorldBossPortsV109,cmd:{
   await tx.lockGameAccount?.();
   const row=await tx.account(),ev=await tx.event();
   if(!ev)return fail('unknown_event');
+  if(ev.pointCamp)return fail('use_point_donation');
   const current=row??emptyRow(ev.event,scope.accountId);
   const view=(account:WorldBossAccountEventV108,campLevels:WorldBossCampLevelsV109,repeated:boolean,receipt?:WorldBossBundleReceiptV120)=>
    ({donations:account.donations,sigilsThisEvent:worldBossSigilsEarnedV108(account),campLevels,repeated,...(receipt?{receipt}:{})});
@@ -337,8 +344,9 @@ export interface WorldBossOverviewV109{
  readonly battleStartsAtMs?:number;readonly canAttack?:boolean;readonly canDonate?:boolean;
  readonly campProgress?:WorldBossEventRowV109['campProgress'];
  readonly campRecipes?:ReturnType<typeof worldBossCampRecipesV120>;
+ readonly pointCamp?:PointCampSnapshotV123;
  readonly campLevels:WorldBossCampLevelsV109;
- readonly attemptsLeft:number;readonly donationsLeft:number;
+ readonly attemptsLeft:number;readonly donationsLeft:number|null;
  readonly sigilsThisEvent:number;readonly sigilCap:number;readonly impactTotal:number;readonly creditedTotal:number;
  /** An attempt that was reserved but not settled. Repeat this request ID to finish it. */
  readonly pendingRequestId:string|null;
@@ -369,12 +377,13 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
   return {eventId:e.eventId,bossId:e.bossId,startsAtMs:e.startsAtMs,endsAtMs:e.endsAtMs,open:nowMs>=e.startsAtMs&&nowMs<e.endsAtMs,
    ...(e.battleStartsAtMs===undefined?{}:{battleStartsAtMs:e.battleStartsAtMs}),
    canAttack:worldBossRaidOpenV108(e,nowMs)&&!current.reservation&&worldBossAttemptsLeftV108(account)>0,
-   canDonate:worldBossDonationOpenV108(e,nowMs)&&account.donations<WORLD_BOSS_SIGILS_V108.donationsPerEvent&&
-    (!ev.campProgress||TRACKS.some(t=>ev.campLevels[t]<2)),
+   canDonate:worldBossDonationOpenV108(e,nowMs)&&(ev.pointCamp?TRACKS.some(t=>ev.pointCamp!.levels[t]<5):account.donations<WORLD_BOSS_SIGILS_V108.donationsPerEvent&&
+    (!ev.campProgress||TRACKS.some(t=>ev.campLevels[t]<2))),
+   ...(ev.pointCamp?{pointCamp:ev.pointCamp}:{}),
    ...(ev.campProgress?{campProgress:ev.campProgress,campRecipes:worldBossCampRecipesV120(e.bossId)}:{}),
    phase:worldBossPhaseV108(e,ev.world),remainingBps:worldBossRemainingBpsV108(e,ev.world),defeated:ev.world.remainingHp===0,
    campLevels:ev.campLevels,attemptsLeft:worldBossAttemptsLeftV108(account),
-   donationsLeft:WORLD_BOSS_SIGILS_V108.donationsPerEvent-account.donations,
+   donationsLeft:ev.pointCamp?null:WORLD_BOSS_SIGILS_V108.donationsPerEvent-account.donations,
    sigilsThisEvent:worldBossSigilsEarnedV108(account),sigilCap:WORLD_BOSS_SIGILS_V108.eventCap,
    impactTotal:worldBossImpactTotalV108(account),creditedTotal:worldBossCreditedTotalV108(account),
    pendingRequestId:current.reservation?.requestId??null,

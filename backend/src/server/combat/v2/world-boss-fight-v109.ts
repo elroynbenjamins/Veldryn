@@ -26,6 +26,7 @@ import {buildWorldBossAuthoredReviewV2,type WorldBossReviewId,type WorldBossRevi
 import {WORLD_BOSS_ATTEMPT_DURATION_MS_V108,WORLD_BOSS_BALANCE_VERSION_V108,WORLD_BOSS_MAX_ROSTER_V108,WORLD_BOSS_TICK_MS_V108,
  worldBossGuardMaxV108,worldBossLocalProfileV108,worldBossMitigationConstantV108,type WorldBossRoleV108} from './world-boss-balance-v108';
 import type {WorldBossReviewTactic} from './world-boss-preparation-review';
+import type {PointCampSnapshotV123} from './world-boss-point-snapshot-v123';
 import {WORLD_BOSS_MECHANICS_VERSION_V119,type WorldBossMechanicsVersionV119} from './world-boss-mechanics-v119';
 import type {WorldBossFightResultV108} from './world-boss-season-v108';
 import type {WorldBossFightRequestV109,WorldBossFrozenRosterV109,WorldBossPortsV109} from './world-boss-service-v109';
@@ -56,6 +57,7 @@ export interface WorldBossFightInputV109{
  readonly reservationId?:string;
  readonly tactic?:WorldBossReviewTactic;
  readonly camp?:WorldBossWarCampLevelsV11;
+ readonly pointCamp?:PointCampSnapshotV123;
  /** Balance sweeps only. The service never passes these. */
  readonly pressure?:number;readonly durationMs?:number;readonly guardMax?:number;
 }
@@ -79,7 +81,7 @@ export function fightWorldBossRosterV109(input:WorldBossFightInputV109){
  const combatInput:CombatInput={seed:input.seed,players:characters.map(c=>c.actor),enemies:[boss],
   maxDurationMs:input.durationMs??WORLD_BOSS_ATTEMPT_DURATION_MS_V108,tickMs:WORLD_BOSS_TICK_MS_V108,
   mitigationConstant:worldBossMitigationConstantV108(bossId)};
- const camp=makeWorldBossWarCampSnapshotV11({eventId,revision:1,
+ const camp=input.pointCamp??makeWorldBossWarCampSnapshotV11({eventId,revision:1,
   levels:input.camp??{fortifications:0,fieldProvisions:0,siegecraft:0}});
  const scope:WorldBossSharedRosterReviewV2={accountId,eventId,reservationId:input.reservationId??'WB109_RESERVATION',
   attempt:input.attempt,entitlementRevision:1,unlockedCharacterSlots:3,
@@ -262,7 +264,8 @@ export function worldBossCombatPortsV109(source:WorldBossRosterSourceV109):Pick<
     accountId:request.accountId,eventId:request.eventId,attempt:request.ordinal,camp:request.campLevels,
     reservationId:'WB109_'+request.eventId+'_'+request.ordinal,
     ...(request.worldRemainingBps===undefined?{}:{worldRemainingBps:request.worldRemainingBps}),
-    ...(request.mechanicsVersion===undefined?{}:{mechanicsVersion:request.mechanicsVersion})});
+    ...(request.mechanicsVersion===undefined?{}:{mechanicsVersion:request.mechanicsVersion}),
+    ...(request.pointCamp?{pointCamp:request.pointCamp}:{})});
    return {result:played.result,replay:played.replay};
   },
  };

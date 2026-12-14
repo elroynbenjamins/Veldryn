@@ -159,7 +159,7 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
 ):{input:CombatInput;authority:ChoiceEngineAuthority}{
  if(typeof verify!=='function'||!input||!Array.isArray(input.players)||!Array.isArray(input.enemies)||!input.players.length||!input.enemies.length||
  input.initialPlayerState&&Object.keys(input.initialPlayerState).length>0||input.enemyDamageProfile!==undefined||!Array.isArray(players)||!Array.isArray(enemies)||players.length!==input.players.length||enemies.length!==input.enemies.length)fail('complete_new_encounter_required');
- if(worldBossConstellation&&(![1,1.05].includes(worldBossConstellation.startingHpMultiplier)||
+ if(worldBossConstellation&&(![1,1.03,1.05,1.06,1.09,1.12,1.15].some(n=>Math.abs(n-worldBossConstellation.startingHpMultiplier)<1e-9)||
   input.enemies.length!==1||!input.enemies[0].boss||
   players.some(p=>p.policyVersion!==CONSTELLATION_POLICY_VERSION_V2)))return fail('world_boss_constellation_scope');
  const ids=[...input.players,...input.enemies].map(a=>a.id);

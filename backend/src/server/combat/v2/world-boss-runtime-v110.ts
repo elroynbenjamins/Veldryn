@@ -20,6 +20,8 @@ import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,op
  worldBossRankingsV109,worldBossReplayV109,type WorldBossCampTrackV109,type WorldBossPortsV109} from './world-boss-service-v109';
 import {createWorldBossStorePgV110,type WorldBossPgV110,type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossBundleDebitV113,type WorldBossGrantDeliveryV120} from './world-boss-store-pg-v110';
 
+import {createWorldBossPointCampPgV122,type PointCampDebitV122} from './world-boss-point-camp-v122';
+
 export const WORLD_BOSS_RUNTIME_V110_LIVE=false as const;
 export interface WorldBossRuntimeConfigV110{
  /** The release switch. Anything but `true` refuses to build the runtime. */
@@ -39,6 +41,8 @@ export interface WorldBossRuntimeConfigV110{
  readonly supplies?:WorldBossSuppliesPortV110;
  readonly bundleDebit?:WorldBossBundleDebitV113;
  readonly grantDelivery?:WorldBossGrantDeliveryV120;
+ /** Explicit review-only opt-in for point donations and five-tier combat. */
+ readonly pointDebit?:PointCampDebitV122;
  readonly loadout?:WorldBossLoadoutLoaderV110;
  /** Explicit authoritative reader for scheduled events. No bare fallback. */
  readonly characterReader?:WorldBossCharacterReaderV110;
@@ -65,7 +69,8 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  if(!config||config.enabled!==true)fail('disabled');
  if(!(config.chestSecret instanceof Uint8Array)||config.chestSecret.length!==32)fail('invalid_chest_secret');
  const secret=config.chestSecret,nowMs=config.nowMs??(()=>Date.now());
- const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,bundleDebit:config.bundleDebit});
+ const pointCamp=config.pointDebit?createWorldBossPointCampPgV122(config.pg,config.pointDebit):undefined;
+ const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,bundleDebit:config.bundleDebit,pointCampEnabled:!!pointCamp});
  const combat=worldBossCombatPortsV109(createWorldBossLiveRosterSourceV110({
   reader:config.characterReader??createWorldBossCharacterReaderPgV110(config.pg,config.loadout),snapshots:store.rosters,
   policies:config.policies??WORLD_BOSS_COMBAT_POLICIES_V111,
@@ -82,7 +87,14 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
   const eventId=text(body.eventId)||await store.currentEventId(nowMs())||fail('no_event');
   const scope={accountId,eventId};
   switch(body.action){
-   case 'overview':return worldBossOverviewV109(ports,scope);
+   case 'overview':{
+    const overview=await worldBossOverviewV109(ports,scope);
+    return overview.pointCamp&&pointCamp?{...overview,contribution:await pointCamp.overview(eventId,accountId)}:overview;
+   }
+   case 'donate_points':{
+    if(!pointCamp)return fail('point_camp_unavailable');
+    return pointCamp.donate({...scope,requestId:text(body.requestId),track:body.track as WorldBossCampTrackV109,itemId:text(body.itemId),quantity:body.quantity as number});
+   }
    case 'attack':return attackWorldBossV109(ports,{...scope,requestId:text(body.requestId),
     characterIds:Array.isArray(body.characterIds)?body.characterIds as string[]:[]});
    case 'donate':return donateWorldBossSuppliesV109(ports,{...scope,requestId:text(body.requestId),track:body.track as WorldBossCampTrackV109});

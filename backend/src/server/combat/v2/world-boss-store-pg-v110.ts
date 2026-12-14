@@ -23,6 +23,9 @@ import {addCampBundleV113,campLevelsV113,emptyCampCountsV113,validateCampGoalsV1
 
 import {WORLD_BOSS_CAMP_RECIPE_VERSION_V120,worldBossCampRecipeV120,type WorldBossBundleReceiptV120} from './world-boss-camp-recipes-v120';
 
+import {makePointCampSnapshotV123,legacyStandingCampLevelsV123} from './world-boss-point-snapshot-v123';
+import type {CampGoalsV121,CampCountsV121} from './world-boss-contribution-policy-v121';
+
 export const WORLD_BOSS_STORE_PG_V110_LIVE=false as const;
 export interface WorldBossPgV110 extends WorldBossSqlV110{
  /** Runs the work on one connection inside BEGIN / COMMIT, and ROLLBACK when it throws. */
@@ -64,9 +67,9 @@ const json=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
 const whole=(v:unknown,code:string)=>{const n=Number(v);return Number.isSafeInteger(n)?n:fail(code);};
 const check=(eventId:string,accountId:string)=>{if(!EVENT.test(eventId)||!UUID.test(accountId))fail('invalid_scope');};
 interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string;ends_at_ms:string;shop_closes_at_ms:string;battle_starts_at_ms:string|null;
- world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown;camp_goals:unknown;camp_counts:unknown;camp_recipe_version:string|null}
+ world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown;camp_goals:unknown;camp_counts:unknown;camp_recipe_version:string|null;point_goals:unknown;point_counts:unknown}
 
-export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;bundleDebit?:WorldBossBundleDebitV113;maxRetries?:number}={}):WorldBossStorePgV110{
+export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;bundleDebit?:WorldBossBundleDebitV113;pointCampEnabled?:boolean;maxRetries?:number}={}):WorldBossStorePgV110{
  if(!pg||typeof pg.query!=='function'||typeof pg.transaction!=='function')fail('private_pg_required');
  const retries=options.maxRetries??8;
  const run=<T>(scope:{eventId:string;accountId:string},work:(tx:WorldBossTxV109)=>Promise<T>)=>pg.transaction(async sql=>{
@@ -86,18 +89,18 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    },
    async event(){
     const r=await sql.query<EventDbRow>('select event_id,boss_id,starts_at_ms::text,ends_at_ms::text,shop_closes_at_ms::text,battle_starts_at_ms::text,'+
-     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels,camp_goals,camp_counts,camp_recipe_version from '+S+'events where event_id=$1',[eventId]);
+     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels,camp_goals,camp_counts,camp_recipe_version,point_goals,point_counts from '+S+'events where event_id=$1',[eventId]);
     if(!r.rows.length)return null;
     const e=r.rows[0];
-    // Point-mode events must use the dedicated V122 path until all five-tier
-    // combat/reward projections have been wired. No silent tier-zero fallback.
-    if(e.camp_recipe_version==='wb_contribution_v121')return fail('point_camp_runtime_pending');
+    if(e.camp_recipe_version==='wb_contribution_v121'&&!options.pointCampEnabled)return fail('point_camp_runtime_pending');
+    const pointCamp=e.camp_recipe_version==='wb_contribution_v121'?makePointCampSnapshotV123(eventId,json<CampGoalsV121>(e.point_goals),json<CampCountsV121>(e.point_counts)):undefined;
     readRevision=whole(e.revision,'corrupt_event');
     return {event:{eventId:e.event_id,bossId:e.boss_id,startsAtMs:whole(e.starts_at_ms,'corrupt_event'),endsAtMs:whole(e.ends_at_ms,'corrupt_event'),
       worldMaxHp:whole(e.world_max_hp,'corrupt_event'),
       ...(e.battle_starts_at_ms===null?{}:{battleStartsAtMs:whole(e.battle_starts_at_ms,'corrupt_event')})},
      world:{eventId:e.event_id,remainingHp:whole(e.remaining_hp,'corrupt_event'),revision:readRevision},
-     campLevels:e.camp_goals===null?json<WorldBossCampLevelsV109>(e.camp_levels):campLevelsV113(json<CampGoalsV113>(e.camp_goals),json<CampCountsV113>(e.camp_counts)),
+     campLevels:pointCamp?legacyStandingCampLevelsV123(pointCamp):e.camp_goals===null?json<WorldBossCampLevelsV109>(e.camp_levels):campLevelsV113(json<CampGoalsV113>(e.camp_goals),json<CampCountsV113>(e.camp_counts)),
+     ...(pointCamp?{pointCamp}:{}),
       ...(e.camp_goals===null?{}:{campProgress:{goals:json<CampGoalsV113>(e.camp_goals),counts:json<CampCountsV113>(e.camp_counts)}}),
       shopClosesAtMs:whole(e.shop_closes_at_ms,'corrupt_event')} satisfies WorldBossEventRowV109;
    },
@@ -143,13 +146,18 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    },
    async lockScheduledCamp(){
     // Serialized with donations. Check the database clock AFTER acquiring the row lock.
-    const r=await sql.query<{battle_starts_at_ms:string|null;ends_at_ms:string;camp_goals:unknown;camp_counts:unknown}>(
-     'select battle_starts_at_ms::text,ends_at_ms::text,camp_goals,camp_counts from '+S+'events where event_id=$1 for update',[eventId]);
+    const r=await sql.query<{battle_starts_at_ms:string|null;ends_at_ms:string;camp_goals:unknown;camp_counts:unknown;camp_recipe_version:string|null;point_goals:unknown;point_counts:unknown}>(
+     'select battle_starts_at_ms::text,ends_at_ms::text,camp_goals,camp_counts,camp_recipe_version,point_goals,point_counts from '+S+'events where event_id=$1 for update',[eventId]);
     const e=r.rows[0];
-    if(!e||e.battle_starts_at_ms===null||e.camp_goals===null)return fail('scheduled_camp_unavailable');
+    if(!e||e.battle_starts_at_ms===null)return fail('scheduled_camp_unavailable');
     const clock=await sql.query<{now_ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as now_ms',[]);
     const now=whole(clock.rows[0]?.now_ms,'invalid_clock');
     if(now<whole(e.battle_starts_at_ms,'corrupt_event')||now>=whole(e.ends_at_ms,'corrupt_event'))return fail('event_closed');
+    if(e.camp_recipe_version==='wb_contribution_v121'){
+     if(!options.pointCampEnabled)return fail('point_camp_runtime_pending');
+     return legacyStandingCampLevelsV123(makePointCampSnapshotV123(eventId,json<CampGoalsV121>(e.point_goals),json<CampCountsV121>(e.point_counts)));
+    }
+    if(e.camp_goals===null)return fail('scheduled_camp_unavailable');
     return campLevelsV113(json<CampGoalsV113>(e.camp_goals),json<CampCountsV113>(e.camp_counts));
    },
    async contributeSupplies(track){

@@ -3,6 +3,7 @@
  * No global HP, inventory, settlement or public runtime authority. */
 import {deriveWorldBossWarCampEffectsV11,type WorldBossWarCampSnapshotV11} from '../world-boss-war-camp-v11';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import {derivePointCampV123,POINT_CAMP_SNAPSHOT_VERSION_V123,type PointCampSnapshotV123} from './world-boss-point-snapshot-v123';
 import type {WorldBossReviewId,WorldBossReviewPhase} from './world-boss-authored-review';
 import type {CombatInput} from '../types';
 export type WorldBossReviewTactic='steady_assault'|'hold_line'|'break_armor';
@@ -11,7 +12,7 @@ export interface WorldBossPreparationReviewV2{
  readonly bossId:WorldBossReviewId;
  readonly phase:WorldBossReviewPhase;
  readonly tactic:WorldBossReviewTactic;
- readonly camp:WorldBossWarCampSnapshotV11;
+ readonly camp:WorldBossWarCampSnapshotV11|PointCampSnapshotV123;
  readonly guardMax:number;
  readonly worldRemainingBps?:number;
 }
@@ -26,8 +27,9 @@ export function deriveWorldBossPreparationReviewV2(p:WorldBossPreparationReviewV
  const bps=p.worldRemainingBps;
  if(bps!==undefined&&(!Number.isInteger(bps)||bps<0||bps>10000||
   (bps>7000?'armored':bps>3000?'exposed':'enraged')!==p.phase))throw Error('world_boss_shared_hp_scope');
- const camp=deriveWorldBossWarCampEffectsV11(p.camp);
- return {digest:enemyV2SnapshotDigest(p),startingHpMultiplier:camp.startingHpMultiplier,
+ const pointMode=p.camp.version===POINT_CAMP_SNAPSHOT_VERSION_V123;
+ const camp=pointMode?derivePointCampV123(p.camp as PointCampSnapshotV123,scope.eventId):deriveWorldBossWarCampEffectsV11(p.camp as WorldBossWarCampSnapshotV11);
+ return {digest:enemyV2SnapshotDigest(p),pointMode,startingHpMultiplier:camp.startingHpMultiplier,
   ...(bps===undefined?{}:{worldRemainingBps:bps}),
   bossIncomingMultiplier:(1-camp.bossDamageReduction)*(p.tactic==='hold_line'?.95:1),
   healingMultiplier:camp.healingMultiplier,
@@ -95,6 +97,7 @@ export interface WorldBossGuardPortReviewV2{
  readonly bossId:WorldBossReviewId;
  readonly bossIncomingMultiplier:number;
  readonly healingMultiplier:number;
+ readonly pointMode?:boolean;
  readonly worldRemainingBps?:number;
  /** Gate only authored reform casts; never inspect client ability data. */
  canReform?(atMs:number):boolean;
@@ -106,6 +109,7 @@ export function createWorldBossGuardRuntimeReviewV2(bossId:WorldBossReviewId,eff
  const trace:WorldBossGuardHitReviewV2[]=[];
  const port:WorldBossGuardPortReviewV2={
   bossId,bossIncomingMultiplier:effects.bossIncomingMultiplier,healingMultiplier:effects.healingMultiplier,
+  ...(effects.pointMode?{pointMode:true}:{}),
   ...(effects.worldRemainingBps===undefined?{}:{worldRemainingBps:effects.worldRemainingBps}),
   canReform(atMs){return atMs>=12000&&state.max>0&&state.remaining<=state.max*.60&&atMs>=state.exposedUntilMs;},
   resolveHit(atMs,actorId,abilityId,amount){

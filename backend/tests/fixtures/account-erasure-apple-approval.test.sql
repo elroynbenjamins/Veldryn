@@ -29,6 +29,7 @@ begin
  if private.apple_erasure_issue_approval_candidate(a,s,gen_random_uuid(),c,repeat('a',64)) is not null then raise exception 'WRONG_REQUEST_ISSUE';end if;
  j:=private.apple_erasure_issue_approval_candidate(a,s,r,c,repeat('a',64));
  if j->>'challengeId' is distinct from c::text or j ? 'subject' then raise exception 'ISSUE';end if;
+ if private.apple_erasure_read_approval_challenge_candidate(a,s)->>'challengeId' is distinct from c::text or private.apple_erasure_read_approval_challenge_candidate(a,other) is not null then raise exception 'WRONG_READBACK';end if;
  if private.apple_erasure_record_approval_candidate(a,s,r,c,'fixture-subject') then raise exception 'UNCONSUMED_APPROVAL';end if;
  if private.apple_erasure_consume_approval_candidate(a,other,c) is not null then raise exception 'CROSS_SESSION';end if;
  update private.online_account_deletion_requests_v1 set status='cancelled' where account_id=a;
@@ -39,6 +40,7 @@ begin
  update auth.identities set provider_id='fixture-subject' where user_id=a;
  if private.apple_erasure_consume_approval_candidate(a,s,c)->>'consumed' is distinct from 'true' then raise exception 'CONSUME';end if;
  if private.apple_erasure_consume_approval_candidate(a,s,c) is not null then raise exception 'REPLAY';end if;
+ if private.apple_erasure_read_approval_challenge_candidate(a,s) is not null then raise exception 'CONSUMED_CHALLENGE_READ';end if;
  if private.apple_erasure_record_approval_candidate(a,s,r,c,'wrong-subject') then raise exception 'WRONG_SUBJECT_PROOF';end if;
  update private.apple_erasure_approval_challenges_candidate set issued_at=issued_at-interval '6 minutes',expires_at=expires_at-interval '6 minutes',consumed_at=consumed_at-interval '6 minutes' where account_id=a;
  if private.apple_erasure_record_approval_candidate(a,s,r,c,'fixture-subject') then raise exception 'EXPIRED_APPROVAL';end if;

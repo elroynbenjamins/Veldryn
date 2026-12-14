@@ -56300,12 +56300,28 @@ function coopSavedSkillCompilerAvailableV2() {
   }
   return true;
 }
+var INVALID_SAVED_BUILD = /* @__PURE__ */ Symbol("coop_invalid_saved_build");
+var SAVED_BUILD_INVALID = /^choice_stats_(skill_selection(?:_|$)|skill_read_scope$|skill_character_level_mismatch$|budget_or_class$|node_identity$|disconnected_nodes$|invalid_stat$)/;
+async function readSavedTreeForCoop(services, accountId, state, version, serverNow, includeSkills) {
+  try {
+    return await readEncounterTreeV2(services, accountId, state, version, serverNow, includeSkills);
+  } catch (error) {
+    if (error instanceof Error && SAVED_BUILD_INVALID.test(error.message)) return INVALID_SAVED_BUILD;
+    throw error;
+  }
+}
 async function deriveOnlineCoopSavedLoadout(services, accountId, state, version, serverNow) {
   const treeActive = encounterTreeAuthorityActiveV2(services, serverNow);
   const skillsActive = encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services.coopSkillTreeAuthorityFromMs }, serverNow);
   if (skillsActive && !treeActive) throw Error("coop_choice_skills_requires_tree_authority");
-  const tree = treeActive ? await readEncounterTreeV2(services, accountId, state, version, serverNow, skillsActive) : void 0;
-  return deriveOnlineCoopLoadout(accountId, state, version, tree?.effects, skillsActive ? tree?.skills : void 0);
+  let tree = treeActive ? await readSavedTreeForCoop(services, accountId, state, version, serverNow, skillsActive) : void 0;
+  let skills = skillsActive ? tree?.skills : void 0;
+  if (skillsActive && tree === INVALID_SAVED_BUILD) {
+    tree = treeActive ? await readSavedTreeForCoop(services, accountId, state, version, serverNow, false) : void 0;
+    skills = void 0;
+  }
+  if (tree === INVALID_SAVED_BUILD) tree = void 0;
+  return deriveOnlineCoopLoadout(accountId, state, version, tree?.effects, skills);
 }
 function onlineCoopLoadoutHash(record3) {
   const canonical2 = (value) => Array.isArray(value) ? "[" + value.map(canonical2).join(",") + "]" : value !== null && typeof value === "object" ? "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonical2(value[key])).join(",") + "}" : JSON.stringify(value);

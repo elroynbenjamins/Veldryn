@@ -144,12 +144,37 @@ export function coopSavedSkillCompilerAvailableV2():boolean{
 }
 /** The only live co-op projection entry point. Saved choices and the game
  * revision come from one service-role read; callers never supply coefficients. */
+/** Sentinel for a saved build the reader rejected, as opposed to no build. */
+const INVALID_SAVED_BUILD=Symbol('coop_invalid_saved_build') as unknown as Awaited<ReturnType<typeof readEncounterTreeV2>>;
+/** The reasons gameplay treats as "this saved build needs reviewing", rather
+ * than as a server fault. Kept in step with edge.ts's own buildInvalid test. */
+const SAVED_BUILD_INVALID=/^choice_stats_(skill_selection(?:_|$)|skill_read_scope$|skill_character_level_mismatch$|budget_or_class$|node_identity$|disconnected_nodes$|invalid_stat$)/;
+async function readSavedTreeForCoop(services:Parameters<typeof readEncounterTreeV2>[0],accountId:string,state:GameState,version:number,serverNow:number,includeSkills:boolean){
+ try{return await readEncounterTreeV2(services,accountId,state,version,serverNow,includeSkills);}
+ catch(error){
+  if(error instanceof Error&&SAVED_BUILD_INVALID.test(error.message))return INVALID_SAVED_BUILD;
+  throw error;
+ }
+}
 export async function deriveOnlineCoopSavedLoadout(services:{rpc:<T>(name:string,args:Record<string,unknown>)=>Promise<T>;statTreeAuthorityFromMs?:number;coopSkillTreeAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow:number){
  const treeActive=encounterTreeAuthorityActiveV2(services,serverNow);
  const skillsActive=encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.coopSkillTreeAuthorityFromMs},serverNow);
  if(skillsActive&&!treeActive)throw Error('coop_choice_skills_requires_tree_authority');
- const tree=treeActive?await readEncounterTreeV2(services,accountId,state,version,serverNow,skillsActive):undefined;
- return deriveOnlineCoopLoadout(accountId,state,version,tree?.effects,skillsActive?tree?.skills:undefined);
+ let tree=treeActive?await readSavedTreeForCoop(services,accountId,state,version,serverNow,skillsActive):undefined;
+ // A saved build can go stale against its own character: level up without
+ // re-saving and the relational character level no longer matches the
+ // XP-derived one. readEncounterTreeV2 throws choice_stats_* for that, and
+ // gameplay catches the same family and answers "Review Stats & Skills".
+ // Co-op had no equivalent, so the throw escaped as a 503 on the dungeon
+ // list. Fall back to the stat tree alone: entry keeps working, and the
+ // player's skills simply are not applied until they re-save.
+ let skills=skillsActive?tree?.skills:undefined;
+ if(skillsActive&&tree===INVALID_SAVED_BUILD){
+  tree=treeActive?await readSavedTreeForCoop(services,accountId,state,version,serverNow,false):undefined;
+  skills=undefined;
+ }
+ if(tree===INVALID_SAVED_BUILD)tree=undefined;
+ return deriveOnlineCoopLoadout(accountId,state,version,tree?.effects,skills);
 }
 export function onlineCoopLoadoutHash(record:AuthoritativeLoadoutRecord):string{
  const canonical=(value:unknown):string=>Array.isArray(value)?'['+value.map(canonical).join(',')+']':value!==null&&typeof value==='object'?'{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}':JSON.stringify(value);

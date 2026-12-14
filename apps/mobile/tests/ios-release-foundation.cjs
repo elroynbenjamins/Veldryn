@@ -58,6 +58,7 @@ assert.equal(tf.autoIncrement, true);
 assert.equal(tf.ios.simulator, false);
 assert.equal(eas.cli.appVersionSource, 'remote');
 assert.equal(tf.env.EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED, 'false');
+assert.equal(tf.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED, 'false');
 assert.equal(tf.env.EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED, 'false');
 assert.equal(tf.env.EXPO_NO_DOTENV, '1');
 assert.ok(eas.submit['ios-testflight'].ios);
@@ -73,6 +74,7 @@ for (const [key, value] of Object.entries({
   EXPO_PUBLIC_RELEASE_CHANNEL:'production',
   EXPO_PUBLIC_IOS_SMOKE_RUN_ID:marker,
   EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED:'true',
+  EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'true',
   EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED:'true',
   EXPO_NO_DOTENV:undefined
 })) assert.throws(() => assertIosTestflightEnvironment({...tfEnv,[key]:value}), undefined, key);
@@ -92,6 +94,7 @@ for(const [key,value] of Object.entries({
   EXPO_PUBLIC_RELEASE_CHANNEL:'staging',
   EXPO_PUBLIC_SOCIAL_NAMES_STAGING_PREVIEW:'true',
   EXPO_PUBLIC_IOS_SMOKE_RUN_ID:marker,
+  EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'true',
   EXPO_PUBLIC_SERVER_GAMEPLAY:undefined
 })) assert.throws(() => assertIosProductionEnvironment({...prodEnv,[key]:value}),undefined,key);
 assert.match(read('scripts/write-build-source.mjs'), /assertIosProductionEnvironment\(process\.env\)/);

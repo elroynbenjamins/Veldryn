@@ -15,8 +15,8 @@ import {gemRollPercentFromUnitV1,gemRolledValueV1,gemValueRangeV1} from '../src/
 import {executeGameCommand} from '../src/core/game-commands';
 import {totalXpAtLevel} from '../src/core/progression';
 import {RECIPES} from '../src/content/skills';
-import {MONSTERS,nativeMonsterRewardPreviewV2} from '../src/content/monsters';
-import {nativeGemRewardItemIdV2,settleHuntGemRewardRowsV2} from '../src/content/gem-reward-identities-v2';
+import {MONSTERS,nativeMonsterRewardPreviewV2,monsterRewardDisplayV2} from '../src/content/monsters';
+import {nativeGemRewardItemIdV2,settleHuntGemRewardRowsV2,nativeGemDropDisplayRowsV2} from '../src/content/gem-reward-identities-v2';
 import {gemPouch,gemStorageQuantity} from '../src/core/gem-pouch';
 
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
@@ -334,3 +334,10 @@ const savedSupport=checkpointSupport.checkpoint();const resumedSupport=createNat
 eq(resumedSupport.output(2000).directHealScale,1.042,'Benediction charge survives partial claim');eq(resumedSupport.barrierTotal(2000),4,'Mercy barrier survives partial claim');
 eq(resumedSupport.tick(3000,90,100),.24,'Renewal pending tick survives partial claim');eq(resumedSupport.tick(3000,90,100),0,'Resumed Renewal never ticks twice');eq(savedSupport.renewals[0].nextAt,3000,'Original checkpoint remains immutable');
 resumedSupport.reset();eq(resumedSupport.barrierTotal(3000),0,'Encounter reset drops temporary Mercy');ok(resumedSupport.nextTick()===Infinity,'Encounter reset drops pending Renewal');eq(resumedSupport.output(3000).directHealScale,1,'Encounter reset drops Benediction');
+
+// Keep new-hunt presentation in the same generation as fresh settlement,
+// without changing old drop tickets or independent RNG streams.
+const previewTickets=[{itemId:'WARD_SHARD',chance:.1,min:1,max:2},{itemId:'raw_gem:stat_iron:g1',chance:.2,min:2,max:3},{itemId:'OATHGLASS_SHARD',chance:.3,min:1,max:1}];
+const mergedPreview=nativeGemDropDisplayRowsV2(previewTickets);ok(mergedPreview.length===2,'Merged successor displayed once');eq(mergedPreview[0].chance,.28,'Independent ticket union probability, not summed chance');ok(mergedPreview[0].itemId==='raw_gem:stat2_fortitude:g1'&&mergedPreview[0].min===1&&mergedPreview[0].max===5,'Merged conditional quantity bounds');ok(JSON.stringify(mergedPreview[1])===JSON.stringify(previewTickets[2]),'Unrelated material unchanged');
+const guaranteedPreview=nativeGemDropDisplayRowsV2([{...previewTickets[0],chance:1,min:2,max:2},{...previewTickets[1],chance:1,min:3,max:3}]);ok(guaranteedPreview[0].chance===1&&guaranteedPreview[0].min===5&&guaranteedPreview[0].max===5,'Guaranteed ticket minimum conserved');
+for(const monster of MONSTERS){const before=JSON.stringify(monster.drops),legacy=monsterRewardDisplayV2(monster,1),native=monsterRewardDisplayV2(monster,2);ok(JSON.stringify(legacy)===before,'Old display preserved before cutover');ok(native.every(row=>nativeGemRewardItemIdV2(row.itemId)===row.itemId),'No legacy gem IDs in new hunt display');ok(JSON.stringify(monster.drops)===before,'Display never mutates authored settlement table');}

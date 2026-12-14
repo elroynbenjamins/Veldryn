@@ -39,3 +39,21 @@ export function settleHuntGemRewardRowsV2<T extends {itemId:string}>(rows:readon
  if(version!==undefined&&version!==1&&version!==2)throw Error('invalid_gem_reward_version');
  return version===2?projectNewGemRewardRowsV2(rows):rows.map(row=>({...row}));
 }
+
+export type GemDropPreviewRowV2={itemId:string;chance:number;min:number;max:number};
+/** Presentation ONLY. When separate old tickets merge into one native ID,
+ * show the probability of at least one success, not the sum of chances.
+ * Quantity bounds are conditional on success. Never use these merged rows
+ * for settlement or RNG: preserve the independent original tickets. */
+export function nativeGemDropDisplayRowsV2(rows:readonly GemDropPreviewRowV2[]):GemDropPreviewRowV2[]{
+ const projected=projectNewGemRewardRowsV2(rows),byId=new Map<string,GemDropPreviewRowV2[]>();
+ for(const row of projected){if(!/^(?:raw_gem|gem):(?:stat2|effect2)_[a-z_]+:g[1-5]$/.test(row.itemId))continue;const prior=byId.get(row.itemId);if(prior)prior.push(row);else byId.set(row.itemId,[row]);}
+ const seen=new Set<string>();return projected.flatMap(row=>{
+  const tickets=byId.get(row.itemId);if(!tickets||tickets.length===1)return [row];
+  if(seen.has(row.itemId))return [];seen.add(row.itemId);
+  const possible=tickets.filter(t=>t.chance>0);if(!possible.length)return [{...row,chance:0}];
+  const guaranteed=possible.filter(t=>t.chance>=1),min=guaranteed.length?guaranteed.reduce((n,t)=>n+t.min,0):Math.min(...possible.map(t=>t.min));
+  const chance=guaranteed.length?1:-Math.expm1(possible.reduce((n,t)=>n+Math.log1p(-t.chance),0));
+  return [{itemId:row.itemId,chance,min,max:possible.reduce((n,t)=>n+t.max,0)}];
+ });
+}

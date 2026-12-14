@@ -2,7 +2,7 @@ export interface GoalSource{kind:string;id:string;label:string;available:boolean
 import type {GameState,SkillId} from './types';
 import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES,HERBALISM_ESSENCE_BY_ZONE} from '../content/herbalism';
-import {MONSTERS} from '../content/monsters';
+import {MONSTERS,monsterRewardDisplayV2} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
 import {dungeonMaterialSourceById,dungeonMaterialSourcesForItem} from '../content/dungeon-material-sources';
 import {ITEMS} from '../content/items';
@@ -118,8 +118,8 @@ export function activitySourceItemSourceEntries(state:GameState,itemId:string):A
   const destination:ActivitySourceDestination={kind:'skills',skillId:recipe.skillId as SkillId,mode:'crafting',recipeId:recipe.id,button:`Craft ${recipe.name}`,detail:`${recipe.name} · makes ${recipe.output.quantity} per craft · ${skillLabel(recipe.skillId)} Lv ${recipe.level}.`};
   candidates.push({type:'crafting',typeLabel:'Crafting',title:recipe.name,destination,availability:activitySourceDestinationAvailability(state,destination),typePriority:1,progressionLevel:recipe.level});
  }
- for(const monster of MONSTERS.filter(row=>row.drops.some(drop=>drop.itemId===itemId))){
-  const drop=monster.drops.find(row=>row.itemId===itemId)!,region=regionForZoneName(monster.zone),quantity=drop.min===drop.max?`${drop.min}`:`${drop.min}–${drop.max}`,destination:ActivitySourceDestination={kind:'combat',monsterId:monster.id,zoneName:monster.zone,regionId:region?.id,button:`Hunt ${monster.name}`,detail:`${monster.name} in ${monster.zone} · ${sourceChanceLabel(drop.chance)} drop · ${quantity} on hit.`};
+ for(const monster of MONSTERS.filter(row=>monsterRewardDisplayV2(row).some(drop=>drop.itemId===itemId))){
+  const drop=monsterRewardDisplayV2(monster).find(row=>row.itemId===itemId)!,region=regionForZoneName(monster.zone),quantity=drop.min===drop.max?`${drop.min}`:`${drop.min}–${drop.max}`,destination:ActivitySourceDestination={kind:'combat',monsterId:monster.id,zoneName:monster.zone,regionId:region?.id,button:`Hunt ${monster.name}`,detail:`${monster.name} in ${monster.zone} · ${sourceChanceLabel(drop.chance)} drop · ${quantity} on hit.`};
   candidates.push({type:'monster_drop',typeLabel:'Monster Drop',title:monster.name,destination,availability:activitySourceDestinationAvailability(state,destination),typePriority:2,progressionLevel:monster.unlockLevel});
  }
  for(const dungeon of dungeonMaterialSourcesForItem(itemId)){

@@ -144,6 +144,8 @@ export function createChestPostgresStoreV70(
  pool:ChestPoolV70,ports:ChestPhysicalPortsV70,qaEnabled=false,
  /** Explicit isolated V102 review port; old callers remain fail-closed. */
  gatheringMintReview?:{grant:(tx:ChestSqlV70,receipt:FrozenChestReceiptV69)=>Promise<ChestPhysicalGrantV70>},
+ /** Explicit isolated Party 2.3 exact-copy writer. Never used by World Bosses. */
+ partyMintReview?:{grant:(tx:ChestSqlV70,receipt:FrozenChestReceiptV69)=>Promise<ChestPhysicalGrantV70>},
 ):ChestGrantStoreV69{
  return {
   async withLockedAccountSource<T>(accountId:string,sourceKey:string,
@@ -247,6 +249,14 @@ export function createChestPostgresStoreV70(
       // registered, verified EQ2 item writer. Never commit a simulated
       // Equipment 2.0 item or use the old character v24 instance table.
       if(drop.type==='equipment'){
+       if(partyMintReview&&!isWorldBoss&&sourceKey.startsWith('party-event:')&&index===0&&
+        receipt.drops.length===1&&receipt.tableId==='party_event_chest'&&
+        receipt.proofVersion==='party-event-proof-v61'&&receipt.equipmentDeliveryMode==='character'&&
+        receipt.recipientCharacterId!==null&&drop.quantity===1){
+        const grant=await partyMintReview.grant(conn,receipt);
+        await writeLeg('drop',index,drop.entryId,drop.quantity,grant,true);
+        granted.add(index);return;
+       }
        if(gatheringMintReview&&isWorldBoss&&index===0&&receipt.drops.length===1&&
         receipt.tableId==='world_boss_chest'&&/^world_boss_v98_unified_(hollowroot|sunscar|frostmarch)$/.test(receipt.tableVersion)&&
         receipt.equipmentDeliveryMode==='account_unclaimed'&&receipt.recipientCharacterId===null){

@@ -98,6 +98,7 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
   if(body.action==='premium_shop')return premiumShop?premiumShop.overview(accountId):fail('premium_shop_unavailable');
   if(body.action==='buy_premium_set')return premiumShop?premiumShop.buy(accountId,text(body.setId),text(body.requestId)):fail('premium_shop_unavailable');
   if(body.action==='gathering_rewards')return store.gatheringEntitlements(accountId);
+  if(body.action==='gathering_collection')return gathering?gathering.collection({accountId,characterId:text(body.characterId),skill:body.skill as GatheringEquipCommandV125['skill']},body.slot as GatheringEquipCommandV125['slot'],typeof body.after==='string'?body.after:null,typeof body.limit==='number'?body.limit:20):fail('gathering_loadout_unavailable');
   if(body.action==='gathering_loadout')return gathering?gathering.overview({accountId,characterId:text(body.characterId),skill:body.skill as GatheringEquipCommandV125['skill']}):fail('gathering_loadout_unavailable');
   if(body.action==='gathering_equip')return gathering?gathering.equip({accountId,characterId:text(body.characterId),skill:body.skill as GatheringEquipCommandV125['skill'],slot:body.slot as GatheringEquipCommandV125['slot'],instanceId:body.instanceId===null?null:text(body.instanceId),requestId:text(body.requestId)}):fail('gathering_loadout_unavailable');
   const eventId=text(body.eventId)||await store.currentEventId(nowMs())||fail('no_event');

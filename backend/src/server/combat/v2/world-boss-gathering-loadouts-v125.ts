@@ -52,6 +52,37 @@ export async function readGatheringLoadoutV125(sql:WorldBossSqlV110,scope:Scope)
 export function createGatheringLoadoutsV125(pg:WorldBossPgV110,verifyIdle:GatheringActivityFenceV125){
  return {
   async overview(scope:Scope){return pg.transaction(tx=>readGatheringLoadoutV125(tx,scope));},
+  /** Server-owned collection view, scoped to one owned character and skill.
+   * Always include equipped slots and owned-slot progress, paginate only the
+   * selected slot's copies. No client-supplied roll or custody metadata. */
+  async collection(scope:Scope,slot:GatheringGearSlotV64,after:string|null=null,limit=20){
+   check(scope);
+   if(!WORLD_BOSS_GATHERING_SLOTS.includes(slot)||!Number.isSafeInteger(limit)||limit<1||limit>50||
+    (after!==null&&(typeof after!=='string'||!/^wbgear:[a-z0-9:_-]{1,180}$/.test(after))))return fail('invalid_gathering_collection');
+   return pg.transaction(async tx=>{
+    await accountLock(tx,scope.accountId);await assertOwned(tx,scope);
+    const equipped=await readGatheringLoadoutV125(tx,scope);
+    const bossId=scope.skill==='woodcutting'?'hollowroot':scope.skill==='mining'?'sunscar':'frostmarch';
+    const slots=(await tx.query<{slot:GatheringGearSlotV64;count:string}>('select slot,count(*)::text from '+S+'gathering_entitlements where account_id=$1::uuid and boss_id=$2 group by slot',[scope.accountId,bossId])).rows;
+    const ownedSlots=Object.fromEntries(slots.map(r=>{
+     const count=Number(r.count);
+     if(!WORLD_BOSS_GATHERING_SLOTS.includes(r.slot)||!Number.isSafeInteger(count)||count<1)return fail('invalid_gathering_collection_count');
+     return [r.slot,count];
+    }));
+    const rows=(await tx.query<{doc:unknown;event_id:string;source_key:string;account_doc:unknown;instance_id:string;holder_id:string|null}>(
+     'select e.doc,e.event_id,e.source_key,e.instance_id,a.doc as account_doc,l.character_id::text as holder_id from '+S+'gathering_entitlements e join '+S+'accounts a on a.event_id=e.event_id and a.account_id=e.account_id left join '+S+'gathering_loadouts l on l.instance_id=e.instance_id and l.account_id=e.account_id where e.account_id=$1::uuid and e.boss_id=$2 and e.slot=$3 and ($4::text is null or e.instance_id>$4) order by e.instance_id limit $5',
+     [scope.accountId,bossId,slot,after,limit+1])).rows;
+    const copies=rows.slice(0,limit).map(r=>{
+     const item=verifyGatheringEntitlementReadbackV125(r,scope.accountId);
+     if(item.instanceId!==r.instance_id||item.roll.skill!==scope.skill||item.roll.slot!==slot)return fail('invalid_gathering_collection_copy');
+     return {instanceId:item.instanceId,name:item.name,roll:item.roll,holder:r.holder_id===null?'inventory':r.holder_id===scope.characterId?'selected_character':'other_character'};
+    });
+    const canEquip=await verifyIdle({sql:tx,accountId:scope.accountId,characterId:scope.characterId})===true;
+    return {characterId:scope.characterId,skill:scope.skill,slot,ownedSlots,canEquip,
+     equipped:equipped.copies.map(c=>({instanceId:c.instanceId,name:c.name,roll:c.roll,holder:'selected_character' as const})),
+     copies,nextCursor:rows.length>limit?rows[limit-1].instance_id:null};
+   });
+  },
   async equip(cmd:GatheringEquipCommandV125){
    check(cmd);
    if(!REQUEST.test(cmd.requestId)||!WORLD_BOSS_GATHERING_SLOTS.includes(cmd.slot)||

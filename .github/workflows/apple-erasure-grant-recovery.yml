@@ -2,6 +2,9 @@ name: Apple erasure grant recovery validation
 on:
   pull_request:
     paths:
+      - 'backend/supabase/functions/_shared/apple-erasure-approval-stage.mjs'
+      - 'docs/operations/account-erasure-apple-approval-candidate.sql'
+      - 'backend/tests/fixtures/account-erasure-apple-approval.test.sql'
       - 'backend/supabase/functions/_shared/apple-erasure-worker-stage.mjs'
       - 'backend/tests/apple-erasure-worker-stage.test.mjs'
       - 'docs/operations/account-erasure-apple-worker-capture-candidate.sql'
@@ -64,3 +67,4 @@ jobs:
       - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/account-erasure-apple-proof.test.sql
       - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/account-erasure-apple-challenge.test.sql
       - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/account-erasure-apple-worker-capture.test.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/account-erasure-apple-approval.test.sql

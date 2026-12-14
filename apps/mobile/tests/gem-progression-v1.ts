@@ -1,3 +1,4 @@
+import {createNativeSustenanceV2} from '../src/core/native-solo-sustenance-v2';
 import {createNativeSoloSupportV2} from '../src/core/native-solo-support-v2';
 import {createNativeSoloDefenseV2,nativeWardDamageRatioV2} from '../src/core/native-solo-defense-v2';
 import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2} from '../src/core/native-solo-offense-v2';
@@ -319,3 +320,8 @@ eq(shieldRoomGem.authoredStorageCap(9000,100),.35,'Expired Mercy restores availa
 const hybrid=createNativeSoloOffenseV2({cadence:{rank:3,value:.027,hasteValue:.007},opportunist:{rank:3,value:.045}},0,'normal');
 hybrid.completeAbility(1000,'A','offense',true);eq(hybrid.cadenceBonus(2000,'support'),.027,'Cadence opposite category');eq(hybrid.cadenceBonus(2000,'offense'),0,'Cadence same category excluded');hybrid.completeAbility(2000,'B','support',true);eq(hybrid.haste(2000),.027,'Cadence varied ability and alternation Haste');eq(hybrid.cadenceBonus(3000,'offense'),0,'Cadence alternation cooldown');
 hybrid.freshDebuff(3000,'first');hybrid.freshDebuff(3100,'second');eq(hybrid.opportunistBonus(3200),.045,'Opportunist armed once');let extended='';hybrid.consumeOpportunist(3200,true,(id,ms)=>{extended=id+':'+ms;});ok(extended==='first:1000','Only triggering debuff extended');eq(hybrid.opportunistBonus(3201),0,'Opportunist consumed once');hybrid.freshDebuff(4000,'third');eq(hybrid.opportunistBonus(4100),0,'Opportunist target cooldown');hybrid.freshDebuff(6000,'third');eq(hybrid.opportunistBonus(10000),0,'Opportunist window expires');
+
+const sustain=createNativeSustenanceV2({rank:3,value:.0105});
+eq(sustain.kill(1000,90,100,false).heal,1.05,'Sustenance normal kill healing');eq(sustain.kill(3999,90,100,true).heal,0,'Sustenance cooldown crosses encounters');
+const sustainElite=sustain.kill(4000,99,100,true);eq(sustainElite.heal,1,'Elite heal capped at missing HP');eq(sustainElite.barrier,.5375,'Rank III elite overflow shield');
+const sustainResume=createNativeSustenanceV2({rank:3,value:.0105},sustain.checkpoint(),4000);eq(sustainResume.absorb(.25,100).blocked,.25,'Sustenance shield survives partial settlement');eq(sustainResume.kill(7000,0,100,true).heal,0,'No posthumous healing');

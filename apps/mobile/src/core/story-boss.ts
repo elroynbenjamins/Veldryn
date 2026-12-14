@@ -1,5 +1,6 @@
 import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
+import {createNativeSustenanceV2,type NativeSustenanceV2} from './native-solo-sustenance-v2';
 import {createNativeSoloSupportV2,type NativeSoloSupportV2} from './native-solo-support-v2';
 import {createNativeSoloDefenseV2,nativeWardDamageRatioV2,type NativeSoloDefenseV2} from './native-solo-defense-v2';
 import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,extendNativeDebuffV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
@@ -46,6 +47,7 @@ export interface FallenKnightPlayerSnapshot{
   nativeSoloOffense?:NativeSoloOffenseV2;
   nativeSoloDefense?:NativeSoloDefenseV2;
   nativeSoloSupport?:NativeSoloSupportV2;
+  nativeSustenance?:NativeSustenanceV2;
   nativeBaseWard?:number;
   hexPotency?:number;
   classHealingMultiplier?:number;
@@ -716,6 +718,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   }
 
   const won=bossHp<=0&&playerHp>0;
+  if(won&&player.nativeSustenance){const reward=createNativeSustenanceV2(player.nativeSustenance).kill(now,playerHp,playerMaxHp,true);playerHp+=reward.heal;if(reward.heal>0)push({atMs:now,type:'heal',label:'Sustenance',amount:reward.heal});}
   push({atMs:Math.min(maxDurationMs,now+450),type:won?'victory':'defeat',label:won?boss.text.victory:boss.text.defeat});
   events.sort((a,b)=>a.atMs-b.atMs||a.type.localeCompare(b.type));
   return {

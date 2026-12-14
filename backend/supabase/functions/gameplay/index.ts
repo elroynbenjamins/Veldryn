@@ -54048,6 +54048,9 @@ function collectionBonusBreakdown(state, catalog2 = collectibleCatalogForState(s
     return { target: target2, ownedRawBps: row.ownedRaw, ownedAppliedBps: ownedApplied, activeRawBps: row.activeRaw, activeAppliedBps: activeApplied, appliedBps: total, suppressedBps: row.ownedRaw + row.activeRaw - total };
   });
 }
+function collectibleJournal(state, catalog2 = collectibleCatalogForState(state)) {
+  return catalog2.map((row) => ({ id: row.id, name: row.name, kind: row.kind, target: row.target, source: row.source, collectionGroup: row.collectionGroup, event: row.event, rarity: row.rarity, description: row.description, region: row.region, nativeSize: row.nativeSize, owned: ids(state, row.kind).includes(row.id), selected: selected(state, row.kind) === row.id, ownedBps: row.ownedBps, activeBps: row.activeBps }));
+}
 
 // ../apps/mobile/src/core/permanent-boosts.ts
 init_meal_buffs();
@@ -57493,6 +57496,7 @@ function planLoadoutStorage(input) {
 init_faith2();
 var CHARACTER_LOADOUT_SLOT_COUNT = 2;
 var MAX_CHARACTER_LOADOUT_SLOTS = 5;
+var ACTIVITY_LOADOUT_CATEGORIES = ["combat", "dungeon", "region_boss", "guild_boss", "mining", "woodcutting", "fishing", "herbalism"];
 function characterLoadoutSlotCount(_state) {
   return CHARACTER_LOADOUT_SLOT_COUNT;
 }
@@ -57528,6 +57532,14 @@ function saveCharacterLoadout(state, index, name, nowMs = Date.now()) {
   if (index < 0 || index >= capacity) throw new Error("Invalid loadout slot.");
   const current = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS), existing = current.find((entry2) => entry2.slotIndex === index), preset = { ...normalizeSavedActivitySelections(existing), id: existing?.id ?? `loadout-${index + 1}`, slotIndex: index, name: cleanName(name, existing?.name ?? `Loadout ${index + 1}`), classId: state.character.classId, equipment: { ...state.character.equipment }, equipmentInstanceIds: { ...state.character.equipmentInstanceIds ?? {} }, foodId: state.character.equippedFoodId, companionId: state.character.equippedCombatCompanionId, createdAtMs: existing?.createdAtMs ?? nowMs, updatedAtMs: nowMs };
   return { ...state, character: { ...state.character, savedLoadouts: [...current.filter((entry2) => entry2.slotIndex !== index), preset].sort((a, b) => a.slotIndex - b.slotIndex) } };
+}
+function renameCharacterLoadout(state, id2, name, nowMs = Date.now()) {
+  if (!state.character) throw new Error("Create a character first.");
+  const list = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS), index = list.findIndex((entry2) => entry2.id === id2 && entry2.slotIndex < characterLoadoutSlotCount(state));
+  if (index < 0) throw new Error("Loadout not found.");
+  const next = [...list];
+  next[index] = { ...next[index], name: cleanName(name, next[index].name), updatedAtMs: nowMs };
+  return { ...state, character: { ...state.character, savedLoadouts: next } };
 }
 function deleteCharacterLoadout(state, id2) {
   return !state.character ? state : { ...state, character: { ...state.character, savedLoadouts: normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS).filter((entry2) => entry2.id !== id2 || entry2.slotIndex >= characterLoadoutSlotCount(state)) } };
@@ -57663,6 +57675,34 @@ function applyCharacterLoadoutFullWithReport(state, id2) {
   }
   result.character.currentHp = Math.min(result.character.currentHp, effectiveStats(result).hp);
   return { state: result, skipped: report.skipped };
+}
+function updateCharacterLoadoutPreset(state, id2, nowMs, change) {
+  if (!state.character) throw new Error("Create a character first.");
+  const list = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS);
+  const index = list.findIndex((entry2) => entry2.id === id2 && entry2.slotIndex < characterLoadoutSlotCount(state));
+  if (index < 0) throw new Error("Loadout not found.");
+  const next = [...list];
+  next[index] = { ...change(next[index]), updatedAtMs: nowMs };
+  return { ...state, character: { ...state.character, savedLoadouts: next } };
+}
+function setCharacterLoadoutCompanion(state, id2, companionId, nowMs = Date.now()) {
+  if (companionId && !COMBAT_COMPANIONS.some((def) => def.id === companionId)) throw new Error("Unknown companion.");
+  return updateCharacterLoadoutPreset(state, id2, nowMs, (preset) => ({ ...preset, companionId }));
+}
+function setCharacterLoadoutPet(state, id2, petId, nowMs = Date.now()) {
+  if (petId && !collectibleJournal(state).some((row) => row.kind === "pet" && row.id === petId && row.owned)) throw new Error("Collectible is not owned.");
+  return updateCharacterLoadoutPreset(state, id2, nowMs, (preset) => ({ ...preset, petId }));
+}
+function setCharacterLoadoutFaith(state, id2, group, blessingId, nowMs = Date.now()) {
+  if (!ACTIVITY_LOADOUT_FAITH_GROUPS.some((row) => row === group)) throw new Error("Unknown blessing group.");
+  if (blessingId && !activityLoadoutBlessingMatchesGroup(group, blessingId))
+    throw new Error("Blessing does not belong to this group.");
+  return updateCharacterLoadoutPreset(state, id2, nowMs, (preset) => {
+    const selections = { ...preset.faithSelections ?? {} };
+    if (blessingId) selections[group] = blessingId;
+    else delete selections[group];
+    return { ...preset, faithSelections: selections };
+  });
 }
 
 // ../apps/mobile/src/core/activity-loadout-routing.ts
@@ -66578,6 +66618,8 @@ var fields = {
   loadout_save: ["index", "name"],
   loadout_apply: ["id"],
   loadout_delete: ["id"],
+  loadout_rename: ["id", "name"],
+  loadout_selection: ["id", "kind", "group", "value"],
   loadout_bind: ["category", "slotIndex"],
   loadout_unbind: ["category"],
   loadout_auto_switch: ["enabled"],
@@ -67386,12 +67428,28 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "loadout_delete":
       state = deleteCharacterLoadout(state, text2(a, "id"));
       break;
+    // Every ActivityLoadoutCategory, not the original five: the Loadouts screen
+    // offers dungeon, region boss and guild boss too, and binding one of those
+    // was rejected here while the same change succeeded offline.
     case "loadout_bind":
-      state = setActivityLoadoutBinding(state, oneOf(a.category, ["combat", "mining", "woodcutting", "fishing", "herbalism"]), integer(a, "slotIndex", 0, 4));
+      state = setActivityLoadoutBinding(state, oneOf(a.category, ACTIVITY_LOADOUT_CATEGORIES), integer(a, "slotIndex", 0, MAX_CHARACTER_LOADOUT_SLOTS - 1));
       break;
     case "loadout_unbind":
-      state = clearActivityLoadoutBinding(state, oneOf(a.category, ["combat", "mining", "woodcutting", "fishing", "herbalism"]));
+      state = clearActivityLoadoutBinding(state, oneOf(a.category, ACTIVITY_LOADOUT_CATEGORIES));
       break;
+    case "loadout_rename":
+      state = renameCharacterLoadout(state, text2(a, "id"), text2(a, "name", 28), now);
+      break;
+    // The per-loadout companion, pet and blessing live on the preset, so they
+    // need a server action like every other saved-loadout change.
+    case "loadout_selection": {
+      const id2 = text2(a, "id"), value2 = a.value === null || a.value === void 0 ? null : text2(a, "value", 120);
+      const kind = oneOf(a.kind, ["companion", "pet", "faith"]);
+      if (kind === "companion") state = setCharacterLoadoutCompanion(state, id2, value2 ?? void 0, now);
+      else if (kind === "pet") state = setCharacterLoadoutPet(state, id2, value2, now);
+      else state = setCharacterLoadoutFaith(state, id2, oneOf(a.group, ACTIVITY_LOADOUT_FAITH_GROUPS), value2, now);
+      break;
+    }
     case "loadout_auto_switch":
       state = setActivityLoadoutAutoSwitch(state, a.enabled === true);
       break;

@@ -1,6 +1,7 @@
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
+import type {GameCommand} from '../core/game-commands';
 import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFullWithReport} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
 import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
@@ -65,6 +66,10 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  onEditSkills:()=>void;
  onEditGear?:()=>void;
  onChange:(next:GameState)=>Promise<void>|void;
+ /** Online, every change to a saved loadout belongs to the server: committing a
+  * locally mutated GameState is refused as server-owned progress, so this
+  * screen's buttons did nothing but raise an alert. Present means online. */
+ onCommand?:(command:GameCommand)=>Promise<unknown>|unknown;
  loadoutRepository?:ChoiceLoadoutRepositoryV2;
 }){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -87,6 +92,19 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const [repoBusy,setRepoBusy]=useState(false);
  const [repoError,setRepoError]=useState('');
  const repoEpoch=useRef(0),repoPending=useRef(false);
+ /** The server command is the authority when one is wired; the local mutation
+  * remains the offline path. Mirrors SavedLoadoutsPanel, which has always done
+  * this and is why the Character tab's quick switch worked when this did not. */
+ const runLoadout=useCallback(async(local:()=>GameState,command:GameCommand)=>{
+  try{
+   if(onCommand)await onCommand(command);
+   else await onChange(local());
+   return true;
+  }catch(error){
+   setRepoError(error instanceof Error?error.message:'That loadout change was not saved.');
+   return false;
+  }
+ },[onCommand,onChange]);
  const repoLoad=useCallback(async()=>{
   if(!loadoutRepository||repoPending.current)return;
   const gen=repoEpoch.current;repoPending.current=true;
@@ -251,28 +269,34 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const chooseSelection=useCallback(async(value:string|null)=>{
   if(!selected||!picker)return;
   try{
-   if(picker.kind==='companion')await onChange(setCharacterLoadoutCompanion(state,selected.id,value??undefined));
-   else if(picker.kind==='pet')await onChange(setCharacterLoadoutPet(state,selected.id,value));
-   else if(picker.group)await onChange(setCharacterLoadoutFaith(state,selected.id,picker.group,value));
+   if(picker.kind==='companion')await runLoadout(()=>setCharacterLoadoutCompanion(state,selected.id,value??undefined),
+    {type:'loadout_selection',args:{id:selected.id,kind:'companion',value}});
+   else if(picker.kind==='pet')await runLoadout(()=>setCharacterLoadoutPet(state,selected.id,value),
+    {type:'loadout_selection',args:{id:selected.id,kind:'pet',value}});
+   else if(picker.group)await runLoadout(()=>setCharacterLoadoutFaith(state,selected.id,picker.group!,value),
+    {type:'loadout_selection',args:{id:selected.id,kind:'faith',group:picker.group,value}});
   }catch(e){setRepoError(e instanceof Error?e.message:'Could not save that selection.');}
   setPicker(null);
- },[selected,picker,state,onChange]);
+ },[selected,picker,state,runLoadout]);
 
  const handleSave=useCallback(async(index:number)=>{
   const name=presets[index]?.name??`Loadout ${index+1}`;
-  await onChange(saveCharacterLoadout(state,index,name));
- },[state,presets,onChange]);
+  // loadout_save stores the current pet and blessings alongside gear and food,
+  // which the local-only call here used to drop.
+  await runLoadout(()=>saveCharacterLoadout(state,index,name),{type:'loadout_save',args:{index,name}});
+ },[state,presets,runLoadout]);
  const handleRenameStart=useCallback(()=>{
   setRenameValue(loadoutName);setDialog('rename');setMenuOpen(false);
  },[loadoutName]);
  const handleRenameConfirm=useCallback(async()=>{
-  if(selected&&renameValue.trim())await onChange(renameCharacterLoadout(state,selected.id,renameValue.trim()));
+  if(selected&&renameValue.trim())await runLoadout(()=>renameCharacterLoadout(state,selected.id,renameValue.trim()),
+   {type:'loadout_rename',args:{id:selected.id,name:renameValue.trim()}});
   setDialog(null);
- },[selected,renameValue,state,onChange]);
+ },[selected,renameValue,state,runLoadout]);
  const handleResetConfirm=useCallback(async()=>{
-  if(selected)await onChange(deleteCharacterLoadout(state,selected.id));
+  if(selected)await runLoadout(()=>deleteCharacterLoadout(state,selected.id),{type:'loadout_delete',args:{id:selected.id}});
   setDialog(null);
- },[selected,state,onChange]);
+ },[selected,state,runLoadout]);
  /** Equipping dresses the character in the whole build and activates the server
   * build, so the combat engine uses this slot's stat tree and skills. An item the
   * build names but no copy can supply is reported rather than refused: that slot
@@ -283,8 +307,10 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   const gen=repoEpoch.current;
   try{
    if(selected){
+    // The report is a pure projection of the same apply, so the missing-copy
+    // note is still shown when the server performs the change.
     const report=applyCharacterLoadoutFullWithReport(state,selected.id);
-    await onChange(report.state);
+    if(!await runLoadout(()=>report.state,{type:'loadout_apply',args:{id:selected.id}}))return;
     if(report.skipped.length)setRepoError('Not available, so left as it is: '
      +report.skipped.map(id=>{try{return itemDef(id).name}catch{return id}}).join(', '));
    }
@@ -294,13 +320,14 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    }
   }catch(e){if(repoEpoch.current===gen)setRepoError(e instanceof Error?e.message:'Could not equip this build.');}
   finally{if(repoEpoch.current===gen)setRepoBusy(false);}
- },[loadoutRepository,repoView,repoSlot,repoBusy,selected,state,onChange]);
+ },[loadoutRepository,repoView,repoSlot,repoBusy,selected,state,runLoadout]);
  const toggleMode=useCallback(async(category:ActivityLoadoutCategory)=>{
   if(!selected)return;
   const bound=bindings.find(b=>b.category===category);
-  if(bound&&bound.slotIndex===selectedIndex)await onChange(clearActivityLoadoutBinding(state,category));
-  else await onChange(setActivityLoadoutBinding(state,category,selectedIndex));
- },[selected,bindings,selectedIndex,state,onChange]);
+  if(bound&&bound.slotIndex===selectedIndex)
+   await runLoadout(()=>clearActivityLoadoutBinding(state,category),{type:'loadout_unbind',args:{category}});
+  else await runLoadout(()=>setActivityLoadoutBinding(state,category,selectedIndex),{type:'loadout_bind',args:{category,slotIndex:selectedIndex}});
+ },[selected,bindings,selectedIndex,state,runLoadout]);
  useEffect(()=>{setMenuOpen(false);setRepoError('');},[selectedIndex]);
 
  const sectionHead=(title:string,icon:React.ReactNode,action?:{label:string;onPress:()=>void},count?:string)=>

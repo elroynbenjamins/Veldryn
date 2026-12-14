@@ -93,10 +93,9 @@ export interface PartyRollSource23{
  readonly entropyKeyVersion:string;
  readonly verifyPersistedSource:(digest:string)=>boolean;
 }
-function prepare(source:PartyRollSource23){
+function inspectSource(source:Omit<PartyRollSource23,'verifyPersistedSource'>){
  if(!source||source.earned?.family!=='party_event'||
   source.receipt?.tableId!=='party_event_chest'||
-  typeof source.verifyPersistedSource!=='function'||
   typeof source.entropyKeyVersion!=='string'||!/^[-a-zA-Z0-9_]{1,64}$/.test(source.entropyKeyVersion))
   fail('invalid_source');
  const frozen=planFrozenEarnedChestGearV82(source.receipt,source.dropIndex,source.earned);
@@ -113,8 +112,18 @@ function prepare(source:PartyRollSource23){
    tableId:source.earned.tableId,tableVersion:source.earned.tableVersion,
    frozenLootTable:source.earned.frozenLootTable},dropIndex:source.dropIndex,
   entropyKeyVersion:source.entropyKeyVersion,template});
- if(source.verifyPersistedSource(sourceDigest)!==true)fail('unverified_frozen_source');
  return {item,recipientCharacterId,template,sourceDigest};
+}
+/** Pure source fingerprint, not a grant or an approval. A private worker
+ * must independently prove the canonical source before inserting approval. */
+export function fingerprintPartyExactRollSource23(source:Omit<PartyRollSource23,'verifyPersistedSource'>,qaEnabled=false){
+ gate(qaEnabled);return inspectSource(source).sourceDigest;
+}
+function prepare(source:PartyRollSource23){
+ const inspected=inspectSource(source);
+ if(typeof source.verifyPersistedSource!=='function'||source.verifyPersistedSource(inspected.sourceDigest)!==true)
+  fail('unverified_frozen_source');
+ return inspected;
 }
 function draw(secret:Uint8Array,digest:string,label:string,max:number):number{
  if(!Number.isSafeInteger(max)||max<1||max>1_000_000)fail('invalid_draw_range');

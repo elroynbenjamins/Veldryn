@@ -30,7 +30,7 @@ for(const skill of skills){
  const speed=byStat('speed'),xp=byStat('xp'),rarity=byStat('rarity');
  close(reviewCumulativeTools(state,skill,plain).timeMultiplier,1-gatheringToolEffectiveReduction(.75));
  close(reviewCumulativeTools(state,skill,speed).timeMultiplier,1-gatheringToolEffectiveReduction(1-.25*.975**5));
- close(reviewCumulativeTools(state,skill,xp).skillXpMultiplier,1.325);
+ close(reviewCumulativeTools(state,skill,xp).skillXpMultiplier,1.285);
  // Five rare tools roll 6% rare-find each, which would sum to 1.30. The
  // settlement review rejects any tool set above 1.25, so the sum is capped
  // there. Rarity still scales the bonus below the cap and for partial sets.

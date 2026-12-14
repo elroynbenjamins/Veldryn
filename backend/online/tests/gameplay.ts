@@ -7,11 +7,13 @@ import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/s
 import {readGameplayTreeV2,compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {createGuardEncounterV2,advanceGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,type GuardEncounterInputV2} from '../../../apps/mobile/src/core/compact-guard-encounter-v2';
-import {assertCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {totalXpAtLevel,characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
-import type {GameState} from '../../../apps/mobile/src/core/types';
+import type {GameState,ClassId} from '../../../apps/mobile/src/core/types';
+import {CLASS_NAMES_V2,SKILL_CONCEPT_IDENTITY_V2,capstoneIdV2,passiveIdV2,serverBuildCatalogV2,specializationIdV2} from '../../src/server/combat/v2/skill-catalog';
+import {completeUnlockedSkillSlotsV2} from '../../src/server/combat/v2/build-contract';
 import {createCraftedGearInstance} from '../../../apps/mobile/src/core/crafted-gear-instances';
 import {itemDef} from '../../../apps/mobile/src/content/items';
 import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-companions';
@@ -880,11 +882,27 @@ async function guardCheckpointHttpReview(){
  const handler=gameplayHandler(services),url='https://example.invalid/gameplay',headers={Authorization:'Bearer guard-token'};
  const post=(command:unknown,requestId:string,expectedVersion=version)=>handler(new Request(url,{method:'POST',headers,body:JSON.stringify({command,requestId,expectedVersion})}));
  const start={type:'start',args:{kind:'combat',id:'MOSS_RAT'}};
- assert.equal((await post(start,'guard-gate-off-01')).status,400);
- assert.equal(commits,0,'mixed profile cannot start on the default handler');
+ // A mixed Guard profile is no longer a refusal on the default handler. The
+ // ordinary planner starts the subset it can execute and the reviewed engine
+ // is still never entered, so the player keeps the encounter while the Guard
+ // timeline waits for the engine that implements it.
+ const degraded=await post(start,'guard-gate-off-01');
+ assert.equal(degraded.status,200,await degraded.clone().text());
+ assert.equal(commits,1,'a legal mixed profile starts rather than being refused');
+ assert.equal(state.activity?.guardCheckpointReviewV2,undefined,'the reviewed engine is not entered without its account');
+ assert.equal(state.activity?.soloHuntTreeV2?.compactSkills?.guardTauntTimeline,undefined,'the ordinary planner never receives the Guard timeline');
+ assert.ok((state.activity?.soloHuntTreeV2?.omittedEffects??[]).includes('guard_timeline'),'the frozen snapshot records what was set aside');
+ state=JSON.parse(JSON.stringify({...state,activity:null})) as GameState;
  services.guardCheckpointReviewAccountId='different-account';
- assert.equal((await post(start,'guard-gate-wrong-01')).status,400);
- assert.equal(commits,0);
+ const otherAccount=await post(start,'guard-gate-wrong-01');
+ assert.equal(otherAccount.status,200,await otherAccount.clone().text());
+ assert.equal(commits,2);
+ assert.equal(state.activity?.guardCheckpointReviewV2,undefined,'another account cannot reach the reviewed engine');
+ // The reviewed-engine phase below is a fresh fixture: those two degraded
+ // starts are a separate contract and their commits are not part of the
+ // replay, idempotency and stale-version counts that follow.
+ state=JSON.parse(JSON.stringify({...state,activity:null})) as GameState;
+ commits=0;
  services.guardCheckpointReviewAccountId=accountId;
  assert.equal((await post({...start,args:{...start.args,guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1'}}},'guard-injection-01')).status,400);
  assert.equal(commits,0);
@@ -912,7 +930,7 @@ async function guardCheckpointHttpReview(){
  const payload=await replay.json();
  assert.ok(payload.reward.kills>0);
  assert.equal(payload.state.character.gold,beforeGold+payload.reward.gold);
- assert.deepEqual(payload.state.activity.guardCheckpointReviewV2.checkpoint,state.activity!.guardCheckpointReviewV2!.checkpoint);
+ assert.deepEqual(payload.state.activity.guardCheckpointReviewV2.checkpoint,(state as GameState).activity?.guardCheckpointReviewV2?.checkpoint);
  assert.equal(commits,3,'receipt replay cannot apply the reward twice');
  assert.equal(treeReads,readsBeforeClaim,'frozen claim does not reread current selections');
  assert.equal((await post({type:'claim'},'guard-stale-01',beforeVersion)).status,409);
@@ -950,6 +968,94 @@ async function levelledSkillReadback(){
  assert.deepEqual(profile.unresolved,[],'level-ten default Hunter Mark no longer blocks the three-skill build');
  assertCompactRuntimeSupportV2(profile,'hunt');
  assertCompactRuntimeSupportV2(profile,'story');
+ // Legacy XP-derived levels above the v2 cap must not strand existing heroes.
+ const capped=compileGameplayCompactSkillsV2(c.classId,60,projection!.skills);
+ for(const legacyLevel of [60,61,64,100]){
+  const legacyState={...state,character:{...c,level:legacyLevel,xp:characterTotalXpAtLevel(legacyLevel)}};
+  const legacyRpc=async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   assert.equal(name,'read_gameplay_tree_server_v2');
+   assert.equal(args.p_character_id,c.id);
+   return {accountId,characterId:c.id,gameRevision:7,buildRevision:1,classId:c.classId,characterLevel:legacyLevel,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:[],skills:projection!.skills} as T;
+  };
+  const confirmed=await readGameplayTreeV2(legacyRpc,accountId,legacyState,7,true);
+  assert.deepEqual(confirmed?.skills,projection!.skills);
+  assert.deepEqual(compileGameplayCompactSkillsV2(c.classId,legacyLevel,confirmed!.skills),capped);
+  assert.equal(legacyState.character.level,legacyLevel);
+  assert.equal(legacyState.character.xp,characterTotalXpAtLevel(legacyLevel));
+  await assert.rejects(()=>readGameplayTreeV2(legacyRpc,accountId,{...legacyState,character:{...legacyState.character,xp:0}},7,true),/skill_character_level_mismatch/);
+ }
+ for(const invalidLevel of [0,61.5,101,NaN,Infinity]){
+  assert.throws(()=>compileGameplaySkillSelectionV2(c.classId,invalidLevel,projection!.skills),/skill_selection/);
+  assert.throws(()=>compileGameplayCompactSkillsV2(c.classId,invalidLevel,projection!.skills),/skill_selection/);
+ }
+ // Reproduce the reported Dreadguard selection without using player identifiers.
+ const dreadguardBuild={
+  specializationId:'v2:spec:dreadguard:bloodbound',capstoneId:'v2:capstone:dreadguard:blood_oath',
+  activeSkills:[
+   {skillId:'v2:skill:dreadguard:dread_challenge',variantId:'v2:skill:dreadguard:dread_challenge:blood_call'},
+   {skillId:'v2:skill:dreadguard:grim_resolve',variantId:'v2:skill:dreadguard:grim_resolve:sanguine'},
+   {skillId:'v2:skill:dreadguard:binding_chain',variantId:'v2:skill:dreadguard:binding_chain:iron_chain'}
+  ],
+  talentRanks:{'v2:passive:dreadguard:blood_iron':3,'v2:passive:dreadguard:dark_presence':3,'v2:passive:dreadguard:pain_dividend':2},
+  signaturePassiveIds:['v2:passive:dreadguard:blood_iron','v2:passive:dreadguard:dark_presence']
+ };
+ assert.deepEqual(compileGameplaySkillSelectionV2('DREADGUARD',61,dreadguardBuild),dreadguardBuild);
+ const dreadguardProfile=compileGameplayCompactSkillsV2('DREADGUARD',61,dreadguardBuild);
+ assert.deepEqual(dreadguardProfile,compileGameplayCompactSkillsV2('DREADGUARD',60,dreadguardBuild));
+ assert.equal(dreadguardProfile.capstoneId,dreadguardBuild.capstoneId);
+ // The capability gate itself stays strict: it still refuses the whole profile,
+ // so nothing downstream may assume an unimplemented capstone is executed.
+ for(const lane of ['hunt','story'] as const)assert.throws(()=>assertCompactRuntimeSupportV2(dreadguardProfile,lane),/combat_v2_compact_unsupported_/);
+ // What changes is that the encounter is no longer refused with it. The lane's
+ // executable subset starts, and names what it set aside.
+ for(const lane of ['hunt','story'] as const){
+  const projected=projectCompactRuntimeSupportV2(dreadguardProfile,lane);
+  assertCompactRuntimeSupportV2(projected.profile,lane);
+  assert.ok(projected.omitted.includes('capstone:v2:capstone:dreadguard:blood_oath'),lane+' must report the capstone it cannot run');
+  assert.ok(projected.omitted.includes('passive:v2:passive:dreadguard:dark_presence'),lane+' must report the reactive passive it cannot run');
+  assert.equal(projected.profile.capstoneId,undefined,'an omitted capstone must not stay on the frozen profile');
+  assert.ok(projected.profile.direct.length>0,lane+' must still have a rotation to run');
+  // Reduction is a projection, never a rewrite of the saved build.
+  assert.equal(dreadguardProfile.capstoneId,dreadguardBuild.capstoneId);
+  assert.deepEqual(dreadguardProfile.passiveRanks,compileGameplayCompactSkillsV2('DREADGUARD',61,dreadguardBuild).passiveRanks);
+ }
+ // No legally saved build on any class may cost a player their encounter. This
+ // walks the whole authored catalogue: both capstones per class and every
+ // talent branch with its prerequisite ranks, at the level where all of it is
+ // unlocked, and requires each to start in both lanes.
+ let probed=0,reduced=0;
+ for(const [classId,className] of Object.entries(CLASS_NAMES_V2) as [ClassId,string][]){
+  const identity=SKILL_CONCEPT_IDENTITY_V2[className as keyof typeof SKILL_CONCEPT_IDENTITY_V2];
+  const specs=identity.s.map(([spec])=>specializationIdV2(classId as never,spec));
+  const capstones=identity.s.map(([,capstone])=>capstoneIdV2(classId as never,capstone));
+  type Partial2={specializationId:string|null;capstoneId:string|null;talentRanks:Record<string,number>};
+  const selections:Partial2[]=[];
+  for(let i=0;i<specs.length;i++)selections.push({specializationId:specs[i],capstoneId:capstones[i],talentRanks:{}});
+  for(const branch of identity.p as readonly (readonly string[])[])for(let j=0;j<branch.length;j++){
+   const talentRanks:Record<string,number>={};
+   // The third node of a branch requires rank two of the second.
+   for(let k=0;k<=j;k++)talentRanks[passiveIdV2(classId as never,branch[k])]=k===j?1:k===1?2:1;
+   selections.push({specializationId:specs[0],capstoneId:null,talentRanks});
+  }
+  for(const partial of selections){
+   const selected=completeUnlockedSkillSlotsV2<Partial2&{equipment:Record<string,string>;activeSkills:{skillId:string;variantId:string}[];signaturePassiveIds:string[]}>(
+    {...partial,equipment:{},activeSkills:[],signaturePassiveIds:[]},
+    {classId,level:60,ownedInstanceIds:new Set()},serverBuildCatalogV2({},{}),true);
+   const profile=compileGameplayCompactSkillsV2(classId,60,{specializationId:selected.specializationId??null,capstoneId:selected.capstoneId??null,
+    activeSkills:selected.activeSkills.map(x=>({skillId:x.skillId,...(x.variantId?{variantId:x.variantId}:{})})),
+    talentRanks:{...selected.talentRanks},signaturePassiveIds:[...selected.signaturePassiveIds]});
+   for(const lane of ['hunt','story'] as const){
+    const projected=projectCompactRuntimeSupportV2(profile,lane);
+    assertCompactRuntimeSupportV2(projected.profile,lane);
+    assert.equal(projected.profile.classId,classId);
+    assert.deepEqual(projected.profile.unresolved,[],'a frozen profile carries no unresolved report');
+    probed++;if(projected.omitted.length)reduced++;
+   }
+  }
+ }
+ assert.equal(probed,198,'nine classes, two capstones and nine talent nodes each, in two lanes');
+ console.log('PASS: every authored capstone and talent branch on all nine classes starts combat in both lanes ('+probed+' probed, '+reduced+' partly unimplemented)');
+ console.log('PASS: reported legacy Dreadguard selection validates and starts without relaxing the runtime capability gate');
  console.log('PASS: authenticated levelled skill readback and three selected skills reach supported combat compiler');
 }
 async function main(){

@@ -66,6 +66,14 @@ export const navigationLinework={
  // Release-note fixes: a compact bug glyph in the same 24-unit grid.
  bug:{boxes:[[7,7,10,14,5],[9,3,6,5,3]],lines:[[12,9,12,20],[8,4,5,2],[16,4,19,2],[7,10,3,7],[7,14,2,14],[7,18,3,21],[17,10,21,7],[17,14,22,14],[17,18,21,21]]},
  empty:{boxes:[[3,3,18,18,4]],lines:[[8,12,16,12],[12,8,12,16]]},
+ // Mastery milestones: an earned check and a locked clasp in the same 24-unit grid.
+ check:{lines:[[4,13,9.5,18.5],[9.5,18.5,20,6]]},
+ lock:{boxes:[[5,10,14,11,3],[8,3,8,9,4]],lines:[[12,14,12,17]]},
+ // Mastery tracks: hand-picked herbs, a cauldron, cloth and a fish.
+ skillHerbalism:{lines:[[12,21,12,10],[12,10,6,5],[6,5,5,12],[5,12,12,13],[12,10,18,4],[18,4,19,11],[19,11,12,13]]},
+ skillAlchemy:{boxes:[[4,10,16,11,4]],lines:[[8,3,8,10],[16,3,16,10],[6,3,18,3],[7,14,17,14]]},
+ skillTailoring:{boxes:[[5,8,14,13,2]],lines:[[5,8,12,3],[12,3,19,8],[9,12,15,12],[9,16,15,16]]},
+ skillFishing:{lines:[[3,12,9,6],[9,6,17,12],[17,12,9,18],[9,18,3,12],[17,12,21,8],[21,8,21,16],[21,16,17,12]],boxes:[[6,10,2,2,1]]},
 } satisfies Record<string,Symbol>;
 
 export function NavigationLinework({name,size,color}:{name:keyof typeof navigationLinework;size:number;color:string}){

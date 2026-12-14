@@ -51215,8 +51215,8 @@ var SAND_TYRANT_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.66,
   phase3At: 0.33,
-  pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.18, STONECALLER: 2.523 },
-  resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.357, STONECALLER: 1.3453 },
+  pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.55, STONECALLER: 2.3 },
+  resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.14, STONECALLER: 1.3453 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
   heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900, interruptible: true },
   collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250, damageChannel: "fire" },
@@ -52377,9 +52377,14 @@ function compileGameplayTreeV2(classId, level, nodes) {
   projectConfirmedTreeEffectsV2(result);
   return Object.freeze(result);
 }
+function skillUnlockLevelV2(level) {
+  if (!Number.isSafeInteger(level) || level < 1 || level > 100) return fail("skill_selection");
+  return Math.min(level, COMBAT_LEVEL_CAP_V2);
+}
 function compileGameplaySkillSelectionV2(classId, level, raw2) {
+  level = skillUnlockLevelV2(level);
   const selected2 = parseLoadoutSkillsV2(raw2);
-  if (!selected2 || !CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60) return fail("skill_selection");
+  if (!selected2 || !CLASSES.some((c) => c.id === classId)) return fail("skill_selection");
   const validation = validateBuildV2({ classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, { ...selected2, equipment: {} }, serverBuildCatalogV2({}, {}));
   if (!validation.valid) return fail("skill_selection_" + validation.issues.map((x) => x.code).join(","));
   return selected2;
@@ -52402,7 +52407,7 @@ async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills 
     if (row.skills !== null) {
       const saved = parseLoadoutSkillsV2(row.skills);
       if (!saved) return fail("skill_selection");
-      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: c.level, ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
+      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: skillUnlockLevelV2(c.level), ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
       skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
     }
   }

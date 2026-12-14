@@ -9,6 +9,7 @@ import {projectConfirmedTreeEffectsV2,type ConfirmedTreeEffectsV2} from '../../a
 import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
 import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from '../src/server/combat/skill-selection-contract';
 import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
+import {COMBAT_LEVEL_CAP_V2} from '../../apps/mobile/src/core/combat-xp-curve-v2';
 import {completeUnlockedSkillSlotsV2,validateBuildV2} from '../src/server/combat/v2/build-contract';
 import {CLASS_NAMES_V2,serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
@@ -39,9 +40,17 @@ export function compileGameplayTreeV2(classId:ClassId,level:number,nodes:readonl
 /** Skill choices use character level (not combined class-skill XP). Validate
  * the ID-only selection separately from equipment, whose live custody and
  * stat projection remain owned by the existing gameplay equipment adapter. */
+// Legacy character XP can still derive levels up to 100. Only the skill
+// unlock/compact compiler level is capped; never rewrite earned XP or the
+// authoritative character level used for identity and revision validation.
+function skillUnlockLevelV2(level:number):number{
+ if(!Number.isSafeInteger(level)||level<1||level>100)return fail('skill_selection');
+ return Math.min(level,COMBAT_LEVEL_CAP_V2);
+}
 export function compileGameplaySkillSelectionV2(classId:ClassId,level:number,raw:unknown):LoadoutSkillsV2{
+ level=skillUnlockLevelV2(level);
  const selected=parseLoadoutSkillsV2(raw);
- if(!selected||!CLASSES.some(c=>c.id===classId)||!Number.isSafeInteger(level)||level<1||level>60)return fail('skill_selection');
+ if(!selected||!CLASSES.some(c=>c.id===classId))return fail('skill_selection');
  const validation=validateBuildV2({classId,level,ownedInstanceIds:new Set()},{...selected,equipment:{}},serverBuildCatalogV2({},{}));
  if(!validation.valid)return fail('skill_selection_'+validation.issues.map(x=>x.code).join(','));
  return selected;
@@ -50,6 +59,7 @@ export function compileGameplaySkillSelectionV2(classId:ClassId,level:number,raw
  * The server compiler remains the source of truth; the compact profile carries
  * only validated authored data into the deterministic local hunt loop. */
 export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:unknown):CompactSkillProfileV2{
+ level=skillUnlockLevelV2(level);
  const selected=compileGameplaySkillSelectionV2(classId,level,raw);
  const baseline=launchPlayer(CLASS_NAMES_V2[classId],level);
  const actor=compileServerSkillBuildV2(true,{actor:baseline,verified:{classId,level,ownedInstanceIds:new Set()},selected:{...selected,equipment:{}},ownedItemsById:{},setsById:{}},true);
@@ -129,7 +139,7 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
   if(row.skills!==null){
    const saved=parseLoadoutSkillsV2(row.skills);
    if(!saved)return fail('skill_selection');
-   const completed=completeUnlockedSkillSlotsV2(saved,{classId:c.classId,level:c.level,ownedInstanceIds:new Set()},serverBuildCatalogV2({},{}),true);
+   const completed=completeUnlockedSkillSlotsV2(saved,{classId:c.classId,level:skillUnlockLevelV2(c.level),ownedInstanceIds:new Set()},serverBuildCatalogV2({},{}),true);
    skills=compileGameplaySkillSelectionV2(c.classId,c.level,completed);
   }
  }

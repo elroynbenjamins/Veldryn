@@ -21,6 +21,8 @@ for(const [value,label] of [
  ['expectedVersion:before.version','optimistic version contract'],
  ['Dedicated smoke account must be idle','idle staging-account guard'],
  ['Repeated gameplay receipt was not idempotent','idempotent retry assertion'],
+ ['await repairSelectedBuildFixture(before.state.character.id)','authoritative QA build fixture repair'],
+ ['/functions/v1/choice-loadouts-staging','fixture repair through the staging choice endpoint'],
  ["new URL('../apps/mobile/eas.json'",'configured staging origin verification'],
  ["configuredUrl.origin!==expectedStagingUrl.origin",'production URL rejection'],
  ["'x-app-version':appVersion",'version header for mandatory-update gate'],
@@ -57,7 +59,10 @@ for(const [value,label] of [
  ["method:'GET',headers:iosHeaders",'read-only iOS probe'],
  ["ios_version_headers_authenticated_reads",'iOS evidence in success summary'],
 ])need(value,label);
-if(smoke.indexOf('await probeIosCandidateRead({accountId:session.user.id')>=smoke.indexOf("const before=await gameplay('GET');"))throw Error('iOS probe must precede settings mutation');
+// The snapshot is re-read after a stale rehearsal is recovered, so the
+// binding is a let; match the first read, which is still the one the
+// read-only iOS probe has to come before.
+if(smoke.indexOf('await probeIosCandidateRead({accountId:session.user.id')>=smoke.indexOf("before=await gameplay('GET');"))throw Error('iOS probe must precede settings mutation');
 console.log('PASS: isolated iOS candidate read probe before Android write');
 
 need('if(candidateSuffix)await preflightIndependentIosPolicy','independent iOS policy preflight before auth');

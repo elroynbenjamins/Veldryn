@@ -9,7 +9,7 @@ import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombat
 import {deriveOnlineCoopLoadout} from './coop-loadout';
 import {compileGameplayCompactSkillsV2,readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
-import {assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {combatantFromVerifiedSnapshot} from '../src/server/combat/snapshot-adapter';
 import {deriveRole} from '../src/server/coop/role-readiness';
 import {GameplayError,type GameplayServices} from './gameplay';
@@ -130,9 +130,15 @@ export class OnlineRegionalCombatRuntimeV1{
    verified:{classId:game.state.character.classId,level:game.state.character.level,ownedInstanceIds:new Set()},
    selected:{...tree.skills,equipment:{}},ownedItemsById:{},setsById:{},
   },true):undefined;
-  const compactSkills=compactEnabled&&tree?.skills?compileGameplayCompactSkillsV2(game.state.character.classId,game.state.character.level,tree.skills):undefined;
-  // Reject unsupported saved effects before creating a pending receipt. A
-  // failed resolution would otherwise strand the action behind its request ID.
+  const wholeCompactSkills=compactEnabled&&tree?.skills?compileGameplayCompactSkillsV2(game.state.character.classId,game.state.character.level,tree.skills):undefined;
+  // Freeze the subset this lane executes, before creating a pending receipt: a
+  // failed resolution would otherwise strand the action behind its request ID,
+  // and a legally saved build must never cost the player a boss attempt just
+  // because part of it is not implemented yet. The receipt therefore carries
+  // exactly what the engine will run, and the engine still asserts full
+  // support on it. Malformed or unauthored payloads remain a hard rejection.
+  const projectedCompact=wholeCompactSkills?projectCompactRuntimeSupportV2(wholeCompactSkills,'story'):undefined;
+  const compactSkills=projectedCompact?.profile;
   if(compactSkills)assertCompactRuntimeSupportV2(compactSkills,'story');
   const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic,tree?.effects,compactSkills),storyBossBalanceVersion:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:compiled?{
    // Freeze authored coefficients and reactive metadata in the immutable

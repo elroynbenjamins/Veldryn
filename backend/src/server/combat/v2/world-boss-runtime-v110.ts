@@ -117,6 +117,7 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
    case 'open_chest':return openWorldBossChestV109(ports,{...scope,sourceKey:text(body.sourceKey)});
    case 'buy':return buyWorldSigilItemV109(ports,{...scope,requestId:text(body.requestId),itemId:text(body.itemId),
     optionId:typeof body.optionId==='string'?body.optionId:null});
+   case 'contribution_rankings':return pointCamp?pointCamp.rankings(eventId,accountId,typeof body.limit==='number'?body.limit:10,ports.displayName):fail('point_camp_unavailable');
    case 'rankings':return worldBossRankingsV109(ports,{...scope,board:body.board as 'damage'|'impact',
     limit:typeof body.limit==='number'?body.limit:undefined});
    case 'replay':return worldBossReplayV109(ports,{...scope,ordinal:body.ordinal as number});

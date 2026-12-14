@@ -3,20 +3,9 @@
  * spending is enabled. No paid currency, no real-money checkout. */
 import type {WorldBossPgV110} from './world-boss-store-pg-v110';
 import type {WorldBossSqlV110} from './world-boss-roster-live-v110';
-import {TARGET_COSMETIC_SET_PREMIUM_PRICE_V121} from './world-boss-contribution-policy-v121';
-import {WORLD_SIGIL_COLLECTIBLES_V108} from './world-boss-sigil-shop-v108';
-import type {WorldBossIdV108} from './world-boss-season-v108';
+import {WORLD_BOSS_PREMIUM_SETS_V124,type PremiumCosmeticSetV124} from './world-boss-premium-catalog-v129';
+export {WORLD_BOSS_PREMIUM_SETS_V124,type PremiumCosmeticSetV124,type PremiumCosmeticSlotV124} from './world-boss-premium-catalog-v129';
 export const WORLD_BOSS_PREMIUM_SHOP_LIVE_V124=false as const;
-export type PremiumCosmeticSlotV124='icon'|'border'|'background'|'pet';
-export type PremiumCosmeticSetV124={
- readonly id:string;readonly name:string;readonly bossId:WorldBossIdV108;readonly price:number;
- readonly pieces:readonly {readonly id:string;readonly name:string;readonly slot:PremiumCosmeticSlotV124}[];
-};
-const labels={hollowroot:'Heartwood Sanctuary',sunscar:'Scorched Dominion',frostmarch:'Frozen Citadel'} as const;
-export const WORLD_BOSS_PREMIUM_SETS_V124:readonly PremiumCosmeticSetV124[]=(['hollowroot','sunscar','frostmarch'] as const).map(bossId=>({
- id:'WB_PREMIUM_'+bossId.toUpperCase(),name:labels[bossId],bossId,price:TARGET_COSMETIC_SET_PREMIUM_PRICE_V121,
- pieces:WORLD_SIGIL_COLLECTIBLES_V108.filter(p=>p.bossId===bossId).map(p=>({id:p.itemId,name:p.name,slot:p.slot})),
-}));
 export interface PremiumShopAccountV124{readonly balance:number;readonly ownedIds:readonly string[];}
 export interface PremiumPurchaseReceiptV124{
  readonly requestId:string;readonly setId:string;readonly premiumSpent:number;readonly balanceBefore:number;readonly balanceAfter:number;
@@ -51,6 +40,7 @@ export function createPremiumCosmeticShopV124(pg:WorldBossPgV110,port:PremiumCos
     const a=assertAccount(await port.read(tx,accountId));
     return {currency:'premium_currency',balance:a.balance,sets:WORLD_BOSS_PREMIUM_SETS_V124.map(set=>({...set,
      ownedPieces:set.pieces.filter(p=>a.ownedIds.includes(p.id)).length,
+     ownedIds:set.pieces.filter(p=>a.ownedIds.includes(p.id)).map(p=>p.id),
      status:owned(a,set)?'owned':!port.ready(set)?'coming_soon':a.balance<set.price?'insufficient_premium':'available'}))};
    });
   },

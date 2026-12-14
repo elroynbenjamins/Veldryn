@@ -112,6 +112,43 @@ export function createWorldBossPointCampPgV122(pg:WorldBossPgV110,debit:PointCam
     return {receipt,repeated:false};
    });
   },
+  /** Prestige only. Bounded top list and viewer rank from a single SQL
+   * statement; no account IDs are returned outside the trusted name resolver.
+   * Equal point totals use stable account ordering, not a random rank. */
+  async rankings(eventId:string,accountId:string,limit=10,displayName:(id:string)=>Promise<string>=async()=> 'Adventurer'){
+   checkScope(eventId,accountId);
+   if(!Number.isSafeInteger(limit)||limit<1||limit>50)return fail('invalid_rankings_limit');
+   const data=await pg.transaction(async tx=>{
+    const e=(await tx.query<EventRow>(eventSql,[eventId])).rows[0];eventView(e);
+    const r=await tx.query<{kind:'top'|'viewer'|'total';account_id:string|null;points:string;rank:string}>(`
+     with top_rows as (
+      select account_id,points,row_number() over(order by points desc,account_id) as rank
+      from world_boss_v110.point_contributors where event_id=$1
+      order by points desc,account_id limit $3
+     ), viewer as (
+      select p.account_id,p.points,1+(select count(*) from world_boss_v110.point_contributors q
+       where q.event_id=p.event_id and (q.points>p.points or (q.points=p.points and q.account_id<p.account_id))) as rank
+      from world_boss_v110.point_contributors p where p.event_id=$1 and p.account_id=$2::uuid
+     )
+     select 'top' as kind,account_id::text,points::text,rank::text from top_rows
+     union all select 'viewer',account_id::text,points::text,rank::text from viewer
+     union all select 'total',null,count(*)::text,'0' from world_boss_v110.point_contributors where event_id=$1
+    `,[eventId,accountId,limit]);
+    return r.rows;
+   });
+   const top=data.filter(r=>r.kind==='top').sort((a,b)=>whole(a.rank)-whole(b.rank));
+   const personal=data.find(r=>r.kind==='viewer'),total=data.find(r=>r.kind==='total');
+   const names=await Promise.all(top.map(async r=>{
+    if(r.account_id===accountId)return 'You';
+    if(!r.account_id||!UUID.test(r.account_id))return fail('invalid_rankings_row');
+    // Resolver must honor profile privacy. Refuse raw internal IDs as names.
+    const value=await displayName(r.account_id);
+    const safe=typeof value==='string'?value.trim().replace(/[\x00-\x1f\x7f]/g,'').slice(0,64):'';
+    return safe&&!UUID.test(safe)?safe:'Adventurer';
+   }));
+   return {eventId,totalContributors:whole(total?.points),top:top.map((r,i)=>({rank:whole(r.rank,1),points:whole(r.points,1),
+    displayName:names[i],isViewer:r.account_id===accountId})),viewer:personal?{rank:whole(personal.rank,1),points:whole(personal.points,1)}:null};
+  },
   /** Read shared progress and personal reward entitlement. No writes. */
   async overview(eventId:string,accountId:string){
    checkScope(eventId,accountId);

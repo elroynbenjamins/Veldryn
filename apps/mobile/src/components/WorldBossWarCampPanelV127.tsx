@@ -6,6 +6,8 @@ import {Image,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
 import {resourceIconSource} from '../theme/resource-assets';
+import {WorldBossPremiumShopPanelV129,WorldBossContributionBoardV129,type PremiumShopViewV129,type PremiumBuyCommandV129,type PremiumBuyResultV129} from './WorldBossRewardsPanelsV129';
+import {WORLD_BOSS_PREMIUM_SETS_V124} from '../../../../backend/src/server/combat/v2/world-boss-premium-catalog-v129';
 import {itemDef} from '../content/items';
 import {WORLD_BOSS_PRESENTATION,type WorldBossPresentationId} from '../core/world-boss-presentation';
 import {CONTRIBUTION_TRACKS_V121,PERSONAL_DONATION_MILESTONES_V121,campGoalsForPopulationV121,campResourcesV121,campTierV121,
@@ -147,9 +149,12 @@ function makePreview(bossId:WorldBossPresentationId):WorldBossCampViewV127{
 export function WorldBossWarCampPreviewV127(){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [view,setView]=useState(()=>makePreview('hollowroot'));
+ const [tab,setTab]=useState<'camp'|'premium'|'rankings'>('camp');
+ const [ownedIds,setOwnedIds]=useState<readonly string[]>([]);
+ const ownedRef=useRef<readonly string[]>([]),purchases=useRef(new Map<string,PremiumBuyResultV129>());
  const stateRef=useRef(view);stateRef.current=view;
  const receipts=useRef(new Map<string,WorldBossCampDonationResultV127>());
- const reset=(bossId:WorldBossPresentationId)=>{receipts.current.clear();setView(makePreview(bossId));};
+ const reset=(bossId:WorldBossPresentationId)=>{receipts.current.clear();purchases.current.clear();ownedRef.current=[];setOwnedIds([]);setView(makePreview(bossId));};
  const donate=async(cmd:WorldBossCampDonationV127)=>{
   const prior=receipts.current.get(cmd.requestId);if(prior)return prior;
   const v=stateRef.current;
@@ -160,11 +165,31 @@ export function WorldBossWarCampPreviewV127(){
    inventory:{...v.inventory,[cmd.itemId]:v.inventory[cmd.itemId]-q.acceptedQuantity},premiumBalance:v.premiumBalance+result.premiumAwarded,sigilBalance:v.sigilBalance+result.sigilsAwarded};
   receipts.current.set(cmd.requestId,result);stateRef.current=next;setView(next);return result;
  };
+ const shop:PremiumShopViewV129={currency:'premium_currency',balance:view.premiumBalance,sets:WORLD_BOSS_PREMIUM_SETS_V124.map(set=>{
+  const ids=set.pieces.filter(p=>ownedIds.includes(p.id)).map(p=>p.id);
+  return {...set,ownedIds:ids,ownedPieces:ids.length,status:ids.length===set.pieces.length?'owned':view.premiumBalance<set.price?'insufficient_premium':'available'};
+ })};
+ const buy=async(cmd:PremiumBuyCommandV129)=>{
+  const prior=purchases.current.get(cmd.requestId);if(prior){if(prior.setId!==cmd.setId)throw Error('request_reused');return prior;}
+  const v=stateRef.current,set=WORLD_BOSS_PREMIUM_SETS_V124.find(x=>x.id===cmd.setId);
+  if(!set||v.premiumBalance<set.price||set.pieces.every(p=>ownedRef.current.includes(p.id)))throw Error('preview_purchase_unavailable');
+  const grantedIds=set.pieces.filter(p=>!ownedRef.current.includes(p.id)).map(p=>p.id),balanceAfter=v.premiumBalance-set.price;
+  const result={setId:set.id,premiumSpent:set.price,balanceAfter,grantedIds};
+  purchases.current.set(cmd.requestId,result);ownedRef.current=[...ownedRef.current,...grantedIds];setOwnedIds(ownedRef.current);
+  const next={...v,premiumBalance:balanceAfter};stateRef.current=next;setView(next);return result;
+ };
+ // Illustrative 48 realm donors, with totals bounded by the initial camp
+ // progress. Viewer rank reacts to real sample donation points.
+ const rows=Array.from({length:48},(_,i)=>({displayName:['Aster Scout','Ironwood Keeper','Dune Ranger','Frost Sentinel'][i%4]+' '+(i+1),points:Math.max(100,3000-i*58),isViewer:false}));
+ if(view.personalPoints>0)rows.push({displayName:'You',points:view.personalPoints,isViewer:true});
+ const sorted=rows.sort((a,b)=>b.points-a.points).map((row,i)=>({...row,rank:i+1}));
+ const viewer=sorted.find(r=>r.isViewer);
  if(!__DEV__)return null;
  return <View style={s.card}>
-  <Text style={s.kicker}>2.2 PREPARATION PREVIEW · SAMPLE DATA ONLY</Text>
+  <Text style={s.kicker}>2.2 PREPARATION & REWARDS PREVIEW · SAMPLE DATA ONLY</Text>
   <View style={s.quick}>{(['hollowroot','sunscar','frostmarch'] as const).map(id=><Pressable key={id} accessibilityRole="button" accessibilityState={{selected:view.bossId===id}} onPress={()=>reset(id)} style={[s.quickChip,view.bossId===id&&{borderColor:C.accent}]}><Text style={s.value}>{WORLD_BOSS_PRESENTATION[id].name}</Text></Pressable>)}</View>
-  <WorldBossWarCampPanelV127 key={view.eventId} view={view} nowMs={view.startsAtMs+2*DAY+5*3600000} onDonate={donate}/>
+  <View style={s.quick}>{(['camp','premium','rankings'] as const).map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:tab===id}} onPress={()=>setTab(id)} style={[s.quickChip,tab===id&&{borderColor:C.accent}]}><Text style={s.value}>{id==='camp'?'War Camp':id==='premium'?'Cosmetics':'Rankings'}</Text></Pressable>)}</View>
+  {tab==='camp'?<WorldBossWarCampPanelV127 key={view.eventId} view={view} nowMs={view.startsAtMs+2*DAY+5*3600000} onDonate={donate}/>:tab==='premium'?<WorldBossPremiumShopPanelV129 key={view.eventId} view={shop} onBuy={buy} preview/>:<WorldBossContributionBoardV129 board={{eventId:view.eventId,totalContributors:rows.length,top:sorted.slice(0,10),viewer:viewer?{rank:viewer.rank,points:viewer.points}:null}}/>}
   <Text style={s.small}>Separate from recorded combat below. No resources, currency or progress are saved.</Text>
  </View>;
 }

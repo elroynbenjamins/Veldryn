@@ -93,3 +93,19 @@ revoke all on function private.apple_erasure_approval_context_candidate(uuid,uui
  private.apple_erasure_consume_approval_candidate(uuid,uuid,uuid),
  private.apple_erasure_record_approval_candidate(uuid,uuid,uuid,uuid,text)
  from public,anon,authenticated,service_role;
+
+-- A verified client may read only the operator-issued, unconsumed challenge
+-- for its exact live session. It cannot issue or extend a challenge.
+create function private.apple_erasure_read_approval_challenge_candidate(a uuid,s uuid)
+returns jsonb language plpgsql volatile security invoker set search_path='' as $$
+declare q private.apple_erasure_approval_challenges_candidate%rowtype;r uuid;sub text;
+begin
+ select request_id into r from private.apple_erasure_approval_challenges_candidate where account_id=a and session_id=s;
+ if not found then return null;end if;
+ sub:=private.apple_erasure_approval_context_candidate(a,s,r);
+ if sub is null then return null;end if;
+ select * into q from private.apple_erasure_approval_challenges_candidate where account_id=a and session_id=s and request_id=r for share;
+ if not found or q.apple_subject<>sub or q.expires_at<=clock_timestamp() or q.consumed_at is not null then return null;end if;
+ return jsonb_build_object('challengeId',q.challenge_id,'rawNonce',q.raw_nonce,'expiresAt',q.expires_at);
+end $$;
+revoke all on function private.apple_erasure_read_approval_challenge_candidate(uuid,uuid) from public,anon,authenticated,service_role;

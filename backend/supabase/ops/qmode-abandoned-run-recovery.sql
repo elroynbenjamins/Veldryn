@@ -3,7 +3,7 @@
 -- A solo run can be resumed normally for at least two hours. Only expire a
 -- between-room run whose controller has subsequently started gathering.
 begin;
-create or replace function public.recover_abandoned_qmode_runs_server_v1(p_limit integer default 16)
+create or replace function public.recover_abandoned_qmode_runs_server_v1(p_limit integer default 16, p_account_id uuid default null)
 returns integer
 language plpgsql security definer
 set search_path = pg_catalog, public
@@ -31,6 +31,7 @@ begin
   join public.coop_run_private_state s on s.run_id=x.id
   join public.online_game_states gs on gs.account_id=x.controller_account_id
   where x.coop_mode='qmode' and x.status='active' and x.phase='awaiting_choice'
+    and (p_account_id is null or x.controller_account_id=p_account_id)
     and s.updated_at<cutoff
     and gs.state#>>'{activity,kind}' in ('mining','woodcutting','fishing')
     and case when gs.state#>>'{activity,startedAtMs}' ~ '^[0-9]{1,16}$'
@@ -95,8 +96,8 @@ begin
  return recovered;
 end;
 $$;
-revoke all on function public.recover_abandoned_qmode_runs_server_v1(integer) from public,anon,authenticated;
-grant execute on function public.recover_abandoned_qmode_runs_server_v1(integer) to service_role;
+revoke all on function public.recover_abandoned_qmode_runs_server_v1(integer,uuid) from public,anon,authenticated;
+grant execute on function public.recover_abandoned_qmode_runs_server_v1(integer,uuid) to service_role;
 commit;
 
 -- Schedule ONLY after disposable staging tests and release approval.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {ScoutingSettlementTransactionReview,type ScoutingTransactionState,type ScoutingTransactionStore} from '../../../backend/online/scouting-settlement-transaction-review';
 import {durableScoutingHistory} from '../../../backend/online/scouting-game-save-codec-review';
 import {EXPEDITION_ROTATION_MS as cycle,rollExpeditionRareDiscovery} from '../../../backend/src/server/exploration/rotating-expedition-board-review';
-import {EXPEDITION_RARE_FIND} from '../../../backend/online/rotating-expedition-transaction-review';
+import {EXPEDITION_RARE_FIND,refreshRotatingExpeditionLedger} from '../../../backend/online/rotating-expedition-transaction-review';
 import {ROTATING_EXPEDITION_TEMPLATES} from '../../../backend/src/server/exploration/rotating-expedition-catalogue-review';
 import {ITEMS} from '../src/content/items';
 import {scoutingRepeatXp} from '../../../backend/src/server/exploration/scouting-xp-policy';
@@ -15,6 +15,12 @@ async function main(){
  for(const id of Object.values(EXPEDITION_RARE_FIND))assert.ok(materialIds.has(id),'Unknown rare find: '+id);
  const character:ScoutState={accountId:'a',characterId:'c1',explorationXp:0,explorationLevel:1,discoveredRouteIds:['SCOUT_GREENFIELDS'],visitedZoneIds:['GREENFIELDS']};
  let state:ScoutingTransactionState={ledger:{account:{version:ACCOUNT_EXPLORATION_VERSION,accountId:'a',xp:0,level:1,creditedDiscoveryIds:['SCOUT_GREENFIELDS'],retainedSlots:2,sourceCharacterIds:['c1','c2']},characters:{c1:character,c2:{...character,characterId:'c2',discoveredRouteIds:[]}},wallets:{c1:{gold:1000,materials:{TRAVEL_RATION:100}},c2:{gold:1000,materials:{TRAVEL_RATION:100}}},authority:{owned:{UNIT_001:{companionId:'UNIT_001',level:1,xp:0,ascensionTier:0,bondLevel:1,bondXp:0,bondTraitUnlocked:false}},legacyAssignments:[],equipped:new Set(),trialLocked:new Set(),unavailable:new Set()},pensLevel:1,training:[],camps:[],claims:[],essence:0,companionXp:{},bondXp:{}},surveys:{},surveyOutcomes:{},claims:{},claimRequests:[]};
+ const initialEmpty=refreshRotatingExpeditionLedger({...state.ledger,authority:{...state.ledger.authority,owned:{}}},'a',1000,()=> 'empty-fixture-secret-000000000000000001');
+ assert.equal(initialEmpty.expeditionBoard!.offers.length,0);
+ const populated=refreshRotatingExpeditionLedger({...initialEmpty,authority:state.ledger.authority},'a',1001,()=> 'fill-fixture-secret-0000000000000000001');
+ assert.equal(populated.expeditionBoard!.rotation,initialEmpty.expeditionBoard!.rotation);
+ assert.equal(populated.expeditionBoard!.offers.length,2);
+ assert.equal(refreshRotatingExpeditionLedger(populated,'a',1002,()=>{throw Error('must not reroll');}),populated);
  let now=cycle-1000,seedCalls=0,seedValue='board-fixture-secret-000000000000000001';
  const seed=()=>{seedCalls++;return seedValue;};
  const store:ScoutingTransactionStore={async transact<T>(_accountId:string,work:(s:ScoutingTransactionState,ms:number)=>{state:ScoutingTransactionState;value:T}){

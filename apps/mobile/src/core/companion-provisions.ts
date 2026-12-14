@@ -18,6 +18,8 @@ export function companionExpeditionStaminaCost(durationHours:number){
  // 100 stamina is the normal expedition baseline; long expeditions scale but remain bounded.
  return Math.min(300,Math.max(50,Math.ceil(hours/8)*50));
 }
+/** Short rotating expeditions use proportional food; legacy cost stays unchanged. */
+export function rotatingExpeditionStaminaCost(hours:number){return hours<2?Math.ceil(50*hours/2):companionExpeditionStaminaCost(hours);}
 export function companionExpeditionProvisionPolicy(durationHours:number){
  const stamina=companionExpeditionStaminaCost(durationHours);
  return {stamina,healingHpEquivalent:stamina*COMPANION_STAMINA_HP_PER_POINT,bondXpBonusPercent:5,rewardBonusPercent:3};

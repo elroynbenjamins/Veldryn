@@ -16,6 +16,7 @@ create table private.account_erasure_write_fence_candidate(account_id uuid prima
 \i docs/operations/account-erasure-apple-challenge-candidate.sql
 \i docs/operations/account-erasure-apple-proof-candidate.sql
 \i docs/operations/account-erasure-apple-worker-capture-candidate.sql
+\i docs/operations/account-erasure-apple-transition-guard-candidate.sql
 do $test$
 declare a uuid:='00000000-0000-4000-8000-000000000001';r uuid:=gen_random_uuid();s uuid:=gen_random_uuid();ap uuid:=gen_random_uuid();c uuid:=gen_random_uuid();receipt uuid:=gen_random_uuid();
  j jsonb;e jsonb;v bigint;t uuid;i int;denied boolean;
@@ -26,6 +27,12 @@ begin
  insert into private.account_erasure_approval_candidate values(ap,a,r,s,clock_timestamp());
  insert into private.account_erasure_jobs_candidate(account_id,request_id,approval_id,state,step_index,revision) values(a,r,ap,'blocked',0,0);
  insert into private.account_erasure_write_fence_candidate values(a,true);
+ denied:=false;
+ begin
+  perform private.erasure_resume_candidate(a,r,0,gen_random_uuid(),'{"serverVerified":true,"trustedApproval":true,"reviewResolved":true,"allWriterPathsFenced":true}'::jsonb);
+ exception when raise_exception then if SQLERRM<>'APPLE_GRANT_CAPTURE_REQUIRED' then raise;end if;denied:=true;end;
+ if not denied or (select state from private.account_erasure_jobs_candidate where account_id=a)<>'blocked' then raise exception 'CAPTURE_BYPASS';end if;
+ if exists(select 1 from private.account_erasure_evidence_candidate where account_id=a) then raise exception 'RESUME_JOURNAL_NOT_ROLLED_BACK';end if;
  if private.apple_erasure_reserve_attempt_candidate(a,s,'issue')<>'allowed' then raise exception 'RATE';end if;
  if private.apple_erasure_issue_challenge_candidate(a,s,c,repeat('a',64))->>'challengeId' is distinct from c::text then raise exception 'ISSUE';end if;
  if private.apple_erasure_consume_challenge_candidate(a,s,c)->>'consumed' is distinct from 'true' then raise exception 'CONSUME';end if;
@@ -41,9 +48,22 @@ begin
  end loop;
  j:=private.erasure_claim_candidate();v:=(j->>'revision')::bigint;t:=(j->>'token')::uuid;
  if j->>'step'<>'revoke_provider' then raise exception 'WRONG_STAGE';end if;
+ e:=jsonb_build_object('serverVerified',true,'operationKey',j->>'operationKey','revision',v,'providerDispositionVerified',true,'providerDisposition','not_linked');
+ denied:=false;
+ begin perform private.erasure_record_candidate(a,r,v,t,'verified',gen_random_uuid(),e);
+ exception when raise_exception then if SQLERRM<>'APPLE_REVOCATION_PROOF_REQUIRED' then raise;end if;denied:=true;end;
+ if not denied then raise exception 'GENERIC_PROVIDER_BYPASS';end if;
  if private.apple_erasure_reserve_candidate(a,r,v,t,'fixture-subject')->>'reserved' is distinct from 'true' then raise exception 'RESERVE';end if;
  perform private.apple_erasure_record_ack_candidate(a,r,v,t,receipt);
+ denied:=false;
+ begin perform private.erasure_record_candidate(a,r,v,t,'verified',receipt,e||'{"providerDisposition":"revoked"}'::jsonb);
+ exception when raise_exception then if SQLERRM<>'APPLE_REVOCATION_PROOF_REQUIRED' then raise;end if;denied:=true;end;
+ if not denied then raise exception 'UNPURGED_PROVIDER_BYPASS';end if;
  perform private.apple_erasure_purge_candidate(a,r,v,t,receipt);
+ denied:=false;
+ begin perform private.erasure_record_candidate(a,r,v,t,'verified',gen_random_uuid(),e||'{"providerDisposition":"revoked"}'::jsonb);
+ exception when raise_exception then if SQLERRM<>'APPLE_REVOCATION_PROOF_REQUIRED' then raise;end if;denied:=true;end;
+ if not denied then raise exception 'RECEIPT_BINDING_BYPASS';end if;
  if private.apple_erasure_capture_proof_committed_candidate(a,r,v,t,receipt) then raise exception 'PREMATURE_PROOF';end if;
  denied:=false;begin perform private.apple_erasure_commit_capture_proof_candidate(a,r,v,t,gen_random_uuid());exception when others then denied:=true;end;
  if not denied or not exists(select 1 from private.apple_erasure_challenges_candidate where account_id=a) then raise exception 'BAD_PROOF_MUTATED_CHALLENGE';end if;

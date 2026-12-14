@@ -27,7 +27,7 @@ export const WORLD_BOSS_REPLAY_POLICY=Object.freeze({
 /** Subset of the server V25 replay event the client may receive. */
 export interface WorldBossReplayEventInput{
  round:number;type:string;abilityId:string;actorId?:string;targetId?:string;
- amount?:number;absorbed?:number;detail?:string;
+ amount?:number;absorbed?:number;detail?:string;guardRemaining?:number;
 }
 export interface WorldBossReplayPartyMember{characterId:string;name:string;classId:string;}
 /** Per-character server ledger (V25 characterLedger); drives Party Honors. */
@@ -47,6 +47,8 @@ export interface WorldBossReplayInput{
  world:{maxHp:number;hpBefore:number;creditedHp:number};
  reduceMotion:boolean;
  ledger?:readonly WorldBossReplayLedgerRow[];
+ /** Optional authoritative local Guard evidence; absent on legacy replays. */
+ guard?:{max:number;initial:number};
 }
 
 export type WorldBossReplayAct='opening'|'onslaught'|'climax';
@@ -61,9 +63,9 @@ export type WorldBossReplayBeat=
    /** party = a character's own action; war_camp / tonic = shared buffs, shown without an actor. */
    source:'party'|'war_camp'|'tonic';
    actorName:string;targetName?:string;targetId?:string;abilityId:string;amount:number;crit:boolean;scale:WorldBossBeatScale}
- |{kind:'boss_state';act:WorldBossReplayAct;state:'guard_break'|'guard_restored'|'exposed'|'status'|'special_cancelled';abilityId:string;targetName?:string;
+ |{kind:'boss_state';act:WorldBossReplayAct;state:'guard_progress'|'guard_break'|'guard_restored'|'exposed'|'status'|'special_cancelled';abilityId:string;targetName?:string;
    /** Party member hit by a damage tick (status_tick); used to move their HP bar. */
-   targetId?:string;hpLoss?:number;amount:number;scale:WorldBossBeatScale}
+   targetId?:string;hpLoss?:number;amount:number;guardRemaining?:number;scale:WorldBossBeatScale}
  /** A role answering the boss: Tank intercepting a telegraphed special, a cleanse, an interrupt. */
  |{kind:'role_moment';act:WorldBossReplayAct;moment:'guarded'|'cleansed'|'interrupted';actorName:string;targetName?:string;
    abilityId:string;amount:number;scale:WorldBossBeatScale}
@@ -133,8 +135,13 @@ export function worldBossReplayCues(input:WorldBossReplayInput):WorldBossReplayC
    continue;
   }
   if(e.type==='down'){push({kind:'down',act,targetName:nameOf(e.targetId),targetId:e.targetId??''},true);continue;}
-  if(e.type==='guard_break'){push({kind:'boss_state',act,state:'guard_break',abilityId:e.abilityId,amount:nonNegative(e.amount),scale:'arena'},true,true);continue;}
-  if(e.type==='guard'){if(telegraphed===e.abilityId)telegraphed=undefined;push({kind:'boss_state',act,state:'guard_restored',abilityId:e.abilityId,amount:nonNegative(e.amount),scale:'party'});continue;}
+  if(e.type==='guard_progress'||e.type==='guard_break'||e.type==='guard'){
+   const remaining=e.guardRemaining,valid=typeof remaining==='number'&&Number.isFinite(remaining)&&remaining>=0&&!!input.guard&&remaining<=input.guard.max;
+   if(e.type==='guard_progress'&&!valid)continue;
+   if(e.type==='guard'&&telegraphed===e.abilityId)telegraphed=undefined;
+   const state=e.type==='guard_break'?'guard_break':e.type==='guard'?'guard_restored':'guard_progress';
+   push({kind:'boss_state',act,state,abilityId:e.abilityId,amount:nonNegative(e.amount),...(valid?{guardRemaining:remaining}:{}),scale:state==='guard_break'?'arena':'party'},state==='guard_break',state==='guard_break',state==='guard_progress'?160:HOLD.boss_state);continue;
+  }
   if(e.type==='exposure'){push({kind:'boss_state',act,state:'exposed',abilityId:e.abilityId,amount:nonNegative(e.amount),scale:'arena'},false,true);continue;}
   if(e.type==='status_apply'||e.type==='status_tick'){
    push({kind:'boss_state',act,state:'status',abilityId:e.abilityId,targetName:nameOf(e.targetId),targetId:e.targetId,

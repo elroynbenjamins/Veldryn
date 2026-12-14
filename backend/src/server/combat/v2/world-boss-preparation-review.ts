@@ -92,6 +92,7 @@ export interface WorldBossGuardHitReviewV2{
  readonly atMs:number;readonly actorId:string;readonly abilityId:string;
  readonly kind:'hit'|'restore';readonly inputAmount:number;
  readonly guardDamage:number;readonly restored:number;readonly hpCandidate:number;readonly broken:boolean;
+ readonly remainingAfter:number;
 }
 export interface WorldBossGuardPortReviewV2{
  readonly bossId:WorldBossReviewId;
@@ -116,7 +117,7 @@ export function createWorldBossGuardRuntimeReviewV2(bossId:WorldBossReviewId,eff
    const next=advanceWorldBossGuardReviewV2(state,effects,{kind:'hit',atMs,amount});
    state=next.state;
    trace.push({atMs,actorId,abilityId,kind:'hit',inputAmount:amount,guardDamage:next.guardDamage,
-    restored:0,hpCandidate:next.localHpCandidate,broken:next.broken});
+    restored:0,hpCandidate:next.localHpCandidate,broken:next.broken,remainingAfter:state.remaining});
    return next.localHpCandidate;
   },
   restore(atMs,abilityId,amount){
@@ -126,7 +127,7 @@ export function createWorldBossGuardRuntimeReviewV2(bossId:WorldBossReviewId,eff
    const next=advanceWorldBossGuardReviewV2(state,effects,{kind:'restore',atMs,amount});
    state=next.state;
    trace.push({atMs,actorId:bossId,abilityId,kind:'restore',inputAmount:amount,guardDamage:0,
-    restored:next.restored,hpCandidate:0,broken:false});
+    restored:next.restored,hpCandidate:0,broken:false,remainingAfter:state.remaining});
   },
  };
  return {port,read:()=>({state:{...state},trace:trace.map(x=>({...x})),globalHpCredited:0 as const,releaseReady:false as const})};

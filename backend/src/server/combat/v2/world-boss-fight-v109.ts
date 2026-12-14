@@ -120,11 +120,12 @@ export type WorldBossFightV109=ReturnType<typeof fightWorldBossRosterV109>;
 
 /** Rounds are a presentation grouping of engine time; the replay never shows them. */
 export const WORLD_BOSS_REPLAY_ROUND_MS_V109=6_000 as const;
-export interface WorldBossReplayEventV109{round:number;type:string;abilityId:string;actorId?:string;targetId?:string;amount?:number;absorbed?:number;detail?:string;}
+export interface WorldBossReplayEventV109{round:number;type:string;abilityId:string;actorId?:string;targetId?:string;amount?:number;absorbed?:number;detail?:string;guardRemaining?:number;}
 export interface WorldBossReplayV109{
  bossId:string;phase:'armored'|'exposed'|'enraged';tonicItemId:null;
  party:{characterId:string;name:string;classId:string;maxHp:number}[];
  events:WorldBossReplayEventV109[];
+ guard?:{max:number;initial:number};
  ledger:{characterId:string;role:string;bossHpDamage:number;effectiveHealing:number;shieldConsumed:number;tankProtection:number;
   cleansePrevented:number;interrupts:number;survived:boolean}[];
 }
@@ -155,13 +156,23 @@ export function exportWorldBossReplayV109(fight:WorldBossFightV109,characters:re
  const statusSeen=new Set<string>();
  const alive=new Set(combat.players.map(p=>p.definition.id));
  const bossAbilities=new Map(combat.enemies[0].definition.abilities.map(a=>[a.id,a]));
- const guardEvents=fight.review.guardReview?.trace.filter(t=>t.broken||t.restored>0)??[];
+ const guardEvents=fight.review.guardReview?.trace.filter(t=>t.guardDamage>0||t.restored>0)??[];
+ // Coalesce ordinary Guard loss within a presentation round. Breaks and
+ // reform casts stay distinct and retain the actual post-hit Guard value.
+ let guardProgress:Row|undefined;
  let nextGuard=0;
  const drainGuard=(atMs:number)=>{
   while(nextGuard<guardEvents.length&&guardEvents[nextGuard].atMs<=atMs){
    const g=guardEvents[nextGuard++];
-   rows.push({round:roundOf(g.atMs),type:g.broken?'guard_break':'guard',abilityId:ability(g.abilityId),actorId:actor(g.actorId),
-    targetId:bossKey,amount:round2(g.broken?g.guardDamage:g.restored),order:rows.length});
+   const round=roundOf(g.atMs);
+   if(!g.broken&&g.restored===0){
+    if(guardProgress?.round===round){guardProgress.guardRemaining=g.remainingAfter;guardProgress.amount=(guardProgress.amount??0)+g.guardDamage;}
+    else{guardProgress={round,type:'guard_progress',abilityId:'GUARD',targetId:bossKey,amount:g.guardDamage,guardRemaining:g.remainingAfter,order:rows.length};rows.push(guardProgress);}
+    continue;
+   }
+   guardProgress=undefined;
+   rows.push({round,type:g.broken?'guard_break':'guard',abilityId:ability(g.abilityId),actorId:actor(g.actorId),
+    targetId:bossKey,amount:round2(g.broken?g.guardDamage:g.restored),guardRemaining:g.remainingAfter,order:rows.length});
    if(g.broken)rows.push({round:roundOf(g.atMs),type:'exposure',abilityId:'WEAK_POINT',actorId:bossKey,detail:'10000ms',order:rows.length});
   }
  };
@@ -208,6 +219,7 @@ export function exportWorldBossReplayV109(fight:WorldBossFightV109,characters:re
  const protection=new Map((fight.review.protection?.characters??[]).map(c=>[c.actorId,c]));
  const interrupts=(id:string)=>combat.events.filter(e=>e.type==='interrupt'&&e.actorId===id).length;
  return {bossId,phase,tonicItemId:null,
+  ...(fight.review.preparation&&fight.review.guardReview?{guard:{max:fight.review.preparation.guardMax,initial:fight.review.preparation.initialGuard}}:{}),
   party:combat.players.map((p,i)=>({characterId:heroId.get(p.definition.id)!,name:characters[i].displayName??p.definition.name,
    classId:characters[i].build.verified.classId,maxHp:round2(p.definition.stats.maxHp)})),
   events,

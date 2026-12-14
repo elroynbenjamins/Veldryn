@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Animated,AppState,Easing,Image,Modal,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
+import {Animated,AppState,Easing,Image,Modal,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import type {ClassId} from '../core/types';
 import type {Language} from '../i18n/languages';
 import {formatLocalizedNumber} from '../i18n/translator';
@@ -16,6 +16,7 @@ import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {CombatImpactBurst,type CombatImpactKind} from './CombatImpactBurst';
 import {GameButton} from './GameButton';
+import type {WorldBossAttemptReceiptV108} from '../../../../backend/src/server/combat/v2/world-boss-season-v108';
 
 export interface WorldBossBattlePartyMember extends WorldBossReplayPartyMember{maxHp:number;}
 export interface WorldBossBattleInput extends Omit<WorldBossReplayInput,'party'|'reduceMotion'>{
@@ -32,11 +33,11 @@ const PHASE_LABEL:Record<WorldBossReplayInput['phase'],WorldBossBattleKey>={armo
  * count, pauses in the background, results only after the finale. `bossArt` is the
  * slot for the commissioned boss sprite; until then a framed placeholder is shown.
  */
-export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClose}:{
- input:WorldBossBattleInput;language:Language;reduceMotion:boolean;bossArt?:ImageSourcePropType;onClose:()=>void;
+export function WorldBossBattleStage({input,language,reduceMotion,bossArt,receipt,onClose}:{
+ input:WorldBossBattleInput;language:Language;reduceMotion:boolean;bossArt?:ImageSourcePropType;receipt?:WorldBossAttemptReceiptV108;onClose:()=>void;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
- const {fontScale}=useWindowDimensions();
+ const {fontScale,height:screenHeight}=useWindowDimensions();
  const w=(key:WorldBossBattleKey,params?:Record<string,string|number>)=>worldBossBattleText(language,key,params);
  const n=(value:number)=>formatLocalizedNumber(language,Math.round(value));
  const cues=useMemo(()=>worldBossReplayCues({...input,reduceMotion}),[input,reduceMotion]);
@@ -93,6 +94,16 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
   }
  },[index]); // eslint-disable-line react-hooks/exhaustive-deps
 
+ const visibleGuard=useMemo(()=>{
+  const g=input.guard;
+  if(!g||!Number.isFinite(g.max)||g.max<=0||!Number.isFinite(g.initial)||g.initial<0||g.initial>g.max)return null;
+  let remaining=g.initial;
+  for(let i=0;i<=index;i++){const b=cues[i].beat;if(b.kind==='boss_state'&&b.guardRemaining!==undefined)remaining=b.guardRemaining;}
+  return {max:g.max,remaining};
+ },[input.guard,cues,index]);
+ const finaleReached=cues.slice(0,index+1).some(c=>c.beat.kind==='finale');
+ const worldHp=finaleReached?Math.max(0,input.world.hpBefore-input.world.creditedHp):input.world.hpBefore;
+ const displayedPhase=finaleReached&&receipt?receipt.phaseAfter:input.phase;
  const banner=bannerFor(beat,w);
  const impact=impactFor(beat);
  const climax='act' in beat&&beat.act==='climax';
@@ -106,15 +117,16 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
   <View style={s.root}>
    <Image source={SCENE_BACKGROUNDS.forest[BIOME[input.bossId]??'asterfall']} resizeMode="cover" style={s.backdrop} accessible={false}/>
    <View style={[s.shade,climax&&s.shadeClimax]} pointerEvents="none"/>
-   <View style={s.worldHeader} accessible accessibilityLabel={w('WORLD HP')+' '+n(input.world.hpBefore)}>
-    <Text style={s.worldLabel}>{w('WORLD HP')}</Text>
+   <View style={s.worldHeader} accessible accessibilityLabel={w('WORLD HP')+' '+n(worldHp)}>
+    <View style={s.headerRow}><Text style={s.worldLabel}>{w('WORLD HP')}</Text><Text style={s.worldNumbers}>{n(worldHp)} / {n(input.world.maxHp)}</Text></View>
     <View style={s.worldTrack}><Animated.View style={[s.worldFill,{width:worldWidth}]}/></View>
+    {visibleGuard?<><View style={s.headerRow}><Text style={s.worldLabel}>GUARD · {visibleGuard.remaining===0?'BROKEN':'ACTIVE'}</Text><Text style={s.worldNumbers}>{n(visibleGuard.remaining)} / {n(visibleGuard.max)}</Text></View><View style={s.guardTrack} accessibilityRole="progressbar" accessibilityLabel="Local boss Guard" accessibilityValue={{min:0,max:100,now:Math.round(visibleGuard.remaining/visibleGuard.max*100)}}><View style={[s.guardFill,{width:`${visibleGuard.remaining/visibleGuard.max*100}%`}]}/></View></>:null}
    </View>
    <View style={s.bossArea}>
     <Text style={s.bossMotif}>{boss.motif}</Text>
     <Text style={s.bossName} accessibilityRole="header">{boss.name}</Text>
-    <Text style={s.phaseChip}>{w(PHASE_LABEL[input.phase])}</Text>
-    <Animated.View style={[s.bossFrame,climax&&s.bossFrameClimax,{transform:[{translateX:reduceMotion?0:shake}]}]}>
+    <Text style={s.phaseChip}>{w(PHASE_LABEL[displayedPhase])}</Text>
+    <Animated.View style={[s.bossFrame,climax&&s.bossFrameClimax,{maxHeight:screenHeight*.34},{transform:[{translateX:reduceMotion?0:shake}]}]}>
      {bossArt?<Image source={bossArt} resizeMode="contain" style={s.bossArt}/>:<Text style={s.bossGlyph} accessible={false}>✦</Text>}
      {impact&&impact.at==='boss'?<CombatImpactBurst eventId={'b'+index} kind={impact.kind} reduceMotion={reduceMotion} size={120}/>:null}
     </Animated.View>
@@ -131,24 +143,30 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
       const struck=beat.kind==='boss_attack'&&beat.hits.some(h=>h.targetId===member.characterId);
       return <View key={member.characterId} style={[s.member,current<=0&&s.memberDown]}>
        <Image source={classEmblemIconArtwork[member.classId as ClassId]} style={s.emblem} accessible={false}/>
-       {struck&&impact?<CombatImpactBurst eventId={'p'+index+member.characterId} kind={impact.kind} reduceMotion={reduceMotion} size={56}/>:null}
+       {(struck||beat.kind==='party_action'&&beat.targetId===member.characterId&&impact?.at==='party'||beat.kind==='down'&&beat.targetId===member.characterId)&&impact?<CombatImpactBurst eventId={'p'+index+member.characterId} kind={impact.kind} reduceMotion={reduceMotion} size={56}/>:null}
        <Text style={s.memberName} numberOfLines={1}>{member.name}</Text>
        <View style={s.hpTrack}><View style={[s.hpFill,{width:`${Math.round(fraction*100)}%`},fraction<.3&&s.hpLow]}/></View>
+       <Text style={s.memberHp}>{n(current)} / {n(member.maxHp)}</Text>
        {input.tonicItemId?<Text style={s.tonicDot} accessible={false}>◆</Text>:null}
       </View>;
      })}
     </View>
    </View>
    <Animated.View pointerEvents="none" style={[s.flash,{opacity:flash}]}/>
-   {results?<View style={s.results}>
+   {results?<View style={[s.results,{maxHeight:screenHeight*.72}]}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.resultContent}>
     <Text style={s.resultsTitle} accessibilityRole="header">{w('BATTLE RESULTS')}</Text>
+    {receipt?<><Text style={[s.resultValue,{color:receipt.victory?C.good:C.warning}]}>{receipt.killingBlow?'Realm victory':receipt.residualEcho?'Residual Echo':receipt.victory?'Successful attempt':'Attempt ended'}</Text>
+     <View style={s.resultRow}><Text style={s.resultLabel}>World Impact</Text><Text style={s.resultValue}>+{receipt.impact.toFixed(2)}</Text></View>
+     <View style={s.resultRow}><Text style={s.resultLabel}>World Boss Sigils earned</Text><Text style={[s.resultValue,{color:C.accent}]}>+{n(receipt.sigilsEarned.reduce((sum,e)=>sum+e.sigils,0))}</Text></View>
+     <View style={s.resultRow}><Text style={s.resultLabel}>Chests earned</Text><Text style={s.resultValue}>{receipt.chestsEarned.length}</Text></View>
+     <View style={s.resultRow}><Text style={s.resultLabel}>Attempts remaining</Text><Text style={s.resultValue}>{receipt.attemptsLeft} / 3</Text></View></>:null}
     <View style={s.resultRow}><Text style={s.resultLabel}>{w('World HP credit')}</Text><Text style={s.resultValue}>{n(input.world.creditedHp)}</Text></View>
     <View style={s.resultRow}><Text style={s.resultLabel}>{w('Party damage')}</Text><Text style={s.resultValue}>{n(partyDamage)}</Text></View>
     {results.honors.length?<>
      <Text style={s.honorsTitle}>{w('PARTY HONORS')}</Text>
      {results.honors.map(h=><View key={h.honor} style={s.resultRow}><Text style={s.honorName}>{w(HONOR_LABEL[h.honor])}</Text><Text style={s.resultValue}>{h.name} · {n(h.value)}</Text></View>)}
     </>:null}
-    <GameButton title={w('Continue')} onPress={onClose}/>
+    </ScrollView><GameButton title={w('Continue')} onPress={onClose}/>
    </View>:null}
   </View>
  </Modal>;
@@ -163,7 +181,9 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
     const key:WorldBossBattleKey=b.moment==='guarded'?'Guarded!':b.moment==='cleansed'?'Cleansed!':'Interrupted!';
     return {text:t(key),detail:[b.actorName,b.targetName].filter(Boolean).join(' → '),tone:'hero'};
    }
+   case 'party_action':return {text:[b.actorName,worldBossAbilityName(b.abilityId)].filter(Boolean).join(' · '),detail:b.action==='miss'?'Miss':b.amount>0?(b.action==='heal'?'+':'')+n(b.amount):undefined,tone:b.crit||b.action==='heal'?'hero':'normal'};
    case 'boss_state':
+    if(b.state==='guard_restored')return {text:'Guard restored',detail:'+'+n(b.amount),tone:'danger'};
     if(b.state==='guard_break')return {text:t('Guard broken!'),tone:'hero'};
     if(b.state==='exposed')return {text:t('Weak point exposed!'),tone:'hero'};
     if(b.state==='special_cancelled')return {text:t('Special cancelled'),tone:'hero'};
@@ -202,6 +222,9 @@ function styles(C:ThemeColors){return StyleSheet.create({
  shade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(4,3,2,.55)'},
  shadeClimax:{backgroundColor:'rgba(40,6,4,.6)'},
  worldHeader:{paddingTop:spacing.xl*2,paddingHorizontal:spacing.lg,gap:spacing.xs},
+ headerRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
+ worldNumbers:{color:'#F4E3BB',fontSize:12,fontWeight:'700',fontVariant:['tabular-nums']},
+ guardTrack:{height:7,borderRadius:4,overflow:'hidden',backgroundColor:'rgba(255,255,255,.12)'},guardFill:{height:'100%',backgroundColor:'#78C9D8'},
  worldLabel:{...typography.caption,color:'#E8D7B0',fontWeight:'900',letterSpacing:1},
  worldTrack:{height:12,borderRadius:6,backgroundColor:'rgba(255,255,255,.12)',overflow:'hidden',borderWidth:1,borderColor:'rgba(232,182,107,.5)'},
  worldFill:{height:'100%',backgroundColor:'#B8452F'},
@@ -228,11 +251,12 @@ function styles(C:ThemeColors){return StyleSheet.create({
  memberName:{...typography.caption,color:'#F4E3BB',fontWeight:'700'},
  hpTrack:{alignSelf:'stretch',height:6,borderRadius:3,backgroundColor:'rgba(255,255,255,.12)',overflow:'hidden'},
  hpFill:{height:'100%',backgroundColor:'#5FB36B'},
- hpLow:{backgroundColor:'#D9534F'},
+ hpLow:{backgroundColor:'#D9534F'},memberHp:{fontSize:10,color:'#E8D7B0',fontVariant:['tabular-nums']},
  tonicDot:{position:'absolute',top:4,right:6,fontSize:10,color:'#7FD6E8'},
  flash:{...StyleSheet.absoluteFill,backgroundColor:'#FFF1C9'},
  results:{position:'absolute',left:spacing.lg,right:spacing.lg,bottom:spacing.xl,padding:spacing.lg,gap:spacing.sm,borderRadius:radii.lg,
   backgroundColor:C.panelRaised,borderWidth:1,borderColor:C.lineStrong},
+ resultContent:{gap:spacing.sm,paddingBottom:spacing.sm},
  resultsTitle:{...typography.title,color:C.text},
  resultRow:{flexDirection:'row',justifyContent:'space-between',gap:spacing.sm,minHeight:touchTargetMin/2},
  resultLabel:{...typography.body,color:C.muted},

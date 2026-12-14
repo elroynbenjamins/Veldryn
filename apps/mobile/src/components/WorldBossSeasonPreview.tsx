@@ -17,6 +17,7 @@ import {createWorldBossSeasonPreviewV108,previewWorldBossAttackV108,previewWorld
  previewWorldBossRankingsV108,previewWorldSigilBuyV108,previewWorldSigilShopV108,worldBossPreviewCampBonusesV108,worldBossPreviewPhaseV108,
  worldBossPreviewSummaryV108,type WorldBossSeasonFixtureV108} from '../core/world-boss-season-preview-v108';
 import {WorldBossBattleStage,type WorldBossBattleInput} from './WorldBossBattleStage';
+import {WorldBossHeroPickerV128,type WorldBossHeroOptionV128} from './WorldBossHeroPickerV128';
 
 // The recorded fights (about 75 KB) are loaded in debug builds only. In a release
 // bundle `__DEV__` is false, so the bundler drops the branch and the file with it.
@@ -28,7 +29,6 @@ const PHASE={armored:'Armored',exposed:'Exposed',enraged:'Enraged'} as const;
 const CHEST={donations_goal:'War Camp Chest',three_attempts:'Warrior Chest',community_damage_goal:'Realm Victory Chest',personal_damage:'Damage Chest'} as const satisfies Record<string,WorldBossEventKey>;
 const CHEST_SOURCE={donations_goal:'Donated while two War Camp tracks reached Tier I',three_attempts:'Used all three attempts',
  community_damage_goal:'The realm brought the boss below 30%',personal_damage:'10% roll for every 0.35 World Impact'} as const satisfies Record<string,WorldBossEventKey>;
-const ROLE:Record<string,WorldBossEventKey>={tank:'Tank',damage:'Damage',support:'Support'};
 const OFFER:Record<string,WorldBossEventKey>={owned:'Owned',sold_out:'Limit reached',insufficient_sigils:'Not enough Sigils',preview_only:'Returns with its boss',closed:'Closed'};
 const CAMP_TRACK={fortifications:'Fortifications',fieldProvisions:'Field Provisions',siegecraft:'Siegecraft'} as const satisfies Record<string,WorldBossEventKey>;
 const CAMP_EFFECT={boss_damage:'the boss deals {percent}% less damage',starting_hp:'your party starts with 5% more HP',
@@ -48,7 +48,7 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
  const fixed=(value:number,digits=2)=>formatLocalizedNumber(language,value,{minimumFractionDigits:digits,maximumFractionDigits:digits});
  const [state,setState]=useState(()=>createWorldBossSeasonPreviewV108(fixture));
  const [section,setSection]=useState<Section>('battle');
- const [partySize,setPartySize]=useState(3);
+ const [selectedIds,setSelectedIds]=useState<string[]>(()=>fixture.attempts[2][0].replay.party.map(m=>m.characterId));
  const [replay,setReplay]=useState<WorldBossBattleInput|null>(null);
  const [showResult,setShowResult]=useState(false);
  const [board,setBoard]=useState<'damage'|'impact'>('damage');
@@ -63,7 +63,13 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
  const settledAt=receipt?state.account.attempts[receipt.ordinal-1].settledAtMs:-1;
  const paidSigils=state.account.sigils.filter(entry=>entry.atMs===settledAt&&!entry.key.startsWith('donation'));
  const paidChests=state.account.chests.filter(chest=>chest.earnedAtMs===settledAt);
- const nextFight=fixture.attempts[partySize-1][state.account.attempts.length];
+ const ordinal=state.account.attempts.length;
+ const lineups=fixture.attempts.map(group=>group[ordinal]?.replay.party.map(m=>m.characterId)??[]);
+ const partySize=lineups.findIndex(ids=>ids.length===selectedIds.length&&ids.every(id=>selectedIds.includes(id)))+1;
+ const nextFight=partySize>0?fixture.attempts[partySize-1][ordinal]:undefined;
+ const heroMap=new Map<string,WorldBossHeroOptionV128>();
+ for(const group of fixture.attempts){const f=group[ordinal];if(f)f.replay.party.forEach((member,i)=>heroMap.set(member.characterId,{...member,role:f.result.roles[i]}));}
+ const heroes=[...heroMap.values()];
  const sigilLabel=(key:string)=>{
   const [kind,value]=key.split('_');
   return kind==='attack'?t('Attack {ordinal}',{ordinal:value}):kind==='impact'?t('Impact milestone {impact}',{impact:fixed(Number(value),1)}):
@@ -110,19 +116,11 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
       effect:t(CAMP_EFFECT[bonus.effect],{percent:bonus.percent})})}</Text>):
      <Text style={s.small}>{t('The War Camp has no bonus yet. Donated War Supplies raise it for everyone.')}</Text>}
    </View>
-   {nextFight?<>
-    <Text style={s.label}>{t('CHOOSE YOUR PARTY · ATTEMPT {ordinal} OF 3',{ordinal:state.account.attempts.length+1})}</Text>
-    <View style={s.choices} accessibilityRole="radiogroup">
-     {[1,2,3].map(size=>{
-      const party=fixture.attempts[size-1][state.account.attempts.length].replay.party,roles=fixture.attempts[size-1][state.account.attempts.length].result.roles;
-      return <Pressable key={size} accessibilityRole="radio" accessibilityState={{selected:partySize===size}} onPress={()=>setPartySize(size)} style={[s.choice,partySize===size&&s.choiceActive]}>
-       <Text style={s.value}>{size===1?t('1 hero'):t('{count} heroes',{count:size})}</Text>
-       {party.map((member,i)=><Text key={member.characterId} style={s.small}>{member.name} · {ROLE[roles[i]]?t(ROLE[roles[i]]):roles[i]}</Text>)}
-      </Pressable>;
-     })}
-    </View>
+   {summary.attemptsLeft>0?<>
+    <Text style={s.label}>{t('CHOOSE YOUR PARTY · ATTEMPT {ordinal} OF 3',{ordinal:ordinal+1})}</Text>
+    <WorldBossHeroPickerV128 heroes={heroes} selected={selectedIds} onChange={setSelectedIds} allowedLineups={lineups}/>
     <Text style={s.small}>{t('The boss hits a smaller party less hard, and World Impact is measured against a party of the same size, so one, two or three heroes earn rewards at the same pace.')}</Text>
-    {button(t('Attack {boss} · {phase}',{boss:boss.name,phase:phaseName}),attack)}
+    {button(t('Attack {boss} · {phase}',{boss:boss.name,phase:phaseName}),nextFight?()=>act(attack):undefined)}
    </>:<Text style={s.body}>{t('All three attempts are used.')} {summary.defeated?t('The realm brought {boss} down after your last attack.',{boss:boss.name}):''}</Text>}
    {receipt&&showResult?<View style={s.panel}>
     <Text style={s.label}>{t(receipt.victory?'ATTEMPT {ordinal} · VICTORY':'ATTEMPT {ordinal} · DEFEAT',{ordinal:receipt.ordinal})}{receipt.survived?'':' · '+t('PARTY FELL')}</Text>
@@ -213,7 +211,7 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
    </>;
   })():null}
 
-  {replay?<WorldBossBattleStage input={replay} language={language} reduceMotion={reduceMotion} onClose={()=>{setReplay(null);setShowResult(true);}}/>:null}
+  {replay?<WorldBossBattleStage input={replay} receipt={receipt} language={language} reduceMotion={reduceMotion} onClose={()=>{setReplay(null);setShowResult(true);}}/>:null}
  </View>;
 }
 

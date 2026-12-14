@@ -20,7 +20,7 @@
 import {WORLD_BOSS_MAX_ROSTER_V108,type WorldBossRoleV108} from './world-boss-balance-v108';
 import {donateWorldBossSuppliesV108,markWorldBossChestOpenedV108,newWorldBossAccountEventV108,settleWorldBossAttemptV108,
  syncWorldBossAccountV108,worldBossAttemptsLeftV108,worldBossCreditedTotalV108,worldBossImpactTotalV108,worldBossPhaseV108,
- worldBossRemainingBpsV108,worldBossSigilsEarnedV108,WORLD_BOSS_ATTEMPTS_PER_EVENT_V108,WORLD_BOSS_SIGILS_V108,
+ worldBossRemainingBpsV108,worldBossSigilsEarnedV108,worldBossRaidOpenV108,worldBossDonationOpenV108,WORLD_BOSS_ATTEMPTS_PER_EVENT_V108,WORLD_BOSS_SIGILS_V108,
  type WorldBossAccountEventV108,type WorldBossAttemptReceiptV108,type WorldBossCampV108,type WorldBossChestKindV108,
  type WorldBossChestRollV108,type WorldBossEventV108,type WorldBossFightResultV108,type WorldBossIdV108,
  type WorldBossPhaseV108,type WorldBossWorldV108} from './world-boss-season-v108';
@@ -179,7 +179,7 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
    return {done:null,reservation:current.reservation,bossId:ev.event.bossId};
   }
   const nowMs=ports.nowMs();
-  if(nowMs<ev.event.startsAtMs||nowMs>=ev.event.endsAtMs)fail('event_closed');
+  if(!worldBossRaidOpenV108(ev.event,nowMs))fail('event_closed');
   if(current.account.attempts.length>=WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)fail('no_attempts_left');
   const roster=await ports.freezeRoster({accountId:scope.accountId,eventId:scope.eventId,characterIds:[...ids]});
   if(!roster||roster.characterIds.join(',')!==ids.join(',')||roster.roles.length!==ids.length||
@@ -296,6 +296,8 @@ export async function buyWorldSigilItemV109(ports:WorldBossPortsV109,cmd:{accoun
 export interface WorldBossOverviewV109{
  readonly eventId:string;readonly bossId:WorldBossIdV108;readonly startsAtMs:number;readonly endsAtMs:number;readonly open:boolean;
  readonly phase:WorldBossPhaseV108;readonly remainingBps:number;readonly defeated:boolean;
+ /** Separate calendar state from the HP-based combat phase. */
+ readonly battleStartsAtMs?:number;readonly canAttack?:boolean;readonly canDonate?:boolean;
  readonly campLevels:WorldBossCampLevelsV109;
  readonly attemptsLeft:number;readonly donationsLeft:number;
  readonly sigilsThisEvent:number;readonly sigilCap:number;readonly impactTotal:number;readonly creditedTotal:number;
@@ -326,6 +328,9 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
   }
   const e=ev.event;
   return {eventId:e.eventId,bossId:e.bossId,startsAtMs:e.startsAtMs,endsAtMs:e.endsAtMs,open:nowMs>=e.startsAtMs&&nowMs<e.endsAtMs,
+   ...(e.battleStartsAtMs===undefined?{}:{battleStartsAtMs:e.battleStartsAtMs}),
+   canAttack:worldBossRaidOpenV108(e,nowMs)&&!current.reservation&&worldBossAttemptsLeftV108(account)>0,
+   canDonate:worldBossDonationOpenV108(e,nowMs)&&account.donations<WORLD_BOSS_SIGILS_V108.donationsPerEvent,
    phase:worldBossPhaseV108(e,ev.world),remainingBps:worldBossRemainingBpsV108(e,ev.world),defeated:ev.world.remainingHp===0,
    campLevels:ev.campLevels,attemptsLeft:worldBossAttemptsLeftV108(account),
    donationsLeft:WORLD_BOSS_SIGILS_V108.donationsPerEvent-account.donations,

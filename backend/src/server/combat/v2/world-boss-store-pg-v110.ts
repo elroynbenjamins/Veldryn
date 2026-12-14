@@ -52,7 +52,7 @@ const fail=(code:string):never=>{throw Error('world_boss_v110_'+code);};
 const json=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
 const whole=(v:unknown,code:string)=>{const n=Number(v);return Number.isSafeInteger(n)?n:fail(code);};
 const check=(eventId:string,accountId:string)=>{if(!EVENT.test(eventId)||!UUID.test(accountId))fail('invalid_scope');};
-interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string;ends_at_ms:string;shop_closes_at_ms:string;
+interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string;ends_at_ms:string;shop_closes_at_ms:string;battle_starts_at_ms:string|null;
  world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown}
 
 export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;maxRetries?:number}={}):WorldBossStorePgV110{
@@ -70,13 +70,14 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
     return r.rows.length&&r.rows[0].doc!==null?json<WorldBossAccountRowV109>(r.rows[0].doc):null;
    },
    async event(){
-    const r=await sql.query<EventDbRow>('select event_id,boss_id,starts_at_ms::text,ends_at_ms::text,shop_closes_at_ms::text,'+
+    const r=await sql.query<EventDbRow>('select event_id,boss_id,starts_at_ms::text,ends_at_ms::text,shop_closes_at_ms::text,battle_starts_at_ms::text,'+
      'world_max_hp::text,remaining_hp::text,revision::text,camp_levels from '+S+'events where event_id=$1',[eventId]);
     if(!r.rows.length)return null;
     const e=r.rows[0];
     readRevision=whole(e.revision,'corrupt_event');
     return {event:{eventId:e.event_id,bossId:e.boss_id,startsAtMs:whole(e.starts_at_ms,'corrupt_event'),endsAtMs:whole(e.ends_at_ms,'corrupt_event'),
-      worldMaxHp:whole(e.world_max_hp,'corrupt_event')},
+      worldMaxHp:whole(e.world_max_hp,'corrupt_event'),
+      ...(e.battle_starts_at_ms===null?{}:{battleStartsAtMs:whole(e.battle_starts_at_ms,'corrupt_event')})},
      world:{eventId:e.event_id,remainingHp:whole(e.remaining_hp,'corrupt_event'),revision:readRevision},
      campLevels:json<WorldBossCampLevelsV109>(e.camp_levels),shopClosesAtMs:whole(e.shop_closes_at_ms,'corrupt_event')} satisfies WorldBossEventRowV109;
    },
@@ -173,9 +174,9 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
   async addEvent(input){
    const made=createWorldBossEventV108(input);
    if(!Number.isSafeInteger(input.shopClosesAtMs)||input.shopClosesAtMs<made.event.endsAtMs)return fail('invalid_event');
-   await pg.query('insert into '+S+'events(event_id,boss_id,starts_at_ms,ends_at_ms,shop_closes_at_ms,world_max_hp,remaining_hp,revision) '+
-    'values($1,$2,$3,$4,$5,$6,$7,$8)',[made.event.eventId,made.event.bossId,made.event.startsAtMs,made.event.endsAtMs,input.shopClosesAtMs,
-    made.event.worldMaxHp,made.world.remainingHp,made.world.revision]);
+   await pg.query('insert into '+S+'events(event_id,boss_id,starts_at_ms,ends_at_ms,shop_closes_at_ms,world_max_hp,remaining_hp,revision,battle_starts_at_ms) '+
+    'values($1,$2,$3,$4,$5,$6,$7,$8,$9)',[made.event.eventId,made.event.bossId,made.event.startsAtMs,made.event.endsAtMs,input.shopClosesAtMs,
+    made.event.worldMaxHp,made.world.remainingHp,made.world.revision,made.event.battleStartsAtMs??null]);
   },
   async currentEventId(nowMs){
    const r=await pg.query<{event_id:string}>('select event_id from '+S+'events where starts_at_ms<=$1 and shop_closes_at_ms>$1 '+

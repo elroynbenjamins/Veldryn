@@ -53,6 +53,8 @@ export type WorldBossChestKindV108='donations_goal'|'three_attempts'|'community_
 export interface WorldBossEventV108{
  readonly eventId:string;readonly bossId:WorldBossIdV108;
  readonly startsAtMs:number;readonly endsAtMs:number;
+ /** Explicit split for scheduled events; omitted by older hidden fixtures. */
+ readonly battleStartsAtMs?:number;
  readonly worldMaxHp:number;
 }
 export interface WorldBossWorldV108{readonly eventId:string;readonly remainingHp:number;readonly revision:number;}
@@ -98,9 +100,17 @@ const fail=(code:string):never=>{throw Error('world_boss_v108_'+code);};
 export function createWorldBossEventV108(input:WorldBossEventV108):{event:WorldBossEventV108;world:WorldBossWorldV108}{
  if(!input||!ID.test(input.eventId)||!WORLD_BOSS_ROTATION_V108.includes(input.bossId)||!whole(input.startsAtMs)||
   !whole(input.endsAtMs)||input.endsAtMs<=input.startsAtMs||!whole(input.worldMaxHp,1e13)||input.worldMaxHp<1)fail('invalid_event');
- const event={eventId:input.eventId,bossId:input.bossId,startsAtMs:input.startsAtMs,endsAtMs:input.endsAtMs,worldMaxHp:input.worldMaxHp};
+ if(input.battleStartsAtMs!==undefined&&(!whole(input.battleStartsAtMs)||input.battleStartsAtMs<=input.startsAtMs||
+  input.battleStartsAtMs>=input.endsAtMs))fail('invalid_event');
+ const event:WorldBossEventV108={eventId:input.eventId,bossId:input.bossId,startsAtMs:input.startsAtMs,endsAtMs:input.endsAtMs,
+  worldMaxHp:input.worldMaxHp,...(input.battleStartsAtMs===undefined?{}:{battleStartsAtMs:input.battleStartsAtMs})};
  return {event,world:{eventId:event.eventId,remainingHp:event.worldMaxHp,revision:1}};
 }
+/** Scheduled events have disjoint preparation and raid windows; legacy fixtures retain their original behaviour. */
+export const worldBossRaidOpenV108=(event:WorldBossEventV108,nowMs:number)=>
+ nowMs>=(event.battleStartsAtMs??event.startsAtMs)&&nowMs<event.endsAtMs;
+export const worldBossDonationOpenV108=(event:WorldBossEventV108,nowMs:number)=>
+ nowMs>=event.startsAtMs&&nowMs<(event.battleStartsAtMs??event.endsAtMs);
 export function newWorldBossAccountEventV108(event:WorldBossEventV108,accountId:string):WorldBossAccountEventV108{
  if(!ID.test(accountId))fail('invalid_account');
  return {accountId,eventId:event.eventId,attempts:[],donations:0,sigils:[],chests:[],damageRolls:[]};
@@ -188,7 +198,7 @@ export function settleWorldBossAttemptV108(input:{event:WorldBossEventV108;world
  chestRoll:WorldBossChestRollV108}):{world:WorldBossWorldV108;account:WorldBossAccountEventV108;receipt:WorldBossAttemptReceiptV108}{
  const {event,world,account,camp,nowMs,result}=input;
  check(event,world,account,camp,nowMs);
- if(nowMs<event.startsAtMs||nowMs>=event.endsAtMs)fail('event_closed');
+ if(!worldBossRaidOpenV108(event,nowMs))fail('event_closed');
  if(account.attempts.length>=WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)fail('no_attempts_left');
  if(!result||!['armored','exposed','enraged'].includes(result.phase)||!Array.isArray(result.roles)||
   result.roles.length<1||result.roles.length>WORLD_BOSS_MAX_ROSTER_V108||
@@ -239,7 +249,7 @@ export function donateWorldBossSuppliesV108(input:{event:WorldBossEventV108;worl
  account:WorldBossAccountEventV108;camp:WorldBossCampV108;nowMs:number}):WorldBossAccountEventV108{
  const {event,world,account,camp,nowMs}=input;
  check(event,world,account,camp,nowMs);
- if(nowMs<event.startsAtMs||nowMs>=event.endsAtMs)fail('event_closed');
+ if(!worldBossDonationOpenV108(event,nowMs))fail('event_closed');
  if(account.donations>=WORLD_BOSS_SIGILS_V108.donationsPerEvent)fail('donation_cap');
  const donations=account.donations+1;
  const room=WORLD_BOSS_SIGILS_V108.eventCap-worldBossSigilsEarnedV108(account);

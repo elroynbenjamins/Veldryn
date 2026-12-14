@@ -65,3 +65,19 @@ test('expired session and backend failures do not leak credentials or dispatch',
  const g=fixture({store:{reserveAttempt:async()=>{throw Error('SECRET');},issueChallenge:async()=>{},readCaptureReceipt:async()=>{}}});
  const response=await g.handler(req(payload));assert.equal(response.status,503);assert.deepEqual(await response.json(),{status:'unavailable'});
 });
+
+test('pre-fence approval requires typed confirmation and operator-issued challenge; never dispatches capture',async()=>{
+ const calls=[],approval={
+  readChallenge:async value=>{calls.push(['read',value]);return {challengeId:c,rawNonce:'a'.repeat(64),expiresAt:new Date(t+300000).toISOString(),subject:'private'};},
+  verify:async(value,input)=>{calls.push(['verify',value,input]);return {status:'approved'};}
+ };
+ const f=fixture({approval});
+ assert.equal((await f.handler(req({action:'approval_challenge',confirmation:'wrong'}))).status,400);
+ assert.equal((await f.handler(req({action:'approve',confirmation:'DELETE ACCOUNT',challengeId:c,identityToken:'signed.jwt.token',subject:'forged'}))).status,400);
+ assert.equal(calls.length,0);
+ assert.deepEqual(await (await f.handler(req({action:'approval_challenge',confirmation:'DELETE ACCOUNT'}))).json(),{status:'challenge',challengeId:c,rawNonce:'a'.repeat(64),expiresAt:new Date(t+300000).toISOString()});
+ assert.deepEqual(await (await f.handler(req({action:'approve',confirmation:'DELETE ACCOUNT',challengeId:c,identityToken:'signed.jwt.token'}))).json(),{status:'approved'});
+ assert.deepEqual(calls,[['read',session],['verify',session,{challengeId:c,identityToken:'signed.jwt.token'}]]);
+ assert.equal(f.calls.length,0,'approval must not dispatch the fenced capture path');
+ const disabled=fixture();assert.equal((await disabled.handler(req({action:'approval_challenge',confirmation:'DELETE ACCOUNT'}))).status,403);
+});

@@ -54,27 +54,42 @@ export function RotatingExpeditionBoardReview({board,snapshot,state,owned,availa
   {board.offers.map(o=>{
    const m=o.template,route=SCOUT_ROUTES.find(r=>r.legacyId===m.routeId),ready=readiness.get(o.offerId)===true;
    const locked=expired||busy||!!o.startedAssignmentId||!o.routeAvailableForCharacter||!ready;
-   const tint=m.difficulty==='easy'?C.good:m.difficulty==='normal'?C.info:m.difficulty==='advanced'?C.accent:C.warning;
+   // Five difficulties, five tints: elite and legendary shared one before, which
+   // left the two longest, most expensive routes looking alike on the board.
+   const tint=m.difficulty==='easy'?C.good:m.difficulty==='normal'?C.info:m.difficulty==='advanced'?C.special:m.difficulty==='elite'?C.warning:C.bad;
    const reason=o.startedAssignmentId?labels.started:!o.routeAvailableForCharacter?labels.mapFirst:!ready?t('noTeam'):undefined;
    return <Pressable key={o.offerId} accessibilityRole="button" accessibilityState={{disabled:locked}} disabled={locked} onPress={()=>setSelectedId(o.offerId)} style={[s.card,{borderColor:C.line,backgroundColor:C.panel,opacity:locked?.65:1}]}>
     {route?<View style={[s.art,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={route.zoneId}/></View>:null}
     <View style={{flex:1,minWidth:0,gap:3}}>
-     <Text style={[s.title,{color:C.text}]}>{m.name}</Text>
+     {/* Difficulty reads as a tinted pill beside the name rather than a third
+       * text line, so the card is a title row, a meta line, a reward row and a
+       * footer instead of five stacked sentences. */}
+     <View style={s.nameRow}>
+      <Text style={[s.title,{color:C.text,flexShrink:1}]}>{m.name}</Text>
+      <Text style={[s.pill,{color:tint,borderColor:tint}]}>{labels[m.difficulty]}</Text>
+     </View>
      <Text style={[s.meta,{color:C.muted}]}>{m.region} · {adventureDurationLabel(m.minutes*60000)}</Text>
-     <Text style={[s.meta,{color:tint,fontWeight:'700'}]}>{labels[m.difficulty]} · {m.minimumCompanions===m.maximumCompanions?m.minimumCompanions:m.minimumCompanions+'–'+m.maximumCompanions} {t('teamSize').toLocaleLowerCase(language)} · Lv. {m.minimumCompanionLevel}+</Text>
      <View style={s.icons}>
       <ResourceIcon resourceId="gold" size={16}/><Text style={[s.meta,{color:C.accent}]}>{m.rewards.gold.toLocaleString(language)}</Text>
       <ResourceIcon resourceId="essence" size={16}/><Text style={[s.meta,{color:C.accent}]}>{m.rewards.essence}</Text>
       {Object.entries(m.rewards.materials).map(([id,q])=><View key={id} style={s.inline}><ResourceIcon resourceId={id} size={16}/><Text style={[s.meta,{color:C.muted}]}>×{q}</Text></View>)}
+      {/* The rare chance used to be its own sentence; the icon carries it into
+        * the reward row, and the label keeps it spoken for screen readers. */}
+      <View style={s.inline}><LineworkIcon name="rewards" size={16} tint={C.special}/><Text accessibilityLabel={t('rareFinds')+' '+(o.rareDiscoveryBps/100).toLocaleString(language,{maximumFractionDigits:2})+'%'} style={[s.meta,{color:C.special}]}>{(o.rareDiscoveryBps/100).toLocaleString(language,{maximumFractionDigits:2})}%</Text></View>
      </View>
-     <Text style={[s.meta,{color:C.info}]}>{t('rareFinds')}: {(o.rareDiscoveryBps/100).toLocaleString(language,{maximumFractionDigits:2})}%</Text>
-     {reason?<Text style={[s.meta,{color:o.startedAssignmentId?C.good:C.warning}]}>{reason}</Text>:null}
+     <View style={[s.footer,{borderTopColor:C.line}]}>
+      <View style={[s.inline,{flex:1,minWidth:0}]}>
+       <LineworkIcon name="companions" size={15} tint={C.muted}/>
+       <Text style={[s.meta,{color:C.muted,flexShrink:1}]}>{m.minimumCompanions===m.maximumCompanions?m.minimumCompanions:m.minimumCompanions+'–'+m.maximumCompanions} {t('teamSize').toLocaleLowerCase(language)} · Lv. {m.minimumCompanionLevel}+</Text>
+      </View>
+      {reason?<Text style={[s.meta,{color:o.startedAssignmentId?C.good:C.warning,fontWeight:'700',flexShrink:1}]}>{reason}</Text>:null}
+      {!locked?<Text style={{color:C.info,fontSize:20}}>›</Text>:null}
+     </View>
     </View>
-    {!locked?<Text style={{color:C.info,fontSize:20}}>›</Text>:null}
    </Pressable>;
   })}
   {releasable?<Pressable accessibilityRole="button" disabled={busy||expired} onPress={onReleaseCompanion} style={s.back}><Text style={{color:C.info,fontWeight:'700'}}>{t('release')}</Text></Pressable>:null}
   {trainingBusy?<Text style={[s.meta,{color:C.warning}]}>{t('xpBusy')}</Text>:null}
  </View>;
 }
-const s=StyleSheet.create({root:{gap:8},header:{flexDirection:'row',alignItems:'center',gap:6,padding:10,borderWidth:1,borderRadius:10},title:{fontSize:14,fontWeight:'800'},meta:{fontSize:12,lineHeight:17},refresh:{minHeight:44,minWidth:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},back:{minHeight:44,justifyContent:'center',alignSelf:'flex-start'},card:{flexDirection:'row',alignItems:'flex-start',gap:8,padding:9,borderWidth:1,borderRadius:9},art:{width:58,height:48,borderRadius:6,overflow:'hidden'},icons:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:4},inline:{flexDirection:'row',alignItems:'center',gap:2}});
+const s=StyleSheet.create({root:{gap:8},header:{flexDirection:'row',alignItems:'center',gap:6,padding:10,borderWidth:1,borderRadius:10},title:{fontSize:14,fontWeight:'800'},meta:{fontSize:12,lineHeight:17},refresh:{minHeight:44,minWidth:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},back:{minHeight:44,justifyContent:'center',alignSelf:'flex-start'},card:{flexDirection:'row',alignItems:'flex-start',gap:8,padding:9,borderWidth:1,borderRadius:9},nameRow:{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',gap:8},pill:{fontSize:10,lineHeight:14,fontWeight:'700',letterSpacing:0.6,textTransform:'uppercase',borderWidth:1,borderRadius:999,paddingHorizontal:6,paddingVertical:1,overflow:'hidden'},footer:{flexDirection:'row',alignItems:'center',gap:6,borderTopWidth:1,paddingTop:5,marginTop:2},art:{width:58,height:48,borderRadius:6,overflow:'hidden'},icons:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:4},inline:{flexDirection:'row',alignItems:'center',gap:2}});

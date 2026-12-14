@@ -317,6 +317,7 @@ function VeldrynApp(){
   const [inventoryFoodRequest,setInventoryFoodRequest]=useState(0);
   const [inventoryFoodScope,setInventoryFoodScope]=useState('');
   const [now,setNow]=useState(Date.now());
+  const activityChangeInFlight=useRef(false);
   // Use the existing foreground clock so the seasonal default expires in-session.
   // Startup and account entry share the starting-region context and festive default.
   const musicHasCharacter=ready&&Boolean(state?.character)&&(!serverGameplayEnabled||(!auth.loading&&!online.loading&&!!auth.session&&!auth.recovering&&!!online.snapshot));
@@ -974,10 +975,13 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   async function importSave(raw:string){if(serverGameplayEnabled)throw new Error("Local backups cannot replace server-owned progress.");const next=normalizeProfileIcon(migrateRetiredStoryRewards(parseSaveBackup(raw),Date.now()));await repo.save(next);setState(next);setCurrentTab('Home');setTabHistory([]);showAlert('Save imported','The validated backup is now stored on this device.');}
   function presentCollected(reward:RewardBundle,activity:ActiveActivity|null,before?:GameState|null,after?:GameState|null){const progressionMoments=rewardProgressionMoments(before,after);if(rewardHasProgress(reward)||progressionMoments.length)setCollected({reward,activity,progressionMoments})}
   async function changeActivity(next?:{kind:'combat'|'gathering';id:string;tacticId?:CombatTacticId;goalId?:HuntGoalId}){
-    if(!state)return;
+    if(!state||activityChangeInFlight.current)return;
+    activityChangeInFlight.current=true;
+    try{
     if(serverGameplayEnabled){await perform(next?{type:'start',args:{kind:next.kind,id:next.id,...(next.tacticId?{tacticId:next.tacticId}: {}),...(next.goalId?{goalId:next.goalId}: {})}}:{type:'stop'},!next);return;}
     try{const result=transitionActivity(state,Date.now(),next);await commit(result.state)}
     catch(error){showAlert('Cannot change activity',error instanceof Error?error.message:'Please try again.')}
+    }finally{activityChangeInFlight.current=false;}
   }
   function mutateActionQueue(command:GameCommand,openHome=false){
     if(!state)return;

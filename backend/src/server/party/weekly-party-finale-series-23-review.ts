@@ -19,6 +19,7 @@ import {
  selectPartyEventVariation,type VerifiedSupplyItem,
 } from './weekly-party-events-v2';
 import {partyEventFamilyDesignV8} from './weekly-party-distinct-finales-v8';
+import type {PartyObjectiveReview23} from './weekly-party-family-objective-23-review';
 import {
  prepareFullyEquippedPartyV92,
  PARTY_EVENT_EQ2_TRAIT_V92_MAX_MS,
@@ -95,6 +96,8 @@ export interface PartyFinaleSeriesReview23 {
  readonly highestTierAttempted:number;
  readonly nextTier:number|null;
  readonly totalCombatDurationMs:number;
+ /** Separate challenge outcome; does not change canonical ladder victory. */
+ readonly objectiveClears:number|null;
  readonly preparation:PartyFinalePreparationReview23|null;
  readonly visual:FinaleTierDetail23['visual'];
  readonly visualTier:number|null;
@@ -108,6 +111,7 @@ export interface PartyFinaleSeriesReview23 {
   readonly bossMaxHp:number;
   readonly bossRemainingHp:number;
   readonly cues:readonly PartyFinaleCue23[];
+  readonly objective:PartyObjectiveReview23|null;
   readonly contributions:readonly FinaleTierDetail23['details']['contributions'][number][];
  }[];
  readonly independentlyCertified:false;
@@ -293,6 +297,7 @@ export function reviewPartyFinaleSeries23(
  const summaries:PartyFinaleSeriesReview23['tiers'][number][]=[];
  let duration=0;
  let cleared=0;
+ let objectiveClears=0;
  let visual:FinaleTierDetail23['visual']=null;
  const contributions:FinaleTierDetail23['details']['contributions']=actors.map((a,i)=>{
   if(a.role==='enemy')throw Error('party_finale_series_23_invalid_role');
@@ -311,7 +316,9 @@ export function reviewPartyFinaleSeries23(
    combat:{seed:witness.seed,players:[...actors],
     enemies:[boss],maxDurationMs:PARTY_EVENT_EQ2_TRAIT_V92_MAX_MS},
    sources:prepared.sources,ports,
-  },witness.tier===selectedTier?selectedAccount:null,true);
+  },witness.tier===selectedTier?selectedAccount:null,true,preparation?{
+   variation:preparation.variation,stage2Choice:preparation.stage2Choice,stage3Choice:preparation.stage3Choice,
+  }:undefined);
   const {review,details}=detail;
   if(!isIntactIssuedPartyReviewV96(review)||
    review.audit.tier!==witness.tier||
@@ -326,8 +333,9 @@ export function reviewPartyFinaleSeries23(
    durationMs:review.audit.durationMs,replayDigest:review.audit.resultDigest,
    detailsDigest:detail.detailsDigest,bossMaxHp:details.bossMaxHp,
    bossRemainingHp:details.bossRemainingHp,cues:details.cues,
-   contributions:details.contributions,
+   contributions:details.contributions,objective:details.objective??null,
   });
+  if(details.objective?.combinedClear)objectiveClears++;
   if(detail.visual!==null)visual=detail.visual;
   for(const [i,row] of details.contributions.entries()){
    const total=contributions[i];
@@ -348,6 +356,7 @@ export function reviewPartyFinaleSeries23(
   tiersCleared:cleared,highestTierAttempted:highest,
   nextTier:status==='incomplete_prefix'?highest+1:null,
   totalCombatDurationMs:duration,preparation,tiers:summaries,
+  objectiveClears:preparation?objectiveClears:null,
   visual,visualTier:visual===null?null:selectedTier,contributions,
   independentlyCertified:false,claimable:false,rewardGranted:false,
  };

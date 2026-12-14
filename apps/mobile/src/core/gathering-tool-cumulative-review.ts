@@ -127,8 +127,8 @@ export function reviewCumulativeTools(state:GameState,skill:GatheringGearSkillV2
   }
   baseReduction+=gatheringToolBaseReduction(1-definition.actionTimeMultiplier,roll);
   if(roll?.bonus.stat==='speed')speedMultiplier*=1-gatheringToolBonusBasisPoints(roll)/10000;
-  if(roll?.bonus.stat==='rarity')rarityBonus+=roll.bonus.basisPoints/10000;
-  if(roll?.bonus.stat==='xp')xpBonus+=roll.bonus.basisPoints/10000;
+  if(roll?.bonus.stat==='rarity')rarityBonus+=gatheringToolBonusBasisPoints(roll)/10000;
+  if(roll?.bonus.stat==='xp')xpBonus+=gatheringToolBonusBasisPoints(roll)/10000;
  }
  const count=tiers.size;
  return {count,baseReduction,rolledSpeedReduction:1-speedMultiplier,

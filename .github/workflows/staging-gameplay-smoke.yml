@@ -14,6 +14,11 @@ on:
         type: choice
         options: [ignore, required, paused]
         default: ignore
+      coop_skill_expectation:
+        description: Require co-op entry to compile the saved skills, or just check entry without skill authority
+        type: choice
+        options: [ignore, required, paused]
+        default: ignore
       gameplay_loop:
         description: Also rehearse hunt, collect, queue and stop on the disposable account (about one extra minute)
         type: boolean
@@ -32,6 +37,7 @@ jobs:
       ONLINE_SMOKE_CONFIRM: ${{ inputs.confirmation }}
       ONLINE_SMOKE_GAMEPLAY_LOOP: ${{ inputs.gameplay_loop }}
       ONLINE_SMOKE_COMPACT_SKILL_EXPECTATION: ${{ inputs.compact_skill_expectation }}
+      ONLINE_SMOKE_COOP_SKILLS: ${{ inputs.coop_skill_expectation }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

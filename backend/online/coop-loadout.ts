@@ -131,10 +131,12 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
 }
 /** Does this bundle carry the real skill compiler, or the isolation shim?
  *
- * The co-op bundle is built without a compact skill mode, so its compiler is a
- * shim that throws one known message whatever it is handed. A class-catalogue
- * check is not a sound proxy: the catalogue can be un-stubbed on its own, which
- * would report a compiler that is still a shim. Ask the compiler itself. */
+ * The co-op bundle now builds with the real compiler, but a bundle built
+ * without it still serves a shim that throws one known message whatever it is
+ * handed, so this probe stays: it is what keeps COOP_SKILL_TREE_AUTHORITY from
+ * arming against such a build. A class-catalogue check is not a sound proxy,
+ * since the catalogue can be un-stubbed on its own and would then report a
+ * compiler that is still a shim. Ask the compiler itself. */
 export function coopSavedSkillCompilerAvailableV2():boolean{
  try{compileServerSkillBuildV2(true,undefined as never);}
  catch(error){return !(error instanceof Error&&error.message==='combat_v2_not_available_in_live_edge_bundle');}

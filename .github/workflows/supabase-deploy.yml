@@ -46,6 +46,14 @@ on:
         description: Enable server-authoritative saved Stat Tree effects in co-op (requires deploy_coop)
         type: boolean
         default: false
+      enable_coop_skills:
+        description: Enable server-authoritative saved Skills in co-op (requires deploy_coop and enable_coop_stat_tree)
+        type: boolean
+        default: false
+      confirm_coop_skill_qa:
+        description: Confirm staging co-op entry compiled the saved skills for this exact candidate
+        type: boolean
+        default: false
       accept_compact_skill_clear:
         description: Production only - acknowledge that this deployment turns saved skill execution OFF (leave unticked to keep it on)
         type: boolean
@@ -74,7 +82,7 @@ jobs:
       PROJECT_REF: ${{ github.event.inputs.environment == 'production' && 'nyjwigipamnvpdvpauuv' || 'iqfmmpvwanvvmxcftfxw' }}
     steps:
       - name: Reject contradictory activation inputs
-        if: ${{ github.event.inputs.enable_compact_skills == 'true' || github.event.inputs.enable_regional_skills == 'true' || github.event.inputs.enable_stat_tree == 'true' || github.event.inputs.confirm_compact_hosted_qa == 'true' || github.event.inputs.accept_compact_skill_clear == 'true' || github.event.inputs.enable_coop_stat_tree == 'true' || github.event.inputs.deploy_coop == 'true' || github.event.inputs.deploy_choice == 'true' || github.event.inputs.functions_only != 'true' }}
+        if: ${{ github.event.inputs.enable_compact_skills == 'true' || github.event.inputs.enable_regional_skills == 'true' || github.event.inputs.enable_stat_tree == 'true' || github.event.inputs.confirm_compact_hosted_qa == 'true' || github.event.inputs.accept_compact_skill_clear == 'true' || github.event.inputs.enable_coop_stat_tree == 'true' || github.event.inputs.enable_coop_skills == 'true' || github.event.inputs.deploy_coop == 'true' || github.event.inputs.deploy_choice == 'true' || github.event.inputs.functions_only != 'true' }}
         run: exit 1
       - uses: supabase/setup-cli@v1
         with:
@@ -225,11 +233,44 @@ jobs:
             --project-ref "$PROJECT_REF" --yes
         working-directory: backend/supabase
 
+      # Runs BEFORE the Stat Tree step so that a candidate whose bundle fails
+      # these checks fails the job before any co-op secret is written.
+      - name: Verify the co-op bundle can execute saved Skills
+        if: ${{ github.event.inputs.enable_coop_skills == 'true' }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event.inputs.deploy_coop }}" != "true" ] || [ "${{ github.event.inputs.enable_coop_stat_tree }}" != "true" ]; then
+            echo "::error::Co-op saved Skills need deploy_coop and enable_coop_stat_tree; coop-edge refuses skills without tree authority."
+            exit 1
+          fi
+          if [ "${{ github.event.inputs.environment }}" = "production" ] && [ "${{ github.event.inputs.confirm_coop_skill_qa }}" != "true" ]; then
+            echo "::error::Staging co-op entry must be shown compiling the saved skills for this candidate before production activation."
+            exit 1
+          fi
+          coop=../../backend/supabase/functions/coop/index.ts
+          # The shim is served under the real module's own path, so an input or
+          # specifier check proves nothing, and the disabled message belongs to
+          # the encounter-engine shims too. The definition is what separates
+          # them: the stub takes no parameters.
+          if ! grep -Eq 'function compileServerSkillBuildV2\(serverEnabled, input' "$coop"; then
+            echo "::error::Cannot enable co-op saved Skills: the committed co-op bundle carries the stubbed compiler."
+            exit 1
+          fi
+          if [ "$(grep -cE 'function compileServerSkillBuildV2[A-Za-z0-9_$]*\(' "$coop")" != "1" ]; then
+            echo "::error::The committed co-op bundle defines the skill compiler more than once."
+            exit 1
+          fi
+          # And the draft encounter engine still must not be in there.
+          if grep -Fq 'simulateCombatWithServerAuthoritiesV2' "$coop"; then
+            echo "::error::The committed co-op bundle carries the draft encounter engine."
+            exit 1
+          fi
+        working-directory: backend/supabase
+
       - name: Enable server-authoritative co-op Stat Tree
-        # Saved skills stay off in co-op on purpose: this bundle is built
-        # without the compact skill mode, so its class catalogue is empty and
-        # its compiler is a throwing shim. coop-edge now refuses the flag in
-        # that state, but do not set it either.
+        # Saved skills follow enable_coop_skills, which the step above gates on
+        # the committed bundle carrying the real compiler. Left unticked the
+        # flag is written false, so a deploy never leaves it armed by accident.
         if: ${{ github.event.inputs.enable_coop_stat_tree == 'true' && github.event.inputs.deploy_coop == 'true' }}
         run: |
           set -euo pipefail
@@ -248,7 +289,7 @@ jobs:
           active_from_ms="$(date +%s%3N)"
           supabase secrets set \
             COOP_STAT_TREE_AUTHORITY=true \
-            COOP_SKILL_TREE_AUTHORITY=false \
+            COOP_SKILL_TREE_AUTHORITY=${{ github.event.inputs.enable_coop_skills == 'true' && 'true' || 'false' }} \
             COOP_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
             --project-ref "$PROJECT_REF" --yes
         working-directory: backend/supabase

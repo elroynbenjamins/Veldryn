@@ -122,6 +122,33 @@ if(committed.accountId!==session.user.id||committed.version!==before.version+1)t
 if(retried.version!==committed.version||JSON.stringify(retried)!==JSON.stringify(committed))throw new Error('Repeated gameplay receipt was not idempotent.');
 const entry=await edge('coop/entry','GET');
 if(!Number.isSafeInteger(entry.gameVersion)||!Number.isFinite(entry.serverNow)||!Array.isArray(entry.dungeons)||!Array.isArray(entry.loadouts))throw new Error('Co-op entry returned an invalid authenticated dungeon projection.');
+// Co-op saved skills. With COOP_SKILL_TREE_AUTHORITY armed against a real
+// compiler, entry must compile the same saved selection gameplay froze. Against
+// the isolation shim coop-loadout raises coop_saved_skills_unavailable (409),
+// which edge() above has already turned into a failure, so reaching this point
+// is itself the first half of the check.
+const coopSkills=process.env.ONLINE_SMOKE_COOP_SKILLS??'ignore';
+if(!['ignore','required','paused'].includes(coopSkills))throw new Error('ONLINE_SMOKE_COOP_SKILLS must be ignore, required or paused.');
+const coopChecks=[];
+if(coopSkills!=='ignore'){
+  const loadout=entry.loadouts[0];
+  if(!loadout)throw new Error('Co-op entry returned no loadout for the dedicated QA character.');
+  if(coopSkills==='required'){
+    const saved=before.confirmedTreeV2?.skills;
+    if(!saved||!Array.isArray(saved.activeSkills)||!saved.activeSkills.length)throw new Error('Dedicated QA character has no saved skill selection for co-op to compile.');
+    if(!Array.isArray(loadout.skills)||loadout.skills.length<saved.activeSkills.length)throw new Error('Co-op entry projected fewer abilities than the saved selection holds.');
+    if(!loadout.ready||loadout.status!=='verified')throw new Error('Compiled co-op loadout is not verified: '+JSON.stringify(loadout.failures??[]));
+    // A compiled loadout that cannot be scored would still project names.
+    for(const key of ['maxHp','attackPower','defense'])
+      if(!Number.isFinite(loadout.effectiveStats?.[key])||loadout.effectiveStats[key]<=0)throw new Error('Compiled co-op loadout has no usable '+key+'.');
+    // The same request twice must project the identical loadout: the compiler
+    // runs per read, so a non-deterministic one would show up here.
+    const again=await edge('coop/entry','GET');
+    if(JSON.stringify(again.loadouts)!==JSON.stringify(entry.loadouts))throw new Error('Co-op entry compiled two different loadouts for one saved selection.');
+    console.log(JSON.stringify({coopSavedSkills:{savedActiveSkills:saved.activeSkills.length,projectedAbilities:loadout.skills,status:loadout.status,effectiveLevel:loadout.effectiveLevel}}));
+    coopChecks.push('coop_saved_skills_compiled','coop_entry_deterministic');
+  }else coopChecks.push('coop_entry_without_skill_authority');
+}
 if(candidateSuffix){
   const timings={canonical:[],candidate:[]};
   // Interleave bounded reads on the same dedicated account. This is a
@@ -197,4 +224,4 @@ if(gameplayLoop){
   loopChecks.push('activity_stop');
   console.log(JSON.stringify({gameplayLoop:{huntId,waitSeconds,kills,xpGained:after.xp-before0.xp,goldGained:after.gold-before0.gold,finalVersion:version}}));
 }
-console.log(JSON.stringify({status:'PASS',initialVersion:before.version,committedVersion:committed.version,checks:['authenticated_read','authoritative_write','idempotent_retry','authenticated_coop_entry','android_version_headers',...(candidateSuffix?['ios_version_headers_authenticated_reads']:[]),'staging_origin_guard',...loopChecks]}));
+console.log(JSON.stringify({status:'PASS',initialVersion:before.version,committedVersion:committed.version,checks:['authenticated_read','authoritative_write','idempotent_retry','authenticated_coop_entry',...coopChecks,'android_version_headers',...(candidateSuffix?['ios_version_headers_authenticated_reads']:[]),'staging_origin_guard',...loopChecks]}));

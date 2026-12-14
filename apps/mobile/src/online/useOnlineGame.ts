@@ -9,7 +9,8 @@ import {supabase} from './supabase';
 import {fetchActiveEventRuntime} from './live-events';
 import {eventScheduleRefreshNeededV2} from '../core/event-schedule-refresh-v2';
 import type {GameCommand} from '../core/game-commands';
-import type {OnlineSnapshot} from '../core/online-game-repository';
+import {shouldObserveLiveStatTreeV2,type OnlineSnapshot} from '../core/online-game-repository';
+import type {ConfirmedChoiceWriteV2} from '../core/choice-loadout-repository-v2';
 import {saveAndRefreshPlayerNameStyle} from '../core/player-name-style-save';
 import type {PlayerNameStylePreference} from '../core/player-name-style';
 import {updateOnlinePlayerNameStyle} from './social';
@@ -132,16 +133,13 @@ export function useOnlineGame(){
  };
  const refreshSnapshot=useCallback(async()=>{await refresh();},[refresh]);
  // After an external guild inventory mutation, do not reuse a read started before the receipt.
- const refreshAfterExternalWrite=useCallback(async()=>{
+ const refreshAfterExternalWrite=useCallback(async(receipt:ConfirmedChoiceWriteV2)=>{
   if(refreshInFlight.current?.repo===repo)await refreshInFlight.current.promise;
-  if(!repo||active.current!==repo||commandSaving.current===repo)throw new Error('Gameplay state is changing. Refresh again.');
+  if(!repo||repo.accountId!==receipt.accountId||active.current!==repo||commandSaving.current===repo)throw new Error('Gameplay state is changing. Refresh again.');
   const next=await refresh();if(!next||active.current!==repo||await repo.hasPending())throw new Error('Inventory refresh was not confirmed.');
   // Choice writes are already committed. Observe the revision immediately
   // through the normal durable claim/CAS path rather than waiting for login.
-  const activity=next.state.activity,tree=next.confirmedTreeV2;
-  if(next.liveStatTreeRefreshV2!==true||active.current!==repo||activity?.kind!=='combat'||activity.guardCheckpointReviewV2||!tree||tree.buildRevision<=Math.max(activity.soloHuntTreeV2?.buildRevision??0,activity.pendingSoloHuntTreeV2?.buildRevision??0)||commandSaving.current===repo||nameStyleSaving.current===repo)return;
-  const appliedOrPending=activity.pendingSoloHuntTreeV2?.effects??activity.soloHuntTreeV2?.effects??{};
-  if([...new Set([...Object.keys(tree.effects),...Object.keys(appliedOrPending)])].every(k=>(tree.effects[k]??0)===(appliedOrPending[k]??0)))return;
+  if(active.current!==repo||commandSaving.current===repo||nameStyleSaving.current===repo||!shouldObserveLiveStatTreeV2(next,receipt))return;
   commandSaving.current=repo;setBusy(true);
   try{
    const settled=await repo.execute({type:'claim'},true);

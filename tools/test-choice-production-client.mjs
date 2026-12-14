@@ -16,7 +16,7 @@ assert.match(native,/!productionChoiceClientEnabledV2\(process\.env\.EXPO_PUBLIC
 assert.match(app,/productionChoiceRepository\.probeAvailability\(\)/);
 assert.equal((app.match(/onConfirmedWrite:online\.refreshAfterExternalWrite/g)||[]).length,2);
 assert.match(native,/transport,pending,newRequestId,onConfirmedWrite/);
-assert.match(repo,/await this\.pending\.write\(null\);[\s\S]*?await this\.onConfirmedWrite\?\.\(\)/);
+assert.match(repo,/await this\.pending\.write\(null\);[\s\S]*?await this\.onConfirmedWrite\?\.\(\{accountId:this\.accountId,characterId:this\.characterId,receiptRevision:/);
 // The editor mounts on the authenticated scope alone. It used to be gated on a
 // separate probe, which raced hydration and dropped valid accounts onto the
 // local practice tree; PR 2593 removed that gate, so assert it stays removed

@@ -1,0 +1,60 @@
+name: Live Stat Tree hunt candidate validation
+on:
+  push:
+    branches: ['feature/2.0.2-live-stat-tree-hunts']
+    paths:
+      - '.github/workflows/live-stat-tree-hunt-candidate.yml'
+      - 'apps/mobile/src/core/**'
+      - 'apps/mobile/src/online/**'
+      - 'apps/mobile/tests/combat-power.ts'
+      - 'backend/online/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-stat-tree-hunt-candidate
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/2.0.2-live-stat-tree-hunts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Check choice receipt recovery and native scope contracts
+        run: |
+          node tools/test-choice-loadout-client-review.mjs
+          node tools/test-choice-production-client.mjs
+      - name: Compile gameplay and run focused integration tests
+        run: |
+          pnpm --dir backend exec tsc -p tsconfig.online.json
+          node backend/dist/online/backend/online/tests/gameplay.js
+          node backend/dist/online/backend/online/tests/compact-gameplay-wire-v1.js
+          node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
+      - name: Run combat, queue, boost and presentation regressions
+        run: node tools/run-mobile-tests.mjs combat-power combat-hit-timeline combat-buff-boundaries ordinary-hunt daily-supplies offline-smoke
+      - name: Build and verify deployable gameplay bundle without deploying
+        run: |
+          node tools/build-online.mjs --gameplay-only
+          node tools/verify-gameplay-edge.mjs --gameplay-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-stat-tree-gameplay-candidate
+          path: backend/supabase/functions/gameplay/index.ts
+          if-no-files-found: error
+          retention-days: 7
+# Read-only candidate validation. No database or production writes.

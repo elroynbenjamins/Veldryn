@@ -15,6 +15,7 @@ import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScal
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
+import {shouldObserveLiveStatTreeV2,type OnlineSnapshot} from '../src/core/online-game-repository';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
 equal(oldSplit.total,10000,'reweighting must never change total Combat Power');
@@ -164,6 +165,14 @@ ok(foreignRejected,'reject a frozen allocation belonging to another character');
 console.log('PASS frozen solo hunt effects, live/AFK parity, legacy cutover and revision isolation');
 {
  const live={...revised,liveStatRefresh:true as const};
+ const receipt={accountId:'hunt-owner',characterId:frozen.character!.id,receiptRevision:2,activeTreeChanged:true};
+ const snapshot:OnlineSnapshot={accountId:receipt.accountId,state:frozen,version:7,serverNow:1001,liveStatTreeRefreshV2:true,confirmedTreeV2:live.projection};
+ ok(shouldObserveLiveStatTreeV2(snapshot,receipt),'a confirmed active-tree receipt observes changed effects');
+ for(const denied of [{...receipt,activeTreeChanged:false},{...receipt,accountId:'other'},{...receipt,characterId:'other'},{...receipt,receiptRevision:3}])equal(shouldObserveLiveStatTreeV2(snapshot,denied),false,'unrelated or newer receipts must not trigger an automatic claim');
+ equal(shouldObserveLiveStatTreeV2({...snapshot,liveStatTreeRefreshV2:undefined},receipt),false,'default off client gate');
+ equal(shouldObserveLiveStatTreeV2({...snapshot,version:8},receipt),false,'stale projection cannot trigger automatic claim');
+ equal(shouldObserveLiveStatTreeV2({...snapshot,confirmedTreeV2:{...live.projection,effects:soloEffects}},receipt),false,'identical effects need no extra claim');
+ equal(shouldObserveLiveStatTreeV2({...snapshot,state:{...frozen,character:{...frozen.character!,id:'other'}}},receipt),false,'a delayed receipt cannot claim another character');
  // A 1ms interval cannot complete the first enemy. The confirmed change
  // must not alter any of that interval, but becomes durable for the next kill.
  const observed=claimActivity(frozen,1001,undefined,undefined,live);
@@ -171,12 +180,16 @@ console.log('PASS frozen solo hunt effects, live/AFK parity, legacy cutover and 
  equal(observed.state.activity?.soloHuntTreeV2?.buildRevision,1,'in-flight enemy keeps its tree');
  equal(observed.state.activity?.pendingSoloHuntTreeV2?.buildRevision,2,'latest server revision queued');
  const reloaded=JSON.parse(JSON.stringify(observed.state)) as GameState;
+ equal(shouldObserveLiveStatTreeV2({...snapshot,state:reloaded},receipt),false,'already pending revision needs no second claim');
  const forecast=activeCombatRuntimeProjection(reloaded)!;
  ok(forecast.killCycleSeconds>activeCombatRuntimeProjection(frozen)!.killCycleSeconds,'future pace reflects lower attack');
  let firstKill=1001;
  while(firstKill<end&&previewActivityReward(reloaded,firstKill).kills===0)firstKill+=100;
  const projected=previewActivityReward(reloaded,firstKill),claimed=claimActivity(reloaded,firstKill);
  ok(claimed.reward.kills>0,'complete a real old-tree enemy');
+ const beforeBoundary=Math.max(1001,firstKill-100);
+ const originalBefore=previewActivityReward({...reloaded,activity:{...reloaded.activity!,pendingSoloHuntTreeV2:undefined}},beforeBoundary);
+ equal(previewActivityReward(reloaded,beforeBoundary),originalBefore,'pending tree cannot alter any hit or reward before first kill');
  equal(claimed.reward.kills,projected.kills,'mixed revision preview and settlement agree');
  equal(claimed.state.activity?.soloHuntTreeV2?.buildRevision,2,'new tree applies without restarting the hunt');
  equal(claimed.state.activity?.pendingSoloHuntTreeV2,undefined,'pending revision consumed exactly once');

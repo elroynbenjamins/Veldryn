@@ -12,8 +12,8 @@ const transport={read:async()=>disabled?disabledReply():({ok:true,view:view(),re
  if(fail){fail=false;throw Error('response lost after commit');}
  return {ok:true,view:view(),receiptRevision:receipt};
 }};
-let gameplayRefreshes=0,refreshFailure=false;
-const make=()=>new ChoiceLoadoutRepositoryV2('A','C','DAWNKEEPER','V',transport,pending,()=>String(++id),async()=>{assert.equal(saved,null,'receipt clears durable pending before gameplay refresh');gameplayRefreshes++;if(refreshFailure)throw Error('gameplay refresh failed');});
+let gameplayRefreshes=0,refreshFailure=false;const scopes=[];
+const make=()=>new ChoiceLoadoutRepositoryV2('A','C','DAWNKEEPER','V',transport,pending,()=>String(++id),async scope=>{assert.equal(saved,null,'receipt clears durable pending before gameplay refresh');scopes.push(scope);gameplayRefreshes++;if(refreshFailure)throw Error('gameplay refresh failed');});
 let repo=make();await repo.probeAvailability();await repo.refresh();assert.equal(gameplayRefreshes,0,'reads never trigger gameplay refresh');
 await assert.rejects(repo.execute({action:'tree',slot:0,expectedRevision:0,operation:{kind:'allocate',nodeId:'root'}}),/response lost/);
 assert.equal(gameplayRefreshes,0,'lost reply is not a confirmed receipt');assert.equal(saved.command.request.slot,0);assert.deepEqual(selected,[['root'],[]]);
@@ -42,4 +42,5 @@ disabled=false;await repo.refresh();
 assert.equal(saved,null);assert.equal(gameplayRefreshes,4);
 assert.equal(calls.at(-1).requestId,beforeFreeze.command.requestId);
 assert.deepEqual(selected,[['root','freeze-root'],['other']]);
+assert.deepEqual(scopes,[{accountId:'A',characterId:'C',receiptRevision:1,activeTreeChanged:true},{accountId:'A',characterId:'C',receiptRevision:2,activeTreeChanged:false},{accountId:'A',characterId:'C',receiptRevision:3,activeTreeChanged:true},{accountId:'A',characterId:'C',receiptRevision:4,activeTreeChanged:false}],'only active tree mutations trigger a live claim; replay retains exact scope');
 console.log('PASS: shared queue, exact slot replay, no automatic new action, independent trees, stale and wrong-scope rejection.');

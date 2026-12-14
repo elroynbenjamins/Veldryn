@@ -4,7 +4,19 @@ import type {GameRepository} from './repository';
 import type {GameState,RewardBundle} from './types';
 import type {GameCommand,GameCommandResult} from './game-commands';
 import type {ConfirmedTreeDisplayV2} from './stat-tree-stat-projection-v2';
+import type {ConfirmedChoiceWriteV2} from './choice-loadout-repository-v2';
 export interface OnlineSnapshot {liveStatTreeRefreshV2?:true;confirmedTreeV2?:ConfirmedTreeDisplayV2|null;ultraLuxeUndoEquipRequestId?:string|null;ultraLuxeNameSelection?:VerifiedFullSetNames;ultraLuxeBadgeSelection?:{accountId:string;selectedId:string|null};ultraLuxeFullSetReplayed?:boolean;accountId:string;state:GameState;version:number;serverNow:number;reward?:RewardBundle;activity?:GameState['activity'];message?:string;won?:boolean;storyBossBattle?:GameCommandResult['storyBossBattle'];upgrade?:GameCommandResult['upgrade'];forgeResults?:GameCommandResult['forgeResults']}
+/** Only an active tree receipt for the still-visible character may initiate
+ * a claim. A recovered receipt or external write for another character must
+ * not collect rewards from whichever hunt happens to be selected now. */
+export function shouldObserveLiveStatTreeV2(snapshot:OnlineSnapshot,receipt:ConfirmedChoiceWriteV2){
+ const a=snapshot.state.activity,t=snapshot.confirmedTreeV2;
+ if(!receipt.activeTreeChanged||snapshot.liveStatTreeRefreshV2!==true||snapshot.accountId!==receipt.accountId||snapshot.state.character?.id!==receipt.characterId||
+  a?.kind!=='combat'||a.guardCheckpointReviewV2||!t||t.accountId!==receipt.accountId||t.characterId!==receipt.characterId||t.gameRevision!==snapshot.version||
+  t.buildRevision<receipt.receiptRevision||t.buildRevision<=Math.max(a.soloHuntTreeV2?.buildRevision??0,a.pendingSoloHuntTreeV2?.buildRevision??0))return false;
+ const applied=a.pendingSoloHuntTreeV2?.effects??a.soloHuntTreeV2?.effects??{};
+ return [...new Set([...Object.keys(t.effects),...Object.keys(applied)])].some(k=>(t.effects[k]??0)!==(applied[k]??0));
+}
 /** Local command context for presentation, including a retry loaded from storage.
  * It is never sent to the server, persisted in a save, or added to a receipt.
  */

@@ -15,7 +15,8 @@ import {tryStoreEquipmentInPouch} from '../../apps/mobile/src/core/equipment-pou
 import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
 import {normalizeSave} from '../../apps/mobile/src/core/save-normalization';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
-import type {PartyQuarantinedGear23} from '../src/server/party/weekly-party-equipment-custody-23-review';
+import {recordPartyQuarantinedGear23,type PartyQuarantinedGear23} from '../src/server/party/weekly-party-equipment-custody-23-review';
+import type {ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 
 export const PARTY_EVENT_PHYSICAL_DELIVERY_23_RELEASED=false;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -149,4 +150,113 @@ export function preparePartyEventPhysicalDelivery23(input:Source23,qaEnabled=fal
   sourceDigest,candidateStateDigest:digest(next),physicallyPrepared:true as const,committed:false as const};
  return {version:'party-event-physical-delivery-23-review' as const,status:'candidate' as const,
   reason:null,state:next,receipt,committable:false as const};
+}
+
+
+/** SQL-only disposable QA adapter. Caller owns the existing transaction,
+ * including its V70 account lock and rollback. NEVER use as a standalone
+ * payout or call it after committing the other chest grants. No public API.
+ * The storage receipt is intentionally distinct from the final claim receipt. */
+interface DeliveryRow extends Record<string,unknown>{
+ source_key:string;drop_index:number;instance_id:string;account_id:string;
+ owner_character_id:string;item_id:string;template_key:string;source_revision:number|string;
+ committed_revision:number|string;location:Place;roll_digest:string;source_digest:string;
+ candidate_state_digest:string;
+}
+const deliverySql='SELECT source_key,drop_index,instance_id::text AS instance_id,account_id::text AS account_id,'+
+ 'owner_character_id::text AS owner_character_id,item_id,template_key,source_revision,committed_revision,location,'+
+ 'roll_digest,source_digest,candidate_state_digest FROM private.party_event_physical_delivery_23_review '+
+ 'WHERE source_key=$1 AND account_id=$2::uuid AND drop_index=0 FOR UPDATE';
+const readGameSql='SELECT character_id::text AS character_id,revision,state FROM public.online_game_states WHERE account_id=$1::uuid FOR UPDATE';
+const safeRevision=(v:unknown)=>{
+ const n=typeof v==='string'&&/^\d+$/.test(v)?Number(v):v;
+ if(typeof n!=='number'||!Number.isSafeInteger(n)||n<0)fail('invalid_revision');
+ return n;
+};
+const decode=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
+export async function persistPartyEventPhysicalDelivery23(tx:ChestSqlV70,input:{
+ readonly accountId:string;readonly sourceKey:string;
+ readonly resolveEntropyKey:(version:string)=>Uint8Array;
+ /** Independent infrastructure check of a disposable QA fixture, not a
+  * user-controlled capability or a substitute for source ownership checks. */
+ readonly verifyDisposableFixture:(tx:ChestSqlV70)=>Promise<boolean>;
+},qaEnabled=false){
+ if(!qaEnabled||PARTY_EVENT_PHYSICAL_DELIVERY_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
+ if(!tx||typeof tx.query!=='function'||!input||!uuid.test(input.accountId)||
+  !/^party-event:[0-9]{13}:[0-9a-f-]{36}:(participation|preparation|finale)$/.test(input.sourceKey)||
+  !input.sourceKey.includes(':'+input.accountId+':')||typeof input.resolveEntropyKey!=='function'||
+  typeof input.verifyDisposableFixture!=='function'||await input.verifyDisposableFixture(tx)!==true)
+  fail('disposable_fixture_required');
+ const {accountId,sourceKey}=input;
+ const fence=(await tx.query<{account_id:string}>('SELECT account_id::text AS account_id FROM private.chest_account_fence_v70 WHERE account_id=$1::uuid FOR UPDATE',[accountId])).rows;
+ if(fence.length!==1||fence[0].account_id!==accountId)fail('missing_account_fence');
+ const route=(await tx.query<{route:string}>('SELECT route FROM private.party_event_claim_fence_23_review WHERE source_key=$1 AND account_id=$2::uuid FOR SHARE',[sourceKey,accountId])).rows;
+ if(route.length!==1||route[0].route!=='v70')fail('wrong_settlement_route');
+ // Only an already staged, independently approved exact roll may be
+ // delivered. Lock it first so a replay cannot recreate missing custody.
+ const custody=(await tx.query<{id:string;created_ms:string}>(
+  'SELECT id::text AS id,floor(extract(epoch from created_at)*1000)::bigint::text AS created_ms '+
+  'FROM private.party_event_eq2_custody_23_review WHERE source_key=$1 AND account_id=$2::uuid AND drop_index=0 FOR UPDATE',
+  [sourceKey,accountId])).rows;
+ if(custody.length!==1||!uuid.test(custody[0].id))fail('missing_exact_custody');
+ const q=await recordPartyQuarantinedGear23(tx,{accountId,sourceKey,dropIndex:0,resolveEntropyKey:input.resolveEntropyKey},true);
+ if(!q.alreadyRecorded||q.itemInstanceId!==custody[0].id)fail('custody_not_preexisting');
+ const definition=partyEquipmentTemplate23(q.roll.templateKey);
+ if(!definition||definition.pieceId!==q.roll.pieceId||definition.tier!==q.roll.tier)fail('delivery_catalogue_mismatch');
+ const validateReceipt=(row:DeliveryRow)=>{
+  if(!row||row.source_key!==sourceKey||Number(row.drop_index)!==0||row.account_id!==accountId||
+   row.instance_id!==q.itemInstanceId||row.owner_character_id!==q.roll.recipientCharacterId||
+   row.item_id!==definition.itemId||row.template_key!==q.roll.templateKey||row.roll_digest!==q.roll.snapshotDigest||
+   !sha.test(row.source_digest)||!sha.test(row.candidate_state_digest)||
+   !['equipment_pouch','inventory'].includes(row.location)||
+   safeRevision(row.committed_revision)!==safeRevision(row.source_revision)+1)fail('delivery_receipt_corrupt');
+  return row;
+ };
+ const previous=(await tx.query<DeliveryRow>(deliverySql,[sourceKey,accountId])).rows;
+ if(previous.length>1)fail('duplicate_delivery');
+ if(previous.length===1){
+  // The copy may have been equipped, moved or disposed of after its original
+  // delivery. Historical replay never changes the current save or remints.
+  return {status:'recorded' as const,replayed:true,receipt:validateReceipt(previous[0]),
+   persistedInCallerTransaction:true as const,payoutCommitted:false as const};
+ }
+ await tx.query("SELECT pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
+ const rows=(await tx.query<{character_id:string;revision:number|string;state:unknown}>(readGameSql,[accountId])).rows;
+ if(rows.length!==1||!uuid.test(rows[0].character_id))fail('missing_game_state');
+ const row=rows[0],state=decode<GameState>(row.state),revision=safeRevision(row.revision);
+ if(state.character?.id!==row.character_id||state.account.longTermAccountScopeId!==accountId)fail('game_state_scope_mismatch');
+ const owned=(await tx.query<{id:string}>('SELECT id::text AS id FROM public.characters WHERE id=$1::uuid AND account_id=$2::uuid FOR KEY SHARE',
+  [q.roll.recipientCharacterId,accountId])).rows;
+ if(owned.length!==1||owned[0].id!==q.roll.recipientCharacterId)fail('recipient_not_owned');
+ const createdAtMs=safeRevision(custody[0].created_ms);
+ // The comparison digest originates from the locked database read and
+ // verified immutable roll above, not from caller-provided item stats.
+ const frozenDigest=digest({accountId,revision,state,instanceId:q.itemInstanceId,roll:q.roll,createdAtMs});
+ const candidate=preparePartyEventPhysicalDelivery23({accountId,revision,state,quarantined:q,createdAtMs,
+  verifyFrozenSource:d=>d===frozenDigest},true);
+ if(candidate.status!=='candidate'||!candidate.receipt)
+  return {status:'deferred' as const,replayed:false,reason:candidate.reason,receipt:null,
+   persistedInCallerTransaction:false as const,payoutCommitted:false as const};
+ const d=candidate.receipt;
+ const updated=(await tx.query<{revision:number|string}>(
+  'UPDATE public.online_game_states SET state=$2::jsonb,revision=revision+1,updated_at=now() '+
+  'WHERE account_id=$1::uuid AND revision=$3::bigint AND character_id=$4::uuid RETURNING revision',
+  [accountId,JSON.stringify(candidate.state),String(revision),row.character_id])).rows;
+ if(updated.length!==1||safeRevision(updated[0].revision)!==revision+1)fail('game_state_cas_failed');
+ const checked=(await tx.query<{character_id:string;revision:number|string;state:unknown}>(readGameSql,[accountId])).rows;
+ if(checked.length!==1||checked[0].character_id!==row.character_id||safeRevision(checked[0].revision)!==revision+1||
+  digest(decode<GameState>(checked[0].state))!==d.candidateStateDigest)fail('physical_state_readback_failed');
+ await tx.query('INSERT INTO private.party_event_physical_delivery_23_review '+
+  '(source_key,drop_index,instance_id,account_id,owner_character_id,item_id,template_key,source_revision,committed_revision,location,roll_digest,source_digest,candidate_state_digest) '+
+  'VALUES($1,0,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7::bigint,$8::bigint,$9,$10,$11,$12)',
+  [sourceKey,d.instanceId,accountId,d.ownerCharacterId,d.itemId,d.templateKey,String(revision),String(revision+1),
+   d.location,d.rollDigest,d.sourceDigest,d.candidateStateDigest]);
+ const written=(await tx.query<DeliveryRow>(deliverySql,[sourceKey,accountId])).rows;
+ if(written.length!==1)fail('missing_delivery_receipt');
+ const receipt=validateReceipt(written[0]);
+ if(safeRevision(receipt.source_revision)!==revision||receipt.location!==d.location||
+  receipt.source_digest!==d.sourceDigest||receipt.candidate_state_digest!==d.candidateStateDigest)
+  fail('delivery_receipt_readback_failed');
+ return {status:'recorded' as const,replayed:false,receipt,
+  persistedInCallerTransaction:true as const,payoutCommitted:false as const};
 }

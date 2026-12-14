@@ -69,8 +69,9 @@ export function PartyEventActions23({host,weekStartMs,snapshot,raw,readTimeMs}:{
     Date.parse(event.eventStartsAt)!==weekStartMs))throw Error('wrong_event_readback');
    // The host updates the verified status; no optimistic resource burn,
    // vote, loadout or stage progression in the mobile component.
+   host.onReadback(v.statusRaw,result.readTimeMs);
    setAwaitingRaw({raw,readTimeMs});
-   setChosen(null);host.onReadback(v.statusRaw,result.readTimeMs);
+   setChosen(null);
    setMessage('Server recorded the request.');
   }catch{
    setFailed(true);

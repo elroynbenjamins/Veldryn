@@ -79,7 +79,9 @@ export function gatheringToolBonusRange(itemId:string,stat:GatheringToolBonusSta
  const tier=gatheringToolDef(itemId)?.tier;
  if(!tier)return undefined;
  const [min,max]=GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY[rarity];
- return [min+(tier-1)*100,max+(tier-1)*100];
+ // Higher tiers widen the XP roll without increasing its rarity-based floor.
+ const capOffset=tier>=4?200:tier>=2?100:0;
+ return [min,max+capOffset];
 }
 /** Convert the immutable receipt's roll position to the effective range.
  * Applies identically to existing and newly minted tools at 0.1% precision. */

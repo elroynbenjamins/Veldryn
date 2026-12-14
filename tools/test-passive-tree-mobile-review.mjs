@@ -127,4 +127,16 @@ if(/loadoutRepository=\{choiceRepository\}/.test(live)){
  // precedence and production stands behind it.
  assert.match(live,/const choiceRepository=stagingChoiceRepository\?\?productionChoiceRepository/);
 }
-console.log('PASS: passive tree camera, focal pinch, hit selection, isolated swipe-back guard and preview-only mount contract.');
+// The inline preview board is the editor players asked to keep: it reads as a
+// list of paths rather than a pan-and-zoom map. It used to be only the
+// fallback for having no saved tree, so the moment saving started working the
+// screen swapped itself to the map. Keep the board primary whenever the
+// client's own constellation matches the saved one, with the map one tap away.
+assert.match(preview,/const inlineBoard=selfLoad&&!!matching;/);
+assert.match(preview,/\{scopedTree&&inlineBoard\s*\n?\s*\?<><StatTreeBoardV2/);
+assert.match(preview,/title="Open map view"/);
+// The board must spend the server's point budget, not the level curve: stat
+// points are earned from combined class combat skill XP, so the two disagree.
+assert.match(preview,/pointsTotal=\{scopedTree\.pointsTotal\}/);
+
+console.log('PASS: passive tree camera, focal pinch, hit selection, isolated swipe-back guard, inline preview board contract and preview-only mount.');

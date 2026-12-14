@@ -9,6 +9,7 @@
 import {visualFrameDigestV2,type VisualStateFrameReviewV2} from '../combat/v2/visual-state-frames-review';
 import {projectGroupVisualReviewV2} from '../combat/v2/group-visual-replay-review';
 import type {CombatInput,CombatResult} from '../combat/types';
+import {derivePartyFamilyObjective23,type PartyObjectiveRoute23} from './weekly-party-family-objective-23-review';
 import type {VerifiedV2EquipmentEffectSource} from
  '../combat/v2/equipment-trait-engine-authority';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
@@ -135,11 +136,16 @@ const phaseNames23:Readonly<Record<string,string>>={
  * No private character or account IDs in the presentation sidecar. */
 export function reviewPartyFinaleTierDetail23(
  input:PartyReplayInputV96,focusAccountId:string|null,qaEnabled=false,
+ objectiveRoute?:PartyObjectiveRoute23,
 ){
  if(!qaEnabled||process.env.NODE_ENV==='production')throw Error('party_finale_detail_23_unreleased');
  const focus=focusAccountId===null?-1:input.witness.roster.findIndex(row=>row.accountId===focusAccountId);
  if(focusAccountId!==null&&focus<0)throw Error('party_finale_detail_23_viewer_not_in_roster');
+ const routeDigest=objectiveRoute?enemyV2SnapshotDigest(objectiveRoute):null;
  const {review,result,frames}=executePartyReplayV96(input,true,focus>=0);
+ if(objectiveRoute&&enemyV2SnapshotDigest(objectiveRoute)!==routeDigest)
+  throw Error('party_finale_detail_23_objective_route_modified');
+ const objective=objectiveRoute?derivePartyFamilyObjective23(input.witness.family,objectiveRoute,input.combat,result,true):null;
  const boss=input.combat.enemies[0];
  const abilities=new Map(boss.abilities.map(a=>[a.id,a]));
  const phases=new Map((boss.phases??[]).map(p=>[p.id,p]));
@@ -183,7 +189,7 @@ export function reviewPartyFinaleTierDetail23(
    damageTaken:row.damageTaken,interrupts:row.interrupts};
  });
  const details={bossMaxHp:boss.stats.maxHp,bossRemainingHp:finalBoss.hp,
-  contributions,cues};
+  contributions,cues,...(objective?{objective}: {})};
  const detailsDigest=enemyV2SnapshotDigest({resultDigest:review.audit.resultDigest,...details});
  const visual=focus<0?null:projectGroupVisualReviewV2(input.combat,result,focus,'party_event',true,frames);
  return {review,details,detailsDigest,visual};

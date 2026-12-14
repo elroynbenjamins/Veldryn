@@ -258,7 +258,9 @@ async function main(){
   // rescaled tool speed by rarity; left there, the claim lands 216ms short of the
   // new cycle and settles nothing, which is what this gate was reporting.
   const toolClaim=await claimSaveGather(db,tp,'tool-run',3,0,true,110200,tk);
-  assert.equal(toolClaim.receipt.result.actions,1);assert.equal(toolClaim.receipt.result.professionXp,122);
+  // Profession XP carries the run's accepted XP bonus, so it follows the same
+  // remap: the bonus the run froze is 410 bps rather than the stored 240.
+  assert.equal(toolClaim.receipt.result.actions,1);assert.equal(toolClaim.receipt.result.professionXp,124);
   // Accepted run terms are immutable, so this tracks the start's cycle rather than
   // the tool-less character state the save was rewritten to above.
   assert.equal(toolClaim.receipt.result.next.cycleMs,109200);

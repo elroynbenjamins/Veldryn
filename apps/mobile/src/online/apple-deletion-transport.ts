@@ -74,3 +74,27 @@ export async function captureAppleDeletionAuthorization(accountId:string):Promis
  }catch{return {status:'unavailable'};}
  finally{active=false;}
 }
+
+/** Operator-issued, pre-fence reauthentication. Does not create an erasure
+ * request, start a job or send the unused native authorization code.
+ * The existing typed confirmation is required again for this deliberate step.
+ */
+export async function verifyAppleDeletionApproval(accountId:string,confirmation:string):Promise<'approved'|'cancelled'|'reconcile'|'unavailable'>{
+ if(!enabled()||active||confirmation!=='DELETE ACCOUNT')return 'unavailable';
+ active=true;
+ try{
+  const {owner}=await credential(accountId),challenge=await invoke(owner,{action:'approval_challenge',confirmation});
+  const challengeId=challenge.challengeId,nonce=challenge.rawNonce,expiry=Date.parse(typeof challenge.expiresAt==='string'?challenge.expiresAt:'');
+  if(challenge.status!=='challenge'||typeof challengeId!=='string'||!UUID.test(challengeId)||
+   typeof nonce!=='string'||!/^[a-f0-9]{64}$/.test(nonce)||!Number.isFinite(expiry)||expiry<=Date.now()||expiry>Date.now()+300000)return 'unavailable';
+  if(!same(owner,(await credential(accountId)).owner))return 'unavailable';
+  const identity=await requestNativeAppleDeletionIdentity(nonce);
+  if(!same(owner,(await credential(accountId)).owner)||expiry<=Date.now())return 'unavailable';
+  if(!identity)return 'cancelled';
+  try{
+   const result=await invoke(owner,{action:'approve',confirmation,challengeId,identityToken:identity.identityToken});
+   return result.status==='approved'?'approved':'reconcile';
+  }catch{return 'reconcile';}
+ }catch{return 'unavailable';}
+ finally{active=false;}
+}

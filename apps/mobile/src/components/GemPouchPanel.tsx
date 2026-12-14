@@ -186,7 +186,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
     </GameModalSurface>
     <GameModalSurface visible={conversionOpen} reduceMotion={state.settings.reduceMotion} onClose={closeConversion} backdropLabel={p('Close legacy conversion')} surfaceStyle={s.sheet}>
       <GameModalHeader domain="inventory" title={p(conversionReview?'Review conversion':'Convert legacy gems')} onClose={closeConversion}/>
-      <ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetBody}>
+      <ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetBody} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
         <Text style={s.meta}>{p('Free, 1:1 conversion. Grade and raw/refined status stay the same. Equipped gems are not converted. Conversion is permanent.')}</Text>
         {conversionReview?<View style={s.refinement}>
           <Text style={s.itemName}>{p('You will receive')}</Text>

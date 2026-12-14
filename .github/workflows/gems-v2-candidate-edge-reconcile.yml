@@ -1,5 +1,5 @@
 # One-shot candidate-only regeneration. No deployment, no main writes.
-# Reconcile after reviewed native Grade I chest consolidation.
+# Verify combined chest and native/set stat regressions, plus scroll indicator contract.
 name: Gems 2.0 candidate Edge reconciliation
 on:
   push:
@@ -47,7 +47,8 @@ jobs:
           node tools/verify-gameplay-edge.mjs
       - name: Run targeted gem and custody regressions
         run: |
-          node tools/run-mobile-tests.mjs gem-progression-v1 rotating-expedition-transaction-review
+          node tools/run-mobile-tests.mjs gem-progression-v1 rotating-expedition-transaction-review equipment-set-runtime equipment-set-runtime-ui-contract
+          node tools/validate-scroll-indicators.mjs
           node backend/dist/online/backend/online/tests/market-equipment-proof.js
           node backend/dist/online/backend/online/tests/coop-loadout.js
           node backend/dist/online/backend/online/tests/dungeon-shop.js

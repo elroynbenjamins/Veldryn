@@ -69,6 +69,16 @@ close(runtime10.stats.armor,.07,'Full Oathbound runtime must include both Armor 
 close(runtime10.stats.tenacity,.02,'Full Oathbound runtime must include Tenacity mastery');
 close(stats10.armor??0,.07,'Effective stats must surface live Armor');
 close(stats10.tenacity??0,.02,'Effective stats must surface live Tenacity');
+// Internal native preview must preserve all existing set thresholds, and
+// apply the additional native multiplier once, not replace the set bonus.
+const setBaseline=effectiveStats(state,undefined,undefined,{});
+const withNative=effectiveStats(state,undefined,undefined,{max_hp_pct:.05,defense_pct:.03,ward_pp:.02});
+ok(setBaseline.hp===stats10.hp&&setBaseline.defense===stats10.defense,'Empty native preview preserves set HP and Defense exactly');
+ok(withNative.hp>setBaseline.hp&&Math.abs(withNative.hp-Math.ceil(setBaseline.hp*1.05))<=2,'Native HP stacks once with live set HP, allowing existing ceiling stages');
+close(withNative.defense,setBaseline.defense*1.03,'Native Defense multiplies existing set Defense once');
+close(withNative.armor,(1+.07)*1.03-1,'Armor display includes both set and native bonuses');
+close(withNative.ward,Math.min(1,setBaseline.ward+.02),'Ward retains live set and mastery contributions');
+close(withNative.tenacity,setBaseline.tenacity,'Native Defense does not replace unrelated set Tenacity');
 
 const t5Set=EQUIPMENT_SETS.find(row=>row.id==='T5_001');if(!t5Set)throw new Error('Missing T5_001 set');
 let t5State=createCharacter(newGame(0),'IRONWARDEN','No Fixed Affixes','male');

@@ -10,6 +10,7 @@ import {PARTY_EVENT_CHESTS_V51,partyChestGearChanceV51,type PartyEventChestKindV
 import {createPartyChestInboxHistoryPortsV80} from './weekly-party-event-inbox-v80';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
 import type {WeeklyPartyDifficulty} from './weekly-party-events-v2';
+import {partyEventGearPieceV51} from './weekly-party-event-gear-v51';
 
 export const PARTY_REAL_REWARD_PORTS_23_RELEASED=false;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -69,22 +70,29 @@ function addDust(s:State,quantity:number){
  }
  return fail('inventory_and_bank_full');
 }
-async function checkReceipt(tx:ChestSqlV70,r:FrozenChestReceiptV69){
+async function checkReceipt(tx:ChestSqlV70,r:FrozenChestReceiptV69,allowGear=false){
  const match=sourcePattern.exec(r?.sourceKey??'');
  if(!r||!match||!uuid.test(r.accountId)||match[2]!==r.accountId||r.committed!==true||
   r.rulesVersion!=='chest-settlement-v69'||r.proofVersion!=='party-event-proof-v61'||
-  r.tableId!=='party_event_chest'||r.recipientCharacterId!==null||r.equipmentDeliveryMode!==null||
-  r.drops.length!==0||r.groups.length!==1||r.groups[0].groupId!=='equipment'||
-  r.groups[0].type!=='equipment'||r.groups[0].hit!==false||r.groups[0].entryId!==null||r.groups[0].quantity!==0)
-  fail('unsupported_gear_hit_or_receipt');
+  r.tableId!=='party_event_chest'||r.groups.length!==1||r.groups[0].groupId!=='equipment'||
+  r.groups[0].type!=='equipment')fail('invalid_receipt');
+ const g=r.groups[0],hit=r.drops.length===1;
+ if(hit){
+  const d=r.drops[0];
+  if(!allowGear||!r.recipientCharacterId||!uuid.test(r.recipientCharacterId)||r.equipmentDeliveryMode!=='character'||
+   d.type!=='equipment'||d.groupId!=='equipment'||d.quantity!==1||g.hit!==true||
+   g.entryId!==d.entryId||g.quantity!==1||!partyEventGearPieceV51(d.entryId))
+   fail('unsupported_gear_hit_or_receipt');
+ }else if(r.drops.length!==0||r.recipientCharacterId!==null||r.equipmentDeliveryMode!==null||
+  g.hit!==false||g.entryId!==null||g.quantity!==0)fail('invalid_miss_receipt');
  const kind=match[3] as PartyEventChestKindV51,week=Number(match[1]);
  if(week%86400000!==0||new Date(week).getUTCDay()!==1)fail('invalid_week');
  const def=PARTY_EVENT_CHESTS_V51.find(c=>c.kind===kind)!;
  const expected=[{id:'party_sigils',quantity:def.partySigils},{id:'gold',quantity:def.gold},
   {id:'gem_dust',quantity:def.gemDust},{id:'companion_essence',quantity:def.companionEssence}];
  if(enemyV2SnapshotDigest(expected)!==enemyV2SnapshotDigest(r.guaranteed))fail('noncanonical_guarantees');
- const stored=(await tx.query<{receipt:unknown;family:string;difficulty:WeeklyPartyDifficulty;status:string}>(
-  'SELECT c.receipt,w.family,w.difficulty,w.status FROM private.chest_reward_receipts_v70 c '+
+ const stored=(await tx.query<{receipt:unknown;family:string;difficulty:WeeklyPartyDifficulty;status:string;character_id:string}>(
+  'SELECT c.receipt,w.family,w.difficulty,w.status,m.character_id::text AS character_id FROM private.chest_reward_receipts_v70 c '+
   'JOIN private.party_event_claim_fence_23_review f ON f.source_key=c.source_key AND f.account_id=c.account_id AND f.route=\'v70\' '+
   'JOIN private.party_event_roster_v11 m ON m.account_id=c.account_id AND m.event_starts_at=to_timestamp($3::double precision/1000) '+
   'JOIN private.party_event_weeks_v11 w ON w.party_id=m.party_id AND w.event_starts_at=m.event_starts_at '+
@@ -93,6 +101,7 @@ async function checkReceipt(tx:ChestSqlV70,r:FrozenChestReceiptV69){
  if(stored.length!==1||stored[0].status!=='settled'||
   r.tableVersion!=='party_event_v51_'+stored[0].family+'_'+kind+'_'+stored[0].difficulty||
   r.groups[0].chanceBps!==partyChestGearChanceV51(kind,stored[0].difficulty)||
+  (hit&&(stored[0].character_id!==r.recipientCharacterId||partyEventGearPieceV51(r.drops[0].entryId)?.family!==stored[0].family))||
   enemyV2SnapshotDigest(decode(stored[0].receipt))!==enemyV2SnapshotDigest(r))fail('canonical_receipt_mismatch');
 }
 async function lockedGame(tx:ChestSqlV70,accountId:string){
@@ -107,13 +116,18 @@ async function lockedGame(tx:ChestSqlV70,accountId:string){
  return {row,game};
 }
 function sigilId(r:FrozenChestReceiptV69){return 'pe23:sigils:'+r.sourceKey;}
-export function createPartyRealRewardPorts23(qaEnabled=false):
+/** Extra verifier must prove the equipment delivery receipt, exact roll and
+ * actual save custody on fresh settlement, without reminting on replay. */
+export interface PartyGearRewardReview23 {
+ verifyGear(tx:ChestSqlV70,r:FrozenChestReceiptV69,leg:ChestLedgerLegV70,phase:'fresh'|'replay'):Promise<boolean>;
+}
+export function createPartyRealRewardPorts23(qaEnabled=false,gearReview?:PartyGearRewardReview23):
  Pick<ChestPhysicalPortsV70,'creditGuaranteed'|'grantDrop'|'grantInbox'|'verifyPhysical'>{
  const gate=()=>{if(!qaEnabled||PARTY_REAL_REWARD_PORTS_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');};
- const inbox=createPartyChestInboxHistoryPortsV80(qaEnabled);
+ const inbox=createPartyChestInboxHistoryPortsV80(qaEnabled,gearReview!==undefined);
  return {
   async creditGuaranteed(tx,r,index){
-   gate();await checkReceipt(tx,r);
+   gate();await checkReceipt(tx,r,gearReview!==undefined);
    if(!Number.isInteger(index)||index<0||index>3)fail('invalid_ordinal');
    const g=r.guaranteed[index];
    if(index===0){
@@ -157,11 +171,19 @@ export function createPartyRealRewardPorts23(qaEnabled=false):
    return {grantId:'pe23:'+written[0].id,itemInstanceId:null};
   },
   async grantDrop(){gate();return fail('gear_issuer_not_ready');},
-  async grantInbox(tx,r){gate();await checkReceipt(tx,r);return inbox.grantInbox(tx,r);},
+  async grantInbox(tx,r){gate();await checkReceipt(tx,r,gearReview!==undefined);return inbox.grantInbox(tx,r);},
   async verifyPhysical(tx,r,legs:readonly ChestLedgerLegV70[],phase){
-   gate();await checkReceipt(tx,r);
-   if((phase!=='fresh'&&phase!=='replay')||legs.length!==5||
-    legs.some(l=>l.sourceKey!==r.sourceKey||l.accountId!==r.accountId||l.itemInstanceId!==null))return false;
+   gate();await checkReceipt(tx,r,gearReview!==undefined);
+   if((phase!=='fresh'&&phase!=='replay')||legs.length!==5+r.drops.length||
+    legs.some(l=>l.sourceKey!==r.sourceKey||l.accountId!==r.accountId||
+     (l.kind!=='drop'&&l.itemInstanceId!==null)))return false;
+   if(r.drops.length){
+    const drops=legs.filter(l=>l.kind==='drop');
+    if(!gearReview||drops.length!==1||drops[0].ordinal!==0||
+     drops[0].rewardId!==r.drops[0].entryId||drops[0].quantity!==1||
+     !uuid.test(drops[0].itemInstanceId??'')||
+     !await gearReview.verifyGear(tx,r,drops[0],phase))return false;
+   }else if(legs.some(l=>l.kind==='drop'))return false;
    const matches=(ordinal:number,id:string)=>legs.filter(l=>l.kind==='guarantee'&&l.ordinal===ordinal&&
     l.rewardId===r.guaranteed[ordinal].id&&l.quantity===r.guaranteed[ordinal].quantity&&l.grantId===id).length===1;
    const sigils=(await tx.query<SigilAudit>(sigilSql,[r.sourceKey,r.accountId])).rows;

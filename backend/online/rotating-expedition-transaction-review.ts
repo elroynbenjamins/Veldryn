@@ -20,7 +20,7 @@ export function refreshRotatingExpeditionLedger(l:ScoutLedger,accountId:string,n
  if(l.account.accountId!==accountId||!Number.isSafeInteger(now)||now<0)throw Error('owner_or_clock_invalid');
  const previous=l.expeditionBoard,rotation=Math.floor(now/EXPEDITION_ROTATION_MS);
  if(previous&&previous.accountId!==accountId)throw Error('invalid_expedition_board');
- if(previous?.rotation===rotation)return l;
+ if(previous?.rotation===rotation&&previous.offers.length>0)return l;
  // Stable account-wide route eligibility, not the current character's UI.
  // Temporary custody does not permanently empty a new eight-hour board.
  // Actual dispatch must still revalidate all custody and character routes.
@@ -28,7 +28,10 @@ export function refreshRotatingExpeditionLedger(l:ScoutLedger,accountId:string,n
  const routes=[...new Set(Object.values(l.characters).filter(c=>c.accountId===accountId).flatMap(c=>c.discoveredRouteIds))].filter(id=>released.has(id));
  const validItems=new Set(ROTATING_EXPEDITION_TEMPLATES.filter(hasMaterials).map(t=>t.id));
  const eligible=eligibleRotatingExpeditionTemplates({owned:l.authority.owned,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:l.pensLevel,releasedDiscoveredRoutes:routes,explorationLevel:l.account.level}).filter(id=>validItems.has(id));
- const expeditionBoard=generateExpeditionBoard({accountId,now,secret:secret(),unlockedRouteIds:routes,explorationLevel:l.account.level,campLevel:l.pensLevel,eligibleTemplateIds:eligible,previous});
+ // A board which has never offered anything may populate when the starter
+ // route/camp/companion becomes available. Never replace a visible offer.
+ if(previous?.rotation===rotation&&!eligible.length)return l;
+ const expeditionBoard=generateExpeditionBoard({accountId,now,secret:secret(),unlockedRouteIds:routes,explorationLevel:l.account.level,campLevel:l.pensLevel,eligibleTemplateIds:eligible,previous:previous?.rotation===rotation?undefined:previous});
  return {...l,expeditionBoard};
 }
 export function dispatchRotatingExpeditionLedger(l:ScoutLedger,accountId:string,characterId:string,request:{requestId:string;offerId:string;missionId:string;companionIds:string[];earnExplorationXp:boolean;food:CompanionStaminaFoodSelection[]},now:number,serverSeed:()=>string){

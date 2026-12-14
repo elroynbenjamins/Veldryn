@@ -7,7 +7,7 @@
 -- No late-credit exception, client authority, or reward grants.
 BEGIN;
 CREATE FUNCTION private.credit_party_event_verified_objective_23_review(p_activity_credit_id uuid)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET timezone='UTC'
 AS $pe23$
 DECLARE
  a private.party_event_activity_credits_v14%ROWTYPE;
@@ -52,6 +52,9 @@ BEGIN
   END IF;
   -- V15 exact retries remain valid after a stage closes. Do not silently
   -- ignore a legacy uncredited receipt; V15 decides whether it can be paid.
+  IF NOT EXISTS(SELECT 1 FROM private.party_event_special_credits_v15 p WHERE p.receipt_id=prior.id)
+   AND (w.status<>'active' OR w.active_stage<>a.stage OR v_now<w.event_starts_at OR v_now>=w.event_ends_at)
+  THEN RETURN jsonb_build_object('status','stage_closed','actionId',v_action_id,'pointsAdded',0); END IF;
   credit:=private.credit_party_event_objective_v15(a.party_id,a.event_starts_at,prior.id);
   RETURN jsonb_build_object('status','already_completed','actionId',v_action_id,
    'receiptId',prior.id,'pointsAdded',(credit->>'eventPointsGranted')::integer);
@@ -141,7 +144,7 @@ BEGIN
  IF (credit->>'originalPointsCredited')::integer IS DISTINCT FROM 5 THEN RAISE EXCEPTION 'PE23_INVALID_OBJECTIVE_CREDIT'; END IF;
  RETURN jsonb_build_object('status','completed','actionId',v_action_id,'receiptId',receipt->>'receiptId',
   'pointsAdded',(credit->>'eventPointsGranted')::integer);
-END $pe23$;
+END; $pe23$;
 REVOKE ALL ON FUNCTION private.credit_party_event_verified_objective_23_review(uuid)
  FROM PUBLIC,anon,authenticated,service_role;
 -- No role grants. A future private worker role needs reviewed EXECUTE only.

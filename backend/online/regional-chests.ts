@@ -77,7 +77,7 @@ export function makeRegionalChestController(services: Services) {
         return {
           weekKey,
           enabled: false,
-          regions: REGIONS.map(region => {
+          regions: REGIONS.filter(region=>region!=='EffectGem').map(region => {
             const pool = chestPool(region);
             return {
               region,

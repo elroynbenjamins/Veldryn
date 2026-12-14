@@ -7,7 +7,7 @@ import {GameplayError,type GameplayServices} from '../gameplay';
 
 async function run(){
  const account='11111111-1111-4111-8111-111111111111';
- let shopEnabled=false,rpcCalls=0,purchaseCalls=0,failOpenAfter:number|undefined;
+ let shopEnabled=false,effectChestEnabled=true,rpcCalls=0,purchaseCalls=0,failOpenAfter:number|undefined;
  const candyPurchases:string[]=[];
  const chestPurchases:string[]=[],opens:Record<string,unknown>[]=[];
  const services:GameplayServices={
@@ -18,7 +18,7 @@ async function run(){
    if(name==='dungeon_shop_snapshot_server_v1')return {
     marks:1000,clearedRegions:['Sunscar'],ownedRewardIds:[],unlockedCraftingTiers:[1,2],purchasesThisUtcWeek:{},
     // dshop_moss_fiber_100 is retired from this build but may still be released in the database.
-    releasedPrices:{dshop_sunscar_chest:600,dshop_sunscar_icon:500,dshop_asterfall_chest:300,dshop_moss_fiber_100:150,dshop_effect_gem_chest:1000},
+    releasedPrices:{dshop_sunscar_chest:600,dshop_sunscar_icon:500,dshop_asterfall_chest:300,dshop_moss_fiber_100:150,...(effectChestEnabled?{dshop_effect_gem_chest:1000}:{})},
     shopEnabled,
    } as T;
    if(name==='dungeon_shop_purchase_server_v1'){
@@ -43,11 +43,16 @@ async function run(){
  assert.equal(disabled.balance,1000);
  assert.equal(disabled.shopEnabled,false,'global DB gate must remain off');
  assert.equal(DUNGEON_SHOP_CATALOG_V1.filter(item=>item.grant.kind==='regional_chest').length,4,'four chest offers in catalogue');
- assert.equal(disabled.offers.length,DUNGEON_SHOP_CATALOG_V1.length);
+ assert.equal(disabled.offers.length,DUNGEON_SHOP_CATALOG_V1.length-1);
+ assert.ok(!disabled.offers.some(o=>o.id==='dshop_effect_gem_chest'));
  assert.ok(disabled.offers.every(item=>item.status==='unreleased'));
  assert.equal(disabled.nextUtcWeekReset,'2026-11-16T00:00:00.000Z');
  await assert.rejects(()=>controller.purchase(account,'dshop_sunscar_icon','test_request_01'),/dungeon_shop_unreleased/);
  shopEnabled=true;
+ effectChestEnabled=false;
+ const gated=await controller.snapshot(account);
+ assert.ok(!gated.offers.some(o=>o.id==='dshop_effect_gem_chest'));
+ effectChestEnabled=true;
  const released=await controller.snapshot(account);
  assert.equal(released.shopEnabled,true);
  assert.equal(released.offers.filter(o=>o.status==='eligible').length,3);
@@ -101,7 +106,7 @@ async function run(){
  assert.equal(effectGem.inventory,1);assert.equal(effectGem.earnedRemaining,0);
  assert.equal(effectGem.rewards.length,14);assert.ok(effectGem.rewards.every(row=>row.weight===1));
  const gemOpened=await chests.openChest(account,'EffectGem','effect-open-request-01');
- assert.equal(gemOpened.rolls.length,1);assert.ok(effectGem.rewards.some(row=>row.id===gemOpened.rolls[0].id));
+ assert.equal(gemOpened.rolls.length,1);assert.match(gemOpened.rolls[0].id,/^gem:effect2_[a-z_]+:g1$/);assert.ok(effectGem.rewards.some(row=>row.id===gemOpened.rolls[0].id));
  await assert.rejects(()=>chests.openChest(account,'Ashlands','chest_request_02'),/invalid_chest_region/);
  await assert.rejects(()=>chests.openChest(account,'Sunscar','short'),/invalid_chest_request/);
  failOpenAfter=opens.length+2;

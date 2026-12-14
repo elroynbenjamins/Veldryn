@@ -27,7 +27,7 @@ begin
  update public.dungeon_shop_settings_v1 set enabled=true where singleton;
 
  -- Catalogue: chests released, the offers they replace retired.
- if (select count(*) from public.dungeon_shop_catalogue_v1 where grant_kind='regional_chest' and enabled and per_utc_week=3)<>4
+ if (select count(*) from public.dungeon_shop_catalogue_v1 where grant_kind='regional_chest' and enabled and per_utc_week=3 and item_id<>'dshop_effect_gem_chest')<>3
  then raise exception 'chest offers not released';end if;
  if exists(select 1 from public.dungeon_shop_catalogue_v1 where enabled and item_id in
    ('dshop_moss_fiber_100','dshop_sunstone_ingot_100','dshop_companion_essence','dshop_bondstone'))
@@ -208,7 +208,66 @@ begin
  then raise exception 'unowned chest granted rewards';end if;
 
  -- Effect Gem Chest: shop-only, one uniformly chosen Grade I gem.
- if (select count(distinct reward_id) from public.regional_chest_reward_table_v2() where region='EffectGem' and kind='bank' and min_qty=1 and max_qty=1 and reward_id like 'gem:effect_%:g1')<>14
+ if (select count(distinct reward_id) from public.regional_chest_reward_table_v2() where region='EffectGem' and kind='bank' and min_qty=1 and max_qty=1 and reward_id ~ '^gem:effect2_[a-z_]+:g1)<>14
+ then raise exception 'effect gem reward table mismatch';end if;
+ -- The native chest is release-gated; enable only in this rolled-back fixture.
+ update public.dungeon_shop_catalogue_v1 set enabled=false where item_id='dshop_effect_gem_chest';
+ begin
+   perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-locked-001');
+   raise exception 'native chest release fence bypassed';
+ exception when raise_exception then if sqlerrm<>'dungeon_shop_offer_unreleased' then raise;end if;end;
+ update public.dungeon_shop_catalogue_v1 set enabled=true where item_id='dshop_effect_gem_chest';
+ bought:=public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-001');
+ if bought->>'balance'<>'2700' then raise exception 'effect gem price mismatch';end if;
+ replay:=public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-001');
+ if replay->>'idempotentReplay'<>'true' then raise exception 'effect gem purchase replay';end if;
+ snap:=public.regional_chest_snapshot_server_v3(a);
+ if snap#>>'{inventory,EffectGem}'<>'1' or snap#>>'{ledger,EffectGem,earned}'<>'0' or snap#>>'{ledger,EffectGem,purchased}'<>'1'
+ then raise exception 'effect gem snapshot mismatch';end if;
+ if public.regional_chest_snapshot_server_v2(a)->'inventory' ? 'EffectGem' then raise exception 'legacy snapshot incompatibility';end if;
+ begin
+   perform public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:stat_might:g1","quantity":1}]','gem-chest-forged-001');
+   raise exception 'stat gem accepted';
+ exception when raise_exception then if sqlerrm<>'invalid_chest_rolls' then raise;end if;end;
+ begin
+   perform public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect2_momentum:g2","quantity":1}]','gem-chest-forged-002');
+   raise exception 'higher grade accepted';
+ exception when raise_exception then if sqlerrm<>'invalid_chest_rolls' then raise;end if;end;
+ begin
+   perform public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect_momentum:g1","quantity":1}]','gem-chest-legacy-001');
+   raise exception 'legacy gem accepted';
+ exception when raise_exception then if sqlerrm<>'invalid_chest_rolls' then raise;end if;end;
+ begin
+   perform public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect2_momentum:g1","quantity":1}]','gem-chest-full-001');
+   raise exception 'full storage accepted';
+ exception when raise_exception then if sqlerrm<>'regional_chest_bank_full' then raise;end if;end;
+ if public.regional_chest_snapshot_server_v3(a)#>>'{inventory,EffectGem}'<>'1' then raise exception 'failed open consumed chest';end if;
+ update public.online_game_states set state=jsonb_set(state,'{inventory,capacity}','2'::jsonb) where account_id=a;
+ opened:=public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect2_momentum:g1","quantity":1}]','gem-chest-open-001');
+ if opened->>'status'<>'opened' or opened#>>'{rolls,0,id}'<>'gem:effect2_momentum:g1' then raise exception 'effect gem open mismatch';end if;
+ if (select state#>>'{inventory,stacks,1,itemId}' from public.online_game_states where account_id=a)<>'gem:effect2_momentum:g1' then raise exception 'gem not in inventory';end if;
+ rev:=(select revision from public.online_game_states where account_id=a);
+ replay:=public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect2_execution:g1","quantity":1}]','gem-chest-open-001');
+ if replay->>'status'<>'already_opened' or replay#>>'{rolls,0,id}'<>'gem:effect2_momentum:g1' or (select revision from public.online_game_states where account_id=a)<>rev
+ then raise exception 'effect gem open replay mismatch';end if;
+ perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-002');
+ perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-003');
+ begin
+   perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-004');
+   raise exception 'effect gem weekly cap not enforced';
+ exception when raise_exception then if sqlerrm<>'dungeon_shop_weekly_limit' then raise;end if;end;
+ if (select expedition_marks from public.expedition_wallets where account_id=a)<>700 then raise exception 'effect gem wallet mismatch';end if;
+ if has_function_privilege('authenticated','public.regional_chest_snapshot_server_v3(uuid)','execute') or has_function_privilege('anon','public.regional_chest_snapshot_server_v3(uuid)','execute') then raise exception 'public v3 snapshot exposure';end if;
+
+ if has_function_privilege('authenticated','public.regional_chest_open_server_v2(uuid,text,jsonb,text)','execute')
+   or has_function_privilege('anon','public.regional_chest_purchase_server_v2(uuid,text,text)','execute')
+   or has_function_privilege('authenticated','public.regional_chest_snapshot_server_v2(uuid)','execute')
+   or has_table_privilege('authenticated','public.regional_chest_inventory_v2','select')
+ then raise exception 'public chest RPC or table exposure';end if;
+end $qa$;
+select 'PASS: Regional Chests v2 earn cap, purchase, open settlement, replay, forged rolls, full Bank and permissions' as result;
+rollback;
+)<>14
  then raise exception 'effect gem reward table mismatch';end if;
  bought:=public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-001');
  if bought->>'balance'<>'2700' then raise exception 'effect gem price mismatch';end if;
@@ -223,21 +282,21 @@ begin
    raise exception 'stat gem accepted';
  exception when raise_exception then if sqlerrm<>'invalid_chest_rolls' then raise;end if;end;
  begin
-   perform public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect_momentum:g2","quantity":1}]','gem-chest-forged-002');
+   perform public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect2_momentum:g2","quantity":1}]','gem-chest-forged-002');
    raise exception 'higher grade accepted';
  exception when raise_exception then if sqlerrm<>'invalid_chest_rolls' then raise;end if;end;
  begin
-   perform public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect_momentum:g1","quantity":1}]','gem-chest-full-001');
+   perform public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect2_momentum:g1","quantity":1}]','gem-chest-full-001');
    raise exception 'full storage accepted';
  exception when raise_exception then if sqlerrm<>'regional_chest_bank_full' then raise;end if;end;
  if public.regional_chest_snapshot_server_v3(a)#>>'{inventory,EffectGem}'<>'1' then raise exception 'failed open consumed chest';end if;
  update public.online_game_states set state=jsonb_set(state,'{inventory,capacity}','2'::jsonb) where account_id=a;
- opened:=public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect_momentum:g1","quantity":1}]','gem-chest-open-001');
- if opened->>'status'<>'opened' or opened#>>'{rolls,0,id}'<>'gem:effect_momentum:g1' then raise exception 'effect gem open mismatch';end if;
- if (select state#>>'{inventory,stacks,1,itemId}' from public.online_game_states where account_id=a)<>'gem:effect_momentum:g1' then raise exception 'gem not in inventory';end if;
+ opened:=public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect2_momentum:g1","quantity":1}]','gem-chest-open-001');
+ if opened->>'status'<>'opened' or opened#>>'{rolls,0,id}'<>'gem:effect2_momentum:g1' then raise exception 'effect gem open mismatch';end if;
+ if (select state#>>'{inventory,stacks,1,itemId}' from public.online_game_states where account_id=a)<>'gem:effect2_momentum:g1' then raise exception 'gem not in inventory';end if;
  rev:=(select revision from public.online_game_states where account_id=a);
- replay:=public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect_execution:g1","quantity":1}]','gem-chest-open-001');
- if replay->>'status'<>'already_opened' or replay#>>'{rolls,0,id}'<>'gem:effect_momentum:g1' or (select revision from public.online_game_states where account_id=a)<>rev
+ replay:=public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect2_execution:g1","quantity":1}]','gem-chest-open-001');
+ if replay->>'status'<>'already_opened' or replay#>>'{rolls,0,id}'<>'gem:effect2_momentum:g1' or (select revision from public.online_game_states where account_id=a)<>rev
  then raise exception 'effect gem open replay mismatch';end if;
  perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-002');
  perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-003');

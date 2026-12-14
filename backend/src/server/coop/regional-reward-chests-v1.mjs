@@ -24,23 +24,23 @@ export const CHESTS=Object.freeze({
  account('companionEssence',60,100,15),bound('TEMPERING_DUST',10,20,8),bound('GEM_DUST',8,12,5),account('bondstones',1,2,7),bound('TEMPERING_CORE',1,2,5)])
 });
 /** One usable Grade I gem per chest, one ticket per current displayed family.
- * The legacy item IDs are intentional: live socketing/combining still use v1.
+ * Native Gems 2.0 identities only. Keep the SKU disabled until the native effect cutover.
  */
 export const EFFECT_GEM_CHEST=pool('DUNGEON_EFFECT_GEM_CHEST',1000,[
- bank('gem:effect_momentum:g1',1,1,1),
- bank('gem:effect_execution:g1',1,1,1),
- bank('gem:effect_predator:g1',1,1,1),
- bank('gem:effect_ruin:g1',1,1,1),
- bank('gem:effect_bulwark:g1',1,1,1),
- bank('gem:effect_aegis:g1',1,1,1),
- bank('gem:effect_last_stand:g1',1,1,1),
- bank('gem:effect_retaliation:g1',1,1,1),
- bank('gem:effect_mercy:g1',1,1,1),
- bank('gem:effect_benediction:g1',1,1,1),
- bank('gem:effect_guardians_gift:g1',1,1,1),
- bank('gem:effect_sustenance:g1',1,1,1),
- bank('gem:effect_battle_rhythm:g1',1,1,1),
- bank('gem:effect_opportunist:g1',1,1,1)
+ bank('gem:effect2_momentum:g1',1,1,1),
+ bank('gem:effect2_execution:g1',1,1,1),
+ bank('gem:effect2_predator:g1',1,1,1),
+ bank('gem:effect2_ruin:g1',1,1,1),
+ bank('gem:effect2_bulwark:g1',1,1,1),
+ bank('gem:effect2_aegis:g1',1,1,1),
+ bank('gem:effect2_last_stand:g1',1,1,1),
+ bank('gem:effect2_retaliation:g1',1,1,1),
+ bank('gem:effect2_mercy:g1',1,1,1),
+ bank('gem:effect2_benediction:g1',1,1,1),
+ bank('gem:effect2_guardians_gift:g1',1,1,1),
+ bank('gem:effect2_sustenance:g1',1,1,1),
+ bank('gem:effect2_cadence:g1',1,1,1),
+ bank('gem:effect2_opportunist:g1',1,1,1)
 ]);
 export const REPLACED_SHOP_OFFERS=Object.freeze(['dshop_tempering_satchel','dshop_gem_dust_cache','dshop_tempering_core_cache','dshop_moss_fiber_100','dshop_greenwood_log_100','dshop_wolf_pelt_100','dshop_ironwood_log_100','dshop_dunewood_100','dshop_sunscale_100','dshop_sunstone_ingot_100','dshop_companion_essence','dshop_bondstone']);
 for(const {rows} of Object.values(CHESTS)){

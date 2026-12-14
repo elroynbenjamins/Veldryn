@@ -55,7 +55,7 @@ export function makeDungeonShopController(services:Services){
     currency:'expedition_mark' as const,
     catalogueVersion:DUNGEON_SHOP_CATALOG_VERSION,balance:0,shopEnabled:false,
     nextUtcWeekReset:nextUtcMonday(nowMs),
-    offers:DUNGEON_SHOP_CATALOG_V1.map(offer=>({
+    offers:DUNGEON_SHOP_CATALOG_V1.filter(offer=>offer.id!=='dshop_effect_gem_chest').map(offer=>({
      id:offer.id,name:offer.name,category:offer.category,marks:offer.marks,
      summary:category(offer),status:'unreleased' as const,
      rarity:offer.grant.kind==='profile_collectible'?offer.grant.rarity:undefined,
@@ -70,7 +70,7 @@ export function makeDungeonShopController(services:Services){
     balance:account.marks,
     shopEnabled:account.shopEnabled,
     nextUtcWeekReset:nextUtcMonday(nowMs),
-    offers:DUNGEON_SHOP_CATALOG_V1.map(offer=>{
+    offers:DUNGEON_SHOP_CATALOG_V1.filter(offer=>offer.id!=='dshop_effect_gem_chest'||(account.shopEnabled&&account.releasedPrices[offer.id]!==undefined)).map(offer=>{
      const published=account.shopEnabled&&account.releasedPrices[offer.id]!==undefined;
      const price=account.releasedPrices[offer.id]??offer.marks;
      const quote=dungeonShopQuoteV1(offer.id,account,price);

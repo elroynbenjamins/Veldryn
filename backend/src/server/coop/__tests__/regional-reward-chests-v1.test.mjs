@@ -85,9 +85,9 @@ test('SQL reward table mirrors the JS chest pools exactly',async()=>{
  for(let ticket=0;ticket<14;ticket++){
   const result=rollRegionalChest('EffectGem',max=>{assert.equal(max,14);return ticket});
   assert.equal(result.length,1);
-  assert.match(result[0].id,/^gem:effect_[a-z_]+:g1$/);
+  assert.match(result[0].id,/^gem:effect2_[a-z_]+:g1$/);
   assert.equal(result[0].quantity,1);ids.add(result[0].id);
  }
- assert.equal(ids.size,14);
+ assert.deepEqual([...ids].sort(),['momentum','execution','predator','ruin','bulwark','aegis','last_stand','retaliation','mercy','benediction','guardians_gift','sustenance','cadence','opportunist'].map(f=>`gem:effect2_${f}:g1`).sort());
  assert.deepEqual(chestAllowance('EffectGem',0,1),{earnedRemaining:0,shopRemaining:2,marks:1000});
  });

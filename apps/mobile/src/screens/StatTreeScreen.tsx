@@ -180,7 +180,7 @@ export function StatTreeScreen({
       player can act on: fall back to the local board without a warning. */}
   {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
   {activityBlocked?<Panel style={s.notice}>
-    <Text accessibilityRole="alert" style={s.noticeText}>{statTreeActivityMessageV2(repoView?.busyReason)}</Text>
+    <Text accessibilityRole="alert" style={s.noticeText}>{statTreeActivityMessageV2(scopedTree?.busyReason??repoView?.busyReason)}</Text>
     {selfLoad?<GameButton title="Refresh Stat Tree" tone="secondary" compact loading={repoBusy} onPress={()=>{void repoRefresh();}}/>:null}
    </Panel>:null}
   {(!scopedTree||inlineBoard)&&!draftOnly&&!activityBlocked?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}

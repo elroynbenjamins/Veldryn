@@ -27,3 +27,17 @@ References: Apple TN3194, Apple Processing changes for Sign in with Apple accoun
 - Added capture orchestration and parameterized PostgreSQL ports; exchange credentials are sealed with the existing AES-GCM job/subject-bound envelope before storage. Readback returns a minimal durable receipt, not credentials.
 - Synthetic Node and PostgreSQL fixtures cover owner/session mismatch, subject drift, replay, stale revision, expiry, encryption and ambiguous persistence. Workflow wired; exact-head results required.
 - Remaining: real trusted Auth host and reauthentication/approval creation, withdrawal-window and fence review, private least-privilege role provisioning, authenticated endpoint/rate limiting, mobile integration, explicit safe recovery of consumed but uncommitted challenges, worker advancement and cleanup. Add reviewed challenge row/nonce/subject retention and erasure cleanup before activation. Do not mount these candidates until these gates pass.
+
+## Production preflight and worker composition (2026-12-14)
+
+Read-only checks on the live production project (not staging):
+- Zero Apple-linked identities; zero erasure jobs (including blocked and active).
+- Existing private intake, approval, blocked-job, serialization and write-fence tables present with RLS. The four candidate registry tables deny table access to anon, authenticated and service_role.
+- Existing begin function is security invoker. No deployed grant vault, challenge/rate guard, worker claim/record functions or Apple erasure capture endpoint found. StoreKit endpoints already exist and are unrelated; leave them unchanged.
+- Production signing key availability, private connection role, provider configuration and signed-device reauthentication are not established. Do not treat zero current Apple identities as proof of revocation or permission to create/delete live users.
+
+The candidate now composes the worker's exact claimed provider lease with the existing encrypted-grant revocation stage and durable receipt-bound evidence commit. A successful provider response alone cannot advance the job. Receipt, revision, request and lease are checked by private SQL; the worker reads committed evidence independently. Temporary challenge/nonce and rate rows are removed atomically with advancement, while existing vault receipt minimization remains a separate later stage. A lost commit response never causes an automatic repeated Apple request.
+
+The previous authenticated capture/rate guard Node and disposable PostgreSQL CI passed (head a215cf8c). The new worker composition adds a disposable PostgreSQL fixture using the actual worker and challenge SQL, plus synthetic worker transport tests; latest head CI is required. No real Apple credentials, Auth users, deletion requests, live schema changes or deployments were performed.
+
+Production gate remains CLOSED: stage-only hard fences are intentional until a real staging end-to-end deletion, trusted approval host, reviewed recovery/retention policy, private role/key provisioning, complete writer-fence coverage, and explicit production credential verification pass. Do not start a destructive production test with an existing user or expose a sign-in button to create a test identity. Only after these conditions are met may an explicitly disposable, consented production test account be used. Do not deploy a placeholder endpoint as evidence of working revocation.

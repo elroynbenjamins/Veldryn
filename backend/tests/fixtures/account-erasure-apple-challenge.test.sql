@@ -53,6 +53,9 @@ begin
  result:=private.apple_erasure_persist_challenge_grant_candidate(a,s,c,r,0,'fixture-subject',e);
  if result->>'committed' is distinct from 'true' then raise exception 'CAPTURE_FAILED';end if;
  if private.apple_erasure_read_grant_candidate(a,r)->'envelope' is distinct from e then raise exception 'VAULT_MISSING';end if;
+ result:=private.apple_erasure_challenge_receipt_candidate(a,s,c);
+ if result->>'committed' is distinct from 'true' or result ? 'rawNonce' or result ? 'subject' or result ? 'envelope' then raise exception 'BAD_READBACK';end if;
+ if private.apple_erasure_challenge_receipt_candidate(a,other,c) is not null then raise exception 'WRONG_SESSION_READBACK';end if;
  if private.apple_erasure_persist_challenge_grant_candidate(a,s,c,r,0,'fixture-subject',e) is not null then raise exception 'DUPLICATE_CAPTURE';end if;
 end $test$;
 rollback;

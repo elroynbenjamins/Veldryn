@@ -57,6 +57,7 @@ async function main(){
  seedValue=winningSeed;
  const started=await service.dispatch('a','c1',request);
  assert.equal(started.assignment.offerId,offer.offerId);
+ assert.equal(started.assignment.rareDiscovery,undefined);
  assert.equal(started.explorationXp,scoutingRepeatXp(offer.template.routeId,offer.template.minutes,'camp'));
  assert.equal(state.ledger.wallets.c1.gold,1000-offer.template.goldCost);
  assert.equal(state.ledger.wallets.c1.materials.TRAVEL_RATION,91);
@@ -81,6 +82,8 @@ async function main(){
  const paid=await service.claim('a','c1',{requestId:'claim_001',assignmentId:request.requestId});
  assert.equal(paid.explorationXpAwarded,started.explorationXp);
  assert.deepEqual(paid.reward?.rareDiscovery,{itemId:EXPEDITION_RARE_FIND.Asterfall,quantity:1});
+ assert.deepEqual(paid.snapshot.assignments.find(a=>a.assignmentId===request.requestId)?.rareDiscovery,paid.reward?.rareDiscovery);
+ assert.equal((await service.snapshot('a','c2')).assignments.find(a=>a.assignmentId===request.requestId)?.rareDiscovery,undefined);
  assert.equal(state.ledger.wallets.c1.materials[EXPEDITION_RARE_FIND.Asterfall],(prior.ledger.wallets.c1.materials[EXPEDITION_RARE_FIND.Asterfall]??0)+1);
  assert.ok((state.ledger.companionXp.UNIT_001??0)>0);
  assert.equal(state.ledger.camps[0].status,'claimed');

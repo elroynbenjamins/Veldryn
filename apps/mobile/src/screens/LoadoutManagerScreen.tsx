@@ -63,8 +63,8 @@ const num=(value:number)=>displayStat(value).toLocaleString('en-US');
 export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onEditGear,onChange,onCommand,loadoutRepository}:{
  state:GameState;
  onClose:()=>void;
- onEditStats:()=>void;
- onEditSkills:()=>void;
+ onEditStats:(slot?:LoadoutSlotV2)=>void;
+ onEditSkills:(slot?:LoadoutSlotV2)=>void;
  onEditGear?:()=>void;
  onChange:(next:GameState)=>Promise<void>|void;
  /** Online, every change to a saved loadout belongs to the server: committing a
@@ -464,7 +464,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    {/* Active skills */}
    <View style={s.section}>
     {sectionHead('Active skills',<LineworkIcon name="skills" size={16} tint={gameplayAccentV2(C,'quests')}/>,
-      {label:'Edit',onPress:onEditSkills},loadoutSkills.length+' / '+activeSlotTotal)}
+      {label:'Edit',onPress:()=>onEditSkills(repoSlot)},loadoutSkills.length+' / '+activeSlotTotal)}
     {loadoutSkills.length
      ?<View style={s.skillGrid}>{loadoutSkills.map((skill,i)=>
        <View key={skill.id} style={s.skillCard}>
@@ -478,13 +478,13 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
         {skill.variant?<Text numberOfLines={1} style={s.skillRole}>{skill.variant}</Text>:null}
        </View>)}</View>
      :<Panel style={s.flatPanel}><Text style={s.cardValue}>No skills chosen for this build yet.</Text>
-       <GameButton title="Choose skills" tone="secondary" compact onPress={onEditSkills}/></Panel>}
+       <GameButton title="Choose skills" tone="secondary" compact onPress={()=>onEditSkills(repoSlot)}/></Panel>}
    </View>
 
    {/* Stat tree */}
    <View style={s.section}>
     {sectionHead('Stat tree',<LineworkIcon name="world" size={16} tint={gameplayAccentV2(C,'quests')}/>,
-      {label:'Edit',onPress:onEditStats},
+      {label:'Edit',onPress:()=>onEditStats(repoSlot)},
       repoSlotView?.tree?`${repoSlotView.tree.pointsAvailable} left`:undefined)}
     <Panel style={s.flatPanel}>
      {treeEffects.length

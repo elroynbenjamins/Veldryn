@@ -32,9 +32,9 @@ const statPicks=new Map<string,readonly string[]>();
 export function seedStatTreePicksForReview(characterId:string|undefined,classId:ClassId,taken:readonly string[]){statPicks.set((characterId??'local')+':'+classId,taken);}
 
 export function StatTreeScreen({
- classId,level,characterLabel,characterId,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,authoritative,state,
-}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2;authoritative?:boolean;state?:GameState}){
- const [loadoutIndex,setLoadoutIndex]=useState(0);
+ classId,level,characterLabel,characterId,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,authoritative,initialSlot,state,
+}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2;authoritative?:boolean;initialSlot?:LoadoutSlotV2;state?:GameState}){
+ const [loadoutIndex,setLoadoutIndex]=useState<number>(initialSlot??0);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const data=skillsV2PreviewFor(classId);
  const [showPassiveTree,setShowPassiveTree]=useState(false);
@@ -81,6 +81,9 @@ export function StatTreeScreen({
  useEffect(()=>{
   if(landedRef.current||!repoView)return;
   landedRef.current=true;
+  // A caller that opened this screen from a specific loadout already chose the
+  // tab; only an unaddressed open lands on whatever build is equipped.
+  if(initialSlot!==undefined)return;
   if(repoView.activeSlot!==null&&repoView.activeSlot!==loadoutIndex)setLoadoutIndex(repoView.activeSlot);
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[repoView]);
@@ -155,6 +158,13 @@ export function StatTreeScreen({
  },[classId,characterId,characterLabel,level]);
  const changeStats=(next:readonly string[])=>{statPicks.set(statKey,next);setStatTaken(next);};
 
+ /** A repository was available but could not answer for this slot, so the board
+  * below is the local draft: taps move points that are never sent anywhere.
+  * Saying nothing here is what made the editor look like it simply did not
+  * save, and made both loadout tabs show one tree, because the draft is keyed
+  * by character and class with no slot in it. */
+ const draftOnly=selfLoad&&!scopedTree&&!matching;
+
  // When repo is loading, show loading state.
  if(selfLoad&&!repoView&&!repoError)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><View style={s.topRow}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>Stats</Text><Text style={s.subtitle}>Loading…</Text></View></View></ScrollView>;
 
@@ -169,7 +179,12 @@ export function StatTreeScreen({
   {/* A server that has the build feature switched off is not an error the
       player can act on: fall back to the local board without a warning. */}
   {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
-  {!scopedTree?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
+  {!scopedTree&&!draftOnly?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
+  {draftOnly?<Panel style={s.notice}>
+    <Text accessibilityRole="alert" style={s.noticeText}>
+     This loadout could not be loaded, so the board below is a preview only: points you spend here are not saved and do not change your character stats.</Text>
+    <GameButton title="Try again" tone="secondary" compact loading={repoBusy} onPress={()=>{void repoRefresh();}}/>
+   </Panel>:null}
   {scopedTree&&editingInactive
    ?<Panel style={s.notice}>
      <Text accessibilityRole="alert" style={s.noticeText}>

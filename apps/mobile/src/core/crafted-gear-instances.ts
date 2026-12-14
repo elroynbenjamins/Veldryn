@@ -1,6 +1,7 @@
 import type {CraftedGearInstance,GameState,GearEnhancementState,GearSlot,ItemStack} from './types';
 import {craftedGearRarity,craftedRarityStatMultiplier,deterministicCraftRarityRoll} from './crafted-gear-rarity';
 import {itemDef} from '../content/items';
+import {partyEquipmentDefinition23} from '../content/party-event-equipment-catalog-23';
 import {itemRarity,type ItemRarity} from './item-rarity';
 import {normalizeGemRollPercentV1} from '../content/gems-v1';
 import {normalizeWeaponBonuses,rollWeaponBonuses,WEAPON_BONUS_ROLL_VERSION,type WeaponBonusRollVersion} from './weapon-bonus-rolls';
@@ -54,12 +55,36 @@ export function craftedInstanceStatVarianceMultiplier(instance:Pick<CraftedGearI
 
 const emptyEnhancement=():GearEnhancementState=>({rank:0,failures:0,gemIds:[]});
 
+/** Validate event origin separately from old Forge receipt migration.
+ * This only verifies save shape, not database entitlement or ownership. */
+function normalizePartyEventOrigin23(row:Record<string,unknown>,itemId:string):CraftedGearInstance['partyEventOrigin']{
+ const definition=partyEquipmentDefinition23(itemId);
+ const origin=row.partyEventOrigin as CraftedGearInstance['partyEventOrigin']|undefined;
+ if(!definition||row.acquireSource!=='party_event'||!origin||origin.version!=='party-event-copy-23'||
+  origin.templateKey!==definition.templateKey||
+  typeof origin.sourceKey!=='string'||!/^party-event:[0-9]{13}:[0-9a-f-]{36}:(participation|preparation|finale)$/.test(origin.sourceKey)||
+  origin.dropIndex!==0||typeof origin.snapshotDigest!=='string'||!(/^[a-f0-9]{64}$/).test(origin.snapshotDigest)||
+  row.sourceReceiptKey!==origin.sourceKey+':'+origin.dropIndex||
+  !isValidCraftedGearQuality(row.quality)||row.statRoll!==undefined||
+  !['common','uncommon','rare','epic','legendary','mythic'].includes(String(row.rarity))||
+  row.equipmentBonusRollVersion!==9)return undefined;
+ const week=Number(origin.sourceKey.split(':')[1]);
+ if(!Number.isSafeInteger(week)||week%86400000!==0||new Date(week).getUTCDay()!==1)return undefined;
+ if(!normalizeEquipmentBonuses(itemId,row.rarity as ItemRarity,row.equipmentBonuses,9))return undefined;
+ return {version:'party-event-copy-23',sourceKey:origin.sourceKey,dropIndex:origin.dropIndex,
+  templateKey:origin.templateKey,snapshotDigest:origin.snapshotDigest};
+}
 export function normalizeCraftedGearInstances(raw:unknown):CraftedGearInstance[]{
   if(!Array.isArray(raw))return [];
   return raw.filter((row:any)=>row&&typeof row==='object'&&typeof row.id==='string'&&typeof row.itemId==='string'&&typeof row.ownerCharacterId==='string')
     .flatMap((row:any)=>{
       try{
         const item=itemDef(String(row.itemId));if(item.type!=='gear')return [];
+        const eventItem=partyEquipmentDefinition23(item.id);
+        const partyOrigin=eventItem?normalizePartyEventOrigin23(row,item.id):undefined;
+        // Never reinterpret event equipment as a crafted item. Conversely a
+        // source marker on an ordinary item cannot invent an event identity.
+        if(eventItem&&!partyOrigin||!eventItem&&(row.acquireSource==='party_event'||row.partyEventOrigin!==undefined))return [];
         const rarity=(['common','uncommon','rare','epic','legendary','mythic'].includes(row.rarity)?row.rarity:itemRarity(item)) as ItemRarity;
         const enhancement=row.enhancement&&typeof row.enhancement==='object'?row.enhancement:{};
         // Draft v1 receipts may predate a version marker. Unknown explicit versions fail closed.
@@ -75,7 +100,9 @@ export function normalizeCraftedGearInstances(raw:unknown):CraftedGearInstance[]
           weaponBonusRollVersion:version,
           equipmentBonuses:normalizeEquipmentBonuses(item.id,rarity,row.equipmentBonuses,row.equipmentBonusRollVersion),
           equipmentBonusRollVersion:row.equipmentBonusRollVersion===1||row.equipmentBonusRollVersion===2||row.equipmentBonusRollVersion===3||row.equipmentBonusRollVersion===4||row.equipmentBonusRollVersion===5||row.equipmentBonusRollVersion===6||row.equipmentBonusRollVersion===7||row.equipmentBonusRollVersion===8||row.equipmentBonusRollVersion===9?row.equipmentBonusRollVersion:undefined,
-          acquireSource:'craft' as const,sourceReceiptKey:String(row.sourceReceiptKey??row.id).slice(0,200),
+          acquireSource:partyOrigin?'party_event' as const:'craft' as const,
+          ...(partyOrigin?{partyEventOrigin:partyOrigin}:{}),
+          sourceReceiptKey:String(row.sourceReceiptKey??row.id).slice(0,200),
           createdAtMs:Math.max(0,Math.floor(Number(row.createdAtMs)||0)),
           enhancement:{rank:Math.max(0,Math.min(4,Math.floor(Number(enhancement.rank)||0))),failures:Math.max(0,Math.floor(Number(enhancement.failures)||0)),statGemId:typeof enhancement.statGemId==='string'?enhancement.statGemId:undefined,effectGemId:typeof enhancement.effectGemId==='string'?enhancement.effectGemId:undefined,statGemRollPercent:normalizeGemRollPercentV1(enhancement.statGemRollPercent),effectGemRollPercent:normalizeGemRollPercentV1(enhancement.effectGemRollPercent),gemIds:Array.isArray(enhancement.gemIds)?enhancement.gemIds.filter((x:any)=>typeof x==='string').slice(0,2):[]},
         }];
@@ -154,6 +181,7 @@ export function effectiveOwnedGearRarity(state:GameState,itemId:string,ownerChar
 }
 
 export function draftCraftedGearInstance(args:{itemId:string;ownerCharacterId:string;jobId:string;createdAtMs:number;roll:number;forgeRarityBonusPercent?:number}):CraftedGearInstance{
+  if(partyEquipmentDefinition23(args.itemId))throw new Error('Party Event equipment cannot originate from the Forge');
   const rarity=craftedGearRarity(args.itemId,args.roll,args.forgeRarityBonusPercent);
   const weaponBonuses=rollWeaponBonuses(args.itemId,rarity,args.jobId,args.roll);
   const equipmentBonuses=rollEquipmentBonuses(args.itemId,rarity,args.jobId,args.roll);

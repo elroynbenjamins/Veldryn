@@ -19,7 +19,7 @@ import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
 import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
-import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2} from '../core/stat-tree-concept-v2';
+import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2,statTreeStatSumV2} from '../core/stat-tree-concept-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -117,6 +117,16 @@ export function StatTreeScreen({
  const constellation=repoTree?.version===CONSTELLATION_POLICY_VERSION_V2;
  const repoPicked=repoTree?.nodes.filter(n=>n.allocated).map(n=>n.id)??[];
  const localStatTree=statTreeV2(classId);
+ /** The board's own sum is the raw authored total; the server clamps each stat
+  * to its policy cap, so the two disagree once a stat is maxed. Hand the board
+  * the confirmed totals whenever the server has them, or the screen promises a
+  * bonus the character sheet will never show. */
+ const confirmedTotals=useMemo(()=>repoTree?.effects?.map(effect=>({
+  stat:effect.stat,
+  amount:statTreeStatSumV2(localStatTree,repoTree.nodes.filter(n=>n.allocated).map(n=>n.id),effect.stat),
+  label:effect.label,
+  value:(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%'),
+ })),[repoTree,localStatTree]);
  const matching=constellation&&repoTree&&Object.hasOwn(localStatTree,'byId')&&repoTree.nodes.length===localStatTree.nodes.length&&new Set(repoTree.nodes.map(n=>n.id)).size===repoTree.nodes.length&&repoTree.nodes.every(n=>localStatTree.byId.has(n.id));
  const changeConstellation=useCallback((next:readonly string[])=>{
   if(!repoTree||!matching||!repoView||repoTree.busy||pendingRef.current||repoError)return;
@@ -171,7 +181,7 @@ export function StatTreeScreen({
     {scopedTree.effects.length?scopedTree.effects.slice(0,8).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.statValue}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text></View>)
       :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
     <GameButton title="Open stat tree" onPress={()=>setShowPassiveTree(true)}/>
-   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} onChange={changeConstellation}/>
+   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
    :<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} onChange={changeStats}/>}
   </View>
  </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={passiveTree?onPassiveMutation:repoMutate} onRefresh={passiveTree?onPassiveRefresh:()=>repoRefresh().then(()=>undefined)}/>:null}</>;

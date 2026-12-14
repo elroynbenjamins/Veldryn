@@ -8060,6 +8060,21 @@ function completePersistedChoiceSkillsV2(state, ctx) {
   if (selected === preset.selected) return state;
   return { ...state, builds: { ...state.builds, presets: [{ ...preset, selected }, state.builds.presets[1]] } };
 }
+function completePersistedChoiceSlotsV2(state, ctx) {
+  if (!ctx.allowedSlots.includes(1) || state.builds.presets[1] !== null || state.trees[1] !== null) return state;
+  const base = state.builds.presets[0];
+  if (!base) return state;
+  const selected = completeUnlockedSkillSlotsV2({ specializationId: null, equipment: {}, activeSkills: [], talentRanks: {}, signaturePassiveIds: [], capstoneId: null }, ctx.verified, ctx.catalog);
+  const validation = validateBuildV2(ctx.verified, selected, ctx.catalog);
+  if (selected.activeSkills.length !== validation.activeSkillSlots || !validation.valid) return state;
+  const next = {
+    ...state,
+    builds: { ...state.builds, presets: [base, { name: "Loadout 2", selected, savedAtRevision: state.builds.revision }] },
+    trees: frozenTrees([state.trees[0], []])
+  };
+  assertChoiceLoadoutStateV2(next, ctx);
+  return Object.freeze(next);
+}
 function planChoiceLoadoutMutationV2(state, ctx, request) {
   assertChoiceLoadoutStateV2(state, ctx);
   const statTreeEdit = request.action === "tree" || request.action === "tree_route";
@@ -8485,7 +8500,7 @@ function transactionalChoiceLoadoutsV2(deps) {
       const stored = saved.rows[0];
       const rawState = stored ? stored.state : await deps.resolveInitial(tx, ctx, structuredClone(game.rows[0]), mutation?.request.action);
       assertChoiceLoadoutStateV2(rawState, ctx);
-      const state = stored ? completePersistedChoiceSkillsV2(rawState, ctx) : rawState;
+      const state = stored ? completePersistedChoiceSlotsV2(completePersistedChoiceSkillsV2(rawState, ctx), ctx) : rawState;
       assertChoiceLoadoutStateV2(state, ctx);
       if (mutation?.policyVersion !== void 0 && mutation.policyVersion !== state.policyVersion) fail4("policy_version");
       if (stored && (stored.account_id !== accountId || revision(stored.revision) !== state.builds.revision)) fail4("corrupt_state");

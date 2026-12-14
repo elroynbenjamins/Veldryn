@@ -14,7 +14,7 @@ import type {VerifiedV2EquipmentEffectSource} from
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
 import {
  simulateFrozenPartyEventEquipmentV92,
- type FrozenPartyEventV92Witness,type VerifiedPartyEventV92Ports,
+ type FrozenPartyEventV92Witness,type VerifiedPartyEventV92Ports,type PartyReactiveSetBattleReview23,
 } from './weekly-party-event-eq2-traits-v92';
 import {
  reviewPartyEventCombatResultV95,
@@ -54,6 +54,8 @@ type PartyReplayInputV96={
  readonly combat:CombatInput;
  readonly sources:readonly VerifiedV2EquipmentEffectSource[];
  readonly ports:VerifiedPartyEventV92Ports;
+ /** Optional source-bound private 2.3 reactive-set rehearsal. */
+ readonly reactiveSets?:PartyReactiveSetBattleReview23;
 };
 function executePartyReplayV96(input:PartyReplayInputV96,qaEnabled:boolean,captureFrames=false):{review:NonpayingPartyEventReplayV96;result:CombatResult;frames?:VisualStateFrameReviewV2[]}{
  if(!qaEnabled||PARTY_EVENT_REPLAY_V96_RELEASED||
@@ -62,21 +64,20 @@ function executePartyReplayV96(input:PartyReplayInputV96,qaEnabled:boolean,captu
  if(!input||!input.witness||!input.combat||
    !Array.isArray(input.sources)||!input.ports)
   throw Error('party_event_v96_invalid_source');
- const frozenDigest=enemyV2SnapshotDigest({
+ const sourceDigest=()=>enemyV2SnapshotDigest({
   witness:input.witness,combat:input.combat,sources:input.sources,
+  ...(input.reactiveSets?{reactiveSetVersion:'party-reactive-set-23-review',
+    reactiveSetSources:input.reactiveSets.sources}:{}),
  });
+ const frozenDigest=sourceDigest();
  const firstFrames:VisualStateFrameReviewV2[]|undefined=captureFrames?[]:undefined,secondFrames:VisualStateFrameReviewV2[]|undefined=captureFrames?[]:undefined;
- const first=simulateFrozenPartyEventEquipmentV92(input,true,firstFrames);
+ const first=simulateFrozenPartyEventEquipmentV92(input,true,firstFrames,input.reactiveSets);
  const firstAudit=reviewPartyEventCombatResultV95({...input,result:first},true);
- if(enemyV2SnapshotDigest({
-  witness:input.witness,combat:input.combat,sources:input.sources,
- })!==frozenDigest)
+ if(sourceDigest()!==frozenDigest)
   throw Error('party_event_v96_frozen_source_modified');
- const second=simulateFrozenPartyEventEquipmentV92(input,true,secondFrames);
+ const second=simulateFrozenPartyEventEquipmentV92(input,true,secondFrames,input.reactiveSets);
  const secondAudit=reviewPartyEventCombatResultV95({...input,result:second},true);
- if(enemyV2SnapshotDigest({
-  witness:input.witness,combat:input.combat,sources:input.sources,
- })!==frozenDigest||
+ if(sourceDigest()!==frozenDigest||
    firstAudit.resultDigest!==secondAudit.resultDigest||
    firstAudit.reviewDigest!==secondAudit.reviewDigest||
    (firstFrames&&secondFrames&&visualFrameDigestV2(firstFrames)!==visualFrameDigestV2(secondFrames)))

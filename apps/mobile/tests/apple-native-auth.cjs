@@ -67,7 +67,12 @@ async function deletionTransportFixture({enabled='true',channel='staging',endpoi
    assert.equal(url,'https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/apple-erasure-capture');
    assert.equal(options.headers.authorization,'Bearer '+f.token);assert.equal(options.redirect,'error');
    const body=JSON.parse(options.body);f.calls.push(body);
-   if(body.action==='issue')return {ok:true,json:async()=>({status:'challenge',challengeId,rawNonce:'a'.repeat(64),expiresAt:new Date(Date.now()+299000).toISOString()})};
+   if(body.action==='approval_challenge')assert.equal(body.confirmation,'DELETE ACCOUNT');
+   if(body.action==='issue'||body.action==='approval_challenge')return {ok:true,json:async()=>({status:'challenge',challengeId,rawNonce:'a'.repeat(64),expiresAt:new Date(Date.now()+299000).toISOString()})};
+   if(body.action==='approve'){
+    assert.deepEqual(body,{action:'approve',confirmation:'DELETE ACCOUNT',challengeId,identityToken:f.identity.identityToken});
+    return {ok:true,status:200,json:async()=>({status:'approved'})};
+   }
    if(body.action==='capture'){
     assert.deepEqual(body,{action:'capture',challengeId,...f.identity});
     if(f.response==='network')throw Error('lost response');
@@ -95,6 +100,14 @@ async function deletionTransportChecks(){
   const held=await deletionTransportFixture(opts);assert.deepEqual(copy(await held.api.captureAppleDeletionAuthorization(held.accountId)),{status:'unavailable'});
   assert.equal(held.pickers+held.calls.length,0);
  }
+ const approval=await deletionTransportFixture();
+ assert.equal(await approval.api.verifyAppleDeletionApproval(approval.accountId,'wrong'),'unavailable');
+ assert.equal(approval.calls.length,0);
+ assert.equal(await approval.api.verifyAppleDeletionApproval(approval.accountId,'DELETE ACCOUNT'),'approved');
+ assert.deepEqual(approval.calls.map(x=>x.action),['approval_challenge','approve']);
+ const approvalSwitched=await deletionTransportFixture();approvalSwitched.afterPicker=()=>{approvalSwitched.sessionId='00000000-0000-4000-8000-000000000099';};
+ assert.equal(await approvalSwitched.api.verifyAppleDeletionApproval(approvalSwitched.accountId,'DELETE ACCOUNT'),'unavailable');
+ assert.equal(approvalSwitched.calls.length,1);
  const dup=await deletionTransportFixture();
  const first=dup.api.captureAppleDeletionAuthorization(dup.accountId),second=dup.api.captureAppleDeletionAuthorization(dup.accountId);
  assert.deepEqual(copy(await second),{status:'unavailable'});assert.deepEqual(copy(await first),{status:'captured'});assert.equal(dup.pickers,1);

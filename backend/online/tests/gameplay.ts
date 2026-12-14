@@ -950,6 +950,26 @@ async function levelledSkillReadback(){
  assert.deepEqual(profile.unresolved,[],'level-ten default Hunter Mark no longer blocks the three-skill build');
  assertCompactRuntimeSupportV2(profile,'hunt');
  assertCompactRuntimeSupportV2(profile,'story');
+ // Legacy XP-derived levels above the v2 cap must not strand existing heroes.
+ const capped=compileGameplayCompactSkillsV2(c.classId,60,projection!.skills);
+ for(const legacyLevel of [60,61,64,100]){
+  const legacyState={...state,character:{...c,level:legacyLevel,xp:characterTotalXpAtLevel(legacyLevel)}};
+  const legacyRpc=async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   assert.equal(name,'read_gameplay_tree_server_v2');
+   assert.equal(args.p_character_id,c.id);
+   return {accountId,characterId:c.id,gameRevision:7,buildRevision:1,classId:c.classId,characterLevel:legacyLevel,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:[],skills:projection!.skills} as T;
+  };
+  const confirmed=await readGameplayTreeV2(legacyRpc,accountId,legacyState,7,true);
+  assert.deepEqual(confirmed?.skills,projection!.skills);
+  assert.deepEqual(compileGameplayCompactSkillsV2(c.classId,legacyLevel,confirmed!.skills),capped);
+  assert.equal(legacyState.character.level,legacyLevel);
+  assert.equal(legacyState.character.xp,characterTotalXpAtLevel(legacyLevel));
+  await assert.rejects(()=>readGameplayTreeV2(legacyRpc,accountId,{...legacyState,character:{...legacyState.character,xp:0}},7,true),/skill_character_level_mismatch/);
+ }
+ for(const invalidLevel of [0,61.5,101,NaN,Infinity]){
+  assert.throws(()=>compileGameplaySkillSelectionV2(c.classId,invalidLevel,projection!.skills),/skill_selection/);
+  assert.throws(()=>compileGameplayCompactSkillsV2(c.classId,invalidLevel,projection!.skills),/skill_selection/);
+ }
  console.log('PASS: authenticated levelled skill readback and three selected skills reach supported combat compiler');
 }
 async function main(){

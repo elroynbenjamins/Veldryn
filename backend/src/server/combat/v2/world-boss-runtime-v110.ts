@@ -15,7 +15,7 @@ import {WORLD_BOSS_COMBAT_POLICIES_V111,WORLD_BOSS_CURRENT_COMBAT_POLICY_VERSION
 import {openWorldBossChestV108,worldBossDamageChestRollV108} from './world-boss-chest-opening-v108';
 import {worldBossCombatPortsV109} from './world-boss-fight-v109';
 import {createWorldBossCharacterReaderPgV110,createWorldBossLiveRosterSourceV110,type WorldBossCombatPolicyV110,
- type WorldBossLoadoutLoaderV110} from './world-boss-roster-live-v110';
+ type WorldBossLoadoutLoaderV110,type WorldBossCharacterReaderV110} from './world-boss-roster-live-v110';
 import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossOverviewV109,
  worldBossRankingsV109,worldBossReplayV109,type WorldBossCampTrackV109,type WorldBossPortsV109} from './world-boss-service-v109';
 import {createWorldBossStorePgV110,type WorldBossPgV110,type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossBundleDebitV113} from './world-boss-store-pg-v110';
@@ -39,6 +39,8 @@ export interface WorldBossRuntimeConfigV110{
  readonly supplies?:WorldBossSuppliesPortV110;
  readonly bundleDebit?:WorldBossBundleDebitV113;
  readonly loadout?:WorldBossLoadoutLoaderV110;
+ /** Explicit authoritative reader for scheduled events. No bare fallback. */
+ readonly characterReader?:WorldBossCharacterReaderV110;
  /** Name shown on the rankings. */
  readonly displayName?:(accountId:string)=>Promise<string>;
 }
@@ -63,10 +65,11 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  const secret=config.chestSecret,nowMs=config.nowMs??(()=>Date.now());
  const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,bundleDebit:config.bundleDebit});
  const combat=worldBossCombatPortsV109(createWorldBossLiveRosterSourceV110({
-  reader:createWorldBossCharacterReaderPgV110(config.pg,config.loadout),snapshots:store.rosters,
+  reader:config.characterReader??createWorldBossCharacterReaderPgV110(config.pg,config.loadout),snapshots:store.rosters,
   policies:config.policies??WORLD_BOSS_COMBAT_POLICIES_V111,
   currentPolicyVersion:config.currentPolicyVersion===undefined?WORLD_BOSS_CURRENT_COMBAT_POLICY_VERSION_V111:config.currentPolicyVersion}));
  const ports:WorldBossPortsV109={store,nowMs,seed:config.seed??serverSeed,freezeRoster:combat.freezeRoster,fight:combat.fight,
+  ...(config.characterReader?{freezeScheduledRoster:combat.freezeRoster}:{}),
   chestRoll:worldBossDamageChestRollV108(secret),
   openChest:({sourceKey,bossId,kind,ownedSlots})=>{
    const opened=openWorldBossChestV108({secret,sourceKey,bossId,kind,ownedSlots:ownedSlots as never});

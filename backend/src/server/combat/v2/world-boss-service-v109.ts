@@ -115,6 +115,8 @@ export interface WorldBossPortsV109{
  seed():string;
  /** Verifies that every character belongs to the account and may fight, then freezes its build. Called inside the reserve transaction. */
  freezeRoster(input:{accountId:string;eventId:string;characterIds:readonly string[]}):Promise<WorldBossFrozenRosterV109>;
+ /** Scheduled events must never fall back to the legacy bare QA reader. */
+ freezeScheduledRoster?(input:{accountId:string;eventId:string;characterIds:readonly string[]}):Promise<WorldBossFrozenRosterV109>;
  /** The Combat 2.0 fight (full party and every smaller subset). Must be deterministic for the same request. */
  fight(request:WorldBossFightRequestV109):Promise<{result:WorldBossFightResultV108;replay:unknown}>;
  readonly chestRoll:WorldBossChestRollV108;
@@ -186,7 +188,9 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   const nowMs=ports.nowMs();
   if(!worldBossRaidOpenV108(ev.event,nowMs))fail('event_closed');
   if(current.account.attempts.length>=WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)fail('no_attempts_left');
-  const roster=await ports.freezeRoster({accountId:scope.accountId,eventId:scope.eventId,characterIds:[...ids]});
+  const freeze=ev.event.battleStartsAtMs===undefined?ports.freezeRoster:ports.freezeScheduledRoster;
+  if(!freeze)return fail('scheduled_roster_unavailable');
+  const roster=await freeze({accountId:scope.accountId,eventId:scope.eventId,characterIds:[...ids]});
   if(!roster||roster.characterIds.join(',')!==ids.join(',')||roster.roles.length!==ids.length||
    roster.roles.some(r=>r!=='tank'&&r!=='damage'&&r!=='support')||!/^[a-f0-9]{64}$/.test(roster.digest))fail('invalid_frozen_roster');
   const campLevels=ev.event.battleStartsAtMs===undefined?ev.campLevels:

@@ -41,6 +41,8 @@ export interface WorldBossCompiledCharacterV109{
  readonly port:TrustedEquipmentTraitReceiptPortV2;
  /** Name shown on the fight screen; defaults to the actor's name. */
  readonly displayName?:string;
+ /** Actual frozen snapshot provenance; legacy QA fixtures omit these. */
+ readonly sourceRevision?:number;readonly sourceHash?:string;
 }
 export interface WorldBossFightInputV109{
  readonly bossId:WorldBossReviewId;readonly phase:WorldBossReviewPhase;
@@ -72,11 +74,13 @@ export function fightWorldBossRosterV109(input:WorldBossFightInputV109){
  const camp=makeWorldBossWarCampSnapshotV11({eventId,revision:1,
   levels:input.camp??{fortifications:0,fieldProvisions:0,siegecraft:0}});
  const scope:WorldBossSharedRosterReviewV2={accountId,eventId,reservationId:input.reservationId??'WB109_RESERVATION',
-  attempt:input.attempt,entitlementRevision:1,unlockedCharacterSlots:3,rosterDigest:'a'.repeat(64),
+  attempt:input.attempt,entitlementRevision:1,unlockedCharacterSlots:3,
+  rosterDigest:enemyV2SnapshotDigest(characters.map(c=>({characterId:c.runtime.characterId,
+   sourceRevision:c.sourceRevision??c.port.receiptRevision,sourceHash:c.sourceHash??enemyV2SnapshotDigest(c.actor)}))),
   contentVersion:WORLD_BOSS_CONTENT_VERSION_V109,balanceVersion:WORLD_BOSS_BALANCE_VERSION_V108,seed:input.seed,bossId,phase,
   preparation:{eventId,bossId,phase,tactic:input.tactic??'steady_assault',camp,guardMax:input.guardMax??worldBossGuardMaxV108(bossId,characters.length)},
   members:sources.map((s,i)=>({actorId:s.actorId,characterId:s.characterId,snapshotId:'WB109_SNAPSHOT_'+i,
-   sourceRevision:1,sourceHash:(i+1).toString(16).repeat(64),
+   sourceRevision:characters[i].sourceRevision??s.revision,sourceHash:characters[i].sourceHash??enemyV2SnapshotDigest(characters[i].actor),
    equipmentReceiptRevision:s.revision,equipmentReceiptDigest:s.equipmentReceiptDigest}))};
  const expected=enemyV2SnapshotDigest({scope:structuredClone(scope),
   bossDefinitionDigest:enemyV2SnapshotDigest(boss),

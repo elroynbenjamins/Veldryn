@@ -46,6 +46,11 @@ export interface WorldBossItemSnapshotV110{
  readonly affixes:readonly TrustedPersistedAffixV2[];
  readonly receipt:FrozenEquipmentTraitItemReceiptV2;
 }
+/** Provenance from the current persisted choice-loadout authority. */
+export interface WorldBossChoiceEvidenceV114{
+ readonly buildRevision:number;readonly selectedSlot:0|1;readonly treePolicy:string;
+ readonly treeLevel:number;readonly nodeIds:readonly string[];readonly treeEffects:Readonly<Record<string,number>>;
+}
 /** What the server read for one character: its identity, build and worn gear. */
 export interface WorldBossCharacterSourceV110{
  readonly characterId:string;readonly name:string;readonly classId:ClassIdV2;readonly level:number;
@@ -55,6 +60,7 @@ export interface WorldBossCharacterSourceV110{
  /** Exactly the copies named in `selection.equipment`. */
  readonly items:readonly WorldBossItemSnapshotV110[];
  readonly selectedTraitInstanceIds:readonly string[];
+ readonly choiceEvidence?:WorldBossChoiceEvidenceV114;
  /** Combat actor ID; defaults to one derived from the character ID. */
  readonly actorId?:string;
 }
@@ -108,7 +114,8 @@ export function snapshotWorldBossCharacterV110(source:WorldBossCharacterSourceV1
  // A JSON round trip detaches the snapshot from the reader's objects and drops anything that is not data.
  return JSON.parse(JSON.stringify({schema:WORLD_BOSS_SNAPSHOT_SCHEMA_V110,policyVersion,accountId,actorId,
   characterId:source.characterId,name:source.name,classId:source.classId,level:source.level,sourceRevision:source.sourceRevision,
-  selection:source.selection,items:source.items,selectedTraitInstanceIds:source.selectedTraitInstanceIds}));
+  selection:source.selection,items:source.items,selectedTraitInstanceIds:source.selectedTraitInstanceIds,
+  ...(source.choiceEvidence?{choiceEvidence:source.choiceEvidence}:{})}));
 }
 
 /**
@@ -122,6 +129,9 @@ export function compileWorldBossSnapshotV110(s:WorldBossCharacterSnapshotV110,po
   !id(s.actorId)||!isClass(s.classId)||!Number.isSafeInteger(s.level)||s.level<1||typeof s.name!=='string'||!s.name.trim()||
   s.name.length>64||!Number.isSafeInteger(s.sourceRevision)||s.sourceRevision<1||!s.selection||typeof s.selection!=='object'||
   !Array.isArray(s.items)||s.items.length>GEAR_SLOTS_V2.length||!Array.isArray(s.selectedTraitInstanceIds))return fail('invalid_snapshot');
+ // Do not silently drop earned constellation effects. The shared-engine bridge
+ // for the current constellation policy is a separate release blocker.
+ if(s.choiceEvidence&&Object.values(s.choiceEvidence.treeEffects).some(v=>v!==0))return fail('constellation_engine_pending');
  const profile=policy.classBaseline.profiles[s.classId];
  if(!profile)return fail('class_not_in_policy');
  const worn=Object.entries(s.selection.equipment??{});
@@ -153,7 +163,8 @@ export function compileWorldBossSnapshotV110(s:WorldBossCharacterSnapshotV110,po
  const approved=compileExactEquipmentTraitSourceV2(build,runtime,unsigned).equipmentReceiptDigest;
  const port:TrustedEquipmentTraitReceiptPortV2={...unsigned,verifyPersisted:(sources,hash)=>sources.length===1&&
   sources[0].equipmentReceiptDigest===approved&&/^[a-f0-9]{64}$/.test(hash)};
- return {actor,build,runtime,port,displayName:s.name};
+ return {actor,build,runtime,port,displayName:s.name,
+  sourceRevision:s.sourceRevision,sourceHash:enemyV2SnapshotDigest(s)};
 }
 
 /** Identifies exactly these characters, builds and copies of this account. */

@@ -18,7 +18,7 @@ import {createWorldBossCharacterReaderPgV110,createWorldBossLiveRosterSourceV110
  type WorldBossLoadoutLoaderV110,type WorldBossCharacterReaderV110} from './world-boss-roster-live-v110';
 import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossOverviewV109,
  worldBossRankingsV109,worldBossReplayV109,type WorldBossCampTrackV109,type WorldBossPortsV109} from './world-boss-service-v109';
-import {createWorldBossStorePgV110,type WorldBossPgV110,type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossBundleDebitV113} from './world-boss-store-pg-v110';
+import {createWorldBossStorePgV110,type WorldBossPgV110,type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossBundleDebitV113,type WorldBossGrantDeliveryV120} from './world-boss-store-pg-v110';
 
 export const WORLD_BOSS_RUNTIME_V110_LIVE=false as const;
 export interface WorldBossRuntimeConfigV110{
@@ -38,6 +38,7 @@ export interface WorldBossRuntimeConfigV110{
  readonly seed?:()=>string;
  readonly supplies?:WorldBossSuppliesPortV110;
  readonly bundleDebit?:WorldBossBundleDebitV113;
+ readonly grantDelivery?:WorldBossGrantDeliveryV120;
  readonly loadout?:WorldBossLoadoutLoaderV110;
  /** Explicit authoritative reader for scheduled events. No bare fallback. */
  readonly characterReader?:WorldBossCharacterReaderV110;
@@ -48,6 +49,7 @@ export type WorldBossReplyV110={readonly ok:true;readonly data:unknown}|{readonl
 export interface WorldBossRuntimeV110{
  readonly store:WorldBossStorePgV110;
  readonly ports:WorldBossPortsV109;
+ deliverPendingGrant(key:string,accountId:string):Promise<boolean>;
  /** One request of one authenticated account. Rule violations come back as `{ok:false,code}`; anything else throws. */
  handle(principal:{accountId:string},body:unknown):Promise<WorldBossReplyV110>;
 }
@@ -94,6 +96,10 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
   }
  };
  return {store,ports,
+  async deliverPendingGrant(key,accountId){
+   if(!config.grantDelivery)return fail('reward_delivery_unavailable');
+   return store.deliverGrant(key,accountId,config.grantDelivery);
+  },
   async handle(principal,body){
    try{
     if(!principal||typeof principal.accountId!=='string'||!body||typeof body!=='object'||Array.isArray(body))fail('invalid_request');

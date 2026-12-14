@@ -21,6 +21,8 @@ import type {WorldBossAccountRowV109,WorldBossCampLevelsV109,WorldBossCampTrackV
 
 import {addCampBundleV113,campLevelsV113,emptyCampCountsV113,validateCampGoalsV113,type CampGoalsV113,type CampCountsV113} from './world-boss-camp-v113';
 
+import {WORLD_BOSS_CAMP_RECIPE_VERSION_V120,worldBossCampRecipeV120,type WorldBossBundleReceiptV120} from './world-boss-camp-recipes-v120';
+
 export const WORLD_BOSS_STORE_PG_V110_LIVE=false as const;
 export interface WorldBossPgV110 extends WorldBossSqlV110{
  /** Runs the work on one connection inside BEGIN / COMMIT, and ROLLBACK when it throws. */
@@ -34,7 +36,9 @@ export interface WorldBossPgV110 extends WorldBossSqlV110{
 export type WorldBossSuppliesPortV110=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;
  track:WorldBossCampTrackV109})=>Promise<WorldBossCampLevelsV109>;
 /** Scheduled mode: debit exactly one approved bundle using this transaction. Never mutate the camp row here. */
-export type WorldBossBundleDebitV113=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;track:WorldBossCampTrackV109})=>Promise<void>;
+export type WorldBossBundleDebitV113=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;track:WorldBossCampTrackV109;
+ bossId:WorldBossIdV108;recipeVersion:string})=>Promise<WorldBossBundleReceiptV120>;
+export type WorldBossGrantDeliveryV120=(input:WorldBossPendingGrantV110&{sql:WorldBossSqlV110})=>Promise<{characterId:string;gameRevision:number}>;
 export interface WorldBossPendingGrantV110{readonly key:string;readonly accountId:string;readonly eventId:string;readonly grant:WorldBossGrantV109;}
 export interface WorldBossStorePgV110 extends WorldBossStoreV109{
  readonly rosters:WorldBossSnapshotStoreV110;
@@ -48,6 +52,7 @@ export interface WorldBossStorePgV110 extends WorldBossStoreV109{
  pendingGrants(limit:number):Promise<readonly WorldBossPendingGrantV110[]>;
  /** Mark one reward delivered. Returns false when it already was. */
  markGrantDelivered(key:string):Promise<boolean>;
+ deliverGrant(key:string,accountId:string,delivery:WorldBossGrantDeliveryV120):Promise<boolean>;
 }
 
 const S='world_boss_v110.';
@@ -66,8 +71,12 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
  const retries=options.maxRetries??8;
  const run=<T>(scope:{eventId:string;accountId:string},work:(tx:WorldBossTxV109)=>Promise<T>)=>pg.transaction(async sql=>{
   const {eventId,accountId}=scope;
-  let readRevision:number|null=null;
+  let readRevision:number|null=null,gameLocked=false;
   const tx:WorldBossTxV109={
+   async lockGameAccount(){
+    if(!gameLocked)await sql.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
+    gameLocked=true;
+   },
    async account(){
     // A first-time account has no row to lock: create the empty lock row, then lock it.
     await sql.query('insert into '+S+'accounts(event_id,account_id) select $1,$2::uuid where exists'+
@@ -141,23 +150,28 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
     return campLevelsV113(json<CampGoalsV113>(e.camp_goals),json<CampCountsV113>(e.camp_counts));
    },
    async contributeSupplies(track){
-    const r=await sql.query<{starts_at_ms:string;battle_starts_at_ms:string|null;camp_goals:unknown;camp_counts:unknown}>(
-     'select starts_at_ms::text,battle_starts_at_ms::text,camp_goals,camp_counts from '+S+'events where event_id=$1 for update',[eventId]);
+    const r=await sql.query<{boss_id:WorldBossIdV108;camp_recipe_version:string|null;starts_at_ms:string;battle_starts_at_ms:string|null;camp_goals:unknown;camp_counts:unknown}>(
+     'select boss_id,camp_recipe_version,starts_at_ms::text,battle_starts_at_ms::text,camp_goals,camp_counts from '+S+'events where event_id=$1 for update',[eventId]);
     const e=r.rows[0];
     if(!e)return fail('unknown_event');
     if(e.battle_starts_at_ms===null){
      if(!options.supplies)return fail('supplies_unavailable');
      return options.supplies({sql,eventId,accountId,track});
     }
-    if(!options.bundleDebit||e.camp_goals===null)return fail('supplies_unavailable');
+    if(!options.bundleDebit||e.camp_goals===null||!gameLocked||e.camp_recipe_version!==WORLD_BOSS_CAMP_RECIPE_VERSION_V120)return fail('supplies_unavailable');
     const clock=await sql.query<{now_ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as now_ms',[]);
     const now=whole(clock.rows[0]?.now_ms,'invalid_clock');
     if(now<whole(e.starts_at_ms,'corrupt_event')||now>=whole(e.battle_starts_at_ms,'corrupt_event'))return fail('event_closed');
     const next=addCampBundleV113(json<CampGoalsV113>(e.camp_goals),json<CampCountsV113>(e.camp_counts),track);
-    await options.bundleDebit({sql,eventId,accountId,track});
+    const receipt=await options.bundleDebit({sql,eventId,accountId,track,bossId:e.boss_id,recipeVersion:e.camp_recipe_version});
+    const expected=worldBossCampRecipeV120(e.boss_id,track);
+    if(!receipt||receipt.recipeId!==expected.recipeId||receipt.version!==expected.version||receipt.track!==track||
+     !UUID.test(receipt.characterId)||!Number.isSafeInteger(receipt.gameRevision)||receipt.gameRevision<2||
+     !Array.isArray(receipt.paidMaterials)||receipt.paidMaterials.length!==expected.materials.length||
+     receipt.paidMaterials.some((m,i)=>m.itemId!==expected.materials[i].itemId||m.quantity!==expected.materials[i].quantity))return fail('invalid_donation_receipt');
     await sql.query('update '+S+'events set camp_counts=$2::jsonb,camp_levels=$3::jsonb,revision=revision+1 where event_id=$1',
      [eventId,JSON.stringify(next.counts),JSON.stringify(next.levels)]);
-    return next.levels;
+    return {campLevels:next.levels,receipt};
    },
    async ownedGatheringSlots(bossId){
     // Every gathering piece this account ever received came out of one of its own chests.
@@ -219,13 +233,13 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    if(e.battleStartsAtMs!==e.startsAtMs+432000000||e.endsAtMs!==e.startsAtMs+604800000||
     input.shopClosesAtMs!==e.startsAtMs+1209600000)return fail('invalid_event');
    const args=[e.eventId,e.bossId,e.startsAtMs,e.endsAtMs,input.shopClosesAtMs,e.worldMaxHp,e.battleStartsAtMs,
-    JSON.stringify(input.campGoals)];
+    JSON.stringify(input.campGoals),WORLD_BOSS_CAMP_RECIPE_VERSION_V120];
    await pg.transaction(async tx=>{
-    await tx.query('insert into '+S+'events(event_id,boss_id,starts_at_ms,ends_at_ms,shop_closes_at_ms,world_max_hp,remaining_hp,battle_starts_at_ms,camp_goals,camp_counts) '+
-     'values($1,$2,$3,$4,$5,$6,$6,$7,$8::jsonb,$9::jsonb) on conflict(event_id) do nothing',
+    await tx.query('insert into '+S+'events(event_id,boss_id,starts_at_ms,ends_at_ms,shop_closes_at_ms,world_max_hp,remaining_hp,battle_starts_at_ms,camp_goals,camp_recipe_version,camp_counts) '+
+     'values($1,$2,$3,$4,$5,$6,$6,$7,$8::jsonb,$9,$10::jsonb) on conflict(event_id) do nothing',
      [...args,JSON.stringify(emptyCampCountsV113())]);
     const check=await tx.query<{event_id:string}>('select event_id from '+S+'events where event_id=$1 and boss_id=$2 and starts_at_ms=$3 and ends_at_ms=$4 '+
-     'and shop_closes_at_ms=$5 and world_max_hp=$6 and battle_starts_at_ms=$7 and camp_goals=$8::jsonb for update',args);
+     'and shop_closes_at_ms=$5 and world_max_hp=$6 and battle_starts_at_ms=$7 and camp_goals=$8::jsonb and camp_recipe_version=$9 for update',args);
     if(check.rows.length!==1)return fail('scheduled_event_conflict');
    });
   },
@@ -240,8 +254,22 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    return r.rows.map(x=>({key:x.grant_key,accountId:x.account_id,eventId:x.event_id,grant:json<WorldBossGrantV109>(x.grant_doc)}));
   },
   async markGrantDelivered(key){
-   const r=await pg.query<{grant_key:string}>('update '+S+'grants set delivered_at=now() where grant_key=$1 and delivered_at is null returning grant_key',[key]);
+   const r=await pg.query<{grant_key:string}>('update '+S+'grants g set delivered_at=now() from '+S+'events e where g.grant_key=$1 and g.delivered_at is null and e.event_id=g.event_id and e.battle_starts_at_ms is null returning g.grant_key',[key]);
    return r.rows.length===1;
+  },
+  async deliverGrant(key,accountId,delivery){
+   if(!UUID.test(accountId)||typeof key!=='string'||!key||key.length>400||typeof delivery!=='function')return fail('invalid_grant_scope');
+   return pg.transaction(async tx=>{
+    await tx.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
+    const r=await tx.query<{event_id:string;grant_doc:unknown;delivered_at:unknown}>('select event_id,grant_doc,delivered_at from '+S+'grants where grant_key=$1 and account_id=$2::uuid for update',[key,accountId]);
+    if(r.rows.length!==1)return fail('unknown_grant');
+    const g=r.rows[0];if(g.delivered_at!==null)return false;
+    const receipt=await delivery({sql:tx,key,accountId,eventId:g.event_id,grant:json<WorldBossGrantV109>(g.grant_doc)});
+    if(!receipt||!UUID.test(receipt.characterId)||!Number.isSafeInteger(receipt.gameRevision)||receipt.gameRevision<2)return fail('invalid_delivery_receipt');
+    const updated=await tx.query<{grant_key:string}>('update '+S+'grants set delivered_at=now(),delivery_receipt=$3::jsonb where grant_key=$1 and account_id=$2::uuid and delivered_at is null returning grant_key',[key,accountId,JSON.stringify(receipt)]);
+    if(updated.rows.length!==1)return fail('grant_delivery_conflict');
+    return true;
+   });
   },
  };
 }

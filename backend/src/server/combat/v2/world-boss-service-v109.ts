@@ -44,6 +44,7 @@ export interface WorldBossFrozenRosterV109{
  readonly digest:string;
 }
 import {WORLD_BOSS_MECHANICS_VERSION_V119,type WorldBossMechanicsVersionV119} from './world-boss-mechanics-v119';
+import {worldBossCampRecipesV120,type WorldBossBundleReceiptV120} from './world-boss-camp-recipes-v120';
 
 export interface WorldBossReservationV109{
  readonly requestId:string;readonly ordinal:number;readonly phase:WorldBossPhaseV108;readonly seed:string;
@@ -70,6 +71,7 @@ export interface WorldBossAccountRowV109{
  readonly reservation:WorldBossReservationV109|null;
  readonly attacks:readonly {readonly requestId:string;readonly rosterKey:string;readonly receipt:WorldBossAttemptReceiptV108}[];
  readonly donationRequests:readonly string[];
+ readonly donationReceipts?:readonly {requestId:string;receipt:WorldBossBundleReceiptV120}[];
  readonly chestReceipts:readonly WorldBossChestReceiptV109[];
 }
 /** One reward the game's reward ledger must deliver exactly once per key. */
@@ -97,7 +99,8 @@ export interface WorldBossTxV109{
   * Consume one War Supplies bundle from the account and add it to a camp
   * track; returns the camp levels afterwards. Throws when the account cannot pay.
   */
- contributeSupplies(track:WorldBossCampTrackV109):Promise<WorldBossCampLevelsV109>;
+ contributeSupplies(track:WorldBossCampTrackV109):Promise<WorldBossCampLevelsV109|{campLevels:WorldBossCampLevelsV109;receipt:WorldBossBundleReceiptV120}>;
+ lockGameAccount?():Promise<void>;
  /** Required for scheduled events, serialized with the donation transaction. */
  lockScheduledCamp?():Promise<WorldBossCampLevelsV109>;
  /** Gathering slots of this boss's set the account already owns. */
@@ -248,25 +251,34 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
 
 /** Donate one War Supplies bundle to a camp track: 5 Sigils, at most two per event. */
 export async function donateWorldBossSuppliesV109(ports:WorldBossPortsV109,cmd:{accountId:string;eventId:string;requestId:string;
- track:WorldBossCampTrackV109}):Promise<{donations:number;sigilsThisEvent:number;campLevels:WorldBossCampLevelsV109;repeated:boolean}>{
+ track:WorldBossCampTrackV109}):Promise<{donations:number;sigilsThisEvent:number;campLevels:WorldBossCampLevelsV109;repeated:boolean;receipt?:WorldBossBundleReceiptV120}>{
  const scope=scopeOf(cmd),requestId=request(cmd.requestId);
  if(!TRACKS.includes(cmd.track))fail('invalid_track');
  return ports.store.transaction(scope,async tx=>{
+  await tx.lockGameAccount?.();
   const row=await tx.account(),ev=await tx.event();
   if(!ev)return fail('unknown_event');
   const current=row??emptyRow(ev.event,scope.accountId);
-  const view=(account:WorldBossAccountEventV108,campLevels:WorldBossCampLevelsV109,repeated:boolean)=>
-   ({donations:account.donations,sigilsThisEvent:worldBossSigilsEarnedV108(account),campLevels,repeated});
-  if(current.donationRequests.includes(requestId))return view(current.account,ev.campLevels,true);
+  const view=(account:WorldBossAccountEventV108,campLevels:WorldBossCampLevelsV109,repeated:boolean,receipt?:WorldBossBundleReceiptV120)=>
+   ({donations:account.donations,sigilsThisEvent:worldBossSigilsEarnedV108(account),campLevels,repeated,...(receipt?{receipt}:{})});
+  if(current.donationRequests.includes(requestId)){
+   const receipt=current.donationReceipts?.find(r=>r.requestId===requestId)?.receipt;
+   if(receipt&&receipt.track!==cmd.track)return fail('request_reused');
+   return view(current.account,ev.campLevels,true,receipt);
+  }
   const nowMs=ports.nowMs();
   // Refuse (cap, closed event) before anything is consumed.
   donateWorldBossSuppliesV108({event:ev.event,world:ev.world,account:current.account,camp:campOf(ev.campLevels),nowMs});
-  const campLevels=await tx.contributeSupplies(cmd.track);
+  const contribution=await tx.contributeSupplies(cmd.track);
+  const receipt='receipt' in contribution?contribution.receipt:undefined;
+  const campLevels='campLevels' in contribution?contribution.campLevels:contribution;
+  if(ev.event.battleStartsAtMs!==undefined&&(!receipt||receipt.track!==cmd.track))return fail('missing_donation_receipt');
   if(!campLevels||TRACKS.some(t=>![0,1,2].includes(campLevels[t])))fail('invalid_camp');
   const account=donateWorldBossSuppliesV108({event:ev.event,world:ev.world,account:current.account,camp:campOf(campLevels),nowMs});
-  await tx.putAccount({...current,account,donationRequests:[...current.donationRequests,requestId]});
+  await tx.putAccount({...current,account,donationRequests:[...current.donationRequests,requestId],
+   ...(receipt?{donationReceipts:[...(current.donationReceipts??[]),{requestId,receipt}]}:{})});
   await tx.putWallet(creditLedger(await tx.wallet()??newWorldSigilWalletV108(scope.accountId),account));
-  return view(account,campLevels,false);
+  return view(account,campLevels,false,receipt);
  });
 }
 
@@ -324,6 +336,7 @@ export interface WorldBossOverviewV109{
  /** Separate calendar state from the HP-based combat phase. */
  readonly battleStartsAtMs?:number;readonly canAttack?:boolean;readonly canDonate?:boolean;
  readonly campProgress?:WorldBossEventRowV109['campProgress'];
+ readonly campRecipes?:ReturnType<typeof worldBossCampRecipesV120>;
  readonly campLevels:WorldBossCampLevelsV109;
  readonly attemptsLeft:number;readonly donationsLeft:number;
  readonly sigilsThisEvent:number;readonly sigilCap:number;readonly impactTotal:number;readonly creditedTotal:number;
@@ -358,7 +371,7 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
    canAttack:worldBossRaidOpenV108(e,nowMs)&&!current.reservation&&worldBossAttemptsLeftV108(account)>0,
    canDonate:worldBossDonationOpenV108(e,nowMs)&&account.donations<WORLD_BOSS_SIGILS_V108.donationsPerEvent&&
     (!ev.campProgress||TRACKS.some(t=>ev.campLevels[t]<2)),
-   ...(ev.campProgress?{campProgress:ev.campProgress}:{}),
+   ...(ev.campProgress?{campProgress:ev.campProgress,campRecipes:worldBossCampRecipesV120(e.bossId)}:{}),
    phase:worldBossPhaseV108(e,ev.world),remainingBps:worldBossRemainingBpsV108(e,ev.world),defeated:ev.world.remainingHp===0,
    campLevels:ev.campLevels,attemptsLeft:worldBossAttemptsLeftV108(account),
    donationsLeft:WORLD_BOSS_SIGILS_V108.donationsPerEvent-account.donations,

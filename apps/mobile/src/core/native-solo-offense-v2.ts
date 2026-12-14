@@ -9,10 +9,10 @@ type Predator={rank:Rank;value:number;openingValue:number};
 type Momentum={rank:Rank;value:number;hasteValue:number};
 /** Frozen, server-derived candidate. Only the implemented offensive
  * families are projected. The public effect gate stays closed. */
-export type NativeSoloOffenseV2={execution?:Execution;predator?:Predator;momentum?:Momentum;ruin?:Execution};
+export type NativeSoloOffenseV2={execution?:Execution;predator?:Predator;momentum?:Momentum;ruin?:Execution;cadence?:Momentum;opportunist?:Execution};
 export function projectNativeSoloOffenseV2(state:GameState):NativeSoloOffenseV2|undefined{
  const copies=projectWornEffectGemCopiesV2(state),out:NativeSoloOffenseV2={};
- for(const familyId of ['effect2_execution','effect2_predator','effect2_momentum','effect2_ruin'] as const){
+ for(const familyId of ['effect2_execution','effect2_predator','effect2_momentum','effect2_ruin','effect2_cadence','effect2_opportunist'] as const){
   const rows=copies.filter(c=>c.gemId.startsWith('gem:'+familyId+':g'));
   if(!rows.length)continue;
   const rank=rows.length as Rank;
@@ -27,12 +27,17 @@ export function projectNativeSoloOffenseV2(state:GameState):NativeSoloOffenseV2|
    }else if(familyId==='effect2_momentum'){
     const base=gemFamilyV2(familyId)!.values[grade],primary=mobileGemFamilyV1('effect_momentum')!.values[grade],secondary=mobileGemFamilyV1('effect_critical_surge')!.values[grade];
     hasteValue+=secondary*Math.min(1,base/primary)*row.rollPercent/100;
+   }else if(familyId==='effect2_cadence'){
+    const base=gemFamilyV2(familyId)!.values[grade],primary=mobileGemFamilyV1('effect_battle_rhythm')!.values[grade],secondary=mobileGemFamilyV1('effect_flow')!.values[grade];
+    hasteValue+=secondary*Math.min(1,base/primary)*row.rollPercent/100;
    }
   }
   if(familyId==='effect2_execution')out.execution={rank,value};
   else if(familyId==='effect2_predator')out.predator={rank,value,openingValue};
   else if(familyId==='effect2_momentum')out.momentum={rank,value,hasteValue};
-  else out.ruin={rank,value};
+  else if(familyId==='effect2_ruin')out.ruin={rank,value};
+  else if(familyId==='effect2_cadence')out.cadence={rank,value,hasteValue};
+  else out.opportunist={rank,value};
  }
  return Object.keys(out).length?out:undefined;
 }
@@ -40,15 +45,20 @@ export function projectNativeSoloOffenseV2(state:GameState):NativeSoloOffenseV2|
  * and record first successful direct hit only afterwards; periodic damage
  * receives the bonus but cannot trigger the first-hit window. */
 export function createNativeSoloOffenseV2(snapshot:NativeSoloOffenseV2|undefined,startedAtMs:number,target:'normal'|'elite'|'champion'|'miniboss'|'boss'){
- const e=snapshot?.execution,p=snapshot?.predator,m=snapshot?.momentum,r=snapshot?.ruin;
+ const e=snapshot?.execution,p=snapshot?.predator,m=snapshot?.momentum,r=snapshot?.ruin,c=snapshot?.cadence,o=snapshot?.opportunist;
  const valid=(g:Execution|undefined,max:number)=>!g||([1,2,3].includes(g.rank)&&Number.isFinite(g.value)&&g.value>0&&g.value<=max*g.rank+1e-9);
  if(!Number.isFinite(startedAtMs)||!valid(e,.018*1.2)||!valid(p,.013*1.2)||(p&&(!Number.isFinite(p.openingValue)||p.openingValue<=0||p.openingValue>.015*1.2*p.rank+1e-9)))throw Error('invalid_native_solo_offense');
  if(!valid(m,.0033*1.2)||!valid(r,.005*1.2)||(m&&(!Number.isFinite(m.hasteValue)||m.hasteValue<=0||m.hasteValue>.004*1.2*m.rank+1e-9)))throw Error('invalid_native_solo_stacks');
+ if(!valid(c,.009*1.2)||!valid(o,.015*1.2)||(c&&(!Number.isFinite(c.hasteValue)||c.hasteValue<=0||c.hasteValue>.003*1.2*c.rank+1e-9)))throw Error('invalid_native_hybrid');
  const duration=p?.rank===1?8000:10000;
  let openingUntil=startedAtMs+duration,phaseUsed=false,firstHitAt:number|undefined;
  const eligible=!!p&&(target==='boss'||target==='elite'||p.rank>=2&&(target==='champion'||target==='miniboss'));
  let damageExpiries:number[]=[],hasteExpiries:number[]=[],damageReady=0,hasteReady=0;
  const active=(rows:readonly number[],now:number)=>rows.filter(expiry=>expiry>now).sort((a,b)=>a-b);
+ let previousAbility:string|undefined,previousCategory:'offense'|'support'|undefined,alternationUntil=0,alternationReady=0,alternationHasteUntil=0,flow:number[]=[];
+ let opportunistReady=0,opportunistUntil=0,opportunistEffect:string|undefined;
+ const cadenceBonus=(now:number,category:'offense'|'support'|'neutral')=>c&&category!=='neutral'&&previousCategory&&previousCategory!==category&&now<alternationUntil&&now>=alternationReady?c.value:0;
+ const opportunistBonus=(now:number)=>o&&opportunistUntil>now?o.value:0;
  return {
   multiplier(now:number,hp:number,maxHp:number,periodic=false,negativeCategories:readonly string[]=[]){
    if(!e&&!p&&!m&&!r)return 1;
@@ -60,7 +70,19 @@ export function createNativeSoloOffenseV2(snapshot:NativeSoloOffenseV2|undefined
    if(r)bonus+=Math.min(r.rank>=2?3:2,new Set(negativeCategories).size)*r.value;
    return 1+bonus;
   },
-  haste(now:number){return m?active(hasteExpiries,now).length*m.hasteValue:0;},
+  haste(now:number){return (m?active(hasteExpiries,now).length*m.hasteValue:0)+(c?active(flow,now).length*c.hasteValue+(alternationHasteUntil>now?.02:0):0);},
+  cadenceBonus,
+  completeAbility(now:number,id:string,category:'offense'|'support'|'neutral',successful:boolean){
+   if(!c||!id||!successful)return;
+   if(previousAbility&&previousAbility!==id){flow=active(flow,now);if(flow.length<(c.rank>=2?4:3))flow.push(now+6000);flow=flow.map((_,i)=>now+6000+(c.rank===3?i*2000:0));}
+   previousAbility=id;
+   if(category==='neutral')return;
+   if(cadenceBonus(now,category)){alternationReady=now+6000;if(c.rank===3)alternationHasteUntil=now+4000;}
+   previousCategory=category;alternationUntil=now+(c.rank>=2?12000:8000);
+  },
+  opportunistBonus,
+  freshDebuff(now:number,id:string){if(o&&id&&now>=opportunistReady){opportunistEffect=id;opportunistUntil=now+4000;opportunistReady=now+(o.rank>=2?3000:4000);}},
+  consumeOpportunist(now:number,critical:boolean,extend:(id:string,ms:number)=>void){if(!opportunistBonus(now))return;opportunistUntil=0;if(critical&&o?.rank===3&&opportunistEffect)extend(opportunistEffect,1000);},
   directHit(now:number,critical=false,primaryAction=true){
    if(p?.rank===3&&eligible&&firstHitAt===undefined)firstHitAt=now;
    if(!m||!primaryAction)return;
@@ -78,4 +100,14 @@ export function nativeSoloNegativeCategoriesV2(modifiers:readonly {subject:strin
  const tags=modifiers.filter(m=>m.subject==='enemy'&&m.startsAtMs<=now&&now<m.endsAtMs&&(m.tag==='damage_taken'||m.tag==='crit_taken'?m.value>0:m.value<0)).map(m=>m.tag);
  if(dots.some(d=>d.endAtMs>=now))tags.push('periodic_damage');
  return [...new Set(tags)];
+}
+
+/** Only actually authored enemy effects qualify. Preserve identity across a
+ * refresh and extend only the triggering, still-active instance. */
+export function nativeDebuffIdsV2(modifiers:readonly {id:string;index:number;subject:string;tag:string;value:number;startsAtMs:number;endsAtMs:number}[],dots:readonly {id:string;index:number;endAtMs:number}[],now:number){
+ return [...modifiers.filter(m=>m.subject==='enemy'&&m.startsAtMs<=now&&m.endsAtMs>now&&(m.tag==='damage_taken'||m.tag==='crit_taken'?m.value>0:m.value<0)).map(m=>'modifier:'+m.id+':'+m.index),...dots.filter(d=>d.endAtMs>=now).map(d=>'dot:'+d.id+':'+d.index)];
+}
+export function extendNativeDebuffV2(id:string,ms:number,now:number,modifiers:{id:string;index:number;endsAtMs:number}[],dots:{id:string;index:number;endAtMs:number}[]){
+ for(const row of modifiers)if(id==='modifier:'+row.id+':'+row.index&&row.endsAtMs>now){row.endsAtMs+=ms;return;}
+ for(const row of dots)if(id==='dot:'+row.id+':'+row.index&&row.endAtMs>now){row.endAtMs+=ms;return;}
 }

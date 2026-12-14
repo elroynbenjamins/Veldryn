@@ -315,3 +315,7 @@ eq(supportGem.nextTick(),4000,'Renewal schedules real ticks');eq(supportGem.tick
 const shieldRoomGem=createNativeSoloSupportV2({mercy:{rank:1,value:.075,renewalValue:.01875}});
 shieldRoomGem.directHeal(1000,30,0,100,0);eq(shieldRoomGem.authoredStorageCap(1000,100),.3275,'Existing Mercy counts toward authored shield storage cap');
 eq(shieldRoomGem.authoredStorageCap(9000,100),.35,'Expired Mercy restores available shield capacity');
+
+const hybrid=createNativeSoloOffenseV2({cadence:{rank:3,value:.027,hasteValue:.007},opportunist:{rank:3,value:.045}},0,'normal');
+hybrid.completeAbility(1000,'A','offense',true);eq(hybrid.cadenceBonus(2000,'support'),.027,'Cadence opposite category');eq(hybrid.cadenceBonus(2000,'offense'),0,'Cadence same category excluded');hybrid.completeAbility(2000,'B','support',true);eq(hybrid.haste(2000),.027,'Cadence varied ability and alternation Haste');eq(hybrid.cadenceBonus(3000,'offense'),0,'Cadence alternation cooldown');
+hybrid.freshDebuff(3000,'first');hybrid.freshDebuff(3100,'second');eq(hybrid.opportunistBonus(3200),.045,'Opportunist armed once');let extended='';hybrid.consumeOpportunist(3200,true,(id,ms)=>{extended=id+':'+ms;});ok(extended==='first:1000','Only triggering debuff extended');eq(hybrid.opportunistBonus(3201),0,'Opportunist consumed once');hybrid.freshDebuff(4000,'third');eq(hybrid.opportunistBonus(4100),0,'Opportunist target cooldown');hybrid.freshDebuff(6000,'third');eq(hybrid.opportunistBonus(10000),0,'Opportunist window expires');

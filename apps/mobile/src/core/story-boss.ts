@@ -2,7 +2,7 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {createNativeSoloSupportV2,type NativeSoloSupportV2} from './native-solo-support-v2';
 import {createNativeSoloDefenseV2,nativeWardDamageRatioV2,type NativeSoloDefenseV2} from './native-solo-defense-v2';
-import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
+import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,extendNativeDebuffV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
 import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
@@ -458,13 +458,14 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       const skill=pendingSupport.skill;pendingSupport=undefined;
       const spent=compactSpendResourceV2(classResource,skill.resourceSpend);
       resourceEvent('resource_spend',now,skill.id,spent.change);
-      const completed=completeCompactSupportCastV2(skill,{atMs:now,hp:playerHp,maxHp:playerMaxHp,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap,shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5)),spendScale:spent.scale,nativeSupport:supportOutput(now)});
+      const completed=completeCompactSupportCastV2(skill,{atMs:now,hp:playerHp,maxHp:playerMaxHp,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap*(1+gems.cadenceBonus(now,'support')),shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5))*(1+gems.cadenceBonus(now,'support')),spendScale:spent.scale,nativeSupport:supportOutput(now)});
       const stored=compactStoreSupportV2(timedSupport,completed,playerMaxHp,authoredShieldCap(now));
       if(skill.effects.some(e=>e.kind==='shield'))defenseGems.defensive(now,'ability');
       if(stored>0)gain('shield_granted',now,skill.id);
       if(completed.healing>0){playerHp+=completed.healing;push({atMs:now,type:'class_skill',label:skill.name,abilityId:skill.id,skillKind:'heal',amount:completed.healing});gain('effective_heal',now,skill.id);}
       applyGemHeal(now,completed.attemptedHealing??completed.healing,completed.healing);
       supportGems.completeAction(now,true,(completed.attemptedHealing??completed.healing)>0||stored>0);
+      gems.completeAbility(now,skill.id,'support',(completed.attemptedHealing??completed.healing)>0||stored>0||completed.hots.length>0);
       nextPlayerAt=now+Math.round(playerAttackIntervalMs/(1+supportGems.haste(now)));
       continue;
     }
@@ -490,6 +491,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       if(bossHp<=0)break;
       const knifeTalents=compactSkills?.knifeTalentTimeline===true;
       const queuedDamage=knifeTalents&&selected?.damage.length?compactConsumePendingSkillBonusV2(classResource,'damage'):1;
+      const beforeDebuffs=player.nativeSoloOffense?.opportunist?nativeDebuffIdsV2(compactModifiers,compactDots,now):[];
       const hit=random01(seed,rngIndex++)<=playerHitChance;
       if(!hit){
         push({atMs:now,type:'player_miss',label:'Your strike misses.',abilityId:'PLAYER_STRIKE'});
@@ -503,11 +505,11 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
         const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience*compactDamageModifierV2(compactModifiers,now,'outgoing');
         const resolve=(raw:number,primaryAction=true,authoredDamage=false)=>{
-          let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(raw*gems.multiplier(now,bossHp,bossMaxHp,false,player.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(compactModifiers,compactDots,now):undefined)*(1+defenseGems.retaliationBonus(now,authoredDamage)))));
+          let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(raw*gems.multiplier(now,bossHp,bossMaxHp,false,player.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(compactModifiers,compactDots,now):undefined)*(1+defenseGems.retaliationBonus(now,authoredDamage)+(primaryAction?gems.opportunistBonus(now):0)+(authoredDamage?gems.cadenceBonus(now,'offense'):0)))));
           if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
           else if(mode==='story'&&phase===2&&nextBossHp<=phase3GateHp)nextBossHp=Math.max(1,phase3GateHp);
           const dealt=Math.max(1,bossHp-nextBossHp);
-          if(nextBossHp<bossHp){gems.directHit(now,critical,primaryAction);const heal=defenseGems.consumeRetaliation(now,playerHp,playerMaxHp,authoredDamage);if(heal>0){playerHp+=heal;push({atMs:now,type:'heal',label:'Retaliation',amount:heal});}}
+          if(nextBossHp<bossHp){if(primaryAction)gems.consumeOpportunist(now,critical,(id,ms)=>extendNativeDebuffV2(id,ms,now,compactModifiers,compactDots));gems.directHit(now,critical,primaryAction);const heal=defenseGems.consumeRetaliation(now,playerHp,playerMaxHp,authoredDamage);if(heal>0){playerHp+=heal;push({atMs:now,type:'heal',label:'Retaliation',amount:heal});}}
           bossHp=nextBossHp;
           return dealt;
         };
@@ -534,15 +536,17 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
       }
       if(selected&&(selected.selfShieldCoeff||selected.taunt||selected.modifiers?.some(m=>m.subject==='self'&&m.tag==='damage_taken'&&m.value<0)))defenseGems.defensive(now,'ability');
+      const category=selected?.damage.length?'offense':selected&&(selected.selfShieldCoeff||selected.selfHealCoeff||selected.taunt)?'support':'neutral';
+      const cadence=selected&&category==='support'?gems.cadenceBonus(now,'support'):0;
       const gemOutput=supportOutput(now);
       let directSupportQualified=false;
       if(selected?.selfShieldCoeff){
-        const granted=compactGrantShieldV2(timedSupport,selected,playerMaxHp*.04*selected.selfShieldCoeff*spent.scale*ap*(1+clamp(player.gearAbilityDamage??0,0,.5))*(gemOutput?.shieldScale??1),playerMaxHp,authoredShieldCap(now));
+        const granted=compactGrantShieldV2(timedSupport,selected,playerMaxHp*.04*selected.selfShieldCoeff*spent.scale*ap*(1+clamp(player.gearAbilityDamage??0,0,.5))*(gemOutput?.shieldScale??1)*(1+cadence),playerMaxHp,authoredShieldCap(now));
         directSupportQualified=granted>0;
         if(granted>0)gain('shield_granted',now,selected.id);
       }
       if(selected?.selfHealCoeff){
-        const healInput={hp:playerHp,maxHp:playerMaxHp,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap*(gemOutput?.directHealScale??1)};
+        const healInput={hp:playerHp,maxHp:playerMaxHp,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap*(gemOutput?.directHealScale??1)*(1+cadence)};
         const restored=compactDirectSelfHealV2(selected.selfHealCoeff*spent.scale,healInput);
         const attempted=Math.min(playerMaxHp*.35,Math.max(0,healInput.healingBase)*healInput.healingMultiplier*selected.selfHealCoeff*spent.scale);
         directSupportQualified=directSupportQualified||attempted>0;
@@ -556,6 +560,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         if(compactSkills?.classId==='IRONWARDEN'&&selected.interrupt&&targetCasting&&bossHp>0){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);ironProc(now,'interrupt');}
         compactApplyModifiersV2(compactModifiers,selected,now,hit);if(selected.taunt&&bossHp>0){gain('taunt',now,selected.id);ironProc(now,'taunt');}
       }
+      if(player.nativeSoloOffense?.opportunist){const fresh=nativeDebuffIdsV2(compactModifiers,compactDots,now).find(id=>!beforeDebuffs.includes(id));if(fresh)gems.freshDebuff(now,fresh);}
+      if(selected)gems.completeAbility(now,selected.id,category,hit||category==='support');
       nextPlayerAt+=Math.max(900,Math.round(playerAttackIntervalMs/(compactHasteScaleV2(compactModifiers,now)+gems.haste(now)+supportGems.haste(now))));
       continue;
     }
@@ -617,7 +623,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       if(absorbed)amount=absorbed.damage;
       const gemAbsorbed=supportGems.absorb(now,amount);amount=gemAbsorbed.damage;
       if(gemAbsorbed.blocked>0)push({atMs:now,type:'class_skill',label:'Mercy',skillKind:'shield',amount:gemAbsorbed.blocked});
-      const candidate=compactSkills&&!pendingSupport&&!pendingDirect?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap,shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5)),resourceStacks:classResource?.stacks,nativeSupport:supportOutput(now)}):undefined;
+      const candidate=compactSkills&&!pendingSupport&&!pendingDirect?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap*(1+gems.cadenceBonus(now,'support')),shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5))*(1+gems.cadenceBonus(now,'support')),resourceStacks:classResource?.stacks,nativeSupport:supportOutput(now)}):undefined;
       // Casted support never changes the triggering hit; schedule only if
       // the player survives it. Boss swings and periodic effects continue.
       const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;
@@ -642,7 +648,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         if(support.blocked>0)push({atMs:now+1,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'shield',amount:support.blocked});
         if(playerHp>0){const healed=Math.min(playerMaxHp-playerHp,support.healing);if(healed>0){playerHp+=healed;push({atMs:now+2,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'heal',amount:healed});gain('effective_heal',now,support.skill.id);}
           applyGemHeal(now,support.attemptedHealing??support.healing,healed);
-          supportGems.completeAction(now,true,(support.attemptedHealing??support.healing)>0||support.blocked+support.remainingShield>0);}
+          supportGems.completeAction(now,true,(support.attemptedHealing??support.healing)>0||support.blocked+support.remainingShield>0);
+          gems.completeAbility(now,support.skill.id,'support',(support.attemptedHealing??support.healing)>0||support.blocked+support.remainingShield>0||support.hots.length>0);}
       }else if(defensive){
         // Heals restore a share of the hit taken (Dawnkeeper) or of the damage
         // the guard prevented (Dreadguard, Stonecaller; already ability-scaled).

@@ -1,5 +1,5 @@
 import {random01} from './rng';
-import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
+import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,extendNativeDebuffV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
 import {balanceZone} from './balance-zone';
 import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierSumV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronProcV2,compactIronDefensiveHuntV2,compactDirectGuardTimelineV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
@@ -83,7 +83,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   let enemySwing=1,elapsedCastMs=0,nextPlayerSeconds=round(searchSeconds+interval);
   const knifeTalents=options.compactSkills?.knifeTalentTimeline===true;
   const directGuard=compactDirectGuardTimelineV2(options.compactSkills);
-  const timedHaste=!!options.nativeSoloOffense?.momentum||options.compactSkills?.direct.some(skill=>skill.modifiers?.some(m=>m.tag==='haste'))===true||knifeTalents&&!!options.compactSkills?.passiveRanks?.['v2:passive:knife_dancer:critical_tempo']||directGuard&&!!options.compactSkills?.passiveRanks?.['v2:passive:ironwarden:vengeful_rhythm'];
+  const timedHaste=!!options.nativeSoloOffense?.momentum||!!options.nativeSoloOffense?.cadence||options.compactSkills?.direct.some(skill=>skill.modifiers?.some(m=>m.tag==='haste'))===true||knifeTalents&&!!options.compactSkills?.passiveRanks?.['v2:passive:knife_dancer:critical_tempo']||directGuard&&!!options.compactSkills?.passiveRanks?.['v2:passive:ironwarden:vengeful_rhythm'];
   // One chronological planner for enemy swings, periodic damage and cast
   // boundaries. The actual incoming HP damage is still settled by game.ts
   // from the existing normalized pressure budget; never fabricate a hit or
@@ -174,15 +174,21 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const pendingDamage=resource&&(knifeTalents?!!skill?.damage.length:landed)?compactConsumePendingSkillBonusV2(resource,'damage'):1;
     const reactive=knifeTalents&&landed&&scale>0?compactKnifeOutgoingV2(resource):1;
     const pendingCrit=resource&&critical?compactConsumePendingSkillBonusV2(resource,'crit'):1;
-    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*reactive*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000):undefined)))):0;
+    const category=skill?.damage.length?'offense':skill&&(skill.selfShieldCoeff||skill.selfHealCoeff||skill.taunt)?'support':'neutral';
+    const cadence=skill?gems.cadenceBonus(atSeconds*1000,category):0;
+    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*reactive*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000):undefined)*(1+gems.opportunistBonus(atSeconds*1000)+(category==='offense'?cadence:0))))):0;
+    if(damage>0)gems.consumeOpportunist(atSeconds*1000,critical,(id,ms)=>extendNativeDebuffV2(id,ms,atSeconds*1000,modifiers,dots));
+    const beforeDebuffs=options.nativeSoloOffense?.opportunist?nativeDebuffIdsV2(modifiers,dots,atSeconds*1000):[];
     if(skill&&skill.modifiers?.length)compactApplyModifiersV2(modifiers,skill,atSeconds*1000,landed);
     if(damage>0){const gained=compactGainResourceV2(resource,'direct_hit',atSeconds*1000,skill?.id??'BASIC');if(gained)compactTriggerSkillProcV2(resource,'gain',atSeconds*1000);compactTriggerSkillProcV2(resource,'hit',atSeconds*1000);if(knifeTalents&&critical)compactKnifeCriticalV2(resource,modifiers,atSeconds*1000);}
     if(directGuard&&damage>0)compactIronProcV2(resource,modifiers,atSeconds*1000,'hit',{abilityName:skill?.name});
     if(directGuard&&skill?.taunt&&enemyHp>damage){compactGainResourceV2(resource,'taunt',atSeconds*1000,skill.id);compactIronProcV2(resource,modifiers,atSeconds*1000,'taunt');}
     if(skill&&landed&&enemyHp>damage)compactApplyPeriodicV2(dots,compactDotEntriesV2(skill,atSeconds*1000,options.playerHit,options.treeDamage));
+    if(options.nativeSoloOffense?.opportunist){const fresh=nativeDebuffIdsV2(modifiers,dots,atSeconds*1000).find(id=>!beforeDebuffs.includes(id));if(fresh)gems.freshDebuff(atSeconds*1000,fresh);}
+    if(skill)gems.completeAbility(atSeconds*1000,skill.id,category,landed||category==='support');
     // Preserve the resolved swing even when the accuracy roll fails. A miss
     // is a zero-damage playback event, never a fabricated hit or extra time.
-    strikes.push({actor:'player',atSeconds,damage,critical,...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill?.selfShieldCoeff?{selfShield:{id:skill.id,name:skill.name,coeff:skill.selfShieldCoeff*spent.scale}}:{}),...(skill?.selfHealCoeff?{selfHeal:{id:skill.id,name:skill.name,coeff:skill.selfHealCoeff*spent.scale}}:{}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
+    strikes.push({actor:'player',atSeconds,damage,critical,...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill?.selfShieldCoeff?{selfShield:{id:skill.id,name:skill.name,coeff:skill.selfShieldCoeff*spent.scale*(1+(category==='support'?cadence:0))}}:{}),...(skill?.selfHealCoeff?{selfHeal:{id:skill.id,name:skill.name,coeff:skill.selfHealCoeff*spent.scale*(1+(category==='support'?cadence:0))}}:{}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
     if(damage>0){enemyHp-=damage;gems.directHit(atSeconds*1000,critical);}
     finishSeconds=atSeconds;
     if(timedHaste)nextPlayerSeconds=round(atSeconds+Math.max(1,interval/(compactHasteScaleV2(modifiers,atSeconds*1000)+gems.haste(atSeconds*1000))));

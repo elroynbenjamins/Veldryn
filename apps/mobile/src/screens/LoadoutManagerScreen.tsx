@@ -13,7 +13,8 @@ import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {SkillIconV2} from '../components/SkillIconV2';
 import {EquipmentArtwork} from '../components/EquipmentArtwork';
 import {itemDef} from '../content/items';
-import {itemRarity,GEAR_RARITIES} from '../core/item-rarity';
+import {GEAR_RARITIES} from '../core/item-rarity';
+import {craftedGearStackRarity} from '../core/crafted-gear-instances';
 import {EQUIPMENT_SLOT_ORDER,EQUIPMENT_SLOT_LABELS} from '../core/equipment-screen';
 import {effectiveStats} from '../core/game';
 import {displayStat,displayPercent} from '../core/stat-display';
@@ -219,10 +220,16 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   ]},
  ];
 
+ /** Colour each tile by the rolled rarity of the copy this loadout saved, not
+  * by the base item definition. A preset stores the instance id beside the item
+  * id, and the rolled rarity lives on the instance; reading the definition made
+  * every tile the same colour — uncommon green for most launch gear — while the
+  * character sheet, which reads the instance, showed the real one. */
  const equippedSlots=EQUIPMENT_SLOT_ORDER.map(slot=>{
   const id=(selected?.equipment as Record<string,string|undefined>|undefined)?.[slot];
+  const instanceId=(selected?.equipmentInstanceIds as Record<string,string|undefined>|undefined)?.[slot];
   let def=null,rarity=null,tier:number|undefined;
-  if(id){try{def=itemDef(id);rarity=itemRarity(def);tier=def.equipmentTier;}catch{/* unknown id shows as empty */}}
+  if(id){try{def=itemDef(id);rarity=craftedGearStackRarity(state,{itemId:id,instanceId});tier=def.equipmentTier;}catch{/* unknown id shows as empty */}}
   return {slot,itemId:id,label:EQUIPMENT_SLOT_LABELS[slot],def,rarity,tier};
  });
  const filledCount=equippedSlots.filter(e=>e.def).length;

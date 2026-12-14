@@ -333,4 +333,4 @@ checkpointSupport.completeAction(1000,true,true);checkpointSupport.directHeal(10
 const savedSupport=checkpointSupport.checkpoint();const resumedSupport=createNativeSoloSupportV2(healSpec,savedSupport,2000);
 eq(resumedSupport.output(2000).directHealScale,1.042,'Benediction charge survives partial claim');eq(resumedSupport.barrierTotal(2000),4,'Mercy barrier survives partial claim');
 eq(resumedSupport.tick(3000,90,100),.24,'Renewal pending tick survives partial claim');eq(resumedSupport.tick(3000,90,100),0,'Resumed Renewal never ticks twice');eq(savedSupport.renewals[0].nextAt,3000,'Original checkpoint remains immutable');
-resumedSupport.reset();eq(resumedSupport.barrierTotal(3000),0,'Encounter reset drops temporary Mercy');eq(resumedSupport.nextTick(),Infinity,'Encounter reset drops pending Renewal');eq(resumedSupport.output(3000).directHealScale,1,'Encounter reset drops Benediction');
+resumedSupport.reset();eq(resumedSupport.barrierTotal(3000),0,'Encounter reset drops temporary Mercy');ok(resumedSupport.nextTick()===Infinity,'Encounter reset drops pending Renewal');eq(resumedSupport.output(3000).directHealScale,1,'Encounter reset drops Benediction');

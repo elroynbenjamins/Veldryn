@@ -1118,10 +1118,15 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          hit.damage*=((boosted*.48+runtime.m.level*.16)/(raw*.48+runtime.m.level*.16))*nativeWardDamageRatioV2(runtime.stats.ward,armor)*(1-defenseGems.reduction(hitAtMs));
        }
        let nativeSupportCast:{attempted:number;qualifying:boolean}|undefined;
+       // Gem layers absorb once before a reactive skill can answer damage.
+       const absorbGemLayers=()=>{
+         if(nativeSupport){const absorbed=supportGem.absorb(hitAtMs,hit.damage);hit.damage=absorbed.damage;if(absorbed.blocked>0)recordSkillEffect({atMs:hitAtMs,name:'Mercy',kind:'shield',amount:absorbed.blocked});}
+         if(nativeSustenance){const absorbed=sustainGem.absorb(hit.damage,runtime.stats.hp);hit.damage=absorbed.damage;if(absorbed.blocked>0)recordSkillEffect({atMs:hitAtMs,name:'Sustenance',kind:'shield',amount:absorbed.blocked});}
+       };
        if(supportReady&&runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
          if(hit.ironWardSum!==undefined)hit.damage*=compactIronHuntIncomingV2(runtime.compactSkills,timedSupport,hitAtMs,hit.ironWardSum);
          if(timedSupport){const absorbed=compactAbsorbShieldsV2(timedSupport,hit.damage,runtime.stats.hp,authoredCap(hitAtMs,runtime.stats.hp));hit.damage=absorbed.damage;if(absorbed.blocked.length){compactGainResourceV2(timedSupport.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');defenseGems.defensive(hitAtMs,'block');}for(const block of absorbed.blocked){recordSkillEffect({atMs:hitAtMs,name:block.name,kind:'shield',amount:block.amount,source:'class'});reflectShield(block.id,block.amount);}}
-         if(nativeSupport){const absorbed=supportGem.absorb(hitAtMs,hit.damage);hit.damage=absorbed.damage;if(absorbed.blocked>0)recordSkillEffect({atMs:hitAtMs,name:'Mercy',kind:'shield',amount:absorbed.blocked});}
+         absorbGemLayers();
          const candidate=timedSupport?.pendingCast||enemyHp<=0?undefined:resolveCompactSupportV2(runtime.compactSkills,supportReady,{atMs:hitAtMs,hp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:timedSupport?.resource?.stacks,nativeSupport:supportOutput(hitAtMs)});
          const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;
          if(delayed&&timedSupport&&hp>hit.damage)compactScheduleSupportCastV2(timedSupport,supportReady,delayed.skill,hitAtMs);
@@ -1138,9 +1143,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
            if(response.blocked>0)hit.classGuardAbility={id:response.skill.id,name:response.skill.name,source:'class',kind:'shield',amount:response.blocked};
            if(response.healing>0){hit.healing+=response.healing;hit.classHealingBudget=response.healing;hit.classHealAbility={id:response.skill.id,name:response.skill.name,source:'class',kind:'heal',amount:response.healing};}
          }
-       }
-       if(nativeSupport&&!runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed){const absorbed=supportGem.absorb(hitAtMs,hit.damage);hit.damage=absorbed.damage;}
-       if(nativeSustenance&&hit.actor==='enemy'&&!hit.missed){const absorbed=sustainGem.absorb(hit.damage,runtime.stats.hp);hit.damage=absorbed.damage;if(absorbed.blocked>0)recordSkillEffect({atMs:hitAtMs,name:'Sustenance',kind:'shield',amount:absorbed.blocked});}
+       }else if(hit.actor==='enemy'&&!hit.missed&&hit.damage>0)absorbGemLayers();
        const hpAfterDamage=hp-hit.damage;
        if(hit.actor==='enemy'&&!hit.missed){defenseGems.damageTaken(hitAtMs,hp,Math.max(0,hpAfterDamage),runtime.stats.hp);if(hit.classGuardAbility)defenseGems.defensive(hitAtMs,'block');}
        const actualHpLost=Math.min(hp,Math.max(0,hit.damage));

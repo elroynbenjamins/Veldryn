@@ -61,7 +61,7 @@ export function createNativeSoloSupportV2(snapshot?:NativeSoloSupportV2,checkpoi
    if(!m||attempted<=0||actual<0||actual>attempted+1e-8||maxHp<=0)return {barrier:0};
    barriers=barriers.filter(r=>r.expiresAt>now);
    const grant=Math.min(Math.max(0,attempted-actual)*m.value,Math.max(0,maxHp*(m.rank>=2?.04:.03)-externalShield-barrierTotal(now)));
-   if(grant>0)barriers.push({remaining:grant,expiresAt:now+(m.rank===3?10000:8000)});
+   if(grant>0){const expiry=now+(m.rank===3?10000:8000),same=barriers.find(row=>row.expiresAt===expiry);if(same)same.remaining+=grant;else barriers.push({remaining:grant,expiresAt:expiry});}
    if(actual>0){const duration=m.rank>=2?6000:4000,limit=m.rank===3?2:1;
     renewals=renewals.filter(r=>r.expiresAt>=now).sort((x,y)=>x.expiresAt-y.expiresAt);
     while(renewals.length>=limit)renewals.shift();

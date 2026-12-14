@@ -242,8 +242,12 @@ async function main(){
   // legacy stored roll read through the current range. The gathering chain here
   // is identical to main, so main yields 109200 too; this gate only went unnoticed
   // because an earlier typecheck error in the same workflow masked it. The XP
-  // bonus and the source roll are the receipt-fidelity assertions and are unchanged.
-  assert.equal(toolStart.run.cycleMs,109200);assert.equal(toolStart.run.bonuses.xpBps,240);
+  // bonus is now remapped too, which is the point of that change: the stored
+  // receipt stays 240 while the effective bonus reads through the current
+  // range. Tier 1 stores [200,400], so 240 sits a fifth of the way up; rare
+  // tier 1 pays [400,450], so a fifth of the way up is 410. The source roll
+  // below is the receipt-fidelity assertion and is unchanged.
+  assert.equal(toolStart.run.cycleMs,109200);assert.equal(toolStart.run.bonuses.xpBps,410);
   assert.deepEqual(toolStart.run.legacyToolEffects.tools[0].sourceRoll,roll);
   // A later equipment change does not change accepted run terms.
   const changed=structuredClone(ts);changed.character.equippedToolIds={};changed.character.equippedToolIdsByTier={};changed.character.equippedToolInstanceIdsByTier={};

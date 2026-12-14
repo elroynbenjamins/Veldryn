@@ -2,6 +2,7 @@ name: Apple erasure grant recovery validation
 on:
   pull_request:
     paths:
+      - 'tools/apple-erasure-key-setup.mjs'
       - 'backend/supabase/functions/apple-erasure-capture/**'
       - 'backend/supabase/functions/_shared/apple-erasure-edge-host.mjs'
       - 'backend/supabase/functions/_shared/apple-erasure-approval-stage.mjs'

@@ -28,19 +28,25 @@ const SOURCE=/^party-event:(\d{13}):([0-9a-f-]{36}):(participation|preparation|f
 const TITLE='Party Event chest received';
 const BODY='Rewards were credited when this chest was opened. No additional Inbox claim is required.';
 type Kind='participation'|'preparation'|'finale';
-function check(receipt:FrozenChestReceiptV69){
+function check(receipt:FrozenChestReceiptV69,allowGear=false){
  if(!receipt||receipt.rulesVersion!=='chest-settlement-v69'||
   receipt.committed!==true||receipt.tableId!=='party_event_chest'||
   receipt.proofVersion!=='party-event-proof-v61'||
   !UUID.test(receipt.accountId)||
-  receipt.equipmentDeliveryMode!==null||
-  receipt.recipientCharacterId!==null||
-  receipt.drops.length!==0||
   receipt.groups.length!==1||
   receipt.groups[0]?.groupId!=='equipment'||
-  receipt.groups[0]?.type!=='equipment'||
-  receipt.groups[0]?.entryId!==null||
-  receipt.groups[0]?.quantity!==0)
+  receipt.groups[0]?.type!=='equipment')
+  throw Error('party_event_v80_unverified_paid_receipt');
+ const group=receipt.groups[0];
+ const hit=receipt.drops.length===1;
+ if(hit){
+  const drop=receipt.drops[0];
+  if(!allowGear||receipt.equipmentDeliveryMode!=='character'||!UUID.test(receipt.recipientCharacterId??'')||
+   group.hit!==true||group.quantity!==1||group.entryId!==drop.entryId||
+   drop.groupId!=='equipment'||drop.type!=='equipment'||drop.quantity!==1)
+   throw Error('party_event_v80_unverified_gear_receipt');
+ }else if(receipt.drops.length!==0||receipt.equipmentDeliveryMode!==null||receipt.recipientCharacterId!==null||
+  group.hit!==false||group.entryId!==null||group.quantity!==0)
   throw Error('party_event_v80_unverified_paid_receipt');
  const found=SOURCE.exec(receipt.sourceKey);
  if(!found||found[2]!==receipt.accountId)
@@ -97,7 +103,7 @@ export interface PartyChestInboxHistoryPortsV80 {
  verifyInbox(tx:ChestSqlV70,receipt:FrozenChestReceiptV69,
   grantId:string):Promise<boolean>;
 }
-export function createPartyChestInboxHistoryPortsV80(qaEnabled=false):
+export function createPartyChestInboxHistoryPortsV80(qaEnabled=false,allowGear=false):
  PartyChestInboxHistoryPortsV80{
  const gate=()=>{
   if(!qaEnabled||PARTY_EVENT_INBOX_HISTORY_V80_RELEASED||
@@ -105,7 +111,7 @@ export function createPartyChestInboxHistoryPortsV80(qaEnabled=false):
    throw Error('party_event_v80_history_inbox_unreleased');
  };
  const trusted=async(tx:ChestSqlV70,receipt:FrozenChestReceiptV69)=>{
-  const {week,kind}=check(receipt);
+  const {week,kind}=check(receipt,allowGear);
   // A single PG SERIALIZABLE connection must never execute parallel
   // queries: keep the lock acquisition and source check sequential.
   const roster=await tx.query<{
@@ -122,6 +128,12 @@ export function createPartyChestInboxHistoryPortsV80(qaEnabled=false):
    receipt.tableVersion!=='party_event_v51_'+row.family+'_'+kind+
     '_'+row.difficulty)
    throw Error('party_event_v80_family_or_week_mismatch');
+  if(receipt.drops.length){
+   const delivery=(await tx.query<{instance_id:string}>(
+    'SELECT instance_id::text AS instance_id FROM private.party_event_physical_delivery_23_review WHERE source_key=$1 AND account_id=$2::uuid AND owner_character_id=$3::uuid AND drop_index=0 FOR SHARE',
+    [receipt.sourceKey,receipt.accountId,receipt.recipientCharacterId])).rows;
+   if(delivery.length!==1||!UUID.test(delivery[0].instance_id))throw Error('party_event_v80_missing_gear_delivery');
+  }
   return row.party_id;
  };
  return {

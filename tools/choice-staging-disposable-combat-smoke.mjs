@@ -97,7 +97,19 @@ try{
  }
  assert.equal(view.slots[0].tree.pointsSpent,1);
  // There must be something for the compact compiler to compile, or enabling
- // the skill authority below would prove nothing.
+ // the skill authority below would prove nothing. Vacant slots are only
+ // filled when a build is activated, and this one was activated before it had
+ // any unlocked skill, so fill them explicitly rather than re-activating.
+ if(view.slots[0].skills.activeSkills.length===0){
+  const opts=view.skillOptions;
+  const unlocked=opts.skills.filter(x=>x.unlocked&&x.variants.some(v=>v.id===x.defaultVariantId&&v.unlocked));
+  assert.ok(unlocked.length>0,`QA level ${game.state.character.level} unlocks no active skill`);
+  const selected={...view.slots[0].skills,
+   activeSkills:unlocked.slice(0,opts.activeSlots).map(x=>({skillId:x.id,variantId:x.defaultVariantId}))};
+  const save={...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:view.revision,selected}};
+  const saved=await choice(save);assert.deepEqual(await choice(save),saved);
+  view=(await choice(read)).view;
+ }
  assert.ok(view.slots[0].skills.activeSkills.length>0,'Activated build has no active skills to execute');
  if(view.activeSlot!==0){
   const activate={...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:view.revision}};

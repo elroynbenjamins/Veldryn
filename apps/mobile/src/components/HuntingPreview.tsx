@@ -35,7 +35,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const pace=sustain?{killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster);
  const active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id;
  const {clock,fight}=useLiveHuntProjection(state,active,paused);
- const lastHit=!paused&&!fight?.searching&&fight?.lastHit&&clock-fight.lastHit.atMs<3500?fight.lastHit:undefined;
+ const lastHit=!paused&&!fight?.searching&&fight?.lastHit&&clock-fight.lastHit.atMs>=0&&clock-fight.lastHit.atMs<1500?fight.lastHit:undefined;
  const recentSkillEffects=active&&!paused&&!fight?.searching?(fight?.lastSkillEffects??[]).filter(effect=>clock-effect.atMs>=0&&clock-effect.atMs<2700).slice(-2):[];
  const equippedCompanion=useMemo(()=>{
   if(sceneOnly||!active)return undefined;
@@ -98,10 +98,10 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const [defeatKey,setDefeatKey]=useState<number|undefined>(undefined);
  useEffect(()=>{
   // Only a kill that happens while this view is open plays the defeat burst.
-  if(!paused&&seenKills.current!==undefined&&kills>seenKills.current)setDefeatKey(kills);
-  seenKills.current=active?kills:undefined;
-  if(!active||paused)setDefeatKey(undefined);
- },[kills,active,paused]);
+  if(animate&&seenKills.current!==undefined&&kills>seenKills.current)setDefeatKey(kills);
+  seenKills.current=animate?kills:undefined;
+  if(!animate)setDefeatKey(undefined);
+ },[kills,animate]);
  const idle=useLoopProgress(1_800,animate&&searching);
  const number=(value:number)=>formatGameNumber(Math.round(value),state.settings.numberMode,state.settings.language);
  const hpText=(value:number)=>number(displayStat(value));
@@ -130,15 +130,15 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
       {translateY:idle.interpolate({inputRange:[0,.5,1],outputRange:[0,-2,0]})},
      ]}}><CharacterPortrait state={state} style={{width:72,height:72}}/><Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:50,backgroundColor:'#FF8995',opacity:playerImpact.interpolate({inputRange:[0,1],outputRange:[0,.35]})}]}/>
       {strike.castGlow?<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:50,borderWidth:2,borderColor:accent,opacity:playerStrike.interpolate({inputRange:[0,.15,.6,1],outputRange:[0,.9,.5,0]}),transform:[{scale:playerStrike.interpolate({inputRange:[0,1],outputRange:[.92,1.14]})}]}]}/>:null}
-      <View pointerEvents="none" style={[fx.center,{transform:[{scaleX:-1}]}]}><PixelFx name="slash" color={C.bad} eventKey={enemyHitKey} delayMs={90} enabled={animate}/></View>
+      <View pointerEvents="none" style={[fx.center,{transform:[{scaleX:-1}]}]}><PixelFx name="slash" color={C.bad} eventKey={enemyHitKey} delayMs={90} enabled={animate} preload/></View>
       <Animated.View pointerEvents="none" style={{position:'absolute',top:9,left:-6,right:-6,alignItems:'center',opacity:playerImpact,transform:[{translateY:playerImpact.interpolate({inputRange:[0,1],outputRange:[-18,0]})}]}}><Text style={{fontSize:16,fontWeight:'900',color:'#FF8995',textShadowColor:'#210809',textShadowRadius:4}}>{lastHit?.actor==='enemy'?damageFloat(lastHit.damage):null}</Text></Animated.View></Animated.View><Text style={{fontFamily:font,color:'#E8ECEF',fontSize:11,fontWeight:'700',marginTop:-12,paddingHorizontal:7,paddingVertical:2,borderRadius:5,borderWidth:1,borderColor:'#758D88',backgroundColor:'#111B20'}}>Lv {state.character?.level}</Text></View>
     <Text style={{color:'#C9CED2',fontWeight:'800',alignSelf:'center'}}>VS</Text>
     <Animated.View style={{flex:1,alignItems:'center',gap:5,position:'relative',transform:[
       {translateX:enemyStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,3,-9,0]})},
       {translateX:enemyImpact.interpolate({inputRange:[0,1],outputRange:[0,strike.targetRecoilPx]})},
      ]}}><View pointerEvents="none" style={{position:'absolute',bottom:-3,width:96,height:12,borderRadius:48,backgroundColor:'rgba(0,0,0,.42)'}}/><Animated.View style={{opacity:fight?.searching?(animate?idle.interpolate({inputRange:[0,.5,1],outputRange:[.55,.9,.55]}):.8):presence.interpolate({inputRange:[0,1],outputRange:[.18,1]}),transform:[{translateY:presence.interpolate({inputRange:[0,1],outputRange:[6,0]})}]}}><MonsterPortraitFrame monster={monster} size={116} framed={false} silhouette={!!fight?.searching} reduceMotion={state.settings.reduceMotion}/></Animated.View>
-      <View pointerEvents="none" style={fx.center}><PixelFx name={critical?'crit':strike.impactFx} color={critical?C.warning:accent} eventKey={playerHitKey} delayMs={strike.travelMs} durationMs={critical?460:360} enabled={animate}/></View>
-      <View pointerEvents="none" style={fx.center}><PixelFx name="smash" color={C.warning} eventKey={defeatKey} durationMs={420} enabled={animate}/></View>
+      <View pointerEvents="none" style={fx.center}><PixelFx name={strike.impactFx} color={accent} eventKey={critical?undefined:playerHitKey} delayMs={strike.travelMs} durationMs={360} enabled={animate} preload/><PixelFx name="crit" color={C.warning} eventKey={critical?playerHitKey:undefined} delayMs={strike.travelMs} durationMs={460} enabled={animate} preload/></View>
+      <View pointerEvents="none" style={fx.center}><PixelFx name="smash" color={C.warning} eventKey={defeatKey} durationMs={420} enabled={animate} preload/></View>
       <Animated.View pointerEvents="none" style={{position:'absolute',top:12,left:-4,right:-4,alignItems:'center',opacity:lastHit?.missed?missFloat:enemyImpact,transform:[{translateY:(lastHit?.missed?missFloat:enemyImpact).interpolate({inputRange:[0,1],outputRange:[-20,0]})},{scale:enemyImpact.interpolate({inputRange:[0,.75,1],outputRange:[1,1,critical?1.3:1.1]})}]}}><Text style={{fontSize:critical?20:17,fontWeight:'900',color:lastHit?.missed?'#D1D8DE':critical?'#FFF1AD':'#FFDA8F',textShadowColor:'#241306',textShadowRadius:4}}>{lastHit?.actor==='player'?(lastHit.missed?tr('MISS'):`${damageFloat(lastHit.damage)}${lastHit.damage>0&&lastHit.critical?'!':''}`):null}</Text></Animated.View></Animated.View>
     {/* A ranged or spell strike visibly crosses the gap before it lands. */}
     {animate&&strike.projectile&&flight>0?<Animated.View pointerEvents="none" style={{position:'absolute',left:'25%',top:'46%',opacity:playerStrike.interpolate({inputRange:[0,.02,strike.travelMs/strike.attackMs,Math.min(1,strike.travelMs/strike.attackMs+.02)],outputRange:[0,1,1,0],extrapolate:'clamp'}),transform:[{translateX:playerStrike.interpolate({inputRange:[0,strike.travelMs/strike.attackMs],outputRange:[0,flight],extrapolate:'clamp'})}]}}>

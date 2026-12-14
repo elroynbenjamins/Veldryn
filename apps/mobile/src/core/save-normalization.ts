@@ -204,6 +204,8 @@ export function normalizeSave(input:any):GameState{
   const activityHerbalismMethod=input.activity?.kind==='herbalism'&&['balanced','quick','careful','bountiful'].includes(input.activity.herbalismMethodId)?input.activity.herbalismMethodId:input.activity?.kind==='herbalism'?'balanced':undefined;
   const activity=input.activity?{...input.activity,skillAffinity:normalizeSkillAffinitySnapshot(input.activity.skillAffinity),environment,herbalismMethodId:activityHerbalismMethod,brew:input.activity.kind==='alchemy'?normalizeAlchemyBatch(input.activity.brew,input.activity.targetId):undefined,processing:input.activity.kind==='processing'?normalizeProcessingBatch(input.activity.processing,input.activity.targetId):undefined}:null;
   if(activity){
+    if(activity.kind==='combat'&&activity.gemRewardVersion!==undefined&&activity.gemRewardVersion!==1&&activity.gemRewardVersion!==2)throw Error('Invalid gem reward version.');
+    if(activity.kind!=='combat')activity.gemRewardVersion=undefined;
     activity.explorationGatheringLevel=gatheringActivityKind(activity.kind)?normalizeExplorationGatheringLevel(activity.explorationGatheringLevel):undefined;
     activity.queueManaged=activity.queueManaged===true;
     activity.queueGoal=activity.queueManaged?normalizeActivityQueueGoal(activity.queueGoal):undefined;

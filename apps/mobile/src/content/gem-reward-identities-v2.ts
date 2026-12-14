@@ -1,3 +1,4 @@
+import type {GemRewardVersion} from './gem-transition-v2';
 import {gemFamilyV2,gemItemIdV2,rawGemItemIdV2,V1_TO_V2_GEM_CONVERSION,type GemGradeV2} from './gems-v2';
 
 /** NEW reward rows only. Never run on existing inventory, equipped sockets,
@@ -16,9 +17,10 @@ const oldDrops:Readonly<Record<string,{familyId:string;grade:GemGradeV2}>>={
  SWIFT_SIGIL:{familyId:'effect2_cadence',grade:1},
  BOSSBANE_SIGIL:{familyId:'effect2_predator',grade:1},
  BULWARK_SIGIL:{familyId:'effect2_bulwark',grade:1},
+ RENEWAL_SIGIL:{familyId:'effect2_mercy',grade:1},
 };
 export function nativeGemRewardItemIdV2(itemId:string):string{
- const old=oldDrops[itemId];if(old)return rawGemItemIdV2(old.familyId,old.grade);
+ const old=Object.prototype.hasOwnProperty.call(oldDrops,itemId)?oldDrops[itemId]:undefined;if(old)return rawGemItemIdV2(old.familyId,old.grade);
  const m=/^(raw_gem|gem):((?:stat|effect)_[a-z_]+):g([1-5])$/.exec(itemId);
  if(!m)return itemId;
  const familyId=V1_TO_V2_GEM_CONVERSION[m[2]];
@@ -28,4 +30,12 @@ export function nativeGemRewardItemIdV2(itemId:string):string{
 }
 export function projectNewGemRewardRowsV2<T extends {itemId:string}>(rows:readonly T[]):T[]{
  return rows.map(row=>({...row,itemId:nativeGemRewardItemIdV2(row.itemId)}));
+}
+
+/** Map after all legacy tickets have been rolled, so merging families never
+ * merges RNG streams or changes mastery/material bonus calculations.
+ * Undefined is the legacy version: preserve outstanding hunts and receipts. */
+export function settleHuntGemRewardRowsV2<T extends {itemId:string}>(rows:readonly T[],version:GemRewardVersion|undefined):T[]{
+ if(version!==undefined&&version!==1&&version!==2)throw Error('invalid_gem_reward_version');
+ return version===2?projectNewGemRewardRowsV2(rows):rows.map(row=>({...row}));
 }

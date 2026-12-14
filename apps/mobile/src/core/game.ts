@@ -71,7 +71,8 @@ import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
 import {enhancedGearStats,equippedEffectGemBonuses,equippedGemBonuses,canDisposeLegacyEquipment} from './equipment-enhancement';
 import {activeEquipmentBuildStats,equipmentSetCombatModifiers} from './equipment-set-runtime';
 import {addCappedNativeGemGainV2,validateNativeGemStatPreviewV2,projectWornNativeStatGemsV2,type NativeGemStatPreviewV2} from './native-gem-stat-preview-v2';
-import {NATIVE_STAT_GEMS_ENABLED_V2} from '../content/gem-transition-v2';
+import {NATIVE_STAT_GEMS_ENABLED_V2,newHuntGemRewardVersionV2} from '../content/gem-transition-v2';
+import {settleHuntGemRewardRowsV2} from '../content/gem-reward-identities-v2';
 import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
 import {awardCompanionRematchBondstone,companionRematchBondstoneStatus,recordCompanionActivity} from './companion-runtime';
 import {monsterMasteryCombatBonuses,recordMonsterMastery} from './monster-mastery';
@@ -320,7 +321,7 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
      ...(projected.omitted.length?{omittedEffects:projected.omitted}:{})};
    }
   }
-  const next:GameState={...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),...(guardCandidate?{guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1' as const}}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}};
+  const next:GameState={...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',gemRewardVersion:newHuntGemRewardVersionV2(),...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),...(guardCandidate?{guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1' as const}}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}};
   if(guardCandidate){const input=guardHuntReviewInputV2(next,monsterId,nowMs);createGuardEncounterV2(input,Math.min(next.character!.currentHp,input.maxHp));}
   return next;
 }
@@ -919,7 +920,7 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  // Keep the actual hunt snapshot when active; otherwise forecast a new hunt
  // against this target, never borrowing weather or tactics from another activity.
  if(options?.freshHunt||state.activity?.kind!=='combat'||state.activity.targetId!==monsterId){
-   state={...state,activity:{kind:'combat',targetId:monsterId,combatTacticId:normalizeCombatTactic(options?.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs)}};
+   state={...state,activity:{kind:'combat',gemRewardVersion:newHuntGemRewardVersionV2(),targetId:monsterId,combatTacticId:normalizeCombatTactic(options?.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs)}};
  }
  if(!state.character)return undefined;
  const guard=state.activity?.targetId===monsterId&&!!state.activity.guardCheckpointReviewV2;
@@ -1376,7 +1377,7 @@ function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],
   const mastery=monsterMasteryCombatBonuses(state,m.id),materialRemainders={...state.account.masteryMaterialRemainders};
   if(mastery.materialBonus)for(const item of items){if(itemDef(item.itemId).type!=='material')continue;const extra=item.quantity*mastery.materialBonus+(materialRemainders[item.itemId]??0),whole=Math.floor(extra+1e-9);item.quantity+=whole;materialRemainders[item.itemId]=Math.max(0,extra-whole);}
   const combatXpScale=characterCombatXpScale(m.level,m.boss);
-  const rewardItems=items,championBaseXp=Math.floor(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier),champion=championBonus(championBaseXp,Math.floor(m.gold*effect.goldMultiplier*multipliers.goldMultiplier),sim.championKills);
+  const rewardItems=settleHuntGemRewardRowsV2(items,state.activity.gemRewardVersion),championBaseXp=Math.floor(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier),champion=championBonus(championBaseXp,Math.floor(m.gold*effect.goldMultiplier*multipliers.goldMultiplier),sim.championKills);
   const boostedChampions=sim.completed.filter(row=>row.candy&&row.champion).length;
   champion.xp+=Math.floor(championBonus(championBaseXp,0,boostedChampions).xp*.1+1e-9);
   const seasonalCombatXp=seasonalActionXpAverage(state,sim.completed,'combat');
@@ -2635,7 +2636,7 @@ function fallenKnightDropRoll(state:GameState,seed:string):ItemStack[]{
     const quantity=drop.min+Math.floor(random01(seed,index*2+1)*(drop.max-drop.min+1));
     if(quantity>0)items.push({itemId:drop.itemId,quantity});
   });
-  return stackItems([],items);
+  return stackItems([],settleHuntGemRewardRowsV2(items,newHuntGemRewardVersionV2()));
 }
 
 export function previewFallenKnightBattle(state:GameState,nowMs=Date.now(),mode:'story'|'rematch'='story',tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2,compactSkills?:CompactSkillProfileV2):FallenKnightBattleResult{

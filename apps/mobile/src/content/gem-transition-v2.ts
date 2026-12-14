@@ -4,3 +4,8 @@ export type GemMergeOutputVersion=1|2;
 
 /** Separate stat lane: effect procs and reward issuance must be ready before public activation. */
 export const NATIVE_STAT_GEMS_ENABLED_V2:boolean=false;
+
+/** Do not enable until all native effect sockets and combat lanes are released. */
+export const NATIVE_HUNT_GEM_REWARDS_ENABLED_V2:boolean=false;
+export type GemRewardVersion=1|2;
+export function newHuntGemRewardVersionV2():GemRewardVersion{return NATIVE_HUNT_GEM_REWARDS_ENABLED_V2?2:1;}

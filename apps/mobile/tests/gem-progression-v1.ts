@@ -10,7 +10,7 @@ import {executeGameCommand} from '../src/core/game-commands';
 import {totalXpAtLevel} from '../src/core/progression';
 import {RECIPES} from '../src/content/skills';
 import {MONSTERS,nativeMonsterRewardPreviewV2} from '../src/content/monsters';
-import {nativeGemRewardItemIdV2} from '../src/content/gem-reward-identities-v2';
+import {nativeGemRewardItemIdV2,settleHuntGemRewardRowsV2} from '../src/content/gem-reward-identities-v2';
 import {gemPouch,gemStorageQuantity} from '../src/core/gem-pouch';
 
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
@@ -232,3 +232,14 @@ ok(nativeGemRewardItemIdV2('SWIFT_SIGIL')==='raw_gem:effect2_cadence:g1','Swift 
 ok(nativeGemRewardItemIdV2('BOSSBANE_SIGIL')==='raw_gem:effect2_predator:g1','Bossbane maps to Predator');
 ok(nativeGemRewardItemIdV2('BULWARK_SIGIL')==='raw_gem:effect2_bulwark:g1','Bulwark maps to Bulwark');
 ok(nativeGemRewardItemIdV2('REGENT_SIGIL')==='REGENT_SIGIL','Unrelated Regent Sigil remains a material');
+
+// Versioned post-roll projection must preserve existing reservations and all
+// independent ticket quantities even when two predecessor families merge.
+const gemTickets=[{itemId:'WARD_SHARD',quantity:1},{itemId:'raw_gem:stat_iron:g1',quantity:2},{itemId:'RENEWAL_SIGIL',quantity:1},{itemId:'OATHGLASS_SHARD',quantity:4}];
+const gemTicketsBefore=JSON.stringify(gemTickets);
+ok(JSON.stringify(settleHuntGemRewardRowsV2(gemTickets,undefined))===gemTicketsBefore,'Unversioned old hunt settles original IDs');
+ok(JSON.stringify(settleHuntGemRewardRowsV2(gemTickets,1))===gemTicketsBefore,'Frozen legacy hunt remains legacy');
+const newGemTickets=settleHuntGemRewardRowsV2(gemTickets,2);
+ok(newGemTickets[0].itemId==='raw_gem:stat2_fortitude:g1'&&newGemTickets[1].itemId===newGemTickets[0].itemId&&newGemTickets[1].quantity===2,'Merged tickets retain independent original amounts');
+ok(newGemTickets[2].itemId==='raw_gem:effect2_mercy:g1'&&newGemTickets[3].itemId==='OATHGLASS_SHARD','Retired sigil is mapped, ordinary materials unchanged');
+ok(JSON.stringify(gemTickets)===gemTicketsBefore,'Settlement projection cannot mutate prior reward rows');

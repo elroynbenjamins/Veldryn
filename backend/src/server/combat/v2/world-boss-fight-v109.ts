@@ -44,6 +44,7 @@ export interface WorldBossCompiledCharacterV109{
  /** Actual frozen snapshot provenance; legacy QA fixtures omit these. */
  readonly sourceRevision?:number;readonly sourceHash?:string;
  readonly choiceEvidence?:import('./world-boss-roster-live-v110').WorldBossChoiceEvidenceV114;
+ readonly canonicalEquipment?:import('./world-boss-canonical-equipment-v116').WorldBossCanonicalEquipmentV116;
 }
 export interface WorldBossFightInputV109{
  readonly bossId:WorldBossReviewId;readonly phase:WorldBossReviewPhase;
@@ -83,7 +84,8 @@ export function fightWorldBossRosterV109(input:WorldBossFightInputV109){
   members:sources.map((s,i)=>({actorId:s.actorId,characterId:s.characterId,snapshotId:'WB109_SNAPSHOT_'+i,
    sourceRevision:characters[i].sourceRevision??s.revision,sourceHash:characters[i].sourceHash??enemyV2SnapshotDigest(characters[i].actor),
    equipmentReceiptRevision:s.revision,equipmentReceiptDigest:s.equipmentReceiptDigest,
-   ...(characters[i].choiceEvidence?{choiceEvidence:characters[i].choiceEvidence}:{})}))};
+   ...(characters[i].choiceEvidence?{choiceEvidence:characters[i].choiceEvidence}:{}),
+   ...(characters[i].canonicalEquipment?{canonicalEquipment:characters[i].canonicalEquipment}:{})}))};
  const expected=enemyV2SnapshotDigest({scope:structuredClone(scope),
   bossDefinitionDigest:enemyV2SnapshotDigest(boss),
   compiledInputDigest:'',equipmentSourcesDigest:enemyV2SnapshotDigest(sources)} satisfies WorldBossSharedPreviewBindingV2);

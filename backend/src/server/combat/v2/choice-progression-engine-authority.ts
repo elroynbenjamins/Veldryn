@@ -74,7 +74,7 @@ interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:Channe
 const ordinaryIds=(a:CombatantDefinition)=>Object.freeze(['BASIC',...a.abilities.map(x=>x.id),...(a.phases??[]).map(x=>x.id)]);
 const brand:unique symbol=Symbol('choice-progression-private');
 export type ChoiceEngineAuthority=Readonly<{readonly [brand]:true}>;
-interface Scope{readonly digest:string;readonly profiles:ReadonlyMap<string,ChannelProfile>}
+interface Scope{readonly digest:string;readonly profiles:ReadonlyMap<string,ChannelProfile>;readonly worldBossConstellation?:true}
 const issued=new WeakMap<object,Scope>();
 const get=(nodes:Nodes,key:string)=>nodes[key]??0;
 const mult=(nodes:Nodes,key:string)=>1+get(nodes,key)/10000;
@@ -196,7 +196,13 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
  if(!verified)fail('unverified_source');
  // Scope freezes the compiled digest and derived values, not mutable client input.
  const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
- issued.set(token,Object.freeze({digest,profiles}));return {input:final,authority:token};
+ issued.set(token,Object.freeze({digest,profiles,...(worldBossConstellation?{worldBossConstellation:true as const}:{})}));return {input:final,authority:token};
+}
+/** The Guard/protection lanes may combine only with the specifically issued
+ * current World Boss choice authority for this exact input. */
+export function isWorldBossConstellationAuthorityV116(input:CombatInput,token?:ChoiceEngineAuthority):boolean{
+ const scope=token&&issued.get(token);
+ return scope?.worldBossConstellation===true&&scope.digest===enemyV2SnapshotDigest(input);
 }
 export function authorizeChoiceEngineV2(input:CombatInput,token?:ChoiceEngineAuthority):ReadonlyMap<string,ChannelProfile>{
  if(token===undefined)return new Map();

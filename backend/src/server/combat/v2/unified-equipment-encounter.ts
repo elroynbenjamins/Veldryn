@@ -618,6 +618,8 @@ export function simulateUnifiedEquipmentPersistedPartyCombatV2(
  * distinct-account rule, legacy fallback, or fabricated source authority.
  * The World Boss V90 transaction/eligibility reader is a separate branch.
  */
+import {applyWorldBossCanonicalEquipmentV116,type WorldBossCanonicalEquipmentV116} from './world-boss-canonical-equipment-v116';
+
 export const WORLD_BOSS_SHARED_ENGINE_REVIEW_LIVE=false as const;
 export interface WorldBossSharedRosterReviewV2{
  readonly accountId:string;
@@ -642,6 +644,7 @@ export interface WorldBossSharedRosterReviewV2{
   readonly equipmentReceiptRevision:number;
   readonly equipmentReceiptDigest:string;
   readonly choiceEvidence?:import('./world-boss-roster-live-v110').WorldBossChoiceEvidenceV114;
+  readonly canonicalEquipment?:WorldBossCanonicalEquipmentV116;
  }[];
 }
 const wbReviewId=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/.test(x);
@@ -771,7 +774,15 @@ export function simulateWorldBossSharedEngineReviewV2(
   wbReviewFail('invalid_local_boss_scope');
  const compiled=compileWorldBossRosterReviewV2(input,builds,runtime,traitPorts,scope);
  const preparation=scope.preparation===undefined?undefined:deriveWorldBossPreparationReviewV2(scope.preparation,scope);
- const assembled:CombatInput={...input,players:compiled.players};
+ const hasCanonical=scope.members.some(m=>m.canonicalEquipment!==undefined);
+ if(hasCanonical&&(scope.members.some(m=>!m.canonicalEquipment||!m.choiceEvidence)||builds.some(b=>Object.keys(b.selected.equipment).length)))wbReviewFail('mixed_equipment_authority');
+ const copies=scope.members.flatMap(m=>m.canonicalEquipment?.pieces.map(p=>p.instanceId)??[]);
+ if(new Set(copies).size!==copies.length)wbReviewFail('shared_equipment_copy');
+ const equippedPlayers=hasCanonical?compiled.players.map(actor=>{
+  const member=scope.members.find(m=>m.actorId===actor.id)!;
+  return applyWorldBossCanonicalEquipmentV116(actor,member.canonicalEquipment!,member.characterId,member.sourceRevision);
+ }):compiled.players;
+ const assembled:CombatInput={...input,players:equippedPlayers};
  const frozenScope=structuredClone(scope);
  const hasConstellation=scope.members.some(m=>m.choiceEvidence!==undefined);
  // Do not mix fallback QA actors with verified saved characters. This also

@@ -37,6 +37,8 @@ import type {WorldBossCompiledCharacterV109,WorldBossRosterSourceV109} from './w
 
 import {compileConstellationV2,CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
 
+import {assertWorldBossCanonicalEquipmentV116,type WorldBossCanonicalEquipmentV116} from './world-boss-canonical-equipment-v116';
+
 export const WORLD_BOSS_ROSTER_LIVE_V110=false as const;
 export const WORLD_BOSS_SNAPSHOT_SCHEMA_V110='wb_character_snapshot_v110' as const;
 
@@ -63,6 +65,7 @@ export interface WorldBossCharacterSourceV110{
  readonly items:readonly WorldBossItemSnapshotV110[];
  readonly selectedTraitInstanceIds:readonly string[];
  readonly choiceEvidence?:WorldBossChoiceEvidenceV114;
+ readonly canonicalEquipment?:WorldBossCanonicalEquipmentV116;
  /** Combat actor ID; defaults to one derived from the character ID. */
  readonly actorId?:string;
 }
@@ -117,7 +120,8 @@ export function snapshotWorldBossCharacterV110(source:WorldBossCharacterSourceV1
  return JSON.parse(JSON.stringify({schema:WORLD_BOSS_SNAPSHOT_SCHEMA_V110,policyVersion,accountId,actorId,
   characterId:source.characterId,name:source.name,classId:source.classId,level:source.level,sourceRevision:source.sourceRevision,
   selection:source.selection,items:source.items,selectedTraitInstanceIds:source.selectedTraitInstanceIds,
-  ...(source.choiceEvidence?{choiceEvidence:source.choiceEvidence}:{})}));
+  ...(source.choiceEvidence?{choiceEvidence:source.choiceEvidence}:{}),
+  ...(source.canonicalEquipment?{canonicalEquipment:source.canonicalEquipment}:{})}));
 }
 
 /**
@@ -141,6 +145,12 @@ export function compileWorldBossSnapshotV110(s:WorldBossCharacterSnapshotV110,po
  }
  const profile=policy.classBaseline.profiles[s.classId];
  if(!profile)return fail('class_not_in_policy');
+ if(s.canonicalEquipment){
+  assertWorldBossCanonicalEquipmentV116(s.canonicalEquipment,s.characterId,s.sourceRevision);
+  if(!s.choiceEvidence||s.items.length||Object.keys(s.selection.equipment).length||s.selectedTraitInstanceIds.length)return fail('mixed_equipment_authority');
+  if(s.canonicalEquipment.pieces.some(p=>p.effectGemId!==null))return fail('canonical_effect_gem_pending');
+  if(s.canonicalEquipment.pendingSetHooks.length)return fail('canonical_set_trigger_pending');
+ }
  const worn=Object.entries(s.selection.equipment??{});
  if(worn.length!==s.items.length||worn.some(([slot,copy])=>!isSlot(slot)||!id(copy)))return fail('invalid_snapshot_equipment');
  const owned:Record<string,EquipmentInstanceV2>={},instances:Record<string,StoredEquipmentInstanceV2>={};
@@ -172,7 +182,8 @@ export function compileWorldBossSnapshotV110(s:WorldBossCharacterSnapshotV110,po
   sources[0].equipmentReceiptDigest===approved&&/^[a-f0-9]{64}$/.test(hash)};
  return {actor,build,runtime,port,displayName:s.name,
   sourceRevision:s.sourceRevision,sourceHash:enemyV2SnapshotDigest(s),
-  ...(s.choiceEvidence?{choiceEvidence:structuredClone(s.choiceEvidence)}:{})};
+  ...(s.choiceEvidence?{choiceEvidence:structuredClone(s.choiceEvidence)}:{}),
+  ...(s.canonicalEquipment?{canonicalEquipment:structuredClone(s.canonicalEquipment)}:{})};
 }
 
 /** Identifies exactly these characters, builds and copies of this account. */
@@ -196,7 +207,8 @@ export function createWorldBossLiveRosterSourceV110(deps:WorldBossLiveRosterDeps
    snapshots.some(s=>s?.accountId!==accountId))return fail('foreign_snapshot');
   const characters=snapshots.map(s=>compileWorldBossSnapshotV110(s,byVersion.get(s?.policyVersion)??fail('unknown_policy_version')));
   // One physical copy cannot be worn by two characters of the same attempt.
-  const copies=snapshots.flatMap((s:WorldBossCharacterSnapshotV110)=>s.items.map((i:WorldBossItemSnapshotV110)=>i.instance.id));
+  const copies=snapshots.flatMap((s:WorldBossCharacterSnapshotV110)=>s.canonicalEquipment?s.canonicalEquipment.pieces.map(p=>p.instanceId):s.items.map((i:WorldBossItemSnapshotV110)=>i.instance.id));
+  if(snapshots.some(s=>s.canonicalEquipment)&&snapshots.some(s=>!s.canonicalEquipment))fail('mixed_equipment_authority');
   if(new Set(copies).size!==copies.length)fail('shared_equipment_copy');
   return characters;
  };

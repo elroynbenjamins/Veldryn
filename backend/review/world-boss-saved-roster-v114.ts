@@ -16,6 +16,8 @@ import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree
 import {lockedChoiceCharacterV2} from '../src/server/combat/v2/choice-loadout-sql-review';
 import type {WorldBossCharacterReaderV110,WorldBossCharacterSourceV110,WorldBossChoiceEvidenceV114,WorldBossItemSnapshotV110,WorldBossSqlV110} from '../src/server/combat/v2/world-boss-roster-live-v110';
 
+import {projectWorldBossCanonicalEquipmentV116} from './world-boss-canonical-equipment-v116';
+
 export const WORLD_BOSS_SAVED_ROSTER_V114_LIVE=false as const;
 const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
 const object=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -28,7 +30,7 @@ export interface WorldBossSavedRosterDepsV114{
  /** Must translate the exact persisted rolls and authored unscaled definitions.
   * A missing/unsupported receipt is an error, never a fabricated empty affix.
   */
- readEquipment(input:Scope&{copies:readonly WorldBossVerifiedEquippedCopyV114[];state:GameState}):Promise<{
+ readEquipment?(input:Scope&{copies:readonly WorldBossVerifiedEquippedCopyV114[];state:GameState}):Promise<{
   items:readonly WorldBossItemSnapshotV110[];selectedTraitInstanceIds:readonly string[];gameRevision:number;
  }>;
  /** Must independently inspect all modes and bind the evidence to this save revision. */
@@ -87,7 +89,7 @@ function equippedCopies(state:GameState,character:CharacterState):WorldBossVerif
 }
 
 export function createWorldBossSavedCharacterReaderV114(deps:WorldBossSavedRosterDepsV114):WorldBossCharacterReaderV110{
- if(!deps?.sql||typeof deps.readEquipment!=='function'||typeof deps.readActivity!=='function')return fail('saved_roster_dependencies');
+ if(!deps?.sql||typeof deps.readActivity!=='function')return fail('saved_roster_dependencies');
  return {async read({accountId,characterIds}){
   if(!UUID.test(accountId)||!Array.isArray(characterIds)||characterIds.length<1||characterIds.length>3||
    new Set(characterIds).size!==characterIds.length||characterIds.some(c=>!UUID.test(c)))return fail('invalid_roster');
@@ -115,6 +117,14 @@ export function createWorldBossSavedCharacterReaderV114(deps:WorldBossSavedRoste
    if(!activity||activity.accountId!==accountId||activity.characterId!==characterId||activity.gameRevision!==revision||
     activity.allModesVerified!==true||activity.busy!==false||savedActivity?.kind==='combat')return fail('character_busy_or_unverified');
    const choice=choiceFor(row,character,scope);
+   // Default to the native catalogue/roll projection. The old draft receipt
+   // translator is an explicit QA override, never used to invent receipts.
+   if(!deps.readEquipment){
+    const canonicalEquipment=projectWorldBossCanonicalEquipmentV116(state,character,revision);
+    out.push({characterId,classId,level,name:character.name,sourceRevision:revision,
+     selection:{...choice.skills,equipment:{}},items:[],selectedTraitInstanceIds:[],choiceEvidence:choice.evidence,canonicalEquipment});
+    continue;
+   }
    const copies=equippedCopies(state,character);
    const gear=await deps.readEquipment({...scope,copies,state});
    if(!gear||gear.gameRevision!==revision||!Array.isArray(gear.items)||gear.items.length!==copies.length||

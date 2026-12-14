@@ -55,6 +55,19 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
 /** A saved profile is a receipt, not permission to discard authored effects.
  * Keep this check at the simulation boundary as well as the server compiler:
  * old in-flight hunts and reloaded receipts must fail with the same reason. */
+/** Capstones whose whole effect is an encounter-local proc in
+ * compactTriggerSkillProcV2. They introduce no timeline of their own and no new
+ * combat mechanic, so the hunt planner supports them as-is; the gate existed only
+ * because the allowlist was keyed to the two reviewed timelines. Matched by suffix,
+ * exactly as the runtime matches them, so a class re-skin keeps working.
+ * HUNT ONLY. The story lane drives its own encounter and does not run these procs,
+ * and combat-power.ts asserts that rejection, so the allowance is lane-scoped: the
+ * other entries here are each conditioned on a timeline, and this one needs the
+ * same discipline rather than widening both lanes at once.
+ * A capstone with NO runtime implementation must NOT be listed here: it would pass
+ * validation and then silently do nothing (v2:capstone:dreadguard:blood_oath). */
+const PROC_ONLY_CAPSTONE_SUFFIXES_V2=[':unbroken_trail',':perfect_aim',':void_surge'] as const;
+
 export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'){
  assertCompactSkillsV2(profile,profile.classId);
  const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};
@@ -62,7 +75,7 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  const ironStory=profile.guardTauntTimeline===true&&lane==='story';
  const ironDirectHunt=lane==='hunt'&&compactDirectGuardTimelineV2(profile);
  const ironSupportHunt=lane==='hunt'&&compactGuardSupportTimelineV2(profile);
- if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId)))unsupported('capstone:'+profile.capstoneId);
+ if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!(lane==='hunt'&&PROC_ONLY_CAPSTONE_SUFFIXES_V2.some(suffix=>profile.capstoneId!.endsWith(suffix))))unsupported('capstone:'+profile.capstoneId);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
  // Firm Challenge is threat-only: a solo enemy has no other target. The
@@ -83,6 +96,99 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
   if(profile.direct.some(skill=>skill.resourceSpend)&&profile.resource&&TRIGGERS_V2[profile.resource].some(trigger=>['damage_taken','evade','taunt','interrupt','shield_absorb','shield_granted','effective_heal'].includes(trigger)&&!(trigger==='evade'&&profile.rhythmEvadeTimeline)&&!directGuard))unsupported('resource_timeline');
  }
  return profile;
+}
+/** A legally saved build must never stop a player from starting combat merely
+ * because this runtime cannot execute part of it yet. The server compiles the
+ * whole authored selection, then projects the subset a lane can run faithfully
+ * and reports what it set aside, so every engine keeps asserting FULL support
+ * on the profile it actually receives: no capability check is relaxed and no
+ * caller gains a bypass. Shape and payload validation stay hard failures,
+ * because those mean a profile the server could not compile or did not author,
+ * not a build whose mechanics are merely unimplemented.
+ * Each reduction is driven by the assertion's own reason and must remove that
+ * cause; an unknown or repeating reason is rethrown rather than looped over,
+ * so a new capability gate cannot be silently degraded into nothing. */
+export type CompactRuntimeProjectionV2={profile:CompactSkillProfileV2;omitted:readonly string[]};
+export function projectCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'):CompactRuntimeProjectionV2{
+ assertCompactSkillsV2(profile,profile.classId);
+ let next:CompactSkillProfileV2=JSON.parse(JSON.stringify(profile));
+ const omitted:string[]=[],seen=new Set<string>();
+ const spenders=(p:CompactSkillProfileV2)=>p.direct.some(s=>s.resourceSpend)||(p.support??[]).some(s=>s.resourceSpend);
+ // One pass per distinct cause. The bound is the number of reducible reasons,
+ // so a reduction that fails to remove its own cause ends as a rethrow.
+ for(let guard=0;guard<=12;guard++){
+  try{assertCompactRuntimeSupportV2(next,lane);return {profile:next,omitted};}
+  catch(error){
+   const reason=(error instanceof Error?error.message:'').replace('combat_v2_compact_unsupported_','');
+   if(reason===(error instanceof Error?error.message:'')||seen.has(reason))throw error;
+   seen.add(reason);
+   if(reason.startsWith('capstone:')){
+    omitted.push(reason);
+    next={...next,capstoneId:undefined};
+   }else if(reason==='reactive_or_conditional_passive'){
+    // Keep every rank this lane does execute: drop one entry at a time and
+    // put back each that is not itself a cause, rather than discarding the
+    // whole set because one talent is unimplemented.
+    const ranks=Object.entries(next.passiveRanks??{});
+    const kept:Record<string,number>={};
+    for(const [id,rank] of ranks){
+     const candidate={...next,passiveRanks:{...kept,[id]:rank}};
+     let ok=true;
+     try{assertCompactRuntimeSupportV2(candidate,lane);}
+     catch(e){ok=!/_reactive_or_conditional_passive$/.test(e instanceof Error?e.message:'');}
+     if(ok)kept[id]=rank;else omitted.push('passive:'+id);
+    }
+    next={...next,passiveRanks:kept};
+   }else if(reason.startsWith('effects:')){
+    // The compiler already left these out of the compiled profile; the list is
+    // its report. Carry it as an omission instead of refusing the encounter.
+    for(const id of next.unresolved)omitted.push('effect:'+id);
+    next={...next,unresolved:[]};
+   }else if(reason==='cast_time'){
+    const dropped=(next.support??[]).filter(s=>(s.castTimeMs??0)>0);
+    for(const s of dropped)omitted.push('support_cast:'+s.id);
+    next={...next,support:(next.support??[]).filter(s=>!(s.castTimeMs??0))};
+   }else if(reason==='shield_timeline'){
+    for(const s of next.direct)if(s.selfShieldCoeff)omitted.push('self_shield:'+s.id);
+    for(const s of next.support??[])if(s.effects.some(e=>e.reflectPct))omitted.push('shield_reflect:'+s.id);
+    next={...next,
+     direct:next.direct.map(({selfShieldCoeff,...rest})=>rest),
+     support:(next.support??[]).map(s=>({...s,effects:s.effects.map(({reflectPct,...e})=>e)}))};
+   }else if(reason==='interrupt_or_taunt'){
+    for(const s of next.direct)if(s.interrupt||s.taunt)omitted.push('control:'+s.id);
+    next={...next,direct:next.direct.flatMap(({interrupt,interruptOnly,taunt,...rest})=>
+     // A skill whose only authored effect was the control verb has nothing
+     // left to execute, so it leaves the rotation rather than becoming a
+     // cooldown that does nothing.
+     rest.damage.length||rest.dots?.length||rest.modifiers?.length||rest.selfHealCoeff||rest.selfShieldCoeff?[rest]:[])};
+   }else if(reason==='incoming_critical_timeline'){
+    for(const s of next.direct)if(s.modifiers?.some(m=>m.subject==='enemy'&&m.tag==='crit'||m.subject==='self'&&m.tag==='crit_taken'))omitted.push('incoming_crit:'+s.id);
+    next={...next,direct:next.direct.flatMap(s=>{
+     const modifiers=(s.modifiers??[]).filter(m=>!(m.subject==='enemy'&&m.tag==='crit'||m.subject==='self'&&m.tag==='crit_taken'));
+     const rest={...s,...(modifiers.length?{modifiers}:{modifiers:undefined})};
+     return rest.damage.length||rest.dots?.length||modifiers.length||rest.interrupt?[rest]:[];
+    })};
+   }else if(reason==='split_resource'||reason==='support_resource_timeline'||reason==='resource_timeline'){
+    // The spend is what the planner cannot schedule, not the resource itself.
+    // Drop the spends, then the resource only once nothing spends it.
+    for(const s of next.direct)if(s.resourceSpend)omitted.push('resource_spend:'+s.id);
+    for(const s of next.support??[])if(s.resourceSpend)omitted.push('resource_spend:'+s.id);
+    next={...next,
+     direct:next.direct.map(({resourceSpend,...rest})=>rest),
+     support:(next.support??[]).map(({resourceSpend,...rest})=>rest)};
+    if(!spenders(next)){
+     // The evade and guard timelines are declared against a live resource, so
+     // they cannot outlive it: dropping one without the other would leave a
+     // profile the shape validator rightly refuses.
+     omitted.push('resource:'+next.resource);
+     if(next.guardTauntTimeline)omitted.push('guard_timeline');
+     if(next.rhythmEvadeTimeline)omitted.push('evade_timeline');
+     next={...next,resource:undefined,guardTauntTimeline:undefined,rhythmEvadeTimeline:undefined};
+    }
+   }else throw error;
+  }
+ }
+ throw Error('combat_v2_compact_projection_exhausted');
 }
 /** Pick only selected, ready skills; stable ordering even after JSON reload.
  * Hunt callers use the elapsed encounter clock, story callers the fight clock. */

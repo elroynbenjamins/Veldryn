@@ -209,9 +209,16 @@ const rejectsCompact=(profile:CompactSkillProfileV2,lane:'hunt'|'story',reason:s
 };
 rejectsCompact({...directProfile,unresolved:['TEST_SHOT']},'hunt','effects');
 const unsupportedContext={...soloContext,projection:{...soloContext.projection,compactSkills:{...directProfile,unresolved:['TEST_SHOT']}}};
-let startRejected=false;
-try{startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',unsupportedContext);}catch(e){startRejected=e instanceof Error&&e.message.includes('combat_v2_compact_unsupported_effects');}
-ok(startRejected,'unsupported build must be rejected before persisting a hunt');
+// A build the compiler could not fully model no longer costs the player the
+// encounter. The hunt starts on the subset this lane executes, the persisted
+// snapshot names what was left out, and the frozen profile carries no
+// unresolved report, so the engine still receives only what it fully supports.
+const degradedStart=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',unsupportedContext);
+const degradedFrozen=degradedStart.activity?.soloHuntTreeV2;
+ok(!!degradedFrozen?.compactSkills,'an unmodelled effect still freezes an executable profile');
+equal(degradedFrozen?.compactSkills?.unresolved.length,0,'the frozen profile carries no unresolved report');
+ok((degradedFrozen?.omittedEffects??[]).includes('effect:TEST_SHOT'),'the persisted hunt names the effect it could not run');
+assertCompactRuntimeSupportV2(degradedFrozen!.compactSkills!,'hunt');
 equal(soloBase.activity,null,'failed launch does not create an activity');
 const blockedContext={activeFromMs:1000,blockedReason:'Review Stats & Skills before starting queued combat.'};
 equal(claimActivity(frozen,end,undefined,undefined,blockedContext).reward,settled.reward,'invalid new build cannot change existing frozen settlement');

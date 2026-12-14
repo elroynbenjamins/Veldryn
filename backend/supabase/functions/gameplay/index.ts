@@ -44757,6 +44757,7 @@ function assertCompactSkillsV2(profile, classId) {
   }
   return profile;
 }
+var PROC_ONLY_CAPSTONE_SUFFIXES_V2 = [":unbroken_trail", ":perfect_aim", ":void_surge"];
 function assertCompactRuntimeSupportV2(profile, lane) {
   assertCompactSkillsV2(profile, profile.classId);
   const unsupported = (reason) => {
@@ -44766,7 +44767,7 @@ function assertCompactRuntimeSupportV2(profile, lane) {
   const ironStory = profile.guardTauntTimeline === true && lane === "story";
   const ironDirectHunt = lane === "hunt" && compactDirectGuardTimelineV2(profile);
   const ironSupportHunt = lane === "hunt" && compactGuardSupportTimelineV2(profile);
-  if (profile.capstoneId && !(profile.knifeTalentTimeline && ["v2:capstone:knife_dancer:scarlet_crescendo", "v2:capstone:knife_dancer:silent_answer"].includes(profile.capstoneId)) && !((ironStory || ironDirectHunt) && ["v2:capstone:ironwarden:oathkeeper", "v2:capstone:ironwarden:runic_retribution"].includes(profile.capstoneId))) unsupported("capstone:" + profile.capstoneId);
+  if (profile.capstoneId && !(profile.knifeTalentTimeline && ["v2:capstone:knife_dancer:scarlet_crescendo", "v2:capstone:knife_dancer:silent_answer"].includes(profile.capstoneId)) && !((ironStory || ironDirectHunt) && ["v2:capstone:ironwarden:oathkeeper", "v2:capstone:ironwarden:runic_retribution"].includes(profile.capstoneId)) && !(lane === "hunt" && PROC_ONLY_CAPSTONE_SUFFIXES_V2.some((suffix) => profile.capstoneId.endsWith(suffix)))) unsupported("capstone:" + profile.capstoneId);
   const reviewedKnifeTalents = new Set(["chain_keeper", "perfect_point", "light_steps", "endless_dance", "critical_tempo", "exit_wound", "countercraft"].map((n) => "v2:passive:knife_dancer:" + n));
   const reviewedIronTalents = new Set(["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion", "stand_together", "vengeful_rhythm"].map((n) => "v2:passive:ironwarden:" + n));
   if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !((ironStory || ironDirectHunt || ironSupportHunt && ["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion"].some((n) => id2 === "v2:passive:ironwarden:" + n)) && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
@@ -44781,6 +44782,86 @@ function assertCompactRuntimeSupportV2(profile, lane) {
     if (profile.direct.some((skill2) => skill2.resourceSpend) && profile.resource && TRIGGERS_V2[profile.resource].some((trigger) => ["damage_taken", "evade", "taunt", "interrupt", "shield_absorb", "shield_granted", "effective_heal"].includes(trigger) && !(trigger === "evade" && profile.rhythmEvadeTimeline) && !directGuard)) unsupported("resource_timeline");
   }
   return profile;
+}
+function projectCompactRuntimeSupportV2(profile, lane) {
+  assertCompactSkillsV2(profile, profile.classId);
+  let next = JSON.parse(JSON.stringify(profile));
+  const omitted = [], seen = /* @__PURE__ */ new Set();
+  const spenders = (p) => p.direct.some((s) => s.resourceSpend) || (p.support ?? []).some((s) => s.resourceSpend);
+  for (let guard2 = 0; guard2 <= 12; guard2++) {
+    try {
+      assertCompactRuntimeSupportV2(next, lane);
+      return { profile: next, omitted };
+    } catch (error) {
+      const reason = (error instanceof Error ? error.message : "").replace("combat_v2_compact_unsupported_", "");
+      if (reason === (error instanceof Error ? error.message : "") || seen.has(reason)) throw error;
+      seen.add(reason);
+      if (reason.startsWith("capstone:")) {
+        omitted.push(reason);
+        next = { ...next, capstoneId: void 0 };
+      } else if (reason === "reactive_or_conditional_passive") {
+        const ranks = Object.entries(next.passiveRanks ?? {});
+        const kept = {};
+        for (const [id2, rank] of ranks) {
+          const candidate = { ...next, passiveRanks: { ...kept, [id2]: rank } };
+          let ok = true;
+          try {
+            assertCompactRuntimeSupportV2(candidate, lane);
+          } catch (e) {
+            ok = !/_reactive_or_conditional_passive$/.test(e instanceof Error ? e.message : "");
+          }
+          if (ok) kept[id2] = rank;
+          else omitted.push("passive:" + id2);
+        }
+        next = { ...next, passiveRanks: kept };
+      } else if (reason.startsWith("effects:")) {
+        for (const id2 of next.unresolved) omitted.push("effect:" + id2);
+        next = { ...next, unresolved: [] };
+      } else if (reason === "cast_time") {
+        const dropped = (next.support ?? []).filter((s) => (s.castTimeMs ?? 0) > 0);
+        for (const s of dropped) omitted.push("support_cast:" + s.id);
+        next = { ...next, support: (next.support ?? []).filter((s) => !(s.castTimeMs ?? 0)) };
+      } else if (reason === "shield_timeline") {
+        for (const s of next.direct) if (s.selfShieldCoeff) omitted.push("self_shield:" + s.id);
+        for (const s of next.support ?? []) if (s.effects.some((e) => e.reflectPct)) omitted.push("shield_reflect:" + s.id);
+        next = {
+          ...next,
+          direct: next.direct.map(({ selfShieldCoeff, ...rest }) => rest),
+          support: (next.support ?? []).map((s) => ({ ...s, effects: s.effects.map(({ reflectPct, ...e }) => e) }))
+        };
+      } else if (reason === "interrupt_or_taunt") {
+        for (const s of next.direct) if (s.interrupt || s.taunt) omitted.push("control:" + s.id);
+        next = { ...next, direct: next.direct.flatMap(({ interrupt, interruptOnly, taunt, ...rest }) => (
+          // A skill whose only authored effect was the control verb has nothing
+          // left to execute, so it leaves the rotation rather than becoming a
+          // cooldown that does nothing.
+          rest.damage.length || rest.dots?.length || rest.modifiers?.length || rest.selfHealCoeff || rest.selfShieldCoeff ? [rest] : []
+        )) };
+      } else if (reason === "incoming_critical_timeline") {
+        for (const s of next.direct) if (s.modifiers?.some((m) => m.subject === "enemy" && m.tag === "crit" || m.subject === "self" && m.tag === "crit_taken")) omitted.push("incoming_crit:" + s.id);
+        next = { ...next, direct: next.direct.flatMap((s) => {
+          const modifiers = (s.modifiers ?? []).filter((m) => !(m.subject === "enemy" && m.tag === "crit" || m.subject === "self" && m.tag === "crit_taken"));
+          const rest = { ...s, ...modifiers.length ? { modifiers } : { modifiers: void 0 } };
+          return rest.damage.length || rest.dots?.length || modifiers.length || rest.interrupt ? [rest] : [];
+        }) };
+      } else if (reason === "split_resource" || reason === "support_resource_timeline" || reason === "resource_timeline") {
+        for (const s of next.direct) if (s.resourceSpend) omitted.push("resource_spend:" + s.id);
+        for (const s of next.support ?? []) if (s.resourceSpend) omitted.push("resource_spend:" + s.id);
+        next = {
+          ...next,
+          direct: next.direct.map(({ resourceSpend, ...rest }) => rest),
+          support: (next.support ?? []).map(({ resourceSpend, ...rest }) => rest)
+        };
+        if (!spenders(next)) {
+          omitted.push("resource:" + next.resource);
+          if (next.guardTauntTimeline) omitted.push("guard_timeline");
+          if (next.rhythmEvadeTimeline) omitted.push("evade_timeline");
+          next = { ...next, resource: void 0, guardTauntTimeline: void 0, rhythmEvadeTimeline: void 0 };
+        }
+      } else throw error;
+    }
+  }
+  throw Error("combat_v2_compact_projection_exhausted");
 }
 function compactReadySkillV2(profile, readyAt, nowMs, targetCasting = false) {
   return [...profile.direct].sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id)).find((s) => (!s.interruptOnly || targetCasting) && nowMs + 1e-6 >= (readyAt.get(s.id) ?? 0));
@@ -61481,10 +61562,21 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (!cumulativeMonsterUnlockIds(state).includes(monsterId)) throw new Error("Monster not unlocked");
   if (m.boss) throw new Error("Bosses use challengeFallenKnight");
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
-  const frozenTree = freezeSoloHuntTreeV2(state, nowMs, soloTree);
+  let frozenTree = freezeSoloHuntTreeV2(state, nowMs, soloTree);
   const guardCandidate = !!frozenTree?.compactSkills?.guardTauntTimeline && !!soloTree && "projection" in soloTree && soloTree.guardCheckpointReview === true;
   if (guardCandidate && projectConfirmedTreeEffectsV2(frozenTree.effects).retaliation > 0) throw Error("guard_review_tree_retaliation_not_supported");
-  if (frozenTree?.compactSkills) assertCompactRuntimeSupportV2(assertCompactSkillsV2(frozenTree.compactSkills, state.character.classId), guardCandidate ? "story" : "hunt");
+  if (frozenTree?.compactSkills) {
+    assertCompactSkillsV2(frozenTree.compactSkills, state.character.classId);
+    if (guardCandidate) assertCompactRuntimeSupportV2(frozenTree.compactSkills, "story");
+    else {
+      const projected = projectCompactRuntimeSupportV2(frozenTree.compactSkills, "hunt");
+      frozenTree = {
+        ...frozenTree,
+        compactSkills: projected.profile,
+        ...projected.omitted.length ? { omittedEffects: projected.omitted } : {}
+      };
+    }
+  }
   const next = { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, ...guardCandidate ? { guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1" } } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
   if (guardCandidate) {
     const input = guardHuntReviewInputV2(next, monsterId, nowMs);
@@ -70950,14 +71042,20 @@ function compileGameplayTreeV2(classId, level, nodes) {
   projectConfirmedTreeEffectsV2(result);
   return Object.freeze(result);
 }
+function skillUnlockLevelV2(level) {
+  if (!Number.isSafeInteger(level) || level < 1 || level > 100) return fail("skill_selection");
+  return Math.min(level, COMBAT_LEVEL_CAP_V2);
+}
 function compileGameplaySkillSelectionV2(classId, level, raw2) {
+  level = skillUnlockLevelV2(level);
   const selected2 = parseLoadoutSkillsV2(raw2);
-  if (!selected2 || !CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60) return fail("skill_selection");
+  if (!selected2 || !CLASSES.some((c) => c.id === classId)) return fail("skill_selection");
   const validation = validateBuildV2({ classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, { ...selected2, equipment: {} }, serverBuildCatalogV2({}, {}));
   if (!validation.valid) return fail("skill_selection_" + validation.issues.map((x) => x.code).join(","));
   return selected2;
 }
 function compileGameplayCompactSkillsV2(classId, level, raw2) {
+  level = skillUnlockLevelV2(level);
   const selected2 = compileGameplaySkillSelectionV2(classId, level, raw2);
   const baseline = launchPlayer(CLASS_NAMES_V2[classId], level);
   const actor = compileServerSkillBuildV2(true, { actor: baseline, verified: { classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, selected: { ...selected2, equipment: {} }, ownedItemsById: {}, setsById: {} }, true);
@@ -71020,7 +71118,7 @@ async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills 
     if (row.skills !== null) {
       const saved = parseLoadoutSkillsV2(row.skills);
       if (!saved) return fail("skill_selection");
-      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: c.level, ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
+      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: skillUnlockLevelV2(c.level), ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
       skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
     }
   }
@@ -72248,7 +72346,9 @@ var OnlineRegionalCombatRuntimeV1 = class {
       ownedItemsById: {},
       setsById: {}
     }, true) : void 0;
-    const compactSkills = compactEnabled && tree?.skills ? compileGameplayCompactSkillsV2(game.state.character.classId, game.state.character.level, tree.skills) : void 0;
+    const wholeCompactSkills = compactEnabled && tree?.skills ? compileGameplayCompactSkillsV2(game.state.character.classId, game.state.character.level, tree.skills) : void 0;
+    const projectedCompact = wholeCompactSkills ? projectCompactRuntimeSupportV2(wholeCompactSkills, "story") : void 0;
+    const compactSkills = projectedCompact?.profile;
     if (compactSkills) assertCompactRuntimeSupportV2(compactSkills, "story");
     const extra = storyBoss ? { storyBossSnapshot: storyBoss.snapshot(game.state, tonic, tree?.effects, compactSkills), storyBossBalanceVersion: REGIONAL_STORY_BOSS_BALANCE_VERSION, ...tonic ? { storyBossTonicId: tonic.id } : {} } : compiled ? {
       // Freeze authored coefficients and reactive metadata in the immutable

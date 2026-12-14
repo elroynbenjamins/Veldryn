@@ -9,7 +9,7 @@ const host=createAppleErasureEdgeHost({
  createAuth:(url:string,key:string)=>createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}).auth,
  openPool:(url:string)=>{
   const sql=postgres(url,{prepare:false,max:2,ssl:'require',connect_timeout:5,idle_timeout:15,max_lifetime:300});
-  return {query:async(statement:string,args:unknown[])=>({rows:await sql.unsafe(statement,args as never[])})};
+  return {query:async(statement:string,args:unknown[])=>({rows:await sql.unsafe(statement,args as never[])}),close:()=>sql.end({timeout:1})};
  }
 });
 Deno.serve(host);

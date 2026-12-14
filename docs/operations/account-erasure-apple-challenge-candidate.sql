@@ -99,7 +99,25 @@ begin
  return jsonb_build_object('committed',true,'accountId',a,'requestId',r,'challengeId',c);
 end $$;
 
-revoke all on function private.apple_erasure_challenge_context_candidate(uuid,uuid),
+-- Readback after a lost capture response. Never expose the grant, subject,
+-- nonce or provider token; a consumed but uncommitted challenge stays blocked.
+create function private.apple_erasure_challenge_receipt_candidate(a uuid,s uuid,c uuid)
+returns jsonb language plpgsql volatile security invoker set search_path='' as $
+declare ctx jsonb; q private.apple_erasure_challenges_candidate%rowtype;
+begin
+ ctx:=private.apple_erasure_challenge_context_candidate(a,s);
+ if ctx is null then return null;end if;
+ select * into q from private.apple_erasure_challenges_candidate where account_id=a and session_id=s and challenge_id=c for share;
+ if not found or q.request_id<>(ctx->>'requestId')::uuid or q.revision<>(ctx->>'revision')::bigint
+ or q.apple_subject<>ctx->>'subject' then return null;end if;
+ if q.captured_at is not null and exists(select 1 from private.account_erasure_apple_grants_candidate g
+ where g.account_id=a and g.request_id=q.request_id and g.apple_subject=q.apple_subject and g.status='sealed' and g.envelope is not null)
+ then return jsonb_build_object('committed',true,'accountId',a,'requestId',q.request_id,'challengeId',c);end if;
+ return null;
+end $;
+
+revoke all on function private.apple_erasure_challenge_receipt_candidate(uuid,uuid,uuid),
+ private.apple_erasure_challenge_context_candidate(uuid,uuid),
  private.apple_erasure_issue_challenge_candidate(uuid,uuid,uuid,text),
  private.apple_erasure_consume_challenge_candidate(uuid,uuid,uuid),
  private.apple_erasure_persist_challenge_grant_candidate(uuid,uuid,uuid,uuid,bigint,text,jsonb)

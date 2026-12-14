@@ -53575,6 +53575,14 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     combatV2: structuredClone(actor.combatV2)
   } };
 }
+function coopSavedSkillCompilerAvailableV2() {
+  try {
+    compileServerSkillBuildV2(true, void 0);
+  } catch (error) {
+    return !(error instanceof Error && error.message === "combat_v2_not_available_in_live_edge_bundle");
+  }
+  return true;
+}
 async function deriveOnlineCoopSavedLoadout(services, accountId, state, version, serverNow) {
   const treeActive = encounterTreeAuthorityActiveV2(services, serverNow);
   const skillsActive = encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services.coopSkillTreeAuthorityFromMs }, serverNow);
@@ -58294,7 +58302,7 @@ var anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 if (!url || !serviceKey || !anonKey) throw new Error("server_configuration_missing");
 var treeFrom = Number(Deno.env.get("COOP_STAT_TREE_ACTIVE_FROM_MS") ?? "0");
 var treeAuthority = Deno.env.get("COOP_STAT_TREE_AUTHORITY") === "true";
-var skillAuthority = Deno.env.get("COOP_SKILL_TREE_AUTHORITY") === "true";
+var skillAuthority = Deno.env.get("COOP_SKILL_TREE_AUTHORITY") === "true" && coopSavedSkillCompilerAvailableV2();
 if ((treeAuthority || skillAuthority) && (!Number.isSafeInteger(treeFrom) || treeFrom <= 0)) throw Error("coop_choice_activation_configuration");
 if (skillAuthority && !treeAuthority) throw Error("coop_choice_skills_requires_tree_authority");
 var authReads = new RequestSingleflight();

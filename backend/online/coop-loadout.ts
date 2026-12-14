@@ -124,6 +124,17 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
   critChance:actor.stats.critChance,critMultiplier:actor.stats.critMultiplier,haste:actor.stats.haste,
   combatV2:structuredClone(actor.combatV2!)}};
 }
+/** Does this bundle carry the real skill compiler, or the isolation shim?
+ *
+ * The co-op bundle is built without a compact skill mode, so its compiler is a
+ * shim that throws one known message whatever it is handed. A class-catalogue
+ * check is not a sound proxy: the catalogue can be un-stubbed on its own, which
+ * would report a compiler that is still a shim. Ask the compiler itself. */
+export function coopSavedSkillCompilerAvailableV2():boolean{
+ try{compileServerSkillBuildV2(true,undefined as never);}
+ catch(error){return !(error instanceof Error&&error.message==='combat_v2_not_available_in_live_edge_bundle');}
+ return true;
+}
 /** The only live co-op projection entry point. Saved choices and the game
  * revision come from one service-role read; callers never supply coefficients. */
 export async function deriveOnlineCoopSavedLoadout(services:{rpc:<T>(name:string,args:Record<string,unknown>)=>Promise<T>;statTreeAuthorityFromMs?:number;coopSkillTreeAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow:number){

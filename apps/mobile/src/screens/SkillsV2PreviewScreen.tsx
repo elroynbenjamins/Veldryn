@@ -79,9 +79,9 @@ function Chip({title,active,disabled=false,hint,onPress,C}:ChipProps){
 }
 
 export function SkillsV2PreviewScreen({
- classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,loadoutRepository,initialTab:initialTabProp,state,
-}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;loadoutRepository?:ChoiceLoadoutRepositoryV2;initialTab?:SkillsV2Tab;state?:GameState}){
- const [loadoutIndex,setLoadoutIndex]=useState(0);
+ classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,loadoutRepository,initialTab:initialTabProp,initialSlot,state,
+}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;loadoutRepository?:ChoiceLoadoutRepositoryV2;initialTab?:SkillsV2Tab;initialSlot?:LoadoutSlotV2;state?:GameState}){
+ const [loadoutIndex,setLoadoutIndex]=useState<number>(initialSlot??0);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compact=width<375||fontScale>=1.3;
@@ -139,6 +139,9 @@ export function SkillsV2PreviewScreen({
  useEffect(()=>{
   if(landedRef.current||!repoView)return;
   landedRef.current=true;
+  // A caller that opened this screen from a specific loadout already chose the
+  // tab; only an unaddressed open lands on whatever build is equipped.
+  if(initialSlot!==undefined)return;
   if(repoView.activeSlot!==null&&repoView.activeSlot!==loadoutIndex)setLoadoutIndex(repoView.activeSlot);
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[repoView]);

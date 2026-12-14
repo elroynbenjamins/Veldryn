@@ -112,6 +112,37 @@ export function completePersistedChoiceSkillsV2(state:ChoiceLoadoutStateV2,ctx:C
  if(selected===preset.selected)return state;
  return {...state,builds:{...state.builds,presets:[{...preset,selected},state.builds.presets[1]]}};
 }
+/** Give a character its second build once the account is entitled to it.
+ *
+ * The opening build is created under a single-slot entitlement, so the row it
+ * writes leaves preset 1 null. From the next request the character is entitled
+ * to both slots, but a null preset projects no tree, so the second tab had
+ * nothing to edit and no screen offered a way to create it: switching tabs
+ * looked like it did nothing, and both tabs showed the same tree because the
+ * editor fell back to its local draft board.
+ *
+ * Seed the vacant slot from the same trusted class/level/catalogue default the
+ * opening build uses. This is read-only normalization: the seeded preset is
+ * persisted by the first real edit to that slot, exactly as the opening build
+ * persists revision one. A default that cannot be validated leaves the state
+ * alone rather than failing the read, so a character whose level or catalogue
+ * cannot fund a build keeps the one slot it already had.
+ *
+ * Deliberately not an activation: the saved build stays the active one, and
+ * the client equips the second slot through the existing activate action. */
+export function completePersistedChoiceSlotsV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2):ChoiceLoadoutStateV2{
+ if(!ctx.allowedSlots.includes(1)||state.builds.presets[1]!==null||state.trees[1]!==null)return state;
+ const base=state.builds.presets[0];
+ if(!base)return state;
+ const selected=completeUnlockedSkillSlotsV2<BuildSelectionV2>({specializationId:null,equipment:{},activeSkills:[],talentRanks:{},signaturePassiveIds:[],capstoneId:null},ctx.verified,ctx.catalog);
+ const validation=validateBuildV2(ctx.verified,selected,ctx.catalog);
+ if(selected.activeSkills.length!==validation.activeSkillSlots||!validation.valid)return state;
+ const next:ChoiceLoadoutStateV2={...state,
+  builds:{...state.builds,presets:[base,{name:'Loadout 2',selected,savedAtRevision:state.builds.revision}]},
+  trees:frozenTrees([state.trees[0],[]])};
+ assertChoiceLoadoutStateV2(next,ctx);
+ return Object.freeze(next);
+}
 export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,request:ChoiceLoadoutMutationV2):ChoiceLoadoutStateV2{
  assertChoiceLoadoutStateV2(state,ctx);
  const statTreeEdit=request.action==='tree'||request.action==='tree_route';

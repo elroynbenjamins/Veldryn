@@ -116,7 +116,11 @@ assert.match(preview,/passiveTree\?\.classId===classId&&passiveTree\.characterId
 // loadoutRepository and onto repoTree, the only path by which its data reaches
 // the screen, so the guard sits on the tree that is actually rendered.
 assert.match(preview,/repoTree\?\.classId===classId&&repoTree\.characterId===characterId/);
-assert.match(preview,/<PassiveTreeV2Modal/);
+// The pan-and-zoom map is gone from the player-facing screen: the board is
+// the only stat tree editor. The modal component survives for the hidden QA
+// hosts, which App.tsx never mounts.
+assert.doesNotMatch(preview,/<PassiveTreeV2Modal/);
+assert.doesNotMatch(preview,/Open map view|Open stat tree/);
 assert.match(live,/<StatTreeScreen classId=\{state\.character\.classId\}/);
 assert.doesNotMatch(live,/PassiveTreeV2Modal|ChoiceLoadoutV2Preview|PassiveTreeV2ConnectedPreview/);
 if(/loadoutRepository=\{choiceRepository\}/.test(live)){
@@ -127,4 +131,18 @@ if(/loadoutRepository=\{choiceRepository\}/.test(live)){
  // precedence and production stands behind it.
  assert.match(live,/const choiceRepository=stagingChoiceRepository\?\?productionChoiceRepository/);
 }
-console.log('PASS: passive tree camera, focal pinch, hit selection, isolated swipe-back guard and preview-only mount contract.');
+// The inline preview board is the editor players asked to keep: it reads as a
+// list of paths rather than a pan-and-zoom map. It used to be only the
+// fallback for having no saved tree, so the moment saving started working the
+// screen swapped itself to the map. Keep the board primary whenever the
+// client's own constellation matches the saved one, with the map one tap away.
+assert.match(preview,/const inlineBoard=selfLoad&&!!matching;/);
+assert.match(preview,/\{scopedTree&&inlineBoard\s*\n?\s*\?<StatTreeBoardV2/);
+// A saved tree this build cannot draw must say so and stay read-only, not
+// fall back to a board describing a different node set.
+assert.match(preview,/uses a newer layout than this version of the game can show/);
+// The board must spend the server's point budget, not the level curve: stat
+// points are earned from combined class combat skill XP, so the two disagree.
+assert.match(preview,/pointsTotal=\{scopedTree\.pointsTotal\}/);
+
+console.log('PASS: passive tree camera, focal pinch, hit selection, isolated swipe-back guard, inline preview board contract and preview-only mount.');

@@ -40,7 +40,13 @@ await call(read,{auth:false,status:401});
 await call({...read,characterId:randomUUID()},{status:404});
 let view=(await call(read)).view;
 assert.equal(view.characterId,char.id);assert.equal(view.classId,char.classId);assert.equal(view.version,policyVersion);assert.equal(view.busy,false);assert.ok(view.level>=2,'QA character requires Combat level >=2');
-assert.equal(view.slots[0].allowed,true);assert.equal(view.slots[1].allowed,false);
+assert.equal(view.slots[0].allowed,true);
+// The second build slot is entitled once the character's own row exists, not
+// by a fixed policy: the opening build is created under a single slot so it
+// can inherit worn gear, and from the next request the character has both.
+// A bare `false` here asserted a precondition that this smoke's own first
+// successful run destroys, so it passed once and failed on every run after.
+assert.equal(view.slots[1].allowed,view.revision>0,'Second slot follows the stored row, not a fixed policy');
 if(!view.slots[0].tree){
  const opts=view.skillOptions,specializationId=opts.specializations.find(s=>s.unlocked)?.id??null;
  const request={...read,requestId:randomUUID(),request:{action:'create',slot:0,expectedRevision:view.revision,name:'Combat',gear:{},skills:{specializationId,capstoneId:null,activeSkills:[],talentRanks:{},signaturePassiveIds:[]}}};
@@ -50,6 +56,13 @@ if(!view.slots[0].tree){
  await verifyGameRevision(0,'create replay');
  view=(await call(read)).view;
  assert.equal(view.revision,created.receiptRevision);
+}
+// Once entitled, the second slot is seeded and projects its own editable tree,
+// independent of the first. Read-only: this smoke never writes to slot 1.
+if(view.slots[1].allowed){
+ assert.ok(view.slots[1].tree,'An entitled second slot projects its own tree');
+ assert.equal(view.slots[1].tree.loadoutSlot,1);
+ assert.notEqual(view.activeSlot,1,'Seeding the second slot must never equip it');
 }
 const tree=view.slots[0].tree;
 assert.ok(tree&&tree.nodes.length===108&&tree.pointsAvailable>0,'QA tree must have a free point');

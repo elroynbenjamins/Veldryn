@@ -24,18 +24,22 @@ function start(){
   appActive=AppState.currentState!=='background'&&AppState.currentState!=='inactive';
   preferenceKnown=false;
   const generation=++subscriptionGeneration;
-  let preferenceChanged=false;
+  let preferenceRevision=0;
+  const refreshPreference=()=>{
+    const revision=++preferenceRevision;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value=>{if(generation===subscriptionGeneration&&revision===preferenceRevision)setReduced(value);}).catch(()=>{});
+  };
   subscriptions=[
     AppState.addEventListener('change',status=>{
       if(generation!==subscriptionGeneration)return;
       const next=status==='active';
-      if(next!==appActive){appActive=next;emit();}
+      if(next!==appActive){appActive=next;if(next)refreshPreference();emit();}
     }),
-    AccessibilityInfo.addEventListener('reduceMotionChanged',value=>{if(generation!==subscriptionGeneration)return;preferenceChanged=true;setReduced(value);}),
+    AccessibilityInfo.addEventListener('reduceMotionChanged',value=>{if(generation!==subscriptionGeneration)return;preferenceRevision++;setReduced(value);}),
   ];
-  // A late initial read cannot overwrite a newer accessibility event or a
-  // preference from a later subscription lifetime.
-  void AccessibilityInfo.isReduceMotionEnabled().then(value=>{if(generation===subscriptionGeneration&&!preferenceChanged)setReduced(value);}).catch(()=>{});
+  // Refresh on resume: iOS may change the accessibility preference while the
+  // app is suspended. Older reads cannot overwrite a newer read or event.
+  refreshPreference();
 }
 function stop(){
   subscriptionGeneration++;

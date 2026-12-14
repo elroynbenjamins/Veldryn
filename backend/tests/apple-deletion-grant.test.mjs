@@ -187,7 +187,7 @@ function hostFixture({wrongRole=false}={}){
  const approvalId='00000000-0000-4000-8000-000000000008',approvalNonce='2'.repeat(64),approvalDigest=createHash('sha256').update(approvalNonce).digest('hex');
  const fakeExpiry=()=>new Date(Date.now()+299000).toISOString();
  const auth={
-  getClaims:async()=>({data:{claims:{iss:config.supabaseUrl+'/auth/v1',aud:'authenticated',role:'authenticated',is_anonymous:false,sub:state.owner,session_id:sessionId,iat:now(),exp:now()+120}},error:null}),
+  getClaims:async()=>({data:{claims:{iss:env.SUPABASE_URL+'/auth/v1',aud:'authenticated',role:'authenticated',is_anonymous:false,sub:state.owner,session_id:sessionId,iat:now(),exp:now()+120}},error:null}),
   getUser:async()=>({data:{user:{id:state.owner,is_anonymous:false,identities:[{provider:'apple'}]}},error:null})
  };
  const pool=url=>{
@@ -280,4 +280,44 @@ test('single-line key prepared for local CLI matches actual provider import',asy
  const values=prepareKeySecrets({teamId:config.teamId,keyId:config.keyId,pem:config.privateKey});
  const f=fake();const grant=await exchangeAppleDeletionGrant({...config,privateKey:values.VELDRYN_APPLE_SIGNIN_PRIVATE_KEY},input(),f.fetcher);
  assert.equal(grant.token,'refresh-a');
+});
+
+test('production capture host remains closed until both gates and exact project-scoped roles are configured',async()=>{
+ const f=hostFixture();
+ f.env.SUPABASE_URL='https://nyjwigipamnvpdvpauuv.supabase.co';
+ assert.equal((await f.request({action:'issue'})).status,404);
+ assert.deepEqual(f.calls,[]);
+ f.env.VELDRYN_APPLE_ERASURE_PRODUCTION_PILOT='true';
+ // Staging DB credentials must not be accepted by production.
+ assert.equal((await f.request({action:'issue'})).status,404);
+ assert.deepEqual(f.calls,[]);
+ for(const name of ['VELDRYN_APPLE_ERASURE_CAPTURE_DB_URL','VELDRYN_APPLE_ERASURE_APPROVAL_DB_URL']){
+  f.env[name]=f.env[name].replace('iqfmmpvwanvvmxcftfxw','nyjwigipamnvpdvpauuv');
+ }
+ assert.ok(readAppleErasureHostConfig(k=>f.env[k]));
+ f.env.VELDRYN_APPLE_ERASURE_ENABLED='false';
+ assert.equal((await f.request({action:'issue'})).status,404);
+ assert.deepEqual(f.calls,[]);
+ f.env.VELDRYN_APPLE_ERASURE_ENABLED='true';
+ f.state.owner=requestId;
+ assert.equal((await f.request({action:'approval_challenge',confirmation:'DELETE ACCOUNT'})).status,401);
+ assert.equal(f.provider.calls.length,0);
+ f.state.owner=accountId;
+ const challenge=await f.request({action:'approval_challenge',confirmation:'DELETE ACCOUNT'});
+ assert.equal(challenge.status,200);
+ const q=await challenge.json();
+ assert.deepEqual(await (await f.request({action:'approve',confirmation:'DELETE ACCOUNT',challengeId:q.challengeId,identityToken:jwt({nonce:f.approvalDigest})})).json(),{status:'approved'});
+ assert.equal((await f.request({action:'issue'})).status,403);
+ f.state.begun=true;
+ const issue=await f.request({action:'issue'});
+ assert.equal(issue.status,200);
+ const capture=await issue.json(),digest=createHash('sha256').update(capture.rawNonce).digest('hex');
+ assert.deepEqual(await (await f.request({action:'capture',challengeId:capture.challengeId,identityToken:jwt({nonce:digest}),authorizationCode:'synthetic-one-use-code'})).json(),{status:'captured'});
+ const count=f.provider.calls.length;
+ f.env.VELDRYN_APPLE_ERASURE_PRODUCTION_PILOT='false';
+ assert.equal((await f.request({action:'receipt',challengeId:capture.challengeId})).status,404);
+ assert.equal(f.provider.calls.length,count);
+ f.env.VELDRYN_APPLE_ERASURE_PRODUCTION_PILOT='true';
+ f.env.VELDRYN_APPLE_ERASURE_QA_ACCOUNT_ID=requestId;
+ assert.equal((await f.request({action:'issue'})).status,404,'changed account requires fresh deployment/host');
 });

@@ -46,6 +46,10 @@ on:
         description: Enable server-authoritative saved Stat Tree effects in co-op (requires deploy_coop)
         type: boolean
         default: false
+      accept_compact_skill_clear:
+        description: Production only - acknowledge that this deployment turns saved skill execution OFF (leave unticked to keep it on)
+        type: boolean
+        default: false
       confirm_compact_hosted_qa:
         description: Confirm authenticated staging QA and combat-effect parity for this exact production candidate
         type: boolean
@@ -70,7 +74,7 @@ jobs:
       PROJECT_REF: ${{ github.event.inputs.environment == 'production' && 'nyjwigipamnvpdvpauuv' || 'iqfmmpvwanvvmxcftfxw' }}
     steps:
       - name: Reject contradictory activation inputs
-        if: ${{ github.event.inputs.enable_compact_skills == 'true' || github.event.inputs.enable_regional_skills == 'true' || github.event.inputs.enable_stat_tree == 'true' || github.event.inputs.confirm_compact_hosted_qa == 'true' || github.event.inputs.deploy_coop == 'true' || github.event.inputs.deploy_choice == 'true' || github.event.inputs.functions_only != 'true' }}
+        if: ${{ github.event.inputs.enable_compact_skills == 'true' || github.event.inputs.enable_regional_skills == 'true' || github.event.inputs.enable_stat_tree == 'true' || github.event.inputs.confirm_compact_hosted_qa == 'true' || github.event.inputs.accept_compact_skill_clear == 'true' || github.event.inputs.enable_coop_stat_tree == 'true' || github.event.inputs.deploy_coop == 'true' || github.event.inputs.deploy_choice == 'true' || github.event.inputs.functions_only != 'true' }}
         run: exit 1
       - uses: supabase/setup-cli@v1
         with:
@@ -95,6 +99,17 @@ jobs:
         with:
           ref: ${{ github.event.inputs.source_ref }}
           fetch-depth: 0
+
+      # Every deployment clears COMPACT_SKILL_TREE_AUTHORITY before deploying,
+      # so that old secrets cannot activate unreviewed new bytes. That means a
+      # production deployment made for some other reason silently turns saved
+      # skill execution off unless it re-enables it. Make that a choice.
+      - name: Refuse to clear saved skill execution by accident
+        if: ${{ github.event.inputs.environment == 'production' && github.event.inputs.enable_compact_skills != 'true' && github.event.inputs.accept_compact_skill_clear != 'true' }}
+        run: |
+          echo "::error::This deployment clears COMPACT_SKILL_TREE_AUTHORITY, turning saved skill execution off in production."
+          echo "::error::Tick enable_compact_skills (with confirm_compact_hosted_qa) to keep it on, or accept_compact_skill_clear to turn it off on purpose."
+          exit 1
 
       - name: Validate selected deployment credentials
         run: |

@@ -106,10 +106,63 @@ if(candidateSuffix){
 const skillExpectation=process.env.ONLINE_SMOKE_COMPACT_SKILL_EXPECTATION??'ignore';
 if(!['ignore','required','paused'].includes(skillExpectation))throw Error('Invalid compact skill expectation');
 if(skillExpectation!=='ignore'&&process.env.ONLINE_SMOKE_GAMEPLAY_LOOP!=='true')throw Error('Compact skill validation requires the full gameplay loop');
-const before=await gameplay('GET');
+let before=await gameplay('GET');
 if(before.accountId!==session.user.id||!before.state||!Number.isSafeInteger(before.version))throw new Error('Gameplay read returned an invalid account-scoped snapshot.');
-if(before.state.activity)throw new Error('Dedicated smoke account must be idle before the settings idempotency check.');
+// A run that fails partway through the hunt rehearsal leaves this disposable
+// account in combat, which then fails every later run on this precondition
+// instead of on whatever is actually being tested. Clear a leftover rehearsal
+// once, through the ordinary stop command, and re-read.
+if(before.state.activity){
+  const recovery={requestId:`staging-smoke-recover-${Date.now()}-${Math.random().toString(36).slice(2,10)}`,expectedVersion:before.version,command:{type:'stop'}};
+  console.log('recoveringStaleActivity '+JSON.stringify({kind:before.state.activity.kind,targetId:before.state.activity.targetId??null}));
+  await gameplay('POST',recovery);
+  before=await gameplay('GET');
+  if(before.state.activity)throw new Error('Dedicated smoke account must be idle before the settings idempotency check, and a stop command did not clear its activity.');
+}
 if(!before.state.character)throw new Error('Dedicated staging smoke account needs a character for co-op entry verification.');
+
+// A `required` run proves that saved skills actually execute, so the dedicated
+// account has to carry a build with its skill slots filled. Ownership of that
+// fixture belongs here rather than in a human runbook: an earlier run left this
+// account with an empty slot selected, and every later run then failed on a
+// precondition instead of on the deployed behaviour under test. Repair it the
+// only legitimate way, through the authoritative choice endpoint, and prefer
+// activating a slot that is already complete over rewriting any saved build.
+// Nothing here touches progression, and the endpoint still enforces ownership,
+// revision and validation: a build it refuses stays refused.
+async function repairSelectedBuildFixture(characterId){
+  const policyVersion=/CONSTELLATION_POLICY_VERSION_V2='([^']+)'/.exec(readFileSync(new URL('../backend/src/server/combat/v2/stat-tree-constellation.generated.ts',import.meta.url),'utf8'))?.[1];
+  if(!policyVersion)throw Error('Could not read the choice policy version from the reviewed source');
+  const choice=async body=>{
+    const result=await fetch(`${base}/functions/v1/choice-loadouts-staging`,{method:'POST',headers:gameplayHeaders,body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+    const payload=await result.json().catch(()=>({}));
+    if(!result.ok||payload.ok!==true)throw Error(`Staging choice ${body.request?.action??'read'} failed (${result.status}): ${payload.error??'unknown error'}. The dedicated account must be allowlisted for saved-build QA.`);
+    return payload.view;
+  };
+  const read={characterId,policyVersion};
+  let view=await choice(read);
+  const need=view.skillOptions.activeSlots;
+  const filled=slot=>(view.slots[slot]?.skills?.activeSkills??[]).length>=need;
+  if(filled(view.activeSlot))return false;
+  const other=view.activeSlot===0?1:0;
+  if(filled(other)){
+    console.log('repairingQaFixture '+JSON.stringify({activate:other,reason:'selected slot has no skills'}));
+    view=await choice({...read,requestId:`staging-smoke-fixture-${Date.now()}-${Math.random().toString(36).slice(2,10)}`,request:{action:'activate',slot:other,expectedRevision:view.revision}});
+  }else{
+    const unlocked=view.skillOptions.skills.filter(x=>x.unlocked&&x.variants.some(v=>v.id===x.defaultVariantId&&v.unlocked));
+    if(unlocked.length<need)throw Error(`Dedicated QA character unlocks only ${unlocked.length} of the ${need} active skills a required run has to execute`);
+    const slot=view.activeSlot;
+    const selected={...view.slots[slot].skills,activeSkills:unlocked.slice(0,need).map(x=>({skillId:x.id,variantId:x.defaultVariantId}))};
+    console.log('repairingQaFixture '+JSON.stringify({save:slot,skills:selected.activeSkills.map(x=>x.skillId)}));
+    view=await choice({...read,requestId:`staging-smoke-fixture-${Date.now()}-${Math.random().toString(36).slice(2,10)}`,request:{action:'skills',slot,expectedRevision:view.revision,selected}});
+  }
+  if(!filled(view.activeSlot))throw Error('Repairing the QA build fixture left the selected slot incomplete');
+  return true;
+}
+if(skillExpectation==='required'&&await repairSelectedBuildFixture(before.state.character.id)){
+  before=await gameplay('GET');
+  if(before.state.activity)throw new Error('Repairing the QA build fixture left an activity running.');
+}
 if(skillExpectation!=='ignore'){
   const tree=before.confirmedTreeV2;
   if(!tree||tree.accountId!==session.user.id||tree.characterId!==before.state.character.id||tree.gameRevision!==before.version||!Object.values(tree.effects??{}).some(v=>typeof v==='number'&&v!==0))throw Error('Dedicated staging character needs an active nonempty saved Stat Tree');
@@ -167,7 +220,12 @@ if(gameplayLoop){
     assert.deepEqual(frozen.effects,before.confirmedTreeV2.effects);
     const compact=frozen.compactSkills;
     if(skillExpectation==='required'){
-      if(!compact||!Array.isArray(compact.selectedIds)||new Set(compact.selectedIds).size!==3||!Array.isArray(compact.unresolved)||compact.unresolved.length)throw Error('Dedicated QA character must have three supported, compiled skills');
+      // Say which part is wrong. A bare "must have three supported skills" sent
+      // the last investigation to the database to work out whether the profile
+      // was missing entirely or merely short.
+      if(!compact)throw Error('Compact skill authority is active but combat froze no compact profile: the deployed secret may not have reached a warm function instance yet');
+      if(!Array.isArray(compact.selectedIds)||new Set(compact.selectedIds).size!==3)throw Error('Dedicated QA character must have three distinct compiled skills, got '+JSON.stringify(compact.selectedIds));
+      if(!Array.isArray(compact.unresolved)||compact.unresolved.length)throw Error('Frozen profile still carries an unresolved report: '+JSON.stringify(compact.unresolved));
       // The frozen profile is the lane's executable subset, so whatever it
       // could not run must be named rather than left for the player to infer
       // from the numbers. An unrecognised entry means a reduction nobody

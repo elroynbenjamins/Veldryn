@@ -12,6 +12,8 @@ import {
  partyEventGearPieceV51,type PartyGearPieceV51,
 } from './weekly-party-event-gear-v51';
 import type {PartyChestTierV51} from './weekly-party-event-chests-v51';
+import {EQUIPMENT_V2_PROFILES} from '../../../../apps/mobile/src/core/equipment-crafting-v2-foundation';
+import {workshopStatsV2} from '../../../../apps/mobile/src/core/equipment-v2-base-stats';
 
 export const PARTY_EVENT_TEMPLATES_V66_RELEASED=false;
 export const PARTY_EVENT_TEMPLATES_V66_VERSION='party-event-templates-v66' as const;
@@ -97,4 +99,46 @@ export function assertPartyEventTemplatesV66():true{
    throw Error('party_event_v66_invalid_item_variants');
  }
  return true;
+}
+
+/** 2.3 design candidate, independent of the historical V66 template identity.
+ * The current mobile Workshop budget supports a 1–5 preview. Reconcile
+ * older event descriptors with its actual legal slot profiles, without
+ * rewriting earned T6–T9 entitlements or granting a crafted EQ2 substitute.
+ * Common Q50 only: no rarity roll, affixes, sockets, equip or mint authority.
+ */
+export function previewPartyEventEquipment23(pieceId:string,tier:PartyChestTierV51,qaEnabled=false){
+ if(!qaEnabled||PARTY_EVENT_TEMPLATES_V66_RELEASED||process.env.NODE_ENV==='production')
+  throw Error('party_event_equipment_23_unreleased');
+ const template=partyEventTemplateV66(pieceId,tier);
+ const set=PARTY_EVENT_GEAR_SETS_V51.find(s=>s.id===template.setId);
+ if(!set)throw Error('party_event_equipment_23_missing_set');
+ const allowed=EQUIPMENT_V2_PROFILES[template.slot];
+ const original=template.profile;
+ // Only three existing descriptors conflict with the current Workshop
+ // slot profiles. Preserve their identity; propose the closest legal
+ // alternative for review rather than silently accepting an illegal roll.
+ const profile=allowed.includes(original)?original:
+  template.slot==='gloves'&&original==='defense'?'attack_defense':
+  template.slot==='amulet'&&original==='defense_health'?'health':
+  template.slot==='cape'&&original==='attack_defense'?'attack_health':null;
+ if(profile===null||!allowed.includes(profile))
+  throw Error('party_event_equipment_23_unresolved_profile');
+ const supported=tier<=5;
+ const baseline=supported?workshopStatsV2({
+  id:template.pieceId,tier,slot:template.slot,profile,
+ },50):null;
+ if(baseline&&Object.values(baseline).some(n=>!Number.isFinite(n)||n<0))
+  throw Error('party_event_equipment_23_invalid_budget');
+ return {
+  version:'party-event-equipment-23-review' as const,
+  templateKey:template.templateKey,pieceId:template.pieceId,name:template.name,
+  family:template.family,setId:set.id,setName:set.name,slot:template.slot,tier,
+  originalProfile:original,proposedProfile:profile,profileChanged:profile!==original,
+  commonQuality50BaseStats:baseline,
+  setBonuses:structuredClone(set.bonuses),
+  status:supported?'candidate_stats_only' as const:'waiting_for_future_tier' as const,
+  classRestriction:null,affixes:null,readyForIssuance:false as const,
+  setEffectsEnabled:false as const,claimable:false as const,
+ };
 }

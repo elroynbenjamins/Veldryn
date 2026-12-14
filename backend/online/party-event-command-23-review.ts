@@ -7,6 +7,7 @@ import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-s
 import {partyEventCadenceAt,type WeeklyPartyFamily} from '../src/server/party/weekly-party-events-v2';
 import {partyEventFamilyDesignV8} from '../src/server/party/weekly-party-distinct-finales-v8';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
+import {materializeEnrolledPartyStage23} from './party-event-enrollment-23-review';
 import {PARTY_EVENT_READONLY_STATUS_SQL_V33,parsePartyEventReadOnlyStatusV33} from './party-event-readonly-status-v33';
 import {parsePartyEventCommand23,PARTY_COMMAND_23_VERSION,type PartyCommandResult23} from '../../apps/mobile/src/core/party-event-command-23';
 export const PARTY_COMMAND_23_RELEASED=false;
@@ -96,7 +97,13 @@ export function createPartyEventCommandReview23(pool:ChestPoolV70,ports:{
       // V17 owns the EP, sealed supply, objective and vote gates. Any
       // enrolled member may request the same verified stage transition.
       result=await invoke('SELECT private.advance_party_event_stage_v17($1::uuid,$2::timestamptz,$3::integer,$4) AS result',
-       [event.party_id,when,command.stage,requestKey]);break;
+       [event.party_id,when,command.stage,requestKey]);
+      // V16 requires an already opened stage. The original full-week
+      // plan now materializes in the same transaction as the transition.
+      // No new stage is visible with missing or rerolled supply orders.
+      if(command.stage===1||command.stage===2)
+       await materializeEnrolledPartyStage23(tx,event.party_id,week,command.stage===1?2:3);
+      break;
      case 'save_loadout':
       // Only a published, owned, legal co-op loadout at exact revision.
       result=await invoke('SELECT private.save_party_event_boss_loadout_v18($1::uuid,$2::timestamptz,$3::uuid,$4,$5::bigint) AS result',

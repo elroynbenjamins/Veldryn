@@ -59,10 +59,10 @@ export function gatheringToolEffects(state:GameState,skillId:GatheringSkillId){
   const copy=equippedGatheringToolRoll(state,skillId,tool.tier);
   baseReduction+=gatheringToolBaseReduction(1-tool.actionTimeMultiplier,copy);
   if(copy?.bonus.stat==='speed')speedMultiplier*=1-gatheringToolBonusBasisPoints(copy)/10000;
-  if(copy?.bonus.stat==='rarity')rarityBonus+=copy.bonus.basisPoints/10000;
+  if(copy?.bonus.stat==='rarity')rarityBonus+=gatheringToolBonusBasisPoints(copy)/10000;
   // XP rolls add across distinct equipped tiers of this skill only.
   // Never include the legacy best-tool pointer a second time.
-  if(copy?.bonus.stat==='xp')xpBonus+=copy.bonus.basisPoints/10000;
+  if(copy?.bonus.stat==='xp')xpBonus+=gatheringToolBonusBasisPoints(copy)/10000;
  }
  const timeMultiplier=1-gatheringToolCombinedReduction(baseReduction,speedMultiplier);
  return {baseReduction,rolledSpeedReduction:1-speedMultiplier,effectiveReduction:1-timeMultiplier,timeMultiplier,rarityChanceMultiplier:1+rarityBonus,skillXpMultiplier:1+Math.min(xpBonus,GATHERING_TOOL_MAX_XP_BONUS_BPS/10000),count:tools.length};

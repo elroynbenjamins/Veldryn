@@ -55611,20 +55611,20 @@ var GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY = {
   mythic: [600, 700]
 };
 var GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY = {
-  common: [300, 400],
-  uncommon: [400, 500],
-  rare: [500, 600],
-  epic: [600, 700],
-  legendary: [700, 900],
-  mythic: [900, 1100]
+  common: [200, 300],
+  uncommon: [300, 400],
+  rare: [400, 500],
+  epic: [500, 600],
+  legendary: [600, 800],
+  mythic: [800, 1e3]
 };
 function gatheringToolBonusRange(itemId, stat, rarity = "common") {
-  if (stat === "speed") return GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY[rarity];
-  if (stat === "rarity") return GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY[rarity];
   const tier = gatheringToolDef(itemId)?.tier;
   if (!tier) return void 0;
-  const [min, max] = GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY[rarity];
-  return [min + (tier - 1) * 100, max + (tier - 1) * 100];
+  const bands = stat === "speed" ? GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY : stat === "rarity" ? GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY : GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY;
+  const [min, max] = bands[rarity];
+  const capOffset = tier >= 4 ? 200 : tier >= 2 ? 100 : 0;
+  return [min, max + capOffset];
 }
 function gatheringToolBonusBasisPoints(copy) {
   const stored = gatheringToolStoredBonusRange(copy.itemId, copy.bonus.stat);

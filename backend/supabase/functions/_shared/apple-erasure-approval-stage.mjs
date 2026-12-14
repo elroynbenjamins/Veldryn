@@ -30,6 +30,10 @@ export function createAppleErasureApprovalStore({pool}){
   return result.rows[0][key];
  };
  return Object.freeze({
+  async readChallenge(q){
+   if(!uuid(q?.accountId)||!uuid(q?.sessionId))throw Error('APPLE_APPROVAL_UNAVAILABLE');
+   return read('select private.apple_erasure_read_approval_challenge_candidate($1::uuid,$2::uuid) as challenge',[q.accountId,q.sessionId],'challenge');
+  },
   async consumeChallenge(q){
    if(!uuid(q?.accountId)||!uuid(q?.sessionId)||!uuid(q?.challengeId))throw Error('APPLE_APPROVAL_UNAVAILABLE');
    return read('select private.apple_erasure_consume_approval_candidate($1::uuid,$2::uuid,$3::uuid) as challenge',[q.accountId,q.sessionId,q.challengeId],'challenge');

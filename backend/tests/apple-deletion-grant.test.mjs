@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign,verify,createHash} from 'node:crypto';
+import {createAppleErasureApprovalStage,createAppleErasureApprovalStore} from '../supabase/functions/_shared/apple-erasure-approval-stage.mjs';
 import {createAppleErasureCaptureStage} from '../supabase/functions/_shared/apple-erasure-capture-stage.mjs';
 import {openAppleErasureGrant} from '../supabase/functions/_shared/apple-erasure-grant-envelope.mjs';
-import {APPLE_NATIVE_CLIENT_ID,exchangeAppleDeletionGrant,revokeAppleDeletionGrant} from '../supabase/functions/_shared/apple-deletion-grant.mjs';
+import {APPLE_NATIVE_CLIENT_ID,exchangeAppleDeletionGrant,revokeAppleDeletionGrant,verifyAppleErasureApproval} from '../supabase/functions/_shared/apple-deletion-grant.mjs';
 const rsa=generateKeyPairSync('rsa',{modulusLength:2048}),ec=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
 const config={enabled:true,supabaseUrl:'https://iqfmmpvwanvvmxcftfxw.supabase.co',clientId:APPLE_NATIVE_CLIENT_ID,teamId:'TEAM123456',keyId:'KEY1234567',privateKey:ec.privateKey.export({type:'pkcs8',format:'pem'})};
 const subject='apple-subject-a',rawNonce='1'.repeat(64),nonce=createHash('sha256').update(rawNonce).digest('hex');
@@ -123,4 +124,38 @@ test('invalid encryption key fails before consuming challenge; uncertain persist
  const capture=createAppleErasureCaptureStage({...x.options,persistGrant:async()=>{throw Error('sensitive DB error');}});
  assert.deepEqual(await capture(x.session,x.payload),{status:'reconcile_or_fresh_authorization'});
  assert.equal(x.f.calls.length,2);assert.deepEqual(await capture(x.session,x.payload),{status:'denied'});assert.equal(x.f.calls.length,2);
+});
+
+test('fresh approval uses only Apple signing keys; no code exchange or revocation',async()=>{
+ const f=fake();assert.deepEqual(await verifyAppleErasureApproval(config,input(),f.fetcher),{verified:true});
+ assert.deepEqual(f.calls.map(x=>x.url),['https://appleid.apple.com/auth/keys']);
+ for(const token of [jwt({nonce:'wrong'}),jwt({sub:'other'}),jwt({iat:now()-600})]){
+  const g=fake();await assert.rejects(verifyAppleErasureApproval(config,{...input(),identityToken:token},g.fetcher),{code:'invalid_identity'});assert.equal(g.calls.length,1);
+ }
+});
+test('fresh approval records exact one-use server challenge, no client account or subject',async()=>{
+ const f=fake(),session={accountId,sessionId,expiresAtMs:Date.now()+60000},calls=[];
+ const q={accountId,sessionId,requestId,challengeId,subject,rawNonce,consumed:true};
+ let consumed=false;
+ const pool={query:async(sql,args)=>{
+  calls.push({sql,args});
+  if(sql.includes('consume_approval')){const challenge=consumed?null:q;consumed=true;return {rows:[{challenge}]};}
+  if(sql.includes('record_approval'))return {rows:[{recorded:true}]};
+  throw Error('unexpected SQL');
+ }};
+ const stage=createAppleErasureApprovalStage({config,...createAppleErasureApprovalStore({pool}),fetcher:f.fetcher});
+ assert.deepEqual(await stage(session,{challengeId,identityToken:jwt(),subject:'spoof',accountId:'spoof'}),{status:'approved'});
+ assert.deepEqual(calls.map(x=>x.args),[[accountId,sessionId,challengeId],[accountId,sessionId,requestId,challengeId,subject]]);
+ assert.deepEqual(await stage(session,{challengeId,identityToken:jwt()}),{status:'denied'});
+ assert.equal(f.calls.length,1);
+});
+test('wrong identity, wrong session, expired JWT and disabled production never record approval',async()=>{
+ const f=fake(),session={accountId,sessionId,expiresAtMs:Date.now()+60000};let records=0;
+ const options={config,fetcher:f.fetcher,consumeChallenge:async()=>({accountId,sessionId,requestId,challengeId,subject,rawNonce,consumed:true}),recordApproval:async()=>{records++;return true;}};
+ const stage=createAppleErasureApprovalStage(options);
+ assert.deepEqual(await stage(session,{challengeId,identityToken:jwt({sub:'other'})}),{status:'reconcile'});
+ assert.deepEqual(await stage({...session,sessionId:requestId},{challengeId,identityToken:jwt()}),{status:'denied'});
+ assert.deepEqual(await stage({...session,expiresAtMs:0},{challengeId,identityToken:jwt()}),{status:'denied'});
+ assert.deepEqual(await createAppleErasureApprovalStage({...options,config:{...config,supabaseUrl:'https://nyjwigipamnvpdvpauuv.supabase.co'}})(session,{challengeId,identityToken:jwt()}),{status:'unavailable'});
+ assert.equal(records,0);assert.equal(f.calls.length,1);
 });

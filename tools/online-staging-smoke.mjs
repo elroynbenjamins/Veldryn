@@ -168,6 +168,19 @@ if(gameplayLoop){
     const compact=frozen.compactSkills;
     if(skillExpectation==='required'){
       if(!compact||!Array.isArray(compact.selectedIds)||new Set(compact.selectedIds).size!==3||!Array.isArray(compact.unresolved)||compact.unresolved.length)throw Error('Dedicated QA character must have three supported, compiled skills');
+      // The frozen profile is the lane's executable subset, so whatever it
+      // could not run must be named rather than left for the player to infer
+      // from the numbers. An unrecognised entry means a reduction nobody
+      // reviewed, so the run fails rather than printing it as normal.
+      const omitted=frozen.omittedEffects??[];
+      if(!Array.isArray(omitted))throw Error('Frozen snapshot reported a malformed omission list');
+      const known=['capstone:','passive:','effect:','support_cast:','self_shield:','shield_reflect:','control:','incoming_crit:','resource_spend:','resource:','guard_timeline','evade_timeline'];
+      for(const entry of omitted){
+        if(typeof entry!=='string'||!known.some(prefix=>entry===prefix||entry.startsWith(prefix)))throw Error('Unrecognised omitted effect on the frozen snapshot: '+entry);
+      }
+      if(!compact.direct.length)throw Error('Frozen profile has no rotation left to execute');
+      console.log('compactOmittedEffects '+JSON.stringify(omitted));
+      loopChecks.push('compact_omissions_reported');
     }else if(compact!==undefined)throw Error('Paused skill authority must not freeze a compact skill profile');
     const startReplay=await gameplay('POST',start.body);
     assert.deepEqual(startReplay,started,'Starting combat twice with the exact request must replay one receipt');

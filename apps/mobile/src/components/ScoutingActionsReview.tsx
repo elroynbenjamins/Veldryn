@@ -2,7 +2,7 @@ import {accountExplorationLevelFromXp} from '../core/progression';
 import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {companionOwned} from '../core/companion-runtime';
 import {individualCompanionPower,companionTeamPower} from '../../../../backend/src/server/companions/team';
-import {adventureDurationMs,adventureDurationLabel} from '../core/scouting-adventure-setup';
+import {adventureDurationMs,adventureDurationLabel,recommendAdventureTeam} from '../core/scouting-adventure-setup';
 import {scoutingAdventureText} from '../i18n/scouting-adventure-copy';
 import {companionArtSource} from '../theme/companion-art';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -111,8 +111,13 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const chapter=chapters[chapterIndex];
  const chapterRoutes=routes.filter(r=>chapter?.regionIds.includes(r.zoneId));
  const nav=(key:Parameters<typeof explorationNavigationText>[1])=>explorationNavigationText(language,key);
- const eligibleMissions=availableScoutingMissions(snapshot);
- const missionCount=snapshot.expeditionBoard?snapshot.expeditionBoard.offers.filter(o=>!o.startedAssignmentId).length:eligibleMissions.length;
+ const eligibleMissions=useMemo(()=>availableScoutingMissions(snapshot),[snapshot]);
+ const availableMissionTeamKey=available.join('|');
+ const readyMissionIds=useMemo(()=>new Set(eligibleMissions.filter(m=>recommendAdventureTeam(m.missionId,m.special,availableMissionTeamKey.split('|').filter(Boolean),owned,snapshot.camp.level).length>0).map(m=>m.missionId)),[eligibleMissions,availableMissionTeamKey,owned,snapshot.camp.level]);
+ // The Missions tab is the repeatable companion expedition board. Landmark
+ // discoveries stay in their zone; unavailable expeditions remain visible there.
+ const expeditionMissions=eligibleMissions.filter(m=>!m.special&&readyMissionIds.has(m.missionId));
+ const missionCount=snapshot.expeditionBoard?snapshot.expeditionBoard.offers.filter(o=>!o.startedAssignmentId).length:expeditionMissions.length;
  const routeState=(r:typeof routes[number])=>{
   const mapped=scout.discoveredRouteIds.includes(r.legacyId);
   const canMap=scoutingAvailability(scout,r,'route')==='available';
@@ -182,11 +187,11 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
   <View accessibilityRole="tablist" style={[s.tabRow,{borderBottomColor:C.line}]}>{(['Explore','Missions','Assignments'] as const).filter(t=>!recruitmentRequired||t==='Assignments').map(t=><Pressable key={t} accessibilityRole="tab" accessibilityState={{selected:t===visibleTab,disabled:busy}} disabled={busy} onPress={()=>{if(t==='Explore'&&tab==='Explore')setPage('zones');setTab(t);}} style={[s.tabButton,{borderBottomColor:t===visibleTab?C.info:C.line},busy&&s.disabled]}><View style={s.tabLabel}>{!singleColumn&&fontScale<1.3?<LineworkIcon name={t==='Explore'?'expedition':t==='Missions'?'quests':'journal'} size={18} tint={t===visibleTab?C.info:C.muted}/>:null}<Text style={{fontSize:13,flexShrink:1,textAlign:'center',fontWeight:t===visibleTab?'800':'600',color:t===visibleTab?C.info:C.muted}}>{nav(t==='Explore'?'explore':t==='Missions'?'missions':'assignments')+(t==='Missions'&&missionCount?' ('+missionCount+')':'')+(t==='Assignments'&&running.length?' ('+running.length+')':'')}</Text></View></Pressable>)}</View>
   {visibleTab==='Missions'&&snapshot.expeditionBoard?<RotatingExpeditionBoardReview board={snapshot.expeditionBoard} snapshot={snapshot} state={state} owned={owned} available={available} nowMs={nowMs} busy={busy} trainingBusy={trainingBusy} onSend={command=>void run({kind:'dispatch',command})} onRefresh={onReportsRefresh??onRefresh} onReleaseCompanion={equippedHere&&onCommand?()=>void releaseCompanion():undefined}/>:null}
   {visibleTab==='Missions'&&!snapshot.expeditionBoard?<View style={s.root}>
-   {!eligibleMissions.length?<><Text style={[s.body,{color:C.muted}]}>{missionCopy.none}</Text>{button(nav('explore'),()=>{setTab('Explore');setPage('zones');},busy)}</>
-   :eligibleMissions.map(m=>{
+   {!expeditionMissions.length?<><Text style={[s.body,{color:C.muted}]}>{eligibleMissions.some(m=>!m.special)?adventure('noTeam'):missionCopy.none}</Text>{button(nav('explore'),()=>{setTab('Explore');setPage('zones');},busy)}</>
+   :expeditionMissions.map(m=>{
     const r=routeFor(m.routeId);
     const hours=Math.round(m.durationMs/360000)/10;
-    return <Pressable key={m.missionId} accessibilityRole="button" accessibilityLabel={m.name} accessibilityState={{disabled:busy||trainingBusy}} disabled={busy||trainingBusy} onPress={()=>openMission(m.routeId,m.missionId)} style={[s.report,{borderColor:m.special?C.selectionLine:C.line,backgroundColor:C.panel},(busy||trainingBusy)&&s.disabled]}>
+    return <Pressable key={m.missionId} accessibilityRole="button" accessibilityLabel={m.name} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>openMission(m.routeId,m.missionId)} style={[s.report,{borderColor:C.line,backgroundColor:C.panel},busy&&s.disabled]}>
      <View style={s.journalRow}>
       {r?<View style={[s.routeThumb,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={r.zoneId}/></View>:null}
       <View style={s.routeOptionText}>
@@ -199,7 +204,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
      </View>
     </Pressable>;
    })}
-   {trainingBusy&&eligibleMissions.length?<Text style={[s.body,{color:C.warning}]}>{adventure('trainingBusy')}</Text>:null}
+   {trainingBusy&&expeditionMissions.length?<Text style={[s.body,{color:C.warning}]}>{adventure('xpBusy')}</Text>:null}
   </View>:null}
   {visibleTab==='Assignments'?<View style={s.root}>
    {!reports.length?<><Text style={[s.body,{color:C.muted}]}>{copy.noReports}</Text>{!recruitmentRequired?button(nav('explore'),()=>{setTab('Explore');setPage('zones');},busy):null}</>:null}
@@ -267,7 +272,10 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
     {zoneMissions.map(m=>{
      const xp=m.special?m.bonusExplorationXp:trainingBusy?0:scoutingRepeatXp(m.routeId,m.durationMs/60000,'camp');
      const rewards=m.special?[adventure('landmark'),adventure('materials')]:[adventure('companionXp'),adventure('bondXp'),adventure('essence'),adventure('gold'),adventure('materials')];
-     return activityCard(m.missionId,(m.special?adventure('landmark'):adventure('expedition'))+' · '+m.name,[m.durationMs/3600000+'h',...(xp>0?[xpLabel(xp)]:[]),...rewards].join(' · '),()=>selectAdventure('mission',m.missionId));
+     const teamReady=readyMissionIds.has(m.missionId);
+     // Keep the existing release-companion recovery available from the zone.
+     const canRelease=!!equippedHere&&!!onCommand&&!teamReady&&recommendAdventureTeam(m.missionId,m.special,[...available,equippedHere],owned,snapshot.camp.level).length>0;
+     return activityCard(m.missionId,(m.special?adventure('landmark'):adventure('expedition'))+' · '+m.name,teamReady?[m.durationMs/3600000+'h',...(xp>0?[xpLabel(xp)]:[]),...rewards].join(' · '):adventure('noTeam')+(canRelease?' · '+adventure('release'):''),()=>selectAdventure('mission',m.missionId),!teamReady&&!canRelease);
     })}
     {trainingSecondary?<Pressable accessibilityRole="button" accessibilityState={{expanded:showAdvanced,disabled:busy}} disabled={busy} onPress={()=>setShowAdvanced(v=>!v)} style={[s.selector,{borderTopWidth:1,borderTopColor:C.line}]}><Text style={[s.heading,{flex:1,color:C.info}]}>{adventure('more')} · {adventure('train')}</Text><Text style={{color:C.info}}>{showAdvanced?'⌃':'⌄'}</Text></Pressable>:null}
     {showPractice?activityCard('practice',adventure('train'),'5m · '+xpLabel(scoutingRepeatXp(route.legacyId,5,'practice')),()=>selectAdventure('practice'),trainingBusy):null}

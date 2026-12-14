@@ -6,7 +6,7 @@ import {emptyCharacterBuildStateV2} from '../build-mutations';
 import {CLASS_ROLES_V2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from '../build-contract';
 import {serverBuildCatalogV2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
 import {classChoiceTreeV2,compileChoiceNodesV2} from '../choice-progression-engine-authority';
-import {completePersistedChoiceSkillsV2,defaultChoiceLoadoutsV2,initializeChoiceLoadoutsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
+import {completePersistedChoiceSkillsV2,completePersistedChoiceSlotsV2,defaultChoiceLoadoutsV2,initializeChoiceLoadoutsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
 const cls='DAWNKEEPER' as const,characterId='C',accountId='A';
 const ctx:ChoiceLoadoutContextV2={authenticatedAccountId:accountId,authenticatedCharacterId:characterId,verified:{classId:cls,level:75,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:[0,1]};
 const skill=(name:string)=>{const s=SKILL_IDENTITIES_V2.find(x=>x.classId===cls&&x.name===name)!;return {skillId:s.id,variantId:s.variants[0].id};};
@@ -262,3 +262,39 @@ const custom={...hybrid,activeSkills:hybrid.activeSkills.map((s,i)=>i===0?{...s,
 const customBuild=planChoiceLoadoutMutationV2(liveEmpty,liveCtx,{action:'create',slot:0,expectedRevision:0,name:'Custom',selected:custom});
 assert.deepEqual(completePersistedChoiceSkillsV2(customBuild,liveCtx),customBuild);
 console.log('PASS: level-10 skill unlock, preserved skill/variant IDs, full production slot validation and unchanged stored revisions.');
+
+ // The second build slot: a row written under the opening single-slot
+ // entitlement leaves preset 1 null, so the second tab had no tree to edit.
+const {inheritedCombatGear:_inherited,...withoutInheritance}=hasTreePoints;
+const twoSlots:ChoiceLoadoutContextV2={...withoutInheritance,allowedSlots:[0,1]};
+assert.equal(rootAllocated.builds.presets[1],null);
+assert.equal(rootAllocated.trees[1],null);
+const seeded=completePersistedChoiceSlotsV2(rootAllocated,twoSlots);
+assert.ok(seeded.builds.presets[1],'second slot is seeded once entitled');
+assert.deepEqual(seeded.trees[1],[]);
+// The saved build and the active slot are untouched: seeding never equips.
+assert.deepEqual(seeded.builds.presets[0],rootAllocated.builds.presets[0]);
+assert.deepEqual(seeded.trees[0],rootAllocated.trees[0]);
+assert.equal(seeded.builds.selectedSlot,rootAllocated.builds.selectedSlot);
+assert.equal(seeded.builds.revision,rootAllocated.builds.revision);
+// Both tabs now project their own editable tree, and they are independent.
+const bothTabs=treeView.projectChoiceLoadoutsV2(seeded,twoSlots);
+assert.ok(bothTabs.slots[0].tree&&bothTabs.slots[1].tree,'both slots project a tree');
+assert.equal(bothTabs.slots[1].allowed,true);
+assert.equal(bothTabs.slots[1].tree?.loadoutSlot,1);
+assert.deepEqual(bothTabs.slots[0].tree?.nodes.filter(n=>n.allocated).map(n=>n.id),[rootId]);
+assert.deepEqual(bothTabs.slots[1].tree?.nodes.filter(n=>n.allocated),[]);
+const editedSecond=planChoiceLoadoutMutationV2(seeded,twoSlots,{action:'tree',slot:1,expectedRevision:seeded.builds.revision,operation:{kind:'allocate',nodeId:rootId}});
+assert.deepEqual(editedSecond.trees[1],[rootId]);
+assert.deepEqual(editedSecond.trees[0],seeded.trees[0],'editing slot 1 leaves slot 0 alone');
+assert.equal(editedSecond.builds.selectedSlot,rootAllocated.builds.selectedSlot,'editing slot 1 does not equip it');
+// Refunding slot 1 back to empty leaves slot 0's saved tree intact.
+const refundedSecond=planChoiceLoadoutMutationV2(editedSecond,twoSlots,{action:'tree',slot:1,expectedRevision:editedSecond.builds.revision,operation:{kind:'refund',nodeId:rootId}});
+assert.deepEqual(refundedSecond.trees,[[rootId],[]]);
+// Normalization is idempotent and never disturbs a slot that already exists.
+assert.equal(completePersistedChoiceSlotsV2(seeded,twoSlots),seeded);
+assert.equal(completePersistedChoiceSlotsV2(editedSecond,twoSlots),editedSecond);
+// Still a single slot while the account is only entitled to one.
+assert.equal(completePersistedChoiceSlotsV2(rootAllocated,hasTreePoints),rootAllocated);
+console.log('PASS: the second build slot is seeded once entitled, stays independent and never equips itself.');
+

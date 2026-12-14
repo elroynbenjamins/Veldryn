@@ -103,3 +103,87 @@ export function reviewPartyEventVisualReplayV2(input:PartyReplayInputV96,focusAc
  const {result,frames}=executePartyReplayV96(input,true,true);
  return projectGroupVisualReviewV2(input.combat,result,index,'party_event',true,frames);
 }
+
+
+/** 2.3 finale detail sidecar. Actual engine events only, with encounter-local
+ * aliases. The legacy V96 review and V97 digest remain unchanged. */
+export interface PartyFinaleCue23 {
+ readonly atMs:number;
+ readonly kind:'warning'|'impact'|'interrupt'|'phase';
+ readonly abilityId:string;
+ readonly title:string;
+ readonly castTimeMs?:number;
+ readonly interruptible?:boolean;
+ readonly hpThresholdPct?:number;
+ readonly allyId?:string;
+}
+const phaseNames23:Readonly<Record<string,string>>={
+ PE_V90_CARAVAN_FORMATION:'Defensive Formation',
+ PE_V90_CARAVAN_LAST_STAND:'Last Stand',
+ PE_V90_NIGHTFALL_SHROUD:'Nightfall Shroud',
+ PE_V90_NIGHTFALL_LAST_HUNT:'The Last Hunt',
+ PE_V90_WARD_IGNITION:'Ward Ignition',
+ PE_V90_WARD_FRACTURE:'Fractured Wards',
+ PE_V90_RELIQUARY_REFLECTION:'Mirror Veil',
+ PE_V90_RELIQUARY_FRACTURED_MIRROR:'Fractured Mirror',
+};
+
+/** Runs exactly the same two simulations as V96. Only the selected tier
+ * captures presentation frames, avoiding a second visual replay pass.
+ * The focus ID must be an authenticated roster member in any future host.
+ * No private character or account IDs in the presentation sidecar. */
+export function reviewPartyFinaleTierDetail23(
+ input:PartyReplayInputV96,focusAccountId:string|null,qaEnabled=false,
+){
+ if(!qaEnabled||process.env.NODE_ENV==='production')throw Error('party_finale_detail_23_unreleased');
+ const focus=focusAccountId===null?-1:input.witness.roster.findIndex(row=>row.accountId===focusAccountId);
+ if(focusAccountId!==null&&focus<0)throw Error('party_finale_detail_23_viewer_not_in_roster');
+ const {review,result,frames}=executePartyReplayV96(input,true,focus>=0);
+ const boss=input.combat.enemies[0];
+ const abilities=new Map(boss.abilities.map(a=>[a.id,a]));
+ const phases=new Map((boss.phases??[]).map(p=>[p.id,p]));
+ const aliases=new Map(input.combat.players.map((a,i)=>[a.id,'ally-'+(i+1)]));
+ const cues:PartyFinaleCue23[]=[];
+ // Track one boss cast at a time; don't invent a successful interrupt
+ // for a different actor or a cast that was never started.
+ let casting:string|null=null;
+ for(const e of result.events){
+  const a=e.abilityId?abilities.get(e.abilityId):undefined;
+  if(e.actorId===boss.id&&e.type==='cast_start'&&a){
+   casting=a.id;
+   cues.push({atMs:e.atMs,kind:'warning',abilityId:a.id,title:a.name,
+    castTimeMs:a.castTimeMs,interruptible:a.interruptible===true});
+  }else if(e.actorId===boss.id&&e.type==='cast_complete'&&a){
+   if(casting===a.id)casting=null;
+   cues.push({atMs:e.atMs,kind:'impact',abilityId:a.id,title:a.name});
+  }else if(e.type==='interrupt'&&e.targetId===boss.id&&e.interruptedAbilityId===casting&&casting!==null){
+   const interrupted=abilities.get(casting);
+   const allyId=e.actorId?aliases.get(e.actorId):undefined;
+   if(interrupted&&allyId)cues.push({atMs:e.atMs,kind:'interrupt',
+    abilityId:interrupted.id,title:interrupted.name,allyId});
+   casting=null;
+  }else if(e.actorId===boss.id&&e.type==='phase'&&e.abilityId){
+   const phase=phases.get(e.abilityId);
+   if(phase)cues.push({atMs:e.atMs,kind:'phase',abilityId:phase.id,
+    title:phaseNames23[phase.id]??phase.id,
+    hpThresholdPct:Math.round(phase.hpPct*100)});
+  }
+ }
+ if(cues.length>1024)throw Error('party_finale_detail_23_cue_limit');
+ const finalBoss=result.enemies[0];
+ if(!finalBoss||!Number.isFinite(finalBoss.hp)||finalBoss.hp<0||
+  finalBoss.hp>boss.stats.maxHp||!Number.isFinite(boss.stats.maxHp)||boss.stats.maxHp<=0)
+  throw Error('party_finale_detail_23_invalid_boss_state');
+ const contributions=review.audit.contributions.map((row,i)=>{
+  const role=input.combat.players[i].role;
+  if(role==='enemy')throw Error('party_finale_detail_23_invalid_role');
+  return {allyId:'ally-'+(i+1),role,damageDone:row.damageDone,
+   healingDone:row.healingDone,shieldsCreated:row.shieldsCreated,
+   damageTaken:row.damageTaken,interrupts:row.interrupts};
+ });
+ const details={bossMaxHp:boss.stats.maxHp,bossRemainingHp:finalBoss.hp,
+  contributions,cues};
+ const detailsDigest=enemyV2SnapshotDigest({resultDigest:review.audit.resultDigest,...details});
+ const visual=focus<0?null:projectGroupVisualReviewV2(input.combat,result,focus,'party_event',true,frames);
+ return {review,details,detailsDigest,visual};
+}

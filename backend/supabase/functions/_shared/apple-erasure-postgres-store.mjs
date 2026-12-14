@@ -120,6 +120,14 @@ export function createAppleErasureCaptureStore({pool,newChallengeId=()=>crypto.r
    const row=await one(pool,'select private.apple_erasure_consume_challenge_candidate($1::uuid,$2::uuid,$3::uuid) as challenge',[input.accountId,input.sessionId,input.challengeId]);
    return row.challenge??null; // internal only, never HTTP response
   },
+  async readCaptureReceipt(input){
+   if(!sessionOk(input)||!validUuid(input.challengeId))fail();
+   const row=await one(pool,'select private.apple_erasure_challenge_receipt_candidate($1::uuid,$2::uuid,$3::uuid) as receipt',[input.accountId,input.sessionId,input.challengeId]);
+   const receipt=row.receipt;
+   if(receipt===null)return null;
+   if(receipt?.committed!==true||receipt.accountId!==input.accountId||receipt.challengeId!==input.challengeId||!validUuid(receipt.requestId))fail();
+   return {committed:true,accountId:receipt.accountId,requestId:receipt.requestId,challengeId:receipt.challengeId};
+  },
   async persistGrant(input){
    if(!sessionOk(input)||!validUuid(input.challengeId)||!validUuid(input.requestId)||
     !Number.isSafeInteger(input.revision)||input.revision<0||!text(input.subject)||input.envelope?.version!==1)fail();

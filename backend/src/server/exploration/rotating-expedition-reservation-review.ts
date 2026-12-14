@@ -1,21 +1,13 @@
 /** Candidate adapter: the new board shares canonical companion validation but
  * does not add its definitions to legacy weekly missions or grant live rewards.
  */
-import type {CompanionMissionDefinition} from '../companions/domain';
+import {rotatingExpeditionDefinition} from './rotating-expedition-definition';
+export {rotatingExpeditionDefinition} from './rotating-expedition-definition';
 import {validateCompanionMissionDefinitionTeam} from '../companions/assignments';
-import {ROTATING_EXPEDITION_TEMPLATES,type ExpeditionTemplate} from './rotating-expedition-catalogue-review';
+import {ROTATING_EXPEDITION_TEMPLATES} from './rotating-expedition-catalogue-review';
 import {consumeExpeditionOffer,rollExpeditionRareDiscovery,type ExpeditionBoard} from './rotating-expedition-board-review';
 import {scoutingRepeatXp} from './scouting-xp-policy';
 type TeamContext=Omit<Parameters<typeof validateCompanionMissionDefinitionTeam>[1],'companionIds'>;
-export function rotatingExpeditionDefinition(t:ExpeditionTemplate):CompanionMissionDefinition{
- return {id:t.id,name:t.name,originId:t.originId,missionVersion:1,durationMs:t.minutes*60000,
- minCompanions:t.minimumCompanions,maxCompanions:t.maximumCompanions,minimumLevel:t.minimumCompanionLevel,minimumPenLevel:t.minimumCampLevel,
- recommendedPower:Math.round(t.minimumCompanions*(450+t.minimumCompanionLevel*100)),
- ...(t.requiredRole?{requiredRoles:{[t.requiredRole]:1}}:{}),
- ...(t.bonusRegionalAffinity?{bonusOriginId:t.originId}:{}),
- costs:{gold:t.goldCost},baseRewards:{gold:t.rewards.gold,companionEssence:t.rewards.essence,companionXp:t.rewards.companionXp,bondXp:t.rewards.bondXp,materials:{...t.rewards.materials}},
- bondstoneEligible:t.difficulty==='elite'||t.difficulty==='legendary'};
-}
 export function eligibleRotatingExpeditionTemplates(input:TeamContext&{releasedDiscoveredRoutes:readonly string[];explorationLevel:number}):string[]{
  const routes=new Set(input.releasedDiscoveredRoutes);
  const ids=Object.keys(input.owned);

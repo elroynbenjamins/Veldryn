@@ -165,6 +165,12 @@ export function StatTreeScreen({
   * by character and class with no slot in it. */
  const draftOnly=selfLoad&&!scopedTree&&!matching;
 
+ /** The inline board is the primary editor whenever the client's own
+  * constellation matches the saved one: it reads as a plain list of paths and
+  * is far easier to spend points in than the pan-and-zoom map. The map stays
+  * one tap away for planning routes and inspecting distant nodes. */
+ const inlineBoard=selfLoad&&!!matching;
+
  // When repo is loading, show loading state.
  if(selfLoad&&!repoView&&!repoError)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><View style={s.topRow}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>Stats</Text><Text style={s.subtitle}>Loading…</Text></View></View></ScrollView>;
 
@@ -179,7 +185,7 @@ export function StatTreeScreen({
   {/* A server that has the build feature switched off is not an error the
       player can act on: fall back to the local board without a warning. */}
   {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
-  {!scopedTree&&!draftOnly?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
+  {(!scopedTree||inlineBoard)&&!draftOnly?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
   {draftOnly?<Panel style={s.notice}>
     <Text accessibilityRole="alert" style={s.noticeText}>
      This loadout could not be loaded, so the board below is a preview only: points you spend here are not saved and do not change your character stats.</Text>
@@ -194,13 +200,16 @@ export function StatTreeScreen({
     </Panel>
    :null}
   <View style={s.section}>
-   {scopedTree?<Panel style={s.panel}>
+   {scopedTree?<>
+   <Panel style={s.panel}>
     <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>
     <Text style={s.helper}>Separate from your skills. Choose your character stat growth along {scopedTree.paths.length||'its'} paths.</Text>
     {scopedTree.effects.length?scopedTree.effects.slice(0,8).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.statValue}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text></View>)
       :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
-    <GameButton title="Open stat tree" onPress={()=>setShowPassiveTree(true)}/>
-   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
+    <GameButton title={inlineBoard?'Open map view':'Open stat tree'} tone={inlineBoard?'secondary':'primary'} onPress={()=>setShowPassiveTree(true)}/>
+   </Panel>
+   {inlineBoard?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>:null}
+   </>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
    :<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} onChange={changeStats}/>}
   </View>
  </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={passiveTree?onPassiveMutation:repoMutate} onRefresh={passiveTree?onPassiveRefresh:()=>repoRefresh().then(()=>undefined)}/>:null}</>;

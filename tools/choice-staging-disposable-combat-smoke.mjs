@@ -114,7 +114,11 @@ try{
   const opts=view.skillOptions;
   const unlocked=opts.skills.filter(x=>x.unlocked&&x.variants.some(v=>v.id===x.defaultVariantId&&v.unlocked));
   assert.ok(unlocked.length>0,`QA level ${game.state.character.level} unlocks no active skill`);
-  const selected={...view.slots[0].skills,
+  // The build was created before the fixture raised the level, so it also
+  // still carries the null specialization that level 2 required and level 10
+  // forbids. Fill both or the save fails validation.
+  const spec=view.slots[0].skills.specializationId??opts.specializations.find(x=>x.unlocked)?.id??null;
+  const selected={...view.slots[0].skills,specializationId:spec,
    activeSkills:unlocked.slice(0,opts.activeSlots).map(x=>({skillId:x.id,variantId:x.defaultVariantId}))};
   const save={...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:view.revision,selected}};
   const saved=await choice(save);assert.deepEqual(await choice(save),saved);

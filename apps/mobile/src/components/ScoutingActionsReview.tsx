@@ -59,7 +59,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const [chapterId,setChapterId]=useState(()=>storyRecovery.status==='choose_route'?'ASTERFALL_HEARTLANDS':WORLD_CHAPTER_GROUPS.find(g=>g.regionIds.includes(currentRegionId(state))&&SCOUT_ROUTES.some(r=>r.released&&g.regionIds.includes(r.zoneId)))?.id??'ASTERFALL_HEARTLANDS');
  const [selected,setSelected]=useState<string>(),[teamOverride,setTeamOverride]=useState<string[]>(),[selectedMission,setSelectedMission]=useState<string>();
  const [showTeam,setShowTeam]=useState(false),[showSetup,setShowSetup]=useState(false),[showAdvanced,setShowAdvanced]=useState(false),[trainingKind,setTrainingKind]=useState<'route'|'practice'|'survey'|'mission'>('route');
- const active=useRef(false),flight=useRef(false),deadlineChecked=useRef(new Set<string>()),autoRecoveryChecked=useRef(new Set<string>()),boardRefreshChecked=useRef<number>();
+ const active=useRef(false),flight=useRef(false),deadlineChecked=useRef(new Set<string>()),autoRecoveryChecked=useRef(new Set<string>()),boardRefreshChecked=useRef<number|undefined>(undefined);
  useEffect(()=>{
   active.current=true;
   let current=true;

@@ -23,7 +23,7 @@ function validateBag(bag:InventoryState){
   bag.stacks.some(s=>!record(s)||typeof s.itemId!=='string'||!Number.isSafeInteger(s.quantity)||s.quantity<1||s.quantity>2147483647))
   return fail('invalid_inventory');
 }
-async function lockedSave(sql:WorldBossSqlV110,accountId:string){
+export async function lockedSave(sql:WorldBossSqlV110,accountId:string){
  // Caller already holds party-account advisory lock on this connection.
  const r=await sql.query<{character_id:string;revision:string;state:unknown}>(
   'select character_id::text,revision::text,state from public.online_game_states where account_id=$1::uuid for update',[accountId]);
@@ -37,7 +37,7 @@ async function lockedSave(sql:WorldBossSqlV110,accountId:string){
  if(owned.rows.length!==1)return fail('character_not_owned');
  return {state,revision,characterId:row.character_id,characterGold:whole(owned.rows[0].gold)};
 }
-async function writeSave(sql:WorldBossSqlV110,accountId:string,s:Awaited<ReturnType<typeof lockedSave>>){
+export async function writeSave(sql:WorldBossSqlV110,accountId:string,s:Awaited<ReturnType<typeof lockedSave>>){
  const r=await sql.query<{revision:string}>('update public.online_game_states set state=$2::jsonb,revision=revision+1,updated_at=now() where account_id=$1::uuid and character_id=$3::uuid and revision=$4 returning revision::text',
   [accountId,JSON.stringify(s.state),s.characterId,s.revision]);
  if(r.rows.length!==1||whole(r.rows[0].revision)!==s.revision+1)return fail('save_revision_changed');
@@ -155,4 +155,19 @@ export function createWorldBossPremiumCosmeticPortV124(certifiedSetIds:readonly 
    return {requestId,setId:set.id,premiumSpent:set.price,balanceBefore,balanceAfter,grantedIds,characterId:s.characterId,gameRevision:await writeSave(sql,accountId,s)};
   },
  };
+}
+
+/** Save-only review port. Deliberately refuses gold changes and requires the
+ * caller to supply real timed-window and cross-mode fences. Production must
+ * replace persist with the normal gameplay writer including side effects. */
+export function createGatheringSaveReviewPortV126(config:Pick<import('./world-boss-gathering-settlement-v126').GatheringSettlementPortV126,'prepare'|'verifyActivityFence'>):import('./world-boss-gathering-settlement-v126').GatheringSettlementPortV126{
+ return {...config,read:lockedSave,async persist(sql,accountId,source,state){
+  const locked=await lockedSave(sql,accountId);
+  if(locked.revision!==source.revision||locked.characterId!==source.characterId||state.character?.id!==source.characterId||
+   enemyV2SnapshotDigest(locked.state)!==enemyV2SnapshotDigest(source.state))return fail('gathering_save_revision_changed');
+  if(locked.state.character?.gold!==locked.characterGold||state.character.gold!==locked.characterGold)return fail('gathering_gold_projection_required');
+  // These are server-injected windows, not persisted account state.
+  const saved={...state};delete saved.winterHearthBonusWindows;delete saved.frostfallRedeemWindow;delete saved.guildSkillEffects;
+  return writeSave(sql,accountId,{...locked,state:saved});
+ }};
 }

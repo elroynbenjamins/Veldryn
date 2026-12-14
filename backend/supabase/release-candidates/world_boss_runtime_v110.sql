@@ -99,6 +99,18 @@ create table world_boss_v110.gathering_loadouts (
  primary key(account_id,character_id,skill,slot),
  foreign key(account_id,instance_id) references world_boss_v110.gathering_entitlements(account_id,instance_id) on delete cascade
 );
+-- Frozen gathering activity evidence and exact-once settlement commands.
+-- These tables are review-only; a normal activity switch must close its
+-- snapshot in the same gameplay transaction before release.
+create table world_boss_v110.gathering_activity_snapshots (
+ account_id uuid not null, character_id uuid not null,
+ activity_id text not null unique, doc jsonb not null,
+ primary key(account_id,character_id)
+);
+create table world_boss_v110.gathering_activity_receipts (
+ account_id uuid not null, request_id text not null, receipt jsonb not null,
+ created_at timestamptz not null default now(), primary key(account_id,request_id)
+);
 create table world_boss_v110.gathering_moves (
  account_id uuid not null, request_id text not null, receipt jsonb not null,
  created_at timestamptz not null default now(), primary key(account_id,request_id)
@@ -171,6 +183,8 @@ create table world_boss_v110.grants (
 create index grants_pending_idx on world_boss_v110.grants (created_at) where delivered_at is null;
 create index grants_account_idx on world_boss_v110.grants (account_id);
 
+alter table world_boss_v110.gathering_activity_snapshots enable row level security;
+alter table world_boss_v110.gathering_activity_receipts enable row level security;
 alter table world_boss_v110.gathering_loadouts enable row level security;
 alter table world_boss_v110.gathering_moves enable row level security;
 alter table world_boss_v110.gathering_entitlements enable row level security;

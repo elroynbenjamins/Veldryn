@@ -38,7 +38,14 @@ ok(screen.includes('<ProfileStage')&&screen.includes('collapsed={collapsed}')&&s
 ok(screen.includes('useProfileStagePreference()')&&screen.includes('onToggle={toggleExpanded}')&&!screen.includes('setExpanded(false)'),'Tab switches must never reset the stage preference');
 ok(stagePreference.includes('let expanded=true')&&stagePreference.includes('AsyncStorage.getItem(KEY)')&&stagePreference.includes('AsyncStorage.setItem(KEY')&&stagePreference.includes('if(!loaded&&')&&stagePreference.includes('writeQueue=writeQueue.then'),'Stage defaults expanded, restores from device storage, protects taps from stale reads and serializes writes');
 ok(stage.includes('accessibilityState={{expanded:false}}')&&stage.includes('accessibilityState={{expanded:true}}')&&stage.includes('s.chevronUp')&&stage.includes('s.chevronDown'),'Both stage sizes announce expansion and use clear chevrons');
-ok(screen.includes('stickyHeaderIndices={[0]}'),'Stage and tabs must stay pinned while browsing cosmetics');
+const scrollStart=screen.indexOf('<ScrollView ref={scrollRef}');
+const headerStart=screen.indexOf('<View style={s.header}');
+const stageStart=screen.indexOf('<ProfileStage ');
+const tabsStart=screen.indexOf('<TabsV2 ');
+const wardrobeStart=screen.indexOf('<ProfileWardrobeChips ');
+const contentStart=screen.indexOf("<View style={tab==='Look'?s.sectionShown:s.sectionHidden}");
+ok(headerStart>=0&&headerStart<stageStart&&stageStart<tabsStart&&tabsStart<wardrobeStart&&wardrobeStart<scrollStart&&scrollStart<contentStart&&!screen.includes('stickyHeaderIndices='),'Stage, tabs and wardrobe controls must remain pinned outside the scrolling native layer');
+ok(screen.includes("scroll:{flex:1,minHeight:0,overflow:'hidden'}")&&screen.includes('header:{flexShrink:0'),'Scrolling content must be bounded below the pinned stage');
 ok(screen.includes('onPreviewStateChange={setAppearancePreview}'),'Wardrobe draft must feed the stage and the audience preview');
 ok(screen.includes('identityDraft={identityDraft}')&&screen.includes('draft.value?{...draft.value,bio:draft.bio}'),'Identity draft must feed the audience preview');
 ok(screen.includes('Preview as others see me')&&screen.includes('ProfileAudiencePreviewModal'),'Customize Profile must expose the audience preview');

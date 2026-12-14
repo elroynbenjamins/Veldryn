@@ -3,7 +3,7 @@
 import {useState} from 'react';
 import {ScrollView,Text,View,StyleSheet} from 'react-native';
 import {decodeWorldBossReadOnlyStatusV46,type WorldBossScreenSnapshotV46} from '../core/world-boss-readonly-snapshot';
-import {decodePartyEventReadTransportV39,partyEventSupplyProgress,type PartyEventScreenSnapshot} from '../core/party-event-readonly-snapshot';
+import {decodePartyEventReadTransportV39,type PartyEventScreenSnapshot} from '../core/party-event-readonly-snapshot';
 import {WORLD_BOSS_PRESENTATION,worldBossPresentationFor} from '../core/world-boss-presentation';
 import {SectionV2,StatStripV2,TabsV2,DisclosureV2} from './GameUiV2';
 import {GameButton} from './GameButton';
@@ -13,11 +13,37 @@ import {spacing,typography} from '../theme/theme';
 type Mode='boss'|'party';type Tab='overview'|'prepare'|'rewards';
 const tracks=['fortifications','fieldProvisions','siegecraft'] as const;
 const trackNames={fortifications:'Fortifications',fieldProvisions:'Field provisions',siegecraft:'Siegecraft'};
-const names={caravan:'Broken Caravan',hunt:'Nightfall Hunt',wards:'Broken Wards',reliquary:'Lost Reliquary'};
+// Party Event 2.3 review content only. The server still owns all progression.
+type Story=PartyEventScreenSnapshot['family'];
+type Stage=PartyEventScreenSnapshot['stage'];
+const stages:readonly Stage[]=[1,2,3];
+const stageNames:Record<Stage,string>={1:'Expedition',2:'Confrontation',3:'Final preparations'};
+const names:Record<Story,string>={caravan:'Broken Caravan',hunt:'Nightfall Hunt',wards:'Broken Wards',reliquary:'Lost Reliquary'};
+const storyDetails:Record<Story,{boss:string;mechanic:string;stages:readonly [string,string,string];choices:Readonly<Record<string,string>>}>={
+ caravan:{boss:'Roadbreaker Captain',mechanic:'Protect the convoy and manage cargo breaches.',
+  stages:['Scout the crossing and inspect the cargo.','Choose a passage and secure the supply route.','Brace the wagons or disrupt the raiders.'],
+  choices:{safe_pass:'Safe Pass',fast_pass:'Fast Pass',brace_wagons:'Brace Wagons',disrupt_raiders:'Disrupt Raiders'}},
+ hunt:{boss:'Nightfall Alpha',mechanic:'Track the alpha, withstand its howl and exploit exposure windows.',
+  stages:['Follow tracks and locate the den.','Choose a trail and secure the hunting ground.','Hold ground or pursue the alpha.'],
+  choices:{clear_trail:'Clear Trail',shadow_trail:'Shadow Trail',hold_ground:'Hold Ground',hunt_alpha:'Hunt the Alpha'}},
+ wards:{boss:'Unbound Guardian',mechanic:'Maintain ward stability and break magical barriers.',
+  stages:['Survey the damaged runestones.','Choose how to handle unstable energy.','Protect or overload the wards.'],
+  choices:{ground_spires:'Ground Spires',charge_sigils:'Charge Sigils',protect_wards:'Protect Wards',overload_wards:'Overload Wards'}},
+ reliquary:{boss:'Reliquary Sentinel',mechanic:'Control seal pressure while exposing the guardian.',
+  stages:['Map the archives and locate the seal.','Choose a passage into the vault.','Preserve or break the seals.'],
+  choices:{quiet_passage:'Quiet Passage',deep_passage:'Deep Passage',preserve_seals:'Preserve Seals',break_seals:'Break Seals'}},
+};
+const personalObjectives=[
+ {stage:1,id:'scout_route',label:'Scout the route'},
+ {stage:2,id:'secure_approach',label:'Secure the approach'},
+ {stage:2,id:'support_expedition',label:'Support the expedition'},
+ {stage:3,id:'prepare_finale',label:'Prepare the finale'},
+] as const;
+const displayId=(value:string)=>value.replace(/[_-]+/g,' ').replace(/\b[a-z]/g,ch=>ch.toUpperCase());
 const fmt=(n:number)=>n.toLocaleString('en-US');
-function Bar({label,value,max}:{label:string;value:number;max:number}){
+function Bar({label,value,max,domain='dungeons'}:{label:string;value:number;max:number;domain?:'dungeons'|'social'}){
  const C=useGameTheme(),p=max>0?Math.max(0,Math.min(100,Math.floor(value/max*100))):0;
- return <View style={s.bar}><Text style={[typography.caption,{color:C.text,fontVariant:['tabular-nums']}]}>{label} · {fmt(value)} / {fmt(max)}</Text><View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max:100,now:p}} style={[s.track,{backgroundColor:C.panelRaised}]}><View style={{width:p+'%' as `${number}%`,height:'100%',backgroundColor:gameplayAccentV2(C,'dungeons')}}/></View></View>;
+ return <View style={s.bar}><Text style={[typography.caption,{color:C.text,fontVariant:['tabular-nums']}]}>{label} · {fmt(value)} / {fmt(max)}</Text><View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max:100,now:p}} style={[s.track,{backgroundColor:C.panelRaised}]}><View style={{width:p+'%' as `${number}%`,height:'100%',backgroundColor:gameplayAccentV2(C,domain)}}/></View></View>;
 }
 export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,expectedAccountId,readTimeMs}:{initialMode:Mode;onClose:()=>void;bossRaw?:unknown;partyRaw?:unknown;expectedAccountId?:string;readTimeMs?:number}){
  const C=useGameTheme(),[tab,setTab]=useState<Tab>('overview'),[expanded,setExpanded]=useState<string|null>(null);
@@ -35,7 +61,7 @@ export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,expect
    {tab==='overview'?<><Text style={[typography.caption,{color:C.text}]}>Five days preparation · two days raid · fourteen-day cycle in the review contract.</Text>{Object.entries(WORLD_BOSS_PRESENTATION).map(([id,b])=><DisclosureV2 key={id} title={b.name} summary={b.region} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{b.motif}</Text></DisclosureV2>)}</>:tab==='prepare'?tracks.map(t=><Text key={t} style={[typography.bodyStrong,{color:C.text}]}>{trackNames[t]}</Text>):<Text style={[typography.body,{color:C.text}]}>Gathering gear and reward chests require verified contribution and settlement. No claim amount inferred.</Text>}
   </SectionV2>}</>:party?<PartySnapshot snapshot={party} tab={tab}/>:<SectionV2 title={tab==='overview'?'Weekly stories':tab==='prepare'?'Party supplies':'Reward overview'} domain="social">
    <Text style={[typography.body,{color:C.muted}]}>Verified party event unavailable. No active stage, votes, donations or claim inferred.</Text>
-   {tab==='overview'?<>{Object.values(names).map(n=><Text key={n} style={[typography.bodyStrong,{color:C.text}]}>{n}</Text>)}<Text style={[typography.caption,{color:C.muted}]}>Seven-day stories · three stages · 2–4 enrolled members in the review contract.</Text></>:tab==='prepare'?<Text style={[typography.body,{color:C.text}]}>Required supplies, optional supplies and route votes remain distinct. Preparation is not proof of combat or reward eligibility.</Text>:<Text style={[typography.body,{color:C.text}]}>Pending and settled rewards require server receipts. No payouts here.</Text>}
+   {tab==='overview'?<><Text style={[typography.caption,{color:C.muted}]}>Seven days to prepare · Day 8 boss resolution · two rest weeks. Parties of 2–4, any class combination. Design preview, not a live schedule.</Text>{(Object.keys(names) as Story[]).map(id=><DisclosureV2 key={id} title={names[id]} summary={storyDetails[id].boss} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{storyDetails[id].mechanic}</Text>{stages.map(stage=><Text key={stage} style={[typography.caption,{color:C.muted}]}>{stageNames[stage]}: {storyDetails[id].stages[stage-1]}</Text>)}</DisclosureV2>)}</>:tab==='prepare'?<Text style={[typography.body,{color:C.text}]}>Required supplies, optional supplies and route votes remain distinct. Preparation is not proof of combat or reward eligibility.</Text>:<Text style={[typography.body,{color:C.text}]}>Pending and settled rewards require server receipts. No payouts here.</Text>}
   </SectionV2>}
  </ScrollView>;
 }
@@ -45,10 +71,45 @@ function BossSnapshot({snapshot:b,tab}:{snapshot:WorldBossScreenSnapshotV46;tab:
   {tab==='overview'?<><Bar label="Shared HP" value={b.remainingHp} max={b.maxHp}/><StatStripV2 domain="dungeons" items={[{label:'Attempts remaining',value:String(b.attemptsRemaining)},{label:'Donations remaining',value:String(b.donationsRemaining)}]}/><Text style={[typography.caption,{color:C.muted}]}>Snapshot phase: {b.phase} · {b.status}</Text></>:tab==='prepare'?<>{tracks.map(t=><Bar key={t} label={trackNames[t]} value={b.warCamp.contributions[t]} max={b.warCamp.goals[t].tier2At}/>)}<Text style={[typography.caption,{color:C.muted}]}>{b.warCamp.frozen?'Preparation locked':'Preparation not frozen'}</Text></>:<StatStripV2 domain="dungeons" items={[{label:'Reward balance',value:fmt(b.rewards.balance)},{label:'Claimed this event',value:fmt(b.rewards.claimedThisEvent)}]}/>}
  </SectionV2>;
 }
+function PartyVoteSummary({snapshot:p,stage}:{snapshot:PartyEventScreenSnapshot;stage:2|3}){
+ const C=useGameTheme(),choice=stage===2?p.votes.stage2:p.votes.stage3;
+ const submitted=stage===2?p.votes.myStage2Ballot:p.votes.myStage3Ballot;
+ const label=choice?storyDetails[p.family].choices[choice]:undefined;
+ const status=choice?(label??'Unrecognized choice'):submitted?'Your ballot is recorded':p.stage<stage?'Later stage':'No personal ballot recorded';
+ return <View style={[s.detailRow,{borderColor:C.panelRaised}]}><Text style={[typography.bodyStrong,s.flex,{color:C.text}]}>{stageNames[stage]} vote</Text><Text style={[typography.caption,s.detailValue,{color:C.muted}]}>{status}</Text></View>;
+}
+function PartyStageTimeline({snapshot:p}:{snapshot:PartyEventScreenSnapshot}){
+ const C=useGameTheme(),accent=gameplayAccentV2(C,'social'),story=storyDetails[p.family];
+ return <View style={s.stack}>{stages.map(stage=>{
+  const current=p.status==='active'&&stage===p.stage;
+  const status=stage<p.stage?'Earlier stage':stage>p.stage?'Later stage':current?'Current stage':'Last recorded stage';
+  const required=p.orders.filter(o=>o.stage===stage&&o.kind==='required');
+  const complete=required.filter(o=>o.donated===o.target).length;
+  return <View key={stage} style={[s.stageCard,{backgroundColor:C.panelRaised,borderColor:current?accent:C.panelRaised}]}>
+   <View style={s.row}><Text style={[typography.bodyStrong,s.flex,{color:current?accent:C.text}]}>{stage}. {stageNames[stage]}</Text><Text style={[typography.caption,{color:C.muted}]}>{status}</Text></View>
+   <Text style={[typography.caption,{color:C.muted}]}>{story.stages[stage-1]}</Text>
+   {required.length>0?<Bar domain="social" label="Required orders completed" value={complete} max={required.length}/>:<Text style={[typography.caption,{color:C.muted}]}>Required orders unavailable</Text>}
+   {personalObjectives.filter(o=>o.stage===stage).map(o=><View key={o.id} style={s.row}><Text style={[typography.caption,s.flex,{color:C.text}]}>{o.label}</Text><Text style={[typography.caption,{color:p.completedActions.includes(o.id)?accent:C.muted}]}>{p.completedActions.includes(o.id)?'Recorded':'Not recorded'}</Text></View>)}
+  </View>;
+ })}<View style={[s.stageCard,{borderColor:C.panelRaised}]}><Text style={[typography.bodyStrong,{color:C.text}]}>Day 8 · {story.boss}</Text><Text style={[typography.caption,{color:C.muted}]}>{story.mechanic}</Text><Text style={[typography.caption,{color:C.muted}]}>{p.status==='settled'?'Event marked settled; battle result not supplied.':'Finale result not supplied. Preparation is not a boss victory.'}</Text></View></View>;
+}
+function PartySupplies({snapshot:p}:{snapshot:PartyEventScreenSnapshot}){
+ const C=useGameTheme();
+ return <View style={s.stack}>{stages.filter(stage=>stage<=p.stage||p.orders.some(o=>o.stage===stage)).map(stage=><View key={stage} style={[s.stageCard,{borderColor:C.panelRaised}]}>
+  <Text style={[typography.bodyStrong,{color:C.text}]}>{stageNames[stage]}</Text>
+  {(['required','optional'] as const).map(kind=>{
+   const orders=p.orders.filter(o=>o.stage===stage&&o.kind===kind);
+   const completed=orders.filter(o=>o.donated===o.target).length;
+   if(orders.length===0)return <Text key={kind} style={[typography.caption,{color:C.muted}]}>{kind==='required'?'Required':'Optional'} orders not supplied</Text>;
+   return <View key={kind} style={s.stack}><Bar domain="social" label={kind==='required'?'Required orders':'Optional orders'} value={completed} max={orders.length}/>{orders.map(o=><View key={o.itemId} style={s.row}><Text style={[typography.caption,s.flex,{color:C.text}]}>{displayId(o.itemId)}</Text><Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{fmt(o.donated)} / {fmt(o.target)}</Text></View>)}</View>;
+  })}
+ </View>)}<PartyVoteSummary snapshot={p} stage={2}/><PartyVoteSummary snapshot={p} stage={3}/><Text style={[typography.caption,{color:C.muted}]}>Optional orders do not block preparation. This snapshot cannot submit donations or ballots.</Text></View>;
+}
 function PartySnapshot({snapshot:p,tab}:{snapshot:PartyEventScreenSnapshot;tab:Tab}){
- const C=useGameTheme(),required=partyEventSupplyProgress(p,p.stage,'required'),optional=partyEventSupplyProgress(p,p.stage,'optional');
- return <SectionV2 title={names[p.family]} domain="social" summary={'Stage '+p.stage+'/3'}>
-  {tab==='overview'?<StatStripV2 domain="social" items={[{label:'Roster',value:String(p.rosterSize)},{label:'Difficulty',value:p.difficulty},{label:'Status',value:p.status}]}/>:tab==='prepare'?<><Bar label="Required supplies" value={required.donated} max={required.target}/><Bar label="Optional supplies" value={optional.donated} max={optional.target}/><Text style={[typography.caption,{color:C.muted}]}>Vote evidence: {p.votes.myStage2Ballot?'Stage 2 submitted':'Stage 2 not submitted'} - {p.votes.myStage3Ballot?'Stage 3 submitted':'Stage 3 not submitted'}</Text></>:<Text style={[typography.body,{color:C.muted}]}>Reward receipt not supplied by this read model. Claims unavailable.</Text>}
+ const C=useGameTheme();
+ const status=p.status==='active'?'Active':p.status==='closed'?'Closed':'Settled';
+ return <SectionV2 title={names[p.family]} domain="social" summary={status}>
+  {tab==='overview'?<><Text style={[typography.caption,{color:C.muted}]}>{displayId(p.variation)}</Text><StatStripV2 domain="social" items={[{label:'Roster',value:String(p.rosterSize)},{label:'Difficulty',value:displayId(p.difficulty)},{label:'Stage',value:String(p.stage)+'/3'}]}/><PartyStageTimeline snapshot={p}/></>:tab==='prepare'?<PartySupplies snapshot={p}/>:<><Text style={[typography.bodyStrong,{color:C.text}]}>Finale rewards</Text><Text style={[typography.body,{color:C.muted}]}>Warrior, Artisan and Companion caches are planned reward paths. Eligibility, boss performance and reward amounts must come from verified settlement receipts.</Text><Text style={[typography.caption,{color:C.muted}]}>No reward receipt supplied. Claims unavailable.</Text></>}
  </SectionV2>;
 }
-const s=StyleSheet.create({root:{padding:spacing.md,gap:spacing.md},row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},bar:{gap:spacing.xs},track:{height:8,borderRadius:4,overflow:'hidden'}});
+const s=StyleSheet.create({root:{padding:spacing.md,gap:spacing.md},row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},bar:{gap:spacing.xs},track:{height:8,borderRadius:4,overflow:'hidden'},stack:{gap:spacing.sm},stageCard:{gap:spacing.sm,padding:spacing.sm,borderRadius:8,borderWidth:1},detailRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.sm,borderBottomWidth:1},detailValue:{flexShrink:1,maxWidth:'55%',textAlign:'right'}});

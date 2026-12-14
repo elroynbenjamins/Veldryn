@@ -18,7 +18,7 @@ import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
-import {CHOICE_LOADOUT_SLOT_COUNT} from '../core/choice-loadout-repository-v2';
+import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
 import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2} from '../core/stat-tree-concept-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
@@ -72,7 +72,26 @@ export function StatTreeScreen({
  useEffect(()=>{
   if(repoTabSlots?.[loadoutIndex]?.locked)setLoadoutIndex(repoView?.activeSlot??0);
  },[repoTabSlots,loadoutIndex,repoView?.activeSlot]);
+ // Open on the loadout the character is actually fighting with. The editor used
+ // to start on slot 0 whatever was equipped, so points spent on opening the
+ // screen went into an inactive build and never reached the character sheet.
+ // Only the first load jumps: after that the player's own tab choice stands.
+ const landedRef=useRef(false);
+ useEffect(()=>{landedRef.current=false;},[characterId,classId]);
+ useEffect(()=>{
+  if(landedRef.current||!repoView)return;
+  landedRef.current=true;
+  if(repoView.activeSlot!==null&&repoView.activeSlot!==loadoutIndex)setLoadoutIndex(repoView.activeSlot);
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[repoView]);
  const repoTree=selfLoad?repoView?.slots.find(x=>x.slot===repoSlot)?.tree??null:null;
+ // The character sheet and the combat engine read the active build's tree
+ // alone. Editing another build is allowed, but it must not look applied:
+ // the editor used to save in silence whether or not the slot could go live.
+ const editingInactive=!!repoView&&repoView.activeSlot!==repoSlot;
+ const activationBlocker=repoView?loadoutActivationBlockerV2(repoView,repoSlot):null;
+ const activeLoadoutName=repoView&&repoView.activeSlot!==null
+  ?(repoView.slots.find(x=>x.slot===repoView.activeSlot)?.name??`Loadout ${repoView.activeSlot+1}`):null;
  const repoExecute=useCallback(async(request:LoadoutActionV2)=>{
   if(!loadoutRepository||pendingRef.current)return;
   const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
@@ -134,6 +153,10 @@ export function StatTreeScreen({
       player can act on: fall back to the local board without a warning. */}
   {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
   {!scopedTree?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
+  {scopedTree&&editingInactive
+   ?<Text accessibilityRole="alert" style={[s.previewText,{color:C.warning}]}>
+     Not your equipped loadout{activeLoadoutName?' — '+activeLoadoutName+' is equipped':''}. Points spent here do not change your character stats until this loadout is equipped.{activationBlocker?' '+activationBlocker:''}</Text>
+   :null}
   <View style={s.section}>
    {scopedTree?<Panel style={s.panel}>
     <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>

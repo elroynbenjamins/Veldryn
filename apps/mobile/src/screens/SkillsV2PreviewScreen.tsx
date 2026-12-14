@@ -131,6 +131,17 @@ export function SkillsV2PreviewScreen({
  useEffect(()=>{
   if(repoTabSlots&&!repoTabSlots[loadoutIndex])setLoadoutIndex(0);
  },[repoTabSlots,loadoutIndex]);
+ // Open on the equipped loadout rather than always the first tab, so edits
+ // land on the build the character is actually fighting with. Only the first
+ // server view moves the selection; the player's own tab choice then stands.
+ const landedRef=useRef(false);
+ useEffect(()=>{landedRef.current=false;},[characterId,classId]);
+ useEffect(()=>{
+  if(landedRef.current||!repoView)return;
+  landedRef.current=true;
+  if(repoView.activeSlot!==null&&repoView.activeSlot!==loadoutIndex)setLoadoutIndex(repoView.activeSlot);
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[repoView]);
  const repoExecute=useCallback(async(request:LoadoutActionV2)=>{
   if(!loadoutRepository||pendingRef.current)return;
   const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');

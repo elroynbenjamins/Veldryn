@@ -3,7 +3,7 @@ import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimen
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
 import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFullWithReport} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
-import {CHOICE_LOADOUT_SLOT_COUNT} from '../core/choice-loadout-repository-v2';
+import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS,faithBlessingGroup,faithBlessingEffectLabel} from '../content/faith';
 import {faithLevel} from '../core/faith';
@@ -101,6 +101,17 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   return()=>{repoEpoch.current++;};
  },[loadoutRepository,repoLoad]);
 
+ // Open on the loadout the character is actually fighting with, not always the
+ // first tab. Only the first server view moves the selection; after that the
+ // player's own choice of tab stands.
+ const landedRef=useRef(false);
+ useEffect(()=>{landedRef.current=false;},[character.id]);
+ useEffect(()=>{
+  if(landedRef.current||!repoView)return;
+  landedRef.current=true;
+  if(repoView.activeSlot!==null)setSelectedIndex(repoView.activeSlot);
+ },[repoView]);
+
  const repoSlotCount=repoView?repoView.slots.filter(x=>x.allowed).length:0;
  // At least the two server build slots, so the stat tree and skills a player
  // edited under Stats and Skills always have a build tab to appear under here.
@@ -108,6 +119,13 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const repoSlot=(selectedIndex===0||selectedIndex===1)?selectedIndex as LoadoutSlotV2:undefined;
  const repoSlotView=repoSlot!==undefined?repoView?.slots.find(x=>x.slot===repoSlot):undefined;
  const serverActive=repoView?.activeSlot!==null&&repoView?.activeSlot===repoSlot;
+ /** The stat tree and skills of a build only reach the character sheet and the
+  * combat engine while that build is the active one: the server reads the
+  * selected slot alone. Say so here rather than let the numbers look applied. */
+ const activationBlocker=repoSlot!==undefined?loadoutActivationBlockerV2(repoView,repoSlot):null;
+ const activeLoadoutName=repoView?.activeSlot!==null&&repoView?.activeSlot!==undefined
+  ?(presets[repoView.activeSlot]?.name??repoView.slots.find(x=>x.slot===repoView.activeSlot)?.name??`Loadout ${repoView.activeSlot+1}`)
+  :null;
  const treeEffects=repoSlotView?.tree?.effects??[];
  const content=skillsV2PreviewFor(character.classId);
 
@@ -351,8 +369,11 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
       :selected||repoSlotView?.activationAllowed
        ?<Pressable accessibilityRole="button" disabled={repoBusy} onPress={handleEquip} style={[s.equip,repoBusy&&s.equipBusy]}>
          <Text style={s.equipText}>{repoBusy?'Equipping…':'Equip loadout ›'}</Text></Pressable>
-       :null}
+       :<Text style={s.notReady}>Not equipped</Text>}
     </View>
+    {!serverActive&&activationBlocker
+     ?<Text accessibilityRole="alert" style={s.notice}>{activationBlocker}</Text>
+     :null}
     {repoError?<Text style={s.error}>{repoError}</Text>:null}
     {menuOpen?<View style={s.menu}>
      <Pressable onPress={handleRenameStart} style={s.menuItem}><Text style={s.menuText}>Rename loadout</Text></Pressable>
@@ -429,6 +450,10 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
           {(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text>
         </View>)}</View>
       :<Text style={s.cardValue}>No stat points assigned to this build yet.</Text>}
+     {treeEffects.length&&!serverActive
+      ?<Text accessibilityRole="alert" style={s.notice}>
+        These bonuses are not live. Only the equipped loadout's stat tree counts towards your character stats{activeLoadoutName?`, and ${activeLoadoutName} is equipped`:''}.{activationBlocker?' '+activationBlocker:' Equip this loadout to use them.'}</Text>
+      :null}
      {talentPoints?<Text style={s.footnote}>{talentPoints} talent points invested.</Text>:null}
     </Panel>
    </View>
@@ -621,6 +646,8 @@ function makeStyles(C:ThemeColors){
   equipBusy:{opacity:.6},
   equipText:{fontSize:11,fontWeight:'800',color:gold},
   error:{fontSize:11,color:C.warning,lineHeight:16},
+  notReady:{fontSize:10,color:C.muted,fontWeight:'700'},
+  notice:{fontSize:11,color:C.warning,lineHeight:16,marginTop:6},
   menu:{borderWidth:1,borderColor:gold,borderRadius:10,backgroundColor:C.panel2,padding:4},
   menuItem:{padding:11,borderRadius:6,minHeight:44,justifyContent:'center'},
   menuText:{fontSize:12,color:C.text},

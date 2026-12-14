@@ -39,7 +39,8 @@ assert(!validateGatheringToolRoll({...repeat,bonus:{stat:'speed',basisPoints:900
 const expectedSpeedRanges={common:[100,150],uncommon:[150,200],rare:[200,250],epic:[250,300],legendary:[300,400],mythic:[400,500]} as const;
 for(const tool of GATHERING_TOOLS){
  for(const rarity of Object.keys(expectedSpeedRanges) as (keyof typeof expectedSpeedRanges)[]){
-  const [min,max]=expectedSpeedRanges[rarity];
+  const [min,baseMax]=expectedSpeedRanges[rarity];
+  const max=baseMax+(tool.tier>=4?200:tool.tier>=2?100:0);
   assert(JSON.stringify(gatheringToolBonusRange(tool.id,'speed',rarity))===JSON.stringify([min,max]),'Preview range matches the rarity grade');
   let previous=0;
   for(let raw=200;raw<=800;raw+=10){
@@ -53,11 +54,11 @@ for(const tool of GATHERING_TOOLS){
 }
 // Every historical XP and rare-find roll remains valid and maps monotonically to the new band.
 const xpBands={common:[300,350],uncommon:[350,400],rare:[400,450],epic:[450,500],legendary:[500,600],mythic:[600,700]} as const;
-const rareBands={common:[300,400],uncommon:[400,500],rare:[500,600],epic:[600,700],legendary:[700,900],mythic:[900,1100]} as const;
+const rareBands={common:[200,300],uncommon:[300,400],rare:[400,500],epic:[500,600],legendary:[600,800],mythic:[800,1000]} as const;
 for(const tool of GATHERING_TOOLS){
  for(const rarity of Object.keys(xpBands) as (keyof typeof xpBands)[]){
   for(const stat of ['xp','rarity'] as const){
-   const offset=stat==='xp'?(tool.tier>=4?200:tool.tier>=2?100:0):0;
+   const offset=tool.tier>=4?200:tool.tier>=2?100:0;
    const band=stat==='xp'?xpBands[rarity]:rareBands[rarity];
    const [min,max]=[band[0],band[1]+offset];
    const [rawMin,rawMax]=stat==='xp'?GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tool.tier]:[200,500];
@@ -167,7 +168,7 @@ const baseReward=previewActivityReward(withoutXp,1000+60*60*1000);
 const boostedReward=previewActivityReward(withXp,1000+60*60*1000);
 assert(baseReward.xp>0&&boostedReward.xp>baseReward.xp,'Tool XP roll must increase actual woodcutting preview and offline-equivalent rewards');
 assert(Math.abs(gatheringToolTotalBreakdown(gatheringToolEffects(xpTools,'woodcutting')).skillXpRelativePercent-22)<1e-9,'Stacked tool XP matches the actual skill multiplier');
-const expected=1-gatheringToolEffectiveReduction(1-.4*.975**4);
+const expected=1-gatheringToolEffectiveReduction(1-.4*.975*.965**2*.955);
 assert(Math.abs(gatheringToolTimeMultiplier(speeds,'woodcutting')-expected)<1e-9,'Four max speed rolls stack multiplicatively on remaining duration');
 assert(gatheringToolTimeMultiplier(speeds,'woodcutting')<.4192857142857143,'Gathering speed must exceed original 60% reduction');
 assert(Math.abs(gatheringToolEffects(speeds,'woodcutting').rarityChanceMultiplier-1)<1e-9,'Speed rolls must never become rare finds');
@@ -180,7 +181,7 @@ const rarityQualityContribution=gatheringToolContribution(tools[0],{...speedCopi
 assert(Math.abs(rarityQualityContribution.adjustedBasePercent-(10*1.074+1))<1e-9,'Tier contribution combines fixed rarity points and base quality');
 assert(gatheringToolPercent(rarityQualityContribution.adjustedBasePercent)==='11.7','Rounded adjusted tier contribution should be readable');
 // Screenshot regression: Rare Q14 Aster-Iron hatchet has +13.9% tier speed
-// and a separate remapped +5.8% rare-find roll. The roll must never inflate tier speed.
+// and a separate remapped +5.7% rare-find roll. The roll must never inflate tier speed.
 const asterHatchet=GATHERING_TOOLS.find(row=>row.id==='ASTER_IRON_HATCHET')!;
 const screenshotCopy:CraftedGatheringTool={
  ...repeat,id:'gtool:inspect-regression',itemId:asterHatchet.id,
@@ -188,8 +189,8 @@ const screenshotCopy:CraftedGatheringTool={
 };
 const screenshotContribution=gatheringToolContribution(asterHatchet,screenshotCopy);
 assert(gatheringToolPercent(screenshotContribution.adjustedBasePercent)==='13.9','Rare Q14 tier gathering speed is +13.9%');
-assert(screenshotContribution.rarityRollPercent===5.8&&screenshotContribution.speedRollPercent===0,'Rare find roll stays separate from gathering speed');
-assert(gatheringToolBonusLabel(screenshotCopy)==='+5.8% Gathering Rarity Chance','Rolled bonus remains readable independently');
+assert(screenshotContribution.rarityRollPercent===5.7&&screenshotContribution.speedRollPercent===0,'Rare find roll stays separate from gathering speed');
+assert(gatheringToolBonusLabel(screenshotCopy)==='+5.7% Gathering Rarity Chance','Rolled bonus remains readable independently');
 
 const totals=gatheringToolTotalBreakdown(gatheringToolEffects(speeds,'woodcutting'));
 assert(Math.abs(totals.rawTierPercent-60)<1e-9,'Displayed combined tier bonuses must preserve real additive baseline');
@@ -203,10 +204,10 @@ assert(cappedTotals.capped&&Math.abs(cappedTotals.effectivePercent-89.5)<1e-9&&c
 const rareCopies:CraftedGatheringTool[]=speedCopies.map(copy=>({...copy,bonus:{stat:'rarity' as const,basisPoints:500}}));
 const rarities:GameState={...speeds,account:{...speeds.account,craftedGatheringToolInstances:rareCopies}};
 assert(Math.abs(gatheringToolTimeMultiplier(rarities,'woodcutting')-.4192857142857143)<1e-9,'Rarity rolls must not affect gathering speed');
-assert(Math.abs(gatheringToolEffects(rarities,'woodcutting').rarityChanceMultiplier-1.24)<1e-9,'Four +6% rolls yield +24% relative rare chance');
-assert(gatheringToolBonusLabel(rareCopies[0])==='+6.0% Gathering Rarity Chance','Rarity stat should be clear');
+assert(Math.abs(gatheringToolEffects(rarities,'woodcutting').rarityChanceMultiplier-1.24)<1e-9,'Four tier-specific max rolls (5%, 6%, 6%, 7%) yield +24% relative rare chance');
+assert(gatheringToolBonusLabel(rareCopies[0])==='+5.0% Gathering Rarity Chance','Rarity stat should be clear');
 const ultra:GameState={...speeds,account:{...speeds.account,craftedGatheringToolInstances:speedCopies.map(copy=>({...copy,rarity:'mythic',quality:100}))}};
-assert(Math.abs(gatheringToolTimeMultiplier(ultra,'woodcutting')-(1-gatheringToolEffectiveReduction(1-.22*.95**4)))<1e-9,'Maximum Mythic Q100 rolls respect the combined diminishing curve');
+assert(Math.abs(gatheringToolTimeMultiplier(ultra,'woodcutting')-(1-gatheringToolEffectiveReduction(1-.22*.95*.94**2*.93)))<1e-9,'Maximum Mythic Q100 rolls respect the combined diminishing curve');
 const cappedGathering=startGathering(ultra,woodcuttingNode.id,1000);
 const cappedReward=previewActivityReward(cappedGathering,61000);
 assert(cappedReward.kills>0&&cappedReward.kills<=60,'High speed gathering stays finite');

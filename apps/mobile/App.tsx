@@ -978,11 +978,14 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(!state)return;
     if(activityChangeInFlight.current){showAlert('Activity is changing','Please try again when the current action finishes.');return;}
     activityChangeInFlight.current=true;
+    const perfQA=process.env.EXPO_PUBLIC_ACTIVITY_PERF_QA==='1',startedAt=perfQA?Date.now():0;
     try{
     if(serverGameplayEnabled){await perform(next?{type:'start',args:{kind:next.kind,id:next.id,...(next.tacticId?{tacticId:next.tacticId}: {}),...(next.goalId?{goalId:next.goalId}: {})}}:{type:'stop'},!next);return;}
     try{const result=transitionActivity(state,Date.now(),next);await commit(result.state)}
     catch(error){showAlert('Cannot change activity',error instanceof Error?error.message:'Please try again.')}
-    }finally{activityChangeInFlight.current=false;}
+    }finally{activityChangeInFlight.current=false;
+     if(perfQA)console.warn('[ActivityPerf] activity change',{kind:next?.kind??'stop',elapsedMs:Date.now()-startedAt});
+    }
   }
   function mutateActionQueue(command:GameCommand,openHome=false){
     if(!state)return;

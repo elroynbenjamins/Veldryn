@@ -46,19 +46,20 @@ export async function materializeEnrolledPartyStage23(tx:ChestSqlV70,partyId:str
   'SELECT private.seal_party_event_supplies_v17($1::uuid,$2::timestamptz,$3::integer) AS result',[partyId,when,stage])).rows;
  if(seal.length!==1||!seal[0].result)fail('missing_stage_seal');
 }
-type Request={kind:'status';partyId:string}|{kind:'propose';partyId:string;difficulty:WeeklyPartyDifficulty}|
- {kind:'accept'|'enroll';partyId:string;revision:number};
+type Request={kind:'status';partyId:string}|{kind:'propose';partyId:string;weekStartMs:number;difficulty:WeeklyPartyDifficulty}|
+ {kind:'accept'|'enroll';partyId:string;weekStartMs:number;revision:number};
 function parse(raw:unknown):Request{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail('invalid_request');
  const r=raw as Record<string,unknown>;
  if(typeof r.partyId!=='string'||!uuid.test(r.partyId))fail('invalid_party');
  if(r.kind==='status'&&Object.keys(r).length===2)return {kind:r.kind,partyId:r.partyId};
- if(r.kind==='propose'&&Object.keys(r).length===3&&
+ if(typeof r.weekStartMs!=='number'||!Number.isSafeInteger(r.weekStartMs)||r.weekStartMs<1_000_000_000_000||r.weekStartMs%86400000!==0||new Date(r.weekStartMs).getUTCDay()!==1)fail('invalid_event_week');
+ if(r.kind==='propose'&&Object.keys(r).length===4&&
   (r.difficulty==='standard'||r.difficulty==='veteran'||r.difficulty==='heroic'))
-  return {kind:r.kind,partyId:r.partyId,difficulty:r.difficulty};
- if((r.kind==='accept'||r.kind==='enroll')&&Object.keys(r).length===3&&typeof r.revision==='number'&&
+  return {kind:r.kind,partyId:r.partyId,weekStartMs:r.weekStartMs,difficulty:r.difficulty};
+ if((r.kind==='accept'||r.kind==='enroll')&&Object.keys(r).length===4&&typeof r.revision==='number'&&
   Number.isSafeInteger(r.revision)&&r.revision>=1&&r.revision<=2147483647)
-  return {kind:r.kind,partyId:r.partyId,revision:r.revision};
+  return {kind:r.kind,partyId:r.partyId,weekStartMs:r.weekStartMs,revision:r.revision};
  return fail('invalid_request');
 }
 export function createPartyEnrollmentSqlReview23(pool:ChestPoolV70,ports:{
@@ -80,6 +81,7 @@ export function createPartyEnrollmentSqlReview23(pool:ChestPoolV70,ports:{
    const clock=(await tx.query<{ms:string}>('SELECT floor(extract(epoch from now())*1000)::bigint::text AS ms')).rows;
    const now=Number(clock[0]?.ms),cadence=partyEventCadenceAt(now),week=cadence.eventStartsAtMs,when=new Date(week).toISOString();
    if(!Number.isSafeInteger(now)||!cadence.active)fail('rest_week');
+   if(request.kind!=='status'&&request.weekStartMs!==week)fail('stale_event_week');
    await tx.query("SELECT pg_advisory_xact_lock(hashtextextended('party-manage:'||$1::text,0))",[partyId]);
    const parties=(await tx.query<{leader:string;status:string}>(
     'SELECT leader_account_id::text AS leader,status FROM public.parties WHERE id=$1::uuid FOR UPDATE',[partyId])).rows;

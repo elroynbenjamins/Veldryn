@@ -18,6 +18,9 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {LineworkIcon} from '../components/LineworkIcon';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 
+// Optional regional encounters are hidden until explicitly re-enabled; normal region progression stays visible.
+const OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE=false;
+
 type Props={
   state:GameState;
   onTravel:(regionId:string)=>void;
@@ -52,7 +55,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
     return ()=>{mounted=false;};
   },[frostmarch]);
   const frostmarchProgress=serverFrostmarchProgress??frostmarchProgressFromState(state);
-  const extraContent=!!storyRegion||(sunscar&&!!onRegionalRewardsChanged)||frostmarch;
+  const extraContent=!!storyRegion||(OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&!!onRegionalRewardsChanged)||frostmarch;
 
   // Region activities stay here; the chapter header links to the existing dungeon hub.
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
@@ -72,7 +75,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
         </Pressable>
         {expandedProgress?<View style={s.extraContent}>
           {storyRegion?<RegionalStoryLeadsPanel state={state} regionId={storyRegion} onOpenCombat={()=>onOpenCombat()}/>:null}
-          {sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
+          {OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
           {frostmarch?<RegionalJournalPanel name="Frostmarch" progress={frostmarchProgress}/>:null}
         </View>:null}
       </View>:null}

@@ -1,3 +1,4 @@
+import {createNativeSoloDefenseV2,nativeWardDamageRatioV2} from '../src/core/native-solo-defense-v2';
 import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2} from '../src/core/native-solo-offense-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {nextHuntGemRewardVersionV2} from '../src/content/gem-transition-v2';
@@ -290,3 +291,15 @@ eq(ruin.multiplier(3000,100,100,false,nativeSoloNegativeCategoriesV2(negativeRow
 const momentumPlan=regionalHuntPlan({...soloGemPlan,critChance:.65,nativeSoloOffense:{momentum:{rank:3,value:.0099,hasteValue:.009}}});
 ok(momentumPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0)===1000,'Momentum actual hunt damage conserves HP');
 ok(JSON.stringify(momentumPlan)===JSON.stringify(regionalHuntPlan({...soloGemPlan,critChance:.65,nativeSoloOffense:{momentum:{rank:3,value:.0099,hasteValue:.009}}})),'Momentum replay stable');
+
+const defensiveSnapshot={bulwark:{rank:3 as const,value:.033,armorValue:.009},lastStand:{rank:3 as const,value:.096},retaliation:{rank:3 as const,value:.096}};
+const defense=createNativeSoloDefenseV2(defensiveSnapshot);
+defense.damageTaken(1000,40,29,100);eq(defense.reduction(1000),.096,'Last Stand on surviving threshold crossing');eq(defense.armor(1000),.009,'Unyielding on actual HP damage');
+defense.defensive(1100,'block');eq(defense.reduction(1100),.129,'Bulwark adds distinct mitigation');
+defense.defensive(2000,'block');eq(defense.reduction(6500),.129,'Rank III block refresh');
+eq(defense.retaliationBonus(2000,false),0,'Basic hits cannot consume Retaliation');eq(defense.retaliationBonus(2000,true),.096,'Authored damage ability gets Retaliation');
+eq(defense.consumeRetaliation(2000,29,100,true),1,'Rank III restores real HP');eq(defense.retaliationBonus(2001,true),0,'Retaliation consumed once');
+const resumedDefense=createNativeSoloDefenseV2(defensiveSnapshot,defense.checkpoint(),2000);eq(resumedDefense.reduction(6500),defense.reduction(6500),'Defense state survives partial claim');
+eq(defense.reduction(9000),0,'All defense windows expire');defense.damageTaken(10000,40,29,100);eq(defense.reduction(10000),0,'Last Stand once per enemy');defense.reset();defense.damageTaken(10000,40,29,100);eq(defense.reduction(10000),.096,'New encounter resets Last Stand');
+const lethalDefense=createNativeSoloDefenseV2(defensiveSnapshot);lethalDefense.damageTaken(1000,40,0,100);eq(lethalDefense.reduction(1000),0,'Last Stand does not rescue lethal hits');eq(lethalDefense.armor(1000),0,'Lethal hits do not grant stacks');
+eq(nativeWardDamageRatioV2(.5,.2),1,'Ward floor preserved');

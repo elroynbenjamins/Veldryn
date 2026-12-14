@@ -64,7 +64,7 @@ const json=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
 const whole=(v:unknown,code:string)=>{const n=Number(v);return Number.isSafeInteger(n)?n:fail(code);};
 const check=(eventId:string,accountId:string)=>{if(!EVENT.test(eventId)||!UUID.test(accountId))fail('invalid_scope');};
 interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string;ends_at_ms:string;shop_closes_at_ms:string;battle_starts_at_ms:string|null;
- world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown;camp_goals:unknown;camp_counts:unknown}
+ world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown;camp_goals:unknown;camp_counts:unknown;camp_recipe_version:string|null}
 
 export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;bundleDebit?:WorldBossBundleDebitV113;maxRetries?:number}={}):WorldBossStorePgV110{
  if(!pg||typeof pg.query!=='function'||typeof pg.transaction!=='function')fail('private_pg_required');
@@ -86,9 +86,12 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    },
    async event(){
     const r=await sql.query<EventDbRow>('select event_id,boss_id,starts_at_ms::text,ends_at_ms::text,shop_closes_at_ms::text,battle_starts_at_ms::text,'+
-     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels,camp_goals,camp_counts from '+S+'events where event_id=$1',[eventId]);
+     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels,camp_goals,camp_counts,camp_recipe_version from '+S+'events where event_id=$1',[eventId]);
     if(!r.rows.length)return null;
     const e=r.rows[0];
+    // Point-mode events must use the dedicated V122 path until all five-tier
+    // combat/reward projections have been wired. No silent tier-zero fallback.
+    if(e.camp_recipe_version==='wb_contribution_v121')return fail('point_camp_runtime_pending');
     readRevision=whole(e.revision,'corrupt_event');
     return {event:{eventId:e.event_id,bossId:e.boss_id,startsAtMs:whole(e.starts_at_ms,'corrupt_event'),endsAtMs:whole(e.ends_at_ms,'corrupt_event'),
       worldMaxHp:whole(e.world_max_hp,'corrupt_event'),

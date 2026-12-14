@@ -32,13 +32,16 @@ create table world_boss_v110.events (
   remaining_hp      bigint not null check (remaining_hp >= 0 and remaining_hp <= world_max_hp),
   revision          bigint not null default 1 check (revision >= 1),
   camp_goals        jsonb,
-  camp_recipe_version text check (camp_recipe_version = 'wb_camp_v120'),
+  camp_recipe_version text check (camp_recipe_version in ('wb_camp_v120','wb_contribution_v121')),
+  point_goals jsonb,
+  point_counts jsonb,
   camp_counts       jsonb,
   camp_levels       jsonb  not null default '{"fortifications":0,"fieldProvisions":0,"siegecraft":0}',
   created_at        timestamptz not null default now(),
   check (battle_starts_at_ms is null or shop_closes_at_ms = starts_at_ms + 1209600000),
-  check ((battle_starts_at_ms is null and camp_goals is null and camp_counts is null and camp_recipe_version is null) or
-         (battle_starts_at_ms is not null and camp_goals is not null and camp_counts is not null and camp_recipe_version is not null)),
+  check ((battle_starts_at_ms is null and camp_goals is null and camp_counts is null and camp_recipe_version is null and point_goals is null and point_counts is null) or
+         (battle_starts_at_ms is not null and camp_recipe_version is not distinct from 'wb_camp_v120' and camp_goals is not null and camp_counts is not null and point_goals is null and point_counts is null) or
+         (battle_starts_at_ms is not null and camp_recipe_version is not distinct from 'wb_contribution_v121' and camp_goals is null and camp_counts is null and point_goals is not null and point_counts is not null)),
   -- No second scheduled world boss may overlap this realm-wide 14-day cycle.
   exclude using gist (int8range(starts_at_ms, shop_closes_at_ms, '[)') with &&)
     where (battle_starts_at_ms is not null)
@@ -57,6 +60,22 @@ create table world_boss_v110.accounts (
   primary key (event_id, account_id)
 );
 create index accounts_account_idx on world_boss_v110.accounts (account_id);
+
+-- V122 point contributions. Dedicated rows prevent an unbounded account JSON
+-- receipt array. FK enforces the same event/account identity as combat.
+create table world_boss_v110.point_contributors (
+ event_id text not null, account_id uuid not null,
+ points bigint not null check (points>0), donations bigint not null check (donations>0),
+ primary key(event_id,account_id),
+ foreign key(event_id,account_id) references world_boss_v110.accounts(event_id,account_id) on delete cascade
+);
+create index point_contributors_board_idx on world_boss_v110.point_contributors(event_id,points desc,account_id);
+create table world_boss_v110.point_donations (
+ event_id text not null, account_id uuid not null, request_id text not null,
+ receipt jsonb not null,
+ primary key(event_id,account_id,request_id),
+ foreign key(event_id,account_id) references world_boss_v110.point_contributors(event_id,account_id) on delete cascade
+);
 
 -- Account-wide World Sigil wallet (WorldSigilWalletV108). Survives events.
 create table world_boss_v110.wallets (
@@ -117,6 +136,8 @@ create table world_boss_v110.grants (
 create index grants_pending_idx on world_boss_v110.grants (created_at) where delivered_at is null;
 create index grants_account_idx on world_boss_v110.grants (account_id);
 
+alter table world_boss_v110.point_contributors enable row level security;
+alter table world_boss_v110.point_donations enable row level security;
 alter table world_boss_v110.events   enable row level security;
 alter table world_boss_v110.accounts enable row level security;
 alter table world_boss_v110.wallets  enable row level security;

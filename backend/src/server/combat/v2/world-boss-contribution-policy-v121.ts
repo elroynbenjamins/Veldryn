@@ -1,6 +1,6 @@
 /** V121 candidate: replace fixed bundles with server-wide resource points.
  * Pure policy only. The scheduled runtime remains V120 until transactional
- * debits, five-tier combat snapshots and the Sigil ledger are wired together.
+ * debits, five-tier combat snapshots and both currency lanes are wired together.
  * No client-supplied point values, caps or milestones are authoritative.
  */
 import type {WorldBossIdV108} from './world-boss-season-v108';
@@ -9,16 +9,15 @@ import type {WorldBossCampTrackV109} from './world-boss-service-v109';
 export const WORLD_BOSS_CONTRIBUTION_VERSION_V121='wb_contribution_v121' as const;
 export const WORLD_BOSS_CONTRIBUTION_LIVE_V121=false as const;
 export const PERSONAL_DONATION_MILESTONES_V121=[
- {points:250,sigils:5},{points:500,sigils:5},{points:1000,sigils:5},
- {points:2500,sigils:5},{points:5000,sigils:5},
+ {points:250,premiumCurrency:5},{points:500,premiumCurrency:5},{points:1000,premiumCurrency:5},
+ {points:2500,premiumCurrency:5},{points:5000,premiumCurrency:5},
 ] as const;
-export const PERSONAL_DONATION_SIGIL_CAP_V121=25 as const;
-export const TARGET_COSMETIC_SET_PRICE_V121=250 as const;
-// Existing attacks + personal Impact + global HP can award up to 90.
-// Personal donation rewards have their own 25 ceiling, not a shared
-// first-come cap that would reduce combat rewards.
+export const PERSONAL_DONATION_PREMIUM_CAP_V121=25 as const;
+export const TARGET_COSMETIC_SET_PREMIUM_PRICE_V121=250 as const;
+// Preserve the old ten donation Sigils, independently of premium currency.
+export const PERSONAL_DONATION_SIGIL_CAP_V121=10 as const;
 export const WORLD_BOSS_COMBAT_SIGIL_CAP_V121=90 as const;
-export const WORLD_BOSS_TOTAL_SIGIL_CAP_V121=115 as const;
+export const WORLD_BOSS_TOTAL_SIGIL_CAP_V121=100 as const;
 
 export const COMMUNITY_MILESTONES_AT_100_V121=[10000,25000,50000,85000,125000] as const;
 export const CONTRIBUTION_TRACKS_V121=['fortifications','fieldProvisions','siegecraft'] as const;
@@ -75,17 +74,23 @@ export function campTierV121(points:number,goals:CampGoalsV121):CampTierV121{
  if(!whole(points,0,goals[4]))return fail('invalid_camp_points');
  return goals.filter(g=>points>=g).length as CampTierV121;
 }
+export function personalDonationPremiumV121(points:number):number{
+ if(!whole(points))return fail('invalid_personal_points');
+ return PERSONAL_DONATION_MILESTONES_V121.reduce((n,m)=>n+(points>=m.points?m.premiumCurrency:0),0);
+}
 export function personalDonationSigilsV121(points:number):number{
  if(!whole(points))return fail('invalid_personal_points');
- return PERSONAL_DONATION_MILESTONES_V121.reduce((n,m)=>n+(points>=m.points?m.sigils:0),0);
+ return (points>=250?5:0)+(points>=500?5:0);
 }
-/** Each reached milestone has a stable key; emit only newly crossed ones.
- * The calling transaction must persist the point total and credit the existing
- * World Sigil ledger exactly once per event/account/key. */
+/** Stable separate keys for the two currencies; persist and pay atomically. */
 export function personalDonationAwardsV121(before:number,after:number){
  if(!whole(before)||!whole(after,before))return fail('invalid_personal_points');
  return PERSONAL_DONATION_MILESTONES_V121.filter(m=>before<m.points&&after>=m.points)
-  .map(m=>({key:'donation_points_'+m.points,sigils:m.sigils,points:m.points}));
+  .map(m=>({key:'donation_premium_'+m.points,premiumCurrency:m.premiumCurrency,points:m.points}));
+}
+export function personalDonationSigilAwardsV121(before:number,after:number){
+ if(!whole(before)||!whole(after,before))return fail('invalid_personal_points');
+ return [250,500].filter(p=>before<p&&after>=p).map(p=>({key:'donation_points_'+p,sigils:5,points:p}));
 }
 /** One chosen resource per request. No personal donation cap; the final
  * community milestone caps accepted resources for a track. A final item can
@@ -108,7 +113,8 @@ export function quoteCampContributionV121(input:{
  return {policy:WORLD_BOSS_CONTRIBUTION_VERSION_V121,itemId,track,requestedQuantity:quantity,acceptedQuantity,
   pointsPerItem:entry.points,personalPointsAdded:points,communityPointsAdded:nextCommunity-communityPoints,
   personalPoints:nextPersonal,communityPoints:nextCommunity,tierBefore,tierAfter:campTierV121(nextCommunity,goals),
-  sigilAwards:personalDonationAwardsV121(personalPoints,nextPersonal),totalDonationSigils:personalDonationSigilsV121(nextPersonal)};
+  premiumAwards:personalDonationAwardsV121(personalPoints,nextPersonal),totalDonationPremium:personalDonationPremiumV121(nextPersonal),
+  sigilAwards:personalDonationSigilAwardsV121(personalPoints,nextPersonal),totalDonationSigils:personalDonationSigilsV121(nextPersonal)};
 }
 /** Cumulative five-tier bonuses. All players get the same frozen server-wide
  * snapshot at battle start; personal donation points grant no extra combat buffs. */

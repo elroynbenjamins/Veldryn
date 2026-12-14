@@ -5,6 +5,8 @@ import type {GameState,ItemStack,InventoryState} from '../../apps/mobile/src/cor
 import type {WorldBossSqlV110} from '../src/server/combat/v2/world-boss-roster-live-v110';
 import type {WorldBossBundleDebitV113,WorldBossGrantDeliveryV120} from '../src/server/combat/v2/world-boss-store-pg-v110';
 import {worldBossCampRecipeV120,WORLD_BOSS_CAMP_RECIPE_VERSION_V120} from '../src/server/combat/v2/world-boss-camp-recipes-v120';
+import type {PointCampDebitV122} from '../src/server/combat/v2/world-boss-point-camp-v122';
+import {PERSONAL_DONATION_PREMIUM_CAP_V121,WORLD_BOSS_CONTRIBUTION_VERSION_V121} from '../src/server/combat/v2/world-boss-contribution-policy-v121';
 const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
 const whole=(v:unknown,min=0,max=Number.MAX_SAFE_INTEGER):number=>{
  const n=typeof v==='string'&&/^\d+$/.test(v)?Number(v):v;
@@ -105,4 +107,16 @@ export const deliverWorldBossResourcesV120:WorldBossGrantDeliveryV120=async({sql
   state.character.gold=next;
  }
  return {characterId:s.characterId,gameRevision:await writeSave(sql,accountId,s)};
+};
+
+/** Review-only: use the existing account premium field, never the World Sigil wallet.
+ * The private point store supplies its locked authoritative quote. Reconcile
+ * the production premium-currency ownership/write contract before activation. */
+export const debitWorldBossPointContributionV122:PointCampDebitV122=async({sql,accountId,quote})=>{
+ if(quote.policy!==WORLD_BOSS_CONTRIBUTION_VERSION_V121)return fail('unknown_recipe_version');
+ const s=await lockedSave(sql,accountId),amount=whole(quote.premiumAwards.reduce((n,a)=>n+a.premiumCurrency,0),0,PERSONAL_DONATION_PREMIUM_CAP_V121);
+ s.state.inventory.stacks=debitCampMaterialsV120(s.state.inventory.stacks,[{itemId:quote.itemId,quantity:quote.acceptedQuantity}]);
+ const premiumBefore=whole(s.state.account.premiumCurrencyBalance??0),premiumAfter=whole(premiumBefore+amount);
+ s.state.account.premiumCurrencyBalance=premiumAfter;
+ return {characterId:s.characterId,gameRevision:await writeSave(sql,accountId,s),premiumBefore,premiumAfter};
 };

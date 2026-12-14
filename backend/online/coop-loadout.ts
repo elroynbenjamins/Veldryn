@@ -42,20 +42,24 @@ function referenceStats(classId:ClassId){
 
 /** Only call with a state loaded from online_game_states by the trusted server.
  * HTTP callers supply a selection/revision, never this state or its stats. */
-export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2,selectedSkills?:LoadoutSkillsV2):AuthoritativeLoadoutRecord{
+export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2,selectedSkills?:LoadoutSkillsV2,partyEventReview23=false):AuthoritativeLoadoutRecord{
  const character=state.character?rebaseCombatCharacter(state.character):null;if(!character)throw new Error('character_required');
  if(!Number.isSafeInteger(version)||version<1)throw new Error('invalid_game_version');
+ if(partyEventReview23){
+  if(process.env.NODE_ENV==='production')throw Error('party_event_ordinary_loadout_unreleased');
+  assertEquippedCopyCustody(state);
+ }
  if(confirmedTree&&Object.values(confirmedTree).some(value=>value!==0))assertEquippedCopyCustody(state);
  const definition=CLASSES.find(row=>row.id===character.classId);if(!definition)throw new Error('unknown_class');
  const role=deriveRole(character.classId);
  // Empty allocations keep the legacy calibration and publication hash exact.
  const treeEffects=confirmedTree&&Object.values(confirmedTree).some(value=>value!==0)?confirmedTree:undefined;
- const kit=launchPlayer(definition.name,25),reference=referenceStats(character.classId),actual=effectiveStats(state,treeEffects),combatScalingLevel=legacyCharacterLevelFromXp(character.xp),levelScale=combatScalingLevel/25;
- const bonus=activeEquipmentBuildStats(state),tree=projectConfirmedTreeEffectsV2(confirmedTree);
+ const kit=launchPlayer(definition.name,25),reference=referenceStats(character.classId),actual=effectiveStats(state,treeEffects,undefined,partyEventReview23),combatScalingLevel=legacyCharacterLevelFromXp(character.xp),levelScale=combatScalingLevel/25;
+ const bonus=activeEquipmentBuildStats(state,partyEventReview23),tree=projectConfirmedTreeEffectsV2(confirmedTree);
  // Ability Power is a marginal tree contribution, not a second application
  // of the equipment bonus already used by the legacy dungeon kit.
- const abilityDelta=treeEffects?actual.abilityDamage-effectiveStats(state).abilityDamage:0;
- const healingDelta=treeEffects?actual.healingPower-effectiveStats(state).healingPower:0;
+ const abilityDelta=treeEffects?actual.abilityDamage-effectiveStats(state,undefined,undefined,partyEventReview23).abilityDamage:0;
+ const healingDelta=treeEffects?actual.healingPower-effectiveStats(state,undefined,undefined,partyEventReview23).healingPower:0;
  const abilityDamagePct=treeEffects?Math.max(0,Math.min(.5,bonus.abilityDamage+abilityDelta)):Math.min(.5,bonus.abilityDamage);
  // These gems come from the server-loaded character's *equipped* sockets,
  // including unique forged copies. Never accept client-supplied gem effects.
@@ -82,7 +86,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  if(companionId)assertCompanionIdle(state,companionId,{allowActiveTrial:true});
  const combatCompanion=companionId?companionOwned(state)[companionId]:undefined;
  if(companionId&&!combatCompanion)throw new Error('missing_companion_progress');
- const record:AuthoritativeLoadoutRecord={accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state,treeEffects).total,combatScalingLevel,
+ const record:AuthoritativeLoadoutRecord={accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state,treeEffects,partyEventReview23).total,combatScalingLevel,
   dungeonUnlocked:true,legalEquipment,capabilities,abilities:structuredClone(kit.abilities),stats:{
    characterId:character.id,classId:character.classId,displayName:character.name,bodyPresentation:character.bodyPresentation??'male',level:character.level,
    ...(combatCompanion?{combatCompanion:structuredClone(combatCompanion)}:{}),

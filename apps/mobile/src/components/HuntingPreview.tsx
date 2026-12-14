@@ -54,7 +54,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const [arenaWidth,setArenaWidth]=useState(0);
  useEffect(()=>{
   const hit=lastHit;
-  if(!active||!animate||!hit){for(const value of [playerImpact,enemyImpact,playerStrike,enemyStrike,shake,missFloat]){value.stopAnimation();value.setValue(0);}return;}
+  if(!active||!animate||!hit){if(!animate&&hit)lastAnimatedHitAtMs.current=hit.atMs;for(const value of [playerImpact,enemyImpact,playerStrike,enemyStrike,shake,missFloat]){value.stopAnimation();value.setValue(0);}return;}
   // The replay cursor retains the previous strike while searching for the next
   // monster. Do not replay that old strike as a phantom opening attack.
   if(lastAnimatedHitAtMs.current===hit.atMs)return;
@@ -137,7 +137,8 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
       {translateX:enemyStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,3,-9,0]})},
       {translateX:enemyImpact.interpolate({inputRange:[0,1],outputRange:[0,strike.targetRecoilPx]})},
      ]}}><View pointerEvents="none" style={{position:'absolute',bottom:-3,width:96,height:12,borderRadius:48,backgroundColor:'rgba(0,0,0,.42)'}}/><Animated.View style={{opacity:fight?.searching?(animate?idle.interpolate({inputRange:[0,.5,1],outputRange:[.55,.9,.55]}):.8):presence.interpolate({inputRange:[0,1],outputRange:[.18,1]}),transform:[{translateY:presence.interpolate({inputRange:[0,1],outputRange:[6,0]})}]}}><MonsterPortraitFrame monster={monster} size={116} framed={false} silhouette={!!fight?.searching} reduceMotion={state.settings.reduceMotion}/></Animated.View>
-      <View pointerEvents="none" style={fx.center}><PixelFx name={strike.impactFx} color={accent} eventKey={critical?undefined:playerHitKey} delayMs={strike.travelMs} durationMs={360} enabled={animate} preload/><PixelFx name="crit" color={C.warning} eventKey={critical?playerHitKey:undefined} delayMs={strike.travelMs} durationMs={460} enabled={animate} preload/></View>
+      <View pointerEvents="none" style={fx.center}><PixelFx name={strike.impactFx} color={accent} eventKey={critical?undefined:playerHitKey} delayMs={strike.travelMs} durationMs={360} enabled={animate} preload/></View>
+      <View pointerEvents="none" style={fx.center}><PixelFx name="crit" color={C.warning} eventKey={critical?playerHitKey:undefined} delayMs={strike.travelMs} durationMs={460} enabled={animate} preload/></View>
       <View pointerEvents="none" style={fx.center}><PixelFx name="smash" color={C.warning} eventKey={defeatKey} durationMs={420} enabled={animate} preload/></View>
       <Animated.View pointerEvents="none" style={{position:'absolute',top:12,left:-4,right:-4,alignItems:'center',opacity:lastHit?.missed?missFloat:enemyImpact,transform:[{translateY:(lastHit?.missed?missFloat:enemyImpact).interpolate({inputRange:[0,1],outputRange:[-20,0]})},{scale:enemyImpact.interpolate({inputRange:[0,.75,1],outputRange:[1,1,critical?1.3:1.1]})}]}}><Text style={{fontSize:critical?20:17,fontWeight:'900',color:lastHit?.missed?'#D1D8DE':critical?'#FFF1AD':'#FFDA8F',textShadowColor:'#241306',textShadowRadius:4}}>{lastHit?.actor==='player'?(lastHit.missed?tr('MISS'):`${damageFloat(lastHit.damage)}${lastHit.damage>0&&lastHit.critical?'!':''}`):null}</Text></Animated.View></Animated.View>
     {/* A ranged or spell strike visibly crosses the gap before it lands. */}

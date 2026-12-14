@@ -19,7 +19,7 @@ import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
 import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
-import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2,statTreeStatSumV2} from '../core/stat-tree-concept-v2';
+import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2,statTreeValueV2} from '../core/stat-tree-concept-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -118,15 +118,19 @@ export function StatTreeScreen({
  const repoPicked=repoTree?.nodes.filter(n=>n.allocated).map(n=>n.id)??[];
  const localStatTree=statTreeV2(classId);
  /** The board's own sum is the raw authored total; the server clamps each stat
-  * to its policy cap, so the two disagree once a stat is maxed. Hand the board
-  * the confirmed totals whenever the server has them, or the screen promises a
-  * bonus the character sheet will never show. */
- const confirmedTotals=useMemo(()=>repoTree?.effects?.map(effect=>({
-  stat:effect.stat,
-  amount:statTreeStatSumV2(localStatTree,repoTree.nodes.filter(n=>n.allocated).map(n=>n.id),effect.stat),
-  label:effect.label,
-  value:(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%'),
- })),[repoTree,localStatTree]);
+  * to its policy cap, so the two disagree once a stat reaches its ceiling —
+  * Speed, Ward and the elemental channels all can. Hand the board the confirmed
+  * totals whenever the server has them, or the screen promises a bonus the
+  * character sheet will never show.
+  *
+  * The server view reports a Bps stat already divided by 100 and a flat stat
+  * raw, while the board prints flat stats in the Character screen's display
+  * units. Rebuild the capped raw amount and let the board's own formatter say
+  * it, so +14 Attack keeps reading as +140 here and on the character sheet. */
+ const confirmedTotals=useMemo(()=>repoTree?.effects?.map(effect=>{
+  const amount=effect.stat.endsWith('Bps')?Math.round(effect.value*100):effect.value;
+  return {stat:effect.stat,amount,label:effect.label,value:statTreeValueV2(effect.stat,amount)};
+ }),[repoTree]);
  const matching=constellation&&repoTree&&Object.hasOwn(localStatTree,'byId')&&repoTree.nodes.length===localStatTree.nodes.length&&new Set(repoTree.nodes.map(n=>n.id)).size===repoTree.nodes.length&&repoTree.nodes.every(n=>localStatTree.byId.has(n.id));
  const changeConstellation=useCallback((next:readonly string[])=>{
   if(!repoTree||!matching||!repoView||repoTree.busy||pendingRef.current||repoError)return;

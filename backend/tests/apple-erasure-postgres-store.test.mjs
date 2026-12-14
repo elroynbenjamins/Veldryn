@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createAppleErasurePostgresStore} from '../supabase/functions/_shared/apple-erasure-postgres-store.mjs';
+import {createAppleErasurePostgresStore,createAppleErasureCaptureStore} from '../supabase/functions/_shared/apple-erasure-postgres-store.mjs';
 
 const accountId='00000000-0000-4000-8000-000000000001';
 const requestId='00000000-0000-4000-8000-000000000002';
@@ -83,4 +83,24 @@ test('malformed SQL receipt and unexpected row multiplicity fail closed',async()
  await assert.rejects(f.make().readGrant(lease),/ERASURE_VAULT_UNAVAILABLE/);
  const g=fixture();g.pool.query=async()=>({rows:[{reservation:{reserved:true,operationKey:'other'}}]});
  await assert.rejects(g.make().reserveRevocation(lease,subject),/ERASURE_VAULT_UNAVAILABLE/);
+});
+
+test('capture store uses owner-bound parameters and returns only a public challenge at issuance',async()=>{
+ const session={accountId,sessionId:leaseToken},challengeId=receiptId,rawNonce='a'.repeat(64),expiresAt=new Date(Date.now()+300000).toISOString();
+ const calls=[],receipt={committed:true,accountId,requestId,challengeId};
+ const pool={query:async(sql,args)=>{
+  calls.push({sql,args});
+  assert.equal(args[0],accountId);assert.equal(args[1],session.sessionId);
+  if(sql.includes('issue_challenge'))return {rows:[{challenge:{challengeId,rawNonce,expiresAt,subject}}]};
+  if(sql.includes('consume_challenge'))return {rows:[{challenge:{...session,challengeId,rawNonce,requestId,subject,revision:7,consumed:true}}]};
+  if(sql.includes('persist_challenge'))return {rows:[{receipt}]};
+  throw Error('unexpected SQL');
+ }};
+ const store=createAppleErasureCaptureStore({pool,newChallengeId:()=>challengeId,newNonce:()=>rawNonce});
+ assert.deepEqual(await store.issueChallenge(session),{challengeId,rawNonce,expiresAt});
+ assert.equal((await store.consumeChallenge({...session,challengeId})).subject,subject);
+ assert.deepEqual(await store.persistGrant({...session,challengeId,requestId,revision:7,subject,envelope}),receipt);
+ assert.deepEqual(calls.map(x=>x.args),[[accountId,leaseToken,challengeId,rawNonce],[accountId,leaseToken,challengeId],[accountId,leaseToken,challengeId,requestId,7,subject,JSON.stringify(envelope)]]);
+ await assert.rejects(store.issueChallenge({...session,sessionId:'bad'}),/ERASURE_VAULT_UNAVAILABLE/);
+ assert.equal(calls.length,3);
 });

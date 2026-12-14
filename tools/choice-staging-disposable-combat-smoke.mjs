@@ -48,22 +48,30 @@ try{
  // class reached 400 and the tree stayed at level 1 with zero points, while
  // the character itself read level 2. Any row already holding a node then
  // failed its budget check on every later read and answered 503.
- const COMBINED_CLASS_XP_FOR_TREE_LEVEL_2=1000;
+ // Level 10, because the two budgets are funded from different pools and both
+ // have to be real here: stat tree points come from COMBINED class-combat
+ // skill XP, while active skill unlocks come from character level. The old
+ // fixture gave each skill 200 for a nominal level 2, so a two-skill class
+ // summed to 400, the tree stayed level 1 with no points at all, and no
+ // class skill was unlocked yet -- nothing for the compact compiler to
+ // compile. At level 10 both curves happen to meet on the same total and four
+ // of the WAYFINDER actives are unlocked.
+ const FIXTURE_LEVEL=10,FIXTURE_TOTAL_XP=118272; // characterTotalXpAtLevel(10) === combatTotalXpForLevelV2(10)
  const combinedClassXp=c=>(c.classSkills??[]).reduce((sum,s)=>sum+Math.max(0,s.xp??0),0);
- if(game.state.character.level<2||combinedClassXp(game.state.character)<COMBINED_CLASS_XP_FOR_TREE_LEVEL_2){
+ if(game.state.character.level<FIXTURE_LEVEL||combinedClassXp(game.state.character)<FIXTURE_TOTAL_XP){
   // This is a dedicated fixture: update both authoritative relational and
-  // gameplay snapshots consistently so the tree has its first earned point.
+  // gameplay snapshots consistently so the tree has earned points.
   const state=structuredClone(game.state);
   const skills=state.character.classSkills??[];
   assert.ok(skills.length>=1,'QA class must have class skills to fund the tree');
-  const each=Math.ceil(COMBINED_CLASS_XP_FOR_TREE_LEVEL_2/skills.length);
-  state.character.xp=1000;state.character.level=2;
-  state.character.classSkills=skills.map(skill=>({...skill,xp:each,level:2}));
-  expect(await request(`/rest/v1/characters?id=eq.${characterId}`,'PATCH',{xp:1000,level:2}),'Set fixture relational level');
+  const each=Math.ceil(FIXTURE_TOTAL_XP/skills.length);
+  state.character.xp=FIXTURE_TOTAL_XP;state.character.level=FIXTURE_LEVEL;
+  state.character.classSkills=skills.map(skill=>({...skill,xp:each,level:FIXTURE_LEVEL}));
+  expect(await request(`/rest/v1/characters?id=eq.${characterId}`,'PATCH',{xp:FIXTURE_TOTAL_XP,level:FIXTURE_LEVEL}),'Set fixture relational level');
   expect(await request(`/rest/v1/online_game_states?account_id=eq.${accountId}`,'PATCH',{state,revision:game.version+1}),'Set fixture gameplay level');
   game=expect(await request('/functions/v1/gameplay','GET',undefined,token,keys.anon),'Reload leveled fixture');
-  assert.equal(game.state.character.level,2);assert.equal(game.state.character.xp,1000);
-  assert.ok(combinedClassXp(game.state.character)>=COMBINED_CLASS_XP_FOR_TREE_LEVEL_2,'Fixture must fund at least one stat tree point');
+  assert.equal(game.state.character.level,FIXTURE_LEVEL);assert.equal(game.state.character.xp,FIXTURE_TOTAL_XP);
+  assert.ok(combinedClassXp(game.state.character)>=FIXTURE_TOTAL_XP,'Fixture must fund the stat tree');
  }
  secrets(`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${accountId}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');
  const choicePath='/functions/v1/choice-loadouts-staging';
@@ -88,13 +96,24 @@ try{
   view=(await choice(read)).view;
  }
  assert.equal(view.slots[0].tree.pointsSpent,1);
+ // There must be something for the compact compiler to compile, or enabling
+ // the skill authority below would prove nothing.
+ assert.ok(view.slots[0].skills.activeSkills.length>0,'Activated build has no active skills to execute');
  if(view.activeSlot!==0){
   const activate={...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:view.revision}};
   const saved=await choice(activate);assert.deepEqual(await choice(activate),saved);
   view=(await choice(read)).view;assert.equal(view.activeSlot,0);
  }
  console.log('PASS saved tree and skills activated on isolated account');
- secrets('SOLO_STAT_TREE_AUTHORITY=true',`SOLO_STAT_TREE_ACTIVE_FROM_MS=${Date.now()-1000}`);
+ // COMPACT_SKILL_TREE_AUTHORITY is what makes saved skills actually execute in
+ // the solo hunt rather than merely be stored, and it is the activation the
+ // production deploy gate asks to see verified here. The edge refuses to boot
+ // with the skill authority on unless REGIONAL_STAT_TREE_ACTIVE_FROM_MS is a
+ // positive timestamp, because that is the value it reads for the skill
+ // cutover, so set it alongside without enabling regional stat authority.
+ const activeFrom=Date.now()-1000;
+ secrets('SOLO_STAT_TREE_AUTHORITY=true',`SOLO_STAT_TREE_ACTIVE_FROM_MS=${activeFrom}`,
+  'COMPACT_SKILL_TREE_AUTHORITY=true',`REGIONAL_STAT_TREE_ACTIVE_FROM_MS=${activeFrom}`);
  deployGameplay(); // Edge reads authority flags at module startup.
  let projected;
  for(let n=0;n<4;n++){
@@ -108,6 +127,16 @@ try{
  const started=expect(await request('/functions/v1/gameplay','POST',command('start',{kind:'combat',id:'MOSS_RAT'},projected.version),token,keys.anon),'Start saved-tree hunt');
  assert.equal(started.state.activity.kind,'combat');
  assert.equal(started.state.activity.soloHuntTreeV2?.buildRevision,view.revision,'Hunt did not freeze saved build revision');
+ // Saved skills must reach combat, not just storage: the encounter freezes a
+ // compiled compact profile, and an ability the compact engine cannot express
+ // is reported in unresolved rather than silently dropped. An empty
+ // unresolved list is the combat-effect parity the production gate wants.
+ const compact=started.state.activity.soloHuntTreeV2?.compactSkills;
+ assert.ok(compact,'Hunt froze no compiled skill profile while the skill authority was on');
+ assert.equal(compact.classId,game.state.character.classId);
+ assert.ok(Array.isArray(compact.direct)&&compact.direct.length>0,'No saved skill compiled into an executable form');
+ assert.deepEqual(compact.unresolved,[],'Compact engine could not express every saved ability');
+ assert.ok(compact.selectedIds.length>=view.slots[0].skills.activeSkills.length,'Compiled profile dropped saved abilities');
  const busy=await choice({...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:view.revision,selected:view.slots[0].skills}},409);
  assert.equal(busy.ok,false);
  await new Promise(resolve=>setTimeout(resolve,35000));
@@ -116,10 +145,10 @@ try{
  const replay=expect(await request('/functions/v1/gameplay','POST',claim,token,keys.anon),'Replay hunt claim');
  assert.deepEqual(replay,first,'Claim reward duplicated on retry');
  assert.ok(first.reward?.kills>0,'No combat outcome to verify');
- console.log('PASS hosted saved-tree projection, frozen hunt, busy edit, combat claim and exact reward replay');
+ console.log('PASS hosted saved-tree projection, compiled skill execution, frozen hunt, busy edit, combat claim and exact reward replay');
 }finally{
  try{
-  secrets('SOLO_STAT_TREE_AUTHORITY=false',`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${priorQa}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');
+  secrets('SOLO_STAT_TREE_AUTHORITY=false','COMPACT_SKILL_TREE_AUTHORITY=false',`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${priorQa}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');
   deployGameplay();
  }catch{console.error('FAILED to restore Staging flags, allowlist or gameplay deployment');process.exitCode=1;}
  if(accountId)console.log('Retained dedicated Staging QA account',accountId,'for reproducible follow-up testing; password remains in the GitHub Environment secret.');

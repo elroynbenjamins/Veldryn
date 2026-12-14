@@ -54,7 +54,7 @@ export function PixelFx({name,color,eventKey,durationMs=340,delayMs=0,unit=PIXEL
   // hit. Their zero progress is invisible and never requests a remote image.
   if(!enabled||(!preload&&eventKey===undefined))return null;
   const size=fx.frameSize*unit;
-  return <Animated.View pointerEvents="none" accessible={false} style={[{width:size,height:size,opacity:playback.interpolate(VISIBLE)},style]}>
+  return <Animated.View pointerEvents="none" accessible={false} style={[{width:size,height:size,opacity:stepped(playback,VISIBLE)},style]}>
     <SpriteFrames sheet={{...sheet,source:fx.tint}} progress={playback} unit={unit} tintColor={color} style={{position:'absolute',left:0,top:0}}/>
     <SpriteFrames sheet={{...sheet,source:fx.core}} progress={playback} unit={unit} style={{position:'absolute',left:0,top:0}}/>
   </Animated.View>;

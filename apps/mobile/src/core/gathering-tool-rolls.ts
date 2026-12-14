@@ -69,17 +69,16 @@ export const GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY:Readonly<Record<ItemRarity,re
  epic:[450,500],legendary:[500,600],mythic:[600,700],
 };
 export const GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY:Readonly<Record<ItemRarity,readonly [number,number]>>={
- common:[300,400],uncommon:[400,500],rare:[500,600],
- epic:[600,700],legendary:[700,900],mythic:[900,1100],
+ common:[200,300],uncommon:[300,400],rare:[400,500],
+ epic:[500,600],legendary:[600,800],mythic:[800,1000],
 };
 /** Player-facing and gameplay range, not the immutable stored receipt scale. */
 export function gatheringToolBonusRange(itemId:string,stat:GatheringToolBonusStat,rarity:ItemRarity='common'):readonly [number,number]|undefined{
- if(stat==='speed')return GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY[rarity];
- if(stat==='rarity')return GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY[rarity];
  const tier=gatheringToolDef(itemId)?.tier;
  if(!tier)return undefined;
- const [min,max]=GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY[rarity];
- // Higher tiers widen the XP roll without increasing its rarity-based floor.
+ const bands=stat==='speed'?GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY:stat==='rarity'?GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY:GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY;
+ const [min,max]=bands[rarity];
+ // Higher tiers widen all bonus rolls without increasing their rarity-based floors.
  const capOffset=tier>=4?200:tier>=2?100:0;
  return [min,max+capOffset];
 }

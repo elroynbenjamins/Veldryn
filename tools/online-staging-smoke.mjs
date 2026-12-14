@@ -140,24 +140,33 @@ async function repairSelectedBuildFixture(characterId){
     return payload.view;
   };
   const read={characterId,policyVersion};
-  let view=await choice(read);
-  const need=view.skillOptions.activeSlots;
-  const filled=slot=>(view.slots[slot]?.skills?.activeSkills??[]).length>=need;
-  if(filled(view.activeSlot))return false;
-  const other=view.activeSlot===0?1:0;
-  if(filled(other)){
-    console.log('repairingQaFixture '+JSON.stringify({activate:other,reason:'selected slot has no skills'}));
-    view=await choice({...read,requestId:`staging-smoke-fixture-${Date.now()}-${Math.random().toString(36).slice(2,10)}`,request:{action:'activate',slot:other,expectedRevision:view.revision}});
-  }else{
-    const unlocked=view.skillOptions.skills.filter(x=>x.unlocked&&x.variants.some(v=>v.id===x.defaultVariantId&&v.unlocked));
-    if(unlocked.length<need)throw Error(`Dedicated QA character unlocks only ${unlocked.length} of the ${need} active skills a required run has to execute`);
-    const slot=view.activeSlot;
-    const selected={...view.slots[slot].skills,activeSkills:unlocked.slice(0,need).map(x=>({skillId:x.id,variantId:x.defaultVariantId}))};
-    console.log('repairingQaFixture '+JSON.stringify({save:slot,skills:selected.activeSkills.map(x=>x.skillId)}));
-    view=await choice({...read,requestId:`staging-smoke-fixture-${Date.now()}-${Math.random().toString(36).slice(2,10)}`,request:{action:'skills',slot,expectedRevision:view.revision,selected}});
+  const mutate=(request,view)=>choice({...read,requestId:`staging-smoke-fixture-${Date.now()}-${Math.random().toString(36).slice(2,10)}`,request:{...request,expectedRevision:view.revision}});
+  let view=await choice(read),repaired=false;
+  // Each slot owns its own Stat Tree, so the fixture is only ready when the
+  // slot the character actually fights with carries both the allocated tree
+  // and the filled skill slots. Repair that slot in place rather than
+  // activating the other one: switching slots trades one missing half of the
+  // fixture for the other.
+  for(let attempt=0;attempt<3;attempt++){
+    const slot=view.activeSlot,build=view.slots[slot];
+    if(slot!==0&&slot!==1||!build?.skills)throw Error('Dedicated QA character has no saved build on its active slot to repair');
+    const needSkills=view.skillOptions.activeSlots-(build.skills?.activeSkills??[]).length;
+    if(needSkills<=0&&build.tree?.pointsSpent>0)return repaired;
+    repaired=true;
+    if(needSkills>0){
+      const unlocked=view.skillOptions.skills.filter(x=>x.unlocked&&x.variants.some(v=>v.id===x.defaultVariantId&&v.unlocked));
+      if(unlocked.length<view.skillOptions.activeSlots)throw Error(`Dedicated QA character unlocks only ${unlocked.length} of the ${view.skillOptions.activeSlots} active skills a required run has to execute`);
+      const selected={...build.skills,activeSkills:unlocked.slice(0,view.skillOptions.activeSlots).map(x=>({skillId:x.id,variantId:x.defaultVariantId}))};
+      console.log('repairingQaFixture '+JSON.stringify({slot,skills:selected.activeSkills.map(x=>x.skillId)}));
+      view=await mutate({action:'skills',slot,selected},view);
+      continue;
+    }
+    const node=(build.tree?.nodes??[]).find(n=>n.canAllocate);
+    if(!(build.tree?.pointsAvailable>0)||!node)throw Error('Dedicated QA character has no Stat Tree point to allocate on its active slot');
+    console.log('repairingQaFixture '+JSON.stringify({slot,allocate:node.id}));
+    view=await mutate({action:'tree_route',slot,nodeIds:[node.id]},view);
   }
-  if(!filled(view.activeSlot))throw Error('Repairing the QA build fixture left the selected slot incomplete');
-  return true;
+  throw Error('Repairing the QA build fixture did not converge on a complete active slot');
 }
 if(skillExpectation==='required'&&await repairSelectedBuildFixture(before.state.character.id)){
   before=await gameplay('GET');

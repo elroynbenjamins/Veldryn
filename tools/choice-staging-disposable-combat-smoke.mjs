@@ -42,16 +42,28 @@ try{
  characterId=game.state.character.id;
  assert.equal(game.state.character.classId,'WAYFINDER');
  console.log('PASS isolated Staging account and character created; account',accountId,'character',characterId);
- if(game.state.character.level<2){
+ // Stat tree points are funded by COMBINED class-combat skill XP, not by
+ // character XP: the level-2 floor on that curve is 1000, summed across the
+ // class's skills. The fixture used to give each skill 200, so a two-skill
+ // class reached 400 and the tree stayed at level 1 with zero points, while
+ // the character itself read level 2. Any row already holding a node then
+ // failed its budget check on every later read and answered 503.
+ const COMBINED_CLASS_XP_FOR_TREE_LEVEL_2=1000;
+ const combinedClassXp=c=>(c.classSkills??[]).reduce((sum,s)=>sum+Math.max(0,s.xp??0),0);
+ if(game.state.character.level<2||combinedClassXp(game.state.character)<COMBINED_CLASS_XP_FOR_TREE_LEVEL_2){
   // This is a dedicated fixture: update both authoritative relational and
   // gameplay snapshots consistently so the tree has its first earned point.
   const state=structuredClone(game.state);
+  const skills=state.character.classSkills??[];
+  assert.ok(skills.length>=1,'QA class must have class skills to fund the tree');
+  const each=Math.ceil(COMBINED_CLASS_XP_FOR_TREE_LEVEL_2/skills.length);
   state.character.xp=1000;state.character.level=2;
-  state.character.classSkills=state.character.classSkills.map(skill=>({...skill,xp:200,level:2}));
+  state.character.classSkills=skills.map(skill=>({...skill,xp:each,level:2}));
   expect(await request(`/rest/v1/characters?id=eq.${characterId}`,'PATCH',{xp:1000,level:2}),'Set fixture relational level');
   expect(await request(`/rest/v1/online_game_states?account_id=eq.${accountId}`,'PATCH',{state,revision:game.version+1}),'Set fixture gameplay level');
   game=expect(await request('/functions/v1/gameplay','GET',undefined,token,keys.anon),'Reload leveled fixture');
   assert.equal(game.state.character.level,2);assert.equal(game.state.character.xp,1000);
+  assert.ok(combinedClassXp(game.state.character)>=COMBINED_CLASS_XP_FOR_TREE_LEVEL_2,'Fixture must fund at least one stat tree point');
  }
  secrets(`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${accountId}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');
  const choicePath='/functions/v1/choice-loadouts-staging';

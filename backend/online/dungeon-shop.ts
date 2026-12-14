@@ -20,7 +20,7 @@ export interface DungeonShopServerAccountSnapshot {
  shopEnabled:boolean;
 }
 const category=(offer:typeof DUNGEON_SHOP_CATALOG_V1[number])=>
- offer.grant.kind==='regional_chest'?'Regional Chest · 2 reward rolls':
+ offer.grant.kind==='regional_chest'?(offer.grant.chestRegion==='EffectGem'?'1 guaranteed Grade I Effect Gem · 14 equally likely families (7.14% each)':'Regional Chest · 2 reward rolls'):
  offer.grant.kind==='crafting_bundle'?offer.grant.quantity+' × '+offer.grant.itemId.replace(/_/g,' ')+' · Shared Bank':
  offer.grant.kind==='material'?offer.grant.quantity+' × '+offer.grant.itemId.replace(/_/g,' '):
  offer.grant.kind==='account_resource'?offer.grant.quantity+' '+(offer.grant.field==='bondstones'?'Bondstones':'Companion Essence'):

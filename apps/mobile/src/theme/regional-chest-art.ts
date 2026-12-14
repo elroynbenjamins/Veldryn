@@ -23,10 +23,12 @@ const REGION_TO_CHEST_ID: Record<ChestRegion, string> = {
   Asterfall: 'DUNGEON_ASTERFALL_CHEST',
   Sunscar: 'DUNGEON_SUNSCAR_CHEST',
   Frostmarch: 'DUNGEON_FROSTMARCH_CHEST',
+  EffectGem: 'DUNGEON_EFFECT_GEM_CHEST',
 };
 
 export function regionalChestArt(region: ChestRegion): ImageSourcePropType | undefined {
-  return DUNGEON_CHEST_ART[REGION_TO_CHEST_ID[region]];
+  // Reuse existing cache art until a dedicated effect gem chest is authored.
+  return region==='EffectGem'?PARTY_CACHE_ART.PARTY_CACHE_WARRIOR:DUNGEON_CHEST_ART[REGION_TO_CHEST_ID[region]];
 }
 
 export function partyCacheArt(cacheId: string): ImageSourcePropType | undefined {

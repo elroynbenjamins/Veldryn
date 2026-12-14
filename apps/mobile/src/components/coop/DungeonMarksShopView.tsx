@@ -39,7 +39,7 @@ const CATEGORY_PREVIEW_ART:Record<DungeonMarksShopCard['category'],UiIconName>={
  supply:'inventory',material:'inventory',companion:'companions',icon:'account',border:'character',background:'world',pet:'companions',chest:'inventory',candy:'inventory',title:'character',
 };
 const RARITY_COLORS:Record<string,string>={Rare:'#68a9ff',Epic:'#c481ff',Mythic:'#ff8b8b',Legendary:'#f7c55e'};
-const CHEST_REGION_MAP:Record<string,ChestRegion>={dshop_asterfall_chest:'Asterfall',dshop_sunscar_chest:'Sunscar',dshop_frostmarch_chest:'Frostmarch'};
+const CHEST_REGION_MAP:Record<string,ChestRegion>={dshop_asterfall_chest:'Asterfall',dshop_sunscar_chest:'Sunscar',dshop_frostmarch_chest:'Frostmarch',dshop_effect_gem_chest:'EffectGem'};
 function DungeonShopOfferIcon({item}:{item:DungeonMarksShopCard}){
  const chestRegion=CHEST_REGION_MAP[item.id];
  if(chestRegion){const art=regionalChestArt(chestRegion);if(art)return <Image source={art} resizeMode="contain" style={{width:44,height:44}}/>;}

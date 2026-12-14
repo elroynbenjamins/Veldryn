@@ -5,7 +5,7 @@
  * to the shared Bank; legacy bound-material offers remain preview-only.
  */
 export const DUNGEON_SHOP_LIVE_V1 = true as const;
-export const DUNGEON_SHOP_CATALOG_VERSION = 'dungeon-marks-shop-v3-2026-11-15' as const;
+export const DUNGEON_SHOP_CATALOG_VERSION = 'dungeon-marks-shop-v4-2026-12-14' as const;
 
 export type DungeonShopRegion = 'Asterfall' | 'Sunscar' | 'Frostmarch';
 export type DungeonShopCategory = 'supply' | 'material' | 'companion' | 'icon' | 'border' | 'background' | 'pet' | 'chest' | 'candy';
@@ -17,7 +17,7 @@ export type DungeonShopGrant =
   | {kind:'crafting_bundle'; itemId:'MOSS_FIBER'|'GREENWOOD_LOG'|'WOLF_PELT'|'IRONWOOD_LOG'|'DUNEWOOD'|'SUNSCALE'|'SUNSTONE_INGOT'; quantity:100; tier:1|2|3|4}
   | {kind:'account_resource'; field:'companionEssence'|'bondstones'; quantity:number}
   | {kind:'profile_collectible'; accountField:'unlockedProfileIconIds'|'unlockedProfileBorderIds'|'unlockedProfileBackgroundIds'|'unlockedCosmeticPetIds'; rewardId:string; rarity:'Rare'|'Epic'; bonus?:{target:DungeonShopBonusTarget; ownedBps:50; activeBps:200|300}}
-  | {kind:'regional_chest'; chestRegion:'Asterfall'|'Sunscar'|'Frostmarch'}
+  | {kind:'regional_chest'; chestRegion:'Asterfall'|'Sunscar'|'Frostmarch'|'EffectGem'}
   | {kind:'timed_consumable'; buffTarget:'combat_xp'|'skill_xp'|'gathering_speed'; percent:number; durationSeconds:number};
 
 export interface DungeonShopOfferV1 {
@@ -36,6 +36,7 @@ export interface DungeonShopOfferV1 {
 /** Utility SKUs are intentionally capped and lower than real dungeon drops.
  * No finished equipment, high-grade gems, boss-unique materials or Gold. */
 export const DUNGEON_SHOP_CATALOG_V1:readonly DungeonShopOfferV1[] = Object.freeze([
+  {id:'dshop_effect_gem_chest',name:'Grade I Effect Gem Chest',category:'chest',marks:1000,perUtcWeek:3,grant:{kind:'regional_chest',chestRegion:'EffectGem'}},
   {id:'dshop_asterfall_chest',name:'Asterfall Chest',category:'chest',marks:300,perUtcWeek:3,firstClearRegion:'Asterfall',grant:{kind:'regional_chest',chestRegion:'Asterfall'}},
   {id:'dshop_sunscar_chest',name:'Sunscar Chest',category:'chest',marks:600,perUtcWeek:3,firstClearRegion:'Sunscar',grant:{kind:'regional_chest',chestRegion:'Sunscar'}},
   {id:'dshop_frostmarch_chest',name:'Frostmarch Chest',category:'chest',marks:900,perUtcWeek:3,firstClearRegion:'Frostmarch',grant:{kind:'regional_chest',chestRegion:'Frostmarch'}},
@@ -114,7 +115,7 @@ export function validateDungeonShopCatalogV1():void {
     if(offer.permanent===true && offer.perUtcWeek!==undefined)throw new Error('permanent_offer_weekly_limit');
     if(offer.perUtcWeek!==undefined&&(!Number.isSafeInteger(offer.perUtcWeek)||offer.perUtcWeek<1))throw new Error('invalid_dungeon_shop_limit');
     if(offer.grant.kind==='crafting_bundle'&&(offer.category!=='material'||offer.grant.quantity!==100||!([1,2,3,4] as number[]).includes(offer.grant.tier)||offer.perUtcWeek!==1||offer.permanent))throw new Error('invalid_crafting_bundle');
-    if(offer.grant.kind==='regional_chest'&&(offer.category!=='chest'||!(['Asterfall','Sunscar','Frostmarch'] as string[]).includes(offer.grant.chestRegion)))throw new Error('invalid_regional_chest');
+    if(offer.grant.kind==='regional_chest'&&(offer.category!=='chest'||!(['Asterfall','Sunscar','Frostmarch','EffectGem'] as string[]).includes(offer.grant.chestRegion)))throw new Error('invalid_regional_chest');
     if(offer.grant.kind==='timed_consumable'&&(offer.category!=='candy'||offer.permanent||!offer.perUtcWeek||offer.grant.percent<=0||offer.grant.durationSeconds<=0))throw new Error('invalid_timed_consumable');
     if(offer.grant.kind==='profile_collectible'){
       if(!offer.permanent||rewardIds.has(offer.grant.rewardId))throw new Error('duplicate_or_unbounded_dungeon_collectible');

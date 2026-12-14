@@ -16,6 +16,7 @@ import type {Language} from '../../i18n/languages';
 import type {RegionalChestSnapshot,RegionalChestRegionView,ChestOpenResult,ChestRegion} from '../../core/regional-chest-types';
 
 const BULK_LIMIT=10;
+const chestName=(region:ChestRegion)=>region==='EffectGem'?'Grade I Effect Gem Chest':region+' Chest';
 const ACCOUNT_RESOURCES:Readonly<Record<string,{icon:string;name:string}>>={
  companionEssence:{icon:'essence',name:'Companion Essence'},
  bondstones:{icon:'bondstones',name:'Bondstones'},
@@ -103,7 +104,7 @@ export function RegionalChestEntry({refreshKey=0,onRewardsChanged}:{refreshKey?:
    {summary?<ScrollView style={s.scroll} contentContainerStyle={s.body} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <View style={s.resultHero}>
      {summaryArt?<Image source={summaryArt} resizeMode="contain" style={s.resultArt}/>:null}
-     <Text style={s.resultRegion}>{t(summary.region+' Chest')}</Text>
+     <Text style={s.resultRegion}>{t(chestName(summary.region))}</Text>
      <Text style={s.meta}>{t('Added to your account')}</Text>
     </View>
     <View accessibilityLiveRegion="polite" style={s.resultList}>
@@ -120,6 +121,7 @@ export function RegionalChestEntry({refreshKey=0,onRewardsChanged}:{refreshKey?:
    :<ScrollView style={s.scroll} contentContainerStyle={s.body} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <Text style={s.meta}>{t('Each chest gives 2 rewards. Earn one from each of your first 3 dungeon clears per region every week, or buy up to 3 per region in the shop. Resets Monday 00:00 UTC.')}</Text>
     {error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
+    {snapshot.regions.some(region=>region.region==='EffectGem')?<Text style={s.meta}>{t('Effect Gem Chests are shop-only and give one Grade I Effect Gem. All 14 families have equal odds.')}</Text>:null}
     {snapshot.regions.map(region=><ChestRegionCard key={region.region} region={region} busy={busy} language={language} s={s} C={C} onOpen={openChests}/>)}
    </ScrollView>}
   </GameModalSurface>
@@ -135,8 +137,8 @@ function ChestRegionCard({region,busy,language,s,C,onOpen}:{region:RegionalChest
   <View style={s.cardHead}>
    {art?<Image source={art} resizeMode="contain" style={s.cardArt}/>:null}
    <View style={s.fill}>
-    <Text style={s.cardTitle}>{t(region.region+' Chest')}</Text>
-    <Text style={s.meta}>{t('Dungeon clears {earned}/3 · Shop {bought}/3 this week',{earned:region.earnedThisWeek,bought:region.purchasedThisWeek})}</Text>
+    <Text style={s.cardTitle}>{t(chestName(region.region))}</Text>
+    <Text style={s.meta}>{region.region==='EffectGem'?t('Shop {bought}/3 this week · 1 guaranteed gem',{bought:region.purchasedThisWeek}):t('Dungeon clears {earned}/3 · Shop {bought}/3 this week',{earned:region.earnedThisWeek,bought:region.purchasedThisWeek})}</Text>
    </View>
    <View style={[s.count,region.inventory>0&&s.countReady]}><Text style={[s.countText,region.inventory>0&&s.countTextReady]}>×{region.inventory}</Text></View>
   </View>
@@ -145,7 +147,7 @@ function ChestRegionCard({region,busy,language,s,C,onOpen}:{region:RegionalChest
     <RewardIcon kind={reward.kind} id={reward.id} size={22}/>
     <Text numberOfLines={1} style={[s.rewardName,s.fill]}>{rewardName(language,reward.kind,reward.id)}</Text>
     <Text style={s.rewardMeta}>{reward.min===reward.max?reward.min:reward.min+'–'+reward.max}</Text>
-    <Text style={[s.rewardMeta,s.rewardChance]}>{Math.round(reward.weight*100/totalWeight)}%</Text>
+    <Text style={[s.rewardMeta,s.rewardChance]}>{region.region==='EffectGem'?formatLocalizedNumber(language,Math.round(reward.weight*10000/totalWeight)/100):Math.round(reward.weight*100/totalWeight)}%</Text>
    </View>)}
   </View>:null}
   <View style={s.actions}>

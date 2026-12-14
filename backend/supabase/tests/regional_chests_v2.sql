@@ -32,7 +32,7 @@ begin
  if exists(select 1 from public.dungeon_shop_catalogue_v1 where enabled and item_id in
    ('dshop_moss_fiber_100','dshop_sunstone_ingot_100','dshop_companion_essence','dshop_bondstone'))
  then raise exception 'retired offers still released';end if;
- if (select count(*) from public.regional_chest_reward_table_v2())<>25 then raise exception 'reward table size';end if;
+ if (select count(*) from public.regional_chest_reward_table_v2() where region<>'EffectGem')<>25 then raise exception 'reward table size';end if;
 
  -- No clear yet: nothing earned, and the region gate blocks buying.
  snap:=public.regional_chest_snapshot_server_v2(a);

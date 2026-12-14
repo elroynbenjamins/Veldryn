@@ -88,24 +88,25 @@ function visibleCues(cues:readonly Cue[],cursor:number){
 
 export function PartyFinaleReviewPanel23({
  visual,tierDetail,expectedEncounterId,expectedRevision,expectedDetailsDigest,
- cursorMs,contributions,quality,reduceMotion=false,portraitBinding,
+ cursorMs,quality,reduceMotion=false,portraitBinding,
 }:{
  visual:unknown;tierDetail:unknown;expectedEncounterId:string;expectedRevision:string;
  expectedDetailsDigest:string;cursorMs:number;
- /** Optional metrics for THIS tier only, not a series aggregate. */
- contributions?:unknown;quality?:EffectQualityV2;reduceMotion?:boolean;
+ quality?:EffectQualityV2;reduceMotion?:boolean;
  portraitBinding?:GroupPortraitBindingV2;
 }){
  const C=useGameTheme(),accent=gameplayAccentV2(C,'social');
  const replay=useMemo(()=>validateGroupVisualReviewV2(visual,{
   encounterId:expectedEncounterId,revision:expectedRevision,
  }),[visual,expectedEncounterId,expectedRevision]);
- const allies=replay?.actors.filter(a=>a.team==='players')??[];
+ const allies=replay?.actors.slice(0,-1)??[];
  const detail=useMemo(()=>replay?.mode==='party_event'?decodeDetail(
-  tierDetail,expectedDetailsDigest,replay.durationMs,replay.actors.filter(a=>a.team==='players').map(a=>a.id),
+  tierDetail,expectedDetailsDigest,replay.durationMs,replay.actors.slice(0,-1).map(a=>a.id),
  ):null,[replay,tierDetail,expectedDetailsDigest]);
- const rows=decodeContributions(contributions,allies);
- if(!replay||!detail||!int(cursorMs)||cursorMs>replay.durationMs)return null;
+ const rows=decodeContributions(record(tierDetail)?tierDetail.contributions:undefined,allies);
+ if(!replay||!detail||!rows||!int(cursorMs)||cursorMs>replay.durationMs)return null;
+ const bossState=replay.finalStates.find(x=>x.actorId==='enemy-1');
+ if(!bossState||bossState.hp!==detail.bossRemainingHp||bossState.maxHp!==detail.bossMaxHp)return null;
  const finished=cursorMs===replay.durationMs;
  const {phase,warning,recent}=visibleCues(detail.cues,cursorMs);
  const activeWarning=finished?null:warning;

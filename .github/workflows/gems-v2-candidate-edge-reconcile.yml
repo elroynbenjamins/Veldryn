@@ -1,4 +1,5 @@
 # One-shot candidate-only regeneration. No deployment, no main writes.
+# Retry after exact-copy transfer and duplicate-marker regression fix.
 name: Gems 2.0 candidate Edge reconciliation
 on:
   push:

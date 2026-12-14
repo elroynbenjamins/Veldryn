@@ -17,6 +17,7 @@ import {simulateCombat} from '../../src/server/combat/engine';
 import type {CraftedGearInstance} from '../../../apps/mobile/src/core/types';
 import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash} from '../coop-loadout';
 import {assertCompanionIdle} from '../../../apps/mobile/src/core/companion-runtime';
+import {moveCraftedGearInstance,equipCraftedGearInstance} from '../../../apps/mobile/src/core/crafted-gear-ownership';
 import {resolveAndFreezeLoadout} from '../../src/server/coop/loadout-snapshots';
 for(let oldLevel=1;oldLevel<=100;oldLevel++)assert.equal(rebaseLegacyCombatLevel(oldLevel),rebasedCombatLevelFromLegacyLevel(oldLevel),'backend co-op gates must match the mobile Combat XP curve');
 for(const definition of CLASSES){
@@ -125,9 +126,32 @@ const frozenSavage=resolveAndFreezeLoadout({
 });
 assert.ok(combatantFromVerifiedSnapshot(frozenSavage.normalized.snapshot,frozenSavage.normalized.abilities).stats.critMultiplier>1.5,
  'Authoritative dungeon engine must receive Savage Critical Damage rather than its default multiplier');
-equipped.account.craftedGearInstances=[{...gemmedInstance,ownerCharacterId:'another-character'}];
-assert.equal(deriveOnlineCoopLoadout('owner',equipped,10).stats.effectGems?.length??0,0,
- 'Forged gems owned by another character must never be credited to the equipped character');
+// A Forge record's original crafter is not the current physical holder.
+// Use the actual bank transfer/equip reducers, rather than relabel a worn
+// record and pretend the original creator is a different physical location.
+const shared=structuredClone(equipped);
+delete shared.character!.equipment.ring;
+delete shared.character!.equipmentInstanceIds!.ring;
+shared.account.craftedGearInstances=[{...highRollInstance,ownerCharacterId:'another-character'}];
+shared.bank.stacks.push({itemId:ringId,quantity:1,instanceId});
+assert.equal(deriveOnlineCoopLoadout('owner',shared,10).stats.effectGems?.length??0,0,'Bank copy is not equipped');
+const received=moveCraftedGearInstance(shared,instanceId,'inventory');
+const wornShared=equipCraftedGearInstance(received,instanceId);
+assert.equal(wornShared.account.craftedGearInstances![0].ownerCharacterId,'another-character','Transfer preserves immutable crafting provenance');
+const sharedLoadout=deriveOnlineCoopLoadout('owner',wornShared,10);
+assert.equal(sharedLoadout.stats.effectGems?.length,1,'Verified transferred copy contributes to current wearer');
+assert.ok(Math.abs((sharedLoadout.stats.effectGems?.[0]?.totalValue??0)-baselinePredator*1.2)<1e-6,'Transferred exact copy keeps earned roll');
+const doubleMarked=structuredClone(wornShared);
+doubleMarked.bank.stacks.push({itemId:ringId,quantity:1,instanceId});
+doubleMarked.character!.gearEnhancements={...doubleMarked.character!.gearEnhancements,[ringId]:gemmedInstance.enhancement};
+assert.equal(deriveOnlineCoopLoadout('owner',doubleMarked,11).stats.effectGems?.length??0,0,'Duplicated physical marker cannot grant a bonus or fall back to a stale item mirror');
+const missingRecord=structuredClone(doubleMarked);
+missingRecord.bank.stacks=missingRecord.bank.stacks.filter(s=>s.instanceId!==instanceId);
+missingRecord.account.craftedGearInstances=[];
+assert.equal(deriveOnlineCoopLoadout('owner',missingRecord,11).stats.effectGems?.length??0,0,'Missing receipt cannot grant a stale mirrored canonical bonus');
+const doubleReceipt=structuredClone(wornShared);
+doubleReceipt.account.craftedGearInstances!.push({...doubleReceipt.account.craftedGearInstances![0]});
+assert.equal(deriveOnlineCoopLoadout('owner',doubleReceipt,11).stats.effectGems?.length??0,0,'Duplicate receipts do not grant bonuses');
 
 console.log('online co-op loadout derivation PASS: nine distinct kits, owned equipment, early-dungeon Echo down-sync, no grants, revision hashes, slot validation');
 console.log('PASS: real equipped forged Stat/Effect Gems survive dungeon freeze and change combat');

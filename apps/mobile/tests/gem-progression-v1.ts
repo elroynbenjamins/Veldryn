@@ -362,3 +362,6 @@ eq(ruinMark.multiplier(5500,100,100,false,nativeSoloNegativeCategoriesV2(markRow
 eq(ruinMark.multiplier(2000,100,100,false,nativeSoloNegativeCategoriesV2(markRows,[{endAtMs:9000}],2000,true)),1.045,'Rank III fresh Mark and periodic damage obey three category cap');
 eq(ruinMark.multiplier(2000,100,100,false,nativeSoloNegativeCategoriesV2(markRows,[],2000)),1.015,'Earlier resonance does not receive fresh Mark bonus');
 eq(ruinMark.multiplier(9000,100,100,false,nativeSoloNegativeCategoriesV2(markRows,[],9000,true)),1,'Expired Mark and self buffs excluded');
+
+const duplicatedSharedGemState={...sharedGemState,bank:{...sharedGemState.bank,stacks:[...sharedGemState.bank.stacks,{itemId:chestId,quantity:1,instanceId:sharedGemReceipt.id}]}};
+ok(!equippedCanonicalSocketsV1(duplicatedSharedGemState).find(row=>row.equipmentItemId===chestId)?.statGemId,'Shared exact gem copy cannot also exist in bank');

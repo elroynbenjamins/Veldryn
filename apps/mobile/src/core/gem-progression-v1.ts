@@ -102,14 +102,32 @@ export function combinedGemQuantityV1(state:GameState,itemId:string){return gemS
 export function equippedCanonicalSocketsV1(state:GameState){
  if(!state.character)return [] as Array<{equipmentItemId:string;statGemId?:string;effectGemId?:string;statGemRollPercent?:number;effectGemRollPercent?:number}>;
  const instances=craftedGearInstances(state);
+ // Count physical markers once across account storage and actual equipped
+ // slots. A saved loadout is a reference, not a second physical copy.
+ // The original Forge crafter is provenance, not a physical location.
+ const markerCounts=new Map<string,number>();
+ const observe=(id:string|undefined)=>{if(id)markerCounts.set(id,(markerCounts.get(id)??0)+1);};
+ const scan=(stacks:readonly ItemStack[]|undefined)=>{for(const stack of stacks??[])if(stack.instanceId)observe(stack.instanceId);};
+ const scanCharacter=(character:NonNullable<GameState['character']>,inventory:GameState['inventory'],overflow:GameState['overflow'])=>{
+  for(const id of Object.values(character.equipmentInstanceIds??{}))observe(id);
+  scan(character.equipmentPouch?.stacks);scan(inventory.stacks);scan(overflow.stacks);
+ };
+ if(Object.keys(state.character.equipmentInstanceIds??{}).length){
+  scanCharacter(state.character,state.inventory,state.overflow);
+  for(const entry of state.otherCharacters??[])scanCharacter(entry.character,entry.inventory,entry.overflow);
+  scan(state.bank.stacks);
+ }
  return Object.entries(state.character.equipment).flatMap(([key,equipmentItemId])=>{
   if(!equipmentItemId)return [];
   const instanceId=state.character!.equipmentInstanceIds?.[key as GearSlot];
   // The original crafter is immutable provenance, not the current wearer.
   // Resolve the unique marked copy, never another copy of the same item.
-  const matching=instanceId?instances.filter(copy=>copy.id===instanceId&&copy.itemId===equipmentItemId):[];
-  const instance=matching.length===1?matching[0]:undefined;
-  const raw=instance?.enhancement??state.character!.gearEnhancements?.[equipmentItemId];
+  const matching=instanceId?instances.filter(copy=>copy.id===instanceId):[];
+  const instance=matching.length===1&&matching[0].itemId===equipmentItemId&&markerCounts.get(instanceId!)===1?matching[0]:undefined;
+  // Do not turn a missing, duplicated or mismatched exact marker into
+  // an item-ID-only legacy bonus. Untagged historical gear retains its
+  // original enhancement lookup.
+  const raw=instanceId?instance?.enhancement:state.character!.gearEnhancements?.[equipmentItemId];
   // Match normalizeEnhancementGemSlots: a named legacy Stat Gem owns its
   // socket even if a stale gemIds array also contains a canonical gem.
   const valid=(id:string|undefined,kind:'stat'|'effect')=>{

@@ -2,29 +2,29 @@ import {scoutingCompanionXp} from '../../../../backend/src/server/exploration/sc
 /** Hidden adapter around the existing companion reward engine.
  * Trusted secret seed and owned roster are supplied at reservation, never by a player.
  * No live dispatch, storage or reward grants. */
-import {claimCompanionAssignment} from '../../../../backend/src/server/companions/assignments';
+import {claimCompanionDefinitionAssignment} from '../../../../backend/src/server/companions/assignments';
 import {companionMission} from '../../../../backend/src/server/companions/content';
 import {companionTrialWeekKey} from '../../../../backend/src/server/companions/trial-season';
 import {awardCompanionXpServer,awardCompanionBondXpServer} from '../../../../backend/src/server/companions/progression-v2';
-import type {CompanionAssignment,CompanionAssignmentReward,OwnedCompanionSnapshot,CompanionOverflowState} from '../../../../backend/src/server/companions/domain';
+import type {CompanionAssignment,CompanionAssignmentReward,CompanionMissionDefinition,OwnedCompanionSnapshot,CompanionOverflowState} from '../../../../backend/src/server/companions/domain';
 import {companionMasteryCompanionXp} from './companion-mastery';
 import {companionHousingTier,companionHousingTrainingXpMultiplier} from './companion-housing';
 import type {GameState} from './types';
 import {executeCompanionActivity} from './companion-runtime';
 export const SCOUT_COMPANION_REWARD_RELEASED=false as const;
-export type FrozenScoutReward={missionId:string;missionVersion:number;companionIds:readonly string[];grade:'C'|'B'|'A'|'S';reward:CompanionAssignmentReward};
-export function freezeScoutCompanionReward(input:{missionId:string;assignmentId:string;companionIds:readonly string[];owned:Record<string,OwnedCompanionSnapshot>;startedAt:number;endsAt:number;serverSeed:string}):FrozenScoutReward{
- const m=companionMission(input.missionId);
- if(!m||!input.serverSeed||input.serverSeed.length<32||!Number.isSafeInteger(input.startedAt)||!Number.isSafeInteger(input.endsAt)||input.endsAt<=input.startedAt||input.companionIds.length===0||new Set(input.companionIds).size!==input.companionIds.length||input.companionIds.some(id=>!input.owned[id]))throw Error('invalid_reward_reservation');
+export type FrozenScoutReward={missionId:string;missionVersion:number;companionIds:readonly string[];grade:'C'|'B'|'A'|'S';reward:CompanionAssignmentReward;missionTerms?:{durationMs:number;originId?:string}};
+export function freezeScoutCompanionReward(input:{missionId:string;assignmentId:string;companionIds:readonly string[];owned:Record<string,OwnedCompanionSnapshot>;startedAt:number;endsAt:number;serverSeed:string},trustedDefinition?:CompanionMissionDefinition):FrozenScoutReward{
+ const m=trustedDefinition??companionMission(input.missionId);
+ if(!m||m.id!==input.missionId||!input.serverSeed||input.serverSeed.length<32||!Number.isSafeInteger(input.startedAt)||!Number.isSafeInteger(input.endsAt)||input.endsAt<=input.startedAt||input.companionIds.length===0||new Set(input.companionIds).size!==input.companionIds.length||input.companionIds.some(id=>!input.owned[id]))throw Error('invalid_reward_reservation');
  const assignment:CompanionAssignment={assignmentId:input.assignmentId,missionId:m.id,missionVersion:m.missionVersion,companionIds:[...input.companionIds],startedAt:new Date(input.startedAt).toISOString(),endsAt:new Date(input.endsAt).toISOString(),seed:input.serverSeed,status:'completed'};
  // Evaluate grade, regional requirements, specialty multipliers and random
  // eligibility at reservation against a frozen roster. Do not expose the seed
  // or random results before completion; cap rare reward at actual claim week.
- const result=claimCompanionAssignment({assignment,owned:input.owned,serverNowMs:input.endsAt,bondstonesClaimedThisWeek:0});
+ const result=claimCompanionDefinitionAssignment(m,{assignment,owned:input.owned,serverNowMs:input.endsAt,bondstonesClaimedThisWeek:0});
  const reward=structuredClone(result.reward);
  reward.companionXp=scoutingCompanionXp(reward.companionXp);
  if(reward.companionXpById)reward.companionXpById=Object.fromEntries(Object.entries(reward.companionXpById).map(([id,xp])=>[id,scoutingCompanionXp(xp)]));
- return {missionId:m.id,missionVersion:m.missionVersion,companionIds:[...input.companionIds],grade:result.assignment.performanceGrade!,reward};
+ return {missionId:m.id,missionVersion:m.missionVersion,companionIds:[...input.companionIds],grade:result.assignment.performanceGrade!,reward,...(trustedDefinition?{missionTerms:{durationMs:m.durationMs,originId:m.originId}}:{})};
 }
 // 2.0: two guaranteed Bondstones per account/week through qualifying scouting,
 // plus at most one bonus from the original rare roll. Legacy assignments retain
@@ -36,7 +36,7 @@ export type ScoutBondstoneWeek={week:string;used:number};
 export function settleScoutRareReward(frozen:FrozenScoutReward,previous:ScoutBondstoneWeek|undefined,now:number){
  const week=companionTrialWeekKey(now),used=previous?.week===week?Math.max(0,Math.floor(previous.used)):0;
  const mission=companionMission(frozen.missionId);
- const qualifies=!!mission&&mission.missionVersion===frozen.missionVersion&&mission.durationMs>=SCOUT_BONDSTONE_MIN_DURATION_MS;
+ const qualifies=frozen.missionTerms?frozen.missionTerms.durationMs>=SCOUT_BONDSTONE_MIN_DURATION_MS:!!mission&&mission.missionVersion===frozen.missionVersion&&mission.durationMs>=SCOUT_BONDSTONE_MIN_DURATION_MS;
  const guaranteed=qualifies&&used<SCOUT_BONDSTONE_WEEKLY_GUARANTEE?1:0;
  const rare=Math.min(1,Math.max(0,frozen.reward.bondstones));
  const amount=Math.max(0,Math.min(SCOUT_BONDSTONE_WEEKLY_CAP-used,guaranteed+rare));

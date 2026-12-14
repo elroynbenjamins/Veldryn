@@ -302,14 +302,33 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   setDialog(null);
   await handleSave(selectedIndex);
  },[handleSave,selectedIndex]);
+ /** Nothing carries a name until this character has either captured gear into
+  * the slot or saved a build to it, so the entry stays inert rather than
+  * opening a dialog whose confirm could do nothing. */
+ const renameable=!!selected||!!repoSlotView?.name;
  const handleRenameStart=useCallback(()=>{
   setRenameValue(loadoutName);setDialog('rename');setMenuOpen(false);
  },[loadoutName]);
+ /** A name belongs to the character whose slot it is, on both halves of a
+  * loadout. The gear preset is renamed through gameplay, and the server build
+  * through its own row, so the tab reads the same whichever half supplied the
+  * name, and no other character is touched. A character that never captured
+  * gear into this slot has no preset to rename, and the server build alone
+  * carries the name: that case renames the build and nothing else. */
  const handleRenameConfirm=useCallback(async()=>{
-  if(selected&&renameValue.trim())await runLoadout(()=>renameCharacterLoadout(state,selected.id,renameValue.trim()),
-   {type:'loadout_rename',args:{id:selected.id,name:renameValue.trim()}});
+  const name=renameValue.trim();
   setDialog(null);
- },[selected,renameValue,state,runLoadout]);
+  if(!name)return;
+  if(selected&&!await runLoadout(()=>renameCharacterLoadout(state,selected.id,name),
+   {type:'loadout_rename',args:{id:selected.id,name}}))return;
+  if(!loadoutRepository||!repoView||repoSlot===undefined||!repoSlotView?.name)return;
+  const gen=repoEpoch.current;setRepoBusy(true);
+  try{
+   const v=await loadoutRepository.execute({action:'rename',slot:repoSlot,expectedRevision:repoView.revision,name});
+   if(repoEpoch.current===gen)setRepoView(v);
+  }catch(e){if(repoEpoch.current===gen)setRepoError(e instanceof Error?e.message:'That name was not saved.');}
+  finally{if(repoEpoch.current===gen)setRepoBusy(false);}
+ },[selected,renameValue,state,runLoadout,loadoutRepository,repoView,repoSlot,repoSlotView?.name]);
  const handleResetConfirm=useCallback(async()=>{
   if(selected)await runLoadout(()=>deleteCharacterLoadout(state,selected.id),{type:'loadout_delete',args:{id:selected.id}});
   setDialog(null);
@@ -420,7 +439,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
      :null}
     {repoError?<Text style={s.error}>{repoError}</Text>:null}
     {menuOpen?<View style={s.menu}>
-     <Pressable onPress={handleRenameStart} style={s.menuItem}><Text style={s.menuText}>Rename loadout</Text></Pressable>
+     <Pressable accessibilityRole="button" accessibilityState={{disabled:!renameable}} disabled={!renameable} onPress={handleRenameStart} style={s.menuItem}><Text style={[s.menuText,!renameable&&s.menuTextOff]}>Rename loadout</Text></Pressable>
      <Pressable onPress={()=>{setMenuOpen(false);setDialog('capture');}} style={s.menuItem}><Text style={s.menuText}>Save worn gear here</Text></Pressable>
      <Pressable onPress={()=>{setMenuOpen(false);setDialog('mapping');}} style={s.menuItem}><Text style={s.menuText}>Activity mapping</Text></Pressable>
      <Pressable onPress={()=>{setMenuOpen(false);setDialog('reset');}} style={s.menuItem}><Text style={[s.menuText,s.danger]}>Reset Stats & Skills</Text></Pressable>
@@ -709,6 +728,7 @@ function makeStyles(C:ThemeColors){
   menu:{borderWidth:1,borderColor:gold,borderRadius:10,backgroundColor:C.panel2,padding:4},
   menuItem:{padding:11,borderRadius:6,minHeight:44,justifyContent:'center'},
   menuText:{fontSize:12,color:C.text},
+  menuTextOff:{color:C.disabled},
   danger:{color:C.bad},
 
   section:{gap:8},

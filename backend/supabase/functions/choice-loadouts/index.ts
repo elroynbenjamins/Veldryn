@@ -7628,6 +7628,9 @@ async function handlePrivateChoiceLoadoutV2(deps, authorization, body) {
       const skills = parseLoadoutSkillsV2(r.skills), gear = parseLoadoutGearV2(r.gear);
       if (!skills || !gear) return error(400, "invalid_command", true);
       request = { ...common, action: "create", name: r.name, selected: { ...skills, equipment: gear } };
+    } else if (r.action === "rename" && exact2(r, ["action", "slot", "expectedRevision", "name"])) {
+      if (typeof r.name !== "string" || r.name.trim().length < 1 || r.name.trim().length > 28) return error(400, "invalid_command", true);
+      request = { ...common, action: "rename", name: r.name };
     } else if (r.action === "gear" && exact2(r, ["action", "slot", "expectedRevision", "selected"])) {
       const selected = parseLoadoutGearV2(r.selected);
       if (!selected) return error(400, "invalid_command", true);
@@ -7705,6 +7708,13 @@ function planBuildMutationV2(current, ctx, request) {
     };
     const next = [current.presets[0], current.presets[1]];
     next[request.slot] = replacement;
+    return { ok: true, issues: [], next: { ...current, revision: current.revision + 1, presets: next } };
+  }
+  if (request.action === "rename") {
+    if (!preset) return failure(current, "empty_build_slot", "slot");
+    if (!validName(request.name)) return failure(current, "invalid_build_name", "name");
+    const next = [current.presets[0], current.presets[1]];
+    next[request.slot] = { ...preset, name: request.name.trim() };
     return { ok: true, issues: [], next: { ...current, revision: current.revision + 1, presets: next } };
   }
   if (request.action === "activate") {
@@ -8052,7 +8062,7 @@ function defaultChoiceLoadoutsV2(ctx) {
   const selected = completeUnlockedSkillSlotsV2({ specializationId: null, equipment: {}, activeSkills: [], talentRanks: {}, signaturePassiveIds: [], capstoneId: null }, ctx.verified, ctx.catalog);
   const validation = validateBuildV2(ctx.verified, selected, ctx.catalog);
   if (selected.activeSkills.length !== validation.activeSkillSlots || !validation.valid) fail3("default_selection_invalid");
-  const builds = { ...emptyCharacterBuildStateV2(ctx.authenticatedCharacterId), selectedSlot: 0, presets: [{ name: "Combat", selected, savedAtRevision: 0 }, null] };
+  const builds = { ...emptyCharacterBuildStateV2(ctx.authenticatedCharacterId), selectedSlot: 0, presets: [{ name: "Loadout 1", selected, savedAtRevision: 0 }, null] };
   return initializeChoiceLoadoutsV2({ ...ctx, busyReason: void 0 }, builds);
 }
 function completePersistedChoiceSkillsV2(state, ctx) {
@@ -8097,6 +8107,11 @@ function planChoiceLoadoutMutationV2(state, ctx, request) {
     if (!planned2.ok) return fail3("create_validation");
     trees[slot] = [];
     return Object.freeze({ ...state, builds: activateSavedChoice(planned2.next), trees: frozenTrees(trees) });
+  }
+  if (request.action === "rename") {
+    const planned2 = planBuildMutationV2(state.builds, ctx, { action: "rename", slot, expectedRevision: request.expectedRevision, name: request.name });
+    if (!planned2.ok) return fail3(planned2.issues[0]?.code === "empty_build_slot" ? "empty_slot" : "rename_invalid");
+    return Object.freeze({ ...state, builds: planned2.next });
   }
   if (request.action === "gear") {
     const preset = state.builds.presets[slot];

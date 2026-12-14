@@ -141,6 +141,25 @@ const reviewCreated=planChoiceLoadoutMutationV2( initializeChoiceLoadoutsV2(ctx,
 assert.equal(reviewCreated.builds.selectedSlot,null);
 console.log('PASS: production single-slot create, tree and skill saves activate in one revision; review presets and entitlement guards unchanged.');
 
+ // Each character names its own slots, and the seed name is positional so a
+ // default never reads as a name the player chose on another character.
+assert.equal(defaultChoiceLoadoutsV2(liveCtx).builds.presets[0]!.name,'Loadout 1');
+const renamed=planChoiceLoadoutMutationV2(liveCreated,liveCtx,{action:'rename',slot:0,expectedRevision:1,name:'  Vanguard  '});
+assert.equal(renamed.builds.presets[0]!.name,'Vanguard');
+assert.equal(renamed.builds.revision,2);
+ // A rename touches the name alone: selection, tree and activation stand.
+assert.deepEqual(renamed.builds.presets[0]!.selected,liveCreated.builds.presets[0]!.selected);
+assert.deepEqual(renamed.trees,liveCreated.trees);
+assert.equal(renamed.builds.selectedSlot,liveCreated.builds.selectedSlot);
+assert.throws(()=>planChoiceLoadoutMutationV2(liveCreated,liveCtx,{action:'rename',slot:0,expectedRevision:1,name:'   '}),/rename_invalid/);
+assert.throws(()=>planChoiceLoadoutMutationV2(liveCreated,liveCtx,{action:'rename',slot:0,expectedRevision:1,name:'bad\u0007name'}),/rename_invalid/);
+assert.throws(()=>planChoiceLoadoutMutationV2(liveCreated,liveCtx,{action:'rename',slot:0,expectedRevision:0,name:'Stale'}),/stale_revision/);
+assert.throws(()=>planChoiceLoadoutMutationV2(liveEmpty,liveCtx,{action:'rename',slot:0,expectedRevision:0,name:'Nothing here'}),/empty_slot/);
+ // A build that no longer validates against its character can still be named.
+const staleCtx:ChoiceLoadoutContextV2={...liveCtx,verified:{...liveCtx.verified,level:9}};
+assert.equal(planChoiceLoadoutMutationV2(liveCreated,staleCtx,{action:'rename',slot:0,expectedRevision:1,name:'Retired'}).builds.presets[0]!.name,'Retired');
+console.log('PASS: positional seed name, and per-character renames that leave the selection, tree and activation alone.');
+
  // A build saved before level 10 has no specialization and two skills. It stays
  // valid where it was saved, but at level 10 and above validateBuildV2 demands
  // a specialization, so the stored preset became unactivatable as the character

@@ -41,6 +41,10 @@ export async function handlePrivateChoiceLoadoutV2(deps:Deps,authorization:strin
    if(!skills||!gear)return error(400,'invalid_command',true);
    request={...common,action:'create',name:r.name,selected:{...skills,equipment:gear}};
   }
+  else if(r.action==='rename'&&exact(r,['action','slot','expectedRevision','name'])){
+   if(typeof r.name!=='string'||r.name.trim().length<1||r.name.trim().length>28)return error(400,'invalid_command',true);
+   request={...common,action:'rename',name:r.name};
+  }
   else if(r.action==='gear'&&exact(r,['action','slot','expectedRevision','selected'])){
    const selected=parseLoadoutGearV2(r.selected);if(!selected)return error(400,'invalid_command',true);
    request={...common,action:'gear',selected};

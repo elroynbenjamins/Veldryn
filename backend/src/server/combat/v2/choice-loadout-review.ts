@@ -36,7 +36,7 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
   * Null is an unresolved legacy copy: saving remains available, freeze fails. */
  readonly inheritedCombatGear?:LoadoutGearV2|null;
 };
-export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree_route';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly nodeIds:readonly string[]}|{readonly action:'create';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string;readonly selected:BuildSelectionV2}|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
+export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree_route';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly nodeIds:readonly string[]}|{readonly action:'create';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string;readonly selected:BuildSelectionV2}|{readonly action:'rename';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string}|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
 const compileSelected=(policy:string,classId:ClassIdV2,level:number,ids:readonly string[])=>policy===CONSTELLATION_POLICY_VERSION_V2?compileConstellationV2(classId,level,ids):compileChoiceNodesV2(classId,level,ids);
 /** The selection a slot would be activated with: its saved choices, plus the
@@ -91,13 +91,16 @@ export function initializeChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2,builds:Cha
 }
 /** Default first build from trusted class/level/catalogue. Revision zero is
  * virtual: opening the editor never writes or changes an encounter. The first
- * confirmed edit persists revision one using the existing transaction. */
+ * confirmed edit persists revision one using the existing transaction.
+ * The seed name is positional on purpose. Every character seeds this same
+ * slot, so a descriptive default ("Combat") read as a name the player had
+ * chosen on one character and was then surprised to see on the next. */
 export function defaultChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2):ChoiceLoadoutStateV2{
  if(ctx.allowedSlots.length!==1||ctx.allowedSlots[0]!==0||ctx.inheritedCombatGear===undefined)fail('default_slot_policy');
  const selected=completeUnlockedSkillSlotsV2<BuildSelectionV2>({specializationId:null,equipment:{},activeSkills:[],talentRanks:{},signaturePassiveIds:[],capstoneId:null},ctx.verified,ctx.catalog);
  const validation=validateBuildV2(ctx.verified,selected,ctx.catalog);
  if(selected.activeSkills.length!==validation.activeSkillSlots||!validation.valid)fail('default_selection_invalid');
- const builds:CharacterBuildStateV2={...emptyCharacterBuildStateV2(ctx.authenticatedCharacterId),selectedSlot:0,presets:[{name:'Combat',selected,savedAtRevision:0},null]};
+ const builds:CharacterBuildStateV2={...emptyCharacterBuildStateV2(ctx.authenticatedCharacterId),selectedSlot:0,presets:[{name:'Loadout 1',selected,savedAtRevision:0},null]};
  // The virtual seed has no write or combat effects, even when viewing a busy
  // character. Real mutations still run all normal busy/ownership checks.
  return initializeChoiceLoadoutsV2({...ctx,busyReason:undefined},builds);
@@ -170,6 +173,13 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   if(!planned.ok)return fail('create_validation');
   trees[slot]=[];
   return Object.freeze({...state,builds:activateSavedChoice(planned.next),trees:frozenTrees(trees)});
+ }
+ if(request.action==='rename'){
+  // Each character names its own slots. The name lives on that character's
+  // build row, so a rename here is invisible to every other character.
+  const planned=planBuildMutationV2(state.builds,ctx,{action:'rename',slot,expectedRevision:request.expectedRevision,name:request.name});
+  if(!planned.ok)return fail(planned.issues[0]?.code==='empty_build_slot'?'empty_slot':'rename_invalid');
+  return Object.freeze({...state,builds:planned.next});
  }
  if(request.action==='gear'){
   const preset=state.builds.presets[slot];if(!preset)return fail('empty_slot');

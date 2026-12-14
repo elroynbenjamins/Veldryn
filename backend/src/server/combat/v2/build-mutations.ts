@@ -34,6 +34,7 @@ export interface AuthorizedBuildContextV2 {
 export type BuildMutationV2=
  | {readonly action:'save';readonly slot:BuildSlotV2;readonly expectedRevision:number;
     readonly name:string;readonly selected:BuildSelectionV2}
+ | {readonly action:'rename';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string}
  | {readonly action:'activate';readonly slot:BuildSlotV2;readonly expectedRevision:number}
  | {readonly action:'delete';readonly slot:BuildSlotV2;readonly expectedRevision:number};
 
@@ -92,6 +93,17 @@ export function planBuildMutationV2(
    const next:[BuildPresetV2|null,BuildPresetV2|null]=
     [current.presets[0],current.presets[1]];
    next[request.slot]=replacement;
+   return {ok:true,issues:[],next:{...current,revision:current.revision+1,presets:next}};
+ }
+ if(request.action==='rename'){
+   // A name is not part of the build, so renaming never revalidates the
+   // selection: a build that went stale against its character can still be
+   // labelled, and only saving or activating it has to be valid again.
+   if(!preset)return failure(current,'empty_build_slot','slot');
+   if(!validName(request.name))return failure(current,'invalid_build_name','name');
+   const next:[BuildPresetV2|null,BuildPresetV2|null]=
+    [current.presets[0],current.presets[1]];
+   next[request.slot]={...preset,name:request.name.trim()};
    return {ok:true,issues:[],next:{...current,revision:current.revision+1,presets:next}};
  }
  if(request.action==='activate'){

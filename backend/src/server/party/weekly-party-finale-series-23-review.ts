@@ -9,7 +9,16 @@
  */
 import type {CombatantDefinition} from '../combat/types';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
-import {PARTY_EVENT_BOSS_MAX_TIERS} from './weekly-party-boss-v2';
+import {
+ PARTY_EVENT_BOSS_MAX_TIERS,applyVerifiedPartyPreparation,
+ deriveVerifiedPartyBossPreparation,
+ type PartyBossPreparation,type VerifiedOrderProgress,
+} from './weekly-party-boss-v2';
+import {
+ buildWeeklyPartySupplyOrders,weeklyPartyBudget,partyEventCadenceAt,
+ selectPartyEventVariation,type VerifiedSupplyItem,
+} from './weekly-party-events-v2';
+import {partyEventFamilyDesignV8} from './weekly-party-distinct-finales-v8';
 import {
  prepareFullyEquippedPartyV92,
  PARTY_EVENT_EQ2_TRAIT_V92_MAX_MS,
@@ -30,6 +39,34 @@ export interface PartyFinaleTierSource23 {
  readonly boss:CombatantDefinition;
  readonly ports:VerifiedPartyEventV92Ports;
 }
+export const PARTY_FINALE_PREPARATION_23_VERSION='party-finale-preparation-23-review' as const;
+/** Private frozen ledger input, not a request DTO. The verifier must read
+ * the complete plan, committed burns and resolved ballots independently. */
+export interface PartyFinalePreparationSource23 {
+ readonly eventId:string;
+ readonly partyId:string;
+ readonly weekStartsAtMs:number;
+ readonly weekEndsAtMs:number;
+ readonly sealedAtMs:number;
+ readonly seed:number;
+ readonly variation:string;
+ readonly stage2Choice:string;
+ readonly stage3Choice:string;
+ readonly catalog:readonly VerifiedSupplyItem[];
+ readonly orders:readonly VerifiedOrderProgress[];
+ readonly verifyPersistedPreparation:(digest:string)=>boolean;
+}
+type RouteModifier23={outgoing:number;incoming:number;healing:number;shielding:number};
+export interface PartyFinalePreparationReview23 {
+ readonly version:typeof PARTY_FINALE_PREPARATION_23_VERSION;
+ readonly digest:string;
+ readonly variation:string;
+ readonly stage2Choice:string;
+ readonly stage3Choice:string;
+ readonly supplies:PartyBossPreparation;
+ /** Provisional QA tradeoffs, not calibrated or approved balance. */
+ readonly route:RouteModifier23;
+}
 export interface PartyFinaleSeriesSource23 {
  /** Exactly the same frozen members, order and equipment for every tier.
   * The V92 compiler checks the canonical skill and exact item receipts. */
@@ -37,6 +74,8 @@ export interface PartyFinaleSeriesSource23 {
  /** Contiguous attempted prefix from tier one, no entries after a defeat.
   * Each tier has its own persisted encounter identity and verifier. */
  readonly tiers:readonly PartyFinaleTierSource23[];
+ /** Optional only to preserve the original baseline-only review. */
+ readonly preparation?:PartyFinalePreparationSource23;
 }
 export interface PartyFinaleSeriesReview23 {
  readonly version:typeof PARTY_FINALE_SERIES_23_VERSION;
@@ -48,6 +87,7 @@ export interface PartyFinaleSeriesReview23 {
  readonly highestTierAttempted:number;
  readonly nextTier:number|null;
  readonly totalCombatDurationMs:number;
+ readonly preparation:PartyFinalePreparationReview23|null;
  readonly tiers:readonly {
   readonly tier:number;
   readonly result:'victory'|'wipe'|'timeout';
@@ -73,15 +113,115 @@ function frozenScope(w:FrozenPartyEventV92Witness):string {
  });
 }
 
+/** A complete plan must include even the zero-donation rows. Missing rows
+ * must not turn a partially filled stage into a completed stage. */
+function orderKey(o:VerifiedOrderProgress):string{
+ return JSON.stringify([o.stage,o.kind,o.preparation??null,o.category,o.tier,o.itemId]);
+}
+function projectRoute23(
+ family:FrozenPartyEventV92Witness['family'],aggressive2:boolean,aggressive3:boolean,
+):RouteModifier23{
+ // Small, intentionally provisional actor-side tradeoffs. These do not
+ // overwrite the exact V90 boss or claim to implement the V8 objective meter.
+ // A cautious route trades offense for defense/sustain; an aggressive
+ // route trades safety for damage. No mandatory role or equipment trait.
+ const r:RouteModifier23={outgoing:1,incoming:1,healing:1,shielding:1};
+ switch(family){
+ case 'broken_caravan':
+  r.outgoing*=aggressive2?1.03:.99;r.incoming*=aggressive2?1.03:.97;
+  r.outgoing*=aggressive3?1.03:.99;r.shielding*=aggressive3?.98:1.04;
+  break;
+ case 'nightfall_hunt':
+  r.outgoing*=aggressive2?1.025:.99;r.incoming*=aggressive2?1.025:.98;
+  r.outgoing*=aggressive3?1.035:.99;r.incoming*=aggressive3?1.035:.97;
+  break;
+ case 'broken_wards':
+  r.outgoing*=aggressive2?1.03:.99;r.shielding*=aggressive2?.98:1.04;
+  r.outgoing*=aggressive3?1.035:.99;r.incoming*=aggressive3?1.035:.97;
+  break;
+ case 'lost_reliquary':
+  r.outgoing*=aggressive2?1.025:.99;r.healing*=aggressive2?.98:1.04;
+  r.outgoing*=aggressive3?1.04:.99;r.incoming*=aggressive3?1.04:.97;
+  break;
+ default:fail('unknown_route_family');
+ }
+ return r;
+}
+function prepareFrozenPlan23(
+ source:PartyFinalePreparationSource23,w:FrozenPartyEventV92Witness,
+):PartyFinalePreparationReview23{
+ if(!source||source.eventId!==w.eventId||source.partyId!==w.partyId||
+  source.weekStartsAtMs!==w.weekStartsAtMs||source.weekEndsAtMs!==w.weekEndsAtMs||
+  !Number.isSafeInteger(source.sealedAtMs)||
+  source.sealedAtMs<w.weekEndsAtMs+3_600_000||source.sealedAtMs>w.settlementAtMs||
+  !Number.isSafeInteger(source.seed)||source.seed<0||
+  !Array.isArray(source.catalog)||source.catalog.length<3||source.catalog.length>512||
+  !Array.isArray(source.orders)||source.orders.length<1||source.orders.length>120||
+  typeof source.verifyPersistedPreparation!=='function')
+  fail('invalid_preparation_scope');
+ const cadence=partyEventCadenceAt(w.weekStartsAtMs);
+ if(!cadence.active||cadence.eventStartsAtMs!==w.weekStartsAtMs||
+  cadence.eventEndsAtMs!==w.weekEndsAtMs||cadence.family!==w.family||
+  selectPartyEventVariation(w.family,source.seed)!==source.variation)
+  fail('preparation_variation_mismatch');
+ const family=partyEventFamilyDesignV8(w.family);
+ const route2=family.stage2.findIndex(o=>o.id===source.stage2Choice);
+ const route3=family.stage3.findIndex(o=>o.id===source.stage3Choice);
+ if(route2<0||route3<0)fail('unresolved_or_foreign_route');
+ const expected=buildWeeklyPartySupplyOrders(w.family,
+  weeklyPartyBudget(w.roster.length,w.difficulty),source.catalog,source.seed);
+ const actual=new Map<string,VerifiedOrderProgress>();
+ for(const o of source.orders){
+  const key=orderKey(o);
+  if(actual.has(key)||!Number.isSafeInteger(o.donatedQuantity)||
+   o.donatedQuantity<0||o.donatedQuantity>o.quantity)fail('invalid_donation_row');
+  actual.set(key,o);
+ }
+ if(actual.size!==expected.length)fail('incomplete_supply_plan');
+ const orders:VerifiedOrderProgress[]=expected.map(order=>{
+  const key=orderKey({...order,donatedQuantity:0});
+  const found=actual.get(key);
+  if(!found)throw Error('party_finale_series_23_missing_supply_order');
+  const {donatedQuantity,...definition}=found;
+  if(enemyV2SnapshotDigest(definition)!==enemyV2SnapshotDigest(order))
+   fail('supply_definition_mismatch');
+  return {...order,donatedQuantity};
+ });
+ const supplies=deriveVerifiedPartyBossPreparation(orders);
+ const route=projectRoute23(w.family,route2===1,route3===1);
+ const payload={
+  version:PARTY_FINALE_PREPARATION_23_VERSION,scope:frozenScope(w),
+  sealedAtMs:source.sealedAtMs,seed:source.seed,variation:source.variation,
+  stage2Choice:source.stage2Choice,stage3Choice:source.stage3Choice,
+  catalog:source.catalog,orders,supplies,route,
+ };
+ const digest=enemyV2SnapshotDigest(payload);
+ if(source.verifyPersistedPreparation(digest)!==true||
+  enemyV2SnapshotDigest(payload)!==digest)fail('unverified_preparation');
+ return {version:PARTY_FINALE_PREPARATION_23_VERSION,digest,
+  variation:payload.variation,stage2Choice:payload.stage2Choice,
+  stage3Choice:payload.stage3Choice,supplies,route};
+}
+function applyFrozenPlan23(actor:CombatantDefinition,plan:PartyFinalePreparationReview23):CombatantDefinition{
+ const buffed=applyVerifiedPartyPreparation(actor,plan.supplies);
+ const m=buffed.alchemyModifiers;
+ return {...buffed,alchemyModifiers:{
+  ...m,outgoing:(m?.outgoing??1)*plan.route.outgoing,
+  incoming:(m?.incoming??1)*plan.route.incoming,
+  healing:(m?.healing??1)*plan.route.healing,
+  shielding:(m?.shielding??1)*plan.route.shielding,
+ }};
+}
+
 /**
  * Execute a bounded sequence using the SAME compiled actors, rather than
  * compiling each tier with a potentially updated loadout. V96 runs each
  * fight twice and rejects nondeterminism. No client-side stats or locally
  * estimated damage are used. A missing next tier is incomplete, not a loss.
  *
- * This first 2.3 pass deliberately preserves the existing V92/V90 tuning.
- * Verified donation modifiers and route-choice effects require a versioned
- * frozen source contract before they can be included in this engine path.
+ * Optional preparation is bound to the frozen plan before combat. The V92
+ * verifier still independently checks the exact modified combat digest for
+ * each tier. Boss stats/kit and legacy baseline reviews stay unchanged.
  */
 export function reviewPartyFinaleSeries23(
  input:PartyFinaleSeriesSource23,
@@ -113,6 +253,8 @@ export function reviewPartyFinaleSeries23(
   seeds.add(w.seed);
  }
 
+ const preparation=input.preparation?prepareFrozenPlan23(input.preparation,first):null;
+ if(frozenScope(first)!==scope)fail('frozen_source_modified');
  const prepared=prepareFullyEquippedPartyV92(input.members,true);
  const equipmentDigest=enemyV2SnapshotDigest(prepared);
  if(!prepared.sources.every((s,i)=>{
@@ -122,17 +264,22 @@ export function reviewPartyFinaleSeries23(
    s.equipmentReceiptDigest===row.equipmentReceiptDigest;
  }))fail('compiled_roster_mismatch');
 
+ const actors=prepared.players.map(actor=>preparation?applyFrozenPlan23(actor,preparation):actor);
+ const actorDigest=enemyV2SnapshotDigest(actors);
+ const preparationDigest=enemyV2SnapshotDigest(preparation);
  const summaries:PartyFinaleSeriesReview23['tiers'][number][]=[];
  let duration=0;
  let cleared=0;
  for(const {witness,boss,ports} of input.tiers){
   if(summaries.length!==cleared)fail('tier_after_defeat');
   if(frozenScope(witness)!==scope||
-   enemyV2SnapshotDigest(prepared)!==equipmentDigest)
+   enemyV2SnapshotDigest(prepared)!==equipmentDigest||
+   enemyV2SnapshotDigest(actors)!==actorDigest||
+   enemyV2SnapshotDigest(preparation)!==preparationDigest)
    fail('frozen_source_modified');
   const review=reviewFrozenPartyEventReplayV96({
    witness,
-   combat:{seed:witness.seed,players:[...prepared.players],
+   combat:{seed:witness.seed,players:[...actors],
     enemies:[boss],maxDurationMs:PARTY_EVENT_EQ2_TRAIT_V92_MAX_MS},
    sources:prepared.sources,ports,
   },true);
@@ -140,6 +287,8 @@ export function reviewPartyFinaleSeries23(
    review.audit.tier!==witness.tier||
    review.audit.encounterId!==witness.encounterId||
    enemyV2SnapshotDigest(prepared)!==equipmentDigest||
+   enemyV2SnapshotDigest(actors)!==actorDigest||
+   enemyV2SnapshotDigest(preparation)!==preparationDigest||
    frozenScope(witness)!==scope)
    fail('invalid_replay_review');
   summaries.push({
@@ -157,7 +306,7 @@ export function reviewPartyFinaleSeries23(
   family:first.family,difficulty:first.difficulty,rosterSize:first.roster.length,
   tiersCleared:cleared,highestTierAttempted:highest,
   nextTier:status==='incomplete_prefix'?highest+1:null,
-  totalCombatDurationMs:duration,tiers:summaries,
+  totalCombatDurationMs:duration,preparation,tiers:summaries,
   independentlyCertified:false,claimable:false,rewardGranted:false,
  };
 }

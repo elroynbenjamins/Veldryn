@@ -210,13 +210,27 @@ begin
  -- Effect Gem Chest: shop-only, one uniformly chosen Grade I gem.
  if (select count(distinct reward_id) from public.regional_chest_reward_table_v2() where region='EffectGem' and kind='bank' and min_qty=1 and max_qty=1 and reward_id ~ '^gem:effect2_[a-z_]+:g1$')<>14
  then raise exception 'effect gem reward table mismatch';end if;
- -- The native chest is release-gated; enable only in this rolled-back fixture.
+ -- Stub the shared release gate ONLY within this rollback-only contract.
+ execute 'create or replace function public.native_gem_reward_reservations_released_v2() returns boolean language sql stable set search_path='''' as $flag$select false$flag$';
+ if public.dungeon_shop_native_effect_chest_ready_v1() then raise exception 'paused shared gate reported ready';end if;
+ -- An accidentally enabled SKU is still hidden and cannot be purchased.
+ update public.dungeon_shop_catalogue_v1 set enabled=true where item_id='dshop_effect_gem_chest';
+ if public.dungeon_shop_snapshot_server_v1(a)->'releasedPrices' ? 'dshop_effect_gem_chest' then raise exception 'premature shop visibility';end if;
+ if public.regional_chest_snapshot_server_v3(a)->'ledger' ? 'EffectGem' then raise exception 'premature chest visibility';end if;
+ begin
+   perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-shared-locked');
+   raise exception 'shared native release gate bypassed';
+ exception when raise_exception then if sqlerrm<>'dungeon_shop_offer_unreleased' then raise;end if;end;
+ execute 'create or replace function public.native_gem_reward_reservations_released_v2() returns boolean language sql stable set search_path='''' as $flag$select true$flag$';
+ if not public.dungeon_shop_native_effect_chest_ready_v1() then raise exception 'shared gate not ready';end if;
+ -- Both the shared gate and the separate SKU release are necessary.
  update public.dungeon_shop_catalogue_v1 set enabled=false where item_id='dshop_effect_gem_chest';
  begin
    perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-locked-001');
    raise exception 'native chest release fence bypassed';
  exception when raise_exception then if sqlerrm<>'dungeon_shop_offer_unreleased' then raise;end if;end;
  update public.dungeon_shop_catalogue_v1 set enabled=true where item_id='dshop_effect_gem_chest';
+ if public.dungeon_shop_snapshot_server_v1(a)#>>'{releasedPrices,dshop_effect_gem_chest}' is distinct from '1000' then raise exception 'released price not visible';end if;
  bought:=public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-001');
  if bought->>'balance'<>'2700' then raise exception 'effect gem price mismatch';end if;
  replay:=public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-001');
@@ -225,6 +239,16 @@ begin
  if snap#>>'{inventory,EffectGem}'<>'1' or snap#>>'{ledger,EffectGem,earned}'<>'0' or snap#>>'{ledger,EffectGem,purchased}'<>'1'
  then raise exception 'effect gem snapshot mismatch';end if;
  if public.regional_chest_snapshot_server_v2(a)->'inventory' ? 'EffectGem' then raise exception 'legacy snapshot incompatibility';end if;
+ -- Shared pause blocks new purchases but preserves bought chests and idempotent retries.
+ execute 'create or replace function public.native_gem_reward_reservations_released_v2() returns boolean language sql stable set search_path='''' as $flag$select false$flag$';
+ if public.dungeon_shop_snapshot_server_v1(a)->'releasedPrices' ? 'dshop_effect_gem_chest' then raise exception 'paused shop still visible';end if;
+ if public.regional_chest_snapshot_server_v3(a)#>>'{inventory,EffectGem}' is distinct from '1' then raise exception 'pause hid owned chest';end if;
+ replay:=public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-001');
+ if replay->>'idempotentReplay' is distinct from 'true' then raise exception 'pause broke purchase replay';end if;
+ begin
+   perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-paused-001');
+   raise exception 'new purchase allowed while paused';
+ exception when raise_exception then if sqlerrm<>'dungeon_shop_offer_unreleased' then raise;end if;end;
  begin
    perform public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:stat_might:g1","quantity":1}]','gem-chest-forged-001');
    raise exception 'stat gem accepted';
@@ -250,6 +274,7 @@ begin
  replay:=public.regional_chest_open_server_v2(a,'EffectGem','[{"kind":"bank","id":"gem:effect2_execution:g1","quantity":1}]','gem-chest-open-001');
  if replay->>'status'<>'already_opened' or replay#>>'{rolls,0,id}'<>'gem:effect2_momentum:g1' or (select revision from public.online_game_states where account_id=a)<>rev
  then raise exception 'effect gem open replay mismatch';end if;
+ execute 'create or replace function public.native_gem_reward_reservations_released_v2() returns boolean language sql stable set search_path='''' as $flag$select true$flag$';
  perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-002');
  perform public.regional_chest_purchase_server_v2(a,'dshop_effect_gem_chest','gem-chest-buy-003');
  begin

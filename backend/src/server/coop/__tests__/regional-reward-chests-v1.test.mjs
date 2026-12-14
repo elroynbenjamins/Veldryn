@@ -91,3 +91,14 @@ test('SQL reward table mirrors the JS chest pools exactly',async()=>{
  assert.deepEqual([...ids].sort(),['momentum','execution','predator','ruin','bulwark','aegis','last_stand','retaliation','mercy','benediction','guardians_gift','sustenance','cadence','opportunist'].map(f=>`gem:effect2_${f}:g1`).sort());
  assert.deepEqual(chestAllowance('EffectGem',0,1),{earnedRemaining:0,shopRemaining:2,marks:1000});
  });
+
+test('native Effect Gem Chest matches backend and mobile canonical families',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const ids=EFFECT_GEM_CHEST.rows.map(row=>row.id).sort();
+ for(const path of ['../../equipment/gems/gem-catalog-v2.ts','../../../../../apps/mobile/src/content/gems-v2.ts']){
+  const source=readFileSync(new URL(path,import.meta.url),'utf8');
+  const expected=[...source.matchAll(/familyId:'(effect2_[a-z_]+)'/g)].map(match=>'gem:'+match[1]+':g1').sort();
+  assert.equal(expected.length,14);
+  assert.deepEqual(ids,expected);
+ }
+});

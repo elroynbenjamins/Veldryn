@@ -1,4 +1,5 @@
-// Staging-only, explicit activation and disposable-account allowlist required.
+// Explicit activation, exact project and disposable-account allowlist required.
+// Production additionally requires the independent production-pilot gate.
 // Never uses SUPABASE_DB_URL (administrator) or a service-role key.
 import {createClient} from 'npm:@supabase/supabase-js@2.115.0';
 import postgres from 'npm:postgres@3.4.3';

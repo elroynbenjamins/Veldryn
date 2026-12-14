@@ -1,7 +1,7 @@
 // Server-only host. No provider or DB access unless explicitly enabled in the
 // exact approved project and restricted to a deliberately disposable account.
 import {createStagingAppleErasureCaptureHandler} from './apple-erasure-capture-http.mjs';
-import {APPLE_ERASURE_STAGING_URL as STAGE,APPLE_ERASURE_PRODUCTION_URL as PROD,appleErasureScopeEnabled} from './apple-erasure-scope.mjs';
+import {appleErasureScopeEnabled} from './apple-erasure-scope.mjs';
 const CLIENT='com.elroybenjamins.veldryn';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ROLE={capture:'veldryn_apple_erasure_capture',approval:'veldryn_apple_erasure_approval'};
@@ -74,7 +74,8 @@ export function createAppleErasureEdgeHost({env,openPool,createAuth,fetcher=fetc
     try{await start;}catch{if(cached===start)cached=undefined;return unavailable();}
    }
    const handler=await cached;
-   if(!readScope(env))return unavailable();
+   const current=readScope(env);
+   if(!current||current.supabaseUrl+':'+current.qaAccountId.toLowerCase()!==cachedScope)return unavailable();
    return await handler(request);
   }catch{return unavailable();}
  };

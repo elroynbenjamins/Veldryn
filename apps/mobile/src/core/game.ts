@@ -5,7 +5,7 @@ import {itemVendorSellGold} from './equipment-vendor-value';
 import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './personal-seasonal-state';
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
-import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
+import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,confirmedTreeDisplayEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
 import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactGuardSupportTimelineV2,compactIronDefensiveHuntV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
@@ -240,6 +240,34 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
 }
 
 /** Only the active solo hunt uses its frozen allocation. Other modes keep their own stat authority. */
+/** Only ordinary hunts may carry a pending tree. Preserve the frozen skill
+ * profile and absolute cooldowns; never heal when max HP changes. */
+function applyPendingSoloHuntTreeV2(state:GameState):GameState{
+ const a=state.activity,p=a?.pendingSoloHuntTreeV2,c=state.character;
+ if(!p||!c||a?.kind!=='combat'||a.guardCheckpointReviewV2||!MONSTERS.some(m=>m.id===a.targetId&&!m.boss))return state;
+ if(p.accountId!==state.account.longTermAccountScopeId||p.characterId!==c.id||!Number.isSafeInteger(p.buildRevision)||p.buildRevision<1||p.buildRevision<=(a.soloHuntTreeV2?.buildRevision??0))throw Error('invalid_pending_solo_tree_scope');
+ projectConfirmedTreeEffectsV2(p.effects);
+ const next:GameState={...state,activity:{...a,soloHuntTreeV2:{...a.soloHuntTreeV2,...p},pendingSoloHuntTreeV2:undefined}};
+ return {...next,character:{...c,currentHp:Math.max(1,Math.min(c.currentHp,soloHuntEffectiveStats(next).hp))}};
+}
+function sameTreeEffectsV2(a:ConfirmedTreeEffectsV2|undefined,b:ConfirmedTreeEffectsV2){
+ return [...new Set([...Object.keys(a??{}),...Object.keys(b)])].every(k=>(a?.[k]??0)===(b[k]??0));
+}
+/** Observe only after the old interval has been settled. A delayed or retried
+ * client cannot retroactively upgrade time before the confirmed server read. */
+function observeSoloHuntTreeV2(state:GameState,nowMs:number,context?:SoloHuntTreeContextV2):GameState{
+ const a=state.activity,c=state.character;
+ if(!c||a?.kind!=='combat'||a.guardCheckpointReviewV2||!context||!('projection' in context)||!context.liveStatRefresh||a.startedAtMs<context.activeFromMs||nowMs<context.activeFromMs||!MONSTERS.some(m=>m.id===a.targetId&&!m.boss))return state;
+ const p=context.projection,effects=confirmedTreeDisplayEffectsV2(p,{accountId:state.account.longTermAccountScopeId,characterId:c.id,gameRevision:p.gameRevision});
+ if(!effects)throw Error('invalid_pending_solo_tree_scope');
+ if(p.buildRevision<Math.max(a.soloHuntTreeV2?.buildRevision??0,a.pendingSoloHuntTreeV2?.buildRevision??0))return state;
+ if(sameTreeEffectsV2(a.soloHuntTreeV2?.effects,effects)){
+  return a.pendingSoloHuntTreeV2?{...state,activity:{...a,pendingSoloHuntTreeV2:undefined}}:state;
+ }
+ if(p.buildRevision<=(a.soloHuntTreeV2?.buildRevision??0))return state;
+ const next:GameState={...state,activity:{...a,pendingSoloHuntTreeV2:{accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects}}};
+ return (a.progressFraction??0)===0?applyPendingSoloHuntTreeV2(next):next;
+}
 export function soloHuntEffectiveStats(state:GameState,targetId=state.activity?.targetId){
  const active=state.activity?.kind==='combat'&&state.activity.targetId===targetId;
  return effectiveStats(state,active?soloHuntTreeEffectsV2(state):undefined,active?state.activity?.soloHuntTreeV2?.compactSkills:undefined);
@@ -908,6 +936,8 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  }
  if(!state.character)return undefined;
  const guard=state.activity?.targetId===monsterId&&!!state.activity.guardCheckpointReviewV2;
+ // Hourly estimates describe future encounters, not a partially completed enemy.
+ state=applyPendingSoloHuntTreeV2(state);
  const runtime=combatRuntimeDetails(state,monsterId,nowMs,0,guard),foodId=autoEatFoodOrder(state.character).find(id=>stackQty(state.inventory.stacks,id)>0)??state.character.equippedFoodId,food=foodId?itemDef(foodId):undefined;
  const average=guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,monsterId,runtime),exchange=average??combatEncounterDamage(runtime),damagePerKill=exchange.damage;
  const killCycleSeconds=average?.killCycleSeconds??runtime.killCycleSeconds;
@@ -925,6 +955,8 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
 
 export function activeCombatRuntimeProjection(state:GameState){
   if(!state.character||state.activity?.kind!=='combat')return undefined;
+  state=applyPendingSoloHuntTreeV2(state);
+  if(!state.activity||!state.character)return undefined;
   const guard=!!state.activity.guardCheckpointReviewV2;
   const runtime=combatRuntimeDetails(state,state.activity.targetId,Date.now(),0,guard);
   const effect=runtime.environment;
@@ -953,6 +985,10 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',elapsed),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
  const seedFor=(index:number)=>regionalHuntSeed(state,monsterId,index);
  const dynamic=!!plain.huntOptions;
+ const refreshed=applyPendingSoloHuntTreeV2(state),hasRefresh=refreshed!==state;
+ const nextPlain=hasRefresh?combatRuntimeDetails({...refreshed,character:{...refreshed.character!,preparation:undefined}},monsterId,startsAtMs,elapsed):plain;
+ const nextPrepared=hasRefresh?combatRuntimeDetails(refreshed,monsterId,startsAtMs,elapsed):prepared;
+ const runtimeFor=(index:number,isPrepared:boolean)=>index>0?(isPrepared?nextPrepared:nextPlain):(isPrepared?prepared:plain);
  // Build each deterministic hunt only once per settlement. The timeline,
  // hit replay and partial-claim handling must use the same rolls.
  const huntPlans=new Map<string,ReturnType<typeof regionalHuntPlan>>();
@@ -960,21 +996,21 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    const key=(isPrepared?'prepared:':'plain:')+index;
    let plan=huntPlans.get(key);
    if(!plan){
-     plan=regionalHuntPlan({...((isPrepared?prepared:plain).huntOptions!),seed:seedFor(index)});
+     plan=regionalHuntPlan({...(runtimeFor(index,isPrepared).huntOptions!),seed:seedFor(index)});
      huntPlans.set(key,plan);
    }
    return plan;
  };
  const timeline=combatTimeline({startsAtMs,elapsedSeconds:elapsed,progressFraction:activity?.progressFraction??0,preparationEncounters:c.preparation?.remainingEncounters??0,
    cycleSeconds:plain.killCycleSeconds*(dynamic?1:startCandy),preparedCycleSeconds:prepared.killCycleSeconds*(dynamic?1:startCandy),
-   cycleSecondsForEncounter:dynamic?(index,isPrepared)=>planFor(index,isPrepared).cycleSeconds:undefined,
+   cycleSecondsForEncounter:dynamic?(index,isPrepared)=>planFor(index,isPrepared).cycleSeconds:hasRefresh?(index,isPrepared)=>runtimeFor(index,isPrepared).killCycleSeconds*startCandy:undefined,
    candy:eventCandyWindow(state,'combat'),candySpeedFactor:1+.1/supplySpeed,trackSegments:true});
  const foodOrder=autoEatFoodOrder(c).map(id=>({id,heal:itemDef(id).heal??0})),threshold=Math.max(10,Math.min(90,state.settings.autoEatThresholdPct))/100;
  const foodLeft=new Map<string,number>(foodOrder.map(row=>[row.id,stackQty(state.inventory.stacks,row.id)] as const)),foodSpent=new Map<string,number>();
  let foodConsumed=0,hp=Math.min(c.currentHp??prepared.stats.hp,prepared.stats.hp),championKills=0,stoppedReason='',preparationEncounters=0,qualifyingActivitySeconds=elapsed;
  const completed:Array<{atMs:number;candy:boolean;champion:boolean}>=[];
  let activeEncounterIndex=0,enemyHp:number|undefined=activity?.combatEnemyHp;
- const retaliationEnabled=dynamic&&plain.tree.retaliation>0;
+ let retaliationEnabled=dynamic&&plain.tree.retaliation>0;
  const shieldReflectionEnabled=dynamic&&compactGuardSupportTimelineV2(plain.compactSkills)&&plain.compactSkills?.support?.some(s=>s.effects.some(e=>e.reflectPct));
  const supportReady=plain.compactSkills?compactSupportCooldownsV2(plain.compactSkills,activity?.compactSupportCooldownsV2,startsAtMs):undefined;
  const timedSupport=plain.compactSkills&&(plain.compactSkills.timedSupport||compactIronDefensiveHuntV2(plain.compactSkills))?compactTimedSupportStateV2(plain.compactSkills,activity?.compactTimedSupportV2,startsAtMs):undefined;
@@ -1033,13 +1069,15 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  enemyHp=Math.max(0,Math.min(prepared.m.hp,enemyHp));
  if(hp<=1)return {kills:0,completed,championKills:0,foodConsumed:0,foodConsumedById:[] as ItemStack[],endHp:1,enemyHp,stoppedReason:'Too injured',qualifyingActivitySeconds:0,nextProgressFraction:0,preparationEncounters:0,retaliationHistory:retaliationEnabled?[]:undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
  for(const segment of timeline.segments){
-   const runtime={...(segment.prepared?prepared:plain),killCycleSeconds:segment.cycleSeconds};
+   const authored=runtimeFor(segment.encounterIndex,segment.prepared);
+   const runtime={...authored,killCycleSeconds:segment.cycleSeconds};
+   retaliationEnabled=dynamic&&runtime.tree.retaliation>0;
    if(segment.encounterIndex!==activeEncounterIndex){enemyHp=runtime.m.hp;retaliationHistory=[];resetTimedSupport();activeEncounterIndex=segment.encounterIndex;}
    const encounterNumber=(activity?.sessionKills??0)+segment.encounterIndex;
    const champion=isChampionEncounter(c.id,activity?.startedAtMs??startsAtMs,monsterId,encounterNumber);
    // Candy accelerates the clock, but cannot rearrange attack indices mid-fight.
    const encounterStartedAtMs=segment.startsAtMs-segment.fromFraction*segment.cycleSeconds*1000;
-   const hits=hitsFor(runtime,segment.encounterIndex,champion,segment.prepared?prepared.killCycleSeconds:plain.killCycleSeconds,segment.prepared,encounterStartedAtMs);
+   const hits=hitsFor(runtime,segment.encounterIndex,champion,authored.killCycleSeconds,segment.prepared,encounterStartedAtMs);
    for(const hit of huntHitsBetween(hits,segment.fromFraction,segment.toFraction)){
      const hitAtMs=segment.startsAtMs+(hit.fraction-segment.fromFraction)*segment.cycleSeconds*1000;
      advanceSupport(hitAtMs,runtime);
@@ -1157,9 +1195,15 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      retaliationHistory=[];
      resetTimedSupport();
      activeEncounterIndex=segment.encounterIndex+1;
+     // Switch only after the old encounter's damage, fatigue, recovery and kill
+     // have been resolved. Never refill HP or reset absolute skill cooldowns.
+     if(hasRefresh&&segment.encounterIndex===0){
+       hp=Math.min(hp,runtimeFor(1,!!(c.preparation&&(c.preparation.remainingEncounters-preparationEncounters)>0)).stats.hp);
+       retaliationEnabled=dynamic&&nextPlain.tree.retaliation>0;
+     }
    }
  }
- return {kills:completed.length,completed,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:timeline.nextProgressFraction,preparationEncounters,retaliationHistory:retaliationEnabled?retaliationHistory:undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
+ return {kills:completed.length,completed,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:timeline.nextProgressFraction,preparationEncounters,retaliationHistory:retaliationEnabled||hasRefresh?retaliationHistory:undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
 }
 
 /** A UI-only replay cursor. The underlying saved GameState remains unchanged;
@@ -1185,7 +1229,7 @@ export function activeCombatHitProjection(state:GameState,nowMs:number,previous?
  const atMs=Math.min(maxAtMs,Math.max(original.lastClaimAtMs,nowMs));
  const usable=previous?.source===state&&atMs>=previous.atMs;
  const source=usable?previous.projected:state;
- const runtime=combatRuntimeDetails(state,original.targetId);
+ const runtime=combatRuntimeDetails(source,original.targetId);
  if(usable&&previous.stoppedReason){
    return {searching:false,playerHp:source.character!.currentHp,playerMaxHp:runtime.stats.hp,enemyHp:source.activity!.combatEnemyHp??runtime.m.hp,enemyMaxHp:runtime.m.hp,
      progressFraction:source.activity!.progressFraction??0,stoppedReason:previous.stoppedReason,lastHit:previous.lastHit,lastSkillEffect:previous.lastSkillEffect,lastSkillEffects:previous.lastSkillEffects??[],cursor:previous};
@@ -1204,12 +1248,13 @@ export function activeCombatHitProjection(state:GameState,nowMs:number,previous?
    ?{...source.inventory,stacks:consumedFood.reduce((stacks,row)=>consume(stacks,row.itemId,row.quantity),source.inventory.stacks)}
    :source.inventory;
  const nextFood=advanceAutoEatFoodSelection(sourceCharacter,inventory.stacks);
- const projected:GameState={
+ let projected:GameState={
    ...source,inventory,
    character:{...sourceCharacter,...nextFood,currentHp:current.endHp,preparation},
    activity:{...source.activity!,lastClaimAtMs:atMs,progressFraction:current.nextProgressFraction,
      combatEnemyHp:current.enemyHp,...(current.retaliationHistory!==undefined?{soloHuntRetaliationV2:current.retaliationHistory}:{}),...(current.supportReady?{compactSupportCooldownsV2:current.supportReady}:{}),...(current.timedSupport?{compactTimedSupportV2:current.timedSupport}:{}),sessionKills:(source.activity!.sessionKills??0)+current.kills},
  };
+ if(current.kills>0)projected=applyPendingSoloHuntTreeV2(projected);
  const nextRuntime=combatRuntimeDetails(projected,original.targetId);
  const nextPlan=nextRuntime.huntOptions?regionalHuntPlan(nextRuntime.huntOptions):undefined;
  const searching=!!nextPlan&&current.nextProgressFraction<nextPlan.searchSeconds/nextPlan.cycleSeconds;
@@ -1221,7 +1266,7 @@ export function activeCombatHitProjection(state:GameState,nowMs:number,previous?
    ?(!searching&&lastHit&&lastHit.atMs>=(encounterStartedAtMs??atMs)-1?lastHit:undefined)
    :lastHit;
  const cursor:ActiveCombatHitCursor={source:state,projected,atMs,stoppedReason:current.stoppedReason,lastHit:visibleHit,lastSkillEffect,lastSkillEffects};
- return {searching,playerHp:current.endHp,playerMaxHp:runtime.stats.hp,enemyHp:current.enemyHp,enemyMaxHp:runtime.m.hp,
+ return {searching,playerHp:projected.character!.currentHp,playerMaxHp:nextRuntime.stats.hp,enemyHp:current.enemyHp,enemyMaxHp:nextRuntime.m.hp,
    progressFraction:current.nextProgressFraction,stoppedReason:current.stoppedReason,lastHit:visibleHit,lastSkillEffect,lastSkillEffects,cursor};
 }
 
@@ -1630,6 +1675,7 @@ export function claimActivity(state:GameState,nowMs:number,boundaryReview?:Queue
  // outer claim has actually moved the settlement cursor.
  const cursor=state.activity?.lastClaimAtMs;
  const result=claimActivityWithQueue(state,nowMs,boundaryReview,rateReview,soloTree);
+ result.state=observeSoloHuntTreeV2(result.state,nowMs,soloTree);
  const current=result.state.activity;
  if(current&&gatheringActivityKind(current.kind)&&accountExplorationProgress(result.state)&&cursor!==undefined&&current.lastClaimAtMs>cursor){
   result.state={...result.state,activity:{...current,explorationGatheringLevel:nextExplorationGatheringLevel(result.state)}};
@@ -1835,6 +1881,7 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
   const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:reward.nextCompactTimedSupportV2}:{}),sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
   let next=commitDailySupplyTimedBoost(nextBase,supply);
   next.character={...next.character!,classSkills:trained.classSkills,classSkillRemainders:trained.classSkillRemainders};
+  if(reward.kills>0)next=applyPendingSoloHuntTreeV2(next);
   next.account={...next.account,masteryMaterialRemainders:reward.masteryMaterialRemainders};
   if(next.character.preparation&&(reward.preparationEncounters??reward.kills)>0){let prep=next.character.preparation;for(let i=0;i<(reward.preparationEncounters??reward.kills);i++)prep=spendPreparationEncounter(prep,prep?.itemId) as typeof prep;next.character={...next.character,preparation:prep};}
   if(next.activity&&reward.kills>0)next.activity.classFocus='balanced';

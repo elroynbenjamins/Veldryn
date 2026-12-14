@@ -136,6 +136,14 @@ export function useOnlineGame(){
   if(refreshInFlight.current?.repo===repo)await refreshInFlight.current.promise;
   if(!repo||active.current!==repo||commandSaving.current===repo)throw new Error('Gameplay state is changing. Refresh again.');
   const next=await refresh();if(!next||active.current!==repo||await repo.hasPending())throw new Error('Inventory refresh was not confirmed.');
+  // Choice writes are already committed. Observe the revision immediately
+  // through the normal durable claim/CAS path rather than waiting for login.
+  const activity=next.state.activity,tree=next.confirmedTreeV2;
+  if(activity?.kind!=='combat'||activity.guardCheckpointReviewV2||!tree||tree.buildRevision<=Math.max(activity.soloHuntTreeV2?.buildRevision??0,activity.pendingSoloHuntTreeV2?.buildRevision??0)||commandSaving.current===repo||nameStyleSaving.current===repo)return;
+  commandSaving.current=repo;setBusy(true);
+  try{const settled=await repo.execute({type:'claim'});if(active.current===repo){rememberOnlineSnapshot(settled);setSnapshot(settled);setPending(false);}}
+  catch(e){if(active.current===repo){setPending(await repo.hasPending());if(repo.snapshot)setSnapshot(repo.snapshot);setError(e instanceof Error?e.message:'Unable to refresh combat.');}throw e;}
+  finally{if(commandSaving.current===repo)commandSaving.current=null;if(active.current===repo)setBusy(false);}
  },[repo,refresh]);
  return {snapshot:snapshot?.accountId===accountId? snapshot:null,loading,busy,error,pending,foregroundRevision,refresh:refreshSnapshot,refreshAfterExternalWrite,refreshCommerce,execute,saveNameStyle,equipUltraLuxeFullSet:fullSetReleased?equipUltraLuxeFullSet:undefined,undoUltraLuxeFullSet:fullSetReleased?undoUltraLuxeFullSet:undefined};
 }

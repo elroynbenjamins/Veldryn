@@ -1,3 +1,4 @@
+import {normalizeNativeSoloSupportCheckpointV2} from './native-solo-support-v2';
 import {normalizeNativeSustenanceCheckpointV2} from './native-solo-sustenance-v2';
 import {normalizeNativeSoloDefenseCheckpointV2} from './native-solo-defense-v2';
 import {normalizeAccountExplorationProgress,normalizeExplorationGatheringLevel,gatheringActivityKind} from './account-exploration-progress';
@@ -208,6 +209,7 @@ export function normalizeSave(input:any):GameState{
   if(activity){
     if(activity.kind==='combat'&&activity.gemRewardVersion!==undefined&&activity.gemRewardVersion!==1&&activity.gemRewardVersion!==2)throw Error('Invalid gem reward version.');
     if(activity.kind!=='combat')activity.gemRewardVersion=undefined;
+    activity.nativeSoloSupportCheckpointV2=activity.kind==='combat'?normalizeNativeSoloSupportCheckpointV2(activity.nativeSoloSupportCheckpointV2,activity.lastClaimAtMs):undefined;
     activity.nativeSustenanceCheckpointV2=activity.kind==='combat'?normalizeNativeSustenanceCheckpointV2(activity.nativeSustenanceCheckpointV2,activity.lastClaimAtMs):undefined;
     activity.nativeSoloDefenseCheckpointV2=activity.kind==='combat'?normalizeNativeSoloDefenseCheckpointV2(activity.nativeSoloDefenseCheckpointV2,activity.lastClaimAtMs):undefined;
     activity.explorationGatheringLevel=gatheringActivityKind(activity.kind)?normalizeExplorationGatheringLevel(activity.explorationGatheringLevel):undefined;

@@ -74,7 +74,7 @@ import {addCappedNativeGemGainV2,validateNativeGemStatPreviewV2,projectWornNativ
 import {NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2,newHuntGemRewardVersionV2,nextHuntGemRewardVersionV2} from '../content/gem-transition-v2';
 import {settleHuntGemRewardRowsV2} from '../content/gem-reward-identities-v2';
 import {projectNativeSoloOffenseV2} from './native-solo-offense-v2';
-import {projectNativeSoloSupportV2} from './native-solo-support-v2';
+import {projectNativeSoloSupportV2,createNativeSoloSupportV2} from './native-solo-support-v2';
 import {projectNativeSustenanceV2,createNativeSustenanceV2} from './native-solo-sustenance-v2';
 import {projectNativeSoloDefenseV2,createNativeSoloDefenseV2,nativeWardDamageRatioV2} from './native-solo-defense-v2';
 import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
@@ -807,7 +807,7 @@ function simulateGuardHuntSessionReviewV2(state:GameState,nowMs:number,previous?
  }
  const elapsed=(end-activity.lastClaimAtMs)/1000;
  const foodConsumedById=Object.entries(s.foodSpent).map(([itemId,quantity])=>({itemId,quantity}));
- const sim:ReturnType<typeof simulateCombat>={kills:s.completed.length,completed:s.completed,championKills:s.completed.filter(x=>x.champion).length,foodConsumed:foodConsumedById.reduce((n,x)=>n+x.quantity,0),foodConsumedById,endHp:s.hp,enemyHp:s.enemyHp,stoppedReason:s.stoppedReason,qualifyingActivitySeconds:(s.wallMs-activity.lastClaimAtMs)/1000,nextProgressFraction:0,preparationEncounters:s.preparationEncounters,retaliationHistory:undefined,nativeDefenseCheckpoint:undefined,nativeSustenanceCheckpoint:undefined,supportReady:undefined,timedSupport:undefined,lastHit:undefined,lastSkillEffect:undefined,lastSkillEffects:[]};
+ const sim:ReturnType<typeof simulateCombat>={kills:s.completed.length,completed:s.completed,championKills:s.completed.filter(x=>x.champion).length,foodConsumed:foodConsumedById.reduce((n,x)=>n+x.quantity,0),foodConsumedById,endHp:s.hp,enemyHp:s.enemyHp,stoppedReason:s.stoppedReason,qualifyingActivitySeconds:(s.wallMs-activity.lastClaimAtMs)/1000,nextProgressFraction:0,preparationEncounters:s.preparationEncounters,retaliationHistory:undefined,nativeDefenseCheckpoint:undefined,nativeSustenanceCheckpoint:undefined,nativeSupportCheckpoint:undefined,supportReady:undefined,timedSupport:undefined,lastHit:undefined,lastSkillEffect:undefined,lastSkillEffects:[]};
  // Intentionally cumulative preview only. Never hand this review result to
  // claimActivity: it lacks a durable server cursor and inventory CAS.
  return {receipt:s,events,sim,elapsed:Math.floor(elapsed),monster:m};
@@ -977,6 +977,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const dynamic=!!plain.huntOptions;
  const nativeSustenance=NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSustenanceV2(state):undefined;
  const sustainGem=createNativeSustenanceV2(nativeSustenance,activity.nativeSustenanceCheckpointV2,startsAtMs);
+ const nativeSupport=NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSoloSupportV2(state):undefined;
+ const supportGem=createNativeSoloSupportV2(nativeSupport,activity.nativeSoloSupportCheckpointV2,startsAtMs);
  const nativeDefense=NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSoloDefenseV2(state):undefined;
  // Retaliation's outgoing ability must be integrated with the hunt planner
  // before it can change hunt damage or the reward clock. Defense only here.
@@ -1020,11 +1022,16 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
   lastSkillEffect=effect;lastSkillEffects.push(effect);
   if(lastSkillEffects.length>4)lastSkillEffects.shift();
  };
+ const supportOutput=(at:number)=>nativeSupport?supportGem.output(at):undefined;
+ const authoredCap=(at:number,maxHp:number)=>nativeSupport||nativeSustenance?supportGem.authoredStorageCap(at,maxHp,sustainGem.shieldTotal(maxHp)):undefined;
+ const externalShield=(maxHp:number)=>(timedSupport?.shields.reduce((n,s)=>n+s.remaining,0)??0)+sustainGem.shieldTotal(maxHp);
+ const applyGemHeal=(at:number,attempted:number,actual:number,maxHp:number)=>{if(!nativeSupport)return;const result=supportGem.directHeal(at,attempted,actual,maxHp,externalShield(maxHp));if(result.barrier>0)recordSkillEffect({atMs:at,name:'Mercy',kind:'shield',amount:result.barrier});};
  const advanceSupport=(throughMs:number,runtime:typeof plain)=>{
-  if(!timedSupport||!runtime.compactSkills||hp<=1||enemyHp!==undefined&&enemyHp<=0)return;
-  hp=compactAdvanceSupportV2(runtime.compactSkills,timedSupport,throughMs,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage},event=>recordSkillEffect({atMs:event.atMs,name:event.name,kind:'heal',amount:event.amount,source:'class'})).hp;
+  if(hp<=1||enemyHp!==undefined&&enemyHp<=0)return;
+  if(!timedSupport||!runtime.compactSkills){if(nativeSupport){const healed=supportGem.tick(throughMs,hp,runtime.stats.hp);hp+=healed;if(healed>0)recordSkillEffect({atMs:throughMs,name:'Mercy: Renewal',kind:'heal',amount:healed});}return;}
+  hp=compactAdvanceSupportV2(runtime.compactSkills,timedSupport,throughMs,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage},event=>recordSkillEffect({atMs:event.atMs,name:event.name,kind:'heal',amount:event.amount,source:'class'}),nativeSupport?{nextTick:supportGem.nextTick,tick:supportGem.tick,output:supportGem.output,storageCap:(at,maxHp)=>authoredCap(at,maxHp)!,complete:event=>{applyGemHeal(event.atMs,event.attempted,event.actual,runtime.stats.hp);supportGem.completeAction(event.atMs,true,event.attempted>0||event.stored>0);if(event.defensive)defenseGems.defensive(event.atMs,'ability');},onGemHeal:event=>recordSkillEffect({atMs:event.atMs,name:'Mercy: Renewal',kind:'heal',amount:event.amount})}:undefined).hp;
  };
- const resetTimedSupport=()=>{if(timedSupport){timedSupport.shields=[];timedSupport.hots=[];timedSupport.pendingCast=undefined;timedSupport.ironLastBastionAtMs=undefined;compactResetResourceV2(timedSupport.resource);}};
+ const resetTimedSupport=()=>{supportGem.reset();if(timedSupport){timedSupport.shields=[];timedSupport.hots=[];timedSupport.pendingCast=undefined;timedSupport.ironLastBastionAtMs=undefined;compactResetResourceV2(timedSupport.resource);}};
  const equippedAbilityCompanion=prepared.companion.contributionPct>0
   ?COMBAT_COMPANIONS.find(def=>def.id===c.equippedCombatCompanionId):undefined;
  const classTechniqueInput={classId:c.classId,classSkillLevel:characterClassSkills(c)[0]?.level??1};
@@ -1060,7 +1067,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    enemyHp=huntEnemyHpAt(prepared.m.hp,hitsFor(firstPrepared?prepared:plain,0,champion,undefined,firstPrepared),activity?.progressFraction??0);
  }
  enemyHp=Math.max(0,Math.min(prepared.m.hp,enemyHp));
- if(hp<=1)return {kills:0,completed,championKills:0,foodConsumed:0,foodConsumedById:[] as ItemStack[],endHp:1,enemyHp,stoppedReason:'Too injured',qualifyingActivitySeconds:0,nextProgressFraction:0,preparationEncounters:0,retaliationHistory:retaliationEnabled?[]:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
+ if(hp<=1)return {kills:0,completed,championKills:0,foodConsumed:0,foodConsumedById:[] as ItemStack[],endHp:1,enemyHp,stoppedReason:'Too injured',qualifyingActivitySeconds:0,nextProgressFraction:0,preparationEncounters:0,retaliationHistory:retaliationEnabled?[]:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
  for(const segment of timeline.segments){
    const runtime={...(segment.prepared?prepared:plain),killCycleSeconds:segment.cycleSeconds};
    if(segment.encounterIndex!==activeEncounterIndex){enemyHp=runtime.m.hp;retaliationHistory=[];resetTimedSupport();defenseGems.reset();activeEncounterIndex=segment.encounterIndex;}
@@ -1084,12 +1091,19 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        for(const effect of [hit.companionAssist,hit.activeAbility])if(effect)
          recordSkillEffect({atMs:hitAtMs,name:effect.name,kind:'damage',amount:effect.amount,source:effect.source});
        if(hit.selfShield&&enemyHp>0)defenseGems.defensive(hitAtMs,'ability');
-       if(timedSupport&&hit.selfShield&&enemyHp>0)compactGrantShieldV2(timedSupport,hit.selfShield,runtime.stats.hp*.04*hit.selfShield.coeff*(1+runtime.stats.abilityDamage),runtime.stats.hp);
+       const gemOutput=supportOutput(hitAtMs);
+       let supportQualified=false;
+       if(timedSupport&&hit.selfShield&&enemyHp>0){const grant=compactGrantShieldV2(timedSupport,hit.selfShield,runtime.stats.hp*.04*hit.selfShield.coeff*(1+runtime.stats.abilityDamage)*(gemOutput?.shieldScale??1),runtime.stats.hp,authoredCap(hitAtMs,runtime.stats.hp));supportQualified=grant>0;}
        if(hit.selfHeal){
-         const restored=compactDirectSelfHealV2(hit.selfHeal.coeff,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing});
+         const healingInput={hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing*(gemOutput?.directHealScale??1)};
+         const restored=compactDirectSelfHealV2(hit.selfHeal.coeff,healingInput);
+         const attempted=Math.min(runtime.stats.hp*.35,Math.max(0,healingInput.healingBase)*healingInput.healingMultiplier*hit.selfHeal.coeff);
+         supportQualified=supportQualified||attempted>0;
+         if(hp>1)applyGemHeal(hitAtMs,attempted,restored,runtime.stats.hp);
          hp+=restored;
          if(restored>0)recordSkillEffect({atMs:hitAtMs,name:hit.selfHeal.name,kind:'heal',amount:restored,source:'class'});
        }
+       if(nativeSupport&&(hit.selfShield||hit.selfHeal))supportGem.completeAction(hitAtMs,true,supportQualified);
      }else{
        // Incoming damage is applied on the strike, not at the kill/claim boundary.
        // Healing cannot retroactively prevent a lethal hit.
@@ -1103,17 +1117,20 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          const raw=Math.max(1,baseAttack-Math.floor(runtime.boostedDefense*.58)),boosted=Math.max(1,baseAttack-Math.floor(runtime.boostedDefense*(1+armor)*.58));
          hit.damage*=((boosted*.48+runtime.m.level*.16)/(raw*.48+runtime.m.level*.16))*nativeWardDamageRatioV2(runtime.stats.ward,armor)*(1-defenseGems.reduction(hitAtMs));
        }
+       let nativeSupportCast:{attempted:number;qualifying:boolean}|undefined;
        if(supportReady&&runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
          if(hit.ironWardSum!==undefined)hit.damage*=compactIronHuntIncomingV2(runtime.compactSkills,timedSupport,hitAtMs,hit.ironWardSum);
-         if(timedSupport){const absorbed=compactAbsorbShieldsV2(timedSupport,hit.damage,runtime.stats.hp);hit.damage=absorbed.damage;if(absorbed.blocked.length){compactGainResourceV2(timedSupport.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');defenseGems.defensive(hitAtMs,'block');}for(const block of absorbed.blocked){recordSkillEffect({atMs:hitAtMs,name:block.name,kind:'shield',amount:block.amount,source:'class'});reflectShield(block.id,block.amount);}}
-         const candidate=timedSupport?.pendingCast||enemyHp<=0?undefined:resolveCompactSupportV2(runtime.compactSkills,supportReady,{atMs:hitAtMs,hp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:timedSupport?.resource?.stacks});
+         if(timedSupport){const absorbed=compactAbsorbShieldsV2(timedSupport,hit.damage,runtime.stats.hp,authoredCap(hitAtMs,runtime.stats.hp));hit.damage=absorbed.damage;if(absorbed.blocked.length){compactGainResourceV2(timedSupport.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');defenseGems.defensive(hitAtMs,'block');}for(const block of absorbed.blocked){recordSkillEffect({atMs:hitAtMs,name:block.name,kind:'shield',amount:block.amount,source:'class'});reflectShield(block.id,block.amount);}}
+         if(nativeSupport){const absorbed=supportGem.absorb(hitAtMs,hit.damage);hit.damage=absorbed.damage;if(absorbed.blocked>0)recordSkillEffect({atMs:hitAtMs,name:'Mercy',kind:'shield',amount:absorbed.blocked});}
+         const candidate=timedSupport?.pendingCast||enemyHp<=0?undefined:resolveCompactSupportV2(runtime.compactSkills,supportReady,{atMs:hitAtMs,hp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:timedSupport?.resource?.stacks,nativeSupport:supportOutput(hitAtMs)});
          const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;
          if(delayed&&timedSupport&&hp>hit.damage)compactScheduleSupportCastV2(timedSupport,supportReady,delayed.skill,hitAtMs);
          const response=delayed?undefined:candidate;
          if(response){
            compactSpendResourceV2(timedSupport?.resource,response.skill.resourceSpend);
            supportReady[response.skill.id]=response.readyAtMs;
-           const stored=timedSupport?compactStoreSupportV2(timedSupport,response,runtime.stats.hp):0;
+           const stored=timedSupport?compactStoreSupportV2(timedSupport,response,runtime.stats.hp,authoredCap(hitAtMs,runtime.stats.hp)):0;
+           if(nativeSupport)nativeSupportCast={attempted:response.attemptedHealing??response.healing,qualifying:(response.attemptedHealing??response.healing)>0||response.blocked+stored>0};
            if(response.blocked+stored>0)compactGainResourceV2(timedSupport?.resource,'shield_granted',hitAtMs,response.skill.id);
            if(response.skill.effects.some(e=>e.kind==='shield'))defenseGems.defensive(hitAtMs,'ability');
            if(response.blocked>0){compactGainResourceV2(timedSupport?.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');reflectShield(response.skill.id,response.blocked);}
@@ -1122,6 +1139,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
            if(response.healing>0){hit.healing+=response.healing;hit.classHealingBudget=response.healing;hit.classHealAbility={id:response.skill.id,name:response.skill.name,source:'class',kind:'heal',amount:response.healing};}
          }
        }
+       if(nativeSupport&&!runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed){const absorbed=supportGem.absorb(hitAtMs,hit.damage);hit.damage=absorbed.damage;}
        if(nativeSustenance&&hit.actor==='enemy'&&!hit.missed){const absorbed=sustainGem.absorb(hit.damage,runtime.stats.hp);hit.damage=absorbed.damage;if(absorbed.blocked>0)recordSkillEffect({atMs:hitAtMs,name:'Sustenance',kind:'shield',amount:absorbed.blocked});}
        const hpAfterDamage=hp-hit.damage;
        if(hit.actor==='enemy'&&!hit.missed){defenseGems.damageTaken(hitAtMs,hp,Math.max(0,hpAfterDamage),runtime.stats.hp);if(hit.classGuardAbility)defenseGems.defensive(hitAtMs,'block');}
@@ -1136,6 +1154,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        const appliedBaseHealing=Math.min(appliedHealing,Math.max(0,hit.healing-classBudget));
        const appliedClassHealing=Math.max(0,appliedHealing-appliedBaseHealing);
        hp=hpAfterDamage<=0?0:Math.min(runtime.stats.hp,hpAfterDamage+hit.healing);
+       if(nativeSupportCast&&hp>1){applyGemHeal(hitAtMs,nativeSupportCast.attempted,appliedClassHealing,runtime.stats.hp);supportGem.completeAction(hitAtMs,true,nativeSupportCast.qualifying);}
        if(hit.classHealAbility&&appliedClassHealing>1e-5){
          compactGainResourceV2(timedSupport?.resource,'effective_heal',hitAtMs,hit.classHealAbility.id);
          recordSkillEffect({atMs:hitAtMs,name:hit.classHealAbility.name,kind:'heal',amount:appliedClassHealing,source:'class'});
@@ -1188,7 +1207,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      // Retaliation can remove the last HP earlier, but awards still occur
      // at the original encounter boundary after surviving fatigue.
      if((retaliationEnabled||shieldReflectionEnabled)&&enemyHp>1e-6)throw Error('solo_retaliation_incomplete_encounter');
-     if(nativeSustenance&&enemyHp<=1e-6&&hp>1){const sustained=sustainGem.kill(segment.endsAtMs,hp,runtime.stats.hp,champion,timedSupport?.shields.reduce((n,s)=>n+s.remaining,0)??0);hp+=sustained.heal;if(sustained.heal>0)recordSkillEffect({atMs:segment.endsAtMs,name:'Sustenance',kind:'recovery',amount:sustained.heal});}
+     if(nativeSustenance&&enemyHp<=1e-6&&hp>1){const sustained=sustainGem.kill(segment.endsAtMs,hp,runtime.stats.hp,champion,(timedSupport?.shields.reduce((n,s)=>n+s.remaining,0)??0)+supportGem.barrierTotal(segment.endsAtMs));hp+=sustained.heal;if(sustained.heal>0)recordSkillEffect({atMs:segment.endsAtMs,name:'Sustenance',kind:'recovery',amount:sustained.heal});}
      completed.push({atMs:segment.endsAtMs,candy:segment.candy,champion});
      if(segment.prepared)preparationEncounters++;
      if(champion)championKills++;
@@ -1198,7 +1217,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      activeEncounterIndex=segment.encounterIndex+1;
    }
  }
- return {kills:completed.length,completed,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:timeline.nextProgressFraction,preparationEncounters,retaliationHistory:retaliationEnabled?retaliationHistory:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
+ return {kills:completed.length,completed,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:timeline.nextProgressFraction,preparationEncounters,retaliationHistory:retaliationEnabled?retaliationHistory:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
 }
 
 /** A UI-only replay cursor. The underlying saved GameState remains unchanged;
@@ -1247,7 +1266,7 @@ export function activeCombatHitProjection(state:GameState,nowMs:number,previous?
    ...source,inventory,
    character:{...sourceCharacter,...nextFood,currentHp:current.endHp,preparation},
    activity:{...source.activity!,lastClaimAtMs:atMs,progressFraction:current.nextProgressFraction,
-     combatEnemyHp:current.enemyHp,nativeSustenanceCheckpointV2:current.nativeSustenanceCheckpoint,...(current.nativeDefenseCheckpoint?{nativeSoloDefenseCheckpointV2:current.nativeDefenseCheckpoint}:{}),...(current.retaliationHistory!==undefined?{soloHuntRetaliationV2:current.retaliationHistory}:{}),...(current.supportReady?{compactSupportCooldownsV2:current.supportReady}:{}),...(current.timedSupport?{compactTimedSupportV2:current.timedSupport}:{}),sessionKills:(source.activity!.sessionKills??0)+current.kills},
+     combatEnemyHp:current.enemyHp,nativeSustenanceCheckpointV2:current.nativeSustenanceCheckpoint,nativeSoloSupportCheckpointV2:current.nativeSupportCheckpoint,...(current.nativeDefenseCheckpoint?{nativeSoloDefenseCheckpointV2:current.nativeDefenseCheckpoint}:{}),...(current.retaliationHistory!==undefined?{soloHuntRetaliationV2:current.retaliationHistory}:{}),...(current.supportReady?{compactSupportCooldownsV2:current.supportReady}:{}),...(current.timedSupport?{compactTimedSupportV2:current.timedSupport}:{}),sessionKills:(source.activity!.sessionKills??0)+current.kills},
  };
  const nextRuntime=combatRuntimeDetails(projected,original.targetId);
  const nextPlan=nextRuntime.huntOptions?regionalHuntPlan(nextRuntime.huntOptions):undefined;
@@ -1423,7 +1442,7 @@ function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],
   for(let start=0;start<sim.completed.length;){let end=start+1;while(end<sim.completed.length&&sim.completed[end].candy===sim.completed[start].candy)end++;momentumXp+=huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier*(sim.completed[start].candy?1.1:1),sessionKills+start,end-start);start=end;}
   const momentumGold=huntMomentumBonus(baseGoldPerKill,sessionKills,sim.kills);
   const supplyXpBase=sim.kills*m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier*seasonalActionXpAverage(state,sim.completed.map(row=>({...row,candy:false})),'combat')+huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier,sessionKills,sim.kills)+championBonus(championBaseXp,0,sim.championKills).xp;
-  const reward:RewardBundle={supplyXpBase,nextRewardRemainders:{...(state.rewardRemainders??{}),[explorationRemainderKey]:explorationRemainder,[xpFractionKey]:nextXpFraction,[goldFractionKey]:nextGoldFraction},combatEffort:{startsAtMs:state.activity.lastClaimAtMs,endsAtMs:state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000},classSkillXp:classGain.awards,nextCombatClassSkillRemainders:classGain.character.classSkillRemainders,explorationXp,xp:earnedBaseXp+momentumXp+champion.xp,gold:earnedBaseGold+momentumGold+champion.gold,items:rewardItems,kills:sim.kills,elapsedSeconds:elapsed,qualifyingActivitySeconds:sim.qualifyingActivitySeconds,preparationEncounters:sim.preparationEncounters,foodConsumed:sim.foodConsumed,foodConsumedById:sim.foodConsumedById,endHp:sim.endHp,nextCombatEnemyHp:sim.enemyHp,nextNativeSustenanceCheckpointV2:sim.nativeSustenanceCheckpoint,...(sim.nativeDefenseCheckpoint?{nextNativeSoloDefenseCheckpointV2:sim.nativeDefenseCheckpoint}:{}),...(sim.retaliationHistory!==undefined?{nextSoloHuntRetaliationV2:sim.retaliationHistory}:{}),...(sim.supportReady?{nextCompactSupportCooldownsV2:sim.supportReady}:{}),...(sim.timedSupport?{nextCompactTimedSupportV2:sim.timedSupport}:{}),stoppedReason:sim.stoppedReason,nextProgressFraction:sim.nextProgressFraction,...(sim.championKills>0?{championEncounters:{count:sim.championKills,bonusXp:champion.xp,bonusGold:champion.gold}}:{})};
+  const reward:RewardBundle={supplyXpBase,nextRewardRemainders:{...(state.rewardRemainders??{}),[explorationRemainderKey]:explorationRemainder,[xpFractionKey]:nextXpFraction,[goldFractionKey]:nextGoldFraction},combatEffort:{startsAtMs:state.activity.lastClaimAtMs,endsAtMs:state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000},classSkillXp:classGain.awards,nextCombatClassSkillRemainders:classGain.character.classSkillRemainders,explorationXp,xp:earnedBaseXp+momentumXp+champion.xp,gold:earnedBaseGold+momentumGold+champion.gold,items:rewardItems,kills:sim.kills,elapsedSeconds:elapsed,qualifyingActivitySeconds:sim.qualifyingActivitySeconds,preparationEncounters:sim.preparationEncounters,foodConsumed:sim.foodConsumed,foodConsumedById:sim.foodConsumedById,endHp:sim.endHp,nextCombatEnemyHp:sim.enemyHp,nextNativeSustenanceCheckpointV2:sim.nativeSustenanceCheckpoint,nextNativeSoloSupportCheckpointV2:sim.nativeSupportCheckpoint,...(sim.nativeDefenseCheckpoint?{nextNativeSoloDefenseCheckpointV2:sim.nativeDefenseCheckpoint}:{}),...(sim.retaliationHistory!==undefined?{nextSoloHuntRetaliationV2:sim.retaliationHistory}:{}),...(sim.supportReady?{nextCompactSupportCooldownsV2:sim.supportReady}:{}),...(sim.timedSupport?{nextCompactTimedSupportV2:sim.timedSupport}:{}),stoppedReason:sim.stoppedReason,nextProgressFraction:sim.nextProgressFraction,...(sim.championKills>0?{championEncounters:{count:sim.championKills,bonusXp:champion.xp,bonusGold:champion.gold}}:{})};
   return {...reward,masteryMaterialRemainders:materialRemainders,...timedEventRewards(state,'combat',sim.completed.map(row=>row.atMs),m.level)};
 }
 function previewStandardActivityRewardWithSupplies(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview){
@@ -1871,7 +1890,7 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
     const nextXp=Math.min(totalXpAtLevel(100),skill.xp+(reward.explorationXp??0));
     return {...skill,xp:nextXp,level:levelFromXp(nextXp)};
   });
-  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,gemRewardVersion:nextHuntGemRewardVersionV2(state.activity.gemRewardVersion,state.activity.lastClaimAtMs,settledAtMs),progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,...(reward.nextNativeSoloDefenseCheckpointV2?{nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2}:{}),...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:reward.nextCompactTimedSupportV2}:{}),sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
+  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,gemRewardVersion:nextHuntGemRewardVersionV2(state.activity.gemRewardVersion,state.activity.lastClaimAtMs,settledAtMs),progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:reward.nextNativeSoloSupportCheckpointV2,...(reward.nextNativeSoloDefenseCheckpointV2?{nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2}:{}),...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:reward.nextCompactTimedSupportV2}:{}),sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
   let next=commitDailySupplyTimedBoost(nextBase,supply);
   next.character={...next.character!,classSkills:trained.classSkills,classSkillRemainders:trained.classSkillRemainders};
   next.account={...next.account,masteryMaterialRemainders:reward.masteryMaterialRemainders};

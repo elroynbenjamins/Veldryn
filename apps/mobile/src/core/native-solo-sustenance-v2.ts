@@ -19,6 +19,7 @@ export function createNativeSustenanceV2(g?:NativeSustenanceV2,checkpoint?:Nativ
  let state=g?(normalizeNativeSustenanceCheckpointV2(checkpoint,atMs)??{readyAt:0,barrierFraction:0}):{readyAt:0,barrierFraction:0};
  return {
   checkpoint(){return {...state};},
+  shieldTotal(maxHp:number){return state.barrierFraction*maxHp;},
   absorb(damage:number,maxHp:number){const blocked=Math.min(Math.max(0,damage),state.barrierFraction*maxHp);state.barrierFraction=Math.max(0,state.barrierFraction-blocked/maxHp);return {damage:damage-blocked,blocked};},
   kill(now:number,hp:number,maxHp:number,elite:boolean,externalShield=0){
    if(!g||hp<=1||maxHp<=0||now<state.readyAt)return {heal:0,barrier:0};

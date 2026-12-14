@@ -325,3 +325,12 @@ const sustain=createNativeSustenanceV2({rank:3,value:.0105});
 eq(sustain.kill(1000,90,100,false).heal,1.05,'Sustenance normal kill healing');eq(sustain.kill(3999,90,100,true).heal,0,'Sustenance cooldown crosses encounters');
 const sustainElite=sustain.kill(4000,99,100,true);eq(sustainElite.heal,1,'Elite heal capped at missing HP');eq(sustainElite.barrier,.5375,'Rank III elite overflow shield');
 const sustainResume=createNativeSustenanceV2({rank:3,value:.0105},sustain.checkpoint(),4000);eq(sustainResume.absorb(.25,100).blocked,.25,'Sustenance shield survives partial settlement');eq(sustainResume.kill(7000,0,100,true).heal,0,'No posthumous healing');
+
+// Support checkpoint: immutable copy, pending renewal and barrier survive a partial claim.
+const healSpec={mercy:{rank:3 as const,value:.225,renewalValue:.06},benediction:{rank:3 as const,value:.042}};
+const checkpointSupport=createNativeSoloSupportV2(healSpec);
+checkpointSupport.completeAction(1000,true,true);checkpointSupport.directHeal(1000,30,10,100,0);
+const savedSupport=checkpointSupport.checkpoint();const resumedSupport=createNativeSoloSupportV2(healSpec,savedSupport,2000);
+eq(resumedSupport.output(2000).directHealScale,1.042,'Benediction charge survives partial claim');eq(resumedSupport.barrierTotal(2000),4,'Mercy barrier survives partial claim');
+eq(resumedSupport.tick(3000,90,100),.24,'Renewal pending tick survives partial claim');eq(resumedSupport.tick(3000,90,100),0,'Resumed Renewal never ticks twice');eq(savedSupport.renewals[0].nextAt,3000,'Original checkpoint remains immutable');
+resumedSupport.reset();eq(resumedSupport.barrierTotal(3000),0,'Encounter reset drops temporary Mercy');eq(resumedSupport.nextTick(),Infinity,'Encounter reset drops pending Renewal');eq(resumedSupport.output(3000).directHealScale,1,'Encounter reset drops Benediction');

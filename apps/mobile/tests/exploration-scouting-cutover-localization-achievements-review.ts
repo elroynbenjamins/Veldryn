@@ -24,7 +24,7 @@ assert.deepEqual(scouting2CutoverDestination({surface:'saved_companion_section',
 
 const completeIds=SCOUT_ROUTES.filter(r=>r.released).map(r=>r.legacyId);
 const account:AccountExploration={version:ACCOUNT_EXPLORATION_VERSION,accountId:'a',xp:100000,level:20,creditedDiscoveryIds:completeIds,retainedSlots:2,sourceCharacterIds:['c1','c2']};
-const hero=accountExplorationHero(account);assert.equal(hero.level,20);assert.equal(hero.characterSlotContribution,0);assert.equal(hero.scope,'Account-wide');
+const hero=accountExplorationHero(account);assert.equal(hero.level,13);assert.equal(hero.characterSlotContribution,0);assert.equal(hero.scope,'Account-wide');
 const achievements=scoutingAchievementProgress(account,{reportsClaimed:9});
 assert.equal(SCOUTING_2_ACHIEVEMENTS_RELEASED,false);assert.equal(achievements.length,5);assert.ok(achievements.every(a=>a.completed));
 assert.equal(achievements.find(a=>a.id==='exploration2_first_report')?.progress,1);

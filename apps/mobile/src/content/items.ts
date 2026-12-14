@@ -12,6 +12,7 @@ import {EQ2_MATERIAL_ITEMS} from './equipment-v2-materials';
 import {EQ2_BLUEPRINT_ITEMS,EQ2_GEAR_ITEMS} from './equipment-v2-items';
 import {GEM_ITEMS_V1,RAW_GEM_ITEMS_V1,type MobileGemGradeV1} from './gems-v1';
 import {gatheringEquipmentDefinitionReview} from './world-boss-gathering-catalog-review';
+import {partyEquipmentItemDef23} from './party-event-equipment-catalog-23';
 export interface ItemDef {
   id:string; name:string; guildOnly?:boolean; type:'material'|'gear'|'quest'|'food'|'tool'|'gem'|'potion'; slot?:GearSlot;
   attack?:number; defense?:number; hp?:number; heal?:number; readiness?:number;
@@ -187,4 +188,4 @@ export function worldBossGatheringItemDef(id:string):ItemDef|undefined{
  worldBossGatheringItems.set(id,item);
  return item;
 }
-export function itemDef(id:string){const x=id===RETIRED_PASSIVE_RECOVERY_GEM_ID?RETIRED_RECOVERY_SIGIL:itemsById.get(id)??worldBossGatheringItemDef(id); if(!x) throw new Error(`Unknown item ${id}`); return x;}
+export function itemDef(id:string){const x=id===RETIRED_PASSIVE_RECOVERY_GEM_ID?RETIRED_RECOVERY_SIGIL:itemsById.get(id)??worldBossGatheringItemDef(id)??partyEquipmentItemDef23(id); if(!x) throw new Error(`Unknown item ${id}`); return x;}

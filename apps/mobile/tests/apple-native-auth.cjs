@@ -63,6 +63,19 @@ function accountFixture(initial=guest){
   assert.equal(f.api.appleAccountLinkingEnabled,false);await assert.rejects(()=>f.api.requestNativeAppleIdentity(),/unavailable/);assert.equal(f.calls.length,0);
  }
  const unavailable=nativeFixture();unavailable.available=false;await assert.rejects(()=>unavailable.api.requestNativeAppleIdentity(),/unavailable/);assert.equal(unavailable.calls.length,0);
+ const deletion=nativeFixture(),challenge='a'.repeat(64);
+ deletion.result={identityToken:'deletion-id-token',authorizationCode:'one-time-code'};
+ assert.deepEqual(copy(await deletion.api.requestNativeAppleDeletionIdentity(challenge)),deletion.result);
+ assert.equal(deletion.calls[0].nonce,createHash('sha256').update(challenge).digest('hex'));
+ assert.equal(deletion.calls[0].requestedScopes.length,0);
+ await assert.rejects(()=>deletion.api.requestNativeAppleDeletionIdentity('bad'),/Invalid Apple authorization challenge/);
+ deletion.result={identityToken:'id-token',authorizationCode:null};
+ await assert.rejects(()=>deletion.api.requestNativeAppleDeletionIdentity(challenge),/could not be completed/);
+ deletion.error={code:'ERR_REQUEST_CANCELED'};
+ assert.equal(await deletion.api.requestNativeAppleDeletionIdentity(challenge),null);
+ for(const f of [nativeFixture('android'),nativeFixture('ios','false'),nativeFixture('ios','true','production'),nativeFixture('ios','true','staging','https://nyjwigipamnvpdvpauuv.supabase.co')]){
+  await assert.rejects(()=>f.api.requestNativeAppleDeletionIdentity(challenge),/unavailable/);assert.equal(f.calls.length,0);
+ }
  const g=accountFixture();assert.equal((await g.api.signInOrLinkApple(guest.id)).id,guest.id);assert.equal(g.links,1);assert.equal(g.signIns,0);
  assert.equal((await g.api.inspectAppleAccountConnection(guest.id)).status,'linked');
  assert.equal((await g.api.signInOrLinkApple(guest.id)).id,guest.id);assert.equal(g.pickers,1,'already linked identity must not open another prompt');

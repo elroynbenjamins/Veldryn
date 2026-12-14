@@ -4,11 +4,11 @@
 import {createAppleErasureApprovalStage,createAppleErasureApprovalStore} from './apple-erasure-approval-stage.mjs';
 import {createAppleErasureCaptureStage} from './apple-erasure-capture-stage.mjs';
 import {createAppleErasureCaptureStore} from './apple-erasure-postgres-store.mjs';
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleErasureScopeEnabled,appleErasureAccountAllowed} from './apple-erasure-scope.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid=x=>typeof x==='string'&&UUID.test(x);
 const safe=(x,max)=>typeof x==='string'&&x.length>0&&x.length<=max&&!/[\x00-\x20\x7f]/.test(x);
-const enabled=config=>config?.enabled===true&&config?.supabaseUrl===STAGE&&config?.clientId==='com.elroybenjamins.veldryn';
+const enabled=appleErasureScopeEnabled;
 const reply=(status,body,extra={})=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...extra}});
 const denied=()=>reply(403,{status:'denied'});
 const unavailable=()=>reply(503,{status:'unavailable'});
@@ -52,9 +52,9 @@ export function createAppleErasureSessionVerifier({config,auth,now=Date.now}){
   if(!enabled(config)||typeof token!=='string'||!/^[-A-Za-z0-9_.]{1,16384}$/.test(token))return null;
   try{
    const {data:c,error:ce}=await auth.getClaims(token),claims=c?.claims,t=now();
-   if(ce||!claims||!Number.isSafeInteger(t)||claims.iss!==STAGE+'/auth/v1'||
+   if(ce||!claims||!Number.isSafeInteger(t)||claims.iss!==config.supabaseUrl+'/auth/v1'||
     claims.aud!=='authenticated'||claims.role!=='authenticated'||claims.is_anonymous!==false||
-    !uuid(claims.sub)||!uuid(claims.session_id)||!Number.isSafeInteger(claims.exp)||claims.exp*1000<=t||
+    !appleErasureAccountAllowed(config,claims.sub)||!uuid(claims.session_id)||!Number.isSafeInteger(claims.exp)||claims.exp*1000<=t||
     !Number.isSafeInteger(claims.iat)||claims.iat*1000>t+60000)return null;
    const {data:u,error:ue}=await auth.getUser(token),user=u?.user;
    if(ue||user?.id!==claims.sub||user.is_anonymous!==false||
@@ -77,7 +77,7 @@ export function createAppleErasureCaptureHttp({config,verifySession,store,captur
   if(!match)return reply(401,{status:'denied'});
   let session;
   try{session=await verifySession(match[1]);}catch{return unavailable();}
-  if(!uuid(session?.accountId)||!uuid(session?.sessionId)||!Number.isSafeInteger(session?.expiresAtMs)||session.expiresAtMs<=now())return reply(401,{status:'denied'});
+  if(!appleErasureAccountAllowed(config,session?.accountId)||!uuid(session?.sessionId)||!Number.isSafeInteger(session?.expiresAtMs)||session.expiresAtMs<=now())return reply(401,{status:'denied'});
   let body;
   try{body=await readBody(request);if(!validBody(body))throw Error('body');}
   catch{return reply(400,{status:'denied'});}

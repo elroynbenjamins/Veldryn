@@ -9,11 +9,48 @@ import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
 import {planFrozenEarnedChestGearV82} from '../loot/chest-eq2-earned-bridge-v82';
 import type {EarnedChestEntitlementV80} from '../loot/chest-earned-entitlement-v80';
 import type {FrozenChestReceiptV69} from '../loot/chest-reward-settlement-v69';
-import {previewPartyEventEquipment23} from './weekly-party-equipment-templates-v66';
-import {EQ2_RARITY_ROLLS} from '../../../../apps/mobile/src/core/crafted-gear-rarity';
-import {equipmentBonusRange,type EquipmentBonusRoll} from '../../../../apps/mobile/src/core/equipment-bonus-rolls';
-import {ABILITY_POWER_BONUS_STATS} from '../../../../apps/mobile/src/core/weapon-bonus-rolls';
-import {workshopStatsV2} from '../../../../apps/mobile/src/core/equipment-v2-base-stats';
+import {previewPartyEventEquipment23,partyEquipmentBaseStats23} from './weekly-party-equipment-templates-v66';
+import type {PartyGearSlotV51} from './weekly-party-event-gear-v51';
+import {V2_SERVER_RARITY_BANDS,V2_SERVER_RARITY_BASE_MULTIPLIER,type V2Rarity} from '../equipment/equipment-crafting-v2-rolls';
+
+/** Pinned Workshop v9 armor/accessory ranges. Avoid importing the mobile
+ * item catalogue into the standalone event-chest server build. These are
+ * the branch's existing 2.0 values, not an approved new event balance. */
+const EQ2_RARITY_ROLLS=V2_SERVER_RARITY_BANDS.map(b=>({
+ rarity:b.rarity,chance:b.buckets/1_000_000,statMultiplier:V2_SERVER_RARITY_BASE_MULTIPLIER[b.rarity],
+}));
+const BONUS_RANGES={
+ maxHp:[[100,250],[200,400],[300,550]],
+ armor:[[80,180],[150,300],[200,400]],
+ critRate:[[30,80],[50,150],[80,200]],
+ critDamage:[[100,280],[200,450],[300,700]],
+ accuracy:[[30,90],[50,150],[80,200]],
+ evasion:[[20,70],[40,120],[60,150]],
+ haste:[[40,110],[80,200],[120,250]],
+ abilityDamage:[[120,330],[240,600],[360,750]],
+ healingPower:[[120,330],[240,600],[360,750]],
+ ward:[[30,90],[50,150],[80,200]],
+ penetration:[[50,130],[100,250],[150,300]],
+} as const;
+type BonusStat=keyof typeof BONUS_RANGES;
+interface EquipmentBonusRoll{readonly stat:BonusStat;readonly basisPoints:number}
+const BONUS_POOL=Object.keys(BONUS_RANGES) as BonusStat[];
+const rarityScale:Readonly<Record<V2Rarity,number>>={
+ common:.85,uncommon:1,rare:1.2,epic:1.35,legendary:1.45,mythic:1.5,
+};
+function adjustRange(base:readonly [number,number],rarity:V2Rarity):readonly [number,number]{
+ const low=Math.max(10,Math.round(base[0]*rarityScale[rarity]/10)*10);
+ return [low,Math.max(low+10,Math.round(base[1]*rarityScale[rarity]/10)*10)];
+}
+function equipmentBonusRange(tier:number,stat:BonusStat,slot:PartyGearSlotV51,rarity:V2Rarity,version:9){
+ if(version!==9||!Number.isSafeInteger(tier)||tier<1||tier>5)return undefined;
+ const raw=BONUS_RANGES[stat][tier<=2?0:tier<=4?1:2];
+ const low=tier===1?Math.max(10,Math.round(raw[0]/20)*10):raw[0];
+ const high=tier===1?Math.max(low+10,Math.round(raw[1]/20)*10):raw[1];
+ const factor=slot==='ring'||slot==='amulet'?.7:.55;
+ const min=Math.max(10,Math.ceil(low*factor/10)*10);
+ return adjustRange([min,Math.max(min+10,Math.floor(high*factor/10)*10)],rarity);
+}
 
 export const PARTY_EVENT_ROLL_23_RELEASED=false;
 export const PARTY_EVENT_ROLL_23_VERSION='party-event-eq2-roll-23-review' as const;
@@ -23,7 +60,7 @@ function gate(qaEnabled:boolean){
 }
 type Rarity=typeof EQ2_RARITY_ROLLS[number]['rarity'];
 type Candidate=ReturnType<typeof previewPartyEventEquipment23>;
-type Stats=ReturnType<typeof workshopStatsV2>;
+type Stats=ReturnType<typeof partyEquipmentBaseStats23>;
 export interface PartyExactRollReview23{
  readonly version:typeof PARTY_EVENT_ROLL_23_VERSION;
  readonly sourceKey:string;
@@ -101,14 +138,13 @@ function roll(source:PartyRollSource23,secret:Uint8Array):PartyExactRollReview23
  if(!rarity)throw Error('party_event_roll_23_invalid_rarity_table');
  // Same nonuniform Q0–100 curve as the existing EQ2 server draft.
  const quality=Math.min(100,Math.floor(Math.pow(rng('quality',1_000_000)/1_000_000,1.25)*101));
- const baseline=workshopStatsV2({id:item.pieceId,tier:item.tier,slot:template.slot,
-  profile:template.proposedProfile},quality);
+ const baseline=partyEquipmentBaseStats23(template.slot,item.tier,template.proposedProfile,quality);
  const baseStats={attack:baseline.attack*rarity.statMultiplier,
   defense:baseline.defense*rarity.statMultiplier,hp:baseline.hp*rarity.statMultiplier};
  if(Object.values(baseStats).some(n=>!Number.isFinite(n)||n<0))fail('invalid_base_stats');
  // V9 armor/accessory policy: T5 or Epic+ gets two unique lines.
  // Exclude unavailable tier/slot combinations, never create invalid rolls.
- const pool=[...new Set([...ABILITY_POWER_BONUS_STATS,'ward','penetration'] as const)]
+ const pool=[...BONUS_POOL]
   .filter(stat=>equipmentBonusRange(item.tier,stat,template.slot,rarity.rarity,9)!==undefined);
  const count=item.tier>=5||['epic','legendary','mythic'].includes(rarity.rarity)?2:1;
  if(pool.length<count)fail('insufficient_legal_affix_pool');

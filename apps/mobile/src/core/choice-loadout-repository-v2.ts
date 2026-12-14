@@ -18,7 +18,18 @@ export type LoadoutExtrasV2={faith:Readonly<Record<string,string>>;petId:string|
 export type LoadoutExtrasOptionsV2={faith:readonly {id:string;category:string;label:string}[];pets:readonly {id:string;label:string}[];companions:readonly {id:string;label:string;available:boolean}[]};
 export type LoadoutTreeV2=PassiveTreeUiV2&{loadoutSlot:LoadoutSlotV2};
 export type LoadoutSlotViewV2={slot:LoadoutSlotV2;allowed:boolean;name:string|null;skillCount:number;activationAllowed:boolean;tree:LoadoutTreeV2|null;gear?:LoadoutGearV2|null;skills?:LoadoutSkillsV2|null;extras?:LoadoutExtrasV2|null;extrasIssue?:string|null};
-export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[];gearOptions?:readonly LoadoutGearOptionV2[];skillOptions?:LoadoutSkillOptionsV2;extrasOptions?:LoadoutExtrasOptionsV2|null};
+export type LoadoutBusyReasonV2='combat'|'dungeon'|'world_boss'|'party_event'|'guild_pve'|'equipment_transfer';
+export function statTreeActivityMessageV2(reason?:LoadoutBusyReasonV2|null):string{
+ switch(reason){
+  case 'dungeon':return 'A dungeon run is still open. Open Dungeons to resume or finish it, then refresh your Stat Tree.';
+  case 'world_boss':return 'A World Boss attempt is still open. Resolve it, then refresh your Stat Tree.';
+  case 'party_event':return 'A party event encounter is still open. Finish it, then refresh your Stat Tree.';
+  case 'guild_pve':return 'A guild encounter is still open. Resolve it, then refresh your Stat Tree.';
+  case 'equipment_transfer':return 'An equipment transfer is still pending. Finish it, then refresh your Stat Tree.';
+  default:return 'The server reports an active encounter or another pending activity. Check Dungeons and your current activities, then refresh your Stat Tree.';
+ }
+}
+export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;busyReason?:LoadoutBusyReasonV2|null;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[];gearOptions?:readonly LoadoutGearOptionV2[];skillOptions?:LoadoutSkillOptionsV2;extrasOptions?:LoadoutExtrasOptionsV2|null};
 export type LoadoutActionV2={action:'tree_route';slot:LoadoutSlotV2;expectedRevision:number;nodeIds:readonly string[]}|{action:'create';slot:LoadoutSlotV2;expectedRevision:number;name:string;skills:LoadoutSkillsV2;gear:LoadoutGearV2}|{action:'gear';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutGearV2}|{action:'skills';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutSkillsV2}|{action:'extras';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutExtrasV2}|{action:'activate';slot:LoadoutSlotV2;expectedRevision:number}|{action:'tree';slot:LoadoutSlotV2;expectedRevision:number;operation:PassiveTreeActionV2};
 /** Why a build slot cannot be made the active one, in the player's words, or
  * null when it can. The server answers with a single `activationAllowed` flag;
@@ -34,7 +45,7 @@ export function loadoutActivationBlockerV2(view:LoadoutViewV2|null|undefined,slo
  if(!view||!row||row.activationAllowed)return null;
  if(!row.allowed)return 'This loadout is locked.';
  if(!row.tree&&row.name===null)return 'This loadout is empty. Set it up before equipping it.';
- if(view.busy)return 'Finish or stop your current activity to switch loadouts.';
+ if(view.busy)return view.busyReason==='dungeon'?'A dungeon run is still open. Finish it before switching loadouts.':'Finish or stop your current activity to switch loadouts.';
  if(row.extrasIssue)return 'A companion, pet or blessing saved to this loadout is not available right now.';
  return 'Gear saved to this loadout is not available right now, so it cannot be equipped.';
 }

@@ -930,7 +930,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Both stack types decay one at a time after expiry.",
     recommendedClasses: ["KNIFE_DANCER", "WAYFINDER", "HEXWEAVER", "RAVAGER"],
     mergedFrom: ["effect_momentum", "effect_critical_surge"],
-    sources: ["Whitepine Hunt", "Buried Observatory", "Party Contracts"]
+    sources: ["Whitepine Hunt", "Buried Observatory", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_execution",
@@ -943,7 +943,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Activation threshold becomes 35% HP.",
     resonance3: "Execution is 25% stronger below 15% HP.",
     recommendedClasses: ["RAVAGER", "KNIFE_DANCER", "DREADGUARD"],
-    sources: ["Tyrant's Crown", "Choir Caverns", "Party Contracts"]
+    sources: ["Tyrant's Crown", "Choir Caverns", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_predator",
@@ -957,7 +957,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Refreshes opening burst once on boss phase. First hit grants +20% Predator effectiveness.",
     recommendedClasses: ["WAYFINDER", "RAVAGER"],
     mergedFrom: ["effect_predator", "effect_opening_strike"],
-    sources: ["Caravan of Glass", "Whitepine Hunt", "Saffron Gate", "Resonance Cache"]
+    sources: ["Caravan of Glass", "Whitepine Hunt", "Saffron Gate", "Resonance Cache", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_ruin",
@@ -970,7 +970,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Counts up to 3 negative effects.",
     resonance3: "A fresh player Mark counts as two effects briefly.",
     recommendedClasses: ["HEXWEAVER", "WAYFINDER"],
-    sources: ["Mirage Well", "Mirage Basin"]
+    sources: ["Mirage Well", "Mirage Basin", "Dungeon Marks Shop (Grade I)"]
   },
   // ── Effect gems: Defense (4) ─────────────────────────────────────
   {
@@ -985,7 +985,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Blocks refresh DR duration. Stacks last 7s.",
     recommendedClasses: ["IRONWARDEN", "BASTION", "DREADGUARD"],
     mergedFrom: ["effect_bulwark", "effect_unyielding"],
-    sources: ["Caravan of Glass", "Tyrant's Crown", "Shiverlake Descent", "Party Contracts"]
+    sources: ["Caravan of Glass", "Tyrant's Crown", "Shiverlake Descent", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_aegis",
@@ -998,7 +998,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Expired barriers return a small amount as healing.",
     resonance3: "Maximum barrier cap increases by 5%.",
     recommendedClasses: ["BASTION", "STONECALLER"],
-    sources: ["Buried Observatory", "Shiverlake Descent"]
+    sources: ["Buried Observatory", "Shiverlake Descent", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_last_stand",
@@ -1011,7 +1011,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Activation threshold becomes 35% HP.",
     resonance3: "Last Stand lasts 8s.",
     recommendedClasses: ["IRONWARDEN", "DREADGUARD"],
-    sources: ["Tyrant's Crown"]
+    sources: ["Tyrant's Crown", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_retaliation",
@@ -1024,7 +1024,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Heavy-hit threshold becomes easier to trigger.",
     resonance3: "Consuming Retaliation restores a small amount of HP.",
     recommendedClasses: ["DREADGUARD", "IRONWARDEN"],
-    sources: ["Scorchwind Flats", "Caravan of Glass"]
+    sources: ["Scorchwind Flats", "Caravan of Glass", "Dungeon Marks Shop (Grade I)"]
   },
   // ── Effect gems: Support (3) ─────────────────────────────────────
   {
@@ -1039,7 +1039,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Barrier duration extended. Two HoTs may coexist on a target.",
     recommendedClasses: ["DAWNKEEPER"],
     mergedFrom: ["effect_mercy", "effect_renewal"],
-    sources: ["Mirage Basin", "Mirage Well", "Choir Caverns", "Party Contracts"]
+    sources: ["Mirage Basin", "Mirage Well", "Choir Caverns", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_benediction",
@@ -1053,7 +1053,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Consuming a charge grants Haste. Potency max stacks becomes 3.",
     recommendedClasses: ["DAWNKEEPER", "STONECALLER"],
     mergedFrom: ["effect_benediction", "effect_shared_resolve"],
-    sources: ["Buried Observatory", "Choir Caverns"]
+    sources: ["Buried Observatory", "Choir Caverns", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_guardians_gift",
@@ -1066,7 +1066,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "The damage reduction lasts longer.",
     resonance3: "The caster receives half of the mitigation.",
     recommendedClasses: ["STONECALLER", "BASTION"],
-    sources: ["Shiverlake Descent"]
+    sources: ["Shiverlake Descent", "Dungeon Marks Shop (Grade I)"]
   },
   // ── Effect gems: Hybrid (3) ──────────────────────────────────────
   {
@@ -1080,7 +1080,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Elite and Champion kills restore triple.",
     resonance3: "Excess healing becomes a small barrier.",
     recommendedClasses: ["DREADGUARD"],
-    sources: ["Saffron Gate", "Whitepine Hunt"]
+    sources: ["Saffron Gate", "Whitepine Hunt", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_cadence",
@@ -1094,7 +1094,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Stacks decay one at a time. Alternation grants bonus Haste.",
     recommendedClasses: ["IRONWARDEN", "DAWNKEEPER", "HEXWEAVER", "KNIFE_DANCER"],
     mergedFrom: ["effect_battle_rhythm", "effect_flow"],
-    sources: ["Choir Caverns", "Buried Observatory", "Party Contracts"]
+    sources: ["Choir Caverns", "Buried Observatory", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_opportunist",
@@ -1107,7 +1107,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Per-target cooldown becomes shorter.",
     resonance3: "A critical empowered hit extends the triggering effect once.",
     recommendedClasses: ["HEXWEAVER", "WAYFINDER"],
-    sources: ["Mirage Basin", "Mirage Well", "Party Contracts"]
+    sources: ["Mirage Basin", "Mirage Well", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   }
 ];
 var RAW_GEM_ITEMS_V2 = GEM_FAMILIES_V2.flatMap((family) => [1, 2, 3, 4, 5].map((grade) => ({
@@ -55313,8 +55313,9 @@ function coopEntryHandler(services) {
 
 // src/server/expeditions/dungeon-shop-catalog-v1.ts
 var DUNGEON_SHOP_LIVE_V1 = true;
-var DUNGEON_SHOP_CATALOG_VERSION = "dungeon-marks-shop-v3-2026-11-15";
+var DUNGEON_SHOP_CATALOG_VERSION = "dungeon-marks-shop-v4-2026-12-14";
 var DUNGEON_SHOP_CATALOG_V1 = Object.freeze([
+  { id: "dshop_effect_gem_chest", name: "Grade I Effect Gem Chest", category: "chest", marks: 1e3, perUtcWeek: 3, grant: { kind: "regional_chest", chestRegion: "EffectGem" } },
   { id: "dshop_asterfall_chest", name: "Asterfall Chest", category: "chest", marks: 300, perUtcWeek: 3, firstClearRegion: "Asterfall", grant: { kind: "regional_chest", chestRegion: "Asterfall" } },
   { id: "dshop_sunscar_chest", name: "Sunscar Chest", category: "chest", marks: 600, perUtcWeek: 3, firstClearRegion: "Sunscar", grant: { kind: "regional_chest", chestRegion: "Sunscar" } },
   { id: "dshop_frostmarch_chest", name: "Frostmarch Chest", category: "chest", marks: 900, perUtcWeek: 3, firstClearRegion: "Frostmarch", grant: { kind: "regional_chest", chestRegion: "Frostmarch" } },
@@ -55368,7 +55369,8 @@ function validateDungeonShopCatalogV1() {
     if (offer.permanent === true && offer.perUtcWeek !== void 0) throw new Error("permanent_offer_weekly_limit");
     if (offer.perUtcWeek !== void 0 && (!Number.isSafeInteger(offer.perUtcWeek) || offer.perUtcWeek < 1)) throw new Error("invalid_dungeon_shop_limit");
     if (offer.grant.kind === "crafting_bundle" && (offer.category !== "material" || offer.grant.quantity !== 100 || ![1, 2, 3, 4].includes(offer.grant.tier) || offer.perUtcWeek !== 1 || offer.permanent)) throw new Error("invalid_crafting_bundle");
-    if (offer.grant.kind === "regional_chest" && (offer.category !== "chest" || !["Asterfall", "Sunscar", "Frostmarch"].includes(offer.grant.chestRegion))) throw new Error("invalid_regional_chest");
+    if (offer.grant.kind === "regional_chest" && (offer.category !== "chest" || !["Asterfall", "Sunscar", "Frostmarch", "EffectGem"].includes(offer.grant.chestRegion))) throw new Error("invalid_regional_chest");
+    if (offer.grant.kind === "regional_chest" && offer.grant.chestRegion === "EffectGem" && (offer.id !== "dshop_effect_gem_chest" || offer.marks !== 1e3 || offer.firstClearRegion !== void 0 || offer.perUtcWeek !== 3 || offer.permanent)) throw new Error("invalid_effect_gem_chest");
     if (offer.grant.kind === "timed_consumable" && (offer.category !== "candy" || offer.permanent || !offer.perUtcWeek || offer.grant.percent <= 0 || offer.grant.durationSeconds <= 0)) throw new Error("invalid_timed_consumable");
     if (offer.grant.kind === "profile_collectible") {
       if (!offer.permanent || rewardIds.has(offer.grant.rewardId)) throw new Error("duplicate_or_unbounded_dungeon_collectible");
@@ -55381,7 +55383,7 @@ function validateDungeonShopCatalogV1() {
 validateDungeonShopCatalogV1();
 
 // online/dungeon-shop.ts
-var category = (offer) => offer.grant.kind === "regional_chest" ? "Regional Chest \xB7 2 reward rolls" : offer.grant.kind === "crafting_bundle" ? offer.grant.quantity + " \xD7 " + offer.grant.itemId.replace(/_/g, " ") + " \xB7 Shared Bank" : offer.grant.kind === "material" ? offer.grant.quantity + " \xD7 " + offer.grant.itemId.replace(/_/g, " ") : offer.grant.kind === "account_resource" ? offer.grant.quantity + " " + (offer.grant.field === "bondstones" ? "Bondstones" : "Companion Essence") : offer.grant.kind === "timed_consumable" ? "+" + offer.grant.percent + "% " + offer.grant.buffTarget.replace(/_/g, " ") + " \xB7 " + Math.floor(offer.grant.durationSeconds / 3600) + "h" : offer.grant.bonus ? "+ " + (offer.grant.bonus.activeBps / 100).toFixed(2) + "% " + offer.grant.bonus.target + " equipped; +" + (offer.grant.bonus.ownedBps / 100).toFixed(2) + "% owned" : "Profile icon \xB7 visual only";
+var category = (offer) => offer.grant.kind === "regional_chest" ? offer.grant.chestRegion === "EffectGem" ? "1 guaranteed Grade I Effect Gem \xB7 14 equally likely families (7.14% each)" : "Regional Chest \xB7 2 reward rolls" : offer.grant.kind === "crafting_bundle" ? offer.grant.quantity + " \xD7 " + offer.grant.itemId.replace(/_/g, " ") + " \xB7 Shared Bank" : offer.grant.kind === "material" ? offer.grant.quantity + " \xD7 " + offer.grant.itemId.replace(/_/g, " ") : offer.grant.kind === "account_resource" ? offer.grant.quantity + " " + (offer.grant.field === "bondstones" ? "Bondstones" : "Companion Essence") : offer.grant.kind === "timed_consumable" ? "+" + offer.grant.percent + "% " + offer.grant.buffTarget.replace(/_/g, " ") + " \xB7 " + Math.floor(offer.grant.durationSeconds / 3600) + "h" : offer.grant.bonus ? "+ " + (offer.grant.bonus.activeBps / 100).toFixed(2) + "% " + offer.grant.bonus.target + " equipped; +" + (offer.grant.bonus.ownedBps / 100).toFixed(2) + "% owned" : "Profile icon \xB7 visual only";
 function sanitizedSnapshot(raw2) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new GameplayError("invalid_dungeon_shop_snapshot");
   const s2 = raw2;
@@ -55409,7 +55411,7 @@ function makeDungeonShopController(services) {
         balance: 0,
         shopEnabled: false,
         nextUtcWeekReset: nextUtcMonday(nowMs),
-        offers: DUNGEON_SHOP_CATALOG_V1.map((offer) => ({
+        offers: DUNGEON_SHOP_CATALOG_V1.filter((offer) => offer.id !== "dshop_effect_gem_chest").map((offer) => ({
           id: offer.id,
           name: offer.name,
           category: offer.category,
@@ -55432,7 +55434,7 @@ function makeDungeonShopController(services) {
         balance: account2.marks,
         shopEnabled: account2.shopEnabled,
         nextUtcWeekReset: nextUtcMonday(nowMs),
-        offers: DUNGEON_SHOP_CATALOG_V1.map((offer) => {
+        offers: DUNGEON_SHOP_CATALOG_V1.filter((offer) => offer.id !== "dshop_effect_gem_chest" || account2.shopEnabled && account2.releasedPrices[offer.id] !== void 0).map((offer) => {
           const published = account2.shopEnabled && account2.releasedPrices[offer.id] !== void 0;
           const price = account2.releasedPrices[offer.id] ?? offer.marks;
           const quote = dungeonShopQuoteV1(offer.id, account2, price);
@@ -55548,11 +55550,28 @@ var CHESTS = Object.freeze({
     bound("TEMPERING_CORE", 1, 2, 5)
   ])
 });
+var EFFECT_GEM_CHEST = pool("DUNGEON_EFFECT_GEM_CHEST", 1e3, [
+  bank("gem:effect2_momentum:g1", 1, 1, 1),
+  bank("gem:effect2_execution:g1", 1, 1, 1),
+  bank("gem:effect2_predator:g1", 1, 1, 1),
+  bank("gem:effect2_ruin:g1", 1, 1, 1),
+  bank("gem:effect2_bulwark:g1", 1, 1, 1),
+  bank("gem:effect2_aegis:g1", 1, 1, 1),
+  bank("gem:effect2_last_stand:g1", 1, 1, 1),
+  bank("gem:effect2_retaliation:g1", 1, 1, 1),
+  bank("gem:effect2_mercy:g1", 1, 1, 1),
+  bank("gem:effect2_benediction:g1", 1, 1, 1),
+  bank("gem:effect2_guardians_gift:g1", 1, 1, 1),
+  bank("gem:effect2_sustenance:g1", 1, 1, 1),
+  bank("gem:effect2_cadence:g1", 1, 1, 1),
+  bank("gem:effect2_opportunist:g1", 1, 1, 1)
+]);
 var REPLACED_SHOP_OFFERS = Object.freeze(["dshop_tempering_satchel", "dshop_gem_dust_cache", "dshop_tempering_core_cache", "dshop_moss_fiber_100", "dshop_greenwood_log_100", "dshop_wolf_pelt_100", "dshop_ironwood_log_100", "dshop_dunewood_100", "dshop_sunscale_100", "dshop_sunstone_ingot_100", "dshop_companion_essence", "dshop_bondstone"]);
 for (const { rows: rows3 } of Object.values(CHESTS)) {
   if (rows3.reduce((n, r) => n + r.weight, 0) !== 100 || rows3.some((r) => !Number.isSafeInteger(r.weight) || r.weight <= 0 || !Number.isSafeInteger(r.min) || !Number.isSafeInteger(r.max) || r.min < 1 || r.max < r.min)) throw Error("invalid chest table");
 }
 function get(region) {
+  if (region === "EffectGem") return EFFECT_GEM_CHEST;
   if (!Object.hasOwn(CHESTS, region)) throw Error("unknown chest region");
   return CHESTS[region];
 }
@@ -55563,8 +55582,8 @@ function sample(rng, max2) {
 }
 function rollRegionalChest(region, rng) {
   const { rows: rows3 } = get(region);
-  return Array.from({ length: ROLLS_PER_CHEST }, () => {
-    let ticket = sample(rng, 100);
+  return Array.from({ length: region === "EffectGem" ? 1 : ROLLS_PER_CHEST }, () => {
+    let ticket = sample(rng, rows3.reduce((sum, row2) => sum + row2.weight, 0));
     let row;
     for (const candidate of rows3) {
       if (ticket < candidate.weight) {
@@ -55588,11 +55607,12 @@ function regionalChestWeek(now) {
 function chestAllowance(region, earned, purchased) {
   get(region);
   if (![earned, purchased].every((n) => Number.isSafeInteger(n) && n >= 0)) throw Error("invalid chest count");
-  return { earnedRemaining: Math.max(0, WEEKLY_EARNED_LIMIT - earned), shopRemaining: Math.max(0, WEEKLY_SHOP_LIMIT - purchased), marks: CHESTS[region].marks };
+  return { earnedRemaining: region === "EffectGem" ? 0 : Math.max(0, WEEKLY_EARNED_LIMIT - earned), shopRemaining: Math.max(0, WEEKLY_SHOP_LIMIT - purchased), marks: get(region).marks };
 }
 
 // online/regional-chests.ts
-var REGIONS = ["Asterfall", "Sunscar", "Frostmarch"];
+var REGIONS = ["Asterfall", "Sunscar", "Frostmarch", "EffectGem"];
+var chestPool = (region) => region === "EffectGem" ? EFFECT_GEM_CHEST : CHESTS[region];
 function sanitizeSnapshot(raw2) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new GameplayError("invalid_chest_snapshot");
   const s2 = raw2;
@@ -55623,8 +55643,8 @@ function makeRegionalChestController(services) {
         return {
           weekKey,
           enabled: false,
-          regions: REGIONS.map((region) => {
-            const pool2 = CHESTS[region];
+          regions: REGIONS.filter((region) => region !== "EffectGem").map((region) => {
+            const pool2 = chestPool(region);
             return {
               region,
               chestId: pool2.id,
@@ -55640,13 +55660,13 @@ function makeRegionalChestController(services) {
         };
       }
       const raw2 = sanitizeSnapshot(
-        await services.rpc("regional_chest_snapshot_server_v2", { p_account_id: accountId })
+        await services.rpc("regional_chest_snapshot_server_v3", { p_account_id: accountId })
       );
       return {
         weekKey: raw2.weekKey,
         enabled: true,
-        regions: REGIONS.map((region) => {
-          const pool2 = CHESTS[region];
+        regions: REGIONS.filter((region) => region !== "EffectGem" || raw2.ledger[region] !== void 0 || (raw2.inventory[region] ?? 0) > 0).map((region) => {
+          const pool2 = chestPool(region);
           const ledger = raw2.ledger[region] ?? { earned: 0, purchased: 0 };
           const allowance = chestAllowance(region, ledger.earned, ledger.purchased);
           return {
@@ -55671,7 +55691,7 @@ function makeRegionalChestController(services) {
       if (!/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) throw new GameplayError("invalid_chest_request");
       return services.rpc(
         "regional_chest_purchase_server_v2",
-        { p_account_id: accountId, p_item_id: "dshop_" + region.toLowerCase() + "_chest", p_request_id: requestId }
+        { p_account_id: accountId, p_item_id: region === "EffectGem" ? "dshop_effect_gem_chest" : "dshop_" + region.toLowerCase() + "_chest", p_request_id: requestId }
       );
     },
     async openChest(accountId, region, requestId) {

@@ -45705,7 +45705,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Both stack types decay one at a time after expiry.",
     recommendedClasses: ["KNIFE_DANCER", "WAYFINDER", "HEXWEAVER", "RAVAGER"],
     mergedFrom: ["effect_momentum", "effect_critical_surge"],
-    sources: ["Whitepine Hunt", "Buried Observatory", "Party Contracts"]
+    sources: ["Whitepine Hunt", "Buried Observatory", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_execution",
@@ -45718,7 +45718,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Activation threshold becomes 35% HP.",
     resonance3: "Execution is 25% stronger below 15% HP.",
     recommendedClasses: ["RAVAGER", "KNIFE_DANCER", "DREADGUARD"],
-    sources: ["Tyrant's Crown", "Choir Caverns", "Party Contracts"]
+    sources: ["Tyrant's Crown", "Choir Caverns", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_predator",
@@ -45732,7 +45732,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Refreshes opening burst once on boss phase. First hit grants +20% Predator effectiveness.",
     recommendedClasses: ["WAYFINDER", "RAVAGER"],
     mergedFrom: ["effect_predator", "effect_opening_strike"],
-    sources: ["Caravan of Glass", "Whitepine Hunt", "Saffron Gate", "Resonance Cache"]
+    sources: ["Caravan of Glass", "Whitepine Hunt", "Saffron Gate", "Resonance Cache", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_ruin",
@@ -45745,7 +45745,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Counts up to 3 negative effects.",
     resonance3: "A fresh player Mark counts as two effects briefly.",
     recommendedClasses: ["HEXWEAVER", "WAYFINDER"],
-    sources: ["Mirage Well", "Mirage Basin"]
+    sources: ["Mirage Well", "Mirage Basin", "Dungeon Marks Shop (Grade I)"]
   },
   // ── Effect gems: Defense (4) ─────────────────────────────────────
   {
@@ -45760,7 +45760,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Blocks refresh DR duration. Stacks last 7s.",
     recommendedClasses: ["IRONWARDEN", "BASTION", "DREADGUARD"],
     mergedFrom: ["effect_bulwark", "effect_unyielding"],
-    sources: ["Caravan of Glass", "Tyrant's Crown", "Shiverlake Descent", "Party Contracts"]
+    sources: ["Caravan of Glass", "Tyrant's Crown", "Shiverlake Descent", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_aegis",
@@ -45773,7 +45773,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Expired barriers return a small amount as healing.",
     resonance3: "Maximum barrier cap increases by 5%.",
     recommendedClasses: ["BASTION", "STONECALLER"],
-    sources: ["Buried Observatory", "Shiverlake Descent"]
+    sources: ["Buried Observatory", "Shiverlake Descent", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_last_stand",
@@ -45786,7 +45786,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Activation threshold becomes 35% HP.",
     resonance3: "Last Stand lasts 8s.",
     recommendedClasses: ["IRONWARDEN", "DREADGUARD"],
-    sources: ["Tyrant's Crown"]
+    sources: ["Tyrant's Crown", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_retaliation",
@@ -45799,7 +45799,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Heavy-hit threshold becomes easier to trigger.",
     resonance3: "Consuming Retaliation restores a small amount of HP.",
     recommendedClasses: ["DREADGUARD", "IRONWARDEN"],
-    sources: ["Scorchwind Flats", "Caravan of Glass"]
+    sources: ["Scorchwind Flats", "Caravan of Glass", "Dungeon Marks Shop (Grade I)"]
   },
   // ── Effect gems: Support (3) ─────────────────────────────────────
   {
@@ -45814,7 +45814,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Barrier duration extended. Two HoTs may coexist on a target.",
     recommendedClasses: ["DAWNKEEPER"],
     mergedFrom: ["effect_mercy", "effect_renewal"],
-    sources: ["Mirage Basin", "Mirage Well", "Choir Caverns", "Party Contracts"]
+    sources: ["Mirage Basin", "Mirage Well", "Choir Caverns", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_benediction",
@@ -45828,7 +45828,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Consuming a charge grants Haste. Potency max stacks becomes 3.",
     recommendedClasses: ["DAWNKEEPER", "STONECALLER"],
     mergedFrom: ["effect_benediction", "effect_shared_resolve"],
-    sources: ["Buried Observatory", "Choir Caverns"]
+    sources: ["Buried Observatory", "Choir Caverns", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_guardians_gift",
@@ -45841,7 +45841,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "The damage reduction lasts longer.",
     resonance3: "The caster receives half of the mitigation.",
     recommendedClasses: ["STONECALLER", "BASTION"],
-    sources: ["Shiverlake Descent"]
+    sources: ["Shiverlake Descent", "Dungeon Marks Shop (Grade I)"]
   },
   // ── Effect gems: Hybrid (3) ──────────────────────────────────────
   {
@@ -45855,7 +45855,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Elite and Champion kills restore triple.",
     resonance3: "Excess healing becomes a small barrier.",
     recommendedClasses: ["DREADGUARD"],
-    sources: ["Saffron Gate", "Whitepine Hunt"]
+    sources: ["Saffron Gate", "Whitepine Hunt", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_cadence",
@@ -45869,7 +45869,7 @@ var GEM_FAMILIES_V2 = [
     resonance3: "Stacks decay one at a time. Alternation grants bonus Haste.",
     recommendedClasses: ["IRONWARDEN", "DAWNKEEPER", "HEXWEAVER", "KNIFE_DANCER"],
     mergedFrom: ["effect_battle_rhythm", "effect_flow"],
-    sources: ["Choir Caverns", "Buried Observatory", "Party Contracts"]
+    sources: ["Choir Caverns", "Buried Observatory", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   },
   {
     familyId: "effect2_opportunist",
@@ -45882,7 +45882,7 @@ var GEM_FAMILIES_V2 = [
     resonance2: "Per-target cooldown becomes shorter.",
     resonance3: "A critical empowered hit extends the triggering effect once.",
     recommendedClasses: ["HEXWEAVER", "WAYFINDER"],
-    sources: ["Mirage Basin", "Mirage Well", "Party Contracts"]
+    sources: ["Mirage Basin", "Mirage Well", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
   }
 ];
 var RAW_GEM_ITEMS_V2 = GEM_FAMILIES_V2.flatMap((family) => [1, 2, 3, 4, 5].map((grade) => ({

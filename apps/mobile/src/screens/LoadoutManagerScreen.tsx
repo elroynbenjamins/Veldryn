@@ -488,7 +488,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
       repoSlotView?.tree?`${repoSlotView.tree.pointsAvailable} left`:undefined)}
     <Panel style={s.flatPanel}>
      {treeEffects.length
-      ?<View style={s.chipGrid}>{treeEffects.slice(0,6).map(effect=>
+      ?<View style={s.chipGrid}>{treeEffects.slice(0,9).map(effect=>
         <View key={effect.stat} style={s.chip}>
          <Text numberOfLines={1} style={s.chipLabel}>{effect.label}</Text>
          <Text style={[s.chipValue,{color:effect.value<0?C.bad:C.good}]}>

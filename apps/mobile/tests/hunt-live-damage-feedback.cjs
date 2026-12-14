@@ -76,3 +76,23 @@ assert.ok(!bar.includes('Next kill {seconds}s'));
 assert.ok(timedBar.includes('cycleRemaining'));
 assert.ok(timedBar.includes('elapsed(activity.startedAtMs,displayNowMs)'));
 console.log('PASS shared damage-based activity bar, search state, kill count and timed activities');
+
+ // iOS activity performance: hidden estimates and non-interactive animation timelines.
+assert.ok(hunt.includes('showRewards=!sceneOnly&&!hideRewards&&!monster.boss'));
+assert.ok(hunt.includes('showRewards?combatSustainProjection('));
+assert.ok(hunt.includes('if(sceneOnly||!active)return undefined'));
+assert.ok(hunt.includes('isInteraction:false'));
+const encounterList=read('RegionEncounterList.tsx');
+assert.ok(encounterList.includes('const expandedSustain=useMemo('));
+assert.ok(encounterList.includes('const readinessById=useMemo('));
+assert.ok(encounterList.includes('useLoopProgress(1400,tutorialMotion)'));
+assert.ok(encounterList.includes("tutorialTarget&&state.quests.some(row=>row.questId==='QST_001'&&row.status==='active')"));
+const sprites=read('anim/SpriteFrames.tsx');
+assert.ok(sprites.includes('duration:total')&&sprites.includes('delay/total')&&!sprites.includes('Animated.sequence('),'Delayed sprite effects should not require a second JS-triggered timing');
+assert.ok(sprites.includes('isInteraction:false'));
+const gathering=read('GatheringScene.tsx'),workshop=read('WorkshopScene.tsx');
+assert.ok(gathering.includes("model.itemId+':'+activity.startedAtMs"),'Restarting the same gathering node must start a fresh scene');
+for(const source of [gathering,workshop]){
+ assert.ok(source.includes('useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false'));
+}
+console.log('PASS activity performance and animation wiring contracts (not device playback tests)');

@@ -85,6 +85,11 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   if(protectionTrace!==undefined&&(!Array.isArray(protectionTrace)||protectionTrace.length!==0||
     !equipmentTraitAuthority||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
     dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||(choiceAuthority!==undefined&&!allowedWorldBossChoice)||soloPotionReview!==undefined))throw Error('combat_v2_invalid_protection_review_scope');
+  if(input.players.some(p=>p.combatV2?.worldBossPermanentV118&&(!allowedWorldBossChoice||
+   !p.tags?.includes('wb-canonical-equipment-v116')||
+   !Number.isFinite(p.combatV2.worldBossPermanentV118.incoming)||p.combatV2.worldBossPermanentV118.incoming<.75||p.combatV2.worldBossPermanentV118.incoming>1||
+   !Number.isFinite(p.combatV2.worldBossPermanentV118.healing)||p.combatV2.worldBossPermanentV118.healing<1||p.combatV2.worldBossPermanentV118.healing>1.15)))
+   throw Error('combat_v2_invalid_world_boss_permanent_scope');
   if(worldBossGuardReview!==undefined&&(!equipmentTraitAuthority||enemyV2Authority||dungeonRewardAuthority||
     eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||(choiceAuthority!==undefined&&!allowedWorldBossChoice)||soloPotionReview!==undefined||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
     input.enemies.length!==1||input.enemies[0].id!==worldBossGuardReview.bossId||!input.enemies[0].boss||
@@ -498,8 +503,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     // Direct true damage retains its legacy shield interaction.
     const bypassShield=eventType==='dot_tick'&&effect.damageType==='true';
     if(worldBossGuardReview&&source.definition.id===worldBossGuardReview.bossId&&target.definition.team==='players'){
-      raw*=worldBossGuardReview.bossIncomingMultiplier;
-      if(reviewPreReactive!==undefined)reviewPreReactive*=worldBossGuardReview.bossIncomingMultiplier;
+      const incoming=worldBossGuardReview.bossIncomingMultiplier*(allowedWorldBossChoice?target.definition.combatV2?.worldBossPermanentV118?.incoming??1:1);
+       raw*=incoming;
+      if(reviewPreReactive!==undefined)reviewPreReactive*=incoming;
     }
     if(protectionTrace&&reviewPreReactive!==undefined){
       // Ordered marginal after Ward, before shields; not a general tank
@@ -740,7 +746,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const hpBeforeHeal=target.hp;
     const campHeal=worldBossGuardReview&&source.definition.team==='players'&&target.definition.team==='players'&&
       abilityId!=='V2_EQUIPMENT_TRAIT:restorative_bloom'&&abilityId!=='GEM_RENEWAL'?worldBossGuardReview.healingMultiplier:1;
-    const amount=Math.max(0,campHeal*(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*sourceMult*receivedMult*(source.definition.alchemyModifiers?.healing??1)*v2HealBonus*
+    const permanentHeal=allowedWorldBossChoice&&authoredClassHeal&&!source.definition.abilities.find(a=>a.id===abilityId)?.tags?.includes('combat_companion')
+      ?source.definition.combatV2?.worldBossPermanentV118?.healing??1:1;
+    const amount=Math.max(0,permanentHeal*campHeal*(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*sourceMult*receivedMult*(source.definition.alchemyModifiers?.healing??1)*v2HealBonus*
       (direct&&source.combatV2?reactiveHealingMultiplierV2(source,target,now):1)*
       forgeHealMultiplier*(direct?(privateDamageGem?.supportMultiplier(now,source,target,abilityId,'heal')??1):1)*
       // Derived Renewal and Restorative Bloom already include original heal multipliers.

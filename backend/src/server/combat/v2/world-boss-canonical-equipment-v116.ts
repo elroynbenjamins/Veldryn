@@ -6,6 +6,7 @@
 import type {CombatantDefinition} from '../types';
 import {GEAR_SLOTS_V2,type GearSlotV2} from './build-contract';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import {assertWorldBossExtrasV118,applyWorldBossPermanentExtrasV118,type WorldBossExtrasV118} from './world-boss-extras-v118';
 import {findEffectGem,type GemGrade} from '../../equipment/gems/gem-catalog-v1';
 import {summarizeGemLoadoutV1,type GemLoadoutEntryV1} from '../../equipment/gems/gem-runtime-v1';
 
@@ -24,6 +25,7 @@ export interface WorldBossCanonicalEquipmentV116{
  /** Legacy socket ratios are separate from canonical stat gems. */
  readonly legacyStatGemRatios:Readonly<Primary>;
  readonly pendingSetHooks:readonly string[];
+ readonly extras?:WorldBossExtrasV118;
  readonly digest:string;
 }
 const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
@@ -51,6 +53,7 @@ export function assertWorldBossCanonicalEquipmentV116(s:WorldBossCanonicalEquipm
  if(enemyV2SnapshotDigest(payload)!==digest)return fail('canonical_equipment_digest_mismatch');
  // Check catalogue, grade and resonance on every thaw, before an attempt is consumed.
  worldBossEffectGemsV117(s);
+ if(s.extras)assertWorldBossExtrasV118(s.extras);
 }
 /** Reconstruct effect gem strengths from the immutable physical sockets and
  * current authored catalogue. Do not feed stat sockets through this lane. */
@@ -80,7 +83,7 @@ export function applyWorldBossCanonicalEquipmentV116(actor:CombatantDefinition,s
  // the class kit's healing-to-attack ratio, as the live co-op adapter does.
  const healing=base.healingPower*(attack/Math.max(1,base.attackPower))*(1+b.potency);
  const ability=clamp(b.abilityDamage,0,.5),healAbility=clamp(b.healingPower,0,.5);
- return {...actor,tags:[...(actor.tags??[]),'wb-canonical-equipment-v116','combat-v2-core-unified-output-v1'],
+ const equipped:CombatantDefinition={...actor,tags:[...(actor.tags??[]),'wb-canonical-equipment-v116','combat-v2-core-unified-output-v1'],
   ...(effectGems.length?{effectGems}:{}),
   stats:{...base,maxHp:Math.max(1,Math.ceil((base.maxHp+p.hp)*(1+b.maxHp)*(1+g.hp))),
    attackPower:attack,defense:(base.defense+p.defense)*(1+b.armor)*(1+g.defense),healingPower:healing,
@@ -91,4 +94,5 @@ export function applyWorldBossCanonicalEquipmentV116(actor:CombatantDefinition,s
    penetrationPp:clamp(b.penetration,0,1),tenacityPp:clamp(b.tenacity,0,1),hexPotencyPct:0,
    shieldStrengthPct:healAbility,abilityDamagePct:ability,forgeHealingPowerPct:healAbility,
   }}};
+ return s.extras?applyWorldBossPermanentExtrasV118(equipped,s.extras):equipped;
 }

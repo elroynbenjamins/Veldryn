@@ -40,6 +40,8 @@ export interface CombatV2LoadoutMeta {
   /** Private versioned stat assembly evidence; never a client input. */
   simplifiedSkillSpeedQA?:number;
   simplifiedStatTotalsQA?:Readonly<{speed:number;abilityPower:number}>;
+  /** Only effective inside a specifically verified World Boss choice encounter. */
+  worldBossPermanentV118?:Readonly<{incoming:number;healing:number}>;
 }
 export interface CombatV2State {
   resource:CombatV2Resource;

@@ -10,6 +10,8 @@ import {GEAR_SLOTS_V2,type GearSlotV2} from '../src/server/combat/v2/build-contr
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 import {sealWorldBossCanonicalEquipmentV116,WORLD_BOSS_CANONICAL_EQUIPMENT_POLICY_V116,type WorldBossCanonicalEquipmentV116} from '../src/server/combat/v2/world-boss-canonical-equipment-v116';
 
+import {projectWorldBossExtrasV118} from './world-boss-extras-v118';
+
 const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
 export function projectWorldBossCanonicalEquipmentV116(state:GameState,character:CharacterState,revision:number):WorldBossCanonicalEquipmentV116{
  // Parked heroes retain their actual equipment and enhancement state. The
@@ -57,5 +59,5 @@ export function projectWorldBossCanonicalEquipmentV116(state:GameState,character
  const setRuntime=activeEquipmentSetRuntime(view);
  return sealWorldBossCanonicalEquipmentV116({policy:WORLD_BOSS_CANONICAL_EQUIPMENT_POLICY_V116,
   characterId:character.id,gameRevision:revision,pieces,secondary:activeEquipmentBuildStats(view),
-  legacyStatGemRatios:equippedGemBonuses(view),pendingSetHooks:setRuntime.activeSets.filter(s=>s.sixPieceStatus==='trigger-hook-pending').map(s=>s.setId)});
+  legacyStatGemRatios:equippedGemBonuses(view),extras:projectWorldBossExtrasV118(view),pendingSetHooks:setRuntime.activeSets.filter(s=>s.sixPieceStatus==='trigger-hook-pending').map(s=>s.setId)});
 }

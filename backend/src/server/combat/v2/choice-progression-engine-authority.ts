@@ -7,6 +7,7 @@ import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import {COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,isCompiledElementalGearV2,type ElementalGearEvidenceV2,type Element} from './choice-elemental-equipment';
 import {compileConstellationV2,CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
+import {applyWorldBossCompanionV118,type WorldBossExtrasV118} from './world-boss-extras-v118';
 
 export const CHOICE_POLICY_VERSION=policy.version;
 const channels=['physical','fire','ice','shadow','arcane','nature'] as const;
@@ -154,7 +155,7 @@ function applyWorldBossConstellationStatsV115(actor:CombatantDefinition,nodes:No
 export function prepareChoiceEncounterV2(input:CombatInput,players:readonly ChoicePlayerSource[],enemies:readonly ChoiceEnemySource[],
  verify:(original:CombatInput,playerSources:readonly ChoicePlayerSource[],enemySources:readonly ChoiceEnemySource[],compiledDigest:string,gear:readonly ElementalGearEvidenceV2[],effectDigest:string)=>boolean,
  gear:readonly ElementalGearEvidenceV2[]=[],
- worldBossConstellation?:{readonly startingHpMultiplier:number},
+ worldBossConstellation?:{readonly startingHpMultiplier:number;readonly extrasByActor?:Readonly<Record<string,WorldBossExtrasV118>>},
 ):{input:CombatInput;authority:ChoiceEngineAuthority}{
  if(typeof verify!=='function'||!input||!Array.isArray(input.players)||!Array.isArray(input.enemies)||!input.players.length||!input.enemies.length||
  input.initialPlayerState&&Object.keys(input.initialPlayerState).length>0||input.enemyDamageProfile!==undefined||!Array.isArray(players)||!Array.isArray(enemies)||players.length!==input.players.length||enemies.length!==input.enemies.length)fail('complete_new_encounter_required');
@@ -183,7 +184,9 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:worldBossConstellation?Math.min(1200,get(nodes,'retaliationBps')):get(nodes,'retaliationBps'),ordinaryIds:ordinaryIds(a)}));
   if(!worldBossConstellation)return applyStats(a,nodes);
   const projected=applyWorldBossConstellationStatsV115(a,nodes);
-  return {...projected,stats:{...projected.stats,maxHp:projected.stats.maxHp*worldBossConstellation.startingHpMultiplier}};
+  const withCamp={...projected,stats:{...projected.stats,maxHp:projected.stats.maxHp*worldBossConstellation.startingHpMultiplier}};
+  const extra=worldBossConstellation.extrasByActor?.[a.id];
+  return extra?applyWorldBossCompanionV118(withCamp,p.classId,extra):withCamp;
  });
  for(const a of input.enemies){
   const matches=enemies.filter(e=>e.actorId===a.id),e=matches[0];

@@ -23,7 +23,7 @@ const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
 const object=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const json=(x:unknown):unknown=>typeof x==='string'?JSON.parse(x):x;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-type Scope={accountId:string;characterId:string;gameRevision:number;classId:ClassIdV2;level:number};
+type Scope={accountId:string;characterId:string;gameRevision:number;classId:ClassIdV2;level:number;companionId?:string};
 export type WorldBossVerifiedEquippedCopyV114={slot:GearSlotV2;copy:CraftedGearInstance};
 export interface WorldBossSavedRosterDepsV114{
  readonly sql:WorldBossSqlV110;
@@ -34,7 +34,8 @@ export interface WorldBossSavedRosterDepsV114{
   items:readonly WorldBossItemSnapshotV110[];selectedTraitInstanceIds:readonly string[];gameRevision:number;
  }>;
  /** Must independently inspect all modes and bind the evidence to this save revision. */
- readActivity(input:Scope):Promise<{accountId:string;characterId:string;gameRevision:number;allModesVerified:true;busy:boolean}>;
+ readActivity(input:Scope):Promise<{accountId:string;characterId:string;gameRevision:number;allModesVerified:true;busy:boolean;
+  companion?:{id:string;allModesVerified:true;busy:boolean}}>;
 }
 type Row={character_id:string;class_id:string;level:number;active_id:string;game_revision:string;
  game_state:unknown;build_revision:string|null;choice_state:unknown};
@@ -111,11 +112,14 @@ export function createWorldBossSavedCharacterReaderV114(deps:WorldBossSavedRoste
    const classId=row.class_id as ClassIdV2,level=row.level;
    const character=lockedChoiceCharacterV2({character_id:first.active_id,state},characterId,classId) as unknown as CharacterState;
    if(!Number.isSafeInteger(level)||level<1||level>60||character.level!==level)return fail('character_level_mismatch');
-   const scope={accountId,characterId,classId,level,gameRevision:revision};
+   const scope:Scope={accountId,characterId,classId,level,gameRevision:revision,
+    ...(character.equippedCombatCompanionId?{companionId:character.equippedCombatCompanionId}:{})};
    const activity=await deps.readActivity(scope);
    const savedActivity=state.character?.id===characterId?state.activity:state.otherCharacters?.find(x=>x.character.id===characterId)?.activity;
    if(!activity||activity.accountId!==accountId||activity.characterId!==characterId||activity.gameRevision!==revision||
     activity.allModesVerified!==true||activity.busy!==false||savedActivity?.kind==='combat')return fail('character_busy_or_unverified');
+   if(scope.companionId&&(activity.companion?.id!==scope.companionId||activity.companion.allModesVerified!==true||
+    activity.companion.busy!==false))return fail('companion_busy_or_unverified');
    const choice=choiceFor(row,character,scope);
    // Default to the native catalogue/roll projection. The old draft receipt
    // translator is an explicit QA override, never used to invent receipts.

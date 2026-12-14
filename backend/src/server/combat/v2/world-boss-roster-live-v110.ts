@@ -209,6 +209,8 @@ export function createWorldBossLiveRosterSourceV110(deps:WorldBossLiveRosterDeps
   const copies=snapshots.flatMap((s:WorldBossCharacterSnapshotV110)=>s.canonicalEquipment?s.canonicalEquipment.pieces.map(p=>p.instanceId):s.items.map((i:WorldBossItemSnapshotV110)=>i.instance.id));
   if(snapshots.some(s=>s.canonicalEquipment)&&snapshots.some(s=>!s.canonicalEquipment))fail('mixed_equipment_authority');
   if(new Set(copies).size!==copies.length)fail('shared_equipment_copy');
+  const companions=snapshots.flatMap(s=>s.canonicalEquipment?.extras?.companion?[s.canonicalEquipment.extras.companion.companionId]:[]);
+  if(new Set(companions).size!==companions.length)fail('shared_companion');
   return characters;
  };
  return {

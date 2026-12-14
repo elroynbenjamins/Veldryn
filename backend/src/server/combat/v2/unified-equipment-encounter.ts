@@ -778,6 +778,8 @@ export function simulateWorldBossSharedEngineReviewV2(
  if(hasCanonical&&(scope.members.some(m=>!m.canonicalEquipment||!m.choiceEvidence)||builds.some(b=>Object.keys(b.selected.equipment).length)))wbReviewFail('mixed_equipment_authority');
  const copies=scope.members.flatMap(m=>m.canonicalEquipment?.pieces.map(p=>p.instanceId)??[]);
  if(new Set(copies).size!==copies.length)wbReviewFail('shared_equipment_copy');
+ const companionIds=scope.members.flatMap(m=>m.canonicalEquipment?.extras?.companion?[m.canonicalEquipment.extras.companion.companionId]:[]);
+ if(new Set(companionIds).size!==companionIds.length)wbReviewFail('shared_companion');
  const equippedPlayers=hasCanonical?compiled.players.map(actor=>{
   const member=scope.members.find(m=>m.actorId===actor.id)!;
   return applyWorldBossCanonicalEquipmentV116(actor,member.canonicalEquipment!,member.characterId,member.sourceRevision);
@@ -806,7 +808,8 @@ export function simulateWorldBossSharedEngineReviewV2(
    return bound&&wbReviewHash(effectDigest)&&verifyFrozen({scope:frozenScope,
     bossDefinitionDigest:enemyV2SnapshotDigest(assembled.enemies[0]),compiledInputDigest:digest,
     equipmentSourcesDigest:enemyV2SnapshotDigest(compiled.sources)})===true;
-  },[],{startingHpMultiplier:preparation?.startingHpMultiplier??1}):undefined;
+  },[],{startingHpMultiplier:preparation?.startingHpMultiplier??1,
+   ...(hasCanonical?{extrasByActor:Object.fromEntries(scope.members.flatMap(m=>m.canonicalEquipment?.extras?[[m.actorId,m.canonicalEquipment.extras] as const]:[]))}:{})}):undefined;
  const finalInput:CombatInput=choice?.input??structuredClone(preparation?applyWorldBossStartingHpReviewV2(assembled,preparation):assembled);
  const binding:WorldBossSharedPreviewBindingV2={
   scope:frozenScope,bossDefinitionDigest:enemyV2SnapshotDigest(finalInput.enemies[0]),

@@ -89,6 +89,17 @@ export function createAppleErasurePostgresStore({pool,getIdentityInventory,verif
     'select private.apple_erasure_record_ack_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as recorded',
     [l.accountId,l.requestId,l.revision,l.leaseToken,id]);
   },
+  async commitProviderProof(l,receiptId){
+   guard(l);if(!validUuid(receiptId))fail();
+   const row=await one(pool,'select private.apple_erasure_commit_capture_proof_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as committed',[l.accountId,l.requestId,l.revision,l.leaseToken,receiptId]);
+   if(!Object.hasOwn(row,'committed'))fail();
+  },
+  async readProviderProof(l,receiptId){
+   guard(l);if(!validUuid(receiptId))fail();
+   const row=await one(pool,'select private.apple_erasure_capture_proof_committed_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as verified',[l.accountId,l.requestId,l.revision,l.leaseToken,receiptId]);
+   if(typeof row.verified!=='boolean')fail();
+   return row.verified;
+  },
   async purgeGrant(l,receiptId){
    guard(l);if(!validUuid(receiptId))fail();
    await one(pool,

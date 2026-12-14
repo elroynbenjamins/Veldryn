@@ -83,7 +83,7 @@ export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,partyR
    {tab==='overview'?<><Text style={[typography.caption,{color:C.text}]}>Five days preparation · two days raid · fourteen-day cycle in the review contract.</Text>{Object.entries(WORLD_BOSS_PRESENTATION).map(([id,b])=><DisclosureV2 key={id} title={b.name} summary={b.region} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{b.motif}</Text></DisclosureV2>)}</>:tab==='prepare'?tracks.map(t=><Text key={t} style={[typography.bodyStrong,{color:C.text}]}>{trackNames[t]}</Text>):<Text style={[typography.body,{color:C.text}]}>Gathering gear and reward chests require verified contribution and settlement. No claim amount inferred.</Text>}
   </SectionV2>}</>:party?<PartySnapshot snapshot={party} tab={tab} rewards={partyReward}/>:<SectionV2 title={tab==='overview'?'Weekly stories':tab==='prepare'?'Party supplies':'Reward overview'} domain="social">
    <Text style={[typography.body,{color:C.muted}]}>Verified party event unavailable. No active stage, votes, donations or claim inferred.</Text>
-   {tab==='overview'?<><Text style={[typography.caption,{color:C.muted}]}>Seven days to prepare · Day 8 boss resolution · two rest weeks. Parties of 2–4, any class combination. Design preview, not a live schedule.</Text>{(Object.keys(names) as Story[]).map(id=><DisclosureV2 key={id} title={names[id]} summary={storyDetails[id].boss} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{storyDetails[id].mechanic}</Text>{stages.map(stage=><Text key={stage} style={[typography.caption,{color:C.muted}]}>{stageNames[stage]}: {storyDetails[id].stages[stage-1]}</Text>)}</DisclosureV2>)}</>:tab==='prepare'?<Text style={[typography.body,{color:C.text}]}>Required supplies, optional supplies and route votes remain distinct. Preparation is not proof of combat or reward eligibility.</Text>:<PartyRewardGuide/>}
+   {tab==='overview'?<><Text style={[typography.caption,{color:C.muted}]}>Seven days to prepare · Day 8 boss resolution · two rest weeks. Parties of 2–4, any class combination. Design preview, not a live schedule.</Text><PartyAdventureGuide/>{(Object.keys(names) as Story[]).map(id=><DisclosureV2 key={id} title={names[id]} summary={storyDetails[id].boss} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{storyDetails[id].mechanic}</Text>{stages.map(stage=><Text key={stage} style={[typography.caption,{color:C.muted}]}>{stageNames[stage]}: {storyDetails[id].stages[stage-1]}</Text>)}</DisclosureV2>)}</>:tab==='prepare'?<Text style={[typography.body,{color:C.text}]}>Required supplies, optional supplies and route votes remain distinct. Preparation is not proof of combat or reward eligibility.</Text>:<PartyRewardGuide/>}
   </SectionV2>}
  </ScrollView>;
 }
@@ -99,6 +99,31 @@ function PartyVoteSummary({snapshot:p,stage}:{snapshot:PartyEventScreenSnapshot;
  const label=choice?storyDetails[p.family].choices[choice]:undefined;
  const status=choice?(label??'Unrecognized choice'):submitted?'Your ballot is recorded':p.stage<stage?'Later stage':'No personal ballot recorded';
  return <View style={[s.detailRow,{borderColor:C.panelRaised}]}><Text style={[typography.bodyStrong,s.flex,{color:C.text}]}>{stageNames[stage]} vote</Text><Text style={[typography.caption,s.detailValue,{color:C.muted}]}>{status}</Text></View>;
+}
+/** Compact onboarding guide, not a second quest tracker. EP and loadout
+ * status are deliberately not inferred from the V39 read-only snapshot. */
+function PartyAdventureGuide({snapshot:p}:{snapshot?:PartyEventScreenSnapshot}){
+ const C=useGameTheme(),accent=gameplayAccentV2(C,'social');
+ const current=p?.status==='active'?p.stage:null;
+ const orders=p?.orders.filter(o=>o.stage===current&&o.kind==='required')??[];
+ const missing=orders.filter(o=>o.donated<o.target);
+ const vote=current===2?p?.votes.stage2:current===3?p?.votes.stage3:null;
+ const ballot=current===2?p?.votes.myStage2Ballot:current===3?p?.votes.myStage3Ballot:false;
+ const objective=current?personalObjectives.filter(o=>o.stage===current&&!p?.completedActions.includes(o.id)):[];
+ const hints:string[]=[];
+ if(current&&missing.length)hints.push('Deliver '+missing.length+' remaining required '+(missing.length===1?'order':'orders')+'.');
+ if(current&&current>1&&!vote)hints.push(ballot?'Your ballot is recorded. Await the party decision.':'A route decision is still unresolved.');
+ if(objective.length)hints.push(...objective.map(o=>o.label+'.'));
+ return <View style={[s.stageCard,{borderColor:C.panelRaised}]}>
+  <Text accessibilityRole="header" style={[typography.bodyStrong,{color:accent}]}>Adventure guide</Text>
+  <Text style={[typography.caption,{color:C.text}]}>1. Form a party of 2–4 adventurers. Everyone selects a character and agrees to a difficulty.</Text>
+  <Text style={[typography.caption,{color:C.text}]}>2. Earn Event Points through eligible gameplay and complete the three stages' required supply orders. Optional preparations strengthen your party.</Text>
+  <Text style={[typography.caption,{color:C.text}]}>3. Vote on the route in stages 2 and 3. Save a legal combat loadout before the seven-day event closes.</Text>
+  <Text style={[typography.caption,{color:C.text}]}>4. Review the recorded Day 8 boss battle and its results. Rewards require verified personal contributions and settlement.</Text>
+  {p?<><Text style={[typography.bodyStrong,{color:C.text}]}>From your latest snapshot</Text>
+   {current?hints.length?hints.map((hint,i)=><Text key={i} style={[typography.caption,{color:C.muted}]}>• {hint}</Text>):<Text style={[typography.caption,{color:C.muted}]}>No outstanding task is shown in this snapshot. Event Points and saved loadouts still require server confirmation.</Text>:<Text style={[typography.caption,{color:C.muted}]}>{p.status==='settled'?'Event closed and marked settled. Check verified rewards.':'Preparation is closed. New donations, ballots and loadout changes are unavailable.'}</Text>}
+  </>:<Text style={[typography.caption,{color:C.muted}]}>Design guide only. No enrollment or live journal objective is created here.</Text>}
+ </View>;
 }
 function PartyStageTimeline({snapshot:p}:{snapshot:PartyEventScreenSnapshot}){
  const C=useGameTheme(),accent=gameplayAccentV2(C,'social'),story=storyDetails[p.family];
@@ -162,7 +187,7 @@ function PartySnapshot({snapshot:p,tab,rewards}:{snapshot:PartyEventScreenSnapsh
  const C=useGameTheme();
  const status=p.status==='active'?'Active':p.status==='closed'?'Closed':'Settled';
  return <SectionV2 title={names[p.family]} domain="social" summary={status}>
-  {tab==='overview'?<><Text style={[typography.caption,{color:C.muted}]}>{displayId(p.variation)}</Text><StatStripV2 domain="social" items={[{label:'Roster',value:String(p.rosterSize)},{label:'Difficulty',value:displayId(p.difficulty)},{label:'Stage',value:String(p.stage)+'/3'}]}/><PartyStageTimeline snapshot={p}/></>:tab==='prepare'?<PartySupplies snapshot={p}/>:<PartyRewardGuide snapshot={p} rewards={rewards}/>}
+  {tab==='overview'?<><Text style={[typography.caption,{color:C.muted}]}>{displayId(p.variation)}</Text><StatStripV2 domain="social" items={[{label:'Roster',value:String(p.rosterSize)},{label:'Difficulty',value:displayId(p.difficulty)},{label:'Stage',value:String(p.stage)+'/3'}]}/><PartyAdventureGuide snapshot={p}/><PartyStageTimeline snapshot={p}/></>:tab==='prepare'?<PartySupplies snapshot={p}/>:<PartyRewardGuide snapshot={p} rewards={rewards}/>}
  </SectionV2>;
 }
 const s=StyleSheet.create({root:{padding:spacing.md,gap:spacing.md},row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},bar:{gap:spacing.xs},track:{height:8,borderRadius:4,overflow:'hidden'},stack:{gap:spacing.sm},stageCard:{gap:spacing.sm,padding:spacing.sm,borderRadius:8,borderWidth:1},detailRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.sm,borderBottomWidth:1},detailValue:{flexShrink:1,maxWidth:'55%',textAlign:'right'}});

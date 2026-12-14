@@ -93,11 +93,15 @@ export function createNativeSoloOffenseV2(snapshot:NativeSoloOffenseV2|undefined
  };
 }
 
-/** Compact skills preserve target, tag and real modifier duration, but do not
- * yet preserve explicit Mark provenance. Rank III Mark doubling is deliberately
- * not guessed from a skill name; that compiler follow-up is still required. */
-export function nativeSoloNegativeCategoriesV2(modifiers:readonly {subject:string;tag:string;value:number;startsAtMs:number;endsAtMs:number}[],dots:readonly {endAtMs:number}[],now:number){
- const tags=modifiers.filter(m=>m.subject==='enemy'&&m.startsAtMs<=now&&now<m.endsAtMs&&(m.tag==='damage_taken'||m.tag==='crit_taken'?m.value>0:m.value<0)).map(m=>m.tag);
+/** The compact compiler supplies only the player's authored modifiers.
+ * Match the reviewed full-engine Mark classification: own, live, positive
+ * enemy damage_taken debuff. No display-name matching. One extra category
+ * for a fresh Mark (strictly under four seconds), only at Resonance III.
+ * Multiple applications of that same category never count separately. */
+export function nativeSoloNegativeCategoriesV2(modifiers:readonly {subject:string;tag:string;value:number;startsAtMs:number;endsAtMs:number}[],dots:readonly {endAtMs:number}[],now:number,rankThree=false){
+ const active=modifiers.filter(m=>m.subject==='enemy'&&m.startsAtMs<=now&&now<m.endsAtMs&&(m.tag==='damage_taken'||m.tag==='crit_taken'?m.value>0:m.value<0));
+ const tags=active.map(m=>m.tag);
+ if(rankThree&&active.some(m=>m.tag==='damage_taken'&&now-m.startsAtMs<4000))tags.push('fresh_mark_bonus');
  if(dots.some(d=>d.endAtMs>=now))tags.push('periodic_damage');
  return [...new Set(tags)];
 }

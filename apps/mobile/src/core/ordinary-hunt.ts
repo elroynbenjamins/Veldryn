@@ -114,7 +114,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
             const critical=landed&&random01(rollSeed+':critical',enemySwing-1)<clamp(options.critChance+compactCriticalBonusV2(modifiers,enemyAt,'outgoing'),0,.65);
             const spread=.9+random01(rollSeed+':variance',enemySwing-1)*.2;
             const scale=compactStrikeScaleV2({id:proc.id,name:proc.name,priority:0,cooldownMs:10000,damage:[{coeff:proc.coeff,channel:'physical'}]},options.treeDamage,options.abilityPower??0,enemyHp/monsterHp);
-            const damage=landed?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)*scale*compactDamageModifierV2(modifiers,enemyAt,'outgoing')*gems.multiplier(enemyAt,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,enemyAt):undefined)))):0;
+            const damage=landed?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)*scale*compactDamageModifierV2(modifiers,enemyAt,'outgoing')*gems.multiplier(enemyAt,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,enemyAt,options.nativeSoloOffense?.ruin?.rank===3):undefined)))):0;
             enemyHp-=damage;if(damage>0)gems.directHit(enemyAt,critical,false);finishSeconds=enemyAt/1000;
             strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical,...(landed?{activeAbility:{source:'class',id:proc.id,name:proc.name,kind:'damage',amount:damage} as const}:{missed:true})});
           }
@@ -122,7 +122,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
         enemySwing++;
       }else{
         const tick=compactPopTickV2(dots,tickAt)!;
-        const damage=Math.min(enemyHp,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(modifiers,tick.atMs,'outgoing')*gems.multiplier(tick.atMs,enemyHp,monsterHp,true,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,tick.atMs):undefined))));
+        const damage=Math.min(enemyHp,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(modifiers,tick.atMs,'outgoing')*gems.multiplier(tick.atMs,enemyHp,monsterHp,true,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,tick.atMs,options.nativeSoloOffense?.ruin?.rank===3):undefined))));
         enemyHp-=damage;finishSeconds=tick.atMs/1000;
         const gained=compactGainResourceV2(resource,'periodic_hit',tick.atMs,tick.id);
         strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical:false,...(gained?{resourceBefore:gained.before,resourceAfter:gained.after}:{}),activeAbility:{source:'class',id:tick.id,name:tick.name,kind:'damage',amount:damage}});
@@ -162,7 +162,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
         const crit=hit&&random01(procSeed+':critical',i)<clamp(options.critChance+compactCriticalBonusV2(modifiers,atSeconds*1000,'outgoing'),0,.65);
         const spread=.9+random01(procSeed+':variance',i)*.2;
         const scale=compactStrikeScaleV2({id:proc.id,name:proc.name,priority:0,cooldownMs:12000,damage:[{coeff:proc.coeff,channel:'physical'}]},options.treeDamage,options.abilityPower??0,enemyHp/monsterHp);
-        const amount=hit?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(crit?clamp(options.critMultiplier,1,3):1)*scale*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000):undefined)))):0;
+        const amount=hit?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(crit?clamp(options.critMultiplier,1,3):1)*scale*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000,options.nativeSoloOffense?.ruin?.rank===3):undefined)))):0;
         enemyHp-=amount;if(amount>0)gems.directHit(atSeconds*1000,crit,false);
         strikes.push({actor:'player',atSeconds,damage:amount,critical:crit,...(hit?{activeAbility:{source:'class',id:proc.id,name:proc.name,kind:'damage',amount} as const}:{missed:true})});
         if(enemyHp<=0){finishSeconds=atSeconds;break;}
@@ -176,7 +176,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const pendingCrit=resource&&critical?compactConsumePendingSkillBonusV2(resource,'crit'):1;
     const category=skill?.damage.length?'offense':skill&&(skill.selfShieldCoeff||skill.selfHealCoeff||skill.taunt)?'support':'neutral';
     const cadence=skill?gems.cadenceBonus(atSeconds*1000,category):0;
-    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*reactive*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000):undefined)*(1+gems.opportunistBonus(atSeconds*1000)+(category==='offense'?cadence:0))))):0;
+    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*reactive*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000,options.nativeSoloOffense?.ruin?.rank===3):undefined)*(1+gems.opportunistBonus(atSeconds*1000)+(category==='offense'?cadence:0))))):0;
     if(damage>0)gems.consumeOpportunist(atSeconds*1000,critical,(id,ms)=>extendNativeDebuffV2(id,ms,atSeconds*1000,modifiers,dots));
     const beforeDebuffs=options.nativeSoloOffense?.opportunist?nativeDebuffIdsV2(modifiers,dots,atSeconds*1000):[];
     if(skill&&skill.modifiers?.length)compactApplyModifiersV2(modifiers,skill,atSeconds*1000,landed);

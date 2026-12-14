@@ -351,3 +351,14 @@ const sharedGemReceipt={...sharedGemGear,enhancement:{rank:0,failures:0,gemIds:[
 const sharedGemState={...state,character:{...state.character!,equipment:{...state.character!.equipment,chest:chestId},equipmentInstanceIds:{...state.character!.equipmentInstanceIds,chest:sharedGemReceipt.id}},account:{...state.account,craftedGearInstances:[sharedGemReceipt]}};
 const sharedSocket=equippedCanonicalSocketsV1(sharedGemState).find(row=>row.equipmentItemId===chestId);
 ok(sharedSocket?.statGemId==='gem:stat_might:g2'&&sharedSocket.effectGemId==='gem:effect_bulwark:g1'&&sharedSocket.statGemRollPercent===85&&sharedSocket.effectGemRollPercent===115,'Current marked copy retains original socket rolls after character transfer');
+
+// Reviewed Mark provenance: an authored enemy damage_taken modifier is the
+// full-engine Mark category. Strict four-second freshness, same-category
+// deduplication and rank cap must hold in the compact lane too.
+const markRows=[{subject:'enemy',tag:'damage_taken',value:.05,startsAtMs:1000,endsAtMs:9000},{subject:'enemy',tag:'damage_taken',value:.07,startsAtMs:1500,endsAtMs:9000},{subject:'self',tag:'damage_taken',value:-.05,startsAtMs:3000,endsAtMs:9000}];
+const ruinMark=createNativeSoloOffenseV2({ruin:{rank:3,value:.015}},0,'normal');
+eq(ruinMark.multiplier(5499,100,100,false,nativeSoloNegativeCategoriesV2(markRows,[],5499,true)),1.03,'Rank III fresh Mark adds one category, not one per application');
+eq(ruinMark.multiplier(5500,100,100,false,nativeSoloNegativeCategoriesV2(markRows,[],5500,true)),1.015,'Rank III Mark bonus expires at exactly four seconds');
+eq(ruinMark.multiplier(2000,100,100,false,nativeSoloNegativeCategoriesV2(markRows,[{endAtMs:9000}],2000,true)),1.045,'Rank III fresh Mark and periodic damage obey three category cap');
+eq(ruinMark.multiplier(2000,100,100,false,nativeSoloNegativeCategoriesV2(markRows,[],2000)),1.015,'Earlier resonance does not receive fresh Mark bonus');
+eq(ruinMark.multiplier(9000,100,100,false,nativeSoloNegativeCategoriesV2(markRows,[],9000,true)),1,'Expired Mark and self buffs excluded');

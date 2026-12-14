@@ -119,7 +119,7 @@ export function RegionalChestEntry({refreshKey=0,onRewardsChanged}:{refreshKey?:
     <GameButton title={t('Done')} tone="primary" onPress={()=>{setSummary(null);setSyncWarning('');}}/>
    </ScrollView>
    :<ScrollView style={s.scroll} contentContainerStyle={s.body} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-    <Text style={s.meta}>{t('Each chest gives 2 rewards. Earn one from each of your first 3 dungeon clears per region every week, or buy up to 3 per region in the shop. Resets Monday 00:00 UTC.')}</Text>
+    <Text style={s.meta}>{t('Each regional chest gives 2 rewards. Earn one from each of your first 3 dungeon clears per region every week, or buy up to 3 per region in the shop. Resets Monday 00:00 UTC.')}</Text>
     {error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
     {snapshot.regions.some(region=>region.region==='EffectGem')?<Text style={s.meta}>{t('Effect Gem Chests are shop-only and give one Grade I Effect Gem. All 14 families have equal odds.')}</Text>:null}
     {snapshot.regions.map(region=><ChestRegionCard key={region.region} region={region} busy={busy} language={language} s={s} C={C} onOpen={openChests}/>)}

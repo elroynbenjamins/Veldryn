@@ -85,7 +85,7 @@ export function makeRegionalChestController(services: Services) {
               marks: pool.marks,
               earnedThisWeek: 0,
               purchasedThisWeek: 0,
-              earnedRemaining: region==='EffectGem'?0:WEEKLY_EARNED_LIMIT,
+              earnedRemaining: WEEKLY_EARNED_LIMIT,
               shopRemaining: WEEKLY_SHOP_LIMIT,
               inventory: 0,
               rewards: pool.rows.map((r: any) => ({ kind: r.kind, id: r.id, min: r.min, max: r.max, weight: r.weight })),

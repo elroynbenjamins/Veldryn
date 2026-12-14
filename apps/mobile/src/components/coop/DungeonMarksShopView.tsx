@@ -4,6 +4,9 @@ import {useGameTheme} from '../../theme/ThemeContext';
 import {type ThemeColors,radii,spacing,typography} from '../../theme/theme';
 import {ExpeditionMarkIcon} from '../ExpeditionMarkIcon';
 import {ResourceIcon} from '../ResourceIcon';
+import {ItemArtwork} from '../ItemArtwork';
+import {GEM_FAMILIES_V2,gemItemIdV2} from '../../content/gems-v2';
+import {localizedItemName} from '../../i18n/starter-item-names';
 import {UiIcon} from '../UiIcon';
 import {ProfileFrameOverlay} from '../ProfileFrameOverlay';
 import {RegionArtwork} from '../RegionArtwork';
@@ -39,6 +42,7 @@ const CATEGORY_PREVIEW_ART:Record<DungeonMarksShopCard['category'],UiIconName>={
  supply:'inventory',material:'inventory',companion:'companions',icon:'account',border:'character',background:'world',pet:'companions',chest:'inventory',candy:'inventory',title:'character',
 };
 const RARITY_COLORS:Record<string,string>={Rare:'#68a9ff',Epic:'#c481ff',Mythic:'#ff8b8b',Legendary:'#f7c55e'};
+const NATIVE_EFFECT_CHEST_PREVIEW=GEM_FAMILIES_V2.filter(family=>family.kind==='effect').map(family=>gemItemIdV2(family.familyId,1));
 const CHEST_REGION_MAP:Record<string,ChestRegion>={dshop_asterfall_chest:'Asterfall',dshop_sunscar_chest:'Sunscar',dshop_frostmarch_chest:'Frostmarch',dshop_effect_gem_chest:'EffectGem'};
 function DungeonShopOfferIcon({item}:{item:DungeonMarksShopCard}){
  const chestRegion=CHEST_REGION_MAP[item.id];
@@ -174,7 +178,8 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,onRewardsCha
    const localizedMarks=formatLocalizedNumber(language,item.marks);
    const bonusDetails=dungeonShopOfferBonusDetails(language,item.summary);
    const previewOnly=!owned&&(!snapshot?.shopEnabled||item.status==='unreleased');
-   const previewArt=dungeonShopCandyOfferArt(item.id)??dungeonShopPetOfferPortraitArt(item.id)??dungeonShopPetOfferArt(item.id)??dungeonShopCosmeticOfferArt(item.id);
+   const chestRegion=CHEST_REGION_MAP[item.id];
+   const previewArt=dungeonShopCandyOfferArt(item.id)??dungeonShopPetOfferPortraitArt(item.id)??dungeonShopPetOfferArt(item.id)??dungeonShopCosmeticOfferArt(item.id)??(chestRegion?regionalChestArt(chestRegion):undefined);
    const canPurchase=offerEligible&&!busy&&!pending&&!refreshing;
    const balance=snapshot?.balance??0;
    const shortfall=Math.max(0,item.marks-balance);
@@ -190,6 +195,14 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,onRewardsCha
       <View style={s.bonusCell}><Text style={s.bonusAmount}>{bonusDetails.owned}</Text><Text style={s.bonusCaption}>{dungeonShopBonusLabel(language,'owned')}</Text></View>
      </View>
     </View>:<Text style={s.description}>{dungeonShopOfferSummary(language,item.summary)}</Text>}
+    {item.id==='dshop_effect_gem_chest'&&!previewOnly?<View style={s.gemPreview}>
+     <Text style={s.bonusName}>{t('Possible rewards')}</Text>
+     <Text style={s.meta}>{t('One guaranteed gem. Each family has the same chance.')}</Text>
+     <View style={s.gemPreviewGrid}>{NATIVE_EFFECT_CHEST_PREVIEW.map(id=><View key={id} style={[s.gemPreviewRow,twoColumns&&s.gemPreviewHalf]}>
+      <ItemArtwork itemId={id} size={30}/>
+      <View style={s.fill}><Text style={s.gemPreviewName}>{localizedItemName(language,id)}</Text><Text style={s.meta}>{formatLocalizedNumber(language,100/NATIVE_EFFECT_CHEST_PREVIEW.length,{minimumFractionDigits:2,maximumFractionDigits:2})}%</Text></View>
+     </View>)}</View>
+    </View>:null}
     {item.remainingThisUtcWeek!==undefined&&item.remainingThisUtcWeek!==null?
      <Text style={s.meta}>{t('{count} purchases left this UTC week',{count:formatLocalizedNumber(language,item.remainingThisUtcWeek)})}</Text>:null}
     {owned?<Text style={s.owned}>{t('Owned permanently')}</Text>:null}
@@ -229,6 +242,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  priceHint:{...typography.caption,color:C.muted,fontSize:11,marginRight:2},
  detail:{borderWidth:1,borderRadius:12,padding:12,gap:12},
  description:{...typography.body,color:C.text,lineHeight:22},
+ gemPreview:{gap:7},gemPreviewGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:6},gemPreviewRow:{width:'100%',flexDirection:'row',alignItems:'center',gap:6,padding:6,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},gemPreviewHalf:{width:'48%'},gemPreviewName:{...typography.caption,color:C.text,fontWeight:'700'},
  bonusBlock:{gap:8},bonusName:{...typography.bodyStrong,color:C.text,fontSize:15},
  bonusGrid:{flexDirection:'row',gap:8},
  bonusCell:{flex:1,minWidth:0,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panelRaised,padding:10,gap:3},

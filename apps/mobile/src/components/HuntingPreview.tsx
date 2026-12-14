@@ -30,16 +30,18 @@ const BOLT_SHEET={frameWidth:COMBAT_FX.bolt.frameSize,frameHeight:COMBAT_FX.bolt
 
 /** An encounter preview with character-specific reward estimates when available. */
 export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=false,showVitals=false,hideRewards=false}:{state:GameState;monster:MonsterDef;regionId:string;sceneOnly?:boolean;paused?:boolean;showVitals?:boolean;hideRewards?:boolean}){
- const C=useGameTheme(),sustain=useMemo(()=>monster.boss?undefined:combatSustainProjection(state,monster.id,1,{}),[state,monster.id,monster.boss]);
+ const C=useGameTheme(),showRewards=!sceneOnly&&!hideRewards&&!monster.boss;
+ const sustain=useMemo(()=>showRewards?combatSustainProjection(state,monster.id,1,{}):undefined,[state,monster.id,showRewards]);
  const pace=sustain?{killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster);
  const active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id;
  const {clock,fight}=useLiveHuntProjection(state,active,paused);
  const lastHit=!paused&&!fight?.searching&&fight?.lastHit&&clock-fight.lastHit.atMs<3500?fight.lastHit:undefined;
  const recentSkillEffects=active&&!paused&&!fight?.searching?(fight?.lastSkillEffects??[]).filter(effect=>clock-effect.atMs>=0&&clock-effect.atMs<2700).slice(-2):[];
  const equippedCompanion=useMemo(()=>{
+  if(sceneOnly||!active)return undefined;
   const contribution=companionCombatContribution(state);
   return contribution.contributionPct>0?COMBAT_COMPANIONS.find(def=>def.id===state.character?.equippedCombatCompanionId):undefined;
- },[state]);
+ },[state,sceneOnly,active]);
  // Every effect below replays a strike the hit projection already resolved. Nothing here
  // rolls damage, predicts an outcome or delays the hunt.
  const animate=useMotionEnabled(state.settings.reduceMotion,active&&!paused);
@@ -67,18 +69,18 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
   // or the interrupted impact flash / recoil can remain frozen on screen.
   for(const value of [playerImpact,enemyImpact,playerStrike,enemyStrike,shake,missFloat]){value.stopAnimation();value.setValue(0);}
   const animation=Animated.parallel([
-   Animated.timing(attack,{toValue:1,duration:byPlayer?strike.attackMs:300,easing:Easing.linear,useNativeDriver:true}),
+   Animated.timing(attack,{toValue:1,duration:byPlayer?strike.attackMs:300,easing:Easing.linear,useNativeDriver:Platform.OS!=='web',isInteraction:false}),
    Animated.sequence([
     Animated.delay(landsAfterMs),
-    Animated.timing(impact,{toValue:1,duration:1,useNativeDriver:true}),
-    Animated.timing(impact,{toValue:0,duration:680,easing:Easing.out(Easing.quad),useNativeDriver:true}),
+    Animated.timing(impact,{toValue:1,duration:1,useNativeDriver:Platform.OS!=='web',isInteraction:false}),
+    Animated.timing(impact,{toValue:0,duration:680,easing:Easing.out(Easing.quad),useNativeDriver:Platform.OS!=='web',isInteraction:false}),
    ]),
    ...(byPlayer&&hit.critical?[Animated.sequence([
     Animated.delay(landsAfterMs),
-    Animated.timing(shake,{toValue:2,duration:40,useNativeDriver:true}),
-    Animated.timing(shake,{toValue:-2,duration:50,useNativeDriver:true}),
-    Animated.timing(shake,{toValue:1,duration:40,useNativeDriver:true}),
-    Animated.timing(shake,{toValue:0,duration:50,useNativeDriver:true}),
+    Animated.timing(shake,{toValue:2,duration:40,useNativeDriver:Platform.OS!=='web',isInteraction:false}),
+    Animated.timing(shake,{toValue:-2,duration:50,useNativeDriver:Platform.OS!=='web',isInteraction:false}),
+    Animated.timing(shake,{toValue:1,duration:40,useNativeDriver:Platform.OS!=='web',isInteraction:false}),
+    Animated.timing(shake,{toValue:0,duration:50,useNativeDriver:Platform.OS!=='web',isInteraction:false}),
    ])]:[]),
   ]);
   animation.start();
@@ -88,7 +90,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const searching=!!fight?.searching;
  useEffect(()=>{
   if(!animate){presence.stopAnimation();presence.setValue(searching?0:1);return;}
-  const animation=Animated.timing(presence,{toValue:searching?0:1,duration:searching?240:280,easing:Easing.out(Easing.quad),useNativeDriver:true});
+  const animation=Animated.timing(presence,{toValue:searching?0:1,duration:searching?240:280,easing:Easing.out(Easing.quad),useNativeDriver:Platform.OS!=='web',isInteraction:false});
   animation.start();
   return()=>animation.stop();
  },[searching,animate,presence]);
@@ -109,7 +111,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const damageFloat=(value:number)=>value>0?`−${damageText(value)}`:'0';
  const font=Platform.OS==='web'?'system-ui':Platform.OS==='android'?'sans-serif':'System';
  const tr=(text:string,params?:Record<string,string|number>)=>battleText(state.settings.language,text,params);
- const narration=fight&&!fight.searching&&state.character?liveHuntNarration({classId:state.character.classId,monster,nowMs:clock,startedAtMs:state.activity?.startedAtMs??clock,lastHit:fight.lastHit,stoppedReason:fight.stoppedReason,playerHp:fight.playerHp,playerMaxHp:fight.playerMaxHp,enemyHp:fight.enemyHp,enemyMaxHp:fight.enemyMaxHp,damageText}):undefined;
+ const narration=!sceneOnly&&fight&&!fight.searching&&state.character?liveHuntNarration({classId:state.character.classId,monster,nowMs:clock,startedAtMs:state.activity?.startedAtMs??clock,lastHit:fight.lastHit,stoppedReason:fight.stoppedReason,playerHp:fight.playerHp,playerMaxHp:fight.playerMaxHp,enemyHp:fight.enemyHp,enemyMaxHp:fight.enemyMaxHp,damageText}):undefined;
  const playerHitKey=lastHit?.actor==='player'&&!lastHit.missed?lastHit.atMs:undefined,enemyHitKey=lastHit?.actor==='enemy'?lastHit.atMs:undefined;
  const critical=lastHit?.actor==='player'&&lastHit.critical;
  const accent=strike.accent==='gold'?C.warning:strike.accent==='cyan'?C.info:strike.accent==='danger'?C.bad:strike.accent==='violet'?C.special:C.good;

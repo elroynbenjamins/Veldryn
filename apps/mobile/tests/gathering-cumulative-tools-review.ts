@@ -29,7 +29,7 @@ for(const skill of skills){
  const byStat=(stat:GatheringToolBonusStat)=>frozen(catalogue.map(row=>{const roll=rolled(row.itemId,row.tier,stat);return {itemId:row.itemId,instanceId:roll.id,roll}}));
  const speed=byStat('speed'),xp=byStat('xp'),rarity=byStat('rarity');
  close(reviewCumulativeTools(state,skill,plain).timeMultiplier,1-gatheringToolEffectiveReduction(.75));
- close(reviewCumulativeTools(state,skill,speed).timeMultiplier,1-gatheringToolEffectiveReduction(1-.25*.975**5));
+ close(reviewCumulativeTools(state,skill,speed).timeMultiplier,1-gatheringToolEffectiveReduction(1-.25*.975*.965**2*.955**2));
  close(reviewCumulativeTools(state,skill,xp).skillXpMultiplier,1.285);
  // Five rare tools roll 6% rare-find each, which would sum to 1.30. The
  // settlement review rejects any tool set above 1.25, so the sum is capped

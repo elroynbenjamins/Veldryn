@@ -108,6 +108,7 @@ export interface PartyFinaleSeriesReview23 {
   readonly bossMaxHp:number;
   readonly bossRemainingHp:number;
   readonly cues:readonly PartyFinaleCue23[];
+  readonly contributions:readonly FinaleTierDetail23['details']['contributions'][number][];
  }[];
  readonly independentlyCertified:false;
  readonly claimable:false;
@@ -325,6 +326,7 @@ export function reviewPartyFinaleSeries23(
    durationMs:review.audit.durationMs,replayDigest:review.audit.resultDigest,
    detailsDigest:detail.detailsDigest,bossMaxHp:details.bossMaxHp,
    bossRemainingHp:details.bossRemainingHp,cues:details.cues,
+   contributions:details.contributions,
   });
   if(detail.visual!==null)visual=detail.visual;
   for(const [i,row] of details.contributions.entries()){

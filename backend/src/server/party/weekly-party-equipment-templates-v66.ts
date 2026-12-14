@@ -12,8 +12,6 @@ import {
  partyEventGearPieceV51,type PartyGearPieceV51,
 } from './weekly-party-event-gear-v51';
 import type {PartyChestTierV51} from './weekly-party-event-chests-v51';
-import {EQUIPMENT_V2_PROFILES} from '../../../../apps/mobile/src/core/equipment-crafting-v2-foundation';
-import {workshopStatsV2} from '../../../../apps/mobile/src/core/equipment-v2-base-stats';
 
 export const PARTY_EVENT_TEMPLATES_V66_RELEASED=false;
 export const PARTY_EVENT_TEMPLATES_V66_VERSION='party-event-templates-v66' as const;
@@ -101,6 +99,30 @@ export function assertPartyEventTemplatesV66():true{
  return true;
 }
 
+/** Pinned Workshop projection for event gear, isolated from mobile content
+ * imports so backend rootDir and the existing V66 consumers remain intact.
+ * Source: mobile equipment-crafting-v2-foundation / equipment-v2-base-stats.
+ * Release requires a parity audit against the then-current Workshop policy. */
+const EVENT_SLOT_PROFILES23:Readonly<Record<PartyGearPieceV51['slot'],readonly PartyBaseProfileV66[]>>={
+ boots:['attack','defense','attack_health','defense_health'],
+ gloves:['attack','attack_defense'],cape:['health','attack_health','defense_health'],
+ ring:['attack','health','attack_health'],amulet:['attack','health','attack_health'],
+};
+const EVENT_SLOT_POINTS23:Readonly<Record<PartyGearPieceV51['slot'],number>>={
+ boots:5.75,gloves:5.5,cape:6.25,ring:5.5,amulet:6,
+};
+export function partyEquipmentBaseStats23(
+ slot:PartyGearPieceV51['slot'],tier:number,profile:PartyBaseProfileV66,quality:number,
+){
+ if(!Number.isSafeInteger(tier)||tier<1||tier>5||!Number.isSafeInteger(quality)||quality<0||quality>100||
+  !EVENT_SLOT_PROFILES23[slot]?.includes(profile))throw Error('party_event_23_invalid_stat_projection');
+ const total=EVENT_SLOT_POINTS23[slot]*tier*1.08*(.75+quality*.005);
+ const split=profile==='attack'?[1,0,0]:profile==='defense'?[0,1,0]:
+  profile==='health'?[0,0,1]:profile==='attack_defense'?[.6,.4,0]:
+  profile==='attack_health'?[.6,0,.4]:[0,2/3,1/3];
+ return {attack:total*split[0],defense:total*split[1],hp:total*split[2]*4};
+}
+
 /** 2.3 design candidate, independent of the historical V66 template identity.
  * The current mobile Workshop budget supports a 1–5 preview. Reconcile
  * older event descriptors with its actual legal slot profiles, without
@@ -113,7 +135,7 @@ export function previewPartyEventEquipment23(pieceId:string,tier:PartyChestTierV
  const template=partyEventTemplateV66(pieceId,tier);
  const set=PARTY_EVENT_GEAR_SETS_V51.find(s=>s.id===template.setId);
  if(!set)throw Error('party_event_equipment_23_missing_set');
- const allowed=EQUIPMENT_V2_PROFILES[template.slot];
+ const allowed=EVENT_SLOT_PROFILES23[template.slot];
  const original=template.profile;
  // Only three existing descriptors conflict with the current Workshop
  // slot profiles. Preserve their identity; propose the closest legal
@@ -125,9 +147,7 @@ export function previewPartyEventEquipment23(pieceId:string,tier:PartyChestTierV
  if(profile===null||!allowed.includes(profile))
   throw Error('party_event_equipment_23_unresolved_profile');
  const supported=tier<=5;
- const baseline=supported?workshopStatsV2({
-  id:template.pieceId,tier,slot:template.slot,profile,
- },50):null;
+ const baseline=supported?partyEquipmentBaseStats23(template.slot,tier,profile,50):null;
  if(baseline&&Object.values(baseline).some(n=>!Number.isFinite(n)||n<0))
   throw Error('party_event_equipment_23_invalid_budget');
  return {

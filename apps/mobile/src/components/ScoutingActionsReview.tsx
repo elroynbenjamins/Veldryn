@@ -1,3 +1,4 @@
+import {accountExplorationLevelFromXp} from '../core/progression';
 import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {companionOwned} from '../core/companion-runtime';
 import {individualCompanionPower,companionTeamPower} from '../../../../backend/src/server/companions/team';
@@ -95,7 +96,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
   catch{if(active.current)setError(true);}
   finally{flight.current=false;if(active.current)setBusy(false);}
  };
- const scout:ScoutState={accountId:scope.accountId,characterId:scope.characterId,explorationLevel:snapshot.account.level,explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.retainedPrerequisiteRouteIds};
+ const scout:ScoutState={accountId:scope.accountId,characterId:scope.characterId,explorationLevel:accountExplorationLevelFromXp(snapshot.account.xp),explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.retainedPrerequisiteRouteIds};
  const routes=SCOUT_ROUTES.filter(r=>r.released);
  const storySuggestion=storyRecovery.status==='choose_route'?starterStoryZoneSuggestion(scout,state):undefined;
  const mappedCount=routes.filter(r=>snapshot.account.creditedDiscoveryIds.includes(r.legacyId)).length;
@@ -164,8 +165,8 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const trainingSecondary=canPractice&&canSurvey&&available.length>0;
  const showPractice=canPractice&&(!trainingSecondary||showAdvanced);
  const rare=route?SCOUTING_ELITES.find(e=>e.routeId===route.legacyId&&!snapshot.eliteDiscoveries?.some(d=>d.eliteId===e.id)):undefined;
- const rareHint=rare?(snapshot.account.level>=rare.explorationLevel?adventure('rareFinds'):adventure('rareLevel')+' '+rare.explorationLevel):undefined;
- const estimate=route&&validTeam&&selectedTeam.length&&selectedTeam.every(id=>!!owned[id])?adventureDurationLabel(adventureDurationMs(mode==='route'?route.seconds*1000:minutes*60000,route.zoneId,selectedTeam,owned,snapshot.account.level)):undefined;
+ const rareHint=rare?(accountExplorationLevelFromXp(snapshot.account.xp)>=rare.explorationLevel?adventure('rareFinds'):adventure('rareLevel')+' '+rare.explorationLevel):undefined;
+ const estimate=route&&validTeam&&selectedTeam.length&&selectedTeam.every(id=>!!owned[id])?adventureDurationLabel(adventureDurationMs(mode==='route'?route.seconds*1000:minutes*60000,route.zoneId,selectedTeam,owned,accountExplorationLevelFromXp(snapshot.account.xp))):undefined;
  const xpLabel=(xp:number)=>'+'+xp.toLocaleString(language)+' '+adventure('explorationXp');
  const activityLabel=(kind:string)=>kind==='route'?adventure('discover'):kind==='practice'?adventure('train'):kind==='survey'?adventure('survey'):adventure('expedition');
  const selectAdventure=(kind:typeof trainingKind,missionId?:string)=>{setTrainingKind(kind);setSelectedMission(missionId);setTeamOverride(undefined);setShowSetup(true);setShowTeam(false);};

@@ -149,7 +149,9 @@ export function SkillsV2PreviewScreen({
    const v=await loadoutRepository.execute(request);
    if(epochRef.current!==gen)return;
    setRepoView(v);
-   if(v.activeSlot!==repoSlot){
+   // Only a character with no active build at all is selected into the slot
+   // just edited. Editing the other loadout leaves the live one alone.
+   if(v.activeSlot===null){
     const row=v.slots.find(x=>x.slot===repoSlot);
     if(row?.activationAllowed){
      const a=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:v.revision});

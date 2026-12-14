@@ -96,7 +96,10 @@ export function StatTreeScreen({
   if(!loadoutRepository||pendingRef.current)return;
   const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
   try{const v=await loadoutRepository.execute(request);if(epochRef.current===gen)setRepoView(v);
-   if(v.activeSlot!==repoSlot){const row=v.slots.find(x=>x.slot===repoSlot);
+   // Select the edited slot only when the character has no active build at
+   // all. Deliberately editing the other loadout must not silently switch
+   // which build is live; the banner below offers that as a choice instead.
+   if(v.activeSlot===null){const row=v.slots.find(x=>x.slot===repoSlot);
     if(row?.activationAllowed){const a=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:v.revision});if(epochRef.current===gen)setRepoView(a);}}
   }catch(e){if(epochRef.current===gen)setRepoError(e instanceof Error?e.message:'Stat allocation not confirmed.');void repoRefresh();}
   finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
@@ -154,8 +157,12 @@ export function StatTreeScreen({
   {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
   {!scopedTree?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
   {scopedTree&&editingInactive
-   ?<Text accessibilityRole="alert" style={[s.previewText,{color:C.warning}]}>
-     Not your equipped loadout{activeLoadoutName?' — '+activeLoadoutName+' is equipped':''}. Points spent here do not change your character stats until this loadout is equipped.{activationBlocker?' '+activationBlocker:''}</Text>
+   ?<Panel style={s.notice}>
+     <Text accessibilityRole="alert" style={s.noticeText}>
+      Not your equipped loadout{activeLoadoutName?' — '+activeLoadoutName+' is equipped':''}. Points spent here do not change your character stats until this loadout is equipped.{activationBlocker?' '+activationBlocker:''}</Text>
+     {activationBlocker?null:<GameButton title="Equip this loadout" tone="secondary" compact loading={repoBusy}
+       onPress={()=>{if(repoView)void repoExecute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});}}/>}
+    </Panel>
    :null}
   <View style={s.section}>
    {scopedTree?<Panel style={s.panel}>
@@ -174,6 +181,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  flex:{flex:1,minWidth:0},topRow:{flexDirection:'row',alignItems:'center',gap:8},
  title:{...typography.hero,color:gameplayAccentV2(C,'magic')},subtitle:{...typography.caption,color:C.muted},
  previewText:{...typography.caption,color:C.muted,textAlign:'center'},
+ notice:{gap:spacing.sm,borderColor:C.warning},
+ noticeText:{...typography.caption,color:C.warning,lineHeight:16},
  section:{gap:spacing.md},panel:{gap:spacing.sm},
  sectionLabel:{...typography.bodyStrong,color:gameplayAccentV2(C,'magic')},
  statValue:{...typography.bodyStrong,color:C.text},

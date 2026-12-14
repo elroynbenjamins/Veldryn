@@ -25,7 +25,7 @@ assert.ok(runtime.includes('check.power*multiplier'), 'Stage advice must account
 assert.ok(trials.includes('companionTrialStageTeamMatchup(')&&trials.includes('Use stage-fit team'), 'UI should show and apply stage-fit formations');
 assert.ok(trials.includes('trialSuggestion.targetChallenge'), 'Monthly challenge team suggestion must stay present');
 assert.ok(expedition.includes('Projected grade {value0}')&&expedition.includes('check.bonusRequirementMet'), 'Expedition team grade and mission-specific bonus must be visible before dispatch');
-assert.ok(assignments.includes('predictedCompanionMissionGrade')&&assignments.includes('missionBonusSatisfied'), 'Expedition forecast must use actual server rules');
+assert.ok(assignments.includes('return predictedDefinitionGrade(mission,ids,owned)')&&assignments.includes('grade:predictedDefinitionGrade(mission,ids,input.owned)')&&assignments.includes('bonusRequirementMet=missionDefinitionBonusSatisfied(mission,completed.companionIds,input.owned)')&&assignments.includes('bonusRequirementMet:missionDefinitionBonusSatisfied(mission,ids,input.owned)'), 'Expedition forecast and claim must share the same canonical grade and bonus rules');
 for(const hazard of ['venom_bloom','shatterstorm','ritual_surge'])assert.ok(monthly.includes("id:'"+hazard+"'"),'Missing rotating hazard: '+hazard);
 assert.ok(server.includes("applyCompanionTrialMonthlyHazard(modified.enemies,progress.season.seasonKey)"),'Real server must apply the global season hazard');
 assert.ok(engine.includes("eventType==='dot_tick'&&effect.damageType==='true'"),'Poison must be able to bypass shields');

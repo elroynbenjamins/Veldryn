@@ -44757,6 +44757,7 @@ function assertCompactSkillsV2(profile, classId) {
   }
   return profile;
 }
+var PROC_ONLY_CAPSTONE_SUFFIXES_V2 = [":unbroken_trail", ":perfect_aim", ":void_surge"];
 function assertCompactRuntimeSupportV2(profile, lane) {
   assertCompactSkillsV2(profile, profile.classId);
   const unsupported = (reason) => {
@@ -44766,7 +44767,7 @@ function assertCompactRuntimeSupportV2(profile, lane) {
   const ironStory = profile.guardTauntTimeline === true && lane === "story";
   const ironDirectHunt = lane === "hunt" && compactDirectGuardTimelineV2(profile);
   const ironSupportHunt = lane === "hunt" && compactGuardSupportTimelineV2(profile);
-  if (profile.capstoneId && !(profile.knifeTalentTimeline && ["v2:capstone:knife_dancer:scarlet_crescendo", "v2:capstone:knife_dancer:silent_answer"].includes(profile.capstoneId)) && !((ironStory || ironDirectHunt) && ["v2:capstone:ironwarden:oathkeeper", "v2:capstone:ironwarden:runic_retribution"].includes(profile.capstoneId))) unsupported("capstone:" + profile.capstoneId);
+  if (profile.capstoneId && !(profile.knifeTalentTimeline && ["v2:capstone:knife_dancer:scarlet_crescendo", "v2:capstone:knife_dancer:silent_answer"].includes(profile.capstoneId)) && !((ironStory || ironDirectHunt) && ["v2:capstone:ironwarden:oathkeeper", "v2:capstone:ironwarden:runic_retribution"].includes(profile.capstoneId)) && !(lane === "hunt" && PROC_ONLY_CAPSTONE_SUFFIXES_V2.some((suffix) => profile.capstoneId.endsWith(suffix)))) unsupported("capstone:" + profile.capstoneId);
   const reviewedKnifeTalents = new Set(["chain_keeper", "perfect_point", "light_steps", "endless_dance", "critical_tempo", "exit_wound", "countercraft"].map((n) => "v2:passive:knife_dancer:" + n));
   const reviewedIronTalents = new Set(["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion", "stand_together", "vengeful_rhythm"].map((n) => "v2:passive:ironwarden:" + n));
   if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !((ironStory || ironDirectHunt || ironSupportHunt && ["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion"].some((n) => id2 === "v2:passive:ironwarden:" + n)) && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");

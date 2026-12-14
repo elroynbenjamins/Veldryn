@@ -12,7 +12,7 @@ import {companionHousingTier,companionHousingTrainingXpMultiplier} from './compa
 import type {GameState} from './types';
 import {executeCompanionActivity} from './companion-runtime';
 export const SCOUT_COMPANION_REWARD_RELEASED=false as const;
-export type FrozenScoutReward={missionId:string;missionVersion:number;companionIds:readonly string[];grade:'C'|'B'|'A'|'S';reward:CompanionAssignmentReward;missionTerms?:{durationMs:number;originId?:string}};
+export type FrozenScoutReward={missionId:string;missionVersion:number;companionIds:readonly string[];grade:'C'|'B'|'A'|'S';reward:CompanionAssignmentReward;missionTerms?:{durationMs:number;originId?:string;name?:string}};
 export function freezeScoutCompanionReward(input:{missionId:string;assignmentId:string;companionIds:readonly string[];owned:Record<string,OwnedCompanionSnapshot>;startedAt:number;endsAt:number;serverSeed:string},trustedDefinition?:CompanionMissionDefinition):FrozenScoutReward{
  const m=trustedDefinition??companionMission(input.missionId);
  if(!m||m.id!==input.missionId||!input.serverSeed||input.serverSeed.length<32||!Number.isSafeInteger(input.startedAt)||!Number.isSafeInteger(input.endsAt)||input.endsAt<=input.startedAt||input.companionIds.length===0||new Set(input.companionIds).size!==input.companionIds.length||input.companionIds.some(id=>!input.owned[id]))throw Error('invalid_reward_reservation');
@@ -24,7 +24,7 @@ export function freezeScoutCompanionReward(input:{missionId:string;assignmentId:
  const reward=structuredClone(result.reward);
  reward.companionXp=scoutingCompanionXp(reward.companionXp);
  if(reward.companionXpById)reward.companionXpById=Object.fromEntries(Object.entries(reward.companionXpById).map(([id,xp])=>[id,scoutingCompanionXp(xp)]));
- return {missionId:m.id,missionVersion:m.missionVersion,companionIds:[...input.companionIds],grade:result.assignment.performanceGrade!,reward,...(trustedDefinition?{missionTerms:{durationMs:m.durationMs,originId:m.originId}}:{})};
+ return {missionId:m.id,missionVersion:m.missionVersion,companionIds:[...input.companionIds],grade:result.assignment.performanceGrade!,reward,...(trustedDefinition?{missionTerms:{durationMs:m.durationMs,originId:m.originId,name:m.name}}:{})};
 }
 // 2.0: two guaranteed Bondstones per account/week through qualifying scouting,
 // plus at most one bonus from the original rare roll. Legacy assignments retain

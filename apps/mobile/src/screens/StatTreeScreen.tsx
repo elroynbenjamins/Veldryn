@@ -21,6 +21,7 @@ import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutAction
 import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
 import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2,statTreeValueV2} from '../core/stat-tree-concept-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
+import {useLiveHuntProjection} from '../components/useLiveHuntProjection';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -30,6 +31,15 @@ import {spacing,typography,type ThemeColors} from '../theme/theme';
 const statPicks=new Map<string,readonly string[]>();
 /** Dev and store-capture fixtures only: preload a character's local stat tree picks. */
 export function seedStatTreePicksForReview(characterId:string|undefined,classId:ClassId,taken:readonly string[]){statPicks.set((characterId??'local')+':'+classId,taken);}
+
+/** Subscribe only this small notice to the shared foreground hunt cursor.
+ * Never issue a gameplay write or re-render the tree board on each hit tick. */
+function PendingStatTreeNotice({state,styles}:{state:GameState;styles:ReturnType<typeof makeStyles>}){
+ const {fight}=useLiveHuntProjection(state,true);
+ const applied=!!fight&&!fight.cursor.projected.activity?.pendingSoloHuntTreeV2;
+ const message=fight?.stoppedReason?'Saved. Your next hunt uses your updated stats.':applied?'Your updated stats are now active in this hunt.':'Saved. Changes apply automatically after defeating the current enemy.';
+ return <Panel style={styles.notice}><Text accessibilityLiveRegion="polite" style={styles.noticeText}>{message}</Text></Panel>;
+}
 
 export function StatTreeScreen({
  classId,level,characterLabel,characterId,onClose,passiveTree,loadoutRepository,authoritative,initialSlot,state,
@@ -184,9 +194,7 @@ export function StatTreeScreen({
      This loadout could not be loaded, so the board below is a preview only: points you spend here are not saved and do not change your character stats.</Text>
     <GameButton title="Try again" tone="secondary" compact loading={repoBusy} onPress={()=>{void repoRefresh();}}/>
    </Panel>:null}
-  {scopedTree&&!editingInactive&&state?.activity?.kind==='combat'&&state.activity.pendingSoloHuntTreeV2?<Panel style={s.notice}>
-    <Text accessibilityLiveRegion="polite" style={s.noticeText}>Saved. Your current enemy keeps its previous stats. Changes apply automatically to the next enemy.</Text>
-   </Panel>:null}
+  {scopedTree&&!editingInactive&&state?.activity?.kind==='combat'&&state.activity.pendingSoloHuntTreeV2?<PendingStatTreeNotice state={state} styles={s}/>:null}
   {scopedTree&&editingInactive
    ?<Panel style={s.notice}>
      <Text accessibilityRole="alert" style={s.noticeText}>

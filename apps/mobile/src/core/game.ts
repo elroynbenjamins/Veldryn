@@ -262,9 +262,14 @@ function observeSoloHuntTreeV2(state:GameState,nowMs:number,context?:SoloHuntTre
  if(!effects)throw Error('invalid_pending_solo_tree_scope');
  if(p.buildRevision<Math.max(a.soloHuntTreeV2?.buildRevision??0,a.pendingSoloHuntTreeV2?.buildRevision??0))return state;
  if(sameTreeEffectsV2(a.soloHuntTreeV2?.effects,effects)){
-  return a.pendingSoloHuntTreeV2?{...state,activity:{...a,pendingSoloHuntTreeV2:undefined}}:state;
+  const current=a.soloHuntTreeV2;
+  if(!a.pendingSoloHuntTreeV2&&(!current||current.buildRevision===p.buildRevision))return state;
+  // A newer revision can cancel the pending change by restoring the currently
+  // applied effects. Acknowledge it so a stale read cannot requeue old stats.
+  return {...state,activity:{...a,soloHuntTreeV2:{...current,accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects},pendingSoloHuntTreeV2:undefined}};
  }
  if(p.buildRevision<=(a.soloHuntTreeV2?.buildRevision??0))return state;
+ if(a.pendingSoloHuntTreeV2?.buildRevision===p.buildRevision&&sameTreeEffectsV2(a.pendingSoloHuntTreeV2.effects,effects))return state;
  const next:GameState={...state,activity:{...a,pendingSoloHuntTreeV2:{accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects}}};
  return (a.progressFraction??0)===0?applyPendingSoloHuntTreeV2(next):next;
 }

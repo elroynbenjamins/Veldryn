@@ -394,6 +394,8 @@ async function confirmedSoloHuntSettlement(){
  state={...state,character:{...awardClassSkillXp(state.character!,10000).character,id:characterId}};
  nodes=[root.id];buildRevision++;version++;
  assert.equal((await post(start,'solo-live-start-01')).status,200);
+ const liveRead=await handler(new Request(url,{headers}));
+ assert.equal(liveRead.status,200);assert.equal((await liveRead.json()).liveStatTreeRefreshV2,true);
  const liveStart=clock,oldRevision=buildRevision,startedAt=state.activity?.startedAtMs;
  nodes=[];buildRevision++;version++;clock++;
  const liveClaimVersion=version;
@@ -414,6 +416,13 @@ async function confirmedSoloHuntSettlement(){
  assert.deepEqual(state.activity?.soloHuntTreeV2?.effects,{});
  assert.equal(state.activity?.pendingSoloHuntTreeV2,undefined);
  assert.equal(state.activity?.startedAtMs,startedAt);
+ services.soloStatTreeLiveRefresh=false;
+ const gatedRead=await handler(new Request(url,{headers}));
+ assert.equal(gatedRead.status,200);assert.equal((await gatedRead.json()).liveStatTreeRefreshV2,undefined);
+ services.soloStatTreeLiveRefresh=true;
+ state={...state,activity:null};
+ const idleRead=await handler(new Request(url,{headers}));
+ assert.equal(idleRead.status,200);assert.equal((await idleRead.json()).liveStatTreeRefreshV2,undefined);
  console.log('PASS gated ordinary hunt revision handoff, empty refund and durable replay');
 }
 

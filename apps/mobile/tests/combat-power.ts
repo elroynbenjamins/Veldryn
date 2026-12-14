@@ -186,6 +186,27 @@ console.log('PASS frozen solo hunt effects, live/AFK parity, legacy cutover and 
  const cleared=claimActivity(observed.state,1002,undefined,undefined,{...live,projection:{...live.projection,buildRevision:3,effects:soloEffects}});
  equal(cleared.state.activity?.pendingSoloHuntTreeV2,undefined,'reverting before the kill cancels the queued effects');
  equal(cleared.state.activity?.soloHuntTreeV2?.effects,soloEffects,'current enemy remains unchanged');
+ equal(cleared.state.activity?.soloHuntTreeV2?.buildRevision,3,'reverting acknowledges the latest revision');
+ const stale=claimActivity(cleared.state,1003,undefined,undefined,live);
+ equal(stale.state.activity?.pendingSoloHuntTreeV2,undefined,'an older read cannot requeue a cancelled change');
+ const early=activeCombatHitProjection(reloaded,1002)!;
+ equal(early.cursor.projected.activity?.soloHuntTreeV2?.buildRevision,1,'foreground current enemy still uses original tree');
+ const frame=activeCombatHitProjection(reloaded,firstKill,early.cursor)!;
+ equal(frame.cursor.projected.activity?.soloHuntTreeV2?.buildRevision,2,'foreground replay crosses the same next-enemy boundary');
+ equal(frame.cursor.projected.activity?.pendingSoloHuntTreeV2,undefined,'live replay consumes pending tree without a server write');
+ equal(frame.playerMaxHp,soloHuntEffectiveStats(frame.cursor.projected).hp,'live HP bar reflects the applied revision');
+ equal(reloaded.activity?.pendingSoloHuntTreeV2?.buildRevision,2,'read-only replay does not mutate authoritative input');
+ // At an untouched encounter boundary, a higher cap is not a heal, and
+ // refunding HP clamps the actual HP without restarting the hunt.
+ const upgrade={...live,projection:{...live.projection,effects:{...soloEffects,maxHpFlat:250}}};
+ const immediate=claimActivity(frozen,1000,undefined,undefined,upgrade);
+ equal(immediate.state.activity?.soloHuntTreeV2?.buildRevision,2,'empty boundary can apply immediately');
+ equal(immediate.state.character?.currentHp,frozen.character?.currentHp,'raising max HP grants no free healing');
+ ok(soloHuntEffectiveStats(immediate.state).hp>soloHuntEffectiveStats(frozen).hp,'higher maximum HP is applied');
+ const full={...immediate.state,character:{...immediate.state.character!,currentHp:soloHuntEffectiveStats(immediate.state).hp}};
+ const refund=claimActivity(full,1000,undefined,undefined,{...upgrade,projection:{...upgrade.projection,buildRevision:3,effects:soloEffects}});
+ equal(refund.state.character?.currentHp,soloHuntEffectiveStats(refund.state).hp,'refund clamps HP to the lower cap');
+ equal(refund.state.activity?.startedAtMs,frozen.activity?.startedAtMs,'HP change does not restart the session');
  const preCutover=claimActivity(legacyHunt,1001,undefined,undefined,live);
  equal(preCutover.state.activity?.pendingSoloHuntTreeV2,undefined,'legacy pre-cutover hunt is never upgraded');
  console.log('PASS ordinary hunt next-enemy stat revision handoff');

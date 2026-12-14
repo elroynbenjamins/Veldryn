@@ -3,13 +3,14 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import {StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
+import type {WorkingTowardDestination} from '../core/working-toward';
 import {regionalStoryLeads,nextRegionalStoryLead} from '../core/regional-story-leads';
 import {equipmentColors,radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {GameButton} from './GameButton';
 
 const regionLabel:Record<string,string>={SUNSCAR:'SUNSCAR',FROSTMARCH:'FROSTMARCH',ASHLANDS:'ASHLANDS'};
-export function RegionalStoryLeadsPanel({state,regionId,onOpenCombat}:{state:GameState;regionId:'SUNSCAR'|'FROSTMARCH'|'ASHLANDS';onOpenCombat:()=>void}){
+export function RegionalStoryLeadsPanel({state,regionId,onOpenCombat}:{state:GameState;regionId:'SUNSCAR'|'FROSTMARCH'|'ASHLANDS';onOpenCombat:(destination:WorkingTowardDestination)=>void}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const t=(key:ProgressionKey,params?:Record<string,string|number>)=>progressionT(language,key,params);
@@ -31,7 +32,7 @@ export function RegionalStoryLeadsPanel({state,regionId,onOpenCombat}:{state:Gam
     <View style={s.progress}><Text style={s.progressLabel}>{t("MASTERY")}</Text><Text style={s.progressValue}>{Math.min(lead.masteryRank,lead.requiredMasteryRank)} / {lead.requiredMasteryRank}</Text></View>
     <View accessibilityRole="progressbar" accessibilityLabel={t("MASTERY")} accessibilityValue={{min:0,max:lead.requiredMasteryRank,now:Math.min(lead.masteryRank,lead.requiredMasteryRank)}} style={s.track}><View style={[s.trackFill,{width:`${Math.min(100,lead.masteryRank/lead.requiredMasteryRank*100)}%` as `${number}%`}]}/></View>
     {lead.regionId==='SUNSCAR'?<Text style={s.milestone}>{t("Rank 5 unlocks +1% damage against this monster.")}</Text>:null}
-    {lead.status==='available'&&<GameButton compact title={t("Open hunt")} tone="secondary" onPress={onOpenCombat}/>}
+    {lead.status==='available'&&lead.huntDestination&&<GameButton compact title={t("Open hunt")} tone="secondary" onPress={()=>{if(lead.huntDestination)onOpenCombat(lead.huntDestination);}}/>}
   </View>}
  </View>;
 }

@@ -74,6 +74,12 @@ const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
 function canonical(value:unknown):string{if(value===null||typeof value!=='object')return JSON.stringify(value);if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}';}
 
+/** The same eligibility predicate protects both the GET hint and claim read. */
+function canRefreshSoloStatTreeV2(services:GameplayServices,state:GameState,nowMs:number,adminQa:boolean){
+ const a=state.activity;
+ return !adminQa&&services.soloStatTreeLiveRefresh===true&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},nowMs)&&a?.kind==='combat'&&!a.guardCheckpointReviewV2&&a.startedAtMs>=services.soloStatTreeAuthorityFromMs!&&MONSTERS.some(m=>m.id===a.targetId&&!m.boss);
+}
+
 type AuthenticatePlayer=(token:string)=>Promise<{accountId:string;adminQa:boolean}|null>;
 export function gameplayHandler(services:GameplayServices,authenticatePlayer:AuthenticatePlayer=async token=>{
  const accountId=await services.authenticate(token);
@@ -224,8 +230,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(treeEnabled&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
    const confirmedTreeV2=treeEnabled&&state.character
      ?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version):undefined;
-   const liveStatTreeRefreshV2=services.soloStatTreeLiveRefresh===true&&!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},loaded.serverNow);
-    const snapshot=treeEnabled?{...readSnapshot,confirmedTreeV2:confirmedTreeV2??null,...(liveStatTreeRefreshV2?{liveStatTreeRefreshV2:true as const}:{})}:readSnapshot;
+   const liveStatTreeRefreshV2=canRefreshSoloStatTreeV2(services,state,loaded.serverNow,adminQa);
+   const snapshot=treeEnabled?{...readSnapshot,confirmedTreeV2:confirmedTreeV2??null,...(liveStatTreeRefreshV2?{liveStatTreeRefreshV2:true as const}:{})}:readSnapshot;
    return json(compactWire?await encodeGameplayWireV1(snapshot,accountId,knownWireToken,null,false,hash):snapshot);
   }
   if(body.expectedVersion!==loaded.version){
@@ -279,7 +285,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   const soloActive=!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},loaded.serverNow);
   const explicitCombat=(command.type==='start'&&command.args?.kind==='combat')||command.type==='boss';
   const queuedCombat=state.character?.activityQueue?.some(entry=>entry.kind==='combat')===true;
-  const needsLiveStatRefresh=soloActive&&services.soloStatTreeLiveRefresh===true&&command.type==='claim'&&state.activity?.kind==='combat'&&!state.activity.guardCheckpointReviewV2&&state.activity.startedAtMs>=services.soloStatTreeAuthorityFromMs!&&MONSTERS.some(m=>m.id===state.activity?.targetId&&!m.boss);
+  const needsLiveStatRefresh=command.type==='claim'&&canRefreshSoloStatTreeV2(services,state,loaded.serverNow,adminQa);
   const needsSolo=soloActive&&(explicitCombat||queuedCombat||needsLiveStatRefresh);
   const storyBossActive=!adminQa&&command.type==='boss'&&encounterTreeAuthorityActiveV2(services,loaded.serverNow);
   const compactEnabled=!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.compactSkillTreeAuthorityFromMs},loaded.serverNow);

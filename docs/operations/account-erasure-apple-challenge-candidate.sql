@@ -122,3 +122,38 @@ revoke all on function private.apple_erasure_challenge_receipt_candidate(uuid,uu
  private.apple_erasure_consume_challenge_candidate(uuid,uuid,uuid),
  private.apple_erasure_persist_challenge_grant_candidate(uuid,uuid,uuid,uuid,bigint,text,jsonb)
  from public,anon,authenticated,service_role;
+
+-- Durable per-account/action fixed window. Counts committed before any
+-- provider call, survives edge restarts and concurrent requests. Context
+-- check also ensures an approved live session; no rows for strangers.
+create table private.apple_erasure_attempts_candidate(
+ account_id uuid not null references private.account_erasure_jobs_candidate(account_id) on delete cascade,
+ action text not null check(action in ('issue','capture','receipt')),
+ window_start timestamptz not null,
+ attempts integer not null check(attempts between 1 and 30),
+ primary key(account_id,action)
+);
+alter table private.apple_erasure_attempts_candidate enable row level security;
+revoke all on private.apple_erasure_attempts_candidate from public,anon,authenticated,service_role;
+
+create function private.apple_erasure_reserve_attempt_candidate(a uuid,s uuid,op text)
+returns text language plpgsql volatile security invoker set search_path='' as $$
+declare ctx jsonb; bucket timestamptz; max_attempts integer; n integer;
+begin
+ max_attempts:=case op when 'issue' then 5 when 'capture' then 5 when 'receipt' then 30 else null end;
+ if max_attempts is null then return 'denied';end if;
+ ctx:=private.apple_erasure_challenge_context_candidate(a,s);
+ if ctx is null then return 'denied';end if;
+ bucket:=to_timestamp(floor(extract(epoch from clock_timestamp())/300)*300);
+ insert into private.apple_erasure_attempts_candidate as current_attempt(account_id,action,window_start,attempts)
+ values(a,op,bucket,1)
+ on conflict(account_id,action) do update
+ set window_start=excluded.window_start,
+ attempts=case when current_attempt.window_start<excluded.window_start then 1 else current_attempt.attempts+1 end
+ where current_attempt.window_start<excluded.window_start or
+ (current_attempt.window_start=excluded.window_start and current_attempt.attempts<max_attempts)
+ returning attempts into n;
+ if not found then return 'limited';end if;
+ return 'allowed';
+end $$;
+revoke all on function private.apple_erasure_reserve_attempt_candidate(uuid,uuid,text) from public,anon,authenticated,service_role;

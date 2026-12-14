@@ -31,8 +31,8 @@ const VISIBLE=heldSteps([0,.002,.998,1],[0,1,0]);
  * changes and draws nothing before the first event or after the last frame. The tinted
  * layer takes the caller's theme colour; the core layer stays white.
  */
-export function PixelFx({name,color,eventKey,durationMs=340,delayMs=0,unit=PIXEL_UNIT,enabled=true,style}:{
-  name:PixelFxName;color:string;eventKey:string|number|undefined;durationMs?:number;delayMs?:number;unit?:number;enabled?:boolean;style?:StyleProp<ViewStyle>;
+export function PixelFx({name,color,eventKey,durationMs=340,delayMs=0,unit=PIXEL_UNIT,enabled=true,preload=false,style}:{
+  name:PixelFxName;color:string;eventKey:string|number|undefined;durationMs?:number;delayMs?:number;unit?:number;enabled?:boolean;preload?:boolean;style?:StyleProp<ViewStyle>;
 }){
   const fx=COMBAT_FX[name],progress=useRef(new Animated.Value(0)).current;
   const sheet=useMemo(()=>({frameWidth:fx.frameSize,frameHeight:fx.frameSize,frames:fx.frames,durationsMs:Array.from({length:fx.frames},()=>1)}),[fx]);
@@ -47,7 +47,9 @@ export function PixelFx({name,color,eventKey,durationMs=340,delayMs=0,unit=PIXEL
     animation.start();
     return()=>animation.stop();
   },[eventKey,enabled,total,delay,progress]);
-  if(!enabled||eventKey===undefined)return null;
+  // Keep the tiny effect sheets mounted while a hunt is active, before the first
+  // hit. Their zero progress is invisible and never requests a remote image.
+  if(!enabled||(!preload&&eventKey===undefined))return null;
   const size=fx.frameSize*unit;
   return <Animated.View pointerEvents="none" accessible={false} style={[{width:size,height:size,opacity:playback.interpolate(VISIBLE)},style]}>
     <SpriteFrames sheet={{...sheet,source:fx.tint}} progress={playback} unit={unit} tintColor={color} style={{position:'absolute',left:0,top:0}}/>

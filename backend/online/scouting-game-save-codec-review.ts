@@ -17,12 +17,12 @@ const same=isDeepStrictEqual;
 const amount=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)return fail('invalid_amount');return n;};
 const foodIds=new Set(ITEMS.filter(i=>i.type==='food').map(i=>i.id));
 const gathered=new Set(GATHERING.map(r=>r.itemId));
-type History=Pick<ScoutLedger,'training'|'camps'|'claims'|'companionXp'|'bondXp'|'specialMissions'|'specialClaims'>;
+type History=Pick<ScoutLedger,'training'|'camps'|'claims'|'companionXp'|'bondXp'|'specialMissions'|'specialClaims'|'expeditionBoard'>;
 export type ScoutingDurableHistory={version:1;ledger:History;surveys:ScoutingTransactionState['surveys'];surveyOutcomes:ScoutingTransactionState['surveyOutcomes'];claims:ScoutingTransactionState['claims'];claimRequests:ScoutingTransactionState['claimRequests'];cancelledRequests?:ScoutingTransactionState['cancelledRequests']};
 export const emptyScoutingHistory=():ScoutingDurableHistory=>({version:1,ledger:{training:[],camps:[],claims:[],companionXp:{},bondXp:{},specialMissions:[],specialClaims:[]},surveys:{},surveyOutcomes:{},claims:{},claimRequests:[],cancelledRequests:[]});
 export function durableScoutingHistory(s:ScoutingTransactionState):ScoutingDurableHistory{
- const {training,camps,claims,companionXp,bondXp,specialMissions=[],specialClaims=[]}=s.ledger;
- return {version:1,ledger:{training,camps,claims,companionXp,bondXp,specialMissions,specialClaims},surveys:s.surveys,surveyOutcomes:s.surveyOutcomes,claims:s.claims,claimRequests:s.claimRequests,cancelledRequests:s.cancelledRequests??[]};
+ const {training,camps,claims,companionXp,bondXp,specialMissions=[],specialClaims=[],expeditionBoard}=s.ledger;
+ return {version:1,ledger:{training,camps,claims,companionXp,bondXp,specialMissions,specialClaims,...(expeditionBoard?{expeditionBoard}: {})},surveys:s.surveys,surveyOutcomes:s.surveyOutcomes,claims:s.claims,claimRequests:s.claimRequests,cancelledRequests:s.cancelledRequests??[]};
 }
 const protectedItem=(s:GameState,id:string)=>!!s.settings.lockedItemIds?.includes(id)||!!s.settings.favoriteItemIds?.includes(id);
 const spendableStack=(s:GameState,row:{itemId:string;instanceId?:string;locked?:boolean})=>row.instanceId===undefined&&!row.locked&&!protectedItem(s,row.itemId);

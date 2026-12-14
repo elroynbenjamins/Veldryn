@@ -514,4 +514,7 @@ ok(scenicMissions.includes('rewardCell:{flex:1,minWidth:0')&&scenicMissions.incl
 
 ok(scenicScouting.includes('const trainingSecondary=canPractice&&canSurvey&&available.length>0')&&scenicScouting.includes('expanded:showAdvanced')&&scenicScouting.includes('const showPractice=canPractice&&(!trainingSecondary||showAdvanced)')&&scenicScouting.includes("{canSurvey?activityCard('survey'")&&scenicScouting.includes("adventure('expedition')")&&scenicScouting.includes("adventure('unlockLocation')"),'Surveys and Expeditions are primary; short Training stays directly accessible without a survey team and under More otherwise');
 ok(scenicScouting.includes("showSetup?setShowSetup(false):setPage('zones')")&&scenicScouting.includes('!showSetup?<View style={[s.panorama'),'Confirmation uses one contextual back action and removes redundant artwork');
-ok(scenicScouting.includes("snapshot.account.level>=rare.explorationLevel")&&scenicScouting.includes("adventure('rareLevel')"),'Rare discovery hint respects the authoritative Exploration level requirement');
+// The account's Exploration level is derived from its XP everywhere now, so
+// that the hint cannot disagree with the curve the same screen draws. The
+// requirement it is compared against is unchanged.
+ok(scenicScouting.includes("accountExplorationLevelFromXp(snapshot.account.xp)>=rare.explorationLevel")&&scenicScouting.includes("adventure('rareLevel')"),'Rare discovery hint respects the authoritative Exploration level requirement');

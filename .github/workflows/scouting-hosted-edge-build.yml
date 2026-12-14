@@ -5,6 +5,11 @@ on:
     branches: ['integration/2-0-1-scouting-release-candidate']
   pull_request:
     paths:
+      - 'apps/mobile/src/core/progression.ts'
+      - 'apps/mobile/src/core/exploration-scouting-online-review.ts'
+      - 'apps/mobile/src/core/exploration-scouting-cutover-ui-review.ts'
+      - 'apps/mobile/tests/exploration-scouting-online-review.ts'
+      - 'backend/supabase/release-candidates/account-exploration-xp-curve-v2.sql'
       - 'backend/online/scouting-*'
       - 'backend/online/gameplay.ts'
       - 'backend/online/edge.ts'

@@ -1,14 +1,16 @@
+import {accountExplorationLevelFromXp} from '../core/progression';
 import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {companionOwned} from '../core/companion-runtime';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
-import type {ScoutingDispatchCommand,ScoutingSnapshotProjection} from '../../../../backend/src/server/exploration/scouting-types';
+import type {ScoutingDispatchCommand,ScoutingSnapshotProjection,ScoutingExpeditionBoardProjection} from '../../../../backend/src/server/exploration/scouting-types';
+import {rotatingExpeditionDefinition} from '../../../../backend/src/server/exploration/rotating-expedition-definition';
 import {SCOUT_OPTIONAL_MISSIONS} from '../core/exploration-scouting-missions-review';
 import {SPECIAL_SCOUTING_MISSIONS} from '../../../../backend/src/server/exploration/scouting-special-missions-review';
 import {SCOUT_ROUTES} from '../core/exploration-scouting-review';
 import {scoutingProvisionQuote} from '../core/exploration-scouting-economy-review';
-import {companionExpeditionStaminaCost,COMPANION_STAMINA_HP_PER_POINT} from '../core/companion-provisions';
+import {companionExpeditionStaminaCost,rotatingExpeditionStaminaCost,COMPANION_STAMINA_HP_PER_POINT} from '../core/companion-provisions';
 import {ITEMS} from '../content/items';
 import {companionMission,companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -21,7 +23,7 @@ export function availableScoutingMissions(snapshot:ScoutingSnapshotProjection,ro
  return [
   ...SCOUT_OPTIONAL_MISSIONS.map(m=>({missionId:m.missionId,name:m.name,routeId:m.routeId,requiredExplorationLevel:m.requiredExplorationLevel,minimumPenLevel:m.minimumPenLevel,durationMs:m.durationMs,costs:m.base.costs,special:false,bonusExplorationXp:0,rewardMaterials:[] as readonly {itemId:string;quantity:number}[]})),
   ...SPECIAL_SCOUTING_MISSIONS.filter(m=>m.materials.every(r=>ITEMS.some(i=>i.id===r.itemId))&&!snapshot.assignments.some(a=>a.missionId===m.id)).map(m=>({missionId:m.id,name:m.name,routeId:'scout2:'+m.routeId,requiredExplorationLevel:m.level,minimumPenLevel:m.camp,durationMs:m.minutes*60000,costs:{gold:m.gold,materials:{} as Record<string,number>},special:true,bonusExplorationXp:m.bonusExplorationXp,rewardMaterials:m.materials})),
- ].filter(m=>SCOUT_ROUTES.some(r=>r.id===m.routeId&&r.released)&&snapshot.character.discoveredRouteIds.includes(m.routeId.replace(/^scout2:/,''))&&m.requiredExplorationLevel<=snapshot.account.level&&m.minimumPenLevel<=snapshot.camp.level).filter(m=>!routeId||m.routeId===routeId);
+ ].filter(m=>!snapshot.expeditionBoard||m.special).filter(m=>SCOUT_ROUTES.some(r=>r.id===m.routeId&&r.released)&&snapshot.character.discoveredRouteIds.includes(m.routeId.replace(/^scout2:/,''))&&m.requiredExplorationLevel<=accountExplorationLevelFromXp(snapshot.account.xp)&&m.minimumPenLevel<=snapshot.camp.level).filter(m=>!routeId||m.routeId===routeId);
 }
 import {companionMasteryAward,COMPANION_MASTERY_MAX_XP,normalizeCompanionMasteryXp} from '../core/companion-mastery';
 import {adventureTeam,recommendAdventureTeam,automaticAdventureFood,adventureBaseRewards,adventureDurationMs,adventureDurationLabel} from '../core/scouting-adventure-setup';
@@ -30,8 +32,8 @@ import {individualCompanionPower} from '../../../../backend/src/server/companion
 import {companionArtSource} from '../theme/companion-art';
 import {ResourceIcon} from './ResourceIcon';
 import {LineworkIcon} from './LineworkIcon';
-type Props={routeId?:string;missionId?:string;embedded?:boolean;state:GameState;snapshot:ScoutingSnapshotProjection;available:string[];trainingBusy:boolean;busy:boolean;onSend:(command:ScoutingDispatchCommand)=>void;onReleaseCompanion?:()=>void};
-export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy,busy,onSend,routeId,missionId,embedded=false,onReleaseCompanion}:Props){
+type Props={offer?:ScoutingExpeditionBoardProjection['offers'][number];nowMs?:number;routeId?:string;missionId?:string;embedded?:boolean;state:GameState;snapshot:ScoutingSnapshotProjection;available:string[];trainingBusy:boolean;busy:boolean;onSend:(command:ScoutingDispatchCommand)=>void;onReleaseCompanion?:()=>void};
+export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy,busy,onSend,routeId,missionId,offer,nowMs=Date.now(),embedded=false,onReleaseCompanion}:Props){
  const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_MISSION_COPY[language];
  const t=(key:Parameters<typeof scoutingAdventureText>[1])=>scoutingAdventureText(language,key);
  const {fontScale}=useWindowDimensions(),[width,setWidth]=useState(0);
@@ -39,17 +41,18 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const [chosen,setChosen]=useState<string>(),[teamOverride,setTeamOverride]=useState<string[]>(),[quantities,setQuantities]=useState<Record<string,string>>();
  const [showTeam,setShowTeam]=useState(false),[showFood,setShowFood]=useState(false);
  const missions=availableScoutingMissions(snapshot,routeId);
- const mission=missions.find(m=>m.missionId===(missionId??chosen))??(!missionId?missions[0]:undefined);
+ const offerDefinition=useMemo(()=>offer?rotatingExpeditionDefinition(offer.template):undefined,[offer]);
+ const mission=offer&&offerDefinition?{missionId:offer.template.id,name:offer.template.name,routeId:'scout2:'+offer.template.routeId,requiredExplorationLevel:offer.template.minimumExplorationLevel,minimumPenLevel:offer.template.minimumCampLevel,durationMs:offerDefinition.durationMs,costs:offerDefinition.costs,special:false,bonusExplorationXp:0,rewardMaterials:[] as readonly {itemId:string;quantity:number}[]}:missions.find(m=>m.missionId===(missionId??chosen))??(!missionId?missions[0]:undefined);
  const owned=useMemo(()=>companionOwned(state),[state.account.unlockedCombatCompanionIds,state.account.combatCompanionProgress,state.account.companionMasteryXp,state.account.companionHousingTiers]);
  const availableKey=available.join('|');
- const recommended=useMemo(()=>mission?recommendAdventureTeam(mission.missionId,mission.special,availableKey.split('|').filter(Boolean),owned,snapshot.camp.level):[],[mission?.missionId,mission?.special,availableKey,owned,snapshot.camp.level]);
+ const recommended=useMemo(()=>mission?recommendAdventureTeam(mission.missionId,mission.special,availableKey.split('|').filter(Boolean),owned,snapshot.camp.level,offerDefinition):[],[mission?.missionId,mission?.special,availableKey,owned,snapshot.camp.level,offerDefinition]);
  const team=teamOverride??recommended;
- const regular=mission&&!mission.special?companionMission(mission.missionId):undefined;
+ const regular=mission&&!mission.special?(offerDefinition??companionMission(mission.missionId)):undefined;
  const maxTeam=regular?.maxCompanions??3;
  const sortedAvailable=useMemo(()=>availableKey.split('|').filter(id=>id&&owned[id]&&companionServerDefinition(id)).sort((a,b)=>individualCompanionPower(owned[b])-individualCompanionPower(owned[a])||a.localeCompare(b)),[availableKey,owned]);
- const checked=mission?adventureTeam(mission.missionId,mission.special,available,owned,snapshot.camp.level,team):undefined;
+ const checked=mission?adventureTeam(mission.missionId,mission.special,available,owned,snapshot.camp.level,team,offerDefinition):undefined;
  const effectiveXp=!!mission&&!mission.special&&!trainingBusy;
- const rewards=mission&&checked?.grade?adventureBaseRewards(mission.missionId,team,owned,checked.grade):undefined;
+ const rewards=mission&&checked?.grade?adventureBaseRewards(mission.missionId,team,owned,checked.grade,offerDefinition):undefined;
  const foodStock=useMemo(()=>{
   const counts:Record<string,number>={};for(const row of [...state.inventory.stacks,...state.bank.stacks])if(row.instanceId===undefined)counts[row.itemId]=(counts[row.itemId]??0)+row.quantity;
   return ITEMS.filter(i=>i.type==='food'&&!!i.heal&&(counts[i.id]??0)>0).map(i=>({id:i.id,name:i.name,heal:i.heal!,quantity:counts[i.id]}));
@@ -60,18 +63,19 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   for(const row of [...state.inventory.stacks,...state.bank.stacks])if(row.instanceId===undefined)materials[row.itemId]=(materials[row.itemId]??0)+row.quantity;
   return {gold:state.character?.gold??0,materials};
  },[state.account.companionMaterials,state.inventory.stacks,state.bank.stacks,state.character?.gold]);
- const required=mission?companionExpeditionStaminaCost(mission.durationMs/3600000)*COMPANION_STAMINA_HP_PER_POINT:0;
+ const required=mission?(offer?rotatingExpeditionStaminaCost(mission.durationMs/3600000):companionExpeditionStaminaCost(mission.durationMs/3600000))*COMPANION_STAMINA_HP_PER_POINT:0;
  const automatic=automaticAdventureFood(foodStock,required,mission?.costs.materials??{});
  const food=quantities===undefined?automatic:foodStock.flatMap(i=>{const n=Number(quantities[i.id]??0);return Number.isSafeInteger(n)&&n>0?[{itemId:i.id,quantity:n}]:[]});
  const quantitiesValid=quantities===undefined||Object.entries(quantities).every(([id,value])=>{if(value===''||value==='0')return true;const n=Number(value);return /^\d+$/.test(value)&&Number.isSafeInteger(n)&&n>0&&n<=Math.min(9999,foodStock.find(i=>i.id===id)?.quantity??0);});
  const quote=mission?scoutingProvisionQuote({costs:{gold:mission.costs.gold,materials:mission.costs.materials??{}},healingHpRequired:required},wallet,food):undefined;
  const supplied=food.reduce((n,r)=>n+(foodStock.find(i=>i.id===r.itemId)?.heal??0)*r.quantity,0);
- const canSend=!!mission&&!!checked&&!!quote?.ok&&quantitiesValid&&food.length<=16&&snapshot.camp.active<snapshot.camp.capacity&&!busy;
+ const offerAvailable=!offer||!!snapshot.expeditionBoard&&snapshot.expeditionBoard.expiresAt>nowMs&&snapshot.expeditionBoard.offers.some(o=>o.offerId===offer.offerId&&!o.startedAssignmentId&&o.routeAvailableForCharacter);
+ const canSend=offerAvailable&&!!mission&&!!checked&&!!quote?.ok&&quantitiesValid&&food.length<=16&&snapshot.camp.active<snapshot.camp.capacity&&!busy;
  const portrait=(id:string)=>{const art=companionArtSource(id),name=companionServerDefinition(id)?.name??id;return <View key={id} accessible accessibilityRole="image" accessibilityLabel={name} style={[s.portrait,{borderColor:C.line,backgroundColor:C.panel2}]}>{art?<Image source={art} resizeMode="contain" style={s.art}/>:<Text style={{color:C.text}}>{name.slice(0,2)}</Text>}</View>};
  const button=(label:string,onPress:()=>void)=><Pressable accessibilityRole="button" disabled={busy} onPress={onPress} style={s.link}><Text style={{color:C.info,fontWeight:'700'}}>{label}</Text></Pressable>;
  if(!mission)return <Text style={{color:C.muted}}>{copy.none}</Text>;
  const region=SCOUT_ROUTES.find(r=>r.id===mission.routeId)?.zoneId;
- const durationMs=region&&checked?adventureDurationMs(mission.durationMs,region,team,owned,snapshot.account.level,snapshot.camp.level):undefined;
+ const durationMs=region&&checked?adventureDurationMs(mission.durationMs,region,team,owned,accountExplorationLevelFromXp(snapshot.account.xp),snapshot.camp.level):undefined;
  const estimate=durationMs===undefined?undefined:adventureDurationLabel(durationMs);
  const masteryXp=!mission.special&&rewards&&checked?.grade&&durationMs!==undefined?Math.min(COMPANION_MASTERY_MAX_XP-normalizeCompanionMasteryXp(state.account.companionMasteryXp),companionMasteryAward('expedition',{hours:durationMs/3600000,grade:checked.grade})):undefined;
  const xp=mission.special?mission.bonusExplorationXp:effectiveXp?scoutingRepeatXp(mission.routeId,mission.durationMs/60000,'camp'):0;
@@ -90,7 +94,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   ...(special?mission.rewardMaterials:rewards?.materials??[]).map(r=>({id:'material:'+r.itemId,label:ITEMS.find(i=>i.id===r.itemId)?.name??r.itemId,value:'×'+r.quantity.toLocaleString(language),icon:{resourceId:r.itemId}}))
  ];
  return <View style={s.root} onLayout={e=>{const w=e.nativeEvent.layout.width;setWidth(old=>Math.abs(old-w)>1?w:old)}}>
-  {!missionId&&missions.length>1?<View style={s.root}>{missions.map(m=><Pressable key={m.missionId} accessibilityRole="button" accessibilityState={{selected:m.missionId===mission.missionId,disabled:busy}} disabled={busy} onPress={()=>{setChosen(m.missionId);setTeamOverride(undefined);setQuantities(undefined)}} style={[s.card,{borderColor:m.missionId===mission.missionId?C.selectionLine:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{m.name} · {m.durationMs/3600000}h</Text></Pressable>)}</View>:null}
+  {!offer&&!missionId&&missions.length>1?<View style={s.root}>{missions.map(m=><Pressable key={m.missionId} accessibilityRole="button" accessibilityState={{selected:m.missionId===mission.missionId,disabled:busy}} disabled={busy} onPress={()=>{setChosen(m.missionId);setTeamOverride(undefined);setQuantities(undefined)}} style={[s.card,{borderColor:m.missionId===mission.missionId?C.selectionLine:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{m.name} · {m.durationMs/3600000}h</Text></Pressable>)}</View>:null}
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    {region&&!embedded?<View style={s.panorama}><ZoneSceneArtwork regionId={region}/></View>:null}
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{mission.name}</Text>
@@ -103,6 +107,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   {checked?<><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{t('rewards')}</Text>
    {Array.from({length:Math.ceil(rewardRows.length/(twoColumns?2:1))},(_,i)=>rewardRows.slice(i*(twoColumns?2:1),i*(twoColumns?2:1)+(twoColumns?2:1))).map((row,i)=><View key={i} style={s.rewardRow}>{row.map(r=><View key={r.id} style={[s.rewardCell,{backgroundColor:C.panel2}]}><View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.rewardIcon}>{'resourceId' in r.icon?<ResourceIcon resourceId={r.icon.resourceId} size={24}/>:<LineworkIcon name={r.icon.glyph} size={24} tint={C.info}/>}</View><View style={s.rewardText}><Text style={[s.meta,{color:C.muted}]}>{r.label}</Text><Text style={[s.heading,{color:C.accent}]}>{r.value}</Text></View></View>)}{twoColumns&&row.length===1?<View style={{flex:1,minWidth:0}}/>:null}</View>)}
+   {offer?<Text style={[s.meta,{color:C.info}]}>{t('rareFinds')}: {(offer.rareDiscoveryBps/100).toLocaleString(language,{maximumFractionDigits:2})}%</Text>:null}
    {!mission.special?<Text style={[s.meta,{color:C.muted}]}>{t('baseNote')}</Text>:null}
    {!mission.special&&trainingBusy?<Text style={[s.meta,{color:C.warning}]}>{t('xpBusy')}</Text>:null}
   </View>
@@ -117,7 +122,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
    {snapshot.camp.active>=snapshot.camp.capacity?<Text style={{color:C.warning}}>{t('campFull')}</Text>:null}
   </View>
   </>:null}
-  <Pressable accessibilityRole="button" accessibilityState={{disabled:!canSend}} disabled={!canSend} onPress={()=>{if(canSend)onSend({kind:'camp',missionId:mission.missionId,companionIds:team,earnExplorationXp:effectiveXp,food});}} style={[s.primary,{backgroundColor:C.selection,borderColor:C.selectionLine,opacity:canSend?1:.5}]}><Text style={{color:C.text,fontWeight:'800'}}>{t('start')}</Text></Pressable>
+  <Pressable accessibilityRole="button" accessibilityState={{disabled:!canSend}} disabled={!canSend} onPress={()=>{if(canSend)onSend({kind:'camp',missionId:mission.missionId,...(offer?{offerId:offer.offerId}:{}),companionIds:team,earnExplorationXp:effectiveXp,food});}} style={[s.primary,{backgroundColor:C.selection,borderColor:C.selectionLine,opacity:canSend?1:.5}]}><Text style={{color:C.text,fontWeight:'800'}}>{t('start')}</Text></Pressable>
  </View>;
 }
 const s=StyleSheet.create({root:{gap:8},card:{borderWidth:1,borderRadius:10,padding:10,gap:6},line:{flexDirection:'row',alignItems:'center',gap:6},heading:{fontSize:14,fontWeight:'800'},meta:{fontSize:12,lineHeight:17},link:{minHeight:44,justifyContent:'center',paddingHorizontal:6},portraits:{flexDirection:'row',flexWrap:'wrap',gap:4},portrait:{width:40,height:40,borderWidth:1,borderRadius:6,overflow:'hidden',alignItems:'center',justifyContent:'center'},art:{width:'100%',height:'100%'},choice:{minHeight:44,borderTopWidth:1,flexDirection:'row',alignItems:'center',gap:8,paddingVertical:4},rewardRow:{flexDirection:'row',gap:6,alignItems:'stretch'},rewardCell:{flex:1,minWidth:0,borderRadius:6,padding:7,gap:6,flexDirection:'row',alignItems:'center'},rewardIcon:{width:24,height:24,flexShrink:0,alignItems:'center',justifyContent:'center'},rewardText:{flex:1,minWidth:0,gap:2},input:{width:72,minHeight:44,borderWidth:1,borderRadius:8,padding:8,textAlign:'center'},primary:{minHeight:48,borderWidth:1,borderRadius:8,alignItems:'center',justifyContent:'center'},panorama:{height:110,borderRadius:8,overflow:'hidden'}});

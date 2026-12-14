@@ -1,3 +1,4 @@
+import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {projectExplorationSkillRows,explorationSkillProgressWithinLevel} from '../core/account-exploration-progress';
 import {useGameplayText} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
@@ -277,7 +278,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
  const professionRows:SkillNavigatorEntry[]=projectExplorationSkillRows(state).map(row=>{
   const category=skillNavigatorCategoryFor(row.skillId);
   return {id:row.skillId,name:row.skillId==='forge'?gt('Forge'):gl(row.skillId),level:row.level,xp:row.xp,
-   subtitle:row.skillId==='faith'?gl('devotion'):row.skillId==='exploration'?gl('adventure skill'):category==='other'?n('Other'):gl(category==='crafting'?'crafting':'gathering'),
+   subtitle:row.skillId==='faith'?gl('devotion'):row.skillId==='exploration'?(accountExplorationProgress(state)?scoutingReviewText(language,'Account-wide skill'):gl('adventure skill')):category==='other'?n('Other'):gl(category==='crafting'?'crafting':'gathering'),
    category,route:skillNavigatorRouteFor(row.skillId)};
  });
  const companionRows:SkillNavigatorEntry[]=[

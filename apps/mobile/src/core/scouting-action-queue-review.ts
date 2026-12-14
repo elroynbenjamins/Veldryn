@@ -31,7 +31,7 @@ function validAction(value:unknown):value is ScoutAction{
  const c=a.command;
  if(c.kind==='route')return id(c.routeId);
  if(c.kind==='practice'||c.kind==='survey')return id(c.routeId)&&validMinutes(c.trainingMinutes)&&(c.kind!=='survey'||c.companionIds.length>0);
- return c.kind==='camp'&&id(c.missionId)&&c.companionIds.length>0&&typeof c.earnExplorationXp==='boolean'&&Array.isArray(c.food)&&c.food.every(f=>!!f&&id(f.itemId)&&Number.isSafeInteger(f.quantity)&&f.quantity>0&&f.quantity<=9999);
+ return c.kind==='camp'&&id(c.missionId)&&(c.offerId===undefined||id(c.offerId))&&c.companionIds.length>0&&typeof c.earnExplorationXp==='boolean'&&Array.isArray(c.food)&&c.food.every(f=>!!f&&id(f.itemId)&&Number.isSafeInteger(f.quantity)&&f.quantity>0&&f.quantity<=9999);
 }
 export function parsePendingScoutAction(raw:string|null,accountId:string):PendingScoutAction|undefined{
  if(raw===null)return;

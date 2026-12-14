@@ -5,6 +5,11 @@ on:
     branches: ['integration/2-0-1-scouting-release-candidate']
   pull_request:
     paths:
+      - 'apps/mobile/src/core/progression.ts'
+      - 'apps/mobile/src/core/exploration-scouting-online-review.ts'
+      - 'apps/mobile/src/core/exploration-scouting-cutover-ui-review.ts'
+      - 'apps/mobile/tests/exploration-scouting-online-review.ts'
+      - 'backend/supabase/release-candidates/account-exploration-xp-curve-v2.sql'
       - 'tools/exploration-scouting-postgres-review*'
       - 'tools/scouting-starter-settlement-candidate*'
       - 'tools/scouting-full-settlement-*'
@@ -13,8 +18,6 @@ on:
       - 'backend/online/scouting-*review.ts'
       - 'backend/online/scouting-hosted-*-candidate.ts'
       - 'tools/scouting-hosted-db-candidate-test.mjs'
-      - 'backend/supabase/release-candidates/account-exploration-xp-curve-v2.sql'
-      - 'apps/mobile/src/core/progression.ts'
       - 'backend/supabase/release-candidates/exploration-*.sql'
       - 'backend/supabase/release-candidates/scouting-*.sql'
       - 'backend/supabase/tests/exploration-*.sql'

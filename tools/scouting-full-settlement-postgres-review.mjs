@@ -304,3 +304,76 @@ assert.equal(httpSnapshot.status,200);assert.equal((await httpSnapshot.json()).a
 const resolved=await runtime(request('/resolve',{operation:'dispatch',requestId:special.requestId,command:special.command}));
 assert.equal(resolved.status,200);assert.equal((await resolved.json()).outcome,'committed');
 console.log('PASS real disposable PostgreSQL candidate: full camp, canonical wallet and provisions, cross-connection replay, rollback, custody, cancellation, achievements and special mission');
+
+// Rotating expeditions explicitly enabled ONLY in this disposable database
+// coordinator. Production runtime remains default-off.
+const {ScoutingSettlementTransactionReview}=require('../apps/mobile/.core-build/backend/online/scouting-settlement-transaction-review.js');
+const {createScoutingSqlStoreReview}=require('../apps/mobile/.core-build/backend/online/scouting-sql-store-review.js');
+const {rollExpeditionRareDiscovery}=require('../apps/mobile/.core-build/backend/src/server/exploration/rotating-expedition-board-review.js');
+const {EXPEDITION_RARE_FIND}=require('../apps/mobile/.core-build/backend/online/rotating-expedition-transaction-review.js');
+const {rotatingExpeditionStaminaCost}=require('../apps/mobile/.core-build/apps/mobile/src/core/companion-provisions.js');
+let rotatingSeed='disposable-board-fixture-0000000000001';
+const rotating=()=>new ScoutingSettlementTransactionReview(createScoutingSqlStoreReview(db),true,()=>rotatingSeed,true,true);
+const readHistory=async()=>(await read('select payload from scouting_qa.full_history_v1 where account_id=$1',[A]))[0].payload;
+const initialBoardSave=await saved();
+// Concurrent first reads must serialize one persisted rotation.
+const boardReads=await Promise.all([rotating().snapshot(A,C),rotating().snapshot(A,C)]);
+const board=boardReads[0].expeditionBoard;
+assert.ok(board&&board.offers.length>=2&&board.offers.length<=6);
+assert.deepEqual(boardReads[1].expeditionBoard,board);
+assert.equal(Number((await saved()).revision),Number(initialBoardSave.revision)+1);
+assert.deepEqual((await rotating().snapshot(A,C)).expeditionBoard,board);
+assert.equal(Number((await saved()).revision),Number(initialBoardSave.revision)+1);
+assert.equal((await repo.snapshot(A,C)).expeditionBoard,undefined);
+const offer=board.offers.filter(o=>o.routeAvailableForCharacter).sort((a,b)=>a.template.minutes-b.template.minutes)[0];
+assert.ok(offer);
+const rotatingId='rotating_sql_001';
+const privateOffer=(await readHistory()).ledger.expeditionBoard.offers.find(o=>o.offerId===offer.offerId);
+for(let i=0;i<100000;i++){
+ const seed='disposable-rare-fixture-000000000000:'+i;
+ if(rollExpeditionRareDiscovery({accountId:A,assignmentId:rotatingId,offer:privateOffer,secret:seed})){rotatingSeed=seed;break;}
+}
+assert.ok(rollExpeditionRareDiscovery({accountId:A,assignmentId:rotatingId,offer:privateOffer,secret:rotatingSeed}));
+const foodCount=Math.ceil(rotatingExpeditionStaminaCost(offer.template.minutes/60)*10/15);
+const rotatingRequest={kind:'camp',requestId:rotatingId,offerId:offer.offerId,missionId:offer.template.id,companionIds:['UNIT_001'],earnExplorationXp:true,food:[{itemId:'TRAVEL_RATION',quantity:foodCount}]};
+// Top up only the isolated fixture's provisions, not any live account.
+const fixtureSave=(await saved()).state;
+fixtureSave.bank.stacks=fixtureSave.bank.stacks.filter(x=>x.itemId!=='TRAVEL_RATION').concat({itemId:'TRAVEL_RATION',quantity:100});
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(fixtureSave)]);
+const preRotating=await saved(),preHistory=await readHistory();
+await assert.rejects(rotating().dispatch(A,C,{...rotatingRequest,food:[]}),/missing_stamina/);
+failSave=true;
+try{await assert.rejects(rotating().dispatch(A,C,rotatingRequest),/injected_save_failure/);}finally{failSave=false;}
+assert.deepEqual(await saved(),preRotating);
+assert.deepEqual(await readHistory(),preHistory,'offer consumption must roll back with failed save');
+assert.equal((await read('select assignment_id from public.scouting_assignments_v1 where account_id=$1 and assignment_id=$2',[A,rotatingId])).length,0);
+const startedRotating=await Promise.all([rotating().dispatch(A,C,rotatingRequest),rotating().dispatch(A,C,rotatingRequest)]);
+assert.equal(startedRotating.filter(x=>!x.idempotentReplay).length,1);
+assert.ok(startedRotating.every(x=>x.assignment.offerId===offer.offerId));
+const postRotating=await saved();
+assert.equal(postRotating.wallet,preRotating.wallet-offer.template.goldCost);
+assert.equal(Number(postRotating.revision),Number(preRotating.revision)+1);
+assert.equal(postRotating.state.bank.stacks.find(x=>x.itemId==='TRAVEL_RATION').quantity,100-foodCount);
+const persisted=await readHistory();
+assert.equal(persisted.ledger.expeditionBoard.offers.find(o=>o.offerId===offer.offerId).startedAssignmentId,rotatingId);
+assert.deepEqual(persisted.ledger.camps.find(r=>r.requestId===rotatingId).privateRareDiscovery,{itemId:EXPEDITION_RARE_FIND[offer.template.region],quantity:1});
+assert.ok(!JSON.stringify(startedRotating).includes('privateRareDiscovery'));
+await assert.rejects(rotating().dispatch(A,C,{...rotatingRequest,requestId:'rotating_sql_002'}),/expedition_offer_unavailable/);
+await assert.rejects(rotating().claim(A,C,{requestId:'rotating_claim_001',assignmentId:rotatingId}),/not_ready/);
+await db.transaction(async sql=>{
+ const [{payload}]=(await sql.query('select payload from scouting_qa.full_history_v1 where account_id=$1 for update',[A])).rows;
+ const r=payload.ledger.camps.find(x=>x.requestId===rotatingId),duration=r.endsAt-r.startedAt;r.endsAt=Date.now()-1000;r.startedAt=r.endsAt-duration;
+ await sql.query('update scouting_qa.full_history_v1 set payload=$2::jsonb where account_id=$1 returning account_id',[A,JSON.stringify(payload)]);
+ await sql.query('update public.scouting_assignments_v1 set started_at=$3,ends_at=$4 where account_id=$1 and assignment_id=$2 returning assignment_id',[A,rotatingId,new Date(r.startedAt).toISOString(),new Date(r.endsAt).toISOString()]);
+});
+const rotatingClaim={requestId:'rotating_claim_001',assignmentId:rotatingId};
+// Disabling new offers must still allow settlement and request recovery.
+const paused=new ScoutingSettlementTransactionReview(createScoutingSqlStoreReview(db),true,undefined,true,false);
+const paidRotating=await Promise.all([rotating().claim(A,C,rotatingClaim),paused.claim(A,C,rotatingClaim)]);
+assert.equal(paidRotating.filter(x=>!x.idempotentReplay).length,1);
+assert.deepEqual(paidRotating[0].reward,paidRotating[1].reward);
+assert.deepEqual(paidRotating[0].reward.rareDiscovery,{itemId:EXPEDITION_RARE_FIND[offer.template.region],quantity:1});
+assert.equal((await saved()).wallet,postRotating.wallet+paidRotating[0].reward.companionReward.gold);
+assert.equal((await read('select assignment_id from public.scouting_claims_v1 where account_id=$1 and assignment_id=$2',[A,rotatingId])).length,1);
+assert.equal((await readHistory()).ledger.camps.find(r=>r.requestId===rotatingId).status,'claimed');
+console.log('PASS real disposable PostgreSQL rotating board: concurrent snapshot, durable consumption, exact debit, rollback, private rare settlement and paused claim replay');

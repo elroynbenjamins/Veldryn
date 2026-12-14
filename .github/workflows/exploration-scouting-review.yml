@@ -30,6 +30,9 @@ on:
       - 'apps/mobile/src/core/exploration-account-review.ts'
       - 'apps/mobile/src/core/exploration-scouting-settlement-review.ts'
       - 'apps/mobile/tests/exploration-account-settlement-review.ts'
+      - 'apps/mobile/tests/rotating-expedition-transaction-review.ts'
+      - 'backend/online/rotating-expedition-transaction-review.ts'
+      - 'backend/src/server/companions/assignments.ts'
       - 'apps/mobile/src/core/exploration-scouting-balance-review.ts'
       - 'apps/mobile/src/core/exploration-discovery-review.ts'
       - 'apps/mobile/tests/exploration-scouting-balance-review.ts'
@@ -124,6 +127,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-elite-discovery-roll-review.js
+      - run: node ../../backend/.scouting-review-build/server/exploration/__tests__/rotating-expedition-board-review.js
       - run: node ../../tools/verify-exploration-scouting-2-release-gate.mjs
       - run: node .core-build/apps/mobile/tests/exploration-scouting-review.js
       - run: node .core-build/apps/mobile/tests/exploration-scouting-tutorial-review.js
@@ -139,6 +143,7 @@ jobs:
       - run: node .core-build/apps/mobile/tests/exploration-scouting-board-review.js
 
       - run: node .core-build/apps/mobile/tests/exploration-account-settlement-review.js
+      - run: node .core-build/apps/mobile/tests/rotating-expedition-transaction-review.js
 
       - run: node .core-build/apps/mobile/tests/exploration-scouting-balance-review.js
 

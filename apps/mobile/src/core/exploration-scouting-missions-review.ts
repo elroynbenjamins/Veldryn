@@ -1,9 +1,9 @@
 import {scoutingRepeatXp,scoutingCompanionXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 /** Hidden mission catalogue adapter. No rewards are issued or persisted. */
 import {COMPANION_MISSIONS,COMPANION_EXPEDITION_BOND_RATE,COMPANION_EXPEDITION_PEN_DURATION_REDUCTION} from '../../../../backend/src/server/companions/content';
-import {validateCompanionMissionTeam,rolloverCompanionAssignmentStatuses,companionExpeditionPenCapacity} from '../../../../backend/src/server/companions/assignments';
+import {validateCompanionMissionDefinitionTeam,rolloverCompanionAssignmentStatuses,companionExpeditionPenCapacity} from '../../../../backend/src/server/companions/assignments';
 import {SCOUT_ROUTES,scoutingAvailability,scoutingTeamBonus,scoutingReservedCompanionIds,type ScoutAuthority,type ScoutState,type ScoutReceipt} from './exploration-scouting-review';
-import {companionExpeditionStaminaCost,COMPANION_STAMINA_HP_PER_POINT} from './companion-provisions';
+import {companionExpeditionStaminaCost,rotatingExpeditionStaminaCost,COMPANION_STAMINA_HP_PER_POINT} from './companion-provisions';
 import {explorationScoutingSpeedMultiplier} from '../content/exploration';
 export const SCOUT_MISSION_REVIEW_RELEASED=false as const;
 const missionLevel:Readonly<Record<string,number>>={
@@ -25,12 +25,13 @@ const routeByMission:Readonly<Record<string,string>>={
 export const SCOUT_OPTIONAL_MISSIONS=COMPANION_MISSIONS.filter(m=>Object.hasOwn(missionLevel,m.id)).map(m=>({
  missionId:m.id,routeId:'scout2:'+routeByMission[m.id],name:m.name,originId:m.originId,requiredExplorationLevel:missionLevel[m.id],durationMs:m.durationMs,minimumPenLevel:m.minimumPenLevel??1,base:m
 }));
+export type TrustedScoutingMission=typeof SCOUT_OPTIONAL_MISSIONS[number];
 const fail=(reason:string)=>({ok:false as const,reason});
-export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuthority;receipts:readonly ScoutReceipt[];missionId:string;companionIds:string[];pensLevel:number;now:number;earnExplorationXp?:boolean}){
+export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuthority;receipts:readonly ScoutReceipt[];missionId:string;companionIds:string[];pensLevel:number;now:number;earnExplorationXp?:boolean},trustedMission?:TrustedScoutingMission){
  const {state,authority,receipts,companionIds,pensLevel,now}=input;
  if(!state.accountId||!state.characterId||!Number.isSafeInteger(now)||now<0||!Number.isInteger(pensLevel)||pensLevel<0||pensLevel>3)return fail('invalid_request');
- const m=SCOUT_OPTIONAL_MISSIONS.find(x=>x.missionId===input.missionId);
- if(!m)return fail('mission_unavailable');
+ const m=trustedMission??SCOUT_OPTIONAL_MISSIONS.find(x=>x.missionId===input.missionId);
+ if(!m||m.missionId!==input.missionId||m.base.id!==input.missionId||m.durationMs!==m.base.durationMs)return fail('mission_unavailable');
  const route=SCOUT_ROUTES.find(r=>r.id===m.routeId);
  if(!route||!route.released||!state.discoveredRouteIds.includes(route.legacyId))return fail('discover_route_first');
  if(state.explorationLevel<m.requiredExplorationLevel||scoutingAvailability(state,route,'survey')!=='available')return fail('exploration_level');
@@ -41,7 +42,7 @@ export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuth
  if(xpEnabled&&(active.length||camps.some(a=>a.explorationXp>0)))return fail('scout_slot_busy');
  if(legacy.filter(x=>x.status==='active').length+camps.filter(a=>a.endsAt>now).length>=companionExpeditionPenCapacity(pensLevel))return fail('pen_capacity');
  const reserved=scoutingReservedCompanionIds(state.accountId,authority,receipts);
- const team=validateCompanionMissionTeam({missionId:m.missionId,companionIds,owned:authority.owned,assignments:legacy,equippedCompanionIds:authority.equipped,lockedTrialCompanionIds:authority.trialLocked,unavailableCompanionIds:reserved,expeditionPensLevel:pensLevel});
+ const team=validateCompanionMissionDefinitionTeam(m.base,{companionIds,owned:authority.owned,assignments:legacy,equippedCompanionIds:authority.equipped,lockedTrialCompanionIds:authority.trialLocked,unavailableCompanionIds:reserved,expeditionPensLevel:pensLevel});
  if(!team.ok)return fail(team.reason);
  // Preserve the authored gold/material sink. Base rewards only: no additional bonus
  // roll, rarity item, gold multiplier or Bondstone issuance in this review.
@@ -50,7 +51,9 @@ export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuth
  // Training rate: optional missions trade half of pure survey XP for other rewards.
  // No extra XP per companion; one active XP-bearing team per account.
  const explorationXp=xpEnabled?scoutingRepeatXp(route.legacyId,m.durationMs/60000,'camp'):0;
- const stamina=companionExpeditionStaminaCost(hours);
+ // New short offers scale provisions proportionally; existing missions keep
+ // their historical food cost. No speed bonus reduces the provision charge.
+ const stamina=trustedMission?rotatingExpeditionStaminaCost(hours):companionExpeditionStaminaCost(hours);
  const base=m.base.baseRewards;
  return {ok:true as const,missionId:m.missionId,routeId:m.routeId,durationMs,explorationXp,grade:team.grade,stamina,healingHpRequired:stamina*COMPANION_STAMINA_HP_PER_POINT,
   costs:{gold:m.base.costs.gold,materials:{...m.base.costs.materials}},preview:{

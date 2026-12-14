@@ -1,3 +1,4 @@
+import {accountExplorationLevelFromXp} from './progression';
 import {SCOUT_ROUTES,scoutingAvailability,type ScoutState} from './exploration-scouting-review';
 import type {ScoutingSnapshotProjection} from '../../../../backend/src/server/exploration/scouting-types';
 export const SCOUTING_ONLINE_VIEW_RELEASED=false as const;
@@ -6,7 +7,7 @@ export function scoutingOnlineView(snapshot:ScoutingSnapshotProjection,character
  const assignments=snapshot.assignments.map(a=>({...a,otherCharacter:a.characterId!==characterId}));
  return {
   source:'server' as const,
-  account:{id:snapshot.account.accountId,level:snapshot.account.level,xp:snapshot.account.xp,retainedSlots:snapshot.account.retainedSlots,discoveries:snapshot.account.creditedDiscoveryIds.length},
+  account:{id:snapshot.account.accountId,level:accountExplorationLevelFromXp(snapshot.account.xp),xp:snapshot.account.xp,retainedSlots:snapshot.account.retainedSlots,discoveries:snapshot.account.creditedDiscoveryIds.length},
   character:{id:characterId,regions:[...snapshot.character.retainedRegionIds],areas:[...snapshot.character.retainedAreaIds],routes:[...snapshot.character.discoveredRouteIds]},
   camp:{...snapshot.camp,free:Math.max(0,snapshot.camp.capacity-snapshot.camp.active)},
   assignments,
@@ -32,7 +33,7 @@ export function scoutingOnlineTutorial(snapshot:ScoutingSnapshotProjection,accou
  }
  if(!starterQuestActive)return undefined;
  if(snapshot.character.discoveredRouteIds.some(id=>id==='SCOUT_GREENFIELDS'||id==='SCOUT_IRONWOOD'))return {phase:'story',title:'First exploration complete',body:'Check your story objective in the Journal. Further discoveries, travel and combat access are separate.',label:'Asterfall Journal'} as const;
- const state:ScoutState={accountId,characterId,explorationLevel:snapshot.account.level,explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.retainedPrerequisiteRouteIds??[]};
+ const state:ScoutState={accountId,characterId,explorationLevel:accountExplorationLevelFromXp(snapshot.account.xp),explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.retainedPrerequisiteRouteIds??[]};
  const starter=SCOUT_ROUTES.filter(r=>r.legacyId==='SCOUT_GREENFIELDS');
  const next=starter.find(r=>scoutingAvailability(state,r,'route')==='available');
  if(next)return {phase:'route',title:'Map your next route',body:'Choose an available companion. First-time route mapping is guaranteed and no food is needed.',label:next.name,routeId:next.id} as const;

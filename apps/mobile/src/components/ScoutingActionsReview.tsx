@@ -8,6 +8,8 @@ import {companionArtSource} from '../theme/companion-art';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {LineworkIcon} from './LineworkIcon';
+import {ResourceIcon} from './ResourceIcon';
+import {ITEMS} from '../content/items';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {randomUUID} from 'expo-crypto';
 import type {GameState} from '../core/types';
@@ -69,7 +71,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  },[scope.accountId,loadAttempt]);
  const owns=scoutSnapshotMatches(scope,snapshot)&&state.account.longTermAccountScopeId===scope.accountId&&state.character?.id===scope.characterId;
  const running=snapshot.assignments.filter(a=>a.status==='active'||a.status==='completed');
- const recentClaimed=recruitmentRequired?[]:snapshot.assignments.filter(a=>a.status==='claimed'&&a.characterId===scope.characterId&&a.companionMasteryXpAwarded!==undefined).sort((a,b)=>Date.parse(b.endsAt)-Date.parse(a.endsAt)||a.assignmentId.localeCompare(b.assignmentId)).slice(0,5);
+ const recentClaimed=recruitmentRequired?[]:snapshot.assignments.filter(a=>a.status==='claimed'&&a.characterId===scope.characterId&&(a.companionMasteryXpAwarded!==undefined||a.rareDiscovery!==undefined)).sort((a,b)=>Date.parse(b.endsAt)-Date.parse(a.endsAt)||a.assignmentId.localeCompare(b.assignmentId)).slice(0,5);
  const reports=[...running].sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed')||Date.parse(a.endsAt)-Date.parse(b.endsAt)||a.assignmentId.localeCompare(b.assignmentId)).concat(recentClaimed);
  const trainingBusy=running.some(a=>a.kind!=='camp'||a.explorationXp>0);
  useEffect(()=>{
@@ -218,6 +220,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
     <Text style={[s.reportHeading,{color:C.text}]}>{a.missionName??(a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.name??a.missionId:a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.kind)}</Text>
     {!claimed&&a.explorationXp+(a.bonusExplorationXp??0)>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{(a.explorationXp+(a.bonusExplorationXp??0)).toLocaleString(language)} XP</Text>:null}
     {claimed&&a.companionMasteryXpAwarded!==undefined?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{a.companionMasteryXpAwarded.toLocaleString(language)} {adventure('masteryXp')}</Text>:null}
+    {claimed&&a.rareDiscovery?<View style={s.reportMeta}><ResourceIcon resourceId={a.rareDiscovery.itemId} size={22}/><Text style={{flex:1,color:C.accent,fontSize:12,fontWeight:'700'}}>{adventure('rareDiscovery')}: {ITEMS.find(i=>i.id===a.rareDiscovery?.itemId)?.name??a.rareDiscovery.itemId} ×{a.rareDiscovery.quantity}</Text></View>:null}
     {a.companionIds.length?<View style={s.reportCompanions}>{a.companionIds.map(id=>{const art=companionArtSource(id),name=companionServerDefinition(id)?.name??id;return <View key={id} accessible accessibilityRole="image" accessibilityLabel={name} style={[s.reportCompanion,{backgroundColor:C.panel2,borderColor:C.line}]}>{art?<Image source={art} resizeMode="contain" style={s.reportCompanionImage}/>:<Text style={{color:C.muted,fontSize:10}}>{name.slice(0,2)}</Text>}</View>;})}</View>:<Text style={[s.body,{color:C.muted}]}>{copy.guide}</Text>}
     <Text style={[s.body,{color:C.muted}]}>{activityLabel(a.kind)}{region?' · '+zoneName(region):''}</Text></View></View>
     <View style={[s.reportFooter,{borderTopColor:C.line}]}>

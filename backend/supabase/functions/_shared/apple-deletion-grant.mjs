@@ -1,7 +1,7 @@
 // Server-only, deliberately not wired to an HTTP endpoint or deletion job.
 const APPLE_ORIGIN='https://appleid.apple.com';
 export const APPLE_NATIVE_CLIENT_ID='com.elroybenjamins.veldryn';
-const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleErasureScopeEnabled} from './apple-erasure-scope.mjs';
 const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const MAX_TOKEN=16384;
 const b64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
@@ -17,7 +17,7 @@ export class AppleGrantError extends Error{
  constructor(code){super(code);this.name='AppleGrantError';this.code=code;}
 }
 function requireStage(config){
- if(config?.supabaseUrl!==STAGING||config?.enabled!==true||config?.clientId!==APPLE_NATIVE_CLIENT_ID)throw new AppleGrantError('disabled');
+ if(!appleErasureScopeEnabled(config))throw new AppleGrantError('disabled');
 }
 function requireConfig(config){
  requireStage(config);

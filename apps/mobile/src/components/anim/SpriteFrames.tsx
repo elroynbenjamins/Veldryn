@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {Animated,Easing,View,type ImageSourcePropType,type StyleProp,type ViewStyle} from 'react-native';
 import {heldSteps,sheetOffsetTrack} from '../../core/sprite-animation';
 import {COMBAT_FX,PIXEL_UNIT,type PixelSpriteSheet} from '../../theme/pixel-scene-assets';
-import {track as stepped,type Progress} from './motion';
+import {LOOP_NATIVE_DRIVER,track as stepped,type Progress} from './motion';
 
 
 /**
@@ -16,7 +16,7 @@ export function SpriteFrames({sheet,progress,unit=PIXEL_UNIT,frame=0,tintColor,s
 }){
   const width=sheet.frameWidth*unit,height=sheet.frameHeight*unit;
   const track=useMemo(()=>sheetOffsetTrack(sheet.durationsMs,width),[sheet.durationsMs,width]);
-  const translateX=progress?stepped(progress,track):-Math.min(sheet.frames-1,Math.max(0,frame))*width;
+  const translateX=useMemo(()=>progress?stepped(progress,track):-Math.min(sheet.frames-1,Math.max(0,frame))*width,[progress,track,sheet.frames,frame,width]);
   return <View pointerEvents="none" style={[{width,height,overflow:'hidden'},style]}>
     <Animated.Image source={sheet.source} fadeDuration={0} resizeMode="stretch"
       style={[{width:width*sheet.frames,height,transform:[{translateX}]},tintColor?{tintColor}:null]}/>
@@ -39,7 +39,7 @@ export function PixelFx({name,color,eventKey,durationMs=340,delayMs=0,unit=PIXEL
   useEffect(()=>{
     progress.stopAnimation();progress.setValue(0);
     if(!enabled||eventKey===undefined)return;
-    const play=Animated.timing(progress,{toValue:1,duration:durationMs,easing:Easing.linear,useNativeDriver:true});
+    const play=Animated.timing(progress,{toValue:1,duration:durationMs,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false});
     const animation=delayMs>0?Animated.sequence([Animated.delay(delayMs),play]):play;
     animation.start();
     return()=>animation.stop();

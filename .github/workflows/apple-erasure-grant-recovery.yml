@@ -14,6 +14,7 @@ on:
       - 'backend/supabase/functions/_shared/apple-erasure-worker-stage.mjs'
       - 'backend/tests/apple-erasure-worker-stage.test.mjs'
       - 'docs/operations/account-erasure-apple-worker-capture-candidate.sql'
+      - 'docs/operations/account-erasure-apple-transition-guard-candidate.sql'
       - 'backend/tests/fixtures/account-erasure-apple-worker-capture.test.sql'
       - 'backend/supabase/functions/_shared/apple-erasure-capture-stage.mjs'
       - 'backend/supabase/functions/_shared/apple-erasure-capture-http.mjs'

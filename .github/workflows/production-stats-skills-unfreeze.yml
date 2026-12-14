@@ -1,0 +1,64 @@
+name: Unfreeze production Stats and Skills 2.0
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type UNFREEZE_PRODUCTION_STATS_SKILLS to restore saving and Stat Tree authority
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Serialize with the existing production deployment and freeze workflows.
+concurrency:
+  group: supabase-deploy-production
+  cancel-in-progress: false
+
+# The deliberate counterpart to production-stats-skills-freeze. The freeze was
+# one way: nothing restored VELDRYN_PRODUCTION_CHOICE_SAVE_ENABLED, so saving
+# stayed 404 even once the ops_remote_config pilot row was enabled again.
+#
+# This restores exactly two capabilities and no more:
+#   * choice-loadouts saving, so a build slot can be created and a stat tree
+#     stored at all;
+#   * solo and regional Stat Tree authority, so a stored tree reaches combat.
+#
+# It deliberately does NOT touch COMPACT_SKILL_TREE_AUTHORITY or
+# REGIONAL_SKILL_TREE_AUTHORITY. Saved skills stay stored but unexecuted, which
+# is what the pilot row's own note describes, and it keeps the combat-start
+# skill validation path switched off. It also leaves the two COOP_* flags alone,
+# because nothing records whether they were on before the freeze.
+jobs:
+  unfreeze:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: supabase-production
+    timeout-minutes: 10
+    env:
+      PROJECT_REF: nyjwigipamnvpdvpauuv
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      CONFIRMATION: ${{ inputs.confirmation }}
+    steps:
+      - name: Validate explicit confirmation and production target
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = UNFREEZE_PRODUCTION_STATS_SKILLS
+          test "$PROJECT_REF" = nyjwigipamnvpdvpauuv
+          test -n "$SUPABASE_ACCESS_TOKEN"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Restore choice saving and solo/regional Stat Tree authority
+        run: |
+          set -euo pipefail
+          active_from_ms="$(date +%s%3N)"
+          supabase secrets set \
+            VELDRYN_PRODUCTION_CHOICE_SAVE_ENABLED=true \
+            SOLO_STAT_TREE_AUTHORITY=true \
+            REGIONAL_STAT_TREE_AUTHORITY=true \
+            SOLO_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
+            REGIONAL_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
+            --project-ref "$PROJECT_REF" --yes
+          echo "Unfreeze submitted. Verify a saved stat tree reaches the character sheet before closing."
+# No deployment, database migration, player-state mutation, or staging access.

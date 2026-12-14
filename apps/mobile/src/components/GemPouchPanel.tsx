@@ -192,7 +192,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
           <Text style={s.itemName}>{p('You will receive')}</Text>
           {conversionQuote.quote?.outputs.map(output=><View key={output.itemId} style={s.gemHero}><ItemArtwork itemId={output.itemId} size={34}/><Text style={s.itemName}>{output.quantity}× {localizedItemName(language,output.itemId)}</Text></View>)}
           <Text style={s.meta}>{p('Pouch slots: {before} → {after}',{before:conversionQuote.quote?.pouchSlotsBefore??0,after:conversionQuote.quote?.pouchSlotsAfter??0})}</Text>
-          <Text style={s.meta}>{p('Outputs go to Gem Pouch, Inventory or Bank. No gold or XP is exchanged.')}</Text>
+          <Text style={s.meta}>{p('Converted gems use the usual gem storage. No gold or XP is exchanged.')}</Text>
         </View>:<>
         <View style={s.actions}>
           <GameButton compact tone="secondary" title={p(eligibleConversions.length>LEGACY_GEM_CONVERSION_MAX_ROWS?'Select first 100 eligible':'Select all eligible')} disabled={busy||!eligibleConversions.length} onPress={()=>setConversionCounts(Object.fromEntries(eligibleConversions.slice(0,LEGACY_GEM_CONVERSION_MAX_ROWS).map(row=>[row.itemId,Math.min(row.quantity,LEGACY_GEM_CONVERSION_MAX_QUANTITY)])))}/>

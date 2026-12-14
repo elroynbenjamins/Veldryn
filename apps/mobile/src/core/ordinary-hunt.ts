@@ -1,5 +1,5 @@
 import {random01} from './rng';
-import {createNativeSoloOffenseV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
+import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
 import {balanceZone} from './balance-zone';
 import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierSumV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronProcV2,compactIronDefensiveHuntV2,compactDirectGuardTimelineV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
@@ -83,7 +83,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   let enemySwing=1,elapsedCastMs=0,nextPlayerSeconds=round(searchSeconds+interval);
   const knifeTalents=options.compactSkills?.knifeTalentTimeline===true;
   const directGuard=compactDirectGuardTimelineV2(options.compactSkills);
-  const timedHaste=options.compactSkills?.direct.some(skill=>skill.modifiers?.some(m=>m.tag==='haste'))===true||knifeTalents&&!!options.compactSkills?.passiveRanks?.['v2:passive:knife_dancer:critical_tempo']||directGuard&&!!options.compactSkills?.passiveRanks?.['v2:passive:ironwarden:vengeful_rhythm'];
+  const timedHaste=!!options.nativeSoloOffense?.momentum||options.compactSkills?.direct.some(skill=>skill.modifiers?.some(m=>m.tag==='haste'))===true||knifeTalents&&!!options.compactSkills?.passiveRanks?.['v2:passive:knife_dancer:critical_tempo']||directGuard&&!!options.compactSkills?.passiveRanks?.['v2:passive:ironwarden:vengeful_rhythm'];
   // One chronological planner for enemy swings, periodic damage and cast
   // boundaries. The actual incoming HP damage is still settled by game.ts
   // from the existing normalized pressure budget; never fabricate a hit or
@@ -114,15 +114,15 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
             const critical=landed&&random01(rollSeed+':critical',enemySwing-1)<clamp(options.critChance+compactCriticalBonusV2(modifiers,enemyAt,'outgoing'),0,.65);
             const spread=.9+random01(rollSeed+':variance',enemySwing-1)*.2;
             const scale=compactStrikeScaleV2({id:proc.id,name:proc.name,priority:0,cooldownMs:10000,damage:[{coeff:proc.coeff,channel:'physical'}]},options.treeDamage,options.abilityPower??0,enemyHp/monsterHp);
-            const damage=landed?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)*scale*compactDamageModifierV2(modifiers,enemyAt,'outgoing')*gems.multiplier(enemyAt,enemyHp,monsterHp)))):0;
-            enemyHp-=damage;if(damage>0)gems.directHit(enemyAt);finishSeconds=enemyAt/1000;
+            const damage=landed?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)*scale*compactDamageModifierV2(modifiers,enemyAt,'outgoing')*gems.multiplier(enemyAt,enemyHp,monsterHp,false,nativeSoloNegativeCategoriesV2(modifiers,dots,enemyAt))))):0;
+            enemyHp-=damage;if(damage>0)gems.directHit(enemyAt,critical,false);finishSeconds=enemyAt/1000;
             strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical,...(landed?{activeAbility:{source:'class',id:proc.id,name:proc.name,kind:'damage',amount:damage} as const}:{missed:true})});
           }
         }
         enemySwing++;
       }else{
         const tick=compactPopTickV2(dots,tickAt)!;
-        const damage=Math.min(enemyHp,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(modifiers,tick.atMs,'outgoing')*gems.multiplier(tick.atMs,enemyHp,monsterHp))));
+        const damage=Math.min(enemyHp,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(modifiers,tick.atMs,'outgoing')*gems.multiplier(tick.atMs,enemyHp,monsterHp,true,nativeSoloNegativeCategoriesV2(modifiers,dots,tick.atMs)))));
         enemyHp-=damage;finishSeconds=tick.atMs/1000;
         const gained=compactGainResourceV2(resource,'periodic_hit',tick.atMs,tick.id);
         strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical:false,...(gained?{resourceBefore:gained.before,resourceAfter:gained.after}:{}),activeAbility:{source:'class',id:tick.id,name:tick.name,kind:'damage',amount:damage}});
@@ -148,7 +148,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const critical=landed&&random01(seed+':critical',i)<clamp(options.critChance+compactCriticalBonusV2(modifiers,atSeconds*1000,'outgoing'),0,.65);
     const spread=.9+random01(seed+':variance',i)*.2;
     // The full engine starts the authored cooldown at cast initiation.
-    if(skill)skillReadyAt.set(skill.id,castStartSeconds*1000+Math.round(skill.cooldownMs/compactHasteScaleV2(modifiers,castStartSeconds*1000)));
+    if(skill)skillReadyAt.set(skill.id,castStartSeconds*1000+Math.round(skill.cooldownMs/(compactHasteScaleV2(modifiers,castStartSeconds*1000)+gems.haste(castStartSeconds*1000))));
     const beforeResource=resource?.stacks;
     const spent=compactSpendResourceV2(resource,skill?.resourceSpend);
     if(spent.spent)compactTriggerSkillProcV2(resource,'spend',atSeconds*1000);
@@ -162,8 +162,8 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
         const crit=hit&&random01(procSeed+':critical',i)<clamp(options.critChance+compactCriticalBonusV2(modifiers,atSeconds*1000,'outgoing'),0,.65);
         const spread=.9+random01(procSeed+':variance',i)*.2;
         const scale=compactStrikeScaleV2({id:proc.id,name:proc.name,priority:0,cooldownMs:12000,damage:[{coeff:proc.coeff,channel:'physical'}]},options.treeDamage,options.abilityPower??0,enemyHp/monsterHp);
-        const amount=hit?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(crit?clamp(options.critMultiplier,1,3):1)*scale*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp)))):0;
-        enemyHp-=amount;if(amount>0)gems.directHit(atSeconds*1000);
+        const amount=hit?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(crit?clamp(options.critMultiplier,1,3):1)*scale*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000))))):0;
+        enemyHp-=amount;if(amount>0)gems.directHit(atSeconds*1000,crit,false);
         strikes.push({actor:'player',atSeconds,damage:amount,critical:crit,...(hit?{activeAbility:{source:'class',id:proc.id,name:proc.name,kind:'damage',amount} as const}:{missed:true})});
         if(enemyHp<=0){finishSeconds=atSeconds;break;}
       }
@@ -174,7 +174,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const pendingDamage=resource&&(knifeTalents?!!skill?.damage.length:landed)?compactConsumePendingSkillBonusV2(resource,'damage'):1;
     const reactive=knifeTalents&&landed&&scale>0?compactKnifeOutgoingV2(resource):1;
     const pendingCrit=resource&&critical?compactConsumePendingSkillBonusV2(resource,'crit'):1;
-    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*reactive*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp)))):0;
+    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*reactive*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000))))):0;
     if(skill&&skill.modifiers?.length)compactApplyModifiersV2(modifiers,skill,atSeconds*1000,landed);
     if(damage>0){const gained=compactGainResourceV2(resource,'direct_hit',atSeconds*1000,skill?.id??'BASIC');if(gained)compactTriggerSkillProcV2(resource,'gain',atSeconds*1000);compactTriggerSkillProcV2(resource,'hit',atSeconds*1000);if(knifeTalents&&critical)compactKnifeCriticalV2(resource,modifiers,atSeconds*1000);}
     if(directGuard&&damage>0)compactIronProcV2(resource,modifiers,atSeconds*1000,'hit',{abilityName:skill?.name});
@@ -183,9 +183,9 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     // Preserve the resolved swing even when the accuracy roll fails. A miss
     // is a zero-damage playback event, never a fabricated hit or extra time.
     strikes.push({actor:'player',atSeconds,damage,critical,...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill?.selfShieldCoeff?{selfShield:{id:skill.id,name:skill.name,coeff:skill.selfShieldCoeff*spent.scale}}:{}),...(skill?.selfHealCoeff?{selfHeal:{id:skill.id,name:skill.name,coeff:skill.selfHealCoeff*spent.scale}}:{}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
-    if(damage>0){enemyHp-=damage;gems.directHit(atSeconds*1000);}
+    if(damage>0){enemyHp-=damage;gems.directHit(atSeconds*1000,critical);}
     finishSeconds=atSeconds;
-    if(timedHaste)nextPlayerSeconds=round(atSeconds+Math.max(1,interval/compactHasteScaleV2(modifiers,atSeconds*1000)));
+    if(timedHaste)nextPlayerSeconds=round(atSeconds+Math.max(1,interval/(compactHasteScaleV2(modifiers,atSeconds*1000)+gems.haste(atSeconds*1000))));
     if(enemyHp<=0)break;
   }
   if(enemyHp>0)throw new Error('Ordinary hunt exceeded the safe attack count');

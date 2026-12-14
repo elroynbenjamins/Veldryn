@@ -2,7 +2,7 @@
 import {validateMixedEffectWornSetV2} from './gem-effect-runtime-v2';
 import {findEffectGemV2,type GemGradeV2} from './gem-catalog-v2';
 import {findEffectGem} from './gem-catalog-v1';
-type EffectTriggerChannelV2={familyId:string;copies:number;resonance:1|2|3;totalValue:number;runtimeEnabled:false;nativeFamilyId?:string};
+type EffectTriggerChannelV2={familyId:string;copies:1|2|3;resonance:1|2|3;totalValue:number;runtimeEnabled:false;nativeFamilyId?:string};
 
 export interface NativeEffectGemCopyV2{instanceId:string;gemId:string;rollPercent:number;}
 /** Mechanic channels are internal trigger names, NOT additional items or

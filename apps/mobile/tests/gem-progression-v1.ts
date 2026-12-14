@@ -1,4 +1,4 @@
-import {createNativeSoloOffenseV2} from '../src/core/native-solo-offense-v2';
+import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2} from '../src/core/native-solo-offense-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {nextHuntGemRewardVersionV2} from '../src/content/gem-transition-v2';
 import {upgradeGuideText} from '../src/i18n/upgrade-guide';
@@ -272,3 +272,21 @@ const soloBase=regionalHuntPlan(soloGemPlan),soloNative=regionalHuntPlan({...sol
 ok(soloNative.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0)===1000,'Native damage cannot overkill or invent HP');
 ok(soloNative.cycleSeconds<=soloBase.cycleSeconds,'Execution must not slow the deterministic encounter');
 ok(JSON.stringify(soloNative)===JSON.stringify(regionalHuntPlan({...soloGemPlan,nativeSoloOffense:{execution:{rank:3,value:.054}}})),'Native hunt replay deterministic');
+
+// Momentum only grows on real primary direct hits, not periodic or secondary damage.
+const momentum=createNativeSoloOffenseV2({momentum:{rank:3,value:.0099,hasteValue:.009}},0,'normal');
+momentum.directHit(1000,true);momentum.directHit(1100,true);momentum.directHit(1300,true,false);
+eq(momentum.multiplier(1300,100,100),1.0099,'Momentum cooldown and secondary exclusion');
+eq(momentum.haste(1300),.009,'Critical Surge cooldown');
+eq(momentum.multiplier(1300,100,100,true),1,'Momentum not applied to periodic damage');
+momentum.directHit(2000,true);eq(momentum.multiplier(2000,100,100),1.0198,'Momentum second stack');
+eq(momentum.multiplier(6000,100,100),1.0099,'Rank III damage stacks expire individually');
+eq(momentum.haste(7000),.009,'Rank III critical haste stacks expire individually');
+eq(momentum.haste(9000),0,'Momentum haste fully expires');
+const ruin=createNativeSoloOffenseV2({ruin:{rank:2,value:.01}},0,'normal');
+const negativeRows=[{subject:'enemy',tag:'damage_taken',value:.1,startsAtMs:1000,endsAtMs:4000},{subject:'enemy',tag:'damage_taken',value:.2,startsAtMs:1000,endsAtMs:5000},{subject:'enemy',tag:'damage_done',value:-.1,startsAtMs:1000,endsAtMs:2000},{subject:'self',tag:'damage_taken',value:-.1,startsAtMs:1000,endsAtMs:5000}];
+eq(ruin.multiplier(1500,100,100,false,nativeSoloNegativeCategoriesV2(negativeRows,[{endAtMs:2000}],1500)),1.03,'Ruin counts distinct live enemy effects, not self buffs');
+eq(ruin.multiplier(3000,100,100,false,nativeSoloNegativeCategoriesV2(negativeRows,[],3000)),1.01,'Ruin expires with the actual debuff clock');
+const momentumPlan=regionalHuntPlan({...soloGemPlan,critChance:.65,nativeSoloOffense:{momentum:{rank:3,value:.0099,hasteValue:.009}}});
+ok(momentumPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0)===1000,'Momentum actual hunt damage conserves HP');
+ok(JSON.stringify(momentumPlan)===JSON.stringify(regionalHuntPlan({...soloGemPlan,critChance:.65,nativeSoloOffense:{momentum:{rank:3,value:.0099,hasteValue:.009}}})),'Momentum replay stable');

@@ -79,6 +79,30 @@ export function confirmedTreeDisplayEffectsV2(projection:unknown,scope:{accountI
  try{projectConfirmedTreeEffectsV2(p.effects);return Object.freeze({...p.effects});}catch{return undefined;}
 }
 
+/** The character sheet's tree bonuses, held across the moments the gameplay
+ * snapshot cannot answer for this character.
+ *
+ * App start, a character switch, an unsent pending command and a failed read
+ * all leave the snapshot unusable for a moment. Reading that as "no tree" made
+ * the sheet fall back to base stats, so a player who had just spent points saw
+ * them vanish on every restart and every switch. Hold the last tree read for
+ * the same account and character instead.
+ *
+ * The hold is display only; combat and Combat Power still read the server. It
+ * is dropped as soon as the account or character changes, and as soon as a
+ * trusted snapshot carries no projection at all, so clearing a build or
+ * unequipping its loadout still empties the list rather than freezing it. */
+export type ConfirmedTreeHoldV2={scope:string;effects:ConfirmedTreeEffectsV2};
+export function confirmedTreeHoldV2(held:ConfirmedTreeHoldV2|null,input:{scope:string|undefined;live:ConfirmedTreeEffectsV2|undefined;trusted:boolean;hasProjection:boolean}):ConfirmedTreeHoldV2|null{
+ if(!input.scope)return null;
+ if(input.live)return held&&held.scope===input.scope&&held.effects===input.live?held:{scope:input.scope,effects:input.live};
+ if(!held||held.scope!==input.scope)return null;
+ return input.trusted&&!input.hasProjection?null:held;
+}
+export function confirmedTreeHeldEffectsV2(held:ConfirmedTreeHoldV2|null,scope:string|undefined):ConfirmedTreeEffectsV2|undefined{
+ return held&&scope&&held.scope===scope?held.effects:undefined;
+}
+
 /** A new solo hunt freezes only the tree allocation. Equipment, meals, food,
  * mastery and normal progression retain their existing settlement behavior. */
 /** An invalid current build can prevent a new queue launch without invalidating

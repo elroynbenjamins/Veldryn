@@ -59,7 +59,7 @@ const GEAR_GUIDANCE_V2:Record<ClassId,{weapon:string;sets:string;stats:string}>=
  * same build read Attack 8 here and Attack 80 on the character sheet. */
 const num=(value:number)=>displayStat(value).toLocaleString('en-US');
 
-export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onEditGear,onChange,loadoutRepository}:{
+export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onEditGear,onChange,onCommand,loadoutRepository}:{
  state:GameState;
  onClose:()=>void;
  onEditStats:()=>void;

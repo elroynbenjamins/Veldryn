@@ -197,7 +197,7 @@ const WELCOME_BACK_MIN_SECONDS=120;
 import {confirmedWorldScoutingState} from './src/core/starter-companion-handoff-review';
 import {stagingChoiceScopeV2,productionChoiceScopeV2,productionChoiceClientEnabledV2} from './src/core/choice-staging-scope-v2';
 import {createStagingChoiceRepositoryV2,createProductionChoiceRepositoryV2} from './src/online/choice-loadouts';
-import {confirmedTreeDisplayEffectsV2} from './src/core/stat-tree-stat-projection-v2';
+import {confirmedTreeDisplayEffectsV2,confirmedTreeHoldV2,confirmedTreeHeldEffectsV2,type ConfirmedTreeHoldV2} from './src/core/stat-tree-stat-projection-v2';
 import {SCOUT_TUTORIAL_RELEASED} from './src/core/exploration-scouting-tutorial-review';
 import {useScoutingProductionReady} from './src/online/use-scouting-production-ready';
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from './src/core/exploration-scouting-cutover-ui-review';
@@ -643,8 +643,17 @@ function VeldrynApp(){
   useEffect(()=>{
     if(characterTreeReadReady)void online.refresh();
   },[characterTreeReadReady,auth.session?.user.id,state?.character?.id,characterTreeRevision,online.refresh]);
-  const confirmedCharacterTree=characterTreeReadReady&&online.snapshot?.state.character?.id===state?.character?.id&&online.snapshot?.accountId===auth.session?.user.id
+  // A snapshot may only be read as this character's tree once it is this
+  // account's, this character's, settled and free of an unsent command.
+  const characterTreeTrusted=characterTreeReadReady&&online.snapshot?.state.character?.id===state?.character?.id&&online.snapshot?.accountId===auth.session?.user.id;
+  const liveCharacterTree=characterTreeTrusted
     ?confirmedTreeDisplayEffectsV2(online.snapshot?.confirmedTreeV2,{accountId:auth.session?.user.id,characterId:state?.character?.id,gameRevision:characterTreeRevision}):undefined;
+  // Keep the last tree read for this character while the snapshot cannot answer
+  // for it, so the sheet never falls back to base stats on a restart or switch.
+  const characterTreeHoldRef=useRef<ConfirmedTreeHoldV2|null>(null);
+  const characterTreeScope=auth.session?.user.id&&state?.character?.id?auth.session.user.id+':'+state.character.id:undefined;
+  characterTreeHoldRef.current=confirmedTreeHoldV2(characterTreeHoldRef.current,{scope:characterTreeScope,live:liveCharacterTree,trusted:!!characterTreeTrusted,hasProjection:!!online.snapshot?.confirmedTreeV2});
+  const confirmedCharacterTree=liveCharacterTree??confirmedTreeHeldEffectsV2(characterTreeHoldRef.current,characterTreeScope);
   const migratedScouting=!!state&&!!accountExplorationProgress(state)&&state.account.longTermAccountScopeId===auth.session?.user.id;
   const openScoutingSkill=()=>{
     const character=scoutingConfirmedState?.character??(migratedScouting?state?.character:undefined);

@@ -149,7 +149,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
       ['health','Healing',treeProjection.healingFlat>0?'+'+displayStat(treeProjection.healingFlat):''],
     ] as [StatIconKind,string,string][])},
     {title:profileT(language,'Damage'),rows:treeDamageRows.map(([icon,label,value])=>[icon,label,'+'+displayPercent(value)] as [StatIconKind,string,string])},
-    {title:profileT(language,'Defence'),rows:([
+    {title:profileT(language,'Defense'),rows:([
       ['ward','Ward',treeProjection.ward>0?'+'+displayPercent(treeProjection.ward):''],
       ['penetration','Penetration',treeProjection.penetration>0?'+'+displayPercent(treeProjection.penetration):''],
       ['resistance','Damage reduction',treeProjection.damageReduction>0?'+'+displayPercent(treeProjection.damageReduction):''],

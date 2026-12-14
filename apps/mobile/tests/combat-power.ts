@@ -5,7 +5,7 @@ import {characterTotalXpAtLevel,legacyCharacterLevelFromXp} from '../src/core/pr
 import {combatPowerRating,MAX_COMPANION_COMBAT_POWER_SHARE,redistributeCompanionCombatPower} from '../src/core/combat-power';
 import {unlockCombatCompanion,equipCombatCompanion} from '../src/core/combat-companions';
 import {equal,ok} from './account-test-helpers';
-import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTreeEffectsV2,treeHuntOutputMultiplierV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2} from '../src/core/stat-tree-stat-projection-v2';
+import {confirmedTreeDisplayEffectsV2,confirmedTreeHoldV2,confirmedTreeHeldEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTreeEffectsV2,treeHuntOutputMultiplierV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2} from '../src/core/stat-tree-stat-projection-v2';
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
@@ -102,6 +102,37 @@ equal(confirmedTreeDisplayEffectsV2({...display,effects:{unknownStat:1}},display
 equal(confirmedTreeDisplayEffectsV2(null,displayScope),undefined,'empty server build has no tree effects');
 equal(JSON.stringify(state),original,'display path does not alter saved base stats');
 console.log('PASS revision-scoped character stat and CP readback');
+
+// A restart, a character switch, an unsent pending command or a failed read all
+// leave the gameplay snapshot unable to answer for this character. Reading that
+// as "no tree" made the character sheet fall back to base stats, so allocated
+// points looked reset on every app start and every switch.
+{
+ const scope='owner:'+state.character!.id,other='owner:other-character';
+ const waiting={scope,live:undefined,trusted:false,hasProjection:false};
+ let held=confirmedTreeHoldV2(null,waiting);
+ equal(held,null,'nothing is held before the first trusted read');
+ held=confirmedTreeHoldV2(held,{scope,live:readback,trusted:true,hasProjection:true});
+ ok(held,'a trusted read is held');
+ equal(confirmedTreeHeldEffectsV2(held,scope),readback,'the held tree is the one that was read');
+ equal(equipmentScreenModel(state,confirmedTreeHeldEffectsV2(held,scope)).stats.attack,projected.attack,'the held tree keeps the sheet on the projected attack');
+ equal(combatPowerRating(state,confirmedTreeHeldEffectsV2(held,scope)).total,treeRating.total,'the held tree keeps Combat Power');
+ // App start and character switch: the snapshot is absent or still the old one.
+ equal(confirmedTreeHoldV2(held,waiting),held,'a restart keeps the last tree while the snapshot loads');
+ equal(confirmedTreeHoldV2(held,{scope,live:undefined,trusted:false,hasProjection:true}),held,'an unsent pending command keeps the last tree');
+ equal(confirmedTreeHoldV2(held,{scope,live:undefined,trusted:true,hasProjection:true}),held,'a projection this revision cannot read keeps the last tree');
+ // Another character, and another account, never inherit it.
+ equal(confirmedTreeHoldV2(held,{...waiting,scope:other}),null,'a character switch drops the previous character tree');
+ equal(confirmedTreeHeldEffectsV2(held,other),undefined,'a held tree is never read for another character');
+ equal(confirmedTreeHoldV2(held,{...waiting,scope:undefined}),null,'signing out drops the held tree');
+ // Clearing the build really does empty the list.
+ equal(confirmedTreeHoldV2(held,{scope,live:undefined,trusted:true,hasProjection:false}),null,'a trusted snapshot with no tree clears the hold');
+ equal(confirmedTreeHoldV2(held,{scope,live:readback,trusted:true,hasProjection:true}),held,'an unchanged read is not rebuilt');
+ const zeroed=confirmedTreeDisplayEffectsV2({...displayScope,buildRevision:4,effects:{attackFlat:0}},displayScope);
+ ok(zeroed,'a refunded tree still reads as a projection');
+ equal(confirmedTreeHoldV2(held,{scope,live:zeroed,trusted:true,hasProjection:true})?.effects,zeroed,'refunding every point replaces the held tree');
+}
+console.log('PASS character tree is held across restart and character switch');
 
 const soloBase=createCharacter(newGame(0),'WAYFINDER','Hunt Tree');
 soloBase.account.longTermAccountScopeId='hunt-owner';

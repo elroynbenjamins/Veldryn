@@ -527,6 +527,7 @@ export const profileTranslationRows = {
   "R50 MASTERED": ["R50 GEMEISTERT","R50 DOMINADO","R50 BEHEERST","R50 PADRONEGGIATO","R50 MAÎTRISÉ"],
   "Tank": ["Tank","Tanque","Tank","Tank","Tank"],
   "Damage": ["Schaden","Daño","Schade","Danni","Dégâts"],
+  "Core": ["Grundwerte","Básicos","Basis","Base","Base"],
   "Support": ["Unterstützung","Apoyo","Ondersteuning","Supporto","Soutien"],
   "Healer": ["Heiler","Sanador","Genezer","Guaritore","Soigneur"],
   "Utility": ["Vielseitigkeit","Utilidad","Nut","Utilità","Utilitaire"],

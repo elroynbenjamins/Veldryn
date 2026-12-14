@@ -57,7 +57,7 @@ export interface PartyLifecycleSource23{
 }
 type NextStep='earn_points'|'deliver_required_supplies'|'vote'|'advance_stage'|
  'save_loadout'|'await_close'|'await_grace'|'await_ledger_seal'|
- 'partial_policy_review'|'finale_review'|'canonical_settled';
+ 'partial_policy_review'|'frozen_loadout_exception'|'finale_review'|'canonical_settled';
 function key(o:VerifiedOrderProgress):string{
  return JSON.stringify([o.stage,o.kind,o.preparation??null,o.category,o.tier,o.itemId]);
 }
@@ -165,7 +165,7 @@ export function projectPartyLifecycle23(source:PartyLifecycleSource23,viewerAcco
  if(source.canonicalResult)next='canonical_settled';
  else if(closed)next=source.nowMs<graceEndsAtMs?'await_grace':
   !sealed?'await_ledger_seal':!fullPreparation?'partial_policy_review':
-  missingLoadoutAliases.length?'save_loadout':'finale_review';
+  missingLoadoutAliases.length?'frozen_loadout_exception':'finale_review';
  else if(evaluation.status==='awaiting_progress')next='earn_points';
  else if(evaluation.status==='awaiting_supplies')next='deliver_required_supplies';
  else if(evaluation.status==='awaiting_vote')next='vote';
@@ -224,4 +224,100 @@ export async function rehearsePartyLifecycleFinale23(reader:PartyLifecycleReader
   preparationDigest:finale.preparation?.digest??null,status:finale.status,
   tiers:finale.tiers.map(t=>({tier:t.tier,replayDigest:t.replayDigest,detailsDigest:t.detailsDigest}))});
  return {progress,finale,reviewDigest};
+}
+
+/** Small durable QA record, not a reward receipt. No account IDs, visual
+ * frames, per-player performance, currency, or ownership data in this row. */
+export interface PartyFinaleLifecycleReceipt23 {
+ readonly version:'party-finale-lifecycle-23-review';
+ readonly eventId:string;
+ readonly ledgerDigest:string;
+ readonly reviewDigest:string;
+ readonly preparationDigest:string;
+ readonly result:'stopped_at_defeat'|'cleared_all_tiers';
+ readonly tiersCleared:number;
+ readonly highestTierAttempted:number;
+ readonly tierDigests:readonly {tier:number;replayDigest:string;detailsDigest:string}[];
+ readonly claimable:false;
+ readonly rewardGranted:false;
+}
+export interface PartyFinaleLifecycleTransaction23 extends PartyLifecycleReader23{
+ /** Scoped to the immutable event, not to the viewing account. */
+ readReviewReceipt():Promise<PartyFinaleLifecycleReceipt23|null>;
+ /** Insert only, unique by event ID. A differing ledger must conflict.
+  * The implementation must rollback if subsequent readback fails. */
+ insertReviewReceiptOnce(row:PartyFinaleLifecycleReceipt23):Promise<void>;
+}
+export interface PartyFinaleLifecycleStore23{
+ /** QA implementation only: lock event, roster, ledger and receipt identity.
+  * A real service must also coordinate account deletion and privacy fences. */
+ withLockedEvent<T>(eventId:string,work:(tx:PartyFinaleLifecycleTransaction23)=>Promise<T>):Promise<T>;
+}
+function checkReviewReceipt23(row:PartyFinaleLifecycleReceipt23,eventId:string,ledgerDigest:string){
+ if(!row||row.version!=='party-finale-lifecycle-23-review'||row.eventId!==eventId||
+  row.ledgerDigest!==ledgerDigest||!sha(row.reviewDigest)||!sha(row.preparationDigest)||
+  row.claimable!==false||row.rewardGranted!==false||
+  !whole(row.tiersCleared)||!whole(row.highestTierAttempted)||
+  row.highestTierAttempted<1||row.highestTierAttempted>12||
+  (row.result==='cleared_all_tiers'?(row.tiersCleared!==12||row.highestTierAttempted!==12):
+   row.result==='stopped_at_defeat'?row.highestTierAttempted!==row.tiersCleared+1:true)||
+  !Array.isArray(row.tierDigests)||row.tierDigests.length!==row.highestTierAttempted||
+  row.tierDigests.some((t,i)=>t.tier!==i+1||!sha(t.replayDigest)||!sha(t.detailsDigest)))
+  fail('invalid_terminal_review_receipt');
+ const expected=enemyV2SnapshotDigest({version:'party-finale-series-23-review',
+  ledgerDigest,preparationDigest:row.preparationDigest,status:row.result,tiers:row.tierDigests});
+ if(expected!==row.reviewDigest)fail('terminal_review_digest_mismatch');
+}
+/** Record only a terminal review under an event lock. Exact retries read
+ * the original immutable record without running the ladder again. A prefix,
+ * partial preparation, changed ledger or missing saved loadout cannot create
+ * a terminal record. This intentionally cannot set the event to settled. */
+export async function recordPartyLifecycleFinaleReview23(
+ store:PartyFinaleLifecycleStore23,scope:{accountId:string;eventId:string},qaEnabled=false,
+){
+ if(!qaEnabled||PARTY_LIFECYCLE_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
+ if(!scope?.accountId||!scope.eventId||typeof store?.withLockedEvent!=='function')fail('invalid_store');
+ return store.withLockedEvent(scope.eventId,async tx=>{
+  const source=await tx.readLifecycle(scope);
+  if(!source||source.eventId!==scope.eventId)throw Error('party_lifecycle_23_not_available');
+  const progress=projectPartyLifecycle23(source,scope.accountId,true);
+  const existing=await tx.readReviewReceipt();
+  if(existing){
+   if(progress.next!=='finale_review'&&progress.next!=='canonical_settled')fail('receipt_without_frozen_ledger');
+   checkReviewReceipt23(existing,scope.eventId,progress.ledgerDigest);
+   return {progress,receipt:existing,replayed:true,settledByReview:false as const};
+  }
+  if(progress.next!=='finale_review')
+   return {progress,receipt:null,replayed:false,settledByReview:false as const};
+  // Reuse the already loaded snapshot to keep the rehearsal bound to the
+  // same locked read. Do not copy prototype methods via object spread.
+  const rehearsal=await rehearsePartyLifecycleFinale23({
+   readLifecycle:async()=>source,
+   readFinale:s=>tx.readFinale(s),
+  },scope,null,true);
+  const finale=rehearsal.finale;
+  if(!finale||!rehearsal.reviewDigest||!finale.preparation||
+   finale.status==='incomplete_prefix')return {progress,receipt:null,replayed:false,settledByReview:false as const};
+  const receipt:PartyFinaleLifecycleReceipt23={
+   version:'party-finale-lifecycle-23-review',eventId:scope.eventId,
+   ledgerDigest:progress.ledgerDigest,reviewDigest:rehearsal.reviewDigest,
+   preparationDigest:finale.preparation.digest,result:finale.status,
+   tiersCleared:finale.tiersCleared,highestTierAttempted:finale.highestTierAttempted,
+   tierDigests:finale.tiers.map(t=>({tier:t.tier,replayDigest:t.replayDigest,detailsDigest:t.detailsDigest})),
+   claimable:false,rewardGranted:false,
+  };
+  checkReviewReceipt23(receipt,scope.eventId,progress.ledgerDigest);
+  // Re-read independent sources before writing; no accepting a changed seal
+  // or newly committed canonical result during simulation.
+  const current=await tx.readLifecycle(scope);
+  if(!current||current.eventId!==scope.eventId)throw Error('party_lifecycle_23_lost_event');
+  const rechecked=projectPartyLifecycle23(current,scope.accountId,true);
+  if(rechecked.next!=='finale_review'||rechecked.ledgerDigest!==progress.ledgerDigest)
+   fail('ledger_changed_during_review');
+  await tx.insertReviewReceiptOnce(receipt);
+  const committed=await tx.readReviewReceipt();
+  if(!committed||enemyV2SnapshotDigest(committed)!==enemyV2SnapshotDigest(receipt))
+   fail('terminal_review_readback_mismatch');
+  return {progress:rechecked,receipt:committed,replayed:false,settledByReview:false as const};
+ });
 }

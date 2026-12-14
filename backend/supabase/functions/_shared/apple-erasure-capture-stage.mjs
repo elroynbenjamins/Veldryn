@@ -8,14 +8,14 @@ import {sealAppleErasureGrant} from './apple-erasure-grant-envelope.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid=x=>typeof x==='string'&&UUID.test(x);
 const safe=(x,max)=>typeof x==='string'&&x.length>0&&x.length<=max&&!/[\x00-\x20\x7f]/.test(x);
-const staging='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleErasureScopeEnabled,appleErasureAccountAllowed} from './apple-erasure-scope.mjs';
 export function createAppleErasureCaptureStage({config,consumeChallenge,persistGrant,resolveEncryptionKey,fetcher=fetch}){
  if([consumeChallenge,persistGrant,resolveEncryptionKey,fetcher].some(p=>typeof p!=='function'))throw Error('APPLE_CAPTURE_CONFIGURATION');
  return async function capture(verifiedSession,input){
-  if(config?.enabled!==true||config?.supabaseUrl!==staging)return {status:'unavailable'};
+  if(!appleErasureScopeEnabled(config))return {status:'unavailable'};
   // verifiedSession must originate in the host's live verified Auth session,
   // not in parsed request JSON. Challenge storage independently checks it.
-  if(!uuid(verifiedSession?.accountId)||!uuid(verifiedSession?.sessionId)||
+  if(!appleErasureAccountAllowed(config,verifiedSession?.accountId)||!uuid(verifiedSession?.sessionId)||
    !uuid(input?.challengeId)||!safe(input?.identityToken,16384)||!safe(input?.authorizationCode,4096))
    return {status:'denied'};
   let challenge,key;

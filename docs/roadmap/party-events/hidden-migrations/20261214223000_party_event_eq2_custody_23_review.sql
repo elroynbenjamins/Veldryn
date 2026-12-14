@@ -53,16 +53,17 @@ CREATE INDEX party_event_eq2_custody_account_23_review
 CREATE FUNCTION private.party_event_eq2_approval_guard_23_review()
 RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=''
 AS $pe23$
-DECLARE r private.chest_reward_receipts_v70%ROWTYPE;
-DECLARE owner_id uuid;
+DECLARE
+ r private.chest_reward_receipts_v70%ROWTYPE;
+ owner_id uuid;
 BEGIN
  SELECT * INTO r FROM private.chest_reward_receipts_v70
  WHERE source_key=NEW.source_key AND account_id=NEW.account_id FOR UPDATE;
  IF NOT FOUND OR r.table_id IS DISTINCT FROM 'party_event_chest'
   OR r.equipment_delivery_mode IS DISTINCT FROM 'character'
   OR r.recipient_character_id IS DISTINCT FROM NEW.recipient_character_id
-  OR (r.receipt->'drops'->NEW.drop_index::integer->>'type') IS DISTINCT FROM 'equipment'
-  OR (r.receipt->'drops'->NEW.drop_index::integer->>'quantity') IS DISTINCT FROM '1'
+  OR ((r.receipt->'drops'->(NEW.drop_index::integer))->>'type') IS DISTINCT FROM 'equipment'
+  OR ((r.receipt->'drops'->(NEW.drop_index::integer))->>'quantity') IS DISTINCT FROM '1'
  THEN RAISE EXCEPTION 'PE23_INVALID_APPROVAL_SOURCE'; END IF;
  SELECT account_id INTO owner_id FROM public.characters
  WHERE id=NEW.recipient_character_id FOR SHARE;

@@ -13,6 +13,7 @@ import {craftedGearInstances,craftedGearCopyCapacity,MAX_CRAFTED_GEAR_INSTANCES}
 import {auditCraftedGearOwnership} from '../../apps/mobile/src/core/crafted-gear-ownership';
 import {tryStoreEquipmentInPouch} from '../../apps/mobile/src/core/equipment-pouch';
 import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
+import {normalizeSave} from '../../apps/mobile/src/core/save-normalization';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 import type {PartyQuarantinedGear23} from '../src/server/party/weekly-party-equipment-custody-23-review';
 
@@ -125,7 +126,20 @@ export function preparePartyEventPhysicalDelivery23(input:Source23,qaEnabled=fal
   readback[0].quality!==r.quality||digest(readback[0].equipmentBonuses)!==digest(affixes)||
   found.length!==1||found[0].holderCharacterId!==owner||found[0].itemId!==itemId||
   found[0].place!==location)fail('exact_copy_readback_failed');
- const stats=enhancedGearStatsAtRank(next,itemId,0,instance.id);
+ // Verify the exact copy through the full save reader as well as the
+ // immediate inventory helpers. Do not write the normalized state back:
+ // unrelated historical migrations must not be part of this grant.
+ const restored=normalizeSave(JSON.parse(JSON.stringify(next)));
+ const restoredCopy=craftedGearInstances(restored).filter(x=>x.id===instance.id);
+ const restoredLocation=auditCraftedGearOwnership(restored).linked.filter(x=>x.instanceId===instance.id);
+ if(restoredCopy.length!==1||restoredLocation.length!==1||
+  restoredCopy[0].acquireSource!=='party_event'||
+  digest(restoredCopy[0].partyEventOrigin)!==digest(instance.partyEventOrigin)||
+  restoredCopy[0].rarity!==r.rarity||restoredCopy[0].quality!==r.quality||
+  digest(restoredCopy[0].equipmentBonuses)!==digest(affixes)||
+  restoredLocation[0].holderCharacterId!==owner||restoredLocation[0].itemId!==itemId||
+  restoredLocation[0].place!==location)fail('save_roundtrip_copy_loss');
+ const stats=enhancedGearStatsAtRank(restored,itemId,0,instance.id);
  if(!close(stats.attack,r.baseStats.attack)||!close(stats.defense,r.baseStats.defense)||!close(stats.hp,r.baseStats.hp))
   fail('effective_stat_parity_failed');
  if(digest({accountId,revision,state,instanceId:q.itemInstanceId,roll:r,createdAtMs})!==sourceDigest)

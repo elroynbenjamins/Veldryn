@@ -85,8 +85,8 @@ export function projectPersistedNativeGemLoadoutV2(accountId:string,state:GameSt
  * effect procs deliberately do not receive invented CP weights. */
 export function projectPersistedNativeGemStatsAndRatingV2(accountId:string,state:GameState,revision:number,confirmedTree?:ConfirmedTreeEffectsV2){
  const projection=projectPersistedNativeGemLoadoutV2(accountId,state,revision);
- const baseline=effectiveStats(state,confirmedTree),stats=effectiveStats(state,confirmedTree,undefined,projection.nativeStats);
- const baselineRating=combatPowerRating(state,confirmedTree),rating=combatPowerRating(state,confirmedTree,projection.nativeStats);
+ const baseline=effectiveStats(state,confirmedTree,undefined,{}),stats=effectiveStats(state,confirmedTree,undefined,projection.nativeStats);
+ const baselineRating=combatPowerRating(state,confirmedTree,{}),rating=combatPowerRating(state,confirmedTree,projection.nativeStats);
  return {projection,baseline,stats,baselineRating,rating,combatPowerDelta:rating.total-baselineRating.total,
   combatReady:false as const,cpApproved:false as const,releaseEnabled:false as const};
 }

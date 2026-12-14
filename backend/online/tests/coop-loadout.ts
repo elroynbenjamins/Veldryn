@@ -1,4 +1,4 @@
-import {addCappedNativeGemGainV2} from '../../../apps/mobile/src/core/native-gem-stat-preview-v2';
+import {addCappedNativeGemGainV2,projectWornNativeStatGemsV2} from '../../../apps/mobile/src/core/native-gem-stat-preview-v2';
 import {projectPersistedNativeGemLoadoutV2,projectPersistedNativeGemStatsAndRatingV2} from '../native-gem-loadout-preview';
 import {legacyCharacterTotalXpAtLevel,rebasedCombatLevelFromLegacyLevel} from '../../../apps/mobile/src/core/progression';
 import {rebaseLegacyCombatLevel} from '../../src/server/coop/config';
@@ -285,6 +285,7 @@ nativeSaved.character!.gearEnhancements={...nativeSaved.character!.gearEnhanceme
 const nativeSavedBefore=JSON.stringify(nativeSaved),nativeProjection=projectPersistedNativeGemLoadoutV2('owner',nativeSaved,20);
 assert.equal(JSON.stringify(nativeSaved),nativeSavedBefore,'Projection must never mutate account state');
 assert.deepEqual(nativeProjection.nativeStats,{defense_pct:.03,ward_pp:.0132});
+assert.deepEqual(projectWornNativeStatGemsV2(nativeSaved),nativeProjection.nativeStats,'Shared stat path must exactly match server-owned socket projection');
 assert.equal(nativeProjection.nativeEffects.length,2);
 assert.equal(nativeProjection.nativeEffects[0].nativeFamilyId,'effect2_mercy');
 assert.deepEqual(nativeProjection.wornIds,[instanceId]);
@@ -306,6 +307,9 @@ assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeNoMarker,20),
 const nativeDuplicate=structuredClone(nativeSaved);
 nativeDuplicate.bank.stacks.push({itemId:ringId,quantity:1,instanceId});
 assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeDuplicate,20),/equipped_copy_custody_conflict/);
+assert.throws(()=>projectWornNativeStatGemsV2(nativeDuplicate),/native_stat_copy_custody_conflict/);
+assert.throws(()=>projectWornNativeStatGemsV2(nativeBadRoll),/invalid_native_stat_socket/);
+assert.throws(()=>projectWornNativeStatGemsV2(nativeNoMarker),/native_stat_requires_exact_copy/);
 const nativeMissing=structuredClone(nativeSaved);
 nativeMissing.account.craftedGearInstances=[];
 assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeMissing,20),/equipped_copy_custody_conflict/);

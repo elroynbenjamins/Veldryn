@@ -1,3 +1,7 @@
+import {nativeGemStatDisplayV2,normalizeGemRollPercentV2,type GemGradeV2} from '../content/gems-v2';
+import {itemDef} from '../content/items';
+import {auditCraftedGearOwnership} from './crafted-gear-ownership';
+import type {GameState,GearSlot} from './types';
 /** Explicit internal calculation argument, never a saved or client-supplied
  * stat bonus. The online candidate must derive it from verified worn copies.
  * This module grants no socket, combat, CP or reward authority. */
@@ -20,4 +24,56 @@ export function addCappedNativeGemGainV2(baseline:number,gain:number,cap:number)
  if(![baseline,gain,cap].every(Number.isFinite)||gain<0||cap<0)throw Error('invalid_native_gem_stat_gain');
  if(baseline>=cap)return baseline;
  return Math.min(cap,baseline+gain);
+}
+
+const statLanes:Readonly<Record<string,readonly (keyof NativeGemStatPreviewV2)[]>>={
+ stat2_might:['attack_pct'],stat2_vitality:['max_hp_pct'],stat2_fortitude:['defense_pct','ward_pp'],
+ stat2_ferocity:['crit_rate_pp','crit_damage_pct'],stat2_sharpness:['accuracy_pp','penetration_pp'],
+ stat2_swift:['speed_pp'],stat2_potent:['ability_power_pct'],
+};
+export function nativeStatGemItemV2(id:unknown):id is string{
+ return typeof id==='string'&&/^gem:stat2_/.test(id);
+}
+export function nativeStatGemSourcesSharedV2(gemId:string,rollPercent:number){
+ const match=/^gem:(stat2_[a-z_]+):g([1-5])$/.exec(gemId);
+ if(!match||normalizeGemRollPercentV2(rollPercent)===undefined)throw Error('invalid_native_stat_socket');
+ const lanes=statLanes[match[1]],rows=nativeGemStatDisplayV2(match[1],Number(match[2]) as GemGradeV2);
+ if(!lanes||rows.length!==lanes.length)throw Error('unknown_native_stat_socket');
+ return lanes.map((stat,i)=>({stat,value:Math.round(rows[i].value*rollPercent/100*1e9)/1e9}));
+}
+/** Verify the current physical holder, not the original crafter. Never
+ * mutate or select an unmarked legacy enhancement for a native install. */
+export function requireNativeStatSocketCopyV2(state:GameState,itemId:string){
+ const character=state.character;
+ if(!character)throw Error('native_stat_requires_character');
+ const slots=Object.entries(character.equipment).filter(([,id])=>id===itemId);
+ if(slots.length!==1)throw Error('native_stat_requires_exact_copy');
+ const slot=slots[0][0] as GearSlot,instanceId=character.equipmentInstanceIds?.[slot];
+ if(!instanceId)throw Error('native_stat_requires_exact_copy');
+ const records=(state.account.craftedGearInstances??[]).filter(r=>r.id===instanceId&&r.itemId===itemId);
+ const item=itemDef(itemId);
+ if(records.length!==1||!records[0].enhancement||item.type!=='gear'||item.slot!==slot||(item.classRestriction&&item.classRestriction!==character.classId))throw Error('native_stat_requires_exact_copy');
+ const audit=auditCraftedGearOwnership(state),matches=audit.linked.filter(r=>r.instanceId===instanceId);
+ if(audit.problems.length||matches.length!==1||matches[0].place!=='equipped'||matches[0].holderCharacterId!==character.id||matches[0].slot!==slot)throw Error('native_stat_copy_custody_conflict');
+ return records[0];
+}
+/** State-derived shared stat lane for ordinary combat, story snapshots and
+ * CP. Caller must use the authoritative saved state for reward-bearing runs.
+ * A stale legacy mirror is ignored when the exact copy exists. */
+export function projectWornNativeStatGemsV2(state:GameState):NativeGemStatPreviewV2{
+ const totals:Partial<Record<keyof NativeGemStatPreviewV2,number>>={},character=state.character;
+ if(!character)return totals;
+ for(const [slot,itemId] of Object.entries(character.equipment)){
+  if(!itemId)continue;
+  const marker=character.equipmentInstanceIds?.[slot as GearSlot];
+  const exact=marker?(state.account.craftedGearInstances??[]).find(r=>r.id===marker&&r.itemId===itemId):undefined;
+  const raw=exact?.enhancement??character.gearEnhancements?.[itemId];
+  const candidates=[raw?.statGemId,raw?.effectGemId,...(raw?.gemIds??[])].filter(nativeStatGemItemV2);
+  if(!candidates.length)continue;
+  const record=requireNativeStatSocketCopyV2(state,itemId);
+  const named=record.enhancement.statGemId,roll=record.enhancement.statGemRollPercent;
+  if(!nativeStatGemItemV2(named)||record.enhancement.effectGemId===named||candidates.some(id=>id!==named)||roll===undefined)throw Error('invalid_native_stat_socket');
+  for(const row of nativeStatGemSourcesSharedV2(named,roll))totals[row.stat]=Math.round(((totals[row.stat]??0)+row.value)*1e9)/1e9;
+ }
+ return validateNativeGemStatPreviewV2(totals);
 }

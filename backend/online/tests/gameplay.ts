@@ -970,6 +970,25 @@ async function levelledSkillReadback(){
   assert.throws(()=>compileGameplaySkillSelectionV2(c.classId,invalidLevel,projection!.skills),/skill_selection/);
   assert.throws(()=>compileGameplayCompactSkillsV2(c.classId,invalidLevel,projection!.skills),/skill_selection/);
  }
+ // Reproduce the reported Dreadguard selection without using player identifiers.
+ const dreadguardBuild={
+  specializationId:'v2:spec:dreadguard:bloodbound',capstoneId:'v2:capstone:dreadguard:blood_oath',
+  activeSkills:[
+   {skillId:'v2:skill:dreadguard:dread_challenge',variantId:'v2:skill:dreadguard:dread_challenge:blood_call'},
+   {skillId:'v2:skill:dreadguard:grim_resolve',variantId:'v2:skill:dreadguard:grim_resolve:sanguine'},
+   {skillId:'v2:skill:dreadguard:binding_chain',variantId:'v2:skill:dreadguard:binding_chain:iron_chain'}
+  ],
+  talentRanks:{'v2:passive:dreadguard:blood_iron':3,'v2:passive:dreadguard:dark_presence':3,'v2:passive:dreadguard:pain_dividend':2},
+  signaturePassiveIds:['v2:passive:dreadguard:blood_iron','v2:passive:dreadguard:dark_presence']
+ };
+ assert.deepEqual(compileGameplaySkillSelectionV2('DREADGUARD',61,dreadguardBuild),dreadguardBuild);
+ const dreadguardProfile=compileGameplayCompactSkillsV2('DREADGUARD',61,dreadguardBuild);
+ assert.deepEqual(dreadguardProfile,compileGameplayCompactSkillsV2('DREADGUARD',60,dreadguardBuild));
+ assert.equal(dreadguardProfile.capstoneId,dreadguardBuild.capstoneId);
+ // The level compatibility fix must not pretend unimplemented capstones or
+ // incoming-hit resource mechanics are supported by the compact lane.
+ for(const lane of ['hunt','story'] as const)assert.throws(()=>assertCompactRuntimeSupportV2(dreadguardProfile,lane),/combat_v2_compact_unsupported_/);
+ console.log('PASS: reported legacy Dreadguard selection validates without bypassing the separate runtime capability gate');
  console.log('PASS: authenticated levelled skill readback and three selected skills reach supported combat compiler');
 }
 async function main(){

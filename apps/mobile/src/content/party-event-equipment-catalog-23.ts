@@ -62,3 +62,39 @@ export function partyEquipmentTemplate23(templateKey:string):PartyEquipmentDefin
 export function partyEquipmentItemDef23(itemId:string):ItemDef|undefined{
  return byId.get(itemId)?.item;
 }
+
+/** Structured display and ordinary stat projection for each tier. Keep
+ * reactive text out of static stat parsing. These are V51 authored values,
+ * not newly scaled bonuses. The 3-piece hook stays explicitly pending. */
+export interface PartyEquipmentSetDefinition23{
+ readonly id:string;
+ readonly name:string;
+ readonly tier:Tier;
+ readonly itemIds:readonly string[];
+ readonly staticStats:Readonly<Partial<Record<'haste'|'evasion'|'critRate'|'critDamage'|'penetration'|'abilityDamage'|'healingPower'|'maxHp',number>>>;
+ readonly twoPiece:string;
+ readonly threePiece?:string;
+}
+type SetBonus=Pick<PartyEquipmentSetDefinition23,'staticStats'|'twoPiece'|'threePiece'>;
+const bonuses:Readonly<Record<string,SetBonus>>={
+ PE_WAYFARERS_PACT:{staticStats:{haste:.015,evasion:.00375},twoPiece:'+1.5% Speed',threePiece:'Cast an ability: +3% direct ability damage for 6s (12s cooldown).'},
+ PE_SMUGGLERS_GUILE:{staticStats:{critRate:.01,penetration:.015},twoPiece:'+1% Crit Rate · +1.5% Penetration'},
+ PE_MOONFANG_PURSUIT:{staticStats:{critDamage:.04},twoPiece:'+4% Crit Damage',threePiece:'+3% direct damage against elite bosses below 30% HP.'},
+ PE_PREDATORS_MARK:{staticStats:{abilityDamage:.025,healingPower:.025,penetration:.01},twoPiece:'+2.5% Ability Power · +1% Penetration'},
+ PE_RUNEBOUND_VIGIL:{staticStats:{maxHp:.03},twoPiece:'+3% Max HP',threePiece:'Cross below 40% HP: gain a 2% Max HP barrier for 6s (20s cooldown).'},
+ PE_WARDENS_SEAL:{staticStats:{healingPower:.02,maxHp:.02},twoPiece:'+2% Healing Power · +2% Max HP'},
+ PE_ECHOHEART_VESTMENT:{staticStats:{abilityDamage:.02,healingPower:.02},twoPiece:'+2% Ability Power',threePiece:'8% chance on an ability to refund 15% remaining cooldown (18s cooldown).'},
+ PE_CURATORS_OATH:{staticStats:{critRate:.01,abilityDamage:.02,healingPower:.02},twoPiece:'+1% Crit Rate · +2% Ability Power'},
+};
+const setById=new Map<string,PartyEquipmentSetDefinition23>();
+for(const [setId,name,pieces] of sets){
+ for(const tier of [1,2,3,4,5] as const){
+  const id='T'+tier+'_'+setId;
+  const itemIds=pieces.map(([slot])=>'EQ2_PE_T'+tier+'_'+setId.slice(3)+'_'+slot.toUpperCase());
+  if(!bonuses[setId]||itemIds.some(itemId=>!byId.has(itemId)))throw Error('party_event_set_catalog_incomplete');
+  setById.set(id,{id,name,tier,itemIds,...bonuses[setId]});
+ }
+}
+export function partyEquipmentSetDefinition23(id:string|undefined){
+ return id?setById.get(id):undefined;
+}

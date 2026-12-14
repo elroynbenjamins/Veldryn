@@ -173,13 +173,15 @@ console.log('PASS frozen solo hunt effects, live/AFK parity, legacy cutover and 
  const reloaded=JSON.parse(JSON.stringify(observed.state)) as GameState;
  const forecast=activeCombatRuntimeProjection(reloaded)!;
  ok(forecast.killCycleSeconds>activeCombatRuntimeProjection(frozen)!.killCycleSeconds,'future pace reflects lower attack');
- const projected=previewActivityReward(reloaded,end),claimed=claimActivity(reloaded,end);
+ let firstKill=1001;
+ while(firstKill<end&&previewActivityReward(reloaded,firstKill).kills===0)firstKill+=100;
+ const projected=previewActivityReward(reloaded,firstKill),claimed=claimActivity(reloaded,firstKill);
  ok(claimed.reward.kills>0,'complete a real old-tree enemy');
  equal(claimed.reward.kills,projected.kills,'mixed revision preview and settlement agree');
  equal(claimed.state.activity?.soloHuntTreeV2?.buildRevision,2,'new tree applies without restarting the hunt');
  equal(claimed.state.activity?.pendingSoloHuntTreeV2,undefined,'pending revision consumed exactly once');
  equal(claimed.state.activity?.startedAtMs,frozen.activity?.startedAtMs,'session preserved');
- const replay=claimActivity(claimed.state,end);
+ const replay=claimActivity(claimed.state,firstKill);
  equal(replay.reward.kills,0,'same-time claim cannot duplicate kills');
  const cleared=claimActivity(observed.state,1002,undefined,undefined,{...live,projection:{...live.projection,buildRevision:3,effects:soloEffects}});
  equal(cleared.state.activity?.pendingSoloHuntTreeV2,undefined,'reverting before the kill cancels the queued effects');

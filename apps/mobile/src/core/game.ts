@@ -938,6 +938,7 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  const guard=state.activity?.targetId===monsterId&&!!state.activity.guardCheckpointReviewV2;
  // Hourly estimates describe future encounters, not a partially completed enemy.
  state=applyPendingSoloHuntTreeV2(state);
+ if(!state.character)return undefined;
  const runtime=combatRuntimeDetails(state,monsterId,nowMs,0,guard),foodId=autoEatFoodOrder(state.character).find(id=>stackQty(state.inventory.stacks,id)>0)??state.character.equippedFoodId,food=foodId?itemDef(foodId):undefined;
  const average=guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,monsterId,runtime),exchange=average??combatEncounterDamage(runtime),damagePerKill=exchange.damage;
  const killCycleSeconds=average?.killCycleSeconds??runtime.killCycleSeconds;

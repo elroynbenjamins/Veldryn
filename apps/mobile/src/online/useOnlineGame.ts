@@ -139,9 +139,17 @@ export function useOnlineGame(){
   // Choice writes are already committed. Observe the revision immediately
   // through the normal durable claim/CAS path rather than waiting for login.
   const activity=next.state.activity,tree=next.confirmedTreeV2;
-  if(activity?.kind!=='combat'||activity.guardCheckpointReviewV2||!tree||tree.buildRevision<=Math.max(activity.soloHuntTreeV2?.buildRevision??0,activity.pendingSoloHuntTreeV2?.buildRevision??0)||commandSaving.current===repo||nameStyleSaving.current===repo)return;
+  if(next.liveStatTreeRefreshV2!==true||active.current!==repo||activity?.kind!=='combat'||activity.guardCheckpointReviewV2||!tree||tree.buildRevision<=Math.max(activity.soloHuntTreeV2?.buildRevision??0,activity.pendingSoloHuntTreeV2?.buildRevision??0)||commandSaving.current===repo||nameStyleSaving.current===repo)return;
+  const appliedOrPending=activity.pendingSoloHuntTreeV2?.effects??activity.soloHuntTreeV2?.effects??{};
+  if([...new Set([...Object.keys(tree.effects),...Object.keys(appliedOrPending)])].every(k=>(tree.effects[k]??0)===(appliedOrPending[k]??0)))return;
   commandSaving.current=repo;setBusy(true);
-  try{const settled=await repo.execute({type:'claim'});if(active.current===repo){rememberOnlineSnapshot(settled);setSnapshot(settled);setPending(false);}}
+  try{
+   const settled=await repo.execute({type:'claim'},true);
+   if(active.current===repo){rememberOnlineSnapshot(settled);setSnapshot(settled);setPending(false);}
+   // POST receipts need not carry the new character-sheet read projection.
+   // Keep the committed state even if the follow-up display read fails.
+   try{const readback=await repo.refresh();if(active.current===repo){rememberOnlineSnapshot(readback);setSnapshot(readback);}}catch{/* Next normal refresh reconciles display. */}
+  }
   catch(e){if(active.current===repo){setPending(await repo.hasPending());if(repo.snapshot)setSnapshot(repo.snapshot);setError(e instanceof Error?e.message:'Unable to refresh combat.');}throw e;}
   finally{if(commandSaving.current===repo)commandSaving.current=null;if(active.current===repo)setBusy(false);}
  },[repo,refresh]);

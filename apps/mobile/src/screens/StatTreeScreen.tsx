@@ -184,6 +184,9 @@ export function StatTreeScreen({
      This loadout could not be loaded, so the board below is a preview only: points you spend here are not saved and do not change your character stats.</Text>
     <GameButton title="Try again" tone="secondary" compact loading={repoBusy} onPress={()=>{void repoRefresh();}}/>
    </Panel>:null}
+  {scopedTree&&!editingInactive&&state?.activity?.kind==='combat'&&state.activity.pendingSoloHuntTreeV2?<Panel style={s.notice}>
+    <Text accessibilityLiveRegion="polite" style={s.noticeText}>Saved. Your current enemy keeps its previous stats. Changes apply automatically to the next enemy.</Text>
+   </Panel>:null}
   {scopedTree&&editingInactive
    ?<Panel style={s.notice}>
      <Text accessibilityRole="alert" style={s.noticeText}>

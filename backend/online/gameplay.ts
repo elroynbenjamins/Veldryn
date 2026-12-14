@@ -224,7 +224,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(treeEnabled&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
    const confirmedTreeV2=treeEnabled&&state.character
      ?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version):undefined;
-   const snapshot=treeEnabled?{...readSnapshot,confirmedTreeV2:confirmedTreeV2??null}:readSnapshot;
+   const liveStatTreeRefreshV2=services.soloStatTreeLiveRefresh===true&&!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},loaded.serverNow);
+    const snapshot=treeEnabled?{...readSnapshot,confirmedTreeV2:confirmedTreeV2??null,...(liveStatTreeRefreshV2?{liveStatTreeRefreshV2:true as const}:{})}:readSnapshot;
    return json(compactWire?await encodeGameplayWireV1(snapshot,accountId,knownWireToken,null,false,hash):snapshot);
   }
   if(body.expectedVersion!==loaded.version){

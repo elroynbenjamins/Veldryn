@@ -42,10 +42,14 @@ export function createAppleErasureEdgeHost({env,openPool,createAuth,fetcher=fetc
    if(!cached){
     const settings=readAppleErasureHostConfig(env);if(!settings)return unavailable();
     const start=(async()=>{
-     const [pool,approvalPool]=await Promise.all([
-      scopedPool(openPool(settings.captureUrl),ROLE.capture),
-      scopedPool(openPool(settings.approvalUrl),ROLE.approval)
-     ]);
+     const pools=[];
+     try{
+     // Verify the dedicated signing key parses before connecting to either DB.
+     const pem=settings.config.privateKey.replace('-----BEGIN PRIVATE KEY-----','').replace('-----END PRIVATE KEY-----','').replace(/\s/g,'');
+     await crypto.subtle.importKey('pkcs8',Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+     const capturePool=openPool(settings.captureUrl);pools.push(capturePool);
+     const approvalConnection=openPool(settings.approvalUrl);pools.push(approvalConnection);
+     const [pool,approvalPool]=await Promise.all([scopedPool(capturePool,ROLE.capture),scopedPool(approvalConnection,ROLE.approval)]);
      const key=await crypto.subtle.importKey('raw',Uint8Array.from(settings.keyHex.match(/../g),v=>parseInt(v,16)),{name:'AES-GCM'},false,['encrypt','decrypt']);
      const auth=createAuth(STAGE,settings.anonKey);
      // Restrict all verified sessions to the explicit QA account, including
@@ -56,6 +60,7 @@ export function createAppleErasureEdgeHost({env,openPool,createAuth,fetcher=fetc
      },getUser:token=>auth.getUser(token)};
      return createStagingAppleErasureCaptureHandler({config:settings.config,auth:gatedAuth,pool,approvalPool,
       resolveEncryptionKey:async()=>({keyId:settings.keyName,key}),fetcher});
+     }catch(error){await Promise.allSettled(pools.map(p=>Promise.resolve().then(()=>p.close?.())));throw error;}
     })();
     cached=start;
     try{await start;}catch{if(cached===start)cached=undefined;return unavailable();}

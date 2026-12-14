@@ -42,6 +42,10 @@ on:
         description: Enable the server-compiled Skills 2.0 solo/hunt compact combat path
         type: boolean
         default: false
+      enable_coop_stat_tree:
+        description: Enable server-authoritative saved Stat Tree effects in co-op (requires deploy_coop)
+        type: boolean
+        default: false
       confirm_compact_hosted_qa:
         description: Confirm authenticated staging QA and combat-effect parity for this exact production candidate
         type: boolean
@@ -203,6 +207,34 @@ jobs:
             SOLO_STAT_TREE_AUTHORITY=true \
             REGIONAL_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
             SOLO_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
+            --project-ref "$PROJECT_REF" --yes
+        working-directory: backend/supabase
+
+      - name: Enable server-authoritative co-op Stat Tree
+        # Saved skills stay off in co-op on purpose: this bundle is built
+        # without the compact skill mode, so its class catalogue is empty and
+        # its compiler is a throwing shim. coop-edge now refuses the flag in
+        # that state, but do not set it either.
+        if: ${{ github.event.inputs.enable_coop_stat_tree == 'true' && github.event.inputs.deploy_coop == 'true' }}
+        run: |
+          set -euo pipefail
+          coop=../../backend/supabase/functions/coop/index.ts
+          # The tree compiler and its cap table must be real in the committed
+          # bundle, or the flag arms a reader that cannot score a single node.
+          if ! grep -Fq 'GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "' "$coop"; then
+            echo "::error::Cannot enable the co-op Stat Tree: the committed co-op bundle has no stat cap table."
+            exit 1
+          fi
+          # And the skill flag must be unable to arm against the stubbed compiler.
+          if ! grep -Fq 'COOP_SKILL_TREE_AUTHORITY") === "true" && gameplayCompactSkillCompilerAvailableV2()' "$coop"; then
+            echo "::error::Co-op bundle is missing the skill-compiler availability guard."
+            exit 1
+          fi
+          active_from_ms="$(date +%s%3N)"
+          supabase secrets set \
+            COOP_STAT_TREE_AUTHORITY=true \
+            COOP_SKILL_TREE_AUTHORITY=false \
+            COOP_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
             --project-ref "$PROJECT_REF" --yes
         working-directory: backend/supabase
 

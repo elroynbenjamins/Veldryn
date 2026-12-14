@@ -52384,6 +52384,9 @@ function compileGameplaySkillSelectionV2(classId, level, raw2) {
   if (!validation.valid) return fail("skill_selection_" + validation.issues.map((x) => x.code).join(","));
   return selected2;
 }
+function gameplayCompactSkillCompilerAvailableV2() {
+  return CLASSES.every((c) => Object.hasOwn(CLASS_NAMES_V2, c.id)) && CLASSES.length === 9;
+}
 async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills = false) {
   const c = state.character;
   if (!c) return void 0;
@@ -58294,7 +58297,7 @@ var anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 if (!url || !serviceKey || !anonKey) throw new Error("server_configuration_missing");
 var treeFrom = Number(Deno.env.get("COOP_STAT_TREE_ACTIVE_FROM_MS") ?? "0");
 var treeAuthority = Deno.env.get("COOP_STAT_TREE_AUTHORITY") === "true";
-var skillAuthority = Deno.env.get("COOP_SKILL_TREE_AUTHORITY") === "true";
+var skillAuthority = Deno.env.get("COOP_SKILL_TREE_AUTHORITY") === "true" && gameplayCompactSkillCompilerAvailableV2();
 if ((treeAuthority || skillAuthority) && (!Number.isSafeInteger(treeFrom) || treeFrom <= 0)) throw Error("coop_choice_activation_configuration");
 if (skillAuthority && !treeAuthority) throw Error("coop_choice_skills_requires_tree_authority");
 var authReads = new RequestSingleflight();

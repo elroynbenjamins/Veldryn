@@ -179,7 +179,7 @@ export function createCharacter(state:GameState,classId:ClassId,name='Adventurer
     inventory:{...state.inventory,stacks:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:10}]},settings:{...state.settings,seenItemIds:[...new Set([...(state.settings.seenItemIds??[]),'TRAVEL_RATION'])]}}
 }
 
-export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2,compactProfile?:CompactSkillProfileV2){
+export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2,compactProfile?:CompactSkillProfileV2,partyEventReview23=false){
   // Empty allocations are exactly equivalent to the legacy baseline.
   if(confirmedTree!==undefined){projectConfirmedTreeEffectsV2(confirmedTree);if(Object.values(confirmedTree).every(value=>value===0))confirmedTree=undefined;}
   const c=state.character;if(!c)return {hp:0,attack:0,defense:0,power:0,offense:0,critChance:0,critMultiplier:1.5,accuracy:.84,evasion:.04,haste:.05,armor:0,ward:0,tenacity:0,potency:0,penetration:0,classHealing:1,abilityDamage:0,healingPower:0};
@@ -195,7 +195,7 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   attack+=classGear.attack;defense+=classGear.defense;
   // Preserve fractional equipment improvements until display/combat use. Rounding
   // each stage used to erase small upgrades, Iron gem Defense and class scaling.
-  const setStats=activeEquipmentBuildStats(state);
+  const setStats=activeEquipmentBuildStats(state,partyEventReview23);
   // V2 Might Gems increase Attack exactly once; they never multiply derived Power.
   attack*=1+setStats.attack;
   hp=Math.ceil(hp*(1+setStats.maxHp));

@@ -74,6 +74,7 @@ import {addCappedNativeGemGainV2,validateNativeGemStatPreviewV2,projectWornNativ
 import {NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2,newHuntGemRewardVersionV2,nextHuntGemRewardVersionV2} from '../content/gem-transition-v2';
 import {settleHuntGemRewardRowsV2} from '../content/gem-reward-identities-v2';
 import {projectNativeSoloOffenseV2} from './native-solo-offense-v2';
+import {projectNativeSoloSupportV2} from './native-solo-support-v2';
 import {projectNativeSoloDefenseV2,createNativeSoloDefenseV2,nativeWardDamageRatioV2} from './native-solo-defense-v2';
 import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
 import {awardCompanionRematchBondstone,companionRematchBondstoneStatus,recordCompanionActivity} from './companion-runtime';
@@ -2602,7 +2603,9 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
   const prep=tonic?.effect.kind==='preparation'?tonic.effect:undefined;
   const nativeSoloOffense=NATIVE_EFFECT_GEMS_ENABLED_V2?projectNativeSoloOffenseV2(state):undefined;
   const nativeSoloDefense=NATIVE_EFFECT_GEMS_ENABLED_V2?projectNativeSoloDefenseV2(state):undefined;
+  const nativeSoloSupport=NATIVE_EFFECT_GEMS_ENABLED_V2?projectNativeSoloSupportV2(state):undefined;
   return {
+    ...(nativeSoloSupport?{nativeSoloSupport}:{}),
     ...(nativeSoloDefense?{nativeSoloDefense,nativeBaseWard:stats.ward}:{}),
     ...(nativeSoloOffense?{nativeSoloOffense}:{}),
     name:character.name,classId:character.classId,classSkillLevel:characterClassSkills(character)[0]?.level??1,maxHp:stats.hp,currentHp:Math.max(1,Math.min(stats.hp,character.currentHp||stats.hp)),

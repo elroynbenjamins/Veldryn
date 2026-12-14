@@ -1,3 +1,4 @@
+import {createNativeSoloSupportV2} from '../src/core/native-solo-support-v2';
 import {createNativeSoloDefenseV2,nativeWardDamageRatioV2} from '../src/core/native-solo-defense-v2';
 import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2} from '../src/core/native-solo-offense-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
@@ -303,3 +304,10 @@ const resumedDefense=createNativeSoloDefenseV2(defensiveSnapshot,defense.checkpo
 eq(defense.reduction(9000),0,'All defense windows expire');defense.damageTaken(10000,40,29,100);eq(defense.reduction(10000),0,'Last Stand once per enemy');defense.reset();defense.damageTaken(10000,40,29,100);eq(defense.reduction(10000),.096,'New encounter resets Last Stand');
 const lethalDefense=createNativeSoloDefenseV2(defensiveSnapshot);lethalDefense.damageTaken(1000,40,0,100);eq(lethalDefense.reduction(1000),0,'Last Stand does not rescue lethal hits');eq(lethalDefense.armor(1000),0,'Lethal hits do not grant stacks');
 eq(nativeWardDamageRatioV2(.5,.2),1,'Ward floor preserved');
+
+const supportGem=createNativeSoloSupportV2({aegis:{rank:3,value:.06},mercy:{rank:3,value:.225,renewalValue:.06},benediction:{rank:3,value:.042}});
+eq(supportGem.output(0).shieldScale,1.06,'Aegis multiplies authored shields');eq(supportGem.output(0).shieldCapFraction,.3675,'Aegis relative capacity gain');
+eq(supportGem.output(0).directHealScale,1,'Benediction not free before first cast');supportGem.completeAction(1000,true,true);eq(supportGem.output(1100).directHealScale,1.042,'Benediction charge empowers next cast');supportGem.completeAction(1100,true,true);eq(supportGem.haste(1100),.02,'Rank III Haste on consumption');eq(supportGem.haste(5100),0,'Benediction Haste expires');
+eq(supportGem.directHeal(2000,30,10,100,0).barrier,4,'Mercy caps only new overheal barrier');eq(supportGem.directHeal(2001,20,0,100,10).barrier,0,'Mercy cannot shrink existing shields');
+eq(supportGem.absorb(2100,3).blocked,3,'Mercy absorbs real damage');eq(supportGem.barrierTotal(2100),1,'Unused Mercy remains');eq(supportGem.barrierTotal(12000),0,'Mercy expires');
+eq(supportGem.nextTick(),4000,'Renewal schedules real ticks');eq(supportGem.tick(4000,90,100),.24,'Renewal rank II extra healing');eq(supportGem.tick(4000,90,100),0,'Renewal tick cannot replay');eq(supportGem.tick(8000,100,100),0,'Renewal does not exceed max HP');

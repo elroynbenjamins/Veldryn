@@ -57,9 +57,9 @@ const rareBands={common:[300,400],uncommon:[400,500],rare:[500,600],epic:[600,70
 for(const tool of GATHERING_TOOLS){
  for(const rarity of Object.keys(xpBands) as (keyof typeof xpBands)[]){
   for(const stat of ['xp','rarity'] as const){
-   const offset=stat==='xp'?(tool.tier-1)*100:0;
+   const offset=stat==='xp'?(tool.tier>=4?200:tool.tier>=2?100:0):0;
    const band=stat==='xp'?xpBands[rarity]:rareBands[rarity];
-   const [min,max]=band.map(value=>value+offset);
+   const [min,max]=[band[0],band[1]+offset];
    const [rawMin,rawMax]=stat==='xp'?GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tool.tier]:[200,500];
    assert(JSON.stringify(gatheringToolBonusRange(tool.id,stat,rarity))===JSON.stringify([min,max]),'Rarity and tier preview matches intended band');
    for(let raw=rawMin;raw<=rawMax;raw+=10){
@@ -155,10 +155,10 @@ const xpCopies:CraftedGatheringTool[]=tools.map((tool,index)=>({
 }));
 const xpTools:GameState={...speeds,account:{...speeds.account,craftedGatheringToolInstances:xpCopies}};
 assert(xpCopies.every(copy=>validateGatheringToolRoll(copy,copy.itemId)),'XP rolls validate per tool tier');
-assert(Math.abs(gatheringToolSkillXpMultiplier(xpTools,'woodcutting')-1.24)<1e-9,'All four distinct tool-tier XP bonuses stack additively for woodcutting');
+assert(Math.abs(gatheringToolSkillXpMultiplier(xpTools,'woodcutting')-1.22)<1e-9,'All four distinct tool-tier XP bonuses stack additively for woodcutting');
 assert(gatheringToolSkillXpMultiplier(xpTools,'mining')===1&&gatheringToolSkillXpMultiplier(xpTools,'fishing')===1,'Tool XP never transfers to another skill');
-assert(gatheringToolBonusLabel(xpCopies[3])==='+7.5% Woodcutting XP','Tool XP label names only its skill');
-assert(gatheringToolContribution(tools[3],xpCopies[3]).skillXpRollPercent===7.5,'Tool XP displayed separately from tier speed');
+assert(gatheringToolBonusLabel(xpCopies[3])==='+6.5% Woodcutting XP','Tool XP label names only its skill');
+assert(gatheringToolContribution(tools[3],xpCopies[3]).skillXpRollPercent===6.5,'Tool XP displayed separately from tier speed');
 const woodcuttingNode=GATHERING.find(node=>node.skillId==='woodcutting'&&node.zoneId==='GREENFIELDS')!;
 assert(!!woodcuttingNode,'Need an accessible starting-region woodcutting node for real XP reward test');
 const withoutXp=startGathering(state,woodcuttingNode.id,1000);
@@ -166,7 +166,7 @@ const withXp=startGathering(xpTools,woodcuttingNode.id,1000);
 const baseReward=previewActivityReward(withoutXp,1000+60*60*1000);
 const boostedReward=previewActivityReward(withXp,1000+60*60*1000);
 assert(baseReward.xp>0&&boostedReward.xp>baseReward.xp,'Tool XP roll must increase actual woodcutting preview and offline-equivalent rewards');
-assert(Math.abs(gatheringToolTotalBreakdown(gatheringToolEffects(xpTools,'woodcutting')).skillXpRelativePercent-24)<1e-9,'Stacked tool XP matches the actual skill multiplier');
+assert(Math.abs(gatheringToolTotalBreakdown(gatheringToolEffects(xpTools,'woodcutting')).skillXpRelativePercent-22)<1e-9,'Stacked tool XP matches the actual skill multiplier');
 const expected=1-gatheringToolEffectiveReduction(1-.4*.975**4);
 assert(Math.abs(gatheringToolTimeMultiplier(speeds,'woodcutting')-expected)<1e-9,'Four max speed rolls stack multiplicatively on remaining duration');
 assert(gatheringToolTimeMultiplier(speeds,'woodcutting')<.4192857142857143,'Gathering speed must exceed original 60% reduction');

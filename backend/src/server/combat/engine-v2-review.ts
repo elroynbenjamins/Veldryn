@@ -1,3 +1,4 @@
+import {authorizePartyReactiveSets23,type PartyReactiveSetAuthority23} from '../party/weekly-party-set-runtime-23-review';
 import type {WorldBossGuardPortReviewV2} from './v2/world-boss-preparation-review';
 import type {ProtectionTraceV2} from './v2/world-boss-protection-review';
 import {SIMPLIFIED_STAT_TAG_V2,temporarySpeedProjectionQA} from './v2/simplified-speed-policy';
@@ -63,21 +64,23 @@ export interface ServerCombatAuthoritiesV2 {
  /** Isolated World Boss QA only: no payout or public input authority. */
  readonly protectionTrace?:ProtectionTraceV2[];
  readonly worldBossGuardReview?:WorldBossGuardPortReviewV2;
+ /** Hidden 2.3 review only, exact party event gear ownership authority. */
+ readonly partyReactiveSet?:PartyReactiveSetAuthority23;
 }
 export function simulateCombatWithServerAuthoritiesV2(
  input:CombatInput,authorities:ServerCombatAuthoritiesV2,
 ):CombatResult{
  if(!authorities||typeof authorities!=='object'||Array.isArray(authorities)||
-   Object.keys(authorities).some(key=>!['enemy','equipmentTrait','dungeonReward','privateHit','partySync','aiPolicy','rngReviewPolicy','privateDamageGem','choice','soloPotionReview','protectionTrace','worldBossGuardReview'].includes(key)))
+   Object.keys(authorities).some(key=>!['enemy','equipmentTrait','dungeonReward','privateHit','partySync','aiPolicy','rngReviewPolicy','privateDamageGem','choice','soloPotionReview','protectionTrace','worldBossGuardReview','partyReactiveSet'].includes(key)))
   throw Error('combat_v2_unknown_authority_channel');
  if(authorities.aiPolicy!==undefined&&authorities.aiPolicy!=='tactical'&&authorities.aiPolicy!=='authored-priority')
   throw Error('combat_v2_unknown_ai_policy');
  return simulateCombat(input,authorities.enemy,authorities.equipmentTrait,
-  authorities.dungeonReward,authorities.privateHit,authorities.partySync,authorities.aiPolicy,authorities.rngReviewPolicy,authorities.privateDamageGem,authorities.choice,authorities.soloPotionReview,undefined,undefined,authorities.protectionTrace,authorities.worldBossGuardReview);
+  authorities.dungeonReward,authorities.privateHit,authorities.partySync,authorities.aiPolicy,authorities.rngReviewPolicy,authorities.privateDamageGem,authorities.choice,authorities.soloPotionReview,undefined,undefined,authorities.protectionTrace,authorities.worldBossGuardReview,authorities.partyReactiveSet);
 }
 
 /** Optional server-issued second parameter is never parsed from CombatInput JSON. */
-export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority,soloPotionReview?:SoloPotionReviewV2,visualDamageTypes?:Map<number,DamageType>,visualStateFrames?:VisualStateFrameReviewV2[],protectionTrace?:ProtectionTraceV2[],worldBossGuardReview?:WorldBossGuardPortReviewV2): CombatResult {
+export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority,soloPotionReview?:SoloPotionReviewV2,visualDamageTypes?:Map<number,DamageType>,visualStateFrames?:VisualStateFrameReviewV2[],protectionTrace?:ProtectionTraceV2[],worldBossGuardReview?:WorldBossGuardPortReviewV2,partyReactiveSetAuthority?:PartyReactiveSetAuthority23): CombatResult {
   // Optional private presentation sidecar; no canonical event fields or RNG changes.
   if(visualDamageTypes!==undefined){if(!enemyV2Authority||!(visualDamageTypes instanceof Map)||visualDamageTypes.size!==0)throw Error('combat_v2_visual_sidecar_invalid');}
   if (!input.players.length || !input.enemies.length) throw new Error('combat_requires_both_teams');
@@ -101,6 +104,14 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   // No token -> no equipment trait runtime actions, preserving every legacy
   // and previously compiled V2 run. Exact-token validation is server-owned.
   const equipmentSources=authorizeEquipmentV2TraitEngine(input,equipmentTraitAuthority);
+  // Only fresh isolated Party Event QA encounters may use these hooks.
+  // Never mix with another experimental authority that owns shield pools,
+  // cooldowns, action RNG or damage settlement. No token preserves old behavior.
+  if(partyReactiveSetAuthority!==undefined&&(!equipmentTraitAuthority||enemyV2Authority||
+    dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy||
+    privateDamageGemAuthority||choiceAuthority||soloPotionReview||protectionTrace||worldBossGuardReview))
+    throw Error('party_reactive_set_23_mixed_engine_scope');
+  const partyReactiveSets=authorizePartyReactiveSets23(input,equipmentSources,partyReactiveSetAuthority);
   const passiveRetaliation=new Map([...choiceProfiles].filter(([,p])=>p.retaliationBps>0).map(([id,p])=>[id,p.retaliationBps]));
   const equipmentTraitRuntime=equipmentTraitAuthority||passiveRetaliation.size>0
     ?new EquipmentTraitRuntimeV2(equipmentSources,passiveRetaliation):undefined;
@@ -207,6 +218,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     return temporarySpeedProjectionQA(raw,temporary).evasionPpDelta;
   };
   const spend=(actor:CombatantState,ability:AbilityDefinition,now:number)=>{
+    partyReactiveSets?.onAbility(now,actor,ability,events);
     const queued=consumeQueuedCombatBonusV2(actor,ability);
     const resolved=spendCombatResourceV2(actor,queued,now);
     if(resolved.event){events.push(resolved.event);
@@ -372,6 +384,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
        !abilityId.startsWith('V2_')&&
        source.definition.abilities.some(a=>a.id===abilityId))
       raw*=1+clamp(sourceGear?.abilityDamagePct??0,0,1);
+    if(partyReactiveSets&&eventType==='damage')
+      raw*=partyReactiveSets.directMultiplier(now,source,target,abilityId);
     // Private QA conditional damage lane, additive across equipped
     // families. Applied to original output before derived rupture.
     if(privateDamageGem){
@@ -503,6 +517,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     raw=guardHit(now,source,target,abilityId,raw);
     const absorbed=bypassShield?0:Math.min(target.shield,raw);
     const privateAbsorbed=privateDamageGem?.absorbOwned(now,target,absorbed)??0;
+    const partySetAbsorbed=partyReactiveSets?.absorb(now,target,absorbed)??0;
     const shieldBefore=target.shield;
     target.shield-=absorbed;
     if(protectionTrace&&absorbed>0)protectionTrace.push({kind:'absorb',atMs:now,sourceId:source.definition.id,
@@ -587,6 +602,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(eventType==='damage'&&!abilityId.startsWith('V2_COUNTER:')){const proc=gemOnDirectHitV1(now,source,target,abilityId,crit);emitGemState(now);if(proc.selfHeal>0&&source.alive){const amount=Math.min(source.definition.stats.maxHp-source.hp,source.definition.stats.maxHp*proc.selfHeal);source.hp+=amount;if(amount>0)events.push({atMs:now,type:'heal',actorId:source.definition.id,targetId:source.definition.id,abilityId:'GEM_RETALIATION',amount:Number(amount.toFixed(2))});}}
     addThreat(target,source,dealt*(effect.threatMultiplier??1)); events.push({atMs:now,type:eventType,actorId:source.definition.id,targetId:target.definition.id,abilityId,amount:Number(dealt.toFixed(2)),...(eventType==='damage'?{critical:crit}:{}),...(heavyHit?{detail:'heavy_hit'}:{}),...(absorbed>0?{absorbed:Number(absorbed.toFixed(2))}:{})});
     if(visualDamageTypes&&dealt>0&&effect.damageType!==undefined)visualDamageTypes.set(events.length-1,effect.damageType);
+    if(eventType==='damage'&&dealt>0)
+      partyReactiveSets?.afterHit(now,source,target,hpBeforeReactive,abilityId,events);
     // Hidden runtime is gated by an exact signed reward token and original
     // ability provenance. Secondary effects never call this path recursively.
     if(dungeonRewards&&eventType==='damage'&&dealt>0&&source.alive&&target.alive&&
@@ -664,7 +681,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     }
     // Reflect only damage absorbed by the shield that granted this effect. Direct
     // reflection cannot trigger another shield reflection or recurse indefinitely.
-    let reflectable=absorbed-privateAbsorbed;
+    let reflectable=absorbed-privateAbsorbed-partySetAbsorbed;
     for(const shield of target.reflectiveShields??[]){
       const used=Math.min(reflectable,shield.remaining);shield.remaining-=used;reflectable-=used;
       const owner=all.find(a=>a.definition.id===shield.sourceId);if(!used||!owner||!source.alive||source===target)continue;
@@ -999,6 +1016,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     return Math.max(.25,multiplier)*(1+sync(actor,'haste_pct'));
   };
   for(let now=0; now<=maxMs; now+=tick){
+    partyReactiveSets?.expire(now,players,events);
     if(privateDamageGem){
       const life=privateDamageGem.tickLifecycle(now);
       for(const row of life.expired){

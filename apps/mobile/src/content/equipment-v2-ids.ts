@@ -36,8 +36,37 @@ export function isEq2LivePiece(piece:{slot:string;setId?:string|null}):boolean{
 export function isEq2RareSet(catalogueSetId:string|null|undefined):boolean{
  return !!catalogueSetId&&/^eq2_t[1-4]_(citadel|breakerforge|rootshield)$/.test(catalogueSetId);
 }
-/** Base stats of a rare-set piece relative to an ordinary piece of the same tier and slot. */
-export const EQ2_RARE_SET_STAT_MULTIPLIER=1.06;
+/** A dungeon-drop piece: its catalogue acquisition, not its set name.
+ *
+ * Class armaments from a dungeon carry no setId, so the acquisition tag is the
+ * only reliable marker and this reads that rather than matching an id pattern. */
+/**
+ * A dungeon-drop piece, which the dungeon premium applies to in full.
+ *
+ * Acquisition is read rather than an id pattern, because the Tier 5 class
+ * armaments are dungeon loot too and carry no set id. They take the premium like
+ * every other dungeon piece: they are chest-only gear, and exempting them would
+ * quietly make the one slot a player cannot craft the weakest part of the set.
+ * See the balance note in docs for what that costs the tuned Frostmarch
+ * encounters.
+ */
+export function isEq2DungeonPiece(acquisition:string|null|undefined):boolean{
+ return acquisition==='dungeon_drop_candidate';
+}
+/** Base stats of a rare-set piece relative to an ordinary piece of the same tier and slot.
+ *
+ * Raised from 1.06 for 2.1 alongside the dungeon tier below. Rare sets cost 1.5x
+ * materials plus a rare hunt drop, and at T5 a blueprint that drops at 0.4-0.5%,
+ * so they stay the craftable near-equal of dungeon gear rather than being retired
+ * by it. The gap to a dungeon piece is 2%, not 6%. */
+export const EQ2_RARE_SET_STAT_MULTIPLIER=1.10;
+/** Base stats of a dungeon-drop piece, the best in its tier.
+ *
+ * Dungeon pieces cannot be crafted or targeted: a chest rolls a random piece of
+ * the region's sets, so a specific slot takes far longer to obtain than crafting
+ * it. The 12% repays that, and the roll multipliers (quality 0.75-1.25, rarity
+ * 1-2, stat roll +/-5%) apply on top exactly as they do for crafted gear. */
+export const EQ2_DUNGEON_SET_STAT_MULTIPLIER=1.12;
 /** Set-bonus magnitude of a rare set relative to an ordinary set of the same tier and role. */
 export const EQ2_RARE_SET_BONUS_MULTIPLIER=1.5;
 /** Ordinary materials, gold and craft XP of a rare-set piece relative to its catalogue recipe. */

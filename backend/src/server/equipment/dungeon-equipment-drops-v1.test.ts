@@ -1,160 +1,167 @@
-import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {CLASS_ROLES_V2} from '../combat/v2/build-contract';
+import type {ClassIdV2} from '../combat/v2/build-contract';
 import {
- DUNGEON_EQUIPMENT_DROPS_VERSION_V1,
- DUNGEON_EQUIPMENT_POOLS_V1,
- SHIVERLAKE_T5_DROP_ITEMS_V1,
- buildDungeonEquipmentDropsForSourceV1,
- dungeonEquipmentPoolV1,
- eligibleDungeonEquipmentV1,
- settleDungeonEquipmentSourceV1,
- validateDungeonEquipmentDropsV1,
+ DUNGEON_CHEST_EXPEDITIONS_V1,
+ DUNGEON_CHEST_POOLS_V1,
+ DUNGEON_CHEST_RARITY_ODDS_V1,
+ DUNGEON_EQUIPMENT_CHESTS_VERSION_V1,
+ DUNGEON_EQUIPMENT_ISSUANCE_LIVE_V1,
+ assertDungeonEquipmentMintRequestV1,
+ makeDungeonEquipmentMintRequestV1,
+ dungeonChestEligibleV1,
+ dungeonChestPoolV1,
+ dungeonChestRegionForExpeditionV1,
+ openDungeonChestV1,
+ validateDungeonChestPoolsV1,
 } from './dungeon-equipment-drops-v1';
 
-assert.deepEqual(validateDungeonEquipmentDropsV1(),[]);
-assert.equal(DUNGEON_EQUIPMENT_DROPS_VERSION_V1,'shiverlake-t5-equipment-drops-v1-2026-12-14');
-assert.equal(DUNGEON_EQUIPMENT_POOLS_V1.length,1);
-assert.equal(SHIVERLAKE_T5_DROP_ITEMS_V1.length,29);
-assert.equal(new Set(SHIVERLAKE_T5_DROP_ITEMS_V1.map(item=>item.itemId)).size,29);
+const CLASSES=Object.keys(CLASS_ROLES_V2) as ClassIdV2[];
 
-// The lane may only award ids the pinned launch catalogue marks dungeon_drop_candidate.
-// Read the catalogue as text so the backend test takes no dependency on mobile types.
-const cataloguePath=resolve(process.cwd(),'../apps/mobile/src/content/equipment-v2-launch-preview.generated.ts');
-const catalogue=readFileSync(cataloguePath,'utf8');
-const catalogueIds=new Set<string>();
-for(const row of catalogue.matchAll(/\["(EQ2_[A-Z0-9_]+)",[^\]]*?"dungeon_drop_candidate"/g))catalogueIds.add(row[1]);
-assert.equal(catalogueIds.size,29,'catalogue dungeon_drop_candidate count drifted from the drop lane');
-for(const item of SHIVERLAKE_T5_DROP_ITEMS_V1){
- assert.ok(catalogueIds.has(item.itemId),`${item.itemId} is not a dungeon_drop_candidate in the catalogue`);
+function check(condition:unknown,message:string):void{
+ if(!condition)throw new Error(message);
 }
 
-const pool=dungeonEquipmentPoolV1('COP_008');
-assert.ok(pool);
-assert.equal(pool.regionId,'REG_003');
-assert.equal(pool.minLevel,58);
-assert.equal(pool.chance,.15);
-assert.equal(pool.pityAt,10);
-assert.equal(dungeonEquipmentPoolV1('COP_999'),undefined);
+check(DUNGEON_EQUIPMENT_CHESTS_VERSION_V1==='dungeon-equipment-chests-v1-2026-12-14','version id drifted');
 
-// Sets are unrestricted; a class only ever sees its own armaments.
-const ironwarden=eligibleDungeonEquipmentV1('COP_008','IRONWARDEN');
-assert.equal(ironwarden.length,18,'16 set pieces + the Ironwarden weapon and off-hand');
-assert.ok(ironwarden.some(item=>item.itemId==='EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_IRONWARDEN'));
-assert.ok(ironwarden.some(item=>item.itemId==='EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_IRONWARDEN'));
-assert.ok(!ironwarden.some(item=>item.itemId==='EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER'));
-assert.ok(ironwarden.some(item=>item.itemId==='EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_CAPE'),'role is a stat profile, not a restriction');
-// Ravager has a dungeon weapon but no dungeon off-hand in the catalogue.
-assert.equal(eligibleDungeonEquipmentV1('COP_008','RAVAGER').length,17);
-assert.equal(eligibleDungeonEquipmentV1('COP_999','RAVAGER').length,0);
+// Pools are internally consistent.
+const poolErrors=validateDungeonChestPoolsV1();
+check(poolErrors.length===0,'pool validation failed: '+poolErrors.join(', '));
+check(DUNGEON_CHEST_POOLS_V1.length===3,'expected three regional pools');
+check(Object.keys(DUNGEON_CHEST_EXPEDITIONS_V1).length===6,'expected six chest-earning expeditions');
 
-// Settlement is deterministic and retry-safe.
-const empty={pityBySource:{}} as const;
-const first=settleDungeonEquipmentSourceV1('COP_008','IRONWARDEN','seed-a',empty);
-assert.deepEqual(settleDungeonEquipmentSourceV1('COP_008','IRONWARDEN','seed-a',empty),first);
-assert.throws(()=>settleDungeonEquipmentSourceV1('COP_999','IRONWARDEN','seed-a',empty),/unknown_dungeon_equipment_source/);
+// One chest per zone per region: each region is earned by exactly two expeditions.
+for(const pool of DUNGEON_CHEST_POOLS_V1){
+ const zones=Object.entries(DUNGEON_CHEST_EXPEDITIONS_V1).filter(([,region])=>region===pool.region);
+ check(zones.length===2,`${pool.region} is earned by ${zones.length} expeditions, expected 2`);
+}
+check(dungeonChestRegionForExpeditionV1('EXP_005')==='Frostmarch','EXP_005 should be Frostmarch');
+check(dungeonChestRegionForExpeditionV1('EXP_007')===undefined,'Ashlands earns no equipment chest');
+check(dungeonChestPoolV1('Nowhere')===undefined,'unknown region should have no pool');
 
-// No class ever receives another class's armament, whatever the seed.
-const armamentOwner=new Map(SHIVERLAKE_T5_DROP_ITEMS_V1.filter(item=>item.classId).map(item=>[item.itemId,item.classId]));
-for(const classId of ['IRONWARDEN','BASTION','DREADGUARD','WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER','DAWNKEEPER','STONECALLER'] as const){
- for(let seed=0;seed<200;seed+=1){
-  const settlement=settleDungeonEquipmentSourceV1('COP_008',classId,`${classId}-${seed}`,empty);
-  if(!settlement.itemId)continue;
-  const owner=armamentOwner.get(settlement.itemId);
-  assert.ok(owner===undefined||owner===classId,`${classId} must never be awarded ${settlement.itemId}`);
+// Every region has gear, at the tier its dungeons sit at.
+const tiers=DUNGEON_CHEST_POOLS_V1.map(pool=>`${pool.region}:${pool.tier}:${pool.pieces.length}`).join(' ');
+check(tiers==='Asterfall:2:12 Sunscar:4:12 Frostmarch:5:29','pool shape drifted: '+tiers);
+
+// Set pieces are open to every class; armaments are not.
+for(const pool of DUNGEON_CHEST_POOLS_V1){
+ for(const classId of CLASSES){
+  const eligible=dungeonChestEligibleV1(pool.region,classId);
+  check(eligible.length>0,`${pool.region} has nothing for ${classId}`);
+  const foreign=eligible.filter(piece=>piece.classId!==null&&piece.classId!==classId);
+  check(foreign.length===0,`${pool.region} offered ${classId} another class's armament`);
+  const sets=pool.pieces.filter(piece=>piece.classId===null);
+  check(sets.every(piece=>eligible.includes(piece)),`${pool.region} withheld a set piece from ${classId}`);
  }
 }
 
-// Pity: the tenth clear without a piece is guaranteed and resets the counter.
-const forced=settleDungeonEquipmentSourceV1('COP_008','IRONWARDEN','forced-pity',{pityBySource:{COP_008:9}});
-assert.equal(forced.pityTriggered,true);
-assert.ok(forced.itemId);
-assert.equal(forced.pityBySource.COP_008,0);
-assert.ok(ironwarden.some(item=>item.itemId===forced.itemId),'a pity award is still class-eligible');
-
-// A miss advances the counter; a hit clears it.
-let progress:{pityBySource:Record<string,number>}={pityBySource:{}};
-let awarded=0;
-for(let clear=1;clear<=120;clear+=1){
- const settlement=settleDungeonEquipmentSourceV1('COP_008','IRONWARDEN','run-'+clear,progress);
- if(settlement.itemId){awarded+=1;assert.equal(settlement.pityBySource.COP_008,0);}
- else assert.equal(settlement.pityBySource.COP_008,(progress.pityBySource.COP_008??0)+1);
- assert.ok((settlement.pityBySource.COP_008??0)<pool.pityAt,'pity never exceeds its cap');
- progress={pityBySource:settlement.pityBySource};
+// Opening is deterministic in (region, class, seed) and varies with the seed.
+for(const pool of DUNGEON_CHEST_POOLS_V1){
+ const once=openDungeonChestV1(pool.region,'IRONWARDEN','clear:1');
+ const twice=openDungeonChestV1(pool.region,'IRONWARDEN','clear:1');
+ check(JSON.stringify(once)===JSON.stringify(twice),`${pool.region} chest is not deterministic`);
+ const other=openDungeonChestV1(pool.region,'IRONWARDEN','clear:2');
+ check(JSON.stringify(once)!==JSON.stringify(other),`${pool.region} chest ignored the seed`);
+ check(once.tier===pool.tier,`${pool.region} awarded the wrong tier`);
 }
-assert.ok(awarded>=120/pool.pityAt,`pity floor guarantees at least 12 pieces in 120 clears, got ${awarded}`);
-assert.ok(awarded<=30,`120 clears must not flood the lane, got ${awarded}`);
 
-// Every eligible piece must be reachable. CombatRng's default normalization
-// returns [0, 0.5), which would strand the back half of the pool; the lane asks
-// for full range, and this test fails if that ever regresses.
-const reached=new Set<string>();
-for(let seed=0;seed<4000&&reached.size<ironwarden.length;seed+=1){
- const settlement=settleDungeonEquipmentSourceV1('COP_008','IRONWARDEN','reach-'+seed,{pityBySource:{COP_008:9}});
- if(settlement.itemId)reached.add(settlement.itemId);
+// Every eligible piece is reachable, and nothing outside the pool ever is.
+for(const pool of DUNGEON_CHEST_POOLS_V1){
+ for(const classId of CLASSES){
+  const eligible=new Set(dungeonChestEligibleV1(pool.region,classId).map(piece=>piece.itemId));
+  const seen=new Set<string>();
+  for(let i=0;i<4000;i+=1){
+   const award=openDungeonChestV1(pool.region,classId,`reach:${pool.region}:${classId}:${i}`);
+   check(eligible.has(award.itemId),`${classId} drew ineligible ${award.itemId} from ${pool.region}`);
+   seen.add(award.itemId);
+  }
+  check(seen.size===eligible.size,`${pool.region}/${classId} reached ${seen.size} of ${eligible.size} pieces`);
+ }
 }
-assert.equal(reached.size,ironwarden.length,'every class-eligible piece must be reachable');
 
-// Preview rows sum to the pool chance and stay class-eligible.
-const preview=buildDungeonEquipmentDropsForSourceV1('COP_008','IRONWARDEN');
-assert.equal(preview.length,18);
-assert.ok(Math.abs(preview.reduce((sum,row)=>sum+row.chance,0)-pool.chance)<1e-9);
-assert.deepEqual(buildDungeonEquipmentDropsForSourceV1('COP_999','IRONWARDEN'),[]);
+// Rolls stay inside the ranges a crafted copy uses, and the whole quality band is reachable.
+const rarities=new Set(DUNGEON_CHEST_RARITY_ODDS_V1.map(row=>row.rarity));
+let minQuality=101,maxQuality=-1,minStat=1,maxStat=0;
+for(let i=0;i<6000;i+=1){
+ const award=openDungeonChestV1('Frostmarch','HEXWEAVER',`roll:${i}`);
+ check(rarities.has(award.rarity),'unknown rarity '+award.rarity);
+ check(Number.isInteger(award.quality)&&award.quality>=0&&award.quality<=100,'quality out of range: '+award.quality);
+ check(award.statRoll>=0&&award.statRoll<1,'stat roll out of range: '+award.statRoll);
+ minQuality=Math.min(minQuality,award.quality);
+ maxQuality=Math.max(maxQuality,award.quality);
+ minStat=Math.min(minStat,award.statRoll);
+ maxStat=Math.max(maxStat,award.statRoll);
+}
+// The whole band has to be live: a half-range RNG would cap quality near 50.
+check(minQuality<=2&&maxQuality>=98,`quality band only spanned ${minQuality}..${maxQuality}`);
+check(minStat<=.02&&maxStat>=.98,`stat roll only spanned ${minStat.toFixed(3)}..${maxStat.toFixed(3)}`);
 
-console.log(`Shiverlake T5 dungeon equipment drop lane tests passed (${awarded} pieces in 120 clears)`);
+// Rarity lands near the published odds rather than collapsing onto common.
+const SAMPLES=40000;
+const counts=new Map<string,number>();
+for(let i=0;i<SAMPLES;i+=1){
+ const award=openDungeonChestV1('Asterfall','WAYFINDER',`rarity:${i}`);
+ counts.set(award.rarity,(counts.get(award.rarity)??0)+1);
+}
+for(const row of DUNGEON_CHEST_RARITY_ODDS_V1){
+ const share=(counts.get(row.rarity)??0)/SAMPLES;
+ const tolerance=Math.max(.004,row.chance*.35);
+ check(Math.abs(share-row.chance)<=tolerance,`${row.rarity} came out at ${(share*100).toFixed(3)}%, expected ${(row.chance*100).toFixed(3)}%`);
+}
 
-// Issuance boundary: a frozen contract, deliberately not live.
-import {
- SHIVERLAKE_EQUIPMENT_ISSUANCE_LIVE_V1,
- SHIVERLAKE_EQUIPMENT_ISSUER_VERSION_V1,
- assertDungeonEquipmentFrozenItemV1,
- makeDungeonEquipmentMintRequestV1,
- type DungeonEquipmentFrozenReceiptV1,
-} from './dungeon-equipment-drops-v1';
+// Unknown regions and impossible requests fail loudly instead of awarding nothing.
+let threw=false;
+try{openDungeonChestV1('Ashlands','RAVAGER','x');}catch(error){threw=(error as Error).message==='unknown_dungeon_chest_region';}
+check(threw,'an unknown region should throw unknown_dungeon_chest_region');
 
-assert.equal(SHIVERLAKE_EQUIPMENT_ISSUANCE_LIVE_V1,false,'no shared issuer exists for a non-crafted lane yet');
+// Every piece a chest can award is a real catalogue row.
+const catalogue=[
+ readFileSync(resolve(process.cwd(),'../apps/mobile/src/content/equipment-v2-launch-preview.generated.ts'),'utf8'),
+ readFileSync(resolve(process.cwd(),'../apps/mobile/src/content/equipment-v2-dungeon-sets.ts'),'utf8'),
+].join('\n');
+for(const pool of DUNGEON_CHEST_POOLS_V1){
+ for(const piece of pool.pieces){
+  check(catalogue.includes(`"${piece.itemId}"`)||catalogue.includes(`'${piece.itemId}'`),`${piece.itemId} is not in the catalogue`);
+ }
+}
 
-const accountId='3f1c2b7a-5d4e-4a1b-8c2d-9e0f1a2b3c4d';
-const characterId='7a2b3c4d-5e6f-4a7b-9c8d-0e1f2a3b4c5d';
-const hit=settleDungeonEquipmentSourceV1('COP_008','IRONWARDEN','mint-seed',{pityBySource:{COP_008:9}});
-assert.ok(hit.itemId);
-const request=makeDungeonEquipmentMintRequestV1({
- settlement:hit,accountId,characterId,classId:'IRONWARDEN',
- sourceKey:'dungeon:COP_008:'+accountId+':run-1',acquireSource:'dungeon_drop',
-});
-assert.ok(request);
-assert.equal(request.itemId,hit.itemId);
-assert.equal(request.tier,5);
-assert.equal(request.acquireSource,'dungeon_drop');
-assert.equal(request.issuerVersion,SHIVERLAKE_EQUIPMENT_ISSUER_VERSION_V1);
+// The issuance boundary: frozen, reproducible, and closed until the DB opens it.
+check(DUNGEON_EQUIPMENT_ISSUANCE_LIVE_V1===false,'issuance must stay gated until 2.1 release');
 
-// A clear that awarded nothing mints nothing.
-let miss=settleDungeonEquipmentSourceV1('COP_008','IRONWARDEN','miss-0',{pityBySource:{}});
-for(let seed=1;miss.itemId&&seed<50;seed+=1)miss=settleDungeonEquipmentSourceV1('COP_008','IRONWARDEN','miss-'+seed,{pityBySource:{}});
-assert.ok(!miss.itemId,'needed a non-awarding settlement for this case');
-assert.equal(makeDungeonEquipmentMintRequestV1({
- settlement:miss,accountId,characterId,classId:'IRONWARDEN',
- sourceKey:'dungeon:COP_008:'+accountId+':run-2',acquireSource:'dungeon_drop',
-}),null);
+const firstClear=makeDungeonEquipmentMintRequestV1({acquireSource:'dungeon_chest_first_clear',expeditionId:'EXP_003',classId:'RAVAGER',seed:'mint:1'});
+check(firstClear.region==='Sunscar','EXP_003 should mint a Sunscar chest');
+check(Object.isFrozen(firstClear),'a mint request must be frozen');
+check(firstClear.award.tier===4,'Sunscar awards tier 4');
+assertDungeonEquipmentMintRequestV1(firstClear);
 
-const base={settlement:hit,accountId,characterId,classId:'IRONWARDEN'} as const;
-assert.throws(()=>makeDungeonEquipmentMintRequestV1({...base,sourceKey:'dungeon:COP_008:x:1',accountId:'not-a-uuid',acquireSource:'dungeon_drop'}),/invalid_identity/);
-assert.throws(()=>makeDungeonEquipmentMintRequestV1({...base,sourceKey:'short',acquireSource:'dungeon_drop'}),/invalid_source_key/);
-assert.throws(()=>makeDungeonEquipmentMintRequestV1({...base,sourceKey:'dungeon:COP_999:'+accountId+':run-3',acquireSource:'dungeon_drop'}),/source_key_mismatch/);
-assert.throws(()=>makeDungeonEquipmentMintRequestV1({...base,sourceKey:'dungeon:COP_008:'+accountId+':run-4',acquireSource:'gift' as never}),/invalid_acquire_source/);
-// A settlement cannot be replayed against another class to launder an armament.
-const ravagerWeapon={...hit,itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER'};
-assert.throws(()=>makeDungeonEquipmentMintRequestV1({
- ...base,settlement:ravagerWeapon,sourceKey:'dungeon:COP_008:'+accountId+':run-5',acquireSource:'dungeon_drop',
-}),/ineligible_award/);
+const bought=makeDungeonEquipmentMintRequestV1({acquireSource:'dungeon_marks_chest',expeditionId:null,classId:'RAVAGER',region:'Frostmarch',seed:'mint:2'});
+check(bought.expeditionId===null&&bought.region==='Frostmarch','a purchase names its own region');
+assertDungeonEquipmentMintRequestV1(bought);
 
-const receipt:DungeonEquipmentFrozenReceiptV1={
- ...request,instanceId:'1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9',
- custody:'character_bound_unclaimed_inventory',mutable:false,
-};
-assertDungeonEquipmentFrozenItemV1(request,receipt);
-assert.throws(()=>assertDungeonEquipmentFrozenItemV1(request,{...receipt,itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER'}),/untrusted_issued_item/);
-assert.throws(()=>assertDungeonEquipmentFrozenItemV1(request,{...receipt,mutable:true as never}),/untrusted_issued_item/);
-assert.throws(()=>assertDungeonEquipmentFrozenItemV1(request,{...receipt,instanceId:'nope'}),/untrusted_issued_item/);
+const rejects:[string,()=>unknown][]=[
+ ['first_clear_mint_requires_expedition',()=>makeDungeonEquipmentMintRequestV1({acquireSource:'dungeon_chest_first_clear',expeditionId:null,classId:'RAVAGER',seed:'s'})],
+ ['expedition_earns_no_equipment_chest',()=>makeDungeonEquipmentMintRequestV1({acquireSource:'dungeon_chest_first_clear',expeditionId:'EXP_007',classId:'RAVAGER',seed:'s'})],
+ ['expedition_region_mismatch',()=>makeDungeonEquipmentMintRequestV1({acquireSource:'dungeon_chest_first_clear',expeditionId:'EXP_003',classId:'RAVAGER',seed:'s',region:'Frostmarch'})],
+ ['shop_mint_takes_no_expedition',()=>makeDungeonEquipmentMintRequestV1({acquireSource:'dungeon_marks_chest',expeditionId:'EXP_003',classId:'RAVAGER',seed:'s',region:'Sunscar'})],
+ ['shop_mint_requires_known_region',()=>makeDungeonEquipmentMintRequestV1({acquireSource:'dungeon_marks_chest',expeditionId:null,classId:'RAVAGER',seed:'s'})],
+ ['dungeon_equipment_mint_requires_seed',()=>makeDungeonEquipmentMintRequestV1({acquireSource:'dungeon_marks_chest',expeditionId:null,classId:'RAVAGER',seed:'',region:'Sunscar'})],
+];
+for(const [expected,call] of rejects){
+ let message='';
+ try{call();}catch(error){message=(error as Error).message;}
+ check(message===expected,`expected ${expected}, got ${message||'no error'}`);
+}
 
-console.log('Shiverlake equipment issuance contract tests passed');
+// A tampered award never passes the boundary, however well-formed it looks.
+for(const [expected,tampered] of [
+ ['award_outside_region_pool',{...bought,award:{...bought.award,itemId:'EQ2_DUNGEON_T2_HEARTWARD_AMULET'}}],
+ ['award_does_not_reproduce_from_seed',{...bought,award:{...bought.award,quality:100,rarity:'mythic'}}],
+ ['unknown_dungeon_equipment_issuer',{...bought,issuer:'forged' as never}],
+] as const){
+ let message='';
+ try{assertDungeonEquipmentMintRequestV1(tampered);}catch(error){message=(error as Error).message;}
+ check(message===expected,`expected ${expected}, got ${message||'no error'}`);
+}
+
+console.log(`Dungeon equipment chest tests passed (${DUNGEON_CHEST_POOLS_V1.reduce((n,p)=>n+p.pieces.length,0)} pieces across ${DUNGEON_CHEST_POOLS_V1.length} regions)`);

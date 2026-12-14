@@ -2,58 +2,99 @@ import {CombatRng} from '../combat/deterministic-rng';
 import type {ClassIdV2,GearSlotV2} from '../combat/v2/build-contract';
 
 /**
- * Canonical Shiverlake Tier 5 dungeon equipment drop lane.
+ * Dungeon equipment chests, 2.1.
  *
- * This module is the single source of truth for *which* pieces the Frostmarch
- * dungeon can award and *how often*, in the same shape as the gem lane
- * (`gems/gem-acquisition-v1.ts`): a pure, deterministic settlement that a
+ * Equipment is not a per-clear drop. Clearing a dungeon for the first time earns
+ * one chest for that dungeon's region, and one more chest a week can be bought
+ * from the Dungeon Marks shop. Opening a chest rolls one piece of that region's
+ * dungeon sets, with its own rarity, quality and stat roll, exactly as the Forge
+ * rolls a crafted copy.
+ *
+ * This module is the single source of truth for which pieces a region can award
+ * and how a chest resolves, in the same shape as the gem lane
+ * (`gems/gem-acquisition-v1.ts`): a pure deterministic settlement that a
  * PostgreSQL function mirrors. Production persistence, inventory placement and
  * the release gate live in the database; nothing here mints an item, and no
- * client-authored roll, pity counter or reward bundle is ever accepted.
- *
- * Until `equipmentRewardsFinalized` is true for the Frostmarch dungeons and the
- * matching SQL settlement is enabled, this lane is preview and review only.
+ * client-authored roll or reward bundle is ever accepted.
  */
 
-export const DUNGEON_EQUIPMENT_DROPS_VERSION_V1='shiverlake-t5-equipment-drops-v1-2026-12-14' as const;
+export const DUNGEON_EQUIPMENT_CHESTS_VERSION_V1='dungeon-equipment-chests-v1-2026-12-14' as const;
 
-/** A piece the lane may award. Mirrors its row in the pinned launch catalogue. */
-export interface DungeonEquipmentDropItemV1{
+export type DungeonChestRegionV1='Asterfall'|'Sunscar'|'Frostmarch';
+
+/**
+ * The expeditions whose first clear earns a chest, and the region each belongs
+ * to. These are the same six ids and the same region mapping the existing
+ * regional chest settlement uses (`regional_chests_v2`), so a player's idea of
+ * which dungeon belongs to which region never differs between the two chests.
+ * Ashlands (EXP_007, EXP_008) has no dungeon equipment and earns none.
+ */
+export const DUNGEON_CHEST_EXPEDITIONS_V1:Readonly<Record<string,DungeonChestRegionV1>>=Object.freeze({
+ EXP_001:'Asterfall',EXP_002:'Asterfall',
+ EXP_003:'Sunscar',EXP_004:'Sunscar',
+ EXP_005:'Frostmarch',EXP_006:'Frostmarch',
+});
+
+export interface DungeonEquipmentPieceV1{
  readonly itemId:string;
  readonly slot:GearSlotV2;
  readonly role:'tank'|'damage'|'support'|'all';
  /** Catalogue set id, or null for a class armament. */
  readonly setId:string|null;
- /** Class armaments only drop for that class; set pieces are unrestricted. */
+ /** Class armaments only roll for that class; set pieces roll for anyone. */
  readonly classId:ClassIdV2|null;
 }
 
-/**
- * The 29 `dungeon_drop_candidate` rows of the pinned launch catalogue, verbatim.
- * Four 4-piece sets (one per role plus a universal set) and the class armaments.
- * Never add an id here that the catalogue does not define.
- */
-export const SHIVERLAKE_T5_DROP_ITEMS_V1:readonly DungeonEquipmentDropItemV1[]=Object.freeze([
+/** Asterfall, Tier 2. Art and catalogue rows both exist for these ids. */
+const ASTERFALL_T2_PIECES:readonly DungeonEquipmentPieceV1[]=[
+ {itemId:'EQ2_DUNGEON_T2_HEARTWARD_AMULET',slot:'amulet',role:'tank',setId:'eq2_dungeon_asterfall_t2_heartward',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_HEARTWARD_CHEST',slot:'chest',role:'tank',setId:'eq2_dungeon_asterfall_t2_heartward',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_HEARTWARD_HELMET',slot:'helmet',role:'tank',setId:'eq2_dungeon_asterfall_t2_heartward',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_HEARTWARD_LEGS',slot:'legs',role:'tank',setId:'eq2_dungeon_asterfall_t2_heartward',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_LIFEBLOOM_AMULET',slot:'amulet',role:'support',setId:'eq2_dungeon_asterfall_t2_lifebloom',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_LIFEBLOOM_CAPE',slot:'cape',role:'support',setId:'eq2_dungeon_asterfall_t2_lifebloom',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_LIFEBLOOM_CHEST',slot:'chest',role:'support',setId:'eq2_dungeon_asterfall_t2_lifebloom',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_LIFEBLOOM_GLOVES',slot:'gloves',role:'support',setId:'eq2_dungeon_asterfall_t2_lifebloom',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_THORNSTRIDER_BOOTS',slot:'boots',role:'damage',setId:'eq2_dungeon_asterfall_t2_thornstrider',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_THORNSTRIDER_CAPE',slot:'cape',role:'damage',setId:'eq2_dungeon_asterfall_t2_thornstrider',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_THORNSTRIDER_GLOVES',slot:'gloves',role:'damage',setId:'eq2_dungeon_asterfall_t2_thornstrider',classId:null},
+ {itemId:'EQ2_DUNGEON_T2_THORNSTRIDER_RING',slot:'ring',role:'damage',setId:'eq2_dungeon_asterfall_t2_thornstrider',classId:null},
+];
+
+/** Sunscar, Tier 4. */
+const SUNSCAR_T4_PIECES:readonly DungeonEquipmentPieceV1[]=[
+ {itemId:'EQ2_DUNGEON_T4_HELIARCH_GUARD_CAPE',slot:'cape',role:'tank',setId:'eq2_dungeon_sunscar_t4_heliarch_guard',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_HELIARCH_GUARD_CHEST',slot:'chest',role:'tank',setId:'eq2_dungeon_sunscar_t4_heliarch_guard',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_HELIARCH_GUARD_HELMET',slot:'helmet',role:'tank',setId:'eq2_dungeon_sunscar_t4_heliarch_guard',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_HELIARCH_GUARD_LEGS',slot:'legs',role:'tank',setId:'eq2_dungeon_sunscar_t4_heliarch_guard',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_CAPE',slot:'cape',role:'support',setId:'eq2_dungeon_sunscar_t4_mirageveil_oracle',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_CHEST',slot:'chest',role:'support',setId:'eq2_dungeon_sunscar_t4_mirageveil_oracle',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_GLOVES',slot:'gloves',role:'support',setId:'eq2_dungeon_sunscar_t4_mirageveil_oracle',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_RING',slot:'ring',role:'support',setId:'eq2_dungeon_sunscar_t4_mirageveil_oracle',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_AMULET',slot:'amulet',role:'damage',setId:'eq2_dungeon_sunscar_t4_sphinxclaw_pursuit',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_BOOTS',slot:'boots',role:'damage',setId:'eq2_dungeon_sunscar_t4_sphinxclaw_pursuit',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_GLOVES',slot:'gloves',role:'damage',setId:'eq2_dungeon_sunscar_t4_sphinxclaw_pursuit',classId:null},
+ {itemId:'EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_HELMET',slot:'helmet',role:'damage',setId:'eq2_dungeon_sunscar_t4_sphinxclaw_pursuit',classId:null},
+];
+
+/** Frostmarch, Tier 5: four sets plus the class armaments. */
+const FROSTMARCH_T5_PIECES:readonly DungeonEquipmentPieceV1[]=[
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_AMULET',slot:'amulet',role:'damage',setId:'eq2_dungeon_shiverlake_t5_cantorshard',classId:null},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_BOOTS',slot:'boots',role:'damage',setId:'eq2_dungeon_shiverlake_t5_cantorshard',classId:null},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_CAPE',slot:'cape',role:'damage',setId:'eq2_dungeon_shiverlake_t5_cantorshard',classId:null},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_GLOVES',slot:'gloves',role:'damage',setId:'eq2_dungeon_shiverlake_t5_cantorshard',classId:null},
-
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CAPE',slot:'cape',role:'support',setId:'eq2_dungeon_shiverlake_t5_frosthym',classId:null},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CHEST',slot:'chest',role:'support',setId:'eq2_dungeon_shiverlake_t5_frosthym',classId:null},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_HELMET',slot:'helmet',role:'support',setId:'eq2_dungeon_shiverlake_t5_frosthym',classId:null},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_RING',slot:'ring',role:'support',setId:'eq2_dungeon_shiverlake_t5_frosthym',classId:null},
-
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_CHEST',slot:'chest',role:'tank',setId:'eq2_dungeon_shiverlake_t5_rimevanguard',classId:null},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_HELMET',slot:'helmet',role:'tank',setId:'eq2_dungeon_shiverlake_t5_rimevanguard',classId:null},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_LEGS',slot:'legs',role:'tank',setId:'eq2_dungeon_shiverlake_t5_rimevanguard',classId:null},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_RING',slot:'ring',role:'tank',setId:'eq2_dungeon_shiverlake_t5_rimevanguard',classId:null},
-
  {itemId:'EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CAPE',slot:'cape',role:'all',setId:'eq2_dungeon_t5_shiverlake_bellwake',classId:null},
  {itemId:'EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CHEST',slot:'chest',role:'all',setId:'eq2_dungeon_t5_shiverlake_bellwake',classId:null},
  {itemId:'EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_HELMET',slot:'helmet',role:'all',setId:'eq2_dungeon_t5_shiverlake_bellwake',classId:null},
  {itemId:'EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_RING',slot:'ring',role:'all',setId:'eq2_dungeon_t5_shiverlake_bellwake',classId:null},
-
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_BASTION',slot:'weapon',role:'tank',setId:null,classId:'BASTION'},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DAWNKEEPER',slot:'weapon',role:'support',setId:null,classId:'DAWNKEEPER'},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DREADGUARD',slot:'weapon',role:'tank',setId:null,classId:'DREADGUARD'},
@@ -63,199 +104,200 @@ export const SHIVERLAKE_T5_DROP_ITEMS_V1:readonly DungeonEquipmentDropItemV1[]=O
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER',slot:'weapon',role:'damage',setId:null,classId:'RAVAGER'},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_STONECALLER',slot:'weapon',role:'support',setId:null,classId:'STONECALLER'},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_WAYFINDER',slot:'weapon',role:'damage',setId:null,classId:'WAYFINDER'},
-
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_BASTION',slot:'offhand',role:'tank',setId:null,classId:'BASTION'},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_DAWNKEEPER',slot:'offhand',role:'support',setId:null,classId:'DAWNKEEPER'},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_HEXWEAVER',slot:'offhand',role:'damage',setId:null,classId:'HEXWEAVER'},
  {itemId:'EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_IRONWARDEN',slot:'offhand',role:'tank',setId:null,classId:'IRONWARDEN'},
-] satisfies DungeonEquipmentDropItemV1[]);
+];
 
-export interface DungeonEquipmentPoolV1{
- readonly id:string;
- readonly regionId:string;
+export interface DungeonChestPoolV1{
+ readonly region:DungeonChestRegionV1;
+ readonly tier:2|4|5;
  readonly minLevel:number;
- /** Chance that a settled boss clear awards one piece. */
- readonly chance:number;
- /** Clears without a piece after which the next settlement is guaranteed. */
- readonly pityAt:number;
- readonly items:readonly DungeonEquipmentDropItemV1[];
+ readonly pieces:readonly DungeonEquipmentPieceV1[];
+}
+
+export const DUNGEON_CHEST_POOLS_V1:readonly DungeonChestPoolV1[]=Object.freeze([
+ {region:'Asterfall',tier:2,minLevel:10,pieces:ASTERFALL_T2_PIECES},
+ {region:'Sunscar',tier:4,minLevel:32,pieces:SUNSCAR_T4_PIECES},
+ {region:'Frostmarch',tier:5,minLevel:52,pieces:FROSTMARCH_T5_PIECES},
+] satisfies DungeonChestPoolV1[]);
+
+export function dungeonChestPoolV1(region:string):DungeonChestPoolV1|undefined{
+ return DUNGEON_CHEST_POOLS_V1.find(pool=>pool.region===region);
+}
+export function dungeonChestRegionForExpeditionV1(expeditionId:string):DungeonChestRegionV1|undefined{
+ return DUNGEON_CHEST_EXPEDITIONS_V1[expeditionId];
 }
 
 /**
- * Tuning, for review alongside the Dungeon Marks shop:
- * Shiverlake Descent pays ~143 marks per enhanced clear and the enhanced cap is
- * 12 runs a week, so a capped week is ~1,700 marks. At 15% with pity at 10 the
- * lane settles one piece per ~4.8 clears, i.e. ~2.5 a capped week, spread over
- * 17-18 class-eligible pieces. The Shiverlake Reliquary costs 2,500 marks and is
- * limited to one a week, so the shop stays strictly slower than running the
- * dungeon and only ever supplements it.
- */
-export const DUNGEON_EQUIPMENT_POOLS_V1:readonly DungeonEquipmentPoolV1[]=Object.freeze([
- {id:'COP_008',regionId:'REG_003',minLevel:58,chance:.15,pityAt:10,items:SHIVERLAKE_T5_DROP_ITEMS_V1},
-] satisfies DungeonEquipmentPoolV1[]);
-
-export function dungeonEquipmentPoolV1(sourceId:string):DungeonEquipmentPoolV1|undefined{
- return DUNGEON_EQUIPMENT_POOLS_V1.find(pool=>pool.id===sourceId);
-}
-
-/**
- * Pieces a character of this class can receive: every set piece, plus only that
- * class's own weapon and off-hand. Role is the piece's stat profile and never a
- * restriction, so a tank may still earn the damage set exactly as the catalogue
- * allows. Order is the pool's declared order, so a roll is reproducible.
- */
-export function eligibleDungeonEquipmentV1(sourceId:string,classId:ClassIdV2):readonly DungeonEquipmentDropItemV1[]{
- const pool=dungeonEquipmentPoolV1(sourceId);
- if(!pool)return [];
- return pool.items.filter(item=>item.classId===null||item.classId===classId);
-}
-
-export interface DungeonEquipmentProgressV1{
- /** Settled clears since this source last awarded a piece, by source id. */
- readonly pityBySource:Readonly<Record<string,number>>;
-}
-export interface DungeonEquipmentSettlementV1{
- sourceId:string;
- /** The awarded catalogue id, or undefined when the clear awards nothing. */
- itemId?:string;
- pityTriggered:boolean;
- pityBySource:Record<string,number>;
-}
-
-/**
- * Canonical production roll for one already-verified boss clear.
+ * What a chest can award this character.
  *
- * Deterministic in (sourceId, classId, seed, pity) so a retried settlement
- * repeats its result. A duplicate is a real outcome and is not re-rolled: the
- * Forge rolls quality and rarity per instance, so a second copy of a piece is a
- * fresh roll rather than a wasted drop.
+ * A chest is not tailored: every set piece of the region rolls for any class and
+ * any role, so a tank can open the damage set exactly as the catalogue allows.
+ * Class armaments are the one exception, because the catalogue puts a hard
+ * classRestriction on them and the equip path enforces it: awarding another
+ * class's weapon would hand out an item that can never be used.
  */
-export function settleDungeonEquipmentSourceV1(
- sourceId:string,
- classId:ClassIdV2,
- seed:string,
- progress:DungeonEquipmentProgressV1,
-):DungeonEquipmentSettlementV1{
- const pool=dungeonEquipmentPoolV1(sourceId);
- if(!pool)throw new Error('unknown_dungeon_equipment_source');
- const eligible=eligibleDungeonEquipmentV1(sourceId,classId);
- if(!eligible.length)throw new Error('no_eligible_dungeon_equipment');
- // Full-range normalization is required, not optional. CombatRng's default mode
- // divides a 52-bit draw by 2^53-1, so it only ever returns [0, 0.5): every
- // declared chance would fire at twice its stated rate and `pick` could never
- // reach the back half of the pool, leaving 14 of the 29 pieces unobtainable.
- const rng=new CombatRng(seed,true);
- const before=Math.max(0,Math.floor(progress.pityBySource[sourceId]??0));
- const pityTriggered=before+1>=pool.pityAt;
- const hit=pityTriggered||rng.next('eq:'+sourceId+':drop')<pool.chance;
- const pityBySource={...progress.pityBySource};
- pityBySource[sourceId]=hit?0:before+1;
- const itemId=hit?rng.pick([...eligible],'eq:'+sourceId+':item').itemId:undefined;
- return {sourceId,itemId,pityTriggered:pityTriggered&&hit,pityBySource};
-}
-
-/** Preview rows for discoverability surfaces; not a settlement. */
-export function buildDungeonEquipmentDropsForSourceV1(sourceId:string,classId:ClassIdV2):readonly {itemId:string;chance:number;min:1;max:1}[]{
- const pool=dungeonEquipmentPoolV1(sourceId);
+export function dungeonChestEligibleV1(region:string,classId:ClassIdV2):readonly DungeonEquipmentPieceV1[]{
+ const pool=dungeonChestPoolV1(region);
  if(!pool)return [];
- const eligible=eligibleDungeonEquipmentV1(sourceId,classId);
- const perItem=pool.chance/eligible.length;
- return eligible.map(item=>({itemId:item.itemId,chance:perItem,min:1,max:1}));
-}
-
-export function validateDungeonEquipmentDropsV1():string[]{
- const errors:string[]=[];
- const seen=new Set<string>();
- for(const pool of DUNGEON_EQUIPMENT_POOLS_V1){
-  if(!pool.items.length)errors.push(`${pool.id}:empty`);
-  if(!(pool.chance>0&&pool.chance<=1))errors.push(`${pool.id}:chance`);
-  if(!Number.isSafeInteger(pool.pityAt)||pool.pityAt<1)errors.push(`${pool.id}:pity`);
-  for(const item of pool.items){
-   const key=pool.id+':'+item.itemId;
-   if(seen.has(key))errors.push(`${key}:duplicate`);
-   seen.add(key);
-   if(!item.itemId.startsWith('EQ2_DUNGEON_'))errors.push(`${key}:not_a_dungeon_id`);
-   if(item.setId===null&&item.classId===null)errors.push(`${key}:standalone_without_class`);
-   if(item.setId!==null&&item.classId!==null)errors.push(`${key}:set_piece_with_class`);
-   if(item.classId!==null&&item.slot!=='weapon'&&item.slot!=='offhand')errors.push(`${key}:class_lock_outside_armament`);
-  }
- }
- return errors;
+ return pool.pieces.filter(piece=>piece.classId===null||piece.classId===classId);
 }
 
 /**
- * Issuance boundary, mirroring world-boss-gathering-instance-v62.
- *
- * Like that lane, this is a strict data contract for a transaction-local
- * equipment issuer, NOT a function that inserts inventory. No shared issuer
- * exists yet for any non-crafted lane, so this stays off until one does and the
- * Frostmarch dungeons flip `equipmentRewardsFinalized`.
+ * Rarity odds, copied verbatim from the shared GEAR_RARITIES table the Forge
+ * rolls on, including its deliberate 1.0015 sum: `rollGearRarity` walks the
+ * table rarest first, so common is whatever is left over (an effective 88.85%)
+ * and the overflow never escapes the table.
  */
-export const SHIVERLAKE_EQUIPMENT_ISSUANCE_LIVE_V1=false as const;
-export const SHIVERLAKE_EQUIPMENT_ISSUER_VERSION_V1='shiverlake-dungeon-equipment-v1' as const;
-const UUID_V1=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const DUNGEON_CHEST_RARITY_ODDS_V1:readonly {rarity:string;chance:number}[]=Object.freeze([
+ {rarity:'common',chance:.89},
+ {rarity:'uncommon',chance:.07},
+ {rarity:'rare',chance:.03},
+ {rarity:'epic',chance:.01},
+ {rarity:'legendary',chance:.001},
+ {rarity:'mythic',chance:.0005},
+]);
 
-export type DungeonEquipmentAcquireSourceV1='dungeon_drop'|'dungeon_marks_chest';
-
-export interface DungeonEquipmentMintRequestV1{
- readonly sourceKey:string;
- readonly accountId:string;
- readonly characterId:string;
- readonly dungeonId:string;
- readonly classId:ClassIdV2;
+export interface DungeonChestAwardV1{
  readonly itemId:string;
  readonly slot:GearSlotV2;
  readonly setId:string|null;
- readonly tier:5;
- readonly acquireSource:DungeonEquipmentAcquireSourceV1;
- readonly issuerVersion:typeof SHIVERLAKE_EQUIPMENT_ISSUER_VERSION_V1;
-}
-export interface DungeonEquipmentFrozenReceiptV1 extends DungeonEquipmentMintRequestV1{
- readonly instanceId:string;
- readonly custody:'character_bound_unclaimed_inventory';
- readonly mutable:false;
+ readonly tier:2|4|5;
+ readonly rarity:string;
+ /** Forge quality 0-100, scaling stats from 75% to 125%. */
+ readonly quality:number;
+ /** Per-copy stat variance in [0,1), roughly +/-5%. */
+ readonly statRoll:number;
 }
 
 /**
- * Build the mint request for a settled clear, or null when it awarded nothing.
- * `sourceKey` is the caller's already-verified receipt and is what the database
- * makes unique, so a retried settlement can never issue a second copy.
+ * Open one chest.
+ *
+ * Deterministic in (region, classId, seed) so a retried settlement repeats its
+ * result exactly. Rarity, quality and the stat roll come from the same ranges a
+ * crafted copy uses; the piece's +12% dungeon base is applied by the catalogue,
+ * not here, so these rolls never double-count it.
+ *
+ * Full-range normalization is required, not optional. CombatRng's default mode
+ * divides a 52-bit draw by 2^53-1, so it only ever returns [0, 0.5): rarity
+ * would be skewed, quality could never exceed 50, and `pick` could not reach the
+ * back half of the pool, stranding most of each region's pieces.
  */
-export function makeDungeonEquipmentMintRequestV1(args:{
- settlement:DungeonEquipmentSettlementV1;
- accountId:string;
- characterId:string;
- classId:ClassIdV2;
- sourceKey:string;
- acquireSource:DungeonEquipmentAcquireSourceV1;
-}):DungeonEquipmentMintRequestV1|null{
- const {settlement,accountId,characterId,classId,sourceKey,acquireSource}=args;
- if(!UUID_V1.test(accountId)||!UUID_V1.test(characterId))throw new Error('dungeon_equipment_invalid_identity');
- if(!/^[a-zA-Z0-9:_-]{8,160}$/.test(sourceKey))throw new Error('dungeon_equipment_invalid_source_key');
- if(acquireSource!=='dungeon_drop'&&acquireSource!=='dungeon_marks_chest')throw new Error('dungeon_equipment_invalid_acquire_source');
- if(!sourceKey.includes(settlement.sourceId))throw new Error('dungeon_equipment_source_key_mismatch');
- if(!settlement.itemId)return null;
- const item=eligibleDungeonEquipmentV1(settlement.sourceId,classId).find(row=>row.itemId===settlement.itemId);
- if(!item)throw new Error('dungeon_equipment_ineligible_award');
- return {
-  sourceKey,accountId,characterId,dungeonId:settlement.sourceId,classId,
-  itemId:item.itemId,slot:item.slot,setId:item.setId,tier:5,
-  acquireSource,issuerVersion:SHIVERLAKE_EQUIPMENT_ISSUER_VERSION_V1,
- };
+export function openDungeonChestV1(region:string,classId:ClassIdV2,seed:string):DungeonChestAwardV1{
+ const pool=dungeonChestPoolV1(region);
+ if(!pool)throw new Error('unknown_dungeon_chest_region');
+ const eligible=dungeonChestEligibleV1(region,classId);
+ if(!eligible.length)throw new Error('no_eligible_dungeon_equipment');
+ const rng=new CombatRng(seed,true);
+ const piece=rng.pick([...eligible],'chest:'+region+':piece');
+ const rarityRoll=rng.next('chest:'+region+':rarity');
+ let cursor=0,rarity='common';
+ // Walk rarest first so the long tail is reachable rather than absorbed by common.
+ for(const entry of [...DUNGEON_CHEST_RARITY_ODDS_V1].reverse()){
+  cursor+=entry.chance;
+  if(rarityRoll<cursor){rarity=entry.rarity;break;}
+ }
+ const quality=Math.min(100,Math.floor(rng.next('chest:'+region+':quality')*101));
+ const statRoll=rng.next('chest:'+region+':stat');
+ return {itemId:piece.itemId,slot:piece.slot,setId:piece.setId,tier:pool.tier,rarity,quality,statRoll};
 }
 
-/** Exact equality with the request; the database enforces the unique keys. */
-export function assertDungeonEquipmentFrozenItemV1(
- expected:DungeonEquipmentMintRequestV1,
- actual:DungeonEquipmentFrozenReceiptV1,
-):void{
- if(!actual||typeof actual.instanceId!=='string'||!UUID_V1.test(actual.instanceId)||
-  actual.custody!=='character_bound_unclaimed_inventory'||actual.mutable!==false||
-  actual.sourceKey!==expected.sourceKey||actual.accountId!==expected.accountId||
-  actual.characterId!==expected.characterId||actual.dungeonId!==expected.dungeonId||
-  actual.classId!==expected.classId||actual.itemId!==expected.itemId||
-  actual.slot!==expected.slot||actual.setId!==expected.setId||actual.tier!==5||
-  actual.acquireSource!==expected.acquireSource||
-  actual.issuerVersion!==SHIVERLAKE_EQUIPMENT_ISSUER_VERSION_V1)
-  throw new Error('dungeon_equipment_untrusted_issued_item');
+export function validateDungeonChestPoolsV1():string[]{
+ const errors:string[]=[];
+ const seen=new Set<string>();
+ const regions=new Set(Object.values(DUNGEON_CHEST_EXPEDITIONS_V1));
+ for(const pool of DUNGEON_CHEST_POOLS_V1){
+  if(!pool.pieces.length)errors.push(`${pool.region}:empty`);
+  if(!regions.has(pool.region))errors.push(`${pool.region}:no_expedition_earns_this_chest`);
+  for(const piece of pool.pieces){
+   if(seen.has(piece.itemId))errors.push(`${piece.itemId}:duplicate`);
+   seen.add(piece.itemId);
+   if(!piece.itemId.startsWith('EQ2_DUNGEON_'))errors.push(`${piece.itemId}:not_a_dungeon_id`);
+   if(piece.setId===null&&piece.classId===null)errors.push(`${piece.itemId}:standalone_without_class`);
+   if(piece.setId!==null&&piece.classId!==null)errors.push(`${piece.itemId}:set_piece_with_class`);
+   if(piece.classId!==null&&piece.slot!=='weapon'&&piece.slot!=='offhand')errors.push(`${piece.itemId}:class_lock_outside_armament`);
+  }
+ }
+ for(const region of regions)if(!dungeonChestPoolV1(region))errors.push(`${region}:expedition_without_pool`);
+ // The walk is rarest first, so the odds must cover 1 for common to be a
+ // guaranteed fallback rather than leaving a dead band with no rarity at all.
+ const odds=DUNGEON_CHEST_RARITY_ODDS_V1.reduce((sum,row)=>sum+row.chance,0);
+ if(odds<1)errors.push(`rarity_odds_leave_a_gap:${odds}`);
+ if(DUNGEON_CHEST_RARITY_ODDS_V1.some(row=>row.chance<=0))errors.push('rarity_odds_non_positive');
+ if(DUNGEON_CHEST_RARITY_ODDS_V1[0]?.rarity!=='common')errors.push('rarity_odds_must_start_at_common');
+ return errors;
+}
+
+/* ------------------------------------------------------------------------- *
+ * Issuance boundary
+ *
+ * Mirrors world-boss-gathering-instance-v62.ts: this is NOT a function that
+ * writes inventory. It builds the frozen request a PostgreSQL issuer validates
+ * and settles, so the award a player keeps is always minted server-side from a
+ * verified clear or a verified purchase, never from a payload a client sent.
+ * The gate stays closed until the 2.1 release switch is thrown in the database.
+ * ------------------------------------------------------------------------- */
+
+export const DUNGEON_EQUIPMENT_ISSUANCE_LIVE_V1=false as const;
+export const DUNGEON_EQUIPMENT_ISSUER_VERSION_V1='dungeon-equipment-chests-v1' as const;
+
+/** How a chest was obtained. Both are server-verified; neither is client-asserted. */
+export type DungeonEquipmentAcquireSourceV1='dungeon_chest_first_clear'|'dungeon_marks_chest';
+
+export interface DungeonEquipmentMintRequestV1{
+ readonly issuer:typeof DUNGEON_EQUIPMENT_ISSUER_VERSION_V1;
+ readonly acquireSource:DungeonEquipmentAcquireSourceV1;
+ readonly region:DungeonChestRegionV1;
+ /** The expedition whose first clear earned it, or null for a shop purchase. */
+ readonly expeditionId:string|null;
+ readonly classId:ClassIdV2;
+ readonly award:DungeonChestAwardV1;
+ /** The seed the award is reproducible from, for audit and for replayed settlement. */
+ readonly seed:string;
+}
+
+export function makeDungeonEquipmentMintRequestV1(input:{
+ acquireSource:DungeonEquipmentAcquireSourceV1;
+ expeditionId:string|null;
+ classId:ClassIdV2;
+ seed:string;
+ region?:DungeonChestRegionV1;
+}):DungeonEquipmentMintRequestV1{
+ const {acquireSource,expeditionId,classId,seed}=input;
+ if(!seed)throw new Error('dungeon_equipment_mint_requires_seed');
+ let region:DungeonChestRegionV1|undefined;
+ if(acquireSource==='dungeon_chest_first_clear'){
+  if(!expeditionId)throw new Error('first_clear_mint_requires_expedition');
+  region=dungeonChestRegionForExpeditionV1(expeditionId);
+  if(!region)throw new Error('expedition_earns_no_equipment_chest');
+  if(input.region&&input.region!==region)throw new Error('expedition_region_mismatch');
+ }else{
+  // A purchase names its region directly; the shop SKU is already gated on a
+  // verified clear of that region, so no expedition is involved.
+  if(expeditionId)throw new Error('shop_mint_takes_no_expedition');
+  region=input.region;
+  if(!region||!dungeonChestPoolV1(region))throw new Error('shop_mint_requires_known_region');
+ }
+ return Object.freeze({
+  issuer:DUNGEON_EQUIPMENT_ISSUER_VERSION_V1,
+  acquireSource,region,expeditionId,classId,seed,
+  award:openDungeonChestV1(region,classId,seed),
+ });
+}
+
+/**
+ * Re-check a request at the issuance boundary.
+ *
+ * The database calls the equivalent of this before it writes anything: a request
+ * that does not reproduce from its own seed, or that names a piece the region
+ * and class cannot award, is rejected rather than trusted.
+ */
+export function assertDungeonEquipmentMintRequestV1(request:DungeonEquipmentMintRequestV1):void{
+ if(request.issuer!==DUNGEON_EQUIPMENT_ISSUER_VERSION_V1)throw new Error('unknown_dungeon_equipment_issuer');
+ const eligible=dungeonChestEligibleV1(request.region,request.classId);
+ if(!eligible.some(piece=>piece.itemId===request.award.itemId))throw new Error('award_outside_region_pool');
+ const replay=openDungeonChestV1(request.region,request.classId,request.seed);
+ if(JSON.stringify(replay)!==JSON.stringify(request.award))throw new Error('award_does_not_reproduce_from_seed');
 }

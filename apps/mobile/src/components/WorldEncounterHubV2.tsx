@@ -51,10 +51,10 @@ const chestGuide=[
  {kind:'finale',title:'Victory Chest',hint:'Win the verified finale',odds:[24,27,29],sigils:16,gold:500,dust:5,essence:8},
 ] as const;
 const personalObjectives=[
- {stage:1,id:'scout_route',label:'Scout the route'},
- {stage:2,id:'secure_approach',label:'Secure the approach'},
- {stage:2,id:'support_expedition',label:'Support the expedition'},
- {stage:3,id:'prepare_finale',label:'Prepare the finale'},
+ {stage:1,id:'scout_route',label:'Scout the route',hint:'Settle an eligible gathering activity of at least 60 seconds, started after enrollment and stage opening.'},
+ {stage:2,id:'secure_approach',label:'Secure the approach',hint:'After the route vote is resolved, clear an eligible co-op combat node with at least two enrolled party members.'},
+ {stage:2,id:'support_expedition',label:'Support the expedition',hint:'After the route vote is resolved, settle an eligible crafting recipe on your enrolled character.'},
+ {stage:3,id:'prepare_finale',label:'Prepare the finale',hint:'After the final route vote is resolved, settle another eligible crafting recipe.'},
 ] as const;
 const displayId=(value:string)=>value.replace(/[_-]+/g,' ').replace(/\b[a-z]/g,ch=>ch.toUpperCase());
 const fmt=(n:number)=>n.toLocaleString('en-US');
@@ -142,7 +142,15 @@ function PartyStageTimeline({snapshot:p}:{snapshot:PartyEventScreenSnapshot}){
    <View style={s.row}><Text style={[typography.bodyStrong,s.flex,{color:current?accent:C.text}]}>{stage}. {stageNames[stage]}</Text><Text style={[typography.caption,{color:C.muted}]}>{status}</Text></View>
    <Text style={[typography.caption,{color:C.muted}]}>{story.stages[stage-1]}</Text>
    {required.length>0?<Bar domain="social" label="Required orders completed" value={complete} max={required.length}/>:<Text style={[typography.caption,{color:C.muted}]}>Required orders unavailable</Text>}
-   {personalObjectives.filter(o=>o.stage===stage).map(o=><View key={o.id} style={s.row}><Text style={[typography.caption,s.flex,{color:C.text}]}>{o.label}</Text><Text style={[typography.caption,{color:p.completedActions.includes(o.id)?accent:C.muted}]}>{p.completedActions.includes(o.id)?'Recorded':'Not recorded'}</Text></View>)}
+   {personalObjectives.filter(o=>o.stage===stage).map(o=>{
+    const recorded=p.completedActions.includes(o.id);
+    const waitingVote=stage===2?!p.votes.stage2:stage===3?!p.votes.stage3:false;
+    const label=recorded?'Recorded':stage>p.stage?'Upcoming':!current?'Not recorded':waitingVote?'Await vote':'To complete';
+    return <View key={o.id} style={s.stack}>
+     <View style={s.row}><Text style={[typography.caption,s.flex,{color:C.text}]}>{o.label}</Text><Text style={[typography.caption,{color:recorded?accent:C.muted}]}>{label}</Text></View>
+     {current&&!recorded?<Text style={[typography.caption,{color:C.muted}]}>{o.hint} · 5 EP on verified credit.</Text>:null}
+    </View>;
+   })}
   </View>;
  })}<View style={[s.stageCard,{borderColor:C.panelRaised}]}><Text style={[typography.bodyStrong,{color:C.text}]}>Day 8 · {story.boss}</Text><Text style={[typography.caption,{color:C.muted}]}>{story.mechanic}</Text><Text style={[typography.caption,{color:C.muted}]}>{p.status==='settled'?'Event marked settled; battle result not supplied.':'Finale result not supplied. Preparation is not a boss victory.'}</Text></View></View>;
 }

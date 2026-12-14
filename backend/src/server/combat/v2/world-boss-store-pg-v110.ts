@@ -26,6 +26,8 @@ import {WORLD_BOSS_CAMP_RECIPE_VERSION_V120,worldBossCampRecipeV120,type WorldBo
 import {makePointCampSnapshotV123,legacyStandingCampLevelsV123} from './world-boss-point-snapshot-v123';
 import type {CampGoalsV121,CampCountsV121} from './world-boss-contribution-policy-v121';
 
+import {persistGatheringEntitlementV124,type WorldBossGatheringEntitlementV124} from './world-boss-gathering-entitlement-v124';
+
 export const WORLD_BOSS_STORE_PG_V110_LIVE=false as const;
 export interface WorldBossPgV110 extends WorldBossSqlV110{
  /** Runs the work on one connection inside BEGIN / COMMIT, and ROLLBACK when it throws. */
@@ -56,6 +58,7 @@ export interface WorldBossStorePgV110 extends WorldBossStoreV109{
  /** Mark one reward delivered. Returns false when it already was. */
  markGrantDelivered(key:string):Promise<boolean>;
  deliverGrant(key:string,accountId:string,delivery:WorldBossGrantDeliveryV120):Promise<boolean>;
+ gatheringEntitlements(accountId:string):Promise<readonly WorldBossGatheringEntitlementV124[]>;
 }
 
 const S='world_boss_v110.';
@@ -143,6 +146,9 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    async enqueueGrant(key,grant){
     await sql.query('insert into '+S+'grants(grant_key,account_id,event_id,grant_doc) values($1,$2::uuid,$3,$4::jsonb) on conflict do nothing',
      [key,accountId,eventId,JSON.stringify(grant)]);
+   },
+   async recordGatheringEntitlement(receipt){
+    await persistGatheringEntitlementV124(sql,{eventId,accountId,receipt});
    },
    async lockScheduledCamp(){
     // Serialized with donations. Check the database clock AFTER acquiring the row lock.
@@ -258,6 +264,11 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    const r=await pg.query<{event_id:string}>('select event_id from '+S+'events where starts_at_ms<=$1 and shop_closes_at_ms>$1 '+
     'order by starts_at_ms desc limit 1',[nowMs]);
    return r.rows.length?r.rows[0].event_id:null;
+  },
+  async gatheringEntitlements(accountId){
+   if(!UUID.test(accountId))return fail('invalid_scope');
+   const r=await pg.query<{doc:unknown}>('select doc from '+S+'gathering_entitlements where account_id=$1::uuid order by created_at,instance_id',[accountId]);
+   return r.rows.map(row=>json<WorldBossGatheringEntitlementV124>(row.doc));
   },
   async pendingGrants(limit){
    const r=await pg.query<{grant_key:string;account_id:string;event_id:string;grant_doc:unknown}>('select grant_key,account_id::text,event_id,grant_doc '+

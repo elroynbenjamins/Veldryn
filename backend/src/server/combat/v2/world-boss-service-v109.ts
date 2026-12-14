@@ -98,6 +98,8 @@ export interface WorldBossTxV109{
  putReplay(ordinal:number,replay:unknown):Promise<void>;
  /** Queue a reward in the same transaction. A key that is already queued is ignored. */
  enqueueGrant(key:string,grant:WorldBossGrantV109):Promise<void>;
+ /** Persist the exact earned gathering roll before opening a scheduled chest. */
+ recordGatheringEntitlement?(receipt:WorldBossChestReceiptV109):Promise<void>;
  /**
   * Consume one War Supplies bundle from the account and add it to a camp
   * track; returns the camp levels afterwards. Throws when the account cannot pay.
@@ -310,6 +312,10 @@ export async function openWorldBossChestV109(ports:WorldBossPortsV109,cmd:{accou
   if(!loot||!Array.isArray(loot.resources))fail('invalid_loot');
   const receipt:WorldBossChestReceiptV109={sourceKey:cmd.sourceKey,kind:chest.kind,bossId:ev.event.bossId,openedAtMs:nowMs,
    resources:loot.resources.map(r=>({...r})),gear:loot.gear?{...loot.gear}:null};
+  if(receipt.gear&&ev.event.battleStartsAtMs!==undefined){
+   if(!tx.recordGatheringEntitlement)return fail('gathering_entitlement_unavailable');
+   await tx.recordGatheringEntitlement(receipt);
+  }
   await tx.enqueueGrant('chest:'+cmd.sourceKey,{kind:'chest',loot:{resources:receipt.resources,gear:receipt.gear}});
   await tx.putAccount({...row,account,chestReceipts:[...row.chestReceipts,receipt]});
   await tx.putWallet(creditLedger(await tx.wallet()??newWorldSigilWalletV108(scope.accountId),account));
@@ -318,7 +324,7 @@ export async function openWorldBossChestV109(ports:WorldBossPortsV109,cmd:{accou
 }
 
 const shopWindow=(ev:WorldBossEventRowV109):WorldSigilShopWindowV108=>({eventId:ev.event.eventId,featuredBossId:ev.event.bossId,
- opensAtMs:ev.event.startsAtMs,closesAtMs:ev.shopClosesAtMs});
+ opensAtMs:ev.event.startsAtMs,closesAtMs:ev.shopClosesAtMs,...(ev.pointCamp?{premiumCosmetics:true}:{})});
 /** Buy one World Sigil shop item. The same request ID returns the original receipt. */
 export async function buyWorldSigilItemV109(ports:WorldBossPortsV109,cmd:{accountId:string;eventId:string;requestId:string;
  itemId:string;optionId?:string|null}):Promise<{receipt:WorldSigilReceiptV108;balance:number;repeated:boolean}>{

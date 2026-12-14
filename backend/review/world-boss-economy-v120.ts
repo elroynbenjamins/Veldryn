@@ -7,6 +7,7 @@ import type {WorldBossBundleDebitV113,WorldBossGrantDeliveryV120} from '../src/s
 import {worldBossCampRecipeV120,WORLD_BOSS_CAMP_RECIPE_VERSION_V120} from '../src/server/combat/v2/world-boss-camp-recipes-v120';
 import type {PointCampDebitV122} from '../src/server/combat/v2/world-boss-point-camp-v122';
 import {PERSONAL_DONATION_PREMIUM_CAP_V121,WORLD_BOSS_CONTRIBUTION_VERSION_V121} from '../src/server/combat/v2/world-boss-contribution-policy-v121';
+import type {PremiumCosmeticPortV124,PremiumCosmeticSetV124,PremiumCosmeticSlotV124} from '../src/server/combat/v2/world-boss-premium-shop-v124';
 const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
 const whole=(v:unknown,min=0,max=Number.MAX_SAFE_INTEGER):number=>{
  const n=typeof v==='string'&&/^\d+$/.test(v)?Number(v):v;
@@ -120,3 +121,29 @@ export const debitWorldBossPointContributionV122:PointCampDebitV122=async({sql,a
  s.state.account.premiumCurrencyBalance=premiumAfter;
  return {characterId:s.characterId,gameRevision:await writeSave(sql,accountId,s),premiumBefore,premiumAfter};
 };
+
+/** Review-only wardrobe grant. Default readiness is empty: no player may
+ * spend on reserved art ids until actual server and mobile catalogues certify
+ * every piece of the set. The caller cannot supply a price or grant list. */
+const cosmeticFields={icon:'unlockedProfileIconIds',border:'unlockedProfileBorderIds',background:'unlockedProfileBackgroundIds',pet:'unlockedCosmeticPetIds'} as const satisfies Record<PremiumCosmeticSlotV124,keyof GameState['account']>;
+const ownedCosmetics=(state:GameState)=>Object.values(cosmeticFields).flatMap(k=>state.account[k]??[]);
+export function createWorldBossPremiumCosmeticPortV124(certifiedSetIds:readonly string[]=[]):PremiumCosmeticPortV124{
+ const certified=new Set(certifiedSetIds);
+ const ready=(set:PremiumCosmeticSetV124)=>certified.has(set.id);
+ return {ready,
+  async read(sql,accountId){const s=await lockedSave(sql,accountId);return {balance:whole(s.state.account.premiumCurrencyBalance??0),ownedIds:ownedCosmetics(s.state)};},
+  async purchase(sql,accountId,set,requestId){
+   if(!ready(set))return fail('cosmetic_set_not_ready');
+   const s=await lockedSave(sql,accountId),a=s.state.account,balanceBefore=whole(a.premiumCurrencyBalance??0);
+   const grantedIds:string[]=[];
+   if(balanceBefore<set.price)return fail('insufficient_premium');
+   for(const p of set.pieces){
+    const field=cosmeticFields[p.slot],ids=a[field]??[];
+    if(!ids.includes(p.id)){a[field]=[...ids,p.id];grantedIds.push(p.id);}
+   }
+   if(!grantedIds.length)return fail('cosmetic_set_owned');
+   const balanceAfter=balanceBefore-set.price;a.premiumCurrencyBalance=balanceAfter;
+   return {requestId,setId:set.id,premiumSpent:set.price,balanceBefore,balanceAfter,grantedIds,characterId:s.characterId,gameRevision:await writeSave(sql,accountId,s)};
+  },
+ };
+}

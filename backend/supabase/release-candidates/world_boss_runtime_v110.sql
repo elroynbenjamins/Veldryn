@@ -77,6 +77,25 @@ create table world_boss_v110.point_donations (
  foreign key(event_id,account_id) references world_boss_v110.point_contributors(event_id,account_id) on delete cascade
 );
 
+-- Exact frozen gathering chest entitlement. NOT a wearable item until the
+-- separately verified claim/custody writer connects it to actual equipment.
+create table world_boss_v110.gathering_entitlements (
+ instance_id text primary key, account_id uuid not null, event_id text not null,
+ source_key text not null unique, boss_id text not null check (boss_id in ('hollowroot','sunscar','frostmarch')),
+ slot text not null check (slot in ('helmet','chest','gloves','legs','boots','weapon','offhand','cape','amulet','ring')),
+ doc jsonb not null, created_at timestamptz not null default now(),
+ foreign key(event_id,account_id) references world_boss_v110.accounts(event_id,account_id) on delete cascade
+);
+create index gathering_entitlements_account_idx on world_boss_v110.gathering_entitlements(account_id,created_at);
+
+-- Permanent account-wide premium purchases. Same transaction as the real
+-- account balance debit and wardrobe ownership write. No second wallet.
+create table world_boss_v110.premium_cosmetic_purchases (
+ account_id uuid not null, request_id text not null, set_id text not null,
+ receipt jsonb not null, created_at timestamptz not null default now(),
+ primary key(account_id,request_id), unique(account_id,set_id)
+);
+
 -- Account-wide World Sigil wallet (WorldSigilWalletV108). Survives events.
 create table world_boss_v110.wallets (
   account_id uuid primary key,
@@ -136,6 +155,8 @@ create table world_boss_v110.grants (
 create index grants_pending_idx on world_boss_v110.grants (created_at) where delivered_at is null;
 create index grants_account_idx on world_boss_v110.grants (account_id);
 
+alter table world_boss_v110.gathering_entitlements enable row level security;
+alter table world_boss_v110.premium_cosmetic_purchases enable row level security;
 alter table world_boss_v110.point_contributors enable row level security;
 alter table world_boss_v110.point_donations enable row level security;
 alter table world_boss_v110.events   enable row level security;

@@ -98,6 +98,8 @@ export interface WorldSigilShopWindowV108{
  readonly eventId:string;readonly featuredBossId:WorldBossIdV108;
  /** Featured items can be bought from the event start until the next boss awakens. */
  readonly opensAtMs:number;readonly closesAtMs:number;
+ /** Point-mode cosmetic collections move to the separate premium shop. */
+ readonly premiumCosmetics?:boolean;
 }
 const ID=/^[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$/;
 const whole=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0&&n<=1e15;
@@ -147,9 +149,9 @@ export function worldSigilShopViewV108(wallet:WorldSigilWalletV108,window:WorldS
  return {
   balance:wallet.balance,featuredBossId:window.featuredBossId,
   rotatesInMs:Math.max(0,window.closesAtMs-nowMs),
-  featured:WORLD_SIGIL_COLLECTIBLES_V108.filter(i=>i.bossId===window.featuredBossId).map(offer),
+  featured:window.premiumCosmetics?[]:WORLD_SIGIL_COLLECTIBLES_V108.filter(i=>i.bossId===window.featuredBossId).map(offer),
   utility:WORLD_SIGIL_UTILITY_SHELF_V108.map(offer),
-  archive:WORLD_SIGIL_COLLECTIBLES_V108.filter(i=>i.bossId!==window.featuredBossId).map(offer),
+  archive:window.premiumCosmetics?[]:WORLD_SIGIL_COLLECTIBLES_V108.filter(i=>i.bossId!==window.featuredBossId).map(offer),
  };
 }
 /**
@@ -168,6 +170,7 @@ export function purchaseWorldSigilItemV108(input:{wallet:WorldSigilWalletV108;wi
  }
  const item=worldSigilShopItemV108(itemId);
  if(!item)fail('unknown_item');
+ if(window.premiumCosmetics&&item!.shelf==='featured')fail('use_premium_cosmetic_shop');
  const offer=[...view.featured,...view.utility,...view.archive].find(o=>o.item.itemId===itemId)!;
  if(offer.state!=='available')fail(offer.state);
  let grant:WorldSigilReceiptV108['grant'];

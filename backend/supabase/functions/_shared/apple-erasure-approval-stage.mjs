@@ -1,14 +1,14 @@
 // Unmounted pre-fence reauthentication adapter. No job creation or deletion.
 import {verifyAppleErasureApproval} from './apple-deletion-grant.mjs';
-const staging='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleErasureScopeEnabled,appleErasureAccountAllowed} from './apple-erasure-scope.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid=x=>typeof x==='string'&&UUID.test(x);
 const safe=(x,max)=>typeof x==='string'&&x.length>0&&x.length<=max&&!/[\x00-\x20\x7f]/.test(x);
 export function createAppleErasureApprovalStage({config,consumeChallenge,recordApproval,fetcher=fetch,now=Date.now}){
  if(typeof consumeChallenge!=='function'||typeof recordApproval!=='function')throw Error('APPLE_APPROVAL_CONFIGURATION');
  return async (session,input)=>{
-  if(config?.enabled!==true||config?.supabaseUrl!==staging||config?.clientId!=='com.elroybenjamins.veldryn')return {status:'unavailable'};
-  if(!uuid(session?.accountId)||!uuid(session?.sessionId)||!Number.isSafeInteger(session.expiresAtMs)||session.expiresAtMs<=now()||
+  if(!appleErasureScopeEnabled(config))return {status:'unavailable'};
+  if(!appleErasureAccountAllowed(config,session?.accountId)||!uuid(session?.sessionId)||!Number.isSafeInteger(session.expiresAtMs)||session.expiresAtMs<=now()||
    !uuid(input?.challengeId)||!safe(input?.identityToken,16384))return {status:'denied'};
   try{
    const q=await consumeChallenge({accountId:session.accountId,sessionId:session.sessionId,challengeId:input.challengeId});

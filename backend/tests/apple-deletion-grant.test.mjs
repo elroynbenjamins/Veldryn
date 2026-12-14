@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign,verify,createHash} from 'node:crypto';
+import {createAppleErasureCaptureStage} from '../supabase/functions/_shared/apple-erasure-capture-stage.mjs';
+import {openAppleErasureGrant} from '../supabase/functions/_shared/apple-erasure-grant-envelope.mjs';
 import {APPLE_NATIVE_CLIENT_ID,exchangeAppleDeletionGrant,revokeAppleDeletionGrant} from '../supabase/functions/_shared/apple-deletion-grant.mjs';
 const rsa=generateKeyPairSync('rsa',{modulusLength:2048}),ec=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
 const config={enabled:true,supabaseUrl:'https://iqfmmpvwanvvmxcftfxw.supabase.co',clientId:APPLE_NATIVE_CLIENT_ID,teamId:'TEAM123456',keyId:'KEY1234567',privateKey:ec.privateKey.export({type:'pkcs8',format:'pem'})};
@@ -82,4 +84,43 @@ test('oversize and invalid UTF-8 provider responses fail before exchanging crede
  await assert.rejects(exchangeAppleDeletionGrant(config,input(),async()=>{calls++;return oversized();}),{code:'provider_response'});
  assert.equal(calls,1);assert.equal(canceled,true);
  await assert.rejects(exchangeAppleDeletionGrant(config,input(),async()=>new Response(new Uint8Array([0xff]))),{code:'provider_response'});
+});
+
+const accountId='00000000-0000-4000-8000-000000000001',sessionId='00000000-0000-4000-8000-000000000002',requestId='00000000-0000-4000-8000-000000000003',challengeId='00000000-0000-4000-8000-000000000004';
+async function captureFixture(){
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const f=fake(),session={accountId,sessionId},challenge={...session,requestId,challengeId,subject,rawNonce,revision:0,consumed:true};
+ const payload={challengeId,identityToken:jwt(),authorizationCode:'synthetic-one-use-code'};
+ let consumed=false;
+ const stored=[];
+ const options={config,fetcher:f.fetcher,resolveEncryptionKey:async()=>({keyId:'fixture',key}),
+  consumeChallenge:async value=>{if(consumed||value.accountId!==accountId||value.sessionId!==sessionId||value.challengeId!==challengeId)return null;consumed=true;return challenge;},
+  persistGrant:async value=>{stored.push(value);return {committed:true,accountId,requestId,challengeId};}};
+ return {key,f,session,challenge,payload,stored,options};
+}
+test('capture binds one-use server challenge to verified session and persists only ciphertext',async()=>{
+ const x=await captureFixture(),capture=createAppleErasureCaptureStage(x.options);
+ assert.deepEqual(await capture(x.session,{...x.payload,accountId:'spoof',subject:'spoof'}),{status:'captured'});
+ assert.equal(x.stored.length,1);assert.equal(x.f.calls.length,2);
+ const record=x.stored[0];assert.equal(record.subject,subject);assert.equal(record.accountId,accountId);
+ assert.ok(!JSON.stringify(record).includes('refresh-a'));assert.ok(!JSON.stringify(record).includes('synthetic-one-use-code'));
+ assert.deepEqual(await openAppleErasureGrant({accountId,requestId,subject},record.envelope,async()=>x.key),{subject,token:'refresh-a',tokenType:'refresh_token'});
+ assert.deepEqual(await capture(x.session,x.payload),{status:'denied'});assert.equal(x.f.calls.length,2);
+});
+test('wrong session, mismatched challenge and disabled production cannot exchange a code',async()=>{
+ const x=await captureFixture(),capture=createAppleErasureCaptureStage(x.options);
+ assert.deepEqual(await capture({...x.session,sessionId:requestId},x.payload),{status:'denied'});
+ const mismatch=createAppleErasureCaptureStage({...x.options,consumeChallenge:async()=>({...x.challenge,accountId:sessionId})});
+ assert.deepEqual(await mismatch(x.session,x.payload),{status:'denied'});
+ const prod=createAppleErasureCaptureStage({...x.options,config:{...config,supabaseUrl:'https://nyjwigipamnvpdvpauuv.supabase.co'}});
+ assert.deepEqual(await prod(x.session,x.payload),{status:'unavailable'});
+ assert.equal(x.f.calls.length,0);assert.equal(x.stored.length,0);
+});
+test('invalid encryption key fails before consuming challenge; uncertain persistence never acknowledges or retries',async()=>{
+ const x=await captureFixture();
+ const invalid=createAppleErasureCaptureStage({...x.options,resolveEncryptionKey:async()=>({keyId:'fixture',key:null})});
+ assert.deepEqual(await invalid(x.session,x.payload),{status:'unavailable'});assert.equal(x.f.calls.length,0);
+ const capture=createAppleErasureCaptureStage({...x.options,persistGrant:async()=>{throw Error('sensitive DB error');}});
+ assert.deepEqual(await capture(x.session,x.payload),{status:'reconcile_or_fresh_authorization'});
+ assert.equal(x.f.calls.length,2);assert.deepEqual(await capture(x.session,x.payload),{status:'denied'});assert.equal(x.f.calls.length,2);
 });

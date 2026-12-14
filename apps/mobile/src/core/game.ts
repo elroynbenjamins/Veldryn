@@ -71,8 +71,9 @@ import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
 import {enhancedGearStats,equippedEffectGemBonuses,equippedGemBonuses,canDisposeLegacyEquipment} from './equipment-enhancement';
 import {activeEquipmentBuildStats,equipmentSetCombatModifiers} from './equipment-set-runtime';
 import {addCappedNativeGemGainV2,validateNativeGemStatPreviewV2,projectWornNativeStatGemsV2,type NativeGemStatPreviewV2} from './native-gem-stat-preview-v2';
-import {NATIVE_STAT_GEMS_ENABLED_V2,newHuntGemRewardVersionV2,nextHuntGemRewardVersionV2} from '../content/gem-transition-v2';
+import {NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2,newHuntGemRewardVersionV2,nextHuntGemRewardVersionV2} from '../content/gem-transition-v2';
 import {settleHuntGemRewardRowsV2} from '../content/gem-reward-identities-v2';
+import {projectNativeSoloOffenseV2} from './native-solo-offense-v2';
 import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
 import {awardCompanionRematchBondstone,companionRematchBondstoneStatus,recordCompanionActivity} from './companion-runtime';
 import {monsterMasteryCombatBonuses,recordMonsterMastery} from './monster-mastery';
@@ -655,8 +656,10 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   // authored monster timer. Crits and misses can change the number of swings;
   // the search phase limits easy-area kill rates without artificial HP.
   const huntProgression=ordinaryHuntProgressionModifiers(c.level,m.level,CLASSES.find(def=>def.id===c.classId)?.role);
+  const nativeSoloOffense=NATIVE_EFFECT_GEMS_ENABLED_V2&&!guardReview?projectNativeSoloOffenseV2(state):undefined;
   const huntOptions=usesDamageDrivenHunts(m.zone)&&!m.boss?{
     zone:m.zone,monsterHp:m.hp,
+    ...(nativeSoloOffense?{nativeSoloOffense,nativeChampion:state.activity?.kind==='combat'&&isChampionEncounter(c.id,state.activity.startedAtMs,monsterId,state.activity.sessionKills??0)}:{}),
     playerHit:huntBasePlayerHit(Math.round(stats.offense),m.defense,
       penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier*huntProgression.damage*(compactSkills?1-skillShare:treeOutput),
     ...(compactSkills?{compactSkills,treeDamage:tree.elementalDamage,abilityPower:stats.abilityDamage,...(compactSkills.rhythmEvadeTimeline?{enemyHitChance:secondary.enemyHitChance}:{})}:{}),
@@ -831,7 +834,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
  for(let index=0;index<count;index++){
    // Forecast rolls are independent of session start, claims and kill count.
    // Actual settlement continues to use regionalHuntSeed unchanged.
-   const plan=regionalHuntPlan({...runtime.huntOptions,seed:`hunt-forecast-v1:${monsterId}:${index}`,quickFirstSearch:false});
+   const plan=regionalHuntPlan({...runtime.huntOptions,seed:`hunt-forecast-v1:${monsterId}:${index}`,quickFirstSearch:false,...(runtime.huntOptions.nativeSoloOffense?{nativeChampion:false}:{})});
    const exchange=combatEncounterDamage({...runtime,killCycleSeconds:plan.cycleSeconds},false,plan.enemyAttackCount,plan.fightSeconds);
    // Forecast actual companion and class protection from the same original
    // session clock as settlement. Never adjust enemy HP, XP, Gold or fatigue.
@@ -976,7 +979,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    const key=(isPrepared?'prepared:':'plain:')+index;
    let plan=huntPlans.get(key);
    if(!plan){
-     plan=regionalHuntPlan({...((isPrepared?prepared:plain).huntOptions!),seed:seedFor(index)});
+     const options=(isPrepared?prepared:plain).huntOptions!;
+     plan=regionalHuntPlan({...options,seed:seedFor(index),...(options.nativeSoloOffense?{nativeChampion:isChampionEncounter(c.id,activity?.startedAtMs??startsAtMs,monsterId,(activity?.sessionKills??0)+index)}:{})});
      huntPlans.set(key,plan);
    }
    return plan;
@@ -2583,7 +2587,9 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
   const effectGems=equippedEffectGemBonuses(state),baseCritChance=CLASSES.find(def=>def.id===character.classId)?.role==='Damage'?.10:.05,setCombat=equipmentSetCombatModifiers(state,baseCritChance,.84);
   // Legacy saved preparations grant nothing; only the tonic brought to this attempt applies.
   const prep=tonic?.effect.kind==='preparation'?tonic.effect:undefined;
+  const nativeSoloOffense=NATIVE_EFFECT_GEMS_ENABLED_V2?projectNativeSoloOffenseV2(state):undefined;
   return {
+    ...(nativeSoloOffense?{nativeSoloOffense}:{}),
     name:character.name,classId:character.classId,classSkillLevel:characterClassSkills(character)[0]?.level??1,maxHp:stats.hp,currentHp:Math.max(1,Math.min(stats.hp,character.currentHp||stats.hp)),
     attack:stats.attack,offense:stats.offense,defense:stats.defense,power:stats.power,accuracy:stats.accuracy,evasion:stats.evasion,critChance:stats.critChance,critMultiplier:stats.critMultiplier,haste:stats.haste,
     armorPenetration:characterClassEffects(character).penetration,classHealingMultiplier:stats.classHealing,hexPotency:characterClassEffects(character).potency,

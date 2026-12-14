@@ -1,5 +1,6 @@
 import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
+import {createNativeSoloOffenseV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
 import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
@@ -40,6 +41,7 @@ export interface FallenKnightPlayerSnapshot{
   treeResistanceChannels?:TreeResistanceChannels;
   treeRetaliation?:number;
   compactSkills?:CompactSkillProfileV2;
+  nativeSoloOffense?:NativeSoloOffenseV2;
   hexPotency?:number;
   classHealingMultiplier?:number;
   maxHp:number;
@@ -313,6 +315,7 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
 export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKnightPlayerSnapshot,seed:string,mode:'story'|'rematch'='story'):StoryBossBattleResult{
   const monster=boss,bossSecondary=boss.secondary,maxDurationMs=boss.maxDurationMs;
   const bossMaxHp=monster.hp,playerMaxHp=Math.max(1,Math.round(player.maxHp));
+  const gems=createNativeSoloOffenseV2(player.nativeSoloOffense,0,'boss');
   let bossHp=bossMaxHp,playerHp=clamp(Math.round(player.currentHp||playerMaxHp),1,playerMaxHp);
   let phase=1,phaseWardUntilMs=0,rngIndex=0,bossAttackCount=0;
   // Integer HP gates. Story hits clamp to these exact values, so phase entry must
@@ -379,7 +382,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   const gain=(trigger:Parameters<typeof compactGainResourceV2>[1],atMs:number,id:string)=>resourceEvent('resource_gain',atMs,id,compactGainResourceV2(classResource,trigger,atMs,id));
 
   const enterPhase=(atMs:number,next:2|3)=>{
-    phase=next;phasesReached.push(next);
+    phase=next;phasesReached.push(next);gems.bossPhase(atMs);
     if(next===2){
       phaseWardUntilMs=atMs+7000;
       push({atMs:Math.max(0,atMs-220),type:'telegraph',label:boss.text.phase2Telegraph,abilityId:boss.text.phase2Id});
@@ -405,8 +408,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
     const scale=compactStrikeScaleV2({id:proc.id,name:proc.name,priority:0,cooldownMs:12000,damage:[{coeff:proc.coeff,channel:'physical'}]},player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5),bossHp/bossMaxHp)*ap;
     const raw=base*variance*player.damageMultiplier*(1+hexPower)*ward*(critical?player.critMultiplier:1)/bossResilience*compactDamageModifierV2(compactModifiers,atMs,'outgoing')*plainStrikeScale*scale;
     const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
-    const amount=Math.max(0,Math.min(bossHp-gate,Math.max(1,Math.round(raw))));
-    if(amount>0){bossHp-=amount;push({atMs,type:'player_hit',label:proc.name,abilityId:proc.id,skillKind:'damage',amount,critical});}
+    const amount=Math.max(0,Math.min(bossHp-gate,Math.max(1,Math.round(raw*gems.multiplier(atMs,bossHp,bossMaxHp)))));
+    if(amount>0){bossHp-=amount;gems.directHit(atMs);push({atMs,type:'player_hit',label:proc.name,abilityId:proc.id,skillKind:'damage',amount,critical});}
     if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(atMs,2);
     else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(atMs,3);
   };
@@ -425,7 +428,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       }else{
         const tick=compactPopTickV2(compactDots,now)!;
         const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
-        const amount=Math.min(bossHp-gate,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(compactModifiers,now,'outgoing')*(now<phaseWardUntilMs?.86+.14*treePenetration:1))));
+        const amount=Math.min(bossHp-gate,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(compactModifiers,now,'outgoing')*(now<phaseWardUntilMs?.86+.14*treePenetration:1)*gems.multiplier(now,bossHp,bossMaxHp))));
         if(amount>0){bossHp-=amount;push({atMs:now,type:'player_hit',label:tick.name,abilityId:tick.id,skillKind:'damage',amount});gain('periodic_hit',now,tick.id);}
         if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
         else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
@@ -479,10 +482,11 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
         const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience*compactDamageModifierV2(compactModifiers,now,'outgoing');
         const resolve=(raw:number)=>{
-          let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(raw)));
+          let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(raw*gems.multiplier(now,bossHp,bossMaxHp))));
           if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
           else if(mode==='story'&&phase===2&&nextBossHp<=phase3GateHp)nextBossHp=Math.max(1,phase3GateHp);
           const dealt=Math.max(1,bossHp-nextBossHp);
+          if(nextBossHp<bossHp)gems.directHit(now);
           bossHp=nextBossHp;
           return dealt;
         };
@@ -552,8 +556,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
           const scale=compactStrikeScaleV2({id:proc.id,name:proc.name,priority:0,cooldownMs:10000,damage:[{coeff:proc.coeff,channel:'physical'}]},player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5),bossHp/bossMaxHp)*ap;
           const raw=base*variance*player.damageMultiplier*(1+hexPower)*ward*(critical?player.critMultiplier:1)/bossResilience*compactDamageModifierV2(compactModifiers,now,'outgoing')*plainStrikeScale*scale;
           const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
-          const amount=Math.max(0,Math.min(bossHp-gate,Math.max(1,Math.round(raw))));
-          if(amount>0){bossHp-=amount;push({atMs:now,type:'player_hit',label:proc.name,abilityId:proc.id,skillKind:'damage',amount,critical});}
+          const amount=Math.max(0,Math.min(bossHp-gate,Math.max(1,Math.round(raw*gems.multiplier(now,bossHp,bossMaxHp)))));
+          if(amount>0){bossHp-=amount;gems.directHit(now);push({atMs:now,type:'player_hit',label:proc.name,abilityId:proc.id,skillKind:'damage',amount,critical});}
           if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
           else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
         }

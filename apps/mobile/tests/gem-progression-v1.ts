@@ -1,3 +1,5 @@
+import {createNativeSoloOffenseV2} from '../src/core/native-solo-offense-v2';
+import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {nextHuntGemRewardVersionV2} from '../src/content/gem-transition-v2';
 import {upgradeGuideText} from '../src/i18n/upgrade-guide';
 import {createCharacter,newGame} from '../src/core/game';
@@ -248,3 +250,25 @@ ok(JSON.stringify(gemTickets)===gemTicketsBefore,'Settlement projection cannot m
 ok(nextHuntGemRewardVersionV2(undefined,1000,2000,2)===2,'An old continuing hunt adopts native rewards after its original pending interval settles');
 ok(nextHuntGemRewardVersionV2(1,1000,1000,2)===1,'Zero-time claim cannot advance reward version');
 ok(nextHuntGemRewardVersionV2(2,1000,2000,1)===2,'A frozen native reward version never downgrades');
+
+// Solo damage families: encounter-clock and real HP thresholds, not a
+// permanent character stat bonus. Rank III opening refreshes only once.
+const eq=(a:number,b:number,msg:string)=>ok(Math.abs(a-b)<1e-9,msg);
+const execGem=createNativeSoloOffenseV2({execution:{rank:3,value:.054}},0,'normal');
+eq(execGem.multiplier(1000,35,100),1,'Execution strict threshold');
+eq(execGem.multiplier(1000,34,100),1.054,'Execution rank II threshold');
+eq(execGem.multiplier(1000,14,100),1.0675,'Execution rank III low HP gain');
+const predGem=createNativeSoloOffenseV2({predator:{rank:3,value:.039,openingValue:.036}},2000,'boss');
+eq(predGem.multiplier(2000,100,100),1.075,'Predator opening plus boss damage');
+predGem.directHit(3000);eq(predGem.multiplier(3000,90,100),1.0828,'First-hit boost applies to subsequent damage');
+eq(predGem.multiplier(12000,60,100),1.039,'Opening and first-hit boost expire');
+predGem.bossPhase(15000);eq(predGem.multiplier(15000,60,100),1.075,'Phase refresh once');
+predGem.bossPhase(26000);eq(predGem.multiplier(26000,20,100),1.039,'Second phase cannot refresh');
+const predNormal=createNativeSoloOffenseV2({predator:{rank:1,value:.013,openingValue:.012}},0,'normal');
+eq(predNormal.multiplier(1000,100,100),1.012,'Opening applies to normal enemies');
+eq(predNormal.multiplier(8000,100,100),1,'Normal enemies receive no permanent Predator damage');
+const soloGemPlan={zone:'Greenfields',monsterHp:1000,playerHit:50,hitChance:.95,critChance:0,critMultiplier:1.5,haste:0,tempo:1,enemyHaste:0,environmentTimeMultiplier:1,seed:'native-solo-offense-test'};
+const soloBase=regionalHuntPlan(soloGemPlan),soloNative=regionalHuntPlan({...soloGemPlan,nativeSoloOffense:{execution:{rank:3,value:.054}}});
+ok(soloNative.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0)===1000,'Native damage cannot overkill or invent HP');
+ok(soloNative.cycleSeconds<=soloBase.cycleSeconds,'Execution must not slow the deterministic encounter');
+ok(JSON.stringify(soloNative)===JSON.stringify(regionalHuntPlan({...soloGemPlan,nativeSoloOffense:{execution:{rank:3,value:.054}}})),'Native hunt replay deterministic');

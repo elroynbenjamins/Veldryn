@@ -1,4 +1,7 @@
 import {MONSTERS} from '../content/monsters';
+import {WORLD_ZONES} from '../content/world-map';
+import {worldChapterForRegionId} from '../content/world-chapters';
+import type {WorkingTowardDestination} from './working-toward';
 import type {GameState} from './types';
 import {monsterMastery} from './monster-mastery';
 
@@ -16,6 +19,7 @@ export interface RegionalStoryLead{
 }
 export interface RegionalStoryLeadView extends RegionalStoryLead{
   monsterName:string;
+  huntDestination?:Extract<WorkingTowardDestination,{kind:'combat'}>;
   masteryRank:number;
   requiredMasteryRank:number;
   status:'locked'|'available'|'mastered';
@@ -35,13 +39,22 @@ export const REGIONAL_STORY_LEADS:readonly RegionalStoryLead[]=[
   {id:'ASHLANDS_03',regionId:'ASHLANDS',chapter:3,title:'The Ashen Regent',location:'Regent Causeway',minLevel:86,targetMonsterId:'ASHEN_REVENANT',lore:'Ashen Revenants are forming ranks along a causeway of fused blackglass. Their movements point toward a command deeper in the Ashlands rather than mindless wandering.',objective:'Break the Revenant formations and reach the causeway leading toward the unknown regent.'},
 ];
 
+/** Resolve hunt navigation from the actual monster catalog, never from narrative location labels. */
+export function regionalStoryHuntDestination(lead:RegionalStoryLead):Extract<WorkingTowardDestination,{kind:'combat'}>|undefined{
+  const monster=MONSTERS.find(row=>row.id===lead.targetMonsterId&&!row.boss);
+  const zone=monster&&WORLD_ZONES.find(row=>row.name===monster.zone);
+  if(!monster||!zone||worldChapterForRegionId(zone.id)?.id!==lead.regionId)return undefined;
+  return {kind:'combat',monsterId:monster.id,zoneName:zone.name,regionId:zone.id,button:`Hunt ${monster.name}`,detail:`${monster.name} in ${zone.name} · Level ${monster.unlockLevel}.`};
+}
+
 export function regionalStoryLeads(regionId:string,state:GameState):RegionalStoryLeadView[]{
   return REGIONAL_STORY_LEADS.filter(lead=>lead.regionId===regionId).map(lead=>{
     const monster=MONSTERS.find(row=>row.id===lead.targetMonsterId),masteryRank=monsterMastery(state,lead.targetMonsterId).rank;
     // Sunscar's introductory story should require meaningful hunting, not 500 kills per lead.
     // Later-region long-form mastery goals remain unchanged.
     const requiredMasteryRank=lead.regionId==='SUNSCAR'?5:20;
-    return {...lead,monsterName:monster?.name??lead.targetMonsterId,masteryRank,requiredMasteryRank,status:state.character!.level<lead.minLevel?'locked':masteryRank>=requiredMasteryRank?'mastered':'available'};
+    const huntDestination=regionalStoryHuntDestination(lead);
+    return {...lead,location:huntDestination?.zoneName??lead.location,huntDestination,monsterName:monster?.name??lead.targetMonsterId,masteryRank,requiredMasteryRank,status:state.character!.level<lead.minLevel?'locked':masteryRank>=requiredMasteryRank?'mastered':'available'};
   });
 }
 export function nextRegionalStoryLead(regionId:string,state:GameState){

@@ -62,15 +62,15 @@ ok(!skills.includes('<SkillMilestoneStrip'),'Skill detail screens must stay focu
 ok(!skills.includes('<ProfessionMasteryPanel')&&!skills.includes('masteryGoalForAction'),'Skill detail screens must stay focused without profession mastery panels');
 ok(skills.includes('skillIdentity')&&skills.includes('identityColor'),'Skill headers must preserve distinct semantic identities without larger typography');
 
-const masteryDiscovery=read('src/components/MasteryDiscoveryPanel.tsx');
+const masteryBrowser=read('src/core/mastery-browser.ts');
 const masteryHall=read('src/screens/MasteryHallScreen.tsx');
-ok(masteryHall.includes('<MasteryDiscoveryPanel'),'Mastery Hall must expose account-wide mastery discovery without making every skill detail screen taller');
-ok(masteryDiscovery.includes("label:'Closest to R50'")&&masteryDiscovery.includes("label:'Highest Rank'")&&masteryDiscovery.includes("label:'Mastered only'"),'Mastery discovery must support the requested R50/rank/mastered sorting and filtering');
-ok(masteryDiscovery.includes('All skills')&&masteryDiscovery.includes('All regions'),'Mastery discovery must support compact skill and region filters');
-ok(masteryDiscovery.includes('Recommended mastery target · optional'),'Mastery recommendation must stay explicitly optional rather than becoming another progression requirement');
-ok(masteryDiscovery.includes('Unearned bonus visibility')&&masteryDiscovery.includes('t("{count} bonuses left",{count:row.remainingBonusCount})')&&masteryDiscovery.includes('t("R50 LEFT")'),'Mastery rows must make remaining authored bonuses visible');
-ok(masteryDiscovery.includes('rows.slice(0,ROW_LIMIT)')&&masteryDiscovery.includes('const ROW_LIMIT=12'),'Mastery discovery must cap its initial mobile render and offer expansion instead of creating an oversized Hall');
-ok(masteryDiscovery.includes('GameModalSurface')&&masteryDiscovery.includes("filterOption:{minHeight:44"),'Mastery filters must use the compact accessible dropdown/modal pattern rather than a long chip strip');
+ok(masteryHall.includes('masteryBrowserRows')&&masteryHall.includes('<SearchField'),'Mastery Hall must expose account-wide mastery discovery without making every skill detail screen taller');
+ok(masteryHall.includes('"Closest to R50"')&&masteryHall.includes('"Highest Rank"')&&masteryHall.includes('"Mastered only"'),'Mastery discovery must support the requested R50/rank/mastered sorting and filtering');
+ok(masteryHall.includes('All skills')&&masteryHall.includes('All regions'),'Mastery discovery must support compact skill and region filters');
+ok(masteryHall.includes('Recommended mastery target · optional'),'Mastery recommendation must stay explicitly optional rather than becoming another progression requirement');
+ok(masteryHall.includes('Unearned bonus visibility')&&masteryHall.includes('t("{count} bonuses left",{count:row.remainingBonusCount})')&&masteryBrowser.includes('remainingBonusCount:milestones.filter(row=>!row.earned).length'),'Mastery rows must make remaining authored bonuses visible, derived from the authored milestones rather than invented');
+ok(masteryHall.includes('visible.slice(0,limit)')&&masteryHall.includes('const ROW_LIMIT=12')&&masteryHall.includes('useState(ROW_LIMIT)'),'Mastery discovery must cap its initial mobile render and offer expansion instead of creating an oversized Hall');
+ok(masteryHall.includes('GameModalSurface')&&masteryHall.includes('touchTargetMin'),'Mastery filters must use the compact accessible dropdown/modal pattern rather than a long chip strip');
 ok(read('App.tsx').includes('onNavigate={openWorkingTowardDestination}'),'Mastery discovery rows must route through the canonical exact Working Toward destination handler');
 
 const masteryPresentation=read('src/core/profession-mastery-presentation.ts');

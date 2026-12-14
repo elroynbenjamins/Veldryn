@@ -157,3 +157,24 @@ begin
  return 'allowed';
 end $$;
 revoke all on function private.apple_erasure_reserve_attempt_candidate(uuid,uuid,text) from public,anon,authenticated,service_role;
+
+-- Explicit owner-operated recovery only; never grant to the HTTP capture role.
+-- The old challenge has expired and cannot commit even if its exchange returns
+-- late. No grant may exist. Keep the job blocked and preserve rate counters.
+-- The next attempt needs a new nonce, challenge ID and Apple authorization code.
+-- This does not certify provider revocation or that the old exchange had no effect.
+create function private.apple_erasure_reset_expired_capture_candidate(a uuid,s uuid,r uuid,c uuid,v bigint)
+returns boolean language plpgsql volatile security invoker set search_path='' as $$
+declare ctx jsonb; q private.apple_erasure_challenges_candidate%rowtype;
+begin
+ if a is null or s is null or r is null or c is null or v is null then return false;end if;
+ ctx:=private.apple_erasure_challenge_context_candidate(a,s);
+ if ctx is null or (ctx->>'requestId')::uuid is distinct from r or (ctx->>'revision')::bigint is distinct from v then return false;end if;
+ select * into q from private.apple_erasure_challenges_candidate where account_id=a and session_id=s and request_id=r and challenge_id=c for update;
+ if not found or q.revision is distinct from v or q.apple_subject is distinct from ctx->>'subject'
+ or q.consumed_at is null or q.captured_at is not null or q.expires_at>clock_timestamp() then return false;end if;
+ if exists(select 1 from private.account_erasure_apple_grants_candidate where account_id=a) then return false;end if;
+ delete from private.apple_erasure_challenges_candidate where account_id=a and challenge_id=c;
+ return found;
+end $$;
+revoke all on function private.apple_erasure_reset_expired_capture_candidate(uuid,uuid,uuid,uuid,bigint) from public,anon,authenticated,service_role;

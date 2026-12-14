@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign,verify,createHash} from 'node:crypto';
+import {readFileSync,existsSync} from 'node:fs';
+import {parseArgs,prepareKeySecrets,installKeySecrets} from '../../tools/apple-erasure-key-setup.mjs';
 import {createAppleErasureEdgeHost,readAppleErasureHostConfig} from '../supabase/functions/_shared/apple-erasure-edge-host.mjs';
 import {createAppleErasureApprovalStage,createAppleErasureApprovalStore} from '../supabase/functions/_shared/apple-erasure-approval-stage.mjs';
 import {createAppleErasureCaptureStage} from '../supabase/functions/_shared/apple-erasure-capture-stage.mjs';
@@ -251,4 +253,31 @@ test('single automated hosted flow: approval, explicit begin boundary, grant cap
  assert.deepEqual(await (await f.request(body)).json(),{status:'captured'});assert.equal(f.provider.calls.length,prior);
  f.env.VELDRYN_APPLE_ERASURE_ENABLED='false';
  assert.equal((await f.request(body)).status,404);assert.equal(f.provider.calls.length,prior);
+});
+
+test('local key setup validates P-256 and holds staging; no arbitrary target or credentials on argv',()=>{
+ const parsed=parseArgs(['--team-id',config.teamId,'--key-id',config.keyId,'--key-file','local.p8']);
+ assert.equal(parsed.apply,false);
+ assert.throws(()=>parseArgs(['--team-id',config.teamId,'--key-id',config.keyId,'--key-file','local.p8','--project-ref','production']),{message:'INVALID_ARGUMENT'});
+ const values=prepareKeySecrets({teamId:config.teamId,keyId:config.keyId,pem:config.privateKey});
+ assert.equal(values.VELDRYN_APPLE_ERASURE_ENABLED,'false');
+ assert.equal(values.VELDRYN_APPLE_SIGNIN_PRIVATE_KEY.includes('\n'),false);
+ assert.throws(()=>prepareKeySecrets({teamId:config.teamId,keyId:config.keyId,pem:rsa.privateKey.export({type:'pkcs8',format:'pem'})}));
+ let path,called=0;
+ installKeySecrets(values,{spawn:(command,args,options)=>{
+  called++;assert.equal(command,'supabase');
+  assert.deepEqual(args.slice(0,5),['secrets','set','--project-ref','iqfmmpvwanvvmxcftfxw','--env-file']);
+  path=args[5];assert.equal(args.length,6);assert.equal(options.shell,false);assert.equal(options.stdio,'ignore');
+  assert.equal(readFileSync(path,'utf8'),Object.entries(values).map(([k,v])=>k+'='+v).join('\n')+'\n');
+  return {status:0};
+ }});
+ assert.equal(called,1);assert.equal(existsSync(path),false);
+ assert.throws(()=>installKeySecrets({...values,VELDRYN_APPLE_ERASURE_ENABLED:'true'},{spawn:()=>{throw Error('must not dispatch')}}),{message:'UNSAFE_SECRET_SET'});
+ assert.throws(()=>installKeySecrets(values,{spawn:(_command,args)=>{path=args[5];return {status:1}}}),{message:'SUPABASE_SECRET_INSTALL_FAILED'});
+ assert.equal(existsSync(path),false);
+});
+test('single-line key prepared for local CLI matches actual provider import',async()=>{
+ const values=prepareKeySecrets({teamId:config.teamId,keyId:config.keyId,pem:config.privateKey});
+ const f=fake();const grant=await exchangeAppleDeletionGrant({...config,privateKey:values.VELDRYN_APPLE_SIGNIN_PRIVATE_KEY},input(),f.fetcher);
+ assert.equal(grant.token,'refresh-a');
 });

@@ -3,7 +3,7 @@
  * No equipped-slot mutation, mint, grant, or production ownership claim. */
 import type {GameState} from './types';
 import {gatheringToolDef} from '../content/gathering-tools';
-import {validateGatheringToolRoll,gatheringToolBaseReduction,gatheringToolCombinedReduction,gatheringToolBonusBasisPoints,GATHERING_TOOL_MAX_XP_BONUS_BPS,type CraftedGatheringTool} from './gathering-tool-rolls';
+import {validateGatheringToolRoll,gatheringToolBaseReduction,gatheringToolCombinedReduction,gatheringToolBonusBasisPoints,GATHERING_TOOL_MAX_RARITY_BONUS_BPS,GATHERING_TOOL_MAX_XP_BONUS_BPS,type CraftedGatheringTool} from './gathering-tool-rolls';
 import type {GatheringGearSkillV2} from './gathering-speed-v2-review';
 export const CURRENT_CUMULATIVE_TOOL_SOURCE='4b26017b1874050fe77167c1b3e91ea926162169' as const;
 export const CURRENT_CUMULATIVE_TOOL_CATALOG=[
@@ -133,6 +133,6 @@ export function reviewCumulativeTools(state:GameState,skill:GatheringGearSkillV2
  const count=tiers.size;
  return {count,baseReduction,rolledSpeedReduction:1-speedMultiplier,
   timeMultiplier:count?1-gatheringToolCombinedReduction(baseReduction,speedMultiplier):1.15,
-  rarityChanceMultiplier:1+rarityBonus,skillXpMultiplier:1+Math.min(xpBonus,GATHERING_TOOL_MAX_XP_BONUS_BPS/10000),
+  rarityChanceMultiplier:1+Math.min(rarityBonus,GATHERING_TOOL_MAX_RARITY_BONUS_BPS/10000),skillXpMultiplier:1+Math.min(xpBonus,GATHERING_TOOL_MAX_XP_BONUS_BPS/10000),
   exactCopyIds:[...copies].sort(),releaseReady:false as const};
 }

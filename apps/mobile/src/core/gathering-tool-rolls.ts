@@ -47,6 +47,12 @@ export const GATHERING_TOOL_RARITY_RANGE_BPS=[200,500] as const;
 /** Additive across distinct equipped tool tiers for one skill; future T5–T9
  * tool catalogs can expand the pool without unbounded XP multiplication. */
 export const GATHERING_TOOL_MAX_XP_BONUS_BPS=6000;
+/** Rare-find rolls add across every equipped tier, exactly as XP rolls do, so
+ * they need the same ceiling. Without it the rarity-based bands below let a
+ * full set of high-rarity tools sum past the reviewed 1.25 cap and the
+ * settlement review rejects the whole preview. Mirrors the XP constant: the
+ * review ceiling is 1.25, so the most a tool set may add is 2500 bps. */
+export const GATHERING_TOOL_MAX_RARITY_BONUS_BPS=2500;
 /** Skill-specific XP affix ranges, in basis points, by tool tier (T1–T5). */
 export const GATHERING_TOOL_XP_RANGE_BPS_BY_TIER:Readonly<Record<GatheringToolTier,readonly [number,number]>>={
  1:[200,400],2:[300,500],3:[400,600],4:[500,800],5:[600,900],

@@ -18,9 +18,26 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {PersonalRecordsPanel} from '../components/PersonalRecordsPanel';
 import {professionMasteryHallSummary} from '../core/profession-mastery-presentation';
 import {MasteryHallPanel} from '../components/MasteryHallPanel';
+import {decodePartyEventReadTransportV39,type PartyEventScreenSnapshot} from '../core/party-event-readonly-snapshot';
 
 export type JournalDestination='Collections'|'Profile'|'Bestiary';
-export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{state:GameState;onNavigate:(destination:JournalDestination)=>void;embedded?:boolean}){
+/** Optional private 2.3 host input. The released Journal never receives this
+ * prop. No local quests, rewards, timers, or changes to account saves. */
+export interface PartyJournalReview23 {
+ readonly transport:unknown;
+ readonly readTimeMs:number;
+ readonly onOpenPartyEvent?:()=>void;
+}
+const partyStoryNames23:Record<PartyEventScreenSnapshot['family'],string>={
+ caravan:'The Broken Caravan',hunt:'The Nightfall Hunt',wards:'The Broken Wards',reliquary:'The Lost Reliquary',
+};
+const journalPartyObjectives23=[
+ {stage:1,id:'scout_route',label:'Scout the route'},
+ {stage:2,id:'secure_approach',label:'Secure the approach'},
+ {stage:2,id:'support_expedition',label:'Support the expedition'},
+ {stage:3,id:'prepare_finale',label:'Prepare the finale'},
+] as const;
+export function AdventurersJournalScreen({state,onNavigate,embedded=false,partyReview}:{state:GameState;onNavigate:(destination:JournalDestination)=>void;embedded?:boolean;partyReview?:PartyJournalReview23}){
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackTiles=width<355||Math.max(fontScale,state.settings.textScale??1)>=1.3;
   const [showMastery,setShowMastery]=useState(false),[showRecords,setShowRecords]=useState(false),[showAchievementInfo,setShowAchievementInfo]=useState(true);
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
@@ -43,6 +60,7 @@ export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{stat
  const metrics=useMemo(()=>journalMetrics(state),[state]);
  const nextAchievement=useMemo(()=>JOURNAL_ACHIEVEMENTS_V42.filter(row=>journal?.unlockedAchievements?.[row.id]===undefined).map(row=>({row,progress:Math.max(0,metrics[row.metricKey]??0)})).sort((a,b)=>b.progress/b.row.target-a.progress/a.row.target)[0],[journal,metrics]);
  const discoveryPercent=codexTotal?Math.round(codexDiscovered/codexTotal*100):100;
+ const party=partyReview?decodePartyEventReadTransportV39(partyReview.transport,partyReview.readTimeMs).event:null;
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.journalHeader}>{!embedded?<Text accessibilityRole="header" style={s.heading}>{t("Adventurer's Journal")}</Text>:null}
   <View style={[s.accountTotal,stackTiles&&s.accountTotalStack]}><Text style={s.overline}>{t("Account Progress")}</Text><Text style={s.accountLevels}>{(currentLevels+reserveLevels).toLocaleString(language)}</Text></View>
@@ -57,6 +75,24 @@ export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{stat
       <Pressable accessibilityRole="button" accessibilityLabel={t("Open Collections")} onPress={()=>onNavigate('Collections')} style={({pressed})=>[s.destination,pressed&&s.pressed]}><UiIcon name="inventory" size={25}/><Text style={[s.destinationLabel,{color:gameplayAccentV2(C,'inventory')}]}>{t("Open Collections")}</Text><UiIcon name="next" size={16}/></Pressable>
     </View>
   </View>
+  {party?<View style={s.section}>
+    <View style={s.sectionTitle}><Text style={[s.title,{color:gameplayAccentV2(C,'social')}]}>Party adventure</Text><Text style={s.sectionValue}>{party.status==='active'?'Stage '+party.stage+'/3':party.status==='closed'?'Closed':'Settled'}</Text></View>
+    <Text style={s.nextTitle}>{partyStoryNames23[party.family]}</Text>
+    {party.status==='active'?<>
+     {journalPartyObjectives23.filter(o=>o.stage===party.stage).map(o=>{
+      const done=party.completedActions.includes(o.id);
+      return <View key={o.id} style={s.sectionTitle}><Text style={s.sub}>{o.label}</Text><Text style={[s.sub,{color:done?C.good:C.muted}]}>{done?'Recorded':'Not recorded'}</Text></View>;
+     })}
+     {(()=>{const required=party.orders.filter(o=>o.stage===party.stage&&o.kind==='required');
+      const done=required.filter(o=>o.donated===o.target).length;
+      return required.length?<ProgressLineV2 label="Required supply orders" current={done} max={required.length} domain="social" complete={done===required.length}/>:<Text style={s.sub}>Supply plan not available in this snapshot.</Text>;
+     })()}
+     {party.stage>1?<Text style={s.sub}>{(party.stage===2?party.votes.stage2:party.votes.stage3)?'Route decision recorded.':'Route decision pending.'}</Text>:null}
+     <Text style={s.sub}>Event Points and saved loadouts require independent server confirmation.</Text>
+    </>:<Text style={s.sub}>{party.status==='settled'?'Check the recorded result and verified reward status.':'Preparation is closed; wait for the recorded finale.'}</Text>}
+    {partyReview?.onOpenPartyEvent?<Pressable accessibilityRole="button" onPress={partyReview.onOpenPartyEvent} style={({pressed})=>[s.destination,pressed&&s.pressed]}><Text style={s.destinationLabel}>Open Party Event</Text><UiIcon name="next" size={16}/></Pressable>:null}
+    <Text style={s.sub}>Private read-only review · no journal rewards.</Text>
+   </View>:null}
   <DisclosureV2 title={t("Long-term Achievements")} summary={earnedAchievements+'/'+JOURNAL_ACHIEVEMENTS_V42.length+' · '+categories.length+' '+t("categories")} expanded={showAchievementInfo} onToggle={()=>setShowAchievementInfo(value=>!value)}>
     {nextAchievement?<View style={s.nextAchievement}><Text style={s.nextTitle}>{t("Next milestone: {title}",{title:journalAchievementDisplayTitle(language,nextAchievement.row.title)})}</Text>
       <View style={s.sectionTitle}><Text style={s.sub}>{Math.floor(nextAchievement.progress).toLocaleString(language)} / {nextAchievement.row.target.toLocaleString(language)}</Text><Text style={s.sub}>{Math.min(100,Math.floor(nextAchievement.progress/nextAchievement.row.target*100))}%</Text></View>

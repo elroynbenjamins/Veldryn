@@ -45,6 +45,7 @@ export function createNativeSoloSupportV2(snapshot?:NativeSoloSupportV2){
   },
   haste(now:number){return b&&hasteUntil>now?.02:0;},
   barrierTotal,
+  authoredStorageCap(now:number,maxHp:number){return Math.max(0,(a?.rank===3?.35*1.05:.35)-barrierTotal(now)/Math.max(1,maxHp));},
   directHeal(now:number,attempted:number,actual:number,maxHp:number,externalShield:number){
    if(!m||attempted<=0||actual<0||actual>attempted+1e-8||maxHp<=0)return {barrier:0};
    barriers=barriers.filter(r=>r.expiresAt>now);

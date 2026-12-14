@@ -311,3 +311,7 @@ eq(supportGem.output(0).directHealScale,1,'Benediction not free before first cas
 eq(supportGem.directHeal(2000,30,10,100,0).barrier,4,'Mercy caps only new overheal barrier');eq(supportGem.directHeal(2001,20,0,100,10).barrier,0,'Mercy cannot shrink existing shields');
 eq(supportGem.absorb(2100,3).blocked,3,'Mercy absorbs real damage');eq(supportGem.barrierTotal(2100),1,'Unused Mercy remains');eq(supportGem.barrierTotal(12000),0,'Mercy expires');
 eq(supportGem.nextTick(),4000,'Renewal schedules real ticks');eq(supportGem.tick(4000,90,100),.24,'Renewal rank II extra healing');eq(supportGem.tick(4000,90,100),0,'Renewal tick cannot replay');eq(supportGem.tick(8000,100,100),0,'Renewal does not exceed max HP');
+
+const shieldRoomGem=createNativeSoloSupportV2({mercy:{rank:1,value:.075,renewalValue:.01875}});
+shieldRoomGem.directHeal(1000,30,0,100,0);eq(shieldRoomGem.authoredStorageCap(1000,100),.3275,'Existing Mercy counts toward authored shield storage cap');
+eq(shieldRoomGem.authoredStorageCap(9000,100),.35,'Expired Mercy restores available shield capacity');

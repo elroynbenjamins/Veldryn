@@ -1,5 +1,5 @@
 # One-shot candidate-only regeneration. No deployment, no main writes.
-# Retry after exact-copy transfer and duplicate-marker regression fix.
+# Reconcile after reviewed native Grade I chest consolidation.
 name: Gems 2.0 candidate Edge reconciliation
 on:
   push:
@@ -50,6 +50,11 @@ jobs:
           node tools/run-mobile-tests.mjs gem-progression-v1 rotating-expedition-transaction-review
           node backend/dist/online/backend/online/tests/market-equipment-proof.js
           node backend/dist/online/backend/online/tests/coop-loadout.js
+          node backend/dist/online/backend/online/tests/dungeon-shop.js
+          node apps/mobile/tests/expedition-marks-shop-contract.cjs
+          node apps/mobile/tests/german-expedition-shop-localization.cjs
+          node backend/src/server/coop/__tests__/regional-reward-chests-v1.test.mjs
+          node backend/src/server/expeditions/__tests__/dungeon-shop-catalog-v1-chests.test.mjs
       - name: Commit only canonical generated files to the exact candidate
         shell: bash
         run: |

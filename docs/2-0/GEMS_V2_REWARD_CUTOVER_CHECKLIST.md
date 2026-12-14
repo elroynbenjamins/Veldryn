@@ -58,3 +58,14 @@ exact-copy JSON is retained. The market SQL escrow remains closed to native
 socket identities until policy rows and transactional delivery are reviewed.
 Current-wearer canonical legacy projection follows the unique exact marker,
 not the original crafter, avoiding loss of old bonuses after character sharing.
+
+## Consolidation — native Grade I chest
+
+Merged the reviewed #2630 source head e45c104b into this candidate, not main.
+All 20 disjoint paths are preserved by exact blob identity; the 14 effect
+family source hints are combined with the native registry changes. Three
+shop migrations remain in chronological order; the final shared-gate
+migration and the separate activation candidate are mandatory. Never deploy
+an intermediate legacy SKU. Both the shared reward release and SKU enable
+must be coordinated after combat and client validation. Existing entitlements
+remain openable if new purchases are paused. No hosted writes in this merge.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CHESTS,REGIONAL_CHESTS_ENABLED,REPLACED_SHOP_OFFERS,WEEKLY_EARNED_LIMIT,WEEKLY_SHOP_LIMIT,ROLLS_PER_CHEST,rollRegionalChest,regionalChestWeek,chestAllowance} from '../regional-reward-chests-v1.mjs';
+import {CHESTS,EFFECT_GEM_CHEST,REGIONAL_CHESTS_ENABLED,REPLACED_SHOP_OFFERS,WEEKLY_EARNED_LIMIT,WEEKLY_SHOP_LIMIT,ROLLS_PER_CHEST,rollRegionalChest,regionalChestWeek,chestAllowance} from '../regional-reward-chests-v1.mjs';
 test('staged policy, exact weights and unique offer replacement',()=>{
  assert.equal(REGIONAL_CHESTS_ENABLED,true);
  assert.equal(Object.keys(CHESTS).length,3);
@@ -76,4 +76,29 @@ test('SQL reward table mirrors the JS chest pools exactly',async()=>{
  const rows=[...body.matchAll(/\('(\w+)','(\w+)','(\w+)',(\d+),(\d+)\)/g)].map(m=>[m[1],m[2],m[3],Number(m[4]),Number(m[5])].join('|')).sort();
  const expected=Object.entries(CHESTS).flatMap(([region,pool])=>pool.rows.map(r=>[region,r.kind,r.id,r.min,r.max].join('|'))).sort();
  assert.deepEqual(rows,expected);
+});
+
+ test('effect gem chest guarantees one uniform current-family Grade I gem',()=>{
+ assert.equal(EFFECT_GEM_CHEST.marks,1000);
+ assert.equal(EFFECT_GEM_CHEST.rows.length,14);
+ const ids=new Set();
+ for(let ticket=0;ticket<14;ticket++){
+  const result=rollRegionalChest('EffectGem',max=>{assert.equal(max,14);return ticket});
+  assert.equal(result.length,1);
+  assert.match(result[0].id,/^gem:effect2_[a-z_]+:g1$/);
+  assert.equal(result[0].quantity,1);ids.add(result[0].id);
+ }
+ assert.deepEqual([...ids].sort(),['momentum','execution','predator','ruin','bulwark','aegis','last_stand','retaliation','mercy','benediction','guardians_gift','sustenance','cadence','opportunist'].map(f=>`gem:effect2_${f}:g1`).sort());
+ assert.deepEqual(chestAllowance('EffectGem',0,1),{earnedRemaining:0,shopRemaining:2,marks:1000});
+ });
+
+test('native Effect Gem Chest matches backend and mobile canonical families',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const ids=EFFECT_GEM_CHEST.rows.map(row=>row.id).sort();
+ for(const path of ['../../equipment/gems/gem-catalog-v2.ts','../../../../../apps/mobile/src/content/gems-v2.ts']){
+  const source=readFileSync(new URL(path,import.meta.url),'utf8');
+  const expected=[...source.matchAll(/familyId:'(effect2_[a-z_]+)'/g)].map(match=>'gem:'+match[1]+':g1').sort();
+  assert.equal(expected.length,14);
+  assert.deepEqual(ids,expected);
+ }
 });

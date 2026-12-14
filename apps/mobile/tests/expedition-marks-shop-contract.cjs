@@ -59,10 +59,14 @@ for(const [offerId,chestRegion] of Object.entries({
  dshop_asterfall_chest:'Asterfall',
  dshop_sunscar_chest:'Sunscar',
  dshop_frostmarch_chest:'Frostmarch',
+ dshop_effect_gem_chest:'EffectGem',
 })){
  assert(shopView.includes(offerId+":'"+chestRegion+"'"),'missing chest region mapping: '+offerId);
 }
 assert(shopView.includes('<DungeonShopOfferIcon item={item}/>'),'offers must render their artwork');
+assert(shopView.includes("GEM_FAMILIES_V2.filter(family=>family.kind==='effect').map(family=>gemItemIdV2(family.familyId,1))"),'effect chest preview must use the native Grade I catalogue');
+assert(shopView.includes('100/NATIVE_EFFECT_CHEST_PREVIEW.length')&&shopView.includes('<ItemArtwork itemId={id} size={30}/>'),'native reward art and per-family odds must be visible before spending');
+assert(shopView.includes("item.id==='dshop_effect_gem_chest'&&!previewOnly"),'native chest preview must respect release state');
 assert(shopView.includes('CATEGORY_PREVIEW_ART[item.category]'),'unreleased collectible previews must have category artwork');
 assert(!shopView.includes('◇'),'generic diamond shop-item placeholder must not return');
 

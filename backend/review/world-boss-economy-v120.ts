@@ -8,6 +8,8 @@ import {worldBossCampRecipeV120,WORLD_BOSS_CAMP_RECIPE_VERSION_V120} from '../sr
 import type {PointCampDebitV122} from '../src/server/combat/v2/world-boss-point-camp-v122';
 import {PERSONAL_DONATION_PREMIUM_CAP_V121,WORLD_BOSS_CONTRIBUTION_VERSION_V121} from '../src/server/combat/v2/world-boss-contribution-policy-v121';
 import type {PremiumCosmeticPortV124,PremiumCosmeticSetV124,PremiumCosmeticSlotV124} from '../src/server/combat/v2/world-boss-premium-shop-v124';
+import {verifyGatheringEntitlementReadbackV125} from '../src/server/combat/v2/world-boss-gathering-loadouts-v125';
+import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
 const whole=(v:unknown,min=0,max=Number.MAX_SAFE_INTEGER):number=>{
  const n=typeof v==='string'&&/^\d+$/.test(v)?Number(v):v;
@@ -76,8 +78,8 @@ function creditMaterial(state:GameState,id:string,quantity:number){
  for(const bag of [state.inventory,state.bank])if(bag.stacks.length<bag.capacity){bag.stacks.push({itemId:id,quantity});return;}
  return fail('reward_storage_full');
 }
-/** Resource-only grants. Unsupported gear/cosmetics stay pending in full. */
-export const deliverWorldBossResourcesV120:WorldBossGrantDeliveryV120=async({sql,accountId,grant})=>{
+/** Resource delivery, including chests whose separate gathering entitlement is already committed. Unsupported cosmetics remain pending. */
+export const deliverWorldBossResourcesV120:WorldBossGrantDeliveryV120=async({sql,accountId,eventId,key,grant})=>{
  const s=await lockedSave(sql,accountId),state=s.state;
  let gold=0;
  const credit=(id:string,q:number)=>{
@@ -88,7 +90,14 @@ export const deliverWorldBossResourcesV120:WorldBossGrantDeliveryV120=async({sql
   creditMaterial(state,id==='gem_dust'?'GEM_DUST':id==='tempering_dust'?'TEMPERING_DUST':id,quantity);
  };
  if(grant.kind==='chest'){
-  if(grant.loot.gear)return fail('gathering_gear_delivery_pending');
+  if(grant.loot.gear){
+   // Gear ownership was committed with the original chest, not minted here.
+   // Release guaranteed resources only after independently checking that exact copy.
+   const row=(await sql.query<{doc:unknown;event_id:string;source_key:string;account_doc:unknown}>('select e.doc,e.event_id,e.source_key,a.doc as account_doc from world_boss_v110.gathering_entitlements e join world_boss_v110.accounts a on a.account_id=e.account_id and a.event_id=e.event_id where e.account_id=$1::uuid and e.event_id=$2 and e.instance_id=$3',[accountId,eventId,grant.loot.gear.instanceId])).rows[0];
+   if(!row)return fail('gathering_entitlement_missing');
+   const item=verifyGatheringEntitlementReadbackV125(row,accountId);
+   if(key!=='chest:'+item.sourceKey||enemyV2SnapshotDigest(grant.loot.gear)!==enemyV2SnapshotDigest({...item.roll,instanceId:item.instanceId,name:item.name}))return fail('gathering_grant_mismatch');
+  }
   if(!Array.isArray(grant.loot.resources)||new Set(grant.loot.resources.map(r=>r.itemId)).size!==grant.loot.resources.length)return fail('invalid_reward');
   for(const r of grant.loot.resources)credit(r.itemId,r.quantity);
  }else if(grant.kind==='shop'){

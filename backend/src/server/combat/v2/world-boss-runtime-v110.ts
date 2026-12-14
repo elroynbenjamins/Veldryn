@@ -24,6 +24,8 @@ import {createWorldBossPointCampPgV122,type PointCampDebitV122} from './world-bo
 
 import {createPremiumCosmeticShopV124,type PremiumCosmeticPortV124} from './world-boss-premium-shop-v124';
 
+import {createGatheringLoadoutsV125,type GatheringActivityFenceV125,type GatheringEquipCommandV125} from './world-boss-gathering-loadouts-v125';
+
 export const WORLD_BOSS_RUNTIME_V110_LIVE=false as const;
 export interface WorldBossRuntimeConfigV110{
  /** The release switch. Anything but `true` refuses to build the runtime. */
@@ -46,6 +48,8 @@ export interface WorldBossRuntimeConfigV110{
  /** Explicit review-only opt-in for point donations and five-tier combat. */
  readonly pointDebit?:PointCampDebitV122;
  readonly premiumCosmetics?:PremiumCosmeticPortV124;
+ /** Required real cross-mode activity fence before equipping gathering copies. */
+ readonly gatheringActivityFence?:GatheringActivityFenceV125;
  readonly loadout?:WorldBossLoadoutLoaderV110;
  /** Explicit authoritative reader for scheduled events. No bare fallback. */
  readonly characterReader?:WorldBossCharacterReaderV110;
@@ -74,6 +78,7 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  const secret=config.chestSecret,nowMs=config.nowMs??(()=>Date.now());
  const pointCamp=config.pointDebit?createWorldBossPointCampPgV122(config.pg,config.pointDebit):undefined;
  const premiumShop=config.premiumCosmetics?createPremiumCosmeticShopV124(config.pg,config.premiumCosmetics):undefined;
+ const gathering=config.gatheringActivityFence?createGatheringLoadoutsV125(config.pg,config.gatheringActivityFence):undefined;
  const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,bundleDebit:config.bundleDebit,pointCampEnabled:!!pointCamp});
  const combat=worldBossCombatPortsV109(createWorldBossLiveRosterSourceV110({
   reader:config.characterReader??createWorldBossCharacterReaderPgV110(config.pg,config.loadout),snapshots:store.rosters,
@@ -93,6 +98,8 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
   if(body.action==='premium_shop')return premiumShop?premiumShop.overview(accountId):fail('premium_shop_unavailable');
   if(body.action==='buy_premium_set')return premiumShop?premiumShop.buy(accountId,text(body.setId),text(body.requestId)):fail('premium_shop_unavailable');
   if(body.action==='gathering_rewards')return store.gatheringEntitlements(accountId);
+  if(body.action==='gathering_loadout')return gathering?gathering.overview({accountId,characterId:text(body.characterId),skill:body.skill as GatheringEquipCommandV125['skill']}):fail('gathering_loadout_unavailable');
+  if(body.action==='gathering_equip')return gathering?gathering.equip({accountId,characterId:text(body.characterId),skill:body.skill as GatheringEquipCommandV125['skill'],slot:body.slot as GatheringEquipCommandV125['slot'],instanceId:body.instanceId===null?null:text(body.instanceId),requestId:text(body.requestId)}):fail('gathering_loadout_unavailable');
   const eventId=text(body.eventId)||await store.currentEventId(nowMs())||fail('no_event');
   const scope={accountId,eventId};
   switch(body.action){

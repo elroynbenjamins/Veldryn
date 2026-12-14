@@ -87,6 +87,22 @@ create table world_boss_v110.gathering_entitlements (
  foreign key(event_id,account_id) references world_boss_v110.accounts(event_id,account_id) on delete cascade
 );
 create index gathering_entitlements_account_idx on world_boss_v110.gathering_entitlements(account_id,created_at);
+alter table world_boss_v110.gathering_entitlements add unique(account_id,instance_id);
+
+-- Dedicated gathering presets: one exact copy can occupy only one slot on
+-- one character. No combat/Forge item, no fabricated inventory marker.
+create table world_boss_v110.gathering_loadouts (
+ account_id uuid not null, character_id uuid not null,
+ skill text not null check (skill in ('woodcutting','mining','fishing')),
+ slot text not null check (slot in ('helmet','chest','gloves','legs','boots','weapon','offhand','cape','amulet','ring')),
+ instance_id text not null unique,
+ primary key(account_id,character_id,skill,slot),
+ foreign key(account_id,instance_id) references world_boss_v110.gathering_entitlements(account_id,instance_id) on delete cascade
+);
+create table world_boss_v110.gathering_moves (
+ account_id uuid not null, request_id text not null, receipt jsonb not null,
+ created_at timestamptz not null default now(), primary key(account_id,request_id)
+);
 
 -- Permanent account-wide premium purchases. Same transaction as the real
 -- account balance debit and wardrobe ownership write. No second wallet.
@@ -155,6 +171,8 @@ create table world_boss_v110.grants (
 create index grants_pending_idx on world_boss_v110.grants (created_at) where delivered_at is null;
 create index grants_account_idx on world_boss_v110.grants (account_id);
 
+alter table world_boss_v110.gathering_loadouts enable row level security;
+alter table world_boss_v110.gathering_moves enable row level security;
 alter table world_boss_v110.gathering_entitlements enable row level security;
 alter table world_boss_v110.premium_cosmetic_purchases enable row level security;
 alter table world_boss_v110.point_contributors enable row level security;

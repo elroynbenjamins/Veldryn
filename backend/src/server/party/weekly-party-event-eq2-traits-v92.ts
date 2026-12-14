@@ -12,6 +12,7 @@
  */
 import type {VisualStateFrameReviewV2} from '../combat/v2/visual-state-frames-review';
 import {simulateCombat} from '../combat/engine-v2-review';
+import {issuePartyReactiveSetAuthority23,type PartyReactiveSetSource23} from './weekly-party-set-runtime-23-review';
 import type {CombatInput,CombatResult} from '../combat/types';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
 import {preparePartyEventEquipmentActorReviewV2,
@@ -73,6 +74,12 @@ export interface VerifiedPartyEventV92Ports {
   sources:readonly VerifiedV2EquipmentEffectSource[],
   fullEncounterDigest:string,
  )=>boolean;
+}
+/** Extra opt-in for fresh V92 review battles only; persisted verifier
+ * must bind the exact event witness to the source-owned equipped copies. */
+export interface PartyReactiveSetBattleReview23 {
+ readonly sources:readonly PartyReactiveSetSource23[];
+ readonly verifyPersisted:(witness:FrozenPartyEventV92Witness,fullSetEncounterDigest:string)=>boolean;
 }
 const bossProfiles:Readonly<Record<WeeklyPartyFamily,{
  name:string;trait:PartyBossTraitV90;abilities:readonly [string,string];
@@ -302,7 +309,7 @@ export function simulateFrozenPartyEventEquipmentV92(input:{
  readonly combat:CombatInput;
  readonly sources:readonly VerifiedV2EquipmentEffectSource[];
  readonly ports:VerifiedPartyEventV92Ports;
-},qaEnabled=false,visualFrames?:VisualStateFrameReviewV2[]):CombatResult{
+},qaEnabled=false,visualFrames?:VisualStateFrameReviewV2[],reactiveSets?:PartyReactiveSetBattleReview23):CombatResult{
  if(!qaEnabled||PARTY_EVENT_EQ2_TRAIT_V92_RELEASED||
   process.env.NODE_ENV==='production')
   fail('unreleased');
@@ -339,5 +346,11 @@ export function simulateFrozenPartyEventEquipmentV92(input:{
  // The entire witness + equipped source is bound to one verifier decision.
  // QA-only returned evidence has no grant or reward authority.
  if(witnessDigest.length!==64)fail('snapshot_digest_invalid');
- return simulateCombat(combat,undefined,traitAuthority,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,visualFrames);
+ const reactiveAuthority=reactiveSets===undefined?undefined:
+  issuePartyReactiveSetAuthority23(combat,sources,reactiveSets.sources,digest=>
+   typeof reactiveSets.verifyPersisted==='function'&&
+   reactiveSets.verifyPersisted(witness,enemyV2SnapshotDigest({witness,witnessDigest,reactiveSetDigest:digest}))===true,true);
+ if(enemyV2SnapshotDigest({witness,combatDigest:enemyV2SnapshotDigest(combat),sources})!==witnessDigest)
+  fail('frozen_scope_modified_after_set_verification');
+ return simulateCombat(combat,undefined,traitAuthority,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,visualFrames,undefined,undefined,reactiveAuthority);
 }

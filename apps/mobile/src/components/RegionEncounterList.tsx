@@ -45,7 +45,7 @@ export function RegionEncounterList({state,zone,tacticId='balanced',goalId='open
  const [queueTarget,setQueueTarget]=useState<string|null>(null);
  const tutorialTarget=initialExpandedId==='MOSS_RAT';
  // While the first objective is open, the Moss Rat card shows how many rats are counted.
- const firstHuntWaiting=tutorialTarget&&state.activity?.kind==='combat'&&state.activity.targetId==='MOSS_RAT'?previewActivityReward(state,Date.now()).kills:0;
+ const firstHuntWaiting=tutorialTarget&&state.quests.some(row=>row.questId==='QST_001'&&row.status==='active')&&state.activity?.kind==='combat'&&state.activity.targetId==='MOSS_RAT'?previewActivityReward(state,Date.now()).kills:0;
  const firstHunt=firstHuntObjectiveCount(state,QUESTS.find(row=>row.id==='QST_001')?.required??5,firstHuntWaiting);
  const tutorialMotion=useMotionEnabled(state.settings.reduceMotion,tutorialTarget);
  const tutorialPulse=useLoopProgress(1400,tutorialMotion);
@@ -56,7 +56,7 @@ export function RegionEncounterList({state,zone,tacticId='balanced',goalId='open
   const monster=monsters.find(row=>row.id===(presentation==='details'?detailId:presentation==='all'?expandedId:undefined));
   return monster&&!monster.boss?combatSustainProjection(state,monster.id,1,{tacticId}):undefined;
  },[state,monsters,presentation,detailId,expandedId,tacticId]);
- const readinessById=useMemo(()=>new Map(monsters.filter(monster=>!encounterLockRequirement(state,monster)&&!(state.activity?.kind==='combat'&&state.activity.targetId===monster.id)).map(monster=>[monster.id,combatReadiness(state,monster,undefined,undefined,tacticId)])),[state,monsters,tacticId]);
+ const readinessById=useMemo(()=>new Map(monsters.filter(monster=>(presentation!=='details'||monster.id===detailId)&&!encounterLockRequirement(state,monster)&&!(state.activity?.kind==='combat'&&state.activity.targetId===monster.id)).map(monster=>[monster.id,combatReadiness(state,monster,undefined,undefined,tacticId)])),[state,monsters,tacticId,presentation,detailId]);
   const weeklyBossClearsComplete=state.defeatedBossIds.includes('FALLEN_KNIGHT')&&fallenKnightWeeklyStatus(state,Date.now()).remaining===0;
  return <View style={s.list}>{!compact&&!hideKicker&&<Text style={s.kicker}>{monsters.length} {t("ENEMIES · TAP AN ENEMY TO HUNT")}</Text>}{monsters.length===0&&<Panel><SectionHeadingV2 domain="dungeons">{t("No encounters here")}</SectionHeadingV2></Panel>}{monsters.filter(monster=>presentation!=='details'||monster.id===detailId).map(monster=>{const lock=encounterLockRequirement(state,monster),unlocked=!lock,active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id,expanded=presentation==='details'||(presentation==='all'&&expandedId===monster.id),tutorialTargetCard=tutorialTarget&&monster.id==='MOSS_RAT',sustain=expanded&&!monster.boss?expandedSustain:undefined,pace=sustain?{cycleSeconds:sustain.killCycleSeconds,killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster),levelPace=characterLevelPace(state,pace.xpPerHour),identity=encounterIdentity(monster),
 counter=state.character?regionalClassCounter(monster.id,state.character.classId):undefined,

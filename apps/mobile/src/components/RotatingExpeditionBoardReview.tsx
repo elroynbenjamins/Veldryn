@@ -34,6 +34,8 @@ export function RotatingExpeditionBoardReview({board,snapshot,state,owned,availa
  const remaining=minutes>=60?Math.floor(minutes/60)+'h '+minutes%60+'m':minutes+'m';
  const availableKey=available.join('|');
  const readiness=useMemo(()=>new Map(board.offers.map(o=>[o.offerId,recommendAdventureTeam(o.template.id,false,availableKey.split('|').filter(Boolean),owned,snapshot.camp.level,rotatingExpeditionDefinition(o.template)).length>0])),[board.offers,availableKey,owned,snapshot.camp.level]);
+ const equipped=state.character?.equippedCombatCompanionId;
+ const releasable=!!equipped&&!!onReleaseCompanion&&board.offers.some(o=>!o.startedAssignmentId&&o.routeAvailableForCharacter&&!readiness.get(o.offerId)&&recommendAdventureTeam(o.template.id,false,[...available,equipped],owned,snapshot.camp.level,rotatingExpeditionDefinition(o.template)).length>0);
  const selected=expired?undefined:board.offers.find(o=>o.offerId===selectedId&&!o.startedAssignmentId&&o.routeAvailableForCharacter);
  if(selected)return <View style={s.root}>
   <Pressable accessibilityRole="button" disabled={busy} onPress={()=>setSelectedId(undefined)} style={s.back}><Text style={{color:C.info,fontWeight:'700'}}>‹ {t('back')}</Text></Pressable>
@@ -71,7 +73,7 @@ export function RotatingExpeditionBoardReview({board,snapshot,state,owned,availa
     {!locked?<Text style={{color:C.info,fontSize:20}}>›</Text>:null}
    </Pressable>;
   })}
-  {onReleaseCompanion&&board.offers.some(o=>!o.startedAssignmentId&&o.routeAvailableForCharacter&&!readiness.get(o.offerId))?<Pressable accessibilityRole="button" disabled={busy||expired} onPress={onReleaseCompanion} style={s.back}><Text style={{color:C.info,fontWeight:'700'}}>{t('release')}</Text></Pressable>:null}
+  {releasable?<Pressable accessibilityRole="button" disabled={busy||expired} onPress={onReleaseCompanion} style={s.back}><Text style={{color:C.info,fontWeight:'700'}}>{t('release')}</Text></Pressable>:null}
   {trainingBusy?<Text style={[s.meta,{color:C.warning}]}>{t('xpBusy')}</Text>:null}
  </View>;
 }

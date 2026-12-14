@@ -1,4 +1,4 @@
-// Dynamic production overlay. Keep app.json and staging Apple login unchanged.
+// Release hold overlay. Keep the opt-in native QA capability in app.json.
 // Expo auto-applies installed native package plugins during prebuild, even
 // when absent from the explicit plugins array. The production-only mod
 // removes that auto-injected entitlement from the actual native project.
@@ -6,7 +6,7 @@ const HOLD_PLUGIN='./plugins/with-veldryn-apple-signin-hold';
 function appleSignInHeld(env) {
   // The runtime hard-disables production Apple linking until revocation is ready.
   // Never allow an environment flag to accidentally diverge from that policy.
-  return env.EXPO_PUBLIC_RELEASE_CHANNEL === 'production';
+  return env.EXPO_PUBLIC_RELEASE_CHANNEL === 'production' || env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED === 'false';
 }
 function applyAppleSignInHold(config, env) {
   if (!appleSignInHeld(env)) return config;

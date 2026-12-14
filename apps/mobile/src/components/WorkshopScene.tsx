@@ -31,7 +31,7 @@ export function WorkshopScene({activity,cycleSeconds,reduceMotion=false,working=
   if(!model)return null;
   // A batch reserves its own cycle length when it starts.
   const clock={lastClaimAtMs:activity.lastClaimAtMs,progressFraction:activity.progressFraction,cycleSeconds:cycleSeconds??(activity.brew??activity.processing)?.cycleSeconds??60};
-  return <WorkshopSceneView model={model} clock={clock} reduceMotion={reduceMotion} working={working} style={style}/>;
+  return <WorkshopSceneView key={activity.startedAtMs} model={model} clock={clock} reduceMotion={reduceMotion} working={working} style={style}/>;
 }
 
 /** The same scene for anything with a recipe and a clock: a batch, or one timed craft in the forge queue. */

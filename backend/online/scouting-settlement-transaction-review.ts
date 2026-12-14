@@ -48,8 +48,10 @@ export function projectScoutingTransactionReview(s:ScoutingTransactionState,acco
  const assignments:ScoutingAssignmentProjection[]=[
   ...l.training.map(r=>({assignmentId:r.requestId,characterId:r.characterId,kind:r.kind,routeId:r.routeId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.xp})),
   ...allCamps(l).map(r=>{
-   const awarded=r.status==='claimed'&&r.characterId===characterId?s.claims[r.assignmentId]?.reward?.companionMasteryXpAwarded:undefined;
-   return {assignmentId:r.assignmentId,characterId:r.characterId,kind:'camp' as const,missionId:r.missionId,...('rotatingOfferId' in r&&r.rotatingOfferId?{offerId:r.rotatingOfferId,missionName:r.frozen.missionTerms?.name,routeId:r.quote.routeId}:{}),status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.explorationXp,...('bonusExplorationXp' in r?{bonusExplorationXp:r.bonusExplorationXp}: {}),...(typeof awarded==='number'&&Number.isSafeInteger(awarded)&&awarded>=0?{companionMasteryXpAwarded:awarded}:{})};
+   const ownClaim=r.status==='claimed'&&r.characterId===characterId;
+   const awarded=ownClaim?s.claims[r.assignmentId]?.reward?.companionMasteryXpAwarded:undefined;
+   const rare=ownClaim&&'privateRareDiscovery' in r&&r.privateRareDiscovery&&s.claims[r.assignmentId]?.reward?.rareDiscovery?structuredClone(r.privateRareDiscovery):undefined;
+   return {assignmentId:r.assignmentId,characterId:r.characterId,kind:'camp' as const,missionId:r.missionId,...('rotatingOfferId' in r&&r.rotatingOfferId?{offerId:r.rotatingOfferId,missionName:r.frozen.missionTerms?.name,routeId:r.quote.routeId}:{}),status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.explorationXp,...('bonusExplorationXp' in r?{bonusExplorationXp:r.bonusExplorationXp}: {}),...(typeof awarded==='number'&&Number.isSafeInteger(awarded)&&awarded>=0?{companionMasteryXpAwarded:awarded}:{}),...(rare?{rareDiscovery:rare}:{})};
   }),
  ];
  const camp=scoutingCampOverview(c,{...l.authority,campAssignments:allCamps(l)},l.training,l.pensLevel,now);

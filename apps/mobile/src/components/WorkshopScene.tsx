@@ -6,7 +6,7 @@ import {ballisticTracks,clipDurationMs,frameStarts,heldSteps,windowTrack,type Ba
 import {CRAFTER_LAYOUT,CRAFTER_SHEETS,GATHER_FX,PIXEL_SCENE,PIXEL_UNIT,WORKSHOPS} from '../theme/pixel-scene-assets';
 import {SpriteFrames} from './anim/SpriteFrames';
 import {playSound} from '../storage/audio';
-import {track,useActionCompleted,useLoopCue,useLoopProgress,useMotionEnabled,type Progress} from './anim/motion';
+import {LOOP_NATIVE_DRIVER,track,useActionCompleted,useLoopCue,useLoopProgress,useMotionEnabled,type Progress} from './anim/motion';
 import type {SoundEffectId} from '../theme/audio-assets';
 import {Blink,Drifter,FxWindow,GroundShadow,Layer,Pixel,sceneStyles,type SceneProps} from './GatheringScene';
 
@@ -196,7 +196,7 @@ function ProductPop({shop,tint,unit,clock,enabled}:{shop:Shop;tint:string;unit:n
   const play=useCallback(()=>{
     playSound('craft_complete');
     setShown(true);pop.stopAnimation();pop.setValue(0);
-    Animated.timing(pop,{toValue:1,duration:1_100,easing:Easing.linear,useNativeDriver:true}).start(({finished})=>{if(finished)setShown(false);});
+    Animated.timing(pop,{toValue:1,duration:1_100,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false}).start(({finished})=>{if(finished)setShown(false);});
   },[pop]);
   useActionCompleted(clock,enabled,play);
   useEffect(()=>{if(!enabled){pop.stopAnimation();setShown(false);}},[enabled,pop]);

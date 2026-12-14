@@ -94,6 +94,20 @@ function accountFixture(initial=guest){
  const conflicting=applyAppleSignInHold(app,{EXPO_PUBLIC_RELEASE_CHANNEL:'production',EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'true'});
  assert.deepEqual(conflicting,held,'a stray env flag cannot enable the production capability');
  const entitlement='com.apple.developer.applesignin',original={[entitlement]:['Default'],'aps-environment':'development'};
+ const {appleSignInHeld}=require('../plugins/apple-signin-hold-policy');
+ for(const env of [{EXPO_PUBLIC_RELEASE_CHANNEL:'production'},{EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'false'},{...eas.build.staging.env,...eas.build['ios-testflight'].env}])assert.equal(appleSignInHeld(env),true,'held builds must strip the native entitlement, not only the config');
+ for(const env of [{EXPO_PUBLIC_RELEASE_CHANNEL:'staging'},{}])assert.equal(appleSignInHeld(env),false);
+ const holdMod=require('../plugins/with-veldryn-apple-signin-hold');
+ const priorChannel=process.env.EXPO_PUBLIC_RELEASE_CHANNEL,priorLinking=process.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED;
+ try{
+  delete process.env.EXPO_PUBLIC_RELEASE_CHANNEL;process.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED='false';
+  assert.equal(typeof holdMod({name:'VELDRYN'}).mods?.ios?.entitlements,'function','a TestFlight hold must register the entitlement mod, not pass the config through');
+  delete process.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED;
+  assert.equal(holdMod({name:'VELDRYN'}).mods,undefined,'an unheld build must leave the native project alone');
+ }finally{
+  if(priorChannel===undefined)delete process.env.EXPO_PUBLIC_RELEASE_CHANNEL;else process.env.EXPO_PUBLIC_RELEASE_CHANNEL=priorChannel;
+  if(priorLinking===undefined)delete process.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED;else process.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED=priorLinking;
+ }
  const {removeAppleSignInEntitlement}=require('../plugins/with-veldryn-apple-signin-hold');
  assert.deepEqual(removeAppleSignInEntitlement(original),{'aps-environment':'development'});
  assert.deepEqual(original[entitlement],['Default'],'do not mutate unrelated config objects');

@@ -3,11 +3,9 @@
 // when absent from the explicit plugins array. The production-only mod
 // removes that auto-injected entitlement from the actual native project.
 const HOLD_PLUGIN='./plugins/with-veldryn-apple-signin-hold';
-function appleSignInHeld(env) {
-  // The runtime hard-disables production Apple linking until revocation is ready.
-  // Never allow an environment flag to accidentally diverge from that policy.
-  return env.EXPO_PUBLIC_RELEASE_CHANNEL === 'production' || env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED === 'false';
-}
+// Shared with the entitlement mod, so the config strip and the native strip can
+// never disagree about whether the hold applies.
+const {appleSignInHeld}=require('./plugins/apple-signin-hold-policy');
 function applyAppleSignInHold(config, env) {
   if (!appleSignInHeld(env)) return config;
   const plugins = (config.plugins ?? []).filter(

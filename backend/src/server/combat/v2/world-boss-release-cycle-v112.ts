@@ -6,6 +6,7 @@
 import {worldBossRotationForCycleV50,worldBossRotationAtV50} from '../world-boss-weekend-v22';
 import {createWorldBossEventV108,type WorldBossIdV108,type WorldBossEventV108} from './world-boss-season-v108';
 import type {WorldBossStorePgV110} from './world-boss-store-pg-v110';
+import type {CampGoalsV113} from './world-boss-camp-v113';
 
 export const WORLD_BOSS_RELEASE_CYCLE_V112_LIVE=false as const;
 export type WorldBossScheduledEventV112=WorldBossEventV108&{
@@ -33,12 +34,10 @@ export function worldBossCalendarPhaseV112(event:WorldBossScheduledEventV112,now
  return nowMs<event.startsAtMs?'upcoming':nowMs<event.battleStartsAtMs?'preparation':
   nowMs<event.endsAtMs?'raid':nowMs<event.shopClosesAtMs?'cooldown':'expired';
 }
-/** Operator-only candidate provisioning; duplicate calls fail on primary key.
- * Retry-aware provisioning and persisted epoch are follow-ups.
- */
-export async function provisionWorldBossCycleV112(store:Pick<WorldBossStorePgV110,'addEvent'>,
- launchMondayUtcMs:number,index:number,worldMaxHp:Readonly<Record<WorldBossIdV108,number>>){
+/** Operator-only candidate provisioning; identical retries preserve progress. */
+export async function provisionWorldBossCycleV112(store:Pick<WorldBossStorePgV110,'ensureScheduledEvent'>,
+ launchMondayUtcMs:number,index:number,worldMaxHp:Readonly<Record<WorldBossIdV108,number>>,campGoals:CampGoalsV113){
  const event=worldBossScheduledEventV112(launchMondayUtcMs,index,worldMaxHp);
- await store.addEvent(event);
+ await store.ensureScheduledEvent({...event,campGoals});
  return event;
 }

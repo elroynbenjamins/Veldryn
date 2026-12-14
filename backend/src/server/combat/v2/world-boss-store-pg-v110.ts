@@ -19,6 +19,8 @@ import type {WorldBossCharacterSnapshotV110,WorldBossSnapshotStoreV110,WorldBoss
 import type {WorldBossAccountRowV109,WorldBossCampLevelsV109,WorldBossCampTrackV109,WorldBossEventRowV109,WorldBossGrantV109,
  WorldBossStoreV109,WorldBossTxV109} from './world-boss-service-v109';
 
+import {addCampBundleV113,campLevelsV113,emptyCampCountsV113,validateCampGoalsV113,type CampGoalsV113,type CampCountsV113} from './world-boss-camp-v113';
+
 export const WORLD_BOSS_STORE_PG_V110_LIVE=false as const;
 export interface WorldBossPgV110 extends WorldBossSqlV110{
  /** Runs the work on one connection inside BEGIN / COMMIT, and ROLLBACK when it throws. */
@@ -31,11 +33,15 @@ export interface WorldBossPgV110 extends WorldBossSqlV110{
  */
 export type WorldBossSuppliesPortV110=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;
  track:WorldBossCampTrackV109})=>Promise<WorldBossCampLevelsV109>;
+/** Scheduled mode: debit exactly one approved bundle using this transaction. Never mutate the camp row here. */
+export type WorldBossBundleDebitV113=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;track:WorldBossCampTrackV109})=>Promise<void>;
 export interface WorldBossPendingGrantV110{readonly key:string;readonly accountId:string;readonly eventId:string;readonly grant:WorldBossGrantV109;}
 export interface WorldBossStorePgV110 extends WorldBossStoreV109{
  readonly rosters:WorldBossSnapshotStoreV110;
  /** Create an event with a full world pool. Fails if the ID exists. */
  addEvent(input:WorldBossEventV108&{shopClosesAtMs:number}):Promise<void>;
+ /** Retry-safe provisioning of a canonical scheduled event; never resets progress. */
+ ensureScheduledEvent(input:WorldBossEventV108&{battleStartsAtMs:number;shopClosesAtMs:number;campGoals:CampGoalsV113}):Promise<void>;
  /** The event whose shop window contains `nowMs` (the open event, or the last one until the next begins). */
  currentEventId(nowMs:number):Promise<string|null>;
  /** Rewards waiting for the reward ledger, oldest first. */
@@ -53,9 +59,9 @@ const json=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
 const whole=(v:unknown,code:string)=>{const n=Number(v);return Number.isSafeInteger(n)?n:fail(code);};
 const check=(eventId:string,accountId:string)=>{if(!EVENT.test(eventId)||!UUID.test(accountId))fail('invalid_scope');};
 interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string;ends_at_ms:string;shop_closes_at_ms:string;battle_starts_at_ms:string|null;
- world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown}
+ world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown;camp_goals:unknown;camp_counts:unknown}
 
-export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;maxRetries?:number}={}):WorldBossStorePgV110{
+export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;bundleDebit?:WorldBossBundleDebitV113;maxRetries?:number}={}):WorldBossStorePgV110{
  if(!pg||typeof pg.query!=='function'||typeof pg.transaction!=='function')fail('private_pg_required');
  const retries=options.maxRetries??8;
  const run=<T>(scope:{eventId:string;accountId:string},work:(tx:WorldBossTxV109)=>Promise<T>)=>pg.transaction(async sql=>{
@@ -71,7 +77,7 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    },
    async event(){
     const r=await sql.query<EventDbRow>('select event_id,boss_id,starts_at_ms::text,ends_at_ms::text,shop_closes_at_ms::text,battle_starts_at_ms::text,'+
-     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels from '+S+'events where event_id=$1',[eventId]);
+     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels,camp_goals,camp_counts from '+S+'events where event_id=$1',[eventId]);
     if(!r.rows.length)return null;
     const e=r.rows[0];
     readRevision=whole(e.revision,'corrupt_event');
@@ -79,7 +85,9 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
       worldMaxHp:whole(e.world_max_hp,'corrupt_event'),
       ...(e.battle_starts_at_ms===null?{}:{battleStartsAtMs:whole(e.battle_starts_at_ms,'corrupt_event')})},
      world:{eventId:e.event_id,remainingHp:whole(e.remaining_hp,'corrupt_event'),revision:readRevision},
-     campLevels:json<WorldBossCampLevelsV109>(e.camp_levels),shopClosesAtMs:whole(e.shop_closes_at_ms,'corrupt_event')} satisfies WorldBossEventRowV109;
+     campLevels:e.camp_goals===null?json<WorldBossCampLevelsV109>(e.camp_levels):campLevelsV113(json<CampGoalsV113>(e.camp_goals),json<CampCountsV113>(e.camp_counts)),
+      ...(e.camp_goals===null?{}:{campProgress:{goals:json<CampGoalsV113>(e.camp_goals),counts:json<CampCountsV113>(e.camp_counts)}}),
+      shopClosesAtMs:whole(e.shop_closes_at_ms,'corrupt_event')} satisfies WorldBossEventRowV109;
    },
    async wallet(){
     // The wallet is shared by all events of the account: lock it (creating the lock row first) before reading.
@@ -121,9 +129,35 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
     await sql.query('insert into '+S+'grants(grant_key,account_id,event_id,grant_doc) values($1,$2::uuid,$3,$4::jsonb) on conflict do nothing',
      [key,accountId,eventId,JSON.stringify(grant)]);
    },
+   async lockScheduledCamp(){
+    // Serialized with donations. Check the database clock AFTER acquiring the row lock.
+    const r=await sql.query<{battle_starts_at_ms:string|null;ends_at_ms:string;camp_goals:unknown;camp_counts:unknown}>(
+     'select battle_starts_at_ms::text,ends_at_ms::text,camp_goals,camp_counts from '+S+'events where event_id=$1 for update',[eventId]);
+    const e=r.rows[0];
+    if(!e||e.battle_starts_at_ms===null||e.camp_goals===null)return fail('scheduled_camp_unavailable');
+    const clock=await sql.query<{now_ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as now_ms',[]);
+    const now=whole(clock.rows[0]?.now_ms,'invalid_clock');
+    if(now<whole(e.battle_starts_at_ms,'corrupt_event')||now>=whole(e.ends_at_ms,'corrupt_event'))return fail('event_closed');
+    return campLevelsV113(json<CampGoalsV113>(e.camp_goals),json<CampCountsV113>(e.camp_counts));
+   },
    async contributeSupplies(track){
-    if(!options.supplies)return fail('supplies_unavailable');
-    return options.supplies({sql,eventId,accountId,track});
+    const r=await sql.query<{starts_at_ms:string;battle_starts_at_ms:string|null;camp_goals:unknown;camp_counts:unknown}>(
+     'select starts_at_ms::text,battle_starts_at_ms::text,camp_goals,camp_counts from '+S+'events where event_id=$1 for update',[eventId]);
+    const e=r.rows[0];
+    if(!e)return fail('unknown_event');
+    if(e.battle_starts_at_ms===null){
+     if(!options.supplies)return fail('supplies_unavailable');
+     return options.supplies({sql,eventId,accountId,track});
+    }
+    if(!options.bundleDebit||e.camp_goals===null)return fail('supplies_unavailable');
+    const clock=await sql.query<{now_ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as now_ms',[]);
+    const now=whole(clock.rows[0]?.now_ms,'invalid_clock');
+    if(now<whole(e.starts_at_ms,'corrupt_event')||now>=whole(e.battle_starts_at_ms,'corrupt_event'))return fail('event_closed');
+    const next=addCampBundleV113(json<CampGoalsV113>(e.camp_goals),json<CampCountsV113>(e.camp_counts),track);
+    await options.bundleDebit({sql,eventId,accountId,track});
+    await sql.query('update '+S+'events set camp_counts=$2::jsonb,camp_levels=$3::jsonb,revision=revision+1 where event_id=$1',
+     [eventId,JSON.stringify(next.counts),JSON.stringify(next.levels)]);
+    return next.levels;
    },
    async ownedGatheringSlots(bossId){
     // Every gathering piece this account ever received came out of one of its own chests.
@@ -173,10 +207,27 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
   },
   async addEvent(input){
    const made=createWorldBossEventV108(input);
+   if(made.event.battleStartsAtMs!==undefined)return fail('use_scheduled_provisioning');
    if(!Number.isSafeInteger(input.shopClosesAtMs)||input.shopClosesAtMs<made.event.endsAtMs)return fail('invalid_event');
    await pg.query('insert into '+S+'events(event_id,boss_id,starts_at_ms,ends_at_ms,shop_closes_at_ms,world_max_hp,remaining_hp,revision,battle_starts_at_ms) '+
     'values($1,$2,$3,$4,$5,$6,$7,$8,$9)',[made.event.eventId,made.event.bossId,made.event.startsAtMs,made.event.endsAtMs,input.shopClosesAtMs,
     made.event.worldMaxHp,made.world.remainingHp,made.world.revision,made.event.battleStartsAtMs??null]);
+  },
+  async ensureScheduledEvent(input){
+   const made=createWorldBossEventV108(input),e=made.event;
+   validateCampGoalsV113(input.campGoals);
+   if(e.battleStartsAtMs!==e.startsAtMs+432000000||e.endsAtMs!==e.startsAtMs+604800000||
+    input.shopClosesAtMs!==e.startsAtMs+1209600000)return fail('invalid_event');
+   const args=[e.eventId,e.bossId,e.startsAtMs,e.endsAtMs,input.shopClosesAtMs,e.worldMaxHp,e.battleStartsAtMs,
+    JSON.stringify(input.campGoals)];
+   await pg.transaction(async tx=>{
+    await tx.query('insert into '+S+'events(event_id,boss_id,starts_at_ms,ends_at_ms,shop_closes_at_ms,world_max_hp,remaining_hp,battle_starts_at_ms,camp_goals,camp_counts) '+
+     'values($1,$2,$3,$4,$5,$6,$6,$7,$8::jsonb,$9::jsonb) on conflict(event_id) do nothing',
+     [...args,JSON.stringify(emptyCampCountsV113())]);
+    const check=await tx.query<{event_id:string}>('select event_id from '+S+'events where event_id=$1 and boss_id=$2 and starts_at_ms=$3 and ends_at_ms=$4 '+
+     'and shop_closes_at_ms=$5 and world_max_hp=$6 and battle_starts_at_ms=$7 and camp_goals=$8::jsonb for update',args);
+    if(check.rows.length!==1)return fail('scheduled_event_conflict');
+   });
   },
   async currentEventId(nowMs){
    const r=await pg.query<{event_id:string}>('select event_id from '+S+'events where starts_at_ms<=$1 and shop_closes_at_ms>$1 '+

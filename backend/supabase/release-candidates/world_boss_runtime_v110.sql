@@ -31,9 +31,13 @@ create table world_boss_v110.events (
   world_max_hp      bigint not null check (world_max_hp between 1 and 10000000000000),
   remaining_hp      bigint not null check (remaining_hp >= 0 and remaining_hp <= world_max_hp),
   revision          bigint not null default 1 check (revision >= 1),
+  camp_goals        jsonb,
+  camp_counts       jsonb,
   camp_levels       jsonb  not null default '{"fortifications":0,"fieldProvisions":0,"siegecraft":0}',
   created_at        timestamptz not null default now(),
   check (battle_starts_at_ms is null or shop_closes_at_ms = starts_at_ms + 1209600000),
+  check ((battle_starts_at_ms is null and camp_goals is null and camp_counts is null) or
+         (battle_starts_at_ms is not null and camp_goals is not null and camp_counts is not null)),
   -- No second scheduled world boss may overlap this realm-wide 14-day cycle.
   exclude using gist (int8range(starts_at_ms, shop_closes_at_ms, '[)') with &&)
     where (battle_starts_at_ms is not null)

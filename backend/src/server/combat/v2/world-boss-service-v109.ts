@@ -28,6 +28,8 @@ import {creditWorldSigilsV108,newWorldSigilWalletV108,purchaseWorldSigilItemV108
  type WorldSigilReceiptV108,type WorldSigilShopWindowV108,type WorldSigilWalletV108} from './world-boss-sigil-shop-v108';
 import {worldBossBoardViewV108,type WorldBossBoardV108,type WorldBossBoardViewV108,type WorldBossRankingRowV108} from './world-boss-rankings-v108';
 
+import type {CampCountsV113,CampGoalsV113} from './world-boss-camp-v113';
+
 export const WORLD_BOSS_SERVICE_V109_LIVE=false as const;
 export const WORLD_BOSS_SERVICE_VERSION_V109='wb_service_v109' as const;
 export type WorldBossCampTrackV109='fortifications'|'fieldProvisions'|'siegecraft';
@@ -56,6 +58,7 @@ export interface WorldBossEventRowV109{
  readonly event:WorldBossEventV108;readonly world:WorldBossWorldV108;readonly campLevels:WorldBossCampLevelsV109;
  /** Featured shop items stay on sale until the next boss awakens. */
  readonly shopClosesAtMs:number;
+ readonly campProgress?:{readonly goals:CampGoalsV113;readonly counts:CampCountsV113};
 }
 export interface WorldBossAccountRowV109{
  readonly account:WorldBossAccountEventV108;
@@ -90,6 +93,8 @@ export interface WorldBossTxV109{
   * track; returns the camp levels afterwards. Throws when the account cannot pay.
   */
  contributeSupplies(track:WorldBossCampTrackV109):Promise<WorldBossCampLevelsV109>;
+ /** Required for scheduled events, serialized with the donation transaction. */
+ lockScheduledCamp?():Promise<WorldBossCampLevelsV109>;
  /** Gathering slots of this boss's set the account already owns. */
  ownedGatheringSlots(bossId:WorldBossIdV108):Promise<readonly string[]>;
 }
@@ -184,12 +189,14 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   const roster=await ports.freezeRoster({accountId:scope.accountId,eventId:scope.eventId,characterIds:[...ids]});
   if(!roster||roster.characterIds.join(',')!==ids.join(',')||roster.roles.length!==ids.length||
    roster.roles.some(r=>r!=='tank'&&r!=='damage'&&r!=='support')||!/^[a-f0-9]{64}$/.test(roster.digest))fail('invalid_frozen_roster');
+  const campLevels=ev.event.battleStartsAtMs===undefined?ev.campLevels:
+   await (tx.lockScheduledCamp?.()??fail('scheduled_camp_unavailable'));
   const seed=ports.seed();
   if(typeof seed!=='string'||seed.length<16||seed.length>128)fail('invalid_seed');
   const reservation:WorldBossReservationV109={requestId,ordinal:current.account.attempts.length+1,
    phase:worldBossPhaseV108(ev.event,ev.world),seed,
    roster:{characterIds:[...roster.characterIds],roles:[...roster.roles],digest:roster.digest},
-   campLevels:{...ev.campLevels},reservedAtMs:nowMs};
+   campLevels:{...campLevels},reservedAtMs:nowMs};
   await tx.putAccount({...current,reservation});
   return {done:null,reservation,bossId:ev.event.bossId};
  });
@@ -298,6 +305,7 @@ export interface WorldBossOverviewV109{
  readonly phase:WorldBossPhaseV108;readonly remainingBps:number;readonly defeated:boolean;
  /** Separate calendar state from the HP-based combat phase. */
  readonly battleStartsAtMs?:number;readonly canAttack?:boolean;readonly canDonate?:boolean;
+ readonly campProgress?:WorldBossEventRowV109['campProgress'];
  readonly campLevels:WorldBossCampLevelsV109;
  readonly attemptsLeft:number;readonly donationsLeft:number;
  readonly sigilsThisEvent:number;readonly sigilCap:number;readonly impactTotal:number;readonly creditedTotal:number;
@@ -330,7 +338,9 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
   return {eventId:e.eventId,bossId:e.bossId,startsAtMs:e.startsAtMs,endsAtMs:e.endsAtMs,open:nowMs>=e.startsAtMs&&nowMs<e.endsAtMs,
    ...(e.battleStartsAtMs===undefined?{}:{battleStartsAtMs:e.battleStartsAtMs}),
    canAttack:worldBossRaidOpenV108(e,nowMs)&&!current.reservation&&worldBossAttemptsLeftV108(account)>0,
-   canDonate:worldBossDonationOpenV108(e,nowMs)&&account.donations<WORLD_BOSS_SIGILS_V108.donationsPerEvent,
+   canDonate:worldBossDonationOpenV108(e,nowMs)&&account.donations<WORLD_BOSS_SIGILS_V108.donationsPerEvent&&
+    (!ev.campProgress||TRACKS.some(t=>ev.campLevels[t]<2)),
+   ...(ev.campProgress?{campProgress:ev.campProgress}:{}),
    phase:worldBossPhaseV108(e,ev.world),remainingBps:worldBossRemainingBpsV108(e,ev.world),defeated:ev.world.remainingHp===0,
    campLevels:ev.campLevels,attemptsLeft:worldBossAttemptsLeftV108(account),
    donationsLeft:WORLD_BOSS_SIGILS_V108.donationsPerEvent-account.donations,

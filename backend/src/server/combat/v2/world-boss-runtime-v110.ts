@@ -18,7 +18,7 @@ import {createWorldBossCharacterReaderPgV110,createWorldBossLiveRosterSourceV110
  type WorldBossLoadoutLoaderV110} from './world-boss-roster-live-v110';
 import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossOverviewV109,
  worldBossRankingsV109,worldBossReplayV109,type WorldBossCampTrackV109,type WorldBossPortsV109} from './world-boss-service-v109';
-import {createWorldBossStorePgV110,type WorldBossPgV110,type WorldBossStorePgV110,type WorldBossSuppliesPortV110} from './world-boss-store-pg-v110';
+import {createWorldBossStorePgV110,type WorldBossPgV110,type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossBundleDebitV113} from './world-boss-store-pg-v110';
 
 export const WORLD_BOSS_RUNTIME_V110_LIVE=false as const;
 export interface WorldBossRuntimeConfigV110{
@@ -37,6 +37,7 @@ export interface WorldBossRuntimeConfigV110{
  readonly nowMs?:()=>number;
  readonly seed?:()=>string;
  readonly supplies?:WorldBossSuppliesPortV110;
+ readonly bundleDebit?:WorldBossBundleDebitV113;
  readonly loadout?:WorldBossLoadoutLoaderV110;
  /** Name shown on the rankings. */
  readonly displayName?:(accountId:string)=>Promise<string>;
@@ -60,7 +61,7 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  if(!config||config.enabled!==true)fail('disabled');
  if(!(config.chestSecret instanceof Uint8Array)||config.chestSecret.length!==32)fail('invalid_chest_secret');
  const secret=config.chestSecret,nowMs=config.nowMs??(()=>Date.now());
- const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies});
+ const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,bundleDebit:config.bundleDebit});
  const combat=worldBossCombatPortsV109(createWorldBossLiveRosterSourceV110({
   reader:createWorldBossCharacterReaderPgV110(config.pg,config.loadout),snapshots:store.rosters,
   policies:config.policies??WORLD_BOSS_COMBAT_POLICIES_V111,

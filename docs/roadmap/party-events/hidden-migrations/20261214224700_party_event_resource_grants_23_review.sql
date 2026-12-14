@@ -33,7 +33,17 @@ BEGIN
  SELECT * INTO r FROM private.chest_reward_receipts_v70
  WHERE source_key=NEW.source_key AND account_id=NEW.account_id FOR UPDATE;
  IF NOT FOUND OR r.table_id IS DISTINCT FROM 'party_event_chest'
-  OR r.receipt->'drops' IS DISTINCT FROM '[]'::jsonb
+  OR jsonb_typeof(r.receipt->'drops') IS DISTINCT FROM 'array'
+  OR jsonb_array_length(r.receipt->'drops')>1
+  OR (jsonb_array_length(r.receipt->'drops')=1 AND (
+    r.equipment_delivery_mode IS DISTINCT FROM 'character'
+    OR r.recipient_character_id IS NULL
+    OR r.receipt->'drops'->0->>'type' IS DISTINCT FROM 'equipment'
+    OR r.receipt->'drops'->0->>'quantity' IS DISTINCT FROM '1'
+    OR NOT EXISTS(SELECT 1 FROM private.party_event_roster_v11 m
+      WHERE m.account_id=NEW.account_id AND m.character_id=r.recipient_character_id
+      AND m.event_starts_at=to_timestamp(split_part(NEW.source_key,':',2)::double precision/1000))
+  ))
   OR NOT EXISTS(SELECT 1 FROM private.party_event_claim_fence_23_review f
    WHERE f.source_key=NEW.source_key AND f.account_id=NEW.account_id AND f.route='v70')
  THEN RAISE EXCEPTION 'PE23_INVALID_RESOURCE_SOURCE'; END IF;

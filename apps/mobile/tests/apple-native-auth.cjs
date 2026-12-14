@@ -50,7 +50,59 @@ function accountFixture(initial=guest){
  });
  return f;
 }
+async function deletionTransportFixture({enabled='true',channel='staging',endpoint='https://iqfmmpvwanvvmxcftfxw.supabase.co',platform='ios'}={}){
+ const accountId='00000000-0000-4000-8000-000000000001',sessionId='00000000-0000-4000-8000-000000000002',challengeId='00000000-0000-4000-8000-000000000003';
+ const f={accountId,sessionId,challengeId,calls:[],pickers:0,identity:{identityToken:'identity-token',authorizationCode:'one-time-code'},response:'captured',receipt:'captured',afterPicker:null,token:'fixture-token',account:accountId};
+ const auth={
+  getSession:async()=>({data:{session:{user:{id:f.account,is_anonymous:false},access_token:f.token}},error:null}),
+  getClaims:async()=>({data:{claims:{sub:f.account,session_id:f.sessionId,iss:'https://iqfmmpvwanvvmxcftfxw.supabase.co/auth/v1',aud:'authenticated',role:'authenticated',exp:Math.ceil(Date.now()/1000)+3600}},error:null})
+ };
+ f.api=load('online/apple-deletion-transport.ts',{
+  'react-native':{Platform:{OS:platform}},'./apple-signin':{appleAccountLinkingEnabled:true,requestNativeAppleDeletionIdentity:async nonce=>{
+   assert.equal(nonce,'a'.repeat(64));f.pickers++;f.afterPicker?.();return f.identity;
+  }},
+  './supabase':{supabase:{auth},supabasePublicEndpoint:endpoint,supabasePublicKey:'fixture-public-key',edgeFunctionRegionHeaders:{}}
+ },{process:{env:{EXPO_PUBLIC_APPLE_DELETION_QA_ENABLED:enabled,EXPO_PUBLIC_RELEASE_CHANNEL:channel}},AbortSignal,
+  fetch:async(url,options)=>{
+   assert.equal(url,'https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/apple-erasure-capture');
+   assert.equal(options.headers.authorization,'Bearer '+f.token);assert.equal(options.redirect,'error');
+   const body=JSON.parse(options.body);f.calls.push(body);
+   if(body.action==='issue')return {ok:true,json:async()=>({status:'challenge',challengeId,rawNonce:'a'.repeat(64),expiresAt:new Date(Date.now()+299000).toISOString()})};
+   if(body.action==='capture'){
+    assert.deepEqual(body,{action:'capture',challengeId,...f.identity});
+    if(f.response==='network')throw Error('lost response');
+    return {ok:f.response==='captured',status:f.response==='captured'?200:409,json:async()=>({status:f.response})};
+   }
+   assert.deepEqual(body,{action:'receipt',challengeId});
+   return {ok:true,json:async()=>({status:f.receipt})};
+  }});
+ return f;
+}
+async function deletionTransportChecks(){
+ const f=await deletionTransportFixture();
+ assert.deepEqual(copy(await f.api.captureAppleDeletionAuthorization(f.accountId)),{status:'captured'});
+ assert.deepEqual(f.calls.map(x=>x.action),['issue','capture']);
+ const lost=await deletionTransportFixture();lost.response='network';
+ assert.deepEqual(copy(await lost.api.captureAppleDeletionAuthorization(lost.accountId)),{status:'captured'});
+ assert.deepEqual(lost.calls.map(x=>x.action),['issue','capture','receipt'],'Never resend one-use code after response loss');
+ const pending=await deletionTransportFixture();pending.response='network';pending.receipt='not_confirmed';
+ assert.deepEqual(copy(await pending.api.captureAppleDeletionAuthorization(pending.accountId)),{status:'reconcile',challengeId:pending.challengeId});
+ const cancel=await deletionTransportFixture();cancel.identity=null;
+ assert.deepEqual(copy(await cancel.api.captureAppleDeletionAuthorization(cancel.accountId)),{status:'cancelled'});assert.equal(cancel.calls.length,1);
+ const switched=await deletionTransportFixture();switched.afterPicker=()=>{switched.sessionId='00000000-0000-4000-8000-000000000099';};
+ assert.deepEqual(copy(await switched.api.captureAppleDeletionAuthorization(switched.accountId)),{status:'unavailable'});assert.equal(switched.calls.length,1);
+ for(const opts of [{enabled:'false'},{channel:'production'},{endpoint:'https://nyjwigipamnvpdvpauuv.supabase.co'},{platform:'android'}]){
+  const held=await deletionTransportFixture(opts);assert.deepEqual(copy(await held.api.captureAppleDeletionAuthorization(held.accountId)),{status:'unavailable'});
+  assert.equal(held.pickers+held.calls.length,0);
+ }
+ const dup=await deletionTransportFixture();
+ const first=dup.api.captureAppleDeletionAuthorization(dup.accountId),second=dup.api.captureAppleDeletionAuthorization(dup.accountId);
+ assert.deepEqual(copy(await second),{status:'unavailable'});assert.deepEqual(copy(await first),{status:'captured'});assert.equal(dup.pickers,1);
+ console.log('Apple deletion transport: staging-only, owner/session binding, cancellation, duplicate guard and receipt-only recovery passed');
+}
+
 (async()=>{
+ await deletionTransportChecks();
  const n=nativeFixture();
  const first=await n.api.requestNativeAppleIdentity(),second=await n.api.requestNativeAppleIdentity();
  assert.equal(first.nonce.length,64);assert.notEqual(first.nonce,second.nonce);

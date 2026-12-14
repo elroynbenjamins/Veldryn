@@ -47,10 +47,10 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const animate=useMotionEnabled(state.settings.reduceMotion,active&&!paused);
  const strike=useMemo(()=>huntStrikePresentation(dungeonCombatClassFx(state.character?.classId)),[state.character?.classId]);
  const lastAnimatedHitAtMs=useRef<number|undefined>(undefined);
- const playerImpact=useRef(new Animated.Value(0)).current,enemyImpact=useRef(new Animated.Value(0)).current;
- const missFloat=useRef(new Animated.Value(0)).current;
- const playerStrike=useRef(new Animated.Value(0)).current,enemyStrike=useRef(new Animated.Value(0)).current;
- const shake=useRef(new Animated.Value(0)).current,presence=useRef(new Animated.Value(1)).current;
+ const [playerImpact]=useState(()=>new Animated.Value(0)),[enemyImpact]=useState(()=>new Animated.Value(0));
+ const [missFloat]=useState(()=>new Animated.Value(0));
+ const [playerStrike]=useState(()=>new Animated.Value(0)),[enemyStrike]=useState(()=>new Animated.Value(0));
+ const [shake]=useState(()=>new Animated.Value(0)),[presence]=useState(()=>new Animated.Value(1));
  const [arenaWidth,setArenaWidth]=useState(0);
  useEffect(()=>{
   const hit=lastHit;

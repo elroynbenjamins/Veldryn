@@ -144,7 +144,7 @@ export function enemyV2AllowedShieldAmount(){ ${DISABLED} }
 };
 
 /** Used solely in production Edge esbuild, NEVER in the private V2 test engine. */
-export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false}={}){
+export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false,coopSkillCompiler=false}={}){
  return {
   name:'live-edge-combat-v2-isolation',
   setup(build){
@@ -157,6 +157,11 @@ export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false}={})
     // Explicit review-only gameplay build: allow just the pure compiler, its
     // catalogue and validation. Regional full-engine/co-op imports stay blocked.
     if(compactSkillCompiler&&onlineTree&&['../src/server/combat/v2/build-contract','../src/server/combat/v2/skill-catalog','../src/server/combat/v2/skill-build-compiler'].includes(args.path))return;
+    // Co-op needs the same pure compiler to derive a saved build, and nothing
+    // else: its entrypoint imports only skill-build-compiler, whose own inputs
+    // are the reviewed COMPACT_COMPILER_INPUTS set. The encounter engine stays
+    // shimmed for every importer, co-op included.
+    if(coopSkillCompiler&&onlineCoop&&args.path==='../src/server/combat/v2/skill-build-compiler')return;
     if(compilerShim&&(onlineTree||(onlineRegional||onlineCoop)&&compilerShim==='legacy-blocked-skill-compiler'))
       return {path:compilerShim,namespace:'live-edge-v2-disabled'};
     if(!importer.endsWith(ENGINE_SUFFIX))return;
@@ -188,7 +193,7 @@ function approvedCompactCompilerInput(input){
 export function assertLegacyEdgeIsolation(result,outputName,{compactSkillCompiler=false}={}){
  if(!result?.metafile||!Array.isArray(result.outputFiles)||!result.outputFiles.length)
   throw Error('combat_v2_edge_isolation_missing_metafile:'+outputName);
- if(compactSkillCompiler&&outputName!=='gameplay')throw Error('compact_skill_candidate_gameplay_only');
+ if(compactSkillCompiler&&outputName!=='gameplay'&&outputName!=='coop')throw Error('compact_skill_candidate_gameplay_or_coop_only');
  const inputs=Object.keys(result.metafile.inputs);
  const imported=inputs.filter(input=>experimentalSource(input)&&!(compactSkillCompiler&&approvedCompactCompilerInput(input))||compactSkillCompiler&&input.replaceAll(String.fromCharCode(92),'/').endsWith('/combat/engine-v2-review.ts'));
  if(imported.length)
@@ -220,4 +225,25 @@ export function assertLegacyEdgeIsolation(result,outputName,{compactSkillCompile
  }
  return {entry:outputName,inputs:Object.keys(result.metafile.inputs).length,
   outputBytes:result.outputFiles.reduce((sum,item)=>sum+item.contents.length,0)};
+}
+
+/**
+ * Prove the bundle carries the authored compiler, not the disabled stub.
+ *
+ * Neither the module specifier nor a metafile input settles this: the shim is
+ * served under the real module's own path, which is how an earlier co-op
+ * candidate passed an input check while still shipping a stub. Searching the
+ * output for the disabled message does not settle it either, because the
+ * encounter-engine shims legitimately carry that same message.
+ *
+ * What does settle it is the definition itself. The stub is authored as
+ * `compileServerSkillBuildV2(){ throw ... }` with no parameters, while the real
+ * one takes (serverEnabled, input, ...). So require exactly one definition in
+ * the bundle, and require it to declare parameters.
+ */
+export function assertRealCompilerDefinition(js,outputName){
+ const found=[...js.matchAll(/function (compileServerSkillBuildV2[A-Za-z0-9_$]*)\(([^)]*)\)/g)];
+ if(found.length!==1)throw Error('compact_compiler_definition_count:'+outputName+':'+found.length+':'+found.map(m=>m[1]).join(','));
+ if(!found[0][2].trim())throw Error('compact_candidate_still_shimmed:'+outputName+':'+found[0][1]);
+ return {entry:outputName,compiler:found[0][1],parameters:found[0][2].split(',').length};
 }

@@ -21,7 +21,12 @@ import {companionOwned,assertCompanionIdle} from '../../apps/mobile/src/core/com
 import {validateCompanionLoadout} from '../src/server/companions/policy';
 import {dungeonConsumablePolicy} from '../src/server/coop/consumable-policy';
 import type {LoadoutSkillsV2} from '../src/server/combat/skill-selection-contract';
-import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
+// skill-effects re-exports the compiler but also imports engine-v2-review, so
+// importing it here dragged the draft encounter engine toward the co-op
+// bundle and the release boundary had to shim the whole module out. The
+// authored compiler itself is pure; take it from its own module, exactly as
+// gameplay-tree-authority-v2.ts does.
+import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-build-compiler';
 import {readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {GameplayError} from './gameplay';
 

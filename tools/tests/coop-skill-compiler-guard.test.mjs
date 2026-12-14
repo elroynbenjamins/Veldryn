@@ -1,10 +1,11 @@
-/** The co-op bundle ships the isolation shim in place of the skill compiler.
+/** COOP_SKILL_TREE_AUTHORITY may only arm against a real skill compiler.
  *
- * COOP_SKILL_TREE_AUTHORITY must not be able to arm against it: coop-loadout
- * turns the shim's throw into coop_saved_skills_unavailable (409), so arming
- * the flag would refuse co-op entry to every player who has saved skills.
- * Assert the probe refuses the shim, accepts a real compiler, and is the
- * thing the flag is actually wired through in the committed bundle. */
+ * coop-loadout turns the isolation shim's throw into
+ * coop_saved_skills_unavailable (409), so arming the flag against a shimmed
+ * bundle would refuse co-op entry to every player who has saved skills.
+ * Assert the probe refuses the shim, accepts a real compiler, is the thing the
+ * flag is wired through in the committed bundle, and that the committed bundle
+ * now carries the authored compiler rather than the stub. */
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
@@ -29,8 +30,15 @@ assert.ok(source.includes("error.message==='"+SHIM_MESSAGE+"'"),'coop-loadout mu
 const bundle=readFileSync(path.join(root,'backend/supabase/functions/coop/index.ts'),'utf8');
 assert.ok(bundle.includes('COOP_SKILL_TREE_AUTHORITY") === "true" && coopSavedSkillCompilerAvailableV2()'),
  'The committed co-op bundle must gate the skill flag on the compiler probe');
-// And the shipped bundle must still be the shimmed one, so the flag stays inert.
-assert.ok(bundle.includes('live-edge-v2-disabled:legacy-blocked-skill-compiler'),
- 'Co-op still ships the shimmed compiler; revisit this test when it gains a real one');
+// The shim label is still an input, because regional-combat.ts keeps its own
+// shimmed import, so its presence proves nothing either way. What proves the
+// co-op path is the definition the bundle actually carries.
+const {assertRealCompilerDefinition}=await import('../combat-v2-live-edge-isolation.mjs');
+const definition=assertRealCompilerDefinition(bundle,'coop-committed');
+assert.ok(definition.parameters>1,'The committed co-op compiler must take the real argument list');
+// The encounter engine stays out: co-op imports skill-build-compiler directly,
+// never skill-effects, which also pulls engine-v2-review.
+assert.ok(!source.includes("combat/v2/skill-effects"),'coop-loadout must not import the engine wrapper');
+assert.ok(!bundle.includes('simulateCombatWithServerAuthoritiesV2'),'The co-op bundle must not carry the draft encounter engine');
 
-console.log('PASS: the co-op skill flag cannot arm against the isolation shim.');
+console.log('PASS: the co-op skill flag arms only against the real compiler, with no draft engine in the bundle.');

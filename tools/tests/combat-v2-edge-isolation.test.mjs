@@ -164,9 +164,23 @@ for(const p of ['build-contract','skill-catalog','skill-build-compiler'])
  assert.equal(compactResolve({path:'../src/server/combat/v2/'+p,importer:onlineTree}),undefined);
 for(const importer of ['/repo/backend/online/regional-combat.ts','/repo/backend/online/coop-loadout.ts'])
  assert.equal(compactResolve({path:'../src/server/combat/v2/skill-effects',importer})?.namespace,'live-edge-v2-disabled');
+// The co-op allowance covers the pure compiler for coop-loadout only, and only
+// when asked for: the engine wrapper and every other importer stay shimmed.
+let coopResolve;
+liveEdgeCombatV2IsolationPlugin({coopSkillCompiler:true}).setup({
+ onResolve(_options,callback){coopResolve=callback;},onLoad(){},
+});
+const onlineCoop='/repo/backend/online/coop-loadout.ts';
+assert.equal(coopResolve({path:'../src/server/combat/v2/skill-build-compiler',importer:onlineCoop}),undefined);
+assert.equal(coopResolve({path:'../src/server/combat/v2/skill-effects',importer:onlineCoop})?.namespace,'live-edge-v2-disabled');
+assert.equal(coopResolve({path:'../src/server/combat/v2/skill-build-compiler',importer:'/repo/backend/online/regional-combat.ts'})?.namespace,'live-edge-v2-disabled');
+assert.equal(compactResolve({path:'../src/server/combat/v2/skill-build-compiler',importer:onlineCoop})?.namespace,'live-edge-v2-disabled');
 const pure=fake('backend/src/server/combat/v2/skill-build-compiler.ts','applyChoiceElementalVariantV2');
 assert.equal(assertLegacyEdgeIsolation(pure,'gameplay',{compactSkillCompiler:true}).entry,'gameplay');
-assert.throws(()=>assertLegacyEdgeIsolation(pure,'coop',{compactSkillCompiler:true}),/gameplay_only/);
+// Co-op may now carry the same reviewed compiler inputs as gameplay; every
+// other entrypoint still may not.
+assert.equal(assertLegacyEdgeIsolation(pure,'coop',{compactSkillCompiler:true}).entry,'coop');
+assert.throws(()=>assertLegacyEdgeIsolation(pure,'regional',{compactSkillCompiler:true}),/gameplay_or_coop_only/);
 assert.throws(()=>assertLegacyEdgeIsolation(pure,'gameplay'),/private_runtime_in_bundle/);
 for(const p of ['party-sync-authority.ts','resource-runtime.ts','reactive-passive-runtime.ts','dungeon-reward-engine-v2.ts'])
  assert.throws(()=>assertLegacyEdgeIsolation(fake('backend/src/server/combat/v2/'+p),'gameplay',{compactSkillCompiler:true}),/private_runtime_in_bundle/);

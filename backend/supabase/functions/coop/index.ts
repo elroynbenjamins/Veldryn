@@ -43566,11 +43566,11 @@ function equipmentStatsForSetPath(classId, path, base) {
   const neutralAttack = (1 - NEUTRAL_ANCHOR) * base.attack + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.attack;
   const neutralDefense = (1 - NEUTRAL_ANCHOR) * base.defense + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.defense;
   const neutralHpBudget = (1 - NEUTRAL_ANCHOR) * (base.hp / EQUIPMENT_PATH_HP_PER_POINT) + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.hp;
-  const round3 = (value) => Number(value.toFixed(6));
+  const round6 = (value) => Number(value.toFixed(6));
   return {
-    attack: round3(neutralAttack + sign * budget * shift.attack),
-    defense: round3(neutralDefense + sign * budget * shift.defense),
-    hp: round3((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
+    attack: round6(neutralAttack + sign * budget * shift.attack),
+    defense: round6(neutralDefense + sign * budget * shift.defense),
+    hp: round6((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
   };
 }
 
@@ -52081,9 +52081,2729 @@ function normalizeCombatInput(source, abilities, syncLevel, reference, config = 
   };
 }
 
-// live-edge-v2-disabled:legacy-blocked-skill-compiler
-function compileServerSkillBuildV2() {
-  throw Error("combat_v2_not_available_in_live_edge_bundle");
+// src/server/combat/v2/skill-catalog.ts
+var CLASS_NAMES_V2 = {
+  IRONWARDEN: "Ironwarden",
+  BASTION: "Bastion",
+  DREADGUARD: "Dreadguard",
+  WAYFINDER: "Wayfinder",
+  RAVAGER: "Ravager",
+  HEXWEAVER: "Hexweaver",
+  KNIFE_DANCER: "Knife Dancer",
+  DAWNKEEPER: "Dawnkeeper",
+  STONECALLER: "Stonecaller"
+};
+var SKILL_CONCEPT_IDENTITY_V2 = { "Ironwarden": { "s": [["Sentinel", "Oathkeeper"], ["Warlord", "Runic Retribution"]], "a": [["Rune Challenge", 9, ["Vow of Steel", "Provocation", "War Cry"]], ["Oathwall", 12, ["Stone Oath", "Shared Oath", "Reflective Oath"]], ["Rune Bash", 7, ["Silencing Rune", "Breaker Rune", "Guarding Rune"]], ["Iron Riposte", 8, ["Unbroken", "Punisher", "Rallying"]], ["Shieldline", 14, ["Hold Fast", "Battle Line", "Bastion Link"]], ["Runic Judgment", 11, ["Execution Seal", "Defiant Seal", "Binding Seal"]]], "p": [["Iron Skin", "Steady Guard", "Last Bastion"], ["Firm Challenge", "Shared Resolve", "Stand Together"], ["Tempered Edge", "Rune Sparks", "Vengeful Rhythm"]] }, "Bastion": { "s": [["Fortress", "Immovable"], ["Guardian", "Sheltering Wall"]], "a": [["Bastion Challenge", 9, ["Anchor", "Defender", "Iron Threat"]], ["Layered Fortress", 12, ["Granite", "Shelter", "Reinforced"]], ["Fortress Rebuff", 8, ["Heavy Rebuff", "Sentry Rebuff", "Crushing Rebuff"]], ["Stone Brace", 10, ["Enduring Brace", "Shared Brace", "Iron Counter"]], ["Bulwark Pulse", 15, ["Deep Foundation", "Wide Rampart", "Renewing Stone"]], ["Citadel Slam", 11, ["Quake", "Unyielding", "Siegebreak"]]], "p": [["Stonehide", "Thick Walls", "Immovability"], ["Cover Line", "Safe Passage", "Last Refuge"], ["Heavy Presence", "Seismic Guard", "Unbroken Line"]] }, "Dreadguard": { "s": [["Bloodbound", "Blood Oath"], ["Harbinger", "Dread Dominion"]], "a": [["Dread Challenge", 9, ["Grim Call", "Blood Call", "Terror Call"]], ["Grim Resolve", 8, ["Sanguine", "Defiance", "Cruel Recovery"]], ["Binding Chain", 7, ["Severing Chain", "Barbed Chain", "Iron Chain"]], ["Soul Rend", 9, ["Blood Rend", "Terror Rend", "Savage Rend"]], ["Dark Mantle", 14, ["Graveguard", "Oppressive", "Bloodveil"]], ["Harbinger Strike", 12, ["Execution Chain", "Unnerving", "Reaper Guard"]]], "p": [["Blood Iron", "Pain Dividend", "Scar Pact"], ["Dark Presence", "Deep Terror", "Oppressive Gaze"], ["Cursed Chain", "Predator", "Unbroken Will"]] }, "Wayfinder": { "s": [["Deadeye", "Perfect Aim"], ["Pathfinder", "Unbroken Trail"]], "a": [["Perfect Quarry", 7, ["Sniper", "Reliable", "Hunting Party"]], ["Windshot", 5, ["Gale", "Piercing", "Swift"]], ["Hunter Mark", 10, ["Weak Point", "Trapper", "Coordinated"]], ["Twin Arrows", 8, ["Volley", "Twin Fang", "Defensive Fire"]], ["Snare Shot", 11, ["Binding", "Predator", "Escape"]], ["Heartseeker", 14, ["Execution", "Hawkeye", "Steady Hand"]]], "p": [["Eagle Eye", "Deadly Window", "True Shot"], ["Quick Nock", "Relentless Arrows", "Unbroken Pace"], ["Lightfoot", "Trail Sense", "Second Wind"]] }, "Ravager": { "s": [["Executioner", "Final Verdict"], ["Berserker", "Unbound Fury"]], "a": [["Crush Guard", 7, ["Shatter", "Maul", "Rallybreak"]], ["Titan Swing", 5, ["Brutal", "Wild", "Guarded"]], ["Bloodrush", 10, ["Reckless", "Measured", "Predatory"]], ["Sunder Blow", 8, ["Armor Break", "Bonebreak", "Seismic"]], ["Overpower", 12, ["Finisher", "Warpath", "Skullguard"]], ["War Cry", 16, ["Slaughter", "Iron Will", "Shared Roar"]]], "p": [["Heavy Hands", "Weak Point", "Merciless"], ["Adrenaline", "Relentless", "Unchained"], ["Scarred", "Steel Nerves", "Kill Sustain"]] }, "Hexweaver": { "s": [["Cursebinder", "Endless Weave"], ["Voidcaller", "Void Surge"]], "a": [["Black Thread", 7, ["Wither", "Rupture", "Deep Hex"]], ["Null Script", 8, ["Silence Script", "Erase Script", "Siphon Script"]], ["Curse of Frailty", 12, ["Withering", "Exposed", "Safeguard"]], ["Arcane Needle", 5, ["Forked", "Focused", "Lingering"]], ["Hex Detonation", 11, ["Voidburst", "Soul Rend", "Corruption"]], ["Veil of Ash", 15, ["Twilight", "Cinder Veil", "Spell Echo"]]], "p": [["Deep Ink", "Long Curse", "Unravel"], ["Spell Force", "Thread Focus", "Void Memory"], ["Shadow Ward", "Arcane Footing", "Calm Mind"]] }, "Knife Dancer": { "s": [["Bladedancer", "Scarlet Crescendo"], ["Shadowblade", "Silent Answer"]], "a": [["Scarlet Loop", 5, ["Flurry", "Red Edge", "Shadow Arc"]], ["Feintstep", 4, ["Ghoststep", "Lunge", "Counterstep"]], ["Blade Flurry", 8, ["Rapid", "Precise", "Shadow"]], ["Twin Fang", 7, ["Venom", "Finisher", "Safe Cut"]], ["Shadow Veil", 14, ["Untouchable", "Assassin", "Smoke Screen"]], ["Final Dance", 12, ["Blood Waltz", "Perfect Finale", "Flow State"]]], "p": [["Quick Steel", "Chain Keeper", "Endless Dance"], ["Fine Edge", "Critical Tempo", "Perfect Point"], ["Light Steps", "Countercraft", "Exit Wound"]] }, "Dawnkeeper": { "s": [["Lightbringer", "Dawn Renewal"], ["Sunwarden", "Solar Covenant"]], "a": [["Dawn Mend", 5, ["Mercy", "Steady Dawn", "Battle Dawn"]], ["Sunthread", 9, ["Golden Thread", "Shared Thread", "Vital Thread"]], ["Sun Smite", 6, ["Searing", "Merciful", "Dazzling"]], ["Beacon of Hope", 13, ["Bastion Sun", "Shared Light", "Renewal"]], ["Purifying Light", 14, ["Cleanse", "Restoration", "Shielded Purity"]], ["Solar Hymn", 17, ["Sanctuary", "War Hymn", "Enduring Hymn"]]], "p": [["Gentle Hands", "Healing Flow", "Last Light"], ["Blessed Shield", "Safe Dawn", "Grace"], ["Burning Hope", "Inspiring Light", "Chorus"]] }, "Stonecaller": { "s": [["Earthwarden", "Living Mountain"], ["Runeshaper", "Ritual Surge"]], "a": [["Resonant Armor", 7, ["Granite", "Conduit", "Electric"]], ["River Stone", 7, ["Spring", "Cleansing Stream", "Mender"]], ["Thunder Totem", 7, ["Storm Drum", "Runic Totem", "Earth Totem"]], ["Earthen Grasp", 10, ["Quake", "Stormbind", "Safeguard"]], ["Seismic Shelter", 14, ["Deep Roots", "Wide Roots", "Living Stone"]], ["Resonance Burst", 16, ["Earth Song", "Storm Song", "River Song"]]], "p": [["Stone Bond", "Earthskin", "Deep Shelter"], ["Clear Tone", "Echo Flow", "Harmonic Circle"], ["Storm Spark", "Static Rhythm", "Thundermark"]] } };
+var idPartV2 = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+var specializationIdV2 = (classId, name) => "v2:spec:" + idPartV2(classId) + ":" + idPartV2(name);
+var skillIdV2 = (classId, name) => "v2:skill:" + idPartV2(classId) + ":" + idPartV2(name);
+var variantIdV2 = (classId, skill2, variant) => skillIdV2(classId, skill2) + ":" + idPartV2(variant);
+var passiveIdV2 = (classId, node) => "v2:passive:" + idPartV2(classId) + ":" + idPartV2(node);
+var capstoneIdV2 = (classId, name) => "v2:capstone:" + idPartV2(classId) + ":" + idPartV2(name);
+var SKILL_IDENTITIES_V2 = Object.entries(CLASS_NAMES_V2).flatMap(([classId, name]) => {
+  const c = SKILL_CONCEPT_IDENTITY_V2[name];
+  return c.a.map(([skillName, seconds, variants2]) => ({
+    id: skillIdV2(classId, skillName),
+    classId,
+    name: skillName,
+    cooldownMs: seconds * 1e3,
+    variants: variants2.map((variant) => ({ id: variantIdV2(classId, skillName, variant), name: variant }))
+  }));
+});
+var SPECIALIZATIONS_V2 = Object.entries(CLASS_NAMES_V2).flatMap(
+  ([classId, name]) => SKILL_CONCEPT_IDENTITY_V2[name].s.map(([spec, capstone]) => ({
+    id: specializationIdV2(classId, spec),
+    classId,
+    capstoneId: capstoneIdV2(classId, capstone)
+  }))
+);
+var SKILLS_V2 = SKILL_IDENTITIES_V2.map((s2) => {
+  const index = SKILL_CONCEPT_IDENTITY_V2[CLASS_NAMES_V2[s2.classId]].a.findIndex((a) => a[0] === s2.name);
+  const unlockLevel = [1, 1, 10, 20, 30, 40][index];
+  return { id: s2.id, classId: s2.classId, unlockLevel, defaultVariantId: s2.variants[0].id, variantIds: s2.variants.map((v) => v.id) };
+});
+var PASSIVES_V2 = Object.entries(CLASS_NAMES_V2).flatMap(([classId, name]) => {
+  const branches = SKILL_CONCEPT_IDENTITY_V2[name].p;
+  return branches.flatMap((nodes) => nodes.map((node, i) => ({
+    id: passiveIdV2(classId, node),
+    classId,
+    unlockLevel: [10, 20, 30][i],
+    maxRank: 3,
+    ...i > 0 ? { prerequisite: { id: passiveIdV2(classId, nodes[i - 1]), rank: i === 2 ? 2 : 1 } } : {}
+  })));
+});
+function serverBuildCatalogV2(itemsByInstanceId, setsById2) {
+  return {
+    itemsByInstanceId,
+    setsById: setsById2,
+    specializationsById: Object.fromEntries(SPECIALIZATIONS_V2.map((x) => [x.id, x])),
+    skillsById: Object.fromEntries(SKILLS_V2.map((x) => [x.id, x])),
+    passivesById: Object.fromEntries(PASSIVES_V2.map((x) => [x.id, x]))
+  };
+}
+
+// src/server/combat/v2/choice-elemental-variants.ts
+var CHOICE_ELEMENTAL_VARIANTS_V2 = Object.freeze([
+  { classId: "IRONWARDEN", skill: "Rune Bash", variant: "Breaker Rune", channel: "arcane", kind: "damage" },
+  { classId: "BASTION", skill: "Citadel Slam", variant: "Quake", channel: "nature", kind: "damage" },
+  { classId: "DREADGUARD", skill: "Dread Challenge", variant: "Terror Call", channel: "shadow", kind: "damage" },
+  { classId: "DREADGUARD", skill: "Binding Chain", variant: "Barbed Chain", channel: "shadow", kind: "damage" },
+  { classId: "DREADGUARD", skill: "Soul Rend", variant: "Terror Rend", channel: "shadow", kind: "damage" },
+  { classId: "DREADGUARD", skill: "Harbinger Strike", variant: "Unnerving", channel: "shadow", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Windshot", variant: "Gale", channel: "nature", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Perfect Quarry", variant: "Hunting Party", channel: "nature", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Twin Arrows", variant: "Twin Fang", channel: "nature", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Heartseeker", variant: "Hawkeye", channel: "nature", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Hunter Mark", variant: "Trapper", channel: "ice", kind: "damage" },
+  { classId: "WAYFINDER", skill: "Snare Shot", variant: "Binding", channel: "ice", kind: "damage" },
+  { classId: "RAVAGER", skill: "Sunder Blow", variant: "Seismic", channel: "nature", kind: "damage" },
+  { classId: "KNIFE_DANCER", skill: "Scarlet Loop", variant: "Shadow Arc", channel: "shadow", kind: "damage" },
+  { classId: "KNIFE_DANCER", skill: "Feintstep", variant: "Ghoststep", channel: "shadow", kind: "damage" },
+  { classId: "KNIFE_DANCER", skill: "Blade Flurry", variant: "Shadow", channel: "shadow", kind: "damage" },
+  { classId: "KNIFE_DANCER", skill: "Twin Fang", variant: "Venom", channel: "nature", kind: "dot" },
+  { classId: "DAWNKEEPER", skill: "Sun Smite", variant: "Searing", channel: "fire", kind: "damage" },
+  { classId: "DAWNKEEPER", skill: "Sun Smite", variant: "Merciful", channel: "fire", kind: "damage" },
+  { classId: "DAWNKEEPER", skill: "Sun Smite", variant: "Dazzling", channel: "fire", kind: "damage" }
+].map((x) => Object.freeze(x)));
+function applyChoiceElementalVariantV2(classId, variantId, ability3) {
+  const rule = CHOICE_ELEMENTAL_VARIANTS_V2.find((r) => r.classId === classId && variantIdV2(r.classId, r.skill, r.variant) === variantId);
+  if (!rule) return ability3;
+  if (ability3.name !== rule.skill) throw Error("choice_elemental_variant_identity");
+  let converted = 0;
+  const effects = ability3.effects.map((e) => {
+    if (e.kind !== rule.kind || e.damageType !== void 0 && e.damageType !== "physical") return e;
+    converted++;
+    return { ...e, damageType: rule.channel };
+  });
+  if (!converted) throw Error("choice_elemental_variant_missing_physical_effect");
+  return { ...ability3, effects };
+}
+
+// src/server/combat/v2/class-resource-policy-v2.ts
+var RESOURCE_BY_CLASS_V22 = {
+  IRONWARDEN: "guard",
+  BASTION: "barrier",
+  DREADGUARD: "dread",
+  WAYFINDER: "focus",
+  RAVAGER: "fury",
+  HEXWEAVER: "threads",
+  KNIFE_DANCER: "rhythm",
+  DAWNKEEPER: "radiance",
+  STONECALLER: "resonance"
+};
+
+// src/server/combat/v2/extra-active-skills.ts
+var ADDITIONAL_SKILLS_V2 = [
+  {
+    "classId": "IRONWARDEN",
+    "name": "Rune Bash",
+    "cooldownMs": 7e3,
+    "target": "interruptible_casting_enemy",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.05,
+        "damageType": "physical"
+      },
+      {
+        "kind": "interrupt"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.04,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "damage": 1.25
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 78,
+    "aiCondition": "target_casting"
+  },
+  {
+    "classId": "IRONWARDEN",
+    "name": "Iron Riposte",
+    "cooldownMs": 8e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.12,
+        "damageType": "physical"
+      },
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.04,
+        "durationMs": 3e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 3500,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "damage": 1.4,
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 1.5,
+            "damageType": "physical"
+          }
+        ]
+      },
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.03,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 67
+  },
+  {
+    "classId": "IRONWARDEN",
+    "name": "Shieldline",
+    "cooldownMs": 14e3,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.1,
+        "durationMs": 5e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 4e3,
+            "target": "all_allies"
+          }
+        ],
+        "target": "all_allies"
+      },
+      {
+        "adds": [
+          {
+            "kind": "shield",
+            "coeff": 0.45,
+            "target": "lowest_hp_ally"
+          }
+        ]
+      }
+    ],
+    "priority": 85
+  },
+  {
+    "classId": "IRONWARDEN",
+    "name": "Runic Judgment",
+    "cooldownMs": 11e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.65,
+        "damageType": "physical"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_done",
+        "value": -0.04,
+        "durationMs": 4500
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.25,
+        "cooldownDelta": 1e3
+      },
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "heal",
+            "coeff": 0.4,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "damage": 0.92,
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.06,
+            "durationMs": 5e3
+          }
+        ]
+      }
+    ],
+    "priority": 72
+  },
+  {
+    "classId": "BASTION",
+    "name": "Fortress Rebuff",
+    "cooldownMs": 8e3,
+    "target": "interruptible_casting_enemy",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.8,
+        "damageType": "physical"
+      },
+      {
+        "kind": "interrupt"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.3
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.06,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.05,
+            "durationMs": 5e3
+          }
+        ]
+      }
+    ],
+    "priority": 83,
+    "aiCondition": "target_casting"
+  },
+  {
+    "classId": "BASTION",
+    "name": "Stone Brace",
+    "cooldownMs": 1e4,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.12,
+        "durationMs": 4e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.06,
+            "durationMs": 3e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "target": "threatened_ally",
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.1,
+            "durationMs": 4500,
+            "target": "threatened_ally"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.04,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 87
+  },
+  {
+    "classId": "BASTION",
+    "name": "Bulwark Pulse",
+    "cooldownMs": 15e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "shield",
+        "coeff": 0.8
+      }
+    ],
+    "variants": [
+      {
+        "target": "self",
+        "shield": 1.5
+      },
+      {
+        "shield": 1.1
+      },
+      {
+        "shield": 0.92,
+        "adds": [
+          {
+            "kind": "hot",
+            "coeff": 0.07,
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 88
+  },
+  {
+    "classId": "BASTION",
+    "name": "Citadel Slam",
+    "cooldownMs": 11e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.4,
+        "damageType": "physical"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_done",
+        "value": -0.04,
+        "durationMs": 5e3
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.06,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "heal",
+            "coeff": 0.45,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "damage": 1.35,
+        "cooldownDelta": 1200
+      }
+    ],
+    "priority": 73
+  },
+  {
+    "classId": "DREADGUARD",
+    "name": "Binding Chain",
+    "cooldownMs": 7e3,
+    "target": "interruptible_casting_enemy",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.95,
+        "damageType": "physical"
+      },
+      {
+        "kind": "interrupt"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.05,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "dot",
+            "coeff": 0.12,
+            "damageType": "physical",
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 81,
+    "aiCondition": "target_casting"
+  },
+  {
+    "classId": "DREADGUARD",
+    "name": "Soul Rend",
+    "cooldownMs": 9e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.25,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.85,
+        "adds": [],
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 1.25,
+            "damageType": "physical",
+            "lifestealPct": 0.12
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.06,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "damage": 1.3
+      }
+    ],
+    "priority": 69
+  },
+  {
+    "classId": "DREADGUARD",
+    "name": "Dark Mantle",
+    "cooldownMs": 14e3,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.08,
+        "durationMs": 6e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ],
+        "cooldownDelta": 2e3
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.05,
+            "durationMs": 5e3,
+            "target": "current_target"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "hot",
+            "coeff": 0.05,
+            "durationMs": 6e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 83
+  },
+  {
+    "classId": "DREADGUARD",
+    "name": "Harbinger Strike",
+    "cooldownMs": 12e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.65,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.25
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "crit_taken",
+            "value": 0.04,
+            "durationMs": 6e3
+          }
+        ]
+      },
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.08,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 74
+  },
+  {
+    "classId": "WAYFINDER",
+    "name": "Hunter Mark",
+    "cooldownMs": 1e4,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.35,
+        "damageType": "physical"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_taken",
+        "value": 0.04,
+        "durationMs": 6e3
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "crit_taken",
+            "value": 0.03,
+            "durationMs": 6e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.05,
+            "durationMs": 6e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_taken",
+            "value": 0.02,
+            "durationMs": 6e3
+          }
+        ]
+      }
+    ],
+    "priority": 89
+  },
+  {
+    "classId": "WAYFINDER",
+    "name": "Twin Arrows",
+    "cooldownMs": 8e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.68,
+        "damageType": "physical"
+      },
+      {
+        "kind": "damage",
+        "coeff": 0.68,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.45,
+            "damageType": "physical"
+          },
+          {
+            "kind": "damage",
+            "coeff": 0.45,
+            "damageType": "physical"
+          },
+          {
+            "kind": "damage",
+            "coeff": 0.45,
+            "damageType": "physical"
+          }
+        ]
+      },
+      {
+        "damage": 1.22
+      },
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "evasion",
+            "value": 84,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 77
+  },
+  {
+    "classId": "WAYFINDER",
+    "name": "Snare Shot",
+    "cooldownMs": 11e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.95,
+        "damageType": "physical"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_done",
+        "value": -0.04,
+        "durationMs": 4e3
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.04,
+            "durationMs": 7e3
+          }
+        ]
+      },
+      {
+        "damage": 1.3
+      },
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "evasion",
+            "value": 112,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 73
+  },
+  {
+    "classId": "WAYFINDER",
+    "name": "Heartseeker",
+    "cooldownMs": 14e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.95,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 1.95,
+            "damageType": "physical",
+            "executeBelowHpPct": 0.35,
+            "executeBonus": 0.3
+          }
+        ]
+      },
+      {
+        "damage": 1.14
+      },
+      {
+        "damage": 0.88,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.03,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 76
+  },
+  {
+    "classId": "RAVAGER",
+    "name": "Bloodrush",
+    "cooldownMs": 1e4,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "haste",
+        "value": 0.06,
+        "durationMs": 6e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.04,
+            "durationMs": 5500,
+            "target": "self"
+          },
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": 0.03,
+            "durationMs": 5500,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.03,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "hot",
+            "coeff": 0.05,
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 82
+  },
+  {
+    "classId": "RAVAGER",
+    "name": "Sunder Blow",
+    "cooldownMs": 8e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.12,
+        "damageType": "physical"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_taken",
+        "value": 0.05,
+        "durationMs": 5500
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_taken",
+            "value": 0.03,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.05,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "damage": 1.25
+      }
+    ],
+    "priority": 75
+  },
+  {
+    "classId": "RAVAGER",
+    "name": "Overpower",
+    "cooldownMs": 12e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.8,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 1.8,
+            "damageType": "physical",
+            "executeBelowHpPct": 0.35,
+            "executeBonus": 0.3
+          }
+        ]
+      },
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.03,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "damage": 0.8,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.07,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 75
+  },
+  {
+    "classId": "RAVAGER",
+    "name": "War Cry",
+    "cooldownMs": 16e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_done",
+        "value": 0.045,
+        "durationMs": 6e3,
+        "target": "all_allies"
+      }
+    ],
+    "variants": [
+      {
+        "target": "self",
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.03,
+            "durationMs": 6e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.03,
+            "durationMs": 6e3,
+            "target": "all_allies"
+          }
+        ]
+      }
+    ],
+    "priority": 85
+  },
+  {
+    "classId": "HEXWEAVER",
+    "name": "Curse of Frailty",
+    "cooldownMs": 12e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.4,
+        "damageType": "shadow"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_done",
+        "value": -0.055,
+        "durationMs": 7e3
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "haste",
+            "value": -0.03,
+            "durationMs": 6e3
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.55,
+            "damageType": "shadow"
+          },
+          {
+            "kind": "debuff",
+            "tag": "damage_taken",
+            "value": 0.05,
+            "durationMs": 6e3
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 86
+  },
+  {
+    "classId": "HEXWEAVER",
+    "name": "Arcane Needle",
+    "cooldownMs": 5e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.92,
+        "damageType": "arcane"
+      }
+    ],
+    "variants": [
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.55,
+            "damageType": "arcane"
+          },
+          {
+            "kind": "damage",
+            "coeff": 0.55,
+            "damageType": "arcane"
+          }
+        ]
+      },
+      {
+        "damage": 1.25
+      },
+      {
+        "damage": 0.75,
+        "adds": [
+          {
+            "kind": "dot",
+            "coeff": 0.14,
+            "damageType": "arcane",
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 76
+  },
+  {
+    "classId": "HEXWEAVER",
+    "name": "Hex Detonation",
+    "cooldownMs": 11e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.68,
+        "damageType": "shadow"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.3,
+        "cooldownDelta": 1500
+      },
+      {
+        "damage": 0.82,
+        "adds": [],
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 1.68,
+            "damageType": "shadow",
+            "lifestealPct": 0.1
+          }
+        ]
+      },
+      {
+        "damage": 0.8,
+        "adds": [
+          {
+            "kind": "dot",
+            "coeff": 0.18,
+            "damageType": "shadow",
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 76
+  },
+  {
+    "classId": "HEXWEAVER",
+    "name": "Veil of Ash",
+    "cooldownMs": 15e3,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.08,
+        "durationMs": 6e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 5500,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "dot",
+            "coeff": 0.12,
+            "damageType": "shadow",
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.15,
+            "durationMs": 5e3,
+            "target": "self"
+          },
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": 0.04,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 84
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "name": "Blade Flurry",
+    "cooldownMs": 8e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.55,
+        "damageType": "physical"
+      },
+      {
+        "kind": "damage",
+        "coeff": 0.55,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "cooldownDelta": -1100
+      },
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.8,
+            "damageType": "physical"
+          },
+          {
+            "kind": "damage",
+            "coeff": 0.8,
+            "damageType": "physical"
+          }
+        ],
+        "cooldownDelta": 1500
+      },
+      {
+        "damage": 0.78,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "evasion",
+            "value": 84,
+            "durationMs": 4500,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 74
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "name": "Twin Fang",
+    "cooldownMs": 7e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.75,
+        "damageType": "physical"
+      },
+      {
+        "kind": "damage",
+        "coeff": 0.75,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "dot",
+            "coeff": 0.12,
+            "damageType": "physical",
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      },
+      {
+        "damage": 1.25
+      },
+      {
+        "damage": 0.9,
+        "adds": [
+          {
+            "kind": "heal",
+            "coeff": 0.28,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 74
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "name": "Shadow Veil",
+    "cooldownMs": 14e3,
+    "target": "self",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "evasion",
+        "value": 84,
+        "durationMs": 6e3,
+        "target": "self"
+      },
+      {
+        "kind": "buff",
+        "tag": "crit",
+        "value": 0.03,
+        "durationMs": 6e3,
+        "target": "self"
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "evasion",
+            "value": 56,
+            "durationMs": 6e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "crit",
+            "value": 0.08,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "target": "all_allies",
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "evasion",
+            "value": 42,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 85
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "name": "Final Dance",
+    "cooldownMs": 12e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 1.9,
+        "damageType": "physical"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 0.88,
+        "adds": [
+          {
+            "kind": "heal",
+            "coeff": 0.28,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "damage": 1.2
+      },
+      {
+        "damage": 0.88,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.04,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 75
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "name": "Sun Smite",
+    "cooldownMs": 6e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.75,
+        "damageType": "fire"
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.3
+      },
+      {
+        "damage": 0.85,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "healing_received",
+            "value": 0.06,
+            "durationMs": 4500,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.04,
+            "durationMs": 4500
+          }
+        ]
+      }
+    ],
+    "priority": 68
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "name": "Beacon of Hope",
+    "cooldownMs": 13e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "buff",
+        "tag": "damage_taken",
+        "value": -0.05,
+        "durationMs": 5e3,
+        "target": "all_allies"
+      }
+    ],
+    "variants": [
+      {
+        "target": "self",
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.09,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 5e3,
+            "target": "all_allies"
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "hot",
+            "coeff": 0.1,
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 89
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "name": "Purifying Light",
+    "cooldownMs": 14e3,
+    "target": "lowest_hp_ally_with_dot",
+    "effects": [
+      {
+        "kind": "cleanse"
+      },
+      {
+        "kind": "heal",
+        "coeff": 0.55
+      }
+    ],
+    "variants": [
+      {
+        "cooldownDelta": -500
+      },
+      {
+        "heal": 1.35,
+        "cooldownDelta": 1800
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.05,
+            "durationMs": 4e3
+          }
+        ]
+      }
+    ],
+    "priority": 91,
+    "aiCondition": "ally_below_50_or_dot"
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "name": "Solar Hymn",
+    "cooldownMs": 17e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "heal",
+        "coeff": 0.65
+      },
+      {
+        "kind": "buff",
+        "tag": "damage_done",
+        "value": 0.035,
+        "durationMs": 6e3,
+        "target": "all_allies"
+      }
+    ],
+    "variants": [
+      {
+        "heal": 1.35,
+        "healBelowHpPct": 0.3,
+        "healBonus": 0.2,
+        "replaces": [
+          {
+            "kind": "heal",
+            "coeff": 0.88
+          }
+        ]
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.03,
+            "durationMs": 5500,
+            "target": "all_allies"
+          }
+        ]
+      },
+      {
+        "heal": 0.8,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_done",
+            "value": 0.035,
+            "durationMs": 8500,
+            "target": "all_allies"
+          }
+        ]
+      }
+    ],
+    "priority": 89
+  },
+  {
+    "classId": "STONECALLER",
+    "name": "Thunder Totem",
+    "cooldownMs": 7e3,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.95,
+        "damageType": "nature"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_taken",
+        "value": 0.05,
+        "durationMs": 4e3
+      }
+    ],
+    "variants": [
+      {
+        "damage": 1.25
+      },
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.65,
+            "damageType": "nature"
+          },
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.03,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "damage",
+            "coeff": 0.65,
+            "damageType": "nature"
+          },
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 5e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 73
+  },
+  {
+    "classId": "STONECALLER",
+    "name": "Earthen Grasp",
+    "cooldownMs": 1e4,
+    "target": "current_target",
+    "effects": [
+      {
+        "kind": "damage",
+        "coeff": 0.9,
+        "damageType": "nature"
+      },
+      {
+        "kind": "debuff",
+        "tag": "damage_done",
+        "value": -0.04,
+        "durationMs": 4500
+      }
+    ],
+    "variants": [
+      {
+        "adds": [
+          {
+            "kind": "debuff",
+            "tag": "damage_done",
+            "value": -0.04,
+            "durationMs": 5e3
+          }
+        ]
+      },
+      {
+        "damage": 1.3
+      },
+      {
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "damage_taken",
+            "value": -0.04,
+            "durationMs": 4e3,
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "priority": 75
+  },
+  {
+    "classId": "STONECALLER",
+    "name": "Seismic Shelter",
+    "cooldownMs": 14e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "shield",
+        "coeff": 0.75
+      }
+    ],
+    "variants": [
+      {
+        "target": "threatened_ally",
+        "shield": 1.35
+      },
+      {
+        "shield": 1.1,
+        "shieldBelowHpPct": 0.3,
+        "shieldBonus": 0.25
+      },
+      {
+        "shield": 0.9,
+        "adds": [
+          {
+            "kind": "hot",
+            "coeff": 0.08,
+            "durationMs": 4e3,
+            "tickMs": 2e3
+          }
+        ]
+      }
+    ],
+    "priority": 86
+  },
+  {
+    "classId": "STONECALLER",
+    "name": "Resonance Burst",
+    "cooldownMs": 16e3,
+    "target": "all_allies",
+    "effects": [
+      {
+        "kind": "heal",
+        "coeff": 0.65
+      },
+      {
+        "kind": "buff",
+        "tag": "defense_pct",
+        "value": 0.05,
+        "durationMs": 6e3,
+        "target": "all_allies"
+      }
+    ],
+    "variants": [
+      {
+        "heal": 0.85,
+        "adds": [
+          {
+            "kind": "buff",
+            "tag": "defense_pct",
+            "value": 0.04,
+            "durationMs": 5e3,
+            "target": "all_allies"
+          }
+        ]
+      },
+      {
+        "replaces": [
+          {
+            "kind": "heal",
+            "coeff": 0.45
+          },
+          {
+            "kind": "buff",
+            "tag": "haste",
+            "value": 0.04,
+            "durationMs": 6e3,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "heal": 1.3,
+        "cooldownDelta": 1500
+      }
+    ],
+    "priority": 88
+  }
+];
+function extraAbilityDefinitionV2(name, classId) {
+  const row = ADDITIONAL_SKILLS_V2.find((x) => x.classId === classId && x.name === name);
+  if (!row) return;
+  const suffix = name.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+  return {
+    id: "SK2_" + suffix,
+    name: row.name,
+    cooldownMs: row.cooldownMs,
+    castTimeMs: 0,
+    target: row.target,
+    priority: row.priority,
+    aiCondition: row.aiCondition,
+    effects: row.effects.map((e) => ({ ...e }))
+  };
+}
+function extraVariantRecipesV2(name, classId) {
+  return ADDITIONAL_SKILLS_V2.find((x) => x.classId === classId && x.name === name)?.variants;
+}
+
+// src/server/combat/v2/passive-ability-rules.ts
+var PASSIVE_ABILITY_RULES_V2 = [
+  {
+    "classId": "IRONWARDEN",
+    "node": "Tempered Edge",
+    "operation": "damage",
+    "skillNames": [
+      "Iron Riposte"
+    ],
+    "perRank": 0.03
+  },
+  {
+    "classId": "IRONWARDEN",
+    "node": "Rune Sparks",
+    "operation": "damage",
+    "skillNames": [
+      "Rune Bash"
+    ],
+    "perRank": 0.06
+  },
+  {
+    "classId": "BASTION",
+    "node": "Safe Passage",
+    "operation": "ally_evasion",
+    "skillNames": [
+      "Layered Fortress",
+      "Bulwark Pulse"
+    ],
+    "perRank": 28
+  },
+  {
+    "classId": "DREADGUARD",
+    "node": "Deep Terror",
+    "operation": "debuff_duration",
+    "skillNames": [],
+    "perRank": 1e3
+  },
+  {
+    "classId": "DREADGUARD",
+    "node": "Cursed Chain",
+    "operation": "damage",
+    "skillNames": [
+      "Binding Chain"
+    ],
+    "perRank": 0.06
+  },
+  {
+    "classId": "WAYFINDER",
+    "node": "Deadly Window",
+    "operation": "crit_vs_marked",
+    "skillNames": [],
+    "perRank": 0.04
+  },
+  {
+    "classId": "WAYFINDER",
+    "node": "True Shot",
+    "operation": "crit_hit_vs_marked",
+    "skillNames": [],
+    "perRank": 0.02
+  },
+  {
+    "classId": "WAYFINDER",
+    "node": "Unbroken Pace",
+    "operation": "haste_after_cast",
+    "skillNames": [
+      "Perfect Quarry",
+      "Heartseeker"
+    ],
+    "perRank": 0.02
+  },
+  {
+    "classId": "RAVAGER",
+    "node": "Heavy Hands",
+    "operation": "damage",
+    "skillNames": [
+      "Titan Swing",
+      "Overpower",
+      "Sunder Blow"
+    ],
+    "perRank": 0.03
+  },
+  {
+    "classId": "RAVAGER",
+    "node": "Weak Point",
+    "operation": "penetration",
+    "skillNames": [],
+    "perRank": 0.02
+  },
+  {
+    "classId": "RAVAGER",
+    "node": "Merciless",
+    "operation": "execute_below_30",
+    "skillNames": [],
+    "perRank": 0.04
+  },
+  {
+    "classId": "RAVAGER",
+    "node": "Steel Nerves",
+    "operation": "bloodrush_penalty",
+    "skillNames": [
+      "Bloodrush"
+    ],
+    "perRank": 0.02
+  },
+  {
+    "classId": "HEXWEAVER",
+    "node": "Long Curse",
+    "operation": "debuff_duration",
+    "skillNames": [],
+    "perRank": 1e3
+  },
+  {
+    "classId": "HEXWEAVER",
+    "node": "Unravel",
+    "operation": "damage_vs_debuff",
+    "skillNames": [],
+    "perRank": 0.03
+  },
+  {
+    "classId": "HEXWEAVER",
+    "node": "Shadow Ward",
+    "operation": "ward",
+    "skillNames": [],
+    "perRank": 0.02
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "node": "Chain Keeper",
+    "operation": "damage",
+    "skillNames": [
+      "Scarlet Loop",
+      "Blade Flurry",
+      "Twin Fang"
+    ],
+    "perRank": 0.03
+  },
+  {
+    "classId": "KNIFE_DANCER",
+    "node": "Perfect Point",
+    "operation": "crit_multiplier",
+    "skillNames": [
+      "Final Dance",
+      "Twin Fang"
+    ],
+    "perRank": 0.04
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "node": "Burning Hope",
+    "operation": "fire_damage",
+    "skillNames": [],
+    "perRank": 0.02
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "node": "Inspiring Light",
+    "operation": "party_damage_buff",
+    "skillNames": [],
+    "perRank": 0.01
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "node": "Chorus",
+    "operation": "skill_effectiveness",
+    "skillNames": [
+      "Solar Hymn"
+    ],
+    "perRank": 0.04
+  },
+  {
+    "classId": "DAWNKEEPER",
+    "node": "Safe Dawn",
+    "operation": "ward",
+    "skillNames": [],
+    "perRank": 0.014
+  },
+  {
+    "classId": "STONECALLER",
+    "node": "Storm Spark",
+    "operation": "nature_damage",
+    "skillNames": [],
+    "perRank": 0.04
+  },
+  {
+    "classId": "STONECALLER",
+    "node": "Static Rhythm",
+    "operation": "totem_buff",
+    "skillNames": [
+      "Thunder Totem"
+    ],
+    "perRank": 0.01
+  },
+  {
+    "classId": "STONECALLER",
+    "node": "Thundermark",
+    "operation": "totem_mark",
+    "skillNames": [
+      "Thunder Totem"
+    ],
+    "perRank": 0.02
+  },
+  {
+    "classId": "STONECALLER",
+    "node": "Deep Shelter",
+    "operation": "ally_ward",
+    "skillNames": [
+      "Seismic Shelter",
+      "Resonant Armor"
+    ],
+    "perRank": 0.014
+  }
+];
+var round2 = (n) => Math.round(n * 1e6) / 1e6;
+var bound = (n, max) => Math.max(0, Math.min(max, n));
+var allyTarget = (skill2, fx) => ["threatened_ally", "lowest_hp_ally", "all_allies", "two_lowest_hp_allies"].includes(fx.target ?? skill2.target);
+var hasMark = (effect2) => effect2.kind === "damage";
+function passiveAbilityRuleIdsV2() {
+  return new Set(PASSIVE_ABILITY_RULES_V2.map((rule) => passiveIdV2(rule.classId, rule.node)));
+}
+function applyPassiveAbilityRulesV2(classId, skillName, base, talentRanks) {
+  let ability3 = { ...base, effects: base.effects.map((e) => ({ ...e })) };
+  for (const rule of PASSIVE_ABILITY_RULES_V2) {
+    if (rule.classId !== classId || rule.skillNames.length > 0 && !rule.skillNames.includes(skillName)) continue;
+    const rank = talentRanks[passiveIdV2(classId, rule.node)] ?? 0;
+    if (!rank) continue;
+    if (!Number.isSafeInteger(rank) || rank < 0 || rank > 3) throw Error("combat_v2_invalid_passive_rank");
+    const value = rule.perRank * rank;
+    switch (rule.operation) {
+      case "damage":
+      case "fire_damage":
+      case "nature_damage": {
+        ability3.effects = ability3.effects.map((e) => e.kind === "damage" && (rule.operation === "damage" || e.damageType === (rule.operation === "fire_damage" ? "fire" : "nature")) ? { ...e, coeff: typeof e.coeff === "number" ? round2(e.coeff * (1 + value)) : e.coeff } : e);
+        break;
+      }
+      case "crit_multiplier":
+        ability3.effects = ability3.effects.map((e) => e.kind === "damage" ? { ...e, critMultiplierBonus: bound((e.critMultiplierBonus ?? 0) + value, 0.5) } : e);
+        break;
+      case "crit_vs_marked":
+        ability3.effects = ability3.effects.map((e) => hasMark(e) ? { ...e, criticalDamageBonusVsMarked: bound((e.criticalDamageBonusVsMarked ?? 0) + value, 0.2) } : e);
+        break;
+      case "crit_hit_vs_marked":
+        ability3.effects = ability3.effects.map((e) => hasMark(e) ? { ...e, criticalHitBonusVsMarked: bound((e.criticalHitBonusVsMarked ?? 0) + value, 0.15) } : e);
+        break;
+      case "penetration":
+        ability3.effects = ability3.effects.map((e) => e.kind === "damage" || e.kind === "dot" ? { ...e, penetrationPct: bound((e.penetrationPct ?? 0) + value, 0.2) } : e);
+        break;
+      case "execute_below_30":
+        ability3.effects = ability3.effects.map((e) => e.kind === "damage" ? { ...e, additionalExecuteBelowHpPct: 0.3, additionalExecuteBonus: bound((e.additionalExecuteBonus ?? 0) + value, 0.15) } : e);
+        break;
+      case "damage_vs_debuff":
+        ability3.effects = ability3.effects.map((e) => e.kind === "damage" ? { ...e, bonusVsDebuffed: bound((e.bonusVsDebuffed ?? 0) + value, 0.2) } : e);
+        break;
+      case "debuff_duration":
+        ability3.effects = ability3.effects.map((e) => e.kind === "debuff" || e.kind === "dot" ? { ...e, durationMs: Math.min(3e4, (e.durationMs ?? 5e3) + value) } : e);
+        break;
+      case "ward":
+        ability3.effects = ability3.effects.map((e) => e.kind === "buff" && e.tag === "damage_taken" && (e.value ?? 0) < 0 ? { ...e, value: Math.max(-0.3, round2((e.value ?? 0) - value)) } : e);
+        break;
+      case "haste_after_cast":
+        ability3.effects = [
+          ...ability3.effects,
+          { kind: "buff", target: "self", tag: "haste", value: bound(value, 0.12), durationMs: 4e3 }
+        ];
+        break;
+      case "ally_evasion": {
+        if (ability3.effects.some((e) => e.kind === "shield" && allyTarget(ability3, e))) {
+          const target2 = ability3.effects.find((e) => e.kind === "shield" && allyTarget(ability3, e))?.target ?? ability3.target;
+          ability3.effects = [...ability3.effects, { kind: "buff", target: target2, tag: "evasion", value: bound(value, 120), durationMs: 4e3 }];
+        }
+        break;
+      }
+      case "ally_ward": {
+        if (ability3.effects.some((e) => e.kind === "shield" && allyTarget(ability3, e))) {
+          const target2 = ability3.effects.find((e) => e.kind === "shield" && allyTarget(ability3, e))?.target ?? ability3.target;
+          ability3.effects = [...ability3.effects, { kind: "buff", target: target2, tag: "damage_taken", value: -bound(value, 0.06), durationMs: 4e3 }];
+        }
+        break;
+      }
+      case "bloodrush_penalty":
+        ability3.effects = ability3.effects.map((e) => e.kind === "buff" && e.tag === "damage_taken" && (e.value ?? 0) > 0 ? { ...e, value: Math.max(0, round2((e.value ?? 0) - value)) } : e);
+        break;
+      case "party_damage_buff":
+        ability3.effects = ability3.effects.map((e) => e.kind === "buff" && e.tag === "damage_done" && (e.value ?? 0) > 0 && allyTarget(ability3, e) ? { ...e, value: bound((e.value ?? 0) + value, 0.2) } : e);
+        break;
+      case "totem_buff":
+        ability3.effects = ability3.effects.map((e) => e.kind === "buff" && (e.tag === "haste" || e.tag === "damage_done") && (e.value ?? 0) > 0 ? { ...e, value: bound((e.value ?? 0) + value, 0.2) } : e);
+        break;
+      case "skill_effectiveness":
+        ability3.effects = ability3.effects.map((e) => {
+          if ((e.kind === "damage" || e.kind === "heal" || e.kind === "shield" || e.kind === "hot") && typeof e.coeff === "number")
+            return { ...e, coeff: round2(e.coeff * (1 + value)) };
+          if (e.kind === "buff" && (e.value ?? 0) > 0) return { ...e, value: bound((e.value ?? 0) * (1 + value), 0.2) };
+          return e;
+        });
+        break;
+      case "totem_mark": {
+        if (ability3.effects.some((e) => e.kind === "damage"))
+          ability3.effects = [...ability3.effects, { kind: "debuff", tag: "damage_taken", value: bound(value, 0.08), durationMs: 5e3 }];
+        break;
+      }
+    }
+  }
+  return ability3;
+}
+
+// src/server/combat/v2/reactive-passive-catalog.ts
+var REACTIVE_PASSIVES_V2 = {
+  IRONWARDEN: ["Steady Guard", "Last Bastion", "Stand Together", "Vengeful Rhythm"],
+  BASTION: ["Immovability", "Last Refuge", "Seismic Guard", "Unbroken Line"],
+  DREADGUARD: ["Pain Dividend", "Scar Pact", "Oppressive Gaze", "Predator", "Unbroken Will"],
+  WAYFINDER: ["Relentless Arrows", "Trail Sense", "Second Wind"],
+  RAVAGER: ["Adrenaline", "Relentless", "Unchained", "Kill Sustain"],
+  HEXWEAVER: ["Thread Focus", "Void Memory", "Calm Mind"],
+  KNIFE_DANCER: ["Endless Dance", "Critical Tempo", "Countercraft", "Exit Wound"],
+  DAWNKEEPER: ["Last Light", "Grace"],
+  STONECALLER: ["Echo Flow", "Harmonic Circle"]
+};
+var REACTIVE_PASSIVE_COUNT_V2 = Object.values(REACTIVE_PASSIVES_V2).reduce((n, x) => n + x.length, 0);
+
+// src/server/combat/v2/specialization-styles.ts
+var SPECIALIZATION_STYLES_V2 = [
+  { classId: "IRONWARDEN", name: "Sentinel", skill: "Oathwall", mode: "shield", amount: 0.06 },
+  { classId: "IRONWARDEN", name: "Warlord", skill: "Rune Challenge", mode: "add_debuff", amount: -0.025, effectTag: "damage_done", durationMs: 4e3 },
+  { classId: "BASTION", name: "Fortress", skill: "Layered Fortress", mode: "shield", amount: 0.06 },
+  { classId: "BASTION", name: "Guardian", skill: "Layered Fortress", mode: "add_buff", amount: -0.025, effectTag: "damage_taken", durationMs: 4500, target: "lowest_hp_ally" },
+  { classId: "DREADGUARD", name: "Bloodbound", skill: "Grim Resolve", mode: "heal", amount: 0.08 },
+  { classId: "DREADGUARD", name: "Harbinger", skill: "Dread Challenge", mode: "add_debuff", amount: -0.03, effectTag: "damage_done", durationMs: 5e3 },
+  { classId: "WAYFINDER", name: "Deadeye", skill: "Perfect Quarry", mode: "crit_bonus", amount: 0.05 },
+  { classId: "WAYFINDER", name: "Pathfinder", skill: "Windshot", mode: "cooldown", amount: -0.05 },
+  { classId: "RAVAGER", name: "Executioner", skill: "Crush Guard", mode: "damage", amount: 0.04 },
+  { classId: "RAVAGER", name: "Berserker", skill: "Titan Swing", mode: "add_buff", amount: 0.025, effectTag: "haste", durationMs: 4e3, target: "self" },
+  { classId: "HEXWEAVER", name: "Cursebinder", skill: "Black Thread", mode: "dot", amount: 0.06 },
+  { classId: "HEXWEAVER", name: "Voidcaller", skill: "Null Script", mode: "damage", amount: 0.06 },
+  { classId: "KNIFE_DANCER", name: "Bladedancer", skill: "Scarlet Loop", mode: "cooldown", amount: -0.06 },
+  { classId: "KNIFE_DANCER", name: "Shadowblade", skill: "Feintstep", mode: "add_buff", amount: 14, effectTag: "evasion", durationMs: 4500, target: "self" },
+  { classId: "DAWNKEEPER", name: "Lightbringer", skill: "Dawn Mend", mode: "heal", amount: 0.07 },
+  { classId: "DAWNKEEPER", name: "Sunwarden", skill: "Sunthread", mode: "add_buff", amount: 0.025, effectTag: "damage_done", durationMs: 5e3 },
+  { classId: "STONECALLER", name: "Earthwarden", skill: "Resonant Armor", mode: "shield", amount: 0.07 },
+  { classId: "STONECALLER", name: "Runeshaper", skill: "River Stone", mode: "add_buff", amount: 0.025, effectTag: "haste", durationMs: 4500 }
+];
+var round3 = (value) => Math.round(value * 1e6) / 1e6;
+function applySpecializationStyleV2(classId, specializationId, skillName, ability3) {
+  const style = SPECIALIZATION_STYLES_V2.find((row) => row.classId === classId && row.skill === skillName && specializationIdV2(row.classId, row.name) === specializationId);
+  if (!style) return ability3;
+  let touched = false;
+  const effects = ability3.effects.map((effect2) => {
+    const target2 = { ...effect2 };
+    const key = style.mode === "damage" ? "damage" : style.mode === "shield" ? "shield" : style.mode === "heal" ? "heal" : style.mode === "dot" ? "dot" : "";
+    if (effect2.kind === key && typeof effect2.coeff === "number") {
+      target2.coeff = round3(Math.max(0, effect2.coeff * (1 + style.amount)));
+      touched = true;
+    } else if (style.mode === "crit_bonus" && effect2.kind === "damage") {
+      target2.critMultiplierBonus = round3(Math.min(0.5, (effect2.critMultiplierBonus ?? 0) + style.amount));
+      touched = true;
+    }
+    return target2;
+  });
+  if (style.mode === "cooldown") {
+    return {
+      ...ability3,
+      cooldownMs: Math.max(1200, Math.round(ability3.cooldownMs * (1 + style.amount))),
+      effects
+    };
+  }
+  if (style.mode === "add_buff" || style.mode === "add_debuff") {
+    if (!style.effectTag || !style.durationMs) throw Error("combat_v2_invalid_specialization_effect");
+    effects.push({
+      kind: style.mode === "add_buff" ? "buff" : "debuff",
+      tag: style.effectTag,
+      value: style.amount,
+      durationMs: style.durationMs,
+      ...style.mode === "add_buff" ? { target: style.target ?? ability3.target } : {}
+    });
+    return { ...ability3, effects };
+  }
+  if (!touched) return ability3;
+  return { ...ability3, effects };
+}
+
+// src/server/combat/v2/build-contract.ts
+var CLASS_ROLES_V2 = {
+  IRONWARDEN: "tank",
+  BASTION: "tank",
+  DREADGUARD: "tank",
+  WAYFINDER: "damage",
+  RAVAGER: "damage",
+  HEXWEAVER: "damage",
+  KNIFE_DANCER: "damage",
+  DAWNKEEPER: "support",
+  STONECALLER: "support"
+};
+var GEAR_SLOTS_V2 = ["helmet", "chest", "gloves", "legs", "boots", "weapon", "offhand", "cape", "amulet", "ring"];
+var BUILD_RULES_V2 = {
+  specializationLevel: 10,
+  variantLevel: 20,
+  signaturePassiveLevel: 30,
+  capstoneLevel: 50,
+  earlyActiveSlots: 2,
+  activeSlots: 3,
+  signaturePassiveSlots: 2,
+  maxTalentRank: 3,
+  talentPointLevels: [10, 15, 20, 25, 30, 35, 40, 45, 50]
+};
+var isSlot = (s2) => GEAR_SLOTS_V2.includes(s2);
+var talentPointsAtLevelV2 = (level) => BUILD_RULES_V2.talentPointLevels.filter((x) => level >= x).length;
+function validateBuildV2(verified, requested, catalog2) {
+  const issues = [];
+  const issue = (code, at) => {
+    issues.push({ code, at });
+  };
+  const level = verified.level, role2 = CLASS_ROLES_V2[verified.classId];
+  if (!Number.isSafeInteger(level) || level < 1) issue("invalid_level", "character.level");
+  const activeSkillSlots = level >= 10 ? BUILD_RULES_V2.activeSlots : BUILD_RULES_V2.earlyActiveSlots;
+  const availableTalentPoints = talentPointsAtLevelV2(level);
+  const spec = requested.specializationId ? catalog2.specializationsById[requested.specializationId] : void 0;
+  if (level < BUILD_RULES_V2.specializationLevel) {
+    if (requested.specializationId) issue("specialization_locked", "specializationId");
+  } else if (!requested.specializationId) issue("specialization_required", "specializationId");
+  else if (!spec || spec.id !== requested.specializationId || spec.classId !== verified.classId)
+    issue("specialization_invalid", "specializationId");
+  if (requested.capstoneId !== null) {
+    if (level < BUILD_RULES_V2.capstoneLevel) issue("capstone_locked", "capstoneId");
+    if (!spec || requested.capstoneId !== spec.capstoneId) issue("capstone_invalid", "capstoneId");
+  }
+  if (requested.activeSkills.length > activeSkillSlots) issue("too_many_active_skills", "activeSkills");
+  const seenSkills = /* @__PURE__ */ new Set();
+  requested.activeSkills.forEach((s2, i) => {
+    const at = "activeSkills." + i;
+    if (seenSkills.has(s2.skillId)) issue("duplicate_skill", at);
+    seenSkills.add(s2.skillId);
+    const skill2 = catalog2.skillsById[s2.skillId];
+    if (!skill2 || skill2.id !== s2.skillId || skill2.classId !== verified.classId) {
+      issue("unknown_skill", at);
+      return;
+    }
+    if (skill2.unlockLevel > level) issue("skill_locked", at);
+    if (!skill2.variantIds.includes(s2.variantId)) issue("invalid_variant", at);
+    if (level < BUILD_RULES_V2.variantLevel && s2.variantId !== skill2.defaultVariantId)
+      issue("variant_locked", at);
+  });
+  const seenItems = /* @__PURE__ */ new Set(), counts = /* @__PURE__ */ new Map();
+  for (const [slot, instanceId] of Object.entries(requested.equipment)) {
+    const at = "equipment." + slot;
+    if (!isSlot(slot)) {
+      issue("unknown_equipment_slot", at);
+      continue;
+    }
+    if (typeof instanceId !== "string" || !instanceId) {
+      issue("unknown_item", at);
+      continue;
+    }
+    if (seenItems.has(instanceId)) issue("duplicate_item", at);
+    seenItems.add(instanceId);
+    if (!verified.ownedInstanceIds.has(instanceId)) {
+      issue("item_not_owned", at);
+      continue;
+    }
+    const item = catalog2.itemsByInstanceId[instanceId];
+    if (!item || item.instanceId !== instanceId) {
+      issue("unknown_item", at);
+      continue;
+    }
+    if (item.slot !== slot) {
+      issue("item_slot_mismatch", at);
+      continue;
+    }
+    if (item.requiredLevel !== void 0 && (!Number.isSafeInteger(item.requiredLevel) || item.requiredLevel < 1 || level < item.requiredLevel)) {
+      issue("item_level_ineligible", at);
+      continue;
+    }
+    const classLocked = Boolean(item.eligibleClasses?.length);
+    const roleLocked = Boolean(item.eligibleRoles?.length);
+    if (classLocked && !item.eligibleClasses.includes(verified.classId)) {
+      issue("item_class_ineligible", at);
+      continue;
+    }
+    if (roleLocked && !item.eligibleRoles.includes(role2)) {
+      issue("item_role_ineligible", at);
+      continue;
+    }
+    if (!classLocked && !roleLocked) {
+      issue("item_role_ineligible", at);
+      continue;
+    }
+    if (!item.setFamilyId) continue;
+    const set = catalog2.setsById[item.setFamilyId];
+    if (!set || set.id !== item.setFamilyId || set.role !== role2 || !set.slots.includes(slot) || set.slots.includes("weapon") || set.slots.includes("offhand") || set.thresholds.some((t) => !Number.isSafeInteger(t) || t < 2 || t > set.slots.length)) {
+      issue("invalid_set_definition", at);
+      continue;
+    }
+    counts.set(set.id, (counts.get(set.id) ?? 0) + 1);
+  }
+  let spentTalentPoints = 0;
+  for (const [id2, rank] of Object.entries(requested.talentRanks)) {
+    const at = "talentRanks." + id2, node = catalog2.passivesById[id2];
+    if (!node || node.id !== id2 || node.classId !== verified.classId) {
+      issue("unknown_passive", at);
+      continue;
+    }
+    if (!Number.isSafeInteger(rank) || rank < 1 || rank > node.maxRank || rank > BUILD_RULES_V2.maxTalentRank) {
+      issue("invalid_talent_rank", at);
+      continue;
+    }
+    spentTalentPoints += rank;
+    if (node.unlockLevel > level) issue("talent_locked", at);
+    if (node.prerequisite && (requested.talentRanks[node.prerequisite.id] ?? 0) < node.prerequisite.rank)
+      issue("missing_prerequisite", at);
+  }
+  if (spentTalentPoints > availableTalentPoints) issue("too_many_talent_points", "talentRanks");
+  if (level < BUILD_RULES_V2.signaturePassiveLevel && requested.signaturePassiveIds.length)
+    issue("signature_passive_locked", "signaturePassiveIds");
+  if (requested.signaturePassiveIds.length > BUILD_RULES_V2.signaturePassiveSlots)
+    issue("too_many_signature_passives", "signaturePassiveIds");
+  const seenSignatures = /* @__PURE__ */ new Set();
+  requested.signaturePassiveIds.forEach((id2, i) => {
+    const at = "signaturePassiveIds." + i;
+    if (seenSignatures.has(id2)) issue("duplicate_signature_passive", at);
+    seenSignatures.add(id2);
+    const node = catalog2.passivesById[id2];
+    if (!node || node.id !== id2 || node.classId !== verified.classId || node.unlockLevel > level || !requested.talentRanks[id2]) issue("invalid_signature_passive", at);
+  });
+  const resolvedSets = [...counts.entries()].map(([familyId, pieces2]) => ({
+    familyId,
+    pieces: pieces2,
+    activeThresholds: [...new Set(catalog2.setsById[familyId].thresholds)].sort((a, b) => a - b).filter((t) => pieces2 >= t)
+  })).sort((a, b) => a.familyId.localeCompare(b.familyId));
+  return { valid: issues.length === 0, issues, activeSkillSlots, availableTalentPoints, spentTalentPoints, resolvedSets };
+}
+function buildMayAffectCombatV2(serverEnabled, validation) {
+  return serverEnabled === true && validation.valid;
+}
+
+// src/server/combat/v2/skill-build-compiler.ts
+var modifierKeys = [
+  "attack",
+  "defense",
+  "hp",
+  "healingPower",
+  "haste",
+  "critChance",
+  "critMultiplier",
+  "accuracy",
+  "evasion",
+  "direct",
+  "dot",
+  "hot",
+  "heal",
+  "shield",
+  "threat",
+  "cooldown"
+];
+function zeroMods() {
+  return Object.fromEntries(modifierKeys.map((key) => [key, 0]));
+}
+function addMods(to, from, scale = 1) {
+  for (const k of modifierKeys) {
+    const n = from[k] ?? 0;
+    if (!Number.isFinite(n) || Math.abs(n) > 100) throw Error("combat_v2_invalid_authored_modifier");
+    to[k] += n * scale;
+  }
+}
+var specMods = {
+  Sentinel: { defense: 0.06, shield: 0.1 },
+  Warlord: { attack: 0.06, direct: 0.06 },
+  Fortress: { defense: 0.06, hp: 0.04, shield: 0.08 },
+  Guardian: { shield: 0.12, healingPower: 0.05 },
+  Bloodbound: { hp: 0.05, heal: 0.12 },
+  Harbinger: { attack: 0.06, direct: 0.06 },
+  Deadeye: { critChance: 0.04, direct: 0.06 },
+  Pathfinder: { haste: 0.06, cooldown: -0.05 },
+  Executioner: { direct: 0.07, critMultiplier: 0.1 },
+  Berserker: { haste: 0.07, attack: 0.04 },
+  // Hidden balance candidate: modest shared spell-power floor, separate DoT/direct identities.
+  // Preserve healing, critical chance, control timing and resource mechanics.
+  Cursebinder: { attack: 0.06, dot: 0.2, heal: 0.02 },
+  Voidcaller: { attack: 0.06, direct: 0.14, critChance: 0.01 },
+  Bladedancer: { haste: 0.06, critChance: 0.03 },
+  Shadowblade: { evasion: 42, defense: 0.04, direct: 0.04 },
+  Lightbringer: { heal: 0.12, hot: 0.08 },
+  Sunwarden: { direct: 0.08, shield: 0.07 },
+  Earthwarden: { shield: 0.12, defense: 0.05 },
+  Runeshaper: { haste: 0.05, direct: 0.07 }
+};
+var passiveMods = {
+  "IRONWARDEN:Iron Skin": { defense: 0.03 },
+  "IRONWARDEN:Firm Challenge": { threat: 0.05 },
+  "IRONWARDEN:Shared Resolve": { shield: 0.04 },
+  "BASTION:Stonehide": { defense: 0.03 },
+  "BASTION:Thick Walls": { shield: 0.04 },
+  "BASTION:Cover Line": { shield: 0.04 },
+  "BASTION:Heavy Presence": { threat: 0.05 },
+  "DREADGUARD:Blood Iron": { heal: 0.04 },
+  "DREADGUARD:Dark Presence": { threat: 0.05 },
+  "WAYFINDER:Eagle Eye": { accuracy: 28 },
+  "WAYFINDER:Quick Nock": { haste: 0.02 },
+  "WAYFINDER:Lightfoot": { evasion: 28 },
+  "RAVAGER:Scarred": { hp: 0.02 },
+  "HEXWEAVER:Deep Ink": { dot: 0.04 },
+  "HEXWEAVER:Spell Force": { direct: 0.03 },
+  "HEXWEAVER:Arcane Footing": { evasion: 28 },
+  "KNIFE_DANCER:Quick Steel": { haste: 0.02 },
+  "KNIFE_DANCER:Fine Edge": { accuracy: 28 },
+  "KNIFE_DANCER:Light Steps": { evasion: 28 },
+  "DAWNKEEPER:Gentle Hands": { heal: 0.03 },
+  "DAWNKEEPER:Healing Flow": { hot: 0.04 },
+  "DAWNKEEPER:Blessed Shield": { shield: 0.04 },
+  "STONECALLER:Stone Bond": { shield: 0.04 },
+  "STONECALLER:Earthskin": { defense: 0.02 },
+  "STONECALLER:Clear Tone": { heal: 0.03 }
+};
+var supportedPassiveKeys = new Set(Object.keys(passiveMods));
+var supportedPassiveAbilityIds = passiveAbilityRuleIdsV2();
+var reactivePassiveIds = new Set(Object.entries(REACTIVE_PASSIVES_V2).flatMap(([classId, nodes]) => nodes.map((node) => passiveIdV2(classId, node))));
+var ward2 = (value, durationMs = 4e3) => ({ kind: "buff", target: "self", tag: "damage_taken", value: -value, durationMs });
+var weakening = (value, durationMs = 5e3) => ({ kind: "debuff", tag: "damage_done", value: -value, durationMs });
+var variants = {
+  "Rune Challenge": [
+    { damage: 0.85, adds: [ward2(0.08)] },
+    { adds: [{ kind: "taunt", value: 900 }] },
+    { damage: 1.25, adds: [{ kind: "debuff", tag: "damage_done", value: -0.02, durationMs: 3e3 }] }
+  ],
+  "Oathwall": [
+    { shield: 1.25, cooldownDelta: 2e3 },
+    { target: "threatened_ally", shield: 0.85, aiCondition: "ally_below_80_or_targeted" },
+    { adds: [{ kind: "shield", coeff: 1.25, shieldReflectPct: 0.15, target: "self" }], shield: 0 }
+  ],
+  "Bastion Challenge": [
+    { damage: 0.85, adds: [ward2(0.06)] },
+    { adds: [weakening(0.05)] },
+    { damage: 1.2, cooldownDelta: 1e3 }
+  ],
+  "Layered Fortress": [
+    { shield: 1.3, cooldownDelta: 2e3 },
+    { target: "threatened_ally", shield: 0.95, aiCondition: "ally_below_80_or_targeted" },
+    { shield: 1.12, cooldownDelta: 1e3 }
+  ],
+  "Dread Challenge": [
+    { damage: 0.85, adds: [ward2(0.05)] },
+    { adds: [{ kind: "taunt", value: 900 }] },
+    { adds: [weakening(0.06)] }
+  ],
+  "Grim Resolve": [
+    { heal: 1, cooldownDelta: 1e3, healBelowHpPct: 0.4, healBonus: 0.25 },
+    { adds: [ward2(0.07)] },
+    { heal: 1.1, cooldownDelta: -700 }
+  ],
+  "Perfect Quarry": [
+    { damage: 1.23, cooldownDelta: 2500 },
+    { damage: 1.05, cooldownDelta: -1e3 },
+    { damage: 0.85, adds: [{ kind: "debuff", tag: "damage_taken", value: 0.05, durationMs: 5e3 }] }
+  ],
+  "Windshot": [
+    { damage: 0.9, cooldownDelta: -900 },
+    { damage: 1.2, cooldownDelta: 1600 },
+    { cooldownDelta: -1200 }
+  ],
+  "Crush Guard": [
+    { damage: 1.12, adds: [{ kind: "debuff", tag: "damage_taken", value: 0.04, durationMs: 5e3 }] },
+    { damage: 1.22, cooldownDelta: 1500 },
+    { damage: 0.9, adds: [{ kind: "debuff", tag: "damage_taken", value: 0.06, durationMs: 4500 }] }
+  ],
+  "Titan Swing": [
+    { damage: 1.25, cooldownDelta: 2200 },
+    { target: "all_enemies", damage: 0.7, cooldownDelta: 1100 },
+    { damage: 0.88, adds: [ward2(0.06)] }
+  ],
+  "Black Thread": [
+    { damage: 0.85, dot: 1.15, adds: [weakening(0.03, 6500)] },
+    { replaces: [{ kind: "damage", coeff: 1.25, damageType: "shadow", consumeOwnedDotFraction: 0.35 }] },
+    { damage: 0.85, dot: 1.2 }
+  ],
+  "Null Script": [
+    { cooldownDelta: -700 },
+    { damage: 1.25, cooldownDelta: 1200 },
+    { damage: 0.9, adds: [ward2(0.05)] }
+  ],
+  "Scarlet Loop": [
+    { damage: 0.9, cooldownDelta: -1200 },
+    { damage: 1.27, cooldownDelta: 900 },
+    { damage: 0.85, adds: [ward2(0.05)] }
+  ],
+  "Feintstep": [
+    { damage: 0.85, adds: [{ kind: "buff", target: "self", tag: "evasion", value: 28, durationMs: 4500 }] },
+    { damage: 1.25, cooldownDelta: 900 },
+    { damage: 0.95, adds: [ward2(0.04)] }
+  ],
+  "Dawn Mend": [
+    { heal: 1, cooldownDelta: 1500, healBelowHpPct: 0.35, healBonus: 0.25 },
+    { heal: 0.9, adds: [{ kind: "hot", coeff: 0.1, durationMs: 4e3, tickMs: 2e3 }] },
+    { heal: 1.05, adds: [{ kind: "buff", tag: "damage_done", value: 0.03, durationMs: 5e3 }] }
+  ],
+  "Sunthread": [
+    { hot: 1.22, cooldownDelta: 1300 },
+    { target: "two_lowest_hp_allies", hot: 0.62, cooldownDelta: 1600 },
+    { hot: 1.1, cooldownDelta: 700 }
+  ],
+  "Resonant Armor": [
+    { shield: 1.25, cooldownDelta: 900 },
+    { shield: 0.85, adds: [{ kind: "buff", tag: "damage_done", value: 0.03, durationMs: 4e3 }] },
+    { shield: 1.12, adds: [ward2(0.03)] }
+  ],
+  "River Stone": [
+    { heal: 1.2, cooldownDelta: 1e3, healBelowHpPct: 0.4, healBonus: 0.25 },
+    { heal: 0.8, adds: [{ kind: "cleanse" }] },
+    { heal: 1.05, adds: [{ kind: "hot", coeff: 0.12, durationMs: 4e3, tickMs: 2e3 }] }
+  ]
+};
+var finite = (v, min, max) => Math.min(max, Math.max(min, v));
+var round4 = (v) => Math.round(v * 1e6) / 1e6;
+function applyRecipe(base, recipe2, mods) {
+  const adjust = (e, primary) => {
+    const n = { ...e };
+    const variant = primary ? e.kind === "damage" ? recipe2.damage ?? 1 : e.kind === "dot" ? recipe2.dot ?? 1 : e.kind === "heal" ? recipe2.heal ?? 1 : e.kind === "hot" ? recipe2.hot ?? 1 : e.kind === "shield" ? recipe2.shield ?? 1 : 1 : 1;
+    const bonus = e.kind === "damage" ? 1 + mods.direct : e.kind === "dot" ? 1 + mods.dot : e.kind === "heal" ? 1 + mods.heal : e.kind === "hot" ? 1 + mods.hot : e.kind === "shield" ? 1 + mods.shield : 1;
+    if (typeof e.coeff === "number") n.coeff = round4(e.coeff * finite(variant * bonus, 0, 2));
+    if (primary && e.kind === "heal" && recipe2.healBelowHpPct !== void 0) {
+      n.healBelowHpPct = finite(recipe2.healBelowHpPct, 0, 0.75);
+      n.healBonus = finite(recipe2.healBonus ?? 0, 0, 0.4);
+    }
+    if (primary && e.kind === "shield" && recipe2.shieldBelowHpPct !== void 0) {
+      n.shieldBelowHpPct = finite(recipe2.shieldBelowHpPct, 0, 0.75);
+      n.shieldBonus = finite(recipe2.shieldBonus ?? 0, 0, 0.4);
+    }
+    if (e.kind === "taunt") n.value = round4((e.value ?? 100) * (1 + finite(mods.threat, 0, 0.7)));
+    return n;
+  };
+  const effects = (recipe2.replaces ?? base.effects).map((e) => adjust(e, true));
+  for (const e of recipe2.adds ?? []) effects.push(adjust(e, false));
+  return {
+    ...base,
+    cooldownMs: Math.max(1200, Math.round((base.cooldownMs + (recipe2.cooldownDelta ?? 0)) * finite((recipe2.cooldownMult ?? 1) * (1 + mods.cooldown), 0.75, 1.35))),
+    target: recipe2.target ?? base.target,
+    aiCondition: recipe2.aiCondition ?? base.aiCondition,
+    priority: base.priority + (recipe2.priorityDelta ?? 0),
+    effects
+  };
+}
+function modifiersFor(verified, selected2) {
+  const out = zeroMods();
+  const spec = selected2.specializationId;
+  if (spec) {
+    const name = Object.keys(specMods).find((label) => specializationIdV2(verified.classId, label) === spec);
+    if (!name) throw Error("combat_v2_specialization_effect_unimplemented");
+    addMods(out, specMods[name]);
+  }
+  for (const [id2, rank] of Object.entries(selected2.talentRanks)) {
+    const key = Object.keys(passiveMods).find((label) => {
+      const i = label.indexOf(":");
+      return label.slice(0, i) === verified.classId && passiveIdV2(verified.classId, label.slice(i + 1)) === id2;
+    });
+    if (key && supportedPassiveKeys.has(key)) {
+      addMods(out, passiveMods[key], rank);
+      continue;
+    }
+    if (supportedPassiveAbilityIds.has(id2) || reactivePassiveIds.has(id2)) continue;
+    throw Error("combat_v2_passive_effect_unimplemented:" + id2);
+  }
+  return out;
+}
+function compileServerSkillBuildV2(serverEnabled, input, choiceElementalVariants = false, simplifiedStatPolicyQA = false) {
+  if (!serverEnabled) return input.actor;
+  const { actor, verified, selected: selected2 } = input;
+  if (simplifiedStatPolicyQA && (process.env.NODE_ENV === "production" || !actor.id.startsWith("QA_PLAYER_") || !actor.tags?.includes("combat-v2-class-base-only"))) throw Error("simplified_skill_qa_scope");
+  if (actor.team !== "players" || actor.classId !== CLASS_NAMES_V2[verified.classId] && actor.classId !== verified.classId || actor.level !== verified.level || actor.role !== CLASS_ROLES_V2[verified.classId])
+    throw Error("combat_v2_actor_snapshot_mismatch");
+  const catalog2 = serverBuildCatalogV2(input.ownedItemsById, input.setsById);
+  const validation = validateBuildV2(verified, selected2, catalog2);
+  if (!buildMayAffectCombatV2(serverEnabled, validation))
+    throw Error("combat_v2_invalid_build:" + validation.issues.map((x) => x.code).join(","));
+  const mods = modifiersFor(verified, selected2);
+  const skillSpeed = simplifiedStatPolicyQA ? Math.round((mods.haste + mods.evasion / 1400) * 1e5) / 1e5 : 0;
+  if (simplifiedStatPolicyQA && (!Number.isFinite(skillSpeed) || skillSpeed < 0 || skillSpeed > 1)) throw Error("simplified_skill_qa_speed");
+  const abilities = selected2.activeSkills.map((slot) => {
+    const record3 = SKILL_IDENTITIES_V2.find((s3) => s3.id === slot.skillId && s3.classId === verified.classId);
+    if (!record3) throw Error("combat_v2_unknown_skill");
+    const recipes = variants[record3.name] ?? extraVariantRecipesV2(record3.name, verified.classId);
+    if (!recipes) throw Error("combat_v2_skill_effect_unimplemented:" + record3.name);
+    const index = record3.variants.findIndex((v) => v.id === slot.variantId);
+    if (index < 0 || index >= recipes.length) throw Error("combat_v2_variant_effect_unimplemented");
+    const base = actor.abilities.find((a) => a.name === record3.name) ?? extraAbilityDefinitionV2(record3.name, verified.classId);
+    if (!base) throw Error("combat_v2_missing_authoritative_technique:" + record3.name);
+    const upgraded = applySpecializationStyleV2(
+      verified.classId,
+      selected2.specializationId,
+      record3.name,
+      applyPassiveAbilityRulesV2(
+        verified.classId,
+        record3.name,
+        applyRecipe(base, recipes[index], mods),
+        selected2.talentRanks
+      )
+    );
+    const spenders = {
+      "Rune Challenge": 1,
+      "Layered Fortress": 1,
+      "Grim Resolve": 1,
+      "Windshot": 1,
+      "Crush Guard": 1,
+      "Black Thread": 1,
+      "Scarlet Loop": 1,
+      "Dawn Mend": 1,
+      "Resonant Armor": 1,
+      "Perfect Quarry": 3,
+      "Runic Judgment": "all",
+      "Citadel Slam": "all",
+      "Harbinger Strike": "all",
+      "Heartseeker": "all",
+      "Overpower": "all",
+      "Hex Detonation": "all",
+      "Final Dance": "all",
+      "Solar Hymn": "all",
+      "Resonance Burst": "all"
+    };
+    const cleansingStream = verified.classId === "STONECALLER" && record3.name === "River Stone" && index === 1;
+    const typed = choiceElementalVariants ? applyChoiceElementalVariantV2(verified.classId, slot.variantId, upgraded) : upgraded;
+    return {
+      ...typed,
+      id: base.id + ":v2:" + index,
+      ...cleansingStream ? {
+        target: "lowest_hp_ally_with_dot",
+        aiCondition: "ally_below_50_or_dot"
+      } : {},
+      ...spenders[record3.name] ? { combatV2: { spend: spenders[record3.name], bonusPerStack: 0.055 } } : {}
+    };
+  });
+  const s2 = actor.stats;
+  return {
+    ...actor,
+    combatV2: {
+      version: 2,
+      resource: RESOURCE_BY_CLASS_V22[verified.classId],
+      specializationId: selected2.specializationId,
+      passiveRanks: { ...selected2.talentRanks },
+      ...simplifiedStatPolicyQA ? { simplifiedSkillSpeedQA: skillSpeed } : {},
+      ...selected2.capstoneId ? { capstoneId: selected2.capstoneId } : {}
+    },
+    tags: [.../* @__PURE__ */ new Set([...actor.tags ?? [], "combat-v2"])],
+    stats: {
+      ...s2,
+      maxHp: round4(s2.maxHp * (1 + finite(mods.hp, -0.1, 0.15))),
+      attackPower: round4(s2.attackPower * (1 + finite(mods.attack, -0.1, 0.15))),
+      defense: round4(s2.defense * (1 + finite(mods.defense, -0.1, 0.2))),
+      healingPower: round4(s2.healingPower * (1 + finite(mods.healingPower, -0.1, 0.15))),
+      accuracy: round4(s2.accuracy + finite(mods.accuracy, -200, 200)),
+      evasion: round4(s2.evasion + (simplifiedStatPolicyQA ? 0 : finite(mods.evasion, -200, 200))),
+      critChance: finite(s2.critChance + mods.critChance, 0, 0.75),
+      critMultiplier: finite(s2.critMultiplier + mods.critMultiplier, 1, 3),
+      haste: finite(s2.haste + (simplifiedStatPolicyQA ? 0 : mods.haste), -0.1, 0.55)
+    },
+    // One verified companion assist (tag 'combat_companion', issued through the trusted
+    // class profile) rides along unchanged; it is not a skill and takes no skill slot.
+    abilities: [...abilities, ...actor.abilities.filter((x) => x.tags?.includes("combat_companion") && x.id.endsWith(":assist")).slice(0, 1)]
+  };
 }
 
 // ../apps/mobile/src/core/stat-display.ts
@@ -52209,7 +54929,7 @@ var BRANCHES = [
 var BRIDGE = [{ angle: 41, radius: 6.9 }, { angle: 50, radius: 7 }, { angle: 60, radius: 7.1 }, { angle: 70, radius: 7 }, { angle: 80, radius: 6.9 }];
 var TRUNK = 6;
 var rad = (deg) => deg * Math.PI / 180;
-var round2 = (value) => Math.round(value * 1e3) / 1e3;
+var round5 = (value) => Math.round(value * 1e3) / 1e3;
 function build(classId) {
   const def = TREES[classId], nodes = [], used = /* @__PURE__ */ new Map();
   const link = (a, b) => {
@@ -52232,10 +54952,10 @@ function build(classId) {
       effects,
       name,
       bridge,
-      x: round2(radius * Math.sin(rad(angle))),
-      y: round2(radius * Math.cos(rad(angle))),
-      mapX: round2(radius * Math.cos(rad(axis + angle))),
-      mapY: round2(radius * Math.sin(rad(axis + angle))),
+      x: round5(radius * Math.sin(rad(angle))),
+      y: round5(radius * Math.cos(rad(angle))),
+      mapX: round5(radius * Math.cos(rad(axis + angle))),
+      mapY: round5(radius * Math.sin(rad(axis + angle))),
       neighbors: [],
       root: false
     };
@@ -52345,7 +55065,7 @@ function parseLoadoutSkillsV2(v) {
 init_progression();
 
 // live-edge-v2-disabled:legacy-blocked-skill-validation
-function validateBuildV2() {
+function validateBuildV22() {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
 function completeUnlockedSkillSlotsV2() {
@@ -52353,8 +55073,8 @@ function completeUnlockedSkillSlotsV2() {
 }
 
 // live-edge-v2-disabled:legacy-blocked-skill-catalog
-var CLASS_NAMES_V2 = Object.freeze({});
-function serverBuildCatalogV2() {
+var CLASS_NAMES_V22 = Object.freeze({});
+function serverBuildCatalogV22() {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
 
@@ -52380,7 +55100,7 @@ function compileGameplayTreeV2(classId, level, nodes) {
 function compileGameplaySkillSelectionV2(classId, level, raw2) {
   const selected2 = parseLoadoutSkillsV2(raw2);
   if (!selected2 || !CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60) return fail("skill_selection");
-  const validation = validateBuildV2({ classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, { ...selected2, equipment: {} }, serverBuildCatalogV2({}, {}));
+  const validation = validateBuildV22({ classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, { ...selected2, equipment: {} }, serverBuildCatalogV22({}, {}));
   if (!validation.valid) return fail("skill_selection_" + validation.issues.map((x) => x.code).join(","));
   return selected2;
 }
@@ -52402,7 +55122,7 @@ async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills 
     if (row.skills !== null) {
       const saved = parseLoadoutSkillsV2(row.skills);
       if (!saved) return fail("skill_selection");
-      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: c.level, ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
+      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: c.level, ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV22({}, {}), true);
       skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
     }
   }
@@ -53971,8 +56691,8 @@ function elite2(id2, name, level, type, index, baseHp, baseAttack, baseDefense) 
   const hp = baseHp + index * 1700, attackPower = baseAttack + index * 120, defense = baseDefense + index * 95, identity = eliteIdentity2(name);
   let abilities = [pveHeavyStrike(`${id2}_BLAST`, `${name} Smash`, type, 1.25 + index * 0.04, 7200, 700)];
   if (identity.archetype === "guardian") {
-    const crush = name === "Rimeplate Guard" ? "Permafrost Crush" : "Crucible Crush", ward2 = name === "Rimeplate Guard" ? "Icebound Ward" : "Furnace Ward";
-    abilities = [pveHeavyStrike(`${id2}_CRUSH`, crush, type, 1.18 + index * 0.04, 7200, 700), pveBarrier(`${id2}_WARD`, ward2, 2400 + index * 220, 13e3)];
+    const crush = name === "Rimeplate Guard" ? "Permafrost Crush" : "Crucible Crush", ward3 = name === "Rimeplate Guard" ? "Icebound Ward" : "Furnace Ward";
+    abilities = [pveHeavyStrike(`${id2}_CRUSH`, crush, type, 1.18 + index * 0.04, 7200, 700), pveBarrier(`${id2}_WARD`, ward3, 2400 + index * 220, 13e3)];
   }
   if (identity.archetype === "caster") abilities = [pveDotWave(`${id2}_BLAST`, name === "Choirbreaker" ? "Shattering Chorus" : "Fenfire Deluge", type, 0.82 + index * 0.03, 9800)];
   if (identity.archetype === "executioner") abilities = [pveExecuteStrike(`${id2}_EXECUTE`, "Blackglass Devour", type, 1.25 + index * 0.04, 7200)];
@@ -54288,8 +57008,8 @@ function applyDungeonCompanionCounters(players, enemies, inactivePlayerIds = /* 
 function possibleDungeonCompanionCounters(dungeonId) {
   const route = COOP_ROUTE_CONTENT[dungeonId], dungeon = EXPEDITIONS[dungeonId];
   if (!route || !dungeon) return [];
-  const variants = dungeonBossVariantsFor(dungeonId);
-  const bossIds = variants.length ? variants.map((variant) => variant.bossId) : [dungeon.bossId];
+  const variants2 = dungeonBossVariantsFor(dungeonId);
+  const bossIds = variants2.length ? variants2.map((variant) => variant.bossId) : [dungeon.bossId];
   const result = /* @__PURE__ */ new Set();
   for (const id2 of [...route.battle, ...route.elite, ...bossIds]) {
     const encounter2 = EXPEDITION_ENCOUNTERS[id2]?.();
@@ -54590,7 +57310,7 @@ var WEEKLY_EARNED_LIMIT = 3;
 var WEEKLY_SHOP_LIMIT = 3;
 var ROLLS_PER_CHEST = 2;
 var bank = (id2, min, max, weight) => ({ kind: "bank", id: id2, min, max, weight });
-var bound = (id2, min, max, weight) => ({ kind: "bound_material", id: id2, min, max, weight });
+var bound2 = (id2, min, max, weight) => ({ kind: "bound_material", id: id2, min, max, weight });
 var account = (id2, min, max, weight) => ({ kind: "account_resource", id: id2, min, max, weight });
 var pool = (id2, marks, rows3) => Object.freeze({ id: id2, marks, rows: Object.freeze(rows3.map(Object.freeze)) });
 var CHESTS = Object.freeze({
@@ -54600,30 +57320,30 @@ var CHESTS = Object.freeze({
     bank("WOLF_PELT", 30, 60, 17),
     bank("IRONWOOD_LOG", 30, 60, 17),
     account("companionEssence", 25, 50, 12),
-    bound("TEMPERING_DUST", 5, 10, 8),
-    bound("GEM_DUST", 3, 6, 5),
+    bound2("TEMPERING_DUST", 5, 10, 8),
+    bound2("GEM_DUST", 3, 6, 5),
     account("bondstones", 1, 1, 3),
-    bound("TEMPERING_CORE", 1, 1, 2)
+    bound2("TEMPERING_CORE", 1, 1, 2)
   ]),
   Sunscar: pool("DUNGEON_SUNSCAR_CHEST", 600, [
     bank("DUNEWOOD", 50, 100, 22),
     bank("SUNSCALE", 50, 100, 22),
     bank("SUNSTONE_INGOT", 20, 40, 21),
     account("companionEssence", 40, 80, 14),
-    bound("TEMPERING_DUST", 8, 15, 8),
-    bound("GEM_DUST", 5, 10, 5),
+    bound2("TEMPERING_DUST", 8, 15, 8),
+    bound2("GEM_DUST", 5, 10, 5),
     account("bondstones", 1, 2, 5),
-    bound("TEMPERING_CORE", 1, 2, 3)
+    bound2("TEMPERING_CORE", 1, 2, 3)
   ]),
   Frostmarch: pool("DUNGEON_FROSTMARCH_CHEST", 900, [
     bank("WHITEPINE_LOG", 40, 80, 22),
     bank("FROSTIRON", 30, 60, 22),
     bank("RIME_RESIN", 30, 60, 16),
     account("companionEssence", 60, 100, 15),
-    bound("TEMPERING_DUST", 10, 20, 8),
-    bound("GEM_DUST", 8, 12, 5),
+    bound2("TEMPERING_DUST", 10, 20, 8),
+    bound2("GEM_DUST", 8, 12, 5),
     account("bondstones", 1, 2, 7),
-    bound("TEMPERING_CORE", 1, 2, 5)
+    bound2("TEMPERING_CORE", 1, 2, 5)
   ])
 });
 var REPLACED_SHOP_OFFERS = Object.freeze(["dshop_tempering_satchel", "dshop_gem_dust_cache", "dshop_tempering_core_cache", "dshop_moss_fiber_100", "dshop_greenwood_log_100", "dshop_wolf_pelt_100", "dshop_ironwood_log_100", "dshop_dunewood_100", "dshop_sunscale_100", "dshop_sunstone_ingot_100", "dshop_companion_essence", "dshop_bondstone"]);
@@ -56117,15 +58837,15 @@ var VISIBLE_GEM_TAGS = /* @__PURE__ */ new Set([
   "gem:opportunist_ready"
 ]);
 var text2 = (value) => typeof value === "string" && value.trim() ? value.trim() : void 0;
-var finite = (value) => typeof value === "number" && Number.isFinite(value) ? value : void 0;
+var finite2 = (value) => typeof value === "number" && Number.isFinite(value) ? value : void 0;
 function cue(value, durationMs) {
   if (!value || typeof value !== "object") return void 0;
-  const row = value, at = finite(row.atMs), type = text2(row.type);
+  const row = value, at = finite2(row.atMs), type = text2(row.type);
   if (at === void 0 || at < 0 || at > durationMs || !type || !TYPES.has(type)) return void 0;
-  const castDuration = finite(row.durationMs), amount = finite(row.amount), absorbed = finite(row.absorbed), actionKind = row.actionKind === "damage" || row.actionKind === "heal" || row.actionKind === "shield" ? row.actionKind : void 0, outcome = row.outcome === "critical" || row.outcome === "miss" ? row.outcome : void 0, gemProc = row.gemProc === true;
+  const castDuration = finite2(row.durationMs), amount = finite2(row.amount), absorbed = finite2(row.absorbed), actionKind = row.actionKind === "damage" || row.actionKind === "heal" || row.actionKind === "shield" ? row.actionKind : void 0, outcome = row.outcome === "critical" || row.outcome === "miss" ? row.outcome : void 0, gemProc = row.gemProc === true;
   const states = (Array.isArray(row.states) ? row.states : []).map((item) => {
     if (!item || typeof item !== "object") return void 0;
-    const s2 = item, id2 = text2(s2.id), hp = finite(s2.hp), shield = finite(s2.shield);
+    const s2 = item, id2 = text2(s2.id), hp = finite2(s2.hp), shield = finite2(s2.shield);
     if (!id2 || hp === void 0 || hp < 0 || shield === void 0 || shield < 0) return void 0;
     return { id: id2, hp: Number(hp.toFixed(2)), shield: Number(shield.toFixed(2)) };
   }).filter((item) => Boolean(item)).slice(0, 12);
@@ -56151,30 +58871,30 @@ function projectCombatReplay(lastResolution) {
   if (!lastResolution) return void 0;
   const summary = lastResolution.result.summary;
   if (summary.kind !== "combat") return void 0;
-  const reason = text2(summary.reason), duration = finite(summary.durationMs);
+  const reason = text2(summary.reason), duration = finite2(summary.durationMs);
   if (!reason || !REASONS.has(reason) || duration === void 0 || duration < 0) return void 0;
   const combatants = (Array.isArray(summary.replayCombatants) ? summary.replayCombatants : []).map((item) => {
     if (!item || typeof item !== "object") return void 0;
-    const row = item, id2 = text2(row.id), name = text2(row.name), team = row.team === "players" || row.team === "enemies" ? row.team : void 0, maxHp = finite(row.maxHp), startHp = finite(row.startHp), startShield = finite(row.startShield), boss4 = row.boss === true;
+    const row = item, id2 = text2(row.id), name = text2(row.name), team = row.team === "players" || row.team === "enemies" ? row.team : void 0, maxHp = finite2(row.maxHp), startHp = finite2(row.startHp), startShield = finite2(row.startShield), boss4 = row.boss === true;
     if (!id2 || !name || !team || maxHp === void 0 || maxHp <= 0 || startHp === void 0 || startHp < 0 || startHp > maxHp || startShield === void 0 || startShield < 0) return void 0;
     return { id: id2, name, team, maxHp: Number(maxHp.toFixed(2)), startHp: Number(startHp.toFixed(2)), startShield: Number(startShield.toFixed(2)), boss: boss4 };
   }).filter((item) => Boolean(item)).slice(0, 12);
   const combatantIds = new Set(combatants.map((item) => item.id));
   const statuses = (Array.isArray(summary.replayStatuses) ? summary.replayStatuses : []).map((item) => {
     if (!item || typeof item !== "object") return void 0;
-    const row = item, targetId = text2(row.targetId), sourceId = text2(row.sourceId), kind = row.kind === "buff" || row.kind === "debuff" || row.kind === "dot" || row.kind === "hot" ? row.kind : void 0, tag = text2(row.tag), label = text2(row.label), abilityId = text2(row.abilityId), starts = finite(row.startsAtMs), expires = finite(row.expiresAtMs);
+    const row = item, targetId = text2(row.targetId), sourceId = text2(row.sourceId), kind = row.kind === "buff" || row.kind === "debuff" || row.kind === "dot" || row.kind === "hot" ? row.kind : void 0, tag = text2(row.tag), label = text2(row.label), abilityId = text2(row.abilityId), starts = finite2(row.startsAtMs), expires = finite2(row.expiresAtMs);
     if (!targetId || !combatantIds.has(targetId) || !kind || !tag || !label || starts === void 0 || starts < 0 || starts >= duration || expires === void 0 || expires <= starts) return void 0;
     return { targetId, ...sourceId ? { sourceId } : {}, kind, tag, label, ...abilityId ? { abilityId } : {}, startsAtMs: Math.round(starts), expiresAtMs: Math.round(Math.min(expires, duration)) };
   }).filter((item) => Boolean(item)).slice(0, 96);
   const gemStates = (Array.isArray(summary.replayGemStates) ? summary.replayGemStates : []).map((item) => {
     if (!item || typeof item !== "object") return void 0;
-    const row = item, at = finite(row.atMs);
+    const row = item, at = finite2(row.atMs);
     if (at === void 0 || at < 0 || at > duration) return void 0;
     const states = (Array.isArray(row.states) ? row.states : []).map((state) => {
       if (!state || typeof state !== "object") return void 0;
       const value = state, targetId = text2(value.targetId), tag = text2(value.tag);
       if (!targetId || !combatantIds.has(targetId) || !tag || !VISIBLE_GEM_TAGS.has(tag)) return void 0;
-      const expiries = (Array.isArray(value.expiriesAtMs) ? value.expiriesAtMs : []).map(finite).filter((expiry) => expiry !== void 0 && expiry > at).map((expiry) => Math.round(Math.min(expiry, duration))).filter((expiry) => expiry > at).slice(0, 8).sort((a, b) => a - b);
+      const expiries = (Array.isArray(value.expiriesAtMs) ? value.expiriesAtMs : []).map(finite2).filter((expiry) => expiry !== void 0 && expiry > at).map((expiry) => Math.round(Math.min(expiry, duration))).filter((expiry) => expiry > at).slice(0, 8).sort((a, b) => a - b);
       if (!expiries.length) return void 0;
       return { targetId, tag, expiriesAtMs: expiries };
     }).filter((state) => Boolean(state)).slice(0, 24);
@@ -56182,7 +58902,7 @@ function projectCombatReplay(lastResolution) {
   }).filter((item) => Boolean(item)).slice(0, 128).sort((a, b) => a.atMs - b.atMs);
   const metric = (value, id2) => {
     if (!value || typeof value !== "object") return 0;
-    const raw2 = finite(value[id2]);
+    const raw2 = finite2(value[id2]);
     return raw2 !== void 0 && raw2 >= 0 ? Number(raw2.toFixed(2)) : 0;
   };
   const contributions = combatants.filter((item) => item.team === "players").slice(0, 4).map((item) => ({ id: item.id, damage: metric(summary.damage, item.id), healing: metric(summary.healing, item.id), damageTaken: metric(summary.damageTaken, item.id), interrupts: Math.round(metric(summary.interrupts, item.id)) }));

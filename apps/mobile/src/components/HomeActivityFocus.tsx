@@ -81,13 +81,13 @@ export function HomeActivityFocus(props:Props){
  const requestStop=()=>{setStopFor(activityKey);setStopOpen(true)};
  const isCombat=kind==='combat';
  const stopped=!!preview.stoppedReason;
- const {fight}=useLiveHuntProjection(state??{} as GameState,isCombat&&!stopped&&!!state);
+ const capped=preview.elapsedSeconds>=props.capHours*3600;
+ const {fight}=useLiveHuntProjection(state??{} as GameState,isCombat&&!stopped&&!capped&&!!state);
  const insights=useMemo(()=>idleActivityInsights({kind,rates,preview,resource:resourceRate,maxHp:props.maxHp}),[kind,rates,preview,resourceRate,props.maxHp]);
  const formatted=(n:number)=>formatGameNumber(Math.max(0,Math.round(n)),props.numberMode??'abbreviated',language);
  const count=kind==='combat'?preview.kills:kind==='alchemy'||kind==='processing'?(preview.craftingActions??0):kind==='faith'?(preview.faithActions??0):kind==='training'?(preview.trainingActions??0):preview.kills;
  const liveKills=isCombat&&fight?unclaimedCombatKillCount(Math.max(0,(fight.cursor.projected.activity?.sessionKills??0)-(activity.sessionKills??0)),0):count;
  const canCollect=(isCombat?liveKills:count)>0||stopped;
- const capped=preview.elapsedSeconds>=props.capHours*3600;
  const reserve=Math.max(0,props.capHours-preview.elapsedSeconds/3600);
  const progress=stopped||capped?100:Math.max(0,Math.min(100,100*(preview.nextProgressFraction??((preview.elapsedSeconds%Math.max(1,props.cycleSeconds))/Math.max(1,props.cycleSeconds)))));
  const remaining=Math.max(1,Math.ceil(props.cycleSeconds*(1-progress/100)));
@@ -114,7 +114,7 @@ export function HomeActivityFocus(props:Props){
    </View>
    {isGatheringSceneKind(kind)?<GatheringScene activity={activity} cycleSeconds={props.gatheringCycleSeconds??props.cycleSeconds} reduceMotion={props.reduceMotion} working={!stopped&&!capped}/>:null}
    {kind==='processing'||kind==='alchemy'?<WorkshopScene activity={activity} reduceMotion={props.reduceMotion} working={!stopped&&!capped&&(activity.processing??activity.brew)?.remainingBatches!==0}/>:null}
-   {isCombat&&monster&&props.gameState?<HuntingPreview state={props.gameState} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??'GREENFIELDS'} sceneOnly showVitals/>:null}
+   {isCombat&&monster&&props.gameState?<HuntingPreview key={activityKey} state={props.gameState} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??'GREENFIELDS'} sceneOnly paused={stopped||capped} showVitals/>:null}
    {stop?<Text accessibilityRole="alert" style={[s.warning,{color:C.bad}]}>{gl(stop.title)} · {gl(preview.stoppedReason??'')}</Text>:null}
    {isCombat?<>
     <View style={s.statChips}>

@@ -16,15 +16,15 @@ const row=fixture(),before=JSON.stringify(row);
 const p=previewLegacyTrainingToolEffects(row,proof,'mining');
 assert.deepEqual(p.effects,gatheringToolEffects(row.state as unknown as GameState,'mining'));
 assert.equal(p.effects.count,4);
-assert.ok(Math.abs(p.effects.skillXpMultiplier-1.08)<1e-12);
-assert.ok(Math.abs(p.effects.rarityChanceMultiplier-1.035)<1e-12);
+assert.ok(Math.abs(p.effects.skillXpMultiplier-1.095)<1e-12);
+assert.ok(Math.abs(p.effects.rarityChanceMultiplier-1.065)<1e-12);
 assert.equal(p.requiresRareAuthority,true);
 assert.equal(p.authorizesBonus,false);
 assert.throws(()=>freezeLegacyTrainingToolTerms(row,proof,'mining',120),/rare_authority_required/);
 assert.equal(JSON.stringify(row),before);
 const speed=fixture();speed.state.account.craftedGatheringToolInstances[3].bonus={stat:'speed',basisPoints:800};
 const f=freezeLegacyTrainingToolTerms(speed,proof,'mining',120);
-assert.equal(f.xpBps,800);assert.equal(f.cycleMs,Math.max(1000,Math.round(120000*gatheringToolEffects(speed.state as unknown as GameState,'mining').timeMultiplier)));
+assert.equal(f.xpBps,950);assert.equal(f.cycleMs,Math.max(1000,Math.round(120000*gatheringToolEffects(speed.state as unknown as GameState,'mining').timeMultiplier)));
 const capped=fixture();
 for(const copy of capped.state.account.craftedGatheringToolInstances){copy.rarity='mythic';copy.quality=100;copy.bonus={stat:'speed',basisPoints:800};}
 const cappedTerms=freezeLegacyTrainingToolTerms(capped,proof,'mining',120);

@@ -122,7 +122,17 @@ export interface CraftedGearInstance{
   quality?:number;
   /** Individual per-copy disposal protection. */
   locked?:boolean;
-  acquireSource:'craft';
+  acquireSource:'craft'|'party_event';
+  /** Original server-owned event source, never a synthetic Forge job.
+   * For an event copy, the immutable origin must survive save normalization,
+   * movement, equip/unequip and inspection. */
+  partyEventOrigin?:{
+    version:'party-event-copy-23';
+    sourceKey:string;
+    dropIndex:number;
+    templateKey:string;
+    snapshotDigest:string;
+  };
   sourceReceiptKey:string;
   createdAtMs:number;
   enhancement:GearEnhancementState;

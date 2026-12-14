@@ -7,8 +7,8 @@ import {SectionV2} from './GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography} from '../theme/theme';
 type Difficulty='standard'|'veteran'|'heroic';
-type Request={kind:'status';partyId:string}|{kind:'propose';partyId:string;difficulty:Difficulty}|
- {kind:'accept'|'enroll';partyId:string;revision:number};
+type Request={kind:'status';partyId:string}|{kind:'propose';partyId:string;weekStartMs:number;difficulty:Difficulty}|
+ {kind:'accept'|'enroll';partyId:string;weekStartMs:number;revision:number};
 export interface PartyEnrollmentHost23{
  readonly accountId:string;
  readonly partyId:string;
@@ -87,7 +87,7 @@ export function PartyEventEnrollment23({host}:{host:PartyEnrollmentHost23}){
     <Text style={[typography.bodyStrong,{color:C.text}]}>Difficulty</Text>
     {snapshot.isLeader?<><View style={s.row}>{difficulties.map(d=><GameButton key={d} compact tone="secondary" style={s.flex} title={title(d)} selected={difficulty===d} disabled={pending} onPress={()=>setDifficulty(d)}/>)}</View>
      <Text style={[typography.caption,{color:C.muted}]}>{descriptions[difficulty]}</Text>
-     <GameButton compact title={snapshot.proposal?'Update proposal':'Propose adventure'} disabled={pending||snapshot.proposal?.difficulty===difficulty} onPress={()=>send({kind:'propose',partyId:host.partyId,difficulty})}/></>:
+     <GameButton compact title={snapshot.proposal?'Update proposal':'Propose adventure'} disabled={pending||snapshot.proposal?.difficulty===difficulty} onPress={()=>send({kind:'propose',partyId:host.partyId,weekStartMs:snapshot.weekStartMs,difficulty})}/></>:
      <Text style={[typography.caption,{color:C.muted}]}>{snapshot.proposal?title(snapshot.proposal.difficulty):'Awaiting leader proposal'}</Text>}
    </>}
    <Text style={[typography.bodyStrong,{color:C.text}]}>Party confirmation · {accepted}/{snapshot.roster.length}</Text>
@@ -97,8 +97,8 @@ export function PartyEventEnrollment23({host}:{host:PartyEnrollmentHost23}){
     <Text style={[typography.caption,{color:m.accepted?C.good:C.muted}]}>{m.accepted?'Confirmed':'Waiting'}</Text>
    </View>)}
    {!snapshot.enrolled&&snapshot.proposal?<>
-    {!me?.accepted?<GameButton compact title={'Accept '+title(snapshot.proposal.difficulty)} disabled={pending} onPress={()=>send({kind:'accept',partyId:host.partyId,revision:snapshot.proposal!.revision})}/>:null}
-    {snapshot.isLeader?<GameButton compact title="Enroll party" disabled={pending||accepted!==snapshot.roster.length} onPress={()=>send({kind:'enroll',partyId:host.partyId,revision:snapshot.proposal!.revision})}/>:null}
+    {!me?.accepted?<GameButton compact title={'Accept '+title(snapshot.proposal.difficulty)} disabled={pending} onPress={()=>send({kind:'accept',partyId:host.partyId,weekStartMs:snapshot.weekStartMs,revision:snapshot.proposal!.revision})}/>:null}
+    {snapshot.isLeader?<GameButton compact title="Enroll party" disabled={pending||accepted!==snapshot.roster.length} onPress={()=>send({kind:'enroll',partyId:host.partyId,weekStartMs:snapshot.weekStartMs,revision:snapshot.proposal!.revision})}/>:null}
    </>:null}
   </View>:null}
   {message?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:C.muted}]}>{message}</Text>:null}

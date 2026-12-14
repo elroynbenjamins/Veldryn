@@ -12,15 +12,26 @@ const inactiveStore={getSnapshot:()=>inactive,subscribe:(_listener:Listener)=>()
 // An authoritative GameState replacement naturally starts a new projection.
 // Weak keys avoid retaining prior characters or state snapshots indefinitely.
 const stores=new WeakMap<GameState,ReturnType<typeof createStore>>();
+// Opt-in QA only, including release-mode TestFlight builds with the flag set.
+const perfQA=process.env.EXPO_PUBLIC_ACTIVITY_PERF_QA==='1';
+let lastSlowReport=0;
+function reportProjectionCost(phase:'initial'|'tick',startedAt:number){
+ if(!perfQA)return;
+ const now=Date.now(),elapsedMs=now-startedAt;
+ if(elapsedMs>=50&&now-lastSlowReport>=10000){lastSlowReport=now;console.warn('[ActivityPerf] hunt projection',{phase,elapsedMs});}
+}
 function createStore(state:GameState){
  const clock=Date.now();
  let snapshot:Snapshot={clock,fight:activeCombatHitProjection(state,clock)};
+ if(perfQA)reportProjectionCost('initial',clock);
  const listeners=new Set<Listener>();
  let stopForegroundTicks:(()=>void)|undefined;
  const tick=()=>{
   const clock=Math.max(snapshot.clock,Date.now());
   if(clock===snapshot.clock)return;
+  const startedAt=perfQA?Date.now():0;
   snapshot={clock,fight:activeCombatHitProjection(state,clock,snapshot.fight?.cursor)};
+  if(perfQA)reportProjectionCost('tick',startedAt);
   listeners.forEach(listener=>listener());
  };
  return {

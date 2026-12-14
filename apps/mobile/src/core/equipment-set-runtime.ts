@@ -1,5 +1,6 @@
 import {EQUIPMENT_SETS,equipmentSetDef,equippedSetPieceCount,type EquipmentSetDef} from '../content/equipment-sets';
 import {itemDef} from '../content/items';
+import {partyEquipmentDefinition23,partyEquipmentSetDefinition23} from '../content/party-event-equipment-catalog-23';
 import {equippedCanonicalStatGemBonusesV1} from './equipment-enhancement';
 import {normalizeCraftedGearInstances} from './crafted-gear-instances';
 import type {GameState,GearSlot} from './types';
@@ -119,7 +120,45 @@ export function equipmentSetStaticStatsForCount(set:EquipmentSetDef,pieces:numbe
   return stats;
 }
 
-export function activeEquipmentSetRuntime(state:GameState):EquipmentSetRuntimeSummary{
+/** Exact equipped event receipts only. Shared-bank transfer does not
+ * change original source ownership. This read model is NOT DB proof.
+ * Reject duplicate markers/receipts, mismatched slots and foreign origins.
+ * Event sets never fall back to item-ID-only legacy gear counting. */
+export function equippedPartySetPieces23(state:GameState,setId:string):number{
+ const set=partyEquipmentSetDefinition23(setId),character=state.character;
+ if(!set||!character)return 0;
+ const copies=state.account.craftedGearInstances??[];
+ const equipped=Object.entries(character.equipment);
+ const chars=[character,...(state.otherCharacters??[]).map(x=>x.character)];
+ const allMarkers=chars.flatMap(ch=>Object.values(ch.equipmentInstanceIds??{}));
+ const stackMarkers=[state.inventory.stacks,state.bank.stacks,state.overflow.stacks,
+  character.equipmentPouch?.stacks??[],...(state.otherCharacters??[]).flatMap(x=>
+   [x.inventory.stacks,x.overflow.stacks,x.character.equipmentPouch?.stacks??[]])].flat().map(x=>x.instanceId);
+ const seen=new Set<string>();
+ for(const [slot,itemId] of equipped){
+  if(!itemId||!set.itemIds.includes(itemId))continue;
+  const definition=partyEquipmentDefinition23(itemId);
+  const marker=character.equipmentInstanceIds?.[slot as GearSlot];
+  if(!definition||definition.slot!==slot||!marker||seen.has(itemId)||
+   allMarkers.filter(x=>x===marker).length!==1||stackMarkers.includes(marker))continue;
+  const raw=copies.filter(x=>x.id===marker);
+  if(raw.length!==1||raw[0].itemId!==itemId)continue;
+  const copy=normalizeCraftedGearInstances(raw)[0];
+  const origin=copy?.partyEventOrigin;
+  if(copy?.acquireSource!=='party_event'||!origin||
+   origin.templateKey!==definition.templateKey||
+   !state.account.longTermAccountScopeId||
+   origin.sourceKey.split(':')[2]!==state.account.longTermAccountScopeId||
+   copies.filter(x=>x.sourceReceiptKey===copy.sourceReceiptKey).length!==1)continue;
+  seen.add(itemId);
+ }
+ return seen.size;
+}
+
+/** Explicit internal review opt-in only. Ordinary released callers retain
+ * their old behavior; a later server rollout must bind the option to
+ * verified persisted event copies, not a client request. */
+export function activeEquipmentSetRuntime(state:GameState,partyEventReview23=false):EquipmentSetRuntimeSummary{
   const total=emptyEquipmentSetStats();
   if(!state.character)return {stats:total,activeSets:[]};
   const setIds=new Set<string>();
@@ -132,6 +171,19 @@ export function activeEquipmentSetRuntime(state:GameState):EquipmentSetRuntimeSu
   }
   const activeSets:ActiveEquipmentSetRuntime[]=[];
   for(const setId of setIds){
+    const eventSet=partyEquipmentSetDefinition23(setId);
+    if(eventSet){
+      if(!partyEventReview23)continue;
+      const pieces=equippedPartySetPieces23(state,setId);
+      if(!pieces)continue;
+      const staticStats=emptyEquipmentSetStats();
+      if(pieces>=2)addStats(staticStats,eventSet.staticStats);
+      addStats(total,staticStats);
+      activeSets.push({setId,setName:eventSet.name,tier:'T'+eventSet.tier,pieces,
+        activeThresholds:pieces>=2?[2]:[],staticStats,
+        sixPieceStatus:'locked'});
+      continue;
+    }
     const set=equipmentSetDef(setId);if(!set)continue;
     const pieces=equippedSetPieceCount(state.character.equipment,set);
     const staticStats=equipmentSetStaticStatsForCount(set,pieces);
@@ -170,8 +222,8 @@ export function equipmentSetBonusCoverage(){
  * Critical Damage is special: its underlying base is the 0.50 critical
  * damage bonus above a 1.0 normal hit (displayed as a 1.5x crit).
  */
-export function activeEquipmentBuildStats(state:GameState):EquipmentSetStats{
-  const sets=activeEquipmentSetRuntime(state).stats;
+export function activeEquipmentBuildStats(state:GameState,partyEventReview23=false):EquipmentSetStats{
+  const sets=activeEquipmentSetRuntime(state,partyEventReview23).stats;
   const gems=equippedCanonicalStatGemBonusesV1(state);
   const weapon=equippedWeaponBonusStats(state);
   const equipment=equippedEquipmentBonusStats(state);
@@ -203,8 +255,8 @@ export function activeEquipmentBuildStats(state:GameState):EquipmentSetStats{
  * T1–T4 six-piece bonuses are always-on stats. T5+ conditional mechanics
  * remain event hooks until their actual skill/ally/barrier triggers exist.
  */
-export function equipmentSetCombatModifiers(state:GameState,baseCritChance=.05,baseAccuracy=.84){
-  const stats=activeEquipmentBuildStats(state);
+export function equipmentSetCombatModifiers(state:GameState,baseCritChance=.05,baseAccuracy=.84,partyEventReview23=false){
+  const stats=activeEquipmentBuildStats(state,partyEventReview23);
   const baseCritDamage=0.50;
   const accuracyMultiplier=Math.min(.99,baseAccuracy+stats.accuracy)/baseAccuracy;
   const baseCritExpected=1+baseCritChance*baseCritDamage;

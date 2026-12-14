@@ -474,7 +474,10 @@ async function appleEntryAndLinking() {
   try {
     await entry.mount();entry.behavior.appleCancel=true;await entry.press('Continue with Apple');
     assert.equal(entry.auth.session,null);assert.deepEqual(entry.calls.apple,[null]);
+    await entry.press('Create a new account');
+    assert.ok(entry.findButton('Continue with Apple'),'Apple-enabled iOS builds must offer Apple on Create account as well as Sign in');
     entry.behavior.appleCancel=false;await entry.press('Continue with Apple');await entry.rerender();
+    assert.equal(entry.calls.create.length,0,'Apple signup must not also submit email/password signup');
     assert.equal(entry.auth.session.user.id,'new-apple');assert.ok(visibleText(entry.root()).includes('Linked account'));
     assert.equal(entry.findButton('Continue with Apple'),undefined,'linked account hides duplicate link button');
   } finally {await entry.cleanup();}

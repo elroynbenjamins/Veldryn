@@ -156,7 +156,13 @@ export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false,coop
     const compilerShim=ONLINE_COMPILER_SHIMS.get(args.path);
     // Explicit review-only gameplay build: allow just the pure compiler, its
     // catalogue and validation. Regional full-engine/co-op imports stay blocked.
-    if(compactSkillCompiler&&onlineTree&&['../src/server/combat/v2/build-contract','../src/server/combat/v2/skill-catalog','../src/server/combat/v2/skill-build-compiler'].includes(args.path))return;
+    // Co-op reaches the saved selection through gameplay-tree-authority-v2's
+    // readEncounterTreeV2, which calls completeUnlockedSkillSlotsV2 and
+    // serverBuildCatalogV2 before the compiler ever runs. Allowing only the
+    // compiler left those two shimmed, so co-op entry threw the disabled
+    // message from the tree read, outside coop-loadout's catch, and answered
+    // 503. The co-op bundle needs the same three pure modules gameplay does.
+    if((compactSkillCompiler||coopSkillCompiler)&&onlineTree&&['../src/server/combat/v2/build-contract','../src/server/combat/v2/skill-catalog','../src/server/combat/v2/skill-build-compiler'].includes(args.path))return;
     // Co-op needs the same pure compiler to derive a saved build, and nothing
     // else: its entrypoint imports only skill-build-compiler, whose own inputs
     // are the reviewed COMPACT_COMPILER_INPUTS set. The encounter engine stays
@@ -242,8 +248,30 @@ export function assertLegacyEdgeIsolation(result,outputName,{compactSkillCompile
  * the bundle, and require it to declare parameters.
  */
 export function assertRealCompilerDefinition(js,outputName){
- const found=[...js.matchAll(/function (compileServerSkillBuildV2[A-Za-z0-9_$]*)\(([^)]*)\)/g)];
- if(found.length!==1)throw Error('compact_compiler_definition_count:'+outputName+':'+found.length+':'+found.map(m=>m[1]).join(','));
- if(!found[0][2].trim())throw Error('compact_candidate_still_shimmed:'+outputName+':'+found[0][1]);
- return {entry:outputName,compiler:found[0][1],parameters:found[0][2].split(',').length};
+ return assertSavedSkillPathUsable(js,outputName).compiler;
+}
+
+/**
+ * The whole saved-skill path, not just the compiler.
+ *
+ * A co-op candidate once passed a compiler-only check and still answered 503,
+ * because the saved selection is read through readEncounterTreeV2, which calls
+ * completeUnlockedSkillSlotsV2 and serverBuildCatalogV2 first. Those were still
+ * shimmed, and their throw happens outside coop-loadout's catch. So check every
+ * function the path runs, and the catalogue it reads.
+ */
+export function assertSavedSkillPathUsable(js,outputName){
+ const real=name=>{
+  const found=[...js.matchAll(new RegExp('function ('+name+'[A-Za-z0-9_$]*)\\(([^)]*)\\)','g'))];
+  if(found.length!==1)throw Error('saved_skill_definition_count:'+outputName+':'+name+':'+found.length+':'+found.map(m=>m[1]).join(','));
+  if(!found[0][2].trim())throw Error('saved_skill_path_still_shimmed:'+outputName+':'+found[0][1]);
+  return {name:found[0][1],parameters:found[0][2].split(',').length};
+ };
+ // The disabled catalogue is an empty frozen object, so a bundle carrying it
+ // can name every class and still score nothing.
+ if(/CLASS_NAMES_V2 = Object\.freeze\(\{\s*\}\)/.test(js))throw Error('saved_skill_catalogue_still_shimmed:'+outputName);
+ return {entry:outputName,
+  compiler:real('compileServerSkillBuildV2'),
+  slots:real('completeUnlockedSkillSlotsV2'),
+  catalogue:real('serverBuildCatalogV2')};
 }

@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {liveEdgeCombatV2IsolationPlugin,assertLegacyEdgeIsolation,assertRealCompilerDefinition} from './combat-v2-live-edge-isolation.mjs';
+import {liveEdgeCombatV2IsolationPlugin,assertLegacyEdgeIsolation,assertSavedSkillPathUsable} from './combat-v2-live-edge-isolation.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const require=createRequire(path.join(root,'backend/package.json'));
 // Keep source labels deterministic regardless of where this tool was invoked.
@@ -65,8 +65,8 @@ if(coopBuilt.outputFiles.length!==1)throw Error('Unexpected coop bundle output c
 if(coopSkillCompiler){
  assertLegacyEdgeIsolation(coopBuilt,'coop',{compactSkillCompiler:true});
  if(!Object.keys(coopBuilt.metafile.inputs).some(input=>input.endsWith('/combat/v2/skill-build-compiler.ts')))throw Error('coop_compact_candidate_missing_real_compiler');
- assertRealCompilerDefinition(coopBuilt.outputFiles[0].text,'coop');
- assertRealCompilerDefinition(coopCheckedInSource,'coop-committed');
+ assertSavedSkillPathUsable(coopBuilt.outputFiles[0].text,'coop');
+ assertSavedSkillPathUsable(coopCheckedInSource,'coop-committed');
 }
 const coopCheckedIn=readFileSync(coopOutput,'utf8'),coopRebuilt=coopBuilt.outputFiles[0].text;
 if(coopCheckedIn!==coopRebuilt){

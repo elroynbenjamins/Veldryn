@@ -252,12 +252,22 @@ jobs:
           # specifier check proves nothing, and the disabled message belongs to
           # the encounter-engine shims too. The definition is what separates
           # them: the stub takes no parameters.
-          if ! grep -Eq 'function compileServerSkillBuildV2\(serverEnabled, input' "$coop"; then
-            echo "::error::Cannot enable co-op saved Skills: the committed co-op bundle carries the stubbed compiler."
-            exit 1
-          fi
-          if [ "$(grep -cE 'function compileServerSkillBuildV2[A-Za-z0-9_$]*\(' "$coop")" != "1" ]; then
-            echo "::error::The committed co-op bundle defines the skill compiler more than once."
+          # The saved selection is read through readEncounterTreeV2, which runs
+          # completeUnlockedSkillSlotsV2 and serverBuildCatalogV2 before the
+          # compiler; a compiler-only check once passed a bundle that still
+          # answered 503 from the tree read.
+          for fn in compileServerSkillBuildV2 completeUnlockedSkillSlotsV2 serverBuildCatalogV2; do
+            if [ "$(grep -cE "function ${fn}[A-Za-z0-9_$]*\(" "$coop")" != "1" ]; then
+              echo "::error::The committed co-op bundle does not define ${fn} exactly once."
+              exit 1
+            fi
+            if grep -Eq "function ${fn}[A-Za-z0-9_$]*\(\)" "$coop"; then
+              echo "::error::Cannot enable co-op saved Skills: ${fn} is the stub, which takes no arguments."
+              exit 1
+            fi
+          done
+          if grep -Eq 'CLASS_NAMES_V2 = Object\.freeze\(\{ *\})' "$coop"; then
+            echo "::error::Cannot enable co-op saved Skills: the committed co-op bundle has an empty class catalogue."
             exit 1
           fi
           # And the draft encounter engine still must not be in there.

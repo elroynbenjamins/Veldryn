@@ -54356,6 +54356,19 @@ var BUILD_RULES_V2 = {
 };
 var isSlot = (s2) => GEAR_SLOTS_V2.includes(s2);
 var talentPointsAtLevelV2 = (level) => BUILD_RULES_V2.talentPointLevels.filter((x) => level >= x).length;
+function completeUnlockedSkillSlotsV2(selected2, verified, catalog2, progressionOnly = false) {
+  const { classId, level } = verified;
+  const slots = level >= BUILD_RULES_V2.specializationLevel ? BUILD_RULES_V2.activeSlots : BUILD_RULES_V2.earlyActiveSlots;
+  if (progressionOnly && (level < BUILD_RULES_V2.specializationLevel || selected2.specializationId !== null && selected2.activeSkills.length !== BUILD_RULES_V2.earlyActiveSlots)) return selected2;
+  const specializationId = level >= BUILD_RULES_V2.specializationLevel && selected2.specializationId === null && selected2.capstoneId === null ? Object.values(catalog2.specializationsById).find((s2) => s2.classId === classId)?.id ?? null : selected2.specializationId;
+  const activeSkills = [...selected2.activeSkills];
+  const candidates = Object.values(catalog2.skillsById).filter((s2) => s2.classId === classId && s2.unlockLevel <= level).sort((a, b) => a.unlockLevel - b.unlockLevel);
+  for (const skill2 of candidates) {
+    if (activeSkills.length >= slots) break;
+    if (!activeSkills.some((s2) => s2.skillId === skill2.id)) activeSkills.push({ skillId: skill2.id, variantId: skill2.defaultVariantId });
+  }
+  return { ...selected2, specializationId, activeSkills };
+}
 function validateBuildV2(verified, requested, catalog2) {
   const issues = [];
   const issue = (code, at) => {
@@ -55063,22 +55076,6 @@ function parseLoadoutSkillsV2(v) {
 
 // online/gameplay-tree-authority-v2.ts
 init_progression();
-
-// live-edge-v2-disabled:legacy-blocked-skill-validation
-function validateBuildV22() {
-  throw Error("combat_v2_not_available_in_live_edge_bundle");
-}
-function completeUnlockedSkillSlotsV2() {
-  throw Error("combat_v2_not_available_in_live_edge_bundle");
-}
-
-// live-edge-v2-disabled:legacy-blocked-skill-catalog
-var CLASS_NAMES_V22 = Object.freeze({});
-function serverBuildCatalogV22() {
-  throw Error("combat_v2_not_available_in_live_edge_bundle");
-}
-
-// online/gameplay-tree-authority-v2.ts
 var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "evasionFlat": 252, "evasionBps": 1800, "hasteBps": 1200, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
 var fail = (reason) => {
   throw Error("choice_stats_" + reason);
@@ -55100,7 +55097,7 @@ function compileGameplayTreeV2(classId, level, nodes) {
 function compileGameplaySkillSelectionV2(classId, level, raw2) {
   const selected2 = parseLoadoutSkillsV2(raw2);
   if (!selected2 || !CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60) return fail("skill_selection");
-  const validation = validateBuildV22({ classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, { ...selected2, equipment: {} }, serverBuildCatalogV22({}, {}));
+  const validation = validateBuildV2({ classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, { ...selected2, equipment: {} }, serverBuildCatalogV2({}, {}));
   if (!validation.valid) return fail("skill_selection_" + validation.issues.map((x) => x.code).join(","));
   return selected2;
 }
@@ -55122,7 +55119,7 @@ async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills 
     if (row.skills !== null) {
       const saved = parseLoadoutSkillsV2(row.skills);
       if (!saved) return fail("skill_selection");
-      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: c.level, ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV22({}, {}), true);
+      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: c.level, ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
       skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
     }
   }

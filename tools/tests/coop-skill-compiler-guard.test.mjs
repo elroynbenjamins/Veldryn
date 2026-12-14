@@ -33,9 +33,11 @@ assert.ok(bundle.includes('COOP_SKILL_TREE_AUTHORITY") === "true" && coopSavedSk
 // The shim label is still an input, because regional-combat.ts keeps its own
 // shimmed import, so its presence proves nothing either way. What proves the
 // co-op path is the definition the bundle actually carries.
-const {assertRealCompilerDefinition}=await import('../combat-v2-live-edge-isolation.mjs');
-const definition=assertRealCompilerDefinition(bundle,'coop-committed');
-assert.ok(definition.parameters>1,'The committed co-op compiler must take the real argument list');
+const {assertSavedSkillPathUsable}=await import('../combat-v2-live-edge-isolation.mjs');
+const path2=assertSavedSkillPathUsable(bundle,'coop-committed');
+// Every function readEncounterTreeV2 runs before the compiler must be real too:
+// their throw lands outside coop-loadout's catch and answers 503.
+for(const part of ['compiler','slots','catalogue'])assert.ok(path2[part].parameters>1,'The committed co-op '+part+' must take the real argument list');
 // The encounter engine stays out: co-op imports skill-build-compiler directly,
 // never skill-effects, which also pulls engine-v2-review.
 assert.ok(!source.includes("combat/v2/skill-effects"),'coop-loadout must not import the engine wrapper');

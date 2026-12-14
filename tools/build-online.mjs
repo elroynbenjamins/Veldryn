@@ -2,7 +2,7 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {liveEdgeCombatV2IsolationPlugin,assertLegacyEdgeIsolation,assertRealCompilerDefinition} from './combat-v2-live-edge-isolation.mjs';
+import {liveEdgeCombatV2IsolationPlugin,assertLegacyEdgeIsolation,assertSavedSkillPathUsable} from './combat-v2-live-edge-isolation.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const require=createRequire(path.join(root,'backend/package.json'));
 // Keep source labels deterministic regardless of where this tool was invoked.
@@ -27,7 +27,7 @@ if(!process.argv.includes('--gameplay-only')){
  if(coopSkillCompiler){
   assertLegacyEdgeIsolation(coop,'coop',{compactSkillCompiler:true});
   if(!Object.keys(coop.metafile.inputs).some(input=>input.endsWith('/combat/v2/skill-build-compiler.ts')))throw Error('coop_compact_candidate_missing_real_compiler');
-  assertRealCompilerDefinition(coop.outputFiles[0].text,'coop');
+  assertSavedSkillPathUsable(coop.outputFiles[0].text,'coop');
  }
  writeFileSync(coopPath,coop.outputFiles[0].contents);
 }

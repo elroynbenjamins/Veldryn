@@ -39,8 +39,21 @@ async function request(fetcher,path,params){
 }
 async function responseJson(response){
  try{
-  const raw=await response.text();
-  if(raw.length>65536)throw Error();
+  const reader=response.body?.getReader();
+  if(!reader)throw Error();
+  const maxBytes=65536;
+  let bytes=0,raw='';
+  const bodyDecoder=new TextDecoder('utf-8',{fatal:true});
+  try{
+   for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    bytes+=value.byteLength;
+    if(bytes>maxBytes){void reader.cancel().catch(()=>{});throw Error();}
+    raw+=bodyDecoder.decode(value,{stream:true});
+   }
+   raw+=bodyDecoder.decode();
+  }finally{reader.releaseLock();}
   const data=JSON.parse(raw);if(!object(data))throw Error();return data;
  }catch{throw new AppleGrantError('provider_response');}
 }

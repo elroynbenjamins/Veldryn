@@ -27,6 +27,7 @@ const TRACK_GLYPH:Record<MasteryTrack,Glyph>={profession:'skillGathering',monste
 const SKILL_GLYPH:Partial<Record<SkillId,Glyph>>={mining:'skillGathering',woodcutting:'skillGathering',fishing:'skillFishing',herbalism:'skillHerbalism',smithing:'skillCrafting',cooking:'supplies',alchemy:'skillAlchemy',tailoring:'skillTailoring',enchanting:'trials'};
 const skillGlyph=(skillId?:SkillId):Glyph=>(skillId&&SKILL_GLYPH[skillId])||'skillCrafting';
 const rowGlyph=(row:MasteryBrowserRow):Glyph=>row.track==='profession'?skillGlyph(row.skillId):TRACK_GLYPH[row.track];
+const ROW_LIMIT=12;
 const tierLabel=(value:string)=>value.charAt(0).toUpperCase()+value.slice(1);
 const percentText=(value:number)=>`+${Number(value.toFixed(2))}%`;
 
@@ -39,7 +40,7 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
  const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
  const [tab,setTab]=useState<MasteryTab>('profession');
  const [query,setQuery]=useState(''),[group,setGroup]=useState<string|undefined>(),[region,setRegion]=useState<string|undefined>();
- const [status,setStatus]=useState<MasteryBrowserStatus>('all'),[sort,setSort]=useState<MasteryBrowserSort>('rank'),[limit,setLimit]=useState(20);
+ const [status,setStatus]=useState<MasteryBrowserStatus>('all'),[sort,setSort]=useState<MasteryBrowserSort>('rank'),[limit,setLimit]=useState(ROW_LIMIT);
  const [detail,setDetail]=useState<MasteryBrowserRow|undefined>(),[showFilters,setShowFilters]=useState(false),[showHelp,setShowHelp]=useState(false);
  const [showAllSkills,setShowAllSkills]=useState(false),[recordLimit,setRecordLimit]=useState(5);
 
@@ -56,7 +57,7 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
  const recommended=useMemo(()=>masteryBrowserRecommendation(rows),[rows]);
  const filtered=!!group||!!region||status!=='all'||sort!=='rank';
 
- const openTab=(next:MasteryTab)=>{setTab(next);setQuery('');setGroup(undefined);setRegion(undefined);setStatus('all');setSort('rank');setLimit(20)};
+ const openTab=(next:MasteryTab)=>{setTab(next);setQuery('');setGroup(undefined);setRegion(undefined);setStatus('all');setSort('rank');setLimit(ROW_LIMIT)};
  const openMonstersOfFamily=(familyId:string)=>{openTab('monster');setGroup(familyId)};
  const unitLabel=(row:MasteryBrowserRow)=>row.unit==='actions'?p('actions'):row.unit==='kills'?p('kills'):p('points');
  const groupLabel=(value:string)=>localizeGameplay(language,value);
@@ -85,7 +86,7 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
     </Panel>
 
     {recommended?<View style={s.block}>
-     <View style={s.sectionHead}><View style={s.flex}><SectionHeadingV2 domain="crafting">{p("Next milestone")}</SectionHeadingV2></View><Text style={s.sectionMeta}>{p("Suggested")}</Text></View>
+     <View style={s.sectionHead}><View style={s.flex}><SectionHeadingV2 domain="crafting">{p("Recommended mastery target · optional")}</SectionHeadingV2></View><Text style={s.sectionMeta}>{p("Optional")}</Text></View>
      <Pressable accessibilityRole="button" accessibilityLabel={p("Next milestone")+': '+recommended.name} onPress={()=>setDetail(recommended)} style={({pressed})=>[s.target,pressed&&s.pressed]}>
       <View style={[s.art,{borderColor:recommended.accent??C.info}]}><LineworkIcon name={rowGlyph(recommended)} size={22} tint={recommended.accent??C.info}/></View>
       <View style={s.flex}><Text style={s.rowName}>{recommended.name}</Text><Text style={s.targetHint}>{p(recommended.nextMilestone?.label??'')}</Text></View>
@@ -94,19 +95,19 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
     </View>:null}
 
     <View style={s.block}>
-     <View style={s.sectionHead}><View style={s.flex}><SectionHeadingV2 domain="crafting">{p(hero.listTitle)}</SectionHeadingV2></View><Text style={s.sectionMeta}>{visible.length+' '+p("records")}</Text></View>
+     <View style={s.sectionHead}><View style={s.flex}><SectionHeadingV2 domain="crafting">{p(hero.listTitle)}</SectionHeadingV2><Text style={s.copy}>{t("Browse mastery you have already started. Unearned bonus visibility is derived from the existing R10/R20/R30/R40/R50 roadmap.")}</Text></View><Text style={s.sectionMeta}>{visible.length+' '+p("records")}</Text></View>
      <View style={s.tools}>
-      <SearchField style={s.flex} value={query} onChangeText={value=>{setQuery(value);setLimit(20)}} placeholder={p(hero.searchPlaceholder)} accessibilityLabel={p(hero.searchPlaceholder)}/>
+      <SearchField style={s.flex} value={query} onChangeText={value=>{setQuery(value);setLimit(ROW_LIMIT)}} placeholder={p(hero.searchPlaceholder)} accessibilityLabel={p(hero.searchPlaceholder)}/>
       <Pressable accessibilityRole="button" accessibilityLabel={p("Sort & filter")} onPress={()=>setShowFilters(true)} style={({pressed})=>[s.iconButton,s.filterButton,filtered&&{borderColor:E.goldSoft},pressed&&s.pressed]}><LineworkIcon name="filter" size={22} tint={filtered?E.goldSoft:C.muted}/>{filtered?<View style={[s.filterDot,{backgroundColor:E.goldSoft}]}/>:null}</Pressable>
      </View>
      {groups.length>1?<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} showsVerticalScrollIndicator={false}>
-      <FilterChipV2 domain="crafting" label={p("All")} selected={!group} onPress={()=>{setGroup(undefined);setLimit(20)}}/>
-      {groups.map(entry=><FilterChipV2 key={entry.id} domain="crafting" label={groupLabel(entry.label)} selected={group===entry.id} onPress={()=>{setGroup(group===entry.id?undefined:entry.id);setLimit(20)}}/>)}
+      <FilterChipV2 domain="crafting" label={p(track==='profession'?"All skills":"All")} selected={!group} onPress={()=>{setGroup(undefined);setLimit(ROW_LIMIT)}}/>
+      {groups.map(entry=><FilterChipV2 key={entry.id} domain="crafting" label={groupLabel(entry.label)} selected={group===entry.id} onPress={()=>{setGroup(group===entry.id?undefined:entry.id);setLimit(ROW_LIMIT)}}/>)}
      </ScrollView>:null}
      {visible.length?<View style={s.list}>
-      {visible.slice(0,limit).map(row=><MasteryRow key={row.track+row.id} row={row} styles={s} C={C} E={E} num={num} unit={unitLabel(row)} subtitle={[groupLabel(row.group),row.region?p(row.region):''].filter(Boolean).join(' · ')} nextLabel={row.mastered?p("Mastered"):row.nextMilestone?'R'+row.nextMilestone.rank+' · '+p(row.nextMilestone.label):p("Next rank")} onPress={()=>setDetail(row)}/>)}
+      {visible.slice(0,limit).map(row=><MasteryRow key={row.track+row.id} row={row} styles={s} C={C} E={E} num={num} unit={unitLabel(row)} subtitle={[groupLabel(row.group),row.region?p(row.region):''].filter(Boolean).join(' · ')} nextLabel={row.mastered?p("Mastered"):row.nextMilestone?'R'+row.nextMilestone.rank+' · '+p(row.nextMilestone.label):p("Next rank")} badge={row.mastered?labelCaseV2(t("MASTERED"),language):row.remainingBonusCount?t("{count} bonuses left",{count:row.remainingBonusCount}):p("Not started")} onPress={()=>setDetail(row)}/>)}
      </View>:<Text style={s.empty}>{p("No records match these filters.")}</Text>}
-     {visible.length>limit?<GameButton compact tone="secondary" title={p("Show more records")} onPress={()=>setLimit(value=>value+20)}/>:null}
+     {visible.length>limit?<GameButton compact tone="secondary" title={p("Show more records")} onPress={()=>setLimit(value=>value+ROW_LIMIT)}/>:null}
     </View>
    </>}
   </ScrollView>
@@ -143,14 +144,14 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <GameModalHeader domain="crafting" title={p("Sort & filter")} onClose={()=>setShowFilters(false)}/>
     <Text style={s.detailLabel}>{labelCaseV2(p("Sort by"),language)}</Text>
-    <View style={s.chipRow}>{([['rank',"Highest rank"],['next',"Closest to next rank"],['name',"Name"]] as const).map(([id,label])=><FilterChipV2 key={id} domain="crafting" label={p(label)} selected={sort===id} onPress={()=>setSort(id)}/>)}</View>
+    <View style={s.chipRow}>{([['rank',"Highest Rank"],['next',track==='profession'?"Closest to R50":"Closest to next rank"],['name',"Name"]] as const).map(([id,label])=><FilterChipV2 key={id} domain="crafting" label={p(label)} selected={sort===id} onPress={()=>setSort(id)}/>)}</View>
     <Text style={s.detailLabel}>{labelCaseV2(p("Progress"),language)}</Text>
-    <View style={s.chipRow}>{([['all',"All records"],['progress',"In progress"],['mastered',"Mastered"],['untrained',"Not trained"]] as const).map(([id,label])=><FilterChipV2 key={id} domain="crafting" label={p(label)} selected={status===id} onPress={()=>setStatus(id)}/>)}</View>
+    <View style={s.chipRow}>{([['all',"All records"],['progress',"In progress"],['mastered',"Mastered only"],['untrained',"Not trained"]] as const).map(([id,label])=><FilterChipV2 key={id} domain="crafting" label={p(label)} selected={status===id} onPress={()=>setStatus(id)}/>)}</View>
     {regions.length>1?<><Text style={s.detailLabel}>{labelCaseV2(p("Region"),language)}</Text>
-     <View style={s.chipRow}><FilterChipV2 domain="crafting" label={p("All")} selected={!region} onPress={()=>setRegion(undefined)}/>{regions.map(entry=><FilterChipV2 key={entry.id} domain="crafting" label={p(entry.label)} selected={region===entry.id} onPress={()=>setRegion(region===entry.id?undefined:entry.id)}/>)}</View></>:null}
+     <View style={s.chipRow}><FilterChipV2 domain="crafting" label={p("All regions")} selected={!region} onPress={()=>setRegion(undefined)}/>{regions.map(entry=><FilterChipV2 key={entry.id} domain="crafting" label={p(entry.label)} selected={region===entry.id} onPress={()=>setRegion(region===entry.id?undefined:entry.id)}/>)}</View></>:null}
     <View style={s.split}>
-     <View style={s.flex}><GameButton compact tone="secondary" title={p("Reset")} onPress={()=>{setSort('rank');setStatus('all');setRegion(undefined);setGroup(undefined);setQuery('');setLimit(20);setShowFilters(false)}}/></View>
-     <View style={s.flex}><GameButton compact title={p("Apply")} onPress={()=>{setLimit(20);setShowFilters(false)}}/></View>
+     <View style={s.flex}><GameButton compact tone="secondary" title={p("Reset")} onPress={()=>{setSort('rank');setStatus('all');setRegion(undefined);setGroup(undefined);setQuery('');setLimit(ROW_LIMIT);setShowFilters(false)}}/></View>
+     <View style={s.flex}><GameButton compact title={p("Apply")} onPress={()=>{setLimit(ROW_LIMIT);setShowFilters(false)}}/></View>
     </View>
    </ScrollView>
   </GameModalSurface>
@@ -181,7 +182,7 @@ function HeroStats({items,styles:s}:{items:readonly {label:string;value:string;s
  </View>)}</View>;
 }
 
-function MasteryRow({row,styles:s,C,E,num,unit,subtitle,nextLabel,onPress}:{row:MasteryBrowserRow;styles:ReturnType<typeof makeStyles>;C:ThemeColors;E:ReturnType<typeof equipmentTheme>;num:(value:number)=>string;unit:string;subtitle:string;nextLabel:string;onPress:()=>void}){
+function MasteryRow({row,styles:s,C,E,num,unit,subtitle,nextLabel,badge,onPress}:{row:MasteryBrowserRow;styles:ReturnType<typeof makeStyles>;C:ThemeColors;E:ReturnType<typeof equipmentTheme>;num:(value:number)=>string;unit:string;subtitle:string;nextLabel:string;badge?:string;onPress:()=>void}){
  return <Pressable accessibilityRole="button" accessibilityLabel={row.name+' · Rank '+row.rank+' of '+row.maxRank} onPress={onPress} style={({pressed})=>[s.row,row.mastered&&{borderColor:C.good,backgroundColor:C.goodSurface},pressed&&s.pressed]}>
   <View style={s.rowTop}>
    <View style={[s.art,{borderColor:row.accent??E.goldSoft}]}><LineworkIcon name={rowGlyph(row)} size={22} tint={row.accent??E.goldSoft}/></View>
@@ -189,7 +190,7 @@ function MasteryRow({row,styles:s,C,E,num,unit,subtitle,nextLabel,onPress}:{row:
    <View style={s.rowRank}><Text style={[s.rankValue,row.mastered&&{color:C.good}]}>{'R'+row.rank}</Text><Text style={s.meta}>{'/ '+row.maxRank}</Text></View>
   </View>
   <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:row.maxPoints,now:row.points}} style={s.progressTrack}><View style={[s.progressFill,{width:(row.trackProgress*100+'%') as `${number}%`,backgroundColor:row.mastered?C.good:E.goldSoft}]}/></View>
-  <View style={s.rowFoot}><Text style={s.meta}>{num(row.points)+' / '+num(row.maxPoints)+' '+unit}</Text><Text style={s.rowNext}>{nextLabel}</Text></View>
+  <View style={s.rowFoot}><Text style={s.meta}>{num(row.points)+' / '+num(row.maxPoints)+' '+unit}</Text>{badge?<Text style={[s.meta,row.mastered&&{color:C.good}]}>{badge}</Text>:null}<Text style={s.rowNext}>{nextLabel}</Text></View>
  </Pressable>;
 }
 
@@ -245,7 +246,7 @@ function HallTab({state,language,t,p,num,C,E,s,onOpenSkill,onProfile,showAllSkil
     <View style={s.flex}><Text style={s.rowName}>{row.name}</Text><Text style={s.meta}>{localizeGameplay(language,masterySkillName(row.skillId))+' · '+prestige.badge}</Text></View>
     <Text style={[s.rankValue,{color:C.good}]}>R50</Text></View>
    </View>)}</View>:<Text style={s.empty}>{t("Reach Rank 50 on any profession activity or recipe to create your first permanent Mastered Record.")}</Text>}
-   {records.length>recordLimit?<GameButton compact tone="secondary" title={t("Show more records")} onPress={()=>setRecordLimit(value=>value+20)}/>:null}
+   {records.length>5?<GameButton compact title={recordLimit>=records.length?p("Show fewer"):t("Show more records")} tone="secondary" onPress={()=>setRecordLimit(limit=>limit>=records.length?5:Math.min(records.length,limit+20))}/>:null}
    {records.length&&onProfile?<GameButton compact title={t("Choose Profile Mastery Showcase")} onPress={onProfile}/>:null}
    <Text style={s.copy}>{p("The Hall recognizes mastery. It does not grant extra combat or gathering power.")}</Text>
   </View>

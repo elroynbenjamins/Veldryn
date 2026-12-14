@@ -26,6 +26,9 @@ export interface MasteryBrowserRow{
  /** 0–1 across the whole track, for the row's bar. */ trackProgress:number;
  /** 0–1 inside the current rank. */ rankProgress:number;
  pointsToNextRank:number;mastered:boolean;trained:boolean;unit:MasteryUnit;
+ /** Rank steps on this record still unearned, derived from the existing
+  * R10/R20/R30/R40/R50 roadmap -- never a new bonus of its own. */
+ remainingBonusCount:number;
  milestones:MasteryMilestoneView[];nextMilestone?:MasteryMilestoneView;bonuses:MasteryBonusView[];
  skillId?:SkillId;destination?:WorkingTowardDestination;
 }
@@ -65,7 +68,7 @@ function professionRows(state:GameState):MasteryBrowserRow[]{
     points:action.points,rank:action.rank,maxRank:PROFESSION_MASTERY_MAX_RANK,maxPoints,
     trackProgress:Math.max(0,Math.min(1,action.points/maxPoints)),rankProgress:action.progress,
     pointsToNextRank:action.mastered?0:Math.max(0,action.pointsForNextRank-action.pointsIntoRank),mastered:action.mastered,trained:action.points>0,unit:'actions',
-    milestones,nextMilestone:milestones.find(row=>!row.earned),bonuses,skillId,destination:action.destination});
+    remainingBonusCount:milestones.filter(row=>!row.earned).length,milestones,nextMilestone:milestones.find(row=>!row.earned),bonuses,skillId,destination:action.destination});
   }
  }
  return rows;
@@ -85,7 +88,7 @@ function monsterRows(state:GameState):MasteryBrowserRow[]{
    rankProgress:mastery.rank>=MONSTER_MASTERY_MAX_RANK?1:rankProgress(mastery.points,monsterMasteryKillsForRank(mastery.rank),mastery.nextRankPoints),
    pointsToNextRank:mastery.rank>=MONSTER_MASTERY_MAX_RANK?0:Math.max(0,mastery.nextRankPoints-mastery.points),
    mastered:mastery.rank>=MONSTER_MASTERY_MAX_RANK,trained:mastery.points>0,unit:'kills',
-   milestones,nextMilestone:milestones.find(row=>!row.earned),
+   remainingBonusCount:milestones.filter(row=>!row.earned).length,milestones,nextMilestone:milestones.find(row=>!row.earned),
    bonuses:[{label:'Damage',percent:mastery.damageBonus*100},{label:'Normal materials',percent:mastery.materialBonus*100}],
    destination:{kind:'combat',monsterId:monster.id,zoneName:monster.zone,button:'Open '+monster.name,detail:'Hunt '+monster.name+' to build species mastery.'}});
  }
@@ -104,7 +107,7 @@ function familyRows(state:GameState):MasteryBrowserRow[]{
    rankProgress:mastery.rank>=FAMILY_MASTERY_MAX_RANK?1:rankProgress(mastery.points,familyMasteryPointsForRank(mastery.rank),mastery.nextRankPoints),
    pointsToNextRank:mastery.rank>=FAMILY_MASTERY_MAX_RANK?0:Math.max(0,mastery.nextRankPoints-mastery.points),
    mastered:mastery.rank>=FAMILY_MASTERY_MAX_RANK,trained:mastery.points>0,unit:'points',
-   milestones,nextMilestone:milestones.find(row=>!row.earned),
+   remainingBonusCount:milestones.filter(row=>!row.earned).length,milestones,nextMilestone:milestones.find(row=>!row.earned),
    bonuses:[{label:'Damage',percent:mastery.damageBonus*100},{label:'Normal materials',percent:mastery.materialBonus*100}]});
  }
  return rows;

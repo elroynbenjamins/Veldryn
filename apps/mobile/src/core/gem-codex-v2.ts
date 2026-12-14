@@ -102,7 +102,7 @@ export function gemCodexRowsV2(state:GameState):readonly GemCodexRowV2[]{
   const nativeRaw=GEM_GRADES_V2.map(grade=>({grade,quantity:combinedGemQuantityV1(state,rawGemItemIdV2(family.familyId,grade))}));
   const nativeTotal=[...nativeOwned,...nativeRaw].reduce((sum,row)=>sum+row.quantity,0);
   const nativeSocketed=nativeEquipped.get(family.familyId)??0,nativeRecipeUnlocked=isGemFamilyRecipeUnlockedV1(state,family.familyId);
-  if(nativeTotal>0||nativeSocketed>0||nativeRecipeUnlocked)variants.push({familyId:family.familyId,name:family.name,owned:nativeOwned,raw:nativeRaw,highestOwned:[...nativeOwned].reverse().find(row=>row.quantity>0)?.grade,recipeUnlocked:nativeRecipeUnlocked,resonance:family.kind==='effect'?Math.min(3,nativeSocketed):0,total:nativeTotal});
+  if(nativeTotal>0||nativeSocketed>0||nativeRecipeUnlocked)variants.push({familyId:family.familyId,name:family.name,owned:nativeOwned,raw:nativeRaw,highestOwned:[...nativeOwned].reverse().find(row=>row.quantity>0)?.grade,recipeUnlocked:nativeRecipeUnlocked,resonance:(family.kind==='effect'?Math.min(3,nativeSocketed):0) as 0|1|2|3,total:nativeTotal});
   const totalOwned=owned.reduce((sum,row)=>sum+row.quantity,0),totalRaw=raw.reduce((sum,row)=>sum+row.quantity,0);
   return {
    family,variants,owned,raw,

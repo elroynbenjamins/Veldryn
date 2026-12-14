@@ -35,6 +35,8 @@ import type {TrustedEquipmentRuntimeV2} from './unified-equipment-encounter';
 import {WORLD_BOSS_MAX_ROSTER_V108} from './world-boss-balance-v108';
 import type {WorldBossCompiledCharacterV109,WorldBossRosterSourceV109} from './world-boss-fight-v109';
 
+import {compileConstellationV2,CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
+
 export const WORLD_BOSS_ROSTER_LIVE_V110=false as const;
 export const WORLD_BOSS_SNAPSHOT_SCHEMA_V110='wb_character_snapshot_v110' as const;
 
@@ -129,9 +131,14 @@ export function compileWorldBossSnapshotV110(s:WorldBossCharacterSnapshotV110,po
   !id(s.actorId)||!isClass(s.classId)||!Number.isSafeInteger(s.level)||s.level<1||typeof s.name!=='string'||!s.name.trim()||
   s.name.length>64||!Number.isSafeInteger(s.sourceRevision)||s.sourceRevision<1||!s.selection||typeof s.selection!=='object'||
   !Array.isArray(s.items)||s.items.length>GEAR_SLOTS_V2.length||!Array.isArray(s.selectedTraitInstanceIds))return fail('invalid_snapshot');
- // Do not silently drop earned constellation effects. The shared-engine bridge
- // for the current constellation policy is a separate release blocker.
- if(s.choiceEvidence&&Object.values(s.choiceEvidence.treeEffects).some(v=>v!==0))return fail('constellation_engine_pending');
+ // Recompile the earned node IDs at thaw. Stored derived numbers are not authority.
+ if(s.choiceEvidence){
+  const e=s.choiceEvidence;
+  if(e.treePolicy!==CONSTELLATION_POLICY_VERSION_V2||!Number.isSafeInteger(e.buildRevision)||e.buildRevision<0||
+   ![0,1].includes(e.selectedSlot)||!Array.isArray(e.nodeIds)||(e.buildRevision===0&&e.nodeIds.length!==0)||
+   enemyV2SnapshotDigest(compileConstellationV2(s.classId,e.treeLevel,e.nodeIds))!==enemyV2SnapshotDigest(e.treeEffects))
+   return fail('constellation_snapshot_mismatch');
+ }
  const profile=policy.classBaseline.profiles[s.classId];
  if(!profile)return fail('class_not_in_policy');
  const worn=Object.entries(s.selection.equipment??{});
@@ -164,7 +171,8 @@ export function compileWorldBossSnapshotV110(s:WorldBossCharacterSnapshotV110,po
  const port:TrustedEquipmentTraitReceiptPortV2={...unsigned,verifyPersisted:(sources,hash)=>sources.length===1&&
   sources[0].equipmentReceiptDigest===approved&&/^[a-f0-9]{64}$/.test(hash)};
  return {actor,build,runtime,port,displayName:s.name,
-  sourceRevision:s.sourceRevision,sourceHash:enemyV2SnapshotDigest(s)};
+  sourceRevision:s.sourceRevision,sourceHash:enemyV2SnapshotDigest(s),
+  ...(s.choiceEvidence?{choiceEvidence:structuredClone(s.choiceEvidence)}:{})};
 }
 
 /** Identifies exactly these characters, builds and copies of this account. */

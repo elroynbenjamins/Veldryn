@@ -43,6 +43,7 @@ export interface WorldBossCompiledCharacterV109{
  readonly displayName?:string;
  /** Actual frozen snapshot provenance; legacy QA fixtures omit these. */
  readonly sourceRevision?:number;readonly sourceHash?:string;
+ readonly choiceEvidence?:import('./world-boss-roster-live-v110').WorldBossChoiceEvidenceV114;
 }
 export interface WorldBossFightInputV109{
  readonly bossId:WorldBossReviewId;readonly phase:WorldBossReviewPhase;
@@ -81,7 +82,8 @@ export function fightWorldBossRosterV109(input:WorldBossFightInputV109){
   preparation:{eventId,bossId,phase,tactic:input.tactic??'steady_assault',camp,guardMax:input.guardMax??worldBossGuardMaxV108(bossId,characters.length)},
   members:sources.map((s,i)=>({actorId:s.actorId,characterId:s.characterId,snapshotId:'WB109_SNAPSHOT_'+i,
    sourceRevision:characters[i].sourceRevision??s.revision,sourceHash:characters[i].sourceHash??enemyV2SnapshotDigest(characters[i].actor),
-   equipmentReceiptRevision:s.revision,equipmentReceiptDigest:s.equipmentReceiptDigest}))};
+   equipmentReceiptRevision:s.revision,equipmentReceiptDigest:s.equipmentReceiptDigest,
+   ...(characters[i].choiceEvidence?{choiceEvidence:characters[i].choiceEvidence}:{})}))};
  const expected=enemyV2SnapshotDigest({scope:structuredClone(scope),
   bossDefinitionDigest:enemyV2SnapshotDigest(boss),
   compiledInputDigest:'',equipmentSourcesDigest:enemyV2SnapshotDigest(sources)} satisfies WorldBossSharedPreviewBindingV2);

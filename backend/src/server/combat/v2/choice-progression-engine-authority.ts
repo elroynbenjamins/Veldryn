@@ -6,6 +6,8 @@ import type {CombatInput,CombatantDefinition,DamageType} from '../types';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import {COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,isCompiledElementalGearV2,type ElementalGearEvidenceV2,type Element} from './choice-elemental-equipment';
+import {compileConstellationV2,CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
+
 export const CHOICE_POLICY_VERSION=policy.version;
 const channels=['physical','fire','ice','shadow','arcane','nature'] as const;
 type Channel=typeof channels[number];
@@ -61,6 +63,8 @@ export interface ChoicePlayerSource{
  readonly classId:ClassIdV2;readonly level:number;readonly revision:number;
  readonly selectedNodeIds:readonly string[];
  readonly policyVersion:string;
+ /** Current constellation points follow combined combat-skill level, not hero level. */
+ readonly treeLevel?:number;
 }
 export interface ChoiceEnemySource{
  readonly actorId:string;readonly kitId:string;readonly revision:number;
@@ -107,12 +111,56 @@ function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
    shieldStrengthPct:(actor.combatV2?.equipmentEffects?.shieldStrengthPct??0)+get(nodes,'shieldStrengthBps')/10000,
   }}};
 }
+/** Candidate projection of the current constellation onto a fully compiled
+ * World Boss actor. Do not change the legacy lattice projection or reapply gear.
+ * Incremental Speed and Ability Power follow the live character-sheet policy.
+ */
+function applyWorldBossConstellationStatsV115(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
+ if(!Object.values(nodes).some(v=>v!==0))return actor;
+ if(actor.tags?.includes(SIMPLIFIED_STAT_TAG_V2))return fail('constellation_simplified_actor_pending');
+ const s=actor.stats,e=actor.combatV2?.equipmentEffects;
+ const bps=(k:string)=>get(nodes,k)/10000;
+ const clamp=(n:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,n));
+ const speed=(n:number)=>clamp(Math.min(n,.2)+Math.max(0,n-.2)*.5,0,.5);
+ const nominal=bps('hasteBps')+bps('evasionBps')+get(nodes,'evasionFlat')/1400;
+ const delta=speed(Math.max(0,s.haste+nominal))-speed(Math.max(0,s.haste));
+ const ability=bps('healingPowerBps')+bps('shieldStrengthBps');
+ // Preserve existing gear above the provisional .50 ceiling; only cap the
+ // additional tree contribution. Do not make a new allocation reduce gear.
+ const addAbility=(v:number)=>v+Math.min(ability,Math.max(0,.5-v));
+ const oldAbility=e?.abilityDamagePct??0,newAbility=addAbility(oldAbility);
+ const unified=actor.tags?.includes('combat-v2-core-unified-output-v1');
+ // Legacy review actors apply the gear's hex lane to DoTs rather than its
+ // unified output lane. Add only the marginal tree bonus to authored DoTs.
+ const abilities=unified?actor.abilities:actor.abilities.map(a=>({...a,effects:a.effects.map(effect=>
+  effect.kind==='dot'?{...effect,...(effect.coeff!==undefined?{coeff:effect.coeff*(1+newAbility)/(1+oldAbility)}:{})}:effect)}));
+ return {...actor,abilities,stats:{...s,
+  maxHp:Math.max(1,Math.ceil((s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps'))),
+  attackPower:Math.max(0,s.attackPower+get(nodes,'attackFlat')),
+  defense:Math.max(0,(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps')),
+  healingPower:Math.max(0,s.healingPower+get(nodes,'healingPowerFlat')),
+  critChance:clamp(s.critChance+bps('critChanceBps'),0,.75),
+  critMultiplier:clamp(s.critMultiplier+bps('critDamageBps'),1,3),haste:s.haste+delta},
+  combatV2:{...actor.combatV2!,equipmentEffects:{
+   hexPotencyPct:0,...e,
+   accuracyPp:clamp((e?.accuracyPp??0)+bps('accuracyBps')+get(nodes,'accuracyFlat')/1400,0,1),
+   evasionPp:clamp((e?.evasionPp??0)+delta*.25,0,.5),
+   wardPp:clamp((e?.wardPp??0)+bps('wardBps'),0,1),
+   penetrationPp:clamp((e?.penetrationPp??0)+bps('penetrationBps'),0,1),
+   abilityDamagePct:newAbility,forgeHealingPowerPct:addAbility(e?.forgeHealingPowerPct??0),
+   shieldStrengthPct:addAbility(e?.shieldStrengthPct??0),
+  }}};
+}
 export function prepareChoiceEncounterV2(input:CombatInput,players:readonly ChoicePlayerSource[],enemies:readonly ChoiceEnemySource[],
  verify:(original:CombatInput,playerSources:readonly ChoicePlayerSource[],enemySources:readonly ChoiceEnemySource[],compiledDigest:string,gear:readonly ElementalGearEvidenceV2[],effectDigest:string)=>boolean,
  gear:readonly ElementalGearEvidenceV2[]=[],
+ worldBossConstellation?:{readonly startingHpMultiplier:number},
 ):{input:CombatInput;authority:ChoiceEngineAuthority}{
  if(typeof verify!=='function'||!input||!Array.isArray(input.players)||!Array.isArray(input.enemies)||!input.players.length||!input.enemies.length||
  input.initialPlayerState&&Object.keys(input.initialPlayerState).length>0||input.enemyDamageProfile!==undefined||!Array.isArray(players)||!Array.isArray(enemies)||players.length!==input.players.length||enemies.length!==input.enemies.length)fail('complete_new_encounter_required');
+ if(worldBossConstellation&&(![1,1.05].includes(worldBossConstellation.startingHpMultiplier)||
+  input.enemies.length!==1||!input.enemies[0].boss||
+  players.some(p=>p.policyVersion!==CONSTELLATION_POLICY_VERSION_V2)))return fail('world_boss_constellation_scope');
  const ids=[...input.players,...input.enemies].map(a=>a.id);
  if(ids.some(x=>!id(x))||new Set(ids).size!==ids.length)fail('actor_identity');
  const profiles=new Map<string,ChannelProfile>(),characters=new Set<string>();
@@ -122,16 +170,20 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   if(matches.length!==1||!p||!id(p.accountId)||!id(p.characterId)||characters.has(p.characterId)||!Number.isSafeInteger(p.revision)||p.revision<1||a.team!=='players'||a.combatV2?.version!==2||
    !Object.hasOwn(CLASS_ROLES_V2,p.classId)||a.role!==CLASS_ROLES_V2[p.classId]||a.classId!==CLASS_NAMES_V2[p.classId]&&a.classId!==p.classId||a.level!==p.level)fail('player_source');
   characters.add(p.characterId);
-  if(p.policyVersion!==CHOICE_POLICY_VERSION)fail('policy_version');
-  const nodes=compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
+  if(worldBossConstellation?p.policyVersion!==CONSTELLATION_POLICY_VERSION_V2:p.policyVersion!==CHOICE_POLICY_VERSION)fail('policy_version');
+  const nodes=worldBossConstellation?compileConstellationV2(p.classId,p.treeLevel??0,p.selectedNodeIds):compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
   const outgoing:Partial<Record<Channel,number>>={},resistance:Partial<Record<Channel,number>>={};
   const equipment=gear.find(g=>g.actorId===a.id);
   for(const ch of channels){
-   outgoing[ch]=ch==='physical'?get(nodes,ch+'DamageBps'):Math.min(COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,get(nodes,ch+'DamageBps')+(equipment?.outgoing[ch as Element]??0));
-   resistance[ch]=ch==='physical'?0:Math.min(COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,get(nodes,ch+'ResistanceBps')+(equipment?.resistance[ch as Element]??0));
+   const damage=worldBossConstellation?Math.min(1500,get(nodes,ch+'DamageBps')):get(nodes,ch+'DamageBps');
+   const resist=worldBossConstellation?Math.min(1200,get(nodes,ch+'ResistanceBps')):get(nodes,ch+'ResistanceBps');
+   outgoing[ch]=ch==='physical'?damage:Math.min(COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,damage+(equipment?.outgoing[ch as Element]??0));
+   resistance[ch]=ch==='physical'?0:Math.min(COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,resist+(equipment?.resistance[ch as Element]??0));
   }
-  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps'),ordinaryIds:ordinaryIds(a)}));
-  return applyStats(a,nodes);
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:worldBossConstellation?Math.min(1200,get(nodes,'retaliationBps')):get(nodes,'retaliationBps'),ordinaryIds:ordinaryIds(a)}));
+  if(!worldBossConstellation)return applyStats(a,nodes);
+  const projected=applyWorldBossConstellationStatsV115(a,nodes);
+  return {...projected,stats:{...projected.stats,maxHp:projected.stats.maxHp*worldBossConstellation.startingHpMultiplier}};
  });
  for(const a of input.enemies){
   const matches=enemies.filter(e=>e.actorId===a.id),e=matches[0];
@@ -139,7 +191,7 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps}),damageReductionBps:0,retaliationBps:0,ordinaryIds:ordinaryIds(a)}));
  }
  const final={...input,players:compiled},digest=enemyV2SnapshotDigest(final);
- const effectDigest=enemyV2SnapshotDigest({version:CHOICE_POLICY_VERSION,players,enemies,gear,profiles:[...profiles.entries()]});
+ const effectDigest=enemyV2SnapshotDigest({version:worldBossConstellation?CONSTELLATION_POLICY_VERSION_V2:CHOICE_POLICY_VERSION,players,enemies,gear,profiles:[...profiles.entries()],...(worldBossConstellation?{worldBossConstellation}:{})});
  let verified=false;try{verified=verify(input,players,enemies,digest,gear,effectDigest)===true;}catch{}
  if(!verified)fail('unverified_source');
  // Scope freezes the compiled digest and derived values, not mutable client input.

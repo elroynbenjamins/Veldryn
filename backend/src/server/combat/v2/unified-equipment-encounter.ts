@@ -641,6 +641,7 @@ export interface WorldBossSharedRosterReviewV2{
   readonly sourceHash:string;
   readonly equipmentReceiptRevision:number;
   readonly equipmentReceiptDigest:string;
+  readonly choiceEvidence?:import('./world-boss-roster-live-v110').WorldBossChoiceEvidenceV114;
  }[];
 }
 const wbReviewId=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/.test(x);
@@ -771,8 +772,31 @@ export function simulateWorldBossSharedEngineReviewV2(
  const compiled=compileWorldBossRosterReviewV2(input,builds,runtime,traitPorts,scope);
  const preparation=scope.preparation===undefined?undefined:deriveWorldBossPreparationReviewV2(scope.preparation,scope);
  const assembled:CombatInput={...input,players:compiled.players};
- const finalInput:CombatInput=structuredClone(preparation?applyWorldBossStartingHpReviewV2(assembled,preparation):assembled);
  const frozenScope=structuredClone(scope);
+ const hasConstellation=scope.members.some(m=>m.choiceEvidence!==undefined);
+ // Do not mix fallback QA actors with verified saved characters. This also
+ // keeps historical fixtures on their original exact compilation path.
+ if(hasConstellation&&scope.members.some(m=>!m.choiceEvidence))wbReviewFail('incomplete_constellation_roster');
+ const choice=hasConstellation?prepareChoiceEncounterV2(assembled,
+  compiled.players.map(actor=>{
+   const member=scope.members.find(m=>m.actorId===actor.id)!;
+   const evidence=member.choiceEvidence!,build=builds.find(b=>b.actor.id===actor.id)!;
+   return {actorId:actor.id,accountId:scope.accountId,characterId:member.characterId,classId:build.verified.classId,
+    level:build.verified.level,revision:member.sourceRevision,policyVersion:evidence.treePolicy,
+    treeLevel:evidence.treeLevel,selectedNodeIds:evidence.nodeIds};
+  }),[{actorId:assembled.enemies[0].id,kitId:scope.bossId,revision:1,resistanceBps:{}}],
+  (_original,playerSources,_enemySources,digest,_gear,effectDigest)=>{
+   const bound=playerSources.every(p=>{
+    const member=frozenScope.members.find(m=>m.actorId===p.actorId);
+    return member?.characterId===p.characterId&&member.sourceRevision===p.revision&&
+     member.choiceEvidence?.treePolicy===p.policyVersion&&member.choiceEvidence?.treeLevel===p.treeLevel&&
+     enemyV2SnapshotDigest(member.choiceEvidence.nodeIds)===enemyV2SnapshotDigest(p.selectedNodeIds);
+   });
+   return bound&&wbReviewHash(effectDigest)&&verifyFrozen({scope:frozenScope,
+    bossDefinitionDigest:enemyV2SnapshotDigest(assembled.enemies[0]),compiledInputDigest:digest,
+    equipmentSourcesDigest:enemyV2SnapshotDigest(compiled.sources)})===true;
+  },[],{startingHpMultiplier:preparation?.startingHpMultiplier??1}):undefined;
+ const finalInput:CombatInput=choice?.input??structuredClone(preparation?applyWorldBossStartingHpReviewV2(assembled,preparation):assembled);
  const binding:WorldBossSharedPreviewBindingV2={
   scope:frozenScope,bossDefinitionDigest:enemyV2SnapshotDigest(finalInput.enemies[0]),
   compiledInputDigest:enemyV2SnapshotDigest(finalInput),
@@ -791,6 +815,7 @@ export function simulateWorldBossSharedEngineReviewV2(
  const trace:ProtectionTraceV2[]=[];
  const guardRuntime=preparation?createWorldBossGuardRuntimeReviewV2(scope.bossId,preparation):undefined;
  const combat=simulateCombatWithServerAuthoritiesV2(finalInput,{equipmentTrait:authority,aiPolicy:'tactical',
+  ...(choice?{choice:choice.authority}:{}),
   ...(guardRuntime?{worldBossGuardReview:guardRuntime.port}:{}),
   ...(collectProtection?{protectionTrace:trace}:{})});
  const protection=collectProtection?reviewWorldBossProtectionV2(trace,finalInput.players.map(p=>p.id),

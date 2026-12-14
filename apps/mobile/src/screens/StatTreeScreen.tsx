@@ -16,7 +16,7 @@ import type {ClassId,GameState} from '../core/types';
 import {LoadoutTabStrip,type LoadoutTabSlot} from '../components/LoadoutTabStrip';
 import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
-import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
+import type {PassiveTreeUiV2} from '../components/PassiveTreeV2Modal';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
 import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
 import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2,statTreeValueV2} from '../core/stat-tree-concept-v2';
@@ -32,12 +32,11 @@ const statPicks=new Map<string,readonly string[]>();
 export function seedStatTreePicksForReview(characterId:string|undefined,classId:ClassId,taken:readonly string[]){statPicks.set((characterId??'local')+':'+classId,taken);}
 
 export function StatTreeScreen({
- classId,level,characterLabel,characterId,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,authoritative,initialSlot,state,
-}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2;authoritative?:boolean;initialSlot?:LoadoutSlotV2;state?:GameState}){
+ classId,level,characterLabel,characterId,onClose,passiveTree,loadoutRepository,authoritative,initialSlot,state,
+}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;loadoutRepository?:ChoiceLoadoutRepositoryV2;authoritative?:boolean;initialSlot?:LoadoutSlotV2;state?:GameState}){
  const [loadoutIndex,setLoadoutIndex]=useState<number>(initialSlot??0);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const data=skillsV2PreviewFor(classId);
- const [showPassiveTree,setShowPassiveTree]=useState(false);
 
  // Self-loading: when a loadoutRepository is available but no passiveTree
  // was injected, load the tree from the repository directly.
@@ -109,7 +108,6 @@ export function StatTreeScreen({
  },[loadoutRepository,repoSlot,repoRefresh]);
 
  // Resolve the effective tree: injected passiveTree, self-loaded repo tree, or none (local draft).
- useEffect(()=>{setShowPassiveTree(false);},[classId,characterId,passiveTree?.characterId,passiveTree?.version,repoTree?.characterId,repoTree?.version]);
  const scopedTree=characterId&&(
   (passiveTree?.classId===classId&&passiveTree.characterId===characterId?passiveTree:undefined)
   ??(repoTree?.classId===classId&&repoTree.characterId===characterId?repoTree:undefined)
@@ -144,11 +142,6 @@ export function StatTreeScreen({
   else if(!next.length&&repoPicked.length)void repoExecute({...common,action:'tree',operation:{kind:'reset'}});
  },[repoTree,matching,repoView,repoError,repoPicked,repoSlot,repoExecute]);
 
- const repoMutate=useCallback((command:PassiveTreeCommandV2)=>{
-  if(!repoTree||!repoView||command.characterId!==repoTree.characterId||command.policyVersion!==repoTree.version||command.expectedRevision!==repoTree.revision)throw Error('loadout_tree_scope');
-  return repoExecute({action:'tree',slot:repoSlot,expectedRevision:command.expectedRevision,operation:command.operation}).then(()=>undefined);
- },[repoTree,repoView,repoSlot,repoExecute]);
-
  // Local draft fallback (no repository available).
  const statKey=(characterId??'local')+':'+classId;
  const [statTaken,setStatTaken]=useState<readonly string[]>(()=>statTreeSanitizeV2(localStatTree,statPicks.get(statKey)??[],level));
@@ -165,6 +158,12 @@ export function StatTreeScreen({
   * by character and class with no slot in it. */
  const draftOnly=selfLoad&&!scopedTree&&!matching;
 
+ /** The inline board is the primary editor whenever the client's own
+  * constellation matches the saved one: it reads as a plain list of paths and
+  * is far easier to spend points in than the pan-and-zoom map. The map stays
+  * one tap away for planning routes and inspecting distant nodes. */
+ const inlineBoard=selfLoad&&!!matching;
+
  // When repo is loading, show loading state.
  if(selfLoad&&!repoView&&!repoError)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><View style={s.topRow}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>Stats</Text><Text style={s.subtitle}>Loading…</Text></View></View></ScrollView>;
 
@@ -179,7 +178,7 @@ export function StatTreeScreen({
   {/* A server that has the build feature switched off is not an error the
       player can act on: fall back to the local board without a warning. */}
   {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
-  {!scopedTree&&!draftOnly?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
+  {(!scopedTree||inlineBoard)&&!draftOnly?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
   {draftOnly?<Panel style={s.notice}>
     <Text accessibilityRole="alert" style={s.noticeText}>
      This loadout could not be loaded, so the board below is a preview only: points you spend here are not saved and do not change your character stats.</Text>
@@ -194,16 +193,22 @@ export function StatTreeScreen({
     </Panel>
    :null}
   <View style={s.section}>
-   {scopedTree?<Panel style={s.panel}>
+   {scopedTree&&inlineBoard
+   ?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError}
+      confirmedTotals={confirmedTotals} pointsTotal={scopedTree.pointsTotal} onChange={changeConstellation}/>
+   :scopedTree?<Panel style={s.panel}>
+    {/* The saved tree is real but this build cannot draw it: its node set does
+        not match the one shipped here. Show what the character actually has
+        and say plainly why it cannot be edited, rather than offering a board
+        that would describe a different tree. */}
     <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>
-    <Text style={s.helper}>Separate from your skills. Choose your character stat growth along {scopedTree.paths.length||'its'} paths.</Text>
     {scopedTree.effects.length?scopedTree.effects.slice(0,8).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.statValue}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text></View>)
       :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
-    <GameButton title="Open stat tree" onPress={()=>setShowPassiveTree(true)}/>
+    <Text accessibilityRole="alert" style={s.helper}>Your saved stat tree uses a newer layout than this version of the game can show. Your bonuses above are active. Update the app to spend points here.</Text>
    </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
    :<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} onChange={changeStats}/>}
   </View>
- </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={passiveTree?onPassiveMutation:repoMutate} onRefresh={passiveTree?onPassiveRefresh:()=>repoRefresh().then(()=>undefined)}/>:null}</>;
+ </ScrollView></>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,paddingBottom:40,gap:spacing.md,maxWidth:720,width:'100%',alignSelf:'center'},

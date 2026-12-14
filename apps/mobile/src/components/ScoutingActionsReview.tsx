@@ -206,7 +206,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
      </View>
     </Pressable>;
    })}
-   {trainingBusy&&expeditionMissions.length?<Text style={[s.body,{color:C.warning}]}>{adventure('xpBusy')}</Text>:null}
+   {trainingBusy&&expeditionMissions.length?<Text style={[s.body,{color:C.warning}]}>{adventure('trainingBusy')}</Text>:null}
   </View>:null}
   {visibleTab==='Assignments'?<View style={s.root}>
    {!reports.length?<><Text style={[s.body,{color:C.muted}]}>{copy.noReports}</Text>{!recruitmentRequired?button(nav('explore'),()=>{setTab('Explore');setPage('zones');},busy):null}</>:null}

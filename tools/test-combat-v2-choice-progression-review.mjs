@@ -59,4 +59,31 @@ for(const channel of ['physical','true'])assert.equal(reviewElementalDamage({cha
 assert.equal(reviewElementalDamage({channel:'lightning',postMitigationDamage:100}).reason,'invalid_damage_inputs');
 assert.equal(reviewElementalDamage({channel:'fire',postMitigationDamage:100,outgoingBps:1501}).reason,'invalid_damage_inputs');
 assert.equal(reviewElementalDamage({channel:'ice',postMitigationDamage:100,resistanceBps:3001}).reason,'invalid_damage_inputs');
-console.log('Nine class-owned 216-node webs, 1944 distinct node identities, point-budget and five authored magic-channel review checks passed.');
+// Every stat any node awards must have a cap in the policy, and the two
+// enforcement points must agree. They did not: accuracyBps and evasionBps were
+// awarded by 147 nodes across all nine classes but were missing from
+// policy.caps, while GAMEPLAY_TREE_CAPS_V2 had both. compileConstellationV2
+// rejects an uncapped stat, so those nodes could never be saved -- and the
+// very first WAYFINDER node is one of them, which left a WAYFINDER unable to
+// spend a single stat point. Combat would have applied them happily.
+{
+ const {readFileSync}=await import('node:fs');
+ const policyCaps=JSON.parse(readFileSync(new URL('../backend/src/server/combat/v2/choice-progression-policy.json',import.meta.url),'utf8')).caps;
+ const authority=readFileSync(new URL('../backend/online/gameplay-tree-authority-v2.ts',import.meta.url),'utf8');
+ const table=authority.match(/GAMEPLAY_TREE_CAPS_V2[^=]*=\s*Object\.freeze\((\{.*?\})\);/s);
+ assert.ok(table,'GAMEPLAY_TREE_CAPS_V2 must stay a single frozen literal');
+ const gameplayCaps=JSON.parse(table[1]);
+ assert.deepEqual(Object.keys(policyCaps).sort(),Object.keys(gameplayCaps).sort(),'Saving and combat must cap the same stats');
+ for(const [stat,value] of Object.entries(policyCaps)){
+  assert.equal(value,gameplayCaps[stat],'Cap disagrees between saving and combat: '+stat);
+  assert.ok(Number.isSafeInteger(value)&&value>0,'Cap must be a positive integer: '+stat);
+ }
+ // This module's grid is the legacy 216-node web; the live constellation is
+ // checked against these caps in the backend v2 suite, where the generated
+ // tree can be imported directly.
+ const awarded=new Set(PASSIVE_GRID.map(n=>n.stat));
+ for(const tree of Object.values(CLASS_TREES))for(const n of tree.nodes)awarded.add(n.stat);
+ assert.deepEqual([...awarded].filter(stat=>!Object.hasOwn(policyCaps,stat)).sort(),[],'Every stat a node awards needs a cap, or that node can never be saved');
+ for(const stat of ['accuracyBps','evasionBps'])assert.ok(Object.hasOwn(policyCaps,stat),'Regression guard: '+stat+' must stay capped');
+}
+console.log('Nine class-owned 216-node webs, 1944 distinct node identities, point-budget, five authored magic-channel review checks and matching saving/combat stat caps passed.');

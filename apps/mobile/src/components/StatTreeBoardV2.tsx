@@ -20,7 +20,7 @@ const MAP_SIZE={small:8,notable:12,keystone:17} as const;
 const STAT_ICONS:Readonly<Record<string,StatIconKind>>={attackFlat:'attack',defenseFlat:'defense',maxHpFlat:'health',maxHpBps:'health',healingPowerFlat:'currentHealth',healingPowerBps:'currentHealth',accuracyFlat:'accuracy',evasionFlat:'evasion',hasteBps:'haste',critChanceBps:'critChance',damageReductionBps:'armor',retaliationBps:'retaliation',wardBps:'ward',shieldStrengthBps:'tenacity',physicalDamageBps:'physical',fireDamageBps:'fire',shadowDamageBps:'shadow',arcaneDamageBps:'arcane',natureDamageBps:'nature',arcaneResistanceBps:'resistance'};
 export const statTreeIconV2=(stat:string):StatIconKind=>STAT_ICONS[stat]??'power';
 
-export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,blocked=false,confirmedTotals}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;onSave?:()=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly {stat:string;amount:number;label:string;value:string}[]}){
+export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,blocked=false,confirmedTotals,pointsTotal}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;onSave?:()=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly {stat:string;amount:number;label:string;value:string}[];pointsTotal?:number}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width:screen}=useWindowDimensions();
  const [measured,setMeasured]=useState(0),width=Math.min(measured||screen-24,560);
@@ -30,7 +30,11 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
  const [selectedId,setSelectedId]=useState<string|null>(null);
  useEffect(()=>{setSelectedId(null);setView('all');},[classId]);
  const takenSet=useMemo(()=>new Set(taken),[taken]);
- const total=statTreePointsV2(level),left=total-taken.length;
+ /** The local curve earns stat points from character level; the server earns
+  * them from combined class combat skill XP, so the two disagree. Trust the
+  * server's budget whenever the caller has it, or the board offers points the
+  * save will refuse (or hides points the character has really earned). */
+ const total=pointsTotal??statTreePointsV2(level),left=total-taken.length;
  const spent=statTreePathSpentV2(tree,taken),totals=confirmedTotals??statTreeTotalsV2(tree,taken);
  const selected=selectedId?tree.byId.get(selectedId):undefined;
  const selectedTaken=selected?takenSet.has(selected.id):false;

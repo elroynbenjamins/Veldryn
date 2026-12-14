@@ -200,16 +200,17 @@ export function StatTreeScreen({
     </Panel>
    :null}
   <View style={s.section}>
-   {scopedTree?<>
-   <Panel style={s.panel}>
+   {scopedTree&&inlineBoard
+   ?<><StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError}
+      confirmedTotals={confirmedTotals} pointsTotal={scopedTree.pointsTotal} onChange={changeConstellation}/>
+     <GameButton title="Open map view" tone="secondary" onPress={()=>setShowPassiveTree(true)}/></>
+   :scopedTree?<Panel style={s.panel}>
     <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>
     <Text style={s.helper}>Separate from your skills. Choose your character stat growth along {scopedTree.paths.length||'its'} paths.</Text>
     {scopedTree.effects.length?scopedTree.effects.slice(0,8).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.statValue}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text></View>)
       :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
-    <GameButton title={inlineBoard?'Open map view':'Open stat tree'} tone={inlineBoard?'secondary':'primary'} onPress={()=>setShowPassiveTree(true)}/>
-   </Panel>
-   {inlineBoard?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>:null}
-   </>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
+    <GameButton title="Open stat tree" onPress={()=>setShowPassiveTree(true)}/>
+   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
    :<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} onChange={changeStats}/>}
   </View>
  </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={passiveTree?onPassiveMutation:repoMutate} onRefresh={passiveTree?onPassiveRefresh:()=>repoRefresh().then(()=>undefined)}/>:null}</>;

@@ -36,18 +36,21 @@ export function PixelFx({name,color,eventKey,durationMs=340,delayMs=0,unit=PIXEL
 }){
   const fx=COMBAT_FX[name],progress=useRef(new Animated.Value(0)).current;
   const sheet=useMemo(()=>({frameWidth:fx.frameSize,frameHeight:fx.frameSize,frames:fx.frames,durationsMs:Array.from({length:fx.frames},()=>1)}),[fx]);
+  // One native timeline includes the travel delay. A busy JS thread must not
+  // have to start a second animation just when the projectile lands.
+  const delay=Math.max(0,delayMs),duration=Math.max(1,durationMs),total=delay+duration;
+  const playback=useMemo(()=>delay>0?progress.interpolate({inputRange:[0,delay/total,1],outputRange:[0,0,1],extrapolate:'clamp'}):progress,[progress,delay,total]);
   useEffect(()=>{
     progress.stopAnimation();progress.setValue(0);
     if(!enabled||eventKey===undefined)return;
-    const play=Animated.timing(progress,{toValue:1,duration:durationMs,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false});
-    const animation=delayMs>0?Animated.sequence([Animated.delay(delayMs),play]):play;
+    const animation=Animated.timing(progress,{toValue:1,duration:total,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false});
     animation.start();
     return()=>animation.stop();
-  },[eventKey,enabled,durationMs,delayMs,progress]);
+  },[eventKey,enabled,total,delay,progress]);
   if(!enabled||eventKey===undefined)return null;
   const size=fx.frameSize*unit;
-  return <Animated.View pointerEvents="none" accessible={false} style={[{width:size,height:size,opacity:progress.interpolate(VISIBLE)},style]}>
-    <SpriteFrames sheet={{...sheet,source:fx.tint}} progress={progress} unit={unit} tintColor={color} style={{position:'absolute',left:0,top:0}}/>
-    <SpriteFrames sheet={{...sheet,source:fx.core}} progress={progress} unit={unit} style={{position:'absolute',left:0,top:0}}/>
+  return <Animated.View pointerEvents="none" accessible={false} style={[{width:size,height:size,opacity:playback.interpolate(VISIBLE)},style]}>
+    <SpriteFrames sheet={{...sheet,source:fx.tint}} progress={playback} unit={unit} tintColor={color} style={{position:'absolute',left:0,top:0}}/>
+    <SpriteFrames sheet={{...sheet,source:fx.core}} progress={playback} unit={unit} style={{position:'absolute',left:0,top:0}}/>
   </Animated.View>;
 }

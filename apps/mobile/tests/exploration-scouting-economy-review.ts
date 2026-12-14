@@ -44,6 +44,9 @@ import {scoutingAdventureText} from '../src/i18n/scouting-adventure-copy';
 const recommended=recommendAdventureTeam('MISSION_SCOUT_2H',false,['UNIT_001','UNIT_002'],owned,1);
 assert.ok(recommended.length>0&&adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001','UNIT_002'],owned,1,recommended));
 assert.deepEqual(recommendAdventureTeam('MISSION_SCOUT_2H',false,[],owned,1),[]);
+// An unlocked route does not imply a dispatchable team: Sunscar requires level 15 plus its authored roles/origin.
+assert.deepEqual(recommendAdventureTeam('MISSION_SUNSCAR_4H',false,['UNIT_001','UNIT_002'],owned,1),[]);
+assert.equal(adventureTeam('MISSION_SUNSCAR_4H',false,['UNIT_001','UNIT_002'],owned,1,['UNIT_001','UNIT_002']),undefined);
 assert.equal(adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001'],owned,1,['UNIT_002']),undefined);
 assert.equal(adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001'],owned,1,['UNIT_001','UNIT_001']),undefined);
 assert.equal(recommendAdventureTeam('SCOUT_SPECIAL_GREENFIELDS',true,['UNIT_001','UNIT_002'],owned,1).length,1);

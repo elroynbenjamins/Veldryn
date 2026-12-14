@@ -1,7 +1,7 @@
 import {coopHandler} from './coop';
+import {coopSavedSkillCompilerAvailableV2} from './coop-loadout';
 import {withReleaseGate,releasePolicyLoader} from './release-gate';
 import {GameplayError} from './gameplay';
-import {gameplayCompactSkillCompilerAvailableV2} from './gameplay-tree-authority-v2';
 import {RequestSingleflight} from '../../apps/mobile/src/core/request-singleflight';
 declare const Deno:{env:{get(name:string):string|undefined};serve(handler:(request:Request)=>Promise<Response>):void};
 const url=Deno.env.get('SUPABASE_URL')!,serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,anonKey=Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -13,7 +13,7 @@ const treeAuthority=Deno.env.get('COOP_STAT_TREE_AUTHORITY')==='true';
  * throwing shim. gameplay's edge.ts already refuses to arm skills against such
  * a bundle; co-op did not, so setting the flag here would have broken every
  * co-op loadout derivation rather than simply leaving skills off. */
-const skillAuthority=Deno.env.get('COOP_SKILL_TREE_AUTHORITY')==='true'&&gameplayCompactSkillCompilerAvailableV2();
+const skillAuthority=Deno.env.get('COOP_SKILL_TREE_AUTHORITY')==='true'&&coopSavedSkillCompilerAvailableV2();
 if((treeAuthority||skillAuthority)&&(!Number.isSafeInteger(treeFrom)||treeFrom<=0))throw Error('coop_choice_activation_configuration');
 if(skillAuthority&&!treeAuthority)throw Error('coop_choice_skills_requires_tree_authority');
 // Share only in-flight verification for the exact same bearer token.

@@ -226,7 +226,7 @@ jobs:
             exit 1
           fi
           # And the skill flag must be unable to arm against the stubbed compiler.
-          if ! grep -Fq 'COOP_SKILL_TREE_AUTHORITY") === "true" && gameplayCompactSkillCompilerAvailableV2()' "$coop"; then
+          if ! grep -Fq 'COOP_SKILL_TREE_AUTHORITY") === "true" && coopSavedSkillCompilerAvailableV2()' "$coop"; then
             echo "::error::Co-op bundle is missing the skill-compiler availability guard."
             exit 1
           fi

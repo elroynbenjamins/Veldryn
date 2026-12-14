@@ -6,6 +6,8 @@ import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {nextHuntGemRewardVersionV2} from '../src/content/gem-transition-v2';
 import {upgradeGuideText} from '../src/i18n/upgrade-guide';
 import {createCharacter,newGame} from '../src/core/game';
+import {draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
+import {equippedCanonicalSocketsV1} from '../src/core/gem-progression-v1';
 import {equippedCanonicalStatGemBonusesV1,equippedGemBonuses,equippedEffectGemBonuses,gearEnhancement,normalizeEnhancementGemSlots,replaceGem,socketGem,unsocketGem} from '../src/core/equipment-enhancement';
 import {startGemCombine,startGemRefinement,claimForgeJob,equipmentCraftQueueModel,normalizeEquipmentCraftingQueue} from '../src/core/equipment-crafting-queue';
 import {availableGemCombinesV1,availableGemRefinementsV1,availableGemResearchV1,claimResonanceCacheV1,dismantleGemV1,gemCodexRowsV1,gemCombineRecipeIdV1,gemCombineSuccessPercentV1,gemCombineSucceededV1,gemRefineRecipeIdV1,GEM_REFINE_COSTS_V1,formatGemValueV1,recommendedEffectFamiliesV1,researchEffectGemV1,resonanceCacheStatusV1,resonanceForFamilyV1} from '../src/core/gem-progression-v1';
@@ -341,3 +343,11 @@ const previewTickets=[{itemId:'WARD_SHARD',chance:.1,min:1,max:2},{itemId:'raw_g
 const mergedPreview=nativeGemDropDisplayRowsV2(previewTickets);ok(mergedPreview.length===2,'Merged successor displayed once');eq(mergedPreview[0].chance,.28,'Independent ticket union probability, not summed chance');ok(mergedPreview[0].itemId==='raw_gem:stat2_fortitude:g1'&&mergedPreview[0].min===1&&mergedPreview[0].max===5,'Merged conditional quantity bounds');ok(JSON.stringify(mergedPreview[1])===JSON.stringify(previewTickets[2]),'Unrelated material unchanged');
 const guaranteedPreview=nativeGemDropDisplayRowsV2([{...previewTickets[0],chance:1,min:2,max:2},{...previewTickets[1],chance:1,min:3,max:3}]);ok(guaranteedPreview[0].chance===1&&guaranteedPreview[0].min===5&&guaranteedPreview[0].max===5,'Guaranteed ticket minimum conserved');
 for(const monster of MONSTERS){const before=JSON.stringify(monster.drops),legacy=monsterRewardDisplayV2(monster,1),native=monsterRewardDisplayV2(monster,2);ok(JSON.stringify(legacy)===before,'Old display preserved before cutover');ok(native.every(row=>nativeGemRewardItemIdV2(row.itemId)===row.itemId),'No legacy gem IDs in new hunt display');ok(JSON.stringify(monster.drops)===before,'Display never mutates authored settlement table');}
+
+// Account-shared Forge gear may have been crafted by another character.
+// The current exact equipment marker owns its sockets, not the original crafter.
+const sharedGemGear=draftCraftedGearInstance({itemId:chestId,ownerCharacterId:'original-crafter',jobId:'gem-shared-copy',createdAtMs:1,roll:.5});
+const sharedGemReceipt={...sharedGemGear,enhancement:{rank:0,failures:0,gemIds:['gem:stat_might:g2','gem:effect_bulwark:g1'],statGemId:'gem:stat_might:g2',effectGemId:'gem:effect_bulwark:g1',statGemRollPercent:85,effectGemRollPercent:115}};
+const sharedGemState={...state,character:{...state.character!,equipment:{...state.character!.equipment,chest:chestId},equipmentInstanceIds:{...state.character!.equipmentInstanceIds,chest:sharedGemReceipt.id}},account:{...state.account,craftedGearInstances:[sharedGemReceipt]}};
+const sharedSocket=equippedCanonicalSocketsV1(sharedGemState).find(row=>row.equipmentItemId===chestId);
+ok(sharedSocket?.statGemId==='gem:stat_might:g2'&&sharedSocket.effectGemId==='gem:effect_bulwark:g1'&&sharedSocket.statGemRollPercent===85&&sharedSocket.effectGemRollPercent===115,'Current marked copy retains original socket rolls after character transfer');

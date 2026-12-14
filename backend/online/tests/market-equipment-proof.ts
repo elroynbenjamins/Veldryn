@@ -133,3 +133,16 @@ const full=inspectMarketGearDeliveryV7({...recipient,
 assert(full.problems.includes('destination_storage_full_or_unverified'));
 assert.equal(JSON.stringify(state),original,'inspection must not mutate saved equipment');
 console.log('PASS: hidden equipment proof preserves exact rarity/quality/socket/upgrade copy, blocks legacy/lock/loadouts and never transfers');
+
+// Native sockets preserve their explicit exact-copy rolls in review envelopes.
+const nativeStat='gem:stat2_might:g2',nativeEffect='gem:effect2_momentum:g1';
+const nativeEnhancement={rank:3,failures:2,statGemId:nativeStat,effectGemId:nativeEffect,gemIds:[nativeStat,nativeEffect],statGemRollPercent:85,effectGemRollPercent:115};
+const nativeReceipt={...receipt,enhancement:nativeEnhancement};
+const nativeState={...state,account:{...state.account,craftedGearInstances:[nativeReceipt]}};
+const nativeProof=inspectExactMarketGearV7(nativeState,'market-proof-owner',11,receipt.id);
+assert.equal(nativeProof.canEscrowNow,false);assert.deepEqual(nativeProof.envelope?.exactReceipt.enhancement,nativeEnhancement,'Native exact-copy receipt retains both rolls');
+for(const badRoll of [undefined,79,81,121,NaN])denied({...nativeState,account:{...nativeState.account,craftedGearInstances:[{...nativeReceipt,enhancement:{...nativeEnhancement,statGemRollPercent:badRoll}}]}},'native_socket_receipt_unverified');
+const mixedEnhancement={...nativeEnhancement,effectGemId:effectGem,gemIds:[nativeStat,effectGem],effectGemRollPercent:undefined};
+const mixedProof=inspectExactMarketGearV7({...nativeState,account:{...nativeState.account,craftedGearInstances:[{...nativeReceipt,enhancement:mixedEnhancement}]}},'market-proof-owner',11,receipt.id);
+assert.equal(mixedProof.envelope?.exactReceipt.enhancement.statGemRollPercent,85,'Mixed legacy/native receipt retains native roll');
+assert.equal(mixedProof.canEscrowNow,false,'Read-only market review remains closed');

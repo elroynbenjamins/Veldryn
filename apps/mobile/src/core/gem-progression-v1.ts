@@ -2,7 +2,7 @@ import {GEM_TRANSITION_ENABLED_V2,type GemMergeOutputVersion} from '../content/g
 import {skillAffinityModifiers} from './class-skill-affinities';
 import {itemDef} from '../content/items';
 import {GEM_GRADE_LABEL_V1,MOBILE_GEM_FAMILIES_V1,mobileGemFamilyV1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1,normalizeGemRollPercentV1,gemRolledValueV1,gemValueRangeV1} from '../content/gems-v1';
-import {GEM_FAMILIES_V2,V1_TO_V2_GEM_CONVERSION,gemFamilyV2,gemRecipeIdV2} from '../content/gems-v2';
+import {GEM_FAMILIES_V2,V1_TO_V2_GEM_CONVERSION,gemFamilyV2,gemRecipeIdV2,rawGemItemIdV2} from '../content/gems-v2';
 import type {ClassId,GameState,ItemStack} from './types';
 import {levelFromXp,totalXpAtLevel} from './progression';
 import {consumeGemFromStorage,gemStorageQuantity,isGemPouchItemId,storePouchGem} from './gem-pouch';
@@ -105,7 +105,10 @@ export function equippedCanonicalSocketsV1(state:GameState){
  return Object.entries(state.character.equipment).flatMap(([key,equipmentItemId])=>{
   if(!equipmentItemId)return [];
   const instanceId=state.character!.equipmentInstanceIds?.[key as GearSlot];
-  const instance=instanceId?instances.find(copy=>copy.id===instanceId&&copy.itemId===equipmentItemId&&copy.ownerCharacterId===state.character!.id):undefined;
+  // The original crafter is immutable provenance, not the current wearer.
+  // Resolve the unique marked copy, never another copy of the same item.
+  const matching=instanceId?instances.filter(copy=>copy.id===instanceId&&copy.itemId===equipmentItemId):[];
+  const instance=matching.length===1?matching[0]:undefined;
   const raw=instance?.enhancement??state.character!.gearEnhancements?.[equipmentItemId];
   // Match normalizeEnhancementGemSlots: a named legacy Stat Gem owns its
   // socket even if a stale gemIds array also contains a canonical gem.
@@ -298,7 +301,10 @@ export function claimResonanceCacheV1(state:GameState,familyId:string,nowMs:numb
  if(!status.ready)throw new Error('Complete three successful Live co-op clears first');
  if(!status.effectChoices.includes(familyId)||family?.kind!=='effect')throw new Error('Choose one of this week’s offered Effect Gems');
  if(status.dustReward<25||status.dustReward>40||status.regionalCatalysts<1)throw new Error('Resonance Cache rewards are not ready');
- let next=addCacheRewardV1(state,mobileRawGemItemIdV1(familyId,3),1,nowMs);
+ // The persisted choice itself owns the entitlement's generation. Never
+ // convert old saved cache choices or reinterpret a native family as V1.
+ const itemId=gemFamilyV2(familyId)?rawGemItemIdV2(familyId,3):mobileRawGemItemIdV1(familyId,3);
+ let next=addCacheRewardV1(state,itemId,1,nowMs);
  next=addCacheRewardV1(next,'GEM_DUST',status.dustReward,nowMs);
  next=addCacheRewardV1(next,'REGIONAL_CATALYST',status.regionalCatalysts,nowMs);
  if(status.radiantCatalysts)next=addCacheRewardV1(next,'RADIANT_CATALYST',status.radiantCatalysts,nowMs);

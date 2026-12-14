@@ -14,8 +14,8 @@ this pass.
 | Existing cache, queued Forge jobs and restoration | Preserve issued entitlements and existing copies; do not blanket rewrite. |
 | Regional chest pools | Reviewed catalogue contains resources, catalysts, essences and GEM_DUST, not canonical gems. |
 | Party and world boss reviewed chest reward ports | GEM_DUST, not canonical gem identities in reviewed ports. |
-| Dungeon shop Grade I Effect Gem chest | Separate workstream requested by product owner; verify equal native-only pool when consolidated. |
-| Exploration and other generic grants | Further audit needed; literal scan does not prove arbitrary data-driven grants cannot carry a gem. |
+| Dungeon shop Grade I Effect Gem chest | Separate draft PR #2630, verified dependency on #2627: 1,000 Marks, one refined native Grade I gem, 14 equal tickets, disabled SKU. Keep both migrations together and integrate only at coordinated release. |
+| Exploration and other generic grants | Reviewed authored companion base/bonus, rotating board, regional rare finds and special landmark catalogues; no legacy gem rewards found. Added catalogue regression assertion. Arbitrary external grants and already-frozen receipts remain distinct. |
 
 Read-only pg_proc scan of staging and production found two fresh raw-gem
 settlement functions: public.settle_regional_gem_source_server_v1 and
@@ -47,3 +47,14 @@ Additional blocker: exact equipment marketplace escrow still validates
 only V1 socket ID regexes; review native socket allowlists and proof/roll
 custody before any native-socket market feature is enabled. Do not weaken
 existing validation or modify restoration/exchange history.
+
+## Follow-up — exact-copy transfer and native shop coordination
+
+Read-back of #2630 head 3aedce0a confirms the native-only chest contract and
+disabled SKU. Its PR reports rollback-only staging SQL checks; this pass did
+not repeat them or merge that independent branch. Market V7 read-only proof
+now verifies native socket kind and explicit 80–120 roll in 5-point steps;
+exact-copy JSON is retained. The market SQL escrow remains closed to native
+socket identities until policy rows and transactional delivery are reviewed.
+Current-wearer canonical legacy projection follows the unique exact marker,
+not the original crafter, avoiding loss of old bonuses after character sharing.

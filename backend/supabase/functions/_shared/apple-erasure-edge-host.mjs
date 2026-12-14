@@ -1,0 +1,68 @@
+// Server-only host. No provider or DB access unless explicitly enabled in the
+// exact staging project and restricted to a deliberately disposable account.
+import {createStagingAppleErasureCaptureHandler} from './apple-erasure-capture-http.mjs';
+const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+const CLIENT='com.elroybenjamins.veldryn';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ROLE={capture:'veldryn_apple_erasure_capture',approval:'veldryn_apple_erasure_approval'};
+const unavailable=()=>Response.json({status:'unavailable'},{status:404,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
+const roleMatches=(value,role)=>value===role||value===role+'.iqfmmpvwanvvmxcftfxw';
+function validConnection(value,role){
+ try{
+  const u=new URL(value),user=decodeURIComponent(u.username);
+  return ['postgres:','postgresql:'].includes(u.protocol)&&roleMatches(user,role)&&!!u.password&&u.pathname==='/postgres'&&
+   (u.hostname==='db.iqfmmpvwanvvmxcftfxw.supabase.co'||(u.hostname.endsWith('.pooler.supabase.com')&&user===role+'.iqfmmpvwanvvmxcftfxw'));
+ }catch{return false;}
+}
+export function readAppleErasureHostConfig(env){
+ if(env('SUPABASE_URL')!==STAGE||env('VELDRYN_APPLE_ERASURE_ENABLED')!=='true')return null;
+ const accountId=env('VELDRYN_APPLE_ERASURE_QA_ACCOUNT_ID');
+ const captureUrl=env('VELDRYN_APPLE_ERASURE_CAPTURE_DB_URL'),approvalUrl=env('VELDRYN_APPLE_ERASURE_APPROVAL_DB_URL');
+ const teamId=env('VELDRYN_APPLE_SIGNIN_TEAM_ID'),keyId=env('VELDRYN_APPLE_SIGNIN_KEY_ID'),privateKey=env('VELDRYN_APPLE_SIGNIN_PRIVATE_KEY');
+ const keyName=env('VELDRYN_APPLE_ERASURE_VAULT_KEY_ID'),keyHex=env('VELDRYN_APPLE_ERASURE_VAULT_KEY_HEX'),anonKey=env('SUPABASE_ANON_KEY');
+ if(!UUID.test(accountId??'')||!validConnection(captureUrl,ROLE.capture)||!validConnection(approvalUrl,ROLE.approval)||
+  !/^[A-Z0-9]{10}$/.test(teamId??'')||! /^[A-Z0-9]{10}$/.test(keyId??'')||
+  typeof privateKey!=='string'||!/^-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----\s*$/.test(privateKey)||
+  !/^[A-Za-z0-9_-]{1,64}$/.test(keyName??'')||!/^[a-fA-F0-9]{64}$/.test(keyHex??'')||!anonKey)return null;
+ return {config:{enabled:true,supabaseUrl:STAGE,clientId:CLIENT,teamId,keyId,privateKey},accountId:accountId.toLowerCase(),captureUrl,approvalUrl,keyName,keyHex,anonKey};
+}
+// Check the actual role, not just the URI. No administrator/service role fallback.
+async function scopedPool(pool,role){
+ const {rows}=await pool.query('select current_user::text as role, session_user::text as session_role, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb from pg_roles where rolname=current_user',[]);
+ const r=rows?.length===1?rows[0]:null;
+ if(r?.role!==role||r?.session_role!==role||r.rolsuper!==false||r.rolbypassrls!==false||r.rolcreaterole!==false||r.rolcreatedb!==false)throw Error('APPLE_ERASURE_ROLE_UNAVAILABLE');
+ return pool;
+}
+export function createAppleErasureEdgeHost({env,openPool,createAuth,fetcher=fetch}){
+ let cached;
+ return async request=>{
+  // Do not open a database connection, read keys or initialize Auth when held.
+  if(env('VELDRYN_APPLE_ERASURE_ENABLED')!=='true'||env('SUPABASE_URL')!==STAGE)return unavailable();
+  try{
+   if(!cached){
+    const settings=readAppleErasureHostConfig(env);if(!settings)return unavailable();
+    const start=(async()=>{
+     const [pool,approvalPool]=await Promise.all([
+      scopedPool(openPool(settings.captureUrl),ROLE.capture),
+      scopedPool(openPool(settings.approvalUrl),ROLE.approval)
+     ]);
+     const key=await crypto.subtle.importKey('raw',Uint8Array.from(settings.keyHex.match(/../g),v=>parseInt(v,16)),{name:'AES-GCM'},false,['encrypt','decrypt']);
+     const auth=createAuth(STAGE,settings.anonKey);
+     // Restrict all verified sessions to the explicit QA account, including
+     // approval routes. The real handler independently verifies JWT/user/DB.
+     const gatedAuth={getClaims:async token=>{
+      const result=await auth.getClaims(token);
+      return result?.data?.claims?.sub?.toLowerCase()===settings.accountId?result:{data:null,error:new Error('denied')};
+     },getUser:token=>auth.getUser(token)};
+     return createStagingAppleErasureCaptureHandler({config:settings.config,auth:gatedAuth,pool,approvalPool,
+      resolveEncryptionKey:async()=>({keyId:settings.keyName,key}),fetcher});
+    })();
+    cached=start;
+    try{await start;}catch{if(cached===start)cached=undefined;return unavailable();}
+   }
+   const handler=await cached;
+   if(env('VELDRYN_APPLE_ERASURE_ENABLED')!=='true'||env('SUPABASE_URL')!==STAGE)return unavailable();
+   return await handler(request);
+  }catch{return unavailable();}
+ };
+}

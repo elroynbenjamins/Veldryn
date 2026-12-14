@@ -42,13 +42,13 @@ const statScore=(stats:{hp:number;attack:number;defense:number;power?:number;cri
 /** A readable build comparison score, not a replacement for encounter damage simulation.
  * Stat rows are exact marginal projections; the personal-weighting row explicitly
  * shows any companion rating redistribution, preserving the same total score. */
-export function combatPowerRating(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2){
+export function combatPowerRating(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2,partyEventReview23=false){
   const character=state.character;
   if(!character)return {total:0,player:0,companion:0,rows:[] as CombatPowerBreakdownRow[]};
   // Combat Level follows the rebased curve here too; the weight and boost above keep the rating from dropping.
   const powerLevel=Number.isSafeInteger(character.xp)&&character.xp>=0?characterLevelFromXp(character.xp):Math.max(1,character.level);
-  const stats=effectiveStats(state,confirmedTree),player=statScore(stats,powerLevel,character.classId);
-  const beforeTree=confirmedTree?statScore(effectiveStats(state),powerLevel,character.classId):player;
+  const stats=effectiveStats(state,confirmedTree,undefined,partyEventReview23),player=statScore(stats,powerLevel,character.classId);
+  const beforeTree=confirmedTree?statScore(effectiveStats(state,undefined,undefined,partyEventReview23),powerLevel,character.classId):player;
   const role=CLASSES.find(def=>def.id===character.classId)?.role;
   const baseScale=earlyLevelBaseStatScale(character.level),baseHp=Math.ceil(character.hp*baseScale),baseAttack=character.attack*baseScale,baseDefense=character.defense*baseScale;
   const base=statScore({
@@ -62,7 +62,7 @@ export function combatPowerRating(state:GameState,confirmedTree?:ConfirmedTreeEf
   // class/Faith/permanent effects while removing gear, sets and all socket
   // gems. Differences telescope to the exact displayed player rating.
   const unequipped:GameState={...state,character:{...character,equipment:{},equipmentInstanceIds:{}}};
-  const withoutGear=statScore(effectiveStats(unequipped),powerLevel,character.classId);
+  const withoutGear=statScore(effectiveStats(unequipped,undefined,undefined,partyEventReview23),powerLevel,character.classId);
   const build=beforeTree-withoutGear;
   const passive=withoutGear-base;
   const id=character.equippedCombatCompanionId,def=id?combatCompanionDef(id):undefined,progress=id?state.account.combatCompanionProgress?.[id]:undefined;

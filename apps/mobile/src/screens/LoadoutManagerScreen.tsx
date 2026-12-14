@@ -1,11 +1,13 @@
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions} from 'react-native';
+import {Image,Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
 import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFullWithReport} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
 import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
+import {companionArtSource} from '../theme/companion-art';
+import {petArtSource} from '../theme/pet-art';
 import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS,faithBlessingGroup,faithBlessingEffectLabel} from '../content/faith';
 import {faithLevel} from '../core/faith';
 import {collectibleJournal} from '../core/collectibles';
@@ -234,18 +236,21 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  });
  const filledCount=equippedSlots.filter(e=>e.def).length;
  const guidance=GEAR_GUIDANCE_V2[character.classId];
- const loadoutCompanion=selected?.companionId
-  ?COMBAT_COMPANIONS.find(c=>c.id===selected.companionId)
-  :COMBAT_COMPANIONS.find(row=>row.id===character.equippedCombatCompanionId);
+ // An empty saved companion slot means none; only an unsaved slot previews the current companion.
+ const companionId=selected?selected.companionId:character.equippedCombatCompanionId;
+ const loadoutCompanion=COMBAT_COMPANIONS.find(c=>c.id===companionId);
  const faithSelections=selected?.faithSelections;
  const pets=useMemo(()=>collectibleJournal(state).filter(row=>row.kind==='pet'),[state]);
- const loadoutPet=selected?.petId?pets.find(row=>row.id===selected.petId):undefined;
+ // Legacy presets without a pet field retain the current pet; explicit null means none.
+ const petId=selected?.petId===undefined?character.selectedCosmeticPetId:selected.petId;
+ const loadoutPet=pets.find(row=>row.id===petId);
  const level=faithLevel(state);
  /** One list for the editable per-loadout selections below the build's gear. */
- const bondRows:{key:string;kind:'companion'|'pet'|'faith';group?:string;label:string;name:string;info?:string}[]=[
+ const bondRows:{key:string;kind:'companion'|'pet'|'faith';group?:string;label:string;name:string;info?:string;art?:ImageSourcePropType}[]=[
   {key:'companion',kind:'companion',label:'Companion',name:loadoutCompanion?.name??'None',
+   art:companionId?companionArtSource(companionId):undefined,
    info:loadoutCompanion?'Lv '+String(state.account.combatCompanionProgress?.[loadoutCompanion.id]?.level??1):undefined},
-  {key:'pet',kind:'pet',label:'Pet',name:loadoutPet?.name??'None'},
+  {key:'pet',kind:'pet',label:'Pet',name:loadoutPet?.name??'None',art:petId?petArtSource(petId):undefined},
   ...FAITH_BLESSING_GROUPS.map(group=>{
    const id=faithSelections?.[group.id as keyof typeof faithSelections];
    const blessing=id?FAITH_BLESSINGS.find(b=>b.id===id):undefined;
@@ -488,7 +493,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
       repoSlotView?.tree?`${repoSlotView.tree.pointsAvailable} left`:undefined)}
     <Panel style={s.flatPanel}>
      {treeEffects.length
-      ?<View style={s.chipGrid}>{treeEffects.slice(0,6).map(effect=>
+      ?<View style={s.chipGrid}>{treeEffects.slice(0,9).map(effect=>
         <View key={effect.stat} style={s.chip}>
          <Text numberOfLines={1} style={s.chipLabel}>{effect.label}</Text>
          <Text style={[s.chipValue,{color:effect.value<0?C.bad:C.good}]}>
@@ -513,8 +518,9 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
       onPress={()=>setPicker({kind:row.kind,group:row.group,label:row.label})}
       style={({pressed})=>[s.bondRow,i>0&&s.bondRowDivided,pressed&&{opacity:.74},!selected&&{opacity:.5}]}>
       <View style={s.bondIcon}>
-       <LineworkIcon name={row.kind==='faith'?'sanctuary':'companions'} size={22}
-        tint={gameplayAccentV2(C,row.kind==='faith'?'magic':'companions')}/>
+       {row.art?<Image source={row.art} resizeMode="contain" style={s.bondArt} accessible={false}/>
+        :<LineworkIcon name={row.kind==='faith'?'sanctuary':'companions'} size={22}
+         tint={gameplayAccentV2(C,row.kind==='faith'?'magic':'companions')}/>}
       </View>
       <View style={s.flex}><Text style={s.bondKind}>{row.label}</Text>
        <Text numberOfLines={1} style={s.bondName}>{row.name}</Text></View>
@@ -757,6 +763,7 @@ function makeStyles(C:ThemeColors){
   bondRow:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:4},
   bondRowDivided:{borderTopWidth:1,borderTopColor:C.line,paddingTop:10},
   bondIcon:{width:43,height:43,borderRadius:9,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
+  bondArt:{width:39,height:39},
   bondKind:{fontSize:10,color:C.muted},
   bondName:{fontSize:13,fontWeight:'600',color:C.text},
   bondInfo:{fontSize:10,color:C.muted,textAlign:'right',flexShrink:1},

@@ -1,5 +1,5 @@
-import {useEffect,useMemo,useState} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionText} from '../i18n/progression';
 import type {GameState} from '../core/types';
@@ -18,10 +18,14 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {LineworkIcon} from '../components/LineworkIcon';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 
+// Optional regional encounters are hidden until explicitly re-enabled; normal region progression stays visible.
+const OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE=false;
+
 type Props={
   state:GameState;
   onTravel:(regionId:string)=>void;
   onOpenCombat:(zoneId?:string)=>void;
+  onOpenStoryHunt:(destination:WorkingTowardDestination)=>void;
   onOpenSkills:()=>void;
   onOpenDungeon:()=>void;
   onRegionalRewardsChanged?:()=>Promise<void>|void;
@@ -32,7 +36,7 @@ type Props={
   onCancelTravelObjective?:()=>void;
 };
 
-export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDungeon,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective}:Props){
+export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDungeon,onOpenStoryHunt,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective}:Props){
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const p=(text:string)=>progressionText(language,text);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -40,6 +44,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
   const currentId=currentRegionId(state);
   const sunscar=SUNSCAR_CHAPTER_IDS.has(currentId),frostmarch=FROSTMARCH_CHAPTER_IDS.has(currentId);
   const storyRegion=sunscar?'SUNSCAR' as const:frostmarch?'FROSTMARCH' as const:currentId==='ASHLANDS'?'ASHLANDS' as const:undefined;
+  const scrollRef=useRef<ScrollViewInstance>(null);
   const [expandedProgress,setExpandedProgress]=useState(false);
   const [serverFrostmarchProgress,setServerFrostmarchProgress]=useState<RegionProgressV21|null>(null);
   useEffect(()=>{setExpandedProgress(false);},[currentId]);
@@ -52,10 +57,10 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
     return ()=>{mounted=false;};
   },[frostmarch]);
   const frostmarchProgress=serverFrostmarchProgress??frostmarchProgressFromState(state);
-  const extraContent=!!storyRegion||(sunscar&&!!onRegionalRewardsChanged)||frostmarch;
+  const extraContent=!!storyRegion||(OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&!!onRegionalRewardsChanged)||frostmarch;
 
   // Region activities stay here; the chapter header links to the existing dungeon hub.
-  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+  return <ScrollView ref={scrollRef} contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     {travelObjective&&onStartTravelObjective&&onCancelTravelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
@@ -71,8 +76,8 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
           <Text style={[s.extraChevron,{color:storyAccent}]}>{expandedProgress?'⌃':'⌄'}</Text>
         </Pressable>
         {expandedProgress?<View style={s.extraContent}>
-          {storyRegion?<RegionalStoryLeadsPanel state={state} regionId={storyRegion} onOpenCombat={()=>onOpenCombat()}/>:null}
-          {sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
+          {storyRegion?<RegionalStoryLeadsPanel state={state} regionId={storyRegion} onOpenCombat={destination=>{onOpenStoryHunt(destination);if(destination.kind==='combat'&&destination.regionId!==currentId)scrollRef.current?.scrollTo({y:0,animated:true});}}/>:null}
+          {OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
           {frostmarch?<RegionalJournalPanel name="Frostmarch" progress={frostmarchProgress}/>:null}
         </View>:null}
       </View>:null}

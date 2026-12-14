@@ -63,11 +63,13 @@ function check(read,migrations){
   requireExportFalse('flags','ACCOUNT_SOCIAL_IDENTITY_RELEASED');
   requireExportFalse('flags','PROFILE_ANIMATED_COSMETICS_RELEASED');
   requireExportFalse('flags','PROFILE_COSMETICS_STORE_RELEASED');
-  // Existing Regional Combat is not an unreleased feature; preserve its online Sunscar access.
-  if(!/\{sunscar&&onRegionalRewardsChanged\?\s*<RegionalCombatPanel\b/.test(source('worldScreen')))
-    failures.push('Existing Regional Combat must retain its Sunscar online render path');
-  if(!/const\s+extraContent\s*=\s*!!storyRegion\|\|\(sunscar&&!!onRegionalRewardsChanged\)\|\|frostmarch\s*;/.test(source('worldScreen')))
-    failures.push('Existing Regional Combat must retain access to its World progress container');
+  // Owner-requested UI pause: keep the optional encounters behind an explicit false gate.
+  if(!/const\s+OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE\s*=\s*false\s*;/.test(source('worldScreen')))
+    failures.push('Optional regional encounters must remain hidden');
+  if(!/\{OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&onRegionalRewardsChanged\?\s*<RegionalCombatPanel\b/.test(source('worldScreen')))
+    failures.push('Optional regional encounter render must remain gated');
+  if(!/const\s+extraContent\s*=\s*!!storyRegion\|\|\(OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&!!onRegionalRewardsChanged\)\|\|frostmarch\s*;/.test(source('worldScreen')))
+    failures.push('Regional story and Frostmarch progress must remain accessible independently of optional encounters');
   requireExportFalse('cosmeticGrant','PROFILE_COSMETIC_COMMERCE_GRANTS_LIVE');
   const store=source('store');
   if(!/const\s+STORE_COSMETICS_VISIBLE\s*=\s*PROFILE_COSMETICS_STORE_RELEASED\s*;/.test(store))
@@ -148,8 +150,9 @@ function selfTest(){
   const migrations=realMigrations();
   assert.deepEqual(check(read,migrations),[],'Current main must pass baseline guard');
   const mutations=[
-    ['regional-combat-hidden',paths.worldScreen,'{sunscar&&onRegionalRewardsChanged?','{false&&sunscar&&onRegionalRewardsChanged?'],
-    ['regional-combat-container-hidden',paths.worldScreen,'(sunscar&&!!onRegionalRewardsChanged)','(false&&sunscar&&!!onRegionalRewardsChanged)'],
+    ['regional-combat-reenabled',paths.worldScreen,'OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE=false','OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE=true'],
+    ['regional-combat-gate-bypass',paths.worldScreen,'{OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&onRegionalRewardsChanged?','{sunscar&&onRegionalRewardsChanged?'],
+    ['regional-story-container-hidden',paths.worldScreen,'||frostmarch;',';'],
     ['rankings-release',paths.flags,'RANKINGS_RELEASED=false','RANKINGS_RELEASED=true'],
     ['market-auth-release',paths.flags,'MARKET_AUTHENTICATED_SERVICE_READY=false','MARKET_AUTHENTICATED_SERVICE_READY=true'],
     ['social-name-shared-flag-bypass',paths.flags,'ACCOUNT_SOCIAL_IDENTITY_RELEASED=false','ACCOUNT_SOCIAL_IDENTITY_RELEASED=true'],

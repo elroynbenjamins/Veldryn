@@ -40,13 +40,16 @@ export function PixelFx({name,color,eventKey,durationMs=340,delayMs=0,unit=PIXEL
   // have to start a second animation just when the projectile lands.
   const delay=Math.max(0,delayMs),duration=Math.max(1,durationMs),total=delay+duration;
   const playback=useMemo(()=>delay>0?progress.interpolate({inputRange:[0,delay/total,1],outputRange:[0,0,1],extrapolate:'clamp'}):progress,[progress,delay,total]);
+  const suppressedEvent=useRef<string|number|undefined>(undefined);
   useEffect(()=>{
     progress.stopAnimation();progress.setValue(0);
-    if(!enabled||eventKey===undefined)return;
+    if(!enabled){if(preload)suppressedEvent.current=eventKey;return;}
+    if(eventKey===undefined||(preload&&suppressedEvent.current===eventKey))return;
+    suppressedEvent.current=undefined;
     const animation=Animated.timing(progress,{toValue:1,duration:total,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false});
     animation.start();
     return()=>animation.stop();
-  },[eventKey,enabled,total,delay,progress]);
+  },[eventKey,enabled,total,delay,progress,preload]);
   // Keep the tiny effect sheets mounted while a hunt is active, before the first
   // hit. Their zero progress is invisible and never requests a remote image.
   if(!enabled||(!preload&&eventKey===undefined))return null;

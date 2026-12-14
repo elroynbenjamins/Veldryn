@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,View,type ImageSourcePropType,type StyleProp,type ViewStyle} from 'react-native';
 import {heldSteps,sheetOffsetTrack} from '../../core/sprite-animation';
 import {COMBAT_FX,PIXEL_UNIT,type PixelSpriteSheet} from '../../theme/pixel-scene-assets';
@@ -34,12 +34,13 @@ const VISIBLE=heldSteps([0,.002,.998,1],[0,1,0]);
 export function PixelFx({name,color,eventKey,durationMs=340,delayMs=0,unit=PIXEL_UNIT,enabled=true,preload=false,style}:{
   name:PixelFxName;color:string;eventKey:string|number|undefined;durationMs?:number;delayMs?:number;unit?:number;enabled?:boolean;preload?:boolean;style?:StyleProp<ViewStyle>;
 }){
-  const fx=COMBAT_FX[name],progress=useRef(new Animated.Value(0)).current;
+  const fx=COMBAT_FX[name],[progress]=useState(()=>new Animated.Value(0));
   const sheet=useMemo(()=>({frameWidth:fx.frameSize,frameHeight:fx.frameSize,frames:fx.frames,durationsMs:Array.from({length:fx.frames},()=>1)}),[fx]);
   // One native timeline includes the travel delay. A busy JS thread must not
   // have to start a second animation just when the projectile lands.
   const delay=Math.max(0,delayMs),duration=Math.max(1,durationMs),total=delay+duration;
   const playback=useMemo(()=>delay>0?progress.interpolate({inputRange:[0,delay/total,1],outputRange:[0,0,1],extrapolate:'clamp'}):progress,[progress,delay,total]);
+  const opacity=useMemo(()=>stepped(playback,VISIBLE),[playback]);
   const suppressedEvent=useRef<string|number|undefined>(undefined);
   useEffect(()=>{
     progress.stopAnimation();progress.setValue(0);
@@ -54,7 +55,7 @@ export function PixelFx({name,color,eventKey,durationMs=340,delayMs=0,unit=PIXEL
   // hit. Their zero progress is invisible and never requests a remote image.
   if(!enabled||(!preload&&eventKey===undefined))return null;
   const size=fx.frameSize*unit;
-  return <Animated.View pointerEvents="none" accessible={false} style={[{width:size,height:size,opacity:stepped(playback,VISIBLE)},style]}>
+  return <Animated.View pointerEvents="none" accessible={false} style={[{width:size,height:size,opacity},style]}>
     <SpriteFrames sheet={{...sheet,source:fx.tint}} progress={playback} unit={unit} tintColor={color} style={{position:'absolute',left:0,top:0}}/>
     <SpriteFrames sheet={{...sheet,source:fx.core}} progress={playback} unit={unit} style={{position:'absolute',left:0,top:0}}/>
   </Animated.View>;

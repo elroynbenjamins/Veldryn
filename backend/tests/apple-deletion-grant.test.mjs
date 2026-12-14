@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign,verify,createHash} from 'node:crypto';
+import {createAppleErasureEdgeHost,readAppleErasureHostConfig} from '../supabase/functions/_shared/apple-erasure-edge-host.mjs';
 import {createAppleErasureApprovalStage,createAppleErasureApprovalStore} from '../supabase/functions/_shared/apple-erasure-approval-stage.mjs';
 import {createAppleErasureCaptureStage} from '../supabase/functions/_shared/apple-erasure-capture-stage.mjs';
 import {openAppleErasureGrant} from '../supabase/functions/_shared/apple-erasure-grant-envelope.mjs';
@@ -158,4 +159,96 @@ test('wrong identity, wrong session, expired JWT and disabled production never r
  assert.deepEqual(await stage({...session,expiresAtMs:0},{challengeId,identityToken:jwt()}),{status:'denied'});
  assert.deepEqual(await createAppleErasureApprovalStage({...options,config:{...config,supabaseUrl:'https://nyjwigipamnvpdvpauuv.supabase.co'}})(session,{challengeId,identityToken:jwt()}),{status:'unavailable'});
  assert.equal(records,0);assert.equal(f.calls.length,1);
+});
+
+test('host is off by default, denies production and administrator connection strings before opening ports',async()=>{
+ const calls=[];const env={SUPABASE_URL:config.supabaseUrl};
+ const host=createAppleErasureEdgeHost({env:k=>env[k],openPool:()=>{calls.push('pool');throw Error('must not open');},createAuth:()=>{calls.push('auth');throw Error('must not open');}});
+ const request=()=>new Request('https://example.invalid/apple-erasure',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+ assert.equal((await host(request())).status,404);
+ env.VELDRYN_APPLE_ERASURE_ENABLED='true';
+ assert.equal((await host(request())).status,404);
+ env.SUPABASE_URL='https://nyjwigipamnvpdvpauuv.supabase.co';
+ assert.equal((await host(request())).status,404);
+ assert.deepEqual(calls,[]);
+});
+function hostFixture({wrongRole=false}={}){
+ const env={
+  SUPABASE_URL:config.supabaseUrl,SUPABASE_ANON_KEY:'synthetic-public-key',VELDRYN_APPLE_ERASURE_ENABLED:'true',
+  VELDRYN_APPLE_ERASURE_QA_ACCOUNT_ID:accountId,
+  VELDRYN_APPLE_ERASURE_CAPTURE_DB_URL:'postgresql://veldryn_apple_erasure_capture:fake@db.iqfmmpvwanvvmxcftfxw.supabase.co:5432/postgres',
+  VELDRYN_APPLE_ERASURE_APPROVAL_DB_URL:'postgresql://veldryn_apple_erasure_approval:fake@db.iqfmmpvwanvvmxcftfxw.supabase.co:5432/postgres',
+  VELDRYN_APPLE_SIGNIN_TEAM_ID:config.teamId,VELDRYN_APPLE_SIGNIN_KEY_ID:config.keyId,VELDRYN_APPLE_SIGNIN_PRIVATE_KEY:config.privateKey,
+  VELDRYN_APPLE_ERASURE_VAULT_KEY_ID:'fixture-key',VELDRYN_APPLE_ERASURE_VAULT_KEY_HEX:'ab'.repeat(32)
+ };
+ const provider=fake(),calls=[],state={approved:false,begun:false,approvalConsumed:false,captureConsumed:false,challenge:null,envelope:null,owner:accountId};
+ const approvalId='00000000-0000-4000-8000-000000000008',approvalNonce='2'.repeat(64),approvalDigest=createHash('sha256').update(approvalNonce).digest('hex');
+ const fakeExpiry=()=>new Date(Date.now()+299000).toISOString();
+ const auth={
+  getClaims:async()=>({data:{claims:{iss:config.supabaseUrl+'/auth/v1',aud:'authenticated',role:'authenticated',is_anonymous:false,sub:state.owner,session_id:sessionId,iat:now(),exp:now()+120}},error:null}),
+  getUser:async()=>({data:{user:{id:state.owner,is_anonymous:false,identities:[{provider:'apple'}]}},error:null})
+ };
+ const pool=url=>{
+  const role=new URL(url).username;
+  return {close:async()=>{calls.push('closed');},query:async(sql,args)=>{
+   calls.push(sql);
+   if(sql.includes('from pg_roles'))return {rows:[{role:wrongRole?'postgres':role,session_role:role,rolsuper:false,rolbypassrls:false,rolcreaterole:false,rolcreatedb:false}]};
+   assert.equal(args[0],accountId);assert.equal(args[1],sessionId);
+   if(sql.includes('read_approval_challenge'))return {rows:[{challenge:state.approved?null:{challengeId:approvalId,rawNonce:approvalNonce,expiresAt:fakeExpiry()}}]};
+   if(sql.includes('consume_approval')){const challenge=state.approvalConsumed?null:{accountId,sessionId,requestId,challengeId:approvalId,subject,rawNonce:approvalNonce,consumed:true};state.approvalConsumed=true;return {rows:[{challenge}]};}
+   if(sql.includes('record_approval')){assert.equal(args[2],requestId);assert.equal(args[3],approvalId);assert.equal(args[4],subject);state.approved=true;return {rows:[{recorded:true}]};}
+   if(sql.includes('reserve_attempt'))return {rows:[{attempt:state.begun?'allowed':'denied'}]};
+   if(sql.includes('issue_challenge')){state.challenge=args[2];state.nonce=args[3];return {rows:[{challenge:{challengeId:state.challenge,rawNonce:state.nonce,expiresAt:fakeExpiry()}}]};}
+   if(sql.includes('challenge_receipt'))return {rows:[{receipt:state.envelope?{committed:true,accountId,requestId,challengeId:state.challenge}:null}]};
+   if(sql.includes('consume_challenge')){const challenge=state.captureConsumed?null:{accountId,sessionId,requestId,challengeId:state.challenge,subject,rawNonce:state.nonce,revision:0,consumed:true};state.captureConsumed=true;return {rows:[{challenge}]};}
+   if(sql.includes('persist_challenge')){state.envelope=JSON.parse(args[6]);return {rows:[{receipt:{committed:true,accountId,requestId,challengeId:state.challenge}}]};}
+   throw Error('unexpected SQL');
+  }};
+ };
+ const host=createAppleErasureEdgeHost({env:k=>env[k],openPool:pool,createAuth:()=>auth,fetcher:async(url,options)=>{
+  if(url.endsWith('/auth/token')){
+   const captureNonce=createHash('sha256').update(state.nonce).digest('hex');
+   // The actual provider adapter verifies the independently signed exchange
+   // identity. Use the same synthetic keys but the newly generated nonce.
+   const response=await provider.fetcher(url,options);
+   assert.equal(response.status,200);
+   return Response.json({id_token:jwt({nonce:captureNonce}),refresh_token:'refresh-a'});
+  }
+  return provider.fetcher(url,options);
+ }});
+ const request=body=>host(new Request('https://example.invalid/apple-erasure',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer fixture.token.jwt'},body:JSON.stringify(body)}));
+ return {env,state,calls,provider,request,approvalId,approvalDigest};
+}
+test('deployment host validates actual restricted roles, denies non-allowlisted users and performs no work in production',async()=>{
+ const f=hostFixture({wrongRole:true});assert.equal((await f.request({action:'issue'})).status,404);
+ assert.equal(f.provider.calls.length,0);assert.ok(f.calls.includes('closed'));
+ const g=hostFixture();g.state.owner=requestId;assert.equal((await g.request({action:'issue'})).status,401);
+ assert.ok(g.calls.every(s=>s.includes('from pg_roles')));assert.equal(g.provider.calls.length,0);
+ const h=hostFixture();h.env.VELDRYN_APPLE_ERASURE_CAPTURE_DB_URL='postgresql://postgres:fake@db.iqfmmpvwanvvmxcftfxw.supabase.co:5432/postgres';
+ assert.equal(readAppleErasureHostConfig(k=>h.env[k]),null);
+ assert.equal((await h.request({action:'issue'})).status,404);assert.deepEqual(h.calls,[]);
+});
+test('single automated hosted flow: approval, explicit begin boundary, grant capture, receipt recovery; no real Apple account needed',async()=>{
+ const f=hostFixture();
+ const first=await f.request({action:'approval_challenge',confirmation:'DELETE ACCOUNT'});assert.equal(first.status,200);
+ const approval=await first.json();assert.equal(approval.challengeId,f.approvalId);
+ const verified=await f.request({action:'approve',confirmation:'DELETE ACCOUNT',challengeId:approval.challengeId,identityToken:jwt({nonce:f.approvalDigest})});
+ assert.deepEqual(await verified.json(),{status:'approved'});assert.equal(f.state.approved,true);
+ assert.equal((await f.request({action:'issue'})).status,403,'approval must not start deletion or capture automatically');
+ // This boundary represents the already-tested private begin SQL, not an
+ // actual job, account mutation or network request.
+ f.state.begun=true;
+ const issue=await f.request({action:'issue'});assert.equal(issue.status,200);
+ const challenge=await issue.json();
+ const captureNonce=createHash('sha256').update(challenge.rawNonce).digest('hex');
+ const body={action:'capture',challengeId:challenge.challengeId,identityToken:jwt({nonce:captureNonce}),authorizationCode:'synthetic-one-use-code'};
+ const captured=await f.request(body);assert.deepEqual(await captured.json(),{status:'captured'});
+ assert.ok(!JSON.stringify(f.state.envelope).includes('refresh-a'));
+ const key=await crypto.subtle.importKey('raw',Buffer.from(f.env.VELDRYN_APPLE_ERASURE_VAULT_KEY_HEX,'hex'),{name:'AES-GCM'},false,['decrypt']);
+ assert.deepEqual(await openAppleErasureGrant({accountId,requestId,subject},f.state.envelope,async()=>key),{subject,token:'refresh-a',tokenType:'refresh_token'});
+ const prior=f.provider.calls.length;
+ assert.deepEqual(await (await f.request({action:'receipt',challengeId:challenge.challengeId})).json(),{status:'captured'});
+ assert.deepEqual(await (await f.request(body)).json(),{status:'captured'});assert.equal(f.provider.calls.length,prior);
+ f.env.VELDRYN_APPLE_ERASURE_ENABLED='false';
+ assert.equal((await f.request(body)).status,404);assert.equal(f.provider.calls.length,prior);
 });

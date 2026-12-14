@@ -87,6 +87,18 @@ async function verifyIdentity(jwt,keys,expectedSubject,nonceDigest,now,requireNo
  (claims.nbf!==undefined&&(!Number.isSafeInteger(claims.nbf)||claims.nbf>now+60))||
  ((requireNonce||claims.nonce!==undefined)&&claims.nonce!==nonceDigest))throw new AppleGrantError('invalid_identity');
 }
+/** Fresh reauthentication only. Does not exchange a code or revoke a token.
+ * The trusted caller must consume a server-owned, request-bound nonce first.
+ */
+export async function verifyAppleErasureApproval(config,input,fetcher=fetch){
+ requireStage(config);
+ const {expectedSubject,rawNonce,identityToken}=input??{};
+ if(!nonempty(expectedSubject,512)||typeof rawNonce!=='string'||!/^[a-f0-9]{64}$/.test(rawNonce)||!nonempty(identityToken))throw new AppleGrantError('invalid_identity');
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(rawNonce))),b=>b.toString(16).padStart(2,'0')).join('');
+ const keys=await appleKeys(fetcher);
+ await verifyIdentity(identityToken,keys,expectedSubject,digest,Math.floor(Date.now()/1000),true);
+ return {verified:true};
+}
 async function clientSecret(config,now){
  requireConfig(config);
  try{

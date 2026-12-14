@@ -242,8 +242,12 @@ async function main(){
   // legacy stored roll read through the current range. The gathering chain here
   // is identical to main, so main yields 109200 too; this gate only went unnoticed
   // because an earlier typecheck error in the same workflow masked it. The XP
-  // bonus and the source roll are the receipt-fidelity assertions and are unchanged.
-  assert.equal(toolStart.run.cycleMs,109200);assert.equal(toolStart.run.bonuses.xpBps,240);
+  // bonus is now remapped too, which is the point of that change: the stored
+  // receipt stays 240 while the effective bonus reads through the current
+  // range. Tier 1 stores [200,400], so 240 sits a fifth of the way up; rare
+  // tier 1 pays [400,450], so a fifth of the way up is 410. The source roll
+  // below is the receipt-fidelity assertion and is unchanged.
+  assert.equal(toolStart.run.cycleMs,109200);assert.equal(toolStart.run.bonuses.xpBps,410);
   assert.deepEqual(toolStart.run.legacyToolEffects.tools[0].sourceRoll,roll);
   // A later equipment change does not change accepted run terms.
   const changed=structuredClone(ts);changed.character.equippedToolIds={};changed.character.equippedToolIdsByTier={};changed.character.equippedToolInstanceIdsByTier={};
@@ -254,7 +258,9 @@ async function main(){
   // rescaled tool speed by rarity; left there, the claim lands 216ms short of the
   // new cycle and settles nothing, which is what this gate was reporting.
   const toolClaim=await claimSaveGather(db,tp,'tool-run',3,0,true,110200,tk);
-  assert.equal(toolClaim.receipt.result.actions,1);assert.equal(toolClaim.receipt.result.professionXp,122);
+  // Profession XP carries the run's accepted XP bonus, so it follows the same
+  // remap: the bonus the run froze is 410 bps rather than the stored 240.
+  assert.equal(toolClaim.receipt.result.actions,1);assert.equal(toolClaim.receipt.result.professionXp,124);
   // Accepted run terms are immutable, so this tracks the start's cycle rather than
   // the tool-less character state the save was rewritten to above.
   assert.equal(toolClaim.receipt.result.next.cycleMs,109200);
@@ -284,7 +290,10 @@ async function main(){
   await assert.rejects(()=>startTool(5,'rare-run',200000),/rare_registration_mismatch/);
   await sql("update eq2_save_qa.gather_rare_sources set item_id='EQ2_GATHER_SOLAR_DIAMOND' where node_id=$1",[node]);
   const rareStart=await startTool(5,'rare-run',200000);
-  assert.equal(rareStart.run.rareTerms.chanceBps,155);assert.equal(rareStart.run.rareTerms.toolRareBps,350);
+  // The rare-find affix is remapped like speed and XP: the receipt keeps the
+  // stored 350, tier-1 rarity stores [200,500] so that sits halfway up, and a
+  // rare tool pays [500,600], giving 550 bps and a 158 bps discovery chance.
+  assert.equal(rareStart.run.rareTerms.chanceBps,158);assert.equal(rareStart.run.rareTerms.toolRareBps,550);
   const endRare=200000+86400000,halfRare=200000+43200000;
   const totalRare=calculateTrainingGatherReceipt(rareStart.run,true,endRare,tk);
   const half=calculateTrainingGatherReceipt(rareStart.run,false,halfRare,tk);
@@ -293,7 +302,7 @@ async function main(){
   let independent=0;
   for(let i=0;i<totalRare.actions;i++){
    const k=JSON.stringify([tp.accountId,tp.characterId,'rare-run',node,200000,i,'rare']);
-   if(createHmac('sha256',tk).update(k).digest().readUInt32BE(0)/4294967296<155/10000)independent++;
+   if(createHmac('sha256',tk).update(k).digest().readUInt32BE(0)/4294967296<158/10000)independent++;
   }
   assert.ok(independent>0);assert.equal(totalRare.rare.quantity,independent);
   assert.equal(half.rare.quantity+rest.rare.quantity,independent);

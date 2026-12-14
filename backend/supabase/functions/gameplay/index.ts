@@ -55507,6 +55507,7 @@ var GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY = {
 };
 var GATHERING_TOOL_RARITY_RANGE_BPS = [200, 500];
 var GATHERING_TOOL_MAX_XP_BONUS_BPS = 6e3;
+var GATHERING_TOOL_MAX_RARITY_BONUS_BPS = 2500;
 var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
   1: [200, 400],
   2: [300, 500],
@@ -55520,10 +55521,36 @@ function gatheringToolStoredBonusRange(itemId, stat) {
   const tier = gatheringToolDef(itemId)?.tier;
   return tier ? GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier] : void 0;
 }
+var GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY = {
+  common: [300, 350],
+  uncommon: [350, 400],
+  rare: [400, 450],
+  epic: [450, 500],
+  legendary: [500, 600],
+  mythic: [600, 700]
+};
+var GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY = {
+  common: [300, 400],
+  uncommon: [400, 500],
+  rare: [500, 600],
+  epic: [600, 700],
+  legendary: [700, 900],
+  mythic: [900, 1100]
+};
+function gatheringToolBonusRange(itemId, stat, rarity = "common") {
+  if (stat === "speed") return GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY[rarity];
+  if (stat === "rarity") return GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY[rarity];
+  const tier = gatheringToolDef(itemId)?.tier;
+  if (!tier) return void 0;
+  const [min, max] = GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY[rarity];
+  return [min + (tier - 1) * 100, max + (tier - 1) * 100];
+}
 function gatheringToolBonusBasisPoints(copy) {
-  if (copy.bonus.stat !== "speed") return copy.bonus.basisPoints;
-  const [rawMin, rawMax] = GATHERING_TOOL_STORED_SPEED_RANGE_BPS;
-  const [min, max] = GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY[copy.rarity];
+  const stored = gatheringToolStoredBonusRange(copy.itemId, copy.bonus.stat);
+  const effective = gatheringToolBonusRange(copy.itemId, copy.bonus.stat, copy.rarity);
+  if (!stored || !effective) return 0;
+  const [rawMin, rawMax] = stored;
+  const [min, max] = effective;
   const position = Math.max(0, Math.min(1, (copy.bonus.basisPoints - rawMin) / (rawMax - rawMin)));
   return Math.round((min + (max - min) * position) / 10) * 10;
 }
@@ -55642,11 +55669,11 @@ function gatheringToolEffects(state, skillId) {
     const copy = equippedGatheringToolRoll(state, skillId, tool2.tier);
     baseReduction += gatheringToolBaseReduction(1 - tool2.actionTimeMultiplier, copy);
     if (copy?.bonus.stat === "speed") speedMultiplier *= 1 - gatheringToolBonusBasisPoints(copy) / 1e4;
-    if (copy?.bonus.stat === "rarity") rarityBonus += copy.bonus.basisPoints / 1e4;
-    if (copy?.bonus.stat === "xp") xpBonus += copy.bonus.basisPoints / 1e4;
+    if (copy?.bonus.stat === "rarity") rarityBonus += gatheringToolBonusBasisPoints(copy) / 1e4;
+    if (copy?.bonus.stat === "xp") xpBonus += gatheringToolBonusBasisPoints(copy) / 1e4;
   }
   const timeMultiplier = 1 - gatheringToolCombinedReduction(baseReduction, speedMultiplier);
-  return { baseReduction, rolledSpeedReduction: 1 - speedMultiplier, effectiveReduction: 1 - timeMultiplier, timeMultiplier, rarityChanceMultiplier: 1 + rarityBonus, skillXpMultiplier: 1 + Math.min(xpBonus, GATHERING_TOOL_MAX_XP_BONUS_BPS / 1e4), count: tools.length };
+  return { baseReduction, rolledSpeedReduction: 1 - speedMultiplier, effectiveReduction: 1 - timeMultiplier, timeMultiplier, rarityChanceMultiplier: 1 + Math.min(rarityBonus, GATHERING_TOOL_MAX_RARITY_BONUS_BPS / 1e4), skillXpMultiplier: 1 + Math.min(xpBonus, GATHERING_TOOL_MAX_XP_BONUS_BPS / 1e4), count: tools.length };
 }
 function gatheringToolTimeMultiplier(state, skillId) {
   return gatheringToolEffects(state, skillId).timeMultiplier;

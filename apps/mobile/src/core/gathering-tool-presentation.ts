@@ -17,8 +17,8 @@ export function gatheringToolContribution(tool:Pick<GatheringToolDef,'actionTime
   rarityAdjustmentPercent:rarityOffset*100,
   qualityAdjustmentPercent:basePercent*(qualityMultiplier-1),
   speedRollPercent:copy?.bonus.stat==='speed'?gatheringToolBonusBasisPoints(copy)/100:0,
-  rarityRollPercent:copy?.bonus.stat==='rarity'?copy.bonus.basisPoints/100:0,
-  skillXpRollPercent:copy?.bonus.stat==='xp'?copy.bonus.basisPoints/100:0,
+  rarityRollPercent:copy?.bonus.stat==='rarity'?gatheringToolBonusBasisPoints(copy)/100:0,
+  skillXpRollPercent:copy?.bonus.stat==='xp'?gatheringToolBonusBasisPoints(copy)/100:0,
   legacy:!copy,
  };
 }

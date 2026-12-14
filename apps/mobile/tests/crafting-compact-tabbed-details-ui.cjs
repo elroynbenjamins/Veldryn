@@ -80,7 +80,7 @@ assert.ok(recipe.includes('alwaysOpen textScale={state.settings.textScale??1}')&
  assert.ok(toolPreview.includes('gatheringToolBaseReduction(1-tool.actionTimeMultiplier,{rarity,quality})'));
  assert.ok(toolPreview.includes('gatheringToolCombinedReduction(base,1-bps/10000)'));
  assert.ok(toolPreview.includes("gatheringToolBonusRange(tool.id,'speed',rarity)"));
- for(const stat of ['rarity','xp'])assert.ok(toolPreview.includes("gatheringToolBonusRange(tool.id,'"+stat+"')"));
+ for(const stat of ['rarity','xp'])assert.ok(toolPreview.includes("gatheringToolBonusRange(tool.id,'"+stat+"',rarity)"));
  for(const label of ['Tier contribution','With a speed roll','Preview only · this tool, before other equipped tiers or buffs.','One random bonus per crafted tool.'])assert.ok(language.includes('"'+label+'"'));
  console.log('PASS: tool stat previews and requirements-only crafting controls');
 

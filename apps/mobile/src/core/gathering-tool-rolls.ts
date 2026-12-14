@@ -7,7 +7,7 @@ import {deterministicCraftRarityRoll} from './crafted-gear-rarity';
  * their original tier bonus (equivalent to Rare / Quality 50), without a
  * fabricated bonus roll. Speed receipts retain their original raw roll scale;
  * displayed and applied speed bonuses use the current rarity-based balance;
- * Skill XP ranges scale with the relevant tool tier. */
+ * XP and rare-find receipts also retain their historical raw ranges. */
 export type GatheringToolBonusStat='speed'|'rarity'|'xp';
 export interface GatheringToolBonus {stat:GatheringToolBonusStat;basisPoints:number}
 export interface CraftedGatheringTool {
@@ -47,6 +47,12 @@ export const GATHERING_TOOL_RARITY_RANGE_BPS=[200,500] as const;
 /** Additive across distinct equipped tool tiers for one skill; future T5–T9
  * tool catalogs can expand the pool without unbounded XP multiplication. */
 export const GATHERING_TOOL_MAX_XP_BONUS_BPS=6000;
+/** Rare-find rolls add across every equipped tier, exactly as XP rolls do, so
+ * they need the same ceiling. Without it the rarity-based bands below let a
+ * full set of high-rarity tools sum past the reviewed 1.25 cap and the
+ * settlement review rejects the whole preview. Mirrors the XP constant: the
+ * review ceiling is 1.25, so the most a tool set may add is 2500 bps. */
+export const GATHERING_TOOL_MAX_RARITY_BONUS_BPS=2500;
 /** Skill-specific XP affix ranges, in basis points, by tool tier (T1–T5). */
 export const GATHERING_TOOL_XP_RANGE_BPS_BY_TIER:Readonly<Record<GatheringToolTier,readonly [number,number]>>={
  1:[200,400],2:[300,500],3:[400,600],4:[500,800],5:[600,900],
@@ -57,16 +63,32 @@ function gatheringToolStoredBonusRange(itemId:string,stat:GatheringToolBonusStat
  const tier=gatheringToolDef(itemId)?.tier;
  return tier?GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier]:undefined;
 }
+/** Effective bonus bands; historical stored ranges above remain immutable. */
+export const GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY:Readonly<Record<ItemRarity,readonly [number,number]>>={
+ common:[300,350],uncommon:[350,400],rare:[400,450],
+ epic:[450,500],legendary:[500,600],mythic:[600,700],
+};
+export const GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY:Readonly<Record<ItemRarity,readonly [number,number]>>={
+ common:[300,400],uncommon:[400,500],rare:[500,600],
+ epic:[600,700],legendary:[700,900],mythic:[900,1100],
+};
 /** Player-facing and gameplay range, not the immutable stored receipt scale. */
 export function gatheringToolBonusRange(itemId:string,stat:GatheringToolBonusStat,rarity:ItemRarity='common'):readonly [number,number]|undefined{
- return stat==='speed'?GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY[rarity]:gatheringToolStoredBonusRange(itemId,stat);
+ if(stat==='speed')return GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY[rarity];
+ if(stat==='rarity')return GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY[rarity];
+ const tier=gatheringToolDef(itemId)?.tier;
+ if(!tier)return undefined;
+ const [min,max]=GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY[rarity];
+ return [min+(tier-1)*100,max+(tier-1)*100];
 }
-/** Convert the original roll position to the current range at 0.1% precision.
- * XP and rare-find rolls are not rebalanced. */
-export function gatheringToolBonusBasisPoints(copy:Pick<CraftedGatheringTool,'rarity'|'bonus'>){
- if(copy.bonus.stat!=='speed')return copy.bonus.basisPoints;
- const [rawMin,rawMax]=GATHERING_TOOL_STORED_SPEED_RANGE_BPS;
- const [min,max]=GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY[copy.rarity];
+/** Convert the immutable receipt's roll position to the effective range.
+ * Applies identically to existing and newly minted tools at 0.1% precision. */
+export function gatheringToolBonusBasisPoints(copy:Pick<CraftedGatheringTool,'itemId'|'rarity'|'bonus'>){
+ const stored=gatheringToolStoredBonusRange(copy.itemId,copy.bonus.stat);
+ const effective=gatheringToolBonusRange(copy.itemId,copy.bonus.stat,copy.rarity);
+ if(!stored||!effective)return 0;
+ const [rawMin,rawMax]=stored;
+ const [min,max]=effective;
  const position=Math.max(0,Math.min(1,(copy.bonus.basisPoints-rawMin)/(rawMax-rawMin)));
  return Math.round((min+(max-min)*position)/10)*10;
 }

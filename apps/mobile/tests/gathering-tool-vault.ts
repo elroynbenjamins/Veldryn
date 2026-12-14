@@ -73,7 +73,7 @@ state=activateGatheringToolReserve(state,'woodcutting',1,103);
 ok(state.inventory.stacks.length===swapBefore,'Activating saved copy must not require free Inventory slots');
 ok(equippedGatheringToolRoll(state,'woodcutting',1)?.id===second.id,'Saved copy becomes active');
 ok(reservedGatheringTool(state,'woodcutting',1)?.instanceId===first.id,'Previous active physical copy becomes reserve');
-ok(Math.abs(gatheringToolSkillXpMultiplier(state,'woodcutting')-1.035)<1e-9,'Only active XP roll applies');
+ok(Math.abs(gatheringToolSkillXpMultiplier(state,'woodcutting')-1.049)<1e-9,'Only active XP roll applies');
 state=activateGatheringToolReserve(state,'woodcutting',1,104);
 ok(equippedGatheringToolRoll(state,'woodcutting',1)?.id===first.id,'Swap is reversible');
 ok(gatheringToolSkillXpMultiplier(state,'woodcutting')===1,'Reactivated speed copy removes XP bonus');

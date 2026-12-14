@@ -20,3 +20,10 @@ This is separate from the activity performance PR #2620. Do not remove the produ
 7. Only then change the production hold in runtime, EAS and native config/plugin together, provision production credentials, verify signed iPhone release build and account deletion, and submit to App Review.
 
 References: Apple TN3194, Apple Processing changes for Sign in with Apple accounts, Supabase Sign in with Apple native authentication guide. The staged helper and tests are not a complete feature or production deployment.
+
+## Follow-up capture integration
+- Confirmed staging Auth schema includes identities.provider_id, provider, user_id and sessions.id, user_id, not_after (metadata-only read).
+- Review-only private challenge SQL binds the fenced stage-zero job, consumed approval and exact live session to the server-owned Apple provider identity. It permits one five-minute challenge; expired unused challenges can be replaced. The grant vault write and challenge capture receipt commit together. Consumed challenges cannot be silently replaced after ambiguous exchange.
+- Added capture orchestration and parameterized PostgreSQL ports; exchange credentials are sealed with the existing AES-GCM job/subject-bound envelope before storage. Readback returns a minimal durable receipt, not credentials.
+- Synthetic Node and PostgreSQL fixtures cover owner/session mismatch, subject drift, replay, stale revision, expiry, encryption and ambiguous persistence. Workflow wired; exact-head results required.
+- Remaining: real trusted Auth host and reauthentication/approval creation, withdrawal-window and fence review, private least-privilege role provisioning, authenticated endpoint/rate limiting, mobile integration, explicit safe recovery of consumed but uncommitted challenges, worker advancement and cleanup. Add reviewed challenge row/nonce/subject retention and erasure cleanup before activation. Do not mount these candidates until these gates pass.

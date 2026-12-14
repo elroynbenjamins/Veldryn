@@ -96,3 +96,20 @@ for(const source of [gathering,workshop]){
  assert.ok(source.includes('useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false'));
 }
 console.log('PASS activity performance and animation wiring contracts (not device playback tests)');
+
+ // Follow-up iOS parity passes: start acknowledgement, bounded sprite warming and recovery.
+const combatScreen=read('../screens/CombatScreen.tsx'),app=read('../../App.tsx');
+assert.ok(combatScreen.includes('return onStart(id,tactic,goal);'),'Combat screen must return the actual start promise');
+assert.ok(encounterList.includes('startingRef.current=true;setStartingHuntId(id)'));
+assert.ok(encounterList.includes('await onStart(id,tacticId,goalId)'));
+assert.ok(encounterList.includes('finally{startingRef.current=false;setStartingHuntId(null);}'));
+assert.ok(encounterList.includes("starting?gt('Starting…')")&&encounterList.includes('loading={starting}'));
+assert.ok(app.includes('activityChangeInFlight.current=true')&&app.includes('finally{activityChangeInFlight.current=false;'));
+assert.ok(sprites.includes('!preload&&eventKey===undefined')&&sprites.includes('suppressedEvent.current=eventKey'));
+assert.ok(hunt.includes('enabled={animate} preload')&&hunt.includes('seenKills.current=animate?kills:undefined'));
+assert.ok(hunt.includes('if(!animate&&hit)lastAnimatedHitAtMs.current=hit.atMs'));
+const portrait=read('MonsterPortraitFrame.tsx');
+assert.ok(portrait.includes('useMotionEnabled(reduceMotion,active)')&&portrait.includes('useLoopProgress(1240,motion)'));
+assert.ok(workshop.includes('<WorkshopSceneView key={activity.startedAtMs}'));
+assert.ok(shared.includes("process.env.EXPO_PUBLIC_ACTIVITY_PERF_QA==='1'")&&app.includes("process.env.EXPO_PUBLIC_ACTIVITY_PERF_QA==='1'"));
+console.log('PASS activity start, motion recovery and QA diagnostic wiring contracts');

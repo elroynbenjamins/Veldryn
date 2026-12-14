@@ -106,6 +106,12 @@ export function createAppleErasureCaptureStore({pool,newChallengeId=()=>crypto.r
  if(typeof pool?.query!=='function'||typeof newChallengeId!=='function'||typeof newNonce!=='function')fail();
  const sessionOk=(v)=>validUuid(v?.accountId)&&validUuid(v?.sessionId);
  return Object.freeze({
+  async reserveAttempt(session,action){
+   if(!sessionOk(session)||!['issue','capture','receipt'].includes(action))fail();
+   const row=await one(pool,'select private.apple_erasure_reserve_attempt_candidate($1::uuid,$2::uuid,$3::text) as attempt',[session.accountId,session.sessionId,action]);
+   if(!['allowed','limited','denied'].includes(row.attempt))fail();
+   return row.attempt;
+  },
   async issueChallenge(session){
    if(!sessionOk(session))fail();
    const c=newChallengeId(),n=newNonce();

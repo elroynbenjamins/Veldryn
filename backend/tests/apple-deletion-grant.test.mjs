@@ -75,3 +75,11 @@ test('unknown or duplicate signing keys fail closed',async()=>{
  const key={...rsa.publicKey.export({format:'jwk'}),kid:'apple-key',alg:'RS256'};
  for(const keys of [[],[key,key]]){const f=fake({keys});await assert.rejects(exchangeAppleDeletionGrant(config,input(),f.fetcher),{code:'invalid_identity'});assert.equal(f.calls.length,1);}
 });
+
+test('oversize and invalid UTF-8 provider responses fail before exchanging credentials',async()=>{
+ let canceled=false,calls=0;
+ const oversized=()=>new Response(new ReadableStream({pull(controller){controller.enqueue(new Uint8Array(32769));},cancel(){canceled=true;}}));
+ await assert.rejects(exchangeAppleDeletionGrant(config,input(),async()=>{calls++;return oversized();}),{code:'provider_response'});
+ assert.equal(calls,1);assert.equal(canceled,true);
+ await assert.rejects(exchangeAppleDeletionGrant(config,input(),async()=>new Response(new Uint8Array([0xff]))),{code:'provider_response'});
+});

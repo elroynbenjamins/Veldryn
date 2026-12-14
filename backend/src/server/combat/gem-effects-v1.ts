@@ -34,10 +34,13 @@ export function gemEffectiveDefenseV1(state:CombatantState,now:number){
  return state.definition.stats.defense*(1+(unyielding?stacks*unyielding.totalValue:0));
 }
 
-export function gemOutgoingDamageMultiplierV1(source:CombatantState,target:CombatantState,now:number,abilityId:string,periodic:boolean){
+export function gemOutgoingDamageMultiplierV1(source:CombatantState,target:CombatantState,now:number,abilityId:string,periodic:boolean,
+ /** World Boss only: server-frozen shared HP fraction, stable across subset replays. */
+ frozenBossHpFraction?:number){
  if(abilityId.startsWith('COMPANION_'))return 1;
  let bonus=0;
- const execution=gem(source,'effect_execution');if(execution){const threshold=execution.resonance>=2?.35:.30;if(target.hp/Math.max(1,target.definition.stats.maxHp)<threshold){let value=execution.totalValue;if(execution.resonance>=3&&target.hp/Math.max(1,target.definition.stats.maxHp)<.15)value*=1.25;bonus+=value;}}
+ const hpFraction=frozenBossHpFraction??target.hp/Math.max(1,target.definition.stats.maxHp);
+ const execution=gem(source,'effect_execution');if(execution){const threshold=execution.resonance>=2?.35:.30;if(hpFraction<threshold){let value=execution.totalValue;if(execution.resonance>=3&&hpFraction<.15)value*=1.25;bonus+=value;}}
  const predator=gem(source,'effect_predator');if(predator&&isEliteTarget(target)){const boosted=has(source,'gem:predator_boost',now,source.definition.id);bonus+=predator.totalValue*(boosted?1.25:1);}
  const opening=gem(source,'effect_opening_strike');if(opening){const window=opening.resonance>=2?10000:8000;if(now<=window||has(source,'gem:opening_phase',now,source.definition.id))bonus+=opening.totalValue;}
  const ruin=gem(source,'effect_ruin');if(ruin){const debuffs=target.modifiers.filter(row=>row.kind==='debuff'&&row.sourceId===source.definition.id&&row.expiresAt>now);const unique=new Map(debuffs.map(row=>[row.tag,row]));let count=0;for(const row of unique.values()){count++;if(ruin.resonance>=3&&row.tag.toLowerCase().includes('mark')&&now-(row.createdAt??now)<=4000)count++;}bonus+=ruin.totalValue*Math.min(ruin.resonance>=2?3:2,count);}

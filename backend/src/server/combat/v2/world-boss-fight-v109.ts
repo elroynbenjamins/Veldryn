@@ -48,6 +48,7 @@ export interface WorldBossCompiledCharacterV109{
 }
 export interface WorldBossFightInputV109{
  readonly bossId:WorldBossReviewId;readonly phase:WorldBossReviewPhase;
+ readonly worldRemainingBps?:number;
  readonly characters:readonly WorldBossCompiledCharacterV109[];
  readonly seed:string;readonly accountId:string;readonly eventId:string;readonly attempt:number;
  readonly reservationId?:string;
@@ -80,7 +81,8 @@ export function fightWorldBossRosterV109(input:WorldBossFightInputV109){
   rosterDigest:enemyV2SnapshotDigest(characters.map(c=>({characterId:c.runtime.characterId,
    sourceRevision:c.sourceRevision??c.port.receiptRevision,sourceHash:c.sourceHash??enemyV2SnapshotDigest(c.actor)}))),
   contentVersion:WORLD_BOSS_CONTENT_VERSION_V109,balanceVersion:WORLD_BOSS_BALANCE_VERSION_V108,seed:input.seed,bossId,phase,
-  preparation:{eventId,bossId,phase,tactic:input.tactic??'steady_assault',camp,guardMax:input.guardMax??worldBossGuardMaxV108(bossId,characters.length)},
+  preparation:{eventId,bossId,phase,tactic:input.tactic??'steady_assault',camp,guardMax:input.guardMax??worldBossGuardMaxV108(bossId,characters.length),
+    ...(input.worldRemainingBps===undefined?{}:{worldRemainingBps:input.worldRemainingBps})},
   members:sources.map((s,i)=>({actorId:s.actorId,characterId:s.characterId,snapshotId:'WB109_SNAPSHOT_'+i,
    sourceRevision:characters[i].sourceRevision??s.revision,sourceHash:characters[i].sourceHash??enemyV2SnapshotDigest(characters[i].actor),
    equipmentReceiptRevision:s.revision,equipmentReceiptDigest:s.equipmentReceiptDigest,
@@ -241,7 +243,8 @@ export function worldBossCombatPortsV109(source:WorldBossRosterSourceV109):Pick<
     characters.map(roleOf).join(',')!==request.roster.roles.join(','))fail('frozen_roster_changed');
    const played=playWorldBossAttemptV109({bossId:request.bossId,phase:request.phase,characters,seed:request.seed,
     accountId:request.accountId,eventId:request.eventId,attempt:request.ordinal,camp:request.campLevels,
-    reservationId:'WB109_'+request.eventId+'_'+request.ordinal});
+    reservationId:'WB109_'+request.eventId+'_'+request.ordinal,
+    ...(request.worldRemainingBps===undefined?{}:{worldRemainingBps:request.worldRemainingBps})});
    return {result:played.result,replay:played.replay};
   },
  };

@@ -148,7 +148,6 @@ export function compileWorldBossSnapshotV110(s:WorldBossCharacterSnapshotV110,po
  if(s.canonicalEquipment){
   assertWorldBossCanonicalEquipmentV116(s.canonicalEquipment,s.characterId,s.sourceRevision);
   if(!s.choiceEvidence||s.items.length||Object.keys(s.selection.equipment).length||s.selectedTraitInstanceIds.length)return fail('mixed_equipment_authority');
-  if(s.canonicalEquipment.pieces.some(p=>p.effectGemId!==null))return fail('canonical_effect_gem_pending');
   if(s.canonicalEquipment.pendingSetHooks.length)return fail('canonical_set_trigger_pending');
  }
  const worn=Object.entries(s.selection.equipment??{});

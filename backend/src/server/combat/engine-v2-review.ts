@@ -88,7 +88,11 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   if(worldBossGuardReview!==undefined&&(!equipmentTraitAuthority||enemyV2Authority||dungeonRewardAuthority||
     eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||(choiceAuthority!==undefined&&!allowedWorldBossChoice)||soloPotionReview!==undefined||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
     input.enemies.length!==1||input.enemies[0].id!==worldBossGuardReview.bossId||!input.enemies[0].boss||
-    input.players.some(p=>!p.combatV2||p.effectGems?.length||p.alchemyModifiers)||
+    input.players.some(p=>!p.combatV2||p.alchemyModifiers||((p.effectGems?.length??0)>0&&
+     (!allowedWorldBossChoice||!p.tags?.includes('wb-canonical-equipment-v116')||
+      worldBossGuardReview.worldRemainingBps===undefined)))||
+    (worldBossGuardReview.worldRemainingBps!==undefined&&(!Number.isInteger(worldBossGuardReview.worldRemainingBps)||
+     worldBossGuardReview.worldRemainingBps<0||worldBossGuardReview.worldRemainingBps>10000))||
     typeof worldBossGuardReview.resolveHit!=='function'||typeof worldBossGuardReview.restore!=='function'||
     !Number.isFinite(worldBossGuardReview.bossIncomingMultiplier)||worldBossGuardReview.bossIncomingMultiplier<.8||worldBossGuardReview.bossIncomingMultiplier>1||
     !Number.isFinite(worldBossGuardReview.healingMultiplier)||worldBossGuardReview.healingMultiplier<1||worldBossGuardReview.healingMultiplier>1.05))
@@ -356,7 +360,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     raw*=1+(target.shield>0?sync(source,'damage_vs_shielded_pct'):0);
     raw*=1+(target.modifiers.some(m=>m.kind==='debuff'&&m.expiresAt>now)?sync(source,'damage_vs_debuffed_pct'):0);
     raw*=source.definition.alchemyModifiers?.outgoing??1; raw*=target.definition.alchemyModifiers?.incoming??1;
-    raw*=gemOutgoingDamageMultiplierV1(source,target,now,abilityId,eventType==='dot_tick'); raw*=Math.max(.1,1+modifier(source,'damage_done',now)); raw*=Math.max(.1,1+modifier(target,'damage_taken',now)); raw*=gemIncomingDamageMultiplierV1(target,now);
+    raw*=gemOutgoingDamageMultiplierV1(source,target,now,abilityId,eventType==='dot_tick',
+      allowedWorldBossChoice&&target.definition.id===worldBossGuardReview?.bossId&&worldBossGuardReview.worldRemainingBps!==undefined
+       ?worldBossGuardReview.worldRemainingBps/10000:undefined); raw*=Math.max(.1,1+modifier(source,'damage_done',now)); raw*=Math.max(.1,1+modifier(target,'damage_taken',now)); raw*=gemIncomingDamageMultiplierV1(target,now);
     if(hpPct(target)<clamp(effect.executeBelowHpPct??0,0,1))raw*=1+clamp(effect.executeBonus??0,0,1);
     if(effect.bonusVsDebuffed&&target.modifiers.some(m=>m.kind==='debuff'&&m.expiresAt>now))raw*=1+clamp(effect.bonusVsDebuffed,0,.20);
     if(isMarked&&crit)raw*=1+clamp(effect.criticalHitBonusVsMarked??0,0,.15);

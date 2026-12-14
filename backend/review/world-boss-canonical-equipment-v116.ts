@@ -46,9 +46,12 @@ export function projectWorldBossCanonicalEquipmentV116(state:GameState,character
   if((raw[0].weaponBonuses?.length??0)!==(copy.weaponBonuses?.length??0)||
    (raw[0].equipmentBonuses?.length??0)!==(copy.equipmentBonuses?.length??0))return fail('invalid_gear_rolls');
   const socket=gearEnhancement(view,itemId);
+  const rawRoll=raw[0].enhancement?.effectGemRollPercent;
+  if(socket.effectGemId&&rawRoll!==undefined&&socket.effectGemRollPercent!==rawRoll)return fail('invalid_effect_gem_roll');
   pieces.push({slot,itemId,instanceId,receiptDigest:enemyV2SnapshotDigest(JSON.parse(JSON.stringify(raw[0]))),
    rank:socket.rank,primary:enhancedGearStatsAtRank(view,itemId,socket.rank,instanceId),
-   statGemId:socket.statGemId??null,effectGemId:socket.effectGemId??null});
+   statGemId:socket.statGemId??null,effectGemId:socket.effectGemId??null,
+   ...(socket.effectGemId&&socket.effectGemRollPercent!==undefined?{effectGemRollPercent:socket.effectGemRollPercent}:{})});
  }
  if(Object.entries(character.equipmentInstanceIds??{}).some(([slot,id])=>!pieces.some(p=>p.slot===slot&&p.instanceId===id)))return fail('gear_marker_mismatch');
  const setRuntime=activeEquipmentSetRuntime(view);

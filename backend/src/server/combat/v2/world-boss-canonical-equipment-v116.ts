@@ -6,6 +6,8 @@
 import type {CombatantDefinition} from '../types';
 import {GEAR_SLOTS_V2,type GearSlotV2} from './build-contract';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import {findEffectGem,type GemGrade} from '../../equipment/gems/gem-catalog-v1';
+import {summarizeGemLoadoutV1,type GemLoadoutEntryV1} from '../../equipment/gems/gem-runtime-v1';
 
 export const WORLD_BOSS_CANONICAL_EQUIPMENT_POLICY_V116='wb_live_equipment_v116' as const;
 const SECONDARY=['maxHp','armor','ward','tenacity','haste','power','attack','accuracy','penetration','potency','critRate','critDamage','evasion','abilityDamage','healingPower'] as const;
@@ -15,7 +17,9 @@ export interface WorldBossCanonicalEquipmentV116{
  readonly policy:typeof WORLD_BOSS_CANONICAL_EQUIPMENT_POLICY_V116;
  readonly characterId:string;readonly gameRevision:number;
  readonly pieces:readonly {slot:GearSlotV2;itemId:string;instanceId:string;receiptDigest:string;rank:number;
-  primary:Readonly<Primary>;statGemId:string|null;effectGemId:string|null}[];
+  primary:Readonly<Primary>;statGemId:string|null;effectGemId:string|null;
+  /** Original socket roll, not a precomputed combat multiplier. */
+  effectGemRollPercent?:number}[];
  readonly secondary:Readonly<Secondary>;
  /** Legacy socket ratios are separate from canonical stat gems. */
  readonly legacyStatGemRatios:Readonly<Primary>;
@@ -36,20 +40,37 @@ export function assertWorldBossCanonicalEquipmentV116(s:WorldBossCanonicalEquipm
   s.gameRevision!==revision||!Number.isSafeInteger(revision)||revision<1||!Array.isArray(s.pieces)||s.pieces.length>10||
   s.pieces.some(p=>!p||!GEAR_SLOTS_V2.includes(p.slot)||!id(p.itemId)||!id(p.instanceId)||!hash(p.receiptDigest)||
    !Number.isInteger(p.rank)||p.rank<0||p.rank>4||!primary(p.primary,1e6)||
-   !(p.statGemId===null||id(p.statGemId))||!(p.effectGemId===null||id(p.effectGemId)))||
+   !(p.statGemId===null||id(p.statGemId))||!(p.effectGemId===null||id(p.effectGemId))||
+   (p.effectGemRollPercent!==undefined&&(p.effectGemId===null||!Number.isInteger(p.effectGemRollPercent)||
+    p.effectGemRollPercent<80||p.effectGemRollPercent>120||p.effectGemRollPercent%5!==0)))||
   new Set(s.pieces.map(p=>p.slot)).size!==s.pieces.length||new Set(s.pieces.map(p=>p.instanceId)).size!==s.pieces.length||
   !s.secondary||Object.keys(s.secondary).length!==SECONDARY.length||SECONDARY.some(k=>!bounded(s.secondary[k],10))||
   !primary(s.legacyStatGemRatios,10)||!Array.isArray(s.pendingSetHooks)||s.pendingSetHooks.some(p=>!id(p))||!hash(s.digest))
   return fail('canonical_equipment_invalid');
  const {digest,...payload}=s;
  if(enemyV2SnapshotDigest(payload)!==digest)return fail('canonical_equipment_digest_mismatch');
+ // Check catalogue, grade and resonance on every thaw, before an attempt is consumed.
+ worldBossEffectGemsV117(s);
+}
+/** Reconstruct effect gem strengths from the immutable physical sockets and
+ * current authored catalogue. Do not feed stat sockets through this lane. */
+export function worldBossEffectGemsV117(s:WorldBossCanonicalEquipmentV116){
+ const entries:GemLoadoutEntryV1[]=s.pieces.flatMap(p=>{
+  if(p.effectGemId===null)return [];
+  const match=/^gem:(effect_[a-z_]+):g([1-5])$/.exec(p.effectGemId);
+  if(!match||!findEffectGem(match[1]))return fail('canonical_effect_gem_unsupported');
+  const grade=Number(match[2]) as GemGrade;
+  return [{equipmentItemId:p.instanceId,sockets:{effect:{familyId:match[1],grade,
+   ...(p.effectGemRollPercent===undefined?{}:{rollPercent:p.effectGemRollPercent})}}}];
+ });
+ return summarizeGemLoadoutV1(entries).effects;
 }
 export function applyWorldBossCanonicalEquipmentV116(actor:CombatantDefinition,s:WorldBossCanonicalEquipmentV116,characterId:string,revision:number){
  assertWorldBossCanonicalEquipmentV116(s,characterId,revision);
  if(!actor.combatV2||actor.tags?.includes('wb-canonical-equipment-v116'))return fail('canonical_equipment_actor');
- // Effect sockets and conditional set triggers must never disappear silently.
- // Their real proc authority is a separate release pass.
- if(s.pieces.some(p=>p.effectGemId!==null))return fail('canonical_effect_gem_pending');
+ // Current Equipment 2.0 sets have static bonuses, including T5. Do not
+ // invent procs for legacy conditional set descriptions.
+ const effectGems=worldBossEffectGemsV117(s);
  if(s.pendingSetHooks.length)return fail('canonical_set_trigger_pending');
  const p=s.pieces.reduce((a,x)=>({hp:a.hp+x.primary.hp,attack:a.attack+x.primary.attack,defense:a.defense+x.primary.defense}),{hp:0,attack:0,defense:0});
  const b=s.secondary,g=s.legacyStatGemRatios,base=actor.stats;
@@ -60,6 +81,7 @@ export function applyWorldBossCanonicalEquipmentV116(actor:CombatantDefinition,s
  const healing=base.healingPower*(attack/Math.max(1,base.attackPower))*(1+b.potency);
  const ability=clamp(b.abilityDamage,0,.5),healAbility=clamp(b.healingPower,0,.5);
  return {...actor,tags:[...(actor.tags??[]),'wb-canonical-equipment-v116','combat-v2-core-unified-output-v1'],
+  ...(effectGems.length?{effectGems}:{}),
   stats:{...base,maxHp:Math.max(1,Math.ceil((base.maxHp+p.hp)*(1+b.maxHp)*(1+g.hp))),
    attackPower:attack,defense:(base.defense+p.defense)*(1+b.armor)*(1+g.defense),healingPower:healing,
    critChance:clamp(base.critChance+b.critRate,0,.75),critMultiplier:clamp(base.critMultiplier+b.critDamage,1,3),

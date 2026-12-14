@@ -13,6 +13,7 @@ export interface WorldBossPreparationReviewV2{
  readonly tactic:WorldBossReviewTactic;
  readonly camp:WorldBossWarCampSnapshotV11;
  readonly guardMax:number;
+ readonly worldRemainingBps?:number;
 }
 const finite=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1e12;
 export function deriveWorldBossPreparationReviewV2(p:WorldBossPreparationReviewV2,scope:{
@@ -22,8 +23,12 @@ export function deriveWorldBossPreparationReviewV2(p:WorldBossPreparationReviewV
   p.camp?.eventId!==scope.eventId||!['steady_assault','hold_line','break_armor'].includes(p.tactic)||
   !finite(p.guardMax)||!['armored','exposed','enraged'].includes(p.phase))
   throw Error('world_boss_preparation_scope_mismatch');
+ const bps=p.worldRemainingBps;
+ if(bps!==undefined&&(!Number.isInteger(bps)||bps<0||bps>10000||
+  (bps>7000?'armored':bps>3000?'exposed':'enraged')!==p.phase))throw Error('world_boss_shared_hp_scope');
  const camp=deriveWorldBossWarCampEffectsV11(p.camp);
  return {digest:enemyV2SnapshotDigest(p),startingHpMultiplier:camp.startingHpMultiplier,
+  ...(bps===undefined?{}:{worldRemainingBps:bps}),
   bossIncomingMultiplier:(1-camp.bossDamageReduction)*(p.tactic==='hold_line'?.95:1),
   healingMultiplier:camp.healingMultiplier,
   guardBreakMultiplier:camp.guardBreakMultiplier*(p.tactic==='break_armor'?1.05:1),
@@ -90,6 +95,7 @@ export interface WorldBossGuardPortReviewV2{
  readonly bossId:WorldBossReviewId;
  readonly bossIncomingMultiplier:number;
  readonly healingMultiplier:number;
+ readonly worldRemainingBps?:number;
  resolveHit(atMs:number,actorId:string,abilityId:string,amount:number):number;
  restore(atMs:number,abilityId:string,amount:number):void;
 }
@@ -98,6 +104,7 @@ export function createWorldBossGuardRuntimeReviewV2(bossId:WorldBossReviewId,eff
  const trace:WorldBossGuardHitReviewV2[]=[];
  const port:WorldBossGuardPortReviewV2={
   bossId,bossIncomingMultiplier:effects.bossIncomingMultiplier,healingMultiplier:effects.healingMultiplier,
+  ...(effects.worldRemainingBps===undefined?{}:{worldRemainingBps:effects.worldRemainingBps}),
   resolveHit(atMs,actorId,abilityId,amount){
    const next=advanceWorldBossGuardReviewV2(state,effects,{kind:'hit',atMs,amount});
    state=next.state;

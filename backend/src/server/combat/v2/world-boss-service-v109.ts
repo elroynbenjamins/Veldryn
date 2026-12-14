@@ -46,6 +46,8 @@ export interface WorldBossFrozenRosterV109{
 export interface WorldBossReservationV109{
  readonly requestId:string;readonly ordinal:number;readonly phase:WorldBossPhaseV108;readonly seed:string;
  readonly roster:WorldBossFrozenRosterV109;readonly campLevels:WorldBossCampLevelsV109;readonly reservedAtMs:number;
+ /** Frozen shared HP, not the artificial local boss health pool. */
+ readonly worldRemainingBps?:number;
 }
 export interface WorldBossChestLootV109{
  readonly resources:readonly {readonly itemId:string;readonly name:string;readonly quantity:number}[];
@@ -106,6 +108,7 @@ export interface WorldBossStoreV109{
 export interface WorldBossFightRequestV109{
  readonly eventId:string;readonly accountId:string;readonly bossId:WorldBossIdV108;readonly phase:WorldBossPhaseV108;
  readonly seed:string;readonly ordinal:number;readonly roster:WorldBossFrozenRosterV109;readonly campLevels:WorldBossCampLevelsV109;
+ readonly worldRemainingBps?:number;
 }
 export interface WorldBossPortsV109{
  readonly store:WorldBossStoreV109;
@@ -195,10 +198,15 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
    roster.roles.some(r=>r!=='tank'&&r!=='damage'&&r!=='support')||!/^[a-f0-9]{64}$/.test(roster.digest))fail('invalid_frozen_roster');
   const campLevels=ev.event.battleStartsAtMs===undefined?ev.campLevels:
    await (tx.lockScheduledCamp?.()??fail('scheduled_camp_unavailable'));
+  // The scheduled camp lock also locks the event row. Re-read shared HP
+  // under it so the phase and gem threshold are one immutable observation.
+  const battle=ev.event.battleStartsAtMs===undefined?ev:await tx.event();
+  if(!battle)return fail('unknown_event');
   const seed=ports.seed();
   if(typeof seed!=='string'||seed.length<16||seed.length>128)fail('invalid_seed');
   const reservation:WorldBossReservationV109={requestId,ordinal:current.account.attempts.length+1,
-   phase:worldBossPhaseV108(ev.event,ev.world),seed,
+   phase:worldBossPhaseV108(battle.event,battle.world),seed,
+   ...(ev.event.battleStartsAtMs===undefined?{}:{worldRemainingBps:worldBossRemainingBpsV108(battle.event,battle.world)}),
    roster:{characterIds:[...roster.characterIds],roles:[...roster.roles],digest:roster.digest},
    campLevels:{...campLevels},reservedAtMs:nowMs};
   await tx.putAccount({...current,reservation});
@@ -207,7 +215,8 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
  if(reserved.done)return {receipt:reserved.done,repeated:true};
  const {reservation,bossId}=reserved;
  const fought=await ports.fight({eventId:scope.eventId,accountId:scope.accountId,bossId,phase:reservation.phase,seed:reservation.seed,
-  ordinal:reservation.ordinal,roster:reservation.roster,campLevels:reservation.campLevels});
+  ordinal:reservation.ordinal,roster:reservation.roster,campLevels:reservation.campLevels,
+  ...(reservation.worldRemainingBps===undefined?{}:{worldRemainingBps:reservation.worldRemainingBps})});
  if(!fought||!fought.result||fought.result.phase!==reservation.phase||
   fought.result.roles.join(',')!==reservation.roster.roles.join(','))fail('fight_mismatch');
  const displayName=await ports.displayName(scope.accountId);

@@ -34,6 +34,17 @@ begin
  or has_function_privilege('authenticated','private.apple_erasure_persist_challenge_grant_candidate(uuid,uuid,uuid,uuid,bigint,text,jsonb)','EXECUTE')
  then raise exception 'CLIENT_GRANT_LEAK';end if;
  if private.apple_erasure_issue_challenge_candidate(a,other,c,n) is not null then raise exception 'UNAPPROVED_SESSION';end if;
+ if has_table_privilege('authenticated','private.apple_erasure_attempts_candidate','SELECT')
+ or has_function_privilege('service_role','private.apple_erasure_reserve_attempt_candidate(uuid,uuid,text)','EXECUTE') then raise exception 'CLIENT_RATE_GUARD_LEAK';end if;
+ if private.apple_erasure_reserve_attempt_candidate(a,other,'capture')<>'denied' then raise exception 'WRONG_SESSION_RATE';end if;
+ if private.apple_erasure_reserve_attempt_candidate(a,s,'bad')<>'denied' then raise exception 'BAD_ACTION_RATE';end if;
+ for i in 1..5 loop
+  if private.apple_erasure_reserve_attempt_candidate(a,s,'capture')<>'allowed' then raise exception 'CAPTURE_RATE_TOO_LOW';end if;
+ end loop;
+ if private.apple_erasure_reserve_attempt_candidate(a,s,'capture')<>'limited' then raise exception 'CAPTURE_RATE_BYPASS';end if;
+ if private.apple_erasure_reserve_attempt_candidate(a,s,'receipt')<>'allowed' then raise exception 'RECEIPT_RATE_NOT_INDEPENDENT';end if;
+ update private.apple_erasure_attempts_candidate set window_start=window_start-interval '5 minutes' where account_id=a and action='capture';
+ if private.apple_erasure_reserve_attempt_candidate(a,s,'capture')<>'allowed' then raise exception 'RATE_WINDOW_NOT_RESET';end if;
  result:=private.apple_erasure_issue_challenge_candidate(a,s,c,n);
  if result->>'challengeId' is distinct from c::text or result->>'rawNonce' is distinct from n then raise exception 'ISSUE_FAILED';end if;
  if private.apple_erasure_issue_challenge_candidate(a,s,other,repeat('b',64)) is not null then raise exception 'PARALLEL_CHALLENGE';end if;

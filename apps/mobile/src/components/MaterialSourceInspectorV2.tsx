@@ -44,7 +44,7 @@ export function MaterialSourceInspectorV2({itemId,onClose,returnLabel='Back',lau
    {data.legacyRecipes.map(r=><View key={r.id} style={s.details}><Text style={[typography.bodyStrong,{color:C.text}]}>{r.name} · {readableIdV2(r.skillId)} Lv {r.level} · makes {r.output.quantity}</Text>{r.inputs.map((i,index)=><MaterialRowV2 key={i.itemId+':'+index} itemId={i.itemId} quantity={i.quantity} onInspect={go}/>)}</View>)}
    {data.legacyMonsters.map(m=><Text key={m.id} style={[typography.body,{color:C.text}]}>{m.name} · {m.zone} · enemy drop</Text>)}
    {data.legacyDungeons.map((d,i)=><Text key={i} style={[typography.body,{color:C.text}]}>{d.dungeonName} · dungeon source</Text>)}
-   {data.dungeonEquipment.map((d,i)=><Text key={'eq'+i} style={[typography.body,{color:C.text}]}>{d.region} equipment chest · first clear of {d.firstClearDungeons.join(' or ')}, or {d.shopMarks} Marks · level {d.minLevel}+{d.classId?' · '+readableIdV2(d.classId)+' only':''}</Text>)}
+   {data.dungeonEquipment.map((d,i)=><Text key={'eq'+i} style={[typography.body,{color:C.text}]}>{d.region} equipment chest · first clear of {d.firstClearDungeon}, or {d.shopMarks} Marks · level {d.minLevel}+{d.classId?' · '+readableIdV2(d.classId)+' only':''}</Text>)}
    <Text style={[typography.caption,{color:C.muted}]}>Existing catalogue only. Actual player access and 2.0 settlement remain unverified.</Text>
   </DisclosureV2>:null}
   {!launchCandidate&&data.uses.length?<DisclosureV2 title="Used in" summary={data.uses.length+' candidate recipes'} expanded={uses} onToggle={()=>setUses(v=>!v)}>{data.uses.map(p=><MaterialRowV2 key={p.id} itemId={p.outputId} quantity={p.quantity} onInspect={go}/>)}</DisclosureV2>:null}

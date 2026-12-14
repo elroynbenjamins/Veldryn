@@ -4,9 +4,9 @@ import type {ClassIdV2,GearSlotV2} from '../combat/v2/build-contract';
 /**
  * Dungeon equipment chests, 2.1.
  *
- * Equipment is not a per-clear drop. Clearing a dungeon for the first time earns
- * one chest for that dungeon's region, and one more chest a week can be bought
- * from the Dungeon Marks shop. Opening a chest rolls one piece of that region's
+ * Equipment is not a per-clear drop. Each region has one dungeon, and clearing it
+ * for the first time earns that region's one chest; one more chest a week can be
+ * bought from the Dungeon Marks shop. Opening a chest rolls one piece of that region's
  * dungeon sets, with its own rarity, quality and stat roll, exactly as the Forge
  * rolls a crafted copy.
  *
@@ -23,11 +23,15 @@ export const DUNGEON_EQUIPMENT_CHESTS_VERSION_V1='dungeon-equipment-chests-v1-20
 export type DungeonChestRegionV1='Asterfall'|'Sunscar'|'Frostmarch';
 
 /**
- * The expeditions whose first clear earns a chest, and the region each belongs
- * to. These are the same six ids and the same region mapping the existing
- * regional chest settlement uses (`regional_chests_v2`), so a player's idea of
- * which dungeon belongs to which region never differs between the two chests.
- * Ashlands (EXP_007, EXP_008) has no dungeon equipment and earns none.
+ * Which region each expedition belongs to, using the same ids and the same
+ * mapping the existing regional chest settlement uses (`regional_chests_v2`), so
+ * a player's idea of which dungeon belongs to which region never differs between
+ * the two chests. Ashlands (EXP_007, EXP_008) has no dungeon equipment.
+ *
+ * A region's two expeditions were merged into one dungeon for 2.1. Both ids stay
+ * mapped rather than guessing which one survives the content merge: the earn rule
+ * below is region-level, so clearing whichever dungeon a region has earns that
+ * region's one chest, and the second id can never pay out a second time.
  */
 export const DUNGEON_CHEST_EXPEDITIONS_V1:Readonly<Record<string,DungeonChestRegionV1>>=Object.freeze({
  EXP_001:'Asterfall',EXP_002:'Asterfall',
@@ -128,6 +132,27 @@ export function dungeonChestPoolV1(region:string):DungeonChestPoolV1|undefined{
 }
 export function dungeonChestRegionForExpeditionV1(expeditionId:string):DungeonChestRegionV1|undefined{
  return DUNGEON_CHEST_EXPEDITIONS_V1[expeditionId];
+}
+
+/** One chest per region, ever: a first clear of the region, not of a dungeon. */
+export const DUNGEON_CHESTS_PER_REGION_V1=1 as const;
+
+/**
+ * Whether clearing this expedition earns a chest, given the regions the account
+ * has already been paid for.
+ *
+ * The ledger is regional, so a region pays once however many dungeons it is
+ * authored as. This is the whole first-clear rule: the database holds the earned
+ * set and settles the award, and a clear it has already paid for earns nothing.
+ */
+export function dungeonChestEarnedByClearV1(
+ expeditionId:string,
+ regionsAlreadyEarned:readonly string[],
+):{earned:boolean; region:DungeonChestRegionV1|null; reason:'first_clear'|'region_has_no_equipment'|'region_already_earned'}{
+ const region=dungeonChestRegionForExpeditionV1(expeditionId);
+ if(!region)return {earned:false,region:null,reason:'region_has_no_equipment'};
+ if(regionsAlreadyEarned.includes(region))return {earned:false,region,reason:'region_already_earned'};
+ return {earned:true,region,reason:'first_clear'};
 }
 
 /**

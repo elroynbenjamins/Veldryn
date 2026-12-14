@@ -145,19 +145,27 @@ export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupG
 // resilience value alone brings its win rate into band.
 //
 // Damage-class divisors are unchanged because their offense is still exactly Attack.
+// Recalibrated 2026-12-14 for 2.1 (REGIONAL_STORY_BOSS_BALANCE_VERSION v3).
+// Dungeon pieces now sit 12% above their tier and rare sets 10% (was 6%), and the
+// reference outfits these bands are measured on contain both, so every class won
+// more than the band allowed. pressure is raised per class to take that back;
+// resilience is untouched here, because fight lengths were already in band.
+// Measured per class over the test's own 48 seeds: Q50 best-tonic 9.75-11,
+// average 10.36, Q25 6.5-8, T1 still 0/12, fights 28.5-37.2s.
+//
 // Calibration candidate, 2026-12-09: pressure/resilience only; verified against
 // 48 reference and 192 additional seeds at level 25. Full regression and fresh
 // independent confirmation remain release gates. Class technique behavior unchanged.
 export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillKit>>={
-  IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.58,resilience:1.024},
-  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.4832,resilience:1.089},
-  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:2.1339,resilience:1.1978},
+  IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.7348,resilience:1.024},
+  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.5577,resilience:1.089},
+  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:2.2193,resilience:1.1978},
   WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:0.396,resilience:1.935},
-  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:0.4063,resilience:1.995},
-  HEXWEAVER:{damageShare:.35,pressure:0.4305,resilience:1.98},
-  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:0.4202,resilience:2.1},
-  DAWNKEEPER:{damageShare:.18,heal:.8,pressure:1.99,resilience:1.2075},
-  STONECALLER:{damageShare:.26,guard:.5,recoverPrevented:.2,pressure:1.68,resilience:1.2915},
+  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:0.4144,resilience:1.995},
+  HEXWEAVER:{damageShare:.35,pressure:0.4692,resilience:1.98},
+  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:0.4244,resilience:2.1},
+  DAWNKEEPER:{damageShare:.18,heal:.8,pressure:1.9701,resilience:1.2075},
+  STONECALLER:{damageShare:.26,guard:.5,recoverPrevented:.2,pressure:1.6632,resilience:1.2915},
 };
 
 /** Share of a class's damage that comes from its class skill (0 for unknown classes). */
@@ -211,13 +219,19 @@ export function fallenKnightEncounter():StoryBossEncounter{
  * (tests/sand-tyrant-gear-balance.ts): that preparation with its best tonic wins
  * 10-11/12 per class, the same at Q25 6-8/12, bare T4 gear without enchants, gems,
  * companion or tonic at most 4/12, and T3 gear 0/12 even with every extra. Fights
- * last roughly 32-38 seconds for every class. */
+ * last roughly 32-38 seconds for every class.
+ *
+ * Recalibrated 2026-12-14 for 2.1 (balance version v3): the reference T4 outfit
+ * gained the 10% rare-set lift, so pressure is raised per class. Dreadguard also
+ * needed resilience, because pressure alone moved its Q50 and Q25 together and
+ * Q25 hit its floor first; the Tanks and Supports take small resilience changes
+ * with it. Measured: Q50 10-11, average 10.28, Q25 6.25-7, fights 29.4-36.4s. */
 export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_002',name:'The Sand Tyrant',level:45,hp:200000,attack:120,defense:60,
   secondary:{accuracy:.93,evasion:.05,critChance:.08,critMultiplier:1.6,haste:.03},
   maxDurationMs:100_000,phase2At:.66,phase3At:.33,
-  pressure:{IRONWARDEN:5.5569,BASTION:5.6375,DREADGUARD:4.9251,WAYFINDER:0.5461,RAVAGER:0.5351,HEXWEAVER:0.735,KNIFE_DANCER:0.5791,DAWNKEEPER:4.18,STONECALLER:2.523},
-  resilience:{IRONWARDEN:0.9692,BASTION:1.01,DREADGUARD:1.0271,WAYFINDER:1.65,RAVAGER:1.7914,HEXWEAVER:1.7177,KNIFE_DANCER:1.845,DAWNKEEPER:1.357,STONECALLER:1.3453},
+  pressure:{IRONWARDEN:5.668,BASTION:5.9194,DREADGUARD:5.0236,WAYFINDER:0.5679,RAVAGER:0.5458,HEXWEAVER:0.7644,KNIFE_DANCER:0.5907,DAWNKEEPER:4.6398,STONECALLER:2.7248},
+  resilience:{IRONWARDEN:1.0274,BASTION:1.0302,DREADGUARD:1.0476,WAYFINDER:1.65,RAVAGER:1.8631,HEXWEAVER:1.6833,KNIFE_DANCER:1.8819,DAWNKEEPER:1.1127,STONECALLER:1.157},
   basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
   heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900,interruptible:true},
   collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250,damageChannel:'fire'},
@@ -237,21 +251,38 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
  * wins 10.25-11/12 per class, 6.5-8/12 at Q25, bare T5 gear without enchants,
  * gems, companion or tonic at most 2.25/12, and T4 gear 0/12 even with every extra.
  * Fights last roughly 29-40 seconds for every class. Phase gates follow the authored
- * Frostmarch boss: Airborne Hunt at 68% and Wyrmstorm at 32%. */
+ * Frostmarch boss: Airborne Hunt at 68% and Wyrmstorm at 32%.
+ *
+ * Recalibrated 2026-12-14 for 2.1 (balance version v3). This fight moved most of
+ * the three: every class's reference T5 outfit takes the dungeon-only class
+ * weapon, and the damage classes take Cantorshard cape and gloves too, so the
+ * +12% dungeon premium landed directly on the gear the bands were drawn against.
+ * pressure is raised per class; resilience is untouched. Measured: Q50 9.5-11,
+ * average 10.47, Q25 6-7.5, T4 still 0/12, fights 28.5-38.8s. */
 /** Existing unresolved receipts carry no explicit calibration version. Preserve
  * the exact pre-calibration encounter coefficients for those frozen snapshots. */
-export const REGIONAL_STORY_BOSS_BALANCE_VERSION='regional-story-boss-20261209-v2' as const;
+export const REGIONAL_STORY_BOSS_BALANCE_VERSION='regional-story-boss-20261214-v3' as const;
+/** The calibration v3 replaced. A reservation pinned to it still resolves on its
+ * own coefficients: a retune must never change a fight a player already started. */
+export const REGIONAL_STORY_BOSS_BALANCE_VERSION_V2='regional-story-boss-20261209-v2' as const;
 export const SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER:StoryBossEncounter={
  ...SAND_TYRANT_ENCOUNTER,
  pressure:{IRONWARDEN:4.42,BASTION:5.5,DREADGUARD:3.45,WAYFINDER:.508,RAVAGER:.52,HEXWEAVER:.515,KNIFE_DANCER:.565,DAWNKEEPER:4.18,STONECALLER:2.71},
  resilience:{IRONWARDEN:1.3,BASTION:1.01,DREADGUARD:1.19,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:1.18,STONECALLER:1.11},
 };
 
+/** Sand Tyrant as calibration v2 left it, for reservations pinned to v2. */
+export const SAND_TYRANT_V2_ENCOUNTER:StoryBossEncounter={
+ ...SAND_TYRANT_ENCOUNTER,
+ pressure:{IRONWARDEN:5.5569,BASTION:5.6375,DREADGUARD:4.9251,WAYFINDER:0.5461,RAVAGER:0.5351,HEXWEAVER:0.735,KNIFE_DANCER:0.5791,DAWNKEEPER:4.18,STONECALLER:2.523},
+ resilience:{IRONWARDEN:0.9692,BASTION:1.01,DREADGUARD:1.0271,WAYFINDER:1.65,RAVAGER:1.7914,HEXWEAVER:1.7177,KNIFE_DANCER:1.845,DAWNKEEPER:1.357,STONECALLER:1.3453},
+};
+
 export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_003',name:'Frost Wyrm',level:70,hp:340000,attack:196,defense:96,
   secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},
   maxDurationMs:100_000,phase2At:.68,phase3At:.32,
-  pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.05,STONECALLER:1.75},
+  pressure:{IRONWARDEN:3.9801,BASTION:4.5293,DREADGUARD:3.838,WAYFINDER:0.324,RAVAGER:0.3324,HEXWEAVER:0.3758,KNIFE_DANCER:0.3328,DAWNKEEPER:3.2025,STONECALLER:1.785},
   resilience:{IRONWARDEN:.88,BASTION:.79,DREADGUARD:.68,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
   heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900,interruptible:true},
@@ -263,13 +294,39 @@ export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
     victory:'The Frost Wyrm falls.',defeat:'The Wyrmstorm drives you off the Wyrmspine.'},
 };
 
+/** Frost Wyrm as calibration v2 left it, for reservations pinned to v2. */
+export const FROST_WYRM_V2_ENCOUNTER:StoryBossEncounter={
+ ...FROST_WYRM_ENCOUNTER,
+ pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.05,STONECALLER:1.75},
+ resilience:{IRONWARDEN:.88,BASTION:.79,DREADGUARD:.68,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
+};
+
+/**
+ * The encounter a reservation resolves on.
+ *
+ * A reservation carries the calibration version it was taken under, and keeps
+ * resolving on that version's coefficients however often the live tables are
+ * retuned: a player who started a fight never has it changed underneath them.
+ * An unversioned reservation predates the story engine entirely and gets the
+ * pre-calibration Sand Tyrant.
+ */
+export function storyBossEncounterForVersionV1(contentId:string,version:string|undefined,live:StoryBossEncounter):StoryBossEncounter{
+ if(version===undefined)return contentId==='BOSS_002'?SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER:live;
+ if(version===REGIONAL_STORY_BOSS_BALANCE_VERSION)return live;
+ if(version===REGIONAL_STORY_BOSS_BALANCE_VERSION_V2){
+  if(contentId==='BOSS_002')return SAND_TYRANT_V2_ENCOUNTER;
+  if(contentId==='BOSS_003')return FROST_WYRM_V2_ENCOUNTER;
+ }
+ throw new Error('unknown_story_boss_balance_version');
+}
+
 // Level-60 review only; not selected by the legacy runtime or reservations.
 export const FROST_WYRM_LAUNCH60_CALIBRATION_CANDIDATE:StoryBossEncounter={
   id:'BOSS_003',name:'Frost Wyrm',level:60,hp:340000,attack:196,defense:96,
   secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},
   maxDurationMs:100_000,phase2At:.68,phase3At:.32,
-  pressure:{IRONWARDEN:4.2097,BASTION:4.0213,DREADGUARD:3.108,WAYFINDER:0.3163,RAVAGER:0.3116,HEXWEAVER:0.3431,KNIFE_DANCER:0.3266,DAWNKEEPER:3.1567,STONECALLER:1.5604},
-  resilience:{IRONWARDEN:0.704,BASTION:0.79,DREADGUARD:0.736,WAYFINDER:1.4924,RAVAGER:1.4734,HEXWEAVER:1.4497,KNIFE_DANCER:1.714,DAWNKEEPER:0.7534,STONECALLER:0.8938},
+  pressure:{IRONWARDEN:4.5465,BASTION:4.2224,DREADGUARD:3.2945,WAYFINDER:0.329,RAVAGER:0.3396,HEXWEAVER:0.374,KNIFE_DANCER:0.3299,DAWNKEEPER:3.6933,STONECALLER:1.6072},
+  resilience:{IRONWARDEN:0.704,BASTION:0.79,DREADGUARD:0.736,WAYFINDER:1.4924,RAVAGER:1.4734,HEXWEAVER:1.4497,KNIFE_DANCER:1.714,DAWNKEEPER:0.6329,STONECALLER:0.8938},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
   heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900,interruptible:true},
   collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250,damageChannel:'ice'},

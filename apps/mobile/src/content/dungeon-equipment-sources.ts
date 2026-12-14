@@ -2,9 +2,9 @@
  * Mobile discoverability projection for dungeon equipment.
  *
  * Mirrors backend/src/server/equipment/dungeon-equipment-drops-v1.ts. Equipment
- * is not a per-clear drop: clearing each of a region's two dungeons for the
- * first time earns that region's equipment chest, and one more chest a week can
- * be bought from the Dungeon Marks shop. Opening one awards a single piece of
+ * is not a per-clear drop: each region has one dungeon, and clearing it for the
+ * first time earns that region's one equipment chest. One more chest a week can
+ * be bought from the Dungeon Marks shop. Opening either awards a single piece of
  * that region's sets with its own rarity, quality and stat roll.
  *
  * Set pieces are listed for every class, because a catalogue role is a stat
@@ -18,8 +18,8 @@ export interface DungeonEquipmentSource{
   region:'Asterfall'|'Sunscar'|'Frostmarch';
   tier:2|4|5;
   minLevel:number;
-  /** The dungeons whose first clear earns this region's chest. */
-  firstClearDungeons:readonly string[];
+  /** The region's dungeon, whose first clear earns its one chest. */
+  firstClearDungeon:string;
   /** Marks price of the weekly chest in the Dungeon Marks shop. */
   shopMarks:number;
   /** null for a set piece any class can receive. */
@@ -30,13 +30,13 @@ interface RegionChestMeta{
   region:DungeonEquipmentSource['region'];
   tier:DungeonEquipmentSource['tier'];
   minLevel:number;
-  firstClearDungeons:readonly string[];
+  firstClearDungeon:string;
   shopMarks:number;
 }
 
-const ASTERFALL:RegionChestMeta={region:'Asterfall',tier:2,minLevel:10,firstClearDungeons:['Rootbound Vault','Lanternwatch Descent'],shopMarks:900};
-const SUNSCAR:RegionChestMeta={region:'Sunscar',tier:4,minLevel:32,firstClearDungeons:['Buried Observatory','Mirage Well'],shopMarks:1700};
-const FROSTMARCH:RegionChestMeta={region:'Frostmarch',tier:5,minLevel:52,firstClearDungeons:['Shiverlake Descent','Choir Caverns'],shopMarks:2500};
+const ASTERFALL:RegionChestMeta={region:'Asterfall',tier:2,minLevel:10,firstClearDungeon:'Rootbound Vault',shopMarks:900};
+const SUNSCAR:RegionChestMeta={region:'Sunscar',tier:4,minLevel:32,firstClearDungeon:'Buried Observatory',shopMarks:1700};
+const FROSTMARCH:RegionChestMeta={region:'Frostmarch',tier:5,minLevel:52,firstClearDungeon:'Shiverlake Descent',shopMarks:2500};
 
 const piece=(meta:RegionChestMeta,itemId:string,classId:string|null=null):DungeonEquipmentSource=>
   ({itemId,classId,...meta});

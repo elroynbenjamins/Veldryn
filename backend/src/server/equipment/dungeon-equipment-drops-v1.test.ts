@@ -4,12 +4,14 @@ import {CLASS_ROLES_V2} from '../combat/v2/build-contract';
 import type {ClassIdV2} from '../combat/v2/build-contract';
 import {
  DUNGEON_CHEST_EXPEDITIONS_V1,
+ DUNGEON_CHESTS_PER_REGION_V1,
  DUNGEON_CHEST_POOLS_V1,
  DUNGEON_CHEST_RARITY_ODDS_V1,
  DUNGEON_EQUIPMENT_CHESTS_VERSION_V1,
  DUNGEON_EQUIPMENT_ISSUANCE_LIVE_V1,
  assertDungeonEquipmentMintRequestV1,
  makeDungeonEquipmentMintRequestV1,
+ dungeonChestEarnedByClearV1,
  dungeonChestEligibleV1,
  dungeonChestPoolV1,
  dungeonChestRegionForExpeditionV1,
@@ -31,11 +33,31 @@ check(poolErrors.length===0,'pool validation failed: '+poolErrors.join(', '));
 check(DUNGEON_CHEST_POOLS_V1.length===3,'expected three regional pools');
 check(Object.keys(DUNGEON_CHEST_EXPEDITIONS_V1).length===6,'expected six chest-earning expeditions');
 
-// One chest per zone per region: each region is earned by exactly two expeditions.
+// One chest per region, however many expedition ids map to it.
+check(DUNGEON_CHESTS_PER_REGION_V1===1,'a region pays exactly one chest');
 for(const pool of DUNGEON_CHEST_POOLS_V1){
- const zones=Object.entries(DUNGEON_CHEST_EXPEDITIONS_V1).filter(([,region])=>region===pool.region);
- check(zones.length===2,`${pool.region} is earned by ${zones.length} expeditions, expected 2`);
+ const ids=Object.entries(DUNGEON_CHEST_EXPEDITIONS_V1).filter(([,region])=>region===pool.region).map(([id])=>id);
+ check(ids.length>0,`${pool.region} has no expedition mapped to it`);
+ // Whichever of the region's ids the merged dungeon ends up as, the first clear
+ // pays, and no other id can pay a second time for the same region.
+ for(const id of ids){
+  const first=dungeonChestEarnedByClearV1(id,[]);
+  check(first.earned&&first.region===pool.region&&first.reason==='first_clear',`${id} should earn ${pool.region} on a first clear`);
+  for(const other of ids){
+   const again=dungeonChestEarnedByClearV1(other,[pool.region]);
+   check(!again.earned&&again.reason==='region_already_earned',`${other} paid ${pool.region} twice`);
+  }
+ }
 }
+// Three regions, so three chests from clears, no matter how the dungeons merge.
+const everyClear=Object.keys(DUNGEON_CHEST_EXPEDITIONS_V1).concat(['EXP_007','EXP_008']);
+const earnedRegions:string[]=[];
+for(const id of everyClear){
+ const result=dungeonChestEarnedByClearV1(id,earnedRegions);
+ if(result.earned&&result.region)earnedRegions.push(result.region);
+}
+check(earnedRegions.length===3,`clearing everything earned ${earnedRegions.length} chests, expected 3`);
+check(dungeonChestEarnedByClearV1('EXP_007',[]).reason==='region_has_no_equipment','Ashlands earns no equipment chest');
 check(dungeonChestRegionForExpeditionV1('EXP_005')==='Frostmarch','EXP_005 should be Frostmarch');
 check(dungeonChestRegionForExpeditionV1('EXP_007')===undefined,'Ashlands earns no equipment chest');
 check(dungeonChestPoolV1('Nowhere')===undefined,'unknown region should have no pool');

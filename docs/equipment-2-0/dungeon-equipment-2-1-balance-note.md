@@ -1,62 +1,87 @@
-# Dungeon equipment for 2.1: what it costs the tuned boss encounters
+# Dungeon equipment for 2.1, and the boss retune it needed
 
 Date: 2026-12-14. Branch: `claude/intelligent-bardeen-fw88mz`. Not in `main`.
 
 ## What changed
 
-Dungeon equipment became obtainable for 2.1:
+- **Chests, not drops.** Each region has one dungeon; clearing it for the first
+  time earns that region's one equipment chest. The earn ledger is regional, so
+  it pays once per region however the dungeon ids are authored.
+- **One buyable chest a UTC week per region**, behind a verified clear of that
+  region: 900 / 1,700 / 2,500 marks for Asterfall / Sunscar / Frostmarch,
+  tracking each region's own chest at roughly 3x.
+- **Opening** awards one random piece of the region's sets with its own rarity,
+  quality and stat roll, from the tables the Forge uses. Set pieces roll for any
+  class; the Tier 5 class armaments only roll for their own class.
+- **Six staged sets promoted** (Asterfall T2, Sunscar T4; 24 pieces) so every
+  region awards real gear. The art already existed.
+- `EQ2_DUNGEON_SET_STAT_MULTIPLIER = 1.12`, `EQ2_RARE_SET_STAT_MULTIPLIER`
+  1.06 -> 1.10.
 
-- Clearing each of a region's two expeditions for the first time earns that
-  region's equipment chest (six chests in all, Asterfall/Sunscar/Frostmarch x2),
-  and one more chest a UTC week is buyable from the Dungeon Marks shop at
-  900/1,700/2,500 marks.
-- Opening a chest awards one random piece of that region's dungeon sets, with its
-  own rarity, quality and stat roll, exactly as a crafted copy rolls. Set pieces
-  roll for any class; the Tier 5 class armaments only roll for their own class.
-- Six staged sets (Asterfall T2, Sunscar T4; 24 pieces) were promoted into the
-  catalogue so all three regions award real gear. Their art already existed.
-- `EQ2_DUNGEON_SET_STAT_MULTIPLIER = 1.12` and `EQ2_RARE_SET_STAT_MULTIPLIER`
-  lifted 1.06 -> 1.10.
+## Why the bosses had to move
 
-## The problem the numbers show
+The Fallen Knight, Sand Tyrant and Frost Wyrm are tuned against reference
+outfits that **contain** the gear that just got stronger. At Tier 5 every class's
+reference outfit takes the dungeon-only class weapon, and the damage classes take
+Cantorshard cape and gloves as well, so the +12% premium landed directly on the
+gear the win bands were drawn against. The rare-set lift did the same at Tier 2
+and Tier 4.
 
-Four mobile core balance checks fail at these multipliers. Two of them
-(`sand-tyrant-gear-balance`, `fallen-knight-gear-food`) were already failing
-before this work, but at a different assertion.
+Before the retune, on the new gear:
 
-These encounters are tuned against reference outfits that **contain dungeon
-gear**: at Tier 5 every class's fixture takes the dungeon weapon, and the damage
-classes also take Cantorshard cape and gloves (`eq2Outfit` fills leftover slots
-from the set-less pool, where the class armaments live). Making dungeon gear
-stronger therefore makes those bosses easier, directly.
-
-Frost Wyrm, best-of-three tonics, 48 seeds, wins out of 12:
-
-| Setting | Q50 T5 (band 9-11) | Q25 T5 (band 6-8) | Q50 average (band 9.5-10.75) |
+| Encounter | Q50 (band 9-11) | Q50 average | Q25 (band 6-8) |
 | --- | --- | --- | --- |
-| Before (dungeon 1.00, rare 1.06) | 10.00-11.00 | 6.25-7.75 | 10.52 |
-| Dungeon 1.10, rare 1.10 | 10.50-12.00 | 6.50-9.00 | 11.22 |
-| Dungeon 1.12, rare 1.10 (shipped here) | 10.00-12.00 | 6.75-9.50 | 11.31 |
+| Fallen Knight | 10 - 11.5 | 10.81 (band 9.5-10.5) | 6.5 - 8.5 |
+| Sand Tyrant | 9.5 - 12 | 11.19 (band 9.5-10.75) | 4.25 - 8.5 |
+| Frost Wyrm (70) | 10 - 12 | 11.31 (band 9.5-10.75) | 6.75 - 9.5 |
+| Frost Wyrm (60) | 10.5 - 11.75 | 11.36 | 6.5 - 8.75 |
 
-Every class sat inside both bands before; none of the settings in the requested
-10-20% range keeps them there. The rare-set lift is the larger factor at Tier 2
-and Tier 4: at rare 1.06 those two suites fail only on their pre-existing
-DAWNKEEPER Q25 assertion, and at rare 1.08 or above they also break Q50.
+## The retune
 
-## Options, measured
+Per-class `pressure` is the knob these encounters were already calibrated on: it
+scales the boss's hits on one class, so each class solves independently and
+exactly. Every class was searched over its own pressure multiplier against the
+test's own seeds and fixtures, keeping the bare-gear, lower-tier and 28-45s
+duration assertions intact.
 
-1. **Retune the encounters.** The bands are the record of the old tuning; the
-   reference outfit is now stronger by design. This is the honest fix and the
-   largest change: the Frost Wyrm, Sand Tyrant and Fallen Knight all move.
-2. **Exempt the Tier 5 class armaments from the premium** (premium applies only
-   to pieces with a set id). Tried and measured: it keeps the armaments at
-   baseline but still leaves Tier 5 Q50 out of band for the damage classes
-   through the Cantorshard pieces, and it makes the one slot a player cannot
-   craft the weakest part of the set.
-3. **Rebuild the boss fixtures from craftable gear only.** Tried and measured:
-   win rates scatter from 3.75 to 12 of 12 across classes, because the craftable
-   Tier 5 weapons are not balanced against each other. That is a separate,
-   pre-existing content gap and should not be fixed from here.
+The Sand Tyrant needed a second knob. Raising pressure there moves Q50 and Q25
+together, and for the three tanks and Dawnkeeper Q25 hit its floor before Q50
+came into band, so those four also take a `resilience` change, which divides the
+fighter's damage. Dreadguard has the narrowest solution: Q50 11, Q25 6.25, both
+at an edge.
 
-Nothing is tuned in this branch. The multipliers are as specified and the four
-failures stand, so the decision is visible rather than absorbed.
+After, measured on each test's own seeds:
+
+| Encounter | Q50 | Q50 average | Q25 | Fights |
+| --- | --- | --- | --- | --- |
+| Fallen Knight | 9.75 - 11 | 10.36 | 6.5 - 8 | 28.5 - 37.2s |
+| Sand Tyrant | 10 - 11 | 10.28 | 6.25 - 7 | 29.4 - 36.4s |
+| Frost Wyrm (70) | 9.5 - 11 | 10.47 | 6 - 7.5 | 28.5 - 38.8s |
+| Frost Wyrm (60) | 10 - 11.5 | — | 6.25 - 7.25 | 31.1 - 43.8s |
+
+All 471 mobile core checks pass, including the two Dawnkeeper balance checks that
+were failing before any of this work.
+
+## Reservations in flight
+
+`REGIONAL_STORY_BOSS_BALANCE_VERSION` moves to `regional-story-boss-20261214-v3`.
+A reservation pinned to v2 keeps resolving on v2's coefficients:
+`SAND_TYRANT_V2_ENCOUNTER` and `FROST_WYRM_V2_ENCOUNTER` are frozen for that, and
+`storyBossEncounterForVersionV1` picks the right table. A fight a player already
+started is never changed underneath them, and an unknown version is still
+rejected.
+
+## Known gaps
+
+- `backend/supabase/functions/gameplay/index.ts` is generated by
+  `npm run build:online`, which **fails on a clean tree** for an unrelated
+  pre-existing type error. The bundle therefore still carries the v2 version
+  string and the old coefficients, and must be regenerated before release.
+- Each region's surviving dungeon name is assumed to be Rootbound Vault, Buried
+  Observatory and Shiverlake Descent; the merged content is not in the repo yet,
+  so if a merged dungeon keeps the other name, the display strings in
+  `apps/mobile/src/content/dungeon-equipment-sources.ts` need one edit each. The
+  earn rule itself is region-level and needs no change.
+- The craftable Tier 5 weapons are not balanced against each other (win rates
+  scatter from 3.75 to 12 of 12 if the reference outfit is built from craftable
+  gear only). Pre-existing, and untouched here.

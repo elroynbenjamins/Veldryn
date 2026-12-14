@@ -28,7 +28,8 @@ import {itemDef} from '../content/items';
 import {recipeDef} from '../content/skills';
 import {assertNewEquipmentCraftAllowed} from '../content/equipment-release';
 import {gatheringToolDef} from '../content/gathering-tools';
-import {applyCharacterLoadoutFull,characterLoadoutSlotCount,clearActivityLoadoutBinding,deleteCharacterLoadout,saveCharacterLoadoutFull,setActivityLoadoutAutoSwitch,setActivityLoadoutBinding} from './character-loadouts';
+import {ACTIVITY_LOADOUT_CATEGORIES,MAX_CHARACTER_LOADOUT_SLOTS,applyCharacterLoadoutFull,characterLoadoutSlotCount,clearActivityLoadoutBinding,deleteCharacterLoadout,renameCharacterLoadout,saveCharacterLoadoutFull,setActivityLoadoutAutoSwitch,setActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutFaith,setCharacterLoadoutPet} from './character-loadouts';
+import {ACTIVITY_LOADOUT_FAITH_GROUPS} from './activity-loadout-selection-storage';
 import {setArenaSquadSlot} from './arena-squad';
 import {normalizeProgressionGoals} from './progression-goals-v40';
 import {normalizeIdleRuleSets,validateActiveIdleRuleId} from './idle-rules-v40';
@@ -79,7 +80,7 @@ const fields:Record<string,readonly string[]>={
  equip:['id'],unequip:['slot'],gear_equip:['instanceId'],gear_unequip:['instanceId'],gear_move:['instanceId','to'],equipment_pouch_move:['itemId','quantity','from','to'],equipment_pouch_equip:['itemId'],equipment_pouch_upgrade:[],equipment_pouch_sell:['ids'],equipment_pouch_salvage:['ids'], gear_lock:['instanceId','locked'],gear_sell:['instanceId'],gear_salvage:['instanceId'],gear_autosell:['enabled'],gear_link_legacy:['instanceId','from','stackIndex'],food:['id'],food_queue:['ids'],eat:['id'],meal_bonus:['id'],sell:['id','quantity'],salvage:['id'],
  bank_sell:['id','quantity'],bank_salvage:['id'],bank_gold_deposit:['amount'],bank_gold_withdraw:['amount'],deposit:['id','quantity'],withdraw:['id','quantity'],deposit_materials:[],bulk_transfer:['location','ids'],bulk_sell:['location','ids'],bulk_salvage:['location','ids'],storage:['location'],gem_pouch_upgrade:[],gem_pouch_sell:['itemId','quantity'],gem_pouch_bulk_sell:['ids'],gem_pouch_bulk_dismantle:['ids'],overflow:[],
  equip_tool:['id','instanceId'],unequip_tool:['id','to'],tool_vault_save:['id','instanceId'],tool_vault_activate:['skillId','tier'],tool_vault_withdraw:['skillId','tier','to'],tool_move:['instanceId','to'],tool_sell:['instanceId'],equip_set:[],upgrade:['id'],socket:['id','gemId'],replace_socket:['id','gemId'],unsocket:['id','index'],gem_combine:['familyId','grade'],gem_refine:['familyId','grade'],gem_research:['familyId'],gem_dismantle:['gemId','quantity'],resonance_cache_claim:['familyId'],profile_icon:['id'],
- loadout_save:['index','name'],loadout_apply:['id'],loadout_delete:['id'],loadout_bind:['category','slotIndex'],loadout_unbind:['category'],loadout_auto_switch:['enabled'],arena_slot:['index','characterId'],goals_set:['goals'],idle_rules_set:['rules','activeId'],daily_supplies_claim:['characterId','choiceType'],daily_supplies_activate:['type'],
+ loadout_save:['index','name'],loadout_apply:['id'],loadout_delete:['id'],loadout_rename:['id','name'],loadout_selection:['id','kind','group','value'],loadout_bind:['category','slotIndex'],loadout_unbind:['category'],loadout_auto_switch:['enabled'],arena_slot:['index','characterId'],goals_set:['goals'],idle_rules_set:['rules','activeId'],daily_supplies_claim:['characterId','choiceType'],daily_supplies_activate:['type'],
  quest:['id'],seasonal:['period','id','choiceId'],monthly_quest_milestone:['month','threshold','characterId','skillId'],settings:['settings'],settings_patch:['patch'],gameplay_preferences:['autoEatThresholdPct','stopCombatWhenOutOfFood','autoTravelQueuedActivities'],chat_dock_lines:['lines'],quick_nav_destinations:['destinations'],inventory_preference:['id','kind','enabled'],inventory_preference_bulk:['ids','kind','enabled'],inventory_seen_all:[],profile:['profileIconId','profileTitle','profileBackgroundId','profileBorderId','profileEffectId','selectedCosmeticPetId'],
  event_daily:[],event_cache:[],event_milestones:[],event_discovery:['id'],event_reward:['id'],event_accept:['id'],
  event_objective:['id'],event_weekly:['id'],event_project:['id'],event_contribute:['quantity'],event_community:['percent'],event_purchase:['id','quantity'],event_light_gold:['characterId','quantity'],event_candy:['kind','companionId','quantity'],
@@ -558,8 +559,22 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'loadout_save':state=saveCharacterLoadoutFull(state,integer(a,'index',0,characterLoadoutSlotCount(state)-1),typeof a.name==='string'?a.name:undefined,now);break;
   case 'loadout_apply':state=applyCharacterLoadoutFull(state,text(a,'id'));break;
   case 'loadout_delete':state=deleteCharacterLoadout(state,text(a,'id'));break;
-  case 'loadout_bind':state=setActivityLoadoutBinding(state,oneOf(a.category,['combat','mining','woodcutting','fishing','herbalism']),integer(a,'slotIndex',0,4));break;
-  case 'loadout_unbind':state=clearActivityLoadoutBinding(state,oneOf(a.category,['combat','mining','woodcutting','fishing','herbalism']));break;
+  // Every ActivityLoadoutCategory, not the original five: the Loadouts screen
+  // offers dungeon, region boss and guild boss too, and binding one of those
+  // was rejected here while the same change succeeded offline.
+  case 'loadout_bind':state=setActivityLoadoutBinding(state,oneOf(a.category,ACTIVITY_LOADOUT_CATEGORIES),integer(a,'slotIndex',0,MAX_CHARACTER_LOADOUT_SLOTS-1));break;
+  case 'loadout_unbind':state=clearActivityLoadoutBinding(state,oneOf(a.category,ACTIVITY_LOADOUT_CATEGORIES));break;
+  case 'loadout_rename':state=renameCharacterLoadout(state,text(a,'id'),text(a,'name',28),now);break;
+  // The per-loadout companion, pet and blessing live on the preset, so they
+  // need a server action like every other saved-loadout change.
+  case 'loadout_selection':{
+   const id=text(a,'id'),value=a.value===null||a.value===undefined?null:text(a,'value',120);
+   const kind=oneOf(a.kind,['companion','pet','faith'] as const);
+   if(kind==='companion')state=setCharacterLoadoutCompanion(state,id,value??undefined,now);
+   else if(kind==='pet')state=setCharacterLoadoutPet(state,id,value,now);
+   else state=setCharacterLoadoutFaith(state,id,oneOf(a.group,ACTIVITY_LOADOUT_FAITH_GROUPS),value,now);
+   break;
+  }
   case 'loadout_auto_switch':state=setActivityLoadoutAutoSwitch(state,a.enabled===true);break;
   case 'goals_set':{
    if(!state.character)throw new Error('character_required');

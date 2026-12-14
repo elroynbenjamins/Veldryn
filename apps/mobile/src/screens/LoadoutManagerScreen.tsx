@@ -1,9 +1,10 @@
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
+import type {GameCommand} from '../core/game-commands';
 import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFullWithReport} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
-import {CHOICE_LOADOUT_SLOT_COUNT} from '../core/choice-loadout-repository-v2';
+import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS,faithBlessingGroup,faithBlessingEffectLabel} from '../content/faith';
 import {faithLevel} from '../core/faith';
@@ -58,13 +59,17 @@ const GEAR_GUIDANCE_V2:Record<ClassId,{weapon:string;sets:string;stats:string}>=
  * same build read Attack 8 here and Attack 80 on the character sheet. */
 const num=(value:number)=>displayStat(value).toLocaleString('en-US');
 
-export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onEditGear,onChange,loadoutRepository}:{
+export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onEditGear,onChange,onCommand,loadoutRepository}:{
  state:GameState;
  onClose:()=>void;
  onEditStats:()=>void;
  onEditSkills:()=>void;
  onEditGear?:()=>void;
  onChange:(next:GameState)=>Promise<void>|void;
+ /** Online, every change to a saved loadout belongs to the server: committing a
+  * locally mutated GameState is refused as server-owned progress, so this
+  * screen's buttons did nothing but raise an alert. Present means online. */
+ onCommand?:(command:GameCommand)=>Promise<unknown>|unknown;
  loadoutRepository?:ChoiceLoadoutRepositoryV2;
 }){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -87,6 +92,19 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const [repoBusy,setRepoBusy]=useState(false);
  const [repoError,setRepoError]=useState('');
  const repoEpoch=useRef(0),repoPending=useRef(false);
+ /** The server command is the authority when one is wired; the local mutation
+  * remains the offline path. Mirrors SavedLoadoutsPanel, which has always done
+  * this and is why the Character tab's quick switch worked when this did not. */
+ const runLoadout=useCallback(async(local:()=>GameState,command:GameCommand)=>{
+  try{
+   if(onCommand)await onCommand(command);
+   else await onChange(local());
+   return true;
+  }catch(error){
+   setRepoError(error instanceof Error?error.message:'That loadout change was not saved.');
+   return false;
+  }
+ },[onCommand,onChange]);
  const repoLoad=useCallback(async()=>{
   if(!loadoutRepository||repoPending.current)return;
   const gen=repoEpoch.current;repoPending.current=true;
@@ -101,6 +119,17 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   return()=>{repoEpoch.current++;};
  },[loadoutRepository,repoLoad]);
 
+ // Open on the loadout the character is actually fighting with, not always the
+ // first tab. Only the first server view moves the selection; after that the
+ // player's own choice of tab stands.
+ const landedRef=useRef(false);
+ useEffect(()=>{landedRef.current=false;},[character.id]);
+ useEffect(()=>{
+  if(landedRef.current||!repoView)return;
+  landedRef.current=true;
+  if(repoView.activeSlot!==null)setSelectedIndex(repoView.activeSlot);
+ },[repoView]);
+
  const repoSlotCount=repoView?repoView.slots.filter(x=>x.allowed).length:0;
  // At least the two server build slots, so the stat tree and skills a player
  // edited under Stats and Skills always have a build tab to appear under here.
@@ -108,6 +137,13 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const repoSlot=(selectedIndex===0||selectedIndex===1)?selectedIndex as LoadoutSlotV2:undefined;
  const repoSlotView=repoSlot!==undefined?repoView?.slots.find(x=>x.slot===repoSlot):undefined;
  const serverActive=repoView?.activeSlot!==null&&repoView?.activeSlot===repoSlot;
+ /** The stat tree and skills of a build only reach the character sheet and the
+  * combat engine while that build is the active one: the server reads the
+  * selected slot alone. Say so here rather than let the numbers look applied. */
+ const activationBlocker=repoSlot!==undefined?loadoutActivationBlockerV2(repoView,repoSlot):null;
+ const activeLoadoutName=repoView?.activeSlot!==null&&repoView?.activeSlot!==undefined
+  ?(presets[repoView.activeSlot]?.name??repoView.slots.find(x=>x.slot===repoView.activeSlot)?.name??`Loadout ${repoView.activeSlot+1}`)
+  :null;
  const treeEffects=repoSlotView?.tree?.effects??[];
  const content=skillsV2PreviewFor(character.classId);
 
@@ -233,28 +269,34 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const chooseSelection=useCallback(async(value:string|null)=>{
   if(!selected||!picker)return;
   try{
-   if(picker.kind==='companion')await onChange(setCharacterLoadoutCompanion(state,selected.id,value??undefined));
-   else if(picker.kind==='pet')await onChange(setCharacterLoadoutPet(state,selected.id,value));
-   else if(picker.group)await onChange(setCharacterLoadoutFaith(state,selected.id,picker.group,value));
+   if(picker.kind==='companion')await runLoadout(()=>setCharacterLoadoutCompanion(state,selected.id,value??undefined),
+    {type:'loadout_selection',args:{id:selected.id,kind:'companion',value}});
+   else if(picker.kind==='pet')await runLoadout(()=>setCharacterLoadoutPet(state,selected.id,value),
+    {type:'loadout_selection',args:{id:selected.id,kind:'pet',value}});
+   else if(picker.group)await runLoadout(()=>setCharacterLoadoutFaith(state,selected.id,picker.group!,value),
+    {type:'loadout_selection',args:{id:selected.id,kind:'faith',group:picker.group,value}});
   }catch(e){setRepoError(e instanceof Error?e.message:'Could not save that selection.');}
   setPicker(null);
- },[selected,picker,state,onChange]);
+ },[selected,picker,state,runLoadout]);
 
  const handleSave=useCallback(async(index:number)=>{
   const name=presets[index]?.name??`Loadout ${index+1}`;
-  await onChange(saveCharacterLoadout(state,index,name));
- },[state,presets,onChange]);
+  // loadout_save stores the current pet and blessings alongside gear and food,
+  // which the local-only call here used to drop.
+  await runLoadout(()=>saveCharacterLoadout(state,index,name),{type:'loadout_save',args:{index,name}});
+ },[state,presets,runLoadout]);
  const handleRenameStart=useCallback(()=>{
   setRenameValue(loadoutName);setDialog('rename');setMenuOpen(false);
  },[loadoutName]);
  const handleRenameConfirm=useCallback(async()=>{
-  if(selected&&renameValue.trim())await onChange(renameCharacterLoadout(state,selected.id,renameValue.trim()));
+  if(selected&&renameValue.trim())await runLoadout(()=>renameCharacterLoadout(state,selected.id,renameValue.trim()),
+   {type:'loadout_rename',args:{id:selected.id,name:renameValue.trim()}});
   setDialog(null);
- },[selected,renameValue,state,onChange]);
+ },[selected,renameValue,state,runLoadout]);
  const handleResetConfirm=useCallback(async()=>{
-  if(selected)await onChange(deleteCharacterLoadout(state,selected.id));
+  if(selected)await runLoadout(()=>deleteCharacterLoadout(state,selected.id),{type:'loadout_delete',args:{id:selected.id}});
   setDialog(null);
- },[selected,state,onChange]);
+ },[selected,state,runLoadout]);
  /** Equipping dresses the character in the whole build and activates the server
   * build, so the combat engine uses this slot's stat tree and skills. An item the
   * build names but no copy can supply is reported rather than refused: that slot
@@ -265,8 +307,10 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   const gen=repoEpoch.current;
   try{
    if(selected){
+    // The report is a pure projection of the same apply, so the missing-copy
+    // note is still shown when the server performs the change.
     const report=applyCharacterLoadoutFullWithReport(state,selected.id);
-    await onChange(report.state);
+    if(!await runLoadout(()=>report.state,{type:'loadout_apply',args:{id:selected.id}}))return;
     if(report.skipped.length)setRepoError('Not available, so left as it is: '
      +report.skipped.map(id=>{try{return itemDef(id).name}catch{return id}}).join(', '));
    }
@@ -276,13 +320,14 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    }
   }catch(e){if(repoEpoch.current===gen)setRepoError(e instanceof Error?e.message:'Could not equip this build.');}
   finally{if(repoEpoch.current===gen)setRepoBusy(false);}
- },[loadoutRepository,repoView,repoSlot,repoBusy,selected,state,onChange]);
+ },[loadoutRepository,repoView,repoSlot,repoBusy,selected,state,runLoadout]);
  const toggleMode=useCallback(async(category:ActivityLoadoutCategory)=>{
   if(!selected)return;
   const bound=bindings.find(b=>b.category===category);
-  if(bound&&bound.slotIndex===selectedIndex)await onChange(clearActivityLoadoutBinding(state,category));
-  else await onChange(setActivityLoadoutBinding(state,category,selectedIndex));
- },[selected,bindings,selectedIndex,state,onChange]);
+  if(bound&&bound.slotIndex===selectedIndex)
+   await runLoadout(()=>clearActivityLoadoutBinding(state,category),{type:'loadout_unbind',args:{category}});
+  else await runLoadout(()=>setActivityLoadoutBinding(state,category,selectedIndex),{type:'loadout_bind',args:{category,slotIndex:selectedIndex}});
+ },[selected,bindings,selectedIndex,state,runLoadout]);
  useEffect(()=>{setMenuOpen(false);setRepoError('');},[selectedIndex]);
 
  const sectionHead=(title:string,icon:React.ReactNode,action?:{label:string;onPress:()=>void},count?:string)=>
@@ -351,8 +396,11 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
       :selected||repoSlotView?.activationAllowed
        ?<Pressable accessibilityRole="button" disabled={repoBusy} onPress={handleEquip} style={[s.equip,repoBusy&&s.equipBusy]}>
          <Text style={s.equipText}>{repoBusy?'Equipping…':'Equip loadout ›'}</Text></Pressable>
-       :null}
+       :<Text style={s.notReady}>Not equipped</Text>}
     </View>
+    {!serverActive&&activationBlocker
+     ?<Text accessibilityRole="alert" style={s.notice}>{activationBlocker}</Text>
+     :null}
     {repoError?<Text style={s.error}>{repoError}</Text>:null}
     {menuOpen?<View style={s.menu}>
      <Pressable onPress={handleRenameStart} style={s.menuItem}><Text style={s.menuText}>Rename loadout</Text></Pressable>
@@ -429,6 +477,10 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
           {(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text>
         </View>)}</View>
       :<Text style={s.cardValue}>No stat points assigned to this build yet.</Text>}
+     {treeEffects.length&&!serverActive
+      ?<Text accessibilityRole="alert" style={s.notice}>
+        These bonuses are not live. Only the equipped loadout's stat tree counts towards your character stats{activeLoadoutName?`, and ${activeLoadoutName} is equipped`:''}.{activationBlocker?' '+activationBlocker:' Equip this loadout to use them.'}</Text>
+      :null}
      {talentPoints?<Text style={s.footnote}>{talentPoints} talent points invested.</Text>:null}
     </Panel>
    </View>
@@ -621,6 +673,8 @@ function makeStyles(C:ThemeColors){
   equipBusy:{opacity:.6},
   equipText:{fontSize:11,fontWeight:'800',color:gold},
   error:{fontSize:11,color:C.warning,lineHeight:16},
+  notReady:{fontSize:10,color:C.muted,fontWeight:'700'},
+  notice:{fontSize:11,color:C.warning,lineHeight:16,marginTop:6},
   menu:{borderWidth:1,borderColor:gold,borderRadius:10,backgroundColor:C.panel2,padding:4},
   menuItem:{padding:11,borderRadius:6,minHeight:44,justifyContent:'center'},
   menuText:{fontSize:12,color:C.text},

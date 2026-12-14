@@ -13,7 +13,7 @@ export function UpdateRequiredScreen({title,message,currentVersion,minimumVersio
   const [discordFailed,setDiscordFailed]=useState(false);
   const required=!maintenance&&!verificationError;
   const openDiscord=()=>{setDiscordFailed(false);void Linking.openURL('https://discord.gg/cnUDHhQ7Qb').catch(()=>setDiscordFailed(true));};
-  return <SafeAreaView style={s.root}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"><View style={s.card}>
+  return <SafeAreaView style={s.root}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><View style={s.card}>
     <Text style={s.kicker}>{sharedText(language,maintenance||verificationError?'SERVICE STATUS':'UPDATE REQUIRED')}</Text>
     <Text accessibilityRole="header" style={s.title}>{sharedText(language,title)}</Text>
     <Text style={s.message}>{sharedText(language,message)}</Text>

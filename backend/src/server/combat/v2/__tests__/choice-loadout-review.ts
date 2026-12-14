@@ -141,6 +141,49 @@ const reviewCreated=planChoiceLoadoutMutationV2( initializeChoiceLoadoutsV2(ctx,
 assert.equal(reviewCreated.builds.selectedSlot,null);
 console.log('PASS: production single-slot create, tree and skill saves activate in one revision; review presets and entitlement guards unchanged.');
 
+ // A build saved before level 10 has no specialization and two skills. It stays
+ // valid where it was saved, but at level 10 and above validateBuildV2 demands
+ // a specialization, so the stored preset became unactivatable as the character
+ // levelled: its stat tree could never reach the character sheet again, and no
+ // screen could say why. Activation now completes the unlocked specialization
+ // and active skills and persists them, exactly as slot 0's seed does.
+const earlyCtx:ChoiceLoadoutContextV2={...ctx,verified:{...ctx.verified,level:9}};
+const earlySelection:BuildSelectionV2={specializationId:null,equipment:{},activeSkills:[skill('Dawn Mend'),skill('Sunthread')],talentRanks:{},signaturePassiveIds:[],capstoneId:null};
+let dead=initializeChoiceLoadoutsV2(ctx,emptyCharacterBuildStateV2(characterId));
+dead=planChoiceLoadoutMutationV2(dead,ctx,{action:'save',slot:0,expectedRevision:0,name:'Main',selected:full});
+ // Slot 1 was saved while the character was still below the specialization level.
+dead=planChoiceLoadoutMutationV2(dead,earlyCtx,{action:'save',slot:1,expectedRevision:dead.builds.revision,name:'Spare',selected:earlySelection});
+assert.ok(validateBuildV2(earlyCtx.verified,earlySelection,earlyCtx.catalog).valid);
+ // The same stored preset, read by the levelled character, no longer validates.
+assert.equal(validateBuildV2(ctx.verified,dead.builds.presets[1]!.selected,ctx.catalog).valid,false);
+ // The player spends a stat point in that loadout; the live build is left alone.
+const spareRoot=graph.roots[1];
+dead=planChoiceLoadoutMutationV2(dead,ctx,{action:'tree',slot:1,expectedRevision:dead.builds.revision,operation:{kind:'allocate',nodeId:spareRoot}});
+assert.equal(dead.builds.selectedSlot,null);
+assert.deepEqual(dead.trees[1],[spareRoot]);
+ // The screen may now offer Equip, and the planner honours it.
+assert.equal(treeView.projectChoiceLoadoutsV2(dead,ctx).slots[1].activationAllowed,true);
+const revived=planChoiceLoadoutMutationV2(dead,ctx,{action:'activate',slot:1,expectedRevision:dead.builds.revision});
+assert.equal(revived.builds.selectedSlot,1);
+const completed=revived.builds.presets[1]!.selected;
+assert.ok(completed.specializationId);
+assert.equal(completed.activeSkills.length,3);
+assert.ok(validateBuildV2(ctx.verified,completed,ctx.catalog).valid);
+ // Both skills the player chose survive the completion, in their original order.
+assert.deepEqual(completed.activeSkills.slice(0,2),earlySelection.activeSkills);
+ // The other loadout and both trees are untouched by that completion.
+assert.deepEqual(revived.builds.presets[0],dead.builds.presets[0]);
+assert.deepEqual(revived.trees,dead.trees);
+ // The active slot's tree is what the encounter reads.
+assert.deepEqual(selectedChoiceLoadoutV2(revived,ctx,'P').effects,compileChoiceNodesV2(cls,75,[spareRoot]));
+ // An already complete preset is activated unchanged.
+const untouched=planChoiceLoadoutMutationV2(dead,ctx,{action:'activate',slot:0,expectedRevision:dead.builds.revision});
+assert.deepEqual(untouched.builds.presets[0],dead.builds.presets[0]);
+ // A busy character still cannot switch builds, completion or not.
+assert.throws(()=>planChoiceLoadoutMutationV2(dead,{...ctx,busyReason:'dungeon'},{action:'activate',slot:1,expectedRevision:dead.builds.revision}),/busy/);
+assert.equal(treeView.projectChoiceLoadoutsV2(dead,{...ctx,busyReason:'dungeon'}).slots[1].activationAllowed,false);
+console.log('PASS: a loadout saved without skills can be equipped, its completion persists, and other slots, trees and busy guards are unchanged.');
+
  // Defaults use only the trusted catalogue; all nine classes start with two
  // skills, gain a third at level 10, and retain the established unlock rules.
 for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){

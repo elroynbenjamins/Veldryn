@@ -371,34 +371,34 @@ var choice_progression_policy_default = {
     ]
   },
   caps: {
-    physicalDamageBps: 1500,
-    critChanceBps: 1e3,
-    accuracyFlat: 84,
-    evasionFlat: 210,
-    hasteBps: 1e3,
-    defenseBps: 1600,
-    maxHpBps: 1800,
-    healingPowerBps: 1800,
-    shieldStrengthBps: 1500,
-    wardBps: 600,
-    fireDamageBps: 1500,
-    fireResistanceBps: 1200,
-    iceDamageBps: 1500,
-    iceResistanceBps: 1200,
-    shadowDamageBps: 1500,
-    shadowResistanceBps: 1200,
-    arcaneDamageBps: 1500,
-    arcaneResistanceBps: 1200,
-    natureDamageBps: 1500,
-    natureResistanceBps: 1200,
-    attackFlat: 100,
-    defenseFlat: 200,
-    maxHpFlat: 500,
-    healingPowerFlat: 100,
-    damageReductionBps: 800,
-    retaliationBps: 1200,
-    critDamageBps: 3e3,
-    penetrationBps: 2e3
+    physicalDamageBps: 1800,
+    critChanceBps: 1200,
+    accuracyFlat: 101,
+    evasionFlat: 252,
+    hasteBps: 1200,
+    defenseBps: 1920,
+    maxHpBps: 2160,
+    healingPowerBps: 2160,
+    shieldStrengthBps: 1800,
+    wardBps: 720,
+    fireDamageBps: 1800,
+    fireResistanceBps: 1440,
+    iceDamageBps: 1800,
+    iceResistanceBps: 1440,
+    shadowDamageBps: 1800,
+    shadowResistanceBps: 1440,
+    arcaneDamageBps: 1800,
+    arcaneResistanceBps: 1440,
+    natureDamageBps: 1800,
+    natureResistanceBps: 1440,
+    attackFlat: 120,
+    defenseFlat: 240,
+    maxHpFlat: 600,
+    healingPowerFlat: 120,
+    damageReductionBps: 960,
+    retaliationBps: 1440,
+    critDamageBps: 3600,
+    penetrationBps: 2400
   },
   nodes: [
     {
@@ -8008,6 +8008,14 @@ var fail3 = (code) => {
   throw Error("choice_loadout_" + code);
 };
 var compileSelected = (policy2, classId, level, ids) => policy2 === CONSTELLATION_POLICY_VERSION_V2 ? compileConstellationV2(classId, level, ids) : compileChoiceNodesV2(classId, level, ids);
+function completeChoicePresetForActivationV2(preset, ctx) {
+  const selected = completeUnlockedSkillSlotsV2(preset.selected, ctx.verified, ctx.catalog, true);
+  return selected === preset.selected ? preset : { ...preset, selected };
+}
+function choiceSlotActivatableV2(preset, ctx) {
+  if (!preset || ctx.busyReason) return false;
+  return validateBuildV2(ctx.verified, completeChoicePresetForActivationV2(preset, ctx).selected, ctx.catalog).valid;
+}
 function choiceTreeLevelV2(ctx) {
   return ctx.policyVersion === CONSTELLATION_POLICY_VERSION_V2 ? ctx.treeLevel ?? ctx.verified.level : ctx.verified.level;
 }
@@ -8103,6 +8111,14 @@ function planChoiceLoadoutMutationV2(state, ctx, request) {
     return Object.freeze({ ...state, builds: { ...state.builds, revision: state.builds.revision + 1 }, extras: extras2 });
   }
   if (request.action === "activate" && state.builds.presets[slot] && !checkLoadoutGearHandsV2(state.builds.presets[slot].selected.equipment, ctx)) fail3("gear_hands");
+  if (request.action === "activate" && state.builds.presets[slot]) {
+    const completed = completeChoicePresetForActivationV2(state.builds.presets[slot], ctx);
+    if (completed !== state.builds.presets[slot]) {
+      const presets = [state.builds.presets[0], state.builds.presets[1]];
+      presets[slot] = completed;
+      state = { ...state, builds: { ...state.builds, presets } };
+    }
+  }
   if (request.action === "activate" && ctx.extrasCatalog) {
     const selected = state.extras?.[slot];
     if (!selected) return fail3("extras_unresolved");
@@ -8386,7 +8402,20 @@ function projectChoiceLoadoutsV2(state, ctx) {
       const tree = allowed3 ? { ...policyVersion === CONSTELLATION_POLICY_VERSION_V2 ? projectConstellationViewV2(row, choiceTreeLevelV2(ctx), statTreeBusy) : projectChoiceTreeV2(makeView({ accountId: state.accountId, characterId: builds.characterId, classId, combatLevel: ctx.verified.level, busy: statTreeBusy }, row)), loadoutSlot: slot } : null;
       const extras = allowed3 ? state.extras?.[slot] ?? null : null;
       const extrasIssue = allowed3 ? extras ? checkLoadoutExtrasV2(extras, ctx.extrasCatalog, true) : ctx.extrasCatalog ? "extras_unresolved" : null : null;
-      return { slot, allowed: allowed3, gear: allowed3 ? { ...preset.selected.equipment } : null, skills: allowed3 ? projectLoadoutSkillsV2(preset.selected) : null, extras, extrasIssue, name: preset.name, skillCount: preset.selected.activeSkills.length, activationAllowed: allowed3 && !ctx.busyReason && !extrasIssue && checkLoadoutGearHandsV2(preset.selected.equipment, ctx) && validateBuildV2(ctx.verified, preset.selected, ctx.catalog).valid, tree };
+      return {
+        slot,
+        allowed: allowed3,
+        gear: allowed3 ? { ...preset.selected.equipment } : null,
+        skills: allowed3 ? projectLoadoutSkillsV2(preset.selected) : null,
+        extras,
+        extrasIssue,
+        name: preset.name,
+        skillCount: preset.selected.activeSkills.length,
+        // Judged on the selection activation would actually use, so the screen
+        // never offers an Equip the planner refuses, nor hides one it would allow.
+        activationAllowed: allowed3 && !extrasIssue && checkLoadoutGearHandsV2(preset.selected.equipment, ctx) && choiceSlotActivatableV2(preset, ctx),
+        tree
+      };
     })
   };
 }

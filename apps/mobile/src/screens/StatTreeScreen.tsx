@@ -18,8 +18,8 @@ import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
-import {CHOICE_LOADOUT_SLOT_COUNT} from '../core/choice-loadout-repository-v2';
-import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2} from '../core/stat-tree-concept-v2';
+import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
+import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2,statTreeValueV2} from '../core/stat-tree-concept-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -72,12 +72,34 @@ export function StatTreeScreen({
  useEffect(()=>{
   if(repoTabSlots?.[loadoutIndex]?.locked)setLoadoutIndex(repoView?.activeSlot??0);
  },[repoTabSlots,loadoutIndex,repoView?.activeSlot]);
+ // Open on the loadout the character is actually fighting with. The editor used
+ // to start on slot 0 whatever was equipped, so points spent on opening the
+ // screen went into an inactive build and never reached the character sheet.
+ // Only the first load jumps: after that the player's own tab choice stands.
+ const landedRef=useRef(false);
+ useEffect(()=>{landedRef.current=false;},[characterId,classId]);
+ useEffect(()=>{
+  if(landedRef.current||!repoView)return;
+  landedRef.current=true;
+  if(repoView.activeSlot!==null&&repoView.activeSlot!==loadoutIndex)setLoadoutIndex(repoView.activeSlot);
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[repoView]);
  const repoTree=selfLoad?repoView?.slots.find(x=>x.slot===repoSlot)?.tree??null:null;
+ // The character sheet and the combat engine read the active build's tree
+ // alone. Editing another build is allowed, but it must not look applied:
+ // the editor used to save in silence whether or not the slot could go live.
+ const editingInactive=!!repoView&&repoView.activeSlot!==repoSlot;
+ const activationBlocker=repoView?loadoutActivationBlockerV2(repoView,repoSlot):null;
+ const activeLoadoutName=repoView&&repoView.activeSlot!==null
+  ?(repoView.slots.find(x=>x.slot===repoView.activeSlot)?.name??`Loadout ${repoView.activeSlot+1}`):null;
  const repoExecute=useCallback(async(request:LoadoutActionV2)=>{
   if(!loadoutRepository||pendingRef.current)return;
   const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
   try{const v=await loadoutRepository.execute(request);if(epochRef.current===gen)setRepoView(v);
-   if(v.activeSlot!==repoSlot){const row=v.slots.find(x=>x.slot===repoSlot);
+   // Select the edited slot only when the character has no active build at
+   // all. Deliberately editing the other loadout must not silently switch
+   // which build is live; the banner below offers that as a choice instead.
+   if(v.activeSlot===null){const row=v.slots.find(x=>x.slot===repoSlot);
     if(row?.activationAllowed){const a=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:v.revision});if(epochRef.current===gen)setRepoView(a);}}
   }catch(e){if(epochRef.current===gen)setRepoError(e instanceof Error?e.message:'Stat allocation not confirmed.');void repoRefresh();}
   finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
@@ -95,6 +117,20 @@ export function StatTreeScreen({
  const constellation=repoTree?.version===CONSTELLATION_POLICY_VERSION_V2;
  const repoPicked=repoTree?.nodes.filter(n=>n.allocated).map(n=>n.id)??[];
  const localStatTree=statTreeV2(classId);
+ /** The board's own sum is the raw authored total; the server clamps each stat
+  * to its policy cap, so the two disagree once a stat reaches its ceiling —
+  * Speed, Ward and the elemental channels all can. Hand the board the confirmed
+  * totals whenever the server has them, or the screen promises a bonus the
+  * character sheet will never show.
+  *
+  * The server view reports a Bps stat already divided by 100 and a flat stat
+  * raw, while the board prints flat stats in the Character screen's display
+  * units. Rebuild the capped raw amount and let the board's own formatter say
+  * it, so +14 Attack keeps reading as +140 here and on the character sheet. */
+ const confirmedTotals=useMemo(()=>repoTree?.effects?.map(effect=>{
+  const amount=effect.stat.endsWith('Bps')?Math.round(effect.value*100):effect.value;
+  return {stat:effect.stat,amount,label:effect.label,value:statTreeValueV2(effect.stat,amount)};
+ }),[repoTree]);
  const matching=constellation&&repoTree&&Object.hasOwn(localStatTree,'byId')&&repoTree.nodes.length===localStatTree.nodes.length&&new Set(repoTree.nodes.map(n=>n.id)).size===repoTree.nodes.length&&repoTree.nodes.every(n=>localStatTree.byId.has(n.id));
  const changeConstellation=useCallback((next:readonly string[])=>{
   if(!repoTree||!matching||!repoView||repoTree.busy||pendingRef.current||repoError)return;
@@ -134,6 +170,14 @@ export function StatTreeScreen({
       player can act on: fall back to the local board without a warning. */}
   {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
   {!scopedTree?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
+  {scopedTree&&editingInactive
+   ?<Panel style={s.notice}>
+     <Text accessibilityRole="alert" style={s.noticeText}>
+      Not your equipped loadout{activeLoadoutName?' — '+activeLoadoutName+' is equipped':''}. Points spent here do not change your character stats until this loadout is equipped.{activationBlocker?' '+activationBlocker:''}</Text>
+     {activationBlocker?null:<GameButton title="Equip this loadout" tone="secondary" compact loading={repoBusy}
+       onPress={()=>{if(repoView)void repoExecute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});}}/>}
+    </Panel>
+   :null}
   <View style={s.section}>
    {scopedTree?<Panel style={s.panel}>
     <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>
@@ -141,7 +185,7 @@ export function StatTreeScreen({
     {scopedTree.effects.length?scopedTree.effects.slice(0,8).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.statValue}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text></View>)
       :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
     <GameButton title="Open stat tree" onPress={()=>setShowPassiveTree(true)}/>
-   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} onChange={changeConstellation}/>
+   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
    :<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} onChange={changeStats}/>}
   </View>
  </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={passiveTree?onPassiveMutation:repoMutate} onRefresh={passiveTree?onPassiveRefresh:()=>repoRefresh().then(()=>undefined)}/>:null}</>;
@@ -151,6 +195,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  flex:{flex:1,minWidth:0},topRow:{flexDirection:'row',alignItems:'center',gap:8},
  title:{...typography.hero,color:gameplayAccentV2(C,'magic')},subtitle:{...typography.caption,color:C.muted},
  previewText:{...typography.caption,color:C.muted,textAlign:'center'},
+ notice:{gap:spacing.sm,borderColor:C.warning},
+ noticeText:{...typography.caption,color:C.warning,lineHeight:16},
  section:{gap:spacing.md},panel:{gap:spacing.sm},
  sectionLabel:{...typography.bodyStrong,color:gameplayAccentV2(C,'magic')},
  statValue:{...typography.bodyStrong,color:C.text},

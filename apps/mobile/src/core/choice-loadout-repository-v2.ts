@@ -20,6 +20,24 @@ export type LoadoutTreeV2=PassiveTreeUiV2&{loadoutSlot:LoadoutSlotV2};
 export type LoadoutSlotViewV2={slot:LoadoutSlotV2;allowed:boolean;name:string|null;skillCount:number;activationAllowed:boolean;tree:LoadoutTreeV2|null;gear?:LoadoutGearV2|null;skills?:LoadoutSkillsV2|null;extras?:LoadoutExtrasV2|null;extrasIssue?:string|null};
 export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[];gearOptions?:readonly LoadoutGearOptionV2[];skillOptions?:LoadoutSkillOptionsV2;extrasOptions?:LoadoutExtrasOptionsV2|null};
 export type LoadoutActionV2={action:'tree_route';slot:LoadoutSlotV2;expectedRevision:number;nodeIds:readonly string[]}|{action:'create';slot:LoadoutSlotV2;expectedRevision:number;name:string;skills:LoadoutSkillsV2;gear:LoadoutGearV2}|{action:'gear';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutGearV2}|{action:'skills';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutSkillsV2}|{action:'extras';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutExtrasV2}|{action:'activate';slot:LoadoutSlotV2;expectedRevision:number}|{action:'tree';slot:LoadoutSlotV2;expectedRevision:number;operation:PassiveTreeActionV2};
+/** Why a build slot cannot be made the active one, in the player's words, or
+ * null when it can. The server answers with a single `activationAllowed` flag;
+ * a slot that fails it used to go unexplained, so stat tree points spent there
+ * never reached the character sheet and nothing said why.
+ *
+ * Kept in step with choiceSlotActivatableV2 on the server: a slot whose skills
+ * or specialization were never chosen is completed on activation, so those are
+ * deliberately not listed here as blockers. This only reads the projection the
+ * server already sends, and never claims a reason it cannot see. */
+export function loadoutActivationBlockerV2(view:LoadoutViewV2|null|undefined,slot:LoadoutSlotV2):string|null{
+ const row=view?.slots.find(x=>x.slot===slot);
+ if(!view||!row||row.activationAllowed)return null;
+ if(!row.allowed)return 'This loadout is locked.';
+ if(!row.tree&&row.name===null)return 'This loadout is empty. Set it up before equipping it.';
+ if(view.busy)return 'Finish or stop your current activity to switch loadouts.';
+ if(row.extrasIssue)return 'A companion, pet or blessing saved to this loadout is not available right now.';
+ return 'Gear saved to this loadout is not available right now, so it cannot be equipped.';
+}
 export type LoadoutCommandV2={characterId:string;policyVersion:string;requestId:string;request:LoadoutActionV2};
 export type PendingLoadoutV2={accountId:string;command:LoadoutCommandV2};
 export type LoadoutReplyV2={ok:true;view:LoadoutViewV2;receiptRevision:number|null}|{ok:false;error:string;definitive:boolean};

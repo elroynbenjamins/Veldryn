@@ -2,7 +2,7 @@
  * storage binding. A future adapter must commit this entire state atomically,
  * recheck ownership, inventory, entitlement and busy state under the same lock,
  * and persist an idempotency receipt. Do not mix with character-scoped v1 rows. */
-import {emptyCharacterBuildStateV2,planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
+import {emptyCharacterBuildStateV2,planBuildMutationV2,type BuildPresetV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
 import {BUILD_RULES_V2,completeUnlockedSkillSlotsV2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
 import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
 import {CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
@@ -39,6 +39,28 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
 export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree_route';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly nodeIds:readonly string[]}|{readonly action:'create';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string;readonly selected:BuildSelectionV2}|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
 const compileSelected=(policy:string,classId:ClassIdV2,level:number,ids:readonly string[])=>policy===CONSTELLATION_POLICY_VERSION_V2?compileConstellationV2(classId,level,ids):compileChoiceNodesV2(classId,level,ids);
+/** The selection a slot would be activated with: its saved choices, plus the
+ * unlocked specialization and active skills it never filled in.
+ *
+ * A build saved with no skills can never satisfy validateBuildV2, so it could
+ * never be activated, so its stat tree and skills never reached the character
+ * sheet and no screen could say why. Slot 0 escaped that only because
+ * defaultChoiceLoadoutsV2 seeds it through the same completion. Completing on
+ * activation gives every slot the same floor; an explicit choice the player
+ * already made is never replaced, because completeUnlockedSkillSlotsV2 only
+ * fills vacant unlocked slots, and only for the ordinary progression case:
+ * progressionOnly leaves a deliberately partial build exactly as saved. */
+export function completeChoicePresetForActivationV2(preset:BuildPresetV2,ctx:ChoiceLoadoutContextV2):BuildPresetV2{
+ const selected=completeUnlockedSkillSlotsV2(preset.selected,ctx.verified,ctx.catalog,true);
+ return selected===preset.selected?preset:{...preset,selected};
+}
+/** Whether a slot can become the active build, judged on the selection it
+ * would actually be activated with. The view and the planner must agree, or a
+ * button is offered that the server then refuses. */
+export function choiceSlotActivatableV2(preset:BuildPresetV2|null,ctx:ChoiceLoadoutContextV2):boolean{
+ if(!preset||ctx.busyReason)return false;
+ return validateBuildV2(ctx.verified,completeChoicePresetForActivationV2(preset,ctx).selected,ctx.catalog).valid;
+}
 export function choiceTreeLevelV2(ctx:ChoiceLoadoutContextV2){
  return ctx.policyVersion===CONSTELLATION_POLICY_VERSION_V2?(ctx.treeLevel??ctx.verified.level):ctx.verified.level;
 }
@@ -142,6 +164,18 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   return Object.freeze({...state,builds:{...state.builds,revision:state.builds.revision+1},extras});
  }
  if(request.action==='activate'&&state.builds.presets[slot]&&!checkLoadoutGearHandsV2(state.builds.presets[slot]!.selected.equipment,ctx))fail('gear_hands');
+ // Activating a slot whose skills were never chosen fills its unlocked
+ // specialization and active skills first, and persists them, so the build
+ // that goes live is the build that was validated. Gear, tree, talents and
+ // every skill the player did choose are untouched.
+ if(request.action==='activate'&&state.builds.presets[slot]){
+  const completed=completeChoicePresetForActivationV2(state.builds.presets[slot]!,ctx);
+  if(completed!==state.builds.presets[slot]){
+   const presets:[BuildPresetV2|null,BuildPresetV2|null]=[state.builds.presets[0],state.builds.presets[1]];
+   presets[slot]=completed;
+   state={...state,builds:{...state.builds,presets}};
+  }
+ }
  if(request.action==='activate'&&ctx.extrasCatalog){
   const selected=state.extras?.[slot];if(!selected)return fail('extras_unresolved');
   const problem=checkLoadoutExtrasV2(selected,ctx.extrasCatalog,true);if(problem)fail(problem);

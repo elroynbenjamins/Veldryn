@@ -79,6 +79,10 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
 
  if(!draft.online)return <Panel><Text style={s.eyebrow}>{profileT(language,"SOCIAL PROFILE")}</Text><Text style={s.title}>{profileT(language,"Showcase")}</Text>
   <Text style={s.copy}>{profileT(language,"Sign in when online profile services are available to publish a showcase character, favorites and featured achievements, records and collectibles.")}</Text></Panel>;
+ if(draft.showcaseLoadError)return <Panel><Text style={s.title}>{profileT(language,"Showcase")}</Text>
+  <GameButton title={profileT(language,"Load profile settings")} tone="secondary" disabled={busy||draft.identityDirty} loading={busy} onPress={draft.reload}/>
+  <Text accessibilityRole="alert" style={s.error}>{profileText(language,draft.showcaseLoadError)}</Text>
+ </Panel>;
  if(!value)return <Panel><Text style={s.title}>{profileT(language,"Showcase")}</Text>
   {busy?<Text style={s.copy}>{profileT(language,"Loading…")}</Text>:<GameButton title={profileT(language,"Load profile settings")} tone="secondary" onPress={draft.reload}/>}
   {error?<Text style={s.error}>{profileText(language,error)}</Text>:null}</Panel>;

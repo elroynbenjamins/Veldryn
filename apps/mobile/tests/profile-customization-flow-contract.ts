@@ -38,7 +38,14 @@ ok(screen.includes('<ProfileStage')&&screen.includes('collapsed={collapsed}')&&s
 ok(screen.includes('useProfileStagePreference()')&&screen.includes('onToggle={toggleExpanded}')&&!screen.includes('setExpanded(false)'),'Tab switches must never reset the stage preference');
 ok(stagePreference.includes('let expanded=true')&&stagePreference.includes('AsyncStorage.getItem(KEY)')&&stagePreference.includes('AsyncStorage.setItem(KEY')&&stagePreference.includes('if(!loaded&&')&&stagePreference.includes('writeQueue=writeQueue.then'),'Stage defaults expanded, restores from device storage, protects taps from stale reads and serializes writes');
 ok(stage.includes('accessibilityState={{expanded:false}}')&&stage.includes('accessibilityState={{expanded:true}}')&&stage.includes('s.chevronUp')&&stage.includes('s.chevronDown'),'Both stage sizes announce expansion and use clear chevrons');
-ok(screen.includes('stickyHeaderIndices={[0]}'),'Stage and tabs must stay pinned while browsing cosmetics');
+const scrollStart=screen.indexOf('<ScrollView ref={scrollRef}');
+const headerStart=screen.indexOf('<View style={s.header}');
+const stageStart=screen.indexOf('<ProfileStage ');
+const tabsStart=screen.indexOf('<TabsV2 ');
+const wardrobeStart=screen.indexOf('<ProfileWardrobeChips ');
+const contentStart=screen.indexOf("<View style={tab==='Look'?s.sectionShown:s.sectionHidden}");
+ok(headerStart>=0&&headerStart<stageStart&&stageStart<tabsStart&&tabsStart<wardrobeStart&&wardrobeStart<scrollStart&&scrollStart<contentStart&&!screen.includes('stickyHeaderIndices='),'Stage, tabs and wardrobe controls must remain pinned outside the scrolling native layer');
+ok(screen.includes("scroll:{flex:1,minHeight:0,overflow:'hidden'}")&&screen.includes('header:{flexShrink:0'),'Scrolling content must be bounded below the pinned stage');
 ok(screen.includes('onPreviewStateChange={setAppearancePreview}'),'Wardrobe draft must feed the stage and the audience preview');
 ok(screen.includes('identityDraft={identityDraft}')&&screen.includes('draft.value?{...draft.value,bio:draft.bio}'),'Identity draft must feed the audience preview');
 ok(screen.includes('Preview as others see me')&&screen.includes('ProfileAudiencePreviewModal'),'Customize Profile must expose the audience preview');
@@ -95,6 +102,8 @@ const staleSaveGuards=(draft.match(/if\(!mounted\.current\|\|version!==requestVe
 const scopedBusyReleases=(draft.match(/if\(mounted\.current&&version===requestVersion\.current\)setBusy\(false\)/g)??[]).length;
 ok(staleSaveGuards>=4&&scopedBusyReleases>=5,'Async identity, showcase and featured-hero saves must never overwrite a newer account or selection after a stale completion');
 ok(draft.includes('current?.selectedCharacterId===characterId'),'Character showcase saves must not update another selected hero');
+ok(draft.includes("catch{showcaseFailure='Unable to load this character showcase.';}")&&draft.includes('setShowcaseLoadError(showcaseFailure)')&&draft.includes('setValue(resolved);setSavedValue(resolved);setBioState(row.bio)'),'An unavailable character showcase must not abort the account identity load');
+ok(showcase.includes('if(draft.showcaseLoadError)return')&&showcase.includes('disabled={busy||draft.identityDirty}')&&draft.includes('!showcaseDirty||showcaseLoadError'),'Showcase failures must expose a safe retry and prevent stale showcase writes without discarding identity edits');
 ok(releaseFlags.includes('export const ACCOUNT_SOCIAL_IDENTITY_RELEASED=false')&&socialClientGate.includes("process.env.EXPO_PUBLIC_RELEASE_CHANNEL==='staging'")&&socialClientGate.includes("process.env.EXPO_PUBLIC_SUPABASE_URL==='https://iqfmmpvwanvvmxcftfxw.supabase.co'")&&socialClientGate.includes("process.env.EXPO_PUBLIC_SOCIAL_NAMES_STAGING_PREVIEW==='true'")&&draft.includes('saveLegacyProfile(')&&draft.includes('ACCOUNT_SOCIAL_IDENTITY_RELEASED&&selected')&&identity.includes('active&&ACCOUNT_SOCIAL_IDENTITY_RELEASED')&&showcase.includes('ACCOUNT_SOCIAL_IDENTITY_RELEASED?<View style={s.featuredRow}')&&showcase.includes('disabled={guest||busy||characters.length<2}')&&draft.includes('if(!ACCOUNT_SOCIAL_IDENTITY_RELEASED){'),'Social V2 is staging-only, production v43 writes survive, and the legacy featured-character picker remains available');
 ok(draft.includes('const revertIdentity=useCallback(')&&draft.includes('const revertShowcase=useCallback(')&&identity.includes('onPress={draft.revertIdentity}')&&showcase.includes('onPress={draft.revertShowcase}'),'Revert in either profile tab must preserve edits in the other');
 ok(identity.includes('accessibilityRole="radiogroup"')&&identity.includes("{id:'guild'")&&identity.includes("{id:'public'"),'Identity must expose the three profile audiences as a single-choice control');

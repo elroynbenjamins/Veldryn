@@ -60779,7 +60779,7 @@ var FALLEN_KNIGHT_SKILL_KITS = {
   RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.4063, resilience: 1.995 },
   HEXWEAVER: { damageShare: 0.35, pressure: 0.4305, resilience: 1.98 },
   KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18, pressure: 0.4202, resilience: 2.1 },
-  DAWNKEEPER: { damageShare: 0.18, heal: 0.8, pressure: 1.99, resilience: 1.2075 },
+  DAWNKEEPER: { damageShare: 0.18, heal: 0.8, pressure: 1.99, resilience: 1.16 },
   STONECALLER: { damageShare: 0.26, guard: 0.5, recoverPrevented: 0.2, pressure: 1.68, resilience: 1.2915 }
 };
 function classSkillDamageShare(classId) {
@@ -60832,8 +60832,8 @@ var SAND_TYRANT_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.66,
   phase3At: 0.33,
-  pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.18, STONECALLER: 2.523 },
-  resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.357, STONECALLER: 1.3453 },
+  pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.55, STONECALLER: 2.3 },
+  resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.14, STONECALLER: 1.3453 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
   heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900, interruptible: true },
   collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250, damageChannel: "fire" },

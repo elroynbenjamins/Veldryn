@@ -145,6 +145,12 @@ export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupG
 // resilience value alone brings its win rate into band.
 //
 // Damage-class divisors are unchanged because their offense is still exactly Attack.
+// Recalibration, 2026-12-14: Dawnkeeper resilience 1.2075 -> 1.16, pressure unchanged.
+// It was the only class to miss a Fallen Knight band (Q25 5.50 of 12 against 6-8); the
+// other eight held, Stonecaller included. Verified on the 48 reference seeds and 192
+// further seeds, because nearby pairs that pass 48 drift out on the wider sample. Its
+// Q50 sits at the top of the 9-11 band and cannot be brought down without taking Q25
+// back under 6, for the gear-insensitivity reason recorded just above.
 // Calibration candidate, 2026-12-09: pressure/resilience only; verified against
 // 48 reference and 192 additional seeds at level 25. Full regression and fresh
 // independent confirmation remain release gates. Class technique behavior unchanged.
@@ -156,7 +162,7 @@ export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillK
   RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:0.4063,resilience:1.995},
   HEXWEAVER:{damageShare:.35,pressure:0.4305,resilience:1.98},
   KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:0.4202,resilience:2.1},
-  DAWNKEEPER:{damageShare:.18,heal:.8,pressure:1.99,resilience:1.2075},
+  DAWNKEEPER:{damageShare:.18,heal:.8,pressure:1.99,resilience:1.16},
   STONECALLER:{damageShare:.26,guard:.5,recoverPrevented:.2,pressure:1.68,resilience:1.2915},
 };
 
@@ -211,13 +217,32 @@ export function fallenKnightEncounter():StoryBossEncounter{
  * (tests/sand-tyrant-gear-balance.ts): that preparation with its best tonic wins
  * 10-11/12 per class, the same at Q25 6-8/12, bare T4 gear without enchants, gems,
  * companion or tonic at most 4/12, and T3 gear 0/12 even with every extra. Fights
- * last roughly 32-38 seconds for every class. */
+ * last roughly 32-38 seconds for every class.
+ *
+ * Recalibration, 2026-12-14: Dawnkeeper and Stonecaller only. Both missed the Q25
+ * band (3.75 and 3.50 of 12) and Stonecaller also the Q50 band (7.50); the other
+ * seven classes held both. Base Attack is not the lever -- sweeping Dawnkeeper 14 to
+ * 20 moved Q25 only 3.75 to 4.50, and Stonecaller has the third-highest Attack of
+ * any class and scored worst. At the previous low-pressure setting no pressure and
+ * resilience pair satisfies both of Dawnkeeper bands at once: with Q50 held at its
+ * ceiling the best reachable Q25 is about 5.25, because its heal makes the outcome
+ * gear-insensitive (the same reason recorded for its Frost Wyrm pressure above).
+ * Raising pressure while lowering resilience -- a sharper fight that is decided
+ * sooner -- restores the gear sensitivity the bands measure. Stonecaller needed
+ * pressure alone. Both verified on the 48 reference seeds and 192 further seeds;
+ * several pairs that pass 48 drift above the Q50 ceiling on the wider sample.
+ *
+ * These bands are measured with NO stat tree and no Skills 2.0 profile, and that is
+ * deliberate: a full 44-point tree wins 11.25-12 of 12 at BOTH Q25 and Q50, which
+ * erases the gear-quality signal the bands exist to measure. Do not "fix" the tests
+ * by supplying a tree. A real player therefore clears Sunscar far more comfortably
+ * than these numbers suggest; they rate the gear, not the character. */
 export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_002',name:'The Sand Tyrant',level:45,hp:200000,attack:120,defense:60,
   secondary:{accuracy:.93,evasion:.05,critChance:.08,critMultiplier:1.6,haste:.03},
   maxDurationMs:100_000,phase2At:.66,phase3At:.33,
-  pressure:{IRONWARDEN:5.5569,BASTION:5.6375,DREADGUARD:4.9251,WAYFINDER:0.5461,RAVAGER:0.5351,HEXWEAVER:0.735,KNIFE_DANCER:0.5791,DAWNKEEPER:4.18,STONECALLER:2.523},
-  resilience:{IRONWARDEN:0.9692,BASTION:1.01,DREADGUARD:1.0271,WAYFINDER:1.65,RAVAGER:1.7914,HEXWEAVER:1.7177,KNIFE_DANCER:1.845,DAWNKEEPER:1.357,STONECALLER:1.3453},
+  pressure:{IRONWARDEN:5.5569,BASTION:5.6375,DREADGUARD:4.9251,WAYFINDER:0.5461,RAVAGER:0.5351,HEXWEAVER:0.735,KNIFE_DANCER:0.5791,DAWNKEEPER:4.55,STONECALLER:2.30},
+  resilience:{IRONWARDEN:0.9692,BASTION:1.01,DREADGUARD:1.0271,WAYFINDER:1.65,RAVAGER:1.7914,HEXWEAVER:1.7177,KNIFE_DANCER:1.845,DAWNKEEPER:1.14,STONECALLER:1.3453},
   basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
   heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900,interruptible:true},
   collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250,damageChannel:'fire'},

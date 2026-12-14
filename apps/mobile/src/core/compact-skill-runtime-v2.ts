@@ -84,6 +84,99 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  }
  return profile;
 }
+/** A legally saved build must never stop a player from starting combat merely
+ * because this runtime cannot execute part of it yet. The server compiles the
+ * whole authored selection, then projects the subset a lane can run faithfully
+ * and reports what it set aside, so every engine keeps asserting FULL support
+ * on the profile it actually receives: no capability check is relaxed and no
+ * caller gains a bypass. Shape and payload validation stay hard failures,
+ * because those mean a profile the server could not compile or did not author,
+ * not a build whose mechanics are merely unimplemented.
+ * Each reduction is driven by the assertion's own reason and must remove that
+ * cause; an unknown or repeating reason is rethrown rather than looped over,
+ * so a new capability gate cannot be silently degraded into nothing. */
+export type CompactRuntimeProjectionV2={profile:CompactSkillProfileV2;omitted:readonly string[]};
+export function projectCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'):CompactRuntimeProjectionV2{
+ assertCompactSkillsV2(profile,profile.classId);
+ let next:CompactSkillProfileV2=JSON.parse(JSON.stringify(profile));
+ const omitted:string[]=[],seen=new Set<string>();
+ const spenders=(p:CompactSkillProfileV2)=>p.direct.some(s=>s.resourceSpend)||(p.support??[]).some(s=>s.resourceSpend);
+ // One pass per distinct cause. The bound is the number of reducible reasons,
+ // so a reduction that fails to remove its own cause ends as a rethrow.
+ for(let guard=0;guard<=12;guard++){
+  try{assertCompactRuntimeSupportV2(next,lane);return {profile:next,omitted};}
+  catch(error){
+   const reason=(error instanceof Error?error.message:'').replace('combat_v2_compact_unsupported_','');
+   if(reason===(error instanceof Error?error.message:'')||seen.has(reason))throw error;
+   seen.add(reason);
+   if(reason.startsWith('capstone:')){
+    omitted.push(reason);
+    next={...next,capstoneId:undefined};
+   }else if(reason==='reactive_or_conditional_passive'){
+    // Keep every rank this lane does execute: drop one entry at a time and
+    // put back each that is not itself a cause, rather than discarding the
+    // whole set because one talent is unimplemented.
+    const ranks=Object.entries(next.passiveRanks??{});
+    const kept:Record<string,number>={};
+    for(const [id,rank] of ranks){
+     const candidate={...next,passiveRanks:{...kept,[id]:rank}};
+     let ok=true;
+     try{assertCompactRuntimeSupportV2(candidate,lane);}
+     catch(e){ok=!/_reactive_or_conditional_passive$/.test(e instanceof Error?e.message:'');}
+     if(ok)kept[id]=rank;else omitted.push('passive:'+id);
+    }
+    next={...next,passiveRanks:kept};
+   }else if(reason.startsWith('effects:')){
+    // The compiler already left these out of the compiled profile; the list is
+    // its report. Carry it as an omission instead of refusing the encounter.
+    for(const id of next.unresolved)omitted.push('effect:'+id);
+    next={...next,unresolved:[]};
+   }else if(reason==='cast_time'){
+    const dropped=(next.support??[]).filter(s=>(s.castTimeMs??0)>0);
+    for(const s of dropped)omitted.push('support_cast:'+s.id);
+    next={...next,support:(next.support??[]).filter(s=>!(s.castTimeMs??0))};
+   }else if(reason==='shield_timeline'){
+    for(const s of next.direct)if(s.selfShieldCoeff)omitted.push('self_shield:'+s.id);
+    for(const s of next.support??[])if(s.effects.some(e=>e.reflectPct))omitted.push('shield_reflect:'+s.id);
+    next={...next,
+     direct:next.direct.map(({selfShieldCoeff,...rest})=>rest),
+     support:(next.support??[]).map(s=>({...s,effects:s.effects.map(({reflectPct,...e})=>e)}))};
+   }else if(reason==='interrupt_or_taunt'){
+    for(const s of next.direct)if(s.interrupt||s.taunt)omitted.push('control:'+s.id);
+    next={...next,direct:next.direct.flatMap(({interrupt,interruptOnly,taunt,...rest})=>
+     // A skill whose only authored effect was the control verb has nothing
+     // left to execute, so it leaves the rotation rather than becoming a
+     // cooldown that does nothing.
+     rest.damage.length||rest.dots?.length||rest.modifiers?.length||rest.selfHealCoeff||rest.selfShieldCoeff?[rest]:[])};
+   }else if(reason==='incoming_critical_timeline'){
+    for(const s of next.direct)if(s.modifiers?.some(m=>m.subject==='enemy'&&m.tag==='crit'||m.subject==='self'&&m.tag==='crit_taken'))omitted.push('incoming_crit:'+s.id);
+    next={...next,direct:next.direct.flatMap(s=>{
+     const modifiers=(s.modifiers??[]).filter(m=>!(m.subject==='enemy'&&m.tag==='crit'||m.subject==='self'&&m.tag==='crit_taken'));
+     const rest={...s,...(modifiers.length?{modifiers}:{modifiers:undefined})};
+     return rest.damage.length||rest.dots?.length||modifiers.length||rest.interrupt?[rest]:[];
+    })};
+   }else if(reason==='split_resource'||reason==='support_resource_timeline'||reason==='resource_timeline'){
+    // The spend is what the planner cannot schedule, not the resource itself.
+    // Drop the spends, then the resource only once nothing spends it.
+    for(const s of next.direct)if(s.resourceSpend)omitted.push('resource_spend:'+s.id);
+    for(const s of next.support??[])if(s.resourceSpend)omitted.push('resource_spend:'+s.id);
+    next={...next,
+     direct:next.direct.map(({resourceSpend,...rest})=>rest),
+     support:(next.support??[]).map(({resourceSpend,...rest})=>rest)};
+    if(!spenders(next)){
+     // The evade and guard timelines are declared against a live resource, so
+     // they cannot outlive it: dropping one without the other would leave a
+     // profile the shape validator rightly refuses.
+     omitted.push('resource:'+next.resource);
+     if(next.guardTauntTimeline)omitted.push('guard_timeline');
+     if(next.rhythmEvadeTimeline)omitted.push('evade_timeline');
+     next={...next,resource:undefined,guardTauntTimeline:undefined,rhythmEvadeTimeline:undefined};
+    }
+   }else throw error;
+  }
+ }
+ throw Error('combat_v2_compact_projection_exhausted');
+}
 /** Pick only selected, ready skills; stable ordering even after JSON reload.
  * Hunt callers use the elapsed encounter clock, story callers the fight clock. */
 export function compactReadySkillV2(profile:CompactSkillProfileV2,readyAt:ReadonlyMap<string,number>,nowMs:number,targetCasting=false){

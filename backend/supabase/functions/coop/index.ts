@@ -52377,9 +52377,14 @@ function compileGameplayTreeV2(classId, level, nodes) {
   projectConfirmedTreeEffectsV2(result);
   return Object.freeze(result);
 }
+function skillUnlockLevelV2(level) {
+  if (!Number.isSafeInteger(level) || level < 1 || level > 100) return fail("skill_selection");
+  return Math.min(level, COMBAT_LEVEL_CAP_V2);
+}
 function compileGameplaySkillSelectionV2(classId, level, raw2) {
+  level = skillUnlockLevelV2(level);
   const selected2 = parseLoadoutSkillsV2(raw2);
-  if (!selected2 || !CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60) return fail("skill_selection");
+  if (!selected2 || !CLASSES.some((c) => c.id === classId)) return fail("skill_selection");
   const validation = validateBuildV2({ classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, { ...selected2, equipment: {} }, serverBuildCatalogV2({}, {}));
   if (!validation.valid) return fail("skill_selection_" + validation.issues.map((x) => x.code).join(","));
   return selected2;
@@ -52402,7 +52407,7 @@ async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills 
     if (row.skills !== null) {
       const saved = parseLoadoutSkillsV2(row.skills);
       if (!saved) return fail("skill_selection");
-      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: c.level, ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
+      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: skillUnlockLevelV2(c.level), ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
       skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
     }
   }

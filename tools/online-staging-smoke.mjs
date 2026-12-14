@@ -106,10 +106,72 @@ if(candidateSuffix){
 const skillExpectation=process.env.ONLINE_SMOKE_COMPACT_SKILL_EXPECTATION??'ignore';
 if(!['ignore','required','paused'].includes(skillExpectation))throw Error('Invalid compact skill expectation');
 if(skillExpectation!=='ignore'&&process.env.ONLINE_SMOKE_GAMEPLAY_LOOP!=='true')throw Error('Compact skill validation requires the full gameplay loop');
-const before=await gameplay('GET');
+let before=await gameplay('GET');
 if(before.accountId!==session.user.id||!before.state||!Number.isSafeInteger(before.version))throw new Error('Gameplay read returned an invalid account-scoped snapshot.');
-if(before.state.activity)throw new Error('Dedicated smoke account must be idle before the settings idempotency check.');
+// A run that fails partway through the hunt rehearsal leaves this disposable
+// account in combat, which then fails every later run on this precondition
+// instead of on whatever is actually being tested. Clear a leftover rehearsal
+// once, through the ordinary stop command, and re-read.
+if(before.state.activity){
+  const recovery={requestId:`staging-smoke-recover-${Date.now()}-${Math.random().toString(36).slice(2,10)}`,expectedVersion:before.version,command:{type:'stop'}};
+  console.log('recoveringStaleActivity '+JSON.stringify({kind:before.state.activity.kind,targetId:before.state.activity.targetId??null}));
+  await gameplay('POST',recovery);
+  before=await gameplay('GET');
+  if(before.state.activity)throw new Error('Dedicated smoke account must be idle before the settings idempotency check, and a stop command did not clear its activity.');
+}
 if(!before.state.character)throw new Error('Dedicated staging smoke account needs a character for co-op entry verification.');
+
+// A `required` run proves that saved skills actually execute, so the dedicated
+// account has to carry a build with its skill slots filled. Ownership of that
+// fixture belongs here rather than in a human runbook: an earlier run left this
+// account with an empty slot selected, and every later run then failed on a
+// precondition instead of on the deployed behaviour under test. Repair it the
+// only legitimate way, through the authoritative choice endpoint, and prefer
+// activating a slot that is already complete over rewriting any saved build.
+// Nothing here touches progression, and the endpoint still enforces ownership,
+// revision and validation: a build it refuses stays refused.
+async function repairSelectedBuildFixture(characterId){
+  const policyVersion=/CONSTELLATION_POLICY_VERSION_V2='([^']+)'/.exec(readFileSync(new URL('../backend/src/server/combat/v2/stat-tree-constellation.generated.ts',import.meta.url),'utf8'))?.[1];
+  if(!policyVersion)throw Error('Could not read the choice policy version from the reviewed source');
+  const choice=async body=>{
+    const result=await fetch(`${base}/functions/v1/choice-loadouts-staging`,{method:'POST',headers:gameplayHeaders,body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+    const payload=await result.json().catch(()=>({}));
+    if(!result.ok||payload.ok!==true)throw Error(`Staging choice ${body.request?.action??'read'} failed (${result.status}): ${payload.error??'unknown error'}. The dedicated account must be allowlisted for saved-build QA.`);
+    return payload.view;
+  };
+  const read={characterId,policyVersion};
+  const mutate=(request,view)=>choice({...read,requestId:`staging-smoke-fixture-${Date.now()}-${Math.random().toString(36).slice(2,10)}`,request:{...request,expectedRevision:view.revision}});
+  let view=await choice(read),repaired=false;
+  // Each slot owns its own Stat Tree, so the fixture is only ready when the
+  // slot the character actually fights with carries both the allocated tree
+  // and the filled skill slots. Repair that slot in place rather than
+  // activating the other one: switching slots trades one missing half of the
+  // fixture for the other.
+  for(let attempt=0;attempt<3;attempt++){
+    const slot=view.activeSlot,build=view.slots[slot];
+    if(slot!==0&&slot!==1||!build?.skills)throw Error('Dedicated QA character has no saved build on its active slot to repair');
+    const needSkills=view.skillOptions.activeSlots-(build.skills?.activeSkills??[]).length;
+    if(needSkills<=0&&build.tree?.pointsSpent>0)return repaired;
+    repaired=true;
+    if(needSkills>0){
+      const unlocked=view.skillOptions.skills.filter(x=>x.unlocked&&x.variants.some(v=>v.id===x.defaultVariantId&&v.unlocked));
+      if(unlocked.length<view.skillOptions.activeSlots)throw Error(`Dedicated QA character unlocks only ${unlocked.length} of the ${view.skillOptions.activeSlots} active skills a required run has to execute`);
+      const selected={...build.skills,activeSkills:unlocked.slice(0,view.skillOptions.activeSlots).map(x=>({skillId:x.id,variantId:x.defaultVariantId}))};
+      console.log('repairingQaFixture '+JSON.stringify({slot,skills:selected.activeSkills.map(x=>x.skillId)}));
+      view=await mutate({action:'skills',slot,selected},view);
+      continue;
+    }
+    const node=(build.tree?.nodes??[]).find(n=>n.canAllocate);
+    if(!(build.tree?.pointsAvailable>0)||!node)throw Error('Dedicated QA character has no Stat Tree point to allocate on its active slot');
+    console.log('repairingQaFixture '+JSON.stringify({slot,allocate:node.id}));
+    view=await mutate({action:'tree_route',slot,nodeIds:[node.id]},view);
+  }
+  throw Error('Repairing the QA build fixture did not converge on a complete active slot');
+}
+if(skillExpectation==='required'&&await repairSelectedBuildFixture(before.state.character.id)){
+  before=await gameplay('GET');
+  if(before.state.activity)throw new Error('Repairing the QA build fixture left an activity running.');
+}
 if(skillExpectation!=='ignore'){
   const tree=before.confirmedTreeV2;
   if(!tree||tree.accountId!==session.user.id||tree.characterId!==before.state.character.id||tree.gameRevision!==before.version||!Object.values(tree.effects??{}).some(v=>typeof v==='number'&&v!==0))throw Error('Dedicated staging character needs an active nonempty saved Stat Tree');
@@ -167,7 +229,25 @@ if(gameplayLoop){
     assert.deepEqual(frozen.effects,before.confirmedTreeV2.effects);
     const compact=frozen.compactSkills;
     if(skillExpectation==='required'){
-      if(!compact||!Array.isArray(compact.selectedIds)||new Set(compact.selectedIds).size!==3||!Array.isArray(compact.unresolved)||compact.unresolved.length)throw Error('Dedicated QA character must have three supported, compiled skills');
+      // Say which part is wrong. A bare "must have three supported skills" sent
+      // the last investigation to the database to work out whether the profile
+      // was missing entirely or merely short.
+      if(!compact)throw Error('Compact skill authority is active but combat froze no compact profile: the deployed secret may not have reached a warm function instance yet');
+      if(!Array.isArray(compact.selectedIds)||new Set(compact.selectedIds).size!==3)throw Error('Dedicated QA character must have three distinct compiled skills, got '+JSON.stringify(compact.selectedIds));
+      if(!Array.isArray(compact.unresolved)||compact.unresolved.length)throw Error('Frozen profile still carries an unresolved report: '+JSON.stringify(compact.unresolved));
+      // The frozen profile is the lane's executable subset, so whatever it
+      // could not run must be named rather than left for the player to infer
+      // from the numbers. An unrecognised entry means a reduction nobody
+      // reviewed, so the run fails rather than printing it as normal.
+      const omitted=frozen.omittedEffects??[];
+      if(!Array.isArray(omitted))throw Error('Frozen snapshot reported a malformed omission list');
+      const known=['capstone:','passive:','effect:','support_cast:','self_shield:','shield_reflect:','control:','incoming_crit:','resource_spend:','resource:','guard_timeline','evade_timeline'];
+      for(const entry of omitted){
+        if(typeof entry!=='string'||!known.some(prefix=>entry===prefix||entry.startsWith(prefix)))throw Error('Unrecognised omitted effect on the frozen snapshot: '+entry);
+      }
+      if(!compact.direct.length)throw Error('Frozen profile has no rotation left to execute');
+      console.log('compactOmittedEffects '+JSON.stringify(omitted));
+      loopChecks.push('compact_omissions_reported');
     }else if(compact!==undefined)throw Error('Paused skill authority must not freeze a compact skill profile');
     const startReplay=await gameplay('POST',start.body);
     assert.deepEqual(startReplay,started,'Starting combat twice with the exact request must replay one receipt');

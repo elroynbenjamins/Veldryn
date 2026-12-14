@@ -116,6 +116,7 @@ export function validateDungeonShopCatalogV1():void {
     if(offer.perUtcWeek!==undefined&&(!Number.isSafeInteger(offer.perUtcWeek)||offer.perUtcWeek<1))throw new Error('invalid_dungeon_shop_limit');
     if(offer.grant.kind==='crafting_bundle'&&(offer.category!=='material'||offer.grant.quantity!==100||!([1,2,3,4] as number[]).includes(offer.grant.tier)||offer.perUtcWeek!==1||offer.permanent))throw new Error('invalid_crafting_bundle');
     if(offer.grant.kind==='regional_chest'&&(offer.category!=='chest'||!(['Asterfall','Sunscar','Frostmarch','EffectGem'] as string[]).includes(offer.grant.chestRegion)))throw new Error('invalid_regional_chest');
+    if(offer.grant.kind==='regional_chest'&&offer.grant.chestRegion==='EffectGem'&&(offer.id!=='dshop_effect_gem_chest'||offer.marks!==1000||offer.firstClearRegion!==undefined||offer.perUtcWeek!==3||offer.permanent))throw new Error('invalid_effect_gem_chest');
     if(offer.grant.kind==='timed_consumable'&&(offer.category!=='candy'||offer.permanent||!offer.perUtcWeek||offer.grant.percent<=0||offer.grant.durationSeconds<=0))throw new Error('invalid_timed_consumable');
     if(offer.grant.kind==='profile_collectible'){
       if(!offer.permanent||rewardIds.has(offer.grant.rewardId))throw new Error('duplicate_or_unbounded_dungeon_collectible');

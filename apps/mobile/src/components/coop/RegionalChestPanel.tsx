@@ -34,7 +34,7 @@ export function summarizeChestResults(results:readonly ChestOpenResult[]):Array<
 }
 function rewardName(language:Language,kind:string,id:string){
  const resource=kind==='account_resource'?ACCOUNT_RESOURCES[id]:undefined;
- return resource?dungeonShopText(language,resource.name):localizedItemName(language,id);
+ return resource?dungeonShopText(language,resource.name):id==='gem:effect_battle_rhythm:g1'?dungeonShopText(language,'Cadence (Battle Rhythm) · Grade I'):localizedItemName(language,id);
 }
 function RewardIcon({kind,id,size}:{kind:string;id:string;size:number}){
  const resource=kind==='account_resource'?ACCOUNT_RESOURCES[id]:undefined;

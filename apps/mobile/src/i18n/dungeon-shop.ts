@@ -23,6 +23,7 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Sunscar Chest':'Sonnennarbe-Truhe',
  'Frostmarch Chest':'Frostmarsch-Truhe',
  'Grade I Effect Gem Chest':'Effektedelstein-Truhe Grad I',
+ 'Cadence (Battle Rhythm) · Grade I':'Kadenz (Kampfrhythmus) · Grad I',
  'Shop {bought}/3 this week · 1 guaranteed gem':'Shop {bought}/3 diese Woche · 1 garantierter Edelstein',
  'Effect Gem Chests are shop-only and give one Grade I Effect Gem. All 14 families have equal odds.':'Effektedelstein-Truhen sind nur im Shop erhältlich und enthalten einen Effektedelstein Grad I. Alle 14 Familien haben die gleiche Chance.',
  '1 guaranteed Grade I Effect Gem · 14 equally likely families (7.14% each)':'1 garantierter Effektedelstein Grad I · 14 gleich wahrscheinliche Familien (je 7,14 %)',

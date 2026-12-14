@@ -8,6 +8,7 @@ import {decodePartyEventRewardReadOnlyV62,type PartyRewardMobileV62} from '../co
 import {WORLD_BOSS_PRESENTATION,worldBossPresentationFor} from '../core/world-boss-presentation';
 import {SectionV2,StatStripV2,TabsV2,DisclosureV2} from './GameUiV2';
 import {GameButton} from './GameButton';
+import {PartyEventActions23,type PartyCommandHost23} from './PartyEventActions23';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,typography} from '../theme/theme';
@@ -60,7 +61,7 @@ function Bar({label,value,max,domain='dungeons'}:{label:string;value:number;max:
  const C=useGameTheme(),p=max>0?Math.max(0,Math.min(100,Math.floor(value/max*100))):0;
  return <View style={s.bar}><Text style={[typography.caption,{color:C.text,fontVariant:['tabular-nums']}]}>{label} · {fmt(value)} / {fmt(max)}</Text><View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max:100,now:p}} style={[s.track,{backgroundColor:C.panelRaised}]}><View style={{width:p+'%' as `${number}%`,height:'100%',backgroundColor:gameplayAccentV2(C,domain)}}/></View></View>;
 }
-export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,partyRewardRaw,expectedAccountId,readTimeMs}:{initialMode:Mode;onClose:()=>void;bossRaw?:unknown;partyRaw?:unknown;partyRewardRaw?:unknown;expectedAccountId?:string;readTimeMs?:number}){
+export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,partyRewardRaw,expectedAccountId,readTimeMs,partyCommandHost23}:{initialMode:Mode;onClose:()=>void;bossRaw?:unknown;partyRaw?:unknown;partyRewardRaw?:unknown;expectedAccountId?:string;readTimeMs?:number;partyCommandHost23?:PartyCommandHost23}){
  const C=useGameTheme(),[tab,setTab]=useState<Tab>('overview'),[expanded,setExpanded]=useState<string|null>(null);
  // Only a caller supplying trusted transport metadata may pass a snapshot.
  // The private shell passes no raw data: never infer a running event.
@@ -74,14 +75,16 @@ export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,partyR
  const partyReward=party&&rewardCandidate&&rewardCandidate.family===rewardFamily[party.family]&&
   rewardCandidate.difficulty===party.difficulty?rewardCandidate:null;
  const isBoss=initialMode==='boss',domain=isBoss?'dungeons':'social';
+ const actionsHost=!isBoss&&party&&expectedAccountId&&partyCommandHost23?.accountId===expectedAccountId&&
+  Number.isSafeInteger(partyStart)&&readTimeMs!==undefined?partyCommandHost23:undefined;
  return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}>
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,domain)}]}>{isBoss?'World bosses':'Party events'}</Text><GameButton compact tone="secondary" title="Back" onPress={onClose}/></View>
-  <Text style={[typography.caption,{color:C.muted}]}>Private read-only review · no authenticated event feed or actions connected in the shell.</Text>
+  <Text style={[typography.caption,{color:C.muted}]}>{actionsHost?'Private interaction review · server-confirmed actions only.':'Private read-only review · no command host connected.'}</Text>
   <TabsV2<Tab> domain={domain} active={tab} onChange={v=>{setTab(v);setExpanded(null)}} options={[{id:'overview',label:'Overview'},{id:'prepare',label:'Preparation'},{id:'rewards',label:'Rewards'}]}/>
   {isBoss?<>{boss?<BossSnapshot snapshot={boss} tab={tab}/>:<SectionV2 title={tab==='overview'?'Boss rotation':tab==='prepare'?'War camp':'Reward overview'} domain="dungeons">
    <Text style={[typography.body,{color:C.muted}]}>Verified event status unavailable. No active phase, HP, countdown or attempts inferred.</Text>
    {tab==='overview'?<><Text style={[typography.caption,{color:C.text}]}>Five days preparation · two days raid · fourteen-day cycle in the review contract.</Text>{Object.entries(WORLD_BOSS_PRESENTATION).map(([id,b])=><DisclosureV2 key={id} title={b.name} summary={b.region} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{b.motif}</Text></DisclosureV2>)}</>:tab==='prepare'?tracks.map(t=><Text key={t} style={[typography.bodyStrong,{color:C.text}]}>{trackNames[t]}</Text>):<Text style={[typography.body,{color:C.text}]}>Gathering gear and reward chests require verified contribution and settlement. No claim amount inferred.</Text>}
-  </SectionV2>}</>:party?<PartySnapshot snapshot={party} tab={tab} rewards={partyReward}/>:<SectionV2 title={tab==='overview'?'Weekly stories':tab==='prepare'?'Party supplies':'Reward overview'} domain="social">
+  </SectionV2>}</>:party?<><PartySnapshot snapshot={party} tab={tab} rewards={partyReward}/>{actionsHost&&tab==='prepare'&&readTimeMs!==undefined?<PartyEventActions23 key={expectedAccountId+':'+partyStart} host={actionsHost} weekStartMs={partyStart} snapshot={party} raw={partyRaw} readTimeMs={readTimeMs}/>:null}</>:<SectionV2 title={tab==='overview'?'Weekly stories':tab==='prepare'?'Party supplies':'Reward overview'} domain="social">
    <Text style={[typography.body,{color:C.muted}]}>Verified party event unavailable. No active stage, votes, donations or claim inferred.</Text>
    {tab==='overview'?<><Text style={[typography.caption,{color:C.muted}]}>Seven days to prepare · Day 8 boss resolution · two rest weeks. Parties of 2–4, any class combination. Design preview, not a live schedule.</Text><PartyAdventureGuide/>{(Object.keys(names) as Story[]).map(id=><DisclosureV2 key={id} title={names[id]} summary={storyDetails[id].boss} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{storyDetails[id].mechanic}</Text>{stages.map(stage=><Text key={stage} style={[typography.caption,{color:C.muted}]}>{stageNames[stage]}: {storyDetails[id].stages[stage-1]}</Text>)}</DisclosureV2>)}</>:tab==='prepare'?<Text style={[typography.body,{color:C.text}]}>Required supplies, optional supplies and route votes remain distinct. Preparation is not proof of combat or reward eligibility.</Text>:<PartyRewardGuide/>}
   </SectionV2>}

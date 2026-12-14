@@ -55,6 +55,15 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
 /** A saved profile is a receipt, not permission to discard authored effects.
  * Keep this check at the simulation boundary as well as the server compiler:
  * old in-flight hunts and reloaded receipts must fail with the same reason. */
+/** Capstones whose whole effect is an encounter-local proc in
+ * compactTriggerSkillProcV2. They introduce no timeline of their own and no new
+ * combat mechanic, so the hunt planner supports them as-is; the gate existed only
+ * because the allowlist was keyed to the two reviewed timelines. Matched by suffix,
+ * exactly as the runtime matches them, so a class re-skin keeps working.
+ * A capstone with NO runtime implementation must NOT be listed here: it would pass
+ * validation and then silently do nothing (v2:capstone:dreadguard:blood_oath). */
+const PROC_ONLY_CAPSTONE_SUFFIXES_V2=[':unbroken_trail',':perfect_aim',':void_surge'] as const;
+
 export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'){
  assertCompactSkillsV2(profile,profile.classId);
  const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};
@@ -62,7 +71,7 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  const ironStory=profile.guardTauntTimeline===true&&lane==='story';
  const ironDirectHunt=lane==='hunt'&&compactDirectGuardTimelineV2(profile);
  const ironSupportHunt=lane==='hunt'&&compactGuardSupportTimelineV2(profile);
- if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId)))unsupported('capstone:'+profile.capstoneId);
+ if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!PROC_ONLY_CAPSTONE_SUFFIXES_V2.some(suffix=>profile.capstoneId!.endsWith(suffix)))unsupported('capstone:'+profile.capstoneId);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
  // Firm Challenge is threat-only: a solo enemy has no other target. The

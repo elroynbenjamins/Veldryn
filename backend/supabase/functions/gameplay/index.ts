@@ -51964,22 +51964,21 @@ function companionMissionRequirementSatisfied(requirement, ids2, owned) {
       return new Set(ids2.map((id2) => companionServerDefinition(id2)?.affinity).filter(Boolean)).size === ids2.length;
   }
 }
-function missionBonusSatisfied(missionId, ids2, owned) {
-  const mission = companionMission(missionId);
-  if (!mission) return false;
+function missionDefinitionBonusSatisfied(mission, ids2, owned) {
   if (mission.bonusRequirements?.length) return mission.bonusRequirements.every((r) => companionMissionRequirementSatisfied(r, ids2, owned));
   return !!mission.bonusOriginId && ids2.some((id2) => companionServerDefinition(id2)?.originId === mission.bonusOriginId);
 }
-function predictedCompanionMissionGrade(missionId, ids2, owned) {
-  const mission = companionMission(missionId);
-  if (!mission) throw new Error("unknown_companion_mission");
-  const power = companionTeamPower(ids2, owned), ratio = power / Math.max(1, mission.recommendedPower), bonus = missionBonusSatisfied(missionId, ids2, owned);
+function predictedDefinitionGrade(mission, ids2, owned) {
+  const power = companionTeamPower(ids2, owned), ratio = power / Math.max(1, mission.recommendedPower), bonus = missionDefinitionBonusSatisfied(mission, ids2, owned);
   return ratio >= COMPANION_EXPEDITION_GRADE_THRESHOLDS.S && bonus ? "S" : ratio >= COMPANION_EXPEDITION_GRADE_THRESHOLDS.A ? "A" : ratio >= COMPANION_EXPEDITION_GRADE_THRESHOLDS.B ? "B" : "C";
 }
 function validateCompanionMissionTeam(input) {
   const mission = companionMission(input.missionId);
   if (!mission) return { ok: false, reason: "unknown_companion_mission" };
   if (input.serverNowMs !== void 0 && !activeCompanionMissions(input.serverNowMs).definitions.some((row) => row.id === mission.id)) return { ok: false, reason: "companion_mission_not_active" };
+  return validateCompanionMissionDefinitionTeam(mission, input);
+}
+function validateCompanionMissionDefinitionTeam(mission, input) {
   const ids2 = input.companionIds;
   if (ids2.length < mission.minCompanions || ids2.length > mission.maxCompanions) return { ok: false, reason: "invalid_mission_team_size" };
   if (new Set(ids2).size !== ids2.length) return { ok: false, reason: "duplicate_companion" };
@@ -52000,7 +51999,7 @@ function validateCompanionMissionTeam(input) {
   for (const [role, count] of Object.entries(mission.requiredRoles ?? {})) if (count && (roleCounts(ids2)[role] ?? 0) < count) return { ok: false, reason: `mission_requires_${role}` };
   for (const requirement of mission.requirements ?? []) if (!companionMissionRequirementSatisfied(requirement, ids2, input.owned)) return { ok: false, reason: `mission_requirement_${requirement.type}` };
   const power = companionTeamPower(ids2, input.owned);
-  return { ok: true, mission, power, grade: predictedCompanionMissionGrade(input.missionId, ids2, input.owned), bonusRequirementMet: missionBonusSatisfied(input.missionId, ids2, input.owned) };
+  return { ok: true, mission, power, grade: predictedDefinitionGrade(mission, ids2, input.owned), bonusRequirementMet: missionDefinitionBonusSatisfied(mission, ids2, input.owned) };
 }
 function startCompanionAssignment(input) {
   if (!input.requestId) throw new Error("request_id_required");
@@ -52013,12 +52012,14 @@ function startCompanionAssignment(input) {
   return { economy, assignment, expectedGrade: valid.grade, bonusRequirementMet: valid.bonusRequirementMet, durationMs };
 }
 function claimCompanionAssignment(input) {
+  return claimCompanionDefinitionAssignment(companionMission(input.assignment.missionId), input);
+}
+function claimCompanionDefinitionAssignment(mission, input) {
   if (input.assignment.status === "claimed") throw new Error("companion_assignment_already_claimed");
   if (input.assignment.status === "cancelled") throw new Error("companion_assignment_cancelled");
   if (input.serverNowMs < Date.parse(input.assignment.endsAt)) throw new Error("companion_assignment_not_complete");
-  const mission = companionMission(input.assignment.missionId);
-  if (!mission || mission.missionVersion !== input.assignment.missionVersion) throw new Error("companion_mission_version_unavailable");
-  const completed = input.assignment.status === "active" ? { ...input.assignment, status: "completed" } : input.assignment, grade = predictedCompanionMissionGrade(mission.id, completed.companionIds, input.owned), mult = grade === "S" ? 1.5 : grade === "A" ? 1.25 : grade === "B" ? 1.1 : 1, bonusRequirementMet = missionBonusSatisfied(mission.id, completed.companionIds, input.owned), bonusMult = bonusRequirementMet ? 1.1 : 1, specialty = bonusRequirementMet ? mission.specialtyBonus : void 0, xpMult = specialty?.companionXpMultiplier ?? 1, bondMult = specialty?.bondXpMultiplier ?? 1, materialMult = specialty?.materialMultiplier ?? 1, essenceMult = specialty?.essenceMultiplier ?? 1;
+  if (!mission || mission.id !== input.assignment.missionId || mission.missionVersion !== input.assignment.missionVersion) throw new Error("companion_mission_version_unavailable");
+  const completed = input.assignment.status === "active" ? { ...input.assignment, status: "completed" } : input.assignment, grade = predictedDefinitionGrade(mission, completed.companionIds, input.owned), mult = grade === "S" ? 1.5 : grade === "A" ? 1.25 : grade === "B" ? 1.1 : 1, bonusRequirementMet = missionDefinitionBonusSatisfied(mission, completed.companionIds, input.owned), bonusMult = bonusRequirementMet ? 1.1 : 1, specialty = bonusRequirementMet ? mission.specialtyBonus : void 0, xpMult = specialty?.companionXpMultiplier ?? 1, bondMult = specialty?.bondXpMultiplier ?? 1, materialMult = specialty?.materialMultiplier ?? 1, essenceMult = specialty?.essenceMultiplier ?? 1;
   const bondstoneRoll = hash(`${completed.seed}|bondstone`) % 1e3, bondstones = mission.bondstoneEligible && input.bondstonesClaimedThisWeek < 1 && grade !== "C" && bondstoneRoll < (grade === "S" ? 60 : 25) ? 1 : 0;
   const perXp = Math.round(mission.baseRewards.companionXp * mult * xpMult), perBond = Math.max(1, Math.round(mission.baseRewards.bondXp * COMPANION_EXPEDITION_BOND_RATE * mult * bondMult));
   const chance = Math.min(COMPANION_EXPEDITION_BONUS_CHANCE_CAP, Math.max(0, mission.bonusRewardChanceByGrade?.[grade] ?? 0)), bonusRoll = hash(`${completed.seed}|bonus`) % 1e4 / 1e4, bonusRewardGranted = bonusRequirementMet && !!mission.bonusRewards && bonusRoll < chance;

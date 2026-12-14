@@ -102,7 +102,7 @@ end $$;
 -- Readback after a lost capture response. Never expose the grant, subject,
 -- nonce or provider token; a consumed but uncommitted challenge stays blocked.
 create function private.apple_erasure_challenge_receipt_candidate(a uuid,s uuid,c uuid)
-returns jsonb language plpgsql volatile security invoker set search_path='' as $
+returns jsonb language plpgsql volatile security invoker set search_path='' as $$
 declare ctx jsonb; q private.apple_erasure_challenges_candidate%rowtype;
 begin
  ctx:=private.apple_erasure_challenge_context_candidate(a,s);
@@ -114,7 +114,7 @@ begin
  where g.account_id=a and g.request_id=q.request_id and g.apple_subject=q.apple_subject and g.status='sealed' and g.envelope is not null)
  then return jsonb_build_object('committed',true,'accountId',a,'requestId',q.request_id,'challengeId',c);end if;
  return null;
-end $;
+end $$;
 
 revoke all on function private.apple_erasure_challenge_receipt_candidate(uuid,uuid,uuid),
  private.apple_erasure_challenge_context_candidate(uuid,uuid),

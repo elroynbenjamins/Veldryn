@@ -1,6 +1,7 @@
 // Unmounted staging candidate. No Deno.serve, credentials or automatic erasure.
 // The only public-facing data would be a short-lived challenge or coarse status.
 // All ownership comes from verified Auth and the private PostgreSQL job.
+import {createAppleErasureApprovalStage,createAppleErasureApprovalStore} from './apple-erasure-approval-stage.mjs';
 import {createAppleErasureCaptureStage} from './apple-erasure-capture-stage.mjs';
 import {createAppleErasureCaptureStore} from './apple-erasure-postgres-store.mjs';
 const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
@@ -32,6 +33,8 @@ async function readBody(request){
 const exact=(value,keys)=>Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
 function validBody(body){
  switch(body.action){
+  case 'approval_challenge':return exact(body,['action','confirmation'])&&body.confirmation==='DELETE ACCOUNT';
+  case 'approve':return exact(body,['action','confirmation','challengeId','identityToken'])&&body.confirmation==='DELETE ACCOUNT'&&uuid(body.challengeId)&&safe(body.identityToken,16384);
   case 'issue':return exact(body,['action']);
   case 'receipt':return exact(body,['action','challengeId'])&&uuid(body.challengeId);
   case 'capture':return exact(body,['action','challengeId','identityToken','authorizationCode'])&&
@@ -63,7 +66,7 @@ export function createAppleErasureSessionVerifier({config,auth,now=Date.now}){
 }
 /** Pure HTTP boundary; rate reservation MUST be a durable, atomic private DB
  * operation (never a per-instance map). No arbitrary account/subject inputs. */
-export function createAppleErasureCaptureHttp({config,verifySession,store,capture,now=Date.now}){
+export function createAppleErasureCaptureHttp({config,verifySession,store,capture,approval,now=Date.now}){
  if(typeof verifySession!=='function'||typeof capture!=='function'||!['reserveAttempt','issueChallenge','readCaptureReceipt'].every(k=>typeof store?.[k]==='function'))
   throw Error('APPLE_ERASURE_HTTP_CONFIGURATION');
  return async request=>{
@@ -80,6 +83,21 @@ export function createAppleErasureCaptureHttp({config,verifySession,store,captur
   catch{return reply(400,{status:'denied'});}
   if(session.expiresAtMs<=now())return reply(401,{status:'denied'});
   try{
+   // Approval is before the account fence exists. The operator issues exactly
+   // one time-limited challenge; consume is atomic before provider verification.
+   // Approval cannot create a deletion job, and uses a separate restricted port.
+   if(body.action==='approval_challenge'||body.action==='approve'){
+    if(typeof approval?.readChallenge!=='function'||typeof approval?.verify!=='function')return denied();
+    if(body.action==='approval_challenge'){
+     const c=await approval.readChallenge(session);
+     const expiry=Date.parse(c?.expiresAt??''),current=now();
+     if(!uuid(c?.challengeId)||! /^[a-f0-9]{64}$/.test(c?.rawNonce??'')||!Number.isFinite(expiry)||expiry<=current||expiry>current+300000)return denied();
+     return reply(200,{status:'challenge',challengeId:c.challengeId,rawNonce:c.rawNonce,expiresAt:c.expiresAt});
+    }
+    const result=await approval.verify(session,{challengeId:body.challengeId,identityToken:body.identityToken});
+    if(result?.status==='approved')return reply(200,{status:'approved'});
+    return result?.status==='denied'?denied():reply(409,{status:'reconcile'});
+   }
    const attempt=await store.reserveAttempt(session,body.action);
    if(attempt==='limited')return reply(429,{status:'limited'},{'retry-after':'300'});
    if(attempt!=='allowed')return denied();
@@ -111,9 +129,11 @@ export function createAppleErasureCaptureHttp({config,verifySession,store,captur
 /** Unmounted composition point: supplied trusted SDK, restricted pool and
  * secret-backed non-extractable encryption key provider. Never call with a
  * client-created SDK or a service-role key in the mobile bundle. */
-export function createStagingAppleErasureCaptureHandler({config,auth,pool,resolveEncryptionKey,fetcher=fetch,now=Date.now}){
+export function createStagingAppleErasureCaptureHandler({config,auth,pool,approvalPool,resolveEncryptionKey,fetcher=fetch,now=Date.now}){
  const store=createAppleErasureCaptureStore({pool});
  const verifySession=createAppleErasureSessionVerifier({config,auth,now});
  const capture=createAppleErasureCaptureStage({config,consumeChallenge:store.consumeChallenge,persistGrant:store.persistGrant,resolveEncryptionKey,fetcher});
- return createAppleErasureCaptureHttp({config,verifySession,store,capture,now});
+ const approvalStore=approvalPool?createAppleErasureApprovalStore({pool:approvalPool}):null;
+ const approval=approvalStore?{readChallenge:approvalStore.readChallenge,verify:createAppleErasureApprovalStage({config,...approvalStore,fetcher,now})}:undefined;
+ return createAppleErasureCaptureHttp({config,verifySession,store,capture,approval,now});
 }

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist-equipment-drops"
+  },
+  "include": [
+    "src/types/node-shims.d.ts",
+    "src/server/equipment/dungeon-equipment-drops-v1.ts",
+    "src/server/equipment/dungeon-equipment-drops-v1.test.ts"
+  ]
+}

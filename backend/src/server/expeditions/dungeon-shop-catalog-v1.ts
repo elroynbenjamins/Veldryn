@@ -5,7 +5,7 @@
  * to the shared Bank; legacy bound-material offers remain preview-only.
  */
 export const DUNGEON_SHOP_LIVE_V1 = true as const;
-export const DUNGEON_SHOP_CATALOG_VERSION = 'dungeon-marks-shop-v3-2026-11-15' as const;
+export const DUNGEON_SHOP_CATALOG_VERSION = 'dungeon-marks-shop-v4-2026-12-14' as const;
 
 export type DungeonShopRegion = 'Asterfall' | 'Sunscar' | 'Frostmarch';
 export type DungeonShopCategory = 'supply' | 'material' | 'companion' | 'icon' | 'border' | 'background' | 'pet' | 'chest' | 'candy';
@@ -18,6 +18,7 @@ export type DungeonShopGrant =
   | {kind:'account_resource'; field:'companionEssence'|'bondstones'; quantity:number}
   | {kind:'profile_collectible'; accountField:'unlockedProfileIconIds'|'unlockedProfileBorderIds'|'unlockedProfileBackgroundIds'|'unlockedCosmeticPetIds'; rewardId:string; rarity:'Rare'|'Epic'; bonus?:{target:DungeonShopBonusTarget; ownedBps:50; activeBps:200|300}}
   | {kind:'regional_chest'; chestRegion:'Asterfall'|'Sunscar'|'Frostmarch'}
+  | {kind:'equipment_chest'; dungeonId:'COP_008'; tier:5}
   | {kind:'timed_consumable'; buffTarget:'combat_xp'|'skill_xp'|'gathering_speed'; percent:number; durationSeconds:number};
 
 export interface DungeonShopOfferV1 {
@@ -34,7 +35,16 @@ export interface DungeonShopOfferV1 {
 }
 
 /** Utility SKUs are intentionally capped and lower than real dungeon drops.
- * No finished equipment, high-grade gems, boss-unique materials or Gold. */
+ * No high-grade gems, boss-unique materials or Gold.
+ *
+ * Finished equipment is permitted in exactly one shape, added 2026-12-14: an
+ * `equipment_chest` is bad-luck protection for a dungeon that already drops the
+ * same pieces, never a first or faster route to them. It must stay slower than
+ * running that dungeon. Shiverlake Descent settles ~2.5 pieces in a capped week
+ * (see equipment/dungeon-equipment-drops-v1.ts) while the chest is one a week at
+ * 2,500 marks, which is ~1.5 capped weeks of marks for a single piece. Any new
+ * equipment SKU needs the same argument made with real numbers, or it does not
+ * belong here. */
 export const DUNGEON_SHOP_CATALOG_V1:readonly DungeonShopOfferV1[] = Object.freeze([
   {id:'dshop_asterfall_chest',name:'Asterfall Chest',category:'chest',marks:300,perUtcWeek:3,firstClearRegion:'Asterfall',grant:{kind:'regional_chest',chestRegion:'Asterfall'}},
   {id:'dshop_sunscar_chest',name:'Sunscar Chest',category:'chest',marks:600,perUtcWeek:3,firstClearRegion:'Sunscar',grant:{kind:'regional_chest',chestRegion:'Sunscar'}},
@@ -54,6 +64,8 @@ export const DUNGEON_SHOP_CATALOG_V1:readonly DungeonShopOfferV1[] = Object.free
   {id:'dshop_frostmarch_border',name:'Frostbound Chime',category:'border',marks:950,firstClearRegion:'Frostmarch',permanent:true,grant:{kind:'profile_collectible',accountField:'unlockedProfileBorderIds',rewardId:'dungeon:frostmarch:frostbound-chime',rarity:'Epic',bonus:{target:'fishingSpeed',ownedBps:50,activeBps:200}}},
   {id:'dshop_frostmarch_background',name:'Shiverlake Reflections',category:'background',marks:1500,firstClearRegion:'Frostmarch',permanent:true,grant:{kind:'profile_collectible',accountField:'unlockedProfileBackgroundIds',rewardId:'dungeon:frostmarch:shiverlake-reflections',rarity:'Epic',bonus:{target:'defense',ownedBps:50,activeBps:200}}},
   {id:'dshop_frostmarch_pet',name:'Choirbell Sprite',category:'pet',marks:3000,firstClearRegion:'Frostmarch',permanent:true,grant:{kind:'profile_collectible',accountField:'unlockedCosmeticPetIds',rewardId:'DUNGEON_PET_FROSTMARCH_001',rarity:'Epic',bonus:{target:'actionSpeed',ownedBps:50,activeBps:300}}},
+
+  {id:'dshop_frostmarch_shiverlake_reliquary',name:'Shiverlake Reliquary',category:'chest',marks:2500,perUtcWeek:1,firstClearRegion:'Frostmarch',grant:{kind:'equipment_chest',dungeonId:'COP_008',tier:5}},
 
   {id:'dshop_candy_combat_xp',name:'Delver Combat Candy',category:'candy',marks:200,perUtcWeek:1,grant:{kind:'timed_consumable',buffTarget:'combat_xp',percent:10,durationSeconds:5*3600}},
   {id:'dshop_candy_skill_xp',name:'Delver Skill Candy',category:'candy',marks:200,perUtcWeek:1,grant:{kind:'timed_consumable',buffTarget:'skill_xp',percent:10,durationSeconds:5*3600}},
@@ -115,6 +127,16 @@ export function validateDungeonShopCatalogV1():void {
     if(offer.perUtcWeek!==undefined&&(!Number.isSafeInteger(offer.perUtcWeek)||offer.perUtcWeek<1))throw new Error('invalid_dungeon_shop_limit');
     if(offer.grant.kind==='crafting_bundle'&&(offer.category!=='material'||offer.grant.quantity!==100||!([1,2,3,4] as number[]).includes(offer.grant.tier)||offer.perUtcWeek!==1||offer.permanent))throw new Error('invalid_crafting_bundle');
     if(offer.grant.kind==='regional_chest'&&(offer.category!=='chest'||!(['Asterfall','Sunscar','Frostmarch'] as string[]).includes(offer.grant.chestRegion)))throw new Error('invalid_regional_chest');
+    // An equipment chest stays bad-luck protection: one a week, gated on a real
+    // clear of the region whose dungeon drops the same pieces, and never cheaper
+    // than that region's own chest.
+    if(offer.grant.kind==='equipment_chest'){
+      const regionChest=DUNGEON_SHOP_CATALOG_V1.find(row=>row.grant.kind==='regional_chest'&&row.firstClearRegion===offer.firstClearRegion);
+      if(offer.category!=='chest'||offer.permanent||offer.perUtcWeek!==1)throw new Error('invalid_equipment_chest');
+      if(offer.grant.dungeonId!=='COP_008'||offer.grant.tier!==5)throw new Error('invalid_equipment_chest_source');
+      if(offer.firstClearRegion!=='Frostmarch')throw new Error('equipment_chest_without_source_region');
+      if(regionChest&&offer.marks<=regionChest.marks)throw new Error('equipment_chest_undercuts_regional_chest');
+    }
     if(offer.grant.kind==='timed_consumable'&&(offer.category!=='candy'||offer.permanent||!offer.perUtcWeek||offer.grant.percent<=0||offer.grant.durationSeconds<=0))throw new Error('invalid_timed_consumable');
     if(offer.grant.kind==='profile_collectible'){
       if(!offer.permanent||rewardIds.has(offer.grant.rewardId))throw new Error('duplicate_or_unbounded_dungeon_collectible');

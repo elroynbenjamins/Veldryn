@@ -14,7 +14,7 @@ import {launchMaterialV2} from '../core/equipment-launch-preview-v2';
 export function MaterialRowV2({itemId,quantity,onInspect,launchCandidate=false}:{itemId:string;quantity:number;onInspect:(id:string)=>void;launchCandidate?:boolean}){
  const C=useGameTheme(),data=itemSourcesReviewV2(itemId),launch=launchCandidate?launchMaterialV2(itemId):undefined;
  const name=launch?.[1]??data.name;
- const source=launch?launch[4]+' · '+launch[2]:data.resource?(data.resource.kind==='bonus_discovery'?'Rare discovery':readableIdV2(data.resource.skill)):data.recipes.length?data.recipes.map(p=>readableIdV2(p.profession)).filter((v,i,a)=>a.indexOf(v)===i).join(' / '):data.legacyRecipes.length?'Current recipe':data.legacyGathering.length?'Current gathering source':data.legacyMonsters.length?'Current enemy drop':data.legacyDungeons.length?'Current dungeon source':'Source review needed';
+ const source=launch?launch[4]+' · '+launch[2]:data.resource?(data.resource.kind==='bonus_discovery'?'Rare discovery':readableIdV2(data.resource.skill)):data.recipes.length?data.recipes.map(p=>readableIdV2(p.profession)).filter((v,i,a)=>a.indexOf(v)===i).join(' / '):data.legacyRecipes.length?'Current recipe':data.legacyGathering.length?'Current gathering source':data.legacyMonsters.length?'Current enemy drop':data.legacyDungeons.length?'Current dungeon source':data.dungeonEquipment.length?'Dungeon equipment drop':'Source review needed';
  return <Pressable accessibilityRole="button" accessibilityLabel={name+', '+quantity+' required, inspect sources'} onPress={()=>onInspect(itemId)} style={[s.row,{borderColor:C.line}]}>
   <ItemIdentityV2 name={name} artwork={<ReviewMaterialArtworkV2 itemId={itemId} size={32}/>} details={[source]} detailDomain={data.resource?'gathering':'crafting'}/><Text style={[typography.bodyStrong,{color:C.text}]}>× {quantity}</Text><Text style={[typography.body,{color:C.muted}]}>›</Text>
  </Pressable>;
@@ -39,11 +39,12 @@ export function MaterialSourceInspectorV2({itemId,onClose,returnLabel='Back',lau
    {data.recipes.map(p=><View key={p.id} style={s.details}><Text style={[typography.bodyStrong,{color:C.text}]}>{readableIdV2(p.profession)} · candidate recipe</Text><CraftingPlanDetailsV2 plan={p} onInspect={go}/></View>)}
    {!resource&&!data.recipes.length?<Text style={[typography.body,{color:C.text}]}>No verified source in this 2.0 reference. Check existing-game sources below if available.</Text>:null}
   </SectionV2>}
-  {data.legacyRecipes.length+data.legacyGathering.length+data.legacyMonsters.length+data.legacyDungeons.length>0?<DisclosureV2 title="Existing-game sources" summary="Separate from 2.0 draft" expanded={legacy} onToggle={()=>setLegacy(v=>!v)}>
+  {data.legacyRecipes.length+data.legacyGathering.length+data.legacyMonsters.length+data.legacyDungeons.length+data.dungeonEquipment.length>0?<DisclosureV2 title="Existing-game sources" summary="Separate from 2.0 draft" expanded={legacy} onToggle={()=>setLegacy(v=>!v)}>
    {data.legacyGathering.map(n=><Text key={n.id} style={[typography.body,{color:C.text}]}>{n.name} · {readableIdV2(n.skillId)} Lv {n.unlockLevel} · {data.legacyRegion(n.zoneId)}</Text>)}
    {data.legacyRecipes.map(r=><View key={r.id} style={s.details}><Text style={[typography.bodyStrong,{color:C.text}]}>{r.name} · {readableIdV2(r.skillId)} Lv {r.level} · makes {r.output.quantity}</Text>{r.inputs.map((i,index)=><MaterialRowV2 key={i.itemId+':'+index} itemId={i.itemId} quantity={i.quantity} onInspect={go}/>)}</View>)}
    {data.legacyMonsters.map(m=><Text key={m.id} style={[typography.body,{color:C.text}]}>{m.name} · {m.zone} · enemy drop</Text>)}
    {data.legacyDungeons.map((d,i)=><Text key={i} style={[typography.body,{color:C.text}]}>{d.dungeonName} · dungeon source</Text>)}
+   {data.dungeonEquipment.map((d,i)=><Text key={'eq'+i} style={[typography.body,{color:C.text}]}>{d.dungeonName} · boss drop, level {d.minLevel}+{d.classId?' · '+readableIdV2(d.classId)+' only':''}</Text>)}
    <Text style={[typography.caption,{color:C.muted}]}>Existing catalogue only. Actual player access and 2.0 settlement remain unverified.</Text>
   </DisclosureV2>:null}
   {!launchCandidate&&data.uses.length?<DisclosureV2 title="Used in" summary={data.uses.length+' candidate recipes'} expanded={uses} onToggle={()=>setUses(v=>!v)}>{data.uses.map(p=><MaterialRowV2 key={p.id} itemId={p.outputId} quantity={p.quantity} onInspect={go}/>)}</DisclosureV2>:null}

@@ -6,6 +6,7 @@ import {HERB_NODES} from '../content/herbalism';
 import {MONSTERS} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
 import {dungeonMaterialSourcesForItem} from '../content/dungeon-material-sources';
+import {dungeonEquipmentSourcesForItem} from '../content/dungeon-equipment-sources';
 export const readableIdV2=(id:string)=>id.replace(/^EQ2_GATHER_REVIEW_T\d+_/,'').replace(/^EQ2_(?:GATHER_)?/,'').replace(/_OUTPUT$/,'').split('_').map(s=>s.charAt(0).toUpperCase()+s.slice(1).toLowerCase()).join(' ');
 export function itemSourcesReviewV2(id:string){
  const resource=GATHERING_CAREER_RESOURCES_V2.find(r=>r.id===id);
@@ -17,7 +18,10 @@ export function itemSourcesReviewV2(id:string){
  const legacyGathering=[...GATHERING,...HERB_NODES].filter(r=>r.itemId===id);
  const legacyMonsters=MONSTERS.filter(m=>m.drops.some(d=>d.itemId===id));
  const legacyDungeons=dungeonMaterialSourcesForItem(id);
- return {id,name:resource?.name??ITEMS.find(i=>i.id===id)?.name??readableIdV2(id),resource,recipes,uses,legacyRecipes,legacyGathering,legacyMonsters,legacyDungeons,legacyRegion:(zoneId:string)=>WORLD_ZONES.find(z=>z.id===zoneId)?.name??zoneId};
+ // Equipment 2.0 dungeon drops are a separate lane from material rewards, so they
+ // stay in their own field rather than being folded into the material sources.
+ const dungeonEquipment=dungeonEquipmentSourcesForItem(id);
+ return {id,name:resource?.name??ITEMS.find(i=>i.id===id)?.name??readableIdV2(id),resource,recipes,uses,legacyRecipes,legacyGathering,legacyMonsters,legacyDungeons,dungeonEquipment,legacyRegion:(zoneId:string)=>WORLD_ZONES.find(z=>z.id===zoneId)?.name??zoneId};
 }
 /** Stack stores exact IDs; no recursion or implicit aggregation of alternative routes. */
 export function pushMaterialReviewV2(path:readonly string[],id:string){

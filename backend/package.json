@@ -87,7 +87,8 @@
     "test:release-economy": "tsc && node dist/server/__tests__/release-economy.js",
     "test:live-rematch": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/live-rematch.js",
     "test:qmode-pressure": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/qmode-hit-variance.js && node dist/online/backend/online/tests/qmode-pressure-baseline.js && node dist/online/backend/online/tests/coop-published-balance.js",
-    "test:combat-v2-contract": "tsc && node dist/server/combat/__tests__/combat-stat-contract-v2.js"
+    "test:combat-v2-contract": "tsc && node dist/server/combat/__tests__/combat-stat-contract-v2.js",
+    "test:equipment-drops": "tsc -p tsconfig.equipment-drops.json && node dist-equipment-drops/server/equipment/dungeon-equipment-drops-v1.test.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",

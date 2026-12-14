@@ -1,7 +1,7 @@
 // Server-only, deliberately not wired to an HTTP endpoint or deletion job.
 const APPLE_ORIGIN='https://appleid.apple.com';
 export const APPLE_NATIVE_CLIENT_ID='com.elroybenjamins.veldryn';
-import {appleErasureScopeEnabled} from './apple-erasure-scope.mjs';
+import {APPLE_ERASURE_STAGING_URL,appleErasureScopeEnabled} from './apple-erasure-scope.mjs';
 const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const MAX_TOKEN=16384;
 const b64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
@@ -16,11 +16,11 @@ function object(value){return value&&typeof value==='object'&&!Array.isArray(val
 export class AppleGrantError extends Error{
  constructor(code){super(code);this.name='AppleGrantError';this.code=code;}
 }
-function requireStage(config){
+function requireScope(config){
  if(!appleErasureScopeEnabled(config))throw new AppleGrantError('disabled');
 }
 function requireConfig(config){
- requireStage(config);
+ requireScope(config);
  if(!/^[A-Z0-9]{10}$/.test(config.teamId??'')||!/^[A-Z0-9]{10}$/.test(config.keyId??'')||typeof config.privateKey!=='string')throw new AppleGrantError('configuration');
 }
 function jwtParts(jwt){
@@ -91,7 +91,7 @@ async function verifyIdentity(jwt,keys,expectedSubject,nonceDigest,now,requireNo
  * The trusted caller must consume a server-owned, request-bound nonce first.
  */
 export async function verifyAppleErasureApproval(config,input,fetcher=fetch){
- requireStage(config);
+ requireScope(config);
  const {expectedSubject,rawNonce,identityToken}=input??{};
  if(!nonempty(expectedSubject,512)||typeof rawNonce!=='string'||!/^[a-f0-9]{64}$/.test(rawNonce)||!nonempty(identityToken))throw new AppleGrantError('invalid_identity');
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(rawNonce))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -145,6 +145,8 @@ export async function exchangeAppleDeletionGrant(config,input,fetcher=fetch){
  * Keep job state until this succeeds or the reviewed manual fallback is used.
  */
 export async function revokeAppleDeletionGrant(config,expectedSubject,grant,fetcher=fetch){
+ // Production worker activation remains separately held pending proof review.
+ if(config?.supabaseUrl!==APPLE_ERASURE_STAGING_URL)throw new AppleGrantError('disabled');
  requireConfig(config);
  if(!nonempty(expectedSubject,512)||grant?.subject!==expectedSubject||!nonempty(grant.token)||!['refresh_token','access_token'].includes(grant.tokenType))throw new AppleGrantError('invalid_identity');
  const secret=await clientSecret(config,Math.floor(Date.now()/1000));

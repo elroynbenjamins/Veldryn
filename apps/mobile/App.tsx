@@ -164,7 +164,7 @@ import {OnlineAccountPanel} from './src/components/OnlineAccountPanel';
 import {UpdateRequiredScreen} from './src/components/UpdateRequiredScreen';
 import {signOut} from './src/online/account';
 import {accountLinkStep} from './src/core/auth-account-link';
-import {fetchAppVersionGate,openStoreListing,type VersionGateResult} from './src/online/app-version-gate';
+import {fetchAppVersionGate,openStoreListing,requiredAppVersion,type VersionGateResult} from './src/online/app-version-gate';
 import {GameButton} from './src/components/GameButton';
 import type {GameCommand} from './src/core/game-commands';
 import {actionableClaimNotifications,buildNavigationBadges,buildQuickNavigationBadges,type NavigationNotification} from './src/core/navigation-notifications';
@@ -1174,7 +1174,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   const renderApp=()=>{
   if(!versionGateChecked)return <View style={s.startupUnderlay}/>;
   if(versionGate?.maintenanceMode&&versionGate.policy)return <UpdateRequiredScreen maintenance title={appText(languageRef.current,"VELDRYN maintenance")} message={versionGate.policy.maintenanceMessage} currentVersion={versionGate.currentVersion} onUpdate={()=>{}}/>;
-  if(versionGate?.updateRequired&&versionGate.policy)return <UpdateRequiredScreen title={versionGate.policy.title} message={versionGate.policy.message} currentVersion={versionGate.currentVersion} minimumVersion={versionGate.policy.minimumVersion} onUpdate={()=>void openStoreListing()}/>;
+  if(versionGate?.updateRequired&&versionGate.policy)return <UpdateRequiredScreen title={versionGate.policy.title} message={versionGate.policy.message} currentVersion={versionGate.currentVersion} minimumVersion={requiredAppVersion(versionGate.policy)} onUpdate={openStoreListing} onRetry={async()=>{setVersionGate(await fetchAppVersionGate())}}/>;
   if(serverGameplayEnabled&&(auth.loading||online.loading))return <View style={s.startupUnderlay}/>;
   if(serverGameplayEnabled&&(!auth.session||auth.recovering))return <AccountWelcomeScreen scene={startupScene}><OnlineAccountPanel state={state??newGame(Date.now())}/></AccountWelcomeScreen>;
   if(serverGameplayEnabled&&!online.snapshot)return <SafeAreaView style={s.center}><Text style={s.txt}>{online.error||appText(languageRef.current,'Connecting…')}</Text><GameButton title={appText(languageRef.current,"Retry connection")} onPress={()=>online.refresh()}/><OnlineAccountPanel state={newGame(Date.now())}/></SafeAreaView>;

@@ -38,11 +38,11 @@ type PathDef={name:string;theme:Theme;/** Stat the keystone gives up. */trade:st
 const P=(name:string,theme:Theme,trade:string):PathDef=>({name,theme,trade});
 const TREES:Readonly<Record<ClassId,{name:string;paths:readonly [PathDef,PathDef,PathDef]}>>={
  IRONWARDEN:{name:'Iron Bastion',paths:[
-  P('Fortification',['defenseFlat','maxHpFlat','damageReductionBps','wardBps','defenseBps','healingPowerBps'],'hasteBps'),
+  P('Fortification',['defenseFlat','maxHpFlat','damageReductionBps','wardBps','arcaneResistanceBps','healingPowerBps'],'hasteBps'),
   P('Retaliation',['retaliationBps','defenseFlat','maxHpBps','attackFlat','critDamageBps','damageReductionBps'],'healingPowerBps'),
   P('Shieldbreaker',['penetrationBps','physicalDamageBps','attackFlat','accuracyBps','critChanceBps','critDamageBps'],'defenseFlat')]},
  BASTION:{name:'Citadel',paths:[
-  P('Bulwark',['defenseFlat','healingPowerBps','damageReductionBps','wardBps','maxHpBps','defenseBps'],'hasteBps'),
+  P('Bulwark',['defenseFlat','healingPowerBps','damageReductionBps','wardBps','maxHpBps','retaliationBps'],'hasteBps'),
   P('Vitality',['maxHpBps','healingPowerFlat','damageReductionBps','defenseFlat','wardBps','hasteBps'],'attackFlat'),
   P('Guardian',['wardBps','healingPowerBps','maxHpFlat','damageReductionBps','defenseBps','retaliationBps'],'hasteBps')]},
  DREADGUARD:{name:'Bloodbound Web',paths:[
@@ -71,7 +71,7 @@ const TREES:Readonly<Record<ClassId,{name:string;paths:readonly [PathDef,PathDef
   P('Renewal',['healingPowerFlat','maxHpFlat','hasteBps','wardBps','damageReductionBps','defenseFlat'],'attackFlat'),
   P('Sunward',['wardBps','healingPowerBps','defenseFlat','maxHpBps','damageReductionBps','hasteBps'],'hasteBps')]},
  STONECALLER:{name:'Rooted Constellation',paths:[
-  P('Earthguard',['defenseFlat','healingPowerBps','maxHpFlat','damageReductionBps','wardBps','defenseBps'],'hasteBps'),
+  P('Earthguard',['defenseFlat','healingPowerBps','maxHpFlat','damageReductionBps','wardBps','natureDamageBps'],'hasteBps'),
   P('Restoration',['healingPowerFlat','hasteBps','maxHpBps','wardBps','defenseFlat','damageReductionBps'],'attackFlat'),
   P('Stormcraft',['natureDamageBps','penetrationBps','attackFlat','critDamageBps','accuracyBps','hasteBps'],'defenseFlat')]},
 };

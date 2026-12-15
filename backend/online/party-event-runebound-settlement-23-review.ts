@@ -121,7 +121,8 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     let current:GameState=JSON.parse(JSON.stringify(state)),lastThrough=startedAtMs;
     let activeSet:PartyHuntSettlementSet23|null=withSignatures?setId:null;
     const legs:{targetId:string;setId:PartyHuntSettlementSet23|null;startedAtMs:number;throughMs:number;reward:unknown;
-     cursorDigest:string;saveDigest:string;noncombatSegments:unknown;buildDigest:string;buildRefrozen:boolean}[]=[];
+     cursorDigest:string;saveDigest:string;noncombatSegments:unknown;buildDigest:string;buildRefrozen:boolean;
+     goalReached:boolean;stopReason:string|null;handoff:boolean}[]=[];
     const limit=Math.min(32,(character.activityQueue?.length??0)+1);
     let stoppedReason:string|null=null;
     for(let i=0;i<limit&&current.activity?.kind==='combat';i++){
@@ -163,10 +164,12 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      if(!final?.character||final.character.id!==hero.id||final.account.longTermAccountScopeId!==scope.accountId||
       lane.first.cursor.throughMs<source.lastClaimAtMs||lane.first.cursor.throughMs>endMs||
       lane.first.reward.kills!==lane.first.cursor.completed.length||
+      final.character.activeIdleRuleIdV40!==hero.activeIdleRuleIdV40||
       (final.activity&&(final.activity.lastClaimAtMs<lane.first.cursor.throughMs||final.activity.lastClaimAtMs>endMs)))
       fail('repeated_queue_invalid_projection');
      legs.push({targetId:source.targetId,setId:activeSet,startedAtMs:source.lastClaimAtMs,throughMs:lane.first.cursor.throughMs,
-      reward:lane.first.reward,cursorDigest:digest(lane.first.cursor),saveDigest:digest(final),noncombatSegments:lane.segments,buildDigest,buildRefrozen});
+      reward:lane.first.reward,cursorDigest:digest(lane.first.cursor),saveDigest:digest(final),noncombatSegments:lane.segments,buildDigest,buildRefrozen,
+      goalReached:lane.first.goalReached,stopReason:lane.first.reward.stoppedReason??null,handoff:lane.first.handoff});
      lastThrough=lane.first.cursor.throughMs;current=final;
      if(!lane.nextCombat)break;
      // Every new hunt must consume a queue entry, even for the same target.

@@ -2320,16 +2320,19 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  }
  }
  const {supply}=partyHuntBoundarySupply23(source,cursor);
+ const original:GameState=JSON.parse(JSON.stringify(state));
+ const tickAtBoundary=(settled:GameState):GameState=>settled.character?{...settled,character:{...settled.character,
+  activeDungeonCandy:tickDungeonCandy(settled.character.activeDungeonCandy,cursor.throughMs)}}:settled;
  if(!goalReached&&!cursor.stoppedReason&&!stopWindow?.shouldStop){
   if(!settleTerminal)return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,reviewOnly:true as const};
   // Terminal candidate only: an unfinished hunt cannot be handed back to
   // the legacy combat engine. Preserve its cursor separately from the save.
-  const terminal=projectPartyHuntBoundaryReward23(source,cursor);
-  return {...terminal,state:{...terminal.state,character:{...terminal.state.character!,activityQueue:c.activityQueue}},cursor,goalReached:false,handoff:false,reviewOnly:true as const};
+  const terminal=applyCombatSettlementV2(original,cursor.throughMs,cursor.throughMs,
+   {shouldStop:false,safety:false,combatRecovery:false},supply,supply.reward,undefined,undefined,undefined,true);
+  return {...terminal,state:tickAtBoundary(terminal.state),cursor,goalReached:false,handoff:false,reviewOnly:true as const};
  }
  // Apply exactly once from the original source, retaining all queue entries.
  // The existing handoff function owns readiness, travel and loadout selection.
- const original:GameState=JSON.parse(JSON.stringify(state));
  const window=stopWindow??{shouldStop:true,safety:!goalReached,combatRecovery:!goalReached,reason:goalReached?'Queue goal reached.':cursor.stoppedReason};
  const reward:RewardBundle=window.shouldStop&&!supply.reward.stoppedReason?{...supply.reward,goalReached:!window.safety,stoppedReason:window.reason}:supply.reward;
  const guard:QueueBoundaryReview=(settled,entry,at,previousKind)=>{
@@ -2343,7 +2346,7 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  const next=result.state.activity;
  if(next&&((next.kind==='combat'&&(!nextCombatTree||!next.soloHuntTreeV2?.compactSkills||next.guardCheckpointReviewV2||(next.sessionKills??0)!==0||(next.progressFraction??0)!==0))||next.startedAtMs!==cursor.throughMs||next.lastClaimAtMs!==cursor.throughMs))
   throw Error('party_queue_handoff_invalid_result');
- return {...result,cursor,goalReached,handoff:!!next,reviewOnly:true as const};
+ return {...result,state:tickAtBoundary(result.state),cursor,goalReached,handoff:!!next,reviewOnly:true as const};
 }
 
 /** Settle the noncombat tail of a single original offline allowance.

@@ -1,30 +1,39 @@
 /** Private collection guide. Exact catalog and server-provided reward
  * tier only. Never infers inventory ownership or reward eligibility.
  * Missing art is an explicitly marked review state, not borrowed gear. */
+import {useState} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
+import {GameButton} from './GameButton';
 import {SectionV2} from './GameUiV2';
 import {EquipmentArtwork,hasEquipmentArtwork} from './EquipmentArtwork';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography} from '../theme/theme';
 import {partyEquipmentDefinition23,partyEquipmentSetDefinition23} from '../content/party-event-equipment-catalog-23';
 import {PARTY_CHEST_FAMILIES_23,type PartyChestView23} from '../core/party-event-chest-claim-23';
-import {partyGearFamilyTiers23,isPartyGearTierOffered23} from '../../../../backend/src/server/party/weekly-party-gear-tier-policy-23';
+import {partyGearFamilyTiers23,isPartyGearTierOffered23,PARTY_GEAR_TIER_FLOORS_23,type PartyGearTier23} from '../../../../backend/src/server/party/weekly-party-gear-tier-policy-23';
 type Family=PartyChestView23['family'];
 export function PartyEquipmentCollection23({family,gearTier}:{family:Family;gearTier:number|null}){
  const C=useGameTheme();
+ const [preview,setPreview]=useState<PartyGearTier23|null>(null);
+ const offered=partyGearFamilyTiers23(family);
  // Until settlement tells us the exact tier, display a clearly labeled
  // T1 catalogue example. Never present it as the player's earned tier.
  if(gearTier!==null&&!isPartyGearTierOffered23(family,gearTier))
   return <SectionV2 title="Exclusive equipment" domain="social">
    <Text style={[typography.caption,{color:C.muted}]}>Equipment for this reward tier is not available in the current catalogue.</Text>
   </SectionV2>;
- const tier=gearTier??1;
+ const tier=preview!==null&&isPartyGearTierOffered23(family,preview)?preview:gearTier??offered[0];
+ const previewOnly=gearTier===null||tier!==gearTier;
  const sets=PARTY_CHEST_FAMILIES_23[family].map(id=>partyEquipmentSetDefinition23('T'+tier+'_'+id));
  if(sets.some(set=>!set))return null;
  const missing=sets.some(set=>set?.itemIds.some(id=>{const d=partyEquipmentDefinition23(id);return !d||!hasEquipmentArtwork(d.item);}));
- return <SectionV2 title="Exclusive equipment" domain="social" summary={gearTier===null?'T1 catalogue preview':'T'+tier+' reward pool'}>
-  <Text style={[typography.caption,{color:C.muted}]}>Available tiers: {partyGearFamilyTiers23(family).map(t=>'T'+t).join(' · ')}</Text>
-  <Text style={[typography.caption,{color:C.muted}]}>{gearTier===null?'Example collection; your reward tier is confirmed at settlement.':'All five pieces belong to this adventure family.'} Set pieces must match the same equipment tier. Collection preview is not an ownership or reward claim.</Text>
+ return <SectionV2 title="Exclusive equipment" domain="social" summary={'T'+tier+(previewOnly?' catalogue preview':' reward pool')}>
+  <View style={s.heading}>{offered.map(t=><View key={t} style={s.flex}>
+   <GameButton compact tone={tier===t?'primary':'secondary'} title={'T'+t} onPress={()=>setPreview(t)}/>
+   <Text style={[typography.caption,s.slot,{color:C.muted}]}>Lv. {PARTY_GEAR_TIER_FLOORS_23[t-1]}+</Text>
+  </View>)}</View>
+  <Text style={[typography.caption,{color:C.muted}]}>{gearTier===null?'Your reward tier is based on your enrolled character level.':previewOnly?'Preview only · earned reward pool: T'+gearTier+'.':'This is your confirmed reward pool.'} Set pieces must match the same equipment tier.</Text>
+  {previewOnly&&gearTier!==null?<GameButton compact tone="secondary" title="Return to earned tier" onPress={()=>setPreview(null)}/>:null}
   {sets.map(set=>{
    if(!set)return null;
    return <View key={set.id} style={[s.card,{borderColor:C.panelRaised}]}>

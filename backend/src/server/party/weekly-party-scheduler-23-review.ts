@@ -8,6 +8,7 @@ import {PARTY_EVENT_CALENDAR_EPOCH_MS,PARTY_EVENT_CADENCE_WEEKS,partyEventCadenc
 import {materializeEnrolledPartyStage23} from '../../../online/party-event-enrollment-23-review';
 import {preparePartySettlement23} from './weekly-party-cutoff-worker-23-review';
 import {finalizeCertifiedPartyWeek23,createPartyCertificateFinalizerPorts23} from './weekly-party-terminal-certificate-23-review';
+import {decidePartyDeadline23} from './weekly-party-deadline-seal-23-review';
 export const PARTY_SCHEDULER_23_RELEASED=false;
 type Scope={partyId:string;weekStartMs:number};
 type Ports=Parameters<typeof createPartyCertificateFinalizerPorts23>[0];
@@ -118,12 +119,12 @@ export async function tickPartyEvent23(pool:ChestPoolV70,ports:Ports,s:Scope,qaE
   const w=await week(tx,s);
   if(w.certified||w.status==='settled')return {state:'finalize_next_tick' as const};
   if(w.status!=='closed')fail('missing_source_cutoff');
-  if(!w.sealed){
-   if(w.reserved)fail('reservation_without_seal');
-   // Stage 1/2 cannot become Stage 3 after close. Stage 3 needs a
-   // deadline-aware readiness/seal adapter, not an automatic loss.
-   return {state:w.active_stage<3?'issue_no_finale' as const:'await_deadline_seal' as const};
+  const decision=await decidePartyDeadline23(tx,s,true);
+  if(decision.outcome==='incomplete'){
+   if(w.sealed||w.reserved)fail('incomplete_finale_conflict');
+   return {state:'issue_no_finale' as const,reason:decision.reason};
   }
+  if(!decision.finale_hash)fail('missing_deadline_seal');
   if(!w.reserved){
    const result=await invoke(tx,'SELECT private.reserve_party_event_day_eight_v18($1::uuid,$2::timestamptz,$3) AS result',
     [...params(s),'pe23:auto-finale:'+s.partyId+':'+s.weekStartMs]);

@@ -39,6 +39,14 @@ for(const comparison of comparisons.buildComparisons){
   assert.equal(o.wipeTimeDeltaMs,o.beforeReason==='wipe'&&o.afterReason==='wipe'?o.durationDeltaMs:null);
  }
 }
+assert.equal(comparisons.specializationTradeoffs.length,(comparisons.hybridComparisons.length+comparisons.endgameComparisons.length)/seeds.length);
+for(const row of comparisons.specializationTradeoffs){
+ assert.deepEqual(row.seeds,[...seeds].sort((a,b)=>a-b));
+ assert.equal(Object.values(row.counts).reduce((a,b)=>a+b,0),seeds.length);
+ assert.equal(row.points,endgame?59:30);
+ if(seeds.length<3)assert.ok(!row.consistentAdvantage&&!row.consistentDisadvantage);
+}
+console.error('Consistent outcome-axis advantages (diagnostic, not statistical significance): '+comparisons.specializationTradeoffs.filter(r=>r.consistentAdvantage).length);
 const baselineByCohort=new Map<string,string>();
 for(const row of report.results.filter(r=>r.arm==='baseline')){
  const key=JSON.stringify([row.classId,row.specializationId,row.scenario,row.seed]);

@@ -1,3 +1,4 @@
+import {summarizeMasteryTradeoffsDraft} from './stat-tree-mastery-tradeoffs-draft';
 import {summarizeMasteryOutcomeDraft,compareMasteryOutcomeDraft} from './stat-tree-mastery-outcomes-draft';
 import {summarizeTalentBarrierReplayDraft} from './stat-tree-talent-barrier-draft';
 import {CANDIDATE_MASTERY_POLICY} from './stat-tree-mastery-migration-draft';
@@ -235,5 +236,9 @@ export function compareMasteryCombatMatrixDraft(report:MatrixResultDraft){
  }
  const talentCoverage=[...byTalent.values()].sort((a,b)=>a.nodeId.localeCompare(b.nodeId));
  const layoutCapLoss=[...new Map(report.results.map(r=>[r.buildId,{buildId:r.buildId,classId:r.classId,kind:r.kind,points:r.points,staticCapLoss:r.staticCapLoss}])).values()];
- return {buildComparisons,hybridComparisons,endgameComparisons,talentCoverage,layoutCapLoss,unobservedTalentNodes:talentCoverage.filter(r=>!r.positiveRuns&&!r.projectionAvailableRuns).map(r=>r.nodeId)};
+ const specializationTradeoffs=summarizeMasteryTradeoffsDraft([
+  ...hybridComparisons.map(h=>({...h,build:h.hybrid,comparator:h.specialized})),
+  ...endgameComparisons,
+ ]);
+ return {buildComparisons,hybridComparisons,endgameComparisons,specializationTradeoffs,talentCoverage,layoutCapLoss,unobservedTalentNodes:talentCoverage.filter(r=>!r.positiveRuns&&!r.projectionAvailableRuns).map(r=>r.nodeId)};
 }

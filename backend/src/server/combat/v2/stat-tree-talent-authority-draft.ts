@@ -22,6 +22,7 @@ export type TalentAuthorityDraft=Readonly<{readonly [brand]:true}>;
 export interface TalentAuthoritySnapshotDraft{
  readonly encounterId:string;readonly actorId:string;readonly characterId:string;readonly accountId:string;
  readonly classId:ClassIdV2;readonly revision:number;readonly version:typeof STAT_TALENT_CANDIDATE_VERSION;readonly policyVersion:typeof CANDIDATE_MASTERY_POLICY;
+ readonly level:number;readonly selectedNodeIds:readonly string[];
  readonly talents:readonly CompiledTalentDraft[];
 }
 const issued=new WeakMap<object,TalentAuthoritySnapshotDraft>();
@@ -47,7 +48,7 @@ export function issueTalentAuthorityDraft(input:TalentAllocationDraft):TalentAut
   (node.kind!=='notable'&&node.kind!=='keystone'))fail('catalog_identity');}
  const token=Object.freeze({}) as TalentAuthorityDraft;
  issued.set(token,Object.freeze({encounterId:input.encounterId,actorId:input.actorId,characterId:input.characterId,accountId:input.accountId,
-  classId:input.classId,revision:input.revision,version:STAT_TALENT_CANDIDATE_VERSION,policyVersion:CANDIDATE_MASTERY_POLICY,talents:Object.freeze(talents)}));
+  classId:input.classId,revision:input.revision,version:STAT_TALENT_CANDIDATE_VERSION,policyVersion:CANDIDATE_MASTERY_POLICY,level:input.level,selectedNodeIds:Object.freeze([...input.selectedNodeIds].sort()),talents:Object.freeze(talents)}));
  return token;
 }
 export function readTalentAuthorityDraft(token:TalentAuthorityDraft):TalentAuthoritySnapshotDraft{

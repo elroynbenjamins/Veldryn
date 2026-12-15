@@ -100,8 +100,19 @@ function makeIntent(row:CompiledTalentDraft,targetId:string,amount:number,unit:T
  */
 declare const roomBrand:unique symbol;
 export type TalentRoomCheckpointDraft=Readonly<{readonly [roomBrand]:true}>;
-type RoomState={token:TalentAuthorityDraft;rows:readonly {nodeId:string;remainingMs:number;used:boolean}[]};
+import type {TalentCheckpointNodeDraft} from './stat-tree-talent-checkpoint-contract-draft';
+type RoomState={token:TalentAuthorityDraft;rows:readonly TalentCheckpointNodeDraft[]};
 const roomCheckpoints=new WeakMap<object,RoomState>();
+/** Only after trusted durable checkpoint validation. Never expose to clients. */
+export function restoreTalentRoomCheckpointDraft(token:TalentAuthorityDraft,rows:readonly TalentCheckpointNodeDraft[]):TalentRoomCheckpointDraft{
+ const snapshot=readTalentAuthorityDraft(token);
+ if(rows.length!==snapshot.talents.length||new Set(rows.map(r=>r.nodeId)).size!==rows.length)throw Error('stat_talent_room_checkpoint_node');
+ for(const row of rows){const t=snapshot.talents.find(t=>t.nodeId===row.nodeId);if(!t||!integer(row.remainingMs)||row.remainingMs>t.cooldownMs||typeof row.used!=='boolean'||row.used&&t.action!=='survive_at_one_hp')throw Error('stat_talent_room_checkpoint_node');}
+ const checkpoint=Object.freeze({}) as TalentRoomCheckpointDraft;roomCheckpoints.set(checkpoint,{token,rows:Object.freeze(rows.map(r=>Object.freeze({...r})))});return checkpoint;
+}
+export function exportTalentRoomCheckpointDraft(token:TalentAuthorityDraft,checkpoint:TalentRoomCheckpointDraft):readonly TalentCheckpointNodeDraft[]{
+ const state=roomCheckpoints.get(checkpoint);if(!state||state.token!==token)throw Error('stat_talent_room_checkpoint_identity');return state.rows.map(r=>({...r}));
+}
 export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:TalentRoomCheckpointDraft){
  const snapshot=readTalentAuthorityDraft(token);
  const rows=[...snapshot.talents].sort((a,b)=>order(a.nodeId,b.nodeId));

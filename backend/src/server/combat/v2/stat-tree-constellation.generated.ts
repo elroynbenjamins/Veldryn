@@ -88,20 +88,41 @@ const STAT_LABELS:Readonly<Record<string,string>>={
  shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',healingPowerBps:'Ability Power',physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',
  shadowDamageBps:'Shadow Damage',arcaneDamageBps:'Arcane Damage',natureDamageBps:'Nature Damage',arcaneResistanceBps:'Arcane Resistance',
 };
-/** Three names per stat; Major nodes take them in turn so one tree rarely repeats a name. */
-const MAJOR_NAMES:Readonly<Record<string,readonly [string,string,string]>>={
- critDamageBps:['Deep Cuts','Fatal Edge','Devastating Force'],penetrationBps:['Sunder','Exposed Weakness','Piercing Force'],defenseBps:['Tempered Plate','Fortified Frame','Iron Resolve'],
- attackFlat:['Honed Strikes','Brutal Edge','Killing Intent'],defenseFlat:['Iron Skin','Steel Plating','Stoneguard'],
- maxHpFlat:['Hardy Frame','Deep Reserves','Lifeblood'],maxHpBps:['Vigor','Endurance','Undying Frame'],
- healingPowerFlat:['Mending Touch','Gentle Hands','Warm Light'],healingPowerBps:['Wellspring','Overflowing Grace','Second Dawn'],
- accuracyBps:['Keen Eye','True Aim','Steady Hand'],evasionBps:['Light Feet','Slip Away','Blur'],
- hasteBps:['Quickening','Flow','Swift Hands'],critChanceBps:['Weak Spots','Precise Cuts','Lethal Focus'],
- damageReductionBps:['Unbroken','Hold the Line','Bastion Stance'],retaliationBps:['Thorns','Answer in Kind','Spiked Guard'],
- wardBps:['Runed Shell','Warding Sigil','Spell Mantle'],shieldStrengthBps:['Reinforced Shield','Barrier Craft','Layered Guard'],
- physicalDamageBps:['Bone Breaker','Heavy Blows','Rending'],fireDamageBps:['Kindled','Searing Heat','Sunfire'],
- shadowDamageBps:['Umbral Touch','Night Edge','Dread Shade'],arcaneDamageBps:['Spell Weave','Arcane Surge','Runic Power'],
- natureDamageBps:['Wild Growth','Storm Call','Thornroot'],arcaneResistanceBps:['Null Shell','Spell Ward','Anti-Magic'],
+/** Authored branch identities, ordered b0n,b0m,...,b3n,b3m. Static rewards only;
+ * conditional mechanics are a disabled candidate in the server talent catalogue.
+ */
+const MAJOR_PATHS:Readonly<Record<string,{names:readonly string[];bridge:string}>>={
+ "Fortification":{names:["Tempered Carapace","Shelter of Steel","Brace the Line","Runic Rampart","Iron Bastille","Spellward Plate","Oathbound Vitality","Unshaken Wall"],bridge:"Iron Covenant"},
+ "Retaliation":{names:["Barbed Cuirass","Riposte Guard","Punishing Edge","Anvil Strike","Vengeful Steel","Hammerfall","Counterweight","Reckoner's Resolve"],bridge:"Warforged Counter"},
+ "Shieldbreaker":{names:["Shatterplate","Piercing Oath","Riven Armor","Unerring Hammer","Sundering Blow","Perfect Breach","Warlord's Edge","Crushing Verdict"],bridge:"Shield of Conquest"},
+ "Bulwark":{names:["Foundation Stones","Layered Aegis","Stand the Siege","Wardstone","Fortress Heart","Iron Pallisade","Last Rampart","Bastion's Thorns"],bridge:"Living Citadel"},
+ "Vitality":{names:["Deep Foundations","Restorative Heart","Stalwart Pulse","Life Anchor","Enduring Shell","Vital Ward","Sheltered Breath","Renewed Stand"],bridge:"Shared Lifeblood"},
+ "Guardian":{names:["Watchful Sigil","Oath of Shelter","Life Watch","Shared Ward","Guardian's Frame","Interposing Grace","Companion Wall","Sentinel's Reply"],bridge:"Fortress Covenant"},
+ "Bloodguard":{names:["Crimson Reserve","Bloodforged Hide","Grim Mending","Vein Ward","Sanguine Bastion","Marrow Shield","Bloodied Resolve","Grave Thorns"],bridge:"Crimson Dominion"},
+ "Dread":{names:["Shadow Brand","Harrowing Point","Night's Edge","Ruinous Intent","Dreadful Aim","Blackened Blade","Grave Tempo","Terror's Mark"],bridge:"Terror's Requital"},
+ "Reprisal":{names:["Grave Rebuff","Painforged Guard","Rage of the Fallen","Bloodied Blade","Revenant Plate","Umbral Revenge","Death's Answer","Crimson Reserves"],bridge:"Marrow Covenant"},
+ "Marksman":{names:["Eagle Sight","Pinpoint Release","Piercing Shot","Falcon's Talon","Serrated Arrow","Hunter's Verdict","Longbow Discipline","Trueflight"],bridge:"Moving Target"},
+ "Skirmisher":{names:["Fleetstep","Trailborn Vigor","Mobile Cover","Quickdraw Aim","Escaping Volley","Trailblazer's Edge","Windswept Guard","Hunter's Shelter"],bridge:"Windwoven Arrow"},
+ "Wild Arrow":{names:["Thorn Flight","Briar Piercer","Verdant Infusion","Wildwood Shot","Greenwind","Rooted Quiver","Thornstorm","Wildheart Aim"],bridge:"Thornpiercer"},
+ "Crushing Force":{names:["Stone Splitter","Sundered Steel","Titan's Grip","Rending Maul","Bonecrush","Colossal Edge","Unerring Cleave","Giant's Constitution"],bridge:"Violent Momentum"},
+ "Fury":{names:["War Drums","Frenzied Edge","Bloodrush","Raging Tempo","Infernal Cleave","Burning Fury","Red Howl","Relentless Force"],bridge:"Rage Against Ruin"},
+ "Survivor":{names:["Scarred Flesh","Iron Endurance","Stubborn Heart","Ashen Shelter","Hard-Won Life","Warden of Scars","Bloodied Recovery","Defiant Reply"],bridge:"Scarred Titan"},
+ "Arcane Force":{names:["Astral Lance","Spell Pierce","Prismatic Rupture","Runic Detonation","Aether Surge","Starfall Edge","Focused Glyph","Unerring Script"],bridge:"Cursed Comet"},
+ "Hexes":{names:["Black Stitch","Cursed Passage","Fraying Thread","Blighted Script","Lingering Malice","Forbidden Weave","Wicked Glyph","Voidbrand"],bridge:"Warded Malice"},
+ "Spellguard":{names:["Glyph of Shelter","Aether Vessel","Inscribed Plate","Mending Sigil","Null Veil","Spellbound Skin","Ritual of Refuge","Quiet Mind"],bridge:"Arcane Shelter"},
+ "Precision":{names:["Keen Edge","Deep Cuts","Needlepoint","Weak Point","Serrated Intent","Executioner's Step","Measured Cut","Final Puncture"],bridge:"Killing Rhythm"},
+ "Tempo":{names:["Dancing Steel","Swift Incision","Flowing Steps","Whirling Blades","Scarlet Rhythm","Unbroken Tempo","Perfect Flourish","Guarded Pirouette"],bridge:"Veiled Dance"},
+ "Shadowstep":{names:["Veiled Edge","Hidden Vitality","Night Guard","Silent Armor","Duskrunner","Ghoststep","Black Passage","Shadow Pierce"],bridge:"Night's Precision"},
+ "Radiance":{names:["Sunfire Glyph","Dawn Pierce","Solar Spear","Blazing Halo","Daybreak Focus","Searing Prayer","Golden Rhythm","Merciful Flame"],bridge:"Merciful Sun"},
+ "Renewal":{names:["Gentle Dawn","Life's Blessing","Quickened Prayer","Sanctified Ward","Restoring Light","Warm Sanctuary","Sheltered Soul","Enduring Grace"],bridge:"Living Halo"},
+ "Sunward":{names:["Halo Ward","Golden Refuge","Sanctuary Plate","Lightborn Vessel","Dawn's Protection","Sacred Resilience","Steadfast Beacon","Radiant Pace"],bridge:"Solar Sanctuary"},
+ "Earthguard":{names:["Granite Skin","Resonant Shelter","Deep Roots","Stoneheart","Mountain Ward","Rootwoven Plate","Ancient Bulwark","Thorn Bastion"],bridge:"Root and River"},
+ "Restoration":{names:["River's Mercy","Flowing Rune","Ancient Wellspring","Springwater Ward","Life Root","Stonewell","Sheltered Grove","Elder's Endurance"],bridge:"Raincaller"},
+ "Stormcraft":{names:["Thunderstone","Lightning Pierce","Tempest Call","Storm's Verdict","Wild Resonance","Rumbling Sky","Stormseeker","Quickening Gale"],bridge:"Mountain Thunder"},
 };
+// Slot 0 and 5 reserve part of their static budget for future conditional effects.
+// Other choices vary between specialization, balanced utility and secondary-stat emphasis.
+const MAJOR_WEIGHTS:readonly (readonly [number,number])[]=[[2,1],[2,2],[4,1],[3,2],[2,3],[2,1],[3,1],[2,2]];
 /** Defense takes the same step as attack. It used to take four, which made one
  * minor node worth a third of a new character's whole armour and about 35% of a
  * level-65 one's across the tree, against roughly 3% for attack and 4% for HP.
@@ -132,9 +153,8 @@ const rad=(deg:number)=>deg*Math.PI/180;
 const round=(value:number)=>Math.round(value*1000)/1000;
 
 function build(classId:ClassId):StatTreeV2{
- const def=TREES[classId],nodes:StatTreeNodeV2[]=[],used=new Map<string,number>();
+ const def=TREES[classId],nodes:StatTreeNodeV2[]=[];
  const link=(a:StatTreeNodeV2,b:StatTreeNodeV2)=>{a.neighbors.push(b.id);b.neighbors.push(a.id);};
- const majorName=(stat:string)=>{const n=used.get(stat)??0;used.set(stat,n+1);return MAJOR_NAMES[stat]?.[n%3]??'Greater '+statTreeLabelV2(stat);};
  const place=(path:number,local:string,kind:StatTreeKindV2,effects:StatTreeEffectV2[],name:string,radius:number,angle:number,bridge=false):StatTreeNodeV2=>{
   const axis=-90+path*120;
   const node:StatTreeNodeV2={id:classId+':'+path+':'+local,path,kind,stat:effects[0].stat,amount:effects[0].amount,effects,name,bridge,
@@ -144,8 +164,8 @@ function build(classId:ClassId):StatTreeV2{
   nodes.push(node);return node;
  };
  const minor=(stat:string)=>[{stat,amount:smallAmount(stat)}];
- /** Major: three times its main stat plus one step of a second stat. */
- const major=(stat:string,second:string)=>[{stat,amount:smallAmount(stat)*3},{stat:second,amount:smallAmount(second)}];
+ /** Authored branch reward budget; preserve primary stat identity. */
+ const major=(stat:string,second:string,slot:number)=>{const [a,b]=MAJOR_WEIGHTS[slot];return [{stat,amount:smallAmount(stat)*a},{stat:second,amount:smallAmount(second)*b}];};
  const outerMajors:StatTreeNodeV2[][]=[];
  def.paths.forEach((pathDef,path)=>{
   const theme=pathDef.theme,ends:StatTreeNodeV2[]=[];
@@ -164,9 +184,9 @@ function build(classId:ClassId):StatTreeV2{
    const a=place(path,'b'+index+'a','small',minor(stat),statTreeLabelV2(stat),branch.from+.55,at(0));
    const b=place(path,'b'+index+'b','small',minor(other),statTreeLabelV2(other),branch.from+1.1,at(1));
    const c=place(path,'b'+index+'c','small',minor(stat),statTreeLabelV2(stat),branch.from+1.65,at(2));
-   const big=place(path,'b'+index+'n','notable',major(stat,other),majorName(stat),branch.from+2.3,at(2)*1.04);
+   const big=place(path,'b'+index+'n','notable',major(stat,other,index*2),MAJOR_PATHS[pathDef.name].names[index*2],branch.from+2.3,at(2)*1.04);
    const fork=place(path,'b'+index+'f','small',minor(other),statTreeLabelV2(other),branch.from+1.45,at(2)+branch.side*(branch.from<3?14:9));
-   const side=place(path,'b'+index+'m','notable',major(other,stat),majorName(other),branch.from+2.05,at(2)+branch.side*(branch.from<3?19:12));
+   const side=place(path,'b'+index+'m','notable',major(other,stat,index*2+1),MAJOR_PATHS[pathDef.name].names[index*2+1],branch.from+2.05,at(2)+branch.side*(branch.from<3?19:12));
    link(trunk[branch.from-1],a);link(a,b);link(b,c);link(c,big);link(b,fork);link(fork,side);
    ends[index]=side;
   });
@@ -176,7 +196,7 @@ function build(classId:ClassId):StatTreeV2{
  def.paths.forEach((pathDef,path)=>{
   const next=(path+1)%3,a=pathDef.theme[0],b=def.paths[next].theme.find(stat=>stat!==a)??def.paths[next].theme[0];
   const chain=BRIDGE.map((spot,i)=>i===2
-   ?place(path,'x'+i,'notable',[{stat:a,amount:smallAmount(a)*2},{stat:b,amount:smallAmount(b)*2}],pathDef.name+' & '+def.paths[next].name,spot.radius,spot.angle,true)
+   ?place(path,'x'+i,'notable',[{stat:a,amount:smallAmount(a)*2},{stat:b,amount:smallAmount(b)}],MAJOR_PATHS[pathDef.name].bridge,spot.radius,spot.angle,true)
    :place(path,'x'+i,'small',minor(i<2?a:b),statTreeLabelV2(i<2?a:b),spot.radius,spot.angle,true));
   link(outerMajors[path][2],chain[0]);
   for(let i=1;i<chain.length;i+=1)link(chain[i-1],chain[i]);

@@ -1,0 +1,74 @@
+/** Private disposable settlement comparison. Reuses ordinary combat
+ * reward application, never writes the returned GameState. No client
+ * reward, clock, equipment coefficient or continuation cursor accepted.
+ * A later integration must use the existing gameplay CAS/receipt authority.
+ */
+import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
+import type {GameState} from '../../apps/mobile/src/core/types';
+import {settleRuneboundHuntReview23} from '../../apps/mobile/src/core/game';
+import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
+import {readGameplayTreeV2,compileGameplayCompactSkillsV2} from './gameplay-tree-authority-v2';
+import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
+import {compileEquippedPartyEventSetsV59} from '../src/server/party/weekly-party-event-combat-v59';
+import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+function fail(reason:string):never{throw Error('party_runebound_settlement_23_'+reason);}
+const decode=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
+export async function reviewRuneboundSettlement23(pool:ChestPoolV70,ports:{
+ verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
+ resolveEntropyKey(version:string):Uint8Array;
+},scope:{accountId:string;characterId:string;expectedRevision:number},qaEnabled=false){
+ if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
+ if(!scope||!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!Number.isSafeInteger(scope.expectedRevision)||scope.expectedRevision<1||
+  typeof ports?.verifyDisposableFixture!=='function'||typeof ports.resolveEntropyKey!=='function')fail('invalid_scope');
+ const tx=await pool.connect();let began=false;
+ try{
+  await tx.query('BEGIN ISOLATION LEVEL SERIALIZABLE');began=true;
+  await tx.query("SET LOCAL lock_timeout='5s'");
+  await tx.query("SET LOCAL statement_timeout='15s'");
+  if(await ports.verifyDisposableFixture(tx)!==true)fail('disposable_fixture_required');
+  const fence=(await tx.query<{account_id:string}>('SELECT account_id::text AS account_id FROM private.chest_account_fence_v70 WHERE account_id=$1::uuid FOR UPDATE',[scope.accountId])).rows;
+  if(fence.length!==1||fence[0].account_id!==scope.accountId)fail('missing_account_fence');
+  const rows=(await tx.query<{revision:string;state:unknown;now_ms:string}>(
+   'SELECT s.revision::text AS revision,s.state,floor(extract(epoch from clock_timestamp())*1000)::bigint::text AS now_ms FROM public.online_game_states s JOIN public.characters c ON c.account_id=s.account_id AND c.id=s.character_id WHERE s.account_id=$1::uuid AND c.id=$2::uuid FOR SHARE OF s,c',
+   [scope.accountId,scope.characterId])).rows;
+  if(rows.length!==1||Number(rows[0].revision)!==scope.expectedRevision)fail('stale_character');
+  const state=decode<GameState>(rows[0].state),character=state.character,activity=state.activity;
+  const frozen=activity?.soloHuntTreeV2,now=Number(rows[0].now_ms);
+  if(!character||character.id!==scope.characterId||state.account.longTermAccountScopeId!==scope.accountId||
+   activity?.kind!=='combat'||!frozen?.compactSkills||frozen.accountId!==scope.accountId||frozen.characterId!==scope.characterId||
+   !Number.isSafeInteger(now)||!Number.isSafeInteger(activity.lastClaimAtMs)||now<activity.lastClaimAtMs+1000)fail('invalid_hunt_scope');
+  const sourceDigest=digest(state);
+  const {verified}=await verifyEquippedPartyCopies23(tx,state,scope.accountId,scope.characterId,v=>ports.resolveEntropyKey(v),true);
+  const compiled=compileEquippedPartyEventSetsV59({characterId:scope.characterId,verifiedEquipped:verified.map(v=>v.piece),combatV2Enabled:true},true);
+  if(compiled.hooks.length!==1||compiled.hooks[0].setId!=='PE_RUNEBOUND_VIGIL')fail('verified_runebound_required');
+  const tree=await readGameplayTreeV2(async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name!=='read_gameplay_tree_server_v2'||args.p_account_id!==scope.accountId||args.p_character_id!==scope.characterId||args.p_expected_version!==scope.expectedRevision)fail('unexpected_tree_read');
+   const result=(await tx.query<{result:unknown}>('SELECT public.read_gameplay_tree_server_v2($1::uuid,$2::uuid,$3::bigint) AS result',[scope.accountId,scope.characterId,scope.expectedRevision])).rows;
+   if(result.length!==1)fail('missing_tree');
+   return decode<T>(result[0].result);
+  },scope.accountId,state,scope.expectedRevision,true);
+  // Restrict this first candidate to unchanged build authority. A real
+  // ongoing hunt may retain an older legitimate frozen build; this review
+  // must not reinterpret it with today's selection.
+  if(!tree?.skills||tree.buildRevision!==frozen.buildRevision||digest(tree.effects)!==digest(frozen.effects))fail('frozen_tree_not_current');
+  const profile=projectCompactRuntimeSupportV2(compileGameplayCompactSkillsV2(character.classId,character.level,tree.skills),'hunt').profile;
+  assertCompactRuntimeSupportV2(profile,'hunt');
+  if(digest(profile)!==digest(frozen.compactSkills))fail('frozen_skills_not_current');
+  const throughMs=Math.min(now,activity.lastClaimAtMs+300000);
+  const result=settleRuneboundHuntReview23(state,throughMs);
+  if(digest(state)!==sourceDigest)fail('source_state_mutated');
+  const summarize=(lane:typeof result.baseline)=>{
+   const next=lane.state.character;
+   if(!next||next.id!==character.id||lane.state.account.longTermAccountScopeId!==scope.accountId||lane.state.activity!==null||
+    !Number.isSafeInteger(lane.reward.kills)||lane.reward.kills<0||!Number.isFinite(next.currentHp)||next.currentHp<1||
+    next.xp-character.xp!==lane.reward.xp||next.gold-character.gold!==lane.reward.gold)fail('invalid_settlement_projection');
+   return {reward:lane.reward,projectedSaveDigest:digest(lane.state),characterXp:next.xp,gold:next.gold,hp:next.currentHp,barrier:lane.barrier};
+  };
+  const baseline=summarize(result.baseline),projected=summarize(result.projected);
+  await tx.query('ROLLBACK');began=false;
+  return {version:'party-runebound-settlement-23-review' as const,sourceRevision:scope.expectedRevision,sourceDigest,
+   equipmentDigest:digest(verified),startedAtMs:activity.lastClaimAtMs,throughMs,baseline,projected,
+   truncated:throughMs<now,reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
+ }catch(error){if(began)await tx.query('ROLLBACK');throw error;}finally{tx.release();}
+}

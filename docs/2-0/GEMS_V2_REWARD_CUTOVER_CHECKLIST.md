@@ -118,3 +118,43 @@ expression. Parenthesize both regional and co-op CASE conditions so the
 PL/pgSQL parser recognizes the entire boolean expression. No change to
 recipe identity or duplicate policy. The revised rehearsal still needs to
 pass; no hosted database has been touched.
+
+## Verified release evidence — December 15, after regenerated head 153e0ad27
+
+- #2630 is closed as consolidated; #2627 remains draft.
+- Disposable PG17 rehearsal 49506203282 passed real checked-in SQL.
+- Staging rollback-only preparation/activation/chest/pause and full-schema
+  synthetic regional/co-op settlements, cache, replay and resume passed
+  (PR comments 7729948312 and 7730016646). Independent readback verified
+  no persistent synthetic account, receipt, run, save, helper or gate;
+  the shop chest remains disabled. No production writes.
+- All four code gates enabled only in ephemeral CI: 49509376955 passed
+  refinement, merging, conversion, exact-copy sockets, stats and actual
+  co-op battle. Strengthened 49512750276 also passed deterministic actual
+  hunt drops, zero-time claim, meal-split legacy interval and native
+  handoff. Test-only guaranteed ticket is restored after the test.
+- Source 4ccacfb8 -> generated-only 153e0ad27: 49512750353 passed
+  canonical build verification, deterministic Choice rebuild, isolation,
+  gem/Forge/equipment/dungeon regressions. Exactly one changed generated
+  file (Gameplay); Cooperative and Choice were already current.
+- Four source-head failures were pre-rebuild parity checks (Mobile Core,
+  UI artifact, Verify Gameplay and Frostfall); the fifth was the exact
+  pre-existing main combat synchronization fixture, reproduced again in
+  49512761794. Bot-generated head reports action_required, not green CI.
+- This follow-up expands gate-on CI to build and independently reproduce
+  the actual three Edge bundles with the four code gates on, without
+  publishing artifacts or deploying. The tracked gates and canonical
+  gate-off bundles must be restored even if the build/test fails.
+  Await the new workflow result and exact-head standard PR checks.
+
+## Remaining hosted release gates
+
+The committed staging alias smoke workflow is main-only, manual and
+intentionally unpinned (RELEASE_HOLD_NOT_PINNED). Its existing test is not
+a Gems 2.0 gate-on gameplay test. Do not bypass these fences, overwrite
+shared staging functions or enable native issuance in shared staging to
+simulate success. A separately approved isolated hosted run must use
+reviewed gate-on consumer bytes, matching prepared schema, a dedicated
+QA account, verified auth, and an explicit cleanup/rollback plan. Full
+mobile UI/Edge hosted smoke is still pending. Native market escrow is
+still separately gated. No production activation is authorized.

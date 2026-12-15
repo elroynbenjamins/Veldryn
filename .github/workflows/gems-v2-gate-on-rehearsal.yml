@@ -36,7 +36,8 @@ jobs:
         run: |
           set -euo pipefail
           f=apps/mobile/src/content/gem-transition-v2.ts
-          trap 'git restore -- "$f"' EXIT
+          bundles=(backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts)
+          trap 'git restore -- "$f" "${bundles[@]}"' EXIT
           for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2; do
             grep -Fxq "export const $flag:boolean=false;" "$f"
             sed -i "s/export const $flag:boolean=false;/export const $flag:boolean=true;/" "$f"
@@ -44,6 +45,21 @@ jobs:
           done
           pnpm --dir backend exec tsc -p tsconfig.online.json
           node backend/dist/online/backend/online/tests/native-gem-release-enabled.js
+          # Validate actual deployable build path with the same four enabled gates.
+          # These are disposable outputs, NOT release artifacts; never upload,
+          # deploy, or commit them. Existing Combat V2 isolation stays enforced.
+          node tools/build-online.mjs
+          node tools/verify-gameplay-edge.mjs
+          node tools/build-choice-edge.mjs
+          sha256sum "${bundles[@]}" > "$RUNNER_TEMP/gems-v2-gate-on-sha256"
+          node tools/build-online.mjs
+          node tools/build-choice-edge.mjs
+          sha256sum -c "$RUNNER_TEMP/gems-v2-gate-on-sha256"
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+          for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2; do
+            grep -Fxq "export const $flag:boolean=true;" "$f"
+          done
+          echo "PASS: enabled Gameplay, Cooperative and Choice Loadouts Edge builds are reproducible; no deployment."
       - name: Confirm no release source change
         if: always()
-        run: git diff --exit-code -- apps/mobile/src/content/gem-transition-v2.ts
+        run: git diff --exit-code -- apps/mobile/src/content/gem-transition-v2.ts backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts

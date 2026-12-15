@@ -1,3 +1,6 @@
+import {normalizeNativeSoloSupportCheckpointV2} from './native-solo-support-v2';
+import {normalizeNativeSustenanceCheckpointV2} from './native-solo-sustenance-v2';
+import {normalizeNativeSoloDefenseCheckpointV2} from './native-solo-defense-v2';
 import {normalizeAccountExplorationProgress,normalizeExplorationGatheringLevel,gatheringActivityKind} from './account-exploration-progress';
 import {normalizeSkillAffinitySnapshot} from './class-skill-affinities';
 import {migrateAccountEventCandies} from './live-events';
@@ -204,6 +207,11 @@ export function normalizeSave(input:any):GameState{
   const activityHerbalismMethod=input.activity?.kind==='herbalism'&&['balanced','quick','careful','bountiful'].includes(input.activity.herbalismMethodId)?input.activity.herbalismMethodId:input.activity?.kind==='herbalism'?'balanced':undefined;
   const activity=input.activity?{...input.activity,skillAffinity:normalizeSkillAffinitySnapshot(input.activity.skillAffinity),environment,herbalismMethodId:activityHerbalismMethod,brew:input.activity.kind==='alchemy'?normalizeAlchemyBatch(input.activity.brew,input.activity.targetId):undefined,processing:input.activity.kind==='processing'?normalizeProcessingBatch(input.activity.processing,input.activity.targetId):undefined}:null;
   if(activity){
+    if(activity.kind==='combat'&&activity.gemRewardVersion!==undefined&&activity.gemRewardVersion!==1&&activity.gemRewardVersion!==2)throw Error('Invalid gem reward version.');
+    if(activity.kind!=='combat')activity.gemRewardVersion=undefined;
+    activity.nativeSoloSupportCheckpointV2=activity.kind==='combat'?normalizeNativeSoloSupportCheckpointV2(activity.nativeSoloSupportCheckpointV2,activity.lastClaimAtMs):undefined;
+    activity.nativeSustenanceCheckpointV2=activity.kind==='combat'?normalizeNativeSustenanceCheckpointV2(activity.nativeSustenanceCheckpointV2,activity.lastClaimAtMs):undefined;
+    activity.nativeSoloDefenseCheckpointV2=activity.kind==='combat'?normalizeNativeSoloDefenseCheckpointV2(activity.nativeSoloDefenseCheckpointV2,activity.lastClaimAtMs):undefined;
     activity.explorationGatheringLevel=gatheringActivityKind(activity.kind)?normalizeExplorationGatheringLevel(activity.explorationGatheringLevel):undefined;
     activity.queueManaged=activity.queueManaged===true;
     activity.queueGoal=activity.queueManaged?normalizeActivityQueueGoal(activity.queueGoal):undefined;

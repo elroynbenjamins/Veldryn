@@ -1,3 +1,7 @@
+import {projectNativeCoopEffectGemsV2} from '../native-effect-coop-candidate-v2';
+import {projectWornEffectGemCopiesV2,validateNativeEffectWornCopiesV2} from '../../../apps/mobile/src/core/native-effect-worn-set-v2';
+import {addCappedNativeGemGainV2,projectWornNativeStatGemsV2} from '../../../apps/mobile/src/core/native-gem-stat-preview-v2';
+import {projectPersistedNativeGemLoadoutV2,projectPersistedNativeGemStatsAndRatingV2} from '../native-gem-loadout-preview';
 import {legacyCharacterTotalXpAtLevel,rebasedCombatLevelFromLegacyLevel} from '../../../apps/mobile/src/core/progression';
 import {rebaseLegacyCombatLevel} from '../../src/server/coop/config';
 import {strict as assert} from 'node:assert';
@@ -13,6 +17,7 @@ import {simulateCombat} from '../../src/server/combat/engine';
 import type {CraftedGearInstance} from '../../../apps/mobile/src/core/types';
 import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash} from '../coop-loadout';
 import {assertCompanionIdle} from '../../../apps/mobile/src/core/companion-runtime';
+import {moveCraftedGearInstance,equipCraftedGearInstance} from '../../../apps/mobile/src/core/crafted-gear-ownership';
 import {resolveAndFreezeLoadout} from '../../src/server/coop/loadout-snapshots';
 for(let oldLevel=1;oldLevel<=100;oldLevel++)assert.equal(rebaseLegacyCombatLevel(oldLevel),rebasedCombatLevelFromLegacyLevel(oldLevel),'backend co-op gates must match the mobile Combat XP curve');
 for(const definition of CLASSES){
@@ -121,9 +126,32 @@ const frozenSavage=resolveAndFreezeLoadout({
 });
 assert.ok(combatantFromVerifiedSnapshot(frozenSavage.normalized.snapshot,frozenSavage.normalized.abilities).stats.critMultiplier>1.5,
  'Authoritative dungeon engine must receive Savage Critical Damage rather than its default multiplier');
-equipped.account.craftedGearInstances=[{...gemmedInstance,ownerCharacterId:'another-character'}];
-assert.equal(deriveOnlineCoopLoadout('owner',equipped,10).stats.effectGems?.length??0,0,
- 'Forged gems owned by another character must never be credited to the equipped character');
+// A Forge record's original crafter is not the current physical holder.
+// Use the actual bank transfer/equip reducers, rather than relabel a worn
+// record and pretend the original creator is a different physical location.
+const shared=structuredClone(equipped);
+delete shared.character!.equipment.ring;
+delete shared.character!.equipmentInstanceIds!.ring;
+shared.account.craftedGearInstances=[{...highRollInstance,ownerCharacterId:'another-character'}];
+shared.bank.stacks.push({itemId:ringId,quantity:1,instanceId});
+assert.equal(deriveOnlineCoopLoadout('owner',shared,10).stats.effectGems?.length??0,0,'Bank copy is not equipped');
+const received=moveCraftedGearInstance(shared,instanceId,'inventory');
+const wornShared=equipCraftedGearInstance(received,instanceId);
+assert.equal(wornShared.account.craftedGearInstances![0].ownerCharacterId,'another-character','Transfer preserves immutable crafting provenance');
+const sharedLoadout=deriveOnlineCoopLoadout('owner',wornShared,10);
+assert.equal(sharedLoadout.stats.effectGems?.length,1,'Verified transferred copy contributes to current wearer');
+assert.ok(Math.abs((sharedLoadout.stats.effectGems?.[0]?.totalValue??0)-baselinePredator*1.2)<1e-6,'Transferred exact copy keeps earned roll');
+const doubleMarked=structuredClone(wornShared);
+doubleMarked.bank.stacks.push({itemId:ringId,quantity:1,instanceId});
+doubleMarked.character!.gearEnhancements={...doubleMarked.character!.gearEnhancements,[ringId]:gemmedInstance.enhancement};
+assert.equal(deriveOnlineCoopLoadout('owner',doubleMarked,11).stats.effectGems?.length??0,0,'Duplicated physical marker cannot grant a bonus or fall back to a stale item mirror');
+const missingRecord=structuredClone(doubleMarked);
+missingRecord.bank.stacks=missingRecord.bank.stacks.filter(s=>s.instanceId!==instanceId);
+missingRecord.account.craftedGearInstances=[];
+assert.equal(deriveOnlineCoopLoadout('owner',missingRecord,11).stats.effectGems?.length??0,0,'Missing receipt cannot grant a stale mirrored canonical bonus');
+const doubleReceipt=structuredClone(wornShared);
+doubleReceipt.account.craftedGearInstances!.push({...doubleReceipt.account.craftedGearInstances![0]});
+assert.equal(deriveOnlineCoopLoadout('owner',doubleReceipt,11).stats.effectGems?.length??0,0,'Duplicate receipts do not grant bonuses');
 
 console.log('online co-op loadout derivation PASS: nine distinct kits, owned equipment, early-dungeon Echo down-sync, no grants, revision hashes, slot validation');
 console.log('PASS: real equipped forged Stat/Effect Gems survive dungeon freeze and change combat');
@@ -272,3 +300,145 @@ for(const test of [
   'Dungeon must not borrow an affix from an unselected equipment receipt: '+test.stat);
 }
 console.log('PASS: all seven new T1 stat affixes reach solo, story boss and frozen dungeon stats');
+
+// Real saved-state bridge: native sockets must come from the physical equipped
+// marker, not a stale item-ID enhancement, stored duplicate or client bonus.
+const nativeSaved=structuredClone(equipped);
+nativeSaved.character!.equipment.ring=ringId;
+nativeSaved.character!.equipmentInstanceIds={ring:instanceId};
+nativeSaved.account.craftedGearInstances=[{...baseInstance,enhancement:{rank:0,failures:0,gemIds:[],statGemId:'gem:stat2_fortitude:g5',statGemRollPercent:120,effectGemId:'gem:effect2_mercy:g5',effectGemRollPercent:100}}];
+nativeSaved.character!.gearEnhancements={...nativeSaved.character!.gearEnhancements,[ringId]:{rank:0,failures:0,gemIds:['gem:stat_might:g5'],statGemId:'gem:stat_might:g5'}};
+const nativeSavedBefore=JSON.stringify(nativeSaved),nativeProjection=projectPersistedNativeGemLoadoutV2('owner',nativeSaved,20);
+assert.equal(JSON.stringify(nativeSaved),nativeSavedBefore,'Projection must never mutate account state');
+assert.deepEqual(nativeProjection.nativeStats,{defense_pct:.03,ward_pp:.0132});
+assert.deepEqual(projectWornNativeStatGemsV2(nativeSaved),nativeProjection.nativeStats,'Shared stat path must exactly match server-owned socket projection');
+assert.equal(nativeProjection.nativeEffects.length,2);
+assert.equal(nativeProjection.nativeEffects[0].nativeFamilyId,'effect2_mercy');
+assert.deepEqual(nativeProjection.wornIds,[instanceId]);
+assert.equal(nativeProjection.statCopies[0].instanceId,instanceId);
+assert.equal(nativeProjection.effectCopies[0].instanceId,instanceId);
+assert.equal(nativeProjection.combatReady,false);
+assert.equal(nativeProjection.cpApproved,false);
+assert.equal(nativeProjection.releaseEnabled,false);
+assert.equal(projectPersistedNativeGemLoadoutV2('owner',nativeSaved,20).digest,nativeProjection.digest);
+assert.notEqual(projectPersistedNativeGemLoadoutV2('owner',nativeSaved,21).digest,nativeProjection.digest);
+assert.notEqual(projectPersistedNativeGemLoadoutV2('different-owner',nativeSaved,20).digest,nativeProjection.digest);
+const nativeBadRoll=structuredClone(nativeSaved);
+nativeBadRoll.account.craftedGearInstances![0].enhancement.statGemRollPercent=81;
+assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeBadRoll,20),/native_gem_loadout_invalid_native_socket/);
+const nativeNoMarker=structuredClone(nativeSaved);
+nativeNoMarker.character!.equipmentInstanceIds={};
+nativeNoMarker.character!.gearEnhancements![ringId]=nativeNoMarker.account.craftedGearInstances![0].enhancement;
+assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeNoMarker,20),/native_gem_loadout_native_requires_exact_copy/);
+const nativeDuplicate=structuredClone(nativeSaved);
+nativeDuplicate.bank.stacks.push({itemId:ringId,quantity:1,instanceId});
+assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeDuplicate,20),/equipped_copy_custody_conflict/);
+assert.throws(()=>projectWornNativeStatGemsV2(nativeDuplicate),/native_stat_copy_custody_conflict/);
+assert.throws(()=>projectWornNativeStatGemsV2(nativeBadRoll),/invalid_native_stat_socket/);
+assert.throws(()=>projectWornNativeStatGemsV2(nativeNoMarker),/native_stat_requires_exact_copy/);
+const nativeMissing=structuredClone(nativeSaved);
+nativeMissing.account.craftedGearInstances=[];
+assert.throws(()=>projectPersistedNativeGemLoadoutV2('owner',nativeMissing,20),/equipped_copy_custody_conflict/);
+
+// Exercise the same shared effective-stat and CP functions used by live
+// read models, with an explicit QA-only input from verified saved sockets.
+const nativeStatRating=projectPersistedNativeGemStatsAndRatingV2('owner',nativeSaved,20);
+assert.equal(nativeStatRating.stats.attack,nativeStatRating.baseline.attack,'Fortitude must not directly increase Attack');
+assert.ok(Math.abs(nativeStatRating.stats.defense/nativeStatRating.baseline.defense-1.03)<1e-9);
+assert.ok(Math.abs(nativeStatRating.stats.ward-nativeStatRating.baseline.ward-.0132)<1e-9);
+assert.ok(nativeStatRating.combatPowerDelta>0);
+assert.equal(nativeStatRating.rating.rows.reduce((sum,row)=>sum+row.value,0),nativeStatRating.rating.total);
+assert.equal(nativeStatRating.releaseEnabled,false);
+assert.deepEqual(effectiveStats(nativeSaved,undefined,undefined,{}),effectiveStats(nativeSaved),'Empty preview preserves legacy stats');
+assert.throws(()=>effectiveStats(nativeSaved,undefined,undefined,{speed_pp:1}),/invalid_native_gem_stat_preview/);
+const nativeSwift=structuredClone(nativeSaved);
+nativeSwift.account.craftedGearInstances![0].enhancement.statGemId='gem:stat2_swift:g5';
+const swiftNoTree=projectPersistedNativeGemStatsAndRatingV2('owner',nativeSwift,20);
+const swiftWithTree=projectPersistedNativeGemStatsAndRatingV2('owner',nativeSwift,20,{hasteBps:2200});
+assert.ok(swiftNoTree.stats.haste>swiftNoTree.baseline.haste);
+assert.ok(swiftWithTree.stats.haste-swiftWithTree.baseline.haste<=.009000001);
+assert.ok(Math.abs((swiftWithTree.stats.evasion-swiftWithTree.baseline.evasion)-(swiftWithTree.stats.haste-swiftWithTree.baseline.haste)*.25)<1e-9);
+const nativePotent=structuredClone(nativeSaved);
+nativePotent.account.craftedGearInstances![0].enhancement.statGemId='gem:stat2_potent:g5';
+const potentRating=projectPersistedNativeGemStatsAndRatingV2('owner',nativePotent,20);
+assert.equal(potentRating.stats.attack,potentRating.baseline.attack);
+assert.equal(potentRating.stats.tenacity,potentRating.baseline.tenacity);
+assert.ok(Math.abs(potentRating.stats.abilityDamage-potentRating.baseline.abilityDamage-.0168)<1e-9);
+assert.ok(Math.abs(potentRating.stats.healingPower-potentRating.baseline.healingPower-.0168)<1e-9);
+
+// A new gem may add only its authored lanes; existing over-cap stats never
+// fall simply because a native stat argument was supplied.
+assert.equal(addCappedNativeGemGainV2(3.2,.04,3),3.2);
+assert.equal(addCappedNativeGemGainV2(.98,.03,.99),.99);
+assert.equal(addCappedNativeGemGainV2(1.1,0,1),1.1);
+assert.equal(addCappedNativeGemGainV2(.3,.02,.5),.32);
+const gemLaneChecks=[
+ ['stat2_might',['attack','power','offense']],
+ ['stat2_vitality',['hp','power','offense']],
+ ['stat2_fortitude',['defense','armor','ward','power','offense']],
+ ['stat2_ferocity',['critChance','critMultiplier']],
+ ['stat2_sharpness',['accuracy','penetration']],
+ ['stat2_swift',['haste','evasion']],
+ ['stat2_potent',['abilityDamage','healingPower','classHealing']],
+] as const;
+for(const definition of CLASSES){
+ const state=createCharacter(newGame(0),definition.id,'Native stat parity');
+ state.character!.level=25;state.character!.xp=legacyCharacterTotalXpAtLevel(25);
+ state.character!.equipment=Object.fromEntries(noviceSetFor(definition.id).slots.map(slot=>[slot,noviceItemId(definition.id,slot)]));
+ const weapon=state.character!.equipment.weapon!;
+ const savedCopy:CraftedGearInstance={...baseInstance,id:'gear:native-parity:'+definition.id,itemId:weapon,ownerCharacterId:state.character!.id,enhancement:{rank:0,failures:0,gemIds:[]}};
+ state.character!.equipmentInstanceIds={weapon:savedCopy.id};
+ for(const [family,allowed] of gemLaneChecks){
+  state.account.craftedGearInstances=[{...savedCopy,enhancement:{...savedCopy.enhancement,statGemId:'gem:'+family+':g5',statGemRollPercent:120}}];
+  for(const tree of [undefined,{hasteBps:2200,critDamageBps:200,wardBps:100}]){
+   const preview=projectPersistedNativeGemStatsAndRatingV2('owner',state,25,tree);
+   for(const key of Object.keys(preview.baseline) as Array<keyof typeof preview.baseline>){
+    const before=preview.baseline[key],after=preview.stats[key];
+    assert.ok(after>=before-1e-9,definition.id+' '+family+' reduced '+key);
+    if(!(allowed as readonly string[]).includes(key))assert.equal(after,before,definition.id+' '+family+' changed unrelated '+key);
+   }
+   assert.ok(preview.combatPowerDelta>=0);
+   assert.equal(preview.rating.rows.reduce((sum,row)=>sum+row.value,0),preview.rating.total);
+  }
+ }
+}
+const mixedSaved=structuredClone(nativeSaved);
+const mixedLegacyWeapon=mixedSaved.character!.equipment.weapon!;
+mixedSaved.character!.gearEnhancements={...mixedSaved.character!.gearEnhancements,[mixedLegacyWeapon]:{rank:0,failures:0,gemIds:[],effectGemId:'gem:effect_mercy:g5',effectGemRollPercent:100}};
+const mixedSavedProjection=projectPersistedNativeGemLoadoutV2('owner',mixedSaved,20);
+assert.equal(mixedSavedProjection.mixedChannels.copyCount,2);
+assert.equal(mixedSavedProjection.mixedChannels.groups.find(g=>g.familyId==='effect_mercy')?.resonance,1);
+assert.equal(mixedSavedProjection.mixedChannels.contributions.find(g=>g.familyId==='effect_mercy')?.legacyCopies,1);
+assert.equal(mixedSavedProjection.releaseEnabled,false);
+
+// Native co-op candidate maps reviewed channel keys rather than publishing
+// an unknown effect2_* trigger. Mixed rank is independent, coefficients once.
+const projectedMercy=projectNativeCoopEffectGemsV2(nativeSaved,[]);
+assert.equal(projectedMercy.length,2);
+assert.equal(projectedMercy.find(g=>g.familyId==='effect_mercy')?.totalValue,.075);
+assert.equal(projectedMercy.find(g=>g.familyId==='effect_renewal')?.resonance,1);
+const projectedMixed=projectNativeCoopEffectGemsV2(mixedSaved,[{familyId:'effect_mercy',copies:1,resonance:1,totalValue:.08,grades:[5]}]);
+assert.equal(projectedMixed.find(g=>g.familyId==='effect_mercy')?.totalValue,.155);
+assert.equal(projectedMixed.find(g=>g.familyId==='effect_mercy')?.resonance,1);
+assert.throws(()=>projectWornEffectGemCopiesV2(nativeDuplicate),/native_stat_copy_custody_conflict/);
+const overCap=[{instanceId:'a',gemId:'gem:effect_mercy:g1',rollPercent:100},{instanceId:'b',gemId:'gem:effect_renewal:g1',rollPercent:100},{instanceId:'c',gemId:'gem:effect_renewal:g1',rollPercent:100},{instanceId:'d',gemId:'gem:effect2_mercy:g1',rollPercent:100}];
+assert.doesNotThrow(()=>validateNativeEffectWornCopiesV2(overCap.slice(0,3)));
+assert.throws(()=>validateNativeEffectWornCopiesV2(overCap),/mixed_effect_successor_cap/);
+const grandfathered=overCap.map(row=>({...row,gemId:row.instanceId==='d'?'gem:effect_mercy:g1':row.gemId}));
+assert.doesNotThrow(()=>validateNativeEffectWornCopiesV2(grandfathered));
+
+// Exercise the real snapshot adapter and existing co-op engine with an
+// explicitly projected native Predator, not a QA-only damage token.
+const nativePredatorState=structuredClone(nativeSaved);
+nativePredatorState.account.craftedGearInstances![0].enhancement.effectGemId='gem:effect2_predator:g5';
+const nativePredatorEffects=projectNativeCoopEffectGemsV2(nativePredatorState,[]);
+assert.equal(nativePredatorEffects.length,2);
+const nativePredatorLoadout=deriveOnlineCoopLoadout('owner',nativePredatorState,20);
+const nativePredatorActor=combatantFromVerifiedSnapshot({...nativePredatorLoadout.stats,role:deriveNativeTestRole(nativePredatorState),effectGems:nativePredatorEffects},nativePredatorLoadout.abilities);
+function deriveNativeTestRole(state:typeof nativePredatorState){const role=CLASSES.find(c=>c.id===state.character!.classId)!.role;return role==='Tank'?'tank' as const:role==='Support'?'support' as const:'damage' as const;}
+const nativePredatorDummy={id:'NATIVE_PREDATOR_TARGET',name:'Native gem target',team:'enemies' as const,role:'enemy' as const,level:25,stats:{...nativePredatorActor.stats,maxHp:10000000,attackPower:1,defense:0,evasion:0,accuracy:1},basicAttackMs:999999,basicAttackCoeff:.01,abilities:[],boss:true,tags:['elite']};
+const nativePredatorInput={seed:'native-coop-predator',players:[nativePredatorActor],enemies:[nativePredatorDummy],maxDurationMs:15000};
+const nativePredatorFight=simulateCombat(nativePredatorInput),noNativePredatorFight=simulateCombat({...nativePredatorInput,players:[{...nativePredatorActor,effectGems:[]}]});
+assert.deepEqual(simulateCombat(nativePredatorInput),nativePredatorFight,'Native effect channels replay deterministically through existing co-op engine');
+const actorDamage=(result:typeof nativePredatorFight)=>result.events.filter(e=>e.actorId===nativePredatorActor.id&&e.type==='damage').reduce((n,e)=>n+(e.amount??0),0);
+assert.ok(actorDamage(nativePredatorFight)>actorDamage(noNativePredatorFight),'Native Predator must increase actual engine damage against an elite boss');

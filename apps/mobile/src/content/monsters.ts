@@ -1,6 +1,8 @@
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../core/progression';
 import {HOLY_WATER_ID,HOLY_WATER_SOURCES} from './faith';
 import {mobileRawGemItemIdV1} from './gems-v1';
+import {projectNewGemRewardRowsV2,nativeGemDropDisplayRowsV2} from './gem-reward-identities-v2';
+import {newHuntGemRewardVersionV2,type GemRewardVersion} from './gem-transition-v2';
 import {itemDef} from './items';
 import {EQ2_MONSTER_DROPS} from './equipment-v2-materials';
 import {EQ2_BLUEPRINT_MONSTER_DROPS} from './equipment-v2-items';
@@ -147,3 +149,14 @@ export const MONSTERS:MonsterDef[]=PREPARED_MONSTERS.map(monster=>{
   attack:Math.ceil(monster.attack*MONSTER_STAT_SCALE*advancedScale),
   defense:Math.ceil(monster.defense*MONSTER_STAT_SCALE*advancedScale),
 };});
+
+/** Preview only; current gameplay continues to use MONSTERS until the
+ * authoritative native socket and reward policy is released. */
+export const nativeMonsterRewardPreviewV2=(monster:MonsterDef):MonsterDef['drops']=>projectNewGemRewardRowsV2(monster.drops);
+
+/** New-hunt loot/source UI, separate from the authored legacy roll table.
+ * An in-flight interval may still settle its frozen old rewards once. */
+export function monsterRewardDisplayV2(monster:MonsterDef,version:GemRewardVersion=newHuntGemRewardVersionV2()):MonsterDef['drops']{
+ if(version!==1&&version!==2)throw Error('invalid_gem_reward_version');
+ return version===2?nativeGemDropDisplayRowsV2(monster.drops):monster.drops.map(row=>({...row}));
+}

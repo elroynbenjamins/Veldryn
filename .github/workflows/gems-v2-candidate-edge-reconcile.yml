@@ -1,0 +1,82 @@
+# One-shot candidate-only regeneration. No deployment, no main writes.
+# Reconcile Choice Loadouts, exact Opportunist provenance and outer-claim reward generation.
+name: Gems 2.0 candidate Edge reconciliation
+on:
+  push:
+    branches: ['fix/2.0.2-gems-v2-cutover-recovery']
+    paths: ['.github/workflows/gems-v2-candidate-edge-reconcile.yml']
+permissions:
+  contents: write
+concurrency:
+  group: gems-v2-candidate-edge-reconcile
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/fix/2.0.2-gems-v2-cutover-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Confirm exact candidate and disabled release gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = fix/2.0.2-gems-v2-cutover-recovery
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2; do
+            grep -Fxq "export const $flag:boolean=false;" apps/mobile/src/content/gem-transition-v2.ts
+          done
+      - name: Install locked dependencies and build all three canonical Edge bundles
+        run: |
+          pnpm --dir backend install --frozen-lockfile --prefer-offline
+          pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+          node tools/build-choice-edge.mjs
+          cp backend/supabase/functions/choice-loadouts/index.ts /tmp/gems-choice-edge-rebuild.ts
+          node tools/build-choice-edge.mjs
+          cmp /tmp/gems-choice-edge-rebuild.ts backend/supabase/functions/choice-loadouts/index.ts
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+      - name: Run targeted gem and custody regressions
+        run: |
+          node tools/run-mobile-tests.mjs gem-progression-v1 rotating-expedition-transaction-review equipment-set-runtime equipment-set-runtime-ui-contract
+          node tools/validate-scroll-indicators.mjs
+          node backend/dist/online/backend/online/tests/market-equipment-proof.js
+          node backend/dist/online/backend/online/tests/coop-loadout.js
+          node backend/dist/online/backend/online/tests/dungeon-shop.js
+          node apps/mobile/tests/expedition-marks-shop-contract.cjs
+          node apps/mobile/tests/german-expedition-shop-localization.cjs
+          node backend/src/server/coop/__tests__/regional-reward-chests-v1.test.mjs
+          node backend/src/server/expeditions/__tests__/dungeon-shop-catalog-v1-chests.test.mjs
+      - name: Commit only canonical generated files to the exact candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = fix/2.0.2-gems-v2-cutover-recovery
+          unexpected=$(git diff --name-only | grep -Ev '^backend/supabase/functions/(gameplay|coop|choice-loadouts)/index\.ts$' || true)
+          test -z "$unexpected"
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts
+          git diff --cached --check
+          git fetch origin "refs/heads/$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME"
+          test "$(git rev-parse "origin/$GITHUB_REF_NAME")" = "$GITHUB_SHA"
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'build(edge): reconcile Gems 2.0 candidate bundles'
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+          fi
+          echo "Candidate source/build commit $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "No deployments, database changes or release activation; exact-head review still required." >> "$GITHUB_STEP_SUMMARY"

@@ -387,6 +387,43 @@ async function confirmedSoloHuntSettlement(){
  assert.equal(treeReads,readsBeforeFishing,'fishing and crafting never read an unrelated combat build');
  assert.equal(commits,5,'claims and crafts replay without duplicate commits');
  console.log('PASS server solo start, frozen allocation reload, offline settlement independent of invalid new build and idempotent claim');
+ // Independently opt into the new boundary handoff and exercise the real
+ // gameplay handler, revision-scoped read and durable receipt.
+ services.soloStatTreeLiveRefresh=true;
+ state=createCharacter(newGame(0),'WAYFINDER','Live Tree Tester');
+ state={...state,character:{...awardClassSkillXp(state.character!,10000).character,id:characterId}};
+ nodes=[root.id];buildRevision++;version++;
+ assert.equal((await post(start,'solo-live-start-01')).status,200);
+ const liveRead=await handler(new Request(url,{headers}));
+ assert.equal(liveRead.status,200);assert.equal((await liveRead.json()).liveStatTreeRefreshV2,true);
+ const liveStart=clock,oldRevision=buildRevision,startedAt=state.activity?.startedAtMs;
+ nodes=[];buildRevision++;version++;clock++;
+ const liveClaimVersion=version;
+ const liveClaim=await post({type:'claim'},'solo-live-claim-01');
+ assert.equal(liveClaim.status,200);
+ const livePayload=await liveClaim.json();
+ assert.equal(livePayload.reward.kills,0);
+ assert.equal(state.activity?.soloHuntTreeV2?.buildRevision,oldRevision);
+ assert.equal(state.activity?.pendingSoloHuntTreeV2?.buildRevision,buildRevision);
+ assert.deepEqual(state.activity?.pendingSoloHuntTreeV2?.effects,{});
+ const liveReplay=await post({type:'claim'},'solo-live-claim-01',liveClaimVersion);
+ assert.equal(liveReplay.status,200);assert.deepEqual(await liveReplay.json(),livePayload);
+ while(clock<liveStart+120000&&previewActivityReward(state,clock).kills===0)clock+=100;
+ assert.ok(previewActivityReward(state,clock).kills>0);
+ const boundary=await post({type:'claim'},'solo-live-boundary-01');
+ assert.equal(boundary.status,200);
+ assert.equal(state.activity?.soloHuntTreeV2?.buildRevision,buildRevision);
+ assert.deepEqual(state.activity?.soloHuntTreeV2?.effects,{});
+ assert.equal(state.activity?.pendingSoloHuntTreeV2,undefined);
+ assert.equal(state.activity?.startedAtMs,startedAt);
+ services.soloStatTreeLiveRefresh=false;
+ const gatedRead=await handler(new Request(url,{headers}));
+ assert.equal(gatedRead.status,200);assert.equal((await gatedRead.json()).liveStatTreeRefreshV2,undefined);
+ services.soloStatTreeLiveRefresh=true;
+ state={...state,activity:null};
+ const idleRead=await handler(new Request(url,{headers}));
+ assert.equal(idleRead.status,200);assert.equal((await idleRead.json()).liveStatTreeRefreshV2,undefined);
+ console.log('PASS gated ordinary hunt revision handoff, empty refund and durable replay');
 }
 
 function verifiedGameplaySkillSelection(){

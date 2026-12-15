@@ -4,7 +4,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {companionContent,companionTranslator,bestiaryHeadingText} from '../i18n/companions';
 import {formatLocalizedNumber} from '../i18n/translator';
 import type {GameState} from '../core/types';
-import {MONSTERS} from '../content/monsters';
+import {MONSTERS,monsterRewardDisplayV2} from '../content/monsters';
 import {enemyFamilyById} from '../content/enemy-families';
 import {itemDef} from '../content/items';
 import {monsterMasteryGuidance,masterySummary,MONSTER_MASTERY_MILESTONES} from '../core/monster-mastery-presentation';
@@ -87,7 +87,7 @@ export function MonsterMasteryPanel({state}:{state:GameState}){
       </View>:<Text style={styles.complete}>{t("All species mastery milestones unlocked.")}</Text>}
       {(p.dropKnowledge||familyKnowledge)?<>
        <Text style={styles.dropTitle}>{bestiaryHeadingText(language,'Known drops')}{familyKnowledge&&!p.dropKnowledge?' · '+localized('TYPE KNOWLEDGE'):''}</Text>
-       <View style={styles.dropList}>{monster.drops.map(drop=>{
+       <View style={styles.dropList}>{monsterRewardDisplayV2(monster).map(drop=>{
         const item=itemDef(drop.itemId),gearMaterial=v33EquipmentMaterialLabel(drop.itemId);
         return <View key={drop.itemId} style={styles.dropRow}>
          <ItemArtwork itemId={drop.itemId} size={34}/>

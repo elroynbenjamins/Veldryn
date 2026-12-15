@@ -20,7 +20,7 @@ const linked = (id = 'linked-a') => ({...verified(id), user_metadata: {[PASSWORD
 const session = user => user ? {user, access_token: 'test-token'} : null;
 const translate = (text, params) => text.replace(/\{([^}]+)\}/g, (_, key) => String(params?.[key] ?? key));
 
-function makeHarness({user = null, recovering = false, apple = false} = {}) {
+function makeHarness({user = null, recovering = false, apple = false, ios = apple} = {}) {
   let tree;
   const listeners = new Set(), loaded = new Map();
   const calls = {create: [], upgrade: [], signIn: [], signOut: 0, guest: 0, resend: [], refresh: 0, password: [], clearRecovery: [], keyboard: 0, external: 0, apple: []};
@@ -38,7 +38,7 @@ function makeHarness({user = null, recovering = false, apple = false} = {}) {
   const native = {
     AppState, ActivityIndicator: 'ActivityIndicator', KeyboardAvoidingView: 'KeyboardAvoidingView',
     Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', TextInput: 'TextInput', View: 'View',
-    Platform: {OS: apple ? 'ios' : 'android', select: values => (apple ? values.ios : values.android) ?? values.default},
+    Platform: {OS: ios ? 'ios' : 'android', select: values => (ios ? values.ios : values.android) ?? values.default},
     StyleSheet: {create: styles => styles, flatten, absoluteFill: {}, absoluteFillObject: {}, hairlineWidth: 1},
     Modal: ({visible, children, ...props}) => visible ? React.createElement('NativeModal', {...props, visible}, children) : null,
     Keyboard: {metrics: () => undefined, dismiss: () => {calls.keyboard++;}, addListener: (event, listener) => {assert.ok(['keyboardDidShow','keyboardDidHide','keyboardWillShow','keyboardWillHide'].includes(event)); assert.equal(typeof listener,'function'); return {remove: () => {}};}},
@@ -470,11 +470,21 @@ function newCopyTranslations() {
 async function appleEntryAndLinking() {
   const android=makeHarness();
   try {await android.mount();assert.equal(android.findButton('Continue with Apple'),undefined);} finally {await android.cleanup();}
+  const held=makeHarness({ios:true,apple:false});
+  try {
+    await held.mount();assert.equal(held.findButton('Continue with Apple'),undefined);
+    await held.press('Create a new account');
+    assert.equal(held.findButton('Continue with Apple'),undefined,'Held iOS signup must not show Apple');
+    assert.equal(held.calls.apple.length,0);assert.equal(held.calls.create.length,0);
+  } finally {await held.cleanup();}
   const entry=makeHarness({apple:true});
   try {
     await entry.mount();entry.behavior.appleCancel=true;await entry.press('Continue with Apple');
     assert.equal(entry.auth.session,null);assert.deepEqual(entry.calls.apple,[null]);
+    await entry.press('Create a new account');
+    assert.ok(entry.findButton('Continue with Apple'),'Apple-enabled iOS builds must offer Apple on Create account as well as Sign in');
     entry.behavior.appleCancel=false;await entry.press('Continue with Apple');await entry.rerender();
+    assert.equal(entry.calls.create.length,0,'Apple signup must not also submit email/password signup');
     assert.equal(entry.auth.session.user.id,'new-apple');assert.ok(visibleText(entry.root()).includes('Linked account'));
     assert.equal(entry.findButton('Continue with Apple'),undefined,'linked account hides duplicate link button');
   } finally {await entry.cleanup();}

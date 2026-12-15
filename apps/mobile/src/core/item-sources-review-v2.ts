@@ -3,7 +3,7 @@ import {CRAFTING_PLANS_V2} from '../content/crafting-plans-reference-v2';
 import {ITEMS} from '../content/items';
 import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
-import {MONSTERS} from '../content/monsters';
+import {MONSTERS,monsterRewardDisplayV2} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
 import {dungeonMaterialSourcesForItem} from '../content/dungeon-material-sources';
 export const readableIdV2=(id:string)=>id.replace(/^EQ2_GATHER_REVIEW_T\d+_/,'').replace(/^EQ2_(?:GATHER_)?/,'').replace(/_OUTPUT$/,'').split('_').map(s=>s.charAt(0).toUpperCase()+s.slice(1).toLowerCase()).join(' ');
@@ -15,7 +15,7 @@ export function itemSourcesReviewV2(id:string){
  // requires no invented player state. Never imply travel/crafting entitlement.
  const legacyRecipes=RECIPES.filter(r=>r.output.itemId===id);
  const legacyGathering=[...GATHERING,...HERB_NODES].filter(r=>r.itemId===id);
- const legacyMonsters=MONSTERS.filter(m=>m.drops.some(d=>d.itemId===id));
+ const legacyMonsters=MONSTERS.filter(m=>monsterRewardDisplayV2(m).some(d=>d.itemId===id));
  const legacyDungeons=dungeonMaterialSourcesForItem(id);
  return {id,name:resource?.name??ITEMS.find(i=>i.id===id)?.name??readableIdV2(id),resource,recipes,uses,legacyRecipes,legacyGathering,legacyMonsters,legacyDungeons,legacyRegion:(zoneId:string)=>WORLD_ZONES.find(z=>z.id===zoneId)?.name??zoneId};
 }

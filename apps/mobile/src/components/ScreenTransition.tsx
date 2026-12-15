@@ -29,7 +29,7 @@ export function ScreenTransition({kind,reduceMotion,children}:{kind:ScreenTransi
   opacity.stopAnimation();
   if(reduceMotion||preset.durationMs===0){opacity.setValue(1);return;}
   const animation=Animated.timing(opacity,{
-   toValue:1,duration:preset.durationMs,easing:Easing.out(Easing.cubic),useNativeDriver:true,
+   toValue:1,duration:preset.durationMs,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false,
   });
   animation.start();
   return ()=>animation.stop();

@@ -8,6 +8,8 @@ import {readTalentAuthorityDraft,type TalentAuthorityDraft,type CompiledTalentDr
 import {RESOURCE_BY_CLASS_V2,RESOURCE_CAP_V2} from './class-resource-policy-v2';
 import {masteryMissingHealthBonusDraft,masteryOverhealShieldDraft,masteryProjectionBonusDraft,masteryResourceMagnitudeDraft} from './stat-tree-mastery-math-draft';
 
+import {TALENT_CHANNEL_CAPS,talentSynergyTotalDraft} from './stat-tree-talent-synergy-draft';
+
 type EventKind=Exclude<MasteryTrigger,'build_projection'|'full_resource_spend'>|'offensive_cast';
 type Origin='native'|'gem'|'talent'|'companion'|'passive'|'capstone'|'equipment'|'retaliation'|'script';
 export interface TalentHealthDraft{readonly id:string;readonly hp:number;readonly maxHp:number;}
@@ -64,18 +66,18 @@ const channelFor=(action:MasteryAction):string=>{
   default:return action;
  }
 };
-/** Same-channel talents use strongest-wins in a single event. This conservative
- * first-pass rule applies to simultaneous intents, not separate timed buffs.
- * The engine adapter must also enforce the channel cap on active modifiers.
+/** Preserve independent authored sources until the encounter adapter resolves
+ * the complete channel, including earlier action phases and timed modifiers.
+ * Repeated observations of the same source/recipient/ability cannot stack.
  */
-export function strongestTalentIntentsDraft(intents:readonly TalentIntentDraft[]):readonly TalentIntentDraft[]{
+export function distinctTalentIntentsDraft(intents:readonly TalentIntentDraft[]):readonly TalentIntentDraft[]{
  const best=new Map<string,TalentIntentDraft>();
  for(const intent of intents){
-  const key=JSON.stringify([intent.channel,intent.targetId,intent.abilityId??null,intent.unit]);
+  const key=JSON.stringify([intent.channel,intent.targetId,intent.abilityId??null,intent.unit,intent.sourceId]);
   const prev=best.get(key);
-  if(!prev||intent.amount>prev.amount||(intent.amount===prev.amount&&order(intent.sourceId,prev.sourceId)<0))best.set(key,intent);
+  if(!prev||intent.amount>prev.amount)best.set(key,intent);
  }
- return [...best.values()].sort((a,b)=>order(a.channel,b.channel)||order(a.targetId,b.targetId)||order(a.sourceId,b.sourceId));
+ return [...best.values()].sort((a,b)=>order(a.channel,b.channel)||order(a.targetId,b.targetId)||b.amount-a.amount||order(a.sourceId,b.sourceId));
 }
 /** Candidate budget for an additional positive talent fraction when the
  * engine already owns a verified gem contribution. No gem magnitude supplied
@@ -104,17 +106,13 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft){
  // IDs if an adapter exceeds this conservative draft limit.
  const lastPeriodicTick=new Map<string,number>();
  let lastSequence=-1,lastAt=0;
- const projection=(armor:number,critRate:number)=>strongestTalentIntentsDraft(rows.flatMap(row=>{
+ const projection=(armor:number,critRate:number)=>distinctTalentIntentsDraft(rows.flatMap(row=>{
   const intent=makeIntent(row,snapshot.actorId,masteryProjectionBonusDraft(row,armor,critRate),'fraction',0);
   return intent?[intent]:[];
  }));
  function speedBonus(now:number):number{
   if(!integer(now)||now<lastAt)return 0;
-  let amount=0;
-  for(const row of rows)if(row.action==='stacking_speed'){
-   const s=states.get(row.nodeId)!;if(s.expiresAt>now)amount=Math.max(amount,s.queued);
-  }
-  return amount;
+  return talentSynergyTotalDraft(rows.filter(row=>row.action==='stacking_speed').map(row=>({sourceId:row.sourceId,amount:states.get(row.nodeId)!.expiresAt>now?states.get(row.nodeId)!.queued:0})),TALENT_CHANNEL_CAPS.stacking_speed);
  }
  function dispatch(event:TalentEventDraft):readonly TalentIntentDraft[]{
   if(event.encounterId!==snapshot.encounterId||event.actorId!==snapshot.actorId||!integer(event.sequence)||!integer(event.actionSequence)||!integer(event.now)||
@@ -226,7 +224,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft){
    }
    if(used){s.readyAt=now+row.cooldownMs;s.lastAction=Math.max(s.lastAction,event.actionSequence);}
   }
-  return strongestTalentIntentsDraft(emit);
+  return distinctTalentIntentsDraft(emit);
  }
  return Object.freeze({encounterId:snapshot.encounterId,actorId:snapshot.actorId,revision:snapshot.revision,projection,speedBonus,dispatch});
 }

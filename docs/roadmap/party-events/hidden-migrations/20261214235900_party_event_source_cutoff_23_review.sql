@@ -138,10 +138,10 @@ BEGIN
  END IF;
  -- This is a scheduled rule boundary, not the physical write time.
  -- A deadline exactly at close cannot enable a post-vote activity.
- UPDATE private.party_event_stages_v11 SET vote_choice=v_choice,vote_locked_at=v_deadline
- WHERE party_id=p_party_id AND event_starts_at=p_event_starts_at AND stage=s.stage;
  INSERT INTO private.party_event_deadline_votes_23_review(party_id,event_starts_at,stage,choice,effective_locked_at,reason)
  VALUES(p_party_id,p_event_starts_at,s.stage,v_choice,v_deadline,v_reason);
+ UPDATE private.party_event_stages_v11 SET vote_choice=v_choice,vote_locked_at=v_deadline
+ WHERE party_id=p_party_id AND event_starts_at=p_event_starts_at AND stage=s.stage;
 END; $pe23$;
 REVOKE ALL ON FUNCTION private.resolve_party_event_deadline_vote_23_review(uuid,timestamptz) FROM PUBLIC,anon,authenticated,service_role;
 

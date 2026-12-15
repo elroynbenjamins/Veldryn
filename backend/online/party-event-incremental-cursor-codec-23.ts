@@ -17,10 +17,10 @@ function sameScope(lane:Omit<PartyHuntBoundaryCursor23,'completed'>,prior:PartyH
  return lane.version===prior.version&&lane.characterId===prior.characterId&&lane.monsterId===prior.monsterId&&
   lane.startMs===prior.startMs&&lane.endMs===prior.endMs&&lane.setId===prior.setId&&lane.throughMs>=prior.throughMs;
 }
-function pack(lane:PartyHuntBoundaryCursor23,prior?:PartyHuntBoundaryCursor23):PackedLane{
+export function packPartyIncrementalLane23(lane:PartyHuntBoundaryCursor23,prior?:PartyHuntBoundaryCursor23,allowInitialHistory=false):PackedLane{
  const {completed,...rest}=lane,priorCount=prior?.completed.length??0;
  if(prior&&(!sameScope(rest,prior)||completed.length<priorCount))fail();
- if(!prior&&completed.length!==0)fail();
+ if(!prior&&!allowInitialHistory&&completed.length!==0)fail();
  const inherited=!!prior&&decodedPrefix.get(completed)===prior.completed;
  for(let i=0;!inherited&&i<priorCount;i++){
   const a=prior!.completed[i],b=completed[i];
@@ -35,7 +35,7 @@ function pack(lane:PartyHuntBoundaryCursor23,prior?:PartyHuntBoundaryCursor23):P
  });
  return {...rest,priorCount,completionDeltas};
 }
-function unpack(raw:unknown,prior?:PartyHuntBoundaryCursor23):PartyHuntBoundaryCursor23{
+export function unpackPartyIncrementalLane23(raw:unknown,prior?:PartyHuntBoundaryCursor23,allowInitialHistory=false):PartyHuntBoundaryCursor23{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail();
  const {completionDeltas,priorCount,...rest}=raw as PackedLane;
  const horizon=rest.endMs-rest.startMs;
@@ -43,7 +43,7 @@ function unpack(raw:unknown,prior?:PartyHuntBoundaryCursor23):PartyHuntBoundaryC
   !Number.isSafeInteger(rest.throughMs)||rest.throughMs<rest.startMs||rest.throughMs>rest.endMs||
   priorCount!==(prior?.completed.length??0)||!Array.isArray(completionDeltas)||
   priorCount+completionDeltas.length>partyIncrementalKillBudget23(horizon)||
-  (!prior&&completionDeltas.length!==0)||(prior&&!sameScope(rest,prior))||
+  (!prior&&!allowInitialHistory&&completionDeltas.length!==0)||(prior&&!sameScope(rest,prior))||
   Object.prototype.hasOwnProperty.call(rest,'completed'))fail();
  let at=prior?.completed[priorCount-1]?.atMs??rest.startMs;
  const suffix=completionDeltas.map(tuple=>{
@@ -66,11 +66,11 @@ function unpack(raw:unknown,prior?:PartyHuntBoundaryCursor23):PartyHuntBoundaryC
  return {...rest,completed};
 }
 export function encodePartyIncrementalPair23(pair:Pair,prior?:Pair):PackedPair{
- return {codec:'party-incremental-append-v2',baseline:pack(pair.baseline,prior?.baseline),projected:pack(pair.projected,prior?.projected)};
+ return {codec:'party-incremental-append-v2',baseline:packPartyIncrementalLane23(pair.baseline,prior?.baseline),projected:packPartyIncrementalLane23(pair.projected,prior?.projected)};
 }
 export function decodePartyIncrementalPair23(raw:unknown,prior?:Pair):Pair{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail();
  const packed=raw as PackedPair;
  if(packed.codec!=='party-incremental-append-v2'||Object.keys(packed).length!==3)fail();
- return {baseline:unpack(packed.baseline,prior?.baseline),projected:unpack(packed.projected,prior?.projected)};
+ return {baseline:unpackPartyIncrementalLane23(packed.baseline,prior?.baseline),projected:unpackPartyIncrementalLane23(packed.projected,prior?.projected)};
 }

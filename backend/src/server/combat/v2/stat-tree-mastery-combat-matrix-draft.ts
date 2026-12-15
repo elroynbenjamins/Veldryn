@@ -1,3 +1,4 @@
+import {summarizeTalentBarrierReplayDraft} from './stat-tree-talent-barrier-draft';
 import {CANDIDATE_MASTERY_POLICY} from './stat-tree-mastery-migration-draft';
 /** Private matched synthetic combat review. NOT release balance evidence.
  * Uses actual authored class skill compiler, both specs, fixed level/gear
@@ -75,6 +76,7 @@ export function summarizeMasteryCombatDraft(result:CombatResult){
   damageAbsorbed:round(result.events.filter(e=>e.targetId===hero.definition.id&&(e.type==='damage'||e.type==='dot_tick')).reduce((n,e)=>n+(e.absorbed??0),0)),
   resourceGained:resource.filter(e=>e.type==='resource_gain').reduce((n,e)=>n+Math.max(0,(e.resourceAfter??0)-(e.resourceBefore??0)),0),
   resourceSpent:resource.filter(e=>e.type==='resource_spend').reduce((n,e)=>n+Math.max(0,(e.resourceBefore??0)-(e.resourceAfter??0)),0),
+  masteryBarrier:summarizeTalentBarrierReplayDraft(result.events,hero.definition.id,result.durationMs),
   observedTalentTraceEvents:own.filter(e=>e.abilityId?.startsWith('V2_MASTERY:')).length,
   eventCount:result.events.length,
  };

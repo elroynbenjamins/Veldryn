@@ -67,3 +67,52 @@ export function projectTalentBarrierReplayDraft(events:readonly TalentBarrierEve
  }
  return [...rows.values()].filter(r=>r.expiresAt>now).sort((a,b)=>order(key(a),key(b)));
 }
+
+type ReplayEventDraft=Readonly<{atMs:number;type:string;actorId?:string;targetId?:string;abilityId?:string;amount?:number;expiresAtMs?:number;detail?:string}>;
+const prefix='private_qa_mastery:barrier:';
+const kinds=['granted','replaced','absorbed','expired','recipient_lost'] as const;
+/** Read only private review lifecycle records. Ordinary native shields and
+ * the aggregate absorbed damage field are not interpreted as talent shields. */
+export function readTalentBarrierEventsDraft(events:readonly ReplayEventDraft[]):TalentBarrierEventDraft[]{
+ const rows:TalentBarrierEventDraft[]=[];
+ for(const e of events){
+  if(!e.detail?.startsWith(prefix)||!e.actorId||!e.targetId||!e.abilityId?.startsWith('V2_MASTERY:'))continue;
+  const [kind,remainingText,...rest]=e.detail.slice(prefix.length).split(':');
+  if(rest.length||!kinds.includes(kind as typeof kinds[number])||e.type!==(kind==='granted'?'shield':'passive_trigger')||
+   !remainingText||!finite(e.atMs)||e.amount===undefined||!finite(e.amount)||e.expiresAtMs===undefined||!finite(e.expiresAtMs))continue;
+  const remaining=Number(remainingText);
+  if(!finite(remaining)||kind==='granted'&&(remaining!==e.amount||remaining<=0||e.expiresAtMs<=e.atMs)||
+   kind!=='granted'&&kind!=='absorbed'&&remaining!==0)continue;
+  rows.push({ownerId:e.actorId,targetId:e.targetId,sourceId:e.abilityId,atMs:e.atMs,kind:kind as typeof kinds[number],amount:e.amount,remaining,expiresAt:e.expiresAtMs});
+ }
+ return rows.sort((a,b)=>a.atMs-b.atMs);
+}
+/** Display-ready per-recipient remaining mastery protection. The renderer
+ * must add native protection separately and must not treat shields as HP. */
+export function talentBarrierDisplayDraft(events:readonly ReplayEventDraft[],targetId:string,now:number){
+ const segments=projectTalentBarrierReplayDraft(readTalentBarrierEventsDraft(events),now).filter(r=>r.targetId===targetId);
+ return {remaining:segments.reduce((n,r)=>n+r.remaining,0),segments};
+}
+/** Time with any active talent shield, rather than sum of segment lifetimes.
+ * Separate received absorption from source attribution to prevent double credit. */
+export function summarizeTalentBarrierReplayDraft(events:readonly ReplayEventDraft[],targetId:string,durationMs:number){
+ const rows=readTalentBarrierEventsDraft(events).filter(r=>r.targetId===targetId&&r.atMs<=durationMs);
+ const active=new Map<string,TalentBarrierDraft>();
+ let cursor=0,uptimeMs=0,granted=0,absorbed=0,expired=0,replaced=0;
+ const advance=(to:number)=>{
+  const latest=Math.max(cursor,...[...active.values()].map(r=>r.expiresAt));
+  uptimeMs+=Math.max(0,Math.min(to,latest)-cursor);cursor=to;
+  for(const [k,r] of active)if(r.expiresAt<=to)active.delete(k);
+ };
+ if(!finite(durationMs))return {granted:0,absorbed:0,expired:0,replaced:0,uptimeMs:0,uptimeFraction:0};
+ for(const r of rows){
+  advance(r.atMs);
+  if(r.kind==='granted')granted+=r.amount;
+  else if(r.kind==='absorbed')absorbed+=r.amount;
+  else if(r.kind==='expired')expired+=r.amount;
+  else if(r.kind==='replaced')replaced+=r.amount;
+  const k=key(r);if(r.remaining>0)active.set(k,r);else active.delete(k);
+ }
+ advance(durationMs);
+ return {granted,absorbed,expired,replaced,uptimeMs,uptimeFraction:durationMs>0?uptimeMs/durationMs:0};
+}

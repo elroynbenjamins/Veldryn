@@ -6,7 +6,8 @@
  */
 import {executeGameCommand,validateGameCommand,type GameCommandResult,type GameCommand} from '../../apps/mobile/src/core/game-commands';
 import {claimActivity,previewActivityReward} from '../../apps/mobile/src/core/game';
-import {captureGatheringRewardProofV168,assertGatheringRewardProofV168,type GatheringRewardProofV168} from './world-boss-roster-reward-proof-v168';
+import {captureGatheringRewardProofV168,assertGatheringRewardProofV168} from './world-boss-roster-reward-proof-v168';
+import {captureNativeRewardProofV169,assertNativeRewardProofV169,type RosterRewardProofV169} from './world-boss-roster-native-proof-v169';
 import {rosterSettlementOrderV167,assertUnsettledLaneV167,assertRosterLaneAtBoundaryV167,assertOtherLanesPreservedV167} from './world-boss-roster-settlement-v167';
 import {projectCharacter} from '../../apps/mobile/src/core/account-roster';
 import {assertParkedGatheringIsolationV166,assertParkedSharedInputsV166} from './world-boss-parked-isolation-v166';
@@ -82,6 +83,7 @@ export interface WorldBossNormalGameplayPortV138{
  parkedGatheringScouting?:boolean;
  rosterSettlementScouting?:boolean;
  rosterGatheringRewardProof?:boolean;
+ rosterNativeRewardProof?:boolean;
  verifyExtendedSwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,direction:'outgoing'|'incoming')=>Promise<boolean>;
  verifySwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,kind:'outgoing_gather'|'incoming_gather'|'idle')=>Promise<boolean>;
  /** Host must certify support for two consecutive normal revisions in one response. */
@@ -188,7 +190,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   if(saved.revision!==source.revision+1||saved.characterId!==nextId||digest(saved.state.activity)!==digest(result.state.activity))return fail('gathering_commit_readback_failed');
   return {saved,committed};
  };
- const switchRoster=async(sql:WorldBossSqlV110,scope:Scope,source:Source,previous:Snapshot|null,command:GameCommand,request:Request,fixedClockMs?:number,rewardProof?:GatheringRewardProofV168)=>{
+ const switchRoster=async(sql:WorldBossSqlV110,scope:Scope,source:Source,previous:Snapshot|null,command:GameCommand,request:Request,fixedClockMs?:number,rewardProof?:RosterRewardProofV169)=>{
   const targetId=String(command.args?.id);
   if(!UUID.test(targetId)||targetId===scope.characterId)return fail('invalid_gathering_switch');
   if((extendedSwitch?!port.verifyExtendedSwitchFence:!port.verifySwitchFence)||!port.verifyAtomicSwitchCommit||await port.verifyAtomicSwitchCommit(sql,scope.accountId)!==true)return fail('gathering_switch_integration_pending');
@@ -218,10 +220,16 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
    if(!child||json(child.receipt)!==null||!/^[a-f0-9]{64}$/.test(hash))return fail('gathering_switch_receipt_conflict');
    const p=await prepare(sql,scope,current,now,extendedSwitch);
    const plan=extendedSwitch?await queuePlan(sql,scope,p,previous,now,current.revision):undefined;
-   if(rewardProof){if(fixedClockMs===undefined||port.rosterGatheringRewardProof!==true)return fail('roster_reward_proof_policy_unverified');assertGatheringRewardProofV168(rewardProof,p.state,previous,now);}
+   const verifyReward=(result?:GameCommandResult)=>{
+    if(!rewardProof)return;
+    if(fixedClockMs===undefined||port.rosterGatheringRewardProof!==true)return fail('roster_reward_proof_policy_unverified');
+    if('mode' in rewardProof){if(port.rosterNativeRewardProof!==true)return fail('roster_reward_proof_policy_unverified');assertNativeRewardProofV169(rewardProof,p.state,previous,now,result);}
+    else assertGatheringRewardProofV168(rewardProof,p.state,previous,now,result);
+   };
+   verifyReward();
    const result=executeGameCommand(p.state,claim,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:childId,adminQa:false,gatheringRateReview:plan?plan.rateReview:worldBossGatheringRateHookV126(previous!.frozen),...(plan?{queueBoundaryReview:plan.boundaryReview,soloTree:plan.soloTree}:{})});
    if(result.state.character?.id!==scope.characterId)return fail('gathering_character_changed');
-   if(rewardProof)assertGatheringRewardProofV168(rewardProof,p.state,previous,now,result);
+   verifyReward(result);
    if(plan)outgoing=plan.finalSnapshot(result.state);
    else if(!result.state.activity)outgoing=null;
    requireActivity(result.state,outgoing,now);
@@ -317,14 +325,14 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
    }
    let current=original,steps=0;
    const remaining=new Set(ids.filter(id=>!!projectCharacter(original.state,id).activity));
-   const proofs=new Map<string,GatheringRewardProofV168>();
+   const proofs=new Map<string,RosterRewardProofV169>();
    if(port.rosterGatheringRewardProof===true){
     // Capture from the same authoritative timed-window projection at the
     // original revision. No shadow write or independent reward grant.
     const baseline=await prepare(sql,scope,original,now,true);
     for(const id of remaining){
      const lane=projectCharacter(baseline.state,id),snapshot=await loadSnapshot(sql,{accountId:scope.accountId,characterId:id});
-     const proof=captureGatheringRewardProofV168(lane,snapshot,now);
+     const proof=captureGatheringRewardProofV168(lane,snapshot,now)??(port.rosterNativeRewardProof===true?captureNativeRewardProofV169(lane,snapshot,now):undefined);
      if(proof)proofs.set(id,proof);
     }
    }

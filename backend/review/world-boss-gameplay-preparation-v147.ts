@@ -37,6 +37,8 @@ export interface WorldBossPreparationPolicyV147{
  rosterSettlementScouting?:boolean;
  /** Narrow verified reward proof for ordinary gathering during V167 traversal. */
  rosterGatheringRewardProof?:boolean;
+ /** Separate extension for ordinary hunts and finite timed craft reservations. */
+ rosterNativeRewardProof?:boolean;
  /** Independent reviewed story boss cutover. No client-controlled activation. */
  storyBoss?:{statTreeAuthorityFromMs:number;compactSkillTreeAuthorityFromMs?:number};
  /** Explicit opt-in after the unapplied regional receipt guard is installed. */

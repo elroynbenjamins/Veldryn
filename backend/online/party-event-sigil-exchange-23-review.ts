@@ -1,3 +1,4 @@
+import {reconcilePartySigils23} from '../src/server/party/weekly-party-sigil-reconciliation-23-review';
 import {partyEventSaveDigest23} from './party-event-save-digest-23';
 /** Disposable QA only. Targeted purchase is NOT a chest. V61 owns the
  * one-per-week receipt, V65 the debit, and the 23 exchange delivery journal
@@ -138,6 +139,7 @@ export function createPartySigilExchangeReview23(pool:ChestPoolV70,ports:PartyCh
    const wallets=(await tx.query<{balance:string}>('SELECT balance::text AS balance FROM private.party_sigils_wallet_v65 WHERE account_id=$1::uuid FOR UPDATE',[accountId])).rows;
    const balance=integer(wallets[0]?.balance??0);
    if(wallets.length>1||balance>2147483647)fail('invalid_wallet');
+   if(await reconcilePartySigils23(tx,accountId,true)!==balance)fail('wallet_reconciliation_failed');
    if(request.kind==='read'){
     const view={schema:'party-sigil-exchange-view-23-review' as const,accountId,weekStartMs:week,
      family:e.family,gearTier:e.eligibleGearTier,eligible,balance,cost:60 as const,purchased,
@@ -173,6 +175,7 @@ export function createPartySigilExchangeReview23(pool:ChestPoolV70,ports:PartyCh
    const paid=decode<Record<string,unknown>>(debit[0]?.result);
    if(debit.length!==1||paid?.sourceKey!==sourceKey||paid.accountId!==accountId||paid.delta!==-60||paid.replayed!==false||
     integer(paid.balanceAfter)!==balance-60)fail('debit_readback_mismatch');
+   if(await reconcilePartySigils23(tx,accountId,true)!==balance-60)fail('wallet_debit_reconciliation_failed');
    const updated=(await tx.query<{revision:number|string}>(
     'UPDATE public.online_game_states SET state=$2::jsonb,revision=revision+1,updated_at=now() WHERE account_id=$1::uuid AND revision=$3::bigint AND character_id=$4::uuid RETURNING revision',
     [accountId,JSON.stringify(candidate.state),String(revision),row.character_id])).rows;

@@ -12,10 +12,11 @@ import {PartyEventActions23,type PartyCommandHost23} from './PartyEventActions23
 import {PartyEventEnrollment23,type PartyEnrollmentHost23} from './PartyEventEnrollment23';
 import {PartyEventChestClaims23,type PartyChestHost23} from './PartyEventChestClaims23';
 import {PartySigilExchange23,type PartySigilExchangeHost23} from './PartySigilExchange23';
+import {PartyEventHistory23} from './PartyEventHistory23';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,typography} from '../theme/theme';
-type Mode='boss'|'party';type Tab='overview'|'prepare'|'rewards';
+type Mode='boss'|'party';type Tab='overview'|'prepare'|'rewards'|'history';
 const tracks=['fortifications','fieldProvisions','siegecraft'] as const;
 const trackNames={fortifications:'Fortifications',fieldProvisions:'Field provisions',siegecraft:'Siegecraft'};
 // Party Event 2.3 review content only. The server still owns all progression.
@@ -65,7 +66,7 @@ function Bar({label,value,max,domain='dungeons'}:{label:string;value:number;max:
  return <View style={s.bar}><Text style={[typography.caption,{color:C.text,fontVariant:['tabular-nums']}]}>{label} · {fmt(value)} / {fmt(max)}</Text><View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max:100,now:p}} style={[s.track,{backgroundColor:C.panelRaised}]}><View style={{width:p+'%' as `${number}%`,height:'100%',backgroundColor:gameplayAccentV2(C,domain)}}/></View></View>;
 }
 export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,partyRewardRaw,expectedAccountId,readTimeMs,partyCommandHost23,partyEnrollmentHost23,partyChestHost23,partyExchangeHost23}:{initialMode:Mode;onClose:()=>void;bossRaw?:unknown;partyRaw?:unknown;partyRewardRaw?:unknown;expectedAccountId?:string;readTimeMs?:number;partyCommandHost23?:PartyCommandHost23;partyEnrollmentHost23?:PartyEnrollmentHost23;partyChestHost23?:PartyChestHost23;partyExchangeHost23?:PartySigilExchangeHost23}){
- const C=useGameTheme(),[tab,setTab]=useState<Tab>('overview'),[expanded,setExpanded]=useState<string|null>(null);
+ const C=useGameTheme(),[chosenTab,setTab]=useState<Tab>('overview'),[expanded,setExpanded]=useState<string|null>(null);
  // Only a caller supplying trusted transport metadata may pass a snapshot.
  // The private shell passes no raw data: never infer a running event.
  const boss=expectedAccountId&&readTimeMs!==undefined?decodeWorldBossReadOnlyStatusV46(bossRaw,expectedAccountId,readTimeMs):null;
@@ -78,6 +79,8 @@ export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,partyR
  const partyReward=party&&rewardCandidate&&rewardCandidate.family===rewardFamily[party.family]&&
   rewardCandidate.difficulty===party.difficulty?rewardCandidate:null;
  const isBoss=initialMode==='boss',domain=isBoss?'dungeons':'social';
+ const historyHost=!isBoss&&expectedAccountId&&partyChestHost23?.accountId===expectedAccountId?partyChestHost23:undefined;
+ const tab=chosenTab==='history'&&!historyHost?'overview':chosenTab;
  const exchangeHost=!isBoss&&party?.status==='settled'&&expectedAccountId&&partyExchangeHost23?.accountId===expectedAccountId&&Number.isSafeInteger(partyStart)?partyExchangeHost23:undefined;
  const chestHost=!isBoss&&party?.status==='settled'&&expectedAccountId&&partyChestHost23?.accountId===expectedAccountId&&Number.isSafeInteger(partyStart)?partyChestHost23:undefined;
  const enrollmentHost=!isBoss&&!party&&expectedAccountId&&partyEnrollmentHost23?.accountId===expectedAccountId?partyEnrollmentHost23:undefined;
@@ -85,9 +88,9 @@ export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,partyR
   Number.isSafeInteger(partyStart)&&readTimeMs!==undefined?partyCommandHost23:undefined;
  return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}>
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,domain)}]}>{isBoss?'World bosses':'Party events'}</Text><GameButton compact tone="secondary" title="Back" onPress={onClose}/></View>
-  <Text style={[typography.caption,{color:C.muted}]}>{actionsHost||enrollmentHost||chestHost||exchangeHost?'Private interaction review · server-confirmed actions only.':'Private read-only review · no command host connected.'}</Text>
-  <TabsV2<Tab> domain={domain} active={tab} onChange={v=>{setTab(v);setExpanded(null)}} options={[{id:'overview',label:'Overview'},{id:'prepare',label:'Preparation'},{id:'rewards',label:'Rewards'}]}/>
-  {isBoss?<>{boss?<BossSnapshot snapshot={boss} tab={tab}/>:<SectionV2 title={tab==='overview'?'Boss rotation':tab==='prepare'?'War camp':'Reward overview'} domain="dungeons">
+  <Text style={[typography.caption,{color:C.muted}]}>{actionsHost||enrollmentHost||chestHost||exchangeHost||historyHost?'Private interaction review · server-confirmed actions only.':'Private read-only review · no command host connected.'}</Text>
+  <TabsV2<Tab> domain={domain} active={tab} onChange={v=>{setTab(v);setExpanded(null)}} maxColumns={historyHost?4:3} options={[{id:'overview',label:'Overview'},{id:'prepare',label:'Preparation'},{id:'rewards',label:'Rewards'},...(historyHost?[{id:'history' as const,label:'History'}]:[])]}/>
+  {historyHost&&tab==='history'?<PartyEventHistory23 key={historyHost.accountId} host={historyHost}/>:isBoss?<>{boss?<BossSnapshot snapshot={boss} tab={tab}/>:<SectionV2 title={tab==='overview'?'Boss rotation':tab==='prepare'?'War camp':'Reward overview'} domain="dungeons">
    <Text style={[typography.body,{color:C.muted}]}>Verified event status unavailable. No active phase, HP, countdown or attempts inferred.</Text>
    {tab==='overview'?<><Text style={[typography.caption,{color:C.text}]}>Five days preparation · two days raid · fourteen-day cycle in the review contract.</Text>{Object.entries(WORLD_BOSS_PRESENTATION).map(([id,b])=><DisclosureV2 key={id} title={b.name} summary={b.region} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{b.motif}</Text></DisclosureV2>)}</>:tab==='prepare'?tracks.map(t=><Text key={t} style={[typography.bodyStrong,{color:C.text}]}>{trackNames[t]}</Text>):<Text style={[typography.body,{color:C.text}]}>Gathering gear and reward chests require verified contribution and settlement. No claim amount inferred.</Text>}
   </SectionV2>}</>:party?<>{chestHost&&tab==='rewards'?<PartyEventChestClaims23 key={chestHost.accountId+':'+partyStart} host={chestHost} weekStartMs={partyStart} expectedFamily={rewardFamily[party.family]} expectedDifficulty={party.difficulty}/>:<PartySnapshot snapshot={party} tab={tab} rewards={partyReward}/>}{actionsHost&&tab==='prepare'&&readTimeMs!==undefined?<PartyEventActions23 key={expectedAccountId+':'+partyStart} host={actionsHost} weekStartMs={partyStart} snapshot={party} raw={partyRaw} readTimeMs={readTimeMs}/>:null}</>:<SectionV2 title={tab==='overview'?'Weekly stories':tab==='prepare'?'Party supplies':'Reward overview'} domain="social">

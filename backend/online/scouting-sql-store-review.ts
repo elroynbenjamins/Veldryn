@@ -128,7 +128,7 @@ function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-ca
      next=applyScoutingGameReview(save.state,before,after,now);
     }
     // Scouting is never a foreground activity replacement or cursor writer.
-    if(!same(next.activity,save.state.activity)||!same(next.otherCharacters,save.state.otherCharacters))return fail('scouting_foreground_changed');
+    if(!same(next.activity,save.state.activity)||!same(next.otherCharacters,save.state.otherCharacters)||!same(next.character?.activityQueue,save.state.character?.activityQueue)||!same(next.character?.activityQueueCombatRecovery,save.state.character?.activityQueueCombatRecovery)||next.character?.activityQueuePausedReason!==save.state.character?.activityQueuePausedReason||next.character?.equippedCombatCompanionId!==save.state.character?.equippedCombatCompanionId)return fail('scouting_foreground_changed');
    }
    await persistAssignments(sql,accountId,before,after,now);
    const a=after.ledger.account;

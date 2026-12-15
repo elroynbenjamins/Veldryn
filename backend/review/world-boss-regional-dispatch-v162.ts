@@ -10,6 +10,7 @@ import type {WorldBossPgV110} from '../src/server/combat/v2/world-boss-store-pg-
 import type {WorldBossSqlV110} from '../src/server/combat/v2/world-boss-roster-live-v110';
 import type {WorldBossPreparationPolicyV147} from './world-boss-gameplay-preparation-v147';
 import type {createWorldBossNormalGameplayV138} from './world-boss-normal-gameplay-v138';
+import {assertDormantParkedLanesV165,assertDormantParkedUnchangedV165,assertRegionalIdleQueueV165} from './world-boss-cross-system-v165';
 import {lockedSave} from './world-boss-economy-v120';
 import {verifyWorldBossCombatCompanionV158} from './world-boss-combat-start-v158';
 const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
@@ -25,7 +26,7 @@ const routes={
  settle_regional_gem_source_server_v1:[account,['p_source_id','text'],['p_receipt_key','text']],
 } as const;
 type Route=keyof typeof routes;
-type Config={pg:WorldBossPgV110;policy:WorldBossPreparationPolicyV147['regionalCombat'];select:WorldBossGameplayDispatchV145['selectAccount'];settle:ReturnType<typeof createWorldBossNormalGameplayV138>['settleForScouting']};
+type Config={pg:WorldBossPgV110;crossSystemQueues?:boolean;policy:WorldBossPreparationPolicyV147['regionalCombat'];select:WorldBossGameplayDispatchV145['selectAccount'];settle:ReturnType<typeof createWorldBossNormalGameplayV138>['settleForScouting']};
 type Receipt={receipt_id:string;character_id:string;request_hash:string;encounter_id:string;zone_id:string;encounter_kind:'standard'|'elite'|'regional_boss';content_id:string;player_definition:{storyBossTonicId?:string};result:{victory:boolean}|null};
 const scopeColumns='receipt_id::text,character_id::text,request_hash,encounter_id,zone_id,encounter_kind,content_id,player_definition,result';
 function runtime(sql:WorldBossSqlV110,accountId:string,policy:NonNullable<Config['policy']>,phase:'start'|'resolve',scope:{characterId?:string;revision?:number;receiptId?:string;sourceId?:string}){
@@ -82,16 +83,19 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
     if(!encounterTreeAuthorityActiveV2(policy,now))throw new GameplayError('regional_candidate_unavailable',503);
     const source=await lockedSave(sql,accountId),state=source.state;
     if(source.characterId!==request.characterId)throw new GameplayError('character_not_owned',403);
-    if((state.otherCharacters??[]).some(p=>p.activity||p.character.classTraining||p.character.activityQueue?.length||p.character.activityQueueCombatRecovery))return fail('regional_parked_requires_settlement');
+    if(c.crossSystemQueues===true)await assertDormantParkedLanesV165(sql,accountId,state);
+    else if((state.otherCharacters??[]).some(p=>p.activity||p.character.classTraining||p.character.activityQueue?.length||p.character.activityQueueCombatRecovery))return fail('regional_parked_requires_settlement');
     const scope={accountId,characterId:request.characterId};
     const settled=await c.settle(sql,scope,{state,revision:source.revision,now,walletGold:source.characterGold,settle:true,stopForRegional:true});
     const current=await lockedSave(sql,accountId);
     if(current.characterId!==scope.characterId||current.state.activity||current.revision!==(settled?.revision??source.revision))return fail('regional_foreground_stop_unverified');
+    if(c.crossSystemQueues===true){assertRegionalIdleQueueV165(current.state);assertDormantParkedUnchangedV165(state,current.state);}
     await assertNoConflict(sql,accountId);
     await verifyWorldBossCombatCompanionV158(sql,scope,current.state);
     const started=await runtime(sql,accountId,policy,'start',{characterId:scope.characterId,revision:current.revision}).start(accountId,request);
     const proof=await sql.query<Receipt>('select '+scopeColumns+' from public.regional_combat_receipts_v1 where account_id=$1::uuid and receipt_id=$2::uuid',[accountId,started.receiptId]);
     if(proof.rows.length!==1||proof.rows[0].request_hash!==hash||proof.rows[0].character_id!==scope.characterId||proof.rows[0].result!==null)return fail('regional_reservation_unverified');
+    if(c.crossSystemQueues===true){const readback=await lockedSave(sql,accountId);assertRegionalIdleQueueV165(readback.state,current.state);assertDormantParkedUnchangedV165(current.state,readback.state);}
     return started;
    });
   },
@@ -105,9 +109,12 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
     const row=r.rows[0],sourceId=rewardSource(row);
     const paid=sourceId?await sql.query<{paid:boolean}>('select exists(select 1 from public.gem_regional_settlements_v1 where account_id=$1::uuid and receipt_key=$2 and source_id=$3) as paid',[accountId,'regional:'+receiptId,sourceId]):undefined;
     if(paid&&(paid.rows.length!==1||typeof paid.rows[0].paid!=='boolean'))return fail('regional_reward_unverified');
+    let boundary:Awaited<ReturnType<typeof lockedSave>>|undefined;
     if(!row.result||row.result.victory&&sourceId&&!paid?.rows[0].paid){
      const save=await lockedSave(sql,accountId);
-     if(save.characterId!==row.character_id||save.state.activity||save.state.character?.classTraining||save.state.character?.activityQueue?.length||save.state.character?.activityQueueCombatRecovery||(save.state.otherCharacters??[]).some(p=>p.activity||p.character.classTraining||p.character.activityQueue?.length||p.character.activityQueueCombatRecovery))return fail('regional_recovery_requires_settlement');
+     if(save.characterId!==row.character_id||save.state.activity||save.state.character?.classTraining)return fail('regional_recovery_requires_settlement');
+     if(c.crossSystemQueues===true){assertRegionalIdleQueueV165(save.state);await assertDormantParkedLanesV165(sql,accountId,save.state);boundary=save;}
+     else if(save.state.character?.activityQueue?.length||save.state.character?.activityQueueCombatRecovery||(save.state.otherCharacters??[]).some(p=>p.activity||p.character.classTraining||p.character.activityQueue?.length||p.character.activityQueueCombatRecovery))return fail('regional_recovery_requires_settlement');
      await assertNoConflict(sql,accountId);
     }
     const result=await runtime(sql,accountId,policy,'resolve',{receiptId,sourceId}).resolve(accountId,receiptId);
@@ -116,6 +123,7 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
      const proof=await sql.query<{paid:boolean}>('select exists(select 1 from public.gem_regional_settlements_v1 where account_id=$1::uuid and receipt_key=$2 and source_id=$3) as paid',[accountId,'regional:'+receiptId,sourceId]);
      if(proof.rows.length!==1||proof.rows[0].paid!==true)return fail('regional_reward_unverified');
     }
+    if(boundary){const readback=await lockedSave(sql,accountId);assertRegionalIdleQueueV165(readback.state,boundary.state);assertDormantParkedUnchangedV165(boundary.state,readback.state);}
     return result;
    });
   }

@@ -29,6 +29,8 @@ export interface WorldBossPreparationPolicyV147{
  mixedActivityQueues?:boolean;
  /** Independent opt-in for mixed activity roster switching. Requires V163. */
  extendedRosterSwitch?:boolean;
+ /** Permit cross-system writes with settled foreground queues and dormant parked lanes. */
+ crossSystemQueues?:boolean;
  /** Independent reviewed story boss cutover. No client-controlled activation. */
  storyBoss?:{statTreeAuthorityFromMs:number;compactSkillTreeAuthorityFromMs?:number};
  /** Explicit opt-in after the unapplied regional receipt guard is installed. */

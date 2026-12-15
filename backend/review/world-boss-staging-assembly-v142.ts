@@ -43,14 +43,14 @@ export const WORLD_BOSS_HOST_GATES_V142=[
  'reciprocal_activity_writers','regional_and_other_combat_authority',
  'normal_gameplay_preparation_and_projection','normal_gameplay_dispatch_and_writer_fence',
  'authoritative_economy_and_commerce','account_erasure_fence_and_cleanup',
- 'operator_job_access','client_revision_and_recovery_contract','ordinary_combat_tree_and_companion_custody','companion_commands_and_scouting_writer_fence','concurrent_scouting_atomic_settlement_and_client_refresh','story_boss_transaction_authority','regional_receipt_and_reward_writer_fence','regional_api_same_connection_and_client_recovery','mixed_queue_boundary_tree_and_reward_authority','extended_roster_switch_and_parked_activity_authority'
+ 'operator_job_access','client_revision_and_recovery_contract','ordinary_combat_tree_and_companion_custody','companion_commands_and_scouting_writer_fence','concurrent_scouting_atomic_settlement_and_client_refresh','story_boss_transaction_authority','regional_receipt_and_reward_writer_fence','regional_api_same_connection_and_client_recovery','mixed_queue_boundary_tree_and_reward_authority','extended_roster_switch_and_parked_activity_authority','cross_system_queue_settlement_and_dormant_roster_authority'
 ] as const;
 type Gate=typeof WORLD_BOSS_HOST_GATES_V142[number];
 type HostEvidence=Readonly<Partial<Record<Gate,boolean>>>;
 /** Read-only structural check. This proves only what it actually queries.
  * It does not certify server ports, RLS policy semantics, trigger ordering,
  * Data API exposure, migrations, tests or a production database. */
-export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,policy?:Pick<WorldBossPreparationPolicyV147,'scoutingIronwoodStoryAuthority'|'ordinaryCombat'|'storyBoss'|'regionalReceiptAuthority'|'regionalCombat'|'mixedActivityQueues'|'extendedRosterSwitch'>){
+export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,policy?:Pick<WorldBossPreparationPolicyV147,'scoutingIronwoodStoryAuthority'|'ordinaryCombat'|'storyBoss'|'regionalReceiptAuthority'|'regionalCombat'|'mixedActivityQueues'|'extendedRosterSwitch'|'crossSystemQueues'>){
  const requiredFunctions:string[]=[...FUNCTIONS];
  if(WINTER_HEARTH_GUILD_RELEASED)requiredFunctions.push('public.winter_hearth_2026_bonus_windows_server_v1(uuid)');
  if(policy?.ordinaryCombat||policy?.storyBoss||policy?.regionalCombat)requiredFunctions.push('public.read_gameplay_tree_server_v2(uuid,uuid,bigint)');
@@ -75,6 +75,7 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,polic
  end as private_acl,case when p.oid is null then false else has_function_privilege(current_user,p.oid,'EXECUTE') end as service_access
  from unnest($1::text[]) n(name) left join pg_proc p on p.oid=to_regprocedure(n.name)`,[requiredFunctions]);
  const blockers:string[]=[];
+ if(policy?.crossSystemQueues===true&&(policy.extendedRosterSwitch!==true||policy.mixedActivityQueues!==true||!policy.ordinaryCombat))blockers.push('cross_system_requires_extended_roster_authority');
  if(policy?.extendedRosterSwitch===true&&(policy.mixedActivityQueues!==true||!policy.ordinaryCombat))blockers.push('extended_roster_requires_mixed_queue_authority');
  if(policy?.mixedActivityQueues===true&&!policy.ordinaryCombat)blockers.push('mixed_queue_requires_combat_authority');
  if(policy?.regionalCombat&&policy.regionalReceiptAuthority!==true)blockers.push('regional_api_requires_receipt_authority');
@@ -99,7 +100,7 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,polic
  return {schemaReady:blockers.length===0,blockers};
 }
 type Economy=Required<Pick<WorldBossRuntimeConfigV110,'pointDebit'|'pointAccountRead'|'premiumCosmetics'|'grantDelivery'>>;
-type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifyNativeActivityFence'|'verifySwitchFence'|'verifyExtendedSwitchFence'|'extendedRosterSwitch'|'verifyQueueFence'|'verifyMixedQueueFence'|'mixedQueueCombatAuthorityFromMs'|'verifyAccountWritable'|'project'|'hashCommand'|'prepare'|'prepareCombatStart'|'prepareStoryBoss'|'verifyCombatCompanion'|'prepareCompanionCommand'>;
+type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifyNativeActivityFence'|'verifySwitchFence'|'verifyExtendedSwitchFence'|'extendedRosterSwitch'|'crossSystemQueues'|'verifyQueueFence'|'verifyMixedQueueFence'|'mixedQueueCombatAuthorityFromMs'|'verifyAccountWritable'|'project'|'hashCommand'|'prepare'|'prepareCombatStart'|'prepareStoryBoss'|'verifyCombatCompanion'|'prepareCompanionCommand'>;
 export interface WorldBossStagingConfigV142{
  enabled:boolean;
  environment:'staging';
@@ -134,7 +135,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   (['hollowroot','sunscar','frostmarch'] as const).some(b=>!Number.isSafeInteger(calendar.worldMaxHp?.[b])||calendar.worldMaxHp[b]<1||calendar.worldMaxHp[b]>10000000000000))return fail('calendar_policy_unverified');
  const hostCheck=async()=>{
   const evidence=await c.readHostEvidence();
-  return WORLD_BOSS_HOST_GATES_V142.filter(g=>(g!=='ordinary_combat_tree_and_companion_custody'||!!c.preparationPolicy.ordinaryCombat)&&(g!=='companion_commands_and_scouting_writer_fence'||c.preparationPolicy.companionCommands===true||c.preparationPolicy.concurrentScouting===true)&&(g!=='concurrent_scouting_atomic_settlement_and_client_refresh'||c.preparationPolicy.concurrentScouting===true)&&(g!=='story_boss_transaction_authority'||!!c.preparationPolicy.storyBoss)&&(g!=='regional_receipt_and_reward_writer_fence'||c.preparationPolicy.regionalReceiptAuthority===true)&&(g!=='regional_api_same_connection_and_client_recovery'||!!c.preparationPolicy.regionalCombat)&&(g!=='mixed_queue_boundary_tree_and_reward_authority'||c.preparationPolicy.mixedActivityQueues===true)&&(g!=='extended_roster_switch_and_parked_activity_authority'||c.preparationPolicy.extendedRosterSwitch===true)&&evidence?.[g]!==true);
+  return WORLD_BOSS_HOST_GATES_V142.filter(g=>(g!=='ordinary_combat_tree_and_companion_custody'||!!c.preparationPolicy.ordinaryCombat)&&(g!=='companion_commands_and_scouting_writer_fence'||c.preparationPolicy.companionCommands===true||c.preparationPolicy.concurrentScouting===true)&&(g!=='concurrent_scouting_atomic_settlement_and_client_refresh'||c.preparationPolicy.concurrentScouting===true)&&(g!=='story_boss_transaction_authority'||!!c.preparationPolicy.storyBoss)&&(g!=='regional_receipt_and_reward_writer_fence'||c.preparationPolicy.regionalReceiptAuthority===true)&&(g!=='regional_api_same_connection_and_client_recovery'||!!c.preparationPolicy.regionalCombat)&&(g!=='mixed_queue_boundary_tree_and_reward_authority'||c.preparationPolicy.mixedActivityQueues===true)&&(g!=='extended_roster_switch_and_parked_activity_authority'||c.preparationPolicy.extendedRosterSwitch===true)&&(g!=='cross_system_queue_settlement_and_dormant_roster_authority'||c.preparationPolicy.crossSystemQueues===true)&&evidence?.[g]!==true);
  };
  const requireHost=async()=>{if((await hostCheck()).length)return fail('host_authority_unverified');};
  const readiness=async()=>{
@@ -160,6 +161,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   },
   mixedQueueCombatAuthorityFromMs:c.preparationPolicy.mixedActivityQueues===true?c.preparationPolicy.ordinaryCombat?.soloStatTreeAuthorityFromMs:undefined,
   verifyMixedQueueFence:activity.verifyMixedQueueFence,
+  crossSystemQueues:c.preparationPolicy.crossSystemQueues===true,
   extendedRosterSwitch:c.preparationPolicy.extendedRosterSwitch===true,verifyExtendedSwitchFence:activity.verifyExtendedSwitchFence,
   verifyActivityFence:activity.verifyActivityFence,verifyNativeActivityFence:activity.verifyNativeActivityFence,verifySwitchFence:activity.verifySwitchFence,verifyQueueFence:activity.verifyQueueFence,
   verifyAccountWritable:async(sql,accountId)=>{await sql.query('select world_boss_v110.assert_account_writable_v143($1::uuid)',[accountId]);}});
@@ -189,9 +191,9 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
  };
  return {
   gameplayDispatch,
-  regionalCombatDispatch:createWorldBossRegionalDispatchV162({pg:c.pg,policy:c.preparationPolicy.regionalCombat,select:gameplayDispatch.selectAccount,settle:normal.settleForScouting}),
+  regionalCombatDispatch:createWorldBossRegionalDispatchV162({pg:c.pg,crossSystemQueues:c.preparationPolicy.crossSystemQueues===true,policy:c.preparationPolicy.regionalCombat,select:gameplayDispatch.selectAccount,settle:normal.settleForScouting}),
   // Pass this exact server-only hook to the hosted QA Scouting runtime.
-  scoutingPrepareWrite:createWorldBossScoutingBoundaryV160({enabled:c.preparationPolicy.concurrentScouting===true,select:gameplayDispatch.selectAccount,settle:normal.settleForScouting}),
+  scoutingPrepareWrite:createWorldBossScoutingBoundaryV160({crossSystemQueues:c.preparationPolicy.crossSystemQueues===true,enabled:c.preparationPolicy.concurrentScouting===true,select:gameplayDispatch.selectAccount,settle:normal.settleForScouting}),
   readiness,
   async handle(input:Parameters<typeof gateway>[0]){await requireHost();return gateway(input);},
   // Server-only gameplay hooks; the ordinary gateway must supply verified

@@ -6,7 +6,8 @@ import type {WorldBossGameplayDispatchV145} from '../online/gameplay';
 import type {createWorldBossNormalGameplayV138} from './world-boss-normal-gameplay-v138';
 import type {WorldBossSqlV110} from '../src/server/combat/v2/world-boss-roster-live-v110';
 import {createWorldBossScoutingFenceV159} from './world-boss-scouting-fence-v159';
-type Config={enabled:boolean;select:WorldBossGameplayDispatchV145['selectAccount'];settle:ReturnType<typeof createWorldBossNormalGameplayV138>['settleForScouting']};
+import {assertDormantParkedLanesV165} from './world-boss-cross-system-v165';
+type Config={enabled:boolean;crossSystemQueues?:boolean;select:WorldBossGameplayDispatchV145['selectAccount'];settle:ReturnType<typeof createWorldBossNormalGameplayV138>['settleForScouting']};
 export function createWorldBossScoutingBoundaryV160(config:Config):ScoutingCandidatePrepareWrite{
  const legacy=createWorldBossScoutingFenceV159(config.select);
  return async(sql,accountId,input)=>{
@@ -18,8 +19,9 @@ export function createWorldBossScoutingBoundaryV160(config:Config):ScoutingCandi
   if(!c||!Array.isArray(parked)||parked.some(p=>!p?.character))throw Error('world_boss_scouting_scope_unverified');
   // Account-wide inventory, companion mastery and food may affect parked
   // characters' unsettled time. Do not silently advance or reprice them.
-  if(parked.some(p=>p.activity||p.character.classTraining||p.character.activityQueue?.length||p.character.activityQueueCombatRecovery))throw Error('world_boss_scouting_parked_requires_settlement');
   const sameConnection:WorldBossSqlV110={query:<T extends object>(statement:string,parameters:readonly unknown[])=>sql.query<T>(statement,[...parameters])};
+  if(config.crossSystemQueues===true)await assertDormantParkedLanesV165(sameConnection,accountId,state);
+  else if(parked.some(p=>p.activity||p.character.classTraining||p.character.activityQueue?.length||p.character.activityQueueCombatRecovery))throw Error('world_boss_scouting_parked_requires_settlement');
   return config.settle(sameConnection,{accountId,characterId:c.id},{state,revision:input.revision,now:input.now,walletGold:input.walletGold,settle:!isDeepStrictEqual(state,input.proposed)});
  };
 }

@@ -6,6 +6,7 @@
  */
 import {executeGameCommand,validateGameCommand,type GameCommandResult,type GameCommand} from '../../apps/mobile/src/core/game-commands';
 import {claimActivity,previewActivityReward} from '../../apps/mobile/src/core/game';
+import {assertDormantParkedLanesV165,assertDormantParkedUnchangedV165} from './world-boss-cross-system-v165';
 import {assertSwitchActivityV164,assertSwitchLanePreservedV164,readSwitchWalletV164} from './world-boss-roster-switch-v164';
 import {isMixedQueueActivityV163,isMixedQueueEntryV163,prepareMixedQueuePolicyV163} from './world-boss-mixed-queue-v163';
 import {prepareWorldBossGatheringQueueV140} from './world-boss-gathering-queue-v140';
@@ -72,6 +73,7 @@ export interface WorldBossNormalGameplayPortV138{
  verifyQueueFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string)=>Promise<boolean>;
  /** Required only for V139 switch. Real external custody checks for both heroes. */
  extendedRosterSwitch?:boolean;
+ crossSystemQueues?:boolean;
  verifyExtendedSwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,direction:'outgoing'|'incoming')=>Promise<boolean>;
  verifySwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,kind:'outgoing_gather'|'incoming_gather'|'idle')=>Promise<boolean>;
  /** Host must certify support for two consecutive normal revisions in one response. */
@@ -130,6 +132,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
  if(!port||[port.verifyStandardCommit,port.prepare,port.project,port.verifyActivityFence,port.hashCommand].some(x=>typeof x!=='function'))return fail('gathering_gameplay_port_unavailable');
  const mixedEnabled=Number.isSafeInteger(port.mixedQueueCombatAuthorityFromMs)&&port.mixedQueueCombatAuthorityFromMs!>0;
  const extendedSwitch=port.extendedRosterSwitch===true&&mixedEnabled;
+ const crossSystem=port.crossSystemQueues===true&&extendedSwitch;
  const sourceFor=async(sql:WorldBossSqlV110,scope:Scope)=>{
   const source=await lockedSave(sql,scope.accountId);
   if(source.characterId!==scope.characterId||source.state.character?.id!==scope.characterId)return fail('active_character_required');
@@ -285,29 +288,40 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
    check(scope);await accountLock(sql,scope.accountId);await port.verifyAccountWritable?.(sql,scope.accountId);
    const source=await sourceFor(sql,scope),previous=await loadSnapshot(sql,scope);
    if(source.revision!==input.revision||source.characterGold!==input.walletGold||digest(source.state)!==digest(input.state))return fail('scouting_source_changed');
-   assertNoQueue(source.state);
+   const queued=crossSystem&&(hasQueue(source.state)||!!source.state.character?.activityQueueCombatRecovery);
+   if(crossSystem){
+    await assertDormantParkedLanesV165(sql,scope.accountId,source.state);
+    assertSwitchActivityV164(source.state,previous,Math.max(input.now,source.state.activity?.lastClaimAtMs??0));
+   }
+   if(!queued)assertNoQueue(source.state);
    const native=isWorldBossNativeForegroundV158(source.state.activity)&&!previous;
-   if(previous)assertActivity(source.state,previous);
-   else if(source.state.activity&&!native)return fail('scouting_legacy_activity_requires_drain');
-   const allowed=native?await port.verifyNativeActivityFence?.(sql,scope.accountId,scope.characterId):await port.verifyActivityFence(sql,scope.accountId,scope.characterId,previous?'settle':'start');
+   if(!queued){if(previous)assertActivity(source.state,previous);
+    else if(source.state.activity&&!native)return fail('scouting_legacy_activity_requires_drain');}
+   const allowed=queued?await port.verifyMixedQueueFence?.(sql,scope.accountId,scope.characterId):native?await port.verifyNativeActivityFence?.(sql,scope.accountId,scope.characterId):await port.verifyActivityFence(sql,scope.accountId,scope.characterId,previous?'settle':'start');
    if(allowed!==true)return fail('scouting_character_busy');
    if(!source.state.activity||!input.settle)return undefined;
    const now=await clock(sql);
    if(now<input.now||now<source.state.activity.lastClaimAtMs)return fail('invalid_clock');
-   const p=await prepare(sql,scope,source,now),command=validateGameCommand({type:input.stopForRegional?'stop':'claim'}),hash=await port.hashCommand(command);
+   const p=await prepare(sql,scope,source,now,queued),plan=queued?await queuePlan(sql,scope,p,previous,now,source.revision):undefined;
+   const command=validateGameCommand({type:input.stopForRegional?'stop':'claim'}),hash=await port.hashCommand(command);
    const requestId=(input.stopForRegional?REGIONAL_PREFIX:SCOUTING_PREFIX)+digest([scope.accountId,scope.characterId,source.revision]);
    const prior=await sql.query<{receipt:unknown}>('select public.read_online_game_receipt_server_v1($1::uuid,$2) as receipt',[scope.accountId,requestId]);
    if(prior.rows.length!==1||json(prior.rows[0].receipt)!==null||!/^[a-f0-9]{64}$/.test(hash))return fail('scouting_settlement_receipt_conflict');
-   const result=executeGameCommand(p.state,command,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:requestId,adminQa:false,gatheringRateReview:previous?worldBossGatheringRateHookV126(previous.frozen):undefined});
+   const result=executeGameCommand(p.state,command,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:requestId,adminQa:false,gatheringRateReview:plan?plan.rateReview:previous?worldBossGatheringRateHookV126(previous.frozen):undefined,...(plan?{queueBoundaryReview:plan.boundaryReview,soloTree:plan.soloTree}:{})});
    if(result.state.character?.id!==scope.characterId)return fail('scouting_character_changed');
-   assertNoQueue(result.state);
+   if(!plan)assertNoQueue(result.state);
    const next=result.state.activity;
    if(input.stopForRegional&&next)return fail('regional_foreground_stop_unverified');
-   if(next&&(next.kind!==source.state.activity.kind||next.targetId!==source.state.activity.targetId||next.startedAtMs!==source.state.activity.startedAtMs||next.lastClaimAtMs!==now||digest(next.soloHuntTreeV2)!==digest(source.state.activity.soloHuntTreeV2)))return fail('scouting_settlement_boundary_unverified');
-   if(previous&&next)assertActivity(result.state,previous);
+   if(!plan&&next&&(next.kind!==source.state.activity.kind||next.targetId!==source.state.activity.targetId||next.startedAtMs!==source.state.activity.startedAtMs||next.lastClaimAtMs!==now||digest(next.soloHuntTreeV2)!==digest(source.state.activity.soloHuntTreeV2)))return fail('scouting_settlement_boundary_unverified');
+   const nextSnapshot=plan?plan.finalSnapshot(result.state):next?previous:null;
+   if(!plan&&previous&&next)assertActivity(result.state,previous);
+   if(crossSystem)assertDormantParkedUnchangedV165(source.state,result.state);
+   if(next?.kind==='combat'&&crossSystem){if(!port.verifyCombatCompanion)return fail('combat_companion_unverified');await port.verifyCombatCompanion(sql,scope,result.state);}
    const {saved}=await commitStep(sql,scope,source,p,command,result,now,requestId,hash);
-   if(previous&&!next)await saveSnapshot(sql,scope,previous,null);
-   else if(previous)assertActivity(saved.state,previous);
+   if(plan){if(plan.finalSnapshot(saved.state)?.digest!==nextSnapshot?.digest||digest(saved.state.character?.activityQueue)!==digest(result.state.character?.activityQueue)||digest(saved.state.character?.activityQueueCombatRecovery)!==digest(result.state.character?.activityQueueCombatRecovery))return fail('scouting_settlement_queue_unverified');}
+   else if(nextSnapshot)assertActivity(saved.state,nextSnapshot);
+   if(crossSystem)assertDormantParkedUnchangedV165(source.state,saved.state);
+   if(previous?.digest!==nextSnapshot?.digest)await saveSnapshot(sql,scope,previous,nextSnapshot);
    return {state:saved.state,revision:saved.revision,walletGold:saved.characterGold,now};
   },
   async preview(scope:Scope){

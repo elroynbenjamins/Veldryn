@@ -1,7 +1,7 @@
 // Run only with all four gem gates enabled in a disposable CI checkout.
 // No hosted services, account credentials or changes to released constants.
 import {strict as assert} from 'node:assert';
-import {GEM_TRANSITION_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2,NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_HUNT_GEM_REWARDS_ENABLED_V2} from '../../../apps/mobile/src/content/gem-transition-v2';
+import {GEM_TRANSITION_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2,NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_HUNT_GEM_REWARDS_ENABLED_V2,NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2} from '../../../apps/mobile/src/content/gem-transition-v2';
 import {createCharacter,newGame,effectiveStats,startCombat,claimActivity} from '../../../apps/mobile/src/core/game';
 import {executeGameCommand} from '../../../apps/mobile/src/core/game-commands';
 import {gemStorageQuantity,storePouchGem} from '../../../apps/mobile/src/core/gem-pouch';
@@ -100,6 +100,35 @@ function run(){
  try{
   monster.drops=[{itemId:oldTicket,chance:1,min:1,max:1}];
   const hunt=startCombat(huntBase,monster.id,now);
+  if(NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2){
+   assert.equal(hunt.activity?.gemRewardVersion,1,'fresh hunt must not reserve native rewards during explicit pause');
+   const freshClaim=claimActivity(hunt,now+120000);
+   assert.ok(freshClaim.reward.kills>0&&freshClaim.reward.items.some(row=>row.itemId===oldTicket));
+   assert.ok(!freshClaim.reward.items.some(row=>row.itemId===newTicket));
+   // Model a persisted pre-pause V2 hunt, with a meal split and an exact socketed copy.
+   const prePauseBase=structuredClone(state);
+   prePauseBase.character!.currentHp=effectiveStats(prePauseBase).hp;
+   const pausedStart=time+3000;
+   const started=startCombat(prePauseBase,monster.id,pausedStart);
+   const frozenNative={...started,character:{...started.character!,activeMealBuff:{itemId:'SUNSCAR_SPICED_PLATTER',remainingSeconds:60}},activity:{...started.activity!,gemRewardVersion:2 as const}};
+   const zero=claimActivity(structuredClone(frozenNative),pausedStart);
+   assert.equal(zero.state.activity?.gemRewardVersion,2,'zero time retains the frozen native interval');
+   const first=claimActivity(structuredClone(frozenNative),pausedStart+120000);
+   const segments=first.reward.activityResults??[];
+   assert.ok(segments.length>=2&&segments.every(part=>part.reward.kills>0),'both frozen meal segments must settle actual kills');
+   assert.ok(segments.every(part=>part.reward.items.some(row=>row.itemId===newTicket)),'all previously earned segments retain native drops');
+   assert.ok(!first.reward.items.some(row=>row.itemId===oldTicket),'pause must not reclassify accrued rewards');
+   assert.equal(first.state.activity?.gemRewardVersion,1,'only future interval pauses');
+   const replay=claimActivity(structuredClone(frozenNative),pausedStart+120000);
+   assert.deepEqual(replay,first,'same frozen input and timestamp settle deterministically');
+   const second=claimActivity(first.state,pausedStart+180000);
+   assert.ok(second.reward.kills>0&&second.reward.items.some(row=>row.itemId===oldTicket),'next interval issues legacy gems');
+   assert.ok(!second.reward.items.some(row=>row.itemId===newTicket));
+   assert.deepEqual(second.state.account.craftedGearInstances,frozenNative.account.craftedGearInstances,'pause preserves exact socket custody');
+   assert.ok(deriveOnlineCoopLoadout('qa',second.state,3).stats.effectGems?.some(g=>g.familyId==='effect_predator'&&g.totalValue>0),'native effect consumers remain enabled');
+   console.log('PASS explicit next-interval pause, frozen split reward, deterministic replay, fresh/continuing legacy issuance and socket custody');
+   return;
+  }
   assert.equal(hunt.activity?.gemRewardVersion,2);
   const nativeClaim=claimActivity(hunt,now+120000);
   assert.ok(nativeClaim.reward.kills>0);

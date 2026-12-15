@@ -1,4 +1,4 @@
-name: 2.0.2 Gems and live Stat Tree integration
+name: 2.0.2 consolidated release integration
 on:
   push:
     branches: ['integration/2.0.2-gems-live-stat-tree']
@@ -33,12 +33,19 @@ jobs:
         run: |
           node tools/test-choice-loadout-client-review.mjs
           node tools/test-choice-production-client.mjs
+          node --experimental-strip-types tools/test-passive-tree-mobile-review.mjs
           pnpm --dir backend exec tsc -p tsconfig.online.json
           node backend/dist/online/backend/online/tests/gameplay.js
           node backend/dist/online/backend/online/tests/compact-gameplay-wire-v1.js
           node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
-          node tools/run-mobile-tests.mjs combat-power combat-hit-timeline combat-buff-boundaries ordinary-hunt daily-supplies offline-smoke
+          node tools/run-mobile-tests.mjs combat-power combat-hit-timeline combat-buff-boundaries ordinary-hunt daily-supplies offline-smoke gathering-tool-affixes gathering-cumulative-tools-review ui-interaction-consistency-contract
           node apps/mobile/tests/expedition-marks-shop-contract.cjs
+          node apps/mobile/tests/dungeon-social-echo-picker-ui.cjs
+          node apps/mobile/tests/apple-native-auth.cjs
+          node apps/mobile/tests/ios-release-foundation.cjs
+          node apps/mobile/tests/shared-motion-efficiency.cjs
+          node apps/mobile/tests/hunt-pixel-fx-lifecycle.cjs
+          node apps/mobile/tests/hunt-live-damage-feedback.cjs
       - name: Verify canonical gate-off Edge candidates
         run: |
           node tools/build-online.mjs
@@ -61,4 +68,14 @@ jobs:
       - name: Verify gates restored
         if: always()
         run: git diff --exit-code -- apps/mobile/src/content/gem-transition-v2.ts
+      - name: Preserve generated gate-off bundles for reviewed reconciliation
+        uses: actions/upload-artifact@v4
+        with:
+          name: consolidated-gate-off-edge-bundles
+          path: |
+            backend/supabase/functions/gameplay/index.ts
+            backend/supabase/functions/coop/index.ts
+            backend/supabase/functions/choice-loadouts/index.ts
+          if-no-files-found: error
+          retention-days: 7
 # No secrets, deployment, or repository writes. Generated bundles need a separate reviewed commit.

@@ -25,6 +25,11 @@ assert(loadout.includes('<CoopSocialEchoPicker language={language}')&&loadout.in
 assert(screen.includes('coopClient.socialEchoes(minimum)')&&screen.includes('socialEchoes={socialEchoes}'),'Screen must refresh the eligible contacts');
 assert(client.includes('socialEchoes:(minLevel:number)')&&client.includes('/coop/echo-allies?minLevel=')&&client.includes('supabase.auth.getSession()')&&client.includes('Authorization:`Bearer ${session.access_token}`'),'Friend/guild Echo browse must use the actual authenticated minLevel request');
 assert(source.includes('intent.preferredEchoCharacterIds'),'Run start carries selected character IDs');
+const repeatStart=screen.indexOf('const repeatQModeRun='),repeatEnd=screen.indexOf('const queueAgainAction=',repeatStart);
+assert(repeatStart>=0&&repeatEnd>repeatStart,'Dungeon replay must have a dedicated start path');
+const repeat=screen.slice(repeatStart,repeatEnd);
+assert(repeat.includes('finished.roleSlots.filter(slot=>slot.echo&&!slot.npc)')&&repeat.includes("if(!slot.memberId)throw new Error('social_echo_unavailable')")&&repeat.includes('return slot.memberId')&&repeat.includes('...(preferredEchoCharacterIds.length?{preferredEchoCharacterIds}:{})'),'Run again must preserve the previous authoritative Echo character IDs, exclude NPCs, and fail closed on missing identities');
+assert(repeat.includes('await coopClient.entry()')&&repeat.includes('coopRequestId()')&&repeat.includes('started.run.runId===finished.runId'),'Rematches must retain fresh loadout validation, request IDs and run identity');
 assert(contracts.includes('new Set(ids).size!==ids.length')&&contracts.includes('invalid_echo_role_composition'),'Client still blocks duplicate accounts and invalid classes');
 assert(edge.includes('prepareSocialEchoCandidates(services,accountId,minLevel)'),'Source must be resolved by trusted backend, not raw clients');
 assert(prepared.includes('coop_social_echo_sources_server_v1')&&prepared.includes('await deriveOnlineCoopSavedLoadout(services,source.accountId,source.state,Number(source.revision),Date.now())')&&prepared.includes('assessOnlineCoopLoadout'),'Contact snapshots must come from server game states');

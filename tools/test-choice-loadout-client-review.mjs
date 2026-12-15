@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import {ChoiceLoadoutRepositoryV2} from '../apps/mobile/src/core/choice-loadout-repository-v2.ts';
+import {ChoiceLoadoutRepositoryV2,statTreeActivityMessageV2} from '../apps/mobile/src/core/choice-loadout-repository-v2.ts';
+assert.match(statTreeActivityMessageV2('dungeon'),/dungeon run is still open/);
+assert.match(statTreeActivityMessageV2('guild_pve'),/guild encounter/);
+assert.match(statTreeActivityMessageV2(undefined),/pending activity/);
+assert.doesNotMatch(statTreeActivityMessageV2('dungeon'),/in combat/i);
 let saved=null,revision=0,activeSlot=0,selected=[[],[]],calls=[],id=0,fail=true,corrupt=false,disabled=false;
 const receipts=new Map();
 const view=()=>({characterId:'C',classId:'DAWNKEEPER',version:'V',revision,level:75,busy:false,activeSlot,slots:[0,1].map(slot=>({slot,allowed:true,name:'Build '+slot,skillCount:3,activationAllowed:true,tree:{characterId:'C',classId:'DAWNKEEPER',version:'V',revision,loadoutSlot:corrupt?1-slot:slot,pointsAvailable:74-selected[slot].length,busy:false,nodes:[],edges:[]}}))});

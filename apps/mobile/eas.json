@@ -106,7 +106,7 @@
         "EXPO_NO_DOTENV": "1",
         "EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED": "false",
         "EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED": "false",
-        "EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED": "true"
+        "EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED": "false"
       }
     },
     "production-choice": {

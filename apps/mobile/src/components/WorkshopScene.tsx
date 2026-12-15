@@ -6,7 +6,7 @@ import {ballisticTracks,clipDurationMs,frameStarts,heldSteps,windowTrack,type Ba
 import {CRAFTER_LAYOUT,CRAFTER_SHEETS,GATHER_FX,PIXEL_SCENE,PIXEL_UNIT,WORKSHOPS} from '../theme/pixel-scene-assets';
 import {SpriteFrames} from './anim/SpriteFrames';
 import {playSound} from '../storage/audio';
-import {track,useActionCompleted,useLoopCue,useLoopProgress,useMotionEnabled,type Progress} from './anim/motion';
+import {LOOP_NATIVE_DRIVER,track,useActionCompleted,useLoopCue,useLoopProgress,useMotionEnabled,type Progress} from './anim/motion';
 import type {SoundEffectId} from '../theme/audio-assets';
 import {Blink,Drifter,FxWindow,GroundShadow,Layer,Pixel,sceneStyles,type SceneProps} from './GatheringScene';
 
@@ -31,7 +31,7 @@ export function WorkshopScene({activity,cycleSeconds,reduceMotion=false,working=
   if(!model)return null;
   // A batch reserves its own cycle length when it starts.
   const clock={lastClaimAtMs:activity.lastClaimAtMs,progressFraction:activity.progressFraction,cycleSeconds:cycleSeconds??(activity.brew??activity.processing)?.cycleSeconds??60};
-  return <WorkshopSceneView model={model} clock={clock} reduceMotion={reduceMotion} working={working} style={style}/>;
+  return <WorkshopSceneView key={activity.startedAtMs} model={model} clock={clock} reduceMotion={reduceMotion} working={working} style={style}/>;
 }
 
 /** The same scene for anything with a recipe and a clock: a batch, or one timed craft in the forge queue. */
@@ -196,7 +196,7 @@ function ProductPop({shop,tint,unit,clock,enabled}:{shop:Shop;tint:string;unit:n
   const play=useCallback(()=>{
     playSound('craft_complete');
     setShown(true);pop.stopAnimation();pop.setValue(0);
-    Animated.timing(pop,{toValue:1,duration:1_100,easing:Easing.linear,useNativeDriver:true}).start(({finished})=>{if(finished)setShown(false);});
+    Animated.timing(pop,{toValue:1,duration:1_100,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false}).start(({finished})=>{if(finished)setShown(false);});
   },[pop]);
   useActionCompleted(clock,enabled,play);
   useEffect(()=>{if(!enabled){pop.stopAnimation();setShown(false);}},[enabled,pop]);

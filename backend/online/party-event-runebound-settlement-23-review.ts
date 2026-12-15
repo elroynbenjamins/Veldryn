@@ -5,7 +5,7 @@
  */
 import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import type {GameState} from '../../apps/mobile/src/core/types';
-import {settleRuneboundHuntReview23} from '../../apps/mobile/src/core/game';
+import {settlePartyHuntReview23,type PartyHuntSettlementSet23} from '../../apps/mobile/src/core/game';
 import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {readGameplayTreeV2,compileGameplayCompactSkillsV2} from './gameplay-tree-authority-v2';
 import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
@@ -14,10 +14,25 @@ import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 function fail(reason:string):never{throw Error('party_runebound_settlement_23_'+reason);}
 const decode=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
-export async function reviewRuneboundSettlement23(pool:ChestPoolV70,ports:{
+type SettlementPorts={
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
  resolveEntropyKey(version:string):Uint8Array;
-},scope:{accountId:string;characterId:string;expectedRevision:number},qaEnabled=false){
+};
+type SettlementScope={accountId:string;characterId:string;expectedRevision:number};
+export async function reviewPartyHuntSettlement23(pool:ChestPoolV70,ports:SettlementPorts,scope:SettlementScope,qaEnabled=false){
+ return reviewSettlement(pool,ports,scope,qaEnabled);
+}
+export async function reviewRuneboundSettlement23(pool:ChestPoolV70,ports:SettlementPorts,scope:SettlementScope,qaEnabled=false){
+ const result=await reviewSettlement(pool,ports,scope,qaEnabled,'PE_RUNEBOUND_VIGIL');
+ return {version:'party-runebound-settlement-23-review' as const,sourceRevision:result.sourceRevision,
+  sourceDigest:result.sourceDigest,equipmentDigest:result.equipmentDigest,startedAtMs:result.startedAtMs,
+  throughMs:result.throughMs,baseline:result.baseline,projected:result.projected,truncated:result.truncated,
+  reviewOnly:result.reviewOnly,rewardsGranted:result.rewardsGranted,saveChanged:result.saveChanged};
+}
+async function reviewSettlement(pool:ChestPoolV70,ports:{
+ verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
+ resolveEntropyKey(version:string):Uint8Array;
+},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23){
  if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
  if(!scope||!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!Number.isSafeInteger(scope.expectedRevision)||scope.expectedRevision<1||
   typeof ports?.verifyDisposableFixture!=='function'||typeof ports.resolveEntropyKey!=='function')fail('invalid_scope');
@@ -41,7 +56,9 @@ export async function reviewRuneboundSettlement23(pool:ChestPoolV70,ports:{
   const sourceDigest=digest(state);
   const {verified}=await verifyEquippedPartyCopies23(tx,state,scope.accountId,scope.characterId,v=>ports.resolveEntropyKey(v),true);
   const compiled=compileEquippedPartyEventSetsV59({characterId:scope.characterId,verifiedEquipped:verified.map(v=>v.piece),combatV2Enabled:true},true);
-  if(compiled.hooks.length!==1||compiled.hooks[0].setId!=='PE_RUNEBOUND_VIGIL')fail('verified_runebound_required');
+  const setId=compiled.hooks[0]?.setId;
+  if(compiled.hooks.length!==1||(setId!=='PE_RUNEBOUND_VIGIL'&&setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_ECHOHEART_VESTMENT')||
+   (requiredSet!==undefined&&setId!==requiredSet))fail('verified_signature_required');
   const tree=await readGameplayTreeV2(async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
    if(name!=='read_gameplay_tree_server_v2'||args.p_account_id!==scope.accountId||args.p_character_id!==scope.characterId||args.p_expected_version!==scope.expectedRevision)fail('unexpected_tree_read');
    const result=(await tx.query<{result:unknown}>('SELECT public.read_gameplay_tree_server_v2($1::uuid,$2::uuid,$3::bigint) AS result',[scope.accountId,scope.characterId,scope.expectedRevision])).rows;
@@ -56,7 +73,7 @@ export async function reviewRuneboundSettlement23(pool:ChestPoolV70,ports:{
   assertCompactRuntimeSupportV2(profile,'hunt');
   if(digest(profile)!==digest(frozen.compactSkills))fail('frozen_skills_not_current');
   const throughMs=Math.min(now,activity.lastClaimAtMs+300000);
-  const result=settleRuneboundHuntReview23(state,throughMs);
+  const result=settlePartyHuntReview23(state,throughMs,setId);
   if(digest(state)!==sourceDigest)fail('source_state_mutated');
   const summarize=(lane:typeof result.baseline)=>{
    const next=lane.state.character;
@@ -67,7 +84,7 @@ export async function reviewRuneboundSettlement23(pool:ChestPoolV70,ports:{
   };
   const baseline=summarize(result.baseline),projected=summarize(result.projected);
   await tx.query('ROLLBACK');began=false;
-  return {version:'party-runebound-settlement-23-review' as const,sourceRevision:scope.expectedRevision,sourceDigest,
+  return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
    equipmentDigest:digest(verified),startedAtMs:activity.lastClaimAtMs,throughMs,baseline,projected,
    truncated:throughMs<now,reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
  }catch(error){if(began)await tx.query('ROLLBACK');throw error;}finally{tx.release();}

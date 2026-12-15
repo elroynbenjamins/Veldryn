@@ -13,7 +13,7 @@ import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHu
 import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
 import {ordinaryHuntProgressionModifiers,regionalHuntPlan,regionalHuntSetPlanReview23,usesDamageDrivenHunts} from './ordinary-hunt';
-import type {HuntOffensiveSet23} from './party-hunt-reactive-review-23';
+import {freshHuntOffensiveCheckpoint23,type HuntOffensiveSet23} from './party-hunt-reactive-review-23';
 import {beginHuntSessionReview23,advanceHuntSessionReview23,summarizeHuntSessionReview23} from './party-hunt-session-review-23';
 import {freshHuntRuneboundCheckpoint23,advanceHuntRuneboundReview23,resolveHuntRuneboundHitReview23,type HuntRuneboundCheckpoint23} from './party-hunt-barrier-review-23';
 import {createGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,guardReviewAnchoredClockV2,type GuardEncounterInputV2,type GuardEncounterStateV2,type GuardReviewCandyV2} from './compact-guard-encounter-v2';
@@ -981,7 +981,7 @@ export function activeCombatRuntimeProjection(state:GameState){
 }
 
 export interface ActiveHuntSkillEffect {atMs:number;name:string;kind:'recovery'|'damage'|'heal'|'shield';amount?:number;source?:'class'|'companion'}
-function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),runeboundReview?:HuntRuneboundCheckpoint23,reviewSupplyHorizonSeconds?:number){
+function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),runeboundReview?:HuntRuneboundCheckpoint23,reviewSupplyHorizonSeconds?:number,offensiveReview?:HuntOffensiveSet23){
  const c=state.character!,activity=state.activity!,startsAtMs=activity?.lastClaimAtMs??nowMs-elapsed*1000;
  const supplyHorizon=reviewSupplyHorizonSeconds??elapsed;
  const unprepared={...state,character:{...c,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,supplyHorizon),prepared=combatRuntimeDetails(state,monsterId,startsAtMs,supplyHorizon);
@@ -990,12 +990,33 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const dynamic=!!plain.huntOptions;
  // Build each deterministic hunt only once per settlement. The timeline,
  // hit replay and partial-claim handling must use the same rolls.
+ // Offensive plans are speculative until replay reaches their lethal boundary.
+ // No checkpoint is returned or persisted. Candy warps wall time and early
+ // reflection can invalidate future casts; neither is supported in this lane.
+ if(offensiveReview){
+  const candy=eventCandyWindow(state,'combat');
+  if(runeboundReview||!dynamic||!plain.compactSkills||!prepared.compactSkills||
+   (activity.progressFraction??0)!==0||(candy&&candy.startsAtMs<nowMs&&candy.endsAtMs>startsAtMs)||
+   [plain,prepared].some(r=>r.tree.retaliation>0||
+    (compactGuardSupportTimelineV2(r.compactSkills)&&r.compactSkills?.support?.some(s=>s.effects.some(e=>e.reflectPct)))))
+   throw Error('party_offensive_unsupported_hunt_clock_or_reflection');
+ }
+ let offensiveCheckpoint=offensiveReview?freshHuntOffensiveCheckpoint23(offensiveReview,startsAtMs):undefined;
+ let nextOffensiveIndex=0;
  const huntPlans=new Map<string,ReturnType<typeof regionalHuntPlan>>();
  const planFor=(index:number,isPrepared:boolean)=>{
    const key=(isPrepared?'prepared:':'plain:')+index;
    let plan=huntPlans.get(key);
    if(!plan){
-     plan=regionalHuntPlan({...((isPrepared?prepared:plain).huntOptions!),seed:seedFor(index)});
+     const options={...((isPrepared?prepared:plain).huntOptions!),seed:seedFor(index)};
+     if(offensiveReview){
+      if(!offensiveCheckpoint||index!==nextOffensiveIndex)throw Error('party_offensive_plan_order');
+      // Consecutive full plan lengths advance this local planner only.
+      // Actual rewards still depend on surviving chronological replay.
+      const review=regionalHuntSetPlanReview23(options,{setId:offensiveReview,elite:false},
+       {startMs:offensiveCheckpoint.throughMs,checkpoint:offensiveCheckpoint});
+      plan=review.plan;offensiveCheckpoint=review.nextCheckpoint;nextOffensiveIndex++;
+     }else plan=regionalHuntPlan(options);
      huntPlans.set(key,plan);
    }
    return plan;
@@ -1939,13 +1960,16 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
  * and exercise inventory, character, mastery, class skill and companion
  * progression on an in-memory copy. No external receipt, reward, persistence,
  * queue advancement or production activation is accepted. */
-/** Terminal disposable candidate for Runebound. Exercise the SAME reward
+/** Terminal disposable candidate for Party Event signatures. Exercise the SAME reward
  * calculation/application as ordinary combat, including actual HP, food,
  * drops, mastery and companion progression. This is not a live claim API.
  * Stop the activity in both lanes: no unsupported partial set cursor can
  * escape into the normal hunt engine. No queued/goal/rule transitions.
  */
-export function settleRuneboundHuntReview23(state:GameState,nowMs:number){
+export type PartyHuntSettlementSet23=HuntOffensiveSet23|'PE_RUNEBOUND_VIGIL';
+export function settlePartyHuntReview23(state:GameState,nowMs:number,setId:PartyHuntSettlementSet23){
+ if(setId!=='PE_RUNEBOUND_VIGIL'&&setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_ECHOHEART_VESTMENT')
+  throw Error('party_hunt_invalid_signature_set');
  const a=state.activity,c=state.character;
  if(!c||a?.kind!=='combat'||a.guardCheckpointReviewV2||!a.soloHuntTreeV2?.compactSkills||
   a.queueManaged||a.queueGoal||a.huntGoal||c.activeIdleRuleIdV40||c.activityQueue?.length||c.classTraining||
@@ -1956,9 +1980,11 @@ export function settleRuneboundHuntReview23(state:GameState,nowMs:number){
  const m=MONSTERS.find(x=>x.id===a.targetId);
  if(!m||m.boss||(a.combatEnemyHp!==undefined&&a.combatEnemyHp!==m.hp))throw Error('party_runebound_invalid_monster');
  const elapsed=(nowMs-a.lastClaimAtMs)/1000;
- const run=(withBarrier:boolean)=>{
+ const run=(withSet:boolean)=>{
   const copy=JSON.parse(JSON.stringify(state)) as GameState;
-  const sim=simulateCombat(copy,m.id,elapsed,nowMs,withBarrier?freshHuntRuneboundCheckpoint23(a.lastClaimAtMs):undefined);
+  const barrier=withSet&&setId==='PE_RUNEBOUND_VIGIL'?freshHuntRuneboundCheckpoint23(a.lastClaimAtMs):undefined;
+  const offensive=withSet&&setId!=='PE_RUNEBOUND_VIGIL'?setId:undefined;
+  const sim=simulateCombat(copy,m.id,elapsed,nowMs,barrier,undefined,offensive);
   const raw=combatRewardFromSimulationV2(copy,m,sim,Math.floor(elapsed));
   const supply=previewDailySupplyTimedReward(copy,raw,'combat');
   const settled=applyCombatSettlementV2(copy,nowMs,nowMs,{shouldStop:false,safety:false,combatRecovery:false},supply,supply.reward,undefined,undefined,undefined,true);
@@ -1966,6 +1992,9 @@ export function settleRuneboundHuntReview23(state:GameState,nowMs:number){
   return {...settled,barrier:sim.runeboundReview??null};
  };
  return {baseline:run(false),projected:run(true),reviewOnly:true as const};
+}
+export function settleRuneboundHuntReview23(state:GameState,nowMs:number){
+ return settlePartyHuntReview23(state,nowMs,'PE_RUNEBOUND_VIGIL');
 }
 
 export function settleGuardHuntReviewV2(state:GameState,nowMs:number){

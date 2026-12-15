@@ -27,6 +27,8 @@ export interface WorldBossPreparationPolicyV147{
  concurrentScouting?:boolean;
  /** Mixed queue support requires the ordinary combat authority cutover. */
  mixedActivityQueues?:boolean;
+ /** Independent opt-in for mixed activity roster switching. Requires V163. */
+ extendedRosterSwitch?:boolean;
  /** Independent reviewed story boss cutover. No client-controlled activation. */
  storyBoss?:{statTreeAuthorityFromMs:number;compactSkillTreeAuthorityFromMs?:number};
  /** Explicit opt-in after the unapplied regional receipt guard is installed. */

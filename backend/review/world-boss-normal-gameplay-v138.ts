@@ -6,6 +6,7 @@
  */
 import {executeGameCommand,validateGameCommand,type GameCommandResult,type GameCommand} from '../../apps/mobile/src/core/game-commands';
 import {claimActivity,previewActivityReward} from '../../apps/mobile/src/core/game';
+import {assertSwitchActivityV164,assertSwitchLanePreservedV164,readSwitchWalletV164} from './world-boss-roster-switch-v164';
 import {isMixedQueueActivityV163,isMixedQueueEntryV163,prepareMixedQueuePolicyV163} from './world-boss-mixed-queue-v163';
 import {prepareWorldBossGatheringQueueV140} from './world-boss-gathering-queue-v140';
 import {GATHERING} from '../../apps/mobile/src/content/skills';
@@ -70,6 +71,8 @@ export interface WorldBossNormalGameplayPortV138{
  verifyMixedQueueFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string)=>Promise<boolean>;
  verifyQueueFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string)=>Promise<boolean>;
  /** Required only for V139 switch. Real external custody checks for both heroes. */
+ extendedRosterSwitch?:boolean;
+ verifyExtendedSwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,direction:'outgoing'|'incoming')=>Promise<boolean>;
  verifySwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,kind:'outgoing_gather'|'incoming_gather'|'idle')=>Promise<boolean>;
  /** Host must certify support for two consecutive normal revisions in one response. */
  verifyAtomicSwitchCommit?:(sql:WorldBossSqlV110,accountId:string)=>Promise<boolean>;
@@ -126,6 +129,7 @@ async function saveSnapshot(sql:WorldBossSqlV110,scope:Scope,previous:Snapshot|n
 export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldBossNormalGameplayPortV138){
  if(!port||[port.verifyStandardCommit,port.prepare,port.project,port.verifyActivityFence,port.hashCommand].some(x=>typeof x!=='function'))return fail('gathering_gameplay_port_unavailable');
  const mixedEnabled=Number.isSafeInteger(port.mixedQueueCombatAuthorityFromMs)&&port.mixedQueueCombatAuthorityFromMs!>0;
+ const extendedSwitch=port.extendedRosterSwitch===true&&mixedEnabled;
  const sourceFor=async(sql:WorldBossSqlV110,scope:Scope)=>{
   const source=await lockedSave(sql,scope.accountId);
   if(source.characterId!==scope.characterId||source.state.character?.id!==scope.characterId)return fail('active_character_required');
@@ -176,49 +180,72 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
  const switchRoster=async(sql:WorldBossSqlV110,scope:Scope,source:Source,previous:Snapshot|null,command:GameCommand,request:Request)=>{
   const targetId=String(command.args?.id);
   if(!UUID.test(targetId)||targetId===scope.characterId)return fail('invalid_gathering_switch');
-  if(!port.verifySwitchFence||!port.verifyAtomicSwitchCommit||await port.verifyAtomicSwitchCommit(sql,scope.accountId)!==true)return fail('gathering_switch_integration_pending');
+  if((extendedSwitch?!port.verifyExtendedSwitchFence:!port.verifySwitchFence)||!port.verifyAtomicSwitchCommit||await port.verifyAtomicSwitchCommit(sql,scope.accountId)!==true)return fail('gathering_switch_integration_pending');
   const targetScope={accountId:scope.accountId,characterId:targetId};
   const owned=await sql.query<{id:string}>('select id::text from public.characters where account_id=$1::uuid and id=$2::uuid for update',[scope.accountId,targetId]);
   if(owned.rows.length!==1)return fail('character_not_owned');
   const incoming=await loadSnapshot(sql,targetScope),targetBefore=parked(source.state,targetId),now=await clock(sql);
-  requireTrackedOrIdle(source.state,previous,now);requireTrackedOrIdle(targetBefore,incoming,now);
-  if(await port.verifySwitchFence(sql,scope.accountId,scope.characterId,previous?'outgoing_gather':'idle')!==true||
-   await port.verifySwitchFence(sql,scope.accountId,targetId,incoming?'incoming_gather':'idle')!==true)return fail('gathering_character_busy');
+  const requireActivity=extendedSwitch?assertSwitchActivityV164:requireTrackedOrIdle;
+  requireActivity(source.state,previous,now);requireActivity(targetBefore,incoming,now);
+  if(extendedSwitch){
+   if(await port.verifyExtendedSwitchFence!(sql,scope.accountId,scope.characterId,'outgoing')!==true||await port.verifyExtendedSwitchFence!(sql,scope.accountId,targetId,'incoming')!==true)return fail('gathering_character_busy');
+  }else if(await port.verifySwitchFence!(sql,scope.accountId,scope.characterId,previous?'outgoing_gather':'idle')!==true||
+   await port.verifySwitchFence!(sql,scope.accountId,targetId,incoming?'incoming_gather':'idle')!==true)return fail('gathering_character_busy');
+  const targetGold=extendedSwitch?await readSwitchWalletV164(sql,targetScope,targetBefore):undefined;
+  const verifyCombat=async(s:GameState,sc:Scope)=>{if(extendedSwitch&&s.activity?.kind==='combat'){if(!port.verifyCombatCompanion)return fail('combat_companion_unverified');await port.verifyCombatCompanion(sql,sc,s);}};
+  await verifyCombat(source.state,scope);await verifyCombat(targetBefore,targetScope);
   let current=source,outgoing=previous;
   // Attribute outgoing rewards to the outgoing character. Both normal
   // commits share one transaction: no partial claim if the switch fails.
   // Reserve a deterministic internal receipt namespace; never accept it
   // from the ordinary candidate request path.
-  if(previous){
+  if(previous||extendedSwitch&&source.state.activity){
    const claim=validateGameCommand({type:'claim'}),hash=await port.hashCommand(claim);
    const childId=INTERNAL_PREFIX+digest([scope.accountId,request.requestId,request.requestHash,scope.characterId]);
    const child=(await sql.query<{receipt:unknown}>('select public.read_online_game_receipt_server_v1($1::uuid,$2) as receipt',[scope.accountId,childId])).rows[0];
    if(!child||json(child.receipt)!==null||!/^[a-f0-9]{64}$/.test(hash))return fail('gathering_switch_receipt_conflict');
-   const p=await prepare(sql,scope,current,now);
-   const result=executeGameCommand(p.state,claim,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:childId,adminQa:false,gatheringRateReview:worldBossGatheringRateHookV126(previous.frozen)});
+   const p=await prepare(sql,scope,current,now,extendedSwitch);
+   const plan=extendedSwitch?await queuePlan(sql,scope,p,previous,now,current.revision):undefined;
+   const result=executeGameCommand(p.state,claim,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:childId,adminQa:false,gatheringRateReview:plan?plan.rateReview:worldBossGatheringRateHookV126(previous!.frozen),...(plan?{queueBoundaryReview:plan.boundaryReview,soloTree:plan.soloTree}:{})});
    if(result.state.character?.id!==scope.characterId)return fail('gathering_character_changed');
-   assertNoQueue(result.state);
-   if(result.state.activity)assertActivity(result.state,previous);else outgoing=null;
+   if(plan)outgoing=plan.finalSnapshot(result.state);
+   else if(!result.state.activity)outgoing=null;
+   requireActivity(result.state,outgoing,now);
+   if(extendedSwitch){
+    assertSwitchLanePreservedV164(targetBefore,parked(result.state,targetId));
+    await verifyCombat(result.state,scope);
+   }
    const step=await commitStep(sql,scope,current,p,claim,result,now,childId,hash);
    current=step.saved;
-   if(outgoing)assertActivity(current.state,outgoing);else await saveSnapshot(sql,scope,previous,null);
+   requireActivity(current.state,outgoing,now);
+   if(plan&&plan.finalSnapshot(current.state)?.digest!==outgoing?.digest)return fail('gathering_queue_commit_unverified');
+   if(extendedSwitch)assertSwitchLanePreservedV164(result.state,current.state);
+   if(previous?.digest!==outgoing?.digest)await saveSnapshot(sql,scope,previous,outgoing);
   }
   // The target activity has not been settled or restarted by the outgoing
   // claim. Preserve its original cursor so its next claim includes offline time.
   const targetCurrent=parked(current.state,targetId);
-  requireTrackedOrIdle(targetCurrent,incoming,now);
+  requireActivity(targetCurrent,incoming,now);
   if(digest(targetCurrent.activity)!==digest(targetBefore.activity))return fail('gathering_parked_activity_changed');
-  const p=await prepare(sql,scope,current,now);
+  if(extendedSwitch){assertSwitchLanePreservedV164(targetBefore,targetCurrent);await verifyCombat(targetCurrent,targetScope);if(await readSwitchWalletV164(sql,targetScope,targetCurrent)!==targetGold)return fail('gathering_switch_wallet_changed');}
+  const p=await prepare(sql,scope,current,now,extendedSwitch);
   const result=executeGameCommand(p.state,command,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:request.requestId,adminQa:false,settledRosterSwitch:{characterId:scope.characterId,atMs:now}});
   if(result.state.character?.id!==targetId||result.contributions.length||result.reward!==undefined||digest(result.state.activity)!==digest(targetCurrent.activity))return fail('gathering_switch_not_verified');
-  requireTrackedOrIdle(result.state,incoming,now);
+  requireActivity(result.state,incoming,now);
   const outgoingParked=parked(result.state,scope.characterId);
-  requireTrackedOrIdle(outgoingParked,outgoing,now);
+  requireActivity(outgoingParked,outgoing,now);
+  if(extendedSwitch){assertSwitchLanePreservedV164(targetCurrent,result.state);assertSwitchLanePreservedV164(current.state,outgoingParked);await verifyCombat(result.state,targetScope);}
   if(digest(outgoingParked.activity)!==digest(current.state.activity))return fail('gathering_parked_activity_changed');
   const step=await commitStep(sql,scope,current,p,command,result,now,request.requestId,request.requestHash);
-  requireTrackedOrIdle(step.saved.state,incoming,now);
+  requireActivity(step.saved.state,incoming,now);
   const readback=parked(step.saved.state,scope.characterId);
-  requireTrackedOrIdle(readback,outgoing,now);
+  requireActivity(readback,outgoing,now);
+  if(extendedSwitch){
+   assertSwitchLanePreservedV164(result.state,step.saved.state);assertSwitchLanePreservedV164(outgoingParked,readback);
+   if(step.saved.characterGold!==targetGold||await readSwitchWalletV164(sql,scope,readback)!==current.characterGold)return fail('gathering_switch_wallet_changed');
+   const [incomingProof,outgoingProof]=await Promise.all([loadSnapshot(sql,targetScope),loadSnapshot(sql,scope)]);
+   if(incomingProof?.digest!==incoming?.digest||outgoingProof?.digest!==outgoing?.digest)return fail('gathering_switch_snapshot_changed');
+  }
   if(digest(readback.activity)!==digest(outgoingParked.activity))return fail('gathering_parked_activity_changed');
   // Both remaining snapshots stay bound to the same character/activity.
   // No grant or claim of the incoming character occurs on selection.
@@ -333,6 +360,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     const native=isWorldBossNativeForegroundV158(source.state.activity)&&!previous;
     const queueOperation=operation==='queue'||hasQueue(source.state)||mixedEnabled&&!!source.state.character?.activityQueueCombatRecovery;
     if(source.state.activity!==null&&!previous&&!native&&!(mixedEnabled&&queueOperation&&isMixedQueueActivityV163(source.state.activity)))throw new WorldBossCommandRejectedV156('legacy_activity_requires_drain');
+    if(operation==='switch'&&extendedSwitch)return switchRoster(sql,scope,source,previous,command,request);
     if(queueOperation){
      if(native&&!mixedEnabled)throw new WorldBossCommandRejectedV156('unsupported_queue');
      if(source.state.character?.classTraining||!mixedEnabled&&source.state.character?.activityQueueCombatRecovery||

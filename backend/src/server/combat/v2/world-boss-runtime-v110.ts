@@ -26,6 +26,8 @@ import {createPremiumCosmeticShopV124,type PremiumCosmeticPortV124} from './worl
 
 import {createGatheringLoadoutsV125,type GatheringActivityFenceV125,type GatheringEquipCommandV125} from './world-boss-gathering-loadouts-v125';
 
+import {readWorldBossRosterOptionsV132} from './world-boss-roster-options-v132';
+
 export const WORLD_BOSS_RUNTIME_V110_LIVE=false as const;
 export interface WorldBossRuntimeConfigV110{
  /** The release switch. Anything but `true` refuses to build the runtime. */
@@ -119,6 +121,12 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
    case 'donate_points':{
     if(!pointCamp)return fail('point_camp_unavailable');
     return pointCamp.donate({...scope,requestId:text(body.requestId),track:body.track as WorldBossCampTrackV109,itemId:text(body.itemId),quantity:body.quantity as number});
+   }
+   case 'raid_screen':{
+    const v=await worldBossOverviewV109(ports,scope);
+    if(!v.pointCamp)return fail('point_camp_unavailable');
+    const heroes=await readWorldBossRosterOptionsV132(config.pg,accountId,config.characterReader);
+    return {schema:'world-boss-raid-screen-v132',eventId,bossId:v.bossId,phase:v.phase,worldMaxHp:v.worldMaxHp,worldRemainingHp:v.worldRemainingHp,attemptsLeft:v.attemptsLeft,canAttack:v.canAttack===true&&!!config.characterReader,pendingAttack:v.pendingAttack??null,attempts:v.attempts,chests:v.chests,heroes};
    }
    case 'attack':return attackWorldBossV109(ports,{...scope,requestId:text(body.requestId),
     characterIds:Array.isArray(body.characterIds)?body.characterIds as string[]:[]});

@@ -7,6 +7,9 @@ import {CONTRIBUTION_TRACKS_V121,campResourcesV121,campTierV121} from '../../../
 import type {WorldBossCampViewV127,WorldBossCampDonationV127,WorldBossCampDonationResultV127} from '../components/WorldBossWarCampPanelV127';
 import type {PremiumBuyCommandV129,PremiumBuyResultV129,PremiumShopViewV129,ContributionBoardV129} from '../components/WorldBossRewardsPanelsV129';
 import {WORLD_BOSS_PREMIUM_SETS_V124} from '../../../../backend/src/server/combat/v2/world-boss-premium-catalog-v129';
+import {raid132,attempt132,replay132,chest132,collection132,type RaidViewV132} from './world-boss-review-decode-v132';
+import type {GatheringMoveV130} from '../components/WorldBossGatheringCollectionPanelV130';
+import type {WorldBossAttemptReceiptV108} from '../../../../backend/src/server/combat/v2/world-boss-season-v108';
 export const WORLD_BOSS_CLIENT_V131_LIVE=false as const;
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const whole=(x:unknown,min=0,max=Number.MAX_SAFE_INTEGER):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<=max;
@@ -89,6 +92,19 @@ export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint
    return {setId:set.id,premiumSpent:set.price,balanceAfter:r.balanceAfter,grantedIds:r.grantedIds as string[]};
   },
   contributionBoard:async(eventId:string)=>decodeBoard(await call({action:'contribution_rankings',eventId,limit:10}),eventId),
+  raid:async(eventId?:string)=>raid132(await call({action:'raid_screen',...(eventId?{eventId}:{})}),eventId),
+  attack:async(view:RaidViewV132,cmd:{requestId:string;characterIds:readonly string[]})=>{
+   const r=await call({action:'attack',eventId:view.eventId,...cmd});
+   if(!object(r)||typeof r.repeated!=='boolean')return fail();
+   return attempt132(r.receipt,view.worldMaxHp);
+  },
+  replay:async(view:RaidViewV132,receipt:WorldBossAttemptReceiptV108)=>replay132(await call({action:'replay',eventId:view.eventId,ordinal:receipt.ordinal}),view,receipt),
+  chest:async(eventId:string,sourceKey:string)=>chest132(await call({action:'open_chest',eventId,sourceKey}),sourceKey),
+  collection:async(scope:Pick<GatheringMoveV130,'characterId'|'skill'|'slot'>,after:string|null=null)=>collection132(await call({action:'gathering_collection',...scope,after,limit:20}),scope),
+  equip:async(cmd:GatheringMoveV130)=>{
+   const r=await call({action:'gathering_equip',...cmd});
+   if(!object(r)||!object(r.receipt)||r.receipt.requestId!==cmd.requestId||r.receipt.characterId!==cmd.characterId||r.receipt.skill!==cmd.skill||r.receipt.slot!==cmd.slot||r.receipt.instanceId!==cmd.instanceId)return fail();
+  },
  };
 }
 export type WorldBossReviewClientV131=ReturnType<typeof createWorldBossReviewClientV131>;

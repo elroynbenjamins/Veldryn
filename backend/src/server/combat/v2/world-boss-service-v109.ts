@@ -346,6 +346,8 @@ export async function buyWorldSigilItemV109(ports:WorldBossPortsV109,cmd:{accoun
 export interface WorldBossOverviewV109{
  readonly eventId:string;readonly bossId:WorldBossIdV108;readonly startsAtMs:number;readonly endsAtMs:number;readonly open:boolean;
  readonly phase:WorldBossPhaseV108;readonly remainingBps:number;readonly defeated:boolean;
+ readonly worldMaxHp:number;readonly worldRemainingHp:number;
+ readonly pendingAttack?:{requestId:string;characterIds:readonly string[]};
  /** Separate calendar state from the HP-based combat phase. */
  readonly battleStartsAtMs?:number;readonly canAttack?:boolean;readonly canDonate?:boolean;
  readonly campProgress?:WorldBossEventRowV109['campProgress'];
@@ -392,6 +394,8 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
    donationsLeft:ev.pointCamp?null:WORLD_BOSS_SIGILS_V108.donationsPerEvent-account.donations,
    sigilsThisEvent:worldBossSigilsEarnedV108(account),sigilCap:WORLD_BOSS_SIGILS_V108.eventCap,
    impactTotal:worldBossImpactTotalV108(account),creditedTotal:worldBossCreditedTotalV108(account),
+   worldMaxHp:e.worldMaxHp,worldRemainingHp:ev.world.remainingHp,
+   ...(current.reservation?{pendingAttack:{requestId:current.reservation.requestId,characterIds:[...current.reservation.roster.characterIds]}}:{}),
    pendingRequestId:current.reservation?.requestId??null,
    attempts:current.attacks.map(a=>a.receipt),
    chests:account.chests.map(c=>({sourceKey:c.sourceKey,kind:c.kind,opened:c.opened})),

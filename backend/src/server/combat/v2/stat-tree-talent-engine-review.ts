@@ -122,12 +122,12 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
    const rows=observe(actor,actor,abilityId,'offensive_cast',now,{element:nature?'nature':undefined});
    const active=actions.get(id(actor))!;
    active.damage=magnitude(rows.filter(r=>r.action!=='queued_nature_damage'),'outgoing_damage',.20);
-   active.natureDamage=magnitude(rows.filter(r=>r.action==='queued_nature_damage'),'outgoing_damage',.20);
+   active.natureDamage=magnitude(rows,'nature_damage',.20);
   }
  }
  function finish(actor:CombatantState,abilityId:string){if(actions.get(id(actor))?.abilityId===abilityId)actions.delete(id(actor));}
  function spend(now:number,actor:CombatantState,ability:AbilityDefinition,spent:number,before:number){
-  const rows=observe(actor,actor,ability.id,'resource_spend',now,{spent,resourceBefore:before,
+  const rows=observe(actor,actor,ability.id,'resource_spend',now,{spent,resourceBefore:before,offensive:ability.effects.some(e=>e.kind==='damage'),
    cooldowns:actor.definition.abilities.map(a=>({abilityId:a.id,nativeOffensive:native(actor,a.id)&&a.effects.some(e=>e.kind==='damage'),
     remainingMs:Math.max(0,(actor.cooldownReadyAt[a.id]??now)-now)}))});
   const action=actions.get(id(actor));
@@ -186,7 +186,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
    if(row.native&&used>0){nativeAbsorbed+=used;if(row.remaining<=1e-7)depleted=true;}
   }
   nativeShields.set(id(target),rows.filter(r=>r.remaining>1e-7));
-  if(nativeAbsorbed<=0||target.hp<=0||source.definition.team===target.definition.team)return;
+  if(nativeAbsorbed<=0||target.hp<=0||source.definition.team===target.definition.team||actions.get(id(source))?.abilityId!==abilityId)return;
   applySecondary(now,target,observe(target,source,abilityId,'shield_absorb',now,{hostile:true,nativeShield:true,absorbed:nativeAbsorbed}));
   if(depleted)applySecondary(now,target,observe(target,source,abilityId,'shield_depleted',now,{hostile:true,nativeShield:true,absorbed:nativeAbsorbed,shieldRemaining:0}));
  }
@@ -203,7 +203,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  function fatal(now:number,source:CombatantState,target:CombatantState,abilityId:string,beforeHp:number){
   // Until boss abilities carry an explicit avoidable-hit marker, only
   // native ordinary attacks and boss basics may consume this survival.
-  if(source.definition.team===target.definition.team||target.hp!==0||beforeHp<=0||
+  if(source.definition.team===target.definition.team||!target.alive||target.hp!==0||beforeHp<=0||
    (source.definition.boss&&abilityId!=='BASIC'))return false;
   const rows=observe(target,source,abilityId,'fatal_hit',now,{beforeHp,afterHp:0,hostile:true,scripted:false});
   const intent=rows.find(r=>r.action==='survive_at_one_hp');if(!intent)return false;

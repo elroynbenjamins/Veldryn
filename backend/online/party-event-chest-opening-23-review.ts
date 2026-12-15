@@ -1,3 +1,4 @@
+import {isPartyGearTierOffered23} from '../src/server/party/weekly-party-gear-tier-policy-23';
 import {partyEventSaveDigest23} from './party-event-save-digest-23';
 /**
  * Private 2.3 end-to-end chest opening composition. Uses the existing
@@ -91,6 +92,7 @@ export function createPartyChestOpeningReview23(pool:ChestPoolV70,ports:PartyChe
   const week=identity(accountId,sourceKey);
   const proof=await ports.readCanonicalProof(tx,accountId,week);
   const evidence=deriveVerifiedPartyChestEvidenceV61(proof,accountId);
+  if(!isPartyGearTierOffered23(evidence.family,evidence.eligibleGearTier))fail('gear_not_supported');
   const source=resolveTrustedPartyChestSourceV77({authenticatedAccountId:accountId,sourceKey,proof});
   const earned=await lockedEarned(tx,accountId,sourceKey);
   // Current source and original earned table must agree. On mismatch

@@ -441,7 +441,7 @@ export function compactResourceStateV2(profile:CompactSkillProfileV2|undefined):
  return profile?.resource?{resource:profile.resource,stacks:0,lastEarnedAt:{},spentTotal:0,pendingDamageBonus:0,pendingCritMultiplierBonus:0,pendingHealingBonus:0,procCounters:{},...(profile.passiveRanks?{passiveRanks:profile.passiveRanks}:{}),...(profile.capstoneId?{capstoneId:profile.capstoneId}:{})}:undefined;
 }
 export function compactGainResourceV2(state:CompactResourceStateV2|undefined,trigger:ResourceTriggerV2,atMs:number,sourceId:string){
- if(!state||!TRIGGERS_V2[state.resource].includes(trigger)||!Number.isFinite(atMs)||atMs<0||!safeId(sourceId)||/^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER)/.test(sourceId))return undefined;
+ if(!state||!TRIGGERS_V2[state.resource].includes(trigger)||!Number.isFinite(atMs)||atMs<0||!safeId(sourceId)||/^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER|V2_MASTERY)/.test(sourceId))return undefined;
  const key=trigger+':'+sourceId;
  if(state.lastEarnedAt[key]===atMs)return undefined;
  state.lastEarnedAt[key]=atMs;

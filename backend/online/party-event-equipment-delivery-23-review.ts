@@ -1,3 +1,4 @@
+import {partyEventSaveDigest23} from './party-event-save-digest-23';
 /**
  * Party Events 2.3 exact-copy physical delivery candidate.
  * This module uses the actual online/mobile GameState model, not the
@@ -60,10 +61,10 @@ export function preparePartyEventPhysicalDelivery23(input:Source23,qaEnabled=fal
  const affixes=normalizeEquipmentBonuses(itemId,r.rarity,r.affixes,9);
  if(!affixes||digest(affixes)!==digest(r.affixes))fail('affix_policy_parity');
  if(!Number.isInteger(r.quality)||r.quality<0||r.quality>100)fail('invalid_quality');
- const sourceDigest=digest({accountId,revision,state,instanceId:q.itemInstanceId,
+ const sourceDigest=partyEventSaveDigest23({accountId,revision,state,instanceId:q.itemInstanceId,
   roll:r,createdAtMs});
  if(input.verifyFrozenSource(sourceDigest)!==true||
-  digest({accountId,revision,state,instanceId:q.itemInstanceId,roll:r,createdAtMs})!==sourceDigest)
+  partyEventSaveDigest23({accountId,revision,state,instanceId:q.itemInstanceId,roll:r,createdAtMs})!==sourceDigest)
   fail('unverified_or_changed_source');
  const owner=r.recipientCharacterId;
  const chars=[state.character,...(state.otherCharacters??[]).map(c=>c.character)];
@@ -143,11 +144,11 @@ export function preparePartyEventPhysicalDelivery23(input:Source23,qaEnabled=fal
  const stats=enhancedGearStatsAtRank(restored,itemId,0,instance.id);
  if(!close(stats.attack,r.baseStats.attack)||!close(stats.defense,r.baseStats.defense)||!close(stats.hp,r.baseStats.hp))
   fail('effective_stat_parity_failed');
- if(digest({accountId,revision,state,instanceId:q.itemInstanceId,roll:r,createdAtMs})!==sourceDigest)
+ if(partyEventSaveDigest23({accountId,revision,state,instanceId:q.itemInstanceId,roll:r,createdAtMs})!==sourceDigest)
   fail('original_state_mutated');
  const receipt={sourceKey:r.sourceKey,instanceId:instance.id,accountId,ownerCharacterId:owner,
   itemId,templateKey:r.templateKey,sourceRevision:revision,location,rollDigest:r.snapshotDigest,
-  sourceDigest,candidateStateDigest:digest(next),physicallyPrepared:true as const,committed:false as const};
+  sourceDigest,candidateStateDigest:partyEventSaveDigest23(next),physicallyPrepared:true as const,committed:false as const};
  return {version:'party-event-physical-delivery-23-review' as const,status:'candidate' as const,
   reason:null,state:next,receipt,committable:false as const};
 }
@@ -231,7 +232,7 @@ export async function persistPartyEventPhysicalDelivery23(tx:ChestSqlV70,input:{
  const createdAtMs=safeRevision(custody[0].created_ms);
  // The comparison digest originates from the locked database read and
  // verified immutable roll above, not from caller-provided item stats.
- const frozenDigest=digest({accountId,revision,state,instanceId:q.itemInstanceId,roll:q.roll,createdAtMs});
+ const frozenDigest=partyEventSaveDigest23({accountId,revision,state,instanceId:q.itemInstanceId,roll:q.roll,createdAtMs});
  const candidate=preparePartyEventPhysicalDelivery23({accountId,revision,state,quarantined:q,createdAtMs,
   verifyFrozenSource:d=>d===frozenDigest},true);
  if(candidate.status!=='candidate'||!candidate.receipt)
@@ -245,7 +246,7 @@ export async function persistPartyEventPhysicalDelivery23(tx:ChestSqlV70,input:{
  if(updated.length!==1||safeRevision(updated[0].revision)!==revision+1)fail('game_state_cas_failed');
  const checked=(await tx.query<{character_id:string;revision:number|string;state:unknown}>(readGameSql,[accountId])).rows;
  if(checked.length!==1||checked[0].character_id!==row.character_id||safeRevision(checked[0].revision)!==revision+1||
-  digest(decode<GameState>(checked[0].state))!==d.candidateStateDigest)fail('physical_state_readback_failed');
+  partyEventSaveDigest23(decode<GameState>(checked[0].state))!==d.candidateStateDigest)fail('physical_state_readback_failed');
  await tx.query('INSERT INTO private.party_event_physical_delivery_23_review '+
   '(source_key,drop_index,instance_id,account_id,owner_character_id,item_id,template_key,source_revision,committed_revision,location,roll_digest,source_digest,candidate_state_digest) '+
   'VALUES($1,0,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7::bigint,$8::bigint,$9,$10,$11,$12)',

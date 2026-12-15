@@ -1942,8 +1942,17 @@ function makeV21Loadout(classId:ClassIdV2,specIndex:0|1,targetTier:1|2|3|4,targe
       fight.compareMastery(1,effect(1,'effect_critical_surge'),1),
       fight.compareMastery(2,effect(2,'effect_ruin'),1),
      ];
-     fight.rejectMastery(3,effect(3,'effect_mercy'),1);
+     mixedMastery.push(fight.compareMastery(3,effect(3,'effect_shared_resolve'),0),fight.compareMastery(3,effect(3,'effect_benediction'),0));
+     fight.rejectMastery(3,effect(3,'effect_aegis'),0);
      console.log('PRIVATE_MASTERY_GEM_COEXISTENCE '+JSON.stringify(mixedMastery));
+    }
+    if(process.env.VELDRYN_REVIEW_MASTERY_GEMS==='1'&&profile.level===60&&partyIndex===1&&spec===0&&seed===0){
+     const effect=(i:number,family:string)=>members[i].effects.find(e=>e.family===family&&e.rank===3)!.projection;
+     console.log('PRIVATE_MASTERY_GEM_SUPPORT '+JSON.stringify([
+      fight.compareMastery(3,effect(3,'effect_mercy'),1),
+      fight.compareMastery(1,effect(1,'effect_battle_rhythm'),1),
+     ]));
+     fight.rejectMastery(3,effect(3,'effect_renewal'),1);
     }
     for(const [i,member] of members.entries())for(const [j,arm] of arms.entries())
      rows.push({classId:member.classId,spec,arm,boss:profile.id,seed,result:fight(i,member.variants[j],seed===0&&j===0)});

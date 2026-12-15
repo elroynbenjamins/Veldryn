@@ -34,7 +34,7 @@ assert.equal(talentBarrierDisplayDraft(mixed,'hero',3000).remaining,75);
 assert.equal(talentBarrierDisplayDraft(mixed,'hero',8000).remaining,0);
 assert.equal(talentBarrierDisplayDraft(mixed,'other',3000).remaining,0);
 const totals=summarizeTalentBarrierReplayDraft(mixed,'hero',10000);
-assert.deepEqual(totals,{granted:240,absorbed:95,expired:75,replaced:30,uptimeMs:8500,uptimeFraction:.85});
+assert.deepEqual(totals,{granted:240,absorbed:95,expired:75,replaced:30,budgetLimited:0,uptimeMs:8500,uptimeFraction:.85});
 const multi=createTalentBarrierLedgerDraft(()=>{});
 assert.equal(multi.grant(0,'one','hero',a,80,6000,120),80);
 assert.equal(multi.grant(0,'two','hero',a,80,6000,120),40,'same node on different owners is distinct');
@@ -42,3 +42,32 @@ assert.equal(multi.grant(0,'one','other',a,80,6000,120),80,'cap is per recipient
 assert.equal(multi.available('hero',0),120);
 assert.equal(multi.available('other',0),80);
 console.log('PASS: owned mastery barrier cap, replacement, absorption, expiry, replay and uptime');
+
+const limitedEvents:TalentBarrierEventDraft[]=[];
+const limited=createTalentBarrierLedgerDraft(e=>limitedEvents.push(e));
+limited.grant(0,'first','hero',a,80,6000,120);
+limited.grant(100,'second','hero',b,40,6000,120);
+limited.grant(100,'first','other',a,80,6000,120);
+// A 40 HP Mercy grant arrives on a 1000 HP recipient. Keep gem at 40,
+// reduce the available mastery capacity from 120 to 80.
+limited.limitCapacity(200,'hero',80);
+assert.equal(limited.available('hero',200),80);
+assert.equal(limited.available('other',200),80);
+assert.equal(limitedEvents.at(-1)?.kind,'budget_limited');
+assert.equal(limitedEvents.at(-1)?.ownerId,'second');
+assert.equal(limitedEvents.at(-1)?.amount,40);
+limited.limitCapacity(201,'hero',60);
+assert.equal(limited.available('hero',201),60);
+assert.equal(limitedEvents.at(-1)?.remaining,60,'partial segment keeps ownership and expiry');
+assert.deepEqual(limited.snapshot(201),projectTalentBarrierReplayDraft(limitedEvents,201));
+const limitedReplay=limitedEvents.map(e=>({atMs:e.atMs,type:e.kind==='granted'?'shield':'passive_trigger',actorId:e.ownerId,targetId:e.targetId,
+ abilityId:e.sourceId,amount:e.amount,expiresAtMs:e.expiresAt,detail:'private_qa_mastery:barrier:'+e.kind+':'+e.remaining}));
+assert.equal(talentBarrierDisplayDraft(limitedReplay,'hero',201).remaining,60);
+assert.equal(summarizeTalentBarrierReplayDraft(limitedReplay,'hero',201).budgetLimited,60);
+assert.equal(summarizeTalentBarrierReplayDraft(limitedReplay,'hero',201).absorbed,0);
+limited.limitCapacity(202,'hero',120);
+assert.equal(limited.available('hero',202),60,'freed capacity never resurrects a removed shield');
+assert.equal(limited.grant(300,'second','hero',b,80,6000,120),60);
+assert.equal(limited.available('hero',300),120);
+assert.throws(()=>limited.limitCapacity(301,'hero',NaN),/mastery_barrier_capacity/);
+console.log('PASS: gem-priority barrier capacity, separate lifecycle, replay and freed headroom');

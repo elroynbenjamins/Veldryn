@@ -413,11 +413,11 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
   const emptyTree=run(projections,baseline,{index,path,empty:true});
   assert.deepEqual(emptyTree,control,'zero allocated talents preserve existing gem result');
   const full=run(projections,baseline,{index,path,empty:false});
-  const traces=full.events.filter(e=>e.detail?.startsWith('private_qa_mastery:gem_damage_budget:')||e.detail?.startsWith('private_qa_mastery:gem_reduction_budget:'));
+  const traces=full.events.filter(e=>e.detail?.startsWith('private_qa_mastery:gem_damage_budget:')||e.detail?.startsWith('private_qa_mastery:gem_reduction_budget:')||e.detail?.startsWith('private_qa_mastery:gem_shield_output_budget:'));
   for(const e of traces){
    const parts=e.detail!.split(':'),gem=Number(parts[2]),combined=Number(parts[3]);
    const cap=parts[1]==='gem_reduction_budget'?TALENT_CHANNEL_CAPS.damage_reduction:
-    parts[4]==='periodic'?TALENT_CHANNEL_CAPS.ramping_periodic_damage:TALENT_CHANNEL_CAPS.outgoing_damage;
+    parts[1]==='gem_shield_output_budget'?TALENT_CHANNEL_CAPS.armor_to_shield_multiplier:parts[4]==='periodic'?TALENT_CHANNEL_CAPS.ramping_periodic_damage:TALENT_CHANNEL_CAPS.outgoing_damage;
    assert.ok(Number.isFinite(gem)&&Number.isFinite(combined)&&Number.isFinite(e.amount));
    assert.ok(Math.abs(combined-gem-e.amount!)<1e-8);
    assert.ok(combined<=Math.max(cap,gem)+1e-8);

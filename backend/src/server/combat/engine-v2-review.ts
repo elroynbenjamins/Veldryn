@@ -895,7 +895,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(effect.kind==='heal')return applyHeal(now,source,target,effect,abilityId);
     if(effect.kind==='shield'){if(v2Encounter&&!target.alive)return;if(worldBossGuardReview&&source===target&&target.definition.id===worldBossGuardReview.bossId&&abilityId.startsWith('WB2_')){worldBossGuardReview.restore(now,abilityId,Math.max(0,effect.flat??0));return;}const gemSupport=privateDamageGem?.supportMultiplier(now,source,target,abilityId,'shield')??1;
       const masteryShield=talentReview?.shield(source,abilityId)??0;
-      const masteryShieldMultiplier=mixedTalentGem?reconcileGemTalentPositiveDraft('armor_to_shield_multiplier',[{sourceId:'resolved_mastery',amount:masteryShield}],resolvedGemSupportDraft(gemSupport)).incrementalMultiplier:1+masteryShield;
+      const shieldBudget=mixedTalentGem?reconcileGemTalentPositiveDraft('armor_to_shield_multiplier',[{sourceId:'resolved_mastery',amount:masteryShield}],resolvedGemSupportDraft(gemSupport)):undefined;
+      const masteryShieldMultiplier=shieldBudget?.incrementalMultiplier??1+masteryShield;
+      if(shieldBudget&&masteryShield>0)events.push({atMs:now,type:'passive_trigger',actorId:source.definition.id,targetId:target.definition.id,abilityId:'V2_MASTERY:shared_shield_output_budget',amount:shieldBudget.talentFraction,detail:'private_qa_mastery:gem_shield_output_budget:'+shieldBudget.gemFraction+':'+shieldBudget.combinedFraction});
       const requested=Math.max(0,1+modifier(target,'shield_received',now))*Math.max(0,(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*gemShieldMultiplierV1(source,now)*(source.definition.alchemyModifiers?.shielding??1)*
       thresholdSupportMultiplier(source,target,abilityId,effect.shieldBelowHpPct,effect.shieldBonus)*
       (source.combatV2?reactiveShieldMultiplierV2(source,target,now):1)*
@@ -1078,11 +1080,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   };
   for(let now=0; now<=maxMs; now+=tick){
     talentReview?.tick(now);
-    const shieldRead=(actor:CombatantState,throughMs=now)=>{
-      const total=talentReview?.availableShield(actor,now,throughMs)??actor.shield;
-      if(!mixedTalentGem||!privateDamageGem)return total;
-      return Math.max(0,total-privateDamageGem.masteryOwnedShieldHp(now,actor)+privateDamageGem.masteryOwnedShieldHp(now,actor,throughMs));
-    };
+    const shieldRead=(actor:CombatantState,throughMs=now)=>talentReview?.availableShield(actor,now,throughMs)??actor.shield;
     if(privateDamageGem){
       const life=privateDamageGem.tickLifecycle(now);
       for(const row of life.expired){

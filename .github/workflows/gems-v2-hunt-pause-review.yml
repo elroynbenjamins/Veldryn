@@ -1,0 +1,58 @@
+name: Gems 2.0 explicit hunt pause candidate
+on:
+  push:
+    branches: ['review/2.0.2-gems-hunt-pause']
+    paths: ['.github/workflows/gems-v2-hunt-pause-review.yml','apps/mobile/src/content/gem-transition-v2.ts','apps/mobile/tests/gem-progression-v1.ts','backend/online/tests/native-gem-release-enabled.ts']
+permissions:
+  contents: read
+concurrency:
+  group: gems-v2-hunt-pause-review
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile --prefer-offline
+          pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+      - name: Default-off regression including explicit pause and resume boundaries
+        run: node tools/run-mobile-tests.mjs gem-progression-v1
+      - name: Rehearse normal and explicitly paused native issuance without disabling consumers
+        env:
+          GEMS_V2_GATE_ON_QA: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          f=apps/mobile/src/content/gem-transition-v2.ts
+          pause=NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2
+          trap 'git restore -- "$f"' EXIT
+          grep -Fxq "export const $pause:boolean=false;" "$f"
+          for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2; do
+            grep -Fxq "export const $flag:boolean=false;" "$f"
+            sed -i "s/export const $flag:boolean=false;/export const $flag:boolean=true;/" "$f"
+          done
+          pnpm --dir backend exec tsc -p tsconfig.online.json
+          node backend/dist/online/backend/online/tests/native-gem-release-enabled.js
+          sed -i "s/export const $pause:boolean=false;/export const $pause:boolean=true;/" "$f"
+          grep -Fxq "export const $pause:boolean=true;" "$f"
+          pnpm --dir backend exec tsc -p tsconfig.online.json
+          node backend/dist/online/backend/online/tests/native-gem-release-enabled.js
+      - name: Check release source was restored
+        if: always()
+        run: git diff --exit-code -- apps/mobile/src/content/gem-transition-v2.ts
+# Review only. No credentials, hosted calls, release activation, generated commits or deployment.

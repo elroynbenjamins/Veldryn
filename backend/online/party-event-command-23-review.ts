@@ -116,8 +116,11 @@ export function createPartyEventCommandReview23(pool:ChestPoolV70,ports:{
    }
    const rows=(await tx.query<{snapshot:unknown}>(PARTY_EVENT_READONLY_STATUS_SQL_V33,[accountId])).rows;
    if(rows.length>1)fail('ambiguous_status');
-   const status=rows.length===1?parsePartyEventReadOnlyStatusV33(decode(rows[0].snapshot)):null;
-   if(status&&Date.parse(status.eventStartsAt)!==week)fail('status_scope_mismatch');
+   const current=rows.length===1?parsePartyEventReadOnlyStatusV33(decode(rows[0].snapshot)):null;
+   // Historical exact retry: acknowledge the original durable receipt
+   // without attaching a different event's status or mutating that event.
+   const status=current&&Date.parse(current.eventStartsAt)===week?current:null;
+   if(current&&!status&&!previous.length)fail('status_scope_mismatch');
    if(!previous.length&&!status)fail('missing_command_readback');
    const response:PartyCommandResult23={schema:PARTY_COMMAND_23_VERSION,requestId:command.requestId,
     accepted:true,reviewOnly:true,statusRaw:{schema:'party-event-status-http-v39',claimsEnabled:false,

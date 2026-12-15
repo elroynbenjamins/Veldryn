@@ -4,12 +4,13 @@
 import {randomUUID} from 'node:crypto';
 import type {ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
-const version='party-mixed-checkpoint-23-review-v5-natural-tail' as const;
+const version='party-mixed-checkpoint-23-review-v6-partition-proof' as const;
 const MAX_STEPS=600,MAX_RECORD=2*1024*1024,MAX_CHAIN=32*1024*1024;
 type Scope={accountId:string;characterId:string;expectedRevision:number;requestId:string};
-export type PartyMixedCheckpointRequest23=Scope&({kind:'begin';durationMs:number}|{kind:'status'}|{kind:'advance';expectedSequence:number;expectedDigest:string});
+export type PartyMixedPartition23='standard'|'offset';
+export type PartyMixedCheckpointRequest23=Scope&({kind:'begin';durationMs:number;partition?:PartyMixedPartition23}|{kind:'status'}|{kind:'advance';expectedSequence:number;expectedDigest:string});
 type Authority={sourceDigest:string;equipmentDigest:string;buildDigest:string;startedAtMs:number;now:number;maxDurationMs:number};
-type Frozen={version:typeof version;scope:Scope;sourceDigest:string;equipmentDigest:string;buildDigest:string;startedAtMs:number;endMs:number};
+type Frozen={version:typeof version;scope:Scope;sourceDigest:string;equipmentDigest:string;buildDigest:string;startedAtMs:number;endMs:number;partition:PartyMixedPartition23};
 type Pair={baseline:unknown;projected:unknown};
 type Session={id:string;snapshot:unknown;snapshot_digest:string}&Record<string,unknown>;
 type Step={sequence:number;prior_digest:string|null;projection:unknown;checkpoint_digest:string}&Record<string,unknown>;
@@ -24,7 +25,8 @@ function pack(value:unknown){
  return json;
 }
 export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,request:PartyMixedCheckpointRequest23,authority:Authority,engine:{
- begin(endMs:number):P;advance(previous:P,endMs:number):Promise<P>;
+ begin(endMs:number):P;advance(previous:P,endMs:number,partition:PartyMixedPartition23):Promise<P>;
+ partitionMark(value:P):unknown;
  validate(value:P,endMs:number):void;validateTransition(previous:P,next:P,endMs:number):void;completed(value:P):boolean;
  encode(value:P,previous?:P):unknown;decode(record:unknown,previous?:P):P;
 }){
@@ -34,7 +36,7 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
   !sha(authority.sourceDigest)||!sha(authority.equipmentDigest)||!sha(authority.buildDigest)||
   !int(authority.startedAtMs,0,Number.MAX_SAFE_INTEGER)||!int(authority.now,authority.startedAtMs+1000,Number.MAX_SAFE_INTEGER)||
   !int(authority.maxDurationMs,1000,108000000)||
-  (request.kind==='begin'?!int(request.durationMs,1000,authority.maxDurationMs):
+  (request.kind==='begin'?(!int(request.durationMs,1000,authority.maxDurationMs)||(request.partition!==undefined&&request.partition!=='standard'&&request.partition!=='offset')):
    request.kind==='status'?false:request.kind!=='advance'||!int(request.expectedSequence,0,MAX_STEPS-1)||!sha(request.expectedDigest)))fail('scope');
  const serialize=(value:P,prior?:P)=>{
   const json=pack(engine.encode(value,prior));
@@ -49,7 +51,7 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
   if(request.kind!=='begin')fail('missing_session');
   const endMs=authority.startedAtMs+request.durationMs;
   if(endMs>authority.now)fail('future_horizon');
-  const f:Frozen={version,scope,sourceDigest:authority.sourceDigest,equipmentDigest:authority.equipmentDigest,buildDigest:authority.buildDigest,startedAtMs:authority.startedAtMs,endMs};
+  const f:Frozen={version,scope,sourceDigest:authority.sourceDigest,equipmentDigest:authority.equipmentDigest,buildDigest:authority.buildDigest,startedAtMs:authority.startedAtMs,endMs,partition:request.partition??'standard'};
   const id=randomUUID(),hash=digest(f),initial=engine.begin(endMs);engine.validate(initial,endMs);
   const json=serialize(initial);
   const checkpoint=digest({id,source:hash,sequence:0,prior:null,projection:JSON.parse(json)});
@@ -63,7 +65,8 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
  if(!uuid(s.id)||!f||f.version!==version||digest(f)!==s.snapshot_digest||digest(f.scope)!==digest(scope)||
   f.sourceDigest!==authority.sourceDigest||f.equipmentDigest!==authority.equipmentDigest||f.buildDigest!==authority.buildDigest||
   f.startedAtMs!==authority.startedAtMs||!int(f.endMs-f.startedAtMs,1000,authority.maxDurationMs)||f.endMs>authority.now||
-  (request.kind==='begin'&&request.durationMs!==f.endMs-f.startedAtMs))fail('session_conflict');
+  (f.partition!=='standard'&&f.partition!=='offset')||
+  (request.kind==='begin'&&(request.durationMs!==f.endMs-f.startedAtMs||(request.partition??'standard')!==f.partition)))fail('session_conflict');
  const meta=(await tx.query<{sequence:number;prior_digest:string|null;checkpoint_digest:string;bytes:string}>(
   'SELECT sequence,prior_digest,checkpoint_digest,octet_length(projection::text)::text AS bytes FROM private.party_event_mixed_review_steps_23 WHERE session_id=$1::uuid ORDER BY sequence LIMIT 602',[s.id])).rows;
  if(meta.length<1||meta.length>MAX_STEPS+1||meta.some((row,i)=>row.sequence!==i||!sha(row.checkpoint_digest)||
@@ -81,6 +84,7 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
   return {row,projection};
  };
  let head:Verified|undefined,initial:Verified|undefined,retryPrior:Verified|undefined,retryResult:Verified|undefined;
+ const marks:unknown[]=[];
  const PAGE=8;
  for(let offset=0;offset<meta.length;offset+=PAGE){
   const count=Math.min(PAGE,meta.length-offset);
@@ -90,6 +94,7 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
    const sequence=offset+j;
    head=verify(rows[j],sequence,head);
    if(head.row.checkpoint_digest!==meta[sequence].checkpoint_digest)fail('metadata_digest');
+   marks.push(engine.partitionMark(head.projection));
    if(sequence===0)initial=head;
    if(request.kind==='advance'){
     if(sequence===request.expectedSequence)retryPrior=head;
@@ -113,7 +118,7 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
    engine.validateTransition(prior.projection,selected.projection,f.endMs);
   }else{
    if(engine.completed(prior.projection))fail('already_completed');
-   const previousHash=digest(prior.projection),next=await engine.advance(prior.projection,f.endMs);
+   const previousHash=digest(prior.projection),next=await engine.advance(prior.projection,f.endMs,f.partition);
    if(digest(prior.projection)!==previousHash)fail('mutated_prior');
    engine.validate(next,f.endMs);engine.validateTransition(prior.projection,next,f.endMs);
    const sequence=request.expectedSequence+1,json=serialize(next,prior.projection);
@@ -124,9 +129,10 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
    if(rows.length!==1)fail('missing_readback');
    selected=verify(rows[0],sequence,prior);engine.validate(selected.projection,f.endMs);
    if(selected.row.checkpoint_digest!==hash||digest(selected.projection)!==digest(next))fail('readback');
+   marks.push(engine.partitionMark(selected.projection));
    wrote=true;
   }
  }
  return {projection:selected.projection,wrote,metadata:{version,sessionId:s.id,sequence:selected.row.sequence,checkpointDigest:selected.row.checkpoint_digest,
-  endMs:f.endMs,completed:engine.completed(selected.projection),replayed:!wrote,created,reviewOnly:true as const,rewardsGranted:false as const}};
+  endMs:f.endMs,partition:f.partition,partitionDigest:digest(marks.slice(0,selected.row.sequence+1)),completed:engine.completed(selected.projection),replayed:!wrote,created,reviewOnly:true as const,rewardsGranted:false as const}};
 }

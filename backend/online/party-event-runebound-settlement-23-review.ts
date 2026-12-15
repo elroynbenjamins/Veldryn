@@ -18,7 +18,7 @@ import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
 import {runPartySettlementCheckpoint23,type PartySettlementCheckpointRequest23} from './party-event-settlement-checkpoint-23-review';
 import {runPartyIncrementalCheckpoint23,type PartyIncrementalCheckpointRequest23} from './party-event-incremental-checkpoint-23-review';
 import {encodePartyMixedPair23,decodePartyMixedPair23} from './party-event-mixed-cursor-codec-23';
-import {runPartyMixedCheckpoint23,type PartyMixedCheckpointRequest23} from './party-event-mixed-checkpoint-23-review';
+import {runPartyMixedCheckpoint23,type PartyMixedCheckpointRequest23,type PartyMixedPartition23} from './party-event-mixed-checkpoint-23-review';
 import {encodePartyIncrementalPair23,decodePartyIncrementalPair23} from './party-event-incremental-cursor-codec-23';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 function fail(reason:string):never{throw Error('party_runebound_settlement_23_'+reason);}
@@ -72,14 +72,16 @@ export async function reviewPartyHuntRepeatedQueueSettlement23(pool:ChestPoolV70
  return reviewSettlement(pool,ports,scope,qaEnabled,undefined,undefined,false,undefined,'repeated');
 }
 /** Persist only disposable mixed-queue boundary projections. */
-export async function reviewPartyHuntMixedCheckpoint23(pool:ChestPoolV70,ports:SettlementPorts,request:PartyMixedCheckpointRequest23,qaEnabled=false){
- if(!request)fail('invalid_mixed_checkpoint_request');
+type MixedReviewRequest23=PartyMixedCheckpointRequest23&{compareRequestId?:string};
+export async function reviewPartyHuntMixedCheckpoint23(pool:ChestPoolV70,ports:SettlementPorts,request:MixedReviewRequest23,qaEnabled=false){
+ if(!request||(request.compareRequestId!==undefined&&(request.kind!=='status'||typeof request.compareRequestId!=='string'||
+  !/^[A-Za-z0-9:_-]{8,128}$/.test(request.compareRequestId)||request.compareRequestId===request.requestId)))fail('invalid_mixed_checkpoint_request');
  return reviewSettlement(pool,ports,request,qaEnabled,undefined,undefined,false,undefined,undefined,request);
 }
 async function reviewSettlement(pool:ChestPoolV70,ports:{
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
  resolveEntropyKey(version:string):Uint8Array;
-},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false,incremental?:IncrementalReviewRequest23,queueHandoff?:'handoff'|'tail'|'mixed'|'repeated',mixedCheckpoint?:PartyMixedCheckpointRequest23){
+},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false,incremental?:IncrementalReviewRequest23,queueHandoff?:'handoff'|'tail'|'mixed'|'repeated',mixedCheckpoint?:MixedReviewRequest23){
  if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
  if(!scope||!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!Number.isSafeInteger(scope.expectedRevision)||scope.expectedRevision<1||
   typeof ports?.verifyDisposableFixture!=='function'||typeof ports.resolveEntropyKey!=='function')fail('invalid_scope');
@@ -124,13 +126,13 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   const equipmentDigest=digest(verified),startedAtMs=activity.lastClaimAtMs;
   if(mixedCheckpoint){
    type Lane={state:GameState;legs:number;noncombatSteps:number;tailPending:boolean;throughMs:number;done:boolean;reason:string|null;
-    noncombatReceipt:string|null;
+    noncombatReceipt:string|null;auditDigest:string|null;
     recovery:PartyQueueRecoveryLaunch23|null;cursor:PartyHuntBoundaryCursor23|null;
     cursorSourceDigest:string|null;cursorEquipmentDigest:string|null;
     receipt:null|{setId:PartyHuntSettlementSet23|null;cursorDigest:string;rewardDigest:string;equipmentDigest:string}};
    type Pair={baseline:Lane;projected:Lane};
    const begin=():Pair=>{
-    const lane=():Lane=>({state:JSON.parse(JSON.stringify(state)),legs:0,noncombatSteps:0,tailPending:false,noncombatReceipt:null,throughMs:startedAtMs,done:false,reason:null,recovery:null,cursor:null,cursorSourceDigest:null,cursorEquipmentDigest:null,receipt:null});
+    const lane=():Lane=>({state:JSON.parse(JSON.stringify(state)),legs:0,noncombatSteps:0,tailPending:false,noncombatReceipt:null,auditDigest:null,throughMs:startedAtMs,done:false,reason:null,recovery:null,cursor:null,cursorSourceDigest:null,cursorEquipmentDigest:null,receipt:null});
     return {baseline:lane(),projected:lane()};
    };
    const validate=(pair:Pair,endMs:number)=>{
@@ -153,7 +155,9 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
       fail('mixed_checkpoint_lane_scope');
     }
    };
-   const advanceLane=async(prior:Lane,endMs:number,withSignatures:boolean):Promise<Lane>=>{
+   const audit=(prior:Lane,next:Lane,kind:'combat'|'noncombat')=>digest({previous:prior.auditDigest,kind,legs:next.legs,noncombatSteps:next.noncombatSteps,
+    throughMs:next.throughMs,saveDigest:digest(next.state),receipt:kind==='combat'?next.receipt:next.noncombatReceipt});
+   const advanceLane=async(prior:Lane,endMs:number,withSignatures:boolean,partition:PartyMixedPartition23):Promise<Lane>=>{
     if(prior.done)return prior;
     let current:GameState=JSON.parse(JSON.stringify(prior.state));
     const a=current.activity,hero=current.character;
@@ -168,10 +172,11 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      if(!final.character||result.segments.length!==1||
       (result.tailPending&&(!next||next.kind==='combat'||next.lastClaimAtMs<prior.throughMs||
        (next.lastClaimAtMs===prior.throughMs&&digest(final)===digest(current)))))fail('mixed_checkpoint_tail_no_progress');
-     return {...prior,state:final,noncombatSteps:prior.noncombatSteps+1,tailPending:result.tailPending,
+     const updated:Lane={...prior,state:final,noncombatSteps:prior.noncombatSteps+1,tailPending:result.tailPending,
       noncombatReceipt:digest({previous:prior.noncombatReceipt,segments:result.segments,save:digest(final)}),
       throughMs:next?.lastClaimAtMs??endMs,done:!result.nextCombat&&!result.tailPending,
       reason:result.nextCombat||result.tailPending?null:'terminal_projection',recovery:result.recoveryLaunch};
+     return {...updated,auditDigest:audit(prior,updated,'noncombat')};
     }
     if(a.kind!=='combat')fail('mixed_checkpoint_missing_hunt');
     if(endMs-a.lastClaimAtMs<1000){
@@ -204,7 +209,11 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     if(prior.cursor&&(prior.cursor.setId!==activeSet||prior.cursorSourceDigest!==frozenSourceDigest||prior.cursorEquipmentDigest!==verifiedEquipmentDigest))
      fail('mixed_checkpoint_inflight_authority_changed');
     if(prior.recovery&&!probePartyQueueRecovery23(current,endMs,activeSet,prior.recovery).ready)fail('mixed_checkpoint_recovery_unsafe');
-    const result=reviewPartyHuntMixedQueue23(current,endMs,activeSet,nextTree,true,{previous:prior.cursor??undefined,maxAdvanceMs:endMs-startedAtMs<=300000?30000:partyIncrementalMaxStepMs23(endMs-startedAtMs)}),final=result.finalState;
+    const standardStep=endMs-startedAtMs<=300000?30000:partyIncrementalMaxStepMs23(endMs-startedAtMs);
+    // Offset partitions remain large enough to complete the maximum horizon
+    // within 600 advances, including bounded natural handoffs.
+    const step=partition==='offset'?Math.floor(standardStep*15/16):standardStep;
+    const result=reviewPartyHuntMixedQueue23(current,endMs,activeSet,nextTree,true,{previous:prior.cursor??undefined,maxAdvanceMs:step}),final=result.finalState;
     if(!final){
      const cursor=result.first.cursor;
      if(cursor.throughMs<=prior.throughMs||cursor.throughMs>=endMs||cursor.stoppedReason||result.first.goalReached)
@@ -214,25 +223,28 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     if(!final?.character||result.first.reward.kills!==result.first.cursor.completed.length||
      (result.nextCombat&&(final.character.activityQueue?.length??0)>=(hero.activityQueue?.length??0)))fail('mixed_checkpoint_invalid_leg');
     const next=final.activity,throughMs=next?.lastClaimAtMs??endMs;
-    return {...prior,state:final,legs:prior.legs+1,throughMs,tailPending:result.tailPending,done:!result.nextCombat&&!result.tailPending,reason:result.nextCombat||result.tailPending?null:'terminal_projection',
+    const updated:Lane={...prior,state:final,legs:prior.legs+1,throughMs,tailPending:result.tailPending,done:!result.nextCombat&&!result.tailPending,reason:result.nextCombat||result.tailPending?null:'terminal_projection',
      recovery:result.recoveryLaunch,cursor:null,cursorSourceDigest:null,cursorEquipmentDigest:null,receipt:{setId:activeSet,cursorDigest:digest(result.first.cursor),rewardDigest:digest({combat:result.first.reward,noncombat:result.segments}),equipmentDigest:digest(copies)}};
+    return {...updated,auditDigest:audit(prior,updated,'combat')};
    };
-   const review=await runPartyMixedCheckpoint23(tx,mixedCheckpoint,{sourceDigest,equipmentDigest,buildDigest:digest(lockedTreeRow),startedAtMs,now,maxDurationMs:Math.min(PARTY_INCREMENTAL_MAX_MS23,offlineCapSeconds(state)*1000)},{
+   const run=(request:PartyMixedCheckpointRequest23)=>runPartyMixedCheckpoint23<Pair>(tx,request,{sourceDigest,equipmentDigest,buildDigest:digest(lockedTreeRow),startedAtMs,now,maxDurationMs:Math.min(PARTY_INCREMENTAL_MAX_MS23,offlineCapSeconds(state)*1000)},{
     begin,validate,completed:pair=>pair.baseline.done&&pair.projected.done,
     encode:encodePartyMixedPair23,decode:decodePartyMixedPair23,
-    advance:async(prior,endMs)=>({baseline:await advanceLane(prior.baseline,endMs,false),projected:await advanceLane(prior.projected,endMs,true)}),
+    partitionMark:pair=>({baseline:{throughMs:pair.baseline.throughMs,legs:pair.baseline.legs,noncombat:pair.baseline.noncombatSteps},projected:{throughMs:pair.projected.throughMs,legs:pair.projected.legs,noncombat:pair.projected.noncombatSteps}}),
+    advance:async(prior,endMs,partition)=>({baseline:await advanceLane(prior.baseline,endMs,false,partition),projected:await advanceLane(prior.projected,endMs,true,partition)}),
     validateTransition:(prior,next)=>{
      for(const key of ['baseline','projected'] as const){
       const a=prior[key],b=next[key];
       if(a.done){if(digest(a)!==digest(b))fail('mixed_checkpoint_terminal_changed');continue;}
       if(b.throughMs<a.throughMs||b.legs<a.legs||b.legs>a.legs+1)fail('mixed_checkpoint_transition');
       if(a.tailPending){
-       if(b.legs!==a.legs||b.noncombatSteps!==a.noncombatSteps+1||!b.noncombatReceipt||b.cursor||digest(a.receipt)!==digest(b.receipt))
+       if(b.legs!==a.legs||b.noncombatSteps!==a.noncombatSteps+1||!b.noncombatReceipt||b.cursor||digest(a.receipt)!==digest(b.receipt)||b.auditDigest!==audit(a,b,'noncombat'))
         fail('mixed_checkpoint_tail_transition');
        continue;
       }
       if(b.noncombatSteps!==a.noncombatSteps||b.noncombatReceipt!==a.noncombatReceipt)fail('mixed_checkpoint_tail_counter');
       if(b.legs===a.legs){
+       if(a.auditDigest!==b.auditDigest)fail('mixed_checkpoint_partial_audit_changed');
        if(b.cursor){
         if(b.throughMs<=a.throughMs||digest(a.receipt)!==digest(b.receipt))fail('mixed_checkpoint_partial_progress');
         if(a.cursor&&(a.cursorSourceDigest!==b.cursorSourceDigest||a.cursorEquipmentDigest!==b.cursorEquipmentDigest||
@@ -240,21 +252,31 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
          a.cursor.completed.some((row,i)=>{const n=b.cursor!.completed[i];return !n||row.atMs!==n.atMs||row.candy!==n.candy||row.champion!==n.champion;})))
          fail('mixed_checkpoint_partial_prefix');
        }else if(!b.done||a.cursor||digest(a.state)!==digest(b.state))fail('mixed_checkpoint_empty_transition');
-      }else if(b.cursor||!b.receipt)fail('mixed_checkpoint_invalid_completed_leg');
+      }else if(b.cursor||!b.receipt||b.auditDigest!==audit(a,b,'combat'))fail('mixed_checkpoint_invalid_completed_leg');
      }
     }
    });
+   const review=await run(mixedCheckpoint);
+   let terminalComparisonPassed=false;
+   if(mixedCheckpoint.compareRequestId!==undefined){
+    const peer=await run({accountId:scope.accountId,characterId:scope.characterId,expectedRevision:scope.expectedRevision,requestId:mixedCheckpoint.compareRequestId,kind:'status'});
+    if(peer.wrote||!review.metadata.completed||!peer.metadata.completed||review.metadata.endMs!==peer.metadata.endMs||
+     review.metadata.partition===peer.metadata.partition||review.metadata.partitionDigest===peer.metadata.partitionDigest)
+     fail('mixed_checkpoint_peer_not_independent_or_complete');
+    if(digest(review.projection)!==digest(peer.projection))fail('mixed_checkpoint_terminal_partition_diverged');
+    terminalComparisonPassed=true;
+   }
    const summarize=(lane:Lane)=>({reward:null,projectedSaveDigest:digest(lane.state),characterXp:lane.state.character?.xp??null,
     gold:lane.state.character?.gold??null,hp:lane.state.character?.currentHp??null,barrier:null,legs:lane.legs,throughMs:lane.throughMs,
     done:lane.done,reason:lane.reason,recoveryCertificationPending:!!lane.recovery,receipt:lane.receipt,
-    noncombatSteps:lane.noncombatSteps,noncombatReceipt:lane.noncombatReceipt,tailPending:lane.tailPending,
+    noncombatSteps:lane.noncombatSteps,noncombatReceipt:lane.noncombatReceipt,auditDigest:lane.auditDigest,tailPending:lane.tailPending,
     inFlight:lane.cursor?{throughMs:lane.cursor.throughMs,kills:lane.cursor.completed.length,hp:lane.cursor.hp,cursorDigest:digest(lane.cursor),rewardsApplied:false as const}:null});
    const baseline=summarize(review.projection.baseline),projected=summarize(review.projection.projected);
    if(digest(state)!==sourceDigest)fail('source_state_mutated');
    await tx.query(review.wrote?'COMMIT':'ROLLBACK');began=false;
    return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
     equipmentDigest,startedAtMs,throughMs:Math.min(baseline.throughMs,projected.throughMs),baseline,projected,truncated:review.metadata.endMs<now,
-    mixedCheckpoint:review.metadata,reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
+    mixedCheckpoint:{...review.metadata,terminalComparisonPassed,peerComparisonRequired:!terminalComparisonPassed},reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
   }
   if(queueHandoff==='repeated'){
    const endMs=Math.min(now,startedAtMs+300000);

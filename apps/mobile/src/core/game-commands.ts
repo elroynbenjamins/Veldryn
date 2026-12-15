@@ -224,7 +224,7 @@ export function settingsForOnlineCommand(value:GameState['settings']):GameState[
 }
 
 /** The caller provides a trusted clock, character ID and random roll on the server. */
-export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean;soloTree?:SoloHuntTreeContextV2;storyBossTree?:SoloHuntTreeContextV2;/** Trusted server review only; never sourced from command.args. */gatheringRateReview?:game.GatheringRateReview;/** Trusted atomic roster-switch continuation after outgoing settlement at this clock. */settledRosterSwitch?:{characterId:string;atMs:number}}={}):GameCommandResult{
+export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean;soloTree?:SoloHuntTreeContextV2;storyBossTree?:SoloHuntTreeContextV2;/** Trusted server review only; never sourced from command.args. */gatheringRateReview?:game.GatheringRateReview;/** Trusted synchronous queue boundary review; never supplied by a client. */queueBoundaryReview?:game.QueueBoundaryReview;/** Trusted atomic roster-switch continuation after outgoing settlement at this clock. */settledRosterSwitch?:{characterId:string;atMs:number}}={}):GameCommandResult{
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
@@ -243,7 +243,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // running and uses the same category through its own activity settlement.
  if(state.account.equipmentCraftingQueue?.length)state=advanceForgeSupply(state,now);
  const credit=(source:GameState['activity'],earned:RewardBundle)=>{if(!source||earned.kills<=0)return;if(source.kind==='combat')contributions.push({kind:'combat',contentId:source.targetId,units:earned.kills,startedAtMs:Math.max(source.lastClaimAtMs,now-earned.elapsedSeconds*1000)});else if(['mining','woodcutting','fishing','herbalism'].includes(source.kind))contributions.push({kind:'gathering',contentId:source.targetId,units:earned.kills,startedAtMs:Math.max(source.lastClaimAtMs,now-earned.elapsedSeconds*1000)});};
- const settle=()=>{const source=state.activity,result=game.claimActivity(state,now,undefined,options.gatheringRateReview,options.soloTree);state=result.state;reward=result.reward;if(result.reward.activityResults){for(const segment of result.reward.activityResults){const {activity,reward:earned}=segment;if(earned.kills>0&&(activity.kind==='combat'||['mining','woodcutting','fishing','herbalism'].includes(activity.kind)))contributions.push({kind:activity.kind==='combat'?'combat':'gathering',contentId:activity.targetId,units:earned.kills,startedAtMs:activity.lastClaimAtMs});}}else credit(source,result.reward);};
+ const settle=()=>{const source=state.activity,result=game.claimActivity(state,now,options.queueBoundaryReview,options.gatheringRateReview,options.soloTree);state=result.state;reward=result.reward;if(result.reward.activityResults){for(const segment of result.reward.activityResults){const {activity,reward:earned}=segment;if(earned.kills>0&&(activity.kind==='combat'||['mining','woodcutting','fishing','herbalism'].includes(activity.kind)))contributions.push({kind:activity.kind==='combat'?'combat':'gathering',contentId:activity.targetId,units:earned.kills,startedAtMs:activity.lastClaimAtMs});}}else credit(source,result.reward);};
  const settleAndStop=()=>{settle();state=game.stopActivity(state,now);};
  // Settle before any mutation that can alter past activity rates, food, gear or inventory.
  // Event weekly contracts are automatic. Keep the retired accept command
@@ -397,7 +397,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
     if(queuedAfter<queuedBefore)break;
     state=game.stopActivity(state,now);
    }
-   state=game.startNextQueuedActivity(state,now,undefined,options.soloTree);break;
+   state=game.startNextQueuedActivity(state,now,options.queueBoundaryReview,options.soloTree,options.gatheringRateReview);break;
   }
   case 'start':{const kind=oneOf(a.kind,['combat','gathering']),tacticId=a.tacticId===undefined?undefined:oneOf(a.tacticId,COMBAT_TACTIC_IDS),goalId=a.goalId===undefined?undefined:oneOf(a.goalId,HUNT_GOAL_IDS);if(kind!=='combat'&&(tacticId||goalId))throw new Error('invalid_combat_activity_option');state=transitionActivity(state,now,{kind,id:text(a,'id'),...(tacticId?{tacticId}: {}),...(goalId?{goalId}: {})},options.soloTree).state;break;}
   case 'explore':state=game.startExploration(state,text(a,'id'),now);break;
@@ -524,13 +524,13 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'gem_pouch_bulk_sell':state=disposeGemPouchSelected(state,stringArray(a,'ids',100,120),'sell');message='Selected Gem Pouch stacks sold';break;
   case 'gem_pouch_bulk_dismantle':state=disposeGemPouchSelected(state,stringArray(a,'ids',100,120),'dismantle');message='Selected Gem Pouch stacks dismantled';break;
   case 'overflow':state=game.claimOverflowToBank(state);break;
-  case 'equip_tool':state=game.equipGatheringTool(state,text(a,'id'),now,a.instanceId===undefined?undefined:text(a,'instanceId',TOOL_INSTANCE_ID_MAX));break;
-  case 'tool_vault_save':state=game.saveGatheringToolReserve(state,text(a,'id'),a.instanceId===undefined?undefined:text(a,'instanceId',TOOL_INSTANCE_ID_MAX),now);message='Tool saved to its reserve slot';break;
-  case 'tool_vault_activate':state=game.activateGatheringToolReserve(state,oneOf(a.skillId,['mining','woodcutting','fishing'] as const),integer(a,'tier',1,5) as GatheringToolTier,now);message='Saved tool activated';break;
+  case 'equip_tool':state=game.equipGatheringTool(state,text(a,'id'),now,a.instanceId===undefined?undefined:text(a,'instanceId',TOOL_INSTANCE_ID_MAX),options.gatheringRateReview);break;
+  case 'tool_vault_save':state=game.saveGatheringToolReserve(state,text(a,'id'),a.instanceId===undefined?undefined:text(a,'instanceId',TOOL_INSTANCE_ID_MAX),now,options.gatheringRateReview);message='Tool saved to its reserve slot';break;
+  case 'tool_vault_activate':state=game.activateGatheringToolReserve(state,oneOf(a.skillId,['mining','woodcutting','fishing'] as const),integer(a,'tier',1,5) as GatheringToolTier,now,options.gatheringRateReview);message='Saved tool activated';break;
   case 'tool_vault_withdraw':{const to=oneOf(a.to??'inventory',['inventory','bank'] as const);state=game.withdrawGatheringToolReserve(state,oneOf(a.skillId,['mining','woodcutting','fishing'] as const),integer(a,'tier',1,5) as GatheringToolTier,to);message=to==='bank'?'Saved tool moved to Bank':'Saved tool moved to Inventory';break;}
   case 'tool_move':state=game.moveGatheringToolCopy(state,text(a,'instanceId',TOOL_INSTANCE_ID_MAX),oneOf(a.to,['inventory','bank']));break;
   case 'tool_sell':state=game.sellGatheringToolCopy(state,text(a,'instanceId',TOOL_INSTANCE_ID_MAX));break;
-  case 'unequip_tool':{const toolId=text(a,'id'),tool=gatheringToolDef(toolId);if(!tool)throw new Error('Not a gathering tool');state=game.unequipGatheringTool(state,tool.skillId,now,toolId,oneOf(a.to??'inventory',['inventory','bank'] as const));break;}
+  case 'unequip_tool':{const toolId=text(a,'id'),tool=gatheringToolDef(toolId);if(!tool)throw new Error('Not a gathering tool');state=game.unequipGatheringTool(state,tool.skillId,now,toolId,oneOf(a.to??'inventory',['inventory','bank'] as const),options.gatheringRateReview);break;}
   case 'equip_set':state=game.equipNoviceSet(state);break;
   case 'upgrade':{if(options.randomRoll===undefined)throw new Error('trusted_random_required');const result=attemptEquipmentUpgrade(state,text(a,'id'),options.randomRoll);state=result.state;upgrade=result.result;break;}
   case 'socket':{if(options.randomRoll===undefined)throw new Error('trusted_random_required');state=socketGem(state,text(a,'id'),text(a,'gemId'),options.randomRoll);break;}

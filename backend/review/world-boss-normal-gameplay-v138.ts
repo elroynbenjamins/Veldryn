@@ -32,7 +32,7 @@ type Scope={accountId:string;characterId:string};
 type Request=Scope&{requestId:string;requestHash:string;command:unknown};
 type Source=Awaited<ReturnType<typeof lockedSave>>;
 type CommandOptions=NonNullable<Parameters<typeof executeGameCommand>[3]>;
-type Prepared={state:GameState;walletGold:number;options:Omit<CommandOptions,'characterId'|'accountId'|'eventId'|'adminQa'|'gatheringRateReview'|'settledRosterSwitch'>};
+type Prepared={state:GameState;walletGold:number;options:Omit<CommandOptions,'characterId'|'accountId'|'eventId'|'adminQa'|'gatheringRateReview'|'queueBoundaryReview'|'settledRosterSwitch'>};
 type Projection={response:Record<string,unknown>;contributions:readonly unknown[]};
 export interface WorldBossNormalGameplayPortV138{
  /** The actual trusted gameplay host must certify standard commit eligibility.
@@ -65,6 +65,7 @@ function assertNoQueue(state:GameState){
 }
 function classify(command:GameCommand){
  if(command.type==='claim'||command.type==='stop')return command.type;
+ if(['equip_tool','unequip_tool','tool_vault_save','tool_vault_activate','tool_vault_withdraw','tool_move','tool_sell'].includes(command.type))return 'tool';
  if(command.type==='roster_switch'&&typeof command.args?.id==='string'&&UUID.test(command.args.id))return 'switch';
  if(command.type==='start'&&command.args?.kind==='gathering'&&typeof command.args.id==='string'&&GATHERING.some(n=>n.id===command.args!.id&&skills.includes(n.skillId)))return 'start';
  return fail('gathering_command_integration_pending');
@@ -208,7 +209,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     // First release slice: only idle -> gathering and a tracked gather's
     // claim/stop/direct target switch. Legacy work must be drained before
     // entering the new lane; never retroactively attach gear to old time.
-    if(!previous&&(operation!=='start'||source.state.activity!==null))return fail('gathering_snapshot_required');
+    if(!previous&&((operation!=='start'&&operation!=='tool')||source.state.activity!==null))return fail('gathering_snapshot_required');
     if(await port.verifyActivityFence(sql,scope.accountId,scope.characterId,previous?'settle':'start')!==true)return fail('gathering_character_busy');
     const now=await clock(sql);
     if(previous&&now<source.state.activity!.lastClaimAtMs)return fail('invalid_clock');
@@ -232,6 +233,9 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
      if(operation==='stop'||!previous)return fail('gathering_activity_changed');
      assertActivity(result.state,previous);next=previous;
     }
+    // Tool changes must settle the old tool rate before changing custody.
+    // Never carry an unclaimed interval into the new tool configuration.
+    if(operation==='tool'&&activity&&activity.lastClaimAtMs!==now)return fail('gathering_tool_boundary_unsettled');
     const projection=await port.project({...scope,source,prepared,command,result,nowMs:now});
     const response=projection?.response;
     if(!object(response)||response.accountId!==scope.accountId||response.version!==source.revision+1||response.serverNow!==now||!object(response.state)||digest(response.state.activity)!==digest(activity)||!object(response.state.character)||response.state.character.id!==scope.characterId||!Array.isArray(projection.contributions))return fail('gathering_commit_projection_invalid');

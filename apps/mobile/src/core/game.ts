@@ -377,12 +377,12 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
   return {...state,character:{...settledCharacter,activityQueue:queue,activityQueuePausedReason:reason}};
  }
 }
-export function startNextQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,soloTree?:SoloHuntTreeContextV2){
+export function startNextQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,soloTree?:SoloHuntTreeContextV2,rateReview?:GatheringRateReview){
  const previousKind=state.activity?.kind;
  if(state.activity?.queueGoalCompletedAtMs!==undefined&&state.activity.kind!=='combat'&&state.character?.activityQueueCombatRecovery){
   const before=state.activity;
   const queuedBefore=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)).length;
-  state=claimActivity(state,nowMs,boundaryReview,undefined,soloTree).state;
+  state=claimActivity(state,nowMs,boundaryReview,rateReview,soloTree).state;
   // A natural handoff must be retained for all callers, not just review hooks.
   const queuedAfter=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)).length;
   if(queuedAfter<queuedBefore||(state.activity&&(state.activity.kind!==before.kind||state.activity.targetId!==before.targetId||state.activity.startedAtMs!==before.startedAtMs)))return state;
@@ -2317,7 +2317,7 @@ function takeInventoryGatheringTool(state:GameState,itemId:string,instanceId?:st
  const stacks=state.inventory.stacks.flatMap((entry,i)=>i!==index?[entry]:entry.quantity>1?[{...entry,quantity:entry.quantity-1}]:[]);
  return {stacks,copy:{itemId, ...(row.instanceId?{instanceId:row.instanceId}:{})} as StoredGatheringTool};
 }
-export function equipGatheringTool(state:GameState,itemId:string,nowMs=Date.now(),instanceId?:string):GameState{
+export function equipGatheringTool(state:GameState,itemId:string,nowMs=Date.now(),instanceId?:string,rateReview?:GatheringRateReview):GameState{
  if(!state.character)throw new Error('Create a character first');
  const tool=gatheringToolDef(itemId);if(!tool)throw new Error('Not a gathering tool');
  if(state.character.level<tool.requiredCharacterLevel)throw new Error(`Requires Level ${tool.requiredCharacterLevel}`);
@@ -2325,7 +2325,7 @@ export function equipGatheringTool(state:GameState,itemId:string,nowMs=Date.now(
  if(!skill||skill.level<tool.unlockLevel)throw new Error(`Requires ${tool.skillId} level ${tool.unlockLevel}`);
  const current=activeGatheringToolSlot(state,tool.skillId,tool.tier);
  if(current&&current.itemId===itemId&&(!instanceId||current.instanceId===instanceId))return state;
- const settled=state.activity?.kind===tool.skillId?claimActivity(state,nowMs).state:state;
+ const settled=state.activity?.kind===tool.skillId?claimActivity(state,nowMs,undefined,rateReview).state:state;
  const selected=takeInventoryGatheringTool(settled,itemId,instanceId);
  let stacks=selected.stacks;
  const reserve=reserveGatheringToolSlot(settled,tool.skillId,tool.tier);
@@ -2342,12 +2342,12 @@ export function equipGatheringTool(state:GameState,itemId:string,nowMs=Date.now(
 }
 /** Store one reserve per tier without Inventory capacity usage. If no active tool
  * exists, the first tool is equipped instead, preserving legacy behaviour. */
-export function saveGatheringToolReserve(state:GameState,itemId:string,instanceId?:string,nowMs=Date.now()):GameState{
+export function saveGatheringToolReserve(state:GameState,itemId:string,instanceId?:string,nowMs=Date.now(),rateReview?:GatheringRateReview):GameState{
  if(!state.character)throw new Error('Character required');
  const tool=gatheringToolDef(itemId);if(!tool)throw new Error('Not a gathering tool');
  const tier=tool.tier;
  const current=activeGatheringToolSlot(state,tool.skillId,tier);
- if(!current)return equipGatheringTool(state,itemId,nowMs,instanceId);
+ if(!current)return equipGatheringTool(state,itemId,nowMs,instanceId,rateReview);
  if(reserveGatheringToolSlot(state,tool.skillId,tier))throw new Error('This tier already has two saved tools');
  const selected=takeInventoryGatheringTool(state,itemId,instanceId);
  if(selected.copy.instanceId&&selected.copy.instanceId===current.instanceId)throw new Error('Tool copy is already active');
@@ -2355,7 +2355,7 @@ export function saveGatheringToolReserve(state:GameState,itemId:string,instanceI
 }
 /** Instant swap inside tool storage. Settle the running activity using the old
  * loadout before changing roll, so the new affix cannot modify past rewards. */
-export function activateGatheringToolReserve(state:GameState,skillId:GatheringSkillId,tier:GatheringToolTier,nowMs=Date.now()):GameState{
+export function activateGatheringToolReserve(state:GameState,skillId:GatheringSkillId,tier:GatheringToolTier,nowMs=Date.now(),rateReview?:GatheringRateReview):GameState{
  if(!state.character)throw new Error('Character required');
  const reserve=reserveGatheringToolSlot(state,skillId,tier);
  if(!reserve)throw new Error('No reserve tool saved in this tier');
@@ -2365,7 +2365,7 @@ export function activateGatheringToolReserve(state:GameState,skillId:GatheringSk
  const skill=state.skills.find(row=>row.skillId===skillId);
  if(!skill||skill.level<tool.unlockLevel)throw new Error(`Requires ${skillId} level ${tool.unlockLevel}`);
  const current=activeGatheringToolSlot(state,skillId,tier);
- const settled=state.activity?.kind===skillId?claimActivity(state,nowMs).state:state;
+ const settled=state.activity?.kind===skillId?claimActivity(state,nowMs,undefined,rateReview).state:state;
  return setGatheringToolSlots(settled,skillId,tier,reserve,current);
 }
 /** Release only the reserve copy to the chosen storage; active effects stay untouched. */
@@ -2379,17 +2379,17 @@ export function withdrawGatheringToolReserve(state:GameState,skillId:GatheringSk
 }
 /** Removing an active copy promotes the reserve, if one exists, then returns
  * only the removed physical copy to the chosen storage. */
-export function unequipGatheringTool(state:GameState,skillId:GatheringSkillId,nowMs=Date.now(),itemId?:string,to:'inventory'|'bank'='inventory'):GameState{
+export function unequipGatheringTool(state:GameState,skillId:GatheringSkillId,nowMs=Date.now(),itemId?:string,to:'inventory'|'bank'='inventory',rateReview?:GatheringRateReview):GameState{
  if(!state.character)return state;
  const equipped=equippedGatheringTools(state,skillId);
  const selected=itemId?equipped.find(row=>row.id===itemId):equipped[equipped.length-1];
  if(!selected)return state;
  const tier=selected.tier;
  if(reserveGatheringToolSlot(state,skillId,tier))
-  return withdrawGatheringToolReserve(activateGatheringToolReserve(state,skillId,tier,nowMs),skillId,tier,to);
+  return withdrawGatheringToolReserve(activateGatheringToolReserve(state,skillId,tier,nowMs,rateReview),skillId,tier,to);
  const current=activeGatheringToolSlot(state,skillId,tier);
  if(!current)return state;
- const settled=state.activity?.kind===skillId?claimActivity(state,nowMs).state:state;
+ const settled=state.activity?.kind===skillId?claimActivity(state,nowMs,undefined,rateReview).state:state;
  const added=addBounded(settled[to].stacks,entitlementStorageCapacity(settled,to),[{itemId:current.itemId,quantity:1,...(current.instanceId?{instanceId:current.instanceId}:{})}]);
  if(added.overflow.length)throw new Error(to==='bank'?'Bank is full':'Free one Inventory slot before unequipping this tool');
  return setGatheringToolSlots({...settled,[to]:{...settled[to],stacks:added.stacks}},skillId,tier,undefined,undefined);

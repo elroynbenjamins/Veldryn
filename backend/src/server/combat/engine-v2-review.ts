@@ -15,7 +15,7 @@ import {soloPotionReviewPlanV2,type SoloPotionReviewV2} from './v2/solo-potion-r
 import {authorizeChoiceEngineV2,choiceDamageMultiplierV2,type ChoiceEngineAuthority} from './v2/choice-progression-engine-authority';
 import {authorizeEq2PrivateHitQaV22,type Eq2PrivateHitAuthorityV22} from './v2/equipment-private-hit-qa-v22';
 import {authorizePrivateDamageGemReviewV2,type PrivateDamageGemAuthorityV2} from './v2/effect-gem-private-damage-authority';
-import {authorizeTalentEngineReview,authorizeMasteryStaticReviewDraft,type TalentEngineReviewAuthority} from './v2/stat-tree-talent-engine-review';
+import {authorizeTalentEngineReview,authorizeMasteryStaticReviewDraft,authorizeTalentGemPairDraft,verifyTalentGemEquipmentDraft,type TalentEngineReviewAuthority} from './v2/stat-tree-talent-engine-review';
 import {authorizeDungeonRewardEngineV2,type DungeonRewardEngineAuthorityV2,
  type DungeonRewardProcActionV2} from './v2/dungeon-reward-engine-v2';
 import {initCombatResourceV2,awardCombatResourceV2,spendCombatResourceV2,consumeQueuedCombatBonusV2} from './v2/resource-runtime';
@@ -80,8 +80,10 @@ export function simulateCombatWithServerAuthoritiesV2(
 }
 
 /** Optional server-issued second parameter is never parsed from CombatInput JSON. */
+import {reconcileGemTalentDamageDraft,reconcileGemTalentReductionDraft,reconcileGemTalentPositiveDraft,resolvedGemAdditiveDraft,resolvedGemReductionDraft} from './v2/stat-tree-gem-synergy-draft';
 export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority,soloPotionReview?:SoloPotionReviewV2,visualDamageTypes?:Map<number,DamageType>,visualStateFrames?:VisualStateFrameReviewV2[],protectionTrace?:ProtectionTraceV2[],worldBossGuardReview?:WorldBossGuardPortReviewV2,talentReviewAuthority?:TalentEngineReviewAuthority): CombatResult {
-  if(talentReviewAuthority!==undefined&&(process.env.NODE_ENV==='production'||enemyV2Authority||equipmentTraitAuthority||dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy||privateDamageGemAuthority||choiceAuthority||soloPotionReview||visualDamageTypes||visualStateFrames||protectionTrace||worldBossGuardReview))throw Error('stat_talent_engine_review_mixed_authority');
+  const mixedTalentGem=authorizeTalentGemPairDraft(input,talentReviewAuthority,privateDamageGemAuthority,enemyV2Authority,equipmentTraitAuthority);
+  if(talentReviewAuthority!==undefined&&(process.env.NODE_ENV==='production'||(!mixedTalentGem&&(enemyV2Authority||equipmentTraitAuthority||rngReviewPolicy||privateDamageGemAuthority))||dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||choiceAuthority||soloPotionReview||visualDamageTypes||visualStateFrames||protectionTrace||worldBossGuardReview))throw Error('stat_talent_engine_review_mixed_authority');
   // Optional private presentation sidecar; no canonical event fields or RNG changes.
   if(visualDamageTypes!==undefined){if(!enemyV2Authority||!(visualDamageTypes instanceof Map)||visualDamageTypes.size!==0)throw Error('combat_v2_visual_sidecar_invalid');}
   if (!input.players.length || !input.enemies.length) throw new Error('combat_requires_both_teams');
@@ -128,6 +130,14 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     input.players.some(p=>p.effectGems?.length||p.alchemyModifiers)))
     throw Error('private_damage_gem_review_engine_scope');
   const privateDamageGem=authorizePrivateDamageGemReviewV2(input,privateDamageGemAuthority,equipmentSources);
+  if(mixedTalentGem){
+    if(!privateDamageGem?.masteryCoexistenceEligible()||!talentReviewAuthority)throw Error('stat_talent_engine_review_unsupported_gem_channel');
+    verifyTalentGemEquipmentDraft(talentReviewAuthority,equipmentSources);
+  }
+  // Existing gem magnitudes are preserved. Talent fractions are already
+  // resolved from independent sources in the mastery adapter; limit only
+  // their additional headroom at the actual shared channel.
+  const mixedSpeed=(talent:number,gem:number)=>mixedTalentGem?reconcileGemTalentPositiveDraft('stacking_speed',[{sourceId:'resolved_mastery',amount:talent}],gem).talentFraction:talent;
   const actionRng=rngReviewPolicy!==undefined?new ActionStreamRngReview(input.seed,rngReviewPolicy):undefined;
   const sync=(a:CombatantState,k:PartySyncRuntimeStatV2)=>(syncSources.get(a.definition.id)?.[k]??0)/10000;
   const maxMs=input.maxDurationMs ?? 180_000; const tick=input.tickMs ?? 100; const mitigationConstant=input.mitigationConstant ?? 1200; const accuracyScale=input.accuracyScale ?? 1400;
@@ -218,7 +228,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(raw===undefined)return 0;
     const set=(eq2PrivateHit?.timedStat(actor.definition.id,now,'haste').pct??0)/100;
     const gem=privateDamageGem?.haste(now,actor).reduce((n,r)=>n+r.fraction,0)??0;
-    const temporary=gemEffectiveHasteV1(actor,now)-actor.definition.stats.haste+set+gem+statusHaste(actor,now)+sync(actor,'speed_pct')+(talentReview?.speed(actor,now)??0);
+    const temporary=gemEffectiveHasteV1(actor,now)-actor.definition.stats.haste+set+gem+statusHaste(actor,now)+sync(actor,'speed_pct')+mixedSpeed(talentReview?.speed(actor,now)??0,gem);
     return temporarySpeedProjectionQA(raw,temporary).evasionPpDelta;
   };
   const spend=(actor:CombatantState,ability:AbilityDefinition,now:number)=>{
@@ -364,8 +374,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const masteryHit=eventType==='damage'&&effect.damageType!=='true'?talentReview?.damage(now,source,target,abilityId,crit,effect.damageType):undefined;
     const masteryPeriodicBonus=masteryPeriodic?(talentReview?.periodic(now,source,target,masteryPeriodic,true)??0):0;
     let raw=damageAfterMitigation(roleAttack,effect.coeff??0,mit,variance,crit,source.definition.stats.critMultiplier*(1+sync(source,'crit_damage_pct'))+critBoost+(masteryHit?.crit??0))+(effect.flat??0);
-    if(masteryHit?.damage)raw*=1+masteryHit.damage;
-    if(masteryPeriodicBonus)raw*=1+masteryPeriodicBonus;
+    if(!mixedTalentGem&&masteryHit?.damage)raw*=1+masteryHit.damage;
+    if(!mixedTalentGem&&masteryPeriodicBonus)raw*=1+masteryPeriodicBonus;
     if(heavyHit)raw*=1.10;
     // Synchronization applies once at resolution, not to stored item stats or
     // on both DoT application and tick. Conditional bonuses inspect current HP/status.
@@ -397,7 +407,16 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     // families. Applied to original output before derived rupture.
     if(privateDamageGem){
       const bonuses=privateDamageGem.onSuccessfulHit(now,source,target,effect,abilityId,eventType,crit);
-      raw*=1+bonuses.reduce((n,x)=>n+x.fraction,0);
+      const gemFraction=resolvedGemAdditiveDraft(bonuses);
+      raw*=1+gemFraction;
+      if(mixedTalentGem){
+        const desired=eventType==='dot_tick'?masteryPeriodicBonus:masteryHit?.damage??0;
+        if(desired>0){
+          const budget=reconcileGemTalentDamageDraft([{sourceId:'resolved_mastery',amount:desired}],gemFraction,eventType==='dot_tick');
+          raw*=budget.incrementalMultiplier;
+          events.push({atMs:now,type:'passive_trigger',actorId:source.definition.id,targetId:target.definition.id,abilityId:'V2_MASTERY:shared_damage_budget',amount:budget.talentFraction,detail:'private_qa_mastery:gem_damage_budget'});
+        }
+      }
       const extension=privateDamageGem.takeStatusExtension();
       if(extension)events.push({atMs:now,type:'gem_state',actorId:source.definition.id,targetId:target.definition.id,
         abilityId,statusKind:'debuff',statusTag:extension.tag,expiresAtMs:extension.expiry,
@@ -452,8 +471,11 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(choiceAuthority!==undefined||masteryStaticProfiles!==undefined)raw*=choiceDamageMultiplierV2(choiceProfiles,source.definition.id,target.definition.id,effect.damageType,abilityId);
     raw*=1-sync(target,'damage_reduction_pct');
     if(reviewPreReactive!==undefined)reviewPreReactive*=1-sync(target,'damage_reduction_pct');
+    let gemReduction=0;
     if(privateDamageGem&&source.definition.team==='enemies'&&effect.damageType!=='true'){
-      for(const row of privateDamageGem.incomingReductions(now,target)){
+      const rows=privateDamageGem.incomingReductions(now,target);
+      if(mixedTalentGem)gemReduction=resolvedGemReductionDraft(rows);
+      for(const row of rows){
         raw*=1-clamp(row.fraction,0,1);
         events.push({atMs:now,type:'gem_state',actorId:target.definition.id,targetId:source.definition.id,
           abilityId,amount:row.fraction,detail:'private_qa_defense_used:'+row.familyId});
@@ -521,7 +543,14 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       const saved=Math.max(0,Math.min(target.hp,reviewPreReactive)-Math.min(target.hp,raw));
       if(saved>0)protectionTrace.push({kind:'reactive_reduction',atMs:now,targetId:target.definition.id,amount:saved});
     }
-    if(eventType==='damage'&&effect.damageType!=='true')raw*=1-(talentReview?.reduction(now,source,target,abilityId)??0);
+    if(eventType==='damage'&&effect.damageType!=='true'){
+      const desired=talentReview?.reduction(now,source,target,abilityId)??0;
+      if(mixedTalentGem&&desired>0){
+        const budget=reconcileGemTalentReductionDraft([{sourceId:'resolved_mastery',amount:desired}],gemReduction);
+        raw*=budget.remainingMultiplier;
+        events.push({atMs:now,type:'passive_trigger',actorId:target.definition.id,targetId:target.definition.id,abilityId:'V2_MASTERY:shared_reduction_budget',amount:budget.talentFraction,detail:'private_qa_mastery:gem_reduction_budget'});
+      }else raw*=1-desired;
+    }
     raw=guardHit(now,source,target,abilityId,raw);
     const absorbed=bypassShield?0:Math.min(target.shield,raw);
     const privateAbsorbed=privateDamageGem?.absorbOwned(now,target,absorbed)??0;
@@ -1035,7 +1064,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   };
   const cadence=(actor:CombatantState,now:number,abilityId:string)=>{
     const gemHaste=gemEffectiveHasteV1(actor,now),setHaste=eq2Haste(actor,now),privateHaste=privateGemHaste(now,actor,abilityId),status=statusHaste(actor,now);
-    const raw=nominalSpeed(actor),masterySpeed=talentReview?.speed(actor,now)??0;
+    const raw=nominalSpeed(actor),masterySpeed=mixedSpeed(talentReview?.speed(actor,now)??0,privateHaste);
     // Preserve historical arithmetic and existing source log order exactly.
     const multiplier=raw===undefined?1+gemHaste+setHaste+privateHaste+status+masterySpeed:
       1+actor.definition.stats.haste+temporarySpeedProjectionQA(raw,gemHaste-actor.definition.stats.haste+setHaste+privateHaste+status+sync(actor,'speed_pct')+masterySpeed).hasteDelta;

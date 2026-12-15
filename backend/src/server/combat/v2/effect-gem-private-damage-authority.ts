@@ -39,6 +39,10 @@ interface Projection {
 type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerReviewGroupV2[]};
 const tokens=new WeakMap<object,{inputDigest:string;row:Row}>();
 const supported=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_retaliation','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_aegis','effect_mercy','effect_renewal','effect_benediction','effect_shared_resolve','effect_sustenance','effect_battle_rhythm']);
+// Initial mastery coexistence is limited to resolved damage, mitigation and
+// Speed. Families generating extra HP/shields or support multipliers need
+// explicit provenance and secondary capacity reconciliation first.
+const masterySafeFamilies=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark']);
 const fail=(why:string):never=>{throw Error('private_damage_gem_review_'+why);};
 export function issuePrivateDamageGemAuthorityV2<P extends Projection>(input:CombatInput,p:P,
  verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
@@ -134,6 +138,7 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
   (groups.get('effect_unyielding')?.totalValue??0)*unyielding.expiries.filter(t=>t>now).length:0;
  return {
   defenseFraction,
+  masteryCoexistenceEligible:()=>row.groups.every(g=>masterySafeFamilies.has(g.familyId)),
   onDefensiveAction(now:number,actor:CombatantState,abilityId:string){
    const g=groups.get('effect_bulwark');
    const ability=actor.definition.abilities.find(x=>x.id===abilityId);

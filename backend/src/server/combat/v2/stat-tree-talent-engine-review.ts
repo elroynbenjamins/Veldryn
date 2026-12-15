@@ -23,7 +23,11 @@ export const TALENT_ENGINE_REVIEW_ACTIONS:ReadonlySet<MasteryAction>=new Set<Mas
 ]);
 declare const brand:unique symbol;
 export type TalentEngineReviewAuthority=Readonly<{readonly [brand]:true}>;
-type Scope={input:CombatInput;fingerprint:string;tokens:readonly TalentAuthorityDraft[];staticProfiles?:MasteryStaticProfilesDraft;conditional?:boolean;roomIndex?:number;checkpoints?:ReadonlyMap<string,TalentRoomCheckpointDraft>};
+import type {PrivateDamageGemAuthorityV2} from './effect-gem-private-damage-authority';
+import type {EnemyV2EngineAuthority} from './enemy-engine-authority';
+import type {EquipmentV2TraitEngineAuthority,VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
+type MixedGemScope={gem:PrivateDamageGemAuthorityV2;enemy:EnemyV2EngineAuthority;equipment:EquipmentV2TraitEngineAuthority};
+type Scope={mixedGem?:MixedGemScope;input:CombatInput;fingerprint:string;tokens:readonly TalentAuthorityDraft[];staticProfiles?:MasteryStaticProfilesDraft;conditional?:boolean;roomIndex?:number;checkpoints?:ReadonlyMap<string,TalentRoomCheckpointDraft>};
 const issued=new WeakMap<object,Scope>();
 type CompletedRoom={scope:Scope;fingerprint:string;playersFingerprint:string;roomIndex:number;carry:Record<string,PersistentActorState>;checkpoints:ReadonlyMap<string,TalentRoomCheckpointDraft>};
 const completedRooms=new WeakMap<CombatResult,CompletedRoom>();
@@ -122,6 +126,33 @@ export function issueTalentEngineReviewAuthority(input:CombatInput,allocations:r
  });
  const token=Object.freeze({}) as TalentEngineReviewAuthority;
  issued.set(token,{input,fingerprint:JSON.stringify(input),tokens:Object.freeze(tokens)});return token;
+}
+/** Explicit opt-in; regular talent authority still rejects mixed execution.
+ * All three existing opaque gem/enemy/equipment authorities must independently
+ * authorize the very same input in the private engine. No client entry point.
+ */
+export function issueTalentGemReviewAuthorityDraft(input:CombatInput,allocations:readonly TalentAllocationDraft[],mixed:MixedGemScope){
+ if(process.env.NODE_ENV==='production'||input.players.length!==4||!mixed?.gem||!mixed.enemy||!mixed.equipment)return fail('mixed_gem_scope');
+ const token=issueTalentEngineReviewAuthority(input,allocations);
+ issued.get(token)!.mixedGem=Object.freeze({...mixed});
+ return token;
+}
+export function authorizeTalentGemPairDraft(input:CombatInput,token:TalentEngineReviewAuthority|undefined,
+ gem:PrivateDamageGemAuthorityV2|undefined,enemy:EnemyV2EngineAuthority|undefined,equipment:EquipmentV2TraitEngineAuthority|undefined){
+ if(token===undefined)return false;
+ const s=issued.get(token);
+ if(!s||s.input!==input||s.fingerprint!==JSON.stringify(input))return fail('input_identity');
+ if(!s.mixedGem)return false;
+ if(process.env.NODE_ENV==='production'||s.mixedGem.gem!==gem||s.mixedGem.enemy!==enemy||s.mixedGem.equipment!==equipment)return fail('mixed_gem_identity');
+ return true;
+}
+export function verifyTalentGemEquipmentDraft(token:TalentEngineReviewAuthority,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>){
+ const s=issued.get(token);
+ if(!s?.mixedGem||gear.size!==4)return fail('mixed_gem_scope');
+ for(const t of s.tokens){
+  const a=readTalentAuthorityDraft(t),g=gear.get(a.actorId);
+  if(!g||g.accountId!==a.accountId||g.characterId!==a.characterId||g.revision!==a.revision)return fail('mixed_gem_build_identity');
+ }
 }
 import {reconcileGemTalentDamageDraft,reconcileGemTalentPositiveDraft,reconcileGemTalentReductionDraft} from './stat-tree-gem-synergy-draft';
 
@@ -346,7 +377,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  function completeRoom(result:CombatResult){
   // Only successful, talent-only runs may continue. Static treatment arms
   // are intentionally not room authorities. New runtime on each replay.
-  if(!result.victory||result.reason!=='victory'||scope.staticProfiles!==undefined)return;
+  if(!result.victory||result.reason!=='victory'||scope.staticProfiles!==undefined||scope.mixedGem!==undefined)return;
   const end=result.durationMs;
   const checkpoints=new Map([...runtimes].map(([actorId,r])=>[actorId,r.checkpointRoom(end)]));
   const carry=Object.fromEntries(result.players.map(p=>[id(p),{hp:p.hp,downed:p.downed,

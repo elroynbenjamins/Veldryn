@@ -14,17 +14,13 @@ import {decodePartyEventReadTransportV39} from '../core/party-event-readonly-sna
 import {parsePartyEventCommand23,PARTY_COMMAND_23_VERSION,type PartyEventCommand23} from '../core/party-event-command-23';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography} from '../theme/theme';
+import {createPartyEventCommandJournal23} from '../storage/party-event-command-journal-23';
 export interface PartyRuntimeHost23{
  readonly accountId:string;
  readonly partyId?:string;
  /** Must route to the private runtime with the authenticated session. */
  request(request:PartyRuntimeRequest23):Promise<unknown>;
  newRequestId():string;
- /** Scope-local journal supplied by host, durable across screen closure.
-  * Store only the pending command, never credentials. Host must isolate by
-  * account and persist before the first send; errors block the request. */
- readPendingCommand():Promise<unknown>;
- savePendingCommand(command:PartyEventCommand23|null):Promise<void>;
  readonly loadouts?:PartyCommandHost23['loadouts'];
  memberLabel?:PartyEnrollmentHost23['memberLabel'];
  onOpenParty?():void;
@@ -38,6 +34,7 @@ export function PartyEventRuntime23({host,onClose}:{host:PartyRuntimeHost23;onCl
 }
 function Runtime({host,onClose}:{host:PartyRuntimeHost23;onClose:()=>void}){
  const C=useGameTheme(),[feed,setFeed]=useState<Feed|null>(null);
+ const [journal]=useState(()=>createPartyEventCommandJournal23(host.accountId));
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  const [journalReady,setJournalReady]=useState(false),[pending,setPending]=useState<PartyEventCommand23|null>(null);
  const currentPending=useRef<PartyEventCommand23|null>(null),lock=useRef(false),mounted=useRef(true);
@@ -56,7 +53,7 @@ function Runtime({host,onClose}:{host:PartyRuntimeHost23;onClose:()=>void}){
   if(lock.current)return;
   lock.current=true;setBusy(true);setNotice('');
   try{
-   const stored=await host.readPendingCommand();
+   const stored=await journal.readPendingCommand();
    const command=stored===null?null:parsePartyEventCommand23(stored);
    if(stored!==null&&!command)throw Error('invalid_pending_command');
    currentPending.current=command;
@@ -74,7 +71,7 @@ function Runtime({host,onClose}:{host:PartyRuntimeHost23;onClose:()=>void}){
   try{
    // Persist before network send. An uncertain result survives changing
    // tabs, unmounting this screen, and reconnecting with this account.
-   await host.savePendingCommand(command);
+   await journal.reservePendingCommand(command);
    currentPending.current=command;if(mounted.current)setPending(command);
    const result=await send({channel:'command',payload:command});
    const v=result.response;
@@ -84,7 +81,7 @@ function Runtime({host,onClose}:{host:PartyRuntimeHost23;onClose:()=>void}){
    if(record(v.statusRaw)&&v.statusRaw.event!==null&&
     (!record(v.statusRaw.event)||typeof v.statusRaw.event.eventStartsAt!=='string'||
      Date.parse(v.statusRaw.event.eventStartsAt)!==command.weekStartMs))throw Error('foreign_command_status');
-   await host.savePendingCommand(null);currentPending.current=null;
+   await journal.clearPendingCommand(command);currentPending.current=null;
    if(mounted.current)setPending(null);
    if(record(v.statusRaw)&&v.statusRaw.event===null){
     // Receipt-only replay may be from an earlier rotation. Refresh the

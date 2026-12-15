@@ -30,3 +30,18 @@ assert.equal(masteryOverhealShieldDraft(byName('Overflowing Light'),100,110,1000
 assert.equal(masteryResourceMagnitudeDraft(byName('Blood Pact'),5,5),0.125);
 assert.equal(masteryResourceMagnitudeDraft(byName('Blood Pact'),6,5),0);
 console.log('PASS: mastery math candidates obey source and cap boundaries');
+
+import {MAJOR_TALENT_DRAFTS,majorTalentNodeId,previewMajorTalents} from '../stat-tree-major-talent-draft';
+assert.equal(MAJOR_TALENT_DRAFTS.length,81);
+assert.equal(new Set(MAJOR_TALENT_DRAFTS.map(majorTalentNodeId)).size,81);
+assert.equal(MAJOR_TALENT_DRAFTS.filter(row=>row.local==='x2').length,27);
+for(const row of MAJOR_TALENT_DRAFTS){
+ const id=majorTalentNodeId(row),node=statTreeV2(row.classId).byId.get(id);
+ assert.equal(node?.kind,'notable');assert.equal(node?.name,row.name);
+ assert.equal(node?.bridge,row.local==='x2');
+ assert.ok(Number.isFinite(row.value)&&row.value>0&&Number.isFinite(row.cap)&&row.cap>0);
+ assert.ok(row.durationMs>=0&&row.cooldownMs>=0);
+ assert.deepEqual(previewMajorTalents(row.classId,[id]),[row]);
+ assert.deepEqual(previewMajorTalents(row.classId,[]),[]);
+}
+console.log('PASS: 54 conditional Majors and 27 hybrid talents match stable node identities');

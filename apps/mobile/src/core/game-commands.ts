@@ -23,7 +23,7 @@ import {SUPPORTED_LANGUAGES} from '../i18n/languages';
 import {normalizeQuickNavDestinations,QUICK_NAV_DESTINATIONS} from './quick-navigation';
 import * as companions from './combat-companions';
 import {reserveFaithPractice,affordableFaithPracticeCount,updateFaithPreference} from './faith';
-import {executeCompanionActivity,refreshCompanions,assertCompanionIdle,claimCompanionTraining,recordCompanionActivity} from './companion-runtime';
+import {executeCompanionActivity,refreshCompanions,assertCompanionIdle,claimCompanionTraining,recordCompanionActivity,companionBoardMissionAvailableV2} from './companion-runtime';
 import {createAccountCharacter,deleteAccountCharacter,switchAccountCharacter} from './account-actions';
 import {recordAccountProgress} from './account-roster';
 import {CLASSES} from '../content/classes';
@@ -239,7 +239,10 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // granting account-bound titles, including on a quest-only command.
  if(options.accountId)state.account.longTermAccountScopeId=options.accountId;
  // A migrated account must never earn additional XP in the old dispatch lane.
- if(accountExplorationProgress(state)&&(command.type==='explore'||command.type==='companion_assignment_start'||(command.type==='queue_add'&&a.kind==='exploration')))throw Error('legacy_exploration_dispatch_closed');
+ // Companion expeditions are the exception: Scouting 2.0 replaces free-form
+ // dispatch with the rotating board, so a start whose mission is on the current
+ // board is the new lane rather than the old one.
+ if(accountExplorationProgress(state)&&(command.type==='explore'||(command.type==='companion_assignment_start'&&!companionBoardMissionAvailableV2(now,a.id))||(command.type==='queue_add'&&a.kind==='exploration')))throw Error('legacy_exploration_dispatch_closed');
  // Reconcile retired story rewards within the same authoritative command write.
  state=reconcileAccountProfileIcon(migrateRetiredStoryRewards(state,now));
  state=migrateRetiredCompanionSupplies(state);

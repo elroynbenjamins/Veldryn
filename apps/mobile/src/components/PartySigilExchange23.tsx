@@ -3,6 +3,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
+import {EquipmentArtwork} from './EquipmentArtwork';
 import {SectionV2} from './GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography} from '../theme/theme';
@@ -77,12 +78,13 @@ export function PartySigilExchange23({host,weekStartMs,family}:{host:PartySigilE
     !shop.eligible?<Text style={[typography.caption,{color:C.muted}]}>Earn the Adventure Chest eligibility first.</Text>:
     shop.gearTier>5?<Text style={[typography.caption,{color:C.muted}]}>Future equipment tier: purchasing disabled.</Text>:
     shop.balance<60?<Text style={[typography.caption,{color:C.muted}]}>{60-shop.balance} more Sigils needed.</Text>:null}
-   {shop.pieces.map(p=><View key={p.pieceId} style={[s.row,s.card,{borderColor:C.panelRaised}]}>
+   {shop.pieces.map(p=>{const gear=partyEquipmentTemplate23(p.pieceId+':T'+shop.gearTier);return <View key={p.pieceId} style={[s.row,s.card,{borderColor:C.panelRaised}]}>
+    {gear?<EquipmentArtwork item={gear.item} compact framed={false} size={40}/>:null}
     <View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{label(p.pieceId)}</Text>
      <Text style={[typography.caption,{color:p.owned?C.good:C.muted}]}>{p.owned?'Collected':'Missing'} · T{shop.gearTier}</Text></View>
     <GameButton compact tone="secondary" title={p.owned?'Owned':'60 Sigils'} disabled={busy||!!selection||!available||p.owned}
      onPress={()=>{setSelection(p.pieceId);setUncertain(false);setNotice('')}}/>
-   </View>)}
+   </View>})}
   </View>:null}
   {selection?<View style={[s.card,s.stack,{borderColor:C.panelRaised}]}>
    <Text style={[typography.bodyStrong,{color:C.text}]}>Exchange 60 Sigils for {label(selection)}?</Text>

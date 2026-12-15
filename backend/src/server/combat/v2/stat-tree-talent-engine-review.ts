@@ -2,7 +2,7 @@
  * DB reads, or reward/settlement authority. First integration slice rejects
  * allocations containing unported mechanics rather than silently ignoring them.
  */
-import type {AbilityDefinition,CombatInput,CombatantState} from '../types';
+import type {AbilityDefinition,ActivePeriodicEffect,CombatInput,CombatantState,DamageType} from '../types';
 import type {MasteryAction} from './stat-tree-mastery-draft';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft,type TalentAuthorityDraft} from './stat-tree-talent-authority-draft';
 import {createTalentRuntimeDraft,type TalentEventDraft,type TalentIntentDraft} from './stat-tree-talent-runtime-draft';
@@ -13,6 +13,8 @@ export const TALENT_ENGINE_REVIEW_ACTIONS:ReadonlySet<MasteryAction>=new Set<Mas
  'missing_hp_damage_multiplier','missing_hp_heal_multiplier','queued_damage',
  'queued_crit_damage','cast_penetration','other_skill_cooldown_reduction',
  'stacking_speed','damage_reduction','self_heal_missing_hp',
+ 'self_heal_max_hp','ally_shield_max_hp','enemy_damage_reduction','queued_spender_damage',
+ 'survive_at_one_hp','ramping_periodic_damage','self_shield_max_hp','overheal_to_shield','queued_heal_echo','queued_nature_damage',
 ]);
 declare const brand:unique symbol;
 export type TalentEngineReviewAuthority=Readonly<{readonly [brand]:true}>;
@@ -46,7 +48,9 @@ export function issueTalentEngineReviewAuthority(input:CombatInput,allocations:r
  const token=Object.freeze({}) as TalentEngineReviewAuthority;
  issued.set(token,{input,fingerprint:JSON.stringify(input),tokens:Object.freeze(tokens)});return token;
 }
-type Action={sequence:number;abilityId:string;damage:number;penetration:number};
+type Action={sequence:number;abilityId:string;damage:number;natureDamage:number;penetration:number};
+type Barrier={sourceId:string;remaining:number;expiresAt:number;intent:TalentIntentDraft;ownerId:string};
+type NativeBarrier={remaining:number;native:boolean};
 type ActiveReduction={amount:number;expiresAt:number};
 type IntentTrace=(now:number,actor:CombatantState,intent:TalentIntentDraft,amount:number)=>void;
 /** Strongest-wins candidate within one channel, with conservative headroom.
@@ -60,31 +64,48 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  const scope=issued.get(token);if(!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('input_identity');
  const runtimes=new Map(scope.tokens.map(t=>{const r=createTalentRuntimeDraft(t);return [r.actorId,r] as const;}));
  const sequences=new Map<string,number>(),actions=new Map<string,Action>(),reductions=new Map<string,Map<string,ActiveReduction>>();
+ const enemyReductions=new Map<string,Map<string,ActiveReduction>>();
+ const shields=new Map<string,Barrier[]>(),nativeShields=new Map<string,NativeBarrier[]>();
+ const periodicIds=new WeakMap<ActivePeriodicEffect,{id:string;tick:number}>();
+ let periodicSequence=0;
  let actionSequence=0;
  const projection=new Map<string,readonly TalentIntentDraft[]>();
  for(const actor of actors){const r=runtimes.get(id(actor));if(r)projection.set(id(actor),r.projection(actor.definition.stats.defense,actor.definition.stats.critChance));}
  const project=(actor:CombatantState,action:MasteryAction)=>projection.get(id(actor))?.find(p=>p.action===action)?.amount??0;
- function observe(owner:CombatantState,source:CombatantState,abilityId:string,kind:TalentEventDraft['kind'],now:number,extra:Partial<TalentEventDraft>={}){
+ function observe(owner:CombatantState,source:CombatantState,abilityId:string,kind:TalentEventDraft['kind'],now:number,extra:Partial<TalentEventDraft>={},explicitSequence?:number){
   const r=runtimes.get(id(owner));if(!r||!native(source,abilityId))return [];
   const action=actions.get(id(source));
-  if(!action||action.abilityId!==abilityId)return [];
+  if(explicitSequence===undefined&&(!action||action.abilityId!==abilityId))return [];
   const sequence=(sequences.get(id(owner))??0)+1;sequences.set(id(owner),sequence);
   return r.dispatch({encounterId:r.encounterId,actorId:id(owner),sourceId:abilityId,origin:'native',kind,
-   sequence,actionSequence:action.sequence,now,eligible:true,successful:true,owner:hp(owner),abilityId,...extra});
+   sequence,actionSequence:explicitSequence??action!.sequence,now,eligible:true,successful:true,owner:hp(owner),abilityId,
+   allies:actors.filter(a=>a.alive&&a.definition.team===owner.definition.team).map(hp),...extra});
  }
  const magnitude=(rows:readonly TalentIntentDraft[],channel:string,cap:number)=>{
   return talentGemHeadroomDraft(Math.max(0,...rows.filter(r=>r.channel===channel&&r.unit==='fraction').map(r=>r.amount)),0,cap);
  };
  function applySecondary(now:number,actor:CombatantState,rows:readonly TalentIntentDraft[]){
   for(const intent of rows){
-   if(intent.targetId!==id(actor))continue;
-   if(intent.action==='other_skill_cooldown_reduction'&&intent.abilityId){
+   const dest=actors.find(a=>id(a)===intent.targetId);if(!dest)continue;
+   if(intent.action==='other_skill_cooldown_reduction'&&dest===actor&&intent.abilityId){
     const ready=actor.cooldownReadyAt[intent.abilityId];if(!finite(ready)||ready<=now)continue;
     const actual=Math.min(ready-now,intent.amount);actor.cooldownReadyAt[intent.abilityId]=ready-actual;trace(now,actor,intent,actual);
-   }else if(intent.action==='self_heal_missing_hp'&&actor.alive){
-    const actual=Math.min(intent.amount,Math.max(0,actor.definition.stats.maxHp-actor.hp));if(actual<=0)continue;
-    actor.hp+=actual;actor.healingDone+=actual;trace(now,actor,intent,actual);
-   }else if(intent.action==='damage_reduction'){
+   }else if(intent.channel==='secondary_heal'&&actor.alive&&dest.alive&&dest.hp>0&&dest.definition.team===actor.definition.team){
+    const actual=Math.min(intent.amount,Math.max(0,dest.definition.stats.maxHp-dest.hp));if(actual<=0)continue;
+    dest.hp+=actual;actor.healingDone+=actual;trace(now,actor,intent,actual);
+   }else if(intent.channel==='secondary_shield'&&actor.alive&&dest.alive&&dest.hp>0&&dest.definition.team===actor.definition.team){
+    const rows=(shields.get(id(dest))??[]).filter(s=>s.remaining>0&&s.expiresAt>now);
+    // One segment per owner/talent; replace that segment, preserving others.
+    const existing=rows.find(s=>s.sourceId===intent.sourceId&&s.ownerId===id(actor));
+    const other=rows.filter(s=>s!==existing).reduce((n,s)=>n+s.remaining,0);
+    const amount=Math.max(0,Math.min(intent.amount,dest.definition.stats.maxHp*.12-other));
+    if(amount<=0)continue;
+    shields.set(id(dest),[...rows.filter(s=>s!==existing),{sourceId:intent.sourceId,remaining:amount,expiresAt:now+intent.durationMs,intent,ownerId:id(actor)}]);
+    trace(now,actor,intent,amount);
+   }else if(intent.action==='enemy_damage_reduction'&&dest.definition.team!==actor.definition.team){
+    const owned=enemyReductions.get(id(dest))??new Map<string,ActiveReduction>();
+    owned.set(id(actor)+':'+intent.sourceId,{amount:intent.amount,expiresAt:now+intent.durationMs});enemyReductions.set(id(dest),owned);trace(now,actor,intent,intent.amount);
+   }else if(intent.action==='damage_reduction'&&dest===actor){
     const owned=reductions.get(id(actor))??new Map<string,ActiveReduction>();
     owned.set(intent.sourceId,{amount:intent.amount,expiresAt:now+intent.durationMs});reductions.set(id(actor),owned);trace(now,actor,intent,intent.amount);
    }
@@ -92,12 +113,16 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  }
  function begin(now:number,actor:CombatantState,abilityId:string){
   if(!native(actor,abilityId))return;
-  actions.set(id(actor),{sequence:++actionSequence,abilityId,damage:0,penetration:0});
+  actions.set(id(actor),{sequence:++actionSequence,abilityId,damage:0,natureDamage:0,penetration:0});
   // Only actual offensive casts prime/consume damage queues, not healing,
   // buffing, or a periodic application with no direct damage component.
   if(abilityId==='BASIC'||actor.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='damage'))){
-   const rows=observe(actor,actor,abilityId,'offensive_cast',now);
-   actions.get(id(actor))!.damage=magnitude(rows,'outgoing_damage',.20);
+   const effects=actor.definition.abilities.find(a=>a.id===abilityId)?.effects??[];
+   const nature=effects.some(e=>e.kind==='damage'&&e.damageType==='nature');
+   const rows=observe(actor,actor,abilityId,'offensive_cast',now,{element:nature?'nature':undefined});
+   const active=actions.get(id(actor))!;
+   active.damage=magnitude(rows.filter(r=>r.action!=='queued_nature_damage'),'outgoing_damage',.20);
+   active.natureDamage=magnitude(rows.filter(r=>r.action==='queued_nature_damage'),'outgoing_damage',.20);
   }
  }
  function finish(actor:CombatantState,abilityId:string){if(actions.get(id(actor))?.abilityId===abilityId)actions.delete(id(actor));}
@@ -106,14 +131,15 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
    cooldowns:actor.definition.abilities.map(a=>({abilityId:a.id,nativeOffensive:native(actor,a.id)&&a.effects.some(e=>e.kind==='damage'),
     remainingMs:Math.max(0,(actor.cooldownReadyAt[a.id]??now)-now)}))});
   const action=actions.get(id(actor));
-  if(action?.abilityId===ability.id)action.penetration=magnitude(rows,'penetration',.12);
+  if(action?.abilityId===ability.id){action.penetration=magnitude(rows,'penetration',.12);
+   action.damage=Math.max(action.damage,magnitude(rows,'outgoing_damage',.20));}
   applySecondary(now,actor,rows);
  }
- function damage(now:number,source:CombatantState,target:CombatantState,abilityId:string,critical:boolean){
+ function damage(now:number,source:CombatantState,target:CombatantState,abilityId:string,critical:boolean,element?:DamageType){
   if(source.definition.team===target.definition.team||!native(source,abilityId)||actions.get(id(source))?.abilityId!==abilityId)return {damage:0,crit:0};
   const direct=observe(source,source,abilityId,'direct_hit',now,{target:hp(target),critical,hostile:true});
   const low=observe(source,source,abilityId,'damage_dealt',now,{target:hp(target),hostile:true});
-  return {damage:Math.max(actions.get(id(source))?.damage??0,magnitude(low,'outgoing_damage',.20)),
+  return {damage:Math.max(actions.get(id(source))?.damage??0,element==='nature'?(actions.get(id(source))?.natureDamage??0):0,magnitude(low,'outgoing_damage',.20)),
    crit:Math.min(.25,project(source,'crit_rate_to_crit_damage')+magnitude(direct,'critical_damage',.25))};
  }
  function penetration(source:CombatantState,abilityId:string){
@@ -128,15 +154,76 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  }
  function reduction(now:number,source:CombatantState,target:CombatantState,abilityId:string){
   if(source.definition.team===target.definition.team||!native(source,abilityId)||actions.get(id(source))?.abilityId!==abilityId)return 0;
-  const active=reductions.get(id(target));if(!active)return 0;
-  let amount=0;for(const [key,row] of active){if(row.expiresAt<=now)active.delete(key);else amount=Math.max(amount,row.amount);}
-  return Math.min(.15,amount);
+  const strongest=(active:Map<string,ActiveReduction>|undefined)=>{let amount=0;for(const [key,row] of active??[]){if(row.expiresAt<=now)active!.delete(key);else amount=Math.max(amount,row.amount);}return amount;};
+  return Math.min(.15,Math.max(strongest(reductions.get(id(target))),strongest(enemyReductions.get(id(source)))));
  }
  function healReceived(now:number,source:CombatantState,target:CombatantState,abilityId:string){
   if(source.definition.team!==target.definition.team)return 0;
   return magnitude(observe(target,source,abilityId,'heal_received',now,{beforeHp:target.hp}),'missing_hp_heal_multiplier',.20);
  }
- return Object.freeze({begin,finish,spend,damage,penetration,incoming,reduction,healReceived,
+ function healed(now:number,source:CombatantState,target:CombatantState,abilityId:string,attemptedHeal:number,effectiveHeal:number){
+  if(source.definition.team!==target.definition.team||!source.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='heal')))return;
+  applySecondary(now,source,observe(source,source,abilityId,'effective_heal',now,{target:hp(target),attemptedHeal,effectiveHeal}));
+ }
+ function debuff(now:number,source:CombatantState,target:CombatantState,abilityId:string){
+  if(source.definition.team===target.definition.team)return;
+  applySecondary(now,source,observe(source,source,abilityId,'native_debuff_apply',now,{target:hp(target),hostile:true}));
+ }
+ function nativeGrant(source:CombatantState,target:CombatantState,abilityId:string,amount:number){
+  if(!finite(amount)||amount<=0)return;
+  const rows=nativeShields.get(id(target))??[];
+  rows.push({remaining:amount,native:native(source,abilityId)&&source.definition.team===target.definition.team&&actions.get(id(source))?.abilityId===abilityId});
+  nativeShields.set(id(target),rows);
+ }
+ function absorbed(now:number,source:CombatantState,target:CombatantState,abilityId:string,amount:number,poolBefore:number){
+  const rows=nativeShields.get(id(target))??[];
+  // Unknown grants are not eligible. Reconcile conservatively if any
+  // other engine path changed the aggregate shield pool.
+  const tracked=rows.reduce((n,r)=>n+r.remaining,0);
+  if(Math.abs(tracked-poolBefore)>1e-6){rows.length=0;if(poolBefore>0)rows.push({remaining:poolBefore,native:false});}
+  let left=amount,nativeAbsorbed=0,depleted=false;
+  for(const row of rows){const used=Math.min(left,row.remaining);row.remaining-=used;left-=used;
+   if(row.native&&used>0){nativeAbsorbed+=used;if(row.remaining<=1e-7)depleted=true;}
+  }
+  nativeShields.set(id(target),rows.filter(r=>r.remaining>1e-7));
+  if(nativeAbsorbed<=0||target.hp<=0||source.definition.team===target.definition.team)return;
+  applySecondary(now,target,observe(target,source,abilityId,'shield_absorb',now,{hostile:true,nativeShield:true,absorbed:nativeAbsorbed}));
+  if(depleted)applySecondary(now,target,observe(target,source,abilityId,'shield_depleted',now,{hostile:true,nativeShield:true,absorbed:nativeAbsorbed,shieldRemaining:0}));
+ }
+ function absorbTalent(now:number,target:CombatantState,amount:number){
+  let left=Math.max(0,amount),used=0;
+  const rows=(shields.get(id(target))??[]).filter(r=>r.expiresAt>now&&r.remaining>0);
+  for(const row of rows){const take=Math.min(left,row.remaining);row.remaining-=take;left-=take;used+=take;}
+  shields.set(id(target),rows.filter(r=>r.remaining>0));return used;
+ }
+ function tick(now:number){
+  for(const [target,rows] of shields){const active=rows.filter(r=>r.expiresAt>now&&r.remaining>0);
+   if(active.length)shields.set(target,active);else shields.delete(target);}
+ }
+ function fatal(now:number,source:CombatantState,target:CombatantState,abilityId:string,beforeHp:number){
+  // Until boss abilities carry an explicit avoidable-hit marker, only
+  // native ordinary attacks and boss basics may consume this survival.
+  if(source.definition.team===target.definition.team||target.hp!==0||beforeHp<=0||
+   (source.definition.boss&&abilityId!=='BASIC'))return false;
+  const rows=observe(target,source,abilityId,'fatal_hit',now,{beforeHp,afterHp:0,hostile:true,scripted:false});
+  const intent=rows.find(r=>r.action==='survive_at_one_hp');if(!intent)return false;
+  target.hp=1;trace(now,target,intent,1);return true;
+ }
+ function lowAlly(now:number,source:CombatantState,target:CombatantState,abilityId:string,beforeHp:number){
+  if(source.definition.team===target.definition.team||target.hp<=0||target.hp/target.definition.stats.maxHp>=.3||beforeHp/target.definition.stats.maxHp<.3)return;
+  for(const actor of actors)if(actor!==target&&actor.alive&&actor.definition.team===target.definition.team)
+   applySecondary(now,actor,observe(actor,source,abilityId,'ally_low_hp',now,{target:hp(target),beforeHp,hostile:true}));
+ }
+ function periodic(now:number,source:CombatantState,target:CombatantState,p:ActivePeriodicEffect,successful:boolean){
+  if(!native(source,p.effectId)||source.definition.team===target.definition.team||p.kind!=='dot')return 0;
+  let entry=periodicIds.get(p);
+  if(!entry){entry={id:'dot-'+(++periodicSequence),tick:0};periodicIds.set(p,entry);}
+  entry.tick++;
+  if(!successful)return 0;
+  const rows=observe(source,source,p.effectId,'periodic_hit',now,{target:hp(target),hostile:true,element:p.damageType,effectId:entry.id,tickIndex:entry.tick},++actionSequence);
+  return magnitude(rows,'ramping_periodic_damage',.20);
+ }
+ return Object.freeze({begin,finish,spend,damage,penetration,incoming,reduction,healReceived,healed,debuff,nativeGrant,absorbed,absorbTalent,tick,fatal,lowAlly,periodic,
   shield:(source:CombatantState,abilityId:string)=>native(source,abilityId)&&actions.get(id(source))?.abilityId===abilityId?project(source,'armor_to_shield_multiplier'):0,
   speed:(source:CombatantState,now:number)=>runtimes.get(id(source))?.speedBonus(now)??0});
 }

@@ -55,3 +55,25 @@ export function combatTimeline(input:CombatTimelineInput){
  }
  return {encounters,nextProgressFraction:next.value,segments};
 }
+
+/** Private fixed-speed continuation. Integer encounter origins avoid rounding
+ * drift at arbitrary split points. The existing live timeline is unchanged.
+ * The caller resolves only hits in (startsAtMs, endsAtMs]. */
+export function* iteratePartyHuntFixedTimeline23(input:{
+ startsAtMs:number;endsAtMs:number;encounterStartedAtMs:number;
+ cycleMsForEncounter:(index:number,originMs:number)=>number;
+}):Generator<CombatTimelineSegment&{encounterStartedAtMs:number},void,void>{
+ let at=input.startsAtMs,origin=input.encounterStartedAtMs,index=0;
+ if(![at,origin,input.endsAtMs].every(Number.isSafeInteger)||origin<0||origin>at||input.endsAtMs<at)
+  throw Error('party_fixed_timeline_scope');
+ while(at<input.endsAtMs){
+  const cycleMs=input.cycleMsForEncounter(index,origin);
+  if(!Number.isSafeInteger(cycleMs)||cycleMs<=0||at>=origin+cycleMs)
+   throw Error('party_fixed_timeline_cycle');
+  const end=Math.min(origin+cycleMs,input.endsAtMs);
+  yield {startsAtMs:at,endsAtMs:end,fromFraction:(at-origin)/cycleMs,toFraction:(end-origin)/cycleMs,
+   prepared:false,candy:false,cycleSeconds:cycleMs/1000,encounterIndex:index,encounterStartedAtMs:origin};
+  at=end;
+  if(at===origin+cycleMs){origin=at;index++;}
+ }
+}

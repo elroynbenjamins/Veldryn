@@ -14,6 +14,8 @@ import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntT
 import {huntClassSurvivalEvents} from './hunt-class-identity';
 import {ordinaryHuntProgressionModifiers,regionalHuntPlan,regionalHuntSetPlanReview23,usesDamageDrivenHunts} from './ordinary-hunt';
 import type {HuntOffensiveSet23} from './party-hunt-reactive-review-23';
+import {beginHuntSessionReview23,advanceHuntSessionReview23,summarizeHuntSessionReview23} from './party-hunt-session-review-23';
+import {freshHuntRuneboundCheckpoint23,advanceHuntRuneboundReview23,resolveHuntRuneboundHitReview23,type HuntRuneboundCheckpoint23} from './party-hunt-barrier-review-23';
 import {createGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,guardReviewAnchoredClockV2,type GuardEncounterInputV2,type GuardEncounterStateV2,type GuardReviewCandyV2} from './compact-guard-encounter-v2';
 import {balanceZone} from './balance-zone';
 import {characterCombatXpScale} from './combat-progression-pacing';
@@ -677,7 +679,14 @@ export function reviewOrdinaryHuntOffensiveSet23(state:GameState,setId:HuntOffen
  if(!runtime.huntOptions||!runtime.compactSkills)throw Error('party_hunt_review_missing_plan');
  const options=runtime.huntOptions;
  const baseline=regionalHuntPlan(options),projected=regionalHuntSetPlanReview23(options,{setId,elite:false});
- return {baseline,projected,monsterId:m.id,seed:options.seed,reviewOnly:true as const};
+ // Freeze identical starting options for this bounded comparison.
+ const startMs=activity.lastClaimAtMs,throughMs=startMs+60000;
+ const baseSession=advanceHuntSessionReview23(beginHuntSessionReview23(options,startMs,null),throughMs);
+ const first=advanceHuntSessionReview23(beginHuntSessionReview23(options,startMs,setId),startMs+30000);
+ const second=advanceHuntSessionReview23(first.cursor,throughMs);
+ return {baseline,projected,monsterId:m.id,seed:options.seed,
+  session:{baseline:summarizeHuntSessionReview23(baseSession.cursor),projected:summarizeHuntSessionReview23(second.cursor)},
+  reviewOnly:true as const};
 }
 
 /** Shared ordinary-hunt damage; fractional HP preserves small defensive bonuses. */
@@ -969,7 +978,7 @@ export function activeCombatRuntimeProjection(state:GameState){
 }
 
 export interface ActiveHuntSkillEffect {atMs:number;name:string;kind:'recovery'|'damage'|'heal'|'shield';amount?:number;source?:'class'|'companion'}
-function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now()){
+function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),runeboundReview?:HuntRuneboundCheckpoint23){
  const c=state.character!,activity=state.activity!,startsAtMs=activity?.lastClaimAtMs??nowMs-elapsed*1000;
  const unprepared={...state,character:{...c,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,elapsed),prepared=combatRuntimeDetails(state,monsterId,startsAtMs,elapsed);
  const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',elapsed),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
@@ -996,6 +1005,12 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  let foodConsumed=0,hp=Math.min(c.currentHp??prepared.stats.hp,prepared.stats.hp),championKills=0,stoppedReason='',preparationEncounters=0,qualifyingActivitySeconds=elapsed;
  const completed:Array<{atMs:number;candy:boolean;champion:boolean}>=[];
  let activeEncounterIndex=0,enemyHp:number|undefined=activity?.combatEnemyHp;
+ let barrierCheckpoint=runeboundReview,barrierAbsorbed=0,barrierGranted=0;
+ if(barrierCheckpoint&&barrierCheckpoint.atMs!==Math.round(startsAtMs))throw Error('party_hunt_barrier_cursor_mismatch');
+ const barrierResult=():{runeboundReview?:{checkpoint:HuntRuneboundCheckpoint23;absorbed:number;granted:number}}=>barrierCheckpoint?{runeboundReview:{checkpoint:barrierCheckpoint,absorbed:barrierAbsorbed,granted:barrierGranted}}:{};
+ const advanceBarrier=(atMs:number,ended=false)=>{
+  if(barrierCheckpoint)barrierCheckpoint=advanceHuntRuneboundReview23(barrierCheckpoint,Math.round(atMs),ended);
+ };
  const retaliationEnabled=dynamic&&plain.tree.retaliation>0;
  const shieldReflectionEnabled=dynamic&&compactGuardSupportTimelineV2(plain.compactSkills)&&plain.compactSkills?.support?.some(s=>s.effects.some(e=>e.reflectPct));
  const supportReady=plain.compactSkills?compactSupportCooldownsV2(plain.compactSkills,activity?.compactSupportCooldownsV2,startsAtMs):undefined;
@@ -1053,7 +1068,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    enemyHp=huntEnemyHpAt(prepared.m.hp,hitsFor(firstPrepared?prepared:plain,0,champion,undefined,firstPrepared),activity?.progressFraction??0);
  }
  enemyHp=Math.max(0,Math.min(prepared.m.hp,enemyHp));
- if(hp<=1)return {kills:0,completed,championKills:0,foodConsumed:0,foodConsumedById:[] as ItemStack[],endHp:1,enemyHp,stoppedReason:'Too injured',qualifyingActivitySeconds:0,nextProgressFraction:0,preparationEncounters:0,retaliationHistory:retaliationEnabled?[]:undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
+ if(hp<=1)return {kills:0,completed,championKills:0,foodConsumed:0,foodConsumedById:[] as ItemStack[],endHp:1,enemyHp,stoppedReason:'Too injured',qualifyingActivitySeconds:0,nextProgressFraction:0,preparationEncounters:0,retaliationHistory:retaliationEnabled?[]:undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects,...barrierResult()};
  for(const segment of timeline.segments){
    const runtime={...(segment.prepared?prepared:plain),killCycleSeconds:segment.cycleSeconds};
    if(segment.encounterIndex!==activeEncounterIndex){enemyHp=runtime.m.hp;retaliationHistory=[];resetTimedSupport();activeEncounterIndex=segment.encounterIndex;}
@@ -1065,6 +1080,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    for(const hit of huntHitsBetween(hits,segment.fromFraction,segment.toFraction)){
      const hitAtMs=segment.startsAtMs+(hit.fraction-segment.fromFraction)*segment.cycleSeconds*1000;
      advanceSupport(hitAtMs,runtime);
+     advanceBarrier(hitAtMs);
      // A retaliation kill stops further strikes against this monster, but
      // does not skip the existing fatigue cost or accelerate the reward clock.
      if((retaliationEnabled||shieldReflectionEnabled)&&enemyHp<=0&&hit.actor!=='fatigue')continue;
@@ -1107,6 +1123,14 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
            if(response.blocked>0)hit.classGuardAbility={id:response.skill.id,name:response.skill.name,source:'class',kind:'shield',amount:response.blocked};
            if(response.healing>0){hit.healing+=response.healing;hit.classHealingBudget=response.healing;hit.classHealAbility={id:response.skill.id,name:response.skill.name,source:'class',kind:'heal',amount:response.healing};}
          }
+       }
+       // Nonpaying Runebound review: use the actual mitigated enemy hit,
+       // after ordinary shields, before HP loss and food/heal.
+       // Do not feed owned set absorption into class shield reflection.
+       if(barrierCheckpoint&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0&&hp>0){
+        const result=resolveHuntRuneboundHitReview23(barrierCheckpoint,{atMs:Math.round(hitAtMs),hp,maxHp:runtime.stats.hp,incomingDamage:hit.damage,kind:'enemy_direct'});
+        barrierCheckpoint=result.checkpoint;barrierAbsorbed+=result.absorbed;barrierGranted+=result.granted;
+        hit.damage=result.remainingDamage;
        }
        const hpAfterDamage=hp-hit.damage;
        const actualHpLost=Math.min(hp,Math.max(0,hit.damage));
@@ -1168,6 +1192,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    }
    if(stoppedReason)break;
    advanceSupport(segment.endsAtMs,runtime);
+   advanceBarrier(segment.endsAtMs,segment.toFraction>=1-1e-9);
    if(segment.toFraction>=1-1e-9){
      // Retaliation can remove the last HP earlier, but awards still occur
      // at the original encounter boundary after surviving fatigue.
@@ -1181,7 +1206,25 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      activeEncounterIndex=segment.encounterIndex+1;
    }
  }
- return {kills:completed.length,completed,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:timeline.nextProgressFraction,preparationEncounters,retaliationHistory:retaliationEnabled?retaliationHistory:undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
+ return {kills:completed.length,completed,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:timeline.nextProgressFraction,preparationEncounters,retaliationHistory:retaliationEnabled?retaliationHistory:undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects,...barrierResult()};
+}
+
+/** Private comparison using the existing HP, support and food settlement
+ * in both lanes. No claim or GameState is returned. The defensive review
+ * is one bounded continuous window (not a durable claim cursor). */
+export function reviewOrdinaryHuntRunebound23(state:GameState){
+ const activity=state.activity;
+ if(!state.character||activity?.kind!=='combat'||activity.guardCheckpointReviewV2||
+  !activity.soloHuntTreeV2?.compactSkills||(activity.progressFraction??0)!==0||
+  !Number.isSafeInteger(activity.lastClaimAtMs))throw Error('party_hunt_barrier_requires_fresh_hunt');
+ const m=MONSTERS.find(x=>x.id===activity.targetId);
+ if(!m||m.boss||(activity.combatEnemyHp!==undefined&&activity.combatEnemyHp!==m.hp))
+  throw Error('party_hunt_barrier_requires_full_hp_enemy');
+ const start=activity.lastClaimAtMs,elapsed=60,end=start+elapsed*1000;
+ const baseline=simulateCombat(state,m.id,elapsed,end);
+ const projected=simulateCombat(state,m.id,elapsed,end,freshHuntRuneboundCheckpoint23(start));
+ const summarize=(v:ReturnType<typeof simulateCombat>)=>({kills:v.kills,hp:v.endHp,foodConsumed:v.foodConsumed,stoppedReason:v.stoppedReason});
+ return {baseline:summarize(baseline),projected:summarize(projected),barrier:projected.runeboundReview,reviewOnly:true as const};
 }
 
 /** A UI-only replay cursor. The underlying saved GameState remains unchanged;

@@ -93,7 +93,7 @@ begin
   if (length(v_def)-length(replace(v_def,v_old,'')))/length(v_old)<>1 then raise exception 'native gem cutover anchor mismatch: public.settle_regional_gem_source_server_v1(uuid,text,text)'; end if;
   v_def:=replace(v_def,v_old,v_new);
   v_old:=$anchor$    if exists(select 1 from jsonb_array_elements_text(v_knowledge) as k(id) where id=v_recipe_id) then$anchor$;
-  v_new:=$replacement$    if case when v_reward_version=2 then (public.native_gem_reward_recipe_v2(v_recipe_family,v_knowledge)->>'duplicateRecipeDust')::integer=25 else exists(select 1 from jsonb_array_elements_text(v_knowledge) as k(id) where id=v_recipe_id) end then$replacement$;
+  v_new:=$replacement$    if (case when v_reward_version=2 then (public.native_gem_reward_recipe_v2(v_recipe_family,v_knowledge)->>'duplicateRecipeDust')::integer=25 else exists(select 1 from jsonb_array_elements_text(v_knowledge) as k(id) where id=v_recipe_id) end) then$replacement$;
   if (length(v_def)-length(replace(v_def,v_old,'')))/length(v_old)<>1 then raise exception 'native gem cutover anchor mismatch: public.settle_regional_gem_source_server_v1(uuid,text,text)'; end if;
   v_def:=replace(v_def,v_old,v_new);
   execute v_def;
@@ -122,7 +122,7 @@ begin
   if (length(v_def)-length(replace(v_def,v_old,'')))/length(v_old)<>1 then raise exception 'native gem cutover anchor mismatch: public.settle_coop_gem_reward_v1()'; end if;
   v_def:=replace(v_def,v_old,v_new);
   v_old:=$anchor$   if exists(select 1 from jsonb_array_elements_text(v_knowledge) as k(id) where id=v_recipe_id) then$anchor$;
-  v_new:=$replacement$   if case when v_reward_version=2 then (public.native_gem_reward_recipe_v2(v_recipe_family,v_knowledge)->>'duplicateRecipeDust')::integer=25 else exists(select 1 from jsonb_array_elements_text(v_knowledge) as k(id) where id=v_recipe_id) end then$replacement$;
+  v_new:=$replacement$   if (case when v_reward_version=2 then (public.native_gem_reward_recipe_v2(v_recipe_family,v_knowledge)->>'duplicateRecipeDust')::integer=25 else exists(select 1 from jsonb_array_elements_text(v_knowledge) as k(id) where id=v_recipe_id) end) then$replacement$;
   if (length(v_def)-length(replace(v_def,v_old,'')))/length(v_old)<>1 then raise exception 'native gem cutover anchor mismatch: public.settle_coop_gem_reward_v1()'; end if;
   v_def:=replace(v_def,v_old,v_new);
   v_old:=$anchor$    v_choices:=v_choices[1:3];$anchor$;

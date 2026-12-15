@@ -95,3 +95,26 @@ on a temporary table through initial release, pause and resume, including
 wrong-generation insert rejection and immutable old/native records. It
 does not replace a full transactional settlement/replay rehearsal on real
 schema fixtures. The new SQL has not yet been executed.
+
+## Consolidation and pinned main synchronization evidence (December 15)
+
+PR #2630 exact head e45c104b3b21853ce8ccb60fdb3b35bc2c1bc5c2 is an
+ancestor of #2627; all 21 source paths were incorporated at 70af99b5.
+#2627 is the single coordinated candidate; do not merge or deploy the
+standalone chest draft. No other open gem-specific PR was found.
+
+Workflow 49504450891 reproduced the exact existing legacy-cursor 30-second
+Synchronization failure on pinned main 024ee37b3d1f9bb5d8b3f08c30fadf3f2da170be:
+PERSIST_SYNC_1_BOSS_EXP_BELLBEAST_BASTION_HEXWEAVER_KNIFE_DANCER_STONECALLER,
+baseline victory 29900ms, synchronized timeout 30000ms, boss HP remaining
+2692.2684585524175 and player HP 38462.33806. These match candidate run
+49494400928 exactly. This particular failure predates the gem candidate;
+keep the combat validation intact and track the existing issue separately.
+This is not blanket approval of all other combat behavior.
+
+Disposable PG17 run 49504450891 passed the initial gate function parsing
+but failed while compiling the patched regional settlement IF CASE
+expression. Parenthesize both regional and co-op CASE conditions so the
+PL/pgSQL parser recognizes the entire boolean expression. No change to
+recipe identity or duplicate policy. The revised rehearsal still needs to
+pass; no hosted database has been touched.

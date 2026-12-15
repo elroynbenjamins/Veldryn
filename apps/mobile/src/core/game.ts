@@ -2279,10 +2279,20 @@ function partyHuntBoundarySupply23(source:GameState,cursor:PartyHuntBoundaryCurs
  const raw=combatRewardFromSimulationV2(copy,m,sim,Math.floor(elapsed),true),supply=previewDailySupplyTimedReward(copy,raw,'combat');
  return {copy,supply};
 }
+/** Consume eligible meal time once from the original frozen activity.
+ * Keep candy's absolute clock and avoid spending time during a subsequent
+ * recovery period. The source remains untouched for cumulative previews. */
+function tickPartyHuntBoundaryBuffs23(settled:GameState,activity:ActiveActivity,reward:RewardBundle,throughMs:number){
+ const seconds=Math.max(0,(throughMs-activity.lastClaimAtMs)/1000);
+ const spent=commitMealActivityTime(settled,activity,{...reward,elapsedSeconds:seconds,qualifyingActivitySeconds:seconds});
+ const ticked=spent.character?{...spent,character:{...spent.character,activeDungeonCandy:tickDungeonCandy(spent.character.activeDungeonCandy,throughMs)}}:spent;
+ return retimeReservedMealCraft(ticked,settled.character);
+}
 export function projectPartyHuntBoundaryReward23(source:GameState,cursor:PartyHuntBoundaryCursor23){
  const {copy,supply}=partyHuntBoundarySupply23(source,cursor);
  const result=applyCombatSettlementV2(copy,cursor.throughMs,cursor.throughMs,{shouldStop:false,safety:false,combatRecovery:false},supply,supply.reward,undefined,undefined,undefined,true);
- return {...result,reviewOnly:true as const,cumulativeNotAdditive:true as const};
+ const state=tickPartyHuntBoundaryBuffs23(result.state,copy.activity!,supply.reward,cursor.throughMs);
+ return {...result,state,reviewOnly:true as const,cumulativeNotAdditive:true as const};
 }
 
 /** Queue-handoff candidate for a freshly started ordinary hunt. Advanced
@@ -2350,12 +2360,7 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  }
  const {supply}=partyHuntBoundarySupply23(source,cursor);
  const original:GameState=JSON.parse(JSON.stringify(state));
- const tickAtBoundary=(settled:GameState):GameState=>{
-  const seconds=Math.max(0,(cursor.throughMs-a.lastClaimAtMs)/1000);
-  const spent=commitMealActivityTime(settled,a,{...supply.reward,elapsedSeconds:seconds,qualifyingActivitySeconds:seconds});
-  const ticked=spent.character?{...spent,character:{...spent.character,activeDungeonCandy:tickDungeonCandy(spent.character.activeDungeonCandy,cursor.throughMs)}}:spent;
-  return retimeReservedMealCraft(ticked,settled.character);
- };
+ const tickAtBoundary=(settled:GameState)=>tickPartyHuntBoundaryBuffs23(settled,a,supply.reward,cursor.throughMs);
  if(!goalReached&&!cursor.stoppedReason&&!stopWindow?.shouldStop){
   if(!settleTerminal)return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,reviewOnly:true as const};
   // Terminal candidate only: an unfinished hunt cannot be handed back to

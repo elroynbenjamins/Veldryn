@@ -16,7 +16,7 @@ export type PartyIncrementalCheckpointRequest23=Scope&(
  {kind:'advance';expectedSequence:number;expectedDigest:string;throughMs:number});
 // Bump whenever frozen combat/cursor semantics change; old review sessions
 // must not silently resume against a different runtime contract.
-export const PARTY_INCREMENTAL_ENGINE_REVISION23='frozen-clock-v8-append-30h' as const;
+export const PARTY_INCREMENTAL_ENGINE_REVISION23='frozen-clock-v9-append-30h-meal-xp' as const;
 type Authority={setId:PartyHuntSettlementSet23;sourceDigest:string;equipmentDigest:string;startedAtMs:number;now:number};
 type Frozen=Omit<Authority,'now'>&{version:typeof version;engineRevision:typeof PARTY_INCREMENTAL_ENGINE_REVISION23;scope:Scope;endMs:number};
 interface Session extends Record<string,unknown>{id:string;character_id:string;source_revision:string;started_ms:string;end_ms:string;snapshot:unknown;snapshot_digest:string}

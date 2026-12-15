@@ -1,3 +1,4 @@
+import {isPartyGearTierOffered23} from '../src/server/party/weekly-party-gear-tier-policy-23';
 import {reconcilePartySigils23} from '../src/server/party/weekly-party-sigil-reconciliation-23-review';
 import {partyEventSaveDigest23} from './party-event-save-digest-23';
 /** Disposable QA only. Targeted purchase is NOT a chest. V61 owns the
@@ -55,6 +56,7 @@ export async function readPartyExchangeDelivery23(tx:ChestSqlV70,accountId:strin
  if(rows.length!==1)fail('missing_exchange_delivery');
  const d=rows[0],proof=decode<PrivatePartyRewardProofV61>(d.frozen_proof),roll=decode<PartyExactRollReview23>(d.roll);
  const e=deriveVerifiedPartyChestEvidenceV61(proof,accountId);
+ if(!isPartyGearTierOffered23(e.family,e.eligibleGearTier))fail('skipped_exchange_tier');
  const source={accountId,proof,pieceId:d.piece_id,entropyKeyVersion:d.entropy_key_version};
  const sourceDigest=fingerprintPartyExchangeRoll23(source,true);
  const expected=reviewPartyExchangeRoll23({...source,verifyPersistedSource:h=>h===sourceDigest},resolveEntropyKey(d.entropy_key_version),true);
@@ -94,6 +96,7 @@ export function createPartySigilExchangeReview23(pool:ChestPoolV70,ports:PartyCh
     'JOIN private.party_event_weeks_v11 w ON w.party_id=m.party_id AND w.event_starts_at=m.event_starts_at '+
     'WHERE m.account_id=$1::uuid AND m.event_starts_at=to_timestamp($2::double precision/1000) FOR UPDATE OF w,m',[accountId,week])).rows;
    const proof=await ports.readCanonicalProof(tx,accountId,week),e=deriveVerifiedPartyChestEvidenceV61(proof,accountId);
+   if(e.eligibleGearTier<=5&&!isPartyGearTierOffered23(e.family,e.eligibleGearTier))fail('skipped_exchange_tier');
    if(roster.length!==1||roster[0].status!=='settled'||roster[0].party_id!==proof.week.partyId||
     roster[0].character_id!==proof.roster.frozenCharacterId||roster[0].family!==e.family||roster[0].difficulty!==e.difficulty||
     e.eventStartsAtUtcMs!==week)fail('invalid_settled_week');
@@ -148,7 +151,7 @@ export function createPartySigilExchangeReview23(pool:ChestPoolV70,ports:PartyCh
    }
    const quote=quotePartyGearExchangeV51({family:e.family,requestedPieceId:request.pieceId,trustedBalance:balance,
     alreadyExchangedThisEvent:false,ownedPieceIds:[...owned]});
-   if(!eligible||e.eligibleGearTier>5||!quote.available||!quote.collectionMissing||previous.length)fail('exchange_unavailable');
+   if(!eligible||!isPartyGearTierOffered23(e.family,e.eligibleGearTier)||!quote.available||!quote.collectionMissing||previous.length)fail('exchange_unavailable');
    const owner=proof.roster.frozenCharacterId;
    const characters=(await tx.query<{id:string}>('SELECT id::text AS id FROM public.characters WHERE id=$1::uuid AND account_id=$2::uuid FOR KEY SHARE',[owner,accountId])).rows;
    if(characters.length!==1||characters[0].id!==owner)fail('recipient_not_owned');

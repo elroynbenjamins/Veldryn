@@ -6,7 +6,7 @@
 import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {eventCandyWindow} from '../../apps/mobile/src/core/live-events';
-import {partyIncrementalKillBudget23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
+import {partyIncrementalKillBudget23,PARTY_INCREMENTAL_UNINTERRUPTED_MAX_MS23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
 import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
 import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {readGameplayTreeV2,compileGameplayCompactSkillsV2} from './gameplay-tree-authority-v2';
@@ -45,14 +45,16 @@ export async function reviewPartyHuntBoundarySettlement23(pool:ChestPoolV70,port
  return reviewSettlement(pool,ports,scope,qaEnabled,undefined,undefined,true);
 }
 /** Persist only a private review cursor. No client cursor or reward accepted. */
-export async function reviewPartyHuntIncrementalCheckpoint23(pool:ChestPoolV70,ports:SettlementPorts,request:PartyIncrementalCheckpointRequest23,qaEnabled=false){
- if(!request)fail('invalid_incremental_request');
+type IncrementalReviewRequest23=PartyIncrementalCheckpointRequest23&{compareRequestId?:string};
+export async function reviewPartyHuntIncrementalCheckpoint23(pool:ChestPoolV70,ports:SettlementPorts,request:IncrementalReviewRequest23,qaEnabled=false){
+ if(!request||(request.compareRequestId!==undefined&&(request.kind!=='status'||typeof request.compareRequestId!=='string'||
+  !/^[A-Za-z0-9:_-]{8,128}$/.test(request.compareRequestId)||request.compareRequestId===request.requestId)))fail('invalid_incremental_request');
  return reviewSettlement(pool,ports,request,qaEnabled,undefined,undefined,false,request);
 }
 async function reviewSettlement(pool:ChestPoolV70,ports:{
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
  resolveEntropyKey(version:string):Uint8Array;
-},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false,incremental?:PartyIncrementalCheckpointRequest23){
+},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false,incremental?:IncrementalReviewRequest23){
  if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
  if(!scope||!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!Number.isSafeInteger(scope.expectedRevision)||scope.expectedRevision<1||
   typeof ports?.verifyDisposableFixture!=='function'||typeof ports.resolveEntropyKey!=='function')fail('invalid_scope');
@@ -142,11 +144,12 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     return {reward:lane.reward,projectedSaveDigest:digest(lane.state),characterXp:next.xp,gold:next.gold,
      hp:next.currentHp,barrier:null};
    };
-   const review=await runPartyIncrementalCheckpoint23(tx,incremental,{setId,sourceDigest,equipmentDigest,startedAtMs,now},{
+   const authority={setId,sourceDigest,equipmentDigest,startedAtMs,now};
+   const engine={
     begin,validate,validateTransition,encode:encodePartyIncrementalPair23,decode:decodePartyIncrementalPair23,
-    advance:(prior,target)=>({baseline:advancePartyHuntBoundaryReview23(state,prior.baseline,target).cursor,
+    advance:(prior:Pair,target:number)=>({baseline:advancePartyHuntBoundaryReview23(state,prior.baseline,target).cursor,
      projected:advancePartyHuntBoundaryReview23(state,prior.projected,target).cursor}),
-    verifyTerminal:(pair,target,endMs)=>{
+    verifyTerminal:(pair:Pair,target:number,endMs:number)=>{
      const initial=begin(endMs);
      for(const key of ['baseline','projected'] as const){
       const reference=advancePartyHuntBoundaryReview23(state,initial[key],target).cursor;
@@ -154,14 +157,40 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
        fail('persisted_incremental_terminal_diverged');
      }
     }
-   });
-   const baseline=summarize(review.projection.baseline),projected=summarize(review.projection.projected);
-   const cursors={baseline:review.projection.baseline,projected:review.projection.projected};
+   };
+   const review=await runPartyIncrementalCheckpoint23(tx,incremental,authority,engine);
+   let peerComparisonPassed=false,peerSessionId:string|undefined;
+   const cursors=review.projection;
+   const long=review.metadata.peerComparisonRequired;
+   // Long reviews do not run a multi-hour simulation under one transaction.
+   // A separately advanced, differently partitioned chain is required for
+   // comparison evidence. Both chains are read under this same source fence.
+   if(incremental.compareRequestId!==undefined){
+    if(!long||!review.metadata.completed)fail('peer_comparison_requires_completed_long_review');
+    const peer=await runPartyIncrementalCheckpoint23(tx,{kind:'status',accountId:scope.accountId,
+     characterId:scope.characterId,expectedRevision:scope.expectedRevision,requestId:incremental.compareRequestId},authority,engine);
+    if(!peer.metadata.completed||peer.metadata.endMs!==review.metadata.endMs||
+     peer.metadata.sessionId===review.metadata.sessionId||peer.metadata.partitionDigest===review.metadata.partitionDigest)
+     fail('peer_comparison_requires_distinct_completed_partition');
+    if(digest(peer.projection)!==digest(cursors))fail('peer_incremental_cursor_diverged');
+    // Equal canonical cursor inputs imply the same reward projection; check
+    // both actual summaries as well before reporting comparison success.
+    if(digest(summarize(peer.projection.baseline))!==digest(summarize(cursors.baseline))||
+     digest(summarize(peer.projection.projected))!==digest(summarize(cursors.projected)))
+     fail('peer_incremental_reward_diverged');
+    peerComparisonPassed=true;peerSessionId=peer.metadata.sessionId;
+   }
+   const rewardProjectionDeferred=long&&!review.metadata.completed;
+   const progress=(cursor:PartyHuntBoundaryCursor23)=>({reward:null,projectedSaveDigest:null,characterXp:null,gold:null,hp:cursor.hp,barrier:null});
+   const baseline=rewardProjectionDeferred?progress(cursors.baseline):summarize(cursors.baseline),
+    projected=rewardProjectionDeferred?progress(cursors.projected):summarize(cursors.projected);
    if(digest(state)!==sourceDigest)fail('source_state_mutated');
    await tx.query(review.metadata.replayed?'ROLLBACK':'COMMIT');began=false;
    return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
     equipmentDigest,startedAtMs,throughMs:review.throughMs,baseline,projected,truncated:review.throughMs<now,
-    incrementalCheckpoint:{...review.metadata,terminalComparisonPassed:review.metadata.completed,
+    incrementalCheckpoint:{...review.metadata,terminalComparisonPassed:review.metadata.terminalComparisonPassed||peerComparisonPassed,
+     comparisonMode:peerComparisonPassed?'distinct_checkpoint_partitions':review.metadata.terminalComparisonPassed?'uninterrupted':'pending',
+     peerComparisonPassed,peerSessionId,rewardProjectionDeferred,
      baselineCursorDigest:digest(cursors.baseline),projectedCursorDigest:digest(cursors.projected),
      baselineThroughMs:cursors.baseline.throughMs,projectedThroughMs:cursors.projected.throughMs},
     reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};

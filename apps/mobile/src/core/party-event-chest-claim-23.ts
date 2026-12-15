@@ -1,3 +1,4 @@
+import {isPartyGearTierOffered23} from '../../../../backend/src/server/party/weekly-party-gear-tier-policy-23';
 /** Narrow private UI contract. Never accepts account, source key, RNG,
  * item tier, reward amount or entitlement proof from a client command. */
 export const PARTY_CHEST_VIEW_23='party-event-chest-view-23-review' as const;
@@ -53,14 +54,14 @@ export function decodePartyChestView23(v:unknown,accountId:string,week:number,no
  if(!record(v)||v.schema!==PARTY_CHEST_VIEW_23||!uuid(accountId)||v.accountId!==accountId||
   !isPartyChestWeek23(week)||v.weekStartMs!==week||v.reviewOnly!==true||
   !family(v.family)||(v.difficulty!=='standard'&&v.difficulty!=='veteran'&&v.difficulty!=='heroic')||
-  !whole(v.gearTier,1,9)||!whole(v.sigilsBalance,0,2147483647)||
+  !whole(v.gearTier,1,9)||(v.gearTier<=5&&!isPartyGearTierOffered23(v.family,v.gearTier))||!whole(v.sigilsBalance,0,2147483647)||
   !whole(now,0,8640000000000000)||!whole(v.serverTimeMs,week+608400000,8640000000000000)||
   now-v.serverTimeMs>120000||v.serverTimeMs-now>30000||!Array.isArray(v.chests)||v.chests.length!==3)return null;
  const chests:PartyChestView23['chests'][number][]=[];
  for(let i=0;i<3;i++){
   const c=v.chests[i];
   if(!record(c)||c.kind!==PARTY_CHEST_KINDS_23[i]||
-   !['locked','awaiting_entitlement','earned','future_tier','claimed'].includes(String(c.state))||
+   (typeof c.state!=='string'||!['locked','awaiting_entitlement','earned','future_tier','claimed'].includes(c.state))||
    (c.state==='claimed'?(c.route!=='v61'&&c.route!=='v70'):c.route!==null)||
    (c.state==='earned'&&v.gearTier>5)||(c.state==='future_tier'&&v.gearTier<=5))return null;
   chests.push({kind:PARTY_CHEST_KINDS_23[i],state:c.state as State,route:c.route as 'v61'|'v70'|null});

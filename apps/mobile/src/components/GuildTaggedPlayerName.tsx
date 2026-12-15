@@ -14,7 +14,7 @@ export function GuildTaggedPlayerName({name,guildTag,tagColorId,nameStyle,reduce
  const identity=useIdentityBadges(accountId,badges);
  const normalized=guildTag?normalizeGuildTag(guildTag):undefined;
  const tagColor=guildTagColor(tagColorId??undefined);
- return <View style={s.row}>{normalized?<Text numberOfLines={1} style={[s.tag,{color:tagColor,borderColor:tagColor},plainTag&&s.plainTag]}>[{normalized}]</Text>:null}<PlayerStyledName name={name} nameStyle={nameStyle} reduceMotion={reduceMotion} numberOfLines={numberOfLines??1} style={[s.name,style]}/>{hideBadges?null:<PlayerBadges identity={identity} size={badgeSize}/>}</View>;
+ return <View style={s.row}>{normalized?<Text numberOfLines={1} style={[s.tag,{color:tagColor,borderColor:tagColor},plainTag&&s.plainTag]}>[{normalized}]</Text>:null}<PlayerStyledName fit={hideBadges} name={name} nameStyle={nameStyle} reduceMotion={reduceMotion} numberOfLines={numberOfLines??1} style={[s.name,style]}/>{hideBadges?null:<PlayerBadges identity={identity} size={badgeSize}/>}</View>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  row:{flexDirection:'row',alignItems:'center',gap:5,minWidth:0,flexShrink:1},

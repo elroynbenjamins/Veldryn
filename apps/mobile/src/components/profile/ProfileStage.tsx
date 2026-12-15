@@ -31,7 +31,7 @@ import {RegionArtwork} from '../RegionArtwork';
 
 /** The customization stage: always on screen while browsing, so a tap's effect is visible.
  * Collapses to a single strip on demand, with the preference owned by the customization screen. */
-export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailing,active=true,managedPrivateName}:{
+export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,active=true,managedPrivateName}:{
  state:GameState;collapsed:boolean;onToggle:()=>void;onAudiencePreview?:()=>void;trailing?:string;active?:boolean;managedPrivateName?:{style?:PlayerNameStylePreference};
 }){
  const language=useGameLanguage();

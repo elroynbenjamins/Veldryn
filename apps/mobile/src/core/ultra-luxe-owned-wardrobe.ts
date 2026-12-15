@@ -41,8 +41,12 @@ export function ownedNewUltraLuxeCollections(state:GameState,scope:ReviewScope,p
 /** Presentation-only equivalence. Never infer ownership from a shared image or name.
  * Keep an equipped alias addressable, otherwise prefer an owned dedicated item. */
 const equivalentLuxePieces=new Map<string,string>();
-for(const [i,ids] of [CELESTIAL_IDS,DRACONIC_IDS,ABYSSAL_IDS,PARADOX_IDS].entries()){
- const legacy=PREMIUM_PROFILE_COSMETICS[i];
+for(const [collectionId,ids] of [
+ ['celestial-sovereign',CELESTIAL_IDS],['draconic-dominion',DRACONIC_IDS],
+ ['abyssal-majesty',ABYSSAL_IDS],['paradox-eternal',PARADOX_IDS],
+] as const){
+ const legacy=PREMIUM_PROFILE_COSMETICS.find(set=>set.id===collectionId);
+ if(!legacy)continue;
  equivalentLuxePieces.set('frame:'+legacy.borderId,ids.border);
  equivalentLuxePieces.set('frame:'+ids.border,ids.border);
  equivalentLuxePieces.set('scene:'+legacy.backgroundId,ids.background);

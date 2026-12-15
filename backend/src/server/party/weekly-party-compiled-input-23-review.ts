@@ -80,7 +80,8 @@ export function createPartyCompiledInputWorker23(pool:ChestPoolV70,config:{
  const key=createPrivateKey(config.privateKeyPem),publicKey=createPublicKey(config.compilerPublicKeyPem),keyId=config.keyId;
  if(key.asymmetricKeyType!=='ed25519'||publicKey.asymmetricKeyType!=='ed25519'||
   !createPublicKey(key).export({format:'der',type:'spki'}).equals(publicKey.export({format:'der',type:'spki'})))fail('compiler_key_mismatch');
- return async(scope:Scope)=>{
+ return async(scope:Scope,expectedTier?:number)=>{
+  if(expectedTier!==undefined&&(!Number.isInteger(expectedTier)||expectedTier<1||expectedTier>12))fail('invalid_expected_tier');
   gate(qaEnabled);
   if(!uuid(scope?.partyId)||!Number.isSafeInteger(scope.weekStartMs)||scope.weekStartMs<1e12||
    scope.weekStartMs>9999999999999||scope.weekStartMs%86400000||new Date(scope.weekStartMs).getUTCDay()!==1)fail('invalid_scope');
@@ -113,6 +114,7 @@ export function createPartyCompiledInputWorker23(pool:ChestPoolV70,config:{
    const executions=(await tx.query<{tier:number;outcome:string}>('SELECT tier,outcome FROM private.party_event_combat_executions_23_review WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz ORDER BY tier FOR SHARE',params)).rows;
    if(executions.length>12||executions.some((e,i)=>e.tier!==i+1||e.outcome!=='victory'))fail('ladder_not_compilable');
    const tier=executions.length+1;
+   if(expectedTier!==undefined&&expectedTier!==tier)fail('stale_compiler_job');
    if(tier>12)fail('ladder_complete');
    const identity=partyCertifiedTierIdentity23(s.reservationId,tier);
    const witness:FrozenPartyEventV92Witness={source:'server-persisted-party-boss-v92',ruleset:PARTY_EVENT_EQ2_TRAIT_V92_VERSION,

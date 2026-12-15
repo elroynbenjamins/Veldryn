@@ -1,0 +1,115 @@
+/** Private 2.3 source-time settlement audit.
+ * An empty queue is NOT proof that all eligible activity was credited.
+ * Compare eligible canonical receipts against V14 and the two outboxes,
+ * including zero-point credits after a player's recurring EP cap.
+ * Read-only; no late-credit patch, entitlement or automatic acknowledgement.
+ * Caller must hold a consistent event transaction and independently ensure
+ * all source producers have closed their pre-cutoff transactions.
+ */
+import type {ChestSqlV70} from '../loot/chest-postgres-store-v70';
+export const PARTY_ACTIVITY_DRAIN_AUDIT_23_RELEASED=false;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+function fail(reason:string):never{throw Error('party_activity_drain_23_'+reason);}
+function count(v:unknown):number{
+ if(typeof v!=='string'||!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v)))fail('invalid_count');
+ return Number(v);
+}
+/** Deliberately mirrors V49's latest V14 source eligibility but resolves
+ * the stage at the source's occurrence, not at worker dispatch time.
+ * This detects missing V50 actor enqueues and wrong-stage delayed credits.
+ * Catalogue changes during a week may require manual reconciliation.
+ */
+export const PARTY_ACTIVITY_DRAIN_SQL_23=`
+WITH week AS (
+ SELECT party_id,event_starts_at,event_ends_at,status
+ FROM private.party_event_weeks_v11
+ WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz
+), members AS (
+ SELECT r.* FROM private.party_event_roster_v11 r JOIN week w USING(party_id,event_starts_at)
+), intervals AS (
+ SELECT s.stage,s.opened_at,lead(s.opened_at,1,w.event_ends_at) OVER(ORDER BY s.stage) AS closes_at
+ FROM private.party_event_stages_v11 s JOIN week w USING(party_id,event_starts_at)
+), eligible AS (
+ SELECT 'idle'::text AS kind,r.claim_id AS source_ref,NULL::text AS node_id,m.account_id,
+  1 AS stage,'idle:'||r.claim_id::text AS source_event_id,r.elapsed_sec AS seconds
+ FROM members m JOIN public.idle_claim_receipts r ON r.character_id=m.character_id
+ JOIN private.party_event_gathering_activities_v13 g ON g.activity_id=r.activity_id AND g.enabled
+ JOIN intervals s ON s.stage=1 AND r.created_at>=s.opened_at AND r.created_at<s.closes_at
+ WHERE r.created_at-make_interval(secs=>r.elapsed_sec)>=greatest(m.joined_at,s.opened_at)
+  AND r.elapsed_sec>=g.min_elapsed_sec AND r.elapsed_sec BETWEEN 60 AND 86400
+  AND r.resource_amount>0 AND r.xp_amount>=0
+ UNION ALL
+ SELECT 'craft',r.receipt_id,NULL::text,m.account_id,s.stage,'craft:'||r.receipt_id::text,
+  least(3600::numeric,greatest(1::numeric,ceil(r.quantity*g.units_per_action*60)))::integer
+ FROM members m JOIN public.craft_receipts r ON r.character_id=m.character_id
+ JOIN public.party_activity_weights_v16 g ON g.kind='crafting' AND g.content_id=r.recipe_id AND g.units_per_action>0
+ JOIN intervals s ON s.stage IN(2,3) AND r.created_at>=s.opened_at AND r.created_at<s.closes_at
+ WHERE r.created_at>=m.joined_at AND r.quantity BETWEEN 1 AND 100000
+ UNION ALL
+ SELECT 'coop_node',a.run_id,a.node_id,m.account_id,2,
+  'coop:'||encode(sha256(convert_to(a.run_id::text||':'||a.node_id||':'||a.account_id::text,'UTF8')),'hex'),900
+ FROM members m JOIN private.party_event_coop_node_actors_v49 a
+  ON a.account_id=m.account_id AND a.character_id=m.character_id AND a.node_committed_at>=m.joined_at
+ JOIN public.coop_node_results n ON n.run_id=a.run_id AND n.node_id=a.node_id
+  AND n.success AND n.committed_at=a.node_committed_at
+  AND n.fencing_generation=a.fencing_generation AND n.start_state_hash=a.start_state_hash
+ JOIN intervals s ON s.stage=2 AND a.node_committed_at>=s.opened_at AND a.node_committed_at<s.closes_at
+ WHERE (SELECT count(DISTINCT cohort.account_id)
+  FROM private.party_event_coop_node_actors_v49 cohort JOIN members other
+   ON other.account_id=cohort.account_id AND other.character_id=cohort.character_id
+    AND other.joined_at<=cohort.node_committed_at
+  WHERE cohort.run_id=a.run_id AND cohort.node_id=a.node_id
+   AND cohort.node_committed_at=a.node_committed_at)>=2
+), credit AS (
+ SELECT c.* FROM private.party_event_activity_credits_v14 c JOIN week w USING(party_id,event_starts_at)
+), examined AS (
+ SELECT e.*,c.id AS credit_id,
+  (c.id IS NOT NULL AND c.source_type=e.kind AND c.source_ref=e.source_ref
+   AND c.node_id IS NOT DISTINCT FROM e.node_id AND c.account_id=e.account_id
+   AND c.stage=e.stage AND c.verified_seconds=e.seconds) AS exact_credit,
+  CASE WHEN e.kind='coop_node' THEN q.state ELSE o.state END AS queue_state
+ FROM eligible e LEFT JOIN credit c ON c.source_event_id=e.source_event_id
+ LEFT JOIN private.party_event_source_outbox_v46 o ON o.source_type=e.kind AND o.source_ref=e.source_ref
+ LEFT JOIN private.party_event_coop_actor_outbox_v50 q ON e.kind='coop_node'
+  AND q.run_id=e.source_ref AND q.node_id=e.node_id AND q.account_id=e.account_id
+), totals AS (
+ SELECT m.account_id,coalesce(p.activity_points,0) AS points,
+  coalesce((SELECT sum(c.points_credited) FROM credit c WHERE c.account_id=m.account_id),0) AS ledger_points
+ FROM members m LEFT JOIN private.party_event_member_progress_v14 p
+  ON p.party_id=m.party_id AND p.event_starts_at=m.event_starts_at AND p.account_id=m.account_id
+)
+SELECT (SELECT count(*) FROM week)::text AS week_count,
+ (SELECT count(*) FROM members)::text AS member_count,
+ (SELECT count(*) FROM intervals)::text AS stage_count,
+ (SELECT count(*) FROM examined)::text AS eligible_count,
+ (SELECT count(*) FROM examined WHERE credit_id IS NULL)::text AS missing_credit_count,
+ (SELECT count(*) FROM examined WHERE credit_id IS NOT NULL AND exact_credit IS DISTINCT FROM true)::text AS mismatched_credit_count,
+ (SELECT count(*) FROM examined WHERE queue_state IS NULL)::text AS missing_queue_count,
+ (SELECT count(*) FROM examined WHERE queue_state IS NOT NULL AND queue_state<>'complete')::text AS unresolved_queue_count,
+ (SELECT count(*) FROM credit c WHERE NOT EXISTS(SELECT 1 FROM eligible e WHERE e.source_event_id=c.source_event_id))::text AS unexpected_credit_count,
+ (SELECT count(*) FROM totals WHERE points<>ledger_points)::text AS progress_mismatch_count,
+ (SELECT count(*)-count(DISTINCT source_event_id) FROM eligible)::text AS duplicate_source_count
+` as const;
+interface AuditRow extends Record<string,unknown>{
+ week_count:string;member_count:string;stage_count:string;eligible_count:string;
+ missing_credit_count:string;mismatched_credit_count:string;missing_queue_count:string;
+ unresolved_queue_count:string;unexpected_credit_count:string;progress_mismatch_count:string;duplicate_source_count:string;
+}
+export async function auditPartyActivityDrain23(tx:ChestSqlV70,scope:{partyId:string;weekStartMs:number},qaEnabled=false){
+ if(!qaEnabled||PARTY_ACTIVITY_DRAIN_AUDIT_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
+ if(!scope||!uuid.test(scope.partyId)||!Number.isSafeInteger(scope.weekStartMs)||scope.weekStartMs<1e12||
+  scope.weekStartMs>9999999999999||scope.weekStartMs%86400000||new Date(scope.weekStartMs).getUTCDay()!==1)fail('invalid_scope');
+ const rows=(await tx.query<AuditRow>(PARTY_ACTIVITY_DRAIN_SQL_23,[scope.partyId,new Date(scope.weekStartMs).toISOString()])).rows;
+ if(rows.length!==1)fail('missing_audit_result');
+ const r=rows[0],memberCount=count(r.member_count),stageCount=count(r.stage_count);
+ if(count(r.week_count)!==1||memberCount<2||memberCount>4||stageCount<1||stageCount>3)fail('invalid_event_scope');
+ const issues={
+  missingCredits:count(r.missing_credit_count),mismatchedCredits:count(r.mismatched_credit_count),
+  missingQueueRows:count(r.missing_queue_count),unresolvedQueueRows:count(r.unresolved_queue_count),
+  unexpectedCredits:count(r.unexpected_credit_count),progressMismatches:count(r.progress_mismatch_count),
+  duplicateSources:count(r.duplicate_source_count),
+ };
+ return {version:'party-activity-drain-audit-23-review' as const,...scope,memberCount,stageCount,
+  eligibleSources:count(r.eligible_count),issues,drained:Object.values(issues).every(x=>x===0),
+  sourceProducersClosed:false as const,rewardAuthority:false as const};
+}

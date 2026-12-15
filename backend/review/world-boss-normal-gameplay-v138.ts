@@ -46,6 +46,8 @@ export interface WorldBossNormalGameplayPortV138{
   * Includes canonical transient-field stripping and cumulative unlocks. */
  project(input:Scope&{source:Source;prepared:Prepared;command:GameCommand;result:GameCommandResult;nowMs:number}):Promise<Projection>;
  verifyActivityFence:GatheringSettlementPortV126['verifyActivityFence'];
+ /** Required in V142+ assembled host before any ordinary gameplay write. */
+ verifyAccountWritable?:(sql:WorldBossSqlV110,accountId:string)=>Promise<void>;
  /** Same-connection all-mode verification; only gathering queues supported. */
  verifyQueueFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string)=>Promise<boolean>;
  /** Required only for V139 switch. Real external custody checks for both heroes. */
@@ -234,6 +236,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
    const scope:Scope={accountId:request.accountId,characterId:request.characterId};
    return pg.transaction(async sql=>{
     await accountLock(sql,scope.accountId);
+    await port.verifyAccountWritable?.(sql,scope.accountId);
     // Resolve the original normal gameplay receipt BEFORE active-character,
     // activity, clock or commit-path checks. A retry never settles twice.
     const prior=(await sql.query<{receipt:unknown}>('select public.read_online_game_receipt_server_v1($1::uuid,$2) as receipt',[scope.accountId,request.requestId])).rows[0];

@@ -17,6 +17,8 @@ export const WORLD_BOSS_STAGING_ASSEMBLY_V142_LIVE=false as const;
 const TABLES=['events','accounts','point_contributors','point_donations','gathering_entitlements','gathering_loadouts','gathering_activity_snapshots','gathering_activity_receipts','gathering_moves','premium_cosmetic_purchases','wallets','rankings','replays','rosters','grants'] as const;
 const FUNCTIONS=[
  'world_boss_v110.external_guards_present_v137()',
+ 'world_boss_v110.erasure_guards_present_v143()',
+ 'world_boss_v110.assert_account_writable_v143(uuid)',
  'public.read_online_game_receipt_server_v1(uuid,text)',
  'public.commit_online_game_guild_pve_v1(uuid,bigint,bigint,text,text,jsonb,jsonb,uuid)'
 ] as const;
@@ -52,6 +54,8 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110){
  if(!blockers.length){
   const guard=await pg.query<{ready:boolean}>('select world_boss_v110.external_guards_present_v137() as ready',[]);
   if(guard.rows.length!==1||guard.rows[0].ready!==true)blockers.push('reciprocal_trigger_presence');
+  const erasure=await pg.query<{ready:boolean}>('select world_boss_v110.erasure_guards_present_v143() as ready',[]);
+  if(erasure.rows.length!==1||erasure.rows[0].ready!==true)blockers.push('erasure_and_retention_guards');
   const retry=await pg.query<{present:boolean}>(`select count(*)=3 as present from pg_attribute
    where attrelid='world_boss_v110.grants'::regclass and not attisdropped and attname in ('failure_count','last_failure','next_attempt_at')`,[]);
   if(retry.rows.length!==1||retry.rows[0].present!==true)blockers.push('reward_retry_columns');
@@ -59,7 +63,7 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110){
  return {schemaReady:blockers.length===0,blockers};
 }
 type Economy=Required<Pick<WorldBossRuntimeConfigV110,'pointDebit'|'pointAccountRead'|'premiumCosmetics'|'grantDelivery'>>;
-type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifySwitchFence'|'verifyQueueFence'>;
+type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'>;
 export interface WorldBossStagingConfigV142{
  enabled:boolean;
  environment:'staging';
@@ -98,7 +102,8 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
  const activity=createExistingWorldBossActivityPortsV137(c.activity);
  const runtime=createWorldBossRuntimeV110({enabled:true,pg:c.pg,chestSecret:c.chestSecret.slice(),pointEventsOnly:true,
   ...c.economy,scheduledCharacterReader:activity.scheduledCharacterReader,gatheringActivityFence:activity.gatheringActivityFence,displayName:c.displayName});
- const normal=createWorldBossNormalGameplayV138(c.pg,{...c.gameplay,verifyActivityFence:activity.verifyActivityFence,verifySwitchFence:activity.verifySwitchFence,verifyQueueFence:activity.verifyQueueFence});
+ const normal=createWorldBossNormalGameplayV138(c.pg,{...c.gameplay,verifyActivityFence:activity.verifyActivityFence,verifySwitchFence:activity.verifySwitchFence,verifyQueueFence:activity.verifyQueueFence,
+  verifyAccountWritable:async(sql,accountId)=>{await sql.query('select world_boss_v110.assert_account_writable_v143($1::uuid)',[accountId]);}});
  const gateway=createWorldBossReviewGatewayV131({enabled:true,runtime,verifyAccessToken:c.verifyAccessToken});
  const worker=createWorldBossRewardWorkerV133({enabled:true,pg:c.pg,store:runtime.store,delivery:c.economy.grantDelivery,pointEventsOnly:true,onFault:c.onWorkerFault});
  const camp=createWorldBossPointCampPgV122(c.pg,c.economy.pointDebit);

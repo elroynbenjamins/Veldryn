@@ -16,13 +16,13 @@ save-only adapters are not automatically used as certified economy ports.
 
 | Area | Source / contract | Required evidence before enable |
 | --- | --- | --- |
-| DB | runtime V110 and external guards V137 release candidates | Applied only to staging after review, private schema/RLS/ACL, exact writer and trigger inventory |
+| DB | runtime V110, external guards V137 and erasure/retention V143 release candidates | Applied only to staging after review, private schema/RLS/ACL, exact writer and trigger inventory |
 | Session | existing verified auth provider; gateway V131 | Verified token to account, erasure fence, no client account or operator commands |
 | Activities | V136/V137 | Regional/story and remaining combat custody, reciprocal start/stop/claim/switch/queue writer locks; no constant idle |
 | Gameplay | V138/V139/V141 and backend/online/gameplay.ts | Same canonical prep, hash, response, contributions, commerce policy, routing of every affected normal writer; internal switch namespace and revision jump |
 | Economy | point debit/read, premium shop, resource delivery | Canonical storage routing, wallet & premium projection, native wardrobe, exact once write/readback and erasure protection |
 | Jobs | V133 and V123 | Operator-only bounded delivery and explicit cycle index; first forecast/HP and expected contributors approved |
-| Privacy | all 15 private tables, local V134 journal | Erasure fence/cleanup, permanent entitlements and undelivered grants retained during event maintenance |
+| Privacy | all 15 private tables, local V134 journal | Verify V143 Auth cascades and shared erasure gate provisioning/coordinator, character deletion custody and confirmed local journal cleanup; preserve event history and pending grants |
 | Client | V134 hub and typed transport | Real host mount, session/recovery/versions, all screens verified on device |
 | Assets | three boss families, three gathering sets, three cosmetics sets | Real registered artwork/ownership/localization, no placeholders for sale |
 | Validation | exact release branch head | Compile, targeted contracts, concurrency/idempotency and offline-cap tests, staging device QA |

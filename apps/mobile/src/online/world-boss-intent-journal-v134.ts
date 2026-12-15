@@ -39,11 +39,28 @@ export function validateWorldBossIntentV134(x:unknown):WorldBossIntentV134{
 }
 const stable=(x:WorldBossIntentV134)=>JSON.stringify(Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b))));
 const locks=new Set<string>();
+const erasedAccounts=new Set<string>();
+const erasingAccounts=new Set<string>();
+const accountPrefix=(accountId:string)=>'veldryn:wb-intent-v134:'+accountId+':';
+/** Host-only local cleanup after CONFIRMED permanent account erasure, not a
+ * deletion request, logout or network error. No server deletion is performed.
+ * Do not discard an unresolved intent while its original account still exists. */
+export async function clearErasedWorldBossIntentsV143(accountId:string){
+ if(!UUID.test(accountId))return fail('invalid_account');
+ const prefix=accountPrefix(accountId);
+ if(erasingAccounts.has(accountId)||[...locks].some(k=>k.startsWith(prefix)))return fail('busy');
+ erasingAccounts.add(accountId);erasedAccounts.add(accountId);
+ try{
+  const keys=(await AsyncStorage.getAllKeys()).filter(k=>k.startsWith(prefix));
+  if(keys.length)await AsyncStorage.multiRemove(keys);
+ }finally{erasingAccounts.delete(accountId);}
+}
 export function createWorldBossIntentJournalV134(accountId:string,endpoint:string){
  if(!UUID.test(accountId))return fail('invalid_account');
  // Scope by server and account, so a staging intent cannot go to production.
- const key='veldryn:wb-intent-v134:'+accountId+':'+encodeURIComponent(endpoint);
+ const key=accountPrefix(accountId)+encodeURIComponent(endpoint);
  const read=async():Promise<WorldBossPendingIntentV134|null>=>{
+  if(erasedAccounts.has(accountId))return fail('account_erased');
   const raw=await AsyncStorage.getItem(key);if(raw===null)return null;
   let row:unknown;try{row=JSON.parse(raw);}catch{return fail('invalid_record');}
   if(!object(row)||row.version!==134||row.accountId!==accountId||row.endpoint!==endpoint||typeof row.createdAtMs!=='number'||!Number.isSafeInteger(row.createdAtMs)||row.createdAtMs<0)return fail('invalid_record');
@@ -51,6 +68,7 @@ export function createWorldBossIntentJournalV134(accountId:string,endpoint:strin
  };
  return {read,async execute<T>(intent:WorldBossIntentV134,send:()=>Promise<T>,definitiveRejection:(e:unknown)=>boolean){
   validateWorldBossIntentV134(intent);
+  if(erasedAccounts.has(accountId)||erasingAccounts.has(accountId))return fail('account_erased');
   if(locks.has(key))return fail('busy');
   locks.add(key);
   try{

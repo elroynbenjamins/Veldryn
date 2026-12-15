@@ -4,7 +4,7 @@
 import {randomUUID} from 'node:crypto';
 import type {ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
-const version='party-mixed-checkpoint-23-review-v6-partition-proof' as const;
+const version='party-mixed-checkpoint-23-review-v7-settlement-journal' as const;
 const MAX_STEPS=600,MAX_RECORD=2*1024*1024,MAX_CHAIN=32*1024*1024;
 type Scope={accountId:string;characterId:string;expectedRevision:number;requestId:string};
 export type PartyMixedPartition23='standard'|'offset';
@@ -24,9 +24,10 @@ function pack(value:unknown){
  if(typeof json!=='string'||Buffer.byteLength(json,'utf8')>MAX_RECORD)fail('record_budget');
  return json;
 }
-export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,request:PartyMixedCheckpointRequest23,authority:Authority,engine:{
+export async function runPartyMixedCheckpoint23<P extends Pair,E>(tx:ChestSqlV70,request:PartyMixedCheckpointRequest23,authority:Authority,engine:{
  begin(endMs:number):P;advance(previous:P,endMs:number,partition:PartyMixedPartition23):Promise<P>;
  partitionMark(value:P):unknown;
+ journal(previous:P|undefined,next:P):{baseline:E|null;projected:E|null};
  validate(value:P,endMs:number):void;validateTransition(previous:P,next:P,endMs:number):void;completed(value:P):boolean;
  encode(value:P,previous?:P):unknown;decode(record:unknown,previous?:P):P;
 }){
@@ -86,6 +87,11 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
  };
  let head:Verified|undefined,initial:Verified|undefined,retryPrior:Verified|undefined,retryResult:Verified|undefined;
  const marks:unknown[]=[];
+ const journal:{baseline:{sequence:number;segment:E}[];projected:{sequence:number;segment:E}[]}={baseline:[],projected:[]};
+ const appendJournal=(sequence:number,previous:P|undefined,next:P)=>{
+  const entries=engine.journal(previous,next);
+  for(const key of ['baseline','projected'] as const){const segment=entries[key];if(segment!==null)journal[key].push({sequence,segment});}
+ };
  const PAGE=8;
  for(let offset=0;offset<meta.length;offset+=PAGE){
   const count=Math.min(PAGE,meta.length-offset);
@@ -93,7 +99,9 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
   if(rows.length!==count)fail('missing_page');
   for(let j=0;j<count;j++){
    const sequence=offset+j;
+   const previous=head?.projection;
    head=verify(rows[j],sequence,head);
+   appendJournal(sequence,previous,head.projection);
    if(head.row.checkpoint_digest!==meta[sequence].checkpoint_digest)fail('metadata_digest');
    marks.push(engine.partitionMark(head.projection));
    if(sequence===0)initial=head;
@@ -131,9 +139,11 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
    selected=verify(rows[0],sequence,prior);engine.validate(selected.projection,f.endMs);
    if(selected.row.checkpoint_digest!==hash||digest(selected.projection)!==digest(next))fail('readback');
    marks.push(engine.partitionMark(selected.projection));
+   appendJournal(sequence,prior.projection,selected.projection);
    wrote=true;
   }
  }
- return {projection:selected.projection,wrote,metadata:{version,sessionId:s.id,sequence:selected.row.sequence,checkpointDigest:selected.row.checkpoint_digest,
+ const selectedJournal={baseline:journal.baseline.filter(row=>row.sequence<=selected.row.sequence).map(row=>row.segment),projected:journal.projected.filter(row=>row.sequence<=selected.row.sequence).map(row=>row.segment)};
+ return {projection:selected.projection,journal:selectedJournal,wrote,metadata:{version,sessionId:s.id,sequence:selected.row.sequence,checkpointDigest:selected.row.checkpoint_digest,
   endMs:f.endMs,partition:f.partition,partitionDigest:digest(marks.slice(0,selected.row.sequence+1)),completed:engine.completed(selected.projection),replayed:!wrote,created,reviewOnly:true as const,rewardsGranted:false as const}};
 }

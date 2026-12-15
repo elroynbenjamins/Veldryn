@@ -1991,7 +1991,8 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
  const candyTicked=mealTicked.character?{...mealTicked,character:{...mealTicked.character,activeDungeonCandy:tickDungeonCandy(mealTicked.character.activeDungeonCandy,nowMs)}}:mealTicked;
  return {state:candyTicked,reward:result.reward};
 }
-function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2){
+function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2,reviewClock?:{settledAtMs:number}){
+  if(reviewClock)reviewClock.settledAtMs=nowMs;
 
   state=reconcileWeeklyOrderRollover(state,nowMs).state;
   if(state.activity?.guardCheckpointReviewV2)return settleGuardHuntCandidateV2(state,nowMs,boundaryReview,soloTree);
@@ -2046,6 +2047,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   }
   if(!state.character||!state.activity){const recovered=settleOutOfCombatRecovery(state,nowMs);return {state:recovered,reward:previewActivityReward(state,nowMs)};}
   const idleWindow=idleRuleSettlementWindow(state,nowMs,rateReview),settledAtMs=idleWindow.settleAtMs,idleStopReason=idleWindow.shouldStop?idleWindow.reason:undefined,supply=idleWindow.supply,boosted=supply.reward;
+  if(reviewClock)reviewClock.settledAtMs=settledAtMs;
   const reward:RewardBundle=idleWindow.shouldStop&&!boosted.stoppedReason?{...boosted,stoppedReason:idleStopReason,goalReached:!idleWindow.safety}:boosted;
   if(state.activity.kind!=='combat'){
     const recovering=settleOutOfCombatRecovery(state,settledAtMs);
@@ -2479,13 +2481,14 @@ export function probePartyQueueRecovery23(state:GameState,endMs:number,setId:Par
 export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,tree:SoloHuntTreeContextV2,settleTerminal=false,advance?:PartyQueueCombatAdvance23){
  const first=reviewPartyHuntQueueHandoff23(state,endMs,setId,tree,settleTerminal,advance);
  const from=first.cursor.throughMs;
- if(!first.state)return {first,segments:[] as NonNullable<RewardBundle['activityResults']>,finalState:null,nextCombat:false,
+ if(!first.state)return {first,segments:[] as PartySettledActivitySegment23[],finalState:null,nextCombat:false,
   recoveryLaunch:null as PartyQueueRecoveryLaunch23|null,tailPending:false,reviewOnly:true as const};
  // Persisted mixed reviews stop at the first natural noncombat boundary;
  // legacy disposable one-shot comparisons retain their original behavior.
  const tail=reviewPartyNoncombatQueueTail23(first.state,endMs,tree,settleTerminal,advance?0:undefined,from);
  return {first,...tail};
 }
+export type PartySettledActivitySegment23=NonNullable<RewardBundle['activityResults']>[number]&{settledAtMs:number};
 /** Process complete natural noncombat segments, not arbitrary time slices.
  * In the persistent lane each invocation may run one segment. Reservation
  * and meal boundaries retain the normal reward seed and settlement policy.
@@ -2494,7 +2497,7 @@ export function reviewPartyNoncombatQueueTail23(state:GameState,endMs:number,tre
  if(!state.character||!Number.isSafeInteger(from)||!Number.isSafeInteger(endMs)||from>endMs||
   (maxSegments!==undefined&&(!Number.isSafeInteger(maxSegments)||maxSegments<0||maxSegments>1)))
   throw Error('party_noncombat_review_scope');
- const segments:NonNullable<RewardBundle['activityResults']>=[];
+ const segments:PartySettledActivitySegment23[]=[];
  let current=state;
  let recoveryLaunch:PartyQueueRecoveryLaunch23|null=null;
  let tailPending=!!current.activity&&current.activity.kind!=='combat'&&current.activity.lastClaimAtMs<endMs;
@@ -2533,7 +2536,10 @@ export function reviewPartyNoncombatQueueTail23(state:GameState,endMs:number,tre
   };
   // Deliberately settle a single noncombat segment. The ordinary outer
   // claim can recurse into a newly launched combat and bypass recertification.
-  const result=claimActivitySegmentRaw(current,target,guard,undefined,tree);
+  const reviewClock={settledAtMs:target};
+  const result=claimActivitySegmentRaw(current,target,guard,undefined,tree,reviewClock);
+  if(!Number.isSafeInteger(reviewClock.settledAtMs)||reviewClock.settledAtMs<activity.lastClaimAtMs||reviewClock.settledAtMs>target)
+   throw Error('party_mixed_queue_invalid_settlement_clock');
   const next=result.state.activity;
   if(next&&(next.lastClaimAtMs<activity.lastClaimAtMs||next.lastClaimAtMs>target))
    throw Error('party_mixed_queue_invalid_clock');
@@ -2563,7 +2569,7 @@ export function reviewPartyNoncombatQueueTail23(state:GameState,endMs:number,tre
   // Do not replace the retimed reservation with the pre-expiry activity.
   if(current.activity&&gatheringActivityKind(current.activity.kind)&&accountExplorationProgress(current)&&at>activity.lastClaimAtMs&&!continuingAfterExpiry)
    current={...current,activity:{...current.activity,explorationGatheringLevel:nextExplorationGatheringLevel(current)}};
-  segments.push({activity,reward:result.reward,goalReached:!!result.reward.goalReached||(reservation!==undefined&&reservation<=target&&changed)});
+  segments.push({activity,reward:result.reward,settledAtMs:reviewClock.settledAtMs,goalReached:!!result.reward.goalReached||(reservation!==undefined&&reservation<=target&&changed)});
   tailPending=!!next&&next.kind!=='combat'&&next.lastClaimAtMs<endMs&&(changed||continuingAfterExpiry);
   if(!tailPending)break;
  }

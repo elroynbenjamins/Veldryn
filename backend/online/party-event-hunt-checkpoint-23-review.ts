@@ -5,7 +5,7 @@
 import {randomUUID} from 'node:crypto';
 import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import type {GameState} from '../../apps/mobile/src/core/types';
-import {captureOrdinaryHuntReviewOptions23} from '../../apps/mobile/src/core/game';
+import {captureOrdinaryHuntReviewOptions23,reviewOrdinaryHuntRunebound23} from '../../apps/mobile/src/core/game';
 import {beginHuntSessionReview23,advanceHuntSessionReview23,summarizeHuntSessionReview23,type HuntSessionReview23} from '../../apps/mobile/src/core/party-hunt-session-review-23';
 import type {HuntOffensiveSet23} from '../../apps/mobile/src/core/party-hunt-reactive-review-23';
 import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
@@ -21,7 +21,15 @@ function fail(reason:string):never{throw Error('party_hunt_checkpoint_23_'+reaso
 type Scope={accountId:string;characterId:string;expectedRevision:number;requestId:string};
 type Request=({kind:'begin';durationMs:number}|{kind:'advance';expectedSequence:number;expectedDigest:string;throughMs:number})&Scope;
 type Pair={baseline:HuntSessionReview23;projected:HuntSessionReview23};
-type Frozen={version:typeof version;scope:Scope;monsterId:string;setId:HuntOffensiveSet23;startMs:number;endMs:number;sourceDigest:string;equipmentDigest:string;initial:Pair};
+type Defensive=ReturnType<typeof reviewOrdinaryHuntRunebound23>;
+type Checkpoint=Pair|Defensive;
+type FrozenBase={version:typeof version;scope:Scope;monsterId:string;startMs:number;endMs:number;sourceDigest:string;equipmentDigest:string};
+type Frozen=(FrozenBase&{setId:HuntOffensiveSet23;initial:Pair})|(FrozenBase&{setId:'PE_RUNEBOUND_VIGIL';initial:Defensive});
+const isDefensive=(p:Checkpoint):p is Defensive=>'barrier' in p;
+function summarize(p:Checkpoint){
+ return isDefensive(p)?{baseline:p.baseline,projected:p.projected,barrier:p.barrier,mode:'defensive_prefix_replay' as const}:
+  {baseline:summarizeHuntSessionReview23(p.baseline),projected:summarizeHuntSessionReview23(p.projected),mode:'offensive_incremental' as const};
+}
 interface Session extends Record<string,unknown>{id:string;character_id:string;source_revision:string;source_digest:string;equipment_digest:string;started_ms:string;end_ms:string;snapshot:unknown;snapshot_digest:string}
 interface Step extends Record<string,unknown>{sequence:number;prior_digest:string|null;through_ms:string;checkpoint:unknown;checkpoint_digest:string}
 function bounded(x:unknown){
@@ -29,14 +37,35 @@ function bounded(x:unknown){
  if(typeof json!=='string'||Buffer.byteLength(json,'utf8')>1024*1024)fail('checkpoint_too_large');
  return json;
 }
-function checkedStep(s:Session,step:Step,f:Frozen):Pair{
- const p=decode<Pair>(step.checkpoint),at=Number(step.through_ms);
+function checkedStep(s:Session,step:Step,f:Frozen):Checkpoint{
+ const p=decode<Checkpoint>(step.checkpoint),at=Number(step.through_ms);
  if(!integer(step.sequence,0,300)||!integer(at,f.startMs,f.endMs)||!sha(step.checkpoint_digest)||
   (step.sequence===0?(step.prior_digest!==null||at!==f.startMs):!sha(step.prior_digest))||
   !p||!p.baseline||!p.projected)fail('invalid_checkpoint');
  bounded(p);
  if(digest({sessionId:s.id,source:s.snapshot_digest,sequence:step.sequence,prior:step.prior_digest,throughMs:at,checkpoint:p})!==step.checkpoint_digest)
   fail('checkpoint_digest_mismatch');
+ if(f.setId==='PE_RUNEBOUND_VIGIL'){
+  if(!isDefensive(p)||p.reviewOnly!==true||p.startMs!==f.startMs||p.throughMs!==at||!p.barrier||
+   !Number.isFinite(p.barrier.granted)||p.barrier.granted<0||!Number.isFinite(p.barrier.absorbed)||p.barrier.absorbed<0||
+   p.barrier.absorbed>p.barrier.granted+1e-6)fail('invalid_defensive_checkpoint');
+  const b=p.barrier.checkpoint;
+  if(!b||b.version!=='hunt-runebound-checkpoint-23-review'||!integer(b.atMs,f.startMs,at)||
+   !Number.isFinite(b.barrierRemaining)||b.barrierRemaining<0||b.barrierRemaining>p.barrier.granted+1e-6||
+   !integer(b.barrierExpiresAtMs,0,Number.MAX_SAFE_INTEGER)||
+   (b.lastProcAtMs===null?(b.barrierRemaining!==0||b.barrierExpiresAtMs!==0):
+    (!integer(b.lastProcAtMs,f.startMs,b.atMs)||b.barrierExpiresAtMs!==b.lastProcAtMs+6000))||
+   (b.barrierRemaining>0&&b.atMs>=b.barrierExpiresAtMs))fail('invalid_defensive_barrier');
+  for(const lane of [p.baseline,p.projected]){
+   if(!integer(lane.kills,0,300)||!integer(lane.foodConsumed,0,100000)||
+    !Number.isFinite(lane.hp)||lane.hp<0||typeof lane.stoppedReason!=='string'||
+    !Number.isFinite(lane.progressFraction)||lane.progressFraction<0||lane.progressFraction>1)
+    fail('invalid_defensive_lane');
+  }
+  if(step.sequence===0&&digest(p)!==digest(f.initial))fail('initial_checkpoint_mismatch');
+  return p;
+ }
+ if(isDefensive(p))fail('checkpoint_mode_mismatch');
  for(const [cursor,initial] of [[p.baseline,f.initial.baseline],[p.projected,f.initial.projected]] as const){
   if(cursor.version!=='party-hunt-session-23-review'||cursor.startMs!==f.startMs||cursor.throughMs!==at||
    cursor.setId!==initial.setId||cursor.seedPrefix!==initial.seedPrefix||cursor.firstIndex!==initial.firstIndex||
@@ -90,11 +119,14 @@ export async function reviewPartyHuntCheckpoint23(pool:ChestPoolV70,ports:{
    const {verified}=await verifyEquippedPartyCopies23(tx,state,scope.accountId,scope.characterId,v=>ports.resolveEntropyKey(v),true);
    const sets=compileEquippedPartyEventSetsV59({characterId:scope.characterId,verifiedEquipped:verified.map(v=>v.piece),combatV2Enabled:true},true);
    const setId=sets.hooks[0]?.setId;
-   if(sets.hooks.length!==1||(setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_ECHOHEART_VESTMENT'))fail('offensive_set_required');
+   if(sets.hooks.length!==1||(setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_ECHOHEART_VESTMENT'&&setId!=='PE_RUNEBOUND_VIGIL'))fail('signature_set_required');
    const {options,monsterId,startMs}=captureOrdinaryHuntReviewOptions23(state);
    const equipmentDigest=digest(verified),endMs=startMs+request.durationMs;
-   const initial={baseline:beginHuntSessionReview23(options,startMs,null),projected:beginHuntSessionReview23(options,startMs,setId)};
-   const f:Frozen={version,scope,monsterId,setId,startMs,endMs,sourceDigest,equipmentDigest,initial};
+   const common:FrozenBase={version,scope,monsterId,startMs,endMs,sourceDigest,equipmentDigest};
+   const f:Frozen=setId==='PE_RUNEBOUND_VIGIL'?
+    {...common,setId,initial:reviewOrdinaryHuntRunebound23(state,0,request.durationMs)}:
+    {...common,setId,initial:{baseline:beginHuntSessionReview23(options,startMs,null),projected:beginHuntSessionReview23(options,startMs,setId)}};
+   const initial=f.initial;
    const id=randomUUID(),snapshotDigest=digest(f);
    await tx.query('INSERT INTO private.party_event_hunt_review_sessions_23(id,account_id,character_id,request_id,source_revision,source_digest,equipment_digest,started_ms,end_ms,snapshot,snapshot_digest) VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8,$9,$10::jsonb,$11)',
     [id,scope.accountId,scope.characterId,scope.requestId,scope.expectedRevision,sourceDigest,equipmentDigest,startMs,endMs,bounded(f),snapshotDigest]);
@@ -124,8 +156,19 @@ export async function reviewPartyHuntCheckpoint23(pool:ChestPoolV70,ports:{
     const from=Number(step.through_ms);
     if(request.throughMs<=from||request.throughMs-from>60000||
      (request.throughMs-from<1000&&request.throughMs!==f.endMs))fail('invalid_step_window');
-    const next={baseline:advanceHuntSessionReview23(pair.baseline,request.throughMs).cursor,
-     projected:advanceHuntSessionReview23(pair.projected,request.throughMs).cursor};
+    let next:Checkpoint;
+    if(f.setId==='PE_RUNEBOUND_VIGIL'){
+     // Check the previous persisted prefix against this exact source and
+     // frozen horizon before calculating a longer prefix. Do not advance
+     // a barrier independently of food, HP and ordinary skill settlement.
+     if(!isDefensive(pair)||digest(reviewOrdinaryHuntRunebound23(state,from-f.startMs,f.endMs-f.startMs))!==digest(pair))
+      fail('defensive_prefix_diverged');
+     next=reviewOrdinaryHuntRunebound23(state,request.throughMs-f.startMs,f.endMs-f.startMs);
+    }else{
+     if(isDefensive(pair))fail('checkpoint_mode_mismatch');
+     next={baseline:advanceHuntSessionReview23(pair.baseline,request.throughMs).cursor,
+      projected:advanceHuntSessionReview23(pair.projected,request.throughMs).cursor};
+    }
     const sequence=step.sequence+1,prior=step.checkpoint_digest;
     const hash=digest({sessionId:s.id,source:s.snapshot_digest,sequence,prior,throughMs:request.throughMs,checkpoint:next});
     await tx.query('INSERT INTO private.party_event_hunt_review_steps_23(session_id,sequence,prior_digest,through_ms,checkpoint,checkpoint_digest) VALUES($1::uuid,$2,$3,$4,$5::jsonb,$6)',[s.id,sequence,prior,request.throughMs,bounded(next),hash]);
@@ -145,7 +188,7 @@ export async function reviewPartyHuntCheckpoint23(pool:ChestPoolV70,ports:{
   if(digest(state)!==sourceDigest)fail('source_state_mutated');
   await tx.query('COMMIT');began=false;
   return {version,sessionId:s.id,sequence:step.sequence,checkpointDigest:step.checkpoint_digest,throughMs:Number(step.through_ms),endMs:f.endMs,
-   completed:Number(step.through_ms)===f.endMs,baseline:summarizeHuntSessionReview23(pair.baseline),projected:summarizeHuntSessionReview23(pair.projected),
+   completed:Number(step.through_ms)===f.endMs,...summarize(pair),
    replayed,reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
  }catch(error){if(began)await tx.query('ROLLBACK');throw error;}finally{tx.release();}
 }

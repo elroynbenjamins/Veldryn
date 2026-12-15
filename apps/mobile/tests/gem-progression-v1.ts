@@ -254,7 +254,14 @@ ok(JSON.stringify(gemTickets)===gemTicketsBefore,'Settlement projection cannot m
 
 ok(nextHuntGemRewardVersionV2(undefined,1000,2000,2)===2,'An old continuing hunt adopts native rewards after its original pending interval settles');
 ok(nextHuntGemRewardVersionV2(1,1000,1000,2)===1,'Zero-time claim cannot advance reward version');
-ok(nextHuntGemRewardVersionV2(2,1000,2000,1)===2,'A frozen native reward version never downgrades');
+ok(nextHuntGemRewardVersionV2(2,1000,2000,1,false)===2,'Soft pause retains native continuing hunts');
+ok(nextHuntGemRewardVersionV2(2,1000,1000,1,true)===2,'Explicit pause cannot reclassify a zero-time claim');
+ok(nextHuntGemRewardVersionV2(2,1000,999,1,true)===2,'Explicit pause cannot reclassify a backwards cursor');
+ok(nextHuntGemRewardVersionV2(2,1000,2000,1,true)===1,'Explicit pause selects legacy only for the next unsettled interval');
+ok(nextHuntGemRewardVersionV2(2,1000,2000,2,true)===1,'Explicit pause overrides new native generation');
+ok(nextHuntGemRewardVersionV2(undefined,1000,2000,1,true)===undefined,'Unversioned legacy interval is not rewritten during pause');
+ok(nextHuntGemRewardVersionV2(1,2000,2000,2,false)===1,'Resume cannot reclassify a zero-time claim');
+ok(nextHuntGemRewardVersionV2(1,2000,3000,2,false)===2,'Resume selects native only after the prior legacy interval settles');
 
 // Solo damage families: encounter-clock and real HP thresholds, not a
 // permanent character stat bonus. Rank III opening refreshes only once.

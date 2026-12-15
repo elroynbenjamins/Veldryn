@@ -84,7 +84,7 @@ function verifiedInput(r:InputRow,s:TerminalScope,bindings:Binding[],keys:Map<st
  const expected=partyCertifiedTierIdentity23(c.reservationId,c.tier);
  if(w.encounterId!==expected.encounterId||w.encounterId!==r.encounter_id||w.seed!==expected.seed||
   w.eventId!==c.reservationId||w.partyId!==c.partyId||w.weekStartsAtMs!==c.weekStartMs||w.weekEndsAtMs!==c.weekStartMs+604800000||
-  w.family!==s.family||w.difficulty!==s.difficulty||w.tier!==c.tier||w.settlementAtMs!==s.reservationAtMs||
+  w.family!==s.family||w.difficulty!==s.difficulty||w.tier!==c.tier||w.frozenAtMs!==s.effectiveFrozenAtMs||w.settlementAtMs!==s.reservationAtMs||
   !Array.isArray(w.roster)||w.roster.length!==bindings.length||w.roster.some((m,i)=>m.accountId!==bindings[i].accountId||m.characterId!==bindings[i].characterId)||
   !Array.isArray(c.combat.players)||c.combat.players.length!==bindings.length||c.sources.length!==bindings.length)fail('compiled_scope_mismatch');
  const frozenActorDigest=digest({players:c.combat.players,sources:c.sources,reactiveSets:c.reactiveSets,roster:w.roster,frozenAtMs:w.frozenAtMs,ruleset:w.ruleset,phaseKitVersion:w.phaseKitVersion});

@@ -78,7 +78,7 @@ CREATE TRIGGER party_event_coop_source_fence_23_review BEFORE INSERT ON private.
 -- tables must retain their immutable provenance and V49 capture hooks.
 -- This fence covers inserts, not an operator rewriting/deleting old evidence.
 CREATE FUNCTION private.verify_party_event_source_cutoff_23_review(p_party_id uuid,p_event_starts_at timestamptz)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $pe23$
+RETURNS boolean LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path='' AS $pe23$
  SELECT EXISTS(
   SELECT 1 FROM private.party_event_source_cutoffs_23_review c
   JOIN private.party_event_weeks_v11 w USING(party_id,event_starts_at)
@@ -92,6 +92,58 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $pe23
     WHERE f.party_id=c.party_id AND f.event_starts_at=c.event_starts_at)
  );
 $pe23$;
+
+-- Private deadline resolution. Record the actual recovery time separately
+-- from the rule-defined effective ballot deadline. Never invent ballots.
+CREATE TABLE private.party_event_deadline_votes_23_review(
+ party_id uuid NOT NULL,event_starts_at timestamptz NOT NULL,stage integer NOT NULL CHECK(stage IN(2,3)),
+ choice text NOT NULL,effective_locked_at timestamptz NOT NULL,recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ reason text NOT NULL CHECK(reason IN('majority_at_deadline','default_at_deadline')),
+ PRIMARY KEY(party_id,event_starts_at,stage),
+ FOREIGN KEY(party_id,event_starts_at,stage) REFERENCES private.party_event_stages_v11(party_id,event_starts_at,stage) ON DELETE CASCADE
+);
+ALTER TABLE private.party_event_deadline_votes_23_review ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON private.party_event_deadline_votes_23_review FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER party_event_deadline_vote_immutable_23_review BEFORE UPDATE ON private.party_event_deadline_votes_23_review
+ FOR EACH ROW EXECUTE FUNCTION private.party_event_append_only_v11();
+
+CREATE FUNCTION private.resolve_party_event_deadline_vote_23_review(p_party_id uuid,p_event_starts_at timestamptz)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $pe23$
+DECLARE w private.party_event_weeks_v11%ROWTYPE; s private.party_event_stages_v11%ROWTYPE;
+ v_deadline timestamptz; v_members integer; v_count integer; v_choice text; v_reason text;
+BEGIN
+ SELECT * INTO w FROM private.party_event_weeks_v11 WHERE party_id=p_party_id AND event_starts_at=p_event_starts_at FOR UPDATE;
+ IF NOT FOUND OR w.status<>'active' OR clock_timestamp()<w.event_ends_at+interval '1 hour' THEN RAISE EXCEPTION 'PE23_DEADLINE_VOTE_NOT_READY'; END IF;
+ IF w.active_stage=1 THEN RETURN; END IF;
+ SELECT * INTO s FROM private.party_event_stages_v11 WHERE party_id=p_party_id AND event_starts_at=p_event_starts_at AND stage=w.active_stage FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'PE23_DEADLINE_STAGE_MISSING'; END IF;
+ IF s.vote_locked_at IS NOT NULL THEN RETURN; END IF;
+ v_deadline:=least(s.opened_at+interval '6 hours',w.event_ends_at);
+ SELECT count(*) INTO v_members FROM private.party_event_roster_v11 WHERE party_id=p_party_id AND event_starts_at=p_event_starts_at AND joined_at<=s.opened_at;
+ IF v_members NOT BETWEEN 2 AND 4 THEN RAISE EXCEPTION 'PE23_DEADLINE_VOTERS_INVALID'; END IF;
+ IF EXISTS(SELECT 1 FROM private.party_event_ballots_v17 b WHERE b.party_id=p_party_id AND b.event_starts_at=p_event_starts_at AND b.stage=s.stage AND
+  (b.cast_at<s.opened_at OR b.cast_at>=v_deadline OR NOT EXISTS(SELECT 1 FROM private.party_event_roster_v11 m WHERE m.party_id=b.party_id AND m.event_starts_at=b.event_starts_at AND m.account_id=b.account_id AND m.joined_at<=s.opened_at)))
+ THEN RAISE EXCEPTION 'PE23_DEADLINE_BALLOT_INVALID'; END IF;
+ SELECT b.choice,count(*)::integer INTO v_choice,v_count FROM private.party_event_ballots_v17 b
+ WHERE b.party_id=p_party_id AND b.event_starts_at=p_event_starts_at AND b.stage=s.stage
+ GROUP BY b.choice ORDER BY count(*) DESC,b.choice LIMIT 1;
+ IF coalesce(v_count,0)>v_members/2.0 THEN v_reason:='majority_at_deadline';
+ ELSE
+  v_reason:='default_at_deadline';
+  v_choice:=CASE w.family
+   WHEN 'broken_caravan' THEN CASE s.stage WHEN 2 THEN 'safe_pass' ELSE 'brace_wagons' END
+   WHEN 'nightfall_hunt' THEN CASE s.stage WHEN 2 THEN 'clear_trail' ELSE 'hold_ground' END
+   WHEN 'broken_wards' THEN CASE s.stage WHEN 2 THEN 'ground_spires' ELSE 'protect_wards' END
+   WHEN 'lost_reliquary' THEN CASE s.stage WHEN 2 THEN 'quiet_passage' ELSE 'preserve_seals' END END;
+ END IF;
+ -- This is a scheduled rule boundary, not the physical write time.
+ -- A deadline exactly at close cannot enable a post-vote activity.
+ UPDATE private.party_event_stages_v11 SET vote_choice=v_choice,vote_locked_at=v_deadline
+ WHERE party_id=p_party_id AND event_starts_at=p_event_starts_at AND stage=s.stage;
+ INSERT INTO private.party_event_deadline_votes_23_review(party_id,event_starts_at,stage,choice,effective_locked_at,reason)
+ VALUES(p_party_id,p_event_starts_at,s.stage,v_choice,v_deadline,v_reason);
+END; $pe23$;
+REVOKE ALL ON FUNCTION private.resolve_party_event_deadline_vote_23_review(uuid,timestamptz) FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE FUNCTION private.close_party_event_source_cutoff_23_review(p_party_id uuid,p_event_starts_at timestamptz)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET timezone='UTC' AS $pe23$
@@ -144,6 +196,7 @@ BEGIN
  INSERT INTO private.party_event_source_cutoffs_23_review(party_id,event_starts_at,closed_at,member_count)
  VALUES(p_party_id,p_event_starts_at,v_closed_at,v_count);
  IF v_week.status='active' THEN
+  PERFORM private.resolve_party_event_deadline_vote_23_review(p_party_id,p_event_starts_at);
   UPDATE private.party_event_weeks_v11 SET status='closed' WHERE party_id=p_party_id AND event_starts_at=p_event_starts_at;
  END IF;
  IF NOT private.verify_party_event_source_cutoff_23_review(p_party_id,p_event_starts_at) THEN RAISE EXCEPTION 'PE23_CUTOFF_READBACK_FAILED'; END IF;

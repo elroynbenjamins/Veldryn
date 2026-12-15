@@ -108,10 +108,10 @@ export function StatTreeScreen({
  },[loadoutRepository,repoSlot,repoRefresh]);
 
  // Resolve the effective tree: injected passiveTree, self-loaded repo tree, or none (local draft).
- const scopedTree=characterId&&(
+ const scopedTree=characterId?(
   (passiveTree?.classId===classId&&passiveTree.characterId===characterId?passiveTree:undefined)
   ??(repoTree?.classId===classId&&repoTree.characterId===characterId?repoTree:undefined)
- );
+ ):undefined;
 
  // Constellation auto-save: when the user changes stat picks with a repo-loaded tree,
  // save immediately through the repository (no manual save step).

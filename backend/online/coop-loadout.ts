@@ -11,6 +11,8 @@ import {assertEquippedCopyCustody} from './equipped-copy-custody';
 import {activeEquipmentBuildStats} from '../../apps/mobile/src/core/equipment-set-runtime';
 import {canonicalGemMetaV1,equippedCanonicalSocketsV1} from '../../apps/mobile/src/core/gem-progression-v1';
 import {summarizeGemLoadoutV1} from '../src/server/equipment/gems/gem-runtime-v1';
+import {NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2} from '../../apps/mobile/src/content/gem-transition-v2';
+import {projectNativeCoopEffectGemsV2} from './native-effect-coop-candidate-v2';
 import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
 import {rebaseCombatCharacter,legacyCharacterLevelFromXp} from '../../apps/mobile/src/core/progression';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
@@ -54,13 +56,18 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  const role=deriveRole(character.classId);
  // Empty allocations keep the legacy calibration and publication hash exact.
  const treeEffects=confirmedTree&&Object.values(confirmedTree).some(value=>value!==0)?confirmedTree:undefined;
- const kit=launchPlayer(definition.name,25),reference=referenceStats(character.classId),actual=effectiveStats(state,treeEffects,undefined,partyEventReview23),combatScalingLevel=legacyCharacterLevelFromXp(character.xp),levelScale=combatScalingLevel/25;
+ const kit=launchPlayer(definition.name,25),reference=referenceStats(character.classId),actual=effectiveStats(state,treeEffects,undefined,undefined,partyEventReview23),combatScalingLevel=legacyCharacterLevelFromXp(character.xp),levelScale=combatScalingLevel/25;
  const bonus=activeEquipmentBuildStats(state,partyEventReview23),tree=projectConfirmedTreeEffectsV2(confirmedTree);
  // Ability Power is a marginal tree contribution, not a second application
  // of the equipment bonus already used by the legacy dungeon kit.
- const abilityDelta=treeEffects?actual.abilityDamage-effectiveStats(state,undefined,undefined,partyEventReview23).abilityDamage:0;
- const healingDelta=treeEffects?actual.healingPower-effectiveStats(state,undefined,undefined,partyEventReview23).healingPower:0;
- const abilityDamagePct=treeEffects?Math.max(0,Math.min(.5,bonus.abilityDamage+abilityDelta)):Math.min(.5,bonus.abilityDamage);
+ const abilityDelta=treeEffects?actual.abilityDamage-effectiveStats(state,undefined,undefined,undefined,partyEventReview23).abilityDamage:0;
+ const healingDelta=treeEffects?actual.healingPower-effectiveStats(state,undefined,undefined,undefined,partyEventReview23).healingPower:0;
+ const legacyAbilityDamagePct=treeEffects?Math.max(0,Math.min(.5,bonus.abilityDamage+abilityDelta)):Math.min(.5,bonus.abilityDamage);
+ // Native Ability Power must reach the frozen co-op output lane even without
+ // a saved Stat Tree. Use the actual shared stat value once, never add it to
+ // the legacy equipment bonus a second time.
+ const abilityDamagePct=NATIVE_STAT_GEMS_ENABLED_V2?Math.max(0,Math.min(.5,actual.abilityDamage)):legacyAbilityDamagePct;
+ const healingPowerBonus=NATIVE_STAT_GEMS_ENABLED_V2?actual.healingPower:bonus.healingPower+healingDelta;
  // These gems come from the server-loaded character's *equipped* sockets,
  // including unique forged copies. Never accept client-supplied gem effects.
  const equippedGemEntries=equippedCanonicalSocketsV1(state).flatMap(row=>[
@@ -75,7 +82,8 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
   const gem={familyId:meta.familyId,grade:meta.grade,...(rollPercent===undefined?{}:{rollPercent})};
   return {equipmentItemId:'equipped_'+index,sockets:meta.kind==='stat'?{stat:gem}:{effect:gem}};
  });
- const effectGems=summarizeGemLoadoutV1(sockets).effects;
+ const legacyEffectGems=summarizeGemLoadoutV1(sockets).effects;
+ const effectGems=NATIVE_EFFECT_GEMS_ENABLED_V2?projectNativeCoopEffectGemsV2(state,legacyEffectGems):legacyEffectGems;
  const legalEquipment=Boolean(character.equipment.weapon)&&Object.entries(character.equipment).every(([slot,id])=>{
   if(!id)return true;const item=itemDef(id);return item.type==='gear'&&item.slot===slot&&(!item.classRestriction||item.classRestriction===character.classId);
  });
@@ -86,7 +94,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  if(companionId)assertCompanionIdle(state,companionId,{allowActiveTrial:true});
  const combatCompanion=companionId?companionOwned(state)[companionId]:undefined;
  if(companionId&&!combatCompanion)throw new Error('missing_companion_progress');
- const record:AuthoritativeLoadoutRecord={accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state,treeEffects,partyEventReview23).total,combatScalingLevel,
+ const record:AuthoritativeLoadoutRecord={accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state,treeEffects,undefined,partyEventReview23).total,combatScalingLevel,
   dungeonUnlocked:true,legalEquipment,capabilities,abilities:structuredClone(kit.abilities),stats:{
    characterId:character.id,classId:character.classId,displayName:character.name,bodyPresentation:character.bodyPresentation??'male',level:character.level,
    ...(combatCompanion?{combatCompanion:structuredClone(combatCompanion)}:{}),
@@ -94,7 +102,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
    attackPower:kit.stats.attackPower*actual.attack/reference.attack*levelScale*(1+bonus.power),
    // The bonus is derived from the exact saved equipped copy. Apply only to
    // dungeon healing output; attack Power, consumables and basic strikes stay separate.
-   healingPower:treeEffects?kit.stats.healingPower*actual.attack/reference.attack*levelScale*(1+bonus.potency)*Math.max(0,1+bonus.healingPower+healingDelta)+tree.healingFlat*levelScale:kit.stats.healingPower*actual.attack/reference.attack*levelScale*(1+bonus.potency)*(1+bonus.healingPower),
+   healingPower:treeEffects?kit.stats.healingPower*actual.attack/reference.attack*levelScale*(1+bonus.potency)*Math.max(0,1+healingPowerBonus)+tree.healingFlat*levelScale:kit.stats.healingPower*actual.attack/reference.attack*levelScale*(1+bonus.potency)*(1+(NATIVE_STAT_GEMS_ENABLED_V2?healingPowerBonus:bonus.healingPower)),
    defense:kit.stats.defense*actual.defense/reference.defense*levelScale,
    accuracy:kit.stats.accuracy*actual.accuracy/reference.accuracy*levelScale,
    evasion:kit.stats.evasion*actual.evasion/reference.evasion*levelScale,

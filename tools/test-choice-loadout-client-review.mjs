@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import {ChoiceLoadoutRepositoryV2} from '../apps/mobile/src/core/choice-loadout-repository-v2.ts';
+import {ChoiceLoadoutRepositoryV2,statTreeActivityMessageV2} from '../apps/mobile/src/core/choice-loadout-repository-v2.ts';
+assert.match(statTreeActivityMessageV2('dungeon'),/dungeon run is still open/);
+assert.match(statTreeActivityMessageV2('guild_pve'),/guild encounter/);
+assert.match(statTreeActivityMessageV2(undefined),/pending activity/);
+assert.doesNotMatch(statTreeActivityMessageV2('dungeon'),/in combat/i);
 let saved=null,revision=0,activeSlot=0,selected=[[],[]],calls=[],id=0,fail=true,corrupt=false,disabled=false;
 const receipts=new Map();
 const view=()=>({characterId:'C',classId:'DAWNKEEPER',version:'V',revision,level:75,busy:false,activeSlot,slots:[0,1].map(slot=>({slot,allowed:true,name:'Build '+slot,skillCount:3,activationAllowed:true,tree:{characterId:'C',classId:'DAWNKEEPER',version:'V',revision,loadoutSlot:corrupt?1-slot:slot,pointsAvailable:74-selected[slot].length,busy:false,nodes:[],edges:[]}}))});
@@ -12,8 +16,8 @@ const transport={read:async()=>disabled?disabledReply():({ok:true,view:view(),re
  if(fail){fail=false;throw Error('response lost after commit');}
  return {ok:true,view:view(),receiptRevision:receipt};
 }};
-let gameplayRefreshes=0,refreshFailure=false;
-const make=()=>new ChoiceLoadoutRepositoryV2('A','C','DAWNKEEPER','V',transport,pending,()=>String(++id),async()=>{assert.equal(saved,null,'receipt clears durable pending before gameplay refresh');gameplayRefreshes++;if(refreshFailure)throw Error('gameplay refresh failed');});
+let gameplayRefreshes=0,refreshFailure=false;const scopes=[];
+const make=()=>new ChoiceLoadoutRepositoryV2('A','C','DAWNKEEPER','V',transport,pending,()=>String(++id),async scope=>{assert.equal(saved,null,'receipt clears durable pending before gameplay refresh');scopes.push(scope);gameplayRefreshes++;if(refreshFailure)throw Error('gameplay refresh failed');});
 let repo=make();await repo.probeAvailability();await repo.refresh();assert.equal(gameplayRefreshes,0,'reads never trigger gameplay refresh');
 await assert.rejects(repo.execute({action:'tree',slot:0,expectedRevision:0,operation:{kind:'allocate',nodeId:'root'}}),/response lost/);
 assert.equal(gameplayRefreshes,0,'lost reply is not a confirmed receipt');assert.equal(saved.command.request.slot,0);assert.deepEqual(selected,[['root'],[]]);
@@ -42,4 +46,5 @@ disabled=false;await repo.refresh();
 assert.equal(saved,null);assert.equal(gameplayRefreshes,4);
 assert.equal(calls.at(-1).requestId,beforeFreeze.command.requestId);
 assert.deepEqual(selected,[['root','freeze-root'],['other']]);
+assert.deepEqual(scopes,[{accountId:'A',characterId:'C',receiptRevision:1,activeTreeChanged:true},{accountId:'A',characterId:'C',receiptRevision:2,activeTreeChanged:false},{accountId:'A',characterId:'C',receiptRevision:3,activeTreeChanged:true},{accountId:'A',characterId:'C',receiptRevision:4,activeTreeChanged:false}],'only active tree mutations trigger a live claim; replay retains exact scope');
 console.log('PASS: shared queue, exact slot replay, no automatic new action, independent trees, stale and wrong-scope rejection.');

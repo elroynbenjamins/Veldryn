@@ -18,7 +18,18 @@ export type LoadoutExtrasV2={faith:Readonly<Record<string,string>>;petId:string|
 export type LoadoutExtrasOptionsV2={faith:readonly {id:string;category:string;label:string}[];pets:readonly {id:string;label:string}[];companions:readonly {id:string;label:string;available:boolean}[]};
 export type LoadoutTreeV2=PassiveTreeUiV2&{loadoutSlot:LoadoutSlotV2};
 export type LoadoutSlotViewV2={slot:LoadoutSlotV2;allowed:boolean;name:string|null;skillCount:number;activationAllowed:boolean;tree:LoadoutTreeV2|null;gear?:LoadoutGearV2|null;skills?:LoadoutSkillsV2|null;extras?:LoadoutExtrasV2|null;extrasIssue?:string|null};
-export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[];gearOptions?:readonly LoadoutGearOptionV2[];skillOptions?:LoadoutSkillOptionsV2;extrasOptions?:LoadoutExtrasOptionsV2|null};
+export type LoadoutBusyReasonV2='combat'|'dungeon'|'world_boss'|'party_event'|'guild_pve'|'equipment_transfer';
+export function statTreeActivityMessageV2(reason?:LoadoutBusyReasonV2|null):string{
+ switch(reason){
+  case 'dungeon':return 'A dungeon run is still open. Open Dungeons to resume or finish it, then refresh your Stat Tree.';
+  case 'world_boss':return 'A World Boss attempt is still open. Resolve it, then refresh your Stat Tree.';
+  case 'party_event':return 'A party event encounter is still open. Finish it, then refresh your Stat Tree.';
+  case 'guild_pve':return 'A guild encounter is still open. Resolve it, then refresh your Stat Tree.';
+  case 'equipment_transfer':return 'An equipment transfer is still pending. Finish it, then refresh your Stat Tree.';
+  default:return 'The server reports an active encounter or another pending activity. Check Dungeons and your current activities, then refresh your Stat Tree.';
+ }
+}
+export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;busyReason?:LoadoutBusyReasonV2|null;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[];gearOptions?:readonly LoadoutGearOptionV2[];skillOptions?:LoadoutSkillOptionsV2;extrasOptions?:LoadoutExtrasOptionsV2|null};
 export type LoadoutActionV2={action:'tree_route';slot:LoadoutSlotV2;expectedRevision:number;nodeIds:readonly string[]}|{action:'create';slot:LoadoutSlotV2;expectedRevision:number;name:string;skills:LoadoutSkillsV2;gear:LoadoutGearV2}|{action:'gear';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutGearV2}|{action:'skills';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutSkillsV2}|{action:'extras';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutExtrasV2}|{action:'activate';slot:LoadoutSlotV2;expectedRevision:number}|{action:'tree';slot:LoadoutSlotV2;expectedRevision:number;operation:PassiveTreeActionV2};
 /** Why a build slot cannot be made the active one, in the player's words, or
  * null when it can. The server answers with a single `activationAllowed` flag;
@@ -34,12 +45,14 @@ export function loadoutActivationBlockerV2(view:LoadoutViewV2|null|undefined,slo
  if(!view||!row||row.activationAllowed)return null;
  if(!row.allowed)return 'This loadout is locked.';
  if(!row.tree&&row.name===null)return 'This loadout is empty. Set it up before equipping it.';
- if(view.busy)return 'Finish or stop your current activity to switch loadouts.';
+ if(view.busy)return view.busyReason==='dungeon'?'A dungeon run is still open. Finish it before switching loadouts.':'Finish or stop your current activity to switch loadouts.';
  if(row.extrasIssue)return 'A companion, pet or blessing saved to this loadout is not available right now.';
  return 'Gear saved to this loadout is not available right now, so it cannot be equipped.';
 }
 export type LoadoutCommandV2={characterId:string;policyVersion:string;requestId:string;request:LoadoutActionV2};
 export type PendingLoadoutV2={accountId:string;command:LoadoutCommandV2};
+/** Validated receipt scope for external gameplay refresh; never sent to the server. */
+export type ConfirmedChoiceWriteV2={accountId:string;characterId:string;receiptRevision:number;activeTreeChanged:boolean};
 export type LoadoutReplyV2={ok:true;view:LoadoutViewV2;receiptRevision:number|null}|{ok:false;error:string;definitive:boolean};
 export type LoadoutTransportV2={read(characterId:string,policyVersion:string):Promise<LoadoutReplyV2>;send(command:LoadoutCommandV2):Promise<LoadoutReplyV2>};
 class Rejected extends Error{readonly definitive:boolean;constructor(message:string,definitive:boolean){super(message);this.definitive=definitive;}}
@@ -48,8 +61,8 @@ export class ChoiceLoadoutRepositoryV2{
  private tail:Promise<unknown>=Promise.resolve();
  private refreshFlight:Promise<LoadoutViewV2>|null=null;
  readonly accountId:string;readonly characterId:string;readonly classId:string;readonly version:string;
- private readonly transport:LoadoutTransportV2;private readonly pending:DurablePendingStore<PendingLoadoutV2>;private readonly newId:()=>string;private readonly onConfirmedWrite?:()=>Promise<void>;
- constructor(accountId:string,characterId:string,classId:string,version:string,transport:LoadoutTransportV2,pending:DurablePendingStore<PendingLoadoutV2>,newId:()=>string,onConfirmedWrite?:()=>Promise<void>){
+ private readonly transport:LoadoutTransportV2;private readonly pending:DurablePendingStore<PendingLoadoutV2>;private readonly newId:()=>string;private readonly onConfirmedWrite?:(receipt:ConfirmedChoiceWriteV2)=>Promise<void>;
+ constructor(accountId:string,characterId:string,classId:string,version:string,transport:LoadoutTransportV2,pending:DurablePendingStore<PendingLoadoutV2>,newId:()=>string,onConfirmedWrite?:(receipt:ConfirmedChoiceWriteV2)=>Promise<void>){
   this.accountId=accountId;this.characterId=characterId;this.classId=classId;this.version=version;this.transport=transport;this.pending=pending;this.newId=newId;this.onConfirmedWrite=onConfirmedWrite;
  }
  private serial<T>(work:()=>Promise<T>){const next=this.tail.then(work);this.tail=next.then(()=>undefined,()=>undefined);return next;}
@@ -77,7 +90,8 @@ export class ChoiceLoadoutRepositoryV2{
    // The choice transaction advances the separate gameplay CAS revision.
    // Refresh only after a validated receipt (including recovery). A failed
    // refresh must never turn a committed allocation into a failed write.
-   try{await this.onConfirmedWrite?.();}catch{/* Next gameplay read or CAS recovery reconciles the committed write. */}
+   const request=p.command.request;
+   try{await this.onConfirmedWrite?.({accountId:this.accountId,characterId:this.characterId,receiptRevision:request.expectedRevision+1,activeTreeChanged:(request.action==='tree'||request.action==='tree_route')&&v.activeSlot===request.slot});}catch{/* Next gameplay read or CAS recovery reconciles the committed write. */}
    return v;
   }catch(e){if(e instanceof Rejected&&e.definitive)await this.pending.write(null);throw e;}
  }

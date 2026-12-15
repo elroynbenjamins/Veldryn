@@ -18,9 +18,10 @@ import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
 import type {PassiveTreeUiV2} from '../components/PassiveTreeV2Modal';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
-import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
+import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2,statTreeActivityMessageV2} from '../core/choice-loadout-repository-v2';
 import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2,statTreeValueV2} from '../core/stat-tree-concept-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
+import {useLiveHuntProjection} from '../components/useLiveHuntProjection';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -30,6 +31,15 @@ import {spacing,typography,type ThemeColors} from '../theme/theme';
 const statPicks=new Map<string,readonly string[]>();
 /** Dev and store-capture fixtures only: preload a character's local stat tree picks. */
 export function seedStatTreePicksForReview(characterId:string|undefined,classId:ClassId,taken:readonly string[]){statPicks.set((characterId??'local')+':'+classId,taken);}
+
+/** Subscribe only this small notice to the shared foreground hunt cursor.
+ * Never issue a gameplay write or re-render the tree board on each hit tick. */
+function PendingStatTreeNotice({state,styles}:{state:GameState;styles:ReturnType<typeof makeStyles>}){
+ const {fight}=useLiveHuntProjection(state,true);
+ const applied=!!fight&&!fight.cursor.projected.activity?.pendingSoloHuntTreeV2;
+ const message=fight?.stoppedReason?'Saved. Your next hunt uses your updated stats.':applied?'Your updated stats are now active in this hunt.':'Saved. Changes apply automatically after defeating the current enemy.';
+ return <Panel style={styles.notice}><Text accessibilityLiveRegion="polite" style={styles.noticeText}>{message}</Text></Panel>;
+}
 
 export function StatTreeScreen({
  classId,level,characterLabel,characterId,onClose,passiveTree,loadoutRepository,authoritative,initialSlot,state,
@@ -108,10 +118,10 @@ export function StatTreeScreen({
  },[loadoutRepository,repoSlot,repoRefresh]);
 
  // Resolve the effective tree: injected passiveTree, self-loaded repo tree, or none (local draft).
- const scopedTree=characterId&&(
+ const scopedTree=characterId?(
   (passiveTree?.classId===classId&&passiveTree.characterId===characterId?passiveTree:undefined)
   ??(repoTree?.classId===classId&&repoTree.characterId===characterId?repoTree:undefined)
- );
+ ):undefined;
 
  // Constellation auto-save: when the user changes stat picks with a repo-loaded tree,
  // save immediately through the repository (no manual save step).
@@ -163,6 +173,7 @@ export function StatTreeScreen({
   * is far easier to spend points in than the pan-and-zoom map. The map stays
   * one tap away for planning routes and inspecting distant nodes. */
  const inlineBoard=selfLoad&&!!matching;
+ const activityBlocked=!!scopedTree?.busy||(!scopedTree&&!!repoView?.busy&&repoView.busyReason!=='combat');
 
  // When repo is loading, show loading state.
  if(selfLoad&&!repoView&&!repoError)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><View style={s.topRow}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>Stats</Text><Text style={s.subtitle}>Loading…</Text></View></View></ScrollView>;
@@ -178,12 +189,17 @@ export function StatTreeScreen({
   {/* A server that has the build feature switched off is not an error the
       player can act on: fall back to the local board without a warning. */}
   {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
-  {(!scopedTree||inlineBoard)&&!draftOnly?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
+  {activityBlocked?<Panel style={s.notice}>
+    <Text accessibilityRole="alert" style={s.noticeText}>{statTreeActivityMessageV2(scopedTree?.busyReason??repoView?.busyReason)}</Text>
+    {selfLoad?<GameButton title="Refresh Stat Tree" tone="secondary" compact loading={repoBusy} onPress={()=>{void repoRefresh();}}/>:null}
+   </Panel>:null}
+  {(!scopedTree||inlineBoard)&&!draftOnly&&!activityBlocked?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
   {draftOnly?<Panel style={s.notice}>
     <Text accessibilityRole="alert" style={s.noticeText}>
      This loadout could not be loaded, so the board below is a preview only: points you spend here are not saved and do not change your character stats.</Text>
     <GameButton title="Try again" tone="secondary" compact loading={repoBusy} onPress={()=>{void repoRefresh();}}/>
    </Panel>:null}
+  {scopedTree&&!editingInactive&&state?.activity?.kind==='combat'&&state.activity.pendingSoloHuntTreeV2?<PendingStatTreeNotice state={state} styles={s}/>:null}
   {scopedTree&&editingInactive
    ?<Panel style={s.notice}>
      <Text accessibilityRole="alert" style={s.noticeText}>
@@ -194,7 +210,7 @@ export function StatTreeScreen({
    :null}
   <View style={s.section}>
    {scopedTree&&inlineBoard
-   ?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError}
+   ?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError||activityBlocked}
       confirmedTotals={confirmedTotals} pointsTotal={scopedTree.pointsTotal} onChange={changeConstellation}/>
    :scopedTree?<Panel style={s.panel}>
     {/* The saved tree is real but this build cannot draw it: its node set does
@@ -205,8 +221,8 @@ export function StatTreeScreen({
     {scopedTree.effects.length?scopedTree.effects.slice(0,8).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.statValue}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text></View>)
       :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
     <Text accessibilityRole="alert" style={s.helper}>Your saved stat tree uses a newer layout than this version of the game can show. Your bonuses above are active. Update the app to spend points here.</Text>
-   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
-   :<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} onChange={changeStats}/>}
+   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError||activityBlocked} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
+   :<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} blocked={activityBlocked} onChange={changeStats}/>}
   </View>
  </ScrollView></>;
 }

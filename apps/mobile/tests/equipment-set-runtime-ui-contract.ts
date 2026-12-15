@@ -19,8 +19,8 @@ ok(runtime.includes("'max hp':'maxHp'")&&runtime.includes("'crit damage':'critDa
 ok(runtime.includes('unsupportedStatic'),'Runtime must expose catalog parsing coverage');
 
 ok(game.includes('const setStats=activeEquipmentBuildStats(state);')&&runtime.includes('const sets=activeEquipmentSetRuntime(state).stats;')&&runtime.includes('equippedCanonicalStatGemBonusesV1(state)'), 'Effective stats must consume both equipped V33 set runtime and canonical Stat Gem bonuses');
-ok(game.includes('hp=Math.ceil(hp*(1+setStats.maxHp))'),'Max HP set bonuses must affect live stats');
-ok(game.includes('defense*=1+setStats.armor;'),'Armor set bonuses must affect live defense');
+ok(game.includes('hp=Math.ceil(hp*(1+setStats.maxHp)*(1+(native.max_hp_pct??0)))'),'Max HP set bonuses and native gems must multiply in the live stat lane');
+ok(game.includes('defense*= (1+setStats.armor)*(1+(native.defense_pct??0));'),'Armor set bonuses and native gems must multiply in live defense');
 ok(game.includes('basePower*(1+setStats.power)'),'Power set bonuses must affect live Power');
 ok(game.includes('baseCritChance+setStats.critRate'),'Crit Rate set bonuses must affect live stats');
 ok(game.includes('1.5+setStats.critDamage'),'Crit Damage set bonuses must affect live stats');
@@ -28,7 +28,7 @@ ok(game.includes('.84+setStats.accuracy'),'Accuracy set bonuses must affect live
 ok(game.includes('baseEvasion+setStats.evasion'),'Evasion set bonuses must affect live stats');
 ok(game.includes('.05+setStats.haste'),'Haste set bonuses must affect live stats');
 ok(game.includes('regionalSecondaryExchange(stats,m,baseCritChance)')&&game.includes('secondary.playerOutputMultiplier*penetrationMultiplier')&&game.includes('penetrationMultiplier=setCombat.penetrationMultiplier+treePenetration'),'Haste/Accuracy/Crit/Penetration set output must reach trusted regional combat simulation');
-ok(game.includes('secondary.incomingPressureMultiplier')&&(game.includes('1-setCombat.stats.ward')||game.includes('1-stats.ward')&&game.includes('ward:confirmedTree?Math.max(0,Math.min(1,1-(1-setStats.ward)*(1-mastery.ward)+tree.ward)):1-(1-setStats.ward)*(1-mastery.ward)')),'Ward/Evasion set mitigation must reach trusted regional combat simulation without double counting Evasion');
+ok(game.includes('secondary.incomingPressureMultiplier')&&(game.includes('1-setCombat.stats.ward')||game.includes('1-stats.ward')&&game.includes('const baselineWard=confirmedTree?Math.max(0,Math.min(1,1-(1-setStats.ward)*(1-mastery.ward)+tree.ward)):1-(1-setStats.ward)*(1-mastery.ward)')&&game.includes('ward:addCappedNativeGemGainV2(baselineWard,native.ward_pp??0,1)')),'Ward/Evasion set mitigation must reach trusted regional combat simulation without double counting Evasion');
 ok(!game.includes('setCombat.recoveryMultiplier')&&game.includes('OUT_OF_COMBAT_REGEN_FRACTION=.02'),'Passive recovery is fixed and independent of potency; combat stat math remains separate');
 
 ok(character.includes('ACTIVE SET STATS'),'Character stats must surface live set-only combat stats');

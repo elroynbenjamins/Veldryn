@@ -2,7 +2,7 @@ import {itemDef} from '../content/items';
 import {gemPouch,isGemPouchItemId} from './gem-pouch';
 import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
-import {MONSTERS} from '../content/monsters';
+import {MONSTERS,monsterRewardDisplayV2} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
 import {equipmentSetDef,equippedSetPieceCount} from '../content/equipment-sets';
 import {isLiveSixPieceBonus,equippedPartySetPieces23} from './equipment-set-runtime';
@@ -59,7 +59,7 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
     sources.push({kind:'crafting',title:recipe.name,detail:`${title(recipe.skillId)} Lv ${recipe.level} · ${recipe.gold} gold`,navigation:{kind:'skills',skillId:recipe.skillId,mode:'crafting',recipeId:recipe.id,button:'Open recipe',detail:`Open ${recipe.name}.`}});
   }
   for(const monster of MONSTERS){
-    for(const drop of monster.drops){
+    for(const drop of monsterRewardDisplayV2(monster)){
       if(drop.itemId!==itemId)continue;
       const regionId=WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id;
       sources.push({kind:'combat',title:monster.name,detail:`${monster.zone} · Lv ${monster.level} · ${pct(drop.chance)} drop`,navigation:{kind:'combat',monsterId:monster.id,zoneName:monster.zone,regionId,button:'Open hunt',detail:`Open ${monster.name} in ${monster.zone}.`}});

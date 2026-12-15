@@ -4,7 +4,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {companionContent} from '../i18n/companions';
 import {formatLocalizedNumber} from '../i18n/translator';
 import type {GameState} from '../core/types';
-import {MONSTERS} from '../content/monsters';
+import {MONSTERS,monsterRewardDisplayV2} from '../content/monsters';
 import {ENEMY_FAMILIES} from '../content/enemy-families';
 import {itemDef} from '../content/items';
 import {
@@ -96,7 +96,7 @@ export function EnemyFamilyMasteryPanel({state}:{state:GameState}){
          <Text style={styles.dropMonster}>{t(monster.name)}</Text>
          <Text style={styles.dropPoints}>+{enemyFamilyMasteryPointsPerKill(monster.id)} {t('pts/kill')}</Text>
         </View>
-        {monster.drops.map(drop=><Text key={drop.itemId} style={styles.dropLine}>
+        {monsterRewardDisplayV2(monster).map(drop=><Text key={drop.itemId} style={styles.dropLine}>
          {t(itemDef(drop.itemId).name)} · {(drop.chance*100).toFixed(2)}% · {drop.min}–{drop.max}
         </Text>)}
        </View>)}

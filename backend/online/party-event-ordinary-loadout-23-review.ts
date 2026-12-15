@@ -59,8 +59,8 @@ export async function reviewOrdinaryPartyEquipmentLoadout23(tx:ChestSqlV70,input
  const stateDigest=partyEventSaveDigest23(state);
  assertEquippedCopyCustody(state);
  const {verified,counts}=await verifyEquippedPartyCopies23(tx,state,accountId,characterId,input.resolveEntropyKey,true);
- const baseline=effectiveStats(state),projected=effectiveStats(state,undefined,undefined,true);
- const baselinePower=combatPowerRating(state).total,projectedPower=combatPowerRating(state,undefined,true).total;
+ const baseline=effectiveStats(state),projected=effectiveStats(state,undefined,undefined,undefined,true);
+ const baselinePower=combatPowerRating(state).total,projectedPower=combatPowerRating(state,undefined,undefined,true).total;
  // This is the ordinary loadout builder, not the independent V92
  // post-compile set adapter. Never combine both on a single build.
  const loadout=deriveOnlineCoopLoadout(accountId,state,expectedRevision,undefined,undefined,true);

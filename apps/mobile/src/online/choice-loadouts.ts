@@ -8,10 +8,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {supabase,edgeFunctionRegionHeaders} from './supabase';
 import {versionedFetch} from './versioned-fetch';
 import {SessionPendingStore} from '../core/session-pending-store';
-import {ChoiceLoadoutRepositoryV2,type PendingLoadoutV2} from '../core/choice-loadout-repository-v2';
+import {ChoiceLoadoutRepositoryV2,type PendingLoadoutV2,type ConfirmedChoiceWriteV2} from '../core/choice-loadout-repository-v2';
 import {createChoiceLoadoutTransportV2} from '../core/choice-loadout-transport-v2';
 declare const process:{env:Record<string,string|undefined>};
-export function createOnlineChoiceLoadoutRepositoryV2(scope:{accountId:string;characterId:string;classId:string;policyVersion:string;functionName:string;newRequestId:()=>string;onConfirmedWrite?:()=>Promise<void>}){
+export function createOnlineChoiceLoadoutRepositoryV2(scope:{accountId:string;characterId:string;classId:string;policyVersion:string;functionName:string;newRequestId:()=>string;onConfirmedWrite?:(receipt:ConfirmedChoiceWriteV2)=>Promise<void>}){
  const url=process.env.EXPO_PUBLIC_SUPABASE_URL,key=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
  if(!url||!key||!supabase||!/^[a-z0-9][a-z0-9-]*$/.test(scope.functionName))throw Error('loadout_transport_config');
  const {accountId,characterId,classId,policyVersion,newRequestId,onConfirmedWrite}=scope;
@@ -33,14 +33,14 @@ export function createOnlineChoiceLoadoutRepositoryV2(scope:{accountId:string;ch
 }
 
 /** App's opt-in test route; not a production feature flag. */
-export function createStagingChoiceRepositoryV2(scope:{accountId:string;characterId:string;classId:string;onConfirmedWrite?:()=>Promise<void>}){
+export function createStagingChoiceRepositoryV2(scope:{accountId:string;characterId:string;classId:string;onConfirmedWrite?:(receipt:ConfirmedChoiceWriteV2)=>Promise<void>}){
  if(process.env.EXPO_PUBLIC_SUPABASE_URL!==CHOICE_STAGING_URL_V2||process.env.EXPO_PUBLIC_STAGING_CHOICE_SAVE!=='true')throw Error('choice_staging_disabled');
  return createOnlineChoiceLoadoutRepositoryV2({...scope,policyVersion:CONSTELLATION_POLICY_VERSION_V2,functionName:'choice-loadouts-staging',newRequestId:randomUUID});
 }
 
 /** Production candidate uses a separate function and pending-command namespace.
  * Do not enable a store build until the backend and combat release gates pass. */
-export function createProductionChoiceRepositoryV2(scope:{accountId:string;characterId:string;classId:string;onConfirmedWrite?:()=>Promise<void>}){
+export function createProductionChoiceRepositoryV2(scope:{accountId:string;characterId:string;classId:string;onConfirmedWrite?:(receipt:ConfirmedChoiceWriteV2)=>Promise<void>}){
  if(process.env.EXPO_PUBLIC_SUPABASE_URL!==CHOICE_PRODUCTION_URL_V2||!productionChoiceClientEnabledV2(process.env.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE))throw Error('choice_production_disabled');
  return createOnlineChoiceLoadoutRepositoryV2({...scope,policyVersion:CONSTELLATION_POLICY_VERSION_V2,functionName:'choice-loadouts',newRequestId:randomUUID});
 }

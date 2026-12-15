@@ -1,17 +1,18 @@
 import {
   CHESTS,
+  EFFECT_GEM_CHEST,
   REGIONAL_CHESTS_ENABLED,
   WEEKLY_EARNED_LIMIT,
   WEEKLY_SHOP_LIMIT,
-  ROLLS_PER_CHEST,
   rollRegionalChest,
   regionalChestWeek,
   chestAllowance,
 } from '../src/server/coop/regional-reward-chests-v1.mjs';
 import {GameplayError, type GameplayServices} from './gameplay';
 
-type Region = 'Asterfall' | 'Sunscar' | 'Frostmarch';
-const REGIONS: readonly Region[] = ['Asterfall', 'Sunscar', 'Frostmarch'];
+type Region = 'Asterfall' | 'Sunscar' | 'Frostmarch' | 'EffectGem';
+const REGIONS: readonly Region[] = ['Asterfall', 'Sunscar', 'Frostmarch', 'EffectGem'];
+const chestPool=(region:Region)=>region==='EffectGem'?EFFECT_GEM_CHEST:CHESTS[region];
 
 type Services = Pick<GameplayServices, 'rpc' | 'randomId'>;
 
@@ -76,8 +77,8 @@ export function makeRegionalChestController(services: Services) {
         return {
           weekKey,
           enabled: false,
-          regions: REGIONS.map(region => {
-            const pool = CHESTS[region];
+          regions: REGIONS.filter(region=>region!=='EffectGem').map(region => {
+            const pool = chestPool(region);
             return {
               region,
               chestId: pool.id,
@@ -93,13 +94,13 @@ export function makeRegionalChestController(services: Services) {
         };
       }
       const raw = sanitizeSnapshot(
-        await services.rpc<unknown>('regional_chest_snapshot_server_v2', { p_account_id: accountId })
+        await services.rpc<unknown>('regional_chest_snapshot_server_v3', { p_account_id: accountId })
       );
       return {
         weekKey: raw.weekKey,
         enabled: true,
-        regions: REGIONS.map(region => {
-          const pool = CHESTS[region];
+        regions: REGIONS.filter(region=>region!=='EffectGem'||raw.ledger[region]!==undefined||(raw.inventory[region]??0)>0).map(region => {
+          const pool = chestPool(region);
           const ledger = raw.ledger[region] ?? { earned: 0, purchased: 0 };
           const allowance = chestAllowance(region, ledger.earned, ledger.purchased);
           return {
@@ -125,7 +126,7 @@ export function makeRegionalChestController(services: Services) {
       if (!/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) throw new GameplayError('invalid_chest_request');
       return services.rpc<{ status: 'purchased'; balance: number }>(
         'regional_chest_purchase_server_v2',
-        { p_account_id: accountId, p_item_id: 'dshop_' + region.toLowerCase() + '_chest', p_request_id: requestId }
+        { p_account_id: accountId, p_item_id: region==='EffectGem'?'dshop_effect_gem_chest':'dshop_' + region.toLowerCase() + '_chest', p_request_id: requestId }
       );
     },
 

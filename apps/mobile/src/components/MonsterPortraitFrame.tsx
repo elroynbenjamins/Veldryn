@@ -1,12 +1,13 @@
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {visualText} from '../i18n/visuals';
-import {useEffect,useMemo,useRef} from 'react';
+import {useMemo} from 'react';
 import {balanceZone} from '../core/balance-zone';
-import {Animated,Easing,Image,StyleSheet,Text,View} from 'react-native';
+import {Animated,Image,StyleSheet,Text,View} from 'react-native';
 import type {MonsterDef} from '../content/monsters';
 import {monsterPortraitSource,regionalMonsterPortraitAtlas,regionalMonsterPortraitCell,REGIONAL_MONSTER_CELL,REGIONAL_MONSTER_SHEET_SIZE,newRegionalMonsterPortraitAtlas,newRegionalMonsterPortraitCell,NEW_REGIONAL_MONSTER_CELL,NEW_REGIONAL_MONSTER_SHEET_SIZE} from '../theme/monster-assets';
 import {radii,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {useLoopProgress,useMotionEnabled} from './anim/motion';
 
 export function MonsterPortraitFrame({monster,size=96,active=false,framed=true,reduceMotion=false,silhouette=false}:{monster:MonsterDef;size?:number;active?:boolean;framed?:boolean;reduceMotion?:boolean;/** Draw only the dark outline shape, for an enemy that has not appeared yet. */silhouette?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -18,21 +19,14 @@ export function MonsterPortraitFrame({monster,size=96,active=false,framed=true,r
   const activeAtlas=newCell?newRegionalMonsterPortraitAtlas:regionalMonsterPortraitAtlas;
   const activeCellSize=newCell?NEW_REGIONAL_MONSTER_CELL:REGIONAL_MONSTER_CELL;
   const activeSheetSize=newCell?NEW_REGIONAL_MONSTER_SHEET_SIZE:REGIONAL_MONSTER_SHEET_SIZE;
-  const pulse=useRef(new Animated.Value(0)).current;
-  useEffect(()=>{
-    pulse.setValue(0);
-    if(!active||reduceMotion)return;
-    const loop=Animated.loop(Animated.sequence([
-      Animated.timing(pulse,{toValue:1,duration:620,easing:Easing.inOut(Easing.quad),useNativeDriver:true}),
-      Animated.timing(pulse,{toValue:0,duration:620,easing:Easing.inOut(Easing.quad),useNativeDriver:true}),
-    ]));
-    loop.start();return()=>loop.stop();
-  },[active,pulse,reduceMotion]);
-  const scale=pulse.interpolate({inputRange:[0,1],outputRange:[1,1.035]});
+  const motion=useMotionEnabled(reduceMotion,active);
+  const pulse=useLoopProgress(1240,motion);
+  const scale=useMemo(()=>pulse.interpolate({inputRange:[0,.5,1],outputRange:[1,1.035,1]}),[pulse]);
+  const glow=useMemo(()=>pulse.interpolate({inputRange:[0,.5,1],outputRange:[.08,.28,.08]}),[pulse]);
   const shade=silhouette?{tintColor:'#04080C'}:undefined;
   return <Animated.View accessibilityLabel={tr('{name} pixel portrait',{name:monster.name})} style={[s.frame,!framed&&s.unframed,{width:size,height:size,borderColor:active?C.accent:accent},active&&framed&&s.active,{transform:[{scale}]}]}>
     {portrait?<Image source={portrait} resizeMode="contain" fadeDuration={0} style={[{width:size-10,height:size-10},shade]}/>:activeCell?<View style={{width:size-10,height:size-10,overflow:'hidden'}}><Image source={activeAtlas} resizeMode="stretch" fadeDuration={0} style={[{position:'absolute',width:(size-10)/activeCellSize*activeSheetSize,height:(size-10)/activeCellSize*activeSheetSize,left:-activeCell.column*(size-10),top:-activeCell.row*(size-10)},shade]}/></View>:<View style={[s.fallback,{width:size-10,height:size-10,borderColor:accent}]}><Text style={[s.fallbackMark,{color:accent}]}>{monster.name.slice(0,1).toUpperCase()}</Text></View>}
-    {active&&!reduceMotion&&<Animated.View pointerEvents="none" style={[s.activeGlow,{opacity:pulse.interpolate({inputRange:[0,1],outputRange:[.08,.28]})}]}/>}
+    {motion&&<Animated.View pointerEvents="none" style={[s.activeGlow,{opacity:glow}]}/>}
     {framed&&<View style={[s.level,{backgroundColor:accent}]}><Text style={s.levelText}>{monster.boss?tr('BOSS'):tr('LV {level}',{level:monster.level})}</Text></View>}
   </Animated.View>;
 }

@@ -292,8 +292,8 @@ async function main(){
   const rareStart=await startTool(5,'rare-run',200000);
   // The rare-find affix is remapped like speed and XP: the receipt keeps the
   // stored 350, tier-1 rarity stores [200,500] so that sits halfway up, and a
-  // rare tool pays [500,600], giving 550 bps and a 158 bps discovery chance.
-  assert.equal(rareStart.run.rareTerms.chanceBps,158);assert.equal(rareStart.run.rareTerms.toolRareBps,550);
+  // rare T1 tool now pays [400,500], giving 450 bps and a 157 bps discovery chance.
+  assert.equal(rareStart.run.rareTerms.chanceBps,157);assert.equal(rareStart.run.rareTerms.toolRareBps,450);
   const endRare=200000+86400000,halfRare=200000+43200000;
   const totalRare=calculateTrainingGatherReceipt(rareStart.run,true,endRare,tk);
   const half=calculateTrainingGatherReceipt(rareStart.run,false,halfRare,tk);
@@ -302,7 +302,7 @@ async function main(){
   let independent=0;
   for(let i=0;i<totalRare.actions;i++){
    const k=JSON.stringify([tp.accountId,tp.characterId,'rare-run',node,200000,i,'rare']);
-   if(createHmac('sha256',tk).update(k).digest().readUInt32BE(0)/4294967296<158/10000)independent++;
+   if(createHmac('sha256',tk).update(k).digest().readUInt32BE(0)/4294967296<157/10000)independent++;
   }
   assert.ok(independent>0);assert.equal(totalRare.rare.quantity,independent);
   assert.equal(half.rare.quantity+rest.rare.quantity,independent);

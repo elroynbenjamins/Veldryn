@@ -53,7 +53,7 @@ for (const language of languages.filter(language=>language!=='en')) {
 assert.equal(progressionError('fr', new Error('raw_server_failure_123'), 'Could not update goals.'), progressionT('fr', 'Could not update goals.'));
 
 const screens = ['WorldScreen','QuestScreen','EventScreen','MasteryHallScreen','AchievementsScreen','AdventurersJournalScreen','WorldMilestoneFeedScreen'];
-const components = ["AnnualEventCalendarPanel","ContractBoardSummary","CrossSkillDiscoveriesPanel","EventContributionBreakdownPanel","ExplorationPanel","EnvironmentBanner","EnvironmentDetailsModal","FrostmarchRegionPanel","SunscarRegionPanel","MasteryHallPanel","MasteryDiscoveryPanel","RegionalContractFocus","RegionalCrisisPanel","RegionalJournalPanel","RegionalStoryLeadsPanel","RegionCompletionPanel","RegionEncounterList","TravelRegionModal","WorldBossPanel","WorldBossResultPanel","IdleRulesEditorV40","QuestModeSwitch","QuestReward"];
+const components = ["AnnualEventCalendarPanel","ContractBoardSummary","CrossSkillDiscoveriesPanel","EventContributionBreakdownPanel","ExplorationPanel","EnvironmentBanner","EnvironmentDetailsModal","FrostmarchRegionPanel","SunscarRegionPanel","MasteryHallPanel","RegionalContractFocus","RegionalCrisisPanel","RegionalJournalPanel","RegionalStoryLeadsPanel","RegionCompletionPanel","RegionEncounterList","TravelRegionModal","WorldBossPanel","WorldBossResultPanel","IdleRulesEditorV40","QuestModeSwitch","QuestReward"];
 const ownedFiles = [...screens.map(name => 'screens/' + name), ...components.map(name => 'components/' + name)];
 for (const relative of ownedFiles) {
   const filename = path.join(app, 'src', relative + '.tsx');

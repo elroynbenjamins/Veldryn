@@ -37,7 +37,7 @@ export function GatheringScene({activity,cycleSeconds,reduceMotion=false,working
     onLayout={event=>{const next=Math.round(event.nativeEvent.layout.width);setWidth(current=>current===next?current:next);}}
     style={[sceneStyles.window,{height:PIXEL_SCENE.height*unit},style]}>
     <View style={{width:PIXEL_SCENE.width*unit,height:PIXEL_SCENE.height*unit}}>
-      <Scene key={model.kind+':'+model.itemId} model={model} unit={unit} motion={motion} clock={clock} startedAtMs={activity.startedAtMs}/>
+      <Scene key={model.kind+':'+model.itemId+':'+activity.startedAtMs} model={model} unit={unit} motion={motion} clock={clock} startedAtMs={activity.startedAtMs}/>
     </View>
   </View>;
 }
@@ -192,7 +192,7 @@ function YieldPop({source,size,x,y,travel,accent,unit,clock,enabled}:{source:Ima
   const play=useCallback(()=>{
     playSound('gather_yield');
     setShown(true);pop.stopAnimation();pop.setValue(0);
-    Animated.timing(pop,{toValue:1,duration:980,easing:Easing.linear,useNativeDriver:true}).start(({finished})=>{if(finished)setShown(false);});
+    Animated.timing(pop,{toValue:1,duration:980,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false}).start(({finished})=>{if(finished)setShown(false);});
   },[pop]);
   useActionCompleted(clock,enabled,play);
   useEffect(()=>{if(!enabled){pop.stopAnimation();setShown(false);}},[enabled,pop]);
@@ -341,7 +341,7 @@ function FishingScene({model,unit,motion,clock,startedAtMs}:SceneProps){
     progress.stopAnimation();progress.setValue(0);
     if(!motion)return;
     const duration=clipDurationMs(sheet.durationsMs);
-    const timing=Animated.timing(progress,{toValue:1,duration,easing:Easing.linear,useNativeDriver:phase==='wait'?LOOP_NATIVE_DRIVER:true});
+    const timing=Animated.timing(progress,{toValue:1,duration,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false});
     if(phase==='wait'){const loop=Animated.loop(timing);loop.start();return()=>loop.stop();}
     timing.start(({finished})=>{if(finished)setPhase(current=>nextFishingPhase(current,'clipEnded'));});
     return()=>timing.stop();

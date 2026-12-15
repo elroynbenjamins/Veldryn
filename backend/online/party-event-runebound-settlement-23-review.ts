@@ -7,7 +7,7 @@ import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-s
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {eventCandyWindow} from '../../apps/mobile/src/core/live-events';
 import {partyIncrementalKillBudget23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
-import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,reviewPartyHuntQueueHandoff23,reviewPartyHuntQueueTail23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
+import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,reviewPartyHuntQueueHandoff23,reviewPartyHuntQueueTail23,reviewPartyHuntMixedQueue23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
 import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {readGameplayTreeV2,compileGameplayCompactSkillsV2} from './gameplay-tree-authority-v2';
 import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
@@ -59,10 +59,14 @@ export async function reviewPartyHuntQueueSettlement23(pool:ChestPoolV70,ports:S
 export async function reviewPartyHuntQueueTailSettlement23(pool:ChestPoolV70,ports:SettlementPorts,scope:SettlementScope,qaEnabled=false){
  return reviewSettlement(pool,ports,scope,qaEnabled,undefined,undefined,false,undefined,'tail');
 }
+/** Stop at a newly launched hunt and recertify its actual equipped copies. */
+export async function reviewPartyHuntMixedQueueSettlement23(pool:ChestPoolV70,ports:SettlementPorts,scope:SettlementScope,qaEnabled=false){
+ return reviewSettlement(pool,ports,scope,qaEnabled,undefined,undefined,false,undefined,'mixed');
+}
 async function reviewSettlement(pool:ChestPoolV70,ports:{
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
  resolveEntropyKey(version:string):Uint8Array;
-},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false,incremental?:IncrementalReviewRequest23,queueHandoff?:'handoff'|'tail'){
+},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false,incremental?:IncrementalReviewRequest23,queueHandoff?:'handoff'|'tail'|'mixed'){
  if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
  if(!scope||!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!Number.isSafeInteger(scope.expectedRevision)||scope.expectedRevision<1||
   typeof ports?.verifyDisposableFixture!=='function'||typeof ports.resolveEntropyKey!=='function')fail('invalid_scope');
@@ -103,6 +107,46 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   assertCompactRuntimeSupportV2(profile,'hunt');
   if(digest(profile)!==digest(frozen.compactSkills))fail('frozen_skills_not_current');
   const equipmentDigest=digest(verified),startedAtMs=activity.lastClaimAtMs;
+  if(queueHandoff==='mixed'){
+   const endMs=Math.min(now,startedAtMs+300000);
+   const treeContext={activeFromMs:Math.max(1,startedAtMs),projection:{...tree,compactSkills:profile}};
+   const summarize=async(signature:PartyHuntSettlementSet23|null)=>{
+    const lane=reviewPartyHuntMixedQueue23(state,endMs,signature,treeContext),final=lane.finalState,next=final?.activity;
+    if(final&&(final.character?.id!==character.id||final.account.longTermAccountScopeId!==scope.accountId||
+      (next&&next.lastClaimAtMs>endMs)))fail('invalid_mixed_queue_projection');
+    let freshHunt:null|{setId:PartyHuntSettlementSet23|null;equipmentDigest:string;startedAtMs:number;targetId:string;treeDigest:string}=null;
+    if(lane.nextCombat){
+     if(!final?.character||next?.kind!=='combat'||!next.soloHuntTreeV2?.compactSkills)fail('missing_fresh_hunt');
+     // Recompute the profile from the authoritative selection at the new
+     // character level. A progression-induced change needs a separate
+     // build freeze; fail closed rather than reuse an outdated build.
+     const nextProfile=projectCompactRuntimeSupportV2(compileGameplayCompactSkillsV2(final.character.classId,final.character.level,tree.skills),'hunt').profile;
+     assertCompactRuntimeSupportV2(nextProfile,'hunt');
+     if(final.character.level!==character.level||digest(final.character.classSkills??[])!==digest(character.classSkills??[])||
+      digest(nextProfile)!==digest(next.soloHuntTreeV2.compactSkills)||next.soloHuntTreeV2.buildRevision!==tree.buildRevision||
+      digest(next.soloHuntTreeV2.effects)!==digest(tree.effects))fail('fresh_hunt_build_changed');
+     const {verified:nextCopies}=await verifyEquippedPartyCopies23(tx,final,scope.accountId,scope.characterId,v=>ports.resolveEntropyKey(v),true);
+     const hooks=compileEquippedPartyEventSetsV59({characterId:scope.characterId,verifiedEquipped:nextCopies.map(v=>v.piece),combatV2Enabled:true},true).hooks;
+     if(hooks.length>1)fail('fresh_hunt_ambiguous_signature');
+     const nextSet=hooks[0]?.setId??null;
+     if(nextSet!==null&&nextSet!=='PE_RUNEBOUND_VIGIL'&&nextSet!=='PE_WAYFARERS_PACT'&&nextSet!=='PE_MOONFANG_PURSUIT'&&nextSet!=='PE_ECHOHEART_VESTMENT')fail('fresh_hunt_unsupported_signature');
+     freshHunt={setId:signature===null?null:nextSet,equipmentDigest:digest(nextCopies),startedAtMs:next.startedAtMs,
+      targetId:next.targetId,treeDigest:digest(next.soloHuntTreeV2)};
+    }
+    return {reward:lane.first.reward,projectedSaveDigest:final?digest(final):null,characterXp:final?.character?.xp??null,
+     gold:final?.character?.gold??null,hp:final?.character?.currentHp??lane.first.cursor.hp,barrier:null,
+     mixedQueue:{firstThroughMs:lane.first.cursor.throughMs,goalReached:lane.first.goalReached,
+      noncombatSegments:lane.segments,freshHunt,remainingMs:next?endMs-next.lastClaimAtMs:0,
+      pausedReason:final?.character?.activityQueuePausedReason??null}};
+   };
+   const baseline=await summarize(null),projected=await summarize(setId);
+   if(digest(state)!==sourceDigest)fail('source_state_mutated');
+   await tx.query('ROLLBACK');began=false;
+   return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
+    equipmentDigest,startedAtMs,throughMs:endMs,baseline,projected,truncated:endMs<now,
+    queueHandoff:{mode:'mixed_queue_fresh_hunt_boundary' as const,nextHuntSettled:false as const},
+    reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
+  }
   if(queueHandoff){
    const endMs=Math.min(now,startedAtMs+300000);
    const summarize=(signature:PartyHuntSettlementSet23|null)=>{

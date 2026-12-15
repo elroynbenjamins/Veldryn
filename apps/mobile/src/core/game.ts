@@ -2266,13 +2266,13 @@ export function projectPartyHuntBoundaryReward23(source:GameState,cursor:PartyHu
  * signature cursor to the legacy combat engine or settle any tail here.
  * The original queue is kept for reward application and readiness checks;
  * only the isolated simulation copy has its queue controls removed. */
-export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null){
+export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,nextCombatTree?:SoloHuntTreeContextV2){
  const a=state.activity,c=state.character,goal=a?.queueGoal;
  if(!c||a?.kind!=='combat'||!a.queueManaged||!goal||
   (goal.kind!=='session_kills'&&goal.kind!=='next_cycle')||
   !Number.isSafeInteger(goal.value)||goal.value<1||a.queueGoalCompletedAtMs!==undefined||
   a.huntGoal||c.activeIdleRuleIdV40||c.activityQueueCombatRecovery||c.activeMealBuff||
-  !c.activityQueue?.length||c.activityQueue.some(entry=>entry.kind==='combat')||
+  !c.activityQueue?.length||(!nextCombatTree&&c.activityQueue.some(entry=>entry.kind==='combat'))||
   !Number.isSafeInteger(endMs)||endMs-a.lastClaimAtMs<1000||endMs-a.lastClaimAtMs>300000)
   throw Error('party_queue_handoff_unsupported_scope');
  const source:GameState=JSON.parse(JSON.stringify(state));
@@ -2303,14 +2303,14 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  const original:GameState=JSON.parse(JSON.stringify(state));
  const reward:RewardBundle=goalReached?{...supply.reward,goalReached:true,stoppedReason:'Queue goal reached.'}:supply.reward;
  const guard:QueueBoundaryReview=(settled,entry,at,previousKind)=>{
-  if(entry.kind==='combat'||at!==cursor.throughMs||previousKind!=='combat'||settled.activity||settled.character?.id!==c.id)
+  if((entry.kind==='combat'&&(!nextCombatTree||settled.character?.activityQueueCombatRecovery))||at!==cursor.throughMs||previousKind!=='combat'||settled.activity||settled.character?.id!==c.id)
    throw Error('party_queue_handoff_invalid_launch');
   return settled;
  };
  const result=applyCombatSettlementV2(original,cursor.throughMs,cursor.throughMs,
-  {shouldStop:true,safety:!goalReached,combatRecovery:!goalReached},supply,reward,reward.stoppedReason,guard);
+  {shouldStop:true,safety:!goalReached,combatRecovery:!goalReached},supply,reward,reward.stoppedReason,guard,nextCombatTree);
  const next=result.state.activity;
- if(next&&(next.kind==='combat'||next.startedAtMs!==cursor.throughMs||next.lastClaimAtMs!==cursor.throughMs))
+ if(next&&((next.kind==='combat'&&(!nextCombatTree||!next.soloHuntTreeV2?.compactSkills||next.guardCheckpointReviewV2||(next.sessionKills??0)!==0||(next.progressFraction??0)!==0))||next.startedAtMs!==cursor.throughMs||next.lastClaimAtMs!==cursor.throughMs))
   throw Error('party_queue_handoff_invalid_result');
  return {...result,cursor,goalReached,handoff:!!next,reviewOnly:true as const};
 }
@@ -2349,6 +2349,57 @@ export function reviewPartyHuntQueueTail23(state:GameState,endMs:number,setId:Pa
   tail.reward.activityResults?.some(row=>row.activity.kind==='combat'||row.activity.startedAtMs<from||row.activity.lastClaimAtMs>endMs))
   throw Error('party_queue_tail_invalid_result');
  return {first,tail,finalState:tail.state,reviewOnly:true as const};
+}
+
+/** Mixed queue review stops BEFORE simulating a newly launched hunt.
+ * The server must certify the actual post-travel, post-loadout equipment
+ * and frozen tree before the next hunt receives its own cursor. Never call
+ * claimActivityWithQueue here: its outer loop could run a legacy combat
+ * segment or shift the fresh hunt's clock to the final return time.
+ */
+export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,tree:SoloHuntTreeContextV2){
+ const first=reviewPartyHuntQueueHandoff23(state,endMs,setId,tree);
+ const segments:NonNullable<RewardBundle['activityResults']>=[];
+ let current=first.state;
+ const from=first.cursor.throughMs;
+ if(!current)return {first,segments,finalState:null,nextCombat:false,reviewOnly:true as const};
+ const limit=(state.character?.activityQueue?.length??0)+1;
+ for(let i=0;i<limit&&current.activity&&current.activity.kind!=='combat';i++){
+  const activity=current.activity;
+  if(activity.lastClaimAtMs>=endMs)break;
+  if(current.character?.activeMealBuff||current.character?.classTraining)throw Error('party_mixed_queue_unsupported_tail');
+  const reservation=queuedReservationEnd(current);
+  const target=reservation===undefined?endMs:Math.min(endMs,Math.max(activity.lastClaimAtMs,reservation));
+  const guard:QueueBoundaryReview=(settled,entry,at,previousKind)=>{
+   if(settled.activity||settled.character?.id!==state.character?.id||previousKind!==activity.kind||
+    !Number.isSafeInteger(at)||at<activity.lastClaimAtMs||at>target||
+    (entry.kind==='combat'&&settled.character?.activityQueueCombatRecovery))
+    throw Error('party_mixed_queue_invalid_launch');
+   return settled;
+  };
+  // No meal splitting (excluded above). Tick candy at the actual new
+  // activity boundary, not at a later target after a queue goal.
+  const result=claimActivitySegmentRaw(current,target,guard,undefined,tree);
+  const next=result.state.activity;
+  if(next&&(next.lastClaimAtMs<activity.lastClaimAtMs||next.lastClaimAtMs>target))
+   throw Error('party_mixed_queue_invalid_clock');
+  const at=next?.lastClaimAtMs??target;
+  current=result.state.character?{...result.state,character:{...result.state.character,
+   activeDungeonCandy:tickDungeonCandy(result.state.character.activeDungeonCandy,at)}}:result.state;
+  if(next&&gatheringActivityKind(next.kind)&&accountExplorationProgress(current)&&at>activity.lastClaimAtMs)
+   current={...current,activity:{...next,explorationGatheringLevel:nextExplorationGatheringLevel(current)}};
+  const changed=!!next&&(next.kind!==activity.kind||next.targetId!==activity.targetId||next.startedAtMs!==activity.startedAtMs);
+  segments.push({activity,reward:result.reward,goalReached:!!result.reward.goalReached||(reservation!==undefined&&reservation<=target&&changed)});
+  if(!next||next.kind==='combat'||!changed)break;
+ }
+ const next=current.activity;
+ if(next?.kind==='combat'&&(!next.soloHuntTreeV2?.compactSkills||next.guardCheckpointReviewV2||
+  next.startedAtMs!==next.lastClaimAtMs||next.startedAtMs<from||next.startedAtMs>endMs||
+  (next.sessionKills??0)!==0||(next.sessionChampions??0)!==0||(next.progressFraction??0)!==0||
+  next.compactTimedSupportV2||next.compactSupportCooldownsV2||next.soloHuntRetaliationV2))
+  throw Error('party_mixed_queue_invalid_fresh_hunt');
+ if(!next)current=settleOutOfCombatRecovery(current,endMs);
+ return {first,segments,finalState:current,nextCombat:next?.kind==='combat',reviewOnly:true as const};
 }
 
 export function settleGuardHuntReviewV2(state:GameState,nowMs:number){

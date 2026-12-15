@@ -1,0 +1,49 @@
+# World Boss 2.2 — integration handoff V142
+
+Status: unmounted branch candidate, not approved for staging or production.
+
+## Assembly
+
+`backend/review/world-boss-staging-assembly-v142.ts` is the single
+composition point for authenticated point-mode requests, existing-mode
+activity fences, normal gameplay gathering bridge, bounded delivery and
+operator cycle provisioning. The raw runtime and legacy fixtures are not
+the release entrypoint. No public scheduler or gameplay handler is registered.
+The assembly requires explicit staging identity and authority; V120 raw
+save-only adapters are not automatically used as certified economy ports.
+
+## Required host implementation
+
+| Area | Source / contract | Required evidence before enable |
+| --- | --- | --- |
+| DB | runtime V110 and external guards V137 release candidates | Applied only to staging after review, private schema/RLS/ACL, exact writer and trigger inventory |
+| Session | existing verified auth provider; gateway V131 | Verified token to account, erasure fence, no client account or operator commands |
+| Activities | V136/V137 | Regional/story and remaining combat custody, reciprocal start/stop/claim/switch/queue writer locks; no constant idle |
+| Gameplay | V138/V139/V141 and backend/online/gameplay.ts | Same canonical prep, hash, response, contributions, commerce policy, routing of every affected normal writer; internal switch namespace and revision jump |
+| Economy | point debit/read, premium shop, resource delivery | Canonical storage routing, wallet & premium projection, native wardrobe, exact once write/readback and erasure protection |
+| Jobs | V133 and V123 | Operator-only bounded delivery and explicit cycle index; first forecast/HP and expected contributors approved |
+| Privacy | all 15 private tables, local V134 journal | Erasure fence/cleanup, permanent entitlements and undelivered grants retained during event maintenance |
+| Client | V134 hub and typed transport | Real host mount, session/recovery/versions, all screens verified on device |
+| Assets | three boss families, three gathering sets, three cosmetics sets | Real registered artwork/ownership/localization, no placeholders for sale |
+| Validation | exact release branch head | Compile, targeted contracts, concurrency/idempotency and offline-cap tests, staging device QA |
+
+## Operational sequence
+
+1. Review exact schema and existing writers; keep all release flags false.
+2. Build the actual host adapters and account-erasure contract; validate normal
+   save/commerce authority and transaction semantics. Do not copy raw review
+   writers as production certification.
+3. Apply candidate SQL to staging only after approval. Run the read-only
+   schema inspection and independently establish host evidence. Missing
+   schema or host evidence must block assembly.
+4. Configure the approved Monday UTC launch, HP targets, expected contributors,
+   first forecast, and secret; provision one intended cycle through operator
+   access only. Do not automatically create events from player traffic.
+5. Connect authenticated developer UI and normal command routing; enable
+   operator-owned bounded worker schedule only after grant delivery proof.
+6. Run exact-head checks and staging QA, then prepare rollback and release
+   approval. Do not drop schema to roll back after players earn rewards:
+   disable ingress and scheduling first, preserve receipts and ownership.
+
+Structural readiness is not release approval. No commands were executed
+against a live database in V142. No checks have been run.

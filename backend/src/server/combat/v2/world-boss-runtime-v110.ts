@@ -51,6 +51,8 @@ export interface WorldBossRuntimeConfigV110{
  readonly grantDelivery?:WorldBossGrantDeliveryV120;
  /** Explicit review-only opt-in for point donations and five-tier combat. */
  readonly pointDebit?:PointCampDebitV122;
+ /** Assembled 2.2 host must never operate on legacy QA or bundle-mode events. */
+ readonly pointEventsOnly?:boolean;
  /** Required for the private War Camp inventory/currency screen. */
  readonly pointAccountRead?:PointCampAccountReadV131;
  readonly premiumCosmetics?:PremiumCosmeticPortV124;
@@ -84,13 +86,14 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  if(!config||config.enabled!==true)fail('disabled');
  if(!(config.chestSecret instanceof Uint8Array)||config.chestSecret.length!==32)fail('invalid_chest_secret');
  const secret=config.chestSecret,nowMs=config.nowMs??(()=>Date.now());
+ if(config.pointEventsOnly&&(!config.pointDebit||!config.scheduledCharacterReader))fail('point_camp_runtime_pending');
  const pointCamp=config.pointDebit?createWorldBossPointCampPgV122(config.pg,config.pointDebit):undefined;
  const premiumShop=config.premiumCosmetics?createPremiumCosmeticShopV124(config.pg,config.premiumCosmetics):undefined;
  const gathering=config.gatheringActivityFence?createGatheringLoadoutsV125(config.pg,config.gatheringActivityFence):undefined;
  const combatFor=(reader:WorldBossCharacterReaderV110,snapshots:WorldBossSnapshotStoreV110)=>worldBossCombatPortsV109(createWorldBossLiveRosterSourceV110({
   reader,snapshots,policies:config.policies??WORLD_BOSS_COMBAT_POLICIES_V111,
   currentPolicyVersion:config.currentPolicyVersion===undefined?WORLD_BOSS_CURRENT_COMBAT_POLICY_VERSION_V111:config.currentPolicyVersion}));
- const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,bundleDebit:config.bundleDebit,pointCampEnabled:!!pointCamp,
+ const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,bundleDebit:config.bundleDebit,pointCampEnabled:!!pointCamp,pointEventsOnly:config.pointEventsOnly,
   ...(config.scheduledCharacterReader?{freezeScheduledRoster:({sql,snapshots,accountId,eventId,characterIds})=>
    combatFor(config.scheduledCharacterReader!(sql),snapshots).freezeRoster({accountId,eventId,characterIds})}:{})});
  const combat=combatFor(config.characterReader??createWorldBossCharacterReaderPgV110(config.pg,config.loadout),store.rosters);
@@ -114,6 +117,10 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
   if(body.action==='gathering_loadout')return gathering?gathering.overview({accountId,characterId:text(body.characterId),skill:body.skill as GatheringEquipCommandV125['skill']}):fail('gathering_loadout_unavailable');
   if(body.action==='gathering_equip')return gathering?gathering.equip({accountId,characterId:text(body.characterId),skill:body.skill as GatheringEquipCommandV125['skill'],slot:body.slot as GatheringEquipCommandV125['slot'],instanceId:body.instanceId===null?null:text(body.instanceId),requestId:text(body.requestId)}):fail('gathering_loadout_unavailable');
   const eventId=text(body.eventId)||await store.currentEventId(nowMs())||fail('no_event');
+  if(config.pointEventsOnly){
+   const event=await config.pg.query<{event_id:string}>("select event_id from world_boss_v110.events where event_id=$1 and camp_recipe_version='wb_contribution_v121' and battle_starts_at_ms is not null",[eventId]);
+   if(event.rows.length!==1)return fail('point_camp_unavailable');
+  }
   const scope={accountId,eventId};
   switch(body.action){
    case 'overview':{

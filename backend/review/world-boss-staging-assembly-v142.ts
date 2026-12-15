@@ -1,0 +1,120 @@
+/** V142: a single unmounted 2.2 staging assembly.
+ * No global registration, deployment, timers or environment-variable
+ * guessing. Real host-owned ports are required. The save-only review
+ * adapters are intentionally NOT defaulted into the assembled service.
+ */
+import {createWorldBossRuntimeV110,type WorldBossRuntimeConfigV110} from '../src/server/combat/v2/world-boss-runtime-v110';
+import {createWorldBossRewardWorkerV133} from '../src/server/combat/v2/world-boss-reward-worker-v133';
+import {createWorldBossPointCampPgV122} from '../src/server/combat/v2/world-boss-point-camp-v122';
+import {provisionPointWorldBossCycleV123} from '../src/server/combat/v2/world-boss-release-cycle-v112';
+import type {WorldBossIdV108} from '../src/server/combat/v2/world-boss-season-v108';
+import type {WorldBossPgV110} from '../src/server/combat/v2/world-boss-store-pg-v110';
+import {createExistingWorldBossActivityPortsV137} from './world-boss-existing-activity-v137';
+import {createWorldBossNormalGameplayV138,type WorldBossNormalGameplayPortV138} from './world-boss-normal-gameplay-v138';
+import {createWorldBossReviewGatewayV131} from './world-boss-gateway-v131';
+
+export const WORLD_BOSS_STAGING_ASSEMBLY_V142_LIVE=false as const;
+const TABLES=['events','accounts','point_contributors','point_donations','gathering_entitlements','gathering_loadouts','gathering_activity_snapshots','gathering_activity_receipts','gathering_moves','premium_cosmetic_purchases','wallets','rankings','replays','rosters','grants'] as const;
+const FUNCTIONS=[
+ 'world_boss_v110.external_guards_present_v137()',
+ 'public.read_online_game_receipt_server_v1(uuid,text)',
+ 'public.commit_online_game_guild_pve_v1(uuid,bigint,bigint,text,text,jsonb,jsonb,uuid)'
+] as const;
+const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
+export const WORLD_BOSS_HOST_GATES_V142=[
+ 'staging_project_identity','private_schema_not_exposed','authenticated_route',
+ 'reciprocal_activity_writers','regional_and_other_combat_authority',
+ 'normal_gameplay_preparation_and_projection','normal_gameplay_dispatch_and_writer_fence',
+ 'authoritative_economy_and_commerce','account_erasure_fence_and_cleanup',
+ 'operator_job_access','client_revision_and_recovery_contract'
+] as const;
+type Gate=typeof WORLD_BOSS_HOST_GATES_V142[number];
+type HostEvidence=Readonly<Partial<Record<Gate,boolean>>>;
+/** Read-only structural check. This proves only what it actually queries.
+ * It does not certify server ports, RLS policy semantics, trigger ordering,
+ * Data API exposure, migrations, tests or a production database. */
+export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110){
+ const tables=await pg.query<{name:string;present:boolean;rls:boolean;private_acl:boolean}>(
+ `select n.name,c.oid is not null as present,coalesce(c.relrowsecurity,false) as rls,
+ case when c.oid is null then false else
+  not has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+  and not has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+ end as private_acl
+ from unnest($1::text[]) as n(name)
+ left join pg_class c on c.oid=to_regclass('world_boss_v110.'||n.name)`,[[...TABLES]]);
+ const functions=await pg.query<{name:string;present:boolean;private_acl:boolean}>(
+ `select n.name,p.oid is not null as present,case when p.oid is null then false else
+  not has_function_privilege('anon',p.oid,'EXECUTE') and not has_function_privilege('authenticated',p.oid,'EXECUTE')
+ end as private_acl from unnest($1::text[]) n(name) left join pg_proc p on p.oid=to_regprocedure(n.name)`,[[...FUNCTIONS]]);
+ const blockers:string[]=[];
+ for(const n of TABLES){const r=tables.rows.find(x=>x.name===n);if(!r?.present)blockers.push('missing_table:'+n);else if(!r.rls||!r.private_acl)blockers.push('table_access:'+n);}
+ for(const n of FUNCTIONS){const r=functions.rows.find(x=>x.name===n);if(!r?.present)blockers.push('missing_function:'+n);else if(!r.private_acl)blockers.push('function_access:'+n);}
+ if(!blockers.length){
+  const guard=await pg.query<{ready:boolean}>('select world_boss_v110.external_guards_present_v137() as ready',[]);
+  if(guard.rows.length!==1||guard.rows[0].ready!==true)blockers.push('reciprocal_trigger_presence');
+  const retry=await pg.query<{present:boolean}>(`select count(*)=3 as present from pg_attribute
+   where attrelid='world_boss_v110.grants'::regclass and not attisdropped and attname in ('failure_count','last_failure','next_attempt_at')`,[]);
+  if(retry.rows.length!==1||retry.rows[0].present!==true)blockers.push('reward_retry_columns');
+ }
+ return {schemaReady:blockers.length===0,blockers};
+}
+type Economy=Required<Pick<WorldBossRuntimeConfigV110,'pointDebit'|'pointAccountRead'|'premiumCosmetics'|'grantDelivery'>>;
+type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifySwitchFence'|'verifyQueueFence'>;
+export interface WorldBossStagingConfigV142{
+ enabled:boolean;
+ environment:'staging';
+ pg:WorldBossPgV110;
+ chestSecret:Uint8Array;
+ activity:Parameters<typeof createExistingWorldBossActivityPortsV137>[0];
+ economy:Economy;
+ gameplay:Gameplay;
+ verifyAccessToken:Parameters<typeof createWorldBossReviewGatewayV131>[0]['verifyAccessToken'];
+ /** Trusted host evidence, not request-body flags. Actual deployment
+  * must establish these checks independently, not return constant true. */
+ readHostEvidence:()=>Promise<HostEvidence>;
+ calendar:{launchMondayUtcMs:number;worldMaxHp:Readonly<Record<WorldBossIdV108,number>>;expectedContributors:number;firstCycleForecastDamage:number};
+ displayName?:WorldBossRuntimeConfigV110['displayName'];
+ onWorkerFault:(error:unknown)=>void;
+}
+export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfigV142){
+ if(!c||c.enabled!==true||c.environment!=='staging'||typeof c.readHostEvidence!=='function'||typeof c.verifyAccessToken!=='function'||typeof c.onWorkerFault!=='function')return fail('staging_assembly_disabled');
+ if(!c.economy||typeof c.economy.pointDebit!=='function'||typeof c.economy.pointAccountRead!=='function'||typeof c.economy.grantDelivery!=='function'||
+  !c.economy.premiumCosmetics||typeof c.economy.premiumCosmetics.ready!=='function'||typeof c.economy.premiumCosmetics.read!=='function'||typeof c.economy.premiumCosmetics.purchase!=='function')return fail('economy_authority_unverified');
+ const calendar=c.calendar;
+ if(!calendar||!Number.isSafeInteger(calendar.launchMondayUtcMs)||calendar.launchMondayUtcMs<0||
+  !Number.isSafeInteger(calendar.expectedContributors)||calendar.expectedContributors<1||
+  !Number.isSafeInteger(calendar.firstCycleForecastDamage)||calendar.firstCycleForecastDamage<1||
+  (['hollowroot','sunscar','frostmarch'] as const).some(b=>!Number.isSafeInteger(calendar.worldMaxHp?.[b])||calendar.worldMaxHp[b]<1||calendar.worldMaxHp[b]>10000000000000))return fail('calendar_policy_unverified');
+ const hostCheck=async()=>{
+  const evidence=await c.readHostEvidence();
+  return WORLD_BOSS_HOST_GATES_V142.filter(g=>evidence?.[g]!==true);
+ };
+ const requireHost=async()=>{if((await hostCheck()).length)return fail('host_authority_unverified');};
+ const readiness=async()=>{
+  const schema=await inspectWorldBossStagingSchemaV142(c.pg),hostBlockers=await hostCheck();
+  return {...schema,hostBlockers,ready:schema.schemaReady&&hostBlockers.length===0};
+ };
+ if(!(await readiness()).ready)return fail('staging_readiness_blocked');
+ const activity=createExistingWorldBossActivityPortsV137(c.activity);
+ const runtime=createWorldBossRuntimeV110({enabled:true,pg:c.pg,chestSecret:c.chestSecret.slice(),pointEventsOnly:true,
+  ...c.economy,scheduledCharacterReader:activity.scheduledCharacterReader,gatheringActivityFence:activity.gatheringActivityFence,displayName:c.displayName});
+ const normal=createWorldBossNormalGameplayV138(c.pg,{...c.gameplay,verifyActivityFence:activity.verifyActivityFence,verifySwitchFence:activity.verifySwitchFence,verifyQueueFence:activity.verifyQueueFence});
+ const gateway=createWorldBossReviewGatewayV131({enabled:true,runtime,verifyAccessToken:c.verifyAccessToken});
+ const worker=createWorldBossRewardWorkerV133({enabled:true,pg:c.pg,store:runtime.store,delivery:c.economy.grantDelivery,pointEventsOnly:true,onFault:c.onWorkerFault});
+ const camp=createWorldBossPointCampPgV122(c.pg,c.economy.pointDebit);
+ return {
+  readiness,
+  async handle(input:Parameters<typeof gateway>[0]){await requireHost();return gateway(input);},
+  // Server-only gameplay hooks; the ordinary gateway must supply verified
+  // account/character identity, canonical request hash and command.
+  async gameplayExecute(input:Parameters<typeof normal.execute>[0]){await requireHost();return normal.execute(input);},
+  async gameplayPreview(input:Parameters<typeof normal.preview>[0]){await requireHost();return normal.preview(input);},
+  // Operator-only methods, never routed via the authenticated player gateway.
+  async drainRewards(limit=20){await requireHost();return worker.drain(limit);},
+  async provisionCycle(index:number){
+   await requireHost();
+   if(!Number.isSafeInteger(index)||index<0)return fail('invalid_cycle');
+   return provisionPointWorldBossCycleV123(camp,calendar.launchMondayUtcMs,index,calendar.worldMaxHp,calendar.expectedContributors,calendar.firstCycleForecastDamage);
+  }
+ };
+}

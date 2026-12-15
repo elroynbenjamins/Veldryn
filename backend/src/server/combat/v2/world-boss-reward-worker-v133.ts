@@ -21,7 +21,7 @@ export async function readWorldBossDeliveryStatusV133(pg:WorldBossPgV110,account
  'select grant_key,grant_doc->>\'kind\' as kind,delivered_at,last_failure,floor(extract(epoch from next_attempt_at)*1000)::bigint::text as retry_at_ms from '+S+'grants where account_id=$1::uuid and event_id=$2 order by created_at,grant_key limit 100',[accountId,eventId]);
  return {eventId,grants:r.rows.map(x=>({key:x.grant_key,kind:x.kind,status:x.delivered_at!==null?'delivered':x.last_failure?'retrying':'pending',reason:x.delivered_at!==null?null:x.last_failure,retryAtMs:x.delivered_at!==null?null:Number(x.retry_at_ms)}))};
 }
-export function createWorldBossRewardWorkerV133(deps:{enabled:boolean;pg:WorldBossPgV110;store:Pick<WorldBossStorePgV110,'deliverGrant'>;delivery:WorldBossGrantDeliveryV120;onFault?:(error:unknown)=>void}){
+export function createWorldBossRewardWorkerV133(deps:{enabled:boolean;pg:WorldBossPgV110;store:Pick<WorldBossStorePgV110,'deliverGrant'>;delivery:WorldBossGrantDeliveryV120;pointEventsOnly?:boolean;onFault?:(error:unknown)=>void}){
  if(deps.enabled!==true||typeof deps.delivery!=='function')return fail('reward_worker_disabled');
  return {async drain(limit=20){
   if(!Number.isSafeInteger(limit)||limit<1||limit>50)return fail('invalid_worker_limit');
@@ -29,7 +29,9 @@ export function createWorldBossRewardWorkerV133(deps:{enabled:boolean;pg:WorldBo
   // a batch. Multiple workers can read the same key; deliverGrant serializes
   // via account lock + grant row lock and checks delivered_at.
   const due=await deps.pg.query<{grant_key:string;account_id:string}>(
-   'select grant_key,account_id::text from (select distinct on(account_id) grant_key,account_id,next_attempt_at,created_at from '+S+'grants where delivered_at is null and next_attempt_at<=clock_timestamp() order by account_id,next_attempt_at,created_at,grant_key) q order by next_attempt_at,created_at,grant_key limit $1',[limit]);
+   'select grant_key,account_id::text from (select distinct on(account_id) grant_key,account_id,next_attempt_at,created_at from '+S+'grants g where delivered_at is null and next_attempt_at<=clock_timestamp() '+
+    (deps.pointEventsOnly?"and exists(select 1 from "+S+"events e where e.event_id=g.event_id and e.camp_recipe_version='wb_contribution_v121' and e.battle_starts_at_ms is not null) ":'')+
+    'order by account_id,next_attempt_at,created_at,grant_key) q order by next_attempt_at,created_at,grant_key limit $1',[limit]);
   let delivered=0,repeated=0,deferred=0;
   for(const row of due.rows){
    try{

@@ -73,7 +73,7 @@ interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string
  world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown;camp_goals:unknown;camp_counts:unknown;camp_recipe_version:string|null;point_goals:unknown;point_counts:unknown}
 
 export type WorldBossLockedRosterFreezeV136=(input:{sql:WorldBossSqlV110;snapshots:WorldBossSnapshotStoreV110;accountId:string;eventId:string;characterIds:readonly string[]})=>Promise<WorldBossFrozenRosterV109>;
-export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;bundleDebit?:WorldBossBundleDebitV113;pointCampEnabled?:boolean;freezeScheduledRoster?:WorldBossLockedRosterFreezeV136;maxRetries?:number}={}):WorldBossStorePgV110{
+export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;bundleDebit?:WorldBossBundleDebitV113;pointCampEnabled?:boolean;pointEventsOnly?:boolean;freezeScheduledRoster?:WorldBossLockedRosterFreezeV136;maxRetries?:number}={}):WorldBossStorePgV110{
  if(!pg||typeof pg.query!=='function'||typeof pg.transaction!=='function')fail('private_pg_required');
  const retries=options.maxRetries??8;
  const snapshotPort=(sql:WorldBossSqlV110):WorldBossSnapshotStoreV110=>({
@@ -277,6 +277,7 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
   },
   async currentEventId(nowMs){
    const r=await pg.query<{event_id:string}>('select event_id from '+S+'events where starts_at_ms<=$1 and shop_closes_at_ms>$1 '+
+    (options.pointEventsOnly?"and camp_recipe_version='wb_contribution_v121' and battle_starts_at_ms is not null ":'')+
     'order by starts_at_ms desc limit 1',[nowMs]);
    return r.rows.length?r.rows[0].event_id:null;
   },

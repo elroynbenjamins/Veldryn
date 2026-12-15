@@ -1,0 +1,64 @@
+name: 2.0.2 Gems and live Stat Tree integration
+on:
+  push:
+    branches: ['integration/2.0.2-gems-live-stat-tree']
+permissions:
+  contents: read
+concurrency:
+  group: gems-stat-tree-integration
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile --prefer-offline
+          pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+      - name: Verify default-off gameplay and Stat Tree compatibility
+        run: |
+          node tools/test-choice-loadout-client-review.mjs
+          node tools/test-choice-production-client.mjs
+          pnpm --dir backend exec tsc -p tsconfig.online.json
+          node backend/dist/online/backend/online/tests/gameplay.js
+          node backend/dist/online/backend/online/tests/compact-gameplay-wire-v1.js
+          node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
+          node tools/run-mobile-tests.mjs combat-power combat-hit-timeline combat-buff-boundaries ordinary-hunt daily-supplies offline-smoke
+          node apps/mobile/tests/expedition-marks-shop-contract.cjs
+      - name: Verify canonical gate-off Edge candidates
+        run: |
+          node tools/build-online.mjs
+          node tools/build-choice-edge.mjs
+          node tools/verify-gameplay-edge.mjs
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+      - name: Rehearse both systems with Gems enabled in disposable checkout
+        env:
+          GEMS_V2_GATE_ON_QA: '1'
+        run: |
+          set -euo pipefail
+          f=apps/mobile/src/content/gem-transition-v2.ts
+          trap 'git restore -- "$f"' EXIT
+          for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2; do
+            grep -Fxq "export const $flag:boolean=false;" "$f"
+            sed -i "s/export const $flag:boolean=false;/export const $flag:boolean=true;/" "$f"
+          done
+          pnpm --dir backend exec tsc -p tsconfig.online.json
+          node backend/dist/online/backend/online/tests/native-gem-release-enabled.js
+      - name: Verify gates restored
+        if: always()
+        run: git diff --exit-code -- apps/mobile/src/content/gem-transition-v2.ts
+# No secrets, deployment, or repository writes. Generated bundles need a separate reviewed commit.

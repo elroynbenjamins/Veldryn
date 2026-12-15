@@ -9,7 +9,8 @@ import {supabase} from './supabase';
 import {fetchActiveEventRuntime} from './live-events';
 import {eventScheduleRefreshNeededV2} from '../core/event-schedule-refresh-v2';
 import type {GameCommand} from '../core/game-commands';
-import type {OnlineSnapshot} from '../core/online-game-repository';
+import {shouldObserveLiveStatTreeV2,type OnlineSnapshot} from '../core/online-game-repository';
+import type {ConfirmedChoiceWriteV2} from '../core/choice-loadout-repository-v2';
 import {saveAndRefreshPlayerNameStyle} from '../core/player-name-style-save';
 import type {PlayerNameStylePreference} from '../core/player-name-style';
 import {updateOnlinePlayerNameStyle} from './social';
@@ -132,10 +133,23 @@ export function useOnlineGame(){
  };
  const refreshSnapshot=useCallback(async()=>{await refresh();},[refresh]);
  // After an external guild inventory mutation, do not reuse a read started before the receipt.
- const refreshAfterExternalWrite=useCallback(async()=>{
+ const refreshAfterExternalWrite=useCallback(async(receipt:ConfirmedChoiceWriteV2)=>{
   if(refreshInFlight.current?.repo===repo)await refreshInFlight.current.promise;
-  if(!repo||active.current!==repo||commandSaving.current===repo)throw new Error('Gameplay state is changing. Refresh again.');
+  if(!repo||repo.accountId!==receipt.accountId||active.current!==repo||commandSaving.current===repo)throw new Error('Gameplay state is changing. Refresh again.');
   const next=await refresh();if(!next||active.current!==repo||await repo.hasPending())throw new Error('Inventory refresh was not confirmed.');
+  // Choice writes are already committed. Observe the revision immediately
+  // through the normal durable claim/CAS path rather than waiting for login.
+  if(active.current!==repo||commandSaving.current===repo||nameStyleSaving.current===repo||!shouldObserveLiveStatTreeV2(next,receipt))return;
+  commandSaving.current=repo;setBusy(true);
+  try{
+   const settled=await repo.execute({type:'claim'},true);
+   if(active.current===repo){rememberOnlineSnapshot(settled);setSnapshot(settled);setPending(false);}
+   // POST receipts need not carry the new character-sheet read projection.
+   // Keep the committed state even if the follow-up display read fails.
+   try{const readback=await repo.refresh();if(active.current===repo){rememberOnlineSnapshot(readback);setSnapshot(readback);}}catch{/* Next normal refresh reconciles display. */}
+  }
+  catch(e){if(active.current===repo){setPending(await repo.hasPending());if(repo.snapshot)setSnapshot(repo.snapshot);setError(e instanceof Error?e.message:'Unable to refresh combat.');}throw e;}
+  finally{if(commandSaving.current===repo)commandSaving.current=null;if(active.current===repo)setBusy(false);}
  },[repo,refresh]);
  return {snapshot:snapshot?.accountId===accountId? snapshot:null,loading,busy,error,pending,foregroundRevision,refresh:refreshSnapshot,refreshAfterExternalWrite,refreshCommerce,execute,saveNameStyle,equipUltraLuxeFullSet:fullSetReleased?equipUltraLuxeFullSet:undefined,undoUltraLuxeFullSet:fullSetReleased?undoUltraLuxeFullSet:undefined};
 }

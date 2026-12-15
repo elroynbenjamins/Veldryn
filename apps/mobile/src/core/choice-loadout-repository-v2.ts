@@ -40,6 +40,8 @@ export function loadoutActivationBlockerV2(view:LoadoutViewV2|null|undefined,slo
 }
 export type LoadoutCommandV2={characterId:string;policyVersion:string;requestId:string;request:LoadoutActionV2};
 export type PendingLoadoutV2={accountId:string;command:LoadoutCommandV2};
+/** Validated receipt scope for external gameplay refresh; never sent to the server. */
+export type ConfirmedChoiceWriteV2={accountId:string;characterId:string;receiptRevision:number;activeTreeChanged:boolean};
 export type LoadoutReplyV2={ok:true;view:LoadoutViewV2;receiptRevision:number|null}|{ok:false;error:string;definitive:boolean};
 export type LoadoutTransportV2={read(characterId:string,policyVersion:string):Promise<LoadoutReplyV2>;send(command:LoadoutCommandV2):Promise<LoadoutReplyV2>};
 class Rejected extends Error{readonly definitive:boolean;constructor(message:string,definitive:boolean){super(message);this.definitive=definitive;}}
@@ -48,8 +50,8 @@ export class ChoiceLoadoutRepositoryV2{
  private tail:Promise<unknown>=Promise.resolve();
  private refreshFlight:Promise<LoadoutViewV2>|null=null;
  readonly accountId:string;readonly characterId:string;readonly classId:string;readonly version:string;
- private readonly transport:LoadoutTransportV2;private readonly pending:DurablePendingStore<PendingLoadoutV2>;private readonly newId:()=>string;private readonly onConfirmedWrite?:()=>Promise<void>;
- constructor(accountId:string,characterId:string,classId:string,version:string,transport:LoadoutTransportV2,pending:DurablePendingStore<PendingLoadoutV2>,newId:()=>string,onConfirmedWrite?:()=>Promise<void>){
+ private readonly transport:LoadoutTransportV2;private readonly pending:DurablePendingStore<PendingLoadoutV2>;private readonly newId:()=>string;private readonly onConfirmedWrite?:(receipt:ConfirmedChoiceWriteV2)=>Promise<void>;
+ constructor(accountId:string,characterId:string,classId:string,version:string,transport:LoadoutTransportV2,pending:DurablePendingStore<PendingLoadoutV2>,newId:()=>string,onConfirmedWrite?:(receipt:ConfirmedChoiceWriteV2)=>Promise<void>){
   this.accountId=accountId;this.characterId=characterId;this.classId=classId;this.version=version;this.transport=transport;this.pending=pending;this.newId=newId;this.onConfirmedWrite=onConfirmedWrite;
  }
  private serial<T>(work:()=>Promise<T>){const next=this.tail.then(work);this.tail=next.then(()=>undefined,()=>undefined);return next;}
@@ -77,7 +79,8 @@ export class ChoiceLoadoutRepositoryV2{
    // The choice transaction advances the separate gameplay CAS revision.
    // Refresh only after a validated receipt (including recovery). A failed
    // refresh must never turn a committed allocation into a failed write.
-   try{await this.onConfirmedWrite?.();}catch{/* Next gameplay read or CAS recovery reconciles the committed write. */}
+   const request=p.command.request;
+   try{await this.onConfirmedWrite?.({accountId:this.accountId,characterId:this.characterId,receiptRevision:request.expectedRevision+1,activeTreeChanged:(request.action==='tree'||request.action==='tree_route')&&v.activeSlot===request.slot});}catch{/* Next gameplay read or CAS recovery reconciles the committed write. */}
    return v;
   }catch(e){if(e instanceof Rejected&&e.definitive)await this.pending.write(null);throw e;}
  }

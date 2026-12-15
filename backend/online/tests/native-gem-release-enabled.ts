@@ -117,6 +117,32 @@ function run(){
   const continued=claimActivity(legacyClaim.state,now+180000);
   assert.ok(continued.reward.kills>0&&continued.reward.items.some(row=>row.itemId===newTicket&&row.quantity>0));
   assert.ok(!continued.reward.items.some(row=>row.itemId===oldTicket));
+  // A real socketed character and a queued server-confirmed tree revision
+  // cross the same boundary as a historical reward interval.
+  const combinedBase=structuredClone(state);
+  combinedBase.account.longTermAccountScopeId='qa';
+  combinedBase.character!.currentHp=effectiveStats(combinedBase).hp;
+  const combinedStart=time+3000;
+  const context={activeFromMs:combinedStart,projection:{accountId:'qa',characterId:combinedBase.character!.id,gameRevision:7,buildRevision:1,effects:{attackFlat:100,maxHpFlat:50}}};
+  const combinedHunt=startCombat(combinedBase,monster.id,combinedStart,'balanced','open',context);
+  const revised={...context,liveStatRefresh:true as const,projection:{...context.projection,buildRevision:2,effects:{attackFlat:1}}};
+  const observed=claimActivity(combinedHunt,combinedStart+1,undefined,undefined,revised);
+  assert.equal(observed.reward.kills,0);
+  assert.equal(observed.state.activity?.soloHuntTreeV2?.buildRevision,1);
+  assert.equal(observed.state.activity?.pendingSoloHuntTreeV2?.buildRevision,2);
+  const combinedLegacy={...observed.state,character:{...observed.state.character!,activeMealBuff:{itemId:'SUNSCAR_SPICED_PLATTER',remainingSeconds:60}},activity:{...observed.state.activity!,gemRewardVersion:1 as const}};
+  const combinedClaim=claimActivity(JSON.parse(JSON.stringify(combinedLegacy)),combinedStart+120001);
+  assert.ok(combinedClaim.reward.kills>0);
+  assert.ok(combinedClaim.reward.items.some(row=>row.itemId===oldTicket));
+  assert.ok(!combinedClaim.reward.items.some(row=>row.itemId===newTicket));
+  assert.equal(combinedClaim.state.activity?.soloHuntTreeV2?.buildRevision,2);
+  assert.equal(combinedClaim.state.activity?.pendingSoloHuntTreeV2,undefined);
+  assert.equal(combinedClaim.state.activity?.gemRewardVersion,2);
+  assert.deepEqual(combinedClaim.state.account.craftedGearInstances,combinedLegacy.account.craftedGearInstances);
+  const nextClaim=claimActivity(combinedClaim.state,combinedStart+180001);
+  assert.ok(nextClaim.reward.items.some(row=>row.itemId===newTicket));
+  assert.equal(nextClaim.state.activity?.soloHuntTreeV2?.buildRevision,2);
+  console.log('PASS combined socketed hunt, pending tree, old reward interval and next native claim');
  }finally{monster.drops=originalDrops;}
  console.log('PASS gate-on actual ordinary hunt drops, zero-time claim, split legacy entitlement and native handoff');
 }

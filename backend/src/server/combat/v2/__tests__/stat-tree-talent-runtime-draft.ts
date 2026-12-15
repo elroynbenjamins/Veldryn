@@ -133,7 +133,7 @@ assert.equal(perfect(shot.dispatch(event('direct_hit',4,5000,{actionSequence:2,c
 assert.equal(perfect(shot.dispatch(event('direct_hit',5,5001,{critical:true})))[0]?.amount,.20);
 assert.equal(perfect(shot.dispatch(event('direct_hit',6,5002,{critical:true}))).length,0);
 const nature=run('WAYFINDER',2);
-nature.dispatch(event('periodic_hit',1,0,{effectId:'native-nature',tickIndex:1,element:'nature'}));
+nature.dispatch(event('direct_hit',1,0,{element:'nature'}));
 const spender=(rows:ReturnType<typeof nature.dispatch>)=>rows.filter(r=>r.nodeId==='WAYFINDER:2:k');
 assert.equal(spender(nature.dispatch(event('resource_spend',2,100,{spent:1,resourceBefore:1,offensive:false}))).length,0);
 assert.equal(spender(nature.dispatch(event('resource_spend',3,200,{spent:1,resourceBefore:1,offensive:true})))[0]?.amount,.04);
@@ -142,3 +142,15 @@ assert.deepEqual(rejected.dispatch(event('direct_hit',1,0,{sourceId:'V2_QA_FAKE'
 assert.deepEqual(rejected.dispatch(event('direct_hit',2,1,{sourceId:'V2_DUNGEON_REWARD:fake'})),[]);
 assert.equal(rejected.speedBonus(1),0);
 console.log('PASS: Arcane spell eligibility, charge refresh, spender scope and synthetic-source rejection');
+
+const natureCoverage=run('WAYFINDER',2);
+const natureBank=(rows:ReturnType<typeof natureCoverage.dispatch>)=>rows.filter(r=>r.nodeId==='WAYFINDER:2:k'||r.nodeId==='WAYFINDER:2:b0n');
+assert.equal(natureBank(natureCoverage.dispatch(event('direct_hit',1,0,{element:'physical'}))).length,0);
+assert.equal(natureBank(natureCoverage.dispatch(event('resource_spend',2,100,{spent:1,resourceBefore:1,offensive:true}))).length,0,'physical hit does not bank nature damage');
+natureCoverage.dispatch(event('direct_hit',3,200,{element:'nature'}));
+natureCoverage.dispatch(event('direct_hit',4,200,{element:'nature',actionSequence:3}));
+assert.equal(natureBank(natureCoverage.dispatch(event('resource_spend',5,300,{spent:1,resourceBefore:1,offensive:true,actionSequence:3}))).length,0,'same action cannot use its new bank');
+const natureSpend=natureBank(natureCoverage.dispatch(event('resource_spend',6,400,{spent:1,resourceBefore:1,offensive:true})));
+assert.equal(natureSpend.find(r=>r.nodeId==='WAYFINDER:2:k')?.amount,.04);
+assert.equal(natureSpend.find(r=>r.nodeId==='WAYFINDER:2:b0n')?.amount,.015);
+console.log('PASS: Wayfinder nature hit bank and multi-hit isolation');

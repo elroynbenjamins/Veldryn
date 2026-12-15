@@ -204,8 +204,8 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
    const everyResolution=row.action==='ramping_periodic_damage'||row.action==='missing_hp_damage_multiplier'||row.action==='missing_hp_heal_multiplier'||row.action==='cast_penetration';
    if(!everyResolution&&event.kind!=='periodic_hit'&&event.actionSequence<=s.lastAction)continue;
    switch(event.kind){
-    case 'direct_hit':if(!isDirect||!owner)continue;break;
-    case 'periodic_hit':if(!periodic||!owner||(row.nodeId==='WAYFINDER:2:k'&&event.element!=='nature'))continue;break;
+    case 'direct_hit':if(!isDirect||!owner||((row.nodeId==='WAYFINDER:2:k'||row.nodeId==='WAYFINDER:2:b0n')&&event.element!=='nature'))continue;break;
+    case 'periodic_hit':if(!periodic||!owner)continue;break;
     case 'damage_taken':if(!hostileLoss)continue;break;
     case 'shield_absorb':if(!nativeAbsorb||!owner)continue;break;
     case 'shield_depleted':if(!nativeAbsorb||event.shieldRemaining!==0||!owner)continue;break;

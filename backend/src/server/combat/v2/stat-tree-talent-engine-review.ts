@@ -297,7 +297,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  }
  function damage(now:number,source:CombatantState,target:CombatantState,abilityId:string,critical:boolean,element?:DamageType){
   if(element==='true'||source.definition.team===target.definition.team||!native(source,abilityId)||actions.get(id(source))?.abilityId!==abilityId)return {damage:0,crit:0};
-  const direct=observe(source,source,abilityId,'direct_hit',now,{target:hp(target),critical,hostile:true});
+  const direct=observe(source,source,abilityId,'direct_hit',now,{target:hp(target),critical,hostile:true,element});
   const low=observe(source,source,abilityId,'damage_dealt',now,{target:hp(target),hostile:true});
   const action=actions.get(id(source))!;
   return {damage:reconcileGemTalentDamageDraft([...action.damage,...(element==='nature'?action.natureDamage:[]),...contributions(low,'outgoing_damage')]).talentFraction,

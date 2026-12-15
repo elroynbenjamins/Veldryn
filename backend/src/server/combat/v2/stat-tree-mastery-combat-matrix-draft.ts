@@ -26,11 +26,24 @@ function compileActor(cls:ClassIdV2,specIndex:number,id:string):CombatantDefinit
  const specs=SPECIALIZATIONS_V2.filter(s=>s.classId===cls),spec=specs[specIndex];
  const skills=SKILL_IDENTITIES_V2.filter(s=>s.classId===cls);
  if(!spec||skills.length!==6)return fail('authored_kit');
- // Two early class skills plus the authored endgame skill (typically
- // all-resource spender). Fixed by class/spec, never chosen per tree.
- const selected=[skills[0],skills[1],skills[5]];
+ // Fixed by class and specialization, never chosen per stat-tree arm.
+ // Cover the actual authored spender, offensive/elemental and support
+ // mechanics where possible within the legal three active skill slots.
+ const kits:Partial<Record<ClassIdV2,readonly [readonly [string,number],readonly [string,number],readonly [string,number]]>>={
+  BASTION:[['Bastion Challenge',specIndex],['Layered Fortress',specIndex],['Citadel Slam',1]],
+  WAYFINDER:[['Perfect Quarry',specIndex],['Windshot',0],['Heartseeker',1]],
+  RAVAGER:[['Crush Guard',specIndex],['Titan Swing',specIndex],['Overpower',specIndex]],
+  HEXWEAVER:[['Black Thread',specIndex===0?0:2],['Curse of Frailty',specIndex],['Hex Detonation',specIndex]],
+  DAWNKEEPER:[['Dawn Mend',specIndex],['Sun Smite',specIndex],['Solar Hymn',specIndex]],
+  STONECALLER:[['Resonant Armor',specIndex],['Thunder Totem',specIndex],['Resonance Burst',specIndex]],
+ };
+ const selected=(kits[cls]??[[skills[0].name,specIndex],[skills[1].name,specIndex],[skills[5].name,specIndex]]).map(([name,variant])=>{
+  const skill=skills.find(s=>s.name===name);
+  if(!skill||!skill.variants[variant])return fail('authored_kit_variant');
+  return {skillId:skill.id,variantId:skill.variants[variant].id};
+ });
  return compileServerSkillBuildV2(true,{actor,verified:{classId:cls,level:LEVEL,ownedInstanceIds:new Set()},
-  selected:{specializationId:spec.id,equipment:{},activeSkills:selected.map(s=>({skillId:s.id,variantId:s.variants[specIndex].id})),
+  selected:{specializationId:spec.id,equipment:{},activeSkills:selected,
    talentRanks:{},signaturePassiveIds:[],capstoneId:spec.capstoneId},ownedItemsById:{},setsById:{}},true);
 }
 function enemy(scenario:MasteryScenarioDraft):CombatantDefinition{
@@ -111,7 +124,7 @@ export function masteryCombatMatrixDraft(options:MatrixOptions={}){
     specializationId:base.players[0].combatV2!.specializationId,scenario,seed,arm,metrics});
   }
  }
- return {policy:'mastery-combat-matrix-draft-20261215',level:LEVEL,equipment:'none',gems:'none',skillKit:'first-two-plus-endgame-spec-variant',plannedCases,
+ return {policy:'mastery-combat-matrix-draft-20261215',level:LEVEL,equipment:'none',gems:'none',skillKit:'fixed-class-spec-trigger-coverage-v2',plannedCases,
   runCount:results.length,replayChecks:!!options.verifyReplay,results};
 }
 

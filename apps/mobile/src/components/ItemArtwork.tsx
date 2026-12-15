@@ -1,6 +1,7 @@
 import {Image} from 'react-native';
 import {memo} from 'react';
 import {equipmentV2RuntimeArtworkSource} from '../theme/equipment-v2-runtime-art.generated';
+import {partyEventEquipmentArtworkSource23} from '../theme/party-event-equipment-art.generated';
 import {itemDef} from '../content/items';
 import {EquipmentArtwork,hasEquipmentArtwork} from './EquipmentArtwork';
 import {GatheringToolArtwork} from './GatheringToolArtwork';
@@ -12,7 +13,7 @@ import {GemArtwork} from './GemArtwork';
 import {hasGemArtworkV1,hasRawGemArtworkV1} from '../theme/gem-assets';
 /** Known items use their artwork. Uncatalogued materials retain a neutral bag marker and a text name. */
 export const ItemArtwork=memo(function ItemArtwork({itemId,size=40}:{itemId:string;size?:number}){
- const eq2Artwork=equipmentV2RuntimeArtworkSource(itemId);
+ const eq2Artwork=partyEventEquipmentArtworkSource23(itemId)??equipmentV2RuntimeArtworkSource(itemId);
  if(eq2Artwork)return <Image source={eq2Artwork} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>;
  if(hasRawGemArtworkV1(itemId))return <GemArtwork itemId={itemId} size={size} framed={false}/>;
  if(hasGemArtworkV1(itemId))return <GemArtwork itemId={itemId} size={size} framed={false}/>;

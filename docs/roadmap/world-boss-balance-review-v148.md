@@ -38,3 +38,17 @@ user balance approval. Check actual chest availability, slot selection,
 resource income and supply-crate pricing before launch.
 
 All candidate changes remain disabled and unvalidated.
+
+## V149 — duplicate protection and completion horizon
+
+Point-mode ownership now verifies one actual entitlement and source receipt per owned slot under the account transaction. The existing loot policy guarantees a missing slot on a successful gear roll until all ten slots are owned. Gear copies on other characters count. After completion, duplicates remain useful for roll upgrades and additional character loadouts. Corrupt ownership evidence aborts opening rather than suppressing a missing slot. Legacy fixture selection remains unchanged.
+
+The pure forecast helper models the exact capped damage-chest distribution and independent equipment rolls; no telemetry or combat simulation. Conditional fixed earning scenarios for a new ten-piece set:
+
+| Milestone chests | Impact rolls | Expected total chests | Gear per appearance | Mean appearances to first set | Rotation weeks |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 5 | 2.50 | 0.250 | 40.3 | 242 |
+| 3 | 8 | 3.79 | 0.379 | 26.7 | 160 |
+| 3 | 12 | 4.17 | 0.417 | 24.4 | 146 |
+
+Weeks use six weeks per boss appearance as a steady-state rate, not a calendar prediction (initial wait varies). This makes the current 10% rate a multi-year set-completion chase. Preserve it until the owner decides whether to accelerate progression. Recommend considering a higher gear chance, a bounded pity mechanism, or additional earned chest access; do not implement any of those silently. No change to chest odds, resource amounts, Sigil utility shop, or cosmetic cost. UI now explains guaranteed missing-slot-first behavior. No tests run.

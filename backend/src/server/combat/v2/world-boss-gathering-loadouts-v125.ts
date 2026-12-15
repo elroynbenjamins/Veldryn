@@ -35,6 +35,24 @@ export function verifyGatheringEntitlementReadbackV125(row:{doc:unknown;event_id
  if(enemyV2SnapshotDigest(item)!==enemyV2SnapshotDigest(expected))return fail('invalid_gathering_entitlement');
  return expected;
 }
+/** Validate at least one actual, receipt-backed copy of every owned slot.
+ * Bounded to ten distinct slots. The caller must keep the account lock
+ * through the next chest entitlement write, not cache this ownership list.
+ * An invalid representative fails closed; it must not suppress a new slot
+ * or be treated as evidence that the player owns an item. */
+export async function readOwnedGatheringSlotsV149(sql:WorldBossSqlV110,accountId:string,bossId:WorldBossGatheringEntitlementV124['bossId']){
+ if(!UUID.test(accountId)||!['hollowroot','sunscar','frostmarch'].includes(bossId))return fail('invalid_gathering_scope');
+ await accountLock(sql,accountId);
+ const r=await sql.query<{slot:GatheringGearSlotV64;instance_id:string;doc:unknown;event_id:string;source_key:string;account_doc:unknown}>(
+  'select distinct on(e.slot) e.slot,e.instance_id,e.doc,e.event_id,e.source_key,a.doc as account_doc from '+S+'gathering_entitlements e left join '+S+'accounts a on a.event_id=e.event_id and a.account_id=e.account_id where e.account_id=$1::uuid and e.boss_id=$2 order by e.slot,e.instance_id limit 11',[accountId,bossId]);
+ if(r.rows.length>WORLD_BOSS_GATHERING_SLOTS.length||new Set(r.rows.map(x=>x.slot)).size!==r.rows.length)return fail('invalid_gathering_collection');
+ return r.rows.map(row=>{
+  if(!WORLD_BOSS_GATHERING_SLOTS.includes(row.slot))return fail('invalid_gathering_collection');
+  const item=verifyGatheringEntitlementReadbackV125(row,accountId);
+  if(item.instanceId!==row.instance_id||item.bossId!==bossId||item.roll.slot!==row.slot)return fail('invalid_gathering_entitlement');
+  return row.slot;
+ });
+}
 /** Called on the same connection and under the account lock as activity
  * start/settlement. No client-supplied roll, slot or effective rate is trusted. */
 export async function readGatheringLoadoutV125(sql:WorldBossSqlV110,scope:Scope){

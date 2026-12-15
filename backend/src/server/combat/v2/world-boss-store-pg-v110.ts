@@ -27,6 +27,7 @@ import {makePointCampSnapshotV123,legacyStandingCampLevelsV123} from './world-bo
 import type {CampGoalsV121,CampCountsV121} from './world-boss-contribution-policy-v121';
 
 import {persistGatheringEntitlementV124,type WorldBossGatheringEntitlementV124} from './world-boss-gathering-entitlement-v124';
+import {readOwnedGatheringSlotsV149} from './world-boss-gathering-loadouts-v125';
 
 export const WORLD_BOSS_STORE_PG_V110_LIVE=false as const;
 export interface WorldBossPgV110 extends WorldBossSqlV110{
@@ -215,8 +216,7 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
     if(options.pointCampEnabled){
      // Point-mode collection uses actual persistent entitlements, not old
      // fixture chest receipts that never granted a wearable copy.
-     const r=await sql.query<{slot:string}>('select distinct slot from '+S+'gathering_entitlements where account_id=$1::uuid and boss_id=$2 order by slot',[accountId,bossId]);
-     return r.rows.map(x=>x.slot);
+     return readOwnedGatheringSlotsV149(sql,accountId,bossId);
     }
     // Legacy QA fixture compatibility only.
     const r=await sql.query<{doc:unknown}>('select doc from '+S+'accounts where account_id=$1::uuid and doc is not null',[accountId]);

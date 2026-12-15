@@ -46,6 +46,7 @@ export function WorldBossGatheringCollectionPanelV130({view,characters,onSelect,
  return <View style={[s.card,{backgroundColor:C.panel,borderColor:C.line}]}>
   <Text style={{color:C.accent,fontSize:10,fontWeight:'800',letterSpacing:1}}>WORLD BOSS COLLECTION</Text><Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{set.name}</Text>
   <Text style={{color:C.muted,fontSize:12}}>Gathering-only equipment · account collection, character-specific loadouts.</Text>
+  <Text style={{color:C.muted,fontSize:12,lineHeight:17}}>Each earned chest has a 10% equipment chance. Equipment drops fill uncollected slots first, including pieces equipped on other characters. After collecting all ten, further drops can improve your rolls or equip another character.</Text>
   <View style={s.wrap}>{characters.map(c=>chip(c.name,c.id===view.characterId,()=>onSelect(c.id,view.skill,view.slot)))}</View>
   <View style={s.wrap}>{WORLD_BOSS_GATHERING_SETS_V64.map(x=>chip(label(x.skill),x.skill===view.skill,()=>onSelect(view.characterId,x.skill,view.slot)))}</View>
   <View style={[s.stats,{backgroundColor:C.panel2}]}><View style={s.flex}><Text style={{color:C.muted,fontSize:11}}>COLLECTED</Text><Text style={[s.number,{color:C.accent}]}>{ownedCount} / 10</Text></View><View style={s.flex}><Text style={{color:C.muted,fontSize:11}}>EQUIPPED</Text><Text style={[s.number,{color:C.good}]}>{count} / 10</Text></View></View>
@@ -62,7 +63,7 @@ export function WorldBossGatheringCollectionPanelV130({view,characters,onSelect,
   </View>
   <Text style={[s.value,{color:C.text}]}>{SLOT_LABEL[view.slot]} · owned copies</Text>
   {!view.canEquip?<Text style={{color:C.warning,fontSize:12}}>Finish active activities before changing equipment.</Text>:null}
-  {!view.copies.length?<Text style={{color:C.muted,fontSize:12}}>No copies in this slot yet. World Boss chests have a 10% equipment chance.</Text>:null}
+  {!view.copies.length?<Text style={{color:C.muted,fontSize:12}}>No copies in this slot yet. Collect a missing piece from this boss's chests.</Text>:null}
   {view.copies.map(copy=><View key={copy.instanceId} style={[s.detail,{backgroundColor:C.panel2,borderLeftWidth:3,borderLeftColor:RARITY[copy.roll.rarity]??C.line}]}>
    <View style={[s.row,{justifyContent:'flex-start'}]}>
     {worldBossGatheringArtworkSourceV146(copy.roll.itemId)?<Image source={worldBossGatheringArtworkSourceV146(copy.roll.itemId)} resizeMode="contain" style={{width:48,height:48}} accessible={false}/>:<Text style={{color:C.muted,fontSize:24}}>{GLYPH[copy.roll.slot]}</Text>}

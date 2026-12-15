@@ -30,6 +30,7 @@ interface FrozenRow extends Record<string,unknown>{
  now_ms:string;family:string;difficulty:string;
  finale_hash:string|null;loadout_hash:string|null;reservation_id:string|null;
  reservation_hash:string|null;reservation_ms:string|null;sealed_ms:string|null;
+ deadline_outcome:string|null;deadline_hash:string|null;effective_ms:string|null;decision_ms:string|null;
 }
 interface LevelRow extends Record<string,unknown>{account_id:string;character_id:string;character_level:number;captured_ms:string;joined_ms:string}
 interface LedgerRow extends Record<string,unknown>{activity_hash:string;progress_hash:string;special_hash:string;order_hash:string;burn_hash:string;stage_hash:string;roster_hash:string;plan_hash:string;source_hash:string;objective_hash:string;transition_hash:string;ballot_hash:string;loadout_row_hash:string;finale_seal_hash:string;reservation_hash:string}
@@ -57,6 +58,8 @@ const ledgerSql='SELECT '+[
  ['reservation_hash','party_event_day8_reservations_v18'],
  ['source_cutoff_hash','party_event_source_cutoffs_23_review'],
  ['source_fences_hash','party_event_source_fences_23_review'],
+ ['deadline_vote_hash','party_event_deadline_votes_23_review'],
+ ['deadline_decision_hash','party_event_deadline_decisions_23_review'],
 ].map(([alias,table])=>' (SELECT '+emptyHashSql+' FROM private.'+table+
  ' x WHERE x.party_id=$1::uuid AND x.event_starts_at=$2::timestamptz) AS '+alias).join(',');
 /** Private helper also usable by the future independent signer. The signer
@@ -72,17 +75,27 @@ export async function readPartyCertificateScope23(tx:ChestSqlV70,scope:Scope,qaE
   'floor(extract(epoch from clock_timestamp())*1000)::bigint::text AS now_ms,'+
   'f.finale_hash,f.loadout_hash,r.id::text AS reservation_id,r.finale_hash AS reservation_hash,'+
   'floor(extract(epoch from r.opened_at)*1000)::bigint::text AS reservation_ms,'+
-  'floor(extract(epoch from f.sealed_at)*1000)::bigint::text AS sealed_ms '+
+  'floor(extract(epoch from f.sealed_at)*1000)::bigint::text AS sealed_ms,'+
+  'd.outcome AS deadline_outcome,d.finale_hash AS deadline_hash,floor(extract(epoch from d.effective_frozen_at)*1000)::bigint::text AS effective_ms,'+
+  'floor(extract(epoch from d.recorded_at)*1000)::bigint::text AS decision_ms '+
   'FROM private.party_event_weeks_v11 w JOIN private.party_event_enrollment_plans_23_review p ON p.party_id=w.party_id AND p.event_starts_at=w.event_starts_at '+
   'LEFT JOIN private.party_event_finale_seals_v18 f ON f.party_id=w.party_id AND f.event_starts_at=w.event_starts_at '+
   'LEFT JOIN private.party_event_day8_reservations_v18 r ON r.party_id=w.party_id AND r.event_starts_at=w.event_starts_at '+
+  'LEFT JOIN private.party_event_deadline_decisions_23_review d ON d.party_id=w.party_id AND d.event_starts_at=w.event_starts_at '+
   'WHERE w.party_id=$1::uuid AND w.event_starts_at=$2::timestamptz FOR SHARE OF w,p',params)).rows;
  const w=rows[0],end=scope.weekStartMs+604800000;
  if(rows.length!==1||!sha(w.plan_digest)||Number(w.end_ms)!==end||
   !whole(Number(w.now_ms),end+3600000,Number.MAX_SAFE_INTEGER)||
   !whole(w.active_stage,1,3)||!['active','closed','settled'].includes(w.status))fail('week_not_terminal_ready');
- if(w.finale_hash!==null&&(!sha(w.finale_hash)||!sha(w.loadout_hash)||w.active_stage!==3||
-  !whole(Number(w.sealed_ms),scope.weekStartMs,end-1)))fail('invalid_finale_seal');
+ if(!whole(Number(w.decision_ms),end+3600000,Number(w.now_ms))||!['finale_ready','incomplete'].includes(w.deadline_outcome??''))fail('missing_deadline_decision');
+ if(w.deadline_outcome==='finale_ready'){
+  if(!sha(w.finale_hash)||!sha(w.loadout_hash)||w.deadline_hash!==w.finale_hash||w.active_stage!==3||
+   !whole(Number(w.sealed_ms),scope.weekStartMs,Number(w.decision_ms))||
+   !whole(Number(w.effective_ms),scope.weekStartMs,end-1)||
+   (Number(w.sealed_ms)<end?Number(w.effective_ms)!==Number(w.sealed_ms):Number(w.effective_ms)!==end-1))
+   fail('invalid_deadline_finale_seal');
+ }else if(w.finale_hash!==null||w.loadout_hash!==null||w.reservation_id!==null||w.deadline_hash!==null||w.effective_ms!==null)
+  fail('incomplete_decision_conflict');
  if(w.reservation_id!==null&&(!uuid(w.reservation_id)||w.reservation_hash!==w.finale_hash||
   !sha(w.finale_hash)||!whole(Number(w.reservation_ms),end+3600000,Number(w.now_ms))))fail('invalid_reservation');
  const levels=(await tx.query<LevelRow>(
@@ -108,7 +121,7 @@ export async function readPartyCertificateScope23(tx:ChestSqlV70,scope:Scope,qaE
  return {scope,planDigest:w.plan_digest,ledgerDigest:digest(ledger[0]),levelDigest:digest(frozenLevels),
   frozenLevels,family:w.family,difficulty:w.difficulty,stage:w.active_stage,
   reservationId:w.reservation_id,finaleHash:w.finale_hash,loadoutHash:w.loadout_hash,
-  sealedAtMs:w.sealed_ms===null?null:Number(w.sealed_ms),reservationAtMs:w.reservation_ms===null?null:Number(w.reservation_ms),nowMs:Number(w.now_ms)};
+  sealedAtMs:w.sealed_ms===null?null:Number(w.sealed_ms),effectiveFrozenAtMs:w.effective_ms===null?null:Number(w.effective_ms),reservationAtMs:w.reservation_ms===null?null:Number(w.reservation_ms),nowMs:Number(w.now_ms)};
 }
 type Tier={tier:number;encounterId:string;inputDigest:string;resultDigest:string;outcome:'victory'|'wipe'|'timeout'};
 export type Certificate={
@@ -125,7 +138,7 @@ export function parseCertificate(x:unknown):Certificate{
  ].sort().join(',')||x.version!==version||!uuid(x.certificateId)||!keyId(x.keyId)||!uuid(x.partyId)||
   !whole(x.weekStartMs,1e12,9999999999999)||!sha(x.planDigest)||!sha(x.ledgerDigest)||!sha(x.levelDigest)||
   typeof x.family!=='string'||typeof x.difficulty!=='string'||!whole(x.certifiedAtMs,0,Number.MAX_SAFE_INTEGER)||
-  x.activityDrained!==true||!['not_attempted','defeat','victory'].includes(String(x.outcome))||
+  x.activityDrained!==true||(typeof x.outcome!=='string'||!['not_attempted','defeat','victory'].includes(x.outcome))||
   !Array.isArray(x.tiers)||x.tiers.length>12)fail('invalid_certificate_shape');
  if(x.outcome==='not_attempted'){
   // A sealed finale remains runnable. Absence of a result is not defeat
@@ -139,7 +152,7 @@ export function parseCertificate(x:unknown):Certificate{
   for(let i=0;i<x.tiers.length;i++){
    const t=x.tiers[i];
    if(!record(t)||Object.keys(t).length!==5||t.tier!==i+1||!uuid(t.encounterId)||ids.has(t.encounterId)||
-    !sha(t.inputDigest)||!sha(t.resultDigest)||!['victory','wipe','timeout'].includes(String(t.outcome))||
+    !sha(t.inputDigest)||!sha(t.resultDigest)||(typeof t.outcome!=='string'||!['victory','wipe','timeout'].includes(t.outcome))||
     (i<x.tiers.length-1&&t.outcome!=='victory'))fail('invalid_tier_sequence');
    ids.add(t.encounterId);
   }

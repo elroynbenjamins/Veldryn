@@ -71,7 +71,7 @@ export function PartySigilExchange23({host,weekStartMs,family}:{host:PartySigilE
  };
  const available=!!shop&&shop.eligible&&!shop.purchased&&isPartyGearTierOffered23(family,shop.gearTier)&&shop.balance>=60;
  return <SectionV2 title="Party Sigil exchange" domain="social" summary="Private review">
-  <Text style={[typography.caption,{color:C.muted}]}>Choose one missing piece from this adventure's collection for 60 Sigils. One exchange per account per event week.</Text>
+  <Text style={[typography.caption,{color:C.muted}]}>Choose one piece you do not currently own at this adventure's earned tier for 60 Sigils. Other tiers do not count as duplicates. One exchange per account per event week.</Text>
   <View style={s.row}><Text style={[typography.bodyStrong,s.flex,{color:C.text}]}>Balance: {shop?shop.balance.toLocaleString('en-US'):'Unverified'}</Text>
    <GameButton compact tone="secondary" title="Refresh" disabled={busy||!!selection} onPress={refresh}/></View>
   {shop?<View style={s.stack}>
@@ -82,7 +82,7 @@ export function PartySigilExchange23({host,weekStartMs,family}:{host:PartySigilE
    {shop.pieces.map(p=>{const gear=partyEquipmentTemplate23(p.pieceId+':T'+shop.gearTier);return <View key={p.pieceId} style={[s.row,s.card,{borderColor:C.panelRaised}]}>
     {gear?<EquipmentArtwork item={gear.item} compact framed={false} size={40}/>:null}
     <View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{label(p.pieceId)}</Text>
-     <Text style={[typography.caption,{color:p.owned?C.good:C.muted}]}>{p.owned?'Collected':'Missing'} · T{shop.gearTier}</Text></View>
+     <Text style={[typography.caption,{color:p.owned?C.good:C.muted}]}>{p.owned?'Owned':'Missing'} · T{shop.gearTier}</Text></View>
     <GameButton compact tone="secondary" title={p.owned?'Owned':'60 Sigils'} disabled={busy||!!selection||!available||p.owned}
      onPress={()=>{setSelection(p.pieceId);setUncertain(false);setNotice('')}}/>
    </View>})}

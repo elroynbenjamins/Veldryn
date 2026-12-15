@@ -1004,7 +1004,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  // Offensive plans are speculative until replay reaches their lethal boundary.
  // No checkpoint is returned or persisted. The review consumes segments
  // lazily so retaliation/reflection can trim casts before the next plan.
- const candy=eventCandyWindow(state,'combat'),candySpeedFactor=1+.1/supplySpeed;
+ const candy=boundaryReview?undefined:eventCandyWindow(state,'combat'),candySpeedFactor=1+.1/supplySpeed;
  if(offensiveReview){
   if(runeboundReview||!dynamic||!plain.compactSkills||!prepared.compactSkills||
    ((activity.progressFraction??0)!==0&&!boundaryReview?.partial))
@@ -1147,6 +1147,14 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    // The private fixed-speed lane uses the original encounter origin for
    // all hit timestamps, including fatigue. A split cannot move a hit.
    const fixedHitTime=(hit:typeof hits[number])=>encounterStartedAtMs+hit.fraction*Math.round(segment.cycleSeconds*1000);
+   if(boundaryReview?.partial&&segment.encounterIndex===0&&offensiveReview){
+    const audit=offensivePlans.get(0);
+    if(!audit)throw Error('party_partial_missing_plan');
+    const elapsedCasts=hits.filter(hit=>hit.partyReviewCastCount!==undefined&&fixedHitTime(hit)<=segment.startsAtMs);
+    const possible=elapsedCasts[elapsedCasts.length-1]?.partyReviewCastCount??audit.prior.castCount;
+    if(executedOffensiveCasts>possible||(enemyHp>0&&executedOffensiveCasts!==possible))
+     throw Error('party_partial_cast_prefix_mismatch');
+   }
    const due=boundaryReview?hits.filter(hit=>fixedHitTime(hit)>segment.startsAtMs&&fixedHitTime(hit)<=segment.endsAtMs):
     huntHitsBetween(hits,segment.fromFraction,segment.toFraction);
    for(const hit of due){
@@ -1259,6 +1267,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          foodConsumed++;
        }
      }
+     if(boundaryReview&&enemyHp<=0)resetTimedSupport();
      if(hit.actor!=='fatigue')lastHit={atMs:hitAtMs,actor:hit.actor,damage:hit.damage,critical:hit.critical,...(hit.missed?{missed:true}:{})};
      if(hp<=1){
        hp=1;stoppedReason=foodOrder.length&&state.settings.stopCombatWhenOutOfFood?'Out of food / too injured':'Too injured';
@@ -1327,9 +1336,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
     boundaryReview.throughMs=segment.endsAtMs;
     boundaryReview.nextOffensive=offensiveCheckpoint;
     boundaryReview.nextPartial={startMs:encounterStartedAtMs,cycleMs:Math.round(segment.cycleSeconds*1000),executedCasts:executedOffensiveCasts};
-    // An early reflected kill suppresses all future support processing in
-    // this encounter. Discard its now-inert pending casts and shields.
-    if(enemyHp<=0)resetTimedSupport();
+    // Inert support state was cleared at the actual lethal hit, independent
+    // of whether a checkpoint was requested after that hit.
    }
  }
  if(boundaryReview)qualifyingActivitySeconds=Math.max(0,(boundaryReview.throughMs-startsAtMs)/1000);

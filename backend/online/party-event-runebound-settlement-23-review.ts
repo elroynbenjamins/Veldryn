@@ -88,11 +88,17 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
    const endMs=Math.min(now,startedAtMs+300000);
    const compare=(signature:PartyHuntSettlementSet23|null)=>{
     const initial=beginPartyHuntBoundaryReview23(state,endMs,signature);
-    let cursor=initial,advances=0;
-    for(let target=Math.min(startedAtMs+60000,endMs);;target=Math.min(target+60000,endMs)){
+    let cursor=initial,advances=0,partialAdvances=0;
+    // Irregular, server-selected cutoffs exercise search, wind-up, combat
+    // and kill boundaries without accepting a client-controlled clock.
+    const windows=[1739,7013,19331,59003,11027,43781];
+    let target=startedAtMs;
+    for(let i=0;target<endMs;i++){
+     target=Math.min(target+windows[i%windows.length],endMs);
      const step=advancePartyHuntBoundaryReview23(state,cursor,target);
-     cursor=step.cursor;if(step.advanced)advances++;
-     if(cursor.stoppedReason||target===endMs)break;
+     cursor=step.cursor;
+     if(step.advanced){advances++;if(cursor.partial)partialAdvances++;}
+     if(cursor.stoppedReason)break;
     }
     const uninterrupted=advancePartyHuntBoundaryReview23(state,initial,endMs).cursor;
     if(digest(cursor)!==digest(uninterrupted))fail('incremental_boundary_cursor_diverged');
@@ -104,7 +110,8 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      next.gold-character.gold!==result.reward.gold)fail('invalid_boundary_projection');
     return {summary:{reward:result.reward,projectedSaveDigest:digest(result.state),characterXp:next.xp,gold:next.gold,
      hp:next.currentHp,barrier:null},
-     metadata:{throughMs:cursor.throughMs,advances,remainingMs:endMs-cursor.throughMs,
+     metadata:{throughMs:cursor.throughMs,advances,partialAdvances,remainingMs:endMs-cursor.throughMs,
+      unfinishedEncounter:cursor.partial??null,
       stoppedReason:cursor.stoppedReason,cursorDigest:digest(cursor),offensiveCheckpoint:cursor.offensive??null,
       barrierCheckpoint:cursor.barrier??null}};
    };
@@ -113,7 +120,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
    await tx.query('ROLLBACK');began=false;
    return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
     equipmentDigest,startedAtMs,throughMs:endMs,baseline:baseline.summary,projected:projected.summary,
-    truncated:endMs<now,boundaryComparison:{mode:'incremental_completed_encounters' as const,
+    truncated:endMs<now,boundaryComparison:{mode:'incremental_fixed_speed_encounters' as const,
      matchedUninterrupted:true as const,baseline:baseline.metadata,projected:projected.metadata,
      cumulativeNotAdditive:true as const},reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
   }

@@ -201,7 +201,7 @@ type IntentTrace=(now:number,actor:CombatantState,intent:TalentIntentDraft,amoun
  * still apply at the engine's actual damage/speed calculation.
  */
 export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngineReviewAuthority|undefined,
- actors:readonly CombatantState[],trace:IntentTrace,barrierTrace:(event:TalentBarrierEventDraft)=>void=()=>{},gemMercyHp:(now:number,target:CombatantState)=>number=()=>0){
+ actors:readonly CombatantState[],trace:IntentTrace,barrierTrace:(event:TalentBarrierEventDraft)=>void=()=>{},gemSecondaryHp:(now:number,target:CombatantState)=>number=()=>0){
  if(token===undefined)return undefined;
  const scope=issued.get(token);if(!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('input_identity');
  if(scope.conditional===false)return undefined;
@@ -228,7 +228,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  // Secondary plans are scaled once per observation using original units. The
  // timed shield ledger separately limits total remaining shield capacity.
  function barrierCapacity(now:number,dest:CombatantState){
-  const existing=gemMercyHp(now,dest);
+  const existing=gemSecondaryHp(now,dest);
   if(!finite(existing)||existing<0)return fail('mixed_gem_barrier_budget');
   return Math.max(0,dest.definition.stats.maxHp*CAPS.secondary_shield-existing);
  }
@@ -335,13 +335,13 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
   rows.push({remaining:amount,native:native(source,abilityId)&&source.definition.team===target.definition.team&&actions.get(id(source))?.abilityId===abilityId});
   nativeShields.set(id(target),rows);
  }
- function absorbed(now:number,source:CombatantState,target:CombatantState,abilityId:string,amount:number,poolBefore:number,eligible=true){
+ function absorbed(now:number,source:CombatantState,target:CombatantState,abilityId:string,amount:number,poolBefore:number,eligible=true,ownedNative:Readonly<{amount:number;depleted:boolean}>={amount:0,depleted:false}){
   const rows=nativeShields.get(id(target))??[];
   // Unknown grants are not eligible. Reconcile conservatively if any
   // other engine path changed the aggregate shield pool.
   const tracked=rows.reduce((n,r)=>n+r.remaining,0);
   if(Math.abs(tracked-poolBefore)>1e-6){rows.length=0;if(poolBefore>0)rows.push({remaining:poolBefore,native:false});}
-  let left=amount,nativeAbsorbed=0,depleted=false;
+  let left=amount,nativeAbsorbed=ownedNative.amount,depleted=ownedNative.depleted;
   for(const row of rows){const used=Math.min(left,row.remaining);row.remaining-=used;left-=used;
    if(row.native&&used>0){nativeAbsorbed+=used;if(row.remaining<=1e-7)depleted=true;}
   }

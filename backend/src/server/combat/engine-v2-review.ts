@@ -129,7 +129,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||input.initialPlayerState!==undefined||
     input.players.some(p=>p.effectGems?.length||p.alchemyModifiers)))
     throw Error('private_damage_gem_review_engine_scope');
-  const privateDamageGem=authorizePrivateDamageGemReviewV2(input,privateDamageGemAuthority,equipmentSources);
+  const privateDamageGem=authorizePrivateDamageGemReviewV2(input,privateDamageGemAuthority,equipmentSources,mixedTalentGem);
   if(mixedTalentGem){
     if(!privateDamageGem?.masteryCoexistenceEligible()||!talentReviewAuthority)throw Error('stat_talent_engine_review_unsupported_gem_channel');
     verifyTalentGemEquipmentDraft(talentReviewAuthority,equipmentSources);
@@ -159,7 +159,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     events.push({atMs:row.atMs,type:row.kind==='granted'?'shield':'passive_trigger',actorId:row.ownerId,targetId:row.targetId,
       abilityId:row.sourceId,amount:row.amount,expiresAtMs:row.expiresAt,
       detail:'private_qa_mastery:barrier:'+row.kind+':'+row.remaining});
-  },(now,target)=>mixedTalentGem?(privateDamageGem?.masteryMercyBonusHp(now,target)??0):0);
+  },(now,target)=>mixedTalentGem?(privateDamageGem?.masterySecondaryShieldHp(now,target)??0):0);
   let runCapstone:(actor:CombatantState,kind:CapstoneTriggerV2,now:number,target?:CombatantState,ctx?:CapstoneContextV2)=>void=()=>{};
   let runReactive:(actor:CombatantState,kind:ReactiveTriggerV2,now:number,target?:CombatantState,ctx?:ReactiveContextV2)=>void=()=>{};
   const resource=(actor:CombatantState,kind:Parameters<typeof awardCombatResourceV2>[1],now:number,id:string)=>{
@@ -555,6 +555,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const absorbed=bypassShield?0:Math.min(target.shield,raw);
     const ownedBefore=mixedTalentGem?(privateDamageGem?.masteryOwnedShieldHp(now,target)??0):0;
     const privateAbsorbed=privateDamageGem?.absorbOwned(now,target,absorbed)??0;
+    const ownedNative=mixedTalentGem?privateDamageGem?.takeMasteryOwnedNativeAbsorption():undefined;
     const shieldBefore=target.shield;
     target.shield-=absorbed;
     if(protectionTrace&&absorbed>0)protectionTrace.push({kind:'absorb',atMs:now,sourceId:source.definition.id,
@@ -653,7 +654,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       // Evaluate the low-HP crossing before native shield-depletion
       // recovery can raise the recipient above the threshold.
       if(eligibleMasteryHit)talentReview.lowAlly(now,source,target,abilityId,masteryHpBefore);
-      if(absorbed>0)talentReview.absorbed(now,source,target,abilityId,mixedTalentGem?Math.max(0,absorbed-privateAbsorbed):absorbed,mixedTalentGem?Math.max(0,shieldBefore-ownedBefore):shieldBefore,eligibleMasteryHit);
+      if(absorbed>0)talentReview.absorbed(now,source,target,abilityId,mixedTalentGem?Math.max(0,absorbed-privateAbsorbed):absorbed,mixedTalentGem?Math.max(0,shieldBefore-ownedBefore):shieldBefore,eligibleMasteryHit,ownedNative);
       if(eligibleMasteryHit)talentReview.incoming(now,source,target,abilityId,masteryLoss);
     }
     // Hidden runtime is gated by an exact signed reward token and original
@@ -751,7 +752,12 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
         if(heal>0){source.hp+=heal;source.healingDone+=heal;events.push({atMs:now,type:'heal',actorId:source.definition.id,targetId:source.definition.id,
           abilityId:'V2_QA_GEM_SUSTENANCE',amount:heal,detail:'private_qa_sustenance_heal'});}
         if(kill.barrier>0){source.shield+=kill.barrier;events.push({atMs:now,type:'shield',actorId:source.definition.id,targetId:source.definition.id,
-          abilityId:'V2_QA_GEM_SUSTENANCE',amount:kill.barrier,detail:'private_qa_sustenance_barrier'});}
+          abilityId:'V2_QA_GEM_SUSTENANCE',amount:kill.barrier,detail:'private_qa_sustenance_barrier'});
+          if(mixedTalentGem){
+            privateDamageGem?.recordMasterySustenanceBarrier(source,kill.barrier);
+            talentReview?.reconcileBarrierCapacity(now,source);
+          }
+        }
         events.push({atMs:now,type:'gem_state',actorId:source.definition.id,targetId:target.definition.id,abilityId,
           detail:'private_qa_sustenance_kill:'+Number(kill.elite)});
       }
@@ -895,7 +901,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(effect.kind==='heal')return applyHeal(now,source,target,effect,abilityId);
     if(effect.kind==='shield'){if(v2Encounter&&!target.alive)return;if(worldBossGuardReview&&source===target&&target.definition.id===worldBossGuardReview.bossId&&abilityId.startsWith('WB2_')){worldBossGuardReview.restore(now,abilityId,Math.max(0,effect.flat??0));return;}const gemSupport=privateDamageGem?.supportMultiplier(now,source,target,abilityId,'shield')??1;
       const masteryShield=talentReview?.shield(source,abilityId)??0;
-      const shieldBudget=mixedTalentGem?reconcileGemTalentPositiveDraft('armor_to_shield_multiplier',[{sourceId:'resolved_mastery',amount:masteryShield}],resolvedGemSupportDraft(gemSupport)):undefined;
+      const gemAegis=mixedTalentGem?(privateDamageGem?.masteryAegisMultiplier(now,source,target,abilityId,effect)??1):1;
+      const shieldBudget=mixedTalentGem?reconcileGemTalentPositiveDraft('armor_to_shield_multiplier',[{sourceId:'resolved_mastery',amount:masteryShield}],resolvedGemSupportDraft(gemSupport*gemAegis)):undefined;
       const masteryShieldMultiplier=shieldBudget?.incrementalMultiplier??1+masteryShield;
       if(shieldBudget&&masteryShield>0)events.push({atMs:now,type:'passive_trigger',actorId:source.definition.id,targetId:target.definition.id,abilityId:'V2_MASTERY:shared_shield_output_budget',amount:shieldBudget.talentFraction,detail:'private_qa_mastery:gem_shield_output_budget:'+shieldBudget.gemFraction+':'+shieldBudget.combinedFraction});
       const requested=Math.max(0,1+modifier(target,'shield_received',now))*Math.max(0,(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*gemShieldMultiplierV1(source,now)*(source.definition.alchemyModifiers?.shielding??1)*
@@ -911,7 +918,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
         ?enemyV2AllowedShieldAmount(target.definition.stats.maxHp,target.shield,requested):requested);
       const shieldGrantBefore=target.shield;
       target.shield+=amt;
-      talentReview?.nativeGrant(source,target,abilityId,amt);
+      // Timed Aegis base is attributed by its exact owned segment on
+      // absorption, not added a second time to the ordinary native ledger.
+      if(!mixedTalentGem||!privateAegis?.owned)talentReview?.nativeGrant(source,target,abilityId,mixedTalentGem&&privateAegis?Math.min(requested,amt):amt);
       if(protectionTrace&&amt>0)protectionTrace.push({kind:'grant',atMs:now,ownerId:source.definition.id,targetId:target.definition.id,amount:amt,before:shieldGrantBefore,after:target.shield});
       if(privateAegis&&privateAegis.amount>0)events.push({atMs:now,type:'gem_state',actorId:source.definition.id,targetId:target.definition.id,abilityId,
         amount:privateAegis.amount,detail:privateAegis.owned?'private_qa_lifecycle_aegis_grant':'private_qa_lifecycle_aegis_magnitude_only'});

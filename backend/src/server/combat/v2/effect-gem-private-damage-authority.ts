@@ -16,6 +16,7 @@ import {reviewExecutionDamageV2,reviewOpeningStrikeV2,reviewPredatorHitV2,
  type GemBarrierSegmentReviewV2,type RenewalReviewApplicationV2,
  type GuardianReductionReviewV2,type UnyieldingReviewStateV2,type LastStandReviewStateV2,
  type EffectStackReviewStateV2,type EffectTriggerReviewGroupV2,type OpeningStrikeReviewStateV2,type PredatorWindowReviewV2} from './effect-gem-trigger-review';
+import {createGemMasteryProvenanceReview,splitAegisGrantReview,type OwnedNativeAbsorptionReview} from './effect-gem-mastery-provenance-review';
 const brand:unique symbol=Symbol('private-effect-gem-damage-review');
 export type PrivateDamageGemAuthorityV2=Readonly<{readonly [brand]:true}>;
 export const PRIVATE_DAMAGE_GEM_REVIEW_V2='private-damage-gem-review-v2-20261126' as const;
@@ -40,9 +41,10 @@ type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly Ef
 const tokens=new WeakMap<object,{inputDigest:string;row:Row}>();
 const supported=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_retaliation','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_aegis','effect_mercy','effect_renewal','effect_benediction','effect_shared_resolve','effect_sustenance','effect_battle_rhythm']);
 // Initial mastery coexistence is limited to resolved damage, mitigation and
-// Speed, same-caster support output, and Mercy-owned barriers. Aegis and
-// terminal recovery families remain gated pending precise provenance.
-const masterySafeFamilies=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_mercy','effect_benediction','effect_shared_resolve','effect_battle_rhythm']);
+// Speed, same-caster support output and explicit barrier ownership.
+// Terminal recovery runs outside native effect dispatch. Future channels
+// still require an explicit review before admission.
+const masterySafeFamilies=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_mercy','effect_benediction','effect_shared_resolve','effect_battle_rhythm','effect_aegis','effect_renewal','effect_retaliation','effect_sustenance']);
 const fail=(why:string):never=>{throw Error('private_damage_gem_review_'+why);};
 export function issuePrivateDamageGemAuthorityV2<P extends Projection>(input:CombatInput,p:P,
  verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
@@ -66,7 +68,7 @@ export function issuePrivateDamageGemAuthorityV2<P extends Projection>(input:Com
  tokens.set(token,{inputDigest,row});return token;
 }
 export function authorizePrivateDamageGemReviewV2(input:CombatInput,
- authority:PrivateDamageGemAuthorityV2|undefined,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>){
+ authority:PrivateDamageGemAuthorityV2|undefined,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>,masteryReview=false){
  if(authority===undefined)return undefined;
  const scope=tokens.get(authority);
  if(!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||gear.size!==4)throw Error('private_damage_gem_review_token_mismatch');
@@ -76,6 +78,8 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
   [...gear.values()].some(g=>g.traits.length||g.basicAttackDamagePct||g.abilityDamagePct||g.reflectDamagePct))
   fail('equipment_binding');
  // State is re-created for every replay, not stored in the token.
+ const masteryProvenance=masteryReview?createGemMasteryProvenanceReview():undefined;
+ let lastOwnedNative:OwnedNativeAbsorptionReview={amount:0,depleted:false};
  const row=scope.row,groups=new Map(row.groups.map(g=>[g.familyId,g]));
  let opening:OpeningStrikeReviewStateV2|null=null,windows:readonly PredatorWindowReviewV2[]=[];
  const openingGroup=groups.get('effect_opening_strike');
@@ -139,13 +143,25 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
  return {
   defenseFraction,
   masteryCoexistenceEligible:()=>row.groups.every(g=>masterySafeFamilies.has(g.familyId)),
-  // Read only exact live segments. Mercy is entirely secondary; Aegis owns
-  // a full authored shield and MUST NOT be counted as pure bonus HP.
+  // Exact owned HP excludes ordinary native grants. Aegis owns a full
+  // authored shield: only Mercy and Sustenance consume the secondary cap.
   masteryOwnedShieldHp(now:number,target:CombatantState,through=now){
-   return barriers.filter(x=>x.recipientId===target.definition.id&&x.expiresAt>Math.max(now,through)).reduce((n,x)=>n+x.remaining,0);
+   const id=target.definition.id;
+   return (masteryProvenance?.untimedHp(id)??0)+barriers.filter(x=>x.recipientId===id&&x.expiresAt>Math.max(now,through)).reduce((n,x)=>n+x.remaining,0);
   },
-  masteryMercyBonusHp(now:number,target:CombatantState){
-   return barriers.filter(x=>x.origin==='mercy'&&x.recipientId===target.definition.id&&x.expiresAt>now).reduce((n,x)=>n+x.remaining,0);
+  masterySecondaryShieldHp(now:number,target:CombatantState){
+   const id=target.definition.id;
+   return (masteryProvenance?.untimedHp(id,'sustenance')??0)+barriers.filter(x=>x.origin==='mercy'&&x.recipientId===id&&x.expiresAt>now).reduce((n,x)=>n+x.remaining,0);
+  },
+  masteryAegisMultiplier(now:number,source:CombatantState,target:CombatantState,abilityId:string,effect:AbilityEffect){
+   const g=groups.get('effect_aegis');
+   return g&&authoredEffect(now,source,target,abilityId,'shield')&&!effect.shieldReflectPct?1+g.totalValue:1;
+  },
+  recordMasterySustenanceBarrier(target:CombatantState,amount:number){
+   masteryProvenance?.grantUntimed(target.definition.id,'sustenance',amount);
+  },
+  takeMasteryOwnedNativeAbsorption(){
+   const out=lastOwnedNative;lastOwnedNative={amount:0,depleted:false};return out;
   },
   onDefensiveAction(now:number,actor:CombatantState,abilityId:string){
    const g=groups.get('effect_bulwark');
@@ -202,9 +218,15 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
   aegisBarrier(now:number,source:CombatantState,target:CombatantState,abilityId:string,amount:number,effect:AbilityEffect){
    const g=groups.get('effect_aegis');
    if(!g||!authoredEffect(now,source,target,abilityId,'shield')||effect.shieldReflectPct)return undefined;
-   if(!effect.durationMs||effect.durationMs<=0)return {amount:amount*(1+g.totalValue),owned:false};
-   const next=reviewAegisBarrierV2(g,{id:'QA_BARRIER_'+(++lifecycleSequence),casterId:row.actorId,recipientId:target.definition.id,now,
+   if(!effect.durationMs||effect.durationMs<=0){
+    const granted=amount*(1+g.totalValue);
+    if(masteryProvenance)masteryProvenance.grantUntimed(target.definition.id,'aegis_bonus',splitAegisGrantReview(amount,granted).bonus);
+    return {amount:granted,owned:false};
+   }
+   const segmentId='QA_BARRIER_'+(++lifecycleSequence);
+   const next=reviewAegisBarrierV2(g,{id:segmentId,casterId:row.actorId,recipientId:target.definition.id,now,
     authoredAmount:amount,baseCapacity:target.definition.stats.maxHp,durationMs:effect.durationMs,externalShield:externalBarrier(target),rows:barriers,authored:true});
+   masteryProvenance?.recordTimedAegis(segmentId,amount,next.granted);
    barriers=next.rows;
    return {amount:next.granted,owned:true};
   },
@@ -225,14 +247,29 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
    return {mercy,renewal};
   },
   absorbOwned(now:number,target:CombatantState,totalAbsorbed:number){
-   if(totalAbsorbed<=0||!barriers.length)return 0;
-   const residual=Math.max(0,totalAbsorbed-externalBarrier(target));
-   if(residual===0)return 0;
-   const next=reviewGemBarrierAbsorptionV2(barriers,target.definition.id,now,residual);
-   barriers=next.rows;return next.absorbed;
+   lastOwnedNative={amount:0,depleted:false};
+   if(totalAbsorbed<=0||(!barriers.length&&!masteryProvenance))return 0;
+   const external=externalBarrier(target),id=target.definition.id;
+   const untimedAbsorbed=masteryProvenance?.absorbUntimed(id,external,totalAbsorbed)??0;
+   const residual=Math.max(0,totalAbsorbed-external);
+   if(residual===0)return untimedAbsorbed;
+   const next=reviewGemBarrierAbsorptionV2(barriers,id,now,residual);
+   if(masteryProvenance){
+    let amount=0,depleted=false;
+    for(const prior of barriers){
+     if(prior.origin!=='aegis_authored'||prior.recipientId!==id)continue;
+     const after=next.rows.find(r=>r.id===prior.id)?.remaining??0;
+     if(after===prior.remaining)continue;
+     const native=masteryProvenance.consumeTimedAegis(prior.id,prior.remaining,after);
+     amount+=native.amount;depleted=depleted||native.depleted;
+    }
+    lastOwnedNative={amount,depleted};
+   }
+   barriers=next.rows;return next.absorbed+untimedAbsorbed;
   },
   tickLifecycle(now:number){
    const expired=reviewGemBarrierExpiryV2(barriers,now),due=reviewRenewalTicksV2(renewals,now);
+   if(masteryProvenance)for(const r of expired.expired)if(r.origin==='aegis_authored')masteryProvenance.forgetTimedAegis(r.id);
    barriers=expired.rows;renewals=due.rows;
    return {expired:expired.expired,expiryHeals:expired.heals,renewalHeals:due.heals};
   },

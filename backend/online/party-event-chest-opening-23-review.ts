@@ -169,7 +169,9 @@ export function createPartyChestOpeningReview23(pool:ChestPoolV70,ports:PartyChe
    const rows=(await tx.query<{id:string}>('SELECT id::text AS id FROM public.characters WHERE id=$1::uuid AND account_id=$2::uuid FOR KEY SHARE',[characterId,accountId])).rows;
    return rows.length===1&&rows[0].id===characterId;
   },
-  async readAccountOwnedDrops(tx,accountId){
+  async readAccountOwnedDrops(tx,accountId,sourceKey){
+   if(!sourceKey)fail('missing_collection_source');
+   const {earned}=await readSource(tx,accountId,sourceKey);
    const state=await lockedState(tx,accountId),audit=auditCraftedGearOwnership(state);
    const copies=craftedGearInstances(state);
    if(!audit.consistent||copies.length!==(state.account.craftedGearInstances??[]).length)
@@ -186,14 +188,14 @@ export function createPartyChestOpeningReview23(pool:ChestPoolV70,ports:PartyChe
       roll.snapshotDigest!==copy.partyEventOrigin.snapshotDigest||roll.rarity!==copy.rarity||
       roll.quality!==copy.quality||digest(roll.affixes)!==digest(copy.equipmentBonuses))
       fail('exchange_copy_mismatch');
-     result.add(definition.pieceId);continue;
+     if(definition.tier===earned.tier)result.add(definition.pieceId);continue;
     }
     const proof=(await tx.query<{instance_id:string}>(
      'SELECT instance_id::text AS instance_id FROM private.party_event_physical_delivery_23_review '+
-     'WHERE instance_id=$1::uuid AND account_id=$2::uuid AND roll_digest=$3 FOR SHARE',
-     [copy.id,accountId,copy.partyEventOrigin.snapshotDigest])).rows;
+     'WHERE instance_id=$1::uuid AND account_id=$2::uuid AND roll_digest=$3 AND source_key=$4 AND item_id=$5 FOR SHARE',
+     [copy.id,accountId,copy.partyEventOrigin.snapshotDigest,copy.partyEventOrigin.sourceKey,copy.itemId])).rows;
     if(proof.length!==1)fail('event_copy_without_delivery_receipt');
-    result.add(definition.pieceId);
+    if(definition.tier===earned.tier)result.add(definition.pieceId);
    }
    return [...result].sort();
   },

@@ -14,6 +14,7 @@ import {activeEquipmentSetRuntime,equippedPartySetPieces23} from '../../apps/mob
 import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash} from './coop-loadout';
 import {assertEquippedCopyCustody} from './equipped-copy-custody';
 import {recordPartyQuarantinedGear23} from '../src/server/party/weekly-party-equipment-custody-23-review';
+import {readPartyExchangeDelivery23} from './party-event-sigil-exchange-23-review';
 import type {ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 
@@ -68,6 +69,17 @@ export async function reviewOrdinaryPartyEquipmentLoadout23(tx:ChestSqlV70,input
   if(definition.slot!==slot||!marker||copies.length!==1||copies[0].acquireSource!=='party_event'||
    !copies[0].partyEventOrigin||!uuid.test(marker))fail('missing_exact_event_copy');
   const copy=copies[0],origin=copy.partyEventOrigin!;
+  if(origin.sourceKey.endsWith(':exchange')){
+   const {delivery,roll}=await readPartyExchangeDelivery23(tx,accountId,origin.sourceKey,v=>input.resolveEntropyKey(v));
+   if(delivery.instance_id!==marker||delivery.item_id!==itemId||delivery.owner_character_id!==copy.ownerCharacterId||
+    roll.templateKey!==definition.templateKey||roll.snapshotDigest!==origin.snapshotDigest||
+    roll.rarity!==copy.rarity||roll.quality!==copy.quality||digest(roll.affixes)!==digest(copy.equipmentBonuses))
+    fail('immutable_exchange_roll_mismatch');
+   const setId=definition.item.equipmentSetId!;
+   counts.set(setId,(counts.get(setId)??0)+1);
+   verified.push({instanceId:marker,sourceKey:origin.sourceKey,rollDigest:origin.snapshotDigest,setId});
+   continue;
+  }
   const delivery=(await tx.query<DeliveryRow>(
    'SELECT instance_id::text AS instance_id,source_key,account_id::text AS account_id,owner_character_id::text AS owner_character_id,item_id,template_key,roll_digest '+
    'FROM private.party_event_physical_delivery_23_review WHERE instance_id=$1::uuid AND account_id=$2::uuid FOR SHARE',

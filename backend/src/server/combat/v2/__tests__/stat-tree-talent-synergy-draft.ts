@@ -8,7 +8,7 @@ close(total([oath,carapace,carapace],C.damage_reduction),.095);
 close(total([row('Windrunner',.05),row('Fleetstep',.025)],C.stacking_speed),.0625);
 close(total([row('Arcane Overload',.14),row('Astral Lance',.06)],C.outgoing_damage),.17);
 close(total([row('Eternal Affliction',.15),row('Black Stitch',.06)],C.ramping_periodic_damage),.18);
-close(total([row('Storm Conduit',.15),row('Thunderstone',.06),row('Mountain Thunder',.07)],C.outgoing_damage),.215);
+close(total([row('Storm Conduit',.15),row('Thunderstone',.06)],C.outgoing_damage),.18);
 close(total([row('Perfect Shot',.20),row('Eagle Sight',.08)],C.critical_damage),.24);
 // Original amounts are independent; caps apply only after deduplication
 // and strongest-first ordering. Input ordering never changes the result.

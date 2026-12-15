@@ -25,7 +25,7 @@ for(const cls of Object.keys(CLASS_ROLES_V2) as ClassIdV2[])for(const spec of [0
  assert.deepEqual(selectMasteryReviewSkillsDraft(cls,spec,level),kit);
 }
 for(const cls of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
- for(const level of [1,2,10,12,13,22,25,30,31,32,33,37,42,45,55,59,60]){
+ for(let level=1;level<=60;level++){
   const rows=masteryProgressionBuildFixturesDraft(cls,level);
   assert.equal(rows.length,level===1?0:level<25?3:level<37?6:level<60?9:12);
   assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
@@ -44,6 +44,7 @@ for(const cls of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
   assert.deepEqual(masteryProgressionBuildFixturesDraft(cls,level),rows);
  }
 }
+assert.equal(count,3240);
 assert.throws(()=>masteryProgressionBuildFixturesDraft('IRONWARDEN',61),/scope/);
 assert.throws(()=>masteryProgressionBuildFixturesDraft('IRONWARDEN',0),/scope/);
 const make=(cls:ClassIdV2,i:number):CombatantDefinition=>({id:'QA_PLAYER_'+i,classId:cls,level:25,name:cls,team:'players',role:CLASS_ROLES_V2[cls],

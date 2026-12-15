@@ -10,7 +10,7 @@ import {eventCandyWindow} from '../../apps/mobile/src/core/live-events';
 import {partyIncrementalKillBudget23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
 import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,reviewPartyHuntQueueHandoff23,reviewPartyHuntQueueTail23,reviewPartyHuntMixedQueue23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
 import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
-import {readGameplayTreeV2,compileGameplayCompactSkillsV2} from './gameplay-tree-authority-v2';
+import {readGameplayTreeV2,compileGameplayCompactSkillsV2,recompileQueuedGameplayBuildReview23} from './gameplay-tree-authority-v2';
 import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
 import {compileEquippedPartyEventSetsV59} from '../src/server/party/weekly-party-event-combat-v59';
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
@@ -98,11 +98,13 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   const setId=compiled.hooks[0]?.setId;
   if(compiled.hooks.length!==1||(setId!=='PE_RUNEBOUND_VIGIL'&&setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_ECHOHEART_VESTMENT')||
    (requiredSet!==undefined&&setId!==requiredSet))fail('verified_signature_required');
+  let lockedTreeRow:unknown;
   const tree=await readGameplayTreeV2(async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
    if(name!=='read_gameplay_tree_server_v2'||args.p_account_id!==scope.accountId||args.p_character_id!==scope.characterId||args.p_expected_version!==scope.expectedRevision)fail('unexpected_tree_read');
    const result=(await tx.query<{result:unknown}>('SELECT public.read_gameplay_tree_server_v2($1::uuid,$2::uuid,$3::bigint) AS result',[scope.accountId,scope.characterId,scope.expectedRevision])).rows;
    if(result.length!==1)fail('missing_tree');
-   return decode<T>(result[0].result);
+   lockedTreeRow=decode<unknown>(result[0].result);
+   return lockedTreeRow as T;
   },scope.accountId,state,scope.expectedRevision,true);
   // Restrict this first candidate to unchanged build authority. A real
   // ongoing hunt may retain an older legitimate frozen build; this review
@@ -119,7 +121,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     let current:GameState=JSON.parse(JSON.stringify(state)),lastThrough=startedAtMs;
     let activeSet:PartyHuntSettlementSet23|null=withSignatures?setId:null;
     const legs:{targetId:string;setId:PartyHuntSettlementSet23|null;startedAtMs:number;throughMs:number;reward:unknown;
-     cursorDigest:string;saveDigest:string;noncombatSegments:unknown}[]=[];
+     cursorDigest:string;saveDigest:string;noncombatSegments:unknown;buildDigest:string;buildRefrozen:boolean}[]=[];
     const limit=Math.min(32,(character.activityQueue?.length??0)+1);
     let stoppedReason:string|null=null;
     for(let i=0;i<limit&&current.activity?.kind==='combat';i++){
@@ -132,26 +134,38 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
       !source.queueManaged||(goal&&(goal.kind!=='session_kills'&&goal.kind!=='next_cycle'||!Number.isSafeInteger(goal.value)||goal.value<1))){
       stoppedReason='unsupported_next_hunt';break;
      }
-     if(combinedClassCombatSkillProgress(hero).level!==combinedClassCombatSkillProgress(character).level||
-      !source.soloHuntTreeV2?.compactSkills||source.soloHuntTreeV2.buildRevision!==tree.buildRevision||
-      digest(source.soloHuntTreeV2.effects)!==digest(tree.effects)){stoppedReason='build_requires_refreeze';break;}
-     const nextProfile=projectCompactRuntimeSupportV2(compileGameplayCompactSkillsV2(hero.classId,hero.level,tree.skills),'hunt').profile;
+     if(!source.soloHuntTreeV2?.compactSkills||source.soloHuntTreeV2.buildRevision!==tree.buildRevision||
+      source.soloHuntTreeV2.accountId!==scope.accountId||source.soloHuntTreeV2.characterId!==hero.id)
+      fail('repeated_queue_invalid_build_scope');
+     const earned=i===0?{buildRevision:tree.buildRevision,effects:tree.effects,compactSkills:profile}:
+      recompileQueuedGameplayBuildReview23(state,current,lockedTreeRow);
+     const projectedBuild=projectCompactRuntimeSupportV2(earned.compactSkills,'hunt'),nextProfile=projectedBuild.profile;
      assertCompactRuntimeSupportV2(nextProfile,'hunt');
-     if(digest(nextProfile)!==digest(source.soloHuntTreeV2.compactSkills)){stoppedReason='build_requires_refreeze';break;}
+     const buildRefrozen=digest(nextProfile)!==digest(source.soloHuntTreeV2.compactSkills)||digest(earned.effects)!==digest(source.soloHuntTreeV2.effects);
+     if(i===0&&buildRefrozen)fail('repeated_queue_original_build_changed');
+     // A new hunt has no elapsed work or runtime state. Re-freeze only at
+     // this exact boundary, never reinterpret a previously settled hunt.
+     if(i>0){
+      const {omittedEffects:_,...prior}=source.soloHuntTreeV2;
+      current={...current,activity:{...source,soloHuntTreeV2:{...prior,effects:earned.effects,compactSkills:nextProfile,
+       ...(projectedBuild.omitted.length?{omittedEffects:projectedBuild.omitted}:{})}}};
+     }
+     const nextTreeContext={...treeContext,projection:{...treeContext.projection,effects:earned.effects,compactSkills:nextProfile}};
      const {verified:copies}=await verifyEquippedPartyCopies23(tx,current,scope.accountId,scope.characterId,v=>ports.resolveEntropyKey(v),true);
      const hooks=compileEquippedPartyEventSetsV59({characterId:scope.characterId,verifiedEquipped:copies.map(v=>v.piece),combatV2Enabled:true},true).hooks;
      if(hooks.length>1)fail('repeated_queue_ambiguous_signature');
      const verifiedSet=hooks[0]?.setId??null;
      if(verifiedSet!==null&&verifiedSet!=='PE_RUNEBOUND_VIGIL'&&verifiedSet!=='PE_WAYFARERS_PACT'&&verifiedSet!=='PE_MOONFANG_PURSUIT'&&verifiedSet!=='PE_ECHOHEART_VESTMENT')fail('repeated_queue_unsupported_signature');
      activeSet=withSignatures?verifiedSet:null;
-     const lane=reviewPartyHuntMixedQueue23(current,endMs,activeSet,treeContext,true),final=lane.finalState;
+     const buildDigest=digest(current.activity!.soloHuntTreeV2);
+     const lane=reviewPartyHuntMixedQueue23(current,endMs,activeSet,nextTreeContext,true),final=lane.finalState;
      if(!final?.character||final.character.id!==hero.id||final.account.longTermAccountScopeId!==scope.accountId||
       lane.first.cursor.throughMs<source.lastClaimAtMs||lane.first.cursor.throughMs>endMs||
       lane.first.reward.kills!==lane.first.cursor.completed.length||
       (final.activity&&(final.activity.lastClaimAtMs<lane.first.cursor.throughMs||final.activity.lastClaimAtMs>endMs)))
       fail('repeated_queue_invalid_projection');
      legs.push({targetId:source.targetId,setId:activeSet,startedAtMs:source.lastClaimAtMs,throughMs:lane.first.cursor.throughMs,
-      reward:lane.first.reward,cursorDigest:digest(lane.first.cursor),saveDigest:digest(final),noncombatSegments:lane.segments});
+      reward:lane.first.reward,cursorDigest:digest(lane.first.cursor),saveDigest:digest(final),noncombatSegments:lane.segments,buildDigest,buildRefrozen});
      lastThrough=lane.first.cursor.throughMs;current=final;
      if(!lane.nextCombat)break;
      // Every new hunt must consume a queue entry, even for the same target.

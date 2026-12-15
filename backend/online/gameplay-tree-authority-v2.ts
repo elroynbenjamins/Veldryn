@@ -146,6 +146,29 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
  return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes),...(skills?{skills}: {})};
 }
 
+/** Private projection for a newly launched queue hunt. The caller must
+ * first validate the original relational row against the locked save via
+ * readGameplayTreeV2. Only earned in-memory progression may change here;
+ * the allocated nodes and selected skill IDs remain the same server row.
+ * Never call with client-provided allocation or skill data. */
+export function recompileQueuedGameplayBuildReview23(original:GameState,projected:GameState,raw:unknown){
+ const before=original.character,after=projected.character;
+ if(!before||!after||before.id!==after.id||before.classId!==after.classId||
+  original.account.longTermAccountScopeId!==projected.account.longTermAccountScopeId||
+  !Number.isSafeInteger(after.xp)||after.xp<before.xp||after.level<before.level||characterLevelFromXp(after.xp)!==after.level||
+  !record(raw)||raw.accountId!==original.account.longTermAccountScopeId||raw.characterId!==before.id||raw.classId!==before.classId||
+  raw.characterLevel!==before.level||raw.policyVersion!==CONSTELLATION_POLICY_VERSION_V2||!Array.isArray(raw.nodes)||
+  !Number.isSafeInteger(raw.buildRevision)||Number(raw.buildRevision)<1)fail('queue_review_scope');
+ const priorLevel=combinedClassCombatSkillProgress(before).level,nextLevel=combinedClassCombatSkillProgress(after).level;
+ if(nextLevel<priorLevel)fail('queue_review_progression');
+ const saved=parseLoadoutSkillsV2(raw.skills);
+ if(!saved)fail('queue_review_skill_selection');
+ const completed=completeUnlockedSkillSlotsV2(saved,{classId:after.classId,level:skillUnlockLevelV2(after.level),ownedInstanceIds:new Set()},serverBuildCatalogV2({},{}),true);
+ const skills=compileGameplaySkillSelectionV2(after.classId,after.level,completed);
+ return {buildRevision:Number(raw.buildRevision),effects:compileGameplayTreeV2(after.classId,nextLevel,raw.nodes),
+  compactSkills:compileGameplayCompactSkillsV2(after.classId,after.level,skills)};
+}
+
 /** New encounter reservations freeze current stats. Unlike offline claims,
  * no elapsed legacy activity interval is reinterpreted here. */
 export function encounterTreeAuthorityActiveV2(services:{statTreeAuthorityFromMs?:number},serverNow=Date.now()){

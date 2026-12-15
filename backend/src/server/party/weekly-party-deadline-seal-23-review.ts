@@ -6,6 +6,7 @@ import type {ChestSqlV70} from '../loot/chest-postgres-store-v70';
 import {enemyV2SnapshotDigest as digest} from '../combat/v2/enemy-engine-authority';
 import type {PartyEnrollmentPlan23} from './weekly-party-enrollment-23-review';
 import {readFrozenPartyEq2Roster23} from './weekly-party-frozen-eq2-23-review';
+import {partyEventFamilyDesignV8} from './weekly-party-distinct-finales-v8';
 import {auditPartyActivityDrain23} from './weekly-party-activity-drain-audit-23-review';
 type Scope={partyId:string;weekStartMs:number};
 type Reason='ready'|'stage_incomplete'|'required_supplies'|'event_points'|'objective_missing'|'loadout_missing';
@@ -49,12 +50,18 @@ export async function decidePartyDeadline23(tx:ChestSqlV70,scope:Scope,qaEnabled
  if(orders.length!==expected.length||expected.some(p=>orders.filter(o=>o.stage===p.stage&&o.kind===p.kind&&o.category===p.category&&o.item_id===p.itemId&&o.target_quantity===p.quantity).length!==1)||
   orders.some(o=>Number(o.bad)!==0||Number(o.total)!==o.donated_quantity||o.donated_quantity<0||o.donated_quantity>o.target_quantity))
   fail('invalid_supply_ledger');
- const stages=(await tx.query<{stage:number;orders_hash:string;vote_choice:string|null;valid_vote:boolean}>(
-  "SELECT s.stage,f.orders_hash,s.vote_choice,(s.stage=1 OR (s.vote_choice IS NOT NULL AND s.vote_locked_at<=w.event_ends_at)) AS valid_vote FROM private.party_event_stages_v11 s JOIN private.party_event_weeks_v11 w USING(party_id,event_starts_at) LEFT JOIN private.party_event_stage_seals_v17 f USING(party_id,event_starts_at,stage) WHERE s.party_id=$1::uuid AND s.event_starts_at=$2::timestamptz ORDER BY s.stage FOR SHARE OF s",params)).rows;
- if(stages.length!==w.stage||stages.some((s,i)=>s.stage!==i+1||!sha(s.orders_hash)||!s.valid_vote))fail('invalid_stage_evidence');
+ const stages=(await tx.query<{stage:number;orders_hash:string;computed_hash:string;required_orders_count:number;vote_choice:string|null;valid_vote:boolean}>(
+  "SELECT s.stage,f.orders_hash,f.required_orders_count,(SELECT encode(sha256(convert_to(string_agg(concat_ws(':',o.stage,o.kind,o.category,o.item_id,o.target_quantity),'|' ORDER BY o.kind,o.category,o.item_id),'UTF8')),'hex') FROM private.party_event_supply_orders_v16 o WHERE o.party_id=s.party_id AND o.event_starts_at=s.event_starts_at AND o.stage=s.stage) AS computed_hash,s.vote_choice,(s.stage=1 OR (s.vote_choice IS NOT NULL AND s.vote_locked_at<=w.event_ends_at)) AS valid_vote FROM private.party_event_stages_v11 s JOIN private.party_event_weeks_v11 w USING(party_id,event_starts_at) LEFT JOIN private.party_event_stage_seals_v17 f USING(party_id,event_starts_at,stage) WHERE s.party_id=$1::uuid AND s.event_starts_at=$2::timestamptz ORDER BY s.stage FOR SHARE OF s",params)).rows;
+ const family=partyEventFamilyDesignV8(plan.family);
+ if(stages.length!==w.stage||stages.some((s,i)=>s.stage!==i+1||!sha(s.orders_hash)||s.computed_hash!==s.orders_hash||
+  s.required_orders_count!==expected.filter(o=>o.stage===s.stage&&o.kind==='required').length||!s.valid_vote||
+  (s.stage===1?s.vote_choice!==null:!(s.stage===2?family.stage2:family.stage3).some(c=>c.id===s.vote_choice))))fail('invalid_stage_evidence');
  const rd=(await tx.query<{result:unknown}>('SELECT private.party_event_stage_readiness_v17($1::uuid,$2::timestamptz) AS result',params)).rows;
  const ready=decode<Record<string,unknown>>(rd[0]?.result);
- if(rd.length!==1||!ready||!Number.isSafeInteger(ready.verifiedTotalEventPoints)||!Number.isSafeInteger(ready.progressTarget)||!Number.isSafeInteger(ready.missingRequiredObjectives))fail('invalid_readiness');
+ if(rd.length!==1||!ready||ready.stage!==w.stage||ready.memberCount!==audit.memberCount||ready.stageSupplyPlanSealed!==true||ready.voteLocked!==true||
+  !Number.isSafeInteger(ready.verifiedTotalEventPoints)||Number(ready.verifiedTotalEventPoints)<0||Number(ready.verifiedTotalEventPoints)>audit.memberCount*60||
+  ready.progressTarget!==({2:100,3:135,4:170} as Record<number,number>)[audit.memberCount]||
+  !Number.isSafeInteger(ready.missingRequiredObjectives)||Number(ready.missingRequiredObjectives)<0||Number(ready.missingRequiredObjectives)>2)fail('invalid_readiness');
  const members=(await tx.query<{account_id:string;character_id:string;selected:boolean;captured:boolean;late:boolean}>(
   "SELECT m.account_id::text AS account_id,m.character_id::text AS character_id,l.account_id IS NOT NULL AS selected,f.account_id IS NOT NULL AS captured,coalesce(l.saved_at>=w.event_ends_at,false) AS late "+
   "FROM private.party_event_roster_v11 m JOIN private.party_event_weeks_v11 w USING(party_id,event_starts_at) LEFT JOIN private.party_event_boss_loadouts_v18 l ON l.party_id=m.party_id AND l.event_starts_at=m.event_starts_at AND l.account_id=m.account_id AND l.character_id=m.character_id "+

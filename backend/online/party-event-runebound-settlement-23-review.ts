@@ -130,8 +130,9 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
       source.lastClaimAtMs>endMs)fail('repeated_queue_clock');
      if(endMs-source.lastClaimAtMs<1000){stoppedReason='remaining_window_under_one_second';break;}
      const goal=source.queueGoal;
-     if(source.huntGoal||hero.activeIdleRuleIdV40||hero.activeMealBuff||hero.activityQueueCombatRecovery||
-      !source.queueManaged||(goal&&(goal.kind!=='session_kills'&&goal.kind!=='next_cycle'||!Number.isSafeInteger(goal.value)||goal.value<1))){
+     if(hero.activeMealBuff||hero.activityQueueCombatRecovery||!source.queueManaged||
+      (source.huntGoal&&(!['session_kills','champion_defeats','duration_seconds'].includes(source.huntGoal.kind)||!Number.isSafeInteger(source.huntGoal.value)||source.huntGoal.value<1))||
+      (goal&&(!['session_kills','next_cycle','duration_seconds','character_level'].includes(goal.kind)||!Number.isSafeInteger(goal.value)||goal.value<1))){
       stoppedReason='unsupported_next_hunt';break;
      }
      if(!source.soloHuntTreeV2?.compactSkills||source.soloHuntTreeV2.buildRevision!==tree.buildRevision||

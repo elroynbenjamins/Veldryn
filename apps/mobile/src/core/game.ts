@@ -2266,13 +2266,13 @@ export function projectPartyHuntBoundaryReward23(source:GameState,cursor:PartyHu
  * signature cursor to the legacy combat engine or settle any tail here.
  * The original queue is kept for reward application and readiness checks;
  * only the isolated simulation copy has its queue controls removed. */
-export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,nextCombatTree?:SoloHuntTreeContextV2){
+export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,nextCombatTree?:SoloHuntTreeContextV2,settleTerminal=false){
  const a=state.activity,c=state.character,goal=a?.queueGoal;
- if(!c||a?.kind!=='combat'||!a.queueManaged||!goal||
-  (goal.kind!=='session_kills'&&goal.kind!=='next_cycle')||
-  !Number.isSafeInteger(goal.value)||goal.value<1||a.queueGoalCompletedAtMs!==undefined||
+ if(!c||a?.kind!=='combat'||!a.queueManaged||(!goal&&!settleTerminal)||
+  (goal&&(goal.kind!=='session_kills'&&goal.kind!=='next_cycle'||!Number.isSafeInteger(goal.value)||goal.value<1))||
+  a.queueGoalCompletedAtMs!==undefined||
   a.huntGoal||c.activeIdleRuleIdV40||c.activityQueueCombatRecovery||c.activeMealBuff||
-  !c.activityQueue?.length||(!nextCombatTree&&c.activityQueue.some(entry=>entry.kind==='combat'))||
+  (!settleTerminal&&!c.activityQueue?.length)||(!nextCombatTree&&c.activityQueue?.some(entry=>entry.kind==='combat'))||
   !Number.isSafeInteger(endMs)||endMs-a.lastClaimAtMs<1000||endMs-a.lastClaimAtMs>300000)
   throw Error('party_queue_handoff_unsupported_scope');
  const source:GameState=JSON.parse(JSON.stringify(state));
@@ -2280,7 +2280,7 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  source.character={...source.character!,activityQueue:undefined};
  const initial=beginPartyHuntBoundaryReview23(source,endMs,setId);
  let cursor=initial,goalReached=false;
- const targetKills=goal.value;
+ const targetKills=goal?.value??Infinity;
  // A bounded scan only locates the first qualifying completion. Replay
  // the last chunk from its preceding cursor, never from a later result.
  while(cursor.throughMs<endMs&&!cursor.stoppedReason){
@@ -2296,8 +2296,13 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
   if(cursor.throughMs===before.throughMs&&!cursor.stoppedReason)throw Error('party_queue_handoff_no_progress');
  }
  const {supply}=partyHuntBoundarySupply23(source,cursor);
- if(!goalReached&&!cursor.stoppedReason)
-  return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,reviewOnly:true as const};
+ if(!goalReached&&!cursor.stoppedReason){
+  if(!settleTerminal)return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,reviewOnly:true as const};
+  // Terminal candidate only: an unfinished hunt cannot be handed back to
+  // the legacy combat engine. Preserve its cursor separately from the save.
+  const terminal=projectPartyHuntBoundaryReward23(source,cursor);
+  return {...terminal,state:{...terminal.state,character:{...terminal.state.character!,activityQueue:c.activityQueue}},cursor,goalReached:false,handoff:false,reviewOnly:true as const};
+ }
  // Apply exactly once from the original source, retaining all queue entries.
  // The existing handoff function owns readiness, travel and loadout selection.
  const original:GameState=JSON.parse(JSON.stringify(state));
@@ -2307,8 +2312,9 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
    throw Error('party_queue_handoff_invalid_launch');
   return settled;
  };
+ const noDestination=settleTerminal&&!c.activityQueue?.length&&goalReached;
  const result=applyCombatSettlementV2(original,cursor.throughMs,cursor.throughMs,
-  {shouldStop:true,safety:!goalReached,combatRecovery:!goalReached},supply,reward,reward.stoppedReason,guard,nextCombatTree);
+  {shouldStop:true,safety:!goalReached,combatRecovery:!goalReached},supply,reward,reward.stoppedReason,guard,nextCombatTree,noDestination);
  const next=result.state.activity;
  if(next&&((next.kind==='combat'&&(!nextCombatTree||!next.soloHuntTreeV2?.compactSkills||next.guardCheckpointReviewV2||(next.sessionKills??0)!==0||(next.progressFraction??0)!==0))||next.startedAtMs!==cursor.throughMs||next.lastClaimAtMs!==cursor.throughMs))
   throw Error('party_queue_handoff_invalid_result');
@@ -2357,8 +2363,8 @@ export function reviewPartyHuntQueueTail23(state:GameState,endMs:number,setId:Pa
  * claimActivityWithQueue here: its outer loop could run a legacy combat
  * segment or shift the fresh hunt's clock to the final return time.
  */
-export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,tree:SoloHuntTreeContextV2){
- const first=reviewPartyHuntQueueHandoff23(state,endMs,setId,tree);
+export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,tree:SoloHuntTreeContextV2,settleTerminal=false){
+ const first=reviewPartyHuntQueueHandoff23(state,endMs,setId,tree,settleTerminal);
  const segments:NonNullable<RewardBundle['activityResults']>=[];
  let current=first.state;
  const from=first.cursor.throughMs;

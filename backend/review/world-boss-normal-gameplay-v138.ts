@@ -20,7 +20,9 @@ import {lockedSave} from './world-boss-economy-v120';
 export const WORLD_BOSS_NORMAL_GAMEPLAY_V138_LIVE=false as const;
 const S='world_boss_v110.';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const REQUEST=/^[A-Za-z0-9][A-Za-z0-9:._-]{7,127}$/;
+// Match the normal gameplay commit RPC, not World Boss's wider request syntax.
+const REQUEST=/^[A-Za-z0-9_-]{8,128}$/;
+const INTERNAL_PREFIX='wb139_switch_claim_';
 const skills:readonly string[]=['mining','woodcutting','fishing'];
 const fail=(code:string):never=>{throw Error('world_boss_v110_'+code);};
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -30,7 +32,7 @@ type Scope={accountId:string;characterId:string};
 type Request=Scope&{requestId:string;requestHash:string;command:unknown};
 type Source=Awaited<ReturnType<typeof lockedSave>>;
 type CommandOptions=NonNullable<Parameters<typeof executeGameCommand>[3]>;
-type Prepared={state:GameState;walletGold:number;options:Omit<CommandOptions,'characterId'|'accountId'|'eventId'|'adminQa'|'gatheringRateReview'>};
+type Prepared={state:GameState;walletGold:number;options:Omit<CommandOptions,'characterId'|'accountId'|'eventId'|'adminQa'|'gatheringRateReview'|'settledRosterSwitch'>};
 type Projection={response:Record<string,unknown>;contributions:readonly unknown[]};
 export interface WorldBossNormalGameplayPortV138{
  /** The actual trusted gameplay host must certify standard commit eligibility.
@@ -43,6 +45,10 @@ export interface WorldBossNormalGameplayPortV138{
   * Includes canonical transient-field stripping and cumulative unlocks. */
  project(input:Scope&{source:Source;prepared:Prepared;command:GameCommand;result:GameCommandResult;nowMs:number}):Promise<Projection>;
  verifyActivityFence:GatheringSettlementPortV126['verifyActivityFence'];
+ /** Required only for V139 switch. Real external custody checks for both heroes. */
+ verifySwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,kind:'outgoing_gather'|'incoming_gather'|'idle')=>Promise<boolean>;
+ /** Host must certify support for two consecutive normal revisions in one response. */
+ verifyAtomicSwitchCommit?:(sql:WorldBossSqlV110,accountId:string)=>Promise<boolean>;
  /** Exact normal gateway request hash, computed from the validated command. */
  hashCommand(command:GameCommand):Promise<string>;
 }
@@ -59,6 +65,7 @@ function assertNoQueue(state:GameState){
 }
 function classify(command:GameCommand){
  if(command.type==='claim'||command.type==='stop')return command.type;
+ if(command.type==='roster_switch'&&typeof command.args?.id==='string'&&UUID.test(command.args.id))return 'switch';
  if(command.type==='start'&&command.args?.kind==='gathering'&&typeof command.args.id==='string'&&GATHERING.some(n=>n.id===command.args!.id&&skills.includes(n.skillId)))return 'start';
  return fail('gathering_command_integration_pending');
 }
@@ -88,6 +95,84 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   if(!p||p.state.character?.id!==scope.characterId||digest(p.state.activity)!==digest(source.state.activity)||!Number.isSafeInteger(p.walletGold)||p.walletGold!==source.characterGold||p.state.character.gold!==p.walletGold)return fail('gathering_gameplay_prepare_changed');
   assertNoQueue(p.state);return p;
  };
+
+ /** Inspect the exact parked save rather than re-create a character or
+  * restart its clock. A parked snapshot may only resume its own activity. */
+ const parked=(state:GameState,id:string):GameState=>{
+  const matches=(state.otherCharacters??[]).filter(c=>c.character.id===id);
+  if(matches.length!==1||state.character?.id===id)return fail('character_not_owned');
+  const p=matches[0];
+  return {...state,character:p.character,activity:p.activity,inventory:p.inventory,overflow:p.overflow,skills:p.skills,quests:p.quests,currentRegionId:p.currentRegionId};
+ };
+ const requireTrackedOrIdle=(state:GameState,snapshot:Snapshot|null,nowMs:number)=>{
+  assertNoQueue(state);
+  if(snapshot){assertActivity(state,snapshot);if(state.activity!.lastClaimAtMs>nowMs)return fail('invalid_clock');}
+  else if(state.activity!==null)return fail('gathering_snapshot_required');
+ };
+ const commitStep=async(sql:WorldBossSqlV110,scope:Scope,source:Source,prepared:Prepared,command:GameCommand,result:GameCommandResult,nowMs:number,requestId:string,requestHash:string)=>{
+  const nextId=result.state.character?.id,projection=await port.project({...scope,source,prepared,command,result,nowMs}),response=projection?.response;
+  if(!nextId||!object(response)||response.accountId!==scope.accountId||response.version!==source.revision+1||response.serverNow!==nowMs||
+   !object(response.state)||digest(response.state.activity)!==digest(result.state.activity)||!object(response.state.character)||response.state.character.id!==nextId||!Array.isArray(projection.contributions))return fail('gathering_commit_projection_invalid');
+  if(command.type==='roster_switch'&&projection.contributions.length!==0)return fail('gathering_switch_unsettled_contribution');
+  const rows=(await sql.query<{response:unknown}>('select public.commit_online_game_guild_pve_v1($1::uuid,$2::bigint,$3::bigint,$4,$5,$6::jsonb,$7::jsonb,null::uuid) as response',
+   [scope.accountId,source.revision,prepared.walletGold,requestId,requestHash,JSON.stringify(response),JSON.stringify(projection.contributions)])).rows;
+  const committed=json(rows[0]?.response);
+  if(rows.length!==1||!object(committed)||committed.version!==source.revision+1||committed.accountId!==scope.accountId)return fail('gathering_commit_unverified');
+  const saved=await lockedSave(sql,scope.accountId);
+  if(saved.revision!==source.revision+1||saved.characterId!==nextId||digest(saved.state.activity)!==digest(result.state.activity))return fail('gathering_commit_readback_failed');
+  return {saved,committed};
+ };
+ const switchRoster=async(sql:WorldBossSqlV110,scope:Scope,source:Source,previous:Snapshot|null,command:GameCommand,request:Request)=>{
+  const targetId=String(command.args?.id);
+  if(!UUID.test(targetId)||targetId===scope.characterId)return fail('invalid_gathering_switch');
+  if(!port.verifySwitchFence||!port.verifyAtomicSwitchCommit||await port.verifyAtomicSwitchCommit(sql,scope.accountId)!==true)return fail('gathering_switch_integration_pending');
+  const targetScope={accountId:scope.accountId,characterId:targetId};
+  const owned=await sql.query<{id:string}>('select id::text from public.characters where account_id=$1::uuid and id=$2::uuid for update',[scope.accountId,targetId]);
+  if(owned.rows.length!==1)return fail('character_not_owned');
+  const incoming=await loadSnapshot(sql,targetScope),targetBefore=parked(source.state,targetId),now=await clock(sql);
+  requireTrackedOrIdle(source.state,previous,now);requireTrackedOrIdle(targetBefore,incoming,now);
+  if(await port.verifySwitchFence(sql,scope.accountId,scope.characterId,previous?'outgoing_gather':'idle')!==true||
+   await port.verifySwitchFence(sql,scope.accountId,targetId,incoming?'incoming_gather':'idle')!==true)return fail('gathering_character_busy');
+  let current=source,outgoing=previous;
+  // Attribute outgoing rewards to the outgoing character. Both normal
+  // commits share one transaction: no partial claim if the switch fails.
+  // Reserve a deterministic internal receipt namespace; never accept it
+  // from the ordinary candidate request path.
+  if(previous){
+   const claim=validateGameCommand({type:'claim'}),hash=await port.hashCommand(claim);
+   const childId=INTERNAL_PREFIX+digest([scope.accountId,request.requestId,request.requestHash,scope.characterId]);
+   const child=(await sql.query<{receipt:unknown}>('select public.read_online_game_receipt_server_v1($1::uuid,$2) as receipt',[scope.accountId,childId])).rows[0];
+   if(!child||json(child.receipt)!==null||!/^[a-f0-9]{64}$/.test(hash))return fail('gathering_switch_receipt_conflict');
+   const p=await prepare(sql,scope,current,now);
+   const result=executeGameCommand(p.state,claim,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:childId,adminQa:false,gatheringRateReview:worldBossGatheringRateHookV126(previous.frozen)});
+   if(result.state.character?.id!==scope.characterId)return fail('gathering_character_changed');
+   assertNoQueue(result.state);
+   if(result.state.activity)assertActivity(result.state,previous);else outgoing=null;
+   const step=await commitStep(sql,scope,current,p,claim,result,now,childId,hash);
+   current=step.saved;
+   if(outgoing)assertActivity(current.state,outgoing);else await saveSnapshot(sql,scope,previous,null);
+  }
+  // The target activity has not been settled or restarted by the outgoing
+  // claim. Preserve its original cursor so its next claim includes offline time.
+  const targetCurrent=parked(current.state,targetId);
+  requireTrackedOrIdle(targetCurrent,incoming,now);
+  if(digest(targetCurrent.activity)!==digest(targetBefore.activity))return fail('gathering_parked_activity_changed');
+  const p=await prepare(sql,scope,current,now);
+  const result=executeGameCommand(p.state,command,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:request.requestId,adminQa:false,settledRosterSwitch:{characterId:scope.characterId,atMs:now}});
+  if(result.state.character?.id!==targetId||result.contributions.length||result.reward!==undefined||digest(result.state.activity)!==digest(targetCurrent.activity))return fail('gathering_switch_not_verified');
+  requireTrackedOrIdle(result.state,incoming,now);
+  const outgoingParked=parked(result.state,scope.characterId);
+  requireTrackedOrIdle(outgoingParked,outgoing,now);
+  if(digest(outgoingParked.activity)!==digest(current.state.activity))return fail('gathering_parked_activity_changed');
+  const step=await commitStep(sql,scope,current,p,command,result,now,request.requestId,request.requestHash);
+  requireTrackedOrIdle(step.saved.state,incoming,now);
+  const readback=parked(step.saved.state,scope.characterId);
+  requireTrackedOrIdle(readback,outgoing,now);
+  if(digest(readback.activity)!==digest(outgoingParked.activity))return fail('gathering_parked_activity_changed');
+  // Both remaining snapshots stay bound to the same character/activity.
+  // No grant or claim of the incoming character occurs on selection.
+  return {response:step.committed,repeated:false};
+ };
  return {
   async preview(scope:Scope){
    check(scope);return pg.transaction(async sql=>{
@@ -104,7 +189,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   async execute(request:Request){
    check(request);
    const command=validateGameCommand(request.command),operation=classify(command);
-   if(!REQUEST.test(request.requestId)||!/^[a-f0-9]{64}$/.test(request.requestHash)||await port.hashCommand(command)!==request.requestHash)return fail('invalid_gathering_command');
+   if(!REQUEST.test(request.requestId)||request.requestId.startsWith(INTERNAL_PREFIX)||!/^[a-f0-9]{64}$/.test(request.requestHash)||await port.hashCommand(command)!==request.requestHash)return fail('invalid_gathering_command');
    const scope:Scope={accountId:request.accountId,characterId:request.characterId};
    return pg.transaction(async sql=>{
     await accountLock(sql,scope.accountId);
@@ -119,6 +204,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     }
     const source=await sourceFor(sql,scope),previous=await loadSnapshot(sql,scope);
     if(previous)assertActivity(source.state,previous);
+    if(operation==='switch')return switchRoster(sql,scope,source,previous,command,request);
     // First release slice: only idle -> gathering and a tracked gather's
     // claim/stop/direct target switch. Legacy work must be drained before
     // entering the new lane; never retroactively attach gear to old time.

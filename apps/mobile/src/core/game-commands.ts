@@ -224,7 +224,7 @@ export function settingsForOnlineCommand(value:GameState['settings']):GameState[
 }
 
 /** The caller provides a trusted clock, character ID and random roll on the server. */
-export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean;soloTree?:SoloHuntTreeContextV2;storyBossTree?:SoloHuntTreeContextV2;/** Trusted server review only; never sourced from command.args. */gatheringRateReview?:game.GatheringRateReview}={}):GameCommandResult{
+export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean;soloTree?:SoloHuntTreeContextV2;storyBossTree?:SoloHuntTreeContextV2;/** Trusted server review only; never sourced from command.args. */gatheringRateReview?:game.GatheringRateReview;/** Trusted atomic roster-switch continuation after outgoing settlement at this clock. */settledRosterSwitch?:{characterId:string;atMs:number}}={}):GameCommandResult{
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
@@ -252,7 +252,9 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // Starting a new activity replaces the old one in a single trusted operation. This also
  // returns unfinished reserved work (such as brews) through its normal stop path.
  const activityStartCommand=['start','explore','class_training','faith_practice','alchemy_start','processing_start'].includes(command.type);
- if(state.character&&command.type!=='create'&&!settlementFreeCommand){if(activityStartCommand)settleAndStop();else settle();}
+ const settledSwitch=options.settledRosterSwitch;
+ if(settledSwitch&&(command.type!=='roster_switch'||state.character?.id!==settledSwitch.characterId||settledSwitch.atMs!==now))throw Error('invalid_settled_roster_switch');
+ if(state.character&&command.type!=='create'&&!settlementFreeCommand&&!settledSwitch){if(activityStartCommand)settleAndStop();else settle();}
  state=reconcileAccountCollections(refreshCompanions(state,now));
  // Expired event candy settlement is account-wide and shares this command's atomic receipt.
  state=events.settleExpiredEventCandies(state,now);

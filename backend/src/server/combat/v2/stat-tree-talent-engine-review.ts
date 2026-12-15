@@ -48,6 +48,8 @@ export function issueTalentEngineReviewAuthority(input:CombatInput,allocations:r
  const token=Object.freeze({}) as TalentEngineReviewAuthority;
  issued.set(token,{input,fingerprint:JSON.stringify(input),tokens:Object.freeze(tokens)});return token;
 }
+import {reconcileGemTalentDamageDraft,reconcileGemTalentPositiveDraft,reconcileGemTalentReductionDraft} from './stat-tree-gem-synergy-draft';
+
 type Action={sequence:number;abilityId:string;damage:TalentContributionDraft[];natureDamage:TalentContributionDraft[];penetration:TalentContributionDraft[]};
 type Barrier={sourceId:string;remaining:number;expiresAt:number;intent:TalentIntentDraft;ownerId:string};
 type NativeBarrier={remaining:number;native:boolean};
@@ -82,7 +84,6 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
    allies:actors.filter(a=>a.alive&&a.definition.team===owner.definition.team).map(hp),...extra});
  }
  const contributions=(rows:readonly TalentIntentDraft[],channel:string)=>rows.filter(r=>r.channel===channel&&r.unit==='fraction').map(r=>({sourceId:r.sourceId,amount:r.amount}));
- const magnitude=(rows:readonly TalentIntentDraft[],channel:string,cap:number)=>talentSynergyTotalDraft(contributions(rows,channel),cap);
  // Secondary plans are scaled once per observation using original units. The
  // timed shield ledger separately limits total remaining shield capacity.
  function secondaryPlans(secondaryNow:number,actor:CombatantState,rows:readonly TalentIntentDraft[]){
@@ -156,7 +157,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
   const direct=observe(source,source,abilityId,'direct_hit',now,{target:hp(target),critical,hostile:true});
   const low=observe(source,source,abilityId,'damage_dealt',now,{target:hp(target),hostile:true});
   const action=actions.get(id(source))!;
-  return {damage:talentSynergyTotalDraft([...action.damage,...(element==='nature'?action.natureDamage:[]),...contributions(low,'outgoing_damage')],CAPS.outgoing_damage),
+  return {damage:reconcileGemTalentDamageDraft([...action.damage,...(element==='nature'?action.natureDamage:[]),...contributions(low,'outgoing_damage')]).talentFraction,
    crit:talentSynergyTotalDraft([...project(source,'crit_rate_to_crit_damage'),...contributions(direct,'critical_damage')],CAPS.critical_damage)};
  }
  function penetration(source:CombatantState,abilityId:string){
@@ -172,11 +173,11 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  function reduction(now:number,source:CombatantState,target:CombatantState,abilityId:string){
   if(source.definition.team===target.definition.team||!native(source,abilityId)||actions.get(id(source))?.abilityId!==abilityId)return 0;
   const activeRows=(active:Map<string,ActiveReduction>|undefined,prefix:string)=>{const rows:TalentContributionDraft[]=[];for(const [key,row] of active??[]){if(row.expiresAt<=now)active!.delete(key);else rows.push({sourceId:prefix+key,amount:row.amount});}return rows;};
-  return talentSynergyTotalDraft([...activeRows(reductions.get(id(target)),'self:'),...activeRows(enemyReductions.get(id(source)),'enemy:')],CAPS.damage_reduction);
+  return reconcileGemTalentReductionDraft([...activeRows(reductions.get(id(target)),'self:'),...activeRows(enemyReductions.get(id(source)),'enemy:')]).talentFraction;
  }
  function healReceived(now:number,source:CombatantState,target:CombatantState,abilityId:string){
   if(source.definition.team!==target.definition.team)return 0;
-  return magnitude(observe(target,source,abilityId,'heal_received',now,{beforeHp:target.hp}),'missing_hp_heal_multiplier',CAPS.missing_hp_heal_multiplier);
+  return reconcileGemTalentPositiveDraft('missing_hp_heal_multiplier',contributions(observe(target,source,abilityId,'heal_received',now,{beforeHp:target.hp}),'missing_hp_heal_multiplier')).talentFraction;
  }
  function healed(now:number,source:CombatantState,target:CombatantState,abilityId:string,attemptedHeal:number,effectiveHeal:number){
   if(source.definition.team!==target.definition.team||!source.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='heal')))return;
@@ -238,9 +239,9 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
   entry.tick++;
   if(!successful)return 0;
   const rows=observe(source,source,p.effectId,'periodic_hit',now,{target:hp(target),hostile:true,element:p.damageType,effectId:entry.id,tickIndex:entry.tick},++actionSequence);
-  return magnitude(rows,'ramping_periodic_damage',CAPS.ramping_periodic_damage);
+  return reconcileGemTalentDamageDraft(contributions(rows,'ramping_periodic_damage'),0,true).talentFraction;
  }
  return Object.freeze({begin,finish,spend,damage,penetration,incoming,reduction,healReceived,healed,debuff,nativeGrant,absorbed,absorbTalent,tick,fatal,lowAlly,periodic,
-  shield:(source:CombatantState,abilityId:string)=>native(source,abilityId)&&actions.get(id(source))?.abilityId===abilityId?talentSynergyTotalDraft(project(source,'armor_to_shield_multiplier'),CAPS.armor_to_shield_multiplier):0,
+  shield:(source:CombatantState,abilityId:string)=>native(source,abilityId)&&actions.get(id(source))?.abilityId===abilityId?reconcileGemTalentPositiveDraft('armor_to_shield_multiplier',project(source,'armor_to_shield_multiplier')).talentFraction:0,
   speed:(source:CombatantState,now:number)=>runtimes.get(id(source))?.speedBonus(now)??0});
 }

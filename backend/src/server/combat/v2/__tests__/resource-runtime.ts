@@ -35,6 +35,8 @@ for(const [classId,res] of classes){
  assert.equal(first.resourceAfter,1);
  assert.equal(awardCombatResourceV2(state,trigger[resource],0,'SKILL'),undefined,'cannot duplicate same source per tick');
  assert.equal(awardCombatResourceV2(state,trigger[resource],1,'GEM_BONUS'),undefined,'gems cannot trigger class resources');
+ assert.equal(awardCombatResourceV2(state,trigger[resource],1,'V2_MASTERY:TEST'),undefined,'mastery secondary effects cannot trigger class resources');
+ assert.equal(state.combatV2?.stacks,1,'synthetic sources leave resources unchanged');
  for(let i=1;i<10;i++)awardCombatResourceV2(state,trigger[resource],i*1000,'SKILL');
  assert.equal(state.combatV2?.stacks,RESOURCE_CAP_V2[resource],'resource always capped');
  const ability:AbilityDefinition={

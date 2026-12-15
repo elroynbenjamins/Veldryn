@@ -1,3 +1,4 @@
+import {CANDIDATE_MASTERY_POLICY} from './stat-tree-mastery-migration-draft';
 /** Private matched synthetic combat review. NOT release balance evidence.
  * Uses actual authored class skill compiler, both specs, fixed level/gear
  * baseline and same encounter seed within a cohort. No gems, inventory,
@@ -9,7 +10,6 @@ import {simulateCombatWithServerAuthoritiesV2} from '../engine-v2-review';
 import {compileServerSkillBuildV2} from './skill-build-compiler';
 import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from './skill-catalog';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
-import {CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation.generated';
 import {masteryBuildFixturesDraft,type MasteryBuildFixtureDraft} from './stat-tree-mastery-build-fixtures';
 import {prepareMasteryReviewArmDraft,type MasteryReviewArmDraft} from './stat-tree-talent-engine-review';
 import {RESOURCE_CAP_V2} from './class-resource-policy-v2';
@@ -96,7 +96,7 @@ export function masteryCombatMatrixDraft(options:MatrixOptions={}){
  for(const build of fixtures)for(let specIndex=0;specIndex<2;specIndex++)for(const scenario of scenarios)for(const seed of seeds){
   const base=inputFor(build.classId,specIndex,scenario,seed),original=JSON.stringify(base);
   const allocation={encounterId:'qa:'+base.seed,actorId:'QA_PLAYER_HERO',accountId:'qa-account',characterId:'qa-character',
-   classId:build.classId,level:LEVEL,revision:1,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:build.selectedNodeIds};
+   classId:build.classId,level:LEVEL,revision:1,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds:build.selectedNodeIds};
   for(const arm of ARMS){
    const prepared=prepareMasteryReviewArmDraft(base,[allocation],arm);
    const authorities={talentReview:prepared.authority,aiPolicy:'tactical' as const};

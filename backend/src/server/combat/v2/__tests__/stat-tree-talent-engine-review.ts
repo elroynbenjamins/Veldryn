@@ -1,8 +1,8 @@
+import {CANDIDATE_MASTERY_POLICY} from '../stat-tree-mastery-migration-draft';
 /** Private matched review fixtures; no live endpoints or persisted state. */
 import assert from 'node:assert/strict';
 import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
 import type {CombatInput,CombatantDefinition} from '../../types';
-import {CONSTELLATION_POLICY_VERSION_V2} from '../stat-tree-constellation.generated';
 import {issueTalentEngineReviewAuthority,TALENT_ENGINE_REVIEW_ACTIONS,type TalentEngineReviewAuthority} from '../stat-tree-talent-engine-review';
 import {RESOURCE_BY_CLASS_V2} from '../class-resource-policy-v2';
 import type {ClassIdV2} from '../build-contract';
@@ -23,7 +23,7 @@ function fixture(classId:ClassIdV2):CombatInput{
 }
 const picks=(classId:ClassIdV2,path:number)=>['t1','t2','t3','t4','t5','t6','b0a','b0b','b0c','b0n','b0f','k'].map(x=>classId+':'+path+':'+x);
 const allocation=(classId:ClassIdV2,path:number)=>({encounterId:'qa-1',actorId:'hero',accountId:'qa',characterId:'qa-character',
- classId,level:60,revision:1,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:picks(classId,path)});
+ classId,level:60,revision:1,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds:picks(classId,path)});
 const input=fixture('KNIFE_DANCER'),a=allocation('KNIFE_DANCER',0);
 const before=JSON.stringify(input);
 const baseline=simulateCombatWithServerAuthoritiesV2(input,{});

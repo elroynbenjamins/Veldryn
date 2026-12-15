@@ -1,6 +1,7 @@
+import {CANDIDATE_MASTERY_POLICY} from '../stat-tree-mastery-migration-draft';
 import assert from 'node:assert/strict';
 import type {ClassIdV2} from '../build-contract';
-import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeRouteV2} from '../stat-tree-constellation.generated';
+import {statTreeV2,statTreeRouteV2} from '../stat-tree-constellation.generated';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAuthorityDraft} from '../stat-tree-talent-authority-draft';
 import {createTalentRuntimeDraft,talentGemHeadroomDraft,type TalentEventDraft} from '../stat-tree-talent-runtime-draft';
 
@@ -8,7 +9,7 @@ import {TALENT_CHANNEL_CAPS,talentSynergyTotalDraft} from '../stat-tree-talent-s
 
 const input=(classId:ClassIdV2,selectedNodeIds:readonly string[])=>({
  encounterId:'encounter-1',actorId:'hero',accountId:'account',characterId:'character',
- classId,level:60,revision:7,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds,
+ classId,level:60,revision:7,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds,
 });
 /** Exact 12-point connected allocation: six trunk nodes, a five-node branch
  * including its first Major, and the Keystone. No bridge counts.

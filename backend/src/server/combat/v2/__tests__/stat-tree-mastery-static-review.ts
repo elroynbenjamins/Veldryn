@@ -1,3 +1,4 @@
+import {CANDIDATE_MASTERY_POLICY} from '../stat-tree-mastery-migration-draft';
 /** Focused private projection and token boundary regressions. */
 import assert from 'node:assert/strict';
 import type {CombatInput,CombatantDefinition} from '../../types';
@@ -5,7 +6,6 @@ import {projectMasteryStaticReviewDraft} from '../stat-tree-mastery-static-revie
 import {prepareMasteryReviewArmDraft,authorizeMasteryStaticReviewDraft} from '../stat-tree-talent-engine-review';
 import {choiceDamageMultiplierV2} from '../choice-progression-engine-authority';
 import {masteryBuildFixturesDraft} from '../stat-tree-mastery-build-fixtures';
-import {CONSTELLATION_POLICY_VERSION_V2} from '../stat-tree-constellation.generated';
 const hero:CombatantDefinition={id:'QA_PLAYER_HERO',classId:'Ironwarden',team:'players',role:'tank',name:'Review hero',level:60,
  combatV2:{version:2,resource:'guard',specializationId:'review'},
  stats:{maxHp:1000,attackPower:100,healingPower:50,defense:100,accuracy:800,evasion:100,critChance:.1,critMultiplier:1.5,haste:.1},
@@ -30,7 +30,7 @@ assert.equal(hero.stats.attackPower,100);
 const input:CombatInput={seed:'static-review',players:[hero],enemies:[enemy],maxDurationMs:5000};
 const fixture=masteryBuildFixturesDraft().find(f=>f.id==='IRONWARDEN:specialized:0')!;
 const a={encounterId:'qa-static',actorId:hero.id,characterId:'qa-character',accountId:'qa-account',classId:'IRONWARDEN' as const,
- level:60,revision:1,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:fixture.selectedNodeIds};
+ level:60,revision:1,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds:fixture.selectedNodeIds};
 const base=prepareMasteryReviewArmDraft(input,[a],'baseline');
 const staticOnly=prepareMasteryReviewArmDraft(input,[a],'static_only');
 const full=prepareMasteryReviewArmDraft(input,[a],'full');

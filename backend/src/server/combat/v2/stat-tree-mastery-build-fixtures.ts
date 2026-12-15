@@ -1,9 +1,10 @@
+import {CANDIDATE_MASTERY_POLICY} from './stat-tree-mastery-migration-draft';
 /** Deterministic equal-investment build fixtures for future matched combat
  * simulations. These are allocation fixtures, not a balance result or live
  * player builds. Gear, skills, encounters and RNG are supplied independently.
  */
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
-import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2,statTreePathSpentV2} from './stat-tree-constellation.generated';
+import {statTreeV2,statTreeSanitizeV2,statTreePathSpentV2} from './stat-tree-constellation.generated';
 import {compileConstellationV2} from './stat-tree-constellation-authority';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft} from './stat-tree-talent-authority-draft';
 
@@ -26,7 +27,7 @@ function fixture(cls:ClassIdV2,kind:MasteryBuildFixtureDraft['kind'],paths:reado
  const staticStats=compileConstellationV2(cls,level,selected);
  const id=cls+':'+kind+':'+paths.join('-');
  const token=issueTalentAuthorityDraft({encounterId:'qa:'+id,actorId:'hero',accountId:'qa-account',characterId:'qa-character',
-  classId:cls,level,revision:1,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:selected});
+  classId:cls,level,revision:1,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds:selected});
  const talentNodeIds=readTalentAuthorityDraft(token).talents.map(t=>t.nodeId).sort(order);
  return Object.freeze({id,classId:cls,kind,level,paths:Object.freeze([...paths]),selectedNodeIds:Object.freeze([...selected]),
   staticStats,talentNodeIds:Object.freeze(talentNodeIds),pathSpent:Object.freeze(statTreePathSpentV2(tree,selected))});

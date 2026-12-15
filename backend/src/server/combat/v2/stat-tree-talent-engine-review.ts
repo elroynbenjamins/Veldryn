@@ -4,7 +4,7 @@
  */
 import type {AbilityDefinition,ActivePeriodicEffect,CombatInput,CombatantState,DamageType} from '../types';
 import {CLASS_NAMES_V2} from './skill-catalog';
-import {compileConstellationV2} from './stat-tree-constellation-authority';
+import {compileMasteryCandidateAllocationDraft} from './stat-tree-mastery-migration-draft';
 import {projectMasteryStaticReviewDraft,type MasteryStaticProfilesDraft} from './stat-tree-mastery-static-review';
 import type {MasteryAction} from './stat-tree-mastery-draft';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft,type TalentAuthorityDraft} from './stat-tree-talent-authority-draft';
@@ -70,7 +70,7 @@ export function prepareMasteryReviewArmDraft(input:CombatInput,allocations:reado
  const players=input.players.map(actor=>{
   const selected=byActor.get(actor.id);
   if(!selected){profiles.set(actor.id,emptyProfile(actor));return actor;}
-  const nodes=arm==='baseline'?{}:compileConstellationV2(selected.classId,selected.level,selected.selectedNodeIds);
+  const nodes=arm==='baseline'?{}:compileMasteryCandidateAllocationDraft(selected.classId,selected.level,selected.policyVersion,selected.selectedNodeIds);
   const projected=projectMasteryStaticReviewDraft(actor,nodes);
   profiles.set(actor.id,projected.profile);return projected.actor;
  });

@@ -3,6 +3,7 @@ import {itemDef} from '../content/items';
 import {partyEquipmentDefinition23,partyEquipmentSetDefinition23} from '../content/party-event-equipment-catalog-23';
 import {equippedCanonicalStatGemBonusesV1} from './equipment-enhancement';
 import {normalizeCraftedGearInstances} from './crafted-gear-instances';
+import {auditCraftedGearOwnership} from './crafted-gear-ownership';
 import type {GameState,GearSlot} from './types';
 
 export type EquipmentSetStatKey=
@@ -129,18 +130,19 @@ export function equippedPartySetPieces23(state:GameState,setId:string):number{
  if(!set||!character)return 0;
  const copies=state.account.craftedGearInstances??[];
  const equipped=Object.entries(character.equipment);
- const chars=[character,...(state.otherCharacters??[]).map(x=>x.character)];
- const allMarkers=chars.flatMap(ch=>Object.values(ch.equipmentInstanceIds??{}));
- const stackMarkers=[state.inventory.stacks,state.bank.stacks,state.overflow.stacks,
-  character.equipmentPouch?.stacks??[],...(state.otherCharacters??[]).flatMap(x=>
-   [x.inventory.stacks,x.overflow.stacks,x.character.equipmentPouch?.stacks??[]])].flat().map(x=>x.instanceId);
+ // The canonical custody audit understands actual character saves,
+ // account storage and gathering tool markers. Do not duplicate its
+ // save layout traversal in a set-specific counter.
+ const audit=auditCraftedGearOwnership(state);
+ if(audit.problems.length)return 0;
  const seen=new Set<string>();
  for(const [slot,itemId] of equipped){
   if(!itemId||!set.itemIds.includes(itemId))continue;
   const definition=partyEquipmentDefinition23(itemId);
   const marker=character.equipmentInstanceIds?.[slot as GearSlot];
   if(!definition||definition.slot!==slot||!marker||seen.has(itemId)||
-   allMarkers.filter(x=>x===marker).length!==1||stackMarkers.includes(marker))continue;
+   audit.linked.filter(x=>x.instanceId===marker&&x.itemId===itemId&&x.place==='equipped'&&
+    x.holderCharacterId===character.id&&x.slot===slot).length!==1)continue;
   const raw=copies.filter(x=>x.id===marker);
   if(raw.length!==1||raw[0].itemId!==itemId)continue;
   const copy=normalizeCraftedGearInstances(raw)[0];

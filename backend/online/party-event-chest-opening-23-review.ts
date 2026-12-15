@@ -21,6 +21,7 @@ import {recordPartyQuarantinedGear23} from '../src/server/party/weekly-party-equ
 import {createPartyRealRewardPorts23} from '../src/server/party/weekly-party-real-reward-ports-23-review';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 import {persistPartyEventPhysicalDelivery23} from './party-event-equipment-delivery-23-review';
+import {readPartyExchangeDelivery23} from './party-event-sigil-exchange-23-review';
 
 export const PARTY_CHEST_OPENING_23_RELEASED=false;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -176,6 +177,14 @@ export function createPartyChestOpeningReview23(pool:ChestPoolV70,ports:PartyChe
     if(!definition)continue;
     if(copy.acquireSource!=='party_event'||!copy.partyEventOrigin||
      !audit.linked.some(x=>x.instanceId===copy.id&&x.itemId===copy.itemId))fail('event_copy_without_custody');
+    if(copy.partyEventOrigin.sourceKey.endsWith(':exchange')){
+     const {delivery,roll}=await readPartyExchangeDelivery23(tx,accountId,copy.partyEventOrigin.sourceKey,v=>ports.resolveEntropyKey(v));
+     if(delivery.instance_id!==copy.id||delivery.item_id!==copy.itemId||
+      roll.snapshotDigest!==copy.partyEventOrigin.snapshotDigest||roll.rarity!==copy.rarity||
+      roll.quality!==copy.quality||digest(roll.affixes)!==digest(copy.equipmentBonuses))
+      fail('exchange_copy_mismatch');
+     result.add(definition.pieceId);continue;
+    }
     const proof=(await tx.query<{instance_id:string}>(
      'SELECT instance_id::text AS instance_id FROM private.party_event_physical_delivery_23_review '+
      'WHERE instance_id=$1::uuid AND account_id=$2::uuid AND roll_digest=$3 FOR SHARE',

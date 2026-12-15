@@ -5,6 +5,7 @@ const DUNGEON_CHEST_ART: Readonly<Record<string, ImageSourcePropType>> = {
   DUNGEON_ASTERFALL_CHEST: require('../../assets/reward-chests/DUNGEON_CHEST_ASTERFALL.webp'),
   DUNGEON_SUNSCAR_CHEST: require('../../assets/reward-chests/DUNGEON_CHEST_SUNSCAR.webp'),
   DUNGEON_FROSTMARCH_CHEST: require('../../assets/reward-chests/DUNGEON_CHEST_FROSTMARCH.webp'),
+  DUNGEON_EFFECT_GEM_CHEST: require('../../assets/reward-chests/DUNGEON_CHEST_EFFECT_GEM.webp'),
 };
 
 const PARTY_CACHE_ART: Readonly<Record<string, ImageSourcePropType>> = {
@@ -23,6 +24,7 @@ const REGION_TO_CHEST_ID: Record<ChestRegion, string> = {
   Asterfall: 'DUNGEON_ASTERFALL_CHEST',
   Sunscar: 'DUNGEON_SUNSCAR_CHEST',
   Frostmarch: 'DUNGEON_FROSTMARCH_CHEST',
+  EffectGem: 'DUNGEON_EFFECT_GEM_CHEST',
 };
 
 export function regionalChestArt(region: ChestRegion): ImageSourcePropType | undefined {

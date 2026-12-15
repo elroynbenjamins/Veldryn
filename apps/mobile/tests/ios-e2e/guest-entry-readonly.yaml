@@ -7,6 +7,17 @@ name: iOS account entry (no guest creation)
 - extendedWaitUntil:
     visible: "Continue your journey"
     timeout: 90000
+- assertNotVisible: "Continue with Apple"
+- tapOn: "Create a new account"
+- extendedWaitUntil:
+    visible: "Begin with VELDRYN"
+    timeout: 10000
+- assertNotVisible: "Continue with Apple"
+- takeScreenshot: ios-create-account-apple-held
+- tapOn: "Sign in instead"
+- extendedWaitUntil:
+    visible: "Continue your journey"
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: auth-continue-guest

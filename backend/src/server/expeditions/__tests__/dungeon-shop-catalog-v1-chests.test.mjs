@@ -6,12 +6,12 @@ test('dungeon shop catalog validates with regional chest offers',async()=>{
  assert.doesNotThrow(()=>mod.validateDungeonShopCatalogV1());
  const catalog=mod.DUNGEON_SHOP_CATALOG_V1;
  const chestOffers=catalog.filter(o=>o.category==='chest');
- assert.equal(chestOffers.length,3);
+ assert.equal(chestOffers.length,4);
  for(const offer of chestOffers){
   assert.equal(offer.grant.kind,'regional_chest');
-  assert.ok(['Asterfall','Sunscar','Frostmarch'].includes(offer.grant.chestRegion));
+  assert.ok(['Asterfall','Sunscar','Frostmarch','EffectGem'].includes(offer.grant.chestRegion));
   assert.equal(offer.perUtcWeek,3);
-  assert.ok(offer.firstClearRegion);
+  if(offer.grant.chestRegion==='EffectGem')assert.equal(offer.firstClearRegion,undefined);else assert.ok(offer.firstClearRegion);
  }
 });
 
@@ -25,5 +25,5 @@ test('retired resource SKUs are absent from catalog',async()=>{
 test('chest offer IDs follow naming convention',async()=>{
  const {DUNGEON_SHOP_CATALOG_V1}=await import('../dungeon-shop-catalog-v1.ts');
  const chestIds=DUNGEON_SHOP_CATALOG_V1.filter(o=>o.category==='chest').map(o=>o.id);
- assert.deepEqual(chestIds,['dshop_asterfall_chest','dshop_sunscar_chest','dshop_frostmarch_chest']);
+ assert.deepEqual(chestIds,['dshop_effect_gem_chest','dshop_asterfall_chest','dshop_sunscar_chest','dshop_frostmarch_chest']);
 });

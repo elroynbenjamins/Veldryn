@@ -4,6 +4,7 @@ import {auditCraftedGearOwnership} from '../../apps/mobile/src/core/crafted-gear
 import {isValidCraftedGearQuality} from '../../apps/mobile/src/core/crafted-gear-instances';
 import {normalizeEnhancementGemSlots} from '../../apps/mobile/src/core/equipment-enhancement';
 import {itemDef} from '../../apps/mobile/src/content/items';
+import {gemFamilyV2,normalizeGemRollPercentV2} from '../../apps/mobile/src/content/gems-v2';
 import {equipmentPouchForCharacter} from '../../apps/mobile/src/core/equipment-pouch';
 
 /**
@@ -76,6 +77,13 @@ function validSavedReceipt(receipt:CraftedGearInstance,instanceId:string){
       ||canonical.effectGemId!==enhancement.effectGemId
       ||JSON.stringify(canonical.gemIds)!==JSON.stringify(enhancement.gemIds))
       problems.push('socket_reconciliation_required');
+    // Native gems require an explicit valid immutable per-copy roll. The
+    // normalizer is not evidence that a malformed/missing roll was earned.
+    for(const [kind,id,roll] of [['stat',enhancement.statGemId,enhancement.statGemRollPercent],['effect',enhancement.effectGemId,enhancement.effectGemRollPercent]] as const){
+      if(!id||!/^gem:(?:stat2|effect2)_/.test(id))continue;
+      const match=/^gem:((?:stat2|effect2)_[a-z_]+):g[1-5]$/.exec(id);
+      if(!match||gemFamilyV2(match[1])?.kind!==kind||normalizeGemRollPercentV2(roll)===undefined)problems.push('native_socket_receipt_unverified');
+    }
   }
   try{
     if(itemDef(receipt.itemId).type!=='gear')problems.push('not_equipment');

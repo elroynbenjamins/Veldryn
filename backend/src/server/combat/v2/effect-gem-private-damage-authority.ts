@@ -5,6 +5,7 @@ import type {CombatInput,CombatantState,AbilityEffect} from '../types';
 import type {VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {reviewEffectGemResonanceV2,type EffectGemReviewCopyV2} from './effect-gem-resonance-review';
+import {nativeEffectGemChannelsV2,NATIVE_EFFECT_GEM_POLICY_V2,mixedEffectGemChannelsV2,MIXED_EFFECT_GEM_POLICY_V2,type NativeEffectGemCopyV2} from './native-effect-gem-channels';
 import {reviewExecutionDamageV2,reviewOpeningStrikeV2,reviewPredatorHitV2,
  emptyEffectStackReviewV2,reviewEffectStackTransitionV2,
  reviewRuinDamageV2,reviewOpportunistApplicationV2,reviewOpportunistHitV2,
@@ -15,7 +16,7 @@ import {reviewExecutionDamageV2,reviewOpeningStrikeV2,reviewPredatorHitV2,
  reviewSustenanceKillV2,emptyBattleRhythmReviewV2,reviewBattleRhythmActionV2,
  type GemBarrierSegmentReviewV2,type RenewalReviewApplicationV2,
  type GuardianReductionReviewV2,type UnyieldingReviewStateV2,type LastStandReviewStateV2,
- type EffectStackReviewStateV2,type EffectTriggerReviewGroupV2,type OpeningStrikeReviewStateV2,type PredatorWindowReviewV2} from './effect-gem-trigger-review';
+ type EffectStackReviewStateV2,type EffectTriggerReviewGroupV2,type EffectTriggerChannelV2,type OpeningStrikeReviewStateV2,type PredatorWindowReviewV2} from './effect-gem-trigger-review';
 const brand:unique symbol=Symbol('private-effect-gem-damage-review');
 export type PrivateDamageGemAuthorityV2=Readonly<{readonly [brand]:true}>;
 export const PRIVATE_DAMAGE_GEM_REVIEW_V2='private-damage-gem-review-v2-20261126' as const;
@@ -36,8 +37,8 @@ interface Projection {
  readonly deferredEffectSources:readonly EffectGemReviewCopyV2[];
  readonly equippedInstanceIds:readonly string[];
 }
-type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerReviewGroupV2[]};
-const tokens=new WeakMap<object,{inputDigest:string;row:Row}>();
+type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerChannelV2[];nativePrincipal?:{accountId:string;revision:number}};
+const tokens=new WeakMap<object,{inputDigest:string;rows:readonly Row[]}>();
 const supported=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_retaliation','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_aegis','effect_mercy','effect_renewal','effect_benediction','effect_shared_resolve','effect_sustenance','effect_battle_rhythm']);
 const fail=(why:string):never=>{throw Error('private_damage_gem_review_'+why);};
 export function issuePrivateDamageGemAuthorityV2<P extends Projection>(input:CombatInput,p:P,
@@ -59,20 +60,111 @@ export function issuePrivateDamageGemAuthorityV2<P extends Projection>(input:Com
  const row:Row={actorId:p.forgeEvidence.actorId,digest:p.digest,worn:[...p.equippedInstanceIds],
   groups:JSON.parse(JSON.stringify(verified.families)) as EffectTriggerReviewGroupV2[]};
  const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
- tokens.set(token,{inputDigest,row});return token;
+ tokens.set(token,{inputDigest,rows:[row]});return token;
 }
+/** Explicit native or mixed-generation QA issuer. No live command or client payload may
+ * issue this token. The persisted verifier must bind owner, revision, exact
+ * worn IDs and socket records to the supplied encounter and equipment digest.
+ * Existing legacy issuer and its historical coefficients remain unchanged.
+ */
+export interface NativeEffectGemProjectionV2{
+ readonly policy:typeof NATIVE_EFFECT_GEM_POLICY_V2|typeof MIXED_EFFECT_GEM_POLICY_V2;
+ readonly accountId:string;
+ readonly actorId:string;
+ readonly revision:number;
+ readonly equipmentDigest:string;
+ readonly wornIds:readonly string[];
+ readonly copies:readonly NativeEffectGemCopyV2[];
+ readonly releaseEnabled:false;
+}
+export function issueNativeEffectGemAuthorityV2<P extends NativeEffectGemProjectionV2>(input:CombatInput,p:P,
+ verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
+ if(typeof verifyPersisted!=='function'||!p||(p.policy!==NATIVE_EFFECT_GEM_POLICY_V2&&p.policy!==MIXED_EFFECT_GEM_POLICY_V2)||p.releaseEnabled!==false||
+  typeof p.accountId!=='string'||!p.accountId.startsWith('QA_')||typeof p.actorId!=='string'||!p.actorId.startsWith('QA_')||
+  !Number.isSafeInteger(p.revision)||p.revision<1||!/^[a-f0-9]{64}$/.test(p.equipmentDigest)||
+  input.players.length!==4||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
+  input.players.some(x=>x.team!=='players'||x.combatV2?.version!==2||x.effectGems?.length||x.alchemyModifiers)||
+  !input.players.some(x=>x.id===p.actorId))fail('native_scope');
+ const mixed=p.policy===MIXED_EFFECT_GEM_POLICY_V2;
+ const projected=mixed?mixedEffectGemChannelsV2(p.copies,p.wornIds):nativeEffectGemChannelsV2(p.copies,p.wornIds);
+ if(mixed&&(!p.copies.some(c=>c.gemId.startsWith('gem:effect2_'))||!p.copies.some(c=>c.gemId.startsWith('gem:effect_'))))fail('mixed_scope');
+ if(!projected.copyCount||projected.groups.some(g=>!supported.has(g.familyId)))fail('native_invalid_family');
+ const inputDigest=enemyV2SnapshotDigest(input),projectionDigest=enemyV2SnapshotDigest(p);
+ let accepted=false;
+ try{accepted=verifyPersisted(p,inputDigest)===true;}catch{accepted=false;}
+ if(!accepted||inputDigest!==enemyV2SnapshotDigest(input)||projectionDigest!==enemyV2SnapshotDigest(p))fail('native_not_verified');
+ const row:Row={actorId:p.actorId,digest:p.equipmentDigest,worn:[...p.wornIds],groups:JSON.parse(JSON.stringify(projected.groups)) as EffectTriggerChannelV2[],nativePrincipal:{accountId:p.accountId,revision:p.revision}};
+ const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
+ tokens.set(token,{inputDigest,rows:[row]});return token;
+}
+/** Combine already verified, encounter-bound QA authorities for distinct
+ * wearers. A mixed wearer must have a single verified mixed projection;
+ * no public gameplay route, persisted reward or CP authority is added. */
+export function combinePrivateGemWearersQA(input:CombatInput,authorities:readonly PrivateDamageGemAuthorityV2[]):PrivateDamageGemAuthorityV2{
+ if(authorities.length<2||authorities.length>4)fail('multi_scope');
+ const inputDigest=enemyV2SnapshotDigest(input),rows:Row[]=[];
+ for(const authority of authorities){
+  const entry=tokens.get(authority);
+  if(!entry||entry.inputDigest!==inputDigest||entry.rows.length!==1)fail('multi_token');
+  rows.push(...entry!.rows);
+ }
+ if(!rows.some(r=>r.nativePrincipal)||rows.some(r=>!r.actorId.startsWith('QA_'))||
+  new Set(rows.map(r=>r.actorId)).size!==rows.length||
+  new Set(rows.flatMap(r=>r.worn)).size!==rows.reduce((n,r)=>n+r.worn.length,0))fail('multi_owner');
+ const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
+ tokens.set(token,{inputDigest,rows});return token;
+}
+type SharedGemLifecycleQA={barriers:readonly GemBarrierSegmentReviewV2[];renewals:readonly RenewalReviewApplicationV2[];sequence:number};
+type WearerGemRuntimeQA=ReturnType<typeof createWearerGemRuntimeQA>;
 export function authorizePrivateDamageGemReviewV2(input:CombatInput,
- authority:PrivateDamageGemAuthorityV2|undefined,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>){
+ authority:PrivateDamageGemAuthorityV2|undefined,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>):WearerGemRuntimeQA|undefined{
  if(authority===undefined)return undefined;
  const scope=tokens.get(authority);
  if(!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||gear.size!==4)throw Error('private_damage_gem_review_token_mismatch');
- const source=gear.get(scope.row.actorId);
- if(!source||source.equipmentReceiptDigest!==scope.row.digest||
-  JSON.stringify([...source.ownedEquippedInstanceIds].sort())!==JSON.stringify([...scope.row.worn].sort())||
-  [...gear.values()].some(g=>g.traits.length||g.basicAttackDamagePct||g.abilityDamagePct||g.reflectDamagePct))
-  fail('equipment_binding');
- // State is re-created for every replay, not stored in the token.
- const row=scope.row,groups=new Map(row.groups.map(g=>[g.familyId,g]));
+ if([...gear.values()].some(g=>g.traits.length||g.basicAttackDamagePct||g.abilityDamagePct||g.reflectDamagePct))fail('equipment_binding');
+ for(const row of scope.rows){
+  const source=gear.get(row.actorId);
+  if(!source||source.equipmentReceiptDigest!==row.digest||
+   (row.nativePrincipal&&(source.accountId!==row.nativePrincipal.accountId||source.revision!==row.nativePrincipal.revision))||
+   JSON.stringify([...source.ownedEquippedInstanceIds].sort())!==JSON.stringify([...row.worn].sort()))fail('equipment_binding');
+ }
+ // Each wearer owns stacks and charges; all wearers share one barrier and
+ // renewal ledger. Absorb/expire/tick exactly once per engine event.
+ const shared:SharedGemLifecycleQA={barriers:[],renewals:[],sequence:0};
+ const runtimes=new Map(scope.rows.map(row=>[row.actorId,createWearerGemRuntimeQA(row,shared)]));
+ const first=runtimes.values().next().value as WearerGemRuntimeQA;
+ if(runtimes.size===1)return first;
+ const actor=(state:CombatantState)=>runtimes.get(state.definition.id);
+ let lastHit:WearerGemRuntimeQA|undefined;
+ return {
+  defenseFraction:(...args)=>actor(args[1])?.defenseFraction(...args)??0,
+  onDefensiveAction:(...args)=>actor(args[1])?.onDefensiveAction(...args),
+  supportMultiplier:(...args)=>actor(args[1])?.supportMultiplier(...args)??1,
+  markSupportOutput:(...args)=>{actor(args[1])?.markSupportOutput(...args);},
+  onAllySupport:(...args)=>actor(args[1])?.onAllySupport(...args),
+  finishAction:(...args)=>actor(args[1])?.finishAction(...args),
+  aegisBarrier:(...args)=>actor(args[1])?.aegisBarrier(...args),
+  afterHeal:(...args)=>actor(args[1])?.afterHeal(...args)??{mercy:0,renewal:0},
+  absorbOwned:(...args)=>first.absorbOwned(...args),
+  tickLifecycle:(...args)=>first.tickLifecycle(...args),
+  onOriginalKill:(...args)=>actor(args[1])?.onOriginalKill(...args),
+  incomingReductions:(...args)=>[...runtimes.values()].flatMap(r=>r.incomingReductions(...args)),
+  afterIncomingDefense:(...args)=>actor(args[2])?.afterIncomingDefense(...args)??[],
+  onBarrier:(...args)=>actor(args[1])?.onBarrier(...args)??[],
+  beginAction:(...args)=>actor(args[1])?.beginAction(...args)??[],
+  markRhythmShieldHit:(...args)=>{actor(args[1])?.markRhythmShieldHit(...args);},
+  afterDirectHit:(...args)=>actor(args[1])?.afterDirectHit(...args)??[],
+  haste:(...args)=>actor(args[1])?.haste(...args)??[],
+  onDebuff:(...args)=>{actor(args[1])?.onDebuff(...args);},
+  onIncoming:(...args)=>actor(args[2])?.onIncoming(...args)??false,
+  takeRecovery:()=>lastHit?.takeRecovery()??0,
+  takeStatusExtension:()=>lastHit?.takeStatusExtension(),
+  onBossPhase:(now)=>{for(const r of runtimes.values())r.onBossPhase(now);},
+  onSuccessfulHit:(...args)=>{lastHit=actor(args[1]);return lastHit?.onSuccessfulHit(...args)??[];},
+ };
+}
+function createWearerGemRuntimeQA(row:Row,shared:SharedGemLifecycleQA){
+ const groups=new Map(row.groups.map(g=>[g.familyId,g]));
  let opening:OpeningStrikeReviewStateV2|null=null,windows:readonly PredatorWindowReviewV2[]=[];
  const openingGroup=groups.get('effect_opening_strike');
  if(openingGroup)opening=reviewOpeningStrikeV2(openingGroup,0,null,false,false).state;
@@ -90,9 +182,6 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
  let unyielding:UnyieldingReviewStateV2={expiries:[],readyAt:0};
  let lastStand:LastStandReviewStateV2={used:false,expiresAt:0};
  let bulwarkUntil=0;
- let barriers:readonly GemBarrierSegmentReviewV2[]=[];
- let renewals:readonly RenewalReviewApplicationV2[]=[];
- let lifecycleSequence=0;
  let benediction=emptyBenedictionReviewV2();
  let sharedResolve=emptyEffectStackReviewV2();
  let rhythm=emptyBattleRhythmReviewV2();
@@ -123,7 +212,7 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
  const authoredEffect=(now:number,source:CombatantState,target:CombatantState,id:string,kind:AbilityEffect['kind'])=>
   isWearer(source)&&target.alive&&target.definition.team==='players'&&isAuthored(source,id)&&
   action?.id===id&&action.now===now&&source.definition.abilities.some(a=>a.id===id&&a.effects.some(e=>e.kind===kind));
- const ownBarrier=(id:string)=>barriers.filter(x=>x.recipientId===id).reduce((n,x)=>n+x.remaining,0);
+ const ownBarrier=(id:string)=>shared.barriers.filter(x=>x.recipientId===id).reduce((n,x)=>n+x.remaining,0);
  const externalBarrier=(target:CombatantState)=>{
   const external=target.shield-ownBarrier(target.definition.id);
   if(external< -1e-7)fail('barrier_pool_invariant');
@@ -184,15 +273,15 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
   },
   // Own the complete authored barrier only where duration is explicit and
   // reflection absent. No guessed timer or ownership of an ordinary pool.
-  // Untimed original nonreflective barriers get magnitude only; no invented expiry.
+  // Untimed original nonreflective shared.barriers get magnitude only; no invented expiry.
   // MaxHP capacity is a private QA candidate, not an approved global cap.
   aegisBarrier(now:number,source:CombatantState,target:CombatantState,abilityId:string,amount:number,effect:AbilityEffect){
    const g=groups.get('effect_aegis');
    if(!g||!authoredEffect(now,source,target,abilityId,'shield')||effect.shieldReflectPct)return undefined;
    if(!effect.durationMs||effect.durationMs<=0)return {amount:amount*(1+g.totalValue),owned:false};
-   const next=reviewAegisBarrierV2(g,{id:'QA_BARRIER_'+(++lifecycleSequence),casterId:row.actorId,recipientId:target.definition.id,now,
-    authoredAmount:amount,baseCapacity:target.definition.stats.maxHp,durationMs:effect.durationMs,externalShield:externalBarrier(target),rows:barriers,authored:true});
-   barriers=next.rows;
+   const next=reviewAegisBarrierV2(g,{id:'QA_BARRIER_'+(++shared.sequence),casterId:row.actorId,recipientId:target.definition.id,now,
+    authoredAmount:amount,baseCapacity:target.definition.stats.maxHp,durationMs:effect.durationMs,externalShield:externalBarrier(target),rows:shared.barriers,authored:true});
+   shared.barriers=next.rows;
    return {amount:next.granted,owned:true};
   },
   afterHeal(now:number,source:CombatantState,target:CombatantState,abilityId:string,attempted:number,actual:number){
@@ -200,27 +289,27 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
    let mercy=0,renewal=0;
    const m=groups.get('effect_mercy');
    if(m){
-    const next=reviewMercyBarrierV2(m,{id:'QA_BARRIER_'+(++lifecycleSequence),casterId:row.actorId,recipientId:target.definition.id,now,
-     attempted,actual,maxHp:target.definition.stats.maxHp,externalShield:externalBarrier(target),rows:barriers,authoredDirect:true});
-    barriers=next.rows;mercy=next.granted;
+    const next=reviewMercyBarrierV2(m,{id:'QA_BARRIER_'+(++shared.sequence),casterId:row.actorId,recipientId:target.definition.id,now,
+     attempted,actual,maxHp:target.definition.stats.maxHp,externalShield:externalBarrier(target),rows:shared.barriers,authoredDirect:true});
+    shared.barriers=next.rows;mercy=next.granted;
    }
    const n=groups.get('effect_renewal');
    if(n){
-    const next=reviewRenewalApplyV2(n,{id:'QA_RENEWAL_'+(++lifecycleSequence),casterId:row.actorId,targetId:target.definition.id,now,actualHeal:actual,authoredDirect:true,rows:renewals});
-    renewals=next.rows;renewal=next.total;
+    const next=reviewRenewalApplyV2(n,{id:'QA_RENEWAL_'+(++shared.sequence),casterId:row.actorId,targetId:target.definition.id,now,actualHeal:actual,authoredDirect:true,rows:shared.renewals});
+    shared.renewals=next.rows;renewal=next.total;
    }
    return {mercy,renewal};
   },
   absorbOwned(now:number,target:CombatantState,totalAbsorbed:number){
-   if(totalAbsorbed<=0||!barriers.length)return 0;
+   if(totalAbsorbed<=0||!shared.barriers.length)return 0;
    const residual=Math.max(0,totalAbsorbed-externalBarrier(target));
    if(residual===0)return 0;
-   const next=reviewGemBarrierAbsorptionV2(barriers,target.definition.id,now,residual);
-   barriers=next.rows;return next.absorbed;
+   const next=reviewGemBarrierAbsorptionV2(shared.barriers,target.definition.id,now,residual);
+   shared.barriers=next.rows;return next.absorbed;
   },
   tickLifecycle(now:number){
-   const expired=reviewGemBarrierExpiryV2(barriers,now),due=reviewRenewalTicksV2(renewals,now);
-   barriers=expired.rows;renewals=due.rows;
+   const expired=reviewGemBarrierExpiryV2(shared.barriers,now),due=reviewRenewalTicksV2(shared.renewals,now);
+   shared.barriers=expired.rows;shared.renewals=due.rows;
    return {expired:expired.expired,expiryHeals:expired.heals,renewalHeals:due.heals};
   },
   // Terminal only: caller confirms original direct HP loss was lethal before

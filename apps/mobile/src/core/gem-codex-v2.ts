@@ -11,7 +11,8 @@
  */
 import {GEM_FAMILIES_V2,V1_TO_V2_GEM_CONVERSION,gemFamilyV2,gemItemIdV2,rawGemItemIdV2,type GemFamilyV2,type GemGradeV2} from '../content/gems-v2';
 import {mobileGemFamilyV1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1} from '../content/gems-v1';
-import {canonicalGemMetaV1,combinedGemQuantityV1,equippedCanonicalGemIdsV1,isGemFamilyRecipeUnlockedV1,resonanceForFamilyV1} from './gem-progression-v1';
+import {gemProgressionMeta,combinedGemQuantityV1,isGemFamilyRecipeUnlockedV1,resonanceForFamilyV1} from './gem-progression-v1';
+import {gearEnhancement} from './equipment-enhancement';
 import type {GameState} from './types';
 
 export const GEM_GRADES_V2:readonly GemGradeV2[]=[1,2,3,4,5];
@@ -61,11 +62,17 @@ export interface GemCodexRowV2{
 const emptyLadder=<T extends number>(grades:readonly T[])=>grades.map(grade=>({grade,quantity:0}));
 
 export function gemCodexRowsV2(state:GameState):readonly GemCodexRowV2[]{
- const equippedByFamily=new Map<string,number>();
- for(const itemId of equippedCanonicalGemIdsV1(state)){
-  const legacy=canonicalGemMetaV1(itemId)?.familyId;
-  const familyId=legacy?gemFamilyIdV2For(legacy):undefined;
-  if(familyId)equippedByFamily.set(familyId,(equippedByFamily.get(familyId)??0)+1);
+ const equippedByFamily=new Map<string,number>(),nativeEquipped=new Map<string,number>();
+ for(const itemId of Object.values(state.character?.equipment??{})){
+  if(!itemId)continue;
+  const socket=gearEnhancement(state,itemId);
+  for(const id of [socket.statGemId,socket.effectGemId]){
+   if(!id)continue;
+   const meta=gemProgressionMeta(id),familyId=meta?gemFamilyIdV2For(meta.familyId):undefined;
+   if(!familyId)continue;
+   equippedByFamily.set(familyId,(equippedByFamily.get(familyId)??0)+1);
+   if(meta!.familyId===familyId)nativeEquipped.set(familyId,(nativeEquipped.get(familyId)??0)+1);
+  }
  }
  const classId=state.character?.classId;
  return GEM_FAMILIES_V2.map(family=>{
@@ -91,6 +98,11 @@ export function gemCodexRowsV2(state:GameState):readonly GemCodexRowV2[]{
     total,
    } satisfies GemCodexVariantV2];
   });
+  const nativeOwned=GEM_GRADES_V2.map(grade=>({grade,quantity:combinedGemQuantityV1(state,gemItemIdV2(family.familyId,grade))}));
+  const nativeRaw=GEM_GRADES_V2.map(grade=>({grade,quantity:combinedGemQuantityV1(state,rawGemItemIdV2(family.familyId,grade))}));
+  const nativeTotal=[...nativeOwned,...nativeRaw].reduce((sum,row)=>sum+row.quantity,0);
+  const nativeSocketed=nativeEquipped.get(family.familyId)??0,nativeRecipeUnlocked=isGemFamilyRecipeUnlockedV1(state,family.familyId);
+  if(nativeTotal>0||nativeSocketed>0||nativeRecipeUnlocked)variants.push({familyId:family.familyId,name:family.name,owned:nativeOwned,raw:nativeRaw,highestOwned:[...nativeOwned].reverse().find(row=>row.quantity>0)?.grade,recipeUnlocked:nativeRecipeUnlocked,resonance:(family.kind==='effect'?Math.min(3,nativeSocketed):0) as 0|1|2|3,total:nativeTotal});
   const totalOwned=owned.reduce((sum,row)=>sum+row.quantity,0),totalRaw=raw.reduce((sum,row)=>sum+row.quantity,0);
   return {
    family,variants,owned,raw,
@@ -99,7 +111,7 @@ export function gemCodexRowsV2(state:GameState):readonly GemCodexRowV2[]{
    resonance:variants.reduce((best,variant)=>Math.max(best,variant.resonance),0),
    recipeUnlocked:family.kind!=='effect'||variants.some(variant=>variant.recipeUnlocked),
    recommended:Boolean(classId&&family.recommendedClasses?.includes(classId)),
-   collected:totalOwned+totalRaw>0,
+   collected:totalOwned+totalRaw+(equippedByFamily.get(family.familyId)??0)>0,
    totalOwned,totalRaw,
   } satisfies GemCodexRowV2;
  });

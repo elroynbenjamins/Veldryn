@@ -1,4 +1,6 @@
 import type {ImageSourcePropType} from 'react-native';
+import {V1_TO_V2_GEM_CONVERSION} from '../content/gems-v2';
+import {gemVisualIdentityV1} from './gem-assets';
 
 /**
  * V2 merged-gem atlas: 6 columns × 4 rows, 209 px cells, 1254×836 px.
@@ -62,3 +64,15 @@ export function gemArtworkCellV2(itemId:string){
 export function hasGemArtworkV2(itemId:string){return !!gemArtworkCellV2(itemId);}
 
 export function isRawGemV2(itemId:string){return /^raw_gem:(stat2_|effect2_)/.test(itemId);}
+
+/** Presentation only: preserve the original item identity, grade and raw state.
+ * Do not use this alias for recipes, sockets, inventory or reward settlement. */
+export function gemDisplayIdentityV2(itemId:string){
+  const native=gemVisualIdentityV2(itemId);
+  if(native)return {...native,legacy:false};
+  const legacy=gemVisualIdentityV1(itemId);
+  if(!legacy)return undefined;
+  const familyId=V1_TO_V2_GEM_CONVERSION[legacy.familyId];
+  if(!familyId||!GEM_ARTWORK_CELL_BY_KEY_V2[familyId])return undefined;
+  return {raw:legacy.raw,grade:legacy.grade,familyId,artworkId:`gem:${familyId}:g${legacy.grade}`,legacy:true};
+}

@@ -3,6 +3,7 @@ import React,{memo,useEffect,useMemo,useRef,useState} from 'react';
 import {FlatList,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type GestureResponderEvent} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {GameButton} from './GameButton';
+import {statTreeActivityMessageV2,type LoadoutBusyReasonV2} from '../core/choice-loadout-repository-v2';
 import {TabsV2} from './GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
@@ -18,12 +19,12 @@ import {alternativePassiveRoutesV2} from '../core/passive-tree-alternatives-v2';
 
 type Display={label:string;value:number;unit:'flat'|'percent'|'percentage_points'};
 export type PassiveTreeNodeUiV2={id:string;kind:string;name?:string;tradeoff?:Display&{stat:string};stat:string;amount?:number;capAmount?:number;display:Display;x:number;y:number;root:boolean;allocated:boolean;canAllocate:boolean;canRefund:boolean;state:string;blockReason:string|null;effectiveDelta:Display|null;capped:boolean};
-export type PassiveTreeUiV2={characterId:string;classId:string;version:string;revision:number;name:string;paths:readonly string[];level:number;pointsTotal:number;pointsSpent:number;pointsAvailable:number;busy:boolean;resetAllowed:boolean;nodes:readonly PassiveTreeNodeUiV2[];edges:readonly {from:string;to:string;active:boolean}[];effects:readonly (Display&{stat:string})[]};
+export type PassiveTreeUiV2={characterId:string;classId:string;version:string;revision:number;name:string;paths:readonly string[];level:number;pointsTotal:number;pointsSpent:number;pointsAvailable:number;busy:boolean;busyReason?:LoadoutBusyReasonV2|null;resetAllowed:boolean;nodes:readonly PassiveTreeNodeUiV2[];edges:readonly {from:string;to:string;active:boolean}[];effects:readonly (Display&{stat:string})[]};
 export type PassiveTreeActionV2={kind:'allocate'|'refund';nodeId:string}|{kind:'reset'};
 export type PassiveTreeCommandV2={characterId:string;policyVersion:string;expectedRevision:number;operation:PassiveTreeActionV2};
 type Props={visible:boolean;tree:PassiveTreeUiV2;onClose:()=>void;onMutate?:(command:PassiveTreeCommandV2)=>Promise<void>;onRefresh?:()=>Promise<void>};
 const value=(d:Display)=> (d.value>0?'+':'')+String(Math.round(d.value*100)/100)+(d.unit==='flat'?'':'%');
-const reason=(r:string|null)=>r==='encounter_active'?'Finish the active encounter first.':r==='dependent_nodes'?'Refund dependent nodes first.':r==='no_points'?'No available points.':r==='not_connected'?'Connect a path to this node first.':'';
+const reason=(r:string|null)=>r==='encounter_active'?'Resolve the pending activity first.':r==='dependent_nodes'?'Refund dependent nodes first.':r==='no_points'?'No available points.':r==='not_connected'?'Connect a path to this node first.':'';
 const nodeColor=(n:PassiveTreeNodeUiV2,C:ThemeColors)=>n.allocated?C.accent:n.capped?C.warning:n.canAllocate?C.good:C.disabled;
 const classColor=(classId:string,C:ThemeColors)=>classTreeStyleV2(classId).tint[C.dark?'dark':'light'];
 
@@ -178,7 +179,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
     {tree.effects.length?tree.effects.map(e=><View key={e.stat} style={s.listRow}><View style={[s.statGlyph,{borderColor:C.lineStrong}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(e.stat,C.dark).color}]}>{passiveStatStyleV2(e.stat,C.dark).glyph}</Text></View><Text style={[s.flexText,s.flex]}>{e.label}</Text><Text style={s.stat}>{value(e)}</Text></View>):<Text style={s.muted}>No passive stats allocated yet.</Text>}
    </ScrollView>}
    <ScrollView style={[s.footerScroll,compact&&s.footerCompact]} contentContainerStyle={s.footer} keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-    {tree.busy?<Text style={s.warning}>Locked during combat.</Text>:null}
+    {tree.busy?<Text style={s.warning}>{statTreeActivityMessageV2(tree.busyReason)}</Text>:null}
     {!onMutate?<Text style={s.muted}>Read-only preview.</Text>:null}
     {awaitingRevision!==null&&!error?<View style={s.row}><Text accessibilityLiveRegion="polite" style={[s.muted,s.flex]}>Updating tree…</Text>{onRefresh?<GameButton compact title="Refresh" disabled={pending} onPress={refresh}/>:null}</View>:null}
     {error?<View style={s.row}><Text accessibilityLiveRegion="polite" style={[s.warning,s.flex]}>{error}</Text>{onRefresh?<GameButton compact title="Refresh" disabled={pending} onPress={refresh}/>:null}</View>:null}

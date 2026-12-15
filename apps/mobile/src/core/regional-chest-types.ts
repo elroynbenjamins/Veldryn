@@ -1,4 +1,4 @@
-export type ChestRegion = 'Asterfall' | 'Sunscar' | 'Frostmarch';
+export type ChestRegion = 'Asterfall' | 'Sunscar' | 'Frostmarch' | 'EffectGem';
 
 export interface RegionalChestReward {
   kind: string;

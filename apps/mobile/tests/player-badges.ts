@@ -1,6 +1,6 @@
 import {
  COLLECTIBLE_PLAYER_BADGE_IDS,SUPPORTER_BADGE_IDS,VIP_BADGE_IDS,MAX_EQUIPPED_PLAYER_BADGES,MAX_FEATURED_PLAYER_BADGES,
- normalizePlayerBadges,playerBadgeIds,profileBadgeIds,validatedFeaturedBadges,supporterTierMonths,visibleCollectiblePlayerBadgeIds,
+ normalizePlayerBadges,playerBadgeIds,profileBadgeIds,profileCardBadgeIds,validatedFeaturedBadges,supporterTierMonths,visibleCollectiblePlayerBadgeIds,
  canEquipSupporterBadge,PLAYER_BADGE_DESCRIPTIONS,PLAYER_BADGE_LABELS,type PlayerBadgeIdentity,
 } from '../src/core/player-badges';
 function ok(value:unknown,message:string){if(!value)throw new Error(message);}
@@ -65,6 +65,8 @@ const shelf=normalizePlayerBadges({staff:'admin',supporter:true,supporterAvailab
 ok(playerBadgeIds(shelf,now).join(',')==='admin,founder','the name row is unchanged by a three-badge shelf');
 ok(profileBadgeIds(shelf,now).join(',')==='supporter_6m,veteran,founder','the profile shelf is exactly what the player featured, in their order');
 ok(profileBadgeIds(shelf,2000).length===0,'an expired identity shows no profile badges either');
+ok(profileCardBadgeIds(shelf,now).join(',')==='admin,founder,supporter_6m,veteran','combined shelf includes the worn and featured badges exactly once');
+ok(profileCardBadgeIds(shelf,2000).length===0&&profileCardBadgeIds(undefined,now).length===0,'expired or absent identity yields no combined badges');
 const tooMany=normalizePlayerBadges({staff:null,supporter:false,featured:['founder','veteran','community_champion','event_champion'],validUntilMs:2000});
 ok(profileBadgeIds(tooMany,now).join(',')==='founder,veteran,community_champion','a server shelf longer than three is truncated client-side');
 const unearnedTier=normalizePlayerBadges({staff:null,supporter:true,supporterAvailable:true,supporterTierMonths:1,featured:['supporter_12m','founder'],validUntilMs:2000});
@@ -120,14 +122,14 @@ ok(badgeArt.includes('const source=PLAYER_BADGE_ARTWORK[id]')&&badgeArt.includes
 ok(storeArt.includes('vip:PLAYER_BADGE_ARTWORK.vip')&&storeArt.includes('vip_plus:PLAYER_BADGE_ARTWORK.vip_plus')&&storeArt.includes('supporter_monthly:PLAYER_BADGE_ARTWORK.supporter'),'all commerce membership icons come from the same catalogue');
 ok(!badgeArt.includes('vipMark')&&!badgeArt.includes("const vip=id==="),'old text-only VIP badge fallback is removed');
 ok(badgeArt.includes('export function PlayerBadges({identity,size=22'),'worn badges remain legible at compact 22dp');
-ok(badgeArt.includes('export function PlayerBadgeShowcase')&&badgeArt.includes('profileBadgeIds(identity,useBadgeClock(identity))'),'the profile shelf is its own component over the profile projection');
+ok(badgeArt.includes('export function PlayerBadgeShowcase')&&badgeArt.includes('includeNameBadges?profileCardBadgeIds(identity,now):profileBadgeIds(identity,now)'),'profile shelf opts into the combined card projection while the selection editor keeps its original three slots');
 ok(badgeArt.includes("variant='framed'")&&badgeArt.includes("bareShowcase:{paddingVertical:2,paddingHorizontal:0}"),'bare Ultra Luxe shelf does not alter the ordinary framed default');
 for(const file of ['components/PublicProfileScene.tsx','components/ProfileScenePreview.tsx']){
  const scene=read('src/'+file);
  ok((scene.match(/variant="bare"/g)??[]).length===3,'Celestial, Draconic and the shared Abyssal/Paradox branch use bare badge shelves in '+file);
  ok(scene.includes('<VerifiedCandidateShowcase'),'new pair uses verified renderer in '+file);
 }
-for(const [path,marker] of [['components/PublicProfileScene.tsx','profile.playerBadges'],['components/profile/ProfileStage.tsx','badges.identity'],['components/profile/ProfileShowcasePanel.tsx','badges.identity']] as const)
+for(const [path,marker] of [['components/PublicProfileScene.tsx','profile.playerBadges'],['components/ProfileScenePreview.tsx','badges.identity'],['components/profile/ProfileShowcasePanel.tsx','badges.identity']] as const)
  ok(read('src/'+path).includes('<PlayerBadgeShowcase identity={'+marker),'the profile badge shelf is shown on '+path);
 
 // The identity column is read against the portrait beside it: the name's line box starts
@@ -140,6 +142,8 @@ for(const path of ['components/PublicProfileScene.tsx','components/ProfileSceneP
  ok(!card.includes('PLAYER SHOWCASE'),'the eyebrow above the name is gone, so the name starts level with the portrait in '+path);
 }
 const scene=read('src/components/PublicProfileScene.tsx');
+ok(scene.includes('<GuildTaggedPlayerName hideBadges')&&scene.includes('includeNameBadges'),'public profile moves worn badge to shelf');
+ok(read('src/components/profile/ProfileStage.tsx').includes('<ProfileScenePreview state={state}'),'expanded customization uses the same combined shelf');
 ok(scene.includes('<View style={s.metaRow}>')&&!scene.includes("<Text style={s.power}>COMBAT POWER"),'Combat power must ride on the level line: a line of its own pushed the shelf past the portrait on the card a chat tap opens');
 ok(scene.includes('metaInRow:{flexShrink:1,minWidth:0,marginTop:0}')&&scene.includes('power:{flexShrink:0'),'The class name gives way before the combat power number does');
 ok(plateStyles.includes('identityStack:{minHeight:96}')&&plateStyles.includes('identityStackCompact:{minHeight:64}')&&plateStyles.includes('identityFill:{flexGrow:1,minHeight:7}'),'the column matches the portrait it sits beside at both portrait sizes, and never crowds the shelf against the level line');

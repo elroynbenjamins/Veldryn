@@ -204,3 +204,11 @@ for(const id of ['ascendant-paradox-fractured-eternity','premium:paradox-eternal
 assert(!whole(340,205,16/9,'frame_gloamward'));
 assert(read('components/ProfileFrameOverlay.tsx').includes('whole?<Image'));
 assert(read('components/profile/ParadoxEternalPreview.tsx').includes('paddingHorizontal:3,paddingVertical:3'));
+
+const ornateTop=layout.exports.profileOrnateIdentityTop;
+for(const id of ['ascendant-paradox-fractured-eternity','premium:paradox-eternal:fractured-eternity']){
+ assert(ornateTop(id,205,8)+8>=205*.25);
+ assert.equal(ornateTop(id,58,4),24);
+ assert(!whole(260,145,16/9,id));
+}
+assert.equal(ornateTop('frame_gloamward',205,8),24);

@@ -33,7 +33,7 @@ import {cosmeticArtByBorder,cosmeticArtByEffect,type CosmeticRenderArt,type Cosm
 import {PROFILE_ANIMATED_COSMETICS_RELEASED} from '../core/release-flags';
 import {wave2SetFor,wave2PublicRenderable} from '../core/profile-cosmetic-wave2';
 import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect,type ProfileCosmeticRuntime} from '../theme/profile-cosmetic-runtime-v1';
-import {profileSceneContentAnchors} from '../core/profile-frame-layout';
+import {profileSceneContentAnchors,profileOrnateIdentityTop} from '../core/profile-frame-layout';
 import {CardBackground} from './CardBackground';
 import {personalBackgroundVariants,type CardBackgroundSources} from '../theme/card-background-assets';
 import {GuildTaggedPlayerName} from './GuildTaggedPlayerName';
@@ -78,7 +78,9 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const directBorder=!review&&renderBorderId?(newLuxeBorder(renderBorderId)??profileBorderSourceById.get(renderBorderId)):undefined;
  const reviewArtworkId=review?resolveProfileBorderArtworkId(reviewBorderId,runtimeFallbackBorderId):undefined;
  const border=review?(review.borderSource??borderArt?.border??(reviewArtworkId?profileBorderSourceById.get(reviewArtworkId):undefined)):borderArt?.border??directBorder??(borderRuntime?profileBorderSourceById.get(borderRuntime.fallbackBorderId):undefined),pet=renderPetId?petArtSource(renderPetId):undefined;
- const anchors=profileSceneContentAnchors(border?8:0);
+ const frameInset=border?8:0;
+ const identityTop=profileOrnateIdentityTop(border?renderBorderId:undefined,height+frameInset*2,frameInset);
+ const anchors=profileSceneContentAnchors(frameInset);
  const classId=(CLASSES.some(row=>row.id===profile.character.classId)?profile.character.classId:'IRONWARDEN') as ClassId;
  const className=CLASSES.find(row=>row.id===classId)!.name;
  const guild=profile.guild===undefined?(profile.guildTag?{tag:profile.guildTag,tagColorId:profile.guildTagColorId}:null):profile.guild;
@@ -99,7 +101,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
    {effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:null}
    </ProfileBorderBackdrop>
    {borderArt?.matte?<View pointerEvents="none" style={{position:'absolute',top:-8,left:-8,right:-8,bottom:-8}}><ProfileCosmeticExteriorMatte source={borderArt.matte} color={review?.surroundColor??C.bg}/></View>:null}
-  <View style={[s.identityPlate,s.identityStack]}>
+  <View style={[s.identityPlate,s.identityStack,{top:identityTop}]}>
    <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.name}/>
    <Text numberOfLines={1} style={[s.title,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{profile.title}</Text>
    <View style={s.metaRow}>
@@ -110,7 +112,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
    <PlayerBadgeShowcase identity={profile.playerBadges} includeNameBadges/>
   </View>
   {showGuild&&guild?<View style={[s.guildAnchor,{left:anchors.side,bottom:anchors.bottom,right:pet?anchors.guildRightWithPet:anchors.side}]}><ProfileGuildAffiliation guild={guild}/></View>:null}
-  <CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={s.character}/>
+  <CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={[s.character,{top:identityTop}]}/>
   {pet?<Image source={pet} resizeMode="contain" style={[s.pet,{right:anchors.side,bottom:anchors.bottom}]}/>:null}
   </View>
   </View>

@@ -123,7 +123,15 @@ const ornatePremiumFrameIds=new Set([
  'ascendant-sakura-blossom-crown','ascendant-stormforged-steel-crown',
 ]);
 export function profileSceneUsesWholeFrame(width:number,height:number,aspect:number,borderId?:string|null){
- if(!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(aspect)||width<=0||height<110||aspect<=0||!borderId||!ornatePremiumFrameIds.has(borderId))return false;
+ if(!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(aspect)||width<=0||height<160||aspect<=0||!borderId||!ornatePremiumFrameIds.has(borderId))return false;
  const ratio=width/height/aspect;
  return ratio>=.85&&ratio<=1.15;
+}
+
+/** The large top medallions occupy almost a quarter of the authored frame.
+ * Reserve that space even when a mixed set uses the ordinary profile layout.
+ * The short strip keeps its previous compact anchors. */
+export function profileOrnateIdentityTop(borderId:string|null|undefined,outerHeight:number,inset:number){
+ if(!borderId||!ornatePremiumFrameIds.has(borderId)||!Number.isFinite(outerHeight)||outerHeight<160)return 24;
+ return Math.max(24,Math.ceil(outerHeight*.25)-inset+3);
 }

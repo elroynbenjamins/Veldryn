@@ -13,7 +13,7 @@ alter table public.expedition_runs
 
 -- Internal release fence, deliberately not a client-writable setting.
 create or replace function public.native_gem_reward_reservations_released_v2()
-returns boolean language sql stable set search_path='' as $select false$;
+returns boolean language sql stable set search_path='' as $$select false$$;
 revoke all on function public.native_gem_reward_reservations_released_v2() from public,anon,authenticated;
 grant execute on function public.native_gem_reward_reservations_released_v2() to service_role;
 

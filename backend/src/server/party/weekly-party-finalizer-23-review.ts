@@ -9,7 +9,7 @@ import {createPartyFinalizedProofReader23,recordFinalizedPartyEarnedWeek23,type 
 import type {PartyEnrollmentPlan23} from './weekly-party-enrollment-23-review';
 
 export const PARTY_FINALIZER_23_RELEASED=false;
-import {partyGearTierAtLevel23} from './weekly-party-gear-tier-policy-23';
+import {partyGearTierAtLevel23,PARTY_GEAR_TIER_POLICY_23} from './weekly-party-gear-tier-policy-23';
 import type {WeeklyPartyFamily} from './weekly-party-events-v2';
 export {PARTY_GEAR_TIER_POLICY_23,PARTY_GEAR_TIER_FLOORS_23} from './weekly-party-gear-tier-policy-23';
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
@@ -182,9 +182,9 @@ export async function finalizePartyWeek23(pool:ChestPoolV70,ports:PartyFinalizer
     [settlementId,...params,new Date(settledAtMs).toISOString(),members.length,w.plan_digest,source.outcome,
      source.canonicalFinaleReceiptId,source.canonicalFinaleDigest,source.canonicalFinaleRuleset]);
    for(const t of source.tiers)await tx.query('INSERT INTO private.party_event_finalized_member_tiers_23_review '+
-    '(settlement_id,party_id,event_starts_at,account_id,character_id,eligible_gear_tier,character_level,source_version,tier_snapshot_digest,captured_at) '+
-    "VALUES($1::uuid,$2::uuid,$3::timestamptz,$4::uuid,$5::uuid,$6,$7,'server_level_snapshot_v2',$8,$9::timestamptz)",
-    [settlementId,...params,t.accountId,t.characterId,t.eligibleGearTier,t.characterLevel,t.tierSnapshotDigest,new Date(t.capturedAtMs).toISOString()]);
+    '(settlement_id,party_id,event_starts_at,account_id,character_id,eligible_gear_tier,character_level,source_version,tier_snapshot_digest,captured_at,gear_tier_policy) '+
+    "VALUES($1::uuid,$2::uuid,$3::timestamptz,$4::uuid,$5::uuid,$6,$7,'server_level_snapshot_v2',$8,$9::timestamptz,$10)",
+    [settlementId,...params,t.accountId,t.characterId,t.eligibleGearTier,t.characterLevel,t.tierSnapshotDigest,new Date(t.capturedAtMs).toISOString(),PARTY_GEAR_TIER_POLICY_23]);
    for(const g of complete)await tx.query('INSERT INTO private.party_event_finalized_optional_goals_23_review '+
     '(settlement_id,party_id,event_starts_at,preparation,completed_at) VALUES($1::uuid,$2::uuid,$3::timestamptz,$4,$5::timestamptz)',
     [settlementId,...params,g.preparation,new Date(g.completedAtMs).toISOString()]);

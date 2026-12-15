@@ -10,7 +10,7 @@
  */
 import assert from 'node:assert/strict';
 import {compileConstellationV2} from '../stat-tree-constellation-authority';
-import {statTreeV2,statTreeSanitizeV2,statTreeTotalsV2} from '../stat-tree-constellation.generated';
+import {statTreeV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeRouteV2} from '../stat-tree-constellation.generated';
 import {CLASS_ROLES_V2} from '../build-contract';
 import policy from '../choice-progression-policy.json';
 
@@ -31,7 +31,8 @@ for(const classId of classes){
   }
   // Allocate the node together with the connecting path it requires, at the
   // top level, so this measures the cap and not the point budget.
-  const route=statTreeSanitizeV2(tree,[node.id],60);
+  const route=statTreeRouteV2(tree,new Set<string>(),node.id);
+  assert.ok(route.includes(node.id)&&route.length<=59,'actual route '+node.id);
   compileConstellationV2(classId as never,60,route);
   checked++;
  }

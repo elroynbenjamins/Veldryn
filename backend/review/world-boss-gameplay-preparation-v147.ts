@@ -35,6 +35,8 @@ export interface WorldBossPreparationPolicyV147{
  parkedGatheringScouting?:boolean;
  /** Separate default-off canonical roster-wide settlement before Scouting. */
  rosterSettlementScouting?:boolean;
+ /** Narrow verified reward proof for ordinary gathering during V167 traversal. */
+ rosterGatheringRewardProof?:boolean;
  /** Independent reviewed story boss cutover. No client-controlled activation. */
  storyBoss?:{statTreeAuthorityFromMs:number;compactSkillTreeAuthorityFromMs?:number};
  /** Explicit opt-in after the unapplied regional receipt guard is installed. */

@@ -19,6 +19,8 @@ export interface WorldBossPreparationPolicyV147{
  earlyStarterChoiceAuthority:boolean;
  scoutingIronwoodStoryAuthority:boolean;
  randomRoll:()=>number;
+ /** Optional staging-only launch policy. Absence leaves new ordinary hunts blocked. */
+ ordinaryCombat?:{soloStatTreeAuthorityFromMs:number;compactSkillTreeAuthorityFromMs?:number};
 }
 export function createWorldBossGameplayPreparationV147(policy:WorldBossPreparationPolicyV147):WorldBossNormalGameplayPortV138['prepare']{
  if(!policy||typeof policy.earlyStarterChoiceAuthority!=='boolean'||typeof policy.scoutingIronwoodStoryAuthority!=='boolean'||typeof policy.randomRoll!=='function')return fail('gameplay_preparation_policy_unverified');

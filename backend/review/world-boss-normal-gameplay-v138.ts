@@ -9,7 +9,8 @@ import {claimActivity,previewActivityReward} from '../../apps/mobile/src/core/ga
 import {prepareWorldBossGatheringQueueV140} from './world-boss-gathering-queue-v140';
 import {GATHERING} from '../../apps/mobile/src/content/skills';
 import {HERB_NODES} from '../../apps/mobile/src/content/herbalism';
-import {isWorldBossNativeActivityV157,type NativeForegroundV157} from './world-boss-native-activity-v157';
+import {isWorldBossNativeForegroundV158,type NativeForegroundV157} from './world-boss-native-activity-v157';
+import {freezeSoloHuntTreeV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {worldBossGatheringRateHookV126} from '../../apps/mobile/src/core/world-boss-gathering-curve-v126';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
@@ -48,6 +49,9 @@ export interface WorldBossNormalGameplayPortV138{
  /** Existing gameplay.ts contribution/effort and response projection.
   * Includes canonical transient-field stripping and cumulative unlocks. */
  project(input:Scope&{source:Source;prepared:Prepared;command:GameCommand;result:GameCommandResult;nowMs:number}):Promise<Projection>;
+ /** New ordinary hunts only: authoritative build and post-loadout companion custody. */
+ prepareCombatStart?:(sql:WorldBossSqlV110,scope:Scope,state:GameState,revision:number,nowMs:number)=>Promise<CommandOptions['soloTree']>;
+ verifyCombatCompanion?:(sql:WorldBossSqlV110,scope:Scope,state:GameState)=>Promise<void>;
  verifyActivityFence:GatheringSettlementPortV126['verifyActivityFence'];
  /** Existing native foreground work with no gear snapshot; same external custody proof. */
  verifyNativeActivityFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string)=>Promise<boolean>;
@@ -82,6 +86,7 @@ function nativeStartKind(command:GameCommand):NativeForegroundV157|undefined{
  return undefined;
 }
 function classify(command:GameCommand){
+ if(command.type==='start'&&command.args?.kind==='combat')return 'combat_start';
  if(nativeStartKind(command))return 'native_start';
  if(['craft','craft_claim','craft_claim_all','craft_cancel','craft_move','craft_prerequisites','travel',
  'inventory_preference','inventory_seen_all','chat_dock_lines','quick_nav_destinations'].includes(command.type))return 'ordinary';
@@ -277,7 +282,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     const previous=await loadSnapshot(sql,scope);
     // Existing legacy or non-gathering work cannot be adopted silently.
     // Reject before simulation, after resolving any durable request receipt.
-    const native=source.state.activity!==null&&isWorldBossNativeActivityV157(source.state.activity.kind)&&!previous;
+    const native=isWorldBossNativeForegroundV158(source.state.activity)&&!previous;
     if(source.state.activity!==null&&!previous&&!native)throw new WorldBossCommandRejectedV156('legacy_activity_requires_drain');
     if(operation==='queue'||hasQueue(source.state)){
      if(native)throw new WorldBossCommandRejectedV156('unsupported_queue');
@@ -301,8 +306,14 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     const now=await clock(sql);
     if(source.state.activity&&now<source.state.activity.lastClaimAtMs)return fail('invalid_clock');
     const prepared=await prepare(sql,scope,source,now);
+    let soloTree:CommandOptions['soloTree'];
+    if(operation==='combat_start'){
+     if(!port.prepareCombatStart||!port.verifyCombatCompanion)throw new WorldBossCommandRejectedV156('unsupported_command');
+     soloTree=await port.prepareCombatStart(sql,scope,prepared.state,source.revision,now);
+    }
+    const expectedTree=operation==='combat_start'?freezeSoloHuntTreeV2(prepared.state,now,soloTree):undefined;
     const result=executeGameCommand(prepared.state,command,now,{
-     ...prepared.options,characterId:scope.characterId,accountId:scope.accountId,eventId:request.requestId,adminQa:false,
+     ...prepared.options,soloTree,characterId:scope.characterId,accountId:scope.accountId,eventId:request.requestId,adminQa:false,
      gatheringRateReview:previous?worldBossGatheringRateHookV126(previous.frozen):undefined,
     });
     if(result.state.character?.id!==scope.characterId)return fail('gathering_character_changed');
@@ -316,6 +327,11 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
      const projected=await freezeWorldBossGatheringRateV125(sql,{...scope,skill:activity.kind as WorldBossGatheringSkillV64,
       activityId:'wb126:'+scope.characterId+':'+now,targetId:activity.targetId,startedAtMs:now,baseActionSeconds:node.seconds,toolTimeMultiplier:1,existingRateMultiplier:1});
      next=seal(projected.frozen);assertActivity(result.state,next);
+    }else if(operation==='combat_start'){
+     if(!activity||activity.kind!=='combat'||activity.targetId!==command.args?.id||activity.startedAtMs!==now||activity.lastClaimAtMs!==now||!isWorldBossNativeForegroundV158(activity))return fail('combat_start_unverified');
+     const frozen=activity.soloHuntTreeV2;
+     if(!!expectedTree!==!!frozen||expectedTree&&frozen&&(frozen.accountId!==expectedTree.accountId||frozen.characterId!==expectedTree.characterId||frozen.buildRevision!==expectedTree.buildRevision||digest(frozen.effects)!==digest(expectedTree.effects)))return fail('combat_tree_snapshot_unverified');
+     await port.verifyCombatCompanion!(sql,scope,result.state);
     }else if(operation==='native_start'){
      // The canonical reducer settles the old foreground interval, returns
      // any unused escrow and launches the new native activity. No gathering
@@ -326,9 +342,10 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     }else if(activity){
      if(operation==='stop')return fail('gathering_activity_changed');
      if(previous){assertActivity(result.state,previous);next=previous;}
-     else if(!native||!isWorldBossNativeActivityV157(activity.kind)||
+     else if(!native||!isWorldBossNativeForegroundV158(activity)||
       activity.kind!==source.state.activity!.kind||activity.targetId!==source.state.activity!.targetId||
-      activity.startedAtMs!==source.state.activity!.startedAtMs)return fail('native_activity_changed');
+      activity.startedAtMs!==source.state.activity!.startedAtMs||
+      (activity.kind==='combat'&&digest(activity.soloHuntTreeV2)!==digest(source.state.activity!.soloHuntTreeV2)))return fail('native_activity_changed');
     }
     // Tool changes must settle the old tool rate before changing custody.
     // Never carry an unclaimed interval into the new tool configuration.

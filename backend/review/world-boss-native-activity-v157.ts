@@ -8,3 +8,8 @@ export type NativeForegroundV157=typeof WORLD_BOSS_NATIVE_ACTIVITY_KINDS_V157[nu
 export function isWorldBossNativeActivityV157(kind:unknown):kind is NativeForegroundV157{
  return typeof kind==='string'&&(WORLD_BOSS_NATIVE_ACTIVITY_KINDS_V157 as readonly string[]).includes(kind);
 }
+
+/** V158 admits only normal solo hunts, never internal Guard review cursors. */
+export function isWorldBossNativeForegroundV158(activity:import('../../apps/mobile/src/core/types').ActiveActivity|null|undefined):boolean{
+ return !!activity&&!activity.guardCheckpointReviewV2&&!activity.queueManaged&&(activity.kind==='combat'||isWorldBossNativeActivityV157(activity.kind));
+}

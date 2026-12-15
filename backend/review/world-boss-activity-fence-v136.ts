@@ -18,7 +18,7 @@ export const WORLD_BOSS_EXTERNAL_MODES_V136=['dungeon','guild_boss','party_event
 type Mode=typeof WORLD_BOSS_EXTERNAL_MODES_V136[number];
 type Scope={accountId:string;characterId:string;gameRevision?:number;companionId?:string};
 type Operation='raid'|'equip'|'start'|'settle'|'resume'|'queue'|'native';
-import {isWorldBossNativeActivityV157} from './world-boss-native-activity-v157';
+import {isWorldBossNativeForegroundV158} from './world-boss-native-activity-v157';
 type ModeEvidence={accountId:string;characterId:string;gameRevision:number;mode:Mode;busy:boolean;companionId?:string;companionBusy?:boolean};
 export type WorldBossExternalActivityReadersV136=Readonly<Record<Mode,(input:{sql:WorldBossSqlV110;accountId:string;characterId:string;gameRevision:number;companionId?:string})=>Promise<ModeEvidence>>>;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -54,7 +54,7 @@ async function inspect(sql:WorldBossSqlV110,scope:Scope,operation:Operation,exte
   const supported=['mining','woodcutting','fishing'];
   if(!isActive||a&&!supported.includes(a.kind)||(c.activityQueue??[]).some(e=>!e||e.kind!=='gathering'||!GATHERING.some(n=>n.id===e.targetId&&supported.includes(n.skillId))))busy=true;
  }else if(operation==='native'){
-  if(!isActive||!a||!isWorldBossNativeActivityV157(a.kind)||a.queueManaged||a.guardCheckpointReviewV2)busy=true;
+  if(!isActive||!a||!isWorldBossNativeForegroundV158(a))busy=true;
  }else if(operation==='settle'||operation==='resume'){
   if((operation==='settle'&&!isActive)||(operation==='resume'&&isActive)||!a||!['mining','woodcutting','fishing'].includes(a.kind)||a.queueManaged)busy=true;
  }else if(a!==null)busy=true;

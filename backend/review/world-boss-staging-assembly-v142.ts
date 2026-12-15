@@ -17,6 +17,7 @@ import type {WorldBossGameplayDispatchV145} from '../online/gameplay';
 import {validateGameCommand} from '../../apps/mobile/src/core/game-commands';
 import {hashGameplayCommandV145,projectGameplayCommandV145} from '../online/gameplay-command-projection-v145';
 import {createWorldBossGameplayPreparationV147,type WorldBossPreparationPolicyV147} from './world-boss-gameplay-preparation-v147';
+import {createWorldBossCombatStartV158,verifyWorldBossCombatCompanionV158} from './world-boss-combat-start-v158';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 
 export const WORLD_BOSS_STAGING_ASSEMBLY_V142_LIVE=false as const;
@@ -38,16 +39,17 @@ export const WORLD_BOSS_HOST_GATES_V142=[
  'reciprocal_activity_writers','regional_and_other_combat_authority',
  'normal_gameplay_preparation_and_projection','normal_gameplay_dispatch_and_writer_fence',
  'authoritative_economy_and_commerce','account_erasure_fence_and_cleanup',
- 'operator_job_access','client_revision_and_recovery_contract'
+ 'operator_job_access','client_revision_and_recovery_contract','ordinary_combat_tree_and_companion_custody'
 ] as const;
 type Gate=typeof WORLD_BOSS_HOST_GATES_V142[number];
 type HostEvidence=Readonly<Partial<Record<Gate,boolean>>>;
 /** Read-only structural check. This proves only what it actually queries.
  * It does not certify server ports, RLS policy semantics, trigger ordering,
  * Data API exposure, migrations, tests or a production database. */
-export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,policy?:Pick<WorldBossPreparationPolicyV147,'scoutingIronwoodStoryAuthority'>){
+export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,policy?:Pick<WorldBossPreparationPolicyV147,'scoutingIronwoodStoryAuthority'|'ordinaryCombat'>){
  const requiredFunctions:string[]=[...FUNCTIONS];
  if(WINTER_HEARTH_GUILD_RELEASED)requiredFunctions.push('public.winter_hearth_2026_bonus_windows_server_v1(uuid)');
+ if(policy?.ordinaryCombat)requiredFunctions.push('public.read_gameplay_tree_server_v2(uuid,uuid,bigint)');
  if(policy?.scoutingIronwoodStoryAuthority===true)requiredFunctions.push('public.scouting_ironwood_story_evidence_review_v1(uuid,uuid)');
  const schema=await pg.query<{present:boolean;private_acl:boolean;service_access:boolean}>(`select n.oid is not null as present,
  case when n.oid is null then false else not has_schema_privilege('anon',n.oid,'USAGE,CREATE') and not has_schema_privilege('authenticated',n.oid,'USAGE,CREATE') end as private_acl,
@@ -84,7 +86,7 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,polic
  return {schemaReady:blockers.length===0,blockers};
 }
 type Economy=Required<Pick<WorldBossRuntimeConfigV110,'pointDebit'|'pointAccountRead'|'premiumCosmetics'|'grantDelivery'>>;
-type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifyNativeActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'|'project'|'hashCommand'|'prepare'>;
+type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifyNativeActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'|'project'|'hashCommand'|'prepare'|'prepareCombatStart'|'verifyCombatCompanion'>;
 export interface WorldBossStagingConfigV142{
  enabled:boolean;
  environment:'staging';
@@ -119,7 +121,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   (['hollowroot','sunscar','frostmarch'] as const).some(b=>!Number.isSafeInteger(calendar.worldMaxHp?.[b])||calendar.worldMaxHp[b]<1||calendar.worldMaxHp[b]>10000000000000))return fail('calendar_policy_unverified');
  const hostCheck=async()=>{
   const evidence=await c.readHostEvidence();
-  return WORLD_BOSS_HOST_GATES_V142.filter(g=>evidence?.[g]!==true);
+  return WORLD_BOSS_HOST_GATES_V142.filter(g=>(g!=='ordinary_combat_tree_and_companion_custody'||!!c.preparationPolicy.ordinaryCombat)&&evidence?.[g]!==true);
  };
  const requireHost=async()=>{if((await hostCheck()).length)return fail('host_authority_unverified');};
  const readiness=async()=>{
@@ -136,6 +138,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   ...c.economy,grantDelivery:delivery,scheduledCharacterReader:activity.scheduledCharacterReader,gatheringActivityFence:activity.gatheringActivityFence,displayName:c.displayName});
  const normal=createWorldBossNormalGameplayV138(c.pg,{...c.gameplay,
   prepare:createWorldBossGameplayPreparationV147(c.preparationPolicy),
+  prepareCombatStart:createWorldBossCombatStartV158(c.preparationPolicy.ordinaryCombat),verifyCombatCompanion:verifyWorldBossCombatCompanionV158,
   hashCommand:hashGameplayCommandV145,
   async project({accountId,source,prepared,result,nowMs}){
    return projectGameplayCommandV145({accountId,state:prepared.state,result,version:source.revision,serverNow:nowMs,adminQa:false});

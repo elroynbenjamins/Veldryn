@@ -22,7 +22,7 @@ const bearer=/^Bearer ([A-Za-z0-9._~-]{20,4096})$/;
 function fail(reason:string):never{throw Error('party_runtime_23_'+reason);}
 type EnrollmentPorts=Parameters<typeof createPartyEnrollmentSqlReview23>[1];
 export function createPartyRuntimeReview23(pool:ChestPoolV70,auth:VerifiedUserAuthV34,
- ports:Omit<PartyChestOpeningReviewPorts23,'readCanonicalProof'>&{readonly terminalCertificatePublicKeys:Readonly<Record<string,string>>}&Pick<EnrollmentPorts,'readTrustedCatalogue'>&PartyFrozenEq2Ports23,
+ ports:Omit<PartyChestOpeningReviewPorts23,'readCanonicalProof'>&{readonly terminalCertificatePublicKeys:Readonly<Record<string,string>>}&Pick<EnrollmentPorts,'readTrustedCatalogue'>&{readonly exactEq2ReviewPorts?:PartyFrozenEq2Ports23},
  chestSecret:Uint8Array,qaEnabled=false){
  if(!qaEnabled||PARTY_RUNTIME_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
  if(typeof auth?.auth?.getUser!=='function'||typeof ports?.verifyDisposableFixture!=='function'||
@@ -41,8 +41,7 @@ export function createPartyRuntimeReview23(pool:ChestPoolV70,auth:VerifiedUserAu
  const reader=createPartyFinalizedProofReader23(createPartyFinalizerProofPorts23(authority,true),true);
  const common={
   authenticate,readCanonicalProof:reader.readCanonicalProof,
-  readVerifiedFrozenBuild:(...args:Parameters<PartyFrozenEq2Ports23['readVerifiedFrozenBuild']>)=>ports.readVerifiedFrozenBuild(...args),
-  verifyFrozenBuildPublication:(...args:Parameters<PartyFrozenEq2Ports23['verifyFrozenBuildPublication']>)=>ports.verifyFrozenBuildPublication(...args),
+  ...(ports.exactEq2ReviewPorts?{exactEq2ReviewPorts:ports.exactEq2ReviewPorts}:{}),
   verifyDisposableFixture:(tx:Parameters<PartyFinalizerPorts23['verifyDisposableFixture']>[0])=>ports.verifyDisposableFixture(tx),
   entropyKeyVersion:ports.entropyKeyVersion,
   resolveEntropyKey:(version:string)=>ports.resolveEntropyKey(version),

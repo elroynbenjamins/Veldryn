@@ -52,3 +52,66 @@ feature flag, migration or reward authority is enabled.
    projected save directly to a live save.
 
 The hidden migration is a design artifact, not applied to any database.
+
+## Atomic shadow settlement and claim continuation (passes 183–190)
+
+The private mixed checkpoint review now retains each settled activity's
+reward bundle and exact settlement time. It does not record a cumulative
+unfinished-leg preview as a settled reward. Terminal comparison verifies
+the entire ordered journal as well as both resulting states.
+
+After two completed distinct partition reviews match, the status command
+can return a canonical commit-shape rehearsal: expected and next wallet,
+revision, combat XP/Gold/kills, exact segment identities, guild effort
+intervals and legacy contribution compatibility blockers. This is not a
+live canonical command and must not be sent to a gameplay write RPC.
+
+With an additional internal `atomicRequestId` the same disposable fixture
+transaction can rehearse a CAS on **shadow tables only**. The original
+online save and wallet are re-read under locks. The transaction creates
+or reads one shadow head for the original account revision, atomically
+updates shadow state/wallet/revision, inserts one immutable request
+receipt, and records the complete per-segment packet. Stable segment keys
+are based on account/revision/ordinal rather than monster or recipe.
+A deferred SQL constraint rejects a commit without the matching receipt
+and a complete chronological segment list. Exact retries read back the
+same shadow result; a different request cannot consume that original
+source revision again. Both review session IDs and terminal checkpoint
+digests are recorded in the shadow receipt. No live reward authority,
+canonical receipt, gold wallet or online save is modified.
+
+A separate private exact-encounter continuation rehearsal can settle a
+first ordinary unqueued hunt window ending exactly at a completed
+encounter, rebase to a second reward window and retain signature ICDs,
+the original session seed, cumulative kill/champion counters, support
+state and fractional reward remainders. Its two comparison lanes use
+the same signature with distinct checkpoint partitions. It does not
+accept or persist a client cursor and cannot resume a mid-encounter
+claim across newly applied progression. Both windows are currently
+bounded to five minutes and the original offline allowance.
+
+### Remaining release blockers
+
+- The canonical gameplay command's server-owned preprocessing,
+  entitlement/grant projection, Forge/companion/seasonal reconciliation,
+  receipt replay and postprocessing must still be integrated. Never
+  promote a disposable projected save directly to production.
+- Verify current canonical RPC SQL against the repository's legacy
+  four-contribution cap and request+target source identity. A mixed
+  claim needs exact segment identities and settled end clocks; do not
+  flatten earlier intervals into commit time or discard overflow entries.
+- Review segment-aware guild Muster activity attribution, guild effort,
+  Party Event EP sources and existing canonical receipt retention.
+- Define production cursor custody, exact mid-encounter plan continuation,
+  offline-cap discard semantics, activity mutation fences and safe
+  rejection/recovery. The exact-boundary rebase is a private candidate,
+  not a production save format.
+- Validate the new shadow migration in disposable Postgres only. Exercise
+  retries, stale source and wallet, competing request IDs, corrupt/missing
+  peer proof, rollback after shadow CAS, missing or overlapping segment
+  rows, account erasure cascades and transaction isolation.
+- Run the original 30-hour partition/runtime validation and end-to-end
+  canonical parity before any live feature activation.
+
+No tests, builds, migration application, or deployments were performed
+as part of this source-only development batch.

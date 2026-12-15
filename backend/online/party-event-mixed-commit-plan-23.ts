@@ -33,7 +33,7 @@ export function planPartyMixedCommitReview23(scope:PartyMixedCommitScope23,sourc
   !whole(source.character.xp)||!whole(projected.character.xp)||projected.character.xp<source.character.xp||
   !journal.length||journal.length>96)fail('scope');
  const contributions:Contribution[]=[],guildPveEffort:CombatEffort[]=[],guildProjectEffort:ProjectEffort[]=[],segmentReceipts:SegmentEntry[]=[];
- const blockers=new Set<string>(),keys=new Set<string>();
+ const blockers=new Set<string>(['canonical_command_context_not_integrated']),keys=new Set<string>();
  let last=scope.startedAtMs,combatXp=0,combatGold=0,combatKills=0;
  for(const [segmentIndex,segment] of journal.entries()){
   const {activity:a,reward:r,settledAtMs:at}=segment,start=a.lastClaimAtMs;

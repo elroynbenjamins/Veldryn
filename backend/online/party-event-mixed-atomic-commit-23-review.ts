@@ -28,6 +28,29 @@ export async function rehearsePartyMixedAtomicCommit23(tx:ChestSqlV70,input:{
  if(typeof requestId!=='string'||!/^[A-Za-z0-9_-]{8,128}$/.test(requestId)||!Array.isArray(proof)||proof.length!==2||
   proof.some(p=>!uuid.test(p.sessionId)||!sha.test(p.checkpointDigest)||!sha.test(p.partitionDigest))||
   proof[0].sessionId===proof[1].sessionId||proof[0].partitionDigest===proof[1].partitionDigest)fail('invalid_proof');
+ // Defense in depth: the outer coordinator authenticated the complete
+ // chains and compared terminal projections/journals. Also bind this shadow
+ // command to actual latest rows of both immutable private review sessions.
+ const proofRows=(await tx.query<{id:string;snapshot:unknown;snapshot_digest:string;checkpoint_digest:string}>(
+  'SELECT s.id::text AS id,s.snapshot,s.snapshot_digest,h.checkpoint_digest FROM private.party_event_mixed_review_sessions_23 s '+
+  'JOIN LATERAL (SELECT checkpoint_digest FROM private.party_event_mixed_review_steps_23 WHERE session_id=s.id ORDER BY sequence DESC LIMIT 1) h ON true '+
+  'WHERE s.account_id=$1::uuid AND s.character_id=$2::uuid AND s.source_revision=$3 AND s.id=ANY($4::uuid[])',
+  [scope.accountId,scope.characterId,scope.expectedRevision,proof.map(p=>p.sessionId)])).rows;
+ const partitions=new Set<string>();
+ if(proofRows.length!==2)fail('proof_rows_missing');
+ for(const row of proofRows){
+  const p=proof.find(x=>x.sessionId===row.id);
+  const snapshot=decode<{version:string;scope:{accountId:string;characterId:string;expectedRevision:number};
+   sourceDigest:string;equipmentDigest:string;buildDigest:string;startedAtMs:number;endMs:number;partition:string}>(row.snapshot);
+  if(!p||!snapshot||!snapshot.scope||digest(snapshot)!==row.snapshot_digest||row.checkpoint_digest!==p.checkpointDigest||
+   snapshot.version!=='party-mixed-checkpoint-23-review-v8-rebase-review'||
+   snapshot.scope.accountId!==scope.accountId||snapshot.scope.characterId!==scope.characterId||snapshot.scope.expectedRevision!==scope.expectedRevision||
+   snapshot.sourceDigest!==scope.sourceDigest||snapshot.equipmentDigest!==scope.equipmentDigest||snapshot.buildDigest!==scope.buildDigest||
+   snapshot.startedAtMs!==scope.startedAtMs||snapshot.endMs!==scope.endMs||
+   (snapshot.partition!=='standard'&&snapshot.partition!=='offset'))fail('proof_row_scope');
+  partitions.add(snapshot.partition);
+ }
+ if(partitions.size!==2)fail('proof_partitions');
  const plan=planPartyMixedCommitReview23(scope,source,projected,journal);
  const commandDigest=digest({requestId,scope,proof,operation:'party-mixed-shadow-commit-23'});
  const planDigest=digest(plan);

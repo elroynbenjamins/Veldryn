@@ -95,12 +95,12 @@ BEGIN
  WHERE account_id=NEW.account_id AND source_revision=NEW.source_revision;
  IF NOT FOUND THEN RETURN NULL; END IF;
  IF h.revision<>h.source_revision+1 OR NOT EXISTS(
-  SELECT 1 FROM private.party_event_mixed_shadow_receipts_23 r
-  WHERE r.account_id=h.account_id AND r.source_revision=h.source_revision
-   AND r.character_id=h.character_id AND r.source_digest=h.source_digest
-   AND r.result->>'projectedSaveDigest'=h.state_digest
-   AND r.result->>'nextWalletGold'=h.wallet_gold::text
-   AND r.result->>'nextRevision'=h.revision::text
+  SELECT 1 FROM private.party_event_mixed_shadow_receipts_23 receipt_row
+  WHERE receipt_row.account_id=h.account_id AND receipt_row.source_revision=h.source_revision
+   AND receipt_row.character_id=h.character_id AND receipt_row.source_digest=h.source_digest
+   AND receipt_row.result->>'projectedSaveDigest'=h.state_digest
+   AND receipt_row.result->>'nextWalletGold'=h.wallet_gold::text
+   AND receipt_row.result->>'nextRevision'=h.revision::text
  ) THEN RAISE EXCEPTION 'PE23_SHADOW_ATOMIC_RECEIPT_REQUIRED'; END IF;
  SELECT * INTO r FROM private.party_event_mixed_shadow_receipts_23
  WHERE account_id=h.account_id AND source_revision=h.source_revision;
@@ -120,6 +120,12 @@ BEGIN
 END; $shadow23$;
 CREATE CONSTRAINT TRIGGER party_event_mixed_shadow_atomic_receipt_23
  AFTER INSERT OR UPDATE ON private.party_event_mixed_shadow_heads_23
+ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION private.require_party_event_mixed_shadow_receipt_23();
+CREATE CONSTRAINT TRIGGER party_event_mixed_shadow_atomic_segment_23
+ AFTER INSERT ON private.party_event_mixed_shadow_segments_23
+ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION private.require_party_event_mixed_shadow_receipt_23();
+CREATE CONSTRAINT TRIGGER party_event_mixed_shadow_atomic_receipt_insert_23
+ AFTER INSERT ON private.party_event_mixed_shadow_receipts_23
  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION private.require_party_event_mixed_shadow_receipt_23();
 REVOKE ALL ON FUNCTION private.require_party_event_mixed_shadow_receipt_23() FROM PUBLIC,anon,authenticated,service_role;
 CREATE TRIGGER party_event_mixed_shadow_receipt_immutable_23 BEFORE UPDATE ON private.party_event_mixed_shadow_receipts_23

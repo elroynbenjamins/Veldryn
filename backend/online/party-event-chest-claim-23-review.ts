@@ -217,6 +217,6 @@ export function createPartyChestClaimHostReview23(pool:ChestPoolV70,ports:PartyC
   // Return committed result independently of a subsequent view refresh.
   // If the connection drops here, repeat the same account/week/kind.
   return {schema:PARTY_CHEST_OPEN_23,accountId,weekStartMs:week,chestKind:request.chestKind,
-   family:scope.family,gearPieceId,replayed:opened.replayed,reviewOnly:true,committed:true};
+   family:scope.family,gearTier:view.gearTier,gearPieceId,replayed:opened.replayed,reviewOnly:true,committed:true};
  };
 }

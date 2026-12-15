@@ -1,3 +1,4 @@
+import {isPartyGearTierOffered23} from '../src/server/party/weekly-party-gear-tier-policy-23';
 import {reconcilePartySigils23} from '../src/server/party/weekly-party-sigil-reconciliation-23-review';
 /** Private account-bound rewards view and chest command. Unmounted.
  * Read reconciles both historical ledgers. Opening delegates to the existing
@@ -57,6 +58,7 @@ export function createPartyChestClaimHostReview23(pool:ChestPoolV70,ports:PartyC
    if(await ports.verifyDisposableFixture(tx)!==true)fail('disposable_fixture_required');
    const proof=await ports.readCanonicalProof(tx,accountId,weekStartMs);
    const evidence=deriveVerifiedPartyChestEvidenceV61(proof,accountId);
+   if(evidence.eligibleGearTier<=5&&!isPartyGearTierOffered23(evidence.family,evidence.eligibleGearTier))fail('skipped_family_tier');
    if(evidence.eventStartsAtUtcMs!==weekStartMs)fail('proof_week_mismatch');
    const scope:Scope={accountId,weekStartMs,family:evidence.family,difficulty:evidence.difficulty,
     characterId:proof.roster.frozenCharacterId};

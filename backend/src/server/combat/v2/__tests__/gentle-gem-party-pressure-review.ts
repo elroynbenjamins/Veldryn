@@ -97,6 +97,71 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
    assert.throws(()=>simulateMasteryReview(input,{enemy,equipmentTrait,aiPolicy:'tactical',rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,talentReview:paired}),/mixed_gem_identity/);
    const result=simulateMasteryReview(input,{...authorities,talentReview:paired});
    assert.deepEqual(simulateMasteryReview(input,{...authorities,talentReview:paired}),result);
+   if(!mastery.empty&&projection?.effectResonanceReview?.families.length===1){
+    const group=projection.effectResonanceReview.families[0];
+    const runtime=authorizePrivateDamageGemReviewV2(input,privateDamageGem,new Map(sources.map(s=>[s.actorId,s])),true)!;
+    const owner=structuredClone(result.players[mastery.index]);
+    owner.alive=true;owner.hp=owner.definition.stats.maxHp;owner.shield=0;
+    const ally=structuredClone(result.players.find(a=>a.definition.id!==owner.definition.id)!);
+    ally.alive=true;ally.hp=ally.definition.stats.maxHp/2;ally.shield=0;
+    const hostile=structuredClone(result.enemies[0]);hostile.alive=true;hostile.hp=hostile.definition.stats.maxHp;
+    if(group.familyId==='effect_aegis'){
+     const ability=owner.definition.abilities.find(a=>a.id.includes(':v2:')&&a.effects.some(e=>e.kind==='shield'&&!e.shieldReflectPct));
+     if(ability){
+      const effect=ability.effects.find(e=>e.kind==='shield'&&!e.shieldReflectPct)!;
+      const base=Math.min(100,ally.definition.stats.maxHp*.1);
+      runtime.beginAction(100,owner,ability.id);
+      const grant=runtime.aegisBarrier(100,owner,ally,ability.id,base,effect)!;
+      assert.ok(grant.amount>=base);ally.shield+=grant.amount;
+      assert.equal(runtime.masterySecondaryShieldHp(100,ally),0);
+      const consumed=runtime.absorbOwned(101,ally,base);ally.shield-=base;
+      const native=runtime.takeMasteryOwnedNativeAbsorption();
+      if(grant.owned){
+       assert.ok(Math.abs(consumed-base)<1e-8);assert.ok(Math.abs(native.amount-base)<1e-8);assert.equal(native.depleted,true);
+      }else{assert.ok(Math.abs(consumed)<1e-8);assert.equal(native.amount,0);}
+      const bonus=ally.shield;
+      assert.ok(Math.abs(runtime.absorbOwned(102,ally,bonus)-bonus)<1e-8);
+      ally.shield=0;
+      assert.equal(runtime.takeMasteryOwnedNativeAbsorption().amount,0);
+      assert.ok(runtime.masteryOwnedShieldHp(102,ally)<1e-8);
+     }
+    }
+    if(group.familyId==='effect_renewal'){
+     const ability=owner.definition.abilities.find(a=>a.id.includes(':v2:')&&a.effects.some(e=>e.kind==='heal'));
+     if(ability){
+      runtime.beginAction(100,owner,ability.id);
+      assert.ok(runtime.afterHeal(100,owner,ally,ability.id,100,100).renewal>0);
+      assert.equal(runtime.tickLifecycle(2099).renewalHeals.length,0);
+      const due=runtime.tickLifecycle(2100).renewalHeals;
+      assert.ok(due.length>0&&due.every(x=>x.targetId===ally.definition.id&&x.amount>0));
+      assert.equal(runtime.tickLifecycle(2100).renewalHeals.length,0);
+     }
+    }
+    if(group.familyId==='effect_retaliation'){
+     const ability=owner.definition.abilities.find(a=>a.id.includes(':v2:')&&a.effects.some(e=>e.kind==='damage'));
+     if(ability){
+      owner.hp=owner.definition.stats.maxHp*.5;
+      assert.equal(runtime.onIncoming(100,hostile,owner,'BASIC',owner.definition.stats.maxHp*.2),true);
+      runtime.beginAction(200,owner,ability.id);
+      const bonus=runtime.onSuccessfulHit(200,owner,hostile,ability.effects.find(e=>e.kind==='damage')!,ability.id,'damage',false);
+      assert.ok(bonus.some(x=>x.familyId==='effect_retaliation'));
+      const recovery=runtime.takeRecovery();assert.ok(recovery>0&&recovery<=owner.definition.stats.maxHp*.01+1e-8);
+      assert.equal(runtime.takeRecovery(),0);
+     }
+    }
+    if(group.familyId==='effect_sustenance'){
+     hostile.hp=0;runtime.beginAction(100,owner,'BASIC');
+     const kill=runtime.onOriginalKill(100,owner,hostile,'BASIC',true)!;
+     assert.ok(kill.barrier>0&&kill.barrier<=owner.definition.stats.maxHp*.02+1e-8);
+     owner.shield+=kill.barrier;runtime.recordMasterySustenanceBarrier(owner,kill.barrier);
+     assert.equal(runtime.masterySecondaryShieldHp(100,owner),kill.barrier);
+     assert.equal(runtime.onOriginalKill(100,owner,hostile,'BASIC',true),undefined);
+     assert.ok(Math.abs(runtime.absorbOwned(101,owner,kill.barrier)-kill.barrier)<1e-8);
+     owner.shield=0;
+     assert.equal(runtime.takeMasteryOwnedNativeAbsorption().amount,0);
+     assert.ok(runtime.masterySecondaryShieldHp(101,owner)<1e-8);
+    }
+   }
    return result;
   }
   const result=simulateCombatWithServerAuthoritiesV2(input,authorities);
@@ -422,9 +487,11 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
    assert.ok(Math.abs(combined-gem-e.amount!)<1e-8);
    assert.ok(combined<=Math.max(cap,gem)+1e-8);
   }
-  assert.ok(!full.events.some(e=>e.type==='resource_gain'&&e.abilityId?.startsWith('V2_MASTERY:')));
+  assert.ok(!full.events.some(e=>e.type==='resource_gain'&&(e.abilityId?.startsWith('V2_MASTERY:')||e.abilityId?.startsWith('V2_QA_GEM_'))));
+  const terminalRecovery=full.events.filter(e=>e.type==='heal'&&e.abilityId?.startsWith('V2_QA_GEM_'));
+  assert.ok(terminalRecovery.every(e=>Number.isFinite(e.amount)&&(e.amount??0)>0));
   assert.equal(JSON.stringify(members),snapshots);
-  return {gemOnly:measure(control,index),gemAndMastery:measure(full,index),sharedBudgetTraces:traces.length,releaseEnabled:false as const};
+  return {gemOnly:measure(control,index),gemAndMastery:measure(full,index),sharedBudgetTraces:traces.length,terminalRecoveryEvents:terminalRecovery.length,releaseEnabled:false as const};
  };
  const rejectMastery=(index:number,p:Projection,path:number)=>{
   const projections=empty.map((x,i)=>i===index?p:x);

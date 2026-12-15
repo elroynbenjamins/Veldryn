@@ -31,6 +31,8 @@ export interface WorldBossPreparationPolicyV147{
  extendedRosterSwitch?:boolean;
  /** Permit cross-system writes with settled foreground queues and dormant parked lanes. */
  crossSystemQueues?:boolean;
+ /** Narrow Scouting-only exception for already frozen parked gathering. */
+ parkedGatheringScouting?:boolean;
  /** Independent reviewed story boss cutover. No client-controlled activation. */
  storyBoss?:{statTreeAuthorityFromMs:number;compactSkillTreeAuthorityFromMs?:number};
  /** Explicit opt-in after the unapplied regional receipt guard is installed. */

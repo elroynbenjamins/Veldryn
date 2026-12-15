@@ -11,6 +11,7 @@ import {createPartyEnrollmentSqlReview23} from './party-event-enrollment-23-revi
 import {createPartyChestClaimHostReview23} from './party-event-chest-claim-23-review';
 import {createPartySigilExchangeReview23} from './party-event-sigil-exchange-23-review';
 import type {PartyChestOpeningReviewPorts23} from './party-event-chest-opening-23-review';
+import {createPartyFinalizedProofReader23,type FinalizedProofPorts23} from '../src/server/party/weekly-party-finalized-proof-23-review';
 import {PARTY_RUNTIME_SCHEMA_23,parsePartyRuntimeRequest23,type PartyRuntimeResponse23} from '../../apps/mobile/src/core/party-event-runtime-23';
 export const PARTY_RUNTIME_23_RELEASED=false;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -18,7 +19,7 @@ const bearer=/^Bearer ([A-Za-z0-9._~-]{20,4096})$/;
 function fail(reason:string):never{throw Error('party_runtime_23_'+reason);}
 type EnrollmentPorts=Parameters<typeof createPartyEnrollmentSqlReview23>[1];
 export function createPartyRuntimeReview23(pool:ChestPoolV70,auth:VerifiedUserAuthV34,
- ports:PartyChestOpeningReviewPorts23&Pick<EnrollmentPorts,'readTrustedCatalogue'>,
+ ports:Omit<PartyChestOpeningReviewPorts23,'readCanonicalProof'>&FinalizedProofPorts23&Pick<EnrollmentPorts,'readTrustedCatalogue'>,
  chestSecret:Uint8Array,qaEnabled=false){
  if(!qaEnabled||PARTY_RUNTIME_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
  if(typeof auth?.auth?.getUser!=='function'||typeof ports?.verifyDisposableFixture!=='function'||
@@ -27,7 +28,20 @@ export function createPartyRuntimeReview23(pool:ChestPoolV70,auth:VerifiedUserAu
  // Nothing sent over a transport is ever looked up as this capability.
  const sessions=new WeakMap<object,{accountId:string}>();
  const authenticate=async(context:unknown)=>context&&typeof context==='object'?sessions.get(context)??null:null;
- const common={...ports,authenticate};
+ // The runtime no longer accepts a generic callback returning an assembled
+ // V61 proof. Read actual locked ledgers; only the missing canonical
+ // finalizer/tier policy authority is supplied by the private host.
+ const reader=createPartyFinalizedProofReader23({
+  verifyDisposableFixture:tx=>ports.verifyDisposableFixture(tx),
+  verifyCanonicalFinalization:(tx,source)=>ports.verifyCanonicalFinalization(tx,source),
+ },true);
+ const common={
+  authenticate,readCanonicalProof:reader.readCanonicalProof,
+  verifyDisposableFixture:(tx:Parameters<FinalizedProofPorts23['verifyDisposableFixture']>[0])=>ports.verifyDisposableFixture(tx),
+  entropyKeyVersion:ports.entropyKeyVersion,
+  resolveEntropyKey:(version:string)=>ports.resolveEntropyKey(version),
+  readTrustedCatalogue:(...args:Parameters<EnrollmentPorts['readTrustedCatalogue']>)=>ports.readTrustedCatalogue(...args),
+ };
  const enrollment=createPartyEnrollmentSqlReview23(pool,common,true);
  const command=createPartyEventCommandReview23(pool,common,true);
  const chest=createPartyChestClaimHostReview23(pool,common,chestSecret,true);

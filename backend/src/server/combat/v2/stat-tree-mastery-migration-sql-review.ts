@@ -1,7 +1,7 @@
 /** Private shared lock scope and dry-run against the existing combined store.
  * No public route. Only a separate gated rehearsal writer requests commit. The supplied resolver
  * must be the canonical server context resolver with the real activity checks.
- * Reuse the production writer's lock order. Roll back even on success.
+ * Reuse the production writer's lock order. The dry-run always rolls back.
  */
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {lockedChoiceCombatLevelV2,type ChoiceLoadoutSqlDepsV2,type LockedChoiceGameV2} from './choice-loadout-sql-review';

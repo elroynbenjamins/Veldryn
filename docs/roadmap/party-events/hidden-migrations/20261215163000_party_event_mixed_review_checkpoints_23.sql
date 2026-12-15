@@ -15,7 +15,7 @@ CREATE TABLE private.party_event_mixed_review_steps_23(
  session_id uuid NOT NULL REFERENCES private.party_event_mixed_review_sessions_23(id) ON DELETE CASCADE,
  sequence integer NOT NULL CHECK(sequence BETWEEN 0 AND 32),
  prior_digest text CHECK(prior_digest ~ '^[0-9a-f]{64}$'),
- projection jsonb NOT NULL CHECK(jsonb_typeof(projection)='object' AND projection ? 'baseline' AND projection ? 'projected' AND octet_length(projection::text)<=2162688),
+ projection jsonb NOT NULL CHECK(jsonb_typeof(projection)='object' AND projection ? 'baseline' AND projection ? 'projected' AND projection->>'codec'='party-mixed-append-v1' AND octet_length(projection::text)<=2162688),
  checkpoint_digest text NOT NULL CHECK(checkpoint_digest ~ '^[0-9a-f]{64}$'),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  PRIMARY KEY(session_id,sequence),CHECK((sequence=0)=(prior_digest IS NULL))

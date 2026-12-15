@@ -16,6 +16,7 @@ import {compileEquippedPartyEventSetsV59} from '../src/server/party/weekly-party
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
 import {runPartySettlementCheckpoint23,type PartySettlementCheckpointRequest23} from './party-event-settlement-checkpoint-23-review';
 import {runPartyIncrementalCheckpoint23,type PartyIncrementalCheckpointRequest23} from './party-event-incremental-checkpoint-23-review';
+import {encodePartyMixedPair23,decodePartyMixedPair23} from './party-event-mixed-cursor-codec-23';
 import {runPartyMixedCheckpoint23,type PartyMixedCheckpointRequest23} from './party-event-mixed-checkpoint-23-review';
 import {encodePartyIncrementalPair23,decodePartyIncrementalPair23} from './party-event-incremental-cursor-codec-23';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -198,6 +199,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
    };
    const review=await runPartyMixedCheckpoint23(tx,mixedCheckpoint,{sourceDigest,equipmentDigest,buildDigest:digest(lockedTreeRow),startedAtMs,now,maxDurationMs:300000},{
     begin,validate,completed:pair=>pair.baseline.done&&pair.projected.done,
+    encode:encodePartyMixedPair23,decode:decodePartyMixedPair23,
     advance:async(prior,endMs)=>({baseline:await advanceLane(prior.baseline,endMs,false),projected:await advanceLane(prior.projected,endMs,true)}),
     validateTransition:(prior,next)=>{
      for(const key of ['baseline','projected'] as const){

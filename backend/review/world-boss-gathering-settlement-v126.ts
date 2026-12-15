@@ -31,8 +31,8 @@ export interface GatheringSettlementPortV126{
 type Scope={accountId:string;characterId:string};
 type Command=Scope&{requestId:string;operation:'start'|'claim'|'stop';targetId?:string};
 type Receipt={requestId:string;operation:Command['operation'];targetId:string|null;revision:number;reward:ReturnType<typeof claimActivity>['reward']|null;activityId:string;active:boolean};
-interface Snapshot{policy:typeof WORLD_BOSS_GATHERING_CURVE_V126;frozen:FrozenGatheringRateReview;digest:string;}
-function seal(frozen:FrozenGatheringRateReview):Snapshot{
+export interface Snapshot{policy:typeof WORLD_BOSS_GATHERING_CURVE_V126;frozen:FrozenGatheringRateReview;digest:string;}
+export function seal(frozen:FrozenGatheringRateReview):Snapshot{
  const body={policy:WORLD_BOSS_GATHERING_CURVE_V126,frozen};
  return {...body,digest:enemyV2SnapshotDigest(body)};
 }
@@ -41,7 +41,7 @@ async function clock(tx:WorldBossSqlV110){
  const value=Number((await tx.query<{n:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as n',[])).rows[0]?.n);
  if(!Number.isSafeInteger(value)||value<0)return fail('invalid_clock');return value;
 }
-async function loadSnapshot(tx:WorldBossSqlV110,scope:Scope){
+export async function loadSnapshot(tx:WorldBossSqlV110,scope:Scope){
  const r=(await tx.query<{doc:unknown}>('select doc from '+S+'gathering_activity_snapshots where account_id=$1::uuid and character_id=$2::uuid for update',[scope.accountId,scope.characterId])).rows[0];
  if(!r)return null;
  const s=decode<Snapshot>(r.doc);
@@ -49,7 +49,7 @@ async function loadSnapshot(tx:WorldBossSqlV110,scope:Scope){
   seal(s.frozen).digest!==s.digest)return fail('invalid_gathering_snapshot');
  return s;
 }
-function assertActivity(state:GameState,s:Snapshot){
+export function assertActivity(state:GameState,s:Snapshot){
  const a=state.activity,f=s.frozen;
  if(!a||state.character?.id!==f.characterId||a.kind!==f.skill||a.targetId!==f.targetId||a.startedAtMs!==f.startedAtMs||
   a.queueManaged||state.character.classTraining||state.character.activityQueue?.length||a.lastClaimAtMs<a.startedAtMs)return fail('gathering_activity_changed');

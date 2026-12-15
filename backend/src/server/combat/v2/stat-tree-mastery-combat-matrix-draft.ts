@@ -1,3 +1,4 @@
+import {summarizeMasteryOutcomeDraft,compareMasteryOutcomeDraft} from './stat-tree-mastery-outcomes-draft';
 import {summarizeTalentBarrierReplayDraft} from './stat-tree-talent-barrier-draft';
 import {CANDIDATE_MASTERY_POLICY} from './stat-tree-mastery-migration-draft';
 /** Private matched synthetic combat review. NOT release balance evidence.
@@ -113,6 +114,7 @@ export function summarizeMasteryCombatDraft(result:CombatResult){
  const seconds=Math.max(.001,result.durationMs/1000);
  return {
   durationMs:result.durationMs,victory:result.victory,reason:result.reason,
+  outcome:summarizeMasteryOutcomeDraft(result),
   damage:round(hero.damageDone),dps:round(hero.damageDone/seconds),healed:round(hero.healingDone),
   hps:round(hero.healingDone/seconds),damageTaken:round(hero.damageTaken),hpRatio:round(hero.hp/hero.definition.stats.maxHp),
   downed:hero.downed,teamSurvivors:result.players.filter(p=>p.alive).length,
@@ -181,6 +183,7 @@ export function compareMasteryCombatMatrixDraft(report:MatrixResultDraft){
  const ratio=(after:number,before:number)=>before>0?round((after/before-1)*100):null;
  const marginal=(after:ReturnType<typeof summarizeMasteryCombatDraft>,before:ReturnType<typeof summarizeMasteryCombatDraft>)=>({
   dpsPct:ratio(after.dps,before.dps),hpsPct:ratio(after.hps,before.hps),
+  outcome:compareMasteryOutcomeDraft(after.outcome,before.outcome),
   damageTakenDelta:round(after.damageTaken-before.damageTaken),
   hpRatioDelta:round(after.hpRatio-before.hpRatio),
   shieldGrantedDelta:round(after.shieldGranted-before.shieldGranted),

@@ -245,6 +245,12 @@ Release hold: **do not merge or deploy this branch as-is**. The baseline is main
 - The previous all-path loop issued opaque authorities only; it did not actually execute each path in the combat engine. Keep the existing per-mechanic positive fixtures and the full authored-kit matrix as separate gates.
 - GitHub branch read succeeded, but direct checkout still fails DNS. New native TypeScript/Node assertions are committed but NOT executed; no new combat pass counts claimed. Talent values and production code remain unchanged. Next: compile and run the focused suite, then the opt-in authored-kit matrix and native Gem 2.0 reconciliation. No manual CI dispatch, merge or deployment.
 
+## Pass 29 — Outcome-aware specialization comparison
+
+- Extend the private matrix with team-wide recorded damage and healing, surviving player count, maximum-HP-weighted remaining party/enemy health, explicit victory/wipe/timeout transitions and elapsed duration. Report signed matched-arm deltas for baseline/static/full and focused/hybrid comparisons. Kill time is populated only for two victories; wipe time only for two wipes. Do not equate higher DPS from shorter failed encounters with a better build, or rank tanks/supports by DPS alone. Team output totals reflect existing engine counters, not an independent effective-damage/overheal ledger; HP fractions exclude shields and are not a complete tank mitigation measure.
+- Added ten isolated regression checks covering quicker defeats, outcome transitions, quicker/slower victories, timeout exclusions, weighted health, invalid HP and inconsistent result flags. Strict standalone TypeScript compilation and Node execution passed for the new pure metric helper and test. Added the test to the focused suite and cross-checks to the opt-in matrix CLI. Full repository compilation and actual combat execution remain blocked by github.com DNS; the new isolated helper test is not a combat balance result.
+- No talent amounts, equipment, runtime authority, live endpoints or production data changed. Native Gem 2.0 reconciliation and actual matched engine runs remain prerequisites. No manual CI dispatch, merge or deployment.
+
 ## Gem reuse strategy
 
 The native candidate exposes channels through native-effect-gem-channels.ts and native-effect-channel-math-v2.ts. Existing effect-gem-trigger-review.ts calculations and effect-gem-private-damage-authority.ts provide reference trigger/state semantics. The latter is a gated authority, not a generic talent interface.

@@ -24,6 +24,21 @@ assert.equal(comparisons.buildComparisons.length,expectedCases);
 assert.equal(comparisons.hybridComparisons.length,endgame?0:classIds.length*3*2*scenarios.length*seeds.length*2);
 assert.equal(comparisons.endgameComparisons.length,endgame?classIds.length*15*2*scenarios.length*seeds.length:0);
 assert.ok(comparisons.endgameComparisons.every(c=>c.points===59));
+for(const row of report.results){
+ const o=row.metrics.outcome;
+ assert.equal(o.reason,row.metrics.reason);
+ assert.equal(o.durationMs,row.metrics.durationMs);
+ assert.equal(o.teamSurvivors,row.metrics.teamSurvivors);
+ assert.ok(o.teamHpFraction>=0&&o.teamHpFraction<=1&&o.enemyHpFraction>=0&&o.enemyHpFraction<=1);
+ assert.ok(o.teamDamage+1e-3>=row.metrics.damage&&o.teamHealing+1e-3>=row.metrics.healed);
+}
+for(const comparison of comparisons.buildComparisons){
+ for(const delta of [comparison.staticVsBaseline,comparison.conditionalVsStatic,comparison.fullVsBaseline]){
+  const o=delta.outcome;
+  assert.equal(o.killTimeDeltaMs,o.beforeReason==='victory'&&o.afterReason==='victory'?o.durationDeltaMs:null);
+  assert.equal(o.wipeTimeDeltaMs,o.beforeReason==='wipe'&&o.afterReason==='wipe'?o.durationDeltaMs:null);
+ }
+}
 const baselineByCohort=new Map<string,string>();
 for(const row of report.results.filter(r=>r.arm==='baseline')){
  const key=JSON.stringify([row.classId,row.specializationId,row.scenario,row.seed]);

@@ -9,6 +9,10 @@ import type {ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import type {FrozenEq2Binding23,FrozenEq2Source23} from '../src/server/party/weekly-party-frozen-eq2-23-review';
 import type {GameState,GearSlot} from '../../apps/mobile/src/core/types';
 import {itemDef} from '../../apps/mobile/src/content/items';
+import {partyEquipmentDefinition23} from '../../apps/mobile/src/content/party-event-equipment-catalog-23';
+import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
+import {activeEquipmentSetRuntime} from '../../apps/mobile/src/core/equipment-set-runtime';
+import {compileEquippedPartyEventSetsV59} from '../src/server/party/weekly-party-event-combat-v59';
 import {equipmentClassCompatible} from '../../apps/mobile/src/core/equipment-class-compatibility';
 import {auditCraftedGearOwnership} from '../../apps/mobile/src/core/crafted-gear-ownership';
 import {craftedGearInstances} from '../../apps/mobile/src/core/crafted-gear-instances';
@@ -24,7 +28,7 @@ function fail(reason:string):never{throw Error('party_published_loadout_23_'+rea
 const decode=<T>(x:unknown):T=>(typeof x==='string'?JSON.parse(x):x) as T;
 interface SaveRow extends Record<string,unknown>{revision:string;state:unknown;class_id:string;level:number}
 interface Publication extends Record<string,unknown>{snapshot_hash:string;stat_snapshot:unknown;ability_snapshot:unknown;content_version:string}
-export async function readPartyPublishedLoadout23(tx:ChestSqlV70,b:FrozenEq2Binding23,qaEnabled=false):Promise<FrozenEq2Source23>{
+export async function readPartyPublishedLoadout23(tx:ChestSqlV70,b:FrozenEq2Binding23,qaEnabled=false,resolveEntropyKey?:(version:string)=>Uint8Array):Promise<FrozenEq2Source23>{
  if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
  if(b.loadoutId!=='current')fail('activate_selected_character_and_publish_current_loadout');
  const saves=(await tx.query<SaveRow>(
@@ -50,7 +54,7 @@ export async function readPartyPublishedLoadout23(tx:ChestSqlV70,b:FrozenEq2Bind
   if(!marker){
    // Legacy/starter gear has no exact-copy ID. Never assign a forged
    // receipt by matching item ID, or fabricate an instance identifier.
-   if(exact.some(r=>r.itemId===itemId))fail('ambiguous_unmarked_crafted_gear');
+   if(partyEquipmentDefinition23(itemId)||exact.some(r=>r.itemId===itemId))fail('ambiguous_unmarked_crafted_gear');
    return {slot,itemId,copy:null};
   }
   const copies=exact.filter(r=>r.id===marker),locations=audit.linked.filter(r=>r.instanceId===marker);
@@ -58,7 +62,9 @@ export async function readPartyPublishedLoadout23(tx:ChestSqlV70,b:FrozenEq2Bind
    locations[0].place!=='equipped'||locations[0].holderCharacterId!==b.characterId||locations[0].slot!==slot)
    fail('exact_copy_not_equipped');
   const copy=copies[0];
-  if(copy.acquireSource!=='craft'||copy.partyEventOrigin!==undefined)fail('event_copy_requires_separate_origin_verification');
+  const eventPiece=partyEquipmentDefinition23(itemId);
+  if(eventPiece?(copy.acquireSource!=='party_event'||!copy.partyEventOrigin):(copy.acquireSource!=='craft'||copy.partyEventOrigin!==undefined))
+   fail('item_origin_mismatch');
   const raw=(state.account.craftedGearInstances??[]).find(r=>r.id===marker);
   if(!raw||Object.hasOwn(raw,'newAffixRolls')||Object.hasOwn(raw,'signatureTraitId'))
    fail('experimental_trait_receipt_requires_exact_compiler');
@@ -69,6 +75,10 @@ export async function readPartyPublishedLoadout23(tx:ChestSqlV70,b:FrozenEq2Bind
  // Use the canonical SQL read of the saved choice revision in THIS
  // transaction. No network RPC or user-provided coefficients.
  const scoped={...state,account:{...state.account,longTermAccountScopeId:b.accountId}};
+ const eventCount=worn.filter(w=>partyEquipmentDefinition23(w.itemId)).length;
+ if(eventCount&&!resolveEntropyKey)fail('event_copy_verifier_required');
+ const verified=eventCount?(await verifyEquippedPartyCopies23(tx,scoped,b.accountId,b.characterId,resolveEntropyKey!,true)).verified:[];
+ if(verified.length!==eventCount)fail('event_copy_count_mismatch');
  const tree=await readGameplayTreeV2(async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
   if(name!=='read_gameplay_tree_server_v2'||args.p_account_id!==b.accountId||
    args.p_character_id!==b.characterId||args.p_expected_version!==b.revision)fail('unexpected_skill_authority_query');
@@ -89,12 +99,25 @@ export async function readPartyPublishedLoadout23(tx:ChestSqlV70,b:FrozenEq2Bind
  if(publications.length!==1||publications[0].snapshot_hash!==sourceHash||
   digest(decode(publications[0].stat_snapshot))!==digest(record.stats)||
   digest(decode(publications[0].ability_snapshot))!==digest(record.abilities))fail('frozen_publication_changed');
- const actor=combatantFromVerifiedSnapshot({...record.stats,role:deriveRole(record.classId),
-  characterId:b.characterId,classId:b.classId,level:b.characterLevel},record.abilities);
+ const projected=verified.length?deriveOnlineCoopLoadout(b.accountId,scoped,b.revision,tree.effects,tree.skills,true):record;
+ if(!projected.legalEquipment)fail('invalid_event_projection');
+ let actor=combatantFromVerifiedSnapshot({...projected.stats,role:deriveRole(projected.classId),
+  characterId:b.characterId,classId:b.classId,level:b.characterLevel},projected.abilities);
+ const compiled=compileEquippedPartyEventSetsV59({characterId:b.characterId,verifiedEquipped:verified.map(v=>v.piece),combatV2Enabled:true},true);
+ const eventPenetration=compiled.statEffects.filter(e=>e.stat==='penetrationPp').reduce((n,e)=>n+e.value,0);
+ const setStats=activeEquipmentSetRuntime(scoped,true).activeSets.filter(s=>verified.some(v=>v.setId===s.setId));
+ if(verified.length){
+  if(!actor.combatV2)fail('invalid_event_actor');
+  const effects=actor.combatV2.equipmentEffects??{accuracyPp:0,evasionPp:0,penetrationPp:0,wardPp:0,shieldStrengthPct:0,hexPotencyPct:0};
+  actor={...actor,tags:[...(actor.tags??[]),'party-event-set-stats-23-review'],combatV2:{...actor.combatV2,
+   equipmentEffects:{...effects,penetrationPp:effects.penetrationPp+eventPenetration}}};
+ }
+ const reactiveSetSource=compiled.hooks.length?{accountId:b.accountId,characterId:b.characterId,actorId:actor.id,
+  pieces:verified.map(v=>v.piece),exactCopyDigests:verified.map(v=>v.rollDigest)}:null;
  if(actor.id!==b.characterId||actor.combatV2?.version!==2)fail('invalid_published_actor');
  const evidenceDigest=digest({policy:PARTY_PUBLISHED_LOADOUT_CAPTURE_23,accountId:b.accountId,characterId:b.characterId,
   revision:b.revision,publicationHash:sourceHash,contentVersion:publications[0].content_version,
-  buildRevision:tree.buildRevision,skills:tree.skills,treeEffects:tree.effects,worn,actor});
+  buildRevision:tree.buildRevision,skills:tree.skills,treeEffects:tree.effects,worn,actor,verified,setStats,reactiveSetSource});
  // The actual live schema has no new draft basic/ability/reflect roll or
  // selectable signature-trait receipts. These channels are absent, NOT
  // a guessed translation of old affixes. Existing gear/ability stats,
@@ -104,5 +127,5 @@ export async function readPartyPublishedLoadout23(tx:ChestSqlV70,b:FrozenEq2Bind
   accountId:b.accountId,characterId:b.characterId,actorId:actor.id,ownedEquippedInstanceIds:copyIds,
   equipmentReceiptDigest:evidenceDigest,basicAttackDamagePct:0,abilityDamagePct:0,reflectDamagePct:0,traits:[],
  };
- return {capturePolicy:PARTY_PUBLISHED_LOADOUT_CAPTURE_23,actor,equipmentSource,evidenceDigest};
+ return {capturePolicy:PARTY_PUBLISHED_LOADOUT_CAPTURE_23,actor,equipmentSource,evidenceDigest,reactiveSetSource};
 }

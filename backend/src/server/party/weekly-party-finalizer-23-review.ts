@@ -5,7 +5,7 @@
 import {randomUUID} from 'node:crypto';
 import type {ChestPoolV70,ChestSqlV70} from '../loot/chest-postgres-store-v70';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
-import {createPartyFinalizedProofReader23,type FinalizedAuthoritySource23,type FinalizedProofPorts23} from './weekly-party-finalized-proof-23-review';
+import {createPartyFinalizedProofReader23,recordFinalizedPartyEarnedWeek23,type FinalizedProofPorts23} from './weekly-party-finalized-proof-23-review';
 import type {PartyEnrollmentPlan23} from './weekly-party-enrollment-23-review';
 
 export const PARTY_FINALIZER_23_RELEASED=false;
@@ -208,4 +208,35 @@ export async function finalizePartyWeek23(pool:ChestPoolV70,ports:PartyFinalizer
    memberCount:proofs.length,entitlementsCreated:false as const,rewardsGranted:false as const};
   await tx.query('COMMIT');began=false;return receipt;
  }catch(error){if(began)await tx.query('ROLLBACK');throw error;}finally{tx.release();}
+}
+
+/** Private worker orchestration. The week is committed FIRST, releasing
+ * its lock before V80 acquires account fences in its own transactions.
+ * Never take an account fence while holding the finalizer's week lock.
+ * Failure in one member's entitlement batch cannot reopen the week or
+ * undo other members' earned records. Re-running verifies the original
+ * finalization and fills remaining entitlements, never opens a chest.
+ * Caller must retry any failed batch; no scheduler or public command. */
+export async function finalizeAndRecordPartyEarnedWeek23(
+ pool:ChestPoolV70,ports:PartyFinalizerPorts23,scope:Scope,qaEnabled=false,
+){
+ gate(qaEnabled);
+ const receipt=await finalizePartyWeek23(pool,ports,scope,qaEnabled);
+ const proofPorts=createPartyFinalizerProofPorts23(ports,qaEnabled);
+ const recorded:{accountId:string;earnedCount:number;entitlementCount:number;historicalReceiptCount:number}[]=[];
+ const failedAccountIds:string[]=[];
+ for(const tier of receipt.tiers){
+  try{
+   const result=await recordFinalizedPartyEarnedWeek23(pool,proofPorts,
+    {authenticatedAccountId:tier.accountId,weekStartMs:scope.weekStartMs},qaEnabled);
+   recorded.push({accountId:tier.accountId,earnedCount:result.earnedCount,
+    entitlementCount:result.entitlements.length,historicalReceiptCount:result.historicalReceipts.length});
+  }catch{
+   // Caller receives a partial result and must retry. No fabricated zero
+   // entitlement count for an unverified or failed account.
+   failedAccountIds.push(tier.accountId);
+  }
+ }
+ return {version:'party-finalization-batch-23-review' as const,receipt,recorded,failedAccountIds,
+  allMembersRecorded:failedAccountIds.length===0,payoutPerformed:false as const};
 }

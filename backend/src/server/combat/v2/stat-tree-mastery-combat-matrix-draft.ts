@@ -81,8 +81,8 @@ export function summarizeMasteryCombatDraft(result:CombatResult){
 }
 export function masteryCombatMatrixDraft(options:MatrixOptions={}){
  if(process.env.NODE_ENV==='production')fail('production_scope');
- const classes=options.classIds??Object.keys(CLASS_ROLES_V2) as ClassIdV2[];
- const scenarios=options.scenarios??['solo_duel','party_pressure'];
+ const classes:readonly ClassIdV2[]=options.classIds??Object.keys(CLASS_ROLES_V2) as ClassIdV2[];
+ const scenarios:readonly MasteryScenarioDraft[]=options.scenarios??['solo_duel','party_pressure'];
  const seeds=options.seeds??[1];
  const maxCases=options.maxCases??252;
  if(!Number.isSafeInteger(maxCases)||maxCases<1||maxCases>10000||!classes.length||!scenarios.length||!seeds.length||
@@ -111,4 +111,50 @@ export function masteryCombatMatrixDraft(options:MatrixOptions={}){
  }
  return {policy:'mastery-combat-matrix-draft-20261215',level:LEVEL,equipment:'none',gems:'none',skillKit:'first-two-plus-endgame-spec-variant',plannedCases,
   runCount:results.length,replayChecks:!!options.verifyReplay,results};
+}
+
+type MatrixResultDraft=ReturnType<typeof masteryCombatMatrixDraft>;
+/** Separate absolute outcomes, marginal conditional uplift, and matched
+ * equal-investment comparisons. Do not rank unlike roles or point budgets.
+ * A zero denominator is reported as null, never Infinity or an invented %.
+ */
+export function compareMasteryCombatMatrixDraft(report:MatrixResultDraft){
+ const groups=new Map<string,MatrixResultDraft['results']>();
+ for(const row of report.results){
+  const key=JSON.stringify([row.buildId,row.specializationId,row.scenario,row.seed]);
+  groups.set(key,[...(groups.get(key)??[]),row]);
+ }
+ const ratio=(after:number,before:number)=>before>0?round((after/before-1)*100):null;
+ const marginal=(after:ReturnType<typeof summarizeMasteryCombatDraft>,before:ReturnType<typeof summarizeMasteryCombatDraft>)=>({
+  dpsPct:ratio(after.dps,before.dps),hpsPct:ratio(after.hps,before.hps),
+  damageTakenDelta:round(after.damageTaken-before.damageTaken),
+  hpRatioDelta:round(after.hpRatio-before.hpRatio),
+  shieldGrantedDelta:round(after.shieldGranted-before.shieldGranted),
+  absorbedDelta:round(after.damageAbsorbed-before.damageAbsorbed),
+  resourceSpentDelta:after.resourceSpent-before.resourceSpent,
+  survivalChanged:after.downed!==before.downed,victoryChanged:after.victory!==before.victory,
+ });
+ const buildComparisons=[...groups.values()].map(rows=>{
+  const baseline=rows.find(r=>r.arm==='baseline'),staticOnly=rows.find(r=>r.arm==='static_only'),full=rows.find(r=>r.arm==='full');
+  if(rows.length!==3||!baseline||!staticOnly||!full)return fail('comparison_arm_missing');
+  return {buildId:full.buildId,classId:full.classId,kind:full.kind,points:full.points,
+   specializationId:full.specializationId,scenario:full.scenario,seed:full.seed,
+   staticVsBaseline:marginal(staticOnly.metrics,baseline.metrics),
+   conditionalVsStatic:marginal(full.metrics,staticOnly.metrics),
+   fullVsBaseline:marginal(full.metrics,baseline.metrics),
+   full:full.metrics};
+ });
+ // For a hybrid p->q compare against BOTH neighboring specialized builds.
+ // Never silently choose the weaker comparator or compare a 36-point build.
+ const hybridComparisons=buildComparisons.filter(r=>r.kind==='hybrid').flatMap(h=>{
+  const paths=h.buildId.split(':').at(-1)!.split('-');
+  return paths.flatMap(path=>{
+   const s=buildComparisons.find(r=>r.buildId===h.classId+':specialized:'+path&&
+    r.points===h.points&&r.specializationId===h.specializationId&&r.scenario===h.scenario&&r.seed===h.seed);
+   if(!s)return [];
+   return [{hybrid:h.buildId,specialized:s.buildId,specializationId:h.specializationId,scenario:h.scenario,seed:h.seed,
+    points:h.points,delta:marginal(h.full,s.full),hybridDowned:h.full.downed,specializedDowned:s.full.downed}];
+  });
+ });
+ return {buildComparisons,hybridComparisons};
 }

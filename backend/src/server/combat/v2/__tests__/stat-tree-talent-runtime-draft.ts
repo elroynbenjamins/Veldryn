@@ -114,3 +114,31 @@ assert.ok(Math.abs(talentSynergyTotalDraft(shields,120)-97.5)<1e-10,'Major retai
 assert.ok(Math.abs(talentSynergyTotalDraft(guard,120)-90)<1e-10,'Bastion ally shield Major adds value');
 assert.ok(TALENT_CHANNEL_CAPS.outgoing_damage===.25);
 console.log('PASS: isolated talent authority, deterministic trigger plans, queue/cooldown/replay and safety boundaries');
+
+// A completed basic attack cannot consume Arcane Overload's spell-only charge.
+const spell=run('HEXWEAVER',0);
+spell.dispatch(event('resource_spend',1,0,{spent:5,resourceBefore:5,offensive:true}));
+const basic=spell.dispatch(event('offensive_cast',2,100,{abilityId:'BASIC',sourceId:'BASIC'}));
+assert.ok(!basic.some(r=>r.nodeId==='HEXWEAVER:0:k'));
+assert.equal(spell.dispatch(event('offensive_cast',3,200)).find(r=>r.nodeId==='HEXWEAVER:0:k')?.amount,.14);
+// Refresh while the previous Perfect Shot is still ready. The current
+// spending action consumes only the previous charge, the later action
+// consumes only the new charge, and multi-target hits cannot consume twice.
+const shot=run('WAYFINDER',0);
+const perfect=(rows:ReturnType<typeof shot.dispatch>)=>rows.filter(r=>r.nodeId==='WAYFINDER:0:k');
+shot.dispatch(event('resource_spend',1,0,{spent:3,resourceBefore:3,offensive:true}));
+shot.dispatch(event('resource_spend',2,5000,{spent:3,resourceBefore:3,offensive:true}));
+assert.equal(perfect(shot.dispatch(event('direct_hit',3,5000,{actionSequence:2,critical:true})))[0]?.amount,.20);
+assert.equal(perfect(shot.dispatch(event('direct_hit',4,5000,{actionSequence:2,critical:true}))).length,0);
+assert.equal(perfect(shot.dispatch(event('direct_hit',5,5001,{critical:true})))[0]?.amount,.20);
+assert.equal(perfect(shot.dispatch(event('direct_hit',6,5002,{critical:true}))).length,0);
+const nature=run('WAYFINDER',2);
+nature.dispatch(event('periodic_hit',1,0,{effectId:'native-nature',tickIndex:1,element:'nature'}));
+const spender=(rows:ReturnType<typeof nature.dispatch>)=>rows.filter(r=>r.nodeId==='WAYFINDER:2:k');
+assert.equal(spender(nature.dispatch(event('resource_spend',2,100,{spent:1,resourceBefore:1,offensive:false}))).length,0);
+assert.equal(spender(nature.dispatch(event('resource_spend',3,200,{spent:1,resourceBefore:1,offensive:true})))[0]?.amount,.04);
+const rejected=run('WAYFINDER',1);
+assert.deepEqual(rejected.dispatch(event('direct_hit',1,0,{sourceId:'V2_QA_FAKE'})),[]);
+assert.deepEqual(rejected.dispatch(event('direct_hit',2,1,{sourceId:'V2_DUNGEON_REWARD:fake'})),[]);
+assert.equal(rejected.speedBonus(1),0);
+console.log('PASS: Arcane spell eligibility, charge refresh, spender scope and synthetic-source rejection');

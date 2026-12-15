@@ -540,7 +540,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     }
     const masteryAbsorbed=bypassShield?0:(talentReview?.absorbTalent(now,target,Math.max(0,raw-absorbed-(eq2Absorption?.amount??0)))??0);
     const residual=raw-absorbed-(eq2Absorption?.amount??0)-masteryAbsorbed;
-    let dealt=Math.max(0,(source.combatV2&&eventType==='damage'||worldBossGuardReview||talentReview)
+    let dealt=Math.max(0,(source.combatV2&&eventType==='damage'||worldBossGuardReview)
       ?Math.min(target.hp,residual):residual);
     const masteryHpBefore=talentReview?target.hp:0;
     target.hp=Math.max(0,target.hp-dealt);

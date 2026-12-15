@@ -90,3 +90,29 @@ const barriers=dawnReview.events.filter(e=>e.type==='shield'&&e.abilityId==='V2_
 assert.ok(barriers.length>0&&barriers.every(e=>(e.amount??0)<=400),'overheal shield capped at 8% recipient Max HP');
 assert.ok(!dawnReview.events.some(e=>e.type==='resource_gain'&&e.abilityId?.startsWith('V2_MASTERY:')),'secondary shields cannot generate resources');
 console.log('PASS: all-path private authority, fatal-hit, periodic and overheal fixtures');
+
+// Replay must record native output before its derived mastery shield.
+const firstBarrier=dawnReview.events.findIndex(e=>e.type==='shield'&&e.abilityId==='V2_MASTERY:DAWNKEEPER:1:k');
+const originalHeal=dawnReview.events.findIndex(e=>e.type==='heal'&&e.abilityId==='review:v2:heal');
+assert.ok(originalHeal>=0&&firstBarrier>originalHeal);
+assert.equal(dawnReview.events[firstBarrier].atMs,dawnReview.events[originalHeal].atMs);
+const fortress=fixture('BASTION');
+fortress.players[0].abilities=[{id:'review:v2:shield',name:'Review shield',target:'self',cooldownMs:20000,castTimeMs:0,priority:100,effects:[{kind:'shield',flat:100}]}];
+fortress.enemies[0].stats.attackPower=500;
+const fort=withTalent(fortress,'BASTION',0);
+const recovery=fort.events.findIndex(e=>e.type==='heal'&&e.abilityId==='V2_MASTERY:BASTION:0:k');
+assert.ok(recovery>=0,'native shield depletion can heal a surviving tank');
+assert.ok(fort.events.slice(0,recovery).some(e=>e.type==='damage'&&e.actorId==='enemy'&&e.targetId==='hero'&&e.atMs===fort.events[recovery].atMs&&(e.absorbed??0)>0),'original hostile damage precedes depletion recovery');
+const trueHit=fixture('KNIFE_DANCER');
+trueHit.players[0].abilities=[{id:'review:v2:true',name:'True damage',target:'current_target',cooldownMs:20000,castTimeMs:0,priority:100,effects:[{kind:'damage',damageType:'true',coeff:1}]}];
+const trueControl=simulateCombatWithServerAuthoritiesV2(trueHit,{}),trueTalent=withTalent(trueHit,'KNIFE_DANCER',0);
+const firstTrue=(r:typeof trueTalent)=>r.events.find(e=>e.type==='damage'&&e.abilityId==='review:v2:true');
+assert.ok(firstTrue(trueControl));
+assert.deepEqual(firstTrue(trueTalent),firstTrue(trueControl),'true damage does not inherit mastery crit or outgoing modifiers');
+const trueDot=fixture('HEXWEAVER');
+trueDot.players[0].abilities=[{id:'review:v2:true-dot',name:'True periodic',target:'current_target',cooldownMs:20000,castTimeMs:0,priority:100,effects:[{kind:'dot',damageType:'true',coeff:.5,tickMs:1000,durationMs:6000}]}];
+const trueDotControl=simulateCombatWithServerAuthoritiesV2(trueDot,{}),trueDotTalent=withTalent(trueDot,'HEXWEAVER',1);
+const trueTicks=(r:typeof trueDotTalent)=>r.events.filter(e=>e.type==='dot_tick'&&e.abilityId==='review:v2:true-dot');
+assert.ok(trueTicks(trueDotControl).length>=3);
+assert.deepEqual(trueTicks(trueDotTalent),trueTicks(trueDotControl),'true periodic damage does not ramp through mastery');
+console.log('PASS: native-first replay order, depletion recovery and true damage isolation');

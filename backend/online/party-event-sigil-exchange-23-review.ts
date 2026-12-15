@@ -1,3 +1,4 @@
+import {partyEventSaveDigest23} from './party-event-save-digest-23';
 /** Disposable QA only. Targeted purchase is NOT a chest. V61 owns the
  * one-per-week receipt, V65 the debit, and the 23 exchange delivery journal
  * the exact copy. All three and the GameState CAS share one transaction. */
@@ -157,7 +158,7 @@ export function createPartySigilExchangeReview23(pool:ChestPoolV70,ports:PartyCh
    const clock=(await tx.query<{ms:string}>('SELECT floor(extract(epoch from clock_timestamp())*1000)::bigint::text AS ms')).rows;
    if(clock.length!==1)fail('clock_unavailable');
    const createdAtMs=integer(clock[0].ms);
-   const frozenDigest=digest({accountId,revision,state,instanceId,roll,createdAtMs});
+   const frozenDigest=partyEventSaveDigest23({accountId,revision,state,instanceId,roll,createdAtMs});
    const candidate=preparePartyEventPhysicalDelivery23({accountId,revision,state,quarantined:q,createdAtMs,
     verifyFrozenSource:h=>h===frozenDigest},true);
    if(candidate.status!=='candidate'||!candidate.receipt)fail('equipment_storage_unavailable');
@@ -183,7 +184,7 @@ export function createPartySigilExchangeReview23(pool:ChestPoolV70,ports:PartyCh
    const written=await readPartyExchangeDelivery23(tx,accountId,sourceKey,resolve);
    const readback=(await tx.query<{state:unknown;revision:number|string}>('SELECT state,revision FROM public.online_game_states WHERE account_id=$1::uuid FOR UPDATE',[accountId])).rows;
    if(written.delivery.instance_id!==instanceId||written.delivery.candidate_state_digest!==d.candidateStateDigest||
-    readback.length!==1||integer(readback[0].revision)!==revision+1||digest(decode(readback[0].state))!==d.candidateStateDigest)
+    readback.length!==1||integer(readback[0].revision)!==revision+1||partyEventSaveDigest23(decode(readback[0].state))!==d.candidateStateDigest)
     fail('delivery_readback_failed');
    await tx.query('COMMIT');began=false;
    return {schema:'party-sigil-exchanged-23-review' as const,accountId,weekStartMs:week,pieceId:roll.pieceId,replayed:false,reviewOnly:true as const};

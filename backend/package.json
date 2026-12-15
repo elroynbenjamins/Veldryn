@@ -88,7 +88,7 @@
     "test:live-rematch": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/live-rematch.js",
     "test:qmode-pressure": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/qmode-hit-variance.js && node dist/online/backend/online/tests/qmode-pressure-baseline.js && node dist/online/backend/online/tests/coop-published-balance.js",
     "test:combat-v2-contract": "tsc && node dist/server/combat/__tests__/combat-stat-contract-v2.js",
-    "test:stat-tree-mastery-draft": "tsc && node dist/server/combat/v2/__tests__/stat-tree-mastery-draft.js && node dist/server/combat/v2/__tests__/stat-tree-talent-runtime-draft.js && node dist/server/combat/v2/__tests__/stat-tree-constellation-caps.js"
+    "test:stat-tree-mastery-draft": "tsc && node dist/server/combat/v2/__tests__/stat-tree-mastery-draft.js && node dist/server/combat/v2/__tests__/stat-tree-talent-runtime-draft.js && node dist/server/combat/v2/__tests__/stat-tree-talent-engine-review.js && node dist/server/combat/v2/__tests__/stat-tree-constellation-caps.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",

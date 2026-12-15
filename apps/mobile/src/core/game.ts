@@ -666,7 +666,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
  * continuous claim, new GameState, reward, or persisted proc state.
  * Ordinary authored targets are not treated as elite just because they
  * are difficult; elite execute remains isolated to explicit elite reviews. */
-export function reviewOrdinaryHuntOffensiveSet23(state:GameState,setId:HuntOffensiveSet23){
+export function captureOrdinaryHuntReviewOptions23(state:GameState){
  const activity=state.activity;
  if(!state.character||activity?.kind!=='combat'||!activity.soloHuntTreeV2?.compactSkills||
   activity.guardCheckpointReviewV2||(activity.progressFraction??0)!==0||
@@ -677,14 +677,17 @@ export function reviewOrdinaryHuntOffensiveSet23(state:GameState,setId:HuntOffen
   throw Error('party_hunt_review_requires_ordinary_full_hp_enemy');
  const runtime=combatRuntimeDetails(state,m.id,activity.lastClaimAtMs,0);
  if(!runtime.huntOptions||!runtime.compactSkills)throw Error('party_hunt_review_missing_plan');
- const options=runtime.huntOptions;
+ return {options:runtime.huntOptions,monsterId:m.id,startMs:activity.lastClaimAtMs};
+}
+export function reviewOrdinaryHuntOffensiveSet23(state:GameState,setId:HuntOffensiveSet23){
+ const {options,monsterId,startMs}=captureOrdinaryHuntReviewOptions23(state);
  const baseline=regionalHuntPlan(options),projected=regionalHuntSetPlanReview23(options,{setId,elite:false});
  // Freeze identical starting options for this bounded comparison.
- const startMs=activity.lastClaimAtMs,throughMs=startMs+60000;
+ const throughMs=startMs+60000;
  const baseSession=advanceHuntSessionReview23(beginHuntSessionReview23(options,startMs,null),throughMs);
  const first=advanceHuntSessionReview23(beginHuntSessionReview23(options,startMs,setId),startMs+30000);
  const second=advanceHuntSessionReview23(first.cursor,throughMs);
- return {baseline,projected,monsterId:m.id,seed:options.seed,
+ return {baseline,projected,monsterId,seed:options.seed,
   session:{baseline:summarizeHuntSessionReview23(baseSession.cursor),projected:summarizeHuntSessionReview23(second.cursor)},
   reviewOnly:true as const};
 }

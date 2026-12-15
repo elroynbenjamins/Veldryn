@@ -13,7 +13,7 @@ type Origin='native'|'gem'|'talent'|'companion'|'passive'|'capstone'|'script';
 export interface TalentHealthDraft{readonly id:string;readonly hp:number;readonly maxHp:number;}
 export interface TalentCooldownDraft{readonly abilityId:string;readonly remainingMs:number;readonly nativeOffensive:boolean;}
 export interface TalentEventDraft{
- readonly actorId:string;readonly sourceId:string;readonly origin:Origin;
+ readonly encounterId:string;readonly actorId:string;readonly sourceId:string;readonly origin:Origin;
  readonly kind:EventKind;readonly sequence:number;readonly actionSequence:number;readonly now:number;
  readonly eligible:boolean;readonly successful?:boolean;readonly critical?:boolean;
  readonly owner?:TalentHealthDraft;readonly target?:TalentHealthDraft;
@@ -47,7 +47,7 @@ const queueActions=new Set<MasteryAction>(['queued_damage','queued_crit_damage',
  */
 export function eligibleTalentSourceDraft(event:TalentEventDraft):boolean{
  return event.eligible===true&&event.origin==='native'&&typeof event.sourceId==='string'&&event.sourceId.length>0&&
-  !/^(?:GEM_|COMPANION_|V2_(?:MASTERY|PASSIVE|CAPSTONE|TOTEM|COUNTER|LIFESTEAL)|MASTERY_)/i.test(event.sourceId);
+  !/^(?:GEM[:_]|COMPANION_|V2_(?:MASTERY|PASSIVE|CAPSTONE|TOTEM|COUNTER|LIFESTEAL)|MASTERY_)/i.test(event.sourceId);
 }
 const channelFor=(action:MasteryAction):string=>{
  switch(action){
@@ -95,6 +95,10 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft){
  const rows=[...snapshot.talents].sort((a,b)=>order(a.nodeId,b.nodeId));
  const states=new Map(rows.map(row=>[row.nodeId,empty()]));
  const resourceCap=RESOURCE_CAP_V2[RESOURCE_BY_CLASS_V2[snapshot.classId]];
+ // Bounded encounter-local periodic application identities; never evict a live ID
+ // and accidentally permit an old tick to re-arm a proc. Reject further distinct
+ // IDs if an adapter exceeds this conservative draft limit.
+ const lastPeriodicTick=new Map<string,number>();
  let lastSequence=-1,lastAt=0;
  const projection=(armor:number,critRate:number)=>strongestTalentIntentsDraft(rows.flatMap(row=>{
   const intent=makeIntent(row,snapshot.actorId,masteryProjectionBonusDraft(row,armor,critRate),'fraction',0);
@@ -109,7 +113,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft){
   return amount;
  }
  function dispatch(event:TalentEventDraft):readonly TalentIntentDraft[]{
-  if(event.actorId!==snapshot.actorId||!integer(event.sequence)||!integer(event.actionSequence)||!integer(event.now)||
+  if(event.encounterId!==snapshot.encounterId||event.actorId!==snapshot.actorId||!integer(event.sequence)||!integer(event.actionSequence)||!integer(event.now)||
    event.sequence<=lastSequence||event.now<lastAt)return [];
   // The trusted adapter emits one increasing sequence per actor observation.
   // Ineligible observations still occupy a sequence to prevent replay.
@@ -117,14 +121,21 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft){
   if(!eligibleTalentSourceDraft(event))return [];
   const now=event.now,owner=alive(event.owner)&&event.owner.id===snapshot.actorId?event.owner:undefined;
   const target=validHealth(event.target)?event.target:undefined;
-  const spendValid=event.kind==='resource_spend'&&integer(event.spent)&&event.spent>0&&
+  const spendValid=event.kind==='resource_spend'&&!!owner&&!!event.abilityId&&integer(event.spent)&&event.spent>0&&
    integer(event.resourceBefore)&&event.resourceBefore<=resourceCap&&event.spent<=event.resourceBefore;
   const fullSpend=spendValid&&event.resourceBefore===resourceCap&&event.spent===resourceCap;
-  const isDirect=event.kind==='direct_hit'&&event.successful===true;
-  const healValid=event.kind==='effective_heal'&&alive(target)&&finite(event.attemptedHeal)&&finite(event.effectiveHeal)&&
+  const isDirect=event.kind==='direct_hit'&&event.successful===true&&event.hostile===true;
+  const healValid=event.kind==='effective_heal'&&!!owner&&alive(target)&&
+   (target.id===owner.id||event.allies?.some(a=>a.id===target.id&&a.hp===target.hp&&a.maxHp===target.maxHp)===true)&&finite(event.attemptedHeal)&&finite(event.effectiveHeal)&&
    event.effectiveHeal<=event.attemptedHeal&&event.effectiveHeal<=target.maxHp;
-  const periodic=event.kind==='periodic_hit'&&event.successful===true&&typeof event.effectId==='string'&&event.effectId.length>0&&
+  const periodic=event.kind==='periodic_hit'&&event.successful===true&&event.hostile===true&&typeof event.effectId==='string'&&event.effectId.length>0&&event.effectId.length<=160&&
    integer(event.tickIndex)&&event.tickIndex>=1;
+  if(event.kind==='periodic_hit'){
+   if(!periodic||!owner)return [];
+   const id=event.effectId!,tick=event.tickIndex!,prev=lastPeriodicTick.get(id);
+   if((prev!==undefined&&tick<=prev)||(prev===undefined&&lastPeriodicTick.size>=4096))return [];
+   lastPeriodicTick.set(id,tick);
+  }
   const hostileLoss=event.kind==='damage_taken'&&event.hostile===true&&finite(event.healthLoss)&&event.healthLoss>0&&!!owner;
   const nativeAbsorb=event.hostile===true&&event.nativeShield===true&&finite(event.absorbed)&&event.absorbed>0;
   const emit:TalentIntentDraft[]=[];
@@ -213,5 +224,5 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft){
   }
   return strongestTalentIntentsDraft(emit);
  }
- return Object.freeze({actorId:snapshot.actorId,revision:snapshot.revision,projection,speedBonus,dispatch});
+ return Object.freeze({encounterId:snapshot.encounterId,actorId:snapshot.actorId,revision:snapshot.revision,projection,speedBonus,dispatch});
 }

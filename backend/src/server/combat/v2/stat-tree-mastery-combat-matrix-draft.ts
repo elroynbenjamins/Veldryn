@@ -1,0 +1,114 @@
+/** Private matched synthetic combat review. NOT release balance evidence.
+ * Uses actual authored class skill compiler, both specs, fixed level/gear
+ * baseline and same encounter seed within a cohort. No gems, inventory,
+ * reward, database, network, or public combat input access.
+ */
+import type {CombatInput,CombatResult,CombatantDefinition} from '../types';
+import {launchPlayer} from '../content/launch-combat';
+import {simulateCombatWithServerAuthoritiesV2} from '../engine-v2-review';
+import {compileServerSkillBuildV2} from './skill-build-compiler';
+import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from './skill-catalog';
+import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
+import {CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation.generated';
+import {masteryBuildFixturesDraft,type MasteryBuildFixtureDraft} from './stat-tree-mastery-build-fixtures';
+import {prepareMasteryReviewArmDraft,type MasteryReviewArmDraft} from './stat-tree-talent-engine-review';
+import {RESOURCE_CAP_V2} from './class-resource-policy-v2';
+const ARMS=['baseline','static_only','full'] as const;
+export type MasteryScenarioDraft='solo_duel'|'party_pressure';
+type MatrixOptions={classIds?:readonly ClassIdV2[];scenarios?:readonly MasteryScenarioDraft[];seeds?:readonly number[];includeThreePath?:boolean;maxCases?:number;verifyReplay?:boolean};
+const finite=(n:number)=>Number.isFinite(n)&&n>=0;
+const round=(n:number)=>Math.round(n*1000)/1000;
+const fail=(reason:string):never=>{throw Error('mastery_combat_matrix_'+reason);};
+const LEVEL=60; // intentionally partial equal-investment trees at max skill level
+function compileActor(cls:ClassIdV2,specIndex:number,id:string):CombatantDefinition{
+ const actor={...launchPlayer(CLASS_NAMES_V2[cls],LEVEL),id};
+ const specs=SPECIALIZATIONS_V2.filter(s=>s.classId===cls),spec=specs[specIndex];
+ const skills=SKILL_IDENTITIES_V2.filter(s=>s.classId===cls);
+ if(!spec||skills.length!==6)return fail('authored_kit');
+ // Two early class skills plus the authored endgame skill (typically
+ // all-resource spender). Fixed by class/spec, never chosen per tree.
+ const selected=[skills[0],skills[1],skills[5]];
+ return compileServerSkillBuildV2(true,{actor,verified:{classId:cls,level:LEVEL,ownedInstanceIds:new Set()},
+  selected:{specializationId:spec.id,equipment:{},activeSkills:selected.map(s=>({skillId:s.id,variantId:s.variants[specIndex].id})),
+   talentRanks:{},signaturePassiveIds:[],capstoneId:spec.capstoneId},ownedItemsById:{},setsById:{}},true);
+}
+function enemy(scenario:MasteryScenarioDraft):CombatantDefinition{
+ const party=scenario==='party_pressure';
+ return {id:'QA_ENEMY',name:party?'Training raid sentinel':'Training duelist',team:'enemies',role:'enemy',level:LEVEL,boss:party,
+  stats:{maxHp:party?200000:45000,attackPower:party?3000:1200,healingPower:0,defense:1400,accuracy:1000,evasion:120,
+   critChance:.05,critMultiplier:1.5,haste:0},
+  basicAttackMs:2200,basicAttackCoeff:1,abilities:party?[{id:'QA_PRESSURE',name:'Training pressure',target:'all_enemies',
+   cooldownMs:9000,castTimeMs:1000,priority:100,interruptible:true,
+   effects:[{kind:'damage',damageType:'arcane',coeff:.30}]}]:[]};
+}
+function inputFor(cls:ClassIdV2,specIndex:number,scenario:MasteryScenarioDraft,seed:number):CombatInput{
+ const hero=compileActor(cls,specIndex,'QA_PLAYER_HERO'),players=[hero];
+ if(scenario==='party_pressure'){
+  const allies:ClassIdV2[]=[];
+  if(hero.role!=='tank')allies.push(cls==='BASTION'?'IRONWARDEN':'BASTION');
+  if(hero.role!=='support')allies.push(cls==='DAWNKEEPER'?'STONECALLER':'DAWNKEEPER');
+  for(const damage of ['RAVAGER','WAYFINDER','HEXWEAVER','KNIFE_DANCER'] as const){
+   if(players.length+allies.length>=4)break;
+   if(damage!==cls)allies.push(damage);
+  }
+  for(const [i,ally] of allies.entries())players.push(compileActor(ally,0,'QA_PLAYER_ALLY_'+i));
+ }
+ return {seed:['mastery-matrix',cls,specIndex,scenario,seed].join(':'),players,enemies:[enemy(scenario)],maxDurationMs:60000,tickMs:100};
+}
+export function summarizeMasteryCombatDraft(result:CombatResult){
+ const hero=result.players.find(p=>p.definition.id==='QA_PLAYER_HERO');
+ if(!hero)return fail('missing_hero');
+ const own=result.events.filter(e=>e.actorId===hero.definition.id);
+ const resource=own.filter(e=>e.type==='resource_gain'||e.type==='resource_spend');
+ for(const e of resource){if(!e.resource||!Number.isInteger(e.resourceAfter)||e.resourceAfter!<0||e.resourceAfter!>RESOURCE_CAP_V2[e.resource])fail('resource_bounds');}
+ for(const p of [...result.players,...result.enemies]){
+  if(![p.hp,p.shield,p.damageDone,p.healingDone,p.damageTaken].every(finite)||p.hp>p.definition.stats.maxHp+1e-6)fail('nonfinite_output');
+ }
+ if(result.events.length>25000)fail('event_limit');
+ const seconds=Math.max(.001,result.durationMs/1000);
+ return {
+  durationMs:result.durationMs,victory:result.victory,reason:result.reason,
+  damage:round(hero.damageDone),dps:round(hero.damageDone/seconds),healed:round(hero.healingDone),
+  hps:round(hero.healingDone/seconds),damageTaken:round(hero.damageTaken),hpRatio:round(hero.hp/hero.definition.stats.maxHp),
+  downed:hero.downed,teamSurvivors:result.players.filter(p=>p.alive).length,
+  shieldGranted:round(own.filter(e=>e.type==='shield').reduce((n,e)=>n+(e.amount??0),0)),
+  damageAbsorbed:round(result.events.filter(e=>e.targetId===hero.definition.id&&(e.type==='damage'||e.type==='dot_tick')).reduce((n,e)=>n+(e.absorbed??0),0)),
+  resourceGained:resource.filter(e=>e.type==='resource_gain').reduce((n,e)=>n+Math.max(0,(e.resourceAfter??0)-(e.resourceBefore??0)),0),
+  resourceSpent:resource.filter(e=>e.type==='resource_spend').reduce((n,e)=>n+Math.max(0,(e.resourceBefore??0)-(e.resourceAfter??0)),0),
+  observedTalentTraceEvents:own.filter(e=>e.abilityId?.startsWith('V2_MASTERY:')).length,
+  eventCount:result.events.length,
+ };
+}
+export function masteryCombatMatrixDraft(options:MatrixOptions={}){
+ if(process.env.NODE_ENV==='production')fail('production_scope');
+ const classes=options.classIds??Object.keys(CLASS_ROLES_V2) as ClassIdV2[];
+ const scenarios=options.scenarios??['solo_duel','party_pressure'];
+ const seeds=options.seeds??[1];
+ const maxCases=options.maxCases??252;
+ if(!Number.isSafeInteger(maxCases)||maxCases<1||maxCases>10000||!classes.length||!scenarios.length||!seeds.length||
+  new Set(classes).size!==classes.length||classes.some(c=>!Object.hasOwn(CLASS_ROLES_V2,c))||
+  new Set(scenarios).size!==scenarios.length||scenarios.some(s=>s!=='solo_duel'&&s!=='party_pressure')||
+  new Set(seeds).size!==seeds.length||seeds.some(s=>!Number.isSafeInteger(s)||s<0))return fail('invalid_options');
+ const fixtures=masteryBuildFixturesDraft().filter(b=>classes.includes(b.classId)&&(options.includeThreePath!==false||b.kind!=='three_path'));
+ const plannedCases=fixtures.length*2*scenarios.length*seeds.length;
+ if(plannedCases>maxCases)return fail('case_budget');
+ const results: Array<{buildId:string;classId:ClassIdV2;kind:MasteryBuildFixtureDraft['kind'];points:number;specializationId:string;scenario:MasteryScenarioDraft;seed:number;arm:MasteryReviewArmDraft;metrics:ReturnType<typeof summarizeMasteryCombatDraft>}>=[];
+ for(const build of fixtures)for(let specIndex=0;specIndex<2;specIndex++)for(const scenario of scenarios)for(const seed of seeds){
+  const base=inputFor(build.classId,specIndex,scenario,seed),original=JSON.stringify(base);
+  const allocation={encounterId:'qa:'+base.seed,actorId:'QA_PLAYER_HERO',accountId:'qa-account',characterId:'qa-character',
+   classId:build.classId,level:LEVEL,revision:1,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:build.selectedNodeIds};
+  for(const arm of ARMS){
+   const prepared=prepareMasteryReviewArmDraft(base,[allocation],arm);
+   const authorities={talentReview:prepared.authority,aiPolicy:'tactical' as const};
+   const result=simulateCombatWithServerAuthoritiesV2(prepared.input,authorities);
+   if(options.verifyReplay&&JSON.stringify(result)!==JSON.stringify(simulateCombatWithServerAuthoritiesV2(prepared.input,authorities)))fail('non_deterministic_replay');
+   if(JSON.stringify(base)!==original)fail('baseline_mutated');
+   const metrics=summarizeMasteryCombatDraft(result);
+   if(arm!=='full'&&metrics.observedTalentTraceEvents!==0)fail('unexpected_talent_trace');
+   results.push({buildId:build.id,classId:build.classId,kind:build.kind,points:build.selectedNodeIds.length,
+    specializationId:base.players[0].combatV2!.specializationId,scenario,seed,arm,metrics});
+  }
+ }
+ return {policy:'mastery-combat-matrix-draft-20261215',level:LEVEL,equipment:'none',gems:'none',skillKit:'first-two-plus-endgame-spec-variant',plannedCases,
+  runCount:results.length,replayChecks:!!options.verifyReplay,results};
+}

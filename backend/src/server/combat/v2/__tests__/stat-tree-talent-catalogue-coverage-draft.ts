@@ -1,0 +1,63 @@
+/** Positive-path normalized-event coverage over every authored talent.
+ * Actual graph/authority and runtime are used here; no live combat or DB.
+ * Synthetic observations intentionally supply a qualifying trigger; this is
+ * not evidence of authored-skill activation rate or comparative balance. */
+import assert from 'node:assert/strict';
+import {MASTERY_DRAFTS,masteryNodeId} from '../stat-tree-mastery-draft';
+import {MAJOR_TALENT_DRAFTS,majorTalentNodeId} from '../stat-tree-major-talent-draft';
+import {masteryBuildFixturesDraft} from '../stat-tree-mastery-build-fixtures';
+import {CANDIDATE_MASTERY_POLICY} from '../stat-tree-mastery-migration-draft';
+import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type CompiledTalentDraft,type TalentAuthorityDraft} from '../stat-tree-talent-authority-draft';
+import {createTalentRuntimeDraft,type TalentEventDraft} from '../stat-tree-talent-runtime-draft';
+import {RESOURCE_BY_CLASS_V2,RESOURCE_CAP_V2} from '../class-resource-policy-v2';
+const catalogue=[...MASTERY_DRAFTS.map(r=>({...r,nodeId:masteryNodeId(r)})),...MAJOR_TALENT_DRAFTS.map(r=>({...r,nodeId:majorTalentNodeId(r)}))];
+const fixtures=masteryBuildFixturesDraft();
+const hero={id:'hero',hp:500,maxHp:1000},ally={id:'ally',hp:250,maxHp:1000},enemy={id:'enemy',hp:700,maxHp:1000};
+const consumers:Partial<Record<CompiledTalentDraft['action'],TalentEventDraft['kind']>>={
+ queued_damage:'offensive_cast',queued_crit_damage:'direct_hit',queued_spender_damage:'resource_spend',
+ queued_heal_echo:'effective_heal',queued_nature_damage:'offensive_cast'};
+function event(row:CompiledTalentDraft,kind:TalentEventDraft['kind']|'full_resource_spend',sequence:number,now:number,extra:Partial<TalentEventDraft>={}):TalentEventDraft{
+ const cap=RESOURCE_CAP_V2[RESOURCE_BY_CLASS_V2[row.classId]];
+ return {encounterId:'qa-coverage',actorId:'hero',sourceId:'native_skill',origin:'native',
+  kind:kind==='full_resource_spend'?'resource_spend':kind,sequence,actionSequence:sequence,now,eligible:true,successful:true,hostile:true,
+  owner:kind==='fatal_hit'?{...hero,hp:0}:hero,abilityId:'native_skill',
+  target:kind==='effective_heal'||kind==='ally_low_hp'?ally:enemy,allies:[hero,ally],
+  spent:cap,resourceBefore:cap,offensive:true,critical:true,element:'nature',effectId:'native-dot',tickIndex:sequence,
+  absorbed:100,nativeShield:true,shieldRemaining:0,healthLoss:200,beforeHp:kind==='ally_low_hp'?350:500,afterHp:0,
+  scripted:false,attemptedHeal:400,effectiveHeal:100,cooldowns:[{abilityId:'other',remainingMs:10000,nativeOffensive:true}],...extra};
+}
+function exercise(token:TalentAuthorityDraft,row:CompiledTalentDraft){
+ const runtime=createTalentRuntimeDraft(token);
+ const select=(rows:ReturnType<typeof runtime.dispatch>)=>rows.filter(r=>r.nodeId===row.nodeId);
+ if(row.trigger==='build_projection')return select(runtime.projection(1000,.35));
+ const start=event(row,row.trigger,1,100);
+ assert.deepEqual(select(runtime.dispatch({...start,origin:'gem',sequence:0})),[]);
+ let result=select(runtime.dispatch(start));
+ const consume=consumers[row.action];
+ if(consume){
+  assert.deepEqual(result,[]);
+  assert.deepEqual(select(runtime.dispatch(event(row,consume,2,101,{actionSequence:1}))),[]);
+  result=select(runtime.dispatch(event(row,consume,3,102)));
+ }else if(row.action==='ramping_periodic_damage'){
+  assert.deepEqual(result,[]);
+  result=select(runtime.dispatch(event(row,'periodic_hit',2,1100)));
+ }
+ assert.deepEqual(select(runtime.dispatch(event(row,row.trigger,0,1101))),[]);
+ return result;
+}
+const seen=new Set<string>();
+for(const authored of catalogue){
+ const fixture=fixtures.find(f=>f.classId===authored.classId&&f.talentNodeIds.includes(authored.nodeId));
+ if(!fixture)throw Error('missing_legal_coverage_fixture:'+authored.nodeId);
+ const token=issueTalentAuthorityDraft({encounterId:'qa-coverage',actorId:'hero',characterId:'qa-char',accountId:'qa-account',
+ classId:fixture.classId,level:fixture.level,revision:1,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds:fixture.selectedNodeIds});
+ const row=readTalentAuthorityDraft(token).talents.find(r=>r.nodeId===authored.nodeId);
+ if(!row||row.trigger!==authored.trigger||row.action!==authored.action)throw Error('coverage_catalogue_identity:'+authored.nodeId);
+ const result=exercise(token,row);
+ assert.equal(result.length,1,row.nodeId);
+ assert.ok(Number.isFinite(result[0].amount)&&result[0].amount>0,row.nodeId);
+ assert.deepEqual(result,exercise(token,row),row.nodeId+' deterministic replay');
+ seen.add(row.nodeId);
+}
+assert.equal(seen.size,108);
+console.log('PASS: all '+seen.size+' authored talent positive paths with legal allocation authority and normalized events');

@@ -13,7 +13,9 @@ import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from './skill-cat
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {masteryBuildFixturesDraft,type MasteryBuildFixtureDraft} from './stat-tree-mastery-build-fixtures';
 import {prepareMasteryReviewArmDraft,type MasteryReviewArmDraft} from './stat-tree-talent-engine-review';
-import {RESOURCE_CAP_V2} from './class-resource-policy-v2';
+import {RESOURCE_CAP_V2,RESOURCE_BY_CLASS_V2} from './class-resource-policy-v2';
+import {MASTERY_DRAFTS} from './stat-tree-mastery-draft';
+import {MAJOR_TALENT_DRAFTS} from './stat-tree-major-talent-draft';
 const ARMS=['baseline','static_only','full'] as const;
 export type MasteryScenarioDraft='solo_duel'|'party_pressure';
 type MatrixOptions={classIds?:readonly ClassIdV2[];scenarios?:readonly MasteryScenarioDraft[];seeds?:readonly number[];includeThreePath?:boolean;maxCases?:number;verifyReplay?:boolean};
@@ -31,6 +33,7 @@ function compileActor(cls:ClassIdV2,specIndex:number,id:string):CombatantDefinit
  // mechanics where possible within the legal three active skill slots.
  const kits:Partial<Record<ClassIdV2,readonly [readonly [string,number],readonly [string,number],readonly [string,number]]>>={
   BASTION:[['Bastion Challenge',specIndex],['Layered Fortress',specIndex],['Citadel Slam',1]],
+  DREADGUARD:[['Dread Challenge',specIndex],['Grim Resolve',specIndex],['Harbinger Strike',1]],
   WAYFINDER:[['Perfect Quarry',specIndex],['Windshot',0],['Heartseeker',1]],
   RAVAGER:[['Crush Guard',specIndex],['Titan Swing',specIndex],['Overpower',specIndex]],
   HEXWEAVER:[['Black Thread',specIndex===0?0:2],['Curse of Frailty',specIndex],['Hex Detonation',specIndex]],
@@ -42,9 +45,36 @@ function compileActor(cls:ClassIdV2,specIndex:number,id:string):CombatantDefinit
   if(!skill||!skill.variants[variant])return fail('authored_kit_variant');
   return {skillId:skill.id,variantId:skill.variants[variant].id};
  });
- return compileServerSkillBuildV2(true,{actor,verified:{classId:cls,level:LEVEL,ownedInstanceIds:new Set()},
+ const compiled=compileServerSkillBuildV2(true,{actor,verified:{classId:cls,level:LEVEL,ownedInstanceIds:new Set()},
   selected:{specializationId:spec.id,equipment:{},activeSkills:selected,
    talentRanks:{},signaturePassiveIds:[],capstoneId:spec.capstoneId},ownedItemsById:{},setsById:{}},true);
+ assertMasteryKitCoverageDraft(cls,compiled);
+ return compiled;
+}
+/** Necessary authored capability checks, not a guarantee of trigger frequency
+ * or a claim that the enemy/simulation actually supplies the opportunity. */
+export function assertMasteryKitCoverageDraft(cls:ClassIdV2,actor:CombatantDefinition){
+ const authored=actor.abilities,effects=authored.flatMap(a=>a.effects);
+ const rows=[...MASTERY_DRAFTS,...MAJOR_TALENT_DRAFTS].filter(r=>r.classId===cls);
+ const cap=RESOURCE_CAP_V2[RESOURCE_BY_CLASS_V2[cls]];
+ const hasSpend=authored.some(a=>a.combatV2?.spend==='all'||typeof a.combatV2?.spend==='number'&&a.combatV2.spend>0);
+ const hasFullSpend=authored.some(a=>a.combatV2?.spend==='all'||a.combatV2?.spend===cap);
+ const hasDirect=effects.some(e=>e.kind==='damage'&&e.damageType!=='true');
+ const hasNature=effects.some(e=>e.kind==='damage'&&e.damageType==='nature');
+ const hasDot=effects.some(e=>e.kind==='dot'&&e.damageType!=='true');
+ const hasShield=effects.some(e=>e.kind==='shield');
+ const hasHeal=effects.some(e=>e.kind==='heal');
+ const hasDebuff=effects.some(e=>e.kind==='debuff');
+ if(authored.length!==3||!hasDirect)return fail('kit_direct_'+cls);
+ for(const row of rows){
+  if(row.trigger==='resource_spend'&&!hasSpend||row.trigger==='full_resource_spend'&&!hasFullSpend||
+    row.trigger==='periodic_hit'&&!hasDot||row.trigger==='native_debuff_apply'&&!hasDebuff||
+    (row.trigger==='shield_absorb'||row.trigger==='shield_depleted'||row.action==='armor_to_shield_multiplier')&&!hasShield||
+    (row.trigger==='effective_heal'||row.action==='queued_heal_echo')&&!hasHeal||
+    (row.action==='queued_nature_damage'||row.action==='queued_spender_damage'&&cls==='WAYFINDER')&&!hasNature)
+     return fail('kit_trigger_'+cls+'_'+row.name);
+ }
+ return true;
 }
 function enemy(scenario:MasteryScenarioDraft):CombatantDefinition{
  const party=scenario==='party_pressure';

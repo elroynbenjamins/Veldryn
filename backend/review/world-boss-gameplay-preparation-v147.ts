@@ -39,6 +39,8 @@ export interface WorldBossPreparationPolicyV147{
  rosterGatheringRewardProof?:boolean;
  /** Separate extension for ordinary hunts and finite timed craft reservations. */
  rosterNativeRewardProof?:boolean;
+ /** Default-off Faith and mixed queue reward replay equivalence. */
+ rosterQueueFaithRewardProof?:boolean;
  /** Independent reviewed story boss cutover. No client-controlled activation. */
  storyBoss?:{statTreeAuthorityFromMs:number;compactSkillTreeAuthorityFromMs?:number};
  /** Explicit opt-in after the unapplied regional receipt guard is installed. */

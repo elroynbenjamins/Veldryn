@@ -3,6 +3,7 @@
  * custody proof and the final atomic snapshot commit. No DB reads in the
  * synchronous game reducer. Mixed queues and untracked starts fail closed.
  */
+import {assertFaithCustodyV170,assertFaithLaunchV170} from './world-boss-faith-custody-v170';
 import {isMixedQueueEntryV163,isMixedQueueActivityV163,verifyMixedQueueCombatV163,type MixedQueuePolicyV163} from './world-boss-mixed-queue-v163';
 import type {GameState,ActiveActivity,QueuedActivity} from '../../apps/mobile/src/core/types';
 import type {GatheringRateReview,QueueBoundaryReview} from '../../apps/mobile/src/core/game';
@@ -39,6 +40,7 @@ export async function prepareWorldBossGatheringQueueV140(sql:WorldBossSqlV110,in
   state.character.classTraining||!mixed&&state.character.activityQueueCombatRecovery||typeof input.verifyQueueAuthority!=='function')return fail('gathering_queue_unverified');
  await sql.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
  if(await input.verifyQueueAuthority()!==true)return fail('gathering_queue_unverified');
+ if(mixed)assertFaithCustodyV170(state);
  const entries=state.character.activityQueue??[];
  if(!Array.isArray(entries)||entries.length>50||entries.some(e=>!e||(mixed?!isMixedQueueEntryV163(e):e.kind!=='gathering')))return fail('gathering_queue_mixed_unsupported');
  if(state.activity&&(!mixed||SKILLS.includes(state.activity.kind))){
@@ -63,6 +65,7 @@ export async function prepareWorldBossGatheringQueueV140(sql:WorldBossSqlV110,in
  const boundaryReview:QueueBoundaryReview=(settled:GameState,entry:QueuedActivity,atMs:number)=>{
   if(settled.character?.id!==characterId||settled.activity||settled.character.classTraining||!mixed&&settled.character.activityQueueCombatRecovery||
    (mixed?!isMixedQueueEntryV163(entry):entry.kind!=='gathering')||!Number.isSafeInteger(atMs)||atMs<0||atMs>nowMs)return fail('gathering_queue_boundary_unverified');
+  if(mixed&&entry.kind==='faith')assertFaithLaunchV170(settled);
   const template=candidates.get(entry.targetId);
   if(mixed&&entry.kind==='combat'&&(!mixed.allowNewCombat||atMs<mixed.combatAuthorityFromMs))throw Error('Queued combat build is not ready. Refresh the build before continuing.');
   if(!template){if(mixed&&isMixedQueueEntryV163(entry))return settled;return fail('gathering_queue_boundary_unverified');}
@@ -97,6 +100,7 @@ export async function prepareWorldBossGatheringQueueV140(sql:WorldBossSqlV110,in
   boundaryReview.onStarted=(started,entry,atMs)=>{
    const a=started.activity;
    if(started.character?.id!==characterId||!a||!isMixedQueueActivityV163(a)||a.targetId!==entry.targetId||a.startedAtMs!==atMs||a.lastClaimAtMs!==atMs)return fail('gathering_queue_boundary_unverified');
+   assertFaithCustodyV170(started);
    if(entry.kind==='combat')verifyMixedQueueCombatV163(started,atMs,mixed);
    else if(entry.kind==='gathering'?!['mining','woodcutting','fishing','herbalism'].includes(a.kind):a.kind!==entry.kind)return fail('gathering_queue_boundary_unverified');
   };
@@ -124,6 +128,7 @@ export async function prepareWorldBossGatheringQueueV140(sql:WorldBossSqlV110,in
    * Only the reducer's exact reported offline-cap rebase can change a
    * binding's start timestamp while retaining its original activity ID. */
   finalSnapshot(result:GameState):Snapshot|null{
+   if(mixed)assertFaithCustodyV170(result);
    if(result.character?.id!==characterId||result.character.classTraining||!mixed&&result.character.activityQueueCombatRecovery||
     result.character.activityQueue?.some(e=>mixed?!isMixedQueueEntryV163(e):e.kind!=='gathering'||!GATHERING.some(n=>n.id===e.targetId&&SKILLS.includes(n.skillId))))return fail('gathering_queue_result_unverified');
    if(mixed&&result.activity&&!SKILLS.includes(result.activity.kind)){

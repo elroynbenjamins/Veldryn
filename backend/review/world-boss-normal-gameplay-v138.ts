@@ -7,7 +7,9 @@
 import {executeGameCommand,validateGameCommand,type GameCommandResult,type GameCommand} from '../../apps/mobile/src/core/game-commands';
 import {claimActivity,previewActivityReward} from '../../apps/mobile/src/core/game';
 import {captureGatheringRewardProofV168,assertGatheringRewardProofV168} from './world-boss-roster-reward-proof-v168';
-import {captureNativeRewardProofV169,assertNativeRewardProofV169,type RosterRewardProofV169} from './world-boss-roster-native-proof-v169';
+import {captureNativeRewardProofV169,assertNativeRewardProofV169} from './world-boss-roster-native-proof-v169';
+import {captureQueueRewardProofV170,assertQueueSharedInputsV170,assertQueueClaimEquivalentV170,type RosterRewardProofV170} from './world-boss-roster-queue-proof-v170';
+import {assertFaithCustodyV170} from './world-boss-faith-custody-v170';
 import {rosterSettlementOrderV167,assertUnsettledLaneV167,assertRosterLaneAtBoundaryV167,assertOtherLanesPreservedV167} from './world-boss-roster-settlement-v167';
 import {projectCharacter} from '../../apps/mobile/src/core/account-roster';
 import {assertParkedGatheringIsolationV166,assertParkedSharedInputsV166} from './world-boss-parked-isolation-v166';
@@ -84,6 +86,7 @@ export interface WorldBossNormalGameplayPortV138{
  rosterSettlementScouting?:boolean;
  rosterGatheringRewardProof?:boolean;
  rosterNativeRewardProof?:boolean;
+ rosterQueueFaithRewardProof?:boolean;
  verifyExtendedSwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,direction:'outgoing'|'incoming')=>Promise<boolean>;
  verifySwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,kind:'outgoing_gather'|'incoming_gather'|'idle')=>Promise<boolean>;
  /** Host must certify support for two consecutive normal revisions in one response. */
@@ -190,7 +193,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   if(saved.revision!==source.revision+1||saved.characterId!==nextId||digest(saved.state.activity)!==digest(result.state.activity))return fail('gathering_commit_readback_failed');
   return {saved,committed};
  };
- const switchRoster=async(sql:WorldBossSqlV110,scope:Scope,source:Source,previous:Snapshot|null,command:GameCommand,request:Request,fixedClockMs?:number,rewardProof?:RosterRewardProofV169)=>{
+ const switchRoster=async(sql:WorldBossSqlV110,scope:Scope,source:Source,previous:Snapshot|null,command:GameCommand,request:Request,fixedClockMs?:number,rewardProof?:RosterRewardProofV170)=>{
   const targetId=String(command.args?.id);
   if(!UUID.test(targetId)||targetId===scope.characterId)return fail('invalid_gathering_switch');
   if((extendedSwitch?!port.verifyExtendedSwitchFence:!port.verifySwitchFence)||!port.verifyAtomicSwitchCommit||await port.verifyAtomicSwitchCommit(sql,scope.accountId)!==true)return fail('gathering_switch_integration_pending');
@@ -223,13 +226,28 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
    const verifyReward=(result?:GameCommandResult)=>{
     if(!rewardProof)return;
     if(fixedClockMs===undefined||port.rosterGatheringRewardProof!==true)return fail('roster_reward_proof_policy_unverified');
-    if('mode' in rewardProof){if(port.rosterNativeRewardProof!==true)return fail('roster_reward_proof_policy_unverified');assertNativeRewardProofV169(rewardProof,p.state,previous,now,result);}
+    if('mode' in rewardProof){if(port.rosterNativeRewardProof!==true||((rewardProof.mode==='faith'||rewardProof.mode==='queue')&&port.rosterQueueFaithRewardProof!==true))return fail('roster_reward_proof_policy_unverified');if(rewardProof.mode!=='queue')assertNativeRewardProofV169(rewardProof,p.state,previous,now,result);}
     else assertGatheringRewardProofV168(rewardProof,p.state,previous,now,result);
    };
    verifyReward();
+   const queueProof=rewardProof&&'mode' in rewardProof&&rewardProof.mode==='queue'?rewardProof:undefined;
+   let shadow:GameCommandResult|undefined,shadowPlan:Awaited<ReturnType<typeof queuePlan>>|undefined;
+   if(queueProof){
+    if(!plan||queueProof.now!==now||(previous?.digest??null)!==queueProof.snapshotDigest)return fail('roster_queue_proof_scope_changed');
+    assertQueueSharedInputsV170(queueProof,queueProof.baseline,p.state);
+    // Each run owns its own mutable boundary-binding map. Reuse the exact
+    // claim command/options but never reuse the shadow's planner or save.
+    shadowPlan=await queuePlan(sql,scope,{...p,state:structuredClone(queueProof.baseline)},previous,now,current.revision);
+    shadow=executeGameCommand(queueProof.baseline,claim,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:childId,adminQa:false,gatheringRateReview:shadowPlan.rateReview,queueBoundaryReview:shadowPlan.boundaryReview,soloTree:shadowPlan.soloTree});
+   }
    const result=executeGameCommand(p.state,claim,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:childId,adminQa:false,gatheringRateReview:plan?plan.rateReview:worldBossGatheringRateHookV126(previous!.frozen),...(plan?{queueBoundaryReview:plan.boundaryReview,soloTree:plan.soloTree}:{})});
    if(result.state.character?.id!==scope.characterId)return fail('gathering_character_changed');
    verifyReward(result);
+   if(queueProof){
+    if(!shadow||!shadowPlan||!plan)return fail('roster_queue_proof_scope_changed');
+    assertQueueClaimEquivalentV170(queueProof,shadow,result,shadowPlan.finalSnapshot(shadow.state),plan.finalSnapshot(result.state),shadowPlan.readLaunches(),plan.readLaunches());
+   }
+   if(fixedClockMs!==undefined&&port.rosterQueueFaithRewardProof===true)assertFaithCustodyV170(result.state);
    if(plan)outgoing=plan.finalSnapshot(result.state);
    else if(!result.state.activity)outgoing=null;
    requireActivity(result.state,outgoing,now);
@@ -325,14 +343,15 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
    }
    let current=original,steps=0;
    const remaining=new Set(ids.filter(id=>!!projectCharacter(original.state,id).activity));
-   const proofs=new Map<string,RosterRewardProofV169>();
+   const proofs=new Map<string,RosterRewardProofV170>();
+   if(port.rosterQueueFaithRewardProof===true)assertFaithCustodyV170(original.state);
    if(port.rosterGatheringRewardProof===true){
     // Capture from the same authoritative timed-window projection at the
     // original revision. No shadow write or independent reward grant.
     const baseline=await prepare(sql,scope,original,now,true);
     for(const id of remaining){
      const lane=projectCharacter(baseline.state,id),snapshot=await loadSnapshot(sql,{accountId:scope.accountId,characterId:id});
-     const proof=captureGatheringRewardProofV168(lane,snapshot,now)??(port.rosterNativeRewardProof===true?captureNativeRewardProofV169(lane,snapshot,now):undefined);
+     const proof=(port.rosterQueueFaithRewardProof===true?captureQueueRewardProofV170(lane,snapshot,now):undefined)??captureGatheringRewardProofV168(lane,snapshot,now)??(port.rosterNativeRewardProof===true?captureNativeRewardProofV169(lane,snapshot,now,port.rosterQueueFaithRewardProof===true):undefined);
      if(proof)proofs.set(id,proof);
     }
    }
@@ -362,6 +381,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
    }
    if(remaining.size||current.characterId!==scope.characterId||steps<2||steps>6||current.revision!==original.revision+steps||digest((current.state.otherCharacters??[]).map(p=>p.character.id))!==digest((original.state.otherCharacters??[]).map(p=>p.character.id)))return fail('roster_settlement_readback_unverified');
    for(const id of ids){const lane=projectCharacter(current.state,id),sc={accountId:scope.accountId,characterId:id};assertRosterLaneAtBoundaryV167(lane,now);assertSwitchActivityV164(lane,await loadSnapshot(sql,sc),now);await readSwitchWalletV164(sql,sc,lane);}
+   if(port.rosterQueueFaithRewardProof===true)assertFaithCustodyV170(current.state);
    return {state:current.state,revision:current.revision,walletGold:current.characterGold,now,settlementSteps:steps};
   },
   async settleForScouting(sql:WorldBossSqlV110,scope:Scope,input:{revision:number;state:GameState;now:number;walletGold:number;settle:boolean;stopForRegional?:true;isolatedParkedGathering?:true}){

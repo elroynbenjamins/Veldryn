@@ -5,7 +5,8 @@ import {projectCharacter} from '../../apps/mobile/src/core/account-roster';
 import {settleOutOfCombatRecovery} from '../../apps/mobile/src/core/game';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 import {assertGatheringSharedInputsV168} from './world-boss-roster-reward-proof-v168';
-import {assertNativeSharedInputsV169,type RosterRewardProofV169} from './world-boss-roster-native-proof-v169';
+import {assertNativeSharedInputsV169} from './world-boss-roster-native-proof-v169';
+import {assertQueueSharedInputsV170,type RosterRewardProofV170} from './world-boss-roster-queue-proof-v170';
 import {assertSwitchLanePreservedV164} from './world-boss-roster-switch-v164';
 const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
 const digest=(v:unknown)=>enemyV2SnapshotDigest(v??null);
@@ -36,12 +37,12 @@ function rosterProgress(s:GameState){
   id:c.id,level:c.level,xp:c.xp,skills:projectCharacter(s,c.id).skills,
  })).sort((a,b)=>a.id.localeCompare(b.id));
 }
-export function assertUnsettledLaneV167(original:GameState,current:GameState,id:string,now:number,proof?:RosterRewardProofV169){
+export function assertUnsettledLaneV167(original:GameState,current:GameState,id:string,now:number,proof?:RosterRewardProofV170){
  const a=lane(original,id,now),b=lane(current,id,now);
  // Projecting the same hero also canonicalizes the character-specific
  // seasonal compatibility fields in the account. Compare the full rest.
  if(!a.activity||digest(local(a))!==digest(local(b)))return fail('roster_settlement_shared_inputs_changed');
- if(proof){if('mode' in proof)assertNativeSharedInputsV169(proof,a,b);else assertGatheringSharedInputsV168(proof,a,b);return;}
+ if(proof){if('mode' in proof){if(proof.mode==='queue')assertQueueSharedInputsV170(proof,a,b);else assertNativeSharedInputsV169(proof,a,b);}else assertGatheringSharedInputsV168(proof,a,b);return;}
  if(digest(shared(a))!==digest(shared(b))||digest(rosterProgress(original))!==digest(rosterProgress(current)))return fail('roster_settlement_shared_inputs_changed');
 }
 export function assertOtherLanesPreservedV167(before:GameState,after:GameState,outgoingId:string,now:number){

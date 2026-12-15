@@ -14,10 +14,11 @@ import {monsterMasteryCombatBonuses} from '../../apps/mobile/src/core/monster-ma
 import {offlineCapSeconds} from '../../apps/mobile/src/core/offline-cap';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 import type {Snapshot} from './world-boss-gathering-settlement-v126';
+import {assertFaithCustodyV170} from './world-boss-faith-custody-v170';
 import type {GatheringRewardProofV168} from './world-boss-roster-reward-proof-v168';
 const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
 const digest=(v:unknown)=>enemyV2SnapshotDigest(v??null);
-type Mode='combat'|'alchemy'|'processing';
+type Mode='combat'|'alchemy'|'processing'|'faith';
 const LOCAL=new Set(['character','inventory','overflow','activity','outOfCombatSinceMs','outOfCombatRegenRemainder','currentRegionId','quests','unlockedMonsterIds','exploredRouteIds','defeatedBossIds','skills','otherCharacters','account','rewardRemainders']);
 const counters=['longTermMetrics','monsterMasteryPoints','familyMasteryPoints'] as const;
 const safeAccount=(s:GameState)=>Object.fromEntries(Object.entries(s.account).filter(([k])=>k!=='professionMasteryByAction'&&!(counters as readonly string[]).includes(k)));
@@ -25,6 +26,7 @@ const safeShared=(s:GameState)=>Object.fromEntries(Object.entries(s).filter(([k]
 function supported(s:GameState):{mode:Mode;keys:string[];recipeId?:string}|undefined{
  const a=s.activity,c=s.character;
  if(!a||!c||a.guardCheckpointReviewV2||a.queueManaged||a.queueGoal||a.queueGoalCompletedAtMs!==undefined||a.huntGoal||c.activityQueue?.length||c.activityQueueCombatRecovery||c.activeIdleRuleIdV40||c.classTraining||c.activeMealBuff||s.account.equipmentCraftingQueue?.length)return;
+ if(a.kind==='faith'&&s.account.faithProgress?.version===1&&a.faithPractice){assertFaithCustodyV170(s);return {mode:'faith',keys:['xp:faith:seasonal:'+c.id]};}
  if(a.kind==='combat'&&MONSTERS.some(m=>m.id===a.targetId&&!m.boss))return {mode:'combat',keys:['combat:base-xp-fraction','combat:base-gold-fraction','combat:passive-exploration-xp-tenths']};
  if(a.kind==='alchemy'&&a.brew&&a.brew.recipeId===a.targetId&&Number.isSafeInteger(a.brew.remainingBatches)&&a.brew.remainingBatches>0)return {mode:'alchemy',recipeId:a.brew.recipeId,keys:[a.skillAffinity?affinityXpRemainderKey(c.id,'alchemy'):'xp:alchemy',`mastery:alchemy:${a.brew.recipeId}:yield`]};
  if(a.kind==='processing'&&a.processing&&a.processing.recipeId===a.targetId&&!isWinterHearthLightRecipe(a.processing.recipeId)&&Number.isSafeInteger(a.processing.remainingBatches)&&a.processing.remainingBatches>0)return {mode:'processing',recipeId:a.processing.recipeId,keys:[a.skillAffinity?affinityXpRemainderKey(c.id,a.processing.skillId):`xp:processing:${a.processing.skillId}`,`mastery:processing:${a.processing.recipeId}:yield`]};
@@ -49,6 +51,7 @@ function rateView(s:GameState,info:NonNullable<ReturnType<typeof supported>>){
   const m=monsterMasteryCombatBonuses(s,s.activity!.targetId);
   return {...base,damageMultiplier:m.damageMultiplier,materialBonus:m.materialBonus,companion:companionCombatContribution(s),stats:soloHuntEffectiveStats(s)};
  }
+ if(info.mode==='faith')return {...base,faithProgress:s.account.faithProgress};
  return {...base,mastery:professionMasteryMultipliers(info.recipeId!,s.account.professionMasteryByAction?.[info.recipeId!])};
 }
 function monotonic(before:Record<string,number>|undefined,after:Record<string,number>|undefined){
@@ -61,13 +64,13 @@ function masteryMonotonic(a:GameState,b:GameState){
 function laneOutcome(s:GameState,keys:readonly string[]){
  const c=s.character;
  if(!c)return fail('roster_native_lane_missing');
- return {id:c.id,xp:c.xp,level:c.level,gold:c.gold,hp:c.currentHp,activity:s.activity,skills:s.skills,inventory:s.inventory,overflow:s.overflow,bank:s.bank,food:c.equippedFoodId,preparation:c.preparation,classSkills:c.classSkills,classSkillRemainders:c.classSkillRemainders,equippedCombatCompanionId:c.equippedCombatCompanionId,remainders:remainders(s.rewardRemainders,keys),masteryMaterialRemainders:s.account.masteryMaterialRemainders};
+ return {id:c.id,xp:c.xp,level:c.level,gold:c.gold,hp:c.currentHp,activity:s.activity,skills:s.skills,inventory:s.inventory,overflow:s.overflow,bank:s.bank,food:c.equippedFoodId,preparation:c.preparation,classSkills:c.classSkills,classSkillRemainders:c.classSkillRemainders,equippedCombatCompanionId:c.equippedCombatCompanionId,remainders:remainders(s.rewardRemainders,keys),masteryMaterialRemainders:s.account.masteryMaterialRemainders,faith:c.faith,faithProgress:s.account.faithProgress};
 }
 export type NativeRewardProofV169=Readonly<{mode:Mode;accountId:string;characterId:string;now:number;activityDigest:string;keys:readonly string[];rateDigest:string;rewardDigest:string;outcomeDigest:string}>;
 export type RosterRewardProofV169=GatheringRewardProofV168|NativeRewardProofV169;
-export function captureNativeRewardProofV169(s:GameState,snapshot:Snapshot|null,now:number):NativeRewardProofV169|undefined{
+export function captureNativeRewardProofV169(s:GameState,snapshot:Snapshot|null,now:number,allowFaith=false):NativeRewardProofV169|undefined{
  const info=supported(s),c=s.character,a=s.activity,accountId=s.account.longTermAccountScopeId;
- if(!info||!c||!a||!accountId)return;
+ if(!info||!c||!a||!accountId||info.mode==='faith'&&!allowFaith)return;
  if(snapshot||!Number.isSafeInteger(now)||now<a.lastClaimAtMs)return fail('roster_native_proof_scope');
  const claim=claimActivity(structuredClone(s),now);
  if(claim.reward.activityResults?.length)return;
@@ -83,6 +86,7 @@ export function assertNativeRewardProofV169(proof:NativeRewardProofV169,s:GameSt
  const info=supported(s);
  if(!info||snapshot||now!==proof.now||info.mode!==proof.mode||digest(info.keys)!==digest(proof.keys)||s.character?.id!==proof.characterId||s.account.longTermAccountScopeId!==proof.accountId||digest(s.activity)!==proof.activityDigest||digest(rateView(s,info))!==proof.rateDigest)return fail('roster_native_proof_scope_changed');
  const claim=result??claimActivity(structuredClone(s),now);
+ if(proof.mode==='faith')assertFaithCustodyV170(claim.state);
  if(!claim.reward||digest(rewardView(s,claim.reward,proof.keys))!==proof.rewardDigest||digest(laneOutcome(claim.state,proof.keys))!==proof.outcomeDigest)return fail('roster_native_reward_changed');
  remainderDelta(s,claim.state.rewardRemainders,proof.keys);
 }

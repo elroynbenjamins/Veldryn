@@ -50,7 +50,7 @@ export interface ChestPhysicalPortsV70{
  /** Each method MUST use only this transaction's SQL connection. */
  readCanonicalSource(tx:ChestSqlV70,accountId:string,sourceKey:string):
   Promise<TrustedChestSourceV69>;
- readAccountOwnedDrops(tx:ChestSqlV70,accountId:string):
+ readAccountOwnedDrops(tx:ChestSqlV70,accountId:string,sourceKey?:string):
   Promise<readonly string[]>;
  isOwnedCharacter(tx:ChestSqlV70,accountId:string,characterId:string):
   Promise<boolean>;
@@ -210,7 +210,9 @@ export function createChestPostgresStoreV70(
      },
      readOwnedDropIds:async owner=>{
       if(owner!==accountId)throw Error('chest_v70_foreign_inventory');
-      return ports.readAccountOwnedDrops(conn,owner);
+      // Source-specific pools (e.g. staggered Party Event equipment) may
+      // scope missing-piece protection to the frozen earned reward tier.
+      return ports.readAccountOwnedDrops(conn,owner,sourceKey);
      },
      verifyRecipientCharacter:async(owner,id)=>{
       if(owner!==accountId||!UUID.test(id))

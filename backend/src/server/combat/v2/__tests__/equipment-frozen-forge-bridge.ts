@@ -1934,6 +1934,30 @@ function makeV21Loadout(classId:ClassIdV2,specIndex:0|1,targetTier:1|2|3|4,targe
     const fight=createGentleGemPartyPressureReviewV2(members,{region:profile.region,tier:profile.tier,enemy},
      [profile.id,partyIndex,spec,seed].join('_'));
     baseEncounters++;
+    // Native-only and mixed-generation mastery candidate. Explicitly opt-in;
+    // covers every native family, two party compositions, one seed each.
+    if(process.env.VELDRYN_REVIEW_NATIVE_MASTERY_GEMS==='1'&&profile.level===60&&partyIndex<2&&spec===0&&seed===0){
+     const rank3=(family:string)=>Array.from({length:3},()=>`gem:effect2_${family}:g5`);
+     const families:readonly [string,number,number][]=[
+      ['momentum',1,0],['execution',1,2],['predator',1,1],['ruin',2,1],
+      ['bulwark',0,0],['aegis',0,0],['last_stand',0,1],['retaliation',0,1],
+      ['mercy',3,1],['benediction',3,0],['guardians_gift',3,0],
+      ['sustenance',1,2],['cadence',1,1],['opportunist',2,1],
+     ];
+     const cases=families.map(([family,index,path])=>({family,result:fight.compareNativeMastery([{index,path}],[{index,gemIds:rank3(family)}])}));
+     assert.equal(cases.length,14);
+     const multi=fight.compareNativeMastery([{index:0,path:0},{index:1,path:1},{index:3,path:1}],
+      [{index:0,gemIds:rank3('bulwark')},{index:1,gemIds:rank3('cadence')},{index:3,gemIds:rank3('mercy')}]);
+     const sharedAegis=fight.compareNativeMastery([{index:0,path:0},{index:3,path:0}],
+      [{index:0,gemIds:rank3('aegis')},{index:3,gemIds:rank3('aegis')}]);
+     const mixed=fight.compareNativeMastery([{index:1,path:1}],[{index:1,gemIds:['gem:effect2_momentum:g5','gem:effect_momentum:g5','gem:effect_critical_surge:g5']}]);
+     const legacy=members[1].effects.find(e=>e.family==='effect_execution'&&e.rank===3)!.projection;
+     const crossGeneration=fight.compareNativeMastery([{index:0,path:0},{index:1,path:1},{index:3,path:1}],
+      [{index:0,gemIds:rank3('bulwark')},{index:3,gemIds:rank3('mercy')}],{index:1,projection:legacy});
+     assert.equal(multi.wearers,3);assert.equal(sharedAegis.wearers,2);assert.equal(crossGeneration.wearers,3);
+     assert.equal(multi.allocations,3);assert.equal(crossGeneration.allocations,3);
+     console.log('PRIVATE_NATIVE_MASTERY_GEMS '+JSON.stringify({cases,multi,sharedAegis,mixed,crossGeneration}));
+    }
     // Only on explicit request; reuse the first max-level party fixture.
     if(process.env.VELDRYN_REVIEW_MASTERY_GEMS==='1'&&profile.level===60&&partyIndex===0&&spec===0&&seed===0){
      const effect=(i:number,family:string)=>members[i].effects.find(e=>e.family===family&&e.rank===3)!.projection;

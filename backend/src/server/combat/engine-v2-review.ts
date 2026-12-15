@@ -808,9 +808,17 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const campHeal=worldBossGuardReview&&source.definition.team==='players'&&target.definition.team==='players'&&
       abilityId!=='V2_EQUIPMENT_TRAIT:restorative_bloom'&&abilityId!=='GEM_RENEWAL'?worldBossGuardReview.healingMultiplier:1;
     const masteryReceived=direct?(talentReview?.healReceived(now,source,target,abilityId)??0):0;
-    const amount=Math.max(0,(1+masteryReceived)*campHeal*(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*sourceMult*receivedMult*(source.definition.alchemyModifiers?.healing??1)*v2HealBonus*
+    const gemHeal=direct?(privateDamageGem?.supportMultiplier(now,source,target,abilityId,'heal')??1):1;
+    // Gem output is preserved; only mastery consumes remaining shared healing headroom.
+    const masteryHealBudget=mixedTalentGem&&masteryReceived>0?
+      reconcileGemTalentPositiveDraft('missing_hp_heal_multiplier',[{sourceId:'resolved_mastery',amount:masteryReceived}],resolvedGemSupportDraft(gemHeal)):undefined;
+    const masteryHealMultiplier=masteryHealBudget?.incrementalMultiplier??1+masteryReceived;
+    if(masteryHealBudget)events.push({atMs:now,type:'passive_trigger',actorId:source.definition.id,targetId:target.definition.id,
+      abilityId:'V2_MASTERY:shared_heal_output_budget',amount:masteryHealBudget.talentFraction,
+      detail:'private_qa_mastery:gem_heal_output_budget:'+masteryHealBudget.gemFraction+':'+masteryHealBudget.combinedFraction});
+    const amount=Math.max(0,masteryHealMultiplier*campHeal*(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*sourceMult*receivedMult*(source.definition.alchemyModifiers?.healing??1)*v2HealBonus*
       (direct&&source.combatV2?reactiveHealingMultiplierV2(source,target,now):1)*
-      forgeHealMultiplier*(direct?(privateDamageGem?.supportMultiplier(now,source,target,abilityId,'heal')??1):1)*
+      forgeHealMultiplier*gemHeal*
       // Derived Renewal and Restorative Bloom already include original heal multipliers.
       (eventType==='hot_tick'&&(abilityId==='GEM_RENEWAL'||abilityId==='V2_EQUIPMENT_TRAIT:restorative_bloom')
         ?1:(1+sync(source,'healing_done_pct'))*(1+sync(target,'healing_received_pct')))); const actual=Math.min(amount,target.definition.stats.maxHp-target.hp); target.hp+=actual; source.healingDone+=actual;

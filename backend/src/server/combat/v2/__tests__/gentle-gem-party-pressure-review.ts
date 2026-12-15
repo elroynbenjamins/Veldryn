@@ -7,7 +7,7 @@ import type {ReadyCheckRecord,ReadyRosterMember} from '../../../coop/ready-check
 import type {FrozenLoadoutSnapshot} from '../../../coop/loadout-snapshots';
 import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
 import {simulateCombatWithServerAuthoritiesV2 as simulateMasteryReview} from '../../engine-v2-review';
-import {issueTalentEngineReviewAuthority,issueTalentGemReviewAuthorityDraft} from '../stat-tree-talent-engine-review';
+import {issueTalentEngineReviewAuthority,issueTalentGemReviewAuthorityDraft,readTalentReviewCoverageDraft} from '../stat-tree-talent-engine-review';
 import {CANDIDATE_MASTERY_POLICY} from '../stat-tree-mastery-migration-draft';
 import {TALENT_CHANNEL_CAPS} from '../stat-tree-talent-synergy-draft';
 import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
@@ -21,7 +21,8 @@ import type {compileRealFrozenForgeActorV2} from '../equipment-frozen-forge-brid
 import type {reviewFrozenForgeSocketsV2} from '../frozen-forge-socket-review';
 import {gentleStatGemActorReviewV2} from './gentle-stat-gem-combat-review';
 import {reviewPotentAuthoredActorV2} from './potent-authored-output-combat-review';
-import {issuePrivateDamageGemAuthorityV2,authorizePrivateDamageGemReviewV2} from '../effect-gem-private-damage-authority';
+import {combinePrivateGemWearersQA,issueNativeEffectGemAuthorityV2,issuePrivateDamageGemAuthorityV2,authorizePrivateDamageGemReviewV2} from '../effect-gem-private-damage-authority';
+import {NATIVE_EFFECT_GEM_POLICY_V2,MIXED_EFFECT_GEM_POLICY_V2,type NativeEffectGemCopyV2} from '../native-effect-gem-channels';
 import {secondaryOffenseActorReviewV2,type SecondaryOffenseArm} from './secondary-offense-review';
 type Projection=ReturnType<typeof reviewFrozenForgeSocketsV2>;
 type Member={classId:ClassIdV2;accountId:string;characterId:string;revision:number;
@@ -52,7 +53,10 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
  const kit={...proposed,source:'server-persisted-v2' as const,revision:3};
  const verified=verifyPersistedPartyEnemyKitsV2([profile.enemy],kit);
  const kitDigest=enemyV2SnapshotDigest(kit);
- const run=(projections:readonly Projection[],players:CombatantDefinition[],mastery?:{index:number;path:number;empty:boolean})=>{
+ type NativeWearer={index:number;copies:readonly NativeEffectGemCopyV2[];mixed?:boolean};
+ type MasteryPick={index:number;path:number};
+ type MasteryCase=MasteryPick&{empty:boolean;additional?:readonly MasteryPick[]};
+ const run=(projections:readonly Projection[],players:CombatantDefinition[],mastery?:MasteryCase,native?:readonly NativeWearer[])=>{
   const input:CombatInput={seed,players,enemies:[...verified.enemies],maxDurationMs:60000,tickMs:100,...(profile.mitigationConstant===undefined?{}:{mitigationConstant:profile.mitigationConstant})};
   const roster:ReadyRosterMember[]=members.map((m,i)=>({accountId:m.accountId,characterId:m.characterId,
    ticketId:'QA_TICKET_'+i,role:CLASS_ROLES_V2[m.classId],originalEnqueuedAtMs:1,
@@ -82,22 +86,36 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
   assert.ok(effects.length<=1);
   const projection=effects[0];
   const projectionDigest=projection?enemyV2SnapshotDigest(projection):null;
-  const privateDamageGem=projection?issuePrivateDamageGemAuthorityV2(input,projection,
+  const nativeTokens=(native??[]).map(wearer=>{
+   const p={policy:wearer.mixed?MIXED_EFFECT_GEM_POLICY_V2:NATIVE_EFFECT_GEM_POLICY_V2,accountId:members[wearer.index].accountId,actorId:players[wearer.index].id,revision:members[wearer.index].revision,
+    equipmentDigest:projections[wearer.index].digest,wornIds:projections[wearer.index].equippedInstanceIds,copies:wearer.copies,releaseEnabled:false as const};
+   const digest=enemyV2SnapshotDigest(p);
+   assert.throws(()=>issueNativeEffectGemAuthorityV2(input,p,()=>false),/native_not_verified/);
+   return issueNativeEffectGemAuthorityV2(input,p,(candidate,d)=>d===inputDigest&&enemyV2SnapshotDigest(candidate)===digest);
+  });
+  const legacyToken=projection?issuePrivateDamageGemAuthorityV2(input,projection,
    (p,d)=>d===inputDigest&&enemyV2SnapshotDigest(p)===projectionDigest):undefined;
+  const tokens=[...nativeTokens,...(legacyToken?[legacyToken]:[])];
+  if(nativeTokens.length)assert.throws(()=>combinePrivateGemWearersQA(input,[nativeTokens[0],nativeTokens[0]]),/multi_owner/);
+  const privateDamageGem=tokens.length>1?combinePrivateGemWearersQA(input,tokens):tokens[0];
   const authorities={enemy,equipmentTrait,aiPolicy:'tactical' as const,rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,
    ...(privateDamageGem?{privateDamageGem}:{})};
   if(mastery){
    if(!privateDamageGem)throw Error('mastery_gem_fixture_requires_effect_gem');
-   const m=members[mastery.index],player=players[mastery.index],selectedNodeIds=mastery.empty?[]:
-    ['t1','t2','t3','t4','t5','t6','b0a','b0b','b0c','b0n','b0f','k'].map(x=>m.classId+':'+mastery.path+':'+x);
-   const allocations=[{encounterId:runId,actorId:player.id,accountId:m.accountId,characterId:m.characterId,
-    classId:m.classId,level:player.level,revision:m.revision,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds}];
+   const picks=[mastery,...(mastery.additional??[])];
+   assert.equal(new Set(picks.map(p=>p.index)).size,picks.length);
+   const allocations=picks.map(pick=>{
+    const m=members[pick.index],player=players[pick.index],selectedNodeIds=mastery.empty?[]:
+     ['t1','t2','t3','t4','t5','t6','b0a','b0b','b0c','b0n','b0f','k'].map(x=>m.classId+':'+pick.path+':'+x);
+    return {encounterId:runId,actorId:player.id,accountId:m.accountId,characterId:m.characterId,
+     classId:m.classId,level:player.level,revision:m.revision,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds};
+   });
    const paired=issueTalentGemReviewAuthorityDraft(input,allocations,{gem:privateDamageGem,enemy,equipment:equipmentTrait});
    assert.throws(()=>simulateMasteryReview(input,{...authorities,talentReview:issueTalentEngineReviewAuthority(input,allocations)}),/mixed_authority/);
    assert.throws(()=>simulateMasteryReview(input,{enemy,equipmentTrait,aiPolicy:'tactical',rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,talentReview:paired}),/mixed_gem_identity/);
    const result=simulateMasteryReview(input,{...authorities,talentReview:paired});
    assert.deepEqual(simulateMasteryReview(input,{...authorities,talentReview:paired}),result);
-   if(!mastery.empty&&projection?.effectResonanceReview?.families.length===1){
+   if(!mastery.empty&&!native?.length&&projection?.effectResonanceReview?.families.length===1){
     const group=projection.effectResonanceReview.families[0];
     const runtime=authorizePrivateDamageGemReviewV2(input,privateDamageGem,new Map(sources.map(s=>[s.actorId,s])),true)!;
     const owner=structuredClone(result.players[mastery.index]);
@@ -162,16 +180,65 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
      assert.ok(runtime.masterySecondaryShieldHp(101,owner)<1e-8);
     }
    }
+   if(native?.length){
+    const gear=new Map(sources.map(s=>[s.actorId,s]));
+    const original=sources[native[0].index],wrong=new Map(gear);
+    wrong.set(original.actorId,{...original,revision:original.revision+1});
+    assert.throws(()=>authorizePrivateDamageGemReviewV2(input,privateDamageGem,wrong,true),/equipment_binding/);
+    const coverage=readTalentReviewCoverageDraft(result);
+    assert.equal(coverage.length,picks.length);
+    for(const allocation of allocations){
+     const rows=coverage.find(r=>r.actorId===allocation.actorId)?.nodes;
+     assert.ok(rows);
+     const pick=picks.find(p=>players[p.index].id===allocation.actorId)!;
+     const prefix=allocation.classId+':'+pick.path+':';
+     assert.deepEqual(rows.map(n=>n.nodeId).sort(),mastery.empty?[]:[prefix+'b0n',prefix+'k'].sort());
+    }
+    // Probe shared Aegis ownership for two authored wearers on one recipient.
+    // These are fresh runtime objects; never mutate frozen encounter actors.
+    const aegis=native.filter(n=>n.copies.some(c=>c.gemId.startsWith('gem:effect2_aegis:')));
+    if(!mastery.empty&&aegis.length>=2){
+     const runtime=authorizePrivateDamageGemReviewV2(input,privateDamageGem,gear,true)!;
+     const casters=aegis.map(n=>{
+      const actor=structuredClone(result.players[n.index]);actor.alive=true;actor.hp=actor.definition.stats.maxHp;
+      const ability=actor.definition.abilities.find(a=>a.id.includes(':v2:')&&a.effects.some(e=>e.kind==='shield'&&!e.shieldReflectPct));
+      return {actor,ability,effect:ability?.effects.find(e=>e.kind==='shield'&&!e.shieldReflectPct)};
+     }).filter(c=>c.ability&&c.effect);
+     if(casters.length>=2){
+      const target=structuredClone(result.players.find(a=>!casters.some(c=>c.actor.definition.id===a.definition.id))!);
+      target.alive=true;target.hp=target.definition.stats.maxHp;target.shield=0;
+      const base=Math.min(10,target.definition.stats.maxHp*.01);
+      let expectedOwned=0,expectedNative=0;
+      for(const {actor,ability,effect} of casters){
+       runtime.beginAction(100,actor,ability!.id);
+       const grant=runtime.aegisBarrier(100,actor,target,ability!.id,base,effect!)!;
+       assert.ok(grant&&grant.amount>=base);
+       target.shield+=grant.amount;
+       expectedOwned+=grant.owned?grant.amount:grant.amount-base;
+       if(grant.owned)expectedNative+=base;
+      }
+      assert.ok(Math.abs(runtime.masteryOwnedShieldHp(101,target)-expectedOwned)<1e-8);
+      assert.equal(runtime.masterySecondaryShieldHp(101,target),0);
+      assert.ok(Math.abs(runtime.absorbOwned(101,target,target.shield)-expectedOwned)<1e-8);
+      const consumed=runtime.takeMasteryOwnedNativeAbsorption();
+      assert.ok(Math.abs(consumed.amount-expectedNative)<1e-8);
+      assert.equal(consumed.depleted,expectedNative>0);
+      assert.equal(runtime.takeMasteryOwnedNativeAbsorption().amount,0);
+      target.shield=0;
+      assert.ok(runtime.masteryOwnedShieldHp(101,target)<1e-8);
+     }
+    }
+   }
    return result;
   }
-  const result=simulateCombatWithServerAuthoritiesV2(input,authorities);
+  const result=native?.length?simulateMasteryReview(input,authorities):simulateCombatWithServerAuthoritiesV2(input,authorities);
   if(privateDamageGem){
    assert.throws(()=>simulateCombatWithServerAuthoritiesV2({...input,maxDurationMs:59900},
     {enemy,equipmentTrait,aiPolicy:'tactical',rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,privateDamageGem}),/scope_does_not_match|not_matching_compiled/);
    assert.throws(()=>simulateCombatWithServerAuthoritiesV2(input,{enemy,equipmentTrait,aiPolicy:'tactical',privateDamageGem}),/private_damage_gem_review_engine_scope/);
   }
   // Fresh private runtime probes, independent of the encounter's RNG.
-  if(privateDamageGem&&projection&&projection.effectResonanceReview?.families.length===1){
+  if(privateDamageGem&&!native?.length&&projection&&projection.effectResonanceReview?.families.length===1){
    const group=projection.effectResonanceReview.families[0];
    const runtime=authorizePrivateDamageGemReviewV2(input,privateDamageGem,new Map(sources.map(s=>[s.actorId,s])))!;
    const original=result.players.find(p=>p.definition.id===projection.forgeEvidence.actorId)!;
@@ -471,6 +538,21 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
  // Opt-in comparison uses the real existing Forge/roster/kit authority fixture.
  // Empty allocation must preserve gem-only outcomes; full candidate is measured
  // with the same frozen actors and RNG. No static tree rewards in this arm.
+ const verifyMasteryBudgets=(full:CombatResult)=>{
+  const traces=full.events.filter(e=>/^private_qa_mastery:gem_(damage|reduction|shield_output|heal_output)_budget:/.test(e.detail??''));
+  for(const e of traces){
+   const parts=e.detail!.split(':'),gem=Number(parts[2]),combined=Number(parts[3]);
+   const cap=parts[1]==='gem_reduction_budget'?TALENT_CHANNEL_CAPS.damage_reduction:
+    parts[1]==='gem_shield_output_budget'?TALENT_CHANNEL_CAPS.armor_to_shield_multiplier:
+    parts[1]==='gem_heal_output_budget'?TALENT_CHANNEL_CAPS.missing_hp_heal_multiplier:
+    parts[4]==='periodic'?TALENT_CHANNEL_CAPS.ramping_periodic_damage:TALENT_CHANNEL_CAPS.outgoing_damage;
+   assert.ok(Number.isFinite(gem)&&Number.isFinite(combined)&&Number.isFinite(e.amount));
+   assert.ok(Math.abs(combined-gem-e.amount!)<1e-8);
+   assert.ok(combined<=Math.max(cap,gem)+1e-8);
+  }
+  assert.ok(!full.events.some(e=>(e.type==='resource_gain'||e.type==='resource_spend')&&(e.abilityId?.startsWith('V2_MASTERY:')||e.abilityId?.startsWith('V2_QA_GEM_'))));
+  return traces;
+ };
  const compareMastery=(index:number,p:Projection,path:number)=>{
   const projections=empty.map((x,i)=>i===index?p:x);
   assert.ok(p.deferredEffectSources.length>0&&p.gemSources.length===0);
@@ -478,15 +560,7 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
   const emptyTree=run(projections,baseline,{index,path,empty:true});
   assert.deepEqual(emptyTree,control,'zero allocated talents preserve existing gem result');
   const full=run(projections,baseline,{index,path,empty:false});
-  const traces=full.events.filter(e=>e.detail?.startsWith('private_qa_mastery:gem_damage_budget:')||e.detail?.startsWith('private_qa_mastery:gem_reduction_budget:')||e.detail?.startsWith('private_qa_mastery:gem_shield_output_budget:'));
-  for(const e of traces){
-   const parts=e.detail!.split(':'),gem=Number(parts[2]),combined=Number(parts[3]);
-   const cap=parts[1]==='gem_reduction_budget'?TALENT_CHANNEL_CAPS.damage_reduction:
-    parts[1]==='gem_shield_output_budget'?TALENT_CHANNEL_CAPS.armor_to_shield_multiplier:parts[4]==='periodic'?TALENT_CHANNEL_CAPS.ramping_periodic_damage:TALENT_CHANNEL_CAPS.outgoing_damage;
-   assert.ok(Number.isFinite(gem)&&Number.isFinite(combined)&&Number.isFinite(e.amount));
-   assert.ok(Math.abs(combined-gem-e.amount!)<1e-8);
-   assert.ok(combined<=Math.max(cap,gem)+1e-8);
-  }
+  const traces=verifyMasteryBudgets(full);
   assert.ok(!full.events.some(e=>e.type==='resource_gain'&&(e.abilityId?.startsWith('V2_MASTERY:')||e.abilityId?.startsWith('V2_QA_GEM_'))));
   const terminalRecovery=full.events.filter(e=>e.type==='heal'&&e.abilityId?.startsWith('V2_QA_GEM_'));
   assert.ok(terminalRecovery.every(e=>Number.isFinite(e.amount)&&(e.amount??0)>0));
@@ -497,5 +571,29 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
   const projections=empty.map((x,i)=>i===index?p:x);
   assert.throws(()=>run(projections,baseline,{index,path,empty:false}),/unsupported_gem_channel/);
  };
- return Object.assign(compareGem,{compareSecondaryOffense,compareMastery,rejectMastery});
+ // Explicit native/mixed-generation opt-in on the same frozen encounter,
+ // including multi-wearer and multi-allocation cases. No static tree rewards.
+ const compareNativeMastery=(picks:readonly MasteryPick[],wearers:readonly {index:number;gemIds:readonly string[]}[],
+  legacy?:{index:number;projection:Projection})=>{
+  assert.ok(picks.length>0&&wearers.length>0);
+  assert.equal(new Set(wearers.map(w=>w.index)).size,wearers.length);
+  if(legacy)assert.ok(wearers.every(w=>w.index!==legacy.index));
+  const native=wearers.map(w=>{
+   const worn=empty[w.index].equippedInstanceIds;
+   assert.ok(worn.length>=w.gemIds.length);
+   return {index:w.index,copies:w.gemIds.map((gemId,i)=>({instanceId:worn[i],gemId,rollPercent:120})),
+    mixed:w.gemIds.some(id=>id.startsWith('gem:effect_'))};
+  });
+  const projections=legacy?empty.map((p,i)=>i===legacy.index?legacy.projection:p):empty;
+  const config={...picks[0],additional:picks.slice(1)};
+  const control=run(projections,baseline,undefined,native);
+  assert.deepEqual(run(projections,baseline,{...config,empty:true},native),control,'native gem-only parity with empty mastery');
+  const full=run(projections,baseline,{...config,empty:false},native);
+  const traces=verifyMasteryBudgets(full);
+  assert.equal(JSON.stringify(members),snapshots);
+  return {wearers:wearers.length+(legacy?1:0),allocations:picks.length,beforeReason:control.reason,afterReason:full.reason,
+   before:control.players.map((_,i)=>measure(control,i)),after:full.players.map((_,i)=>measure(full,i)),
+   sharedBudgetTraces:traces.length,releaseEnabled:false as const};
+ };
+ return Object.assign(compareGem,{compareSecondaryOffense,compareMastery,rejectMastery,compareNativeMastery});
 }

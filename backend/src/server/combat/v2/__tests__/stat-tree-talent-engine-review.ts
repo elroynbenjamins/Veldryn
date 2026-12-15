@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
 import type {CombatInput,CombatantDefinition} from '../../types';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../stat-tree-constellation.generated';
-import {issueTalentEngineReviewAuthority,type TalentEngineReviewAuthority} from '../stat-tree-talent-engine-review';
+import {issueTalentEngineReviewAuthority,TALENT_ENGINE_REVIEW_ACTIONS,type TalentEngineReviewAuthority} from '../stat-tree-talent-engine-review';
 import {RESOURCE_BY_CLASS_V2} from '../class-resource-policy-v2';
 import type {ClassIdV2} from '../build-contract';
 
@@ -36,8 +36,9 @@ assert.ok(review.players[0].damageDone>baseline.players[0].damageDone,'Fatal Pre
 assert.deepEqual(simulateCombatWithServerAuthoritiesV2(input,{}),baseline,'omitting the private authority retains baseline');
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2(input,{talentReview:{} as TalentEngineReviewAuthority}),/stat_talent_engine_review_input_identity/);
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2({...input},{talentReview:authority}),/stat_talent_engine_review_input_identity/);
-const unsupported=fixture('HEXWEAVER');
-assert.throws(()=>issueTalentEngineReviewAuthority(unsupported,[allocation('HEXWEAVER',1)]),/stat_talent_engine_review_unported_talent/);
+assert.equal(TALENT_ENGINE_REVIEW_ACTIONS.size,22);
+const hex=fixture('HEXWEAVER');
+assert.ok(issueTalentEngineReviewAuthority(hex,[allocation('HEXWEAVER',1)]),'periodic mastery now accepted in private review');
 assert.throws(()=>issueTalentEngineReviewAuthority(input,[allocation('RAVAGER',0)]),/stat_talent_engine_review_actor_identity/);
 const duplicate=fixture('KNIFE_DANCER');duplicate.enemies[0].id='hero';
 assert.throws(()=>issueTalentEngineReviewAuthority(duplicate,[a]),/stat_talent_engine_review_scope/);
@@ -54,3 +55,38 @@ const hits=(r:typeof fast)=>r.events.filter(e=>e.type==='damage'&&e.actorId==='h
 assert.ok(hits(fast).length>=hits(normal).length);
 assert.ok(hits(fast).some((time,i)=>i>0&&time<hits(normal)[i]),'Speed changes actual basic attack cadence');
 console.log('PASS: private mastery engine authority, baseline parity, matched crit/speed runs and replay');
+
+// All 27 path allocations are now accepted. This proves catalogue/authority
+// coverage when executed, not that every mechanic has fired in combat.
+for(const cls of Object.keys(RESOURCE_BY_CLASS_V2) as ClassIdV2[]){
+ for(let path=0;path<3;path++){
+  const scenario=fixture(cls);
+  assert.ok(issueTalentEngineReviewAuthority(scenario,[allocation(cls,path)]),cls+':'+path);
+ }
+}
+const withTalent=(scenario:CombatInput,cls:ClassIdV2,path:number)=>simulateCombatWithServerAuthoritiesV2(scenario,{talentReview:issueTalentEngineReviewAuthority(scenario,[allocation(cls,path)])});
+// Fatal-hit survival must happen before the down event, and only once.
+const danger=fixture('RAVAGER');
+danger.players[0].stats.maxHp=100;danger.players[0].stats.defense=0;
+danger.enemies[0].stats.attackPower=100000;danger.enemies[0].basicAttackMs=1000;
+const mortal=simulateCombatWithServerAuthoritiesV2(danger,{}),defiant=withTalent(danger,'RAVAGER',2);
+const rescued=defiant.events.filter(e=>e.abilityId==='V2_MASTERY:RAVAGER:2:k'&&e.detail==='private_qa_mastery:survive_at_one_hp');
+assert.equal(rescued.length,1,'Death Defiant is once per encounter');
+assert.ok(defiant.events.some(e=>e.type==='down'&&e.targetId==='hero'&&e.atMs>rescued[0].atMs),'second fatal hit downs hero');
+assert.ok(!mortal.events.some(e=>e.abilityId==='V2_MASTERY:RAVAGER:2:k'));
+// Native DoT ticks use their actual application object and elapsed tick index.
+const dots=fixture('HEXWEAVER');
+dots.players[0].abilities=[{id:'review:v2:dot',name:'Review Hex',cooldownMs:20000,castTimeMs:0,priority:100,target:'current_target',effects:[{kind:'dot',damageType:'shadow',coeff:.5,tickMs:1000,durationMs:6000}]}];
+const baseDots=simulateCombatWithServerAuthoritiesV2(dots,{}),masteryDots=withTalent(dots,'HEXWEAVER',1);
+const dotEvents=(r:typeof masteryDots)=>r.events.filter(e=>e.actorId==='hero'&&e.type==='dot_tick'&&e.abilityId==='review:v2:dot');
+assert.ok(dotEvents(masteryDots).length>=3,'native DoT observed');
+assert.equal(dotEvents(masteryDots)[0].amount,dotEvents(baseDots)[0].amount,'first tick has no ramp');
+assert.ok(dotEvents(masteryDots).slice(1).reduce((n,e)=>n+(e.amount??0),0)>dotEvents(baseDots).slice(1).reduce((n,e)=>n+(e.amount??0),0),'later ticks gain ramp');
+// Overheal at full HP must create a capped, non-recursive shield plan.
+const dawn=fixture('DAWNKEEPER');
+dawn.players[0].abilities=[{id:'review:v2:heal',name:'Review Heal',cooldownMs:20000,castTimeMs:0,priority:100,target:'self',effects:[{kind:'heal',flat:10000}]}];
+const dawnReview=withTalent(dawn,'DAWNKEEPER',1);
+const barriers=dawnReview.events.filter(e=>e.type==='shield'&&e.abilityId==='V2_MASTERY:DAWNKEEPER:1:k');
+assert.ok(barriers.length>0&&barriers.every(e=>(e.amount??0)<=400),'overheal shield capped at 8% recipient Max HP');
+assert.ok(!dawnReview.events.some(e=>e.type==='resource_gain'&&e.abilityId?.startsWith('V2_MASTERY:')),'secondary shields cannot generate resources');
+console.log('PASS: all-path private authority, fatal-hit, periodic and overheal fixtures');

@@ -16,6 +16,7 @@ import {compileEquippedPartyEventSetsV59} from '../src/server/party/weekly-party
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
 import {runPartySettlementCheckpoint23,type PartySettlementCheckpointRequest23} from './party-event-settlement-checkpoint-23-review';
 import {runPartyIncrementalCheckpoint23,type PartyIncrementalCheckpointRequest23} from './party-event-incremental-checkpoint-23-review';
+import {runPartyMixedCheckpoint23,type PartyMixedCheckpointRequest23} from './party-event-mixed-checkpoint-23-review';
 import {encodePartyIncrementalPair23,decodePartyIncrementalPair23} from './party-event-incremental-cursor-codec-23';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 function fail(reason:string):never{throw Error('party_runebound_settlement_23_'+reason);}
@@ -68,10 +69,15 @@ export async function reviewPartyHuntMixedQueueSettlement23(pool:ChestPoolV70,po
 export async function reviewPartyHuntRepeatedQueueSettlement23(pool:ChestPoolV70,ports:SettlementPorts,scope:SettlementScope,qaEnabled=false){
  return reviewSettlement(pool,ports,scope,qaEnabled,undefined,undefined,false,undefined,'repeated');
 }
+/** Persist only disposable mixed-queue boundary projections. */
+export async function reviewPartyHuntMixedCheckpoint23(pool:ChestPoolV70,ports:SettlementPorts,request:PartyMixedCheckpointRequest23,qaEnabled=false){
+ if(!request)fail('invalid_mixed_checkpoint_request');
+ return reviewSettlement(pool,ports,request,qaEnabled,undefined,undefined,false,undefined,undefined,request);
+}
 async function reviewSettlement(pool:ChestPoolV70,ports:{
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
  resolveEntropyKey(version:string):Uint8Array;
-},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false,incremental?:IncrementalReviewRequest23,queueHandoff?:'handoff'|'tail'|'mixed'|'repeated'){
+},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false,incremental?:IncrementalReviewRequest23,queueHandoff?:'handoff'|'tail'|'mixed'|'repeated',mixedCheckpoint?:PartyMixedCheckpointRequest23){
  if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
  if(!scope||!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!Number.isSafeInteger(scope.expectedRevision)||scope.expectedRevision<1||
   typeof ports?.verifyDisposableFixture!=='function'||typeof ports.resolveEntropyKey!=='function')fail('invalid_scope');
@@ -114,6 +120,83 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   assertCompactRuntimeSupportV2(profile,'hunt');
   if(digest(profile)!==digest(frozen.compactSkills))fail('frozen_skills_not_current');
   const equipmentDigest=digest(verified),startedAtMs=activity.lastClaimAtMs;
+  if(mixedCheckpoint){
+   type Lane={state:GameState;legs:number;throughMs:number;done:boolean;reason:string|null;
+    recovery:PartyQueueRecoveryLaunch23|null;receipt:null|{setId:PartyHuntSettlementSet23|null;cursorDigest:string;rewardDigest:string;equipmentDigest:string}};
+   type Pair={baseline:Lane;projected:Lane};
+   const begin=():Pair=>{
+    const lane=():Lane=>({state:JSON.parse(JSON.stringify(state)),legs:0,throughMs:startedAtMs,done:false,reason:null,recovery:null,receipt:null});
+    return {baseline:lane(),projected:lane()};
+   };
+   const validate=(pair:Pair,endMs:number)=>{
+    for(const lane of [pair.baseline,pair.projected]){
+     const hero=lane.state?.character,a=lane.state?.activity;
+     if(!hero||hero.id!==scope.characterId||lane.state.account.longTermAccountScopeId!==scope.accountId||
+      !Number.isSafeInteger(lane.legs)||lane.legs<0||lane.legs>32||
+      !Number.isSafeInteger(lane.throughMs)||lane.throughMs<startedAtMs||lane.throughMs>endMs||
+      typeof lane.done!=='boolean'||(a&&(a.lastClaimAtMs<lane.throughMs||a.lastClaimAtMs>endMs))||
+      (!lane.done&&(a?.kind!=='combat'||a.startedAtMs!==a.lastClaimAtMs||a.lastClaimAtMs!==lane.throughMs))||
+      (lane.recovery&&(lane.done||a?.kind!=='combat'||a.startedAtMs!==lane.recovery.atMs||a.targetId!==lane.recovery.targetId)))
+      fail('mixed_checkpoint_lane_scope');
+    }
+   };
+   const advanceLane=async(prior:Lane,endMs:number,withSignatures:boolean):Promise<Lane>=>{
+    if(prior.done)return prior;
+    let current:GameState=JSON.parse(JSON.stringify(prior.state));
+    const a=current.activity,hero=current.character;
+    if(!hero||a?.kind!=='combat')fail('mixed_checkpoint_missing_hunt');
+    if(endMs-a.lastClaimAtMs<1000){
+     if(prior.recovery)fail('mixed_checkpoint_pending_recovery');
+     return {...prior,done:true,reason:'remaining_window_under_one_second'};
+    }
+    const earned=prior.legs===0?{buildRevision:tree.buildRevision,effects:tree.effects,compactSkills:profile}:
+     recompileQueuedGameplayBuildReview23(state,current,lockedTreeRow);
+    const projectedBuild=projectCompactRuntimeSupportV2(earned.compactSkills,'hunt');
+    assertCompactRuntimeSupportV2(projectedBuild.profile,'hunt');
+    const old=a.soloHuntTreeV2;
+    if(!old?.compactSkills||old.accountId!==scope.accountId||old.characterId!==scope.characterId||old.buildRevision!==earned.buildRevision)
+     fail('mixed_checkpoint_build_scope');
+    if(prior.legs>0){
+     const {omittedEffects:_,...frozenBuild}=old;
+     current={...current,activity:{...a,soloHuntTreeV2:{...frozenBuild,effects:earned.effects,compactSkills:projectedBuild.profile,
+      ...(projectedBuild.omitted.length?{omittedEffects:projectedBuild.omitted}:{})}}};
+    }
+    const nextTree={activeFromMs:Math.max(1,startedAtMs),projection:{...tree,effects:earned.effects,compactSkills:projectedBuild.profile}};
+    const {verified:copies}=await verifyEquippedPartyCopies23(tx,current,scope.accountId,scope.characterId,v=>ports.resolveEntropyKey(v),true);
+    const hooks=compileEquippedPartyEventSetsV59({characterId:scope.characterId,verifiedEquipped:copies.map(v=>v.piece),combatV2Enabled:true},true).hooks;
+    if(hooks.length>1)fail('mixed_checkpoint_ambiguous_signature');
+    const signature=hooks[0]?.setId??null;
+    if(signature!==null&&signature!=='PE_RUNEBOUND_VIGIL'&&signature!=='PE_WAYFARERS_PACT'&&signature!=='PE_MOONFANG_PURSUIT'&&signature!=='PE_ECHOHEART_VESTMENT')fail('mixed_checkpoint_signature');
+    const activeSet=withSignatures?signature:null;
+    if(prior.recovery&&!probePartyQueueRecovery23(current,endMs,activeSet,prior.recovery).ready)fail('mixed_checkpoint_recovery_unsafe');
+    const result=reviewPartyHuntMixedQueue23(current,endMs,activeSet,nextTree,true),final=result.finalState;
+    if(!final?.character||result.first.reward.kills!==result.first.cursor.completed.length||
+     (result.nextCombat&&(final.character.activityQueue?.length??0)>=(hero.activityQueue?.length??0)))fail('mixed_checkpoint_invalid_leg');
+    const next=final.activity,throughMs=next?.lastClaimAtMs??result.first.cursor.throughMs;
+    return {state:final,legs:prior.legs+1,throughMs,done:!result.nextCombat,reason:result.nextCombat?null:'terminal_projection',
+     recovery:result.recoveryLaunch,receipt:{setId:activeSet,cursorDigest:digest(result.first.cursor),rewardDigest:digest({combat:result.first.reward,noncombat:result.segments}),equipmentDigest:digest(copies)}};
+   };
+   const review=await runPartyMixedCheckpoint23(tx,mixedCheckpoint,{sourceDigest,equipmentDigest,buildDigest:digest(lockedTreeRow),startedAtMs,now,maxDurationMs:300000},{
+    begin,validate,completed:pair=>pair.baseline.done&&pair.projected.done,
+    advance:async(prior,endMs)=>({baseline:await advanceLane(prior.baseline,endMs,false),projected:await advanceLane(prior.projected,endMs,true)}),
+    validateTransition:(prior,next)=>{
+     for(const key of ['baseline','projected'] as const){
+      const a=prior[key],b=next[key];
+      if(a.done?digest(a)!==digest(b):b.throughMs<a.throughMs||b.legs<a.legs||b.legs>a.legs+1||
+       (b.legs===a.legs&&(!b.done||digest(a.state)!==digest(b.state))))fail('mixed_checkpoint_transition');
+     }
+    }
+   });
+   const summarize=(lane:Lane)=>({reward:null,projectedSaveDigest:digest(lane.state),characterXp:lane.state.character?.xp??null,
+    gold:lane.state.character?.gold??null,hp:lane.state.character?.currentHp??null,barrier:null,legs:lane.legs,throughMs:lane.throughMs,
+    done:lane.done,reason:lane.reason,recoveryCertificationPending:!!lane.recovery,receipt:lane.receipt});
+   const baseline=summarize(review.projection.baseline),projected=summarize(review.projection.projected);
+   if(digest(state)!==sourceDigest)fail('source_state_mutated');
+   await tx.query(review.wrote?'COMMIT':'ROLLBACK');began=false;
+   return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
+    equipmentDigest,startedAtMs,throughMs:Math.min(baseline.throughMs,projected.throughMs),baseline,projected,truncated:review.metadata.endMs<now,
+    mixedCheckpoint:review.metadata,reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
+  }
   if(queueHandoff==='repeated'){
    const endMs=Math.min(now,startedAtMs+300000);
    const treeContext={activeFromMs:Math.max(1,startedAtMs),projection:{...tree,compactSkills:profile}};

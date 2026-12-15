@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {Image,Modal,Platform,Pressable,StyleSheet,Text,View,useWindowDimensions,type StyleProp,type ViewStyle} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {PLAYER_BADGE_LABELS,PLAYER_BADGE_DESCRIPTIONS,playerBadgeIds,profileBadgeIds,type PlayerBadgeIdentity,type PlayerBadgeId} from '../core/player-badges';
+import {PLAYER_BADGE_LABELS,PLAYER_BADGE_DESCRIPTIONS,playerBadgeIds,profileBadgeIds,premiumProfileBadgeIds,type PlayerBadgeIdentity,type PlayerBadgeId} from '../core/player-badges';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {recentScreenText} from '../i18n/recent-screens';
@@ -63,11 +63,12 @@ export function PlayerBadges({identity,size=22,showLabels=false}:{identity?:Play
 }
 /** The profile: up to three badges of the player's choosing, beside the automatic staff mark.
  * A profile has room for a collection; a chat line does not. */
-export function PlayerBadgeShowcase({identity,size=17,style,variant='framed'}:{identity?:PlayerBadgeIdentity;size?:number;style?:StyleProp<ViewStyle>;variant?:'framed'|'bare'}){
+export function PlayerBadgeShowcase({identity,size=17,style,variant='framed',includeEquipped=false}:{identity?:PlayerBadgeIdentity;size?:number;style?:StyleProp<ViewStyle>;variant?:'framed'|'bare';includeEquipped?:boolean}){
  const C=useGameTheme();
- const ids=profileBadgeIds(identity,useBadgeClock(identity));
+ const now=useBadgeClock(identity);
+ const ids=includeEquipped?premiumProfileBadgeIds(identity,now):profileBadgeIds(identity,now);
  if(!ids.length)return null;
- return <View style={[s.showcaseRow,variant==='framed'?[s.showcase,{borderColor:C.line,backgroundColor:C.dark?'rgba(3,4,5,.52)':'rgba(255,255,255,.58)'}]:s.bareShowcase,style]}>
+ return <View style={[s.showcaseRow,variant==='framed'?[s.showcase,{borderColor:C.line,backgroundColor:C.dark?'rgba(3,4,5,.52)':'rgba(255,255,255,.58)'}]:s.bareShowcase,includeEquipped&&s.expandedShelf,style]}>
   {ids.map(id=><PlayerBadge key={id} id={id} size={size} interactive/>)}
  </View>;
 }
@@ -85,4 +86,5 @@ const s=StyleSheet.create({
  showcaseRow:{flexDirection:'row',alignItems:'center',alignSelf:'flex-start',gap:5},
  showcase:{paddingHorizontal:5,paddingVertical:3,borderWidth:1,borderRadius:99},
  bareShowcase:{paddingVertical:2,paddingHorizontal:0},
+ expandedShelf:{maxWidth:'100%',flexWrap:'wrap'},
 });

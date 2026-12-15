@@ -1,6 +1,6 @@
 import {
  COLLECTIBLE_PLAYER_BADGE_IDS,SUPPORTER_BADGE_IDS,VIP_BADGE_IDS,MAX_EQUIPPED_PLAYER_BADGES,MAX_FEATURED_PLAYER_BADGES,
- normalizePlayerBadges,playerBadgeIds,profileBadgeIds,validatedFeaturedBadges,supporterTierMonths,visibleCollectiblePlayerBadgeIds,
+ normalizePlayerBadges,playerBadgeIds,profileBadgeIds,premiumProfileBadgeIds,usesPremiumProfileBadgeShelf,validatedFeaturedBadges,supporterTierMonths,visibleCollectiblePlayerBadgeIds,
  canEquipSupporterBadge,PLAYER_BADGE_DESCRIPTIONS,PLAYER_BADGE_LABELS,type PlayerBadgeIdentity,
 } from '../src/core/player-badges';
 function ok(value:unknown,message:string){if(!value)throw new Error(message);}
@@ -65,6 +65,12 @@ const shelf=normalizePlayerBadges({staff:'admin',supporter:true,supporterAvailab
 ok(playerBadgeIds(shelf,now).join(',')==='admin,founder','the name row is unchanged by a three-badge shelf');
 ok(profileBadgeIds(shelf,now).join(',')==='supporter_6m,veteran,founder','the profile shelf is exactly what the player featured, in their order');
 ok(profileBadgeIds(shelf,2000).length===0,'an expired identity shows no profile badges either');
+const premium=normalizePlayerBadges({staff:'admin',supporter:false,equippedBadgeId:'ascendant_dragon_sovereign',extras:['ascendant_dragon_sovereign'],featured:['founder','veteran','vip'],validUntilMs:2000});
+ok(premiumProfileBadgeIds(premium,now).join(',')==='founder,veteran,vip,admin,ascendant_dragon_sovereign','premium showcase retains all featured, staff and worn badges');
+ok(premiumProfileBadgeIds({...premium!,featured:['ascendant_dragon_sovereign','founder']},now).join(',')==='ascendant_dragon_sovereign,founder,admin','premium shelf de-duplicates the worn badge');
+ok(premiumProfileBadgeIds(premium,2000).length===0,'expired badges never move into the premium shelf');
+ok(usesPremiumProfileBadgeShelf(premium,now,'asterfall-night')&&usesPremiumProfileBadgeShelf(undefined,now,'premium:draconic-dominion:throne-of-embers')&&usesPremiumProfileBadgeShelf(undefined,now,'ascendant-paradox-example'),'premium badges and cosmetics select the spacious name layout');
+ok(!usesPremiumProfileBadgeShelf(shelf,now,'asterfall-night'),'ordinary showcases keep the name badge layout');
 const tooMany=normalizePlayerBadges({staff:null,supporter:false,featured:['founder','veteran','community_champion','event_champion'],validUntilMs:2000});
 ok(profileBadgeIds(tooMany,now).join(',')==='founder,veteran,community_champion','a server shelf longer than three is truncated client-side');
 const unearnedTier=normalizePlayerBadges({staff:null,supporter:true,supporterAvailable:true,supporterTierMonths:1,featured:['supporter_12m','founder'],validUntilMs:2000});
@@ -120,14 +126,15 @@ ok(badgeArt.includes('const source=PLAYER_BADGE_ARTWORK[id]')&&badgeArt.includes
 ok(storeArt.includes('vip:PLAYER_BADGE_ARTWORK.vip')&&storeArt.includes('vip_plus:PLAYER_BADGE_ARTWORK.vip_plus')&&storeArt.includes('supporter_monthly:PLAYER_BADGE_ARTWORK.supporter'),'all commerce membership icons come from the same catalogue');
 ok(!badgeArt.includes('vipMark')&&!badgeArt.includes("const vip=id==="),'old text-only VIP badge fallback is removed');
 ok(badgeArt.includes('export function PlayerBadges({identity,size=22'),'worn badges remain legible at compact 22dp');
-ok(badgeArt.includes('export function PlayerBadgeShowcase')&&badgeArt.includes('profileBadgeIds(identity,useBadgeClock(identity))'),'the profile shelf is its own component over the profile projection');
+ok(badgeArt.includes('export function PlayerBadgeShowcase')&&badgeArt.includes('profileBadgeIds(identity,now)')&&badgeArt.includes('premiumProfileBadgeIds(identity,now)'),'the profile shelf is its own component over the profile projection');
 ok(badgeArt.includes("variant='framed'")&&badgeArt.includes("bareShowcase:{paddingVertical:2,paddingHorizontal:0}"),'bare Ultra Luxe shelf does not alter the ordinary framed default');
 for(const file of ['components/PublicProfileScene.tsx','components/ProfileScenePreview.tsx']){
  const scene=read('src/'+file);
  ok((scene.match(/variant="bare"/g)??[]).length===3,'Celestial, Draconic and the shared Abyssal/Paradox branch use bare badge shelves in '+file);
  ok(scene.includes('<VerifiedCandidateShowcase'),'new pair uses verified renderer in '+file);
+ ok((scene.match(/includeEquipped size=/g)??[]).length===3&&scene.includes('includeEquipped={moveBadges}'),'dedicated and fallback premium scenes keep worn badges on the shelf in '+file);
 }
-for(const [path,marker] of [['components/PublicProfileScene.tsx','profile.playerBadges'],['components/profile/ProfileStage.tsx','badges.identity'],['components/profile/ProfileShowcasePanel.tsx','badges.identity']] as const)
+for(const [path,marker] of [['components/PublicProfileScene.tsx','badgeIdentity'],['components/profile/ProfileStage.tsx','badges.identity'],['components/profile/ProfileShowcasePanel.tsx','badges.identity']] as const)
  ok(read('src/'+path).includes('<PlayerBadgeShowcase identity={'+marker),'the profile badge shelf is shown on '+path);
 
 // The identity column is read against the portrait beside it: the name's line box starts

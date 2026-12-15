@@ -153,6 +153,14 @@ export function profileBadgeIds(identity:PlayerBadgeIdentity|undefined,nowMs=Dat
  if(!normalized||!Number.isFinite(nowMs)||normalized.validUntilMs<=nowMs)return [];
  return (normalized.featured??[]).slice(0,MAX_FEATURED_PLAYER_BADGES);
 }
+/** Premium showcase layout only: keep the name clear when a premium piece or badge is worn. */
+export function usesPremiumProfileBadgeShelf(identity:PlayerBadgeIdentity|undefined,nowMs:number,...cosmeticIds:(string|null|undefined)[]):boolean{
+ return cosmeticIds.some(id=>!!id&&(id.startsWith('premium:')||id.startsWith('ascendant-')))||playerBadgeIds(identity,nowMs).some(isUltraLuxeBadge);
+}
+/** Presentation-only union. The three stored featured slots and chat badge stay unchanged. */
+export function premiumProfileBadgeIds(identity:PlayerBadgeIdentity|undefined,nowMs=Date.now()):PlayerBadgeId[]{
+ return [...new Set([...profileBadgeIds(identity,nowMs),...playerBadgeIds(identity,nowMs)])];
+}
 /** Validate a showcase selection against what the account actually owns.
  * The server re-validates on write and on read; this keeps the picker honest. */
 export function validatedFeaturedBadges(value:unknown,owned:readonly EquippablePlayerBadgeId[]):EquippablePlayerBadgeId[]{

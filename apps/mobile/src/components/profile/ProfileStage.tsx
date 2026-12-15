@@ -26,7 +26,8 @@ import {radii,typography,type ThemeColors} from '../../theme/theme';
 import {useGameTheme} from '../../theme/ThemeContext';
 import {usePlayerBadges} from '../../online/PlayerBadgeProvider';
 import {CardBackground} from '../CardBackground';
-import {PlayerBadges,PlayerBadgeShowcase} from '../PlayerBadges';
+import {usesPremiumProfileBadgeShelf} from '../../core/player-badges';
+import {PlayerBadges,PlayerBadgeShowcase,useBadgeClock} from '../PlayerBadges';
 import {PlayerStyledName} from '../PlayerStyledName';
 import {ProfileFrameOverlay} from '../ProfileFrameOverlay';
 import {AnimatedProfileBorderGlows,ProceduralProfileBorderGlows,ProceduralProfileSceneEffect,ProfileSceneEffect} from '../ProfileCosmeticMotion';
@@ -47,6 +48,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
  const localPrivateName=useUltraLuxeNameSelection(!managedPrivateName&&active&&(ownedUltraLuxeTitles(state).length>0||sixLuxeNamesEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-')))).style;
  const privateName=managedPrivateName?managedPrivateName.style:localPrivateName;
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),badges=usePlayerBadges();
+ const badgeNow=useBadgeClock(badges.identity);
  const character=state.character;
  const accountId=useAuthSession().session?.user.id??'';
  const raw={background:character?.profileBackgroundId,border:character?.profileBorderId,pet:character?.selectedCosmeticPetId};
@@ -60,6 +62,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
  const visual=resolveTesterUltraLuxeVisuals({background:backgroundId,border:character.profileBorderId,displayedBadges:[]},{background:ownsBackground,border:ownsBorder,pet:false});
  const dedicated=ownsBackground&&ownsBorder&&((visual.background===CELESTIAL_IDS.background&&visual.border===CELESTIAL_IDS.border&&ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:celestial-sovereign:celestial-alignment'))||(visual.background===DRACONIC_IDS.background&&visual.border===DRACONIC_IDS.border&&ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:draconic-dominion:awakening-of-the-dragon')));
  const safeBackground=safe.background??'asterfall-night',newBackground=newLuxeBackground(safeBackground);
+ const moveBadges=usesPremiumProfileBadgeShelf(badges.identity,badgeNow,safeBackground,safe.border,character.profileEffectId);
  const scene=newBackground??profileBackgroundPreviewById.get(safeBackground),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===safeBackground);
  const borderAnimated=profileAnimatedPieceEnabled(state,'border',character.profileBorderId??''),effectAnimated=profileAnimatedPieceEnabled(state,'effect',character.profileEffectId??'');
  const borderArt=borderAnimated?cosmeticArtByBorder.get(character.profileBorderId??''):undefined,effectArt=effectAnimated?cosmeticArtByEffect.get(character.profileEffectId??''):undefined;
@@ -101,12 +104,12 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
     <ProfileIcon id={character.profileIconId} classId={character.classId} size={62} style={s.avatar}/>
     <View style={s.copy}>
      <View style={s.nameRow}>
-      <PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.name}/>
-      <PlayerBadges identity={badges.identity}/>
+      <PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} fitToWidth={moveBadges} style={s.name}/>
+      {moveBadges?null:<PlayerBadges identity={badges.identity}/>}
      </View>
      <Text numberOfLines={1} style={[s.title,ownedUltraLuxeTitleColor(state,title,C.dark)?{color:ownedUltraLuxeTitleColor(state,title,C.dark)}:undefined]}>{title}</Text>
      <Text numberOfLines={1} style={s.meta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}{trailing?' · '+trailing:''}</Text>
-     <PlayerBadgeShowcase identity={badges.identity} size={15} style={s.badgeShelf}/>
+     <PlayerBadgeShowcase identity={badges.identity} includeEquipped={moveBadges} size={15} style={s.badgeShelf}/>
     </View>
    </View>
   </View>

@@ -31,7 +31,6 @@ export function PartyEventChestClaims23({host,weekStartMs,expectedFamily,expecte
  const [view,setView]=useState<PartyChestView23|null>(null);
  const [selected,setSelected]=useState<PartyChestKind23|null>(null);
  const [opened,setOpened]=useState<PartyChestOpened23|null>(null);
- const [openedTier,setOpenedTier]=useState<number|null>(null);
  const [uncertain,setUncertain]=useState(false),[busy,setBusy]=useState(false);
  const [notice,setNotice]=useState('');
  const lock=useRef(false),mounted=useRef(true);
@@ -56,23 +55,23 @@ export function PartyEventChestClaims23({host,weekStartMs,expectedFamily,expecte
  const send=async()=>{
   if(lock.current||!selected||(!uncertain&&view?.chests.find(c=>c.kind===selected)?.state!=='earned'))return;
   lock.current=true;setBusy(true);setNotice('');
-  const kind=selected,tier=view?.gearTier??null;
+  const kind=selected;
   try{
    const result=await host.submit({kind:'open',weekStartMs,chestKind:kind});
    const confirmed=decodePartyChestOpened23(result.response,host.accountId,weekStartMs,kind,expectedFamily);
-   if(!confirmed)throw Error('party_chest_open_readback_invalid');
+   if(!confirmed||(view&&confirmed.gearTier!==view.gearTier))throw Error('party_chest_open_readback_invalid');
    // The committed claim is acknowledged independently of a later refresh.
    // A refresh failure must never turn a confirmed opening into a new roll.
    if(mounted.current){
-    setOpened(confirmed);setOpenedTier(tier);setSelected(null);setUncertain(false);setView(null);
+    setOpened(confirmed);setSelected(null);setUncertain(false);setView(null);
    }
    let inventoryRefreshFailed=false;
    try{await host.onOpened?.(confirmed);}catch{inventoryRefreshFailed=true;}
    try{
     const next=await read();
-    if(next.chests.find(c=>c.kind===kind)?.state!=='claimed')throw Error('claim_missing_from_view');
+    if(next.gearTier!==confirmed.gearTier||next.chests.find(c=>c.kind===kind)?.state!=='claimed')throw Error('claim_missing_from_view');
     if(mounted.current){
-     setView(next);setOpenedTier(next.gearTier);
+     setView(next);
      setNotice(inventoryRefreshFailed?'Chest confirmed. Refresh your character inventory separately.':'Chest confirmed and rewards refreshed.');
     }
    }catch{if(mounted.current)setNotice('Chest confirmed. Refresh the rewards view before opening another chest.');}
@@ -84,7 +83,7 @@ export function PartyEventChestClaims23({host,weekStartMs,expectedFamily,expecte
  };
  const selectedGuide=PARTY_CHEST_GUIDE_23.find(g=>g.kind===selected);
  const openedGuide=PARTY_CHEST_GUIDE_23.find(g=>g.kind===opened?.chestKind);
- const gear=opened?.gearPieceId&&openedTier?partyEquipmentTemplate23(opened.gearPieceId+':T'+openedTier):undefined;
+ const gear=opened?.gearPieceId?partyEquipmentTemplate23(opened.gearPieceId+':T'+opened.gearTier):undefined;
  const difficultyIndex=['standard','veteran','heroic'].indexOf(expectedDifficulty);
  return <><SectionV2 title="Adventure chests" domain="social" summary="Private review">
   <Text style={[typography.caption,{color:C.muted}]}>Open earned chests after verified settlement. Rewards are credited by the server, not by this screen.</Text>
@@ -118,11 +117,11 @@ export function PartyEventChestClaims23({host,weekStartMs,expectedFamily,expecte
    <Text style={[typography.bodyStrong,{color:C.good}]}>{opened.replayed?'Previously opened':'Chest opened'} · {openedGuide.title}</Text>
    <Text style={[typography.caption,{color:C.text}]}>Recorded rewards: {openedGuide.sigils} Sigils · {openedGuide.gold} Gold · {openedGuide.dust} Gem Dust · {openedGuide.essence} Companion Essence</Text>
    <View style={s.row}>{gear?<EquipmentArtwork item={gear.item} compact framed={false} size={48}/>:null}
-    <Text style={[typography.bodyStrong,s.flex,{color:C.text}]}>{opened.gearPieceId?'Equipment: '+(gear?.item.name??pretty(opened.gearPieceId)):'No equipment drop'}</Text></View>
+    <Text style={[typography.bodyStrong,s.flex,{color:C.text}]}>{opened.gearPieceId?'T'+opened.gearTier+' · '+(gear?.item.name??pretty(opened.gearPieceId)):'No equipment drop'}</Text></View>
    {opened.gearPieceId?<Text style={[typography.caption,{color:C.muted}]}>Delivered to the enrolled character at original settlement. Check the Equipment Pouch or inventory for the exact copy and its rolls.</Text>:null}
   </View>:null}
   {notice?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:C.muted}]}>{notice}</Text>:null}
- </SectionV2><PartyEquipmentCollection23 family={expectedFamily} gearTier={view?.gearTier??openedTier}/></>;
+ </SectionV2><PartyEquipmentCollection23 family={expectedFamily} gearTier={view?.gearTier??opened?.gearTier??null}/></>;
 }
 const s=StyleSheet.create({row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
  flex:{flex:1,minWidth:0},card:{padding:spacing.sm,borderWidth:1,borderRadius:8,gap:spacing.sm}});

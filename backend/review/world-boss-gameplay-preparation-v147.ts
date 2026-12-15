@@ -46,7 +46,7 @@ export interface WorldBossPreparationPolicyV147{
  /** Explicit opt-in after the unapplied regional receipt guard is installed. */
  regionalReceiptAuthority?:boolean;
  /** Separate regional API cutover, requires regional receipt guards and tree authority. */
- regionalCombat?:{statTreeAuthorityFromMs:number;regionalSkillTreeAuthorityFromMs?:number;compactSkillTreeAuthorityFromMs?:number};
+ regionalCombat?:{statTreeAuthorityFromMs:number;regionalSkillTreeAuthorityFromMs?:number;compactSkillTreeAuthorityFromMs?:number;/** Separate opt-in after level-60 balance, story access and client validation. */frostWyrmV171?:boolean};
 }
 export function createWorldBossGameplayPreparationV147(policy:WorldBossPreparationPolicyV147):WorldBossNormalGameplayPortV138['prepare']{
  if(!policy||typeof policy.earlyStarterChoiceAuthority!=='boolean'||typeof policy.scoutingIronwoodStoryAuthority!=='boolean'||typeof policy.randomRoll!=='function')return fail('gameplay_preparation_policy_unverified');

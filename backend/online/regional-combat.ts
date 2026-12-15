@@ -2,10 +2,10 @@ import {createHash} from 'node:crypto';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {frostWyrmPlayerSnapshot,sandTyrantPlayerSnapshot} from '../../apps/mobile/src/core/game';
 import {potionDef} from '../../apps/mobile/src/content/alchemy';
-import {FROST_WYRM_ENCOUNTER,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,REGIONAL_STORY_BOSS_BALANCE_VERSION,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossEncounter,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
+import {FROST_WYRM_ENCOUNTER,FROST_WYRM_LAUNCH60_CALIBRATION_CANDIDATE,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,REGIONAL_STORY_BOSS_BALANCE_VERSION,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossEncounter,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobile/src/core/progression';
 import type {CombatantDefinition} from '../src/server/combat/types';
-import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
+import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,FROST_WYRM_REGIONAL_COMBAT_V171,FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171,FROST_WYRM_STORY_BALANCE_VERSION_V171,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
 import {deriveOnlineCoopLoadout} from './coop-loadout';
 import {compileGameplayCompactSkillsV2,readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
@@ -78,14 +78,15 @@ export function resolveStoryBossReservationV1(reservation:RegionalCombatReservat
  const snapshot=reservedPlayer.storyBossSnapshot;
  const boss=Object.hasOwn(STORY_BOSSES_V1,reservation.contentId)?STORY_BOSSES_V1[reservation.contentId]:undefined;
  const version=reservedPlayer.storyBossBalanceVersion;
- if(version!==undefined&&version!==REGIONAL_STORY_BOSS_BALANCE_VERSION)throw new Error('unknown_story_boss_balance_version');
+ const frostCandidate=reservation.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171;
+ if(frostCandidate?(version!==FROST_WYRM_STORY_BALANCE_VERSION_V171||reservation.contentId!=='BOSS_003'||reservation.zoneId!=='ZONE_015'||reservation.kind!=='regional_boss'):version!==undefined&&version!==REGIONAL_STORY_BOSS_BALANCE_VERSION)throw new Error('unknown_story_boss_balance_version');
  // Only truly pre-story reservations may use the legacy engine. A versioned
  // attempt with a lost snapshot must not silently resolve a different fight.
  if(!boss||!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)){
   if(version!==undefined||snapshot!==undefined)throw new Error('invalid_story_boss_reservation');
   return undefined;
  }
- const encounter=version===undefined&&reservation.contentId==='BOSS_002'?SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER:boss.encounter;
+ const encounter=frostCandidate?FROST_WYRM_LAUNCH60_CALIBRATION_CANDIDATE:version===undefined&&reservation.contentId==='BOSS_002'?SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER:boss.encounter;
  const battle=simulateStoryBossBattle(encounter,snapshot,seed,'story');
  const healingDone=battle.events.reduce((total,event)=>total+(event.type==='class_skill'&&event.skillKind==='heal'?event.amount??0:0),0);
  return {
@@ -105,9 +106,11 @@ function projection(reservation:RegionalCombatReservationV1){
 }
 
 export class OnlineRegionalCombatRuntimeV1{
- constructor(private services:GameplayServices){}
+ constructor(private services:GameplayServices,private readonly frostWyrmCandidate=false){}
  async start(accountId:string,request:RegionalCombatStartRequestV1){
   const encounter=regionalCombatCatalogEntryV1(request.encounterId);if(!encounter)throw new GameplayError('unknown_regional_encounter');
+  const frost=encounter.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171;
+  if(frost&&!this.frostWyrmCandidate)throw new GameplayError('regional_encounter_not_active',403);
   const game=await this.services.rpc<LoadedGame>('load_online_game_server_v1',{p_account_id:accountId});
   if(!game.state?.character)throw new GameplayError('character_required');
   if(game.state.character.id!==request.characterId)throw new GameplayError('character_not_owned',403);
@@ -121,7 +124,7 @@ export class OnlineRegionalCombatRuntimeV1{
   const tree=await readEncounterTreeV2(this.services,accountId,game.state,game.version,game.serverNow,skillsEnabled||compactEnabled);
   const loadout=deriveOnlineCoopLoadout(accountId,game.state,game.version,tree?.effects);
   if(!loadout.legalEquipment)throw new GameplayError('illegal_equipment');
-  const access=await this.services.rpc<AccessResult>('regional_combat_access_server_v1',{p_account_id:accountId,p_character_id:request.characterId,p_zone_id:encounter.zoneId,p_content_id:encounter.contentId,p_required_level:rebaseLevel(encounter.level)});
+  const access=await this.services.rpc<AccessResult>(frost?'frost_wyrm_candidate_access_v171':'regional_combat_access_server_v1',{p_account_id:accountId,p_character_id:request.characterId,p_zone_id:encounter.zoneId,p_content_id:encounter.contentId,p_required_level:frost?encounter.level:rebaseLevel(encounter.level)});
   if(!access.allowed)throw new GameplayError(access.reason??'regional_encounter_locked',403);
   const role=deriveRole(loadout.classId),snapshot={...loadout.stats,role};
   const storyBoss=STORY_BOSSES_V1[encounter.contentId];
@@ -140,7 +143,7 @@ export class OnlineRegionalCombatRuntimeV1{
   const projectedCompact=wholeCompactSkills?projectCompactRuntimeSupportV2(wholeCompactSkills,'story'):undefined;
   const compactSkills=projectedCompact?.profile;
   if(compactSkills)assertCompactRuntimeSupportV2(compactSkills,'story');
-  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic,tree?.effects,compactSkills),storyBossBalanceVersion:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:compiled?{
+  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic,tree?.effects,compactSkills),storyBossBalanceVersion:frost?FROST_WYRM_STORY_BALANCE_VERSION_V171:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:compiled?{
    // Freeze authored coefficients and reactive metadata in the immutable
    // receipt. Subsequent build edits cannot alter a reserved encounter.
    stats:compiled.stats,abilities:compiled.abilities,combatV2:compiled.combatV2,tags:compiled.tags,
@@ -148,6 +151,7 @@ export class OnlineRegionalCombatRuntimeV1{
   }:undefined;
   const store=new RpcRegionalCombatStore(this.services,accountId,encounterTreeAuthorityActiveV2(this.services,game.serverNow)?game.version:undefined);
   const reservation=await startRegionalCombatV1({
+   allowFrostWyrmV171:frost&&this.frostWyrmCandidate,
    store,
    authorizer:{
     async assertEncounterUnlocked(){},
@@ -162,7 +166,8 @@ export class OnlineRegionalCombatRuntimeV1{
  }
  async cadence(accountId:string){
   const game=await this.services.rpc<LoadedGame>('load_online_game_server_v1',{p_account_id:accountId});
-  const encounters=await Promise.all(SUNSCAR_REGIONAL_COMBAT_CATALOG_V1.map(async encounter=>{
+  const catalog=this.frostWyrmCandidate?[...SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,FROST_WYRM_REGIONAL_COMBAT_V171]:SUNSCAR_REGIONAL_COMBAT_CATALOG_V1;
+  const encounters=await Promise.all(catalog.map(async encounter=>{
    const row=await this.services.rpc<CadenceRowV1>('regional_combat_cadence_server_v1',{p_account_id:accountId,p_encounter_id:encounter.encounterId,p_encounter_kind:encounter.kind});
    return {encounterId:encounter.encounterId,cooldownSeconds:row.cooldownSeconds,readyAtMs:row.readyAtMs??null,dailyWins:Math.max(0,Math.floor(row.dailyWins??0)),dailyCap:row.dailyCap??null,dailyResetAtMs:row.dailyResetAtMs??null};
   }));
@@ -181,6 +186,8 @@ export class OnlineRegionalCombatRuntimeV1{
 }
 
 export interface WorldBossRegionalDispatchV162{
+ /** Optional candidate-specific read projection. */
+ cadence?(accountId:string):ReturnType<OnlineRegionalCombatRuntimeV1['cadence']>;
  start(accountId:string,request:RegionalCombatStartRequestV1):ReturnType<OnlineRegionalCombatRuntimeV1['start']>;
  resolve(accountId:string,receiptId:string):ReturnType<OnlineRegionalCombatRuntimeV1['resolve']>;
 }
@@ -205,7 +212,8 @@ export function regionalCombatHandlerV1(services:GameplayServices){
    const path=new URL(request.url).pathname;
    if(path.endsWith('/regional-combat/status')){
     if(request.method!=='GET')return json({error:'method_not_allowed'},405);
-    return json(await runtime.cadence(accountId));
+    const selected=services.worldBossGameplayDispatch&&services.worldBossRegionalDispatch?.cadence?await services.worldBossGameplayDispatch.selectAccount(accountId):'normal';
+    return json(await (selected==='candidate'?services.worldBossRegionalDispatch!.cadence!(accountId):runtime.cadence(accountId)));
    }
    const match=path.match(/\/regional-combat\/([0-9a-fA-F-]+)$/);
    if(match){

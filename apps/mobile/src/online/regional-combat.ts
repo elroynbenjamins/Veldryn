@@ -4,7 +4,7 @@ declare const process:{env:Record<string,string|undefined>};
 const url=process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
-export {SUNSCAR_REGIONAL_ENCOUNTERS_V1} from '../core/regional-combat-catalog-v1';
+export {SUNSCAR_REGIONAL_ENCOUNTERS_V1,FROST_WYRM_REGIONAL_ENCOUNTER_V171} from '../core/regional-combat-catalog-v1';
 export type {RegionalCombatEncounterV1,RegionalCombatKindV1} from '../core/regional-combat-catalog-v1';
 import type {RegionalCombatCadenceStatusV1,RegionalCombatKindV1} from '../core/regional-combat-catalog-v1';
 
@@ -28,7 +28,7 @@ async function request(path:string,init:RequestInit){
  const accessToken=await token(),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
  try{
   const response=await fetch(`${url}/functions/v1/gameplay${path}`,{...init,signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${accessToken}`,apikey:key!,'Content-Type':'application/json',...(init.headers??{})}});
-  const payload=await response.json();if(!response.ok){const code=String(payload.error??'');const friendly:Record<string,string>={regional_story_locked:'Advance the Sunscar story before challenging this encounter.',regional_zone_not_active:'This Sunscar zone is not active on the server yet.',regional_encounter_not_active:'This regional encounter is not active on the server yet.',character_below_level:'Raise your character level before challenging this encounter.',illegal_equipment:'Your current equipment loadout is not eligible for this encounter.',character_not_owned:'Switch back to the selected character and retry.',regional_combat_cooldown:'This encounter is recovering. Try again shortly.',regional_boss_daily_cap:'Today’s Sand Tyrant clears are complete. The limit resets at 00:00 UTC.',tonic_not_carried:'That buff tonic is no longer carried. Choose another and retry.',invalid_tonic_selection:'That buff tonic cannot be used in this encounter.'};throw new Error(friendly[code]??payload.error??'Regional combat unavailable.');}
+  const payload=await response.json();if(!response.ok){const code=String(payload.error??'');const friendly:Record<string,string>={regional_story_locked:'Advance the regional story before challenging this encounter.',regional_zone_not_active:'This regional zone is not active on the server yet.',regional_encounter_not_active:'This regional encounter is not active on the server yet.',character_below_level:'Raise your character level before challenging this encounter.',illegal_equipment:'Your current equipment loadout is not eligible for this encounter.',character_not_owned:'Switch back to the selected character and retry.',regional_combat_cooldown:'This encounter is recovering. Try again shortly.',regional_boss_daily_cap:'Today’s regional boss clears are complete. The shared limit resets at 00:00 UTC.',tonic_not_carried:'That buff tonic is no longer carried. Choose another and retry.',invalid_tonic_selection:'That buff tonic cannot be used in this encounter.'};throw new Error(friendly[code]??payload.error??'Regional combat unavailable.');}
   return payload;
  }finally{clearTimeout(timeout);}
 }

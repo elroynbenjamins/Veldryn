@@ -4,13 +4,14 @@ import {createHash,randomUUID} from 'node:crypto';
 import {OnlineRegionalCombatRuntimeV1,storyBossTonicV1,type WorldBossRegionalDispatchV162} from '../online/regional-combat';
 import {GameplayError,type GameplayServices,type WorldBossGameplayDispatchV145} from '../online/gameplay';
 import {encounterTreeAuthorityActiveV2} from '../online/gameplay-tree-authority-v2';
-import {regionalCombatCatalogEntryV1} from '../src/server/combat/regional-combat-runtime-v1';
+import {regionalCombatCatalogEntryV1,FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171,FROST_WYRM_STORY_BALANCE_VERSION_V171}  from '../src/server/combat/regional-combat-runtime-v1';
 import {regionalGemSourceForEncounterV1} from '../src/server/equipment/gems/regional-gem-settlement-v1';
 import type {WorldBossPgV110} from '../src/server/combat/v2/world-boss-store-pg-v110';
 import type {WorldBossSqlV110} from '../src/server/combat/v2/world-boss-roster-live-v110';
 import type {WorldBossPreparationPolicyV147} from './world-boss-gameplay-preparation-v147';
 import type {createWorldBossNormalGameplayV138} from './world-boss-normal-gameplay-v138';
 import {assertDormantParkedLanesV165,assertDormantParkedUnchangedV165,assertRegionalIdleQueueV165} from './world-boss-cross-system-v165';
+import {frostWyrmCandidateAccessV171} from './world-boss-frost-wyrm-access-v171';
 import {lockedSave} from './world-boss-economy-v120';
 import {verifyWorldBossCombatCompanionV158} from './world-boss-combat-start-v158';
 const fail=(s:string):never=>{throw Error('world_boss_v110_'+s);};
@@ -20,6 +21,8 @@ const routes={
  load_online_game_server_v1:[account],
  read_gameplay_tree_server_v2:[account,character,['p_expected_version','bigint']],
  regional_combat_access_server_v1:[account,character,['p_zone_id','text'],['p_content_id','text'],['p_required_level','integer']],
+ frost_wyrm_candidate_access_v171:[account,character,['p_zone_id','text'],['p_content_id','text'],['p_required_level','integer']],
+ regional_combat_cadence_server_v1:[account,['p_encounter_id','text'],['p_encounter_kind','text']],
  reserve_regional_combat_tree_server_v2:[account,character,['p_request_id','text'],['p_request_hash','text'],receipt,['p_encounter_id','text'],['p_zone_id','text'],['p_encounter_kind','text'],['p_content_id','text'],['p_server_seed','text'],['p_player_definition','jsonb'],['p_expected_version','bigint'],['p_tonic_id','text']],
  load_regional_combat_server_v1:[account,receipt],
  commit_regional_combat_result_server_v1:[account,receipt,['p_result','jsonb']],
@@ -29,15 +32,20 @@ type Route=keyof typeof routes;
 type Config={pg:WorldBossPgV110;crossSystemQueues?:boolean;policy:WorldBossPreparationPolicyV147['regionalCombat'];select:WorldBossGameplayDispatchV145['selectAccount'];settle:ReturnType<typeof createWorldBossNormalGameplayV138>['settleForScouting']};
 type Receipt={receipt_id:string;character_id:string;request_hash:string;encounter_id:string;zone_id:string;encounter_kind:'standard'|'elite'|'regional_boss';content_id:string;player_definition:{storyBossTonicId?:string};result:{victory:boolean}|null};
 const scopeColumns='receipt_id::text,character_id::text,request_hash,encounter_id,zone_id,encounter_kind,content_id,player_definition,result';
-function runtime(sql:WorldBossSqlV110,accountId:string,policy:NonNullable<Config['policy']>,phase:'start'|'resolve',scope:{characterId?:string;revision?:number;receiptId?:string;sourceId?:string}){
+function runtime(sql:WorldBossSqlV110,accountId:string,policy:NonNullable<Config['policy']>,phase:'start'|'resolve'|'cadence',scope:{characterId?:string;revision?:number;receiptId?:string;sourceId?:string}){
  const rpc:GameplayServices['rpc']=async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
   if(!Object.hasOwn(routes,name)||args.p_account_id!==accountId)return fail('regional_rpc_scope');
-  const permitted=phase==='start'?['load_online_game_server_v1','read_gameplay_tree_server_v2','regional_combat_access_server_v1','reserve_regional_combat_tree_server_v2']:['load_regional_combat_server_v1','commit_regional_combat_result_server_v1','settle_regional_gem_source_server_v1'];
+  const permitted=phase==='start'?['load_online_game_server_v1','read_gameplay_tree_server_v2','regional_combat_access_server_v1','frost_wyrm_candidate_access_v171','reserve_regional_combat_tree_server_v2']:phase==='cadence'?['load_online_game_server_v1','regional_combat_cadence_server_v1']:['load_regional_combat_server_v1','commit_regional_combat_result_server_v1','settle_regional_gem_source_server_v1'];
   if(!permitted.includes(name))return fail('regional_rpc_scope');
   const fields=routes[name as Route];
   if(Object.keys(args).length!==fields.length||fields.some(([key])=>!Object.hasOwn(args,key)))return fail('regional_rpc_arguments');
   if(Object.hasOwn(args,'p_character_id')&&args.p_character_id!==scope.characterId||Object.hasOwn(args,'p_expected_version')&&args.p_expected_version!==scope.revision)return fail('regional_rpc_scope');
   if(phase==='resolve'&&(Object.hasOwn(args,'p_receipt_id')&&args.p_receipt_id!==scope.receiptId||name==='settle_regional_gem_source_server_v1'&&(args.p_receipt_key!=='regional:'+scope.receiptId||args.p_source_id!==scope.sourceId)))return fail('regional_rpc_scope');
+  if(name==='frost_wyrm_candidate_access_v171'){
+   if(policy.frostWyrmV171!==true||args.p_zone_id!=='ZONE_015'||args.p_content_id!=='BOSS_003'||args.p_required_level!==60||!scope.characterId)return fail('regional_rpc_scope');
+   return await frostWyrmCandidateAccessV171(sql,accountId,scope.characterId) as T;
+  }
+  if(name==='regional_combat_cadence_server_v1'){const encounter=typeof args.p_encounter_id==='string'?regionalCombatCatalogEntryV1(args.p_encounter_id):undefined;if(!encounter||encounter.kind!==args.p_encounter_kind||encounter.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&policy.frostWyrmV171!==true)return fail('regional_rpc_scope');}
   const params=fields.map(([key,cast])=>cast==='jsonb'?JSON.stringify(args[key]):args[key]);
   const call=fields.map(([,cast],i)=>'$'+(i+1)+'::'+cast).join(',');
   const r=await sql.query<{value:unknown}>('select public.'+name+'('+call+') as value',params);
@@ -46,7 +54,7 @@ function runtime(sql:WorldBossSqlV110,accountId:string,policy:NonNullable<Config
   if(name==='load_online_game_server_v1'&&(!v||v.version!==scope.revision||v.state?.character?.id!==scope.characterId))return fail('regional_save_readback');
   return v as T;
  };
- return new OnlineRegionalCombatRuntimeV1({...policy,rpc,authenticate:async()=>null,randomId:randomUUID,randomRoll:Math.random});
+ return new OnlineRegionalCombatRuntimeV1({...policy,rpc,authenticate:async()=>null,randomId:randomUUID,randomRoll:Math.random},policy.frostWyrmV171===true);
 }
 export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalDispatchV162{
  const policy=c.policy?{...c.policy}:undefined;
@@ -67,6 +75,7 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
   if(r.rows.length!==1||r.rows[0].busy!==false)return fail('regional_activity_busy');
  };
  return {
+  async cadence(accountId){return transact(accountId,async(sql,policy)=>{const save=await lockedSave(sql,accountId);return runtime(sql,accountId,policy,'cadence',{characterId:save.characterId,revision:save.revision}).cadence(accountId);});},
   async start(accountId,request){
    const encounter=regionalCombatCatalogEntryV1(request.encounterId);
    if(!encounter||!uuid.test(request.characterId)||!(/^[a-zA-Z0-9_-]{8,128}$/).test(request.requestId))throw new GameplayError('invalid_regional_request');
@@ -80,6 +89,7 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
      if(r.request_hash!==hash||r.character_id!==request.characterId||r.encounter_id!==encounter.encounterId)throw new GameplayError('idempotency_key_conflict',409);
      return {receiptId:r.receipt_id,encounterId:r.encounter_id,zoneId:encounter.zoneId,kind:encounter.kind,contentId:encounter.contentId,status:'ready_to_resolve' as const,tonicId:r.player_definition.storyBossTonicId??null};
     }
+    if(encounter.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&policy.frostWyrmV171!==true)throw new GameplayError('regional_encounter_not_active',403);
     if(!encounterTreeAuthorityActiveV2(policy,now))throw new GameplayError('regional_candidate_unavailable',503);
     const source=await lockedSave(sql,accountId),state=source.state;
     if(source.characterId!==request.characterId)throw new GameplayError('character_not_owned',403);
@@ -95,6 +105,7 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
     const started=await runtime(sql,accountId,policy,'start',{characterId:scope.characterId,revision:current.revision}).start(accountId,request);
     const proof=await sql.query<Receipt>('select '+scopeColumns+' from public.regional_combat_receipts_v1 where account_id=$1::uuid and receipt_id=$2::uuid',[accountId,started.receiptId]);
     if(proof.rows.length!==1||proof.rows[0].request_hash!==hash||proof.rows[0].character_id!==scope.characterId||proof.rows[0].result!==null)return fail('regional_reservation_unverified');
+    if(encounter.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&(proof.rows[0].zone_id!=='ZONE_015'||proof.rows[0].content_id!=='BOSS_003'||proof.rows[0].encounter_kind!=='regional_boss'||(proof.rows[0].player_definition as {storyBossBalanceVersion?:string}).storyBossBalanceVersion!==FROST_WYRM_STORY_BALANCE_VERSION_V171))return fail('regional_reservation_unverified');
     if(c.crossSystemQueues===true){const readback=await lockedSave(sql,accountId);assertRegionalIdleQueueV165(readback.state,current.state);assertDormantParkedUnchangedV165(current.state,readback.state);}
     return started;
    });

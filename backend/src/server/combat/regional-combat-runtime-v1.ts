@@ -6,10 +6,12 @@ import {SUNSCAR_BOSSES_V20,SUNSCAR_ENEMIES_V20,type SunscarBossV20,type SunscarE
 import {settleVerifiedRegionalGemEncounterV1,type RegionalGemEncounterKindV1,type RegionalGemSettlementResultV1,type RegionalGemSettlementRpcV1} from '../equipment/gems/regional-gem-settlement-v1';
 
 export type RegionalCombatEncounterKindV1='standard'|'elite'|'regional_boss';
+export type RegionalCombatZoneIdV1=SunscarZoneId|'ZONE_015';
+export const FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171='REGCOM_FROST_015_BOSS';
 
 export interface RegionalCombatCatalogEntryV1{
   encounterId:string;
-  zoneId:SunscarZoneId;
+  zoneId:RegionalCombatZoneIdV1;
   kind:RegionalCombatEncounterKindV1;
   contentId:string;
   name:string;
@@ -23,6 +25,10 @@ export const SUNSCAR_REGIONAL_COMBAT_CATALOG_V1:readonly RegionalCombatCatalogEn
   {encounterId:'REGCOM_SUN_009_ELITE',zoneId:'ZONE_009',kind:'elite',contentId:'SUNMON_014',name:'Observatory Elite',level:43},
   {encounterId:'REGCOM_SUN_010_BOSS',zoneId:'ZONE_010',kind:'regional_boss',contentId:'BOSS_002',name:'The Sand Tyrant',level:45},
 ] as const;
+
+/** Separately gated candidate; level is already on the launch-60 curve. */
+export const FROST_WYRM_REGIONAL_COMBAT_V171:Readonly<RegionalCombatCatalogEntryV1>={encounterId:FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171,zoneId:'ZONE_015',kind:'regional_boss',contentId:'BOSS_003',name:'Frost Wyrm',level:60};
+export const FROST_WYRM_STORY_BALANCE_VERSION_V171='frost-wyrm-launch60-v171' as const;
 
 export interface VerifiedRegionalPlayerV1{
   snapshot:VerifiedCombatSnapshot;
@@ -41,7 +47,7 @@ export interface RegionalCombatReservationV1{
   accountId:string;
   characterId:string;
   encounterId:string;
-  zoneId:SunscarZoneId;
+  zoneId:RegionalCombatZoneIdV1;
   kind:RegionalCombatEncounterKindV1;
   contentId:string;
   serverSeed:string;
@@ -86,6 +92,8 @@ export interface RegionalCombatRuntimeDepsV1{
   /** Resolves a regional boss from its frozen reservation. Returning undefined (for
    * example a reservation made before this resolver existed) falls back to the engine. */
   resolveBoss?(reservation:RegionalCombatReservationV1,seed:string):RegionalBossOutcomeV1|undefined;
+  /** Server-only new-reservation opt-in; resolution remains available after disabling it. */
+  allowFrostWyrmV171?:boolean;
   store:RegionalCombatStoreV1;
   authorizer:RegionalCombatAuthorizerV1;
   rewards:RegionalGemSettlementRpcV1;
@@ -148,8 +156,9 @@ function bossDefinition(source:SunscarBossV20):CombatantDefinition{
     tags:['regional_boss',source.zoneId],
   };
 }
-export function regionalCombatCatalogEntryV1(encounterId:string){return SUNSCAR_REGIONAL_COMBAT_CATALOG_V1.find(row=>row.encounterId===encounterId);}
+export function regionalCombatCatalogEntryV1(encounterId:string){return encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171?FROST_WYRM_REGIONAL_COMBAT_V171:SUNSCAR_REGIONAL_COMBAT_CATALOG_V1.find(row=>row.encounterId===encounterId);}
 export function buildRegionalCombatEnemyV1(entry:RegionalCombatCatalogEntryV1):CombatantDefinition{
+  if(entry.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171)throw Error('frost_wyrm_story_resolver_required');
   if(entry.kind==='regional_boss'){
     const boss=SUNSCAR_BOSSES_V20.find(row=>row.id===entry.contentId&&row.zoneId===entry.zoneId);
     if(!boss)throw new Error('regional_boss_content_missing');
@@ -184,10 +193,12 @@ function regionalReplayCuesV1(result:CombatResult):RegionalCombatReplayCueV1[]{
 export async function startRegionalCombatV1(deps:RegionalCombatRuntimeDepsV1,input:{accountId:string;characterId:string;encounterId:string;requestId:string;tonicId?:string}):Promise<RegionalCombatReservationV1>{
   if(!/^[a-zA-Z0-9_-]{8,128}$/.test(input.requestId))throw new Error('invalid_request');
   const encounter=regionalCombatCatalogEntryV1(input.encounterId);if(!encounter)throw new Error('unknown_regional_encounter');
+  if(encounter.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&deps.allowFrostWyrmV171!==true)throw Error('regional_encounter_not_active');
   await deps.authorizer.assertEncounterUnlocked({accountId:input.accountId,characterId:input.characterId,encounter});
   const verified=await deps.authorizer.loadVerifiedPlayer({accountId:input.accountId,characterId:input.characterId,encounter});
   if(verified.snapshot.characterId!==input.characterId)throw new Error('regional_snapshot_character_mismatch');
   const player={...combatantFromVerifiedSnapshot(verified.snapshot,[...verified.abilities]),...(verified.extra??{})};
+  if(encounter.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&(verified.extra?.storyBossBalanceVersion!==FROST_WYRM_STORY_BALANCE_VERSION_V171||!verified.extra.storyBossSnapshot))throw Error('invalid_story_boss_reservation');
   const requestHash=createHash('sha256').update(JSON.stringify({characterId:input.characterId,encounterId:encounter.encounterId,...(input.tonicId?{tonicId:input.tonicId}:{})})).digest().toString('hex');
   const reservation:RegionalCombatReservationV1={
     receiptId:deps.randomId(),requestId:input.requestId,requestHash,accountId:input.accountId,characterId:input.characterId,
@@ -211,6 +222,7 @@ export async function resolveRegionalCombatV1(deps:RegionalCombatRuntimeDepsV1,i
   if(!encounter||encounter.zoneId!==reservation.zoneId||encounter.contentId!==reservation.contentId||encounter.kind!==reservation.kind)throw new Error('regional_combat_receipt_content_mismatch');
   const seed='regional:'+reservation.serverSeed+':'+reservation.receiptId;
   const bossOutcome=encounter.kind==='regional_boss'?deps.resolveBoss?.(reservation,seed):undefined;
+  if(encounter.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&(!bossOutcome||(reservation.player as CombatantDefinition&{storyBossBalanceVersion?:string}).storyBossBalanceVersion!==FROST_WYRM_STORY_BALANCE_VERSION_V171))throw Error('invalid_story_boss_reservation');
   const stored:RegionalCombatStoredResultV1=bossOutcome?{...bossOutcome,receiptId:reservation.receiptId}:engineResult(reservation,encounter,seed);
   const committed=await deps.store.commitResult(stored);
   const reward=committed.result.victory?await settleVerifiedRegionalGemEncounterV1(deps.rewards,{accountId:input.accountId,receiptKey:'regional:'+reservation.receiptId,zoneId:reservation.zoneId,kind:gemKind(reservation.kind),victory:true}):undefined;

@@ -25,6 +25,9 @@ export const SUNSCAR_REGIONAL_ENCOUNTERS_V1:readonly RegionalCombatEncounterV1[]
  {id:'REGCOM_SUN_010_BOSS',zoneId:'ZONE_010',kind:'regional_boss',name:'The Sand Tyrant',level:45,contentId:'BOSS_002',summary:'Sunscar regional boss. Verified victories can award Grade III Effect Gems, recipes and Regional Catalysts.',gemGrade:3,gemChance:.0075,pityAt:100,recipeChance:.02,catalystChance:.05,cooldownSeconds:300,dailyVictoryCap:3},
 ] as const;
 
+/** UI-ready candidate descriptor, deliberately separate from Sunscar gem intel.
+ * Show only when the server's cadence contains this encounter. No gem pool authored. */
+export const FROST_WYRM_REGIONAL_ENCOUNTER_V171={id:'REGCOM_FROST_015_BOSS',zoneId:'ZONE_015',kind:'regional_boss',name:'Frost Wyrm',level:60,contentId:'BOSS_003',summary:'The Frostmarch finale at Wyrmspine. Challenge the Frost Wyrm with a verified Tier V build.',cooldownSeconds:300,dailyVictoryCap:3} as const;
 export function regionalGemIntelV1(encounter:RegionalCombatEncounterV1,pityBySource?:Readonly<Record<string,number>>){
  const pityAt=encounter.pityAt;
  const misses=pityAt?Math.max(0,Math.min(pityAt-1,Math.floor(pityBySource?.[encounter.zoneId]??0))):0;

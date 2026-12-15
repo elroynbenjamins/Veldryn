@@ -1,3 +1,4 @@
+import {reconcilePartySigils23} from '../src/server/party/weekly-party-sigil-reconciliation-23-review';
 /** Private account-bound rewards view and chest command. Unmounted.
  * Read reconciles both historical ledgers. Opening delegates to the existing
  * V69/V70 physical transaction, which rechecks proof independently. No RNG,
@@ -102,11 +103,7 @@ export function createPartyChestClaimHostReview23(pool:ChestPoolV70,ports:PartyC
     return {kind:def.kind,state:!eligible.has(source)?'locked':!e?'awaiting_entitlement':
      e.tier>5?'future_tier':'earned',route:null};
    });
-   const wallet=(await tx.query<{balance:string}>(
-    'SELECT balance::text AS balance FROM private.party_sigils_wallet_v65 WHERE account_id=$1::uuid',[accountId])).rows;
-   const sigilsBalance=Number(wallet[0]?.balance??0);
-   if(wallet.length>1||!Number.isSafeInteger(sigilsBalance)||sigilsBalance<0||sigilsBalance>2147483647||
-    (!wallet.length&&(unified.length>0||legacy.length>0)))fail('wallet_readback_invalid');
+   const sigilsBalance=await reconcilePartySigils23(tx,accountId,true);
    const time=(await tx.query<{ms:string}>('SELECT floor(extract(epoch from clock_timestamp())*1000)::bigint::text AS ms')).rows;
    const serverTimeMs=Number(time[0]?.ms);
    if(time.length!==1||!Number.isSafeInteger(serverTimeMs)||serverTimeMs<proof.week.settledAtUtcMs)fail('invalid_clock');

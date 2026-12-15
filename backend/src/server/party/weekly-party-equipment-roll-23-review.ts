@@ -10,7 +10,9 @@ import {planFrozenEarnedChestGearV82} from '../loot/chest-eq2-earned-bridge-v82'
 import type {EarnedChestEntitlementV80} from '../loot/chest-earned-entitlement-v80';
 import type {FrozenChestReceiptV69} from '../loot/chest-reward-settlement-v69';
 import {previewPartyEventEquipment23,partyEquipmentBaseStats23} from './weekly-party-equipment-templates-v66';
-import type {PartyGearSlotV51} from './weekly-party-event-gear-v51';
+import {partyEventGearPieceV51,type PartyGearSlotV51} from './weekly-party-event-gear-v51';
+import {deriveVerifiedPartyChestEvidenceV61,type PrivatePartyRewardProofV61} from './weekly-party-event-proof-v61';
+import {previewVerifiedPartyChestsV51} from './weekly-party-event-chests-v51';
 import {V2_SERVER_RARITY_BANDS,V2_SERVER_RARITY_BASE_MULTIPLIER,type V2Rarity} from '../equipment/equipment-crafting-v2-rolls';
 
 /** Pinned Workshop v9 armor/accessory ranges. Avoid importing the mobile
@@ -54,7 +56,7 @@ function equipmentBonusRange(tier:number,stat:BonusStat,slot:PartyGearSlotV51,ra
 
 export const PARTY_EVENT_ROLL_23_RELEASED=false;
 export const PARTY_EVENT_ROLL_23_VERSION='party-event-eq2-roll-23-review' as const;
-const fail=(why:string):never=>{throw Error('party_event_roll_23_'+why);};
+function fail(why:string):never{throw Error('party_event_roll_23_'+why);}
 function gate(qaEnabled:boolean){
  if(!qaEnabled||PARTY_EVENT_ROLL_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
 }
@@ -137,9 +139,11 @@ function draw(secret:Uint8Array,digest:string,label:string,max:number):number{
  }
  return fail('entropy_unavailable');
 }
-function roll(source:PartyRollSource23,secret:Uint8Array):PartyExactRollReview23{
+type PreparedRoll23=Pick<ReturnType<typeof prepare>,'recipientCharacterId'|'template'|'sourceDigest'>&{
+ item:Pick<ReturnType<typeof prepare>['item'],'sourceKey'|'accountId'|'dropIndex'|'templateKey'|'pieceId'|'setId'|'tier'>
+};
+function rollPrepared23({item,recipientCharacterId,template,sourceDigest}:PreparedRoll23,secret:Uint8Array):PartyExactRollReview23{
  if(!(secret instanceof Uint8Array)||secret.byteLength<32||secret.byteLength>512)fail('invalid_private_entropy');
- const {item,recipientCharacterId,template,sourceDigest}=prepare(source);
  const rng=(label:string,max:number)=>draw(secret,sourceDigest,label,max);
  const sample=rng('rarity',1_000_000);
  let cutoff=0;
@@ -172,9 +176,52 @@ function roll(source:PartyRollSource23,secret:Uint8Array):PartyExactRollReview23
   rarity:rarity.rarity,quality,baseStats,affixVersion:9,affixes,classRestriction:null,
   gemSockets:[],wearable:false,claimable:false,readyForIssuance:false,
  };
- // Detect a source callback changing the trusted records while we roll.
- if(prepare(source).sourceDigest!==sourceDigest)fail('frozen_source_modified');
  return {...body,snapshotDigest:enemyV2SnapshotDigest(body)};
+}
+function roll(source:PartyRollSource23,secret:Uint8Array):PartyExactRollReview23{
+ const prepared=prepare(source);
+ const result=rollPrepared23(prepared,secret);
+ if(prepare(source).sourceDigest!==prepared.sourceDigest)fail('frozen_source_modified');
+ return result;
+}
+
+/** Separate targeted exchange provenance. Never manufacture a chest hit or
+ * V80 entitlement for a purchase. The frozen V61 proof and selected piece
+ * determine the item; the caller must lock/recheck missing ownership and
+ * the weekly limit, and debit V65 in the same transaction as delivery. */
+export interface PartyExchangeRollSource23{
+ readonly accountId:string;
+ readonly proof:PrivatePartyRewardProofV61;
+ readonly pieceId:string;
+ readonly entropyKeyVersion:string;
+ readonly verifyPersistedSource:(digest:string)=>boolean;
+}
+function inspectExchange23(source:Omit<PartyExchangeRollSource23,'verifyPersistedSource'>):PreparedRoll23{
+ const e=deriveVerifiedPartyChestEvidenceV61(source.proof,source.accountId);
+ const piece=partyEventGearPieceV51(source.pieceId);
+ if(e.accountId!==source.accountId||!piece||piece.family!==e.family||
+  e.eligibleGearTier>5||!previewVerifiedPartyChestsV51(e).some(c=>c.kind==='participation')||
+  !/^[-a-zA-Z0-9_]{1,64}$/.test(source.entropyKeyVersion))fail('exchange_not_eligible');
+ const template=previewPartyEventEquipment23(piece.id,e.eligibleGearTier,true);
+ if(template.status!=='candidate_stats_only')fail('exchange_template_unavailable');
+ const recipientCharacterId=source.proof.roster.frozenCharacterId;
+ const item={sourceKey:'party-event:'+e.eventStartsAtUtcMs+':'+e.accountId+':exchange',
+  accountId:e.accountId,dropIndex:0,templateKey:template.templateKey,pieceId:piece.id,setId:piece.setId,tier:e.eligibleGearTier};
+ const sourceDigest=enemyV2SnapshotDigest({version:'party-event-exchange-roll-23-review',item,
+  recipientCharacterId,proof:source.proof,entropyKeyVersion:source.entropyKeyVersion,template,cost:60});
+ return {item,recipientCharacterId,template,sourceDigest};
+}
+export function fingerprintPartyExchangeRoll23(source:Omit<PartyExchangeRollSource23,'verifyPersistedSource'>,qaEnabled=false){
+ gate(qaEnabled);return inspectExchange23(source).sourceDigest;
+}
+export function reviewPartyExchangeRoll23(source:PartyExchangeRollSource23,secret:Uint8Array,qaEnabled=false){
+ gate(qaEnabled);
+ const prepared=inspectExchange23(source);
+ if(typeof source.verifyPersistedSource!=='function'||source.verifyPersistedSource(prepared.sourceDigest)!==true)
+  fail('unverified_exchange_source');
+ const result=rollPrepared23(prepared,secret);
+ if(inspectExchange23(source).sourceDigest!==prepared.sourceDigest)fail('exchange_source_modified');
+ return result;
 }
 export function reviewPartyExactRoll23(source:PartyRollSource23,secret:Uint8Array,qaEnabled=false){
  gate(qaEnabled);return roll(source,secret);

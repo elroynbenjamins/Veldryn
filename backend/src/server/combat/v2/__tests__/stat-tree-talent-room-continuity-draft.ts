@@ -6,7 +6,7 @@ import {RESOURCE_BY_CLASS_V2} from '../class-resource-policy-v2';
 import {CANDIDATE_MASTERY_POLICY} from '../stat-tree-mastery-migration-draft';
 import {issueTalentAuthorityDraft} from '../stat-tree-talent-authority-draft';
 import {createTalentRuntimeDraft,type TalentRoomCheckpointDraft,type TalentEventDraft} from '../stat-tree-talent-runtime-draft';
-import {issueTalentEngineReviewAuthority,prepareTalentNextRoomDraft} from '../stat-tree-talent-engine-review';
+import {issueTalentEngineReviewAuthority,prepareTalentNextRoomDraft,exportDurableTalentRoomDraft,prepareDurableTalentNextRoomDraft} from '../stat-tree-talent-engine-review';
 import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
 const allocation=(classId:ClassIdV2,path:number)=>({encounterId:'qa-run',actorId:'hero',accountId:'qa',characterId:'qa-hero',
  classId,level:60,revision:1,policyVersion:CANDIDATE_MASTERY_POLICY,
@@ -69,3 +69,14 @@ assert.equal(wonAgain.victory,true);
 assert.deepEqual(wonAgain,simulateCombatWithServerAuthoritiesV2(continuation.input,{talentReview:continuation.authority}));
 assert.equal(prepareTalentNextRoomDraft(wonAgain,room(2)).roomIndex,2);
 console.log('PASS: room checkpoints, encounter-once survival, remaining cooldowns, cleared transient queues and immutable room authority');
+
+const exported=exportDurableTalentRoomDraft(win,'receipt-0',null);
+const recovered=prepareDurableTalentNextRoomDraft(room(1),[allocation('RAVAGER',2)],
+ JSON.parse(JSON.stringify(exported.checkpoint)),{runId:exported.binding.runId,completedRoom:0,receiptId:'receipt-0',buildDigest:exported.binding.buildDigest});
+assert.equal(recovered.roomIndex,1);
+assert.deepEqual(recovered.input.initialPlayerState,continuation.input.initialPlayerState);
+assert.deepEqual(simulateCombatWithServerAuthoritiesV2(recovered.input,{talentReview:recovered.authority}),wonAgain);
+assert.throws(()=>prepareDurableTalentNextRoomDraft(room(1),[{...allocation('RAVAGER',2),revision:2}],exported.checkpoint,
+ {runId:exported.binding.runId,completedRoom:0,receiptId:'receipt-0',buildDigest:exported.binding.buildDigest}),/checkpoint_scope/);
+assert.throws(()=>prepareDurableTalentNextRoomDraft(room(1),[allocation('RAVAGER',2)],exported.checkpoint,
+ {runId:exported.binding.runId,completedRoom:1,receiptId:'receipt-0',buildDigest:exported.binding.buildDigest}),/room_checkpoint_sequence/);

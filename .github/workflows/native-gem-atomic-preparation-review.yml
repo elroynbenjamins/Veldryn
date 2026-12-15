@@ -1,0 +1,31 @@
+name: Native gem atomic preparation assembly review
+on:
+  push:
+    branches: ['review/2.0.2-native-gem-atomic-preparation']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/test-native-gem-preparation-review.mjs
+      - name: Assemble both rollback-only review profiles
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-gem-review"
+          for profile in fresh chest-prepared; do
+            node tools/build-native-gem-preparation-review.mjs "$profile" > "$RUNNER_TEMP/native-gem-review/$profile.sql"
+          done
+          sha256sum "$RUNNER_TEMP/native-gem-review/"*.sql
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-gem-rollback-only-preparation
+          path: ${{ runner.temp }}/native-gem-review/
+          retention-days: 7
+# Offline assembly only. No Supabase credentials or hosted SQL execution.

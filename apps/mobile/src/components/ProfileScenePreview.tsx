@@ -30,7 +30,7 @@ import {profileShowcaseStyles} from '../theme/profile-showcase-styles';
 import {useGameTheme} from '../theme/ThemeContext';
 import {LIVE_EVENT_CATALOG} from '../content/live-events';
 import {COLLECTIBLES} from '../content/collectibles';
-import {effectivePlayerNameStyle} from '../core/player-name-style';
+import {effectivePlayerNameStyle,type PlayerNameStylePreference} from '../core/player-name-style';
 import {PlayerStyledName} from './PlayerStyledName';
 import {ProfileFrameOverlay} from './ProfileFrameOverlay';
 import {AnimatedProfileBorderGlows,ProceduralProfileBorderGlows,ProceduralProfileSceneEffect,ProfileSceneEffect} from './ProfileCosmeticMotion';
@@ -41,15 +41,16 @@ import {ProfileBorderBackdrop} from './ProfileBorderBackdrop';
 import {profileSceneContentAnchors} from '../core/profile-frame-layout';
 import {CardBackground} from './CardBackground';
 import {personalBackgroundVariants} from '../theme/card-background-assets';
-import {PlayerBadges,PlayerBadgeShowcase,useBadgeClock} from './PlayerBadges';
+import {PlayerBadgeShowcase,useBadgeClock} from './PlayerBadges';
 import {usePlayerBadges} from '../online/PlayerBadgeProvider';
 import {CelestialSovereignPreview} from './profile/CelestialSovereignPreview';
 import {CELESTIAL_IDS,getEnabledCelestialAssets} from '../theme/celestial-integration-assets';
 import {CelestialStandardBackgroundEffects,CelestialStandardBorderEffects} from './profile/CelestialStandardEffects';
 
-export function ProfileScenePreview({state,backgroundId,active=false}:{state:GameState;backgroundId:string;active?:boolean}){
+export function ProfileScenePreview({state,backgroundId,active=false,managedPrivateName}:{state:GameState;backgroundId:string;active?:boolean;managedPrivateName?:{style?:PlayerNameStylePreference}}){
  const language=useGameLanguage();
- const privateName=useUltraLuxeNameSelection(active&&(ownedUltraLuxeTitles(state).length>0||sixLuxeNamesEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-')))).style;
+ const localPrivateName=useUltraLuxeNameSelection(!managedPrivateName&&active&&(ownedUltraLuxeTitles(state).length>0||sixLuxeNamesEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-')))).style;
+ const privateName=managedPrivateName?managedPrivateName.style:localPrivateName;
  const [previewWidth,setPreviewWidth]=useState(320),compact=previewWidth<300;
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),badges=usePlayerBadges();
  const character=state.character!;
@@ -60,7 +61,7 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
  const allowed=owned.map(c=>c.id);
  const safe=candidateAppearanceIds({...raw,displayedBadges:[]},allowed);
  const candidateTitle=owned.find(c=>c.titleName===character.profileTitle);
- const base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===safe.background);
+ const base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===(safe.background??'asterfall-night'));
  const badgeNow=useBadgeClock(badges.identity);
  const displayedBadges=[...playerBadgeIds(badges.identity,badgeNow),...profileBadgeIds(badges.identity,badgeNow)];
  const verifiedTitleId=candidateTitle?.titleId??ownedUltraLuxeTitles(state).find(t=>t.name===character.profileTitle)?.id;
@@ -87,7 +88,7 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
  const draconicBorder=!!draconic&&renderBorderId===DRACONIC_IDS.border;
  const standard=<View onLayout={event=>setPreviewWidth(event.nativeEvent.layout.width)} accessibilityLabel={profileT(language,"{name}'s profile preview with {background}",{name:character.name,background:background?.name??base?.name??''})} style={s.frame}>
   <View style={[s.surface,!!borderSource&&s.framedSurface]}>
-  <View style={s.scene}>
+  <View style={[s.scene,{height:Math.max(190,Math.round(previewWidth*205/340))-(borderSource?16:0)}]}>
    <ProfileBorderBackdrop borderId={borderArt||directBorder?renderBorderId:(borderRuntime?.fallbackBorderId??renderBorderId)} source={borderSource} existingInset={8}>
    {background?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(renderBackgroundId)??{wide:background.source,square:background.source}}/>:<RegionArtwork regionId={base!.region}/>}
    <View pointerEvents="none" accessible={false} style={s.shade}/>
@@ -95,11 +96,11 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
    {active&&celestialBackground?<CelestialStandardBackgroundEffects active={active} reduceMotion={state.settings.reduceMotion}/>:null}
    {effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={state.settings.reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
    </ProfileBorderBackdrop><View style={[s.identityPlate,compact?s.identityStackCompact:s.identityStack,compact&&s.compactIdentity]}>
-    <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={[s.name,compact&&s.compactName]}/><PlayerBadges identity={badges.identity}/></View>
+    <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={[s.name,compact&&s.compactName]}/></View>
     <Text numberOfLines={1} style={[s.title,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{character.profileTitle??profileT(language,"New Adventurer")}</Text>
     <Text numberOfLines={1} style={s.meta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
     <View style={s.identityFill}/>
-    {compact?null:<PlayerBadgeShowcase identity={badges.identity} size={15}/>}
+    <PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={compact?12:15}/>
    </View>
    <CharacterPortrait state={state} style={[s.character,compact&&s.compactCharacter]}/>
    {petSource&&<View style={[s.petBadge,{right:anchors.side,bottom:anchors.bottom}]}><Image source={petSource} accessibilityLabel={pet?.name??petCollectible?.name??profileT(language,"Pet preview")} resizeMode="contain" style={s.petImage}/></View>}
@@ -115,28 +116,28 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
  if(candidate)return <VerifiedCandidateShowcase collectionId={candidate.id} combatPower={candidate.id==='ascendant-abyssal-majesty'?undefined:combatPowerRating(state).total} fullSet={candidate.fullSet} alternatePetSource={petSource} active={active} reduceMotion={state.settings.reduceMotion} fallback={standard}
   portrait={<CharacterPortrait state={state} compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.draconicIdentity}>
-   <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.draconicName}/><PlayerBadges identity={badges.identity} size={12}/></View>
+   <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.draconicName}/></View>
    <UltraLuxeTitleText title={character.profileTitle??profileT(language,'New Adventurer')} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.draconicTitle}/>
    <Text numberOfLines={1} style={s.draconicMeta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
-  </View>} badges={<PlayerBadgeShowcase identity={badges.identity} size={12} variant="bare"/>}/>;
+  </View>} badges={<PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={12} variant="bare"/>}/>;
  const celestial=ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:celestial-sovereign:celestial-alignment')&&visualSelection.background===CELESTIAL_IDS.background&&visualSelection.border===CELESTIAL_IDS.border?celestialAssets:undefined;
  if(draconic&&ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:draconic-dominion:awakening-of-the-dragon')&&visualSelection.background===DRACONIC_IDS.background&&visualSelection.border===DRACONIC_IDS.border){
  return <DraconicDominionPreview combatPower={combatPowerRating(state).total} fullSet={ultraLuxeVisualTier({...DRACONIC_IDS,title:'ascendant-draconic-title'},visualSelection)==='ascendant'} assets={draconic.scene} alternatePetSource={petSource} petAccessibilityLabel={pet?.name??petCollectible?.name??profileT(language,'Pet preview')} active={active} reduceMotion={state.settings.reduceMotion} fallback={standard}
   portrait={<CharacterPortrait state={state} compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.draconicIdentity}>
-   <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.draconicName}/><PlayerBadges identity={badges.identity} size={12}/></View>
+   <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.draconicName}/></View>
    <UltraLuxeTitleText title={character.profileTitle??profileT(language,'New Adventurer')} verified={!!verifiedTitleId} color={ownedUltraLuxeTitleColor(state,character.profileTitle,true)??'#ffb76b'} style={s.draconicTitle}/>
    <Text numberOfLines={1} style={s.draconicMeta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
-  </View>} badges={<PlayerBadgeShowcase identity={badges.identity} size={12} variant="bare"/>}/>;
+  </View>} badges={<PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={12} variant="bare"/>}/>;
  }
  if(!celestial)return standard;
  return <CelestialSovereignPreview fullSet={ultraLuxeVisualTier({...CELESTIAL_IDS,title:'ascendant-celestial-title'},visualSelection)==='ascendant'} assets={celestial.scene} alternatePetSource={petSource} petAccessibilityLabel={pet?.name??petCollectible?.name??profileT(language,'Pet preview')} active={active} reduceMotion={state.settings.reduceMotion} fallback={standard}
   portrait={<CharacterPortrait state={state} compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.celestialIdentity}>
-   <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.celestialName}/><PlayerBadges identity={badges.identity} size={12}/></View>
+   <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.celestialName}/></View>
    <UltraLuxeTitleText title={character.profileTitle??profileT(language,'New Adventurer')} verified={!!verifiedTitleId} color={ownedUltraLuxeTitleColor(state,character.profileTitle,true)??'#efd69b'} style={s.celestialTitle}/>
    <Text numberOfLines={1} style={s.celestialMeta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
-   <PlayerBadgeShowcase identity={badges.identity} size={13} variant="bare"/>
+   <PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={13} variant="bare"/>
   </View>}/>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
@@ -153,7 +154,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  frame:{width:'100%',maxWidth:480,alignSelf:'center',position:'relative'},
  surface:{borderRadius:14,overflow:'hidden',backgroundColor:C.panel},
  framedSurface:{margin:8,borderRadius:4},
- scene:{width:'100%',minHeight:190,alignItems:'center',overflow:'hidden',backgroundColor:C.stage},
+ scene:{width:'100%',minHeight:174,alignItems:'center',overflow:'hidden',backgroundColor:C.stage},
  character:{position:'absolute',left:20,top:24,width:96,height:96,zIndex:2},
  compactCharacter:{left:12,top:24,width:64,height:64},compactIdentity:{left:88,right:12},compactName:{fontSize:16,lineHeight:22},
  petBadge:{position:'absolute',zIndex:3},petImage:{width:56,height:56},

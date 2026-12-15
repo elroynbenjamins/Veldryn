@@ -63,9 +63,10 @@ export function PlayerBadges({identity,size=22,showLabels=false}:{identity?:Play
 }
 /** The profile: up to three badges of the player's choosing, beside the automatic staff mark.
  * A profile has room for a collection; a chat line does not. */
-export function PlayerBadgeShowcase({identity,size=17,style,variant='framed'}:{identity?:PlayerBadgeIdentity;size?:number;style?:StyleProp<ViewStyle>;variant?:'framed'|'bare'}){
+export function PlayerBadgeShowcase({identity,size=17,style,variant='framed',includeNameBadges=false}:{identity?:PlayerBadgeIdentity;size?:number;style?:StyleProp<ViewStyle>;variant?:'framed'|'bare';includeNameBadges?:boolean}){
  const C=useGameTheme();
- const ids=profileBadgeIds(identity,useBadgeClock(identity));
+ const now=useBadgeClock(identity),featured=profileBadgeIds(identity,now);
+ const ids=includeNameBadges?[...new Set([...playerBadgeIds(identity,now),...featured])]:featured;
  if(!ids.length)return null;
  return <View style={[s.showcaseRow,variant==='framed'?[s.showcase,{borderColor:C.line,backgroundColor:C.dark?'rgba(3,4,5,.52)':'rgba(255,255,255,.58)'}]:s.bareShowcase,style]}>
   {ids.map(id=><PlayerBadge key={id} id={id} size={size} interactive/>)}

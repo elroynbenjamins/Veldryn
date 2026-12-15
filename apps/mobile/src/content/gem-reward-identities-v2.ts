@@ -19,6 +19,9 @@ const oldDrops:Readonly<Record<string,{familyId:string;grade:GemGradeV2}>>={
  BULWARK_SIGIL:{familyId:'effect2_bulwark',grade:1},
  RENEWAL_SIGIL:{familyId:'effect2_mercy',grade:1},
 };
+/** Every historical gem/shard/sigil item id that Gems 2.0 replaces. Owned copies
+ * still resolve through itemDef; these ids are simply no longer advertised. */
+export const LEGACY_GEM_ITEM_IDS:ReadonlySet<string>=new Set(Object.keys(oldDrops));
 export function nativeGemRewardItemIdV2(itemId:string):string{
  const old=Object.prototype.hasOwnProperty.call(oldDrops,itemId)?oldDrops[itemId]:undefined;if(old)return rawGemItemIdV2(old.familyId,old.grade);
  const m=/^(raw_gem|gem):((?:stat|effect)_[a-z_]+):g([1-5])$/.exec(itemId);

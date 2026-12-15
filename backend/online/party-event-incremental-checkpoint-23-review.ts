@@ -16,7 +16,7 @@ export type PartyIncrementalCheckpointRequest23=Scope&(
  {kind:'advance';expectedSequence:number;expectedDigest:string;throughMs:number});
 // Bump whenever frozen combat/cursor semantics change; old review sessions
 // must not silently resume against a different runtime contract.
-export const PARTY_INCREMENTAL_ENGINE_REVISION23='frozen-clock-v2-30m' as const;
+export const PARTY_INCREMENTAL_ENGINE_REVISION23='frozen-clock-v3-packed-30m' as const;
 type Authority={setId:PartyHuntSettlementSet23;sourceDigest:string;equipmentDigest:string;startedAtMs:number;now:number};
 type Frozen=Omit<Authority,'now'>&{version:typeof version;engineRevision:typeof PARTY_INCREMENTAL_ENGINE_REVISION23;scope:Scope;endMs:number};
 interface Session extends Record<string,unknown>{id:string;character_id:string;source_revision:string;started_ms:string;end_ms:string;snapshot:unknown;snapshot_digest:string}
@@ -37,6 +37,8 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
  advance(previous:P,throughMs:number,endMs:number):P;
  validate(projection:P,throughMs:number,endMs:number):void;
  validateTransition(previous:P,next:P):void;
+ encode(projection:P):unknown;
+ decode(raw:unknown):P;
  verifyTerminal(projection:P,throughMs:number,endMs:number):void;
  }){
  if(process.env.NODE_ENV==='production')fail('unreleased');
@@ -47,6 +49,11 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
   (request.kind==='begin'?!int(request.durationMs,1000,PARTY_INCREMENTAL_MAX_MS23):
    request.kind==='status'?false:request.kind!=='advance'||!int(request.expectedSequence,0,PARTY_INCREMENTAL_MAX_STEPS23-1)||
    !sha(request.expectedDigest)||!int(request.throughMs,0,Number.MAX_SAFE_INTEGER)))fail('invalid_request');
+ const serialize=(projection:P)=>{
+  const encoded=engine.encode(projection),json=bounded(encoded),roundTrip=engine.decode(JSON.parse(json));
+  if(digest(roundTrip)!==digest(projection))fail('cursor_serialization_diverged');
+  return json;
+ };
  const scope:Scope={accountId:request.accountId,characterId:request.characterId,expectedRevision:request.expectedRevision,requestId:request.requestId};
  const readSession=async()=> (await tx.query<Session>('SELECT id::text AS id,character_id::text AS character_id,source_revision::text AS source_revision,started_ms::text AS started_ms,end_ms::text AS end_ms,snapshot,snapshot_digest FROM private.party_event_incremental_review_sessions_23 WHERE account_id=$1::uuid AND request_id=$2 FOR UPDATE',[scope.accountId,scope.requestId])).rows;
  let rows=await readSession(),created=false,initialExpectedDigest:string|undefined;
@@ -63,7 +70,7 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
   engine.validate(projection,throughMs,endMs);
   const checkpointDigest=digest({sessionId:id,source:hash,sequence:0,prior:null,throughMs,projection});
   await tx.query('INSERT INTO private.party_event_incremental_review_sessions_23(id,account_id,character_id,request_id,source_revision,started_ms,end_ms,snapshot,snapshot_digest) VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8::jsonb,$9)',[id,scope.accountId,scope.characterId,scope.requestId,scope.expectedRevision,f.startedAtMs,endMs,bounded(f),hash]);
-  await tx.query('INSERT INTO private.party_event_incremental_review_steps_23(session_id,sequence,prior_digest,through_ms,projection,checkpoint_digest) VALUES($1::uuid,0,NULL,$2,$3::jsonb,$4)',[id,throughMs,bounded(projection),checkpointDigest]);
+  await tx.query('INSERT INTO private.party_event_incremental_review_steps_23(session_id,sequence,prior_digest,through_ms,projection,checkpoint_digest) VALUES($1::uuid,0,NULL,$2,$3::jsonb,$4)',[id,throughMs,serialize(projection),checkpointDigest]);
   rows=await readSession();
   if(rows.length!==1||rows[0].id!==id||rows[0].snapshot_digest!==hash)fail('session_readback_failed');
   created=true;initialExpectedDigest=checkpointDigest;
@@ -84,12 +91,13 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
   return found[0];
  };
  function check(step:Step){
-  const at=Number(step.through_ms),projection=decode<P>(step.projection);
+  const at=Number(step.through_ms),raw=decode<unknown>(step.projection),projection=engine.decode(raw);
   if(!int(step.sequence,0,maxSteps)||!int(at,firstMs,f.endMs)||!sha(step.checkpoint_digest)||
    (step.sequence===0?(step.prior_digest!==null||at!==firstMs):!sha(step.prior_digest))||
    !projection||!projection.baseline||!projection.projected||
    digest({sessionId:s.id,source:s.snapshot_digest,sequence:step.sequence,prior:step.prior_digest,throughMs:at,projection})!==step.checkpoint_digest)fail('invalid_checkpoint');
-  bounded(projection);
+  bounded(raw);
+  if(digest(engine.encode(projection))!==digest(raw))fail('noncanonical_cursor_encoding');
   engine.validate(projection,at,f.endMs);
   if(step.sequence===0&&digest(engine.begin(f.endMs))!==digest(projection))fail('initial_cursor_diverged');
   return projection;
@@ -138,8 +146,7 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
    engine.validate(next,target,f.endMs);
    engine.validateTransition(projection,next);
    // Validate the representation that the next worker will actually read.
-   const serialized=bounded(next),roundTrip=decode<P>(serialized);
-   if(digest(roundTrip)!==digest(next))fail('cursor_serialization_diverged');
+   const serialized=serialize(next),roundTrip=engine.decode(JSON.parse(serialized));
    engine.validate(roundTrip,target,f.endMs);
    if(target===f.endMs)engine.verifyTerminal(next,target,f.endMs);
    const hash=digest({sessionId:s.id,source:s.snapshot_digest,sequence,prior,throughMs:target,projection:next});
@@ -158,5 +165,5 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
  const throughMs=Number(step.through_ms);
  return {throughMs,projection,metadata:{version,sessionId:s.id,sequence:step.sequence,checkpointDigest:step.checkpoint_digest,
   endMs:f.endMs,minStepMs,maxStepMs:PARTY_INCREMENTAL_MAX_STEP_MS23,maxSteps,completed:throughMs===f.endMs,replayed,mode:'persisted_incremental_cursor' as const,engineRevision:PARTY_INCREMENTAL_ENGINE_REVISION23,
-  cumulativeNotAdditive:true as const,reviewOnly:true as const,rewardsGranted:false as const}};
+  storageEncoding:'completion_deltas_v1' as const,cumulativeNotAdditive:true as const,reviewOnly:true as const,rewardsGranted:false as const}};
 }

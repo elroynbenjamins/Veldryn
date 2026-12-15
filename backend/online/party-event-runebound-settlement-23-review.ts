@@ -15,6 +15,7 @@ import {compileEquippedPartyEventSetsV59} from '../src/server/party/weekly-party
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
 import {runPartySettlementCheckpoint23,type PartySettlementCheckpointRequest23} from './party-event-settlement-checkpoint-23-review';
 import {runPartyIncrementalCheckpoint23,type PartyIncrementalCheckpointRequest23} from './party-event-incremental-checkpoint-23-review';
+import {encodePartyIncrementalPair23,decodePartyIncrementalPair23} from './party-event-incremental-cursor-codec-23';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 function fail(reason:string):never{throw Error('party_runebound_settlement_23_'+reason);}
 const decode=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
@@ -142,7 +143,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      hp:next.currentHp,barrier:null};
    };
    const review=await runPartyIncrementalCheckpoint23(tx,incremental,{setId,sourceDigest,equipmentDigest,startedAtMs,now},{
-    begin,validate,validateTransition,
+    begin,validate,validateTransition,encode:encodePartyIncrementalPair23,decode:decodePartyIncrementalPair23,
     advance:(prior,target)=>({baseline:advancePartyHuntBoundaryReview23(state,prior.baseline,target).cursor,
      projected:advancePartyHuntBoundaryReview23(state,prior.projected,target).cursor}),
     verifyTerminal:(pair,target,endMs)=>{

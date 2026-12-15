@@ -59,7 +59,7 @@ export function combatTimeline(input:CombatTimelineInput){
 /** Private continuation. One frozen work-to-wall map per encounter.
  * Round each absolute event/boundary once; checkpoint splits never reprice
  * work or round a partial duration. The live timeline is unchanged. */
-export function* iteratePartyHuntFixedTimeline23(input:{
+export function* iteratePartyHuntFrozenTimeline23(input:{
  startsAtMs:number;endsAtMs:number;encounterStartedAtMs:number;
  cycleMsForEncounter:(index:number,originMs:number,prepared:boolean)=>number;
  preparationEncounters:number;

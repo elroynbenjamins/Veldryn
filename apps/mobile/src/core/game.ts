@@ -8,7 +8,7 @@ import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
 import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
 import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactGuardSupportTimelineV2,compactIronDefensiveHuntV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
-import {combatTimeline,iterateCombatTimeline,iteratePartyHuntFixedTimeline23,type CombatTimelineInput} from './combat-timing';
+import {combatTimeline,iterateCombatTimeline,iteratePartyHuntFrozenTimeline23,type CombatTimelineInput} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
 import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
@@ -995,7 +995,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const c=state.character!,activity=state.activity!,startsAtMs=activity?.lastClaimAtMs??nowMs-elapsed*1000;
  const supplyHorizon=reviewSupplyHorizonSeconds??elapsed;
  const frozenSource=boundaryReview?.source??state;
- const unprepared={...frozenSource,character:{...frozenSource.character!,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,supplyHorizon),prepared=combatRuntimeDetails(frozenSource,monsterId,startsAtMs,supplyHorizon);
+ const runtimeAtMs=boundaryReview?frozenSource.activity!.lastClaimAtMs:startsAtMs;
+ const unprepared={...frozenSource,character:{...frozenSource.character!,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,runtimeAtMs,supplyHorizon),prepared=combatRuntimeDetails(frozenSource,monsterId,runtimeAtMs,supplyHorizon);
  const supplySpeed=dailySupplySpeedMultiplier(frozenSource,'combat_speed',supplyHorizon),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
  const seedFor=(index:number)=>regionalHuntSeed(state,monsterId,index);
  const dynamic=!!plain.huntOptions;
@@ -1038,7 +1039,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
       const clock=guardReviewClockV2(wallOffsetMs,candy?{
        startsAtMs:candy.startsAtMs-startsAtMs,endsAtMs:candy.endsAtMs-startsAtMs,speedFactor:candySpeedFactor
       }:undefined);
-      const wallAtWorkMs=(workMs:number)=>Math.round(startsAtMs+clock.wallAt(workMs));
+      const absoluteClock=boundaryReview?boundaryClock(startsAtMs+wallOffsetMs):undefined;
+      const wallAtWorkMs=(workMs:number)=>Math.round(absoluteClock?absoluteClock.wallAt(workMs):startsAtMs+clock.wallAt(workMs));
       const startMs=wallAtWorkMs(0);
       if(offensiveCheckpoint.throughMs!==startMs)throw Error('party_offensive_clock_boundary_mismatch');
       // Plan against the last committed prefix, not future casts. Actual
@@ -1057,7 +1059,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    cycleSecondsForEncounter:dynamic?(index,isPrepared,wallOffsetMs)=>planFor(index,isPrepared,wallOffsetMs).cycleSeconds:undefined,
    candy,candySpeedFactor,trackSegments:true};
  const timeline=offensiveReview||boundaryReview?undefined:combatTimeline(timelineInput);
- const segments=boundaryReview?iteratePartyHuntFixedTimeline23({
+ const segments=boundaryReview?iteratePartyHuntFrozenTimeline23({
   startsAtMs,endsAtMs:nowMs,encounterStartedAtMs:boundaryReview.partial?.startMs??startsAtMs,
   preparationEncounters:c.preparation?.remainingEncounters??0,candy,candySpeedFactor,clockFor:boundaryClock,
   cycleMsForEncounter:(index,origin,isPrepared)=>{
@@ -1158,6 +1160,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    const mapFraction=clock&&workCycleMs!==undefined?(fraction:number)=>
     Math.max(0,Math.min(1,(Math.round(clock.wallAt(fraction*workCycleMs))-encounterStartedAtMs)/wallCycleMs)):undefined;
    const hits=hitsFor(runtime,segment.encounterIndex,champion,segment.prepared?prepared.killCycleSeconds:plain.killCycleSeconds,segment.prepared,encounterStartedAtMs,mapFraction);
+   if(boundaryReview&&hits.some((hit,i)=>!Number.isFinite(hit.fraction)||hit.fraction<0||hit.fraction>1||i>0&&hit.fraction<hits[i-1].fraction))
+    throw Error('party_review_invalid_hit_order');
    const fixedHitTime=(hit:typeof hits[number])=>Math.round(encounterStartedAtMs+hit.fraction*wallCycleMs);
    if(boundaryReview?.partial&&segment.encounterIndex===0&&offensiveReview){
     const audit=offensivePlans.get(0);

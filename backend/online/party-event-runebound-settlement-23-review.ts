@@ -5,6 +5,7 @@
  */
 import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import type {GameState} from '../../apps/mobile/src/core/types';
+import {eventCandyWindow} from '../../apps/mobile/src/core/live-events';
 import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,type PartyHuntSettlementSet23} from '../../apps/mobile/src/core/game';
 import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {readGameplayTreeV2,compileGameplayCompactSkillsV2} from './gameplay-tree-authority-v2';
@@ -92,12 +93,27 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     // Irregular, server-selected cutoffs exercise search, wind-up, combat
     // and kill boundaries without accepting a client-controlled clock.
     const windows=[1739,7013,19331,59003,11027,43781];
-    let target=startedAtMs;
-    for(let i=0;target<endMs;i++){
-     target=Math.min(target+windows[i%windows.length],endMs);
+    const candy=eventCandyWindow(state,'combat');
+    const targets=new Set<number>([endMs]);
+    for(let i=0,target=startedAtMs;target<endMs;i++){
+     target=Math.min(target+windows[i%windows.length],endMs);targets.add(target);
+    }
+    // Exercise either side of real candy edges, including the exact edge.
+    // These are server-authored fixture cutoffs, never client input.
+    for(const edge of candy?[candy.startsAtMs,candy.endsAtMs]:[]){
+     for(const delta of [-1,0,1]){
+      const target=edge+delta;
+      if(Number.isSafeInteger(target)&&target>startedAtMs&&target<=endMs)targets.add(target);
+     }
+    }
+    let previousPreparation=0,preparationTransitions=0;
+    for(const target of [...targets].sort((a,b)=>a-b)){
      const step=advancePartyHuntBoundaryReview23(state,cursor,target);
      cursor=step.cursor;
      if(step.advanced){advances++;if(cursor.partial)partialAdvances++;}
+     if(cursor.preparationEncounters<previousPreparation)fail('preparation_counter_regressed');
+     if(cursor.preparationEncounters>previousPreparation)preparationTransitions++;
+     previousPreparation=cursor.preparationEncounters;
      if(cursor.stoppedReason)break;
     }
     const uninterrupted=advancePartyHuntBoundaryReview23(state,initial,endMs).cursor;
@@ -111,7 +127,8 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     return {summary:{reward:result.reward,projectedSaveDigest:digest(result.state),characterXp:next.xp,gold:next.gold,
      hp:next.currentHp,barrier:null},
      metadata:{throughMs:cursor.throughMs,advances,partialAdvances,remainingMs:endMs-cursor.throughMs,
-      unfinishedEncounter:cursor.partial??null,
+      unfinishedEncounter:cursor.partial??null,preparationEncounters:cursor.preparationEncounters,
+      preparationTransitions,candyKills:cursor.completed.filter(row=>row.candy).length,
       stoppedReason:cursor.stoppedReason,cursorDigest:digest(cursor),offensiveCheckpoint:cursor.offensive??null,
       barrierCheckpoint:cursor.barrier??null}};
    };
@@ -120,7 +137,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
    await tx.query('ROLLBACK');began=false;
    return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
     equipmentDigest,startedAtMs,throughMs:endMs,baseline:baseline.summary,projected:projected.summary,
-    truncated:endMs<now,boundaryComparison:{mode:'incremental_fixed_speed_encounters' as const,
+    truncated:endMs<now,boundaryComparison:{mode:'incremental_frozen_clock_encounters' as const,
      matchedUninterrupted:true as const,baseline:baseline.metadata,projected:projected.metadata,
      cumulativeNotAdditive:true as const},reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
   }

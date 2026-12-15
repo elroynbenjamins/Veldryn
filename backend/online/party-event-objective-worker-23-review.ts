@@ -11,13 +11,13 @@ const decode=(v:unknown):unknown=>typeof v==='string'?JSON.parse(v):v;
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 type Action='scout_route'|'secure_approach'|'support_expedition'|'prepare_finale';
 export type ObjectiveCredit23={
- readonly status:'completed'|'already_completed'|'awaiting_vote'|'before_vote'|'stage_closed';
+ readonly status:'completed'|'already_completed'|'awaiting_vote'|'before_vote'|'stage_closed'|'awaiting_receipt_source';
  readonly actionId:Action;readonly pointsAdded:0|5;readonly receiptId?:string;
 };
 function parseObjective(value:unknown,expected:Action):ObjectiveCredit23{
  const v=decode(value);
  if(!record(v)||v.actionId!==expected||
-  !['completed','already_completed','awaiting_vote','before_vote','stage_closed'].includes(String(v.status))||
+  !['completed','already_completed','awaiting_vote','before_vote','stage_closed','awaiting_receipt_source'] .includes(typeof v.status==='string'?v.status:'')||
   (v.pointsAdded!==0&&v.pointsAdded!==5))fail('malformed_objective_result');
  const done=v.status==='completed'||v.status==='already_completed';
  if(done?(typeof v.receiptId!=='string'||!uuid.test(v.receiptId)):(v.receiptId!==undefined||v.pointsAdded!==0))

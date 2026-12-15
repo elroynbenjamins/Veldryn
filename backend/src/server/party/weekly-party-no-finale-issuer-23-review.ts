@@ -19,15 +19,11 @@ export interface NoFinaleIssuerConfig23{
  readonly privateKeyPem:string;
  readonly publicKeys:Readonly<Record<string,string>>;
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
- /** A real producer-side cutoff barrier is required: all ordinary online
-  * and co-op receipt transactions with occurrence before close must be
-  * committed and unable to append later. An empty queue or elapsed grace
-  * alone is insufficient. No implementation/default is assumed here. */
- verifySourceProducersClosed(tx:ChestSqlV70,scope:Scope):Promise<boolean>;
+
 }
 export function createPartyNoFinaleIssuer23(pool:ChestPoolV70,config:NoFinaleIssuerConfig23,qaEnabled=false){
  if(!qaEnabled||PARTY_NO_FINALE_ISSUER_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
- if(typeof config?.verifyDisposableFixture!=='function'||typeof config.verifySourceProducersClosed!=='function'||
+ if(typeof config?.verifyDisposableFixture!=='function'||
   !/^[A-Za-z0-9_-]{1,64}$/.test(config.keyId)||typeof config.privateKeyPem!=='string'||
   config.privateKeyPem.length>4096||!Object.prototype.hasOwnProperty.call(config.publicKeys,config.keyId))
   fail('missing_signer_configuration');
@@ -70,9 +66,9 @@ export function createPartyNoFinaleIssuer23(pool:ChestPoolV70,config:NoFinaleIss
    const source=await readPartyCertificateScope23(tx,scope,true);
    if(source.finaleHash!==null||source.loadoutHash!==null||source.reservationId!==null)
     fail('sealed_or_attempted_finale_requires_combat_issuer');
-   // This is a separate trusted cutoff proof, not an assertion about
-   // queue emptiness. The actual producer barrier is still a release gate.
-   if(await config.verifySourceProducersClosed(tx,scope)!==true)fail('source_cutoff_not_verified');
+   // readPartyCertificateScope23 now requires the persisted producer
+   // cutoff, not a caller-supplied boolean. Close and commit that cutoff
+   // in a separate worker transaction before auditing/signing.
    const audit=await auditPartyActivityDrain23(tx,scope,true);
    if(!audit.drained||audit.memberCount!==source.frozenLevels.length||audit.stageCount!==source.stage)
     fail('activity_reconciliation_required');

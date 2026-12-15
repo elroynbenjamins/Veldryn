@@ -1,4 +1,4 @@
--- DISPOSABLE QA ONLY. Durable, nonpaying offensive hunt comparisons.
+-- DISPOSABLE QA ONLY. Durable, nonpaying offensive and defensive hunt comparisons.
 -- No trigger on normal gameplay, no save mutation, no reward authority.
 BEGIN;
 CREATE TABLE private.party_event_hunt_review_sessions_23(
@@ -30,6 +30,33 @@ CREATE TABLE private.party_event_hunt_review_steps_23(
  UNIQUE(session_id,through_ms),
  CHECK((sequence=0)=(prior_digest IS NULL))
 );
+-- Enforce ordering in the database, not merely in the current worker.
+-- A session row lock serializes all inserts for the same review.
+CREATE FUNCTION private.guard_party_event_hunt_review_step_23()
+RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $pe23$
+DECLARE
+ s private.party_event_hunt_review_sessions_23%ROWTYPE;
+ p private.party_event_hunt_review_steps_23%ROWTYPE;
+BEGIN
+ SELECT * INTO s FROM private.party_event_hunt_review_sessions_23 WHERE id=NEW.session_id FOR UPDATE;
+ IF NOT FOUND OR NEW.through_ms<s.started_ms OR NEW.through_ms>s.end_ms
+ THEN RAISE EXCEPTION 'PE23_INVALID_REVIEW_STEP_SCOPE'; END IF;
+ SELECT * INTO p FROM private.party_event_hunt_review_steps_23 WHERE session_id=NEW.session_id ORDER BY sequence DESC LIMIT 1;
+ IF NOT FOUND THEN
+  IF NEW.sequence<>0 OR NEW.prior_digest IS NOT NULL OR NEW.through_ms<>s.started_ms
+   OR NEW.checkpoint IS DISTINCT FROM s.snapshot->'initial'
+  THEN RAISE EXCEPTION 'PE23_INVALID_INITIAL_REVIEW_STEP'; END IF;
+ ELSE
+  IF NEW.sequence<>p.sequence+1 OR NEW.prior_digest IS DISTINCT FROM p.checkpoint_digest
+   OR NEW.through_ms<=p.through_ms OR NEW.through_ms-p.through_ms>60000
+   OR (NEW.through_ms-p.through_ms<1000 AND NEW.through_ms<>s.end_ms)
+  THEN RAISE EXCEPTION 'PE23_INVALID_REVIEW_STEP_CHAIN'; END IF;
+ END IF;
+ RETURN NEW;
+END; $pe23$;
+CREATE TRIGGER party_event_hunt_review_step_chain_23 BEFORE INSERT
+ ON private.party_event_hunt_review_steps_23 FOR EACH ROW EXECUTE FUNCTION private.guard_party_event_hunt_review_step_23();
+REVOKE ALL ON FUNCTION private.guard_party_event_hunt_review_step_23() FROM PUBLIC,anon,authenticated,service_role;
 CREATE TRIGGER party_event_hunt_review_session_immutable_23 BEFORE UPDATE
  ON private.party_event_hunt_review_sessions_23 FOR EACH ROW EXECUTE FUNCTION private.party_event_progress_immutable_v14();
 CREATE TRIGGER party_event_hunt_review_step_immutable_23 BEFORE UPDATE

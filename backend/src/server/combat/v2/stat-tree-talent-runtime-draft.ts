@@ -22,7 +22,7 @@ export interface TalentEventDraft{
  readonly healthLoss?:number;readonly absorbed?:number;readonly shieldRemaining?:number;
  readonly beforeHp?:number;readonly afterHp?:number;
  readonly attemptedHeal?:number;readonly effectiveHeal?:number;
- readonly spent?:number;readonly resourceBefore?:number;
+ readonly spent?:number;readonly resourceBefore?:number;readonly offensive?:boolean;
  readonly element?:string;readonly abilityId?:string;
  readonly effectId?:string;readonly tickIndex?:number;
  readonly cooldowns?:readonly TalentCooldownDraft[];
@@ -54,7 +54,8 @@ export function eligibleTalentSourceDraft(event:TalentEventDraft):boolean{
 }
 const channelFor=(action:MasteryAction):string=>{
  switch(action){
-  case 'queued_damage':case 'queued_spender_damage':case 'queued_nature_damage':case 'missing_hp_damage_multiplier':return 'outgoing_damage';
+  case 'queued_damage':case 'queued_spender_damage':case 'missing_hp_damage_multiplier':return 'outgoing_damage';
+  case 'queued_nature_damage':return 'nature_damage';
   case 'queued_crit_damage':return 'critical_damage';
   case 'self_shield_max_hp':case 'ally_shield_max_hp':case 'overheal_to_shield':return 'secondary_shield';
   case 'self_heal_max_hp':case 'self_heal_missing_hp':case 'queued_heal_echo':return 'secondary_heal';
@@ -159,7 +160,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft){
      if(consume&&event.critical===true)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
     case 'queued_nature_damage':consume=event.kind==='offensive_cast'&&event.element==='nature'&&!!owner&&!!event.abilityId;
      if(consume)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
-    case 'queued_spender_damage':consume=spendValid&&!!owner&&!!event.abilityId;
+    case 'queued_spender_damage':consume=spendValid&&event.offensive!==false&&!!owner&&!!event.abilityId;
      if(consume)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
     case 'queued_heal_echo':consume=!!healValid&&!!target&&event.effectiveHeal!>0;
      if(consume&&target)push(row,target.id,Math.floor(Math.min(target.maxHp-target.hp,event.effectiveHeal!*s.queued)),'hp',0);break;

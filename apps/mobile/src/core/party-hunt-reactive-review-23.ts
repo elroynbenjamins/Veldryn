@@ -36,6 +36,8 @@ export interface HuntOffensiveReviewClock23 {
  readonly startMs:number;
  readonly checkpoint:HuntOffensiveCheckpoint23;
  readonly wallAtWorkMs?:(relativeWorkMs:number)=>number;
+ /** Settlement replay opts in; older frozen plan shapes remain unchanged. */
+ readonly captureCastMarkers?:boolean;
 }
 /** Prefix after each actual authored cast; not a persistent cursor. */
 export interface HuntOffensiveCastReview23{

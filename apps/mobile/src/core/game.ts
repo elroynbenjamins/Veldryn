@@ -1002,11 +1002,12 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  let offensiveCheckpoint=offensiveReview?freshHuntOffensiveCheckpoint23(offensiveReview,startsAtMs):undefined;
  let nextOffensiveIndex=0;
  const offensivePlans=new Map<number,{startMs:number;prior:HuntOffensiveCheckpoint23;end:HuntOffensiveCheckpoint23;procs:readonly HuntSetProc23[];casts:readonly HuntOffensiveCastReview23[]}>();
- let executedOffensiveCasts=0,reviewProgress=0;
+ let executedOffensiveCasts=0,reviewProgress=0,skippedOffensiveCasts=0,trimmedOffensiveEncounters=0;
  let completedOffensiveEncounters=0,completedOffensiveCasts=0,completedOffensiveProcs=0,completedOffensiveLastProcMs:number|null=null;
  const offensiveResult=()=>offensiveReview?{
   offensiveSettlementReview:{setId:offensiveReview,completedEncounters:completedOffensiveEncounters,
-   completedCasts:completedOffensiveCasts,completedProcs:completedOffensiveProcs,lastCompletedProcAtMs:completedOffensiveLastProcMs}
+   completedCasts:completedOffensiveCasts,completedProcs:completedOffensiveProcs,lastCompletedProcAtMs:completedOffensiveLastProcMs,
+   skippedCasts:skippedOffensiveCasts,trimmedEncounters:trimmedOffensiveEncounters}
  }:{offensiveSettlementReview:undefined};
  const huntPlans=new Map<string,ReturnType<typeof regionalHuntPlan>>();
  const planFor=(index:number,isPrepared:boolean,wallOffsetMs?:number)=>{
@@ -1029,7 +1030,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
       // Plan against the last committed prefix, not future casts. Actual
       // rewards and the next cursor depend on surviving chronological replay.
       const review=regionalHuntSetPlanReview23(options,{setId:offensiveReview,elite:false},
-       {startMs,checkpoint:offensiveCheckpoint,wallAtWorkMs});
+       {startMs,checkpoint:offensiveCheckpoint,wallAtWorkMs,captureCastMarkers:true});
       offensivePlans.set(index,{startMs,prior:offensiveCheckpoint,end:review.nextCheckpoint,procs:review.procs,casts:review.casts});
       plan=review.plan;nextOffensiveIndex++;
      }else plan=regionalHuntPlan(options);
@@ -1258,11 +1259,19 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        audit.procs.some(p=>p.atMs<audit.startMs||p.atMs>endMs))
        throw Error('party_offensive_incomplete_reward_boundary');
       const prefixLength=executedOffensiveCasts-audit.prior.castCount;
+      if(audit.casts.some((cast,i)=>cast.castCount!==audit.prior.castCount+i+1||
+       cast.atMs<audit.startMs||cast.atMs>endMs||(i>0&&cast.atMs<audit.casts[i-1].atMs)||
+       !Number.isSafeInteger(cast.procCount)||cast.procCount<(i?audit.casts[i-1].procCount:0)||
+       cast.procCount>(i?audit.casts[i-1].procCount:0)+1||
+       cast.procCount>audit.procs.length||cast.lastProcAtMs!==(cast.procCount?audit.procs[cast.procCount-1].atMs:audit.prior.lastProcAtMs)))
+       throw Error('party_offensive_invalid_cast_history');
       const prefix=prefixLength?audit.casts[prefixLength-1]:undefined;
       if(prefixLength&&(!prefix||prefix.castCount!==executedOffensiveCasts||prefix.atMs>endMs||
        prefix.procCount<0||prefix.procCount>audit.procs.length))throw Error('party_offensive_invalid_cast_prefix');
       if(executedOffensiveCasts!==audit.end.castCount&&!retaliationEnabled&&!shieldReflectionEnabled)
        throw Error('party_offensive_unexpected_skipped_cast');
+      const skipped=audit.end.castCount-executedOffensiveCasts;
+      if(skipped){skippedOffensiveCasts+=skipped;trimmedOffensiveEncounters++;}
       offensiveCheckpoint={...audit.prior,throughMs:endMs,castCount:executedOffensiveCasts,
        lastProcAtMs:prefix?prefix.lastProcAtMs:audit.prior.lastProcAtMs};
       completedOffensiveEncounters++;

@@ -92,6 +92,10 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
    audit.completedEncounters!==projected.reward.kills||
    !Number.isSafeInteger(audit.completedCasts)||audit.completedCasts<0||
    !Number.isSafeInteger(audit.completedProcs)||audit.completedProcs<0||audit.completedProcs>audit.completedCasts||
+   !Number.isSafeInteger(audit.skippedCasts)||audit.skippedCasts<0||
+   !Number.isSafeInteger(audit.trimmedEncounters)||audit.trimmedEncounters<0||
+   audit.trimmedEncounters>audit.completedEncounters||audit.trimmedEncounters>audit.skippedCasts||
+   (audit.trimmedEncounters===0)!==(audit.skippedCasts===0)||
    (audit.completedProcs===0?audit.lastCompletedProcAtMs!==null:
     audit.lastCompletedProcAtMs===null||!Number.isSafeInteger(audit.lastCompletedProcAtMs)||
     audit.lastCompletedProcAtMs<activity.lastClaimAtMs||audit.lastCompletedProcAtMs>throughMs)||

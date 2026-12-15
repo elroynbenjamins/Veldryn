@@ -66,10 +66,10 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
 export function regionalHuntSetPlanReview23(options:RegionalHuntOptions,review:HuntPartySetReview23,clock?:HuntOffensiveReviewClock23):{plan:RegionalHuntPlan;procs:readonly HuntSetProc23[];casts:readonly HuntOffensiveCastReview23[];nextCheckpoint:HuntOffensiveCheckpoint23;reviewOnly:true}{
  if(!options.compactSkills)throw Error('party_hunt_review_requires_compact_skills');
  const runtime=createHuntPartyOffensiveRuntime23(options.seed,review,clock);
- const plan=planRegionalHunt(options,runtime);
+ const plan=planRegionalHunt(options,runtime,clock?.captureCastMarkers===true);
  return {plan,procs:[...runtime.procs],casts:[...runtime.casts],nextCheckpoint:runtime.checkpoint(Math.round(plan.cycleSeconds*1000)),reviewOnly:true};
 }
-function planRegionalHunt(options:RegionalHuntOptions,setRuntime?:HuntPartyOffensiveRuntime23):RegionalHuntPlan{
+function planRegionalHunt(options:RegionalHuntOptions,setRuntime?:HuntPartyOffensiveRuntime23,captureCastMarkers=false):RegionalHuntPlan{
   if(options.compactSkills)assertCompactRuntimeSupportV2(options.compactSkills,'hunt');
   const range=SEARCH_RANGES[balanceZone(options.zone)];
   if(!range)throw new Error('Damage-driven hunt is not enabled in this region');
@@ -200,7 +200,7 @@ function planRegionalHunt(options:RegionalHuntOptions,setRuntime?:HuntPartyOffen
     if(skill&&landed&&enemyHp>damage)compactApplyPeriodicV2(dots,compactDotEntriesV2(skill,atSeconds*1000,options.playerHit,options.treeDamage));
     // Preserve the resolved swing even when the accuracy roll fails. A miss
     // is a zero-damage playback event, never a fabricated hit or extra time.
-    strikes.push({actor:'player',atSeconds,damage,critical,...(skill&&setRuntime?{partyReviewCastCount:setRuntime.casts[setRuntime.casts.length-1].castCount}:{}),...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill?.selfShieldCoeff?{selfShield:{id:skill.id,name:skill.name,coeff:skill.selfShieldCoeff*spent.scale}}:{}),...(skill?.selfHealCoeff?{selfHeal:{id:skill.id,name:skill.name,coeff:skill.selfHealCoeff*spent.scale}}:{}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
+    strikes.push({actor:'player',atSeconds,damage,critical,...(captureCastMarkers&&skill&&setRuntime?{partyReviewCastCount:setRuntime.casts[setRuntime.casts.length-1].castCount}:{}),...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill?.selfShieldCoeff?{selfShield:{id:skill.id,name:skill.name,coeff:skill.selfShieldCoeff*spent.scale}}:{}),...(skill?.selfHealCoeff?{selfHeal:{id:skill.id,name:skill.name,coeff:skill.selfHealCoeff*spent.scale}}:{}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
     if(damage>0)enemyHp-=damage;
     finishSeconds=atSeconds;
     if(timedHaste)nextPlayerSeconds=round(atSeconds+Math.max(1,interval/compactHasteScaleV2(modifiers,atSeconds*1000)));

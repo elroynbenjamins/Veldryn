@@ -16,6 +16,8 @@ export interface LockedMasteryMigrationContextDraft{
  /** Combined class combat-skill level, NOT character XP level. */
  readonly treeLevel:number;
  readonly storedRevision:number;readonly activityVerified:true;
+ /** Current entitlements are checked for a player reset, not used to erase parked presets. */
+ readonly allowedSlots:readonly (0|1)[];
  /** Includes solo, offline unsettled activity and all cooperative reservations. */
  readonly busyReason:string|null;
 }
@@ -49,6 +51,7 @@ export function compileMasteryCandidateAllocationDraft(cls:ClassIdV2,level:numbe
 export function planMasteryLoadoutMigrationDraft(state:ChoiceLoadoutStateV2,ctx:LockedMasteryMigrationContextDraft):MasteryMigrationPlanDraft{
  if(!ctx||ctx.activityVerified!==true||!id(ctx.accountId)||!id(ctx.characterId)||
   !Object.hasOwn(CLASS_ROLES_V2,ctx.classId)||!Number.isSafeInteger(ctx.treeLevel)||ctx.treeLevel<1||ctx.treeLevel>60||
+  !Array.isArray(ctx.allowedSlots)||ctx.allowedSlots.some(s=>s!==0&&s!==1)||new Set(ctx.allowedSlots).size!==ctx.allowedSlots.length||
   !(ctx.busyReason===null||typeof ctx.busyReason==='string'&&ctx.busyReason.length>0))return fail('context');
  if(!state||state.schema!=='choice-loadout-review-v1'||state.accountId!==ctx.accountId||state.classId!==ctx.classId||
   state.builds?.characterId!==ctx.characterId||state.builds.schemaVersion!==1)return fail('ownership_or_schema');
@@ -63,7 +66,8 @@ export function planMasteryLoadoutMigrationDraft(state:ChoiceLoadoutStateV2,ctx:
  const trees:[readonly string[]|null,readonly string[]|null]=[null,null];
  for(const slot of [0,1] as const){
   const selected=state.trees[slot],preset=state.builds.presets[slot];
-  if((selected===null)!==(preset===null)||selected===null&&state.extras?.[slot]!=null)return fail('slot_mismatch');
+  if((selected===null)!==(preset===null)||selected===null&&state.extras?.[slot]!=null||
+   preset!==null&&(!preset||typeof preset!=='object'||!preset.selected||typeof preset.name!=='string'))return fail('slot_mismatch');
   if(selected===null)continue;
   const tree=checkedTree(ctx.classId,ctx.treeLevel,selected,current);
   const taken=new Set(selected);
@@ -94,8 +98,41 @@ export function planMasteryLoadoutMigrationDraft(state:ChoiceLoadoutStateV2,ctx:
 export function planMasteryFreeResetDraft(state:ChoiceLoadoutStateV2,ctx:LockedMasteryMigrationContextDraft,slot:0|1,expectedRevision:number){
  const plan=planMasteryLoadoutMigrationDraft(state,ctx);
  if(plan.status!=='already_current'||ctx.busyReason!==null||expectedRevision!==state.builds.revision||
-  expectedRevision>=Number.MAX_SAFE_INTEGER-1||(slot!==0&&slot!==1)||!state.trees[slot]?.length)return fail('reset_unavailable');
+  expectedRevision>=Number.MAX_SAFE_INTEGER-1||(slot!==0&&slot!==1)||!ctx.allowedSlots.includes(slot)||!state.trees[slot]?.length)return fail('reset_unavailable');
  const trees:[readonly string[]|null,readonly string[]|null]=[...structuredClone(state.trees)];
  trees[slot]=[];
  return {...structuredClone(state),builds:{...structuredClone(state.builds),revision:expectedRevision+1},trees};
+}
+
+/** Bounded, read-only operator preview over independently verified snapshots.
+ * Duplicate characters and invalid rows are held for manual review. This
+ * summary is not a write list: re-read/re-plan under the account lock at apply.
+ * Refund totals are per preset, not shared account currency.
+ */
+export function reviewMasteryMigrationBatchDraft(rows:readonly {state:ChoiceLoadoutStateV2;context:LockedMasteryMigrationContextDraft}[]){
+ if(!Array.isArray(rows)||rows.length>1000)return fail('batch_size');
+ const counts=new Map<string,number>();
+ for(const {context} of rows){
+  const key=context?.characterId;
+  counts.set(key,(counts.get(key)??0)+1);
+ }
+ const summary={ready:0,alreadyCurrent:0,deferredBusy:0,blocked:0,occupiedPresets:0,refundedPresetPoints:0};
+ const results=rows.map(({state,context})=>{
+  const characterId=context?.characterId;
+  try{
+   if(counts.get(characterId)!>1)fail('duplicate_character');
+   const plan=planMasteryLoadoutMigrationDraft(state,context);
+   if(plan.status==='ready'){
+    summary.ready++;summary.occupiedPresets+=plan.slots.length;summary.refundedPresetPoints+=plan.refundedPoints;
+    return {characterId,status:plan.status,expectedRevision:plan.expectedRevision,slots:plan.slots,refundedPoints:plan.refundedPoints};
+   }
+   if(plan.status==='already_current')summary.alreadyCurrent++;else summary.deferredBusy++;
+   return {characterId,status:plan.status,revision:plan.revision};
+  }catch(error){
+   summary.blocked++;
+   const reason=error instanceof Error&&/^mastery_migration_[a-z_]+$/.test(error.message)?error.message:'mastery_migration_validation_failed';
+   return {characterId,status:'blocked' as const,reason};
+  }
+ });
+ return {write:false as const,policyVersion:CANDIDATE_MASTERY_POLICY,summary,results};
 }

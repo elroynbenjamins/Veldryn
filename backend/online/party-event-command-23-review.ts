@@ -1,3 +1,4 @@
+import {extendPartyProgressStatus23} from './party-event-progress-status-23-review';
 /**
  * Unmounted 2.3 command adapter for the existing V16–V18 SQL authorities.
  * Caller must be a server-authenticated disposable QA worker. No route,
@@ -127,7 +128,7 @@ export function createPartyEventCommandReview23(pool:ChestPoolV70,ports:{
    }
    const rows=(await tx.query<{snapshot:unknown}>(PARTY_EVENT_READONLY_STATUS_SQL_V33,[accountId])).rows;
    if(rows.length>1)fail('ambiguous_status');
-   const current=rows.length===1?parsePartyEventReadOnlyStatusV33(decode(rows[0].snapshot)):null;
+   const current=await extendPartyProgressStatus23(tx,accountId,rows.length===1?parsePartyEventReadOnlyStatusV33(decode(rows[0].snapshot)):null,true);
    // Historical exact retry: acknowledge the original durable receipt
    // without attaching a different event's status or mutating that event.
    const status=current&&Date.parse(current.eventStartsAt)===week?current:null;

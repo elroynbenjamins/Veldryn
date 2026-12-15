@@ -25,6 +25,7 @@ export function createPartyEventCommandReview23(pool:ChestPoolV70,ports:{
  /** Auth is established by the host, never by the command payload. */
  authenticate(context:unknown):Promise<{accountId:string}|null>;
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
+ resolveEntropyKey?:(version:string)=>Uint8Array;
 }&{readonly exactEq2ReviewPorts?:PartyFrozenEq2Ports23},qaEnabled=false){
  if(!qaEnabled||PARTY_COMMAND_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
  if(typeof pool?.connect!=='function'||typeof ports?.authenticate!=='function'||
@@ -40,6 +41,13 @@ export function createPartyEventCommandReview23(pool:ChestPoolV70,ports:{
    await tx.query('BEGIN ISOLATION LEVEL SERIALIZABLE');began=true;
    await tx.query("SET LOCAL lock_timeout='5s'");
    if(await ports.verifyDisposableFixture(tx)!==true)fail('disposable_fixture_required');
+   // Capture may verify a previous event reward. Acquire its existing
+   // account fence before week/save locks, in the same order as claims.
+   if(command.kind==='save_loadout'){
+    await tx.query('INSERT INTO private.chest_account_fence_v70(account_id) SELECT id FROM auth.users WHERE id=$1::uuid ON CONFLICT DO NOTHING',[accountId]);
+    const fence=(await tx.query<{account_id:string}>('SELECT account_id::text AS account_id FROM private.chest_account_fence_v70 WHERE account_id=$1::uuid FOR UPDATE',[accountId])).rows;
+    if(fence.length!==1||fence[0].account_id!==accountId)fail('missing_account_fence');
+   }
    const events=(await tx.query<LockedEvent>(
     'SELECT w.party_id::text AS party_id,r.character_id::text AS character_id,w.family,w.active_stage,w.status,'+
     'floor(extract(epoch from w.event_starts_at)*1000)::bigint::text AS start_ms,'+
@@ -109,7 +117,7 @@ export function createPartyEventCommandReview23(pool:ChestPoolV70,ports:{
       // Only a published, owned, legal co-op loadout at exact revision.
       result=await invoke('SELECT private.save_party_event_boss_loadout_v18($1::uuid,$2::timestamptz,$3::uuid,$4,$5::bigint) AS result',
        [event.party_id,when,accountId,command.loadoutId,command.revision]);
-      await freezePartyEq2Selection23(tx,ports.exactEq2ReviewPorts,{partyId:event.party_id,weekStartMs:week,accountId},true);
+      await freezePartyEq2Selection23(tx,ports.exactEq2ReviewPorts,{partyId:event.party_id,weekStartMs:week,accountId},true,ports.resolveEntropyKey);
       break;
     }
     await tx.query('INSERT INTO private.party_event_command_receipts_23_review '+

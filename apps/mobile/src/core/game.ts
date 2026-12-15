@@ -2408,13 +2408,21 @@ export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:P
  let current=first.state;
  const from=first.cursor.throughMs;
  if(!current)return {first,segments,finalState:null,nextCombat:false,reviewOnly:true as const};
- const limit=(state.character?.activityQueue?.length??0)+1;
+ // At most one extra split for the single active meal's expiry.
+ const limit=(state.character?.activityQueue?.length??0)+2;
  for(let i=0;i<limit&&current.activity&&current.activity.kind!=='combat';i++){
   const activity=current.activity;
   if(activity.lastClaimAtMs>=endMs)break;
-  if(current.character?.activeMealBuff||current.character?.classTraining)throw Error('party_mixed_queue_unsupported_tail');
+  if(current.character?.classTraining)throw Error('party_mixed_queue_unsupported_tail');
+  const beforeCharacter=current.character,meal=normalizeMealBuff(beforeCharacter?.activeMealBuff);
   const reservation=queuedReservationEnd(current);
-  const target=reservation===undefined?endMs:Math.min(endMs,Math.max(activity.lastClaimAtMs,reservation));
+  const naturalTarget=reservation===undefined?endMs:Math.min(endMs,Math.max(activity.lastClaimAtMs,reservation));
+  const mealEnd=meal?activity.lastClaimAtMs+meal.remainingSeconds*1000:Infinity;
+  // Do not round an expiry into a later boosted work interval. Fractional
+  // millisecond expiry remains an explicitly unsupported review fixture.
+  if(mealEnd<=naturalTarget&&(!Number.isSafeInteger(mealEnd)||mealEnd<=activity.lastClaimAtMs))
+   throw Error('party_mixed_queue_fractional_meal_expiry');
+  const target=Math.min(naturalTarget,mealEnd);
   const guard:QueueBoundaryReview=(settled,entry,at,previousKind)=>{
    if(settled.activity||settled.character?.id!==state.character?.id||previousKind!==activity.kind||
     !Number.isSafeInteger(at)||at<activity.lastClaimAtMs||at>target||
@@ -2422,20 +2430,32 @@ export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:P
     throw Error('party_mixed_queue_invalid_launch');
    return settled;
   };
-  // No meal splitting (excluded above). Tick candy at the actual new
-  // activity boundary, not at a later target after a queue goal.
+  // Deliberately settle a single noncombat segment. The ordinary outer
+  // claim can recurse into a newly launched combat and bypass recertification.
   const result=claimActivitySegmentRaw(current,target,guard,undefined,tree);
   const next=result.state.activity;
   if(next&&(next.lastClaimAtMs<activity.lastClaimAtMs||next.lastClaimAtMs>target))
    throw Error('party_mixed_queue_invalid_clock');
   const at=next?.lastClaimAtMs??target;
-  current=result.state.character?{...result.state,character:{...result.state.character,
-   activeDungeonCandy:tickDungeonCandy(result.state.character.activeDungeonCandy,at)}}:result.state;
-  if(next&&gatheringActivityKind(next.kind)&&accountExplorationProgress(current)&&at>activity.lastClaimAtMs)
-   current={...current,activity:{...next,explorationGatheringLevel:nextExplorationGatheringLevel(current)}};
   const changed=!!next&&(next.kind!==activity.kind||next.targetId!==activity.targetId||next.startedAtMs!==activity.startedAtMs);
+  const exact=Math.max(0,(at-activity.lastClaimAtMs)/1000);
+  const qualified=Math.max(0,Math.min(result.reward.elapsedSeconds,result.reward.qualifyingActivitySeconds??result.reward.elapsedSeconds));
+  // A verified continuing activity or handoff supplies an exact eligible
+  // clock. Retain the reward's shorter qualified time for safety stops.
+  const exactEligible=!!next&&(!result.reward.stoppedReason||!!result.reward.goalReached)&&exact>=qualified-1e-6&&exact-qualified<1+1e-6;
+  const mealReward=exactEligible?{...result.reward,elapsedSeconds:exact,qualifyingActivitySeconds:exact}:result.reward;
+  const spent=commitMealActivityTime(result.state,activity,mealReward);
+  current=retimeReservedMealCraft(spent,beforeCharacter);
+  current=current.character?{...current,character:{...current.character,
+   activeDungeonCandy:tickDungeonCandy(current.character.activeDungeonCandy,at)}}:current;
+  const expired=!!meal&&!current.character?.activeMealBuff;
+  const continuingAfterExpiry=!!next&&!changed&&at===mealEnd&&at<endMs;
+  if(continuingAfterExpiry&&!expired)throw Error('party_mixed_queue_meal_expiry_not_settled');
+  // Do not replace the retimed reservation with the pre-expiry activity.
+  if(current.activity&&gatheringActivityKind(current.activity.kind)&&accountExplorationProgress(current)&&at>activity.lastClaimAtMs&&!continuingAfterExpiry)
+   current={...current,activity:{...current.activity,explorationGatheringLevel:nextExplorationGatheringLevel(current)}};
   segments.push({activity,reward:result.reward,goalReached:!!result.reward.goalReached||(reservation!==undefined&&reservation<=target&&changed)});
-  if(!next||next.kind==='combat'||!changed)break;
+  if(!next||next.kind==='combat'||(!changed&&!continuingAfterExpiry))break;
  }
  const next=current.activity;
  if(next?.kind==='combat'&&(!next.soloHuntTreeV2?.compactSkills||next.guardCheckpointReviewV2||

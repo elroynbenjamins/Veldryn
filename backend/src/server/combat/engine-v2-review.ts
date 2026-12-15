@@ -129,11 +129,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||input.initialPlayerState!==undefined||
     input.players.some(p=>p.effectGems?.length||p.alchemyModifiers)))
     throw Error('private_damage_gem_review_engine_scope');
-  const privateDamageGem=authorizePrivateDamageGemReviewV2(input,privateDamageGemAuthority,equipmentSources,mixedTalentGem);
-  if(mixedTalentGem){
-    if(!privateDamageGem?.masteryCoexistenceEligible()||!talentReviewAuthority)throw Error('stat_talent_engine_review_unsupported_gem_channel');
-    verifyTalentGemEquipmentDraft(talentReviewAuthority,equipmentSources);
-  }
+  const mixedHasEffects=mixedTalentGem&&talentReviewAuthority!==undefined&&verifyTalentGemEquipmentDraft(talentReviewAuthority,equipmentSources);
+  const privateDamageGem=authorizePrivateDamageGemReviewV2(input,privateDamageGemAuthority,equipmentSources,mixedHasEffects);
+  if(mixedTalentGem&&(!privateDamageGem?.masteryCoexistenceEligible()||!talentReviewAuthority))throw Error('stat_talent_engine_review_unsupported_gem_channel');
   // Existing gem magnitudes are preserved. Talent fractions are already
   // resolved from independent sources in the mastery adapter; limit only
   // their additional headroom at the actual shared channel.

@@ -153,6 +153,7 @@ export function verifyTalentGemEquipmentDraft(token:TalentEngineReviewAuthority,
   const a=readTalentAuthorityDraft(t),g=gear.get(a.actorId);
   if(!g||g.accountId!==a.accountId||g.characterId!==a.characterId||g.revision!==a.revision)return fail('mixed_gem_build_identity');
  }
+ return s.tokens.some(t=>readTalentAuthorityDraft(t).talents.length>0);
 }
 import {reconcileGemTalentDamageDraft,reconcileGemTalentPositiveDraft,reconcileGemTalentReductionDraft} from './stat-tree-gem-synergy-draft';
 

@@ -8,7 +8,8 @@ assert.equal(new Set(MASTERY_DRAFTS.map(row=>row.name)).size,27);
 for(const row of MASTERY_DRAFTS){
  const id=masteryNodeId(row),node=statTreeV2(row.classId).byId.get(id);
  assert.equal(node?.kind,'keystone');assert.equal(node?.name,row.name);
- assert.ok(Number.isFinite(row.value)&&row.value>0&&row.cap>=row.value);
+ // Some coefficients and caps intentionally use different units (e.g. overheal fraction vs max HP).
+ assert.ok(Number.isFinite(row.value)&&row.value>0&&Number.isFinite(row.cap)&&row.cap>0);
  assert.ok(row.durationMs>=0&&row.cooldownMs>=0);
  assert.deepEqual(previewMasteryDrafts(row.classId,[id]),[row]);
  assert.deepEqual(previewMasteryDrafts(row.classId,[]),[]);

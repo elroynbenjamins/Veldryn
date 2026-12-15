@@ -35,7 +35,10 @@ export type StatTreeNodeV2={
 };
 export type StatTreeV2={classId:ClassId;name:string;paths:readonly string[];nodes:readonly StatTreeNodeV2[];byId:ReadonlyMap<string,StatTreeNodeV2>};
 
-/** Six stats per path: the trunk visits all six, branch i pairs stat i with stat i+2. */
+/** Six distinct raw stat lanes per path; flat and percentage forms may
+ * deliberately share a display label in an HP/Armor/Ability Power specialty.
+ * Candidate Ward redistribution: fewer overlapping Ward rewards, preserve
+ * dedicated Guardian/Sunward/Spellguard identity under the existing cap. */
 type Theme=readonly [string,string,string,string,string,string];
 type PathDef={name:string;theme:Theme};
 const P=(name:string,theme:Theme):PathDef=>({name,theme});
@@ -45,9 +48,9 @@ const TREES:Readonly<Record<ClassId,{name:string;paths:readonly [PathDef,PathDef
   P('Retaliation',['retaliationBps','defenseFlat','maxHpBps','attackFlat','critDamageBps','damageReductionBps']),
   P('Shieldbreaker',['penetrationBps','physicalDamageBps','attackFlat','accuracyBps','critChanceBps','critDamageBps'])]},
  BASTION:{name:'Citadel',paths:[
-  P('Bulwark',['defenseFlat','healingPowerBps','damageReductionBps','wardBps','maxHpBps','retaliationBps']),
-  P('Vitality',['maxHpBps','healingPowerFlat','damageReductionBps','defenseFlat','wardBps','hasteBps']),
-  P('Guardian',['wardBps','healingPowerBps','maxHpFlat','damageReductionBps','defenseBps','retaliationBps'])]},
+  P('Bulwark',['defenseFlat','healingPowerBps','damageReductionBps','defenseBps','maxHpBps','retaliationBps']),
+  P('Vitality',['maxHpBps','healingPowerFlat','damageReductionBps','defenseFlat','maxHpFlat','hasteBps']),
+  P('Guardian',['wardBps','healingPowerBps','maxHpFlat','arcaneResistanceBps','defenseBps','retaliationBps'])]},
  DREADGUARD:{name:'Bloodbound Web',paths:[
   P('Bloodguard',['maxHpFlat','healingPowerFlat','defenseFlat','wardBps','damageReductionBps','retaliationBps']),
   P('Dread',['shadowDamageBps','penetrationBps','attackFlat','critDamageBps','hasteBps','accuracyBps']),
@@ -70,11 +73,11 @@ const TREES:Readonly<Record<ClassId,{name:string;paths:readonly [PathDef,PathDef
   P('Shadowstep',['shadowDamageBps','maxHpFlat','damageReductionBps','defenseFlat','hasteBps','penetrationBps'])]},
  DAWNKEEPER:{name:'Solar Halo',paths:[
   P('Radiance',['fireDamageBps','penetrationBps','attackFlat','critDamageBps','hasteBps','healingPowerFlat']),
-  P('Renewal',['healingPowerFlat','maxHpFlat','hasteBps','wardBps','damageReductionBps','defenseFlat']),
+  P('Renewal',['healingPowerFlat','maxHpFlat','hasteBps','healingPowerBps','damageReductionBps','defenseFlat']),
   P('Sunward',['wardBps','healingPowerBps','defenseFlat','maxHpBps','damageReductionBps','hasteBps'])]},
  STONECALLER:{name:'Rooted Constellation',paths:[
   P('Earthguard',['defenseFlat','healingPowerBps','maxHpFlat','damageReductionBps','wardBps','natureDamageBps']),
-  P('Restoration',['healingPowerFlat','hasteBps','maxHpBps','wardBps','defenseFlat','damageReductionBps']),
+  P('Restoration',['healingPowerFlat','hasteBps','maxHpBps','healingPowerBps','defenseFlat','damageReductionBps']),
   P('Stormcraft',['natureDamageBps','penetrationBps','attackFlat','critDamageBps','accuracyBps','hasteBps'])]},
 };
 
@@ -128,7 +131,7 @@ const MAJOR_WEIGHTS:readonly (readonly [number,number])[]=[[2,1],[2,2],[4,1],[3,
  * Defense is also flat subtraction from incoming damage (×.58, no diminishing
  * returns, floor of 1), so a point of it already buys more than a point of
  * attack; four of them made every other node on the board a mistake. */
-const SMALL:Readonly<Record<string,number>>={critDamageBps:150,penetrationBps:75,defenseBps:75,hasteBps:50,attackFlat:1,defenseFlat:1,maxHpFlat:5,healingPowerFlat:1,accuracyBps:50,evasionBps:50,critChanceBps:25,damageReductionBps:50};
+const SMALL:Readonly<Record<string,number>>={critDamageBps:150,penetrationBps:75,defenseBps:75,hasteBps:50,attackFlat:1,defenseFlat:1,maxHpFlat:5,healingPowerFlat:1,accuracyBps:50,evasionBps:50,critChanceBps:25,damageReductionBps:50,wardBps:50};
 const smallAmount=(stat:string)=>SMALL[stat]??100;
 export function statTreeLabelV2(stat:string){return STAT_LABELS[stat]??stat;}
 /** Use the same displayed flat-stat units as the Character screen. */
@@ -158,7 +161,7 @@ const KEYSTONE_STATIC_REWARDS:Readonly<Record<string,readonly StatTreeEffectV2[]
  "Shieldbreaker":[{"stat":"penetrationBps","amount":225},{"stat":"physicalDamageBps","amount":200},{"stat":"defenseFlat","amount":-1}],
  "Bulwark":[{"stat":"defenseFlat","amount":3},{"stat":"damageReductionBps","amount":100}],
  "Vitality":[{"stat":"maxHpBps","amount":300},{"stat":"healingPowerFlat","amount":2}],
- "Guardian":[{"stat":"wardBps","amount":200},{"stat":"healingPowerBps","amount":300}],
+ "Guardian":[{"stat":"wardBps","amount":100},{"stat":"healingPowerBps","amount":300}],
  "Bloodguard":[{"stat":"maxHpFlat","amount":15},{"stat":"defenseFlat","amount":2}],
  "Dread":[{"stat":"shadowDamageBps","amount":300},{"stat":"penetrationBps","amount":150},{"stat":"defenseFlat","amount":-1}],
  "Reprisal":[{"stat":"retaliationBps","amount":300},{"stat":"damageReductionBps","amount":100}],
@@ -170,13 +173,13 @@ const KEYSTONE_STATIC_REWARDS:Readonly<Record<string,readonly StatTreeEffectV2[]
  "Survivor":[{"stat":"maxHpFlat","amount":20},{"stat":"damageReductionBps","amount":100}],
  "Arcane Force":[{"stat":"arcaneDamageBps","amount":300},{"stat":"critDamageBps","amount":300}],
  "Hexes":[{"stat":"shadowDamageBps","amount":300},{"stat":"hasteBps","amount":100}],
- "Spellguard":[{"stat":"wardBps","amount":300},{"stat":"maxHpFlat","amount":10}],
+ "Spellguard":[{"stat":"wardBps","amount":150},{"stat":"maxHpFlat","amount":10}],
  "Precision":[{"stat":"critChanceBps","amount":75},{"stat":"critDamageBps","amount":300},{"stat":"maxHpFlat","amount":-5}],
  "Tempo":[{"stat":"hasteBps","amount":150},{"stat":"attackFlat","amount":2}],
  "Shadowstep":[{"stat":"shadowDamageBps","amount":200},{"stat":"damageReductionBps","amount":150}],
  "Radiance":[{"stat":"fireDamageBps","amount":300},{"stat":"healingPowerFlat","amount":2}],
  "Renewal":[{"stat":"healingPowerFlat","amount":3},{"stat":"maxHpFlat","amount":10}],
- "Sunward":[{"stat":"wardBps","amount":200},{"stat":"healingPowerBps","amount":300}],
+ "Sunward":[{"stat":"wardBps","amount":100},{"stat":"healingPowerBps","amount":300}],
  "Earthguard":[{"stat":"defenseFlat","amount":3},{"stat":"healingPowerBps","amount":200}],
  "Restoration":[{"stat":"healingPowerFlat","amount":3},{"stat":"hasteBps","amount":100}],
  "Stormcraft":[{"stat":"natureDamageBps","amount":300},{"stat":"penetrationBps","amount":150}],

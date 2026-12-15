@@ -42,5 +42,16 @@ for(const row of [...rows,...endgame]){
  assert.ok(row.staticCapLoss.every(t=>t.lost>0&&t.raw-t.effective===t.lost));
  assert.ok(Object.isFrozen(row.staticCapLoss));
 }
-assert.ok(endgame.some(r=>r.classId==='BASTION'&&r.staticCapLoss.some(t=>t.stat==='wardBps'&&t.effective===720&&t.raw>t.effective)));
+// Ward saturation pass: fixed full-budget cohort keeps all current caps.
+assert.equal(endgame.filter(r=>r.staticCapLoss.some(t=>t.stat==='wardBps')).length,0);
+assert.ok(endgame.filter(r=>r.staticCapLoss.length>0).length<=21);
+for(const [cls,path] of [['BASTION',2],['DAWNKEEPER',2],['HEXWEAVER',2]] as const){
+ const tree=statTreeV2(cls),keystone=tree.byId.get(cls+':'+path+':k')!;
+ assert.ok(keystone.effects.some(e=>e.stat==='wardBps'&&e.amount>0));
+}
+for(const [cls,local,stat] of [
+ ['BASTION','0:t4','defenseBps'],['BASTION','1:t5','maxHpFlat'],
+ ['BASTION','2:t4','arcaneResistanceBps'],['DAWNKEEPER','1:t4','healingPowerBps'],
+ ['STONECALLER','1:t4','healingPowerBps']
+] as const)assert.equal(statTreeV2(cls).byId.get(cls+':'+local)?.stat,stat);
 console.log('PASS: allocation raw/effective cap loss is measured per stat, not summed across heterogeneous units');

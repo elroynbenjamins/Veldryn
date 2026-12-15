@@ -6,9 +6,9 @@
 --
 -- Used only by backend/src/server/combat/v2/world-boss-store-pg-v110.ts.
 --   * One transaction per command, scoped to (event_id, account_id).
---   * The account row is locked first ("for update"). The event row is never
---     locked for reading: the world pool is written with a revision check and
---     the command is retried when another attempt settled in between.
+--   * Point mode locks the shared party-account advisory key first, then the
+--     event-account row. Preparation and reservation lock the event row;
+--     battle settlement uses an optimistic shared world revision check.
 --   * The Combat 2.0 fight runs BETWEEN the reserve and settle transactions.
 --   * Only the service role reaches this schema. No client policy exists and
 --     the schema must stay out of the Data API's exposed schemas.
@@ -50,7 +50,8 @@ create index events_window_idx on world_boss_v110.events (starts_at_ms desc);
 
 -- One row per account and event: WorldBossAccountRowV109 as a document
 -- (attempts, Sigil ledger, chests, pending reservation, request receipts).
--- At most three attempts, two donations and six chests, so it stays small.
+-- At most three attempts, six earned chests and one purchased equipment
+-- chest. Point donation receipts are in the separate point_donations table.
 -- "doc is null" is the lock row of an account that has done nothing yet.
 create table world_boss_v110.accounts (
   event_id   text not null references world_boss_v110.events(event_id) on delete cascade,

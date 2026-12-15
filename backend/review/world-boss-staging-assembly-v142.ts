@@ -25,6 +25,7 @@ const FUNCTIONS=[
  'world_boss_v110.erasure_guards_present_v143()',
  'world_boss_v110.assert_account_writable_v143(uuid)',
  'world_boss_v110.reward_account_eligible_v144(uuid)',
+ 'world_boss_v110.release_guards_present_v155()',
  'public.load_online_game_server_v1(uuid)',
  'public.guild_skill_effects_server_v1(uuid)',
  'public.read_online_game_receipt_server_v1(uuid,text)',
@@ -73,6 +74,8 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,polic
   if(guard.rows.length!==1||guard.rows[0].ready!==true)blockers.push('reciprocal_trigger_presence');
   const erasure=await pg.query<{ready:boolean}>('select world_boss_v110.erasure_guards_present_v143() as ready',[]);
   if(erasure.rows.length!==1||erasure.rows[0].ready!==true)blockers.push('erasure_and_retention_guards');
+  const release=await pg.query<{ready:boolean}>('select world_boss_v110.release_guards_present_v155() as ready',[]);
+  if(release.rows.length!==1||release.rows[0].ready!==true)blockers.push('event_policy_and_reservation_guards');
   const retry=await pg.query<{present:boolean}>(`select count(*)=3 as present from pg_attribute
    where attrelid='world_boss_v110.grants'::regclass and not attisdropped and attname in ('failure_count','last_failure','next_attempt_at')`,[]);
   if(retry.rows.length!==1||retry.rows[0].present!==true)blockers.push('reward_retry_columns');

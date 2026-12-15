@@ -3,6 +3,9 @@
  * allocations containing unported mechanics rather than silently ignoring them.
  */
 import type {AbilityDefinition,ActivePeriodicEffect,CombatInput,CombatantState,DamageType} from '../types';
+import {CLASS_NAMES_V2} from './skill-catalog';
+import {compileConstellationV2} from './stat-tree-constellation-authority';
+import {projectMasteryStaticReviewDraft,type MasteryStaticProfilesDraft} from './stat-tree-mastery-static-review';
 import type {MasteryAction} from './stat-tree-mastery-draft';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft,type TalentAuthorityDraft} from './stat-tree-talent-authority-draft';
 import {createTalentRuntimeDraft,type TalentEventDraft,type TalentIntentDraft} from './stat-tree-talent-runtime-draft';
@@ -18,7 +21,7 @@ export const TALENT_ENGINE_REVIEW_ACTIONS:ReadonlySet<MasteryAction>=new Set<Mas
 ]);
 declare const brand:unique symbol;
 export type TalentEngineReviewAuthority=Readonly<{readonly [brand]:true}>;
-type Scope={input:CombatInput;fingerprint:string;tokens:readonly TalentAuthorityDraft[]};
+type Scope={input:CombatInput;fingerprint:string;tokens:readonly TalentAuthorityDraft[];staticProfiles?:MasteryStaticProfilesDraft;conditional?:boolean};
 const issued=new WeakMap<object,Scope>();
 const fail=(reason:string):never=>{throw Error('stat_talent_engine_review_'+reason);};
 const id=(a:CombatantState)=>a.definition.id;
@@ -40,7 +43,7 @@ export function issueTalentEngineReviewAuthority(input:CombatInput,allocations:r
   new Set(allocations.map(a=>a.encounterId)).size!==1)fail('scope');
  const tokens=allocations.map(a=>{
   const player=input.players.find(p=>p.id===a.actorId);
-  if(!player||player.classId!==a.classId||player.level!==a.level)fail('actor_identity');
+  if(!player||(player.classId!==a.classId&&player.classId!==CLASS_NAMES_V2[a.classId])||player.level!==a.level)fail('actor_identity');
   const token=issueTalentAuthorityDraft(a),snapshot=readTalentAuthorityDraft(token);
   if(snapshot.talents.some(t=>!TALENT_ENGINE_REVIEW_ACTIONS.has(t.action)))fail('unported_talent');
   return token;
@@ -50,6 +53,40 @@ export function issueTalentEngineReviewAuthority(input:CombatInput,allocations:r
 }
 import {reconcileGemTalentDamageDraft,reconcileGemTalentPositiveDraft,reconcileGemTalentReductionDraft} from './stat-tree-gem-synergy-draft';
 
+/** Three-arm QA preparation; same authored base actors, same selected build,
+ * same seed, but separate static and conditional treatment arms. Projection
+ * is performed here once, then bound to the exact new input via opaque token.
+ * The normal talent-only review authority remains supported for focused tests.
+ */
+export type MasteryReviewArmDraft='baseline'|'static_only'|'full';
+export function prepareMasteryReviewArmDraft(input:CombatInput,allocations:readonly TalentAllocationDraft[],arm:MasteryReviewArmDraft){
+ if(process.env.NODE_ENV==='production'||!['baseline','static_only','full'].includes(arm))fail('static_scope');
+ // Validate allocation/actor identity before applying any static values.
+ issueTalentEngineReviewAuthority(input,allocations);
+ const byActor=new Map(allocations.map(a=>[a.actorId,a]));
+ const profiles=new Map<string,MasteryStaticProfilesDraft extends ReadonlyMap<string,infer P>?P:never>();
+ const emptyProfile=(actor:CombatInput['players'][number])=>({outgoing:{},resistance:{},damageReductionBps:0,retaliationBps:0,
+  ordinaryIds:['BASIC',...actor.abilities.map(a=>a.id),...(actor.phases??[]).map(p=>p.id)]});
+ const players=input.players.map(actor=>{
+  const selected=byActor.get(actor.id);
+  if(!selected){profiles.set(actor.id,emptyProfile(actor));return actor;}
+  const nodes=arm==='baseline'?{}:compileConstellationV2(selected.classId,selected.level,selected.selectedNodeIds);
+  const projected=projectMasteryStaticReviewDraft(actor,nodes);
+  profiles.set(actor.id,projected.profile);return projected.actor;
+ });
+ for(const actor of input.enemies)profiles.set(actor.id,emptyProfile(actor));
+ const prepared={...input,players};
+ const authority=issueTalentEngineReviewAuthority(prepared,allocations);
+ const scope=issued.get(authority)!;
+ scope.staticProfiles=profiles;scope.conditional=arm==='full';
+ return {input:prepared,authority};
+}
+export function authorizeMasteryStaticReviewDraft(input:CombatInput,token?:TalentEngineReviewAuthority):MasteryStaticProfilesDraft|undefined{
+ if(token===undefined)return undefined;
+ const scope=issued.get(token);
+ if(!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('input_identity');
+ return scope.staticProfiles;
+}
 type Action={sequence:number;abilityId:string;damage:TalentContributionDraft[];natureDamage:TalentContributionDraft[];penetration:TalentContributionDraft[]};
 type Barrier={sourceId:string;remaining:number;expiresAt:number;intent:TalentIntentDraft;ownerId:string};
 type NativeBarrier={remaining:number;native:boolean};
@@ -64,6 +101,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  actors:readonly CombatantState[],trace:IntentTrace){
  if(token===undefined)return undefined;
  const scope=issued.get(token);if(!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('input_identity');
+ if(scope.conditional===false)return undefined;
  const runtimes=new Map(scope.tokens.map(t=>{const r=createTalentRuntimeDraft(t);return [r.actorId,r] as const;}));
  const sequences=new Map<string,number>(),actions=new Map<string,Action>(),reductions=new Map<string,Map<string,ActiveReduction>>();
  const enemyReductions=new Map<string,Map<string,ActiveReduction>>();

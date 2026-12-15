@@ -145,6 +145,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
      <Text style={[typography.caption,{color:C.warning,fontWeight:'700'}]}>2.1 MECHANIC PREVIEW · NOT ACTIVE</Text>
      <Text style={[typography.body,{color:C.text}]}>{talentPreview.description}</Text>
      {statTalentCooldownLabelV2(talentPreview)?<Text style={[typography.caption,{color:C.muted}]}>{statTalentCooldownLabelV2(talentPreview)}</Text>:null}
+     <Text style={[typography.caption,{color:C.muted}]}>Preview synergy: strongest overlapping talent at full strength, additional distinct talents at half strength, within shared limits.</Text>
     </View>:null}
     {enforceMastery&&selected.kind==='keystone'?<Text style={[typography.caption,{color:masteryMissing>0?C.warning:C.muted}]}>Requires {STAT_TREE_MASTERY_MIN_PATH_POINTS-1} other points in this path before purchase. Bridges do not count.</Text>:null}
     {confirmedTotals?<Text style={[typography.caption,{color:C.muted}]}>Raw route preview · confirmed bonuses below include server caps.</Text>:null}

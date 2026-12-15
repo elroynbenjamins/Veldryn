@@ -5,7 +5,7 @@
  */
 import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import type {GameState} from '../../apps/mobile/src/core/types';
-import {settlePartyHuntReview23,type PartyHuntSettlementSet23} from '../../apps/mobile/src/core/game';
+import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,type PartyHuntSettlementSet23} from '../../apps/mobile/src/core/game';
 import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {readGameplayTreeV2,compileGameplayCompactSkillsV2} from './gameplay-tree-authority-v2';
 import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
@@ -34,10 +34,16 @@ export async function reviewPartyHuntSettlementCheckpoint23(pool:ChestPoolV70,po
  if(!request)fail('invalid_checkpoint_request');
  return reviewSettlement(pool,ports,request,qaEnabled,undefined,request);
 }
+/** Compare a true incremental boundary cursor with an uninterrupted
+ * boundary run using the same locked source and verified signature.
+ * No cursor or combat clock accepted from a client. No persistence yet. */
+export async function reviewPartyHuntBoundarySettlement23(pool:ChestPoolV70,ports:SettlementPorts,scope:SettlementScope,qaEnabled=false){
+ return reviewSettlement(pool,ports,scope,qaEnabled,undefined,undefined,true);
+}
 async function reviewSettlement(pool:ChestPoolV70,ports:{
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
  resolveEntropyKey(version:string):Uint8Array;
-},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23){
+},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false){
  if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
  if(!scope||!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!Number.isSafeInteger(scope.expectedRevision)||scope.expectedRevision<1||
   typeof ports?.verifyDisposableFixture!=='function'||typeof ports.resolveEntropyKey!=='function')fail('invalid_scope');
@@ -78,6 +84,39 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   assertCompactRuntimeSupportV2(profile,'hunt');
   if(digest(profile)!==digest(frozen.compactSkills))fail('frozen_skills_not_current');
   const equipmentDigest=digest(verified),startedAtMs=activity.lastClaimAtMs;
+  if(boundaryComparison){
+   const endMs=Math.min(now,startedAtMs+300000);
+   const compare=(signature:PartyHuntSettlementSet23|null)=>{
+    const initial=beginPartyHuntBoundaryReview23(state,endMs,signature);
+    let cursor=initial,advances=0;
+    for(let target=Math.min(startedAtMs+60000,endMs);;target=Math.min(target+60000,endMs)){
+     const step=advancePartyHuntBoundaryReview23(state,cursor,target);
+     cursor=step.cursor;if(step.advanced)advances++;
+     if(cursor.stoppedReason||target===endMs)break;
+    }
+    const uninterrupted=advancePartyHuntBoundaryReview23(state,initial,endMs).cursor;
+    if(digest(cursor)!==digest(uninterrupted))fail('incremental_boundary_cursor_diverged');
+    const result=projectPartyHuntBoundaryReward23(state,cursor),reference=projectPartyHuntBoundaryReward23(state,uninterrupted);
+    if(digest(result)!==digest(reference))fail('incremental_boundary_reward_diverged');
+    const next=result.state.character;
+    if(!next||next.id!==character.id||result.state.activity!==null||
+     result.reward.kills!==cursor.completed.length||next.xp-character.xp!==result.reward.xp||
+     next.gold-character.gold!==result.reward.gold)fail('invalid_boundary_projection');
+    return {summary:{reward:result.reward,projectedSaveDigest:digest(result.state),characterXp:next.xp,gold:next.gold,
+     hp:next.currentHp,barrier:null},
+     metadata:{throughMs:cursor.throughMs,advances,remainingMs:endMs-cursor.throughMs,
+      stoppedReason:cursor.stoppedReason,cursorDigest:digest(cursor),offensiveCheckpoint:cursor.offensive??null,
+      barrierCheckpoint:cursor.barrier??null}};
+   };
+   const baseline=compare(null),projected=compare(setId);
+   if(digest(state)!==sourceDigest)fail('source_state_mutated');
+   await tx.query('ROLLBACK');began=false;
+   return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
+    equipmentDigest,startedAtMs,throughMs:endMs,baseline:baseline.summary,projected:projected.summary,
+    truncated:endMs<now,boundaryComparison:{mode:'incremental_completed_encounters' as const,
+     matchedUninterrupted:true as const,baseline:baseline.metadata,projected:projected.metadata,
+     cumulativeNotAdditive:true as const},reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
+  }
   const project=(throughMs:number,horizonMs:number)=>{
   const result=settlePartyHuntReview23(state,throughMs,setId,horizonMs);
   if(digest(state)!==sourceDigest)fail('source_state_mutated');

@@ -2107,7 +2107,7 @@ export function beginPartyHuntBoundaryReview23(source:GameState,endMs:number,set
  const {a,c,m}=partyBoundarySource23(source,endMs),startMs=a.lastClaimAtMs;
  if(setId!==null&&setId!=='PE_RUNEBOUND_VIGIL'&&setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_ECHOHEART_VESTMENT')
   throw Error('party_boundary_invalid_set');
- const hp=Math.min(c.currentHp??soloHuntEffectiveStats(source).hp,soloHuntEffectiveStats(source).hp);
+ const maxHp=soloHuntEffectiveStats(source).hp,hp=Math.max(1,Math.min(c.currentHp??maxHp,maxHp));
  return {version:'party-hunt-boundary-23-review',characterId:c.id,monsterId:m.id,startMs,endMs,throughMs:startMs,setId,
   hp,completed:[],foodSpent:[],enemyHp:m.hp,stoppedReason:hp<=1?'Too injured':'',
   ...(a.compactSupportCooldownsV2?{supportReady:JSON.parse(JSON.stringify(a.compactSupportCooldownsV2))}:{}),
@@ -2154,7 +2154,8 @@ export function advancePartyHuntBoundaryReview23(source:GameState,previous:Party
  const throughMs=Math.round(channel.throughMs);
  const cursor:PartyHuntBoundaryCursor23={...previous,throughMs,hp:sim.endHp,completed,
   foodSpent:[...food].map(([itemId,quantity])=>({itemId,quantity})),enemyHp:sim.enemyHp,
-  stoppedReason:sim.stoppedReason,retaliationHistory:sim.retaliationHistory,supportReady:sim.supportReady,
+  stoppedReason:sim.stoppedReason,retaliationHistory:sim.retaliationHistory,
+  supportReady:sim.supportReady?Object.fromEntries(Object.entries(sim.supportReady).filter(([,at])=>at>throughMs)):undefined,
   timedSupport:sim.timedSupport,offensive:channel.nextOffensive,barrier:sim.runeboundReview?.checkpoint};
  if(!cursor.stoppedReason&&(cursor.enemyHp!==m.hp||(completed[completed.length-1]?.atMs??cursor.startMs)!==throughMs||
   (cursor.offensive&&cursor.offensive.throughMs!==throughMs)||(cursor.barrier&&cursor.barrier.atMs!==throughMs)))

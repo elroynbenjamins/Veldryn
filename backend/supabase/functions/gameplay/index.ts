@@ -44935,8 +44935,8 @@ function compactPopTickV2(queue, throughMs) {
   if (row.nextAtMs > row.endAtMs + 1e-6) queue.splice(queue.indexOf(row), 1);
   return result;
 }
-function compactDotEntriesV2(skill2, atMs, basicDamage, channels3, modifier2 = 1) {
-  return (skill2.dots ?? []).map((e, index) => ({ id: skill2.id, name: skill2.name, index, amount: Math.max(0, basicDamage * e.coeff / 0.7 * treeDamageMultiplierV2(channels3, e.channel) * modifier2), nextAtMs: atMs + e.tickMs, endAtMs: atMs + e.durationMs, tickMs: e.tickMs }));
+function compactDotEntriesV2(skill2, atMs, basicDamage, channels3, modifier2 = 1, trackApplication = false) {
+  return (skill2.dots ?? []).map((e, index) => ({ id: skill2.id, name: skill2.name, index, amount: Math.max(0, basicDamage * e.coeff / 0.7 * treeDamageMultiplierV2(channels3, e.channel) * modifier2), nextAtMs: atMs + e.tickMs, endAtMs: atMs + e.durationMs, tickMs: e.tickMs, ...trackApplication ? { appliedAtMs: atMs } : {} }));
 }
 function compactTimedSupportStateV2(profile, raw2, atMs) {
   const initialResource = compactHuntResourceV2(profile, "support");
@@ -50929,15 +50929,28 @@ function nativeSoloNegativeCategoriesV2(modifiers, dots, now, rankThree = false)
   if (dots.some((d) => d.endAtMs >= now)) tags.push("periodic_damage");
   return [...new Set(tags)];
 }
+var modifierKey = (row) => "modifier:" + row.id + ":" + row.index;
+var dotKey = (row) => "dot:" + row.id + ":" + row.index;
+var modifierApplication = (row) => modifierKey(row) + "@" + row.startsAtMs;
+var dotApplication = (row) => dotKey(row) + "@" + row.appliedAtMs;
+function nativeDebuffApplicationsV2(modifiers, dots, now) {
+  return [
+    ...modifiers.filter((m) => m.subject === "enemy" && m.startsAtMs <= now && m.endsAtMs > now && (m.tag === "damage_taken" || m.tag === "crit_taken" ? m.value > 0 : m.value < 0)).map((m) => ({ key: modifierKey(m), identity: modifierApplication(m) })),
+    ...dots.filter((d) => d.appliedAtMs !== void 0 && d.appliedAtMs <= now && d.endAtMs > now).map((d) => ({ key: dotKey(d), identity: dotApplication(d) }))
+  ];
+}
 function nativeDebuffIdsV2(modifiers, dots, now) {
-  return [...modifiers.filter((m) => m.subject === "enemy" && m.startsAtMs <= now && m.endsAtMs > now && (m.tag === "damage_taken" || m.tag === "crit_taken" ? m.value > 0 : m.value < 0)).map((m) => "modifier:" + m.id + ":" + m.index), ...dots.filter((d) => d.endAtMs >= now).map((d) => "dot:" + d.id + ":" + d.index)];
+  return nativeDebuffApplicationsV2(modifiers, dots, now).map((row) => row.key);
+}
+function freshNativeDebuffApplicationV2(before, modifiers, dots, now) {
+  return nativeDebuffApplicationsV2(modifiers, dots, now).find((row) => !before.includes(row.key))?.identity;
 }
 function extendNativeDebuffV2(id2, ms, now, modifiers, dots) {
-  for (const row of modifiers) if (id2 === "modifier:" + row.id + ":" + row.index && row.endsAtMs > now) {
+  for (const row of modifiers) if (id2 === modifierApplication(row) && row.startsAtMs <= now && row.endsAtMs > now) {
     row.endsAtMs += ms;
     return;
   }
-  for (const row of dots) if (id2 === "dot:" + row.id + ":" + row.index && row.endAtMs > now) {
+  for (const row of dots) if (row.appliedAtMs !== void 0 && id2 === dotApplication(row) && row.appliedAtMs <= now && row.endAtMs > now) {
     row.endAtMs += ms;
     return;
   }
@@ -51091,9 +51104,9 @@ function regionalHuntPlan(options) {
       compactGainResourceV2(resource, "taunt", atSeconds * 1e3, skill2.id);
       compactIronProcV2(resource, modifiers, atSeconds * 1e3, "taunt");
     }
-    if (skill2 && landed && enemyHp > damage) compactApplyPeriodicV2(dots, compactDotEntriesV2(skill2, atSeconds * 1e3, options.playerHit, options.treeDamage));
+    if (skill2 && landed && enemyHp > damage) compactApplyPeriodicV2(dots, compactDotEntriesV2(skill2, atSeconds * 1e3, options.playerHit, options.treeDamage, 1, !!options.nativeSoloOffense?.opportunist));
     if (options.nativeSoloOffense?.opportunist) {
-      const fresh = nativeDebuffIdsV2(modifiers, dots, atSeconds * 1e3).find((id2) => !beforeDebuffs.includes(id2));
+      const fresh = freshNativeDebuffApplicationV2(beforeDebuffs, modifiers, dots, atSeconds * 1e3);
       if (fresh) gems.freshDebuff(atSeconds * 1e3, fresh);
     }
     if (skill2) gems.completeAbility(atSeconds * 1e3, skill2.id, category, landed || category === "support");
@@ -62139,7 +62152,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
             }
           }
         }
-        if (selected2 && bossHp > 0) compactApplyPeriodicV2(compactDots, compactDotEntriesV2(selected2, now, base * player.damageMultiplier * (1 + hexPower) * plainStrikeScale / bossResilience, player.treeDamageChannels, ap));
+        if (selected2 && bossHp > 0) compactApplyPeriodicV2(compactDots, compactDotEntriesV2(selected2, now, base * player.damageMultiplier * (1 + hexPower) * plainStrikeScale / bossResilience, player.treeDamageChannels, ap, !!player.nativeSoloOffense?.opportunist));
         if (selected2?.interrupt && targetCasting && bossHp > 0 && compactSkills?.classId !== "IRONWARDEN") {
           interruptedBossAttack = upcoming;
           push({ atMs: now + 1, type: "interrupt", label: selected2.name, abilityId: selected2.id });
@@ -62191,7 +62204,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         }
       }
       if (player.nativeSoloOffense?.opportunist) {
-        const fresh = nativeDebuffIdsV2(compactModifiers, compactDots, now).find((id2) => !beforeDebuffs.includes(id2));
+        const fresh = freshNativeDebuffApplicationV2(beforeDebuffs, compactModifiers, compactDots, now);
         if (fresh) gems.freshDebuff(now, fresh);
       }
       if (selected2) gems.completeAbility(now, selected2.id, category, hit || category === "support");

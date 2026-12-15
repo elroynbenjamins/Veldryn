@@ -11,7 +11,7 @@ import {WORLD_BOSS_PREMIUM_SETS_V124} from '../../../../backend/src/server/comba
 import {itemDef} from '../content/items';
 import {WORLD_BOSS_PRESENTATION,type WorldBossPresentationId} from '../core/world-boss-presentation';
 import {CONTRIBUTION_TRACKS_V121,PERSONAL_DONATION_MILESTONES_V121,campGoalsForPopulationV121,campResourcesV121,campTierV121,
- personalDonationPremiumV121,personalDonationSigilsV121,quoteCampContributionV121,type CampGoalsV121,type CampCountsV121,type CampResourceV121}
+ personalDonationPremiumV121,personalDonationSigilsV121,quoteCampContributionV121,campPersonalCatchupAvailableV148,campCanAcceptDonationV148,type CampGoalsV121,type CampCountsV121,type CampResourceV121}
  from '../../../../backend/src/server/combat/v2/world-boss-contribution-policy-v121';
 type Track=(typeof CONTRIBUTION_TRACKS_V121)[number];
 type Quote=ReturnType<typeof quoteCampContributionV121>;
@@ -45,29 +45,34 @@ export function WorldBossWarCampPanelV127({view,nowMs,onDonate}:{view:WorldBossC
  onDonate:(command:WorldBossCampDonationV127)=>Promise<WorldBossCampDonationResultV127>}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [track,setTrack]=useState<Track>('fortifications'),[item,setItem]=useState<string|null>(null),[quantity,setQuantity]=useState('100');
- const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState(false);
+ const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState<string|null>(null);
  const pending=useRef<WorldBossCampDonationV127|null>(null),lock=useRef(false),sequence=useRef(0);
  const boss=WORLD_BOSS_PRESENTATION[view.bossId],colors={fortifications:C.info,fieldProvisions:C.good,siegecraft:C.warning};
  const resources=view.resources[track],selected=resources.find(r=>r.itemId===item)??resources.find(r=>(view.inventory[r.itemId]??0)>0)??resources[0];
  const owned=selected?view.inventory[selected.itemId]??0:0,cap=Math.min(1000000,owned);
  const requested=/^\d+$/.test(quantity)?Number(quantity):0;
+ const personalCatchup=campPersonalCatchupAvailableV148(view.counts,view.goals,view.personalPoints);
  let quote:Quote|null=null;
  if(selected&&view.canDonate&&view.phase==='preparation'&&requested>0&&requested<=cap){
   try{quote=quoteCampContributionV121({bossId:view.bossId,track,itemId:selected.itemId,quantity:requested,goals:view.goals,
-   communityPoints:view.counts[track],personalPoints:view.personalPoints});}catch{/* incomplete/closed quote */}
+   communityPoints:view.counts[track],personalPoints:view.personalPoints,personalCatchup});}catch{/* incomplete/closed quote */}
  }
  const enabled=!!quote&&!busy;
+ // A refresh can change quantity or the split of personal and community
+ // credit. A stale confirmation must not authorize the newly quoted terms.
+ const quoteKey=quote?JSON.stringify([view.eventId,track,quote.itemId,quote.acceptedQuantity,quote.personalPointsAdded,quote.communityPointsAdded,quote.premiumAwards,quote.sigilAwards]):null;
+ const confirmed=quoteKey!==null&&confirm===quoteKey;
  const premium=personalDonationPremiumV121(view.personalPoints),sigils=personalDonationSigilsV121(view.personalPoints);
  const nextPersonal=PERSONAL_DONATION_MILESTONES_V121.find(m=>m.points>view.personalPoints);
- const change=()=>{setConfirm(false);setNotice('');};
+ const change=()=>{setConfirm(null);setNotice('');};
  const selectTrack=(id:Track)=>{if(lock.current||pending.current)return;setTrack(id);setItem(null);change();};
  const choose=(id:string)=>{if(lock.current||pending.current)return;setItem(id);change();};
  const setQty=(value:string)=>{if(lock.current||pending.current)return;setQuantity(value.replace(/[^0-9]/g,'').slice(0,7));change();};
  const send=async()=>{
   if(lock.current||(!pending.current&&!quote))return;
-  if(!pending.current&&!confirm){setConfirm(true);return;}
+  if(!pending.current&&!confirmed){setConfirm(quoteKey);return;}
   const command=pending.current??{eventId:view.eventId,requestId:'camp:'+Date.now()+':'+(++sequence.current)+':'+Math.random().toString(36).slice(2,12),track,itemId:selected!.itemId,quantity:quote!.acceptedQuantity};
-  pending.current=command;lock.current=true;setBusy(true);setConfirm(false);setNotice('');
+  pending.current=command;lock.current=true;setBusy(true);setConfirm(null);setNotice('');
   try{
    const r=await onDonate(command);
    pending.current=null;
@@ -110,10 +115,11 @@ export function WorldBossWarCampPanelV127({view,nowMs,onDonate}:{view:WorldBossC
     <Text style={[s.value,{color:view.personalPoints>=m.points?C.good:C.muted}]}>{view.personalPoints>=m.points?'✓':'◇'}  {fmt(m.points)} pts</Text>
     <Text style={[s.small,{color:C.special}]}>+5 Premium</Text>{i<2?<Text style={[s.small,{color:C.accent}]}>+5 Sigils</Text>:<Text style={s.small}>—</Text>}
    </View>)}
-   <Text style={s.small}>{nextPersonal?fmt(nextPersonal.points-view.personalPoints)+' points to your next reward.':'All personal rewards earned. You can still help the realm.'}</Text>
+   <Text style={s.small}>{nextPersonal?fmt(nextPersonal.points-view.personalPoints)+' points to your next reward.':(view.canDonate?'All personal rewards earned. You can still help the realm.':'All personal rewards earned.')}</Text>
   </View>
   <View style={s.panel}>
    <Text accessibilityRole="header" style={s.heading}>Donate resources · {TRACKS[track].name}</Text><Text style={s.small}>{TRACKS[track].description}</Text>
+   {personalCatchup&&view.phase==='preparation'?<Text style={[s.small,{color:C.good}]}>The realm is fully prepared. You can still finish your personal rewards; these donations do not increase community bonuses.</Text>:null}
    {!view.canDonate||view.phase!=='preparation'?<Text style={[s.value,{color:C.warning}]}>Donations are closed.</Text>:null}
    <View style={s.resources}>{resources.map(r=>{
     const amount=view.inventory[r.itemId]??0,art=resourceIconSource(r.itemId),active=selected?.itemId===r.itemId;
@@ -126,13 +132,14 @@ export function WorldBossWarCampPanelV127({view,nowMs,onDonate}:{view:WorldBossC
     <TextInput value={quantity} onChangeText={setQty} editable={!busy&&!pending.current} keyboardType="number-pad" accessibilityLabel="Donation quantity" style={s.input}/>
     <View style={s.quick}>{[10,100,1000,cap].map((n,i)=><Pressable key={i} accessibilityRole="button" disabled={busy||!!pending.current||n<1} onPress={()=>setQty(String(Math.min(n,cap)))} style={s.quickChip}><Text style={s.value}>{i===3?'Max':fmt(n)}</Text></Pressable>)}</View>
     {quote?<View style={s.quote}><Text style={s.value}>{fmt(quote.acceptedQuantity)} × {name(selected.itemId)}</Text><Text style={[s.number,{color:colors[track]}]}>+{fmt(quote.personalPointsAdded)} points</Text>
-     {quote.acceptedQuantity<requested?<Text style={s.small}>Only the remaining track capacity will be accepted.</Text>:null}
+     <Text style={s.small}>{fmt(quote.communityPointsAdded)} community points · {fmt(quote.personalPointsAdded)} personal points</Text>
+     {quote.acceptedQuantity<requested?<Text style={s.small}>{personalCatchup?'Only the quantity needed for your final personal reward will be accepted.':'Only the remaining track capacity will be accepted.'}</Text>:null}
      {quote.premiumAwards.length?<Text style={[s.value,{color:C.special}]}>+{quote.premiumAwards.length*5} Premium Currency</Text>:null}
      {quote.sigilAwards.length?<Text style={[s.value,{color:C.accent}]}>+{quote.sigilAwards.length*5} World Boss Sigils</Text>:null}
     </View>:<Text style={s.small}>Select an owned resource and enter an available quantity.</Text>}
-    {confirm?<Text style={[s.small,{color:C.warning}]}>Confirm donation? Donated resources are consumed permanently. The realm's remaining capacity is checked by the server.</Text>:null}
-    {button(busy?'Submitting…':pending.current?'Retry donation':confirm?'Confirm donation':'Review donation',()=>void send(),busy||(!pending.current&&!enabled))}
-    {confirm?button('Cancel',()=>setConfirm(false),busy,true):null}
+    {confirmed?<Text style={[s.small,{color:C.warning}]}>Confirm donation? Resources are consumed permanently. The server may accept fewer items if capacity or remaining personal rewards change.</Text>:null}
+    {button(busy?'Submitting…':pending.current?'Retry donation':confirmed?'Confirm donation':'Review donation',()=>void send(),busy||(!pending.current&&!enabled))}
+    {confirm?button('Cancel',()=>setConfirm(null),busy,true):null}
    </>:null}
    {notice?<Text accessibilityLiveRegion="polite" style={s.small}>{notice}</Text>:null}
   </View>
@@ -159,10 +166,12 @@ export function WorldBossWarCampPreviewV127(){
   const prior=receipts.current.get(cmd.requestId);if(prior)return prior;
   const v=stateRef.current;
   if(cmd.eventId!==v.eventId||!v.canDonate||(v.inventory[cmd.itemId]??0)<cmd.quantity)throw Error('preview_donation_unavailable');
-  const q=quoteCampContributionV121({bossId:v.bossId,track:cmd.track,itemId:cmd.itemId,quantity:cmd.quantity,goals:v.goals,communityPoints:v.counts[cmd.track],personalPoints:v.personalPoints});
+  const q=quoteCampContributionV121({bossId:v.bossId,track:cmd.track,itemId:cmd.itemId,quantity:cmd.quantity,goals:v.goals,communityPoints:v.counts[cmd.track],personalPoints:v.personalPoints,
+   personalCatchup:campPersonalCatchupAvailableV148(v.counts,v.goals,v.personalPoints)});
   const result={acceptedQuantity:q.acceptedQuantity,personalPointsAdded:q.personalPointsAdded,premiumAwarded:q.premiumAwards.length*5,sigilsAwarded:q.sigilAwards.length*5};
   const next={...v,counts:{...v.counts,[cmd.track]:q.communityPoints},personalPoints:q.personalPoints,contributors:v.contributors+(v.personalPoints===0?1:0),
    inventory:{...v.inventory,[cmd.itemId]:v.inventory[cmd.itemId]-q.acceptedQuantity},premiumBalance:v.premiumBalance+result.premiumAwarded,sigilBalance:v.sigilBalance+result.sigilsAwarded};
+  next.canDonate=campCanAcceptDonationV148(next.counts,next.goals,next.personalPoints);
   receipts.current.set(cmd.requestId,result);stateRef.current=next;setView(next);return result;
  };
  const shop:PremiumShopViewV129={currency:'premium_currency',balance:view.premiumBalance,sets:WORLD_BOSS_PREMIUM_SETS_V124.map(set=>{

@@ -92,21 +92,39 @@ export function personalDonationSigilAwardsV121(before:number,after:number){
  if(!whole(before)||!whole(after,before))return fail('invalid_personal_points');
  return [250,500].filter(p=>before<p&&after>=p).map(p=>({key:'donation_points_'+p,sigils:5,points:p}));
 }
-/** One chosen resource per request. No personal donation cap; the final
- * community milestone caps accepted resources for a track. A final item can
- * overshoot by less than its value; all consumed items count personally.
- * Client may show the accepted quantity before confirming. */
+/** Late-donor protection: only once all three tracks are complete, during
+ * preparation, an account can finish its own reward milestones. No more
+ * community power or uncapped overflow. The caller derives this from the
+ * locked event counters, never a request flag. */
+export const PERSONAL_DONATION_TARGET_V148=PERSONAL_DONATION_MILESTONES_V121[PERSONAL_DONATION_MILESTONES_V121.length-1].points;
+export function campPersonalCatchupAvailableV148(counts:CampCountsV121,goals:CampGoalsV121,personalPoints:number){
+ if(!whole(personalPoints))return fail('invalid_personal_points');
+ const full=CONTRIBUTION_TRACKS_V121.map(t=>campTierV121(counts[t],goals)).every(t=>t===5);
+ return full&&personalPoints<PERSONAL_DONATION_TARGET_V148;
+}
+export function campCanAcceptDonationV148(counts:CampCountsV121,goals:CampGoalsV121,personalPoints:number){
+ const catchup=campPersonalCatchupAvailableV148(counts,goals,personalPoints);
+ return catchup||CONTRIBUTION_TRACKS_V121.some(t=>campTierV121(counts[t],goals)<5);
+}
+/** One chosen resource per request. Normal contributions remain capped
+ * by the track's capacity. Once the entire realm camp is complete,
+ * personal-only catch-up is capped at the last personal milestone
+ * (with at most one item's indivisible point overshoot).
+ * Default false preserves the historical standalone V121 quote. */
 export function quoteCampContributionV121(input:{
  bossId:WorldBossIdV108;track:WorldBossCampTrackV109;itemId:string;quantity:number;
  goals:CampGoalsV121;communityPoints:number;personalPoints:number;
+ personalCatchup?:boolean;
 }){
  const {bossId,track,itemId,quantity,goals,communityPoints,personalPoints}=input;
  const tierBefore=campTierV121(communityPoints,goals);
- if(tierBefore===5)return fail('camp_track_complete');
  if(!whole(quantity,1,1000000)||!whole(personalPoints))return fail('invalid_contribution_quantity');
+ const personalOnly=tierBefore===5&&input.personalCatchup===true&&personalPoints<PERSONAL_DONATION_TARGET_V148;
+ if(tierBefore===5&&!personalOnly)return fail('camp_track_complete');
  const entry=campResourcesV121(bossId,track).find(r=>r.itemId===itemId);
  if(!entry)return fail('invalid_contribution_resource');
- const acceptedQuantity=Math.min(quantity,Math.ceil((goals[4]-communityPoints)/entry.points));
+ const remaining=personalOnly?PERSONAL_DONATION_TARGET_V148-personalPoints:goals[4]-communityPoints;
+ const acceptedQuantity=Math.min(quantity,Math.ceil(remaining/entry.points));
  const points=acceptedQuantity*entry.points,nextPersonal=personalPoints+points;
  if(!whole(nextPersonal))return fail('invalid_personal_points');
  const nextCommunity=Math.min(goals[4],communityPoints+points);

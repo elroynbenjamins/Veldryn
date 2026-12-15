@@ -125,7 +125,11 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
   switch(body.action){
    case 'overview':{
     const overview=await worldBossOverviewV109(ports,scope);
-    return overview.pointCamp&&pointCamp?{...overview,contribution:await pointCamp.overview(eventId,accountId)}:overview;
+    if(overview.pointCamp&&pointCamp){
+     const contribution=await pointCamp.overview(eventId,accountId);
+     return {...overview,canDonate:contribution.canDonate,contribution};
+    }
+    return overview;
    }
    case 'camp_screen':{
     if(!pointCamp||!config.pointAccountRead)return fail('point_camp_unavailable');

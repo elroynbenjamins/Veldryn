@@ -3,7 +3,7 @@
  * commands. No automatic retry of mutations. */
 import {versionedFetch as fetch} from './versioned-fetch';
 import {supabase} from './supabase';
-import {CONTRIBUTION_TRACKS_V121,campResourcesV121,campTierV121} from '../../../../backend/src/server/combat/v2/world-boss-contribution-policy-v121';
+import {CONTRIBUTION_TRACKS_V121,campResourcesV121,campTierV121,campPersonalCatchupAvailableV148} from '../../../../backend/src/server/combat/v2/world-boss-contribution-policy-v121';
 import type {WorldBossCampViewV127,WorldBossCampDonationV127,WorldBossCampDonationResultV127} from '../components/WorldBossWarCampPanelV127';
 import type {PremiumBuyCommandV129,PremiumBuyResultV129,PremiumShopViewV129,ContributionBoardV129} from '../components/WorldBossRewardsPanelsV129';
 import {WORLD_BOSS_PREMIUM_SETS_V124} from '../../../../backend/src/server/combat/v2/world-boss-premium-catalog-v129';
@@ -35,7 +35,7 @@ export function decodeCampScreenV131(raw:unknown,accountId:string,eventId?:strin
   const rows=view.resources[t],expected=campResourcesV121(view.bossId,t);
   if(!Array.isArray(rows)||rows.length!==expected.length||rows.some((r,i)=>!r||r.itemId!==expected[i].itemId||r.points!==expected[i].points||r.unlockRegion!==expected[i].unlockRegion||!whole(view.inventory[r.itemId])))return fail();
  }
- if(v.canDonate!==(phase==='preparation'&&open))return fail();
+ if(v.canDonate!==(phase==='preparation'&&(open||campPersonalCatchupAvailableV148(view.counts,view.goals,view.personalPoints))))return fail();
  return {view,serverNowMs:raw.serverNowMs};
 }
 function decodeShop(raw:unknown):PremiumShopViewV129{

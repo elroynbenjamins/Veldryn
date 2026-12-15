@@ -9,7 +9,7 @@ import type {WorldBossAccountRowV109,WorldBossCampTrackV109} from './world-boss-
 import {createWorldBossEventV108,newWorldBossAccountEventV108,syncWorldBossAccountV108,type WorldBossEventV108,type WorldBossIdV108} from './world-boss-season-v108';
 import {creditWorldSigilsV108,newWorldSigilWalletV108,type WorldSigilWalletV108} from './world-boss-sigil-shop-v108';
 import {WORLD_BOSS_CONTRIBUTION_VERSION_V121,CONTRIBUTION_TRACKS_V121,campGoalsForPopulationV121,campTierV121,campBonusesV121,campResourcesV121,
- quoteCampContributionV121,personalDonationPremiumV121,personalDonationSigilsV121,type CampGoalsV121,type CampCountsV121,type CampTierV121} from './world-boss-contribution-policy-v121';
+ quoteCampContributionV121,personalDonationPremiumV121,personalDonationSigilsV121,campPersonalCatchupAvailableV148,campCanAcceptDonationV148,type CampGoalsV121,type CampCountsV121,type CampTierV121} from './world-boss-contribution-policy-v121';
 
 const S='world_boss_v110.';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -80,7 +80,8 @@ export function createWorldBossPointCampPgV122(pg:WorldBossPgV110,debit:PointCam
     const p=(await tx.query<{points:string;donations:string}>('select points::text,donations::text from '+S+'point_contributors where event_id=$1 and account_id=$2::uuid',[eventId,accountId])).rows[0];
     const before=whole(p?.points??0),donations=whole(p?.donations??0);
     const quote=quoteCampContributionV121({bossId:e.boss_id,track:cmd.track,itemId:cmd.itemId,quantity:cmd.quantity,
-     goals:view.goals,communityPoints:view.counts[cmd.track],personalPoints:before});
+     goals:view.goals,communityPoints:view.counts[cmd.track],personalPoints:before,
+     personalCatchup:campPersonalCatchupAvailableV148(view.counts,view.goals,before)});
     const premiumAwarded=quote.premiumAwards.reduce((n,a)=>n+a.premiumCurrency,0),sigilsAwarded=quote.sigilAwards.reduce((n,a)=>n+a.sigils,0);
     const paid=await debit({sql:tx,accountId,quote});
     if(!paid||!UUID.test(paid.characterId)||whole(paid.gameRevision,2)!==paid.gameRevision||
@@ -96,7 +97,8 @@ export function createWorldBossPointCampPgV122(pg:WorldBossPgV110,debit:PointCam
     }
     const account=syncWorldBossAccountV108({event,world:{eventId,remainingHp:whole(e.remaining_hp),revision:whole(e.revision)},account:{...current.account,donations:donations+1,sigils},
      camp:{tracksAtLeastTier1:CONTRIBUTION_TRACKS_V121.filter(t=>levels[t]>=1).length},nowMs:now});
-    await tx.query('update '+S+'events set point_counts=$2::jsonb,revision=revision+1 where event_id=$1',[eventId,JSON.stringify(counts)]);
+    // Personal-only catch-up never changes world state or battle snapshot.
+    if(quote.communityPointsAdded>0)await tx.query('update '+S+'events set point_counts=$2::jsonb,revision=revision+1 where event_id=$1',[eventId,JSON.stringify(counts)]);
     await tx.query('insert into '+S+'point_contributors(event_id,account_id,points,donations) values($1,$2::uuid,$3,$4) on conflict(event_id,account_id) do update set points=excluded.points,donations=excluded.donations',[eventId,accountId,quote.personalPoints,donations+1]);
     await tx.query('update '+S+'accounts set doc=$3::jsonb,updated_at=now() where event_id=$1 and account_id=$2::uuid',[eventId,accountId,JSON.stringify({...current,account})]);
     // Existing World Sigils wallet, not the premium balance.
@@ -173,7 +175,7 @@ export function createWorldBossPointCampPgV122(pg:WorldBossPgV110,debit:PointCam
     return {eventId,bossId:e.boss_id,...view,contributors:whole(contributors?.n),personalPoints:points,
      startsAtMs,battleStartsAtMs,endsAtMs,shopClosesAtMs,phase,serverNowMs:now,privateView,
      personalDonations:whole(p?.donations??0),premiumEarned:personalDonationPremiumV121(points),sigilsEarned:personalDonationSigilsV121(points),
-     canDonate:now>=whole(e.starts_at_ms)&&now<whole(e.battle_starts_at_ms)&&CONTRIBUTION_TRACKS_V121.some(t=>view.levels[t]<5),
+     canDonate:phase==='preparation'&&campCanAcceptDonationV148(view.counts,view.goals,points),
      resources};
    });
   },

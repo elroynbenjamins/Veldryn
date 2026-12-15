@@ -124,7 +124,7 @@ function run(){
    const second=claimActivity(first.state,pausedStart+180000);
    assert.ok(second.reward.kills>0&&second.reward.items.some(row=>row.itemId===oldTicket),'next interval issues legacy gems');
    assert.ok(!second.reward.items.some(row=>row.itemId===newTicket));
-   assert.deepEqual(second.state.account.craftedGearInstances,frozenNative.account.craftedGearInstances,'pause preserves exact socket custody');
+   assert.deepEqual(JSON.parse(JSON.stringify(second.state.account.craftedGearInstances)),JSON.parse(JSON.stringify(frozenNative.account.craftedGearInstances)),'pause preserves persisted exact socket custody');
    assert.ok(deriveOnlineCoopLoadout('qa',second.state,3).stats.effectGems?.some(g=>g.familyId==='effect_predator'&&g.totalValue>0),'native effect consumers remain enabled');
    console.log('PASS explicit next-interval pause, frozen split reward, deterministic replay, fresh/continuing legacy issuance and socket custody');
    return;

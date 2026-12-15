@@ -43,9 +43,17 @@ export function createPartyObjectiveWorker23(pool:ChestPoolV70,ports:{
    if(await ports.verifyDisposableFixture(tx)!==true)fail('disposable_fixture_required');
    const worker=createPrivatePartyActivityCreditWorkerV43({
     async queryOne(sql,params){
-     const rows=(await tx.query<{credit:unknown}>(sql,params)).rows;
+     // The V43 adapter still owns request identities and result validation.
+     // Only this private review worker opts into historical stage credit.
+     if(sql.split('private.credit_party_event_activity_v14(').length!==2)
+      fail('unexpected_activity_sql');
+     const sourceTimeSql=sql.replace('private.credit_party_event_activity_v14(',
+      'private.credit_party_event_activity_23_review(');
+     const rows=(await tx.query<{credit:unknown}>(sourceTimeSql,params)).rows;
      if(rows.length>1)fail('ambiguous_activity_credit');
-     return rows.length?{credit:decode(rows[0].credit)}:null;
+     // A null credit means the actual receipt was outside the eligible
+     // source-time stage/type interval. SQL errors still force retry.
+     return rows.length&&rows[0].credit!==null?{credit:decode(rows[0].credit)}:null;
     },
    });
    const activity=await worker.creditCommittedSource(source);

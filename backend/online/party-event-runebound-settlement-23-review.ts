@@ -24,6 +24,10 @@ import {runPartyMixedCheckpoint23,type PartyMixedCheckpointRequest23,type PartyM
 import {encodePartyIncrementalPair23,decodePartyIncrementalPair23} from './party-event-incremental-cursor-codec-23';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 function fail(reason:string):never{throw Error('party_runebound_settlement_23_'+reason);}
+const SIGNATURE_SETS_23=['PE_RUNEBOUND_VIGIL','PE_WAYFARERS_PACT','PE_MOONFANG_PURSUIT','PE_ECHOHEART_VESTMENT'] as const;
+/** Narrows the compiled hook's plain string to the accepted signature sets. */
+const isSignatureSet23=(value:unknown):value is PartyHuntSettlementSet23=>
+ (SIGNATURE_SETS_23 as readonly unknown[]).includes(value);
 const decode=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
 type SettlementPorts={
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
@@ -120,8 +124,9 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   const {verified}=await verifyEquippedPartyCopies23(tx,state,scope.accountId,scope.characterId,v=>ports.resolveEntropyKey(v),true);
   const compiled=compileEquippedPartyEventSetsV59({characterId:scope.characterId,verifiedEquipped:verified.map(v=>v.piece),combatV2Enabled:true},true);
   const setId=compiled.hooks[0]?.setId;
-  if(compiled.hooks.length!==1||(setId!=='PE_RUNEBOUND_VIGIL'&&setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_ECHOHEART_VESTMENT')||
-   (requiredSet!==undefined&&setId!==requiredSet))fail('verified_signature_required');
+  if(compiled.hooks.length!==1||!isSignatureSet23(setId))
+   fail('verified_signature_required');
+  if(requiredSet!==undefined&&setId!==requiredSet)fail('verified_signature_required');
   let lockedTreeRow:unknown;
   const tree=await readGameplayTreeV2(async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
    if(name!=='read_gameplay_tree_server_v2'||args.p_account_id!==scope.accountId||args.p_character_id!==scope.characterId||args.p_expected_version!==scope.expectedRevision)fail('unexpected_tree_read');

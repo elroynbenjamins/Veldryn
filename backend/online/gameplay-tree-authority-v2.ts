@@ -22,7 +22,9 @@ import type {TreeDamageChannelV2} from '../../apps/mobile/src/core/stat-tree-sta
  * = the old 210), and the Flat keys stay because the cluster progression tree
  * still emits them. A stat missing from here fails validation as invalid_stat. */
 export const GAMEPLAY_TREE_CAPS_V2:Readonly<Record<string,number>>=Object.freeze({"physicalDamageBps":1800,"critChanceBps":1200,"accuracyFlat":101,"accuracyBps":720,"evasionFlat":252,"evasionBps":1800,"hasteBps":1200,"defenseBps":1920,"maxHpBps":2160,"healingPowerBps":2160,"shieldStrengthBps":1800,"wardBps":720,"fireDamageBps":1800,"fireResistanceBps":1440,"iceDamageBps":1800,"iceResistanceBps":1440,"shadowDamageBps":1800,"shadowResistanceBps":1440,"arcaneDamageBps":1800,"arcaneResistanceBps":1440,"natureDamageBps":1800,"natureResistanceBps":1440,"attackFlat":120,"defenseFlat":240,"maxHpFlat":600,"healingPowerFlat":120,"damageReductionBps":960,"retaliationBps":1440,"critDamageBps":3600,"penetrationBps":2400});
-const fail=(reason:string):never=>{throw Error('choice_stats_'+reason);};
+// The explicit annotation is what lets control-flow analysis treat a fail()
+// call as terminating, so the guards below actually narrow their operands.
+const fail:(reason:string)=>never=(reason:string)=>{throw Error('choice_stats_'+reason);};
 const record=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 export function compileGameplayTreeV2(classId:ClassId,level:number,nodes:readonly string[]):ConfirmedTreeEffectsV2{
  if(!CLASSES.some(c=>c.id===classId)||!Number.isSafeInteger(level)||level<1||level>60||!Array.isArray(nodes)||nodes.length>statTreePointsV2(level))return fail('budget_or_class');

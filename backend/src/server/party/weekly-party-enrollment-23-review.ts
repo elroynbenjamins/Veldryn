@@ -16,7 +16,9 @@ import {
 export const PARTY_ENROLLMENT_23_RELEASED=false;
 const uuid=(v:unknown):v is string=>typeof v==='string'&&
  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v);
-const fail=(reason:string):never=>{throw Error('party_enrollment_23_'+reason);};
+// The explicit annotation is what lets control-flow analysis treat a fail()
+// call as terminating, so the readback guards below actually narrow.
+const fail:(reason:string)=>never=(reason:string)=>{throw Error('party_enrollment_23_'+reason);};
 
 export interface PartyEnrollmentMember23 {
  readonly accountId:string;

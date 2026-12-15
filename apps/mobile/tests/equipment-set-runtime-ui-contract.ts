@@ -18,7 +18,10 @@ ok(runtime.includes("isLiveSixPieceBonus(set)?'active':'trigger-hook-pending'"),
 ok(runtime.includes("'max hp':'maxHp'")&&runtime.includes("'crit damage':'critDamage'"),'Static parser must cover V33 stat language');
 ok(runtime.includes('unsupportedStatic'),'Runtime must expose catalog parsing coverage');
 
-ok(game.includes('const setStats=activeEquipmentBuildStats(state);')&&runtime.includes('const sets=activeEquipmentSetRuntime(state).stats;')&&runtime.includes('equippedCanonicalStatGemBonusesV1(state)'), 'Effective stats must consume both equipped V33 set runtime and canonical Stat Gem bonuses');
+// The 2.3 party-event review lane threads an opt-in flag through both calls, so
+// match the wiring rather than a frozen argument list. The contract is unchanged:
+// effectiveStats must still read set runtime and canonical Stat Gem bonuses.
+ok(/const setStats=activeEquipmentBuildStats\(state[,)]/.test(game)&&/const sets=activeEquipmentSetRuntime\(state[,)]/.test(runtime)&&runtime.includes('equippedCanonicalStatGemBonusesV1(state)'), 'Effective stats must consume both equipped V33 set runtime and canonical Stat Gem bonuses');
 ok(game.includes('hp=Math.ceil(hp*(1+setStats.maxHp)*(1+(native.max_hp_pct??0)))'),'Max HP set bonuses and native gems must multiply in the live stat lane');
 ok(game.includes('defense*= (1+setStats.armor)*(1+(native.defense_pct??0));'),'Armor set bonuses and native gems must multiply in live defense');
 ok(game.includes('basePower*(1+setStats.power)'),'Power set bonuses must affect live Power');

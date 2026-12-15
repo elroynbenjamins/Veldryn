@@ -44,7 +44,7 @@ function validate(input:CombatInput,equipment:readonly VerifiedV2EquipmentEffect
    actors.has(s.actorId)||!Array.isArray(s.pieces)||s.pieces.length<3||s.pieces.length>5||
    !Array.isArray(s.exactCopyDigests)||s.exactCopyDigests.length!==s.pieces.length||
    new Set(s.exactCopyDigests).size!==s.exactCopyDigests.length||
-   s.exactCopyDigests.some(d=>typeof d!=='string'||!(/^[a-f0-9]{64}$/).test(d)))
+   s.exactCopyDigests.some((d:unknown)=>typeof d!=='string'||!(/^[a-f0-9]{64}$/).test(d)))
    fail('invalid_equipped_source');
   actors.add(s.actorId);
   for(const p of s.pieces){

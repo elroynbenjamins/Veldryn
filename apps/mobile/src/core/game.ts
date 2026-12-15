@@ -1689,9 +1689,17 @@ export function claimActivity(state:GameState,nowMs:number,boundaryReview?:Queue
  // A claim may split an offline interval around meal expiry or queue handoffs.
  // Keep the rate frozen through every segment, and advance it only after the
  // outer claim has actually moved the settlement cursor.
- const cursor=state.activity?.lastClaimAtMs;
+ const source=state.activity,cursor=source?.lastClaimAtMs;
  const result=claimActivityWithQueue(state,nowMs,boundaryReview,rateReview,soloTree);
  const current=result.state.activity;
+ // The whole previously earned interval belongs to its frozen generation,
+ // including recursively split meal segments. Only the next external claim
+ // may use the new generation. A newly started queued hunt already freezes
+ // its own version in startCombat; never downgrade that reservation.
+ if(source?.kind==='combat'&&current?.kind==='combat'&&cursor!==undefined&&current.lastClaimAtMs>cursor){
+  const version=nextHuntGemRewardVersionV2(current.gemRewardVersion,cursor,current.lastClaimAtMs);
+  if(version!==current.gemRewardVersion)result.state={...result.state,activity:{...current,gemRewardVersion:version}};
+ }
  if(current&&gatheringActivityKind(current.kind)&&accountExplorationProgress(result.state)&&cursor!==undefined&&current.lastClaimAtMs>cursor){
   result.state={...result.state,activity:{...current,explorationGatheringLevel:nextExplorationGatheringLevel(result.state)}};
  }
@@ -1893,7 +1901,7 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
     const nextXp=Math.min(totalXpAtLevel(100),skill.xp+(reward.explorationXp??0));
     return {...skill,xp:nextXp,level:levelFromXp(nextXp)};
   });
-  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,gemRewardVersion:nextHuntGemRewardVersionV2(state.activity.gemRewardVersion,state.activity.lastClaimAtMs,settledAtMs),progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:reward.nextNativeSoloSupportCheckpointV2,...(reward.nextNativeSoloDefenseCheckpointV2?{nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2}:{}),...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:reward.nextCompactTimedSupportV2}:{}),sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
+  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:reward.nextNativeSoloSupportCheckpointV2,...(reward.nextNativeSoloDefenseCheckpointV2?{nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2}:{}),...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:reward.nextCompactTimedSupportV2}:{}),sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
   let next=commitDailySupplyTimedBoost(nextBase,supply);
   next.character={...next.character!,classSkills:trained.classSkills,classSkillRemainders:trained.classSkillRemainders};
   next.account={...next.account,masteryMaterialRemainders:reward.masteryMaterialRemainders};

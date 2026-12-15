@@ -86,16 +86,38 @@ function run(){
  assert.deepEqual(simulateCombat(input),result);
  assert.ok(result.players[0].damageDone>without.players[0].damageDone,'native Predator reaches the actual combat engine');
  console.log('PASS gate-on exact-copy socketing, roll improvement, shared stats, frozen co-op and actual battle');
+ // Real claim path with a deterministic test-only guaranteed gem ticket.
+ // No production drop table or RNG is changed. The fixture restores the table
+ // even on assertion failure; the one-ticket proof cannot pass vacuously.
  const huntBase=createCharacter(newGame(now),'IRONWARDEN','Gem Hunt QA');
- const monster=MONSTERS.find(m=>!m.boss&&huntBase.unlockedMonsterIds.includes(m.id));
+ huntBase.character!.level=25;huntBase.character!.xp=legacyCharacterTotalXpAtLevel(25);
+ huntBase.character!.equipment=Object.fromEntries(noviceSetFor('IRONWARDEN').slots.map(slot=>[slot,noviceItemId('IRONWARDEN',slot)]));
+ huntBase.character!.currentHp=effectiveStats(huntBase).hp;
+ const monster=MONSTERS.find(m=>m.id==='MOSS_RAT'&&!m.boss&&huntBase.unlockedMonsterIds.includes(m.id));
  assert.ok(monster,'starter hunt fixture');
- const hunt=startCombat(huntBase,monster.id,now);
- assert.equal(hunt.activity?.gemRewardVersion,2);
- const nativeClaim=claimActivity(hunt,now+60000);
- assert.ok(nativeClaim.reward.items.every(row=>nativeGemRewardItemIdV2(row.itemId)===row.itemId),'new hunt claim cannot mint legacy identities');
- const legacyHunt={...hunt,activity:{...hunt.activity!,gemRewardVersion:1 as const}};
- const legacyClaim=claimActivity(legacyHunt,now+60000);
- if(legacyClaim.state.activity&&legacyClaim.state.activity.lastClaimAtMs>hunt.activity!.lastClaimAtMs)assert.equal(legacyClaim.state.activity.gemRewardVersion,2);
- console.log('PASS gate-on ordinary hunt reservation, reward identity and old-interval handoff');
+ const oldTicket='raw_gem:stat_iron:g1',newTicket='raw_gem:stat2_fortitude:g1';
+ const originalDrops=monster.drops;
+ try{
+  monster.drops=[{itemId:oldTicket,chance:1,min:1,max:1}];
+  const hunt=startCombat(huntBase,monster.id,now);
+  assert.equal(hunt.activity?.gemRewardVersion,2);
+  const nativeClaim=claimActivity(hunt,now+120000);
+  assert.ok(nativeClaim.reward.kills>0);
+  assert.ok(nativeClaim.reward.items.some(row=>row.itemId===newTicket&&row.quantity>0),'actual native drop required');
+  assert.ok(nativeClaim.reward.items.every(row=>nativeGemRewardItemIdV2(row.itemId)===row.itemId),'new hunt claim cannot mint legacy identities');
+  const legacyHunt={...hunt,character:{...hunt.character!,activeMealBuff:{itemId:'SUNSCAR_SPICED_PLATTER',remainingSeconds:60}},activity:{...hunt.activity!,gemRewardVersion:1 as const}};
+  const zero=claimActivity(legacyHunt,now);
+  assert.equal(zero.state.activity?.gemRewardVersion,1,'zero-time claim cannot advance generation');
+  const legacyClaim=claimActivity(legacyHunt,now+120000);
+  const parts=legacyClaim.reward.activityResults??[];
+  assert.ok(parts.length>=2&&parts.every(part=>part.reward.kills>0),'both meal segments must actually settle kills');
+  assert.ok(parts.every(part=>part.reward.items.some(row=>row.itemId===oldTicket&&row.quantity>0)),'each split segment must honor the original reservation');
+  assert.ok(!legacyClaim.reward.items.some(row=>row.itemId===newTicket),'internal segmentation cannot activate new identities mid-claim');
+  assert.equal(legacyClaim.state.activity?.gemRewardVersion,2,'only the next external claim switches generation');
+  const continued=claimActivity(legacyClaim.state,now+180000);
+  assert.ok(continued.reward.kills>0&&continued.reward.items.some(row=>row.itemId===newTicket&&row.quantity>0));
+  assert.ok(!continued.reward.items.some(row=>row.itemId===oldTicket));
+ }finally{monster.drops=originalDrops;}
+ console.log('PASS gate-on actual ordinary hunt drops, zero-time claim, split legacy entitlement and native handoff');
 }
 run();

@@ -1,5 +1,5 @@
 # One-shot candidate-only regeneration. No deployment, no main writes.
-# Reconcile Choice Loadouts and exact Opportunist application provenance.
+# Reconcile Choice Loadouts, exact Opportunist provenance and outer-claim reward generation.
 name: Gems 2.0 candidate Edge reconciliation
 on:
   push:

@@ -2315,6 +2315,42 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  return {...result,cursor,goalReached,handoff:!!next,reviewOnly:true as const};
 }
 
+/** Settle the noncombat tail of a single original offline allowance.
+ * Keep the first combat reward separate: the returned state already owns
+ * that reward and must never be fed back into a combat reward projection.
+ * Existing queue machinery owns finite reservations, loadouts, travel,
+ * gathering and recovery. No fresh combat can launch from this review.
+ */
+export function reviewPartyHuntQueueTail23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null){
+ const first=reviewPartyHuntQueueHandoff23(state,endMs,setId);
+ if(!first.state)return {first,tail:null,finalState:null,reviewOnly:true as const};
+ const from=first.cursor.throughMs;
+ if(from>endMs)throw Error('party_queue_tail_clock');
+ const afterFirst:GameState=JSON.parse(JSON.stringify(first.state));
+ if(afterFirst.activity?.kind==='combat'||afterFirst.character?.activityQueue?.some(entry=>entry.kind==='combat'))
+  throw Error('party_queue_tail_combat_not_supported');
+ if(!afterFirst.activity||from===endMs){
+  const finalState=afterFirst.activity?afterFirst:settleOutOfCombatRecovery(afterFirst,endMs);
+  return {first,tail:null,finalState,reviewOnly:true as const};
+ }
+ if(afterFirst.activity.startedAtMs!==from||afterFirst.activity.lastClaimAtMs!==from)
+  throw Error('party_queue_tail_scope');
+ const guard:QueueBoundaryReview=(settled,entry,at,previousKind)=>{
+  if(entry.kind==='combat'||previousKind==='combat'||!Number.isSafeInteger(at)||at<from||at>endMs||
+   settled.activity||settled.character?.id!==state.character?.id)
+   throw Error('party_queue_tail_invalid_launch');
+  return settled;
+ };
+ // Claim only the remainder of the original horizon; never grant a new
+ // offline allowance by advancing to the caller's actual return time.
+ const tail=claimActivity(afterFirst,endMs,guard),next=tail.state.activity;
+ if(tail.state.character?.id!==state.character?.id||next?.kind==='combat'||
+  (next&&(next.startedAtMs<from||next.lastClaimAtMs<next.startedAtMs||next.lastClaimAtMs>endMs))||
+  tail.reward.activityResults?.some(row=>row.activity.kind==='combat'||row.activity.startedAtMs<from||row.activity.lastClaimAtMs>endMs))
+  throw Error('party_queue_tail_invalid_result');
+ return {first,tail,finalState:tail.state,reviewOnly:true as const};
+}
+
 export function settleGuardHuntReviewV2(state:GameState,nowMs:number){
  if(state.activity?.queueManaged||state.activity?.queueGoal||state.activity?.huntGoal||state.character?.activeIdleRuleIdV40||state.character?.activityQueue?.length)throw Error('guard_review_queue_not_supported');
  const copy=JSON.parse(JSON.stringify(state)) as GameState;

@@ -35,6 +35,7 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
  begin(endMs:number):P;
  advance(previous:P,throughMs:number,endMs:number):P;
  validate(projection:P,throughMs:number,endMs:number):void;
+ validateTransition(previous:P,next:P):void;
  verifyTerminal(projection:P,throughMs:number,endMs:number):void;
  }){
  if(process.env.NODE_ENV==='production')fail('unreleased');
@@ -88,13 +89,15 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
    digest({sessionId:s.id,source:s.snapshot_digest,sequence:step.sequence,prior:step.prior_digest,throughMs:at,projection})!==step.checkpoint_digest)fail('invalid_checkpoint');
   bounded(projection);
   engine.validate(projection,at,f.endMs);
+  if(step.sequence===0&&digest(engine.begin(f.endMs))!==digest(projection))fail('initial_cursor_diverged');
   return projection;
  }
  async function checkedLink(step:Step){
   const projection=check(step);
   if(step.sequence>0){
    const prior=await readStep(step.sequence-1);
-   check(prior);
+   const previous=check(prior);
+   engine.validateTransition(previous,projection);
    const delta=Number(step.through_ms)-Number(prior.through_ms);
    if(step.prior_digest!==prior.checkpoint_digest||delta<=0||delta>60000||
     (delta<1000&&Number(step.through_ms)!==f.endMs))fail('invalid_chain_link');
@@ -127,11 +130,18 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
    if(target<=from||target-from>60000||(target-from<1000&&target!==f.endMs))fail('invalid_step_window');
    // Resume from the stored, digest-checked cursor, not the original
    // combat history. A final uninterrupted comparison is a QA gate only.
+   const previousDigest=digest(projection);
    const next=engine.advance(projection,target,f.endMs),sequence=step.sequence+1,prior=step.checkpoint_digest;
+   if(digest(projection)!==previousDigest)fail('previous_cursor_mutated');
    engine.validate(next,target,f.endMs);
+   engine.validateTransition(projection,next);
+   // Validate the representation that the next worker will actually read.
+   const serialized=bounded(next),roundTrip=decode<P>(serialized);
+   if(digest(roundTrip)!==digest(next))fail('cursor_serialization_diverged');
+   engine.validate(roundTrip,target,f.endMs);
    if(target===f.endMs)engine.verifyTerminal(next,target,f.endMs);
    const hash=digest({sessionId:s.id,source:s.snapshot_digest,sequence,prior,throughMs:target,projection:next});
-   await tx.query('INSERT INTO private.party_event_incremental_review_steps_23(session_id,sequence,prior_digest,through_ms,projection,checkpoint_digest) VALUES($1::uuid,$2,$3,$4,$5::jsonb,$6)',[s.id,sequence,prior,target,bounded(next),hash]);
+   await tx.query('INSERT INTO private.party_event_incremental_review_steps_23(session_id,sequence,prior_digest,through_ms,projection,checkpoint_digest) VALUES($1::uuid,$2,$3,$4,$5::jsonb,$6)',[s.id,sequence,prior,target,serialized,hash]);
    step=await readStep(sequence);projection=await checkedLink(step);
    if(step.checkpoint_digest!==hash)fail('step_readback_failed');
    replayed=false;

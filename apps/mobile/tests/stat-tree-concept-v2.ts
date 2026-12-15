@@ -1,5 +1,6 @@
 import {CLASSES} from '../src/content/classes';
 import {statTreeV2,statTreeMasteryMissingV2,statTreeMasteryInvestmentValidV2,STAT_TREE_MASTERY_INVESTMENT_ENABLED,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeLabelV2,statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
+import {statTalentPreviewV2,statTalentCooldownLabelV2} from '../src/core/stat-tree-talent-preview-v2';
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 for(const cls of CLASSES){
  const tree=statTreeV2(cls.id);
@@ -11,7 +12,9 @@ for(const cls of CLASSES){
   const bridge=tree.nodes.filter(node=>node.bridge&&node.path===path);
   ok(bridge.length===5&&bridge.filter(node=>node.kind==='notable').length===1,cls.id+' bridge '+path+' has five nodes with one hybrid Major');
   const keystone=nodes.find(node=>node.kind==='keystone')!;
-  ok(keystone.effects.length===3&&keystone.effects.some(effect=>effect.amount<0),cls.id+' keystone '+path+' carries a trade-off');
+  ok(keystone.effects.filter(effect=>effect.amount>0).length===2,cls.id+' keystone '+path+' has two authored positive rewards');
+  const deliberate=['IRONWARDEN:2:k','DREADGUARD:1:k','KNIFE_DANCER:0:k'].includes(keystone.id);
+  ok(keystone.effects.filter(effect=>effect.amount<0).length===(deliberate?1:0),cls.id+' only deliberate offensive trade-offs');
   ok(nodes.filter(node=>node.kind==='notable').every(node=>node.effects.length===2&&node.effects[0].stat!==node.effects[1].stat),cls.id+' Majors give two different stats');
  }
  ok(tree.nodes.every(node=>node.effects.every(effect=>statTreeLabelV2(effect.stat)!==effect.stat)&&node.amount>0),cls.id+' every node has labelled stats');
@@ -97,3 +100,24 @@ for(const cls of CLASSES){
 }
 ok(uniqueMajors.size===243,'216 unique path Majors + 27 unique bridge Majors');
 console.log('PASS: mastery investment and all authored Major identities');
+
+// Local preview content is keyed by the exact authored node, not by class name.
+let previewCount=0,penalties=0;
+for(const cls of CLASSES){
+ const t=statTreeV2(cls.id);
+ for(const n of t.nodes){
+  const preview=statTalentPreviewV2(n.id);
+  const expected=n.kind==='keystone'||(n.kind==='notable'&&(/:(b0n|b2m|x2)$/.test(n.id)));
+  ok(!!preview===expected,n.id+' exact conditional preview coverage');
+  if(preview){
+   previewCount++;
+   ok(preview.name===n.name&&preview.description.length>20,n.id+' matching descriptive copy');
+   ok(preview.kind===(n.bridge?'bridge':n.kind==='keystone'?'keystone':'major'),n.id+' matching preview kind');
+   ok(!!statTalentCooldownLabelV2(preview)===(preview.cooldownMs>0),n.id+' cooldown visibility');
+  }
+  if(n.kind==='keystone'&&n.effects.some(e=>e.amount<0))penalties++;
+ }
+}
+ok(previewCount===108&&penalties===3,'108 previews and three deliberate Keystone trade-offs');
+ok(statTalentPreviewV2('unknown:0:k')===undefined,'unknown IDs do not invent mechanics');
+console.log('PASS: authored Keystone rewards and local candidate talent copy');

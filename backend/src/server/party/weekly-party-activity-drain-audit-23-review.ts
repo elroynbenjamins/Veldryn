@@ -19,7 +19,7 @@ function count(v:unknown):number{
  * This detects missing V50 actor enqueues and wrong-stage delayed credits.
  * Catalogue changes during a week may require manual reconciliation.
  */
-export const PARTY_ACTIVITY_DRAIN_SQL_23=`
+const PARTY_ACTIVITY_ELIGIBLE_CTE_23=`
 WITH week AS (
  SELECT party_id,event_starts_at,event_ends_at,status
  FROM private.party_event_weeks_v11
@@ -60,7 +60,8 @@ WITH week AS (
     AND other.joined_at<=cohort.node_committed_at
   WHERE cohort.run_id=a.run_id AND cohort.node_id=a.node_id
    AND cohort.node_committed_at=a.node_committed_at)>=2
-), credit AS (
+)` as const;
+export const PARTY_ACTIVITY_DRAIN_SQL_23=PARTY_ACTIVITY_ELIGIBLE_CTE_23+`, credit AS (
  SELECT c.* FROM private.party_event_activity_credits_v14 c JOIN week w USING(party_id,event_starts_at)
 ), examined AS (
  SELECT e.*,c.id AS credit_id,
@@ -112,4 +113,48 @@ export async function auditPartyActivityDrain23(tx:ChestSqlV70,scope:{partyId:st
  return {version:'party-activity-drain-audit-23-review' as const,...scope,memberCount,stageCount,
   eligibleSources:count(r.eligible_count),issues,drained:Object.values(issues).every(x=>x===0),
   sourceProducersClosed:false as const,rewardAuthority:false as const};
+}
+
+/** Bounded recovery of missing queue rows only. Never changes an existing
+ * lease, terminal state or credit; dispatchers still own credit and ACK.
+ * Use inside a serializable private transaction with the week lock held.
+ * A terminal certificate prevents any new recovery enqueue. */
+export async function recoverMissingPartyActivityQueues23(tx:ChestSqlV70,scope:{partyId:string;weekStartMs:number},
+ limit=25,qaEnabled=false){
+ if(!qaEnabled||PARTY_ACTIVITY_DRAIN_AUDIT_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
+ if(!scope||!uuid.test(scope.partyId)||!Number.isSafeInteger(scope.weekStartMs)||scope.weekStartMs<1e12||
+  scope.weekStartMs>9999999999999||scope.weekStartMs%86400000||new Date(scope.weekStartMs).getUTCDay()!==1||
+  !Number.isSafeInteger(limit)||limit<1||limit>100)fail('invalid_recovery_scope');
+ const params=[scope.partyId,new Date(scope.weekStartMs).toISOString()] as const;
+ const weeks=(await tx.query<{status:string}>(
+  'SELECT status FROM private.party_event_weeks_v11 WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz FOR UPDATE',params)).rows;
+ if(weeks.length!==1||!['active','closed'].includes(weeks[0].status))fail('week_not_recoverable');
+ const terminal=(await tx.query<{exists:boolean}>(
+  'SELECT EXISTS(SELECT 1 FROM private.party_event_terminal_certificates_23_review WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz) AS exists',params)).rows;
+ if(terminal.length!==1||terminal[0].exists!==false)fail('certification_fence_closed');
+ const rows=(await tx.query<{regular_count:string;coop_count:string}>(
+  PARTY_ACTIVITY_ELIGIBLE_CTE_23+`, missing AS (
+   SELECT e.* FROM eligible e WHERE
+    (e.kind IN('idle','craft') AND NOT EXISTS(SELECT 1 FROM private.party_event_source_outbox_v46 o WHERE o.source_type=e.kind AND o.source_ref=e.source_ref))
+    OR (e.kind='coop_node' AND NOT EXISTS(SELECT 1 FROM private.party_event_coop_actor_outbox_v50 q
+     WHERE q.run_id=e.source_ref AND q.node_id=e.node_id AND q.account_id=e.account_id))
+   ORDER BY e.stage,e.source_event_id LIMIT $3::integer
+  ), regular AS (
+   INSERT INTO private.party_event_source_outbox_v46(source_type,source_ref,source_occurred_at)
+   SELECT m.kind,m.source_ref,CASE WHEN m.kind='idle' THEN i.created_at ELSE c.created_at END
+   FROM missing m LEFT JOIN public.idle_claim_receipts i ON m.kind='idle' AND i.claim_id=m.source_ref
+   LEFT JOIN public.craft_receipts c ON m.kind='craft' AND c.receipt_id=m.source_ref
+   WHERE m.kind IN('idle','craft')
+   ON CONFLICT(source_type,source_ref) DO NOTHING RETURNING source_ref
+  ), coop AS (
+   INSERT INTO private.party_event_coop_actor_outbox_v50(run_id,node_id,account_id)
+   SELECT source_ref,node_id,account_id FROM missing WHERE kind='coop_node'
+   ON CONFLICT(run_id,node_id,account_id) DO NOTHING RETURNING run_id
+  )
+  SELECT (SELECT count(*) FROM regular)::text AS regular_count,
+   (SELECT count(*) FROM coop)::text AS coop_count`,[...params,limit])).rows;
+ if(rows.length!==1)fail('missing_recovery_readback');
+ const regular=count(rows[0].regular_count),coop=count(rows[0].coop_count);
+ if(regular+coop>limit)fail('recovery_limit_exceeded');
+ return {regular,coop,queued:regular+coop,creditsGranted:false as const,rewardsGranted:false as const};
 }

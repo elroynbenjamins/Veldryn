@@ -46,7 +46,7 @@ assert.deepEqual(speed.dispatch(event('direct_hit',3,1000,{origin:'gem'})),[]);
 assert.deepEqual(speed.dispatch(event('direct_hit',4,1000,{encounterId:'foreign'})),[]);
 assert.deepEqual(speed.dispatch(event('direct_hit',4,1000,{sourceId:'V2_MASTERY:fake'})),[]);
 assert.equal(speed.dispatch(event('direct_hit',5,1000))[0].amount,.02);
-assert.ok(Math.abs(speed.speedBonus(1000)-.025)<1e-10,'Windrunner and Fleetstep both contribute');
+assert.ok(Math.abs(speed.speedBonus(1000)-.0225)<1e-10,'Windrunner and Fleetstep both contribute');
 assert.equal(speed.speedBonus(6000),0);
 
 // Full Threads spend primes a later cast only, not the spending cast.

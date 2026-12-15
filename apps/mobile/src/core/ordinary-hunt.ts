@@ -1,4 +1,5 @@
 import {random01} from './rng';
+import {createHuntPartyOffensiveRuntime23,type HuntPartySetReview23,type HuntSetProc23,type HuntPartyOffensiveRuntime23} from './party-hunt-reactive-review-23';
 import {balanceZone} from './balance-zone';
 import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierSumV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronProcV2,compactIronDefensiveHuntV2,compactDirectGuardTimelineV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
@@ -59,6 +60,16 @@ const round=(v:number)=>Math.round(v*1000)/1000;
  * absorb artificial damage. Every landed strike uses actual Attack, Defense,
  * accuracy and critical hits. Its final damage, not a timer, ends the fight. */
 export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
+ return planRegionalHunt(options);
+}
+/** Private balance comparison only; never used by claim or UI projection. */
+export function regionalHuntSetPlanReview23(options:RegionalHuntOptions,review:HuntPartySetReview23):{plan:RegionalHuntPlan;procs:readonly HuntSetProc23[];reviewOnly:true}{
+ if(!options.compactSkills)throw Error('party_hunt_review_requires_compact_skills');
+ const runtime=createHuntPartyOffensiveRuntime23(options.seed,review);
+ const plan=planRegionalHunt(options,runtime);
+ return {plan,procs:[...runtime.procs],reviewOnly:true};
+}
+function planRegionalHunt(options:RegionalHuntOptions,setRuntime?:HuntPartyOffensiveRuntime23):RegionalHuntPlan{
   if(options.compactSkills)assertCompactRuntimeSupportV2(options.compactSkills,'hunt');
   const range=SEARCH_RANGES[balanceZone(options.zone)];
   if(!range)throw new Error('Damage-driven hunt is not enabled in this region');
@@ -164,13 +175,22 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
         if(enemyHp<=0){finishSeconds=atSeconds;break;}
       }
     }
+    // Resolve the set proc at the real cast boundary, after any earlier
+    // lethal periodic/counter hit. The remaining cooldown is changed
+    // BEFORE the next skill selection, not on the completed hit timeline.
+    if(skill&&setRuntime){
+      const ready=skillReadyAt.get(skill.id);
+      if(ready===undefined)throw Error('party_hunt_review_missing_cooldown');
+      skillReadyAt.set(skill.id,setRuntime.onResolvedCast(Math.round(atSeconds*1000),skill.id,ready));
+    }
     const scale=options.compactSkills?compactStrikeScaleV2(skill,options.treeDamage,options.abilityPower??0,enemyHp/monsterHp,(knifeTalents||options.compactSkills?.classId==='WAYFINDER')&&critical?options.critMultiplier:undefined):1;
     // Scarlet Crescendo is consumed by the next eligible skill cast, even
     // if it misses; a basic strike or defensive buff cannot spend it.
     const pendingDamage=resource&&(knifeTalents?!!skill?.damage.length:landed)?compactConsumePendingSkillBonusV2(resource,'damage'):1;
     const reactive=knifeTalents&&landed&&scale>0?compactKnifeOutgoingV2(resource):1;
     const pendingCrit=resource&&critical?compactConsumePendingSkillBonusV2(resource,'crit'):1;
-    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*reactive*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')))):0;
+    const setMultiplier=setRuntime?.directMultiplier(Math.round(atSeconds*1000),!!skill?.damage.length,enemyHp,monsterHp)??1;
+    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit,1,3):1)*scale*spent.scale*pendingDamage*reactive*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*setMultiplier))):0;
     if(skill&&skill.modifiers?.length)compactApplyModifiersV2(modifiers,skill,atSeconds*1000,landed);
     if(damage>0){const gained=compactGainResourceV2(resource,'direct_hit',atSeconds*1000,skill?.id??'BASIC');if(gained)compactTriggerSkillProcV2(resource,'gain',atSeconds*1000);compactTriggerSkillProcV2(resource,'hit',atSeconds*1000);if(knifeTalents&&critical)compactKnifeCriticalV2(resource,modifiers,atSeconds*1000);}
     if(directGuard&&damage>0)compactIronProcV2(resource,modifiers,atSeconds*1000,'hit',{abilityName:skill?.name});

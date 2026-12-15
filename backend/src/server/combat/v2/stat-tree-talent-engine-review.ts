@@ -8,7 +8,7 @@ import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocation
 import {createTalentRuntimeDraft,type TalentEventDraft,type TalentIntentDraft} from './stat-tree-talent-runtime-draft';
 import {talentGemHeadroomDraft} from './stat-tree-talent-runtime-draft';
 
-export const TALENT_ENGINE_REVIEW_ACTIONS:ReadonlySet<MasteryAction>=new Set([
+export const TALENT_ENGINE_REVIEW_ACTIONS:ReadonlySet<MasteryAction>=new Set<MasteryAction>([
  'armor_to_penetration','crit_rate_to_crit_damage','armor_to_shield_multiplier',
  'missing_hp_damage_multiplier','missing_hp_heal_multiplier','queued_damage',
  'queued_crit_damage','cast_penetration','other_skill_cooldown_reduction',

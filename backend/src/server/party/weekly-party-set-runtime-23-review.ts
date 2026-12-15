@@ -10,6 +10,7 @@ import {compileEquippedPartyEventSetsV59,previewPartyEventHookV59,
  type TrustedEquippedPartyPieceV59,type PartyEventActiveHookV59,
  type PartyEventHookStateV59} from './weekly-party-event-combat-v59';
 
+import {isPartyGearPieceTierOffered23} from './weekly-party-gear-tier-policy-23';
 export const PARTY_REACTIVE_SET_23_RELEASED=false;
 const brand:unique symbol=Symbol('party-reactive-set-23-review');
 export type PartyReactiveSetAuthority23=Readonly<{readonly [brand]:true}>;
@@ -47,7 +48,7 @@ function validate(input:CombatInput,equipment:readonly VerifiedV2EquipmentEffect
    fail('invalid_equipped_source');
   actors.add(s.actorId);
   for(const p of s.pieces){
-   if(p.tier>5||!eq.ownedEquippedInstanceIds.includes(p.instanceId)||copies.has(p.instanceId))
+   if(!isPartyGearPieceTierOffered23(p.pieceId,p.tier)||!eq.ownedEquippedInstanceIds.includes(p.instanceId)||copies.has(p.instanceId))
     fail('unowned_or_duplicate_copy');
    copies.add(p.instanceId);
   }

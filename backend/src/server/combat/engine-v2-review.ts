@@ -436,7 +436,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       // fraction of Ward. Physical-only sync and legacy ability penetration
       // stay on Defense; historical replays retain the old Ward semantics.
       const wardPenetration=source.definition.tags?.includes('combat-v2-core-simplified-stats-v2')&&source.definition.team==='players'&&source.definition.combatV2
-        ?clamp((sourceGear?.penetrationPp??0)+sync(source,'penetration_pct'),0,1):0;
+        ?clamp((sourceGear?.penetrationPp??0)+sync(source,'penetration_pct')+(eventType==='damage'?(talentReview?.penetration(source,abilityId)??0):0),0,1):0;
       const effectiveWard=clamp(targetGear.wardPp*(1+sync(target,'ward_strength_pct'))*(1+privateDefense),0,1);
       raw*=1-effectiveWard*(1-wardPenetration);
       if(reviewPreReactive!==undefined)reviewPreReactive*=1-effectiveWard*(1-wardPenetration);

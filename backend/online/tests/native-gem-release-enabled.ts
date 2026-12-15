@@ -100,6 +100,31 @@ function run(){
  try{
   monster.drops=[{itemId:oldTicket,chance:1,min:1,max:1}];
   const hunt=startCombat(huntBase,monster.id,now);
+  // A queued hunt is reserved only at its actual start. Exercise both
+  // pause (V2 -> V1) and resume (V1 -> V2) with the same deterministic
+  // source and an actual queue handoff, not a helper-only assertion.
+  const paused=NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2;
+  const previousGeneration=paused?2 as const:1 as const;
+  const queuedGeneration=paused?1 as const:2 as const;
+  const queueInput={
+   ...structuredClone(hunt),
+   character:{...structuredClone(hunt.character!),activityQueue:[{kind:'combat' as const,targetId:monster.id}]},
+   activity:{...hunt.activity!,gemRewardVersion:previousGeneration,queueManaged:true,queueGoal:{kind:'session_kills' as const,value:1}}
+  };
+  const queueResult=claimActivity(queueInput,now+180000);
+  const oldQueueTicket=paused?newTicket:oldTicket,newQueueTicket=paused?oldTicket:newTicket;
+  const queueParts=queueResult.reward.activityResults??[];
+  assert.ok(queueParts.length>=2,'actual queue handoff and subsequent interval must both settle');
+  assert.equal(queueParts[0].activity.gemRewardVersion,previousGeneration);
+  assert.ok(queueParts[0].reward.kills>0&&queueParts[0].reward.items.some(row=>row.itemId===oldQueueTicket));
+  assert.ok(!queueParts[0].reward.items.some(row=>row.itemId===newQueueTicket));
+  const laterParts=queueParts.slice(1).filter(part=>part.activity.kind==='combat'&&part.reward.kills>0);
+  assert.ok(laterParts.length>0,'queued hunt must actually produce rewards');
+  assert.ok(laterParts.every(part=>part.activity.gemRewardVersion===queuedGeneration&&part.reward.items.some(row=>row.itemId===newQueueTicket)&&!part.reward.items.some(row=>row.itemId===oldQueueTicket)));
+  assert.equal(queueResult.state.activity?.gemRewardVersion,queuedGeneration);
+  assert.equal(queueResult.state.character?.activityQueue?.length,0);
+  assert.equal(queueResult.state.activity?.queueManaged,true);
+  console.log('PASS actual queued hunt handoff preserves source generation and reserves current generation');
   if(NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2){
    assert.equal(hunt.activity?.gemRewardVersion,1,'fresh hunt must not reserve native rewards during explicit pause');
    const freshClaim=claimActivity(hunt,now+120000);

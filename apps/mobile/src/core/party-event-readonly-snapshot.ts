@@ -14,7 +14,18 @@ export interface PartyEventScreenOrder {
  readonly target:number;
  readonly donated:number;
 }
+export interface PartyProgressStatus23 {
+ readonly totalPoints:number;readonly stageTarget:number;readonly personalActivityPoints:number;
+ readonly missingObjectives:number;readonly suppliesReady:boolean;readonly voteLocked:boolean;
+ readonly canAdvance:boolean;readonly savedLoadouts:number;readonly myLoadoutSaved:boolean;
+ readonly sourceClosed:boolean;readonly reserved:boolean;readonly recordedTiers:number;
+ readonly clearedTiers:number;readonly certificateRecorded:boolean;
+}
 export interface PartyEventScreenSnapshot {
+ readonly eventStartsAtMs?:number;
+ readonly eventEndsAtMs?:number;
+ readonly serverTimeMs?:number;
+ readonly progress23?:PartyProgressStatus23;
  readonly family:PartyEventStoryId;
  readonly variation:string;
  readonly difficulty:'standard'|'veteran'|'heroic';
@@ -87,7 +98,25 @@ export function decodePartyEventReadOnlySnapshot(raw:unknown,nowMs:number=Date.n
   ||(raw.stage===1&&(v.stage2!==null||v.stage3!==null||v.myStage2Ballot||v.myStage3Ballot))
   ||(raw.stage===2&&(v.stage3!==null||v.myStage3Ballot))
   ||(raw.stage===3&&v.stage2===null))return null;
+ let progress23:PartyProgressStatus23|undefined;
+ if(raw.progress23!==undefined){
+  const p=raw.progress23;
+  if(!isRecord(p)||p.schema!=='party-progress-status-23-review'||p.reviewOnly!==true||
+   !integer(p.totalPoints,0,240)||!integer(p.stageTarget,1,170)||!integer(p.personalActivityPoints,0,40)||
+   !integer(p.missingObjectives,0,2)||!integer(p.savedLoadouts,0,raw.rosterSize as number)||
+   !integer(p.recordedTiers,0,12)||!integer(p.clearedTiers,0,p.recordedTiers)||
+   typeof p.suppliesReady!=='boolean'||typeof p.voteLocked!=='boolean'||typeof p.canAdvance!=='boolean'||
+   typeof p.myLoadoutSaved!=='boolean'||typeof p.sourceClosed!=='boolean'||typeof p.reserved!=='boolean'||typeof p.certificateRecorded!=='boolean'||
+   (p.myLoadoutSaved&&p.savedLoadouts===0)||(p.recordedTiers>0&&!p.reserved)||
+   (p.canAdvance&&(raw.status!=='active'||raw.stage===3||p.totalPoints<p.stageTarget||!p.suppliesReady||!p.voteLocked||p.missingObjectives!==0)))return null;
+  progress23={totalPoints:p.totalPoints,stageTarget:p.stageTarget,personalActivityPoints:p.personalActivityPoints,
+   missingObjectives:p.missingObjectives,suppliesReady:p.suppliesReady,voteLocked:p.voteLocked,canAdvance:p.canAdvance,
+   savedLoadouts:p.savedLoadouts,myLoadoutSaved:p.myLoadoutSaved,sourceClosed:p.sourceClosed,reserved:p.reserved,
+   recordedTiers:p.recordedTiers,clearedTiers:p.clearedTiers,certificateRecorded:p.certificateRecorded};
+ }
  return {
+  eventStartsAtMs:Date.parse(raw.eventStartsAt as string),eventEndsAtMs:Date.parse(raw.eventEndsAt as string),
+  serverTimeMs:Date.parse(raw.serverTime as string),...(progress23?{progress23}:{}),
   family:stories[raw.family]!,variation:raw.variation,
   difficulty:raw.difficulty as PartyEventScreenSnapshot['difficulty'],
   status:raw.status as PartyEventScreenSnapshot['status'],

@@ -3,6 +3,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
+import {PartyEquipmentCollection23} from './PartyEquipmentCollection23';
+import {EquipmentArtwork} from './EquipmentArtwork';
 import {SectionV2,StatStripV2} from './GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography} from '../theme/theme';
@@ -84,7 +86,7 @@ export function PartyEventChestClaims23({host,weekStartMs,expectedFamily,expecte
  const openedGuide=PARTY_CHEST_GUIDE_23.find(g=>g.kind===opened?.chestKind);
  const gear=opened?.gearPieceId&&openedTier?partyEquipmentTemplate23(opened.gearPieceId+':T'+openedTier):undefined;
  const difficultyIndex=['standard','veteran','heroic'].indexOf(expectedDifficulty);
- return <SectionV2 title="Adventure chests" domain="social" summary="Private review">
+ return <><SectionV2 title="Adventure chests" domain="social" summary="Private review">
   <Text style={[typography.caption,{color:C.muted}]}>Open earned chests after verified settlement. Rewards are credited by the server, not by this screen.</Text>
   <View style={s.row}>
    <Text style={[typography.bodyStrong,s.flex,{color:C.text}]}>Party Sigils: {view?view.sigilsBalance.toLocaleString('en-US'):'Unverified'}</Text>
@@ -115,12 +117,12 @@ export function PartyEventChestClaims23({host,weekStartMs,expectedFamily,expecte
   {opened&&openedGuide?<View style={[s.card,{borderColor:C.panelRaised}]}>
    <Text style={[typography.bodyStrong,{color:C.good}]}>{opened.replayed?'Previously opened':'Chest opened'} · {openedGuide.title}</Text>
    <Text style={[typography.caption,{color:C.text}]}>Recorded rewards: {openedGuide.sigils} Sigils · {openedGuide.gold} Gold · {openedGuide.dust} Gem Dust · {openedGuide.essence} Companion Essence</Text>
-   <Text style={[typography.bodyStrong,{color:C.text}]}>{opened.gearPieceId?'Equipment: '+(gear?.item.name??pretty(opened.gearPieceId)):'No equipment drop'}</Text>
+   <View style={s.row}>{gear?<EquipmentArtwork item={gear.item} compact framed={false} size={48}/>:null}
+    <Text style={[typography.bodyStrong,s.flex,{color:C.text}]}>{opened.gearPieceId?'Equipment: '+(gear?.item.name??pretty(opened.gearPieceId)):'No equipment drop'}</Text></View>
    {opened.gearPieceId?<Text style={[typography.caption,{color:C.muted}]}>Delivered to the enrolled character at original settlement. Check the Equipment Pouch or inventory for the exact copy and its rolls.</Text>:null}
   </View>:null}
   {notice?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:C.muted}]}>{notice}</Text>:null}
-  <Text style={[typography.caption,{color:C.muted}]}>Targeted Sigil exchanges are not connected in this review.</Text>
- </SectionV2>;
+ </SectionV2><PartyEquipmentCollection23 family={expectedFamily} gearTier={view?.gearTier??openedTier}/></>;
 }
 const s=StyleSheet.create({row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
  flex:{flex:1,minWidth:0},card:{padding:spacing.sm,borderWidth:1,borderRadius:8,gap:spacing.sm}});

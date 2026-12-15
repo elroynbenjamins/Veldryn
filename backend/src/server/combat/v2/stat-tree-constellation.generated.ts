@@ -218,28 +218,47 @@ function connected(tree:StatTreeV2,taken:ReadonlySet<string>){
  while(pending.length){const id=pending.pop()!;if(seen.has(id))continue;seen.add(id);for(const next of tree.byId.get(id)!.neighbors)if(taken.has(next)&&!seen.has(next))pending.push(next);}
  return seen.size===taken.size;
 }
+/** Candidate rule. Leave off until saved-build migration, policy version, and
+ * the coordinated client/server release are ready. Tests exercise it explicitly.
+ * Bridge allocations do not count toward the mastery of either path.
+ */
+export const STAT_TREE_MASTERY_INVESTMENT_ENABLED:boolean=false;
+export const STAT_TREE_MASTERY_MIN_PATH_POINTS=12;
+export function statTreeMasteryMissingV2(tree:StatTreeV2,taken:ReadonlySet<string>,id:string){
+ const node=tree.byId.get(id);
+ if(!node||node.kind!=='keystone')return 0;
+ let count=taken.has(id)?0:1;
+ for(const pick of taken){const n=tree.byId.get(pick);if(n&&!n.bridge&&n.path===node.path)count++;}
+ return Math.max(0,STAT_TREE_MASTERY_MIN_PATH_POINTS-count);
+}
+export function statTreeMasteryInvestmentValidV2(tree:StatTreeV2,taken:ReadonlySet<string>){
+ for(const id of taken)if(statTreeMasteryMissingV2(tree,taken,id)>0)return false;
+ return true;
+}
 export type StatTreeNodeStateV2='taken'|'available'|'locked';
-export function statTreeNodeStateV2(tree:StatTreeV2,taken:ReadonlySet<string>,id:string):StatTreeNodeStateV2{
+export function statTreeNodeStateV2(tree:StatTreeV2,taken:ReadonlySet<string>,id:string,enforce:boolean=STAT_TREE_MASTERY_INVESTMENT_ENABLED):StatTreeNodeStateV2{
  const node=tree.byId.get(id);
  if(!node)return 'locked';
  if(taken.has(id))return 'taken';
+ if(enforce&&statTreeMasteryMissingV2(tree,taken,id)>0)return 'locked';
  return node.root||node.neighbors.some(next=>taken.has(next))?'available':'locked';
 }
 /** A taken node can be refunded when nothing further out depends on it. */
-export function statTreeCanRefundV2(tree:StatTreeV2,taken:ReadonlySet<string>,id:string){
+export function statTreeCanRefundV2(tree:StatTreeV2,taken:ReadonlySet<string>,id:string,enforce:boolean=STAT_TREE_MASTERY_INVESTMENT_ENABLED){
  if(!taken.has(id))return false;
  const rest=new Set(taken);rest.delete(id);
- return connected(tree,rest);
+ return connected(tree,rest)&&(!enforce||statTreeMasteryInvestmentValidV2(tree,rest));
 }
 /** Returns the new allocation, or the same one when the move is not allowed. */
-export function statTreeApplyV2(tree:StatTreeV2,taken:readonly string[],level:number,move:{kind:'take'|'refund';id:string}|{kind:'reset'}):readonly string[]{
+export function statTreeApplyV2(tree:StatTreeV2,taken:readonly string[],level:number,move:{kind:'take'|'refund';id:string}|{kind:'reset'},enforce:boolean=STAT_TREE_MASTERY_INVESTMENT_ENABLED):readonly string[]{
  if(move.kind==='reset')return taken.length?[]:taken;
  const set=new Set(taken);
  if(move.kind==='take'){
-  if(set.size>=statTreePointsV2(level)||statTreeNodeStateV2(tree,set,move.id)!=='available')return taken;
-  return [...taken,move.id];
+  if(set.size>=statTreePointsV2(level)||statTreeNodeStateV2(tree,set,move.id,enforce)!=='available')return taken;
+  const next=[...taken,move.id];
+  return !enforce||statTreeMasteryInvestmentValidV2(tree,new Set(next))?next:taken;
  }
- return statTreeCanRefundV2(tree,set,move.id)?taken.filter(id=>id!==move.id):taken;
+ return statTreeCanRefundV2(tree,set,move.id,enforce)?taken.filter(id=>id!==move.id):taken;
 }
 /** Every effect of the taken nodes, summed per stat; trade-offs count as negatives. */
 export function statTreeTotalsV2(tree:StatTreeV2,taken:readonly string[]){
@@ -259,26 +278,27 @@ export function statTreePathSpentV2(tree:StatTreeV2,taken:readonly string[]){
  return spent;
 }
 /** Drops picks that no longer fit, for example after the level was lowered. */
-export function statTreeSanitizeV2(tree:StatTreeV2,taken:readonly string[],level:number):readonly string[]{
+export function statTreeSanitizeV2(tree:StatTreeV2,taken:readonly string[],level:number,enforce:boolean=STAT_TREE_MASTERY_INVESTMENT_ENABLED):readonly string[]{
  const known=taken.filter(id=>tree.byId.has(id));
- return known.length<=statTreePointsV2(level)&&connected(tree,new Set(known))?known:[];
+ const ids=new Set(known);
+ return known.length<=statTreePointsV2(level)&&connected(tree,ids)&&(!enforce||statTreeMasteryInvestmentValidV2(tree,ids))?known:[];
 }
 /** Untaken nodes, nearest first, that lead from what is already taken (or the
  * path origin) to this node. Empty when the node is already taken. */
-export function statTreeRouteV2(tree:StatTreeV2,taken:ReadonlySet<string>,id:string):readonly string[]{
+export function statTreeRouteV2(tree:StatTreeV2,taken:ReadonlySet<string>,id:string,enforce:boolean=STAT_TREE_MASTERY_INVESTMENT_ENABLED):readonly string[]{
  if(!tree.byId.has(id)||taken.has(id))return [];
  const parent=new Map<string,string|null>([[id,null]]),queue=[id];
  while(queue.length){
   const at=queue.shift()!,node=tree.byId.get(at)!;
   const anchored=node.root||node.neighbors.some(next=>taken.has(next));
-  if(anchored){const route:string[]=[];for(let step:string|null=at;step;step=parent.get(step)??null)route.push(step);return route;}
+  if(anchored){const route:string[]=[];for(let step:string|null=at;step;step=parent.get(step)??null)route.push(step);return !enforce||statTreeMasteryInvestmentValidV2(tree,new Set([...taken,...route]))?route:[];}
   for(const next of node.neighbors)if(!parent.has(next)&&!taken.has(next)){parent.set(next,at);queue.push(next);}
  }
  return [];
 }
 /** Takes every node on the route when the points allow it; otherwise changes nothing. */
-export function statTreeTakeRouteV2(tree:StatTreeV2,taken:readonly string[],level:number,id:string):readonly string[]{
- const route=statTreeRouteV2(tree,new Set(taken),id);
+export function statTreeTakeRouteV2(tree:StatTreeV2,taken:readonly string[],level:number,id:string,enforce:boolean=STAT_TREE_MASTERY_INVESTMENT_ENABLED):readonly string[]{
+ const route=statTreeRouteV2(tree,new Set(taken),id,enforce);
  if(!route.length||taken.length+route.length>statTreePointsV2(level))return taken;
  return [...taken,...route];
 }

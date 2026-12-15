@@ -4,14 +4,14 @@
 import {useEffect,useRef,useState} from 'react';
 import {Image,Pressable,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
-import {worldBossCacheArt} from '../theme/regional-chest-art';
+import {worldBossCacheSourceV174} from '../theme/world-boss-art-v174';
+import {resourceIconSource} from '../theme/resource-assets';
 import {worldBossGatheringArtworkSourceV146} from '../theme/world-boss-gathering-assets-v146';
 import type {WorldBossReviewClientV131} from '../online/world-boss-review-client-v131';
 import type {ChestViewV132} from '../online/world-boss-review-decode-v132';
 type Page=Awaited<ReturnType<WorldBossReviewClientV131['rewardHistory']>>;
 type Detail=Awaited<ReturnType<WorldBossReviewClientV131['pastRewards']>>;
 const names={hollowroot:'Hollowroot',sunscar:'Solbrand',frostmarch:'Rimewarden'};
-const art={hollowroot:'WORLD_BOSS_CACHE_ROOTBOUND',sunscar:'WORLD_BOSS_CACHE_SUNFORGED',frostmarch:'WORLD_BOSS_CACHE_RIMEBOUND'} as const;
 export function WorldBossRewardHistoryV153({client,onRecoveryNeeded}:{client:WorldBossReviewClientV131;onRecoveryNeeded:()=>void}){
  const C=useGameTheme(),[page,setPage]=useState<Page|null>(null),[detail,setDetail]=useState<Detail|null>(null),[receipt,setReceipt]=useState<ChestViewV132|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const locked=useRef(false),epoch=useRef(0);
@@ -35,7 +35,7 @@ export function WorldBossRewardHistoryV153({client,onRecoveryNeeded}:{client:Wor
   <Text style={{color:C.muted,fontSize:12}}>Earned chests and Sigils do not expire. Select a past event to recover outstanding milestones. Expired shops remain closed.</Text>
   {button(busy?'Checking…':'Refresh history',()=>load())}
   {error?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{error}</Text>:null}
-  {!detail&&page?.events.map(e=><Pressable key={e.eventId} accessibilityRole="button" disabled={busy} onPress={()=>select(e.eventId)} style={{flexDirection:'row',alignItems:'center',gap:10,padding:10,backgroundColor:C.panel2,borderRadius:9}}><Image source={worldBossCacheArt(art[e.bossId])} resizeMode="contain" style={{width:44,height:44}} accessible={false}/><View style={{flex:1}}><Text style={{color:C.text,fontWeight:'800'}}>{names[e.bossId]}</Text><Text style={{color:C.muted,fontSize:12}}>Battle ended {new Date(e.endsAtMs).toLocaleDateString()}</Text></View><Text style={{color:C.accent}}>Rewards</Text></Pressable>)}
+  {!detail&&page?.events.map(e=><Pressable key={e.eventId} accessibilityRole="button" disabled={busy} onPress={()=>select(e.eventId)} style={{flexDirection:'row',alignItems:'center',gap:10,padding:10,backgroundColor:C.panel2,borderRadius:9}}><Image source={worldBossCacheSourceV174(e.bossId)} resizeMode="contain" style={{width:44,height:44}} accessible={false}/><View style={{flex:1}}><Text style={{color:C.text,fontWeight:'800'}}>{names[e.bossId]}</Text><Text style={{color:C.muted,fontSize:12}}>Battle ended {new Date(e.endsAtMs).toLocaleDateString()}</Text></View><Text style={{color:C.accent}}>Rewards</Text></Pressable>)}
   {!detail&&page?.events.length===0?<Text style={{color:C.muted}}>No previous event records on this page.</Text>:null}
   {!detail&&page?.nextCursor?button('Older events',()=>load(page.nextCursor)):null}
   {detail?<View style={{gap:8}}>
@@ -44,7 +44,7 @@ export function WorldBossRewardHistoryV153({client,onRecoveryNeeded}:{client:Wor
    <Text style={{color:C.accent}}>{detail.sigilsThisEvent} Sigils earned · {detail.walletBalance.toLocaleString()} account balance</Text>
    {button('Refresh rewards',()=>select(detail.eventId))}
    {detail.chests.length===0?<Text style={{color:C.muted}}>No chests earned.</Text>:null}
-   {detail.chests.map(c=><View key={c.sourceKey} style={{backgroundColor:C.panel2,padding:10,borderRadius:9,gap:6}}><Text style={{color:C.text}}>{c.kind==='shop_equipment'?'Purchased equipment chest':c.kind.replace(/_/g,' ')} · {c.opened?'Opened':'Ready'}</Text>
+   {detail.chests.map(c=><View key={c.sourceKey} style={{backgroundColor:C.panel2,padding:10,borderRadius:9,gap:6}}><View style={{flexDirection:'row',alignItems:'center',gap:10}}><Image source={worldBossCacheSourceV174(detail.bossId)} resizeMode="contain" style={{width:44,height:44}} accessible={false}/><Text style={{color:C.text,flex:1}}>{c.kind==='shop_equipment'?'Purchased equipment chest':c.kind.replace(/_/g,' ')} · {c.opened?'Opened':'Ready'}</Text></View>
     {button(c.opened?'View receipt':'Open chest',()=>void run(async g=>{
      const r=await client.chest(detail.eventId,c.sourceKey);if(g!==epoch.current)return;setReceipt(r);
      const updated=await client.pastRewards(detail.eventId);if(g===epoch.current)setDetail(updated);
@@ -53,7 +53,7 @@ export function WorldBossRewardHistoryV153({client,onRecoveryNeeded}:{client:Wor
     <Text style={{color:C.text,fontWeight:'800'}}>Chest receipt</Text>
     {receipt.gearItemId&&worldBossGatheringArtworkSourceV146(receipt.gearItemId)?<Image source={worldBossGatheringArtworkSourceV146(receipt.gearItemId)} style={{width:48,height:48}} resizeMode="contain"/>:null}
     {receipt.gearName?<Text style={{color:C.good}}>{receipt.gearName} · {receipt.gearRarity} · Quality {receipt.gearQuality}</Text>:null}
-    {receipt.resources.map(r=><Text key={r.itemId} style={{color:C.text}}>{r.name} × {r.quantity.toLocaleString()}</Text>)}
+    {receipt.resources.map(r=>{const icon=resourceIconSource(r.itemId);return <View key={r.itemId} style={{flexDirection:'row',alignItems:'center',gap:8}}>{icon?<Image source={icon} resizeMode="contain" style={{width:28,height:28}} accessible={false}/>:null}<Text style={{color:C.text,flex:1}}>{r.name}</Text><Text style={{color:C.text}}>× {r.quantity.toLocaleString()}</Text></View>;})}
    </View>:null}
    <Text style={{color:C.muted}}>{detail.delivery.grants.filter(g=>g.status==='delivered').length} deliveries confirmed · {detail.delivery.grants.filter(g=>g.status!=='delivered').length} pending</Text>
    {detail.delivery.grants.some(g=>g.reason==='storage_full'&&g.status!=='delivered')?<Text style={{color:C.warning}}>Make inventory or bank space for pending rewards.</Text>:null}

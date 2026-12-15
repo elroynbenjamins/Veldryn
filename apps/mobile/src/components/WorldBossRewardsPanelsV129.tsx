@@ -2,8 +2,9 @@
  * No server access or local balance writes in either presentation component.
  * The surrounding debug preview supplies sample state. */
 import {useRef,useState} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
+import {worldBossCosmeticSourceV174} from '../theme/world-boss-art-v174';
 import {WORLD_BOSS_PRESENTATION} from '../core/world-boss-presentation';
 import type {PremiumCosmeticSetV124} from '../../../../backend/src/server/combat/v2/world-boss-premium-catalog-v129';
 export type PremiumOfferV129=PremiumCosmeticSetV124&{ownedPieces:number;ownedIds:readonly string[];status:'owned'|'coming_soon'|'insufficient_premium'|'available'};
@@ -47,9 +48,9 @@ export function WorldBossPremiumShopPanelV129({view,onBuy,preview=false}:{view:P
      <Text style={{color:C.muted}}>{open?'−':'+'}</Text>
     </Pressable>
     {open?<><View style={s.grid}>{set.pieces.map(p=><View key={p.id} style={[s.piece,{backgroundColor:C.stage,borderColor:C.line}]}>
-     <Text style={{color:accent,fontSize:24}}>{GLYPH[p.slot]}</Text><Text style={{color:C.muted,fontSize:10}}>{LABEL[p.slot]}</Text><Text style={[s.value,{color:C.text}]}>{p.name}</Text><Text style={{color:set.ownedIds.includes(p.id)?C.good:C.muted,fontSize:11}}>{set.ownedIds.includes(p.id)?'Owned':'Not owned'}</Text>
+     {worldBossCosmeticSourceV174(p.id)?<Image source={worldBossCosmeticSourceV174(p.id)} resizeMode="contain" style={{width:48,height:48}} accessible={false}/>:<Text style={{color:accent,fontSize:24}}>{GLYPH[p.slot]}</Text>}<Text style={{color:C.muted,fontSize:10}}>{LABEL[p.slot]}</Text><Text style={[s.value,{color:C.text}]}>{p.name}</Text><Text style={{color:set.ownedIds.includes(p.id)?C.good:C.muted,fontSize:11}}>{set.ownedIds.includes(p.id)?'Owned':'Not owned'}</Text>
     </View>)}</View>
-    <Text style={{color:C.muted,fontSize:11}}>Artwork placeholders · complete collection ownership is account-wide.</Text>
+    <Text style={{color:C.muted,fontSize:11}}>{set.pieces.every(p=>!!worldBossCosmeticSourceV174(p.id))?'Complete collection ownership is account-wide.':'Artwork preview unavailable for some pieces · complete collection ownership is account-wide.'}</Text>
     {set.status!=='owned'?<><View style={[s.bar,{backgroundColor:C.stage}]} accessibilityRole="progressbar" accessibilityLabel="Premium Currency progress" accessibilityValue={{min:0,max:100,now:Math.round(progress*100)}}><View style={[s.fill,{backgroundColor:C.special,width:`${progress*100}%`}]}/></View>
     <Text style={{color:C.muted,fontSize:12}}>{view.balance<set.price?fmt(set.price-view.balance)+' more Premium Currency needed':'Enough Premium Currency'}</Text></>:null}
     {set.status==='coming_soon'&&!waiting?<Text style={{color:C.warning,fontWeight:'700'}}>Coming soon · artwork not yet available</Text>:null}

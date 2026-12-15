@@ -1,9 +1,12 @@
 /** Developer-only illustrated chest reveal. No account data, RNG, network,
  * reward writer or production claim action. Fixed demo receipts only. */
 import {useEffect,useMemo,useState} from 'react';
-import {Animated,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Animated,Image,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import {UiIcon} from './UiIcon';
+import {worldBossCacheSourceV174} from '../theme/world-boss-art-v174';
+import {worldBossGatheringArtworkSourceV146} from '../theme/world-boss-gathering-assets-v146';
+import {resourceIconSource} from '../theme/resource-assets';
 import {GatheringBonusReviewPanel} from './GatheringBonusReviewPanel';
 import {buildWorldBossChestOpeningReviewV97,type ChestOpenEntryReviewV97} from '../core/world-boss-chest-opening-review-v97';
 const DEMO_ACCOUNT='qa-chest-opening';
@@ -54,12 +57,12 @@ export function WorldBossChestOpeningPreview({reduceMotion=false}:{reduceMotion?
      </View><Pressable accessibilityRole="button" accessibilityLabel="Close preview" onPress={close} style={s.close}><Text style={{color:C.text,fontSize:24}}>×</Text></Pressable></View>
      <Animated.View style={[s.chest,{opacity:revealed?1:glow.interpolate({inputRange:[0,1],outputRange:[.45,1]}),
       transform:[{scale:revealed?1:glow.interpolate({inputRange:[0,1],outputRange:[.85,1.08]})}]}]}>
-      <UiIcon name="rewards" size={64}/>
+      <Image source={worldBossCacheSourceV174('hollowroot')} resizeMode="contain" style={{width:88,height:88}} accessible={false}/>
      </Animated.View>
      {revealed&&result?<ScrollView style={s.scroll} contentContainerStyle={{gap:10}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
       <Text style={[s.kicker,{color:C.muted}]}>EQUIPMENT FOUND</Text>
       {result.gear.length?result.gear.map(g=><View key={g.instanceId} style={[s.gear,{backgroundColor:C.panelRaised,borderColor:rarityColor[g.rarity]}]}>
-       <UiIcon name="rewards" size={32}/><View style={s.flex}>
+       <Image source={worldBossGatheringArtworkSourceV146('WB64_ROOTBOUND_HARVESTER_GLOVES')} resizeMode="contain" style={{width:44,height:44}} accessible={false}/><View style={s.flex}>
         <Text style={[s.name,{color:rarityColor[g.rarity]}]}>{g.name}</Text>
         <Text style={{color:C.text,fontSize:12}}>{g.rarity[0].toUpperCase()+g.rarity.slice(1)} · Quality {g.quality}</Text>
         <Text style={{color:C.muted,fontSize:11}}>{g.skill[0].toUpperCase()+g.skill.slice(1)} · +{(DEMO_INNATE_BPS/100).toFixed(2)}% innate speed (example)</Text>
@@ -68,7 +71,7 @@ export function WorldBossChestOpeningPreview({reduceMotion=false}:{reduceMotion?
       </View>):<Text style={{color:C.muted,fontSize:12}}>No equipment in this example. Resources are still received.</Text>}
       <Text style={[s.kicker,{color:C.muted}]}>TOTAL RESOURCES</Text>
       <View style={s.grid}>{result.resources.map(item=><View key={item.itemId} style={[s.resource,{backgroundColor:C.panelRaised,borderColor:C.line}]}>
-       <UiIcon name="rewards" size={20}/><Text style={[s.name,{color:C.text}]}>{item.quantity.toLocaleString('en-US')}</Text>
+       {resourceIconSource(item.itemId)?<Image source={resourceIconSource(item.itemId)} resizeMode="contain" style={{width:28,height:28}} accessible={false}/>:<UiIcon name="rewards" size={20}/>}<Text style={[s.name,{color:C.text}]}>{item.quantity.toLocaleString('en-US')}</Text>
        <Text style={{color:C.muted,fontSize:11,textAlign:'center'}}>{item.name}</Text>
       </View>)}</View>
       {button(expanded?'Hide chest breakdown':'Show chest breakdown',()=>setExpanded(x=>!x),true)}

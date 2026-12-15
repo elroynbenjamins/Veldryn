@@ -3,7 +3,7 @@ import {WORLD_SIGIL_POINT_UTILITY_SHELF_V150,type WorldSigilUtilityItemV108,type
 import {chest132,obj132,int132,invalid132} from './world-boss-review-decode-v132';
 export interface SigilShopV133{eventId:string;balance:number;rotatesInMs:number;utility:readonly {item:WorldSigilUtilityItemV108;state:'available'|'sold_out'|'insufficient_sigils'|'closed';bought:number;limit:number;missingSigils:number}[];}
 export interface SigilBuyV133{eventId:string;requestId:string;itemId:string;optionId:string;}
-export interface SigilReceiptV133{requestId:string;price:number;balance:number;grant:WorldSigilGrantV108;grantKey:string;equipmentName?:string;}
+export interface SigilReceiptV133{requestId:string;price:number;balance:number;grant:WorldSigilGrantV108;grantKey:string;equipmentName?:string;equipmentItemId?:string;equipmentRarity?:string;equipmentQuality?:number;}
 export interface DeliveryViewV133{eventId:string;grants:readonly {key:string;kind:'shop'|'chest';status:'pending'|'retrying'|'delivered';reason:string|null;retryAtMs:number|null}[];}
 export function decodeSigilShopV133(raw:unknown,eventId:string):SigilShopV133{
  if(!obj132(raw)||raw.eventId!==eventId||!int132(raw.balance)||!int132(raw.rotatesInMs)||!Array.isArray(raw.utility)||raw.utility.length!==WORLD_SIGIL_POINT_UTILITY_SHELF_V150.length)return invalid132();
@@ -27,7 +27,9 @@ export function decodeSigilReceiptV133(raw:unknown,cmd:SigilBuyV133,accountId:st
   if(!obj132(raw.equipmentChest)||raw.equipmentChest.kind!=='shop_equipment')return invalid132();
   const opened=chest132({receipt:raw.equipmentChest},'wb108:'+cmd.eventId+':'+accountId+':shop_equipment');
   if(!opened.gearName||opened.resources.length!==0)return invalid132();
-  return {...base,equipmentName:opened.gearName};
+  const purchase=raw.equipmentChest.purchase;
+  if(!obj132(purchase)||purchase.requestId!==r.requestId||purchase.eventId!==r.eventId||purchase.itemId!==r.itemId||purchase.price!==r.price||purchase.atMs!==r.atMs||purchase.balanceAfter!==r.balanceAfter||purchase.optionId!==r.optionId||purchase.catalogVersion!==r.catalogVersion)return invalid132();
+  return {...base,equipmentName:opened.gearName,equipmentItemId:opened.gearItemId,equipmentRarity:opened.gearRarity,equipmentQuality:opened.gearQuality};
  }
  if(raw.equipmentChest!==undefined)return invalid132();
  return base;

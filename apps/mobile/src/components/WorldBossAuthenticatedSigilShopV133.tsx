@@ -1,7 +1,8 @@
 /** Private review utility shop; no cosmetic purchases or local wallet writes.
  * A committed receipt is distinct from delivery to the real inventory. */
 import {useEffect,useRef,useState} from 'react';
-import {Pressable,Text,View} from 'react-native';
+import {Image,Pressable,Text,View} from 'react-native';
+import {worldBossGatheringArtworkSourceV146} from '../theme/world-boss-gathering-assets-v146';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {WorldBossReviewClientV131} from '../online/world-boss-review-client-v131';
 import type {SigilShopV133,SigilBuyV133,SigilReceiptV133,DeliveryViewV133} from '../online/world-boss-sigil-decode-v133';
@@ -52,7 +53,7 @@ export function WorldBossAuthenticatedSigilShopV133({client,eventId}:{client:Wor
     </View>;
    })}
   </>:null}
-  {receipt?<View style={{backgroundColor:C.panel2,padding:10,borderRadius:8,gap:5}}><Text style={{color:C.text,fontWeight:'800'}}>Purchase receipt · {receipt.price} Sigils</Text><Text style={{color:C.text}}>{receipt.equipmentName??(receipt.grant.name+' × '+receipt.grant.quantity)}</Text><Text style={{color:receipt.equipmentName||status?.status==='delivered'?C.good:C.warning}}>{receipt.equipmentName?'Added to your gathering collection':status?.status==='delivered'?'Delivered to account':status?.status==='retrying'?'Delivery will be retried':status?'Awaiting delivery':'Delivery not verified'}</Text></View>:null}
+  {receipt?<View style={{backgroundColor:C.panel2,padding:10,borderRadius:8,gap:5}}><Text style={{color:C.text,fontWeight:'800'}}>Purchase receipt · {receipt.price} Sigils</Text><View style={{flexDirection:'row',alignItems:'center',gap:10}}>{receipt.equipmentItemId&&worldBossGatheringArtworkSourceV146(receipt.equipmentItemId)?<Image source={worldBossGatheringArtworkSourceV146(receipt.equipmentItemId)} resizeMode="contain" style={{width:56,height:56}} accessible={false}/>:null}<View style={{flex:1}}><Text style={{color:C.text,fontWeight:'700'}}>{receipt.equipmentName??(receipt.grant.name+' × '+receipt.grant.quantity)}</Text>{receipt.equipmentRarity&&receipt.equipmentQuality!==undefined?<Text style={{color:C.muted,fontSize:12,textTransform:'capitalize'}}>{receipt.equipmentRarity} · Quality {receipt.equipmentQuality}</Text>:null}</View></View><Text style={{color:receipt.equipmentName||status?.status==='delivered'?C.good:C.warning}}>{receipt.equipmentName?'Added to your gathering collection':status?.status==='delivered'?'Delivered to account':status?.status==='retrying'?'Delivery will be retried':status?'Awaiting delivery':'Delivery not verified'}</Text></View>:null}
   {delivery?<View style={{gap:4}}><Text style={{color:C.text,fontWeight:'800'}}>Reward delivery status</Text><Text style={{color:C.muted}}>{delivery.grants.filter(g=>g.status==='delivered').length} delivered · {delivery.grants.filter(g=>g.status!=='delivered').length} awaiting delivery</Text>{delivery.grants.some(g=>g.reason==='storage_full'&&g.status!=='delivered')?<Text style={{color:C.warning}}>Some rewards need inventory or bank space. Make room before delivery retries.</Text>:null}</View>:null}
  </View>;
 }

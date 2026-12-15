@@ -27,7 +27,8 @@ import {makePointCampSnapshotV123,legacyStandingCampLevelsV123} from './world-bo
 import type {CampGoalsV121,CampCountsV121} from './world-boss-contribution-policy-v121';
 
 import {persistGatheringEntitlementV124,type WorldBossGatheringEntitlementV124} from './world-boss-gathering-entitlement-v124';
-import {readOwnedGatheringSlotsV149} from './world-boss-gathering-loadouts-v125';
+import {readOwnedGatheringSlotsV149,verifyGatheringEntitlementReadbackV125} from './world-boss-gathering-loadouts-v125';
+import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 
 export const WORLD_BOSS_STORE_PG_V110_LIVE=false as const;
 export interface WorldBossPgV110 extends WorldBossSqlV110{
@@ -171,6 +172,17 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    },
    async recordGatheringEntitlement(receipt){
     await persistGatheringEntitlementV124(sql,{eventId,accountId,receipt});
+   },
+   async shopNowMs(){
+    const r=await sql.query<{now_ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as now_ms',[]);
+    if(r.rows.length!==1)return fail('invalid_clock');
+    return whole(r.rows[0].now_ms,'invalid_clock');
+   },
+   async verifyGatheringEntitlement(receipt){
+    const r=await sql.query<{doc:unknown;event_id:string;source_key:string;account_doc:unknown}>('select e.doc,e.event_id,e.source_key,a.doc as account_doc from '+S+'gathering_entitlements e join '+S+'accounts a on a.event_id=e.event_id and a.account_id=e.account_id where e.account_id=$1::uuid and e.event_id=$2 and e.source_key=$3',[accountId,eventId,receipt.sourceKey]);
+    if(r.rows.length!==1)return fail('invalid_gathering_entitlement');
+    const item=verifyGatheringEntitlementReadbackV125(r.rows[0],accountId);
+    if(item.chestDigest!==enemyV2SnapshotDigest(receipt)||item.instanceId!==receipt.gear?.instanceId)return fail('invalid_gathering_entitlement');
    },
    async lockScheduledCamp(){
     // Serialized with donations. Check the database clock AFTER acquiring the row lock.

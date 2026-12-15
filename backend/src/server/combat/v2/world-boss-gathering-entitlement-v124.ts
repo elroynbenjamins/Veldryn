@@ -6,6 +6,7 @@ import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {WORLD_BOSS_GATHERING_RARITY_V65,worldBossGatheringPiecesV64} from '../world-boss-gathering-loot-v64';
 import {WORLD_BOSS_CHEST_POLICY_V96,WORLD_BOSS_GATHERING_BONUS_RANGES_V96,worldBossChestLootTableV96,type rollWorldBossGatheringSlotV96} from '../world-boss-chest-policy-v96';
 import type {WorldBossChestReceiptV109} from './world-boss-service-v109';
+import {WORLD_SIGIL_EQUIPMENT_CHEST_V150,WORLD_SIGIL_SHOP_CATALOG_VERSION_V108} from './world-boss-sigil-shop-v108';
 import type {WorldBossSqlV110} from './world-boss-roster-live-v110';
 type Roll=ReturnType<typeof rollWorldBossGatheringSlotV96>;
 export type WorldBossGatheringEntitlementV124={
@@ -18,6 +19,15 @@ export function gatheringEntitlementV124(input:{eventId:string;accountId:string;
  const {eventId,accountId,receipt}=input,g=receipt.gear;
  if(!g||!receipt.sourceKey.startsWith('wb108:'+eventId+':'+accountId+':')||
   g.instanceId!=='wbgear:'+receipt.sourceKey.toLowerCase())return fail('invalid_gathering_source');
+ if(receipt.kind==='shop_equipment'){
+  const p=receipt.purchase,item=WORLD_SIGIL_EQUIPMENT_CHEST_V150;
+  if(receipt.sourceKey!=='wb108:'+eventId+':'+accountId+':shop_equipment'||!p||
+   p.eventId!==eventId||p.itemId!==item.itemId||p.price!==item.price||p.catalogVersion!==WORLD_SIGIL_SHOP_CATALOG_VERSION_V108||
+   p.atMs!==receipt.openedAtMs||!Number.isSafeInteger(p.balanceAfter)||p.balanceAfter<0||
+   !/^[A-Za-z0-9][A-Za-z0-9:._-]{7,127}$/.test(p.requestId)||
+   (p.optionId!==null&&p.optionId!==item.options[0].optionId)||
+   p.grant?.kind!=='equipment_chest'||p.grant.quantity!==1)return fail('invalid_gathering_purchase_origin');
+ }else if(receipt.purchase!==undefined)return fail('invalid_gathering_purchase_origin');
  const piece=worldBossGatheringPiecesV64(receipt.bossId).find(p=>p.slot===g.slot&&p.itemId===g.itemId);
  const rarity=WORLD_BOSS_GATHERING_RARITY_V65.find(r=>r.rarity===g.rarity);
  const {instanceId,name,...raw}=g;

@@ -52,3 +52,15 @@ The pure forecast helper models the exact capped damage-chest distribution and i
 | 3 | 12 | 4.17 | 0.417 | 24.4 | 146 |
 
 Weeks use six weeks per boss appearance as a steady-state rate, not a calendar prediction (initial wait varies). This makes the current 10% rate a multi-year set-completion chase. Preserve it until the owner decides whether to accelerate progression. Recommend considering a higher gear chance, a bounded pity mechanism, or additional earned chest access; do not implement any of those silently. No change to chest odds, resource amounts, Sigil utility shop, or cosmetic cost. UI now explains guaranteed missing-slot-first behavior. No tests run.
+
+## V151 — shop-assisted completion
+
+Owner retained 10% earned-chest equipment rate. Provisional shop cost is 80 Sigils and one guaranteed featured-set piece per event. Under 3 milestone chests and 8 damage rolls per appearance, conditional independent purchase scenarios are:
+
+| Purchase frequency | Gear per appearance | Mean appearances | Rotation weeks | Weeks after first appearance |
+| --- | ---: | ---: | ---: | ---: |
+| 0% | 0.38 | 26.7 | 160.5 | 154.5 |
+| 50% | 0.88 | 11.7 | 70.1 | 64.1 |
+| 100% | 1.38 | 7.5 | 44.9 | 38.9 |
+
+Assumes sufficient Sigils on every purchased appearance; the 50% case is a probability assumption, not a deterministic budget schedule. No combat or economy telemetry. Spending 80 of the maximum 100 Sigils per event on equipment leaves at most 20 for utility or saving. Lower earners can save across events. No price, rarity, limit, or drop-rate change. Exact purchase identity is now embedded in the immutable chest receipt, which is verified on initial and repeated purchases. This is a prelaunch candidate change; any V150-only staged receipts would need explicit compatibility review rather than fabricated purchase proof.

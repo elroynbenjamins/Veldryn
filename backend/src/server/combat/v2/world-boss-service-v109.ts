@@ -61,6 +61,8 @@ export interface WorldBossChestLootV109{
 }
 export interface WorldBossChestReceiptV109 extends WorldBossChestLootV109{
  readonly sourceKey:string;readonly kind:WorldBossChestKindV108;readonly bossId:WorldBossIdV108;readonly openedAtMs:number;
+ /** Required only for the shop chest; ties the immutable gear receipt to its exact wallet purchase. */
+ readonly purchase?:WorldSigilReceiptV108;
 }
 export interface WorldBossEventRowV109{
  readonly event:WorldBossEventV108;readonly world:WorldBossWorldV108;readonly campLevels:WorldBossCampLevelsV109;
@@ -100,6 +102,9 @@ export interface WorldBossTxV109{
  enqueueGrant(key:string,grant:WorldBossGrantV109):Promise<void>;
  /** Persist the exact earned gathering roll before opening a scheduled chest. */
  recordGatheringEntitlement?(receipt:WorldBossChestReceiptV109):Promise<void>;
+ verifyGatheringEntitlement?(receipt:WorldBossChestReceiptV109):Promise<void>;
+ /** DB clock sampled after acquiring the account and wallet locks. */
+ shopNowMs?():Promise<number>;
  /**
   * Consume one War Supplies bundle from the account and add it to a camp
   * track; returns the camp levels afterwards. Throws when the account cannot pay.
@@ -339,15 +344,20 @@ export async function buyWorldSigilItemV109(ports:WorldBossPortsV109,cmd:{accoun
   const ev=await tx.event();
   if(!ev)return fail('unknown_event');
   const wallet=await tx.wallet()??newWorldSigilWalletV108(scope.accountId);
-  const bought=purchaseWorldSigilItemV108({wallet,window:shopWindow(ev),nowMs:ports.nowMs(),requestId,itemId:cmd.itemId,optionId:cmd.optionId??null});
+  if(wallet.accountId!==scope.accountId)return fail('invalid_wallet');
+  if(ev.pointCamp&&!tx.shopNowMs)return fail('shop_clock_unavailable');
+  const nowMs=ev.pointCamp?await tx.shopNowMs!():ports.nowMs();
+  const bought=purchaseWorldSigilItemV108({wallet,window:shopWindow(ev),nowMs,requestId,itemId:cmd.itemId,optionId:cmd.optionId??null});
   if(bought.receipt.grant.kind==='equipment_chest'){
-   if(!ev.pointCamp||cmd.itemId!==WORLD_SIGIL_EQUIPMENT_CHEST_V150.itemId||!tx.recordGatheringEntitlement)return fail('gathering_entitlement_unavailable');
+   if(!ev.pointCamp||cmd.itemId!==WORLD_SIGIL_EQUIPMENT_CHEST_V150.itemId||!tx.recordGatheringEntitlement||!tx.verifyGatheringEntitlement)return fail('gathering_entitlement_unavailable');
    const row=existing??emptyRow(ev.event,scope.accountId);
    const sourceKey='wb108:'+scope.eventId+':'+scope.accountId+':shop_equipment';
    const previous=row.chestReceipts.find(r=>r.sourceKey===sourceKey);
    if(bought.replayed){
     if(!previous||previous.kind!=='shop_equipment'||previous.bossId!==ev.event.bossId||!previous.gear||
      !row.account.chests.some(c=>c.sourceKey===sourceKey&&c.kind==='shop_equipment'&&c.opened))return fail('invalid_loot');
+    if(!previous.purchase||previous.purchase.requestId!==bought.receipt.requestId||previous.purchase.eventId!==bought.receipt.eventId||previous.purchase.itemId!==bought.receipt.itemId||previous.purchase.price!==bought.receipt.price||previous.purchase.atMs!==bought.receipt.atMs||previous.purchase.balanceAfter!==bought.receipt.balanceAfter||previous.purchase.optionId!==bought.receipt.optionId||previous.purchase.catalogVersion!==bought.receipt.catalogVersion)return fail('invalid_loot');
+    await tx.verifyGatheringEntitlement(previous);
     return {receipt:bought.receipt,balance:wallet.balance,repeated:true,equipmentChest:previous};
    }
    if(previous||row.account.chests.some(c=>c.sourceKey===sourceKey))return fail('invalid_loot');
@@ -355,13 +365,14 @@ export async function buyWorldSigilItemV109(ports:WorldBossPortsV109,cmd:{accoun
    const loot=ports.openChest({sourceKey,bossId:ev.event.bossId,kind:'shop_equipment',ownedSlots});
    if(!loot?.gear||!Array.isArray(loot.resources)||loot.resources.length!==0)return fail('invalid_loot');
    const openedAtMs=bought.receipt.atMs;
-   const equipmentChest:WorldBossChestReceiptV109={sourceKey,kind:'shop_equipment',bossId:ev.event.bossId,openedAtMs,resources:[],gear:{...loot.gear}};
+   const equipmentChest:WorldBossChestReceiptV109={sourceKey,kind:'shop_equipment',bossId:ev.event.bossId,openedAtMs,resources:[],gear:{...loot.gear},purchase:bought.receipt};
    const account:WorldBossAccountEventV108={...row.account,chests:[...row.account.chests,{sourceKey,kind:'shop_equipment',earnedAtMs:openedAtMs,opened:true}]};
    // The purchased chest is opened atomically: no second claim, no resource
    // delivery job, and no wallet debit survives without the exact copy.
    await tx.recordGatheringEntitlement(equipmentChest);
    await tx.putAccount({...row,account,chestReceipts:[...row.chestReceipts,equipmentChest]});
    await tx.putWallet(bought.wallet);
+   await tx.verifyGatheringEntitlement(equipmentChest);
    return {receipt:bought.receipt,balance:bought.wallet.balance,repeated:false,equipmentChest};
   }
   if(!bought.replayed){

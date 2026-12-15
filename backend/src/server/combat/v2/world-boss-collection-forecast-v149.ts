@@ -8,6 +8,7 @@ import {WORLD_BOSS_CHESTS_V108,WORLD_BOSS_ATTEMPTS_PER_EVENT_V108} from './world
 import {WORLD_BOSS_IMPACT_CAP_V108} from './world-boss-balance-v108';
 import {WORLD_BOSS_CHEST_POLICY_V96} from '../world-boss-chest-policy-v96';
 import {WORLD_BOSS_GATHERING_SLOTS} from '../world-boss-gathering-loot-v64';
+import {WORLD_SIGIL_EQUIPMENT_CHEST_V150} from './world-boss-sigil-shop-v108';
 const fail=():never=>{throw Error('world_boss_v110_invalid_collection_forecast');};
 const whole=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max;
 function binomial(n:number,p:number){
@@ -21,6 +22,9 @@ function binomial(n:number,p:number){
 }
 export function forecastWorldBossCollectionV149(input:{
  ownedSlots:number;milestoneChests:number;impactRolls:number;appearances:number;
+ /** Independent conditional purchase probability per featured appearance;
+  * 0 means no shop purchase. Not inferred from real Sigil balances. */
+ shopPurchaseProbability?:number;
 }){
  const slots=WORLD_BOSS_GATHERING_SLOTS.length;
  const maxRolls=Math.floor(Math.round(WORLD_BOSS_ATTEMPTS_PER_EVENT_V108*WORLD_BOSS_IMPACT_CAP_V108*100)/Math.round(WORLD_BOSS_CHESTS_V108.impactPerRoll*100));
@@ -33,6 +37,11 @@ export function forecastWorldBossCollectionV149(input:{
  binomial(input.impactRolls,chestChance).forEach((p,k)=>{bonus[Math.min(k,cap)]+=p;});
  const gear=Array<number>(WORLD_BOSS_CHEST_POLICY_V96.maxMilestoneChests+cap+1).fill(0);
  bonus.forEach((p,k)=>{binomial(input.milestoneChests+k,dropChance).forEach((q,j)=>{gear[j]+=p*q;});});
+ const purchaseProbability=input.shopPurchaseProbability??0;
+ if(!Number.isFinite(purchaseProbability)||purchaseProbability<0||purchaseProbability>1)return fail();
+ const earnedGear=gear.slice();
+ gear.push(0);
+ for(let i=0;i<gear.length;i++)gear[i]=(earnedGear[i]??0)*(1-purchaseProbability)+(earnedGear[i-1]??0)*purchaseProbability;
  const missing=slots-input.ownedSlots;
  const move=(distribution:number[])=>{
   const next=Array<number>(missing+1).fill(0);
@@ -55,8 +64,11 @@ export function forecastWorldBossCollectionV149(input:{
   milestoneChests:input.milestoneChests,impactRolls:input.impactRolls,
   expectedChestsPerAppearance:input.milestoneChests+bonus.reduce((n,p,i)=>n+p*i,0),
   expectedGearPerAppearance,atLeastOneGearProbability:success,
+  shopPurchaseProbability:purchaseProbability,expectedShopSigilSpendPerAppearance:purchaseProbability*WORLD_SIGIL_EQUIPMENT_CHEST_V150.price,
+  expectedEarnedGearPerAppearance:earnedGear.reduce((n,p,i)=>n+p*i,0),
   appearances:input.appearances,completionProbability:Math.max(0,Math.min(1,distribution[missing])),
   expectedNewSlots:distribution.reduce((n,p,i)=>n+p*i,0),expectedAppearances,
   expectedRotationWeeks:expectedAppearances===null?null:expectedAppearances*bossReturnWeeks,
+  expectedWeeksAfterFirstAppearance:expectedAppearances===null?null:Math.max(0,expectedAppearances-1)*bossReturnWeeks,
   bossReturnWeeks,cycleWeeks};
 }

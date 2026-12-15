@@ -43,13 +43,24 @@ export function replay132(x:unknown,raid:RaidViewV132,receipt:WorldBossAttemptRe
  if(x.events.some(e=>obj132(e)&&e.guardRemaining!==undefined&&(!number(guardMax)||!number(e.guardRemaining)||e.guardRemaining>guardMax)))return invalid132();
  return {...x,world:{maxHp:raid.worldMaxHp,hpBefore:receipt.worldHpBefore,creditedHp:receipt.worldHpDamage}} as unknown as WorldBossBattleInput;
 }
-export interface ChestViewV132{sourceKey:string;resources:readonly {itemId:string;name:string;quantity:number}[];gearName:string|null;}
+export interface ChestViewV132{sourceKey:string;resources:readonly {itemId:string;name:string;quantity:number}[];gearName:string|null;gearItemId?:string;gearRarity?:string;gearQuality?:number;}
 export function chest132(x:unknown,key:string):ChestViewV132{
  if(!obj132(x)||!obj132(x.receipt))return invalid132();
  const r=x.receipt;
  if(r.sourceKey!==key||!boss(r.bossId)||!chestKind(r.kind)||!Array.isArray(r.resources)||r.resources.length>50||r.resources.some(i=>!obj132(i)||!id(i.itemId)||!id(i.name)||!int132(i.quantity,1)))return invalid132();
  if(r.gear!==null&&(!obj132(r.gear)||!id(r.gear.name)||!id(r.gear.instanceId)))return invalid132();
- return {sourceKey:key,resources:r.resources as ChestViewV132['resources'],gearName:obj132(r.gear)?String(r.gear.name):null};
+ const gear=r.gear;
+ if(obj132(gear)){
+  const skill=r.bossId==='hollowroot'?'woodcutting':r.bossId==='sunscar'?'mining':'fishing';
+  const piece=WORLD_BOSS_GATHERING_PIECES_V64.find(p=>p.itemId===gear.itemId);
+  if(!piece||piece.skill!==skill||gear.instanceId!=='wbgear:'+key.toLowerCase()||!id(gear.rarity)||!int132(gear.quality,0,100))return invalid132();
+  // Reuse the collection's full roll validator; this is display-only, not a local grant.
+  const {name,instanceId,...roll}=gear;
+  collection132({characterId:'receipt',skill,slot:piece.slot,ownedSlots:{},canEquip:false,equipped:[],copies:[{instanceId,name,roll,holder:'inventory'}],nextCursor:null},{characterId:'receipt',skill,slot:piece.slot});
+  return {sourceKey:key,resources:r.resources as ChestViewV132['resources'],gearName:String(name),gearItemId:piece.itemId,gearRarity:gear.rarity,gearQuality:gear.quality};
+ }
+ if(r.kind==='shop_equipment')return invalid132();
+ return {sourceKey:key,resources:r.resources as ChestViewV132['resources'],gearName:null};
 }
 export function collection132(x:unknown,scope:Pick<GatheringMoveV130,'characterId'|'skill'|'slot'>):GatheringCollectionViewV130{
  if(!obj132(x)||x.characterId!==scope.characterId||x.skill!==scope.skill||x.slot!==scope.slot||!obj132(x.ownedSlots)||typeof x.canEquip!=='boolean'||!Array.isArray(x.equipped)||x.equipped.length>10||!Array.isArray(x.copies)||x.copies.length>50||x.nextCursor!==null&&!id(x.nextCursor))return invalid132();

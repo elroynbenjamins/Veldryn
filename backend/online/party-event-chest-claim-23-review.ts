@@ -163,7 +163,7 @@ export function createPartyChestClaimHostReview23(pool:ChestPoolV70,ports:PartyC
    const rows:PartyHistoryRow23[]=page.map(w=>{
     const weekStartMs=Number(w.week_ms),scope:Scope={accountId,weekStartMs,
      family:w.family,difficulty:w.difficulty,characterId:w.character_id};
-    let recordedUnopened=0,recordedClaimed=0,futureTierUnopened=0;
+    let recordedUnopened=0,recordedClaimed=0,futureTierUnopened=0,skippedTierRecords=0;
     for(const def of PARTY_EVENT_CHESTS_V51){
      const source=key(accountId,weekStartMs,def.kind);
      const e=earned.find(r=>r.source_key===source),u=unified.find(r=>r.source_key===source),
@@ -176,6 +176,9 @@ export function createPartyChestClaimHostReview23(pool:ChestPoolV70,ports:PartyC
        e.proof_version!=='party-event-proof-v61'||e.table_id!==table.tableId||
        e.table_version!==table.version||digest(decode(e.frozen_loot_table))!==digest(table))fail('history_entitlement_mismatch');
      }
+     // Keep older review records visible without advertising a skipped tier
+     // as claimable or silently converting its frozen reward.
+     if(e&&e.tier<=5&&!isPartyGearTierOffered23(w.family,e.tier))skippedTierRecords++;
      if(u){
       if(!e)fail('history_missing_entitlement');
       checkUnified(decode<FrozenChestReceiptV69>(u.receipt),scope,def.kind);
@@ -188,7 +191,7 @@ export function createPartyChestClaimHostReview23(pool:ChestPoolV70,ports:PartyC
      }
     }
     return {weekStartMs,family:w.family,difficulty:w.difficulty,status:w.status,
-     recordedUnopened,recordedClaimed,futureTierUnopened};
+     recordedUnopened,recordedClaimed,futureTierUnopened,skippedTierRecords};
    });
    const result:PartyHistoryPage23={schema:PARTY_HISTORY_SCHEMA_23,accountId,beforeWeekStartMs:before,
     nextBeforeWeekStartMs:enrolled.length>PARTY_HISTORY_PAGE_SIZE_23?rows[rows.length-1].weekStartMs:null,

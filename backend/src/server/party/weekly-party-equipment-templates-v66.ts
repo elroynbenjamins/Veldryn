@@ -12,6 +12,7 @@ import {
  partyEventGearPieceV51,type PartyGearPieceV51,
 } from './weekly-party-event-gear-v51';
 import type {PartyChestTierV51} from './weekly-party-event-chests-v51';
+import {isPartyGearTierOffered23} from './weekly-party-gear-tier-policy-23';
 
 export const PARTY_EVENT_TEMPLATES_V66_RELEASED=false;
 export const PARTY_EVENT_TEMPLATES_V66_VERSION='party-event-templates-v66' as const;
@@ -146,7 +147,7 @@ export function previewPartyEventEquipment23(pieceId:string,tier:PartyChestTierV
   template.slot==='cape'&&original==='attack_defense'?'attack_health':null;
  if(profile===null||!allowed.includes(profile))
   throw Error('party_event_equipment_23_unresolved_profile');
- const supported=tier<=5;
+ const supported=isPartyGearTierOffered23(template.family,tier);
  const baseline=supported?partyEquipmentBaseStats23(template.slot,tier,profile,50):null;
  if(baseline&&Object.values(baseline).some(n=>!Number.isFinite(n)||n<0))
   throw Error('party_event_equipment_23_invalid_budget');
@@ -157,7 +158,7 @@ export function previewPartyEventEquipment23(pieceId:string,tier:PartyChestTierV
   originalProfile:original,proposedProfile:profile,profileChanged:profile!==original,
   commonQuality50BaseStats:baseline,
   setBonuses:structuredClone(set.bonuses),
-  status:supported?'candidate_stats_only' as const:'waiting_for_future_tier' as const,
+  status:supported?'candidate_stats_only' as const:tier<=5?'skipped_family_tier' as const:'waiting_for_future_tier' as const,
   classRestriction:null,affixes:null,readyForIssuance:false as const,
   setEffectsEnabled:false as const,claimable:false as const,
  };

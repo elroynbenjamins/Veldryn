@@ -9,7 +9,7 @@ import {RESOURCE_BY_CLASS_V2,RESOURCE_CAP_V2} from './class-resource-policy-v2';
 import {masteryMissingHealthBonusDraft,masteryOverhealShieldDraft,masteryProjectionBonusDraft,masteryResourceMagnitudeDraft} from './stat-tree-mastery-math-draft';
 
 type EventKind=Exclude<MasteryTrigger,'build_projection'|'full_resource_spend'>|'offensive_cast';
-type Origin='native'|'gem'|'talent'|'companion'|'passive'|'capstone'|'script';
+type Origin='native'|'gem'|'talent'|'companion'|'passive'|'capstone'|'equipment'|'retaliation'|'script';
 export interface TalentHealthDraft{readonly id:string;readonly hp:number;readonly maxHp:number;}
 export interface TalentCooldownDraft{readonly abilityId:string;readonly remainingMs:number;readonly nativeOffensive:boolean;}
 export interface TalentEventDraft{
@@ -32,7 +32,10 @@ export interface TalentIntentDraft{
  readonly sourceId:string;readonly nodeId:string;readonly action:MasteryAction;
  readonly channel:string;readonly targetId:string;readonly amount:number;
  readonly unit:TalentIntentUnit;readonly durationMs:number;
- readonly abilityId?:string;readonly secondary:true;
+ readonly abilityId?:string;
+ /** Intent provenance only: a modified original native cast/hit stays native.
+  * New emitted shield/heal/etc. events must be tagged as secondary talent events. */
+ readonly secondary:true;
 }
 type Entry={readyAt:number;lastAction:number;queued:number;expiresAt:number;primedAction:number;used:boolean};
 const empty=():Entry=>({readyAt:0,lastAction:-1,queued:0,expiresAt:0,primedAction:-1,used:false});
@@ -47,7 +50,7 @@ const queueActions=new Set<MasteryAction>(['queued_damage','queued_crit_damage',
  */
 export function eligibleTalentSourceDraft(event:TalentEventDraft):boolean{
  return event.eligible===true&&event.origin==='native'&&typeof event.sourceId==='string'&&event.sourceId.length>0&&
-  !/^(?:GEM[:_]|COMPANION_|V2_(?:MASTERY|PASSIVE|CAPSTONE|TOTEM|COUNTER|LIFESTEAL)|MASTERY_)/i.test(event.sourceId);
+  !/^(?:GEM[:_]|COMPANION_|V2_(?:MASTERY|PASSIVE|CAPSTONE|TOTEM|COUNTER|LIFESTEAL|EQUIPMENT)|MASTERY_)/i.test(event.sourceId);
 }
 const channelFor=(action:MasteryAction):string=>{
  switch(action){

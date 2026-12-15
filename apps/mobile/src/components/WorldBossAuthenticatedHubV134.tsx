@@ -26,6 +26,7 @@ export function WorldBossAuthenticatedHubV134({enabled,endpoint,reduceMotion=fal
 }
 function Hub({client,accountId,reduceMotion}:{client:WorldBossReviewClientV131;accountId:string;reduceMotion:boolean}){
  const C=useGameTheme(),[raid,setRaid]=useState<RaidViewV132|null>(null),[tab,setTab]=useState<Tab>('camp'),[visited,setVisited]=useState<readonly Tab[]>(['camp']);
+ const [serverPending,setServerPending]=useState<Awaited<ReturnType<WorldBossReviewClientV131['pendingAttack']>>>(null);
  const [pending,setPending]=useState<WorldBossPendingIntentV134|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0);
  const epoch=useRef(0),active=useRef(true),locked=useRef(false),mounted=useRef(false),refreshQueued=useRef(false);
  const reload=async()=>{
@@ -35,8 +36,12 @@ function Hub({client,accountId,reduceMotion}:{client:WorldBossReviewClientV131;a
   try{
    const p=await client.pendingIntent();
    if(g!==epoch.current)return;
-   setPending(p);
+   setPending(p);setServerPending(null);
    if(p)return; // No new panel commands while an old mutation is unresolved.
+   const reservation=await client.pendingAttack();
+   if(g!==epoch.current)return;
+   setServerPending(reservation);
+   if(reservation)return; // Includes older cycles and another device's reservation.
    const v=await client.raid();
    if(g!==epoch.current)return;
    setRaid(v);setReady(true);setRevision(n=>n+1);
@@ -60,9 +65,9 @@ function Hub({client,accountId,reduceMotion}:{client:WorldBossReviewClientV131;a
   if(locked.current||!active.current||!mounted.current)return;
   locked.current=true;const g=++epoch.current;setBusy(true);setError('');setNotice('');setReady(false);
   try{
-   const result=await client.recoverIntent();
+   const result=serverPending&&!pending?(await client.resumeServerAttack(serverPending),{kind:'recovered' as const}):await client.recoverIntent();
    if(g!==epoch.current)return;
-   setPending(null);setNotice(result.kind==='recovered'?'Previous request confirmed. Review the refreshed account and raid history.':'No pending request remains.');
+   setPending(null);setServerPending(null);setNotice(result.kind==='recovered'?'Previous request confirmed. Review the refreshed account and raid history.':'No pending request remains.');
   }catch{if(g===epoch.current)setError('Previous request outcome not confirmed. Refresh and check whether it still needs recovery.');}
   finally{
    locked.current=false;
@@ -83,7 +88,13 @@ function Hub({client,accountId,reduceMotion}:{client:WorldBossReviewClientV131;a
    <Text style={{color:C.muted,fontSize:12}}>Checking this request may complete the action you already confirmed. Its original identifiers and quantities will be reused. No new action is created.</Text>
    {button('Resume original request',()=>void recover(),busy)}
   </View>:null}
-  {ready&&raid&&!pending?<View key={revision} style={{gap:10}}>
+  {serverPending&&!pending?<View style={{backgroundColor:C.panel2,borderRadius:10,padding:12,gap:8}}>
+   <Text style={{color:C.warning,fontWeight:'800'}}>Unfinished raid attempt</Text>
+   <Text style={{color:C.text}}>Reserved {new Date(serverPending.reservedAtMs).toLocaleString()}</Text>
+   <Text style={{color:C.muted,fontSize:12}}>Your original raid can be completed even if its event has ended. No new attempt is spent.</Text>
+   {button('Resume reserved raid',()=>void recover(),busy)}
+  </View>:null}
+  {ready&&raid&&!pending&&!serverPending?<View key={revision} style={{gap:10}}>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{TABS.map(t=><Pressable key={t.id} accessibilityRole="tab" accessibilityState={{selected:t.id===tab}} onPress={()=>select(t.id)} style={{flexGrow:1,flexBasis:'46%',minHeight:44,borderRadius:8,alignItems:'center',justifyContent:'center',backgroundColor:t.id===tab?C.selection:C.panel2}}><Text style={{color:C.text,fontWeight:'700'}}>{t.name}</Text></Pressable>)}</View>
    {visited.includes('camp')?<View style={tab==='camp'?undefined:{display:'none'}} importantForAccessibility={tab==='camp'?'auto':'no-hide-descendants'}><WorldBossAuthenticatedPreparationV131 client={client} accountId={accountId}/></View>:null}
    {visited.includes('raid')?<View style={tab==='raid'?undefined:{display:'none'}} importantForAccessibility={tab==='raid'?'auto':'no-hide-descendants'}><WorldBossAuthenticatedRaidV132 client={client} eventId={raid.eventId} reduceMotion={reduceMotion}/></View>:null}

@@ -197,10 +197,14 @@ export interface WorldBossAttemptReceiptV108{
  */
 export function settleWorldBossAttemptV108(input:{event:WorldBossEventV108;world:WorldBossWorldV108;
  account:WorldBossAccountEventV108;camp:WorldBossCampV108;nowMs:number;result:WorldBossFightResultV108;
+ /** Server-only: a committed reservation within the battle window. */
+ reservedAtMs?:number;
  chestRoll:WorldBossChestRollV108}):{world:WorldBossWorldV108;account:WorldBossAccountEventV108;receipt:WorldBossAttemptReceiptV108}{
  const {event,world,account,camp,nowMs,result}=input;
  check(event,world,account,camp,nowMs);
- if(!worldBossRaidOpenV108(event,nowMs))fail('event_closed');
+ if(input.reservedAtMs!==undefined){
+  if(!whole(input.reservedAtMs)||input.reservedAtMs>nowMs||!worldBossRaidOpenV108(event,input.reservedAtMs))fail('invalid_reservation_time');
+ }else if(!worldBossRaidOpenV108(event,nowMs))fail('event_closed');
  if(account.attempts.length>=WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)fail('no_attempts_left');
  if(!result||!['armored','exposed','enraged'].includes(result.phase)||!Array.isArray(result.roles)||
   result.roles.length<1||result.roles.length>WORLD_BOSS_MAX_ROSTER_V108||

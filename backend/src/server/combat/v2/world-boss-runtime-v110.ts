@@ -116,6 +116,25 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
   if(body.action==='gathering_collection')return gathering?gathering.collection({accountId,characterId:text(body.characterId),skill:body.skill as GatheringEquipCommandV125['skill']},body.slot as GatheringEquipCommandV125['slot'],typeof body.after==='string'?body.after:null,typeof body.limit==='number'?body.limit:20):fail('gathering_loadout_unavailable');
   if(body.action==='gathering_loadout')return gathering?gathering.overview({accountId,characterId:text(body.characterId),skill:body.skill as GatheringEquipCommandV125['skill']}):fail('gathering_loadout_unavailable');
   if(body.action==='gathering_equip')return gathering?gathering.equip({accountId,characterId:text(body.characterId),skill:body.skill as GatheringEquipCommandV125['skill'],slot:body.slot as GatheringEquipCommandV125['slot'],instanceId:body.instanceId===null?null:text(body.instanceId),requestId:text(body.requestId)}):fail('gathering_loadout_unavailable');
+  // Read only the account's own durable reservation, across point cycles.
+  // No roster compilation or mutation on discovery, and no new event required.
+  if(body.action==='pending_attack'){
+   if(!pointCamp||Object.keys(body).some(k=>k!=='action'))return fail('invalid_request');
+   const r=await config.pg.transaction(async sql=>{
+    await sql.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
+    return sql.query<{event_id:string;request_id:string;character_ids:unknown;reserved_at_ms:string}>(
+     "select a.event_id,a.doc->'reservation'->>'requestId' as request_id,a.doc->'reservation'->'roster'->'characterIds' as character_ids,a.doc->'reservation'->>'reservedAtMs' as reserved_at_ms from world_boss_v110.accounts a join world_boss_v110.events e on e.event_id=a.event_id where a.account_id=$1::uuid and e.camp_recipe_version='wb_contribution_v121' and a.doc->'reservation' is not null and a.doc->'reservation'<>'null'::jsonb order by a.event_id limit 2",[accountId]);
+   });
+   if(r.rows.length>1)return fail('multiple_pending_attacks');
+   const row=r.rows[0];if(!row)return {pending:null};
+   const ids=typeof row.character_ids==='string'?JSON.parse(row.character_ids):row.character_ids;
+   const at=Number(row.reserved_at_ms);
+   if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(row.event_id)||!/^[A-Za-z0-9][A-Za-z0-9:._-]{7,127}$/.test(row.request_id)||
+    !Array.isArray(ids)||ids.length<1||ids.length>3||ids.some(x=>typeof x!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(x))||
+    new Set(ids).size!==ids.length||!row.reserved_at_ms||!Number.isSafeInteger(at)||at<0)return fail('invalid_reservation');
+   return {pending:{eventId:row.event_id,requestId:row.request_id,characterIds:ids,reservedAtMs:at}};
+  }
+  if(body.action==='resume_attack'&&typeof body.eventId!=='string')return fail('invalid_request');
   const eventId=text(body.eventId)||await store.currentEventId(nowMs())||fail('no_event');
   if(config.pointEventsOnly){
    const event=await config.pg.query<{event_id:string}>("select event_id from world_boss_v110.events where event_id=$1 and camp_recipe_version='wb_contribution_v121' and battle_starts_at_ms is not null",[eventId]);
@@ -150,8 +169,19 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
     });
     return {schema:'world-boss-raid-screen-v132',eventId,bossId:v.bossId,phase:v.phase,worldMaxHp:v.worldMaxHp,worldRemainingHp:v.worldRemainingHp,attemptsLeft:v.attemptsLeft,canAttack:v.canAttack===true&&!!config.scheduledCharacterReader,pendingAttack:v.pendingAttack??null,attempts:v.attempts,chests:v.chests,heroes};
    }
-   case 'attack':return attackWorldBossV109(ports,{...scope,requestId:text(body.requestId),
-    characterIds:Array.isArray(body.characterIds)?body.characterIds as string[]:[]});
+   case 'attack':
+   case 'resume_attack':{
+    const requestId=text(body.requestId),characterIds=Array.isArray(body.characterIds)?body.characterIds as string[]:[];
+    if(body.action==='resume_attack'&&!pointCamp)return fail('point_camp_unavailable');
+    const event=await config.pg.query<{world_max_hp:string;camp_recipe_version:string|null}>('select world_max_hp::text,camp_recipe_version from world_boss_v110.events where event_id=$1',[eventId]);
+    if(event.rows.length!==1)return fail('unknown_event');
+    const maxHp=Number(event.rows[0].world_max_hp);
+    if(!Number.isSafeInteger(maxHp)||maxHp<1)return fail('invalid_event');
+    const isPoint=event.rows[0].camp_recipe_version==='wb_contribution_v121';
+    if(body.action==='resume_attack'&&!isPoint)return fail('point_camp_unavailable');
+    const result=await attackWorldBossV109(ports,{...scope,requestId,characterIds},{resumeOnly:body.action==='resume_attack'});
+    return isPoint?{...result,eventId,requestId,characterIds,worldMaxHp:maxHp}:result;
+   }
    case 'donate':return donateWorldBossSuppliesV109(ports,{...scope,requestId:text(body.requestId),track:body.track as WorldBossCampTrackV109});
    case 'open_chest':return openWorldBossChestV109(ports,{...scope,sourceKey:text(body.sourceKey)});
    case 'sigil_shop':{

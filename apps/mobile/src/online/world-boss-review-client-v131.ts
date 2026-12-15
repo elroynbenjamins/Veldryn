@@ -76,7 +76,22 @@ export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint
    return raw.data;
   }finally{clearTimeout(timeout);}
  };
+ type AttackScope={eventId:string;requestId:string;characterIds:readonly string[]};
+ const sendAttack=async(cmd:AttackScope,resumeOnly=false)=>{
+  const r=await call({action:resumeOnly?'resume_attack':'attack',...cmd});
+  if(!object(r)||r.eventId!==cmd.eventId||r.requestId!==cmd.requestId||!whole(r.worldMaxHp,1)||typeof r.repeated!=='boolean'||
+   !Array.isArray(r.characterIds)||r.characterIds.length!==cmd.characterIds.length||r.characterIds.some((id,i)=>id!==cmd.characterIds[i]))return fail();
+  return attempt132(r.receipt,r.worldMaxHp);
+ };
  const api={
+  pendingAttack:async()=>{
+   const r=await call({action:'pending_attack'});
+   if(!object(r))return fail();
+   if(r.pending===null)return null;
+   const p=r.pending;
+   if(!object(p)||typeof p.eventId!=='string'||!ID.test(p.eventId)||typeof p.requestId!=='string'||! /^[A-Za-z0-9][A-Za-z0-9:._-]{7,127}$/.test(p.requestId)||!whole(p.reservedAtMs)||!Array.isArray(p.characterIds)||p.characterIds.length<1||p.characterIds.length>3||p.characterIds.some(id=>typeof id!=='string'||!ID.test(id))||new Set(p.characterIds).size!==p.characterIds.length)return fail();
+   return {eventId:p.eventId,requestId:p.requestId,characterIds:p.characterIds as string[],reservedAtMs:p.reservedAtMs};
+  },
   camp:async(eventId?:string)=>decodeCampScreenV131(await call({action:'camp_screen',...(eventId?{eventId}:{})}),config.accountId,eventId),
   donate:async(cmd:WorldBossCampDonationV127):Promise<WorldBossCampDonationResultV127>=>{
    const r=await call({action:'donate_points',...cmd});
@@ -99,11 +114,7 @@ export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint
   rewardDelivery:async(eventId:string)=>decodeDeliveryV133(await call({action:'reward_delivery',eventId}),eventId),
   contributionBoard:async(eventId:string)=>decodeBoard(await call({action:'contribution_rankings',eventId,limit:10}),eventId),
   raid:async(eventId?:string)=>raid132(await call({action:'raid_screen',...(eventId?{eventId}:{})}),eventId),
-  attack:async(view:RaidViewV132,cmd:{requestId:string;characterIds:readonly string[]})=>{
-   const r=await call({action:'attack',eventId:view.eventId,...cmd});
-   if(!object(r)||typeof r.repeated!=='boolean')return fail();
-   return attempt132(r.receipt,view.worldMaxHp);
-  },
+  attack:(view:RaidViewV132,cmd:{requestId:string;characterIds:readonly string[]})=>sendAttack({eventId:view.eventId,...cmd}),
   replay:async(view:RaidViewV132,receipt:WorldBossAttemptReceiptV108)=>replay132(await call({action:'replay',eventId:view.eventId,ordinal:receipt.ordinal}),view,receipt),
   chest:async(eventId:string,sourceKey:string)=>chest132(await call({action:'open_chest',eventId,sourceKey}),sourceKey),
   collection:async(scope:Pick<GatheringMoveV130,'characterId'|'skill'|'slot'>,after:string|null=null)=>collection132(await call({action:'gathering_collection',...scope,after,limit:20}),scope),
@@ -139,7 +150,14 @@ export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint
   chest:(eventId:string,sourceKey:string)=>tracked({action:'open_chest',eventId,sourceKey},()=>api.chest(eventId,sourceKey)),
   equip:(cmd:GatheringMoveV130)=>tracked({action:'gathering_equip',...cmd},()=>api.equip(cmd)),
  };
- return {...api,...mutations,pendingIntent:journal.read,async recoverIntent(){
+ return {...api,...mutations,pendingIntent:journal.read,
+  async resumeServerAttack(cmd:AttackScope){
+   // The server already durably holds this attempt. A separate resume-only
+   // endpoint cannot create an attempt, even if discovery became stale.
+   if(await journal.read())return fail();
+   return sendAttack({eventId:cmd.eventId,requestId:cmd.requestId,characterIds:cmd.characterIds},true);
+  },
+  async recoverIntent(){
   const p=await journal.read();if(!p)return {kind:'none' as const};
   const action=p.intent.action;
   // Switch on the original union rather than trust any newly entered UI data.
@@ -147,7 +165,7 @@ export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint
    case 'donate_points':{const {action,...cmd}=p.intent;await mutations.donate(cmd);break;}
    case 'buy_premium_set':{const {action,...cmd}=p.intent;await mutations.buyPremium(cmd);break;}
    case 'buy':{const {action,...cmd}=p.intent;await mutations.buySigil(cmd);break;}
-   case 'attack':{const cmd=p.intent,view=await api.raid(cmd.eventId);await mutations.attack(view,{requestId:cmd.requestId,characterIds:cmd.characterIds});break;}
+   case 'attack':{const cmd=p.intent;await tracked(cmd,()=>sendAttack({eventId:cmd.eventId,requestId:cmd.requestId,characterIds:cmd.characterIds}));break;}
    case 'open_chest':await mutations.chest(p.intent.eventId,p.intent.sourceKey);break;
    case 'gathering_equip':{const {action,...cmd}=p.intent;await mutations.equip(cmd);break;}
   }

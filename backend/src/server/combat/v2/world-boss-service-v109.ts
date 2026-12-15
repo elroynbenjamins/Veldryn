@@ -103,7 +103,7 @@ export interface WorldBossTxV109{
  /** Persist the exact earned gathering roll before opening a scheduled chest. */
  recordGatheringEntitlement?(receipt:WorldBossChestReceiptV109):Promise<void>;
  verifyGatheringEntitlement?(receipt:WorldBossChestReceiptV109):Promise<void>;
- /** DB clock sampled after acquiring the account and wallet locks. */
+ /** DB clock sampled on the locked connection, never supplied by a client. */
  shopNowMs?():Promise<number>;
  /**
   * Consume one War Supplies bundle from the account and add it to a camp
@@ -186,7 +186,7 @@ export interface WorldBossAttackResultV109{
  * Spend one attempt. Safe to call again with the same request ID at any point:
  * before the fight it resumes the reservation, afterwards it returns the receipt.
  */
-export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBossAttackCommandV109):Promise<WorldBossAttackResultV109>{
+export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBossAttackCommandV109,options:{resumeOnly?:boolean}={}):Promise<WorldBossAttackResultV109>{
  const scope=scopeOf(cmd),requestId=request(cmd.requestId);
  const ids=cmd.characterIds;
  if(!Array.isArray(ids)||ids.length<1||ids.length>WORLD_BOSS_MAX_ROSTER_V108||ids.some(id=>typeof id!=='string'||!ID.test(id))||
@@ -209,7 +209,10 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
    if([...current.reservation.roster.characterIds].sort().join(',')!==rosterKey)fail('request_reused');
    return {done:null,reservation:current.reservation,bossId:ev.event.bossId};
   }
-  const nowMs=ports.nowMs();
+  // A cross-device recovery command must never reserve a new attempt.
+  if(options.resumeOnly)return fail('reservation_lost');
+  if(ev.pointCamp&&!tx.shopNowMs)return fail('raid_clock_unavailable');
+  const nowMs=ev.pointCamp?await tx.shopNowMs!():ports.nowMs();
   if(!worldBossRaidOpenV108(ev.event,nowMs))fail('event_closed');
   if(current.account.attempts.length>=WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)fail('no_attempts_left');
   // Never fall back to a reader on another connection for point mode.
@@ -225,13 +228,17 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   // under it so the phase and gem threshold are one immutable observation.
   const battle=ev.event.battleStartsAtMs===undefined?ev:await tx.event();
   if(!battle)return fail('unknown_event');
+  // Recheck AFTER roster compilation and the scheduled event row lock.
+  // No new point-mode reservation can cross the closing boundary.
+  const reservedAtMs=battle.pointCamp?await tx.shopNowMs!():nowMs;
+  if(battle.pointCamp&&!worldBossRaidOpenV108(battle.event,reservedAtMs))return fail('event_closed');
   const seed=ports.seed();
   if(typeof seed!=='string'||seed.length<16||seed.length>128)fail('invalid_seed');
   const reservation:WorldBossReservationV109={requestId,ordinal:current.account.attempts.length+1,
    phase:worldBossPhaseV108(battle.event,battle.world),seed,
    ...(ev.event.battleStartsAtMs===undefined?{}:{worldRemainingBps:worldBossRemainingBpsV108(battle.event,battle.world),mechanicsVersion:WORLD_BOSS_MECHANICS_VERSION_V119}),
    roster:{characterIds:[...roster.characterIds],roles:[...roster.roles],digest:roster.digest},
-   campLevels:{...campLevels},...(battle.pointCamp?{pointCamp:structuredClone(battle.pointCamp)}:{}),reservedAtMs:nowMs};
+   campLevels:{...campLevels},...(battle.pointCamp?{pointCamp:structuredClone(battle.pointCamp)}:{}),reservedAtMs};
   await tx.putAccount({...current,reservation});
   return {done:null,reservation,bossId:ev.event.bossId};
  });
@@ -250,12 +257,23 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   if(!ev||!row)return fail('reservation_lost');
   // A concurrent duplicate of this request may have settled first.
   const done=row.attacks.find(a=>a.requestId===requestId);
-  if(done)return {receipt:done.receipt,repeated:true};
-  if(!row.reservation||row.reservation.requestId!==requestId||row.reservation.seed!==reservation.seed||
-   row.reservation.pointCamp?.digest!==reservation.pointCamp?.digest||ev.pointCamp?.digest!==reservation.pointCamp?.digest)fail('reservation_lost');
-  // An attempt reserved before the event ended is honoured: it settles inside the event window.
-  const nowMs=Math.min(ports.nowMs(),ev.event.endsAtMs-1);
+  if(done){if(done.rosterKey!==rosterKey)return fail('request_reused');return {receipt:done.receipt,repeated:true};}
+  const current=row.reservation;
+  if(!current||current.requestId!==requestId||current.seed!==reservation.seed||
+   current.ordinal!==reservation.ordinal||current.ordinal!==row.account.attempts.length+1||
+   current.reservedAtMs!==reservation.reservedAtMs||current.phase!==reservation.phase||
+   current.roster.digest!==reservation.roster.digest||current.roster.characterIds.join(',')!==reservation.roster.characterIds.join(',')||
+   current.roster.roles.join(',')!==reservation.roster.roles.join(',')||
+   current.worldRemainingBps!==reservation.worldRemainingBps||current.mechanicsVersion!==reservation.mechanicsVersion||
+   TRACKS.some(t=>current.campLevels[t]!==reservation.campLevels[t])||
+   current.pointCamp?.digest!==reservation.pointCamp?.digest||ev.pointCamp?.digest!==reservation.pointCamp?.digest)return fail('reservation_lost');
+  if(ev.pointCamp&&!tx.shopNowMs)return fail('raid_clock_unavailable');
+  // Historical QA keeps its old effective event timestamp. The point-mode
+  // reservation is actual proof of eligibility: record real settlement time,
+  // even after close. Credit only the original event, never the next boss.
+  const nowMs=ev.pointCamp?await tx.shopNowMs!():Math.min(ports.nowMs(),ev.event.endsAtMs-1);
   const settled=settleWorldBossAttemptV108({event:ev.event,world:ev.world,account:row.account,camp:campOf(ev.campLevels),nowMs,
+   ...(ev.pointCamp?{reservedAtMs:current.reservedAtMs}:{}),
    result:fought.result,chestRoll:ports.chestRoll});
   await tx.putWorld(settled.world);
   await tx.putAccount({...row,account:settled.account,reservation:null,

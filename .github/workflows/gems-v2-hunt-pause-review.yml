@@ -71,7 +71,7 @@ jobs:
           node tools/build-online.mjs
           node tools/build-choice-edge.mjs
           sha256sum -c "$RUNNER_TEMP/gems-pause-gate-off.sha256"
-          unexpected=$(git diff --name-only | grep -Ev '^backend/supabase/functions/(gameplay|coop|choice-loadouts)/index\.ts || true)
+          unexpected=$(git diff --name-only | grep -Fxv -e backend/supabase/functions/gameplay/index.ts -e backend/supabase/functions/coop/index.ts -e backend/supabase/functions/choice-loadouts/index.ts || true)
           test -z "$unexpected"
       - name: Preserve verified default-off Edge bytes
         uses: actions/upload-artifact@v4
@@ -104,5 +104,8 @@ jobs:
           sha256sum -c "$RUNNER_TEMP/gems-pause-gate-on.sha256"
       - name: Verify no release source or tracked bundle changes remain
         if: always()
-        run: git diff --exit-code -- apps/mobile/src/content/gem-transition-v2.ts backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts
+        run: |
+          git diff --exit-code -- apps/mobile/src/content/gem-transition-v2.ts
+          git restore -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts
+          git diff --exit-code
 # Review only. Read-only token, no hosted calls, release activation, generated commits or deployment.

@@ -620,13 +620,11 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     // non-true native direct damage may trigger a talent from absorption.
     if(talentReview){
       const eligibleMasteryHit=eventType==='damage'&&effect.damageType!=='true';
+      // Evaluate the low-HP crossing before native shield-depletion
+      // recovery can raise the recipient above the threshold.
+      if(eligibleMasteryHit)talentReview.lowAlly(now,source,target,abilityId,masteryHpBefore);
       if(absorbed>0)talentReview.absorbed(now,source,target,abilityId,absorbed,shieldBefore,eligibleMasteryHit);
-      if(eligibleMasteryHit){
-        // Evaluate the original low-HP threshold before a recovery proc
-        // changes the recipient's health. Neither effect rewrites dealt.
-        talentReview.lowAlly(now,source,target,abilityId,masteryHpBefore);
-        talentReview.incoming(now,source,target,abilityId,masteryLoss);
-      }
+      if(eligibleMasteryHit)talentReview.incoming(now,source,target,abilityId,masteryLoss);
     }
     // Hidden runtime is gated by an exact signed reward token and original
     // ability provenance. Secondary effects never call this path recursively.

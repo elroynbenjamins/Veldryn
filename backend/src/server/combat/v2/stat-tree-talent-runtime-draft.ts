@@ -39,13 +39,15 @@ export interface TalentIntentDraft{
   * New emitted shield/heal/etc. events must be tagged as secondary talent events. */
  readonly secondary:true;
 }
-type Entry={readyAt:number;lastAction:number;queued:number;expiresAt:number;primedAction:number;used:boolean};
-const empty=():Entry=>({readyAt:0,lastAction:-1,queued:0,expiresAt:0,primedAction:-1,used:false});
+import {advanceTalentChargeDraft,primeTalentChargeDraft,takeTalentChargeDraft,type TalentChargeStateDraft} from './stat-tree-talent-charge-draft';
+type Entry={readyAt:number;lastAction:number;queued:number;expiresAt:number;charge:TalentChargeStateDraft;used:boolean};
+const empty=():Entry=>({readyAt:0,lastAction:-1,queued:0,expiresAt:0,charge:{},used:false});
 const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
 const integer=(v:unknown):v is number=>finite(v)&&Number.isSafeInteger(v);
 const validHealth=(v:TalentHealthDraft|undefined):v is TalentHealthDraft=>!!v&&typeof v.id==='string'&&v.id.length>0&&finite(v.hp)&&finite(v.maxHp)&&v.maxHp>0&&v.hp<=v.maxHp;
 const alive=(v:TalentHealthDraft|undefined):v is TalentHealthDraft=>validHealth(v)&&v.hp>0;
 const order=(a:string,b:string)=>a<b?-1:a>b?1:0;
+const chargePolicy=(row:CompiledTalentDraft)=>({cap:row.cap,additive:row.action==='queued_spender_damage'});
 const queueActions=new Set<MasteryAction>(['queued_damage','queued_crit_damage','queued_spender_damage','queued_nature_damage','queued_heal_echo']);
 /** Prefix guard is defense in depth; the origin/eligibility fields still must
  * be established by the authoritative event adapter. Never re-enter for plans.
@@ -174,23 +176,23 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
   // its own proc, including a resource spend followed by hit in that action.
   for(const row of rows){
    const s=states.get(row.nodeId)!;
-   if(s.expiresAt<=now){s.queued=0;s.expiresAt=0;s.primedAction=-1;}
-   if(!queueActions.has(row.action)||s.queued<=0||event.actionSequence<=s.primedAction)continue;
+   if(!queueActions.has(row.action)){if(s.expiresAt<=now){s.queued=0;s.expiresAt=0;}continue;}
+   const policy=chargePolicy(row);
+   advanceTalentChargeDraft(s.charge,now,event.actionSequence,policy);
+   if(!s.charge.active||s.charge.active.primedAction>=event.actionSequence)continue;
    let consume=false;
    switch(row.action){
     case 'queued_damage':consume=event.kind==='offensive_cast'&&!!owner&&!!event.abilityId&&
-     (row.nodeId!=='HEXWEAVER:0:k'||event.abilityId!=='BASIC');
-     if(consume)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
-    case 'queued_crit_damage':consume=isDirect&&!!owner;
-     if(consume&&event.critical===true)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
-    case 'queued_nature_damage':consume=event.kind==='offensive_cast'&&event.element==='nature'&&!!owner&&!!event.abilityId;
-     if(consume)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
-    case 'queued_spender_damage':consume=spendValid&&event.offensive===true&&!!owner&&!!event.abilityId;
-     if(consume)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
-    case 'queued_heal_echo':consume=!!healValid&&!!target&&event.effectiveHeal!>0;
-     if(consume&&target)push(row,target.id,Math.floor(Math.min(target.maxHp-target.hp,event.effectiveHeal!*s.queued)),'hp',0);break;
+     (row.nodeId!=='HEXWEAVER:0:k'||event.abilityId!=='BASIC');break;
+    case 'queued_crit_damage':consume=isDirect&&!!owner;break;
+    case 'queued_nature_damage':consume=event.kind==='offensive_cast'&&event.element==='nature'&&!!owner&&!!event.abilityId;break;
+    case 'queued_spender_damage':consume=spendValid&&event.offensive===true&&!!owner&&!!event.abilityId;break;
+    case 'queued_heal_echo':consume=!!healValid&&!!target&&event.effectiveHeal!>0;break;
    }
-   if(consume){s.queued=0;s.expiresAt=0;s.primedAction=-1;}
+   if(!consume)continue;
+   const amount=takeTalentChargeDraft(s.charge,now,event.actionSequence,policy);
+   if(row.action==='queued_heal_echo'&&target)push(row,target.id,Math.floor(Math.min(target.maxHp-target.hp,event.effectiveHeal!*amount)),'hp',0);
+   else if(row.action!=='queued_crit_damage'||event.critical===true)push(row,snapshot.actorId,amount,'fraction',0,event.abilityId);
   }
   for(const row of rows){
    const s=states.get(row.nodeId)!;
@@ -220,10 +222,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
    const amount=row.trigger==='resource_spend'?masteryResourceMagnitudeDraft(row,event.spent??0,resourceCap):Math.min(row.value,row.cap);
    let used=false;
    if(queueActions.has(row.action)){
-    // Periodic spender queues can accumulate; others retain the stronger
-    // pending value rather than stacking on every repeated trigger.
-    const next=row.action==='queued_spender_damage'?s.queued+amount:Math.max(s.queued,amount);
-    s.queued=Math.min(row.cap,next);s.expiresAt=now+row.durationMs;s.primedAction=event.actionSequence;used=s.queued>0;
+    used=primeTalentChargeDraft(s.charge,now,event.actionSequence,amount,row.durationMs,chargePolicy(row));
    }else switch(row.action){
     case 'stacking_speed':s.queued=Math.min(row.cap,s.queued+amount);s.expiresAt=now+row.durationMs;used=push(row,snapshot.actorId,s.queued,'fraction');break;
     case 'damage_reduction':used=!!owner&&push(row,owner.id,amount,'fraction');break;

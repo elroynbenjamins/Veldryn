@@ -333,7 +333,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       (Boolean(dungeonRewards)&&target.definition.team==='enemies'))
       ?Math.max(.7,Math.min(1.30,1+modifier(target,'defense_pct',now))):1;
     const authoredPenetration=v2Encounter&&source.definition.combatV2?
-      clamp((effect.penetrationPct??0)+(sourceGear?.penetrationPp??0)+sync(source,'penetration_pct')+(eventType==='damage'?(talentReview?.penetration(source,abilityId)??0):0)+
+      clamp((effect.penetrationPct??0)+(sourceGear?.penetrationPp??0)+sync(source,'penetration_pct')+(eventType==='damage'&&effect.damageType!=='true'?(talentReview?.penetration(source,abilityId)??0):0)+
         (effect.damageType==='physical'?sync(source,'armor_penetration_pct'):0),0,1):0;
     const eq2TimedDefense=eq2PrivateHit&&effect.damageType!==undefined&&effect.damageType!=='true'
       ?eq2PrivateHit.timedStat(target.definition.id,now,'defense'):undefined;
@@ -361,7 +361,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       m.kind==='debuff'&&m.sourceId===source.definition.id&&m.tag==='damage_taken'&&m.expiresAt>now);
     const critBoost=v2Encounter&&Boolean(source.definition.combatV2)?clamp(effect.critMultiplierBonus??0,0,.50)+
       (crit&&isMarked?clamp(effect.criticalDamageBonusVsMarked??0,0,.20):0):0;
-    const masteryHit=eventType==='damage'?talentReview?.damage(now,source,target,abilityId,crit,effect.damageType):undefined;
+    const masteryHit=eventType==='damage'&&effect.damageType!=='true'?talentReview?.damage(now,source,target,abilityId,crit,effect.damageType):undefined;
     const masteryPeriodicBonus=masteryPeriodic?(talentReview?.periodic(now,source,target,masteryPeriodic,true)??0):0;
     let raw=damageAfterMitigation(roleAttack,effect.coeff??0,mit,variance,crit,source.definition.stats.critMultiplier*(1+sync(source,'crit_damage_pct'))+critBoost+(masteryHit?.crit??0))+(effect.flat??0);
     if(masteryHit?.damage)raw*=1+masteryHit.damage;
@@ -540,18 +540,14 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     }
     const masteryAbsorbed=bypassShield?0:(talentReview?.absorbTalent(now,target,Math.max(0,raw-absorbed-(eq2Absorption?.amount??0)))??0);
     const residual=raw-absorbed-(eq2Absorption?.amount??0)-masteryAbsorbed;
-    let dealt=Math.max(0,(source.combatV2&&eventType==='damage'||worldBossGuardReview)
+    let dealt=Math.max(0,(source.combatV2&&eventType==='damage'||worldBossGuardReview||talentReview)
       ?Math.min(target.hp,residual):residual);
     const masteryHpBefore=talentReview?target.hp:0;
     target.hp=Math.max(0,target.hp-dealt);
     if(talentReview&&eventType==='damage'&&effect.damageType!=='true'&&talentReview.fatal(now,source,target,abilityId,masteryHpBefore))dealt=Math.max(0,masteryHpBefore-target.hp);
     source.damageDone+=dealt; target.damageTaken+=dealt;
-    if(talentReview&&eventType==='damage'){
-      const masteryLoss=Math.max(0,masteryHpBefore-target.hp);
-      talentReview.absorbed(now,source,target,abilityId,absorbed,shieldBefore);
-      talentReview.lowAlly(now,source,target,abilityId,masteryHpBefore);
-      talentReview.incoming(now,source,target,abilityId,masteryLoss);
-    }else if(talentReview&&absorbed>0)talentReview.absorbed(now,source,target,abilityId,absorbed,shieldBefore);
+    // Capture original HP loss before any terminal recovery or class procs.
+    const masteryLoss=talentReview?Math.max(0,masteryHpBefore-target.hp):0;
     const privateActualHpDamage=privateDamageGem?Math.max(0,privateHpBefore-target.hp):0;
     const privateOriginalLethal=!!privateDamageGem&&eventType==='damage'&&privateHpBefore>0&&target.hp===0;
     if(eventType==='damage')privateDamageGem?.markRhythmShieldHit(now,source,target,abilityId,absorbed);
@@ -619,6 +615,19 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(eventType==='damage'&&!abilityId.startsWith('V2_COUNTER:')){const proc=gemOnDirectHitV1(now,source,target,abilityId,crit);emitGemState(now);if(proc.selfHeal>0&&source.alive){const amount=Math.min(source.definition.stats.maxHp-source.hp,source.definition.stats.maxHp*proc.selfHeal);source.hp+=amount;if(amount>0)events.push({atMs:now,type:'heal',actorId:source.definition.id,targetId:source.definition.id,abilityId:'GEM_RETALIATION',amount:Number(amount.toFixed(2))});}}
     addThreat(target,source,dealt*(effect.threatMultiplier??1)); events.push({atMs:now,type:eventType,actorId:source.definition.id,targetId:target.definition.id,abilityId,amount:Number(dealt.toFixed(2)),...(eventType==='damage'?{critical:crit}:{}),...(heavyHit?{detail:'heavy_hit'}:{}),...(absorbed+masteryAbsorbed>0?{absorbed:Number((absorbed+masteryAbsorbed).toFixed(2))}:{})});
     if(visualDamageTypes&&dealt>0&&effect.damageType!==undefined)visualDamageTypes.set(events.length-1,effect.damageType);
+    // The original hit is recorded before secondary talent output. Shield
+    // ownership still reconciles on every absorption, but only eligible
+    // non-true native direct damage may trigger a talent from absorption.
+    if(talentReview){
+      const eligibleMasteryHit=eventType==='damage'&&effect.damageType!=='true';
+      if(absorbed>0)talentReview.absorbed(now,source,target,abilityId,absorbed,shieldBefore,eligibleMasteryHit);
+      if(eligibleMasteryHit){
+        // Evaluate the original low-HP threshold before a recovery proc
+        // changes the recipient's health. Neither effect rewrites dealt.
+        talentReview.lowAlly(now,source,target,abilityId,masteryHpBefore);
+        talentReview.incoming(now,source,target,abilityId,masteryLoss);
+      }
+    }
     // Hidden runtime is gated by an exact signed reward token and original
     // ability provenance. Secondary effects never call this path recursively.
     if(dungeonRewards&&eventType==='damage'&&dealt>0&&source.alive&&target.alive&&
@@ -772,7 +781,6 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       // Derived Renewal and Restorative Bloom already include original heal multipliers.
       (eventType==='hot_tick'&&(abilityId==='GEM_RENEWAL'||abilityId==='V2_EQUIPMENT_TRAIT:restorative_bloom')
         ?1:(1+sync(source,'healing_done_pct'))*(1+sync(target,'healing_received_pct')))); const actual=Math.min(amount,target.definition.stats.maxHp-target.hp); target.hp+=actual; source.healingDone+=actual;
-    if(direct)talentReview?.healed(now,source,target,abilityId,amount,actual);
     if(eq2PrivateHit&&direct&&actual>0&&source.definition.team==='players'&&target.definition.team==='players'){
       const earned=eq2PrivateHit.afterEffectiveHeal({now,actorId:source.definition.id,targetId:target.definition.id,abilityId,
         originalClassHeal:authoredClassHeal&&source.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='heal')),actualHeal:actual});
@@ -796,6 +804,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       if(!abilityId.startsWith('V2_'))runCapstone(source,'heal',now,target,{amount:actual,healedAlly:source!==target});
     }
     events.push({atMs:now,type:eventType,actorId:source.definition.id,targetId:target.definition.id,abilityId,amount:Number(actual.toFixed(2))});
+    if(direct)talentReview?.healed(now,source,target,abilityId,amount,actual);
     // Only original effective direct ally class-heals can trigger these
     // secondary effects. Apply them outside applyHeal to avoid recursive
     // gem, class passive, resource, or other equipment trait hooks.

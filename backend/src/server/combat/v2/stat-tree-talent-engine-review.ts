@@ -100,7 +100,7 @@ const id=(a:CombatantState)=>a.definition.id;
 const hp=(a:CombatantState)=>({id:id(a),hp:a.hp,maxHp:a.definition.stats.maxHp});
 const finite=(v:number)=>Number.isFinite(v)&&v>=0;
 const native=(a:CombatantState,abilityId:string)=>abilityId==='BASIC'||(
- !/^(?:GEM[:_]|COMPANION_|V2_(?:MASTERY|PASSIVE|CAPSTONE|TOTEM|COUNTER|LIFESTEAL|EQUIPMENT)|MASTERY_)/i.test(abilityId)&&
+ !/^(?:GEM[:_]|COMPANION_|V2_(?:MASTERY|PASSIVE|CAPSTONE|TOTEM|COUNTER|LIFESTEAL|EQUIPMENT|QA|DUNGEON_REWARD)|MASTERY_)/i.test(abilityId)&&
  a.definition.abilities.some(x=>x.id===abilityId));
 /** Strict, intentionally small private test scope. No mixed gem authorities,
  * persisted state, or unverified production encounter claims. Caller must
@@ -236,7 +236,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
   actions.set(id(actor),{sequence:++actionSequence,abilityId,damage:[],natureDamage:[],penetration:[]});
   // Only actual offensive casts prime/consume damage queues, not healing,
   // buffing, or a periodic application with no direct damage component.
-  if(abilityId==='BASIC'||actor.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='damage'))){
+  if(abilityId==='BASIC'||actor.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='damage'&&e.damageType!=='true'))){
    const effects=actor.definition.abilities.find(a=>a.id===abilityId)?.effects??[];
    const nature=effects.some(e=>e.kind==='damage'&&e.damageType==='nature');
    const rows=observe(actor,actor,abilityId,'offensive_cast',now,{element:nature?'nature':undefined});
@@ -247,8 +247,8 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  }
  function finish(actor:CombatantState,abilityId:string){if(actions.get(id(actor))?.abilityId===abilityId)actions.delete(id(actor));}
  function spend(now:number,actor:CombatantState,ability:AbilityDefinition,spent:number,before:number){
-  const rows=observe(actor,actor,ability.id,'resource_spend',now,{spent,resourceBefore:before,offensive:ability.effects.some(e=>e.kind==='damage'),
-   cooldowns:actor.definition.abilities.map(a=>({abilityId:a.id,nativeOffensive:native(actor,a.id)&&a.effects.some(e=>e.kind==='damage'),
+  const rows=observe(actor,actor,ability.id,'resource_spend',now,{spent,resourceBefore:before,offensive:ability.effects.some(e=>e.kind==='damage'&&e.damageType!=='true'),
+   cooldowns:actor.definition.abilities.map(a=>({abilityId:a.id,nativeOffensive:native(actor,a.id)&&a.effects.some(e=>e.kind==='damage'&&e.damageType!=='true'),
     remainingMs:Math.max(0,(actor.cooldownReadyAt[a.id]??now)-now)}))});
   const action=actions.get(id(actor));
   if(action?.abilityId===ability.id){action.penetration=contributions(rows,'penetration');
@@ -256,7 +256,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
   applySecondary(now,actor,rows);
  }
  function damage(now:number,source:CombatantState,target:CombatantState,abilityId:string,critical:boolean,element?:DamageType){
-  if(source.definition.team===target.definition.team||!native(source,abilityId)||actions.get(id(source))?.abilityId!==abilityId)return {damage:0,crit:0};
+  if(element==='true'||source.definition.team===target.definition.team||!native(source,abilityId)||actions.get(id(source))?.abilityId!==abilityId)return {damage:0,crit:0};
   const direct=observe(source,source,abilityId,'direct_hit',now,{target:hp(target),critical,hostile:true});
   const low=observe(source,source,abilityId,'damage_dealt',now,{target:hp(target),hostile:true});
   const action=actions.get(id(source))!;
@@ -296,7 +296,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
   rows.push({remaining:amount,native:native(source,abilityId)&&source.definition.team===target.definition.team&&actions.get(id(source))?.abilityId===abilityId});
   nativeShields.set(id(target),rows);
  }
- function absorbed(now:number,source:CombatantState,target:CombatantState,abilityId:string,amount:number,poolBefore:number){
+ function absorbed(now:number,source:CombatantState,target:CombatantState,abilityId:string,amount:number,poolBefore:number,eligible=true){
   const rows=nativeShields.get(id(target))??[];
   // Unknown grants are not eligible. Reconcile conservatively if any
   // other engine path changed the aggregate shield pool.
@@ -307,7 +307,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
    if(row.native&&used>0){nativeAbsorbed+=used;if(row.remaining<=1e-7)depleted=true;}
   }
   nativeShields.set(id(target),rows.filter(r=>r.remaining>1e-7));
-  if(nativeAbsorbed<=0||target.hp<=0||source.definition.team===target.definition.team||actions.get(id(source))?.abilityId!==abilityId)return;
+  if(!eligible||nativeAbsorbed<=0||target.hp<=0||source.definition.team===target.definition.team||actions.get(id(source))?.abilityId!==abilityId)return;
   applySecondary(now,target,observe(target,source,abilityId,'shield_absorb',now,{hostile:true,nativeShield:true,absorbed:nativeAbsorbed}));
   if(depleted)applySecondary(now,target,observe(target,source,abilityId,'shield_depleted',now,{hostile:true,nativeShield:true,absorbed:nativeAbsorbed,shieldRemaining:0}));
  }
@@ -335,7 +335,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
    applySecondary(now,actor,observe(actor,source,abilityId,'ally_low_hp',now,{target:hp(target),beforeHp,hostile:true}));
  }
  function periodic(now:number,source:CombatantState,target:CombatantState,p:ActivePeriodicEffect,successful:boolean){
-  if(!native(source,p.effectId)||source.definition.team===target.definition.team||p.kind!=='dot')return 0;
+  if(p.damageType==='true'||!native(source,p.effectId)||source.definition.team===target.definition.team||p.kind!=='dot')return 0;
   let entry=periodicIds.get(p);
   if(!entry){entry={id:'dot-'+(++periodicSequence),tick:0};periodicIds.set(p,entry);}
   entry.tick++;

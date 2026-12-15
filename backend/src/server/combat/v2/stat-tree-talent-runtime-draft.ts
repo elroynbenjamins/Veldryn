@@ -52,7 +52,7 @@ const queueActions=new Set<MasteryAction>(['queued_damage','queued_crit_damage',
  */
 export function eligibleTalentSourceDraft(event:TalentEventDraft):boolean{
  return event.eligible===true&&event.origin==='native'&&typeof event.sourceId==='string'&&event.sourceId.length>0&&
-  !/^(?:GEM[:_]|COMPANION_|V2_(?:MASTERY|PASSIVE|CAPSTONE|TOTEM|COUNTER|LIFESTEAL|EQUIPMENT)|MASTERY_)/i.test(event.sourceId);
+  !/^(?:GEM[:_]|COMPANION_|V2_(?:MASTERY|PASSIVE|CAPSTONE|TOTEM|COUNTER|LIFESTEAL|EQUIPMENT|QA|DUNGEON_REWARD)|MASTERY_)/i.test(event.sourceId);
 }
 const channelFor=(action:MasteryAction):string=>{
  switch(action){
@@ -178,13 +178,14 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
    if(!queueActions.has(row.action)||s.queued<=0||event.actionSequence<=s.primedAction)continue;
    let consume=false;
    switch(row.action){
-    case 'queued_damage':consume=event.kind==='offensive_cast'&&!!owner&&!!event.abilityId;
+    case 'queued_damage':consume=event.kind==='offensive_cast'&&!!owner&&!!event.abilityId&&
+     (row.nodeId!=='HEXWEAVER:0:k'||event.abilityId!=='BASIC');
      if(consume)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
     case 'queued_crit_damage':consume=isDirect&&!!owner;
      if(consume&&event.critical===true)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
     case 'queued_nature_damage':consume=event.kind==='offensive_cast'&&event.element==='nature'&&!!owner&&!!event.abilityId;
      if(consume)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
-    case 'queued_spender_damage':consume=spendValid&&event.offensive!==false&&!!owner&&!!event.abilityId;
+    case 'queued_spender_damage':consume=spendValid&&event.offensive===true&&!!owner&&!!event.abilityId;
      if(consume)push(row,snapshot.actorId,s.queued,'fraction',0,event.abilityId);break;
     case 'queued_heal_echo':consume=!!healValid&&!!target&&event.effectiveHeal!>0;
      if(consume&&target)push(row,target.id,Math.floor(Math.min(target.maxHp-target.hp,event.effectiveHeal!*s.queued)),'hp',0);break;
@@ -202,7 +203,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
    if(!everyResolution&&event.kind!=='periodic_hit'&&event.actionSequence<=s.lastAction)continue;
    switch(event.kind){
     case 'direct_hit':if(!isDirect||!owner)continue;break;
-    case 'periodic_hit':if(!periodic||!owner||(row.name==="Nature's Pursuit"&&event.element!=='nature'))continue;break;
+    case 'periodic_hit':if(!periodic||!owner||(row.nodeId==='WAYFINDER:2:k'&&event.element!=='nature'))continue;break;
     case 'damage_taken':if(!hostileLoss)continue;break;
     case 'shield_absorb':if(!nativeAbsorb||!owner)continue;break;
     case 'shield_depleted':if(!nativeAbsorb||event.shieldRemaining!==0||!owner)continue;break;

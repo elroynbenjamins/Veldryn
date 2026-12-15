@@ -3,7 +3,7 @@ import {random01} from './rng';
 import {createNativeSustenanceV2,type NativeSustenanceV2} from './native-solo-sustenance-v2';
 import {createNativeSoloSupportV2,type NativeSoloSupportV2} from './native-solo-support-v2';
 import {createNativeSoloDefenseV2,nativeWardDamageRatioV2,type NativeSoloDefenseV2} from './native-solo-defense-v2';
-import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,extendNativeDebuffV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
+import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,freshNativeDebuffApplicationV2,extendNativeDebuffV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
 import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
@@ -524,7 +524,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         }
         // A DoT snapshots the noncritical, pre-phase-ward strike basis;
         // phase ward is evaluated at the real tick, not twice at cast.
-        if(selected&&bossHp>0)compactApplyPeriodicV2(compactDots,compactDotEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap));
+        if(selected&&bossHp>0)compactApplyPeriodicV2(compactDots,compactDotEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap,!!player.nativeSoloOffense?.opportunist));
         if(selected?.interrupt&&targetCasting&&bossHp>0&&compactSkills?.classId!=='IRONWARDEN'){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);}
         // A skill strike is its own hit: offensive classes on cooldown, defensive
         // classes on the first landed strike after their guard or heal.
@@ -562,7 +562,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         if(compactSkills?.classId==='IRONWARDEN'&&selected.interrupt&&targetCasting&&bossHp>0){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);ironProc(now,'interrupt');}
         compactApplyModifiersV2(compactModifiers,selected,now,hit);if(selected.taunt&&bossHp>0){gain('taunt',now,selected.id);ironProc(now,'taunt');}
       }
-      if(player.nativeSoloOffense?.opportunist){const fresh=nativeDebuffIdsV2(compactModifiers,compactDots,now).find(id=>!beforeDebuffs.includes(id));if(fresh)gems.freshDebuff(now,fresh);}
+      if(player.nativeSoloOffense?.opportunist){const fresh=freshNativeDebuffApplicationV2(beforeDebuffs,compactModifiers,compactDots,now);if(fresh)gems.freshDebuff(now,fresh);}
       if(selected)gems.completeAbility(now,selected.id,category,hit||category==='support');
       nextPlayerAt+=Math.max(900,Math.round(playerAttackIntervalMs/(compactHasteScaleV2(compactModifiers,now)+gems.haste(now)+supportGems.haste(now))));
       continue;

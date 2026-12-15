@@ -270,7 +270,7 @@ export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{
 /** Deterministic periodic queue. Recasts refresh the same authored effect
  * rather than multiplying copies; different effects retain distinct ticks.
  * Only caller-owned encounter state is mutated, never the saved snapshot. */
-export type CompactPeriodicV2={id:string;name:string;index:number;amount:number;nextAtMs:number;endAtMs:number;tickMs:number};
+export type CompactPeriodicV2={id:string;name:string;index:number;amount:number;nextAtMs:number;endAtMs:number;tickMs:number;appliedAtMs?:number};
 export function compactApplyPeriodicV2(queue:CompactPeriodicV2[],entries:readonly CompactPeriodicV2[]){
  for(const e of entries){
   if(e.amount<=0)continue;
@@ -292,8 +292,8 @@ export function compactPopTickV2(queue:CompactPeriodicV2[],throughMs:number){
  if(row.nextAtMs>row.endAtMs+1e-6)queue.splice(queue.indexOf(row),1);
  return result;
 }
-export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1):CompactPeriodicV2[]{
- return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs}));
+export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1,trackApplication=false):CompactPeriodicV2[]{
+ return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs,...(trackApplication?{appliedAtMs:atMs}:{})}));
 }
 export type CompactTimedSupportStateV2={shields:{id:string;name:string;remaining:number}[];hots:CompactPeriodicV2[];resource?:CompactResourceStateV2;ironLastBastionAtMs?:number;pendingCast?:{id:string;startedAtMs:number;completesAtMs:number}};
 export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:CompactTimedSupportStateV2|undefined,atMs:number):CompactTimedSupportStateV2{

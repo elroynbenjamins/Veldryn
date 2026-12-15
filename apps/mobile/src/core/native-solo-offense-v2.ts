@@ -106,12 +106,29 @@ export function nativeSoloNegativeCategoriesV2(modifiers:readonly {subject:strin
  return [...new Set(tags)];
 }
 
-/** Only actually authored enemy effects qualify. Preserve identity across a
- * refresh and extend only the triggering, still-active instance. */
-export function nativeDebuffIdsV2(modifiers:readonly {id:string;index:number;subject:string;tag:string;value:number;startsAtMs:number;endsAtMs:number}[],dots:readonly {id:string;index:number;endAtMs:number}[],now:number){
- return [...modifiers.filter(m=>m.subject==='enemy'&&m.startsAtMs<=now&&m.endsAtMs>now&&(m.tag==='damage_taken'||m.tag==='crit_taken'?m.value>0:m.value<0)).map(m=>'modifier:'+m.id+':'+m.index),...dots.filter(d=>d.endAtMs>=now).map(d=>'dot:'+d.id+':'+d.index)];
+type NativeDebuffModifierV2={id:string;index:number;subject:string;tag:string;value:number;startsAtMs:number;endsAtMs:number};
+type NativeDebuffDotV2={id:string;index:number;endAtMs:number;appliedAtMs?:number};
+const modifierKey=(row:{id:string;index:number})=>'modifier:'+row.id+':'+row.index;
+const dotKey=(row:{id:string;index:number})=>'dot:'+row.id+':'+row.index;
+const modifierApplication=(row:{id:string;index:number;startsAtMs:number})=>modifierKey(row)+'@'+row.startsAtMs;
+const dotApplication=(row:NativeDebuffDotV2)=>dotKey(row)+'@'+row.appliedAtMs;
+function nativeDebuffApplicationsV2(modifiers:readonly NativeDebuffModifierV2[],dots:readonly NativeDebuffDotV2[],now:number){
+ return [
+  ...modifiers.filter(m=>m.subject==='enemy'&&m.startsAtMs<=now&&m.endsAtMs>now&&(m.tag==='damage_taken'||m.tag==='crit_taken'?m.value>0:m.value<0)).map(m=>({key:modifierKey(m),identity:modifierApplication(m)})),
+  ...dots.filter(d=>d.appliedAtMs!==undefined&&d.appliedAtMs<=now&&d.endAtMs>now).map(d=>({key:dotKey(d),identity:dotApplication(d)}))
+ ];
 }
-export function extendNativeDebuffV2(id:string,ms:number,now:number,modifiers:{id:string;index:number;endsAtMs:number}[],dots:{id:string;index:number;endAtMs:number}[]){
- for(const row of modifiers)if(id==='modifier:'+row.id+':'+row.index&&row.endsAtMs>now){row.endsAtMs+=ms;return;}
- for(const row of dots)if(id==='dot:'+row.id+':'+row.index&&row.endAtMs>now){row.endAtMs+=ms;return;}
+/** A refresh of a live authored effect is not a new debuff. The logical
+ * key is used only for freshness, never for Resonance III extension. */
+export function nativeDebuffIdsV2(modifiers:readonly NativeDebuffModifierV2[],dots:readonly NativeDebuffDotV2[],now:number){
+ return nativeDebuffApplicationsV2(modifiers,dots,now).map(row=>row.key);
+}
+export function freshNativeDebuffApplicationV2(before:readonly string[],modifiers:readonly NativeDebuffModifierV2[],dots:readonly NativeDebuffDotV2[],now:number){
+ return nativeDebuffApplicationsV2(modifiers,dots,now).find(row=>!before.includes(row.key))?.identity;
+}
+/** Extend exactly the application that armed the window, not a refreshed,
+ * expired or subsequently reapplied effect in the same authored slot. */
+export function extendNativeDebuffV2(id:string,ms:number,now:number,modifiers:{id:string;index:number;startsAtMs:number;endsAtMs:number}[],dots:NativeDebuffDotV2[]){
+ for(const row of modifiers)if(id===modifierApplication(row)&&row.startsAtMs<=now&&row.endsAtMs>now){row.endsAtMs+=ms;return;}
+ for(const row of dots)if(row.appliedAtMs!==undefined&&id===dotApplication(row)&&row.appliedAtMs<=now&&row.endAtMs>now){row.endAtMs+=ms;return;}
 }

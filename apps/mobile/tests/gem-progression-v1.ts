@@ -1,7 +1,7 @@
 import {createNativeSustenanceV2} from '../src/core/native-solo-sustenance-v2';
 import {createNativeSoloSupportV2} from '../src/core/native-solo-support-v2';
 import {createNativeSoloDefenseV2,nativeWardDamageRatioV2} from '../src/core/native-solo-defense-v2';
-import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2} from '../src/core/native-solo-offense-v2';
+import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,freshNativeDebuffApplicationV2,extendNativeDebuffV2} from '../src/core/native-solo-offense-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {nextHuntGemRewardVersionV2} from '../src/content/gem-transition-v2';
 import {upgradeGuideText} from '../src/i18n/upgrade-guide';
@@ -365,3 +365,16 @@ eq(ruinMark.multiplier(9000,100,100,false,nativeSoloNegativeCategoriesV2(markRow
 
 const duplicatedSharedGemState={...sharedGemState,bank:{...sharedGemState.bank,stacks:[...sharedGemState.bank.stacks,{itemId:chestId,quantity:1,instanceId:sharedGemReceipt.id}]}};
 ok(!equippedCanonicalSocketsV1(duplicatedSharedGemState).find(row=>row.equipmentItemId===chestId)?.statGemId,'Shared exact gem copy cannot also exist in bank');
+
+// Opportunist identity is distinct from the logical refresh key.
+const originalMark={id:'cast:mark',index:0,subject:'enemy',tag:'damage_taken',value:.05,startsAtMs:1000,endsAtMs:3000};
+const markIdentity=freshNativeDebuffApplicationV2([],[originalMark],[],1000)!;
+const refreshedMark={...originalMark,startsAtMs:2000,endsAtMs:4000};
+ok(!freshNativeDebuffApplicationV2(nativeDebuffIdsV2([originalMark],[],2000),[refreshedMark],[],2000),'Refreshing a live Mark does not rearm Opportunist');
+extendNativeDebuffV2(markIdentity,1000,2100,[refreshedMark],[]);eq(refreshedMark.endsAtMs,4000,'Refreshed Mark is not the triggering application');
+extendNativeDebuffV2(markIdentity,1000,2100,[originalMark],[]);eq(originalMark.endsAtMs,4000,'Original live Mark extends exactly once per consuming hit');
+const oldDot={id:'cast:dot',index:1,appliedAtMs:1000,endAtMs:2500};const dotIdentity=freshNativeDebuffApplicationV2([],[],[oldDot],1000)!;
+const newDot={...oldDot,appliedAtMs:2600,endAtMs:4600};
+ok(freshNativeDebuffApplicationV2(nativeDebuffIdsV2([],[oldDot],2600),[],[newDot],2600)!==dotIdentity,'Expired and reapplied DoT has distinct identity');
+extendNativeDebuffV2(dotIdentity,1000,2700,[],[newDot]);eq(newDot.endAtMs,4600,'Expired trigger cannot extend a later application');
+extendNativeDebuffV2(dotIdentity,1000,2000,[],[oldDot]);eq(oldDot.endAtMs,3500,'Still-active triggering DoT extends');

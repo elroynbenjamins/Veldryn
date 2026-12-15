@@ -62,7 +62,7 @@ function normalizePartyEventOrigin23(row:Record<string,unknown>,itemId:string):C
  const origin=row.partyEventOrigin as CraftedGearInstance['partyEventOrigin']|undefined;
  if(!definition||row.acquireSource!=='party_event'||!origin||origin.version!=='party-event-copy-23'||
   origin.templateKey!==definition.templateKey||
-  typeof origin.sourceKey!=='string'||!/^party-event:[0-9]{13}:[0-9a-f-]{36}:(participation|preparation|finale)$/.test(origin.sourceKey)||
+  typeof origin.sourceKey!=='string'||!/^party-event:[0-9]{13}:[0-9a-f-]{36}:(participation|preparation|finale|exchange)$/.test(origin.sourceKey)||
   origin.dropIndex!==0||typeof origin.snapshotDigest!=='string'||!(/^[a-f0-9]{64}$/).test(origin.snapshotDigest)||
   row.sourceReceiptKey!==origin.sourceKey+':'+origin.dropIndex||
   !isValidCraftedGearQuality(row.quality)||row.statRoll!==undefined||

@@ -1939,6 +1939,35 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
  * and exercise inventory, character, mastery, class skill and companion
  * progression on an in-memory copy. No external receipt, reward, persistence,
  * queue advancement or production activation is accepted. */
+/** Terminal disposable candidate for Runebound. Exercise the SAME reward
+ * calculation/application as ordinary combat, including actual HP, food,
+ * drops, mastery and companion progression. This is not a live claim API.
+ * Stop the activity in both lanes: no unsupported partial set cursor can
+ * escape into the normal hunt engine. No queued/goal/rule transitions.
+ */
+export function settleRuneboundHuntReview23(state:GameState,nowMs:number){
+ const a=state.activity,c=state.character;
+ if(!c||a?.kind!=='combat'||a.guardCheckpointReviewV2||!a.soloHuntTreeV2?.compactSkills||
+  a.queueManaged||a.queueGoal||a.huntGoal||c.activeIdleRuleIdV40||c.activityQueue?.length||c.classTraining||
+  (a.progressFraction??0)!==0||a.startedAtMs!==a.lastClaimAtMs||(a.sessionKills??0)!==0||
+  !Number.isSafeInteger(a.lastClaimAtMs)||!Number.isSafeInteger(nowMs)||
+  nowMs-a.lastClaimAtMs<1000||nowMs-a.lastClaimAtMs>300000||
+  nowMs>a.lastClaimAtMs+offlineCapSeconds(state)*1000)throw Error('party_runebound_invalid_terminal_review');
+ const m=MONSTERS.find(x=>x.id===a.targetId);
+ if(!m||m.boss||(a.combatEnemyHp!==undefined&&a.combatEnemyHp!==m.hp))throw Error('party_runebound_invalid_monster');
+ const elapsed=(nowMs-a.lastClaimAtMs)/1000;
+ const run=(withBarrier:boolean)=>{
+  const copy=JSON.parse(JSON.stringify(state)) as GameState;
+  const sim=simulateCombat(copy,m.id,elapsed,nowMs,withBarrier?freshHuntRuneboundCheckpoint23(a.lastClaimAtMs):undefined);
+  const raw=combatRewardFromSimulationV2(copy,m,sim,Math.floor(elapsed));
+  const supply=previewDailySupplyTimedReward(copy,raw,'combat');
+  const settled=applyCombatSettlementV2(copy,nowMs,nowMs,{shouldStop:false,safety:false,combatRecovery:false},supply,supply.reward,undefined,undefined,undefined,true);
+  if(settled.state.activity!==null)throw Error('party_runebound_nonterminal_result');
+  return {...settled,barrier:sim.runeboundReview??null};
+ };
+ return {baseline:run(false),projected:run(true),reviewOnly:true as const};
+}
+
 export function settleGuardHuntReviewV2(state:GameState,nowMs:number){
  if(state.activity?.queueManaged||state.activity?.queueGoal||state.activity?.huntGoal||state.character?.activeIdleRuleIdV40||state.character?.activityQueue?.length)throw Error('guard_review_queue_not_supported');
  const copy=JSON.parse(JSON.stringify(state)) as GameState;

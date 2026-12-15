@@ -87,19 +87,77 @@ real tables remain empty and both real triggers remain attached.
 133 findings on staging (128 "Anonymous Access Policies" plus six others).
 None names any object created by this rehearsal.
 
-## Not verified — still open for a later gate
+## QA identity and live settlement tests
 
-Staging holds zero rows in `regional_combat_receipts_v1` and
-`expedition_runs` and has no account data, so these checklist items in
-step 2 could NOT be exercised and remain untested:
+A dedicated QA identity was seeded on staging for this rehearsal, so the 14
+pre-existing staging saves were not touched:
 
-- old receipt replay
-- failed receipt rejection
-- exactly one grant across retries
+- account `0ea0ea0e-0000-4000-8000-000000000001` (`gems-v2-rehearsal-qa@staging.invalid`)
+- character `59676c8a-fd28-4d57-992b-bb933546e66b` ("Rehearsal QA", IRONWARDEN)
+- a fresh `online_game_states` row, inventory capacity 60, bank capacity 200
 
-These need the dedicated staging QA identity and seeded receipts. They
-should be completed before step 3 (deploying compatible consumers), and
-before any production activation is considered.
+### Roll distribution over 4,000 previewed ZONE_010 keys
+| Outcome | Configured | Observed |
+|---|---|---|
+| gem drop | 0.75% | 0.775% (31/4000) |
+| effect recipe | 2% | 2.275% (91/4000) |
+| regional catalyst | 5% | 4.975% (199/4000) |
+
+Rolls span 0.000028 to 0.998571. `veldryn_hash_roll_v1` is full range, so the
+half-range normalization defect recorded in `SYNC_CURSOR_RNG_CONTRACT_20261215.md`
+is client side only and does not affect server reward rolls.
+
+### 33 real settlements
+33 ZONE_010 quests were settled for the QA account, 0 errors. Granted:
+`REGIONAL_CATALYST` x4, `raw_gem:effect_execution:g3` x2 (correctly merged into
+one stack), `raw_gem:effect_unyielding:g3` x1. Save revision advanced to exactly
+33 and the pity counter tracked and reset correctly. Every reward used a
+**legacy** identity, confirming the pre-release default.
+
+### Old receipt replay — VERIFIED
+Re-settling `quest:zone010:1077` returned `duplicate:true` and still reported
+the original `raw_gem:effect_execution:g3`.
+
+### Exactly one grant on retries — VERIFIED
+10 consecutive retries of the same receipt key:
+
+| Measure | Before | After |
+|---|---|---|
+| save revision | 33 | 33 |
+| gem quantity | 2 | 2 |
+| settlement rows for the key | - | 1 |
+
+### Failed receipt rejection — VERIFIED
+Tested with the release fence raised inside a transaction that was rolled back,
+so the fence was never persistently true.
+
+| Case | Result |
+|---|---|
+| defeated receipt (`victory:false`) | `native_gem_receipt_not_verified` |
+| unknown / noncanonical receipt key | `native_gem_receipt_not_verified` |
+| zone mismatch against a real receipt | `native_gem_receipt_not_verified` |
+| genuine verified victory | settles normally |
+
+### Native identity cutover — VERIFIED
+The same receipt key `regional:00000000-0000-4000-8000-0000000000d2` settled
+under each generation:
+
+| Generation | Granted item |
+|---|---|
+| V1 (fence false, legacy default) | `raw_gem:effect_unyielding:g3` |
+| V2 (fence released, receipt frozen at 2) | `raw_gem:effect2_bulwark:g3` |
+
+`native_gem_reward_family_v2('effect_unyielding')` returns `effect2_bulwark`, so
+the drop roll and family index are unchanged and only the item identity is
+remapped. Selection ticket order and multiplicity are preserved as intended.
+
+## State left on staging
+
+The fence returns false, both freeze triggers are attached, and no receipt or
+expedition row carries a non-legacy version. Everything created by the rejection
+and cutover tests was rolled back. What remains is the deliberate QA fixture:
+one account, one character, one save at revision 33, and its 33 legacy
+settlement records. Staging now holds 16 users and 15 saves.
 
 ## Rollback
 

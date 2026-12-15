@@ -28,13 +28,36 @@ function fail(reason:string):never{throw Error('party_published_loadout_23_'+rea
 const decode=<T>(x:unknown):T=>(typeof x==='string'?JSON.parse(x):x) as T;
 interface SaveRow extends Record<string,unknown>{revision:string;state:unknown;class_id:string;level:number}
 interface Publication extends Record<string,unknown>{snapshot_hash:string;stat_snapshot:unknown;ability_snapshot:unknown;content_version:string}
+type PublishedBinding23=Omit<FrozenEq2Binding23,'partyId'|'weekStartMs'|'savedAt'>;
+/** Read the matching active publication, not a Party Event week. Shared
+ * source verification is identical to the finale capture. */
+export async function readOrdinaryPartyPublishedLoadout23(tx:ChestSqlV70,scope:{accountId:string;characterId:string;revision:number},qaEnabled=false,resolveEntropyKey?:(version:string)=>Uint8Array):Promise<FrozenEq2Source23>{
+ if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
+ const publications=(await tx.query<Publication&{class_id:string;character_level:number}>(
+  "SELECT snapshot_hash,stat_snapshot,ability_snapshot,content_version,class_id,character_level FROM public.coop_saved_loadouts "+
+  "WHERE account_id=$1::uuid AND character_id=$2::uuid AND loadout_id='current' AND revision=$3::bigint AND active AND legal_equipment AND verified_at<=clock_timestamp() FOR SHARE",
+  [scope.accountId,scope.characterId,scope.revision])).rows;
+ if(publications.length!==1)fail('missing_current_publication');
+ const p=publications[0];
+ return compilePublishedActor23(tx,{...scope,loadoutId:'current',snapshotHash:p.snapshot_hash,classId:p.class_id,characterLevel:p.character_level},p,qaEnabled,resolveEntropyKey);
+}
 export async function readPartyPublishedLoadout23(tx:ChestSqlV70,b:FrozenEq2Binding23,qaEnabled=false,resolveEntropyKey?:(version:string)=>Uint8Array):Promise<FrozenEq2Source23>{
+ if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
+ const publications=(await tx.query<Publication>(
+  'SELECT snapshot_hash,stat_snapshot,ability_snapshot,content_version FROM private.party_event_boss_loadouts_v18 '+
+  'WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz AND account_id=$3::uuid FOR SHARE',
+  [b.partyId,new Date(b.weekStartMs).toISOString(),b.accountId])).rows;
+
+ if(publications.length!==1)fail('missing_frozen_publication');
+ return compilePublishedActor23(tx,b,publications[0],qaEnabled,resolveEntropyKey);
+}
+async function compilePublishedActor23(tx:ChestSqlV70,b:PublishedBinding23,publication:Publication,qaEnabled:boolean,resolveEntropyKey?:(version:string)=>Uint8Array):Promise<FrozenEq2Source23>{
  if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
  if(b.loadoutId!=='current')fail('activate_selected_character_and_publish_current_loadout');
  const saves=(await tx.query<SaveRow>(
   'SELECT s.revision::text AS revision,s.state,c.class_id,c.level FROM public.online_game_states s '+
   'JOIN public.characters c ON c.account_id=s.account_id AND c.id=$2::uuid '+
-  'WHERE s.account_id=$1::uuid FOR SHARE OF s,c',[b.accountId,b.characterId])).rows;
+  'WHERE s.account_id=$1::uuid AND s.character_id=c.id FOR SHARE OF s,c',[b.accountId,b.characterId])).rows;
  if(saves.length!==1||Number(saves[0].revision)!==b.revision||saves[0].class_id!==b.classId||saves[0].level!==b.characterLevel)
   fail('stale_publication_republish_required');
  const state=decode<GameState>(saves[0].state),character=state?.character;
@@ -92,13 +115,9 @@ export async function readPartyPublishedLoadout23(tx:ChestSqlV70,b:FrozenEq2Bind
  if(!record.legalEquipment||record.characterId!==b.characterId||record.classId!==b.classId||
   record.characterLevel!==b.characterLevel||record.revision!==b.revision||sourceHash!==b.snapshotHash||
   record.stats.combatV2?.version!==2)fail('publication_hash_mismatch_republish_required');
- const publications=(await tx.query<Publication>(
-  'SELECT snapshot_hash,stat_snapshot,ability_snapshot,content_version FROM private.party_event_boss_loadouts_v18 '+
-  'WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz AND account_id=$3::uuid FOR SHARE',
-  [b.partyId,new Date(b.weekStartMs).toISOString(),b.accountId])).rows;
- if(publications.length!==1||publications[0].snapshot_hash!==sourceHash||
-  digest(decode(publications[0].stat_snapshot))!==digest(record.stats)||
-  digest(decode(publications[0].ability_snapshot))!==digest(record.abilities))fail('frozen_publication_changed');
+ if(publication.snapshot_hash!==sourceHash||
+  digest(decode(publication.stat_snapshot))!==digest(record.stats)||
+  digest(decode(publication.ability_snapshot))!==digest(record.abilities))fail('frozen_publication_changed');
  const projected=verified.length?deriveOnlineCoopLoadout(b.accountId,scoped,b.revision,tree.effects,tree.skills,true):record;
  if(!projected.legalEquipment)fail('invalid_event_projection');
  let actor=combatantFromVerifiedSnapshot({...projected.stats,role:deriveRole(projected.classId),
@@ -116,7 +135,7 @@ export async function readPartyPublishedLoadout23(tx:ChestSqlV70,b:FrozenEq2Bind
   pieces:verified.map(v=>v.piece),exactCopyDigests:verified.map(v=>v.rollDigest)}:null;
  if(actor.id!==b.characterId||actor.combatV2?.version!==2)fail('invalid_published_actor');
  const evidenceDigest=digest({policy:PARTY_PUBLISHED_LOADOUT_CAPTURE_23,accountId:b.accountId,characterId:b.characterId,
-  revision:b.revision,publicationHash:sourceHash,contentVersion:publications[0].content_version,
+  revision:b.revision,publicationHash:sourceHash,contentVersion:publication.content_version,
   buildRevision:tree.buildRevision,skills:tree.skills,treeEffects:tree.effects,worn,actor,verified,setStats,reactiveSetSource});
  // The actual live schema has no new draft basic/ability/reflect roll or
  // selectable signature-trait receipts. These channels are absent, NOT

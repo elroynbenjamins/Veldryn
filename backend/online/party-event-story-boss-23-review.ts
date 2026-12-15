@@ -1,0 +1,82 @@
+/** Private nonpaying story boss balance comparison. Uses the existing
+ * calibrated story simulator and the locked authoritative save/tree, not
+ * the alternate regional combat engine. No tonic debit, attempt, cooldown,
+ * save, victory flag, quest progress, loot or gem settlement.
+ */
+import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
+import type {GameState} from '../../apps/mobile/src/core/types';
+import {fallenKnightPlayerSnapshot,fallenKnightGearReadiness,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot} from '../../apps/mobile/src/core/game';
+import {fallenKnightEncounter,SAND_TYRANT_ENCOUNTER,FROST_WYRM_ENCOUNTER,reviewStoryBossPartySet23,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
+import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
+import {readGameplayTreeV2,compileGameplayCompactSkillsV2} from './gameplay-tree-authority-v2';
+import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
+import {compileEquippedPartyEventSetsV59} from '../src/server/party/weekly-party-event-combat-v59';
+import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
+export const PARTY_STORY_BOSS_23_RELEASED=false;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+type Boss='fallen_knight'|'sand_tyrant'|'frost_wyrm';
+type Scope={accountId:string;characterId:string;expectedRevision:number;boss:Boss;mode:'story'|'rematch'};
+function fail(reason:string):never{throw Error('party_story_boss_23_'+reason);}
+function summarize(b:StoryBossBattleResult){
+ return {won:b.won,durationMs:b.durationMs,playerHp:b.finalPlayerHp,bossHp:b.finalBossHp,playerMaxHp:b.playerMaxHp,bossMaxHp:b.bossMaxHp,
+  phases:b.phasesReached,eventsDigest:digest(b.events),
+  setEvents:b.events.filter(e=>e.abilityId?.startsWith('V2_PARTY_SET:'))};
+}
+export async function reviewVerifiedPartyStoryBoss23(pool:ChestPoolV70,ports:{
+ verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
+ resolveEntropyKey(version:string):Uint8Array;
+},scope:Scope,qaEnabled=false){
+ if(!qaEnabled||PARTY_STORY_BOSS_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
+ if(!scope||!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||
+  !Number.isSafeInteger(scope.expectedRevision)||scope.expectedRevision<1||
+  !['fallen_knight','sand_tyrant','frost_wyrm'].includes(scope.boss)||
+  !['story','rematch'].includes(scope.mode)||(scope.boss!=='fallen_knight'&&scope.mode==='rematch')||
+  typeof ports?.verifyDisposableFixture!=='function'||typeof ports.resolveEntropyKey!=='function')fail('invalid_scope');
+ const tx=await pool.connect();let began=false;
+ try{
+  await tx.query('BEGIN ISOLATION LEVEL SERIALIZABLE');began=true;
+  await tx.query("SET LOCAL lock_timeout='5s'");
+  await tx.query("SET LOCAL statement_timeout='15s'");
+  if(await ports.verifyDisposableFixture(tx)!==true)fail('disposable_fixture_required');
+  const fence=(await tx.query<{account_id:string}>('SELECT account_id::text AS account_id FROM private.chest_account_fence_v70 WHERE account_id=$1::uuid FOR UPDATE',[scope.accountId])).rows;
+  if(fence.length!==1||fence[0].account_id!==scope.accountId)fail('missing_account_fence');
+  const rows=(await tx.query<{revision:string;state:unknown;class_id:string;level:number}>(
+   'SELECT s.revision::text AS revision,s.state,c.class_id,c.level FROM public.online_game_states s JOIN public.characters c ON c.account_id=s.account_id AND c.id=s.character_id WHERE s.account_id=$1::uuid AND c.id=$2::uuid FOR SHARE OF s,c',
+   [scope.accountId,scope.characterId])).rows;
+  if(rows.length!==1||Number(rows[0].revision)!==scope.expectedRevision)fail('stale_character');
+  const state=(typeof rows[0].state==='string'?JSON.parse(rows[0].state):rows[0].state) as GameState;
+  const char=state.character;
+  if(!char||char.id!==scope.characterId||char.classId!==rows[0].class_id||char.level!==rows[0].level||
+   state.account.longTermAccountScopeId!==scope.accountId)fail('save_scope_mismatch');
+  const sourceDigest=digest(state);
+  const {verified}=await verifyEquippedPartyCopies23(tx,state,scope.accountId,scope.characterId,v=>ports.resolveEntropyKey(v),true);
+  const compiled=compileEquippedPartyEventSetsV59({characterId:scope.characterId,verifiedEquipped:verified.map(v=>v.piece),combatV2Enabled:true},true);
+  const setId=compiled.hooks[0]?.setId;
+  if(compiled.hooks.length!==1||(setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_RUNEBOUND_VIGIL'&&setId!=='PE_ECHOHEART_VESTMENT'))fail('signature_set_required');
+  const tree=await readGameplayTreeV2(async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name!=='read_gameplay_tree_server_v2'||args.p_account_id!==scope.accountId||
+    args.p_character_id!==scope.characterId||args.p_expected_version!==scope.expectedRevision)fail('unexpected_tree_read');
+   const r=(await tx.query<{result:unknown}>('SELECT public.read_gameplay_tree_server_v2($1::uuid,$2::uuid,$3::bigint) AS result',[scope.accountId,scope.characterId,scope.expectedRevision])).rows;
+   if(r.length!==1)fail('missing_tree');
+   return (typeof r[0].result==='string'?JSON.parse(r[0].result):r[0].result) as T;
+  },scope.accountId,state,scope.expectedRevision,true);
+  if(!tree?.skills)fail('saved_combat_skills_required');
+  const whole=compileGameplayCompactSkillsV2(char.classId,char.level,tree.skills);
+  const compact=projectCompactRuntimeSupportV2(whole,'story').profile;
+  assertCompactRuntimeSupportV2(compact,'story');
+  // No tonic is spent or simulated. Compare only the reactive effect on
+  // the existing story stat projection; static event-set scaling is a
+  // separate balance question and intentionally not changed here.
+  const boss=scope.boss==='fallen_knight'?fallenKnightEncounter():scope.boss==='sand_tyrant'?SAND_TYRANT_ENCOUNTER:FROST_WYRM_ENCOUNTER;
+  const player=scope.boss==='fallen_knight'?fallenKnightPlayerSnapshot(state,undefined,fallenKnightGearReadiness(state),tree.effects,compact):
+   scope.boss==='sand_tyrant'?sandTyrantPlayerSnapshot(state,undefined,tree.effects,compact):frostWyrmPlayerSnapshot(state,undefined,tree.effects,compact);
+  const equipmentDigest=digest(verified),inputDigest=digest({scope,sourceDigest,equipmentDigest,buildRevision:tree.buildRevision,boss,player,setId});
+  const result=reviewStoryBossPartySet23(boss,player,'party-story-review-23:'+inputDigest,setId,scope.mode);
+  if(digest(state)!==sourceDigest||digest({scope,sourceDigest,equipmentDigest,buildRevision:tree.buildRevision,boss,player,setId})!==inputDigest)fail('mutated_review_input');
+  const baseline=summarize(result.baseline),projected=summarize(result.projected);
+  if(result.baseline.foodConsumed!==0||result.projected.foodConsumed!==0||result.baseline.potionConsumed!==0||result.projected.potionConsumed!==0)fail('unexpected_boss_consumable');
+  await tx.query('ROLLBACK');began=false;
+  return {version:'party-story-boss-23-review' as const,bossId:boss.id,mode:scope.mode,setId,sourceDigest,equipmentDigest,inputDigest,
+   baseline,projected,reviewOnly:true as const,attemptSpent:false as const,rewardsGranted:false as const,saveChanged:false as const};
+ }catch(error){if(began)await tx.query('ROLLBACK');throw error;}finally{tx.release();}
+}

@@ -2430,6 +2430,40 @@ export function reviewPartyHuntQueueTail23(state:GameState,endMs:number,setId:Pa
  * segment or shift the fresh hunt's clock to the final return time.
  */
 export type PartyQueueRecoveryLaunch23={atMs:number;targetId:string;minimumFood:number;needsHealing:boolean};
+/** Nonpaying readiness probe after the server certifies the actual new
+ * loadout. Simulate only until the first completed encounter or injury.
+ * Use the original remaining review horizon for the frozen supply clock;
+ * never extend the eligible offline interval to perform a readiness test.
+ */
+export function probePartyQueueRecovery23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,evidence:PartyQueueRecoveryLaunch23){
+ const activity=state.activity,hero=state.character;
+ if(!hero||activity?.kind!=='combat'||hero.activityQueueCombatRecovery||activity.targetId!==evidence.targetId||
+  activity.startedAtMs!==evidence.atMs||activity.lastClaimAtMs!==evidence.atMs||
+  hero.currentHp<=1||queuedFoodQuantity(hero,state.inventory.stacks)<evidence.minimumFood||
+  !Number.isSafeInteger(endMs)||endMs-evidence.atMs<1000||endMs-evidence.atMs>300000)
+  throw Error('party_recovery_probe_scope');
+ const source:GameState=JSON.parse(JSON.stringify(state));
+ source.activity={...source.activity!,queueManaged:undefined,queueGoal:undefined,huntGoal:undefined};
+ source.character={...source.character!,activityQueue:undefined,activeIdleRuleIdV40:undefined};
+ let cursor=beginPartyHuntBoundaryReview23(source,endMs,setId);
+ while(cursor.throughMs<endMs&&!cursor.stoppedReason&&!cursor.completed.length){
+  const before=cursor,target=Math.min(endMs,before.throughMs+5000);
+  cursor=advancePartyHuntBoundaryReview23(source,before,target).cursor;
+  if(cursor.completed.length){
+   // A later injury within the same probe chunk must not invalidate an
+   // already survived first encounter. Reconstruct the exact boundary.
+   const boundary=cursor.completed[0].atMs;
+   cursor=advancePartyHuntBoundaryReview23(source,before,boundary).cursor;
+   if(cursor.throughMs!==boundary||cursor.completed.length!==1||cursor.partial||cursor.stoppedReason)
+    throw Error('party_recovery_probe_boundary');
+   break;
+  }
+  if(cursor.throughMs===before.throughMs&&!cursor.stoppedReason)throw Error('party_recovery_probe_no_progress');
+ }
+ return {ready:cursor.completed.length===1&&!cursor.stoppedReason&&cursor.hp>1,
+  throughMs:cursor.throughMs,hp:cursor.hp,kills:cursor.completed.length,stoppedReason:cursor.stoppedReason||null,
+  foodSpent:cursor.foodSpent,reviewOnly:true as const};
+}
 export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,tree:SoloHuntTreeContextV2,settleTerminal=false){
  const first=reviewPartyHuntQueueHandoff23(state,endMs,setId,tree,settleTerminal);
  const segments:NonNullable<RewardBundle['activityResults']>=[];

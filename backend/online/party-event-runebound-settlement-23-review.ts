@@ -8,7 +8,7 @@ import type {GameState} from '../../apps/mobile/src/core/types';
 import {combinedClassCombatSkillProgress} from '../../apps/mobile/src/core/class-skills';
 import {eventCandyWindow} from '../../apps/mobile/src/core/live-events';
 import {partyIncrementalKillBudget23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
-import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,reviewPartyHuntQueueHandoff23,reviewPartyHuntQueueTail23,reviewPartyHuntMixedQueue23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
+import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,reviewPartyHuntQueueHandoff23,reviewPartyHuntQueueTail23,reviewPartyHuntMixedQueue23,probePartyQueueRecovery23,type PartyQueueRecoveryLaunch23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
 import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {readGameplayTreeV2,compileGameplayCompactSkillsV2,recompileQueuedGameplayBuildReview23} from './gameplay-tree-authority-v2';
 import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
@@ -122,9 +122,10 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     let activeSet:PartyHuntSettlementSet23|null=withSignatures?setId:null;
     const legs:{targetId:string;setId:PartyHuntSettlementSet23|null;startedAtMs:number;throughMs:number;reward:unknown;
      cursorDigest:string;saveDigest:string;noncombatSegments:unknown;buildDigest:string;buildRefrozen:boolean;
-     goalReached:boolean;stopReason:string|null;handoff:boolean}[]=[];
+     goalReached:boolean;stopReason:string|null;handoff:boolean;recoveryProbe:ReturnType<typeof probePartyQueueRecovery23>|null}[]=[];
     const limit=Math.min(32,(character.activityQueue?.length??0)+1);
     let stoppedReason:string|null=null;
+    let pendingRecovery:PartyQueueRecoveryLaunch23|null=null;
     for(let i=0;i<limit&&current.activity?.kind==='combat';i++){
      const source=current.activity,hero=current.character;
      if(!hero||source.lastClaimAtMs<lastThrough||source.startedAtMs!==source.lastClaimAtMs||
@@ -159,6 +160,11 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      const verifiedSet=hooks[0]?.setId??null;
      if(verifiedSet!==null&&verifiedSet!=='PE_RUNEBOUND_VIGIL'&&verifiedSet!=='PE_WAYFARERS_PACT'&&verifiedSet!=='PE_MOONFANG_PURSUIT'&&verifiedSet!=='PE_ECHOHEART_VESTMENT')fail('repeated_queue_unsupported_signature');
      activeSet=withSignatures?verifiedSet:null;
+     const recoveryProbe=pendingRecovery?probePartyQueueRecovery23(current,endMs,activeSet,pendingRecovery):null;
+     // Failed certification must never expose an unverified started hunt
+     // as a successful review. This entire transaction remains nonpaying.
+     if(recoveryProbe&&!recoveryProbe.ready)fail('recovery_hunt_not_safe_with_verified_signature');
+     pendingRecovery=null;
      const buildDigest=digest(current.activity!.soloHuntTreeV2);
      const lane=reviewPartyHuntMixedQueue23(current,endMs,activeSet,nextTreeContext,true),final=lane.finalState;
      if(!final?.character||final.character.id!==hero.id||final.account.longTermAccountScopeId!==scope.accountId||
@@ -169,13 +175,14 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
       fail('repeated_queue_invalid_projection');
      legs.push({targetId:source.targetId,setId:activeSet,startedAtMs:source.lastClaimAtMs,throughMs:lane.first.cursor.throughMs,
       reward:lane.first.reward,cursorDigest:digest(lane.first.cursor),saveDigest:digest(final),noncombatSegments:lane.segments,buildDigest,buildRefrozen,
-      goalReached:lane.first.goalReached,stopReason:lane.first.reward.stoppedReason??null,handoff:lane.first.handoff});
-     lastThrough=lane.first.cursor.throughMs;current=final;
+      goalReached:lane.first.goalReached,stopReason:lane.first.reward.stoppedReason??null,handoff:lane.first.handoff,recoveryProbe});
+     lastThrough=lane.first.cursor.throughMs;current=final;pendingRecovery=lane.recoveryLaunch;
      if(!lane.nextCombat)break;
      // Every new hunt must consume a queue entry, even for the same target.
      if((current.character?.activityQueue?.length??0)>=(hero.activityQueue?.length??0))fail('repeated_queue_no_handoff');
     }
     const next=current.activity;
+    if(pendingRecovery)fail('recovery_hunt_not_certified_within_review');
     if(next?.kind==='combat'&&!stoppedReason)stoppedReason='bounded_leg_limit';
     return {reward:legs[0]?.reward??null,projectedSaveDigest:digest(current),characterXp:current.character?.xp??null,
      gold:current.character?.gold??null,hp:current.character?.currentHp??null,barrier:null,

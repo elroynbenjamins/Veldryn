@@ -1296,8 +1296,12 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    }
    if(stoppedReason)break;
    advanceSupport(segment.endsAtMs,runtime);
-   advanceBarrier(segment.endsAtMs,segment.toFraction>=1-1e-9);
-   if(segment.toFraction>=1-1e-9){
+   // The frozen timeline marks only the rounded encounter boundary as 1.
+   // Do not let the live timeline's floating-point tolerance prematurely
+   // promote a partial checkpoint (and its rewards) to a completed kill.
+   const encounterCompleted=boundaryReview?segment.toFraction===1:segment.toFraction>=1-1e-9;
+   advanceBarrier(segment.endsAtMs,encounterCompleted);
+   if(encounterCompleted){
      // Retaliation can remove the last HP earlier, but awards still occur
      // at the original encounter boundary after surviving fatigue.
      if((retaliationEnabled||shieldReflectionEnabled)&&enemyHp>1e-6)throw Error('solo_retaliation_incomplete_encounter');

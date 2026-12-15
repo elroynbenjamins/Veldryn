@@ -7,6 +7,11 @@ import {PARTY_INCREMENTAL_MAX_MS23,partyIncrementalKillBudget23} from '../../app
 type Pair={baseline:PartyHuntBoundaryCursor23;projected:PartyHuntBoundaryCursor23};
 type PackedLane=Omit<PartyHuntBoundaryCursor23,'completed'>&{priorCount:number;completionDeltas:[number,number][]};
 type PackedPair={codec:'party-incremental-append-v2';baseline:PackedLane;projected:PackedLane};
+// Only decoded, frozen history arrays can prove that their prefix came
+// directly from a previously verified immutable array. Generated simulation
+// output still gets the full prefix comparison below.
+const decodedPrefix=new WeakMap<PartyHuntBoundaryCursor23['completed'],PartyHuntBoundaryCursor23['completed']>();
+const verifiedHistories=new WeakSet<PartyHuntBoundaryCursor23['completed']>();
 function fail():never{throw Error('party_incremental_invalid_completion_codec');}
 function sameScope(lane:Omit<PartyHuntBoundaryCursor23,'completed'>,prior:PartyHuntBoundaryCursor23){
  return lane.version===prior.version&&lane.characterId===prior.characterId&&lane.monsterId===prior.monsterId&&
@@ -16,7 +21,8 @@ function pack(lane:PartyHuntBoundaryCursor23,prior?:PartyHuntBoundaryCursor23):P
  const {completed,...rest}=lane,priorCount=prior?.completed.length??0;
  if(prior&&(!sameScope(rest,prior)||completed.length<priorCount))fail();
  if(!prior&&completed.length!==0)fail();
- for(let i=0;i<priorCount;i++){
+ const inherited=!!prior&&decodedPrefix.get(completed)===prior.completed;
+ for(let i=0;!inherited&&i<priorCount;i++){
   const a=prior!.completed[i],b=completed[i];
   if(a.atMs!==b.atMs||a.candy!==b.candy||a.champion!==b.champion)fail();
  }
@@ -47,7 +53,17 @@ function unpack(raw:unknown,prior?:PartyHuntBoundaryCursor23):PartyHuntBoundaryC
   if(!Number.isSafeInteger(at)||at<=(prior?.throughMs??rest.startMs)||at>rest.throughMs)fail();
   return {atMs:at,candy:!!(tuple[1]&1),champion:!!(tuple[1]&2)};
  });
- return {...rest,completed:[...(prior?.completed??[]),...suffix]};
+ const completed=[...(prior?.completed??[]),...suffix];
+ for(const row of suffix)Object.freeze(row);
+ Object.freeze(completed);
+ // The first decoded history is empty; successive decoded histories
+ // inherit only immutable row objects. Do not mark arbitrary callers'
+ // mutable histories as verified simply because they were passed in.
+ if(!prior||verifiedHistories.has(prior.completed)){
+  verifiedHistories.add(completed);
+  if(prior)decodedPrefix.set(completed,prior.completed);
+ }
+ return {...rest,completed};
 }
 export function encodePartyIncrementalPair23(pair:Pair,prior?:Pair):PackedPair{
  return {codec:'party-incremental-append-v2',baseline:pack(pair.baseline,prior?.baseline),projected:pack(pair.projected,prior?.projected)};

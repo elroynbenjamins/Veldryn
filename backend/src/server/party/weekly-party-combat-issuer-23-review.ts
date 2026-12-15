@@ -7,6 +7,8 @@
 import {createPrivateKey,createPublicKey,randomUUID,sign,verify,type KeyObject} from 'node:crypto';
 import type {ChestPoolV70,ChestSqlV70} from '../loot/chest-postgres-store-v70';
 import type {CombatInput} from '../combat/types';
+import type {PartyReactiveSetSource23} from './weekly-party-set-runtime-23-review';
+import {readFrozenPartyEq2Roster23} from './weekly-party-frozen-eq2-23-review';
 import type {VerifiedV2EquipmentEffectSource} from '../combat/v2/equipment-trait-engine-authority';
 import {enemyV2SnapshotDigest as digest} from '../combat/v2/enemy-engine-authority';
 import {simulateFrozenPartyEventEquipmentV92,type FrozenPartyEventV92Witness} from './weekly-party-event-eq2-traits-v92';
@@ -23,7 +25,7 @@ type CompiledInput={
  version:typeof INPUT;keyId:string;partyId:string;weekStartMs:number;
  reservationId:string;encounterId:string;tier:number;planDigest:string;ledgerDigest:string;
  finaleHash:string;loadoutHash:string;bindings:Binding[];
- witness:FrozenPartyEventV92Witness;combat:CombatInput;sources:VerifiedV2EquipmentEffectSource[];
+ witness:FrozenPartyEventV92Witness;combat:CombatInput;sources:VerifiedV2EquipmentEffectSource[];reactiveSets:PartyReactiveSetSource23[];
 };
 type Executed={tier:number;encounterId:string;inputDigest:string;resultDigest:string;
  frozenActorDigest:string;outcome:'victory'|'wipe'|'timeout';durationMs:number};
@@ -76,7 +78,7 @@ function verifiedInput(r:InputRow,s:TerminalScope,bindings:Binding[],keys:Map<st
  if(!object(raw)||raw.version!==INPUT||raw.keyId!==r.key_id||raw.partyId!==s.scope.partyId||raw.weekStartMs!==s.scope.weekStartMs||
   raw.reservationId!==s.reservationId||r.reservation_id!==s.reservationId||raw.encounterId!==r.encounter_id||raw.tier!==r.tier||
   raw.planDigest!==s.planDigest||raw.ledgerDigest!==s.ledgerDigest||raw.finaleHash!==s.finaleHash||raw.loadoutHash!==s.loadoutHash||
-  !Array.isArray(raw.bindings)||digest(raw.bindings)!==digest(bindings)||!object(raw.witness)||!object(raw.combat)||!Array.isArray(raw.sources)||
+  !Array.isArray(raw.bindings)||digest(raw.bindings)!==digest(bindings)||!object(raw.witness)||!object(raw.combat)||!Array.isArray(raw.sources)||!Array.isArray(raw.reactiveSets)||raw.reactiveSets.length>bindings.length||
   !signed(keys,r.key_id,r.signature_hex,INPUT,raw))fail('unverified_compiled_input');
  const c=raw as unknown as CompiledInput,w=c.witness;
  const expected=partyCertifiedTierIdentity23(c.reservationId,c.tier);
@@ -85,7 +87,7 @@ function verifiedInput(r:InputRow,s:TerminalScope,bindings:Binding[],keys:Map<st
   w.family!==s.family||w.difficulty!==s.difficulty||w.tier!==c.tier||w.settlementAtMs!==s.reservationAtMs||
   !Array.isArray(w.roster)||w.roster.length!==bindings.length||w.roster.some((m,i)=>m.accountId!==bindings[i].accountId||m.characterId!==bindings[i].characterId)||
   !Array.isArray(c.combat.players)||c.combat.players.length!==bindings.length||c.sources.length!==bindings.length)fail('compiled_scope_mismatch');
- const frozenActorDigest=digest({players:c.combat.players,sources:c.sources,roster:w.roster,frozenAtMs:w.frozenAtMs,ruleset:w.ruleset,phaseKitVersion:w.phaseKitVersion});
+ const frozenActorDigest=digest({players:c.combat.players,sources:c.sources,reactiveSets:c.reactiveSets,roster:w.roster,frozenAtMs:w.frozenAtMs,ruleset:w.ruleset,phaseKitVersion:w.phaseKitVersion});
  return {c,inputDigest:digest(c),frozenActorDigest};
 }
 function receiptBody(scope:Scope,s:TerminalScope,e:Executed){return {...scope,reservationId:s.reservationId,ledgerDigest:s.ledgerDigest,...e};}
@@ -134,6 +136,12 @@ export function createPartyCombatIssuer23(pool:ChestPoolV70,config:{
    const audit=await auditPartyActivityDrain23(tx,scope,true);
    if(!audit.drained||audit.memberCount!==s.frozenLevels.length||audit.stageCount!==3)fail('activity_reconciliation_required');
    const bindings=await readBindings(tx,scope,s);
+   const frozen=await readFrozenPartyEq2Roster23(tx,scope,true);
+   const expectedSources=frozen.map(m=>m.equipmentSource);
+   const expectedSets=frozen.flatMap(m=>m.reactiveSetSource===null?[]:[m.reactiveSetSource]);
+   const verifyFrozenSources=(c:CompiledInput)=>{
+    if(digest(c.sources)!==digest(expectedSources)||digest(c.reactiveSets)!==digest(expectedSets))fail('signed_set_source_mismatch');
+   };
    const inputs=(await tx.query<InputRow>('SELECT tier,encounter_id::text AS encounter_id,reservation_id::text AS reservation_id,key_id,signed_payload,signature_hex FROM private.party_event_compiled_combat_inputs_23_review WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz ORDER BY tier FOR SHARE',params)).rows;
    const rows=(await tx.query<ExecutionRow>('SELECT tier,encounter_id::text AS encounter_id,input_digest,result_digest,frozen_actor_digest,outcome,duration_ms,execution_key_id,execution_signature_hex FROM private.party_event_combat_executions_23_review WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz ORDER BY tier FOR SHARE',params)).rows;
    if(inputs.length>12||rows.length>12||rows.some((r,i)=>r.tier!==i+1||(i<rows.length-1&&r.outcome!=='victory')))fail('noncontiguous_execution_history');
@@ -142,6 +150,7 @@ export function createPartyCombatIssuer23(pool:ChestPoolV70,config:{
     const e=execution(r),source=inputs.find(x=>x.tier===e.tier);
     if(!source)fail('missing_historical_compiled_input');
     const checked=verifiedInput(source,s,bindings,compilers);
+    verifyFrozenSources(checked.c);
     if(e.encounterId!==source.encounter_id||e.inputDigest!==checked.inputDigest||e.frozenActorDigest!==checked.frozenActorDigest||
      (executed.length&&e.frozenActorDigest!==executed[0].frozenActorDigest)||
      !signed(terminals,r.execution_key_id,r.execution_signature_hex,EXECUTION,receiptBody(scope,s,e)))fail('execution_history_mismatch');
@@ -152,6 +161,7 @@ export function createPartyCombatIssuer23(pool:ChestPoolV70,config:{
     const tier=executed.length+1,source=inputs.find(x=>x.tier===tier);
     if(!source)fail('awaiting_independently_compiled_input');
     const {c,inputDigest,frozenActorDigest}=verifiedInput(source,s,bindings,compilers);
+    verifyFrozenSources(c);
     if(executed.length&&frozenActorDigest!==executed[0].frozenActorDigest)fail('frozen_actors_changed');
     // Signed exact input, not a caller verifier. Independently recompute
     // both actual simulations with the existing V92 canonical boss checks.
@@ -161,8 +171,14 @@ export function createPartyCombatIssuer23(pool:ChestPoolV70,config:{
       return full===expected&&digest(w)===digest(c.witness)&&digest(src)===digest(c.sources)&&digest(c)===inputDigest;
      },
     }};
-    const a=reviewPartyEventCombatResultV95({...input,result:simulateFrozenPartyEventEquipmentV92(input,true)},true);
-    const b=reviewPartyEventCombatResultV95({...input,result:simulateFrozenPartyEventEquipmentV92(input,true)},true);
+    const setDigest=digest({version:'party-reactive-set-23-review',inputDigest:digest(c.combat),equipmentDigest:digest(c.sources),sources:c.reactiveSets});
+    const reactive=c.reactiveSets.length?{sources:c.reactiveSets,
+     verifyPersisted(w:FrozenPartyEventV92Witness,hash:string){
+      return digest(w)===digest(c.witness)&&hash===digest({witness:c.witness,witnessDigest:expected,reactiveSetDigest:setDigest})&&
+       digest(c.reactiveSets)===digest(expectedSets)&&digest(c)===inputDigest;
+     }}:undefined;
+    const a=reviewPartyEventCombatResultV95({...input,result:simulateFrozenPartyEventEquipmentV92(input,true,undefined,reactive)},true);
+    const b=reviewPartyEventCombatResultV95({...input,result:simulateFrozenPartyEventEquipmentV92(input,true,undefined,reactive)},true);
     if(a.resultDigest!==b.resultDigest||a.reviewDigest!==b.reviewDigest||a.reason!==b.reason||digest(c)!==inputDigest)
      fail('independent_replay_diverged');
     const e:Executed={tier,encounterId:c.encounterId,inputDigest,resultDigest:a.resultDigest,frozenActorDigest,outcome:a.reason,durationMs:a.durationMs};

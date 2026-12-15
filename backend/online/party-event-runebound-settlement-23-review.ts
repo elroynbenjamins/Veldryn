@@ -17,6 +17,8 @@ import {compileEquippedPartyEventSetsV59} from '../src/server/party/weekly-party
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
 import {runPartySettlementCheckpoint23,type PartySettlementCheckpointRequest23} from './party-event-settlement-checkpoint-23-review';
 import {runPartyIncrementalCheckpoint23,type PartyIncrementalCheckpointRequest23} from './party-event-incremental-checkpoint-23-review';
+import {planPartyMixedCommitReview23,type PartyMixedCommitScope23} from './party-event-mixed-commit-plan-23';
+import {rehearsePartyMixedAtomicCommit23} from './party-event-mixed-atomic-commit-23-review';
 import {encodePartyMixedPair23,decodePartyMixedPair23} from './party-event-mixed-cursor-codec-23';
 import {runPartyMixedCheckpoint23,type PartyMixedCheckpointRequest23,type PartyMixedPartition23} from './party-event-mixed-checkpoint-23-review';
 import {encodePartyIncrementalPair23,decodePartyIncrementalPair23} from './party-event-incremental-cursor-codec-23';
@@ -72,10 +74,12 @@ export async function reviewPartyHuntRepeatedQueueSettlement23(pool:ChestPoolV70
  return reviewSettlement(pool,ports,scope,qaEnabled,undefined,undefined,false,undefined,'repeated');
 }
 /** Persist only disposable mixed-queue boundary projections. */
-type MixedReviewRequest23=PartyMixedCheckpointRequest23&{compareRequestId?:string};
+type MixedReviewRequest23=PartyMixedCheckpointRequest23&{compareRequestId?:string;atomicRequestId?:string};
 export async function reviewPartyHuntMixedCheckpoint23(pool:ChestPoolV70,ports:SettlementPorts,request:MixedReviewRequest23,qaEnabled=false){
  if(!request||(request.compareRequestId!==undefined&&(request.kind!=='status'||typeof request.compareRequestId!=='string'||
-  !/^[A-Za-z0-9:_-]{8,128}$/.test(request.compareRequestId)||request.compareRequestId===request.requestId)))fail('invalid_mixed_checkpoint_request');
+  !/^[A-Za-z0-9:_-]{8,128}$/.test(request.compareRequestId)||request.compareRequestId===request.requestId))||
+  (request.atomicRequestId!==undefined&&(request.kind!=='status'||!request.compareRequestId||typeof request.atomicRequestId!=='string'||
+   !/^[A-Za-z0-9_-]{8,128}$/.test(request.atomicRequestId))))fail('invalid_mixed_checkpoint_request');
  return reviewSettlement(pool,ports,request,qaEnabled,undefined,undefined,false,undefined,undefined,request);
 }
 async function reviewSettlement(pool:ChestPoolV70,ports:{
@@ -280,6 +284,8 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
    });
    const review=await run(mixedCheckpoint);
    let terminalComparisonPassed=false;
+   let commitPlan:null|{digest:string;blockers:string[];contributionCount:number;expectedWalletGold:number;nextWalletGold:number;nextRevision:number;combatXp:number;combatGold:number;combatKills:number;canonicalCommitAuthorized:false}=null;
+   let atomic:Awaited<ReturnType<typeof rehearsePartyMixedAtomicCommit23>>|null=null;
    if(mixedCheckpoint.compareRequestId!==undefined){
     const peer=await run({accountId:scope.accountId,characterId:scope.characterId,expectedRevision:scope.expectedRevision,requestId:mixedCheckpoint.compareRequestId,kind:'status'});
     if(peer.wrote||!review.metadata.completed||!peer.metadata.completed||review.metadata.endMs!==peer.metadata.endMs||
@@ -287,6 +293,19 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      fail('mixed_checkpoint_peer_not_independent_or_complete');
     if(digest(review.projection)!==digest(peer.projection)||digest(review.journal)!==digest(peer.journal))fail('mixed_checkpoint_terminal_partition_diverged');
     terminalComparisonPassed=true;
+    const commitScope:PartyMixedCommitScope23={accountId:scope.accountId,characterId:scope.characterId,expectedRevision:scope.expectedRevision,
+     sourceDigest,equipmentDigest,buildDigest:digest(lockedTreeRow),startedAtMs,endMs:review.metadata.endMs};
+    const plan=planPartyMixedCommitReview23(commitScope,state,review.projection.projected.state,review.journal.projected);
+    commitPlan={digest:digest(plan),blockers:plan.blockers,contributionCount:plan.contributions.length,expectedWalletGold:plan.expectedWalletGold,
+     nextWalletGold:plan.nextWalletGold,nextRevision:plan.nextRevision,combatXp:plan.combatXp,combatGold:plan.combatGold,combatKills:plan.combatKills,canonicalCommitAuthorized:false};
+    if(mixedCheckpoint.atomicRequestId!==undefined){
+     atomic=await rehearsePartyMixedAtomicCommit23(tx,{requestId:mixedCheckpoint.atomicRequestId,scope:commitScope,source:state,
+      projected:review.projection.projected.state,journal:review.journal.projected,proof:[
+       {sessionId:review.metadata.sessionId,checkpointDigest:review.metadata.checkpointDigest,partitionDigest:review.metadata.partitionDigest},
+       {sessionId:peer.metadata.sessionId,checkpointDigest:peer.metadata.checkpointDigest,partitionDigest:peer.metadata.partitionDigest}
+      ]});
+     if(atomic.receipt.planDigest!==commitPlan.digest)fail('mixed_atomic_plan_diverged');
+    }
    }
    const summarize=(lane:Lane)=>({reward:null,projectedSaveDigest:digest(lane.state),characterXp:lane.state.character?.xp??null,
     gold:lane.state.character?.gold??null,hp:lane.state.character?.currentHp??null,barrier:null,legs:lane.legs,throughMs:lane.throughMs,
@@ -295,11 +314,12 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     inFlight:lane.cursor?{throughMs:lane.cursor.throughMs,kills:lane.cursor.completed.length,hp:lane.cursor.hp,cursorDigest:digest(lane.cursor),rewardsApplied:false as const}:null});
    const baseline=summarize(review.projection.baseline),projected=summarize(review.projection.projected);
    if(digest(state)!==sourceDigest)fail('source_state_mutated');
-   await tx.query(review.wrote?'COMMIT':'ROLLBACK');began=false;
+   await tx.query(review.wrote||atomic?.wrote?'COMMIT':'ROLLBACK');began=false;
    return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
     equipmentDigest,startedAtMs,throughMs:Math.min(baseline.throughMs,projected.throughMs),baseline,projected,truncated:review.metadata.endMs<now,
     mixedCheckpoint:{...review.metadata,terminalComparisonPassed,peerComparisonRequired:!terminalComparisonPassed,
-     journalDigest:digest(review.journal),baselineSettlements:review.journal.baseline.length,projectedSettlements:review.journal.projected.length},reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
+     journalDigest:digest(review.journal),baselineSettlements:review.journal.baseline.length,projectedSettlements:review.journal.projected.length,
+     commitPlan,atomicShadowReceipt:atomic?{...atomic.receipt,replayed:atomic.replayed}:null},reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
   }
   if(queueHandoff==='repeated'){
    const endMs=Math.min(now,startedAtMs+300000);

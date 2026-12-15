@@ -144,6 +144,11 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   const talentReview=authorizeTalentEngineReview(input,talentReviewAuthority,all,(now,actor,intent,amount)=>{
     events.push({atMs:now,type:intent.channel==='secondary_shield'?'shield':intent.channel==='secondary_heal'?'heal':'passive_trigger',actorId:actor.definition.id,targetId:intent.targetId,
       abilityId:intent.sourceId,amount,detail:'private_qa_mastery:'+intent.action});
+  },row=>{
+    // Lifecycle details carry post-event remaining HP for private replay.
+    events.push({atMs:row.atMs,type:row.kind==='granted'?'shield':'passive_trigger',actorId:row.ownerId,targetId:row.targetId,
+      abilityId:row.sourceId,amount:row.amount,expiresAtMs:row.expiresAt,
+      detail:'private_qa_mastery:barrier:'+row.kind+':'+row.remaining});
   });
   let runCapstone:(actor:CombatantState,kind:CapstoneTriggerV2,now:number,target?:CombatantState,ctx?:CapstoneContextV2)=>void=()=>{};
   let runReactive:(actor:CombatantState,kind:ReactiveTriggerV2,now:number,target?:CombatantState,ctx?:ReactiveContextV2)=>void=()=>{};
@@ -1031,6 +1036,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   };
   for(let now=0; now<=maxMs; now+=tick){
     talentReview?.tick(now);
+    const shieldRead=(actor:CombatantState,throughMs=now)=>talentReview?.availableShield(actor,now,throughMs)??actor.shield;
     if(privateDamageGem){
       const life=privateDamageGem.tickLifecycle(now);
       for(const row of life.expired){
@@ -1122,12 +1128,12 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     }
 
     for(const actor of all){ if(!actor.alive)continue; const allies=actor.definition.team==='players'?players:enemies, foes=actor.definition.team==='players'?enemies:players;
-      if(actor.casting && actor.casting.completesAt<=now){ const ab=actor.definition.abilities.find(a=>a.id===actor.casting!.abilityId); const target=all.find(x=>x.definition.id===actor.casting!.targetId); actor.casting=undefined; const emergencyReplacement=tacticalAi&&ab&&!target?.alive&&emergencySupportRankV2(ab,actor,allies,foes)>0
-        ?supportTargetsV2(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:emergency_retarget`,ab)[0]:undefined;
+      if(actor.casting && actor.casting.completesAt<=now){ const ab=actor.definition.abilities.find(a=>a.id===actor.casting!.abilityId); const target=all.find(x=>x.definition.id===actor.casting!.targetId); actor.casting=undefined; const emergencyReplacement=tacticalAi&&ab&&!target?.alive&&emergencySupportRankV2(ab,actor,allies,foes,shieldRead)>0
+        ?supportTargetsV2(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:emergency_retarget`,ab,undefined,shieldRead)[0]:undefined;
         const resolvedTarget=target?.alive?target:emergencyReplacement;
         if(ab&&resolvedTarget?.alive){events.push({atMs:now,type:'cast_complete',actorId:actor.definition.id,targetId:resolvedTarget.definition.id,abilityId:ab.id});gemOnAbilityUsedV1(now,actor,ab);emitGemState(now); const executed=spend(actor,ab,now);for(const fx of executed.effects){ for(const t of (tacticalAi&&pureSingleHealV2(actor,ab)&&resolvedTarget.hp<resolvedTarget.definition.stats.maxHp&&
           (hpPct(resolvedTarget)<CRITICAL_SUPPORT_HP_V2||!allies.some(a=>a.alive&&hpPct(a)<CRITICAL_SUPPORT_HP_V2))
-          ?[resolvedTarget]:tacticalAi?supportTargetsV2(fx.target??ab.target,actor,allies,foes,rng,`${now}:${ab.id}:target`,ab,fx):targetsFor(fx.target??ab.target,actor,allies,foes,rng,`${now}:${ab.id}:target`)))applyEffect(now,actor,t,fx,ab.id); }finishPrivateGemAction(now,actor,ab.id); } }
+          ?[resolvedTarget]:tacticalAi?supportTargetsV2(fx.target??ab.target,actor,allies,foes,rng,`${now}:${ab.id}:target`,ab,fx,shieldRead):targetsFor(fx.target??ab.target,actor,allies,foes,rng,`${now}:${ab.id}:target`)))applyEffect(now,actor,t,fx,ab.id); }finishPrivateGemAction(now,actor,ab.id); } }
       if(actor.casting)continue;
       // A summoned V2 Thunder Totem must finish its 2/4/6s pulse train.
       // Otherwise base haste shortens its 6s cooldown to ~5.6s, AI
@@ -1136,7 +1142,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       // Cast completion has already settled. Cache only this actor's read-only
       // selection; never reuse after an effect or for another actor on the same tick.
       let pressureMemo:CombatantState[]|undefined;
-      const pressureFor=()=>pressureMemo??=incomingBossPressureV2(now,allies,foes,mitigationConstant);
+      const pressureFor=()=>pressureMemo??=incomingBossPressureV2(now,allies,foes,mitigationConstant,shieldRead);
       const uncachedHealPlan=(a:AbilityDefinition)=>tacticalAi?coordinatedHealV2(actor,a,allies,foes,now,mitigationConstant,pressureFor):undefined;
       const healPlanFor=tacticalAi&&supportV2(actor)?memoizeCombatQuery(uncachedHealPlan):uncachedHealPlan;
       const uncachedAvailable=(a:AbilityDefinition)=>{
@@ -1145,7 +1151,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
         return !(tacticalAi&&actor.combatV2&&a.id.includes(':v2:')&&a.target==='interruptible_casting_enemy'&&
           !foes.some(e=>e.alive&&e.casting&&e.definition.abilities.some(b=>b.id===e.casting!.abilityId&&b.interruptible)))&&
         !(healPlan&&!healPlan.target)&&
-        (!tacticalAi||!redundantPureShieldV2(actor,a,allies,foes,now,mitigationConstant,pressureFor))&&
+        (!tacticalAi||!redundantPureShieldV2(actor,a,allies,foes,now,mitigationConstant,pressureFor,shieldRead))&&
         !(actor.combatV2?.activeTotem&&
           actor.definition.combatV2?.resource==='resonance'&&
           a.name==='Thunder Totem'&&a.id.includes(':v2:'));
@@ -1161,7 +1167,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
           // Already sorted by authored priority: ties preserve that order.
           for(const candidate of ordered){
             if(!available(candidate))continue;
-            const rank=emergencySupportRankV2(candidate,actor,allies,foes);
+            const rank=emergencySupportRankV2(candidate,actor,allies,foes,shieldRead);
             if(rank>emergencyRank){emergencyRank=rank;ab=candidate;}
             if(emergencyRank===2)break;
           }
@@ -1187,18 +1193,19 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
         }
       }
       if(tacticalAi&&tankV2(actor)){
-        const decision=tankProtectionDecisionV2(actor,ordered,allies,foes,now,mitigationConstant,pressureFor);
+        const decision=tankProtectionDecisionV2(actor,ordered,allies,foes,now,mitigationConstant,pressureFor,shieldRead);
         if(decision){ab=decision.ability;predictiveTargets=decision.targets;}
       }
       if(tacticalAi&&damageV2(actor)){
-        const decision=damageTacticsV2(actor,ordered,allies,foes,now,mitigationConstant);
+        const decision=damageTacticsV2(actor,ordered,allies,foes,now,mitigationConstant,shieldRead);
         if(decision){ab=decision.ability;predictiveTargets=decision.targets;}
         else if(ab)ab=sequenceDamageActionV2(actor,ab,ordered,foes,now,available,sequenceHoldsV2);
       }
       if(ab){ const coordinated=healPlanFor(ab);
-        const ts=predictiveTargets??(coordinated?.target?[coordinated.target]:tacticalAi?supportTargetsV2(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:select`,ab):targetsFor(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:select`)); const t=ts[0]; if(t){ sequenceHoldsV2.delete(actor.definition.id+':'+ab.id); actor.cooldownReadyAt[ab.id]=now+Math.round(ab.cooldownMs/cadence(actor,now,ab.id)); if(ab.castTimeMs>0){actor.casting={abilityId:ab.id,completesAt:now+ab.castTimeMs,targetId:t.definition.id};events.push({atMs:now,type:'cast_start',actorId:actor.definition.id,targetId:t.definition.id,abilityId:ab.id});}else{gemOnAbilityUsedV1(now,actor,ab);emitGemState(now);const executed=spend(actor,ab,now);for(const fx of executed.effects){for(const x of (fx.target&&!(((tacticalAi&&(tankV2(actor)||damageV2(actor)))&&predictiveTargets||coordinated?.target)&&fx.target===ab.target)?(tacticalAi?supportTargetsV2(fx.target,actor,allies,foes,rng,`${now}:${ab.id}:effect`,ab,fx):targetsFor(fx.target,actor,allies,foes,rng,`${now}:${ab.id}:effect`)):ts)){if(x.alive)applyEffect(now,actor,x,fx,ab.id);}}finishPrivateGemAction(now,actor,ab.id);} continue; } }
+        const ts=predictiveTargets??(coordinated?.target?[coordinated.target]:tacticalAi?supportTargetsV2(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:select`,ab,undefined,shieldRead):targetsFor(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:select`)); const t=ts[0]; if(t){ sequenceHoldsV2.delete(actor.definition.id+':'+ab.id); actor.cooldownReadyAt[ab.id]=now+Math.round(ab.cooldownMs/cadence(actor,now,ab.id)); if(ab.castTimeMs>0){actor.casting={abilityId:ab.id,completesAt:now+ab.castTimeMs,targetId:t.definition.id};events.push({atMs:now,type:'cast_start',actorId:actor.definition.id,targetId:t.definition.id,abilityId:ab.id});}else{gemOnAbilityUsedV1(now,actor,ab);emitGemState(now);const executed=spend(actor,ab,now);for(const fx of executed.effects){for(const x of (fx.target&&!(((tacticalAi&&(tankV2(actor)||damageV2(actor)))&&predictiveTargets||coordinated?.target)&&fx.target===ab.target)?(tacticalAi?supportTargetsV2(fx.target,actor,allies,foes,rng,`${now}:${ab.id}:effect`,ab,fx,shieldRead):targetsFor(fx.target,actor,allies,foes,rng,`${now}:${ab.id}:effect`)):ts)){if(x.alive)applyEffect(now,actor,x,fx,ab.id);}}finishPrivateGemAction(now,actor,ab.id);} continue; } }
       if(actor.nextBasicAt<=now){ const t=chooseEnemy(actor,foes,rng,`${now}:${actor.definition.id}:basic`); if(t){talentReview?.begin(now,actor,'BASIC');beginPrivateGemAction(now,actor,'BASIC');applyDamage(now,actor,t,{kind:'damage',coeff:actor.definition.basicAttackCoeff,damageType:'physical',threatMultiplier:actor.definition.role==='tank'?2.5:1},'BASIC');finishPrivateGemAction(now,actor,'BASIC');actor.nextBasicAt=now+Math.round(actor.definition.basicAttackMs/cadence(actor,now,'BASIC'));} }
     }
+    talentReview?.tick(now);
     captureVisual(now);
   }
   captureVisual(maxMs,true);

@@ -6,13 +6,16 @@ import {living,hpPct,modifier,threatenedAlly,targetsFor,conditionOk,memoizeComba
 // Emergency triage changes only selected support-class V2 abilities. Preserve
 // ordinary threatened-target shielding, cleanse targeting and legacy order.
 export const CRITICAL_SUPPORT_HP_V2=.30;
+/** Optional review-only projection; no mutation of native shield state. */
+export type ShieldReadV2=(actor:CombatantState,throughMs?:number)=>number;
+const nativeShieldV2:ShieldReadV2=actor=>actor.shield;
 export const supportV2=(actor:CombatantState)=>Boolean(actor.combatV2&&
   actor.definition.team==='players'&&actor.definition.role==='support');
 const supportAbilityV2=(actor:CombatantState,a:AbilityDefinition)=>supportV2(actor)&&a.id.includes(':v2:');
 const allyRuleV2=(rule:TargetRule)=>rule==='self'||rule==='lowest_hp_ally'||
   rule==='lowest_hp_ally_with_dot'||rule==='two_lowest_hp_allies'||rule==='all_allies'||rule==='threatened_ally';
 function criticalSupportTargetsV2(rule:TargetRule,actor:CombatantState,
-  allies:CombatantState[],foes:CombatantState[],kind:'heal'|'shield'):CombatantState[]{
+  allies:CombatantState[],foes:CombatantState[],kind:'heal'|'shield',shieldRead:ShieldReadV2=nativeShieldV2):CombatantState[]{
   if(!allyRuleV2(rule))return [];
   let candidates=living(allies);
   if(rule==='self')candidates=candidates.filter(a=>a===actor);
@@ -29,7 +32,7 @@ function criticalSupportTargetsV2(rule:TargetRule,actor:CombatantState,
   if(rule==='lowest_hp_ally'||rule==='lowest_hp_ally_with_dot')candidates=sorted.slice(0,1);
   else if(rule==='two_lowest_hp_allies')candidates=sorted.slice(0,2);
   else candidates=sorted;
-  const critical=candidates.filter(a=>hpPct(a)<CRITICAL_SUPPORT_HP_V2&&(kind==='heal'||a.shield<=0));
+  const critical=candidates.filter(a=>hpPct(a)<CRITICAL_SUPPORT_HP_V2&&(kind==='heal'||shieldRead(a)<=0));
   if(rule==='threatened_ally'){
     const threatened=threatenedAlly(allies,foes);
     return threatened&&critical.includes(threatened)?[threatened]:critical.slice(0,1);
@@ -37,26 +40,26 @@ function criticalSupportTargetsV2(rule:TargetRule,actor:CombatantState,
   return critical;
 }
 export function emergencySupportRankV2(a:AbilityDefinition,actor:CombatantState,
-  allies:CombatantState[],foes:CombatantState[]):number{
+  allies:CombatantState[],foes:CombatantState[],shieldRead:ShieldReadV2=nativeShieldV2):number{
   if(!supportAbilityV2(actor,a)||!allyRuleV2(a.target))return 0;
   let rank=0;
   for(const fx of a.effects){
     if(fx.kind!=='heal'&&fx.kind!=='shield')continue;
     if((fx.coeff??0)<=0&&(fx.flat??0)<=0)continue;
-    if(criticalSupportTargetsV2(fx.target??a.target,actor,allies,foes,fx.kind).length)
+    if(criticalSupportTargetsV2(fx.target??a.target,actor,allies,foes,fx.kind,shieldRead).length)
       rank=Math.max(rank,fx.kind==='heal'?2:1);
   }
   return rank;
 }
 export function supportTargetsV2(rule:TargetRule,actor:CombatantState,allies:CombatantState[],
-  foes:CombatantState[],rng: Pick<CombatRng, 'pick'>,label:string,a:AbilityDefinition,fx?:AbilityEffect):CombatantState[]{
+  foes:CombatantState[],rng: Pick<CombatRng, 'pick'>,label:string,a:AbilityDefinition,fx?:AbilityEffect,shieldRead:ShieldReadV2=nativeShieldV2):CombatantState[]{
   if(supportAbilityV2(actor,a)&&(rule==='threatened_ally'||rule==='lowest_hp_ally'||
     rule==='lowest_hp_ally_with_dot')){
     const effects=fx?[fx]:a.effects.filter(e=>(e.target??a.target)===rule);
     // Prefer heal targeting if this shared target has both kinds.
     const kind=effects.some(e=>e.kind==='heal')?'heal':effects.some(e=>e.kind==='shield')?'shield':undefined;
     if(kind){
-      const urgent=criticalSupportTargetsV2(rule,actor,allies,foes,kind);
+      const urgent=criticalSupportTargetsV2(rule,actor,allies,foes,kind,shieldRead);
       if(urgent.length)return urgent;
     }
   }
@@ -67,9 +70,9 @@ export function supportTargetsV2(rule:TargetRule,actor:CombatantState,allies:Com
 // nominal noncritical estimate, not an RNG peek or a promised damage result.
 const SUPPORT_FORECAST_WINDOW_MS_V2=1500;
 export function incomingBossPressureV2(now:number,allies:CombatantState[],foes:CombatantState[],
-  mitigationConstant:number):CombatantState[]{
+  mitigationConstant:number,shieldRead:ShieldReadV2=nativeShieldV2):CombatantState[]{
   const live=living(allies);
-  const totals=new Map<CombatantState,number>();
+  const totals=new Map<CombatantState,number>(),through=new Map<CombatantState,number>();
   for(const boss of foes){
     const cast=boss.casting;
     // Players act before enemies in the existing actor loop. A due cast
@@ -96,11 +99,11 @@ export function incomingBossPressureV2(now:number,allies:CombatantState[],foes:C
           Math.max(.1,1+modifier(boss,'damage_done',now))*
           Math.max(.1,1+modifier(target,'damage_taken',now))*
           (boss.definition.alchemyModifiers?.outgoing??1)*(target.definition.alchemyModifiers?.incoming??1);
-        if(Number.isFinite(raw)&&raw>0)totals.set(target,(totals.get(target)??0)+raw);
+        if(Number.isFinite(raw)&&raw>0){totals.set(target,(totals.get(target)??0)+raw);through.set(target,Math.max(through.get(target)??now,cast.completesAt));}
       }
     }
   }
-  const net=(target:CombatantState)=>Math.max(0,(totals.get(target)??0)-target.shield);
+  const net=(target:CombatantState)=>Math.max(0,(totals.get(target)??0)-shieldRead(target,through.get(target)??now));
   return [...totals.keys()].filter(target=>net(target)>0&&
     (net(target)>=target.definition.stats.maxHp*.20||
      (target.hp>=target.definition.stats.maxHp*CRITICAL_SUPPORT_HP_V2&&
@@ -139,14 +142,14 @@ export const tankV2=(actor:CombatantState)=>Boolean(actor.combatV2&&
 type TankDecisionV2={ability:AbilityDefinition;targets:CombatantState[];rank:number;coverage:number};
 export function tankProtectionDecisionV2(actor:CombatantState,ordered:AbilityDefinition[],
   allies:CombatantState[],foes:CombatantState[],now:number,mitigationConstant:number,
-  pressureFor=()=>incomingBossPressureV2(now,allies,foes,mitigationConstant)):TankDecisionV2|undefined{
+  pressureFor=()=>incomingBossPressureV2(now,allies,foes,mitigationConstant),shieldRead:ShieldReadV2=nativeShieldV2):TankDecisionV2|undefined{
   if(!tankV2(actor))return;
   const pressure=pressureFor();
   const critical=living(allies).filter(a=>hpPct(a)<CRITICAL_SUPPORT_HP_V2);
   if(!pressure.length&&!critical.length)return;
   const dangerous=foes.filter(b=>b.alive&&b.definition.boss&&b.casting&&
     b.casting.completesAt>=now&&b.definition.abilities.some(a=>a.id===b.casting!.abilityId&&a.interruptible)&&
-    incomingBossPressureV2(now,allies,[b],mitigationConstant).length>0)
+    incomingBossPressureV2(now,allies,[b],mitigationConstant,shieldRead).length>0)
     .sort((a,b)=>a.casting!.completesAt-b.casting!.completesAt||a.definition.id.localeCompare(b.definition.id));
   let best:TankDecisionV2|undefined;
   const consider=(ability:AbilityDefinition,targets:CombatantState[],rank:number,coverage:number)=>{
@@ -174,7 +177,7 @@ export function tankProtectionDecisionV2(actor:CombatantState,ordered:AbilityDef
     // forecast pressure through the same nominal estimator used by support.
     const canProtect=(t:CombatantState)=>shield||ward&&modifier(t,'damage_taken',now)>=0;
     const emergency=(t:CombatantState)=>critical.includes(t)&&
-      (heal&&eligible||shield&&t.shield<=0||ward&&modifier(t,'damage_taken',now)>=0);
+      (heal&&eligible||shield&&shieldRead(t)<=0||ward&&modifier(t,'damage_taken',now)>=0);
     const predicted=(t:CombatantState)=>pressure.includes(t)&&canProtect(t);
     const orderedCritical=[...critical].sort((a,b)=>hpPct(a)-hpPct(b)||a.definition.id.localeCompare(b.definition.id));
     const pool=a.target==='self'?[actor]:a.target==='all_allies'?living(allies):
@@ -192,7 +195,7 @@ export function tankProtectionDecisionV2(actor:CombatantState,ordered:AbilityDef
 export const damageV2=(actor:CombatantState)=>Boolean(actor.combatV2&&
   actor.definition.team==='players'&&actor.definition.role==='damage');
 export function damageTacticsV2(actor:CombatantState,ordered:AbilityDefinition[],
-  allies:CombatantState[],foes:CombatantState[],now:number,mitigationConstant:number):TankDecisionV2|undefined{
+  allies:CombatantState[],foes:CombatantState[],now:number,mitigationConstant:number,shieldRead:ShieldReadV2=nativeShieldV2):TankDecisionV2|undefined{
   if(!damageV2(actor))return;
   const ready=ordered.filter(a=>a.id.includes(':v2:')&&a.castTimeMs===0&&
     (actor.cooldownReadyAt[a.id]??0)<=now&&conditionOk(a,actor,allies,foes));
@@ -217,7 +220,7 @@ export function damageTacticsV2(actor:CombatantState,ordered:AbilityDefinition[]
     (e.durationMs??5000)>=1000);
   const dangerous=live.filter(e=>e.definition.boss&&e.casting&&e.casting.completesAt>=now&&
     e.definition.abilities.some(a=>a.id===e.casting!.abilityId&&a.interruptible)&&
-    incomingBossPressureV2(now,allies,[e],mitigationConstant).length>0)
+    incomingBossPressureV2(now,allies,[e],mitigationConstant,shieldRead).length>0)
     .sort((a,b)=>a.casting!.completesAt-b.casting!.completesAt||a.definition.id.localeCompare(b.definition.id));
   if(dangerous.length){
     const interrupt=ready.find(a=>a.target==='interruptible_casting_enemy'&&
@@ -234,7 +237,7 @@ export function damageTacticsV2(actor:CombatantState,ordered:AbilityDefinition[]
         const nominal=direct(a).reduce((n,e)=>n+damageAfterMitigation(
           actor.definition.stats.attackPower,e.coeff??0,e.damageType==='true'?0:
             defenseMitigation(target.definition.stats.defense,mitigationConstant),1)+(e.flat??0),0);
-        if(nominal>=target.hp+target.shield)offer(a,target,4,-strength(a));
+        if(nominal>=target.hp+shieldRead(target))offer(a,target,4,-strength(a));
       }
     }
     for(const a of current){
@@ -297,14 +300,14 @@ export function coordinatedHealV2(actor:CombatantState,a:AbilityDefinition,allie
 }
 export function redundantPureShieldV2(actor:CombatantState,a:AbilityDefinition,allies:CombatantState[],
   foes:CombatantState[],now:number,mitigationConstant:number,
-  pressureFor=()=>incomingBossPressureV2(now,allies,foes,mitigationConstant)):boolean{
+  pressureFor=()=>incomingBossPressureV2(now,allies,foes,mitigationConstant),shieldRead:ShieldReadV2=nativeShieldV2):boolean{
   if(!(supportV2(actor)||tankV2(actor))||!a.id.includes(':v2:')||a.castTimeMs!==0||
     !a.effects.length||!a.effects.every(e=>e.kind==='shield'&&!e.shieldReflectPct&&
       (!e.target||e.target===a.target)))return false;
   const live=living(allies);
   const targets=a.target==='self'?[actor]:a.target==='all_allies'?live:
     a.target==='threatened_ally'?[threatenedAlly(allies,foes)??[...live].sort((a,b)=>hpPct(a)-hpPct(b)||a.definition.id.localeCompare(b.definition.id))[0]].filter((t):t is CombatantState=>Boolean(t)):[];
-  if(!targets.length||!targets.every(t=>hpPct(t)>=CRITICAL_SUPPORT_HP_V2&&t.shield>=t.definition.stats.maxHp*.20))return false;
+  if(!targets.length||!targets.every(t=>hpPct(t)>=CRITICAL_SUPPORT_HP_V2&&shieldRead(t)>=t.definition.stats.maxHp*.20))return false;
   const pressure=pressureFor();
   return !targets.some(t=>pressure.includes(t));
 }

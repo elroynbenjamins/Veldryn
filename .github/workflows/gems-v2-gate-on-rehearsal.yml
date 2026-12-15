@@ -10,7 +10,7 @@ permissions:
 jobs:
   gate_on:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,8 +22,13 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
-      - run: pnpm --dir backend install --frozen-lockfile
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install both locked dependency sets (shared mobile source is compiled by backend)
+        run: |
+          pnpm --dir backend install --frozen-lockfile --prefer-offline
+          pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
       - name: Enable gates only in the ephemeral checkout, compile and exercise actual command paths
         env:
           GEMS_V2_GATE_ON_QA: '1'

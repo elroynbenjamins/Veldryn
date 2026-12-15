@@ -40,9 +40,9 @@ type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly Ef
 const tokens=new WeakMap<object,{inputDigest:string;row:Row}>();
 const supported=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_retaliation','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_aegis','effect_mercy','effect_renewal','effect_benediction','effect_shared_resolve','effect_sustenance','effect_battle_rhythm']);
 // Initial mastery coexistence is limited to resolved damage, mitigation and
-// Speed. Families generating extra HP/shields or support multipliers need
-// explicit provenance and secondary capacity reconciliation first.
-const masterySafeFamilies=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark']);
+// Speed, same-caster support output, and Mercy-owned barriers. Aegis and
+// terminal recovery families remain gated pending precise provenance.
+const masterySafeFamilies=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_mercy','effect_benediction','effect_shared_resolve','effect_battle_rhythm']);
 const fail=(why:string):never=>{throw Error('private_damage_gem_review_'+why);};
 export function issuePrivateDamageGemAuthorityV2<P extends Projection>(input:CombatInput,p:P,
  verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
@@ -139,6 +139,14 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
  return {
   defenseFraction,
   masteryCoexistenceEligible:()=>row.groups.every(g=>masterySafeFamilies.has(g.familyId)),
+  // Read only exact live segments. Mercy is entirely secondary; Aegis owns
+  // a full authored shield and MUST NOT be counted as pure bonus HP.
+  masteryOwnedShieldHp(now:number,target:CombatantState,through=now){
+   return barriers.filter(x=>x.recipientId===target.definition.id&&x.expiresAt>Math.max(now,through)).reduce((n,x)=>n+x.remaining,0);
+  },
+  masteryMercyBonusHp(now:number,target:CombatantState){
+   return barriers.filter(x=>x.origin==='mercy'&&x.recipientId===target.definition.id&&x.expiresAt>now).reduce((n,x)=>n+x.remaining,0);
+  },
   onDefensiveAction(now:number,actor:CombatantState,abilityId:string){
    const g=groups.get('effect_bulwark');
    const ability=actor.definition.abilities.find(x=>x.id===abilityId);

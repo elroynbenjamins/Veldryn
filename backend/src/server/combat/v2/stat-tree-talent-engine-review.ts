@@ -201,7 +201,7 @@ type IntentTrace=(now:number,actor:CombatantState,intent:TalentIntentDraft,amoun
  * still apply at the engine's actual damage/speed calculation.
  */
 export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngineReviewAuthority|undefined,
- actors:readonly CombatantState[],trace:IntentTrace,barrierTrace:(event:TalentBarrierEventDraft)=>void=()=>{}){
+ actors:readonly CombatantState[],trace:IntentTrace,barrierTrace:(event:TalentBarrierEventDraft)=>void=()=>{},gemMercyHp:(now:number,target:CombatantState)=>number=()=>0){
  if(token===undefined)return undefined;
  const scope=issued.get(token);if(!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('input_identity');
  if(scope.conditional===false)return undefined;
@@ -227,13 +227,21 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  const contributions=(rows:readonly TalentIntentDraft[],channel:string)=>rows.filter(r=>r.channel===channel&&r.unit==='fraction').map(r=>({sourceId:r.sourceId,amount:r.amount}));
  // Secondary plans are scaled once per observation using original units. The
  // timed shield ledger separately limits total remaining shield capacity.
+ function barrierCapacity(now:number,dest:CombatantState){
+  const existing=gemMercyHp(now,dest);
+  if(!finite(existing)||existing<0)return fail('mixed_gem_barrier_budget');
+  return Math.max(0,dest.definition.stats.maxHp*CAPS.secondary_shield-existing);
+ }
+ function reconcileBarrierCapacity(now:number,dest:CombatantState){
+  shields.limitCapacity(now,id(dest),barrierCapacity(now,dest));
+ }
  function secondaryPlans(secondaryNow:number,actor:CombatantState,rows:readonly TalentIntentDraft[]){
   const groups=new Map<string,TalentIntentDraft[]>();
   for(const row of rows){const key=JSON.stringify([row.channel,row.targetId,row.abilityId??null]);groups.set(key,[...(groups.get(key)??[]),row]);}
   const result:TalentIntentDraft[]=[];
   for(const group of groups.values()){
    const first=group[0],dest=actors.find(a=>id(a)===first.targetId);if(!dest)continue;
-   const cap=first.channel==='secondary_shield'?dest.definition.stats.maxHp*CAPS.secondary_shield:
+   const cap=first.channel==='secondary_shield'?barrierCapacity(secondaryNow,dest):
     first.channel==='secondary_heal'?dest.definition.stats.maxHp*CAPS.secondary_heal:
     first.channel==='other_skill_cooldown_reduction'&&first.abilityId?Math.max(0,(actor.cooldownReadyAt[first.abilityId]??0)-secondaryNow)*CAPS.other_skill_cooldown_reduction:undefined;
    if(cap===undefined){result.push(...group);continue;}
@@ -252,7 +260,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
     const actual=Math.min(intent.amount,Math.max(0,dest.definition.stats.maxHp-dest.hp));if(actual<=0)continue;
     dest.hp+=actual;actor.healingDone+=actual;trace(now,actor,intent,actual);
    }else if(intent.channel==='secondary_shield'&&actor.alive&&dest.alive&&dest.hp>0&&dest.definition.team===actor.definition.team){
-    shields.grant(now,id(actor),id(dest),intent.sourceId,intent.amount,intent.durationMs,dest.definition.stats.maxHp*CAPS.secondary_shield);
+    shields.grant(now,id(actor),id(dest),intent.sourceId,intent.amount,intent.durationMs,barrierCapacity(now,dest));
    }else if(intent.action==='enemy_damage_reduction'&&dest.definition.team!==actor.definition.team){
     const owned=enemyReductions.get(id(dest))??new Map<string,ActiveReduction>();
     owned.set(id(actor)+':'+intent.sourceId,{amount:intent.amount,expiresAt:now+intent.durationMs});enemyReductions.set(id(dest),owned);trace(now,actor,intent,intent.amount);
@@ -385,7 +393,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
    basicAttackRemainingMs:Math.max(0,p.nextBasicAt-end)}]));
   completedRooms.set(result,{scope,fingerprint:JSON.stringify(result),playersFingerprint:JSON.stringify(input.players),roomIndex:scope.roomIndex??0,carry,checkpoints});
  }
- return Object.freeze({completeRoom,begin,finish,spend,damage,penetration,incoming,reduction,healReceived,healed,debuff,nativeGrant,absorbed,absorbTalent,tick,availableShield,fatal,lowAlly,periodic,
+ return Object.freeze({completeRoom,begin,finish,spend,damage,penetration,incoming,reduction,healReceived,healed,debuff,nativeGrant,absorbed,absorbTalent,tick,availableShield,reconcileBarrierCapacity,fatal,lowAlly,periodic,
   shield:(source:CombatantState,abilityId:string)=>native(source,abilityId)&&actions.get(id(source))?.abilityId===abilityId?reconcileGemTalentPositiveDraft('armor_to_shield_multiplier',project(source,'armor_to_shield_multiplier')).talentFraction:0,
   speed:(source:CombatantState,now:number)=>runtimes.get(id(source))?.speedBonus(now)??0});
 }

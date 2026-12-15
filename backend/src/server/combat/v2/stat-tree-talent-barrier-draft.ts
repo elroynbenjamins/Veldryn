@@ -2,7 +2,7 @@
  * native shield pools, resource state, HP, reflect, gem ownership or RNG.
  */
 export type TalentBarrierDraft=Readonly<{ownerId:string;targetId:string;sourceId:string;remaining:number;expiresAt:number}>;
-export type TalentBarrierEventDraft=Readonly<TalentBarrierDraft&{atMs:number;kind:'granted'|'replaced'|'absorbed'|'expired'|'recipient_lost';amount:number}>;
+export type TalentBarrierEventDraft=Readonly<TalentBarrierDraft&{atMs:number;kind:'granted'|'replaced'|'absorbed'|'expired'|'recipient_lost'|'budget_limited';amount:number}>;
 const finite=(n:number)=>Number.isFinite(n)&&n>=0;
 const key=(r:Pick<TalentBarrierDraft,'ownerId'|'targetId'|'sourceId'>)=>JSON.stringify([r.targetId,r.ownerId,r.sourceId]);
 const order=(a:string,b:string)=>a<b?-1:a>b?1:0;
@@ -48,10 +48,26 @@ export function createTalentBarrierLedgerDraft(emit:(event:TalentBarrierEventDra
   }
   return requested-left;
  }
+ /** Gem priority: if an original gem grant arrives after a mastery grant,
+  * release only excess mastery HP, newest grants first. This is not a hit,
+  * expiry, shield break or recovery trigger. */
+ function limitCapacity(now:number,targetId:string,capHp:number){
+  if(!finite(now)||!finite(capHp))throw Error('mastery_barrier_capacity');
+  expire(now);
+  let excess=Math.max(0,available(targetId,now)-capHp);
+  for(const [k,row] of [...rows].reverse()){
+   if(excess<=0)break;if(row.targetId!==targetId)continue;
+   const amount=Math.min(excess,row.remaining),remaining=row.remaining-amount;
+   excess-=amount;
+   const next={...row,remaining};
+   if(remaining>0)rows.set(k,next);else rows.delete(k);
+   event('budget_limited',now,next,amount);
+  }
+ }
  function snapshot(now:number){
   return [...rows.values()].filter(r=>r.expiresAt>now).sort((a,b)=>order(key(a),key(b))).map(r=>({...r}));
  }
- return Object.freeze({grant,absorb,expire,available,snapshot});
+ return Object.freeze({grant,absorb,expire,available,limitCapacity,snapshot});
 }
 /** Replay-only projection from authoritative lifecycle events. It uses
  * post-event remaining amounts, so no double subtraction of damage.absorbed.
@@ -70,7 +86,7 @@ export function projectTalentBarrierReplayDraft(events:readonly TalentBarrierEve
 
 type ReplayEventDraft=Readonly<{atMs:number;type:string;actorId?:string;targetId?:string;abilityId?:string;amount?:number;expiresAtMs?:number;detail?:string}>;
 const prefix='private_qa_mastery:barrier:';
-const kinds=['granted','replaced','absorbed','expired','recipient_lost'] as const;
+const kinds=['granted','replaced','absorbed','expired','recipient_lost','budget_limited'] as const;
 /** Read only private review lifecycle records. Ordinary native shields and
  * the aggregate absorbed damage field are not interpreted as talent shields. */
 export function readTalentBarrierEventsDraft(events:readonly ReplayEventDraft[]):TalentBarrierEventDraft[]{
@@ -82,7 +98,7 @@ export function readTalentBarrierEventsDraft(events:readonly ReplayEventDraft[])
    !remainingText||!finite(e.atMs)||e.amount===undefined||!finite(e.amount)||e.expiresAtMs===undefined||!finite(e.expiresAtMs))continue;
   const remaining=Number(remainingText);
   if(!finite(remaining)||kind==='granted'&&(remaining!==e.amount||remaining<=0||e.expiresAtMs<=e.atMs)||
-   kind!=='granted'&&kind!=='absorbed'&&remaining!==0)continue;
+   kind!=='granted'&&kind!=='absorbed'&&kind!=='budget_limited'&&remaining!==0)continue;
   rows.push({ownerId:e.actorId,targetId:e.targetId,sourceId:e.abilityId,atMs:e.atMs,kind:kind as typeof kinds[number],amount:e.amount,remaining,expiresAt:e.expiresAtMs});
  }
  return rows.sort((a,b)=>a.atMs-b.atMs);
@@ -98,21 +114,22 @@ export function talentBarrierDisplayDraft(events:readonly ReplayEventDraft[],tar
 export function summarizeTalentBarrierReplayDraft(events:readonly ReplayEventDraft[],targetId:string,durationMs:number){
  const rows=readTalentBarrierEventsDraft(events).filter(r=>r.targetId===targetId&&r.atMs<=durationMs);
  const active=new Map<string,TalentBarrierDraft>();
- let cursor=0,uptimeMs=0,granted=0,absorbed=0,expired=0,replaced=0;
+ let cursor=0,uptimeMs=0,granted=0,absorbed=0,expired=0,replaced=0,budgetLimited=0;
  const advance=(to:number)=>{
   const latest=Math.max(cursor,...[...active.values()].map(r=>r.expiresAt));
   uptimeMs+=Math.max(0,Math.min(to,latest)-cursor);cursor=to;
   for(const [k,r] of active)if(r.expiresAt<=to)active.delete(k);
  };
- if(!finite(durationMs))return {granted:0,absorbed:0,expired:0,replaced:0,uptimeMs:0,uptimeFraction:0};
+ if(!finite(durationMs))return {granted:0,absorbed:0,expired:0,replaced:0,budgetLimited:0,uptimeMs:0,uptimeFraction:0};
  for(const r of rows){
   advance(r.atMs);
   if(r.kind==='granted')granted+=r.amount;
   else if(r.kind==='absorbed')absorbed+=r.amount;
   else if(r.kind==='expired')expired+=r.amount;
   else if(r.kind==='replaced')replaced+=r.amount;
+  else if(r.kind==='budget_limited')budgetLimited+=r.amount;
   const k=key(r);if(r.remaining>0)active.set(k,r);else active.delete(k);
  }
  advance(durationMs);
- return {granted,absorbed,expired,replaced,uptimeMs,uptimeFraction:durationMs>0?uptimeMs/durationMs:0};
+ return {granted,absorbed,expired,replaced,budgetLimited,uptimeMs,uptimeFraction:durationMs>0?uptimeMs/durationMs:0};
 }

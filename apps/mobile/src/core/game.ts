@@ -2024,7 +2024,7 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
  * escape into the normal hunt engine. No queued/goal/rule transitions.
  */
 export type PartyHuntSettlementSet23=HuntOffensiveSet23|'PE_RUNEBOUND_VIGIL';
-export function settlePartyHuntReview23(state:GameState,nowMs:number,setId:PartyHuntSettlementSet23){
+export function settlePartyHuntReview23(state:GameState,nowMs:number,setId:PartyHuntSettlementSet23,horizonMs=nowMs-(state.activity?.lastClaimAtMs??nowMs)){
  if(setId!=='PE_RUNEBOUND_VIGIL'&&setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_ECHOHEART_VESTMENT')
   throw Error('party_hunt_invalid_signature_set');
  const a=state.activity,c=state.character;
@@ -2032,8 +2032,8 @@ export function settlePartyHuntReview23(state:GameState,nowMs:number,setId:Party
   a.queueManaged||a.queueGoal||a.huntGoal||c.activeIdleRuleIdV40||c.activityQueue?.length||c.classTraining||
   (a.progressFraction??0)!==0||a.startedAtMs!==a.lastClaimAtMs||(a.sessionKills??0)!==0||
   !Number.isSafeInteger(a.lastClaimAtMs)||!Number.isSafeInteger(nowMs)||
-  nowMs-a.lastClaimAtMs<1000||nowMs-a.lastClaimAtMs>300000||
-  nowMs>a.lastClaimAtMs+offlineCapSeconds(state)*1000)throw Error('party_runebound_invalid_terminal_review');
+  !Number.isSafeInteger(horizonMs)||nowMs-a.lastClaimAtMs<1000||nowMs-a.lastClaimAtMs>horizonMs||horizonMs>300000||
+  horizonMs>offlineCapSeconds(state)*1000)throw Error('party_runebound_invalid_terminal_review');
  const m=MONSTERS.find(x=>x.id===a.targetId);
  if(!m||m.boss||(a.combatEnemyHp!==undefined&&a.combatEnemyHp!==m.hp))throw Error('party_runebound_invalid_monster');
  const elapsed=(nowMs-a.lastClaimAtMs)/1000;
@@ -2041,7 +2041,7 @@ export function settlePartyHuntReview23(state:GameState,nowMs:number,setId:Party
   const copy=JSON.parse(JSON.stringify(state)) as GameState;
   const barrier=withSet&&setId==='PE_RUNEBOUND_VIGIL'?freshHuntRuneboundCheckpoint23(a.lastClaimAtMs):undefined;
   const offensive=withSet&&setId!=='PE_RUNEBOUND_VIGIL'?setId:undefined;
-  const sim=simulateCombat(copy,m.id,elapsed,nowMs,barrier,undefined,offensive);
+  const sim=simulateCombat(copy,m.id,elapsed,nowMs,barrier,horizonMs/1000,offensive);
   const raw=combatRewardFromSimulationV2(copy,m,sim,Math.floor(elapsed));
   const supply=previewDailySupplyTimedReward(copy,raw,'combat');
   const settled=applyCombatSettlementV2(copy,nowMs,nowMs,{shouldStop:false,safety:false,combatRecovery:false},supply,supply.reward,undefined,undefined,undefined,true);

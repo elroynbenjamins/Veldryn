@@ -11,6 +11,7 @@ import {readGameplayTreeV2,compileGameplayCompactSkillsV2} from './gameplay-tree
 import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
 import {compileEquippedPartyEventSetsV59} from '../src/server/party/weekly-party-event-combat-v59';
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
+import {runPartySettlementCheckpoint23,type PartySettlementCheckpointRequest23} from './party-event-settlement-checkpoint-23-review';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 function fail(reason:string):never{throw Error('party_runebound_settlement_23_'+reason);}
 const decode=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
@@ -29,10 +30,14 @@ export async function reviewRuneboundSettlement23(pool:ChestPoolV70,ports:Settle
   throughMs:result.throughMs,baseline:result.baseline,projected:result.projected,truncated:result.truncated,
   reviewOnly:result.reviewOnly,rewardsGranted:result.rewardsGranted,saveChanged:result.saveChanged};
 }
+export async function reviewPartyHuntSettlementCheckpoint23(pool:ChestPoolV70,ports:SettlementPorts,request:PartySettlementCheckpointRequest23,qaEnabled=false){
+ if(!request)fail('invalid_checkpoint_request');
+ return reviewSettlement(pool,ports,request,qaEnabled,undefined,request);
+}
 async function reviewSettlement(pool:ChestPoolV70,ports:{
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
  resolveEntropyKey(version:string):Uint8Array;
-},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23){
+},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23){
  if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
  if(!scope||!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!Number.isSafeInteger(scope.expectedRevision)||scope.expectedRevision<1||
   typeof ports?.verifyDisposableFixture!=='function'||typeof ports.resolveEntropyKey!=='function')fail('invalid_scope');
@@ -72,8 +77,9 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   const profile=projectCompactRuntimeSupportV2(compileGameplayCompactSkillsV2(character.classId,character.level,tree.skills),'hunt').profile;
   assertCompactRuntimeSupportV2(profile,'hunt');
   if(digest(profile)!==digest(frozen.compactSkills))fail('frozen_skills_not_current');
-  const throughMs=Math.min(now,activity.lastClaimAtMs+300000);
-  const result=settlePartyHuntReview23(state,throughMs,setId);
+  const equipmentDigest=digest(verified),startedAtMs=activity.lastClaimAtMs;
+  const project=(throughMs:number,horizonMs:number)=>{
+  const result=settlePartyHuntReview23(state,throughMs,setId,horizonMs);
   if(digest(state)!==sourceDigest)fail('source_state_mutated');
   const summarize=(lane:typeof result.baseline)=>{
    const next=lane.state.character;
@@ -100,9 +106,22 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     audit.lastCompletedProcAtMs===null||!Number.isSafeInteger(audit.lastCompletedProcAtMs)||
     audit.lastCompletedProcAtMs<activity.lastClaimAtMs||audit.lastCompletedProcAtMs>throughMs)||
    (setId==='PE_MOONFANG_PURSUIT'&&audit.completedProcs!==0))fail('invalid_offensive_audit');
+  return {baseline,projected};
+  };
+  if(checkpoint){
+   const review=await runPartySettlementCheckpoint23(tx,checkpoint,{setId,sourceDigest,equipmentDigest,startedAtMs,now},project);
+   if(digest(state)!==sourceDigest)fail('source_state_mutated');
+   await tx.query('COMMIT');began=false;
+   // Preserve the existing one-shot API shape. Checkpoint metadata is
+   // additive and only present in the explicitly requested review lane.
+   return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
+    equipmentDigest,startedAtMs,throughMs:review.throughMs,...review.projection,
+    truncated:review.throughMs<now,checkpoint:review.metadata,reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
+  }
+  const throughMs=Math.min(now,startedAtMs+300000),projection=project(throughMs,throughMs-startedAtMs);
   await tx.query('ROLLBACK');began=false;
   return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
-   equipmentDigest:digest(verified),startedAtMs:activity.lastClaimAtMs,throughMs,baseline,projected,
+   equipmentDigest,startedAtMs,throughMs,...projection,
    truncated:throughMs<now,reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
  }catch(error){if(began)await tx.query('ROLLBACK');throw error;}finally{tx.release();}
 }

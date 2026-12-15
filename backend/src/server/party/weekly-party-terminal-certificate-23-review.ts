@@ -52,6 +52,7 @@ const ledgerSql='SELECT '+[
  ['transition_hash','party_event_stage_transitions_v17'],
  ['ballot_hash','party_event_ballots_v17'],
  ['loadout_row_hash','party_event_boss_loadouts_v18'],
+ ['frozen_eq2_hash','party_event_frozen_eq2_23_review'],
  ['finale_seal_hash','party_event_finale_seals_v18'],
  ['reservation_hash','party_event_day8_reservations_v18'],
  ['source_cutoff_hash','party_event_source_cutoffs_23_review'],
@@ -107,7 +108,7 @@ export async function readPartyCertificateScope23(tx:ChestSqlV70,scope:Scope,qaE
  return {scope,planDigest:w.plan_digest,ledgerDigest:digest(ledger[0]),levelDigest:digest(frozenLevels),
   frozenLevels,family:w.family,difficulty:w.difficulty,stage:w.active_stage,
   reservationId:w.reservation_id,finaleHash:w.finale_hash,loadoutHash:w.loadout_hash,
-  reservationAtMs:w.reservation_ms===null?null:Number(w.reservation_ms),nowMs:Number(w.now_ms)};
+  sealedAtMs:w.sealed_ms===null?null:Number(w.sealed_ms),reservationAtMs:w.reservation_ms===null?null:Number(w.reservation_ms),nowMs:Number(w.now_ms)};
 }
 type Tier={tier:number;encounterId:string;inputDigest:string;resultDigest:string;outcome:'victory'|'wipe'|'timeout'};
 export type Certificate={

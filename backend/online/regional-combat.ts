@@ -180,12 +180,23 @@ export class OnlineRegionalCombatRuntimeV1{
  }
 }
 
+export interface WorldBossRegionalDispatchV162{
+ start(accountId:string,request:RegionalCombatStartRequestV1):ReturnType<OnlineRegionalCombatRuntimeV1['start']>;
+ resolve(accountId:string,receiptId:string):ReturnType<OnlineRegionalCombatRuntimeV1['resolve']>;
+}
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const uuid=/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 export function regionalCombatHandlerV1(services:GameplayServices){
  const runtime=new OnlineRegionalCombatRuntimeV1(services);
+ const writer=async(accountId:string)=>{
+  if(!services.worldBossGameplayDispatch){if(services.worldBossRegionalDispatch)throw new GameplayError('regional_candidate_scope_unverified',503);return runtime;}
+  const mode=await services.worldBossGameplayDispatch.selectAccount(accountId);
+  if(mode==='normal')return runtime;
+  if(mode!=='candidate'||!services.worldBossRegionalDispatch)throw new GameplayError('regional_candidate_unavailable',503);
+  return services.worldBossRegionalDispatch;
+ };
  return async(request:Request):Promise<Response>=>{
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
   try{
@@ -200,7 +211,7 @@ export function regionalCombatHandlerV1(services:GameplayServices){
    if(match){
     if(!uuid.test(match[1]))return json({error:'invalid_request'},400);
     if(request.method!=='POST')return json({error:'method_not_allowed'},405);
-    return json(await runtime.resolve(accountId,match[1]));
+    return json(await (await writer(accountId)).resolve(accountId,match[1]));
    }
    if(!path.endsWith('/regional-combat'))return json({error:'not_found'},404);
    if(request.method!=='POST')return json({error:'method_not_allowed'},405);
@@ -209,7 +220,7 @@ export function regionalCombatHandlerV1(services:GameplayServices){
    if(!body||typeof body!=='object'||Array.isArray(body))throw new GameplayError('invalid_request');
    const row=body as Record<string,unknown>;
    if(Object.keys(row).some(key=>!['requestId','characterId','encounterId','tonicId'].includes(key))||typeof row.requestId!=='string'||typeof row.characterId!=='string'||typeof row.encounterId!=='string'||(row.tonicId!==undefined&&typeof row.tonicId!=='string'))throw new GameplayError('invalid_request');
-   return json(await runtime.start(accountId,row as unknown as RegionalCombatStartRequestV1));
+   return json(await (await writer(accountId)).start(accountId,row as unknown as RegionalCombatStartRequestV1));
   }catch(error){
    const message=error instanceof Error?error.message:'server_error';
    const status=error instanceof GameplayError?error.status:/^combat_v2_compact_unsupported_/.test(message)?409:/owner_mismatch|not_owned/.test(message)?403:/cooldown|daily_cap/.test(message)?429:/invalid_|unknown_|locked|below_level|not_active|tonic_not_carried|character_mismatch/.test(message)?400:503;

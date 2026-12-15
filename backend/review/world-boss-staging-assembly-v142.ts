@@ -17,6 +17,7 @@ import type {WorldBossGameplayDispatchV145} from '../online/gameplay';
 import {validateGameCommand} from '../../apps/mobile/src/core/game-commands';
 import {hashGameplayCommandV145,projectGameplayCommandV145} from '../online/gameplay-command-projection-v145';
 import {createWorldBossGameplayPreparationV147,type WorldBossPreparationPolicyV147} from './world-boss-gameplay-preparation-v147';
+import {createWorldBossRegionalDispatchV162} from './world-boss-regional-dispatch-v162';
 import {withWorldBossRegionalReceiptAuthorityV161} from './world-boss-regional-receipt-authority-v161';
 import {createWorldBossScoutingBoundaryV160} from './world-boss-scouting-boundary-v160';
 import {createWorldBossCompanionCommandV159} from './world-boss-companion-commands-v159';
@@ -42,19 +43,20 @@ export const WORLD_BOSS_HOST_GATES_V142=[
  'reciprocal_activity_writers','regional_and_other_combat_authority',
  'normal_gameplay_preparation_and_projection','normal_gameplay_dispatch_and_writer_fence',
  'authoritative_economy_and_commerce','account_erasure_fence_and_cleanup',
- 'operator_job_access','client_revision_and_recovery_contract','ordinary_combat_tree_and_companion_custody','companion_commands_and_scouting_writer_fence','concurrent_scouting_atomic_settlement_and_client_refresh','story_boss_transaction_authority','regional_receipt_and_reward_writer_fence'
+ 'operator_job_access','client_revision_and_recovery_contract','ordinary_combat_tree_and_companion_custody','companion_commands_and_scouting_writer_fence','concurrent_scouting_atomic_settlement_and_client_refresh','story_boss_transaction_authority','regional_receipt_and_reward_writer_fence','regional_api_same_connection_and_client_recovery'
 ] as const;
 type Gate=typeof WORLD_BOSS_HOST_GATES_V142[number];
 type HostEvidence=Readonly<Partial<Record<Gate,boolean>>>;
 /** Read-only structural check. This proves only what it actually queries.
  * It does not certify server ports, RLS policy semantics, trigger ordering,
  * Data API exposure, migrations, tests or a production database. */
-export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,policy?:Pick<WorldBossPreparationPolicyV147,'scoutingIronwoodStoryAuthority'|'ordinaryCombat'|'storyBoss'|'regionalReceiptAuthority'>){
+export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,policy?:Pick<WorldBossPreparationPolicyV147,'scoutingIronwoodStoryAuthority'|'ordinaryCombat'|'storyBoss'|'regionalReceiptAuthority'|'regionalCombat'>){
  const requiredFunctions:string[]=[...FUNCTIONS];
  if(WINTER_HEARTH_GUILD_RELEASED)requiredFunctions.push('public.winter_hearth_2026_bonus_windows_server_v1(uuid)');
- if(policy?.ordinaryCombat||policy?.storyBoss)requiredFunctions.push('public.read_gameplay_tree_server_v2(uuid,uuid,bigint)');
+ if(policy?.ordinaryCombat||policy?.storyBoss||policy?.regionalCombat)requiredFunctions.push('public.read_gameplay_tree_server_v2(uuid,uuid,bigint)');
  if(policy?.regionalReceiptAuthority===true)requiredFunctions.push('world_boss_v110.regional_receipt_guards_present_v161()');
  if(policy?.scoutingIronwoodStoryAuthority===true)requiredFunctions.push('public.scouting_ironwood_story_evidence_review_v1(uuid,uuid)');
+ if(policy?.regionalCombat)requiredFunctions.push('public.regional_combat_access_server_v1(uuid,uuid,text,text,integer)','public.reserve_regional_combat_tree_server_v2(uuid,uuid,text,text,uuid,text,text,text,text,text,jsonb,bigint,text)','public.load_regional_combat_server_v1(uuid,uuid)','public.commit_regional_combat_result_server_v1(uuid,uuid,jsonb)','public.settle_regional_gem_source_server_v1(uuid,text,text)');
  const schema=await pg.query<{present:boolean;private_acl:boolean;service_access:boolean}>(`select n.oid is not null as present,
  case when n.oid is null then false else not has_schema_privilege('anon',n.oid,'USAGE,CREATE') and not has_schema_privilege('authenticated',n.oid,'USAGE,CREATE') end as private_acl,
  case when n.oid is null then false else has_schema_privilege(current_user,n.oid,'USAGE') end as service_access
@@ -73,6 +75,7 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,polic
  end as private_acl,case when p.oid is null then false else has_function_privilege(current_user,p.oid,'EXECUTE') end as service_access
  from unnest($1::text[]) n(name) left join pg_proc p on p.oid=to_regprocedure(n.name)`,[requiredFunctions]);
  const blockers:string[]=[];
+ if(policy?.regionalCombat&&policy.regionalReceiptAuthority!==true)blockers.push('regional_api_requires_receipt_authority');
  if(schema.rows.length!==1||!schema.rows[0].present||!schema.rows[0].private_acl||!schema.rows[0].service_access)blockers.push('private_schema_access');
  for(const n of TABLES){const r=tables.rows.find(x=>x.name===n);if(!r?.present)blockers.push('missing_table:'+n);else if(!r.rls||!r.private_acl)blockers.push('table_access:'+n);}
  for(const n of requiredFunctions){const r=functions.rows.find(x=>x.name===n);if(!r?.present)blockers.push('missing_function:'+n);else if(!r.private_acl||!r.service_access)blockers.push('function_access:'+n);}
@@ -129,7 +132,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   (['hollowroot','sunscar','frostmarch'] as const).some(b=>!Number.isSafeInteger(calendar.worldMaxHp?.[b])||calendar.worldMaxHp[b]<1||calendar.worldMaxHp[b]>10000000000000))return fail('calendar_policy_unverified');
  const hostCheck=async()=>{
   const evidence=await c.readHostEvidence();
-  return WORLD_BOSS_HOST_GATES_V142.filter(g=>(g!=='ordinary_combat_tree_and_companion_custody'||!!c.preparationPolicy.ordinaryCombat)&&(g!=='companion_commands_and_scouting_writer_fence'||c.preparationPolicy.companionCommands===true||c.preparationPolicy.concurrentScouting===true)&&(g!=='concurrent_scouting_atomic_settlement_and_client_refresh'||c.preparationPolicy.concurrentScouting===true)&&(g!=='story_boss_transaction_authority'||!!c.preparationPolicy.storyBoss)&&(g!=='regional_receipt_and_reward_writer_fence'||c.preparationPolicy.regionalReceiptAuthority===true)&&evidence?.[g]!==true);
+  return WORLD_BOSS_HOST_GATES_V142.filter(g=>(g!=='ordinary_combat_tree_and_companion_custody'||!!c.preparationPolicy.ordinaryCombat)&&(g!=='companion_commands_and_scouting_writer_fence'||c.preparationPolicy.companionCommands===true||c.preparationPolicy.concurrentScouting===true)&&(g!=='concurrent_scouting_atomic_settlement_and_client_refresh'||c.preparationPolicy.concurrentScouting===true)&&(g!=='story_boss_transaction_authority'||!!c.preparationPolicy.storyBoss)&&(g!=='regional_receipt_and_reward_writer_fence'||c.preparationPolicy.regionalReceiptAuthority===true)&&(g!=='regional_api_same_connection_and_client_recovery'||!!c.preparationPolicy.regionalCombat)&&evidence?.[g]!==true);
  };
  const requireHost=async()=>{if((await hostCheck()).length)return fail('host_authority_unverified');};
  const readiness=async()=>{
@@ -181,6 +184,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
  };
  return {
   gameplayDispatch,
+  regionalCombatDispatch:createWorldBossRegionalDispatchV162({pg:c.pg,policy:c.preparationPolicy.regionalCombat,select:gameplayDispatch.selectAccount,settle:normal.settleForScouting}),
   // Pass this exact server-only hook to the hosted QA Scouting runtime.
   scoutingPrepareWrite:createWorldBossScoutingBoundaryV160({enabled:c.preparationPolicy.concurrentScouting===true,select:gameplayDispatch.selectAccount,settle:normal.settleForScouting}),
   readiness,

@@ -26,6 +26,8 @@ export interface WorldBossGameplayDispatchV145{
 export interface GameplayServices{
  /** Unconfigured in edge.ts. No change to ordinary accounts. */
  worldBossGameplayDispatch?:WorldBossGameplayDispatchV145;
+ /** Server-only V162 regional API candidate, selected by the same account cohort. */
+ worldBossRegionalDispatch?:import('./regional-combat').WorldBossRegionalDispatchV162;
  authenticate(token:string):Promise<string|null>;
  /** Only enable after the verified grant-aware RPC migration is installed. Server configuration, not client input. */
  ultraLuxeGrantAuthority?:boolean;

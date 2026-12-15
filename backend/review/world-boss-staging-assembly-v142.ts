@@ -12,6 +12,7 @@ import type {WorldBossPgV110} from '../src/server/combat/v2/world-boss-store-pg-
 import {createExistingWorldBossActivityPortsV137} from './world-boss-existing-activity-v137';
 import {createWorldBossNormalGameplayV138,type WorldBossNormalGameplayPortV138} from './world-boss-normal-gameplay-v138';
 import {createWorldBossReviewGatewayV131} from './world-boss-gateway-v131';
+import {createWorldBossOperatorJobsV144} from './world-boss-operator-jobs-v144';
 
 export const WORLD_BOSS_STAGING_ASSEMBLY_V142_LIVE=false as const;
 const TABLES=['events','accounts','point_contributors','point_donations','gathering_entitlements','gathering_loadouts','gathering_activity_snapshots','gathering_activity_receipts','gathering_moves','premium_cosmetic_purchases','wallets','rankings','replays','rosters','grants'] as const;
@@ -19,6 +20,7 @@ const FUNCTIONS=[
  'world_boss_v110.external_guards_present_v137()',
  'world_boss_v110.erasure_guards_present_v143()',
  'world_boss_v110.assert_account_writable_v143(uuid)',
+ 'world_boss_v110.reward_account_eligible_v144(uuid)',
  'public.read_online_game_receipt_server_v1(uuid,text)',
  'public.commit_online_game_guild_pve_v1(uuid,bigint,bigint,text,text,jsonb,jsonb,uuid)'
 ] as const;
@@ -79,12 +81,16 @@ export interface WorldBossStagingConfigV142{
  calendar:{launchMondayUtcMs:number;worldMaxHp:Readonly<Record<WorldBossIdV108,number>>;expectedContributors:number;firstCycleForecastDamage:number};
  displayName?:WorldBossRuntimeConfigV110['displayName'];
  onWorkerFault:(error:unknown)=>void;
+ /** Separate opt-in for operator-owned recurring jobs. Off by default. */
+ operatorJobsEnabled?:boolean;
+ /** The trusted scheduler/operator host verifies this independently of player auth. */
+ verifyOperatorJobAuthority:()=>Promise<boolean>;
 }
 export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfigV142){
- if(!c||c.enabled!==true||c.environment!=='staging'||typeof c.readHostEvidence!=='function'||typeof c.verifyAccessToken!=='function'||typeof c.onWorkerFault!=='function')return fail('staging_assembly_disabled');
+ if(!c||c.enabled!==true||c.environment!=='staging'||typeof c.readHostEvidence!=='function'||typeof c.verifyAccessToken!=='function'||typeof c.onWorkerFault!=='function'||typeof c.verifyOperatorJobAuthority!=='function')return fail('staging_assembly_disabled');
  if(!c.economy||typeof c.economy.pointDebit!=='function'||typeof c.economy.pointAccountRead!=='function'||typeof c.economy.grantDelivery!=='function'||
   !c.economy.premiumCosmetics||typeof c.economy.premiumCosmetics.ready!=='function'||typeof c.economy.premiumCosmetics.read!=='function'||typeof c.economy.premiumCosmetics.purchase!=='function')return fail('economy_authority_unverified');
- const calendar=c.calendar;
+ const calendar=c.calendar?{...c.calendar,worldMaxHp:{...c.calendar.worldMaxHp}}:null;
  if(!calendar||!Number.isSafeInteger(calendar.launchMondayUtcMs)||calendar.launchMondayUtcMs<0||
   !Number.isSafeInteger(calendar.expectedContributors)||calendar.expectedContributors<1||
   !Number.isSafeInteger(calendar.firstCycleForecastDamage)||calendar.firstCycleForecastDamage<1||
@@ -100,13 +106,23 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
  };
  if(!(await readiness()).ready)return fail('staging_readiness_blocked');
  const activity=createExistingWorldBossActivityPortsV137(c.activity);
+ const delivery:Economy['grantDelivery']=async input=>{
+  await input.sql.query('select world_boss_v110.assert_account_writable_v143($1::uuid)',[input.accountId]);
+  return c.economy.grantDelivery(input);
+ };
  const runtime=createWorldBossRuntimeV110({enabled:true,pg:c.pg,chestSecret:c.chestSecret.slice(),pointEventsOnly:true,
-  ...c.economy,scheduledCharacterReader:activity.scheduledCharacterReader,gatheringActivityFence:activity.gatheringActivityFence,displayName:c.displayName});
+  ...c.economy,grantDelivery:delivery,scheduledCharacterReader:activity.scheduledCharacterReader,gatheringActivityFence:activity.gatheringActivityFence,displayName:c.displayName});
  const normal=createWorldBossNormalGameplayV138(c.pg,{...c.gameplay,verifyActivityFence:activity.verifyActivityFence,verifySwitchFence:activity.verifySwitchFence,verifyQueueFence:activity.verifyQueueFence,
   verifyAccountWritable:async(sql,accountId)=>{await sql.query('select world_boss_v110.assert_account_writable_v143($1::uuid)',[accountId]);}});
  const gateway=createWorldBossReviewGatewayV131({enabled:true,runtime,verifyAccessToken:c.verifyAccessToken});
- const worker=createWorldBossRewardWorkerV133({enabled:true,pg:c.pg,store:runtime.store,delivery:c.economy.grantDelivery,pointEventsOnly:true,onFault:c.onWorkerFault});
+ const worker=createWorldBossRewardWorkerV133({enabled:true,pg:c.pg,store:runtime.store,delivery,pointEventsOnly:true,requireErasureEligibility:true,onFault:c.onWorkerFault});
  const camp=createWorldBossPointCampPgV122(c.pg,c.economy.pointDebit);
+ const requireOperator=async()=>{await requireHost();if(await c.verifyOperatorJobAuthority()!==true)return fail('operator_authority_unverified');};
+ const provision=async(index:number)=>{
+  if(!Number.isSafeInteger(index)||index<0)return fail('invalid_cycle');
+  return provisionPointWorldBossCycleV123(camp,calendar.launchMondayUtcMs,index,calendar.worldMaxHp,calendar.expectedContributors,calendar.firstCycleForecastDamage);
+ };
+ const jobs=createWorldBossOperatorJobsV144({enabled:c.operatorJobsEnabled===true,pg:c.pg,calendar,provision,drain:()=>worker.drain(20),requireOperatorAuthority:requireOperator});
  return {
   readiness,
   async handle(input:Parameters<typeof gateway>[0]){await requireHost();return gateway(input);},
@@ -115,11 +131,8 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   async gameplayExecute(input:Parameters<typeof normal.execute>[0]){await requireHost();return normal.execute(input);},
   async gameplayPreview(input:Parameters<typeof normal.preview>[0]){await requireHost();return normal.preview(input);},
   // Operator-only methods, never routed via the authenticated player gateway.
-  async drainRewards(limit=20){await requireHost();return worker.drain(limit);},
-  async provisionCycle(index:number){
-   await requireHost();
-   if(!Number.isSafeInteger(index)||index<0)return fail('invalid_cycle');
-   return provisionPointWorldBossCycleV123(camp,calendar.launchMondayUtcMs,index,calendar.worldMaxHp,calendar.expectedContributors,calendar.firstCycleForecastDamage);
-  }
+  async drainRewards(limit=20){await requireOperator();return worker.drain(limit);},
+  async provisionCycle(index:number){await requireOperator();return provision(index);},
+  operatorJobs:jobs
  };
 }

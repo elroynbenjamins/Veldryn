@@ -179,4 +179,19 @@ returns boolean language sql stable security definer set search_path=pg_catalog,
 $$;
 revoke all on function world_boss_v110.erasure_guards_present_v143() from public,anon,authenticated;
 grant execute on function world_boss_v110.erasure_guards_present_v143() to service_role;
+-- Read-only worker selection hint. This is NOT a write authorization;
+-- the delivery transaction must acquire the real serialization gate again.
+create function world_boss_v110.reward_account_eligible_v144(p_account uuid)
+returns boolean language sql stable security definer set search_path=pg_catalog,pg_temp as $
+ select exists(
+  select 1 from auth.users u
+  join private.account_erasure_serial_gate_candidate g on g.account_id=u.id and g.lock_slot=0
+  join private.account_erasure_write_fence_candidate f on f.account_id=u.id and f.fenced=false
+  where u.id=p_account
+  and not exists(select 1 from private.online_account_deletion_requests_v1 d
+   where d.account_id=u.id and d.status in ('reviewing','erasure_blocked'))
+ )
+$;
+revoke all on function world_boss_v110.reward_account_eligible_v144(uuid) from public,anon,authenticated;
+grant execute on function world_boss_v110.reward_account_eligible_v144(uuid) to service_role;
 commit;

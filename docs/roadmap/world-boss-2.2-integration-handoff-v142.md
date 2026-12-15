@@ -21,7 +21,7 @@ save-only adapters are not automatically used as certified economy ports.
 | Activities | V136/V137 | Regional/story and remaining combat custody, reciprocal start/stop/claim/switch/queue writer locks; no constant idle |
 | Gameplay | V138/V139/V141 and backend/online/gameplay.ts | Same canonical prep, hash, response, contributions, commerce policy, routing of every affected normal writer; internal switch namespace and revision jump |
 | Economy | point debit/read, premium shop, resource delivery | Canonical storage routing, wallet & premium projection, native wardrobe, exact once write/readback and erasure protection |
-| Jobs | V133 and V123 | Operator-only bounded delivery and explicit cycle index; first forecast/HP and expected contributors approved |
+| Jobs | V133, V123, V144 | Independently verified operator authority; separate default-off recurring-job opt-in; current/next canonical cycle check, bounded delivery and aggregate health; approved first forecast/HP and contributors |
 | Privacy | all 15 private tables, local V134 journal | Verify V143 Auth cascades and shared erasure gate provisioning/coordinator, character deletion custody and confirmed local journal cleanup; preserve event history and pending grants |
 | Client | V134 hub and typed transport | Real host mount, session/recovery/versions, all screens verified on device |
 | Assets | three boss families, three gathering sets, three cosmetics sets | Real registered artwork/ownership/localization, no placeholders for sale |
@@ -47,3 +47,7 @@ save-only adapters are not automatically used as certified economy ports.
 
 Structural readiness is not release approval. No commands were executed
 against a live database in V142. No checks have been run.
+
+## V144 scheduler handoff
+
+No scheduler is registered. After staging proof, the operator host can invoke `operatorJobs.calendarTick()` hourly and `operatorJobs.rewardTick()` once per minute (provisional cadence; measure actual queue volume). Keep their invocations independent so calendar conflicts do not stop pending rewards. A tick checks only the current and next imminent cycle, provisions within one day before start or during preparation, and flags missed preparation or policy mismatch for manual review. No historical catch-up or event deletion. Health exposes only aggregate pending, due, blocked and oldest due age. Monitor blocked accounts, metadata failures and fault reporting failures; never bypass the erasure fence. Actual scheduler registration, operator identity, timeout/cadence tuning, multiple-process overlap and late-boundary tests remain required.

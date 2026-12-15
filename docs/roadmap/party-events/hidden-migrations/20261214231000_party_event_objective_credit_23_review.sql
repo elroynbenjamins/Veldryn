@@ -22,11 +22,12 @@ DECLARE
  source_time timestamptz;
  source_start timestamptz;
  source_kind text;
- v_now timestamptz:=clock_timestamp();
+ v_now timestamptz;
+ stage_end timestamptz;
+ v_receipt_id uuid;
+ v_total integer;
  context_hash text;
  context_data jsonb;
- receipt jsonb;
- credit jsonb;
  expected_source text;
  member_count integer;
 BEGIN
@@ -35,6 +36,7 @@ BEGIN
  SELECT * INTO w FROM private.party_event_weeks_v11
  WHERE party_id=a.party_id AND event_starts_at=a.event_starts_at FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'PE23_WEEK_MISSING'; END IF;
+ v_now:=clock_timestamp();
  SELECT * INTO a FROM private.party_event_activity_credits_v14 WHERE id=p_activity_credit_id FOR SHARE;
  IF NOT FOUND THEN RAISE EXCEPTION 'PE23_ACTIVITY_DISAPPEARED'; END IF;
  v_action_id:=CASE
@@ -50,21 +52,26 @@ BEGIN
   IF prior.party_id<>a.party_id OR prior.stage<>a.stage THEN
    RAISE EXCEPTION 'PE23_CONFLICTING_OBJECTIVE';
   END IF;
-  -- V15 exact retries remain valid after a stage closes. Do not silently
-  -- ignore a legacy uncredited receipt; V15 decides whether it can be paid.
-  IF NOT EXISTS(SELECT 1 FROM private.party_event_special_credits_v15 p WHERE p.receipt_id=prior.id)
-   AND (w.status<>'active' OR w.active_stage<>a.stage OR v_now<w.event_starts_at OR v_now>=w.event_ends_at)
-  THEN RETURN jsonb_build_object('status','stage_closed','actionId',v_action_id,'pointsAdded',0); END IF;
-  credit:=private.credit_party_event_objective_v15(a.party_id,a.event_starts_at,prior.id);
-  RETURN jsonb_build_object('status','already_completed','actionId',v_action_id,
-   'receiptId',prior.id,'pointsAdded',(credit->>'eventPointsGranted')::integer);
+  IF EXISTS(SELECT 1 FROM private.party_event_special_credits_v15 p WHERE p.receipt_id=prior.id
+   AND p.party_id=a.party_id AND p.event_starts_at=a.event_starts_at AND p.account_id=a.account_id
+   AND p.stage=a.stage AND p.action_id=v_action_id AND p.points_credited=5) THEN
+   RETURN jsonb_build_object('status','already_completed','actionId',v_action_id,
+    'receiptId',prior.id,'pointsAdded',0);
+  END IF;
+  IF prior.source_event_id<>a.source_event_id THEN RAISE EXCEPTION 'PE23_UNCREDITED_OBJECTIVE_SOURCE_MISMATCH'; END IF;
  END IF;
- IF w.status<>'active' OR w.active_stage<>a.stage OR v_now<w.event_starts_at OR v_now>=w.event_ends_at THEN
-  RETURN jsonb_build_object('status','stage_closed','actionId',v_action_id,'pointsAdded',0);
- END IF;
+ -- Source occurrence, not worker arrival, determines eligibility.
+ -- No writes after certification; the immutable receipt may replay above.
+ IF w.status NOT IN('active','closed') OR a.stage>w.active_stage OR v_now<w.event_starts_at
+ OR EXISTS(SELECT 1 FROM private.party_event_terminal_certificates_23_review t
+  WHERE t.party_id=a.party_id AND t.event_starts_at=a.event_starts_at)
+ THEN RETURN jsonb_build_object('status','stage_closed','actionId',v_action_id,'pointsAdded',0); END IF;
  SELECT * INTO s FROM private.party_event_stages_v11
  WHERE party_id=a.party_id AND event_starts_at=a.event_starts_at AND stage=a.stage FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'PE23_STAGE_MISSING'; END IF;
+ SELECT coalesce(min(opened_at),w.event_ends_at) INTO stage_end FROM private.party_event_stages_v11
+ WHERE party_id=a.party_id AND event_starts_at=a.event_starts_at AND stage>a.stage;
+ IF stage_end<=s.opened_at OR stage_end>w.event_ends_at THEN RAISE EXCEPTION 'PE23_INVALID_STAGE_INTERVAL'; END IF;
  IF a.stage>1 AND s.vote_locked_at IS NULL THEN
   RETURN jsonb_build_object('status','awaiting_vote','actionId',v_action_id,'pointsAdded',0);
  END IF;
@@ -106,7 +113,7 @@ BEGIN
      AND cohort.start_state_hash=actor.start_state_hash)>=2;
  END IF;
  IF source_time IS NULL OR source_start IS NULL OR expected_source IS DISTINCT FROM a.source_event_id
- OR source_start<greatest(m.joined_at,s.opened_at) OR source_time>=w.event_ends_at
+ OR source_start<greatest(m.joined_at,s.opened_at) OR source_time>=stage_end
  OR source_time>a.committed_at OR a.committed_at>v_now THEN RAISE EXCEPTION 'PE23_CANONICAL_SOURCE_MISMATCH'; END IF;
  IF a.stage>1 AND source_time<s.vote_locked_at THEN
   RETURN jsonb_build_object('status','before_vote','actionId',v_action_id,'pointsAdded',0);
@@ -137,13 +144,26 @@ BEGIN
  SELECT * INTO source_row FROM private.party_event_sources_v11 WHERE source_event_id=a.source_event_id FOR UPDATE;
  IF NOT FOUND OR source_row.party_id<>a.party_id OR source_row.event_starts_at<>a.event_starts_at
  OR source_row.account_id<>a.account_id OR source_row.stage<>a.stage OR source_row.kind<>source_kind
- OR source_row.occurred_at<>source_time THEN RAISE EXCEPTION 'PE23_SOURCE_CONFLICT'; END IF;
- receipt:=private.record_party_event_action_v11(a.party_id,a.event_starts_at,a.source_event_id,
-  v_action_id,'pe23:objective:'||a.id::text,context_hash);
- credit:=private.credit_party_event_objective_v15(a.party_id,a.event_starts_at,(receipt->>'receiptId')::uuid);
- IF (credit->>'originalPointsCredited')::integer IS DISTINCT FROM 5 THEN RAISE EXCEPTION 'PE23_INVALID_OBJECTIVE_CREDIT'; END IF;
- RETURN jsonb_build_object('status','completed','actionId',v_action_id,'receiptId',receipt->>'receiptId',
-  'pointsAdded',(credit->>'eventPointsGranted')::integer);
+ OR source_row.occurred_at<>source_time OR source_row.committed_at<>source_time THEN RAISE EXCEPTION 'PE23_SOURCE_CONFLICT'; END IF;
+ -- V11/V15 live-window RPCs cannot accept historical stage credit.
+ -- The private adapter has reverified the immutable source, roster,
+ -- stage interval, route and plan under the same week lock. Insert the
+ -- same append-only receipts directly, using actual settlement time.
+ IF prior.id IS NULL THEN
+  INSERT INTO private.party_event_receipts_v11(party_id,event_starts_at,account_id,stage,action_id,
+   source_event_id,request_id,stage_context_hash,committed_at)
+  VALUES(a.party_id,a.event_starts_at,a.account_id,a.stage,v_action_id,a.source_event_id,
+   'pe23:objective:'||a.id::text,context_hash,v_now)
+  RETURNING id INTO v_receipt_id;
+ ELSE
+  v_receipt_id:=prior.id;
+ END IF;
+ SELECT coalesce(sum(points_credited),0)::integer INTO v_total FROM private.party_event_special_credits_v15
+ WHERE event_starts_at=a.event_starts_at AND account_id=a.account_id;
+ IF v_total+5>20 THEN RAISE EXCEPTION 'PE23_OBJECTIVE_CAP'; END IF;
+ INSERT INTO private.party_event_special_credits_v15(receipt_id,party_id,event_starts_at,account_id,stage,action_id,created_at)
+ VALUES(v_receipt_id,a.party_id,a.event_starts_at,a.account_id,a.stage,v_action_id,v_now);
+ RETURN jsonb_build_object('status','completed','actionId',v_action_id,'receiptId',v_receipt_id,'pointsAdded',5);
 END; $pe23$;
 REVOKE ALL ON FUNCTION private.credit_party_event_verified_objective_23_review(uuid)
  FROM PUBLIC,anon,authenticated,service_role;

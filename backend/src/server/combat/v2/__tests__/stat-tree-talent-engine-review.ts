@@ -3,7 +3,8 @@ import {CANDIDATE_MASTERY_POLICY} from '../stat-tree-mastery-migration-draft';
 import assert from 'node:assert/strict';
 import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
 import type {CombatInput,CombatantDefinition} from '../../types';
-import {issueTalentEngineReviewAuthority,TALENT_ENGINE_REVIEW_ACTIONS,type TalentEngineReviewAuthority} from '../stat-tree-talent-engine-review';
+import {issueTalentEngineReviewAuthority,readTalentReviewCoverageDraft,TALENT_ENGINE_REVIEW_ACTIONS,type TalentEngineReviewAuthority} from '../stat-tree-talent-engine-review';
+import {masteryBuildFixturesDraft} from '../stat-tree-mastery-build-fixtures';
 import {RESOURCE_BY_CLASS_V2} from '../class-resource-policy-v2';
 import type {ClassIdV2} from '../build-contract';
 
@@ -64,6 +65,53 @@ for(const cls of Object.keys(RESOURCE_BY_CLASS_V2) as ClassIdV2[]){
   assert.ok(issueTalentEngineReviewAuthority(scenario,[allocation(cls,path)]),cls+':'+path);
  }
 }
+// The authority-only loop above cannot detect missing engine runtime wiring.
+// Three legal hybrid allocations per class cover every conditional catalogue
+// identity, including bridges. Run a small actual-engine smoke and replay for
+// each, separately from the expensive authored-kit balance matrix.
+// A covered node means it was registered, NOT that its mechanic triggered.
+const hybridSmoke=masteryBuildFixturesDraft().filter(b=>b.kind==='hybrid');
+assert.equal(hybridSmoke.length,27);
+const registeredTalentIds=new Set<string>();
+for(const cls of Object.keys(RESOURCE_BY_CLASS_V2) as ClassIdV2[]){
+ const control=simulateCombatWithServerAuthoritiesV2(fixture(cls),{});
+ assert.deepEqual(readTalentReviewCoverageDraft(control),[],'no authority: no coverage sidecar');
+ assert.ok(!control.events.some(e=>e.abilityId?.startsWith('V2_MASTERY:')),cls+': control trace');
+}
+for(const build of hybridSmoke){
+ const scenario=fixture(build.classId);
+ const selected={...allocation(build.classId,build.paths[0]),selectedNodeIds:build.selectedNodeIds};
+ const original=JSON.stringify(scenario);
+ const token=issueTalentEngineReviewAuthority(scenario,[selected]);
+ const result=simulateCombatWithServerAuthoritiesV2(scenario,{talentReview:token});
+ const replay=simulateCombatWithServerAuthoritiesV2(scenario,{talentReview:token});
+ assert.deepEqual(result,replay,build.id+': combat replay');
+ assert.equal(JSON.stringify(scenario),original,build.id+': input immutability');
+ const coverage=readTalentReviewCoverageDraft(result);
+ assert.equal(coverage.length,1,build.id+': actor count');
+ assert.equal(coverage[0].actorId,'hero',build.id+': actor identity');
+ assert.deepEqual(coverage[0].nodes.map(n=>n.nodeId).sort(),[...build.talentNodeIds].sort(),build.id+': allocated node registration');
+ assert.deepEqual(readTalentReviewCoverageDraft(replay),coverage,build.id+': coverage replay');
+ for(const node of coverage[0].nodes){
+  registeredTalentIds.add(node.nodeId);
+  assert.ok([node.acceptedTriggers,node.chargesConsumed,node.positiveIntents].every(n=>Number.isSafeInteger(n)&&n>=0),build.id+': coverage counter bounds');
+ }
+ for(const actor of [...result.players,...result.enemies]){
+  assert.ok([actor.hp,actor.shield,actor.damageDone,actor.damageTaken,actor.healingDone].every(n=>Number.isFinite(n)&&n>=0),build.id+': finite combat outputs');
+  assert.ok(actor.hp<=actor.definition.stats.maxHp+1e-6,build.id+': HP bound');
+ }
+ const allowedSources=new Set(build.talentNodeIds.map(id=>'V2_MASTERY:'+id));
+ for(const event of result.events){
+  if(!event.abilityId?.startsWith('V2_MASTERY:'))continue;
+  assert.ok(allowedSources.has(event.abilityId),build.id+': allocated trace source only');
+  assert.ok(event.type!=='resource_gain'&&event.type!=='resource_spend',build.id+': no secondary resource events');
+ }
+ assert.equal(result.events[0]?.type,'combat_start');
+ assert.equal(result.events.at(-1)?.type,'combat_end');
+}
+assert.equal(registeredTalentIds.size,108,'all catalogue identities registered in real-engine smoke');
+console.log('PASS: 27 hybrid engine smoke runs, 27 replays, 9 no-authority controls; 108 registered talents (not trigger coverage)');
+
 const withTalent=(scenario:CombatInput,cls:ClassIdV2,path:number)=>simulateCombatWithServerAuthoritiesV2(scenario,{talentReview:issueTalentEngineReviewAuthority(scenario,[allocation(cls,path)])});
 // Fatal-hit survival must happen before the down event, and only once.
 const danger=fixture('RAVAGER');

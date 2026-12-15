@@ -40,7 +40,7 @@ type Goal='reinforced'|'provisions'|'specialist';
 interface GoalRow extends Record<string,unknown>{id:string;preparation:Goal;completed_ms:string}
 export interface FinalizedAuthoritySource23{
  readonly settlementId:string;readonly partyId:string;readonly weekStartMs:number;
- readonly settledAtMs:number;readonly planDigest:string;
+ readonly settledAtMs:number;readonly planDigest:string;readonly family:Family;
  readonly outcome:'not_attempted'|'defeat'|'victory';
  readonly canonicalFinaleReceiptId:string|null;readonly canonicalFinaleDigest:string|null;
  readonly canonicalFinaleRuleset:string|null;
@@ -190,7 +190,7 @@ export function createPartyFinalizedProofReader23(ports:FinalizedProofPorts23,qa
     integer(g.completed_ms,completeGoals.get(g.preparation)!,end-1)<completeGoals.get(g.preparation)!))
    fail('optional_goal_receipt_mismatch');
   const authority:FinalizedAuthoritySource23={settlementId:h.id,partyId:h.party_id,weekStartMs:week,
-   settledAtMs:settled,planDigest:h.plan_digest,outcome:h.finale_outcome,
+   settledAtMs:settled,planDigest:h.plan_digest,family:h.family,outcome:h.finale_outcome,
    canonicalFinaleReceiptId:h.canonical_finale_receipt_id,canonicalFinaleDigest:h.canonical_finale_digest,
    canonicalFinaleRuleset:h.canonical_finale_ruleset,tiers:frozenTiers};
   const authorityDigest=enemyV2SnapshotDigest(authority);

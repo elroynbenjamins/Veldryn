@@ -48,7 +48,7 @@ export const WORLD_BOSS_CHESTS_V108={
   */
  impactPerRoll:.35,
 } as const;
-export type WorldBossChestKindV108='donations_goal'|'three_attempts'|'community_damage_goal'|'personal_damage';
+export type WorldBossChestKindV108='donations_goal'|'three_attempts'|'community_damage_goal'|'personal_damage'|'shop_equipment';
 
 export interface WorldBossEventV108{
  readonly eventId:string;readonly bossId:WorldBossIdV108;

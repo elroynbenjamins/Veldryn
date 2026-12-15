@@ -14,7 +14,7 @@ export const invalid132=():never=>{throw Error('world_boss_invalid_response');};
 const id=(x:unknown):x is string=>typeof x==='string'&&x.length>0&&x.length<=200;
 const phase=(x:unknown)=>['armored','exposed','enraged'].includes(String(x));
 const boss=(x:unknown)=>['hollowroot','sunscar','frostmarch'].includes(String(x));
-const chestKind=(x:unknown)=>['donations_goal','three_attempts','community_damage_goal','personal_damage'].includes(String(x));
+const chestKind=(x:unknown)=>['donations_goal','three_attempts','community_damage_goal','personal_damage','shop_equipment'].includes(String(x));
 export function attempt132(x:unknown,maxHp:number):WorldBossAttemptReceiptV108{
  if(!obj132(x)||!int132(x.ordinal,1,3)||!phase(x.phaseBefore)||!phase(x.phaseAfter)||x.fightPhase!==undefined&&!phase(x.fightPhase)||!int132(x.worldHpBefore,0,maxHp)||!int132(x.worldHpAfter,0,x.worldHpBefore)||!int132(x.worldHpDamage,0,x.worldHpBefore)||x.worldHpBefore-x.worldHpAfter!==x.worldHpDamage||!int132(x.creditedDamage,x.worldHpDamage)||!number(x.impact)||!number(x.impactTotal)||!int132(x.attemptsLeft,0,3)||x.attemptsLeft!==3-x.ordinal||!int132(x.sigilsTotal,0,100)||
   ['victory','survived','residualEcho','killingBlow'].some(k=>typeof x[k]!=='boolean')||!Array.isArray(x.sigilsEarned)||x.sigilsEarned.length>20||x.sigilsEarned.some(e=>!obj132(e)||!int132(e.sigils,0,100))||!Array.isArray(x.chestsEarned)||x.chestsEarned.length>6||!Array.isArray(x.damageRolls))return invalid132();
@@ -22,7 +22,7 @@ export function attempt132(x:unknown,maxHp:number):WorldBossAttemptReceiptV108{
 }
 export interface RaidViewV132{eventId:string;bossId:string;phase:'armored'|'exposed'|'enraged';worldMaxHp:number;worldRemainingHp:number;attemptsLeft:number;canAttack:boolean;pendingAttack:{requestId:string;characterIds:readonly string[]}|null;attempts:readonly WorldBossAttemptReceiptV108[];chests:readonly {sourceKey:string;kind:string;opened:boolean}[];heroes:readonly WorldBossHeroOptionV128[];}
 export function raid132(x:unknown,eventId?:string):RaidViewV132{
- if(!obj132(x)||x.schema!=='world-boss-raid-screen-v132'||!id(x.eventId)||eventId&&x.eventId!==eventId||!boss(x.bossId)||!phase(x.phase)||!int132(x.worldMaxHp,1)||!int132(x.worldRemainingHp,0,x.worldMaxHp)||!int132(x.attemptsLeft,0,3)||typeof x.canAttack!=='boolean'||!Array.isArray(x.attempts)||x.attempts.length!==3-x.attemptsLeft||!Array.isArray(x.chests)||x.chests.length>6||!Array.isArray(x.heroes)||x.heroes.length>50)return invalid132();
+ if(!obj132(x)||x.schema!=='world-boss-raid-screen-v132'||!id(x.eventId)||eventId&&x.eventId!==eventId||!boss(x.bossId)||!phase(x.phase)||!int132(x.worldMaxHp,1)||!int132(x.worldRemainingHp,0,x.worldMaxHp)||!int132(x.attemptsLeft,0,3)||typeof x.canAttack!=='boolean'||!Array.isArray(x.attempts)||x.attempts.length!==3-x.attemptsLeft||!Array.isArray(x.chests)||x.chests.length>7||!Array.isArray(x.heroes)||x.heroes.length>50)return invalid132();
  const maxHp=x.worldMaxHp;
  const attempts=x.attempts.map(a=>attempt132(a,maxHp));
  if(attempts.some((a,i)=>a.ordinal!==i+1)||x.chests.some(c=>!obj132(c)||!id(c.sourceKey)||!chestKind(c.kind)||typeof c.opened!=='boolean')||

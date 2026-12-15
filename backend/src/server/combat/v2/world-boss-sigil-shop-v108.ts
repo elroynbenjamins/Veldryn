@@ -16,7 +16,7 @@ import {WORLD_BOSS_ROTATION_V108,type WorldBossIdV108} from './world-boss-season
 export const WORLD_SIGIL_SHOP_V108_LIVE=false as const;
 export const WORLD_SIGIL_SHOP_CATALOG_VERSION_V108='wb_shop_v108' as const;
 export type WorldSigilCollectibleSlotV108='icon'|'border'|'background'|'pet';
-export interface WorldSigilGrantV108{readonly kind:'item'|'companion_essence'|'bondstones';readonly itemId?:string;readonly name:string;readonly quantity:number;}
+export interface WorldSigilGrantV108{readonly kind:'item'|'companion_essence'|'bondstones'|'equipment_chest';readonly itemId?:string;readonly name:string;readonly quantity:number;}
 export interface WorldSigilUtilityItemV108{
  readonly itemId:string;readonly shelf:'utility';readonly name:string;readonly description:string;
  readonly price:number;readonly perEventLimit:number;
@@ -50,6 +50,14 @@ export const WORLD_SIGIL_UTILITY_SHELF_V108:readonly WorldSigilUtilityItemV108[]
   description:'A single Bondstone for companion ascension.',price:60,perEventLimit:1,
   options:[{optionId:'bondstone',kind:'bondstones',name:'Bondstone',quantity:1}]},
 ];
+/** V150 point-mode only: one guaranteed random piece of the featured set.
+ * Separate from the normal earned chest's 10% roll and cosmetic currency. */
+export const WORLD_SIGIL_EQUIPMENT_CHEST_V150:WorldSigilUtilityItemV108={
+ itemId:'WBS_GATHERING_EQUIPMENT_CHEST',shelf:'utility',name:'Gathering Equipment Chest',
+ description:'Guaranteed random gathering equipment from the current World Boss set. Missing slots first; normal rarity and quality rolls. Opens on purchase.',
+ price:80,perEventLimit:1,options:[{optionId:'random_equipment',kind:'equipment_chest',name:'Random gathering equipment',quantity:1}]
+};
+export const WORLD_SIGIL_POINT_UTILITY_SHELF_V150:readonly WorldSigilUtilityItemV108[]=[WORLD_SIGIL_EQUIPMENT_CHEST_V150,...WORLD_SIGIL_UTILITY_SHELF_V108];
 const THEMES:Readonly<Record<WorldBossIdV108,Readonly<Record<WorldSigilCollectibleSlotV108,{name:string;description:string;active:string|null}>>>>={
  hollowroot:{
   icon:{name:'Amber Heartwood Icon',description:'A glowing amber heartwood core.',active:null},
@@ -77,7 +85,7 @@ export const WORLD_SIGIL_COLLECTIBLES_V108:readonly WorldSigilCollectibleItemV10
   rarity:'epic' as const,price:WORLD_SIGIL_COLLECTIBLE_PRICES_V108[slot],activeBonus:t.active,
   ownedBonus:t.active?'+0.50% of the same bonus while owned':null};
 }));
-const BY_ID=new Map<string,WorldSigilShopItemV108>([...WORLD_SIGIL_UTILITY_SHELF_V108,...WORLD_SIGIL_COLLECTIBLES_V108].map(i=>[i.itemId,i]));
+const BY_ID=new Map<string,WorldSigilShopItemV108>([...WORLD_SIGIL_POINT_UTILITY_SHELF_V150,...WORLD_SIGIL_COLLECTIBLES_V108].map(i=>[i.itemId,i]));
 export const worldSigilShopItemV108=(itemId:string):WorldSigilShopItemV108|null=>BY_ID.get(itemId)??null;
 
 export interface WorldSigilReceiptV108{
@@ -150,7 +158,7 @@ export function worldSigilShopViewV108(wallet:WorldSigilWalletV108,window:WorldS
   balance:wallet.balance,featuredBossId:window.featuredBossId,
   rotatesInMs:Math.max(0,window.closesAtMs-nowMs),
   featured:window.premiumCosmetics?[]:WORLD_SIGIL_COLLECTIBLES_V108.filter(i=>i.bossId===window.featuredBossId).map(offer),
-  utility:WORLD_SIGIL_UTILITY_SHELF_V108.map(offer),
+  utility:(window.premiumCosmetics?WORLD_SIGIL_POINT_UTILITY_SHELF_V150:WORLD_SIGIL_UTILITY_SHELF_V108).map(offer),
   archive:window.premiumCosmetics?[]:WORLD_SIGIL_COLLECTIBLES_V108.filter(i=>i.bossId!==window.featuredBossId).map(offer),
  };
 }
@@ -170,6 +178,7 @@ export function purchaseWorldSigilItemV108(input:{wallet:WorldSigilWalletV108;wi
  }
  const item=worldSigilShopItemV108(itemId);
  if(!item)fail('unknown_item');
+ if(itemId===WORLD_SIGIL_EQUIPMENT_CHEST_V150.itemId&&!window.premiumCosmetics)fail('unknown_item');
  if(window.premiumCosmetics&&item!.shelf==='featured')fail('use_premium_cosmetic_shop');
  const offer=[...view.featured,...view.utility,...view.archive].find(o=>o.item.itemId===itemId)!;
  if(offer.state!=='available')fail(offer.state);

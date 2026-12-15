@@ -38,7 +38,7 @@ export function WorldBossAuthenticatedSigilShopV133({client,eventId}:{client:Wor
  const status=receipt?delivery?.grants.find(g=>g.key===receipt.grantKey):null;
  return <View style={{gap:10}}>
   <Text accessibilityRole="header" style={{color:C.text,fontSize:19,fontWeight:'800'}}>World Boss Sigil shop</Text>
-  <Text style={{color:C.muted,fontSize:12}}>Utility supplies only. Cosmetics use Premium Currency.</Text>
+  <Text style={{color:C.muted,fontSize:12}}>Gathering equipment and utility supplies. Cosmetics use Premium Currency.</Text>
   {button(busy?'Working…':'Refresh shop and deliveries',()=>void run(g=>refresh(g)),busy)}
   {error?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{error}</Text>:null}
   {shop?<><Text style={{color:C.accent,fontSize:23,fontWeight:'800'}}>{shop.balance.toLocaleString()} Sigils</Text>
@@ -52,7 +52,7 @@ export function WorldBossAuthenticatedSigilShopV133({client,eventId}:{client:Wor
     </View>;
    })}
   </>:null}
-  {receipt?<View style={{backgroundColor:C.panel2,padding:10,borderRadius:8,gap:5}}><Text style={{color:C.text,fontWeight:'800'}}>Purchase receipt · {receipt.price} Sigils</Text><Text style={{color:C.text}}>{receipt.grant.name} × {receipt.grant.quantity}</Text><Text style={{color:status?.status==='delivered'?C.good:C.warning}}>{status?.status==='delivered'?'Delivered to account':status?.status==='retrying'?'Delivery will be retried':status?'Awaiting delivery':'Delivery not verified'}</Text></View>:null}
+  {receipt?<View style={{backgroundColor:C.panel2,padding:10,borderRadius:8,gap:5}}><Text style={{color:C.text,fontWeight:'800'}}>Purchase receipt · {receipt.price} Sigils</Text><Text style={{color:C.text}}>{receipt.equipmentName??(receipt.grant.name+' × '+receipt.grant.quantity)}</Text><Text style={{color:receipt.equipmentName||status?.status==='delivered'?C.good:C.warning}}>{receipt.equipmentName?'Added to your gathering collection':status?.status==='delivered'?'Delivered to account':status?.status==='retrying'?'Delivery will be retried':status?'Awaiting delivery':'Delivery not verified'}</Text></View>:null}
   {delivery?<View style={{gap:4}}><Text style={{color:C.text,fontWeight:'800'}}>Reward delivery status</Text><Text style={{color:C.muted}}>{delivery.grants.filter(g=>g.status==='delivered').length} delivered · {delivery.grants.filter(g=>g.status!=='delivered').length} awaiting delivery</Text>{delivery.grants.some(g=>g.reason==='storage_full'&&g.status!=='delivered')?<Text style={{color:C.warning}}>Some rewards need inventory or bank space. Make room before delivery retries.</Text>:null}</View>:null}
  </View>;
 }

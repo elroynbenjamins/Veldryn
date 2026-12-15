@@ -9,10 +9,15 @@ export const WORLD_BOSS_CHEST_POLICY_V96={
  gearSource:'world_boss_chest_only',sigilGearExchange:false,luckModifiersAllowed:false,
  releaseReady:false,
 } as const;
-export type WorldBossChestKindV96=WorldBossChestKindV58|'personal_damage';
+export type WorldBossChestKindV96=WorldBossChestKindV58|'personal_damage'|'shop_equipment';
 export function worldBossChestLootTableV96(bossId:WorldBossGatheringBossV64,kind:WorldBossChestKindV96){
  // All earning sources use one universal chest table per originating boss.
  // Preserve prior versioned tables and distinguish earning source in the receipt.
+ if(kind==='shop_equipment'){
+  const source=worldBossChestLootTableV68({bossId,kind:'donations_goal'});
+  return defineChestLootTableV67({...source,version:'world_boss_v150_shop_'+bossId,
+   guarantees:[],groups:source.groups.map(group=>({...group,chanceBps:10000}))});
+ }
  if(!['donations_goal','three_attempts','community_damage_goal','personal_damage'].includes(kind))
   throw Error('world_boss_unknown_chest_source');
  const source=worldBossChestLootTableV68({bossId,kind:'donations_goal'});

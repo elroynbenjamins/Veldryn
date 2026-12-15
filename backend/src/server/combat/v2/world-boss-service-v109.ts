@@ -25,7 +25,7 @@ import {donateWorldBossSuppliesV108,markWorldBossChestOpenedV108,newWorldBossAcc
  type WorldBossChestRollV108,type WorldBossEventV108,type WorldBossFightResultV108,type WorldBossIdV108,
  type WorldBossPhaseV108,type WorldBossWorldV108} from './world-boss-season-v108';
 import {creditWorldSigilsV108,newWorldSigilWalletV108,purchaseWorldSigilItemV108,worldSigilShopViewV108,
- type WorldSigilReceiptV108,type WorldSigilShopWindowV108,type WorldSigilWalletV108} from './world-boss-sigil-shop-v108';
+ WORLD_SIGIL_EQUIPMENT_CHEST_V150,type WorldSigilReceiptV108,type WorldSigilShopWindowV108,type WorldSigilWalletV108} from './world-boss-sigil-shop-v108';
 import {worldBossBoardViewV108,type WorldBossBoardV108,type WorldBossBoardViewV108,type WorldBossRankingRowV108} from './world-boss-rankings-v108';
 
 import type {CampCountsV113,CampGoalsV113} from './world-boss-camp-v113';
@@ -332,14 +332,38 @@ const shopWindow=(ev:WorldBossEventRowV109):WorldSigilShopWindowV108=>({eventId:
  opensAtMs:ev.event.startsAtMs,closesAtMs:ev.shopClosesAtMs,...(ev.pointCamp?{premiumCosmetics:true}:{})});
 /** Buy one World Sigil shop item. The same request ID returns the original receipt. */
 export async function buyWorldSigilItemV109(ports:WorldBossPortsV109,cmd:{accountId:string;eventId:string;requestId:string;
- itemId:string;optionId?:string|null}):Promise<{receipt:WorldSigilReceiptV108;balance:number;repeated:boolean}>{
+ itemId:string;optionId?:string|null}):Promise<{receipt:WorldSigilReceiptV108;balance:number;repeated:boolean;equipmentChest?:WorldBossChestReceiptV109}>{
  const scope=scopeOf(cmd),requestId=request(cmd.requestId);
  return ports.store.transaction(scope,async tx=>{
-  await tx.account();
+  const existing=await tx.account();
   const ev=await tx.event();
   if(!ev)return fail('unknown_event');
   const wallet=await tx.wallet()??newWorldSigilWalletV108(scope.accountId);
   const bought=purchaseWorldSigilItemV108({wallet,window:shopWindow(ev),nowMs:ports.nowMs(),requestId,itemId:cmd.itemId,optionId:cmd.optionId??null});
+  if(bought.receipt.grant.kind==='equipment_chest'){
+   if(!ev.pointCamp||cmd.itemId!==WORLD_SIGIL_EQUIPMENT_CHEST_V150.itemId||!tx.recordGatheringEntitlement)return fail('gathering_entitlement_unavailable');
+   const row=existing??emptyRow(ev.event,scope.accountId);
+   const sourceKey='wb108:'+scope.eventId+':'+scope.accountId+':shop_equipment';
+   const previous=row.chestReceipts.find(r=>r.sourceKey===sourceKey);
+   if(bought.replayed){
+    if(!previous||previous.kind!=='shop_equipment'||previous.bossId!==ev.event.bossId||!previous.gear||
+     !row.account.chests.some(c=>c.sourceKey===sourceKey&&c.kind==='shop_equipment'&&c.opened))return fail('invalid_loot');
+    return {receipt:bought.receipt,balance:wallet.balance,repeated:true,equipmentChest:previous};
+   }
+   if(previous||row.account.chests.some(c=>c.sourceKey===sourceKey))return fail('invalid_loot');
+   const ownedSlots=await tx.ownedGatheringSlots(ev.event.bossId);
+   const loot=ports.openChest({sourceKey,bossId:ev.event.bossId,kind:'shop_equipment',ownedSlots});
+   if(!loot?.gear||!Array.isArray(loot.resources)||loot.resources.length!==0)return fail('invalid_loot');
+   const openedAtMs=bought.receipt.atMs;
+   const equipmentChest:WorldBossChestReceiptV109={sourceKey,kind:'shop_equipment',bossId:ev.event.bossId,openedAtMs,resources:[],gear:{...loot.gear}};
+   const account:WorldBossAccountEventV108={...row.account,chests:[...row.account.chests,{sourceKey,kind:'shop_equipment',earnedAtMs:openedAtMs,opened:true}]};
+   // The purchased chest is opened atomically: no second claim, no resource
+   // delivery job, and no wallet debit survives without the exact copy.
+   await tx.recordGatheringEntitlement(equipmentChest);
+   await tx.putAccount({...row,account,chestReceipts:[...row.chestReceipts,equipmentChest]});
+   await tx.putWallet(bought.wallet);
+   return {receipt:bought.receipt,balance:bought.wallet.balance,repeated:false,equipmentChest};
+  }
   if(!bought.replayed){
    await tx.putWallet(bought.wallet);
    await tx.enqueueGrant('shop:'+scope.accountId+':'+requestId,{kind:'shop',grant:bought.receipt.grant});

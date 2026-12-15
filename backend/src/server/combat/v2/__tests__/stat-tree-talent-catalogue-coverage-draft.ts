@@ -73,6 +73,37 @@ function exerciseCriticalRetention(token:TalentAuthorityDraft,row:CompiledTalent
  expired.dispatch(start);
  assert.deepEqual(own(expired.dispatch(event(row,'direct_hit',2,100+row.durationMs,{critical:true}))),[]);
 }
+// Use a fresh, real allocation token/runtime for each rejected observation.
+// No rejected trigger may prime another selected node, advance its cooldown,
+// or produce an intent, even when the remaining fields describe a valid hit.
+const syntheticOrigins=['gem','talent','companion','passive','capstone','equipment','retaliation','script'] as const;
+const syntheticSourceIds=['GEM:example','GEM_example','COMPANION_assist','V2_MASTERY:example','V2_PASSIVE:example',
+ 'V2_CAPSTONE:example','V2_TOTEM:example','V2_COUNTER:example','V2_LIFESTEAL:example','V2_EQUIPMENT:example',
+ 'V2_QA_GEM_example','V2_DUNGEON_REWARD:example','MASTERY_example'] as const;
+let rejectedObservations=0;
+function exerciseOriginIsolation(token:TalentAuthorityDraft,row:CompiledTalentDraft){
+ if(row.trigger==='build_projection')return;
+ const native=event(row,row.trigger,1,100);
+ const rejected:readonly TalentEventDraft[]=[
+  ...syntheticOrigins.map(origin=>({...native,origin})),
+  ...syntheticSourceIds.map(sourceId=>({...native,sourceId})),
+  {...native,eligible:false},
+ ];
+ for(const observation of rejected){
+  const runtime=createTalentRuntimeDraft(token);
+  const before=runtime.coverageSnapshot();
+  assert.deepEqual(runtime.dispatch(observation),[],row.nodeId+' rejected observation');
+  assert.deepEqual(runtime.coverageSnapshot(),before,row.nodeId+' rejected observation must not prime any node');
+  // The rejected sequence is occupied. A new qualifying observation is not
+  // blocked by an invented internal cooldown or consumed once-per-run flag.
+  assert.deepEqual(runtime.dispatch(native),[]);
+  const legitimate={...native,sequence:2,actionSequence:2,now:101};
+  const reference=createTalentRuntimeDraft(token);
+  assert.deepEqual(runtime.dispatch(legitimate),reference.dispatch(legitimate));
+  assert.deepEqual(runtime.coverageSnapshot(),reference.coverageSnapshot());
+  rejectedObservations++;
+ }
+}
 let retainedCriticalNodes=0;
 const seen=new Set<string>();
 for(const authored of catalogue){
@@ -82,6 +113,7 @@ for(const authored of catalogue){
  classId:fixture.classId,level:fixture.level,revision:1,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds:fixture.selectedNodeIds});
  const row=readTalentAuthorityDraft(token).talents.find(r=>r.nodeId===authored.nodeId);
  if(!row||row.trigger!==authored.trigger||row.action!==authored.action)throw Error('coverage_catalogue_identity:'+authored.nodeId);
+ exerciseOriginIsolation(token,row);
  const result=exercise(token,row);
  assert.equal(result.length,1,row.nodeId);
  assert.ok(Number.isFinite(result[0].amount)&&result[0].amount>0,row.nodeId);
@@ -91,4 +123,6 @@ for(const authored of catalogue){
 }
 assert.equal(seen.size,108);
 assert.equal(retainedCriticalNodes,13);
+assert.equal(rejectedObservations,catalogue.filter(row=>row.trigger!=='build_projection').length*22);
+console.log('PASS: '+rejectedObservations+' ineligible/synthetic observations cannot prime or consume a talent');
 console.log('PASS: all '+seen.size+' authored talent positive paths with legal allocation authority and normalized events');

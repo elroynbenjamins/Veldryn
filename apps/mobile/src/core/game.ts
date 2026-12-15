@@ -2238,7 +2238,7 @@ export function advancePartyHuntBoundaryReview23(source:GameState,previous:Party
 }
 /** Produce the ordinary cumulative reward projection only once from the
  * source. A future real claim needs a different atomic reward-delta contract. */
-export function projectPartyHuntBoundaryReward23(source:GameState,cursor:PartyHuntBoundaryCursor23){
+function partyHuntBoundarySupply23(source:GameState,cursor:PartyHuntBoundaryCursor23){
  const {a,m}=partyBoundarySource23(source,cursor.endMs);
  if(cursor.version!=='party-hunt-boundary-23-review'||cursor.characterId!==source.character!.id||
   cursor.monsterId!==m.id||cursor.startMs!==a.lastClaimAtMs||cursor.throughMs<cursor.startMs||cursor.throughMs>cursor.endMs)
@@ -2253,8 +2253,66 @@ export function projectPartyHuntBoundaryReward23(source:GameState,cursor:PartyHu
   lastHit:undefined,lastSkillEffect:undefined,lastSkillEffects:[],offensiveSettlementReview:undefined};
  const copy=JSON.parse(JSON.stringify(source)) as GameState;
  const raw=combatRewardFromSimulationV2(copy,m,sim,Math.floor(elapsed)),supply=previewDailySupplyTimedReward(copy,raw,'combat');
+ return {copy,supply};
+}
+export function projectPartyHuntBoundaryReward23(source:GameState,cursor:PartyHuntBoundaryCursor23){
+ const {copy,supply}=partyHuntBoundarySupply23(source,cursor);
  const result=applyCombatSettlementV2(copy,cursor.throughMs,cursor.throughMs,{shouldStop:false,safety:false,combatRecovery:false},supply,supply.reward,undefined,undefined,undefined,true);
  return {...result,reviewOnly:true as const,cumulativeNotAdditive:true as const};
+}
+
+/** First queue-handoff candidate. Restrict to a freshly started ordinary
+ * hunt with an explicit kill goal and a noncombat queue. Do not expose a
+ * signature cursor to the legacy combat engine or settle any tail here.
+ * The original queue is kept for reward application and readiness checks;
+ * only the isolated simulation copy has its queue controls removed. */
+export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null){
+ const a=state.activity,c=state.character,goal=a?.queueGoal;
+ if(!c||a?.kind!=='combat'||!a.queueManaged||!goal||
+  (goal.kind!=='session_kills'&&goal.kind!=='next_cycle')||
+  !Number.isSafeInteger(goal.value)||goal.value<1||a.queueGoalCompletedAtMs!==undefined||
+  a.huntGoal||c.activeIdleRuleIdV40||c.activityQueueCombatRecovery||c.activeMealBuff||
+  !c.activityQueue?.length||c.activityQueue.some(entry=>entry.kind==='combat')||
+  !Number.isSafeInteger(endMs)||endMs-a.lastClaimAtMs<1000||endMs-a.lastClaimAtMs>300000)
+  throw Error('party_queue_handoff_unsupported_scope');
+ const source:GameState=JSON.parse(JSON.stringify(state));
+ source.activity={...source.activity!,queueManaged:undefined,queueGoal:undefined};
+ source.character={...source.character!,activityQueue:undefined};
+ const initial=beginPartyHuntBoundaryReview23(source,endMs,setId);
+ let cursor=initial,goalReached=false;
+ const targetKills=goal.value;
+ // A bounded scan only locates the first qualifying completion. Replay
+ // the last chunk from its preceding cursor, never from a later result.
+ while(cursor.throughMs<endMs&&!cursor.stoppedReason){
+  const before=cursor,target=Math.min(endMs,before.throughMs+15000);
+  cursor=advancePartyHuntBoundaryReview23(source,before,target).cursor;
+  if(cursor.completed.length>=targetKills){
+   const boundary=cursor.completed[targetKills-1].atMs;
+   cursor=advancePartyHuntBoundaryReview23(source,before,boundary).cursor;
+   if(cursor.throughMs!==boundary||cursor.completed.length!==targetKills||cursor.stoppedReason||cursor.partial)
+    throw Error('party_queue_goal_boundary_diverged');
+   goalReached=true;break;
+  }
+  if(cursor.throughMs===before.throughMs&&!cursor.stoppedReason)throw Error('party_queue_handoff_no_progress');
+ }
+ const {supply}=partyHuntBoundarySupply23(source,cursor);
+ if(!goalReached&&!cursor.stoppedReason)
+  return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,reviewOnly:true as const};
+ // Apply exactly once from the original source, retaining all queue entries.
+ // The existing handoff function owns readiness, travel and loadout selection.
+ const original:GameState=JSON.parse(JSON.stringify(state));
+ const reward:RewardBundle=goalReached?{...supply.reward,goalReached:true,stoppedReason:'Queue goal reached.'}:supply.reward;
+ const guard:QueueBoundaryReview=(settled,entry,at,previousKind)=>{
+  if(entry.kind==='combat'||at!==cursor.throughMs||previousKind!=='combat'||settled.activity||settled.character?.id!==c.id)
+   throw Error('party_queue_handoff_invalid_launch');
+  return settled;
+ };
+ const result=applyCombatSettlementV2(original,cursor.throughMs,cursor.throughMs,
+  {shouldStop:true,safety:!goalReached,combatRecovery:!goalReached},supply,reward,reward.stoppedReason,guard);
+ const next=result.state.activity;
+ if(next&&(next.kind==='combat'||next.startedAtMs!==cursor.throughMs||next.lastClaimAtMs!==cursor.throughMs))
+  throw Error('party_queue_handoff_invalid_result');
+ return {...result,cursor,goalReached,handoff:!!next,reviewOnly:true as const};
 }
 
 export function settleGuardHuntReviewV2(state:GameState,nowMs:number){

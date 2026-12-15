@@ -1,0 +1,76 @@
+name: Private synchronization RNG root-cause review
+on:
+  push:
+    branches: ['review/2.0.2-sync-rng-root-cause']
+    paths: ['.github/workflows/sync-rng-root-cause-review.yml']
+permissions:
+  contents: read
+concurrency:
+  group: sync-rng-root-cause-review
+  cancel-in-progress: true
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/review/2.0.2-sync-rng-root-cause'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Confirm unchanged main runtime and test fences
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = '024ee37b3d1f9bb5d8b3f08c30fadf3f2da170be'
+          test "$(git diff --name-only HEAD^ HEAD)" = '.github/workflows/sync-rng-root-cause-review.yml'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile --prefer-offline
+      - run: pnpm --dir backend build
+      - name: Independent action streams with historical probability normalization
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sync-root-cause"
+          f=backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js
+          status=0
+          for batch in 0 1 2 3; do
+            args=(--long-window-review --action-stream-review)
+            if [ "$batch" != 0 ]; then args+=(--seed-batch="$batch"); fi
+            code=0
+            node "$f" "${args[@]}" > "$RUNNER_TEMP/sync-root-cause/action-v1-$batch.log" 2>&1 || code=$?
+            echo "Action stream v1 batch $batch exit $code"
+            grep -E '^\{"kind":"PERSISTED_PARTY_SYNC_FULL_TUNING_EVIDENCE_NOT_RELEASE_APPROVAL"|^PERSISTED_SYNC_(VICTORY_LOSS |TEMPO_EVIDENCE |BALANCE_FENCES )' "$RUNNER_TEMP/sync-root-cause/action-v1-$batch.log" || true
+            if [ "$code" != 0 ]; then status=1; fi
+          done
+          exit "$status"
+      - name: Legacy cursor additional matched long-window seed batches
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sync-root-cause"
+          f=backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js
+          test -f "$f"
+          status=0
+          for batch in 1 2 3; do
+            code=0
+            node "$f" --long-window-review --seed-batch="$batch" > "$RUNNER_TEMP/sync-root-cause/legacy-$batch.log" 2>&1 || code=$?
+            echo "Legacy cursor batch $batch exit $code"
+            grep -E '^\{"kind":"PERSISTED_PARTY_SYNC_FULL_TUNING_EVIDENCE_NOT_RELEASE_APPROVAL"|^PERSISTED_SYNC_(VICTORY_LOSS |TEMPO_EVIDENCE |BALANCE_FENCES )' "$RUNNER_TEMP/sync-root-cause/legacy-$batch.log" || true
+            if [ "$code" != 0 ]; then status=1; fi
+          done
+          exit "$status"
+      - name: Keep all diagnostic evidence even when mandatory fences fail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sync-root-cause-evidence
+          path: ${{ runner.temp }}/sync-root-cause/
+          retention-days: 7
+          if-no-files-found: warn
+# Diagnostic only. No runtime, test assertion, release flag, replay or production changes.

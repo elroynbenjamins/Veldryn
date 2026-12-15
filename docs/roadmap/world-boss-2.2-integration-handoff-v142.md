@@ -71,3 +71,7 @@ Source inspection matched `read_online_game_receipt_server_v1(uuid,text)` and `c
 ## V155 database consolidation
 
 Canonical unapplied SQL order is documented in `world-boss-database-release-v155.md`: V110, V137, V143 (includes V144 eligibility), V155. Fixed a malformed SQL function delimiter. V155 adds account-wide reservation uniqueness, point-event policy and monotonic counter guards, FK lookup indexes and required structural readiness. Destructive and reciprocal-guard rollback scripts now refuse any nonempty candidate schema. None of the SQL was executed; existing actual host and erasure prerequisites remain mandatory.
+
+## V156 release gate checklist
+
+See `world-boss-release-checklist-v156.md` for the consolidated remaining gates. Deterministic unsupported preview commands, untracked legacy activity and unsupported queues now use a shared pre-mutation rejection class after receipt lookup; the HTTP gateway maps only that class to definitive 400. Idle claims/stops and idle-rule changes run through the verified gathering bridge. Actual broader ordinary gameplay routing and commerce coverage remain unimplemented; do not activate for real accounts. Unknown failures remain retryable, with no REST fallback.

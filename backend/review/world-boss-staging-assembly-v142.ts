@@ -14,6 +14,7 @@ import {createWorldBossNormalGameplayV138,type WorldBossNormalGameplayPortV138} 
 import {createWorldBossReviewGatewayV131} from './world-boss-gateway-v131';
 import {createWorldBossOperatorJobsV144} from './world-boss-operator-jobs-v144';
 import type {WorldBossGameplayDispatchV145} from '../online/gameplay';
+import {validateGameCommand} from '../../apps/mobile/src/core/game-commands';
 import {hashGameplayCommandV145,projectGameplayCommandV145} from '../online/gameplay-command-projection-v145';
 import {createWorldBossGameplayPreparationV147,type WorldBossPreparationPolicyV147} from './world-boss-gameplay-preparation-v147';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
@@ -171,7 +172,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   async handle(input:Parameters<typeof gateway>[0]){await requireHost();return gateway(input);},
   // Server-only gameplay hooks; the ordinary gateway must supply verified
   // account/character identity, canonical request hash and command.
-  async gameplayExecute(input:Parameters<typeof normal.execute>[0]){return gameplayDispatch.execute({...input,command:input.command as Parameters<WorldBossGameplayDispatchV145['execute']>[0]['command']});},
+  async gameplayExecute(input:Parameters<typeof normal.execute>[0]){return gameplayDispatch.execute({...input,command:validateGameCommand(input.command)});},
   async gameplayPreview(input:Parameters<typeof normal.preview>[0]){await requireHost();await requireSelected(input.accountId);return normal.preview(input);},
   // Operator-only methods, never routed via the authenticated player gateway.
   async drainRewards(limit=20){await requireOperator();return worker.drain(limit);},

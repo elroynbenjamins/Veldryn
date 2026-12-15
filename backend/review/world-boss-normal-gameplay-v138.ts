@@ -17,6 +17,7 @@ import type {WorldBossGatheringSkillV64} from '../src/server/combat/world-boss-g
 import {freezeWorldBossGatheringRateV125} from './world-boss-gathering-rate-v125';
 import {assertActivity,loadSnapshot,seal,type Snapshot,type GatheringSettlementPortV126} from './world-boss-gathering-settlement-v126';
 import {lockedSave} from './world-boss-economy-v120';
+import {WorldBossCommandRejectedV156} from '../online/world-boss-command-rejection-v156';
 
 export const WORLD_BOSS_NORMAL_GAMEPLAY_V138_LIVE=false as const;
 const S='world_boss_v110.';
@@ -72,11 +73,11 @@ const hasQueue=(state:GameState)=>!!(state.activity?.queueManaged||state.charact
 function classify(command:GameCommand){
  if(['queue_start','queue_remove','queue_move','queue_clear'].includes(command.type))return 'queue';
  if(command.type==='queue_add'&&command.args?.kind==='gathering'&&typeof command.args.id==='string'&&GATHERING.some(n=>n.id===command.args!.id&&skills.includes(n.skillId))&&command.args.handoffGoal===undefined)return 'queue';
- if(command.type==='claim'||command.type==='stop')return command.type;
+ if(command.type==='claim'||command.type==='stop'||command.type==='idle_rules_set')return command.type;
  if(['equip_tool','unequip_tool','tool_vault_save','tool_vault_activate','tool_vault_withdraw','tool_move','tool_sell'].includes(command.type))return 'tool';
  if(command.type==='roster_switch'&&typeof command.args?.id==='string'&&UUID.test(command.args.id))return 'switch';
  if(command.type==='start'&&command.args?.kind==='gathering'&&typeof command.args.id==='string'&&GATHERING.some(n=>n.id===command.args!.id&&skills.includes(n.skillId)))return 'start';
- return fail('gathering_command_integration_pending');
+ throw new WorldBossCommandRejectedV156('unsupported_command');
 }
 async function saveSnapshot(sql:WorldBossSqlV110,scope:Scope,previous:Snapshot|null,next:Snapshot|null){
  // Same transaction as the real save commit and normal receipt. Do not
@@ -199,7 +200,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   // No mixed modes, tool swaps, manual goal-clock resets or roster switches
   // inside this slice. Queue edits that do not reset the running activity
   // use the ordinary validated command semantics.
-  if(!['claim','stop','queue_start','queue_add','queue_remove','queue_move','queue_clear'].includes(command.type))return fail('gathering_queue_integration_pending');
+  if(!['claim','stop','idle_rules_set','queue_start','queue_add','queue_remove','queue_move','queue_clear'].includes(command.type))throw new WorldBossCommandRejectedV156('unsupported_queue');
   const now=await clock(sql),p=await prepare(sql,scope,source,now,true),plan=await queuePlan(sql,scope,p,previous,now);
   const result=executeGameCommand(p.state,command,now,{
    ...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:request.requestId,adminQa:false,
@@ -260,14 +261,21 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     // Recheck under the account lock after idempotent receipt lookup.
     if(source.revision!==request.expectedVersion)throw Error('stale_state');
     const previous=await loadSnapshot(sql,scope);
-    if(operation==='queue'||hasQueue(source.state))return executeQueue(sql,scope,source,previous,command,request);
+    // Existing legacy or non-gathering work cannot be adopted silently.
+    // Reject before simulation, after resolving any durable request receipt.
+    if(source.state.activity!==null&&!previous)throw new WorldBossCommandRejectedV156('legacy_activity_requires_drain');
+    if(operation==='queue'||hasQueue(source.state)){
+     if(source.state.character?.classTraining||source.state.character?.activityQueueCombatRecovery||
+      (source.state.character?.activityQueue??[]).some(e=>e.kind!=='gathering'||!GATHERING.some(n=>n.id===e.targetId&&skills.includes(n.skillId))))throw new WorldBossCommandRejectedV156('unsupported_queue');
+     return executeQueue(sql,scope,source,previous,command,request);
+    }
     assertNoQueue(source.state);
     if(previous)assertActivity(source.state,previous);
     if(operation==='switch')return switchRoster(sql,scope,source,previous,command,request);
-    // First release slice: only idle -> gathering and a tracked gather's
-    // claim/stop/direct target switch. Legacy work must be drained before
-    // entering the new lane; never retroactively attach gear to old time.
-    if(!previous&&((operation!=='start'&&operation!=='tool')||source.state.activity!==null))return fail('gathering_snapshot_required');
+    // Idle claims/stops, tool and idle-rule changes use the same verified
+    // normal reducer. Tracked gathers settle at the frozen rate before any
+    // rule change. Never retroactively attach gear to legacy elapsed time.
+    if(!previous&&source.state.activity!==null)return fail('gathering_snapshot_required');
     if(await port.verifyActivityFence(sql,scope.accountId,scope.characterId,previous?'settle':'start')!==true)return fail('gathering_character_busy');
     const now=await clock(sql);
     if(previous&&now<source.state.activity!.lastClaimAtMs)return fail('invalid_clock');

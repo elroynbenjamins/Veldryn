@@ -13,6 +13,7 @@ import type {GameState} from '../../apps/mobile/src/core/types';
 
 import {hashGameplayCommandV145,projectGameplayCommandV145} from './gameplay-command-projection-v145';
 import {prepareGameplayStateV147,type LoadedGame} from './gameplay-state-preparation-v147';
+import {WorldBossCommandRejectedV156} from './world-boss-command-rejection-v156';
 
 /** Internal, account-scoped staging handoff. Never supplied by request data.
  * Selection must be stable for the entire account and exclusive across all
@@ -193,7 +194,17 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   if(candidateGameplay){
    if(!services.worldBossGameplayDispatch||!loaded.characterId||state.character?.id!==loaded.characterId||!requestHash)throw new Error('world_boss_dispatch_unverified');
    failureStage='world_boss_transaction';
-   const committed=await services.worldBossGameplayDispatch.execute({accountId,characterId:loaded.characterId,requestId:String(body.requestId),requestHash,expectedVersion:Number(body.expectedVersion),command});
+   let committed:Awaited<ReturnType<WorldBossGameplayDispatchV145['execute']>>;
+   try{committed=await services.worldBossGameplayDispatch.execute({accountId,characterId:loaded.characterId,requestId:String(body.requestId),requestHash,expectedVersion:Number(body.expectedVersion),command});}
+   catch(error){
+    // Only the explicit pre-mutation rejection class can release a mobile
+    // pending request. All uncertain transaction/transport errors stay 503.
+    if(error instanceof WorldBossCommandRejectedV156){
+     const messages={unsupported_command:'This action is not available in the World Boss gathering preview.',legacy_activity_requires_drain:'An existing activity needs to be settled before this preview can be used.',unsupported_queue:'This activity queue is not supported in the World Boss gathering preview.'};
+     throw new GameplayError(messages[error.code],400);
+    }
+    throw error;
+   }
    if(!committed||committed.response?.accountId!==accountId||!Number.isSafeInteger(committed.response.version)||typeof committed.repeated!=='boolean')throw new Error('world_boss_dispatch_response_invalid');
    await recordOutcome(committed.repeated?'replayed':'committed');
    // Full authoritative response until the two-revision compact wire contract

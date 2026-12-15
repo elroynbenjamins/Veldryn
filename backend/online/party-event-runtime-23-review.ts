@@ -15,13 +15,14 @@ import {createPartyFinalizedProofReader23} from '../src/server/party/weekly-part
 import {createPartyFinalizerProofPorts23,type PartyFinalizerPorts23} from '../src/server/party/weekly-party-finalizer-23-review';
 import {createPartyCertificateFinalizerPorts23} from '../src/server/party/weekly-party-terminal-certificate-23-review';
 import {PARTY_RUNTIME_SCHEMA_23,parsePartyRuntimeRequest23,type PartyRuntimeResponse23} from '../../apps/mobile/src/core/party-event-runtime-23';
+import type {PartyFrozenEq2Ports23} from '../src/server/party/weekly-party-frozen-eq2-23-review';
 export const PARTY_RUNTIME_23_RELEASED=false;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const bearer=/^Bearer ([A-Za-z0-9._~-]{20,4096})$/;
 function fail(reason:string):never{throw Error('party_runtime_23_'+reason);}
 type EnrollmentPorts=Parameters<typeof createPartyEnrollmentSqlReview23>[1];
 export function createPartyRuntimeReview23(pool:ChestPoolV70,auth:VerifiedUserAuthV34,
- ports:Omit<PartyChestOpeningReviewPorts23,'readCanonicalProof'>&{readonly terminalCertificatePublicKeys:Readonly<Record<string,string>>}&Pick<EnrollmentPorts,'readTrustedCatalogue'>,
+ ports:Omit<PartyChestOpeningReviewPorts23,'readCanonicalProof'>&{readonly terminalCertificatePublicKeys:Readonly<Record<string,string>>}&Pick<EnrollmentPorts,'readTrustedCatalogue'>&PartyFrozenEq2Ports23,
  chestSecret:Uint8Array,qaEnabled=false){
  if(!qaEnabled||PARTY_RUNTIME_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
  if(typeof auth?.auth?.getUser!=='function'||typeof ports?.verifyDisposableFixture!=='function'||
@@ -40,6 +41,8 @@ export function createPartyRuntimeReview23(pool:ChestPoolV70,auth:VerifiedUserAu
  const reader=createPartyFinalizedProofReader23(createPartyFinalizerProofPorts23(authority,true),true);
  const common={
   authenticate,readCanonicalProof:reader.readCanonicalProof,
+  readVerifiedFrozenBuild:(...args:Parameters<PartyFrozenEq2Ports23['readVerifiedFrozenBuild']>)=>ports.readVerifiedFrozenBuild(...args),
+  verifyFrozenBuildPublication:(...args:Parameters<PartyFrozenEq2Ports23['verifyFrozenBuildPublication']>)=>ports.verifyFrozenBuildPublication(...args),
   verifyDisposableFixture:(tx:Parameters<PartyFinalizerPorts23['verifyDisposableFixture']>[0])=>ports.verifyDisposableFixture(tx),
   entropyKeyVersion:ports.entropyKeyVersion,
   resolveEntropyKey:(version:string)=>ports.resolveEntropyKey(version),

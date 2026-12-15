@@ -2,11 +2,11 @@
  * finalization receipt. No caller-supplied eligibility, current levels, or
  * V19/V23/V96 simulation results used as payout authority.
  * Caller owns a consistent transaction; no transaction/network writes. */
-import type {ChestSqlV70} from '../loot/chest-postgres-store-v70';
+import type {ChestPoolV70,ChestSqlV70} from '../loot/chest-postgres-store-v70';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
 import {deriveVerifiedPartyChestEvidenceV61,type PrivatePartyRewardProofV61} from './weekly-party-event-proof-v61';
 import type {PartyEnrollmentPlan23} from './weekly-party-enrollment-23-review';
-import type {PartyEarnedProofReader23} from './weekly-party-earned-chests-23-review';
+import {recordPartyEarnedWeek23,type PartyEarnedProofReader23} from './weekly-party-earned-chests-23-review';
 export const PARTY_FINALIZED_PROOF_23_RELEASED=false;
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
 const sha=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -212,4 +212,13 @@ export function createPartyFinalizedProofReader23(ports:FinalizedProofPorts23,qa
   deriveVerifiedPartyChestEvidenceV61(proof,accountId);
   return proof;
  }};
+}
+
+/** Unmounted private settlement-worker entry point. The proof reader
+ * rechecks all sources under V80's account and event locks. No claim,
+ * payment, finalization write or scheduled background job. */
+export async function recordFinalizedPartyEarnedWeek23(pool:ChestPoolV70,ports:FinalizedProofPorts23,
+ input:{readonly authenticatedAccountId:string;readonly weekStartMs:number},qaEnabled=false){
+ const reader=createPartyFinalizedProofReader23(ports,qaEnabled);
+ return recordPartyEarnedWeek23(pool,reader,input,qaEnabled);
 }

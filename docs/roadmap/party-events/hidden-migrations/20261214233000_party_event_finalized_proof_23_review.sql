@@ -31,7 +31,8 @@ CREATE UNIQUE INDEX party_event_finalized_canonical_finale_23_review
 CREATE TABLE private.party_event_finalized_member_tiers_23_review(
  settlement_id uuid NOT NULL,party_id uuid NOT NULL,event_starts_at timestamptz NOT NULL,
  account_id uuid NOT NULL,character_id uuid NOT NULL,
- eligible_gear_tier smallint NOT NULL CHECK(eligible_gear_tier BETWEEN 1 AND 9),
+ eligible_gear_tier smallint NOT NULL CHECK(eligible_gear_tier BETWEEN 1 AND 5),
+ gear_tier_policy text NOT NULL CHECK(gear_tier_policy='party-gear-staggered-families-23-review'),
  character_level integer NOT NULL CHECK(character_level BETWEEN 1 AND 100),
  source_version text NOT NULL CHECK(source_version='server_level_snapshot_v2'),
  tier_snapshot_digest text NOT NULL CHECK(tier_snapshot_digest ~ '^[a-f0-9]{64}$'),

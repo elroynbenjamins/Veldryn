@@ -121,3 +121,6 @@ ok(preview.includes('WORLD MILESTONES HIDDEN'),'Audience preview must surface Wo
 ok(preview.includes('masteryShowcaseActionIds')&&preview.includes('No featured R50 masteries'),'Audience preview must include the selected R50 mastery showcase row');
 
 console.log('PASS: three profile tabs over one draft, explicit equip with undo, locked tiles carry their source, unsafe exits guarded');
+
+// Compact showcase art is clipped to its own scrolling card, not the pinned preview.
+ok(showcase.includes("headlineWrap:{position:'relative',overflow:'hidden',zIndex:0}")&&showcase.includes('source={headlineFrame} sceneSafe borderId={character?.profileBorderId}'),'small showcase frame must stay inside its own card');

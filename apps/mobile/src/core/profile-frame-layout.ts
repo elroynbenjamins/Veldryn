@@ -122,8 +122,9 @@ const ornatePremiumFrameIds=new Set([
  'ascendant-abyssal-crown-of-the-depths','ascendant-paradox-fractured-eternity',
  'ascendant-sakura-blossom-crown','ascendant-stormforged-steel-crown',
 ]);
+export function isOrnatePremiumFrame(borderId?:string|null){return !!borderId&&ornatePremiumFrameIds.has(borderId);}
 export function profileSceneUsesWholeFrame(width:number,height:number,aspect:number,borderId?:string|null){
- if(!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(aspect)||width<=0||height<160||aspect<=0||!borderId||!ornatePremiumFrameIds.has(borderId))return false;
+ if(!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(aspect)||width<=0||height<160||aspect<=0||!isOrnatePremiumFrame(borderId))return false;
  const ratio=width/height/aspect;
  return ratio>=.85&&ratio<=1.15;
 }

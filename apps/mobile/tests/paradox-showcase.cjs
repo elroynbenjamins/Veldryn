@@ -212,3 +212,12 @@ for(const id of ['ascendant-paradox-fractured-eternity','premium:paradox-eternal
  assert(!whole(260,145,16/9,id));
 }
 assert.equal(ornateTop('frame_gloamward',205,8),24);
+
+// Ornate inventory thumbnails display the entire authored frame at landscape aspect.
+assert(layout.exports.isOrnatePremiumFrame('ascendant-paradox-fractured-eternity'));
+assert(layout.exports.isOrnatePremiumFrame('premium:paradox-eternal:fractured-eternity'));
+assert(!layout.exports.isOrnatePremiumFrame('frame_gloamward'));
+const lookPanel=read('components/profile/ProfileLookPanel.tsx');
+assert(lookPanel.includes('source&&isOrnatePremiumFrame(row.id)'));
+assert(lookPanel.includes('premiumFrameLandscape:{width:\'100%\',aspectRatio:16/9'));
+assert(lookPanel.includes('resizeMode="contain" fadeDuration={0} style={s.fill}'));

@@ -185,7 +185,8 @@ const allBadgeIds=['admin','moderator',...VIP_BADGE_IDS,...SUPPORTER_BADGE_IDS,.
 ok(allBadgeIds.every(id=>!!PLAYER_BADGE_LABELS[id as keyof typeof PLAYER_BADGE_LABELS]&&!!PLAYER_BADGE_DESCRIPTIONS[id as keyof typeof PLAYER_BADGE_DESCRIPTIONS]),'every known badge has a label and tooltip description');
 const badgeComponent=read('src/components/PlayerBadges.tsx');
 ok(badgeComponent.includes('interactive=false')&&badgeComponent.includes('accessibilityHint={detail}'),'badge popovers are opt-in so setting gallery rows keep their single-tap equip action');
-ok(badgeComponent.includes('size={size} showLabel={showLabels} interactive/>')&&badgeComponent.includes('size={size} interactive/>'),'name-row and profile-showcase badges both expose the information bubble');
+ok(badgeComponent.includes('size={size} showLabel={showLabels} interactive/>')&&badgeComponent.includes('size={artSize} interactive/>'),'name-row and profile-showcase badges both expose the information bubble');
+ok(badgeComponent.includes('includeNameBadges&&ids.length>3?Math.min(size,12):size'),'dense combined shelves reduce badge size without removing interactivity');
 ok(badgeComponent.includes('nativeEvent.pageX')&&badgeComponent.includes('nativeEvent.pageY')&&badgeComponent.includes('setAnchor(null)')&&badgeComponent.includes('onRequestClose'),'badge bubble anchors to the pressed icon and dismisses on tap outside or Android back');
 ok(badgeComponent.includes('event.stopPropagation()'),'tapping a badge inside a chat name does not also open that player profile');
 console.log('PASS: one badge beside the name, three on the profile, automatic staff, supporter 0/3/6/12 tiers, artwork, authenticated tenure and old-client compatibility');

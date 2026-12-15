@@ -112,7 +112,9 @@ export function createPartyCombatIssuer23(pool:ChestPoolV70,config:{
   [...compilers.values()].some(c=>[...terminals.values()].some(t=>fingerprint(c)===fingerprint(t))))fail('signing_authorities_not_separated');
  const authority=createPartyCertificateFinalizerPorts23({publicKeys:config.terminalPublicKeys,
   verifyDisposableFixture:tx=>config.verifyDisposableFixture(tx)},true);
- return async(scope:Scope)=>{
+ return async(scope:Scope,expectedTier?:number)=>{
+  // 0 is terminal-only; a stale leased tier cannot execute its successor.
+  if(expectedTier!==undefined&&!integer(expectedTier,0,12))fail('invalid_expected_tier');
   gate(qaEnabled);
   if(!uuid(scope?.partyId)||!integer(scope.weekStartMs,1e12,9999999999999)||
    scope.weekStartMs%86400000||new Date(scope.weekStartMs).getUTCDay()!==1)fail('invalid_scope');
@@ -158,7 +160,9 @@ export function createPartyCombatIssuer23(pool:ChestPoolV70,config:{
    }
    const done=()=>executed.length===12||!!executed.length&&executed[executed.length-1].outcome!=='victory';
    if(!done()){
-    const tier=executed.length+1,source=inputs.find(x=>x.tier===tier);
+    const tier=executed.length+1;
+    if(expectedTier!==undefined&&expectedTier!==tier)fail('stale_execution_job');
+    const source=inputs.find(x=>x.tier===tier);
     if(!source)fail('awaiting_independently_compiled_input');
     const {c,inputDigest,frozenActorDigest}=verifiedInput(source,s,bindings,compilers);
     verifyFrozenSources(c);

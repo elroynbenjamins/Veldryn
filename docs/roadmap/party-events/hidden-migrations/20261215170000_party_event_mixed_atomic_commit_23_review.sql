@@ -1,0 +1,73 @@
+-- DISPOSABLE QA ONLY. Never apply to staging or production.
+-- Separate shadow state/wallet/receipt; no canonical player writes.
+BEGIN;
+CREATE TABLE private.party_event_mixed_shadow_heads_23(
+ account_id uuid NOT NULL,source_revision bigint NOT NULL CHECK(source_revision>=1),
+ character_id uuid NOT NULL,source_digest text NOT NULL CHECK(source_digest ~ '^[0-9a-f]{64}$'),
+ revision bigint NOT NULL,wallet_gold bigint NOT NULL CHECK(wallet_gold>=0),
+ state jsonb NOT NULL CHECK(jsonb_typeof(state)='object' AND octet_length(state::text)<=2162688),
+ state_digest text NOT NULL CHECK(state_digest ~ '^[0-9a-f]{64}$'),
+ PRIMARY KEY(account_id,source_revision),UNIQUE(account_id,source_revision,character_id),
+ FOREIGN KEY(character_id,account_id) REFERENCES public.characters(id,account_id) ON DELETE CASCADE,
+ CHECK(revision IN(source_revision,source_revision+1)),
+ CHECK(revision<>source_revision OR state_digest=source_digest),
+ CHECK((state#>>'{character,id}') IS NOT DISTINCT FROM character_id::text),
+ CHECK((state#>>'{character,gold}') IS NOT DISTINCT FROM wallet_gold::text)
+);
+CREATE TABLE private.party_event_mixed_shadow_receipts_23(
+ account_id uuid NOT NULL,request_id text NOT NULL CHECK(request_id ~ '^[A-Za-z0-9_-]{8,128}$'),
+ source_revision bigint NOT NULL,character_id uuid NOT NULL,
+ source_digest text NOT NULL CHECK(source_digest ~ '^[0-9a-f]{64}$'),
+ command_digest text NOT NULL CHECK(command_digest ~ '^[0-9a-f]{64}$'),
+ plan_digest text NOT NULL CHECK(plan_digest ~ '^[0-9a-f]{64}$'),
+ result jsonb NOT NULL CHECK(jsonb_typeof(result)='object' AND octet_length(result::text)<=65536),
+ created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(account_id,request_id),UNIQUE(account_id,source_revision),
+ FOREIGN KEY(account_id,source_revision,character_id) REFERENCES private.party_event_mixed_shadow_heads_23(account_id,source_revision,character_id) ON DELETE CASCADE
+);
+CREATE FUNCTION private.guard_party_event_mixed_shadow_head_23() RETURNS trigger
+ LANGUAGE plpgsql SET search_path='' AS $shadow23$
+BEGIN
+ IF TG_OP='INSERT' THEN
+  IF NEW.revision<>NEW.source_revision THEN RAISE EXCEPTION 'PE23_SHADOW_INITIAL'; END IF;
+ ELSE
+  IF OLD.revision<>OLD.source_revision OR NEW.revision<>OLD.revision+1
+   OR NEW.account_id IS DISTINCT FROM OLD.account_id OR NEW.source_revision IS DISTINCT FROM OLD.source_revision
+   OR NEW.character_id IS DISTINCT FROM OLD.character_id OR NEW.source_digest IS DISTINCT FROM OLD.source_digest
+  THEN RAISE EXCEPTION 'PE23_SHADOW_CAS'; END IF;
+ END IF;
+ RETURN NEW;
+END; $shadow23$;
+CREATE TRIGGER party_event_mixed_shadow_head_guard_23 BEFORE INSERT OR UPDATE ON private.party_event_mixed_shadow_heads_23
+ FOR EACH ROW EXECUTE FUNCTION private.guard_party_event_mixed_shadow_head_23();
+CREATE FUNCTION private.guard_party_event_mixed_shadow_receipt_23() RETURNS trigger
+ LANGUAGE plpgsql SET search_path='' AS $shadow23$
+DECLARE h private.party_event_mixed_shadow_heads_23%ROWTYPE;
+BEGIN
+ SELECT * INTO h FROM private.party_event_mixed_shadow_heads_23
+ WHERE account_id=NEW.account_id AND source_revision=NEW.source_revision FOR UPDATE;
+ IF NOT FOUND OR h.revision<>h.source_revision+1 OR h.source_digest<>NEW.source_digest OR h.character_id<>NEW.character_id
+  OR NEW.result->>'projectedSaveDigest' IS DISTINCT FROM h.state_digest
+  OR NEW.result->>'nextWalletGold' IS DISTINCT FROM h.wallet_gold::text
+  OR NEW.result->>'nextRevision' IS DISTINCT FROM h.revision::text
+  OR NEW.result->>'sourceDigest' IS DISTINCT FROM NEW.source_digest
+  OR NEW.result->>'sourceRevision' IS DISTINCT FROM NEW.source_revision::text
+  OR NEW.result->>'characterId' IS DISTINCT FROM NEW.character_id::text
+  OR NEW.result->>'accountId' IS DISTINCT FROM NEW.account_id::text
+  OR NEW.result->>'requestId' IS DISTINCT FROM NEW.request_id
+  OR NEW.result->>'commandDigest' IS DISTINCT FROM NEW.command_digest
+  OR NEW.result->>'planDigest' IS DISTINCT FROM NEW.plan_digest
+  OR NEW.result->'shadowOnly' IS DISTINCT FROM 'true'::jsonb
+  OR NEW.result->'rewardsGranted' IS DISTINCT FROM 'false'::jsonb
+ THEN RAISE EXCEPTION 'PE23_SHADOW_RECEIPT'; END IF;
+ RETURN NEW;
+END; $shadow23$;
+CREATE TRIGGER party_event_mixed_shadow_receipt_guard_23 BEFORE INSERT ON private.party_event_mixed_shadow_receipts_23
+ FOR EACH ROW EXECUTE FUNCTION private.guard_party_event_mixed_shadow_receipt_23();
+CREATE TRIGGER party_event_mixed_shadow_receipt_immutable_23 BEFORE UPDATE ON private.party_event_mixed_shadow_receipts_23
+ FOR EACH ROW EXECUTE FUNCTION private.party_event_progress_immutable_v14();
+ALTER TABLE private.party_event_mixed_shadow_heads_23 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private.party_event_mixed_shadow_receipts_23 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON private.party_event_mixed_shadow_heads_23,private.party_event_mixed_shadow_receipts_23 FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION private.guard_party_event_mixed_shadow_head_23(),private.guard_party_event_mixed_shadow_receipt_23() FROM PUBLIC,anon,authenticated,service_role;
+COMMIT;

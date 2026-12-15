@@ -137,7 +137,9 @@ export function createPartySigilExchangeReview23(pool:ChestPoolV70,ports:PartyCh
       [c.id,accountId,origin.sourceKey,c.itemId,origin.snapshotDigest])).rows;
      if(delivered.length!==1)fail('chest_copy_without_delivery');
     }
-    owned.add(definition.pieceId);
+    // A lower-tier copy is a different collection entry, not ownership
+    // of the exact item currently offered by the event's frozen pool.
+    if(definition.tier===e.eligibleGearTier)owned.add(definition.pieceId);
    }
    const wallets=(await tx.query<{balance:string}>('SELECT balance::text AS balance FROM private.party_sigils_wallet_v65 WHERE account_id=$1::uuid FOR UPDATE',[accountId])).rows;
    const balance=integer(wallets[0]?.balance??0);

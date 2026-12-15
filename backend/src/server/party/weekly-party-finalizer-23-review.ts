@@ -9,10 +9,9 @@ import {createPartyFinalizedProofReader23,recordFinalizedPartyEarnedWeek23,type 
 import type {PartyEnrollmentPlan23} from './weekly-party-enrollment-23-review';
 
 export const PARTY_FINALIZER_23_RELEASED=false;
-export const PARTY_GEAR_TIER_POLICY_23='party-gear-wear-floors-23-review' as const;
-// Review policy mirrors the existing mobile catalogue's wear floors.
-// Future tiers require an explicit new tier policy; do not infer T6+.
-export const PARTY_GEAR_TIER_FLOORS_23=[1,10,25,35,45] as const;
+import {partyGearTierAtLevel23} from './weekly-party-gear-tier-policy-23';
+import type {WeeklyPartyFamily} from './weekly-party-events-v2';
+export {PARTY_GEAR_TIER_POLICY_23,PARTY_GEAR_TIER_FLOORS_23} from './weekly-party-gear-tier-policy-23';
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
 const sha=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 function fail(reason:string):never{throw Error('party_finalizer_23_'+reason);}
@@ -21,9 +20,8 @@ function whole(x:unknown,min:number,max:number):number{
  if(typeof n!=='number'||!Number.isSafeInteger(n)||n<min||n>max)fail('invalid_integer');
  return n;
 }
-export function partyGearTierForFrozenLevel23(level:number):1|2|3|4|5{
- whole(level,1,100);
- return (level>=45?5:level>=35?4:level>=25?3:level>=10?2:1);
+export function partyGearTierForFrozenLevel23(level:number,family:WeeklyPartyFamily):1|2|3|4|5{
+ return partyGearTierAtLevel23(family,whole(level,1,100));
 }
 type Scope={readonly partyId:string;readonly weekStartMs:number};
 type LevelWitness={
@@ -33,6 +31,7 @@ type LevelWitness={
 export interface CertifiedPartyFinalizationSource23 extends Scope{
  readonly source:'independent-party-finalization-authority-23';
  readonly planDigest:string;
+ readonly family:WeeklyPartyFamily;
  readonly certifiedAtMs:number;
  /** Separate server worker must confirm the activity outbox has drained and
   * the week is terminal. Missing/incomplete sources are NOT no-finale. */
@@ -81,10 +80,10 @@ function projectSource(s:CertifiedPartyFinalizationSource23|null,scope:Scope,set
   fail('invalid_level_witnesses');
  const tiers=levels.map(x=>({
   accountId:x.accountId,characterId:x.characterId,characterLevel:whole(x.characterLevel,1,100),
-  eligibleGearTier:partyGearTierForFrozenLevel23(x.characterLevel),
+  eligibleGearTier:partyGearTierForFrozenLevel23(x.characterLevel,s.family),
   capturedAtMs:whole(x.capturedAtMs,scope.weekStartMs,end+3600000),tierSnapshotDigest:x.tierSnapshotDigest,
  })).sort((a,b)=>a.accountId.localeCompare(b.accountId));
- return {partyId:s.partyId,weekStartMs:s.weekStartMs,planDigest:s.planDigest,outcome:s.outcome,
+ return {partyId:s.partyId,weekStartMs:s.weekStartMs,planDigest:s.planDigest,family:s.family,outcome:s.outcome,
   canonicalFinaleReceiptId:s.canonicalFinaleReceiptId,canonicalFinaleDigest:s.canonicalFinaleDigest,
   canonicalFinaleRuleset:s.canonicalFinaleRuleset,tiers};
 }
@@ -156,7 +155,7 @@ export async function finalizePartyWeek23(pool:ChestPoolV70,ports:PartyFinalizer
   if(existing.length>1||(w.status==='settled')!==(existing.length===1))fail('settlement_reconciliation_required');
   const settledAtMs=existing.length?whole(existing[0].settled_ms,end+3600000,now):now;
   const source=projectSource(await ports.readCertifiedFinalization(tx,scope),scope,settledAtMs);
-  if(source.planDigest!==w.plan_digest||source.tiers.length!==members.length||
+  if(source.planDigest!==w.plan_digest||source.family!==plan.family||source.tiers.length!==members.length||
    source.tiers.some(t=>!members.some(m=>m.account_id===t.accountId&&m.character_id===t.characterId&&t.capturedAtMs>=Number(m.joined_ms)))||
    (source.outcome!=='not_attempted'&&stage!==3))fail('certified_scope_mismatch');
   const settlementId=existing[0]?.id??randomUUID();

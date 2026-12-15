@@ -1,5 +1,5 @@
 import {CLASSES} from '../src/content/classes';
-import {statTreeV2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeLabelV2,statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
+import {statTreeV2,statTreeMasteryMissingV2,statTreeMasteryInvestmentValidV2,STAT_TREE_MASTERY_INVESTMENT_ENABLED,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeLabelV2,statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 for(const cls of CLASSES){
  const tree=statTreeV2(cls.id);
@@ -58,3 +58,42 @@ for(const cls of CLASSES){
  }
 }
 console.log('PASS: diverse trunk rewards and bounded primary stat repetition');
+
+// Candidate rule remains migration-gated; test explicitly without changing live policy.
+ok(!STAT_TREE_MASTERY_INVESTMENT_ENABLED,'mastery investment release hold');
+const uniqueMajors=new Set<string>();
+for(const cls of CLASSES){
+ const t=statTreeV2(cls.id);
+ for(const n of t.nodes.filter(n=>n.kind==='notable')){
+  ok(!uniqueMajors.has(n.name),'unique authored Major '+n.name);
+  uniqueMajors.add(n.name);
+ }
+ for(let path=0;path<3;path++){
+  const k=t.nodes.find(n=>n.path===path&&n.kind==='keystone')!;
+  const trunk=statTreeRouteV2(t,new Set(),k.id,false).filter(id=>id!==k.id);
+  ok(trunk.length===6,'six trunk points');
+  ok(statTreeMasteryMissingV2(t,new Set(trunk),k.id)===5,'five additional path points required');
+  ok(statTreeNodeStateV2(t,new Set(trunk),k.id,true)==='locked','mastery locked until investment');
+  ok(statTreeTakeRouteV2(t,trunk,60,k.id,true)===trunk,'cannot bypass with route purchase');
+  ok(statTreeApplyV2(t,trunk,60,{kind:'take',id:k.id},true)===trunk,'cannot bypass direct purchase');
+  ok(statTreeSanitizeV2(t,[...trunk,k.id],60,true).length===0,'reject underinvested saved pick');
+  const bridge=t.nodes.filter(n=>n.bridge&&n.path===path).map(n=>n.id);
+  ok(statTreeMasteryMissingV2(t,new Set([...trunk,...bridge]),k.id)===5,'bridge points do not count');
+  const selected=new Set(trunk);
+  while(selected.size<11){
+   const next=t.nodes.find(n=>n.path===path&&!n.bridge&&n.kind!=='keystone'&&statTreeNodeStateV2(t,selected,n.id,true)==='available');
+   ok(!!next,'local branch remains reachable');selected.add(next!.id);
+  }
+  const eligible=[...selected];
+  ok(statTreeNodeStateV2(t,selected,k.id,true)==='available','eleven path points unlock mastery');
+  const invested=statTreeTakeRouteV2(t,eligible,60,k.id,true);
+  ok(invested.length===12&&invested.includes(k.id),'twelfth point unlocks mastery');
+  ok(statTreeMasteryInvestmentValidV2(t,new Set(invested)),'valid investment');
+  const leaf=eligible.find(id=>statTreeCanRefundV2(t,new Set(invested),id,false));
+  ok(!!leaf&&!statTreeCanRefundV2(t,new Set(invested),leaf!,true),'cannot refund below mastery threshold');
+  ok(statTreeCanRefundV2(t,new Set(invested),k.id,true),'mastery may be refunded first');
+  ok(statTreeSanitizeV2(t,invested,60,true).length===12,'valid allocation survives validation');
+ }
+}
+ok(uniqueMajors.size===243,'216 unique path Majors + 27 unique bridge Majors');
+console.log('PASS: mastery investment and all authored Major identities');

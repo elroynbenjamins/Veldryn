@@ -1,3 +1,4 @@
+import {isPartyGearTierOffered23} from './weekly-party-gear-tier-policy-23';
 /**
  * Party Events 2.3: atomic, account-week earned-chest batch.
  * Uses real V11/V14 SQL identity/progress and the independent V61 proof
@@ -67,6 +68,7 @@ export async function recordPartyEarnedWeek23(pool:ChestPoolV70,reader:PartyEarn
   if(activity.length>1)fail('ambiguous_activity');
   const proof=await reader.readCanonicalProof(tx,accountId,week);
   const evidence=deriveVerifiedPartyChestEvidenceV61(proof,accountId);
+  if(evidence.eligibleGearTier<=5&&!isPartyGearTierOffered23(evidence.family,evidence.eligibleGearTier))fail('skipped_family_tier');
   if(proof.week.partyId!==w.party_id||evidence.eventStartsAtUtcMs!==week||
    proof.week.eventEndsAtUtcMs!==Number(w.end_ms)||proof.week.family!==w.family||
    proof.week.difficulty!==w.difficulty||proof.roster.frozenCharacterId!==w.character_id||

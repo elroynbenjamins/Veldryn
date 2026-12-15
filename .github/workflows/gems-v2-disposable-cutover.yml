@@ -1,0 +1,38 @@
+name: Gems 2.0 disposable reward cutover rehearsal
+on:
+  push:
+    branches: ['fix/2.0.2-gems-v2-cutover-recovery']
+    paths:
+      - '.github/workflows/gems-v2-disposable-cutover.yml'
+      - 'backend/tests/gems-v2-disposable-cutover.sh'
+      - 'backend/supabase/tests/native_gem_reward*.sql'
+      - 'backend/supabase/release-candidates/native-gem-reward-*.sql'
+permissions:
+  contents: read
+jobs:
+  disposable_pg17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: gems_v2_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gems_v2_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: gems_v2_test
+      GEMS_V2_DISPOSABLE_DB: YES_TEST_DATABASE
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: bash backend/tests/gems-v2-disposable-cutover.sh

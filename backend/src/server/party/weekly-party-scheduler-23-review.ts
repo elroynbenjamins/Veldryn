@@ -30,11 +30,12 @@ async function transaction<T>(pool:ChestPoolV70,ports:Ports,work:(tx:ChestSqlV70
   await tx.query('COMMIT');began=false;return result;
  }catch(error){if(began)await tx.query('ROLLBACK');throw error;}finally{tx.release();}
 }
-interface Week extends Record<string,unknown>{status:string;active_stage:number;now_ms:string;end_ms:string;sealed:boolean;reserved:boolean;certified:boolean}
+interface Week extends Record<string,unknown>{status:string;active_stage:number;now_ms:string;end_ms:string;sealed:boolean;reserved:boolean;certified:boolean;completed:boolean}
 const weekSql="SELECT w.status,w.active_stage,floor(extract(epoch from clock_timestamp())*1000)::bigint::text AS now_ms,floor(extract(epoch from w.event_ends_at)*1000)::bigint::text AS end_ms,"+
  "EXISTS(SELECT 1 FROM private.party_event_finale_seals_v18 f WHERE f.party_id=w.party_id AND f.event_starts_at=w.event_starts_at) AS sealed,"+
  "EXISTS(SELECT 1 FROM private.party_event_day8_reservations_v18 r WHERE r.party_id=w.party_id AND r.event_starts_at=w.event_starts_at) AS reserved,"+
- "EXISTS(SELECT 1 FROM private.party_event_terminal_certificates_23_review c WHERE c.party_id=w.party_id AND c.event_starts_at=w.event_starts_at) AS certified "+
+ "EXISTS(SELECT 1 FROM private.party_event_terminal_certificates_23_review c WHERE c.party_id=w.party_id AND c.event_starts_at=w.event_starts_at) AS certified,"+
+ "EXISTS(SELECT 1 FROM private.party_event_scheduler_completion_23_review c JOIN private.party_event_finalized_weeks_23_review f ON f.id=c.settlement_id AND f.party_id=c.party_id AND f.event_starts_at=c.event_starts_at AND f.roster_size=c.member_count WHERE c.party_id=w.party_id AND c.event_starts_at=w.event_starts_at) AS completed "+
  "FROM private.party_event_weeks_v11 w WHERE w.party_id=$1::uuid AND w.event_starts_at=$2::timestamptz";
 function params(s:Scope){return [s.partyId,new Date(s.weekStartMs).toISOString()] as const;}
 async function week(tx:ChestSqlV70,s:Scope){
@@ -82,14 +83,31 @@ export async function tickPartyEvent23(pool:ChestPoolV70,ports:Ports,s:Scope,qaE
  check(qaEnabled);if(!validScope(s))fail('invalid_scope');
  const first=await transaction(pool,ports,async tx=>{
   const w=await week(tx,s),now=Number(w.now_ms),end=Number(w.end_ms);
+  if(w.completed){if(w.status!=='settled'||!w.certified)fail('invalid_completion');return {state:'entitlements_recorded' as const};}
   if(w.certified||w.status==='settled')return {state:'finalize' as const};
   if(now<end)return preparationTick(tx,s,w);
   if(now<end+3600000)return {state:'grace' as const,readyAtMs:end+3600000};
   return {state:'reconcile' as const};
  });
- if(first.state==='stage_advanced'||first.state==='preparing'||first.state==='grace')return {...first,...s,payoutPerformed:false as const};
+ if(first.state==='stage_advanced'||first.state==='preparing'||first.state==='grace'||first.state==='entitlements_recorded')return {...first,...s,payoutPerformed:false as const};
  if(first.state==='finalize'){
   const result=await finalizeCertifiedPartyWeek23(pool,ports,s,true);
+  if(result.allMembersRecorded){
+   // The finalizer commits the week and each member's verified earned
+   // records first. The marker is only a scheduling optimization.
+   // A crash before it commits merely causes an idempotent retry.
+   if(result.recorded.length!==result.receipt.memberCount||
+    new Set(result.recorded.map(r=>r.accountId)).size!==result.receipt.memberCount||
+    result.receipt.tiers.some(t=>!result.recorded.some(r=>r.accountId===t.accountId)))fail('incomplete_member_readback');
+   await transaction(pool,ports,async tx=>{
+    const w=await week(tx,s);
+    if(w.status!=='settled'||!w.certified)fail('completion_without_settlement');
+    const f=(await tx.query<{id:string;roster_size:number}>('SELECT id::text AS id,roster_size FROM private.party_event_finalized_weeks_23_review WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz FOR SHARE',params(s))).rows;
+    if(f.length!==1||f[0].id!==result.receipt.settlementId||f[0].roster_size!==result.receipt.memberCount)fail('completion_scope_mismatch');
+    await tx.query('INSERT INTO private.party_event_scheduler_completion_23_review(party_id,event_starts_at,settlement_id,member_count) VALUES($1::uuid,$2::timestamptz,$3::uuid,$4) ON CONFLICT(party_id,event_starts_at) DO NOTHING',[...params(s),f[0].id,f[0].roster_size]);
+    if(!(await week(tx,s)).completed)fail('completion_readback_failed');
+   });
+  }
   return {...s,state:result.allMembersRecorded?'entitlements_recorded' as const:'retry_entitlements' as const,
    failedAccountIds:result.failedAccountIds,payoutPerformed:false as const};
  }
@@ -124,8 +142,8 @@ export async function tickPartyEvent23(pool:ChestPoolV70,ports:Ports,s:Scope,qaE
  return {...s,...next,payoutPerformed:false as const};
 }
 /** Bounded keyset discovery. Caller persists the cursor between ticks and
- * wraps to null at end of scan. Include settled weeks until a later
- * durable entitlement-complete marker exists. No automatic enrollment.
+ * wraps to null at end of scan. Exclude only settled weeks with an
+ * exact matching completion receipt. No automatic enrollment.
  * Database clock determines current rotation; no client-supplied now. */
 export async function discoverPartyEventWork23(pool:ChestPoolV70,ports:Ports,after:Scope|null,limit=8,qaEnabled=false){
  check(qaEnabled);if(after&&!validScope(after)||!Number.isSafeInteger(limit)||limit<1||limit>20)fail('invalid_scan');
@@ -136,9 +154,25 @@ export async function discoverPartyEventWork23(pool:ChestPoolV70,ports:Ports,aft
    "SELECT w.party_id::text AS party_id,floor(extract(epoch from w.event_starts_at)*1000)::bigint::text AS week_ms "+
    "FROM private.party_event_weeks_v11 w JOIN private.party_event_enrollment_plans_23_review p USING(party_id,event_starts_at) "+
    "WHERE w.event_starts_at<=clock_timestamp() AND ($1::timestamptz IS NULL OR (w.event_starts_at,w.party_id)>($1::timestamptz,$2::uuid)) "+
+   "AND NOT (w.status='settled' AND EXISTS(SELECT 1 FROM private.party_event_scheduler_completion_23_review c JOIN private.party_event_finalized_weeks_23_review f ON f.id=c.settlement_id AND f.party_id=c.party_id AND f.event_starts_at=c.event_starts_at AND f.roster_size=c.member_count WHERE c.party_id=w.party_id AND c.event_starts_at=w.event_starts_at)) "+
    "ORDER BY w.event_starts_at,w.party_id LIMIT $3",[after?new Date(after.weekStartMs).toISOString():null,after?.partyId??null,limit])).rows;
   const scopes=rows.map(r=>({partyId:r.party_id,weekStartMs:Number(r.week_ms)}));
   if(scopes.some(s=>!validScope(s)))fail('invalid_discovered_scope');
   return {cadence:partyEventCadenceAt(Number(clock[0].now_ms)),scopes,nextCursor:scopes.length===limit?scopes[scopes.length-1]:null,reviewOnly:true as const};
  });
+}
+
+/** A small sequential scan: one faulty party never blocks the next.
+ * External QA host owns frequency/cursor and dispatch of signer jobs;
+ * this worker does not start timers or automatically open chests. */
+export async function sweepPartyEventWork23(pool:ChestPoolV70,ports:Ports,after:Scope|null,limit=8,qaEnabled=false){
+ check(qaEnabled);
+ const discovered=await discoverPartyEventWork23(pool,ports,after,limit,qaEnabled);
+ const processed:Awaited<ReturnType<typeof tickPartyEvent23>>[]=[];
+ const failed:Scope[]=[];
+ for(const scope of discovered.scopes){
+  try{processed.push(await tickPartyEvent23(pool,ports,scope,qaEnabled));}
+  catch{failed.push(scope);}
+ }
+ return {...discovered,processed,failed,payoutPerformed:false as const};
 }

@@ -33,6 +33,8 @@ export interface WorldBossPreparationPolicyV147{
  crossSystemQueues?:boolean;
  /** Narrow Scouting-only exception for already frozen parked gathering. */
  parkedGatheringScouting?:boolean;
+ /** Separate default-off canonical roster-wide settlement before Scouting. */
+ rosterSettlementScouting?:boolean;
  /** Independent reviewed story boss cutover. No client-controlled activation. */
  storyBoss?:{statTreeAuthorityFromMs:number;compactSkillTreeAuthorityFromMs?:number};
  /** Explicit opt-in after the unapplied regional receipt guard is installed. */

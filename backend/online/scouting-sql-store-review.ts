@@ -50,7 +50,7 @@ export type ScoutingCandidateWriteFence=(sql:StarterSqlTransaction,accountId:str
 /** Optional V160 staged write boundary. A returned save is the already
  * settled canonical revision on this SAME connection. The store recomputes
  * the pure Scouting operation from it; a failure rolls both writes back. */
-export type ScoutingCandidatePrepareWrite=(sql:StarterSqlTransaction,accountId:string,input:{state:GameState;proposed:GameState;revision:number;now:number;walletGold:number;registerFinalCheck:(check:(before:GameState,after:GameState)=>void)=>void})=>Promise<{state:GameState;revision:number;now:number;walletGold:number}|undefined>;
+export type ScoutingCandidatePrepareWrite=(sql:StarterSqlTransaction,accountId:string,input:{state:GameState;proposed:GameState;revision:number;now:number;walletGold:number;registerFinalCheck:(check:(before:GameState,after:GameState)=>void)=>void})=>Promise<{state:GameState;revision:number;now:number;walletGold:number;settlementSteps?:number}|undefined>;
 export function createScoutingSqlStoreHostedCandidate(db:StarterSqlDatabase,writeFence?:ScoutingCandidateWriteFence,prepareWrite?:ScoutingCandidatePrepareWrite):ScoutingTransactionStore{
  if(writeFence&&prepareWrite)throw Error('scouting_candidate_write_boundary_conflict');
  return createScoutingSqlStore(db,'hosted-candidate',writeFence,prepareWrite);
@@ -115,7 +115,10 @@ function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-ca
     const original=structuredClone(save.state);
     const boundary=await prepareWrite(sql,accountId,{state:save.state,proposed:next,revision,now,walletGold,registerFinalCheck:check=>{if(typeof check!=='function')return fail('settlement_check_invalid');checks.push(check);}});
     if(boundary){
-     if(boundary.state.character?.id!==save.character_id||boundary.revision!==revision+1||!Number.isSafeInteger(boundary.now)||boundary.now<now||boundary.state.character.gold!==boundary.walletGold||!same(boundary.state.account.explorationProgress,save.state.account.explorationProgress))return fail('settlement_boundary_unverified');
+     const steps=boundary.settlementSteps??1;
+     // V167 internal roster traversal has at most three selections and three
+     // claims; the final active identity and canonical revision must match.
+     if(!Number.isSafeInteger(steps)||steps<1||steps>6||boundary.state.character?.id!==save.character_id||boundary.revision!==revision+steps||!Number.isSafeInteger(boundary.now)||boundary.now<now||boundary.state.character.gold!==boundary.walletGold||!same(boundary.state.account.explorationProgress,save.state.account.explorationProgress))return fail('settlement_boundary_unverified');
      const readback=one((await sql.query<{state:GameState;character_id:string;revision:string}>('select state,character_id,revision::text from public.online_game_states where account_id=$1 for update',[accountId])).rows);
      if(readback.character_id!==save.character_id||safe(readback.revision)!==boundary.revision||!same(readback.state,boundary.state))return fail('settlement_boundary_unverified');
      const newChar=one((await sql.query<{gold:string}>('select gold::text from public.characters where id=$1 and account_id=$2 for update',[save.character_id,accountId])).rows);

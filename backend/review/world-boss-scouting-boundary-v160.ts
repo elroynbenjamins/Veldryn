@@ -8,7 +8,7 @@ import type {WorldBossSqlV110} from '../src/server/combat/v2/world-boss-roster-l
 import {createWorldBossScoutingFenceV159} from './world-boss-scouting-fence-v159';
 import {assertParkedGatheringIsolationV166,assertParkedSharedInputsV166} from './world-boss-parked-isolation-v166';
 import {assertDormantParkedLanesV165} from './world-boss-cross-system-v165';
-type Config={enabled:boolean;crossSystemQueues?:boolean;parkedGatheringScouting?:boolean;select:WorldBossGameplayDispatchV145['selectAccount'];settle:ReturnType<typeof createWorldBossNormalGameplayV138>['settleForScouting']};
+type Config={enabled:boolean;crossSystemQueues?:boolean;parkedGatheringScouting?:boolean;rosterSettlementScouting?:boolean;settleRoster?:ReturnType<typeof createWorldBossNormalGameplayV138>['settleRosterForScouting'];select:WorldBossGameplayDispatchV145['selectAccount'];settle:ReturnType<typeof createWorldBossNormalGameplayV138>['settleForScouting']};
 export function createWorldBossScoutingBoundaryV160(config:Config):ScoutingCandidatePrepareWrite{
  const legacy=createWorldBossScoutingFenceV159(config.select);
  return async(sql,accountId,input)=>{
@@ -21,6 +21,10 @@ export function createWorldBossScoutingBoundaryV160(config:Config):ScoutingCandi
   // Account-wide inventory, companion mastery and food may affect parked
   // characters' unsettled time. Do not silently advance or reprice them.
   const sameConnection:WorldBossSqlV110={query:<T extends object>(statement:string,parameters:readonly unknown[])=>sql.query<T>(statement,[...parameters])};
+  if(config.crossSystemQueues===true&&config.rosterSettlementScouting===true&&parked.some(p=>p.activity!==null)){
+   if(!config.settleRoster)throw Error('world_boss_roster_settlement_unavailable');
+   return config.settleRoster(sameConnection,{accountId,characterId:c.id},{state,revision:input.revision,now:input.now,walletGold:input.walletGold});
+  }
   const isolate=config.crossSystemQueues===true&&config.parkedGatheringScouting===true&&parked.some(p=>p.activity!==null);
   if(isolate){
    await assertParkedGatheringIsolationV166(sameConnection,accountId,state,input.now);

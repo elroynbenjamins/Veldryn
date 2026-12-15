@@ -6,6 +6,8 @@
  */
 import {executeGameCommand,validateGameCommand,type GameCommandResult,type GameCommand} from '../../apps/mobile/src/core/game-commands';
 import {claimActivity,previewActivityReward} from '../../apps/mobile/src/core/game';
+import {rosterSettlementOrderV167,assertUnsettledLaneV167,assertRosterLaneAtBoundaryV167,assertOtherLanesPreservedV167} from './world-boss-roster-settlement-v167';
+import {projectCharacter} from '../../apps/mobile/src/core/account-roster';
 import {assertParkedGatheringIsolationV166,assertParkedSharedInputsV166} from './world-boss-parked-isolation-v166';
 import {assertDormantParkedLanesV165,assertDormantParkedUnchangedV165} from './world-boss-cross-system-v165';
 import {assertSwitchActivityV164,assertSwitchLanePreservedV164,readSwitchWalletV164} from './world-boss-roster-switch-v164';
@@ -35,6 +37,7 @@ const REQUEST=/^[A-Za-z0-9_-]{8,128}$/;
 const INTERNAL_PREFIX='wb139_switch_claim_';
 const SCOUTING_PREFIX='wb160_scout_claim_';
 const REGIONAL_PREFIX='wb162_regional_stop_';
+const ROSTER_SETTLEMENT_PREFIX='wb167_roster_settle_';
 const skills:readonly string[]=['mining','woodcutting','fishing'];
 const fail=(code:string):never=>{throw Error('world_boss_v110_'+code);};
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -76,6 +79,7 @@ export interface WorldBossNormalGameplayPortV138{
  extendedRosterSwitch?:boolean;
  crossSystemQueues?:boolean;
  parkedGatheringScouting?:boolean;
+ rosterSettlementScouting?:boolean;
  verifyExtendedSwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,direction:'outgoing'|'incoming')=>Promise<boolean>;
  verifySwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,kind:'outgoing_gather'|'incoming_gather'|'idle')=>Promise<boolean>;
  /** Host must certify support for two consecutive normal revisions in one response. */
@@ -182,14 +186,15 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   if(saved.revision!==source.revision+1||saved.characterId!==nextId||digest(saved.state.activity)!==digest(result.state.activity))return fail('gathering_commit_readback_failed');
   return {saved,committed};
  };
- const switchRoster=async(sql:WorldBossSqlV110,scope:Scope,source:Source,previous:Snapshot|null,command:GameCommand,request:Request)=>{
+ const switchRoster=async(sql:WorldBossSqlV110,scope:Scope,source:Source,previous:Snapshot|null,command:GameCommand,request:Request,fixedClockMs?:number)=>{
   const targetId=String(command.args?.id);
   if(!UUID.test(targetId)||targetId===scope.characterId)return fail('invalid_gathering_switch');
   if((extendedSwitch?!port.verifyExtendedSwitchFence:!port.verifySwitchFence)||!port.verifyAtomicSwitchCommit||await port.verifyAtomicSwitchCommit(sql,scope.accountId)!==true)return fail('gathering_switch_integration_pending');
   const targetScope={accountId:scope.accountId,characterId:targetId};
   const owned=await sql.query<{id:string}>('select id::text from public.characters where account_id=$1::uuid and id=$2::uuid for update',[scope.accountId,targetId]);
   if(owned.rows.length!==1)return fail('character_not_owned');
-  const incoming=await loadSnapshot(sql,targetScope),targetBefore=parked(source.state,targetId),now=await clock(sql);
+  const incoming=await loadSnapshot(sql,targetScope),targetBefore=parked(source.state,targetId),observed=await clock(sql),now=fixedClockMs??observed;
+  if(fixedClockMs!==undefined&&(!extendedSwitch||!Number.isSafeInteger(now)||now<0||now>observed||observed-now>15000))return fail('roster_settlement_clock_changed');
   const requireActivity=extendedSwitch?assertSwitchActivityV164:requireTrackedOrIdle;
   requireActivity(source.state,previous,now);requireActivity(targetBefore,incoming,now);
   if(extendedSwitch){
@@ -286,6 +291,56 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
  return {
   /** Server-only continuation inside Scouting's existing locked transaction.
    * Never opens/commits a transaction of its own. */
+  async settleRosterForScouting(sql:WorldBossSqlV110,scope:Scope,input:{revision:number;state:GameState;now:number;walletGold:number}){
+   if(!crossSystem||port.rosterSettlementScouting!==true||!port.verifyExtendedSwitchFence||!port.verifyAtomicSwitchCommit)return fail('roster_settlement_policy_unverified');
+   check(scope);await accountLock(sql,scope.accountId);await port.verifyAccountWritable?.(sql,scope.accountId);
+   const original=await sourceFor(sql,scope),now=input.now;
+   if(original.revision!==input.revision||original.characterGold!==input.walletGold||digest(original.state)!==digest(input.state))return fail('scouting_source_changed');
+   const observed=await clock(sql);
+   if(!Number.isSafeInteger(now)||now<0||now>observed||observed-now>15000)return fail('roster_settlement_clock_changed');
+   const order=rosterSettlementOrderV167(original.state,scope.accountId),ids=[scope.characterId,...order.slice(0,-1)];
+   if(!order.length)return fail('roster_settlement_not_required');
+   if(await port.verifyAtomicSwitchCommit(sql,scope.accountId)!==true)return fail('gathering_switch_integration_pending');
+   const snapshots=await sql.query<{character_id:string}>('select character_id::text from world_boss_v110.gathering_activity_snapshots where account_id=$1::uuid for update',[scope.accountId]);
+   const seen=new Set(snapshots.rows.map(r=>r.character_id));
+   if(seen.size!==snapshots.rows.length||[...seen].some(id=>!ids.includes(id)))return fail('roster_settlement_snapshot_unverified');
+   for(const id of ids){
+    const lane=projectCharacter(original.state,id),sc={accountId:scope.accountId,characterId:id};
+    assertSwitchActivityV164(lane,await loadSnapshot(sql,sc),now);
+    await readSwitchWalletV164(sql,sc,lane);
+    if(await port.verifyExtendedSwitchFence(sql,scope.accountId,id,id===scope.characterId?'outgoing':'incoming')!==true)return fail('gathering_character_busy');
+    if(lane.activity?.kind==='combat'){if(!port.verifyCombatCompanion)return fail('combat_companion_unverified');await port.verifyCombatCompanion(sql,sc,lane);}
+   }
+   let current=original,steps=0;
+   const remaining=new Set(ids.filter(id=>!!projectCharacter(original.state,id).activity));
+   // Visit in original roster order (including idle lanes), then restore the
+   // originally selected hero. Exactly one claim per originally active lane.
+   for(const targetId of order){
+    const outgoingId=current.characterId,sc={accountId:scope.accountId,characterId:outgoingId};
+    if(current.state.activity&&!remaining.has(outgoingId))return fail('roster_settlement_duplicate_claim');
+    for(const id of remaining)assertUnsettledLaneV167(original.state,current.state,id,now);
+    const before=current,previous=await loadSnapshot(sql,sc),command=validateGameCommand({type:'roster_switch',args:{id:targetId}}),hash=await port.hashCommand(command);
+    const requestId=ROSTER_SETTLEMENT_PREFIX+digest([scope.accountId,original.revision,now,outgoingId,targetId]);
+    const prior=await sql.query<{receipt:unknown}>('select public.read_online_game_receipt_server_v1($1::uuid,$2) as receipt',[scope.accountId,requestId]);
+    if(prior.rows.length!==1||json(prior.rows[0].receipt)!==null||!/^[a-f0-9]{64}$/.test(hash))return fail('roster_settlement_receipt_conflict');
+    await switchRoster(sql,sc,current,previous,command,{...sc,requestId,requestHash:hash,expectedVersion:current.revision,command},now);
+    current=await sourceFor(sql,{accountId:scope.accountId,characterId:targetId});
+    const expectedSteps=before.state.activity?2:1;
+    if(current.revision!==before.revision+expectedSteps)return fail('roster_settlement_revision_unverified');
+    steps+=expectedSteps;
+    remaining.delete(outgoingId);
+    assertOtherLanesPreservedV167(before.state,current.state,outgoingId,now);
+    const settled=projectCharacter(current.state,outgoingId);
+    assertRosterLaneAtBoundaryV167(settled,now);
+    assertSwitchActivityV164(settled,await loadSnapshot(sql,sc),now);
+    // Do not settle a second lane using a prior lane's newly changed shared
+    // inputs. The outer transaction rolls back every intermediate receipt.
+    for(const id of remaining)assertUnsettledLaneV167(original.state,current.state,id,now);
+   }
+   if(remaining.size||current.characterId!==scope.characterId||steps<2||steps>6||current.revision!==original.revision+steps||digest((current.state.otherCharacters??[]).map(p=>p.character.id))!==digest((original.state.otherCharacters??[]).map(p=>p.character.id)))return fail('roster_settlement_readback_unverified');
+   for(const id of ids){const lane=projectCharacter(current.state,id),sc={accountId:scope.accountId,characterId:id};assertRosterLaneAtBoundaryV167(lane,now);assertSwitchActivityV164(lane,await loadSnapshot(sql,sc),now);await readSwitchWalletV164(sql,sc,lane);}
+   return {state:current.state,revision:current.revision,walletGold:current.characterGold,now,settlementSteps:steps};
+  },
   async settleForScouting(sql:WorldBossSqlV110,scope:Scope,input:{revision:number;state:GameState;now:number;walletGold:number;settle:boolean;stopForRegional?:true;isolatedParkedGathering?:true}){
    check(scope);await accountLock(sql,scope.accountId);await port.verifyAccountWritable?.(sql,scope.accountId);
    const source=await sourceFor(sql,scope),previous=await loadSnapshot(sql,scope);
@@ -355,7 +410,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   async execute(request:Request){
    check(request);
    const command=validateGameCommand(request.command);
-   if(!REQUEST.test(request.requestId)||(request.requestId.startsWith(INTERNAL_PREFIX)||request.requestId.startsWith(SCOUTING_PREFIX)||request.requestId.startsWith(REGIONAL_PREFIX))||!Number.isSafeInteger(request.expectedVersion)||request.expectedVersion<0||!/^[a-f0-9]{64}$/.test(request.requestHash)||await port.hashCommand(command)!==request.requestHash)return fail('invalid_gathering_command');
+   if(!REQUEST.test(request.requestId)||(request.requestId.startsWith(INTERNAL_PREFIX)||request.requestId.startsWith(SCOUTING_PREFIX)||request.requestId.startsWith(REGIONAL_PREFIX)||request.requestId.startsWith(ROSTER_SETTLEMENT_PREFIX))||!Number.isSafeInteger(request.expectedVersion)||request.expectedVersion<0||!/^[a-f0-9]{64}$/.test(request.requestHash)||await port.hashCommand(command)!==request.requestHash)return fail('invalid_gathering_command');
    const scope:Scope={accountId:request.accountId,characterId:request.characterId};
    return pg.transaction(async sql=>{
     await accountLock(sql,scope.accountId);

@@ -407,14 +407,14 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     // families. Applied to original output before derived rupture.
     if(privateDamageGem){
       const bonuses=privateDamageGem.onSuccessfulHit(now,source,target,effect,abilityId,eventType,crit);
-      const gemFraction=resolvedGemAdditiveDraft(bonuses);
+      const gemFraction=mixedTalentGem?resolvedGemAdditiveDraft(bonuses):bonuses.reduce((n,x)=>n+x.fraction,0);
       raw*=1+gemFraction;
       if(mixedTalentGem){
         const desired=eventType==='dot_tick'?masteryPeriodicBonus:masteryHit?.damage??0;
         if(desired>0){
           const budget=reconcileGemTalentDamageDraft([{sourceId:'resolved_mastery',amount:desired}],gemFraction,eventType==='dot_tick');
           raw*=budget.incrementalMultiplier;
-          events.push({atMs:now,type:'passive_trigger',actorId:source.definition.id,targetId:target.definition.id,abilityId:'V2_MASTERY:shared_damage_budget',amount:budget.talentFraction,detail:'private_qa_mastery:gem_damage_budget'});
+          events.push({atMs:now,type:'passive_trigger',actorId:source.definition.id,targetId:target.definition.id,abilityId:'V2_MASTERY:shared_damage_budget',amount:budget.talentFraction,detail:'private_qa_mastery:gem_damage_budget:'+gemFraction+':'+budget.combinedFraction+':'+(eventType==='dot_tick'?'periodic':'direct')});
         }
       }
       const extension=privateDamageGem.takeStatusExtension();
@@ -548,7 +548,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       if(mixedTalentGem&&desired>0){
         const budget=reconcileGemTalentReductionDraft([{sourceId:'resolved_mastery',amount:desired}],gemReduction);
         raw*=budget.remainingMultiplier;
-        events.push({atMs:now,type:'passive_trigger',actorId:target.definition.id,targetId:target.definition.id,abilityId:'V2_MASTERY:shared_reduction_budget',amount:budget.talentFraction,detail:'private_qa_mastery:gem_reduction_budget'});
+        events.push({atMs:now,type:'passive_trigger',actorId:target.definition.id,targetId:target.definition.id,abilityId:'V2_MASTERY:shared_reduction_budget',amount:budget.talentFraction,detail:'private_qa_mastery:gem_reduction_budget:'+gemReduction+':'+budget.combinedFraction});
       }else raw*=1-desired;
     }
     raw=guardHit(now,source,target,abilityId,raw);

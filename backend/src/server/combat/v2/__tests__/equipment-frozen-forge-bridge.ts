@@ -1934,6 +1934,17 @@ function makeV21Loadout(classId:ClassIdV2,specIndex:0|1,targetTier:1|2|3|4,targe
     const fight=createGentleGemPartyPressureReviewV2(members,{region:profile.region,tier:profile.tier,enemy},
      [profile.id,partyIndex,spec,seed].join('_'));
     baseEncounters++;
+    // Only on explicit request; reuse the first max-level party fixture.
+    if(process.env.VELDRYN_REVIEW_MASTERY_GEMS==='1'&&profile.level===60&&partyIndex===0&&spec===0&&seed===0){
+     const effect=(i:number,family:string)=>members[i].effects.find(e=>e.family===family&&e.rank===3)!.projection;
+     const mixedMastery=[
+      fight.compareMastery(0,effect(0,'effect_bulwark'),0),
+      fight.compareMastery(1,effect(1,'effect_critical_surge'),1),
+      fight.compareMastery(2,effect(2,'effect_ruin'),1),
+     ];
+     fight.rejectMastery(3,effect(3,'effect_mercy'),1);
+     console.log('PRIVATE_MASTERY_GEM_COEXISTENCE '+JSON.stringify(mixedMastery));
+    }
     for(const [i,member] of members.entries())for(const [j,arm] of arms.entries())
      rows.push({classId:member.classId,spec,arm,boss:profile.id,seed,result:fight(i,member.variants[j],seed===0&&j===0)});
     // One varied damage wearer per baseline, alternating the two damage

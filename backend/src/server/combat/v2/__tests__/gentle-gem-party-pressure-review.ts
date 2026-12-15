@@ -6,6 +6,10 @@ import type {CombatInput,CombatResult,CombatantDefinition} from '../../types';
 import type {ReadyCheckRecord,ReadyRosterMember} from '../../../coop/ready-checks';
 import type {FrozenLoadoutSnapshot} from '../../../coop/loadout-snapshots';
 import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
+import {simulateCombatWithServerAuthoritiesV2 as simulateMasteryReview} from '../../engine-v2-review';
+import {issueTalentEngineReviewAuthority,issueTalentGemReviewAuthorityDraft} from '../stat-tree-talent-engine-review';
+import {CANDIDATE_MASTERY_POLICY} from '../stat-tree-mastery-migration-draft';
+import {TALENT_CHANNEL_CAPS} from '../stat-tree-talent-synergy-draft';
 import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
 import {ENEMY_V2_RULESET} from '../../enemy-v2-prototype';
 import {preparePartyEnemyKitsV2,verifyPersistedPartyEnemyKitsV2} from '../enemy-kit-composer';
@@ -48,7 +52,7 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
  const kit={...proposed,source:'server-persisted-v2' as const,revision:3};
  const verified=verifyPersistedPartyEnemyKitsV2([profile.enemy],kit);
  const kitDigest=enemyV2SnapshotDigest(kit);
- const run=(projections:readonly Projection[],players:CombatantDefinition[])=>{
+ const run=(projections:readonly Projection[],players:CombatantDefinition[],mastery?:{index:number;path:number;empty:boolean})=>{
   const input:CombatInput={seed,players,enemies:[...verified.enemies],maxDurationMs:60000,tickMs:100,...(profile.mitigationConstant===undefined?{}:{mitigationConstant:profile.mitigationConstant})};
   const roster:ReadyRosterMember[]=members.map((m,i)=>({accountId:m.accountId,characterId:m.characterId,
    ticketId:'QA_TICKET_'+i,role:CLASS_ROLES_V2[m.classId],originalEnqueuedAtMs:1,
@@ -80,8 +84,22 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
   const projectionDigest=projection?enemyV2SnapshotDigest(projection):null;
   const privateDamageGem=projection?issuePrivateDamageGemAuthorityV2(input,projection,
    (p,d)=>d===inputDigest&&enemyV2SnapshotDigest(p)===projectionDigest):undefined;
-  const result=simulateCombatWithServerAuthoritiesV2(input,{enemy,equipmentTrait,aiPolicy:'tactical',rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,
-   ...(privateDamageGem?{privateDamageGem}:{})});
+  const authorities={enemy,equipmentTrait,aiPolicy:'tactical' as const,rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,
+   ...(privateDamageGem?{privateDamageGem}:{})};
+  if(mastery){
+   if(!privateDamageGem)throw Error('mastery_gem_fixture_requires_effect_gem');
+   const m=members[mastery.index],player=players[mastery.index],selectedNodeIds=mastery.empty?[]:
+    ['t1','t2','t3','t4','t5','t6','b0a','b0b','b0c','b0n','b0f','k'].map(x=>m.classId+':'+mastery.path+':'+x);
+   const allocations=[{encounterId:runId,actorId:player.id,accountId:m.accountId,characterId:m.characterId,
+    classId:m.classId,level:player.level,revision:m.revision,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds}];
+   const paired=issueTalentGemReviewAuthorityDraft(input,allocations,{gem:privateDamageGem,enemy,equipment:equipmentTrait});
+   assert.throws(()=>simulateMasteryReview(input,{...authorities,talentReview:issueTalentEngineReviewAuthority(input,allocations)}),/mixed_authority/);
+   assert.throws(()=>simulateMasteryReview(input,{enemy,equipmentTrait,aiPolicy:'tactical',rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,talentReview:paired}),/mixed_gem_identity/);
+   const result=simulateMasteryReview(input,{...authorities,talentReview:paired});
+   assert.deepEqual(simulateMasteryReview(input,{...authorities,talentReview:paired}),result);
+   return result;
+  }
+  const result=simulateCombatWithServerAuthoritiesV2(input,authorities);
   if(privateDamageGem){
    assert.throws(()=>simulateCombatWithServerAuthoritiesV2({...input,maxDurationMs:59900},
     {enemy,equipmentTrait,aiPolicy:'tactical',rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,privateDamageGem}),/scope_does_not_match|not_matching_compiled/);
@@ -385,5 +403,32 @@ export function createGentleGemPartyPressureReviewV2(members:readonly Member[],p
    beforeReason:before.reason,afterReason:after.reason,scaling:candidates.map(x=>({ratio:x.ratio,additional:x.additional,skills:x.abilityIds.length})),
    releaseEnabled:false as const};
  };
- return Object.assign(compareGem,{compareSecondaryOffense});
+ // Opt-in comparison uses the real existing Forge/roster/kit authority fixture.
+ // Empty allocation must preserve gem-only outcomes; full candidate is measured
+ // with the same frozen actors and RNG. No static tree rewards in this arm.
+ const compareMastery=(index:number,p:Projection,path:number)=>{
+  const projections=empty.map((x,i)=>i===index?p:x);
+  assert.ok(p.deferredEffectSources.length>0&&p.gemSources.length===0);
+  const control=run(projections,baseline);
+  const emptyTree=run(projections,baseline,{index,path,empty:true});
+  assert.deepEqual(emptyTree,control,'zero allocated talents preserve existing gem result');
+  const full=run(projections,baseline,{index,path,empty:false});
+  const traces=full.events.filter(e=>e.detail?.startsWith('private_qa_mastery:gem_damage_budget:')||e.detail?.startsWith('private_qa_mastery:gem_reduction_budget:'));
+  for(const e of traces){
+   const parts=e.detail!.split(':'),gem=Number(parts[2]),combined=Number(parts[3]);
+   const cap=parts[1]==='gem_reduction_budget'?TALENT_CHANNEL_CAPS.damage_reduction:
+    parts[4]==='periodic'?TALENT_CHANNEL_CAPS.ramping_periodic_damage:TALENT_CHANNEL_CAPS.outgoing_damage;
+   assert.ok(Number.isFinite(gem)&&Number.isFinite(combined)&&Number.isFinite(e.amount));
+   assert.ok(Math.abs(combined-gem-e.amount!)<1e-8);
+   assert.ok(combined<=Math.max(cap,gem)+1e-8);
+  }
+  assert.ok(!full.events.some(e=>e.type==='resource_gain'&&e.abilityId?.startsWith('V2_MASTERY:')));
+  assert.equal(JSON.stringify(members),snapshots);
+  return {gemOnly:measure(control,index),gemAndMastery:measure(full,index),sharedBudgetTraces:traces.length,releaseEnabled:false as const};
+ };
+ const rejectMastery=(index:number,p:Projection,path:number)=>{
+  const projections=empty.map((x,i)=>i===index?p:x);
+  assert.throws(()=>run(projections,baseline,{index,path,empty:false}),/unsupported_gem_channel/);
+ };
+ return Object.assign(compareGem,{compareSecondaryOffense,compareMastery,rejectMastery});
 }

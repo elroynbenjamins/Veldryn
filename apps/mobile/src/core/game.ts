@@ -12,7 +12,8 @@ import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
 import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
-import {ordinaryHuntProgressionModifiers,regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
+import {ordinaryHuntProgressionModifiers,regionalHuntPlan,regionalHuntSetPlanReview23,usesDamageDrivenHunts} from './ordinary-hunt';
+import type {HuntOffensiveSet23} from './party-hunt-reactive-review-23';
 import {createGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,guardReviewAnchoredClockV2,type GuardEncounterInputV2,type GuardEncounterStateV2,type GuardReviewCandyV2} from './compact-guard-encounter-v2';
 import {balanceZone} from './balance-zone';
 import {characterCombatXpScale} from './combat-progression-pacing';
@@ -656,6 +657,27 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const legacyKillCycleSeconds=m.secondsPerKill*COMBAT_TIME_SCALE*(environment?.actionTimeMultiplier??1)/(speed*skillOutput*treeOutput);
   const killCycleSeconds=huntOptions?regionalHuntPlan(guardReview?{...huntOptions,compactSkills:undefined}:huntOptions).cycleSeconds:legacyKillCycleSeconds;
   return {c,m,stats,tree,compactSkills,treeOutput,treeIncoming,modifiers,companion,style,tactic,environment,effectGems,setCombat,secondary,classCounter,boostedDefense,killCycleSeconds,legacyKillCycleSeconds,progressionDamagePenalty,gearAttritionMultiplier,huntOptions};
+}
+
+/** Nonpaying fresh encounter comparison on the current saved hunt.
+ * Same seed, saved skills, stats, and preparation on both sides. No
+ * continuous claim, new GameState, reward, or persisted proc state.
+ * Ordinary authored targets are not treated as elite just because they
+ * are difficult; elite execute remains isolated to explicit elite reviews. */
+export function reviewOrdinaryHuntOffensiveSet23(state:GameState,setId:HuntOffensiveSet23){
+ const activity=state.activity;
+ if(!state.character||activity?.kind!=='combat'||!activity.soloHuntTreeV2?.compactSkills||
+  activity.guardCheckpointReviewV2||(activity.progressFraction??0)!==0||
+  !Number.isSafeInteger(activity.lastClaimAtMs)||activity.lastClaimAtMs<activity.startedAtMs)
+  throw Error('party_hunt_review_requires_fresh_compact_encounter');
+ const m=MONSTERS.find(x=>x.id===activity.targetId);
+ if(!m||m.boss||(activity.combatEnemyHp!==undefined&&activity.combatEnemyHp!==m.hp))
+  throw Error('party_hunt_review_requires_ordinary_full_hp_enemy');
+ const runtime=combatRuntimeDetails(state,m.id,activity.lastClaimAtMs,0);
+ if(!runtime.huntOptions||!runtime.compactSkills)throw Error('party_hunt_review_missing_plan');
+ const options=runtime.huntOptions;
+ const baseline=regionalHuntPlan(options),projected=regionalHuntSetPlanReview23(options,{setId,elite:false});
+ return {baseline,projected,monsterId:m.id,seed:options.seed,reviewOnly:true as const};
 }
 
 /** Shared ordinary-hunt damage; fractional HP preserves small defensive bonuses. */

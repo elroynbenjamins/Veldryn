@@ -12,14 +12,14 @@ import {MAJOR_TALENT_DRAFTS,majorTalentNodeId} from './stat-tree-major-talent-dr
 export const STAT_TALENT_CANDIDATE_VERSION='stat-tree-mastery-draft-20261215' as const;
 export type CompiledTalentDraft=Readonly<MasteryDraft & {nodeId:string;sourceId:string}>;
 export interface TalentAllocationDraft{
- readonly actorId:string;readonly characterId:string;readonly accountId:string;
+ readonly encounterId:string;readonly actorId:string;readonly characterId:string;readonly accountId:string;
  readonly classId:ClassIdV2;readonly level:number;readonly revision:number;
  readonly policyVersion:string;readonly selectedNodeIds:readonly string[];
 }
 declare const brand:unique symbol;
 export type TalentAuthorityDraft=Readonly<{readonly [brand]:true}>;
 export interface TalentAuthoritySnapshotDraft{
- readonly actorId:string;readonly characterId:string;readonly accountId:string;
+ readonly encounterId:string;readonly actorId:string;readonly characterId:string;readonly accountId:string;
  readonly classId:ClassIdV2;readonly revision:number;readonly version:typeof STAT_TALENT_CANDIDATE_VERSION;
  readonly talents:readonly CompiledTalentDraft[];
 }
@@ -36,7 +36,7 @@ if(new Set(catalog.map(row=>row.nodeId)).size!==catalog.length)fail('duplicate_c
  * gem copies, gem ownership or resonance enters this authority.
  */
 export function issueTalentAuthorityDraft(input:TalentAllocationDraft):TalentAuthorityDraft{
- if(!validId(input.actorId)||!validId(input.characterId)||!validId(input.accountId)||
+ if(!validId(input.encounterId)||!validId(input.actorId)||!validId(input.characterId)||!validId(input.accountId)||
   !Number.isSafeInteger(input.revision)||input.revision<1||input.policyVersion!==CONSTELLATION_POLICY_VERSION_V2)fail('identity_or_revision');
  compileConstellationV2(input.classId,input.level,input.selectedNodeIds);
  const tree=statTreeV2(input.classId),selected=new Set(input.selectedNodeIds);
@@ -45,7 +45,7 @@ export function issueTalentAuthorityDraft(input:TalentAllocationDraft):TalentAut
  for(const row of talents){const node=tree.byId.get(row.nodeId);if(!node||node.name!==row.name||
   (node.kind!=='notable'&&node.kind!=='keystone'))fail('catalog_identity');}
  const token=Object.freeze({}) as TalentAuthorityDraft;
- issued.set(token,Object.freeze({actorId:input.actorId,characterId:input.characterId,accountId:input.accountId,
+ issued.set(token,Object.freeze({encounterId:input.encounterId,actorId:input.actorId,characterId:input.characterId,accountId:input.accountId,
   classId:input.classId,revision:input.revision,version:STAT_TALENT_CANDIDATE_VERSION,talents:Object.freeze(talents)}));
  return token;
 }

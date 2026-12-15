@@ -44,7 +44,7 @@ import {applyQueuedActivityLoadout} from './activity-loadout-switch';
 import {activityQueueCapacity,activityQueueRegion,activityQueueLocationIssue,normalizeActivityQueue,activityCanAdvanceCondition,queuedActivityReadiness} from './activity-queue';
 import type {ActiveActivity,GatheringToolTier} from './types';
 import {combineActivityRewards} from './activity-rewards';
-import {commitMealActivityTime,mealSpeedFactor,retimeReservedMealCraft} from './meal-buffs';
+import {activeMealBonus,normalizeMealBuff,commitMealActivityTime,mealSpeedFactor,retimeReservedMealCraft} from './meal-buffs';
 import {tickDungeonCandy} from './dungeon-candy';
 import {autoEatFoodOrder,advanceAutoEatFoodSelection,queuedFoodQuantity} from './food-queue';
 export {setAutoEatFoodQueue} from './food-queue';
@@ -2272,13 +2272,19 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  if(!c||a?.kind!=='combat'||!a.queueManaged||(!goal&&!settleTerminal)||
   (goal&&(!['session_kills','next_cycle','duration_seconds','character_level'].includes(goal.kind)||!Number.isSafeInteger(goal.value)||goal.value<1))||
   a.queueGoalCompletedAtMs!==undefined||
-  (a.huntGoal&&(!['session_kills','champion_defeats','duration_seconds'].includes(a.huntGoal.kind)||!Number.isSafeInteger(a.huntGoal.value)||a.huntGoal.value<1))||c.activityQueueCombatRecovery||c.activeMealBuff||
+  (a.huntGoal&&(!['session_kills','champion_defeats','duration_seconds'].includes(a.huntGoal.kind)||!Number.isSafeInteger(a.huntGoal.value)||a.huntGoal.value<1))||c.activityQueueCombatRecovery||
   (!settleTerminal&&!c.activityQueue?.length)||(!nextCombatTree&&c.activityQueue?.some(entry=>entry.kind==='combat'))||
   !Number.isSafeInteger(endMs)||endMs-a.lastClaimAtMs<1000||endMs-a.lastClaimAtMs>300000)
   throw Error('party_queue_handoff_unsupported_scope');
  const source:GameState=JSON.parse(JSON.stringify(state));
  source.activity={...source.activity!,queueManaged:undefined,queueGoal:undefined,huntGoal:undefined};
  source.character={...source.character!,activityQueue:undefined,activeIdleRuleIdV40:undefined};
+ const meal=normalizeMealBuff(c.activeMealBuff);
+ const mealCut=meal&&activeMealBonus(c)?.kind==='combat_xp'?Math.floor(a.lastClaimAtMs+meal.remainingSeconds*1000):endMs;
+ const scanEnd=Math.min(endMs,mealCut);
+ // The combat XP reward compiler currently uses a single meal multiplier.
+ // Do not project post-expiry kills with that multiplier. The unfinished
+ // cursor is review evidence only; a later reward partition is required.
  const initial=beginPartyHuntBoundaryReview23(source,endMs,setId);
  let cursor=initial,goalReached=false;
  let stopWindow:{shouldStop:boolean;safety:boolean;combatRecovery:boolean;reason?:string}|undefined;
@@ -2297,7 +2303,7 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
    }
    return cached;
   };
-  const window=idleRuleSettlementWindow(state,endMs,undefined,at=>preview(at).supply);
+  const window=idleRuleSettlementWindow(state,scanEnd,undefined,at=>preview(at).supply);
   cursor=preview(window.settleAtMs).cursor;
   stopWindow={shouldStop:window.shouldStop,safety:window.safety,combatRecovery:window.combatRecovery,reason:window.reason};
   if(cursor.stoppedReason)stopWindow={shouldStop:true,safety:true,combatRecovery:true,reason:cursor.stoppedReason};
@@ -2306,8 +2312,8 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  const targetKills=goal?.value??Infinity;
  // A bounded scan only locates the first qualifying completion. Replay
  // the last chunk from its preceding cursor, never from a later result.
- while(cursor.throughMs<endMs&&!cursor.stoppedReason){
-  const before=cursor,target=Math.min(endMs,before.throughMs+15000);
+ while(cursor.throughMs<scanEnd&&!cursor.stoppedReason){
+  const before=cursor,target=Math.min(scanEnd,before.throughMs+15000);
   cursor=advancePartyHuntBoundaryReview23(source,before,target).cursor;
   if(cursor.completed.length>=targetKills){
    const boundary=cursor.completed[targetKills-1].atMs;
@@ -2321,15 +2327,20 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  }
  const {supply}=partyHuntBoundarySupply23(source,cursor);
  const original:GameState=JSON.parse(JSON.stringify(state));
- const tickAtBoundary=(settled:GameState):GameState=>settled.character?{...settled,character:{...settled.character,
-  activeDungeonCandy:tickDungeonCandy(settled.character.activeDungeonCandy,cursor.throughMs)}}:settled;
+ const tickAtBoundary=(settled:GameState):GameState=>{
+  const seconds=Math.max(0,(cursor.throughMs-a.lastClaimAtMs)/1000);
+  const spent=commitMealActivityTime(settled,a,{...supply.reward,elapsedSeconds:seconds,qualifyingActivitySeconds:seconds});
+  const ticked=spent.character?{...spent,character:{...spent.character,activeDungeonCandy:tickDungeonCandy(spent.character.activeDungeonCandy,cursor.throughMs)}}:spent;
+  return retimeReservedMealCraft(ticked,settled.character);
+ };
+ const mealExpiryPending=scanEnd<endMs&&!goalReached&&!cursor.stoppedReason&&!stopWindow?.shouldStop;
  if(!goalReached&&!cursor.stoppedReason&&!stopWindow?.shouldStop){
-  if(!settleTerminal)return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,reviewOnly:true as const};
+  if(!settleTerminal||mealExpiryPending)return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,mealExpiryPending,reviewOnly:true as const};
   // Terminal candidate only: an unfinished hunt cannot be handed back to
   // the legacy combat engine. Preserve its cursor separately from the save.
   const terminal=applyCombatSettlementV2(original,cursor.throughMs,cursor.throughMs,
    {shouldStop:false,safety:false,combatRecovery:false},supply,supply.reward,undefined,undefined,undefined,true);
-  return {...terminal,state:tickAtBoundary(terminal.state),cursor,goalReached:false,handoff:false,reviewOnly:true as const};
+  return {...terminal,state:tickAtBoundary(terminal.state),cursor,goalReached:false,handoff:false,mealExpiryPending:false,reviewOnly:true as const};
  }
  // Apply exactly once from the original source, retaining all queue entries.
  // The existing handoff function owns readiness, travel and loadout selection.
@@ -2346,7 +2357,7 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  const next=result.state.activity;
  if(next&&((next.kind==='combat'&&(!nextCombatTree||!next.soloHuntTreeV2?.compactSkills||next.guardCheckpointReviewV2||(next.sessionKills??0)!==0||(next.progressFraction??0)!==0))||next.startedAtMs!==cursor.throughMs||next.lastClaimAtMs!==cursor.throughMs))
   throw Error('party_queue_handoff_invalid_result');
- return {...result,state:tickAtBoundary(result.state),cursor,goalReached,handoff:!!next,reviewOnly:true as const};
+ return {...result,state:tickAtBoundary(result.state),cursor,goalReached,handoff:!!next,mealExpiryPending:false,reviewOnly:true as const};
 }
 
 /** Settle the noncombat tail of a single original offline allowance.

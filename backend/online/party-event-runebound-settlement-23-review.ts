@@ -131,7 +131,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
       source.lastClaimAtMs>endMs)fail('repeated_queue_clock');
      if(endMs-source.lastClaimAtMs<1000){stoppedReason='remaining_window_under_one_second';break;}
      const goal=source.queueGoal;
-     if(hero.activeMealBuff||hero.activityQueueCombatRecovery||!source.queueManaged||
+     if(hero.activityQueueCombatRecovery||!source.queueManaged||
       (source.huntGoal&&(!['session_kills','champion_defeats','duration_seconds'].includes(source.huntGoal.kind)||!Number.isSafeInteger(source.huntGoal.value)||source.huntGoal.value<1))||
       (goal&&(!['session_kills','next_cycle','duration_seconds','character_level'].includes(goal.kind)||!Number.isSafeInteger(goal.value)||goal.value<1))){
       stoppedReason='unsupported_next_hunt';break;
@@ -161,6 +161,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      activeSet=withSignatures?verifiedSet:null;
      const buildDigest=digest(current.activity!.soloHuntTreeV2);
      const lane=reviewPartyHuntMixedQueue23(current,endMs,activeSet,nextTreeContext,true),final=lane.finalState;
+     if(lane.first.mealExpiryPending){stoppedReason='combat_meal_expiry_requires_reward_partition';break;}
      if(!final?.character||final.character.id!==hero.id||final.account.longTermAccountScopeId!==scope.accountId||
       lane.first.cursor.throughMs<source.lastClaimAtMs||lane.first.cursor.throughMs>endMs||
       lane.first.reward.kills!==lane.first.cursor.completed.length||

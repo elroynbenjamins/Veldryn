@@ -41,3 +41,20 @@ ok(statTreeRouteV2(tree,new Set(),mastery.id).length===7&&statTreeRouteV2(tree,n
 ok(statTreeRouteV2(tree,new Set(taken),mastery.id).length===5&&statTreeRouteV2(tree,new Set(taken),root.id).length===0,'taken nodes are not on the route');
 ok(statTreeTakeRouteV2(tree,[],5,mastery.id).length===0&&statTreeTakeRouteV2(tree,[],8,mastery.id).length===7,'a route is taken whole or not at all');
 console.log('PASS: stat tree routes');
+
+// Stat Tree 2.1 candidate: no repeated visible stats on the main route,
+// no dominant primary stat, and preserved identities/geometry across classes.
+for(const cls of CLASSES){
+ const tree=statTreeV2(cls.id);
+ for(let path=0;path<3;path++){
+  const nodes=tree.nodes.filter(n=>n.path===path&&!n.bridge);
+  const trunk=nodes.filter(n=>/:t[1-6]$/.test(n.id));
+  ok(trunk.length===6&&new Set(trunk.map(n=>statTreeLabelV2(n.stat))).size===6,cls.id+' diverse trunk '+path);
+  const counts=new Map<string,number>();
+  for(const node of nodes){const label=statTreeLabelV2(node.stat);counts.set(label,(counts.get(label)??0)+1);}
+  ok(Math.max(...counts.values())<=7,cls.id+' primary reward concentration '+path);
+  const keystone=nodes.find(n=>n.kind==='keystone')!;
+  ok(!keystone.name.endsWith(' Keystone'),cls.id+' named mastery '+path);
+ }
+}
+console.log('PASS: diverse trunk rewards and bounded primary stat repetition');

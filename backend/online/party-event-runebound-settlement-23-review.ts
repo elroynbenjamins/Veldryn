@@ -122,10 +122,12 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   const equipmentDigest=digest(verified),startedAtMs=activity.lastClaimAtMs;
   if(mixedCheckpoint){
    type Lane={state:GameState;legs:number;throughMs:number;done:boolean;reason:string|null;
-    recovery:PartyQueueRecoveryLaunch23|null;receipt:null|{setId:PartyHuntSettlementSet23|null;cursorDigest:string;rewardDigest:string;equipmentDigest:string}};
+    recovery:PartyQueueRecoveryLaunch23|null;cursor:PartyHuntBoundaryCursor23|null;
+    cursorSourceDigest:string|null;cursorEquipmentDigest:string|null;
+    receipt:null|{setId:PartyHuntSettlementSet23|null;cursorDigest:string;rewardDigest:string;equipmentDigest:string}};
    type Pair={baseline:Lane;projected:Lane};
    const begin=():Pair=>{
-    const lane=():Lane=>({state:JSON.parse(JSON.stringify(state)),legs:0,throughMs:startedAtMs,done:false,reason:null,recovery:null,receipt:null});
+    const lane=():Lane=>({state:JSON.parse(JSON.stringify(state)),legs:0,throughMs:startedAtMs,done:false,reason:null,recovery:null,cursor:null,cursorSourceDigest:null,cursorEquipmentDigest:null,receipt:null});
     return {baseline:lane(),projected:lane()};
    };
    const validate=(pair:Pair,endMs:number)=>{
@@ -134,8 +136,14 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      if(!hero||hero.id!==scope.characterId||lane.state.account.longTermAccountScopeId!==scope.accountId||
       !Number.isSafeInteger(lane.legs)||lane.legs<0||lane.legs>32||
       !Number.isSafeInteger(lane.throughMs)||lane.throughMs<startedAtMs||lane.throughMs>endMs||
-      typeof lane.done!=='boolean'||(a&&(a.lastClaimAtMs<lane.throughMs||a.lastClaimAtMs>endMs))||
-      (!lane.done&&(a?.kind!=='combat'||a.startedAtMs!==a.lastClaimAtMs||a.lastClaimAtMs!==lane.throughMs))||
+      typeof lane.done!=='boolean'||(a&&a.lastClaimAtMs>endMs)||
+      (!lane.done&&(a?.kind!=='combat'||a.startedAtMs!==a.lastClaimAtMs||(!lane.cursor&&a.lastClaimAtMs!==lane.throughMs)))||
+      (lane.cursor?(lane.done||lane.recovery!==null||a?.kind!=='combat'||lane.cursor.characterId!==hero.id||
+       lane.cursor.monsterId!==a.targetId||lane.cursor.startMs!==a.lastClaimAtMs||lane.cursor.endMs!==endMs||
+       lane.cursor.throughMs!==lane.throughMs||lane.cursor.throughMs>=endMs||lane.cursor.stoppedReason||
+       lane.cursorSourceDigest!==digest(lane.state)||!lane.cursorEquipmentDigest||
+       lane.cursor.completed.length>partyIncrementalKillBudget23(endMs-a.lastClaimAtMs)):
+       lane.cursorSourceDigest!==null||lane.cursorEquipmentDigest!==null||!!a&&a.lastClaimAtMs<lane.throughMs)||
       (lane.recovery&&(lane.done||a?.kind!=='combat'||a.startedAtMs!==lane.recovery.atMs||a.targetId!==lane.recovery.targetId)))
       fail('mixed_checkpoint_lane_scope');
     }
@@ -156,7 +164,10 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     const old=a.soloHuntTreeV2;
     if(!old?.compactSkills||old.accountId!==scope.accountId||old.characterId!==scope.characterId||old.buildRevision!==earned.buildRevision)
      fail('mixed_checkpoint_build_scope');
-    if(prior.legs>0){
+    if(prior.cursor){
+     if(digest(old.effects)!==digest(earned.effects)||digest(old.compactSkills)!==digest(projectedBuild.profile))
+      fail('mixed_checkpoint_inflight_build_changed');
+    }else if(prior.legs>0){
      const {omittedEffects:_,...frozenBuild}=old;
      current={...current,activity:{...a,soloHuntTreeV2:{...frozenBuild,effects:earned.effects,compactSkills:projectedBuild.profile,
       ...(projectedBuild.omitted.length?{omittedEffects:projectedBuild.omitted}:{})}}};
@@ -168,13 +179,22 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     const signature=hooks[0]?.setId??null;
     if(signature!==null&&signature!=='PE_RUNEBOUND_VIGIL'&&signature!=='PE_WAYFARERS_PACT'&&signature!=='PE_MOONFANG_PURSUIT'&&signature!=='PE_ECHOHEART_VESTMENT')fail('mixed_checkpoint_signature');
     const activeSet=withSignatures?signature:null;
+    const frozenSourceDigest=digest(current),verifiedEquipmentDigest=digest(copies);
+    if(prior.cursor&&(prior.cursor.setId!==activeSet||prior.cursorSourceDigest!==frozenSourceDigest||prior.cursorEquipmentDigest!==verifiedEquipmentDigest))
+     fail('mixed_checkpoint_inflight_authority_changed');
     if(prior.recovery&&!probePartyQueueRecovery23(current,endMs,activeSet,prior.recovery).ready)fail('mixed_checkpoint_recovery_unsafe');
-    const result=reviewPartyHuntMixedQueue23(current,endMs,activeSet,nextTree,true),final=result.finalState;
+    const result=reviewPartyHuntMixedQueue23(current,endMs,activeSet,nextTree,true,{previous:prior.cursor??undefined,maxAdvanceMs:30000}),final=result.finalState;
+    if(!final){
+     const cursor=result.first.cursor;
+     if(cursor.throughMs<=prior.throughMs||cursor.throughMs>=endMs||cursor.stoppedReason||result.first.goalReached)
+      fail('mixed_checkpoint_invalid_partial');
+     return {...prior,state:current,throughMs:cursor.throughMs,recovery:null,cursor,cursorSourceDigest:frozenSourceDigest,cursorEquipmentDigest:verifiedEquipmentDigest};
+    }
     if(!final?.character||result.first.reward.kills!==result.first.cursor.completed.length||
      (result.nextCombat&&(final.character.activityQueue?.length??0)>=(hero.activityQueue?.length??0)))fail('mixed_checkpoint_invalid_leg');
     const next=final.activity,throughMs=next?.lastClaimAtMs??result.first.cursor.throughMs;
     return {state:final,legs:prior.legs+1,throughMs,done:!result.nextCombat,reason:result.nextCombat?null:'terminal_projection',
-     recovery:result.recoveryLaunch,receipt:{setId:activeSet,cursorDigest:digest(result.first.cursor),rewardDigest:digest({combat:result.first.reward,noncombat:result.segments}),equipmentDigest:digest(copies)}};
+     recovery:result.recoveryLaunch,cursor:null,cursorSourceDigest:null,cursorEquipmentDigest:null,receipt:{setId:activeSet,cursorDigest:digest(result.first.cursor),rewardDigest:digest({combat:result.first.reward,noncombat:result.segments}),equipmentDigest:digest(copies)}};
    };
    const review=await runPartyMixedCheckpoint23(tx,mixedCheckpoint,{sourceDigest,equipmentDigest,buildDigest:digest(lockedTreeRow),startedAtMs,now,maxDurationMs:300000},{
     begin,validate,completed:pair=>pair.baseline.done&&pair.projected.done,
@@ -182,14 +202,24 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     validateTransition:(prior,next)=>{
      for(const key of ['baseline','projected'] as const){
       const a=prior[key],b=next[key];
-      if(a.done?digest(a)!==digest(b):b.throughMs<a.throughMs||b.legs<a.legs||b.legs>a.legs+1||
-       (b.legs===a.legs&&(!b.done||digest(a.state)!==digest(b.state))))fail('mixed_checkpoint_transition');
+      if(a.done){if(digest(a)!==digest(b))fail('mixed_checkpoint_terminal_changed');continue;}
+      if(b.throughMs<a.throughMs||b.legs<a.legs||b.legs>a.legs+1)fail('mixed_checkpoint_transition');
+      if(b.legs===a.legs){
+       if(b.cursor){
+        if(b.throughMs<=a.throughMs||digest(a.receipt)!==digest(b.receipt))fail('mixed_checkpoint_partial_progress');
+        if(a.cursor&&(a.cursorSourceDigest!==b.cursorSourceDigest||a.cursorEquipmentDigest!==b.cursorEquipmentDigest||
+         b.cursor.completed.length<a.cursor.completed.length||
+         a.cursor.completed.some((row,i)=>digest(row)!==digest(b.cursor!.completed[i]))))
+         fail('mixed_checkpoint_partial_prefix');
+       }else if(!b.done||a.cursor||digest(a.state)!==digest(b.state))fail('mixed_checkpoint_empty_transition');
+      }else if(b.cursor||!b.receipt)fail('mixed_checkpoint_invalid_completed_leg');
      }
     }
    });
    const summarize=(lane:Lane)=>({reward:null,projectedSaveDigest:digest(lane.state),characterXp:lane.state.character?.xp??null,
     gold:lane.state.character?.gold??null,hp:lane.state.character?.currentHp??null,barrier:null,legs:lane.legs,throughMs:lane.throughMs,
-    done:lane.done,reason:lane.reason,recoveryCertificationPending:!!lane.recovery,receipt:lane.receipt});
+    done:lane.done,reason:lane.reason,recoveryCertificationPending:!!lane.recovery,receipt:lane.receipt,
+    inFlight:lane.cursor?{throughMs:lane.cursor.throughMs,kills:lane.cursor.completed.length,hp:lane.cursor.hp,cursorDigest:digest(lane.cursor),rewardsApplied:false as const}:null});
    const baseline=summarize(review.projection.baseline),projected=summarize(review.projection.projected);
    if(digest(state)!==sourceDigest)fail('source_state_mutated');
    await tx.query(review.wrote?'COMMIT':'ROLLBACK');began=false;

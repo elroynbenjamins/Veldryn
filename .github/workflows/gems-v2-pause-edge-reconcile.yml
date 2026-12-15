@@ -1,0 +1,82 @@
+name: Reconcile verified Gems pause Edge artifact
+on:
+  push:
+    branches: ['review/2.0.2-gems-hunt-pause']
+    paths: ['.github/workflows/gems-v2-pause-edge-reconcile.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: gems-v2-pause-edge-reconcile
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/review/2.0.2-gems-hunt-pause'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Pin source, successful workflow and immutable archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: 7c0e85c2f187e2c49950f393bc245a2bca8537be
+          ARCHIVE_SHA: 9db49b24e34a226842769fdfacfe2265925c37a18a155519aed13b121ec5dbbe
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = 'review/2.0.2-gems-hunt-pause'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git diff --name-only "$SOURCE" HEAD)" = '.github/workflows/gems-v2-pause-edge-reconcile.yml'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49548660455" > "$RUNNER_TEMP/verified-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16884245552" > "$RUNNER_TEMP/verified-artifact.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          tmp=Path(os.environ['RUNNER_TEMP'])
+          run=json.loads((tmp/'verified-run.json').read_text())
+          art=json.loads((tmp/'verified-artifact.json').read_text())
+          assert run['head_sha']==os.environ['SOURCE'] and run['conclusion']=='success'
+          assert run['head_branch']=='review/2.0.2-gems-hunt-pause'
+          assert art['workflow_run']['id']==49548660455
+          assert art['name']=='gems-pause-gate-off-edge-bundles' and not art['expired']
+          assert art['digest']=='sha256:'+os.environ['ARCHIVE_SHA']
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16884245552/zip" > "$RUNNER_TEMP/verified-edge.zip"
+          printf '%s  %s\n' "$ARCHIVE_SHA" "$RUNNER_TEMP/verified-edge.zip" | sha256sum -c -
+          python - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          expected={f'{name}/index.ts' for name in ('gameplay','coop','choice-loadouts')}
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'verified-edge.zip') as archive:
+              names=[item.filename for item in archive.infolist() if not item.is_dir()]
+              assert len(names)==3 and set(names)==expected, names
+              for name in sorted(expected):
+                  data=archive.read(name)
+                  assert len(data)>1000 and b'\x00' not in data
+                  data.decode('utf-8')
+                  (Path('backend/supabase/functions')/name).write_bytes(data)
+          PY
+          for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2; do
+            grep -Fxq "export const $flag:boolean=false;" apps/mobile/src/content/gem-transition-v2.ts
+          done
+      - name: Commit only validated generated bundles on the review branch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = 'review/2.0.2-gems-hunt-pause'
+          unexpected=$(git diff --name-only | grep -Fxv -e backend/supabase/functions/gameplay/index.ts -e backend/supabase/functions/coop/index.ts -e backend/supabase/functions/choice-loadouts/index.ts || true)
+          test -z "$unexpected"
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts
+          git diff --cached --check
+          git fetch origin "refs/heads/$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME"
+          test "$(git rev-parse "origin/$GITHUB_REF_NAME")" = "$GITHUB_SHA"
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'build(edge): reconcile verified Gems pause gate-off bundles'
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+          fi
+          echo "Reconciled exact source 7c0e85c2f187e2c49950f393bc245a2bca8537be from successful run 49548660455; result $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+# No deployment, no database changes, no main writes. One-shot exact artifact import.

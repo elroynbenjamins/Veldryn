@@ -48205,13 +48205,16 @@ function nativeGemDropDisplayRowsV2(rows3) {
 var GEM_TRANSITION_ENABLED_V2 = false;
 var NATIVE_STAT_GEMS_ENABLED_V2 = false;
 var NATIVE_HUNT_GEM_REWARDS_ENABLED_V2 = false;
+var NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2 = false;
 function newHuntGemRewardVersionV2() {
-  return NATIVE_HUNT_GEM_REWARDS_ENABLED_V2 ? 2 : 1;
+  return NATIVE_HUNT_GEM_REWARDS_ENABLED_V2 && !NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2 ? 2 : 1;
 }
 var NATIVE_EFFECT_GEMS_ENABLED_V2 = false;
-function nextHuntGemRewardVersionV2(current, previousClaimMs, settledAtMs, newVersion = newHuntGemRewardVersionV2()) {
+function nextHuntGemRewardVersionV2(current, previousClaimMs, settledAtMs, newVersion = newHuntGemRewardVersionV2(), pauseNextInterval = NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2) {
+  if (!(settledAtMs > previousClaimMs)) return current;
+  if (pauseNextInterval) return current === 2 ? 1 : current;
   if (current === 2) return 2;
-  return newVersion === 2 && settledAtMs > previousClaimMs ? 2 : current;
+  return newVersion === 2 ? 2 : current;
 }
 
 // ../apps/mobile/src/content/monsters.ts

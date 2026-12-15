@@ -39,7 +39,7 @@ export async function runPartySettlementCheckpoint23<P extends {baseline:unknown
    !sha(request.expectedDigest)||!int(request.throughMs,0,Number.MAX_SAFE_INTEGER)))fail('invalid_request');
  const scope:Scope={accountId:request.accountId,characterId:request.characterId,expectedRevision:request.expectedRevision,requestId:request.requestId};
  const readSession=async()=> (await tx.query<Session>('SELECT id::text AS id,character_id::text AS character_id,source_revision::text AS source_revision,started_ms::text AS started_ms,end_ms::text AS end_ms,snapshot,snapshot_digest FROM private.party_event_settlement_review_sessions_23 WHERE account_id=$1::uuid AND request_id=$2 FOR UPDATE',[scope.accountId,scope.requestId])).rows;
- let rows=await readSession(),created=false;
+ let rows=await readSession(),created=false,initialExpectedDigest:string|undefined;
  if(rows.length>1)fail('ambiguous_session');
  if(!rows.length){
   if(request.kind!=='begin')fail('missing_session');
@@ -55,7 +55,7 @@ export async function runPartySettlementCheckpoint23<P extends {baseline:unknown
   await tx.query('INSERT INTO private.party_event_settlement_review_steps_23(session_id,sequence,prior_digest,through_ms,projection,checkpoint_digest) VALUES($1::uuid,0,NULL,$2,$3::jsonb,$4)',[id,throughMs,bounded(projection),checkpointDigest]);
   rows=await readSession();
   if(rows.length!==1||rows[0].id!==id||rows[0].snapshot_digest!==hash)fail('session_readback_failed');
-  created=true;
+  created=true;initialExpectedDigest=checkpointDigest;
  }
  const s=rows[0],f=decode<Frozen>(s.snapshot);
  if(!uuid(s.id)||!f||f.version!==version||!sha(s.snapshot_digest)||digest(f)!==s.snapshot_digest||
@@ -91,8 +91,21 @@ export async function runPartySettlementCheckpoint23<P extends {baseline:unknown
   }
   return projection;
  }
+ // Verify the whole bounded chain's metadata without loading up to 300
+ // large projection JSON blobs. Selected projections are separately hashed.
+ const chain=(await tx.query<{sequence:number;prior_digest:string|null;through_ms:string;checkpoint_digest:string}>(
+  'SELECT sequence,prior_digest,through_ms::text AS through_ms,checkpoint_digest FROM private.party_event_settlement_review_steps_23 WHERE session_id=$1::uuid ORDER BY sequence LIMIT 302',[s.id])).rows;
+ if(chain.length<1||chain.length>301)fail('invalid_chain_length');
+ for(let i=0;i<chain.length;i++){
+  const row=chain[i],at=Number(row.through_ms),prior=i?chain[i-1]:undefined;
+  const delta=prior?at-Number(prior.through_ms):0;
+  if(row.sequence!==i||!sha(row.checkpoint_digest)||!int(at,firstMs,f.endMs)||
+   (prior?(row.prior_digest!==prior.checkpoint_digest||delta<=0||delta>60000||
+    (delta<1000&&at!==f.endMs)):(row.prior_digest!==null||at!==firstMs)))fail('invalid_chain_metadata');
+ }
+ if(initialExpectedDigest&&chain[0].checkpoint_digest!==initialExpectedDigest)fail('initial_readback_failed');
  const latest=(await tx.query<Step>(stepSql+' ORDER BY sequence DESC LIMIT 1',[s.id])).rows;
- if(latest.length!==1)fail('missing_latest');
+ if(latest.length!==1||latest[0].sequence!==chain.length-1||latest[0].checkpoint_digest!==chain[chain.length-1].checkpoint_digest)fail('missing_latest');
  let step=latest[0],projection=await checkedLink(step),replayed=!created;
  if(request.kind==='begin'){
   // Identical begin requests return their original result, not a moving head.

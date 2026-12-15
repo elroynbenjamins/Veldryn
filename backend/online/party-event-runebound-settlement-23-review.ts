@@ -111,7 +111,8 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   if(checkpoint){
    const review=await runPartySettlementCheckpoint23(tx,checkpoint,{setId,sourceDigest,equipmentDigest,startedAtMs,now},project);
    if(digest(state)!==sourceDigest)fail('source_state_mutated');
-   await tx.query('COMMIT');began=false;
+   // Status and exact retries have no intended writes. Roll them back.
+   await tx.query(review.metadata.replayed?'ROLLBACK':'COMMIT');began=false;
    // Preserve the existing one-shot API shape. Checkpoint metadata is
    // additive and only present in the explicitly requested review lane.
    return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,

@@ -10,7 +10,8 @@ import {partyEventGearForFamilyV51} from '../src/server/party/weekly-party-event
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 import {createPartyChestOpeningReview23,type PartyChestOpeningReviewPorts23} from './party-event-chest-opening-23-review';
 import {parsePartyChestRequest23,PARTY_CHEST_VIEW_23,PARTY_CHEST_OPEN_23,
- type PartyChestView23,type PartyChestOpened23,type PartyChestKind23} from '../../apps/mobile/src/core/party-event-chest-claim-23';
+ PARTY_HISTORY_PAGE_SIZE_23,PARTY_HISTORY_SCHEMA_23,isPartyChestWeek23,
+ type PartyHistoryPage23,type PartyHistoryRow23,type PartyChestView23,type PartyChestOpened23,type PartyChestKind23} from '../../apps/mobile/src/core/party-event-chest-claim-23';
 
 export const PARTY_CHEST_CLAIM_HOST_23_RELEASED=false;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -114,10 +115,94 @@ export function createPartyChestClaimHostReview23(pool:ChestPoolV70,ports:PartyC
    await tx.query('COMMIT');began=false;return {view,scope};
   }catch(error){if(began)await tx.query('ROLLBACK');throw error;}finally{tx.release();}
  }
- return async(context:unknown,raw:unknown):Promise<PartyChestView23|PartyChestOpened23>=>{
+ /** A bounded history read uses the frozen event roster, not the current
+  * social party or active event. It does not award entitlements or infer
+  * eligibility from stage progress. Opening still uses read() and V70. */
+ async function history(accountId:string,before:number|null):Promise<PartyHistoryPage23>{
+  const tx=await pool.connect();let began=false;
+  try{
+   await tx.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');began=true;
+   await tx.query("SET LOCAL statement_timeout='5s'");
+   if(await ports.verifyDisposableFixture(tx)!==true)fail('disposable_fixture_required');
+   const clock=(await tx.query<{ms:string}>('SELECT floor(extract(epoch from transaction_timestamp())*1000)::bigint::text AS ms')).rows;
+   const serverTimeMs=Number(clock[0]?.ms);
+   if(clock.length!==1||!Number.isSafeInteger(serverTimeMs))fail('history_clock_invalid');
+   const enrolled=(await tx.query<{week_ms:string;end_ms:string;family:PartyChestView23['family'];
+    difficulty:PartyChestView23['difficulty'];status:'closed'|'settled';character_id:string}>(
+    'SELECT floor(extract(epoch from w.event_starts_at)*1000)::bigint::text AS week_ms,'+
+    'floor(extract(epoch from w.event_ends_at)*1000)::bigint::text AS end_ms,w.family,w.difficulty,w.status,m.character_id::text AS character_id '+
+    'FROM private.party_event_roster_v11 m JOIN private.party_event_weeks_v11 w '+
+    'ON w.party_id=m.party_id AND w.event_starts_at=m.event_starts_at '+
+    'WHERE m.account_id=$1::uuid AND w.status IN(\'closed\',\'settled\') '+
+    'AND ($2::bigint IS NULL OR w.event_starts_at<to_timestamp($2::double precision/1000)) '+
+    'ORDER BY w.event_starts_at DESC LIMIT $3',
+    [accountId,before,PARTY_HISTORY_PAGE_SIZE_23+1])).rows;
+   let last=before??Infinity;
+   for(const w of enrolled){
+    const week=Number(w.week_ms);
+    if(!isPartyChestWeek23(week)||week>=last||Number(w.end_ms)!==week+604800000||
+     Number(w.end_ms)>serverTimeMs||!uuid.test(w.character_id)||
+     !['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'].includes(w.family)||
+     !['standard','veteran','heroic'].includes(w.difficulty)||
+     !['closed','settled'].includes(w.status)||(w.status==='settled'&&week+608400000>serverTimeMs))fail('history_week_invalid');
+    last=week;
+   }
+   const page=enrolled.slice(0,PARTY_HISTORY_PAGE_SIZE_23);
+   const keys=page.flatMap(w=>PARTY_EVENT_CHESTS_V51.map(c=>key(accountId,Number(w.week_ms),c.kind)));
+   const earned=(await tx.query<EarnedRow>(
+    'SELECT source_key,account_id::text AS account_id,family,tier,proof_version,table_id,table_version,frozen_loot_table '+
+    'FROM private.chest_earned_entitlements_v80 WHERE source_key=ANY($1::text[])',[keys])).rows;
+   const unified=(await tx.query<UnifiedRow>(
+    'SELECT source_key,account_id::text AS account_id,receipt FROM private.chest_reward_receipts_v70 WHERE source_key=ANY($1::text[])',[keys])).rows;
+   const legacy=(await tx.query<LegacyRow>(
+    'SELECT source_key,account_id::text AS account_id,origin,party_sigils_delta FROM private.party_event_reward_receipts_v61 WHERE source_key=ANY($1::text[])',[keys])).rows;
+   const fences=(await tx.query<FenceRow>(
+    'SELECT source_key,account_id::text AS account_id,route FROM private.party_event_claim_fence_23_review WHERE source_key=ANY($1::text[])',[keys])).rows;
+   for(const records of [earned,unified,legacy,fences])
+    if(new Set(records.map(r=>r.source_key)).size!==records.length||
+     records.some(r=>r.account_id!==accountId||!keys.includes(r.source_key)))fail('history_conflicting_source');
+   const rows:PartyHistoryRow23[]=page.map(w=>{
+    const weekStartMs=Number(w.week_ms),scope:Scope={accountId,weekStartMs,
+     family:w.family,difficulty:w.difficulty,characterId:w.character_id};
+    let recordedUnopened=0,recordedClaimed=0,futureTierUnopened=0;
+    for(const def of PARTY_EVENT_CHESTS_V51){
+     const source=key(accountId,weekStartMs,def.kind);
+     const e=earned.find(r=>r.source_key===source),u=unified.find(r=>r.source_key===source),
+      l=legacy.find(r=>r.source_key===source),f=fences.find(r=>r.source_key===source);
+     if((w.status==='closed'&&(e||u||l||f))||u&&l||!!f!==!!(u||l)||
+      f&&(u?f.route!=='v70':f.route!=='v61'))fail('history_ledger_reconciliation_required');
+     if(e){
+      const table=partyChestLootTableV68({kind:def.kind,family:w.family,difficulty:w.difficulty});
+      if(e.family!=='party_event'||!Number.isInteger(e.tier)||e.tier<1||e.tier>9||
+       e.proof_version!=='party-event-proof-v61'||e.table_id!==table.tableId||
+       e.table_version!==table.version||digest(decode(e.frozen_loot_table))!==digest(table))fail('history_entitlement_mismatch');
+     }
+     if(u){
+      if(!e)fail('history_missing_entitlement');
+      checkUnified(decode<FrozenChestReceiptV69>(u.receipt),scope,def.kind);
+      recordedClaimed++;
+     }else if(l){
+      if(l.origin!=='chest'||Number(l.party_sigils_delta)!==def.partySigils)fail('history_legacy_mismatch');
+      recordedClaimed++;
+     }else if(e){
+      recordedUnopened++;if(e.tier>5)futureTierUnopened++;
+     }
+    }
+    return {weekStartMs,family:w.family,difficulty:w.difficulty,status:w.status,
+     recordedUnopened,recordedClaimed,futureTierUnopened};
+   });
+   const result:PartyHistoryPage23={schema:PARTY_HISTORY_SCHEMA_23,accountId,beforeWeekStartMs:before,
+    nextBeforeWeekStartMs:enrolled.length>PARTY_HISTORY_PAGE_SIZE_23?rows[rows.length-1].weekStartMs:null,
+    serverTimeMs,rows,reviewOnly:true};
+   await tx.query('COMMIT');began=false;return result;
+  }catch(error){if(began)await tx.query('ROLLBACK');throw error;}finally{tx.release();}
+ }
+ return async(context:unknown,raw:unknown):Promise<PartyChestView23|PartyChestOpened23|PartyHistoryPage23>=>{
   const auth=await ports.authenticate(context),request=parsePartyChestRequest23(raw);
   if(!auth||!uuid.test(auth.accountId)||!request)fail('invalid_authenticated_request');
-  const accountId=auth.accountId,week=request.weekStartMs;
+  const accountId=auth.accountId;
+  if(request.kind==='history')return history(accountId,request.beforeWeekStartMs);
+  const week=request.weekStartMs;
   const {view,scope}=await read(accountId,week);
   if(request.kind==='read')return view;
   const chest=view.chests.find(c=>c.kind===request.chestKind);

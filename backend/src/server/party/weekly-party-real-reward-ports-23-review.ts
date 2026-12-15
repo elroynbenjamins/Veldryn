@@ -1,3 +1,4 @@
+import {reconcilePartySigils23} from './weekly-party-sigil-reconciliation-23-review';
 /**
  * Private V70 reward ports for gear-MISS Party chests. Real SQL against
  * existing V65 Sigils wallet, character wallet and account game state.
@@ -131,12 +132,15 @@ export function createPartyRealRewardPorts23(qaEnabled=false,gearReview?:PartyGe
    if(!Number.isInteger(index)||index<0||index>3)fail('invalid_ordinal');
    const g=r.guaranteed[index];
    if(index===0){
+    const priorBalance=await reconcilePartySigils23(tx,r.accountId,true);
     const rows=(await tx.query<{applied:unknown}>(
      'SELECT private.apply_party_sigils_from_unified_receipt_23_review($1::uuid,$2) AS applied',[r.accountId,r.sourceKey])).rows;
     const a=decode(rows[0]?.applied);
     if(rows.length!==1||!obj(a)||a.accountId!==r.accountId||a.sourceKey!==r.sourceKey||
      a.delta!==g.quantity||integer(a.balanceAfter)-integer(a.balanceBefore)!==g.quantity)
      fail('sigil_grant_readback');
+    if(integer(a.balanceBefore)!==priorBalance||await reconcilePartySigils23(tx,r.accountId,true)!==priorBalance+g.quantity)
+     fail('sigil_wallet_reconciliation_failed');
     return {grantId:sigilId(r),itemInstanceId:null};
    }
    const {row,game}=await lockedGame(tx,r.accountId);

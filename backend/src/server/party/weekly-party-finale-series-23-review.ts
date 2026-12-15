@@ -138,7 +138,7 @@ function frozenScope(w:FrozenPartyEventV92Witness):string {
 function orderKey(o:VerifiedOrderProgress):string{
  return JSON.stringify([o.stage,o.kind,o.preparation??null,o.category,o.tier,o.itemId]);
 }
-function projectRoute23(
+export function projectRoute23(
  family:FrozenPartyEventV92Witness['family'],aggressive2:boolean,aggressive3:boolean,
 ):RouteModifier23{
  // Small, intentionally provisional actor-side tradeoffs. These do not

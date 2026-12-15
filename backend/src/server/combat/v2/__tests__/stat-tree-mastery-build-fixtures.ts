@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {masteryBuildFixturesDraft} from '../stat-tree-mastery-build-fixtures';
+import {statTreeV2,statTreeMasteryInvestmentValidV2} from '../stat-tree-constellation.generated';
+const rows=masteryBuildFixturesDraft();
+assert.equal(rows.length,63);
+assert.equal(new Set(rows.map(r=>r.id)).size,63);
+assert.equal(rows.filter(r=>r.kind==='specialized').length,27);
+assert.equal(rows.filter(r=>r.kind==='hybrid').length,27);
+assert.equal(rows.filter(r=>r.kind==='three_path').length,9);
+for(const row of rows){
+ const tree=statTreeV2(row.classId),nodes=row.selectedNodeIds.map(id=>tree.byId.get(id)!);
+ assert.equal(nodes.length,row.level-1,row.id+' equal point investment');
+ assert.ok(statTreeMasteryInvestmentValidV2(tree,new Set(row.selectedNodeIds)));
+ assert.equal(nodes.filter(n=>n.kind==='keystone').length,row.paths.length);
+ assert.equal(row.talentNodeIds.length,row.kind==='specialized'?3:row.kind==='hybrid'?6:6);
+ assert.equal(nodes.filter(n=>n.bridge).length,row.kind==='hybrid'?3:0);
+ if(row.kind==='hybrid')assert.equal(nodes.filter(n=>n.bridge&&n.kind==='notable').length,1);
+ if(row.kind==='specialized')assert.ok(nodes.every(n=>n.path===row.paths[0]&&!n.bridge));
+ for(const amount of Object.values(row.staticStats))assert.ok(Number.isSafeInteger(amount));
+}
+assert.deepEqual(masteryBuildFixturesDraft(),rows,'fixtures deterministic');
+console.log('PASS: 63 validated mastery allocations, equal-point specialization/hybrid comparisons and three-path coverage');

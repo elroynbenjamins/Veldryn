@@ -20,16 +20,18 @@ export interface PartyReactiveSetSource23{
  readonly pieces:readonly TrustedEquippedPartyPieceV59[];
  readonly exactCopyDigests:readonly string[];
 }
-type Bound={inputDigest:string;equipmentDigest:string;sources:readonly PartyReactiveSetSource23[]};
+type Bound={inputDigest:string;equipmentDigest:string;sources:readonly PartyReactiveSetSource23[];scope:'finale'|'fresh_solo'};
 const issued=new WeakMap<object,Bound>();
 function fail(reason:string):never{throw Error('party_reactive_set_23_'+reason);}
 function gate(){
  if(PARTY_REACTIVE_SET_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
 }
-function validate(input:CombatInput,equipment:readonly VerifiedV2EquipmentEffectSource[],sources:readonly PartyReactiveSetSource23[]){
- if(!input||!Array.isArray(input.players)||input.players.length<2||input.players.length>4||
-  input.enemies.length!==1||input.enemies[0].id!=='PARTY_EVENT_BOSS'||!input.enemies[0].boss||
-  !input.enemies[0].tags?.includes('party-event:boss-traits:v90')||
+function validate(input:CombatInput,equipment:readonly VerifiedV2EquipmentEffectSource[],sources:readonly PartyReactiveSetSource23[],scope:Bound['scope']='finale'){
+ if(!input||!Array.isArray(input.players)||!Array.isArray(input.enemies)||input.enemies.length!==1||
+  (scope==='finale'?(input.players.length<2||input.players.length>4||input.enemies[0].id!=='PARTY_EVENT_BOSS'||!input.enemies[0].boss||
+  !input.enemies[0].tags?.includes('party-event:boss-traits:v90')):
+  (input.players.length!==1||input.enemies[0].team!=='enemies'||input.enemies[0].role!=='enemy'||
+   input.enemies[0].id==='PARTY_EVENT_BOSS'||input.enemies[0].tags?.some(t=>t.startsWith('party-event:')||t.startsWith('enemy-v2:'))))||
   input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
   !Array.isArray(sources)||sources.length<1||sources.length>input.players.length||
   equipment.length!==input.players.length)fail('invalid_scope');
@@ -65,7 +67,26 @@ export function issuePartyReactiveSetAuthority23(input:CombatInput,
   enemyV2SnapshotDigest(equipment)!==equipmentDigest||
   enemyV2SnapshotDigest(sources)!==enemyV2SnapshotDigest(frozen))fail('unverified_frozen_source');
  const token=Object.freeze({[brand]:true}) as PartyReactiveSetAuthority23;
- issued.set(token,{inputDigest,equipmentDigest,sources:frozen});
+ issued.set(token,{inputDigest,equipmentDigest,sources:frozen,scope:'finale'});
+ return token;
+}
+/** Fresh solo review only. The caller must independently verify a
+ * persisted reservation, exact owned set copies and canonical authored
+ * enemy. No idle activity, in-flight checkpoint, or carry-over proc state.
+ * This domain is deliberately distinct from the existing finale signature. */
+export function issueSoloPartyReactiveSetAuthority23(input:CombatInput,
+ equipment:readonly VerifiedV2EquipmentEffectSource[],sources:readonly PartyReactiveSetSource23[],
+ verifyPersisted:(digest:string)=>boolean,qaEnabled=false):PartyReactiveSetAuthority23{
+ gate();if(!qaEnabled||typeof verifyPersisted!=='function')fail('private_verifier_required');
+ validate(input,equipment,sources,'fresh_solo');
+ const inputDigest=enemyV2SnapshotDigest(input),equipmentDigest=enemyV2SnapshotDigest(equipment);
+ const frozen=JSON.parse(JSON.stringify(sources)) as PartyReactiveSetSource23[];
+ const digest=enemyV2SnapshotDigest({version:'party-reactive-set-solo-23-review',inputDigest,equipmentDigest,sources:frozen});
+ if(verifyPersisted(digest)!==true||enemyV2SnapshotDigest(input)!==inputDigest||
+  enemyV2SnapshotDigest(equipment)!==equipmentDigest||
+  enemyV2SnapshotDigest(sources)!==enemyV2SnapshotDigest(frozen))fail('unverified_frozen_solo_source');
+ const token=Object.freeze({[brand]:true}) as PartyReactiveSetAuthority23;
+ issued.set(token,{inputDigest,equipmentDigest,sources:frozen,scope:'fresh_solo'});
  return token;
 }
 type Entry={hook:PartyEventActiveHookV59;state:PartyEventHookStateV59;casts:number;barrier:number};
@@ -121,7 +142,7 @@ export class PartyReactiveSetRuntime23{
    return 1+e.hook.effect.abilityDamageBps/10000;
   if(e.hook.effect.kind==='elite_execute'){
    const r=previewPartyEventHookV59(e.hook,e.state,{trigger:'direct_damage',nowMs:now,
-    targetIsElite:target.definition.boss===true,targetHpBps:bps(target.hp,target.definition.stats.maxHp)});
+    targetIsElite:target.definition.boss===true||target.definition.tags?.includes('elite')===true,targetHpBps:bps(target.hp,target.definition.stats.maxHp)});
    return 1+r.bonusBps/10000;
   }
   return 1;
@@ -168,6 +189,6 @@ export function authorizePartyReactiveSets23(input:CombatInput,
  const sources=[...equipment.values()];
  if(!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||
   scope.equipmentDigest!==enemyV2SnapshotDigest(sources))fail('not_matching_authorized_encounter');
- validate(input,sources,scope.sources);
+ validate(input,sources,scope.sources,scope.scope);
  return new PartyReactiveSetRuntime23(input.seed,scope.sources);
 }

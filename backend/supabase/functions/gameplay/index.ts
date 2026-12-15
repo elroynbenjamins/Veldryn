@@ -48610,20 +48610,20 @@ var GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY = {
   mythic: [600, 700]
 };
 var GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY = {
-  common: [300, 400],
-  uncommon: [400, 500],
-  rare: [500, 600],
-  epic: [600, 700],
-  legendary: [700, 900],
-  mythic: [900, 1100]
+  common: [200, 300],
+  uncommon: [300, 400],
+  rare: [400, 500],
+  epic: [500, 600],
+  legendary: [600, 800],
+  mythic: [800, 1e3]
 };
 function gatheringToolBonusRange(itemId, stat, rarity = "common") {
-  if (stat === "speed") return GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY[rarity];
-  if (stat === "rarity") return GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY[rarity];
   const tier = gatheringToolDef(itemId)?.tier;
   if (!tier) return void 0;
-  const [min, max2] = GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY[rarity];
-  return [min + (tier - 1) * 100, max2 + (tier - 1) * 100];
+  const bands = stat === "speed" ? GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY : stat === "rarity" ? GATHERING_TOOL_RARE_FIND_RANGE_BPS_BY_RARITY : GATHERING_TOOL_XP_RANGE_BPS_BY_RARITY;
+  const [min, max2] = bands[rarity];
+  const capOffset = tier >= 4 ? 200 : tier >= 2 ? 100 : 0;
+  return [min, max2 + capOffset];
 }
 function gatheringToolBonusBasisPoints(copy) {
   const stored = gatheringToolStoredBonusRange(copy.itemId, copy.bonus.stat);
@@ -62650,6 +62650,33 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
     healingPower
   };
 }
+function applyPendingSoloHuntTreeV2(state) {
+  const a = state.activity, p = a?.pendingSoloHuntTreeV2, c = state.character;
+  if (!p || !c || a?.kind !== "combat" || a.guardCheckpointReviewV2 || !MONSTERS.some((m) => m.id === a.targetId && !m.boss)) return state;
+  if (p.accountId !== state.account.longTermAccountScopeId || p.characterId !== c.id || !Number.isSafeInteger(p.buildRevision) || p.buildRevision < 1 || p.buildRevision <= (a.soloHuntTreeV2?.buildRevision ?? 0)) throw Error("invalid_pending_solo_tree_scope");
+  projectConfirmedTreeEffectsV2(p.effects);
+  const next = { ...state, activity: { ...a, soloHuntTreeV2: { ...a.soloHuntTreeV2, ...p }, pendingSoloHuntTreeV2: void 0 } };
+  return { ...next, character: { ...c, currentHp: Math.max(1, Math.min(c.currentHp, soloHuntEffectiveStats(next).hp)) } };
+}
+function sameTreeEffectsV2(a, b) {
+  return [.../* @__PURE__ */ new Set([...Object.keys(a ?? {}), ...Object.keys(b)])].every((k) => (a?.[k] ?? 0) === (b[k] ?? 0));
+}
+function observeSoloHuntTreeV2(state, nowMs, context) {
+  const a = state.activity, c = state.character;
+  if (!c || a?.kind !== "combat" || a.guardCheckpointReviewV2 || !context || !("projection" in context) || !context.liveStatRefresh || a.startedAtMs < context.activeFromMs || nowMs < context.activeFromMs || !MONSTERS.some((m) => m.id === a.targetId && !m.boss)) return state;
+  const p = context.projection, effects = confirmedTreeDisplayEffectsV2(p, { accountId: state.account.longTermAccountScopeId, characterId: c.id, gameRevision: p.gameRevision });
+  if (!effects) throw Error("invalid_pending_solo_tree_scope");
+  if (p.buildRevision < Math.max(a.soloHuntTreeV2?.buildRevision ?? 0, a.pendingSoloHuntTreeV2?.buildRevision ?? 0)) return state;
+  if (sameTreeEffectsV2(a.soloHuntTreeV2?.effects, effects)) {
+    const current = a.soloHuntTreeV2;
+    if (!a.pendingSoloHuntTreeV2 && (!current || current.buildRevision === p.buildRevision)) return state;
+    return { ...state, activity: { ...a, soloHuntTreeV2: { ...current, accountId: p.accountId, characterId: p.characterId, buildRevision: p.buildRevision, effects }, pendingSoloHuntTreeV2: void 0 } };
+  }
+  if (p.buildRevision <= (a.soloHuntTreeV2?.buildRevision ?? 0)) return state;
+  if (a.pendingSoloHuntTreeV2?.buildRevision === p.buildRevision && sameTreeEffectsV2(a.pendingSoloHuntTreeV2.effects, effects)) return state;
+  const next = { ...state, activity: { ...a, pendingSoloHuntTreeV2: { accountId: p.accountId, characterId: p.characterId, buildRevision: p.buildRevision, effects } } };
+  return (a.progressFraction ?? 0) === 0 ? applyPendingSoloHuntTreeV2(next) : next;
+}
 function soloHuntEffectiveStats(state, targetId = state.activity?.targetId) {
   const active2 = state.activity?.kind === "combat" && state.activity.targetId === targetId;
   return effectiveStats(state, active2 ? soloHuntTreeEffectsV2(state) : void 0, active2 ? state.activity?.soloHuntTreeV2?.compactSkills : void 0);
@@ -63236,6 +63263,8 @@ function combatSustainProjection(state, monsterId, hours = 1, options) {
   }
   if (!state.character) return void 0;
   const guard2 = state.activity?.targetId === monsterId && !!state.activity.guardCheckpointReviewV2;
+  state = applyPendingSoloHuntTreeV2(state);
+  if (!state.character) return void 0;
   const runtime = combatRuntimeDetails(state, monsterId, nowMs, 0, guard2), foodId = autoEatFoodOrder(state.character).find((id2) => stackQty2(state.inventory.stacks, id2) > 0) ?? state.character.equippedFoodId, food = foodId ? itemDef(foodId) : void 0;
   const average = guard2 ? averagedGuardHuntReviewV2(state, runtime) : averagedRegionalHunt(state, monsterId, runtime), exchange = average ?? combatEncounterDamage(runtime), damagePerKill = exchange.damage;
   const killCycleSeconds = average?.killCycleSeconds ?? runtime.killCycleSeconds;
@@ -63256,6 +63285,10 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
   const supplySpeed = dailySupplySpeedMultiplier(state, "combat_speed", elapsed), startCandy = 1 + (eventCandyUtilityMultiplier(state, startsAtMs, "combat") - 1) / supplySpeed;
   const seedFor = (index) => regionalHuntSeed(state, monsterId, index);
   const dynamic = !!plain.huntOptions;
+  const refreshed = applyPendingSoloHuntTreeV2(state), hasRefresh = refreshed !== state;
+  const nextPlain = hasRefresh ? combatRuntimeDetails({ ...refreshed, character: { ...refreshed.character, preparation: void 0 } }, monsterId, startsAtMs, elapsed) : plain;
+  const nextPrepared = hasRefresh ? combatRuntimeDetails(refreshed, monsterId, startsAtMs, elapsed) : prepared;
+  const runtimeFor = (index, isPrepared) => index > 0 ? isPrepared ? nextPrepared : nextPlain : isPrepared ? prepared : plain;
   const nativeSustenance = NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? projectNativeSustenanceV2(state) : void 0;
   const sustainGem = createNativeSustenanceV2(nativeSustenance, activity.nativeSustenanceCheckpointV2, startsAtMs);
   const nativeSupport = NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? projectNativeSoloSupportV2(state) : void 0;
@@ -63267,7 +63300,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
     const key = (isPrepared ? "prepared:" : "plain:") + index;
     let plan = huntPlans.get(key);
     if (!plan) {
-      const options = (isPrepared ? prepared : plain).huntOptions;
+      const options = runtimeFor(index, isPrepared).huntOptions;
       plan = regionalHuntPlan({ ...options, seed: seedFor(index), ...options.nativeSoloOffense ? { nativeChampion: isChampionEncounter(c.id, activity?.startedAtMs ?? startsAtMs, monsterId, (activity?.sessionKills ?? 0) + index) } : {} });
       huntPlans.set(key, plan);
     }
@@ -63280,7 +63313,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
     preparationEncounters: c.preparation?.remainingEncounters ?? 0,
     cycleSeconds: plain.killCycleSeconds * (dynamic ? 1 : startCandy),
     preparedCycleSeconds: prepared.killCycleSeconds * (dynamic ? 1 : startCandy),
-    cycleSecondsForEncounter: dynamic ? (index, isPrepared) => planFor(index, isPrepared).cycleSeconds : void 0,
+    cycleSecondsForEncounter: dynamic ? (index, isPrepared) => planFor(index, isPrepared).cycleSeconds : hasRefresh ? (index, isPrepared) => runtimeFor(index, isPrepared).killCycleSeconds * startCandy : void 0,
     candy: eventCandyWindow(state, "combat"),
     candySpeedFactor: 1 + 0.1 / supplySpeed,
     trackSegments: true
@@ -63290,7 +63323,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
   let foodConsumed = 0, hp = Math.min(c.currentHp ?? prepared.stats.hp, prepared.stats.hp), championKills = 0, stoppedReason = "", preparationEncounters = 0, qualifyingActivitySeconds = elapsed;
   const completed = [];
   let activeEncounterIndex = 0, enemyHp = activity?.combatEnemyHp;
-  const retaliationEnabled = dynamic && plain.tree.retaliation > 0;
+  let retaliationEnabled = dynamic && plain.tree.retaliation > 0;
   const shieldReflectionEnabled = dynamic && compactGuardSupportTimelineV2(plain.compactSkills) && plain.compactSkills?.support?.some((s) => s.effects.some((e) => e.reflectPct));
   const supportReady = plain.compactSkills ? compactSupportCooldownsV2(plain.compactSkills, activity?.compactSupportCooldownsV2, startsAtMs) : void 0;
   const timedSupport = plain.compactSkills && (plain.compactSkills.timedSupport || compactIronDefensiveHuntV2(plain.compactSkills)) ? compactTimedSupportStateV2(plain.compactSkills, activity?.compactTimedSupportV2, startsAtMs) : void 0;
@@ -63385,7 +63418,9 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
   enemyHp = Math.max(0, Math.min(prepared.m.hp, enemyHp));
   if (hp <= 1) return { kills: 0, completed, championKills: 0, foodConsumed: 0, foodConsumedById: [], endHp: 1, enemyHp, stoppedReason: "Too injured", qualifyingActivitySeconds: 0, nextProgressFraction: 0, preparationEncounters: 0, retaliationHistory: retaliationEnabled ? [] : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
   for (const segment of timeline.segments) {
-    const runtime = { ...segment.prepared ? prepared : plain, killCycleSeconds: segment.cycleSeconds };
+    const authored = runtimeFor(segment.encounterIndex, segment.prepared);
+    const runtime = { ...authored, killCycleSeconds: segment.cycleSeconds };
+    retaliationEnabled = dynamic && runtime.tree.retaliation > 0;
     if (segment.encounterIndex !== activeEncounterIndex) {
       enemyHp = runtime.m.hp;
       retaliationHistory = [];
@@ -63396,7 +63431,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
     const encounterNumber = (activity?.sessionKills ?? 0) + segment.encounterIndex;
     const champion = isChampionEncounter(c.id, activity?.startedAtMs ?? startsAtMs, monsterId, encounterNumber);
     const encounterStartedAtMs = segment.startsAtMs - segment.fromFraction * segment.cycleSeconds * 1e3;
-    const hits = hitsFor(runtime, segment.encounterIndex, champion, segment.prepared ? prepared.killCycleSeconds : plain.killCycleSeconds, segment.prepared, encounterStartedAtMs);
+    const hits = hitsFor(runtime, segment.encounterIndex, champion, authored.killCycleSeconds, segment.prepared, encounterStartedAtMs);
     for (const hit of huntHitsBetween(hits, segment.fromFraction, segment.toFraction)) {
       const hitAtMs = segment.startsAtMs + (hit.fraction - segment.fromFraction) * segment.cycleSeconds * 1e3;
       advanceSupport(hitAtMs, runtime);
@@ -63566,9 +63601,13 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
       resetTimedSupport();
       defenseGems.reset();
       activeEncounterIndex = segment.encounterIndex + 1;
+      if (hasRefresh && segment.encounterIndex === 0) {
+        hp = Math.min(hp, runtimeFor(1, !!(c.preparation && c.preparation.remainingEncounters - preparationEncounters > 0)).stats.hp);
+        retaliationEnabled = dynamic && nextPlain.tree.retaliation > 0;
+      }
     }
   }
-  return { kills: completed.length, completed, championKills, foodConsumed, foodConsumedById: [...foodSpent].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })), endHp: hp, enemyHp, stoppedReason, qualifyingActivitySeconds, nextProgressFraction: stoppedReason ? 0 : timeline.nextProgressFraction, preparationEncounters, retaliationHistory: retaliationEnabled ? retaliationHistory : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
+  return { kills: completed.length, completed, championKills, foodConsumed, foodConsumedById: [...foodSpent].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })), endHp: hp, enemyHp, stoppedReason, qualifyingActivitySeconds, nextProgressFraction: stoppedReason ? 0 : timeline.nextProgressFraction, preparationEncounters, retaliationHistory: retaliationEnabled || hasRefresh && completed.length > 0 ? retaliationHistory : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
 }
 function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
   if (!state.activity || !state.character) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: 0 };
@@ -63982,6 +64021,7 @@ function recoverOrphanedFaithPractice(state, nowMs) {
 function claimActivity(state, nowMs, boundaryReview, rateReview, soloTree) {
   const source = state.activity, cursor = source?.lastClaimAtMs;
   const result = claimActivityWithQueue(state, nowMs, boundaryReview, rateReview, soloTree);
+  result.state = observeSoloHuntTreeV2(result.state, nowMs, soloTree);
   const current = result.state.activity;
   if (source?.kind === "combat" && current?.kind === "combat" && cursor !== void 0 && current.lastClaimAtMs > cursor) {
     const version = nextHuntGemRewardVersionV2(current.gemRewardVersion, cursor, current.lastClaimAtMs);
@@ -64178,8 +64218,9 @@ function applyCombatSettlementV2(state, nowMs, settledAtMs, idleWindow, supply, 
   const nextBase = { ...state, skills, ...routed, rewardRemainders: reward3.nextRewardRemainders ?? state.rewardRemainders, outOfCombatSinceMs: shouldStop ? combatStoppedAtMs : void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, ...routed.character ?? {}, ...nextFood, xp, level, gold: state.character.gold + reward3.gold, currentHp: reward3.endHp ?? state.character.currentHp }, activity: shouldStop ? null : { ...state.activity, lastClaimAtMs: settledAtMs, progressFraction: reward3.nextProgressFraction, combatEnemyHp: reward3.nextCombatEnemyHp, nativeSustenanceCheckpointV2: reward3.nextNativeSustenanceCheckpointV2, nativeSoloSupportCheckpointV2: reward3.nextNativeSoloSupportCheckpointV2, ...reward3.nextNativeSoloDefenseCheckpointV2 ? { nativeSoloDefenseCheckpointV2: reward3.nextNativeSoloDefenseCheckpointV2 } : {}, ...reward3.nextSoloHuntRetaliationV2 !== void 0 ? { soloHuntRetaliationV2: reward3.nextSoloHuntRetaliationV2 } : {}, ...reward3.nextCompactSupportCooldownsV2 ? { compactSupportCooldownsV2: reward3.nextCompactSupportCooldownsV2 } : {}, ...reward3.nextCompactTimedSupportV2 ? { compactTimedSupportV2: reward3.nextCompactTimedSupportV2 } : {}, sessionKills: (state.activity.sessionKills ?? 0) + reward3.kills, sessionChampions: (state.activity.sessionChampions ?? 0) + (reward3.championEncounters?.count ?? 0) }, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...unlocked])] };
   let next = commitDailySupplyTimedBoost(nextBase, supply);
   next.character = { ...next.character, classSkills: trained.classSkills, classSkillRemainders: trained.classSkillRemainders };
+  if (reward3.kills > 0) next = applyPendingSoloHuntTreeV2(next);
   next.account = { ...next.account, masteryMaterialRemainders: reward3.masteryMaterialRemainders };
-  if (next.character.preparation && (reward3.preparationEncounters ?? reward3.kills) > 0) {
+  if (next.character?.preparation && (reward3.preparationEncounters ?? reward3.kills) > 0) {
     let prep = next.character.preparation;
     for (let i = 0; i < (reward3.preparationEncounters ?? reward3.kills); i++) prep = spendPreparationEncounter(prep, prep?.itemId);
     next.character = { ...next.character, preparation: prep };
@@ -72464,6 +72505,10 @@ function canonical2(value) {
   if (Array.isArray(value)) return "[" + value.map(canonical2).join(",") + "]";
   return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonical2(value[key])).join(",") + "}";
 }
+function canRefreshSoloStatTreeV2(services2, state, nowMs, adminQa) {
+  const a = state.activity;
+  return !adminQa && services2.soloStatTreeLiveRefresh === true && encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services2.soloStatTreeAuthorityFromMs }, nowMs) && a?.kind === "combat" && !a.guardCheckpointReviewV2 && a.startedAtMs >= services2.soloStatTreeAuthorityFromMs && MONSTERS.some((m) => m.id === a.targetId && !m.boss);
+}
 function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
   const accountId = await services2.authenticate(token);
   return accountId ? { accountId, adminQa: false } : null;
@@ -72618,7 +72663,8 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         const treeEnabled = !adminQa && (encounterTreeAuthorityActiveV2(services2, loaded.serverNow) || encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services2.soloStatTreeAuthorityFromMs }, loaded.serverNow));
         if (treeEnabled && state.character && loaded.characterId !== state.character.id) throw new GameplayError("stale_state", 409);
         const confirmedTreeV2 = treeEnabled && state.character ? await readGameplayTreeV2(services2.rpc, accountId, state, loaded.version) : void 0;
-        const snapshot2 = treeEnabled ? { ...readSnapshot, confirmedTreeV2: confirmedTreeV2 ?? null } : readSnapshot;
+        const liveStatTreeRefreshV2 = canRefreshSoloStatTreeV2(services2, state, loaded.serverNow, adminQa);
+        const snapshot2 = treeEnabled ? { ...readSnapshot, confirmedTreeV2: confirmedTreeV2 ?? null, ...liveStatTreeRefreshV2 ? { liveStatTreeRefreshV2: true } : {} } : readSnapshot;
         return json(compactWire ? await encodeGameplayWireV1(snapshot2, accountId, knownWireToken, null, false, hash2) : snapshot2);
       }
       if (body.expectedVersion !== loaded.version) {
@@ -72669,7 +72715,8 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       const soloActive = !adminQa && encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services2.soloStatTreeAuthorityFromMs }, loaded.serverNow);
       const explicitCombat = command.type === "start" && command.args?.kind === "combat" || command.type === "boss";
       const queuedCombat = state.character?.activityQueue?.some((entry2) => entry2.kind === "combat") === true;
-      const needsSolo = soloActive && (explicitCombat || queuedCombat);
+      const needsLiveStatRefresh = command.type === "claim" && canRefreshSoloStatTreeV2(services2, state, loaded.serverNow, adminQa);
+      const needsSolo = soloActive && (explicitCombat || queuedCombat || needsLiveStatRefresh);
       const storyBossActive = !adminQa && command.type === "boss" && encounterTreeAuthorityActiveV2(services2, loaded.serverNow);
       const compactEnabled = !adminQa && encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services2.compactSkillTreeAuthorityFromMs }, loaded.serverNow);
       let soloTree, storyBossTree;
@@ -72677,11 +72724,11 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         if (loaded.characterId !== state.character.id) throw new GameplayError("stale_state", 409);
         try {
           failureStage = "combat_tree_read";
-          const saved = await readGameplayTreeV2(services2.rpc, accountId, state, loaded.version, compactEnabled);
+          const saved = await readGameplayTreeV2(services2.rpc, accountId, state, loaded.version, compactEnabled && (explicitCombat || queuedCombat || storyBossActive));
           failureStage = "combat_tree_compile";
           const compactSkills = compactEnabled && saved?.skills ? compileGameplayCompactSkillsV2(state.character.classId, state.character.level, saved.skills) : void 0;
           const projection2 = saved ? { ...saved, ...compactSkills ? { compactSkills } : {} } : void 0;
-          if (needsSolo && projection2) soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: projection2, ...(command.type === "start" && command.args?.kind === "combat" || queuedCombat) && compactEnabled && services2.guardCheckpointReviewAccountId === accountId ? { guardCheckpointReview: true } : {} };
+          if (needsSolo && projection2) soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: projection2, ...needsLiveStatRefresh ? { liveStatRefresh: true } : {}, ...(command.type === "start" && command.args?.kind === "combat" || queuedCombat) && compactEnabled && services2.guardCheckpointReviewAccountId === accountId ? { guardCheckpointReview: true } : {} };
           if (storyBossActive && projection2) storyBossTree = { activeFromMs: services2.statTreeAuthorityFromMs, projection: projection2 };
         } catch (error) {
           const reason = error instanceof Error ? error.message : "";
@@ -74692,6 +74739,7 @@ var soloTreeFrom = Number(Deno.env.get("SOLO_STAT_TREE_ACTIVE_FROM_MS") ?? "0");
 if (Deno.env.get("SOLO_STAT_TREE_AUTHORITY") === "true" && (!Number.isSafeInteger(soloTreeFrom) || soloTreeFrom <= 0)) throw Error("solo_choice_stats_activation_configuration");
 var services = {
   soloStatTreeAuthorityFromMs: Deno.env.get("SOLO_STAT_TREE_AUTHORITY") === "true" ? soloTreeFrom : void 0,
+  soloStatTreeLiveRefresh: Deno.env.get("SOLO_STAT_TREE_LIVE_REFRESH") === "true",
   statTreeAuthorityFromMs: Deno.env.get("REGIONAL_STAT_TREE_AUTHORITY") === "true" ? treeFrom : void 0,
   regionalSkillTreeAuthorityFromMs: regionalSkillAuthority ? treeFrom : void 0,
   compactSkillTreeAuthorityFromMs: compactSkillAuthority ? treeFrom : void 0,

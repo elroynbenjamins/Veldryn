@@ -20,7 +20,7 @@ import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,op
  worldBossRankingsV109,worldBossReplayV109,type WorldBossCampTrackV109,type WorldBossPortsV109} from './world-boss-service-v109';
 import {createWorldBossStorePgV110,type WorldBossPgV110,type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossBundleDebitV113,type WorldBossGrantDeliveryV120} from './world-boss-store-pg-v110';
 
-import {createWorldBossPointCampPgV122,type PointCampDebitV122} from './world-boss-point-camp-v122';
+import {createWorldBossPointCampPgV122,type PointCampDebitV122,type PointCampAccountReadV131} from './world-boss-point-camp-v122';
 
 import {createPremiumCosmeticShopV124,type PremiumCosmeticPortV124} from './world-boss-premium-shop-v124';
 
@@ -47,6 +47,8 @@ export interface WorldBossRuntimeConfigV110{
  readonly grantDelivery?:WorldBossGrantDeliveryV120;
  /** Explicit review-only opt-in for point donations and five-tier combat. */
  readonly pointDebit?:PointCampDebitV122;
+ /** Required for the private War Camp inventory/currency screen. */
+ readonly pointAccountRead?:PointCampAccountReadV131;
  readonly premiumCosmetics?:PremiumCosmeticPortV124;
  /** Required real cross-mode activity fence before equipping gathering copies. */
  readonly gatheringActivityFence?:GatheringActivityFenceV125;
@@ -107,6 +109,12 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
    case 'overview':{
     const overview=await worldBossOverviewV109(ports,scope);
     return overview.pointCamp&&pointCamp?{...overview,contribution:await pointCamp.overview(eventId,accountId)}:overview;
+   }
+   case 'camp_screen':{
+    if(!pointCamp||!config.pointAccountRead)return fail('point_camp_unavailable');
+    const v=await pointCamp.overview(eventId,accountId,config.pointAccountRead);
+    if(!v.privateView)return fail('point_camp_unavailable');
+    return {schema:'world-boss-camp-screen-v131',accountId,serverNowMs:v.serverNowMs,view:{eventId:v.eventId,bossId:v.bossId,phase:v.phase,startsAtMs:v.startsAtMs,battleStartsAtMs:v.battleStartsAtMs,endsAtMs:v.endsAtMs,shopClosesAtMs:v.shopClosesAtMs,goals:v.goals,counts:v.counts,personalPoints:v.personalPoints,contributors:v.contributors,canDonate:v.canDonate,resources:v.resources,...v.privateView}};
    }
    case 'donate_points':{
     if(!pointCamp)return fail('point_camp_unavailable');

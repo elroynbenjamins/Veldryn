@@ -25,6 +25,7 @@ export interface PointCampDebitReceiptV122{
  characterId:string;gameRevision:number;premiumBefore:number;premiumAfter:number;
 }
 export type PointCampDebitV122=(input:{sql:WorldBossSqlV110;accountId:string;quote:Quote})=>Promise<PointCampDebitReceiptV122>;
+export type PointCampAccountReadV131=(input:{sql:WorldBossSqlV110;accountId:string;itemIds:readonly string[]})=>Promise<{premiumBalance:number;inventory:Readonly<Record<string,number>>}>;
 type Command={eventId:string;accountId:string;requestId:string;track:WorldBossCampTrackV109;itemId:string;quantity:number};
 export interface PointCampReceiptV122 extends PointCampDebitReceiptV122{
  requestId:string;quote:Quote;premiumAwarded:number;sigilsAwarded:number;atMs:number;
@@ -150,17 +151,30 @@ export function createWorldBossPointCampPgV122(pg:WorldBossPgV110,debit:PointCam
     displayName:names[i],isViewer:r.account_id===accountId})),viewer:personal?{rank:whole(personal.rank,1),points:whole(personal.points,1)}:null};
   },
   /** Read shared progress and personal reward entitlement. No writes. */
-  async overview(eventId:string,accountId:string){
+  async overview(eventId:string,accountId:string,readAccount?:PointCampAccountReadV131){
    checkScope(eventId,accountId);
    return pg.transaction(async tx=>{
+    if(readAccount)await tx.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
     const e=(await tx.query<EventRow>(eventSql+' for share',[eventId])).rows[0],view=eventView(e);
     const p=(await tx.query<{points:string;donations:string}>('select points::text,donations::text from '+S+'point_contributors where event_id=$1 and account_id=$2::uuid',[eventId,accountId])).rows[0];
     const contributors=(await tx.query<{n:string}>('select count(*)::text as n from '+S+'point_contributors where event_id=$1',[eventId])).rows[0];
     const points=whole(p?.points??0),now=await clock(tx);
+    const resources=Object.fromEntries(CONTRIBUTION_TRACKS_V121.map(t=>[t,campResourcesV121(e.boss_id,t)])) as Record<WorldBossCampTrackV109,readonly import('./world-boss-contribution-policy-v121').CampResourceV121[]>;
+    const itemIds=[...new Set(Object.values(resources).flatMap(rows=>rows.map(r=>r.itemId)))];
+    const account=readAccount?await readAccount({sql:tx,accountId,itemIds}):null;
+    let privateView:{premiumBalance:number;sigilBalance:number;inventory:Record<string,number>}|null=null;
+    if(account){
+     const w=(await tx.query<{balance:string}>('select balance::text from '+S+'wallets where account_id=$1::uuid',[accountId])).rows[0];
+     privateView={premiumBalance:whole(account.premiumBalance),sigilBalance:whole(w?.balance??0),
+      inventory:Object.fromEntries(itemIds.map(id=>[id,whole(account.inventory[id]??0)]))};
+    }
+    const startsAtMs=whole(e.starts_at_ms),battleStartsAtMs=whole(e.battle_starts_at_ms),endsAtMs=whole(e.ends_at_ms),shopClosesAtMs=whole(e.shop_closes_at_ms);
+    const phase=now<startsAtMs?'upcoming':now<battleStartsAtMs?'preparation':now<endsAtMs?'raid':now<shopClosesAtMs?'cooldown':'expired';
     return {eventId,bossId:e.boss_id,...view,contributors:whole(contributors?.n),personalPoints:points,
+     startsAtMs,battleStartsAtMs,endsAtMs,shopClosesAtMs,phase,serverNowMs:now,privateView,
      personalDonations:whole(p?.donations??0),premiumEarned:personalDonationPremiumV121(points),sigilsEarned:personalDonationSigilsV121(points),
      canDonate:now>=whole(e.starts_at_ms)&&now<whole(e.battle_starts_at_ms)&&CONTRIBUTION_TRACKS_V121.some(t=>view.levels[t]<5),
-     resources:Object.fromEntries(CONTRIBUTION_TRACKS_V121.map(t=>[t,campResourcesV121(e.boss_id,t)]))};
+     resources};
    });
   },
  };

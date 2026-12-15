@@ -5,7 +5,7 @@ import type {GameState,ItemStack,InventoryState} from '../../apps/mobile/src/cor
 import type {WorldBossSqlV110} from '../src/server/combat/v2/world-boss-roster-live-v110';
 import type {WorldBossBundleDebitV113,WorldBossGrantDeliveryV120} from '../src/server/combat/v2/world-boss-store-pg-v110';
 import {worldBossCampRecipeV120,WORLD_BOSS_CAMP_RECIPE_VERSION_V120} from '../src/server/combat/v2/world-boss-camp-recipes-v120';
-import type {PointCampDebitV122} from '../src/server/combat/v2/world-boss-point-camp-v122';
+import type {PointCampDebitV122,PointCampAccountReadV131} from '../src/server/combat/v2/world-boss-point-camp-v122';
 import {PERSONAL_DONATION_PREMIUM_CAP_V121,WORLD_BOSS_CONTRIBUTION_VERSION_V121} from '../src/server/combat/v2/world-boss-contribution-policy-v121';
 import type {PremiumCosmeticPortV124,PremiumCosmeticSetV124,PremiumCosmeticSlotV124} from '../src/server/combat/v2/world-boss-premium-shop-v124';
 import {verifyGatheringEntitlementReadbackV125} from '../src/server/combat/v2/world-boss-gathering-loadouts-v125';
@@ -171,3 +171,14 @@ export function createGatheringSaveReviewPortV126(config:Pick<import('./world-bo
   return writeSave(sql,accountId,{...locked,state:saved});
  }};
 }
+
+/** Review-only account screen source. Same active inventory and unmarked
+ * material eligibility as the debit adapter; no bank/parked stacks. */
+export const readWorldBossPointAccountV131:PointCampAccountReadV131=async({sql,accountId,itemIds})=>{
+ const s=await lockedSave(sql,accountId),inventory:Record<string,number>={};
+ for(const id of itemIds){
+  try{material(id);}catch{inventory[id]=0;continue;}
+  inventory[id]=whole(s.state.inventory.stacks.filter(x=>x.itemId===id&&unmarked(x)).reduce((sum,x)=>sum+x.quantity,0));
+ }
+ return {premiumBalance:whole(s.state.account.premiumCurrencyBalance??0),inventory};
+};

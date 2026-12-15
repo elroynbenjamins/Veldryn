@@ -198,6 +198,7 @@
   ".core-build/apps/mobile/tests/combat-hit-timeline.js",
   ".core-build/apps/mobile/tests/hunt-active-abilities.js",
   "tests/hunt-live-damage-feedback.cjs",
+  "tests/hunt-pixel-fx-lifecycle.cjs",
   "tests/hunt-ability-cue-colors.cjs",
   ".core-build/apps/mobile/tests/combat-skill-regional-matrix.js",
   ".core-build/apps/mobile/tests/ordinary-hunt.js",

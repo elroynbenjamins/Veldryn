@@ -23,7 +23,8 @@ function verify({nativeVersion, packageVersion, stagingMinimum, config = eas}) {
 
   const profile = config.build['ios-testflight'];
   assert.equal(app.ios.bundleIdentifier, 'com.elroybenjamins.veldryn');
-  assert.equal(app.ios.usesAppleSignIn, true);
+  const resolvedApp = require('../app.config.js').applyAppleSignInHold(app, {...config.build.staging.env,...profile.env});
+  assert.equal(resolvedApp.ios.usesAppleSignIn, false, 'Apple sign-in is held for distributed builds');
   assert.equal(config.cli.appVersionSource, 'remote');
   assert.equal(profile.extends, 'staging');
   assert.equal(profile.distribution, 'store');
@@ -31,7 +32,7 @@ function verify({nativeVersion, packageVersion, stagingMinimum, config = eas}) {
   assert.equal(profile.autoIncrement, true);
   assert.equal(profile.ios.simulator, false);
   assert.equal(profile.env.EXPO_NO_DOTENV, '1');
-  assert.equal(profile.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED, 'true');
+  assert.equal(profile.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED, 'false');
   assert.equal(profile.env.EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED, 'false');
   assert.equal(profile.env.EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED, 'false');
   assert.ok(config.submit['ios-testflight'].ios, 'Missing iOS TestFlight submit profile');

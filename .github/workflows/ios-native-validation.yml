@@ -45,6 +45,11 @@ on:
       - 'apps/mobile/src/components/GatheringActivityList.tsx'
       - 'apps/mobile/src/components/FirstSessionTutorialPopup.tsx'
       - 'apps/mobile/src/components/HomeActivityFocus.tsx'
+      - 'apps/mobile/src/components/HuntingPreview.tsx'
+      - 'apps/mobile/src/components/GatheringScene.tsx'
+      - 'apps/mobile/src/components/WorkshopScene.tsx'
+      - 'apps/mobile/src/components/anim/**'
+      - 'apps/mobile/src/components/useLiveHuntProjection.ts'
       - 'apps/mobile/src/components/RewardPopup.tsx'
       - 'apps/mobile/src/screens/SkillsScreen.tsx'
       - 'apps/mobile/src/components/GameButton.tsx'
@@ -110,8 +115,8 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: apps/mobile/pnpm-lock.yaml
-      - name: Load staging-only public environment
-        run: node -e "const e=require('./eas.json').build.staging.env; for(const [k,v] of Object.entries(e)) if(k.startsWith('EXPO_PUBLIC_')) require('fs').appendFileSync(process.env.GITHUB_ENV,k+'='+v+'\\n');"
+      - name: Load staging-only TestFlight public environment (Apple sign-in held)
+        run: node -e "const b=require('./eas.json').build; const e={...b.staging.env,...b['ios-testflight'].env}; for(const [k,v] of Object.entries(e)) if(k.startsWith('EXPO_PUBLIC_')) require('fs').appendFileSync(process.env.GITHUB_ENV,k+'='+v+'\\n');"
       - name: Generate unique guest correlation marker for explicit main-branch QA
         id: smoke_marker
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.gameplay_smoke && github.ref == 'refs/heads/main' }}
@@ -158,14 +163,21 @@ jobs:
               assert 'com.apple.developer.applesignin' not in plistlib.loads(f.read_bytes()), f'Unexpected Apple sign-in entitlement in {f.name}'
           print('Generated production entitlement files checked:', len(files))
           PY
-      - name: Generate iOS native project
+      - name: Verify isolated QA opt-in config (not distributed)
+        run: |
+          EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED=true pnpm exec expo config --type prebuild --json > "$RUNNER_TEMP/veldryn-apple-qa-config.json"
+          node -e 'const c=require(process.argv[1]);require("node:assert/strict").equal(c.ios.usesAppleSignIn,true);' "$RUNNER_TEMP/veldryn-apple-qa-config.json"
+      - name: Generate iOS native project with TestFlight hold
         run: pnpm exec expo prebuild --platform ios --clean --no-install
-      - name: Verify generated Sign in with Apple entitlement
+      - name: Verify generated TestFlight native entitlements
         run: |
           python3 - <<'PY'
           import pathlib, plistlib
           files = list(pathlib.Path('ios').glob('*/*.entitlements'))
-          assert any('Default' in plistlib.loads(f.read_bytes()).get('com.apple.developer.applesignin', []) for f in files), 'Generated iOS Apple sign-in entitlement missing'
+          assert pathlib.Path('ios').is_dir(), 'TestFlight native project missing'
+          for f in files:
+              assert 'com.apple.developer.applesignin' not in plistlib.loads(f.read_bytes()), f'Unexpected TestFlight Apple sign-in entitlement in {f.name}'
+          print('Generated TestFlight entitlement files checked:', len(files))
           PY
       # Cache downloads only. Never reuse generated Pods, DerivedData, or app binaries.
       - name: Restore CocoaPods download cache

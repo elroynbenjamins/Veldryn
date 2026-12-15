@@ -1,0 +1,32 @@
+/** Opt-in private executable; default is one class, one scenario, one seed.
+ * Full matrix is intentionally not part of ordinary CI/test scripts.
+ */
+import assert from 'node:assert/strict';
+import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
+import {masteryCombatMatrixDraft,compareMasteryCombatMatrixDraft,type MasteryScenarioDraft} from '../stat-tree-mastery-combat-matrix-draft';
+const args=process.argv.slice(2);
+const all=args.includes('--all'),replay=args.includes('--replay');
+const includeThreePath=args.includes('--three-path');
+const requested=args.find(a=>a.startsWith('--class='))?.slice(8)??'IRONWARDEN';
+const classIds=all?Object.keys(CLASS_ROLES_V2) as ClassIdV2[]:[requested as ClassIdV2];
+if(classIds.some(c=>!Object.hasOwn(CLASS_ROLES_V2,c)))throw Error('unknown_review_class');
+const scenarios:readonly MasteryScenarioDraft[]=all||args.includes('--party')?['solo_duel','party_pressure']:['solo_duel'];
+const seedArg=args.find(a=>a.startsWith('--seeds='))?.slice(8);
+const seeds=seedArg===undefined?[1]:seedArg.split(',').map(Number);
+const report=masteryCombatMatrixDraft({classIds,scenarios,seeds,includeThreePath,verifyReplay:replay,maxCases:2000});
+const comparisons=compareMasteryCombatMatrixDraft(report);
+const expectedCases=classIds.length*(includeThreePath?7:6)*2*scenarios.length*seeds.length;
+assert.equal(report.plannedCases,expectedCases);
+assert.equal(report.runCount,expectedCases*3);
+assert.equal(comparisons.buildComparisons.length,expectedCases);
+assert.equal(comparisons.hybridComparisons.length,classIds.length*3*2*scenarios.length*seeds.length*2);
+const baselineByCohort=new Map<string,string>();
+for(const row of report.results.filter(r=>r.arm==='baseline')){
+ const key=JSON.stringify([row.classId,row.specializationId,row.scenario,row.seed]);
+ const metrics=JSON.stringify(row.metrics),prior=baselineByCohort.get(key);
+ if(prior!==undefined)assert.equal(metrics,prior,'tree-free control must be identical across allocations: '+key);
+ baselineByCohort.set(key,metrics);
+}
+for(const comparison of comparisons.hybridComparisons)assert.equal(comparison.points,30);
+console.log(JSON.stringify({report,comparisons}));
+console.error('PASS: '+report.runCount+' matched private review runs; not release balance evidence');

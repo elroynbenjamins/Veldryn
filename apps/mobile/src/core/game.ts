@@ -2429,12 +2429,14 @@ export function reviewPartyHuntQueueTail23(state:GameState,endMs:number,setId:Pa
  * claimActivityWithQueue here: its outer loop could run a legacy combat
  * segment or shift the fresh hunt's clock to the final return time.
  */
+export type PartyQueueRecoveryLaunch23={atMs:number;targetId:string;minimumFood:number;needsHealing:boolean};
 export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,tree:SoloHuntTreeContextV2,settleTerminal=false){
  const first=reviewPartyHuntQueueHandoff23(state,endMs,setId,tree,settleTerminal);
  const segments:NonNullable<RewardBundle['activityResults']>=[];
  let current=first.state;
+ let recoveryLaunch:PartyQueueRecoveryLaunch23|null=null;
  const from=first.cursor.throughMs;
- if(!current)return {first,segments,finalState:null,nextCombat:false,reviewOnly:true as const};
+ if(!current)return {first,segments,finalState:null,nextCombat:false,recoveryLaunch,reviewOnly:true as const};
  // At most one extra split for the single active meal's expiry.
  const limit=(state.character?.activityQueue?.length??0)+2;
  for(let i=0;i<limit&&current.activity&&current.activity.kind!=='combat';i++){
@@ -2450,11 +2452,22 @@ export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:P
   if(mealEnd<=naturalTarget&&(!Number.isSafeInteger(mealEnd)||mealEnd<=activity.lastClaimAtMs))
    throw Error('party_mixed_queue_fractional_meal_expiry');
   const target=Math.min(naturalTarget,mealEnd);
+  const attempt:{recovery:PartyQueueRecoveryLaunch23|null}={recovery:null};
   const guard:QueueBoundaryReview=(settled,entry,at,previousKind)=>{
+   attempt.recovery=null;
+   const recovery=settled.character?.activityQueueCombatRecovery;
    if(settled.activity||settled.character?.id!==state.character?.id||previousKind!==activity.kind||
     !Number.isSafeInteger(at)||at<activity.lastClaimAtMs||at>target||
-    (entry.kind==='combat'&&settled.character?.activityQueueCombatRecovery))
+    (entry.kind==='combat'&&recovery&&!settleTerminal))
     throw Error('party_mixed_queue_invalid_launch');
+   // The existing readiness and baseline survival checks still run AFTER
+   // this hook. Record only a tentative recovery handoff; the server must
+   // independently certify the actual equipped signature before settlement.
+   if(entry.kind==='combat'&&recovery){
+    if(!Number.isSafeInteger(recovery.minimumFood)||recovery.minimumFood<0||typeof recovery.needsHealing!=='boolean')
+     throw Error('party_mixed_queue_invalid_recovery');
+    attempt.recovery={atMs:at,targetId:entry.targetId,minimumFood:recovery.minimumFood,needsHealing:recovery.needsHealing};
+   }
    return settled;
   };
   // Deliberately settle a single noncombat segment. The ordinary outer
@@ -2463,6 +2476,14 @@ export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:P
   const next=result.state.activity;
   if(next&&(next.lastClaimAtMs<activity.lastClaimAtMs||next.lastClaimAtMs>target))
    throw Error('party_mixed_queue_invalid_clock');
+  if(next?.kind==='combat'&&attempt.recovery){
+   const evidence=attempt.recovery,hero=result.state.character;
+   if(!hero||hero.activityQueueCombatRecovery||next.targetId!==evidence.targetId||
+    next.startedAtMs!==evidence.atMs||hero.currentHp<=1||
+    queuedFoodQuantity(hero,result.state.inventory.stacks)<evidence.minimumFood)
+    throw Error('party_mixed_queue_recovery_launch_not_ready');
+   recoveryLaunch=evidence;
+  }
   const at=next?.lastClaimAtMs??target;
   const changed=!!next&&(next.kind!==activity.kind||next.targetId!==activity.targetId||next.startedAtMs!==activity.startedAtMs);
   const exact=Math.max(0,(at-activity.lastClaimAtMs)/1000);
@@ -2491,7 +2512,7 @@ export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:P
   next.compactTimedSupportV2||next.compactSupportCooldownsV2||next.soloHuntRetaliationV2))
   throw Error('party_mixed_queue_invalid_fresh_hunt');
  if(!next)current=settleOutOfCombatRecovery(current,endMs);
- return {first,segments,finalState:current,nextCombat:next?.kind==='combat',reviewOnly:true as const};
+ return {first,segments,finalState:current,nextCombat:next?.kind==='combat',recoveryLaunch,reviewOnly:true as const};
 }
 
 export function settleGuardHuntReviewV2(state:GameState,nowMs:number){

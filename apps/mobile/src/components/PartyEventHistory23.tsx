@@ -55,8 +55,9 @@ export function PartyEventHistory23({host}:{host:PartyChestHost23}){
     <Text style={[typography.caption,{color:C.muted}]}>{title(r.difficulty)}</Text></View>
    <Text style={[typography.caption,{color:C.muted}]}>{day(r.weekStartMs)} – {day(r.weekStartMs+6*86400000)} UTC</Text>
    {r.status==='closed'?<Text style={[typography.caption,{color:C.muted}]}>Awaiting settlement</Text>:<>
-    <Text style={[typography.caption,{color:r.recordedUnopened>r.futureTierUnopened?C.good:C.muted}]}>{r.recordedUnopened} recorded unopened · {r.recordedClaimed} claimed{r.futureTierUnopened?' · '+r.futureTierUnopened+' future tier':''}</Text>
-    <GameButton compact tone="secondary" title="View rewards" disabled={busy} onPress={()=>setSelected(r)}/>
+    <Text style={[typography.caption,{color:!r.skippedTierRecords&&r.recordedUnopened>r.futureTierUnopened?C.good:C.muted}]}>{r.recordedUnopened} recorded unopened · {r.recordedClaimed} claimed{r.futureTierUnopened?' · '+r.futureTierUnopened+' future tier':''}</Text>
+    {r.skippedTierRecords?<Text style={[typography.caption,{color:C.muted}]}>Older tier records require reconciliation. No recorded reward has been converted or removed.</Text>:null}
+    <GameButton compact tone="secondary" title="View rewards" disabled={busy||r.skippedTierRecords>0} onPress={()=>setSelected(r)}/>
    </>}
   </View>)}
   {next!==null?<GameButton compact tone="secondary" title="Load older adventures" loading={busy} disabled={busy} onPress={()=>load(next)}/>:null}

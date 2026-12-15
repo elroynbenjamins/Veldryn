@@ -141,6 +141,38 @@ function checkWitness(w:FrozenPartyEventV92Witness){
    r.receiptRevision<1||!digest(r.equipmentReceiptDigest)))
   fail('invalid_or_duplicate_party_roster');
 }
+/** The compiler and verifier share the exact same authored V90 boss.
+ * No alternate stats or seed-dependent difficulty supplied by callers. */
+export function buildCanonicalPartyBossV92(players:readonly CombatantDefinition[],w:FrozenPartyEventV92Witness):CombatantDefinition{
+ checkWitness(w);
+ if(players.length!==w.roster.length)fail('boss_roster_mismatch');
+ const profile=bossProfiles[w.family];
+ const median=partyEventRosterMedianLevel(players.map(p=>p.level));
+ const scale={standard:1,veteran:1.20,heroic:1.40}[w.difficulty];
+ const levelScale=Math.max(.045,median/25);
+ const expectedHp=Math.round(players.length*5400*levelScale*Math.pow(PARTY_EVENT_BOSS_TIER_GROWTH_V4.hp,w.tier-1)*scale);
+ const expectedAtk=Math.round(355*levelScale*Math.pow(PARTY_EVENT_BOSS_TIER_GROWTH_V4.attack,w.tier-1)*scale);
+ const expectedDef=Math.round(520*levelScale*Math.pow(PARTY_EVENT_BOSS_TIER_GROWTH_V4.defense,w.tier-1)*scale);
+ return preparePartyEventBossTraitKitV90({
+  id:'PARTY_EVENT_BOSS',name:profile.name,team:'enemies',role:'enemy',
+  boss:true,level:Math.max(1,Math.min(100,median+2*(w.tier-1))),
+  stats:{maxHp:expectedHp,attackPower:expectedAtk,healingPower:0,
+   defense:expectedDef,accuracy:750,evasion:110,critChance:.045,
+   critMultiplier:1.4,haste:.03},
+  basicAttackMs:2700,basicAttackCoeff:.8,
+  abilities:[
+   {id:'PE_BOSS_SLAM',name:'Overwhelming Strike',cooldownMs:6900,
+    castTimeMs:400,target:'current_target',priority:80,
+    effects:[{kind:'damage',coeff:1.15}]},
+   {id:'PE_BOSS_PULSE',name:'Rising Threat',cooldownMs:12000,
+    castTimeMs:900,target:'all_enemies',priority:85,interruptible:true,
+    effects:[{kind:'damage',coeff:.38+Math.min(.3,.03*w.tier)}]},
+  ],
+  phases:[{id:'ENRAGE',hpPct:.35,target:'self',
+   effects:[{kind:'buff',tag:'damage_done',
+    value:Math.min(.35,.07+.015*w.tier),durationMs:90_000}]}],
+ },w.family,w.tier,true);
+}
 function checkBoss(input:CombatInput,w:FrozenPartyEventV92Witness){
  const boss=input.enemies?.[0],profile=bossProfiles[w.family];
  // This V92 pilot is tied to the existing provisional V4 server boss curve,
@@ -185,25 +217,7 @@ function checkBoss(input:CombatInput,w:FrozenPartyEventV92Witness){
  // cleanse/bleed/ward phase within those limits must fail as decisively as
  // an overpowered one. Rebuild the *entire* exact V4+V90 canonical boss
  // from trusted Party witness scope, not attacker-supplied boss fields.
- const canonical=preparePartyEventBossTraitKitV90({
-  id:'PARTY_EVENT_BOSS',name:profile.name,team:'enemies',role:'enemy',
-  boss:true,level:Math.max(1,Math.min(100,median+2*(w.tier-1))),
-  stats:{maxHp:expectedHp,attackPower:expectedAtk,healingPower:0,
-   defense:expectedDef,accuracy:750,evasion:110,critChance:.045,
-   critMultiplier:1.4,haste:.03},
-  basicAttackMs:2700,basicAttackCoeff:.8,
-  abilities:[
-   {id:'PE_BOSS_SLAM',name:'Overwhelming Strike',cooldownMs:6900,
-    castTimeMs:400,target:'current_target',priority:80,
-    effects:[{kind:'damage',coeff:1.15}]},
-   {id:'PE_BOSS_PULSE',name:'Rising Threat',cooldownMs:12000,
-    castTimeMs:900,target:'all_enemies',priority:85,interruptible:true,
-    effects:[{kind:'damage',coeff:.38+Math.min(.3,.03*w.tier)}]},
-  ],
-  phases:[{id:'ENRAGE',hpPct:.35,target:'self',
-   effects:[{kind:'buff',tag:'damage_done',
-    value:Math.min(.35,.07+.015*w.tier),durationMs:90_000}]}],
- },w.family,w.tier,true);
+ const canonical=buildCanonicalPartyBossV92(input.players,w);
  if(enemyV2SnapshotDigest(boss)!==enemyV2SnapshotDigest(canonical))
   fail('noncanonical_v90_boss_kit');
 }

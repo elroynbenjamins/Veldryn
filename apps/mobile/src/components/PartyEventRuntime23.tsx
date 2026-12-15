@@ -86,8 +86,19 @@ function Runtime({host,onClose}:{host:PartyRuntimeHost23;onClose:()=>void}){
      Date.parse(v.statusRaw.event.eventStartsAt)!==command.weekStartMs))throw Error('foreign_command_status');
    await host.savePendingCommand(null);currentPending.current=null;
    if(mounted.current)setPending(null);
-   accept(v.statusRaw,result.readTimeMs);
+   if(record(v.statusRaw)&&v.statusRaw.event===null){
+    // Receipt-only replay may be from an earlier rotation. Refresh the
+    // current adventure independently; do not overwrite it with old scope.
+    try{
+     const fresh=await send({channel:'status',payload:null});
+     accept(fresh.response,fresh.readTimeMs);
+    }catch{if(mounted.current){setFeed(null);setNotice('Request confirmed. Refresh the current adventure separately.');}}
+   }else accept(v.statusRaw,result.readTimeMs);
+   if(mounted.current)setNotice('Server recorded the request.');
    return {response:v,readTimeMs:result.readTimeMs};
+  }catch(error){
+   if(mounted.current)setNotice(currentPending.current?'Request unconfirmed. Retry its original identity.':'Could not save request safely. Refresh before trying again.');
+   throw error;
   }finally{lock.current=false;if(mounted.current)setBusy(false);}
  };
  const retry=async()=>{
@@ -98,7 +109,9 @@ function Runtime({host,onClose}:{host:PartyRuntimeHost23;onClose:()=>void}){
  };
  const commandHost:PartyCommandHost23|undefined=journalReady&&!pending&&!busy?{
   accountId:host.accountId,newRequestId:()=>host.newRequestId(),submit:runCommand,
-  onReadback:accept,loadouts:host.loadouts,
+  // runCommand owns the verified feed; a child returning after a tab
+  // switch must not overwrite newer status.
+  onReadback:()=>{},loadouts:host.loadouts,
  }:undefined;
  const enrollmentHost:PartyEnrollmentHost23|undefined=host.partyId&&journalReady&&!pending&&!busy?{
   accountId:host.accountId,partyId:host.partyId,

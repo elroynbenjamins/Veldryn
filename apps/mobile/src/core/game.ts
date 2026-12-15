@@ -1692,7 +1692,7 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
     elapsedSeconds:Math.max(0,Math.floor((settleAtMs-activity.startedAtMs)/1000)),projectedRewardFits:afterOverflow<=beforeOverflow
   };
 }
-function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview,previewOverride?:(time:number)=>ReturnType<typeof previewStandardActivityRewardWithSupplies>){
+function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview,previewOverride?:(time:number)=>ReturnType<typeof previewStandardActivityRewardWithSupplies>,verifiedFromMs?:number){
   const preview=previewOverride??((time:number)=>previewStandardActivityRewardWithSupplies(state,time,rateReview));
   const rule=activeIdleRuleForState(state),activity=state.activity;
   if(!activity||!state.character)return {supply:preview(nowMs),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
@@ -1710,9 +1710,11 @@ function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:Gathe
   };
   const upperResult=evaluateAt(upper);
   if(!upperResult.evaluation.shouldStop)return {supply:upperResult.supply,settleAtMs:upper,shouldStop:false as const,safety:false,combatRecovery:false};
-  const atStart=upper===activity.lastClaimAtMs?upperResult:evaluateAt(activity.lastClaimAtMs);
-  if(atStart.evaluation.shouldStop)return {supply:atStart.supply,settleAtMs:activity.lastClaimAtMs,shouldStop:true as const,safety:atStart.evaluation.safety,combatRecovery:atStart.combatRecovery,reason:atStart.evaluation.reason??'Idle Rule target already reached.'};
-  let low=activity.lastClaimAtMs,high=upper;
+  const lower=verifiedFromMs??activity.lastClaimAtMs;
+  if(!Number.isSafeInteger(lower)||lower<activity.lastClaimAtMs||lower>upper)throw Error('idle_rule_invalid_review_boundary');
+  const atStart=upper===lower?upperResult:evaluateAt(lower);
+  if(atStart.evaluation.shouldStop)return {supply:atStart.supply,settleAtMs:lower,shouldStop:true as const,safety:atStart.evaluation.safety,combatRecovery:atStart.combatRecovery,reason:atStart.evaluation.reason??'Idle Rule target already reached.'};
+  let low=lower,high=upper;
   let final=upperResult,below=atStart;
   while(high-low>1){
     const mid=low+Math.floor((high-low)/2),candidate=evaluateAt(mid);
@@ -1720,8 +1722,8 @@ function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:Gathe
     else{low=mid;below=candidate;}
   }
   let settleAtMs=high,supply=final.supply;
-  if(final.evaluation.safety&&final.evaluation.reason==='Storage cannot safely accept the next reward.'&&settleAtMs>activity.lastClaimAtMs){
-    settleAtMs=Math.max(activity.lastClaimAtMs,settleAtMs-1);
+  if(final.evaluation.safety&&final.evaluation.reason==='Storage cannot safely accept the next reward.'&&settleAtMs>lower){
+    settleAtMs=Math.max(lower,settleAtMs-1);
     supply=settleAtMs===low?below.supply:preview(settleAtMs);
   }
   return {supply,settleAtMs,shouldStop:true as const,safety:final.evaluation.safety,combatRecovery:final.combatRecovery,reason:final.evaluation.reason??'Configured Idle Rule target reached.'};
@@ -2301,7 +2303,8 @@ export function projectPartyHuntBoundaryReward23(source:GameState,cursor:PartyHu
  * signature cursor to the legacy combat engine or settle any tail here.
  * The original queue is kept for reward application and readiness checks;
  * only the isolated simulation copy has its queue controls removed. */
-export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,nextCombatTree?:SoloHuntTreeContextV2,settleTerminal=false){
+export type PartyQueueCombatAdvance23={previous?:PartyHuntBoundaryCursor23;maxAdvanceMs:number};
+export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,nextCombatTree?:SoloHuntTreeContextV2,settleTerminal=false,advance?:PartyQueueCombatAdvance23){
  const a=state.activity,c=state.character,goal=a?.queueGoal;
  if(!c||a?.kind!=='combat'||!a.queueManaged||(!goal&&!settleTerminal)||
   (goal&&(!['session_kills','next_cycle','duration_seconds','character_level'].includes(goal.kind)||!Number.isSafeInteger(goal.value)||goal.value<1))||
@@ -2317,8 +2320,12 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  // XP meals do not change the combat clock. The review reward compiler
  // partitions character XP at completion timestamps, including momentum,
  // champion XP and the candy-free supply XP base. Continue the same hunt.
- const scanEnd=endMs;
- const initial=beginPartyHuntBoundaryReview23(source,endMs,setId);
+ const initial=advance?.previous??beginPartyHuntBoundaryReview23(source,endMs,setId);
+ if(initial.setId!==setId||initial.endMs!==endMs||initial.startMs!==a.lastClaimAtMs||
+  initial.characterId!==c.id||initial.monsterId!==a.targetId||initial.stoppedReason||
+  (advance&&(!Number.isSafeInteger(advance.maxAdvanceMs)||advance.maxAdvanceMs<1000||advance.maxAdvanceMs>60000)))
+  throw Error('party_queue_incremental_scope');
+ const scanEnd=advance?Math.min(endMs,initial.throughMs+advance.maxAdvanceMs):endMs;
  let cursor=initial,goalReached=false;
  let stopWindow:{shouldStop:boolean;safety:boolean;combatRecovery:boolean;reason?:string}|undefined;
  const advanced=!!(a.huntGoal||c.activeIdleRuleIdV40||goal&&(goal.kind==='duration_seconds'||goal.kind==='character_level'));
@@ -2336,7 +2343,7 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
    }
    return cached;
   };
-  const window=idleRuleSettlementWindow(state,scanEnd,undefined,at=>preview(at).supply);
+  const window=idleRuleSettlementWindow(state,scanEnd,undefined,at=>preview(at).supply,initial.throughMs);
   cursor=preview(window.settleAtMs).cursor;
   stopWindow={shouldStop:window.shouldStop,safety:window.safety,combatRecovery:window.combatRecovery,reason:window.reason};
   if(cursor.stoppedReason)stopWindow={shouldStop:true,safety:true,combatRecovery:true,reason:cursor.stoppedReason};
@@ -2362,6 +2369,9 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  const original:GameState=JSON.parse(JSON.stringify(state));
  const tickAtBoundary=(settled:GameState)=>tickPartyHuntBoundaryBuffs23(settled,a,supply.reward,cursor.throughMs);
  if(!goalReached&&!cursor.stoppedReason&&!stopWindow?.shouldStop){
+  // No rewards or save changes are applied to a partial leg. The caller
+  // persists the frozen source plus this cursor and advances it next time.
+  if(scanEnd<endMs)return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,reviewOnly:true as const};
   if(!settleTerminal)return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,reviewOnly:true as const};
   // Terminal candidate only: an unfinished hunt cannot be handed back to
   // the legacy combat engine. Preserve its cursor separately from the save.
@@ -2464,8 +2474,8 @@ export function probePartyQueueRecovery23(state:GameState,endMs:number,setId:Par
   throughMs:cursor.throughMs,hp:cursor.hp,kills:cursor.completed.length,stoppedReason:cursor.stoppedReason||null,
   foodSpent:cursor.foodSpent,reviewOnly:true as const};
 }
-export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,tree:SoloHuntTreeContextV2,settleTerminal=false){
- const first=reviewPartyHuntQueueHandoff23(state,endMs,setId,tree,settleTerminal);
+export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,tree:SoloHuntTreeContextV2,settleTerminal=false,advance?:PartyQueueCombatAdvance23){
+ const first=reviewPartyHuntQueueHandoff23(state,endMs,setId,tree,settleTerminal,advance);
  const segments:NonNullable<RewardBundle['activityResults']>=[];
  let current=first.state;
  let recoveryLaunch:PartyQueueRecoveryLaunch23|null=null;

@@ -21,7 +21,7 @@ CREATE TABLE private.party_event_incremental_review_steps_23(
  sequence integer NOT NULL CHECK(sequence BETWEEN 0 AND 300),
  prior_digest text CHECK(prior_digest ~ '^[0-9a-f]{64}$'),
  through_ms bigint NOT NULL CHECK(through_ms>=0),
- projection jsonb NOT NULL CHECK(jsonb_typeof(projection)='object' AND projection ? 'baseline' AND projection ? 'projected' AND octet_length(projection::text)<=2097152),
+ projection jsonb NOT NULL CHECK(jsonb_typeof(projection)='object' AND projection ? 'baseline' AND projection ? 'projected' AND projection->>'codec'='party-incremental-append-v2' AND octet_length(projection::text)<=2097152),
  checkpoint_digest text NOT NULL CHECK(checkpoint_digest ~ '^[0-9a-f]{64}$'),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  PRIMARY KEY(session_id,sequence),

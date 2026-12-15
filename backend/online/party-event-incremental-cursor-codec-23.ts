@@ -1,48 +1,60 @@
-/** Compact lossless storage for the private incremental review ledger.
- * Kill timestamps are integer wall milliseconds. Store each as a positive
- * delta from the prior kill (or hunt start), plus two independent flag bits.
- * No reward rolls, combat input or mutable GameState are serialized here. */
+/** Append-only completion history codec. Each row stores the full small
+ * runtime cursor plus ONLY new completed encounters. Earlier kill records
+ * are recovered from authenticated predecessor rows, never from a client.
+ * Rewards still use the complete original timestamp history. */
 import type {PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
 import {PARTY_INCREMENTAL_MAX_MS23,partyIncrementalKillBudget23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
 type Pair={baseline:PartyHuntBoundaryCursor23;projected:PartyHuntBoundaryCursor23};
-type PackedLane=Omit<PartyHuntBoundaryCursor23,'completed'>&{completionDeltas:[number,number][]};
-type PackedPair={codec:'party-incremental-deltas-v1';baseline:PackedLane;projected:PackedLane};
+type PackedLane=Omit<PartyHuntBoundaryCursor23,'completed'>&{priorCount:number;completionDeltas:[number,number][]};
+type PackedPair={codec:'party-incremental-append-v2';baseline:PackedLane;projected:PackedLane};
 function fail():never{throw Error('party_incremental_invalid_completion_codec');}
-function pack(lane:PartyHuntBoundaryCursor23):PackedLane{
- const {completed,...rest}=lane;
- let last=lane.startMs;
- const completionDeltas=completed.map(row=>{
+function sameScope(lane:Omit<PartyHuntBoundaryCursor23,'completed'>,prior:PartyHuntBoundaryCursor23){
+ return lane.version===prior.version&&lane.characterId===prior.characterId&&lane.monsterId===prior.monsterId&&
+  lane.startMs===prior.startMs&&lane.endMs===prior.endMs&&lane.setId===prior.setId&&lane.throughMs>=prior.throughMs;
+}
+function pack(lane:PartyHuntBoundaryCursor23,prior?:PartyHuntBoundaryCursor23):PackedLane{
+ const {completed,...rest}=lane,priorCount=prior?.completed.length??0;
+ if(prior&&(!sameScope(rest,prior)||completed.length<priorCount))fail();
+ if(!prior&&completed.length!==0)fail();
+ for(let i=0;i<priorCount;i++){
+  const a=prior!.completed[i],b=completed[i];
+  if(a.atMs!==b.atMs||a.candy!==b.candy||a.champion!==b.champion)fail();
+ }
+ let last=prior?.completed[priorCount-1]?.atMs??lane.startMs;
+ const completionDeltas=completed.slice(priorCount).map(row=>{
   const delta=row.atMs-last;last=row.atMs;
-  if(!Number.isSafeInteger(delta)||delta<=0||typeof row.candy!=='boolean'||typeof row.champion!=='boolean')fail();
+  if(!Number.isSafeInteger(delta)||delta<=0||row.atMs<=(prior?.throughMs??lane.startMs)||
+   row.atMs>lane.throughMs||typeof row.candy!=='boolean'||typeof row.champion!=='boolean')fail();
   return [delta,(row.candy?1:0)|(row.champion?2:0)] as [number,number];
  });
- return {...rest,completionDeltas};
+ return {...rest,priorCount,completionDeltas};
 }
-function unpack(raw:unknown):PartyHuntBoundaryCursor23{
+function unpack(raw:unknown,prior?:PartyHuntBoundaryCursor23):PartyHuntBoundaryCursor23{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail();
- const lane=raw as PackedLane;
- const {completionDeltas,...rest}=lane;
+ const {completionDeltas,priorCount,...rest}=raw as PackedLane;
  const horizon=rest.endMs-rest.startMs;
  if(!Number.isSafeInteger(rest.startMs)||rest.startMs<0||!Number.isSafeInteger(horizon)||horizon<1000||horizon>PARTY_INCREMENTAL_MAX_MS23||
   !Number.isSafeInteger(rest.throughMs)||rest.throughMs<rest.startMs||rest.throughMs>rest.endMs||
-  !Array.isArray(completionDeltas)||completionDeltas.length>partyIncrementalKillBudget23(horizon)||
+  priorCount!==(prior?.completed.length??0)||!Array.isArray(completionDeltas)||
+  priorCount+completionDeltas.length>partyIncrementalKillBudget23(horizon)||
+  (!prior&&completionDeltas.length!==0)||(prior&&!sameScope(rest,prior))||
   Object.prototype.hasOwnProperty.call(rest,'completed'))fail();
- let at=rest.startMs;
- const completed=completionDeltas.map(tuple=>{
+ let at=prior?.completed[priorCount-1]?.atMs??rest.startMs;
+ const suffix=completionDeltas.map(tuple=>{
   if(!Array.isArray(tuple)||tuple.length!==2||!Number.isSafeInteger(tuple[0])||tuple[0]<=0||
    !Number.isSafeInteger(tuple[1])||tuple[1]<0||tuple[1]>3)fail();
   at+=tuple[0];
-  if(!Number.isSafeInteger(at)||at>rest.throughMs)fail();
+  if(!Number.isSafeInteger(at)||at<=(prior?.throughMs??rest.startMs)||at>rest.throughMs)fail();
   return {atMs:at,candy:!!(tuple[1]&1),champion:!!(tuple[1]&2)};
  });
- return {...rest,completed};
+ return {...rest,completed:[...(prior?.completed??[]),...suffix]};
 }
-export function encodePartyIncrementalPair23(pair:Pair):PackedPair{
- return {codec:'party-incremental-deltas-v1',baseline:pack(pair.baseline),projected:pack(pair.projected)};
+export function encodePartyIncrementalPair23(pair:Pair,prior?:Pair):PackedPair{
+ return {codec:'party-incremental-append-v2',baseline:pack(pair.baseline,prior?.baseline),projected:pack(pair.projected,prior?.projected)};
 }
-export function decodePartyIncrementalPair23(raw:unknown):Pair{
+export function decodePartyIncrementalPair23(raw:unknown,prior?:Pair):Pair{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail();
  const packed=raw as PackedPair;
- if(packed.codec!=='party-incremental-deltas-v1'||Object.keys(packed).length!==3)fail();
- return {baseline:unpack(packed.baseline),projected:unpack(packed.projected)};
+ if(packed.codec!=='party-incremental-append-v2'||Object.keys(packed).length!==3)fail();
+ return {baseline:unpack(packed.baseline,prior?.baseline),projected:unpack(packed.projected,prior?.projected)};
 }

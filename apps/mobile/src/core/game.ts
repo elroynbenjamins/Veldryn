@@ -1064,7 +1064,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
   startsAtMs,endsAtMs:nowMs,encounterStartedAtMs:boundaryReview.partial?.startMs??startsAtMs,
   preparationEncounters:c.preparation?.remainingEncounters??0,candy,candySpeedFactor,clockFor:boundaryClock,
   cycleMsForEncounter:(index,origin,isPrepared)=>{
-   if((activity.sessionKills??0)+index>=partyIncrementalKillBudget23(supplyHorizon*1000))throw Error('party_incremental_encounter_budget');
+   const claimRelativeIndex=(activity.sessionKills??0)-(boundaryReview.source.activity?.sessionKills??0)+index;
+   if(claimRelativeIndex<0||claimRelativeIndex>=partyIncrementalKillBudget23(supplyHorizon*1000))throw Error('party_incremental_encounter_budget');
    const cycleMs=Math.round(planFor(index,isPrepared,origin-startsAtMs).cycleSeconds*1000);
    if(index===0&&boundaryReview.partial&&(cycleMs!==boundaryReview.partial.cycleMs||
     isPrepared!==boundaryReview.partial.prepared||
@@ -2163,6 +2164,7 @@ export function settleRuneboundHuntReview23(state:GameState,nowMs:number){
  * from the original frozen source (NOT a delta to add to earlier projections).
  * Candy and preparation are frozen at the original source; no queue. An unfinished encounter is
  * regenerated from its original plan inputs, never replayed from its start. */
+type PartyHuntResumeBase23={startedAtMs:number;sessionKills:number;sessionChampions:number};
 export type PartyHuntBoundaryCursor23={
  version:'party-hunt-boundary-23-review';characterId:string;monsterId:string;
  startMs:number;endMs:number;throughMs:number;setId:PartyHuntSettlementSet23|null;
@@ -2171,13 +2173,19 @@ export type PartyHuntBoundaryCursor23={
  enemyHp:number;partial?:PartyHuntPartial23;retaliationHistory?:TreeRetaliationEntryV2[];
  supportReady?:CompactSupportCooldownsV2;timedSupport?:CompactTimedSupportStateV2;
  offensive?:HuntOffensiveCheckpoint23;barrier?:HuntRuneboundCheckpoint23;
+ /** Private exact-encounter rebase, never a mobile-supplied activity field. */
+ resumeBase?:PartyHuntResumeBase23;
 };
-function partyBoundarySource23(source:GameState,endMs:number){
+function partyBoundarySource23(source:GameState,endMs:number,resume?:PartyHuntResumeBase23){
  const a=source.activity,c=source.character;
  if(!c||a?.kind!=='combat'||a.guardCheckpointReviewV2||!a.soloHuntTreeV2?.compactSkills||
   a.queueManaged||a.queueGoal||a.huntGoal||c.activeIdleRuleIdV40||c.activityQueue?.length||c.classTraining||
   (c.preparation&&(!Number.isSafeInteger(c.preparation.remainingEncounters)||c.preparation.remainingEncounters<1))||
-  (a.progressFraction??0)!==0||a.startedAtMs!==a.lastClaimAtMs||(a.sessionKills??0)!==0||
+  (a.progressFraction??0)!==0||
+  (resume?(!Number.isSafeInteger(resume.startedAtMs)||resume.startedAtMs<0||resume.startedAtMs>=a.lastClaimAtMs||
+   resume.startedAtMs!==a.startedAtMs||!Number.isSafeInteger(resume.sessionKills)||resume.sessionKills<1||resume.sessionKills!==(a.sessionKills??0)||
+   !Number.isSafeInteger(resume.sessionChampions)||resume.sessionChampions<0||resume.sessionChampions>resume.sessionKills||resume.sessionChampions!==(a.sessionChampions??0)):
+   a.startedAtMs!==a.lastClaimAtMs||(a.sessionKills??0)!==0||(a.sessionChampions??0)!==0)||
   !Number.isSafeInteger(a.lastClaimAtMs)||a.lastClaimAtMs<0||!Number.isSafeInteger(endMs)||
   endMs-a.lastClaimAtMs<1000||endMs-a.lastClaimAtMs>PARTY_INCREMENTAL_MAX_MS23||endMs>a.lastClaimAtMs+offlineCapSeconds(source)*1000)
   throw Error('party_boundary_invalid_source');
@@ -2187,12 +2195,16 @@ function partyBoundarySource23(source:GameState,endMs:number){
  return {a,c,m};
 }
 export function beginPartyHuntBoundaryReview23(source:GameState,endMs:number,setId:PartyHuntSettlementSet23|null):PartyHuntBoundaryCursor23{
- const {a,c,m}=partyBoundarySource23(source,endMs),startMs=a.lastClaimAtMs;
+ return beginPartyHuntBoundaryCursor23(source,endMs,setId);
+}
+function beginPartyHuntBoundaryCursor23(source:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,resume?:PartyHuntResumeBase23):PartyHuntBoundaryCursor23{
+ const {a,c,m}=partyBoundarySource23(source,endMs,resume),startMs=a.lastClaimAtMs;
  if(setId!==null&&setId!=='PE_RUNEBOUND_VIGIL'&&setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_ECHOHEART_VESTMENT')
   throw Error('party_boundary_invalid_set');
  const maxHp=soloHuntEffectiveStats(source).hp,hp=Math.max(1,Math.min(c.currentHp??maxHp,maxHp));
  return {version:'party-hunt-boundary-23-review',characterId:c.id,monsterId:m.id,startMs,endMs,throughMs:startMs,setId,
   hp,completed:[],foodSpent:[],preparationEncounters:0,enemyHp:m.hp,stoppedReason:hp<=1?'Too injured':'',
+  ...(resume?{resumeBase:{...resume}}:{}),
   ...(a.compactSupportCooldownsV2?{supportReady:JSON.parse(JSON.stringify(a.compactSupportCooldownsV2))}:{}),
   ...(a.compactTimedSupportV2?{timedSupport:JSON.parse(JSON.stringify(a.compactTimedSupportV2))}:{}),
   ...(a.soloHuntRetaliationV2?{retaliationHistory:a.soloHuntRetaliationV2.map(row=>({...row}))}:{}),
@@ -2206,7 +2218,7 @@ function partyBoundaryProgress23(source:GameState,cursor:PartyHuntBoundaryCursor
  return Math.max(0,Math.min(.999999999,clock.workAt(cursor.throughMs)/cursor.partial.cycleMs));
 }
 export function advancePartyHuntBoundaryReview23(source:GameState,previous:PartyHuntBoundaryCursor23,targetMs:number){
- const {a,c,m}=partyBoundarySource23(source,previous.endMs);
+ const {a,c,m}=partyBoundarySource23(source,previous.endMs,previous.resumeBase);
  if(previous.version!=='party-hunt-boundary-23-review'||previous.characterId!==c.id||previous.monsterId!==m.id||
   previous.startMs!==a.lastClaimAtMs||!Number.isSafeInteger(previous.throughMs)||
   previous.throughMs<previous.startMs||previous.throughMs>previous.endMs||!Number.isSafeInteger(targetMs)||
@@ -2240,7 +2252,8 @@ export function advancePartyHuntBoundaryReview23(source:GameState,previous:Party
  const working:GameState={...source,inventory:{...source.inventory,stacks},
   character:{...c,currentHp:previous.hp,preparation},
   activity:{...a,lastClaimAtMs:previous.throughMs,progressFraction:partyBoundaryProgress23(source,previous),combatEnemyHp:previous.enemyHp,
-   sessionKills:previous.completed.length,sessionChampions:previous.completed.filter(x=>x.champion).length,
+   sessionKills:(previous.resumeBase?.sessionKills??0)+previous.completed.length,
+   sessionChampions:(previous.resumeBase?.sessionChampions??0)+previous.completed.filter(x=>x.champion).length,
    soloHuntRetaliationV2:previous.retaliationHistory,compactSupportCooldownsV2:previous.supportReady,
    compactTimedSupportV2:previous.timedSupport}};
  const channel:PartyHuntBoundaryChannel23={source,priorOffensive:previous.offensive,partial:previous.partial,throughMs:previous.throughMs,nextOffensive:previous.offensive,nextPartial:previous.partial};
@@ -2267,7 +2280,7 @@ export function advancePartyHuntBoundaryReview23(source:GameState,previous:Party
 /** Produce the ordinary cumulative reward projection only once from the
  * source. A future real claim needs a different atomic reward-delta contract. */
 function partyHuntBoundarySupply23(source:GameState,cursor:PartyHuntBoundaryCursor23){
- const {a,m}=partyBoundarySource23(source,cursor.endMs);
+ const {a,m}=partyBoundarySource23(source,cursor.endMs,cursor.resumeBase);
  if(cursor.version!=='party-hunt-boundary-23-review'||cursor.characterId!==source.character!.id||
   cursor.monsterId!==m.id||cursor.startMs!==a.lastClaimAtMs||cursor.throughMs<cursor.startMs||cursor.throughMs>cursor.endMs)
   throw Error('party_boundary_projection_scope');
@@ -2305,6 +2318,41 @@ export function projectPartyHuntBoundaryReward23(source:GameState,cursor:PartyHu
  * signature cursor to the legacy combat engine or settle any tail here.
  * The original queue is kept for reward application and readiness checks;
  * only the isolated simulation copy has its queue controls removed. */
+/** Exact encounter boundary continuation rehearsal. It settles the first
+ * claim once, then starts a new reward clock on the resulting private save
+ * while retaining the original session seed and signature cooldowns.
+ * Mid-encounter rebasing is deliberately rejected: its prior plan must not
+ * be regenerated with newly earned stats or newly consumed preparation.
+ * No cursor is attached to a production activity or accepted from a client.
+ */
+export function rebasePartyHuntCompletedClaimReview23(source:GameState,completed:PartyHuntBoundaryCursor23,nextEndMs:number){
+ const {a,c,m}=partyBoundarySource23(source,completed.endMs,completed.resumeBase);
+ if(completed.version!=='party-hunt-boundary-23-review'||completed.characterId!==c.id||completed.monsterId!==m.id||
+  completed.startMs!==a.lastClaimAtMs||completed.throughMs!==completed.endMs||completed.partial||completed.stoppedReason||
+  completed.enemyHp!==m.hp||completed.hp<=1||!completed.completed.length||
+  completed.completed[completed.completed.length-1]?.atMs!==completed.throughMs||
+  completed.completed.some((row,i)=>!Number.isSafeInteger(row.atMs)||row.atMs<=completed.startMs||row.atMs>completed.throughMs||
+   (i>0&&row.atMs<=completed.completed[i-1].atMs)||typeof row.candy!=='boolean'||typeof row.champion!=='boolean')||
+  (completed.setId==='PE_RUNEBOUND_VIGIL'?(!completed.barrier||!!completed.offensive||completed.barrier.atMs!==completed.throughMs||completed.barrier.barrierRemaining!==0):
+   completed.setId===null?(!!completed.barrier||!!completed.offensive):
+    (!completed.offensive||!!completed.barrier||completed.offensive.setId!==completed.setId||completed.offensive.throughMs!==completed.throughMs)))
+  throw Error('party_rebase_requires_completed_encounter');
+ const first=projectPartyHuntBoundaryReward23(source,completed),settled=first.state;
+ if(settled.activity||!settled.character||settled.character.id!==c.id)throw Error('party_rebase_invalid_first_settlement');
+ const resume:PartyHuntResumeBase23={startedAtMs:a.startedAtMs,
+  sessionKills:(a.sessionKills??0)+completed.completed.length,
+  sessionChampions:(a.sessionChampions??0)+completed.completed.filter(row=>row.champion).length};
+ const next:GameState={...settled,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,activity:{
+  ...a,lastClaimAtMs:completed.throughMs,progressFraction:0,combatEnemyHp:m.hp,
+  sessionKills:resume.sessionKills,sessionChampions:resume.sessionChampions,
+  soloHuntRetaliationV2:completed.retaliationHistory,compactSupportCooldownsV2:completed.supportReady,
+  compactTimedSupportV2:completed.timedSupport}};
+ const initial=beginPartyHuntBoundaryCursor23(next,nextEndMs,completed.setId,resume);
+ const cursor:PartyHuntBoundaryCursor23={...initial,
+  ...(completed.barrier?{barrier:{...completed.barrier}}:{}),
+  ...(completed.offensive?{offensive:{...completed.offensive}}:{})};
+ return {firstReward:first.reward,source:next,cursor,reviewOnly:true as const,liveContinuationAuthorized:false as const};
+}
 export type PartyQueueCombatAdvance23={previous?:PartyHuntBoundaryCursor23;maxAdvanceMs:number};
 export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,nextCombatTree?:SoloHuntTreeContextV2,settleTerminal=false,advance?:PartyQueueCombatAdvance23){
  const a=state.activity,c=state.character,goal=a?.queueGoal;

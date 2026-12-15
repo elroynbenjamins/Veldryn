@@ -15,7 +15,9 @@ const verifiedHistories=new WeakSet<PartyHuntBoundaryCursor23['completed']>();
 function fail():never{throw Error('party_incremental_invalid_completion_codec');}
 function sameScope(lane:Omit<PartyHuntBoundaryCursor23,'completed'>,prior:PartyHuntBoundaryCursor23){
  return lane.version===prior.version&&lane.characterId===prior.characterId&&lane.monsterId===prior.monsterId&&
-  lane.startMs===prior.startMs&&lane.endMs===prior.endMs&&lane.setId===prior.setId&&lane.throughMs>=prior.throughMs;
+  lane.startMs===prior.startMs&&lane.endMs===prior.endMs&&lane.setId===prior.setId&&lane.throughMs>=prior.throughMs&&
+  lane.resumeBase?.startedAtMs===prior.resumeBase?.startedAtMs&&lane.resumeBase?.sessionKills===prior.resumeBase?.sessionKills&&
+  lane.resumeBase?.sessionChampions===prior.resumeBase?.sessionChampions;
 }
 export function packPartyIncrementalLane23(lane:PartyHuntBoundaryCursor23,prior?:PartyHuntBoundaryCursor23,allowInitialHistory=false):PackedLane{
  const {completed,...rest}=lane,priorCount=prior?.completed.length??0;

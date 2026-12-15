@@ -69,3 +69,29 @@ migration and the separate activation candidate are mandatory. Never deploy
 an intermediate legacy SKU. Both the shared reward release and SKU enable
 must be coordinated after combat and client validation. Existing entitlements
 remain openable if new purchases are paused. No hosted writes in this merge.
+
+## Follow-up — Edge reconciliation and reversible release
+
+Source d3029394 passed the dedicated candidate-only reconciliation workflow
+49493603821, including the canonical Gameplay/Cooperative/Choice Loadouts
+builders, deterministic Choice rebuild, isolation, and targeted regressions.
+Generated-only head ef7f8f1b includes Gameplay and Choice changes. Standard
+PR checks on bot-generated heads require action; they are not green CI.
+The preceding Mobile Core and artifact failures occurred at pre-rebuild
+bundle parity. Exact-head full validation and Combat synchronization remain
+release gates.
+
+An emergency pause can leave legitimate V2 receipts in either reservation
+table. The initial activation candidate deliberately rejects that situation.
+Use the separate native-gem-reward-resume-v2.sql candidate after a reviewed
+pause if any V2 receipts remain; it repeats the preflight, locks both tables,
+checks prior V2 evidence and preserves counts of both generations. With no
+remaining V2 receipts, use the original activation candidate. Do not execute
+either on hosted databases until explicitly approved.
+
+Rehearse native_gem_reward_version_guard_v2.sql on a disposable prepared
+database (not staging/production): it exercises the actual installed guard
+on a temporary table through initial release, pause and resume, including
+wrong-generation insert rejection and immutable old/native records. It
+does not replace a full transactional settlement/replay rehearsal on real
+schema fixtures. The new SQL has not yet been executed.

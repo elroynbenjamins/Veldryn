@@ -138,7 +138,16 @@ function run(){
   assert.equal(combinedClaim.state.activity?.soloHuntTreeV2?.buildRevision,2);
   assert.equal(combinedClaim.state.activity?.pendingSoloHuntTreeV2,undefined);
   assert.equal(combinedClaim.state.activity?.gemRewardVersion,2);
-  assert.deepEqual(combinedClaim.state.account.craftedGearInstances,combinedLegacy.account.craftedGearInstances);
+  // Compare persisted custody to persisted custody. JSON omits optional
+  // undefined properties; their absence is not a gear mutation.
+  const persistedGear=(rows:typeof combinedLegacy.account.craftedGearInstances)=>JSON.parse(JSON.stringify(rows));
+  assert.deepEqual(persistedGear(combinedClaim.state.account.craftedGearInstances),persistedGear(combinedLegacy.account.craftedGearInstances));
+  const ownedRing=combinedClaim.state.account.craftedGearInstances?.find(row=>row.id===copy.id);
+  assert.ok(ownedRing,'exact socketed copy must survive the claim');
+  assert.equal(ownedRing.enhancement.statGemId,stat);
+  assert.equal(ownedRing.enhancement.effectGemId,effect);
+  assert.equal(ownedRing.enhancement.statGemRollPercent,120);
+  assert.equal(ownedRing.enhancement.effectGemRollPercent,100);
   const nextClaim=claimActivity(combinedClaim.state,combinedStart+180001);
   assert.ok(nextClaim.reward.items.some(row=>row.itemId===newTicket));
   assert.equal(nextClaim.state.activity?.soloHuntTreeV2?.buildRevision,2);

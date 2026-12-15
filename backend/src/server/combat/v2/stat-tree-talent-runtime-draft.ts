@@ -93,13 +93,28 @@ function makeIntent(row:CompiledTalentDraft,targetId:string,amount:number,unit:T
  return Object.freeze({sourceId:row.sourceId,nodeId:row.nodeId,action:row.action,channel:channelFor(row.action),targetId,
   amount,unit,durationMs,...(abilityId?{abilityId}:{}),secondary:true as const});
 }
-/** Keep one runtime instance for the actor for the entire encounter, including
- * endurance rooms. Reconstruct only by replaying the same normalized events.
+/** Room-boundary continuation is an opaque in-process capability, not a
+ * serialized player payload. Only cooldowns and encounter-once flags carry.
+ * Temporary queues, speed stacks and enemy periodic identities end per room.
+ * Timers advance by resolved combat duration, not wall-clock waiting.
  */
-export function createTalentRuntimeDraft(token:TalentAuthorityDraft){
+declare const roomBrand:unique symbol;
+export type TalentRoomCheckpointDraft=Readonly<{readonly [roomBrand]:true}>;
+type RoomState={token:TalentAuthorityDraft;rows:readonly {nodeId:string;remainingMs:number;used:boolean}[]};
+const roomCheckpoints=new WeakMap<object,RoomState>();
+export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:TalentRoomCheckpointDraft){
  const snapshot=readTalentAuthorityDraft(token);
  const rows=[...snapshot.talents].sort((a,b)=>order(a.nodeId,b.nodeId));
  const states=new Map(rows.map(row=>[row.nodeId,empty()]));
+ if(checkpoint!==undefined){
+  const carry=roomCheckpoints.get(checkpoint);
+  if(!carry||carry.token!==token)throw Error('stat_talent_room_checkpoint_identity');
+  for(const entry of carry.rows){
+   const state=states.get(entry.nodeId);
+   if(!state)throw Error('stat_talent_room_checkpoint_node');
+   state.readyAt=entry.remainingMs;state.used=entry.used;
+  }
+ }
  const resourceCap=RESOURCE_CAP_V2[RESOURCE_BY_CLASS_V2[snapshot.classId]];
  // Bounded encounter-local periodic application identities; never evict a live ID
  // and accidentally permit an old tick to re-arm a proc. Reject further distinct
@@ -226,5 +241,14 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft){
   }
   return distinctTalentIntentsDraft(emit);
  }
- return Object.freeze({encounterId:snapshot.encounterId,actorId:snapshot.actorId,revision:snapshot.revision,projection,speedBonus,dispatch});
+ function checkpointRoom(endMs:number):TalentRoomCheckpointDraft{
+  if(!integer(endMs)||endMs<lastAt)throw Error('stat_talent_room_boundary_time');
+  const checkpoint=Object.freeze({}) as TalentRoomCheckpointDraft;
+  const carry=rows.map(row=>{
+   const s=states.get(row.nodeId)!;
+   return Object.freeze({nodeId:row.nodeId,remainingMs:Math.min(row.cooldownMs,Math.max(0,s.readyAt-endMs)),used:row.action==='survive_at_one_hp'&&s.used});
+  });
+  roomCheckpoints.set(checkpoint,{token,rows:Object.freeze(carry)});return checkpoint;
+ }
+ return Object.freeze({encounterId:snapshot.encounterId,actorId:snapshot.actorId,revision:snapshot.revision,projection,speedBonus,dispatch,checkpointRoom});
 }

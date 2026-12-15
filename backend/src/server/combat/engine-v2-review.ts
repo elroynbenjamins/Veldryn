@@ -1113,7 +1113,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       }
       state.periodic=state.periodic.filter(p=>p.expiresAt>now);
     }
-    if(!living(enemies).length){captureVisual(now,true);events.push({atMs:now,type:'combat_end',detail:'victory'});return{victory:true,durationMs:now,reason:'victory',events,players,enemies};}
+    if(!living(enemies).length){captureVisual(now,true);events.push({atMs:now,type:'combat_end',detail:'victory'});const result:CombatResult={victory:true,durationMs:now,reason:'victory',events,players,enemies};talentReview?.completeRoom(result);return result;}
     if(!living(players).length){captureVisual(now,true);events.push({atMs:now,type:'combat_end',detail:'wipe'});return{victory:false,durationMs:now,reason:'wipe',events,players,enemies};}
 
     // Generic HP-threshold boss phases. Data declares the phase; engine applies it once.
@@ -1210,7 +1210,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   }
   captureVisual(maxMs,true);
   // Hidden action-stream QA checks terminal kills on the final action tick.
-  if(actionRng&&!living(enemies).length){events.push({atMs:maxMs,type:'combat_end',detail:'victory'});return{victory:true,durationMs:maxMs,reason:'victory',events,players,enemies};}
+  if(actionRng&&!living(enemies).length){events.push({atMs:maxMs,type:'combat_end',detail:'victory'});const result:CombatResult={victory:true,durationMs:maxMs,reason:'victory',events,players,enemies};talentReview?.completeRoom(result);return result;}
   if(actionRng&&!living(players).length){events.push({atMs:maxMs,type:'combat_end',detail:'wipe'});return{victory:false,durationMs:maxMs,reason:'wipe',events,players,enemies};}
   events.push({atMs:maxMs,type:'combat_end',detail:'timeout'}); return {victory:false,durationMs:maxMs,reason:'timeout',events,players,enemies};
 }

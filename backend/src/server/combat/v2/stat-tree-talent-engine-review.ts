@@ -2,13 +2,13 @@
  * DB reads, or reward/settlement authority. First integration slice rejects
  * allocations containing unported mechanics rather than silently ignoring them.
  */
-import type {AbilityDefinition,ActivePeriodicEffect,CombatInput,CombatantState,DamageType} from '../types';
+import type {AbilityDefinition,ActivePeriodicEffect,CombatInput,CombatResult,CombatantState,DamageType,PersistentActorState} from '../types';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import {compileMasteryCandidateAllocationDraft} from './stat-tree-mastery-migration-draft';
 import {projectMasteryStaticReviewDraft,type MasteryStaticProfilesDraft} from './stat-tree-mastery-static-review';
 import type {MasteryAction} from './stat-tree-mastery-draft';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft,type TalentAuthorityDraft} from './stat-tree-talent-authority-draft';
-import {createTalentRuntimeDraft,type TalentEventDraft,type TalentIntentDraft} from './stat-tree-talent-runtime-draft';
+import {createTalentRuntimeDraft,type TalentEventDraft,type TalentIntentDraft,type TalentRoomCheckpointDraft} from './stat-tree-talent-runtime-draft';
 import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft,talentSynergyTotalDraft,type TalentContributionDraft} from './stat-tree-talent-synergy-draft';
 
 export const TALENT_ENGINE_REVIEW_ACTIONS:ReadonlySet<MasteryAction>=new Set<MasteryAction>([
@@ -21,8 +21,31 @@ export const TALENT_ENGINE_REVIEW_ACTIONS:ReadonlySet<MasteryAction>=new Set<Mas
 ]);
 declare const brand:unique symbol;
 export type TalentEngineReviewAuthority=Readonly<{readonly [brand]:true}>;
-type Scope={input:CombatInput;fingerprint:string;tokens:readonly TalentAuthorityDraft[];staticProfiles?:MasteryStaticProfilesDraft;conditional?:boolean};
+type Scope={input:CombatInput;fingerprint:string;tokens:readonly TalentAuthorityDraft[];staticProfiles?:MasteryStaticProfilesDraft;conditional?:boolean;roomIndex?:number;checkpoints?:ReadonlyMap<string,TalentRoomCheckpointDraft>};
 const issued=new WeakMap<object,Scope>();
+type CompletedRoom={scope:Scope;fingerprint:string;playersFingerprint:string;roomIndex:number;carry:Record<string,PersistentActorState>;checkpoints:ReadonlyMap<string,TalentRoomCheckpointDraft>};
+const completedRooms=new WeakMap<CombatResult,CompletedRoom>();
+const continuedRooms=new WeakSet<CombatResult>();
+const MAX_REVIEW_ROOMS=100;
+/** Only a successful private result can issue the next room. Exact player
+ * definitions remain frozen for the run, including gear/skills/stats and IDs.
+ * New enemies and seed are allowed; client-supplied carried state is not.
+ * No persistence across process restarts and no production authority.
+ */
+export function prepareTalentNextRoomDraft(previous:CombatResult,next:CombatInput){
+ if(process.env.NODE_ENV==='production')return fail('room_production_scope');
+ const completed=completedRooms.get(previous);
+ if(!completed||completed.fingerprint!==JSON.stringify(previous)||continuedRooms.has(previous)||
+  completed.roomIndex>=MAX_REVIEW_ROOMS-1||next.initialPlayerState!==undefined||next.enemyDamageProfile!==undefined||
+  !next.enemies.length||next.enemies.some(e=>e.team!=='enemies'||e.effectGems?.length||e.alchemyModifiers)||
+  JSON.stringify(next.players)!==completed.playersFingerprint||
+  new Set([...next.players,...next.enemies].map(a=>a.id)).size!==next.players.length+next.enemies.length)return fail('room_continuation_scope');
+ const input:CombatInput={...structuredClone(next),initialPlayerState:structuredClone(completed.carry)};
+ const authority=Object.freeze({}) as TalentEngineReviewAuthority;
+ issued.set(authority,{input,fingerprint:JSON.stringify(input),tokens:completed.scope.tokens,roomIndex:completed.roomIndex+1,checkpoints:completed.checkpoints});
+ continuedRooms.add(previous);
+ return {input,authority,roomIndex:completed.roomIndex+1};
+}
 const fail=(reason:string):never=>{throw Error('stat_talent_engine_review_'+reason);};
 const id=(a:CombatantState)=>a.definition.id;
 const hp=(a:CombatantState)=>({id:id(a),hp:a.hp,maxHp:a.definition.stats.maxHp});
@@ -102,7 +125,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  if(token===undefined)return undefined;
  const scope=issued.get(token);if(!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('input_identity');
  if(scope.conditional===false)return undefined;
- const runtimes=new Map(scope.tokens.map(t=>{const r=createTalentRuntimeDraft(t);return [r.actorId,r] as const;}));
+ const runtimes=new Map(scope.tokens.map(t=>{const snapshot=readTalentAuthorityDraft(t);const r=createTalentRuntimeDraft(t,scope.checkpoints?.get(snapshot.actorId));return [r.actorId,r] as const;}));
  const sequences=new Map<string,number>(),actions=new Map<string,Action>(),reductions=new Map<string,Map<string,ActiveReduction>>();
  const enemyReductions=new Map<string,Map<string,ActiveReduction>>();
  const shields=createTalentBarrierLedgerDraft(barrierTrace),nativeShields=new Map<string,NativeBarrier[]>();
@@ -271,7 +294,18 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
   const rows=observe(source,source,p.effectId,'periodic_hit',now,{target:hp(target),hostile:true,element:p.damageType,effectId:entry.id,tickIndex:entry.tick},++actionSequence);
   return reconcileGemTalentDamageDraft(contributions(rows,'ramping_periodic_damage'),0,true).talentFraction;
  }
- return Object.freeze({begin,finish,spend,damage,penetration,incoming,reduction,healReceived,healed,debuff,nativeGrant,absorbed,absorbTalent,tick,availableShield,fatal,lowAlly,periodic,
+ function completeRoom(result:CombatResult){
+  // Only successful, talent-only runs may continue. Static treatment arms
+  // are intentionally not room authorities. New runtime on each replay.
+  if(!result.victory||result.reason!=='victory'||scope.staticProfiles!==undefined)return;
+  const end=result.durationMs;
+  const checkpoints=new Map([...runtimes].map(([actorId,r])=>[actorId,r.checkpointRoom(end)]));
+  const carry=Object.fromEntries(result.players.map(p=>[id(p),{hp:p.hp,downed:p.downed,
+   cooldownRemainingMs:Object.fromEntries(Object.entries(p.cooldownReadyAt).map(([abilityId,ready])=>[abilityId,Math.max(0,ready-end)])),
+   basicAttackRemainingMs:Math.max(0,p.nextBasicAt-end)}]));
+  completedRooms.set(result,{scope,fingerprint:JSON.stringify(result),playersFingerprint:JSON.stringify(input.players),roomIndex:scope.roomIndex??0,carry,checkpoints});
+ }
+ return Object.freeze({completeRoom,begin,finish,spend,damage,penetration,incoming,reduction,healReceived,healed,debuff,nativeGrant,absorbed,absorbTalent,tick,availableShield,fatal,lowAlly,periodic,
   shield:(source:CombatantState,abilityId:string)=>native(source,abilityId)&&actions.get(id(source))?.abilityId===abilityId?reconcileGemTalentPositiveDraft('armor_to_shield_multiplier',project(source,'armor_to_shield_multiplier')).talentFraction:0,
   speed:(source:CombatantState,now:number)=>runtimes.get(id(source))?.speedBonus(now)??0});
 }

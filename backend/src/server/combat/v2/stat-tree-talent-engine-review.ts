@@ -35,7 +35,7 @@ const MAX_REVIEW_ROOMS=100;
 export function prepareTalentNextRoomDraft(previous:CombatResult,next:CombatInput){
  if(process.env.NODE_ENV==='production')return fail('room_production_scope');
  const completed=completedRooms.get(previous);
- if(!completed||completed.fingerprint!==JSON.stringify(previous)||continuedRooms.has(previous)||
+ if(!completed||completed.fingerprint!==JSON.stringify(previous)||completed.scope.fingerprint!==JSON.stringify(completed.scope.input)||continuedRooms.has(previous)||
   completed.roomIndex>=MAX_REVIEW_ROOMS-1||next.initialPlayerState!==undefined||next.enemyDamageProfile!==undefined||
   !next.enemies.length||next.enemies.some(e=>e.team!=='enemies'||e.effectGems?.length||e.alchemyModifiers)||
   JSON.stringify(next.players)!==completed.playersFingerprint||
@@ -125,7 +125,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
  if(token===undefined)return undefined;
  const scope=issued.get(token);if(!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('input_identity');
  if(scope.conditional===false)return undefined;
- const runtimes=new Map(scope.tokens.map(t=>{const snapshot=readTalentAuthorityDraft(t);const r=createTalentRuntimeDraft(t,scope.checkpoints?.get(snapshot.actorId));return [r.actorId,r] as const;}));
+ const runtimes=new Map(scope.tokens.map(t=>{const snapshot=readTalentAuthorityDraft(t);const checkpoint=scope.checkpoints?.get(snapshot.actorId);if(scope.roomIndex!==undefined&&!checkpoint)fail('room_checkpoint_missing');const r=createTalentRuntimeDraft(t,checkpoint);return [r.actorId,r] as const;}));
  const sequences=new Map<string,number>(),actions=new Map<string,Action>(),reductions=new Map<string,Map<string,ActiveReduction>>();
  const enemyReductions=new Map<string,Map<string,ActiveReduction>>();
  const shields=createTalentBarrierLedgerDraft(barrierTrace),nativeShields=new Map<string,NativeBarrier[]>();

@@ -2,7 +2,7 @@
  * DB reads, or reward/settlement authority. First integration slice rejects
  * allocations containing unported mechanics rather than silently ignoring them.
  */
-import type {AbilityDefinition,AbilityEffect,CombatInput,CombatantState,DamageType} from '../types';
+import type {AbilityDefinition,CombatInput,CombatantState} from '../types';
 import type {MasteryAction} from './stat-tree-mastery-draft';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft,type TalentAuthorityDraft} from './stat-tree-talent-authority-draft';
 import {createTalentRuntimeDraft,type TalentEventDraft,type TalentIntentDraft} from './stat-tree-talent-runtime-draft';
@@ -21,7 +21,6 @@ const issued=new WeakMap<object,Scope>();
 const fail=(reason:string):never=>{throw Error('stat_talent_engine_review_'+reason);};
 const id=(a:CombatantState)=>a.definition.id;
 const hp=(a:CombatantState)=>({id:id(a),hp:a.hp,maxHp:a.definition.stats.maxHp});
-const order=(a:string,b:string)=>a<b?-1:a>b?1:0;
 const finite=(v:number)=>Number.isFinite(v)&&v>=0;
 const native=(a:CombatantState,abilityId:string)=>abilityId==='BASIC'||(
  !/^(?:GEM[:_]|COMPANION_|V2_(?:MASTERY|PASSIVE|CAPSTONE|TOTEM|COUNTER|LIFESTEAL|EQUIPMENT)|MASTERY_)/i.test(abilityId)&&

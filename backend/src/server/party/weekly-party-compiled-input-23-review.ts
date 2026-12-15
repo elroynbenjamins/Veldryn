@@ -102,6 +102,7 @@ export function createPartyCompiledInputWorker23(pool:ChestPoolV70,config:{
    const {plan,supplies,route}=await preparation(tx,scope,s);
    const bindings=members.map(({binding:b})=>({accountId:b.accountId,characterId:b.characterId,loadoutId:b.loadoutId,revision:b.revision,snapshotHash:b.snapshotHash}));
    const sources=members.map(m=>m.equipmentSource);
+   const reactiveSets=members.flatMap(m=>m.reactiveSetSource===null?[]:[m.reactiveSetSource]);
    const players=members.map(m=>{
     const actor=applyVerifiedPartyPreparation(m.actor,supplies),a=actor.alchemyModifiers;
     return {...actor,alchemyModifiers:{...a,outgoing:(a?.outgoing??1)*route.outgoing,incoming:(a?.incoming??1)*route.incoming,
@@ -121,7 +122,7 @@ export function createPartyCompiledInputWorker23(pool:ChestPoolV70,config:{
     roster:sources.map(x=>({accountId:x.accountId,characterId:x.characterId,actorId:x.actorId,receiptRevision:x.revision,equipmentReceiptDigest:x.equipmentReceiptDigest}))};
    const combat:CombatInput={seed:identity.seed,players,enemies:[buildCanonicalPartyBossV92(players,witness)],maxDurationMs:PARTY_EVENT_EQ2_TRAIT_V92_MAX_MS};
    const payload={version,keyId,...scope,reservationId:s.reservationId,encounterId:identity.encounterId,tier,
-    planDigest:s.planDigest,ledgerDigest:s.ledgerDigest,finaleHash:s.finaleHash,loadoutHash:s.loadoutHash,bindings,witness,combat,sources};
+    planDigest:s.planDigest,ledgerDigest:s.ledgerDigest,finaleHash:s.finaleHash,loadoutHash:s.loadoutHash,bindings,witness,combat,sources,reactiveSets};
    const inputDigest=digest(payload),bytes=Buffer.from(version+':'+inputDigest,'utf8');
    const old=(await tx.query<{signed_payload:unknown;signature_hex:string;key_id:string}>('SELECT signed_payload,signature_hex,key_id FROM private.party_event_compiled_combat_inputs_23_review WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz AND tier=$3 FOR SHARE',[...params,tier])).rows;
    if(old.length>1)fail('ambiguous_input');

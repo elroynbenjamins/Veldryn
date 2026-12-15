@@ -148,8 +148,16 @@ export function createPartyEnrollmentSqlReview23(pool:ChestPoolV70,ports:{
      if(plan.orders.some(o=>o.quantity>10000))fail('oversized_supply_order');
      await tx.query('INSERT INTO private.party_event_weeks_v11(party_id,event_starts_at,event_ends_at,family,variation,seed,difficulty) VALUES($1::uuid,$2::timestamptz,$3::timestamptz,$4,$5,$6,$7)',
       [partyId,when,new Date(plan.eventEndsAtMs).toISOString(),plan.family,plan.variation,plan.seed,plan.difficulty]);
+     await tx.query("SELECT set_config('veldryn.party_enrollment_23_review','on',true)");
      for(const m of plan.roster)await tx.query('INSERT INTO private.party_event_roster_v11(party_id,event_starts_at,account_id,character_id,role,joined_at) VALUES($1::uuid,$2::timestamptz,$3::uuid,$4::uuid,$5,$6::timestamptz)',
       [partyId,when,m.accountId,m.characterId,m.role,new Date(m.joinedAtMs).toISOString()]);
+     const captured=(await tx.query<{account_id:string;character_id:string;character_level:number;captured_ms:string}>(
+      'SELECT account_id::text AS account_id,character_id::text AS character_id,character_level,floor(extract(epoch from captured_at)*1000)::bigint::text AS captured_ms FROM private.party_event_enrollment_levels_23_review WHERE party_id=$1::uuid AND event_starts_at=$2::timestamptz FOR SHARE',
+      [partyId,when])).rows;
+     if(captured.length!==plan.roster.length||captured.some(c=>!Number.isInteger(c.character_level)||c.character_level<1||c.character_level>100||
+      !plan.roster.some(m=>m.accountId===c.account_id&&m.characterId===c.character_id&&m.joinedAtMs===Number(c.captured_ms))))
+      fail('enrollment_level_readback_failed');
+     await tx.query("SELECT set_config('veldryn.party_enrollment_23_review','off',true)");
      await tx.query('INSERT INTO private.party_event_stages_v11(party_id,event_starts_at,stage,opened_at) VALUES($1::uuid,$2::timestamptz,1,$3::timestamptz)',[partyId,when,new Date(plan.openedAtMs).toISOString()]);
      await tx.query('INSERT INTO private.party_event_enrollment_plans_23_review(party_id,event_starts_at,revision,plan,plan_digest) VALUES($1::uuid,$2::timestamptz,$3,$4::jsonb,$5)',
       [partyId,when,request.revision,JSON.stringify(plan),dig(plan)]);

@@ -25,6 +25,8 @@ export interface WorldBossPreparationPolicyV147{
  companionCommands?:boolean;
  /** Same-transaction hosted Scouting/foreground settlement, off unless certified. */
  concurrentScouting?:boolean;
+ /** Mixed queue support requires the ordinary combat authority cutover. */
+ mixedActivityQueues?:boolean;
  /** Independent reviewed story boss cutover. No client-controlled activation. */
  storyBoss?:{statTreeAuthorityFromMs:number;compactSkillTreeAuthorityFromMs?:number};
  /** Explicit opt-in after the unapplied regional receipt guard is installed. */

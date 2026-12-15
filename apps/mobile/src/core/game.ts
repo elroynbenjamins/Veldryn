@@ -328,6 +328,10 @@ function regionalEquippedTierGap(state:GameState,expectedTier:number,tierOf?:(it
 export type QueueBoundaryReview=((settled:GameState,entry:import('./types').QueuedActivity,nowMs:number,previousKind?:ActiveActivity['kind'])=>GameState)&{
  /** Internal review only: exact before/after of the reducer's offline cap shift. */
  onOfflineRebase?:(before:ActiveActivity,after:ActiveActivity,discardedMs:number)=>void;
+ /** Internal mixed queue hook after actual travel/loadout and activity launch. */
+ onStarted?:(started:GameState,entry:import('./types').QueuedActivity,atMs:number)=>void;
+ /** Internal, already-settled manual goal clock reset. */
+ onGoalReset?:(before:ActiveActivity,after:ActiveActivity,atMs:number)=>void;
 };
 function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=false,index=0,allowAutoTravel=true,boundaryReview?:QueueBoundaryReview,previousKind?:ActiveActivity['kind'],soloTree?:SoloHuntTreeContextV2):GameState{
  state=recoverOrphanedFaithPractice(state,nowMs);
@@ -365,6 +369,7 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
       :next.kind==='processing'
        ?beginProcessingBatch(launch,next.targetId,nowMs,next.craftBatchCount)
      :startGathering(launch,next.targetId,nowMs);
+  boundaryReview?.onStarted?.(started,next,nowMs);
   if(next.kind==='combat'&&settledCharacter.activityQueueCombatRecovery){
    // The unified candidate must never enter the incompatible split-resource
    // hunt planner, including the recovery-readiness check.

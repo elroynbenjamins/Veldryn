@@ -378,6 +378,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    const source=queued.activity;
    if(handoffGoal&&!source)throw new Error('Current activity ended before setting its handoff.');
    state=handoffGoal&&source?{...queued,activity:{...source,queueManaged:true,queueGoal:handoffGoal,queueGoalCompletedAtMs:undefined,startedAtMs:now,...(source.kind==='combat'?{sessionKills:0,sessionChampions:0}: {})}}:queued;
+   if(handoffGoal&&source&&state.activity)options.queueBoundaryReview?.onGoalReset?.(source,state.activity,now);
    break;
   }
   case 'queue_set_goal':{
@@ -388,6 +389,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    const source=state.activity;
    if(!source)throw new Error('Activity changed. Select its goal again.');
    state={...state,activity:{...source,queueManaged:true,queueGoal:goal,queueGoalCompletedAtMs:undefined,startedAtMs:now,...(source.kind==='combat'?{sessionKills:0,sessionChampions:0}: {})}};
+   options.queueBoundaryReview?.onGoalReset?.(source,state.activity!,now);
    break;
   }
   case 'queue_remove':state=removeQueuedActivity(state,integer(a,'index',0,activityQueueCapacity(state)-1));break;

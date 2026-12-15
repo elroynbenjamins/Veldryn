@@ -32,8 +32,8 @@ interface FrozenRow extends Record<string,unknown>{
  reservation_hash:string|null;reservation_ms:string|null;sealed_ms:string|null;
 }
 interface LevelRow extends Record<string,unknown>{account_id:string;character_id:string;character_level:number;captured_ms:string;joined_ms:string}
-interface LedgerRow extends Record<string,unknown>{activity_hash:string;progress_hash:string;special_hash:string;order_hash:string;burn_hash:string;stage_hash:string;roster_hash:string;plan_hash:string}
-const emptyHashSql="encode(sha256(convert_to(coalesce(string_agg(encode(sha256(convert_to(to_jsonb(x)::text,'UTF8')),'hex'),'|' ORDER BY to_jsonb(x)::text),''),'UTF8')),'hex')";
+interface LedgerRow extends Record<string,unknown>{activity_hash:string;progress_hash:string;special_hash:string;order_hash:string;burn_hash:string;stage_hash:string;roster_hash:string;plan_hash:string;source_hash:string;objective_hash:string;transition_hash:string;ballot_hash:string;loadout_row_hash:string;finale_seal_hash:string;reservation_hash:string}
+const emptyHashSql="encode(sha256(convert_to(coalesce(string_agg(encode(sha256(convert_to(to_jsonb(x)::text,'UTF8')),'hex'),'|' ORDER BY to_jsonb(x)::text COLLATE \"C\"),''),'UTF8')),'hex')";
 /** Timestamp JSON is generated in UTC. Hash each row then aggregate a
  * deterministic sorted list, avoiding the combat digest's array limits.
  * Include the immutable V14/V15 activity records and actual V16 burns,
@@ -47,6 +47,13 @@ const ledgerSql='SELECT '+[
  ['stage_hash','party_event_stages_v11'],
  ['roster_hash','party_event_roster_v11'],
  ['plan_hash','party_event_stage_seals_v17'],
+ ['source_hash','party_event_sources_v11'],
+ ['objective_hash','party_event_receipts_v11'],
+ ['transition_hash','party_event_stage_transitions_v17'],
+ ['ballot_hash','party_event_ballots_v17'],
+ ['loadout_row_hash','party_event_boss_loadouts_v18'],
+ ['finale_seal_hash','party_event_finale_seals_v18'],
+ ['reservation_hash','party_event_day8_reservations_v18'],
 ].map(([alias,table])=>' (SELECT '+emptyHashSql+' FROM private.'+table+
  ' x WHERE x.party_id=$1::uuid AND x.event_starts_at=$2::timestamptz) AS '+alias).join(',');
 /** Private helper also usable by the future independent signer. The signer

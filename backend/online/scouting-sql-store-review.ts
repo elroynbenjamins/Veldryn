@@ -47,13 +47,18 @@ export function createScoutingSqlStoreReview(db:StarterSqlDatabase):ScoutingTran
 }
 /** Optional staging-only reciprocal guard, invoked inside the locked write transaction. */
 export type ScoutingCandidateWriteFence=(sql:StarterSqlTransaction,accountId:string,state:GameState)=>Promise<void>;
-export function createScoutingSqlStoreHostedCandidate(db:StarterSqlDatabase,writeFence?:ScoutingCandidateWriteFence):ScoutingTransactionStore{
- return createScoutingSqlStore(db,'hosted-candidate',writeFence);
+/** Optional V160 staged write boundary. A returned save is the already
+ * settled canonical revision on this SAME connection. The store recomputes
+ * the pure Scouting operation from it; a failure rolls both writes back. */
+export type ScoutingCandidatePrepareWrite=(sql:StarterSqlTransaction,accountId:string,input:{state:GameState;proposed:GameState;revision:number;now:number;walletGold:number})=>Promise<{state:GameState;revision:number;now:number;walletGold:number}|undefined>;
+export function createScoutingSqlStoreHostedCandidate(db:StarterSqlDatabase,writeFence?:ScoutingCandidateWriteFence,prepareWrite?:ScoutingCandidatePrepareWrite):ScoutingTransactionStore{
+ if(writeFence&&prepareWrite)throw Error('scouting_candidate_write_boundary_conflict');
+ return createScoutingSqlStore(db,'hosted-candidate',writeFence,prepareWrite);
 }
 export function createScoutingSqlStoreProduction(db:StarterSqlDatabase):ScoutingTransactionStore{
  return createScoutingSqlStore(db,'production');
 }
-function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-candidate'|'production',writeFence?:ScoutingCandidateWriteFence):ScoutingTransactionStore{
+function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-candidate'|'production',writeFence?:ScoutingCandidateWriteFence,prepareWrite?:ScoutingCandidatePrepareWrite):ScoutingTransactionStore{
  const historyTable=target==='review'?'scouting_qa.full_history_v1':'private.scouting_full_history_v1';
  return {transact<T>(accountId:string,work:(state:ScoutingTransactionState,now:number)=>{state:ScoutingTransactionState;value:T}){
   if(!uuid(accountId))return Promise.reject(Error('scouting_sql_owner'));
@@ -78,12 +83,12 @@ function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-ca
     if(scope.phase!=='scouting'||gate.phase!=='legacy'||gate.gates_passed!==false||runtime.released!==false)return fail('hosted_qa_cutover_closed');
    }
    await sql.query('select pg_advisory_xact_lock(hashtextextended(\'party-account:\'||$1::text,0))',[accountId]);
-   const save=one((await sql.query<{state:GameState;character_id:string;revision:string}>('select state,character_id,revision::text from public.online_game_states where account_id=$1 for update',[accountId])).rows);
+   let save=one((await sql.query<{state:GameState;character_id:string;revision:string}>('select state,character_id,revision::text from public.online_game_states where account_id=$1 for update',[accountId])).rows);
    if(!save.state?.character||save.state.character.id!==save.character_id)return fail('active_character');
    const char=one((await sql.query<{gold:string}>('select gold::text from public.characters where id=$1 and account_id=$2 for update',[save.character_id,accountId])).rows);
    const wallet=one((await sql.query<{gold:string}>('select gold::text from public.character_wallets where character_id=$1 for update',[save.character_id])).rows);
    if(safe(char.gold)!==safe(wallet.gold)||!Number.isSafeInteger(save.state.character.gold)||save.state.character.gold!==safe(wallet.gold))return fail('wallet_reconciliation_required');
-   const revision=safe(save.revision);
+   let revision=safe(save.revision),walletGold=safe(wallet.gold);
    const ar=one((await sql.query<AccountRow>('select xp::text,level,credited_discovery_ids,retained_slots,source_character_ids from public.account_exploration_v1 where account_id=$1 for update',[accountId])).rows);
    const account:AccountExploration={version:'account-exploration-v1',accountId,xp:safe(ar.xp),level:ar.level,creditedDiscoveryIds:ar.credited_discovery_ids,retainedSlots:ar.retained_slots,sourceCharacterIds:ar.source_character_ids};
    if(account.level!==accountExplorationLevelFromXp(account.xp))return fail('account_exploration_curve_cutover_required');
@@ -98,13 +103,33 @@ function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-ca
    const mirrored=(await sql.query<{assignment_id:string;status:string;policy_version:string}>('select assignment_id,status,policy_version from public.scouting_assignments_v1 where account_id=$1 for update',[accountId])).rows;
    const expected=[...history.ledger.training.map(r=>({id:r.requestId,status:r.status})),...[...history.ledger.camps,...(history.ledger.specialMissions??[])].map(r=>({id:r.assignmentId,status:r.status}))];
    if(mirrored.length!==expected.length||mirrored.some(r=>r.policy_version!==policy||!expected.some(e=>e.id===r.assignment_id&&e.status===r.status)))return fail('mixed_or_inconsistent_history');
-   const now=safe(one((await sql.query<{ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as ms')).rows).ms);
-   const before=loadScoutingGameReview(save.state,account,characters,areas,history,safe(wallet.gold));
-   const result=work(structuredClone(before),now),after=result.state,updated=durableScoutingHistory(after);
+   let now=safe(one((await sql.query<{ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as ms')).rows).ms);
+   let before=loadScoutingGameReview(save.state,account,characters,areas,history,walletGold);
+   let result=work(structuredClone(before),now),after=result.state,updated=durableScoutingHistory(after);
    // A replay or snapshot does not advance the save revision or touch balances.
    if(same(history,updated)&&same(before.ledger.account,after.ledger.account)&&same(before.ledger.characters,after.ledger.characters)&&same(before.ledger.wallets,after.ledger.wallets))return result.value;
    if(writeFence)await writeFence(sql,accountId,save.state);
-   const next=applyScoutingGameReview(save.state,before,after,now);
+   let next=applyScoutingGameReview(save.state,before,after,now);
+   if(prepareWrite){
+    const boundary=await prepareWrite(sql,accountId,{state:save.state,proposed:next,revision,now,walletGold});
+    if(boundary){
+     if(boundary.state.character?.id!==save.character_id||boundary.revision!==revision+1||!Number.isSafeInteger(boundary.now)||boundary.now<now||boundary.state.character.gold!==boundary.walletGold||!same(boundary.state.account.explorationProgress,save.state.account.explorationProgress))return fail('settlement_boundary_unverified');
+     const readback=one((await sql.query<{state:GameState;character_id:string;revision:string}>('select state,character_id,revision::text from public.online_game_states where account_id=$1 for update',[accountId])).rows);
+     if(readback.character_id!==save.character_id||safe(readback.revision)!==boundary.revision||!same(readback.state,boundary.state))return fail('settlement_boundary_unverified');
+     const newChar=one((await sql.query<{gold:string}>('select gold::text from public.characters where id=$1 and account_id=$2 for update',[save.character_id,accountId])).rows);
+     const newWallet=one((await sql.query<{gold:string}>('select gold::text from public.character_wallets where character_id=$1 for update',[save.character_id])).rows);
+     if(safe(newChar.gold)!==boundary.walletGold||safe(newWallet.gold)!==boundary.walletGold)return fail('settlement_wallet_unverified');
+     save=readback;revision=boundary.revision;walletGold=boundary.walletGold;now=boundary.now;
+     // The first simulation was never published or persisted. All affordability,
+     // custody, rewards and quote decisions use the freshly settled state.
+     before=loadScoutingGameReview(save.state,account,characters,areas,history,walletGold);
+     result=work(structuredClone(before),now);after=result.state;updated=durableScoutingHistory(after);
+     if(same(history,updated)&&same(before.ledger.account,after.ledger.account)&&same(before.ledger.characters,after.ledger.characters)&&same(before.ledger.wallets,after.ledger.wallets))return fail('settlement_operation_changed');
+     next=applyScoutingGameReview(save.state,before,after,now);
+    }
+    // Scouting is never a foreground activity replacement or cursor writer.
+    if(!same(next.activity,save.state.activity)||!same(next.otherCharacters,save.state.otherCharacters))return fail('scouting_foreground_changed');
+   }
    await persistAssignments(sql,accountId,before,after,now);
    const a=after.ledger.account;
    if(a.accountId!==accountId||!same(a.sourceCharacterIds,account.sourceCharacterIds)||a.retainedSlots!==account.retainedSlots)return fail('account_identity');
@@ -113,9 +138,9 @@ function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-ca
     one((await sql.query('update public.character_scouting_access_v1 set completed_route_ids=$3,updated_at=$4 where account_id=$1 and character_id=$2 returning character_id',[accountId,id,[...c.discoveredRouteIds],iso(now)])).rows);
    }
    one((await sql.query('insert into '+historyTable+'(account_id,payload) values($1,$2::jsonb) on conflict(account_id) do update set payload=excluded.payload returning account_id',[accountId,JSON.stringify(updated)])).rows);
-   if(next.character!.gold!==safe(wallet.gold)){
-    one((await sql.query('update public.characters set gold=$3,updated_at=$4 where account_id=$1 and id=$2 and gold=$5 returning id',[accountId,save.character_id,next.character!.gold,iso(now),safe(wallet.gold)])).rows);
-    one((await sql.query('update public.character_wallets set gold=$2,updated_at=$3 where character_id=$1 and gold=$4 returning character_id',[save.character_id,next.character!.gold,iso(now),safe(wallet.gold)])).rows);
+   if(next.character!.gold!==walletGold){
+    one((await sql.query('update public.characters set gold=$3,updated_at=$4 where account_id=$1 and id=$2 and gold=$5 returning id',[accountId,save.character_id,next.character!.gold,iso(now),walletGold])).rows);
+    one((await sql.query('update public.character_wallets set gold=$2,updated_at=$3 where character_id=$1 and gold=$4 returning character_id',[save.character_id,next.character!.gold,iso(now),walletGold])).rows);
    }
    one((await sql.query('update public.online_game_states set state=$3::jsonb,revision=revision+1,updated_at=$4 where account_id=$1 and revision=$2 returning revision',[accountId,revision,JSON.stringify(next),iso(now)])).rows);
    return result.value;

@@ -29,6 +29,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 // Match the normal gameplay commit RPC, not World Boss's wider request syntax.
 const REQUEST=/^[A-Za-z0-9_-]{8,128}$/;
 const INTERNAL_PREFIX='wb139_switch_claim_';
+const SCOUTING_PREFIX='wb160_scout_claim_';
 const skills:readonly string[]=['mining','woodcutting','fishing'];
 const fail=(code:string):never=>{throw Error('world_boss_v110_'+code);};
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -240,6 +241,36 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   return {response:step.committed,repeated:false};
  };
  return {
+  /** Server-only continuation inside Scouting's existing locked transaction.
+   * Never opens/commits a transaction of its own. */
+  async settleForScouting(sql:WorldBossSqlV110,scope:Scope,input:{revision:number;state:GameState;now:number;walletGold:number;settle:boolean}){
+   check(scope);await accountLock(sql,scope.accountId);await port.verifyAccountWritable?.(sql,scope.accountId);
+   const source=await sourceFor(sql,scope),previous=await loadSnapshot(sql,scope);
+   if(source.revision!==input.revision||source.characterGold!==input.walletGold||digest(source.state)!==digest(input.state))return fail('scouting_source_changed');
+   assertNoQueue(source.state);
+   const native=isWorldBossNativeForegroundV158(source.state.activity)&&!previous;
+   if(previous)assertActivity(source.state,previous);
+   else if(source.state.activity&&!native)return fail('scouting_legacy_activity_requires_drain');
+   const allowed=native?await port.verifyNativeActivityFence?.(sql,scope.accountId,scope.characterId):await port.verifyActivityFence(sql,scope.accountId,scope.characterId,previous?'settle':'start');
+   if(allowed!==true)return fail('scouting_character_busy');
+   if(!source.state.activity||!input.settle)return undefined;
+   const now=await clock(sql);
+   if(now<input.now||now<source.state.activity.lastClaimAtMs)return fail('invalid_clock');
+   const p=await prepare(sql,scope,source,now),command=validateGameCommand({type:'claim'}),hash=await port.hashCommand(command);
+   const requestId=SCOUTING_PREFIX+digest([scope.accountId,scope.characterId,source.revision]);
+   const prior=await sql.query<{receipt:unknown}>('select public.read_online_game_receipt_server_v1($1::uuid,$2) as receipt',[scope.accountId,requestId]);
+   if(prior.rows.length!==1||json(prior.rows[0].receipt)!==null||!/^[a-f0-9]{64}$/.test(hash))return fail('scouting_settlement_receipt_conflict');
+   const result=executeGameCommand(p.state,command,now,{...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:requestId,adminQa:false,gatheringRateReview:previous?worldBossGatheringRateHookV126(previous.frozen):undefined});
+   if(result.state.character?.id!==scope.characterId)return fail('scouting_character_changed');
+   assertNoQueue(result.state);
+   const next=result.state.activity;
+   if(next&&(next.kind!==source.state.activity.kind||next.targetId!==source.state.activity.targetId||next.startedAtMs!==source.state.activity.startedAtMs||next.lastClaimAtMs!==now||digest(next.soloHuntTreeV2)!==digest(source.state.activity.soloHuntTreeV2)))return fail('scouting_settlement_boundary_unverified');
+   if(previous&&next)assertActivity(result.state,previous);
+   const {saved}=await commitStep(sql,scope,source,p,command,result,now,requestId,hash);
+   if(previous&&!next)await saveSnapshot(sql,scope,previous,null);
+   else if(previous)assertActivity(saved.state,previous);
+   return {state:saved.state,revision:saved.revision,walletGold:saved.characterGold,now};
+  },
   async preview(scope:Scope){
    check(scope);return pg.transaction(async sql=>{
     await accountLock(sql,scope.accountId);
@@ -263,7 +294,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   async execute(request:Request){
    check(request);
    const command=validateGameCommand(request.command);
-   if(!REQUEST.test(request.requestId)||request.requestId.startsWith(INTERNAL_PREFIX)||!Number.isSafeInteger(request.expectedVersion)||request.expectedVersion<0||!/^[a-f0-9]{64}$/.test(request.requestHash)||await port.hashCommand(command)!==request.requestHash)return fail('invalid_gathering_command');
+   if(!REQUEST.test(request.requestId)||(request.requestId.startsWith(INTERNAL_PREFIX)||request.requestId.startsWith(SCOUTING_PREFIX))||!Number.isSafeInteger(request.expectedVersion)||request.expectedVersion<0||!/^[a-f0-9]{64}$/.test(request.requestHash)||await port.hashCommand(command)!==request.requestHash)return fail('invalid_gathering_command');
    const scope:Scope={accountId:request.accountId,characterId:request.characterId};
    return pg.transaction(async sql=>{
     await accountLock(sql,scope.accountId);

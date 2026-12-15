@@ -981,10 +981,11 @@ export function activeCombatRuntimeProjection(state:GameState){
 }
 
 export interface ActiveHuntSkillEffect {atMs:number;name:string;kind:'recovery'|'damage'|'heal'|'shield';amount?:number;source?:'class'|'companion'}
-function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),runeboundReview?:HuntRuneboundCheckpoint23){
+function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),runeboundReview?:HuntRuneboundCheckpoint23,reviewSupplyHorizonSeconds?:number){
  const c=state.character!,activity=state.activity!,startsAtMs=activity?.lastClaimAtMs??nowMs-elapsed*1000;
- const unprepared={...state,character:{...c,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,elapsed),prepared=combatRuntimeDetails(state,monsterId,startsAtMs,elapsed);
- const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',elapsed),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
+ const supplyHorizon=reviewSupplyHorizonSeconds??elapsed;
+ const unprepared={...state,character:{...c,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,supplyHorizon),prepared=combatRuntimeDetails(state,monsterId,startsAtMs,supplyHorizon);
+ const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',supplyHorizon),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
  const seedFor=(index:number)=>regionalHuntSeed(state,monsterId,index);
  const dynamic=!!plain.huntOptions;
  // Build each deterministic hunt only once per settlement. The timeline,
@@ -1215,7 +1216,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
 /** Private comparison using the existing HP, support and food settlement
  * in both lanes. No claim or GameState is returned. The defensive review
  * is one bounded continuous window (not a durable claim cursor). */
-export function reviewOrdinaryHuntRunebound23(state:GameState){
+export function reviewOrdinaryHuntRunebound23(state:GameState,elapsedMs=60000,horizonMs=elapsedMs){
+ if(!Number.isSafeInteger(elapsedMs)||!Number.isSafeInteger(horizonMs)||elapsedMs<0||elapsedMs>horizonMs||horizonMs>300000)throw Error('party_hunt_barrier_invalid_review_window');
  const activity=state.activity;
  if(!state.character||activity?.kind!=='combat'||activity.guardCheckpointReviewV2||
   !activity.soloHuntTreeV2?.compactSkills||(activity.progressFraction??0)!==0||
@@ -1223,11 +1225,17 @@ export function reviewOrdinaryHuntRunebound23(state:GameState){
  const m=MONSTERS.find(x=>x.id===activity.targetId);
  if(!m||m.boss||(activity.combatEnemyHp!==undefined&&activity.combatEnemyHp!==m.hp))
   throw Error('party_hunt_barrier_requires_full_hp_enemy');
- const start=activity.lastClaimAtMs,elapsed=60,end=start+elapsed*1000;
- const baseline=simulateCombat(state,m.id,elapsed,end);
- const projected=simulateCombat(state,m.id,elapsed,end,freshHuntRuneboundCheckpoint23(start));
- const summarize=(v:ReturnType<typeof simulateCombat>)=>({kills:v.kills,hp:v.endHp,foodConsumed:v.foodConsumed,stoppedReason:v.stoppedReason});
- return {baseline:summarize(baseline),projected:summarize(projected),barrier:projected.runeboundReview,reviewOnly:true as const};
+ const start=activity.lastClaimAtMs,elapsed=elapsedMs/1000,end=start+elapsedMs;
+ // Defensive review checkpoints replay a bounded prefix from the exact
+ // locked original save. Freeze the supply horizon so shorter prefixes
+ // do not select a different pressure/tempo projection.
+ const baseline=simulateCombat(state,m.id,elapsed,end,undefined,horizonMs/1000);
+ const projected=simulateCombat(state,m.id,elapsed,end,freshHuntRuneboundCheckpoint23(start),horizonMs/1000);
+ const summarize=(v:ReturnType<typeof simulateCombat>)=>({kills:v.kills,hp:v.endHp,enemyHp:v.enemyHp,
+  foodConsumed:v.foodConsumed,foodConsumedById:v.foodConsumedById,stoppedReason:v.stoppedReason,
+  progressFraction:v.nextProgressFraction,preparationEncounters:v.preparationEncounters});
+ if(!projected.runeboundReview)throw Error('party_hunt_barrier_missing_review_checkpoint');
+ return {startMs:start,throughMs:end,baseline:summarize(baseline),projected:summarize(projected),barrier:projected.runeboundReview,reviewOnly:true as const};
 }
 
 /** A UI-only replay cursor. The underlying saved GameState remains unchanged;

@@ -1,3 +1,4 @@
+import {isPartyGearTierOffered23} from '../../../../backend/src/server/party/weekly-party-gear-tier-policy-23';
 /** Private 2.3 targeted exchange panel. No locally granted items, currency,
  * or optimistic ownership. A host must authenticate every request. */
 import {useEffect,useRef,useState} from 'react';
@@ -24,7 +25,7 @@ function readShop(v:unknown,accountId:string,week:number,family:Family):Shop|nul
  const expected=[...['BOOTS','GLOVES','CAPE'].map(s=>a+'_'+s),...['RING','AMULET'].map(s=>b+'_'+s)];
  if(!record(v)||v.schema!=='party-sigil-exchange-view-23-review'||v.reviewOnly!==true||
   v.accountId!==accountId||v.weekStartMs!==week||!isPartyChestWeek23(week)||v.family!==family||
-  !integer(v.balance,0,2147483647)||!integer(v.gearTier,1,9)||typeof v.eligible!=='boolean'||v.cost!==60||
+  !integer(v.balance,0,2147483647)||!integer(v.gearTier,1,9)||(v.gearTier<=5&&!isPartyGearTierOffered23(family,v.gearTier))||typeof v.eligible!=='boolean'||v.cost!==60||
   (v.purchased!==null&&(typeof v.purchased!=='string'||!expected.includes(v.purchased)))||
   !Array.isArray(v.pieces)||v.pieces.length!==5)return null;
  const pieces:Shop['pieces']=[];
@@ -68,7 +69,7 @@ export function PartySigilExchange23({host,weekStartMs,family}:{host:PartySigilE
   }catch{if(mounted.current){setUncertain(true);setNotice('Exchange not confirmed. Retry the same piece to recover its receipt.');}}
   finally{lock.current=false;if(mounted.current)setBusy(false);}
  };
- const available=!!shop&&shop.eligible&&!shop.purchased&&shop.gearTier<=5&&shop.balance>=60;
+ const available=!!shop&&shop.eligible&&!shop.purchased&&isPartyGearTierOffered23(family,shop.gearTier)&&shop.balance>=60;
  return <SectionV2 title="Party Sigil exchange" domain="social" summary="Private review">
   <Text style={[typography.caption,{color:C.muted}]}>Choose one missing piece from this adventure's collection for 60 Sigils. One exchange per account per event week.</Text>
   <View style={s.row}><Text style={[typography.bodyStrong,s.flex,{color:C.text}]}>Balance: {shop?shop.balance.toLocaleString('en-US'):'Unverified'}</Text>

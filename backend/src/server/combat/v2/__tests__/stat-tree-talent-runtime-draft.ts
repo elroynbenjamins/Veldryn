@@ -4,6 +4,8 @@ import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeRouteV2} from '../sta
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAuthorityDraft} from '../stat-tree-talent-authority-draft';
 import {createTalentRuntimeDraft,talentGemHeadroomDraft,type TalentEventDraft} from '../stat-tree-talent-runtime-draft';
 
+import {TALENT_CHANNEL_CAPS,talentSynergyTotalDraft} from '../stat-tree-talent-synergy-draft';
+
 const input=(classId:ClassIdV2,selectedNodeIds:readonly string[])=>({
  encounterId:'encounter-1',actorId:'hero',accountId:'account',characterId:'character',
  classId,level:60,revision:7,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds,
@@ -44,7 +46,7 @@ assert.deepEqual(speed.dispatch(event('direct_hit',3,1000,{origin:'gem'})),[]);
 assert.deepEqual(speed.dispatch(event('direct_hit',4,1000,{encounterId:'foreign'})),[]);
 assert.deepEqual(speed.dispatch(event('direct_hit',4,1000,{sourceId:'V2_MASTERY:fake'})),[]);
 assert.equal(speed.dispatch(event('direct_hit',5,1000))[0].amount,.02);
-assert.equal(speed.speedBonus(1000),.02);
+assert.ok(Math.abs(speed.speedBonus(1000)-.025)<1e-10,'Windrunner and Fleetstep both contribute');
 assert.equal(speed.speedBonus(6000),0);
 
 // Full Threads spend primes a later cast only, not the spending cast.
@@ -69,11 +71,11 @@ assert.deepEqual(hex.dispatch(event('periodic_hit',3,1000,{effectId:'dot-1',tick
 assert.deepEqual(hex.dispatch(event('periodic_hit',4,2000,{effectId:'dot-2',tickIndex:1})),[]);
 assert.equal(hex.dispatch(event('periodic_hit',5,3000,{effectId:'dot-2',tickIndex:99}))[0].amount,.15);
 
-// Overheal plans use recipient HP cap and strongest-wins in a shared channel.
+// Overheal plans preserve separate sources for bounded channel resolution.
 const dawn=run('DAWNKEEPER',1),ally={id:'ally',hp:1000,maxHp:1000};
 const healed=event('effective_heal',1,0,{target:ally,allies:[ally],attemptedHeal:400,effectiveHeal:0});
 const shields=dawn.dispatch(healed);
-assert.equal(shields.length,1);assert.equal(shields[0].amount,80);assert.equal(shields[0].targetId,'ally');
+assert.equal(shields.length,2);assert.equal(shields[0].amount,80);assert.equal(shields[0].targetId,'ally');
 assert.equal(shields[0].secondary,true);
 assert.deepEqual(dawn.dispatch(event('effective_heal',2,1,{target:ally,allies:[ally],attemptedHeal:400,effectiveHeal:0})),[]);
 assert.deepEqual(dawn.dispatch(event('effective_heal',3,10000,{target:ally,allies:[ally],attemptedHeal:400,effectiveHeal:0,origin:'talent'})),[]);
@@ -82,7 +84,7 @@ assert.deepEqual(dawn.dispatch(event('effective_heal',4,10000,{target:ally,attem
 // Ally targeting uses health ratio and deterministic ID tie break, not order.
 const bastion=run('BASTION',2),a={id:'a',hp:200,maxHp:1000},b={id:'b',hp:200,maxHp:1000};
 const guard=bastion.dispatch(event('resource_spend',1,0,{spent:3,resourceBefore:3,allies:[b,a,hero]}));
-assert.equal(guard.length,1);assert.equal(guard[0].targetId,'a');assert.equal(guard[0].amount,75);
+assert.equal(guard.length,2);assert.ok(guard.every(row=>row.targetId==='a'));assert.equal(guard[0].amount,75);
 const blood=run('DREADGUARD',0);
 assert.equal(blood.dispatch(event('resource_spend',1,0,{spent:5,resourceBefore:5}))[0].amount,62);
 
@@ -107,4 +109,7 @@ assert.equal(talentGemHeadroomDraft(NaN,.12,.20),0);
 const replay=[event('direct_hit',1,0),event('direct_hit',2,1000),event('direct_hit',3,2000)];
 const one=run('WAYFINDER',1),two=run('WAYFINDER',1);
 assert.deepEqual(replay.map(e=>one.dispatch(e)),replay.map(e=>two.dispatch(e)));
+assert.ok(Math.abs(talentSynergyTotalDraft(shields,120)-97.5)<1e-10,'Major retains half-strength shield contribution');
+assert.ok(Math.abs(talentSynergyTotalDraft(guard,120)-90)<1e-10,'Bastion ally shield Major adds value');
+assert.ok(TALENT_CHANNEL_CAPS.outgoing_damage===.25);
 console.log('PASS: isolated talent authority, deterministic trigger plans, queue/cooldown/replay and safety boundaries');

@@ -27,12 +27,23 @@ REVOKE ALL ON private.party_event_deadline_decisions_23_review FROM PUBLIC,anon,
 CREATE FUNCTION private.guard_party_event_deadline_write_23_review()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $pe23$
 DECLARE w private.party_event_weeks_v11%ROWTYPE;
+ s private.party_event_stages_v11%ROWTYPE;
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM private.party_event_enrollment_plans_23_review p
   WHERE p.party_id=NEW.party_id AND p.event_starts_at=NEW.event_starts_at) THEN RETURN NEW; END IF;
  SELECT * INTO w FROM private.party_event_weeks_v11 WHERE party_id=NEW.party_id AND event_starts_at=NEW.event_starts_at FOR UPDATE;
  IF NOT FOUND OR w.status<>'active' OR clock_timestamp()<w.event_starts_at OR clock_timestamp()>=w.event_ends_at
  THEN RAISE EXCEPTION 'PE23_PREPARATION_DEADLINE_PASSED'; END IF;
+ IF TG_TABLE_NAME='party_event_ballots_v17' THEN
+  SELECT * INTO s FROM private.party_event_stages_v11
+   WHERE party_id=NEW.party_id AND event_starts_at=NEW.event_starts_at AND stage=NEW.stage FOR UPDATE;
+  IF NOT FOUND OR w.active_stage<>NEW.stage OR s.vote_locked_at IS NOT NULL
+   OR NEW.cast_at<s.opened_at OR clock_timestamp()>=least(s.opened_at+interval '6 hours',w.event_ends_at)
+   OR NEW.cast_at>clock_timestamp() THEN RAISE EXCEPTION 'PE23_BALLOT_DEADLINE_PASSED'; END IF;
+  -- V17 may have captured the clock before waiting for a row lock.
+  -- Persist the actual accepted time while the authoritative lock is held.
+  NEW.cast_at:=clock_timestamp();
+ END IF;
  RETURN NEW;
 END; $pe23$;
 CREATE TRIGGER party_event_deadline_ballot_23_review BEFORE INSERT ON private.party_event_ballots_v17

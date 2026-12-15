@@ -17,6 +17,7 @@ import type {WorldBossGameplayDispatchV145} from '../online/gameplay';
 import {validateGameCommand} from '../../apps/mobile/src/core/game-commands';
 import {hashGameplayCommandV145,projectGameplayCommandV145} from '../online/gameplay-command-projection-v145';
 import {createWorldBossGameplayPreparationV147,type WorldBossPreparationPolicyV147} from './world-boss-gameplay-preparation-v147';
+import {createWorldBossCompanionCommandV159} from './world-boss-companion-commands-v159';
 import {createWorldBossCombatStartV158,verifyWorldBossCombatCompanionV158} from './world-boss-combat-start-v158';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 
@@ -39,7 +40,7 @@ export const WORLD_BOSS_HOST_GATES_V142=[
  'reciprocal_activity_writers','regional_and_other_combat_authority',
  'normal_gameplay_preparation_and_projection','normal_gameplay_dispatch_and_writer_fence',
  'authoritative_economy_and_commerce','account_erasure_fence_and_cleanup',
- 'operator_job_access','client_revision_and_recovery_contract','ordinary_combat_tree_and_companion_custody'
+ 'operator_job_access','client_revision_and_recovery_contract','ordinary_combat_tree_and_companion_custody','companion_commands_and_scouting_writer_fence'
 ] as const;
 type Gate=typeof WORLD_BOSS_HOST_GATES_V142[number];
 type HostEvidence=Readonly<Partial<Record<Gate,boolean>>>;
@@ -86,7 +87,7 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,polic
  return {schemaReady:blockers.length===0,blockers};
 }
 type Economy=Required<Pick<WorldBossRuntimeConfigV110,'pointDebit'|'pointAccountRead'|'premiumCosmetics'|'grantDelivery'>>;
-type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifyNativeActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'|'project'|'hashCommand'|'prepare'|'prepareCombatStart'|'verifyCombatCompanion'>;
+type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifyNativeActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'|'project'|'hashCommand'|'prepare'|'prepareCombatStart'|'verifyCombatCompanion'|'prepareCompanionCommand'>;
 export interface WorldBossStagingConfigV142{
  enabled:boolean;
  environment:'staging';
@@ -121,7 +122,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   (['hollowroot','sunscar','frostmarch'] as const).some(b=>!Number.isSafeInteger(calendar.worldMaxHp?.[b])||calendar.worldMaxHp[b]<1||calendar.worldMaxHp[b]>10000000000000))return fail('calendar_policy_unverified');
  const hostCheck=async()=>{
   const evidence=await c.readHostEvidence();
-  return WORLD_BOSS_HOST_GATES_V142.filter(g=>(g!=='ordinary_combat_tree_and_companion_custody'||!!c.preparationPolicy.ordinaryCombat)&&evidence?.[g]!==true);
+  return WORLD_BOSS_HOST_GATES_V142.filter(g=>(g!=='ordinary_combat_tree_and_companion_custody'||!!c.preparationPolicy.ordinaryCombat)&&(g!=='companion_commands_and_scouting_writer_fence'||c.preparationPolicy.companionCommands===true)&&evidence?.[g]!==true);
  };
  const requireHost=async()=>{if((await hostCheck()).length)return fail('host_authority_unverified');};
  const readiness=async()=>{
@@ -139,6 +140,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
  const normal=createWorldBossNormalGameplayV138(c.pg,{...c.gameplay,
   prepare:createWorldBossGameplayPreparationV147(c.preparationPolicy),
   prepareCombatStart:createWorldBossCombatStartV158(c.preparationPolicy.ordinaryCombat),verifyCombatCompanion:verifyWorldBossCombatCompanionV158,
+  prepareCompanionCommand:createWorldBossCompanionCommandV159(c.preparationPolicy.companionCommands===true),
   hashCommand:hashGameplayCommandV145,
   async project({accountId,source,prepared,result,nowMs}){
    return projectGameplayCommandV145({accountId,state:prepared.state,result,version:source.revision,serverNow:nowMs,adminQa:false});

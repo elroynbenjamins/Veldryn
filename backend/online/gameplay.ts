@@ -200,7 +200,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     // Only the explicit pre-mutation rejection class can release a mobile
     // pending request. All uncertain transaction/transport errors stay 503.
     if(error instanceof WorldBossCommandRejectedV156){
-     const messages={unsupported_command:'This action is not available in the World Boss gathering preview.',legacy_activity_requires_drain:'An existing activity needs to be settled before this preview can be used.',unsupported_queue:'This activity queue is not supported in the World Boss gathering preview.',combat_build_invalid:'Review Stats & Skills before starting combat.',combat_companion_reserved:'Your selected companion is currently assigned to another activity.'};
+     const messages={unsupported_command:'This action is not available in the World Boss gathering preview.',legacy_activity_requires_drain:'An existing activity needs to be settled before this preview can be used.',unsupported_queue:'This activity queue is not supported in the World Boss gathering preview.',combat_build_invalid:'Review Stats & Skills before starting combat.',combat_companion_reserved:'Your selected companion is currently assigned to another activity.',companion_activity_requires_settlement:'Stop or settle the affected character activity before changing companion progress.'};
      throw new GameplayError(messages[error.code],400);
     }
     throw error;

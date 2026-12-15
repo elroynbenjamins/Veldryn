@@ -10,6 +10,7 @@ import {prepareWorldBossGatheringQueueV140} from './world-boss-gathering-queue-v
 import {GATHERING} from '../../apps/mobile/src/content/skills';
 import {HERB_NODES} from '../../apps/mobile/src/content/herbalism';
 import {isWorldBossNativeForegroundV158,type NativeForegroundV157} from './world-boss-native-activity-v157';
+import {isWorldBossCompanionCommandV159} from './world-boss-companion-commands-v159';
 import {freezeSoloHuntTreeV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {worldBossGatheringRateHookV126} from '../../apps/mobile/src/core/world-boss-gathering-curve-v126';
@@ -52,6 +53,8 @@ export interface WorldBossNormalGameplayPortV138{
  /** New ordinary hunts only: authoritative build and post-loadout companion custody. */
  prepareCombatStart?:(sql:WorldBossSqlV110,scope:Scope,state:GameState,revision:number,nowMs:number)=>Promise<CommandOptions['soloTree']>;
  verifyCombatCompanion?:(sql:WorldBossSqlV110,scope:Scope,state:GameState)=>Promise<void>;
+ /** Scoped preflight for the explicit companion allowlist. Returns a post-reducer custody assertion. */
+ prepareCompanionCommand?:(sql:WorldBossSqlV110,scope:Scope,state:GameState,command:GameCommand)=>Promise<(next:GameState)=>void>;
  verifyActivityFence:GatheringSettlementPortV126['verifyActivityFence'];
  /** Existing native foreground work with no gear snapshot; same external custody proof. */
  verifyNativeActivityFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string)=>Promise<boolean>;
@@ -87,6 +90,7 @@ function nativeStartKind(command:GameCommand):NativeForegroundV157|undefined{
 }
 function classify(command:GameCommand){
  if(command.type==='start'&&command.args?.kind==='combat')return 'combat_start';
+ if(isWorldBossCompanionCommandV159(command.type))return 'companion';
  if(nativeStartKind(command))return 'native_start';
  if(['craft','craft_claim','craft_claim_all','craft_cancel','craft_move','craft_prerequisites','travel',
  'inventory_preference','inventory_seen_all','chat_dock_lines','quick_nav_destinations'].includes(command.type))return 'ordinary';
@@ -306,6 +310,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     const now=await clock(sql);
     if(source.state.activity&&now<source.state.activity.lastClaimAtMs)return fail('invalid_clock');
     const prepared=await prepare(sql,scope,source,now);
+    const companionCheck=operation==='companion'?await (port.prepareCompanionCommand??(()=>{throw new WorldBossCommandRejectedV156('unsupported_command');}))(sql,scope,prepared.state,command):undefined;
     let soloTree:CommandOptions['soloTree'];
     if(operation==='combat_start'){
      if(!port.prepareCombatStart||!port.verifyCombatCompanion)throw new WorldBossCommandRejectedV156('unsupported_command');
@@ -317,6 +322,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
      gatheringRateReview:previous?worldBossGatheringRateHookV126(previous.frozen):undefined,
     });
     if(result.state.character?.id!==scope.characterId)return fail('gathering_character_changed');
+    companionCheck?.(result.state);
     assertNoQueue(result.state);
     let next:Snapshot|null=null;
     const activity=result.state.activity;
@@ -352,6 +358,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     if(operation==='tool'&&next&&activity&&activity.lastClaimAtMs!==now)return fail('gathering_tool_boundary_unsettled');
     const {saved,committed}=await commitStep(sql,scope,source,prepared,command,result,now,request.requestId,request.requestHash);
     if(saved.characterId!==scope.characterId)return fail('gathering_commit_readback_failed');
+    companionCheck?.(saved.state);
     if(next)assertActivity(saved.state,next);
     if(previous?.digest!==next?.digest)await saveSnapshot(sql,scope,previous,next);
     return {response:committed,repeated:false};

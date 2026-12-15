@@ -1,6 +1,6 @@
 /** Unmounted hosted runtime candidate. No production flags are changed here. */
 import {createScoutingHostedDatabaseCandidate,type ScoutingPgPool} from './scouting-hosted-db-candidate';
-import {createScoutingSqlStoreHostedCandidate} from './scouting-sql-store-review';
+import {createScoutingSqlStoreHostedCandidate,type ScoutingCandidateWriteFence} from './scouting-sql-store-review';
 import {ScoutingSettlementTransactionReview} from './scouting-settlement-transaction-review';
 import {ScoutingApplicationService} from '../src/server/exploration/scouting-application';
 import {ScoutingHttpApplication} from '../src/server/exploration/scouting-http-application';
@@ -8,10 +8,10 @@ import {createScoutingHttpHandlerReview} from '../src/server/exploration/scoutin
 import type {ScoutingRepository} from '../src/server/exploration/scouting-persistence';
 import {migrateScoutingHostedCandidate} from './scouting-hosted-migration-candidate';
 import type {ScoutingCutoverEvidence} from '../src/server/exploration/scouting-command-cutover';
-export function createScoutingHostedRuntimeCandidate(input:{pool:ScoutingPgPool;authenticate:(authorization:string)=>Promise<{accountId:string}|null>;enabled?:boolean;cutover:()=>Readonly<ScoutingCutoverEvidence>}){
+export function createScoutingHostedRuntimeCandidate(input:{pool:ScoutingPgPool;authenticate:(authorization:string)=>Promise<{accountId:string}|null>;enabled?:boolean;cutover:()=>Readonly<ScoutingCutoverEvidence>;writeFence?:ScoutingCandidateWriteFence}){
  const enabled=input.enabled===true;
  const db=createScoutingHostedDatabaseCandidate(input.pool);
- const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreHostedCandidate(db),enabled,undefined,true);
+ const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreHostedCandidate(db,input.writeFence),enabled,undefined,true);
  const repository:ScoutingRepository={
   snapshot:(a,c)=>engine.snapshot(a,c),
   dispatch:i=>engine.dispatch(i.accountId,i.characterId,{...i.command,requestId:i.requestId}),

@@ -45,13 +45,15 @@ async function persistAssignments(sql:StarterSqlTransaction,accountId:string,b:S
 export function createScoutingSqlStoreReview(db:StarterSqlDatabase):ScoutingTransactionStore{
  return createScoutingSqlStore(db,'review');
 }
-export function createScoutingSqlStoreHostedCandidate(db:StarterSqlDatabase):ScoutingTransactionStore{
- return createScoutingSqlStore(db,'hosted-candidate');
+/** Optional staging-only reciprocal guard, invoked inside the locked write transaction. */
+export type ScoutingCandidateWriteFence=(sql:StarterSqlTransaction,accountId:string,state:GameState)=>Promise<void>;
+export function createScoutingSqlStoreHostedCandidate(db:StarterSqlDatabase,writeFence?:ScoutingCandidateWriteFence):ScoutingTransactionStore{
+ return createScoutingSqlStore(db,'hosted-candidate',writeFence);
 }
 export function createScoutingSqlStoreProduction(db:StarterSqlDatabase):ScoutingTransactionStore{
  return createScoutingSqlStore(db,'production');
 }
-function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-candidate'|'production'):ScoutingTransactionStore{
+function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-candidate'|'production',writeFence?:ScoutingCandidateWriteFence):ScoutingTransactionStore{
  const historyTable=target==='review'?'scouting_qa.full_history_v1':'private.scouting_full_history_v1';
  return {transact<T>(accountId:string,work:(state:ScoutingTransactionState,now:number)=>{state:ScoutingTransactionState;value:T}){
   if(!uuid(accountId))return Promise.reject(Error('scouting_sql_owner'));
@@ -101,6 +103,7 @@ function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-ca
    const result=work(structuredClone(before),now),after=result.state,updated=durableScoutingHistory(after);
    // A replay or snapshot does not advance the save revision or touch balances.
    if(same(history,updated)&&same(before.ledger.account,after.ledger.account)&&same(before.ledger.characters,after.ledger.characters)&&same(before.ledger.wallets,after.ledger.wallets))return result.value;
+   if(writeFence)await writeFence(sql,accountId,save.state);
    const next=applyScoutingGameReview(save.state,before,after,now);
    await persistAssignments(sql,accountId,before,after,now);
    const a=after.ledger.account;

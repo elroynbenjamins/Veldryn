@@ -32,6 +32,7 @@ for(const row of report.results.filter(r=>r.arm==='baseline')){
 }
 for(const comparison of comparisons.hybridComparisons)assert.equal(comparison.points,30);
 assert.equal(comparisons.talentCoverage.length,classIds.length*12);
+assert.equal(comparisons.layoutCapLoss.length,classIds.length*(endgame?12:includeThreePath?7:6));
 assert.ok(comparisons.talentCoverage.every(n=>n.allocatedRuns>0&&n.positiveRuns<=n.allocatedRuns&&n.projectionAvailableRuns<=n.allocatedRuns));
 console.error('Unobserved talent nodes (scenario dependent): '+comparisons.unobservedTalentNodes.join(', '));
 console.log(JSON.stringify({report,comparisons}));

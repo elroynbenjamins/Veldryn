@@ -5,15 +5,17 @@ import {endgameMasteryLayoutsDraft,type EndgameMasteryKindDraft} from './stat-tr
  * player builds. Gear, skills, encounters and RNG are supplied independently.
  */
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
-import {statTreeV2,statTreeSanitizeV2,statTreePathSpentV2} from './stat-tree-constellation.generated';
+import {statTreeV2,statTreeSanitizeV2,statTreePathSpentV2,statTreeTotalsV2} from './stat-tree-constellation.generated';
 import {compileConstellationV2} from './stat-tree-constellation-authority';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft} from './stat-tree-talent-authority-draft';
 
+export type MasteryCapLossDraft=Readonly<{stat:string;raw:number;effective:number;lost:number}>;
 export interface MasteryBuildFixtureDraft{
  readonly id:string;readonly classId:ClassIdV2;readonly level:number;
  readonly kind:'specialized'|'hybrid'|'three_path'|EndgameMasteryKindDraft;
  readonly paths:readonly number[];readonly selectedNodeIds:readonly string[];
  readonly staticStats:Readonly<Record<string,number>>;
+ readonly staticCapLoss:readonly MasteryCapLossDraft[];
  readonly talentNodeIds:readonly string[];readonly pathSpent:readonly number[];
 }
 const order=(a:string,b:string)=>a<b?-1:a>b?1:0;
@@ -26,12 +28,17 @@ function fixture(cls:ClassIdV2,kind:MasteryBuildFixtureDraft['kind'],paths:reado
  if(selected.length!==budget||new Set(selected).size!==budget||
     statTreeSanitizeV2(tree,selected,level,true).length!==budget)throw Error('mastery_build_fixture_invalid_'+cls+'_'+kind);
  const staticStats=compileConstellationV2(cls,level,selected);
+ const staticCapLoss=Object.freeze(statTreeTotalsV2(tree,selected).flatMap(({stat,amount:raw})=>{
+  const effective=staticStats[stat];
+  if(!Number.isSafeInteger(effective)||effective>raw)throw Error('mastery_build_fixture_cap_'+stat);
+  return raw>effective?[Object.freeze({stat,raw,effective,lost:raw-effective})]:[];
+ }).sort((a,b)=>order(a.stat,b.stat)));
  const id=cls+':'+kind+':'+paths.join('-');
  const token=issueTalentAuthorityDraft({encounterId:'qa:'+id,actorId:'hero',accountId:'qa-account',characterId:'qa-character',
   classId:cls,level,revision:1,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds:selected});
  const talentNodeIds=readTalentAuthorityDraft(token).talents.map(t=>t.nodeId).sort(order);
  return Object.freeze({id,classId:cls,kind,level,paths:Object.freeze([...paths]),selectedNodeIds:Object.freeze([...selected]),
-  staticStats,talentNodeIds:Object.freeze(talentNodeIds),pathSpent:Object.freeze(statTreePathSpentV2(tree,selected))});
+  staticStats,staticCapLoss,talentNodeIds:Object.freeze(talentNodeIds),pathSpent:Object.freeze(statTreePathSpentV2(tree,selected))});
 }
 export function masteryBuildFixturesDraft():readonly MasteryBuildFixtureDraft[]{
  const fixtures:MasteryBuildFixtureDraft[]=[];

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {masteryBuildFixturesDraft,masteryEndgameBuildFixturesDraft} from '../stat-tree-mastery-build-fixtures';
-import {statTreeV2,statTreeMasteryInvestmentValidV2} from '../stat-tree-constellation.generated';
+import {statTreeV2,statTreeMasteryInvestmentValidV2,statTreeTotalsV2} from '../stat-tree-constellation.generated';
 const rows=masteryBuildFixturesDraft();
 assert.equal(rows.length,63);
 assert.equal(new Set(rows.map(r=>r.id)).size,63);
@@ -34,3 +34,13 @@ for(const row of endgame){
 }
 assert.deepEqual(masteryEndgameBuildFixturesDraft(),endgame);
 console.log('PASS: 108 actual graph/authority endgame fixtures');
+
+for(const row of [...rows,...endgame]){
+ const raw=statTreeTotalsV2(statTreeV2(row.classId),row.selectedNodeIds);
+ const expected=raw.filter(t=>t.amount>row.staticStats[t.stat]).map(t=>({stat:t.stat,raw:t.amount,effective:row.staticStats[t.stat],lost:t.amount-row.staticStats[t.stat]})).sort((a,b)=>a.stat<b.stat?-1:a.stat>b.stat?1:0);
+ assert.deepEqual(row.staticCapLoss,expected);
+ assert.ok(row.staticCapLoss.every(t=>t.lost>0&&t.raw-t.effective===t.lost));
+ assert.ok(Object.isFrozen(row.staticCapLoss));
+}
+assert.ok(endgame.some(r=>r.classId==='BASTION'&&r.staticCapLoss.some(t=>t.stat==='wardBps'&&t.effective===720&&t.raw>t.effective)));
+console.log('PASS: allocation raw/effective cap loss is measured per stat, not summed across heterogeneous units');

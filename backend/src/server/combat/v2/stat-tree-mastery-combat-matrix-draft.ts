@@ -140,7 +140,7 @@ export function masteryCombatMatrixDraft(options:MatrixOptions={}){
  const fixtures=(pointBudget==='endgame'?masteryEndgameBuildFixturesDraft():masteryBuildFixturesDraft()).filter(b=>classes.includes(b.classId)&&(options.includeThreePath!==false||(b.kind!=='three_path'&&b.kind!=='endgame_three_path')));
  const plannedCases=fixtures.length*2*scenarios.length*seeds.length;
  if(plannedCases>maxCases)return fail('case_budget');
- const results: Array<{buildId:string;classId:ClassIdV2;kind:MasteryBuildFixtureDraft['kind'];paths:readonly number[];points:number;specializationId:string;scenario:MasteryScenarioDraft;seed:number;arm:MasteryReviewArmDraft;metrics:ReturnType<typeof summarizeMasteryCombatDraft>}>=[];
+ const results: Array<{buildId:string;classId:ClassIdV2;kind:MasteryBuildFixtureDraft['kind'];paths:readonly number[];points:number;staticCapLoss:MasteryBuildFixtureDraft['staticCapLoss'];specializationId:string;scenario:MasteryScenarioDraft;seed:number;arm:MasteryReviewArmDraft;metrics:ReturnType<typeof summarizeMasteryCombatDraft>}>=[];
  for(const build of fixtures)for(let specIndex=0;specIndex<2;specIndex++)for(const scenario of scenarios)for(const seed of seeds){
   const base=inputFor(build.classId,specIndex,scenario,seed),original=JSON.stringify(base);
   const allocation={encounterId:'qa:'+base.seed,actorId:'QA_PLAYER_HERO',accountId:'qa-account',characterId:'qa-character',
@@ -154,7 +154,7 @@ export function masteryCombatMatrixDraft(options:MatrixOptions={}){
    const metrics=summarizeMasteryCombatDraft(result);
    if(arm!=='full'&&(metrics.observedTalentTraceEvents!==0||metrics.talentCoverage.length!==0))fail('unexpected_talent_trace');
    if(arm==='full'&&JSON.stringify(metrics.talentCoverage.map(r=>r.nodeId).sort())!==JSON.stringify([...build.talentNodeIds].sort()))fail('missing_talent_coverage');
-   results.push({buildId:build.id,classId:build.classId,kind:build.kind,paths:build.paths,points:build.selectedNodeIds.length,
+   results.push({buildId:build.id,classId:build.classId,kind:build.kind,paths:build.paths,points:build.selectedNodeIds.length,staticCapLoss:build.staticCapLoss,
     specializationId:base.players[0].combatV2!.specializationId,scenario,seed,arm,metrics});
   }
  }
@@ -186,7 +186,7 @@ export function compareMasteryCombatMatrixDraft(report:MatrixResultDraft){
  const buildComparisons=[...groups.values()].map(rows=>{
   const baseline=rows.find(r=>r.arm==='baseline'),staticOnly=rows.find(r=>r.arm==='static_only'),full=rows.find(r=>r.arm==='full');
   if(rows.length!==3||!baseline||!staticOnly||!full)return fail('comparison_arm_missing');
-  return {buildId:full.buildId,classId:full.classId,kind:full.kind,paths:full.paths,points:full.points,
+  return {buildId:full.buildId,classId:full.classId,kind:full.kind,paths:full.paths,points:full.points,staticCapLoss:full.staticCapLoss,
    specializationId:full.specializationId,scenario:full.scenario,seed:full.seed,
    staticVsBaseline:marginal(staticOnly.metrics,baseline.metrics),
    conditionalVsStatic:marginal(full.metrics,staticOnly.metrics),
@@ -226,5 +226,6 @@ export function compareMasteryCombatMatrixDraft(report:MatrixResultDraft){
   byTalent.set(key,entry);
  }
  const talentCoverage=[...byTalent.values()].sort((a,b)=>a.nodeId.localeCompare(b.nodeId));
- return {buildComparisons,hybridComparisons,endgameComparisons,talentCoverage,unobservedTalentNodes:talentCoverage.filter(r=>!r.positiveRuns&&!r.projectionAvailableRuns).map(r=>r.nodeId)};
+ const layoutCapLoss=[...new Map(report.results.map(r=>[r.buildId,{buildId:r.buildId,classId:r.classId,kind:r.kind,points:r.points,staticCapLoss:r.staticCapLoss}])).values()];
+ return {buildComparisons,hybridComparisons,endgameComparisons,talentCoverage,layoutCapLoss,unobservedTalentNodes:talentCoverage.filter(r=>!r.positiveRuns&&!r.projectionAvailableRuns).map(r=>r.nodeId)};
 }

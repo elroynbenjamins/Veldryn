@@ -163,3 +163,37 @@ settlement records. Staging now holds 16 users and 15 saves.
 
 Nothing in this rehearsal activates anything. Every new encounter still
 defaults to legacy generation 1, and the release fence returns false.
+
+## Step 3 — compatible consumers deployed to staging
+
+Run `49631180653` of `supabase-deploy.yml`, dispatched manually from `main`
+at `3b15e3302` with `environment=staging`, `functions_only=true`,
+`deploy_coop=true` and every `enable_*` activation input left false.
+
+| Step | Result |
+|---|---|
+| Verify committed gameplay Edge bundle and skill capability | success |
+| Clear unsupported gameplay skill authority | success |
+| Deploy gameplay function | success |
+| Deploy coop function | success |
+| Deploy choice-loadouts function | skipped (not requested) |
+| Apply migrations | skipped (`functions_only`) |
+| Enable server-authoritative Stat Tree | skipped |
+| Enable server-authoritative co-op Stat Tree | skipped |
+| Enable compact solo/hunt Skills 2.0 authority | skipped |
+
+Both endpoints serve and reject unauthenticated requests with HTTP 401
+`invalid_session`. The committed bundles carry the native effect identities
+the cutover needs (`effect2_` appears 111 times in gameplay and 100 times in
+coop) and CI's own bundle verification step passed against them.
+
+The database was unchanged by the deployment: the release fence still returns
+false, no receipt or expedition row carries a non-legacy version, and the QA
+save remains at revision 33 with its 33 legacy settlements.
+
+### Still open after step 3
+
+An authenticated end-to-end pass through the deployed endpoints as a signed-in
+player was NOT performed. No credential was created for the QA identity and no
+session token was minted. That pass needs a staging build of the app driven by
+a real sign-in, and should be completed before step 4 activation is considered.

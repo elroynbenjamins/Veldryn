@@ -1,7 +1,8 @@
 /** Controlled gathering collection / equip screen. Exact copy IDs only.
  * Preview below never writes an account or grants a real item. */
 import {useRef,useState} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
+import {worldBossGatheringArtworkSourceV146} from '../theme/world-boss-gathering-assets-v146';
 import {useGameTheme} from '../theme/ThemeContext';
 import {WORLD_BOSS_GATHERING_SETS_V64,WORLD_BOSS_GATHERING_SLOTS,type GatheringGearSlotV64,type WorldBossGatheringSkillV64} from '../content/world-boss-gathering-catalog-review';
 import {reviewGatheringRewardChannelsV2} from '../core/gathering-speed-v2-review';
@@ -50,8 +51,9 @@ export function WorldBossGatheringCollectionPanelV130({view,characters,onSelect,
   <View style={[s.stats,{backgroundColor:C.panel2}]}><View style={s.flex}><Text style={{color:C.muted,fontSize:11}}>COLLECTED</Text><Text style={[s.number,{color:C.accent}]}>{ownedCount} / 10</Text></View><View style={s.flex}><Text style={{color:C.muted,fontSize:11}}>EQUIPPED</Text><Text style={[s.number,{color:C.good}]}>{count} / 10</Text></View></View>
   <View style={s.grid}>{WORLD_BOSS_GATHERING_SLOTS.map(slot=>{
    const copy=equippedBySlot.get(slot),n=view.ownedSlots[slot]??0;
+   const art=worldBossGatheringArtworkSourceV146(set.setId+'_'+slot.toUpperCase());
    return <Pressable key={slot} accessibilityRole="button" accessibilityState={{selected:view.slot===slot,disabled:blocked}} disabled={blocked} onPress={()=>onSelect(view.characterId,view.skill,slot)} style={[s.slot,{borderColor:view.slot===slot?C.accent:copy?C.good:C.line,backgroundColor:C.stage}]}>
-    <Text style={{color:copy?RARITY[copy.roll.rarity]:n?C.accent:C.disabled,fontSize:22}}>{GLYPH[slot]}</Text><Text style={{color:C.text,fontSize:10,fontWeight:'700'}}>{SLOT_LABEL[slot]}</Text><Text style={{color:copy?C.good:C.muted,fontSize:10}}>{copy?'Equipped':n?n+' owned':'Missing'}</Text>
+    {art?<Image source={art} resizeMode="contain" accessible={false} style={{width:34,height:34,opacity:copy||n?1:.35}}/>:<Text style={{color:copy?RARITY[copy.roll.rarity]:n?C.accent:C.disabled,fontSize:22}}>{GLYPH[slot]}</Text>}<Text style={{color:C.text,fontSize:10,fontWeight:'700'}}>{SLOT_LABEL[slot]}</Text><Text style={{color:copy?C.good:C.muted,fontSize:10}}>{copy?'Equipped':n?n+' owned':'Missing'}</Text>
    </Pressable>;
   })}</View>
   <View style={[s.detail,{backgroundColor:C.panel2}]}><Text style={[s.value,{color:C.text}]}>Gathering bonuses</Text><View style={s.row}><Text style={{color:C.muted}}>Raw equipment speed rating</Text><Text style={[s.value,{color:C.good}]}>+{PCT(speed)}</Text></View><View style={s.row}><Text style={{color:C.muted}}>Skill XP</Text><Text style={[s.value,{color:C.good}]}>+{PCT(Math.round((channels.xpMultiplier-1)*10000))}</Text></View><View style={s.row}><Text style={{color:C.muted}}>Relative rare chance</Text><Text style={[s.value,{color:C.good}]}>+{PCT(Math.round((channels.rareChanceMultiplier-1)*10000))}</Text></View>
@@ -62,7 +64,10 @@ export function WorldBossGatheringCollectionPanelV130({view,characters,onSelect,
   {!view.canEquip?<Text style={{color:C.warning,fontSize:12}}>Finish active activities before changing equipment.</Text>:null}
   {!view.copies.length?<Text style={{color:C.muted,fontSize:12}}>No copies in this slot yet. World Boss chests have a 10% equipment chance.</Text>:null}
   {view.copies.map(copy=><View key={copy.instanceId} style={[s.detail,{backgroundColor:C.panel2,borderLeftWidth:3,borderLeftColor:RARITY[copy.roll.rarity]??C.line}]}>
-   <Text style={[s.value,{color:RARITY[copy.roll.rarity]??C.text}]}>{copy.name}</Text><Text style={{color:C.muted,fontSize:12}}>{label(copy.roll.rarity)} · Quality {copy.roll.quality}</Text>
+   <View style={[s.row,{justifyContent:'flex-start'}]}>
+    {worldBossGatheringArtworkSourceV146(copy.roll.itemId)?<Image source={worldBossGatheringArtworkSourceV146(copy.roll.itemId)} resizeMode="contain" style={{width:48,height:48}} accessible={false}/>:<Text style={{color:C.muted,fontSize:24}}>{GLYPH[copy.roll.slot]}</Text>}
+    <View style={s.flex}><Text style={[s.value,{color:RARITY[copy.roll.rarity]??C.text}]}>{copy.name}</Text><Text style={{color:C.muted,fontSize:12}}>{label(copy.roll.rarity)} · Quality {copy.roll.quality}</Text></View>
+   </View>
    <Text style={{color:C.good,fontSize:13}}>+{PCT(copy.roll.gatheringSpeedBasisPoints)} gathering speed</Text>
    {copy.roll.bonusStats.map(a=><Text key={a.stat} style={{color:C.text,fontSize:12}}>+{PCT(a.bonusBasisPoints)} {AFFIX[a.stat]}</Text>)}
    {copy.holder==='other_character'?<Text style={{color:C.warning,fontSize:12}}>Equipped on another character</Text>:action(copy.holder==='selected_character'?'Unequip':'Equip',()=>void move(copy.holder==='selected_character'?null:copy.instanceId),blocked||!view.canEquip)}

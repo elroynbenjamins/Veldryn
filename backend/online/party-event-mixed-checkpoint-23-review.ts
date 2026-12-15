@@ -1,0 +1,102 @@
+/** Disposable QA only. A checkpoint advances a complete activity leg in
+ * each nonterminal lane, not a caller-selected clock interval. All state
+ * and receipts originate from the server engine under the source fence. */
+import {randomUUID} from 'node:crypto';
+import type {ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
+import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
+const version='party-mixed-checkpoint-23-review-v1' as const;
+const MAX_STEPS=32,MAX_RECORD=2*1024*1024,MAX_CHAIN=32*1024*1024;
+type Scope={accountId:string;characterId:string;expectedRevision:number;requestId:string};
+export type PartyMixedCheckpointRequest23=Scope&({kind:'begin';durationMs:number}|{kind:'status'}|{kind:'advance';expectedSequence:number;expectedDigest:string});
+type Authority={sourceDigest:string;equipmentDigest:string;buildDigest:string;startedAtMs:number;now:number;maxDurationMs:number};
+type Frozen={version:typeof version;scope:Scope;sourceDigest:string;equipmentDigest:string;buildDigest:string;startedAtMs:number;endMs:number};
+type Pair={baseline:unknown;projected:unknown};
+type Session={id:string;snapshot:unknown;snapshot_digest:string}&Record<string,unknown>;
+type Step={sequence:number;prior_digest:string|null;projection:unknown;checkpoint_digest:string}&Record<string,unknown>;
+const sha=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
+const int=(x:unknown,min:number,max:number):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<=max;
+const decode=<T>(x:unknown):T=>(typeof x==='string'?JSON.parse(x):x) as T;
+function fail(reason:string):never{throw Error('party_mixed_checkpoint_23_'+reason);}
+function pack(value:unknown){
+ const json=JSON.stringify(value);
+ if(typeof json!=='string'||Buffer.byteLength(json,'utf8')>MAX_RECORD)fail('record_budget');
+ return json;
+}
+export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,request:PartyMixedCheckpointRequest23,authority:Authority,engine:{
+ begin(endMs:number):P;advance(previous:P,endMs:number):Promise<P>;
+ validate(value:P,endMs:number):void;validateTransition(previous:P,next:P,endMs:number):void;completed(value:P):boolean;
+}){
+ if(process.env.NODE_ENV==='production')fail('unreleased');
+ if(!request||!uuid(request.accountId)||!uuid(request.characterId)||!int(request.expectedRevision,1,Number.MAX_SAFE_INTEGER)||
+  typeof request.requestId!=='string'||!/^[A-Za-z0-9:_-]{8,128}$/.test(request.requestId)||
+  !sha(authority.sourceDigest)||!sha(authority.equipmentDigest)||!sha(authority.buildDigest)||
+  !int(authority.startedAtMs,0,Number.MAX_SAFE_INTEGER)||!int(authority.now,authority.startedAtMs+1000,Number.MAX_SAFE_INTEGER)||
+  !int(authority.maxDurationMs,1000,300000)||
+  (request.kind==='begin'?!int(request.durationMs,1000,authority.maxDurationMs):
+   request.kind==='status'?false:request.kind!=='advance'||!int(request.expectedSequence,0,MAX_STEPS-1)||!sha(request.expectedDigest)))fail('scope');
+ const scope:Scope={accountId:request.accountId,characterId:request.characterId,expectedRevision:request.expectedRevision,requestId:request.requestId};
+ const readSession=()=>tx.query<Session>('SELECT id::text AS id,snapshot,snapshot_digest FROM private.party_event_mixed_review_sessions_23 WHERE account_id=$1::uuid AND request_id=$2 FOR UPDATE',[scope.accountId,scope.requestId]);
+ let sessions=(await readSession()).rows,created=false,wrote=false;
+ if(sessions.length>1)fail('ambiguous_session');
+ if(!sessions.length){
+  if(request.kind!=='begin')fail('missing_session');
+  const endMs=authority.startedAtMs+request.durationMs;
+  if(endMs>authority.now)fail('future_horizon');
+  const f:Frozen={version,scope,sourceDigest:authority.sourceDigest,equipmentDigest:authority.equipmentDigest,buildDigest:authority.buildDigest,startedAtMs:authority.startedAtMs,endMs};
+  const id=randomUUID(),hash=digest(f),initial=engine.begin(endMs);engine.validate(initial,endMs);
+  const json=pack(initial);
+  const checkpoint=digest({id,source:hash,sequence:0,prior:null,projection:JSON.parse(json)});
+  await tx.query('INSERT INTO private.party_event_mixed_review_sessions_23(id,account_id,character_id,request_id,source_revision,started_ms,end_ms,snapshot,snapshot_digest) VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8::jsonb,$9)',[id,scope.accountId,scope.characterId,scope.requestId,scope.expectedRevision,f.startedAtMs,endMs,pack(f),hash]);
+  await tx.query('INSERT INTO private.party_event_mixed_review_steps_23(session_id,sequence,prior_digest,projection,checkpoint_digest) VALUES($1::uuid,0,NULL,$2::jsonb,$3)',[id,json,checkpoint]);
+  sessions=(await readSession()).rows;
+  if(sessions.length!==1||sessions[0].id!==id||sessions[0].snapshot_digest!==hash)fail('session_readback');
+  created=wrote=true;
+ }
+ const s=sessions[0],f=decode<Frozen>(s.snapshot);
+ if(!uuid(s.id)||!f||f.version!==version||digest(f)!==s.snapshot_digest||digest(f.scope)!==digest(scope)||
+  f.sourceDigest!==authority.sourceDigest||f.equipmentDigest!==authority.equipmentDigest||f.buildDigest!==authority.buildDigest||
+  f.startedAtMs!==authority.startedAtMs||!int(f.endMs-f.startedAtMs,1000,authority.maxDurationMs)||f.endMs>authority.now||
+  (request.kind==='begin'&&request.durationMs!==f.endMs-f.startedAtMs))fail('session_conflict');
+ const meta=(await tx.query<{sequence:number;prior_digest:string|null;checkpoint_digest:string;bytes:string}>(
+  'SELECT sequence,prior_digest,checkpoint_digest,octet_length(projection::text)::text AS bytes FROM private.party_event_mixed_review_steps_23 WHERE session_id=$1::uuid ORDER BY sequence LIMIT 34',[s.id])).rows;
+ if(meta.length<1||meta.length>MAX_STEPS+1||meta.some((row,i)=>row.sequence!==i||!sha(row.checkpoint_digest)||
+  row.prior_digest!==(i?meta[i-1].checkpoint_digest:null)||!int(Number(row.bytes),1,MAX_RECORD+65536))||
+  meta.reduce((sum,row)=>sum+Number(row.bytes),0)>MAX_CHAIN)fail('chain_metadata');
+ const read=async(sequence:number)=>{
+  const rows=(await tx.query<Step>('SELECT sequence,prior_digest,projection,checkpoint_digest FROM private.party_event_mixed_review_steps_23 WHERE session_id=$1::uuid AND sequence=$2',[s.id,sequence])).rows;
+  if(rows.length!==1)fail('missing_step');
+  const row=rows[0],projection=decode<P>(row.projection);
+  if(row.sequence!==sequence||row.prior_digest!==(sequence?meta[sequence-1]?.checkpoint_digest:null)||
+   digest({id:s.id,source:s.snapshot_digest,sequence,prior:row.prior_digest,projection})!==row.checkpoint_digest)fail('step_digest');
+  pack(projection);engine.validate(projection,f.endMs);
+  return {row,projection};
+ };
+ let selected=await read(request.kind==='begin'?0:meta.length-1);
+ if(selected.row.checkpoint_digest!==meta[selected.row.sequence].checkpoint_digest)fail('head_digest');
+ if(request.kind==='begin'){
+  if(digest(selected.projection)!==digest(engine.begin(f.endMs)))fail('initial_diverged');
+ }else if(request.kind==='advance'){
+  const prior=await read(request.expectedSequence);
+  if(prior.row.checkpoint_digest!==request.expectedDigest)fail('stale_checkpoint');
+  if(request.expectedSequence<meta.length-1){
+   selected=await read(request.expectedSequence+1);
+   if(selected.row.checkpoint_digest!==meta[selected.row.sequence].checkpoint_digest)fail('retry_digest');
+   engine.validateTransition(prior.projection,selected.projection,f.endMs);
+  }else{
+   if(engine.completed(prior.projection))fail('already_completed');
+   const previousHash=digest(prior.projection),next=await engine.advance(prior.projection,f.endMs);
+   if(digest(prior.projection)!==previousHash)fail('mutated_prior');
+   engine.validate(next,f.endMs);engine.validateTransition(prior.projection,next,f.endMs);
+   const sequence=request.expectedSequence+1,json=pack(next);
+   if(meta.reduce((sum,row)=>sum+Number(row.bytes),0)+Buffer.byteLength(json,'utf8')+65536>MAX_CHAIN)fail('chain_budget');
+   const hash=digest({id:s.id,source:s.snapshot_digest,sequence,prior:request.expectedDigest,projection:JSON.parse(json)});
+   await tx.query('INSERT INTO private.party_event_mixed_review_steps_23(session_id,sequence,prior_digest,projection,checkpoint_digest) VALUES($1::uuid,$2,$3,$4::jsonb,$5)',[s.id,sequence,request.expectedDigest,json,hash]);
+   selected=await read(sequence);
+   if(selected.row.checkpoint_digest!==hash||digest(selected.projection)!==digest(next))fail('readback');
+   wrote=true;
+  }
+ }
+ return {projection:selected.projection,wrote,metadata:{version,sessionId:s.id,sequence:selected.row.sequence,checkpointDigest:selected.row.checkpoint_digest,
+  endMs:f.endMs,completed:engine.completed(selected.projection),replayed:!wrote,created,reviewOnly:true as const,rewardsGranted:false as const}};
+}

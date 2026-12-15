@@ -13,6 +13,8 @@ import {createExistingWorldBossActivityPortsV137} from './world-boss-existing-ac
 import {createWorldBossNormalGameplayV138,type WorldBossNormalGameplayPortV138} from './world-boss-normal-gameplay-v138';
 import {createWorldBossReviewGatewayV131} from './world-boss-gateway-v131';
 import {createWorldBossOperatorJobsV144} from './world-boss-operator-jobs-v144';
+import type {WorldBossGameplayDispatchV145} from '../online/gameplay';
+import {hashGameplayCommandV145,projectGameplayCommandV145} from '../online/gameplay-command-projection-v145';
 
 export const WORLD_BOSS_STAGING_ASSEMBLY_V142_LIVE=false as const;
 const TABLES=['events','accounts','point_contributors','point_donations','gathering_entitlements','gathering_loadouts','gathering_activity_snapshots','gathering_activity_receipts','gathering_moves','premium_cosmetic_purchases','wallets','rankings','replays','rosters','grants'] as const;
@@ -65,7 +67,7 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110){
  return {schemaReady:blockers.length===0,blockers};
 }
 type Economy=Required<Pick<WorldBossRuntimeConfigV110,'pointDebit'|'pointAccountRead'|'premiumCosmetics'|'grantDelivery'>>;
-type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'>;
+type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'|'project'|'hashCommand'>;
 export interface WorldBossStagingConfigV142{
  enabled:boolean;
  environment:'staging';
@@ -74,6 +76,8 @@ export interface WorldBossStagingConfigV142{
  activity:Parameters<typeof createExistingWorldBossActivityPortsV137>[0];
  economy:Economy;
  gameplay:Gameplay;
+ /** Deployment-owned staging account selection, coordinated with all writers. */
+ selectGameplayAccount:WorldBossGameplayDispatchV145['selectAccount'];
  verifyAccessToken:Parameters<typeof createWorldBossReviewGatewayV131>[0]['verifyAccessToken'];
  /** Trusted host evidence, not request-body flags. Actual deployment
   * must establish these checks independently, not return constant true. */
@@ -87,7 +91,7 @@ export interface WorldBossStagingConfigV142{
  verifyOperatorJobAuthority:()=>Promise<boolean>;
 }
 export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfigV142){
- if(!c||c.enabled!==true||c.environment!=='staging'||typeof c.readHostEvidence!=='function'||typeof c.verifyAccessToken!=='function'||typeof c.onWorkerFault!=='function'||typeof c.verifyOperatorJobAuthority!=='function')return fail('staging_assembly_disabled');
+ if(!c||c.enabled!==true||c.environment!=='staging'||typeof c.readHostEvidence!=='function'||typeof c.verifyAccessToken!=='function'||typeof c.onWorkerFault!=='function'||typeof c.verifyOperatorJobAuthority!=='function'||typeof c.selectGameplayAccount!=='function')return fail('staging_assembly_disabled');
  if(!c.economy||typeof c.economy.pointDebit!=='function'||typeof c.economy.pointAccountRead!=='function'||typeof c.economy.grantDelivery!=='function'||
   !c.economy.premiumCosmetics||typeof c.economy.premiumCosmetics.ready!=='function'||typeof c.economy.premiumCosmetics.read!=='function'||typeof c.economy.premiumCosmetics.purchase!=='function')return fail('economy_authority_unverified');
  const calendar=c.calendar?{...c.calendar,worldMaxHp:{...c.calendar.worldMaxHp}}:null;
@@ -112,7 +116,12 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
  };
  const runtime=createWorldBossRuntimeV110({enabled:true,pg:c.pg,chestSecret:c.chestSecret.slice(),pointEventsOnly:true,
   ...c.economy,grantDelivery:delivery,scheduledCharacterReader:activity.scheduledCharacterReader,gatheringActivityFence:activity.gatheringActivityFence,displayName:c.displayName});
- const normal=createWorldBossNormalGameplayV138(c.pg,{...c.gameplay,verifyActivityFence:activity.verifyActivityFence,verifySwitchFence:activity.verifySwitchFence,verifyQueueFence:activity.verifyQueueFence,
+ const normal=createWorldBossNormalGameplayV138(c.pg,{...c.gameplay,
+  hashCommand:hashGameplayCommandV145,
+  async project({accountId,source,prepared,result,nowMs}){
+   return projectGameplayCommandV145({accountId,state:prepared.state,result,version:source.revision,serverNow:nowMs,adminQa:false});
+  },
+  verifyActivityFence:activity.verifyActivityFence,verifySwitchFence:activity.verifySwitchFence,verifyQueueFence:activity.verifyQueueFence,
   verifyAccountWritable:async(sql,accountId)=>{await sql.query('select world_boss_v110.assert_account_writable_v143($1::uuid)',[accountId]);}});
  const gateway=createWorldBossReviewGatewayV131({enabled:true,runtime,verifyAccessToken:c.verifyAccessToken});
  const worker=createWorldBossRewardWorkerV133({enabled:true,pg:c.pg,store:runtime.store,delivery,pointEventsOnly:true,requireErasureEligibility:true,onFault:c.onWorkerFault});
@@ -123,12 +132,21 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   return provisionPointWorldBossCycleV123(camp,calendar.launchMondayUtcMs,index,calendar.worldMaxHp,calendar.expectedContributors,calendar.firstCycleForecastDamage);
  };
  const jobs=createWorldBossOperatorJobsV144({enabled:c.operatorJobsEnabled===true,pg:c.pg,calendar,provision,drain:()=>worker.drain(20),requireOperatorAuthority:requireOperator});
+ const gameplayDispatch:WorldBossGameplayDispatchV145={
+  async selectAccount(accountId){await requireHost();return c.selectGameplayAccount(accountId);},
+  async execute(input){
+   await requireHost();
+   if(await c.selectGameplayAccount(input.accountId)!=='candidate')return fail('gameplay_account_not_selected');
+   return normal.execute(input);
+  }
+ };
  return {
+  gameplayDispatch,
   readiness,
   async handle(input:Parameters<typeof gateway>[0]){await requireHost();return gateway(input);},
   // Server-only gameplay hooks; the ordinary gateway must supply verified
   // account/character identity, canonical request hash and command.
-  async gameplayExecute(input:Parameters<typeof normal.execute>[0]){await requireHost();return normal.execute(input);},
+  async gameplayExecute(input:Parameters<typeof normal.execute>[0]){return gameplayDispatch.execute({...input,command:input.command as Parameters<WorldBossGameplayDispatchV145['execute']>[0]['command']});},
   async gameplayPreview(input:Parameters<typeof normal.preview>[0]){await requireHost();return normal.preview(input);},
   // Operator-only methods, never routed via the authenticated player gateway.
   async drainRewards(limit=20){await requireOperator();return worker.drain(limit);},

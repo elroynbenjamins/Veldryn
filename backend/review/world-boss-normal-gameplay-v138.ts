@@ -30,7 +30,7 @@ const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&
 const json=(x:unknown)=>typeof x==='string'?JSON.parse(x):x;
 const digest=(x:unknown)=>enemyV2SnapshotDigest(x??null);
 type Scope={accountId:string;characterId:string};
-type Request=Scope&{requestId:string;requestHash:string;command:unknown};
+type Request=Scope&{requestId:string;requestHash:string;expectedVersion:number;command:unknown};
 type Source=Awaited<ReturnType<typeof lockedSave>>;
 type CommandOptions=NonNullable<Parameters<typeof executeGameCommand>[3]>;
 type Prepared={state:GameState;walletGold:number;options:Omit<CommandOptions,'characterId'|'accountId'|'eventId'|'adminQa'|'gatheringRateReview'|'queueBoundaryReview'|'settledRosterSwitch'>};
@@ -232,7 +232,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   async execute(request:Request){
    check(request);
    const command=validateGameCommand(request.command),operation=classify(command);
-   if(!REQUEST.test(request.requestId)||request.requestId.startsWith(INTERNAL_PREFIX)||!/^[a-f0-9]{64}$/.test(request.requestHash)||await port.hashCommand(command)!==request.requestHash)return fail('invalid_gathering_command');
+   if(!REQUEST.test(request.requestId)||request.requestId.startsWith(INTERNAL_PREFIX)||!Number.isSafeInteger(request.expectedVersion)||request.expectedVersion<0||!/^[a-f0-9]{64}$/.test(request.requestHash)||await port.hashCommand(command)!==request.requestHash)return fail('invalid_gathering_command');
    const scope:Scope={accountId:request.accountId,characterId:request.characterId};
    return pg.transaction(async sql=>{
     await accountLock(sql,scope.accountId);
@@ -246,7 +246,11 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
      if(!object(receipt)||receipt.requestHash!==request.requestHash||!object(receipt.response))return fail('request_reused');
      return {response:receipt.response,repeated:true};
     }
-    const source=await sourceFor(sql,scope),previous=await loadSnapshot(sql,scope);
+    const source=await sourceFor(sql,scope);
+    // The HTTP handler's preflight version is not a transaction fence.
+    // Recheck under the account lock after idempotent receipt lookup.
+    if(source.revision!==request.expectedVersion)throw Error('stale_state');
+    const previous=await loadSnapshot(sql,scope);
     if(operation==='queue'||hasQueue(source.state))return executeQueue(sql,scope,source,previous,command,request);
     assertNoQueue(source.state);
     if(previous)assertActivity(source.state,previous);

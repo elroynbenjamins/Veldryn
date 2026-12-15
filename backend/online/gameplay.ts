@@ -20,13 +20,21 @@ import type {GameState} from '../../apps/mobile/src/core/types';
 import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
 import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
 import {snapshotEarnedLegacySeasonalClaims} from '../../apps/mobile/src/core/legacy-seasonal-claim';
-import {GATHERING,RECIPES} from '../../apps/mobile/src/content/skills';
-import {HERB_NODES} from '../../apps/mobile/src/content/herbalism';
-import {MONSTERS} from '../../apps/mobile/src/content/monsters';
 import {restoreCumulativeMonsterUnlocks} from '../../apps/mobile/src/core/world-navigation';
-import {gemCombineRecipeV1,gemRefineRecipeV1} from '../../apps/mobile/src/core/gem-progression-v1';
 
+import {hashGameplayCommandV145,projectGameplayCommandV145} from './gameplay-command-projection-v145';
+
+/** Internal, account-scoped staging handoff. Never supplied by request data.
+ * Selection must be stable for the entire account and exclusive across all
+ * normal writers, not inferred from a snapshot that can race another device.
+ */
+export interface WorldBossGameplayDispatchV145{
+ selectAccount(accountId:string):Promise<'normal'|'candidate'>;
+ execute(input:{accountId:string;characterId:string;requestId:string;requestHash:string;expectedVersion:number;command:ReturnType<typeof validateGameCommand>}):Promise<{response:Record<string,unknown>;repeated:boolean}>;
+}
 export interface GameplayServices{
+ /** Unconfigured in edge.ts. No change to ordinary accounts. */
+ worldBossGameplayDispatch?:WorldBossGameplayDispatchV145;
  authenticate(token:string):Promise<string|null>;
  /** Only enable after the verified grant-aware RPC migration is installed. Server configuration, not client input. */
  ultraLuxeGrantAuthority?:boolean;
@@ -70,7 +78,6 @@ interface LoadedGame {frostfallRedeemWindow?:unknown;ultraLuxeCollectionIds?:unk
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
-function canonical(value:unknown):string{if(value===null||typeof value!=='object')return JSON.stringify(value);if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}';}
 
 type AuthenticatePlayer=(token:string)=>Promise<{accountId:string;adminQa:boolean}|null>;
 export function gameplayHandler(services:GameplayServices,authenticatePlayer:AuthenticatePlayer=async token=>{
@@ -120,10 +127,21 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // Activity recording is best effort and independent of the authoritative read.
   const recordActivity=(kind:string)=>services.rpc('record_player_activity_server_v1',{p_account_id:accountId,p_kind:kind}).catch(()=>undefined);
   let body:Record<string,unknown>|undefined,command:ReturnType<typeof validateGameCommand>|undefined,requestHash:string|undefined;
+  let candidateGameplay=false;
   if(request.method==='POST'){
    const raw=await request.text();if(raw.length>16384)return json({error:'request_too_large'},413);
    try{body=JSON.parse(raw);}catch{throw new GameplayError('invalid_json');}if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!['requestId','expectedVersion','command'].includes(key)))throw new GameplayError('invalid_request');
    if(typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{8,128}$/.test(body.requestId)||!Number.isSafeInteger(body.expectedVersion)||(body.expectedVersion as number)<0)throw new GameplayError('invalid_request');
+   // Select before any dedicated mutation/receipt path. Candidate accounts
+   // must never fall back to the ordinary REST commit on an error.
+   if(services.worldBossGameplayDispatch){
+    const mode=await services.worldBossGameplayDispatch.selectAccount(accountId);
+    if(mode!=='normal'&&mode!=='candidate')throw new Error('world_boss_dispatch_unverified');
+    candidateGameplay=mode==='candidate';
+    if(candidateGameplay&&(privateGrants||adminQa))throw new Error('world_boss_dispatch_incompatible');
+   }
+   if(body.requestId.startsWith('wb139_switch_claim_'))throw new GameplayError('invalid_request');
+   if(candidateGameplay&&[ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_UNDO_COMMAND,'event_remembrance_redeem'].includes(String((body.command as {type?:unknown}|undefined)?.type)))throw new GameplayError('world_boss_candidate_command_unavailable',503);
    // Dedicated command has its own strict schema and transactional receipt.
    // Do not feed it into ordinary gameplay validation or its historical replay path.
    if((body.command as {type?:unknown}|undefined)?.type===ULTRA_LUXE_FULL_SET_COMMAND){
@@ -149,7 +167,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     telemetryCommandType=command.type;
    }catch(e){if(e instanceof GameplayError)throw e;throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
    if(command.type.startsWith('qa_')&&!adminQa)throw new GameplayError('admin_qa_required',403);
-   requestHash=await hash(canonical(command));
+   requestHash=await hashGameplayCommandV145(command);
    const [prior]=await Promise.all([
     services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId}),
     recordActivity(command.type.startsWith('event_')?'event_action':'gameplay_action'),
@@ -230,6 +248,19 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const committed=await services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId});
    if(committed){if(committed.requestHash===requestHash){await recordOutcome('replayed');return json(committed.response);}await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}
    await recordOutcome('conflict');return json({error:'stale_state',state,version:loaded.version,serverNow:loaded.serverNow,accountId},409);
+  }
+  // The candidate owns its transaction, clock and state re-read. The REST
+  // snapshot above is only the ordinary HTTP conflict/identity baseline.
+  // No fallback, even for an unsupported command or ambiguous transport error.
+  if(candidateGameplay){
+   if(!services.worldBossGameplayDispatch||!loaded.characterId||state.character?.id!==loaded.characterId||!requestHash)throw new Error('world_boss_dispatch_unverified');
+   failureStage='world_boss_transaction';
+   const committed=await services.worldBossGameplayDispatch.execute({accountId,characterId:loaded.characterId,requestId:String(body.requestId),requestHash,expectedVersion:Number(body.expectedVersion),command});
+   if(!committed||committed.response?.accountId!==accountId||!Number.isSafeInteger(committed.response.version)||typeof committed.repeated!=='boolean')throw new Error('world_boss_dispatch_response_invalid');
+   await recordOutcome(committed.repeated?'replayed':'committed');
+   // Full authoritative response until the two-revision compact wire contract
+   // is verified. Candidate host owns contribution side effects.
+   return json(committed.response);
   }
   // A review cursor has no released renderer or mutation/queue contract.
   // Allow claim and stop even if new candidate starts have been disabled.
@@ -320,33 +351,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,soloTree,storyBossTree});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
   // Translate verified actions using the same current content as the simulation, never client weights.
   failureStage='contribution_projection';
-  const contributions=(adminQa?[]:result.contributions).map(event=>{
-   let metric='',units=event.units;
-   if(event.kind==='gathering'){const target=[...GATHERING,...HERB_NODES].find(row=>row.id===event.contentId);if(!target)throw new Error('unknown_gathering');metric='verified_weighted_gather_actions';return {...event,metric,units:units*target.seconds/22,skillId:target.skillId,questUnits:event.units};}
-   else if(event.kind==='crafting'){
-    metric='verified_weighted_crafts';
-    // Timed gem jobs share the Forge lane, but their dynamic recipe ids are not
-    // listed in RECIPES. They still need to reach the authoritative contribution
-    // projection after a successful claim.
-    const recipe=RECIPES.find(row=>row.id===event.contentId)??gemRefineRecipeV1(event.contentId)??gemCombineRecipeV1(event.contentId);
-    if(!recipe)throw new Error('unknown_recipe');
-    return {...event,metric,units,skillId:recipe.skillId,questUnits:event.units};
-   }
-   else if(event.kind==='boss')metric='verified_regional_boss_kills';
-   else {const monster=MONSTERS.find(row=>row.id===event.contentId);if(!monster)throw new Error('unknown_monster');metric=monster.boss?'verified_regional_boss_kills':'verified_standard_enemy_kills';}
-   return {...event,metric,units};
-  });
-  // Private simulation intervals travel through the service-only commit; QA never contributes.
-  const guildPveEffort=adminQa?[]:(result.reward?.activityResults?.map(segment=>segment.reward)??[result.reward]).flatMap(earned=>earned?.combatEffort?[{kind:'combat',combatEffort:earned.combatEffort}]:[]);
-  const projectSegments=result.reward?.activityResults?.length?result.reward.activityResults:(result.reward&&state.activity?[{activity:state.activity,reward:result.reward}]:[]);
-  // Every verified weekly path contributes to the SAME 20-effort/minute pool and daily cap.
-  // Crafting is counted only from server-verified contribution events, never client-provided units.
-  const guildProjectEffort=adminQa?[]:[
-   ...projectSegments.flatMap(({activity,reward:earned})=>earned.combatEffort?[{kind:'combat',...earned.combatEffort}]:['mining','woodcutting','fishing','herbalism'].includes(activity.kind)&&earned.elapsedSeconds>0?[{kind:'skilling',activity:'gathering',startsAtMs:activity.lastClaimAtMs,endsAtMs:activity.lastClaimAtMs+earned.elapsedSeconds*1000}]:['alchemy','processing'].includes(activity.kind)&&earned.elapsedSeconds>0?[{kind:'crafting',startsAtMs:activity.lastClaimAtMs,endsAtMs:activity.lastClaimAtMs+earned.elapsedSeconds*1000}]:[]),
-   // Count verified instant crafts only when no timed crafting lane was settled.
-   ...(projectSegments.some(({activity})=>activity.kind==='alchemy'||activity.kind==='processing')?[]:contributions.filter(event=>event.kind==='crafting'&&event.units>0).map(event=>({kind:'crafting',units:Math.min(100,event.units)}))),
-  ];
-  const response={guildProjectEffort,guildPveEffort,state:restoreCumulativeMonsterUnlocks(result.state),version:loaded.version+1,serverNow:loaded.serverNow,accountId,reward:result.reward,activity:result.activity,message:result.message,won:result.won,storyBossBattle:result.storyBossBattle,upgrade:result.upgrade,forgeResults:result.forgeResults};
+  const {response,contributions}=projectGameplayCommandV145({state,result,version:loaded.version,serverNow:loaded.serverNow,accountId,adminQa});
   const commitRpc=privateGrants?'commit_online_game_ultra_luxe_v1':'commit_online_game_guild_pve_v1';
   failureStage='transaction_commit';
   const committed=await services.rpc(commitRpc,{p_account_id:accountId,p_expected_version:loaded.version,p_expected_gold:loaded.walletGold,p_request_id:body.requestId,p_request_hash:requestHash,p_response:response,p_contributions:contributions,...(privateGrants?{p_expected_grants:trustedCollectionIds}:{}),...(command.type==='roster_delete'?{p_deleted_character_id:(command.args as {id:string}).id}: {})});

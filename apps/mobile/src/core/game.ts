@@ -981,10 +981,18 @@ export function activeCombatRuntimeProjection(state:GameState){
 }
 
 export interface ActiveHuntSkillEffect {atMs:number;name:string;kind:'recovery'|'damage'|'heal'|'shield';amount?:number;source?:'class'|'companion'}
-function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),runeboundReview?:HuntRuneboundCheckpoint23,reviewSupplyHorizonSeconds?:number,offensiveReview?:HuntOffensiveSet23){
+/** Internal boundary-only review channel. Never an ActiveActivity field. */
+type PartyHuntBoundaryChannel23={
+ source:GameState;
+ priorOffensive?:HuntOffensiveCheckpoint23;
+ throughMs:number;
+ nextOffensive?:HuntOffensiveCheckpoint23;
+};
+function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),runeboundReview?:HuntRuneboundCheckpoint23,reviewSupplyHorizonSeconds?:number,offensiveReview?:HuntOffensiveSet23,boundaryReview?:PartyHuntBoundaryChannel23){
  const c=state.character!,activity=state.activity!,startsAtMs=activity?.lastClaimAtMs??nowMs-elapsed*1000;
  const supplyHorizon=reviewSupplyHorizonSeconds??elapsed;
- const unprepared={...state,character:{...c,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,supplyHorizon),prepared=combatRuntimeDetails(state,monsterId,startsAtMs,supplyHorizon);
+ const frozenSource=boundaryReview?.source??state;
+ const unprepared={...frozenSource,character:{...frozenSource.character!,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,supplyHorizon),prepared=combatRuntimeDetails(frozenSource,monsterId,startsAtMs,supplyHorizon);
  const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',supplyHorizon),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
  const seedFor=(index:number)=>regionalHuntSeed(state,monsterId,index);
  const dynamic=!!plain.huntOptions;
@@ -999,11 +1007,13 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    (activity.progressFraction??0)!==0)
    throw Error('party_offensive_unsupported_hunt_clock');
  }
- let offensiveCheckpoint=offensiveReview?freshHuntOffensiveCheckpoint23(offensiveReview,startsAtMs):undefined;
+ let offensiveCheckpoint=offensiveReview?(boundaryReview?.priorOffensive??freshHuntOffensiveCheckpoint23(offensiveReview,startsAtMs)):undefined;
+ if(offensiveCheckpoint&&(offensiveCheckpoint.throughMs!==startsAtMs||offensiveCheckpoint.setId!==offensiveReview))
+  throw Error('party_offensive_boundary_scope');
  let nextOffensiveIndex=0;
  const offensivePlans=new Map<number,{startMs:number;prior:HuntOffensiveCheckpoint23;end:HuntOffensiveCheckpoint23;procs:readonly HuntSetProc23[];casts:readonly HuntOffensiveCastReview23[]}>();
- let executedOffensiveCasts=0,reviewProgress=0,skippedOffensiveCasts=0,trimmedOffensiveEncounters=0;
- let completedOffensiveEncounters=0,completedOffensiveCasts=0,completedOffensiveProcs=0,completedOffensiveLastProcMs:number|null=null;
+ let executedOffensiveCasts=offensiveCheckpoint?.castCount??0,reviewProgress=0,skippedOffensiveCasts=0,trimmedOffensiveEncounters=0;
+ let completedOffensiveEncounters=0,completedOffensiveCasts=executedOffensiveCasts,completedOffensiveProcs=0,completedOffensiveLastProcMs:number|null=offensiveCheckpoint?.lastProcAtMs??null;
  const offensiveResult=()=>offensiveReview?{
   offensiveSettlementReview:{setId:offensiveReview,completedEncounters:completedOffensiveEncounters,
    completedCasts:completedOffensiveCasts,completedProcs:completedOffensiveProcs,lastCompletedProcAtMs:completedOffensiveLastProcMs,
@@ -1042,7 +1052,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    cycleSeconds:plain.killCycleSeconds*(dynamic?1:startCandy),preparedCycleSeconds:prepared.killCycleSeconds*(dynamic?1:startCandy),
    cycleSecondsForEncounter:dynamic?(index,isPrepared,wallOffsetMs)=>planFor(index,isPrepared,wallOffsetMs).cycleSeconds:undefined,
    candy,candySpeedFactor,trackSegments:true};
- const timeline=offensiveReview?undefined:combatTimeline(timelineInput);
+ const timeline=offensiveReview||boundaryReview?undefined:combatTimeline(timelineInput);
  const segments=timeline?.segments??iterateCombatTimeline(timelineInput);
  const foodOrder=autoEatFoodOrder(c).map(id=>({id,heal:itemDef(id).heal??0})),threshold=Math.max(10,Math.min(90,state.settings.autoEatThresholdPct))/100;
  const foodLeft=new Map<string,number>(foodOrder.map(row=>[row.id,stackQty(state.inventory.stacks,row.id)] as const)),foodSpent=new Map<string,number>();
@@ -1106,7 +1116,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      companion:commonCompanion?{...commonCompanion,incomingDamageMultiplier:runtime.companion.incomingDamageMultiplier}:undefined});
    return runtime.compactSkills?guarded:huntClassSurvivalEvents(guarded,{...classTechniqueInput,...cooldownTiming,classHealingMultiplier:runtime.stats.classHealing});
  };
- if(offensiveReview)enemyHp=prepared.m.hp; // review is always a fresh full-HP encounter
+ if(offensiveReview||boundaryReview)enemyHp=prepared.m.hp; // review is always a fresh full-HP encounter
  if(enemyHp===undefined||!Number.isFinite(enemyHp)){
    const champion=isChampionEncounter(c.id,activity?.startedAtMs??startsAtMs,monsterId,activity?.sessionKills??0);
    const firstPrepared=!!c.preparation?.remainingEncounters;
@@ -1115,6 +1125,9 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  enemyHp=Math.max(0,Math.min(prepared.m.hp,enemyHp));
  if(hp<=1)return {kills:0,completed,championKills:0,foodConsumed:0,foodConsumedById:[] as ItemStack[],endHp:1,enemyHp,stoppedReason:'Too injured',qualifyingActivitySeconds:0,nextProgressFraction:0,preparationEncounters:0,retaliationHistory:retaliationEnabled?[]:undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects,...barrierResult(),...offensiveResult()};
  for(const segment of segments){
+   // This first incremental candidate accepts no timed candy/preparation
+   // transitions. Never consume a partial encounter or its speculative casts.
+   if(boundaryReview&&segment.toFraction!==1)break;
    reviewProgress=segment.toFraction===1?0:segment.toFraction;
    const runtime={...(segment.prepared?prepared:plain),killCycleSeconds:segment.cycleSeconds};
    if(segment.encounterIndex!==activeEncounterIndex){enemyHp=runtime.m.hp;retaliationHistory=[];resetTimedSupport();activeEncounterIndex=segment.encounterIndex;}
@@ -1237,6 +1250,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      if(hp<=1){
        hp=1;stoppedReason=foodOrder.length&&state.settings.stopCombatWhenOutOfFood?'Out of food / too injured':'Too injured';
        qualifyingActivitySeconds=Math.max(0,(hitAtMs-startsAtMs)/1000);
+       if(boundaryReview)boundaryReview.throughMs=hitAtMs;
        break;
      }
    }
@@ -1286,8 +1300,16 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      retaliationHistory=[];
      resetTimedSupport();
      activeEncounterIndex=segment.encounterIndex+1;
+     if(boundaryReview){
+      boundaryReview.throughMs=segment.endsAtMs;
+      boundaryReview.nextOffensive=offensiveCheckpoint;
+      // Do not retain earlier encounter plans in an incremental replay.
+      huntPlans.delete((segment.prepared?'prepared:':'plain:')+segment.encounterIndex);
+      offensivePlans.delete(segment.encounterIndex);
+     }
    }
  }
+ if(boundaryReview)qualifyingActivitySeconds=Math.max(0,(boundaryReview.throughMs-startsAtMs)/1000);
  return {kills:completed.length,completed,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:(timeline?.nextProgressFraction??reviewProgress),preparationEncounters,retaliationHistory:retaliationEnabled?retaliationHistory:undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects,...barrierResult(),...offensiveResult()};
 }
 
@@ -2052,6 +2074,112 @@ export function settlePartyHuntReview23(state:GameState,nowMs:number,setId:Party
 }
 export function settleRuneboundHuntReview23(state:GameState,nowMs:number){
  return settlePartyHuntReview23(state,nowMs,'PE_RUNEBOUND_VIGIL');
+}
+
+/** Nonpaying, server-internal incremental review at full encounter boundaries.
+ * No cursor is accepted by normal gameplay, and reward projection is cumulative
+ * from the original frozen source (NOT a delta to add to earlier projections).
+ * First scope: no preparation or timed combat candy, no queue or mid-fight
+ * resume. Source authority must be verified by the private server caller. */
+export type PartyHuntBoundaryCursor23={
+ version:'party-hunt-boundary-23-review';characterId:string;monsterId:string;
+ startMs:number;endMs:number;throughMs:number;setId:PartyHuntSettlementSet23|null;
+ hp:number;completed:Array<{atMs:number;candy:boolean;champion:boolean}>;
+ foodSpent:ItemStack[];stoppedReason:string;
+ enemyHp:number;retaliationHistory?:TreeRetaliationEntryV2[];
+ supportReady?:CompactSupportCooldownsV2;timedSupport?:CompactTimedSupportStateV2;
+ offensive?:HuntOffensiveCheckpoint23;barrier?:HuntRuneboundCheckpoint23;
+};
+function partyBoundarySource23(source:GameState,endMs:number){
+ const a=source.activity,c=source.character;
+ if(!c||a?.kind!=='combat'||a.guardCheckpointReviewV2||!a.soloHuntTreeV2?.compactSkills||
+  a.queueManaged||a.queueGoal||a.huntGoal||c.activeIdleRuleIdV40||c.activityQueue?.length||c.classTraining||
+  c.preparation||(a.progressFraction??0)!==0||a.startedAtMs!==a.lastClaimAtMs||(a.sessionKills??0)!==0||
+  !Number.isSafeInteger(a.lastClaimAtMs)||a.lastClaimAtMs<0||!Number.isSafeInteger(endMs)||
+  endMs-a.lastClaimAtMs<1000||endMs-a.lastClaimAtMs>300000||endMs>a.lastClaimAtMs+offlineCapSeconds(source)*1000)
+  throw Error('party_boundary_invalid_source');
+ const m=MONSTERS.find(x=>x.id===a.targetId),candy=eventCandyWindow(source,'combat');
+ if(!m||m.boss||!usesDamageDrivenHunts(m.zone)||(a.combatEnemyHp!==undefined&&a.combatEnemyHp!==m.hp)||
+  (candy&&candy.startsAtMs<endMs&&candy.endsAtMs>a.lastClaimAtMs))throw Error('party_boundary_unsupported_hunt');
+ return {a,c,m};
+}
+export function beginPartyHuntBoundaryReview23(source:GameState,endMs:number,setId:PartyHuntSettlementSet23|null):PartyHuntBoundaryCursor23{
+ const {a,c,m}=partyBoundarySource23(source,endMs),startMs=a.lastClaimAtMs;
+ if(setId!==null&&setId!=='PE_RUNEBOUND_VIGIL'&&setId!=='PE_WAYFARERS_PACT'&&setId!=='PE_MOONFANG_PURSUIT'&&setId!=='PE_ECHOHEART_VESTMENT')
+  throw Error('party_boundary_invalid_set');
+ const hp=Math.min(c.currentHp??soloHuntEffectiveStats(source).hp,soloHuntEffectiveStats(source).hp);
+ return {version:'party-hunt-boundary-23-review',characterId:c.id,monsterId:m.id,startMs,endMs,throughMs:startMs,setId,
+  hp,completed:[],foodSpent:[],enemyHp:m.hp,stoppedReason:hp<=1?'Too injured':'',
+  ...(a.compactSupportCooldownsV2?{supportReady:JSON.parse(JSON.stringify(a.compactSupportCooldownsV2))}:{}),
+  ...(a.compactTimedSupportV2?{timedSupport:JSON.parse(JSON.stringify(a.compactTimedSupportV2))}:{}),
+  ...(a.soloHuntRetaliationV2?{retaliationHistory:a.soloHuntRetaliationV2.map(row=>({...row}))}:{}),
+  ...(setId==='PE_RUNEBOUND_VIGIL'?{barrier:freshHuntRuneboundCheckpoint23(startMs)}:
+    setId?{offensive:freshHuntOffensiveCheckpoint23(setId,startMs)}:{})};
+}
+export function advancePartyHuntBoundaryReview23(source:GameState,previous:PartyHuntBoundaryCursor23,targetMs:number){
+ const {a,c,m}=partyBoundarySource23(source,previous.endMs);
+ if(previous.version!=='party-hunt-boundary-23-review'||previous.characterId!==c.id||previous.monsterId!==m.id||
+  previous.startMs!==a.lastClaimAtMs||!Number.isSafeInteger(previous.throughMs)||
+  previous.throughMs<previous.startMs||previous.throughMs>previous.endMs||!Number.isSafeInteger(targetMs)||
+  targetMs<previous.throughMs||targetMs>previous.endMs||previous.completed.length>300||
+  !Number.isFinite(previous.hp)||previous.hp<1||previous.enemyHp!==m.hp&&!previous.stoppedReason)
+  throw Error('party_boundary_scope');
+ if(previous.stoppedReason||targetMs===previous.throughMs)return {cursor:previous,advanced:false,reviewOnly:true as const};
+ if(previous.completed.some((row,i)=>!Number.isSafeInteger(row.atMs)||row.atMs<=previous.startMs||
+  row.atMs>previous.throughMs||row.candy||(i>0&&row.atMs<=previous.completed[i-1].atMs))||
+  (previous.completed[previous.completed.length-1]?.atMs??previous.startMs)!==previous.throughMs||
+  (previous.setId==='PE_RUNEBOUND_VIGIL'?(!previous.barrier||!!previous.offensive||previous.barrier.atMs!==previous.throughMs):
+   previous.setId===null?(!!previous.barrier||!!previous.offensive):
+    (!previous.offensive||!!previous.barrier||previous.offensive.setId!==previous.setId||previous.offensive.throughMs!==previous.throughMs)))
+  throw Error('party_boundary_invalid_prefix');
+ let stacks=source.inventory.stacks.map(row=>({...row}));const seen=new Set<string>();
+ for(const row of previous.foodSpent){
+  if(seen.has(row.itemId)||!autoEatFoodOrder(c).includes(row.itemId)||!Number.isSafeInteger(row.quantity)||
+   row.quantity<=0||row.quantity>stackQty(stacks,row.itemId))throw Error('party_boundary_invalid_food');
+  seen.add(row.itemId);stacks=consume(stacks,row.itemId,row.quantity);
+ }
+ const working:GameState={...source,inventory:{...source.inventory,stacks},
+  character:{...c,currentHp:previous.hp},
+  activity:{...a,lastClaimAtMs:previous.throughMs,progressFraction:0,combatEnemyHp:m.hp,
+   sessionKills:previous.completed.length,sessionChampions:previous.completed.filter(x=>x.champion).length,
+   soloHuntRetaliationV2:previous.retaliationHistory,compactSupportCooldownsV2:previous.supportReady,
+   compactTimedSupportV2:previous.timedSupport}};
+ const channel:PartyHuntBoundaryChannel23={source,priorOffensive:previous.offensive,throughMs:previous.throughMs,nextOffensive:previous.offensive};
+ const sim=simulateCombat(working,m.id,(targetMs-previous.throughMs)/1000,targetMs,previous.barrier,
+  (previous.endMs-previous.startMs)/1000,previous.offensive?.setId,channel);
+ if(channel.throughMs===previous.throughMs&&!sim.stoppedReason)return {cursor:previous,advanced:false,reviewOnly:true as const};
+ const food=new Map(previous.foodSpent.map(row=>[row.itemId,row.quantity]));
+ for(const row of sim.foodConsumedById)food.set(row.itemId,(food.get(row.itemId)??0)+row.quantity);
+ const completed=[...previous.completed,...sim.completed.map(row=>({...row,atMs:Math.round(row.atMs)}))];
+ const throughMs=Math.round(channel.throughMs);
+ const cursor:PartyHuntBoundaryCursor23={...previous,throughMs,hp:sim.endHp,completed,
+  foodSpent:[...food].map(([itemId,quantity])=>({itemId,quantity})),enemyHp:sim.enemyHp,
+  stoppedReason:sim.stoppedReason,retaliationHistory:sim.retaliationHistory,supportReady:sim.supportReady,
+  timedSupport:sim.timedSupport,offensive:channel.nextOffensive,barrier:sim.runeboundReview?.checkpoint};
+ if(!cursor.stoppedReason&&(cursor.enemyHp!==m.hp||(completed[completed.length-1]?.atMs??cursor.startMs)!==throughMs||
+  (cursor.offensive&&cursor.offensive.throughMs!==throughMs)||(cursor.barrier&&cursor.barrier.atMs!==throughMs)))
+  throw Error('party_boundary_incomplete_result');
+ return {cursor,advanced:true,reviewOnly:true as const};
+}
+/** Produce the ordinary cumulative reward projection only once from the
+ * source. A future real claim needs a different atomic reward-delta contract. */
+export function projectPartyHuntBoundaryReward23(source:GameState,cursor:PartyHuntBoundaryCursor23){
+ const {a,m}=partyBoundarySource23(source,cursor.endMs);
+ if(cursor.version!=='party-hunt-boundary-23-review'||cursor.characterId!==source.character!.id||
+  cursor.monsterId!==m.id||cursor.startMs!==a.lastClaimAtMs||cursor.throughMs<cursor.startMs||cursor.throughMs>cursor.endMs)
+  throw Error('party_boundary_projection_scope');
+ const elapsed=(cursor.throughMs-cursor.startMs)/1000;
+ const completed=cursor.completed;
+ const sim:ReturnType<typeof simulateCombat>={kills:completed.length,completed,
+  championKills:completed.filter(row=>row.champion).length,foodConsumed:cursor.foodSpent.reduce((sum,row)=>sum+row.quantity,0),
+  foodConsumedById:cursor.foodSpent,endHp:cursor.hp,enemyHp:cursor.enemyHp,stoppedReason:cursor.stoppedReason,
+  qualifyingActivitySeconds:elapsed,nextProgressFraction:0,preparationEncounters:0,
+  retaliationHistory:cursor.retaliationHistory,supportReady:cursor.supportReady,timedSupport:cursor.timedSupport,
+  lastHit:undefined,lastSkillEffect:undefined,lastSkillEffects:[],offensiveSettlementReview:undefined};
+ const copy=JSON.parse(JSON.stringify(source)) as GameState;
+ const raw=combatRewardFromSimulationV2(copy,m,sim,Math.floor(elapsed)),supply=previewDailySupplyTimedReward(copy,raw,'combat');
+ const result=applyCombatSettlementV2(copy,cursor.throughMs,cursor.throughMs,{shouldStop:false,safety:false,combatRecovery:false},supply,supply.reward,undefined,undefined,undefined,true);
+ return {...result,reviewOnly:true as const,cumulativeNotAdditive:true as const};
 }
 
 export function settleGuardHuntReviewV2(state:GameState,nowMs:number){

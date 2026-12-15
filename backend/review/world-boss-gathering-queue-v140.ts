@@ -75,6 +75,15 @@ export async function prepareWorldBossGatheringQueueV140(sql:WorldBossSqlV110,in
   }
   return settled;
  };
+ boundaryReview.onOfflineRebase=(before,after,discardedMs)=>{
+  const prior=bindings.get(key(before.kind,before.targetId,before.startedAtMs));
+  if(!prior||!exactActivity(before,prior)||!Number.isSafeInteger(discardedMs)||discardedMs<=0||
+   after.kind!==before.kind||after.targetId!==before.targetId||after.startedAtMs!==before.startedAtMs+discardedMs||
+   after.lastClaimAtMs!==nowMs||after.startedAtMs>after.lastClaimAtMs)return fail('gathering_queue_rebase_unverified');
+  const next={...prior,startedAtMs:after.startedAtMs},k=key(after.kind,after.targetId,after.startedAtMs),existing=bindings.get(k);
+  if(existing&&enemyV2SnapshotDigest(existing)!==enemyV2SnapshotDigest(next))return fail('gathering_queue_boundary_conflict');
+  bindings.set(k,next);
+ };
  const binding=(s:GameState)=>{
   const a=s.activity;
   if(s.character?.id!==characterId||!a||!SKILLS.includes(a.kind)||s.character.classTraining||s.character.activityQueueCombatRecovery)return fail('gathering_queue_activity_unverified');
@@ -86,10 +95,11 @@ export async function prepareWorldBossGatheringQueueV140(sql:WorldBossSqlV110,in
  return {boundaryReview,rateReview,
   /** A boundary callback only proposes a launch. Persist only the actual
    * final reducer activity, not every attempted/failed readiness check.
-   * Offline cap start-time rebasing is not yet supported; fail closed. */
+   * Only the reducer's exact reported offline-cap rebase can change a
+   * binding's start timestamp while retaining its original activity ID. */
   finalSnapshot(result:GameState):Snapshot|null{
    if(result.character?.id!==characterId||result.character.classTraining||result.character.activityQueueCombatRecovery||
-    result.character.activityQueue?.some(e=>e.kind!=='gathering'))return fail('gathering_queue_result_unverified');
+    result.character.activityQueue?.some(e=>e.kind!=='gathering'||!GATHERING.some(n=>n.id===e.targetId&&SKILLS.includes(n.skillId))))return fail('gathering_queue_result_unverified');
    return result.activity?seal(binding(result)):null;
   },
   readLaunches:()=>launched.map(l=>({...l}))

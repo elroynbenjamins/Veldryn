@@ -5,7 +5,8 @@
  * certify the standard commit path (including commerce entitlements).
  */
 import {executeGameCommand,validateGameCommand,type GameCommandResult,type GameCommand} from '../../apps/mobile/src/core/game-commands';
-import {previewActivityReward} from '../../apps/mobile/src/core/game';
+import {claimActivity,previewActivityReward} from '../../apps/mobile/src/core/game';
+import {prepareWorldBossGatheringQueueV140} from './world-boss-gathering-queue-v140';
 import {GATHERING} from '../../apps/mobile/src/content/skills';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {worldBossGatheringRateHookV126} from '../../apps/mobile/src/core/world-boss-gathering-curve-v126';
@@ -45,6 +46,8 @@ export interface WorldBossNormalGameplayPortV138{
   * Includes canonical transient-field stripping and cumulative unlocks. */
  project(input:Scope&{source:Source;prepared:Prepared;command:GameCommand;result:GameCommandResult;nowMs:number}):Promise<Projection>;
  verifyActivityFence:GatheringSettlementPortV126['verifyActivityFence'];
+ /** Same-connection all-mode verification; only gathering queues supported. */
+ verifyQueueFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string)=>Promise<boolean>;
  /** Required only for V139 switch. Real external custody checks for both heroes. */
  verifySwitchFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string,kind:'outgoing_gather'|'incoming_gather'|'idle')=>Promise<boolean>;
  /** Host must certify support for two consecutive normal revisions in one response. */
@@ -63,7 +66,10 @@ async function accountLock(sql:WorldBossSqlV110,accountId:string){
 function assertNoQueue(state:GameState){
  if(state.activity?.queueManaged||state.character?.classTraining||state.character?.activityQueue?.length||state.character?.activityQueueCombatRecovery)return fail('gathering_queue_integration_pending');
 }
+const hasQueue=(state:GameState)=>!!(state.activity?.queueManaged||state.character?.activityQueue?.length);
 function classify(command:GameCommand){
+ if(['queue_start','queue_remove','queue_move','queue_clear'].includes(command.type))return 'queue';
+ if(command.type==='queue_add'&&command.args?.kind==='gathering'&&typeof command.args.id==='string'&&GATHERING.some(n=>n.id===command.args!.id&&skills.includes(n.skillId))&&command.args.handoffGoal===undefined)return 'queue';
  if(command.type==='claim'||command.type==='stop')return command.type;
  if(['equip_tool','unequip_tool','tool_vault_save','tool_vault_activate','tool_vault_withdraw','tool_move','tool_sell'].includes(command.type))return 'tool';
  if(command.type==='roster_switch'&&typeof command.args?.id==='string'&&UUID.test(command.args.id))return 'switch';
@@ -88,13 +94,15 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   const source=await lockedSave(sql,scope.accountId);
   if(source.characterId!==scope.characterId||source.state.character?.id!==scope.characterId)return fail('active_character_required');
   if(await port.verifyStandardCommit(sql,scope.accountId)!==true)return fail('gathering_gameplay_commit_unverified');
-  assertNoQueue(source.state);
   return source;
  };
- const prepare=async(sql:WorldBossSqlV110,scope:Scope,source:Source,nowMs:number)=>{
+ const prepare=async(sql:WorldBossSqlV110,scope:Scope,source:Source,nowMs:number,queueAllowed=false)=>{
   const p=await port.prepare(sql,scope,source,nowMs);
   if(!p||p.state.character?.id!==scope.characterId||digest(p.state.activity)!==digest(source.state.activity)||!Number.isSafeInteger(p.walletGold)||p.walletGold!==source.characterGold||p.state.character.gold!==p.walletGold)return fail('gathering_gameplay_prepare_changed');
-  assertNoQueue(p.state);return p;
+  if(queueAllowed){
+   if(digest(p.state.character.activityQueue)!==digest(source.state.character?.activityQueue)||p.state.character.classTraining||p.state.character.activityQueueCombatRecovery)return fail('gathering_gameplay_prepare_changed');
+  }else assertNoQueue(p.state);
+  return p;
  };
 
  /** Inspect the exact parked save rather than re-create a character or
@@ -174,12 +182,44 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   // No grant or claim of the incoming character occurs on selection.
   return {response:step.committed,repeated:false};
  };
+ const queuePlan=async(sql:WorldBossSqlV110,scope:Scope,prepared:Prepared,previous:Snapshot|null,nowMs:number)=>{
+  const verify=port.verifyQueueFence;
+  if(!verify)return fail('gathering_queue_integration_pending');
+  return prepareWorldBossGatheringQueueV140(sql,{...scope,state:prepared.state,previous,nowMs,verifyQueueAuthority:()=>verify(sql,scope.accountId,scope.characterId)});
+ };
+ const executeQueue=async(sql:WorldBossSqlV110,scope:Scope,source:Source,previous:Snapshot|null,command:GameCommand,request:Request)=>{
+  // No mixed modes, tool swaps, manual goal-clock resets or roster switches
+  // inside this slice. Queue edits that do not reset the running activity
+  // use the ordinary validated command semantics.
+  if(!['claim','stop','queue_start','queue_add','queue_remove','queue_move','queue_clear'].includes(command.type))return fail('gathering_queue_integration_pending');
+  const now=await clock(sql),p=await prepare(sql,scope,source,now,true),plan=await queuePlan(sql,scope,p,previous,now);
+  const result=executeGameCommand(p.state,command,now,{
+   ...p.options,characterId:scope.characterId,accountId:scope.accountId,eventId:request.requestId,adminQa:false,
+   gatheringRateReview:plan.rateReview,queueBoundaryReview:plan.boundaryReview
+  });
+  const next=plan.finalSnapshot(result.state);
+  if(command.type==='stop'&&next)return fail('gathering_queue_stop_unverified');
+  const step=await commitStep(sql,scope,source,p,command,result,now,request.requestId,request.requestHash);
+  if(step.saved.characterId!==scope.characterId||
+   digest(step.saved.state.character?.activityQueue)!==digest(result.state.character?.activityQueue))return fail('gathering_queue_commit_unverified');
+  const readback=plan.finalSnapshot(step.saved.state);
+  if(next?.digest!==readback?.digest)return fail('gathering_queue_commit_unverified');
+  if(previous?.digest!==next?.digest)await saveSnapshot(sql,scope,previous,next);
+  return {response:step.committed,repeated:false};
+ };
  return {
   async preview(scope:Scope){
    check(scope);return pg.transaction(async sql=>{
     await accountLock(sql,scope.accountId);
     const source=await sourceFor(sql,scope),snapshot=await loadSnapshot(sql,scope);
     if(!snapshot)return fail('gathering_snapshot_required');
+    if(hasQueue(source.state)){
+     const now=await clock(sql),p=await prepare(sql,scope,source,now,true),plan=await queuePlan(sql,scope,p,snapshot,now);
+     const preview=claimActivity(structuredClone(p.state),now,plan.boundaryReview,plan.rateReview,p.options.soloTree);
+     plan.finalSnapshot(preview.state);
+     return {revision:source.revision,serverNow:now,reward:preview.reward};
+    }
+    assertNoQueue(source.state);
     if(await port.verifyActivityFence(sql,scope.accountId,scope.characterId,'settle')!==true)return fail('gathering_character_busy');
     const now=await clock(sql),p=await prepare(sql,scope,source,now);
     assertActivity(p.state,snapshot);
@@ -204,6 +244,8 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
      return {response:receipt.response,repeated:true};
     }
     const source=await sourceFor(sql,scope),previous=await loadSnapshot(sql,scope);
+    if(operation==='queue'||hasQueue(source.state))return executeQueue(sql,scope,source,previous,command,request);
+    assertNoQueue(source.state);
     if(previous)assertActivity(source.state,previous);
     if(operation==='switch')return switchRoster(sql,scope,source,previous,command,request);
     // First release slice: only idle -> gathering and a tracked gather's

@@ -11,12 +11,13 @@ import type {GatheringActivityFenceV125} from '../src/server/combat/v2/world-bos
 import type {GatheringSettlementPortV126} from './world-boss-gathering-settlement-v126';
 import {busyCompanionIds} from '../src/server/companions/assignments';
 import type {GameState,CharacterState,ActiveActivity} from '../../apps/mobile/src/core/types';
+import {GATHERING} from '../../apps/mobile/src/content/skills';
 
 export const WORLD_BOSS_ACTIVITY_FENCE_V136_LIVE=false as const;
 export const WORLD_BOSS_EXTERNAL_MODES_V136=['dungeon','guild_boss','party_event','regional_final_boss','other_combat'] as const;
 type Mode=typeof WORLD_BOSS_EXTERNAL_MODES_V136[number];
 type Scope={accountId:string;characterId:string;gameRevision?:number;companionId?:string};
-type Operation='raid'|'equip'|'start'|'settle'|'resume';
+type Operation='raid'|'equip'|'start'|'settle'|'resume'|'queue';
 type ModeEvidence={accountId:string;characterId:string;gameRevision:number;mode:Mode;busy:boolean;companionId?:string;companionBusy?:boolean};
 export type WorldBossExternalActivityReadersV136=Readonly<Record<Mode,(input:{sql:WorldBossSqlV110;accountId:string;characterId:string;gameRevision:number;companionId?:string})=>Promise<ModeEvidence>>>;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -47,8 +48,11 @@ async function inspect(sql:WorldBossSqlV110,scope:Scope,operation:Operation,exte
  if(scope.companionId!==undefined&&scope.companionId!==selectedCompanion)return fail('activity_companion_changed');
  const companionId=operation==='raid'?selectedCompanion:undefined;
  if(c.activityQueue!==undefined&&!Array.isArray(c.activityQueue))return fail('activity_save_unverified');
- let busy=!!(c.classTraining||c.activityQueue?.length||c.activityQueueCombatRecovery);
- if(operation==='settle'||operation==='resume'){
+ let busy=!!(c.classTraining||c.activityQueueCombatRecovery||(operation!=='queue'&&c.activityQueue?.length));
+ if(operation==='queue'){
+  const supported=['mining','woodcutting','fishing'];
+  if(!isActive||a&&!supported.includes(a.kind)||(c.activityQueue??[]).some(e=>!e||e.kind!=='gathering'||!GATHERING.some(n=>n.id===e.targetId&&supported.includes(n.skillId))))busy=true;
+ }else if(operation==='settle'||operation==='resume'){
   if((operation==='settle'&&!isActive)||(operation==='resume'&&isActive)||!a||!['mining','woodcutting','fishing'].includes(a.kind)||a.queueManaged)busy=true;
  }else if(a!==null)busy=true;
  if(operation==='start'&&!isActive)busy=true;
@@ -58,7 +62,7 @@ async function inspect(sql:WorldBossSqlV110,scope:Scope,operation:Operation,exte
  const w=await sql.query<{busy:boolean}>("select exists(select 1 from world_boss_v110.accounts where account_id=$1::uuid and doc->'reservation' is not null and doc->'reservation'<>'null'::jsonb) as busy",[scope.accountId]);
  const g=await sql.query<{busy:boolean}>('select exists(select 1 from world_boss_v110.gathering_activity_snapshots where account_id=$1::uuid and character_id=$2::uuid) as busy',[scope.accountId,scope.characterId]);
  if(w.rows.length!==1||g.rows.length!==1||typeof w.rows[0].busy!=='boolean'||typeof g.rows[0].busy!=='boolean')return fail('activity_authority_unverified');
- busy=busy||w.rows[0].busy||((operation==='settle'||operation==='resume')?!g.rows[0].busy:g.rows[0].busy);
+ busy=busy||w.rows[0].busy||(operation==='queue'?g.rows[0].busy!==(a!==null):(operation==='settle'||operation==='resume')?!g.rows[0].busy:g.rows[0].busy);
  let companionBusy=false;
  if(companionId){
   // Legacy assignment/trial custody and current relational Scouting 2
@@ -95,5 +99,6 @@ export function createWorldBossActivityPortsV136(external:WorldBossExternalActiv
  const gatheringActivityFence:GatheringActivityFenceV125=async({sql,accountId,characterId})=>!(await inspect(sql,{accountId,characterId},'equip',readers)).busy;
  const verifyActivityFence:GatheringSettlementPortV126['verifyActivityFence']=async(sql,accountId,characterId,operation)=>!(await inspect(sql,{accountId,characterId},operation,readers)).busy;
  const verifySwitchFence=async(sql:WorldBossSqlV110,accountId:string,characterId:string,kind:'outgoing_gather'|'incoming_gather'|'idle')=>!(await inspect(sql,{accountId,characterId},kind==='outgoing_gather'?'settle':kind==='incoming_gather'?'resume':'equip',readers)).busy;
- return {scheduledCharacterReader,gatheringActivityFence,verifyActivityFence,verifySwitchFence};
+ const verifyQueueFence=async(sql:WorldBossSqlV110,accountId:string,characterId:string)=>!(await inspect(sql,{accountId,characterId},'queue',readers)).busy;
+ return {scheduledCharacterReader,gatheringActivityFence,verifyActivityFence,verifySwitchFence,verifyQueueFence};
 }

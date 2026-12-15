@@ -325,7 +325,10 @@ function regionalEquippedTierGap(state:GameState,expectedTier:number,tierOf?:(it
 }
 
 /** Nonpersisted internal review hook. Existing runtime callers omit it. */
-export type QueueBoundaryReview=(settled:GameState,entry:import('./types').QueuedActivity,nowMs:number,previousKind?:ActiveActivity['kind'])=>GameState;
+export type QueueBoundaryReview=((settled:GameState,entry:import('./types').QueuedActivity,nowMs:number,previousKind?:ActiveActivity['kind'])=>GameState)&{
+ /** Internal review only: exact before/after of the reducer's offline cap shift. */
+ onOfflineRebase?:(before:ActiveActivity,after:ActiveActivity,discardedMs:number)=>void;
+};
 function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=false,index=0,allowAutoTravel=true,boundaryReview?:QueueBoundaryReview,previousKind?:ActiveActivity['kind'],soloTree?:SoloHuntTreeContextV2):GameState{
  state=recoverOrphanedFaithPractice(state,nowMs);
  if(!state.character)throw new Error('Create a character first.');
@@ -1664,7 +1667,10 @@ function claimActivityWithQueue(state:GameState,nowMs:number,boundaryReview?:Que
   const continuing={kind:state.activity.kind,targetId:state.activity.targetId,queueGoalsCompleted:state.activity.queueGoalCompletedAtMs!==undefined&&!state.character?.activityQueue?.length&&!state.character?.activityQueueCombatRecovery};
   const cappedMs=Math.max(0,nowMs-until);
   // Discard ineligible time so another claim cannot collect a second offline allowance.
-  state={...state,activity:{...state.activity,lastClaimAtMs:Math.max(state.activity.lastClaimAtMs,nowMs),startedAtMs:state.activity.startedAtMs+cappedMs}};
+  const beforeRebase=state.activity;
+  const afterRebase={...beforeRebase,lastClaimAtMs:Math.max(beforeRebase.lastClaimAtMs,nowMs),startedAtMs:beforeRebase.startedAtMs+cappedMs};
+  if(cappedMs>0)boundaryReview?.onOfflineRebase?.(beforeRebase,afterRebase,cappedMs);
+  state={...state,activity:afterRebase};
   reward.stoppedReason=undefined;
   reward.continuingActivity=continuing;
  }

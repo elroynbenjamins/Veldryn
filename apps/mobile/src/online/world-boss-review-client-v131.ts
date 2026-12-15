@@ -11,6 +11,7 @@ import {raid132,attempt132,replay132,chest132,collection132,type RaidViewV132} f
 import type {GatheringMoveV130} from '../components/WorldBossGatheringCollectionPanelV130';
 import type {WorldBossAttemptReceiptV108} from '../../../../backend/src/server/combat/v2/world-boss-season-v108';
 import {decodeSigilShopV133,decodeSigilReceiptV133,decodeDeliveryV133,type SigilBuyV133} from './world-boss-sigil-decode-v133';
+import {createWorldBossIntentJournalV134,type WorldBossIntentV134} from './world-boss-intent-journal-v134';
 export const WORLD_BOSS_CLIENT_V131_LIVE=false as const;
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const whole=(x:unknown,min=0,max=Number.MAX_SAFE_INTEGER):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<=max;
@@ -58,6 +59,7 @@ function decodeBoard(raw:unknown,eventId:string):ContributionBoardV129{
 export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint:string;accountId:string}){
  const url=new URL(config.endpoint);
  if(config.enabled!==true||url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('world_boss_client_disabled');
+ const journal=createWorldBossIntentJournalV134(config.accountId,url.toString());
  const call=async(body:Record<string,unknown>):Promise<unknown>=>{
   if(!supabase)throw Error('world_boss_not_authenticated');
   const session=(await supabase.auth.getSession()).data.session;
@@ -74,7 +76,7 @@ export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint
    return raw.data;
   }finally{clearTimeout(timeout);}
  };
- return {
+ const api={
   camp:async(eventId?:string)=>decodeCampScreenV131(await call({action:'camp_screen',...(eventId?{eventId}:{})}),config.accountId,eventId),
   donate:async(cmd:WorldBossCampDonationV127):Promise<WorldBossCampDonationResultV127>=>{
    const r=await call({action:'donate_points',...cmd});
@@ -110,5 +112,37 @@ export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint
    if(!object(r)||!object(r.receipt)||r.receipt.requestId!==cmd.requestId||r.receipt.characterId!==cmd.characterId||r.receipt.skill!==cmd.skill||r.receipt.slot!==cmd.slot||r.receipt.instanceId!==cmd.instanceId)return fail();
   },
  };
+ // Explicit recovery is safe only through the same receipt decoders as the
+ // original operation. A rule rejection is cleared only for known no-write
+ // branches whose replay lookup occurs BEFORE that rule.
+ const rejected=(e:unknown)=>e instanceof WorldBossRuleErrorV131&&[
+  'world_boss_v110_insufficient_camp_materials','world_boss_v110_cosmetic_set_not_ready',
+  'world_boss_v110_insufficient_premium','world_boss_v110_cosmetic_set_owned',
+  'world_sigil_shop_v108_insufficient_sigils','world_sigil_shop_v108_sold_out','world_sigil_shop_v108_closed','world_sigil_shop_v108_invalid_option',
+  'world_boss_v110_gathering_character_busy','world_boss_v110_gathering_copy_already_equipped','world_boss_v110_gathering_wrong_slot_or_skill',
+ ].includes(e.message);
+ const tracked=<T,>(intent:WorldBossIntentV134,send:()=>Promise<T>)=>journal.execute(intent,send,rejected);
+ const mutations={
+  donate:(cmd:WorldBossCampDonationV127)=>tracked({action:'donate_points',...cmd},()=>api.donate(cmd)),
+  buyPremium:(cmd:PremiumBuyCommandV129)=>tracked({action:'buy_premium_set',...cmd},()=>api.buyPremium(cmd)),
+  buySigil:(cmd:SigilBuyV133)=>tracked({action:'buy',...cmd},()=>api.buySigil(cmd)),
+  attack:(view:RaidViewV132,cmd:{requestId:string;characterIds:readonly string[]})=>tracked({action:'attack',eventId:view.eventId,...cmd},()=>api.attack(view,cmd)),
+  chest:(eventId:string,sourceKey:string)=>tracked({action:'open_chest',eventId,sourceKey},()=>api.chest(eventId,sourceKey)),
+  equip:(cmd:GatheringMoveV130)=>tracked({action:'gathering_equip',...cmd},()=>api.equip(cmd)),
+ };
+ return {...api,...mutations,pendingIntent:journal.read,async recoverIntent(){
+  const p=await journal.read();if(!p)return {kind:'none' as const};
+  const action=p.intent.action;
+  // Switch on the original union rather than trust any newly entered UI data.
+  switch(p.intent.action){
+   case 'donate_points':{const {action,...cmd}=p.intent;await mutations.donate(cmd);break;}
+   case 'buy_premium_set':{const {action,...cmd}=p.intent;await mutations.buyPremium(cmd);break;}
+   case 'buy':{const {action,...cmd}=p.intent;await mutations.buySigil(cmd);break;}
+   case 'attack':{const cmd=p.intent,view=await api.raid(cmd.eventId);await mutations.attack(view,{requestId:cmd.requestId,characterIds:cmd.characterIds});break;}
+   case 'open_chest':await mutations.chest(p.intent.eventId,p.intent.sourceKey);break;
+   case 'gathering_equip':{const {action,...cmd}=p.intent;await mutations.equip(cmd);break;}
+  }
+  return {kind:'recovered' as const,action};
+ }};
 }
 export type WorldBossReviewClientV131=ReturnType<typeof createWorldBossReviewClientV131>;

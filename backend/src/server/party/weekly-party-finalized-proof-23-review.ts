@@ -5,6 +5,7 @@
 import type {ChestPoolV70,ChestSqlV70} from '../loot/chest-postgres-store-v70';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
 import {deriveVerifiedPartyChestEvidenceV61,type PrivatePartyRewardProofV61} from './weekly-party-event-proof-v61';
+import {partyGearTierAtLevel23,PARTY_GEAR_TIER_POLICY_23} from './weekly-party-gear-tier-policy-23';
 import type {PartyEnrollmentPlan23} from './weekly-party-enrollment-23-review';
 import {recordPartyEarnedWeek23,type PartyEarnedProofReader23} from './weekly-party-earned-chests-23-review';
 export const PARTY_FINALIZED_PROOF_23_RELEASED=false;
@@ -28,7 +29,7 @@ interface Header extends Record<string,unknown>{
 }
 interface TierRow extends Record<string,unknown>{
  account_id:string;character_id:string;eligible_gear_tier:number;character_level:number;
- source_version:string;tier_snapshot_digest:string;captured_ms:string;
+ source_version:string;gear_tier_policy:string;tier_snapshot_digest:string;captured_ms:string;
 }
 interface MemberRow extends Record<string,unknown>{account_id:string;character_id:string;role:string;joined_ms:string}
 interface StageRow extends Record<string,unknown>{stage:number;opened_ms:string;orders_hash:string|null;computed_hash:string|null;required_orders_count:number|null}
@@ -110,12 +111,13 @@ export function createPartyFinalizedProofReader23(ports:FinalizedProofPorts23,qa
    members.filter(m=>m.account_id===accountId&&m.character_id===h.character_id).length!==1)
    fail('frozen_roster_mismatch');
   const tiers=(await tx.query<TierRow>(
-   'SELECT account_id::text AS account_id,character_id::text AS character_id,eligible_gear_tier,character_level,source_version,tier_snapshot_digest,'+
+   'SELECT account_id::text AS account_id,character_id::text AS character_id,eligible_gear_tier,character_level,source_version,gear_tier_policy,tier_snapshot_digest,'+
    'floor(extract(epoch from captured_at)*1000)::bigint::text AS captured_ms FROM private.party_event_finalized_member_tiers_23_review '+
    'WHERE settlement_id=$1::uuid AND party_id=$2::uuid AND event_starts_at=$3::timestamptz ORDER BY account_id FOR SHARE',
    [h.id,...scope])).rows;
   if(tiers.length!==rosterSize||new Set(tiers.map(t=>t.account_id)).size!==rosterSize||
-   tiers.some(t=>t.source_version!=='server_level_snapshot_v2'||!sha(t.tier_snapshot_digest)||
+   tiers.some(t=>t.source_version!=='server_level_snapshot_v2'||t.gear_tier_policy!==PARTY_GEAR_TIER_POLICY_23||!sha(t.tier_snapshot_digest)||
+    t.eligible_gear_tier!==partyGearTierAtLevel23(h.family,integer(t.character_level,1,100))||
     !members.some(m=>m.account_id===t.account_id&&m.character_id===t.character_id&&
      integer(t.captured_ms,integer(m.joined_ms,week,end-1),Math.min(settled,end+3600000))>=Number(m.joined_ms))))
    fail('frozen_tier_roster_mismatch');

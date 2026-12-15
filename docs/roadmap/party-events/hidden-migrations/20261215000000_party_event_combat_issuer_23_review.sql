@@ -28,36 +28,8 @@ CREATE TABLE private.party_event_combat_executions_23_review(
  frozen_actor_digest text NOT NULL CHECK(frozen_actor_digest ~ '^[a-f0-9]{64}$'),
  outcome text NOT NULL CHECK(outcome IN('victory','wipe','timeout')),
  duration_ms integer NOT NULL CHECK(duration_ms BETWEEN 0 AND 90000),
- execution_key_id text NOT NULL CHECK(execution_key_id ~ '^[A-Za-z0-9_-]{1,64}
- recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
- PRIMARY KEY(party_id,event_starts_at,tier),
- FOREIGN KEY(party_id,event_starts_at,tier,encounter_id)
- REFERENCES private.party_event_compiled_combat_inputs_23_review(party_id,event_starts_at,tier,encounter_id) ON DELETE CASCADE
-);
-CREATE TRIGGER party_event_compiled_input_immutable_23_review BEFORE UPDATE
- ON private.party_event_compiled_combat_inputs_23_review FOR EACH ROW EXECUTE FUNCTION private.party_event_progress_immutable_v14();
-CREATE TRIGGER party_event_execution_immutable_23_review BEFORE UPDATE
- ON private.party_event_combat_executions_23_review FOR EACH ROW EXECUTE FUNCTION private.party_event_progress_immutable_v14();
-ALTER TABLE private.party_event_compiled_combat_inputs_23_review ENABLE ROW LEVEL SECURITY;
-ALTER TABLE private.party_event_combat_executions_23_review ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON private.party_event_compiled_combat_inputs_23_review,private.party_event_combat_executions_23_review FROM PUBLIC,anon,authenticated,service_role;
-COMMIT;
-),
- execution_signature_hex text NOT NULL CHECK(execution_signature_hex ~ '^[a-f0-9]{128}
- recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
- PRIMARY KEY(party_id,event_starts_at,tier),
- FOREIGN KEY(party_id,event_starts_at,tier,encounter_id)
- REFERENCES private.party_event_compiled_combat_inputs_23_review(party_id,event_starts_at,tier,encounter_id) ON DELETE CASCADE
-);
-CREATE TRIGGER party_event_compiled_input_immutable_23_review BEFORE UPDATE
- ON private.party_event_compiled_combat_inputs_23_review FOR EACH ROW EXECUTE FUNCTION private.party_event_progress_immutable_v14();
-CREATE TRIGGER party_event_execution_immutable_23_review BEFORE UPDATE
- ON private.party_event_combat_executions_23_review FOR EACH ROW EXECUTE FUNCTION private.party_event_progress_immutable_v14();
-ALTER TABLE private.party_event_compiled_combat_inputs_23_review ENABLE ROW LEVEL SECURITY;
-ALTER TABLE private.party_event_combat_executions_23_review ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON private.party_event_compiled_combat_inputs_23_review,private.party_event_combat_executions_23_review FROM PUBLIC,anon,authenticated,service_role;
-COMMIT;
-),
+ execution_key_id text NOT NULL CHECK(execution_key_id ~ '^[A-Za-z0-9_-]{1,64}$'),
+ execution_signature_hex text NOT NULL CHECK(execution_signature_hex ~ '^[a-f0-9]{128}$'),
  recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  PRIMARY KEY(party_id,event_starts_at,tier),
  FOREIGN KEY(party_id,event_starts_at,tier,encounter_id)

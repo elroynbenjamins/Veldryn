@@ -98,14 +98,14 @@ export async function readPartyCertificateScope23(tx:ChestSqlV70,scope:Scope,qaE
   reservationAtMs:w.reservation_ms===null?null:Number(w.reservation_ms),nowMs:Number(w.now_ms)};
 }
 type Tier={tier:number;encounterId:string;inputDigest:string;resultDigest:string;outcome:'victory'|'wipe'|'timeout'};
-type Certificate={
+export type Certificate={
  version:typeof version;certificateId:string;keyId:string;partyId:string;weekStartMs:number;
  planDigest:string;ledgerDigest:string;levelDigest:string;family:string;difficulty:string;
  reservationId:string|null;finaleHash:string|null;loadoutHash:string|null;
  certifiedAtMs:number;activityDrained:true;outcome:'not_attempted'|'defeat'|'victory';
  combatRuleset:'party-event-canonical-finale-23'|null;tiers:Tier[];
 };
-function parseCertificate(x:unknown):Certificate{
+export function parseCertificate(x:unknown):Certificate{
  if(!record(x)||Object.keys(x).sort().join(',')!==[
   'version','certificateId','keyId','partyId','weekStartMs','planDigest','ledgerDigest','levelDigest','family','difficulty',
   'reservationId','finaleHash','loadoutHash','certifiedAtMs','activityDrained','outcome','combatRuleset','tiers',
@@ -135,6 +135,12 @@ function parseCertificate(x:unknown):Certificate{
    fail('invalid_terminal_outcome');
  }
  return x as unknown as Certificate;
+}
+/** Domain-separated signing bytes for the independently controlled worker.
+ * This only defines serialization; it cannot issue authority or a signature. */
+export function partyTerminalSigningBytes23(payload:unknown):Buffer{
+ const certificate=parseCertificate(payload);
+ return Buffer.from(version+':'+digest(certificate),'utf8');
 }
 /** Pinned keyring from deployment configuration, never the request/DB row.
  * No signing secret or arbitrary verification callback. A valid signature
@@ -167,7 +173,7 @@ export function createPartyCertificateFinalizerPorts23(config:{
    const r=rows[0],c=parseCertificate(decode(r.signed_payload)),key=keys.get(r.key_id);
    if(!key||c.keyId!==r.key_id||c.certificateId!==r.id||c.partyId!==scope.partyId||c.weekStartMs!==scope.weekStartMs||
     !/^[a-f0-9]{128}$/.test(r.signature_hex)||
-    !verify(null,Buffer.from(version+':'+digest(c),'utf8'),key,Buffer.from(r.signature_hex,'hex')))
+    !verify(null,partyTerminalSigningBytes23(c),key,Buffer.from(r.signature_hex,'hex')))
     fail('unverified_signature');
    const actual=await readPartyCertificateScope23(tx,scope,true);
    const end=scope.weekStartMs+604800000;

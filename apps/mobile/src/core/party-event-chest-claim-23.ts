@@ -4,7 +4,7 @@ export const PARTY_CHEST_VIEW_23='party-event-chest-view-23-review' as const;
 export const PARTY_CHEST_OPEN_23='party-event-chest-open-23-review' as const;
 export const PARTY_CHEST_KINDS_23=['participation','preparation','finale'] as const;
 export type PartyChestKind23=typeof PARTY_CHEST_KINDS_23[number];
-export type PartyChestRequest23={kind:'read';weekStartMs:number}|{kind:'open';weekStartMs:number;chestKind:PartyChestKind23};
+export type PartyChestRequest23={kind:'read';weekStartMs:number}|{kind:'open';weekStartMs:number;chestKind:PartyChestKind23}|{kind:'history';beforeWeekStartMs:number|null};
 export const PARTY_CHEST_GUIDE_23=[
  {kind:'participation',title:'Adventure Chest',hint:'Earn at least 15 recurring activity Event Points.',sigils:8,gold:200,dust:2,essence:4,odds:[12,14,16]},
  {kind:'preparation',title:'Preparation Chest',hint:'Meet the activity requirement, donate and complete the optional preparation goal.',sigils:10,gold:300,dust:3,essence:5,odds:[16,18,20]},
@@ -40,8 +40,11 @@ export function isPartyChestWeek23(v:unknown):v is number{
 const kind=(v:unknown):v is PartyChestKind23=>PARTY_CHEST_KINDS_23.some(k=>k===v);
 const family=(v:unknown):v is Family=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(PARTY_CHEST_FAMILIES_23,v);
 export function parsePartyChestRequest23(v:unknown):PartyChestRequest23|null{
- if(!record(v)||!isPartyChestWeek23(v.weekStartMs))return null;
+ if(!record(v))return null;
  const keys=Object.keys(v);
+ if(v.kind==='history')return keys.length===2&&(v.beforeWeekStartMs===null||isPartyChestWeek23(v.beforeWeekStartMs))?
+  {kind:'history',beforeWeekStartMs:v.beforeWeekStartMs}:null;
+ if(!isPartyChestWeek23(v.weekStartMs))return null;
  if(v.kind==='read'&&keys.length===2)return {kind:'read',weekStartMs:v.weekStartMs};
  if(v.kind==='open'&&keys.length===3&&kind(v.chestKind))return {kind:'open',weekStartMs:v.weekStartMs,chestKind:v.chestKind};
  return null;
@@ -74,4 +77,49 @@ export function decodePartyChestOpened23(v:unknown,accountId:string,week:number,
  if(v.gearPieceId!==null&&(typeof v.gearPieceId!=='string'||!pieces.includes(v.gearPieceId)))return null;
  return {schema:PARTY_CHEST_OPEN_23,accountId,weekStartMs:week,chestKind,family:expectedFamily,
   gearPieceId:v.gearPieceId as string|null,replayed:v.replayed,reviewOnly:true,committed:true};
+}
+
+/** Archive lists only recorded ledger states, not fresh eligibility.
+ * Each selected week still uses the full proof-checked reward read. */
+export const PARTY_HISTORY_PAGE_SIZE_23=8;
+export const PARTY_HISTORY_SCHEMA_23='party-event-history-23-review' as const;
+export type PartyHistoryRow23={
+ readonly weekStartMs:number;readonly family:Family;readonly difficulty:Difficulty;
+ readonly status:'closed'|'settled';
+ readonly recordedUnopened:number;readonly recordedClaimed:number;
+ readonly futureTierUnopened:number;
+};
+export interface PartyHistoryPage23{
+ readonly schema:typeof PARTY_HISTORY_SCHEMA_23;
+ readonly accountId:string;readonly beforeWeekStartMs:number|null;
+ readonly nextBeforeWeekStartMs:number|null;readonly serverTimeMs:number;
+ readonly rows:readonly PartyHistoryRow23[];readonly reviewOnly:true;
+}
+export function decodePartyHistoryPage23(v:unknown,accountId:string,before:number|null,now:number):PartyHistoryPage23|null{
+ if(!record(v)||v.schema!==PARTY_HISTORY_SCHEMA_23||v.reviewOnly!==true||
+  !uuid(accountId)||v.accountId!==accountId||v.beforeWeekStartMs!==before||
+  (before!==null&&!isPartyChestWeek23(before))||
+  !whole(now,0,8640000000000000)||!whole(v.serverTimeMs,0,8640000000000000)||
+  now-v.serverTimeMs>120000||v.serverTimeMs-now>30000||
+  !Array.isArray(v.rows)||v.rows.length>PARTY_HISTORY_PAGE_SIZE_23)return null;
+ const rows:PartyHistoryRow23[]=[];
+ let last=before??Infinity;
+ for(const r of v.rows){
+  if(!record(r)||!isPartyChestWeek23(r.weekStartMs)||r.weekStartMs>=last||
+   r.weekStartMs+604800000>v.serverTimeMs||!family(r.family)||
+   (r.difficulty!=='standard'&&r.difficulty!=='veteran'&&r.difficulty!=='heroic')||
+   (r.status!=='closed'&&r.status!=='settled')||
+   !whole(r.recordedUnopened,0,3)||!whole(r.recordedClaimed,0,3)||
+   !whole(r.futureTierUnopened,0,r.recordedUnopened)||
+   r.recordedUnopened+r.recordedClaimed>3||
+   (r.status==='closed'&&(r.recordedUnopened!==0||r.recordedClaimed!==0))||
+   (r.status==='settled'&&r.weekStartMs+608400000>v.serverTimeMs))return null;
+  rows.push({weekStartMs:r.weekStartMs,family:r.family,difficulty:r.difficulty,status:r.status,
+   recordedUnopened:r.recordedUnopened,recordedClaimed:r.recordedClaimed,futureTierUnopened:r.futureTierUnopened});
+  last=r.weekStartMs;
+ }
+ const next=v.nextBeforeWeekStartMs;
+ if(next!==null&&(!isPartyChestWeek23(next)||rows.length!==PARTY_HISTORY_PAGE_SIZE_23||next!==last))return null;
+ return {schema:PARTY_HISTORY_SCHEMA_23,accountId,beforeWeekStartMs:before,nextBeforeWeekStartMs:next,
+  serverTimeMs:v.serverTimeMs,rows,reviewOnly:true};
 }

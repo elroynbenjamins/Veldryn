@@ -181,7 +181,9 @@ function planRegionalHunt(options:RegionalHuntOptions,setRuntime?:HuntPartyOffen
     if(skill&&setRuntime){
       const ready=skillReadyAt.get(skill.id);
       if(ready===undefined)throw Error('party_hunt_review_missing_cooldown');
-      skillReadyAt.set(skill.id,setRuntime.onResolvedCast(Math.round(atSeconds*1000),skill.id,ready));
+      // Seconds-to-ms conversion may leave a fractional floating point residue.
+      // Normalize only the review clock; do not change released skill timing.
+      skillReadyAt.set(skill.id,setRuntime.onResolvedCast(Math.round(atSeconds*1000),skill.id,Math.round(ready)));
     }
     const scale=options.compactSkills?compactStrikeScaleV2(skill,options.treeDamage,options.abilityPower??0,enemyHp/monsterHp,(knifeTalents||options.compactSkills?.classId==='WAYFINDER')&&critical?options.critMultiplier:undefined):1;
     // Scarlet Crescendo is consumed by the next eligible skill cast, even

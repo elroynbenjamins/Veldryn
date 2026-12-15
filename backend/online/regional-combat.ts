@@ -15,7 +15,7 @@ import {deriveRole} from '../src/server/coop/role-readiness';
 import {GameplayError,type GameplayServices} from './gameplay';
 
 interface LoadedGame{state:GameState|null;version:number;serverNow:number;}
-interface AccessResult{allowed:boolean;reason?:string;}
+interface AccessResult{allowed:boolean;reason?:string;contentVersion?:string;storyCompleted?:number;}
 interface LoadedReceipt{reservation:RegionalCombatReservationV1;result?:RegionalCombatStoredResultV1|null;}
 interface CadenceRowV1{cooldownSeconds:number;readyAtMs?:number|null;dailyWins?:number;dailyCap?:number|null;dailyResetAtMs?:number|null;}
 
@@ -126,6 +126,7 @@ export class OnlineRegionalCombatRuntimeV1{
   if(!loadout.legalEquipment)throw new GameplayError('illegal_equipment');
   const access=await this.services.rpc<AccessResult>(frost?'frost_wyrm_candidate_access_v171':'regional_combat_access_server_v1',{p_account_id:accountId,p_character_id:request.characterId,p_zone_id:encounter.zoneId,p_content_id:encounter.contentId,p_required_level:frost?encounter.level:rebaseLevel(encounter.level)});
   if(!access.allowed)throw new GameplayError(access.reason??'regional_encounter_locked',403);
+  if(frost&&(typeof access.contentVersion!=='string'||!access.contentVersion||!Number.isSafeInteger(access.storyCompleted)||access.storyCompleted!<8))throw new GameplayError('regional_encounter_not_active',403);
   const role=deriveRole(loadout.classId),snapshot={...loadout.stats,role};
   const storyBoss=STORY_BOSSES_V1[encounter.contentId];
   const compiled=skillsEnabled&&tree?.skills?compileServerSkillBuildV2(true,{
@@ -143,7 +144,7 @@ export class OnlineRegionalCombatRuntimeV1{
   const projectedCompact=wholeCompactSkills?projectCompactRuntimeSupportV2(wholeCompactSkills,'story'):undefined;
   const compactSkills=projectedCompact?.profile;
   if(compactSkills)assertCompactRuntimeSupportV2(compactSkills,'story');
-  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic,tree?.effects,compactSkills),storyBossBalanceVersion:frost?FROST_WYRM_STORY_BALANCE_VERSION_V171:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:compiled?{
+  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic,tree?.effects,compactSkills),storyBossBalanceVersion:frost?FROST_WYRM_STORY_BALANCE_VERSION_V171:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(frost?{frostmarchContentVersion:access.contentVersion}:{}),...(tonic?{storyBossTonicId:tonic.id}:{})}:compiled?{
    // Freeze authored coefficients and reactive metadata in the immutable
    // receipt. Subsequent build edits cannot alter a reserved encounter.
    stats:compiled.stats,abilities:compiled.abilities,combatV2:compiled.combatV2,tags:compiled.tags,
@@ -181,7 +182,7 @@ export class OnlineRegionalCombatRuntimeV1{
    rewards:this.services,
    randomId:()=>this.services.randomId(),randomSeed:()=>this.services.randomId(),nowMs:()=>Date.now(),
   },{accountId,receiptId});
-  return {receiptId,result:resolution.result,reward:resolution.reward??null,duplicate:resolution.duplicate};
+  return {receiptId,result:resolution.result,reward:resolution.reward??null,duplicate:resolution.duplicate} as {receiptId:string;result:RegionalCombatStoredResultV1;reward:import('../src/server/equipment/gems/regional-gem-settlement-v1').RegionalGemSettlementResultV1|null;duplicate:boolean;frostmarchProgress?:{storyCompleted:number;bossMasteryTier:number}};
  }
 }
 

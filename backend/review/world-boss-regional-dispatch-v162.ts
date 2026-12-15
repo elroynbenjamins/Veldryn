@@ -11,6 +11,7 @@ import type {WorldBossSqlV110} from '../src/server/combat/v2/world-boss-roster-l
 import type {WorldBossPreparationPolicyV147} from './world-boss-gameplay-preparation-v147';
 import type {createWorldBossNormalGameplayV138} from './world-boss-normal-gameplay-v138';
 import {assertDormantParkedLanesV165,assertDormantParkedUnchangedV165,assertRegionalIdleQueueV165} from './world-boss-cross-system-v165';
+import {settleFrostWyrmVictoryV172} from './world-boss-frost-wyrm-victory-v172';
 import {frostWyrmCandidateAccessV171} from './world-boss-frost-wyrm-access-v171';
 import {lockedSave} from './world-boss-economy-v120';
 import {verifyWorldBossCombatCompanionV158} from './world-boss-combat-start-v158';
@@ -30,7 +31,7 @@ const routes={
 } as const;
 type Route=keyof typeof routes;
 type Config={pg:WorldBossPgV110;crossSystemQueues?:boolean;policy:WorldBossPreparationPolicyV147['regionalCombat'];select:WorldBossGameplayDispatchV145['selectAccount'];settle:ReturnType<typeof createWorldBossNormalGameplayV138>['settleForScouting']};
-type Receipt={receipt_id:string;character_id:string;request_hash:string;encounter_id:string;zone_id:string;encounter_kind:'standard'|'elite'|'regional_boss';content_id:string;player_definition:{storyBossTonicId?:string};result:{victory:boolean}|null};
+type Receipt={receipt_id:string;character_id:string;request_hash:string;encounter_id:string;zone_id:string;encounter_kind:'standard'|'elite'|'regional_boss';content_id:string;player_definition:{storyBossTonicId?:string;storyBossBalanceVersion?:string;frostmarchContentVersion?:string};result:{victory:boolean}|null};
 const scopeColumns='receipt_id::text,character_id::text,request_hash,encounter_id,zone_id,encounter_kind,content_id,player_definition,result';
 function runtime(sql:WorldBossSqlV110,accountId:string,policy:NonNullable<Config['policy']>,phase:'start'|'resolve'|'cadence',scope:{characterId?:string;revision?:number;receiptId?:string;sourceId?:string}){
  const rpc:GameplayServices['rpc']=async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
@@ -105,7 +106,7 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
     const started=await runtime(sql,accountId,policy,'start',{characterId:scope.characterId,revision:current.revision}).start(accountId,request);
     const proof=await sql.query<Receipt>('select '+scopeColumns+' from public.regional_combat_receipts_v1 where account_id=$1::uuid and receipt_id=$2::uuid',[accountId,started.receiptId]);
     if(proof.rows.length!==1||proof.rows[0].request_hash!==hash||proof.rows[0].character_id!==scope.characterId||proof.rows[0].result!==null)return fail('regional_reservation_unverified');
-    if(encounter.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&(proof.rows[0].zone_id!=='ZONE_015'||proof.rows[0].content_id!=='BOSS_003'||proof.rows[0].encounter_kind!=='regional_boss'||(proof.rows[0].player_definition as {storyBossBalanceVersion?:string}).storyBossBalanceVersion!==FROST_WYRM_STORY_BALANCE_VERSION_V171))return fail('regional_reservation_unverified');
+    if(encounter.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&(typeof proof.rows[0].player_definition.frostmarchContentVersion!=='string'||!proof.rows[0].player_definition.frostmarchContentVersion||proof.rows[0].zone_id!=='ZONE_015'||proof.rows[0].content_id!=='BOSS_003'||proof.rows[0].encounter_kind!=='regional_boss'||(proof.rows[0].player_definition as {storyBossBalanceVersion?:string}).storyBossBalanceVersion!==FROST_WYRM_STORY_BALANCE_VERSION_V171))return fail('regional_reservation_unverified');
     if(c.crossSystemQueues===true){const readback=await lockedSave(sql,accountId);assertRegionalIdleQueueV165(readback.state,current.state);assertDormantParkedUnchangedV165(current.state,readback.state);}
     return started;
    });
@@ -133,6 +134,9 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
     if(result.result.victory&&sourceId){
      const proof=await sql.query<{paid:boolean}>('select exists(select 1 from public.gem_regional_settlements_v1 where account_id=$1::uuid and receipt_key=$2 and source_id=$3) as paid',[accountId,'regional:'+receiptId,sourceId]);
      if(proof.rows.length!==1||proof.rows[0].paid!==true)return fail('regional_reward_unverified');
+    }
+    if(row.encounter_id===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&result.result.victory){
+     result.frostmarchProgress=await settleFrostWyrmVictoryV172(sql,accountId,receiptId);
     }
     if(boundary){const readback=await lockedSave(sql,accountId);assertRegionalIdleQueueV165(readback.state,boundary.state);assertDormantParkedUnchangedV165(boundary.state,readback.state);}
     return result;

@@ -20,5 +20,5 @@ export async function frostWyrmCandidateAccessV171(sql:WorldBossSqlV110,accountI
  if(!r.active_version||r.zone_active!==true)return {allowed:false,reason:'regional_zone_not_active'};
  if(r.boss_active!==true)return {allowed:false,reason:'regional_encounter_not_active'};
  if(!Number.isSafeInteger(r.story_completed)||r.story_completed<8||r.story_completed>10)return {allowed:false,reason:'regional_story_locked'};
- return {allowed:true,storyCompleted:r.story_completed,contentType:'boss'};
+ return {allowed:true,storyCompleted:r.story_completed,contentType:'boss',contentVersion:r.active_version};
 }

@@ -9,7 +9,7 @@ import {Panel} from './Panel';
 import {useGameTheme} from '../theme/ThemeContext';
 import {equipmentTheme,radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {fetchRegionalCombatCadenceV1,runRegionalCombatV1,type RegionalCombatCadenceProjectionV1,type RegionalCombatResultV1} from '../online/regional-combat';
-import {regionalCombatAvailabilityV1,regionalGemIntelV1,SUNSCAR_REGIONAL_ENCOUNTERS_V1} from '../core/regional-combat-catalog-v1';
+import {regionalCombatAvailabilityV1,regionalGemIntelV1,SUNSCAR_REGIONAL_ENCOUNTERS_V1,FROST_WYRM_REGIONAL_ENCOUNTER_V171} from '../core/regional-combat-catalog-v1';
 import {itemDef} from '../content/items';
 import {displayStat} from '../core/stat-display';
 import {potionDef} from '../content/alchemy';
@@ -35,6 +35,7 @@ function compactDuration(ms:number,language:Language){
 }
 function rewardText(result:RegionalCombatResultV1,text:(source:string)=>string){
  const reward=result.reward;if(!result.result.victory)return result.result.reason==='timeout'?text('The encounter timed out. Improve your loadout and try again.'):text('Your character was defeated. Improve gear, Gems or class progression and retry.');
+ if(result.frostmarchProgress)return text('Frost Wyrm victory recorded.')+' · '+text('Story')+' '+result.frostmarchProgress.storyCompleted+'/10 · '+text('Boss mastery')+' '+result.frostmarchProgress.bossMasteryTier+'/4';
  if(!reward?.eligible)return text('Victory recorded. No Gem reward was rolled on this clear.');
  const parts:string[]=[];
  if(reward.gemItemId){let name=reward.gemItemId;try{name=itemDef(reward.gemItemId).name}catch{}parts.push((reward.pityTriggered?text('Pity guaranteed · '):'')+text(name));}
@@ -44,7 +45,7 @@ function rewardText(result:RegionalCombatResultV1,text:(source:string)=>string){
  return parts.length?parts.join(' · '):text('Victory recorded. Gem pity progress updated.');
 }
 
-export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;onRewardsChanged?:()=>Promise<void>|void}){
+export function RegionalCombatPanel({state,onRewardsChanged,region='SUNSCAR',storyCompleted}:{state:GameState;onRewardsChanged?:()=>Promise<void>|void;region?:'SUNSCAR'|'FROSTMARCH';storyCompleted?:number}){
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>styles(C),[C]);
  const [expanded,setExpanded]=useState(false);
@@ -59,10 +60,12 @@ export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;on
  const refreshCadence=async()=>{try{const projection=await fetchRegionalCombatCadenceV1();setCadence({projection,receivedAtMs:Date.now()});setTick(Date.now());}catch{/* The start endpoint remains authoritative if cadence projection is temporarily unavailable. */}};
  useEffect(()=>{if(!expanded)return;let active=true;void fetchRegionalCombatCadenceV1().then(projection=>{if(active){setCadence({projection,receivedAtMs:Date.now()});setTick(Date.now());}}).catch(()=>{});const id=setInterval(()=>setTick(Date.now()),1000);return()=>{active=false;clearInterval(id);};},[expanded]);
  const gradeRoman={1:'I',2:'II',3:'III'} as const;
+ const frost=region==='FROSTMARCH',frostEnabled=!!cadence?.projection.encounters.some(row=>row.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_V171.id);
+ const encounters=frost?(frostEnabled?[FROST_WYRM_REGIONAL_ENCOUNTER_V171]:[]):SUNSCAR_REGIONAL_ENCOUNTERS_V1;
  const run=async(encounterId:string)=>{
   if(!state.character||busy)return;setBusy(encounterId);setNotice('');
   try{
-   const boss=SUNSCAR_REGIONAL_ENCOUNTERS_V1.find(row=>row.id===encounterId)?.kind==='regional_boss';
+   const boss=encounters.find(row=>row.id===encounterId)?.kind==='regional_boss';
    const result=await runRegionalCombatV1(state.character.id,encounterId,boss?bossTonic?.id:undefined);setLast({encounterId,result});setNotice(rewardText(result,gl));
    await onRewardsChanged?.();await refreshCadence();
   }catch(error){setNotice(error instanceof Error?error.message:gt("Regional encounter failed. Please retry."));await refreshCadence();}
@@ -70,20 +73,21 @@ export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;on
  };
  return <Panel accentSurface={E.panel}>
   <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>setExpanded(value=>!value)} style={s.head}>
-    <View style={s.flex}><Text style={s.eyebrow}>{gl('SUNSCAR · OPTIONAL')}</Text><Text style={s.title}>{gl('Special encounters')}</Text></View>
+    <View style={s.flex}><Text style={s.eyebrow}>{gl(frost?'FROSTMARCH · REGIONAL BOSS':'SUNSCAR · OPTIONAL')}</Text><Text style={s.title}>{gl(frost?'Frost Wyrm':'Special encounters')}</Text></View>
     <Text style={s.level}>{gl(expanded?'HIDE':'SHOW')}</Text>
   </Pressable>
-  {expanded&&<><Text style={s.copy}>{gl('Optional battles for rare gems and materials, separate from idle hunts.')}</Text>
-  <View style={s.list}>{SUNSCAR_REGIONAL_ENCOUNTERS_V1.map(encounter=>{
-   const locked=level<encounter.level,active=busy===encounter.id,recent=last?.encounterId===encounter.id,intel=regionalGemIntelV1(encounter,state.account.gemPityBySource);
+  {expanded&&<><Text style={s.copy}>{gl(frost?'Challenge the Frostmarch finale and advance your regional journal.':'Optional battles for rare gems and materials, separate from idle hunts.')}</Text>
+  {frost&&!frostEnabled?<Text style={s.copy}>{gl('Regional encounter unavailable.')}</Text>:null}
+  <View style={s.list}>{encounters.map(encounter=>{
+   const storyLocked=frost&&storyCompleted!==undefined&&storyCompleted<8,locked=level<encounter.level||storyLocked,active=busy===encounter.id,recent=last?.encounterId===encounter.id,intel='gemGrade' in encounter?regionalGemIntelV1(encounter,state.account.gemPityBySource):undefined;
    const projectedNow=cadence?cadence.projection.serverNow+(tick-cadence.receivedAtMs):tick,cadenceRow=cadence?.projection.encounters.find(row=>row.encounterId===encounter.id),availability=regionalCombatAvailabilityV1(encounter,cadenceRow,projectedNow),cadenceLocked=availability.coolingDown||availability.dailyCapped;
-   const statusText=locked?gl('LV')+' '+encounter.level:availability.dailyCapped?gt("DAILY CAP"):availability.coolingDown?gl('READY IN')+' '+compactDuration(availability.readyInMs,language):gt("Ready").toLocaleUpperCase(language);
-   const chance=germanPercentSpacing(language,(intel.chance*100).toFixed(intel.chance<.01?2:1)+'%');
+   const statusText=level<encounter.level?gl('LV')+' '+encounter.level:storyLocked?gl('Story')+' '+storyCompleted+'/8':availability.dailyCapped?gt("DAILY CAP"):availability.coolingDown?gl('READY IN')+' '+compactDuration(availability.readyInMs,language):gt("Ready").toLocaleUpperCase(language);
+   const chance=intel?germanPercentSpacing(language,(intel.chance*100).toFixed(intel.chance<.01?2:1)+'%'):'';
    return <View key={encounter.id} style={[s.card,recent&&s.recent]}>
     <View style={s.row}><View style={s.flex}><Text style={s.kind}>{encounter.kind==='regional_boss'?gt("REGIONAL BOSS"):gl(encounter.kind.charAt(0).toUpperCase()+encounter.kind.slice(1)).toLocaleUpperCase(language)} · {gl('ZONE')} {encounter.zoneId.slice(-3)}</Text><Text style={s.name}>{gl(encounter.name)}</Text></View><Text style={locked||cadenceLocked?s.locked:s.ready}>{statusText}</Text></View>
     <Text style={s.description}>{gl(encounter.summary)}</Text>
-    <View style={s.rewardIntel}><View style={s.row}><Text style={s.rewardLabel}>{gl('GEM · GRADE')} {gradeRoman[intel.grade]} · {chance}</Text>{intel.pityAt?<Text style={s.pityValue}>{gt("Pity").toLocaleUpperCase(language)} {intel.misses}/{intel.pityAt}</Text>:<Text style={s.pityValue}>{gl('Independent roll')}</Text>}</View>
-    {intel.pityAt?<><View accessibilityLabel={`${gl('Gem pity')} ${intel.misses} ${gl('of')} ${intel.pityAt}; ${gl('guaranteed within')} ${intel.remaining} ${gl('eligible victories')}`} style={s.pityTrack}><View style={[s.pityFill,{width:(Math.max(3,intel.progress*100)+'%') as any}]}/></View><Text style={s.pityMeta}>{language==='de'?(intel.remaining===1?'Garantiert nach spätestens einem gewerteten Sieg':'Garantiert nach spätestens '+intel.remaining+' gewerteten Siegen'):gl('Guaranteed in ≤')+intel.remaining+' '+gl('eligible')+' '+gl(intel.remaining===1?'victory':'victories')}{intel.recipeChance?' · '+gl('Recipe')+' '+germanPercentSpacing(language,Math.round(intel.recipeChance*100)+'%'):''}{intel.catalystChance?' · '+gl('Catalyst')+' '+germanPercentSpacing(language,Math.round(intel.catalystChance*100)+'%'):''}</Text></>:<Text style={s.pityMeta}>{gl("Each victory has its own drop chance.")}</Text>}<Text style={s.pityMeta}>{gl('Cadence')} · {encounter.cooldownSeconds>=60?Math.round(encounter.cooldownSeconds/60)+(language==='de'?' Min.':'m'):encounter.cooldownSeconds+(language==='de'?' s':'s')} {gl('between starts')}{availability.dailyRemaining!==undefined?' · '+availability.dailyRemaining+'/'+(cadenceRow?.dailyCap??encounter.dailyVictoryCap)+' '+gl('boss clears remaining'):''}{availability.dailyCapped&&availability.resetInMs!==undefined?' · '+gl('resets in')+' '+compactDuration(availability.resetInMs,language):''}</Text></View>
+    <View style={s.rewardIntel}>{intel?<><View style={s.row}><Text style={s.rewardLabel}>{gl('GEM · GRADE')} {gradeRoman[intel.grade]} · {chance}</Text>{intel.pityAt?<Text style={s.pityValue}>{gt("Pity").toLocaleUpperCase(language)} {intel.misses}/{intel.pityAt}</Text>:<Text style={s.pityValue}>{gl('Independent roll')}</Text>}</View>
+    {intel.pityAt?<><View accessibilityLabel={`${gl('Gem pity')} ${intel.misses} ${gl('of')} ${intel.pityAt}; ${gl('guaranteed within')} ${intel.remaining} ${gl('eligible victories')}`} style={s.pityTrack}><View style={[s.pityFill,{width:(Math.max(3,intel.progress*100)+'%') as any}]}/></View><Text style={s.pityMeta}>{language==='de'?(intel.remaining===1?'Garantiert nach spätestens einem gewerteten Sieg':'Garantiert nach spätestens '+intel.remaining+' gewerteten Siegen'):gl('Guaranteed in ≤')+intel.remaining+' '+gl('eligible')+' '+gl(intel.remaining===1?'victory':'victories')}{intel.recipeChance?' · '+gl('Recipe')+' '+germanPercentSpacing(language,Math.round(intel.recipeChance*100)+'%'):''}{intel.catalystChance?' · '+gl('Catalyst')+' '+germanPercentSpacing(language,Math.round(intel.catalystChance*100)+'%'):''}</Text></>:<Text style={s.pityMeta}>{gl("Each victory has its own drop chance.")}</Text>}</>:<><Text style={s.rewardLabel}>{gl('Frostmarch story & boss mastery')}</Text><Text style={s.pityMeta}>{gl('First victory advances story step 9 and unlocks the first mastery tier.')}</Text><Text style={s.pityMeta}>{gl('Recommended equipment: Tier V')}</Text></>}<Text style={s.pityMeta}>{gl('Cadence')} · {encounter.cooldownSeconds>=60?Math.round(encounter.cooldownSeconds/60)+(language==='de'?' Min.':'m'):encounter.cooldownSeconds+(language==='de'?' s':'s')} {gl('between starts')}{availability.dailyRemaining!==undefined?' · '+availability.dailyRemaining+'/'+(cadenceRow?.dailyCap??encounter.dailyVictoryCap)+' '+gl('boss clears remaining'):''}{availability.dailyCapped&&availability.resetInMs!==undefined?' · '+gl('resets in')+' '+compactDuration(availability.resetInMs,language):''}</Text></View>
     {recent&&last?<View style={s.resultCard}>
       <View style={s.row}><Text style={last.result.result.victory?s.victory:s.defeat}>{last.result.result.victory?gt("VICTORY"):gt("DEFEAT")} · {Math.max(1,Math.round(last.result.result.durationMs/1000))}{language==='de'?' s':'s'}</Text><Text style={s.resultMetric}>{displayStat(last.result.result.damageDone).toLocaleString(language==='de'?'de-DE':undefined)} {gl('DMG')}</Text></View>
       <View style={s.combatants}><View style={s.combatant}><Text style={s.combatantName}>{last.result.result.playerName}</Text><View style={s.hpTrack}><View style={[s.hpFill,{width:(Math.max(0,Math.min(100,last.result.result.playerHp/Math.max(1,last.result.result.playerMaxHp)*100))+'%') as any}]}/></View><Text style={s.hpText}>{displayStat(last.result.result.playerHp).toLocaleString(language==='de'?'de-DE':undefined)} / {displayStat(last.result.result.playerMaxHp).toLocaleString(language==='de'?'de-DE':undefined)} {gl('HP')}</Text></View>
@@ -96,7 +100,7 @@ export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;on
    </View>;
   })}</View>
   {!!notice&&<View accessibilityRole="alert" style={s.notice}><Text style={s.noticeText}>{gl(notice)}</Text></View>}
-  <Text style={s.foot}>{gl('Rewards are granted automatically after a victory.')}</Text></>}
+  <Text style={s.foot}>{gl(frost?'Verified victories update the regional journal.':'Rewards are granted automatically after a victory.')}</Text></>}
  </Panel>;
 }
 function styles(C:ThemeColors){const E=equipmentTheme(C);return StyleSheet.create({

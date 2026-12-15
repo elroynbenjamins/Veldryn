@@ -61,7 +61,7 @@ export interface RegionalCombatAvailabilityV1{
  resetInMs?:number;
 }
 export function regionalCombatAvailabilityV1(
- encounter:RegionalCombatEncounterV1,
+ encounter:Pick<RegionalCombatEncounterV1,'dailyVictoryCap'>,
  cadence:RegionalCombatCadenceStatusV1|undefined,
  nowMs:number,
 ):RegionalCombatAvailabilityV1{

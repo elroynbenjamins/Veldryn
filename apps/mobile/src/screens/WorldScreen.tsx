@@ -41,7 +41,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
   const sunscar=SUNSCAR_CHAPTER_IDS.has(currentId),frostmarch=FROSTMARCH_CHAPTER_IDS.has(currentId);
   const storyRegion=sunscar?'SUNSCAR' as const:frostmarch?'FROSTMARCH' as const:currentId==='ASHLANDS'?'ASHLANDS' as const:undefined;
   const [expandedProgress,setExpandedProgress]=useState(false);
-  const [serverFrostmarchProgress,setServerFrostmarchProgress]=useState<RegionProgressV21|null>(null);
+  const [serverFrostmarchProgress,setServerFrostmarchProgress]=useState<RegionProgressV21|null>(null),[regionalRefresh,setRegionalRefresh]=useState(0);
   useEffect(()=>{setExpandedProgress(false);},[currentId]);
   useEffect(()=>{
     let mounted=true;
@@ -50,7 +50,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
       .then(([progress,version])=>{if(mounted)setServerFrostmarchProgress(version?.startsWith('frostmarch-v21.')?progress:null);})
       .catch(()=>{if(mounted)setServerFrostmarchProgress(null);});
     return ()=>{mounted=false;};
-  },[frostmarch]);
+  },[frostmarch,regionalRefresh,state.character?.id]);
   const frostmarchProgress=serverFrostmarchProgress??frostmarchProgressFromState(state);
   const extraContent=!!storyRegion||(sunscar&&!!onRegionalRewardsChanged)||frostmarch;
 
@@ -73,6 +73,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
         {expandedProgress?<View style={s.extraContent}>
           {storyRegion?<RegionalStoryLeadsPanel state={state} regionId={storyRegion} onOpenCombat={()=>onOpenCombat()}/>:null}
           {sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
+          {frostmarch&&onRegionalRewardsChanged?<RegionalCombatPanel key={state.character?.id} region="FROSTMARCH" state={state} storyCompleted={serverFrostmarchProgress?.storyCompleted} onRewardsChanged={async()=>{try{await onRegionalRewardsChanged();}finally{setRegionalRefresh(v=>v+1);}}}/>:null}
           {frostmarch?<RegionalJournalPanel name="Frostmarch" progress={frostmarchProgress}/>:null}
         </View>:null}
       </View>:null}

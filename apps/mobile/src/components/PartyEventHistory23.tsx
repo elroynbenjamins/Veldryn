@@ -6,6 +6,7 @@ import {StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
 import {SectionV2} from './GameUiV2';
 import {PartyEventChestClaims23,type PartyChestHost23} from './PartyEventChestClaims23';
+import {PartySigilExchange23,type PartySigilExchangeHost23} from './PartySigilExchange23';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography} from '../theme/theme';
 import {decodePartyHistoryPage23,type PartyHistoryRow23,type PartyHistoryPage23} from '../core/party-event-chest-claim-23';
@@ -15,7 +16,7 @@ const names:Record<PartyHistoryRow23['family'],string>={
 };
 const day=(ms:number)=>new Date(ms).toISOString().slice(0,10);
 const title=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1);
-export function PartyEventHistory23({host}:{host:PartyChestHost23}){
+export function PartyEventHistory23({host,exchangeHost}:{host:PartyChestHost23;exchangeHost?:PartySigilExchangeHost23}){
  const C=useGameTheme(),[rows,setRows]=useState<readonly PartyHistoryRow23[]>([]);
  const [next,setNext]=useState<number|null>(null),[loaded,setLoaded]=useState(false);
  const [selected,setSelected]=useState<PartyHistoryRow23|null>(null),[busy,setBusy]=useState(false);
@@ -45,9 +46,10 @@ export function PartyEventHistory23({host}:{host:PartyChestHost23}){
   </SectionV2>
   <PartyEventChestClaims23 key={host.accountId+':'+selected.weekStartMs} host={host}
    weekStartMs={selected.weekStartMs} expectedFamily={selected.family} expectedDifficulty={selected.difficulty}/>
+  {exchangeHost?.accountId===host.accountId&&selected.status==='settled'&&!selected.skippedTierRecords?<PartySigilExchange23 key={host.accountId+':exchange:'+selected.weekStartMs} host={exchangeHost} weekStartMs={selected.weekStartMs} family={selected.family}/>:null}
  </View>;
  return <SectionV2 title="Adventure history" domain="social" summary="Private review">
-  <Text style={[typography.caption,{color:C.muted}]}>Revisit your earlier adventures, even after leaving the original party. Open recorded rewards using that adventure's own settlement.</Text>
+  <Text style={[typography.caption,{color:C.muted}]}>Revisit your earlier adventures, even after leaving the original party. Open recorded rewards using that adventure's own settlement. An unused Sigil exchange can be checked for that adventure as well.</Text>
   <GameButton compact tone="secondary" title={loaded?'Refresh history':'Load history'} loading={busy&&!loaded} disabled={busy} onPress={()=>load(null)}/>
   {loaded&&!rows.length?<Text style={[typography.caption,{color:C.muted}]}>No closed or settled adventures recorded for this account.</Text>:null}
   {rows.map(r=><View key={r.weekStartMs} style={[s.card,{borderColor:C.panelRaised}]}>

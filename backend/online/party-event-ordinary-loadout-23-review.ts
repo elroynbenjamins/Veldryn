@@ -1,3 +1,4 @@
+import {partyEventSaveDigest23} from './party-event-save-digest-23';
 /**
  * Unmounted 2.3 ordinary combat/co-op loadout rehearsal. Only reads a
  * disposable QA transaction. Do not mount in gameplay or publish its
@@ -54,7 +55,7 @@ export async function reviewOrdinaryPartyEquipmentLoadout23(tx:ChestSqlV70,input
  const state=decode<GameState>(rows[0].state);
  if(!state.character||state.character.id!==characterId||state.account.longTermAccountScopeId!==accountId)
   fail('state_scope_mismatch');
- const stateDigest=digest(state);
+ const stateDigest=partyEventSaveDigest23(state);
  assertEquippedCopyCustody(state);
  const records=craftedGearInstances(state);
  if(records.length!==(state.account.craftedGearInstances??[]).length)fail('receipt_normalization_loss');
@@ -111,7 +112,7 @@ export async function reviewOrdinaryPartyEquipmentLoadout23(tx:ChestSqlV70,input
  // This is the ordinary loadout builder, not the independent V92
  // post-compile set adapter. Never combine both on a single build.
  const loadout=deriveOnlineCoopLoadout(accountId,state,expectedRevision,undefined,undefined,true);
- if(!loadout.legalEquipment||digest(state)!==stateDigest)fail('invalid_or_mutated_loadout');
+ if(!loadout.legalEquipment||partyEventSaveDigest23(state)!==stateDigest)fail('invalid_or_mutated_loadout');
  return {version:'party-ordinary-loadout-23-review' as const,verified,stateDigest,
   baseline,projected,baselinePower,projectedPower,
   activeSets:activeEquipmentSetRuntime(state,true).activeSets.filter(s=>counts.has(s.setId)),

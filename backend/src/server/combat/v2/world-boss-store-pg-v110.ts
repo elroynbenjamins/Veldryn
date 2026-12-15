@@ -17,7 +17,7 @@ import type {WorldBossRankingRowV108} from './world-boss-rankings-v108';
 import type {WorldSigilWalletV108} from './world-boss-sigil-shop-v108';
 import type {WorldBossCharacterSnapshotV110,WorldBossSnapshotStoreV110,WorldBossSqlV110} from './world-boss-roster-live-v110';
 import type {WorldBossAccountRowV109,WorldBossCampLevelsV109,WorldBossCampTrackV109,WorldBossEventRowV109,WorldBossGrantV109,
- WorldBossStoreV109,WorldBossTxV109} from './world-boss-service-v109';
+ WorldBossStoreV109,WorldBossTxV109,WorldBossFrozenRosterV109} from './world-boss-service-v109';
 
 import {addCampBundleV113,campLevelsV113,emptyCampCountsV113,validateCampGoalsV113,type CampGoalsV113,type CampCountsV113} from './world-boss-camp-v113';
 
@@ -72,13 +72,34 @@ const check=(eventId:string,accountId:string)=>{if(!EVENT.test(eventId)||!UUID.t
 interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string;ends_at_ms:string;shop_closes_at_ms:string;battle_starts_at_ms:string|null;
  world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown;camp_goals:unknown;camp_counts:unknown;camp_recipe_version:string|null;point_goals:unknown;point_counts:unknown}
 
-export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;bundleDebit?:WorldBossBundleDebitV113;pointCampEnabled?:boolean;maxRetries?:number}={}):WorldBossStorePgV110{
+export type WorldBossLockedRosterFreezeV136=(input:{sql:WorldBossSqlV110;snapshots:WorldBossSnapshotStoreV110;accountId:string;eventId:string;characterIds:readonly string[]})=>Promise<WorldBossFrozenRosterV109>;
+export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;bundleDebit?:WorldBossBundleDebitV113;pointCampEnabled?:boolean;freezeScheduledRoster?:WorldBossLockedRosterFreezeV136;maxRetries?:number}={}):WorldBossStorePgV110{
  if(!pg||typeof pg.query!=='function'||typeof pg.transaction!=='function')fail('private_pg_required');
  const retries=options.maxRetries??8;
+ const snapshotPort=(sql:WorldBossSqlV110):WorldBossSnapshotStoreV110=>({
+   async put({accountId,eventId,digest,snapshots}){
+    check(eventId,accountId);
+    if(!/^[a-f0-9]{64}$/.test(digest))return fail('invalid_roster_digest');
+    await sql.query('insert into '+S+'rosters(account_id,digest,event_id,snapshots) values($1::uuid,$2,$3,$4::jsonb) on conflict do nothing',
+     [accountId,digest,eventId,JSON.stringify(snapshots)]);
+   },
+   async get({accountId,digest}){
+    if(!UUID.test(accountId)||!/^[a-f0-9]{64}$/.test(digest))return fail('invalid_roster_digest');
+    const r=await sql.query<{snapshots:unknown}>('select snapshots from '+S+'rosters where account_id=$1::uuid and digest=$2',[accountId,digest]);
+    return r.rows.length?json<WorldBossCharacterSnapshotV110[]>(r.rows[0].snapshots):null;
+   },
+ });
  const run=<T>(scope:{eventId:string;accountId:string},work:(tx:WorldBossTxV109)=>Promise<T>)=>pg.transaction(async sql=>{
   const {eventId,accountId}=scope;
   let readRevision:number|null=null,gameLocked=false;
+  // Point donations, ordinary gameplay, gear changes and delivery all use
+  // this account lock. Obtain it before any event-account or wallet row.
+  if(options.pointCampEnabled){await sql.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);gameLocked=true;}
   const tx:WorldBossTxV109={
+   async freezeScheduledRoster(characterIds){
+    if(!gameLocked||!options.freezeScheduledRoster)return fail('scheduled_roster_unavailable');
+    return options.freezeScheduledRoster({sql,snapshots:snapshotPort(sql),accountId,eventId,characterIds});
+   },
    async lockGameAccount(){
     if(!gameLocked)await sql.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
     gameLocked=true;
@@ -229,19 +250,7 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
     [scope.eventId,scope.accountId,scope.ordinal]);
    return r.rows.length?json<unknown>(r.rows[0].replay):null;
   },
-  rosters:{
-   async put({accountId,eventId,digest,snapshots}){
-    check(eventId,accountId);
-    if(!/^[a-f0-9]{64}$/.test(digest))return fail('invalid_roster_digest');
-    await pg.query('insert into '+S+'rosters(account_id,digest,event_id,snapshots) values($1::uuid,$2,$3,$4::jsonb) on conflict do nothing',
-     [accountId,digest,eventId,JSON.stringify(snapshots)]);
-   },
-   async get({accountId,digest}){
-    if(!UUID.test(accountId)||!/^[a-f0-9]{64}$/.test(digest))return fail('invalid_roster_digest');
-    const r=await pg.query<{snapshots:unknown}>('select snapshots from '+S+'rosters where account_id=$1::uuid and digest=$2',[accountId,digest]);
-    return r.rows.length?json<WorldBossCharacterSnapshotV110[]>(r.rows[0].snapshots):null;
-   },
-  },
+  rosters:snapshotPort(pg),
   async addEvent(input){
    const made=createWorldBossEventV108(input);
    if(made.event.battleStartsAtMs!==undefined)return fail('use_scheduled_provisioning');

@@ -117,7 +117,7 @@ export function createWorldBossSavedCharacterReaderV114(deps:WorldBossSavedRoste
    const activity=await deps.readActivity(scope);
    const savedActivity=state.character?.id===characterId?state.activity:state.otherCharacters?.find(x=>x.character.id===characterId)?.activity;
    if(!activity||activity.accountId!==accountId||activity.characterId!==characterId||activity.gameRevision!==revision||
-    activity.allModesVerified!==true||activity.busy!==false||savedActivity?.kind==='combat')return fail('character_busy_or_unverified');
+    activity.allModesVerified!==true||activity.busy!==false||savedActivity!==null||character.classTraining||character.activityQueue?.length||character.activityQueueCombatRecovery)return fail('character_busy_or_unverified');
    if(scope.companionId&&(activity.companion?.id!==scope.companionId||activity.companion.allModesVerified!==true||
     activity.companion.busy!==false))return fail('companion_busy_or_unverified');
    const choice=choiceFor(row,character,scope);

@@ -106,6 +106,8 @@ export interface WorldBossTxV109{
   */
  contributeSupplies(track:WorldBossCampTrackV109):Promise<WorldBossCampLevelsV109|{campLevels:WorldBossCampLevelsV109;receipt:WorldBossBundleReceiptV120}>;
  lockGameAccount?():Promise<void>;
+ /** Point-mode reservations must compile and persist on the locked connection. */
+ freezeScheduledRoster?(characterIds:readonly string[]):Promise<WorldBossFrozenRosterV109>;
  /** Required for scheduled events, serialized with the donation transaction. */
  lockScheduledCamp?():Promise<WorldBossCampLevelsV109>;
  /** Gathering slots of this boss's set the account already owns. */
@@ -187,6 +189,7 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
  const rosterKey=[...ids].sort().join(',');
  type Reserved={done:WorldBossAttemptReceiptV108}|{done:null;reservation:WorldBossReservationV109;bossId:WorldBossIdV108};
  const reserved=await ports.store.transaction(scope,async(tx):Promise<Reserved>=>{
+  await tx.lockGameAccount?.();
   const row=await tx.account(),ev=await tx.event();
   if(!ev)return fail('unknown_event');
   const current=row??emptyRow(ev.event,scope.accountId);
@@ -204,9 +207,11 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   const nowMs=ports.nowMs();
   if(!worldBossRaidOpenV108(ev.event,nowMs))fail('event_closed');
   if(current.account.attempts.length>=WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)fail('no_attempts_left');
+  // Never fall back to a reader on another connection for point mode.
   const freeze=ev.event.battleStartsAtMs===undefined?ports.freezeRoster:ports.freezeScheduledRoster;
-  if(!freeze)return fail('scheduled_roster_unavailable');
-  const roster=await freeze({accountId:scope.accountId,eventId:scope.eventId,characterIds:[...ids]});
+  const roster=ev.pointCamp?
+   await (tx.freezeScheduledRoster?.([...ids])??fail('scheduled_roster_unavailable')):
+   await (freeze?.({accountId:scope.accountId,eventId:scope.eventId,characterIds:[...ids]})??fail('scheduled_roster_unavailable'));
   if(!roster||roster.characterIds.join(',')!==ids.join(',')||roster.roles.length!==ids.length||
    roster.roles.some(r=>r!=='tank'&&r!=='damage'&&r!=='support')||!/^[a-f0-9]{64}$/.test(roster.digest))fail('invalid_frozen_roster');
   const campLevels=ev.event.battleStartsAtMs===undefined?ev.campLevels:

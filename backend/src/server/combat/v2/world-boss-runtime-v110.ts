@@ -15,7 +15,7 @@ import {WORLD_BOSS_COMBAT_POLICIES_V111,WORLD_BOSS_CURRENT_COMBAT_POLICY_VERSION
 import {openWorldBossChestV108,worldBossDamageChestRollV108} from './world-boss-chest-opening-v108';
 import {worldBossCombatPortsV109} from './world-boss-fight-v109';
 import {createWorldBossCharacterReaderPgV110,createWorldBossLiveRosterSourceV110,type WorldBossCombatPolicyV110,
- type WorldBossLoadoutLoaderV110,type WorldBossCharacterReaderV110} from './world-boss-roster-live-v110';
+ type WorldBossLoadoutLoaderV110,type WorldBossCharacterReaderV110,type WorldBossSqlV110,type WorldBossSnapshotStoreV110} from './world-boss-roster-live-v110';
 import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossOverviewV109,
  worldBossRankingsV109,worldBossReplayV109,type WorldBossCampTrackV109,type WorldBossPortsV109} from './world-boss-service-v109';
 import {createWorldBossStorePgV110,type WorldBossPgV110,type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossBundleDebitV113,type WorldBossGrantDeliveryV120} from './world-boss-store-pg-v110';
@@ -59,6 +59,8 @@ export interface WorldBossRuntimeConfigV110{
  readonly loadout?:WorldBossLoadoutLoaderV110;
  /** Explicit authoritative reader for scheduled events. No bare fallback. */
  readonly characterReader?:WorldBossCharacterReaderV110;
+ /** Point-mode reader factory, bound to the reservation's locked SQL connection. */
+ readonly scheduledCharacterReader?:(sql:WorldBossSqlV110)=>WorldBossCharacterReaderV110;
  /** Name shown on the rankings. */
  readonly displayName?:(accountId:string)=>Promise<string>;
 }
@@ -85,11 +87,13 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  const pointCamp=config.pointDebit?createWorldBossPointCampPgV122(config.pg,config.pointDebit):undefined;
  const premiumShop=config.premiumCosmetics?createPremiumCosmeticShopV124(config.pg,config.premiumCosmetics):undefined;
  const gathering=config.gatheringActivityFence?createGatheringLoadoutsV125(config.pg,config.gatheringActivityFence):undefined;
- const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,bundleDebit:config.bundleDebit,pointCampEnabled:!!pointCamp});
- const combat=worldBossCombatPortsV109(createWorldBossLiveRosterSourceV110({
-  reader:config.characterReader??createWorldBossCharacterReaderPgV110(config.pg,config.loadout),snapshots:store.rosters,
-  policies:config.policies??WORLD_BOSS_COMBAT_POLICIES_V111,
+ const combatFor=(reader:WorldBossCharacterReaderV110,snapshots:WorldBossSnapshotStoreV110)=>worldBossCombatPortsV109(createWorldBossLiveRosterSourceV110({
+  reader,snapshots,policies:config.policies??WORLD_BOSS_COMBAT_POLICIES_V111,
   currentPolicyVersion:config.currentPolicyVersion===undefined?WORLD_BOSS_CURRENT_COMBAT_POLICY_VERSION_V111:config.currentPolicyVersion}));
+ const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,bundleDebit:config.bundleDebit,pointCampEnabled:!!pointCamp,
+  ...(config.scheduledCharacterReader?{freezeScheduledRoster:({sql,snapshots,accountId,eventId,characterIds})=>
+   combatFor(config.scheduledCharacterReader!(sql),snapshots).freezeRoster({accountId,eventId,characterIds})}:{})});
+ const combat=combatFor(config.characterReader??createWorldBossCharacterReaderPgV110(config.pg,config.loadout),store.rosters);
  const ports:WorldBossPortsV109={store,nowMs,seed:config.seed??serverSeed,freezeRoster:combat.freezeRoster,fight:combat.fight,
   ...(config.characterReader?{freezeScheduledRoster:combat.freezeRoster}:{}),
   chestRoll:worldBossDamageChestRollV108(secret),
@@ -129,8 +133,11 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
    case 'raid_screen':{
     const v=await worldBossOverviewV109(ports,scope);
     if(!v.pointCamp)return fail('point_camp_unavailable');
-    const heroes=await readWorldBossRosterOptionsV132(config.pg,accountId,config.characterReader);
-    return {schema:'world-boss-raid-screen-v132',eventId,bossId:v.bossId,phase:v.phase,worldMaxHp:v.worldMaxHp,worldRemainingHp:v.worldRemainingHp,attemptsLeft:v.attemptsLeft,canAttack:v.canAttack===true&&!!config.characterReader,pendingAttack:v.pendingAttack??null,attempts:v.attempts,chests:v.chests,heroes};
+    const heroes=await config.pg.transaction(async sql=>{
+     await sql.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
+     return readWorldBossRosterOptionsV132(sql,accountId,config.scheduledCharacterReader?.(sql));
+    });
+    return {schema:'world-boss-raid-screen-v132',eventId,bossId:v.bossId,phase:v.phase,worldMaxHp:v.worldMaxHp,worldRemainingHp:v.worldRemainingHp,attemptsLeft:v.attemptsLeft,canAttack:v.canAttack===true&&!!config.scheduledCharacterReader,pendingAttack:v.pendingAttack??null,attempts:v.attempts,chests:v.chests,heroes};
    }
    case 'attack':return attackWorldBossV109(ports,{...scope,requestId:text(body.requestId),
     characterIds:Array.isArray(body.characterIds)?body.characterIds as string[]:[]});

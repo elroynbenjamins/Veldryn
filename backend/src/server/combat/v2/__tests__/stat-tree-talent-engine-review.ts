@@ -19,7 +19,7 @@ function fixture(classId:ClassIdV2):CombatInput{
   stats:{maxHp:100000,attackPower:1,healingPower:0,defense:0,accuracy:140000,evasion:0,critChance:0,critMultiplier:1.5,haste:0},
   basicAttackMs:2000,basicAttackCoeff:1,abilities:[],
  };
- return {seed:'mastery-engine-matched-1',players:[player],enemies:[enemy],maxDurationMs:10000,tickMs:100};
+ return {seed:'mastery-engine-matched-1',players:[player],enemies:[enemy],maxDurationMs:10000,tickMs:10};
 }
 const picks=(classId:ClassIdV2,path:number)=>['t1','t2','t3','t4','t5','t6','b0a','b0b','b0c','b0n','b0f','k'].map(x=>classId+':'+path+':'+x);
 const allocation=(classId:ClassIdV2,path:number)=>({encounterId:'qa-1',actorId:'hero',accountId:'qa',characterId:'qa-character',

@@ -49,6 +49,7 @@ REVOKE ALL ON FUNCTION private.guard_party_event_frozen_eq2_23_review() FROM PUB
 COMMIT;
 ),
  capture_policy text NOT NULL CHECK(capture_policy IN('party-published-coop-projection-23-review','party-exact-eq2-compiler-23-review')),
+ reactive_set_source jsonb CHECK(reactive_set_source IS NULL OR jsonb_typeof(reactive_set_source)='object'),
  PRIMARY KEY(party_id,event_starts_at,account_id),
  FOREIGN KEY(party_id,event_starts_at,account_id)
  REFERENCES private.party_event_boss_loadouts_v18(party_id,event_starts_at,account_id) ON DELETE CASCADE,

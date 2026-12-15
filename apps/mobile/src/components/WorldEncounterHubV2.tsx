@@ -209,11 +209,37 @@ function PartyRewardGuide({snapshot,rewards}:{snapshot?:PartyEventScreenSnapshot
   <Text style={[typography.caption,{color:C.muted}]}>Reward eligibility is confirmed after settlement. Open earned chests and use the Sigil exchange when the verified reward host becomes available.</Text>
  </View>;
 }
+function PartyProgressOverview23({snapshot:p}:{snapshot:PartyEventScreenSnapshot}){
+ const C=useGameTheme(),v=p.progress23;
+ const end=p.eventEndsAtMs,now=p.serverTimeMs;
+ const utc=(ms:number)=>new Date(ms).toISOString().slice(0,16).replace('T',' ')+' UTC';
+ const remaining=end!==undefined&&now!==undefined?Math.max(0,Math.ceil((end-now)/60000)):null;
+ const timeLeft=remaining===null?null:Math.floor(remaining/1440)+'d '+Math.floor(remaining%1440/60)+'h '+remaining%60+'m';
+ const requirements=v?[{label:'Required supplies',done:v.suppliesReady},{label:'Route decision',done:v.voteLocked},{label:'Stage objectives',done:v.missingObjectives===0}]:[];
+ return <View style={[s.stageCard,{borderColor:C.panelRaised}]}>
+  <Text accessibilityRole="header" style={[typography.bodyStrong,{color:C.text}]}>{p.status==='active'?'Preparation progress':'Finale processing'}</Text>
+  {end!==undefined?<Text style={[typography.caption,{color:C.muted}]}>Preparation ends: {utc(end)}{p.status==='active'&&timeLeft?' · '+timeLeft+' at last update':''}</Text>:null}
+  {!v?<Text style={[typography.caption,{color:C.muted}]}>Detailed progress unavailable. Refresh adventure to verify Event Points and saved loadouts.</Text>:<>
+   <Bar domain="social" label="Party Event Points · stage target" value={v.totalPoints} max={v.stageTarget}/>
+   <Bar domain="social" label="Your recurring EP · chest minimum" value={v.personalActivityPoints} max={15}/>
+   <Text style={[typography.caption,{color:C.muted}]}>Personal recurring activity cap: {v.personalActivityPoints}/40 EP. Special objectives contribute separately.</Text>
+   <Bar domain="social" label="Saved finale loadouts" value={v.savedLoadouts} max={p.rosterSize}/>
+   <Text style={[typography.caption,{color:v.myLoadoutSaved?C.good:C.muted}]}>{v.myLoadoutSaved?'Your finale loadout is recorded.':'No verified finale loadout saved for you.'}</Text>
+   {p.status==='active'?<>
+    {requirements.map(x=><View key={x.label} style={s.row}><Text style={[typography.caption,s.flex,{color:C.text}]}>{x.label}</Text><Text style={[typography.caption,{color:x.done?C.good:C.muted}]}>{x.done?'Complete':'Outstanding'}</Text></View>)}
+    <Text style={[typography.caption,{color:v.canAdvance?C.good:C.muted}]}>{v.canAdvance?'Stage ready for advancement.':p.stage===3?'Final readiness is checked after the deadline.':'Complete the outstanding stage requirements.'}</Text>
+   </>:<>
+    <Text style={[typography.caption,{color:C.text}]}>{p.status==='settled'?'Settlement recorded. Check Rewards.':v.certificateRecorded?'Terminal record available; reward settlement pending.':v.reserved?'Finale reserved; combat processing underway.':v.sourceClosed?'Contribution window sealed; reconciliation or readiness check pending.':'Preparation closed; awaiting contribution cutoff.'}</Text>
+    {v.reserved?<><Bar domain="social" label="Recorded boss tiers cleared" value={v.clearedTiers} max={12}/><Text style={[typography.caption,{color:C.muted}]}>{v.recordedTiers} tier results recorded. These counts do not confirm rewards.</Text></>:null}
+   </>}
+  </>}
+ </View>;
+}
 function PartySnapshot({snapshot:p,tab,rewards}:{snapshot:PartyEventScreenSnapshot;tab:Tab;rewards:PartyRewardMobileV62|null}){
  const C=useGameTheme();
  const status=p.status==='active'?'Active':p.status==='closed'?'Closed':'Settled';
  return <SectionV2 title={names[p.family]} domain="social" summary={status}>
-  {tab==='overview'?<><Text style={[typography.caption,{color:C.muted}]}>{displayId(p.variation)}</Text><StatStripV2 domain="social" items={[{label:'Roster',value:String(p.rosterSize)},{label:'Difficulty',value:displayId(p.difficulty)},{label:'Stage',value:String(p.stage)+'/3'}]}/><PartyAdventureGuide snapshot={p}/><PartyStageTimeline snapshot={p}/></>:tab==='prepare'?<PartySupplies snapshot={p}/>:<PartyRewardGuide snapshot={p} rewards={rewards}/>}
+  {tab==='overview'?<><Text style={[typography.caption,{color:C.muted}]}>{displayId(p.variation)}</Text><StatStripV2 domain="social" items={[{label:'Roster',value:String(p.rosterSize)},{label:'Difficulty',value:displayId(p.difficulty)},{label:'Stage',value:String(p.stage)+'/3'}]}/><PartyProgressOverview23 snapshot={p}/><PartyAdventureGuide snapshot={p}/><PartyStageTimeline snapshot={p}/></>:tab==='prepare'?<PartySupplies snapshot={p}/>:<PartyRewardGuide snapshot={p} rewards={rewards}/>}
  </SectionV2>;
 }
 const s=StyleSheet.create({root:{padding:spacing.md,gap:spacing.md},row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},bar:{gap:spacing.xs},track:{height:8,borderRadius:4,overflow:'hidden'},stack:{gap:spacing.sm},stageCard:{gap:spacing.sm,padding:spacing.sm,borderRadius:8,borderWidth:1},detailRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.sm,borderBottomWidth:1},detailValue:{flexShrink:1,maxWidth:'55%',textAlign:'right'}});

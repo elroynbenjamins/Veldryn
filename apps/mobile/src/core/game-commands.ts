@@ -224,7 +224,7 @@ export function settingsForOnlineCommand(value:GameState['settings']):GameState[
 }
 
 /** The caller provides a trusted clock, character ID and random roll on the server. */
-export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean;soloTree?:SoloHuntTreeContextV2;storyBossTree?:SoloHuntTreeContextV2;/** Trusted server review only; never sourced from command.args. */gatheringRateReview?:game.GatheringRateReview;/** Trusted synchronous queue boundary review; never supplied by a client. */queueBoundaryReview?:game.QueueBoundaryReview;/** Trusted atomic roster-switch continuation after outgoing settlement at this clock. */settledRosterSwitch?:{characterId:string;atMs:number}}={}):GameCommandResult{
+export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean;soloTree?:SoloHuntTreeContextV2;storyBossTree?:SoloHuntTreeContextV2;/** Trusted staging-only boss boundary: settle and return native activity escrow before battle. */storyBossSettlementReview?:true;/** Trusted server review only; never sourced from command.args. */gatheringRateReview?:game.GatheringRateReview;/** Trusted synchronous queue boundary review; never supplied by a client. */queueBoundaryReview?:game.QueueBoundaryReview;/** Trusted atomic roster-switch continuation after outgoing settlement at this clock. */settledRosterSwitch?:{characterId:string;atMs:number}}={}):GameCommandResult{
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
@@ -251,7 +251,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  const settlementFreeCommand=(command.type==='companion_training'||command.type==='companion_essence')||(command.type==='queue_add'&&a.handoffGoal===undefined)||command.type==='queue_remove'||command.type==='queue_move'||command.type==='queue_clear'||command.type==='queue_start'||command.type==='daily_supplies_claim'||command.type==='monthly_quest_milestone'||command.type==='roster_delete'||command.type==='chat_dock_lines'||(command.type==='settings_patch'&&!GAMEPLAY_SETTING_KEYS.some(key=>Object.prototype.hasOwnProperty.call(a.patch,key)))||command.type==='quick_nav_destinations'||command.type==='inventory_preference'||command.type==='inventory_seen_all'||command.type==='event_accept'||command.type==='event_light_gold'||command.type.startsWith('qa_');
  // Starting a new activity replaces the old one in a single trusted operation. This also
  // returns unfinished reserved work (such as brews) through its normal stop path.
- const activityStartCommand=['start','explore','class_training','faith_practice','alchemy_start','processing_start'].includes(command.type);
+ const activityStartCommand=['start','explore','class_training','faith_practice','alchemy_start','processing_start'].includes(command.type)||options.storyBossSettlementReview===true&&(command.type==='boss'||command.type==='companion_boss_rematch');
  const settledSwitch=options.settledRosterSwitch;
  if(settledSwitch&&(command.type!=='roster_switch'||state.character?.id!==settledSwitch.characterId||settledSwitch.atMs!==now))throw Error('invalid_settled_roster_switch');
  if(state.character&&command.type!=='create'&&!settlementFreeCommand&&!settledSwitch){if(activityStartCommand)settleAndStop();else settle();}
@@ -320,7 +320,14 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'alchemy_start':state=game.beginAlchemyBatch(state,text(a,'id'),now,a.batchMode==='selected'?integer(a,'batches',1,10000):undefined);break;
   case 'processing_start':state=game.beginProcessingBatch(state,text(a,'id'),now,a.batchMode==='selected'?integer(a,'batches',1,10000):undefined);break;
   case 'class_focus':break;
-  case 'companion_boss_rematch':{const result=game.challengeFallenKnightRematch(state,now);state=result.state;message=result.message;won=result.won;if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}
+  case 'companion_boss_rematch':{
+   if(options.storyBossSettlementReview===true){
+    state=applyBoundActivityLoadout(state,'region_boss');
+    const frozen=freezeSoloHuntTreeV2(state,now,options.storyBossTree);
+    const result=game.challengeFallenKnightRematch(state,now,undefined,frozen?.effects,frozen?.compactSkills);
+    state=result.state;message=result.message;won=result.won;storyBossBattle=result.battle;
+   }else{const result=game.challengeFallenKnightRematch(state,now);state=result.state;message=result.message;won=result.won;}
+   if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}
   case 'companion_monthly':case 'companion_bond_reward':state=executeCompanionActivity(state,command.type,a,now);break;
   case 'companion_starter':state=companions.chooseStarterCombatCompanion(state,text(a,'id'),now,options.earlyStarterChoice===true);message='Starter companion recruited';break;
   case 'companion_recruit':state=companions.recruitEligibleCombatCompanion(state,text(a,'id'),now);message='Companion recruited';break;

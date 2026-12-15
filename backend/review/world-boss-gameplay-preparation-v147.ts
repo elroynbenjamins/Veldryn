@@ -25,6 +25,10 @@ export interface WorldBossPreparationPolicyV147{
  companionCommands?:boolean;
  /** Same-transaction hosted Scouting/foreground settlement, off unless certified. */
  concurrentScouting?:boolean;
+ /** Independent reviewed story boss cutover. No client-controlled activation. */
+ storyBoss?:{statTreeAuthorityFromMs:number;compactSkillTreeAuthorityFromMs?:number};
+ /** Explicit opt-in after the unapplied regional receipt guard is installed. */
+ regionalReceiptAuthority?:boolean;
 }
 export function createWorldBossGameplayPreparationV147(policy:WorldBossPreparationPolicyV147):WorldBossNormalGameplayPortV138['prepare']{
  if(!policy||typeof policy.earlyStarterChoiceAuthority!=='boolean'||typeof policy.scoutingIronwoodStoryAuthority!=='boolean'||typeof policy.randomRoll!=='function')return fail('gameplay_preparation_policy_unverified');

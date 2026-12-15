@@ -39,7 +39,7 @@ type Scope={accountId:string;characterId:string};
 type Request=Scope&{requestId:string;requestHash:string;expectedVersion:number;command:unknown};
 type Source=Awaited<ReturnType<typeof lockedSave>>;
 type CommandOptions=NonNullable<Parameters<typeof executeGameCommand>[3]>;
-type Prepared={state:GameState;walletGold:number;options:Omit<CommandOptions,'characterId'|'accountId'|'eventId'|'adminQa'|'gatheringRateReview'|'queueBoundaryReview'|'settledRosterSwitch'>};
+type Prepared={state:GameState;walletGold:number;options:Omit<CommandOptions,'characterId'|'accountId'|'eventId'|'adminQa'|'gatheringRateReview'|'queueBoundaryReview'|'settledRosterSwitch'|'storyBossSettlementReview'>};
 type Projection={response:Record<string,unknown>;contributions:readonly unknown[]};
 export interface WorldBossNormalGameplayPortV138{
  /** The actual trusted gameplay host must certify standard commit eligibility.
@@ -53,6 +53,8 @@ export interface WorldBossNormalGameplayPortV138{
  project(input:Scope&{source:Source;prepared:Prepared;command:GameCommand;result:GameCommandResult;nowMs:number}):Promise<Projection>;
  /** New ordinary hunts only: authoritative build and post-loadout companion custody. */
  prepareCombatStart?:(sql:WorldBossSqlV110,scope:Scope,state:GameState,revision:number,nowMs:number)=>Promise<CommandOptions['soloTree']>;
+ /** Independent story-boss tree authority, never inferred from ordinary hunts. */
+ prepareStoryBoss?:(sql:WorldBossSqlV110,scope:Scope,state:GameState,revision:number,nowMs:number)=>Promise<CommandOptions['storyBossTree']>;
  verifyCombatCompanion?:(sql:WorldBossSqlV110,scope:Scope,state:GameState)=>Promise<void>;
  /** Scoped preflight for the explicit companion allowlist. Returns a post-reducer custody assertion. */
  prepareCompanionCommand?:(sql:WorldBossSqlV110,scope:Scope,state:GameState,command:GameCommand)=>Promise<(next:GameState)=>void>;
@@ -90,6 +92,7 @@ function nativeStartKind(command:GameCommand):NativeForegroundV157|undefined{
  return undefined;
 }
 function classify(command:GameCommand){
+ if(command.type==='boss'||command.type==='companion_boss_rematch')return 'story_boss';
  if(command.type==='start'&&command.args?.kind==='combat')return 'combat_start';
  if(isWorldBossCompanionCommandV159(command.type))return 'companion';
  if(nativeStartKind(command))return 'native_start';
@@ -347,9 +350,14 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
      if(!port.prepareCombatStart||!port.verifyCombatCompanion)throw new WorldBossCommandRejectedV156('unsupported_command');
      soloTree=await port.prepareCombatStart(sql,scope,prepared.state,source.revision,now);
     }
+    let storyBossTree:CommandOptions['storyBossTree'];
+    if(operation==='story_boss'){
+     if(!port.prepareStoryBoss||!port.verifyCombatCompanion)throw new WorldBossCommandRejectedV156('unsupported_command');
+     storyBossTree=await port.prepareStoryBoss(sql,scope,prepared.state,source.revision,now);
+    }
     const expectedTree=operation==='combat_start'?freezeSoloHuntTreeV2(prepared.state,now,soloTree):undefined;
     const result=executeGameCommand(prepared.state,command,now,{
-     ...prepared.options,soloTree,characterId:scope.characterId,accountId:scope.accountId,eventId:request.requestId,adminQa:false,
+     ...prepared.options,soloTree,storyBossTree,storyBossSettlementReview:operation==='story_boss'?true:undefined,characterId:scope.characterId,accountId:scope.accountId,eventId:request.requestId,adminQa:false,
      gatheringRateReview:previous?worldBossGatheringRateHookV126(previous.frozen):undefined,
     });
     if(result.state.character?.id!==scope.characterId)return fail('gathering_character_changed');
@@ -368,6 +376,12 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
      if(!activity||activity.kind!=='combat'||activity.targetId!==command.args?.id||activity.startedAtMs!==now||activity.lastClaimAtMs!==now||!isWorldBossNativeForegroundV158(activity))return fail('combat_start_unverified');
      const frozen=activity.soloHuntTreeV2;
      if(!!expectedTree!==!!frozen||expectedTree&&frozen&&(frozen.accountId!==expectedTree.accountId||frozen.characterId!==expectedTree.characterId||frozen.buildRevision!==expectedTree.buildRevision||digest(frozen.effects)!==digest(expectedTree.effects)))return fail('combat_tree_snapshot_unverified');
+     await port.verifyCombatCompanion!(sql,scope,result.state);
+    }else if(operation==='story_boss'){
+     // A rejected story gate has no battle. Do not commit the preceding
+     // foreground stop/refund for a challenge that never actually started.
+     if(!result.storyBossBattle)throw new WorldBossCommandRejectedV156('story_boss_not_ready');
+     if(activity||typeof result.won!=='boolean'||result.storyBossBattle.won!==result.won)return fail('story_boss_result_unverified');
      await port.verifyCombatCompanion!(sql,scope,result.state);
     }else if(operation==='native_start'){
      // The canonical reducer settles the old foreground interval, returns

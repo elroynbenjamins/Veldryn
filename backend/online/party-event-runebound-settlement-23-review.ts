@@ -5,6 +5,7 @@
  */
 import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import type {GameState} from '../../apps/mobile/src/core/types';
+import {combinedClassCombatSkillProgress} from '../../apps/mobile/src/core/class-skills';
 import {eventCandyWindow} from '../../apps/mobile/src/core/live-events';
 import {partyIncrementalKillBudget23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
 import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,reviewPartyHuntQueueHandoff23,reviewPartyHuntQueueTail23,reviewPartyHuntMixedQueue23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
@@ -115,6 +116,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     if(final&&(final.character?.id!==character.id||final.account.longTermAccountScopeId!==scope.accountId||
       (next&&next.lastClaimAtMs>endMs)))fail('invalid_mixed_queue_projection');
     let freshHunt:null|{setId:PartyHuntSettlementSet23|null;equipmentDigest:string;startedAtMs:number;targetId:string;treeDigest:string}=null;
+    let nextHuntPreview:null|{throughMs:number;cursorDigest:string;kills:number;hp:number;goalReached:boolean;stoppedReason:string;reward:unknown}=null;
     if(lane.nextCombat){
      if(!final?.character||next?.kind!=='combat'||!next.soloHuntTreeV2?.compactSkills)fail('missing_fresh_hunt');
      // Recompute the profile from the authoritative selection at the new
@@ -122,7 +124,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      // build freeze; fail closed rather than reuse an outdated build.
      const nextProfile=projectCompactRuntimeSupportV2(compileGameplayCompactSkillsV2(final.character.classId,final.character.level,tree.skills),'hunt').profile;
      assertCompactRuntimeSupportV2(nextProfile,'hunt');
-     if(final.character.level!==character.level||digest(final.character.classSkills??[])!==digest(character.classSkills??[])||
+     if(combinedClassCombatSkillProgress(final.character).level!==combinedClassCombatSkillProgress(character).level||
       digest(nextProfile)!==digest(next.soloHuntTreeV2.compactSkills)||next.soloHuntTreeV2.buildRevision!==tree.buildRevision||
       digest(next.soloHuntTreeV2.effects)!==digest(tree.effects))fail('fresh_hunt_build_changed');
      const {verified:nextCopies}=await verifyEquippedPartyCopies23(tx,final,scope.accountId,scope.characterId,v=>ports.resolveEntropyKey(v),true);
@@ -132,11 +134,39 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      if(nextSet!==null&&nextSet!=='PE_RUNEBOUND_VIGIL'&&nextSet!=='PE_WAYFARERS_PACT'&&nextSet!=='PE_MOONFANG_PURSUIT'&&nextSet!=='PE_ECHOHEART_VESTMENT')fail('fresh_hunt_unsupported_signature');
      freshHunt={setId:signature===null?null:nextSet,equipmentDigest:digest(nextCopies),startedAtMs:next.startedAtMs,
       targetId:next.targetId,treeDigest:digest(next.soloHuntTreeV2)};
+     // A fresh cursor uses the new activity clock and recertified set, not
+     // the prior encounter's proc history. Preview only supported goals;
+     // no second settlement or further handoff is applied in this pass.
+     const goal=next.queueGoal;
+     if(endMs-next.startedAtMs>=1000&&!next.huntGoal&&!final.character.activeIdleRuleIdV40&&
+      !final.character.activeMealBuff&&!final.character.activityQueueCombatRecovery&&
+      (!goal||((goal.kind==='session_kills'||goal.kind==='next_cycle')&&Number.isSafeInteger(goal.value)&&goal.value>0))){
+      const isolated:GameState=JSON.parse(JSON.stringify(final));
+      isolated.activity={...isolated.activity!,queueManaged:undefined,queueGoal:undefined};
+      isolated.character={...isolated.character!,activityQueue:undefined};
+      let cursor=beginPartyHuntBoundaryReview23(isolated,endMs,freshHunt.setId),goalReached=false;
+      while(cursor.throughMs<endMs&&!cursor.stoppedReason){
+       const prior=cursor,target=Math.min(endMs,prior.throughMs+15000);
+       cursor=advancePartyHuntBoundaryReview23(isolated,prior,target).cursor;
+       if(goal&&cursor.completed.length>=goal.value){
+        const boundary=cursor.completed[goal.value-1].atMs;
+        cursor=advancePartyHuntBoundaryReview23(isolated,prior,boundary).cursor;
+        if(cursor.throughMs!==boundary||cursor.completed.length!==goal.value||cursor.partial||cursor.stoppedReason)
+         fail('fresh_hunt_goal_boundary_diverged');
+        goalReached=true;break;
+       }
+       if(cursor.throughMs===prior.throughMs&&!cursor.stoppedReason)fail('fresh_hunt_no_progress');
+      }
+      const projection=projectPartyHuntBoundaryReward23(isolated,cursor);
+      if(projection.reward.kills!==cursor.completed.length||projection.state.activity!==null)fail('fresh_hunt_invalid_projection');
+      nextHuntPreview={throughMs:cursor.throughMs,cursorDigest:digest(cursor),kills:cursor.completed.length,hp:cursor.hp,
+       goalReached,stoppedReason:cursor.stoppedReason,reward:projection.reward};
+     }
     }
     return {reward:lane.first.reward,projectedSaveDigest:final?digest(final):null,characterXp:final?.character?.xp??null,
      gold:final?.character?.gold??null,hp:final?.character?.currentHp??lane.first.cursor.hp,barrier:null,
      mixedQueue:{firstThroughMs:lane.first.cursor.throughMs,goalReached:lane.first.goalReached,
-      noncombatSegments:lane.segments,freshHunt,remainingMs:next?endMs-next.lastClaimAtMs:0,
+      noncombatSegments:lane.segments,freshHunt,nextHuntPreview,remainingMs:next?endMs-next.lastClaimAtMs:0,
       pausedReason:final?.character?.activityQueuePausedReason??null}};
    };
    const baseline=await summarize(null),projected=await summarize(setId);
@@ -144,7 +174,8 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
    await tx.query('ROLLBACK');began=false;
    return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
     equipmentDigest,startedAtMs,throughMs:endMs,baseline,projected,truncated:endMs<now,
-    queueHandoff:{mode:'mixed_queue_fresh_hunt_boundary' as const,nextHuntSettled:false as const},
+    queueHandoff:{mode:'mixed_queue_fresh_hunt_boundary' as const,nextHuntSettled:false as const,
+     nextHuntPreviewed:!!baseline.mixedQueue.nextHuntPreview||!!projected.mixedQueue.nextHuntPreview},
     reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
   }
   if(queueHandoff){

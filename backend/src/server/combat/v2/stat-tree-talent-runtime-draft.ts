@@ -40,6 +40,10 @@ export interface TalentIntentDraft{
  readonly secondary:true;
 }
 import {advanceTalentChargeDraft,primeTalentChargeDraft,takeTalentChargeDraft,type TalentChargeStateDraft} from './stat-tree-talent-charge-draft';
+/** Private diagnostics; intent counts do not measure post-cap damage or healing. */
+export type TalentCoverageRowDraft=Readonly<{nodeId:string;action:MasteryAction;trigger:MasteryTrigger;projectionAvailable:boolean;
+ acceptedTriggers:number;chargesConsumed:number;positiveIntents:number}>;
+type CoverageCounters={projectionAvailable:boolean;acceptedTriggers:number;chargesConsumed:number;positiveIntents:number};
 type Entry={readyAt:number;lastAction:number;queued:number;expiresAt:number;charge:TalentChargeStateDraft;used:boolean};
 const empty=():Entry=>({readyAt:0,lastAction:-1,queued:0,expiresAt:0,charge:{},used:false});
 const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
@@ -119,6 +123,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
  const snapshot=readTalentAuthorityDraft(token);
  const rows=[...snapshot.talents].sort((a,b)=>order(a.nodeId,b.nodeId));
  const states=new Map(rows.map(row=>[row.nodeId,empty()]));
+ const coverage=new Map<string,CoverageCounters>(rows.map(row=>[row.nodeId,{projectionAvailable:false,acceptedTriggers:0,chargesConsumed:0,positiveIntents:0}]));
  if(checkpoint!==undefined){
   const carry=roomCheckpoints.get(checkpoint);
   if(!carry||carry.token!==token)throw Error('stat_talent_room_checkpoint_identity');
@@ -136,6 +141,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
  let lastSequence=-1,lastAt=0;
  const projection=(armor:number,critRate:number)=>distinctTalentIntentsDraft(rows.flatMap(row=>{
   const intent=makeIntent(row,snapshot.actorId,masteryProjectionBonusDraft(row,armor,critRate),'fraction',0);
+  if(intent)coverage.get(row.nodeId)!.projectionAvailable=true;
   return intent?[intent]:[];
  }));
  function speedBonus(now:number):number{
@@ -191,6 +197,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
    }
    if(!consume)continue;
    const amount=takeTalentChargeDraft(s.charge,now,event.actionSequence,policy);
+   if(amount>0)coverage.get(row.nodeId)!.chargesConsumed++;
    if(row.action==='queued_heal_echo'&&target)push(row,target.id,Math.floor(Math.min(target.maxHp-target.hp,event.effectiveHeal!*amount)),'hp',0);
    else if(row.action!=='queued_crit_damage'||event.critical===true)push(row,snapshot.actorId,amount,'fraction',0,event.abilityId);
   }
@@ -248,9 +255,11 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
     }
     case 'survive_at_one_hp':if(!s.used){used=push(row,snapshot.actorId,1,'survival',0);if(used)s.used=true;}break;
    }
-   if(used){s.readyAt=now+row.cooldownMs;s.lastAction=Math.max(s.lastAction,event.actionSequence);}
+   if(used){s.readyAt=now+row.cooldownMs;s.lastAction=Math.max(s.lastAction,event.actionSequence);coverage.get(row.nodeId)!.acceptedTriggers++;}
   }
-  return distinctTalentIntentsDraft(emit);
+  const intents=distinctTalentIntentsDraft(emit);
+  for(const intent of intents)coverage.get(intent.nodeId)!.positiveIntents++;
+  return intents;
  }
  function checkpointRoom(endMs:number):TalentRoomCheckpointDraft{
   if(!integer(endMs)||endMs<lastAt)throw Error('stat_talent_room_boundary_time');
@@ -261,5 +270,8 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
   });
   roomCheckpoints.set(checkpoint,{token,rows:Object.freeze(carry)});return checkpoint;
  }
- return Object.freeze({encounterId:snapshot.encounterId,actorId:snapshot.actorId,revision:snapshot.revision,projection,speedBonus,dispatch,checkpointRoom});
+ function coverageSnapshot():readonly TalentCoverageRowDraft[]{
+  return Object.freeze(rows.map(row=>Object.freeze({nodeId:row.nodeId,action:row.action,trigger:row.trigger,...coverage.get(row.nodeId)!})));
+ }
+ return Object.freeze({encounterId:snapshot.encounterId,actorId:snapshot.actorId,revision:snapshot.revision,projection,speedBonus,dispatch,checkpointRoom,coverageSnapshot});
 }

@@ -29,7 +29,11 @@ function event(row:CompiledTalentDraft,kind:TalentEventDraft['kind']|'full_resou
 function exercise(token:TalentAuthorityDraft,row:CompiledTalentDraft){
  const runtime=createTalentRuntimeDraft(token);
  const select=(rows:ReturnType<typeof runtime.dispatch>)=>rows.filter(r=>r.nodeId===row.nodeId);
- if(row.trigger==='build_projection')return select(runtime.projection(1000,.35));
+ if(row.trigger==='build_projection'){
+  const output=select(runtime.projection(1000,.35)),coverage=runtime.coverageSnapshot().find(n=>n.nodeId===row.nodeId)!;
+  assert.equal(coverage.projectionAvailable,true);assert.equal(coverage.positiveIntents,0);
+  return output;
+ }
  const start=event(row,row.trigger,1,100);
  assert.deepEqual(select(runtime.dispatch({...start,origin:'gem',sequence:0})),[]);
  let result=select(runtime.dispatch(start));
@@ -43,6 +47,10 @@ function exercise(token:TalentAuthorityDraft,row:CompiledTalentDraft){
   result=select(runtime.dispatch(event(row,'periodic_hit',2,1100)));
  }
  assert.deepEqual(select(runtime.dispatch(event(row,row.trigger,0,1101))),[]);
+ const coverage=runtime.coverageSnapshot().find(n=>n.nodeId===row.nodeId)!;
+ assert.equal(coverage.positiveIntents,1,row.nodeId);
+ assert.ok(coverage.acceptedTriggers>0,row.nodeId);
+ assert.equal(coverage.chargesConsumed,consume?1:0,row.nodeId);
  return result;
 }
 const seen=new Set<string>();

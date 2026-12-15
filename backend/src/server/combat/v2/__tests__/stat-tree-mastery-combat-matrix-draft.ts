@@ -28,5 +28,8 @@ for(const row of report.results.filter(r=>r.arm==='baseline')){
  baselineByCohort.set(key,metrics);
 }
 for(const comparison of comparisons.hybridComparisons)assert.equal(comparison.points,30);
+assert.equal(comparisons.talentCoverage.length,classIds.length*12);
+assert.ok(comparisons.talentCoverage.every(n=>n.allocatedRuns>0&&n.positiveRuns<=n.allocatedRuns&&n.projectionAvailableRuns<=n.allocatedRuns));
+console.error('Unobserved talent nodes (scenario dependent): '+comparisons.unobservedTalentNodes.join(', '));
 console.log(JSON.stringify({report,comparisons}));
 console.error('PASS: '+report.runCount+' matched private review runs; not release balance evidence');

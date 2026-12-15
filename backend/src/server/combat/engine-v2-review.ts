@@ -1165,7 +1165,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       state.periodic=state.periodic.filter(p=>p.expiresAt>now);
     }
     if(!living(enemies).length){captureVisual(now,true);events.push({atMs:now,type:'combat_end',detail:'victory'});const result:CombatResult={victory:true,durationMs:now,reason:'victory',events,players,enemies};talentReview?.completeRoom(result);return result;}
-    if(!living(players).length){captureVisual(now,true);events.push({atMs:now,type:'combat_end',detail:'wipe'});return{victory:false,durationMs:now,reason:'wipe',events,players,enemies};}
+    if(!living(players).length){captureVisual(now,true);events.push({atMs:now,type:'combat_end',detail:'wipe'});const result:CombatResult={victory:false,durationMs:now,reason:'wipe',events,players,enemies};talentReview?.completeRoom(result);return result;}
 
     // Generic HP-threshold boss phases. Data declares the phase; engine applies it once.
     for(const boss of bosses){
@@ -1262,8 +1262,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   captureVisual(maxMs,true);
   // Hidden action-stream QA checks terminal kills on the final action tick.
   if(actionRng&&!living(enemies).length){events.push({atMs:maxMs,type:'combat_end',detail:'victory'});const result:CombatResult={victory:true,durationMs:maxMs,reason:'victory',events,players,enemies};talentReview?.completeRoom(result);return result;}
-  if(actionRng&&!living(players).length){events.push({atMs:maxMs,type:'combat_end',detail:'wipe'});return{victory:false,durationMs:maxMs,reason:'wipe',events,players,enemies};}
-  events.push({atMs:maxMs,type:'combat_end',detail:'timeout'}); return {victory:false,durationMs:maxMs,reason:'timeout',events,players,enemies};
+  if(actionRng&&!living(players).length){events.push({atMs:maxMs,type:'combat_end',detail:'wipe'});const result:CombatResult={victory:false,durationMs:maxMs,reason:'wipe',events,players,enemies};talentReview?.completeRoom(result);return result;}
+  events.push({atMs:maxMs,type:'combat_end',detail:'timeout'}); const result:CombatResult={victory:false,durationMs:maxMs,reason:'timeout',events,players,enemies};talentReview?.completeRoom(result);return result;
 }
 
 export function persistentPlayerState(result:CombatResult):Record<string,PersistentActorState>{

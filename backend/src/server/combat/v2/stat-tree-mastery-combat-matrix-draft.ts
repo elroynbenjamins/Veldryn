@@ -12,7 +12,7 @@ import {compileServerSkillBuildV2} from './skill-build-compiler';
 import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from './skill-catalog';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {masteryBuildFixturesDraft,type MasteryBuildFixtureDraft} from './stat-tree-mastery-build-fixtures';
-import {prepareMasteryReviewArmDraft,type MasteryReviewArmDraft} from './stat-tree-talent-engine-review';
+import {prepareMasteryReviewArmDraft,readTalentReviewCoverageDraft,type MasteryReviewArmDraft} from './stat-tree-talent-engine-review';
 import {RESOURCE_CAP_V2,RESOURCE_BY_CLASS_V2} from './class-resource-policy-v2';
 import {MASTERY_DRAFTS} from './stat-tree-mastery-draft';
 import {MAJOR_TALENT_DRAFTS} from './stat-tree-major-talent-draft';
@@ -120,6 +120,7 @@ export function summarizeMasteryCombatDraft(result:CombatResult){
   resourceGained:resource.filter(e=>e.type==='resource_gain').reduce((n,e)=>n+Math.max(0,(e.resourceAfter??0)-(e.resourceBefore??0)),0),
   resourceSpent:resource.filter(e=>e.type==='resource_spend').reduce((n,e)=>n+Math.max(0,(e.resourceBefore??0)-(e.resourceAfter??0)),0),
   masteryBarrier:summarizeTalentBarrierReplayDraft(result.events,hero.definition.id,result.durationMs),
+  talentCoverage:readTalentReviewCoverageDraft(result).find(r=>r.actorId===hero.definition.id)?.nodes??[],
   observedTalentTraceEvents:own.filter(e=>e.abilityId?.startsWith('V2_MASTERY:')).length,
   eventCount:result.events.length,
  };
@@ -149,7 +150,8 @@ export function masteryCombatMatrixDraft(options:MatrixOptions={}){
    if(options.verifyReplay&&JSON.stringify(result)!==JSON.stringify(simulateCombatWithServerAuthoritiesV2(prepared.input,authorities)))fail('non_deterministic_replay');
    if(JSON.stringify(base)!==original)fail('baseline_mutated');
    const metrics=summarizeMasteryCombatDraft(result);
-   if(arm!=='full'&&metrics.observedTalentTraceEvents!==0)fail('unexpected_talent_trace');
+   if(arm!=='full'&&(metrics.observedTalentTraceEvents!==0||metrics.talentCoverage.length!==0))fail('unexpected_talent_trace');
+   if(arm==='full'&&JSON.stringify(metrics.talentCoverage.map(r=>r.nodeId).sort())!==JSON.stringify([...build.talentNodeIds].sort()))fail('missing_talent_coverage');
    results.push({buildId:build.id,classId:build.classId,kind:build.kind,points:build.selectedNodeIds.length,
     specializationId:base.players[0].combatV2!.specializationId,scenario,seed,arm,metrics});
   }
@@ -201,5 +203,15 @@ export function compareMasteryCombatMatrixDraft(report:MatrixResultDraft){
     points:h.points,delta:marginal(h.full,s.full),hybridDowned:h.full.downed,specializedDowned:s.full.downed}];
   });
  });
- return {buildComparisons,hybridComparisons};
+ // Aggregate only full-arm observations. Do not rank unlike roles or
+ // interpret no emission as proof that an authored talent is broken.
+ const byTalent=new Map<string,{nodeId:string;action:string;trigger:string;allocatedRuns:number;positiveRuns:number;projectionAvailableRuns:number;acceptedTriggers:number;chargesConsumed:number;positiveIntents:number}>();
+ for(const run of report.results)if(run.arm==='full')for(const node of run.metrics.talentCoverage){
+  const key=node.nodeId,entry=byTalent.get(key)??{nodeId:key,action:node.action,trigger:node.trigger,allocatedRuns:0,positiveRuns:0,projectionAvailableRuns:0,acceptedTriggers:0,chargesConsumed:0,positiveIntents:0};
+  entry.allocatedRuns++;if(node.positiveIntents>0)entry.positiveRuns++;if(node.projectionAvailable)entry.projectionAvailableRuns++;
+  entry.acceptedTriggers+=node.acceptedTriggers;entry.chargesConsumed+=node.chargesConsumed;entry.positiveIntents+=node.positiveIntents;
+  byTalent.set(key,entry);
+ }
+ const talentCoverage=[...byTalent.values()].sort((a,b)=>a.nodeId.localeCompare(b.nodeId));
+ return {buildComparisons,hybridComparisons,talentCoverage,unobservedTalentNodes:talentCoverage.filter(r=>!r.positiveRuns&&!r.projectionAvailableRuns).map(r=>r.nodeId)};
 }

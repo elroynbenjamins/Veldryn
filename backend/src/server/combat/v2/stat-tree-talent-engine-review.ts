@@ -8,7 +8,7 @@ import {compileMasteryCandidateAllocationDraft} from './stat-tree-mastery-migrat
 import {projectMasteryStaticReviewDraft,type MasteryStaticProfilesDraft} from './stat-tree-mastery-static-review';
 import type {MasteryAction} from './stat-tree-mastery-draft';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft,type TalentAuthorityDraft} from './stat-tree-talent-authority-draft';
-import {createTalentRuntimeDraft,type TalentEventDraft,type TalentIntentDraft,type TalentRoomCheckpointDraft,exportTalentRoomCheckpointDraft,restoreTalentRoomCheckpointDraft} from './stat-tree-talent-runtime-draft';
+import {createTalentRuntimeDraft,type TalentEventDraft,type TalentIntentDraft,type TalentRoomCheckpointDraft,type TalentCoverageRowDraft,exportTalentRoomCheckpointDraft,restoreTalentRoomCheckpointDraft} from './stat-tree-talent-runtime-draft';
 import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft,talentSynergyTotalDraft,type TalentContributionDraft} from './stat-tree-talent-synergy-draft';
 
 import {TALENT_CHECKPOINT_SCHEMA,checkpointDigestDraft,validateTalentCheckpointDraft,type DurableTalentCheckpointDraft,type TalentCheckpointBindingDraft} from './stat-tree-talent-checkpoint-contract-draft';
@@ -31,6 +31,13 @@ type Scope={mixedGem?:MixedGemScope;input:CombatInput;fingerprint:string;tokens:
 const issued=new WeakMap<object,Scope>();
 type CompletedRoom={scope:Scope;fingerprint:string;playersFingerprint:string;roomIndex:number;carry:Record<string,PersistentActorState>;checkpoints:ReadonlyMap<string,TalentRoomCheckpointDraft>};
 const completedRooms=new WeakMap<CombatResult,CompletedRoom>();
+export type TalentActorCoverageDraft=Readonly<{actorId:string;nodes:readonly TalentCoverageRowDraft[]}>;
+const completedCoverage=new WeakMap<CombatResult,readonly TalentActorCoverageDraft[]>();
+/** Sidecar only; does not add fields to public combat results or replays.
+ * Missing result means no conditional review, not zero trigger opportunity. */
+export function readTalentReviewCoverageDraft(result:CombatResult):readonly TalentActorCoverageDraft[]{
+ return completedCoverage.get(result)??[];
+}
 const continuedRooms=new WeakSet<CombatResult>();
 const MAX_REVIEW_ROOMS=100;
 function durableBinding(players:CombatInput['players'],tokens:readonly TalentAuthorityDraft[]):TalentCheckpointBindingDraft{
@@ -384,6 +391,7 @@ export function authorizeTalentEngineReview(input:CombatInput,token:TalentEngine
   return reconcileGemTalentDamageDraft(contributions(rows,'ramping_periodic_damage'),0,true).talentFraction;
  }
  function completeRoom(result:CombatResult){
+  completedCoverage.set(result,Object.freeze([...runtimes].map(([actorId,r])=>Object.freeze({actorId,nodes:r.coverageSnapshot()}))));
   // Only successful, talent-only runs may continue. Static treatment arms
   // are intentionally not room authorities. New runtime on each replay.
   if(!result.victory||result.reason!=='victory'||scope.staticProfiles!==undefined||scope.mixedGem!==undefined)return;

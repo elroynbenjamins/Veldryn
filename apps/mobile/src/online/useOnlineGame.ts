@@ -132,11 +132,12 @@ export function useOnlineGame(){
   return next;
  };
  const refreshSnapshot=useCallback(async()=>{await refresh();},[refresh]);
- // After an external guild inventory mutation, do not reuse a read started before the receipt.
- const refreshAfterExternalWrite=useCallback(async(receipt:ConfirmedChoiceWriteV2)=>{
+ // External event/guild writes need a fresh read; only a confirmed choice receipt may trigger a combat claim.
+ const refreshAfterExternalWrite=useCallback(async(receipt?:ConfirmedChoiceWriteV2)=>{
   if(refreshInFlight.current?.repo===repo)await refreshInFlight.current.promise;
-  if(!repo||repo.accountId!==receipt.accountId||active.current!==repo||commandSaving.current===repo)throw new Error('Gameplay state is changing. Refresh again.');
+  if(!repo||(receipt&&repo.accountId!==receipt.accountId)||active.current!==repo||commandSaving.current===repo)throw new Error('Gameplay state is changing. Refresh again.');
   const next=await refresh();if(!next||active.current!==repo||await repo.hasPending())throw new Error('Inventory refresh was not confirmed.');
+  if(!receipt)return; // Inventory-only refresh, never a choice-driven claim.
   // Choice writes are already committed. Observe the revision immediately
   // through the normal durable claim/CAS path rather than waiting for login.
   if(active.current!==repo||commandSaving.current===repo||nameStyleSaving.current===repo||!shouldObserveLiveStatTreeV2(next,receipt))return;

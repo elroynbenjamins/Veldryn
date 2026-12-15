@@ -15,6 +15,14 @@ assert.match(app,/serverGameplayEnabled&&productionChoiceClientEnabledV2\(proces
 assert.match(native,/!productionChoiceClientEnabledV2\(process\.env\.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE\)/);
 assert.match(app,/productionChoiceRepository\.probeAvailability\(\)/);
 assert.equal((app.match(/onConfirmedWrite:online\.refreshAfterExternalWrite/g)||[]).length,2);
+// Guild/event inventory refreshes do not receive a choice receipt. Preserve
+// their fresh-read contract without permitting a receipt-less combat claim.
+const onlineHook=read('apps/mobile/src/online/useOnlineGame.ts');
+assert.match(onlineHook,/refreshAfterExternalWrite=useCallback\(async\(receipt\?:ConfirmedChoiceWriteV2\)=>\{/);
+assert.match(onlineHook,/receipt&&repo\.accountId!==receipt\.accountId/);
+assert.match(onlineHook,/const next=await refresh\(\);if\(!next\|\|active\.current!==repo\|\|await repo\.hasPending\(\)\)throw new Error\('Inventory refresh was not confirmed\.'\);\s*if\(!receipt\)return;[\s\S]*?shouldObserveLiveStatTreeV2\(next,receipt\)[\s\S]*?repo\.execute\(\{type:'claim'\},true\)/);
+assert.match(app,/onRefreshExchange=\{serverGameplayEnabled\?online\.refreshAfterExternalWrite:undefined\}/);
+assert.match(app,/onRefreshEventInventory=\{online\.refreshAfterExternalWrite\}/);
 assert.match(native,/transport,pending,newRequestId,onConfirmedWrite/);
 assert.match(repo,/await this\.pending\.write\(null\);[\s\S]*?await this\.onConfirmedWrite\?\.\(\{accountId:this\.accountId,characterId:this\.characterId,receiptRevision:/);
 // The editor mounts on the authenticated scope alone. It used to be gated on a

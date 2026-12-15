@@ -991,12 +991,12 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  // Build each deterministic hunt only once per settlement. The timeline,
  // hit replay and partial-claim handling must use the same rolls.
  // Offensive plans are speculative until replay reaches their lethal boundary.
- // No checkpoint is returned or persisted. Candy warps wall time and early
- // reflection can invalidate future casts; neither is supported in this lane.
+ // No checkpoint is returned or persisted. Early reflection still invalidates
+ // future authored casts; keep those builds outside the offensive lane.
+ const candy=eventCandyWindow(state,'combat'),candySpeedFactor=1+.1/supplySpeed;
  if(offensiveReview){
-  const candy=eventCandyWindow(state,'combat');
   if(runeboundReview||!dynamic||!plain.compactSkills||!prepared.compactSkills||
-   (activity.progressFraction??0)!==0||(candy&&candy.startsAtMs<nowMs&&candy.endsAtMs>startsAtMs)||
+   (activity.progressFraction??0)!==0||
    [plain,prepared].some(r=>r.tree.retaliation>0||
     (compactGuardSupportTimelineV2(r.compactSkills)&&r.compactSkills?.support?.some(s=>s.effects.some(e=>e.reflectPct)))))
    throw Error('party_offensive_unsupported_hunt_clock_or_reflection');
@@ -1004,17 +1004,27 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  let offensiveCheckpoint=offensiveReview?freshHuntOffensiveCheckpoint23(offensiveReview,startsAtMs):undefined;
  let nextOffensiveIndex=0;
  const huntPlans=new Map<string,ReturnType<typeof regionalHuntPlan>>();
- const planFor=(index:number,isPrepared:boolean)=>{
+ const planFor=(index:number,isPrepared:boolean,wallOffsetMs?:number)=>{
    const key=(isPrepared?'prepared:':'plain:')+index;
    let plan=huntPlans.get(key);
    if(!plan){
      const options={...((isPrepared?prepared:plain).huntOptions!),seed:seedFor(index)};
      if(offensiveReview){
-      if(!offensiveCheckpoint||index!==nextOffensiveIndex)throw Error('party_offensive_plan_order');
-      // Consecutive full plan lengths advance this local planner only.
+      if(!offensiveCheckpoint||index!==nextOffensiveIndex||wallOffsetMs===undefined||
+       !Number.isFinite(wallOffsetMs)||wallOffsetMs<0)throw Error('party_offensive_plan_order');
+      // Match the timeline's relative millisecond origin, including candy
+      // starts/ends INSIDE a fight. Round only the final absolute proc time,
+      // not the accumulated encounter lengths.
+      const clock=guardReviewClockV2(wallOffsetMs,candy?{
+       startsAtMs:candy.startsAtMs-startsAtMs,endsAtMs:candy.endsAtMs-startsAtMs,speedFactor:candySpeedFactor
+      }:undefined);
+      const wallAtWorkMs=(workMs:number)=>Math.round(startsAtMs+clock.wallAt(workMs));
+      const startMs=wallAtWorkMs(0);
+      if(offensiveCheckpoint.throughMs!==startMs)throw Error('party_offensive_clock_boundary_mismatch');
+      // Only consecutive planned encounters advance this local cursor.
       // Actual rewards still depend on surviving chronological replay.
       const review=regionalHuntSetPlanReview23(options,{setId:offensiveReview,elite:false},
-       {startMs:offensiveCheckpoint.throughMs,checkpoint:offensiveCheckpoint});
+       {startMs,checkpoint:offensiveCheckpoint,wallAtWorkMs});
       plan=review.plan;offensiveCheckpoint=review.nextCheckpoint;nextOffensiveIndex++;
      }else plan=regionalHuntPlan(options);
      huntPlans.set(key,plan);
@@ -1023,8 +1033,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  };
  const timeline=combatTimeline({startsAtMs,elapsedSeconds:elapsed,progressFraction:activity?.progressFraction??0,preparationEncounters:c.preparation?.remainingEncounters??0,
    cycleSeconds:plain.killCycleSeconds*(dynamic?1:startCandy),preparedCycleSeconds:prepared.killCycleSeconds*(dynamic?1:startCandy),
-   cycleSecondsForEncounter:dynamic?(index,isPrepared)=>planFor(index,isPrepared).cycleSeconds:undefined,
-   candy:eventCandyWindow(state,'combat'),candySpeedFactor:1+.1/supplySpeed,trackSegments:true});
+   cycleSecondsForEncounter:dynamic?(index,isPrepared,wallOffsetMs)=>planFor(index,isPrepared,wallOffsetMs).cycleSeconds:undefined,
+   candy,candySpeedFactor,trackSegments:true});
  const foodOrder=autoEatFoodOrder(c).map(id=>({id,heal:itemDef(id).heal??0})),threshold=Math.max(10,Math.min(90,state.settings.autoEatThresholdPct))/100;
  const foodLeft=new Map<string,number>(foodOrder.map(row=>[row.id,stackQty(state.inventory.stacks,row.id)] as const)),foodSpent=new Map<string,number>();
  let foodConsumed=0,hp=Math.min(c.currentHp??prepared.stats.hp,prepared.stats.hp),championKills=0,stoppedReason='',preparationEncounters=0,qualifyingActivitySeconds=elapsed;

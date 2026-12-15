@@ -1,5 +1,5 @@
 import {random01} from './rng';
-import {createHuntPartyOffensiveRuntime23,type HuntPartySetReview23,type HuntSetProc23,type HuntPartyOffensiveRuntime23,type HuntOffensiveCheckpoint23} from './party-hunt-reactive-review-23';
+import {createHuntPartyOffensiveRuntime23,type HuntPartySetReview23,type HuntSetProc23,type HuntPartyOffensiveRuntime23,type HuntOffensiveCheckpoint23,type HuntOffensiveReviewClock23} from './party-hunt-reactive-review-23';
 import {balanceZone} from './balance-zone';
 import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierSumV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronProcV2,compactIronDefensiveHuntV2,compactDirectGuardTimelineV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
@@ -63,7 +63,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
  return planRegionalHunt(options);
 }
 /** Private balance comparison only; never used by claim or UI projection. */
-export function regionalHuntSetPlanReview23(options:RegionalHuntOptions,review:HuntPartySetReview23,clock?:{startMs:number;checkpoint:HuntOffensiveCheckpoint23}):{plan:RegionalHuntPlan;procs:readonly HuntSetProc23[];nextCheckpoint:HuntOffensiveCheckpoint23;reviewOnly:true}{
+export function regionalHuntSetPlanReview23(options:RegionalHuntOptions,review:HuntPartySetReview23,clock?:HuntOffensiveReviewClock23):{plan:RegionalHuntPlan;procs:readonly HuntSetProc23[];nextCheckpoint:HuntOffensiveCheckpoint23;reviewOnly:true}{
  if(!options.compactSkills)throw Error('party_hunt_review_requires_compact_skills');
  const runtime=createHuntPartyOffensiveRuntime23(options.seed,review,clock);
  const plan=planRegionalHunt(options,runtime);

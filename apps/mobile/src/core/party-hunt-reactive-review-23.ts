@@ -29,6 +29,14 @@ export function freshHuntOffensiveCheckpoint23(setId:HuntOffensiveSet23,atMs:num
   !Number.isSafeInteger(atMs)||atMs<0)throw Error('invalid_party_hunt_checkpoint');
  return {version:'hunt-offensive-checkpoint-23-review',setId,throughMs:atMs,lastProcAtMs:null,castCount:0};
 }
+/** The optional clock is internal review plumbing, never a saved/client cursor.
+ * Authored skill cooldowns stay in planner work time; signature proc ICDs
+ * and momentum duration are evaluated in actual elapsed wall milliseconds. */
+export interface HuntOffensiveReviewClock23 {
+ readonly startMs:number;
+ readonly checkpoint:HuntOffensiveCheckpoint23;
+ readonly wallAtWorkMs?:(relativeWorkMs:number)=>number;
+}
 export interface HuntPartyOffensiveRuntime23 {
  checkpoint(endRelativeMs:number):HuntOffensiveCheckpoint23;
  onResolvedCast(nowMs:number,abilityId:string,readyAtMs:number):number;
@@ -39,7 +47,7 @@ export interface HuntPartyOffensiveRuntime23 {
  * companion attacks, secondary counters, healing or shields in this
  * offensive lane. Use a separate deterministic RNG domain for Echoheart.
  */
-export function createHuntPartyOffensiveRuntime23(seed:string,review:HuntPartySetReview23,clock?:{startMs:number;checkpoint:HuntOffensiveCheckpoint23}):HuntPartyOffensiveRuntime23{
+export function createHuntPartyOffensiveRuntime23(seed:string,review:HuntPartySetReview23,clock?:HuntOffensiveReviewClock23):HuntPartyOffensiveRuntime23{
  if(typeof seed!=='string'||!seed.length||seed.length>512||!review||
   !['PE_WAYFARERS_PACT','PE_MOONFANG_PURSUIT','PE_ECHOHEART_VESTMENT'].includes(review.setId)||
   typeof review.elite!=='boolean')throw Error('invalid_party_hunt_review_scope');
@@ -53,10 +61,12 @@ export function createHuntPartyOffensiveRuntime23(seed:string,review:HuntPartySe
  let lastProc=prior.lastProcAtMs??-Infinity,castIndex=prior.castCount,lastCast=startMs;
  let momentumUntil=setId==='PE_WAYFARERS_PACT'?lastProc+6000:0;
  const wall=(relative:number)=>{
-  const t=startMs+relative;
-  if(!Number.isSafeInteger(relative)||relative<0||!Number.isSafeInteger(t))throw Error('invalid_party_hunt_wall_time');
+  if(!Number.isSafeInteger(relative)||relative<0)throw Error('invalid_party_hunt_wall_time');
+  const t=clock?.wallAtWorkMs?clock.wallAtWorkMs(relative):startMs+relative;
+  if(!Number.isSafeInteger(t)||t<startMs||(relative===0&&t!==startMs))throw Error('invalid_party_hunt_wall_time');
   return t;
  };
+ if(wall(0)!==startMs)throw Error('party_hunt_clock_origin');
  const procs:HuntSetProc23[]=[];
  return {
   procs,

@@ -11,6 +11,7 @@ import type {WorldBossSqlV110} from '../src/server/combat/v2/world-boss-roster-l
 import type {WorldBossPreparationPolicyV147} from './world-boss-gameplay-preparation-v147';
 import type {createWorldBossNormalGameplayV138} from './world-boss-normal-gameplay-v138';
 import {assertDormantParkedLanesV165,assertDormantParkedUnchangedV165,assertRegionalIdleQueueV165} from './world-boss-cross-system-v165';
+import {readPendingRegionalReceiptsV173,syncFrostWyrmCharacterV173} from './world-boss-regional-recovery-v173';
 import {settleFrostWyrmVictoryV172} from './world-boss-frost-wyrm-victory-v172';
 import {frostWyrmCandidateAccessV171} from './world-boss-frost-wyrm-access-v171';
 import {lockedSave} from './world-boss-economy-v120';
@@ -76,7 +77,7 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
   if(r.rows.length!==1||r.rows[0].busy!==false)return fail('regional_activity_busy');
  };
  return {
-  async cadence(accountId){return transact(accountId,async(sql,policy)=>{const save=await lockedSave(sql,accountId);return runtime(sql,accountId,policy,'cadence',{characterId:save.characterId,revision:save.revision}).cadence(accountId);});},
+  async cadence(accountId){return transact(accountId,async(sql,policy)=>{const save=await lockedSave(sql,accountId);const cadence=await runtime(sql,accountId,policy,'cadence',{characterId:save.characterId,revision:save.revision}).cadence(accountId);return {...cadence,recoverySupported:true as const,pendingReceipts:await readPendingRegionalReceiptsV173(sql,accountId)};});},
   async start(accountId,request){
    const encounter=regionalCombatCatalogEntryV1(request.encounterId);
    if(!encounter||!uuid.test(request.characterId)||!(/^[a-zA-Z0-9_-]{8,128}$/).test(request.requestId))throw new GameplayError('invalid_regional_request');
@@ -90,6 +91,7 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
      if(r.request_hash!==hash||r.character_id!==request.characterId||r.encounter_id!==encounter.encounterId)throw new GameplayError('idempotency_key_conflict',409);
      return {receiptId:r.receipt_id,encounterId:r.encounter_id,zoneId:encounter.zoneId,kind:encounter.kind,contentId:encounter.contentId,status:'ready_to_resolve' as const,tonicId:r.player_definition.storyBossTonicId??null};
     }
+    if((await readPendingRegionalReceiptsV173(sql,accountId)).length)throw new GameplayError('regional_recovery_required',409);
     if(encounter.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&policy.frostWyrmV171!==true)throw new GameplayError('regional_encounter_not_active',403);
     if(!encounterTreeAuthorityActiveV2(policy,now))throw new GameplayError('regional_candidate_unavailable',503);
     const source=await lockedSave(sql,accountId),state=source.state;
@@ -137,6 +139,7 @@ export function createWorldBossRegionalDispatchV162(c:Config):WorldBossRegionalD
     }
     if(row.encounter_id===FROST_WYRM_REGIONAL_ENCOUNTER_ID_V171&&result.result.victory){
      result.frostmarchProgress=await settleFrostWyrmVictoryV172(sql,accountId,receiptId);
+     await syncFrostWyrmCharacterV173(sql,accountId,row.character_id,receiptId);
     }
     if(boundary){const readback=await lockedSave(sql,accountId);assertRegionalIdleQueueV165(readback.state,boundary.state);assertDormantParkedUnchangedV165(boundary.state,readback.state);}
     return result;

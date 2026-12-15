@@ -99,6 +99,7 @@ export function resolveStoryBossReservationV1(reservation:RegionalCombatReservat
  };
 }
 
+export interface RegionalPendingReceiptV173{receiptId:string;characterId:string;encounterId:string;requestId:string;tonicId?:string|null;}
 export interface RegionalCombatStartRequestV1{requestId:string;characterId:string;encounterId:string;tonicId?:string;}
 
 function projection(reservation:RegionalCombatReservationV1){
@@ -188,7 +189,7 @@ export class OnlineRegionalCombatRuntimeV1{
 
 export interface WorldBossRegionalDispatchV162{
  /** Optional candidate-specific read projection. */
- cadence?(accountId:string):ReturnType<OnlineRegionalCombatRuntimeV1['cadence']>;
+ cadence?(accountId:string):Promise<Awaited<ReturnType<OnlineRegionalCombatRuntimeV1['cadence']>>&{recoverySupported?:true;pendingReceipts?:RegionalPendingReceiptV173[]}>;
  start(accountId:string,request:RegionalCombatStartRequestV1):ReturnType<OnlineRegionalCombatRuntimeV1['start']>;
  resolve(accountId:string,receiptId:string):ReturnType<OnlineRegionalCombatRuntimeV1['resolve']>;
 }

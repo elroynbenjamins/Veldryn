@@ -72,7 +72,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
         </Pressable>
         {expandedProgress?<View style={s.extraContent}>
           {storyRegion?<RegionalStoryLeadsPanel state={state} regionId={storyRegion} onOpenCombat={()=>onOpenCombat()}/>:null}
-          {sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
+          {sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel key={state.character?.id} state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
           {frostmarch&&onRegionalRewardsChanged?<RegionalCombatPanel key={state.character?.id} region="FROSTMARCH" state={state} storyCompleted={serverFrostmarchProgress?.storyCompleted} onRewardsChanged={async()=>{try{await onRegionalRewardsChanged();}finally{setRegionalRefresh(v=>v+1);}}}/>:null}
           {frostmarch?<RegionalJournalPanel name="Frostmarch" progress={frostmarchProgress}/>:null}
         </View>:null}

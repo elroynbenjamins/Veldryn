@@ -8,7 +8,7 @@ import {GameButton} from './GameButton';
 import {Panel} from './Panel';
 import {useGameTheme} from '../theme/ThemeContext';
 import {equipmentTheme,radii,spacing,typography,type ThemeColors} from '../theme/theme';
-import {fetchRegionalCombatCadenceV1,runRegionalCombatV1,type RegionalCombatCadenceProjectionV1,type RegionalCombatResultV1} from '../online/regional-combat';
+import {fetchRegionalCombatCadenceV1,runRegionalCombatV1,readRegionalIntentV173,recoverableRegionalCombatV173,type RegionalIntentV173,type RegionalCombatCadenceProjectionV1,type RegionalCombatResultV1} from '../online/regional-combat';
 import {regionalCombatAvailabilityV1,regionalGemIntelV1,SUNSCAR_REGIONAL_ENCOUNTERS_V1,FROST_WYRM_REGIONAL_ENCOUNTER_V171} from '../core/regional-combat-catalog-v1';
 import {itemDef} from '../content/items';
 import {displayStat} from '../core/stat-display';
@@ -51,25 +51,29 @@ export function RegionalCombatPanel({state,onRewardsChanged,region='SUNSCAR',sto
  const [expanded,setExpanded]=useState(false);
  const [busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[last,setLast]=useState<{encounterId:string;result:RegionalCombatResultV1}|null>(null);
  const [cadence,setCadence]=useState<{projection:RegionalCombatCadenceProjectionV1;receivedAtMs:number}|null>(null),[tick,setTick]=useState(Date.now());
+ const [intent,setIntent]=useState<RegionalIntentV173|null>(null),[recoveryUnreadable,setRecoveryUnreadable]=useState(false);
+ const refreshIntent=async()=>{try{setIntent(await readRegionalIntentV173());setRecoveryUnreadable(false);}catch{setRecoveryUnreadable(true);}};
  const level=state.character?.level??0;
  // The regional boss uses the same remembered buff tonic as dungeon runs and the
  // Fallen Knight. The server spends it together with the attempt.
  const characterId=state.character?.id,[tonicChoice,setTonicChoice]=useState<string|null>(null);
  useEffect(()=>{let active=true;setTonicChoice(null);void rememberedDungeonTonic(characterId).then(preference=>{if(active)setTonicChoice(preference.potionId);},()=>{});const off=subscribeDungeonTonicPreference((id,preference)=>{if(id===characterId)setTonicChoice(preference.potionId);});return()=>{active=false;off();};},[characterId]);
  const bossTonic=tonicChoice&&state.inventory.stacks.some(stack=>stack.itemId===tonicChoice&&Number.isFinite(stack.quantity)&&stack.quantity>0)?potionDef(tonicChoice):undefined;
- const refreshCadence=async()=>{try{const projection=await fetchRegionalCombatCadenceV1();setCadence({projection,receivedAtMs:Date.now()});setTick(Date.now());}catch{/* The start endpoint remains authoritative if cadence projection is temporarily unavailable. */}};
- useEffect(()=>{if(!expanded)return;let active=true;void fetchRegionalCombatCadenceV1().then(projection=>{if(active){setCadence({projection,receivedAtMs:Date.now()});setTick(Date.now());}}).catch(()=>{});const id=setInterval(()=>setTick(Date.now()),1000);return()=>{active=false;clearInterval(id);};},[expanded]);
+ const refreshCadence=async()=>{try{const projection=await fetchRegionalCombatCadenceV1();setCadence({projection,receivedAtMs:Date.now()});setTick(Date.now());if(projection.recoverySupported)await refreshIntent();}catch{/* The start endpoint remains authoritative if cadence projection is temporarily unavailable. */}};
+ useEffect(()=>{if(!expanded)return;let active=true;void fetchRegionalCombatCadenceV1().then(projection=>{if(active){setCadence({projection,receivedAtMs:Date.now()});setTick(Date.now());if(projection.recoverySupported)void refreshIntent();}}).catch(()=>{});const id=setInterval(()=>setTick(Date.now()),1000);return()=>{active=false;clearInterval(id);};},[expanded]);
  const gradeRoman={1:'I',2:'II',3:'III'} as const;
  const frost=region==='FROSTMARCH',frostEnabled=!!cadence?.projection.encounters.some(row=>row.encounterId===FROST_WYRM_REGIONAL_ENCOUNTER_V171.id);
  const encounters=frost?(frostEnabled?[FROST_WYRM_REGIONAL_ENCOUNTER_V171]:[]):SUNSCAR_REGIONAL_ENCOUNTERS_V1;
+ const pending=cadence?.projection.pendingReceipts??[],remote=pending[0],recoveryRequired=!!intent||pending.length>0||recoveryUnreadable;
+ const recover=async()=>{if(!characterId||busy||recoveryUnreadable)return;setBusy('recover');setNotice('');try{const recovered=await recoverableRegionalCombatV173(characterId,undefined,intent?undefined:remote);setLast(recovered);setNotice(rewardText(recovered.result,gl));await onRewardsChanged?.();}catch(e){setNotice(e instanceof Error?e.message:gl('Regional encounter failed. Please retry.'));}finally{await refreshIntent();await refreshCadence();setBusy('');}};
  const run=async(encounterId:string)=>{
-  if(!state.character||busy)return;setBusy(encounterId);setNotice('');
+  if(!state.character||busy||recoveryRequired)return;setBusy(encounterId);setNotice('');
   try{
    const boss=encounters.find(row=>row.id===encounterId)?.kind==='regional_boss';
-   const result=await runRegionalCombatV1(state.character.id,encounterId,boss?bossTonic?.id:undefined);setLast({encounterId,result});setNotice(rewardText(result,gl));
+   const result=cadence?.projection.recoverySupported?(await recoverableRegionalCombatV173(state.character.id,{encounterId,tonicId:boss?bossTonic?.id:undefined})).result:await runRegionalCombatV1(state.character.id,encounterId,boss?bossTonic?.id:undefined);setLast({encounterId,result});setNotice(rewardText(result,gl));
    await onRewardsChanged?.();await refreshCadence();
   }catch(error){setNotice(error instanceof Error?error.message:gt("Regional encounter failed. Please retry."));await refreshCadence();}
-  finally{setBusy('');}
+  finally{if(cadence?.projection.recoverySupported)await refreshIntent();setBusy('');}
  };
  return <Panel accentSurface={E.panel}>
   <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>setExpanded(value=>!value)} style={s.head}>
@@ -77,6 +81,7 @@ export function RegionalCombatPanel({state,onRewardsChanged,region='SUNSCAR',sto
     <Text style={s.level}>{gl(expanded?'HIDE':'SHOW')}</Text>
   </Pressable>
   {expanded&&<><Text style={s.copy}>{gl(frost?'Challenge the Frostmarch finale and advance your regional journal.':'Optional battles for rare gems and materials, separate from idle hunts.')}</Text>
+  {recoveryRequired?<View style={s.notice}><Text style={s.noticeText}>{gl(recoveryUnreadable?'Regional attempt recovery data is unavailable.':(intent?.characterId??remote?.characterId)!==characterId?'Switch to the original character to recover the regional attempt.':'An interrupted regional attempt is ready to recover.')}</Text><GameButton compact title={gl('Recover attempt')} loading={busy==='recover'} disabled={Boolean(busy)||recoveryUnreadable||(intent?.characterId??remote?.characterId)!==characterId} onPress={recover}/></View>:null}
   {frost&&!frostEnabled?<Text style={s.copy}>{gl('Regional encounter unavailable.')}</Text>:null}
   <View style={s.list}>{encounters.map(encounter=>{
    const storyLocked=frost&&storyCompleted!==undefined&&storyCompleted<8,locked=level<encounter.level||storyLocked,active=busy===encounter.id,recent=last?.encounterId===encounter.id,intel='gemGrade' in encounter?regionalGemIntelV1(encounter,state.account.gemPityBySource):undefined;
@@ -96,7 +101,7 @@ export function RegionalCombatPanel({state,onRewardsChanged,region='SUNSCAR',sto
       <View style={s.rewardReveal}><Text style={s.timelineTitle}>{gt("REWARD")}</Text><Text style={s.rewardResult}>{rewardText(last.result,gl)}</Text></View>
     </View>:null}
     {encounter.kind==='regional_boss'?<Text style={s.pityMeta}>{gl('BUFF TONIC')} · {bossTonic?gl(bossTonic.name)+' · '+gl('1 used per attempt, win or lose'):gl('None selected. Choose one in the food and potion menu.')}</Text>:null}
-    <GameButton compact disabled={locked||cadenceLocked||Boolean(busy)} loading={active} title={active?gt("Resolving…"):availability.dailyCapped?gt("Daily cap reached"):availability.coolingDown?gl('Ready in')+' '+compactDuration(availability.readyInMs,language):encounter.kind==='regional_boss'?gt("Challenge boss"):gt("Challenge")} tone={encounter.kind==='regional_boss'?'primary':'secondary'} onPress={()=>run(encounter.id)}/>
+    <GameButton compact disabled={locked||cadenceLocked||Boolean(busy)||recoveryRequired} loading={active} title={active?gt("Resolving…"):availability.dailyCapped?gt("Daily cap reached"):availability.coolingDown?gl('Ready in')+' '+compactDuration(availability.readyInMs,language):encounter.kind==='regional_boss'?gt("Challenge boss"):gt("Challenge")} tone={encounter.kind==='regional_boss'?'primary':'secondary'} onPress={()=>run(encounter.id)}/>
    </View>;
   })}</View>
   {!!notice&&<View accessibilityRole="alert" style={s.notice}><Text style={s.noticeText}>{gl(notice)}</Text></View>}

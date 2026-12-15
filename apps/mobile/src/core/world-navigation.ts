@@ -51,6 +51,9 @@ function retainedRegionalVisit(state:GameState,zone:WorldZoneDef){
 }
 export function regionTravelLockReason(state:GameState,zone:WorldZoneDef){
   if(worldZoneInDevelopment(zone))return zone.name+' is still in development';
+  // Future Ashlands release still requires its own normal route/level gates.
+  // A journal milestone on a different hero is not a Frost Wyrm clear.
+  if(zone.id==='ASHLANDS'&&!(state.defeatedBossIds??[]).includes('BOSS_003'))return 'Defeat the Frost Wyrm to unlock Ashlands';
   const level=state.character?.level??1;
   const retainedVisit=retainedRegionalVisit(state,zone);
   if(level<zone.minLevel&&!retainedVisit)return `Reach Level ${zone.minLevel} to travel to ${zone.name}`;

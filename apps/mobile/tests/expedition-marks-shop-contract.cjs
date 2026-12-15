@@ -134,6 +134,21 @@ function webpSize(bytes){
  if(type==='VP8 ')return [bytes.readUInt16LE(26)&16383,bytes.readUInt16LE(28)&16383];
  throw Error('unsupported WebP chunk '+type);
 }
+// The gem chest has dedicated transparent art in the existing chest family.
+const regionalChestArt=read('apps/mobile/src/theme/regional-chest-art.ts');
+const chestPanel=read('apps/mobile/src/components/coop/RegionalChestPanel.tsx');
+const gemChestBytes=fs.readFileSync(path.join(root,'apps/mobile/assets/reward-chests/DUNGEON_CHEST_EFFECT_GEM.webp'));
+assert.deepEqual(webpSize(gemChestBytes),[192,192],'effect gem chest must match existing icon dimensions');
+assert.equal(gemChestBytes.toString('ascii',12,16),'VP8X','effect gem chest must use extended WebP');
+assert((gemChestBytes[20]&0x10)!==0,'effect gem chest must retain transparency');
+assert(gemChestBytes.length>1000,'effect gem chest artwork is empty');
+for(const existing of ['DUNGEON_CHEST_ASTERFALL','DUNGEON_CHEST_SUNSCAR','DUNGEON_CHEST_FROSTMARCH','PARTY_CACHE_WARRIOR']){
+ assert(!gemChestBytes.equals(fs.readFileSync(path.join(root,'apps/mobile/assets/reward-chests',existing+'.webp'))),'effect gem chest must not reuse '+existing);
+}
+assert(regionalChestArt.includes("DUNGEON_EFFECT_GEM_CHEST: require('../../assets/reward-chests/DUNGEON_CHEST_EFFECT_GEM.webp')"),'dedicated gem chest art missing');
+assert(regionalChestArt.includes("EffectGem: 'DUNGEON_EFFECT_GEM_CHEST'")&&regionalChestArt.includes('return DUNGEON_CHEST_ART[REGION_TO_CHEST_ID[region]];'),'gem chest must resolve its own art');
+assert(shopView.includes("dshop_effect_gem_chest:'EffectGem'")&&shopView.includes('regionalChestArt(chestRegion)'),'shop card and preview must resolve gem chest art');
+assert(chestPanel.includes('regionalChestArt(region.region)')&&chestPanel.includes('regionalChestArt(summary.region)'),'chest list and opening summary must use matching art');
 // Approved asset set: full-size portraits must be genuine 512px images, not
 // scaled-up 72px thumbnails. Preserve each regional pet's distinct design.
 const approvedDungeonPetAssets=[

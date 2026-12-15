@@ -5,6 +5,7 @@ const DUNGEON_CHEST_ART: Readonly<Record<string, ImageSourcePropType>> = {
   DUNGEON_ASTERFALL_CHEST: require('../../assets/reward-chests/DUNGEON_CHEST_ASTERFALL.webp'),
   DUNGEON_SUNSCAR_CHEST: require('../../assets/reward-chests/DUNGEON_CHEST_SUNSCAR.webp'),
   DUNGEON_FROSTMARCH_CHEST: require('../../assets/reward-chests/DUNGEON_CHEST_FROSTMARCH.webp'),
+  DUNGEON_EFFECT_GEM_CHEST: require('../../assets/reward-chests/DUNGEON_CHEST_EFFECT_GEM.webp'),
 };
 
 const PARTY_CACHE_ART: Readonly<Record<string, ImageSourcePropType>> = {
@@ -27,8 +28,7 @@ const REGION_TO_CHEST_ID: Record<ChestRegion, string> = {
 };
 
 export function regionalChestArt(region: ChestRegion): ImageSourcePropType | undefined {
-  // Reuse existing cache art until a dedicated effect gem chest is authored.
-  return region==='EffectGem'?PARTY_CACHE_ART.PARTY_CACHE_WARRIOR:DUNGEON_CHEST_ART[REGION_TO_CHEST_ID[region]];
+  return DUNGEON_CHEST_ART[REGION_TO_CHEST_ID[region]];
 }
 
 export function partyCacheArt(cacheId: string): ImageSourcePropType | undefined {

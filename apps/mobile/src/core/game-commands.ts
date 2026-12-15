@@ -402,7 +402,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'start':{const kind=oneOf(a.kind,['combat','gathering']),tacticId=a.tacticId===undefined?undefined:oneOf(a.tacticId,COMBAT_TACTIC_IDS),goalId=a.goalId===undefined?undefined:oneOf(a.goalId,HUNT_GOAL_IDS);if(kind!=='combat'&&(tacticId||goalId))throw new Error('invalid_combat_activity_option');state=transitionActivity(state,now,{kind,id:text(a,'id'),...(tacticId?{tacticId}: {}),...(goalId?{goalId}: {})},options.soloTree).state;break;}
   case 'explore':state=game.startExploration(state,text(a,'id'),now);break;
   case 'stop':state=game.stopActivity(state,now);break;
-  case 'travel':state=game.travelToRegion(state,text(a,'id'),now).state;break;
+  case 'travel':state=game.travelToRegion(state,text(a,'id'),now,options.gatheringRateReview).state;break;
   // Equip the region boss build before the tree is frozen, so the snapshot the
   // fight runs on is the one the player assigned to this boss.
   case 'boss':{state=applyBoundActivityLoadout(state,'region_boss');const frozen=freezeSoloHuntTreeV2(state,now,options.storyBossTree??options.soloTree);const result=game.challengeFallenKnight(state,now,a.tonicId===undefined?undefined:text(a,'tonicId',64),frozen?.effects,frozen?.compactSkills);state=result.state;message=result.message;won=result.won;storyBossBattle=result.battle;if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}

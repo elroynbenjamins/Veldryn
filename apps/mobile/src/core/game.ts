@@ -430,13 +430,13 @@ function pauseActivityQueue(state:GameState,reason:string){
 }
 
 /** Travel settles earned work, but preserves region-independent tasks and their reservations. */
-export function travelToRegion(state:GameState,regionId:string,nowMs:number){
+export function travelToRegion(state:GameState,regionId:string,nowMs:number,rateReview?:GatheringRateReview){
   const zone=WORLD_ZONES.find(entry=>entry.id===regionId);
   if(!zone)throw new Error('Unknown region');
   if(worldZoneInDevelopment(zone))throw new Error(`${zone.name} is still in development`);
   if(!state.character||regionTravelAvailability(state,zone)!=='available')throw new Error(regionTravelLockReason(state,zone)??`Cannot travel to ${zone.name} yet`);
   if(currentRegionId(state)===zone.id&&state.currentRegionId===zone.id)return {state,reward:{xp:0,gold:0,items:[],kills:0,elapsedSeconds:0} as RewardBundle};
-  const settled=claimActivity(state,nowMs);
+  const settled=claimActivity(state,nowMs,undefined,rateReview);
   // Cooking, smithing, enchanting, alchemy and Faith do not depend on location.
   // Keep their already-paid batches running instead of discarding the escrow.
   const portable=['processing','alchemy','faith'].includes(settled.state.activity?.kind??'')

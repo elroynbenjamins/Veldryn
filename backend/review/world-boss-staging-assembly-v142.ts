@@ -84,7 +84,7 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,polic
  return {schemaReady:blockers.length===0,blockers};
 }
 type Economy=Required<Pick<WorldBossRuntimeConfigV110,'pointDebit'|'pointAccountRead'|'premiumCosmetics'|'grantDelivery'>>;
-type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'|'project'|'hashCommand'|'prepare'>;
+type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifyNativeActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'|'project'|'hashCommand'|'prepare'>;
 export interface WorldBossStagingConfigV142{
  enabled:boolean;
  environment:'staging';
@@ -140,7 +140,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   async project({accountId,source,prepared,result,nowMs}){
    return projectGameplayCommandV145({accountId,state:prepared.state,result,version:source.revision,serverNow:nowMs,adminQa:false});
   },
-  verifyActivityFence:activity.verifyActivityFence,verifySwitchFence:activity.verifySwitchFence,verifyQueueFence:activity.verifyQueueFence,
+  verifyActivityFence:activity.verifyActivityFence,verifyNativeActivityFence:activity.verifyNativeActivityFence,verifySwitchFence:activity.verifySwitchFence,verifyQueueFence:activity.verifyQueueFence,
   verifyAccountWritable:async(sql,accountId)=>{await sql.query('select world_boss_v110.assert_account_writable_v143($1::uuid)',[accountId]);}});
  // Every authenticated World Boss entry must use the SAME staging account
  // cohort as the normal writer lane. A valid session alone is insufficient.

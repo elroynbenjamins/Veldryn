@@ -8,6 +8,8 @@ import {executeGameCommand,validateGameCommand,type GameCommandResult,type GameC
 import {claimActivity,previewActivityReward} from '../../apps/mobile/src/core/game';
 import {prepareWorldBossGatheringQueueV140} from './world-boss-gathering-queue-v140';
 import {GATHERING} from '../../apps/mobile/src/content/skills';
+import {HERB_NODES} from '../../apps/mobile/src/content/herbalism';
+import {isWorldBossNativeActivityV157,type NativeForegroundV157} from './world-boss-native-activity-v157';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {worldBossGatheringRateHookV126} from '../../apps/mobile/src/core/world-boss-gathering-curve-v126';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
@@ -47,6 +49,8 @@ export interface WorldBossNormalGameplayPortV138{
   * Includes canonical transient-field stripping and cumulative unlocks. */
  project(input:Scope&{source:Source;prepared:Prepared;command:GameCommand;result:GameCommandResult;nowMs:number}):Promise<Projection>;
  verifyActivityFence:GatheringSettlementPortV126['verifyActivityFence'];
+ /** Existing native foreground work with no gear snapshot; same external custody proof. */
+ verifyNativeActivityFence?:(sql:WorldBossSqlV110,accountId:string,characterId:string)=>Promise<boolean>;
  /** Required in V142+ assembled host before any ordinary gameplay write. */
  verifyAccountWritable?:(sql:WorldBossSqlV110,accountId:string)=>Promise<void>;
  /** Same-connection all-mode verification; only gathering queues supported. */
@@ -70,7 +74,17 @@ function assertNoQueue(state:GameState){
  if(state.activity?.queueManaged||state.character?.classTraining||state.character?.activityQueue?.length||state.character?.activityQueueCombatRecovery)return fail('gathering_queue_integration_pending');
 }
 const hasQueue=(state:GameState)=>!!(state.activity?.queueManaged||state.character?.activityQueue?.length);
+function nativeStartKind(command:GameCommand):NativeForegroundV157|undefined{
+ if(command.type==='start'&&command.args?.kind==='gathering'&&typeof command.args.id==='string'&&HERB_NODES.some(n=>n.id===command.args!.id))return 'herbalism';
+ if(command.type==='processing_start')return 'processing';
+ if(command.type==='alchemy_start')return 'alchemy';
+ if(command.type==='faith_practice')return 'faith';
+ return undefined;
+}
 function classify(command:GameCommand){
+ if(nativeStartKind(command))return 'native_start';
+ if(['craft','craft_claim','craft_claim_all','craft_cancel','craft_move','craft_prerequisites','travel',
+ 'inventory_preference','inventory_seen_all','chat_dock_lines','quick_nav_destinations'].includes(command.type))return 'ordinary';
  if(['queue_start','queue_remove','queue_move','queue_clear'].includes(command.type))return 'queue';
  if(command.type==='queue_add'&&command.args?.kind==='gathering'&&typeof command.args.id==='string'&&GATHERING.some(n=>n.id===command.args!.id&&skills.includes(n.skillId))&&command.args.handoffGoal===undefined)return 'queue';
  if(command.type==='claim'||command.type==='stop'||command.type==='idle_rules_set')return command.type;
@@ -263,22 +277,29 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     const previous=await loadSnapshot(sql,scope);
     // Existing legacy or non-gathering work cannot be adopted silently.
     // Reject before simulation, after resolving any durable request receipt.
-    if(source.state.activity!==null&&!previous)throw new WorldBossCommandRejectedV156('legacy_activity_requires_drain');
+    const native=source.state.activity!==null&&isWorldBossNativeActivityV157(source.state.activity.kind)&&!previous;
+    if(source.state.activity!==null&&!previous&&!native)throw new WorldBossCommandRejectedV156('legacy_activity_requires_drain');
     if(operation==='queue'||hasQueue(source.state)){
+     if(native)throw new WorldBossCommandRejectedV156('unsupported_queue');
      if(source.state.character?.classTraining||source.state.character?.activityQueueCombatRecovery||
       (source.state.character?.activityQueue??[]).some(e=>e.kind!=='gathering'||!GATHERING.some(n=>n.id===e.targetId&&skills.includes(n.skillId))))throw new WorldBossCommandRejectedV156('unsupported_queue');
      return executeQueue(sql,scope,source,previous,command,request);
     }
     assertNoQueue(source.state);
     if(previous)assertActivity(source.state,previous);
-    if(operation==='switch')return switchRoster(sql,scope,source,previous,command,request);
+    if(operation==='switch'){
+     if(native)throw new WorldBossCommandRejectedV156('unsupported_command');
+     return switchRoster(sql,scope,source,previous,command,request);
+    }
     // Idle claims/stops, tool and idle-rule changes use the same verified
     // normal reducer. Tracked gathers settle at the frozen rate before any
     // rule change. Never retroactively attach gear to legacy elapsed time.
-    if(!previous&&source.state.activity!==null)return fail('gathering_snapshot_required');
-    if(await port.verifyActivityFence(sql,scope.accountId,scope.characterId,previous?'settle':'start')!==true)return fail('gathering_character_busy');
+    if(!previous&&source.state.activity!==null&&!native)return fail('gathering_snapshot_required');
+    const allowed=native?await port.verifyNativeActivityFence?.(sql,scope.accountId,scope.characterId):
+     await port.verifyActivityFence(sql,scope.accountId,scope.characterId,previous?'settle':'start');
+    if(allowed!==true)return fail('gathering_character_busy');
     const now=await clock(sql);
-    if(previous&&now<source.state.activity!.lastClaimAtMs)return fail('invalid_clock');
+    if(source.state.activity&&now<source.state.activity.lastClaimAtMs)return fail('invalid_clock');
     const prepared=await prepare(sql,scope,source,now);
     const result=executeGameCommand(prepared.state,command,now,{
      ...prepared.options,characterId:scope.characterId,accountId:scope.accountId,eventId:request.requestId,adminQa:false,
@@ -295,13 +316,23 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
      const projected=await freezeWorldBossGatheringRateV125(sql,{...scope,skill:activity.kind as WorldBossGatheringSkillV64,
       activityId:'wb126:'+scope.characterId+':'+now,targetId:activity.targetId,startedAtMs:now,baseActionSeconds:node.seconds,toolTimeMultiplier:1,existingRateMultiplier:1});
      next=seal(projected.frozen);assertActivity(result.state,next);
+    }else if(operation==='native_start'){
+     // The canonical reducer settles the old foreground interval, returns
+     // any unused escrow and launches the new native activity. No gathering
+     // snapshot survives this transition. Never attach gear to Herbalism.
+     const expected=nativeStartKind(command);
+     if(!activity||activity.kind!==expected||activity.startedAtMs!==now||activity.lastClaimAtMs!==now||
+      (expected!=='faith'&&activity.targetId!==command.args?.id))return fail('native_activity_start_unverified');
     }else if(activity){
-     if(operation==='stop'||!previous)return fail('gathering_activity_changed');
-     assertActivity(result.state,previous);next=previous;
+     if(operation==='stop')return fail('gathering_activity_changed');
+     if(previous){assertActivity(result.state,previous);next=previous;}
+     else if(!native||!isWorldBossNativeActivityV157(activity.kind)||
+      activity.kind!==source.state.activity!.kind||activity.targetId!==source.state.activity!.targetId||
+      activity.startedAtMs!==source.state.activity!.startedAtMs)return fail('native_activity_changed');
     }
     // Tool changes must settle the old tool rate before changing custody.
     // Never carry an unclaimed interval into the new tool configuration.
-    if(operation==='tool'&&activity&&activity.lastClaimAtMs!==now)return fail('gathering_tool_boundary_unsettled');
+    if(operation==='tool'&&next&&activity&&activity.lastClaimAtMs!==now)return fail('gathering_tool_boundary_unsettled');
     const {saved,committed}=await commitStep(sql,scope,source,prepared,command,result,now,request.requestId,request.requestHash);
     if(saved.characterId!==scope.characterId)return fail('gathering_commit_readback_failed');
     if(next)assertActivity(saved.state,next);

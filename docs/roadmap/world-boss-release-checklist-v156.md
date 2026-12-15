@@ -65,3 +65,8 @@ order remain authoritative for implementation specifics.
 No gate is certified by this document. Keep flags off. No bulk deletion or
 destructive rollback after any event row exists. Unsupported ordinary
 gameplay is a hard release blocker, not a feature to hide from players.
+
+## V157 compatibility update
+
+- Source implementation adds the existing native Herbalism, Processing, Alchemy and Faith foreground activity paths to the same locked gameplay bridge. World Boss gear applies only to mining, woodcutting and fishing. Native-to-gathering transitions freeze a new snapshot at the new start; gathering-to-native transitions settle and close the old snapshot atomically. No retrospective adoption of untracked ore/wood/fish activity. Native activity requires actual external custody proof. Added ordinary Forge craft/claim/cancel/move/prerequisite actions, travel and limited UI preferences to the non-queued path, still requiring standard commit/commerce certification.
+- Travel's nested settlement now receives the same trusted gathering hook. Existing callers without the hook retain prior behavior. Native/ordinary actions with mixed or active gathering queues outside the existing queue allowlist remain blocked. Combat, training, exploration, companion actions and switches involving native foreground work are not integrated. No broad safe fallback, no production route. All of these transitions require targeted validation, including portable reservations and material/gold refunds, nested claims, queue boundaries and actual persisted receipts.

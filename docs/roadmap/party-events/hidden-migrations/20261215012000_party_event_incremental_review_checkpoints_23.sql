@@ -13,12 +13,12 @@ CREATE TABLE private.party_event_incremental_review_sessions_23(
  snapshot_digest text NOT NULL CHECK(snapshot_digest ~ '^[0-9a-f]{64}$'),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  UNIQUE(account_id,request_id),
- CHECK(end_ms-started_ms BETWEEN 1000 AND 14400000),
+ CHECK(end_ms-started_ms BETWEEN 1000 AND 108000000),
  FOREIGN KEY(character_id,account_id) REFERENCES public.characters(id,account_id) ON DELETE CASCADE
 );
 CREATE TABLE private.party_event_incremental_review_steps_23(
  session_id uuid NOT NULL REFERENCES private.party_event_incremental_review_sessions_23(id) ON DELETE CASCADE,
- sequence integer NOT NULL CHECK(sequence BETWEEN 0 AND 300),
+ sequence integer NOT NULL CHECK(sequence BETWEEN 0 AND 600),
  prior_digest text CHECK(prior_digest ~ '^[0-9a-f]{64}$'),
  through_ms bigint NOT NULL CHECK(through_ms>=0),
  projection jsonb NOT NULL CHECK(jsonb_typeof(projection)='object' AND projection ? 'baseline' AND projection ? 'projected' AND projection->>'codec'='party-incremental-append-v2' AND octet_length(projection::text)<=65536),
@@ -39,16 +39,16 @@ BEGIN
  IF NOT FOUND OR NEW.through_ms<s.started_ms OR NEW.through_ms>s.end_ms
  THEN RAISE EXCEPTION 'PE23_INVALID_INCREMENTAL_REVIEW_SCOPE'; END IF;
  SELECT coalesce(sum(octet_length(projection::text)),0) INTO stored_bytes FROM private.party_event_incremental_review_steps_23 WHERE session_id=NEW.session_id;
- IF stored_bytes+octet_length(NEW.projection::text)>8388608 THEN RAISE EXCEPTION 'PE23_INCREMENTAL_REVIEW_STORAGE_BUDGET'; END IF;
+ IF stored_bytes+octet_length(NEW.projection::text)>16777216 THEN RAISE EXCEPTION 'PE23_INCREMENTAL_REVIEW_STORAGE_BUDGET'; END IF;
  SELECT * INTO p FROM private.party_event_incremental_review_steps_23 WHERE session_id=NEW.session_id ORDER BY sequence DESC LIMIT 1;
  IF NOT FOUND THEN
   IF NEW.sequence<>0 OR NEW.prior_digest IS NOT NULL OR NEW.through_ms<>s.started_ms
   THEN RAISE EXCEPTION 'PE23_INVALID_INITIAL_INCREMENTAL_REVIEW'; END IF;
  ELSE
   IF NEW.sequence<>p.sequence+1 OR NEW.prior_digest IS DISTINCT FROM p.checkpoint_digest
-   OR NEW.through_ms<=p.through_ms OR NEW.through_ms-p.through_ms>CASE WHEN s.end_ms-s.started_ms>7200000 THEN 120000 ELSE 60000 END
-   OR NEW.sequence>ceil((s.end_ms-s.started_ms)::numeric / CASE WHEN s.end_ms-s.started_ms>1800000 THEN 60000 WHEN s.end_ms-s.started_ms>300000 THEN 30000 ELSE 1000 END)
-   OR (NEW.through_ms-p.through_ms<CASE WHEN s.end_ms-s.started_ms>1800000 THEN 60000 WHEN s.end_ms-s.started_ms>300000 THEN 30000 ELSE 1000 END AND NEW.through_ms<>s.end_ms)
+   OR NEW.through_ms<=p.through_ms OR NEW.through_ms-p.through_ms>CASE WHEN s.end_ms-s.started_ms>14400000 THEN 240000 WHEN s.end_ms-s.started_ms>7200000 THEN 120000 ELSE 60000 END
+   OR NEW.sequence>ceil((s.end_ms-s.started_ms)::numeric / CASE WHEN s.end_ms-s.started_ms>14400000 THEN 180000 WHEN s.end_ms-s.started_ms>1800000 THEN 60000 WHEN s.end_ms-s.started_ms>300000 THEN 30000 ELSE 1000 END)
+   OR (NEW.through_ms-p.through_ms<CASE WHEN s.end_ms-s.started_ms>14400000 THEN 180000 WHEN s.end_ms-s.started_ms>1800000 THEN 60000 WHEN s.end_ms-s.started_ms>300000 THEN 30000 ELSE 1000 END AND NEW.through_ms<>s.end_ms)
   THEN RAISE EXCEPTION 'PE23_INVALID_INCREMENTAL_REVIEW_CHAIN'; END IF;
  END IF;
  RETURN NEW;

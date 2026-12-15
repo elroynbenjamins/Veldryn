@@ -16,7 +16,7 @@ export type PartyIncrementalCheckpointRequest23=Scope&(
  {kind:'advance';expectedSequence:number;expectedDigest:string;throughMs:number});
 // Bump whenever frozen combat/cursor semantics change; old review sessions
 // must not silently resume against a different runtime contract.
-export const PARTY_INCREMENTAL_ENGINE_REVISION23='frozen-clock-v6-append-4h' as const;
+export const PARTY_INCREMENTAL_ENGINE_REVISION23='frozen-clock-v7-append-30h' as const;
 type Authority={setId:PartyHuntSettlementSet23;sourceDigest:string;equipmentDigest:string;startedAtMs:number;now:number};
 type Frozen=Omit<Authority,'now'>&{version:typeof version;engineRevision:typeof PARTY_INCREMENTAL_ENGINE_REVISION23;scope:Scope;endMs:number};
 interface Session extends Record<string,unknown>{id:string;character_id:string;source_revision:string;started_ms:string;end_ms:string;snapshot:unknown;snapshot_digest:string}
@@ -28,7 +28,8 @@ const decode=<T>(x:unknown):T=>(typeof x==='string'?JSON.parse(x):x) as T;
 function fail(reason:string):never{throw Error('party_incremental_checkpoint_23_'+reason);}
 const MAX_RECORD_BYTES=48*1024;
 const MAX_STORED_RECORD_BYTES=64*1024;
-const MAX_CHAIN_BYTES=8*1024*1024;
+const MAX_CHAIN_BYTES=16*1024*1024;
+const READ_PAGE_SIZE=32;
 function bounded(value:unknown,maxBytes=MAX_RECORD_BYTES){
  const json=JSON.stringify(value);
  if(typeof json!=='string'||Buffer.byteLength(json,'utf8')>maxBytes)fail('oversize_projection');
@@ -122,23 +123,32 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
   'SELECT count(*)::text AS count,coalesce(sum(octet_length(projection::text)),0)::text AS bytes,coalesce(max(octet_length(projection::text)),0)::text AS largest FROM private.party_event_incremental_review_steps_23 WHERE session_id=$1::uuid',[s.id])).rows;
  if(stats.length!==1||!int(Number(stats[0].count),1,maxSteps+1)||!int(Number(stats[0].bytes),1,MAX_CHAIN_BYTES)||
   !int(Number(stats[0].largest),1,MAX_STORED_RECORD_BYTES))fail('chain_storage_budget');
- const chain=(await tx.query<Step>(stepSql+' ORDER BY sequence LIMIT 302',[s.id])).rows;
- if(chain.length!==Number(stats[0].count)||chain.length<1||chain.length>maxSteps+1)fail('invalid_chain_length');
+ const count=Number(stats[0].count);
+ if(count<1||count>maxSteps+1)fail('invalid_chain_length');
  type Verified={step:Step;projection:P};
  let current:Verified|undefined,initial:Verified|undefined,retryPrior:Verified|undefined,retryResult:Verified|undefined;
- for(let i=0;i<chain.length;i++){
-  const row=chain[i];
-  current=check(row,current);
-  if(i===0)initial=current;
-  if(request.kind==='advance'){
-   if(i===request.expectedSequence)retryPrior=current;
-   if(i===request.expectedSequence+1)retryResult=current;
+ const partition:number[]=[];
+ // Page stored append rows to bound peak database-response memory. The
+ // source/account and session locks cover every page in this transaction.
+ for(let offset=0;offset<count;offset+=READ_PAGE_SIZE){
+  const page=(await tx.query<Step>(stepSql+' AND sequence >= $2 ORDER BY sequence LIMIT $3',
+   [s.id,offset,Math.min(READ_PAGE_SIZE,count-offset)])).rows;
+  if(page.length!==Math.min(READ_PAGE_SIZE,count-offset))fail('incomplete_chain_page');
+  for(let j=0;j<page.length;j++){
+   const i=offset+j,row=page[j];
+   if(row.sequence!==i)fail('invalid_chain_sequence');
+   current=check(row,current);
+   partition.push(Number(row.through_ms));
+   if(i===0)initial=current;
+   if(request.kind==='advance'){
+    if(i===request.expectedSequence)retryPrior=current;
+    if(i===request.expectedSequence+1)retryResult=current;
+   }
   }
  }
  if(!initial||!current)fail('missing_latest');
  if(initialExpectedDigest&&initial.step.checkpoint_digest!==initialExpectedDigest)fail('initial_readback_failed');
  let {step,projection}=current,replayed=!created;
- const partition=chain.map(row=>Number(row.through_ms));
  if(request.kind==='begin'){
   ({step,projection}=initial);
  }else if(request.kind==='advance'){

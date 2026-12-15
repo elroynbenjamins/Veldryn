@@ -128,7 +128,7 @@ const MAJOR_WEIGHTS:readonly (readonly [number,number])[]=[[2,1],[2,2],[4,1],[3,
  * Defense is also flat subtraction from incoming damage (×.58, no diminishing
  * returns, floor of 1), so a point of it already buys more than a point of
  * attack; four of them made every other node on the board a mistake. */
-const SMALL:Readonly<Record<string,number>>={critDamageBps:150,penetrationBps:75,defenseBps:75,hasteBps:50,attackFlat:1,defenseFlat:1,maxHpFlat:5,healingPowerFlat:1,accuracyBps:50,evasionBps:50,critChanceBps:25,damageReductionBps:50,wardBps:50};
+const SMALL:Readonly<Record<string,number>>={critDamageBps:150,penetrationBps:75,defenseBps:75,hasteBps:50,attackFlat:1,defenseFlat:1,maxHpFlat:5,healingPowerFlat:1,accuracyBps:50,evasionBps:50,critChanceBps:25,damageReductionBps:50,wardBps:50,arcaneResistanceBps:85};
 const smallAmount=(stat:string)=>SMALL[stat]??100;
 export function statTreeLabelV2(stat:string){return STAT_LABELS[stat]??stat;}
 /** Use the same displayed flat-stat units as the Character screen. */

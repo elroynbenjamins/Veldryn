@@ -45,6 +45,7 @@ for(const row of [...rows,...endgame]){
 // Ward saturation pass: fixed full-budget cohort keeps all current caps.
 assert.equal(endgame.filter(r=>r.staticCapLoss.some(t=>t.stat==='wardBps')).length,0);
 assert.ok(endgame.filter(r=>r.staticCapLoss.length>0).length<=21);
+assert.ok([...rows,...endgame].every(r=>(r.staticStats.arcaneResistanceBps??0)<=1200),'sample fits actual resistance projection ceiling');
 for(const [cls,path] of [['BASTION',2],['DAWNKEEPER',2],['HEXWEAVER',2]] as const){
  const tree=statTreeV2(cls),keystone=tree.byId.get(cls+':'+path+':k')!;
  assert.ok(keystone.effects.some(e=>e.stat==='wardBps'&&e.amount>0));

@@ -16,6 +16,7 @@ import {createWorldBossOperatorJobsV144} from './world-boss-operator-jobs-v144';
 import type {WorldBossGameplayDispatchV145} from '../online/gameplay';
 import {hashGameplayCommandV145,projectGameplayCommandV145} from '../online/gameplay-command-projection-v145';
 import {createWorldBossGameplayPreparationV147,type WorldBossPreparationPolicyV147} from './world-boss-gameplay-preparation-v147';
+import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 
 export const WORLD_BOSS_STAGING_ASSEMBLY_V142_LIVE=false as const;
 const TABLES=['events','accounts','point_contributors','point_donations','gathering_entitlements','gathering_loadouts','gathering_activity_snapshots','gathering_activity_receipts','gathering_moves','premium_cosmetic_purchases','wallets','rankings','replays','rosters','grants'] as const;
@@ -42,7 +43,14 @@ type HostEvidence=Readonly<Partial<Record<Gate,boolean>>>;
 /** Read-only structural check. This proves only what it actually queries.
  * It does not certify server ports, RLS policy semantics, trigger ordering,
  * Data API exposure, migrations, tests or a production database. */
-export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110){
+export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110,policy?:Pick<WorldBossPreparationPolicyV147,'scoutingIronwoodStoryAuthority'>){
+ const requiredFunctions:string[]=[...FUNCTIONS];
+ if(WINTER_HEARTH_GUILD_RELEASED)requiredFunctions.push('public.winter_hearth_2026_bonus_windows_server_v1(uuid)');
+ if(policy?.scoutingIronwoodStoryAuthority===true)requiredFunctions.push('public.scouting_ironwood_story_evidence_review_v1(uuid,uuid)');
+ const schema=await pg.query<{present:boolean;private_acl:boolean;service_access:boolean}>(`select n.oid is not null as present,
+ case when n.oid is null then false else not has_schema_privilege('anon',n.oid,'USAGE,CREATE') and not has_schema_privilege('authenticated',n.oid,'USAGE,CREATE') end as private_acl,
+ case when n.oid is null then false else has_schema_privilege(current_user,n.oid,'USAGE') end as service_access
+ from (select to_regnamespace('world_boss_v110') as oid) n`,[]);
  const tables=await pg.query<{name:string;present:boolean;rls:boolean;private_acl:boolean}>(
  `select n.name,c.oid is not null as present,coalesce(c.relrowsecurity,false) as rls,
  case when c.oid is null then false else
@@ -51,13 +59,15 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110){
  end as private_acl
  from unnest($1::text[]) as n(name)
  left join pg_class c on c.oid=to_regclass('world_boss_v110.'||n.name)`,[[...TABLES]]);
- const functions=await pg.query<{name:string;present:boolean;private_acl:boolean}>(
+ const functions=await pg.query<{name:string;present:boolean;private_acl:boolean;service_access:boolean}>(
  `select n.name,p.oid is not null as present,case when p.oid is null then false else
   not has_function_privilege('anon',p.oid,'EXECUTE') and not has_function_privilege('authenticated',p.oid,'EXECUTE')
- end as private_acl from unnest($1::text[]) n(name) left join pg_proc p on p.oid=to_regprocedure(n.name)`,[[...FUNCTIONS]]);
+ end as private_acl,case when p.oid is null then false else has_function_privilege(current_user,p.oid,'EXECUTE') end as service_access
+ from unnest($1::text[]) n(name) left join pg_proc p on p.oid=to_regprocedure(n.name)`,[requiredFunctions]);
  const blockers:string[]=[];
+ if(schema.rows.length!==1||!schema.rows[0].present||!schema.rows[0].private_acl||!schema.rows[0].service_access)blockers.push('private_schema_access');
  for(const n of TABLES){const r=tables.rows.find(x=>x.name===n);if(!r?.present)blockers.push('missing_table:'+n);else if(!r.rls||!r.private_acl)blockers.push('table_access:'+n);}
- for(const n of FUNCTIONS){const r=functions.rows.find(x=>x.name===n);if(!r?.present)blockers.push('missing_function:'+n);else if(!r.private_acl)blockers.push('function_access:'+n);}
+ for(const n of requiredFunctions){const r=functions.rows.find(x=>x.name===n);if(!r?.present)blockers.push('missing_function:'+n);else if(!r.private_acl||!r.service_access)blockers.push('function_access:'+n);}
  if(!blockers.length){
   const guard=await pg.query<{ready:boolean}>('select world_boss_v110.external_guards_present_v137() as ready',[]);
   if(guard.rows.length!==1||guard.rows[0].ready!==true)blockers.push('reciprocal_trigger_presence');
@@ -109,7 +119,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
  };
  const requireHost=async()=>{if((await hostCheck()).length)return fail('host_authority_unverified');};
  const readiness=async()=>{
-  const schema=await inspectWorldBossStagingSchemaV142(c.pg),hostBlockers=await hostCheck();
+  const schema=await inspectWorldBossStagingSchemaV142(c.pg,c.preparationPolicy),hostBlockers=await hostCheck();
   return {...schema,hostBlockers,ready:schema.schemaReady&&hostBlockers.length===0};
  };
  if(!(await readiness()).ready)return fail('staging_readiness_blocked');
@@ -128,7 +138,14 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   },
   verifyActivityFence:activity.verifyActivityFence,verifySwitchFence:activity.verifySwitchFence,verifyQueueFence:activity.verifyQueueFence,
   verifyAccountWritable:async(sql,accountId)=>{await sql.query('select world_boss_v110.assert_account_writable_v143($1::uuid)',[accountId]);}});
- const gateway=createWorldBossReviewGatewayV131({enabled:true,runtime,verifyAccessToken:c.verifyAccessToken});
+ // Every authenticated World Boss entry must use the SAME staging account
+ // cohort as the normal writer lane. A valid session alone is insufficient.
+ const requireSelected=async(accountId:string)=>{if(await c.selectGameplayAccount(accountId)!=='candidate')return fail('gameplay_account_not_selected');};
+ const gateway=createWorldBossReviewGatewayV131({enabled:true,runtime,verifyAccessToken:async token=>{
+  const session=await c.verifyAccessToken(token);
+  if(!session||await c.selectGameplayAccount(session.accountId)!=='candidate')return null;
+  return session;
+ }});
  const worker=createWorldBossRewardWorkerV133({enabled:true,pg:c.pg,store:runtime.store,delivery,pointEventsOnly:true,requireErasureEligibility:true,onFault:c.onWorkerFault});
  const camp=createWorldBossPointCampPgV122(c.pg,c.economy.pointDebit);
  const requireOperator=async()=>{await requireHost();if(await c.verifyOperatorJobAuthority()!==true)return fail('operator_authority_unverified');};
@@ -141,7 +158,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   async selectAccount(accountId){await requireHost();return c.selectGameplayAccount(accountId);},
   async execute(input){
    await requireHost();
-   if(await c.selectGameplayAccount(input.accountId)!=='candidate')return fail('gameplay_account_not_selected');
+   await requireSelected(input.accountId);
    return normal.execute(input);
   }
  };
@@ -152,7 +169,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
   // Server-only gameplay hooks; the ordinary gateway must supply verified
   // account/character identity, canonical request hash and command.
   async gameplayExecute(input:Parameters<typeof normal.execute>[0]){return gameplayDispatch.execute({...input,command:input.command as Parameters<WorldBossGameplayDispatchV145['execute']>[0]['command']});},
-  async gameplayPreview(input:Parameters<typeof normal.preview>[0]){await requireHost();return normal.preview(input);},
+  async gameplayPreview(input:Parameters<typeof normal.preview>[0]){await requireHost();await requireSelected(input.accountId);return normal.preview(input);},
   // Operator-only methods, never routed via the authenticated player gateway.
   async drainRewards(limit=20){await requireOperator();return worker.drain(limit);},
   async provisionCycle(index:number){await requireOperator();return provision(index);},

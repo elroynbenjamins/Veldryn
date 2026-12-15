@@ -35,7 +35,13 @@ export async function lockedSave(sql:WorldBossSqlV110,accountId:string){
  validateBag(state.inventory);validateBag(state.bank);
  const owned=await sql.query<{id:string;gold:string}>('select id::text,gold::text from public.characters where id=$1::uuid and account_id=$2::uuid for update',[row.character_id,accountId]);
  if(owned.rows.length!==1)return fail('character_not_owned');
- return {state,revision,characterId:row.character_id,characterGold:whole(owned.rows[0].gold)};
+ // The ordinary online commit uses character_wallets, not an inferred
+ // balance from the save. Verify both relational projections under lock.
+ const wallet=await sql.query<{gold:string}>('select gold::text from public.character_wallets where character_id=$1::uuid for update',[row.character_id]);
+ if(wallet.rows.length!==1)return fail('gold_projection_missing');
+ const characterGold=whole(wallet.rows[0].gold);
+ if(whole(owned.rows[0].gold)!==characterGold)return fail('gold_projection_mismatch');
+ return {state,revision,characterId:row.character_id,characterGold};
 }
 export async function writeSave(sql:WorldBossSqlV110,accountId:string,s:Awaited<ReturnType<typeof lockedSave>>){
  const r=await sql.query<{revision:string}>('update public.online_game_states set state=$2::jsonb,revision=revision+1,updated_at=now() where account_id=$1::uuid and character_id=$3::uuid and revision=$4 returning revision::text',

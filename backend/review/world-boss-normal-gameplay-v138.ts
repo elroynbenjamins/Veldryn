@@ -129,6 +129,12 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
    [scope.accountId,source.revision,prepared.walletGold,requestId,requestHash,JSON.stringify(response),JSON.stringify(projection.contributions)])).rows;
   const committed=json(rows[0]?.response);
   if(rows.length!==1||!object(committed)||committed.version!==source.revision+1||committed.accountId!==scope.accountId)return fail('gathering_commit_unverified');
+  const persisted=await sql.query<{receipt:unknown}>('select public.read_online_game_receipt_server_v1($1::uuid,$2) as receipt',[scope.accountId,requestId]);
+  const proof=json(persisted.rows[0]?.receipt);
+  if(persisted.rows.length!==1||!object(proof)||proof.requestHash!==requestHash||!object(proof.response)||
+   proof.response.accountId!==scope.accountId||proof.response.version!==source.revision+1||
+   !object(proof.response.state)||digest(proof.response.state.activity)!==digest(result.state.activity)||
+   !object(proof.response.state.character)||proof.response.state.character.id!==nextId)return fail('gathering_commit_receipt_unverified');
   const saved=await lockedSave(sql,scope.accountId);
   if(saved.revision!==source.revision+1||saved.characterId!==nextId||digest(saved.state.activity)!==digest(result.state.activity))return fail('gathering_commit_readback_failed');
   return {saved,committed};
@@ -213,6 +219,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   async preview(scope:Scope){
    check(scope);return pg.transaction(async sql=>{
     await accountLock(sql,scope.accountId);
+    await port.verifyAccountWritable?.(sql,scope.accountId);
     const source=await sourceFor(sql,scope),snapshot=await loadSnapshot(sql,scope);
     if(!snapshot)return fail('gathering_snapshot_required');
     if(hasQueue(source.state)){
@@ -231,7 +238,7 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
   },
   async execute(request:Request){
    check(request);
-   const command=validateGameCommand(request.command),operation=classify(command);
+   const command=validateGameCommand(request.command);
    if(!REQUEST.test(request.requestId)||request.requestId.startsWith(INTERNAL_PREFIX)||!Number.isSafeInteger(request.expectedVersion)||request.expectedVersion<0||!/^[a-f0-9]{64}$/.test(request.requestHash)||await port.hashCommand(command)!==request.requestHash)return fail('invalid_gathering_command');
    const scope:Scope={accountId:request.accountId,characterId:request.characterId};
    return pg.transaction(async sql=>{
@@ -243,9 +250,11 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     if(!prior)return fail('gathering_receipt_unavailable');
     const receipt=json(prior.receipt);
     if(receipt!==null){
-     if(!object(receipt)||receipt.requestHash!==request.requestHash||!object(receipt.response))return fail('request_reused');
+     if(!object(receipt)||receipt.requestHash!==request.requestHash||!object(receipt.response))throw Error('idempotency_key_conflict');
+     if(receipt.response.accountId!==scope.accountId||!Number.isSafeInteger(receipt.response.version))return fail('gathering_receipt_unavailable');
      return {response:receipt.response,repeated:true};
     }
+    const operation=classify(command);
     const source=await sourceFor(sql,scope);
     // The HTTP handler's preflight version is not a transaction fence.
     // Recheck under the account lock after idempotent receipt lookup.
@@ -285,18 +294,8 @@ export function createWorldBossNormalGameplayV138(pg:WorldBossPgV110,port:WorldB
     // Tool changes must settle the old tool rate before changing custody.
     // Never carry an unclaimed interval into the new tool configuration.
     if(operation==='tool'&&activity&&activity.lastClaimAtMs!==now)return fail('gathering_tool_boundary_unsettled');
-    const projection=await port.project({...scope,source,prepared,command,result,nowMs:now});
-    const response=projection?.response;
-    if(!object(response)||response.accountId!==scope.accountId||response.version!==source.revision+1||response.serverNow!==now||!object(response.state)||digest(response.state.activity)!==digest(activity)||!object(response.state.character)||response.state.character.id!==scope.characterId||!Array.isArray(projection.contributions))return fail('gathering_commit_projection_invalid');
-    // Call the existing service-only commit on THIS connection. Its normal
-    // CAS, wallet/skill/quest projections, guild/party effort and receipt
-    // all roll back if snapshot persistence or readback fails.
-    const rows=(await sql.query<{response:unknown}>('select public.commit_online_game_guild_pve_v1($1::uuid,$2::bigint,$3::bigint,$4,$5,$6::jsonb,$7::jsonb,null::uuid) as response',
-     [scope.accountId,source.revision,prepared.walletGold,request.requestId,request.requestHash,JSON.stringify(response),JSON.stringify(projection.contributions)])).rows;
-    const committed=json(rows[0]?.response);
-    if(rows.length!==1||!object(committed)||committed.version!==source.revision+1||committed.accountId!==scope.accountId)return fail('gathering_commit_unverified');
-    const saved=await lockedSave(sql,scope.accountId);
-    if(saved.revision!==source.revision+1||saved.characterId!==scope.characterId||digest(saved.state.activity)!==digest(activity))return fail('gathering_commit_readback_failed');
+    const {saved,committed}=await commitStep(sql,scope,source,prepared,command,result,now,request.requestId,request.requestHash);
+    if(saved.characterId!==scope.characterId)return fail('gathering_commit_readback_failed');
     if(next)assertActivity(saved.state,next);
     if(previous?.digest!==next?.digest)await saveSnapshot(sql,scope,previous,next);
     return {response:committed,repeated:false};

@@ -17,6 +17,7 @@ import type {CombatantDefinition,CombatV2EquipmentEffects} from '../combat/types
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
 import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from '../combat/v2/simplified-speed-policy';
 
+import {isPartyGearPieceTierOffered23} from './weekly-party-gear-tier-policy-23';
 export const PARTY_EVENT_COMBAT_V59_RELEASED=false;
 export const PARTY_EVENT_COMBAT_V59_VERSION='party-event-combat-v59' as const;
 export type PartyEventCombatStatV59=
@@ -248,7 +249,7 @@ export function applyVerifiedPartySetStats23(input:{
   !Array.isArray(exactCopyDigests)||exactCopyDigests.length!==verifiedEquipped.length||
   new Set(exactCopyDigests).size!==exactCopyDigests.length||
   exactCopyDigests.some(d=>typeof d!=='string'||!(/^[a-f0-9]{64}$/).test(d))||
-  verifiedEquipped.some(e=>e.tier>5)||
+  verifiedEquipped.some(e=>!isPartyGearPieceTierOffered23(e.pieceId,e.tier))||
   !caps||typeof input.verifyPersistedBuild!=='function')
   throw Error('party_event_set_23_invalid_build');
  for(const k of ['maxHp','healingPower','haste','criticalRate','criticalMultiplier',

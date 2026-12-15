@@ -1,0 +1,65 @@
+name: Gems 2.0 gate-on gameplay rehearsal
+on:
+  push:
+    branches: ['fix/2.0.2-gems-v2-cutover-recovery']
+    paths:
+      - '.github/workflows/gems-v2-gate-on-rehearsal.yml'
+      - 'backend/online/tests/native-gem-release-enabled.ts'
+permissions:
+  contents: read
+jobs:
+  gate_on:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install both locked dependency sets (shared mobile source is compiled by backend)
+        run: |
+          pnpm --dir backend install --frozen-lockfile --prefer-offline
+          pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+      - name: Enable gates only in the ephemeral checkout, compile and exercise actual command paths
+        env:
+          GEMS_V2_GATE_ON_QA: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          f=apps/mobile/src/content/gem-transition-v2.ts
+          bundles=(backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts)
+          trap 'git restore -- "$f" "${bundles[@]}"' EXIT
+          for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2; do
+            grep -Fxq "export const $flag:boolean=false;" "$f"
+            sed -i "s/export const $flag:boolean=false;/export const $flag:boolean=true;/" "$f"
+            grep -Fxq "export const $flag:boolean=true;" "$f"
+          done
+          pnpm --dir backend exec tsc -p tsconfig.online.json
+          node backend/dist/online/backend/online/tests/native-gem-release-enabled.js
+          # Validate actual deployable build path with the same four enabled gates.
+          # These are disposable outputs, NOT release artifacts; never upload,
+          # deploy, or commit them. Existing Combat V2 isolation stays enforced.
+          node tools/build-online.mjs
+          node tools/verify-gameplay-edge.mjs
+          node tools/build-choice-edge.mjs
+          sha256sum "${bundles[@]}" > "$RUNNER_TEMP/gems-v2-gate-on-sha256"
+          node tools/build-online.mjs
+          node tools/build-choice-edge.mjs
+          sha256sum -c "$RUNNER_TEMP/gems-v2-gate-on-sha256"
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+          for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2; do
+            grep -Fxq "export const $flag:boolean=true;" "$f"
+          done
+          echo "PASS: enabled Gameplay, Cooperative and Choice Loadouts Edge builds are reproducible; no deployment."
+      - name: Confirm no release source change
+        if: always()
+        run: git diff --exit-code -- apps/mobile/src/content/gem-transition-v2.ts backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts

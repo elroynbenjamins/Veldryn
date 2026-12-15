@@ -7,6 +7,7 @@ function assertIosTestflightEnvironment(env) {
   assert.equal(env.EAS_BUILD_PLATFORM, 'ios', 'ios-testflight is iOS only');
   const stage = config.build.staging.env;
   const expected = {...stage, ...config.build['ios-testflight'].env};
+  assert.equal(expected.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED, 'false', 'Apple sign-in is held for TestFlight');
   assert.equal(expected.EXPO_PUBLIC_SUPABASE_URL, 'https://iqfmmpvwanvvmxcftfxw.supabase.co');
   assert.equal(expected.EXPO_PUBLIC_COOP_API_URL, 'https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/coop');
   assert.equal(expected.EXPO_PUBLIC_RELEASE_CHANNEL, 'staging');

@@ -5,6 +5,9 @@ import {EXPEDITION_ROTATION_MS as cycle,rollExpeditionRareDiscovery} from '../..
 import {EXPEDITION_RARE_FIND,refreshRotatingExpeditionLedger} from '../../../backend/online/rotating-expedition-transaction-review';
 import {ROTATING_EXPEDITION_TEMPLATES} from '../../../backend/src/server/exploration/rotating-expedition-catalogue-review';
 import {ITEMS} from '../src/content/items';
+import {nativeGemRewardItemIdV2} from '../src/content/gem-reward-identities-v2';
+import {COMPANION_MISSIONS} from '../../../backend/src/server/companions/content';
+import {SPECIAL_SCOUTING_MISSIONS} from '../../../backend/src/server/exploration/scouting-special-missions-review';
 import {scoutingRepeatXp} from '../../../backend/src/server/exploration/scouting-xp-policy';
 import {ACCOUNT_EXPLORATION_VERSION} from '../src/core/exploration-account-review';
 import type {ScoutState} from '../src/core/exploration-scouting-review';
@@ -13,6 +16,10 @@ async function main(){
  const materialIds=new Set(ITEMS.filter(i=>i.type==='material').map(i=>i.id));
  for(const t of ROTATING_EXPEDITION_TEMPLATES)for(const id of Object.keys(t.rewards.materials))assert.ok(materialIds.has(id),'Unknown material: '+id+' / '+t.id);
  for(const id of Object.values(EXPEDITION_RARE_FIND))assert.ok(materialIds.has(id),'Unknown rare find: '+id);
+ // No new legacy gem can hide in any currently authored exploration pool.
+ // Do not touch already-frozen mission rewards or earned receipts.
+ const explorationRewardIds=[...ROTATING_EXPEDITION_TEMPLATES.flatMap(t=>Object.keys(t.rewards.materials)),...Object.values(EXPEDITION_RARE_FIND),...COMPANION_MISSIONS.flatMap(m=>[...Object.keys(m.baseRewards.materials??{}),...Object.keys(m.bonusRewards?.materials??{})]),...SPECIAL_SCOUTING_MISSIONS.flatMap(m=>m.materials.map(r=>r.itemId))];
+ for(const id of explorationRewardIds)assert.equal(nativeGemRewardItemIdV2(id),id,'Legacy gem in new exploration reward catalogue: '+id);
  const character:ScoutState={accountId:'a',characterId:'c1',explorationXp:0,explorationLevel:1,discoveredRouteIds:['SCOUT_GREENFIELDS'],visitedZoneIds:['GREENFIELDS']};
  let state:ScoutingTransactionState={ledger:{account:{version:ACCOUNT_EXPLORATION_VERSION,accountId:'a',xp:0,level:1,creditedDiscoveryIds:['SCOUT_GREENFIELDS'],retainedSlots:2,sourceCharacterIds:['c1','c2']},characters:{c1:character,c2:{...character,characterId:'c2',discoveredRouteIds:[]}},wallets:{c1:{gold:1000,materials:{TRAVEL_RATION:100}},c2:{gold:1000,materials:{TRAVEL_RATION:100}}},authority:{owned:{UNIT_001:{companionId:'UNIT_001',level:1,xp:0,ascensionTier:0,bondLevel:1,bondXp:0,bondTraitUnlocked:false}},legacyAssignments:[],equipped:new Set(),trialLocked:new Set(),unavailable:new Set()},pensLevel:1,training:[],camps:[],claims:[],essence:0,companionXp:{},bondXp:{}},surveys:{},surveyOutcomes:{},claims:{},claimRequests:[]};
  const initialEmpty=refreshRotatingExpeditionLedger({...state.ledger,authority:{...state.ledger.authority,owned:{}}},'a',1000,()=> 'empty-fixture-secret-000000000000000001');

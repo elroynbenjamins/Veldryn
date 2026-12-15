@@ -44,6 +44,7 @@ const soloTreeFrom=Number(Deno.env.get('SOLO_STAT_TREE_ACTIVE_FROM_MS')??'0');
 if(Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(soloTreeFrom)||soloTreeFrom<=0))throw Error('solo_choice_stats_activation_configuration');
 const services:GameplayServices={
  soloStatTreeAuthorityFromMs:Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'?soloTreeFrom:undefined,
+ soloStatTreeLiveRefresh:Deno.env.get('SOLO_STAT_TREE_LIVE_REFRESH')==='true',
  statTreeAuthorityFromMs:Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'?treeFrom:undefined,
  regionalSkillTreeAuthorityFromMs:regionalSkillAuthority?treeFrom:undefined,
  compactSkillTreeAuthorityFromMs:compactSkillAuthority?treeFrom:undefined,

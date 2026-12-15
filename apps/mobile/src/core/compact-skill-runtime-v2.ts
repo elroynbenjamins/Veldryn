@@ -1,3 +1,4 @@
+import type {NativeSupportOutputV2} from './native-solo-support-v2';
 /** Versioned, server-compiled authored Skills 2.0 profile for the compact
  * idle and story engines. Direct and periodic damage/restoration, and encounter shields.
  * Includes bounded damage modifiers and explicitly interruptible story casts.
@@ -55,6 +56,19 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
 /** A saved profile is a receipt, not permission to discard authored effects.
  * Keep this check at the simulation boundary as well as the server compiler:
  * old in-flight hunts and reloaded receipts must fail with the same reason. */
+/** Capstones whose whole effect is an encounter-local proc in
+ * compactTriggerSkillProcV2. They introduce no timeline of their own and no new
+ * combat mechanic, so the hunt planner supports them as-is; the gate existed only
+ * because the allowlist was keyed to the two reviewed timelines. Matched by suffix,
+ * exactly as the runtime matches them, so a class re-skin keeps working.
+ * HUNT ONLY. The story lane drives its own encounter and does not run these procs,
+ * and combat-power.ts asserts that rejection, so the allowance is lane-scoped: the
+ * other entries here are each conditioned on a timeline, and this one needs the
+ * same discipline rather than widening both lanes at once.
+ * A capstone with NO runtime implementation must NOT be listed here: it would pass
+ * validation and then silently do nothing (v2:capstone:dreadguard:blood_oath). */
+const PROC_ONLY_CAPSTONE_SUFFIXES_V2=[':unbroken_trail',':perfect_aim',':void_surge'] as const;
+
 export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'){
  assertCompactSkillsV2(profile,profile.classId);
  const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};
@@ -62,7 +76,7 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  const ironStory=profile.guardTauntTimeline===true&&lane==='story';
  const ironDirectHunt=lane==='hunt'&&compactDirectGuardTimelineV2(profile);
  const ironSupportHunt=lane==='hunt'&&compactGuardSupportTimelineV2(profile);
- if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId)))unsupported('capstone:'+profile.capstoneId);
+ if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!(lane==='hunt'&&PROC_ONLY_CAPSTONE_SUFFIXES_V2.some(suffix=>profile.capstoneId!.endsWith(suffix))))unsupported('capstone:'+profile.capstoneId);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
  // Firm Challenge is threat-only: a solo enemy has no other target. The
@@ -215,7 +229,7 @@ export function compactSupportCooldownsV2(profile:CompactSkillProfileV2,raw:Comp
  }
  return out;
 }
-export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Readonly<CompactSupportCooldownsV2>,input:{atMs:number;hp:number;maxHp:number;incoming:number;baseHealing:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;resourceStacks?:number}){
+export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Readonly<CompactSupportCooldownsV2>,input:{atMs:number;hp:number;maxHp:number;incoming:number;baseHealing:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;resourceStacks?:number;nativeSupport?:NativeSupportOutputV2}){
  const {atMs,hp,maxHp,incoming}=input;
  if(![atMs,hp,maxHp,incoming,input.baseHealing,input.healingBase,input.healingMultiplier,input.shieldBase,input.shieldMultiplier].every(Number.isFinite)||hp<=0||maxHp<=0||incoming<=0)return undefined;
  const before=Math.max(0,Math.min(1,hp/maxHp)),prospective=Math.max(0,(hp-incoming)/maxHp);
@@ -227,34 +241,36 @@ export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Re
   // Bound the shield grant in the compact HP model, independently of
   // how much of it is used by this first incoming strike.
   const shieldBudget=skill.effects.filter(e=>e.kind==='shield').reduce((n,e)=>n+Math.max(0,input.shieldBase)*e.coeff*bonus(e,before)*Math.max(0,input.shieldMultiplier),0);
-  const granted=Math.min(maxHp*.35,shieldBudget*spendScale),blocked=Math.min(incoming,granted);
+  const granted=Math.min(maxHp*(input.nativeSupport?.shieldCapFraction??.35),shieldBudget*spendScale*(input.nativeSupport?.shieldScale??1)),blocked=Math.min(incoming,granted);
   const damage=incoming-blocked,after=hp-damage;
   const healBudget=skill.effects.filter(e=>e.kind==='heal').reduce((n,e)=>n+Math.max(0,input.healingBase)*e.coeff*bonus(e,Math.max(0,after/maxHp))*Math.max(0,input.healingMultiplier),0);
   // Base companion/other restoration is credited first. No revival, over-heal,
   // or healing from an attack that never happened.
-  const healing=after>0?Math.max(0,Math.min(maxHp-after-Math.max(0,input.baseHealing),maxHp*.35,healBudget*spendScale)):0;
+  const attemptedHealing=after>0?Math.max(0,Math.min(maxHp*.35,healBudget*spendScale*(input.nativeSupport?.directHealScale??1))):0;
+  const healing=after>0?Math.max(0,Math.min(maxHp-after-Math.max(0,input.baseHealing),attemptedHealing)):0;
   const hots=profile.timedSupport&&after>0&&after+Math.max(0,input.baseHealing)+healing<maxHp?skill.effects.flatMap((e,index)=>e.kind==='hot'?[{id:skill.id,name:skill.name,index,amount:Math.min(maxHp*.35,Math.max(0,input.healingBase)*e.coeff*Math.max(0,input.healingMultiplier)),nextAtMs:atMs+e.tickMs!,endAtMs:atMs+e.durationMs!,tickMs:e.tickMs!}]:[]).filter(e=>e.amount>0):[];
-  if(blocked>1e-6||healing>1e-6||hots.length)return {skill,blocked,damage,healing,remainingShield:profile.timedSupport?granted-blocked:0,hots,readyAtMs:atMs+(skill.castTimeMs??0)+skill.cooldownMs};
+  if(blocked>1e-6||healing>1e-6||hots.length||input.nativeSupport?.allowOverheal&&attemptedHealing>0)return {skill,blocked,damage,healing,remainingShield:profile.timedSupport?granted-blocked:0,hots,readyAtMs:atMs+(skill.castTimeMs??0)+skill.cooldownMs,...(input.nativeSupport?{attemptedHealing}: {})};
  }
  return undefined;
 }
 
 /** Complete a delayed story support cast against current HP and stacks, not
  * the hit that initiated it. A cast cannot retroactively absorb that hit. */
-export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{atMs:number;hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;spendScale:number}){
+export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{atMs:number;hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;spendScale:number;nativeSupport?:NativeSupportOutputV2}){
  const {atMs,hp,maxHp,spendScale}=input;
  const bonus=(e:CompactSupportEffectV2)=>1+(e.belowHpPct!==undefined&&hp/maxHp<e.belowHpPct?e.bonus??0:0);
  const budget=(kind:'heal'|'shield',base:number,multiplier:number)=>Math.max(0,base)*Math.max(0,multiplier)*spendScale*skill.effects.filter(e=>e.kind===kind).reduce((sum,e)=>sum+e.coeff*bonus(e),0);
- const healing=hp>0?Math.max(0,Math.min(maxHp-hp,maxHp*.35,budget('heal',input.healingBase,input.healingMultiplier))):0;
- const remainingShield=hp>0?Math.min(maxHp*.35,budget('shield',input.shieldBase,input.shieldMultiplier)):0;
+ const attemptedHealing=hp>0?Math.max(0,Math.min(maxHp*.35,budget('heal',input.healingBase,input.healingMultiplier)*(input.nativeSupport?.directHealScale??1))):0;
+ const healing=hp>0?Math.max(0,Math.min(maxHp-hp,attemptedHealing)):0;
+ const remainingShield=hp>0?Math.min(maxHp*(input.nativeSupport?.shieldCapFraction??.35),budget('shield',input.shieldBase,input.shieldMultiplier)*(input.nativeSupport?.shieldScale??1)):0;
  const hots=hp>0?skill.effects.flatMap((e,index)=>e.kind==='hot'?[{id:skill.id,name:skill.name,index,amount:Math.min(maxHp*.35,Math.max(0,input.healingBase)*e.coeff*Math.max(0,input.healingMultiplier)),nextAtMs:atMs+e.tickMs!,endAtMs:atMs+e.durationMs!,tickMs:e.tickMs!}]:[]).filter(e=>e.amount>0):[];
- return {skill,blocked:0,damage:0,healing,remainingShield,hots,readyAtMs:atMs+skill.cooldownMs};
+ return {skill,blocked:0,damage:0,healing,remainingShield,hots,readyAtMs:atMs+skill.cooldownMs,...(input.nativeSupport?{attemptedHealing}:{})};
 }
 
 /** Deterministic periodic queue. Recasts refresh the same authored effect
  * rather than multiplying copies; different effects retain distinct ticks.
  * Only caller-owned encounter state is mutated, never the saved snapshot. */
-export type CompactPeriodicV2={id:string;name:string;index:number;amount:number;nextAtMs:number;endAtMs:number;tickMs:number};
+export type CompactPeriodicV2={id:string;name:string;index:number;amount:number;nextAtMs:number;endAtMs:number;tickMs:number;appliedAtMs?:number};
 export function compactApplyPeriodicV2(queue:CompactPeriodicV2[],entries:readonly CompactPeriodicV2[]){
  for(const e of entries){
   if(e.amount<=0)continue;
@@ -276,8 +292,8 @@ export function compactPopTickV2(queue:CompactPeriodicV2[],throughMs:number){
  if(row.nextAtMs>row.endAtMs+1e-6)queue.splice(queue.indexOf(row),1);
  return result;
 }
-export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1):CompactPeriodicV2[]{
- return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs}));
+export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1,trackApplication=false):CompactPeriodicV2[]{
+ return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs,...(trackApplication?{appliedAtMs:atMs}:{})}));
 }
 export type CompactTimedSupportStateV2={shields:{id:string;name:string;remaining:number}[];hots:CompactPeriodicV2[];resource?:CompactResourceStateV2;ironLastBastionAtMs?:number;pendingCast?:{id:string;startedAtMs:number;completesAtMs:number}};
 export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:CompactTimedSupportStateV2|undefined,atMs:number):CompactTimedSupportStateV2{
@@ -316,18 +332,22 @@ export function compactScheduleSupportCastV2(state:CompactTimedSupportStateV2,re
  ready[skill.id]=atMs+skill.cooldownMs;
  return true;
 }
+/** Optional encounter-local gem hooks; no native output enters legacy calls. */
+export type CompactGemSupportHooksV2={nextTick:()=>number;tick:(atMs:number,hp:number,maxHp:number)=>number;output:(atMs:number)=>NativeSupportOutputV2;storageCap:(atMs:number,maxHp:number)=>number;complete:(event:{atMs:number;attempted:number;actual:number;stored:number;periodic:boolean;defensive:boolean})=>void;onGemHeal?:(event:{atMs:number;amount:number})=>void};
 /** Drain completions and periodic effects in chronological order. */
-export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:CompactTimedSupportStateV2,throughMs:number,input:{hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number},onHeal?:(event:{atMs:number;id:string;name:string;amount:number})=>void){
+export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:CompactTimedSupportStateV2,throughMs:number,input:{hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number},onHeal?:(event:{atMs:number;id:string;name:string;amount:number})=>void,gem?:CompactGemSupportHooksV2){
  let hp=input.hp,healing=0;
  while(hp>1){
   const tickAt=compactNextTickAtV2(state.hots),castAt=state.pendingCast?.completesAtMs??Infinity;
-  const atMs=Math.min(tickAt,castAt);
+  const gemAt=gem?.nextTick()??Infinity;
+  const atMs=Math.min(tickAt,castAt,gemAt);
   if(!Number.isFinite(atMs)||atMs>throughMs+1e-6)break;
   const restore=(id:string,name:string,budget:number)=>{
    const amount=Math.max(0,Math.min(input.maxHp-hp,budget));
    if(amount>0){hp+=amount;healing+=amount;compactGainResourceV2(state.resource,'effective_heal',atMs,id);onHeal?.({atMs,id,name,amount});}
   };
-  if(tickAt<=castAt){
+  if(gem&&gemAt<=tickAt&&gemAt<=castAt){const amount=gem.tick(atMs,hp,input.maxHp);hp+=amount;healing+=amount;if(amount>0)gem.onGemHeal?.({atMs,amount});}
+  else if(tickAt<=castAt){
    const tick=compactPopTickV2(state.hots,atMs)!;
    restore(tick.id,tick.name,tick.amount);
   }else{
@@ -335,10 +355,11 @@ export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:Comp
    const skill=profile.support?.find(s=>s.id===pending.id);
    if(!skill)throw Error('invalid_compact_pending_support_cast');
    const spent=compactSpendResourceV2(state.resource,skill.resourceSpend);
-   const completed=completeCompactSupportCastV2(skill,{...input,atMs,hp,spendScale:spent.scale});
-   const stored=compactStoreSupportV2(state,completed,input.maxHp);
+   const completed=completeCompactSupportCastV2(skill,{...input,atMs,hp,spendScale:spent.scale,nativeSupport:gem?.output(atMs)});
+   const stored=compactStoreSupportV2(state,completed,input.maxHp,gem?.storageCap(atMs,input.maxHp));
    if(stored>0)compactGainResourceV2(state.resource,'shield_granted',atMs,skill.id);
-   restore(skill.id,skill.name,completed.healing);
+   const before=hp;restore(skill.id,skill.name,completed.healing);
+   gem?.complete({atMs,attempted:completed.attemptedHealing??completed.healing,actual:hp-before,stored,periodic:completed.hots.length>0,defensive:skill.effects.some(e=>e.kind==='shield')});
   }
  }
  return {hp,healing};
@@ -346,8 +367,8 @@ export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:Comp
 
 /** Shields are credited only when damage is actually absorbed. Aggregate
  * unspent shield is capped at 35% of compact max HP, not multiplied by slots. */
-export function compactAbsorbShieldsV2(state:CompactTimedSupportStateV2,incoming:number,maxHp:number){
- let remaining=Math.max(0,incoming),budget=Math.max(0,maxHp*.35);
+export function compactAbsorbShieldsV2(state:CompactTimedSupportStateV2,incoming:number,maxHp:number,capFraction=.35){
+ let remaining=Math.max(0,incoming),budget=Math.max(0,maxHp*capFraction);
  const blocked:{id:string;name:string;amount:number}[]=[];
  for(const shield of state.shields){
   shield.remaining=Math.min(shield.remaining,budget);budget-=shield.remaining;
@@ -357,14 +378,14 @@ export function compactAbsorbShieldsV2(state:CompactTimedSupportStateV2,incoming
  state.shields=state.shields.filter(s=>s.remaining>1e-6);
  return {damage:remaining,blocked};
 }
-export function compactGrantShieldV2(state:CompactTimedSupportStateV2,skill:{id:string;name:string},budget:number,maxHp:number){
- const room=Math.max(0,maxHp*.35-state.shields.reduce((n,s)=>n+s.remaining,0)),amount=Math.min(room,Math.max(0,budget));
+export function compactGrantShieldV2(state:CompactTimedSupportStateV2,skill:{id:string;name:string},budget:number,maxHp:number,capFraction=.35){
+ const room=Math.max(0,maxHp*capFraction-state.shields.reduce((n,s)=>n+s.remaining,0)),amount=Math.min(room,Math.max(0,budget));
  const old=state.shields.find(s=>s.id===skill.id);
  if(amount>0){if(old)old.remaining+=amount;else state.shields.push({id:skill.id,name:skill.name,remaining:amount});}
  return amount;
 }
-export function compactStoreSupportV2(state:CompactTimedSupportStateV2,response:NonNullable<ReturnType<typeof resolveCompactSupportV2>>,maxHp:number){
- const storedShield=compactGrantShieldV2(state,response.skill,response.remainingShield,maxHp);
+export function compactStoreSupportV2(state:CompactTimedSupportStateV2,response:NonNullable<ReturnType<typeof resolveCompactSupportV2>>,maxHp:number,capFraction=.35){
+ const storedShield=compactGrantShieldV2(state,response.skill,response.remainingShield,maxHp,capFraction);
  compactApplyPeriodicV2(state.hots,response.hots);
  return storedShield;
 }

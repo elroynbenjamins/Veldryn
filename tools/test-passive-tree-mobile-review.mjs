@@ -110,7 +110,10 @@ assert.doesNotMatch(ui,/<Graph[^>]*focus=/);
 // The scoped tree still needs a character and still rejects a tree belonging to
 // another class or character. Asserted in two parts, since a self-loaded repo
 // tree now follows as a fallback and the two halves are no longer adjacent.
-assert.match(preview,/const scopedTree=characterId&&/);
+assert.match(preview,/const scopedTree=characterId\?/);
+assert.match(preview,/passiveTree\.characterId===characterId/);
+assert.match(preview,/repoTree\.characterId===characterId/);
+assert.match(preview,/\):undefined;/,'missing character must resolve to undefined, never a false string');
 assert.match(preview,/passiveTree\?\.classId===classId&&passiveTree\.characterId===characterId/);
 // A self-loaded repository tree is scoped the same way. The check moved off
 // loadoutRepository and onto repoTree, the only path by which its data reaches

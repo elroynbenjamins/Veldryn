@@ -46,6 +46,8 @@ export interface GameplayServices{
   coopSkillTreeAuthorityFromMs?:number;
  /** Separate default-off solo hunt activation. Frozen allocations survive settlement. */
  soloStatTreeAuthorityFromMs?:number;
+ /** Independent rollout gate for ordinary hunt revision handoff. */
+ soloStatTreeLiveRefresh?:boolean;
  /** Default-off until the receipt query, shared custody and coordinated release are verified. */
  scoutingIronwoodStoryAuthority?:boolean;
  /** Default-off until the shared save-row custody candidate passes integrated validation. */
@@ -70,6 +72,12 @@ export class GameplayError extends Error{constructor(message:string,readonly sta
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
+
+/** The same eligibility predicate protects both the GET hint and claim read. */
+function canRefreshSoloStatTreeV2(services:GameplayServices,state:GameState,nowMs:number,adminQa:boolean){
+ const a=state.activity;
+ return !adminQa&&services.soloStatTreeLiveRefresh===true&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},nowMs)&&a?.kind==='combat'&&!a.guardCheckpointReviewV2&&a.startedAtMs>=services.soloStatTreeAuthorityFromMs!&&MONSTERS.some(m=>m.id===a.targetId&&!m.boss);
+}
 
 type AuthenticatePlayer=(token:string)=>Promise<{accountId:string;adminQa:boolean}|null>;
 export function gameplayHandler(services:GameplayServices,authenticatePlayer:AuthenticatePlayer=async token=>{
@@ -181,7 +189,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(treeEnabled&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
    const confirmedTreeV2=treeEnabled&&state.character
      ?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version):undefined;
-   const snapshot=treeEnabled?{...readSnapshot,confirmedTreeV2:confirmedTreeV2??null}:readSnapshot;
+   const liveStatTreeRefreshV2=canRefreshSoloStatTreeV2(services,state,loaded.serverNow,adminQa);
+   const snapshot=treeEnabled?{...readSnapshot,confirmedTreeV2:confirmedTreeV2??null,...(liveStatTreeRefreshV2?{liveStatTreeRefreshV2:true as const}:{})}:readSnapshot;
    return json(compactWire?await encodeGameplayWireV1(snapshot,accountId,knownWireToken,null,false,hash):snapshot);
   }
   if(body.expectedVersion!==loaded.version){
@@ -253,13 +262,13 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const mode=await services.rpc<string>('frostfall_light_exchange_mode_2026',{p_account_id:accountId});
    if(mode!=='gold')throw new GameplayError('The gold exchange opens after Frostfall claims close.');
   }
-  // Fetch current choices only when this command can launch a new fight.
-  // A plain claim uses its frozen build, and unrelated commands need no
-  // extra choice query. Queue boundaries may still require the current build.
+  // Read current choices for new fights and (when enabled) ordinary hunt claims.
+  // A live refresh is observed only after the existing interval is settled.
   const soloActive=!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},loaded.serverNow);
   const explicitCombat=(command.type==='start'&&command.args?.kind==='combat')||command.type==='boss';
   const queuedCombat=state.character?.activityQueue?.some(entry=>entry.kind==='combat')===true;
-  const needsSolo=soloActive&&(explicitCombat||queuedCombat);
+  const needsLiveStatRefresh=command.type==='claim'&&canRefreshSoloStatTreeV2(services,state,loaded.serverNow,adminQa);
+  const needsSolo=soloActive&&(explicitCombat||queuedCombat||needsLiveStatRefresh);
   const storyBossActive=!adminQa&&command.type==='boss'&&encounterTreeAuthorityActiveV2(services,loaded.serverNow);
   const compactEnabled=!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.compactSkillTreeAuthorityFromMs},loaded.serverNow);
   let soloTree:SoloHuntTreeContextV2|undefined,storyBossTree:SoloHuntTreeContextV2|undefined;
@@ -267,11 +276,11 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
    try{
     failureStage='combat_tree_read';
-    const saved=await readGameplayTreeV2(services.rpc,accountId,state,loaded.version,compactEnabled);
+    const saved=await readGameplayTreeV2(services.rpc,accountId,state,loaded.version,compactEnabled&&(explicitCombat||queuedCombat||storyBossActive));
     failureStage='combat_tree_compile';
     const compactSkills=compactEnabled&&saved?.skills?compileGameplayCompactSkillsV2(state.character.classId,state.character.level,saved.skills):undefined;
     const projection=saved?{...saved,...(compactSkills?{compactSkills}:{})}:undefined;
-    if(needsSolo&&projection)soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,projection,...((command.type==='start'&&command.args?.kind==='combat'||queuedCombat)&&compactEnabled&&services.guardCheckpointReviewAccountId===accountId?{guardCheckpointReview:true as const}:{})};
+    if(needsSolo&&projection)soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,projection,...(needsLiveStatRefresh?{liveStatRefresh:true as const}:{}),...((command.type==='start'&&command.args?.kind==='combat'||queuedCombat)&&compactEnabled&&services.guardCheckpointReviewAccountId===accountId?{guardCheckpointReview:true as const}:{})};
     if(storyBossActive&&projection)storyBossTree={activeFromMs:services.statTreeAuthorityFromMs!,projection};
    }catch(error){
     const reason=error instanceof Error?error.message:'';

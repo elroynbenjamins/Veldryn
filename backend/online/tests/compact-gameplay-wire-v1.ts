@@ -40,6 +40,23 @@ async function main(){
  assert.deepEqual(delta.snapshotDeltaV1.remove,['temporaryProjection']);assert.deepEqual(Object.keys(delta.snapshotDeltaV1.set).sort(),['bank','character']);
  assert.deepEqual(decodeWireSnapshotV1(delta,'alice',baseline,true).snapshot,wire(next));
  assert.ok(bytes(delta)<bytes(next));
+ // The gate is response metadata; the pending revision is authoritative
+ // activity data. Both survive unchanged GETs and full/delta command receipts.
+ const tree={accountId:'alice',characterId:'character-a',buildRevision:1,effects:{attackFlat:10}};
+ const pendingTree={...tree,buildRevision:2,effects:{}};
+ const hunt={...base,state:{...state,activity:{kind:'combat',targetId:'MOSS_RAT',startedAtMs:100,lastClaimAtMs:1000,soloHuntTreeV2:tree}},liveStatTreeRefreshV2:true};
+ const huntFull=wire(await encodeGameplayWireV1(hunt,'alice',null,null,false,hash));
+ const huntBase=captureWireBaselineV1(hunt,huntFull.snapshotTokenV1)!;
+ const pausedGate={...hunt,serverNow:1001,liveStatTreeRefreshV2:undefined};
+ const pausedWire=wire(await encodeGameplayWireV1(pausedGate,'alice',huntBase.token,null,false,hash));
+ assert.deepEqual(decodeWireSnapshotV1(pausedWire,'alice',huntBase,false).snapshot,wire(pausedGate));
+ const queued={...hunt,version:8,serverNow:1002,state:{...hunt.state,activity:{...hunt.state.activity,pendingSoloHuntTreeV2:pendingTree}}};
+ const queuedWire=wire(await encodeGameplayWireV1(queued,'alice',huntBase.token,huntBase,true,hash));
+ const decodedQueue=decodeWireSnapshotV1(queuedWire,'alice',huntBase,true);
+ assert.deepEqual(decodedQueue.snapshot,wire(queued));
+ const applied={...queued,version:9,serverNow:1003,state:{...queued.state,activity:{...queued.state.activity,soloHuntTreeV2:pendingTree,pendingSoloHuntTreeV2:undefined}}};
+ const appliedWire=wire(await encodeGameplayWireV1(applied,'alice',decodedQueue.baseline!.token,decodedQueue.baseline,true,hash));
+ assert.deepEqual(decodeWireSnapshotV1(appliedWire,'alice',decodedQueue.baseline,true).snapshot,wire(applied));
  const mutated=wire(first);mutated.state.inventory.stacks[0].quality=999;
  assert.notEqual(decodeWireSnapshotV1(unchanged,'alice',baseline,false).snapshot.state.inventory,mutated.state.inventory);
  assert.deepEqual(decodeWireSnapshotV1(unchanged,'alice',baseline,false).snapshot.state,wire(state));

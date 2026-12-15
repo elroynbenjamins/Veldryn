@@ -1,0 +1,82 @@
+name: Reconcile verified consolidated Edge artifact
+on:
+  push:
+    branches: ['integration/2.0.2-gems-live-stat-tree']
+    paths: ['.github/workflows/consolidated-edge-reconcile.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: consolidated-edge-reconcile
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/integration/2.0.2-gems-live-stat-tree'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Pin source, successful workflow and immutable archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: 88430fa96de9ad8d68e29eb91a9d705591766208
+          ARCHIVE_SHA: d3820d77afa54296f7d885dc1211a57c3eaa13ba50ef80501a26a5b27ffb46b7
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = 'integration/2.0.2-gems-live-stat-tree'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git diff --name-only "$SOURCE" HEAD)" = '.github/workflows/consolidated-edge-reconcile.yml'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49526663176" > "$RUNNER_TEMP/verified-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16872785062" > "$RUNNER_TEMP/verified-artifact.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          tmp=Path(os.environ['RUNNER_TEMP'])
+          run=json.loads((tmp/'verified-run.json').read_text())
+          art=json.loads((tmp/'verified-artifact.json').read_text())
+          assert run['head_sha']==os.environ['SOURCE'] and run['conclusion']=='success'
+          assert run['head_branch']=='integration/2.0.2-gems-live-stat-tree'
+          assert art['workflow_run']['id']==49526663176
+          assert art['name']=='consolidated-gate-off-edge-bundles' and not art['expired']
+          assert art['digest']=='sha256:'+os.environ['ARCHIVE_SHA']
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16872785062/zip" > "$RUNNER_TEMP/verified-edge.zip"
+          printf '%s  %s\n' "$ARCHIVE_SHA" "$RUNNER_TEMP/verified-edge.zip" | sha256sum -c -
+          python - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          expected={f'{name}/index.ts' for name in ('gameplay','coop','choice-loadouts')}
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'verified-edge.zip') as archive:
+              names=[item.filename for item in archive.infolist() if not item.is_dir()]
+              assert len(names)==3 and set(names)==expected, names
+              for name in sorted(expected):
+                  data=archive.read(name)
+                  assert len(data)>1000 and b'\x00' not in data
+                  data.decode('utf-8')
+                  (Path('backend/supabase/functions')/name).write_bytes(data)
+          PY
+          for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2; do
+            grep -Fxq "export const $flag:boolean=false;" apps/mobile/src/content/gem-transition-v2.ts
+          done
+      - name: Commit only validated generated bundles on the integration branch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = 'integration/2.0.2-gems-live-stat-tree'
+          unexpected=$(git diff --name-only | grep -Ev '^backend/supabase/functions/(gameplay|coop|choice-loadouts)/index\.ts$' || true)
+          test -z "$unexpected"
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts
+          git diff --cached --check
+          git fetch origin "refs/heads/$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME"
+          test "$(git rev-parse "origin/$GITHUB_REF_NAME")" = "$GITHUB_SHA"
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'build(edge): reconcile verified consolidated gate-off bundles'
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+          fi
+          echo "Reconciled exact source 88430fa96de9ad8d68e29eb91a9d705591766208 from successful run 49526663176; result $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+# No deployment, no database changes, no main writes. One-shot exact artifact import.

@@ -487,9 +487,18 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     if(!dungeon?.available||!dungeon.difficulties?.includes(finished.tier))throw new Error(st('This dungeon or difficulty is no longer available.'));
     const loadout=latest.loadouts.find(item=>item.id==='current'&&item.status==='verified'&&item.ready&&item.characterId===characterId);
     if(!loadout)throw new Error(st('Your dungeon loadout changed. Refresh your equipment before running again.'));
+    // The completed server projection contains actual character IDs for
+    // borrowed Echoes, even after resuming the run on another device.
+    // Re-authorize those same allies through the normal start endpoint;
+    // never copy their frozen combat stats or submit NPC/controller IDs.
+    const preferredEchoCharacterIds=finished.roleSlots.filter(slot=>slot.echo&&!slot.npc).map(slot=>{
+      if(!slot.memberId)throw new Error('social_echo_unavailable');
+      return slot.memberId;
+    });
     const started=await realCoopQModeSource.start({
       mode:'qmode',dungeonId:finished.expeditionId,tier:finished.tier,
       characterId:loadout.characterId,loadoutId:loadout.id,loadoutRevision:loadout.revision,
+      ...(preferredEchoCharacterIds.length?{preferredEchoCharacterIds}:{}),
     },coopRequestId());
     if(started.run.runId===finished.runId)throw new Error(st('Could not create a fresh dungeon run.'));
     setRewards([]);setChatMessages([]);setSyncError('');setRun(started.run);

@@ -8408,6 +8408,7 @@ function projectChoiceLoadoutsV2(state, ctx) {
     revision: builds.revision,
     level: ctx.verified.level,
     busy: !!ctx.busyReason,
+    busyReason: ctx.busyReason ?? null,
     activeSlot: builds.selectedSlot,
     skillOptions: { ...projectLoadoutSkillOptionsV2(ctx), ...ctx.inheritedCombatGear !== void 0 ? { requireFullActiveSlots: true } : {} },
     gearOptions: projectLoadoutGearOptionsV2(ctx),
@@ -8417,7 +8418,7 @@ function projectChoiceLoadoutsV2(state, ctx) {
       if (!preset || !ids) return { slot, allowed: allowed3, name: null, skillCount: 0, activationAllowed: false, tree: null, gear: null, skills: null, extras: null, extrasIssue: null };
       const row = { accountId: state.accountId, characterId: builds.characterId, classId, policyVersion, revision: builds.revision, selectedNodeIds: ids };
       const statTreeBusy = ctx.busyReason !== void 0 && ctx.busyReason !== "combat";
-      const tree = allowed3 ? { ...policyVersion === CONSTELLATION_POLICY_VERSION_V2 ? projectConstellationViewV2(row, choiceTreeLevelV2(ctx), statTreeBusy) : projectChoiceTreeV2(makeView({ accountId: state.accountId, characterId: builds.characterId, classId, combatLevel: ctx.verified.level, busy: statTreeBusy }, row)), loadoutSlot: slot } : null;
+      const tree = allowed3 ? { ...policyVersion === CONSTELLATION_POLICY_VERSION_V2 ? projectConstellationViewV2(row, choiceTreeLevelV2(ctx), statTreeBusy) : projectChoiceTreeV2(makeView({ accountId: state.accountId, characterId: builds.characterId, classId, combatLevel: ctx.verified.level, busy: statTreeBusy }, row)), loadoutSlot: slot, busyReason: statTreeBusy ? ctx.busyReason : null } : null;
       const extras = allowed3 ? state.extras?.[slot] ?? null : null;
       const extrasIssue = allowed3 ? extras ? checkLoadoutExtrasV2(extras, ctx.extrasCatalog, true) : ctx.extrasCatalog ? "extras_unresolved" : null : null;
       return {
@@ -52422,6 +52423,305 @@ function normalizeGemRollPercentV1(value) {
   return typeof value === "number" && Number.isInteger(value) && value >= GEM_ROLL_MIN_PERCENT_V1 && value <= GEM_ROLL_MAX_PERCENT_V1 && (value - GEM_ROLL_MIN_PERCENT_V1) % GEM_ROLL_STEP_PERCENT_V1 === 0 ? value : void 0;
 }
 
+// ../apps/mobile/src/content/gems-v2.ts
+var GEM_GRADE_LABEL_V2 = { 1: "Cut", 2: "Polished", 3: "Refined", 4: "Flawless", 5: "Radiant" };
+var GEM_GRADE_RARITY_V2 = { 1: "common", 2: "uncommon", 3: "rare", 4: "epic", 5: "mythic" };
+var vals2 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
+var GEM_FAMILIES_V2 = [
+  // ── Stat gems (7) ────────────────────────────────────────────────
+  {
+    familyId: "stat2_might",
+    name: "Might",
+    kind: "stat",
+    category: "stat",
+    values: vals2(0.01, 0.015, 0.02, 0.0275, 0.035),
+    unit: "percent",
+    description: "Increases Attack.",
+    sources: ["Saffron Gate", "Crafting"]
+  },
+  {
+    familyId: "stat2_vitality",
+    name: "Vitality",
+    kind: "stat",
+    category: "stat",
+    values: vals2(0.015, 0.02, 0.0275, 0.0375, 0.05),
+    unit: "percent",
+    description: "Increases Max HP.",
+    sources: ["Saffron Gate", "Shiverlake Descent", "Crafting"]
+  },
+  {
+    familyId: "stat2_fortitude",
+    name: "Fortitude",
+    kind: "stat",
+    category: "stat",
+    values: vals2(7e-3, 0.011, 0.014, 0.019, 0.025),
+    unit: "percent",
+    description: "Increases Defense and Ward.",
+    secondaryDescription: "Also increases Ward.",
+    mergedFrom: ["stat_iron", "stat_ward"],
+    sources: ["Scorchwind Flats", "Caravan of Glass", "Buried Observatory", "Crafting"]
+  },
+  {
+    familyId: "stat2_ferocity",
+    name: "Ferocity",
+    kind: "stat",
+    category: "stat",
+    values: vals2(18e-4, 25e-4, 32e-4, 42e-4, 56e-4),
+    unit: "percentage_point",
+    description: "Increases Critical Chance and Critical Damage.",
+    secondaryDescription: "Also increases Critical Damage.",
+    mergedFrom: ["stat_keen", "stat_savage"],
+    sources: ["Whitepine Hunt", "Choir Caverns", "Crafting"]
+  },
+  {
+    familyId: "stat2_sharpness",
+    name: "Sharpness",
+    kind: "stat",
+    category: "stat",
+    values: vals2(3e-3, 4e-3, 5e-3, 63e-4, 8e-3),
+    unit: "percentage_point",
+    description: "Increases Accuracy and Penetration.",
+    secondaryDescription: "Also increases Penetration.",
+    mergedFrom: ["stat_precision", "stat_piercing"],
+    sources: ["Mirage Basin", "Mirage Well", "Scorchwind Flats", "Crafting"]
+  },
+  {
+    familyId: "stat2_swift",
+    name: "Swift",
+    kind: "stat",
+    category: "stat",
+    values: vals2(5e-3, 7e-3, 9e-3, 0.012, 0.015),
+    unit: "percentage_point",
+    description: "Increases Speed.",
+    sources: ["Buried Observatory", "Crafting"]
+  },
+  {
+    familyId: "stat2_potent",
+    name: "Potent",
+    kind: "stat",
+    category: "stat",
+    values: vals2(5e-3, 7e-3, 9e-3, 0.012, 0.014),
+    unit: "percent",
+    description: "Increases Ability Power (class ability damage and healing).",
+    mergedFrom: ["stat_potent", "stat_resolute"],
+    sources: ["Mirage Basin", "Mirage Well", "Shiverlake Descent", "Crafting"]
+  },
+  // ── Effect gems: Damage (4) ──────────────────────────────────────
+  {
+    familyId: "effect2_momentum",
+    name: "Momentum",
+    kind: "effect",
+    category: "damage",
+    values: vals2(15e-4, 19e-4, 23e-4, 28e-4, 33e-4),
+    unit: "effect",
+    description: "Direct attacks build stacking damage for 4s. Critical hits also grant Haste stacks.",
+    resonance2: "Maximum damage stacks becomes 6; maximum Haste stacks becomes 4.",
+    resonance3: "Both stack types decay one at a time after expiry.",
+    recommendedClasses: ["KNIFE_DANCER", "WAYFINDER", "HEXWEAVER", "RAVAGER"],
+    mergedFrom: ["effect_momentum", "effect_critical_surge"],
+    sources: ["Whitepine Hunt", "Buried Observatory", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
+  },
+  {
+    familyId: "effect2_execution",
+    name: "Execution",
+    kind: "effect",
+    category: "damage",
+    values: vals2(8e-3, 0.01, 0.012, 0.015, 0.018),
+    unit: "effect",
+    description: "Deal more damage to enemies below 30% HP.",
+    resonance2: "Activation threshold becomes 35% HP.",
+    resonance3: "Execution is 25% stronger below 15% HP.",
+    recommendedClasses: ["RAVAGER", "KNIFE_DANCER", "DREADGUARD"],
+    sources: ["Tyrant's Crown", "Choir Caverns", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
+  },
+  {
+    familyId: "effect2_predator",
+    name: "Predator",
+    kind: "effect",
+    category: "damage",
+    values: vals2(6e-3, 75e-4, 9e-3, 0.011, 0.013),
+    unit: "effect",
+    description: "Deal more damage to Elite and Boss enemies. For the first 8s, also increases all damage.",
+    resonance2: "Opening window becomes 10s. Also affects minibosses and Champions.",
+    resonance3: "Refreshes opening burst once on boss phase. First hit grants +20% Predator effectiveness.",
+    recommendedClasses: ["WAYFINDER", "RAVAGER"],
+    mergedFrom: ["effect_predator", "effect_opening_strike"],
+    sources: ["Caravan of Glass", "Whitepine Hunt", "Saffron Gate", "Resonance Cache", "Dungeon Marks Shop (Grade I)"]
+  },
+  {
+    familyId: "effect2_ruin",
+    name: "Ruin",
+    kind: "effect",
+    category: "damage",
+    values: vals2(25e-4, 3e-3, 35e-4, 4e-3, 5e-3),
+    unit: "effect",
+    description: "Deal more damage per different negative effect on the target.",
+    resonance2: "Counts up to 3 negative effects.",
+    resonance3: "A fresh player Mark counts as two effects briefly.",
+    recommendedClasses: ["HEXWEAVER", "WAYFINDER"],
+    sources: ["Mirage Well", "Mirage Basin", "Dungeon Marks Shop (Grade I)"]
+  },
+  // ── Effect gems: Defense (4) ─────────────────────────────────────
+  {
+    familyId: "effect2_bulwark",
+    name: "Bulwark",
+    kind: "effect",
+    category: "defense",
+    values: vals2(5e-3, 6e-3, 75e-4, 9e-3, 0.011),
+    unit: "effect",
+    description: "Blocking or defensive abilities grant damage reduction. Taking hits builds stacking Armor and Ward.",
+    resonance2: "DR lasts longer. Maximum defensive stacks becomes 5.",
+    resonance3: "Blocks refresh DR duration. Stacks last 7s.",
+    recommendedClasses: ["IRONWARDEN", "BASTION", "DREADGUARD"],
+    mergedFrom: ["effect_bulwark", "effect_unyielding"],
+    sources: ["Caravan of Glass", "Tyrant's Crown", "Shiverlake Descent", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
+  },
+  {
+    familyId: "effect2_aegis",
+    name: "Aegis",
+    kind: "effect",
+    category: "defense",
+    values: vals2(0.01, 0.0125, 0.015, 0.0175, 0.02),
+    unit: "effect",
+    description: "Increase barriers generated by the player.",
+    resonance2: "Expired barriers return a small amount as healing.",
+    resonance3: "Maximum barrier cap increases by 5%.",
+    recommendedClasses: ["BASTION", "STONECALLER"],
+    sources: ["Buried Observatory", "Shiverlake Descent", "Dungeon Marks Shop (Grade I)"]
+  },
+  {
+    familyId: "effect2_last_stand",
+    name: "Last Stand",
+    kind: "effect",
+    category: "defense",
+    values: vals2(0.015, 0.019, 0.023, 0.027, 0.032),
+    unit: "effect",
+    description: "Once per combat, low HP triggers strong mitigation.",
+    resonance2: "Activation threshold becomes 35% HP.",
+    resonance3: "Last Stand lasts 8s.",
+    recommendedClasses: ["IRONWARDEN", "DREADGUARD"],
+    sources: ["Tyrant's Crown", "Dungeon Marks Shop (Grade I)"]
+  },
+  {
+    familyId: "effect2_retaliation",
+    name: "Retaliation",
+    kind: "effect",
+    category: "defense",
+    values: vals2(0.015, 0.019, 0.023, 0.027, 0.032),
+    unit: "effect",
+    description: "Taking a heavy hit empowers your next damaging ability.",
+    resonance2: "Heavy-hit threshold becomes easier to trigger.",
+    resonance3: "Consuming Retaliation restores a small amount of HP.",
+    recommendedClasses: ["DREADGUARD", "IRONWARDEN"],
+    sources: ["Scorchwind Flats", "Caravan of Glass", "Dungeon Marks Shop (Grade I)"]
+  },
+  // ── Effect gems: Support (3) ─────────────────────────────────────
+  {
+    familyId: "effect2_mercy",
+    name: "Mercy",
+    kind: "effect",
+    category: "support",
+    values: vals2(0.035, 0.045, 0.055, 0.065, 0.075),
+    unit: "effect",
+    description: "Overhealing becomes a barrier. Direct heals also leave a heal-over-time.",
+    resonance2: "Barrier cap increases. HoT lasts longer and heals more.",
+    resonance3: "Barrier duration extended. Two HoTs may coexist on a target.",
+    recommendedClasses: ["DAWNKEEPER"],
+    mergedFrom: ["effect_mercy", "effect_renewal"],
+    sources: ["Mirage Basin", "Mirage Well", "Choir Caverns", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
+  },
+  {
+    familyId: "effect2_benediction",
+    name: "Benediction",
+    kind: "effect",
+    category: "support",
+    values: vals2(6e-3, 8e-3, 0.01, 0.012, 0.014),
+    unit: "effect",
+    description: "Support abilities empower the next heal or barrier. Buffing allies also grants Potency.",
+    resonance2: "May hold two charges. Potency lasts longer.",
+    resonance3: "Consuming a charge grants Haste. Potency max stacks becomes 3.",
+    recommendedClasses: ["DAWNKEEPER", "STONECALLER"],
+    mergedFrom: ["effect_benediction", "effect_shared_resolve"],
+    sources: ["Buried Observatory", "Choir Caverns", "Dungeon Marks Shop (Grade I)"]
+  },
+  {
+    familyId: "effect2_guardians_gift",
+    name: "Guardian's Gift",
+    kind: "effect",
+    category: "support",
+    values: vals2(25e-4, 35e-4, 45e-4, 55e-4, 65e-4),
+    unit: "effect",
+    description: "Barriers placed on allies also grant temporary damage reduction.",
+    resonance2: "The damage reduction lasts longer.",
+    resonance3: "The caster receives half of the mitigation.",
+    recommendedClasses: ["STONECALLER", "BASTION"],
+    sources: ["Shiverlake Descent", "Dungeon Marks Shop (Grade I)"]
+  },
+  // ── Effect gems: Hybrid (3) ──────────────────────────────────────
+  {
+    familyId: "effect2_sustenance",
+    name: "Sustenance",
+    kind: "effect",
+    category: "hybrid",
+    values: vals2(15e-4, 2e-3, 25e-4, 3e-3, 35e-4),
+    unit: "effect",
+    description: "Defeating enemies restores a small amount of Max HP.",
+    resonance2: "Elite and Champion kills restore triple.",
+    resonance3: "Excess healing becomes a small barrier.",
+    recommendedClasses: ["DREADGUARD"],
+    sources: ["Saffron Gate", "Whitepine Hunt", "Dungeon Marks Shop (Grade I)"]
+  },
+  {
+    familyId: "effect2_cadence",
+    name: "Cadence",
+    kind: "effect",
+    category: "hybrid",
+    values: vals2(4e-3, 5e-3, 6e-3, 75e-4, 9e-3),
+    unit: "effect",
+    description: "Using varied abilities builds Haste. Alternating offense and defense empowers the next opposite ability.",
+    resonance2: "More Haste stacks and longer alternation window.",
+    resonance3: "Stacks decay one at a time. Alternation grants bonus Haste.",
+    recommendedClasses: ["IRONWARDEN", "DAWNKEEPER", "HEXWEAVER", "KNIFE_DANCER"],
+    mergedFrom: ["effect_battle_rhythm", "effect_flow"],
+    sources: ["Choir Caverns", "Buried Observatory", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
+  },
+  {
+    familyId: "effect2_opportunist",
+    name: "Opportunist",
+    kind: "effect",
+    category: "hybrid",
+    values: vals2(7e-3, 9e-3, 0.011, 0.013, 0.015),
+    unit: "effect",
+    description: "Applying a new debuff empowers the next direct hit.",
+    resonance2: "Per-target cooldown becomes shorter.",
+    resonance3: "A critical empowered hit extends the triggering effect once.",
+    recommendedClasses: ["HEXWEAVER", "WAYFINDER"],
+    sources: ["Mirage Basin", "Mirage Well", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
+  }
+];
+var RAW_GEM_ITEMS_V2 = GEM_FAMILIES_V2.flatMap((family) => [1, 2, 3, 4, 5].map((grade) => ({
+  id: `raw_gem:${family.familyId}:g${grade}`,
+  name: `Unrefined ${family.name} Gem \xB7 G${grade}`,
+  type: "material",
+  rawGemFamilyId: family.familyId,
+  rawGemGrade: grade,
+  value: Math.round(60 * Math.pow(2.1, grade - 1)),
+  rarity: GEM_GRADE_RARITY_V2[grade],
+  passive: `Refine with Enchanting to create a ${GEM_GRADE_LABEL_V2[grade]} ${family.name} Gem.`
+})));
+var GEM_ITEMS_V2 = GEM_FAMILIES_V2.flatMap((family) => [1, 2, 3, 4, 5].map((grade) => ({
+  id: `gem:${family.familyId}:g${grade}`,
+  name: `${GEM_GRADE_LABEL_V2[grade]} ${family.name} Gem`,
+  type: "gem",
+  gemKind: family.kind,
+  gemFamilyId: family.familyId,
+  gemGrade: grade,
+  gemTier: grade,
+  value: Math.round(120 * Math.pow(2.25, grade - 1)),
+  rarity: GEM_GRADE_RARITY_V2[grade],
+  passive: family.description
+})));
+
 // ../apps/mobile/src/content/world-boss-gathering-catalog-review.ts
 var WORLD_BOSS_GATHERING_SLOTS = [
   "helmet",
@@ -52535,6 +52835,8 @@ var BASE_ITEMS = [
   { id: "RADIANT_CATALYST", name: "Radiant Catalyst", type: "material", value: 2400, rarity: "mythic" },
   ...RAW_GEM_ITEMS_V1,
   ...GEM_ITEMS_V1,
+  ...RAW_GEM_ITEMS_V2,
+  ...GEM_ITEMS_V2,
   { id: "TEMPERING_DUST", name: "Tempering Dust", type: "material", value: 22, rarity: "uncommon" },
   { id: "ASTERFALL_MINERAL_ESSENCE", name: "Asterfall Mineral Essence", type: "material", value: 75, rarity: "rare", passive: "Rare concentrated ore resonance from Mining in Greenfields and the Old Mines. Used for early equipment enchanting." },
   { id: "TEMPERING_CORE", name: "Tempering Core", type: "material", value: 180, rarity: "rare" },
@@ -54797,47 +55099,22 @@ var supportSpecs = Object.freeze({
 var rareScope = Object.freeze({ "EQ2_RARE_T2_IRONROOT_GUARD": { "role": "tank", "wearLevel": 19 }, "EQ2_RARE_T2_WOODLAND_MENDING": { "role": "support", "wearLevel": 14 }, "EQ2_RARE_T3_MIRAGE_PRECISION": { "role": "damage", "wearLevel": 32 }, "EQ2_RARE_T3_AMBERGLASS_WARD": { "role": "support", "wearLevel": 36 }, "EQ2_RARE_T4_STEADFAST_ANCHOR": { "role": "tank", "wearLevel": 42 }, "EQ2_RARE_T4_SPELLTHREAD_ECHO": { "role": "damage", "wearLevel": 42 } });
 
 // src/server/equipment/gems/gem-catalog-v1.ts
-var vals2 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
+var vals3 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
 var STAT_GEMS_V1 = [
-  { familyId: "stat_might", name: "Might", stat: "attack", unit: "percent", values: vals2(0.01, 0.015, 0.02, 0.0275, 0.035) },
-  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals2(0.015, 0.02, 0.0275, 0.0375, 0.05) },
-  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals2(0.01, 0.015, 0.02, 0.0275, 0.035) },
-  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals2(5e-3, 75e-4, 0.01, 0.0125, 0.015) },
-  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals2(4e-3, 55e-4, 7e-3, 9e-3, 0.011) },
-  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals2(25e-4, 35e-4, 45e-4, 6e-3, 8e-3) },
-  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals2(0.015, 0.02, 0.025, 0.035, 0.05) },
-  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals2(3e-3, 45e-4, 6e-3, 8e-3, 0.01) },
-  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals2(5e-3, 7e-3, 9e-3, 0.012, 0.015) },
-  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals2(7e-3, 0.01, 0.013, 0.0165, 0.02) },
-  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals2(2e-3, 3e-3, 4e-3, 55e-4, 7e-3) },
-  { familyId: "stat_resolute", name: "Resolute", stat: "tenacity", unit: "percent", values: vals2(6e-3, 8e-3, 0.01, 0.013, 0.016) }
+  { familyId: "stat_might", name: "Might", stat: "attack", unit: "percent", values: vals3(0.01, 0.015, 0.02, 0.0275, 0.035) },
+  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals3(0.015, 0.02, 0.0275, 0.0375, 0.05) },
+  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals3(0.01, 0.015, 0.02, 0.0275, 0.035) },
+  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals3(5e-3, 75e-4, 0.01, 0.0125, 0.015) },
+  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals3(4e-3, 55e-4, 7e-3, 9e-3, 0.011) },
+  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals3(25e-4, 35e-4, 45e-4, 6e-3, 8e-3) },
+  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals3(0.015, 0.02, 0.025, 0.035, 0.05) },
+  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals3(3e-3, 45e-4, 6e-3, 8e-3, 0.01) },
+  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals3(5e-3, 7e-3, 9e-3, 0.012, 0.015) },
+  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals3(7e-3, 0.01, 0.013, 0.0165, 0.02) },
+  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals3(2e-3, 3e-3, 4e-3, 55e-4, 7e-3) },
+  { familyId: "stat_resolute", name: "Resolute", stat: "tenacity", unit: "percent", values: vals3(6e-3, 8e-3, 0.01, 0.013, 0.016) }
 ];
 var EFFECT_GEMS_V1 = [
-  { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals2(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
-  { familyId: "effect_execution", name: "Execution", category: "damage", values: vals2(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
-  { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals2(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
-  { familyId: "effect_predator", name: "Predator", category: "damage", values: vals2(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Increases damage against Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit grants +25% Predator effectiveness for 8s." },
-  { familyId: "effect_critical_surge", name: "Critical Surge", category: "damage", values: vals2(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), maxEquippedCopies: 3, baseDescription: "Critical direct hits grant stacking Haste for 5s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "At max stacks, critical hits refresh the oldest stack.", triggerCooldownMs: 750, durationMs: 5e3 },
-  { familyId: "effect_ruin", name: "Ruin", category: "damage", values: vals2(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Increases damage per different qualifying negative effect; max 2.", resonance2: "Counts up to 3 effects.", resonance3: "A fresh player Mark counts as two effects for 4s." },
-  { familyId: "effect_bulwark", name: "Bulwark", category: "defense", values: vals2(6e-3, 75e-4, 9e-3, 0.0105, 0.012), maxEquippedCopies: 3, baseDescription: "Block or qualifying defensive ability grants damage reduction for 4s.", resonance2: "Duration becomes 5s.", resonance3: "Successful blocks refresh duration.", durationMs: 4e3 },
-  { familyId: "effect_aegis", name: "Aegis", category: "defense", values: vals2(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Increases barriers generated by the player.", resonance2: "Naturally expired barriers heal 5% of unused value.", resonance3: "Maximum barrier cap increases by 5%." },
-  { familyId: "effect_last_stand", name: "Last Stand", category: "defense", values: vals2(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.", resonance2: "Threshold becomes 35% HP.", resonance3: "Duration becomes 8s.", durationMs: 6e3 },
-  { familyId: "effect_retaliation", name: "Retaliation", category: "defense", values: vals2(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.", resonance2: "Trigger threshold becomes 10% Max HP.", resonance3: "Consuming Retaliation restores 1% Max HP.", triggerCooldownMs: 8e3 },
-  { familyId: "effect_unyielding", name: "Unyielding", category: "defense", values: vals2(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Taking damage grants stacking Armor and Ward for 5s; max 4.", resonance2: "Maximum stacks becomes 5.", resonance3: "Stacks last 7s.", triggerCooldownMs: 750, durationMs: 5e3 },
-  { familyId: "effect_mercy", name: "Mercy", category: "support", values: vals2(0.04, 0.05, 0.06, 0.07, 0.08), maxEquippedCopies: 3, baseDescription: "A percentage of effective overhealing becomes an 8s barrier; cap 3% target Max HP.", resonance2: "Barrier cap becomes 4% Max HP.", resonance3: "Barrier duration becomes 10s.", durationMs: 8e3 },
-  { familyId: "effect_benediction", name: "Benediction", category: "support", values: vals2(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier.", resonance2: "May hold 2 charges.", resonance3: "Consuming a charge grants 2% Haste for 4s.", durationMs: 1e4 },
-  { familyId: "effect_guardians_gift", name: "Guardian's Gift", category: "support", values: vals2(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), maxEquippedCopies: 3, baseDescription: "Barrier applied to another player grants them DR for 4s.", resonance2: "Duration becomes 6s.", resonance3: "Caster receives 50% of the DR.", durationMs: 4e3 },
-  { familyId: "effect_renewal", name: "Renewal", category: "support", values: vals2(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Direct healing leaves additional healing over 4s.", resonance2: "Duration becomes 6s and total Renewal healing +20%.", resonance3: "Up to 2 Renewals may coexist per target.", durationMs: 4e3 },
-  { familyId: "effect_shared_resolve", name: "Shared Resolve", category: "support", values: vals2(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Buffing or shielding another player grants Potency for 6s; max 2.", resonance2: "Duration becomes 8s.", resonance3: "Maximum stacks becomes 3.", durationMs: 6e3 },
-  { familyId: "effect_sustenance", name: "Sustenance", category: "hybrid", values: vals2(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Defeating an enemy restores Max HP.", resonance2: "Elite/Champion kills restore 3x.", resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
-  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals2(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
-  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals2(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
-  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals2(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
-];
-
-// src/server/equipment/gems/gem-catalog-v2-review.ts
-var vals3 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
-var EFFECT_GEM_BASELINE_REVIEW_V2 = [
   { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals3(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
   { familyId: "effect_execution", name: "Execution", category: "damage", values: vals3(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
   { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals3(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
@@ -54858,6 +55135,31 @@ var EFFECT_GEM_BASELINE_REVIEW_V2 = [
   { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals3(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
   { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals3(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
   { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals3(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
+];
+
+// src/server/equipment/gems/gem-catalog-v2-review.ts
+var vals4 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
+var EFFECT_GEM_BASELINE_REVIEW_V2 = [
+  { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals4(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
+  { familyId: "effect_execution", name: "Execution", category: "damage", values: vals4(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
+  { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals4(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
+  { familyId: "effect_predator", name: "Predator", category: "damage", values: vals4(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Increases damage against Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit grants +25% Predator effectiveness for 8s." },
+  { familyId: "effect_critical_surge", name: "Critical Surge", category: "damage", values: vals4(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), maxEquippedCopies: 3, baseDescription: "Critical direct hits grant stacking Haste for 5s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "At max stacks, critical hits refresh the oldest stack.", triggerCooldownMs: 750, durationMs: 5e3 },
+  { familyId: "effect_ruin", name: "Ruin", category: "damage", values: vals4(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Increases damage per different qualifying negative effect; max 2.", resonance2: "Counts up to 3 effects.", resonance3: "A fresh player Mark counts as two effects for 4s." },
+  { familyId: "effect_bulwark", name: "Bulwark", category: "defense", values: vals4(6e-3, 75e-4, 9e-3, 0.0105, 0.012), maxEquippedCopies: 3, baseDescription: "Block or qualifying defensive ability grants damage reduction for 4s.", resonance2: "Duration becomes 5s.", resonance3: "Successful blocks refresh duration.", durationMs: 4e3 },
+  { familyId: "effect_aegis", name: "Aegis", category: "defense", values: vals4(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Increases barriers generated by the player.", resonance2: "Naturally expired barriers heal 5% of unused value.", resonance3: "Maximum barrier cap increases by 5%." },
+  { familyId: "effect_last_stand", name: "Last Stand", category: "defense", values: vals4(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.", resonance2: "Threshold becomes 35% HP.", resonance3: "Duration becomes 8s.", durationMs: 6e3 },
+  { familyId: "effect_retaliation", name: "Retaliation", category: "defense", values: vals4(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.", resonance2: "Trigger threshold becomes 10% Max HP.", resonance3: "Consuming Retaliation restores 1% Max HP.", triggerCooldownMs: 8e3 },
+  { familyId: "effect_unyielding", name: "Unyielding", category: "defense", values: vals4(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Taking damage grants stacking Armor and Ward for 5s; max 4.", resonance2: "Maximum stacks becomes 5.", resonance3: "Stacks last 7s.", triggerCooldownMs: 750, durationMs: 5e3 },
+  { familyId: "effect_mercy", name: "Mercy", category: "support", values: vals4(0.04, 0.05, 0.06, 0.07, 0.08), maxEquippedCopies: 3, baseDescription: "A percentage of effective overhealing becomes an 8s barrier; cap 3% target Max HP.", resonance2: "Barrier cap becomes 4% Max HP.", resonance3: "Barrier duration becomes 10s.", durationMs: 8e3 },
+  { familyId: "effect_benediction", name: "Benediction", category: "support", values: vals4(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier.", resonance2: "May hold 2 charges.", resonance3: "Consuming a charge grants 2% Haste for 4s.", durationMs: 1e4 },
+  { familyId: "effect_guardians_gift", name: "Guardian's Gift", category: "support", values: vals4(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), maxEquippedCopies: 3, baseDescription: "Barrier applied to another player grants them DR for 4s.", resonance2: "Duration becomes 6s.", resonance3: "Caster receives 50% of the DR.", durationMs: 4e3 },
+  { familyId: "effect_renewal", name: "Renewal", category: "support", values: vals4(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Direct healing leaves additional healing over 4s.", resonance2: "Duration becomes 6s and total Renewal healing +20%.", resonance3: "Up to 2 Renewals may coexist per target.", durationMs: 4e3 },
+  { familyId: "effect_shared_resolve", name: "Shared Resolve", category: "support", values: vals4(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Buffing or shielding another player grants Potency for 6s; max 2.", resonance2: "Duration becomes 8s.", resonance3: "Maximum stacks becomes 3.", durationMs: 6e3 },
+  { familyId: "effect_sustenance", name: "Sustenance", category: "hybrid", values: vals4(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Defeating an enemy restores Max HP.", resonance2: "Elite/Champion kills restore 3x.", resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
+  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals4(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
+  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals4(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
+  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals4(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
 ];
 var EFFECT_GEM_REVIEW_MULTIPLIERS_V2 = Object.freeze({
   effect_momentum: 1.25,
@@ -54889,17 +55191,17 @@ function scaledGemValuesV2(values, factor) {
 }
 var RETIRED_STAT_GEM_FAMILIES_REVIEW_V2 = Object.freeze(["stat_resolute"]);
 var STAT_GEM_BASELINE_REVIEW_V2 = Object.freeze([
-  { familyId: "stat_might", name: "Might", stat: "power", unit: "percent", values: vals3(4e-3, 5e-3, 65e-4, 8e-3, 0.01) },
-  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals3(6e-3, 8e-3, 0.01, 0.0125, 0.015) },
-  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals3(5e-3, 65e-4, 8e-3, 0.01, 0.0125) },
-  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals3(5e-3, 65e-4, 8e-3, 0.01, 0.0125) },
-  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals3(3e-3, 4e-3, 5e-3, 65e-4, 8e-3) },
-  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals3(2e-3, 3e-3, 4e-3, 5e-3, 6e-3) },
-  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals3(0.01, 0.013, 0.016, 0.02, 0.025) },
-  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals3(25e-4, 35e-4, 45e-4, 6e-3, 75e-4) },
-  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals3(35e-4, 45e-4, 55e-4, 65e-4, 8e-3) },
-  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals3(5e-3, 65e-4, 8e-3, 0.01, 0.012) },
-  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals3(2e-3, 25e-4, 3e-3, 4e-3, 5e-3) }
+  { familyId: "stat_might", name: "Might", stat: "power", unit: "percent", values: vals4(4e-3, 5e-3, 65e-4, 8e-3, 0.01) },
+  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals4(6e-3, 8e-3, 0.01, 0.0125, 0.015) },
+  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals4(5e-3, 65e-4, 8e-3, 0.01, 0.0125) },
+  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals4(5e-3, 65e-4, 8e-3, 0.01, 0.0125) },
+  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals4(3e-3, 4e-3, 5e-3, 65e-4, 8e-3) },
+  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals4(2e-3, 3e-3, 4e-3, 5e-3, 6e-3) },
+  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals4(0.01, 0.013, 0.016, 0.02, 0.025) },
+  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals4(25e-4, 35e-4, 45e-4, 6e-3, 75e-4) },
+  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals4(35e-4, 45e-4, 55e-4, 65e-4, 8e-3) },
+  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals4(5e-3, 65e-4, 8e-3, 0.01, 0.012) },
+  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals4(2e-3, 25e-4, 3e-3, 4e-3, 5e-3) }
 ].map((def) => Object.freeze({ ...def, values: Object.freeze(def.values) })));
 var STAT_GEMS_REVIEW_V2 = Object.freeze(
   STAT_GEM_BASELINE_REVIEW_V2.map((def) => Object.freeze({ ...def, values: scaledGemValuesV2(def.values, 2) }))
@@ -54937,6 +55239,242 @@ var SIMPLIFIED_STAT_GEMS_V2 = Object.freeze(STAT_GEMS_REVIEW_V2.filter((d) => Ob
   });
 }));
 var SIMPLIFIED_RETIRED_STAT_GEMS_V2 = Object.freeze(["stat_elusive", "stat_resolute"]);
+
+// src/server/equipment/gems/gem-catalog-v2.ts
+var vals5 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
+var STAT_GEMS_V2 = [
+  {
+    familyId: "stat2_might",
+    name: "Might",
+    primary: { stat: "attack", unit: "percent", values: vals5(0.01, 0.015, 0.02, 0.0275, 0.035) }
+  },
+  {
+    familyId: "stat2_vitality",
+    name: "Vitality",
+    primary: { stat: "maxHp", unit: "percent", values: vals5(0.015, 0.02, 0.0275, 0.0375, 0.05) }
+  },
+  {
+    familyId: "stat2_fortitude",
+    name: "Fortitude",
+    primary: { stat: "armor", unit: "percent", values: vals5(7e-3, 0.011, 0.014, 0.019, 0.025) },
+    secondary: { stat: "ward", unit: "percent", values: vals5(35e-4, 5e-3, 7e-3, 9e-3, 0.011) }
+  },
+  {
+    familyId: "stat2_ferocity",
+    name: "Ferocity",
+    primary: { stat: "critRate", unit: "percentage_point", values: vals5(18e-4, 25e-4, 32e-4, 42e-4, 56e-4) },
+    secondary: { stat: "critDamage", unit: "percent", values: vals5(0.011, 0.014, 0.018, 0.025, 0.035) }
+  },
+  {
+    familyId: "stat2_sharpness",
+    name: "Sharpness",
+    primary: { stat: "accuracy", unit: "percentage_point", values: vals5(3e-3, 4e-3, 5e-3, 63e-4, 8e-3) },
+    secondary: { stat: "penetration", unit: "percentage_point", values: vals5(2e-3, 32e-4, 42e-4, 56e-4, 7e-3) }
+  },
+  {
+    familyId: "stat2_swift",
+    name: "Swift",
+    primary: { stat: "haste", unit: "percent", values: vals5(5e-3, 7e-3, 9e-3, 0.012, 0.015) }
+  },
+  {
+    familyId: "stat2_potent",
+    name: "Potent",
+    primary: { stat: "potency", unit: "percent", values: vals5(5e-3, 7e-3, 9e-3, 0.012, 0.014) },
+    secondary: { stat: "tenacity", unit: "percent", values: vals5(4e-3, 56e-4, 7e-3, 9e-3, 0.011) }
+  }
+];
+var EFFECT_GEMS_V2 = [
+  // ─── Damage (6→4) ───
+  {
+    familyId: "effect2_momentum",
+    name: "Momentum",
+    category: "damage",
+    values: vals5(15e-4, 19e-4, 23e-4, 28e-4, 33e-4),
+    maxEquippedCopies: 3,
+    baseDescription: "Direct attacks build stacking damage for 4s (max 5). Critical hits also grant a Haste stack for 5s (max 3).",
+    resonance2: "Maximum damage stacks becomes 6; maximum Haste stacks becomes 4.",
+    resonance3: "Both stack types decay one at a time after expiry.",
+    triggerCooldownMs: 500,
+    durationMs: 4e3,
+    mergedFrom: ["effect_momentum", "effect_critical_surge"]
+  },
+  {
+    familyId: "effect2_execution",
+    name: "Execution",
+    category: "damage",
+    values: vals5(8e-3, 0.01, 0.012, 0.015, 0.018),
+    maxEquippedCopies: 3,
+    baseDescription: "Increases direct and periodic damage to targets below 30% HP.",
+    resonance2: "Activation threshold becomes 35% HP.",
+    resonance3: "Total Execution bonus is 25% stronger below 15% HP.",
+    mergedFrom: ["effect_execution"]
+  },
+  {
+    familyId: "effect2_predator",
+    name: "Predator",
+    category: "damage",
+    values: vals5(6e-3, 75e-4, 9e-3, 0.011, 0.013),
+    maxEquippedCopies: 3,
+    baseDescription: "Increases damage against Elite and Boss enemies. For the first 8s of combat, also increases all damage.",
+    resonance2: "Opening window becomes 10s; also affects minibosses and Champions.",
+    resonance3: "Refreshes opening burst once on a flagged boss phase. First hit grants +20% Predator effectiveness for 8s.",
+    durationMs: 8e3,
+    mergedFrom: ["effect_predator", "effect_opening_strike"]
+  },
+  {
+    familyId: "effect2_ruin",
+    name: "Ruin",
+    category: "damage",
+    values: vals5(25e-4, 3e-3, 35e-4, 4e-3, 5e-3),
+    maxEquippedCopies: 3,
+    baseDescription: "Increases damage per different qualifying negative effect on target; max 2.",
+    resonance2: "Counts up to 3 effects.",
+    resonance3: "A fresh player Mark counts as two effects for 4s.",
+    mergedFrom: ["effect_ruin"]
+  },
+  // ─── Defense (5→4) ───
+  {
+    familyId: "effect2_bulwark",
+    name: "Bulwark",
+    category: "defense",
+    values: vals5(5e-3, 6e-3, 75e-4, 9e-3, 0.011),
+    maxEquippedCopies: 3,
+    baseDescription: "Blocking or defensive abilities grant damage reduction for 4s. Taking damage builds stacking Armor and Ward (max 4).",
+    resonance2: "DR duration becomes 5s; maximum defensive stacks becomes 5.",
+    resonance3: "Successful blocks refresh DR duration. Stacks last 7s.",
+    triggerCooldownMs: 750,
+    durationMs: 4e3,
+    mergedFrom: ["effect_bulwark", "effect_unyielding"]
+  },
+  {
+    familyId: "effect2_aegis",
+    name: "Aegis",
+    category: "defense",
+    values: vals5(0.01, 0.0125, 0.015, 0.0175, 0.02),
+    maxEquippedCopies: 3,
+    baseDescription: "Increases barriers generated by the player.",
+    resonance2: "Naturally expired barriers heal 5% of unused value.",
+    resonance3: "Maximum barrier cap increases by 5%.",
+    mergedFrom: ["effect_aegis"]
+  },
+  {
+    familyId: "effect2_last_stand",
+    name: "Last Stand",
+    category: "defense",
+    values: vals5(0.015, 0.019, 0.023, 0.027, 0.032),
+    maxEquippedCopies: 3,
+    baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.",
+    resonance2: "Threshold becomes 35% HP.",
+    resonance3: "Duration becomes 8s.",
+    durationMs: 6e3,
+    mergedFrom: ["effect_last_stand"]
+  },
+  {
+    familyId: "effect2_retaliation",
+    name: "Retaliation",
+    category: "defense",
+    values: vals5(0.015, 0.019, 0.023, 0.027, 0.032),
+    maxEquippedCopies: 3,
+    baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.",
+    resonance2: "Trigger threshold becomes 10% Max HP.",
+    resonance3: "Consuming Retaliation restores 1% Max HP.",
+    triggerCooldownMs: 8e3,
+    mergedFrom: ["effect_retaliation"]
+  },
+  // ─── Support (5→3) ───
+  {
+    familyId: "effect2_mercy",
+    name: "Mercy",
+    category: "support",
+    values: vals5(0.035, 0.045, 0.055, 0.065, 0.075),
+    maxEquippedCopies: 3,
+    baseDescription: "A portion of overhealing becomes an 8s barrier (cap 3% target Max HP). Direct healing also leaves a heal-over-time for 4s.",
+    resonance2: "Barrier cap becomes 4% Max HP. HoT duration becomes 6s and healing +20%.",
+    resonance3: "Barrier duration becomes 10s. Up to 2 HoTs may coexist per target.",
+    durationMs: 8e3,
+    mergedFrom: ["effect_mercy", "effect_renewal"]
+  },
+  {
+    familyId: "effect2_benediction",
+    name: "Benediction",
+    category: "support",
+    values: vals5(6e-3, 8e-3, 0.01, 0.012, 0.014),
+    maxEquippedCopies: 3,
+    baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier. Buffing or shielding another player also grants Potency for 6s (max 2).",
+    resonance2: "May hold 2 charges. Potency duration becomes 8s.",
+    resonance3: "Consuming a charge grants 2% Haste for 4s. Potency max stacks becomes 3.",
+    durationMs: 1e4,
+    mergedFrom: ["effect_benediction", "effect_shared_resolve"]
+  },
+  {
+    familyId: "effect2_guardians_gift",
+    name: "Guardian's Gift",
+    category: "support",
+    values: vals5(25e-4, 35e-4, 45e-4, 55e-4, 65e-4),
+    maxEquippedCopies: 3,
+    baseDescription: "Barrier applied to another player grants them DR for 4s.",
+    resonance2: "Duration becomes 6s.",
+    resonance3: "Caster receives 50% of the DR.",
+    durationMs: 4e3,
+    mergedFrom: ["effect_guardians_gift"]
+  },
+  // ─── Hybrid (4→3) ───
+  {
+    familyId: "effect2_sustenance",
+    name: "Sustenance",
+    category: "hybrid",
+    values: vals5(15e-4, 2e-3, 25e-4, 3e-3, 35e-4),
+    maxEquippedCopies: 3,
+    baseDescription: "Defeating an enemy restores Max HP.",
+    resonance2: "Elite/Champion kills restore 3x.",
+    resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.",
+    triggerCooldownMs: 3e3,
+    mergedFrom: ["effect_sustenance"]
+  },
+  {
+    familyId: "effect2_cadence",
+    name: "Cadence",
+    category: "hybrid",
+    values: vals5(4e-3, 5e-3, 6e-3, 75e-4, 9e-3),
+    maxEquippedCopies: 3,
+    baseDescription: "Using different abilities consecutively builds Haste (max 3). Alternating offensive and defensive/support abilities empowers the next opposite-category ability.",
+    resonance2: "Maximum Haste stacks becomes 4. Alternation window becomes 12s.",
+    resonance3: "Stacks decay one at a time. Successful alternation grants bonus Haste.",
+    triggerCooldownMs: 6e3,
+    durationMs: 6e3,
+    mergedFrom: ["effect_battle_rhythm", "effect_flow"]
+  },
+  {
+    familyId: "effect2_opportunist",
+    name: "Opportunist",
+    category: "hybrid",
+    values: vals5(7e-3, 9e-3, 0.011, 0.013, 0.015),
+    maxEquippedCopies: 3,
+    baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.",
+    resonance2: "Per-target cooldown becomes 3s.",
+    resonance3: "A critical empowered hit extends the triggering effect by 1s once.",
+    triggerCooldownMs: 4e3,
+    mergedFrom: ["effect_opportunist"]
+  }
+];
+
+// src/server/equipment/gems/native-effect-channel-math-v2.ts
+var channels = Object.freeze({
+  effect2_momentum: ["effect_momentum", "effect_critical_surge"],
+  effect2_execution: ["effect_execution"],
+  effect2_predator: ["effect_predator", "effect_opening_strike"],
+  effect2_ruin: ["effect_ruin"],
+  effect2_bulwark: ["effect_bulwark", "effect_unyielding"],
+  effect2_aegis: ["effect_aegis"],
+  effect2_last_stand: ["effect_last_stand"],
+  effect2_retaliation: ["effect_retaliation"],
+  effect2_mercy: ["effect_mercy", "effect_renewal"],
+  effect2_benediction: ["effect_benediction", "effect_shared_resolve"],
+  effect2_guardians_gift: ["effect_guardians_gift"],
+  effect2_sustenance: ["effect_sustenance"],
+  effect2_cadence: ["effect_battle_rhythm", "effect_flow"],
+  effect2_opportunist: ["effect_opportunist"]
+});
 
 // src/server/combat/v2/dungeon-rewards-v2.ts
 var boon = (id6, name, stat, maxStacks = 3) => ({ id: id6, name, type: "boon", stage: "stat", stat, maxStacks });
@@ -55691,6 +56229,7 @@ var GEM_COMBINE_COSTS_V1 = {
   3: { to: 4, copies: 3, dust: 15, gold: 5e3, seconds: 45 * 60, level: 40, xp: 1200, catalystId: "REGIONAL_CATALYST" },
   4: { to: 5, copies: 3, dust: 40, gold: 15e3, seconds: 2 * 60 * 60, level: 60, xp: 3200, catalystId: "RADIANT_CATALYST" }
 };
+var forgeGemFamilies = [...MOBILE_GEM_FAMILIES_V1, ...GEM_FAMILIES_V2];
 
 // ../apps/mobile/src/core/equipment-enhancement.ts
 var MAX_UPGRADE_RANK = 4;
@@ -56093,8 +56632,8 @@ var SAND_TYRANT_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.66,
   phase3At: 0.33,
-  pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.18, STONECALLER: 2.523 },
-  resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.357, STONECALLER: 1.3453 },
+  pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.55, STONECALLER: 2.3 },
+  resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.14, STONECALLER: 1.3453 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
   heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900, interruptible: true },
   collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250, damageChannel: "fire" },

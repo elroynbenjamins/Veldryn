@@ -16,7 +16,7 @@ const app=path.resolve(__dirname,'..');
 const backend=fs.readFileSync(path.join(app,'../../backend/src/server/expeditions/dungeon-shop-catalog-v1.ts'),'utf8');
 const offers=[...backend.matchAll(/\{id:'(dshop_[^']+)',name:(?:"([^"]+)"|'([^']+)')/g)]
  .map(match=>({id:match[1],name:match[2]??match[3]}));
-assert.equal(offers.length,18,'Expected all 18 canonical Expedition Shop offers: twelve collectibles, three regional chests and three candies');
+assert.equal(offers.length,19,'Expected all 19 canonical Expedition Shop offers: twelve collectibles, three regional chests, one native effect gem chest and three candies');
 for(const offer of offers)assert.ok(Object.prototype.hasOwnProperty.call(germanDungeonShopOfferNames,offer.id),'German offer names must cover every canonical offer ID: '+offer.id);
 const approvedDungeonAvatarDisplayNames={
  dshop_asterfall_icon:'Thornwarden',
@@ -103,9 +103,14 @@ const expectedCopy=[
  "Asterfall Chest",
  "Sunscar Chest",
  "Frostmarch Chest",
+ "Grade I Effect Gem Chest",
+ "Shop {bought}/3 this week · 1 guaranteed gem",
+ "Effect Gem Chests are shop-only and give one Grade I Effect Gem. All 14 families have equal odds.",
+ "1 guaranteed Grade I Effect Gem · 14 equally likely families (7.14% each)",
+ "One guaranteed gem. Each family has the same chance.",
  "Added to your account",
  "Done",
- "Each chest gives 2 rewards. Earn one from each of your first 3 dungeon clears per region every week, or buy up to 3 per region in the shop. Resets Monday 00:00 UTC.",
+ "Each regional chest gives 2 rewards. Earn one from each of your first 3 dungeon clears per region every week, or buy up to 3 per region in the shop. Resets Monday 00:00 UTC.",
  "Dungeon clears {earned}/3 · Shop {bought}/3 this week",
  "Possible rewards",
  "Hide rewards",
@@ -199,4 +204,4 @@ for(const marker of [
  "t('Loading Expedition Shop…')",
  "t('Purchase confirmed. Reopen your inventory to refresh rewards.')",
 ])assert.ok(shell.includes(marker),'Expedition shell translation missing: '+marker);
-console.log('PASS: 24 guarded German Expedition Shop offers, 52 UI keys, eight-language readable benefit tiles, safe previews and a11y wiring');
+console.log('PASS: '+offers.length+' guarded German Expedition Shop offers, '+expectedCopy.length+' UI keys, eight-language readable benefit tiles, safe previews and a11y wiring');

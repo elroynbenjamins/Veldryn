@@ -107,12 +107,13 @@ export function confirmedTreeHeldEffectsV2(held:ConfirmedTreeHoldV2|null,scope:s
  * mastery and normal progression retain their existing settlement behavior. */
 /** An invalid current build can prevent a new queue launch without invalidating
  * the already frozen activity being settled. This context is never persisted. */
-export type SoloHuntTreeContextV2={activeFromMs:number;projection:ConfirmedTreeDisplayV2;guardCheckpointReview?:true}|{activeFromMs:number;blockedReason:string};
+export type SoloHuntTreeContextV2={activeFromMs:number;projection:ConfirmedTreeDisplayV2;guardCheckpointReview?:true;liveStatRefresh?:true}|{activeFromMs:number;blockedReason:string};
 export type SoloHuntTreeSnapshotV2={accountId:string;characterId:string;buildRevision:number;effects:ConfirmedTreeEffectsV2;compactSkills?:import('./compact-skill-runtime-v2').CompactSkillProfileV2;
  /** Authored parts of the saved build this lane cannot execute yet, recorded
   * when the profile was frozen so the encounter can say what is not applied
   * instead of leaving the player to infer it from the numbers. */
  omittedEffects?:readonly string[]};
+export type PendingSoloHuntTreeV2=Pick<SoloHuntTreeSnapshotV2,'accountId'|'characterId'|'buildRevision'|'effects'>;
 export function freezeSoloHuntTreeV2(state:import('./types').GameState,nowMs:number,context?:SoloHuntTreeContextV2):SoloHuntTreeSnapshotV2|undefined{
  if(!context||!Number.isSafeInteger(context.activeFromMs)||context.activeFromMs<=0||!Number.isSafeInteger(nowMs)||nowMs<context.activeFromMs||!state.character)return undefined;
  if('blockedReason' in context)throw Error(context.blockedReason);

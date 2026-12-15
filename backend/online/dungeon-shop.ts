@@ -20,7 +20,7 @@ export interface DungeonShopServerAccountSnapshot {
  shopEnabled:boolean;
 }
 const category=(offer:typeof DUNGEON_SHOP_CATALOG_V1[number])=>
- offer.grant.kind==='regional_chest'?'Regional Chest · 2 reward rolls':
+ offer.grant.kind==='regional_chest'?(offer.grant.chestRegion==='EffectGem'?'1 guaranteed Grade I Effect Gem · 14 equally likely families (7.14% each)':'Regional Chest · 2 reward rolls'):
  offer.grant.kind==='crafting_bundle'?offer.grant.quantity+' × '+offer.grant.itemId.replace(/_/g,' ')+' · Shared Bank':
  offer.grant.kind==='material'?offer.grant.quantity+' × '+offer.grant.itemId.replace(/_/g,' '):
  offer.grant.kind==='account_resource'?offer.grant.quantity+' '+(offer.grant.field==='bondstones'?'Bondstones':'Companion Essence'):
@@ -55,7 +55,7 @@ export function makeDungeonShopController(services:Services){
     currency:'expedition_mark' as const,
     catalogueVersion:DUNGEON_SHOP_CATALOG_VERSION,balance:0,shopEnabled:false,
     nextUtcWeekReset:nextUtcMonday(nowMs),
-    offers:DUNGEON_SHOP_CATALOG_V1.map(offer=>({
+    offers:DUNGEON_SHOP_CATALOG_V1.filter(offer=>offer.id!=='dshop_effect_gem_chest').map(offer=>({
      id:offer.id,name:offer.name,category:offer.category,marks:offer.marks,
      summary:category(offer),status:'unreleased' as const,
      rarity:offer.grant.kind==='profile_collectible'?offer.grant.rarity:undefined,
@@ -70,7 +70,7 @@ export function makeDungeonShopController(services:Services){
     balance:account.marks,
     shopEnabled:account.shopEnabled,
     nextUtcWeekReset:nextUtcMonday(nowMs),
-    offers:DUNGEON_SHOP_CATALOG_V1.map(offer=>{
+    offers:DUNGEON_SHOP_CATALOG_V1.filter(offer=>offer.id!=='dshop_effect_gem_chest'||(account.shopEnabled&&account.releasedPrices[offer.id]!==undefined)).map(offer=>{
      const published=account.shopEnabled&&account.releasedPrices[offer.id]!==undefined;
      const price=account.releasedPrices[offer.id]??offer.marks;
      const quote=dungeonShopQuoteV1(offer.id,account,price);

@@ -181,7 +181,11 @@ const untouched=planChoiceLoadoutMutationV2(dead,ctx,{action:'activate',slot:0,e
 assert.deepEqual(untouched.builds.presets[0],dead.builds.presets[0]);
  // A busy character still cannot switch builds, completion or not.
 assert.throws(()=>planChoiceLoadoutMutationV2(dead,{...ctx,busyReason:'dungeon'},{action:'activate',slot:1,expectedRevision:dead.builds.revision}),/busy/);
-assert.equal(treeView.projectChoiceLoadoutsV2(dead,{...ctx,busyReason:'dungeon'}).slots[1].activationAllowed,false);
+const dungeonBlocked=treeView.projectChoiceLoadoutsV2(dead,{...ctx,busyReason:'dungeon'});
+assert.equal(dungeonBlocked.slots[1].activationAllowed,false);
+assert.equal(dungeonBlocked.busyReason,'dungeon');
+assert.equal(dungeonBlocked.slots[1].tree?.busy,true);
+assert.equal(treeView.projectChoiceLoadoutsV2(dead,ctx).busyReason,null);
 console.log('PASS: a loadout saved without skills can be equipped, its completion persists, and other slots, trees and busy guards are unchanged.');
 
  // Defaults use only the trusted catalogue; all nine classes start with two
@@ -204,6 +208,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
    assert.equal(combatTree.builds.revision,1);
   }
   assert.equal(treeView.projectChoiceLoadoutsV2(seed,{...seedCtx,busyReason:'combat'}).slots[0].tree?.busy,false);
+  assert.equal(treeView.projectChoiceLoadoutsV2(seed,{...seedCtx,busyReason:'combat'}).busyReason,'combat');
  }
 }
 const seed=defaultChoiceLoadoutsV2(liveCtx);

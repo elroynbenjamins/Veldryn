@@ -1,4 +1,4 @@
-import {MONSTERS,REGIONAL_CHAPTER_NEW_MONSTER_IDS,type MonsterDef} from '../content/monsters';
+import {MONSTERS,monsterRewardDisplayV2,REGIONAL_CHAPTER_NEW_MONSTER_IDS,type MonsterDef} from '../content/monsters';
 import {WORLD_ZONES,type WorldZoneDef,worldZoneInDevelopment} from '../content/world-map';
 import {SUNSCAR_CHAPTER_IDS,FROSTMARCH_CHAPTER_IDS,WORLD_CHAPTER_GROUPS} from '../content/world-chapters';
 import {GATHERING} from '../content/skills';
@@ -239,7 +239,7 @@ export function regionTravelPreview(state:GameState,regionId:string):RegionTrave
   const drops=[] as RegionTravelPreview['drops'];
   const seen=new Set<string>();
   for(const monster of monsters){
-    for(const drop of monster.drops){
+    for(const drop of monsterRewardDisplayV2(monster)){
       if(seen.has(drop.itemId))continue;
       const item=ITEMS.find(candidate=>candidate.id===drop.itemId);
       if(!item||item.type==='gear'||item.type==='gem')continue;

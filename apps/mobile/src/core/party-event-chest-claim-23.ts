@@ -2,7 +2,7 @@ import {isPartyGearTierOffered23} from '../../../../backend/src/server/party/wee
 /** Narrow private UI contract. Never accepts account, source key, RNG,
  * item tier, reward amount or entitlement proof from a client command. */
 export const PARTY_CHEST_VIEW_23='party-event-chest-view-23-review' as const;
-export const PARTY_CHEST_OPEN_23='party-event-chest-open-23-review' as const;
+export const PARTY_CHEST_OPEN_23='party-event-chest-open-23-review-v2' as const;
 export const PARTY_CHEST_KINDS_23=['participation','preparation','finale'] as const;
 export type PartyChestKind23=typeof PARTY_CHEST_KINDS_23[number];
 export type PartyChestRequest23={kind:'read';weekStartMs:number}|{kind:'open';weekStartMs:number;chestKind:PartyChestKind23}|{kind:'history';beforeWeekStartMs:number|null};
@@ -29,7 +29,7 @@ export interface PartyChestView23{
 }
 export interface PartyChestOpened23{
  readonly schema:typeof PARTY_CHEST_OPEN_23;readonly accountId:string;readonly weekStartMs:number;
- readonly chestKind:PartyChestKind23;readonly family:Family;readonly gearPieceId:string|null;
+ readonly chestKind:PartyChestKind23;readonly family:Family;readonly gearTier:number;readonly gearPieceId:string|null;
  readonly replayed:boolean;readonly reviewOnly:true;readonly committed:true;
 }
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -75,9 +75,10 @@ export function decodePartyChestOpened23(v:unknown,accountId:string,week:number,
   !family(v.family)||v.family!==expectedFamily||v.reviewOnly!==true||v.committed!==true||typeof v.replayed!=='boolean')return null;
  const [a,b]=PARTY_CHEST_FAMILIES_23[expectedFamily];
  const pieces=[...['BOOTS','GLOVES','CAPE'].map(s=>a+'_'+s),...['RING','AMULET'].map(s=>b+'_'+s)];
- if(v.gearPieceId!==null&&(typeof v.gearPieceId!=='string'||!pieces.includes(v.gearPieceId)))return null;
+ if(!whole(v.gearTier,1,5)||!isPartyGearTierOffered23(expectedFamily,v.gearTier)||
+  (v.gearPieceId!==null&&(typeof v.gearPieceId!=='string'||!pieces.includes(v.gearPieceId))))return null;
  return {schema:PARTY_CHEST_OPEN_23,accountId,weekStartMs:week,chestKind,family:expectedFamily,
-  gearPieceId:v.gearPieceId as string|null,replayed:v.replayed,reviewOnly:true,committed:true};
+  gearTier:v.gearTier,gearPieceId:v.gearPieceId as string|null,replayed:v.replayed,reviewOnly:true,committed:true};
 }
 
 /** Archive lists only recorded ledger states, not fresh eligibility.

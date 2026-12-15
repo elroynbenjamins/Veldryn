@@ -1,3 +1,4 @@
+import {partyEventSaveDigest23} from './party-event-save-digest-23';
 /**
  * Private 2.3 end-to-end chest opening composition. Uses the existing
  * V69/V70 transaction and the actual GameState exact-copy writer.
@@ -140,7 +141,7 @@ export function createPartyChestOpeningReview23(pool:ChestPoolV70,ports:PartyChe
    const state=await lockedState(tx,r.accountId);
    const audit=auditCraftedGearOwnership(state);
    const copy=craftedGearInstances(state).filter(x=>x.id===leg.itemInstanceId);
-   return digest(state)===result.receipt.candidate_state_digest&&audit.consistent&&copy.length===1&&
+   return partyEventSaveDigest23(state)===result.receipt.candidate_state_digest&&audit.consistent&&copy.length===1&&
     copy[0].acquireSource==='party_event'&&copy[0].ownerCharacterId===r.recipientCharacterId&&
     copy[0].partyEventOrigin?.snapshotDigest===result.receipt.roll_digest&&
     audit.linked.filter(x=>x.instanceId===leg.itemInstanceId&&x.itemId===result.receipt.item_id&&

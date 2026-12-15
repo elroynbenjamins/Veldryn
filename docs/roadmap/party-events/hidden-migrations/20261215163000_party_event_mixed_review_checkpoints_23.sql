@@ -8,12 +8,12 @@ CREATE TABLE private.party_event_mixed_review_sessions_23(
  snapshot jsonb NOT NULL CHECK(jsonb_typeof(snapshot)='object' AND octet_length(snapshot::text)<=65536),
  snapshot_digest text NOT NULL CHECK(snapshot_digest ~ '^[0-9a-f]{64}$'),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
- UNIQUE(account_id,request_id),CHECK(end_ms-started_ms BETWEEN 1000 AND 300000),
+ UNIQUE(account_id,request_id),CHECK(end_ms-started_ms BETWEEN 1000 AND 108000000),
  FOREIGN KEY(character_id,account_id) REFERENCES public.characters(id,account_id) ON DELETE CASCADE
 );
 CREATE TABLE private.party_event_mixed_review_steps_23(
  session_id uuid NOT NULL REFERENCES private.party_event_mixed_review_sessions_23(id) ON DELETE CASCADE,
- sequence integer NOT NULL CHECK(sequence BETWEEN 0 AND 32),
+ sequence integer NOT NULL CHECK(sequence BETWEEN 0 AND 600),
  prior_digest text CHECK(prior_digest ~ '^[0-9a-f]{64}$'),
  projection jsonb NOT NULL CHECK(jsonb_typeof(projection)='object' AND projection ? 'baseline' AND projection ? 'projected' AND projection->>'codec'='party-mixed-append-v1' AND octet_length(projection::text)<=2162688),
  checkpoint_digest text NOT NULL CHECK(checkpoint_digest ~ '^[0-9a-f]{64}$'),

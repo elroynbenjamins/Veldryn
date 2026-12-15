@@ -2311,7 +2311,8 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
   a.queueGoalCompletedAtMs!==undefined||
   (a.huntGoal&&(!['session_kills','champion_defeats','duration_seconds'].includes(a.huntGoal.kind)||!Number.isSafeInteger(a.huntGoal.value)||a.huntGoal.value<1))||c.activityQueueCombatRecovery||
   (!settleTerminal&&!c.activityQueue?.length)||(!nextCombatTree&&c.activityQueue?.some(entry=>entry.kind==='combat'))||
-  !Number.isSafeInteger(endMs)||endMs-a.lastClaimAtMs<1000||endMs-a.lastClaimAtMs>300000)
+  !Number.isSafeInteger(endMs)||endMs-a.lastClaimAtMs<1000||endMs-a.lastClaimAtMs>(advance?PARTY_INCREMENTAL_MAX_MS23:300000)||
+  endMs>a.lastClaimAtMs+offlineCapSeconds(state)*1000)
   throw Error('party_queue_handoff_unsupported_scope');
  const source:GameState=JSON.parse(JSON.stringify(state));
  source.activity={...source.activity!,queueManaged:undefined,queueGoal:undefined,huntGoal:undefined};
@@ -2322,8 +2323,8 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  // champion XP and the candy-free supply XP base. Continue the same hunt.
  const initial=advance?.previous??beginPartyHuntBoundaryReview23(source,endMs,setId);
  if(initial.setId!==setId||initial.endMs!==endMs||initial.startMs!==a.lastClaimAtMs||
-  initial.characterId!==c.id||initial.monsterId!==a.targetId||initial.stoppedReason||
-  (advance&&(!Number.isSafeInteger(advance.maxAdvanceMs)||advance.maxAdvanceMs<1000||advance.maxAdvanceMs>60000)))
+  initial.characterId!==c.id||initial.monsterId!==a.targetId||(advance?.previous&&initial.stoppedReason)||
+  (advance&&(!Number.isSafeInteger(advance.maxAdvanceMs)||advance.maxAdvanceMs<1000||advance.maxAdvanceMs>240000)))
   throw Error('party_queue_incremental_scope');
  const scanEnd=advance?Math.min(endMs,initial.throughMs+advance.maxAdvanceMs):endMs;
  let cursor=initial,goalReached=false;
@@ -2353,7 +2354,7 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  // A bounded scan only locates the first qualifying completion. Replay
  // the last chunk from its preceding cursor, never from a later result.
  while(cursor.throughMs<scanEnd&&!cursor.stoppedReason){
-  const before=cursor,target=Math.min(scanEnd,before.throughMs+15000);
+  const before=cursor,target=advance?scanEnd:Math.min(scanEnd,before.throughMs+15000);
   cursor=advancePartyHuntBoundaryReview23(source,before,target).cursor;
   if(cursor.completed.length>=targetKills){
    const boundary=cursor.completed[targetKills-1].atMs;
@@ -2450,14 +2451,15 @@ export function probePartyQueueRecovery23(state:GameState,endMs:number,setId:Par
  if(!hero||activity?.kind!=='combat'||hero.activityQueueCombatRecovery||activity.targetId!==evidence.targetId||
   activity.startedAtMs!==evidence.atMs||activity.lastClaimAtMs!==evidence.atMs||
   hero.currentHp<=1||queuedFoodQuantity(hero,state.inventory.stacks)<evidence.minimumFood||
-  !Number.isSafeInteger(endMs)||endMs-evidence.atMs<1000||endMs-evidence.atMs>300000)
+  !Number.isSafeInteger(endMs)||endMs-evidence.atMs<1000||endMs-evidence.atMs>PARTY_INCREMENTAL_MAX_MS23)
   throw Error('party_recovery_probe_scope');
  const source:GameState=JSON.parse(JSON.stringify(state));
  source.activity={...source.activity!,queueManaged:undefined,queueGoal:undefined,huntGoal:undefined};
  source.character={...source.character!,activityQueue:undefined,activeIdleRuleIdV40:undefined};
  let cursor=beginPartyHuntBoundaryReview23(source,endMs,setId);
- while(cursor.throughMs<endMs&&!cursor.stoppedReason&&!cursor.completed.length){
-  const before=cursor,target=Math.min(endMs,before.throughMs+5000);
+ const probeEnd=Math.min(endMs,evidence.atMs+60000);
+ while(cursor.throughMs<probeEnd&&!cursor.stoppedReason&&!cursor.completed.length){
+  const before=cursor,target=Math.min(probeEnd,before.throughMs+5000);
   cursor=advancePartyHuntBoundaryReview23(source,before,target).cursor;
   if(cursor.completed.length){
    // A later injury within the same probe chunk must not invalidate an

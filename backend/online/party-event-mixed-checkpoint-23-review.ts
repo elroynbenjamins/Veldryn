@@ -4,8 +4,8 @@
 import {randomUUID} from 'node:crypto';
 import type {ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
-const version='party-mixed-checkpoint-23-review-v3' as const;
-const MAX_STEPS=32,MAX_RECORD=2*1024*1024,MAX_CHAIN=32*1024*1024;
+const version='party-mixed-checkpoint-23-review-v4-long' as const;
+const MAX_STEPS=600,MAX_RECORD=2*1024*1024,MAX_CHAIN=32*1024*1024;
 type Scope={accountId:string;characterId:string;expectedRevision:number;requestId:string};
 export type PartyMixedCheckpointRequest23=Scope&({kind:'begin';durationMs:number}|{kind:'status'}|{kind:'advance';expectedSequence:number;expectedDigest:string});
 type Authority={sourceDigest:string;equipmentDigest:string;buildDigest:string;startedAtMs:number;now:number;maxDurationMs:number};
@@ -33,7 +33,7 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
   typeof request.requestId!=='string'||!/^[A-Za-z0-9:_-]{8,128}$/.test(request.requestId)||
   !sha(authority.sourceDigest)||!sha(authority.equipmentDigest)||!sha(authority.buildDigest)||
   !int(authority.startedAtMs,0,Number.MAX_SAFE_INTEGER)||!int(authority.now,authority.startedAtMs+1000,Number.MAX_SAFE_INTEGER)||
-  !int(authority.maxDurationMs,1000,300000)||
+  !int(authority.maxDurationMs,1000,108000000)||
   (request.kind==='begin'?!int(request.durationMs,1000,authority.maxDurationMs):
    request.kind==='status'?false:request.kind!=='advance'||!int(request.expectedSequence,0,MAX_STEPS-1)||!sha(request.expectedDigest)))fail('scope');
  const serialize=(value:P,prior?:P)=>{
@@ -65,7 +65,7 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
   f.startedAtMs!==authority.startedAtMs||!int(f.endMs-f.startedAtMs,1000,authority.maxDurationMs)||f.endMs>authority.now||
   (request.kind==='begin'&&request.durationMs!==f.endMs-f.startedAtMs))fail('session_conflict');
  const meta=(await tx.query<{sequence:number;prior_digest:string|null;checkpoint_digest:string;bytes:string}>(
-  'SELECT sequence,prior_digest,checkpoint_digest,octet_length(projection::text)::text AS bytes FROM private.party_event_mixed_review_steps_23 WHERE session_id=$1::uuid ORDER BY sequence LIMIT 34',[s.id])).rows;
+  'SELECT sequence,prior_digest,checkpoint_digest,octet_length(projection::text)::text AS bytes FROM private.party_event_mixed_review_steps_23 WHERE session_id=$1::uuid ORDER BY sequence LIMIT 602',[s.id])).rows;
  if(meta.length<1||meta.length>MAX_STEPS+1||meta.some((row,i)=>row.sequence!==i||!sha(row.checkpoint_digest)||
   row.prior_digest!==(i?meta[i-1].checkpoint_digest:null)||!int(Number(row.bytes),1,MAX_RECORD+65536))||
   meta.reduce((sum,row)=>sum+Number(row.bytes),0)>MAX_CHAIN)fail('chain_metadata');

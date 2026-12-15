@@ -1,0 +1,17 @@
+/** Review-only limits. Live offline caps and ordinary settlement are unchanged.
+ * Long sessions deliberately trade checkpoint granularity for bounded storage.
+ * Keep the hidden incremental ledger SQL constraints in sync. */
+export const PARTY_INCREMENTAL_SHORT_MS23=300000;
+export const PARTY_INCREMENTAL_MAX_MS23=1800000;
+export const PARTY_INCREMENTAL_MAX_STEP_MS23=60000;
+export const PARTY_INCREMENTAL_MAX_STEPS23=300;
+export const PARTY_INCREMENTAL_MAX_KILLS23=3600;
+export function partyIncrementalMinStepMs23(horizonMs:number){
+ return horizonMs>PARTY_INCREMENTAL_SHORT_MS23?30000:1000;
+}
+export function partyIncrementalMaxSteps23(horizonMs:number){
+ return Math.ceil(horizonMs/partyIncrementalMinStepMs23(horizonMs));
+}
+export function partyIncrementalKillBudget23(horizonMs:number){
+ return Math.min(PARTY_INCREMENTAL_MAX_KILLS23,Math.max(300,Math.ceil(horizonMs/500)));
+}

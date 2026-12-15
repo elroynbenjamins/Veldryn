@@ -7,6 +7,7 @@ import {randomUUID} from 'node:crypto';
 import type {ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import type {PartyHuntSettlementSet23} from '../../apps/mobile/src/core/game';
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
+import {PARTY_INCREMENTAL_MAX_MS23,PARTY_INCREMENTAL_MAX_STEP_MS23,PARTY_INCREMENTAL_MAX_STEPS23,partyIncrementalMinStepMs23,partyIncrementalMaxSteps23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
 const version='party-incremental-checkpoint-23-review' as const;
 type Scope={accountId:string;characterId:string;expectedRevision:number;requestId:string};
 export type PartyIncrementalCheckpointRequest23=Scope&(
@@ -15,7 +16,7 @@ export type PartyIncrementalCheckpointRequest23=Scope&(
  {kind:'advance';expectedSequence:number;expectedDigest:string;throughMs:number});
 // Bump whenever frozen combat/cursor semantics change; old review sessions
 // must not silently resume against a different runtime contract.
-export const PARTY_INCREMENTAL_ENGINE_REVISION23='frozen-clock-v1' as const;
+export const PARTY_INCREMENTAL_ENGINE_REVISION23='frozen-clock-v2-30m' as const;
 type Authority={setId:PartyHuntSettlementSet23;sourceDigest:string;equipmentDigest:string;startedAtMs:number;now:number};
 type Frozen=Omit<Authority,'now'>&{version:typeof version;engineRevision:typeof PARTY_INCREMENTAL_ENGINE_REVISION23;scope:Scope;endMs:number};
 interface Session extends Record<string,unknown>{id:string;character_id:string;source_revision:string;started_ms:string;end_ms:string;snapshot:unknown;snapshot_digest:string}
@@ -43,8 +44,8 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
   typeof request.requestId!=='string'||!/^[A-Za-z0-9:_-]{8,128}$/.test(request.requestId)||
   !sha(authority.sourceDigest)||!sha(authority.equipmentDigest)||!int(authority.startedAtMs,0,Number.MAX_SAFE_INTEGER)||
   !int(authority.now,authority.startedAtMs+1000,Number.MAX_SAFE_INTEGER)||
-  (request.kind==='begin'?!int(request.durationMs,1000,300000):
-   request.kind==='status'?false:request.kind!=='advance'||!int(request.expectedSequence,0,299)||
+  (request.kind==='begin'?!int(request.durationMs,1000,PARTY_INCREMENTAL_MAX_MS23):
+   request.kind==='status'?false:request.kind!=='advance'||!int(request.expectedSequence,0,PARTY_INCREMENTAL_MAX_STEPS23-1)||
    !sha(request.expectedDigest)||!int(request.throughMs,0,Number.MAX_SAFE_INTEGER)))fail('invalid_request');
  const scope:Scope={accountId:request.accountId,characterId:request.characterId,expectedRevision:request.expectedRevision,requestId:request.requestId};
  const readSession=async()=> (await tx.query<Session>('SELECT id::text AS id,character_id::text AS character_id,source_revision::text AS source_revision,started_ms::text AS started_ms,end_ms::text AS end_ms,snapshot,snapshot_digest FROM private.party_event_incremental_review_sessions_23 WHERE account_id=$1::uuid AND request_id=$2 FOR UPDATE',[scope.accountId,scope.requestId])).rows;
@@ -72,9 +73,10 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
   digest(f.scope)!==digest(scope)||s.character_id!==scope.characterId||Number(s.source_revision)!==scope.expectedRevision||
   f.sourceDigest!==authority.sourceDigest||f.equipmentDigest!==authority.equipmentDigest||f.setId!==authority.setId||
   f.startedAtMs!==authority.startedAtMs||Number(s.started_ms)!==f.startedAtMs||Number(s.end_ms)!==f.endMs||
-  !int(f.endMs-f.startedAtMs,1000,300000)||f.endMs>authority.now||
+  !int(f.endMs-f.startedAtMs,1000,PARTY_INCREMENTAL_MAX_MS23)||f.endMs>authority.now||
   (request.kind==='begin'&&request.durationMs!==f.endMs-f.startedAtMs))fail('session_scope_conflict');
- const firstMs=f.startedAtMs;
+ const firstMs=f.startedAtMs,horizonMs=f.endMs-f.startedAtMs;
+ const minStepMs=partyIncrementalMinStepMs23(horizonMs),maxSteps=partyIncrementalMaxSteps23(horizonMs);
  const stepSql='SELECT sequence,prior_digest,through_ms::text AS through_ms,projection,checkpoint_digest FROM private.party_event_incremental_review_steps_23 WHERE session_id=$1::uuid';
  const readStep=async(sequence:number)=>{
   const found=(await tx.query<Step>(stepSql+' AND sequence=$2',[s.id,sequence])).rows;
@@ -83,7 +85,7 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
  };
  function check(step:Step){
   const at=Number(step.through_ms),projection=decode<P>(step.projection);
-  if(!int(step.sequence,0,300)||!int(at,firstMs,f.endMs)||!sha(step.checkpoint_digest)||
+  if(!int(step.sequence,0,maxSteps)||!int(at,firstMs,f.endMs)||!sha(step.checkpoint_digest)||
    (step.sequence===0?(step.prior_digest!==null||at!==firstMs):!sha(step.prior_digest))||
    !projection||!projection.baseline||!projection.projected||
    digest({sessionId:s.id,source:s.snapshot_digest,sequence:step.sequence,prior:step.prior_digest,throughMs:at,projection})!==step.checkpoint_digest)fail('invalid_checkpoint');
@@ -99,8 +101,8 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
    const previous=check(prior);
    engine.validateTransition(previous,projection);
    const delta=Number(step.through_ms)-Number(prior.through_ms);
-   if(step.prior_digest!==prior.checkpoint_digest||delta<=0||delta>60000||
-    (delta<1000&&Number(step.through_ms)!==f.endMs))fail('invalid_chain_link');
+   if(step.prior_digest!==prior.checkpoint_digest||delta<=0||delta>PARTY_INCREMENTAL_MAX_STEP_MS23||
+    (delta<minStepMs&&Number(step.through_ms)!==f.endMs))fail('invalid_chain_link');
   }
   return projection;
  }
@@ -108,13 +110,13 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
  // large projection JSON blobs. Selected projections are separately hashed.
  const chain=(await tx.query<{sequence:number;prior_digest:string|null;through_ms:string;checkpoint_digest:string}>(
   'SELECT sequence,prior_digest,through_ms::text AS through_ms,checkpoint_digest FROM private.party_event_incremental_review_steps_23 WHERE session_id=$1::uuid ORDER BY sequence LIMIT 302',[s.id])).rows;
- if(chain.length<1||chain.length>301)fail('invalid_chain_length');
+ if(chain.length<1||chain.length>maxSteps+1)fail('invalid_chain_length');
  for(let i=0;i<chain.length;i++){
   const row=chain[i],at=Number(row.through_ms),prior=i?chain[i-1]:undefined;
   const delta=prior?at-Number(prior.through_ms):0;
   if(row.sequence!==i||!sha(row.checkpoint_digest)||!int(at,firstMs,f.endMs)||
-   (prior?(row.prior_digest!==prior.checkpoint_digest||delta<=0||delta>60000||
-    (delta<1000&&at!==f.endMs)):(row.prior_digest!==null||at!==firstMs)))fail('invalid_chain_metadata');
+   (prior?(row.prior_digest!==prior.checkpoint_digest||delta<=0||delta>PARTY_INCREMENTAL_MAX_STEP_MS23||
+    (delta<minStepMs&&at!==f.endMs)):(row.prior_digest!==null||at!==firstMs)))fail('invalid_chain_metadata');
  }
  if(initialExpectedDigest&&chain[0].checkpoint_digest!==initialExpectedDigest)fail('initial_readback_failed');
  const latest=(await tx.query<Step>(stepSql+' ORDER BY sequence DESC LIMIT 1',[s.id])).rows;
@@ -127,7 +129,7 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
   const target=request.throughMs,from=Number(step.through_ms);
   if(!int(target,firstMs+1,f.endMs))fail('invalid_target');
   if(step.sequence===request.expectedSequence&&step.checkpoint_digest===request.expectedDigest){
-   if(target<=from||target-from>60000||(target-from<1000&&target!==f.endMs))fail('invalid_step_window');
+   if(step.sequence>=maxSteps||target<=from||target-from>PARTY_INCREMENTAL_MAX_STEP_MS23||(target-from<minStepMs&&target!==f.endMs))fail('invalid_step_window');
    // Resume from the stored, digest-checked cursor, not the original
    // combat history. A final uninterrupted comparison is a QA gate only.
    const previousDigest=digest(projection);
@@ -155,6 +157,6 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
  }
  const throughMs=Number(step.through_ms);
  return {throughMs,projection,metadata:{version,sessionId:s.id,sequence:step.sequence,checkpointDigest:step.checkpoint_digest,
-  endMs:f.endMs,completed:throughMs===f.endMs,replayed,mode:'persisted_incremental_cursor' as const,engineRevision:PARTY_INCREMENTAL_ENGINE_REVISION23,
+  endMs:f.endMs,minStepMs,maxStepMs:PARTY_INCREMENTAL_MAX_STEP_MS23,maxSteps,completed:throughMs===f.endMs,replayed,mode:'persisted_incremental_cursor' as const,engineRevision:PARTY_INCREMENTAL_ENGINE_REVISION23,
   cumulativeNotAdditive:true as const,reviewOnly:true as const,rewardsGranted:false as const}};
 }

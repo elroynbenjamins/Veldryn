@@ -6,6 +6,7 @@
 import type {ChestPoolV70,ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {eventCandyWindow} from '../../apps/mobile/src/core/live-events';
+import {partyIncrementalKillBudget23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
 import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
 import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {readGameplayTreeV2,compileGameplayCompactSkillsV2} from './gameplay-tree-authority-v2';
@@ -100,7 +101,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
       cursor.monsterId!==activity.targetId||cursor.startMs!==startedAtMs||cursor.endMs!==endMs||
       cursor.setId!==signature||!Number.isSafeInteger(cursor.throughMs)||cursor.throughMs<startedAtMs||
       cursor.throughMs>target||(!cursor.stoppedReason&&cursor.throughMs!==target)||
-      !Number.isFinite(cursor.hp)||cursor.hp<1||!Array.isArray(cursor.completed)||cursor.completed.length>300||
+      !Number.isFinite(cursor.hp)||cursor.hp<1||!Array.isArray(cursor.completed)||cursor.completed.length>partyIncrementalKillBudget23(endMs-startedAtMs)||
       !Array.isArray(cursor.foodSpent)||!Number.isSafeInteger(cursor.preparationEncounters)||
       cursor.preparationEncounters!==Math.min(character.preparation?.remainingEncounters??0,cursor.completed.length)||
       typeof cursor.stoppedReason!=='string'||!Number.isFinite(cursor.enemyHp)||cursor.enemyHp<0||

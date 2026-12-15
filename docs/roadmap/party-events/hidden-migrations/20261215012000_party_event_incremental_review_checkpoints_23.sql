@@ -13,7 +13,7 @@ CREATE TABLE private.party_event_incremental_review_sessions_23(
  snapshot_digest text NOT NULL CHECK(snapshot_digest ~ '^[0-9a-f]{64}$'),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  UNIQUE(account_id,request_id),
- CHECK(end_ms-started_ms BETWEEN 1000 AND 300000),
+ CHECK(end_ms-started_ms BETWEEN 1000 AND 1800000),
  FOREIGN KEY(character_id,account_id) REFERENCES public.characters(id,account_id) ON DELETE CASCADE
 );
 CREATE TABLE private.party_event_incremental_review_steps_23(
@@ -44,7 +44,8 @@ BEGIN
  ELSE
   IF NEW.sequence<>p.sequence+1 OR NEW.prior_digest IS DISTINCT FROM p.checkpoint_digest
    OR NEW.through_ms<=p.through_ms OR NEW.through_ms-p.through_ms>60000
-   OR (NEW.through_ms-p.through_ms<1000 AND NEW.through_ms<>s.end_ms)
+   OR NEW.sequence>ceil((s.end_ms-s.started_ms)::numeric / CASE WHEN s.end_ms-s.started_ms>300000 THEN 30000 ELSE 1000 END)
+   OR (NEW.through_ms-p.through_ms<CASE WHEN s.end_ms-s.started_ms>300000 THEN 30000 ELSE 1000 END AND NEW.through_ms<>s.end_ms)
   THEN RAISE EXCEPTION 'PE23_INVALID_INCREMENTAL_REVIEW_CHAIN'; END IF;
  END IF;
  RETURN NEW;

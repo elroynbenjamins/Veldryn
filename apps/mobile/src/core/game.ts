@@ -60,6 +60,7 @@ import {characterPermanentMultipliers} from './permanent-boosts';
 import {gatheringEventRewards,timedEventRewards,applyEventDiscoveries,applyEventDrops,grantEventActivity,eventCandyUtilityMultiplier} from './live-events';
 import {DEFAULT_QUICK_NAV_DESTINATIONS} from './quick-navigation';
 import {offlineCapSeconds} from './offline-cap';
+import {PARTY_INCREMENTAL_MAX_MS23,partyIncrementalKillBudget23} from './party-hunt-incremental-limits-23';
 import {entitlementStorageCapacity} from './account-entitlements';
 import {isGemPouchItemId,tryStoreGemInPouch,gemPouch} from './gem-pouch';
 import {isEquipmentPouchItemId,tryStoreEquipmentInPouch,equipmentPouch} from './equipment-pouch';
@@ -1063,6 +1064,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
   startsAtMs,endsAtMs:nowMs,encounterStartedAtMs:boundaryReview.partial?.startMs??startsAtMs,
   preparationEncounters:c.preparation?.remainingEncounters??0,candy,candySpeedFactor,clockFor:boundaryClock,
   cycleMsForEncounter:(index,origin,isPrepared)=>{
+   if((activity.sessionKills??0)+index>=partyIncrementalKillBudget23(supplyHorizon*1000))throw Error('party_incremental_encounter_budget');
    const cycleMs=Math.round(planFor(index,isPrepared,origin-startsAtMs).cycleSeconds*1000);
    if(index===0&&boundaryReview.partial&&(cycleMs!==boundaryReview.partial.cycleMs||
     isPrepared!==boundaryReview.partial.prepared||
@@ -2145,7 +2147,7 @@ function partyBoundarySource23(source:GameState,endMs:number){
   (c.preparation&&(!Number.isSafeInteger(c.preparation.remainingEncounters)||c.preparation.remainingEncounters<1))||
   (a.progressFraction??0)!==0||a.startedAtMs!==a.lastClaimAtMs||(a.sessionKills??0)!==0||
   !Number.isSafeInteger(a.lastClaimAtMs)||a.lastClaimAtMs<0||!Number.isSafeInteger(endMs)||
-  endMs-a.lastClaimAtMs<1000||endMs-a.lastClaimAtMs>300000||endMs>a.lastClaimAtMs+offlineCapSeconds(source)*1000)
+  endMs-a.lastClaimAtMs<1000||endMs-a.lastClaimAtMs>PARTY_INCREMENTAL_MAX_MS23||endMs>a.lastClaimAtMs+offlineCapSeconds(source)*1000)
   throw Error('party_boundary_invalid_source');
  const m=MONSTERS.find(x=>x.id===a.targetId);
  if(!m||m.boss||!usesDamageDrivenHunts(m.zone)||(a.combatEnemyHp!==undefined&&a.combatEnemyHp!==m.hp))
@@ -2176,7 +2178,7 @@ export function advancePartyHuntBoundaryReview23(source:GameState,previous:Party
  if(previous.version!=='party-hunt-boundary-23-review'||previous.characterId!==c.id||previous.monsterId!==m.id||
   previous.startMs!==a.lastClaimAtMs||!Number.isSafeInteger(previous.throughMs)||
   previous.throughMs<previous.startMs||previous.throughMs>previous.endMs||!Number.isSafeInteger(targetMs)||
-  targetMs<previous.throughMs||targetMs>previous.endMs||previous.completed.length>300||
+  targetMs<previous.throughMs||targetMs>previous.endMs||previous.completed.length>partyIncrementalKillBudget23(previous.endMs-previous.startMs)||
   !Number.isFinite(previous.hp)||previous.hp<1||!Number.isFinite(previous.enemyHp)||previous.enemyHp<0||previous.enemyHp>m.hp||
   (!previous.partial&&!previous.stoppedReason&&previous.enemyHp!==m.hp))
   throw Error('party_boundary_scope');
@@ -2216,6 +2218,7 @@ export function advancePartyHuntBoundaryReview23(source:GameState,previous:Party
  const food=new Map(previous.foodSpent.map(row=>[row.itemId,row.quantity]));
  for(const row of sim.foodConsumedById)food.set(row.itemId,(food.get(row.itemId)??0)+row.quantity);
  const completed=[...previous.completed,...sim.completed.map(row=>({...row,atMs:Math.round(row.atMs)}))];
+ if(completed.length>partyIncrementalKillBudget23(previous.endMs-previous.startMs))throw Error('party_incremental_completion_budget');
  const throughMs=Math.round(channel.throughMs);
  const cursor:PartyHuntBoundaryCursor23={...previous,throughMs,hp:sim.endHp,completed,
   foodSpent:[...food].map(([itemId,quantity])=>({itemId,quantity})),preparationEncounters:previous.preparationEncounters+sim.preparationEncounters,enemyHp:sim.enemyHp,

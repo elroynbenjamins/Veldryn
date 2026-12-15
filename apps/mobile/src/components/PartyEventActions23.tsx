@@ -98,9 +98,11 @@ export function PartyEventActions23({host,weekStartMs,snapshot,raw,readTimeMs}:{
     <GameButton compact tone="secondary" title="Resolve vote" disabled={blocked} onPress={()=>choose({kind:'resolve_vote'})}/>
     <Text style={[typography.caption,{color:C.muted}]}>The server requires a majority or the ballot deadline.</Text>
    </View>:null}
-   {stage<3?<GameButton compact title="Request next stage" disabled={blocked} onPress={()=>choose({kind:'advance'})}/>:null}
+   {stage<3?<><GameButton compact title="Request next stage" disabled={blocked||snapshot.progress23?.canAdvance===false} onPress={()=>choose({kind:'advance'})}/>
+    <Text style={[typography.caption,{color:C.muted}]}>{snapshot.progress23?.canAdvance===false?'Complete the stage requirements first.':'The scheduler also advances eligible stages automatically.'}</Text></>:null}
    {host.loadouts?.length?<View style={s.stack}>
     <Text style={[typography.bodyStrong,{color:C.text}]}>Finale loadout</Text>
+    {snapshot.progress23?<Text style={[typography.caption,{color:snapshot.progress23.myLoadoutSaved?C.good:C.muted}]}>{snapshot.progress23.myLoadoutSaved?'Your loadout is saved. You can replace it before closing.':'Select a verified combat loadout before preparation closes.'}</Text>:null}
     {host.loadouts.map(l=><GameButton key={l.id+':'+l.revision} compact tone="secondary" title={'Save '+l.label} disabled={blocked}
      onPress={()=>choose({kind:'save_loadout',loadoutId:l.id,revision:l.revision})}/>)}
    </View>:null}

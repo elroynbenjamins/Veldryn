@@ -336,7 +336,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
    });
    const review=await run(mixedCheckpoint);
    let terminalComparisonPassed=false;
-   let commitPlan:null|{digest:string;blockers:string[];contributionCount:number;expectedWalletGold:number;nextWalletGold:number;nextRevision:number;combatXp:number;combatGold:number;combatKills:number;canonicalCommitAuthorized:false}=null;
+   let commitPlan:null|{digest:string;blockers:string[];contributionCount:number;segmentCount:number;segmentPacketDigest:string;expectedWalletGold:number;nextWalletGold:number;nextRevision:number;combatXp:number;combatGold:number;combatKills:number;canonicalCommitAuthorized:false}=null;
    let atomic:Awaited<ReturnType<typeof rehearsePartyMixedAtomicCommit23>>|null=null;
    if(mixedCheckpoint.compareRequestId!==undefined){
     const peer=await run({accountId:scope.accountId,characterId:scope.characterId,expectedRevision:scope.expectedRevision,requestId:mixedCheckpoint.compareRequestId,kind:'status'});
@@ -348,7 +348,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     const commitScope:PartyMixedCommitScope23={accountId:scope.accountId,characterId:scope.characterId,expectedRevision:scope.expectedRevision,
      sourceDigest,equipmentDigest,buildDigest:digest(lockedTreeRow),startedAtMs,endMs:review.metadata.endMs};
     const plan=planPartyMixedCommitReview23(commitScope,state,review.projection.projected.state,review.journal.projected);
-    commitPlan={digest:digest(plan),blockers:plan.blockers,contributionCount:plan.contributions.length,expectedWalletGold:plan.expectedWalletGold,
+    commitPlan={digest:digest(plan),blockers:plan.blockers,contributionCount:plan.contributions.length,segmentCount:plan.segmentReceipts.length,segmentPacketDigest:plan.segmentPacketDigest,expectedWalletGold:plan.expectedWalletGold,
      nextWalletGold:plan.nextWalletGold,nextRevision:plan.nextRevision,combatXp:plan.combatXp,combatGold:plan.combatGold,combatKills:plan.combatKills,canonicalCommitAuthorized:false};
     if(mixedCheckpoint.atomicRequestId!==undefined){
      atomic=await rehearsePartyMixedAtomicCommit23(tx,{requestId:mixedCheckpoint.atomicRequestId,scope:commitScope,source:state,

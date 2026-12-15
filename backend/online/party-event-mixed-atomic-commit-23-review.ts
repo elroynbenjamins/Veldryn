@@ -32,6 +32,14 @@ export async function rehearsePartyMixedAtomicCommit23(tx:ChestSqlV70,input:{
  const commandDigest=digest({requestId,scope,proof,operation:'party-mixed-shadow-commit-23'});
  const planDigest=digest(plan);
  const readHead=()=>tx.query<Head>('SELECT character_id::text AS character_id,source_digest,revision::text AS revision,wallet_gold::text AS wallet_gold,state,state_digest FROM private.party_event_mixed_shadow_heads_23 WHERE account_id=$1::uuid AND source_revision=$2 FOR UPDATE',[scope.accountId,scope.expectedRevision]);
+ const readSegments=()=>tx.query<{segment_index:number;source_key:string;packet_digest:string;packet:unknown}>(
+  'SELECT segment_index,source_key,packet_digest,packet FROM private.party_event_mixed_shadow_segments_23 WHERE account_id=$1::uuid AND source_revision=$2 ORDER BY segment_index LIMIT 97',[scope.accountId,scope.expectedRevision]);
+ const checkSegments=async()=>{
+  const rows=(await readSegments()).rows;
+  if(rows.length!==plan.segmentReceipts.length||rows.some((row,i)=>row.segment_index!==i||row.source_key!==plan.segmentReceipts[i].sourceKey||
+   row.packet_digest!==plan.segmentReceipts[i].entryDigest||digest(decode(row.packet))!==digest(plan.segmentReceipts[i]))||
+   digest(rows.map(row=>decode(row.packet)))!==plan.segmentPacketDigest)fail('segment_readback');
+ };
  const readReceipt=()=>tx.query<Receipt>('SELECT character_id::text AS character_id,source_revision::text AS source_revision,source_digest,command_digest,plan_digest,result FROM private.party_event_mixed_shadow_receipts_23 WHERE account_id=$1::uuid AND request_id=$2',[scope.accountId,requestId]);
  // Re-read canonical state and wallet under locks. The source must not
  // have advanced, including a same-revision mutation. Never seed the
@@ -50,6 +58,7 @@ export async function rehearsePartyMixedAtomicCommit23(tx:ChestSqlV70,input:{
   journalDigest:plan.journalDigest,planDigest,commandDigest,equipmentDigest:scope.equipmentDigest,buildDigest:scope.buildDigest,
   startedAtMs:scope.startedAtMs,endMs:scope.endMs,reviewProof:proof,expectedWalletGold:plan.expectedWalletGold,nextWalletGold:plan.nextWalletGold,
   combatXp:plan.combatXp,combatGold:plan.combatGold,combatKills:plan.combatKills,canonicalBlockers:plan.blockers,
+  segmentCount:plan.segmentReceipts.length,segmentPacketDigest:plan.segmentPacketDigest,
   shadowOnly:true as const,canonicalCommitAuthorized:false as const,rewardsGranted:false as const,saveChanged:false as const};
  const prior=(await readReceipt()).rows;
  if(prior.length>1)fail('ambiguous_receipt');
@@ -60,6 +69,7 @@ export async function rehearsePartyMixedAtomicCommit23(tx:ChestSqlV70,input:{
   const heads=(await readHead()).rows;
   if(heads.length!==1)fail('missing_replayed_head');
   checkHead(heads[0],plan.nextRevision,plan.nextWalletGold,plan.projectedSaveDigest);
+  await checkSegments();
   return {receipt:response,replayed:true,wrote:false};
  }
  let heads=(await readHead()).rows;
@@ -79,6 +89,11 @@ export async function rehearsePartyMixedAtomicCommit23(tx:ChestSqlV70,input:{
  if(updated.length!==1||Number(updated[0].revision)!==plan.nextRevision)fail('shadow_cas_failed');
  await tx.query('INSERT INTO private.party_event_mixed_shadow_receipts_23(account_id,request_id,source_revision,character_id,source_digest,command_digest,plan_digest,result) VALUES($1::uuid,$2,$3,$4::uuid,$5,$6,$7,$8::jsonb)',
   [scope.accountId,requestId,scope.expectedRevision,scope.characterId,scope.sourceDigest,commandDigest,planDigest,pack(response,65536)]);
+ await tx.query(
+  `INSERT INTO private.party_event_mixed_shadow_segments_23(account_id,source_revision,request_id,segment_index,source_key,started_ms,settled_ms,packet,packet_digest)
+   SELECT $1::uuid,$2,$3,(e.ordinal-1)::integer,e.packet->>'sourceKey',(e.packet->>'startedAtMs')::bigint,(e.packet->>'settledAtMs')::bigint,e.packet,e.packet->>'entryDigest' FROM jsonb_array_elements($4::jsonb) WITH ORDINALITY AS e(packet,ordinal)`,
+  [scope.accountId,scope.expectedRevision,requestId,pack(plan.segmentReceipts,256*1024)]);
+ await checkSegments();
  const after=(await readHead()).rows,receipt=(await readReceipt()).rows;
  if(after.length!==1||receipt.length!==1||receipt[0].command_digest!==commandDigest||receipt[0].plan_digest!==planDigest||
   digest(decode(receipt[0].result))!==digest(response))fail('shadow_readback_failed');

@@ -19,6 +19,8 @@ const whole=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v
 type Contribution={kind:'combat'|'gathering';contentId:string;units:number;metric:string;skillId?:string;questUnits?:number;startedAtMs:number;settledAtMs:number;segmentIndex:number};
 type ProjectEffort={kind:'combat'|'skilling'|'crafting';activity?:'gathering';startsAtMs:number;endsAtMs:number};
 type CombatEffort={kind:'combat';combatEffort:{startsAtMs:number;endsAtMs:number}};
+type SegmentEntry={sourceKey:string;segmentIndex:number;kind:string;targetId:string;startedAtMs:number;settledAtMs:number;
+ rewardDigest:string;contributions:Contribution[];guildPveEffort:CombatEffort[];guildProjectEffort:ProjectEffort[];entryDigest:string};
 export type PartyMixedCommitScope23={accountId:string;characterId:string;expectedRevision:number;sourceDigest:string;equipmentDigest:string;buildDigest:string;startedAtMs:number;endMs:number};
 export function planPartyMixedCommitReview23(scope:PartyMixedCommitScope23,source:GameState,projected:GameState,journal:readonly PartySettledActivitySegment23[]){
  if(!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!whole(scope.expectedRevision)||scope.expectedRevision<1||scope.expectedRevision>=Number.MAX_SAFE_INTEGER||
@@ -30,7 +32,7 @@ export function planPartyMixedCommitReview23(scope:PartyMixedCommitScope23,sourc
   source.character.classId!==projected.character.classId||!whole(source.character.gold)||!whole(projected.character.gold)||
   !whole(source.character.xp)||!whole(projected.character.xp)||projected.character.xp<source.character.xp||
   !journal.length||journal.length>96)fail('scope');
- const contributions:Contribution[]=[],guildPveEffort:CombatEffort[]=[],guildProjectEffort:ProjectEffort[]=[];
+ const contributions:Contribution[]=[],guildPveEffort:CombatEffort[]=[],guildProjectEffort:ProjectEffort[]=[],segmentReceipts:SegmentEntry[]=[];
  const blockers=new Set<string>(),keys=new Set<string>();
  let last=scope.startedAtMs,combatXp=0,combatGold=0,combatKills=0;
  for(const [segmentIndex,segment] of journal.entries()){
@@ -42,6 +44,7 @@ export function planPartyMixedCommitReview23(scope:PartyMixedCommitScope23,sourc
    fail('segment');
   if(segmentIndex===0&&(a.kind!==source.activity!.kind||a.targetId!==source.activity!.targetId||start!==scope.startedAtMs))fail('first_segment');
   last=at;
+  const contributionFrom=contributions.length,pveFrom=guildPveEffort.length,projectFrom=guildProjectEffort.length;
   if(a.kind==='combat'){
    if(!MONSTERS.some(row=>row.id===a.targetId&&!row.boss)||!r.combatEffort||
     r.combatEffort.startsAtMs!==start||!Number.isFinite(r.combatEffort.endsAtMs)||
@@ -61,6 +64,11 @@ export function planPartyMixedCommitReview23(scope:PartyMixedCommitScope23,sourc
    // uses the verified elapsed work rather than inventing a second credit.
    if(r.elapsedSeconds>0)guildProjectEffort.push({kind:'crafting',startsAtMs:start,endsAtMs:start+r.elapsedSeconds*1000});
   }else if(a.kind!=='faith'&&a.kind!=='exploration')fail('activity_kind');
+  // Stable per source revision and ordinal, not per target or caller nonce.
+  const entry={sourceKey:'party-mixed-23:'+scope.accountId+':'+scope.expectedRevision+':'+segmentIndex,
+   segmentIndex,kind:a.kind,targetId:a.targetId,startedAtMs:start,settledAtMs:at,rewardDigest:digest(segment),
+   contributions:contributions.slice(contributionFrom),guildPveEffort:guildPveEffort.slice(pveFrom),guildProjectEffort:guildProjectEffort.slice(projectFrom)};
+  segmentReceipts.push({...entry,entryDigest:digest(entry)});
  }
  if(!whole(combatXp)||!whole(combatGold)||!whole(combatKills)||projected.character.xp-source.character.xp!==combatXp)fail('combat_xp_reconciliation');
  for(const c of contributions){
@@ -88,6 +96,6 @@ export function planPartyMixedCommitReview23(scope:PartyMixedCommitScope23,sourc
  return {schema:'party-mixed-canonical-commit-plan-23-review' as const,scope,
   expectedWalletGold:source.character.gold,nextWalletGold:projected.character.gold,nextRevision:scope.expectedRevision+1,
   projectedSaveDigest:digest(projected),journalDigest:digest(journal),combatXp,combatGold,combatKills,
-  reward,contributions,guildPveEffort,guildProjectEffort,blockers:[...blockers].sort(),
+  reward,contributions,guildPveEffort,guildProjectEffort,segmentReceipts,segmentPacketDigest:digest(segmentReceipts),blockers:[...blockers].sort(),
   canonicalCommitAuthorized:false as const,reviewOnly:true as const};
 }

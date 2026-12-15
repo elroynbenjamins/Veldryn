@@ -22,8 +22,24 @@ CREATE TABLE private.party_event_mixed_shadow_receipts_23(
  plan_digest text NOT NULL CHECK(plan_digest ~ '^[0-9a-f]{64}$'),
  result jsonb NOT NULL CHECK(jsonb_typeof(result)='object' AND octet_length(result::text)<=65536),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
- PRIMARY KEY(account_id,request_id),UNIQUE(account_id,source_revision),
+ PRIMARY KEY(account_id,request_id),UNIQUE(account_id,source_revision),UNIQUE(account_id,source_revision,request_id),
  FOREIGN KEY(account_id,source_revision,character_id) REFERENCES private.party_event_mixed_shadow_heads_23(account_id,source_revision,character_id) ON DELETE CASCADE
+);
+CREATE TABLE private.party_event_mixed_shadow_segments_23(
+ account_id uuid NOT NULL,source_revision bigint NOT NULL,request_id text NOT NULL,
+ segment_index integer NOT NULL CHECK(segment_index BETWEEN 0 AND 95),
+ source_key text NOT NULL UNIQUE,
+ started_ms bigint NOT NULL CHECK(started_ms>=0),settled_ms bigint NOT NULL CHECK(settled_ms>=started_ms),
+ packet jsonb NOT NULL CHECK(jsonb_typeof(packet)='object' AND octet_length(packet::text)<=16384),
+ packet_digest text NOT NULL CHECK(packet_digest ~ '^[0-9a-f]{64}$'),
+ PRIMARY KEY(account_id,source_revision,segment_index),
+ FOREIGN KEY(account_id,source_revision,request_id) REFERENCES private.party_event_mixed_shadow_receipts_23(account_id,source_revision,request_id) ON DELETE CASCADE,
+ CHECK(source_key='party-mixed-23:'||account_id::text||':'||source_revision::text||':'||segment_index::text),
+ CHECK(packet->>'sourceKey' IS NOT DISTINCT FROM source_key),
+ CHECK(packet->>'segmentIndex' IS NOT DISTINCT FROM segment_index::text),
+ CHECK(packet->>'startedAtMs' IS NOT DISTINCT FROM started_ms::text),
+ CHECK(packet->>'settledAtMs' IS NOT DISTINCT FROM settled_ms::text),
+ CHECK(packet->>'entryDigest' IS NOT DISTINCT FROM packet_digest)
 );
 CREATE FUNCTION private.guard_party_event_mixed_shadow_head_23() RETURNS trigger
  LANGUAGE plpgsql SET search_path='' AS $shadow23$
@@ -61,6 +77,8 @@ BEGIN
   OR NEW.result->'rewardsGranted' IS DISTINCT FROM 'false'::jsonb
   OR NEW.result->'saveChanged' IS DISTINCT FROM 'false'::jsonb
   OR NEW.result->'canonicalCommitAuthorized' IS DISTINCT FROM 'false'::jsonb
+  OR coalesce(NEW.result->>'segmentCount','') !~ '^[1-9][0-9]?$'
+  OR coalesce(NEW.result->>'segmentPacketDigest','') !~ '^[0-9a-f]{64}$'
  THEN RAISE EXCEPTION 'PE23_SHADOW_RECEIPT'; END IF;
  RETURN NEW;
 END; $shadow23$;
@@ -71,7 +89,7 @@ CREATE TRIGGER party_event_mixed_shadow_receipt_guard_23 BEFORE INSERT ON privat
 -- commit. Check the FINAL row at deferred constraint execution time.
 CREATE FUNCTION private.require_party_event_mixed_shadow_receipt_23() RETURNS trigger
  LANGUAGE plpgsql SET search_path='' AS $shadow23$
-DECLARE h private.party_event_mixed_shadow_heads_23%ROWTYPE;
+DECLARE h private.party_event_mixed_shadow_heads_23%ROWTYPE; r private.party_event_mixed_shadow_receipts_23%ROWTYPE; n integer;
 BEGIN
  SELECT * INTO h FROM private.party_event_mixed_shadow_heads_23
  WHERE account_id=NEW.account_id AND source_revision=NEW.source_revision;
@@ -84,6 +102,20 @@ BEGIN
    AND r.result->>'nextWalletGold'=h.wallet_gold::text
    AND r.result->>'nextRevision'=h.revision::text
  ) THEN RAISE EXCEPTION 'PE23_SHADOW_ATOMIC_RECEIPT_REQUIRED'; END IF;
+ SELECT * INTO r FROM private.party_event_mixed_shadow_receipts_23
+ WHERE account_id=h.account_id AND source_revision=h.source_revision;
+ n:=(r.result->>'segmentCount')::integer;
+ IF n NOT BETWEEN 1 AND 96 OR n<>(SELECT count(*) FROM private.party_event_mixed_shadow_segments_23 s WHERE s.account_id=h.account_id AND s.source_revision=h.source_revision)
+  OR EXISTS(SELECT 1 FROM (
+   SELECT segment_index,started_ms,settled_ms,
+    row_number() OVER(ORDER BY segment_index)-1 AS ordinal,
+    lag(settled_ms) OVER(ORDER BY segment_index) AS prior_end
+   FROM private.party_event_mixed_shadow_segments_23 s
+   WHERE s.account_id=h.account_id AND s.source_revision=h.source_revision
+  ) t WHERE t.segment_index<>t.ordinal OR t.started_ms<coalesce(t.prior_end,(r.result->>'startedAtMs')::bigint)
+    OR t.settled_ms>(r.result->>'endMs')::bigint
+    OR (t.segment_index=0 AND t.started_ms<>(r.result->>'startedAtMs')::bigint))
+ THEN RAISE EXCEPTION 'PE23_SHADOW_ATOMIC_SEGMENTS_REQUIRED'; END IF;
  RETURN NULL;
 END; $shadow23$;
 CREATE CONSTRAINT TRIGGER party_event_mixed_shadow_atomic_receipt_23
@@ -92,8 +124,11 @@ CREATE CONSTRAINT TRIGGER party_event_mixed_shadow_atomic_receipt_23
 REVOKE ALL ON FUNCTION private.require_party_event_mixed_shadow_receipt_23() FROM PUBLIC,anon,authenticated,service_role;
 CREATE TRIGGER party_event_mixed_shadow_receipt_immutable_23 BEFORE UPDATE ON private.party_event_mixed_shadow_receipts_23
  FOR EACH ROW EXECUTE FUNCTION private.party_event_progress_immutable_v14();
+CREATE TRIGGER party_event_mixed_shadow_segment_immutable_23 BEFORE UPDATE ON private.party_event_mixed_shadow_segments_23
+ FOR EACH ROW EXECUTE FUNCTION private.party_event_progress_immutable_v14();
+ALTER TABLE private.party_event_mixed_shadow_segments_23 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.party_event_mixed_shadow_heads_23 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.party_event_mixed_shadow_receipts_23 ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON private.party_event_mixed_shadow_heads_23,private.party_event_mixed_shadow_receipts_23 FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON private.party_event_mixed_shadow_heads_23,private.party_event_mixed_shadow_receipts_23,private.party_event_mixed_shadow_segments_23 FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION private.guard_party_event_mixed_shadow_head_23(),private.guard_party_event_mixed_shadow_receipt_23() FROM PUBLIC,anon,authenticated,service_role;
 COMMIT;

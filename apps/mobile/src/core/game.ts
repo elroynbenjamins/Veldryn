@@ -2184,6 +2184,7 @@ function partyBoundarySource23(source:GameState,endMs:number,resume?:PartyHuntRe
   (a.progressFraction??0)!==0||
   (resume?(!Number.isSafeInteger(resume.startedAtMs)||resume.startedAtMs<0||resume.startedAtMs>=a.lastClaimAtMs||
    resume.startedAtMs!==a.startedAtMs||!Number.isSafeInteger(resume.sessionKills)||resume.sessionKills<1||resume.sessionKills!==(a.sessionKills??0)||
+   !Number.isSafeInteger(resume.sessionKills+partyIncrementalKillBudget23(endMs-a.lastClaimAtMs))||
    !Number.isSafeInteger(resume.sessionChampions)||resume.sessionChampions<0||resume.sessionChampions>resume.sessionKills||resume.sessionChampions!==(a.sessionChampions??0)):
    a.startedAtMs!==a.lastClaimAtMs||(a.sessionKills??0)!==0||(a.sessionChampions??0)!==0)||
   !Number.isSafeInteger(a.lastClaimAtMs)||a.lastClaimAtMs<0||!Number.isSafeInteger(endMs)||
@@ -2343,7 +2344,7 @@ export function rebasePartyHuntCompletedClaimReview23(source:GameState,completed
   sessionKills:(a.sessionKills??0)+completed.completed.length,
   sessionChampions:(a.sessionChampions??0)+completed.completed.filter(row=>row.champion).length};
  const next:GameState={...settled,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,activity:{
-  ...a,lastClaimAtMs:completed.throughMs,progressFraction:0,combatEnemyHp:m.hp,
+  ...a,lastClaimAtMs:completed.throughMs,progressFraction:0,combatEnemyHp:m.hp,classFocus:'balanced',
   sessionKills:resume.sessionKills,sessionChampions:resume.sessionChampions,
   soloHuntRetaliationV2:completed.retaliationHistory,compactSupportCooldownsV2:completed.supportReady,
   compactTimedSupportV2:completed.timedSupport}};

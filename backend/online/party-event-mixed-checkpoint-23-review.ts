@@ -4,7 +4,7 @@
 import {randomUUID} from 'node:crypto';
 import type {ChestSqlV70} from '../src/server/loot/chest-postgres-store-v70';
 import {partyEventSaveDigest23 as digest} from './party-event-save-digest-23';
-const version='party-mixed-checkpoint-23-review-v4-long' as const;
+const version='party-mixed-checkpoint-23-review-v5-natural-tail' as const;
 const MAX_STEPS=600,MAX_RECORD=2*1024*1024,MAX_CHAIN=32*1024*1024;
 type Scope={accountId:string;characterId:string;expectedRevision:number;requestId:string};
 export type PartyMixedCheckpointRequest23=Scope&({kind:'begin';durationMs:number}|{kind:'status'}|{kind:'advance';expectedSequence:number;expectedDigest:string});

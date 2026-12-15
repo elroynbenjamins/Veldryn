@@ -2478,17 +2478,32 @@ export function probePartyQueueRecovery23(state:GameState,endMs:number,setId:Par
 }
 export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:PartyHuntSettlementSet23|null,tree:SoloHuntTreeContextV2,settleTerminal=false,advance?:PartyQueueCombatAdvance23){
  const first=reviewPartyHuntQueueHandoff23(state,endMs,setId,tree,settleTerminal,advance);
- const segments:NonNullable<RewardBundle['activityResults']>=[];
- let current=first.state;
- let recoveryLaunch:PartyQueueRecoveryLaunch23|null=null;
  const from=first.cursor.throughMs;
- if(!current)return {first,segments,finalState:null,nextCombat:false,recoveryLaunch,reviewOnly:true as const};
+ if(!first.state)return {first,segments:[] as NonNullable<RewardBundle['activityResults']>,finalState:null,nextCombat:false,
+  recoveryLaunch:null as PartyQueueRecoveryLaunch23|null,tailPending:false,reviewOnly:true as const};
+ // Persisted mixed reviews stop at the first natural noncombat boundary;
+ // legacy disposable one-shot comparisons retain their original behavior.
+ const tail=reviewPartyNoncombatQueueTail23(first.state,endMs,tree,settleTerminal,advance?0:undefined,from);
+ return {first,...tail};
+}
+/** Process complete natural noncombat segments, not arbitrary time slices.
+ * In the persistent lane each invocation may run one segment. Reservation
+ * and meal boundaries retain the normal reward seed and settlement policy.
+ * Do not launch legacy combat processing after the next hunt starts. */
+export function reviewPartyNoncombatQueueTail23(state:GameState,endMs:number,tree:SoloHuntTreeContextV2,settleTerminal=false,maxSegments?:number,from=state.activity?.lastClaimAtMs??endMs){
+ if(!state.character||!Number.isSafeInteger(from)||!Number.isSafeInteger(endMs)||from>endMs||
+  (maxSegments!==undefined&&(!Number.isSafeInteger(maxSegments)||maxSegments<0||maxSegments>1)))
+  throw Error('party_noncombat_review_scope');
+ const segments:NonNullable<RewardBundle['activityResults']>=[];
+ let current=state;
+ let recoveryLaunch:PartyQueueRecoveryLaunch23|null=null;
+ let tailPending=!!current.activity&&current.activity.kind!=='combat'&&current.activity.lastClaimAtMs<endMs;
  // At most one extra split for the single active meal's expiry.
- const limit=(state.character?.activityQueue?.length??0)+2;
+ const limit=maxSegments??((state.character?.activityQueue?.length??0)+2);
  for(let i=0;i<limit&&current.activity&&current.activity.kind!=='combat';i++){
   const activity=current.activity;
-  if(activity.lastClaimAtMs>=endMs)break;
-  if(current.character?.classTraining)throw Error('party_mixed_queue_unsupported_tail');
+  if(activity.lastClaimAtMs>=endMs){tailPending=false;break;}
+  if(activity.lastClaimAtMs<from||current.character?.classTraining)throw Error('party_mixed_queue_unsupported_tail');
   const beforeCharacter=current.character,meal=normalizeMealBuff(beforeCharacter?.activeMealBuff);
   const reservation=queuedReservationEnd(current);
   const naturalTarget=reservation===undefined?endMs:Math.min(endMs,Math.max(activity.lastClaimAtMs,reservation));
@@ -2549,7 +2564,8 @@ export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:P
   if(current.activity&&gatheringActivityKind(current.activity.kind)&&accountExplorationProgress(current)&&at>activity.lastClaimAtMs&&!continuingAfterExpiry)
    current={...current,activity:{...current.activity,explorationGatheringLevel:nextExplorationGatheringLevel(current)}};
   segments.push({activity,reward:result.reward,goalReached:!!result.reward.goalReached||(reservation!==undefined&&reservation<=target&&changed)});
-  if(!next||next.kind==='combat'||(!changed&&!continuingAfterExpiry))break;
+  tailPending=!!next&&next.kind!=='combat'&&next.lastClaimAtMs<endMs&&(changed||continuingAfterExpiry);
+  if(!tailPending)break;
  }
  const next=current.activity;
  if(next?.kind==='combat'&&(!next.soloHuntTreeV2?.compactSkills||next.guardCheckpointReviewV2||
@@ -2558,7 +2574,7 @@ export function reviewPartyHuntMixedQueue23(state:GameState,endMs:number,setId:P
   next.compactTimedSupportV2||next.compactSupportCooldownsV2||next.soloHuntRetaliationV2))
   throw Error('party_mixed_queue_invalid_fresh_hunt');
  if(!next)current=settleOutOfCombatRecovery(current,endMs);
- return {first,segments,finalState:current,nextCombat:next?.kind==='combat',recoveryLaunch,reviewOnly:true as const};
+ return {segments,finalState:current,nextCombat:next?.kind==='combat',recoveryLaunch,tailPending,reviewOnly:true as const};
 }
 
 export function settleGuardHuntReviewV2(state:GameState,nowMs:number){

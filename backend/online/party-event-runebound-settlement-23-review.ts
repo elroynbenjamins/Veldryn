@@ -9,7 +9,7 @@ import {combinedClassCombatSkillProgress} from '../../apps/mobile/src/core/class
 import {eventCandyWindow} from '../../apps/mobile/src/core/live-events';
 import {partyIncrementalKillBudget23,partyIncrementalMaxStepMs23,PARTY_INCREMENTAL_MAX_MS23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
 import {offlineCapSeconds} from '../../apps/mobile/src/core/offline-cap';
-import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,reviewPartyHuntQueueHandoff23,reviewPartyHuntQueueTail23,reviewPartyHuntMixedQueue23,probePartyQueueRecovery23,type PartyQueueRecoveryLaunch23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
+import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,reviewPartyHuntQueueHandoff23,reviewPartyHuntQueueTail23,reviewPartyHuntMixedQueue23,reviewPartyNoncombatQueueTail23,probePartyQueueRecovery23,type PartyQueueRecoveryLaunch23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
 import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {readGameplayTreeV2,compileGameplayCompactSkillsV2,recompileQueuedGameplayBuildReview23} from './gameplay-tree-authority-v2';
 import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
@@ -123,13 +123,14 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   if(digest(profile)!==digest(frozen.compactSkills))fail('frozen_skills_not_current');
   const equipmentDigest=digest(verified),startedAtMs=activity.lastClaimAtMs;
   if(mixedCheckpoint){
-   type Lane={state:GameState;legs:number;throughMs:number;done:boolean;reason:string|null;
+   type Lane={state:GameState;legs:number;noncombatSteps:number;tailPending:boolean;throughMs:number;done:boolean;reason:string|null;
+    noncombatReceipt:string|null;
     recovery:PartyQueueRecoveryLaunch23|null;cursor:PartyHuntBoundaryCursor23|null;
     cursorSourceDigest:string|null;cursorEquipmentDigest:string|null;
     receipt:null|{setId:PartyHuntSettlementSet23|null;cursorDigest:string;rewardDigest:string;equipmentDigest:string}};
    type Pair={baseline:Lane;projected:Lane};
    const begin=():Pair=>{
-    const lane=():Lane=>({state:JSON.parse(JSON.stringify(state)),legs:0,throughMs:startedAtMs,done:false,reason:null,recovery:null,cursor:null,cursorSourceDigest:null,cursorEquipmentDigest:null,receipt:null});
+    const lane=():Lane=>({state:JSON.parse(JSON.stringify(state)),legs:0,noncombatSteps:0,tailPending:false,noncombatReceipt:null,throughMs:startedAtMs,done:false,reason:null,recovery:null,cursor:null,cursorSourceDigest:null,cursorEquipmentDigest:null,receipt:null});
     return {baseline:lane(),projected:lane()};
    };
    const validate=(pair:Pair,endMs:number)=>{
@@ -137,9 +138,11 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      const hero=lane.state?.character,a=lane.state?.activity;
      if(!hero||hero.id!==scope.characterId||lane.state.account.longTermAccountScopeId!==scope.accountId||
       !Number.isSafeInteger(lane.legs)||lane.legs<0||lane.legs>32||
+      !Number.isSafeInteger(lane.noncombatSteps)||lane.noncombatSteps<0||lane.noncombatSteps>64||typeof lane.tailPending!=='boolean'||
+      (lane.tailPending&&(lane.done||!a||a.kind==='combat'||a.lastClaimAtMs!==lane.throughMs||lane.throughMs>=endMs||!!lane.cursor||!!lane.recovery))||
       !Number.isSafeInteger(lane.throughMs)||lane.throughMs<startedAtMs||lane.throughMs>endMs||
       typeof lane.done!=='boolean'||(a&&a.lastClaimAtMs>endMs)||
-      (!lane.done&&(a?.kind!=='combat'||a.startedAtMs!==a.lastClaimAtMs||(!lane.cursor&&a.lastClaimAtMs!==lane.throughMs)))||
+      (!lane.done&&!lane.tailPending&&(a?.kind!=='combat'||a.startedAtMs!==a.lastClaimAtMs||(!lane.cursor&&a.lastClaimAtMs!==lane.throughMs)))||
       (lane.cursor?(lane.done||lane.recovery!==null||a?.kind!=='combat'||lane.cursor.characterId!==hero.id||
        lane.cursor.monsterId!==a.targetId||lane.cursor.startMs!==a.lastClaimAtMs||lane.cursor.endMs!==endMs||
        lane.cursor.throughMs!==lane.throughMs||lane.cursor.throughMs>=endMs||lane.cursor.stoppedReason||
@@ -154,7 +157,23 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     if(prior.done)return prior;
     let current:GameState=JSON.parse(JSON.stringify(prior.state));
     const a=current.activity,hero=current.character;
-    if(!hero||a?.kind!=='combat')fail('mixed_checkpoint_missing_hunt');
+    if(!hero||!a)fail('mixed_checkpoint_missing_activity');
+    if(prior.tailPending){
+     if(a.kind==='combat'||prior.noncombatSteps>=64)fail('mixed_checkpoint_tail_scope');
+     const earned=recompileQueuedGameplayBuildReview23(state,current,lockedTreeRow);
+     const build=projectCompactRuntimeSupportV2(earned.compactSkills,'hunt');
+     assertCompactRuntimeSupportV2(build.profile,'hunt');
+     const nextTree={activeFromMs:Math.max(1,startedAtMs),projection:{...tree,effects:earned.effects,compactSkills:build.profile}};
+     const result=reviewPartyNoncombatQueueTail23(current,endMs,nextTree,true,1,prior.throughMs),final=result.finalState,next=final.activity;
+     if(!final.character||result.segments.length!==1||
+      (result.tailPending&&(!next||next.kind==='combat'||next.lastClaimAtMs<prior.throughMs||
+       (next.lastClaimAtMs===prior.throughMs&&digest(final)===digest(current)))))fail('mixed_checkpoint_tail_no_progress');
+     return {...prior,state:final,noncombatSteps:prior.noncombatSteps+1,tailPending:result.tailPending,
+      noncombatReceipt:digest({previous:prior.noncombatReceipt,segments:result.segments,save:digest(final)}),
+      throughMs:next?.lastClaimAtMs??endMs,done:!result.nextCombat&&!result.tailPending,
+      reason:result.nextCombat||result.tailPending?null:'terminal_projection',recovery:result.recoveryLaunch};
+    }
+    if(a.kind!=='combat')fail('mixed_checkpoint_missing_hunt');
     if(endMs-a.lastClaimAtMs<1000){
      if(prior.recovery)fail('mixed_checkpoint_pending_recovery');
      return {...prior,done:true,reason:'remaining_window_under_one_second'};
@@ -195,7 +214,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     if(!final?.character||result.first.reward.kills!==result.first.cursor.completed.length||
      (result.nextCombat&&(final.character.activityQueue?.length??0)>=(hero.activityQueue?.length??0)))fail('mixed_checkpoint_invalid_leg');
     const next=final.activity,throughMs=next?.lastClaimAtMs??endMs;
-    return {state:final,legs:prior.legs+1,throughMs,done:!result.nextCombat,reason:result.nextCombat?null:'terminal_projection',
+    return {...prior,state:final,legs:prior.legs+1,throughMs,tailPending:result.tailPending,done:!result.nextCombat&&!result.tailPending,reason:result.nextCombat||result.tailPending?null:'terminal_projection',
      recovery:result.recoveryLaunch,cursor:null,cursorSourceDigest:null,cursorEquipmentDigest:null,receipt:{setId:activeSet,cursorDigest:digest(result.first.cursor),rewardDigest:digest({combat:result.first.reward,noncombat:result.segments}),equipmentDigest:digest(copies)}};
    };
    const review=await runPartyMixedCheckpoint23(tx,mixedCheckpoint,{sourceDigest,equipmentDigest,buildDigest:digest(lockedTreeRow),startedAtMs,now,maxDurationMs:Math.min(PARTY_INCREMENTAL_MAX_MS23,offlineCapSeconds(state)*1000)},{
@@ -207,6 +226,12 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
       const a=prior[key],b=next[key];
       if(a.done){if(digest(a)!==digest(b))fail('mixed_checkpoint_terminal_changed');continue;}
       if(b.throughMs<a.throughMs||b.legs<a.legs||b.legs>a.legs+1)fail('mixed_checkpoint_transition');
+      if(a.tailPending){
+       if(b.legs!==a.legs||b.noncombatSteps!==a.noncombatSteps+1||!b.noncombatReceipt||b.cursor||digest(a.receipt)!==digest(b.receipt))
+        fail('mixed_checkpoint_tail_transition');
+       continue;
+      }
+      if(b.noncombatSteps!==a.noncombatSteps||b.noncombatReceipt!==a.noncombatReceipt)fail('mixed_checkpoint_tail_counter');
       if(b.legs===a.legs){
        if(b.cursor){
         if(b.throughMs<=a.throughMs||digest(a.receipt)!==digest(b.receipt))fail('mixed_checkpoint_partial_progress');
@@ -222,6 +247,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
    const summarize=(lane:Lane)=>({reward:null,projectedSaveDigest:digest(lane.state),characterXp:lane.state.character?.xp??null,
     gold:lane.state.character?.gold??null,hp:lane.state.character?.currentHp??null,barrier:null,legs:lane.legs,throughMs:lane.throughMs,
     done:lane.done,reason:lane.reason,recoveryCertificationPending:!!lane.recovery,receipt:lane.receipt,
+    noncombatSteps:lane.noncombatSteps,noncombatReceipt:lane.noncombatReceipt,tailPending:lane.tailPending,
     inFlight:lane.cursor?{throughMs:lane.cursor.throughMs,kills:lane.cursor.completed.length,hp:lane.cursor.hp,cursorDigest:digest(lane.cursor),rewardsApplied:false as const}:null});
    const baseline=summarize(review.projection.baseline),projected=summarize(review.projection.projected);
    if(digest(state)!==sourceDigest)fail('source_state_mutated');

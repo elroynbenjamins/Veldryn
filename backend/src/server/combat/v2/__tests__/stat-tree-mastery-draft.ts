@@ -15,3 +15,18 @@ for(const row of MASTERY_DRAFTS){
  assert.deepEqual(previewMasteryDrafts(row.classId,[]),[]);
 }
 console.log('PASS: 27 named mastery draft identities match the constellation; release disabled');
+
+import {masteryProjectionBonusDraft,masteryMissingHealthBonusDraft,masteryOverhealShieldDraft,masteryResourceMagnitudeDraft} from '../stat-tree-mastery-math-draft';
+const byName=(name:string)=>MASTERY_DRAFTS.find(row=>row.name===name)!;
+assert.equal(masteryProjectionBonusDraft(byName('Siegebreaker'),10000,0),0.06);
+assert.ok(Math.abs(masteryProjectionBonusDraft(byName('Fatal Precision'),0,0.2)-0.07)<1e-10);
+assert.equal(masteryProjectionBonusDraft(byName('Fatal Precision'),0,1),0.15);
+assert.equal(masteryProjectionBonusDraft(byName('Heart of the Mountain'),Infinity,0),0);
+assert.equal(masteryMissingHealthBonusDraft(byName('Blood Frenzy'),100,100),0);
+assert.equal(masteryMissingHealthBonusDraft(byName('Blood Frenzy'),50,100),0.09);
+assert.equal(masteryOverhealShieldDraft(byName('Overflowing Light'),100,60,1000),10);
+assert.equal(masteryOverhealShieldDraft(byName('Overflowing Light'),10000,0,1000),80);
+assert.equal(masteryOverhealShieldDraft(byName('Overflowing Light'),100,110,1000),0);
+assert.equal(masteryResourceMagnitudeDraft(byName('Blood Pact'),5,5),0.125);
+assert.equal(masteryResourceMagnitudeDraft(byName('Blood Pact'),6,5),0);
+console.log('PASS: mastery math candidates obey source and cap boundaries');

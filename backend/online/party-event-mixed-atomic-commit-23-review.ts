@@ -47,7 +47,8 @@ export async function rehearsePartyMixedAtomicCommit23(tx:ChestSqlV70,input:{
  };
  const response={schema:'party-mixed-shadow-receipt-23' as const,requestId,accountId:scope.accountId,characterId:scope.characterId,
   sourceRevision:scope.expectedRevision,nextRevision:plan.nextRevision,sourceDigest:scope.sourceDigest,projectedSaveDigest:plan.projectedSaveDigest,
-  journalDigest:plan.journalDigest,planDigest,commandDigest,expectedWalletGold:plan.expectedWalletGold,nextWalletGold:plan.nextWalletGold,
+  journalDigest:plan.journalDigest,planDigest,commandDigest,equipmentDigest:scope.equipmentDigest,buildDigest:scope.buildDigest,
+  startedAtMs:scope.startedAtMs,endMs:scope.endMs,reviewProof:proof,expectedWalletGold:plan.expectedWalletGold,nextWalletGold:plan.nextWalletGold,
   combatXp:plan.combatXp,combatGold:plan.combatGold,combatKills:plan.combatKills,canonicalBlockers:plan.blockers,
   shadowOnly:true as const,canonicalCommitAuthorized:false as const,rewardsGranted:false as const,saveChanged:false as const};
  const prior=(await readReceipt()).rows;

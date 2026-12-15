@@ -9,7 +9,7 @@ import {combinedClassCombatSkillProgress} from '../../apps/mobile/src/core/class
 import {eventCandyWindow} from '../../apps/mobile/src/core/live-events';
 import {partyIncrementalKillBudget23,partyIncrementalMaxStepMs23,PARTY_INCREMENTAL_MAX_MS23} from '../../apps/mobile/src/core/party-hunt-incremental-limits-23';
 import {offlineCapSeconds} from '../../apps/mobile/src/core/offline-cap';
-import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,reviewPartyHuntQueueHandoff23,reviewPartyHuntQueueTail23,reviewPartyHuntMixedQueue23,reviewPartyNoncombatQueueTail23,probePartyQueueRecovery23,type PartyQueueRecoveryLaunch23,type PartySettledActivitySegment23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
+import {settlePartyHuntReview23,beginPartyHuntBoundaryReview23,advancePartyHuntBoundaryReview23,projectPartyHuntBoundaryReward23,rebasePartyHuntCompletedClaimReview23,reviewPartyHuntQueueHandoff23,reviewPartyHuntQueueTail23,reviewPartyHuntMixedQueue23,reviewPartyNoncombatQueueTail23,probePartyQueueRecovery23,type PartyQueueRecoveryLaunch23,type PartySettledActivitySegment23,type PartyHuntSettlementSet23,type PartyHuntBoundaryCursor23} from '../../apps/mobile/src/core/game';
 import {projectCompactRuntimeSupportV2,assertCompactRuntimeSupportV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {readGameplayTreeV2,compileGameplayCompactSkillsV2,recompileQueuedGameplayBuildReview23} from './gameplay-tree-authority-v2';
 import {verifyEquippedPartyCopies23} from './party-event-ordinary-loadout-23-review';
@@ -82,10 +82,20 @@ export async function reviewPartyHuntMixedCheckpoint23(pool:ChestPoolV70,ports:S
    !/^[A-Za-z0-9_-]{8,128}$/.test(request.atomicRequestId))))fail('invalid_mixed_checkpoint_request');
  return reviewSettlement(pool,ports,request,qaEnabled,undefined,undefined,false,undefined,undefined,request);
 }
+/** Two independently partitioned private claim windows. The first must
+ * end at an actual encounter boundary; neither writes the online save.
+ * Both comparison lanes use the same verified signature, not a balance
+ * baseline. No client cursor, reward or projected save is accepted. */
+export async function reviewPartyHuntExactClaimContinuation23(pool:ChestPoolV70,ports:SettlementPorts,scope:SettlementScope&{firstDurationMs:number;secondDurationMs:number},qaEnabled=false){
+ if(!scope||![scope.firstDurationMs,scope.secondDurationMs].every(n=>Number.isSafeInteger(n)&&n>=1000&&n<=300000))
+  fail('invalid_exact_continuation_window');
+ return reviewSettlement(pool,ports,scope,qaEnabled,undefined,undefined,false,undefined,undefined,undefined,
+  {firstDurationMs:scope.firstDurationMs,secondDurationMs:scope.secondDurationMs});
+}
 async function reviewSettlement(pool:ChestPoolV70,ports:{
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
  resolveEntropyKey(version:string):Uint8Array;
-},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false,incremental?:IncrementalReviewRequest23,queueHandoff?:'handoff'|'tail'|'mixed'|'repeated',mixedCheckpoint?:MixedReviewRequest23){
+},scope:SettlementScope,qaEnabled:boolean,requiredSet?:PartyHuntSettlementSet23,checkpoint?:PartySettlementCheckpointRequest23,boundaryComparison=false,incremental?:IncrementalReviewRequest23,queueHandoff?:'handoff'|'tail'|'mixed'|'repeated',mixedCheckpoint?:MixedReviewRequest23,exactContinuation?:{firstDurationMs:number;secondDurationMs:number}){
  if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');
  if(!scope||!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!Number.isSafeInteger(scope.expectedRevision)||scope.expectedRevision<1||
   typeof ports?.verifyDisposableFixture!=='function'||typeof ports.resolveEntropyKey!=='function')fail('invalid_scope');
@@ -128,6 +138,48 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
   assertCompactRuntimeSupportV2(profile,'hunt');
   if(digest(profile)!==digest(frozen.compactSkills))fail('frozen_skills_not_current');
   const equipmentDigest=digest(verified),startedAtMs=activity.lastClaimAtMs;
+  if(exactContinuation){
+   const firstEnd=startedAtMs+exactContinuation.firstDurationMs,secondEnd=firstEnd+exactContinuation.secondDurationMs;
+   if(secondEnd>now||secondEnd-startedAtMs>offlineCapSeconds(state)*1000)fail('exact_continuation_horizon');
+   const run=(source:GameState,initial:PartyHuntBoundaryCursor23,stepMs:number)=>{
+    let cursor=initial;
+    while(cursor.throughMs<cursor.endMs&&!cursor.stoppedReason){
+     const before=cursor.throughMs;
+     cursor=advancePartyHuntBoundaryReview23(source,cursor,Math.min(cursor.endMs,before+stepMs)).cursor;
+     if(cursor.throughMs<=before&&!cursor.stoppedReason)fail('exact_continuation_no_progress');
+    }
+    return cursor;
+   };
+   const summarize=(stepMs:number)=>{
+    const initial=beginPartyHuntBoundaryReview23(state,firstEnd,setId),first=run(state,initial,stepMs);
+    const rebased=rebasePartyHuntCompletedClaimReview23(state,first,secondEnd);
+    if(rebased.cursor.completed.length||rebased.cursor.foodSpent.length||rebased.cursor.preparationEncounters||
+     rebased.cursor.startMs!==firstEnd||rebased.cursor.resumeBase?.startedAtMs!==activity.startedAtMs||
+     rebased.cursor.resumeBase?.sessionKills!==first.completed.length||
+     digest(rebased.cursor.offensive??null)!==digest(first.offensive??null)||
+     digest(rebased.cursor.barrier??null)!==digest(first.barrier??null))
+     fail('exact_continuation_invalid_rebase');
+    const next=run(rebased.source,rebased.cursor,stepMs);
+    const settled=projectPartyHuntBoundaryReward23(rebased.source,next);
+    if(!settled.state.character||!rebased.source.character||
+     settled.reward.kills!==next.completed.length||
+     settled.state.character.xp-rebased.source.character.xp!==settled.reward.xp||
+     rebased.source.character.xp-character.xp!==rebased.firstReward.xp||
+     next.completed.some(row=>row.atMs<=firstEnd))fail('exact_continuation_reward_scope');
+    return {reward:settled.reward,projectedSaveDigest:digest(settled.state),characterXp:settled.state.character.xp,
+     gold:settled.state.character.gold,hp:settled.state.character.currentHp,barrier:next.barrier??null,
+     first:{reward:rebased.firstReward,cursorDigest:digest(first),settledSourceDigest:digest(rebased.source),throughMs:firstEnd},
+     second:{cursorDigest:digest(next),throughMs:next.throughMs,sessionKillsBefore:rebased.cursor.resumeBase!.sessionKills,
+      sessionChampionsBefore:rebased.cursor.resumeBase!.sessionChampions}};
+   };
+   const baseline=summarize(1739),projected=summarize(19031);
+   if(digest(baseline)!==digest(projected)||digest(state)!==sourceDigest)fail('exact_continuation_partition_diverged');
+   await tx.query('ROLLBACK');began=false;
+   return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
+    equipmentDigest,startedAtMs,throughMs:secondEnd,baseline,projected,truncated:secondEnd<now,
+    continuationReview:{mode:'same_signature_distinct_partitions' as const,firstEnd,secondEnd,terminalComparisonPassed:true as const,
+     liveContinuationAuthorized:false as const},reviewOnly:true as const,rewardsGranted:false as const,saveChanged:false as const};
+  }
   if(mixedCheckpoint){
    type Lane={state:GameState;legs:number;noncombatSteps:number;tailPending:boolean;throughMs:number;done:boolean;reason:string|null;
     noncombatReceipt:string|null;auditDigest:string|null;

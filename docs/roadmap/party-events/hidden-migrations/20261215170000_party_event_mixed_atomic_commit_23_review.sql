@@ -59,11 +59,37 @@ BEGIN
   OR NEW.result->>'planDigest' IS DISTINCT FROM NEW.plan_digest
   OR NEW.result->'shadowOnly' IS DISTINCT FROM 'true'::jsonb
   OR NEW.result->'rewardsGranted' IS DISTINCT FROM 'false'::jsonb
+  OR NEW.result->'saveChanged' IS DISTINCT FROM 'false'::jsonb
+  OR NEW.result->'canonicalCommitAuthorized' IS DISTINCT FROM 'false'::jsonb
  THEN RAISE EXCEPTION 'PE23_SHADOW_RECEIPT'; END IF;
  RETURN NEW;
 END; $shadow23$;
 CREATE TRIGGER party_event_mixed_shadow_receipt_guard_23 BEFORE INSERT ON private.party_event_mixed_shadow_receipts_23
  FOR EACH ROW EXECUTE FUNCTION private.guard_party_event_mixed_shadow_receipt_23();
+-- A head may be initialized and then updated inside the transaction, but
+-- neither an initial-only head nor a CAS without its matching receipt may
+-- commit. Check the FINAL row at deferred constraint execution time.
+CREATE FUNCTION private.require_party_event_mixed_shadow_receipt_23() RETURNS trigger
+ LANGUAGE plpgsql SET search_path='' AS $shadow23$
+DECLARE h private.party_event_mixed_shadow_heads_23%ROWTYPE;
+BEGIN
+ SELECT * INTO h FROM private.party_event_mixed_shadow_heads_23
+ WHERE account_id=NEW.account_id AND source_revision=NEW.source_revision;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ IF h.revision<>h.source_revision+1 OR NOT EXISTS(
+  SELECT 1 FROM private.party_event_mixed_shadow_receipts_23 r
+  WHERE r.account_id=h.account_id AND r.source_revision=h.source_revision
+   AND r.character_id=h.character_id AND r.source_digest=h.source_digest
+   AND r.result->>'projectedSaveDigest'=h.state_digest
+   AND r.result->>'nextWalletGold'=h.wallet_gold::text
+   AND r.result->>'nextRevision'=h.revision::text
+ ) THEN RAISE EXCEPTION 'PE23_SHADOW_ATOMIC_RECEIPT_REQUIRED'; END IF;
+ RETURN NULL;
+END; $shadow23$;
+CREATE CONSTRAINT TRIGGER party_event_mixed_shadow_atomic_receipt_23
+ AFTER INSERT OR UPDATE ON private.party_event_mixed_shadow_heads_23
+ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION private.require_party_event_mixed_shadow_receipt_23();
+REVOKE ALL ON FUNCTION private.require_party_event_mixed_shadow_receipt_23() FROM PUBLIC,anon,authenticated,service_role;
 CREATE TRIGGER party_event_mixed_shadow_receipt_immutable_23 BEFORE UPDATE ON private.party_event_mixed_shadow_receipts_23
  FOR EACH ROW EXECUTE FUNCTION private.party_event_progress_immutable_v14();
 ALTER TABLE private.party_event_mixed_shadow_heads_23 ENABLE ROW LEVEL SECURITY;

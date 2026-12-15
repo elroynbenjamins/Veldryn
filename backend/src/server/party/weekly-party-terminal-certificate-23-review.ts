@@ -210,7 +210,7 @@ export function createPartyCertificateFinalizerPorts23(config:{
     !whole(Number(r.recorded_ms),c.certifiedAtMs,actual.nowMs)||
     (c.outcome!=='not_attempted'&&actual.stage!==3))fail('certificate_source_changed');
    return {source:'independent-party-finalization-authority-23',...scope,planDigest:c.planDigest,
-    certifiedAtMs:c.certifiedAtMs,activityDrained:true,outcome:c.outcome,
+    family:actual.family as CertifiedPartyFinalizationSource23['family'],certifiedAtMs:c.certifiedAtMs,activityDrained:true,outcome:c.outcome,
     canonicalFinaleReceiptId:c.outcome==='not_attempted'?null:c.certificateId,
     canonicalFinaleDigest:c.outcome==='not_attempted'?null:digest(c),
     canonicalFinaleRuleset:c.combatRuleset,frozenLevels:actual.frozenLevels};

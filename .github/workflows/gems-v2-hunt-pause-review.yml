@@ -55,4 +55,54 @@ jobs:
       - name: Check release source was restored
         if: always()
         run: git diff --exit-code -- apps/mobile/src/content/gem-transition-v2.ts
-# Review only. No credentials, hosted calls, release activation, generated commits or deployment.
+      - name: Rebuild all canonical gate-off Edge candidates and verify deterministic bytes
+        run: |
+          set -euo pipefail
+          f=apps/mobile/src/content/gem-transition-v2.ts
+          for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2; do
+            grep -Fxq "export const $flag:boolean=false;" "$f"
+          done
+          node tools/build-online.mjs
+          node tools/build-choice-edge.mjs
+          node tools/verify-gameplay-edge.mjs
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+          bundles=(backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts)
+          sha256sum "${bundles[@]}" > "$RUNNER_TEMP/gems-pause-gate-off.sha256"
+          node tools/build-online.mjs
+          node tools/build-choice-edge.mjs
+          sha256sum -c "$RUNNER_TEMP/gems-pause-gate-off.sha256"
+          unexpected=$(git diff --name-only | grep -Ev '^backend/supabase/functions/(gameplay|coop|choice-loadouts)/index\.ts || true)
+          test -z "$unexpected"
+      - name: Preserve verified default-off Edge bytes
+        uses: actions/upload-artifact@v4
+        with:
+          name: gems-pause-gate-off-edge-bundles
+          path: |
+            backend/supabase/functions/gameplay/index.ts
+            backend/supabase/functions/coop/index.ts
+            backend/supabase/functions/choice-loadouts/index.ts
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify actual paused native Edge builds in ephemeral checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          f=apps/mobile/src/content/gem-transition-v2.ts
+          bundles=(backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts)
+          trap 'git restore -- "$f" "${bundles[@]}"' EXIT
+          for flag in GEM_TRANSITION_ENABLED_V2 NATIVE_STAT_GEMS_ENABLED_V2 NATIVE_EFFECT_GEMS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_ENABLED_V2 NATIVE_HUNT_GEM_REWARDS_PAUSE_NEXT_INTERVAL_V2; do
+            grep -Fxq "export const $flag:boolean=false;" "$f"
+            sed -i "s/export const $flag:boolean=false;/export const $flag:boolean=true;/" "$f"
+          done
+          node tools/build-online.mjs
+          node tools/build-choice-edge.mjs
+          node tools/verify-gameplay-edge.mjs
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+          sha256sum "${bundles[@]}" > "$RUNNER_TEMP/gems-pause-gate-on.sha256"
+          node tools/build-online.mjs
+          node tools/build-choice-edge.mjs
+          sha256sum -c "$RUNNER_TEMP/gems-pause-gate-on.sha256"
+      - name: Verify no release source or tracked bundle changes remain
+        if: always()
+        run: git diff --exit-code -- apps/mobile/src/content/gem-transition-v2.ts backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts
+# Review only. Read-only token, no hosted calls, release activation, generated commits or deployment.

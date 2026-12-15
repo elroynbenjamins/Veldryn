@@ -12,7 +12,7 @@ export type PartyMixedCheckpointRequest23=Scope&({kind:'begin';durationMs:number
 type Authority={sourceDigest:string;equipmentDigest:string;buildDigest:string;startedAtMs:number;now:number;maxDurationMs:number};
 type Frozen={version:typeof version;scope:Scope;sourceDigest:string;equipmentDigest:string;buildDigest:string;startedAtMs:number;endMs:number;partition:PartyMixedPartition23};
 type Pair={baseline:unknown;projected:unknown};
-type Session={id:string;snapshot:unknown;snapshot_digest:string}&Record<string,unknown>;
+type Session={id:string;character_id:string;source_revision:string;started_ms:string;end_ms:string;snapshot:unknown;snapshot_digest:string}&Record<string,unknown>;
 type Step={sequence:number;prior_digest:string|null;projection:unknown;checkpoint_digest:string}&Record<string,unknown>;
 const sha=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
@@ -44,7 +44,7 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
   return json;
  };
  const scope:Scope={accountId:request.accountId,characterId:request.characterId,expectedRevision:request.expectedRevision,requestId:request.requestId};
- const readSession=()=>tx.query<Session>('SELECT id::text AS id,snapshot,snapshot_digest FROM private.party_event_mixed_review_sessions_23 WHERE account_id=$1::uuid AND request_id=$2 FOR UPDATE',[scope.accountId,scope.requestId]);
+ const readSession=()=>tx.query<Session>('SELECT id::text AS id,character_id::text AS character_id,source_revision::text AS source_revision,started_ms::text AS started_ms,end_ms::text AS end_ms,snapshot,snapshot_digest FROM private.party_event_mixed_review_sessions_23 WHERE account_id=$1::uuid AND request_id=$2 FOR UPDATE',[scope.accountId,scope.requestId]);
  let sessions=(await readSession()).rows,created=false,wrote=false;
  if(sessions.length>1)fail('ambiguous_session');
  if(!sessions.length){
@@ -63,6 +63,7 @@ export async function runPartyMixedCheckpoint23<P extends Pair>(tx:ChestSqlV70,r
  }
  const s=sessions[0],f=decode<Frozen>(s.snapshot);
  if(!uuid(s.id)||!f||f.version!==version||digest(f)!==s.snapshot_digest||digest(f.scope)!==digest(scope)||
+  s.character_id!==scope.characterId||Number(s.source_revision)!==scope.expectedRevision||Number(s.started_ms)!==f.startedAtMs||Number(s.end_ms)!==f.endMs||
   f.sourceDigest!==authority.sourceDigest||f.equipmentDigest!==authority.equipmentDigest||f.buildDigest!==authority.buildDigest||
   f.startedAtMs!==authority.startedAtMs||!int(f.endMs-f.startedAtMs,1000,authority.maxDurationMs)||f.endMs>authority.now||
   (f.partition!=='standard'&&f.partition!=='offset')||

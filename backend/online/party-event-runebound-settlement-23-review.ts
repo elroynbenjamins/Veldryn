@@ -141,6 +141,8 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      if(!hero||hero.id!==scope.characterId||lane.state.account.longTermAccountScopeId!==scope.accountId||
       !Number.isSafeInteger(lane.legs)||lane.legs<0||lane.legs>32||
       !Number.isSafeInteger(lane.noncombatSteps)||lane.noncombatSteps<0||lane.noncombatSteps>64||typeof lane.tailPending!=='boolean'||
+      (lane.legs+lane.noncombatSteps===0?lane.auditDigest!==null:typeof lane.auditDigest!=='string'||!/^[a-f0-9]{64}$/.test(lane.auditDigest))||
+      (lane.legs===0?lane.receipt!==null:!lane.receipt)||(lane.noncombatSteps===0?lane.noncombatReceipt!==null:typeof lane.noncombatReceipt!=='string'||!/^[a-f0-9]{64}$/.test(lane.noncombatReceipt))||
       (lane.tailPending&&(lane.done||!a||a.kind==='combat'||a.lastClaimAtMs!==lane.throughMs||lane.throughMs>=endMs||!!lane.cursor||!!lane.recovery))||
       !Number.isSafeInteger(lane.throughMs)||lane.throughMs<startedAtMs||lane.throughMs>endMs||
       typeof lane.done!=='boolean'||(a&&a.lastClaimAtMs>endMs)||
@@ -221,6 +223,8 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      return {...prior,state:current,throughMs:cursor.throughMs,recovery:null,cursor,cursorSourceDigest:frozenSourceDigest,cursorEquipmentDigest:verifiedEquipmentDigest};
     }
     if(!final?.character||result.first.reward.kills!==result.first.cursor.completed.length||
+     (prior.cursor&&(result.first.cursor.throughMs<prior.cursor.throughMs||result.first.cursor.completed.length<prior.cursor.completed.length||
+      prior.cursor.completed.some((row,i)=>{const n=result.first.cursor.completed[i];return !n||row.atMs!==n.atMs||row.candy!==n.candy||row.champion!==n.champion;})))||
      (result.nextCombat&&(final.character.activityQueue?.length??0)>=(hero.activityQueue?.length??0)))fail('mixed_checkpoint_invalid_leg');
     const next=final.activity,throughMs=next?.lastClaimAtMs??endMs;
     const updated:Lane={...prior,state:final,legs:prior.legs+1,throughMs,tailPending:result.tailPending,done:!result.nextCombat&&!result.tailPending,reason:result.nextCombat||result.tailPending?null:'terminal_projection',

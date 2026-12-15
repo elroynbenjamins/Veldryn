@@ -9,6 +9,15 @@ import {packPartyIncrementalLane23,unpackPartyIncrementalLane23} from './party-e
 type Lane={state:GameState;cursor:PartyHuntBoundaryCursor23|null;legs:number;done:boolean};
 type Pair={baseline:Lane;projected:Lane};
 type PackedLane<L extends Lane>={kind:'unchanged'}|{kind:'update';stateRef:string;state?:GameState;cursor:unknown;rest:Omit<L,'state'|'cursor'>};
+// Cache only states validated and recursively frozen by this decoder. A
+// reused reference cannot change between records, so do not sort/hash its
+// entire inventory and account history hundreds of times during restore.
+const verifiedStateRefs=new WeakMap<GameState,string>();
+function freezeState(value:unknown):void{
+ if(!value||typeof value!=='object'||Object.isFrozen(value))return;
+ for(const child of Object.values(value))freezeState(child);
+ Object.freeze(value);
+}
 function fail():never{throw Error('party_mixed_codec_23_invalid');}
 const sha=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 function pack<L extends Lane>(lane:L,prior?:L):PackedLane<L>{
@@ -30,10 +39,14 @@ function unpack<L extends Lane>(raw:unknown,prior?:L):L{
  if(row.kind!=='update'||!sha(row.stateRef)||!row.rest||typeof row.rest!=='object'||
   Object.keys(row).some(k=>!['kind','stateRef','state','cursor','rest'].includes(k))||
   Object.hasOwn(row.rest,'state')||Object.hasOwn(row.rest,'cursor')||!Object.hasOwn(row,'cursor'))fail();
- const state=row.state??prior?.state;
- if(!state||digest(state)!==row.stateRef)fail();
+ const supplied=Object.hasOwn(row,'state');
+ const state=supplied?row.state:prior?.state;
+ if(!state||typeof state!=='object'||Array.isArray(state))fail();
+ const known=verifiedStateRefs.get(state);
+ if((known??digest(state))!==row.stateRef)fail();
+ if(!known){freezeState(state);verifiedStateRefs.set(state,row.stateRef);}
  const preceding=prior?.cursor&&prior.legs===row.rest.legs?prior.cursor:undefined;
- if(preceding&&row.cursor!==null&&row.state!==undefined)fail();
+ if(preceding&&row.cursor!==null&&supplied)fail();
  const cursor=row.cursor===null?null:unpackPartyIncrementalLane23(row.cursor,preceding,true);
  return {...row.rest,state,cursor} as L;
 }

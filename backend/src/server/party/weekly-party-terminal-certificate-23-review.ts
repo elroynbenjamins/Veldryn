@@ -4,9 +4,9 @@
  * keys belong here. QA replay hashes alone are never accepted.
  * Call with a consistent caller-owned transaction. */
 import {createPublicKey,verify} from 'node:crypto';
-import type {ChestSqlV70} from '../loot/chest-postgres-store-v70';
+import type {ChestPoolV70,ChestSqlV70} from '../loot/chest-postgres-store-v70';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
-import type {CertifiedPartyFinalizationSource23,PartyFinalizerPorts23} from './weekly-party-finalizer-23-review';
+import {finalizeAndRecordPartyEarnedWeek23,type CertifiedPartyFinalizationSource23,type PartyFinalizerPorts23} from './weekly-party-finalizer-23-review';
 export const PARTY_TERMINAL_CERTIFICATE_23_RELEASED=false;
 const version='party-terminal-certificate-23-review' as const;
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
@@ -184,4 +184,16 @@ export function createPartyCertificateFinalizerPorts23(config:{
     canonicalFinaleRuleset:c.combatRuleset,frozenLevels:actual.frozenLevels};
   },
  };
+}
+
+/** Private worker entrypoint shares the exact same public-key verification
+ * as the reward runtime. No generic trusted-result callback, public route,
+ * schedule, secret signing key or automatic promotion of a QA replay. */
+export async function finalizeCertifiedPartyWeek23(
+ pool:ChestPoolV70,config:Parameters<typeof createPartyCertificateFinalizerPorts23>[0],
+ scope:Scope,qaEnabled=false,
+){
+ gate(qaEnabled);
+ return finalizeAndRecordPartyEarnedWeek23(pool,
+  createPartyCertificateFinalizerPorts23(config,qaEnabled),scope,qaEnabled);
 }

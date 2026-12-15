@@ -34,12 +34,12 @@ export function StatTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:{
  const [level,setLevel]=useState(ownLevel);
  const [taken,setTaken]=useState<readonly string[]>(()=>picks.get(classId)??[]);
  useEffect(()=>{setLevel(ownLevel);setTaken(picks.get(classId)??[]);},[classId,ownLevel]);
- useEffect(()=>{setTaken(current=>statTreeSanitizeV2(tree,current,level));},[tree,level]);
+ useEffect(()=>{setTaken(current=>statTreeSanitizeV2(tree,current,level,true));},[tree,level]);
  useEffect(()=>{picks.set(classId,taken);},[classId,taken]);
  return <GameModalSurface visible={visible} presentation="fullscreen" reduceMotion={reduceMotion} onClose={onClose}>
-  <GameModalHeader eyebrow="2.0 TEST · STAT TREE" title={tree.name} onClose={onClose}/>
+  <GameModalHeader eyebrow="2.1 TEST · STAT TREE" title={tree.name} onClose={onClose}/>
   <ScrollView style={{flex:1}} contentContainerStyle={{padding:spacing.md,paddingBottom:spacing.xl,width:'100%',maxWidth:560,alignSelf:'center'}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   <StatTreeBoardV2 classId={classId} level={level} taken={taken} onChange={setTaken}
+   <StatTreeBoardV2 classId={classId} level={level} taken={taken} onChange={setTaken} showTalentDraftPreview
     footer={<SectionV2 title="Tester tools" domain="quests"><TestLevelPicker ownLevel={ownLevel} level={level} onChange={setLevel}/></SectionV2>}/>
   </ScrollView>
  </GameModalSurface>;

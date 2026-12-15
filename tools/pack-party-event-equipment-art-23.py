@@ -61,11 +61,11 @@ def main():
             or approvals.get("style") != STYLE):
         raise ValueError("invalid_art_policy")
     rows = {r["id"]: r for r in manifest["rows"]}
-    if (len(rows) != len(manifest["rows"]) or len(rows) != 100
+    if (len(rows) != len(manifest["rows"]) or len(rows) != 60
             or any(r["id"] != f"EQ2_PE_T{r['tier']}_{r['pieceId'][3:]}"
                    or r["master"] != r["id"] + ".png"
                    or r["runtime"] != f"apps/mobile/assets/equipment-v2/party-events/{r['id']}.webp"
-                   or r["tier"] not in range(1, 6)
+                   or r["tier"] not in manifest["familyTiers"].get(r["family"], [])
                    or r["slot"] not in ("boots", "gloves", "cape", "ring", "amulet")
                    for r in rows.values())):
         raise ValueError("invalid_manifest")

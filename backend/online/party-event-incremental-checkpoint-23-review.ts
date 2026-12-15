@@ -38,8 +38,8 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
  tx:ChestSqlV70,request:PartyIncrementalCheckpointRequest23,authority:Authority,engine:{
  begin(endMs:number):P;
  advance(previous:P,throughMs:number,endMs:number):P;
- validate(projection:P,throughMs:number,endMs:number):void;
- validateTransition(previous:P,next:P):void;
+ validate(projection:P,throughMs:number,endMs:number,verifiedPrefix?:P):void;
+ validateTransition(previous:P,next:P,decodedAppend?:boolean):void;
  encode(projection:P,previous?:P):unknown;
  decode(raw:unknown,previous?:P):P;
  verifyTerminal(projection:P,throughMs:number,endMs:number):void;
@@ -107,8 +107,11 @@ export async function runPartyIncrementalCheckpoint23<P extends {baseline:unknow
   const projection=engine.decode(raw,previous?.projection);
   if(!projection||!projection.baseline||!projection.projected||digest(engine.encode(projection,previous?.projection))!==digest(raw))
    fail('noncanonical_cursor_encoding');
-  engine.validate(projection,at,f.endMs);
-  if(previous)engine.validateTransition(previous.projection,projection);
+  // The canonical append decoder has already reconstructed and verified
+  // the exact preceding history. Revalidate only newly decoded completions.
+  // New simulation output still receives full validation before encoding.
+  engine.validate(projection,at,f.endMs,previous?.projection);
+  if(previous)engine.validateTransition(previous.projection,projection,true);
   else if(digest(engine.begin(f.endMs))!==digest(projection))fail('initial_cursor_diverged');
   return {step,projection};
  }

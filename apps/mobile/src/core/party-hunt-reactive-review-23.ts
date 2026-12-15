@@ -37,7 +37,15 @@ export interface HuntOffensiveReviewClock23 {
  readonly checkpoint:HuntOffensiveCheckpoint23;
  readonly wallAtWorkMs?:(relativeWorkMs:number)=>number;
 }
+/** Prefix after each actual authored cast; not a persistent cursor. */
+export interface HuntOffensiveCastReview23{
+ readonly atMs:number;
+ readonly castCount:number;
+ readonly procCount:number;
+ readonly lastProcAtMs:number|null;
+}
 export interface HuntPartyOffensiveRuntime23 {
+ readonly casts:readonly HuntOffensiveCastReview23[];
  checkpoint(endRelativeMs:number):HuntOffensiveCheckpoint23;
  onResolvedCast(nowMs:number,abilityId:string,readyAtMs:number):number;
  directMultiplier(nowMs:number,authoredAbility:boolean,targetHp:number,targetMaxHp:number):number;
@@ -67,9 +75,10 @@ export function createHuntPartyOffensiveRuntime23(seed:string,review:HuntPartySe
   return t;
  };
  if(wall(0)!==startMs)throw Error('party_hunt_clock_origin');
- const procs:HuntSetProc23[]=[];
+ const procs:HuntSetProc23[]=[],casts:HuntOffensiveCastReview23[]=[];
+ const recordCast=(atMs:number)=>casts.push({atMs,castCount:castIndex,procCount:procs.length,lastProcAtMs:Number.isFinite(lastProc)?lastProc:null});
  return {
-  procs,
+  procs,casts,
   checkpoint(endRelativeMs){
    const throughMs=wall(endRelativeMs);
    if(throughMs<lastCast)throw Error('party_hunt_future_cast_checkpoint');
@@ -91,8 +100,10 @@ export function createHuntPartyOffensiveRuntime23(seed:string,review:HuntPartySe
     const refund=Math.floor(Math.max(0,readyAtMs-nowMs)*.15);
     procs.push({atMs:at,kind:'cooldown_refund',abilityId,amount:refund});
     // A cast whose cooldown elapsed during its wind-up stays ready.
+    recordCast(at);
     return Math.max(nowMs,readyAtMs-refund);
    }
+   recordCast(at);
    return readyAtMs;
   },
   directMultiplier(nowMs,authoredAbility,targetHp,targetMaxHp){

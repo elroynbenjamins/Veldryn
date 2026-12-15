@@ -1,5 +1,5 @@
 import {random01} from './rng';
-import {createHuntPartyOffensiveRuntime23,type HuntPartySetReview23,type HuntSetProc23,type HuntPartyOffensiveRuntime23,type HuntOffensiveCheckpoint23,type HuntOffensiveReviewClock23} from './party-hunt-reactive-review-23';
+import {createHuntPartyOffensiveRuntime23,type HuntPartySetReview23,type HuntSetProc23,type HuntPartyOffensiveRuntime23,type HuntOffensiveCheckpoint23,type HuntOffensiveReviewClock23,type HuntOffensiveCastReview23} from './party-hunt-reactive-review-23';
 import {balanceZone} from './balance-zone';
 import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierSumV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronProcV2,compactIronDefensiveHuntV2,compactDirectGuardTimelineV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
@@ -47,7 +47,7 @@ export interface RegionalHuntOptions {
 /** Search time of a new character's first encounter after starting a hunt. */
 export const QUICK_FIRST_SEARCH_SECONDS=1.5;
 export interface RegionalHuntStrike {
-  actor:'player'|'enemy'; atSeconds:number; damage:number; critical:boolean; missed?:boolean; activeAbility?:HuntActiveAbility; incomingScale?:number; ironWardSum?:number; resourceBefore?:number; resourceAfter?:number; resourceSpent?:number; selfHeal?:{id:string;name:string;coeff:number}; selfShield?:{id:string;name:string;coeff:number};
+  actor:'player'|'enemy'; partyReviewCastCount?:number; atSeconds:number; damage:number; critical:boolean; missed?:boolean; activeAbility?:HuntActiveAbility; incomingScale?:number; ironWardSum?:number; resourceBefore?:number; resourceAfter?:number; resourceSpent?:number; selfHeal?:{id:string;name:string;coeff:number}; selfShield?:{id:string;name:string;coeff:number};
 }
 export interface RegionalHuntPlan {
   cycleSeconds:number; searchSeconds:number; fightSeconds:number;
@@ -63,11 +63,11 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
  return planRegionalHunt(options);
 }
 /** Private balance comparison only; never used by claim or UI projection. */
-export function regionalHuntSetPlanReview23(options:RegionalHuntOptions,review:HuntPartySetReview23,clock?:HuntOffensiveReviewClock23):{plan:RegionalHuntPlan;procs:readonly HuntSetProc23[];nextCheckpoint:HuntOffensiveCheckpoint23;reviewOnly:true}{
+export function regionalHuntSetPlanReview23(options:RegionalHuntOptions,review:HuntPartySetReview23,clock?:HuntOffensiveReviewClock23):{plan:RegionalHuntPlan;procs:readonly HuntSetProc23[];casts:readonly HuntOffensiveCastReview23[];nextCheckpoint:HuntOffensiveCheckpoint23;reviewOnly:true}{
  if(!options.compactSkills)throw Error('party_hunt_review_requires_compact_skills');
  const runtime=createHuntPartyOffensiveRuntime23(options.seed,review,clock);
  const plan=planRegionalHunt(options,runtime);
- return {plan,procs:[...runtime.procs],nextCheckpoint:runtime.checkpoint(Math.round(plan.cycleSeconds*1000)),reviewOnly:true};
+ return {plan,procs:[...runtime.procs],casts:[...runtime.casts],nextCheckpoint:runtime.checkpoint(Math.round(plan.cycleSeconds*1000)),reviewOnly:true};
 }
 function planRegionalHunt(options:RegionalHuntOptions,setRuntime?:HuntPartyOffensiveRuntime23):RegionalHuntPlan{
   if(options.compactSkills)assertCompactRuntimeSupportV2(options.compactSkills,'hunt');
@@ -200,7 +200,7 @@ function planRegionalHunt(options:RegionalHuntOptions,setRuntime?:HuntPartyOffen
     if(skill&&landed&&enemyHp>damage)compactApplyPeriodicV2(dots,compactDotEntriesV2(skill,atSeconds*1000,options.playerHit,options.treeDamage));
     // Preserve the resolved swing even when the accuracy roll fails. A miss
     // is a zero-damage playback event, never a fabricated hit or extra time.
-    strikes.push({actor:'player',atSeconds,damage,critical,...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill?.selfShieldCoeff?{selfShield:{id:skill.id,name:skill.name,coeff:skill.selfShieldCoeff*spent.scale}}:{}),...(skill?.selfHealCoeff?{selfHeal:{id:skill.id,name:skill.name,coeff:skill.selfHealCoeff*spent.scale}}:{}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
+    strikes.push({actor:'player',atSeconds,damage,critical,...(skill&&setRuntime?{partyReviewCastCount:setRuntime.casts[setRuntime.casts.length-1].castCount}:{}),...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill?.selfShieldCoeff?{selfShield:{id:skill.id,name:skill.name,coeff:skill.selfShieldCoeff*spent.scale}}:{}),...(skill?.selfHealCoeff?{selfHeal:{id:skill.id,name:skill.name,coeff:skill.selfHealCoeff*spent.scale}}:{}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
     if(damage>0)enemyHp-=damage;
     finishSeconds=atSeconds;
     if(timedHaste)nextPlayerSeconds=round(atSeconds+Math.max(1,interval/compactHasteScaleV2(modifiers,atSeconds*1000)));

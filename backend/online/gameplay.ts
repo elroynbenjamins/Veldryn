@@ -1,28 +1,18 @@
-import {applySettledIronwoodStoryReview} from './scouting-ironwood-story-review';
 import {COMPACT_WIRE_MODE_V1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {encodeGameplayWireV1,matchingWireBaselineV1} from './compact-gameplay-wire-v1';
 import {executeUltraLuxeFullSetCommand,executeUltraLuxeUndoCommand,FullSetCommandError} from './ultra-luxe-full-set-command';
-import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_UNDO_COMMAND,ULTRA_LUXE_UNDO_PREFIX,ULTRA_LUXE_REQUEST_PREFIX,canonicalUltraLuxeCollection} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
-import {reconcileAccountProfileIcon} from '../../apps/mobile/src/core/profile-icons';
+import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_UNDO_COMMAND,ULTRA_LUXE_UNDO_PREFIX,ULTRA_LUXE_REQUEST_PREFIX} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
 import {executeGameCommand,validateGameCommand,type GameCommandResult} from '../../apps/mobile/src/core/game-commands';
 import {migrateRetiredCompanionSupplies} from '../../apps/mobile/src/core/retired-companion-supplies';
 import {redeemRemembranceReward,type TrustedRemembranceContext} from './remembrance-redemption';
 import {buildRemembranceFestivalView} from './remembrance-view';
 import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
-import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
-import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
-import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import type {SoloHuntTreeContextV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
-import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
-import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
 import type {GameState} from '../../apps/mobile/src/core/types';
-import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
-import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
-import {snapshotEarnedLegacySeasonalClaims} from '../../apps/mobile/src/core/legacy-seasonal-claim';
-import {restoreCumulativeMonsterUnlocks} from '../../apps/mobile/src/core/world-navigation';
 
 import {hashGameplayCommandV145,projectGameplayCommandV145} from './gameplay-command-projection-v145';
+import {prepareGameplayStateV147,type LoadedGame} from './gameplay-state-preparation-v147';
 
 /** Internal, account-scoped staging handoff. Never supplied by request data.
  * Selection must be stable for the entire account and exclusive across all
@@ -74,7 +64,6 @@ export interface GameplayServices{
  background?(work:Promise<unknown>):void;
 }
 export class GameplayError extends Error{constructor(message:string,readonly status=400){super(message);}}
-interface LoadedGame {frostfallRedeemWindow?:unknown;ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -179,59 +168,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    services.rpc<LoadedGame>(loadRpc,{p_account_id:accountId}),
    request.method==='GET'?recordActivity('foreground'):Promise.resolve(),
   ]);
-  // A stored legacy claim must be frozen using trusted server data BEFORE the
-  // old account projection is migrated to the currently active character.
-  if(privateGrants&&!Array.isArray(loaded.ultraLuxeCollectionIds))throw new Error('ultra_luxe_grant_projection_missing');
-  // Grant authority is independent of the combined-equip command kill switch.
-  // Never strip already-owned cosmetics or truncate the SQL CAS grant set
-  // when pausing only the full-set command. Unknown/duplicate rows fail closed.
-  const trustedCollectionIds=privateGrants?(loaded.ultraLuxeCollectionIds as unknown[]).map(id=>{
-   const canonicalId=canonicalUltraLuxeCollection(id);
-   if(!canonicalId||canonicalId!==id)throw Error('ultra_luxe_grant_projection_invalid');
-   return canonicalId;
-  }).sort():[];
-  if(new Set(trustedCollectionIds).size!==trustedCollectionIds.length)throw Error('ultra_luxe_grant_projection_invalid');
   failureStage='snapshot_projection';
-  const storedState=rebaseCombatGameState(privateGrants?withVerifiedUltraLuxeGrants(loaded.state??newGame(loaded.serverNow),trustedCollectionIds,true,true):loaded.state??newGame(loaded.serverNow));
-  const trustedState=request.method==='POST'
-    ?snapshotEarnedLegacySeasonalClaims(storedState,loaded.serverNow)
-    :storedState;
-  let state=reconcileAccountProfileIcon(restoreCumulativeMonsterUnlocks(ensurePersonalSeasonalState(trustedState)));
-  if(services.scoutingIronwoodStoryAuthority===true&&!adminQa&&loaded.state&&state.character&&loaded.characterId===state.character.id){
-   const evidence=await services.rpc<unknown>('scouting_ironwood_story_evidence_review_v1',{p_account_id:accountId,p_character_id:state.character.id});
-   state=applySettledIronwoodStoryReview(state,accountId,evidence);
-  }
-  state.account.longTermAccountScopeId=accountId;
-  // Re-evaluate the starter quest on trusted reads and commands, including returning players.
-  if(!adminQa&&loaded.state&&state.character&&loaded.characterId===state.character.id&&accountExplorationProgress(state)&&state.quests.some(q=>q.questId==='QST_003'&&(q.status==='active'||q.status==='locked')))state=refreshQuests(state);
-  state.account.guildMember=loaded.guildMember;
-  // Retain an already-ended event's server-issued timestamps for one-time
-  // post-grace settlements. Never retain an event still in progress if the
-  // authoritative schedule removed/disabled it early.
-  const previousEvent=state.account.liveEvent;
-  state.account.liveEvent=loaded.liveEvent??(previousEvent?.enabled&&loaded.serverNow>=previousEvent.endsAtMs?previousEvent:undefined);
-  state.account.eventCommunityProgressById=loaded.communityProgress;
-  if(state.character&&loaded.walletGold!==null)state.character.gold=loaded.walletGold;
-  // Authoritative Guild Skill bonuses for this one resolution. Always reset so a
-  // player who left a guild keeps no stale effects; best-effort so an
-  // unavailable projection never blocks a gameplay command. Zero while skills
-  // are unreleased, so this is a no-op until the database owner releases them.
-  state.guildSkillEffects=undefined;
-  // The two account-scoped projections are independent; fail closed individually.
-  state.winterHearthBonusWindows=undefined;
-  // Load the account-wide promotion with the authoritative save, including expired
-  // history for offline settlement. Never trust a stale saved projection. Invalid
-  // server data aborts the settlement instead of silently consuming boosted time.
-  state.frostfallRedeemWindow=validateFrostfallRedeemWindow(loaded.frostfallRedeemWindow===undefined?null:loaded.frostfallRedeemWindow);
-  if(state.account.guildMember){
-   await Promise.all([
-    (async()=>{try{state.guildSkillEffects=await services.rpc('guild_skill_effects_server_v1',{p_account_id:accountId});}catch{/* no bonus this resolution */}})(),
-    (async()=>{if(WINTER_HEARTH_GUILD_RELEASED){try{
-     const windows=await services.rpc<unknown>('winter_hearth_2026_bonus_windows_server_v1',{p_account_id:accountId});
-     state.winterHearthBonusWindows=validateWinterHearthBonusWindows(windows);
-    }catch{/* Fail closed: no unverified XP or gathering-speed bonus. */}}})(),
-   ]);
-  }
+  const {state,trustedCollectionIds}=await prepareGameplayStateV147({loaded,accountId,adminQa,privateGrants,forCommand:request.method==='POST',services});
   const readSnapshot={state,version:loaded.version,serverNow:loaded.serverNow,accountId};
   if(!body||!command){
    // Metadata only: do not persist effects in GameState or a command receipt.

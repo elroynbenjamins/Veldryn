@@ -15,6 +15,7 @@ import {createWorldBossReviewGatewayV131} from './world-boss-gateway-v131';
 import {createWorldBossOperatorJobsV144} from './world-boss-operator-jobs-v144';
 import type {WorldBossGameplayDispatchV145} from '../online/gameplay';
 import {hashGameplayCommandV145,projectGameplayCommandV145} from '../online/gameplay-command-projection-v145';
+import {createWorldBossGameplayPreparationV147,type WorldBossPreparationPolicyV147} from './world-boss-gameplay-preparation-v147';
 
 export const WORLD_BOSS_STAGING_ASSEMBLY_V142_LIVE=false as const;
 const TABLES=['events','accounts','point_contributors','point_donations','gathering_entitlements','gathering_loadouts','gathering_activity_snapshots','gathering_activity_receipts','gathering_moves','premium_cosmetic_purchases','wallets','rankings','replays','rosters','grants'] as const;
@@ -23,6 +24,8 @@ const FUNCTIONS=[
  'world_boss_v110.erasure_guards_present_v143()',
  'world_boss_v110.assert_account_writable_v143(uuid)',
  'world_boss_v110.reward_account_eligible_v144(uuid)',
+ 'public.load_online_game_server_v1(uuid)',
+ 'public.guild_skill_effects_server_v1(uuid)',
  'public.read_online_game_receipt_server_v1(uuid,text)',
  'public.commit_online_game_guild_pve_v1(uuid,bigint,bigint,text,text,jsonb,jsonb,uuid)'
 ] as const;
@@ -67,7 +70,7 @@ export async function inspectWorldBossStagingSchemaV142(pg:WorldBossPgV110){
  return {schemaReady:blockers.length===0,blockers};
 }
 type Economy=Required<Pick<WorldBossRuntimeConfigV110,'pointDebit'|'pointAccountRead'|'premiumCosmetics'|'grantDelivery'>>;
-type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'|'project'|'hashCommand'>;
+type Gameplay=Omit<WorldBossNormalGameplayPortV138,'verifyActivityFence'|'verifySwitchFence'|'verifyQueueFence'|'verifyAccountWritable'|'project'|'hashCommand'|'prepare'>;
 export interface WorldBossStagingConfigV142{
  enabled:boolean;
  environment:'staging';
@@ -76,6 +79,7 @@ export interface WorldBossStagingConfigV142{
  activity:Parameters<typeof createExistingWorldBossActivityPortsV137>[0];
  economy:Economy;
  gameplay:Gameplay;
+ preparationPolicy:WorldBossPreparationPolicyV147;
  /** Deployment-owned staging account selection, coordinated with all writers. */
  selectGameplayAccount:WorldBossGameplayDispatchV145['selectAccount'];
  verifyAccessToken:Parameters<typeof createWorldBossReviewGatewayV131>[0]['verifyAccessToken'];
@@ -117,6 +121,7 @@ export async function createWorldBossStagingAssemblyV142(c:WorldBossStagingConfi
  const runtime=createWorldBossRuntimeV110({enabled:true,pg:c.pg,chestSecret:c.chestSecret.slice(),pointEventsOnly:true,
   ...c.economy,grantDelivery:delivery,scheduledCharacterReader:activity.scheduledCharacterReader,gatheringActivityFence:activity.gatheringActivityFence,displayName:c.displayName});
  const normal=createWorldBossNormalGameplayV138(c.pg,{...c.gameplay,
+  prepare:createWorldBossGameplayPreparationV147(c.preparationPolicy),
   hashCommand:hashGameplayCommandV145,
   async project({accountId,source,prepared,result,nowMs}){
    return projectGameplayCommandV145({accountId,state:prepared.state,result,version:source.revision,serverNow:nowMs,adminQa:false});

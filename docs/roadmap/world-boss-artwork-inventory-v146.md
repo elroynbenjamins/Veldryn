@@ -26,3 +26,7 @@ asset branches for existing masters. No image bytes or render tests were
 inspected in this pass. Keep missing art as a glyph in developer preview;
 do not allow premium purchases on placeholder artwork. All release flags
 remain off.
+
+## V147 follow-up
+
+Main and feature branch share identical artwork manifest and staged identity blobs, with no fishing registrations. Found all three exact World Boss cache registrations in `apps/mobile/src/theme/regional-chest-art.ts`; authenticated raid chest rows now use these plus registered resource icons in receipts. No new images commissioned or rendered. Currency artwork and dedicated boss/cosmetic registrations remain outstanding.

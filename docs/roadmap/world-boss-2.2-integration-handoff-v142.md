@@ -59,3 +59,7 @@ The existing `backend/online/gameplay.ts` now accepts an optional server-owned `
 ## V146 transaction and art handoff
 
 `backend/review/world-boss-pg-adapter-v146.ts` implements the one-connection transaction contract against a host-supplied private PostgreSQL pool, with explicit READ COMMITTED, local timeouts, command-tag validation, rollback, rejection of concurrent/escaped transaction queries and discard on uncertain commit. No driver dependency, credentials, actual connection or Edge registration added. The host must provide a compatible dedicated pool and certify normal preparation, exclusive writer routing, receipt recovery and commerce. See `world-boss-artwork-inventory-v146.md` for exact branch registrations and remaining artwork verification. Collection preview now uses the 20 registered gathering icons instead of glyphs where available.
+
+## V147 shared preparation
+
+The existing handler and V142 assembly share `gameplay-state-preparation-v147.ts`. The assembled candidate calls actual `load_online_game_server_v1` and applicable guild/scouting projection RPCs on the same connection as settlement. Checks revision, character, wallet, activity and load clock; SQL errors fail closed. Real pool mounting, stable account selection, combat/commerce policy, cross-writer exclusivity, event-window races, preview and exact-head validation remain required. Host supplies server-owned preparation flags and randomness, not a second projection implementation.

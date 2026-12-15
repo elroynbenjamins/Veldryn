@@ -1,7 +1,9 @@
 /** Authenticated raid and collection review panels. Never mount with sample
  * data. A failed replay fetch is not a failed attack; reuse committed receipt. */
 import {useEffect,useRef,useState} from 'react';
-import {Pressable,Text,View} from 'react-native';
+import {Image,Pressable,Text,View} from 'react-native';
+import {worldBossCacheArt} from '../theme/regional-chest-art';
+import {resourceIconSource} from '../theme/resource-assets';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {WorldBossHeroPickerV128} from './WorldBossHeroPickerV128';
@@ -11,6 +13,7 @@ import type {WorldBossReviewClientV131} from '../online/world-boss-review-client
 import type {RaidViewV132,ChestViewV132} from '../online/world-boss-review-decode-v132';
 import type {WorldBossAttemptReceiptV108} from '../../../../backend/src/server/combat/v2/world-boss-season-v108';
 type Attack={requestId:string;characterIds:readonly string[]};
+const CACHE_ART_IDS={hollowroot:'WORLD_BOSS_CACHE_ROOTBOUND',sunscar:'WORLD_BOSS_CACHE_SUNFORGED',frostmarch:'WORLD_BOSS_CACHE_RIMEBOUND'} as const;
 export function WorldBossAuthenticatedRaidV132({client,eventId,reduceMotion=false}:{client:WorldBossReviewClientV131;eventId:string;reduceMotion?:boolean}){
  const C=useGameTheme(),language=useGameLanguage();
  const [view,setView]=useState<RaidViewV132|null>(null),[ids,setIds]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[stale,setStale]=useState(true);
@@ -58,8 +61,8 @@ export function WorldBossAuthenticatedRaidV132({client,eventId,reduceMotion=fals
    <Text style={{color:C.text,fontSize:16,fontWeight:'800'}}>Previous attempts</Text>
    {view.attempts.map(r=><View key={r.ordinal} style={{backgroundColor:C.panel2,padding:10,borderRadius:8,gap:6}}><Text style={{color:C.text}}>Attempt {r.ordinal} · {r.creditedDamage.toLocaleString()} damage · {r.impact.toFixed(2)} Impact</Text>{button('Watch replay',()=>void run(g=>play(view,r,g)),busy||!!pending.current||!!committed.current)}</View>)}
    <Text style={{color:C.text,fontSize:16,fontWeight:'800'}}>Earned chests</Text>
-   {view.chests.map(c=><View key={c.sourceKey} style={{backgroundColor:C.panel2,padding:10,borderRadius:8,gap:6}}><Text style={{color:C.text}}>{c.kind.replace(/_/g,' ')} · {c.opened?'Opened':'Ready'}</Text>{button(c.opened?'View receipt':'Open chest',()=>void run(async g=>{const result=await client.chest(view.eventId,c.sourceKey);if(g===generation.current){setChest(result);await refresh(g);}}),busy||stale||!!pending.current||!!committed.current)}</View>)}
-   {chest?<View style={{backgroundColor:C.panel2,borderRadius:8,padding:10,gap:5}}><Text style={{color:C.text,fontWeight:'800'}}>Chest receipt</Text>{chest.resources.map((r,i)=><Text key={i} style={{color:C.text}}>{r.name} × {r.quantity}</Text>)}{chest.gearName?<Text style={{color:C.good}}>{chest.gearName} · gathering collection</Text>:null}<Text style={{color:C.muted,fontSize:12}}>Resources are queued for authoritative delivery. This receipt does not confirm delivery to inventory.</Text></View>:null}
+   {view.chests.map(c=><View key={c.sourceKey} style={{backgroundColor:C.panel2,padding:10,borderRadius:8,gap:6}}><View style={{flexDirection:'row',alignItems:'center',gap:10}}><Image source={worldBossCacheArt(CACHE_ART_IDS[view.bossId])} resizeMode="contain" style={{width:48,height:48}} accessible={false}/><Text style={{color:C.text,flex:1}}>{c.kind.replace(/_/g,' ')} · {c.opened?'Opened':'Ready'}</Text></View>{button(c.opened?'View receipt':'Open chest',()=>void run(async g=>{const result=await client.chest(view.eventId,c.sourceKey);if(g===generation.current){setChest(result);await refresh(g);}}),busy||stale||!!pending.current||!!committed.current)}</View>)}
+   {chest?<View style={{backgroundColor:C.panel2,borderRadius:8,padding:10,gap:5}}><Text style={{color:C.text,fontWeight:'800'}}>Chest receipt</Text>{chest.resources.map((r,i)=>{const icon=resourceIconSource(r.itemId);return <View key={i} style={{flexDirection:'row',alignItems:'center',gap:8}}>{icon?<Image source={icon} resizeMode="contain" style={{width:28,height:28}} accessible={false}/>:null}<Text style={{color:C.text,flex:1}}>{r.name}</Text><Text style={{color:C.text,fontWeight:'700'}}>× {r.quantity.toLocaleString()}</Text></View>;})}{chest.gearName?<Text style={{color:C.good}}>{chest.gearName} · gathering collection</Text>:null}<Text style={{color:C.muted,fontSize:12}}>Resources are queued for authoritative delivery. This receipt does not confirm delivery to inventory.</Text></View>:null}
   </>:null}
   {replay?<WorldBossBattleStage input={replay.input} receipt={replay.receipt} language={language} reduceMotion={reduceMotion} onClose={()=>{setReplay(null);void run(async g=>{await refresh(g);});}}/>:null}
  </View>;

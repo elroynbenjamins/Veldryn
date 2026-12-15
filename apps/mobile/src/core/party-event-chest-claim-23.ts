@@ -83,12 +83,13 @@ export function decodePartyChestOpened23(v:unknown,accountId:string,week:number,
 /** Archive lists only recorded ledger states, not fresh eligibility.
  * Each selected week still uses the full proof-checked reward read. */
 export const PARTY_HISTORY_PAGE_SIZE_23=8;
-export const PARTY_HISTORY_SCHEMA_23='party-event-history-23-review' as const;
+export const PARTY_HISTORY_SCHEMA_23='party-event-history-23-review-v2' as const;
 export type PartyHistoryRow23={
  readonly weekStartMs:number;readonly family:Family;readonly difficulty:Difficulty;
  readonly status:'closed'|'settled';
  readonly recordedUnopened:number;readonly recordedClaimed:number;
  readonly futureTierUnopened:number;
+ readonly skippedTierRecords:number;
 };
 export interface PartyHistoryPage23{
  readonly schema:typeof PARTY_HISTORY_SCHEMA_23;
@@ -111,12 +112,12 @@ export function decodePartyHistoryPage23(v:unknown,accountId:string,before:numbe
    (r.difficulty!=='standard'&&r.difficulty!=='veteran'&&r.difficulty!=='heroic')||
    (r.status!=='closed'&&r.status!=='settled')||
    !whole(r.recordedUnopened,0,3)||!whole(r.recordedClaimed,0,3)||
-   !whole(r.futureTierUnopened,0,r.recordedUnopened)||
+   !whole(r.futureTierUnopened,0,r.recordedUnopened)||!whole(r.skippedTierRecords,0,r.recordedUnopened+r.recordedClaimed)||
    r.recordedUnopened+r.recordedClaimed>3||
    (r.status==='closed'&&(r.recordedUnopened!==0||r.recordedClaimed!==0))||
    (r.status==='settled'&&r.weekStartMs+608400000>v.serverTimeMs))return null;
   rows.push({weekStartMs:r.weekStartMs,family:r.family,difficulty:r.difficulty,status:r.status,
-   recordedUnopened:r.recordedUnopened,recordedClaimed:r.recordedClaimed,futureTierUnopened:r.futureTierUnopened});
+   recordedUnopened:r.recordedUnopened,recordedClaimed:r.recordedClaimed,futureTierUnopened:r.futureTierUnopened,skippedTierRecords:r.skippedTierRecords});
   last=r.weekStartMs;
  }
  const next=v.nextBeforeWeekStartMs;

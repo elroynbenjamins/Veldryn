@@ -13,6 +13,8 @@ import {PartyEventEnrollment23,type PartyEnrollmentHost23} from './PartyEventEnr
 import {PartyEventChestClaims23,type PartyChestHost23} from './PartyEventChestClaims23';
 import {PartySigilExchange23,type PartySigilExchangeHost23} from './PartySigilExchange23';
 import {PartyEventHistory23} from './PartyEventHistory23';
+import {PartyEquipmentCollection23} from './PartyEquipmentCollection23';
+import {partyGearFamilyTiers23} from '../../../../backend/src/server/party/weekly-party-gear-tier-policy-23';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,typography} from '../theme/theme';
@@ -49,9 +51,9 @@ const rewardSets:Record<Story,readonly [string,string]>={
  reliquary:['Echoheart Vestment',"Curator's Oath"],
 };
 const chestGuide=[
- {kind:'participation',title:'Adventure Chest',hint:'Earn 15 verified personal Event Points',odds:[12,14,16],sigils:8,gold:200,dust:2,essence:4},
- {kind:'preparation',title:'Preparation Chest',hint:'Contribute to preparation and complete the optional goal',odds:[16,18,20],sigils:10,gold:300,dust:3,essence:5},
- {kind:'finale',title:'Victory Chest',hint:'Win the verified finale',odds:[24,27,29],sigils:16,gold:500,dust:5,essence:8},
+ {kind:'participation',title:'Adventure Chest',hint:'Earn at least 15 recurring activity Event Points',odds:[12,14,16],sigils:8,gold:200,dust:2,essence:4},
+ {kind:'preparation',title:'Preparation Chest',hint:'Meet the activity requirement, donate and complete the optional preparation goal',odds:[16,18,20],sigils:10,gold:300,dust:3,essence:5},
+ {kind:'finale',title:'Victory Chest',hint:'Meet the activity requirement and win the verified finale',odds:[24,27,29],sigils:16,gold:500,dust:5,essence:8},
 ] as const;
 const personalObjectives=[
  {stage:1,id:'scout_route',label:'Scout the route',hint:'Settle an eligible gathering activity of at least 60 seconds, started after enrollment and stage opening.'},
@@ -90,13 +92,14 @@ export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,partyR
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,domain)}]}>{isBoss?'World bosses':'Party events'}</Text><GameButton compact tone="secondary" title="Back" onPress={onClose}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>{actionsHost||enrollmentHost||chestHost||exchangeHost||historyHost?'Private interaction review · server-confirmed actions only.':'Private read-only review · no command host connected.'}</Text>
   <TabsV2<Tab> domain={domain} active={tab} onChange={v=>{setTab(v);setExpanded(null)}} maxColumns={historyHost?4:3} options={[{id:'overview',label:'Overview'},{id:'prepare',label:'Preparation'},{id:'rewards',label:'Rewards'},...(historyHost?[{id:'history' as const,label:'History'}]:[])]}/>
-  {historyHost&&tab==='history'?<PartyEventHistory23 key={historyHost.accountId} host={historyHost}/>:isBoss?<>{boss?<BossSnapshot snapshot={boss} tab={tab}/>:<SectionV2 title={tab==='overview'?'Boss rotation':tab==='prepare'?'War camp':'Reward overview'} domain="dungeons">
+  {historyHost&&tab==='history'?<PartyEventHistory23 key={historyHost.accountId} host={historyHost} exchangeHost={partyExchangeHost23?.accountId===historyHost.accountId?partyExchangeHost23:undefined}/>:isBoss?<>{boss?<BossSnapshot snapshot={boss} tab={tab}/>:<SectionV2 title={tab==='overview'?'Boss rotation':tab==='prepare'?'War camp':'Reward overview'} domain="dungeons">
    <Text style={[typography.body,{color:C.muted}]}>Verified event status unavailable. No active phase, HP, countdown or attempts inferred.</Text>
    {tab==='overview'?<><Text style={[typography.caption,{color:C.text}]}>Five days preparation · two days raid · fourteen-day cycle in the review contract.</Text>{Object.entries(WORLD_BOSS_PRESENTATION).map(([id,b])=><DisclosureV2 key={id} title={b.name} summary={b.region} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{b.motif}</Text></DisclosureV2>)}</>:tab==='prepare'?tracks.map(t=><Text key={t} style={[typography.bodyStrong,{color:C.text}]}>{trackNames[t]}</Text>):<Text style={[typography.body,{color:C.text}]}>Gathering gear and reward chests require verified contribution and settlement. No claim amount inferred.</Text>}
   </SectionV2>}</>:party?<>{chestHost&&tab==='rewards'?<PartyEventChestClaims23 key={chestHost.accountId+':'+partyStart} host={chestHost} weekStartMs={partyStart} expectedFamily={rewardFamily[party.family]} expectedDifficulty={party.difficulty}/>:<PartySnapshot snapshot={party} tab={tab} rewards={partyReward}/>}{actionsHost&&tab==='prepare'&&readTimeMs!==undefined?<PartyEventActions23 key={expectedAccountId+':'+partyStart} host={actionsHost} weekStartMs={partyStart} snapshot={party} raw={partyRaw} readTimeMs={readTimeMs}/>:null}</>:<SectionV2 title={tab==='overview'?'Weekly stories':tab==='prepare'?'Party supplies':'Reward overview'} domain="social">
    <Text style={[typography.body,{color:C.muted}]}>Verified party event unavailable. No active stage, votes, donations or claim inferred.</Text>
    {tab==='overview'?<><Text style={[typography.caption,{color:C.muted}]}>Seven days to prepare · Day 8 boss resolution · two rest weeks. Parties of 2–4, any class combination. Design preview, not a live schedule.</Text><PartyAdventureGuide/>{(Object.keys(names) as Story[]).map(id=><DisclosureV2 key={id} title={names[id]} summary={storyDetails[id].boss} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{storyDetails[id].mechanic}</Text>{stages.map(stage=><Text key={stage} style={[typography.caption,{color:C.muted}]}>{stageNames[stage]}: {storyDetails[id].stages[stage-1]}</Text>)}</DisclosureV2>)}</>:tab==='prepare'?<Text style={[typography.body,{color:C.text}]}>Required supplies, optional supplies and route votes remain distinct. Preparation is not proof of combat or reward eligibility.</Text>:<PartyRewardGuide/>}
   </SectionV2>}
+  {!isBoss&&party&&tab==='rewards'&&!chestHost?<PartyEquipmentCollection23 key={party.family} family={rewardFamily[party.family]} gearTier={null}/>:null}
   {exchangeHost&&party&&tab==='rewards'?<PartySigilExchange23 key={exchangeHost.accountId+':'+partyStart} host={exchangeHost} weekStartMs={partyStart} family={rewardFamily[party.family]}/>:null}
   {enrollmentHost&&tab==='overview'?<PartyEventEnrollment23 key={enrollmentHost.accountId+':'+enrollmentHost.partyId} host={enrollmentHost}/>:null}
  </ScrollView>;
@@ -198,11 +201,12 @@ function PartyRewardGuide({snapshot,rewards}:{snapshot?:PartyEventScreenSnapshot
    <Text style={[typography.caption,{color:C.muted}]}>{set.size===3?'2 / 3':'2'} equipped · set effect design pending EQ2 activation</Text>
   </View>):(snapshot?[snapshot.family]:(Object.keys(rewardSets) as Story[])).map(family=><View key={family} style={[s.stageCard,{borderColor:C.panelRaised}]}>
    <Text style={[typography.bodyStrong,{color:C.text}]}>{names[family]}</Text>
+   <Text style={[typography.caption,{color:C.muted}]}>Equipment tiers: {partyGearFamilyTiers23(rewardFamily[family]).map(t=>'T'+t).join(' · ')}</Text>
    {rewardSets[family].map((set,i)=><Text key={set} style={[typography.caption,{color:C.text}]}>{set} · {i===0?3:2} pieces</Text>)}
    <Text style={[typography.caption,{color:C.muted}]}>Collection status unavailable</Text>
   </View>)}
   <Text style={[typography.caption,{color:C.text}]}>Party Sigils: {rewards?fmt(rewards.partySigilsBalance):'Unverified'} · Targeted exchange: 60 Sigils, once per event week.</Text>
-  <Text style={[typography.caption,{color:C.muted}]}>Warrior, Artisan and Companion finale cache paths remain separate. Reward tables are proposals; opening, exchanges and claims are disabled in this review.</Text>
+  <Text style={[typography.caption,{color:C.muted}]}>Reward eligibility is confirmed after settlement. Open earned chests and use the Sigil exchange when the verified reward host becomes available.</Text>
  </View>;
 }
 function PartySnapshot({snapshot:p,tab,rewards}:{snapshot:PartyEventScreenSnapshot;tab:Tab;rewards:PartyRewardMobileV62|null}){

@@ -25,7 +25,7 @@ export function createPartyEventCommandReview23(pool:ChestPoolV70,ports:{
  /** Auth is established by the host, never by the command payload. */
  authenticate(context:unknown):Promise<{accountId:string}|null>;
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
-}&PartyFrozenEq2Ports23,qaEnabled=false){
+}&{readonly exactEq2ReviewPorts?:PartyFrozenEq2Ports23},qaEnabled=false){
  if(!qaEnabled||PARTY_COMMAND_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
  if(typeof pool?.connect!=='function'||typeof ports?.authenticate!=='function'||
   typeof ports.verifyDisposableFixture!=='function')fail('missing_private_ports');
@@ -109,7 +109,7 @@ export function createPartyEventCommandReview23(pool:ChestPoolV70,ports:{
       // Only a published, owned, legal co-op loadout at exact revision.
       result=await invoke('SELECT private.save_party_event_boss_loadout_v18($1::uuid,$2::timestamptz,$3::uuid,$4,$5::bigint) AS result',
        [event.party_id,when,accountId,command.loadoutId,command.revision]);
-      await freezePartyEq2Selection23(tx,ports,{partyId:event.party_id,weekStartMs:week,accountId},true);
+      await freezePartyEq2Selection23(tx,ports.exactEq2ReviewPorts,{partyId:event.party_id,weekStartMs:week,accountId},true);
       break;
     }
     await tx.query('INSERT INTO private.party_event_command_receipts_23_review '+

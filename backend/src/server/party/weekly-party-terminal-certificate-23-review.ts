@@ -54,6 +54,8 @@ const ledgerSql='SELECT '+[
  ['loadout_row_hash','party_event_boss_loadouts_v18'],
  ['finale_seal_hash','party_event_finale_seals_v18'],
  ['reservation_hash','party_event_day8_reservations_v18'],
+ ['source_cutoff_hash','party_event_source_cutoffs_23_review'],
+ ['source_fences_hash','party_event_source_fences_23_review'],
 ].map(([alias,table])=>' (SELECT '+emptyHashSql+' FROM private.'+table+
  ' x WHERE x.party_id=$1::uuid AND x.event_starts_at=$2::timestamptz) AS '+alias).join(',');
 /** Private helper also usable by the future independent signer. The signer
@@ -97,6 +99,9 @@ export async function readPartyCertificateScope23(tx:ChestSqlV70,scope:Scope,qaE
   const body={accountId:l.account_id,characterId:l.character_id,characterLevel:l.character_level,capturedAtMs:Number(l.captured_ms)};
   return {...body,tierSnapshotDigest:digest({version:'party-enrollment-level-23-review',...scope,...body})};
  });
+ const cutoff=(await tx.query<{verified:boolean}>(
+  'SELECT private.verify_party_event_source_cutoff_23_review($1::uuid,$2::timestamptz) AS verified',params)).rows;
+ if(cutoff.length!==1||cutoff[0].verified!==true)fail('source_cutoff_not_verified');
  const ledger=(await tx.query<LedgerRow>(ledgerSql,params)).rows;
  if(ledger.length!==1||Object.values(ledger[0]).some(x=>!sha(x)))fail('invalid_ledger_fingerprint');
  return {scope,planDigest:w.plan_digest,ledgerDigest:digest(ledger[0]),levelDigest:digest(frozenLevels),

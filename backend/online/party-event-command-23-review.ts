@@ -10,6 +10,7 @@ import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-author
 import {materializeEnrolledPartyStage23} from './party-event-enrollment-23-review';
 import {PARTY_EVENT_READONLY_STATUS_SQL_V33,parsePartyEventReadOnlyStatusV33} from './party-event-readonly-status-v33';
 import {parsePartyEventCommand23,PARTY_COMMAND_23_VERSION,type PartyCommandResult23} from '../../apps/mobile/src/core/party-event-command-23';
+import {freezePartyEq2Selection23,type PartyFrozenEq2Ports23} from '../src/server/party/weekly-party-frozen-eq2-23-review';
 export const PARTY_COMMAND_23_RELEASED=false;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 function fail(reason:string):never{throw Error('party_command_23_'+reason);}
@@ -24,7 +25,7 @@ export function createPartyEventCommandReview23(pool:ChestPoolV70,ports:{
  /** Auth is established by the host, never by the command payload. */
  authenticate(context:unknown):Promise<{accountId:string}|null>;
  verifyDisposableFixture(tx:ChestSqlV70):Promise<boolean>;
-},qaEnabled=false){
+}&PartyFrozenEq2Ports23,qaEnabled=false){
  if(!qaEnabled||PARTY_COMMAND_23_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
  if(typeof pool?.connect!=='function'||typeof ports?.authenticate!=='function'||
   typeof ports.verifyDisposableFixture!=='function')fail('missing_private_ports');
@@ -107,7 +108,9 @@ export function createPartyEventCommandReview23(pool:ChestPoolV70,ports:{
      case 'save_loadout':
       // Only a published, owned, legal co-op loadout at exact revision.
       result=await invoke('SELECT private.save_party_event_boss_loadout_v18($1::uuid,$2::timestamptz,$3::uuid,$4,$5::bigint) AS result',
-       [event.party_id,when,accountId,command.loadoutId,command.revision]);break;
+       [event.party_id,when,accountId,command.loadoutId,command.revision]);
+      await freezePartyEq2Selection23(tx,ports,{partyId:event.party_id,weekStartMs:week,accountId},true);
+      break;
     }
     await tx.query('INSERT INTO private.party_event_command_receipts_23_review '+
      '(account_id,request_id,party_id,event_starts_at,stage,command_kind,command_digest,result) '+

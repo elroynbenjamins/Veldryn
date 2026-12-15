@@ -3,7 +3,9 @@ import {CANDIDATE_MASTERY_POLICY} from '../stat-tree-mastery-migration-draft';
 import assert from 'node:assert/strict';
 import type {CombatInput,CombatantDefinition} from '../../types';
 import {projectMasteryStaticReviewDraft} from '../stat-tree-mastery-static-review';
-import {prepareMasteryReviewArmDraft,authorizeMasteryStaticReviewDraft} from '../stat-tree-talent-engine-review';
+import {prepareMasteryReviewArmDraft,authorizeMasteryStaticReviewDraft,authorizeMasteryMatchedRngDraft,issueTalentEngineReviewAuthority} from '../stat-tree-talent-engine-review';
+import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
 import {choiceDamageMultiplierV2} from '../choice-progression-engine-authority';
 import {masteryBuildFixturesDraft} from '../stat-tree-mastery-build-fixtures';
 const hero:CombatantDefinition={id:'QA_PLAYER_HERO',classId:'Ironwarden',team:'players',role:'tank',name:'Review hero',level:60,
@@ -44,3 +46,27 @@ assert.throws(()=>authorizeMasteryStaticReviewDraft({...full.input},full.authori
 assert.throws(()=>authorizeMasteryStaticReviewDraft(base.input,full.authority),/input_identity/);
 assert.equal(input.players[0],hero,'source input not replaced');
 console.log('PASS: private static stat projection, elemental limits, neutral enemy profile and exact review token');
+
+// Matched RNG is confined to the exact prepared static/conditional arm.
+const matched=prepareMasteryReviewArmDraft(input,[a],'full',ACTION_STREAM_RNG_QA_V2);
+assert.equal(authorizeMasteryMatchedRngDraft(matched.input,matched.authority,ACTION_STREAM_RNG_QA_V2),true);
+assert.equal(authorizeMasteryMatchedRngDraft(full.input,full.authority,ACTION_STREAM_RNG_QA_V2),false);
+assert.throws(()=>authorizeMasteryMatchedRngDraft({...matched.input},matched.authority,ACTION_STREAM_RNG_QA_V2),/input_identity/);
+assert.throws(()=>authorizeMasteryMatchedRngDraft(matched.input,matched.authority,undefined),/matched_rng_scope/);
+assert.throws(()=>authorizeMasteryMatchedRngDraft(matched.input,matched.authority,ACTION_STREAM_RNG_QA_V1),/matched_rng_scope/);
+const options={talentReview:matched.authority,rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,aiPolicy:'tactical' as const};
+const result=simulateCombatWithServerAuthoritiesV2(matched.input,options);
+assert.equal(result.events[0].detail,ACTION_STREAM_RNG_QA_V2);
+assert.deepEqual(simulateCombatWithServerAuthoritiesV2(matched.input,options),result);
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(matched.input,{talentReview:matched.authority,aiPolicy:'tactical'}),/matched_rng_scope/);
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(matched.input,{...options,rngReviewPolicy:ACTION_STREAM_RNG_QA_V1}),/matched_rng_scope/);
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(input,{...options,talentReview:issueTalentEngineReviewAuthority(input,[a])}),/mixed_authority/);
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(input,{rngReviewPolicy:ACTION_STREAM_RNG_QA_V2,aiPolicy:'tactical'}),/rng_review_scope/);
+const oldEnv=process.env.NODE_ENV;
+try{
+ process.env.NODE_ENV='production';
+ assert.throws(()=>simulateCombatWithServerAuthoritiesV2(matched.input,options),/matched_rng_scope/);
+}finally{
+ if(oldEnv===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=oldEnv;
+}
+console.log('PASS: exact matched RNG review authority, deterministic execution and production/ordinary-scope rejection');

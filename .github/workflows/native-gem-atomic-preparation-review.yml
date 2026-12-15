@@ -28,4 +28,35 @@ jobs:
           name: native-gem-rollback-only-preparation
           path: ${{ runner.temp }}/native-gem-review/
           retention-days: 7
-# Offline assembly only. No Supabase credentials or hosted SQL execution.
+  disposable_pg17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: gems_v2_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gems_v2_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: gems_v2_test
+      GEMS_V2_DISPOSABLE_DB: YES_TEST_DATABASE
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: command -v psql && command -v pg_dump
+      - run: bash backend/tests/native-gem-atomic-preparation-disposable.sh
+# Offline assembly and loopback disposable PostgreSQL only. No hosted credentials.

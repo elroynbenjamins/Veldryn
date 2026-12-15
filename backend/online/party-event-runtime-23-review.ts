@@ -16,6 +16,7 @@ import {createPartyFinalizerProofPorts23,type PartyFinalizerPorts23} from '../sr
 import {createPartyCertificateFinalizerPorts23} from '../src/server/party/weekly-party-terminal-certificate-23-review';
 import {PARTY_RUNTIME_SCHEMA_23,parsePartyRuntimeRequest23,type PartyRuntimeResponse23} from '../../apps/mobile/src/core/party-event-runtime-23';
 import type {PartyFrozenEq2Ports23} from '../src/server/party/weekly-party-frozen-eq2-23-review';
+import {extendPartyProgressStatus23} from './party-event-progress-status-23-review';
 export const PARTY_RUNTIME_23_RELEASED=false;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const bearer=/^Bearer ([A-Za-z0-9._~-]{20,4096})$/;
@@ -60,8 +61,8 @@ export function createPartyRuntimeReview23(pool:ChestPoolV70,auth:VerifiedUserAu
    const rows=(await tx.query<{snapshot:unknown}>(PARTY_EVENT_READONLY_STATUS_SQL_V33,[accountId])).rows;
    if(rows.length>1)fail('ambiguous_status');
    const raw=rows[0]?.snapshot;
-   const event=rows.length?checkPartyEventCurrentStatusV40(
-    parsePartyEventReadOnlyStatusV33(typeof raw==='string'?JSON.parse(raw):raw),Date.now()):null;
+   const projected=await extendPartyProgressStatus23(tx,accountId,rows.length?parsePartyEventReadOnlyStatusV33(typeof raw==='string'?JSON.parse(raw):raw):null,true);
+   const event=projected?checkPartyEventCurrentStatusV40(projected,Date.now()):null;
    await tx.query('COMMIT');began=false;
    return {schema:'party-event-status-http-v39',claimsEnabled:false,donationsEnabled:false,combatEnabled:false,event};
   }catch(e){if(began)await tx.query('ROLLBACK');throw e;}finally{tx.release();}

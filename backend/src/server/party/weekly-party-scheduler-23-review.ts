@@ -9,6 +9,7 @@ import {materializeEnrolledPartyStage23} from '../../../online/party-event-enrol
 import {preparePartySettlement23} from './weekly-party-cutoff-worker-23-review';
 import {finalizeCertifiedPartyWeek23,createPartyCertificateFinalizerPorts23} from './weekly-party-terminal-certificate-23-review';
 import {decidePartyDeadline23} from './weekly-party-deadline-seal-23-review';
+import {enqueuePartyDispatch23} from './weekly-party-dispatch-23-review';
 export const PARTY_SCHEDULER_23_RELEASED=false;
 type Scope={partyId:string;weekStartMs:number};
 type Ports=Parameters<typeof createPartyCertificateFinalizerPorts23>[0];
@@ -79,7 +80,7 @@ async function preparationTick(tx:ChestSqlV70,s:Scope,w:Week){
  return {state:'preparing' as const,stage,readiness:readiness.status};
 }
 /** Each call processes one scope; no week lock crosses a worker boundary.
- * Terminal issuer jobs are emitted as advisory work, not certificates. */
+ * Terminal issuer jobs are persisted as advisory work, not certificates. */
 export async function tickPartyEvent23(pool:ChestPoolV70,ports:Ports,s:Scope,qaEnabled=false){
  check(qaEnabled);if(!validScope(s))fail('invalid_scope');
  const first=await transaction(pool,ports,async tx=>{
@@ -140,6 +141,12 @@ export async function tickPartyEvent23(pool:ChestPoolV70,ports:Ports,s:Scope,qaE
   if(inputs.length!==1)fail('invalid_compiler_state');
   return {state:inputs[0].exists?'execute_tier' as const:'compile_tier' as const,tier};
  });
+ // Commit the week transaction before enqueueing. If the scheduler
+ // crashes here, the next scan derives the identical logical job.
+ if(next.state==='compile_tier'||next.state==='execute_tier'||next.state==='issue_terminal'||next.state==='issue_no_finale'){
+  const job=await enqueuePartyDispatch23(pool,ports,{...s,kind:next.state,tier:'tier' in next?next.tier??0:0},true);
+  return {...s,...next,dispatchState:job.state,payoutPerformed:false as const};
+ }
  return {...s,...next,payoutPerformed:false as const};
 }
 /** Bounded keyset discovery. Caller persists the cursor between ticks and
@@ -164,7 +171,7 @@ export async function discoverPartyEventWork23(pool:ChestPoolV70,ports:Ports,aft
 }
 
 /** A small sequential scan: one faulty party never blocks the next.
- * External QA host owns frequency/cursor and dispatch of signer jobs;
+ * External QA host owns frequency/cursor and the isolated worker processes;
  * this worker does not start timers or automatically open chests. */
 export async function sweepPartyEventWork23(pool:ChestPoolV70,ports:Ports,after:Scope|null,limit=8,qaEnabled=false){
  check(qaEnabled);

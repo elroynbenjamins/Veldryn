@@ -45,3 +45,24 @@ for(const row of MAJOR_TALENT_DRAFTS){
  assert.deepEqual(previewMajorTalents(row.classId,[]),[]);
 }
 console.log('PASS: 54 conditional Majors and 27 hybrid talents match stable node identities');
+
+// A bridge must offer a complementary channel to both neighboring masteries.
+// Nature and generic damage share a budget; self and hostile reductions also
+// converge on one incoming-damage channel in the review adapter.
+const channel=(action:string):string=>{
+ switch(action){
+  case 'queued_damage':case 'queued_spender_damage':case 'queued_nature_damage':case 'missing_hp_damage_multiplier':return 'outgoing_damage';
+  case 'queued_crit_damage':case 'crit_rate_to_crit_damage':return 'critical_damage';
+  case 'cast_penetration':case 'armor_to_penetration':return 'penetration';
+  case 'self_heal_max_hp':case 'self_heal_missing_hp':case 'queued_heal_echo':return 'secondary_heal';
+  case 'self_shield_max_hp':case 'ally_shield_max_hp':case 'overheal_to_shield':return 'secondary_shield';
+  case 'enemy_damage_reduction':return 'damage_reduction';
+  default:return action;
+ }
+};
+for(const bridge of MAJOR_TALENT_DRAFTS.filter(row=>row.local==='x2')){
+ const endpoints=MASTERY_DRAFTS.filter(row=>row.classId===bridge.classId&&(row.path===bridge.path||row.path===(bridge.path+1)%3));
+ assert.equal(endpoints.length,2);
+ assert.ok(endpoints.every(row=>channel(row.action)!==channel(bridge.action)),bridge.name+' must complement both endpoints');
+}
+console.log('PASS: all 27 bridge mechanics complement their neighboring Keystone channels');

@@ -6,6 +6,7 @@ import {CANDIDATE_MASTERY_POLICY} from './stat-tree-mastery-migration-draft';
  * reward, database, network, or public combat input access.
  */
 import type {CombatInput,CombatResult,CombatantDefinition} from '../types';
+import {ACTION_STREAM_RNG_QA_V2} from '../deterministic-rng-v2-review';
 import {launchPlayer} from '../content/launch-combat';
 import {simulateCombatWithServerAuthoritiesV2} from '../engine-v2-review';
 import {compileServerSkillBuildV2} from './skill-build-compiler';
@@ -18,7 +19,7 @@ import {MASTERY_DRAFTS} from './stat-tree-mastery-draft';
 import {MAJOR_TALENT_DRAFTS} from './stat-tree-major-talent-draft';
 const ARMS=['baseline','static_only','full'] as const;
 export type MasteryScenarioDraft='solo_duel'|'party_pressure';
-type MatrixOptions={classIds?:readonly ClassIdV2[];scenarios?:readonly MasteryScenarioDraft[];seeds?:readonly number[];includeThreePath?:boolean;pointBudget?:'partial'|'endgame';maxCases?:number;verifyReplay?:boolean};
+type MatrixOptions={classIds?:readonly ClassIdV2[];scenarios?:readonly MasteryScenarioDraft[];seeds?:readonly number[];includeThreePath?:boolean;pointBudget?:'partial'|'endgame';rngMode?:'matched'|'legacy';maxCases?:number;verifyReplay?:boolean};
 const finite=(n:number)=>Number.isFinite(n)&&n>=0;
 const round=(n:number)=>Math.round(n*1000)/1000;
 const fail=(reason:string):never=>{throw Error('mastery_combat_matrix_'+reason);};
@@ -131,6 +132,9 @@ export function masteryCombatMatrixDraft(options:MatrixOptions={}){
  const scenarios:readonly MasteryScenarioDraft[]=options.scenarios??['solo_duel','party_pressure'];
  const seeds=options.seeds??[1];
  const pointBudget=options.pointBudget??'partial';
+ const rngMode=options.rngMode??'matched';
+ if(rngMode!=='matched'&&rngMode!=='legacy')return fail('rng_mode');
+ const rngReviewPolicy=rngMode==='matched'?ACTION_STREAM_RNG_QA_V2:undefined;
  if(pointBudget!=='partial'&&pointBudget!=='endgame')return fail('point_budget');
  const maxCases=options.maxCases??(pointBudget==='endgame'?432:252);
  if(!Number.isSafeInteger(maxCases)||maxCases<1||maxCases>10000||!classes.length||!scenarios.length||!seeds.length||
@@ -146,9 +150,10 @@ export function masteryCombatMatrixDraft(options:MatrixOptions={}){
   const allocation={encounterId:'qa:'+base.seed,actorId:'QA_PLAYER_HERO',accountId:'qa-account',characterId:'qa-character',
    classId:build.classId,level:LEVEL,revision:1,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds:build.selectedNodeIds};
   for(const arm of ARMS){
-   const prepared=prepareMasteryReviewArmDraft(base,[allocation],arm);
-   const authorities={talentReview:prepared.authority,aiPolicy:'tactical' as const};
+   const prepared=prepareMasteryReviewArmDraft(base,[allocation],arm,rngReviewPolicy);
+   const authorities={talentReview:prepared.authority,aiPolicy:'tactical' as const,...(rngReviewPolicy?{rngReviewPolicy}:{})};
    const result=simulateCombatWithServerAuthoritiesV2(prepared.input,authorities);
+   if(result.events[0]?.type!=='combat_start'||result.events[0].detail!==rngReviewPolicy)return fail('rng_policy_readback');
    if(options.verifyReplay&&JSON.stringify(result)!==JSON.stringify(simulateCombatWithServerAuthoritiesV2(prepared.input,authorities)))fail('non_deterministic_replay');
    if(JSON.stringify(base)!==original)fail('baseline_mutated');
    const metrics=summarizeMasteryCombatDraft(result);
@@ -158,7 +163,7 @@ export function masteryCombatMatrixDraft(options:MatrixOptions={}){
     specializationId:base.players[0].combatV2!.specializationId,scenario,seed,arm,metrics});
   }
  }
- return {policy:'mastery-combat-matrix-draft-20261215',level:LEVEL,pointBudget,equipment:'none',gems:'none',skillKit:'fixed-class-spec-trigger-coverage-v2',plannedCases,
+ return {policy:'mastery-combat-matrix-draft-20261215',level:LEVEL,pointBudget,rngMode,rngPolicy:rngReviewPolicy??'legacy-sequential',equipment:'none',gems:'none',skillKit:'fixed-class-spec-trigger-coverage-v2',plannedCases,
   runCount:results.length,replayChecks:!!options.verifyReplay,results};
 }
 

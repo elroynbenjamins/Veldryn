@@ -7,6 +7,7 @@ import {masteryCombatMatrixDraft,compareMasteryCombatMatrixDraft,type MasterySce
 const args=process.argv.slice(2);
 const all=args.includes('--all'),replay=args.includes('--replay');
 const endgame=args.includes('--endgame');
+const legacyRng=args.includes('--legacy-rng');
 const includeThreePath=endgame||args.includes('--three-path');
 const requested=args.find(a=>a.startsWith('--class='))?.slice(8)??'IRONWARDEN';
 const classIds=all?Object.keys(CLASS_ROLES_V2) as ClassIdV2[]:[requested as ClassIdV2];
@@ -14,7 +15,7 @@ if(classIds.some(c=>!Object.hasOwn(CLASS_ROLES_V2,c)))throw Error('unknown_revie
 const scenarios:readonly MasteryScenarioDraft[]=all||args.includes('--party')?['solo_duel','party_pressure']:['solo_duel'];
 const seedArg=args.find(a=>a.startsWith('--seeds='))?.slice(8);
 const seeds=seedArg===undefined?[1]:seedArg.split(',').map(Number);
-const report=masteryCombatMatrixDraft({classIds,scenarios,seeds,includeThreePath,pointBudget:endgame?'endgame':'partial',verifyReplay:replay,maxCases:2000});
+const report=masteryCombatMatrixDraft({classIds,scenarios,seeds,includeThreePath,pointBudget:endgame?'endgame':'partial',rngMode:legacyRng?'legacy':'matched',verifyReplay:replay,maxCases:2000});
 const comparisons=compareMasteryCombatMatrixDraft(report);
 const expectedCases=classIds.length*(endgame?12:includeThreePath?7:6)*2*scenarios.length*seeds.length;
 assert.equal(report.plannedCases,expectedCases);

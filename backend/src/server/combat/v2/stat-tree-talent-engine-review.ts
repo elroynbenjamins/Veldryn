@@ -26,6 +26,7 @@ declare const brand:unique symbol;
 export type TalentEngineReviewAuthority=Readonly<{readonly [brand]:true}>;
 import type {PrivateDamageGemAuthorityV2} from './effect-gem-private-damage-authority';
 import type {EnemyV2EngineAuthority} from './enemy-engine-authority';
+import type {ChoiceEnemySource} from './choice-progression-engine-authority';
 import type {EquipmentV2TraitEngineAuthority,VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
 type MixedGemScope={gem:PrivateDamageGemAuthorityV2;enemy:EnemyV2EngineAuthority;equipment:EquipmentV2TraitEngineAuthority};
 type Scope={matchedRng?:typeof ACTION_STREAM_RNG_QA_V2;mixedGem?:MixedGemScope;input:CombatInput;fingerprint:string;tokens:readonly TalentAuthorityDraft[];staticProfiles?:MasteryStaticProfilesDraft;conditional?:boolean;roomIndex?:number;checkpoints?:ReadonlyMap<string,TalentRoomCheckpointDraft>};
@@ -171,7 +172,9 @@ import {reconcileGemTalentDamageDraft,reconcileGemTalentPositiveDraft,reconcileG
  * The normal talent-only review authority remains supported for focused tests.
  */
 export type MasteryReviewArmDraft='baseline'|'static_only'|'full';
-export function prepareMasteryReviewArmDraft(input:CombatInput,allocations:readonly TalentAllocationDraft[],arm:MasteryReviewArmDraft,matchedRng?:typeof ACTION_STREAM_RNG_QA_V2){
+export type MasteryEnemyResistanceDraft=Readonly<Pick<ChoiceEnemySource,'actorId'|'resistanceBps'>>;
+export function prepareMasteryReviewArmDraft(input:CombatInput,allocations:readonly TalentAllocationDraft[],arm:MasteryReviewArmDraft,matchedRng?:typeof ACTION_STREAM_RNG_QA_V2,
+ enemyResistance?:readonly MasteryEnemyResistanceDraft[]){
  if(process.env.NODE_ENV==='production'||!['baseline','static_only','full'].includes(arm)||
   (matchedRng!==undefined&&matchedRng!==ACTION_STREAM_RNG_QA_V2))fail('static_scope');
  // Validate allocation/actor identity before applying any static values.
@@ -187,7 +190,18 @@ export function prepareMasteryReviewArmDraft(input:CombatInput,allocations:reado
   const projected=projectMasteryStaticReviewDraft(actor,nodes);
   profiles.set(actor.id,projected.profile);return projected.actor;
  });
- for(const actor of input.enemies)profiles.set(actor.id,emptyProfile(actor));
+ // Optional candidate enemy resistance rows are exact, private fixture
+ // data from the existing typed-content simulator. Never accept a public
+ // request, omit a target, or carry a mutable resistance row into replay.
+ if(enemyResistance!==undefined&&(!Array.isArray(enemyResistance)||enemyResistance.length!==input.enemies.length||
+  new Set(enemyResistance.map(e=>e.actorId)).size!==enemyResistance.length||
+  enemyResistance.some(e=>!input.enemies.some(a=>a.id===e.actorId)||!e.resistanceBps||
+   Object.entries(e.resistanceBps).some(([k,v])=>!['fire','ice','shadow','arcane','nature'].includes(k)||
+    typeof v!=='number'||!Number.isSafeInteger(v)||v< -2000||v>3000))))fail('enemy_resistance_scope');
+ for(const actor of input.enemies){
+  const resistance=enemyResistance?.find(e=>e.actorId===actor.id)?.resistanceBps;
+  profiles.set(actor.id,{...emptyProfile(actor),...(resistance?{resistance:Object.freeze({...resistance})}:{})});
+ }
  const prepared={...input,players};
  const authority=issueTalentEngineReviewAuthority(prepared,allocations);
  const scope=issued.get(authority)!;
@@ -204,7 +218,9 @@ export function authorizeMasteryMatchedRngDraft(input:CombatInput,token:TalentEn
  if(scope.matchedRng===undefined)return false;
  if(process.env.NODE_ENV==='production'||requested!==scope.matchedRng||scope.staticProfiles===undefined||
   scope.mixedGem!==undefined||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
-  ![1,4].includes(input.players.length)||input.enemies.length!==1)return fail('matched_rng_scope');
+  ![1,4].includes(input.players.length)||input.enemies.length<1||input.enemies.length>3||
+  (input.enemies.length>1&&(input.players.length!==4||input.players.filter(p=>p.role==='tank').length!==1||
+   input.players.filter(p=>p.role==='damage').length!==2||input.players.filter(p=>p.role==='support').length!==1)))return fail('matched_rng_scope');
  return true;
 }
 export function authorizeMasteryStaticReviewDraft(input:CombatInput,token?:TalentEngineReviewAuthority):MasteryStaticProfilesDraft|undefined{

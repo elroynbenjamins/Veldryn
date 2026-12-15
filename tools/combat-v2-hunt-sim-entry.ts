@@ -18,7 +18,11 @@ import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2} from '.
 import {BUILD_RULES_V2,CLASS_ROLES_V2,type ClassIdV2,type GearSlotV2,type EquipmentInstanceV2} from '../backend/src/server/combat/v2/build-contract';
 import {choiceClassStatsAtLevelV2} from '../backend/src/server/combat/v2/choice-progression-class-curve';
 import {CHOICE_POLICY_VERSION,type ChoicePlayerSource} from '../backend/src/server/combat/v2/choice-progression-engine-authority';
-import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2} from '../backend/src/server/combat/v2/unified-equipment-encounter';
+import {simulateUnifiedEquipmentCombatV2,prepareMasteryEquipmentEncounterReviewV2,type TrustedEquipmentRuntimeV2} from '../backend/src/server/combat/v2/unified-equipment-encounter';
+import {masteryProgressionBuildFixturesDraft,type MasteryBuildFixtureDraft} from '../backend/src/server/combat/v2/stat-tree-mastery-build-fixtures';
+import {runMasteryContentCaseDraft,type MasteryContentAllocationDraft} from '../backend/src/server/combat/v2/stat-tree-mastery-content-review-draft';
+import {CANDIDATE_MASTERY_POLICY} from '../backend/src/server/combat/v2/stat-tree-mastery-migration-draft';
+import {LAUNCH_ZONE_BANDS} from '../backend/src/server/progression/v2/combat-launch-balance';
 import type {VerifiedSkillBuildV2} from '../backend/src/server/combat/v2/skill-effects';
 import {EQUIPMENT_AFFIXES_V2} from '../backend/src/server/combat/v2/equipment-affixes';
 import type {EquipmentAffixIdV2,ServerAffixPolicyV2,TrustedEquipmentItemAffixesV2} from '../backend/src/server/combat/v2/equipment-affixes';
@@ -38,6 +42,7 @@ type Arm='unallocated'|PathKind;
 type Region='asterfall'|'sunscar'|'frostmarch';
 type Tier=1|2|3|4|5;
 const env=process.env;
+const MASTERY_REVIEW=env.VELDRYN_V2_SIM_MASTERY==='1';
 const list=(v:string|undefined)=>v?v.split(',').map(s=>s.trim()).filter(Boolean):undefined;
 const SEEDS=Math.max(1,Math.min(20,Number(env.VELDRYN_V2_SIM_SEEDS??'3')|0));
 const ONLY_MONSTERS=list(env.VELDRYN_V2_SIM_MONSTERS),ONLY_CLASSES=list(env.VELDRYN_V2_SIM_CLASSES);
@@ -96,12 +101,17 @@ const median=(a:readonly number[])=>{if(!a.length)return 0;const s=[...a].sort((
 
 const launchLevels=new Map<string,number>(LAUNCH_MOBILE_HUNT_LEVELS.map(h=>[h.id,h.level]));
 const tierForLevel=(level:number):Tier=>([5,4,3,2,1] as const).find(t=>level>=LAUNCH_TIER_WEAR_FLOORS[t])??1;
+const launchRegions=new Map<string,Region>(LAUNCH_MOBILE_HUNT_LEVELS.map(h=>{
+ const z=LAUNCH_ZONE_BANDS.find(b=>b.id===h.zoneId);
+ if(!z)throw Error('hunt_sim_launch_zone_missing:'+h.id);
+ return [h.id,z.region==='SUNSCAR'?'sunscar':'frostmarch'];
+}));
 const regionOf=(zone:string):Region=>zone==='Sunscar'?'sunscar':zone==='Frostmarch'?'frostmarch':'asterfall';
 type Hunt={monster:MonsterDef;huntLevel:number;playerLevel:number;tier:Tier;region:Region;kind:'normal'|'elite'|'boss';reference?:true;storyBoss?:CombatantDefinition};
-const hunts:Hunt[]=MONSTERS.filter(m=>!m.boss&&Object.hasOwn(SEARCH_RANGES,m.zone)&&(!ONLY_MONSTERS||ONLY_MONSTERS.includes(m.id))).map(monster=>{
+const hunts:Hunt[]=MONSTERS.filter(m=>!m.boss&&(Object.hasOwn(SEARCH_RANGES,m.zone)||(MASTERY_REVIEW&&launchRegions.has(m.id)))&&(!ONLY_MONSTERS||ONLY_MONSTERS.includes(m.id))).map(monster=>{
  const huntLevel=launchLevels.get(monster.id)??Math.min(25,monster.level);
  const playerLevel=Math.max(1,Math.min(COMBAT_LEVEL_CAP_V2,huntLevel+LEVEL_OFFSET));
- return {monster,huntLevel,playerLevel,tier:tierForLevel(playerLevel),region:regionOf(monster.zone),kind:REGIONAL_CHAPTER_NEW_MONSTER_IDS.has(monster.id)?'elite' as const:'normal' as const};
+ return {monster,huntLevel,playerLevel,tier:tierForLevel(playerLevel),region:(MASTERY_REVIEW?launchRegions.get(monster.id):undefined)??regionOf(monster.zone),kind:REGIONAL_CHAPTER_NEW_MONSTER_IDS.has(monster.id)?'elite' as const:'normal' as const};
 }).sort((a,b)=>a.huntLevel-b.huntLevel||a.monster.id.localeCompare(b.monster.id));
 // Calibration rows: the backend tier matrix's own synthetic normal foe, fought
 // at the last level each gear tier is worn. Shows what the 2.0 candidate
@@ -201,6 +211,122 @@ function prepare(classId:ClassIdV2,specId:string,level:number,tier:Tier,gear:typ
  const out={build,runtime,actor,characterId};preparedCache.set(key,out);return out;
 }
 
+/** Reuse the exact candidate dungeon pack/boss definition across the old
+ * choice simulator and the new mastery mode. No live dungeon route. */
+function candidatePartyEnemies(tier:Tier,encounter:'pack'|'boss'){
+ const d=KNOBS.partyDungeons[tier-1],region:Region=tier<=2?'asterfall':tier<=4?'sunscar':'frostmarch';
+ const el=candidateEnemyElementsV2(region,tier,encounter==='boss'?'boss':'elite'),s=d[encounter];
+ const stats:CombatStats={maxHp:s.maxHp,attackPower:s.attackPower,defense:s.defense,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0};
+ const enemies:CombatantDefinition[]=encounter==='pack'?Array.from({length:d.packSize},(_,i):CombatantDefinition=>({id:'SIM_PACK_'+i,name:'Dungeon pack',team:'enemies',role:'enemy',level:d.level,stats,basicAttackMs:2500,basicAttackCoeff:.65,boss:false,
+   abilities:[{id:'SIM_PACK_STRIKE_'+i,name:'Pack strike',cooldownMs:6000+i*700,castTimeMs:800,priority:55,interruptible:true,target:'current_target',effects:[{kind:'damage',coeff:1.15,damageType:el.resistance}]}]}))
+  :[{id:'SIM_DUNGEON_BOSS',name:'Dungeon boss',team:'enemies',role:'enemy',level:d.level,boss:true,stats,basicAttackMs:2200,basicAttackCoeff:.8,abilities:[
+    {id:'SIM_BOSS_WAVE',name:'Wave',cooldownMs:7500,castTimeMs:1600,target:'all_enemies',priority:70,interruptible:true,effects:[{kind:'damage',coeff:KNOBS.partyBossWaveCoeff,damageType:el.resistance}]},
+    {id:'SIM_BOSS_CRUSH',name:'Crush',cooldownMs:9500,castTimeMs:1200,target:'current_target',priority:60,interruptible:true,effects:[{kind:'damage',coeff:1.4,damageType:'physical'}]}]}];
+ return {enemies,el,d,region};
+}
+
+/** Opt-in full-budget mastery comparison. Reuses the normal simulator's
+ * class/equipment candidate sources and monster/boss/pack constructors.
+ * Companions, potions, gems, actual database custody, compact hunt rewards
+ * and live story-boss settlements are deliberately outside this review. */
+function reviewMasteryContent(){
+ if(!CANDIDATE||env.NODE_ENV==='production'||LEVEL_OFFSET!==0)throw Error('mastery_content_sim_scope');
+ const maxCases=Number(env.VELDRYN_V2_SIM_MASTERY_MAX_CASES??5000);
+ if(!Number.isSafeInteger(maxCases)||maxCases<1||maxCases>20000||!classIds.length||!GEAR_PROFILES.length)throw Error('mastery_content_sim_budget');
+ const replay=env.VELDRYN_V2_SIM_MASTERY_REPLAY==='1',allParties=env.VELDRYN_V2_SIM_MASTERY_PARTIES==='all';
+ const cache=new Map<string,readonly MasteryBuildFixtureDraft[]>();
+ const layouts=(cls:ClassIdV2,level:number)=>{
+  const key=cls+':'+level;
+  let rows=cache.get(key);
+  if(!rows){rows=masteryProgressionBuildFixturesDraft(cls,level);cache.set(key,rows);}
+  return rows;
+ };
+ const chosenHunts=hunts.filter(h=>!h.reference);
+ if(ONLY_MONSTERS){
+  const found=new Set([...chosenHunts.map(h=>h.monster.id),'PARTY']);
+  if(ONLY_MONSTERS.some(id=>!found.has(id)))throw Error('mastery_content_unknown_monster:'+ONLY_MONSTERS.filter(id=>!found.has(id)).join(','));
+ }
+ const requestedTiers=list(env.VELDRYN_V2_SIM_PARTY_TIERS)?.map(Number)??[1,3,5];
+ if(new Set(requestedTiers).size!==requestedTiers.length||requestedTiers.some(t=>!Number.isSafeInteger(t)||t<1||t>5))
+  throw Error('mastery_content_party_tiers');
+ const tanks=['IRONWARDEN','BASTION','DREADGUARD'] as const,supports=['DAWNKEEPER','STONECALLER'] as const,
+  damage=['WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER'] as const;
+ const compositions:ClassIdV2[][]=allParties?
+  tanks.flatMap(t=>supports.flatMap(s=>damage.flatMap((a,i)=>damage.slice(i+1).map(b=>[t,a,b,s] as ClassIdV2[])))):
+  [['IRONWARDEN','RAVAGER','HEXWEAVER','DAWNKEEPER'],['BASTION','WAYFINDER','KNIFE_DANCER','STONECALLER'],['DREADGUARD','WAYFINDER','HEXWEAVER','DAWNKEEPER']];
+ type Job={id:string;mode:'hunt'|'elite_hunt'|'story_boss_candidate'|'dungeon_pack'|'dungeon_boss';contentId:string;
+  region:Region;tier:Tier;level:number;gear:GearProfile;classes:readonly ClassIdV2[];specIndex:number;seed:number;
+  enemies:CombatantDefinition[];resistanceBps:ReturnType<typeof candidateEnemyElementsV2>['resistanceBps'];builds:readonly MasteryBuildFixtureDraft[]};
+ const jobs:Job[]=[],skipped:string[]=[];
+ function queue(base:Omit<Job,'id'|'builds'>){
+  const byClass=base.classes.map(c=>layouts(c,base.level));
+  if(!byClass[0].length)return;
+  if(byClass.some(r=>r.length!==byClass[0].length))throw Error('mastery_content_layout_count');
+  for(let i=0;i<byClass[0].length;i++){
+   const builds=byClass.map(r=>r[i]),tag=builds[0].kind+':'+builds[0].paths.join('-');
+   if(builds.some(f=>f.kind+':'+f.paths.join('-')!==tag||f.level!==base.level||f.selectedNodeIds.length!==base.level-1))
+    throw Error('mastery_content_layout_alignment');
+   if(jobs.length>=maxCases)throw Error('mastery_content_case_budget:'+maxCases);
+   jobs.push({...base,builds,id:[base.contentId,base.classes.join('+'),base.specIndex,base.gear.id,base.seed,tag].join('|')});
+  }
+ }
+ for(const h of chosenHunts){
+  if(h.playerLevel===1){skipped.push(h.monster.id+':no_stat_tree_points');continue;}
+  const el=candidateEnemyElementsV2(h.region,h.tier,h.kind),enemy=enemyFor(h,el.resistance);
+  for(const cls of classIds)for(const specIndex of [0,1])for(const gear of GEAR_PROFILES)for(let seed=0;seed<SEEDS;seed++){
+   const foe=h.storyBoss?soloBossConditions(enemy,CLASS_ROLES_V2[cls],0):enemy;
+   queue({mode:h.storyBoss?'story_boss_candidate':h.kind==='elite'?'elite_hunt':'hunt',contentId:h.monster.id,
+    region:h.region,tier:h.tier,level:h.playerLevel,gear,classes:[cls],specIndex,seed,enemies:[foe],resistanceBps:el.resistanceBps});
+  }
+ }
+ if(env.VELDRYN_V2_SIM_PARTY!=='0'&&(!ONLY_MONSTERS||ONLY_MONSTERS.includes('PARTY')))for(const t of requestedTiers){
+  const tier=t as Tier;
+  for(const encounter of ['pack','boss'] as const){
+   const {enemies,el,d,region}=candidatePartyEnemies(tier,encounter);
+   for(const classes of compositions)for(const specIndex of [0,1])for(const gear of GEAR_PROFILES)for(let seed=0;seed<SEEDS;seed++)
+    queue({mode:encounter==='pack'?'dungeon_pack':'dungeon_boss',contentId:'PARTY_T'+tier+'_'+encounter,
+     region,tier,level:d.level,gear,classes,specIndex,seed,enemies,resistanceBps:el.resistanceBps});
+  }
+ }
+ if(!jobs.length)throw Error('mastery_content_no_cases');
+ const ids=new Set(jobs.map(j=>j.id));if(ids.size!==jobs.length)throw Error('mastery_content_duplicate_case');
+ const baselineByCohort=new Map<string,string>();
+ const rows=jobs.map(j=>{
+  const cohort=[j.contentId,j.classes.join('+'),j.specIndex,j.gear.id,j.seed].join('|');
+  const party=j.classes.map(c=>{
+   const spec=SPECIALIZATIONS_V2.filter(s=>s.classId===c)[j.specIndex];
+   if(!spec)throw Error('mastery_content_missing_spec');
+   return prepare(c,spec.id,j.level,j.tier,j.gear);
+  });
+  const raw:CombatInput={seed:'mastery-content:'+cohort,players:party.map(p=>p.actor),enemies:j.enemies,maxDurationMs:MAX_FIGHT_MS,tickMs:100};
+  const compiled=prepareMasteryEquipmentEncounterReviewV2(raw,party.map(p=>p.build),party.map(p=>p.runtime),true);
+  const allocations:MasteryContentAllocationDraft[]=party.map((p,i)=>({
+   allocation:{encounterId:'qa:'+cohort,actorId:p.actor.id,accountId:'QA_CONTENT_ACCOUNT_'+i,characterId:p.characterId,
+    classId:j.classes[i],level:j.level,revision:1,policyVersion:CANDIDATE_MASTERY_POLICY,selectedNodeIds:j.builds[i].selectedNodeIds},
+   talentNodeIds:j.builds[i].talentNodeIds
+  }));
+  const outcome=runMasteryContentCaseDraft({id:j.id,input:compiled.input,allocations,
+   enemyResistance:j.enemies.map(e=>({actorId:e.id,resistanceBps:j.resistanceBps}))},replay);
+  const control=JSON.stringify(outcome.rows[0].metrics),previous=baselineByCohort.get(cohort);
+  if(previous!==undefined&&previous!==control)throw Error('mastery_content_baseline_drift:'+cohort);
+  baselineByCohort.set(cohort,control);
+  return {id:j.id,cohort,mode:j.mode,contentId:j.contentId,region:j.region,tier:j.tier,level:j.level,
+   pointsPerActor:j.level-1,gear:j.gear.id,classes:j.classes,specIndex:j.specIndex,seed:j.seed,
+   enemyIds:j.enemies.map(e=>e.id),layouts:j.builds.map(f=>({id:f.id,kind:f.kind,paths:f.paths,selectedNodeIds:f.selectedNodeIds,talentNodeIds:f.talentNodeIds,staticCapLoss:f.staticCapLoss})),
+   equipment:compiled.equipmentEvidence.map(e=>({actorId:e.actorId,baseSources:e.baseSources.length,affixSources:e.affixSources.length,statStages:e.statStages})),
+   ...outcome};
+ });
+ return {policy:'mastery-content-review-draft-20261215',releaseBalanceApproved:false,releaseEnabled:false,
+  source:'existing hunt simulator + candidate gear and boss/dungeon profiles',limitations:['no actual live idle hunt settlement','no live story-boss simulator','no saved dungeon run or rewards','no gems, companion or tonic','candidate enemy stats and typed resistance'],
+  plannedCases:jobs.length,combatExecutions:jobs.length*3*(replay?2:1),replay,skipped,rows};
+}
+if(MASTERY_REVIEW){
+ const report=reviewMasteryContent();
+ console.log(JSON.stringify(report));
+ console.error('Mastery content review: '+report.plannedCases+' matched layouts, '+report.combatExecutions+' private engine executions; not release balance evidence.');
+ process.exit(0);
+}
+
 for(const h of hunts){
  const elements=candidateEnemyElementsV2(h.region,h.tier,h.kind),channel:DamageType=elements.resistance;
  const enemy=enemyFor(h,channel),m=h.monster;
@@ -265,13 +391,7 @@ if(CANDIDATE&&env.VELDRYN_V2_SIM_PARTY!=='0'&&(!ONLY_MONSTERS||ONLY_MONSTERS.inc
   if(onlyTiers&&!onlyTiers.includes(tier))continue;
   const d=KNOBS.partyDungeons[tier-1],region:Region=tier<=2?'asterfall':tier<=4?'sunscar':'frostmarch';
   for(const encounter of ['pack','boss'] as const){
-   const el=candidateEnemyElementsV2(region,tier,encounter==='boss'?'boss':'elite'),s=d[encounter];
-   const stats:CombatStats={maxHp:s.maxHp,attackPower:s.attackPower,defense:s.defense,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0};
-   const enemies:CombatantDefinition[]=encounter==='pack'?Array.from({length:d.packSize},(_,i):CombatantDefinition=>({id:'SIM_PACK_'+i,name:'Dungeon pack',team:'enemies',role:'enemy',level:d.level,stats,basicAttackMs:2500,basicAttackCoeff:.65,boss:false,
-     abilities:[{id:'SIM_PACK_STRIKE_'+i,name:'Pack strike',cooldownMs:6000+i*700,castTimeMs:800,priority:55,interruptible:true,target:'current_target',effects:[{kind:'damage',coeff:1.15,damageType:el.resistance}]}]}))
-    :[{id:'SIM_DUNGEON_BOSS',name:'Dungeon boss',team:'enemies',role:'enemy',level:d.level,boss:true,stats,basicAttackMs:2200,basicAttackCoeff:.8,abilities:[
-      {id:'SIM_BOSS_WAVE',name:'Wave',cooldownMs:7500,castTimeMs:1600,target:'all_enemies',priority:70,interruptible:true,effects:[{kind:'damage',coeff:KNOBS.partyBossWaveCoeff,damageType:el.resistance}]},
-      {id:'SIM_BOSS_CRUSH',name:'Crush',cooldownMs:9500,castTimeMs:1200,target:'current_target',priority:60,interruptible:true,effects:[{kind:'damage',coeff:1.4,damageType:'physical'}]}]}];
+   const {enemies,el}=candidatePartyEnemies(tier,encounter);
    for(const gear of GEAR_PROFILES)for(const kind of ['standard'] as const){
     const runs:{comp:string;lowest:number;healed:number;victory:boolean;seconds:number;deaths:number;hpLost:number;tankShare:number|null;dmg:{tank:number;damage:number;support:number}}[]=[];
     for(const comp of comps.filter(c=>c.kind===kind))for(let seed=0;seed<Math.min(2,SEEDS);seed++){

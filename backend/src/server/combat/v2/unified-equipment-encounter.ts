@@ -353,6 +353,20 @@ function compileEquippedEncounterActors(
  });
  return {byId,gearById,evidence,players};
 }
+/** Fresh private mastery comparison assembly. Reuses the existing exact
+ * per-actor equipment compiler and party duplicate-copy checks. No execution,
+ * custody authorization, reward, companion, elemental-roll or live flag. The
+ * caller must supply a trusted QA fixture, not a request payload. */
+export function prepareMasteryEquipmentEncounterReviewV2(
+ input:CombatInput,builds:readonly VerifiedSkillBuildV2[],runtime:readonly TrustedEquipmentRuntimeV2[],qaEnabled=false,
+){
+ if(qaEnabled!==true||process.env.NODE_ENV==='production'||input.initialPlayerState!==undefined||
+  input.enemyDamageProfile!==undefined||![1,4].includes(input.players.length)||!input.enemies.length||
+  runtime.some(r=>Object.keys(r.elementalRollsByInstanceId??{}).length))
+  throw Error('combat_v2_mastery_equipment_review_scope');
+ const compiled=compileEquippedEncounterActors(input,builds,runtime,true);
+ return {input:{...input,players:compiled.players},equipmentEvidence:compiled.evidence,releaseEnabled:false as const};
+}
 export function simulateUnifiedEquipmentCombatV2(
  input:CombatInput,
  builds:readonly VerifiedSkillBuildV2[],

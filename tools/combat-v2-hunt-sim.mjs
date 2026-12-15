@@ -41,7 +41,19 @@ const run=extra=>{
  if(executed.status!==0)throw new Error('combat_v2_hunt_sim_exit_'+executed.status);
  return executed.stdout;
 };
-if(process.argv.includes('--check')){
+if(process.argv.includes('--mastery')){
+ if(process.argv.includes('--check'))throw Error('mastery mode and historical check are separate');
+ const all=process.argv.includes('--all');
+ process.stdout.write(run({
+  VELDRYN_V2_SIM_MASTERY:'1',
+  VELDRYN_V2_SIM_PROFILE:'candidate',
+  VELDRYN_V2_SIM_MONSTERS:process.env.VELDRYN_V2_SIM_MONSTERS??'THORNLING,ANCIENT_TREANT,SUNSCAR_SCORPION,DUSTVEIL_RUNNER,STORMGLASS_COLOSSUS,FALLEN_KNIGHT,BOSS_002,BOSS_003,PARTY',
+  VELDRYN_V2_SIM_CLASSES:process.env.VELDRYN_V2_SIM_CLASSES??(all?'':'IRONWARDEN,RAVAGER,DAWNKEEPER'),
+  VELDRYN_V2_SIM_GEAR:process.env.VELDRYN_V2_SIM_GEAR??'q75-common',
+  VELDRYN_V2_SIM_SEEDS:process.env.VELDRYN_V2_SIM_SEEDS??'1',
+  VELDRYN_V2_SIM_MASTERY_PARTIES:process.env.VELDRYN_V2_SIM_MASTERY_PARTIES??(all?'all':'representative'),
+ }));
+}else if(process.argv.includes('--check')){
  const scope={VELDRYN_V2_SIM_SEEDS:'2',VELDRYN_V2_SIM_MONSTERS:'MOSS_RAT,SUNSCAR_SCORPION,STORMGLASS_COLOSSUS',VELDRYN_V2_SIM_CLASSES:'IRONWARDEN,RAVAGER,DAWNKEEPER',VELDRYN_V2_SIM_ARMS:'unallocated,offense',VELDRYN_V2_SIM_DETAIL:'1',VELDRYN_V2_SIM_LEVEL_OFFSET:'0',VELDRYN_V2_SIM_PROFILE:'baseline',VELDRYN_V2_SIM_KNOBS:''};
  const first=run(scope),second=run(scope),out=JSON.parse(first);
  const fail=m=>{throw new Error('combat_v2_hunt_sim_check: '+m);};

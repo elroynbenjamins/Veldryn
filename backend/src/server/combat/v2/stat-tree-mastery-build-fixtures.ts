@@ -1,4 +1,5 @@
 import {CANDIDATE_MASTERY_POLICY} from './stat-tree-mastery-migration-draft';
+import {endgameMasteryLayoutsDraft,type EndgameMasteryKindDraft} from './stat-tree-mastery-endgame-layout-draft';
 /** Deterministic equal-investment build fixtures for future matched combat
  * simulations. These are allocation fixtures, not a balance result or live
  * player builds. Gear, skills, encounters and RNG are supplied independently.
@@ -10,7 +11,7 @@ import {issueTalentAuthorityDraft,readTalentAuthorityDraft} from './stat-tree-ta
 
 export interface MasteryBuildFixtureDraft{
  readonly id:string;readonly classId:ClassIdV2;readonly level:number;
- readonly kind:'specialized'|'hybrid'|'three_path';
+ readonly kind:'specialized'|'hybrid'|'three_path'|EndgameMasteryKindDraft;
  readonly paths:readonly number[];readonly selectedNodeIds:readonly string[];
  readonly staticStats:Readonly<Record<string,number>>;
  readonly talentNodeIds:readonly string[];readonly pathSpent:readonly number[];
@@ -21,7 +22,7 @@ const basicMastery=[...trunk,'b0a','b0b','b0c','b0n','b0f','k'];
 const bridgeMastery=[...trunk,'b0a','b0b','b0c','b0n','b2a','b2b','b2f','b2m','k'];
 const ids=(cls:ClassIdV2,path:number,locals:readonly string[])=>locals.map(local=>cls+':'+path+':'+local);
 function fixture(cls:ClassIdV2,kind:MasteryBuildFixtureDraft['kind'],paths:readonly number[],selected:readonly string[]):MasteryBuildFixtureDraft{
- const level=kind==='three_path'?37:31,tree=statTreeV2(cls),budget=level-1;
+ const level=kind.startsWith('endgame_')?60:kind==='three_path'?37:31,tree=statTreeV2(cls),budget=level-1;
  if(selected.length!==budget||new Set(selected).size!==budget||
     statTreeSanitizeV2(tree,selected,level,true).length!==budget)throw Error('mastery_build_fixture_invalid_'+cls+'_'+kind);
  const staticStats=compileConstellationV2(cls,level,selected);
@@ -50,6 +51,15 @@ export function masteryBuildFixturesDraft():readonly MasteryBuildFixtureDraft[]{
   // Separate 36-point scenario to test all three masteries. Never compare
   // its raw power against the 30-point specialized/hybrid cohort.
   fixtures.push(fixture(cls,'three_path',[0,1,2],[0,1,2].flatMap(p=>ids(cls,p,basicMastery))));
+ }
+ return Object.freeze(fixtures);
+}
+
+/** Full-budget cohort kept separate from the existing 63 partial fixtures. */
+export function masteryEndgameBuildFixturesDraft():readonly MasteryBuildFixtureDraft[]{
+ const fixtures:MasteryBuildFixtureDraft[]=[];
+ for(const cls of Object.keys(CLASS_ROLES_V2).sort(order) as ClassIdV2[]){
+  for(const layout of endgameMasteryLayoutsDraft(cls))fixtures.push(fixture(cls,layout.kind,layout.paths,layout.selectedNodeIds));
  }
  return Object.freeze(fixtures);
 }

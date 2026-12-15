@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {masteryBuildFixturesDraft} from '../stat-tree-mastery-build-fixtures';
+import {masteryBuildFixturesDraft,masteryEndgameBuildFixturesDraft} from '../stat-tree-mastery-build-fixtures';
 import {statTreeV2,statTreeMasteryInvestmentValidV2} from '../stat-tree-constellation.generated';
 const rows=masteryBuildFixturesDraft();
 assert.equal(rows.length,63);
@@ -20,3 +20,17 @@ for(const row of rows){
 }
 assert.deepEqual(masteryBuildFixturesDraft(),rows,'fixtures deterministic');
 console.log('PASS: 63 validated mastery allocations, equal-point specialization/hybrid comparisons and three-path coverage');
+
+const endgame=masteryEndgameBuildFixturesDraft();
+assert.equal(endgame.length,108);
+assert.equal(new Set(endgame.map(r=>r.id)).size,108);
+for(const row of endgame){
+ const tree=statTreeV2(row.classId),nodes=row.selectedNodeIds.map(id=>tree.byId.get(id)!);
+ assert.equal(row.level,60);assert.equal(nodes.length,59);
+ assert.ok(nodes.every(Boolean));assert.ok(statTreeMasteryInvestmentValidV2(tree,new Set(row.selectedNodeIds)));
+ assert.equal(row.talentNodeIds.length,row.kind==='endgame_three_path'?11:7);
+ assert.equal(nodes.filter(n=>n.bridge).length,row.kind==='endgame_three_path'?6:5);
+ assert.equal(nodes.filter(n=>n.kind==='keystone').length,row.paths.length);
+}
+assert.deepEqual(masteryEndgameBuildFixturesDraft(),endgame);
+console.log('PASS: 108 actual graph/authority endgame fixtures');

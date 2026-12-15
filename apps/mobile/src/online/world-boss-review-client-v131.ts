@@ -84,6 +84,26 @@ export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint
   return attempt132(r.receipt,r.worldMaxHp);
  };
  const api={
+  rewardHistory:async(before:string|null=null)=>{
+   const r=await call({action:'reward_history',...(before?{before}:{})});
+   if(!object(r)||!Array.isArray(r.events)||r.events.length>10||r.nextCursor!==null&&(typeof r.nextCursor!=='string'||!/^wb2-[0-9]{1,16}$/.test(r.nextCursor)))return fail();
+   const events=r.events.map(e=>{
+    if(!object(e)||typeof e.eventId!=='string'||!/^wb2-[0-9]{1,16}$/.test(e.eventId)||!['hollowroot','sunscar','frostmarch'].includes(String(e.bossId))||!whole(e.endsAtMs))return fail();
+    return {eventId:e.eventId,bossId:e.bossId as 'hollowroot'|'sunscar'|'frostmarch',endsAtMs:e.endsAtMs};
+   });
+   if(new Set(events.map(e=>e.eventId)).size!==events.length||events.some((e,i)=>i>0&&e.endsAtMs>=events[i-1].endsAtMs)||r.nextCursor!==null&&r.nextCursor!==events[events.length-1]?.eventId)return fail();
+   return {events,nextCursor:r.nextCursor as string|null};
+  },
+  pastRewards:async(eventId:string)=>{
+   const r=await call({action:'past_rewards',eventId});
+   if(!object(r)||r.eventId!==eventId||!['hollowroot','sunscar','frostmarch'].includes(String(r.bossId))||!whole(r.endsAtMs)||!whole(r.sigilsThisEvent,0,100)||!whole(r.walletBalance)||!Array.isArray(r.chests)||r.chests.length>7)return fail();
+   const chests=r.chests.map(c=>{
+    if(!object(c)||typeof c.sourceKey!=='string'||!c.sourceKey.startsWith('wb108:'+eventId+':'+config.accountId+':')||c.sourceKey.length>200||!['donations_goal','three_attempts','community_damage_goal','personal_damage','shop_equipment'].includes(String(c.kind))||typeof c.opened!=='boolean'||c.kind==='shop_equipment'&&!c.opened)return fail();
+    return {sourceKey:c.sourceKey,kind:String(c.kind),opened:c.opened};
+   });
+   if(new Set(chests.map(c=>c.sourceKey)).size!==chests.length)return fail();
+   return {eventId,bossId:r.bossId as 'hollowroot'|'sunscar'|'frostmarch',endsAtMs:r.endsAtMs,sigilsThisEvent:r.sigilsThisEvent,walletBalance:r.walletBalance,chests,delivery:decodeDeliveryV133(r.delivery,eventId)};
+  },
   pendingAttack:async()=>{
    const r=await call({action:'pending_attack'});
    if(!object(r))return fail();

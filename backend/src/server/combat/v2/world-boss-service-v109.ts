@@ -436,9 +436,9 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
   let wallet=await tx.wallet()??newWorldSigilWalletV108(scope.accountId);
   if(account.sigils.length!==current.account.sigils.length||account.chests.length!==current.account.chests.length){
    await tx.putAccount({...current,account});
-   wallet=creditLedger(wallet,account);
-   await tx.putWallet(wallet);
   }
+  const credited=creditLedger(wallet,account);
+  if(credited!==wallet){wallet=credited;await tx.putWallet(wallet);}
   const e=ev.event;
   return {eventId:e.eventId,bossId:e.bossId,startsAtMs:e.startsAtMs,endsAtMs:e.endsAtMs,open:nowMs>=e.startsAtMs&&nowMs<e.endsAtMs,
    ...(e.battleStartsAtMs===undefined?{}:{battleStartsAtMs:e.battleStartsAtMs}),
@@ -458,6 +458,30 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
    attempts:current.attacks.map(a=>a.receipt),
    chests:account.chests.map(c=>({sourceKey:c.sourceKey,kind:c.kind,opened:c.opened})),
    walletBalance:wallet.balance,shop:worldSigilShopViewV108(wallet,shopWindow(ev),nowMs)};
+ });
+}
+
+/** Reconcile existing archived participation using the original account ledger.
+ * No roster, raid, donation or shop action. Original credit keys prevent
+ * double payment on retries or concurrent devices.
+ */
+export async function recoverWorldBossPastRewardsV153(ports:WorldBossPortsV109,cmd:{accountId:string;eventId:string}){
+ const scope=scopeOf(cmd);
+ return ports.store.transaction(scope,async tx=>{
+  const row=await tx.account(),ev=await tx.event();
+  if(!row||!ev?.pointCamp||!tx.shopNowMs)return fail('reward_history_unavailable');
+  const nowMs=await tx.shopNowMs();
+  if(nowMs<ev.shopClosesAtMs)return fail('reward_history_unavailable');
+  if(row.account.accountId!==scope.accountId||row.account.eventId!==scope.eventId)return fail('invalid_state');
+  const account=syncWorldBossAccountV108({event:ev.event,world:ev.world,account:row.account,camp:campOf(ev.campLevels),nowMs});
+  if(account.sigils.length!==row.account.sigils.length||account.chests.length!==row.account.chests.length)await tx.putAccount({...row,account});
+  const wallet=await tx.wallet()??newWorldSigilWalletV108(scope.accountId);
+  if(wallet.accountId!==scope.accountId)return fail('invalid_wallet');
+  const next=creditLedger(wallet,account);
+  if(next!==wallet)await tx.putWallet(next);
+  return {eventId:scope.eventId,bossId:ev.event.bossId,endsAtMs:ev.event.endsAtMs,
+   sigilsThisEvent:worldBossSigilsEarnedV108(account),walletBalance:next.balance,
+   chests:account.chests.map(c=>({sourceKey:c.sourceKey,kind:c.kind,opened:c.opened}))};
  });
 }
 

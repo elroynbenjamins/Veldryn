@@ -17,7 +17,7 @@ import {worldBossCombatPortsV109} from './world-boss-fight-v109';
 import {createWorldBossCharacterReaderPgV110,createWorldBossLiveRosterSourceV110,type WorldBossCombatPolicyV110,
  type WorldBossLoadoutLoaderV110,type WorldBossCharacterReaderV110,type WorldBossSqlV110,type WorldBossSnapshotStoreV110} from './world-boss-roster-live-v110';
 import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossOverviewV109,
- worldBossRankingsV109,worldBossReplayV109,type WorldBossCampTrackV109,type WorldBossPortsV109} from './world-boss-service-v109';
+ worldBossRankingsV109,worldBossReplayV109,recoverWorldBossPastRewardsV153,type WorldBossCampTrackV109,type WorldBossPortsV109} from './world-boss-service-v109';
 import {createWorldBossStorePgV110,type WorldBossPgV110,type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossBundleDebitV113,type WorldBossGrantDeliveryV120} from './world-boss-store-pg-v110';
 
 import {createWorldBossPointCampPgV122,type PointCampDebitV122,type PointCampAccountReadV131} from './world-boss-point-camp-v122';
@@ -134,7 +134,20 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
     new Set(ids).size!==ids.length||!row.reserved_at_ms||!Number.isSafeInteger(at)||at<0)return fail('invalid_reservation');
    return {pending:{eventId:row.event_id,requestId:row.request_id,characterIds:ids,reservedAtMs:at}};
   }
-  if(body.action==='resume_attack'&&typeof body.eventId!=='string')return fail('invalid_request');
+  if(body.action==='reward_history'){
+   if(!pointCamp||Object.keys(body).some(k=>!['action','before'].includes(k)))return fail('invalid_request');
+   const before=body.before??null;
+   if(before!==null&&(typeof before!=='string'||!/^wb2-[0-9]{1,16}$/.test(before)))return fail('invalid_request');
+   const rows=(await config.pg.query<{event_id:string;boss_id:string;ends_at_ms:string}>(
+    "select a.event_id,e.boss_id,e.ends_at_ms::text from world_boss_v110.accounts a join world_boss_v110.events e on e.event_id=a.event_id where a.account_id=$1::uuid and a.doc is not null and a.doc<>'null'::jsonb and e.camp_recipe_version='wb_contribution_v121' and e.battle_starts_at_ms is not null and e.shop_closes_at_ms<=floor(extract(epoch from clock_timestamp())*1000)::bigint and ($2::text is null or e.starts_at_ms<(select starts_at_ms from world_boss_v110.events where event_id=$2 and camp_recipe_version='wb_contribution_v121')) order by e.starts_at_ms desc limit 11",[accountId,before])).rows;
+   const page=rows.slice(0,10).map(r=>{
+    const endsAtMs=Number(r.ends_at_ms);
+    if(!/^wb2-[0-9]{1,16}$/.test(r.event_id)||!['hollowroot','sunscar','frostmarch'].includes(r.boss_id)||!Number.isSafeInteger(endsAtMs)||endsAtMs<0)return fail('invalid_event');
+    return {eventId:r.event_id,bossId:r.boss_id,endsAtMs};
+   });
+   return {events:page,nextCursor:rows.length>10?page[page.length-1].eventId:null};
+  }
+  if((body.action==='resume_attack'||body.action==='past_rewards')&&typeof body.eventId!=='string')return fail('invalid_request');
   const eventId=text(body.eventId)||await store.currentEventId(nowMs())||fail('no_event');
   if(config.pointEventsOnly){
    const event=await config.pg.query<{event_id:string}>("select event_id from world_boss_v110.events where event_id=$1 and camp_recipe_version='wb_contribution_v121' and battle_starts_at_ms is not null",[eventId]);
@@ -183,6 +196,11 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
     return isPoint?{...result,eventId,requestId,characterIds,worldMaxHp:maxHp}:result;
    }
    case 'donate':return donateWorldBossSuppliesV109(ports,{...scope,requestId:text(body.requestId),track:body.track as WorldBossCampTrackV109});
+   case 'past_rewards':{
+    if(!pointCamp)return fail('point_camp_unavailable');
+    const rewards=await recoverWorldBossPastRewardsV153(ports,scope);
+    return {...rewards,delivery:await readWorldBossDeliveryStatusV133(config.pg,accountId,eventId)};
+   }
    case 'open_chest':return openWorldBossChestV109(ports,{...scope,sourceKey:text(body.sourceKey)});
    case 'sigil_shop':{
     const v=await worldBossOverviewV109(ports,scope);

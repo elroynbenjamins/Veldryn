@@ -11,6 +11,7 @@ import type {RaidViewV132} from '../online/world-boss-review-decode-v132';
 import {WorldBossAuthenticatedPreparationV131} from './WorldBossAuthenticatedPreparationV131';
 import {WorldBossAuthenticatedRaidV132,WorldBossAuthenticatedGatheringV132} from './WorldBossAuthenticatedRaidV132';
 import {WorldBossAuthenticatedSigilShopV133} from './WorldBossAuthenticatedSigilShopV133';
+import {WorldBossRewardHistoryV153} from './WorldBossRewardHistoryV153';
 type Tab='camp'|'raid'|'gear'|'sigils';
 const TABS:readonly {id:Tab;name:string}[]=[{id:'camp',name:'War Camp'},{id:'raid',name:'Raid & loot'},{id:'gear',name:'Gear'},{id:'sigils',name:'Sigil shop'}];
 const LABEL:Record<WorldBossPendingIntentV134['intent']['action'],string>={donate_points:'Resource donation',buy_premium_set:'Cosmetic purchase',buy:'Sigil purchase',attack:'Raid attempt',open_chest:'Chest opening',gathering_equip:'Gathering equipment change'};
@@ -28,11 +29,13 @@ function Hub({client,accountId,reduceMotion}:{client:WorldBossReviewClientV131;a
  const C=useGameTheme(),[raid,setRaid]=useState<RaidViewV132|null>(null),[tab,setTab]=useState<Tab>('camp'),[visited,setVisited]=useState<readonly Tab[]>(['camp']);
  const [serverPending,setServerPending]=useState<Awaited<ReturnType<WorldBossReviewClientV131['pendingAttack']>>>(null);
  const [pending,setPending]=useState<WorldBossPendingIntentV134|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0);
+ const [historyOpen,setHistoryOpen]=useState(false),[historyVerified,setHistoryVerified]=useState(false);
+ const historyOpenRef=useRef(false);
  const epoch=useRef(0),active=useRef(true),locked=useRef(false),mounted=useRef(false),refreshQueued=useRef(false);
  const reload=async()=>{
   if(!mounted.current||!active.current)return;
   if(locked.current){refreshQueued.current=true;return;}
-  locked.current=true;refreshQueued.current=false;const g=++epoch.current;setBusy(true);setError('');setReady(false);
+  locked.current=true;refreshQueued.current=false;const g=++epoch.current;setBusy(true);setError('');setReady(false);setHistoryVerified(false);
   try{
    const p=await client.pendingIntent();
    if(g!==epoch.current)return;
@@ -42,6 +45,8 @@ function Hub({client,accountId,reduceMotion}:{client:WorldBossReviewClientV131;a
    if(g!==epoch.current)return;
    setServerPending(reservation);
    if(reservation)return; // Includes older cycles and another device's reservation.
+   setHistoryVerified(true);
+   if(historyOpenRef.current)return;
    const v=await client.raid();
    if(g!==epoch.current)return;
    setRaid(v);setReady(true);setRevision(n=>n+1);
@@ -56,7 +61,7 @@ function Hub({client,accountId,reduceMotion}:{client:WorldBossReviewClientV131;a
   mounted.current=true;active.current=AppState.currentState==='active';if(active.current)void reload();
   const sub=AppState.addEventListener('change',state=>{
    active.current=state==='active';
-   if(!active.current){++epoch.current;setReady(false);}
+   if(!active.current){++epoch.current;setReady(false);setHistoryVerified(false);}
    else void reload();
   });
   return()=>{mounted.current=false;refreshQueued.current=false;++epoch.current;sub.remove();};
@@ -94,7 +99,9 @@ function Hub({client,accountId,reduceMotion}:{client:WorldBossReviewClientV131;a
    <Text style={{color:C.muted,fontSize:12}}>Your original raid can be completed even if its event has ended. No new attempt is spent.</Text>
    {button('Resume reserved raid',()=>void recover(),busy)}
   </View>:null}
-  {ready&&raid&&!pending&&!serverPending?<View key={revision} style={{gap:10}}>
+  {historyVerified&&!pending&&!serverPending?button(historyOpen?'Back to current event':'Previous event rewards',()=>{historyOpenRef.current=!historyOpenRef.current;setHistoryOpen(historyOpenRef.current);void reload();},busy):null}
+  {historyOpen&&historyVerified&&!pending&&!serverPending?<WorldBossRewardHistoryV153 client={client} onRecoveryNeeded={()=>void reload()}/>:null}
+  {!historyOpen&&ready&&raid&&!pending&&!serverPending?<View key={revision} style={{gap:10}}>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{TABS.map(t=><Pressable key={t.id} accessibilityRole="tab" accessibilityState={{selected:t.id===tab}} onPress={()=>select(t.id)} style={{flexGrow:1,flexBasis:'46%',minHeight:44,borderRadius:8,alignItems:'center',justifyContent:'center',backgroundColor:t.id===tab?C.selection:C.panel2}}><Text style={{color:C.text,fontWeight:'700'}}>{t.name}</Text></Pressable>)}</View>
    {visited.includes('camp')?<View style={tab==='camp'?undefined:{display:'none'}} importantForAccessibility={tab==='camp'?'auto':'no-hide-descendants'}><WorldBossAuthenticatedPreparationV131 client={client} accountId={accountId}/></View>:null}
    {visited.includes('raid')?<View style={tab==='raid'?undefined:{display:'none'}} importantForAccessibility={tab==='raid'?'auto':'no-hide-descendants'}><WorldBossAuthenticatedRaidV132 client={client} eventId={raid.eventId} reduceMotion={reduceMotion}/></View>:null}

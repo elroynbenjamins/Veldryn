@@ -27,9 +27,11 @@ export function WorldBossAuthenticatedHubV134({enabled,endpoint,reduceMotion=fal
 function Hub({client,accountId,reduceMotion}:{client:WorldBossReviewClientV131;accountId:string;reduceMotion:boolean}){
  const C=useGameTheme(),[raid,setRaid]=useState<RaidViewV132|null>(null),[tab,setTab]=useState<Tab>('camp'),[visited,setVisited]=useState<readonly Tab[]>(['camp']);
  const [pending,setPending]=useState<WorldBossPendingIntentV134|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0);
- const epoch=useRef(0),active=useRef(true),locked=useRef(false);
+ const epoch=useRef(0),active=useRef(true),locked=useRef(false),mounted=useRef(false),refreshQueued=useRef(false);
  const reload=async()=>{
-  if(locked.current)return;locked.current=true;const g=++epoch.current;setBusy(true);setError('');setReady(false);
+  if(!mounted.current||!active.current)return;
+  if(locked.current){refreshQueued.current=true;return;}
+  locked.current=true;refreshQueued.current=false;const g=++epoch.current;setBusy(true);setError('');setReady(false);
   try{
    const p=await client.pendingIntent();
    if(g!==epoch.current)return;
@@ -39,28 +41,32 @@ function Hub({client,accountId,reduceMotion}:{client:WorldBossReviewClientV131;a
    if(g!==epoch.current)return;
    setRaid(v);setReady(true);setRevision(n=>n+1);
   }catch{if(g===epoch.current)setError('Could not verify account or transaction recovery state. Refresh before continuing.');}
-  finally{locked.current=false;if(g===epoch.current)setBusy(false);}
+  finally{
+   locked.current=false;
+   if(mounted.current&&g===epoch.current)setBusy(false);
+   if(mounted.current&&active.current&&refreshQueued.current)void reload();
+  }
  };
  useEffect(()=>{
-  active.current=AppState.currentState==='active';if(active.current)void reload();
+  mounted.current=true;active.current=AppState.currentState==='active';if(active.current)void reload();
   const sub=AppState.addEventListener('change',state=>{
    active.current=state==='active';
    if(!active.current){++epoch.current;setReady(false);}
    else void reload();
   });
-  return()=>{++epoch.current;sub.remove();};
+  return()=>{mounted.current=false;refreshQueued.current=false;++epoch.current;sub.remove();};
  },[client]);
  const recover=async()=>{
-  if(locked.current||!active.current)return;
+  if(locked.current||!active.current||!mounted.current)return;
   locked.current=true;const g=++epoch.current;setBusy(true);setError('');setNotice('');setReady(false);
   try{
    const result=await client.recoverIntent();
    if(g!==epoch.current)return;
    setPending(null);setNotice(result.kind==='recovered'?'Previous request confirmed. Review the refreshed account and raid history.':'No pending request remains.');
-  }catch{if(g===epoch.current)setError('Request not confirmed. No new mutation was sent. Check the original request again.');}
+  }catch{if(g===epoch.current)setError('Previous request outcome not confirmed. Refresh and check whether it still needs recovery.');}
   finally{
    locked.current=false;
-   if(g===epoch.current){setBusy(false);await reload();}
+   if(mounted.current&&active.current&&(g===epoch.current||refreshQueued.current)){setBusy(false);await reload();}
   }
  };
  const select=(next:Tab)=>{setTab(next);setVisited(old=>old.includes(next)?old:[...old,next]);};

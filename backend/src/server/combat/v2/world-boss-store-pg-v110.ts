@@ -191,7 +191,13 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
     return {campLevels:next.levels,receipt};
    },
    async ownedGatheringSlots(bossId){
-    // Every gathering piece this account ever received came out of one of its own chests.
+    if(options.pointCampEnabled){
+     // Point-mode collection uses actual persistent entitlements, not old
+     // fixture chest receipts that never granted a wearable copy.
+     const r=await sql.query<{slot:string}>('select distinct slot from '+S+'gathering_entitlements where account_id=$1::uuid and boss_id=$2 order by slot',[accountId,bossId]);
+     return r.rows.map(x=>x.slot);
+    }
+    // Legacy QA fixture compatibility only.
     const r=await sql.query<{doc:unknown}>('select doc from '+S+'accounts where account_id=$1::uuid and doc is not null',[accountId]);
     const slots=new Set<string>();
     for(const row of r.rows)for(const receipt of json<WorldBossAccountRowV109>(row.doc).chestReceipts??[])

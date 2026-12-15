@@ -181,6 +181,8 @@ export function syncWorldBossAccountV108(input:{event:WorldBossEventV108;world:W
 
 export interface WorldBossAttemptReceiptV108{
  readonly ordinal:number;readonly phaseBefore:WorldBossPhaseV108;readonly phaseAfter:WorldBossPhaseV108;
+ /** Frozen fight phase may differ from the shared pool at settlement. Optional for historical fixture receipts. */
+ readonly fightPhase?:WorldBossPhaseV108;
  readonly creditedDamage:number;readonly worldHpDamage:number;readonly worldHpBefore:number;readonly worldHpAfter:number;
  readonly residualEcho:boolean;readonly killingBlow:boolean;
  readonly impact:number;readonly impactTotal:number;readonly survived:boolean;readonly victory:boolean;
@@ -232,6 +234,7 @@ export function settleWorldBossAttemptV108(input:{event:WorldBossEventV108;world
  const next=applyStanding(event,after,{...account,attempts:[...account.attempts,attempt],sigils,chests,damageRolls},camp,nowMs);
  const oldKeys=new Set(account.sigils.map(e=>e.key)),oldChests=new Set(account.chests.map(c=>c.sourceKey));
  return {world:after,account:next,receipt:{ordinal,phaseBefore:worldBossPhaseV108(event,world),phaseAfter:worldBossPhaseV108(event,after),
+  ...(event.battleStartsAtMs===undefined?{}:{fightPhase:result.phase}),
   creditedDamage,worldHpDamage,worldHpBefore:world.remainingHp,worldHpAfter:after.remainingHp,
   residualEcho:world.remainingHp===0,killingBlow:world.remainingHp>0&&after.remainingHp===0,
   impact,impactTotal:worldBossImpactTotalV108(next),survived,victory,

@@ -16,7 +16,7 @@ const phase=(x:unknown)=>['armored','exposed','enraged'].includes(String(x));
 const boss=(x:unknown)=>['hollowroot','sunscar','frostmarch'].includes(String(x));
 const chestKind=(x:unknown)=>['donations_goal','three_attempts','community_damage_goal','personal_damage'].includes(String(x));
 export function attempt132(x:unknown,maxHp:number):WorldBossAttemptReceiptV108{
- if(!obj132(x)||!int132(x.ordinal,1,3)||!phase(x.phaseBefore)||!phase(x.phaseAfter)||!int132(x.worldHpBefore,0,maxHp)||!int132(x.worldHpAfter,0,x.worldHpBefore)||!int132(x.worldHpDamage,0,x.worldHpBefore)||x.worldHpBefore-x.worldHpAfter!==x.worldHpDamage||!int132(x.creditedDamage,x.worldHpDamage)||!number(x.impact)||!number(x.impactTotal)||!int132(x.attemptsLeft,0,3)||x.attemptsLeft!==3-x.ordinal||!int132(x.sigilsTotal,0,100)||
+ if(!obj132(x)||!int132(x.ordinal,1,3)||!phase(x.phaseBefore)||!phase(x.phaseAfter)||x.fightPhase!==undefined&&!phase(x.fightPhase)||!int132(x.worldHpBefore,0,maxHp)||!int132(x.worldHpAfter,0,x.worldHpBefore)||!int132(x.worldHpDamage,0,x.worldHpBefore)||x.worldHpBefore-x.worldHpAfter!==x.worldHpDamage||!int132(x.creditedDamage,x.worldHpDamage)||!number(x.impact)||!number(x.impactTotal)||!int132(x.attemptsLeft,0,3)||x.attemptsLeft!==3-x.ordinal||!int132(x.sigilsTotal,0,100)||
   ['victory','survived','residualEcho','killingBlow'].some(k=>typeof x[k]!=='boolean')||!Array.isArray(x.sigilsEarned)||x.sigilsEarned.length>20||x.sigilsEarned.some(e=>!obj132(e)||!int132(e.sigils,0,100))||!Array.isArray(x.chestsEarned)||x.chestsEarned.length>6||!Array.isArray(x.damageRolls))return invalid132();
  return x as unknown as WorldBossAttemptReceiptV108;
 }
@@ -32,13 +32,15 @@ export function raid132(x:unknown,eventId?:string):RaidViewV132{
  return {...x,attempts} as unknown as RaidViewV132;
 }
 export function replay132(x:unknown,raid:RaidViewV132,receipt:WorldBossAttemptReceiptV108):WorldBossBattleInput{
- if(!obj132(x)||x.bossId!==raid.bossId||x.phase!==receipt.phaseBefore||x.tonicItemId!==null||!Array.isArray(x.party)||x.party.length<1||x.party.length>3||!Array.isArray(x.events)||x.events.length<1||x.events.length>20000||!Array.isArray(x.ledger)||x.ledger.length!==x.party.length)return invalid132();
+ if(!obj132(x)||x.bossId!==raid.bossId||x.phase!==(receipt.fightPhase??receipt.phaseBefore)||x.tonicItemId!==null||!Array.isArray(x.party)||x.party.length<1||x.party.length>3||!Array.isArray(x.events)||x.events.length<1||x.events.length>20000||!Array.isArray(x.ledger)||x.ledger.length!==x.party.length)return invalid132();
  const ids=new Set(x.party.map(p=>obj132(p)?p.characterId:null));
  if(ids.size!==x.party.length||x.party.some(p=>!obj132(p)||!id(p.characterId)||!id(p.name)||!id(p.classId)||!number(p.maxHp)||p.maxHp<=0))return invalid132();
  let round=0;
  for(const e of x.events){if(!obj132(e)||!int132(e.round,1,100)||e.round<round||!id(e.type)||!id(e.abilityId)||['amount','absorbed','guardRemaining'].some(k=>e[k]!==undefined&&!number(e[k]))||['actorId','targetId','detail'].some(k=>e[k]!==undefined&&typeof e[k]!=='string'))return invalid132();round=e.round;}
  if(x.events[x.events.length-1].type!=='battle_end'||x.ledger.some(l=>!obj132(l)||!ids.has(l.characterId)||typeof l.survived!=='boolean'||['bossHpDamage','effectiveHealing','shieldConsumed','tankProtection','cleansePrevented','interrupts'].some(k=>!number(l[k]))))return invalid132();
  if(x.guard!==undefined&&(!obj132(x.guard)||!number(x.guard.max)||x.guard.max<=0||!number(x.guard.initial)||x.guard.initial>x.guard.max))return invalid132();
+ const guardMax=obj132(x.guard)?x.guard.max:undefined;
+ if(x.events.some(e=>obj132(e)&&e.guardRemaining!==undefined&&(!number(guardMax)||!number(e.guardRemaining)||e.guardRemaining>guardMax)))return invalid132();
  return {...x,world:{maxHp:raid.worldMaxHp,hpBefore:receipt.worldHpBefore,creditedHp:receipt.worldHpDamage}} as unknown as WorldBossBattleInput;
 }
 export interface ChestViewV132{sourceKey:string;resources:readonly {itemId:string;name:string;quantity:number}[];gearName:string|null;}

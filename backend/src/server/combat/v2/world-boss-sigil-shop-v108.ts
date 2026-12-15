@@ -165,7 +165,7 @@ export function purchaseWorldSigilItemV108(input:{wallet:WorldSigilWalletV108;wi
  if(!ID.test(requestId))fail('invalid_request');
  const previous=wallet.receipts.find(r=>r.requestId===requestId);
  if(previous){
-  if(previous.itemId!==itemId||previous.optionId!==optionId)fail('request_reused');
+  if(previous.eventId!==window.eventId||previous.itemId!==itemId||previous.optionId!==optionId)fail('request_reused');
   return {wallet,receipt:previous,replayed:true};
  }
  const item=worldSigilShopItemV108(itemId);

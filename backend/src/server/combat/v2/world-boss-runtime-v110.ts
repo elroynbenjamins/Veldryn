@@ -101,6 +101,8 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  const dispatch=async(accountId:string,body:Record<string,unknown>):Promise<unknown>=>{
   // Account-wide purchases and earned equipment history are independent of
   // the current event window. No Sigil exchange or client price input.
+  // An explicit malformed event ID must never fall back to the current event.
+  if(body.eventId!==undefined&&(typeof body.eventId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(body.eventId)))return fail('invalid_scope');
   if(body.action==='premium_shop')return premiumShop?premiumShop.overview(accountId):fail('premium_shop_unavailable');
   if(body.action==='buy_premium_set')return premiumShop?premiumShop.buy(accountId,text(body.setId),text(body.requestId)):fail('premium_shop_unavailable');
   if(body.action==='gathering_rewards')return store.gatheringEntitlements(accountId);

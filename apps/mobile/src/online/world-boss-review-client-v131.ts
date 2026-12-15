@@ -40,9 +40,9 @@ export function decodeCampScreenV131(raw:unknown,accountId:string,eventId?:strin
 }
 function decodeShop(raw:unknown):PremiumShopViewV129{
  if(!object(raw)||raw.currency!=='premium_currency'||!whole(raw.balance)||!Array.isArray(raw.sets)||raw.sets.length!==WORLD_BOSS_PREMIUM_SETS_V124.length)return fail();
- const balance=raw.balance;
+ const balance=raw.balance,offers=raw.sets;
  const sets=WORLD_BOSS_PREMIUM_SETS_V124.map(set=>{
-  const r=raw.sets.find((x:unknown)=>object(x)&&x.id===set.id);
+  const r=offers.find((x:unknown)=>object(x)&&x.id===set.id);
   if(!object(r)||r.price!==set.price||!Array.isArray(r.ownedIds)||r.ownedIds.some((id:unknown)=>!set.pieces.some(p=>p.id===id))||new Set(r.ownedIds).size!==r.ownedIds.length||r.ownedPieces!==r.ownedIds.length||!['owned','coming_soon','insufficient_premium','available'].includes(String(r.status)))return fail();
   if((r.status==='owned')!==(r.ownedIds.length===set.pieces.length)||r.status==='available'&&balance<set.price||r.status==='insufficient_premium'&&balance>=set.price)return fail();
   return {...set,ownedIds:r.ownedIds as string[],ownedPieces:r.ownedIds.length,status:r.status as PremiumShopViewV129['sets'][number]['status']};
@@ -115,13 +115,22 @@ export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint
  // Explicit recovery is safe only through the same receipt decoders as the
  // original operation. A rule rejection is cleared only for known no-write
  // branches whose replay lookup occurs BEFORE that rule.
- const rejected=(e:unknown)=>e instanceof WorldBossRuleErrorV131&&[
-  'world_boss_v110_insufficient_camp_materials','world_boss_v110_cosmetic_set_not_ready',
-  'world_boss_v110_insufficient_premium','world_boss_v110_cosmetic_set_owned',
-  'world_sigil_shop_v108_insufficient_sigils','world_sigil_shop_v108_sold_out','world_sigil_shop_v108_closed','world_sigil_shop_v108_invalid_option',
-  'world_boss_v110_gathering_character_busy','world_boss_v110_gathering_copy_already_equipped','world_boss_v110_gathering_wrong_slot_or_skill',
- ].includes(e.message);
- const tracked=<T,>(intent:WorldBossIntentV134,send:()=>Promise<T>)=>journal.execute(intent,send,rejected);
+ const rejected=(intent:WorldBossIntentV134,e:unknown)=>{
+  if(!(e instanceof WorldBossRuleErrorV131))return false;
+  // These checks occur after the respective same-request receipt lookup.
+  // Never apply a generic error code across different mutation types.
+  switch(intent.action){
+   case 'donate_points':return ['world_boss_v110_insufficient_camp_materials','world_boss_v110_event_closed','world_boss_v110_camp_track_complete','world_boss_v110_invalid_contribution_resource'].includes(e.message);
+   case 'buy_premium_set':return ['world_boss_v110_cosmetic_set_not_ready','world_boss_v110_insufficient_premium','world_boss_v110_cosmetic_set_owned'].includes(e.message);
+   case 'buy':return ['world_sigil_shop_v108_insufficient_sigils','world_sigil_shop_v108_sold_out','world_sigil_shop_v108_closed','world_sigil_shop_v108_invalid_option'].includes(e.message);
+   case 'gathering_equip':return ['world_boss_v110_gathering_character_busy','world_boss_v110_gathering_copy_already_equipped','world_boss_v110_gathering_wrong_slot_or_skill'].includes(e.message);
+   // A V109 closed/no-attempts response occurs before reservation, after
+   // both the settled receipt and pending reservation checks.
+   case 'attack':return ['world_boss_v109_event_closed','world_boss_v109_no_attempts_left'].includes(e.message);
+   default:return false;
+  }
+ };
+ const tracked=<T,>(intent:WorldBossIntentV134,send:()=>Promise<T>)=>journal.execute(intent,send,e=>rejected(intent,e));
  const mutations={
   donate:(cmd:WorldBossCampDonationV127)=>tracked({action:'donate_points',...cmd},()=>api.donate(cmd)),
   buyPremium:(cmd:PremiumBuyCommandV129)=>tracked({action:'buy_premium_set',...cmd},()=>api.buyPremium(cmd)),

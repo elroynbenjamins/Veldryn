@@ -26,7 +26,7 @@ declare
  v_points integer;
  v_available integer;
  v_next_carry integer;
- v_now timestamptz:=clock_timestamp();
+ v_now timestamptz;
  v_total_points integer;
  v_stage_ends_at timestamptz;
 begin
@@ -52,6 +52,7 @@ begin
  select * into w from private.party_event_weeks_v11
  where party_id=p_party_id and event_starts_at=p_event_starts_at for update;
  if not found then raise exception 'party_event_v14_week_missing';end if;
+ v_now:=clock_timestamp();
 
  select * into existing from private.party_event_activity_credits_v14
   where source_event_id=v_source_id or request_id=p_request_id for update;

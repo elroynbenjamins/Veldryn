@@ -155,8 +155,8 @@ assert.equal(natureSpend.find(r=>r.nodeId==='WAYFINDER:2:k')?.amount,.04);
 assert.equal(natureSpend.find(r=>r.nodeId==='WAYFINDER:2:b0n')?.amount,.015);
 console.log('PASS: Wayfinder nature hit bank and multi-hit isolation');
 
-// Coverage distinguishes earned charges from emitted effects. A noncritical
-// hit consumes Perfect Shot but does not produce its critical damage intent.
+// Coverage distinguishes earned charges from emitted effects. Ordinary hits
+// and misses now preserve Perfect Shot until a successful critical hit.
 const diagnostic=run('WAYFINDER',0);
 const perfectCoverage=()=>diagnostic.coverageSnapshot().find(n=>n.nodeId==='WAYFINDER:0:k')!;
 assert.equal(perfectCoverage().acceptedTriggers,0);
@@ -166,8 +166,14 @@ assert.equal(earnedCoverage.acceptedTriggers,1);
 assert.equal(earnedCoverage.chargesConsumed,0);
 assert.equal(earnedCoverage.positiveIntents,0);
 diagnostic.dispatch(event('direct_hit',2,100,{critical:false}));
-assert.equal(perfectCoverage().chargesConsumed,1);
+assert.equal(perfectCoverage().chargesConsumed,0);
 assert.equal(perfectCoverage().positiveIntents,0);
+diagnostic.dispatch(event('direct_hit',3,200,{critical:true,successful:false}));
+assert.equal(perfectCoverage().chargesConsumed,0);
+assert.equal(diagnostic.dispatch(event('direct_hit',4,300,{critical:true})).find(r=>r.nodeId==='WAYFINDER:0:k')?.amount,.20);
+assert.equal(perfectCoverage().chargesConsumed,1);
+assert.equal(perfectCoverage().positiveIntents,1);
+assert.ok(!diagnostic.dispatch(event('direct_hit',5,301,{critical:true})).some(r=>r.nodeId==='WAYFINDER:0:k'));
 assert.equal(earnedCoverage.chargesConsumed,0);
 assert.ok(Object.isFrozen(earnedCoverage));
 assert.equal(run('WAYFINDER',0).coverageSnapshot().find(n=>n.nodeId==='WAYFINDER:0:k')?.acceptedTriggers,0);

@@ -53,6 +53,27 @@ function exercise(token:TalentAuthorityDraft,row:CompiledTalentDraft){
  assert.equal(coverage.chargesConsumed,consume?1:0,row.nodeId);
  return result;
 }
+// Exercise each actual queued-critical node with the same legal fixture,
+// not merely Perfect Shot. No change to amount, ICD or expiry.
+function exerciseCriticalRetention(token:TalentAuthorityDraft,row:CompiledTalentDraft){
+ const rt=createTalentRuntimeDraft(token);
+ const own=(intents:ReturnType<typeof rt.dispatch>)=>intents.filter(x=>x.nodeId===row.nodeId);
+ if(row.trigger==='build_projection')throw Error('unexpected_critical_projection');
+ const start=event(row,row.trigger,1,100);
+ assert.deepEqual(own(rt.dispatch(start)),[]);
+ assert.deepEqual(own(rt.dispatch(event(row,'direct_hit',2,101,{critical:false}))),[]);
+ assert.deepEqual(own(rt.dispatch(event(row,'direct_hit',3,102,{critical:true,successful:false}))),[]);
+ assert.deepEqual(own(rt.dispatch(event(row,'direct_hit',4,103,{critical:true,origin:'gem'}))),[]);
+ assert.equal(rt.coverageSnapshot().find(n=>n.nodeId===row.nodeId)?.chargesConsumed,0);
+ const hit=own(rt.dispatch(event(row,'direct_hit',5,104,{critical:true})));
+ assert.equal(hit.length,1,row.nodeId);assert.equal(hit[0].amount,row.value);
+ assert.deepEqual(own(rt.dispatch(event(row,'direct_hit',6,105,{critical:true,actionSequence:5}))),[]);
+ assert.equal(rt.coverageSnapshot().find(n=>n.nodeId===row.nodeId)?.chargesConsumed,1);
+ const expired=createTalentRuntimeDraft(token);
+ expired.dispatch(start);
+ assert.deepEqual(own(expired.dispatch(event(row,'direct_hit',2,100+row.durationMs,{critical:true}))),[]);
+}
+let retainedCriticalNodes=0;
 const seen=new Set<string>();
 for(const authored of catalogue){
  const fixture=fixtures.find(f=>f.classId===authored.classId&&f.talentNodeIds.includes(authored.nodeId));
@@ -65,7 +86,9 @@ for(const authored of catalogue){
  assert.equal(result.length,1,row.nodeId);
  assert.ok(Number.isFinite(result[0].amount)&&result[0].amount>0,row.nodeId);
  assert.deepEqual(result,exercise(token,row),row.nodeId+' deterministic replay');
+ if(row.action==='queued_crit_damage'){exerciseCriticalRetention(token,row);retainedCriticalNodes++;}
  seen.add(row.nodeId);
 }
 assert.equal(seen.size,108);
+assert.equal(retainedCriticalNodes,13);
 console.log('PASS: all '+seen.size+' authored talent positive paths with legal allocation authority and normalized events');

@@ -190,7 +190,8 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
    switch(row.action){
     case 'queued_damage':consume=event.kind==='offensive_cast'&&!!owner&&!!event.abilityId&&
      (row.nodeId!=='HEXWEAVER:0:k'||event.abilityId!=='BASIC');break;
-    case 'queued_crit_damage':consume=isDirect&&!!owner;break;
+    // Ordinary hits and misses preserve the charge until a qualifying crit or expiry.
+    case 'queued_crit_damage':consume=isDirect&&!!owner&&event.critical===true;break;
     case 'queued_nature_damage':consume=event.kind==='offensive_cast'&&event.element==='nature'&&!!owner&&!!event.abilityId;break;
     case 'queued_spender_damage':consume=spendValid&&event.offensive===true&&!!owner&&!!event.abilityId;break;
     case 'queued_heal_echo':consume=!!healValid&&!!target&&event.effectiveHeal!>0;break;
@@ -199,7 +200,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
    const amount=takeTalentChargeDraft(s.charge,now,event.actionSequence,policy);
    if(amount>0)coverage.get(row.nodeId)!.chargesConsumed++;
    if(row.action==='queued_heal_echo'&&target)push(row,target.id,Math.floor(Math.min(target.maxHp-target.hp,event.effectiveHeal!*amount)),'hp',0);
-   else if(row.action!=='queued_crit_damage'||event.critical===true)push(row,snapshot.actorId,amount,'fraction',0,event.abilityId);
+   else push(row,snapshot.actorId,amount,'fraction',0,event.abilityId);
   }
   for(const row of rows){
    const s=states.get(row.nodeId)!;

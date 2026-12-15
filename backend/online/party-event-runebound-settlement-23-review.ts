@@ -125,7 +125,6 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      goalReached:boolean;stopReason:string|null;handoff:boolean}[]=[];
     const limit=Math.min(32,(character.activityQueue?.length??0)+1);
     let stoppedReason:string|null=null;
-    let deferredMealBoundary:null|{throughMs:number;cursorDigest:string;reward:unknown}=null;
     for(let i=0;i<limit&&current.activity?.kind==='combat';i++){
      const source=current.activity,hero=current.character;
      if(!hero||source.lastClaimAtMs<lastThrough||source.startedAtMs!==source.lastClaimAtMs||
@@ -162,11 +161,6 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      activeSet=withSignatures?verifiedSet:null;
      const buildDigest=digest(current.activity!.soloHuntTreeV2);
      const lane=reviewPartyHuntMixedQueue23(current,endMs,activeSet,nextTreeContext,true),final=lane.finalState;
-     if(lane.first.mealExpiryPending){
-      stoppedReason='combat_meal_expiry_requires_reward_partition';
-      deferredMealBoundary={throughMs:lane.first.cursor.throughMs,cursorDigest:digest(lane.first.cursor),reward:lane.first.reward};
-      break;
-     }
      if(!final?.character||final.character.id!==hero.id||final.account.longTermAccountScopeId!==scope.accountId||
       lane.first.cursor.throughMs<source.lastClaimAtMs||lane.first.cursor.throughMs>endMs||
       lane.first.reward.kills!==lane.first.cursor.completed.length||
@@ -185,7 +179,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
     if(next?.kind==='combat'&&!stoppedReason)stoppedReason='bounded_leg_limit';
     return {reward:legs[0]?.reward??null,projectedSaveDigest:digest(current),characterXp:current.character?.xp??null,
      gold:current.character?.gold??null,hp:current.character?.currentHp??null,barrier:null,
-     repeatedQueue:{legs,settledHunts:legs.length,stoppedReason,deferredMealBoundary,
+     repeatedQueue:{legs,settledHunts:legs.length,stoppedReason,
       finalActivity:next?{kind:next.kind,targetId:next.targetId,lastClaimAtMs:next.lastClaimAtMs}:null,
       remainingQueue:current.character?.activityQueue??[],remainingMs:next?endMs-next.lastClaimAtMs:0}};
    };
@@ -228,7 +222,7 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
      // no second settlement or further handoff is applied in this pass.
      const goal=next.queueGoal;
      if(endMs-next.startedAtMs>=1000&&!next.huntGoal&&!final.character.activeIdleRuleIdV40&&
-      !final.character.activeMealBuff&&!final.character.activityQueueCombatRecovery&&
+      !final.character.activityQueueCombatRecovery&&
       (!goal||((goal.kind==='session_kills'||goal.kind==='next_cycle')&&Number.isSafeInteger(goal.value)&&goal.value>0))){
       const isolated:GameState=JSON.parse(JSON.stringify(final));
       isolated.activity={...isolated.activity!,queueManaged:undefined,queueGoal:undefined};

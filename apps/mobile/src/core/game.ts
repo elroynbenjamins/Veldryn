@@ -1581,7 +1581,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
   const combatElapsed=Math.min(offlineCapSeconds(state),Math.max(0,(effectiveNowMs-state.activity.lastClaimAtMs)/1000)),sim=simulateCombat(state,m.id,combatElapsed,effectiveNowMs);
   return combatRewardFromSimulationV2(state,m,sim,elapsed);
 }
-function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],sim:ReturnType<typeof simulateCombat>,elapsed:number):RewardBundle{
+function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],sim:ReturnType<typeof simulateCombat>,elapsed:number,partitionMealReview23=false):RewardBundle{
   if(!state.character||state.activity?.kind!=='combat'||state.activity.targetId!==m.id)throw Error('invalid_combat_reward_scope');
   const multipliers=characterPermanentMultipliers(state),items:ItemStack[]=[];
   const effect=environmentEffectForActivity(state.activity).effect;
@@ -1592,15 +1592,36 @@ function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],
   if(mastery.materialBonus)for(const item of items){if(itemDef(item.itemId).type!=='material')continue;const extra=item.quantity*mastery.materialBonus+(materialRemainders[item.itemId]??0),whole=Math.floor(extra+1e-9);item.quantity+=whole;materialRemainders[item.itemId]=Math.max(0,extra-whole);}
   const combatXpScale=characterCombatXpScale(m.level,m.boss);
   const rewardItems=items,championBaseXp=Math.floor(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier),champion=championBonus(championBaseXp,Math.floor(m.gold*effect.goldMultiplier*multipliers.goldMultiplier),sim.championKills);
+  // Review only: a combat-XP meal affects character XP, not combat timing,
+  // class XP, drops, gold or the encounter seed. Partition XP by completion
+  // time while retaining one uninterrupted simulation and reward history.
+  const meal=partitionMealReview23?normalizeMealBuff(state.character.activeMealBuff):undefined;
+  const mealDef=meal?activeMealBonus(state.character):undefined;
+  const mealEnd=meal&&mealDef?.kind==='combat_xp'?state.activity.lastClaimAtMs+meal.remainingSeconds*1000:Infinity;
+  const firstUnboosted=sim.completed.findIndex(row=>row.atMs>mealEnd);
+  const splitXp=firstUnboosted>=0;
+  const unboostedMultiplier=splitXp?characterPermanentMultipliers({...state,character:{...state.character,activeMealBuff:undefined}}).characterXpMultiplier:multipliers.characterXpMultiplier;
+  const xpMultiplierAt=(index:number)=>splitXp&&index>=firstUnboosted?unboostedMultiplier:multipliers.characterXpMultiplier;
   const boostedChampions=sim.completed.filter(row=>row.candy&&row.champion).length;
   champion.xp+=Math.floor(championBonus(championBaseXp,0,boostedChampions).xp*.1+1e-9);
+  let partitionChampionSupplyXp=0;
+  if(splitXp){
+   champion.xp=0;
+   for(const [from,to] of [[0,firstUnboosted],[firstUnboosted,sim.completed.length]]){
+    const group=sim.completed.slice(from,to),base=Math.floor(m.xp*combatXpScale*effect.xpMultiplier*xpMultiplierAt(from));
+    const ordinary=championBonus(base,0,group.filter(row=>row.champion).length).xp;
+    champion.xp+=ordinary+Math.floor(championBonus(base,0,group.filter(row=>row.champion&&row.candy).length).xp*.1+1e-9);
+    partitionChampionSupplyXp+=ordinary;
+   }
+  }
   const seasonalCombatXp=seasonalActionXpAverage(state,sim.completed,'combat');
   const baseXpPerKill=m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier*seasonalCombatXp,baseGoldPerKill=m.gold*effect.goldMultiplier*multipliers.goldMultiplier,sessionKills=state.activity.sessionKills??0;
   // Carry fractional per-kill rewards across claims of the same hunt clock.
   // Without this, two offline claims can floor the same earned XP/Gold twice.
   const xpFractionKey='combat:base-xp-fraction',goldFractionKey='combat:base-gold-fraction';
   const storedFraction=(key:string)=>{const value=state.rewardRemainders?.[key];return typeof value==='number'&&Number.isFinite(value)?Math.max(0,Math.min(.999999999,value)):0;};
-  const rawBaseXp=sim.kills*baseXpPerKill+storedFraction(xpFractionKey),rawBaseGold=sim.kills*baseGoldPerKill+storedFraction(goldFractionKey);
+  const partitionBaseXp=splitXp?sim.completed.reduce((sum,row,index)=>sum+m.xp*combatXpScale*effect.xpMultiplier*xpMultiplierAt(index)*seasonalActionXpFactor(state,row.atMs,'combat',row.candy?1.1:1),0):sim.kills*baseXpPerKill;
+  const rawBaseXp=partitionBaseXp+storedFraction(xpFractionKey),rawBaseGold=sim.kills*baseGoldPerKill+storedFraction(goldFractionKey);
   const earnedBaseXp=Math.floor(rawBaseXp+1e-9),earnedBaseGold=Math.floor(rawBaseGold+1e-9);
   const nextXpFraction=Math.max(0,Math.min(.999999999,rawBaseXp-earnedBaseXp)),nextGoldFraction=Math.max(0,Math.min(.999999999,rawBaseGold-earnedBaseGold));
   const explorationSkill=state.skills.find(skill=>skill.skillId==='exploration');
@@ -1611,9 +1632,12 @@ function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],
   const explorationXp=Math.min(explorationCap,Math.floor(explorationTenths/10));
   const explorationRemainder=explorationXp>=explorationCap?0:explorationTenths%10;
   let momentumXp=0;
-  for(let start=0;start<sim.completed.length;){let end=start+1;while(end<sim.completed.length&&sim.completed[end].candy===sim.completed[start].candy)end++;momentumXp+=huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier*(sim.completed[start].candy?1.1:1),sessionKills+start,end-start);start=end;}
+  for(let start=0;start<sim.completed.length;){let end=start+1;while(end<sim.completed.length&&sim.completed[end].candy===sim.completed[start].candy&&(!splitXp||end!==firstUnboosted))end++;momentumXp+=huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*xpMultiplierAt(start)*(sim.completed[start].candy?1.1:1),sessionKills+start,end-start);start=end;}
   const momentumGold=huntMomentumBonus(baseGoldPerKill,sessionKills,sim.kills);
-  const supplyXpBase=sim.kills*m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier*seasonalActionXpAverage(state,sim.completed.map(row=>({...row,candy:false})),'combat')+huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier,sessionKills,sim.kills)+championBonus(championBaseXp,0,sim.championKills).xp;
+  const supplyXpBase=splitXp?sim.completed.reduce((sum,row,index)=>sum+m.xp*combatXpScale*effect.xpMultiplier*xpMultiplierAt(index)*seasonalActionXpFactor(state,row.atMs,'combat'),0)+
+   huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier,sessionKills,firstUnboosted)+
+   huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*unboostedMultiplier,sessionKills+firstUnboosted,sim.kills-firstUnboosted)+partitionChampionSupplyXp:
+   sim.kills*m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier*seasonalActionXpAverage(state,sim.completed.map(row=>({...row,candy:false})),'combat')+huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier,sessionKills,sim.kills)+championBonus(championBaseXp,0,sim.championKills).xp;
   const reward:RewardBundle={supplyXpBase,nextRewardRemainders:{...(state.rewardRemainders??{}),[explorationRemainderKey]:explorationRemainder,[xpFractionKey]:nextXpFraction,[goldFractionKey]:nextGoldFraction},combatEffort:{startsAtMs:state.activity.lastClaimAtMs,endsAtMs:state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000},classSkillXp:classGain.awards,nextCombatClassSkillRemainders:classGain.character.classSkillRemainders,explorationXp,xp:earnedBaseXp+momentumXp+champion.xp,gold:earnedBaseGold+momentumGold+champion.gold,items:rewardItems,kills:sim.kills,elapsedSeconds:elapsed,qualifyingActivitySeconds:sim.qualifyingActivitySeconds,preparationEncounters:sim.preparationEncounters,foodConsumed:sim.foodConsumed,foodConsumedById:sim.foodConsumedById,endHp:sim.endHp,nextCombatEnemyHp:sim.enemyHp,...(sim.retaliationHistory!==undefined?{nextSoloHuntRetaliationV2:sim.retaliationHistory}:{}),...(sim.supportReady?{nextCompactSupportCooldownsV2:sim.supportReady}:{}),...(sim.timedSupport?{nextCompactTimedSupportV2:sim.timedSupport}:{}),stoppedReason:sim.stoppedReason,nextProgressFraction:sim.nextProgressFraction,...(sim.championKills>0?{championEncounters:{count:sim.championKills,bonusXp:champion.xp,bonusGold:champion.gold}}:{})};
   return {...reward,masteryMaterialRemainders:materialRemainders,...timedEventRewards(state,'combat',sim.completed.map(row=>row.atMs),m.level)};
 }
@@ -2252,7 +2276,7 @@ function partyHuntBoundarySupply23(source:GameState,cursor:PartyHuntBoundaryCurs
   retaliationHistory:cursor.retaliationHistory,supportReady:cursor.supportReady,timedSupport:cursor.timedSupport,
   lastHit:undefined,lastSkillEffect:undefined,lastSkillEffects:[],offensiveSettlementReview:undefined};
  const copy=JSON.parse(JSON.stringify(source)) as GameState;
- const raw=combatRewardFromSimulationV2(copy,m,sim,Math.floor(elapsed)),supply=previewDailySupplyTimedReward(copy,raw,'combat');
+ const raw=combatRewardFromSimulationV2(copy,m,sim,Math.floor(elapsed),true),supply=previewDailySupplyTimedReward(copy,raw,'combat');
  return {copy,supply};
 }
 export function projectPartyHuntBoundaryReward23(source:GameState,cursor:PartyHuntBoundaryCursor23){
@@ -2279,12 +2303,11 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  const source:GameState=JSON.parse(JSON.stringify(state));
  source.activity={...source.activity!,queueManaged:undefined,queueGoal:undefined,huntGoal:undefined};
  source.character={...source.character!,activityQueue:undefined,activeIdleRuleIdV40:undefined};
- const meal=normalizeMealBuff(c.activeMealBuff);
- const mealCut=meal&&activeMealBonus(c)?.kind==='combat_xp'?Math.floor(a.lastClaimAtMs+meal.remainingSeconds*1000):endMs;
- const scanEnd=Math.min(endMs,mealCut);
- // The combat XP reward compiler currently uses a single meal multiplier.
- // Do not project post-expiry kills with that multiplier. The unfinished
- // cursor is review evidence only; a later reward partition is required.
+ normalizeMealBuff(c.activeMealBuff);
+ // XP meals do not change the combat clock. The review reward compiler
+ // partitions character XP at completion timestamps, including momentum,
+ // champion XP and the candy-free supply XP base. Continue the same hunt.
+ const scanEnd=endMs;
  const initial=beginPartyHuntBoundaryReview23(source,endMs,setId);
  let cursor=initial,goalReached=false;
  let stopWindow:{shouldStop:boolean;safety:boolean;combatRecovery:boolean;reason?:string}|undefined;
@@ -2333,14 +2356,13 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
   const ticked=spent.character?{...spent,character:{...spent.character,activeDungeonCandy:tickDungeonCandy(spent.character.activeDungeonCandy,cursor.throughMs)}}:spent;
   return retimeReservedMealCraft(ticked,settled.character);
  };
- const mealExpiryPending=scanEnd<endMs&&!goalReached&&!cursor.stoppedReason&&!stopWindow?.shouldStop;
  if(!goalReached&&!cursor.stoppedReason&&!stopWindow?.shouldStop){
-  if(!settleTerminal||mealExpiryPending)return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,mealExpiryPending,reviewOnly:true as const};
+  if(!settleTerminal)return {state:null,reward:supply.reward,cursor,goalReached:false,handoff:false,reviewOnly:true as const};
   // Terminal candidate only: an unfinished hunt cannot be handed back to
   // the legacy combat engine. Preserve its cursor separately from the save.
   const terminal=applyCombatSettlementV2(original,cursor.throughMs,cursor.throughMs,
    {shouldStop:false,safety:false,combatRecovery:false},supply,supply.reward,undefined,undefined,undefined,true);
-  return {...terminal,state:tickAtBoundary(terminal.state),cursor,goalReached:false,handoff:false,mealExpiryPending:false,reviewOnly:true as const};
+  return {...terminal,state:tickAtBoundary(terminal.state),cursor,goalReached:false,handoff:false,reviewOnly:true as const};
  }
  // Apply exactly once from the original source, retaining all queue entries.
  // The existing handoff function owns readiness, travel and loadout selection.
@@ -2357,7 +2379,7 @@ export function reviewPartyHuntQueueHandoff23(state:GameState,endMs:number,setId
  const next=result.state.activity;
  if(next&&((next.kind==='combat'&&(!nextCombatTree||!next.soloHuntTreeV2?.compactSkills||next.guardCheckpointReviewV2||(next.sessionKills??0)!==0||(next.progressFraction??0)!==0))||next.startedAtMs!==cursor.throughMs||next.lastClaimAtMs!==cursor.throughMs))
   throw Error('party_queue_handoff_invalid_result');
- return {...result,state:tickAtBoundary(result.state),cursor,goalReached,handoff:!!next,mealExpiryPending:false,reviewOnly:true as const};
+ return {...result,state:tickAtBoundary(result.state),cursor,goalReached,handoff:!!next,reviewOnly:true as const};
 }
 
 /** Settle the noncombat tail of a single original offline allowance.

@@ -80,9 +80,22 @@ async function reviewSettlement(pool:ChestPoolV70,ports:{
    if(!next||next.id!==character.id||lane.state.account.longTermAccountScopeId!==scope.accountId||lane.state.activity!==null||
     !Number.isSafeInteger(lane.reward.kills)||lane.reward.kills<0||!Number.isFinite(next.currentHp)||next.currentHp<1||
     next.xp-character.xp!==lane.reward.xp||next.gold-character.gold!==lane.reward.gold)fail('invalid_settlement_projection');
-   return {reward:lane.reward,projectedSaveDigest:digest(lane.state),characterXp:next.xp,gold:next.gold,hp:next.currentHp,barrier:lane.barrier};
+   return {reward:lane.reward,projectedSaveDigest:digest(lane.state),characterXp:next.xp,gold:next.gold,hp:next.currentHp,barrier:lane.barrier,
+    ...(lane.offensive?{offensive:lane.offensive}:{})};
   };
   const baseline=summarize(result.baseline),projected=summarize(result.projected);
+  if(result.baseline.offensive!==null||result.baseline.barrier!==null)fail('unexpected_baseline_signature');
+  const audit=result.projected.offensive;
+  if(setId==='PE_RUNEBOUND_VIGIL'){
+   if(audit!==null||!result.projected.barrier)fail('missing_defensive_audit');
+  }else if(!audit||result.projected.barrier!==null||audit.setId!==setId||
+   audit.completedEncounters!==projected.reward.kills||
+   !Number.isSafeInteger(audit.completedCasts)||audit.completedCasts<0||
+   !Number.isSafeInteger(audit.completedProcs)||audit.completedProcs<0||audit.completedProcs>audit.completedCasts||
+   (audit.completedProcs===0?audit.lastCompletedProcAtMs!==null:
+    audit.lastCompletedProcAtMs===null||!Number.isSafeInteger(audit.lastCompletedProcAtMs)||
+    audit.lastCompletedProcAtMs<activity.lastClaimAtMs||audit.lastCompletedProcAtMs>throughMs)||
+   (setId==='PE_MOONFANG_PURSUIT'&&audit.completedProcs!==0))fail('invalid_offensive_audit');
   await tx.query('ROLLBACK');began=false;
   return {version:'party-hunt-settlement-23-review' as const,setId,sourceRevision:scope.expectedRevision,sourceDigest,
    equipmentDigest:digest(verified),startedAtMs:activity.lastClaimAtMs,throughMs,baseline,projected,

@@ -44,7 +44,27 @@ for(const row of [...rows,...endgame]){
 }
 // Ward saturation pass: fixed full-budget cohort keeps all current caps.
 assert.equal(endgame.filter(r=>r.staticCapLoss.some(t=>t.stat==='wardBps')).length,0);
-assert.ok(endgame.filter(r=>r.staticCapLoss.length>0).length<=21);
+assert.equal(rows.filter(r=>r.staticCapLoss.length>0).length,0);
+const residual=endgame.filter(r=>r.staticCapLoss.length>0);
+assert.equal(residual.length,3);
+assert.ok(residual.every(r=>r.classId==='BASTION'&&r.staticCapLoss.every(t=>t.stat==='damageReductionBps')));
+for(const row of [...rows,...endgame]){
+ // Also respect the stricter private combat projection ceilings, not just
+ // the saved allocation caps. These checks cover tree-only stat totals.
+ assert.ok((row.staticStats.retaliationBps??0)<=1200);
+ for(const ch of ['physical','fire','ice','shadow','arcane','nature']){
+  assert.ok((row.staticStats[ch+'DamageBps']??0)<=1500);
+  assert.ok((row.staticStats[ch+'ResistanceBps']??0)<=1200);
+ }
+ assert.ok((row.staticStats.accuracyBps??0)<=720);
+}
+for(const [cls,local,stat] of [
+ ['WAYFINDER','1:t4','critChanceBps'],['KNIFE_DANCER','1:t3','maxHpFlat'],
+ ['KNIFE_DANCER','1:t4','penetrationBps'],['HEXWEAVER','1:t5','maxHpFlat'],
+ ['HEXWEAVER','1:t6','maxHpBps'],['DREADGUARD','0:t6','maxHpBps'],
+ ['DREADGUARD','2:t5','critChanceBps'],['BASTION','0:t6','maxHpFlat'],
+ ['RAVAGER','1:t6','maxHpFlat'],['STONECALLER','0:t6','defenseBps']
+] as const)assert.equal(statTreeV2(cls).byId.get(cls+':'+local)?.stat,stat);
 assert.ok([...rows,...endgame].every(r=>(r.staticStats.arcaneResistanceBps??0)<=1200),'sample fits actual resistance projection ceiling');
 for(const [cls,path] of [['BASTION',2],['DAWNKEEPER',2],['HEXWEAVER',2]] as const){
  const tree=statTreeV2(cls),keystone=tree.byId.get(cls+':'+path+':k')!;

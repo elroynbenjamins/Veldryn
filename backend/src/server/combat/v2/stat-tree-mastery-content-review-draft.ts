@@ -20,7 +20,8 @@ function measure(result:CombatResult){
    if(!e.resource||!Number.isInteger(e.resourceAfter)||e.resourceAfter!<0||e.resourceAfter!>RESOURCE_CAP_V2[e.resource]||
      e.abilityId?.startsWith('V2_MASTERY:')||e.abilityId?.startsWith('V2_QA_GEM_'))fail('resource_boundary');
   }
-  if(e.amount!==undefined&&(!Number.isFinite(e.amount)||e.amount<0))fail('event_amount');
+  if(e.amount!==undefined&&(!Number.isFinite(e.amount)||(['damage','dot_tick','heal','hot_tick','shield'].includes(e.type)&&e.amount<0)))fail('event_amount');
+  if(e.absorbed!==undefined&&(!Number.isFinite(e.absorbed)||e.absorbed<0))fail('event_absorbed');
  }
  const actors=result.players.map(p=>{
   const id=p.definition.id,own=result.events.filter(e=>e.actorId===id);

@@ -14,6 +14,7 @@ import {MONSTERS,REGIONAL_CHAPTER_NEW_MONSTER_IDS,type MonsterDef} from '../apps
 import {characterCombatXpScale} from '../apps/mobile/src/core/combat-progression-pacing';
 import {launchPlayer} from '../backend/src/server/combat/content/launch-combat';
 import type {AbilityDefinition,CombatInput,CombatStats,CombatantDefinition,DamageType} from '../backend/src/server/combat/types';
+import {selectMasteryReviewSkillsDraft} from '../backend/src/server/combat/v2/stat-tree-mastery-skill-kits-draft';
 import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2} from '../backend/src/server/combat/v2/skill-catalog';
 import {BUILD_RULES_V2,CLASS_ROLES_V2,type ClassIdV2,type GearSlotV2,type EquipmentInstanceV2} from '../backend/src/server/combat/v2/build-contract';
 import {choiceClassStatsAtLevelV2} from '../backend/src/server/combat/v2/choice-progression-class-curve';
@@ -104,7 +105,7 @@ const tierForLevel=(level:number):Tier=>([5,4,3,2,1] as const).find(t=>level>=LA
 const launchRegions=new Map<string,Region>(LAUNCH_MOBILE_HUNT_LEVELS.map(h=>{
  const z=LAUNCH_ZONE_BANDS.find(b=>b.id===h.zoneId);
  if(!z)throw Error('hunt_sim_launch_zone_missing:'+h.id);
- return [h.id,z.region==='SUNSCAR'?'sunscar':'frostmarch'];
+ return [h.id,z.region==='SUNSCAR'?'sunscar':'frostmarch'] as const;
 }));
 const regionOf=(zone:string):Region=>zone==='Sunscar'?'sunscar':zone==='Frostmarch'?'frostmarch':'asterfall';
 type Hunt={monster:MonsterDef;huntLevel:number;playerLevel:number;tier:Tier;region:Region;kind:'normal'|'elite'|'boss';reference?:true;storyBoss?:CombatantDefinition};
@@ -184,7 +185,7 @@ function prepare(classId:ClassIdV2,specId:string,level:number,tier:Tier,gear:typ
  // VELDRYN_V2_SIM_LIFESTEAL=1: the two life steal skill variants in the catalog take the last active slot when unlocked.
  const stealPick=env.VELDRYN_V2_SIM_LIFESTEAL==='1'?({DREADGUARD:['Soul Rend',0],HEXWEAVER:['Hex Detonation',1]} as Partial<Record<ClassIdV2,[string,number]>>)[classId]:undefined;
  const steal=stealPick?unlocked.find(s=>s.name===stealPick[0]):undefined;
- const activeSkills=steal&&stealPick&&baseSkills.length?[...baseSkills.filter(s=>s.skillId!==steal.id).slice(0,baseSkills.length-1),{skillId:steal.id,variantId:steal.variants[stealPick[1]].id}]:baseSkills;
+ const activeSkills=MASTERY_REVIEW?selectMasteryReviewSkillsDraft(classId,SPECIALIZATIONS_V2.filter(s=>s.classId===classId).findIndex(s=>s.id===specId),level):steal&&stealPick&&baseSkills.length?[...baseSkills.filter(s=>s.skillId!==steal.id).slice(0,baseSkills.length-1),{skillId:steal.id,variantId:steal.variants[stealPick[1]].id}]:baseSkills;
  const characterId='SIM_CHAR_'+classId;
  const equipment:Partial<Record<GearSlotV2,string>>={},ownedItemsById:Record<string,EquipmentInstanceV2>={};
  const instancesById:Record<string,StoredEquipmentInstanceV2>={},definitionsByItemId:Record<string,EquipmentBaseDefinitionV2>={},affixesByInstanceId:Record<string,TrustedEquipmentItemAffixesV2>={};
@@ -310,7 +311,7 @@ function reviewMasteryContent(){
   const control=JSON.stringify(outcome.rows[0].metrics),previous=baselineByCohort.get(cohort);
   if(previous!==undefined&&previous!==control)throw Error('mastery_content_baseline_drift:'+cohort);
   baselineByCohort.set(cohort,control);
-  return {id:j.id,cohort,mode:j.mode,contentId:j.contentId,region:j.region,tier:j.tier,level:j.level,
+  return {cohort,mode:j.mode,contentId:j.contentId,region:j.region,tier:j.tier,level:j.level,
    pointsPerActor:j.level-1,gear:j.gear.id,classes:j.classes,specIndex:j.specIndex,seed:j.seed,
    enemyIds:j.enemies.map(e=>e.id),layouts:j.builds.map(f=>({id:f.id,kind:f.kind,paths:f.paths,selectedNodeIds:f.selectedNodeIds,talentNodeIds:f.talentNodeIds,staticCapLoss:f.staticCapLoss})),
    equipment:compiled.equipmentEvidence.map(e=>({actorId:e.actorId,baseSources:e.baseSources.length,affixSources:e.affixSources.length,statStages:e.statStages})),
@@ -324,8 +325,7 @@ if(MASTERY_REVIEW){
  const report=reviewMasteryContent();
  console.log(JSON.stringify(report));
  console.error('Mastery content review: '+report.plannedCases+' matched layouts, '+report.combatExecutions+' private engine executions; not release balance evidence.');
- process.exit(0);
-}
+}else{
 
 for(const h of hunts){
  const elements=candidateEnemyElementsV2(h.region,h.tier,h.kind),channel:DamageType=elements.resistance;
@@ -482,3 +482,5 @@ console.log(JSON.stringify({
  totals:{hunts:rosterHunts.length,referenceRows:referenceRows.length,specs:classRows.length,cases:cases.length,fights,failures:failures.length},
  failures:failures.slice(0,40),monsters:monsterRows,reference:referenceRows,storyBosses:bossRows,partyDungeons:partyRows,classes:classRows,gear:gearRows,arms:armRows,...(DETAIL?{cases}:{}),
 }));
+
+}

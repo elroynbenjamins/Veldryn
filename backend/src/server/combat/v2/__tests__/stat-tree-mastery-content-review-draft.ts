@@ -9,7 +9,21 @@ import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
 import {runMasteryContentCaseDraft} from '../stat-tree-mastery-content-review-draft';
 import {RESOURCE_BY_CLASS_V2} from '../class-resource-policy-v2';
 import {prepareMasteryEquipmentEncounterReviewV2} from '../unified-equipment-encounter';
+import {selectMasteryReviewSkillsDraft} from '../stat-tree-mastery-skill-kits-draft';
+import {SKILLS_V2} from '../skill-catalog';
 let count=0;
+for(const cls of Object.keys(CLASS_ROLES_V2) as ClassIdV2[])for(const spec of [0,1])for(let level=1;level<=60;level++){
+ const kit=selectMasteryReviewSkillsDraft(cls,spec,level);
+ assert.equal(kit.length,level<10?2:3);
+ assert.equal(new Set(kit.map(s=>s.skillId)).size,kit.length);
+ for(const pick of kit){
+  const rule=SKILLS_V2.find(s=>s.id===pick.skillId)!;
+  assert.equal(rule.classId,cls);
+  assert.ok(rule.unlockLevel<=level&&rule.variantIds.includes(pick.variantId));
+  if(level<20)assert.equal(pick.variantId,rule.defaultVariantId);
+ }
+ assert.deepEqual(selectMasteryReviewSkillsDraft(cls,spec,level),kit);
+}
 for(const cls of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
  for(const level of [1,2,10,12,13,22,25,30,31,32,33,37,42,45,55,59,60]){
   const rows=masteryProgressionBuildFixturesDraft(cls,level);

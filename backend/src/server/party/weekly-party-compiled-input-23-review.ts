@@ -94,11 +94,11 @@ export function createPartyCompiledInputWorker23(pool:ChestPoolV70,config:{
    const weeks=(await tx.query<{status:string;certified:boolean}>('SELECT w.status,EXISTS(SELECT 1 FROM private.party_event_terminal_certificates_23_review c WHERE c.party_id=w.party_id AND c.event_starts_at=w.event_starts_at) AS certified FROM private.party_event_weeks_v11 w WHERE w.party_id=$1::uuid AND w.event_starts_at=$2::timestamptz FOR UPDATE',params)).rows;
    if(weeks.length!==1||weeks[0].status!=='closed'||weeks[0].certified!==false)fail('week_not_compilable');
    const s=await readPartyCertificateScope23(tx,scope,true);
-   if(!uuid(s.reservationId)||!sha(s.finaleHash)||!sha(s.loadoutHash)||s.stage!==3||s.sealedAtMs===null||s.reservationAtMs===null)fail('missing_frozen_finale');
+   if(!uuid(s.reservationId)||!sha(s.finaleHash)||!sha(s.loadoutHash)||s.stage!==3||s.sealedAtMs===null||s.effectiveFrozenAtMs===null||s.reservationAtMs===null)fail('missing_frozen_finale');
    const audit=await auditPartyActivityDrain23(tx,scope,true);
    if(!audit.drained||audit.stageCount!==3||audit.memberCount!==s.frozenLevels.length)fail('activity_reconciliation_required');
    const members=await readFrozenPartyEq2Roster23(tx,scope,true);
-   if(members.length!==s.frozenLevels.length||members.some((m,i)=>m.binding.accountId!==s.frozenLevels[i].accountId||m.binding.characterId!==s.frozenLevels[i].characterId||Date.parse(m.binding.savedAt)>s.sealedAtMs!))fail('frozen_roster_mismatch');
+   if(members.length!==s.frozenLevels.length||members.some((m,i)=>m.binding.accountId!==s.frozenLevels[i].accountId||m.binding.characterId!==s.frozenLevels[i].characterId||Date.parse(m.binding.savedAt)>s.effectiveFrozenAtMs!))fail('frozen_roster_mismatch');
    const {plan,supplies,route}=await preparation(tx,scope,s);
    const bindings=members.map(({binding:b})=>({accountId:b.accountId,characterId:b.characterId,loadoutId:b.loadoutId,revision:b.revision,snapshotHash:b.snapshotHash}));
    const sources=members.map(m=>m.equipmentSource);
@@ -118,7 +118,7 @@ export function createPartyCompiledInputWorker23(pool:ChestPoolV70,config:{
    const witness:FrozenPartyEventV92Witness={source:'server-persisted-party-boss-v92',ruleset:PARTY_EVENT_EQ2_TRAIT_V92_VERSION,
     phaseKitVersion:PARTY_EVENT_BOSS_TRAITS_V90_VERSION,mode:'new-run-only',...identity,eventId:s.reservationId,
     partyId:scope.partyId,family:plan.family,difficulty:plan.difficulty,tier,revision:1,
-    weekStartsAtMs:scope.weekStartMs,weekEndsAtMs:plan.eventEndsAtMs,frozenAtMs:s.sealedAtMs,settlementAtMs:s.reservationAtMs,
+    weekStartsAtMs:scope.weekStartMs,weekEndsAtMs:plan.eventEndsAtMs,frozenAtMs:s.effectiveFrozenAtMs,settlementAtMs:s.reservationAtMs,
     roster:sources.map(x=>({accountId:x.accountId,characterId:x.characterId,actorId:x.actorId,receiptRevision:x.revision,equipmentReceiptDigest:x.equipmentReceiptDigest}))};
    const combat:CombatInput={seed:identity.seed,players,enemies:[buildCanonicalPartyBossV92(players,witness)],maxDurationMs:PARTY_EVENT_EQ2_TRAIT_V92_MAX_MS};
    const payload={version,keyId,...scope,reservationId:s.reservationId,encounterId:identity.encounterId,tier,

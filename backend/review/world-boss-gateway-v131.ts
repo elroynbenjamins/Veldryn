@@ -4,7 +4,7 @@
 import type {WorldBossRuntimeV110} from '../src/server/combat/v2/world-boss-runtime-v110';
 export const WORLD_BOSS_GATEWAY_V131_LIVE=false as const;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ACTIONS=new Set(['camp_screen','donate_points','premium_shop','buy_premium_set','contribution_rankings','overview','raid_screen','attack','open_chest','buy','rankings','replay','gathering_collection','gathering_equip']);
+const ACTIONS=new Set(['camp_screen','donate_points','premium_shop','buy_premium_set','contribution_rankings','overview','raid_screen','attack','open_chest','sigil_shop','reward_delivery','buy','rankings','replay','gathering_collection','gathering_equip']);
 const response=(status:number,body:unknown)=>({status,headers:{'Cache-Control':'no-store','Content-Type':'application/json'},body});
 export function createWorldBossReviewGatewayV131(deps:{enabled:boolean;runtime:WorldBossRuntimeV110;
  verifyAccessToken:(token:string)=>Promise<{accountId:string}|null>}){

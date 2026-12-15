@@ -10,6 +10,7 @@ import {WORLD_BOSS_PREMIUM_SETS_V124} from '../../../../backend/src/server/comba
 import {raid132,attempt132,replay132,chest132,collection132,type RaidViewV132} from './world-boss-review-decode-v132';
 import type {GatheringMoveV130} from '../components/WorldBossGatheringCollectionPanelV130';
 import type {WorldBossAttemptReceiptV108} from '../../../../backend/src/server/combat/v2/world-boss-season-v108';
+import {decodeSigilShopV133,decodeSigilReceiptV133,decodeDeliveryV133,type SigilBuyV133} from './world-boss-sigil-decode-v133';
 export const WORLD_BOSS_CLIENT_V131_LIVE=false as const;
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const whole=(x:unknown,min=0,max=Number.MAX_SAFE_INTEGER):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<=max;
@@ -91,6 +92,9 @@ export function createWorldBossReviewClientV131(config:{enabled:boolean;endpoint
    if(!set||r.requestId!==cmd.requestId||r.setId!==cmd.setId||r.premiumSpent!==set.price||!whole(r.balanceAfter)||!Array.isArray(r.grantedIds)||r.grantedIds.length===0||r.grantedIds.some(id=>!set.pieces.some(p=>p.id===id)))return fail();
    return {setId:set.id,premiumSpent:set.price,balanceAfter:r.balanceAfter,grantedIds:r.grantedIds as string[]};
   },
+  sigilShop:async(eventId:string)=>decodeSigilShopV133(await call({action:'sigil_shop',eventId}),eventId),
+  buySigil:async(cmd:SigilBuyV133)=>decodeSigilReceiptV133(await call({action:'buy',...cmd}),cmd,config.accountId),
+  rewardDelivery:async(eventId:string)=>decodeDeliveryV133(await call({action:'reward_delivery',eventId}),eventId),
   contributionBoard:async(eventId:string)=>decodeBoard(await call({action:'contribution_rankings',eventId,limit:10}),eventId),
   raid:async(eventId?:string)=>raid132(await call({action:'raid_screen',...(eventId?{eventId}:{})}),eventId),
   attack:async(view:RaidViewV132,cmd:{requestId:string;characterIds:readonly string[]})=>{

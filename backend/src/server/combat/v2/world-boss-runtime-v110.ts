@@ -28,6 +28,8 @@ import {createGatheringLoadoutsV125,type GatheringActivityFenceV125,type Gatheri
 
 import {readWorldBossRosterOptionsV132} from './world-boss-roster-options-v132';
 
+import {readWorldBossDeliveryStatusV133} from './world-boss-reward-worker-v133';
+
 export const WORLD_BOSS_RUNTIME_V110_LIVE=false as const;
 export interface WorldBossRuntimeConfigV110{
  /** The release switch. Anything but `true` refuses to build the runtime. */
@@ -132,6 +134,12 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
     characterIds:Array.isArray(body.characterIds)?body.characterIds as string[]:[]});
    case 'donate':return donateWorldBossSuppliesV109(ports,{...scope,requestId:text(body.requestId),track:body.track as WorldBossCampTrackV109});
    case 'open_chest':return openWorldBossChestV109(ports,{...scope,sourceKey:text(body.sourceKey)});
+   case 'sigil_shop':{
+    const v=await worldBossOverviewV109(ports,scope);
+    if(!v.pointCamp)return fail('point_camp_unavailable');
+    return {eventId, balance:v.shop.balance,rotatesInMs:v.shop.rotatesInMs,utility:v.shop.utility};
+   }
+   case 'reward_delivery':return readWorldBossDeliveryStatusV133(config.pg,accountId,eventId);
    case 'buy':return buyWorldSigilItemV109(ports,{...scope,requestId:text(body.requestId),itemId:text(body.itemId),
     optionId:typeof body.optionId==='string'?body.optionId:null});
    case 'contribution_rankings':return pointCamp?pointCamp.rankings(eventId,accountId,typeof body.limit==='number'?body.limit:10,ports.displayName):fail('point_camp_unavailable');

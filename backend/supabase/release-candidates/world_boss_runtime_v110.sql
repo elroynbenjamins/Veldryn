@@ -178,9 +178,12 @@ create table world_boss_v110.grants (
   grant_doc    jsonb not null,
   created_at   timestamptz not null default now(),
   delivered_at timestamptz,
-  delivery_receipt jsonb
+  delivery_receipt jsonb,
+  failure_count integer not null default 0 check (failure_count between 0 and 1000000),
+  last_failure text check (last_failure in ('storage_full','account_unavailable','integration_pending','retry_required')),
+  next_attempt_at timestamptz not null default now()
 );
-create index grants_pending_idx on world_boss_v110.grants (created_at) where delivered_at is null;
+create index grants_pending_idx on world_boss_v110.grants (next_attempt_at,created_at) where delivered_at is null;
 create index grants_account_idx on world_boss_v110.grants (account_id);
 
 alter table world_boss_v110.gathering_activity_snapshots enable row level security;

@@ -15,7 +15,7 @@ import {soloPotionReviewPlanV2,type SoloPotionReviewV2} from './v2/solo-potion-r
 import {authorizeChoiceEngineV2,choiceDamageMultiplierV2,type ChoiceEngineAuthority} from './v2/choice-progression-engine-authority';
 import {authorizeEq2PrivateHitQaV22,type Eq2PrivateHitAuthorityV22} from './v2/equipment-private-hit-qa-v22';
 import {authorizePrivateDamageGemReviewV2,type PrivateDamageGemAuthorityV2} from './v2/effect-gem-private-damage-authority';
-import {authorizeTalentEngineReview,type TalentEngineReviewAuthority} from './v2/stat-tree-talent-engine-review';
+import {authorizeTalentEngineReview,authorizeMasteryStaticReviewDraft,type TalentEngineReviewAuthority} from './v2/stat-tree-talent-engine-review';
 import {authorizeDungeonRewardEngineV2,type DungeonRewardEngineAuthorityV2,
  type DungeonRewardProcActionV2} from './v2/dungeon-reward-engine-v2';
 import {initCombatResourceV2,awardCombatResourceV2,spendCombatResourceV2,consumeQueuedCombatBonusV2} from './v2/resource-runtime';
@@ -98,7 +98,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     throw Error('combat_v2_invalid_world_boss_review_scope');
   if(choiceAuthority!==undefined&&(dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||partySyncAuthority!==undefined||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined))
     throw Error('combat_v2_mixed_choice_review_authority');
-  const choiceProfiles=authorizeChoiceEngineV2(input,choiceAuthority);
+  const masteryStaticProfiles=authorizeMasteryStaticReviewDraft(input,talentReviewAuthority);
+  const choiceProfiles=masteryStaticProfiles??authorizeChoiceEngineV2(input,choiceAuthority);
   // Choice profiles include enemies as well as players; a solo boss has two.
   const potionReview=soloPotionReviewPlanV2(input,soloPotionReview,choiceAuthority!==undefined&&input.players.length===1&&input.enemies.length===1&&choiceProfiles.size===2&&choiceProfiles.has(input.players[0].id)&&choiceProfiles.has(input.enemies[0].id));
   const enemyV2Effects=authorizeEnemyV2EngineExecution(input,enemyV2Authority);
@@ -443,7 +444,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       raw*=1-effectiveWard*(1-wardPenetration);
       if(reviewPreReactive!==undefined)reviewPreReactive*=1-effectiveWard*(1-wardPenetration);
     }
-    if(choiceAuthority!==undefined)raw*=choiceDamageMultiplierV2(choiceProfiles,source.definition.id,target.definition.id,effect.damageType,abilityId);
+    if(choiceAuthority!==undefined||masteryStaticProfiles!==undefined)raw*=choiceDamageMultiplierV2(choiceProfiles,source.definition.id,target.definition.id,effect.damageType,abilityId);
     raw*=1-sync(target,'damage_reduction_pct');
     if(reviewPreReactive!==undefined)reviewPreReactive*=1-sync(target,'damage_reduction_pct');
     if(privateDamageGem&&source.definition.team==='enemies'&&effect.damageType!=='true'){

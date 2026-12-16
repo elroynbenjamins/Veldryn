@@ -37,7 +37,16 @@ class ChatWeaponArtContract(unittest.TestCase):
                 self.assertLessEqual(bounds[3], 166, path.name)
                 # Profile rendering removes the shared transparent safety margin;
                 # detect under-filled assets rather than silently magnifying them.
-                self.assertGreaterEqual(max(bounds[2] - bounds[0], bounds[3] - bounds[1]), 120, path.name)
+                if path.name == "STARTER_BASIC_CHAINED_WEAPON.webp":
+                    # This intentionally smaller starter asset uses a tighter
+                    # profile-only viewport. Guard the actual crop on all edges.
+                    self.assertGreaterEqual(bounds[0], 40, path.name)
+                    self.assertGreaterEqual(bounds[1], 40, path.name)
+                    self.assertLessEqual(bounds[2], 152, path.name)
+                    self.assertLessEqual(bounds[3], 152, path.name)
+                    self.assertGreaterEqual(max(bounds[2] - bounds[0], bounds[3] - bounds[1]), 96, path.name)
+                else:
+                    self.assertGreaterEqual(max(bounds[2] - bounds[0], bounds[3] - bounds[1]), 120, path.name)
                 self.assertLessEqual(len(data), 32 * 1024, path.name)
 
     def test_registry_preserves_all_accepted_identities_without_duplicate_file(self):

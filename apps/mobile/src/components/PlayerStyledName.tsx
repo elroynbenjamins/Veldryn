@@ -7,7 +7,7 @@ import {subscribeSharedTicker,useMotionEnabled} from './anim/motion';
 
 const DEFAULT_NAME_STYLE:PlayerNameStylePreference={mode:'default',animation:'none'};
 
-export function PlayerStyledName({name,nameStyle,reduceMotion=false,style,numberOfLines=1}:{name:string;nameStyle?:PlayerNameStylePreference;reduceMotion?:boolean;style?:StyleProp<TextStyle>;numberOfLines?:number}){
+export function PlayerStyledName({name,nameStyle,reduceMotion=false,style,numberOfLines=1,fit=false}:{name:string;nameStyle?:PlayerNameStylePreference;reduceMotion?:boolean;style?:StyleProp<TextStyle>;numberOfLines?:number;fit?:boolean}){
  const normalized=nameStyle??DEFAULT_NAME_STYLE;
  const animated=useMotionEnabled(reduceMotion,normalized.mode==='gradient'&&normalized.animation!=='none');
  const [phase,setPhase]=useState(0);
@@ -18,6 +18,6 @@ export function PlayerStyledName({name,nameStyle,reduceMotion=false,style,number
   return subscribeSharedTicker(ULTRA_LUXE_NAME_TICK_MS,()=>setPhase(value=>(value+(luxe?ULTRA_LUXE_NAME_TICK_MS/ULTRA_LUXE_NAME_CYCLE_MS:.035))%1));
  },[animated,luxe]);
  const colors=useMemo(()=>renderedPlayerNameColors(name,normalized,animated?phase:0),[name,normalized,phase,animated]);
- if(!colors.length)return <Text numberOfLines={numberOfLines} style={style}>{name}</Text>;
- return <Text numberOfLines={numberOfLines} style={style}>{Array.from(name).map((char,index)=><Text key={index} style={{color:colors[index]}}>{char}</Text>)}</Text>;
+ if(!colors.length)return <Text numberOfLines={numberOfLines} adjustsFontSizeToFit={fit} minimumFontScale={.72} style={style}>{name}</Text>;
+ return <Text numberOfLines={numberOfLines} adjustsFontSizeToFit={fit} minimumFontScale={.72} style={style}>{Array.from(name).map((char,index)=><Text key={index} style={{color:colors[index]}}>{char}</Text>)}</Text>;
 }

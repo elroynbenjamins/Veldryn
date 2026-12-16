@@ -18,10 +18,20 @@ import {displayStat} from './stat-display';
 export const CONSTELLATION_POLICY_VERSION_V2='stat-constellation-v2-20261209';
 export type StatTreeKindV2='small'|'notable'|'keystone';
 export type StatTreeEffectV2={stat:string;amount:number};
+/** Gems 2.0 effect family a keystone carries, as a bare family id such as
+ * 'effect2_momentum'. Combat resolves it by granting the path's committed
+ * build one copy of that family, so the whole existing effect implementation
+ * applies and a keystone can never out-scale a fully socketed set. */
+export type StatTreeKeystoneEffectV2=string;
+/** Grade a keystone's effect copy is issued at, of the five gem grades. The
+ * midpoint, and the single balance dial for every effect-bearing keystone. */
+export const KEYSTONE_EFFECT_GRADE_V2=3 as const;
 export type StatTreeNodeV2={
  id:string;path:number;kind:StatTreeKindV2;
  /** Main stat and amount; the full list, trade-offs included, is in effects. */
  stat:string;amount:number;effects:readonly StatTreeEffectV2[];name:string;
+ /** Present only on a keystone: the effect family it grants. */
+ effect?:StatTreeKeystoneEffectV2;
  /** True for nodes on a bridge between two paths. */
  bridge:boolean;
  /** Position inside its own path: x across, y outward from the origin. */
@@ -34,46 +44,49 @@ export type StatTreeV2={classId:ClassId;name:string;paths:readonly string[];node
 
 /** Six stats per path: the trunk alternates the first two, branch i pairs stat i with stat i+2. */
 type Theme=readonly [string,string,string,string,string,string];
-type PathDef={name:string;theme:Theme;/** Stat the keystone gives up. */trade:string};
-const P=(name:string,theme:Theme,trade:string):PathDef=>({name,theme,trade});
+type PathDef={name:string;theme:Theme;/** Stat the keystone gives up. */trade:string;
+ /** Effect family this path's keystone grants. Distinct within every class, so
+  * a class's three keystones never read as the same payoff. */
+ effect:StatTreeKeystoneEffectV2};
+const P=(name:string,theme:Theme,trade:string,effect:StatTreeKeystoneEffectV2):PathDef=>({name,theme,trade,effect});
 const TREES:Readonly<Record<ClassId,{name:string;paths:readonly [PathDef,PathDef,PathDef]}>>={
  IRONWARDEN:{name:'Iron Bastion',paths:[
-  P('Fortification',['defenseFlat','maxHpFlat','damageReductionBps','shieldStrengthBps','wardBps','maxHpBps'],'hasteBps'),
-  P('Retaliation',['retaliationBps','defenseFlat','attackFlat','maxHpFlat','damageReductionBps','critChanceBps'],'shieldStrengthBps'),
-  P('Shieldbreaker',['attackFlat','physicalDamageBps','accuracyBps','critChanceBps','hasteBps','damageReductionBps'],'defenseFlat')]},
+  P('Fortification',['defenseFlat','maxHpFlat','damageReductionBps','shieldStrengthBps','wardBps','maxHpBps'],'hasteBps','effect2_bulwark'),
+  P('Retaliation',['retaliationBps','defenseFlat','attackFlat','maxHpFlat','damageReductionBps','critChanceBps'],'shieldStrengthBps','effect2_retaliation'),
+  P('Shieldbreaker',['attackFlat','physicalDamageBps','accuracyBps','critChanceBps','hasteBps','damageReductionBps'],'defenseFlat','effect2_execution')]},
  BASTION:{name:'Citadel',paths:[
-  P('Bulwark',['defenseFlat','shieldStrengthBps','damageReductionBps','wardBps','maxHpBps','retaliationBps'],'hasteBps'),
-  P('Vitality',['maxHpFlat','maxHpBps','healingPowerFlat','defenseFlat','damageReductionBps','healingPowerBps'],'attackFlat'),
-  P('Guardian',['wardBps','damageReductionBps','maxHpFlat','retaliationBps','shieldStrengthBps','arcaneResistanceBps'],'hasteBps')]},
+  P('Bulwark',['defenseFlat','shieldStrengthBps','damageReductionBps','wardBps','maxHpBps','retaliationBps'],'hasteBps','effect2_aegis'),
+  P('Vitality',['maxHpFlat','maxHpBps','healingPowerFlat','defenseFlat','damageReductionBps','healingPowerBps'],'attackFlat','effect2_sustenance'),
+  P('Guardian',['wardBps','damageReductionBps','maxHpFlat','retaliationBps','shieldStrengthBps','arcaneResistanceBps'],'hasteBps','effect2_guardians_gift')]},
  DREADGUARD:{name:'Bloodbound Web',paths:[
-  P('Bloodguard',['maxHpFlat','healingPowerFlat','defenseFlat','maxHpBps','damageReductionBps','retaliationBps'],'wardBps'),
-  P('Dread',['shadowDamageBps','attackFlat','accuracyBps','critChanceBps','hasteBps','maxHpFlat'],'defenseFlat'),
-  P('Reprisal',['retaliationBps','damageReductionBps','attackFlat','defenseFlat','shadowDamageBps','maxHpBps'],'healingPowerFlat')]},
+  P('Bloodguard',['maxHpFlat','healingPowerFlat','defenseFlat','maxHpBps','damageReductionBps','retaliationBps'],'wardBps','effect2_last_stand'),
+  P('Dread',['shadowDamageBps','attackFlat','accuracyBps','critChanceBps','hasteBps','maxHpFlat'],'defenseFlat','effect2_predator'),
+  P('Reprisal',['retaliationBps','damageReductionBps','attackFlat','defenseFlat','shadowDamageBps','maxHpBps'],'healingPowerFlat','effect2_ruin')]},
  WAYFINDER:{name:"Hunter's Web",paths:[
   // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
-  P('Marksman',['accuracyBps','critChanceBps','attackFlat','physicalDamageBps','hasteBps','natureDamageBps'],'defenseFlat'),
-  P('Skirmisher',['evasionBps','hasteBps','attackFlat','maxHpFlat','damageReductionBps','critChanceBps'],'physicalDamageBps'),
-  P('Wild Arrow',['natureDamageBps','attackFlat','hasteBps','accuracyBps','critChanceBps','evasionBps'],'defenseFlat')]},
+  P('Marksman',['accuracyBps','critChanceBps','attackFlat','physicalDamageBps','hasteBps','natureDamageBps'],'defenseFlat','effect2_opportunist'),
+  P('Skirmisher',['evasionBps','hasteBps','attackFlat','maxHpFlat','damageReductionBps','critChanceBps'],'physicalDamageBps','effect2_cadence'),
+  P('Wild Arrow',['natureDamageBps','attackFlat','hasteBps','accuracyBps','critChanceBps','evasionBps'],'defenseFlat','effect2_momentum')]},
  RAVAGER:{name:'Warpath',paths:[
-  P('Crushing Force',['attackFlat','physicalDamageBps','critChanceBps','accuracyBps','retaliationBps','maxHpFlat'],'hasteBps'),
-  P('Fury',['hasteBps','attackFlat','critChanceBps','fireDamageBps','evasionBps','physicalDamageBps'],'defenseFlat'),
-  P('Survivor',['maxHpFlat','defenseFlat','damageReductionBps','evasionBps','healingPowerFlat','maxHpBps'],'attackFlat')]},
+  P('Crushing Force',['attackFlat','physicalDamageBps','critChanceBps','accuracyBps','retaliationBps','maxHpFlat'],'hasteBps','effect2_execution'),
+  P('Fury',['hasteBps','attackFlat','critChanceBps','fireDamageBps','evasionBps','physicalDamageBps'],'defenseFlat','effect2_momentum'),
+  P('Survivor',['maxHpFlat','defenseFlat','damageReductionBps','evasionBps','healingPowerFlat','maxHpBps'],'attackFlat','effect2_last_stand')]},
  HEXWEAVER:{name:'Runic Constellation',paths:[
-  P('Arcane Force',['arcaneDamageBps','attackFlat','critChanceBps','accuracyBps','hasteBps','shadowDamageBps'],'maxHpFlat'),
-  P('Hexes',['shadowDamageBps','hasteBps','accuracyBps','attackFlat','critChanceBps','arcaneDamageBps'],'defenseFlat'),
-  P('Spellguard',['wardBps','maxHpFlat','evasionBps','arcaneResistanceBps','damageReductionBps','shieldStrengthBps'],'attackFlat')]},
+  P('Arcane Force',['arcaneDamageBps','attackFlat','critChanceBps','accuracyBps','hasteBps','shadowDamageBps'],'maxHpFlat','effect2_ruin'),
+  P('Hexes',['shadowDamageBps','hasteBps','accuracyBps','attackFlat','critChanceBps','arcaneDamageBps'],'defenseFlat','effect2_predator'),
+  P('Spellguard',['wardBps','maxHpFlat','evasionBps','arcaneResistanceBps','damageReductionBps','shieldStrengthBps'],'attackFlat','effect2_aegis')]},
  KNIFE_DANCER:{name:'Blade Spiral',paths:[
-  P('Precision',['critChanceBps','accuracyBps','attackFlat','physicalDamageBps','hasteBps','shadowDamageBps'],'maxHpFlat'),
-  P('Tempo',['hasteBps','attackFlat','evasionBps','critChanceBps','accuracyBps','damageReductionBps'],'defenseFlat'),
-  P('Shadowstep',['evasionBps','shadowDamageBps','maxHpFlat','hasteBps','critChanceBps','damageReductionBps'],'accuracyBps')]},
+  P('Precision',['critChanceBps','accuracyBps','attackFlat','physicalDamageBps','hasteBps','shadowDamageBps'],'maxHpFlat','effect2_opportunist'),
+  P('Tempo',['hasteBps','attackFlat','evasionBps','critChanceBps','accuracyBps','damageReductionBps'],'defenseFlat','effect2_cadence'),
+  P('Shadowstep',['evasionBps','shadowDamageBps','maxHpFlat','hasteBps','critChanceBps','damageReductionBps'],'accuracyBps','effect2_predator')]},
  DAWNKEEPER:{name:'Solar Halo',paths:[
-  P('Radiance',['fireDamageBps','attackFlat','accuracyBps','critChanceBps','hasteBps','healingPowerFlat'],'defenseFlat'),
-  P('Renewal',['healingPowerFlat','healingPowerBps','hasteBps','maxHpFlat','wardBps','shieldStrengthBps'],'attackFlat'),
-  P('Sunward',['shieldStrengthBps','wardBps','defenseFlat','maxHpFlat','damageReductionBps','healingPowerBps'],'hasteBps')]},
+  P('Radiance',['fireDamageBps','attackFlat','accuracyBps','critChanceBps','hasteBps','healingPowerFlat'],'defenseFlat','effect2_momentum'),
+  P('Renewal',['healingPowerFlat','healingPowerBps','hasteBps','maxHpFlat','wardBps','shieldStrengthBps'],'attackFlat','effect2_mercy'),
+  P('Sunward',['shieldStrengthBps','wardBps','defenseFlat','maxHpFlat','damageReductionBps','healingPowerBps'],'hasteBps','effect2_guardians_gift')]},
  STONECALLER:{name:'Rooted Constellation',paths:[
-  P('Earthguard',['defenseFlat','shieldStrengthBps','maxHpFlat','damageReductionBps','wardBps','natureDamageBps'],'hasteBps'),
-  P('Restoration',['healingPowerFlat','healingPowerBps','maxHpFlat','hasteBps','shieldStrengthBps','wardBps'],'attackFlat'),
-  P('Stormcraft',['natureDamageBps','attackFlat','critChanceBps','hasteBps','accuracyBps','damageReductionBps'],'defenseFlat')]},
+  P('Earthguard',['defenseFlat','shieldStrengthBps','maxHpFlat','damageReductionBps','wardBps','natureDamageBps'],'hasteBps','effect2_bulwark'),
+  P('Restoration',['healingPowerFlat','healingPowerBps','maxHpFlat','hasteBps','shieldStrengthBps','wardBps'],'attackFlat','effect2_benediction'),
+  P('Stormcraft',['natureDamageBps','attackFlat','critChanceBps','hasteBps','accuracyBps','damageReductionBps'],'defenseFlat','effect2_ruin')]},
 };
 
 const STAT_LABELS:Readonly<Record<string,string>>={
@@ -129,9 +142,10 @@ function build(classId:ClassId):StatTreeV2{
  const def=TREES[classId],nodes:StatTreeNodeV2[]=[],used=new Map<string,number>();
  const link=(a:StatTreeNodeV2,b:StatTreeNodeV2)=>{a.neighbors.push(b.id);b.neighbors.push(a.id);};
  const majorName=(stat:string)=>{const n=used.get(stat)??0;used.set(stat,n+1);return MAJOR_NAMES[stat]?.[n%3]??'Greater '+statTreeLabelV2(stat);};
- const place=(path:number,local:string,kind:StatTreeKindV2,effects:StatTreeEffectV2[],name:string,radius:number,angle:number,bridge=false):StatTreeNodeV2=>{
+ const place=(path:number,local:string,kind:StatTreeKindV2,effects:StatTreeEffectV2[],name:string,radius:number,angle:number,bridge=false,effect?:StatTreeKeystoneEffectV2):StatTreeNodeV2=>{
   const axis=-90+path*120;
   const node:StatTreeNodeV2={id:classId+':'+path+':'+local,path,kind,stat:effects[0].stat,amount:effects[0].amount,effects,name,bridge,
+    ...(effect?{effect}:{}),
    x:round(radius*Math.sin(rad(angle))),y:round(radius*Math.cos(rad(angle))),
    mapX:round(radius*Math.cos(rad(axis+angle))),mapY:round(radius*Math.sin(rad(axis+angle))),
    neighbors:[],root:false};
@@ -152,7 +166,7 @@ function build(classId:ClassId):StatTreeV2{
   // Keystone: big main stat, a solid second stat, and a real cost.
   link(trunk[TRUNK-1],place(path,'k','keystone',[
    {stat:theme[0],amount:smallAmount(theme[0])*6},{stat:theme[1],amount:smallAmount(theme[1])*3},{stat:pathDef.trade,amount:-smallAmount(pathDef.trade)*2},
-  ],pathDef.name+' Keystone',TRUNK+1.1,0));
+  ],pathDef.name+' Keystone',TRUNK+1.1,0,false,pathDef.effect));
   BRANCHES.forEach((branch,index)=>{
    const stat=theme[index],other=theme[index+2],at=(step:number)=>branch.side*branch.fan[step];
    const a=place(path,'b'+index+'a','small',minor(stat),statTreeLabelV2(stat),branch.from+.55,at(0));

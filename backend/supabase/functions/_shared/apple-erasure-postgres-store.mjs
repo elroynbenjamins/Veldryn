@@ -89,11 +89,68 @@ export function createAppleErasurePostgresStore({pool,getIdentityInventory,verif
     'select private.apple_erasure_record_ack_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as recorded',
     [l.accountId,l.requestId,l.revision,l.leaseToken,id]);
   },
+  async commitProviderProof(l,receiptId){
+   guard(l);if(!validUuid(receiptId))fail();
+   const row=await one(pool,'select private.apple_erasure_commit_capture_proof_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as committed',[l.accountId,l.requestId,l.revision,l.leaseToken,receiptId]);
+   if(!Object.hasOwn(row,'committed'))fail();
+  },
+  async readProviderProof(l,receiptId){
+   guard(l);if(!validUuid(receiptId))fail();
+   const row=await one(pool,'select private.apple_erasure_capture_proof_committed_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as verified',[l.accountId,l.requestId,l.revision,l.leaseToken,receiptId]);
+   if(typeof row.verified!=='boolean')fail();
+   return row.verified;
+  },
   async purgeGrant(l,receiptId){
    guard(l);if(!validUuid(receiptId))fail();
    await one(pool,
     'select private.apple_erasure_purge_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as purged',
     [l.accountId,l.requestId,l.revision,l.leaseToken,receiptId]);
   },
+ });
+}
+
+// Candidate capture port. Requires private standalone autocommit queries (not
+// a transaction-bound client). The caller must first verify the live Auth
+// session and perform request rate limiting; SQL rechecks ownership, approved
+// session, job and Apple subject before each operation.
+export function createAppleErasureCaptureStore({pool,newChallengeId=()=>crypto.randomUUID(),newNonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('')}){
+ if(typeof pool?.query!=='function'||typeof newChallengeId!=='function'||typeof newNonce!=='function')fail();
+ const sessionOk=(v)=>validUuid(v?.accountId)&&validUuid(v?.sessionId);
+ return Object.freeze({
+  async reserveAttempt(session,action){
+   if(!sessionOk(session)||!['issue','capture','receipt'].includes(action))fail();
+   const row=await one(pool,'select private.apple_erasure_reserve_attempt_candidate($1::uuid,$2::uuid,$3::text) as attempt',[session.accountId,session.sessionId,action]);
+   if(!['allowed','limited','denied'].includes(row.attempt))fail();
+   return row.attempt;
+  },
+  async issueChallenge(session){
+   if(!sessionOk(session))fail();
+   const c=newChallengeId(),n=newNonce();
+   if(!validUuid(c)||typeof n!=='string'||!/^[a-f0-9]{64}$/.test(n))fail();
+   const row=await one(pool,'select private.apple_erasure_issue_challenge_candidate($1::uuid,$2::uuid,$3::uuid,$4::text) as challenge',[session.accountId,session.sessionId,c,n]);
+   if(row.challenge===null)return null;
+   if(row.challenge?.challengeId!==c||row.challenge.rawNonce!==n)fail();
+   return {challengeId:c,rawNonce:n,expiresAt:iso(row.challenge.expiresAt)};
+  },
+  async consumeChallenge(input){
+   if(!sessionOk(input)||!validUuid(input.challengeId))fail();
+   const row=await one(pool,'select private.apple_erasure_consume_challenge_candidate($1::uuid,$2::uuid,$3::uuid) as challenge',[input.accountId,input.sessionId,input.challengeId]);
+   return row.challenge??null; // internal only, never HTTP response
+  },
+  async readCaptureReceipt(input){
+   if(!sessionOk(input)||!validUuid(input.challengeId))fail();
+   const row=await one(pool,'select private.apple_erasure_challenge_receipt_candidate($1::uuid,$2::uuid,$3::uuid) as receipt',[input.accountId,input.sessionId,input.challengeId]);
+   const receipt=row.receipt;
+   if(receipt===null)return null;
+   if(receipt?.committed!==true||receipt.accountId!==input.accountId||receipt.challengeId!==input.challengeId||!validUuid(receipt.requestId))fail();
+   return {committed:true,accountId:receipt.accountId,requestId:receipt.requestId,challengeId:receipt.challengeId};
+  },
+  async persistGrant(input){
+   if(!sessionOk(input)||!validUuid(input.challengeId)||!validUuid(input.requestId)||
+    !Number.isSafeInteger(input.revision)||input.revision<0||!text(input.subject)||input.envelope?.version!==1)fail();
+   const row=await one(pool,'select private.apple_erasure_persist_challenge_grant_candidate($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::bigint,$6::text,$7::jsonb) as receipt',
+    [input.accountId,input.sessionId,input.challengeId,input.requestId,input.revision,input.subject,JSON.stringify(input.envelope)]);
+   return row.receipt??null;
+  }
  });
 }

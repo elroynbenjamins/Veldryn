@@ -138,7 +138,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
     {characters.length>1?<Text style={s.headlineAction}>{ACCOUNT_SOCIAL_IDENTITY_RELEASED?socialIdentityT(language,'Tap to edit another hero'):profileT(language,'Tap to swap')} ›</Text>:null}
    </View>
   </Pressable>
-  {headlineFrame?<ProfileFrameOverlay source={headlineFrame}/>:null}
+  {headlineFrame?<ProfileFrameOverlay source={headlineFrame} sceneSafe borderId={character?.profileBorderId}/>:null}
   </View>
 
   {ACCOUNT_SOCIAL_IDENTITY_RELEASED?<View style={s.featuredRow}>
@@ -237,7 +237,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  hint:{maxWidth:'62%',fontSize:11,color:C.muted,fontWeight:'800'},
  warning:{padding:10,borderWidth:1,borderColor:C.warning,borderRadius:radii.md,backgroundColor:C.warningSurface},
  warningTitle:{...typography.bodyStrong,color:C.warning},
- headlineWrap:{position:'relative'},
+ headlineWrap:{position:'relative',overflow:'hidden',zIndex:0},
  headline:{height:102,borderRadius:radii.md,overflow:'hidden',borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.stage,justifyContent:'flex-end'},
  headlineScrim:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(3,4,5,.56)':'rgba(255,255,255,.46)'},
  headlineIcon:{position:'absolute',right:11,bottom:8,width:48,height:48},

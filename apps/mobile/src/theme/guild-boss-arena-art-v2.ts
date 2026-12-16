@@ -6,7 +6,7 @@ const art={
  guild_fallen_oathbreaker:{portrait:require('../../assets/guild-bosses/fallen_oathbreaker.webp'),arena:require('../../assets/card-backgrounds/veilbreak_wide_v2.webp')},
  guild_granite_moss_troll:{portrait:require('../../assets/guild-bosses/granite_moss_troll.webp'),arena:require('../../assets/card-backgrounds/forest_sanctum_wide_v2.webp')},
  guild_veilbound_revenant:{portrait:require('../../assets/guild-bosses/veilbound_revenant.webp'),arena:require('../../assets/card-backgrounds/veilbreak_wide_v2.webp')},
- frostfall:{portrait:require('../../assets/event_collectibles/frostfall_festival/companions/EVT_UNIT_009_Frostbell_Herald.png'),arena:require('../../assets/card-backgrounds/frostfall_wide_v2.webp')},
+ frostfall:{portrait:require('../../assets/guild-bosses/frostbell_herald.webp'),arena:require('../../assets/card-backgrounds/frostfall_wide_v2.webp')},
 } satisfies Record<string,{portrait:ImageSourcePropType;arena:ImageSourcePropType}>;
 export type GuildBossArenaKeyV2=keyof typeof art;
 export function guildBossArenaArtV2(key:unknown):{portrait:ImageSourcePropType;arena:ImageSourcePropType}|undefined{

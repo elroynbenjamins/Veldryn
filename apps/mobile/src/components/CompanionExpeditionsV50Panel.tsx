@@ -145,7 +145,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
  </View>;
  return <View style={s.root}>
   <View style={s.headingRow}>
-   <View style={s.flex}><Text style={s.eyebrow}>{t('COMPANION SANCTUARY')}</Text><Text accessibilityRole="header" style={s.title}>{t('Expeditions')}</Text><Text style={s.meta}>{t('Send companions on missions.')}</Text></View>
+   <View style={s.flex}><Text style={s.eyebrow}>{t('COMPANION SANCTUARY')}</Text><Text accessibilityRole="header" style={s.title}>{t('Expeditions')}</Text><Text style={s.meta}>{t('Send companions on missions.')}</Text><Text style={s.meta}>{t('Board refreshes in {time}',{time:remaining(new Date(rotation.expiresAt).toISOString(),now)})}</Text></View>
    <View style={s.headerIcon}><Text style={s.headerGlyph}>✦</Text></View>
   </View>
   <View style={s.stats}>

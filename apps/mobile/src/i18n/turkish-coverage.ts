@@ -170,6 +170,7 @@ export const TURKISH_COVERAGE = {
   "Unavailable requirements remain locked.": "Karşılanmayan koşullar kilitli kalır.",
   "Max level reached.": "En yüksek seviyeye ulaşıldı.",
   "Send companions on missions.": "Yoldaşlarını görevlere gönder.",
+  "Board refreshes in {time}": "Yeni görev panosu {time} sonra",
   "No active expeditions.": "Etkin sefer yok.",
   "Choose a mission.": "Bir görev seç.",
   "Meet requirements to see grade": "Dereceyi görmek için koşulları karşıla",

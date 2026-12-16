@@ -110,3 +110,29 @@ export function profileSceneArtworkGlowBounds(width:number,height:number,x:numbe
  // The artwork point is in its transparent interior, not on a frame segment.
  return null;
 }
+
+/** Ornate premium art is exported as a complete transparent landscape frame.
+ * At its intended aspect, draw it in one pass instead of cutting crystal tips
+ * with the generic perimeter stencil. Small chips and non-landscape frames
+ * keep the established protected-content renderer. */
+const ornatePremiumFrameIds=new Set([
+ 'premium:celestial-sovereign:crown-of-cosmos','premium:draconic-dominion:throne-of-embers',
+ 'premium:abyssal-majesty:crown-of-the-depths','premium:paradox-eternal:fractured-eternity',
+ 'ascendant-celestial-crown-of-the-cosmos','ascendant-draconic-throne-of-embers',
+ 'ascendant-abyssal-crown-of-the-depths','ascendant-paradox-fractured-eternity',
+ 'ascendant-sakura-blossom-crown','ascendant-stormforged-steel-crown',
+]);
+export function isOrnatePremiumFrame(borderId?:string|null){return !!borderId&&ornatePremiumFrameIds.has(borderId);}
+export function profileSceneUsesWholeFrame(width:number,height:number,aspect:number,borderId?:string|null){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(aspect)||width<=0||height<160||aspect<=0||!isOrnatePremiumFrame(borderId))return false;
+ const ratio=width/height/aspect;
+ return ratio>=.85&&ratio<=1.15;
+}
+
+/** The large top medallions occupy almost a quarter of the authored frame.
+ * Reserve that space even when a mixed set uses the ordinary profile layout.
+ * The short strip keeps its previous compact anchors. */
+export function profileOrnateIdentityTop(borderId:string|null|undefined,outerHeight:number,inset:number){
+ if(!borderId||!ornatePremiumFrameIds.has(borderId)||!Number.isFinite(outerHeight)||outerHeight<160)return 24;
+ return Math.max(24,Math.ceil(outerHeight*.25)-inset+3);
+}

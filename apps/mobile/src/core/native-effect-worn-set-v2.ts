@@ -3,8 +3,18 @@ import {gemFamilyV2,V1_TO_V2_GEM_CONVERSION,normalizeGemRollPercentV2} from '../
 import {mobileGemFamilyV1} from '../content/gems-v1';
 import {requireNativeStatSocketCopyV2} from './native-gem-stat-preview-v2';
 import type {GameState,GearSlot} from './types';
+import {soloHuntKeystoneEffectsV2} from './stat-tree-stat-projection-v2';
+import {KEYSTONE_EFFECT_GRADE_V2} from './stat-tree-concept-v2';
 
 export type WornEffectGemCopyV2={instanceId:string;gemId:string;rollPercent:number};
+/** Effect copies granted by the allocated keystones of the active hunt's frozen
+ * build. A keystone is not worn gear, so these are not socket copies: they carry
+ * no instance of their own and are exempt from the worn-set socket rules. The
+ * combat runtime resolves a copy's family and grade from its id, which is why a
+ * keystone needs no gem item to exist in order to grant a working effect. */
+export function keystoneEffectGemCopiesV2(state:GameState):WornEffectGemCopyV2[]{
+ return soloHuntKeystoneEffectsV2(state).map(familyId=>({instanceId:'keystone:'+familyId,gemId:'gem:'+familyId+':g'+KEYSTONE_EFFECT_GRADE_V2,rollPercent:100}));
+}
 export const nativeEffectGemItemV2=(id:unknown):id is string=>typeof id==='string'&&/^gem:effect2_/.test(id);
 function validEffectId(id:unknown):id is string{
  if(typeof id!=='string'||id==='RENEWAL_SIGIL')return false;
@@ -61,7 +71,7 @@ export function projectWornEffectGemCopiesV2(state:GameState):WornEffectGemCopyV
   copies.push({instanceId:marker??'legacy-slot:'+slot,gemId:id,rollPercent:roll});
  }
  if(copies.some(c=>nativeEffectGemItemV2(c.gemId)))validateNativeEffectWornCopiesV2(copies);
- return copies;
+ return [...copies,...keystoneEffectGemCopiesV2(state)];
 }
 export function assertNativeEffectFinalWornSetV2(state:GameState){
  projectWornEffectGemCopiesV2(state);

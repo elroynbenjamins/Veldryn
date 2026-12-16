@@ -8,6 +8,7 @@ import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {Pressable,Text,View,StyleSheet,useWindowDimensions} from 'react-native';
 import type {ClassId} from '../core/types';
 import {STAT_TREE_KIND_LABEL_V2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePathSpentV2,statTreePointsV2,statTreeRouteV2,statTreeStatSumV2,statTreeTakeRouteV2,statTreeTotalsV2,statTreeV2,statTreeValueV2,statTreeLabelV2,type StatTreeNodeV2} from '../core/stat-tree-concept-v2';
+import {gemFamilyV2} from '../content/gems-v2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {GameButton} from './GameButton';
@@ -38,6 +39,9 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
  const spent=statTreePathSpentV2(tree,taken),totals=confirmedTotals??statTreeTotalsV2(tree,taken);
  const selected=selectedId?tree.byId.get(selectedId):undefined;
  const selectedTaken=selected?takenSet.has(selected.id):false;
+// A keystone also grants a Gems 2.0 effect family. Show what it does, since
+ // the stat lines alone would not say the node carries an effect at all.
+ const keystoneEffect=selected?.effect?gemFamilyV2(selected.effect):undefined;
  const canRefund=selected?statTreeCanRefundV2(tree,takenSet,selected.id):false;
  const route=useMemo(()=>selected?statTreeRouteV2(tree,takenSet,selected.id):[],[tree,takenSet,selected]);
  const routeSet=useMemo(()=>new Set(route),[route]);
@@ -143,6 +147,10 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
       <Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{statTreeValueV2(effect.stat,before)||'0'} → <Text style={{color:C.text,fontWeight:'700'}}>{statTreeValueV2(effect.stat,after)||'0'}</Text></Text>
      </View>;
     })}
+    {keystoneEffect?<View style={{gap:2}}>
+     <View style={s.effect}><StatIcon kind={statTreeIconV2('critChanceBps')} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1,fontWeight:'700'}]}>{keystoneEffect.name}</Text></View>
+     <Text style={[typography.caption,{color:C.muted}]}>{keystoneEffect.description}</Text>
+    </View>:null}
     {selectedTaken
      ?<GameButton compact tone="secondary" title={canRefund?'Refund point':'Refund the nodes beyond it first'} disabled={blocked||!canRefund} testID="stat-node-refund" onPress={()=>change(statTreeApplyV2(tree,taken,level,{kind:'refund',id:selected.id}))}/>
      :<GameButton compact title={takeLabel} disabled={blocked||left<route.length||route.length===0} testID="stat-node-spend" onPress={()=>take(selected.id)}/>}

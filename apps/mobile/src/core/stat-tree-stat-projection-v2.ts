@@ -3,6 +3,8 @@
  * The caller must validate the authoritative build revision and active slot.
  * Damage-channel/retaliation effects are kept separate for combat engines. */
 export type ConfirmedTreeEffectsV2=Readonly<Record<string,number>>;
+/** A class has three paths, so three keystones is the entire ceiling. */
+export const KEYSTONE_EFFECT_LIMIT_V2=3;
 // accuracyBps and evasionBps are what the constellation authors now: both stats
 // read as a percentage everywhere, so a rating that had to be divided by 1400 to
 // mean anything was a unit nobody could check. The Flat keys stay readable here
@@ -71,7 +73,17 @@ export function treeSpeedDeltaV2(existing:number,increment:number){
 
 /** Display-only metadata from the authenticated gameplay response. It never
  * becomes part of the save or a source of server combat effects. */
-export type ConfirmedTreeDisplayV2={accountId:string;characterId:string;gameRevision:number;buildRevision:number;effects:ConfirmedTreeEffectsV2;compactSkills?:import('./compact-skill-runtime-v2').CompactSkillProfileV2};
+export type ConfirmedTreeDisplayV2={accountId:string;characterId:string;gameRevision:number;buildRevision:number;effects:ConfirmedTreeEffectsV2;effectFamilies?:readonly string[];compactSkills?:import('./compact-skill-runtime-v2').CompactSkillProfileV2};
+/** Effect families the committed build's keystones grant. Validated exactly
+ * like the stat map: an unknown or malformed entry yields none rather than a
+ * partial grant, so a bad read can never hand out an effect. */
+export function confirmedTreeKeystoneEffectsV2(projection:unknown):readonly string[]{
+ if(!projection||typeof projection!=='object'||Array.isArray(projection))return [];
+ const raw=(projection as {effectFamilies?:unknown}).effectFamilies;
+ if(raw===undefined)return [];
+ if(!Array.isArray(raw)||raw.length>KEYSTONE_EFFECT_LIMIT_V2||raw.some(id=>typeof id!=='string'||!/^effect2_[a-z_]+$/.test(id)))return [];
+ return Object.freeze([...raw] as string[]);
+}
 export function confirmedTreeDisplayEffectsV2(projection:unknown,scope:{accountId:string|undefined;characterId:string|undefined;gameRevision:number|undefined}):ConfirmedTreeEffectsV2|undefined{
  if(!projection||typeof projection!=='object'||Array.isArray(projection)||!scope.accountId||!scope.characterId)return undefined;
  const p=projection as Partial<ConfirmedTreeDisplayV2>;
@@ -108,7 +120,9 @@ export function confirmedTreeHeldEffectsV2(held:ConfirmedTreeHoldV2|null,scope:s
 /** An invalid current build can prevent a new queue launch without invalidating
  * the already frozen activity being settled. This context is never persisted. */
 export type SoloHuntTreeContextV2={activeFromMs:number;projection:ConfirmedTreeDisplayV2;guardCheckpointReview?:true;liveStatRefresh?:true}|{activeFromMs:number;blockedReason:string};
-export type SoloHuntTreeSnapshotV2={accountId:string;characterId:string;buildRevision:number;effects:ConfirmedTreeEffectsV2;compactSkills?:import('./compact-skill-runtime-v2').CompactSkillProfileV2;
+export type SoloHuntTreeSnapshotV2={accountId:string;characterId:string;buildRevision:number;effects:ConfirmedTreeEffectsV2;
+ /** Effect families this frozen build's keystones grant. */
+ effectFamilies?:readonly string[];compactSkills?:import('./compact-skill-runtime-v2').CompactSkillProfileV2;
  /** Authored parts of the saved build this lane cannot execute yet, recorded
   * when the profile was frozen so the encounter can say what is not applied
   * instead of leaving the player to infer it from the numbers. */
@@ -120,8 +134,17 @@ export function freezeSoloHuntTreeV2(state:import('./types').GameState,nowMs:num
  const {projection:p}=context;
  const effects=confirmedTreeDisplayEffectsV2(p,{accountId:state.account.longTermAccountScopeId,characterId:state.character.id,gameRevision:p.gameRevision});
  if(!effects)throw Error('invalid_solo_tree_scope');
- if(Object.values(effects).every(value=>value===0)&&!p.compactSkills)return undefined;
- return {accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,...(p.compactSkills?{compactSkills:JSON.parse(JSON.stringify(p.compactSkills)) as NonNullable<SoloHuntTreeSnapshotV2['compactSkills']>}:{})};
+ const effectFamilies=confirmedTreeKeystoneEffectsV2(p);
+ if(Object.values(effects).every(value=>value===0)&&!p.compactSkills&&!effectFamilies.length)return undefined;
+ return {accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,...(effectFamilies.length?{effectFamilies}:{}),...(p.compactSkills?{compactSkills:JSON.parse(JSON.stringify(p.compactSkills)) as NonNullable<SoloHuntTreeSnapshotV2['compactSkills']>}:{})};
+}
+/** Keystone effect families of the active solo hunt's frozen build. Scope is
+ * checked the same way the stat lane checks it, so a snapshot belonging to
+ * another character or account grants nothing. */
+export function soloHuntKeystoneEffectsV2(state:import('./types').GameState):readonly string[]{
+ const p=state.activity?.kind==='combat'?state.activity.soloHuntTreeV2:undefined;
+ if(!p||!state.character||p.accountId!==state.account.longTermAccountScopeId||p.characterId!==state.character.id)return [];
+ return p.effectFamilies??[];
 }
 export function soloHuntTreeEffectsV2(state:import('./types').GameState):ConfirmedTreeEffectsV2|undefined{
  const p=state.activity?.kind==='combat'?state.activity.soloHuntTreeV2:undefined;

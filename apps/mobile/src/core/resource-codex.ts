@@ -1,4 +1,6 @@
 import {ITEMS} from '../content/items';
+ import {LEGACY_GEM_ITEM_IDS} from '../content/gem-reward-identities-v2';
+ import {GEM_TRANSITION_ENABLED_V2} from '../content/gem-transition-v2';
 import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
 import {MINING_ESSENCE_BY_ZONE} from '../content/mining-essence';
@@ -55,7 +57,7 @@ function categoryFor(id:string,type:string):ResourceCodexEntry['category']{
 const titleFromId=(id:string)=>id.toLowerCase().split('_').map(part=>part?part[0].toUpperCase()+part.slice(1):part).join(' ');
 /** Build the immutable catalog once. Gameplay updates never need to rebuild its names or categories. */
 const CATALOG:readonly ResourceCodexEntry[]=(()=>{
- const entries:ResourceCodexEntry[]=ITEMS.filter(item=>item.type==='material'||item.type==='gem').map(item=>({
+ const entries:ResourceCodexEntry[]=ITEMS.filter(item=>(item.type==='material'||item.type==='gem')&&!(GEM_TRANSITION_ENABLED_V2&&LEGACY_GEM_ITEM_IDS.has(item.id))).map(item=>({
   id:item.id,name:item.name,category:categoryFor(item.id,item.type),rarity:itemRarity(item),virtual:false,companionRelated:companionMaterialIds.has(item.id),
  }));
  for(const special of SPECIAL_RESOURCES)entries.push(special);

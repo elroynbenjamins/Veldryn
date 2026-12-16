@@ -35,6 +35,9 @@ class ChatWeaponArtContract(unittest.TestCase):
                 self.assertGreaterEqual(bounds[1], 26, path.name)
                 self.assertLessEqual(bounds[2], 166, path.name)
                 self.assertLessEqual(bounds[3], 166, path.name)
+                # Profile rendering removes the shared transparent safety margin;
+                # detect under-filled assets rather than silently magnifying them.
+                self.assertGreaterEqual(max(bounds[2] - bounds[0], bounds[3] - bounds[1]), 120, path.name)
                 self.assertLessEqual(len(data), 32 * 1024, path.name)
 
     def test_registry_preserves_all_accepted_identities_without_duplicate_file(self):

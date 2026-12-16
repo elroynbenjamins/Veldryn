@@ -1,4 +1,5 @@
 import {profileGearArtworkSize,PROFILE_WEAPON_ARTWORK_SCALE,profileWeaponArtworkScale} from '../src/core/equipment-artwork-layout';
+import {equipmentV2WeaponArtIdByItemId} from '../src/theme/equipment-v2-weapon-art.generated';
 import {enhancedGearStatsAtRank} from '../src/core/equipment-enhancement';
 import {createCharacter,newGame} from '../src/core/game';
 import {localProfileGear,normalizeProfileGear,PROFILE_GEAR_SLOTS,profileGearColumnCount,profileItemStats,profileItemSockets,profileBonusPercent} from '../src/core/profile-equipped-gear';
@@ -23,9 +24,11 @@ for(const tile of [24,40,60,80,120]){
  ok(size<=tile*.84,'art stays within profile tile');
 }
 ok(140*PROFILE_WEAPON_ARTWORK_SCALE<192,'canonical alpha bounds stay inside the enlarged viewport');
-equal(profileWeaponArtworkScale('basic_chained_weapon'),192/112,'starter chain uses tighter safe viewport');
-equal(profileWeaponArtworkScale('EQ2_WEAPON_T1_DREADGUARD'),192/112,'Dreadguard alias shares starter chain viewport');
-equal(profileWeaponArtworkScale('basic_sword'),PROFILE_WEAPON_ARTWORK_SCALE,'other weapons retain canonical viewport');
+equal(profileWeaponArtworkScale(equipmentV2WeaponArtIdByItemId['basic_chained_weapon']),192/112,'starter chain uses tighter safe viewport');
+equal(profileWeaponArtworkScale(equipmentV2WeaponArtIdByItemId['EQ2_WEAPON_T1_DREADGUARD']),192/112,'Dreadguard alias shares starter chain viewport');
+equal(profileWeaponArtworkScale(equipmentV2WeaponArtIdByItemId['basic_sword']),PROFILE_WEAPON_ARTWORK_SCALE,'other weapons retain canonical viewport');
+equal(profileWeaponArtworkScale(equipmentV2WeaponArtIdByItemId['basic_mace']),192/128,'starter mace uses a tighter viewport');
+equal(profileWeaponArtworkScale(undefined),PROFILE_WEAPON_ARTWORK_SCALE,'unknown art falls back safely');
 const parsed=normalizeProfileGear([
  {slot:'weapon',itemId:'basic_sword',rarity:'epic',quality:88,rank:3,statGemId:'EMBER_SHARD',gemIds:['EMBER_SHARD','SWIFT_SIGIL','IGNORED']},
  {slot:'weapon',itemId:'forged_duplicate'},

@@ -40,7 +40,15 @@ export function profileGearArtworkSize(tileWidth:number,hasArtwork:boolean,hasFo
 // A centered 148px viewport removes only transparent padding, leaving at least 4px per edge.
 export const PROFILE_WEAPON_ARTWORK_SCALE=192/148;
 
-/** The starter chain has a measured 98px alpha span, unlike the usual 130–138px art. */
-export function profileWeaponArtworkScale(itemId:string){
-  return itemId==='basic_chained_weapon'||itemId==='EQ2_WEAPON_T1_DREADGUARD'?192/112:PROFILE_WEAPON_ARTWORK_SCALE;
+/** Tighter profile viewports for measured under-filled standalone artwork.
+ * Keyed by art identity so every item alias uses the same safe crop.
+ * The art contract audits every viewport against its actual alpha bounds.
+ */
+export const PROFILE_WEAPON_VIEWPORT_BY_ART_ID:Readonly<Partial<Record<string,number>>>={
+  STARTER_BASIC_CHAINED_WEAPON:112,
+  STARTER_BASIC_MACE:128,
+};
+export function profileWeaponArtworkScale(artId:string|undefined){
+  const viewport=artId?PROFILE_WEAPON_VIEWPORT_BY_ART_ID[artId]:undefined;
+  return viewport?192/viewport:PROFILE_WEAPON_ARTWORK_SCALE;
 }

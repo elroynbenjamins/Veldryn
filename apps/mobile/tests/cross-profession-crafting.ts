@@ -1,4 +1,5 @@
 import {CROSS_PROFESSION_COMPONENT_ITEMS,CROSS_PROFESSION_COMPONENT_RECIPES} from '../src/content/cross-profession-components';
+import {EQ2_RECLAMATION_RECIPES} from '../src/content/equipment-v2-materials';
 import {V33_EQUIPMENT_RECIPES,CROSS_PROFESSION_ASSEMBLY_INPUTS} from '../src/content/equipment-recipes-v33';
 import {RECIPES} from '../src/content/skills';
 import {itemDef} from '../src/content/items';
@@ -19,7 +20,7 @@ equal(CROSS_PROFESSION_COMPONENT_RECIPES.length,8,'Six core recipes plus two opt
 const strapStandard=CROSS_PROFESSION_COMPONENT_RECIPES.find(recipe=>recipe.id==='STITCH_REINFORCED_STRAPS')!;
 const strapRecycled=CROSS_PROFESSION_COMPONENT_RECIPES.find(recipe=>recipe.id==='STITCH_RECYCLED_REINFORCED_STRAPS')!;
 equal(strapStandard.inputs.map(input=>input.itemId+':'+input.quantity).join(','),'SUNSCALE:3,DUNEWOOD:4','Standard straps must use only Sunscale and Dunewood');
-equal(strapRecycled.inputs.map(input=>input.itemId+':'+input.quantity).join(','),'TORN_OATHCLOTH:2,SUNSCALE:2,DUNEWOOD:2','Recycled straps must use Torn Oathcloth as their alternate source');
+equal(strapRecycled.inputs.map(input=>input.itemId+':'+input.quantity).join(','),'TORN_OATHCLOTH:3,SUNSCALE:2,DUNEWOOD:2','Recycled straps must use Torn Oathcloth as their alternate source');
 
 const grouped=groupTwoVariantCraftingRecipes(CROSS_PROFESSION_COMPONENT_RECIPES);
 equal(grouped.length,6,'Two alternative component pairs must display as six craftable cards, not eight');
@@ -100,7 +101,7 @@ for(const [classId,profession] of [['IRONWARDEN','tailoring'],['WAYFINDER','smit
  equal(started.job.recipeId,gear.id,'Foreign class must be able to start the forge');
  equal(started.job.reservedInputs?.length,gear.inputs.length,'Cross-profession component reservations must be recorded');
 }
-for(const recipe of CROSS_PROFESSION_COMPONENT_RECIPES){
+for(const recipe of [...CROSS_PROFESSION_COMPONENT_RECIPES,...EQ2_RECLAMATION_RECIPES]){
  let state=createCharacter(newGame(0),'IRONWARDEN','Material Crafter');
  state={...state,character:{...state.character!,gold:recipe.gold+1},skills:state.skills.map(s=>s.skillId===recipe.skillId?{...s,level:recipe.level}:s),inventory:{...state.inventory,stacks:recipe.inputs.map(input=>({...input}))}};
  const status=processingAvailability(state,recipe.id,1);

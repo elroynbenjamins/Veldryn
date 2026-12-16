@@ -15,14 +15,14 @@ BEGIN
  ORDER BY g.updated_at LIMIT 1 FOR UPDATE OF g SKIP LOCKED;
  IF actor IS NULL THEN RAISE EXCEPTION 'recovery_test_requires_disposable_staging_character'; END IF;
  BEGIN
-  FOREACH kind IN ARRAY ARRAY['fresh','pending','older_gathering','live','reward','stale'] LOOP
+  FOREACH kind IN ARRAY ARRAY['fresh','pending','older_gathering','live','event','reward','combat','mining','woodcutting','fishing','herbalism','alchemy','processing','faith','training','exploration'] LOOP
    rid:=gen_random_uuid();
-   fixture:=jsonb_set(original,'{activity}',jsonb_build_object('kind','mining',
+   fixture:=jsonb_set(original,'{activity}',jsonb_build_object('kind',CASE WHEN kind IN ('fresh','pending','older_gathering','live','event','reward') THEN 'mining' ELSE kind END,
      'startedAtMs',floor(extract(epoch from stale+CASE WHEN kind='older_gathering' THEN interval '-1 minute' ELSE interval '1 minute' END)*1000)));
    UPDATE public.online_game_states SET state=fixture WHERE account_id=actor;
    INSERT INTO public.expedition_runs(id,expedition_id,tier,content_version,seed_hash,created_by,coop_mode,
      controller_account_id,route_graph_json,phase,current_node_id,cleared_pre_boss_count,state_version)
-   VALUES(rid,'EXP_001',1,'test','test-seed',actor,CASE WHEN kind='live' THEN 'live' ELSE 'qmode' END,
+   VALUES(rid,'EXP_001',1,'test','test-seed',actor,CASE WHEN kind='live' THEN 'live' WHEN kind='event' THEN 'event' ELSE 'qmode' END,
       actor,'{"preBossNodeCount":7}','awaiting_choice','d1-c0',1,3);
    INSERT INTO public.expedition_run_members(run_id,character_id,account_id,role,synced_level,loadout_snapshot,
      stat_snapshot,slot_id,member_kind,source_account_id,active_participant_account_id,snapshot_hash)
@@ -42,7 +42,7 @@ BEGIN
      VALUES(rid,actor,hero,'participant','final',current_date,current_date,'{"enhanced_marks":1}');
    END IF;
    SELECT public.recover_abandoned_qmode_runs_server_v1(1,actor) INTO result;
-   IF kind='stale' THEN
+   IF kind IN ('combat','mining','woodcutting','fishing','herbalism','alchemy','processing','faith','training','exploration') THEN
     IF result<>1 OR NOT EXISTS(SELECT 1 FROM public.expedition_runs WHERE id=rid AND status='abandoned' AND state_version=4)
        OR EXISTS(SELECT 1 FROM public.coop_account_reservations WHERE run_id=rid)
        OR EXISTS(SELECT 1 FROM public.coop_run_access_memberships WHERE run_id=rid AND active)

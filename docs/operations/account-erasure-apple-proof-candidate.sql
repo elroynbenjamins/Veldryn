@@ -33,8 +33,10 @@ begin
  op:=a::text||':'||r::text||':revoke_provider';
  -- The existing worker function itself verifies this step's lease, operation
  -- key, revision, evidence-specific affirmative fields and journal uniqueness.
+ -- Use the unique durable receipt as evidence ID so a lost commit response
+ -- can be independently reconciled against this exact provider acknowledgment.
  perform private.erasure_record_candidate(a,r,v,t,'verified',
-  pg_catalog.gen_random_uuid(),
+  receipt,
   pg_catalog.jsonb_build_object('serverVerified',true,
    'providerDispositionVerified',true,'providerDisposition','revoked',
    'operationKey',op,'revision',v));

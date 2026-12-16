@@ -61,9 +61,10 @@ const publicSource=fs.readFileSync('src/components/PublicProfileScene.tsx','utf8
 ok(motionSource.includes('useCosmeticMotionPolicy(active,requestedReduceMotion)')&&!motionSource.includes('AppState.addEventListener'),'standard cosmetic layers share foreground and accessibility subscriptions');
 ok(motionSource.includes('const staticItems=useMemo')&&motionSource.includes('()=>!enabled?[]:(profileDensityUpgradeEnabled(runtime.motionProfile)?doubleProfileMotionTracks(standardCosmeticTracks(runtime.motionProfile,runtime.tracks)):standardCosmeticTracks(runtime.motionProfile,runtime.tracks)).map'),'static effects skip native interpolation graphs');
 ok(motionSource.includes('const glows=useMemo'),'procedural glow interpolation is memoized');
-const collapsedStart=stageSource.indexOf('if(collapsed)return'),collapsedEnd=stageSource.indexOf('if(dedicated||candidate)return');
-ok(collapsedStart>=0&&collapsedEnd>collapsedStart,'collapsed stage precedes every dedicated showcase');
+const collapsedStart=stageSource.indexOf('if(collapsed)return'),collapsedEnd=stageSource.indexOf('return <View style={s.dedicatedRoot}>');
+ok(collapsedStart>=0&&collapsedEnd>collapsedStart,'collapsed stage precedes shared expanded profile renderer');
 const collapsed=stageSource.slice(collapsedStart,collapsedEnd);
+ok(stageSource.slice(collapsedEnd).includes('<ProfileScenePreview state={state}')&&!collapsed.includes('<ProfileScenePreview'),'only expanded stage mounts the full preview');
 ok((collapsed.match(/active=\{false\} reduceMotion/g)||[]).length===2&&!collapsed.includes('reduceMotion={state.settings.reduceMotion}/>:effectRuntime'),'collapsed strip uses static effects');
 ok(audienceSource.includes('cosmeticsActive={visible&&cosmeticViewport.visible}')&&publicSource.includes('const active=cosmeticsActive&&(stageActive??true)&&(review?.active??true)')&&publicSource.includes('active={active} reduceMotion={reduceMotion}'),'hidden audience preview stops cosmetics');
 console.log('PASS: cosmetic idle and static rendering contract');

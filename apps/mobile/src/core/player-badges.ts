@@ -153,6 +153,10 @@ export function profileBadgeIds(identity:PlayerBadgeIdentity|undefined,nowMs=Dat
  if(!normalized||!Number.isFinite(nowMs)||normalized.validUntilMs<=nowMs)return [];
  return (normalized.featured??[]).slice(0,MAX_FEATURED_PLAYER_BADGES);
 }
+/** Read-only profile-card projection. Preserve server-owned badge selections and chat semantics. */
+export function profileCardBadgeIds(identity:PlayerBadgeIdentity|undefined,nowMs=Date.now()):PlayerBadgeId[]{
+ return [...new Set([...playerBadgeIds(identity,nowMs),...profileBadgeIds(identity,nowMs)])];
+}
 /** Validate a showcase selection against what the account actually owns.
  * The server re-validates on write and on read; this keeps the picker honest. */
 export function validatedFeaturedBadges(value:unknown,owned:readonly EquippablePlayerBadgeId[]):EquippablePlayerBadgeId[]{

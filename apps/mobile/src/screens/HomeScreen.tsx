@@ -17,7 +17,7 @@ import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {activityCycleSeconds,activityRate,campaignProgressSummary,dashboardRecommendation,DashboardDestination} from '../core/dashboard';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
-import {offlineCapBreakdown} from '../core/game';
+import {offlineCapBreakdown,combatProjectionBuffKey} from '../core/game';
 import {captureCombatPresentation} from '../core/combat-presentation-recovery';
 import {ActionQueuePanel} from '../components/ActionQueuePanel';
 import type {WorkingTowardDestination} from '../core/working-toward';
@@ -39,15 +39,16 @@ export function HomeScreen({starterGoal,state,preview,nowMs,onClaim,onStop,onQue
  const c=state.character!;
  const activityName=state.activity?activityTargetLabel(state.activity):undefined;
  const gatherPace=useMemo(()=>activeGatheringRuntimeProjection(state),[state]);
+ const buffKey=state.activity?.kind==='combat'?combatProjectionBuffKey(state,nowMs):'';
  const forecast=useMemo(()=>captureCombatPresentation(state.activity?.kind==='combat',()=>{
-  const base=activityRate(state);
+  const base=activityRate(state,nowMs);
   const rate=gatherPace?{
    actionsPerHour:gatherPace.actionsPerHour,
    xpPerHour:gatherPace.xpPerHour,
    goldPerHour:base.goldPerHour,
   }:base;
-  return {rate,cycle:activityCycleSeconds(state),levelPace:activeActivityLevelPace(state,rate.xpPerHour)};
- }),[state,gatherPace]);
+  return {rate,cycle:activityCycleSeconds(state,nowMs),levelPace:activeActivityLevelPace(state,rate.xpPerHour)};
+ }),[state,gatherPace,buffKey]);
  const forecastFailure=forecast.ok===false?forecast.code:undefined;
  useEffect(()=>{if(forecastFailure)console.warn('[CombatPreview] Home forecast unavailable',forecastFailure);},[forecastFailure]);
  const resourceRate=gatherPace?{name:itemDef(gatherPace.definition.itemId).name,itemsPerHour:gatherPace.itemsPerHour}:undefined;

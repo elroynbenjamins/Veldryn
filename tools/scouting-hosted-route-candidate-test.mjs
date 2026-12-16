@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-const {normalizeScoutingAliasRequest,supportsScoutingQaClient,assertScoutingQaDatabaseUrl}=require('../apps/mobile/.core-build/backend/online/scouting-hosted-route-candidate.js');
+const {normalizeScoutingAliasRequest,supportsScoutingQaClient,supportsRotatingExpeditionClient,assertScoutingQaDatabaseUrl}=require('../apps/mobile/.core-build/backend/online/scouting-hosted-route-candidate.js');
 const req=new Request('https://example.invalid/functions/v1/scouting-hosted-qa/scouting/dispatch?characterId=test',{method:'POST',headers:{Authorization:'Bearer fixture','Content-Type':'application/json'},body:'{"requestId":"fixture"}'});
 const mapped=normalizeScoutingAliasRequest(req);
 assert.equal(new URL(mapped.url).pathname,'/scouting/dispatch');
@@ -33,3 +33,11 @@ for(const url of [
  'invalid-secret-fixture',
 ])assert.throws(()=>assertScoutingQaDatabaseUrl(url),/^Error: scouting_qa_database_target$/);
 console.log('PASS staging-only dedicated database login and TLS option fences');
+
+// Older released builds must continue to receive fixed missions until they update.
+for(const version of [undefined,'2.0.0','2.0.1','2.0.2','2.0.3','2.0.4-beta','garbage']){
+ const headers=version===undefined?{}:{'x-app-version':version};
+ assert.equal(supportsRotatingExpeditionClient(new Request('https://example.invalid/scouting',{headers})),false);
+}
+for(const version of ['2.0.4','2.0.5','2.1.0','3.0.0'])assert.equal(supportsRotatingExpeditionClient(new Request('https://example.invalid/scouting',{headers:{'x-app-version':version}})),true);
+console.log('PASS rotating expedition wire compatibility floor');

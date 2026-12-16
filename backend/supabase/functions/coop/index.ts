@@ -1190,9 +1190,25 @@ function nativeGemStatDisplayV2(familyId, grade) {
   return rows3;
 }
 
+// ../apps/mobile/src/content/gem-reward-identities-v2.ts
+var oldDrops = {
+  EMBER_SHARD: { familyId: "stat2_might", grade: 1 },
+  WARD_SHARD: { familyId: "stat2_fortitude", grade: 1 },
+  VITALITY_SHARD: { familyId: "stat2_vitality", grade: 1 },
+  EMBERHEART_GEM: { familyId: "stat2_might", grade: 3 },
+  WARDHEART_GEM: { familyId: "stat2_fortitude", grade: 3 },
+  VITALITY_HEART_GEM: { familyId: "stat2_vitality", grade: 3 },
+  // Preserve historical effect-family lineage and Grade I; no owned items rewritten.
+  SWIFT_SIGIL: { familyId: "effect2_cadence", grade: 1 },
+  BOSSBANE_SIGIL: { familyId: "effect2_predator", grade: 1 },
+  BULWARK_SIGIL: { familyId: "effect2_bulwark", grade: 1 },
+  RENEWAL_SIGIL: { familyId: "effect2_mercy", grade: 1 }
+};
+var LEGACY_GEM_ITEM_IDS = new Set(Object.keys(oldDrops));
+
 // ../apps/mobile/src/content/gem-transition-v2.ts
-var NATIVE_STAT_GEMS_ENABLED_V2 = false;
-var NATIVE_EFFECT_GEMS_ENABLED_V2 = false;
+var NATIVE_STAT_GEMS_ENABLED_V2 = true;
+var NATIVE_EFFECT_GEMS_ENABLED_V2 = true;
 
 // ../apps/mobile/src/content/items.ts
 init_progression();
@@ -45789,6 +45805,11 @@ function treeSpeedDeltaV2(existing, increment) {
   const f = (v) => clamp2(Math.min(v, 0.2) + Math.max(0, v - 0.2) * 0.5, 0, 0.5);
   return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
 }
+function soloHuntKeystoneEffectsV2(state) {
+  const p = state.activity?.kind === "combat" ? state.activity.soloHuntTreeV2 : void 0;
+  if (!p || !state.character || p.accountId !== state.account.longTermAccountScopeId || p.characterId !== state.character.id) return [];
+  return p.effectFamilies ?? [];
+}
 
 // ../apps/mobile/src/core/class-resource-policy-v2.ts
 var RESOURCE_BY_CLASS_V2 = {
@@ -47275,7 +47296,247 @@ function projectWornNativeStatGemsV2(state) {
   return validateNativeGemStatPreviewV2(totals);
 }
 
+// ../apps/mobile/src/core/stat-display.ts
+var DISPLAY_STAT_MULTIPLIER = 10;
+function displayStat(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round(value * DISPLAY_STAT_MULTIPLIER);
+}
+
+// ../apps/mobile/src/core/stat-tree-concept-v2.ts
+var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
+var KEYSTONE_EFFECT_GRADE_V2 = 3;
+var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
+var TREES = {
+  IRONWARDEN: { name: "Iron Bastion", paths: [
+    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps", "effect2_bulwark"),
+    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps", "effect2_retaliation"),
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyBps", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat", "effect2_execution")
+  ] },
+  BASTION: { name: "Citadel", paths: [
+    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps", "effect2_aegis"),
+    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat", "effect2_sustenance"),
+    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps", "effect2_guardians_gift")
+  ] },
+  DREADGUARD: { name: "Bloodbound Web", paths: [
+    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps", "effect2_last_stand"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat", "effect2_predator"),
+    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat", "effect2_ruin")
+  ] },
+  WAYFINDER: { name: "Hunter's Web", paths: [
+    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+    P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat", "effect2_opportunist"),
+    P("Skirmisher", ["evasionBps", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "evasionBps"], "defenseFlat", "effect2_momentum")
+  ] },
+  RAVAGER: { name: "Warpath", paths: [
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps", "effect2_execution"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionBps", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionBps", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
+  ] },
+  HEXWEAVER: { name: "Runic Constellation", paths: [
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_ruin"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat", "effect2_predator"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "evasionBps", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
+  ] },
+  KNIFE_DANCER: { name: "Blade Spiral", paths: [
+    P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_opportunist"),
+    P("Tempo", ["hasteBps", "attackFlat", "evasionBps", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
+    P("Shadowstep", ["evasionBps", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
+  ] },
+  DAWNKEEPER: { name: "Solar Halo", paths: [
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat", "effect2_momentum"),
+    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat", "effect2_mercy"),
+    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps", "effect2_guardians_gift")
+  ] },
+  STONECALLER: { name: "Rooted Constellation", paths: [
+    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps", "effect2_bulwark"),
+    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat", "effect2_benediction"),
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_ruin")
+  ] }
+};
+var STAT_LABELS = {
+  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
+  // own projection does (speed = hasteBps/10000 + evasionBps/10000). Two sources of one stat
+  // share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+  attackFlat: "Attack",
+  defenseFlat: "Armor",
+  maxHpFlat: "Max HP",
+  healingPowerFlat: "Ability Power",
+  accuracyBps: "Accuracy",
+  evasionBps: "Speed",
+  hasteBps: "Speed",
+  critChanceBps: "Crit Rate",
+  damageReductionBps: "Damage Reduction",
+  retaliationBps: "Damage Retaliation",
+  wardBps: "Elemental Ward",
+  shieldStrengthBps: "Shield Strength",
+  maxHpBps: "Max HP",
+  healingPowerBps: "Ability Power",
+  physicalDamageBps: "Physical Damage",
+  fireDamageBps: "Fire Damage",
+  shadowDamageBps: "Shadow Damage",
+  arcaneDamageBps: "Arcane Damage",
+  natureDamageBps: "Nature Damage",
+  arcaneResistanceBps: "Arcane Resistance"
+};
+var MAJOR_NAMES = {
+  attackFlat: ["Honed Strikes", "Brutal Edge", "Killing Intent"],
+  defenseFlat: ["Iron Skin", "Steel Plating", "Stoneguard"],
+  maxHpFlat: ["Hardy Frame", "Deep Reserves", "Lifeblood"],
+  maxHpBps: ["Vigor", "Endurance", "Undying Frame"],
+  healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
+  healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
+  accuracyBps: ["Keen Eye", "True Aim", "Steady Hand"],
+  evasionBps: ["Light Feet", "Slip Away", "Blur"],
+  hasteBps: ["Quickening", "Flow", "Swift Hands"],
+  critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
+  damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
+  retaliationBps: ["Thorns", "Answer in Kind", "Spiked Guard"],
+  wardBps: ["Runed Shell", "Warding Sigil", "Spell Mantle"],
+  shieldStrengthBps: ["Reinforced Shield", "Barrier Craft", "Layered Guard"],
+  physicalDamageBps: ["Bone Breaker", "Heavy Blows", "Rending"],
+  fireDamageBps: ["Kindled", "Searing Heat", "Sunfire"],
+  shadowDamageBps: ["Umbral Touch", "Night Edge", "Dread Shade"],
+  arcaneDamageBps: ["Spell Weave", "Arcane Surge", "Runic Power"],
+  natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
+  arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
+};
+var SMALL = { attackFlat: 1, defenseFlat: 1, maxHpFlat: 5, healingPowerFlat: 1, accuracyBps: 50, evasionBps: 50, critChanceBps: 25, damageReductionBps: 50 };
+var smallAmount = (stat) => SMALL[stat] ?? 100;
+function statTreeLabelV2(stat) {
+  return STAT_LABELS[stat] ?? stat;
+}
+function statTreeValueV2(stat, amount) {
+  const sign = amount > 0 ? "+" : amount < 0 ? "\u2212" : "", size = Math.abs(amount);
+  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(displayStat(size));
+}
+var BRANCHES = [
+  { from: 1, side: 1, fan: [22, 34, 43] },
+  { from: 2, side: -1, fan: [15, 25, 33] },
+  { from: 4, side: 1, fan: [9, 16, 22] },
+  { from: 5, side: -1, fan: [7, 13, 18] }
+];
+var BRIDGE = [{ angle: 41, radius: 6.9 }, { angle: 50, radius: 7 }, { angle: 60, radius: 7.1 }, { angle: 70, radius: 7 }, { angle: 80, radius: 6.9 }];
+var TRUNK = 6;
+var rad = (deg) => deg * Math.PI / 180;
+var round2 = (value) => Math.round(value * 1e3) / 1e3;
+function build(classId) {
+  const def = TREES[classId], nodes = [], used = /* @__PURE__ */ new Map();
+  const link = (a, b) => {
+    a.neighbors.push(b.id);
+    b.neighbors.push(a.id);
+  };
+  const majorName = (stat) => {
+    const n = used.get(stat) ?? 0;
+    used.set(stat, n + 1);
+    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(stat);
+  };
+  const place = (path, local, kind, effects, name, radius, angle, bridge = false, effect2) => {
+    const axis = -90 + path * 120;
+    const node = {
+      id: classId + ":" + path + ":" + local,
+      path,
+      kind,
+      stat: effects[0].stat,
+      amount: effects[0].amount,
+      effects,
+      name,
+      bridge,
+      ...effect2 ? { effect: effect2 } : {},
+      x: round2(radius * Math.sin(rad(angle))),
+      y: round2(radius * Math.cos(rad(angle))),
+      mapX: round2(radius * Math.cos(rad(axis + angle))),
+      mapY: round2(radius * Math.sin(rad(axis + angle))),
+      neighbors: [],
+      root: false
+    };
+    nodes.push(node);
+    return node;
+  };
+  const minor = (stat) => [{ stat, amount: smallAmount(stat) }];
+  const major = (stat, second) => [{ stat, amount: smallAmount(stat) * 3 }, { stat: second, amount: smallAmount(second) }];
+  const outerMajors = [];
+  def.paths.forEach((pathDef, path) => {
+    const theme = pathDef.theme, ends = [];
+    const trunk = [];
+    for (let step = 1; step <= TRUNK; step += 1) {
+      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(stat), step, 0);
+      if (step === 1) node.root = true;
+      else link(trunk[trunk.length - 1], node);
+      trunk.push(node);
+    }
+    link(trunk[TRUNK - 1], place(path, "k", "keystone", [
+      { stat: theme[0], amount: smallAmount(theme[0]) * 6 },
+      { stat: theme[1], amount: smallAmount(theme[1]) * 3 },
+      { stat: pathDef.trade, amount: -smallAmount(pathDef.trade) * 2 }
+    ], pathDef.name + " Keystone", TRUNK + 1.1, 0, false, pathDef.effect));
+    BRANCHES.forEach((branch, index) => {
+      const stat = theme[index], other = theme[index + 2], at = (step) => branch.side * branch.fan[step];
+      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(stat), branch.from + 0.55, at(0));
+      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(other), branch.from + 1.1, at(1));
+      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(stat), branch.from + 1.65, at(2));
+      const big = place(path, "b" + index + "n", "notable", major(stat, other), majorName(stat), branch.from + 2.3, at(2) * 1.04);
+      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(other), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
+      const side = place(path, "b" + index + "m", "notable", major(other, stat), majorName(other), branch.from + 2.05, at(2) + branch.side * (branch.from < 3 ? 19 : 12));
+      link(trunk[branch.from - 1], a);
+      link(a, b);
+      link(b, c);
+      link(c, big);
+      link(b, fork);
+      link(fork, side);
+      ends[index] = side;
+    });
+    outerMajors[path] = ends;
+  });
+  def.paths.forEach((pathDef, path) => {
+    const next = (path + 1) % 3, a = pathDef.theme[0], b = def.paths[next].theme[0];
+    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(i < 2 ? a : b), spot.radius, spot.angle, true));
+    link(outerMajors[path][2], chain[0]);
+    for (let i = 1; i < chain.length; i += 1) link(chain[i - 1], chain[i]);
+    link(chain[chain.length - 1], outerMajors[next][3]);
+  });
+  return { classId, name: def.name, paths: def.paths.map((p) => p.name), nodes, byId: new Map(nodes.map((node) => [node.id, node])) };
+}
+var cache = /* @__PURE__ */ new Map();
+function statTreeV2(classId) {
+  let tree = cache.get(classId);
+  if (!tree) {
+    tree = build(classId);
+    cache.set(classId, tree);
+  }
+  return tree;
+}
+function statTreePointsV2(level) {
+  return Math.max(0, Math.min(100, Math.floor(level)) - 1);
+}
+function connected(tree, taken) {
+  const seen = /* @__PURE__ */ new Set(), pending = tree.nodes.filter((node) => node.root && taken.has(node.id)).map((node) => node.id);
+  while (pending.length) {
+    const id2 = pending.pop();
+    if (seen.has(id2)) continue;
+    seen.add(id2);
+    for (const next of tree.byId.get(id2).neighbors) if (taken.has(next) && !seen.has(next)) pending.push(next);
+  }
+  return seen.size === taken.size;
+}
+function statTreeTotalsV2(tree, taken) {
+  const totals = /* @__PURE__ */ new Map();
+  for (const id2 of taken) {
+    const node = tree.byId.get(id2);
+    if (node) for (const effect2 of node.effects) totals.set(effect2.stat, (totals.get(effect2.stat) ?? 0) + effect2.amount);
+  }
+  return [...totals].filter(([, amount]) => amount !== 0).map(([stat, amount]) => ({ stat, amount, label: statTreeLabelV2(stat), value: statTreeValueV2(stat, amount) })).sort((a, b) => a.label.localeCompare(b.label));
+}
+function statTreeSanitizeV2(tree, taken, level) {
+  const known3 = taken.filter((id2) => tree.byId.has(id2));
+  return known3.length <= statTreePointsV2(level) && connected(tree, new Set(known3)) ? known3 : [];
+}
+
 // ../apps/mobile/src/core/native-effect-worn-set-v2.ts
+function keystoneEffectGemCopiesV2(state) {
+  return soloHuntKeystoneEffectsV2(state).map((familyId) => ({ instanceId: "keystone:" + familyId, gemId: "gem:" + familyId + ":g" + KEYSTONE_EFFECT_GRADE_V2, rollPercent: 100 }));
+}
 var nativeEffectGemItemV2 = (id2) => typeof id2 === "string" && /^gem:effect2_/.test(id2);
 function validEffectId(id2) {
   if (typeof id2 !== "string" || id2 === "RENEWAL_SIGIL") return false;
@@ -47332,7 +47593,7 @@ function projectWornEffectGemCopiesV2(state) {
     copies.push({ instanceId: marker ?? "legacy-slot:" + slot, gemId: id2, rollPercent: roll });
   }
   if (copies.some((c) => nativeEffectGemItemV2(c.gemId))) validateNativeEffectWornCopiesV2(copies);
-  return copies;
+  return [...copies, ...keystoneEffectGemCopiesV2(state)];
 }
 
 // ../apps/mobile/src/content/frostfall-christmas-sale.ts
@@ -50804,6 +51065,7 @@ function buildOwnedCompanionCombatant(progress, context) {
 }
 
 // src/server/companions/assignments.ts
+var COMPANION_EXPEDITION_ROTATION_MS = 8 * 36e5;
 function busyCompanionIds(assignments) {
   return new Set(assignments.filter((x) => x.status !== "claimed" && x.status !== "cancelled").flatMap((x) => x.companionIds));
 }
@@ -52651,7 +52913,7 @@ function parse(source) {
   if (!successor || !findEffectGemV2(successor)) throw Error("unknown_effect_successor");
   return { familyId: m[1], successor, native: !!native, grade, roll, value: (native ?? legacy).values[grade] * roll / 100 };
 }
-var round2 = (n) => Math.round(n * 1e9) / 1e9;
+var round3 = (n) => Math.round(n * 1e9) / 1e9;
 function summarizeMixedEffectSocketsV2(sockets) {
   const seen = /* @__PURE__ */ new Set(), groups = /* @__PURE__ */ new Map();
   const successorCopies = {};
@@ -52667,7 +52929,7 @@ function summarizeMixedEffectSocketsV2(sockets) {
     if (group.copies > 3) throw Error("effect_gem_resonance_cap");
     groups.set(effect2.familyId, group);
   }
-  return { groups: [...groups.values()].map((g) => ({ ...g, totalValue: round2(g.totalValue), resonance: g.copies })), successorCopies };
+  return { groups: [...groups.values()].map((g) => ({ ...g, totalValue: round3(g.totalValue), resonance: g.copies })), successorCopies };
 }
 function validateMixedEffectWornSetV2(sockets) {
   const result = summarizeMixedEffectSocketsV2(sockets);
@@ -52695,7 +52957,7 @@ var channels2 = Object.freeze({
   effect2_cadence: ["effect_battle_rhythm", "effect_flow"],
   effect2_opportunist: ["effect_opportunist"]
 });
-var round3 = (n) => Math.round(n * 1e9) / 1e9;
+var round4 = (n) => Math.round(n * 1e9) / 1e9;
 function calculateNativeEffectChannelsV2(copies, wornIds) {
   if (!Array.isArray(copies) || !Array.isArray(wornIds) || wornIds.length > 10 || new Set(wornIds).size !== wornIds.length || wornIds.some((id2) => typeof id2 !== "string" || !id2) || copies.length > wornIds.length) throw Error("native_effect_scope");
   const worn = new Set(wornIds), seen = /* @__PURE__ */ new Set(), groups = /* @__PURE__ */ new Map();
@@ -52717,10 +52979,10 @@ function calculateNativeEffectChannelsV2(copies, wornIds) {
     const ordered = [...rows3].sort((a, b) => a.instanceId.localeCompare(b.instanceId));
     for (const [index, key] of keys2.entries()) {
       const legacy = findEffectGem(key);
-      const totalValue = round3(ordered.reduce((sum, row) => {
+      const totalValue = round4(ordered.reduce((sum, row) => {
         const base = def.values[row.grade];
         const value = index === 0 ? base : legacy.values[row.grade] * Math.min(1, base / primary.values[row.grade]);
-        return sum + round3(value * row.rollPercent / 100);
+        return sum + round4(value * row.rollPercent / 100);
       }, 0));
       result.push({ familyId: key, nativeFamilyId: familyId, copies: resonance, resonance, totalValue, runtimeEnabled: false });
     }
@@ -52742,7 +53004,7 @@ function calculateMixedEffectChannelsV2(copies, wornIds) {
   for (const legacy of summary.groups.filter((g) => !g.native)) {
     const current = groups.get(legacy.familyId);
     const rank = Math.max(current?.resonance ?? 0, legacy.resonance);
-    const totalValue = round3((current?.totalValue ?? 0) + legacy.totalValue);
+    const totalValue = round4((current?.totalValue ?? 0) + legacy.totalValue);
     groups.set(legacy.familyId, {
       familyId: legacy.familyId,
       copies: rank,
@@ -52998,241 +53260,6 @@ function normalizeCombatInput(source, abilities, syncLevel, reference, config = 
 // live-edge-v2-disabled:legacy-blocked-skill-compiler
 function compileServerSkillBuildV2() {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
-}
-
-// ../apps/mobile/src/core/stat-display.ts
-var DISPLAY_STAT_MULTIPLIER = 10;
-function displayStat(value) {
-  if (!Number.isFinite(value)) return 0;
-  return Math.round(value * DISPLAY_STAT_MULTIPLIER);
-}
-
-// ../apps/mobile/src/core/stat-tree-concept-v2.ts
-var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
-var P = (name, theme, trade) => ({ name, theme, trade });
-var TREES = {
-  IRONWARDEN: { name: "Iron Bastion", paths: [
-    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps"),
-    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps"),
-    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyBps", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
-  ] },
-  BASTION: { name: "Citadel", paths: [
-    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps"),
-    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat"),
-    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps")
-  ] },
-  DREADGUARD: { name: "Bloodbound Web", paths: [
-    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps"),
-    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
-    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat")
-  ] },
-  WAYFINDER: { name: "Hunter's Web", paths: [
-    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
-    P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
-    P("Skirmisher", ["evasionBps", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
-    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "evasionBps"], "defenseFlat")
-  ] },
-  RAVAGER: { name: "Warpath", paths: [
-    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps"),
-    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionBps", "physicalDamageBps"], "defenseFlat"),
-    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionBps", "healingPowerFlat", "maxHpBps"], "attackFlat")
-  ] },
-  HEXWEAVER: { name: "Runic Constellation", paths: [
-    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
-    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
-    P("Spellguard", ["wardBps", "maxHpFlat", "evasionBps", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
-  ] },
-  KNIFE_DANCER: { name: "Blade Spiral", paths: [
-    P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
-    P("Tempo", ["hasteBps", "attackFlat", "evasionBps", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat"),
-    P("Shadowstep", ["evasionBps", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps")
-  ] },
-  DAWNKEEPER: { name: "Solar Halo", paths: [
-    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
-    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat"),
-    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps")
-  ] },
-  STONECALLER: { name: "Rooted Constellation", paths: [
-    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps"),
-    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat"),
-    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyBps", "damageReductionBps"], "defenseFlat")
-  ] }
-};
-var STAT_LABELS = {
-  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
-  // own projection does (speed = hasteBps/10000 + evasionBps/10000). Two sources of one stat
-  // share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
-  attackFlat: "Attack",
-  defenseFlat: "Armor",
-  maxHpFlat: "Max HP",
-  healingPowerFlat: "Ability Power",
-  accuracyBps: "Accuracy",
-  evasionBps: "Speed",
-  hasteBps: "Speed",
-  critChanceBps: "Crit Rate",
-  damageReductionBps: "Damage Reduction",
-  retaliationBps: "Damage Retaliation",
-  wardBps: "Elemental Ward",
-  shieldStrengthBps: "Shield Strength",
-  maxHpBps: "Max HP",
-  healingPowerBps: "Ability Power",
-  physicalDamageBps: "Physical Damage",
-  fireDamageBps: "Fire Damage",
-  shadowDamageBps: "Shadow Damage",
-  arcaneDamageBps: "Arcane Damage",
-  natureDamageBps: "Nature Damage",
-  arcaneResistanceBps: "Arcane Resistance"
-};
-var MAJOR_NAMES = {
-  attackFlat: ["Honed Strikes", "Brutal Edge", "Killing Intent"],
-  defenseFlat: ["Iron Skin", "Steel Plating", "Stoneguard"],
-  maxHpFlat: ["Hardy Frame", "Deep Reserves", "Lifeblood"],
-  maxHpBps: ["Vigor", "Endurance", "Undying Frame"],
-  healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
-  healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
-  accuracyBps: ["Keen Eye", "True Aim", "Steady Hand"],
-  evasionBps: ["Light Feet", "Slip Away", "Blur"],
-  hasteBps: ["Quickening", "Flow", "Swift Hands"],
-  critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
-  damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
-  retaliationBps: ["Thorns", "Answer in Kind", "Spiked Guard"],
-  wardBps: ["Runed Shell", "Warding Sigil", "Spell Mantle"],
-  shieldStrengthBps: ["Reinforced Shield", "Barrier Craft", "Layered Guard"],
-  physicalDamageBps: ["Bone Breaker", "Heavy Blows", "Rending"],
-  fireDamageBps: ["Kindled", "Searing Heat", "Sunfire"],
-  shadowDamageBps: ["Umbral Touch", "Night Edge", "Dread Shade"],
-  arcaneDamageBps: ["Spell Weave", "Arcane Surge", "Runic Power"],
-  natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
-  arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
-};
-var SMALL = { attackFlat: 1, defenseFlat: 1, maxHpFlat: 5, healingPowerFlat: 1, accuracyBps: 50, evasionBps: 50, critChanceBps: 25, damageReductionBps: 50 };
-var smallAmount = (stat) => SMALL[stat] ?? 100;
-function statTreeLabelV2(stat) {
-  return STAT_LABELS[stat] ?? stat;
-}
-function statTreeValueV2(stat, amount) {
-  const sign = amount > 0 ? "+" : amount < 0 ? "\u2212" : "", size = Math.abs(amount);
-  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(displayStat(size));
-}
-var BRANCHES = [
-  { from: 1, side: 1, fan: [22, 34, 43] },
-  { from: 2, side: -1, fan: [15, 25, 33] },
-  { from: 4, side: 1, fan: [9, 16, 22] },
-  { from: 5, side: -1, fan: [7, 13, 18] }
-];
-var BRIDGE = [{ angle: 41, radius: 6.9 }, { angle: 50, radius: 7 }, { angle: 60, radius: 7.1 }, { angle: 70, radius: 7 }, { angle: 80, radius: 6.9 }];
-var TRUNK = 6;
-var rad = (deg) => deg * Math.PI / 180;
-var round4 = (value) => Math.round(value * 1e3) / 1e3;
-function build(classId) {
-  const def = TREES[classId], nodes = [], used = /* @__PURE__ */ new Map();
-  const link = (a, b) => {
-    a.neighbors.push(b.id);
-    b.neighbors.push(a.id);
-  };
-  const majorName = (stat) => {
-    const n = used.get(stat) ?? 0;
-    used.set(stat, n + 1);
-    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(stat);
-  };
-  const place = (path, local, kind, effects, name, radius, angle, bridge = false) => {
-    const axis = -90 + path * 120;
-    const node = {
-      id: classId + ":" + path + ":" + local,
-      path,
-      kind,
-      stat: effects[0].stat,
-      amount: effects[0].amount,
-      effects,
-      name,
-      bridge,
-      x: round4(radius * Math.sin(rad(angle))),
-      y: round4(radius * Math.cos(rad(angle))),
-      mapX: round4(radius * Math.cos(rad(axis + angle))),
-      mapY: round4(radius * Math.sin(rad(axis + angle))),
-      neighbors: [],
-      root: false
-    };
-    nodes.push(node);
-    return node;
-  };
-  const minor = (stat) => [{ stat, amount: smallAmount(stat) }];
-  const major = (stat, second) => [{ stat, amount: smallAmount(stat) * 3 }, { stat: second, amount: smallAmount(second) }];
-  const outerMajors = [];
-  def.paths.forEach((pathDef, path) => {
-    const theme = pathDef.theme, ends = [];
-    const trunk = [];
-    for (let step = 1; step <= TRUNK; step += 1) {
-      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(stat), step, 0);
-      if (step === 1) node.root = true;
-      else link(trunk[trunk.length - 1], node);
-      trunk.push(node);
-    }
-    link(trunk[TRUNK - 1], place(path, "k", "keystone", [
-      { stat: theme[0], amount: smallAmount(theme[0]) * 6 },
-      { stat: theme[1], amount: smallAmount(theme[1]) * 3 },
-      { stat: pathDef.trade, amount: -smallAmount(pathDef.trade) * 2 }
-    ], pathDef.name + " Keystone", TRUNK + 1.1, 0));
-    BRANCHES.forEach((branch, index) => {
-      const stat = theme[index], other = theme[index + 2], at = (step) => branch.side * branch.fan[step];
-      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(stat), branch.from + 0.55, at(0));
-      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(other), branch.from + 1.1, at(1));
-      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(stat), branch.from + 1.65, at(2));
-      const big = place(path, "b" + index + "n", "notable", major(stat, other), majorName(stat), branch.from + 2.3, at(2) * 1.04);
-      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(other), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
-      const side = place(path, "b" + index + "m", "notable", major(other, stat), majorName(other), branch.from + 2.05, at(2) + branch.side * (branch.from < 3 ? 19 : 12));
-      link(trunk[branch.from - 1], a);
-      link(a, b);
-      link(b, c);
-      link(c, big);
-      link(b, fork);
-      link(fork, side);
-      ends[index] = side;
-    });
-    outerMajors[path] = ends;
-  });
-  def.paths.forEach((pathDef, path) => {
-    const next = (path + 1) % 3, a = pathDef.theme[0], b = def.paths[next].theme[0];
-    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(i < 2 ? a : b), spot.radius, spot.angle, true));
-    link(outerMajors[path][2], chain[0]);
-    for (let i = 1; i < chain.length; i += 1) link(chain[i - 1], chain[i]);
-    link(chain[chain.length - 1], outerMajors[next][3]);
-  });
-  return { classId, name: def.name, paths: def.paths.map((p) => p.name), nodes, byId: new Map(nodes.map((node) => [node.id, node])) };
-}
-var cache = /* @__PURE__ */ new Map();
-function statTreeV2(classId) {
-  let tree = cache.get(classId);
-  if (!tree) {
-    tree = build(classId);
-    cache.set(classId, tree);
-  }
-  return tree;
-}
-function statTreePointsV2(level) {
-  return Math.max(0, Math.min(100, Math.floor(level)) - 1);
-}
-function connected(tree, taken) {
-  const seen = /* @__PURE__ */ new Set(), pending = tree.nodes.filter((node) => node.root && taken.has(node.id)).map((node) => node.id);
-  while (pending.length) {
-    const id2 = pending.pop();
-    if (seen.has(id2)) continue;
-    seen.add(id2);
-    for (const next of tree.byId.get(id2).neighbors) if (taken.has(next) && !seen.has(next)) pending.push(next);
-  }
-  return seen.size === taken.size;
-}
-function statTreeTotalsV2(tree, taken) {
-  const totals = /* @__PURE__ */ new Map();
-  for (const id2 of taken) {
-    const node = tree.byId.get(id2);
-    if (node) for (const effect2 of node.effects) totals.set(effect2.stat, (totals.get(effect2.stat) ?? 0) + effect2.amount);
-  }
-  return [...totals].filter(([, amount]) => amount !== 0).map(([stat, amount]) => ({ stat, amount, label: statTreeLabelV2(stat), value: statTreeValueV2(stat, amount) })).sort((a, b) => a.label.localeCompare(b.label));
-}
-function statTreeSanitizeV2(tree, taken, level) {
-  const known3 = taken.filter((id2) => tree.byId.has(id2));
-  return known3.length <= statTreePointsV2(level) && connected(tree, new Set(known3)) ? known3 : [];
 }
 
 // src/server/combat/skill-selection-contract.ts

@@ -63,9 +63,9 @@ for(const name of ['PublicProfileScene','ProfileScenePreview']){
  assert((source.match(/ultraLuxeSceneEffectCompatible\(/g)||[]).length===2,'each dedicated scene respects the separately selected effect');
 }
 const stage=read('profile/ProfileStage.tsx');
-assert(stage.includes('ownsBackground&&ownsBorder&&'));
-assert(stage.indexOf('if(collapsed)return')>=0&&stage.indexOf('if(dedicated||candidate)return')>stage.indexOf('if(collapsed)return'));
-assert(stage.includes('<ProfileScenePreview state={state} backgroundId={backgroundId} active={active}/>'));
+assert(read('ProfileScenePreview.tsx').includes('const ownsDedicated=canUseProfileCosmetic')&&read('ProfileScenePreview.tsx').includes('if(ownsDedicated&&draconic'));
+assert(stage.indexOf('if(collapsed)return')>=0&&stage.indexOf('return <View style={s.dedicatedRoot}>')>stage.indexOf('if(collapsed)return'));
+assert(stage.includes('<ProfileScenePreview state={state} backgroundId={backgroundId} active={active} managedPrivateName={{style:privateName}}/>'));
 assert(stage.includes('dedicatedTools:{flexDirection:')&&stage.includes('active={false} reduceMotion'));
 const customize=fs.readFileSync(path.join(root,'../screens/ProfileCustomizeScreen.tsx'),'utf8');
 assert(customize.includes('collapsed={collapsed} active={!previewOpen}'));

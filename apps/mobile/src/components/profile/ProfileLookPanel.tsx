@@ -29,6 +29,7 @@ import {GameButton} from '../GameButton';
 import {GameTextInput} from '../GameTextInput';
 import {PlayerBadgeSettings} from '../PlayerBadgeSettings';
 import {ProfileFrameOverlay} from '../ProfileFrameOverlay';
+import {isOrnatePremiumFrame} from '../../core/profile-frame-layout';
 import {ProfileIcon} from '../ProfileIcon';
 import {RegionArtwork} from '../RegionArtwork';
 import {ProfileUnlockSheet} from './ProfileUnlockSheet';
@@ -269,6 +270,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
    const scene=profileBackgroundPreviewById.get(row.id),base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===row.id);
    return scene?<Image source={scene.source} resizeMode="cover" style={s.fill}/>:base?<View style={s.fill}><RegionArtwork regionId={base.region}/></View>:null}
   if(row.kind==='frame'){const animated=profileAnimatedBorderDefinition(row.id),source=(row.unlocked?newLuxeBorder(row.id):undefined)??cosmeticArtByBorder.get(row.id)?.border??profileBorderSourceById.get(row.id)??(animated?profileBorderSourceById.get(animated.fallbackBorderId):undefined);
+   if(source&&isOrnatePremiumFrame(row.id))return <View style={s.premiumFrameThumb}><View style={s.premiumFrameLandscape}><RegionArtwork regionId="KINGS_ROAD" muted/><Image accessible={false} source={source} resizeMode="contain" fadeDuration={0} style={s.fill}/></View></View>;
    return source?<View style={s.fill}><RegionArtwork regionId="KINGS_ROAD" muted/><ProfileFrameOverlay source={source}/></View>:<View style={s.blank}><Text style={s.blankMark}>◇</Text></View>}
   if(row.kind==='effect'){const art=cosmeticArtByEffect.get(row.id),runtime=profileCosmeticRuntimeByEffect.get(row.id);
    return art?<Image source={art.staticEffect} resizeMode="stretch" style={s.fill}/>:runtime?<ProfileEffectThumbnail runtime={runtime}/>:<View style={s.blank}><Text style={s.effectMark}>✦</Text></View>}
@@ -405,6 +407,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  tileOn:{borderColor:C.selectionLine,backgroundColor:C.selection},
  tileTry:{borderColor:C.warning,backgroundColor:C.warningSurface},
  tileArt:{width:'100%',aspectRatio:1,alignItems:'center',justifyContent:'center',borderRadius:radii.sm,overflow:'hidden',backgroundColor:C.bg},
+ premiumFrameThumb:{width:'100%',height:'100%',padding:3,justifyContent:'center',alignItems:'center'},
+ premiumFrameLandscape:{width:'100%',aspectRatio:16/9,position:'relative',overflow:'hidden'},
  artLayer:{width:'100%',height:'100%',alignItems:'center',justifyContent:'center'},dim:{opacity:.46},
  fill:{width:'100%',height:'100%'},
  petImage:{width:'86%',height:'86%'},

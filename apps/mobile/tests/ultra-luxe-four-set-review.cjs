@@ -138,7 +138,7 @@ for(const set of NEXT_PREMIUM_SETS){
  assert(!wardrobe.newUltraLuxePatchAllowed({character:{id:'hero1'},account:{}},scope,undefined,{icon:set.icon}));
  assert(!wardrobe.newUltraLuxePatchAllowed({character:{id:'hero1'},account:{}},scope,undefined,{effect:set.showcase}));
 }
-assert(stage.includes('if(dedicated||candidate)'));
+assert(stage.includes('return <View style={s.dedicatedRoot}>')&&!stage.includes('if(dedicated||candidate)'));
 const badgesArt=read('components/player-badge-artwork.ts');
 assert(badgesArt.includes("ascendant_monarch_of_deep:require(")&&badgesArt.includes("ascendant_beyond_existence:require("));
 assert(!read('components/PlayerBadges.tsx').includes('Animated.'));
@@ -211,3 +211,23 @@ for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
  assert.equal(wardrobe.appendOwnedUltraLuxeWardrobe(blank,state,scope,grant).find(c=>c.kind==='pet').rows.length,0);
 }
 console.log('PASS: retired pets hidden even with stale collection ownership');
+
+// Explicit alias groups count one visible item while leaving the actual equipped ID and entitlement untouched.
+for(const [kind,legacy,canonical] of [
+ ['frame','premium:draconic-dominion:throne-of-embers','ascendant-draconic-throne-of-embers'],
+ ['frame','premium:paradox-eternal:fractured-eternity','ascendant-paradox-fractured-eternity'],
+ ['scene','premium:paradox-eternal:beyond-the-veil','ascendant-paradox-beyond-the-veil'],
+]){
+ const row=(id,unlocked,equipped=false)=>({id,kind,name:'Same name',group:'Premium',unlocked,equipped});
+ const a=row(legacy,true),b=row(canonical,true),unrelated=row('unrelated',true);
+ const category=rows=>({kind,label:kind,rows,owned:rows.filter(r=>r.unlocked).length,total:rows.length});
+ const merge=rows=>wardrobe.consolidateLuxeWardrobe([category(rows)])[0];
+ assert.deepEqual(merge([a,b,unrelated]).rows,[b,unrelated]);
+ assert.equal(merge([a,b,unrelated]).total,2);
+ assert.equal(merge([a,b,unrelated]).owned,2);
+ assert.deepEqual(merge([a,row(canonical,false)]).rows,[a]);
+ assert.deepEqual(merge([row(legacy,true,true),b]).rows,[row(legacy,true,true)]);
+ assert.deepEqual(merge([a]).rows,[a]);
+ assert.deepEqual(merge([row(legacy,false),row(canonical,false)]).rows,[row(canonical,false)]);
+ assert.equal(merge([row(legacy,false),row(canonical,false)]).owned,0);
+}

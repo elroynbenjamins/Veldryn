@@ -85,8 +85,9 @@ ok(look.includes('row.lockTag')&&look.includes('<ProfileUnlockSheet'),'Locked ti
 ok(look.includes('JOURNAL_TITLES_V42')||fs.readFileSync('src/core/profile-wardrobe.ts','utf8').includes('JOURNAL_TITLES_V42'),"Earned Adventurer's Journal titles must remain selectable from Profile customization");
 ok(unlock.includes('Try it on')&&unlock.includes('onNavigateSource'),'The unlock sheet must offer both a try-on and a route to the source');
 ok(stage.includes('ProfileFrameOverlay')&&!stage.includes('minCorner'),'The stage must render the equipped frame and let the card size it, not carry a hand-tuned corner');
-ok(stage.includes('!!frame&&s.identityFramed')&&stage.includes('!!frame&&s.surfaceFramed'),'A framed stage must tuck its art and identity inside the frame instead of being struck through by it');
-ok(showcase.includes('<PlayerBadges identity={badges.identity}')&&stage.includes('<PlayerBadges identity={badges.identity}'),'Earned badges must show beside the name on the profile, on the stage and on the showcase card');
+const scenePreview=fs.readFileSync('src/components/ProfileScenePreview.tsx','utf8');
+ok(stage.includes('<ProfileScenePreview state={state}')&&stage.includes('dedicatedTools:{flexDirection:')&&scenePreview.includes('!!borderSource&&s.framedSurface'),'Expanded stage uses the shared full profile renderer with the controls outside the frame');
+ok(showcase.includes('<PlayerBadges identity={badges.identity}')&&scenePreview.includes('<PlayerBadgeShowcase identity={badges.identity} includeNameBadges')&&!scenePreview.includes('<PlayerBadges identity={badges.identity}'),'Expanded profile keeps earned badges on the shelf without truncating names; separate showcase editor retains its identity controls');
 ok(preview.includes('playerBadges:badges.identity'),'The audience preview must hand its own badges to the public scene, which has no published identity to read offline');
 ok(preview.includes('effectId:character.profileEffectId??null'),'Audience preview must project the character-scoped effect choice');
 
@@ -120,3 +121,6 @@ ok(preview.includes('WORLD MILESTONES HIDDEN'),'Audience preview must surface Wo
 ok(preview.includes('masteryShowcaseActionIds')&&preview.includes('No featured R50 masteries'),'Audience preview must include the selected R50 mastery showcase row');
 
 console.log('PASS: three profile tabs over one draft, explicit equip with undo, locked tiles carry their source, unsafe exits guarded');
+
+// Compact showcase art is clipped to its own scrolling card, not the pinned preview.
+ok(showcase.includes("headlineWrap:{position:'relative',overflow:'hidden',zIndex:0}")&&showcase.includes('source={headlineFrame} sceneSafe borderId={character?.profileBorderId}'),'small showcase frame must stay inside its own card');

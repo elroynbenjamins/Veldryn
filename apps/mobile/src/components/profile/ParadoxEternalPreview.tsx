@@ -29,7 +29,7 @@ export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,a
  const clock=useLoopProgress(PARADOX_CYCLE_MS,running);
  const k=width/S.width,verifiedFullSet=fullSet;
  const identityBoxes=luxeIdentityBoxes(B,!!alternatePetSource);
- return <View style={s.outer} onLayout={e=>{const w=e.nativeEvent.layout.width;setWidth(old=>Math.abs(old-w)<.5?old:w);}}>
+ return <View style={s.outer} onLayout={e=>{const w=Math.max(0,e.nativeEvent.layout.width-6);setWidth(old=>Math.abs(old-w)<.5?old:w);}}>
   {!supported?fallback:<View style={[s.card,{height:S.height*k}]}>
    <Decorative>
     <Image source={assets.background} fadeDuration={0} resizeMode="cover" style={s.fill}/>
@@ -53,7 +53,7 @@ export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,a
  </View>;
 });
 const s=StyleSheet.create({
- outer:{width:'100%',maxWidth:480,alignSelf:'center'},card:{width:'100%',position:'relative',overflow:'hidden',backgroundColor:'#100e21'},
+ outer:{width:'100%',maxWidth:480,alignSelf:'center',paddingHorizontal:3,paddingVertical:3},card:{width:'100%',position:'relative',overflow:'hidden',backgroundColor:'#100e21'},
  fill:{...StyleSheet.absoluteFill,width:'100%',height:'100%'},plate:{backgroundColor:'#151127',borderColor:'#8773af',borderWidth:1,borderRadius:6},
  portrait:{backgroundColor:'#151127',borderColor:'#bca3e5',borderWidth:1,borderRadius:5},protected:{overflow:'hidden'},
  badges:{justifyContent:'center',alignItems:'flex-start'},guild:{backgroundColor:'#211832',borderColor:'#8773af',borderWidth:1,borderRadius:4,justifyContent:'center'},

@@ -191,3 +191,33 @@ for(const track of secondaryRifts){
 assert.equal(new Set([...riftTracks,...secondaryRifts].map(t=>JSON.stringify(t.opacity))).size,6,'all six visible rift tracks have distinct illumination');
 assert(preview.includes('paradoxAmbientEnergy(i)'));
 console.log('PASS: staggered Paradox ambient energy and dimmed fold');
+
+// Wide authored premium frames keep the full transparent raster, without the
+// segmented perimeter stencil. Very short cards and unrelated frames stay protected.
+const whole=layout.exports.profileSceneUsesWholeFrame;
+for(const id of ['ascendant-paradox-fractured-eternity','premium:paradox-eternal:fractured-eternity','ascendant-draconic-throne-of-embers','ascendant-celestial-crown-of-the-cosmos']){
+ for(const width of [320,340,390,480])assert(whole(width,width*205/340,16/9,id));
+ assert(!whole(340,58,16/9,id));
+ assert(!whole(104,104,16/9,id));
+ assert(!whole(0,0,16/9,id));
+}
+assert(!whole(340,205,16/9,'frame_gloamward'));
+assert(read('components/ProfileFrameOverlay.tsx').includes('whole?<Image'));
+assert(read('components/profile/ParadoxEternalPreview.tsx').includes('paddingHorizontal:3,paddingVertical:3'));
+
+const ornateTop=layout.exports.profileOrnateIdentityTop;
+for(const id of ['ascendant-paradox-fractured-eternity','premium:paradox-eternal:fractured-eternity']){
+ assert(ornateTop(id,205,8)+8>=205*.25);
+ assert.equal(ornateTop(id,58,4),24);
+ assert(!whole(260,145,16/9,id));
+}
+assert.equal(ornateTop('frame_gloamward',205,8),24);
+
+// Ornate inventory thumbnails display the entire authored frame at landscape aspect.
+assert(layout.exports.isOrnatePremiumFrame('ascendant-paradox-fractured-eternity'));
+assert(layout.exports.isOrnatePremiumFrame('premium:paradox-eternal:fractured-eternity'));
+assert(!layout.exports.isOrnatePremiumFrame('frame_gloamward'));
+const lookPanel=read('components/profile/ProfileLookPanel.tsx');
+assert(lookPanel.includes('source&&isOrnatePremiumFrame(row.id)'));
+assert(lookPanel.includes('premiumFrameLandscape:{width:\'100%\',aspectRatio:16/9'));
+assert(lookPanel.includes('resizeMode="contain" fadeDuration={0} style={s.fill}'));

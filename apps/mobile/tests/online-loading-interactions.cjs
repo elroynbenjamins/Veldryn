@@ -231,6 +231,7 @@ function foregroundTaskLifecycle(){
 async function foregroundHuntReplay(){
  let starts=0,stops=0,projections=0,latestA,latestB;
  const {useLiveHuntProjection}=load('src/components/useLiveHuntProjection.ts',{
+  '../core/combat-presentation-recovery':load('src/core/combat-presentation-recovery.ts',{}),
   '../core/game':{activeCombatHitProjection:(_state,clock)=>{projections++;return {cursor:{atMs:clock}}}},
   '../online/foreground-tasks':{runWhileForeground:(_task,interval)=>{assert.equal(interval,750);starts++;return ()=>{stops++}}},
  });
@@ -244,6 +245,26 @@ async function foregroundHuntReplay(){
  assert.equal(latestA,latestB);
  await act(async()=>one.unmount());assert.equal(stops,0);
  await act(async()=>two.unmount());assert.equal(stops,1,'Last subscriber disposes the foreground clock');
+}
+async function foregroundRetaliationFailure(){
+ let latest,attempts=0,tick,clock=1000,shouldFail=false;
+ const {useLiveHuntProjection}=load('src/components/useLiveHuntProjection.ts',{
+  '../core/combat-presentation-recovery':load('src/core/combat-presentation-recovery.ts',{}),
+  '../core/game':{activeCombatHitProjection:()=>{attempts++;if(shouldFail)throw Error('solo_retaliation_incomplete_encounter');return {cursor:{}}}},
+  '../online/foreground-tasks':{runWhileForeground:task=>{tick=task;return ()=>{}}},
+ },{Date:{now:()=>clock}});
+ const original={character:{id:'a'},activity:{kind:'combat'}};
+ function Harness({state}){latest=useLiveHuntProjection(state,true);return null;}
+ let renderer;await act(async()=>{renderer=create(React.createElement(Harness,{state:original}))});
+ assert.equal(latest.failure,undefined);assert.equal(attempts,1);
+ shouldFail=true;clock+=750;await act(async()=>tick());
+ assert.equal(latest.failure,'solo_retaliation_incomplete_encounter');assert.equal(latest.fight,undefined);
+ clock+=750;await act(async()=>tick());assert.equal(attempts,2,'A failed cursor is not retried on each animation tick');
+ shouldFail=false;await act(async()=>renderer.update(React.createElement(Harness,{state:{...original}})));
+ assert.equal(latest.failure,undefined);assert.ok(latest.fight);assert.equal(attempts,3);
+ shouldFail=true;await act(async()=>renderer.update(React.createElement(Harness,{state:{...original}})));
+ assert.equal(latest.failure,'solo_retaliation_incomplete_encounter');assert.equal(latest.fight,undefined);
+ await act(async()=>renderer.unmount());
 }
 function wiring(){
  const files=[];function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory())walk(file);else if(file.endsWith('.tsx'))files.push(file);}}
@@ -278,4 +299,4 @@ function wiring(){
  assert.ok(app.includes('const recoveryPreviewNow=serverGameplayEnabled&&(online.busy||online.pending)?online.snapshot?.serverNow??now:now;')&&app.includes('activityRewardPreviewClock(recoveryPreviewNow,'),'Pending writes reuse a stable reward preview checkpoint');
 
 }
-(async()=>{await buttons();await commandBusy();await combatSwapOptimism();await socialBadgeParallelAndRecovery();await socialStartupPriority();rewardPreviewClock();combatPreviewRecovery();foregroundTaskLifecycle();await foregroundHuntReplay();wiring();console.log('PASS: online loading indicators, duplicate suppression, rejection recovery, overlapping-command busy state and non-blocking app feedback');})().catch(error=>{console.error(error);process.exitCode=1});
+(async()=>{await buttons();await commandBusy();await combatSwapOptimism();await socialBadgeParallelAndRecovery();await socialStartupPriority();rewardPreviewClock();combatPreviewRecovery();foregroundTaskLifecycle();await foregroundHuntReplay();await foregroundRetaliationFailure();wiring();console.log('PASS: online loading indicators, duplicate suppression, rejection recovery, overlapping-command busy state and non-blocking app feedback');})().catch(error=>{console.error(error);process.exitCode=1});

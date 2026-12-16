@@ -206,6 +206,15 @@ function combatPreviewRecovery(){
  assert.ok(app.includes('title="Settle and stop activity"')&&app.includes('onPress={()=>changeActivity()}'));
  assert.ok(app.includes('title="Retry pending action"')&&app.includes('onPress={()=>perform()}'));
  assert.ok(app.includes('const preview=activityPreviewResult.value;'));
+ const home=fs.readFileSync(path.join(__dirname,'../src/screens/HomeScreen.tsx'),'utf8');
+ assert.ok(home.includes("captureCombatPresentation(state.activity?.kind==='combat',()=>{")&&home.includes('return {rate,cycle:activityCycleSeconds(state),levelPace:activeActivityLevelPace(state,rate.xpPerHour)}'),'Independent Home forecast must be guarded too');
+ assert.ok(home.includes('forecast.ok?<HomeActivityFocus')&&home.includes('Combat rates could not be calculated. Your saved activity is unchanged.'),'Failed forecasts must not render invented rates');
+ assert.ok(home.includes("title={a('Collect rewards')} onPress={onClaim}")&&home.includes("onPress:onStop"),'Forecast failure preserves ordinary claim and confirmed stop actions');
+ const tree=fs.readFileSync(path.join(__dirname,'../src/screens/StatTreeScreen.tsx'),'utf8');
+ assert.ok(tree.includes("const {fight,failure}=useLiveHuntProjection(state,true)")&&tree.includes("const message=failure?'Saved. Live combat preview is unavailable"),'Stat Tree notice must not imply a failed replay proves build application');
+ const battle=fs.readFileSync(path.join(__dirname,'../src/components/BattleStage.tsx'),'utf8');
+ assert.ok(battle.includes('captureCombatPresentation(true,()=>failedSource.current===state?undefined:activeCombatHitProjection(')&&battle.includes('if(failure)return'),'Secondary live stage must contain replay exceptions');
+
 }
 function foregroundTaskLifecycle(){
  let onStatus,removed=0,ticks=0,currentTick,sequence=0;

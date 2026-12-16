@@ -181,8 +181,31 @@ function rewardPreviewClock(){
  assert.equal(clock(12000,combat,true),12000,'Class training retains its original clock');
  assert.equal(clock(12000),12000);
  const app=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
- assert.ok(app.includes('previewActivityReward(rewardPreviewState,activityPreviewMs):undefined,[rewardPreviewState,activityPreviewMs]')&&app.includes('optimisticEquipmentSource.state.character?.id===state?.character?.id'),'The expensive root replay uses the sampled clock and invalidates on a new state');
+ assert.ok(app.includes('captureCombatPresentation(rewardPreviewState.activity?.kind===\'combat\',()=>previewActivityReward(rewardPreviewState,activityPreviewMs)):undefined,[rewardPreviewState,activityPreviewMs]')&&app.includes('optimisticEquipmentSource.state.character?.id===state?.character?.id'),'The expensive root replay uses the sampled clock and invalidates on a new state');
  assert.ok(app.includes('nowMs={now} reward={preview}'),'The top bar still receives the original live clock');
+}
+function combatPreviewRecovery(){
+ const {captureCombatPresentation}=load('src/core/combat-presentation-recovery.ts',{});
+ const state=Object.freeze({activity:Object.freeze({kind:'combat',targetId:'MOSS_RAT'}),xp:64});
+ const reward=Object.freeze({kills:3,xp:300});
+ const success=captureCombatPresentation(true,()=>reward);
+ assert.equal(success.ok,true);assert.equal(success.value,reward,'Successful preview returns exact result');
+ for(const code of ['invalid_solo_retaliation_history','solo_retaliation_incomplete_encounter','Ordinary hunt exceeded the safe attack count']){
+  const failed=captureCombatPresentation(true,()=>{throw Error(code)});
+  assert.equal(failed.ok,false);assert.equal(failed.code,code);
+  assert.equal(failed.value,undefined,'Failed simulation must not supply a zero reward or claim');
+ }
+ assert.equal(captureCombatPresentation(true,()=>{throw Error('private payload')}).code,'combat_projection_failed');
+ assert.throws(()=>captureCombatPresentation(false,()=>{throw Error('unrelated')}),/unrelated/);
+ assert.equal(state.xp,64);assert.equal(state.activity.kind,'combat');
+ const recovered=captureCombatPresentation(true,()=>reward);
+ assert.equal(recovered.value,reward,'A new valid preview recovers normally');
+ const app=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
+ assert.ok(app.includes('captureCombatPresentation(state.activity?.kind===\'combat\',()=>previewActivityReward(state,now))'),'Early tutorial preview also guarded');
+ assert.ok(app.includes('activityPreviewResult?.ok===false')&&app.includes('Combat recovery'));
+ assert.ok(app.includes('title="Settle and stop activity"')&&app.includes('onPress={()=>changeActivity()}'));
+ assert.ok(app.includes('title="Retry pending action"')&&app.includes('onPress={()=>perform()}'));
+ assert.ok(app.includes('const preview=activityPreviewResult.value;'));
 }
 function foregroundTaskLifecycle(){
  let onStatus,removed=0,ticks=0,currentTick,sequence=0;
@@ -255,4 +278,4 @@ function wiring(){
  assert.ok(app.includes('const recoveryPreviewNow=serverGameplayEnabled&&(online.busy||online.pending)?online.snapshot?.serverNow??now:now;')&&app.includes('activityRewardPreviewClock(recoveryPreviewNow,'),'Pending writes reuse a stable reward preview checkpoint');
 
 }
-(async()=>{await buttons();await commandBusy();await combatSwapOptimism();await socialBadgeParallelAndRecovery();await socialStartupPriority();rewardPreviewClock();foregroundTaskLifecycle();await foregroundHuntReplay();wiring();console.log('PASS: online loading indicators, duplicate suppression, rejection recovery, overlapping-command busy state and non-blocking app feedback');})().catch(error=>{console.error(error);process.exitCode=1});
+(async()=>{await buttons();await commandBusy();await combatSwapOptimism();await socialBadgeParallelAndRecovery();await socialStartupPriority();rewardPreviewClock();combatPreviewRecovery();foregroundTaskLifecycle();await foregroundHuntReplay();wiring();console.log('PASS: online loading indicators, duplicate suppression, rejection recovery, overlapping-command busy state and non-blocking app feedback');})().catch(error=>{console.error(error);process.exitCode=1});

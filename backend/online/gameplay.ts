@@ -12,6 +12,7 @@ import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-c
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
 import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
+import {companionBoardMissionAvailableV2} from '../../apps/mobile/src/core/companion-runtime';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import type {SoloHuntTreeContextV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
@@ -247,10 +248,14 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   if(legacyDispatch){
    const phase=services.scoutingCutoverPhase?await services.scoutingCutoverPhase(accountId):undefined;
    if(services.scoutingCutoverPhase&&phase!=='legacy'&&phase!=='drain'&&phase!=='scouting')throw new GameplayError('scouting_cutover_unavailable',503);
-   if(services.scoutingLegacyDispatchClosed===true||phase==='drain'||phase==='scouting'){
-   // Old reports retain their original claim handler. Existing foreground and
-   // queued Exploration must be drained before this policy is enabled.
-   throw new GameplayError('legacy_exploration_dispatch_closed');
+   // Only the current companion board may use Gameplay after migration.
+   // Keep the drain phase, foreground Exploration and queued Exploration closed.
+   // Hosted custody and the normal command validator still apply to every start.
+   const boardDispatch=phase==='scouting'&&services.scoutingHostedCustodyAuthority===true
+    &&command.type==='companion_assignment_start'&&!!accountExplorationProgress(state)
+    &&companionBoardMissionAvailableV2(loaded.serverNow,command.args?.id);
+   if(!boardDispatch&&(services.scoutingLegacyDispatchClosed===true||phase==='drain'||phase==='scouting')){
+    throw new GameplayError('legacy_exploration_dispatch_closed');
    }
   }
   if((services.scoutingCustodyAuthority===true||services.scoutingHostedCustodyAuthority===true)&&command.type.startsWith('companion_')){

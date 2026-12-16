@@ -7,7 +7,18 @@ const overview=read('src/components/coop/CoopRunOverview.tsx');
 const choices=read('src/components/coop/DungeonRouteChoices.tsx');
 const presentation=read('src/components/coop/dungeon-room-presentation.ts');
 assert(!presentation.includes("event:{name:'Event room'"),'Retired resource-only Event Rooms are not advertised in the dungeon UI');
-assert(overview.includes('<DungeonRouteChoices options={run.options} combatMarksRemaining={Math.max(0,(run.combatMarksCap??25)-(run.combatMarksEarned??0))} mode={run.mode} phase={run.phase} busy={busy||(needsBoon&&!selectedBoonId)||(run.mode===\'qmode\'&&(theaterOpen||enteringCombat||Boolean(enteringUtility)||inCombat||soloCooldownSeconds>0))} onChoose={onChoose?chooseRoom:undefined} myVotedNodeId={myVotedNodeId} selfVoter={selfVoter}/>'),'Dungeon run wraps one-tap choices to show a battle-entry transition while retaining player vote identity');
+// The wrapper still has to gate one-tap choices behind the battle-entry
+// transition and still has to carry vote identity. It must NOT gate on a
+// between-room pause: 2.0.4 removed that counter on purpose, so a finished
+// room leads straight into the next choice.
+const routeChoicesTag=overview.match(/<DungeonRouteChoices [^>]*\/>/);
+assert(routeChoicesTag,'Dungeon run wraps one-tap choices in the route-choice component');
+for(const gate of ['theaterOpen','enteringCombat','Boolean(enteringUtility)','inCombat'])
+ assert(routeChoicesTag[0].includes(gate),'Dungeon run must keep gating one-tap choices on the battle-entry transition: '+gate);
+assert(routeChoicesTag[0].includes('myVotedNodeId={myVotedNodeId}'),'Dungeon run retains player vote identity');
+assert(!/soloCooldown|cooldownUntil/.test(overview),'No between-room counter may gate the next room, in the cards or the combat theater');
+assert(!/Next room available in/.test(overview),'The between-room countdown copy is gone with the counter it described');
+assert(/title=\{terminal\?st\('View rewards'\):st\('Continue dungeon'\)\}/.test(overview),'Finishing a room offers Continue dungeon immediately, never a countdown label');
 assert(!overview.includes('run.options.map(option=><FantasyPanel'),'Old per-room text panels are removed');
 assert(choices.includes('onPress={()=>onChoose?.(option.nodeId)}'),'Room tap uses the existing authoritative choose/vote callback');
 

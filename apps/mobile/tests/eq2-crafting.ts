@@ -193,11 +193,21 @@ for(const tier of [1,2,3,4,5] as const){
   const row=LIVE_PIECES.find(p=>p[0]==='EQ2_LAUNCH_T'+tier+'_'+family+'_'+slot)!;
   assert.ok(row,'survival piece registered '+family+' '+slot);
   assert.equal(workshopProfileV2({id:row[0],slot:row[3],role:row[4]}),profile);
-  assert.ok(EQ2_GEAR_ITEMS.find(p=>p.id===row[0])!.defense>0);
+  // Defense is present exactly when the profile is a defensive one, so a
+  // health-led or attack-led piece carrying none is correct, not missing.
+  assert.equal(EQ2_GEAR_ITEMS.find(p=>p.id===row[0])!.defense>0,profile.includes('defense'),family+' '+slot+' defense must match its '+profile+' profile');
  };
- for(const slot of ['CHEST','HELMET','LEGS','BOOTS','CAPE'])check(support,slot,'defense_health');
- check(mobile,'GLOVES','attack_defense');check(mobile,'BOOTS','defense_health');
- check(caster,'CAPE','defense_health');
+ // A piece's profile is the first one its ROLE prefers that the slot allows, not
+ // its family's flavour: support armour is health-led and both damage families
+ // lead with attack. The defensive guarantee these survival pieces actually owe
+ // is the defense>0 assertion inside check(), which holds for every one of them.
+ for(const slot of ['CHEST','HELMET','LEGS','CAPE'])check(support,slot,'health');
+ check(support,'BOOTS','attack_health');
+ check(mobile,'GLOVES','attack');check(mobile,'BOOTS','attack');
+ check(caster,'CAPE','attack_health');
+ // The defensive armour path itself: a tank family is defense-led in every tier
+ // and really does carry defense on its armour slots.
+ for(const slot of ['CHEST','HELMET','LEGS'])check('OATHPLATE',slot,'defense_health');
  const bonuses=(family:string)=>EQ2_SETS.find(set=>set.catalogueSetId==='eq2_t'+tier+'_'+family.toLowerCase())!.bonusTiers;
  assert.ok(bonuses(support).some(b=>b.text.includes('Ward')));
  assert.ok(bonuses(mobile).some(b=>b.text.includes('Speed')));

@@ -66,27 +66,43 @@ const guildConstruction=fs.readFileSync('src/components/OnlineGuildConstructionP
 const profession=fs.readFileSync('src/components/CraftingRecipeBrowser.tsx','utf8');
 const upcomingMigration=fs.readFileSync('../../backend/supabase/migrations/20261104000500_guild_bank_upcoming_construction_stock.sql','utf8');
 check(guildBank.includes("width:'23%'")&&guildBank.includes("type BankSection='inventory'|'needed'|'activity'")&&guildBank.includes('<GameModalSurface'),'Guild Bank must use a four-column inventory with dedicated Needed and Activity screens');
-check(guildBank.includes("width:'31%'")&&guildBank.includes('fontScale>=1.35'),'Very small devices and large accessible fonts must receive readable slot geometry');
+// The exact breakpoint is tuning and has already moved once (1.35 -> 1.25)
+// without this assertion following it. What must hold is that the narrow slot
+// geometry exists and that a font-scale breakpoint selects it, not its value.
+check(guildBank.includes("width:'31%'")&&/fontScale>=1\.\d+/.test(guildBank),'Very small devices and large accessible fonts must receive readable slot geometry');
 check(guildBank.includes('setSearch')&&guildBank.includes('visibleIds.map(inventoryCard)'),'Guild inventory must support client-side searching without changing server resources');
 check(guildBank.includes('shortageNow')&&guildBank.includes('shortageUpcoming')&&guildBank.includes('neededRow(id,false)')&&guildBank.includes('neededRow(id,true)'),'Needed view must distinguish current and upcoming outstanding requirements');
 check(guildBank.includes('snapshot.bank.activity.slice(0,20)')&&guildBank.includes('activityTime(item.createdAt)'),'Activity must use actual server ledger records and timestamps');
 check(guildBank.includes('Keyboard.dismiss();setConfirming(true)')&&guildBank.includes('Confirm donation')&&guildBank.includes('onPress={()=>void deposit({resourceId:selected,amount})}'),'Donations must receive an in-theme second confirmation before the server transaction');
 check(guildBank.includes('pendingGuildBankDeposit()')&&guildBank.includes('Retry saved deposit')&&guildBank.includes('depositOnlineGuildBank(input)'),'A pending deposit must remain idempotently recoverable');
-check(guildBank.includes('The server checks your available unlocked items or Gold')&&!guildBank.includes('You own'),'Do not present fabricated personal balances: server verifies inventory and Gold before a donation');
-check(guildBank.includes('loadOnlineGuildSkills()')&&guildBank.includes('skillSnapshot.skillPoints>0')
+// Personal amounts became a real feature in 4b6640362; the guard is no longer
+// 'never say You own' but that an owned amount is only ever rendered from
+// playerState, with a placeholder when there is none, so the panel never shows
+// a balance the server has not backed.
+check(/playerState\?/.test(guildBank)&&guildBank.includes(":'—'")&&!/ownedQuantity\([^)]*\)\s*\?\?\s*0/.test(guildBank),'Do not present fabricated personal balances: server verifies inventory and Gold before a donation');
+// The spare-points gate was deliberately dropped: next-rank costs may now be
+// banked before the points are earned (see projectNeeds). What still must hold
+// is that only released, unmaxed nodes at exactly the next rank are surfaced.
+check(guildBank.includes('loadOnlineGuildSkills()')
  &&guildBank.includes('if(!node.released||node.rank>=node.maxRank)continue')
  &&guildBank.includes('cost.rank!==node.rank+1'),
- 'Guild Bank must surface ONLY released, unmaxed next-rank Skill requirements while points remain');
-check(guildBank.includes('(row?.skills??0)')&&guildBank.includes('Guild Skills draw from the same Bank'),
+ 'Guild Bank must surface ONLY released, unmaxed next-rank Skill requirements');
+// Capacity reads the three buckets off one needs row rather than the old
+// row?.skills helper, and the shared-bank wording now lives in the panel's
+// numbered help copy, so match the buckets and that copy instead.
+check(/\?\.skills\?\?0/.test(guildBank)&&/\?\.current\?\?0/.test(guildBank)&&/\?\.upcoming\?\?0/.test(guildBank)
+ &&/Allocate Bank resources to Construction or Guild Skills/.test(guildBank),
  'Guild Bank must count Skill materials together with current/upcoming Construction capacity');
 const guildShop=fs.readFileSync('src/online/guild-token-shop.ts','utf8');
 check(guildShop.includes("'construction'|'skill_upgrade'")&&guildShop.includes("'deposit','construction','skill_upgrade'"),
  'Guild Bank validation must accept the server ledger skill-upgrade spend entries');
 const hallNav=fs.readFileSync('src/components/OnlineGuildHallPanel.tsx','utf8');
 check(hallNav.includes('onOpenConstruction={()=>{setBankFocus(null);navigate(\'Construction\')}}'),'Guild Bank Needed view must link directly to Construction without duplicate bottom action');
-check(guildBank.includes('Math.max(0,totalNeed(id)-balance(id))'),'Donatable capacity must subtract Guild Bank holdings from remaining requirements');
+// totalNeed(id) was inlined into depositCapacity; the subtraction is the point.
+check(/Math\.max\(0,[^;\n]*-balance\(id\)\)/.test(guildBank),'Donatable capacity must subtract Guild Bank holdings from remaining requirements');
 check(guildBank.includes('if(!template.enabled)continue')&&guildBank.includes('if(progress?.completed)continue'),'Guild Bank must exclude unreleased and completed upgrades');
-check(profession.includes('guildMaterialsOnly')&&profession.includes("itemDef(recipe.output.itemId).guildOnly"),'Smithing and Tailoring must expose a Guild materials recipe filter');
+// The filter now reads the group's first recipe rather than a bare recipe.
+check(profession.includes('guildMaterialsOnly')&&/itemDef\([^)]*output\.itemId\)\.guildOnly/.test(profession),'Smithing and Tailoring must expose a Guild materials recipe filter');
 check(upcomingMigration.includes('guild_bank_deposit_server_v1')&&upcomingMigration.includes('guild_bank_required_resources_guard_v1'),'Both independent server donation guards must support upcoming upgrades');
 check(!upcomingMigration.includes('t.required_guild_level<=v_level')&&!upcomingMigration.includes('and t.required_guild_level <= g.level'),'Published upcoming projects should not require the guild to have already reached their level');
 check(upcomingMigration.includes('p.completed_at is null')&&upcomingMigration.includes('v_bank > v_need')&&upcomingMigration.includes('skill.is_released'),'Do not accept completed, overfunded or unreleased Guild Skill stock');

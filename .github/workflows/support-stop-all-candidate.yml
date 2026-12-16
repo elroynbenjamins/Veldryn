@@ -1,0 +1,61 @@
+name: Support stop-all recovery candidate
+on:
+  push:
+    branches: ['fix/support-stop-all-activities']
+    paths:
+      - '.github/workflows/support-stop-all-candidate.yml'
+      - 'backend/online/**'
+      - 'backend/package.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: support-stop-all-candidate
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/fix/support-stop-all-activities'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Compile and run focused regression tests
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+          pnpm --dir backend exec tsc -p tsconfig.online.json
+          node backend/dist/online/backend/online/tests/support-stop-all-activities.js
+          node backend/dist/online/backend/online/tests/support-activity-recovery.js
+          node backend/dist/online/backend/online/tests/gameplay.js
+      - name: Rebuild canonical gameplay bundle in its existing compiler mode
+        run: |
+          node tools/build-online.mjs --gameplay-only
+          node tools/verify-gameplay-edge.mjs --gameplay-only
+      - name: Commit only the verified generated candidate
+        run: |
+          set -euo pipefail
+          branch=fix/support-stop-all-activities
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git diff --name-only | grep -Fxv 'backend/supabase/functions/gameplay/index.ts' || true)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add backend/supabase/functions/gameplay/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'build(edge): reconcile support stop-all candidate'
+          git fetch origin "$branch"
+          test "$(git rev-parse HEAD^)" = "$(git rev-parse "origin/$branch")"
+          git push origin "HEAD:$branch"
+# Candidate only. No deployment, database, credential or player-save operations.

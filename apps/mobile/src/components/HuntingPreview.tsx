@@ -34,7 +34,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const sustain=useMemo(()=>showRewards?combatSustainProjection(state,monster.id,1,{}):undefined,[state,monster.id,showRewards]);
  const pace=sustain?{killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster);
  const active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id;
- const {clock,fight}=useLiveHuntProjection(state,active,paused);
+ const {clock,fight,failure}=useLiveHuntProjection(state,active,paused);
  const lastHit=!paused&&!fight?.searching&&fight?.lastHit&&clock-fight.lastHit.atMs>=0&&clock-fight.lastHit.atMs<1500?fight.lastHit:undefined;
  const recentSkillEffects=active&&!paused&&!fight?.searching?(fight?.lastSkillEffects??[]).filter(effect=>clock-effect.atMs>=0&&clock-effect.atMs<2700).slice(-2):[];
  const equippedCompanion=useMemo(()=>{
@@ -116,6 +116,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const critical=lastHit?.actor==='player'&&lastHit.critical;
  const accent=strike.accent==='gold'?C.warning:strike.accent==='cyan'?C.info:strike.accent==='danger'?C.bad:strike.accent==='violet'?C.special:C.good;
  const flight=Math.max(0,arenaWidth*.5-24);
+ if(failure)return <View style={{padding:12,borderWidth:1,borderColor:C.line,borderRadius:16,backgroundColor:C.panel}}><Text style={{color:C.text}}>Combat preview unavailable. Refresh or settle the activity.</Text></View>;
  return <View style={{borderWidth:1,borderColor:C.line,borderRadius:16,overflow:'hidden',backgroundColor:C.panel}}>
   <View style={{height:196,justifyContent:'flex-end'}}>
    {regionId==='IRONWOOD'?<Image source={require('../../assets/combat-scenes/ironwood-clearing-v1.jpg')} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>:<RegionArtwork regionId={regionId}/>}

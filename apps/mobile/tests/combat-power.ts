@@ -757,3 +757,44 @@ equal(shieldFirst.reward.kills+shieldResumed.reward.kills,shieldWhole.reward.kil
 ok(Math.abs((shieldResumed.reward.endHp??0)-(shieldWhole.reward.endHp??0))<1e-6,'shield settlement retains actual HP across reload');
 ok(Math.abs((shieldResumed.reward.nextCombatEnemyHp??0)-(shieldWhole.reward.nextCombatEnemyHp??0))<1e-6,'reflection damage is not repeated on replay');
 console.log('PASS Ironwarden shield-only hunt reflection and Guard Mark persistence');
+
+// Production-shaped but synthetic legacy-level Dreadguard checkpoint: the
+// support recovery receipts showed a near-complete Frostwolf fight with a
+// mixed physical/shadow/periodic/heal profile and 1440 raw retaliation bps.
+// Never copy a player's identity, inventory, timestamps or actual save here.
+const frostProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'DREADGUARD',selectedIds:['DG_CHALLENGE:v2:1','DG_SUSTAIN:v2:0','DG_BIND:v2:1'],direct:[
+ {id:'DG_CHALLENGE:v2:1',name:'Dread Challenge',damage:[{coeff:.75,channel:'physical'}],priority:95,cooldownMs:9000},
+ {id:'DG_BIND:v2:1',name:'Binding Chain',damage:[{coeff:.95,channel:'shadow'}],dots:[{coeff:.12,channel:'physical',tickMs:2000,durationMs:4000}],priority:70,cooldownMs:6500}
+],support:[{id:'DG_SUSTAIN:v2:0',name:'Grim Resolve',effects:[{kind:'heal',bonus:.25,coeff:4.0176,belowHpPct:.4}],priority:90,condition:'below50',cooldownMs:7500}],timedSupport:true,statBonus:{hp:.05,speed:0,attack:0,defense:0,healing:0,accuracy:0,critChance:0,critMultiplier:0},unresolved:[],passiveRanks:{}};
+assertCompactRuntimeSupportV2(frostProfile,'hunt');
+const frostEffects={hasteBps:600,maxHpFlat:15,attackFlat:10,accuracyBps:600,defenseFlat:-2,critChanceBps:25,retaliationBps:1440,shadowDamageBps:1800,healingPowerFlat:-2,damageReductionBps:350};
+const frostBase=regionalCombatFixture({regionId:'THAWGATE',regionName:'Frostmarch',monsterId:'FROSTWOLF',level:63,tier:'T5',foodId:'FROSTED_ICEFIN'},'prepared','DREADGUARD');
+frostBase.account.longTermAccountScopeId='synthetic-frost-retaliation';
+frostBase.character!.currentHp=effectiveStats(frostBase,frostEffects,frostProfile).hp;
+frostBase.inventory.stacks=[{itemId:'FROSTED_ICEFIN',quantity:1000}];
+const frostStart=1000000;
+const frostHunt:GameState={...frostBase,activity:{kind:'combat',targetId:'FROSTWOLF',startedAtMs:frostStart,lastClaimAtMs:frostStart,sessionKills:0,combatTacticId:'balanced',soloHuntRetaliationV2:[],soloHuntTreeV2:{accountId:'synthetic-frost-retaliation',characterId:frostBase.character!.id,buildRevision:1,effects:frostEffects,compactSkills:frostProfile}}};
+let frostPartialAt=0;
+for(let i=1;i<=180;i++){
+ const at=frostStart+i*1000,reward=previewActivityReward(frostHunt,at);
+ if(reward.stoppedReason||reward.kills>0)break;
+ if((reward.nextProgressFraction??0)>.8&&(reward.nextCombatEnemyHp??0)>0)frostPartialAt=at;
+}
+ok(frostPartialAt>frostStart,'Frostwolf retaliation resume fixture reaches a late living partial enemy');
+const frostPartial=claimActivity(frostHunt,frostPartialAt);
+equal(frostPartial.reward.kills,0,'Late partial encounter never awards an early kill');
+const frostReload=JSON.parse(JSON.stringify(frostPartial.state)) as GameState;
+const frostSaved=JSON.stringify(frostReload);
+const frostEnd=frostPartialAt+3*3600000;
+const frostOfflinePreview=previewActivityReward(frostReload,frostEnd);
+equal(JSON.stringify(frostReload),frostSaved,'Offline reward preview must not modify the saved checkpoint');
+const frostOfflineClaim=claimActivity(frostReload,frostEnd);
+ok(frostOfflineClaim.reward.kills>0,'Resumed Frostwolf checkpoint can settle subsequent kills');
+equal(frostOfflineClaim.reward.kills,frostOfflinePreview.kills,'Reloaded mixed Dreadguard profile: preview and settlement kills');
+equal(frostOfflineClaim.reward.xp,frostOfflinePreview.xp,'Reloaded mixed Dreadguard profile: preview and settlement XP');
+equal(frostOfflineClaim.reward.gold,frostOfflinePreview.gold,'Reloaded mixed Dreadguard profile: preview and settlement Gold');
+equal(frostOfflineClaim.reward.nextCombatEnemyHp,frostOfflinePreview.nextCombatEnemyHp,'Reloaded mixed Dreadguard profile: enemy HP');
+const badFrost={...frostReload,activity:{...frostReload.activity!,soloHuntRetaliationV2:[{atMs:frostPartialAt+60000,amount:1}]}};
+let invalidHistory=false;try{claimActivity(badFrost,frostPartialAt+1000);}catch(e){invalidHistory=e instanceof Error&&e.message==='invalid_solo_retaliation_history';}
+ok(invalidHistory,'Authoritative settlement still rejects future retaliation history; presentation recovery must not bypass it');
+console.log('PASS production-shaped synthetic Frostwolf retaliation checkpoint, offline replay and strict history rejection');

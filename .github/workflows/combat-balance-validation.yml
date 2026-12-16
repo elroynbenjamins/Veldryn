@@ -45,6 +45,10 @@ on:
       - 'apps/mobile/tests/fallen-knight-ability-power-cap.ts'
       - 'apps/mobile/tests/account-collectibles.ts'
       - 'apps/mobile/tests/combat-buff-boundaries.ts'
+      - 'apps/mobile/tests/combat-power.ts'
+      - 'apps/mobile/src/core/combat-presentation-recovery.ts'
+      - 'apps/mobile/src/components/useLiveHuntProjection.ts'
+      - 'apps/mobile/tests/online-loading-interactions.cjs'
       - 'apps/mobile/src/content/monsters.ts'
       - 'tools/mobile-core-tests.json'
       - '.github/workflows/combat-balance-validation.yml'
@@ -102,6 +106,10 @@ jobs:
             fi
           done
           exit "$failed"
+      - name: Verify retaliation checkpoints and combat presentation recovery
+        run: |
+          node .core-build/apps/mobile/tests/combat-power.js
+          node tests/online-loading-interactions.cjs
       - name: Require all four story-boss regression tests
         run: |
           failed=0

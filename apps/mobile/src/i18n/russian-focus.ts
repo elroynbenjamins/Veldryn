@@ -2631,7 +2631,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "STAY HEALTHY": "ОСТАВАЙТЕСЬ ЗДОРОВЫ",
   "Set up your food rotation": "Настройте запас еды",
   "Food heals your character automatically between fights. Set a primary food now so you stay topped up for gathering and combat.": "Еда автоматически восстанавливает здоровье между боями. Выберите основную еду, чтобы не терять силы во время сбора ресурсов и сражений.",
-  "Open Character and review your food slot. Equip Travel Ration or cooked food to enable auto-healing.": "Откройте «Персонаж» и проверьте слот еды. Снарядите дорожный паёк или приготовленную еду, чтобы включить автолечение.",
+  "Open Inventory, tap Travel Ration or a cooked dish, and choose Use for auto-eat.": "Откройте инвентарь, нажмите «дорожный паёк» или приготовленное блюдо и выберите «Выбрать для автоеды».",
   "Open Character": "Открыть персонажа",
   "Equip before you travel": "Снарядитесь перед дорогой",
   "Ironwood wolves hit harder than Moss Rats. Make sure you have at least a weapon and one armor piece equipped before heading out.": "Волки Айронвуда бьют сильнее моховых крыс. Перед выходом убедитесь, что у вас надеты хотя бы оружие и один предмет брони.",

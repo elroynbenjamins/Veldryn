@@ -4757,7 +4757,7 @@ export const TURKISH_COVERAGE = {
   "STAY HEALTHY": "SAĞLIKLI KAL",
   "Set up your food rotation": "Yemek düzenini kur",
   "Food heals your character automatically between fights. Set a primary food now so you stay topped up for gathering and combat.": "Yemek, savaşlar arasında karakterini otomatik olarak iyileştirir. Toplama ve savaşta dinç kalmak için şimdi bir ana yemek belirle.",
-  "Open Character and review your food slot. Equip Travel Ration or cooked food to enable auto-healing.": "Karakter ekranını aç ve yemek yuvanı gözden geçir. Otomatik iyileşmeyi açmak için Yol Tayını veya pişmiş yemek kuşan.",
+  "Open Inventory, tap Travel Ration or a cooked dish, and choose Use for auto-eat.": "Envanteri aç, Yol Tayını veya pişmiş bir yemeğe dokun ve «Otomatik yemede kullan» seçeneğini seç.",
   "Open Character": "Karakteri aç",
   "GEAR CHECK": "EKİPMAN KONTROLÜ",
   "Equip before you travel": "Yola çıkmadan önce kuşan",

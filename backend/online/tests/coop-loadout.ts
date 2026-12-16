@@ -8,6 +8,7 @@ import {strict as assert} from 'node:assert';
 import {CLASSES} from '../../../apps/mobile/src/content/classes';
 import {noviceItemId,noviceSetFor} from '../../../apps/mobile/src/content/novice-sets';
 import {createCharacter,newGame,effectiveStats,fallenKnightPlayerSnapshot} from '../../../apps/mobile/src/core/game';
+import {NATIVE_STAT_GEMS_ENABLED_V2} from '../../../apps/mobile/src/content/gem-transition-v2';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {equipmentBonusRange} from '../../../apps/mobile/src/core/equipment-bonus-rolls';
 import {itemDef} from '../../../apps/mobile/src/content/items';
@@ -349,7 +350,17 @@ assert.ok(Math.abs(nativeStatRating.stats.ward-nativeStatRating.baseline.ward-.0
 assert.ok(nativeStatRating.combatPowerDelta>0);
 assert.equal(nativeStatRating.rating.rows.reduce((sum,row)=>sum+row.value,0),nativeStatRating.rating.total);
 assert.equal(nativeStatRating.releaseEnabled,false);
-assert.deepEqual(effectiveStats(nativeSaved,undefined,undefined,{}),effectiveStats(nativeSaved),'Empty preview preserves legacy stats');
+// An explicit empty preview means "no native stat gems". That is the same as
+// passing no preview at all only while the native stat lane is off; once it is
+// on, omitting the preview applies the saved sockets instead, so the two must
+// differ by exactly the socketed contribution rather than match.
+if(NATIVE_STAT_GEMS_ENABLED_V2){
+ const empty=effectiveStats(nativeSaved,undefined,undefined,{}),socketed=effectiveStats(nativeSaved);
+ assert.equal(empty.ward,0,'An explicit empty preview grants no native stat gems');
+ assert.ok(Math.abs(socketed.ward-empty.ward-.0132)<1e-9,'Omitting the preview applies exactly the saved sockets');
+}else{
+ assert.deepEqual(effectiveStats(nativeSaved,undefined,undefined,{}),effectiveStats(nativeSaved),'Empty preview preserves legacy stats');
+}
 assert.throws(()=>effectiveStats(nativeSaved,undefined,undefined,{speed_pp:1}),/invalid_native_gem_stat_preview/);
 const nativeSwift=structuredClone(nativeSaved);
 nativeSwift.account.craftedGearInstances![0].enhancement.statGemId='gem:stat2_swift:g5';

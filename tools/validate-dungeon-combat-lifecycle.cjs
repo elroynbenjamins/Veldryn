@@ -475,9 +475,12 @@ async function dungeonRosterIdentityRendering() {
     await act(async () => { tree.root.findByType('DungeonCombatStage').props.onPresentationComplete(); });
     assert.equal(theater().props.closeDisabled, false, 'confirmed replay completion unlocks close');
     const continuation = () => theater().props.footer;
-    assert.equal(continuation().props.disabled, true, 'fast or reduced-motion playback still observes cooldown');
+    // 2.0.4 removed the counter between rooms. The replay itself still has to
+    // finish (asserted above via closeDisabled), but once it has, continuing is
+    // immediate and must not wait out a pause here or on the server.
+    assert.ok(!continuation().props.disabled, 'a confirmed replay offers continuation immediately, with no between-room counter');
     await h.tick(7000);
-    assert.equal(continuation().props.disabled, false, 'cooldown expires without another network request');
+    assert.ok(!continuation().props.disabled, 'continuation stays available; nothing re-gates it as time passes');
     await act(async () => { theater().props.onClose(); });
     assert.equal(tree.root.findAllByType('CombatTheaterModal').length, 0, 'completed replay can be dismissed');
 

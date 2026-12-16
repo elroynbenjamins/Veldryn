@@ -1445,7 +1445,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
       const plan=tutorialFirstArmorPlan(state);
       toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(skill==='tutorial_armor'?plan?.craftSkill??'smithing':skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(recipeId??plan?.recipeId);setSkillsMode('crafting');if(tab!=='Skills')setTab('Skills');return;
     }
-    if(step.id==='ironwood_prepare'&&!skill){setGoalMonsterId(undefined);setTab('Combat');return;}
+    if(step.id==='ironwood_prepare'&&!skill)setGoalMonsterId(undefined); // Fall through to the step's declared Skills destination.
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}
     if(skill||step.id==='ironwood_scout'||step.id==='scouting2_open'){
       const skillId=skill??'exploration';

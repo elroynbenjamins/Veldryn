@@ -143,6 +143,12 @@ for(const path of ['components/PublicProfileScene.tsx','components/ProfileSceneP
 }
 const scene=read('src/components/PublicProfileScene.tsx');
 ok(scene.includes('<GuildTaggedPlayerName hideBadges')&&scene.includes('includeNameBadges'),'public profile moves worn badge to shelf');
+// Moving the badge off the name is only half of it: a 20-character name at
+// fontSize 21 wants ~230px and the identity plate is ~160px on a 320pt device,
+// so the shrink floor has to reach ~.69 before the name stops being clipped.
+const nameArt=read('src/components/PlayerStyledName.tsx');
+const nameFloor=Number(/NAME_MIN_FONT_SCALE=(\.\d+)/.exec(nameArt)?.[1]);
+ok(nameFloor>0&&nameFloor<=.65&&/minimumFontScale=\{NAME_MIN_FONT_SCALE\}/.test(nameArt),'a fitted name shrinks to a floor that clears the longest name on the narrowest plate');
 ok(read('src/components/profile/ProfileStage.tsx').includes('<ProfileScenePreview state={state}'),'expanded customization uses the same combined shelf');
 ok(scene.includes('<View style={s.metaRow}>')&&!scene.includes("<Text style={s.power}>COMBAT POWER"),'Combat power must ride on the level line: a line of its own pushed the shelf past the portrait on the card a chat tap opens');
 ok(scene.includes('metaInRow:{flexShrink:1,minWidth:0,marginTop:0}')&&scene.includes('power:{flexShrink:0'),'The class name gives way before the combat power number does');

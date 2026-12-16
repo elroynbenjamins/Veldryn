@@ -1,4 +1,4 @@
-import {profileGearArtworkSize,PROFILE_WEAPON_ARTWORK_SCALE} from '../src/core/equipment-artwork-layout';
+import {profileGearArtworkSize,PROFILE_WEAPON_ARTWORK_SCALE,profileWeaponArtworkScale} from '../src/core/equipment-artwork-layout';
 import {enhancedGearStatsAtRank} from '../src/core/equipment-enhancement';
 import {createCharacter,newGame} from '../src/core/game';
 import {localProfileGear,normalizeProfileGear,PROFILE_GEAR_SLOTS,profileGearColumnCount,profileItemStats,profileItemSockets,profileBonusPercent} from '../src/core/profile-equipped-gear';
@@ -23,6 +23,9 @@ for(const tile of [24,40,60,80,120]){
  ok(size<=tile*.84,'art stays within profile tile');
 }
 ok(140*PROFILE_WEAPON_ARTWORK_SCALE<192,'canonical alpha bounds stay inside the enlarged viewport');
+equal(profileWeaponArtworkScale('basic_chained_weapon'),192/112,'starter chain uses tighter safe viewport');
+equal(profileWeaponArtworkScale('EQ2_WEAPON_T1_DREADGUARD'),192/112,'Dreadguard alias shares starter chain viewport');
+equal(profileWeaponArtworkScale('basic_sword'),PROFILE_WEAPON_ARTWORK_SCALE,'other weapons retain canonical viewport');
 const parsed=normalizeProfileGear([
  {slot:'weapon',itemId:'basic_sword',rarity:'epic',quality:88,rank:3,statGemId:'EMBER_SHARD',gemIds:['EMBER_SHARD','SWIFT_SIGIL','IGNORED']},
  {slot:'weapon',itemId:'forged_duplicate'},

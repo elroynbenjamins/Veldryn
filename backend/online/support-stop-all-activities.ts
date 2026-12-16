@@ -4,7 +4,7 @@ import type {GameCommand} from '../../apps/mobile/src/core/game-commands';
 
 export const SUPPORT_STOP_ALL_PREFIX='support_stopall_';
 const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
-type RecoveryJob={accountId:string;expectedVersion:number;requestId:string;reason:string;dryRun:boolean};
+type RecoveryJob={accountId:string;expectedVersion:number;requestId:string;reason:string;dryRun:boolean;restoreCharacterId?:string};
 type Snapshot={state:GameState;version:number;characterId?:string|null;accountId?:string};
 type Step={command:GameCommand;from:string;to:string};
 type Completed={requestId:string;characterId:string;command:string;version:number;reward?:{xp:number;gold:number;kills:number}};
@@ -13,10 +13,11 @@ const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,
 function parseJob(value:unknown):RecoveryJob{
  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('invalid_support_job');
  const o=value as Record<string,unknown>;
- if(Object.keys(o).sort().join(',')!=='accountId,dryRun,expectedVersion,reason,requestId'||!uuid(o.accountId)||!uuid(o.requestId)||
+ const keys=Object.keys(o).sort().join(',');
+ if(!['accountId,dryRun,expectedVersion,reason,requestId','accountId,dryRun,expectedVersion,reason,requestId,restoreCharacterId'].includes(keys)||!uuid(o.accountId)||!uuid(o.requestId)||(o.restoreCharacterId!==undefined&&!uuid(o.restoreCharacterId))||
  typeof o.expectedVersion!=='number'||!Number.isSafeInteger(o.expectedVersion)||o.expectedVersion<0||
  typeof o.reason!=='string'||!o.reason.trim()||o.reason.length>300||typeof o.dryRun!=='boolean')throw Error('invalid_support_job');
- return {accountId:o.accountId,expectedVersion:o.expectedVersion,requestId:o.requestId,reason:o.reason.trim(),dryRun:o.dryRun};
+ return {accountId:o.accountId,expectedVersion:o.expectedVersion,requestId:o.requestId,reason:o.reason.trim(),dryRun:o.dryRun,...(typeof o.restoreCharacterId==='string'?{restoreCharacterId:o.restoreCharacterId}:{})};
 }
 function roster(state:GameState){
  if(!state?.character)throw Error('support_character_missing');
@@ -38,9 +39,10 @@ function safeRoster(state:GameState){
  if(rows.some(r=>r.character.activityQueue?.length||r.character.idleRulesV40?.length||r.activity?.queueManaged))throw Error('support_queued_or_automated_activity');
  return rows;
 }
-export function planStopAllActivities(state:GameState):Step[]{
- const rows=safeRoster(state),original=rows[0].character.id,steps:Step[]=[];
- let selected=original;
+export function planStopAllActivities(state:GameState,restoreCharacterId?:string):Step[]{
+ const rows=safeRoster(state),original=restoreCharacterId??rows[0].character.id,steps:Step[]=[];
+ if(!rows.some(r=>r.character.id===original))throw Error('support_restore_character_not_owned');
+ let selected=rows[0].character.id;
  for(const row of rows){
   if(!busy(row))continue;
   const target=row.character.id;
@@ -66,17 +68,19 @@ type Ports={
 export async function recoverStopAllActivities(ports:Ports,job:RecoveryJob){
  let version=job.expectedVersion;
  const completed:Completed[]=[];
- let stage='preflight';
+ let stage='preflight',restoreCharacterId:string|undefined=job.restoreCharacterId;
  try{
   let current=await ports.read(job.accountId);
   if(current.version!==version)throw Error('support_stale_revision');
-  const rows=safeRoster(current.state),ids=rows.map(r=>r.character.id).sort(),original=rows[0].character.id;
-  if(current.characterId!==undefined&&current.characterId!==original)throw Error('support_roster_changed');
-  const steps=planStopAllActivities(current.state);
+  const rows=safeRoster(current.state),ids=rows.map(r=>r.character.id).sort(),selected=rows[0].character.id;
+  if(current.characterId!==undefined&&current.characterId!==selected)throw Error('support_roster_changed');
+  restoreCharacterId??=selected;
+  const original=restoreCharacterId;
+  const steps=planStopAllActivities(current.state,original);
   for(const id of ids)await ports.guard(job.accountId,id);
   const plan=steps.map(s=>({command:s.command.type,from:s.from,to:s.to}));
-  if(job.dryRun)return {status:'preview',version,selectedCharacterId:original,plan,completed};
-  ports.audit({event:'support_stop_all_started',accountId:job.accountId,requestId:job.requestId,reason:job.reason,expectedVersion:version,plan});
+  if(job.dryRun)return {status:'preview',version,selectedCharacterId:selected,restoreCharacterId:original,plan,completed};
+  ports.audit({event:'support_stop_all_started',accountId:job.accountId,requestId:job.requestId,reason:job.reason,expectedVersion:version,restoreCharacterId:original,plan});
   for(let i=0;i<steps.length;i++){
    const step=steps[i];
    stage='before_step';
@@ -109,8 +113,8 @@ export async function recoverStopAllActivities(ports:Ports,job:RecoveryJob){
   // must start from a fresh authoritative revision. Each normal command also
   // has an independent idempotency receipt.
   const reason=error instanceof Error&&/^support_[a-z_]+$/.test(error.message)?error.message:'support_gameplay_failed';
-  ports.audit({event:'support_stop_all_interrupted',accountId:job.accountId,requestId:job.requestId,version,stage,reason,completed});
-  return {status:'interrupted',version,stage,reason,completed};
+  ports.audit({event:'support_stop_all_interrupted',accountId:job.accountId,requestId:job.requestId,version,stage,reason,restoreCharacterId,completed});
+  return {status:'interrupted',version,stage,reason,restoreCharacterId,completed};
  }
 }
 // This is an internal, explicitly enabled service-role route. No user JWT,
@@ -137,7 +141,10 @@ export function supportStopAllHandler(services:GameplayServices,serviceKey:strin
    },
    dispatch:async(_accountId,version,requestId,command)=>{
     const response=await gameplay(new Request('https://internal.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer '+scopedToken},body:JSON.stringify({expectedVersion:version,requestId,command})}));
-    if(!response.ok)throw Error('support_gameplay_rejected');
+    if(!response.ok){
+     console.warn('support_stop_all_gameplay_rejected',{requestId,command:command.type,status:response.status});
+     throw Error('support_gameplay_rejected');
+    }
     return await response.json() as Snapshot&{reward?:{xp:number;gold:number;kills:number}};
    },
    audit:event=>console.info('support_activity_recovery',event),

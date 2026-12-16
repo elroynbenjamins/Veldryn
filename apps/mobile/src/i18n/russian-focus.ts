@@ -318,6 +318,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Unavailable requirements remain locked.": "Недоступные условия остаются закрытыми.",
   "Max level reached.": "Достигнут максимальный уровень.",
   "Send companions on missions.": "Отправляйте спутников на задания.",
+  "Board refreshes in {time}": "Новые задания через {time}",
   "No active expeditions.": "Нет активных экспедиций.",
   "Choose a mission.": "Выберите задание.",
   "Meet requirements to see grade": "Выполните условия для оценки",

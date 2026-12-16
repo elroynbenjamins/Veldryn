@@ -5,9 +5,21 @@ import type {CompanionAssignment,CompanionAssignmentReward,CompanionEconomyState
 
 export const companionExpeditionPenCapacity=(level:number)=>level<=0?0:Math.min(3,Math.max(1,Math.floor(level)));
 export const COMPANION_EXPEDITION_WEEKLY_COUNT=6;
+/** Scouting 2.0 refreshes the expedition board every eight hours. The weekly key
+ * stays available for callers that still report a season, but the board itself
+ * rotates on this slot so the six offers turn over three times a day. */
+export const COMPANION_EXPEDITION_ROTATION_MS=8*3600_000;
+export function companionExpeditionRotationKey(nowMs:number){
+ if(!Number.isFinite(nowMs)||nowMs<0)throw new Error('invalid_expedition_rotation_time');
+ return 'exp8:'+Math.floor(nowMs/COMPANION_EXPEDITION_ROTATION_MS);
+}
+/** Start of the next rotation, so the board can show a live refresh countdown. */
+export function companionExpeditionRotationExpiry(nowMs:number){
+ return (Math.floor(nowMs/COMPANION_EXPEDITION_ROTATION_MS)+1)*COMPANION_EXPEDITION_ROTATION_MS;
+}
 function rotationHash(text:string){let h=2166136261>>>0;for(const ch of text){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
 export function activeCompanionMissions(serverNowMs:number){
- const weekKey=companionTrialWeekKey(serverNowMs),seed=rotationHash(weekKey);
+ const weekKey=companionTrialWeekKey(serverNowMs),rotationKey=companionExpeditionRotationKey(serverNowMs),seed=rotationHash(rotationKey);
  const fixed=companionMission('MISSION_SCOUT_2H');
  if(!fixed)throw new Error('starter_companion_mission_missing');
  const buckets=[
@@ -20,7 +32,7 @@ export function activeCompanionMissions(serverNowMs:number){
  buckets.forEach((ids,index)=>{const id=ids[(seed+index*7)%ids.length],mission=companionMission(id);if(mission&&!selected.has(mission.id)){definitions.push(mission);selected.add(mission.id);}});
  const remaining=COMPANION_MISSIONS.filter(row=>!selected.has(row.id));
  if(remaining.length){const wildcard=remaining[(seed>>>5)%remaining.length];definitions.push(wildcard);selected.add(wildcard.id);}
- return {weekKey,definitions:definitions.slice(0,COMPANION_EXPEDITION_WEEKLY_COUNT)};
+ return {weekKey,rotationKey,expiresAt:companionExpeditionRotationExpiry(serverNowMs),definitions:definitions.slice(0,COMPANION_EXPEDITION_WEEKLY_COUNT)};
 }
 
 /** A completed report frees camp capacity, not its reserved companions. */

@@ -191,6 +191,7 @@ export const companionTranslationRows={
  "Unavailable requirements remain locked.": ["Nicht verfügbare Voraussetzungen bleiben gesperrt.","Los requisitos no disponibles siguen bloqueados.","Niet-beschikbare vereisten blijven vergrendeld.","I requisiti non disponibili restano bloccati.","Les conditions indisponibles restent verrouillées."],
  "Max level reached.": ["Maximallevel erreicht.","Nivel máximo alcanzado.","Maximumniveau bereikt.","Livello massimo raggiunto.","Niveau maximal atteint."],
  "Send companions on missions.": ["Schicke Gefährten auf Missionen.","Envía compañeros a misiones.","Stuur metgezellen op missies.","Invia compagni in missione.","Envoyez des compagnons en mission."],
+ "Board refreshes in {time}": ["Neues Aufgebot in {time}","Nuevo tablón en {time}","Nieuw bord over {time}","Nuova bacheca tra {time}","Nouveau tableau dans {time}"],
  "No active expeditions.": ["Keine aktiven Expeditionen.","No hay expediciones activas.","Geen actieve expedities.","Nessuna spedizione attiva.","Aucune expédition active."],
  "Choose a mission.": ["Wähle eine Mission.","Elige una misión.","Kies een missie.","Scegli una missione.","Choisissez une mission."],
  "Meet requirements to see grade": ["Erfülle die Anforderungen für die Wertung","Cumple los requisitos para ver la calificación","Voldoe aan vereisten om de beoordeling te zien","Soddisfa i requisiti per vedere il grado","Remplissez les conditions pour voir le rang"],

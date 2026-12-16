@@ -203,6 +203,7 @@ function MissionsTab({s,C,p,state,now,onCommand}:{s:ReturnType<typeof makeStyles
   <LineworkIcon name="expedition" size={30} tint={C.accent}/>
   <Text style={s.emptyTitle}>{p('Scouting Missions')}</Text>
   <Text style={s.emptyText}>{p('Recruit your first companion to send expeditions for gold and companion essence.')}</Text>
+    <Text style={s.emptyText}>{p('Six missions rotate on the board every eight hours.')}</Text>
  </View>;
  return <CompanionExpeditionsV50Panel state={state} now={now} onCommand={onCommand}/>;
 }

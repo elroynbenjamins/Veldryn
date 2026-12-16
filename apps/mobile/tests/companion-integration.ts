@@ -1,5 +1,8 @@
 import {createCharacter,newGame,claimActivity,claimQuest,startCombat,previewActivityReward} from '../src/core/game';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
+import {activeCompanionMissions} from '../../../backend/src/server/companions/assignments';
+import {accountExplorationProgress} from '../src/core/account-exploration-progress';
+import {COMPANION_MISSIONS} from '../../../backend/src/server/companions/content';
 import {combatCompanionUiModel,combatCompanionUiModels,unlockCombatCompanion,equipCombatCompanion,companionCombatContribution,companionLevelCost,companionRemainingLevelCost,companionAscensionCost,applyCompanionBondXp,claimSanctuaryTraining,claimSanctuaryEssence,companionSanctuaryUpgradeCost} from '../src/core/combat-companions';
 import {companionAvailability,refreshCompanions,companionOwned,companionCombatExecutor,recordCompanionActivity,companionView,companionUnlockFacts,recommendedCompanionMissionTeam,recommendedCompanionTrialTeam} from '../src/core/companion-runtime';
 import {companionAttentionSummary,companionAttentionLabels} from '../src/core/companion-attention';
@@ -281,3 +284,31 @@ ok(companionMaterialSources('BLACKGLASS_CORE').some(source=>source.includes('Bla
 const bondBase=command(fixture(),'companion_equip',{id:'UNIT_001'}),bondBoost=structuredClone(bondBase);bondBoost.account.companionSanctuary!.bondHallLevel=3;
 ok(recordCompanionActivity(bondBoost,'combat','MOSS_RAT',100,now).account.combatCompanionProgress!.UNIT_001.bondXp===460,'Bond Hall applies exactly once to hunting (Housing no longer boosts Bond XP)');
 console.log(`PASS companion integration: ${checks} checks`);
+
+// Scouting 2.0 dispatch lane. A migrated account keeps the old free-form
+// exploration closed, but the rotating board is the replacement, so sending
+// companions on an offer that is live this rotation must still work.
+{
+ const boardIds=new Set(activeCompanionMissions(now).definitions.map(row=>row.id));
+ ok(boardIds.has('MISSION_SCOUT_2H'),'The starter mission is always on the board');
+ const offBoard=COMPANION_MISSIONS.find(row=>!boardIds.has(row.id));
+ ok(!!offBoard,'The catalogue is larger than a single rotation');
+ const migrated=()=>{
+  const s=fixture();
+  s.account.combatCompanionProgress!.UNIT_001.level=5;
+  s.account.companionSanctuary!.expeditionPensLevel=1;
+  s.account.longTermAccountScopeId='ACC_BOARD';
+  s.account.explorationProgress={version:1,accountId:'ACC_BOARD',xp:291808,retainedSlots:1};
+  return s;
+ };
+ ok(!!accountExplorationProgress(migrated()),'Fixture really is a migrated account');
+ const dispatched=command(migrated(),'companion_assignment_start',{id:'MISSION_SCOUT_2H',ids:['UNIT_001']});
+ ok((dispatched.account.companionAssignments??[]).length===1,'A migrated account dispatches a board mission');
+ // The guard runs before mission validation, so a refusal here is the lane and
+ // never an unrelated requirement failure.
+ let closed=false;
+ try{command(migrated(),'companion_assignment_start',{id:offBoard!.id,ids:['UNIT_001']});}
+ catch(error){closed=/legacy_exploration_dispatch_closed/.test(String(error));}
+ ok(closed,'A mission off the current board stays closed');
+ console.log('PASS rotating expedition board: migrated accounts dispatch from the live board only');
+}

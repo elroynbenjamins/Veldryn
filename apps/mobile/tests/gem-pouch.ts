@@ -1,4 +1,5 @@
 import {convertLegacyGemsV2,legacyGemConversionTargetV2,previewLegacyGemConversionV2} from '../src/core/legacy-gem-conversion-v2';
+import {GEM_TRANSITION_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2,NATIVE_EFFECT_GEMS_ENABLED_V2} from '../src/content/gem-transition-v2';
 import {totalXpAtLevel} from '../src/core/progression';
 import {createCharacter,depositAllMaterials,depositToBank,newGame} from '../src/core/game';
 import {switchAccountCharacter} from '../src/core/account-actions';
@@ -46,12 +47,12 @@ const mergeJob=mergeStarted.account.equipmentCraftingQueue?.find(row=>row.recipe
 ok(!!mergeJob,'Gem Pouch merge must enter the existing authoritative Forge queue');
 const successfulMerge=claimForgeJob(mergeStarted,mergeJob!.id,mergeJob!.completesAtMs,0);
 const mergeClaimed=successfulMerge.state;
-ok(successfulMerge.gemSucceeded===true&&gemPouch(mergeClaimed).stacks.some(row=>row.itemId==='gem:stat_might:g2'&&row.quantity===1),'Successful merge returns upgraded gem to shared Gem Pouch');
+ok(successfulMerge.gemSucceeded===true&&gemPouch(mergeClaimed).stacks.some(row=>row.itemId===(GEM_TRANSITION_ENABLED_V2?'gem:stat2_might:g2':'gem:stat_might:g2')&&row.quantity===1),'Successful merge returns upgraded gem to shared Gem Pouch');
 // New combinations are probabilistic (G1 -> G2 = 90%). A failed claim
 // destroys one of the three reserved gems and refunds two to shared storage.
 const failedMerge=claimForgeJob(mergeStarted,mergeJob!.id,mergeJob!.completesAtMs,0.99);
 ok(failedMerge.gemSucceeded===false,'Trusted roll above G1 success threshold must fail');
-ok(gemStorageQuantity(failedMerge.state,'gem:stat_might:g1')===2&&gemStorageQuantity(failedMerge.state,'gem:stat_might:g2')===0,'Failed merge returns exactly two reserved gems without creating the upgraded gem');
+ok(gemStorageQuantity(failedMerge.state,'gem:stat_might:g1')===2&&gemStorageQuantity(failedMerge.state,(GEM_TRANSITION_ENABLED_V2?'gem:stat2_might:g2':'gem:stat_might:g2'))===0,'Failed merge returns exactly two reserved gems without creating the upgraded gem');
 ok(!failedMerge.state.account.equipmentCraftingQueue?.some(row=>row.id===mergeJob!.id),'Failed gem merge settles its Forge job exactly once');
 ok(mergeJob!.xpPerCraft!==undefined&&mergeJob!.xpPerCraft>0,'Gem combination must snapshot positive Enchanting XP in the Forge job');
 ok(mergeClaimed.skills.find(row=>row.skillId==='enchanting')!.xp-mergeXpBefore===Math.floor(mergeJob!.xpPerCraft!+1e-9),'Claiming a completed merge awards the configured Enchanting XP to its owner');
@@ -201,6 +202,9 @@ const nativeSocketBase=storePouchGem({...nativeState,character:{...nativeState.c
 const nativeSocketOccupied=socketGem(nativeSocketBase,'basic_sword','gem:stat_iron:g1',.5);
 const socketBefore=JSON.stringify(gearEnhancement(nativeSocketOccupied,'basic_sword'));
 const nativeGuardState=JSON.stringify(nativeSocketOccupied);
+if(NATIVE_STAT_GEMS_ENABLED_V2&&NATIVE_EFFECT_GEMS_ENABLED_V2){
+ ok(gemSocketAvailable('gem:stat_iron:g1')&&gemSocketAvailable(nativeGemId)&&gemSocketAvailable('gem:effect2_cadence:g1'),'Native 2.0 families become socketable once the cutover is on');
+}else{
 ok(gemSocketAvailable('gem:stat_iron:g1')&&!gemSocketAvailable(nativeGemId)&&!gemSocketAvailable('gem:effect2_cadence:g1'),'Only legacy socket families are currently available');
 for(const gem of [nativeGemId,'gem:effect2_cadence:g1']){
  for(const action of [socketGem,replaceGem]){
@@ -213,6 +217,7 @@ for(const gem of [nativeGemId,'gem:effect2_cadence:g1']){
  }
 }
 ok(JSON.stringify(nativeSocketOccupied)===nativeGuardState&&JSON.stringify(gearEnhancement(nativeSocketOccupied,'basic_sword'))===socketBefore,'Rejected sockets never change gems or equipment');
+}
 // Branch from a reserved merge to test cancellation without consuming
 // the independent success/failure fixtures above.
 const cancelledNative=cancelEquipmentCraft(nativeMerge.state,nativeMerge.job.id,nativeMerge.job.startedAtMs);
@@ -253,4 +258,4 @@ ok(legacyGemConversionTargetV2('EMBERHEART_GEM')==='gem:stat2_might:g2','Histori
 let protectedBlocked=false;try{convertLegacyGemsV2({...conversionBase,settings:{...conversionBase.settings,lockedItemIds:['gem:stat_iron:g1']}},convertRows,true)}catch{protectedBlocked=true}
 ok(protectedBlocked,'Protected row blocks entire conversion');
 let releaseBlocked=false;try{executeGameCommand(conversionBase,{type:'gem_convert_legacy',args:{rows:convertRows.map(row=>({...row,expectedOutputId:legacyGemConversionTargetV2(row.itemId)!}))}},50000)}catch(error){releaseBlocked=String(error).includes('not yet available')}
-ok(releaseBlocked,'Release fence blocks live conversion until native combat is ready');
+ok(GEM_TRANSITION_ENABLED_V2?!releaseBlocked:releaseBlocked,GEM_TRANSITION_ENABLED_V2?'Live conversion is open once the gem transition is on':'Release fence blocks live conversion until native combat is ready');

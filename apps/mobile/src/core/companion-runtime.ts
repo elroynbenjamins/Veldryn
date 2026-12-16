@@ -10,7 +10,7 @@ import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
 import {simulateCombat} from '../../../../backend/src/server/combat/engine';
 import {startCompanionTrial,resolveCompanionTrialFloor,abandonCompanionTrial,claimMonthlyCompanionChallenge} from '../../../../backend/src/server/companions/trials';
-import {startCompanionAssignment,claimCompanionAssignment,rolloverCompanionAssignmentStatuses,validateCompanionMissionTeam,busyCompanionIds} from '../../../../backend/src/server/companions/assignments';
+import {activeCompanionMissions,startCompanionAssignment,claimCompanionAssignment,rolloverCompanionAssignmentStatuses,validateCompanionMissionTeam,busyCompanionIds} from '../../../../backend/src/server/companions/assignments';
 import {awardCompanionXpServer,awardCompanionBondXpServer,companionUnlockRequirementsSatisfied,selectCompanionTechnique,setCompanionShowcase,grantCombatCompanionOrConvertDuplicate} from '../../../../backend/src/server/companions/progression-v2';
 import {claimCompanionCodexMilestone} from '../../../../backend/src/server/companions/codex';
 import {projectCompanionCodex,projectCompanionTrial,projectCompanionProvingGrounds} from '../../../../backend/src/server/companions/projection';
@@ -481,4 +481,11 @@ export function recordCompanionActivity(state:GameState,source:'combat'|'gatheri
     next.account.companionProvingGround={...view.state,progress,completedIds:[...completed]};
   }
   return reconcileCombatCompanionUnlocks(next,now);
+}
+
+/** Scouting 2.0 dispatch lane. A migrated account may only start an expedition
+ * from the current rotating board, so the legacy dispatch guard defers to this
+ * instead of closing companion expeditions outright. */
+export function companionBoardMissionAvailableV2(nowMs:number,missionId:unknown):boolean{
+ return typeof missionId==='string'&&activeCompanionMissions(nowMs).definitions.some(row=>row.id===missionId);
 }

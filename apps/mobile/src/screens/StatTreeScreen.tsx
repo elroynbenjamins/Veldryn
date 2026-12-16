@@ -35,9 +35,9 @@ export function seedStatTreePicksForReview(characterId:string|undefined,classId:
 /** Subscribe only this small notice to the shared foreground hunt cursor.
  * Never issue a gameplay write or re-render the tree board on each hit tick. */
 function PendingStatTreeNotice({state,styles}:{state:GameState;styles:ReturnType<typeof makeStyles>}){
- const {fight}=useLiveHuntProjection(state,true);
+ const {fight,failure}=useLiveHuntProjection(state,true);
  const applied=!!fight&&!fight.cursor.projected.activity?.pendingSoloHuntTreeV2;
- const message=fight?.stoppedReason?'Saved. Your next hunt uses your updated stats.':applied?'Your updated stats are now active in this hunt.':'Saved. Changes apply automatically after defeating the current enemy.';
+ const message=failure?'Saved. Live combat preview is unavailable; refresh or settle the activity to confirm when your updated stats apply.':fight?.stoppedReason?'Saved. Your next hunt uses your updated stats.':applied?'Your updated stats are now active in this hunt.':'Saved. Changes apply automatically after defeating the current enemy.';
  return <Panel style={styles.notice}><Text accessibilityLiveRegion="polite" style={styles.noticeText}>{message}</Text></Panel>;
 }
 

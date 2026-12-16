@@ -1,7 +1,7 @@
 // Server-only, deliberately not wired to an HTTP endpoint or deletion job.
 const APPLE_ORIGIN='https://appleid.apple.com';
 export const APPLE_NATIVE_CLIENT_ID='com.elroybenjamins.veldryn';
-const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {APPLE_ERASURE_STAGING_URL,appleErasureScopeEnabled} from './apple-erasure-scope.mjs';
 const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const MAX_TOKEN=16384;
 const b64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
@@ -16,11 +16,11 @@ function object(value){return value&&typeof value==='object'&&!Array.isArray(val
 export class AppleGrantError extends Error{
  constructor(code){super(code);this.name='AppleGrantError';this.code=code;}
 }
-function requireStage(config){
- if(config?.supabaseUrl!==STAGING||config?.enabled!==true||config?.clientId!==APPLE_NATIVE_CLIENT_ID)throw new AppleGrantError('disabled');
+function requireScope(config){
+ if(!appleErasureScopeEnabled(config))throw new AppleGrantError('disabled');
 }
 function requireConfig(config){
- requireStage(config);
+ requireScope(config);
  if(!/^[A-Z0-9]{10}$/.test(config.teamId??'')||!/^[A-Z0-9]{10}$/.test(config.keyId??'')||typeof config.privateKey!=='string')throw new AppleGrantError('configuration');
 }
 function jwtParts(jwt){
@@ -39,8 +39,21 @@ async function request(fetcher,path,params){
 }
 async function responseJson(response){
  try{
-  const raw=await response.text();
-  if(raw.length>65536)throw Error();
+  const reader=response.body?.getReader();
+  if(!reader)throw Error();
+  const maxBytes=65536;
+  let bytes=0,raw='';
+  const bodyDecoder=new TextDecoder('utf-8',{fatal:true});
+  try{
+   for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    bytes+=value.byteLength;
+    if(bytes>maxBytes){void reader.cancel().catch(()=>{});throw Error();}
+    raw+=bodyDecoder.decode(value,{stream:true});
+   }
+   raw+=bodyDecoder.decode();
+  }finally{reader.releaseLock();}
   const data=JSON.parse(raw);if(!object(data))throw Error();return data;
  }catch{throw new AppleGrantError('provider_response');}
 }
@@ -73,6 +86,18 @@ async function verifyIdentity(jwt,keys,expectedSubject,nonceDigest,now,requireNo
  !Number.isSafeInteger(claims.exp)||claims.exp<=now||!Number.isSafeInteger(claims.iat)||claims.iat>now+60||claims.iat<now-300||
  (claims.nbf!==undefined&&(!Number.isSafeInteger(claims.nbf)||claims.nbf>now+60))||
  ((requireNonce||claims.nonce!==undefined)&&claims.nonce!==nonceDigest))throw new AppleGrantError('invalid_identity');
+}
+/** Fresh reauthentication only. Does not exchange a code or revoke a token.
+ * The trusted caller must consume a server-owned, request-bound nonce first.
+ */
+export async function verifyAppleErasureApproval(config,input,fetcher=fetch){
+ requireScope(config);
+ const {expectedSubject,rawNonce,identityToken}=input??{};
+ if(!nonempty(expectedSubject,512)||typeof rawNonce!=='string'||!/^[a-f0-9]{64}$/.test(rawNonce)||!nonempty(identityToken))throw new AppleGrantError('invalid_identity');
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(rawNonce))),b=>b.toString(16).padStart(2,'0')).join('');
+ const keys=await appleKeys(fetcher);
+ await verifyIdentity(identityToken,keys,expectedSubject,digest,Math.floor(Date.now()/1000),true);
+ return {verified:true};
 }
 async function clientSecret(config,now){
  requireConfig(config);
@@ -120,6 +145,8 @@ export async function exchangeAppleDeletionGrant(config,input,fetcher=fetch){
  * Keep job state until this succeeds or the reviewed manual fallback is used.
  */
 export async function revokeAppleDeletionGrant(config,expectedSubject,grant,fetcher=fetch){
+ // Production worker activation remains separately held pending proof review.
+ if(config?.supabaseUrl!==APPLE_ERASURE_STAGING_URL)throw new AppleGrantError('disabled');
  requireConfig(config);
  if(!nonempty(expectedSubject,512)||grant?.subject!==expectedSubject||!nonempty(grant.token)||!['refresh_token','access_token'].includes(grant.tokenType))throw new AppleGrantError('invalid_identity');
  const secret=await clientSecret(config,Math.floor(Date.now()/1000));

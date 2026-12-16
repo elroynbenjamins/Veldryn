@@ -19,6 +19,14 @@ export function compileConstellationV2(classId:ClassIdV2,level:number,selected:r
  }
  return Object.freeze(result);
 }
+/** Effect families the selected keystones grant, as bare Gems 2.0 family ids.
+ * Compiled through the stat path first, so a build that compiler rejects grants
+ * no effect either and the two can never disagree about what is allocated. */
+export function compileConstellationEffectFamiliesV2(classId:ClassIdV2,level:number,selected:readonly string[]):readonly string[]{
+ compileConstellationV2(classId,level,selected);
+ const taken=new Set(selected);
+ return Object.freeze(statTreeV2(classId).nodes.filter(node=>node.kind==='keystone'&&node.effect&&taken.has(node.id)).map(node=>node.effect!).sort());
+}
 export function constellationFrontierV2(classId:ClassIdV2,level:number,selected:readonly string[],busy:boolean){
  const effects=compileConstellationV2(classId,level,selected),tree=statTreeV2(classId),taken=new Set(selected),pointsTotal=statTreePointsV2(level);
  return {effects,tree,pointsTotal,pointsSpent:taken.size,pointsAvailable:pointsTotal-taken.size,

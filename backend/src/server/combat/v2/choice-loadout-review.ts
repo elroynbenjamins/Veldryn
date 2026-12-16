@@ -5,8 +5,7 @@
 import {emptyCharacterBuildStateV2,planBuildMutationV2,type BuildPresetV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
 import {BUILD_RULES_V2,completeUnlockedSkillSlotsV2,validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
 import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
-import {CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
-import {compileConstellationV2} from './stat-tree-constellation-authority';
+import {CONSTELLATION_POLICY_VERSION_V2,compileConstellationV2,compileConstellationEffectFamiliesV2} from './stat-tree-constellation-authority';
 import {parseLoadoutGearV2,checkLoadoutGearHandsV2,type LoadoutGearV2,type GearDisplayV2} from './choice-loadout-gear-review';
 import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from './choice-loadout-skills-review';
 import {parseLoadoutExtrasV2,checkLoadoutExtrasV2,type LoadoutExtrasV2,type LoadoutExtrasCatalogV2} from './choice-loadout-extras-review';
@@ -38,6 +37,7 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
 };
 export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree_route';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly nodeIds:readonly string[]}|{readonly action:'create';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string;readonly selected:BuildSelectionV2}|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
+const compileFamilies=(policy:string,classId:ClassIdV2,level:number,ids:readonly string[]):readonly string[]=>policy===CONSTELLATION_POLICY_VERSION_V2?compileConstellationEffectFamiliesV2(classId,level,ids):[];
 const compileSelected=(policy:string,classId:ClassIdV2,level:number,ids:readonly string[])=>policy===CONSTELLATION_POLICY_VERSION_V2?compileConstellationV2(classId,level,ids):compileChoiceNodesV2(classId,level,ids);
 /** The selection a slot would be activated with: its saved choices, plus the
  * unlocked specialization and active skills it never filled in.
@@ -270,5 +270,5 @@ export function selectedChoiceLoadoutV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoa
  if(extras){const problem=checkLoadoutExtrasV2(extras,ctx.extrasCatalog,true);if(problem)fail(problem);}
  if(!actorId)fail('actor');
  const source:ChoicePlayerSource=Object.freeze({actorId,accountId:state.accountId,characterId:state.builds.characterId,classId:state.classId,level:choiceTreeLevelV2(ctx),revision:state.builds.revision+1,policyVersion:state.policyVersion,selectedNodeIds:Object.freeze([...tree])});
- return {slot,revision:state.builds.revision,selected:structuredClone(selected),extras:structuredClone(extras),source,effects:compileSelected(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),tree),releaseActivation:false as const};
+ return {slot,revision:state.builds.revision,selected:structuredClone(selected),extras:structuredClone(extras),source,effects:compileSelected(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),tree),effectFamilies:compileFamilies(state.policyVersion,state.classId,choiceTreeLevelV2(ctx),tree),releaseActivation:false as const};
 }

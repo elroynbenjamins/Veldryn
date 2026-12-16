@@ -132,6 +132,24 @@ async function main(){
  assert.equal((await hostedRequest({type:'queue_add',args:{kind:'exploration',id:'SCOUT_GREENFIELDS'}},'hosted-scouting-queue')).status,400);
  assert.equal((await hostedRequest({type:'companion_equip',args:{id:'UNIT_003'}},'hosted-reserved-equip')).status,400);
  assert.equal(hostedReads,1);
+ // Only a migrated account in the live hosted phase may enter the board lane.
+ const boardState=structuredClone(state);
+ state.account.longTermAccountScopeId='alice';
+ state.account.explorationProgress={version:1,accountId:'alice',xp:0,retainedSlots:1};
+ const beforeBoard=commits;
+ const rotatedOut=await hostedRequest({type:'companion_assignment_start',args:{id:'not-a-current-mission',ids:['UNIT_003'],food:[]}},'hosted-rotated-out');
+ assert.equal(rotatedOut.status,400);
+ assert.equal((await rotatedOut.json() as {error:string}).error,'legacy_exploration_dispatch_closed');
+ const reservedBoard=await hostedRequest({type:'companion_assignment_start',args:{id:'MISSION_SCOUT_2H',ids:['UNIT_003'],food:[]}},'hosted-board-reserved');
+ assert.equal(reservedBoard.status,400);
+ assert.equal((await reservedBoard.json() as {error:string}).error,'scouting_companion_reserved');
+ assert.equal(hostedReads,2);
+ phase='drain';
+ const drainBoard=await hostedRequest({type:'companion_assignment_start',args:{id:'MISSION_SCOUT_2H',ids:['UNIT_003'],food:[]}},'hosted-drain-board');
+ assert.equal(drainBoard.status,400);
+ assert.equal((await drainBoard.json() as {error:string}).error,'legacy_exploration_dispatch_closed');
+ assert.equal(commits,beforeBoard);
+ state=boardState;
  // A committed Ironwood receipt opens the existing quest claim, not a second payout.
  const story=createCharacter(newGame(serverNow),'IRONWARDEN','Ironwood Story');
  story.character!.xp=characterTotalXpAtLevel(20);story.character!.level=20;

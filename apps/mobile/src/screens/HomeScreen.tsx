@@ -15,6 +15,7 @@ import {HomeActivityFocus} from '../components/HomeActivityFocus';
 import {HomeQueueSummary} from '../components/HomeQueueSummary';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {activityCycleSeconds,activityRate,campaignProgressSummary,dashboardRecommendation,DashboardDestination} from '../core/dashboard';
+import {combatProjectionBuffKey} from '../core/game';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {offlineCapBreakdown} from '../core/game';
@@ -38,6 +39,7 @@ export function HomeScreen({starterGoal,state,preview,nowMs,onClaim,onStop,onQue
  const c=state.character!;
  const activityName=state.activity?activityTargetLabel(state.activity):undefined;
  const gatherPace=useMemo(()=>activeGatheringRuntimeProjection(state),[state]);
+ const buffKey=state.activity?.kind==='combat'?combatProjectionBuffKey(state,nowMs):'';
  const rate=useMemo(()=>{
   const base=activityRate(state);
   return gatherPace?{
@@ -45,12 +47,11 @@ export function HomeScreen({starterGoal,state,preview,nowMs,onClaim,onStop,onQue
    xpPerHour:gatherPace.xpPerHour,
    goldPerHour:base.goldPerHour,
   }:base;
- },[state,gatherPace]);
+ },[state,gatherPace,buffKey]);
  const resourceRate=gatherPace?{name:itemDef(gatherPace.definition.itemId).name,itemsPerHour:gatherPace.itemsPerHour}:undefined;
  const combatMaxHp=useMemo(()=>state.activity?.kind==='combat'?effectiveStats(state).hp:undefined,[state]);
- // Dashboard aggregates are state-derived, not time-dependent — memoize so re-renders
- // without state changes skip the recompute (quest/campaign scans + afk projection).
- const cycle=useMemo(()=>activityCycleSeconds(state),[state]);
+ // Keep expensive aggregates memoized; only combat buff boundaries invalidate the cycle.
+ const cycle=useMemo(()=>activityCycleSeconds(state),[state,buffKey]);
  const guide=useMemo(()=>dashboardRecommendation(state),[state]);
  const GUIDE_DISMISS_KEY='veldryn.home-guide-dismissed.v1';
  useEffect(()=>{void AsyncStorage.getItem(GUIDE_DISMISS_KEY).then(v=>setGuideDismissed(v??'')).catch(()=>setGuideDismissed(''));},[]);

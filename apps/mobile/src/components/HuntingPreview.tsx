@@ -4,6 +4,7 @@ import type {GameState} from '../core/types';
 import type {MonsterDef} from '../content/monsters';
 import {combatBaselineProjection} from '../core/balance-projection';
 import {combatSustainProjection} from '../core/game';
+import {useCombatProjectionBuffKey} from './useCombatProjectionBuffKey';
 import {useLiveHuntProjection} from './useLiveHuntProjection';
 import {liveHuntNarration} from '../core/combat-narration';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
@@ -31,7 +32,8 @@ const BOLT_SHEET={frameWidth:COMBAT_FX.bolt.frameSize,frameHeight:COMBAT_FX.bolt
 /** An encounter preview with character-specific reward estimates when available. */
 export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=false,showVitals=false,hideRewards=false}:{state:GameState;monster:MonsterDef;regionId:string;sceneOnly?:boolean;paused?:boolean;showVitals?:boolean;hideRewards?:boolean}){
  const C=useGameTheme(),showRewards=!sceneOnly&&!hideRewards&&!monster.boss;
- const sustain=useMemo(()=>showRewards?combatSustainProjection(state,monster.id,1,{}):undefined,[state,monster.id,showRewards]);
+ const buffKey=useCombatProjectionBuffKey(state,showRewards);
+ const sustain=useMemo(()=>showRewards?combatSustainProjection(state,monster.id,1,{}):undefined,[state,monster.id,showRewards,buffKey]);
  const pace=sustain?{killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster);
  const active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id;
  const {clock,fight}=useLiveHuntProjection(state,active,paused);

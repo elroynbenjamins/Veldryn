@@ -39,3 +39,8 @@ export function profileGearArtworkSize(tileWidth:number,hasArtwork:boolean,hasFo
 // Standalone weapon art has a 192px canvas and a guaranteed 26px safe inset.
 // A centered 148px viewport removes only transparent padding, leaving at least 4px per edge.
 export const PROFILE_WEAPON_ARTWORK_SCALE=192/148;
+
+/** The starter chain has a measured 98px alpha span, unlike the usual 130–138px art. */
+export function profileWeaponArtworkScale(itemId:string){
+  return itemId==='basic_chained_weapon'||itemId==='EQ2_WEAPON_T1_DREADGUARD'?192/112:PROFILE_WEAPON_ARTWORK_SCALE;
+}

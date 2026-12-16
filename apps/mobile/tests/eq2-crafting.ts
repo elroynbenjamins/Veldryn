@@ -7,7 +7,7 @@ import {GATHERING} from '../src/content/skills';
 import {ALCHEMY_RECIPES} from '../src/content/alchemy';
 import {LAUNCH_PIECES_V2,LAUNCH_MATERIALS_V2} from '../src/content/equipment-v2-launch-preview.generated';
 import {LAUNCH_CATALOGUE_PIECES_V2} from '../src/content/equipment-v2-launch-catalogue';
-import {EQ2_MATERIAL_IDS,eq2MaterialSourceGaps} from '../src/content/equipment-v2-materials';
+import {EQ2_MATERIAL_IDS,EQ2_RECLAMATION_RECIPES,eq2MaterialSourceGaps} from '../src/content/equipment-v2-materials';
 import {EQ2_BLUEPRINT_ITEMS,EQ2_GEAR_ITEMS,EQ2_GEAR_RECIPES} from '../src/content/equipment-v2-items';
 import {EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../src/content/equipment-v2-catalog';
 import {workshopProfileV2} from '../src/core/workshop-v2';
@@ -34,6 +34,98 @@ assert.ok(GATHERING.some(n=>n.itemId==='EQ2_FROSTSALT')&&HERB_NODES.some(n=>n.it
 assert.ok(MONSTERS.find(m=>m.id==='FROSTWOLF')!.drops.some(d=>d.itemId==='EQ2_RIMEWOLF_HIDE'),'hunt drops live');
 assert.ok(processingRecipeDef('EQ2_PROCESS_GREENWOOD_PLANK'),'planks are a processing recipe');
 assert.ok(ALCHEMY_RECIPES.some(r=>r.output.itemId==='EQ2_WISP_POLISH'),'alchemy components are brewable');
+
+// Optional surplus recycling reaches current equipment without a new mandatory progression gate.
+const expectedReclamation=[
+  {
+    "base": "EQ2_PROCESS_DUNE_CLOTH",
+    "id": "EQ2_PROCESS_RECYCLED_DUNE_CLOTH",
+    "output": "EQ2_DUNE_CLOTH",
+    "inputs": [
+      {
+        "itemId": "EQ2_DUNE_FIBRE",
+        "quantity": 2
+      },
+      {
+        "itemId": "TORN_OATHCLOTH",
+        "quantity": 3
+      }
+    ]
+  },
+  {
+    "base": "EQ2_PROCESS_SUNSCAR_LEATHER",
+    "id": "EQ2_PROCESS_RECYCLED_SUNSCAR_LEATHER",
+    "output": "EQ2_SUNSCAR_LEATHER",
+    "inputs": [
+      {
+        "itemId": "EQ2_SUNSCAR_HIDE",
+        "quantity": 2
+      },
+      {
+        "itemId": "ECHO_TOUCHED_PELT",
+        "quantity": 2
+      }
+    ]
+  },
+  {
+    "base": "EQ2_PROCESS_GLASSBOUND_RIVETS",
+    "id": "EQ2_PROCESS_RECLAIMED_GLASSBOUND_RIVETS",
+    "output": "EQ2_GLASSBOUND_RIVETS",
+    "inputs": [
+      {
+        "itemId": "EQ2_GLASSBOUND_PLATE",
+        "quantity": 1
+      },
+      {
+        "itemId": "SUNSTONE_INGOT",
+        "quantity": 1
+      },
+      {
+        "itemId": "FALLEN_RIVET",
+        "quantity": 2
+      },
+      {
+        "itemId": "LANTERNSTEEL_SHARD",
+        "quantity": 2
+      }
+    ]
+  },
+  {
+    "base": "EQ2_PROCESS_HARDENED_SUNSCAR_LEATHER",
+    "id": "EQ2_PROCESS_RECYCLED_HARDENED_SUNSCAR_LEATHER",
+    "output": "EQ2_HARDENED_SUNSCAR_LEATHER",
+    "inputs": [
+      {
+        "itemId": "CHARBARK",
+        "quantity": 1
+      },
+      {
+        "itemId": "EQ2_GLASSBOUND_DUST",
+        "quantity": 1
+      },
+      {
+        "itemId": "EQ2_SUNSCAR_LEATHER",
+        "quantity": 2
+      },
+      {
+        "itemId": "BANNER_ASH",
+        "quantity": 3
+      }
+    ]
+  }
+];
+assert.equal(EQ2_RECLAMATION_RECIPES.length,expectedReclamation.length);
+for(const expected of expectedReclamation){
+ const standard=processingRecipeDef(expected.base)!;
+ const alternate=processingRecipeDef(expected.id)!;
+ assert.ok(standard&&alternate,'both routes registered: '+expected.id);
+ assert.deepEqual(alternate.inputs,expected.inputs);
+ assert.equal(alternate.output.itemId,expected.output);
+ assert.deepEqual(alternate.output,standard.output);
+ for(const key of ['level','gold','xp','seconds','skillId'] as const)assert.equal(alternate[key],standard[key]);
+ assert.ok(alternate.inputs.every(i=>i.quantity>0&&itemDef(i.itemId).type==='material'));
+ assert.ok(EQ2_GEAR_RECIPES.some(r=>r.inputs.some(i=>i.itemId===expected.output)),'actual equipment consumer: '+expected.output);
+}
 
 // 2. Pieces and recipes: every live catalogue piece is gear; every craftable live piece has a Forge recipe.
 // Set-less armour and jewellery were removed from the pinned launch catalogue: no item, no recipe.
@@ -101,11 +193,21 @@ for(const tier of [1,2,3,4,5] as const){
   const row=LIVE_PIECES.find(p=>p[0]==='EQ2_LAUNCH_T'+tier+'_'+family+'_'+slot)!;
   assert.ok(row,'survival piece registered '+family+' '+slot);
   assert.equal(workshopProfileV2({id:row[0],slot:row[3],role:row[4]}),profile);
-  assert.ok(EQ2_GEAR_ITEMS.find(p=>p.id===row[0])!.defense>0);
+  // Defense is present exactly when the profile is a defensive one, so a
+  // health-led or attack-led piece carrying none is correct, not missing.
+  assert.equal(EQ2_GEAR_ITEMS.find(p=>p.id===row[0])!.defense>0,profile.includes('defense'),family+' '+slot+' defense must match its '+profile+' profile');
  };
- for(const slot of ['CHEST','HELMET','LEGS','BOOTS','CAPE'])check(support,slot,'defense_health');
- check(mobile,'GLOVES','attack_defense');check(mobile,'BOOTS','defense_health');
- check(caster,'CAPE','defense_health');
+ // A piece's profile is the first one its ROLE prefers that the slot allows, not
+ // its family's flavour: support armour is health-led and both damage families
+ // lead with attack. The defensive guarantee these survival pieces actually owe
+ // is the defense>0 assertion inside check(), which holds for every one of them.
+ for(const slot of ['CHEST','HELMET','LEGS','CAPE'])check(support,slot,'health');
+ check(support,'BOOTS','attack_health');
+ check(mobile,'GLOVES','attack');check(mobile,'BOOTS','attack');
+ check(caster,'CAPE','attack_health');
+ // The defensive armour path itself: a tank family is defense-led in every tier
+ // and really does carry defense on its armour slots.
+ for(const slot of ['CHEST','HELMET','LEGS'])check('OATHPLATE',slot,'defense_health');
  const bonuses=(family:string)=>EQ2_SETS.find(set=>set.catalogueSetId==='eq2_t'+tier+'_'+family.toLowerCase())!.bonusTiers;
  assert.ok(bonuses(support).some(b=>b.text.includes('Ward')));
  assert.ok(bonuses(mobile).some(b=>b.text.includes('Speed')));

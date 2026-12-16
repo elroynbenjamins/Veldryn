@@ -62,5 +62,29 @@ check(dropChance('FALLEN_KNIGHT','TORN_OATHCLOTH')===1,'Fallen Knight keeps guar
 for(const bossDrop of monster('FALLEN_KNIGHT').drops.filter(drop=>drop.chance===1)){
  closeTo(bossDrop.chance,1,`Guaranteed boss drop ${bossDrop.itemId} remains guaranteed`);
 }
+// Surplus trophies get an additional relative adjustment, not an absolute percentage-point cut.
+const surplusCases=[
+ ['GLOAM_MITE','GLOAM_DUST',.24,.85],
+ ['LANTERN_WRETCH','LANTERNSTEEL_SHARD',.18,.8],
+ ['OATHBOUND_SQUIRE','TORN_OATHCLOTH',.20,.75],
+ ['OATHBOUND_SQUIRE','FALLEN_RIVET',.20,.8],
+ ['BANNER_SHADE','TORN_OATHCLOTH',.28,.75],
+ ['BANNER_SHADE','BANNER_ASH',.28,.8],
+ ['BANNER_SHADE','LANTERNSTEEL_SHARD',.10,.8],
+ ['BANNER_SHADE','GLOAM_DUST',.18,.85],
+ ['FALLEN_SENTINEL','ECHO_TOUCHED_PELT',.12,.8],
+ ['FALLEN_SENTINEL','TORN_OATHCLOTH',.32,.75],
+ ['FALLEN_SENTINEL','LANTERNSTEEL_SHARD',.18,.8],
+ ['FALLEN_SENTINEL','FALLEN_RIVET',.28,.8],
+ ['OATHGLASS_REVENANT','OATHGLASS_FRAGMENT',.20,.85],
+ ['OATHGLASS_REVENANT','ECHO_TOUCHED_PELT',.18,.8],
+ ['OATHGLASS_REVENANT','TORN_OATHCLOTH',.35,.75],
+ ['BLACKGLASS_MIRELING','BANNER_ASH',.42,.8],
+ ['ASHEN_REVENANT','BANNER_ASH',.55,.8],
+] as const;
+for(const [enemy,id,raw,scale] of surplusCases)closeTo(dropChance(enemy,id),raw*.5*.95*scale,enemy+' surplus '+id);
+for(const [id,value] of Object.entries({"TORN_OATHCLOTH":30,"GLOAM_DUST":35,"ECHO_TOUCHED_PELT":50,"OATHGLASS_FRAGMENT":50,"FALLEN_RIVET":35,"LANTERNSTEEL_SHARD":50,"BANNER_ASH":25})){
+ check(itemDef(id).value===value,id+' vendor value');
+}
 check(MONSTERS.every(m=>m.drops.every(d=>d.chance>=0&&d.chance<=1)),'All combat drop probabilities stay valid');
 console.log('PASS monster loot balance: final Faith Holy Water odds, -5% other random chances, three enemy removals, Echo Bat Wing retired, guaranteed bosses protected');

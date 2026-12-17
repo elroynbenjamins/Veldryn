@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -591,6 +591,36 @@ equal(spendFocus.spent,3,'all spender consumes only held stacks');
 ok(Math.abs(spendFocus.scale-1.165)<1e-10,'canonical stack coefficient bonus is applied');
 equal(focus.stacks,0,'spend cannot produce negative stacks');
 equal(compactSpendResourceV2(focus,focusProfile.direct[0].resourceSpend).scale,1,'no stacks means no resource bonus');
+// All ranks boost the fifth direct landed hit itself, not the following
+// one. Compare the actual hunt planner against a deterministic matched rotation.
+for(const rank of [1,2,3]){
+ const relentless={...directProfile,resource:'focus' as const,passiveRanks:{'v2:passive:wayfinder:relentless_arrows':rank}};
+ const counter=compactResourceStateV2(relentless)!;
+ for(let hit=1;hit<=15;hit++){
+  const scale=hit%5===0?1+.06*rank:1;
+  equal(compactWayfinderOutgoingV2(counter),scale,'fifth hit multiplier');
+  equal(compactWayfinderOutgoingV2(counter),scale,'preview or miss never advances the counter');
+  compactGainResourceV2(counter,'periodic_hit',hit*1000,'DOT');
+  equal(compactWayfinderOutgoingV2(counter),scale,'DoT does not spend the direct hit bonus');
+  compactWayfinderRecordHitV2(counter);
+  equal(compactConsumePendingSkillBonusV2(counter,'damage'),1,'no extra delayed damage bonus');
+ }
+ compactResetResourceV2(counter);
+ equal(compactWayfinderOutgoingV2(counter),1,'new enemy resets direct hit count');
+ const options={...huntOptions,monsterHp:6000,hitChance:.72,critChance:0};
+ const plain=regionalHuntPlan({...options,compactSkills:{...relentless,passiveRanks:{}}});
+ const talented=regionalHuntPlan({...options,compactSkills:relentless});
+ const landed=(plan:typeof plain)=>plan.strikes.filter(x=>x.actor==='player'&&x.damage>0);
+ const a=landed(plain),b=landed(talented);
+ ok(Math.min(a.length,b.length)>=15,'enough direct strikes for three proc cycles');
+ for(let i=0;i<15;i++){
+  equal(a[i].atSeconds,b[i].atSeconds,'matched cadence');
+  if((i+1)%5===0)ok(b[i].damage>a[i].damage,'fifth landed strike is boosted');
+  else equal(b[i].damage,a[i].damage,'other direct strikes unchanged');
+ }
+ equal(regionalHuntPlan({...options,compactSkills:JSON.parse(JSON.stringify(relentless))}),talented,'frozen talent replay deterministic');
+}
+console.log('PASS Relentless Arrows all ranks: fifth landed hit, no sixth-hit queue, no periodic advance, encounter reset and replay');
 const statProfile:CompactSkillProfileV2={...directProfile,classId:soloBase.character!.classId,statBonus:{hp:.05,attack:.06,defense:.06,healing:.05,accuracy:.01,speed:.05,critChance:.04,critMultiplier:.1}};
 const boostedSkillStats=effectiveStats(soloBase,undefined,statProfile),unboostedSkillStats=effectiveStats(soloBase);
 ok(boostedSkillStats.hp>unboostedSkillStats.hp&&boostedSkillStats.defense>unboostedSkillStats.defense&&boostedSkillStats.attack>unboostedSkillStats.attack,'frozen specialization bonuses modify actual compact stats');

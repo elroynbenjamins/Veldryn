@@ -24,11 +24,12 @@ import {usesDamageDrivenHunts} from './ordinary-hunt';
 import {dailySuppliesHomeSummary} from './daily-supplies-home';
 import {contractBoardSummary} from './contract-board-summary';
 import {newlyUnlockedGameGuide} from './onboarding';
-import {eventReadyClaimCount} from './live-events';
+import {eventReadyClaimCount,eventCandyUtilityMultiplier} from './live-events';
+import {activeDungeonCandyBonus} from './dungeon-candy';
 import {equipmentCraftQueueModel} from './equipment-crafting-queue';
 import {companionAttentionSummary} from './companion-attention';
 import {earlyFeatureUnlocked} from './feature-unlocks';
-import {activeGatheringRuntimeProjection} from './balance-projection';
+import {activeGatheringRuntimeProjection,currentGatheringSpeedFactor} from './balance-projection';
 const COMBAT_SPEED_MIN=.68;
 const COMBAT_SPEED_MAX=1.3;
 const COMBAT_TIME_SCALE=1.16;
@@ -94,6 +95,13 @@ export function dashboardRecommendation(state:GameState):DashboardRecommendation
   // Recommend only hunts the character may start now; an unlocked route to a far stronger monster is not a next step.
   const next=MONSTERS.filter(m=>!m.boss&&m.unlockLevel<=c.level&&state.unlockedMonsterIds.includes(m.id)).sort((a,b)=>b.level-a.level)[0];
   return next?{title:'Push your combat level',detail:`${next.name} is your strongest unlocked target in ${next.zone}.`,button:'Choose a hunt',destination:'World',zoneId:next.zone,priority:'progress'}:{title:'Build your first supplies',detail:'Gather materials and craft your first upgrade.',button:'Open skills',destination:'Skills',priority:'upgrade'};
+}
+
+/** Stable between real-time boost boundaries; activity-clock charges update through the state revision.
+ * This allows a ticking HUD to refresh rates at expiry without re-sampling combat every second. */
+export function activityRateClockKey(state:GameState,nowMs:number){
+ const dungeon=activeDungeonCandyBonus(state.character,nowMs);
+ return [currentActionXpFactor(state,nowMs,'skill'),currentActionXpFactor(state,nowMs,'combat'),currentGatheringSpeedFactor(state,nowMs),eventCandyUtilityMultiplier(state,nowMs,'combat'),dungeon?.buffTarget??'',dungeon?.percent??0].join(':');
 }
 
 export function activityCycleSeconds(state:GameState,nowMs=Date.now()){

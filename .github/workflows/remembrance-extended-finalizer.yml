@@ -1,0 +1,66 @@
+name: Remembrance extended finalizer validation
+on:
+  pull_request:
+    paths:
+      - 'docs/roadmap/remembrance/chronicle-2026-extended-finalizer-**'
+      - 'docs/roadmap/remembrance/remembrance-2026-three-day-claims-candidate.sql'
+      - 'docs/roadmap/remembrance/remembrance-2026-handover-*.sql'
+      - '.github/workflows/remembrance-extended-finalizer.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-2026-extended-finalizer-disposable-ci.sql
+      - run: bash docs/roadmap/remembrance/chronicle-2026-extended-finalizer-concurrency-ci.sh
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Prepare reviewed candidate migration artifact, never deploy
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new --help
+          mkdir -p "$RUNNER_TEMP/remembrance-extended-migrations"
+          for name in remembrance_2026_extended_finalizer remembrance_2026_three_day_claims; do
+            supabase migration new "$name"
+            mapfile -t generated < <(git ls-files --others --exclude-standard -- "supabase/migrations/*_${name}.sql")
+            test "${#generated[@]}" -eq 1
+            if [[ "$name" == remembrance_2026_extended_finalizer ]]; then
+              source=../docs/roadmap/remembrance/chronicle-2026-extended-finalizer-candidate.sql
+            else
+              source=../docs/roadmap/remembrance/remembrance-2026-three-day-claims-candidate.sql
+            fi
+            cp "$source" "${generated[0]}"
+            cmp -s "$source" "${generated[0]}"
+            cp "${generated[0]}" "$RUNNER_TEMP/remembrance-extended-migrations/"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remembrance-extended-migration-candidates
+          path: ${{ runner.temp }}/remembrance-extended-migrations/*.sql
+          if-no-files-found: error

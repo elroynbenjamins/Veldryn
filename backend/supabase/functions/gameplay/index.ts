@@ -44794,9 +44794,10 @@ function assertCompactRuntimeSupportV2(profile, lane) {
   const ironDirectHunt = lane === "hunt" && compactDirectGuardTimelineV2(profile);
   const ironSupportHunt = lane === "hunt" && compactGuardSupportTimelineV2(profile);
   if (profile.capstoneId && !(profile.knifeTalentTimeline && ["v2:capstone:knife_dancer:scarlet_crescendo", "v2:capstone:knife_dancer:silent_answer"].includes(profile.capstoneId)) && !((ironStory || ironDirectHunt) && ["v2:capstone:ironwarden:oathkeeper", "v2:capstone:ironwarden:runic_retribution"].includes(profile.capstoneId)) && !(lane === "hunt" && PROC_ONLY_CAPSTONE_SUFFIXES_V2.some((suffix) => profile.capstoneId.endsWith(suffix)))) unsupported("capstone:" + profile.capstoneId);
+  const wayfinderSingleHit = profile.classId === "WAYFINDER" && profile.resource === "focus" && profile.direct.every((skill2) => skill2.damage.length <= 1);
   const reviewedKnifeTalents = new Set(["chain_keeper", "perfect_point", "light_steps", "endless_dance", "critical_tempo", "exit_wound", "countercraft"].map((n) => "v2:passive:knife_dancer:" + n));
   const reviewedIronTalents = new Set(["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion", "stand_together", "vengeful_rhythm"].map((n) => "v2:passive:ironwarden:" + n));
-  if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !((ironStory || ironDirectHunt || ironSupportHunt && ["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion"].some((n) => id2 === "v2:passive:ironwarden:" + n)) && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
+  if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(wayfinderSingleHit && id2 === "v2:passive:wayfinder:relentless_arrows" && Number.isSafeInteger(rank) && rank <= 3) && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !((ironStory || ironDirectHunt || ironSupportHunt && ["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion"].some((n) => id2 === "v2:passive:ironwarden:" + n)) && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
   if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0) && (lane === "hunt" || !profile.timedSupport)) unsupported("cast_time");
   if (lane === "hunt") {
     const directGuard = compactDirectGuardTimelineV2(profile);
@@ -45134,6 +45135,14 @@ var compactRank = (state, name) => {
   const key = name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
   return Object.entries(state.passiveRanks ?? {}).find(([id2]) => id2.endsWith(":" + key))?.[1] ?? 0;
 };
+function compactWayfinderOutgoingV2(state) {
+  if (state?.resource !== "focus") return 1;
+  const rank = state.passiveRanks?.["v2:passive:wayfinder:relentless_arrows"] ?? 0;
+  return rank >= 1 && rank <= 3 && Number.isSafeInteger(rank) && ((state.procCounters.relentless_arrows ?? 0) + 1) % 5 === 0 ? 1 + 0.06 * rank : 1;
+}
+function compactWayfinderRecordHitV2(state) {
+  if (state?.resource === "focus" && state.passiveRanks?.["v2:passive:wayfinder:relentless_arrows"]) state.procCounters.relentless_arrows = (state.procCounters.relentless_arrows ?? 0) + 1;
+}
 function compactKnifeOutgoingV2(state) {
   if (state?.resource !== "rhythm") return 1;
   let scale = state.stacks >= 4 ? 1 + 0.02 * compactRank(state, "Endless Dance") : 1;
@@ -45227,8 +45236,6 @@ function compactTriggerSkillProcV2(state, trigger, atMs) {
     return true;
   };
   if (trigger === "hit") {
-    if (rank("Relentless Arrows") && ((state.procCounters.relentless_arrows ?? 0) + 1) % 5 === 0) state.pendingDamageBonus = Math.max(state.pendingDamageBonus, 0.06 * rank("Relentless Arrows"));
-    state.procCounters.relentless_arrows = (state.procCounters.relentless_arrows ?? 0) + 1;
     if (state.capstoneId?.endsWith(":unbroken_trail") && once("unbroken_trail", 6e3)) state.procCounters.compact_haste_until = atMs + 6e3;
     if (state.capstoneId?.endsWith(":scarlet_crescendo") && (state.procCounters.clean_hits ?? 0) % 5 === 4 && once("scarlet_crescendo", 1e4)) state.pendingDamageBonus = Math.max(state.pendingDamageBonus, 0.22);
     state.procCounters.clean_hits = (state.procCounters.clean_hits ?? 0) + 1;
@@ -51365,7 +51372,7 @@ function regionalHuntPlan(options) {
     }
     const scale = options.compactSkills ? compactStrikeScaleV2(skill2, options.treeDamage, options.abilityPower ?? 0, enemyHp / monsterHp, (knifeTalents || options.compactSkills?.classId === "WAYFINDER") && critical ? options.critMultiplier : void 0) : 1;
     const pendingDamage = resource && (knifeTalents ? !!skill2?.damage.length : landed) ? compactConsumePendingSkillBonusV2(resource, "damage") : 1;
-    const reactive = knifeTalents && landed && scale > 0 ? compactKnifeOutgoingV2(resource) : 1;
+    const reactive = landed && scale > 0 ? knifeTalents ? compactKnifeOutgoingV2(resource) : compactWayfinderOutgoingV2(resource) : 1;
     const pendingCrit = resource && critical ? compactConsumePendingSkillBonusV2(resource, "crit") : 1;
     const category = skill2?.damage.length ? "offense" : skill2 && (skill2.selfShieldCoeff || skill2.selfHealCoeff || skill2.taunt) ? "support" : "neutral";
     const cadence = skill2 ? gems.cadenceBonus(atSeconds * 1e3, category) : 0;
@@ -51374,6 +51381,7 @@ function regionalHuntPlan(options) {
     const beforeDebuffs = options.nativeSoloOffense?.opportunist ? nativeDebuffIdsV2(modifiers, dots, atSeconds * 1e3) : [];
     if (skill2 && skill2.modifiers?.length) compactApplyModifiersV2(modifiers, skill2, atSeconds * 1e3, landed);
     if (damage > 0) {
+      compactWayfinderRecordHitV2(resource);
       const gained = compactGainResourceV2(resource, "direct_hit", atSeconds * 1e3, skill2?.id ?? "BASIC");
       if (gained) compactTriggerSkillProcV2(resource, "gain", atSeconds * 1e3);
       compactTriggerSkillProcV2(resource, "hit", atSeconds * 1e3);
@@ -62431,10 +62439,11 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         };
         const scale = compactSkills ? compactStrikeScaleV2(selected2, player.treeDamageChannels, clamp10(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp, (knifeTalents || compactSkills?.classId === "WAYFINDER") && critical ? player.critMultiplier : void 0) * (selected2 ? ap : 1) : treeOutgoing("physical");
         if (scale > 0) {
-          const reactive = knifeTalents ? compactKnifeOutgoingV2(classResource) : 1;
+          const reactive = knifeTalents ? compactKnifeOutgoingV2(classResource) : compactWayfinderOutgoingV2(classResource);
           const beforeBossHp = bossHp, amount = resolve(strikeDamage * plainStrikeScale * scale * spent.scale * queuedDamage * reactive, true, !!selected2?.damage.length);
           push({ atMs: now, type: "player_hit", label: selected2?.name ?? (critical ? "Critical strike!" : "Strike"), abilityId: selected2?.id ?? "PLAYER_STRIKE", ...selected2 ? { skillKind: "damage" } : {}, amount, critical });
           if (bossHp < beforeBossHp) {
+            compactWayfinderRecordHitV2(classResource);
             gain("direct_hit", now, selected2?.id ?? "BASIC");
             ironProc(now, "hit", { abilityName: selected2?.name });
             if (knifeTalents) {
@@ -72186,7 +72195,8 @@ var supportedPassiveKeys = new Set(Object.keys(passiveMods));
 var supportedPassiveAbilityIds = passiveAbilityRuleIdsV2();
 var reactivePassiveIds = new Set(Object.entries(REACTIVE_PASSIVES_V2).flatMap(([classId, nodes]) => nodes.map((node) => passiveIdV2(classId, node))));
 function compactStaticTalentV2(classId, id2) {
-  if (reactivePassiveIds.has(id2) || supportedPassiveAbilityIds.has(id2)) return false;
+  if (reactivePassiveIds.has(id2)) return false;
+  if (supportedPassiveAbilityIds.has(id2)) return PASSIVE_ABILITY_RULES_V2.some((rule) => rule.classId === classId && passiveIdV2(classId, rule.node) === id2 && ["damage", "fire_damage", "nature_damage", "crit_multiplier"].includes(rule.operation));
   const entry2 = Object.entries(passiveMods).find(([key]) => key.startsWith(classId + ":") && passiveIdV2(classId, key.slice(classId.length + 1)) === id2);
   return !!entry2 && Object.keys(entry2[1]).every((k) => ["defense", "hp", "accuracy", "haste", "direct", "dot", "heal", "hot", "shield"].includes(k));
 }

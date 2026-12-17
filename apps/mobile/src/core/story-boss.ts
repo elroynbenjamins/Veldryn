@@ -6,7 +6,7 @@ import {createNativeSoloDefenseV2,nativeWardDamageRatioV2,type NativeSoloDefense
 import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,freshNativeDebuffApplicationV2,extendNativeDebuffV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactEndlessWeaveV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactConsumeOffenseCapstoneV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactEndlessWeaveV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactBastionIncomingV2,compactBastionProcV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactConsumeOffenseCapstoneV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -405,6 +405,11 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
     if(change){dreadProc(atMs,'gain');if(classResource?.resource==='fury'&&classResource.offenseCapstoneTimeline)compactTriggerSkillProcV2(classResource,'gain',atMs,{modifiers:compactModifiers});}
   };
 
+  const bastionShield=(atMs:number,skill:CompactSupportSkillV2,amount:number)=>{
+    if(!compactSkills?.bastionStoryTimeline||playerHp<=0||bossHp<=0||amount<=0)return;
+    const proc=compactBastionProcV2(classResource,compactModifiers,atMs,'shield',{amount,maxHp:playerMaxHp,partyShield:skill.effects.some(e=>e.kind==='shield'&&e.partyShield)});
+    if(proc)compactGrantShieldV2(timedSupport,proc,proc.budget,playerMaxHp,authoredShieldCap(atMs));
+  };
   const enterPhase=(atMs:number,next:2|3)=>{
     phase=next;phasesReached.push(next);gems.bossPhase(atMs);
     if(next===2){
@@ -476,7 +481,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       const completed=completeCompactSupportCastV2(skill,{atMs:now,hp:playerHp,maxHp:playerMaxHp,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap*(1+gems.cadenceBonus(now,'support')),shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5))*(1+gems.cadenceBonus(now,'support')),spendScale:spent.scale,nativeSupport:supportOutput(now)});
       const stored=compactStoreSupportV2(timedSupport,completed,playerMaxHp,authoredShieldCap(now));
       if(skill.effects.some(e=>e.kind==='shield'))defenseGems.defensive(now,'ability');
-      if(stored>0)gain('shield_granted',now,skill.id);
+      if(stored>0){gain('shield_granted',now,skill.id);bastionShield(now,skill,stored);}
       if(completed.healing>0){playerHp+=completed.healing;push({atMs:now,type:'class_skill',label:skill.name,abilityId:skill.id,skillKind:'heal',amount:completed.healing});gain('effective_heal',now,skill.id);}
       applyGemHeal(now,completed.attemptedHealing??completed.healing,completed.healing);
       supportGems.completeAction(now,true,(completed.attemptedHealing??completed.healing)>0||stored>0);
@@ -507,6 +512,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       if(spent.spent){ironProc(now,'spend',{spent:spent.spent});dreadProc(now,'spend',{spent:spent.spent});}
       // Canonical Dread Challenge taunts before its damage roll.
       if(compactSkills?.dreadStoryTimeline&&selected?.taunt&&bossHp>0)gain('taunt',now,selected.id);
+      if(compactSkills?.bastionStoryTimeline&&selected?.taunt&&bossHp>0)compactBastionProcV2(classResource,compactModifiers,now,'taunt');
       if(bossHp<=0)break;
       const knifeTalents=compactSkills?.knifeTalentTimeline===true;
       const queuedDamage=classResource?.offenseCapstoneTimeline?queued.damageScale:knifeTalents&&selected?.damage.length?compactConsumePendingSkillBonusV2(classResource,'damage'):1;
@@ -551,7 +557,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         // A DoT snapshots the noncritical, pre-phase-ward strike basis;
         // phase ward is evaluated at the real tick, not twice at cast.
         if(selected&&bossHp>0)compactApplyPeriodicV2(compactDots,compactDotEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap,!!player.nativeSoloOffense?.opportunist,trackRupture));
-        if(selected?.interrupt&&targetCasting&&bossHp>0&&compactSkills?.classId!=='IRONWARDEN'&&!compactSkills?.dreadStoryTimeline){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);}
+        if(selected?.interrupt&&targetCasting&&bossHp>0&&compactSkills?.classId!=='IRONWARDEN'&&!compactSkills?.dreadStoryTimeline&&!compactSkills?.bastionStoryTimeline){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);}
         // A skill strike is its own hit: offensive classes on cooldown, defensive
         // classes on the first landed strike after their guard or heal.
         if((offensive||skillStrikePending)&&bossHp>0&&skillStrikeCoeff>0){
@@ -585,7 +591,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       if(selected){
         // A taunt or interrupt is a separate authored control effect, not a
         // damage-hit reward. Guard Marks are deduplicated by cast/trigger.
-        if((compactSkills?.classId==='IRONWARDEN'||compactSkills?.dreadStoryTimeline)&&selected.interrupt&&targetCasting&&bossHp>0){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);ironProc(now,'interrupt');dreadProc(now,'interrupt');}
+        if((compactSkills?.classId==='IRONWARDEN'||compactSkills?.dreadStoryTimeline||compactSkills?.bastionStoryTimeline)&&selected.interrupt&&targetCasting&&bossHp>0){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);ironProc(now,'interrupt');dreadProc(now,'interrupt');compactBastionProcV2(classResource,compactModifiers,now,'interrupt');}
         compactApplyModifiersV2(compactModifiers,selected,now,hit);if(selected.taunt&&bossHp>0&&!compactSkills?.dreadStoryTimeline){gain('taunt',now,selected.id);ironProc(now,'taunt');}
       }
       if(player.nativeSoloOffense?.opportunist){const fresh=freshNativeDebuffApplicationV2(beforeDebuffs,compactModifiers,compactDots,now);if(fresh)gems.freshDebuff(now,fresh);}
@@ -633,7 +639,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       const raw=monster.attack*.29+monster.level*.14;
       const phaseDamage=phase===3?1.18:phase===2?1.06:1;
       const armor=defenseGems.armor(now);
-      const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense*(1+armor)))*nativeWardDamageRatioV2(player.nativeBaseWard??0,armor)*(1-defenseGems.reduction(now))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(kit?.pressure??1)*(critical?bossSecondary.critMultiplier:1)*treeIncoming(strike.damageChannel??'physical')*compactDamageModifierV2(compactModifiers,now,'incoming')*compactIronIncomingV2(classResource,timedSupport.shields.some(s=>s.remaining>0))*compactWayfinderIncomingV2(compactSkills,compactModifiers,now)));
+      const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense*(1+armor)))*nativeWardDamageRatioV2(player.nativeBaseWard??0,armor)*(1-defenseGems.reduction(now))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(kit?.pressure??1)*(critical?bossSecondary.critMultiplier:1)*treeIncoming(strike.damageChannel??'physical')*compactDamageModifierV2(compactModifiers,now,'incoming')*compactIronIncomingV2(classResource,timedSupport.shields.some(s=>s.remaining>0))*compactWayfinderIncomingV2(compactSkills,compactModifiers,now)*compactBastionIncomingV2(classResource,playerHp,playerMaxHp)));
       let amount=Math.round(compactDreadIncomingV2(classResource,incoming,playerHp,playerMaxHp)),prevented=0,restored=0;
       const defensive=!!classAbility&&now>=nextClassReadyAtMs&&!!(kit?.guard||kit?.heal);
       // Existing mitigation applies first; an active class guard protects one
@@ -662,7 +668,14 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         compactSupportReady[skill.id]=now+skill.cooldownMs;
         nextPlayerAt=Math.max(nextPlayerAt,pendingSupport.completesAt);
       }
-      if(support){const spentSupport=compactSpendResourceV2(classResource,support.skill.resourceSpend);resourceEvent('resource_spend',now,support.skill.id,spentSupport.change);if(spentSupport.spent)ironProc(now,'spend',{spent:spentSupport.spent});amount=support.damage;compactSupportReady[support.skill.id]=support.readyAtMs;const stored=compactSkills?.timedSupport?compactStoreSupportV2(timedSupport,support,playerMaxHp,authoredShieldCap(now)):0;if(support.blocked+stored>0)gain('shield_granted',now,support.skill.id);}
+      let bastionBlocks:{id:string;name:string;amount:number}[]=[];
+      if(support){const spentSupport=compactSpendResourceV2(classResource,support.skill.resourceSpend);resourceEvent('resource_spend',now,support.skill.id,spentSupport.change);if(spentSupport.spent)ironProc(now,'spend',{spent:spentSupport.spent});amount=support.damage;compactSupportReady[support.skill.id]=support.readyAtMs;const stored=compactSkills?.timedSupport?compactStoreSupportV2(timedSupport,support,playerMaxHp,authoredShieldCap(now)):0;
+        if(support.blocked+stored>0){gain('shield_granted',now,support.skill.id);bastionShield(now,support.skill,support.blocked+stored);
+          // The support response is the original pre-hit shield. A derived
+          // capstone layer may absorb only its actual remaining damage.
+          if(compactSkills?.bastionStoryTimeline&&amount>0){const extra=compactAbsorbShieldsV2(timedSupport,amount,playerMaxHp,authoredShieldCap(now));amount=extra.damage;bastionBlocks=extra.blocked;}
+        }
+      }
       const actualHpLost=Math.min(playerHp,amount),beforeHp=playerHp;
       playerHp=Math.max(0,playerHp-amount);
       defenseGems.damageTaken(now,beforeHp,playerHp,playerMaxHp);
@@ -674,8 +687,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         const secondWind=compactStoryDamageTakenProcV2(classResource,now,{beforeHp,hp:playerHp,maxHp:playerMaxHp,amount:actualHpLost});
         if(secondWind>0){playerHp+=secondWind;push({atMs:now,type:'heal',label:'Second Wind',abilityId:'V2_PASSIVE:second_wind',skillKind:'heal',amount:secondWind});}
       }
-      if((absorbed?.blocked.length??0)>0||(support?.blocked??0)>0)gain('shield_absorb',now,abilityId);
-      for(const block of absorbed?.blocked??[])push({atMs:now+1,type:'class_skill',label:block.name,abilityId:block.id,skillKind:'shield',amount:block.amount});
+      if((absorbed?.blocked.length??0)>0||(support?.blocked??0)>0||bastionBlocks.length>0)gain('shield_absorb',now,abilityId);
+      for(const block of [...(absorbed?.blocked??[]),...bastionBlocks])push({atMs:now+1,type:'class_skill',label:block.name,abilityId:block.id,skillKind:'shield',amount:block.amount});
       if(support){
         if(support.blocked>0)push({atMs:now+1,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'shield',amount:support.blocked});
         if(playerHp>0){const healed=Math.min(playerMaxHp-playerHp,support.healing);if(healed>0){playerHp+=healed;push({atMs:now+2,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'heal',amount:healed});gain('effective_heal',now,support.skill.id);}

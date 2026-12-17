@@ -477,6 +477,16 @@ function verifiedGameplaySkillSelection(){
  // as omitted. Preserve the actual multiplier and do not double count it.
  const titan={specializationId:'v2:spec:ravager:berserker',capstoneId:null,activeSkills:[{skillId:'v2:skill:ravager:titan_swing',variantId:'v2:skill:ravager:titan_swing:brutal'}],talentRanks:{},signaturePassiveIds:[]};
  const titanBase=compileGameplayCompactSkillsV2('RAVAGER',40,titan);
+ for(const [spec,capstone] of [['fortress','immovable'],['guardian','sheltering_wall']]){
+  const base={...titan,specializationId:'v2:spec:bastion:'+spec,capstoneId:'v2:capstone:bastion:'+capstone,activeSkills:[{skillId:'v2:skill:bastion:bulwark_pulse',variantId:'v2:skill:bastion:bulwark_pulse:wide_rampart'},{skillId:'v2:skill:bastion:bastion_challenge',variantId:'v2:skill:bastion:bastion_challenge:anchor'},{skillId:'v2:skill:bastion:fortress_rebuff',variantId:'v2:skill:bastion:fortress_rebuff:heavy_rebuff'}],talentRanks:{'v2:passive:bastion:heavy_presence':1,'v2:passive:bastion:seismic_guard':2,'v2:passive:bastion:unbroken_line':3}};
+  const bastion=compileGameplayCompactSkillsV2('BASTION',60,base);
+  assertCompactRuntimeSupportV2(bastion,'story');
+  assert.ok(bastion.direct.some(s=>s.taunt));
+  assert.ok(bastion.support?.some(s=>s.effects.some(e=>e.partyShield)));
+  const self=compileGameplayCompactSkillsV2('BASTION',60,{...base,activeSkills:[{skillId:'v2:skill:bastion:bulwark_pulse',variantId:'v2:skill:bastion:bulwark_pulse:deep_foundation'}]});
+  assert.ok(!self.support?.some(s=>s.effects.some(e=>e.partyShield)));
+  assert.ok(projectCompactRuntimeSupportV2(bastion,'hunt').omitted.includes('capstone:v2:capstone:bastion:'+capstone));
+ }
  const fury=compileGameplayCompactSkillsV2('RAVAGER',60,{...titan,capstoneId:'v2:capstone:ravager:unbound_fury'});
  assertCompactRuntimeSupportV2(fury,'story');
  assert.ok(projectCompactRuntimeSupportV2(fury,'hunt').omitted.includes('capstone:v2:capstone:ravager:unbound_fury'));

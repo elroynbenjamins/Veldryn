@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactNextTickAtV2,compactEndlessWeaveV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactNextTickAtV2,compactEndlessWeaveV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactBastionIncomingV2,compactBastionProcV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -911,6 +911,34 @@ for(let i=0;i<4;i++)compactEndlessWeaveV2(weaving,expired,5000+i,directProfile.d
 equal(expired[0].endAtMs,5000,'expired application cannot be revived');
 rejectsCompact({...weaveProfile,direct:[{...weaveProfile.direct[0],damage:[...directProfile.direct[0].damage,...directProfile.direct[0].damage]}]},'story','capstone');
 console.log('PASS Ravager actual-spend Fury rules and Endless Weave original spell/periodic boundaries');
+for(const rank of [1,2,3]){
+ const bastion:CompactSkillProfileV2={...directProfile,classId:'BASTION',resource:'barrier',bastionStoryTimeline:true,passiveRanks:Object.fromEntries(['immovability','seismic_guard','unbroken_line'].map(n=>['v2:passive:bastion:'+n,rank])),capstoneId:'v2:capstone:bastion:immovable'};
+ assertCompactRuntimeSupportV2(bastion,'story');rejectsCompact(bastion,'hunt','capstone');
+ const state=compactResourceStateV2(bastion)!,mods:CompactActiveModifierV2[]=[];
+ equal(compactBastionIncomingV2(state,600,1000),1,'Immovability strict 60 percent threshold');
+ ok(Math.abs(compactBastionIncomingV2(state,601,1000)-(1-.014*rank))<1e-10,'Immovability rank reduction');
+ compactBastionProcV2(state,mods,1000,'taunt');
+ ok(Math.abs(compactDamageModifierV2(mods,1000,'incoming')-(1-.02*rank))<1e-10,'Unbroken Line actual taunt');
+ equal(compactDamageModifierV2(mods,5000,'incoming'),1,'taunt buff expires at four seconds');
+ compactBastionProcV2(state,mods,6000,'interrupt');
+ ok(Math.abs(compactDamageModifierV2(mods,6000,'incoming')-(1-.02*rank))<1e-10,'Seismic Guard actual interrupt');
+ equal(compactDamageModifierV2(mods,11000,'incoming'),1,'interrupt debuff expires at five seconds');
+ state.stacks=2;
+ equal(compactBastionProcV2(state,mods,12000,'shield',{amount:200,maxHp:1000}),undefined,'Immovable needs three Barrier Layers');
+ compactGainResourceV2(state,'shield_granted',12000,'SHIELD_ORIGINAL');
+ equal(compactBastionProcV2(state,mods,12000,'shield',{amount:0,maxHp:1000}),undefined,'no shield grant no capstone');
+ const proc=compactBastionProcV2(state,mods,12000,'shield',{amount:200,maxHp:1000});
+ equal(proc?.budget,80,'Immovable grants eight percent max HP');
+ equal(compactGainResourceV2(state,'shield_granted',12000,proc!.id),undefined,'derived capstone shield cannot grant resources');
+ equal(compactBastionProcV2(state,mods,21999,'shield',{amount:200,maxHp:1000}),undefined,'ten-second cooldown');
+ equal(compactBastionProcV2(state,mods,22000,'shield',{amount:200,maxHp:1000})?.budget,80,'cooldown exact boundary');
+ const wall=compactResourceStateV2({...bastion,capstoneId:'v2:capstone:bastion:sheltering_wall'})!;
+ equal(compactBastionProcV2(wall,mods,1000,'shield',{amount:200,maxHp:1000}),undefined,'self shield is not party shield');
+ equal(compactBastionProcV2(wall,mods,1000,'shield',{amount:200,maxHp:1000,partyShield:true})?.budget,30,'party shield grants fifteen percent supplement');
+ equal(compactBastionProcV2(wall,mods,20999,'shield',{amount:200,maxHp:1000,partyShield:true}),undefined,'twenty-second cooldown');
+ equal(compactBastionProcV2(wall,mods,21000,'shield',{amount:200,maxHp:1000,partyShield:true})?.budget,30,'party shield exact cooldown');
+}
+console.log('PASS Bastion story HP, control, actual shield grant and capstone boundaries');
 // Merciless has its own strict threshold and boss cap; Final Verdict is
 // independent of Fury and therefore still works in a projected solo hunt.
 const verdictProfile:CompactSkillProfileV2={...directProfile,classId:'RAVAGER',offenseCapstoneTimeline:true,capstoneId:'v2:capstone:ravager:final_verdict'};

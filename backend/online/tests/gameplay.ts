@@ -1111,18 +1111,25 @@ async function levelledSkillReadback(){
  const dreadguardProfile=compileGameplayCompactSkillsV2('DREADGUARD',61,dreadguardBuild);
  assert.deepEqual(dreadguardProfile,compileGameplayCompactSkillsV2('DREADGUARD',60,dreadguardBuild));
  assert.equal(dreadguardProfile.capstoneId,dreadguardBuild.capstoneId);
- // The capability gate itself stays strict: it still refuses the whole profile,
- // so nothing downstream may assume an unimplemented capstone is executed.
- for(const lane of ['hunt','story'] as const)assert.throws(()=>assertCompactRuntimeSupportV2(dreadguardProfile,lane),/combat_v2_compact_unsupported_/);
- // What changes is that the encounter is no longer refused with it. The lane's
- // executable subset starts, and names what it set aside.
+ // Hunt still rejects the full mixed resource timeline. The story lane has
+ // one Dread ledger, and Grim Resolve's one-stack spend can never activate
+ // Blood Oath. Any future support spender of three or more remains gated.
+ assert.throws(()=>assertCompactRuntimeSupportV2(dreadguardProfile,'hunt'),/combat_v2_compact_unsupported_/);
+ assert.ok(dreadguardProfile.support?.some(s=>s.resourceSpend?.spend===1));
+ assert.throws(()=>assertCompactRuntimeSupportV2({...dreadguardProfile,support:dreadguardProfile.support?.map(s=>({...s,resourceSpend:{spend:'all' as const,bonusPerStack:.055}}))},'story'),/unsupported_capstone|unsupported_effects/);
+ // The executable subset starts and reports its remaining omissions.
  for(const lane of ['hunt','story'] as const){
   const projected=projectCompactRuntimeSupportV2(dreadguardProfile,lane);
   assertCompactRuntimeSupportV2(projected.profile,lane);
-  assert.ok(projected.omitted.includes('capstone:v2:capstone:dreadguard:blood_oath'),lane+' must report the capstone it cannot run');
-  assert.ok(projected.omitted.includes('passive:v2:passive:dreadguard:dark_presence'),lane+' must report the threat passive not yet reconciled');
-  if(lane==='story')assert.equal(projected.profile.passiveRanks?.['v2:passive:dreadguard:pain_dividend'],2,'actual HP-triggered story talent retained');
-  assert.equal(projected.profile.capstoneId,undefined,'an omitted capstone must not stay on the frozen profile');
+  if(lane==='hunt'){
+   assert.ok(projected.omitted.includes('capstone:v2:capstone:dreadguard:blood_oath'));
+   assert.ok(projected.omitted.includes('passive:v2:passive:dreadguard:dark_presence'));
+   assert.equal(projected.profile.capstoneId,undefined);
+  }else{
+   assert.equal(projected.profile.capstoneId,dreadguardBuild.capstoneId,'mixed one-stack support spender does not prevent actual Blood Oath');
+   assert.equal(projected.profile.passiveRanks?.['v2:passive:dreadguard:pain_dividend'],2);
+   assert.equal(projected.profile.passiveRanks?.['v2:passive:dreadguard:dark_presence'],3,'threat-only coefficient is already authored; no competing story ally');
+  }
   assert.ok(projected.profile.direct.length>0,lane+' must still have a rotation to run');
   // Reduction is a projection, never a rewrite of the saved build.
   assert.equal(dreadguardProfile.capstoneId,dreadguardBuild.capstoneId);

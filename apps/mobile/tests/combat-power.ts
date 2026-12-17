@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactDreadIncomingV2,compactDreadProcV2,compactStoryDamageTakenProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -704,6 +704,17 @@ for(const rank of [1,2,3]){
  equal(compactDreadProcV2(oath,[],32000,'spend',{...hp,hp:0,spent:5}),0,'Blood Oath cannot revive');
 }
 console.log('PASS Dreadguard story-only conditional HP, actual resource, buff and capstone boundaries');
+for(const rank of [1,2,3]){
+ const profile:CompactSkillProfileV2={...directProfile,classId:'DREADGUARD',resource:'dread',dreadStoryTimeline:true,passiveRanks:{'v2:passive:dreadguard:predator':rank,'v2:passive:dreadguard:dark_presence':rank}};
+ const state=compactResourceStateV2(profile)!;
+ assertCompactRuntimeSupportV2(profile,'story');
+ equal(compactDreadOutgoingV2(state),1,'Predator starts without target threat');
+ compactDreadRecordThreatV2(state,0);equal(compactDreadOutgoingV2(state),1,'zero damage creates no positive threat');
+ compactDreadRecordThreatV2(state,1);
+ equal(compactDreadOutgoingV2(state),1+.03*rank,'Predator applies only after positive threat');
+ const reset=compactResourceStateV2(profile)!;equal(compactDreadOutgoingV2(reset),1,'new encounter has empty threat');
+}
+console.log('PASS Predator requires positive target threat, not merely an equipped talent');
 for(const rank of [1,2,3]){
  const secondProfile:CompactSkillProfileV2={...directProfile,offenseCapstoneTimeline:true,resource:'focus',passiveRanks:{'v2:passive:wayfinder:second_wind':rank}};
  const calmProfile:CompactSkillProfileV2={...directProfile,classId:'HEXWEAVER',offenseCapstoneTimeline:true,resource:'threads',passiveRanks:{'v2:passive:hexweaver:calm_mind':rank}};

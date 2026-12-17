@@ -101,6 +101,14 @@ function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-ca
    const result=work(structuredClone(before),now),after=result.state,updated=durableScoutingHistory(after);
    // A replay or snapshot does not advance the save revision or touch balances.
    if(same(history,updated)&&same(before.ledger.account,after.ledger.account)&&same(before.ledger.characters,after.ledger.characters)&&same(before.ledger.wallets,after.ledger.wallets))return result.value;
+   // A board rotation is private offer state, not a gameplay settlement.
+   // Persist it under the same account lock without rewriting unrelated game
+   // state, revalidating its save triggers, or invalidating the client's revision.
+   const withoutBoard=(state:ScoutingTransactionState)=>({...state,ledger:{...state.ledger,expeditionBoard:undefined}});
+   if(after.ledger.expeditionBoard&&!same(before.ledger.expeditionBoard,after.ledger.expeditionBoard)&&same(withoutBoard(before),withoutBoard(after))){
+    one((await sql.query('insert into '+historyTable+'(account_id,payload) values($1,$2::jsonb) on conflict(account_id) do update set payload=excluded.payload returning account_id',[accountId,JSON.stringify(updated)])).rows);
+    return result.value;
+   }
    const next=applyScoutingGameReview(save.state,before,after,now);
    await persistAssignments(sql,accountId,before,after,now);
    const a=after.ledger.account;

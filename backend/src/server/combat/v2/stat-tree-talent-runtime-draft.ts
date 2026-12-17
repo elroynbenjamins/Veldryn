@@ -56,7 +56,7 @@ const queueActions=new Set<MasteryAction>(['queued_damage','queued_crit_damage',
 /** Prefix guard is defense in depth; the origin/eligibility fields still must
  * be established by the authoritative event adapter. Never re-enter for plans.
  */
-export function eligibleTalentSourceDraft(event:TalentEventDraft):boolean{
+export function eligibleTalentSourceDraft(event:Pick<TalentEventDraft,'eligible'|'origin'|'sourceId'>):boolean{
  return event.eligible===true&&event.origin==='native'&&typeof event.sourceId==='string'&&event.sourceId.length>0&&
   !/^(?:GEM[:_]|COMPANION_|V2_(?:MASTERY|PASSIVE|CAPSTONE|TOTEM|COUNTER|LIFESTEAL|EQUIPMENT|QA|DUNGEON_REWARD)|MASTERY_)/i.test(event.sourceId);
 }

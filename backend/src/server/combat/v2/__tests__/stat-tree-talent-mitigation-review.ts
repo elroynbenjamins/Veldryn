@@ -29,6 +29,6 @@ assert.equal(actual.events.filter(x=>x.abilityId==='V2_MASTERY:KNIFE_DANCER:2:b0
 assert.ok(actual.players[0].damageTaken<baseline.players[0].damageTaken);
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2(input,{talentMitigationReview:{} as TalentMitigationReviewAuthority}),/talent_mitigation_review_identity/);
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2({...input},{talentMitigationReview:authority}),/talent_mitigation_review_identity/);
-assert.throws(()=>issueTalentMitigationReviewAuthority(input,{...allocation,selectedNodeIds:statTreeRouteV2(tree,new Set<string>(), 'KNIFE_DANCER:0:b0n')}),/unsupported_selection/);
+assert.throws(()=>issueTalentMitigationReviewAuthority(input,{...allocation,selectedNodeIds:statTreeRouteV2(tree,new Set<string>(), 'KNIFE_DANCER:0:b0n'),policyVersion:'wrong-policy'}),/identity_or_revision/);
 p.stats.attackPower++;assert.throws(run,/talent_mitigation_review_identity/);
 console.log('PASS: private mitigation review matched hits, replay and authority fences');

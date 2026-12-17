@@ -227,8 +227,10 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   // Permanent combat-speed boosts enter the same capped stat as equipment and tree Speed.
   const permanentSpeed=Math.max(0,permanent.combatSpeedMultiplier-1);
   const baseNominalSpeed=tree.nominalSpeed+(skillBonus?.speed??0)+permanentSpeed;
-  const treeSpeed=confirmedTree||skillBonus||permanentSpeed>0?treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed):0;
-  const nativeSpeed=native.speed_pp?Math.max(0,treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed+native.speed_pp)-treeSpeed):0;
+  const speedHeadroom=Math.max(0,.50-.05-setStats.haste-mastery.haste);
+  const uncappedTreeSpeed=confirmedTree||skillBonus||permanentSpeed>0?treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed):0;
+  const treeSpeed=Math.max(0,Math.min(speedHeadroom,uncappedTreeSpeed));
+  const nativeSpeed=native.speed_pp?Math.max(0,Math.min(speedHeadroom-treeSpeed,treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed+native.speed_pp)-uncappedTreeSpeed)):0;
   const abilityDamage=addCappedNativeGemGainV2(confirmedTree?Math.max(0,Math.min(.5,setStats.abilityDamage+tree.abilityPower)):setStats.abilityDamage,native.ability_power_pct??0,.5);
   const healingPower=addCappedNativeGemGainV2(confirmedTree?Math.max(0,Math.min(.5,setStats.healingPower+tree.abilityPower)):setStats.healingPower,native.ability_power_pct??0,.5);
   const role=CLASSES.find(def=>def.id===c.classId)?.role,baseCritChance=role==='Damage'?.10:.05,baseEvasion=role==='Damage'?.07:.04;

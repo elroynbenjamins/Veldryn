@@ -8,7 +8,7 @@ begin
  if clock_timestamp()>=timestamptz '2027-01-05 00:00+00' then raise exception 'launch_window_closed';end if;
  if not exists(select 1 from private.remembrance_2026_launch_control where singleton and consumed_at is null and armed_at<=clock_timestamp())
  then raise exception 'owner_approval_required';end if;
- if to_regclass('private.remembrance_2026_dungeon_review') is null then raise exception 'extended_finalizer_not_installed';end if;
+ if obj_description(to_regprocedure('private.finalize_remembrance_chronicle_2026()'),'pg_proc') is distinct from 'remembrance-2026-extended-v2-recorded-dungeons' then raise exception 'extended_finalizer_not_installed';end if;
  if not exists(select 1 from private.remembrance_2026_capture where singleton and backfilled_at is not null)
  or not exists(select 1 from private.remembrance_2026_food_capture where singleton and backfilled_at is not null)
  or not exists(select 1 from private.remembrance_2026_extended_meta where singleton and backfilled_at is not null and progress_seeded_at is not null)

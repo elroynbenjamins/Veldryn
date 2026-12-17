@@ -91,12 +91,13 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  const ironSupportHunt=lane==='hunt'&&compactGuardSupportTimelineV2(profile);
  if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!compactOffenseCapstoneSupportedV2(profile,lane))unsupported('capstone:'+profile.capstoneId);
  const wayfinderSingleHit=profile.classId==='WAYFINDER'&&profile.resource==='focus'&&profile.direct.every(skill=>skill.damage.length<=1);
+ const hexThreadTimeline=profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&profile.offenseCapstoneTimeline===true&&!(profile.support??[]).some(skill=>skill.resourceSpend);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
  // Firm Challenge is threat-only: a solo enemy has no other target. The
  // party engine retains its authored threat coefficient. Ability-scoped
  // Tempered Edge and Rune Sparks are already baked into the compiled effects.
- if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
+ if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(hexThreadTimeline&&['v2:passive:hexweaver:thread_focus','v2:passive:hexweaver:void_memory'].includes(id)&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
@@ -515,7 +516,11 @@ export function compactSpendResourceV2(state:CompactResourceStateV2|undefined,co
  const result=compactResourceSpendPreviewV2(state?.stacks??0,config);
  if(!state||!result.spent)return {...result,change:undefined};
  const before=state.stacks;state.stacks-=result.spent;state.spentTotal+=result.spent;
- return {...result,change:{before,after:state.stacks}};
+ // The canonical spender scales direct damage/heal/shield only on a real spend.
+ // Previously frozen compact receipts never retained this unsupported rank.
+ const rank=state.resource==='threads'&&state.offenseCapstoneTimeline?state.passiveRanks?.['v2:passive:hexweaver:thread_focus']??0:0;
+ const scale=Math.min(1.6,result.scale*(1+(Number.isSafeInteger(rank)&&rank>=1&&rank<=3?.04*rank:0)));
+ return {...result,scale,change:{before,after:state.stacks}};
 }
 
 const compactRank=(state:CompactResourceStateV2|undefined,name:string)=>{
@@ -636,6 +641,8 @@ export function compactTriggerSkillProcV2(state:CompactResourceStateV2|undefined
  }
  if(trigger==='spend'){
   if(state.offenseCapstoneTimeline){
+   const memoryRank=state.resource==='threads'?state.passiveRanks?.['v2:passive:hexweaver:void_memory']??0:0;
+   if(Number.isSafeInteger(memoryRank)&&memoryRank>=1&&memoryRank<=3&&(ctx.spent??0)>=3&&ctx.modifiers&&once('void_memory',5000))compactApplyModifiersV2(ctx.modifiers,{id:'V2_PASSIVE:void_memory',name:'Void Memory',priority:0,cooldownMs:5000,damage:[],modifiers:[{subject:'self',tag:'haste',value:.02*memoryRank,durationMs:5000}]},atMs,true);
    if(state.capstoneId==='v2:capstone:wayfinder:perfect_aim'&&state.resource==='focus'&&(ctx.spent??0)>=3&&once('perfect_aim',12000))state.pendingCritMultiplierBonus=.25;
    if(state.capstoneId==='v2:capstone:hexweaver:void_surge'&&state.resource==='threads'&&(ctx.spent??0)>=5&&once('void_surge',12000))state.pendingDamageBonus=.25;
   }else{

@@ -694,6 +694,40 @@ for(let i=0;i<5;i++)equal(newTrailHits[i].atSeconds,oldTrailHits[i].atSeconds,'p
 ok(newTrailHits[5].atSeconds<oldTrailHits[5].atSeconds,'real sixth landed hit follows the fifth-hit haste proc');
 equal(regionalHuntPlan({...huntOptions,monsterHp:6000,compactSkills:JSON.parse(JSON.stringify(trailProfile))}),newTrailPlan,'new capstone frozen replay deterministic');
 const voidProfile:CompactSkillProfileV2={...directProfile,classId:'HEXWEAVER',resource:'threads',offenseCapstoneTimeline:true,capstoneId:'v2:capstone:hexweaver:void_surge'};
+// Hexweaver: match canonical spend scaling and the real temporary Haste clock.
+const hexSpendSkill:CompactSkillV2={...directProfile.direct[0],id:'HX_SPEND_TEST',cooldownMs:12000,resourceSpend:{spend:'all',bonusPerStack:.055}};
+const hexThreadProfile:CompactSkillProfileV2={...voidProfile,capstoneId:undefined,direct:[longDot,hexSpendSkill],selectedIds:[longDot.id,hexSpendSkill.id]};
+for(const rank of [1,2,3]){
+ const thread={...hexThreadProfile,passiveRanks:{'v2:passive:hexweaver:thread_focus':rank}};
+ const memory={...hexThreadProfile,passiveRanks:{'v2:passive:hexweaver:void_memory':rank}};
+ for(const lane of ['hunt','story'] as const){assertCompactRuntimeSupportV2(thread,lane);assertCompactRuntimeSupportV2(memory,lane);}
+ const state=compactResourceStateV2(thread)!;
+ equal(compactSpendResourceV2(state,hexSpendSkill.resourceSpend).scale,1,'Thread Focus requires actual Threads spent');
+ for(let i=1;i<=5;i++)compactGainResourceV2(state,'periodic_hit',i*1000,'HEX_DOT');
+ const spent=compactSpendResourceV2(state,hexSpendSkill.resourceSpend);
+ equal(spent.spent,5,'five Threads consumed');
+ ok(Math.abs(spent.scale-1.275*(1+.04*rank))<1e-10,'Thread Focus matches canonical multiplier at each rank');
+ equal(state.stacks,0,'Thread Focus cannot duplicate resource');
+ const mem=compactResourceStateV2(memory)!,mods:CompactActiveModifierV2[]=[];
+ compactTriggerSkillProcV2(mem,'spend',1000,{spent:2,modifiers:mods});
+ equal(compactHasteScaleV2(mods,1000),1,'two Threads cannot trigger Void Memory');
+ compactTriggerSkillProcV2(mem,'spend',2000,{spent:3,modifiers:mods});
+ ok(Math.abs(compactHasteScaleV2(mods,2000)-(1+.02*rank))<1e-10,'three Threads trigger rank-scaled Haste');
+ compactTriggerSkillProcV2(mem,'spend',6999,{spent:5,modifiers:mods});
+ equal(compactHasteScaleV2(mods,7000),1,'internal cooldown prevents premature refresh');
+ compactTriggerSkillProcV2(mem,'spend',7000,{spent:3,modifiers:mods});
+ ok(Math.abs(compactHasteScaleV2(mods,7000)-(1+.02*rank))<1e-10,'exact cooldown boundary can refresh');
+ equal(compactHasteScaleV2(mods,12000),1,'Void Memory expires at five seconds');
+ const options={...huntOptions,monsterHp:20000};
+ const plain=regionalHuntPlan({...options,compactSkills:hexThreadProfile});
+ const boosted=regionalHuntPlan({...options,compactSkills:thread});
+ const original=plain.strikes.find(s=>s.activeAbility?.id===hexSpendSkill.id&&(s.resourceSpent??0)>0&&s.damage>0);
+ ok(!!original,'fixture contains landed Thread spender');
+ const matched=boosted.strikes.find(s=>s.activeAbility?.id===hexSpendSkill.id&&s.atSeconds===original!.atSeconds);
+ ok(!!matched&&matched.damage>original!.damage,'Thread Focus increases actual landed spending cast damage');
+ equal(regionalHuntPlan({...options,compactSkills:JSON.parse(JSON.stringify(thread))}),boosted,'Thread Focus frozen replay');
+}
+console.log('PASS Hexweaver Thread Focus and Void Memory ranks, spending thresholds, Haste expiry and deterministic hunt');
 const surge=compactResourceStateV2(voidProfile)!;
 surge.spentTotal=20;
 compactTriggerSkillProcV2(surge,'spend',1000,{spent:4});equal(surge.pendingDamageBonus,0,'Void Surge requires five Threads in one spend, not lifetime total');

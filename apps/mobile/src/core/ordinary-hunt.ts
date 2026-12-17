@@ -84,7 +84,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   let enemySwing=1,elapsedCastMs=0,nextPlayerSeconds=round(searchSeconds+interval);
   const knifeTalents=options.compactSkills?.knifeTalentTimeline===true;
   const directGuard=compactDirectGuardTimelineV2(options.compactSkills);
-  const timedHaste=!!(options.compactSkills?.offenseCapstoneTimeline&&options.compactSkills.capstoneId==='v2:capstone:wayfinder:unbroken_trail')||!!options.nativeSoloOffense?.momentum||!!options.nativeSoloOffense?.cadence||options.compactSkills?.direct.some(skill=>skill.modifiers?.some(m=>m.tag==='haste'))===true||knifeTalents&&!!options.compactSkills?.passiveRanks?.['v2:passive:knife_dancer:critical_tempo']||directGuard&&!!options.compactSkills?.passiveRanks?.['v2:passive:ironwarden:vengeful_rhythm'];
+  const timedHaste=!!(options.compactSkills?.offenseCapstoneTimeline&&(options.compactSkills.capstoneId==='v2:capstone:wayfinder:unbroken_trail'||options.compactSkills.passiveRanks?.['v2:passive:hexweaver:void_memory']))||!!options.nativeSoloOffense?.momentum||!!options.nativeSoloOffense?.cadence||options.compactSkills?.direct.some(skill=>skill.modifiers?.some(m=>m.tag==='haste'))===true||knifeTalents&&!!options.compactSkills?.passiveRanks?.['v2:passive:knife_dancer:critical_tempo']||directGuard&&!!options.compactSkills?.passiveRanks?.['v2:passive:ironwarden:vengeful_rhythm'];
   // One chronological planner for enemy swings, periodic damage and cast
   // boundaries. The actual incoming HP damage is still settled by game.ts
   // from the existing normalized pressure budget; never fabricate a hit or
@@ -153,7 +153,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const beforeResource=resource?.stacks;
     const queued=compactConsumeOffenseCapstoneV2(resource,skill);
     const spent=compactSpendResourceV2(resource,skill?.resourceSpend);
-    if(spent.spent)compactTriggerSkillProcV2(resource,'spend',atSeconds*1000,{spent:spent.spent});
+    if(spent.spent)compactTriggerSkillProcV2(resource,'spend',atSeconds*1000,{spent:spent.spent,modifiers});
     // Ironwarden capstones react to marks actually spent before the cast.
     // A counter uses its own deterministic rolls and cannot generate marks.
     if(directGuard&&spent.spent){

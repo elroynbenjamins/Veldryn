@@ -491,7 +491,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       pendingDirect=undefined;
       const queued=compactConsumeOffenseCapstoneV2(classResource,selected);
       const spent=compactSpendResourceV2(classResource,selected?.resourceSpend);
-      if(spent.spent&&classResource?.offenseCapstoneTimeline)compactTriggerSkillProcV2(classResource,'spend',now,{spent:spent.spent});
+      if(spent.spent&&classResource?.offenseCapstoneTimeline)compactTriggerSkillProcV2(classResource,'spend',now,{spent:spent.spent,modifiers:compactModifiers});
       if(selected)resourceEvent('resource_spend',now,selected.id,spent.change);
       if(spent.spent)ironProc(now,'spend',{spent:spent.spent});
       if(bossHp<=0)break;

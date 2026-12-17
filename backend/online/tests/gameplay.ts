@@ -633,6 +633,16 @@ function verifiedGameplaySkillSelection(){
  assert.ok(legalProfiles[0].direct[0].damage[0].coeff>untalentedProfile.direct[0].damage[0].coeff,'Chain Keeper baked in exactly once');
  assert.ok(legalProfiles[0].statBonus!.speed>untalentedProfile.statBonus!.speed,'Quick Steel uses simplified Speed');
  assert.ok(legalProfiles[2].statBonus!.speed>untalentedProfile.statBonus!.speed,'Light Steps uses simplified Speed');
+ for(const rank of [1,2,3]){
+  for(const name of ['quick_steel','light_steps']){
+   const p=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:{[talentId(name)]:rank}});
+   assert.ok(Math.abs(p.statBonus!.speed-untalentedProfile.statBonus!.speed-.02*rank)<1e-8,name+' permanent Speed at rank '+rank);
+   assert.equal(p.passiveRanks?.[talentId(name)],undefined,name+' must not also enter reactive metadata');
+  }
+ }
+ const bothSpeed=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:{[talentId('quick_steel')]:3,[talentId('light_steps')]:3}});
+ assert.ok(Math.abs(bothSpeed.statBonus!.speed-untalentedProfile.statBonus!.speed-.12)<1e-8,'both legacy channels enter nominal Speed exactly once');
+
  const counterRanks=Object.fromEntries(talentRows[2].map((name,i)=>[talentId(name),i===1?2:1]));
  const counterBuild=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:counterRanks,specializationId:'v2:spec:knife_dancer:shadowblade',capstoneId:'v2:capstone:knife_dancer:silent_answer'});
  assert.deepEqual(counterBuild.unresolved,[]);

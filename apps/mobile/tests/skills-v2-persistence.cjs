@@ -23,7 +23,7 @@ const buildFixture=(entry,level)=>{
   specializations:content.specializations.map((s,i)=>({id:'s'+i,label:s.name,unlocked:level>=10,capstoneId:'c'+i,capstoneUnlocked:level>=50})),
   skills:content.skills.map((s,i)=>({id:'a'+i,label:s.name,unlocked:level>=[1,1,10,20,30,40][i],defaultVariantId:'v'+i+'0',variants:s.variants.map((v,k)=>({id:'v'+i+k,label:v,unlocked:k===0||level>=20}))})),
   talents:content.branches.flatMap((b,i)=>b.nodes.map((label,j)=>({id:'t'+i+j,label,branch:i,index:j,unlocked:level>=[10,20,30][j],maxRank:3,prerequisite:j?{id:'t'+i+(j-1),rank:j===2?2:1}:null})))};
- const draft={specialization:0,equipped:level>=10?[0,1,2]:[0,1],variants:{},talentRanks:{},signatureIds:[]};
+ const draft={specialization:0,capstoneEquipped:level>=50,equipped:level>=10?[0,1,2]:[0,1],variants:{},talentRanks:{},signatureIds:[]};
  return {content,options,draft};
 };
 let cases=0;
@@ -36,6 +36,11 @@ for(const entry of Object.values(catalogue))for(const level of [1,9,10,19,20,30,
  assert.ok(saved);
  assert.equal(saved.specializationId,level>=10?'s0':null);
  assert.equal(saved.capstoneId,level>=50?'c0':null);
+ const unequipped={...draft,capstoneEquipped:false};
+ const without=bridge.skillsDraftToServerV2(unequipped,content,options);
+ assert.equal(without.capstoneId,null,'unrelated edits must not auto-equip an absent capstone');
+ assert.deepEqual(bridge.skillsDraftFromServerV2(without,content,options),unequipped);
+ assert.equal(bridge.skillsDraftFromServerV2({...saved,capstoneId:'unknown'},content,options),null);
  assert.deepEqual(validator.skillDraftIssuesV2(saved,options),[]);
  assert.deepEqual(bridge.skillsDraftFromServerV2(saved,content,options),draft);
  assert.equal(bridge.skillsDraftToServerV2({...draft,variants:{0:99}},content,options),null);
@@ -76,7 +81,8 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{reso
 async function main(){
  let view=fixtureView(),reads=0,calls=[],flight;
  const repo={characterId:'char-a',accountId:'account-a',classId:'WAYFINDER',refresh:async()=>{reads++;return view;},execute:request=>{calls.push(request);flight=deferred();return flight.promise;}};
- const props={classId:'WAYFINDER',level:50,characterId:'char-a',loadoutRepository:repo,initialTab:'talents'};
+ const huntState={account:{longTermAccountScopeId:'account-a'},character:{id:'char-a',classId:'WAYFINDER'},activity:{kind:'combat',soloHuntTreeV2:{accountId:'account-a',characterId:'char-a',compactSkills:{classId:'WAYFINDER',direct:[],support:[]},omittedEffects:['passive:t00','capstone:c0','effect:WF_SHOT:v2:0']}}};
+ const props={classId:'WAYFINDER',level:50,characterId:'char-a',loadoutRepository:repo,initialTab:'talents',state:huntState};
  let tree;
  const root=()=>tree.root;
  const tabs=()=>root().findByType('LoadoutTabStrip');
@@ -86,10 +92,13 @@ async function main(){
  await act(async()=>{tree=create(React.createElement(SkillsV2PreviewScreen,props));});
  assert.equal(tabs().props.selectedIndex,1,'opens equipped server slot');
  assert.equal(calls.length,0,'hydration never saves');
+ assert.ok(text().includes('3 skill or talent mechanics are not applied'));
+ assert.ok(text().includes(content.branches[0].nodes[0]),'omitted talent name is shown');
  assert.ok(text().includes('2 available / 3 earned'),'character combat level, not mastery level, controls talents');
  await act(async()=>tabs().props.onSelect(0));
  assert.equal(calls.length,0,'switching slots never writes previous slot draft');
  assert.ok(text().includes('3 available / 3 earned'));
+ assert.ok(!text().includes('Current hunt:'),'inactive loadout cannot claim live profile coverage');
  await act(async()=>tabs().props.onSelect(1));
  assert.equal(calls.length,0);
  assert.ok(text().includes('2 available / 3 earned'));

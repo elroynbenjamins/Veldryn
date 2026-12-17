@@ -9,6 +9,7 @@ create schema auth;
 create schema private;
 create table auth.users(id uuid primary key,created_at timestamptz not null,raw_app_meta_data jsonb);
 create table public.online_game_states(account_id uuid);
+create table public.player_activity_daily(account_id uuid references auth.users(id) on delete cascade,activity_date date,first_seen_at timestamptz,last_seen_at timestamptz,primary key(account_id,activity_date));
 create table public.server_action_receipts(account_id uuid);
 create table public.scouting_assignments_v1(account_id uuid);
 create table public.expedition_runs(id uuid);

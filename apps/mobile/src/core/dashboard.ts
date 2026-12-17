@@ -92,7 +92,7 @@ export function dashboardRecommendation(state:GameState):DashboardRecommendation
   return next?{title:'Push your combat level',detail:`${next.name} is your strongest unlocked target in ${next.zone}.`,button:'Choose a hunt',destination:'World',zoneId:next.zone,priority:'progress'}:{title:'Build your first supplies',detail:'Gather materials and craft your first upgrade.',button:'Open skills',destination:'Skills',priority:'upgrade'};
 }
 
-export function activityCycleSeconds(state:GameState){
+export function activityCycleSeconds(state:GameState,nowMs=Date.now()){
   // Timed crafting reserves its actual cycle duration at start. The generic
   // gathering fallback is not valid for processing (and can show ~1s/craft).
   if(state.activity?.kind==='processing'&&state.activity.processing)return state.activity.processing.cycleSeconds;
@@ -114,7 +114,7 @@ export function activityCycleSeconds(state:GameState){
   // Damage-driven hunts use their real seeded strike plan rather than an
   // authored timer in every released region.
   if(state.activity?.kind==='combat'&&!monster.boss&&usesDamageDrivenHunts(monster.zone)){
-    const live=activeCombatRuntimeProjection(state);
+    const live=activeCombatRuntimeProjection(state,nowMs);
     if(live)return live.killCycleSeconds;
   }
   const stats=effectiveStats(state),expected=monster.attack*1.2+monster.defense*.8+monster.level*2.2;
@@ -123,7 +123,7 @@ export function activityCycleSeconds(state:GameState){
   const speed=Math.max(COMBAT_SPEED_MIN,Math.min(COMBAT_SPEED_MAX,boostedPower/Math.max(1,adjustedExpected)))*classCombatStyle(state.character!.classId).speedMultiplier*modifiers.combatSpeedMultiplier;
   return monster.secondsPerKill*COMBAT_TIME_SCALE*environmentMultiplier/(speed*companionCombatContribution(state).outputMultiplier*(1+monsterMastery(state,monster.id).damageBonus));
 }
-export function activityRate(state:GameState){
+export function activityRate(state:GameState,nowMs=Date.now()){
   const gatheringRuntime=activeGatheringRuntimeProjection(state);
   if(gatheringRuntime)return {actionsPerHour:gatheringRuntime.actionsPerHour,xpPerHour:gatheringRuntime.xpPerHour,goldPerHour:0};
   const target=state.activity?.targetId;
@@ -131,8 +131,8 @@ export function activityRate(state:GameState){
   const route=state.activity?.kind==='exploration'?explorationRoute(target??''):undefined;
   const faith=state.activity?.kind==='faith'?FAITH_TIERS.find(row=>row.id===target):undefined;
   const multipliers=characterPermanentMultipliers(state);
-  const activeHunt=monster&&!monster.boss&&usesDamageDrivenHunts(monster.zone)?activeCombatRuntimeProjection(state):undefined;
-  const seconds=activeHunt?.killCycleSeconds??activityCycleSeconds(state),actions=Math.floor(3600/Math.max(.1,seconds));
+  const activeHunt=monster&&!monster.boss&&state.activity?.kind==='combat'?activeCombatRuntimeProjection(state,nowMs):undefined;
+  const seconds=activeHunt?.killCycleSeconds??activityCycleSeconds(state,nowMs),actions=Math.floor(3600/Math.max(.1,seconds));
   if(state.activity?.kind==='alchemy'&&state.activity.brew)return {actionsPerHour:actions,xpPerHour:Math.floor(actions*state.activity.brew.xpPerBatch),goldPerHour:0};
   // Use the paid reservation's XP snapshot, not the generic gathering XP (zero
   // for processing recipes). This is display-only; settlement is unchanged.

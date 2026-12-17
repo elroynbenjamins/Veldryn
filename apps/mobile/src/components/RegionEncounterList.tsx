@@ -27,6 +27,7 @@ import {regionalClassCounter} from '../core/regional-class-counter';
 import {activityQueueCapacity} from '../core/activity-queue';
 import {characterLevelPace,combatBaselineProjection,formatBalanceDuration} from '../core/balance-projection';
 import {combatSustainProjection,previewActivityReward} from '../core/game';
+import {useCombatProjectionBuffKey} from './useCombatProjectionBuffKey';
 import {firstHuntObjectiveCount} from '../core/first-session-tutorial';
 import {encounterDifficulty} from '../core/combat-presentation';
 import {masteryMilestoneAnticipation} from '../core/progress-anticipation';
@@ -62,10 +63,11 @@ export function RegionEncounterList({state,zone,tacticId='balanced',goalId='open
  const tutorialScale=useMemo(()=>tutorialPulse.interpolate({inputRange:[0,.5,1],outputRange:[1,1.08,1]}),[tutorialPulse]);
  useEffect(()=>{if(initialExpandedId)setExpandedId(initialExpandedId)},[initialExpandedId]);
  const monsters=useMemo(()=>regionEncounters(state,zone.name,'',false),[state,zone.name]),queueFull=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
+ const buffKey=useCombatProjectionBuffKey(state,!!(presentation==='details'?detailId:presentation==='all'?expandedId:undefined));
  const expandedSustain=useMemo(()=>{
   const monster=monsters.find(row=>row.id===(presentation==='details'?detailId:presentation==='all'?expandedId:undefined));
   return monster&&!monster.boss?combatSustainProjection(state,monster.id,1,{tacticId}):undefined;
- },[state,monsters,presentation,detailId,expandedId,tacticId]);
+ },[state,monsters,presentation,detailId,expandedId,tacticId,buffKey]);
  const readinessById=useMemo(()=>new Map(monsters.filter(monster=>(presentation!=='details'||monster.id===detailId)&&!encounterLockRequirement(state,monster)&&!(state.activity?.kind==='combat'&&state.activity.targetId===monster.id)).map(monster=>[monster.id,combatReadiness(state,monster,undefined,undefined,tacticId)])),[state,monsters,tacticId,presentation,detailId]);
   const weeklyBossClearsComplete=state.defeatedBossIds.includes('FALLEN_KNIGHT')&&fallenKnightWeeklyStatus(state,Date.now()).remaining===0;
  return <View style={s.list}>{!compact&&!hideKicker&&<Text style={s.kicker}>{monsters.length} {t("ENEMIES · TAP AN ENEMY TO HUNT")}</Text>}{monsters.length===0&&<Panel><SectionHeadingV2 domain="dungeons">{t("No encounters here")}</SectionHeadingV2></Panel>}{monsters.filter(monster=>presentation!=='details'||monster.id===detailId).map(monster=>{const lock=encounterLockRequirement(state,monster),unlocked=!lock,active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id,expanded=presentation==='details'||(presentation==='all'&&expandedId===monster.id),tutorialTargetCard=tutorialTarget&&monster.id==='MOSS_RAT',sustain=expanded&&!monster.boss?expandedSustain:undefined,pace=sustain?{cycleSeconds:sustain.killCycleSeconds,killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster),levelPace=characterLevelPace(state,pace.xpPerHour),identity=encounterIdentity(monster),

@@ -63,7 +63,7 @@ export function RemembranceStory({view,reduceMotion,onClose}:{view:Ready;reduceM
  return <GameModalSurface visible onClose={onClose} reduceMotion={!motion} presentation="fullscreen" surfaceStyle={[s.surface,{backgroundColor:'#151221'}]}>
   <View style={s.shell}>
    <View style={s.top}>
-    <View style={s.progress} accessibilityLabel={t('storyChapter')+' '+(index+1)+' / '+chapters.length}>
+    <View style={s.progress} accessible accessibilityRole="progressbar" accessibilityLabel={t('storyChapter')} accessibilityValue={{min:1,max:chapters.length,now:index+1}}>
      {chapters.map((c,i)=><View key={c.id} style={[s.segment,{backgroundColor:i<=index?palette.accent:'#50485F'}]}/>)}
     </View>
     <View style={s.topRow}><Text style={s.private}>{t('storyPrivate')} · {index+1}/{chapters.length}</Text><Pressable accessibilityRole="button" accessibilityLabel={t('storyClose')} onPress={onClose} style={s.close}><Text style={s.closeText}>×</Text></Pressable></View>
@@ -87,7 +87,7 @@ export function RemembranceStory({view,reduceMotion,onClose}:{view:Ready;reduceM
       <View style={s.statCopy}><Text style={s.statLabel}>{t(m.key)}</Text><Provenance metric={m} language={language} t={t} color={palette.soft}/></View>
       <Text style={[s.statValue,{color:palette.accent}]}>{storyMetricValue(m,language)}</Text>
      </View>)}</View>:null}
-     {rank.length>0?<View style={s.support}><Text style={[s.label,{color:palette.soft}]}>{t(chapter.topActivity?'topActivity':'storyTopThree')}</Text>
+     {rank.length>0?<View style={s.support}>{chapter.topActivity?<Text style={[s.topHighlight,{color:palette.accent}]}>{t('topActivity')} · {t(chapter.topActivity.key)}</Text>:null}<Text style={[s.label,{color:palette.soft}]}>{t('storyTopThree')}</Text>
       {rank.map(m=><View key={m.key} style={s.rankRow}><Text style={[s.rankIndex,{color:palette.accent}]}>{rank.findIndex(row=>row.value===m.value)+1}</Text><View style={s.statCopy}><Text style={s.statLabel}>{t(m.key)}</Text><View style={s.track}><View style={[s.fill,{backgroundColor:palette.accent,width:(m.value/rank[0].value*100)+'%' as `${number}%`}]}/></View><Provenance metric={m} language={language} t={t} color={palette.soft}/></View><Text style={[s.statValue,{color:palette.accent}]}>{storyMetricValue(m,language)}</Text></View>)}
      </View>:null}
      {chapter.id==='closing'?<View style={s.opening}>{remembranceTickets.chronicle?<Image source={remembranceTickets.chronicle} accessible={false} resizeMode="contain" style={s.ticket}/>:null}<Text style={[s.label,{color:palette.soft}]}>{t('frozen')}</Text><Text style={s.date}>{storyMetricDate(view.cutoffAtMs,language)} · 00:00 UTC</Text><Text style={[s.copy,{color:palette.soft}]}>{t('storyVerified')}</Text></View>:null}
@@ -99,7 +99,7 @@ export function RemembranceStory({view,reduceMotion,onClose}:{view:Ready;reduceM
     <GameButton tone="secondary" title={t('storyBack')} disabled={index===0} onPress={()=>go(index-1)} style={[s.control,compact&&s.controlCompact]}/>
     <GameButton title={t(last?'storyDetails':'storyNext')} onPress={last?onClose:()=>go(index+1)} colors={{backgroundColor:palette.accent,borderColor:palette.accent,textColor:'#21182C'}} style={s.control}/>
    </View>
-   <Pressable accessibilityRole="button" accessibilityLabel={t('storyDetails')} onPress={onClose} style={s.skip}><Text style={s.skipText}>{t(last?'storyFinish':'storyDetails')}</Text></Pressable>
+   {!last?<Pressable accessibilityRole="button" accessibilityLabel={t('storyDetails')} onPress={onClose} style={s.skip}><Text style={s.skipText}>{t('storyDetails')}</Text></Pressable>:null}
   </View>
  </GameModalSurface>;
 }
@@ -111,6 +111,6 @@ const s=StyleSheet.create({
  heading:{fontSize:34,fontWeight:'900',letterSpacing:-.7},headingShort:{fontSize:28},copy:{fontSize:15,lineHeight:22},opening:{gap:7,paddingVertical:6},year:{fontSize:60,fontWeight:'900',letterSpacing:-2},label:{fontSize:13,fontWeight:'800'},date:{color:'#FFFFFF',fontSize:19,fontWeight:'800'},
  featured:{borderTopWidth:1,paddingTop:14,gap:5},big:{fontSize:44,fontWeight:'900',letterSpacing:-1,fontVariant:['tabular-nums']},bigCompact:{fontSize:34},featureLabel:{fontSize:19,fontWeight:'800',color:'#FFFFFF'},provenance:{fontSize:11,lineHeight:16},disclaimer:{marginTop:4},
  support:{gap:8},statRow:{paddingVertical:7,borderBottomWidth:1,borderBottomColor:'#FFFFFF25',flexDirection:'row',alignItems:'center',gap:10,flexWrap:'wrap'},statCopy:{flex:1,minWidth:100,gap:3},statLabel:{fontSize:14,fontWeight:'700',color:'#FFFFFF'},statValue:{fontSize:17,fontWeight:'900',fontVariant:['tabular-nums']},
- rankRow:{flexDirection:'row',gap:9,alignItems:'center',paddingVertical:4,flexWrap:'wrap'},rankIndex:{fontSize:18,fontWeight:'900',width:20},track:{height:5,borderRadius:3,backgroundColor:'#FFFFFF22',overflow:'hidden'},fill:{height:5,borderRadius:3},
+ topHighlight:{fontSize:18,fontWeight:'900'},rankRow:{flexDirection:'row',gap:9,alignItems:'center',paddingVertical:4,flexWrap:'wrap'},rankIndex:{fontSize:18,fontWeight:'900',width:20},track:{height:5,borderRadius:3,backgroundColor:'#FFFFFF22',overflow:'hidden'},fill:{height:5,borderRadius:3},
  ticket:{width:150,height:105,alignSelf:'center'},controls:{flexDirection:'row',gap:8},controlsCompact:{flexDirection:'column'},control:{flex:1,minHeight:48},controlCompact:{flex:0},skip:{alignSelf:'center',minHeight:44,justifyContent:'center',paddingHorizontal:10},skipText:{color:'#E2D6F0',fontSize:13,fontWeight:'700',textAlign:'center'},
 });

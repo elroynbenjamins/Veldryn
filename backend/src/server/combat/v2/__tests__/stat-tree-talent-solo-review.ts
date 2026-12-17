@@ -147,8 +147,8 @@ function manual(cls:ClassIdV2,id:string){
  const q=manual('BASTION','0:b0n');
  q.h.hp=4000;q.begin(0,'barrier');q.h.shield=100;q.rt.nativeGrant(q.h,q.h,'barrier',100,0);q.finish('barrier');
  q.rt.begin(100,q.e,'BASIC',q.events);q.h.shield=50;q.rt.nativeAbsorbed(100,q.e,q.h,'BASIC',50,100,true,q.events);q.rt.finish(q.e,'BASIC');assert.equal(q.h.hp,4000);
- q.rt.begin(200,q.e,'BASIC',q.events);q.h.shield=0;q.rt.nativeAbsorbed(200,q.e,q.h,'BASIC',50,50,true,q.events);q.rt.finish(q.e,'BASIC');assert.equal(q.h.hp,4175);
- assert.equal(q.h.healingDone,175);
+ q.rt.begin(200,q.e,'BASIC',q.events);q.h.shield=0;q.rt.nativeAbsorbed(200,q.e,q.h,'BASIC',50,50,true,q.events);q.rt.finish(q.e,'BASIC');assert.equal(q.h.hp,4075);
+ assert.equal(q.h.healingDone,75); // Foundation Stones is the 1.5% Major, not its 3.5% Keystone proposal.
 }
 {
  const q=manual('IRONWARDEN','1:b2m');

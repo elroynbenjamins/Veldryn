@@ -24,9 +24,10 @@ import {EVENT_COMPANIONS} from '../content/event-companions-v2';
 type Tab='year'|'shop';
 const kinds:RemembranceKind[]=['pet','companion','emote'];
 const chronicleGroups:readonly {label:RemembranceTextKey;icon:UiIconName;keys:readonly ChronicleMetric['key'][]}[]=[
- {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','dungeonCompletions','scoutingClaims','uniqueBossesDefeated','uniqueMonstersUnlocked']},
+ {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','dungeonCompletions','uniqueBossesDefeated','uniqueMonstersUnlocked']},
  {label:'gathering',icon:'skills',keys:['oreMined','woodCollected','fishCaught','herbsGathered']},
  {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions','craftingActions','highestSkillLevel','totalSkillLevels']},
+ {label:'exploration',icon:'skills',keys:['scoutingClaims','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted']},
  {label:'progression',icon:'character',keys:['charactersCreated','charactersOwned','highestCombatLevel','petsOwned','companionsOwned']},
  {label:'time',icon:'calendar',keys:['estimatedOnlineSeconds','activitySeconds',...CHRONICLE_DURATION_KEYS]},
 ];

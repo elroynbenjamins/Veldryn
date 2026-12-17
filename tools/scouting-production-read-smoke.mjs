@@ -21,7 +21,7 @@ const keys=await keysResponse.json();
 const service=Array.isArray(keys)?keys.find(k=>k.name==='service_role'&&typeof k.api_key==='string')?.api_key:undefined;
 assert.ok(service,'Production QA admin key unavailable');
 const lookup=await fetch('https://api.supabase.com/v1/projects/nyjwigipamnvpdvpauuv/database/query',{method:'POST',headers:managementHeaders,body:JSON.stringify({query:`select id::text,raw_app_meta_data->>'scouting_qa' as scouting_qa from auth.users where email='${email}'`,read_only:true}),signal:AbortSignal.timeout(20000)});
-assert.equal(lookup.status,200,'Production QA identity lookup unavailable');
+assert.ok(lookup.ok,'Production QA identity lookup unavailable: HTTP '+lookup.status);
 const matches=await lookup.json();
 assert.ok(Array.isArray(matches)&&matches.length<=1);
 const existing=matches[0]?.id;

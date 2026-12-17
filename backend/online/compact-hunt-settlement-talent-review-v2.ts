@@ -7,7 +7,7 @@ import type {GameState} from '../../apps/mobile/src/core/types';
 import type {CompactHuntSettlementObservationV2,CompactHuntIncomingReviewV2,CompactHuntRecoveryReviewV2} from '../../apps/mobile/src/core/compact-hunt-settlement-observation-v2';
 import {readGameplayTreeV2,type GameplayTalentAllocationReadV2} from './gameplay-tree-authority-v2';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft} from '../src/server/combat/v2/stat-tree-talent-authority-draft';
-import {createTalentRuntimeDraft,eligibleTalentSourceDraft,type TalentEventDraft,type TalentIntentDraft} from '../src/server/combat/v2/stat-tree-talent-runtime-draft';
+import {createTalentRuntimeDraft,restoreTalentRoomCheckpointDraft,exportTalentRoomCheckpointDraft,eligibleTalentSourceDraft,type TalentEventDraft,type TalentIntentDraft} from '../src/server/combat/v2/stat-tree-talent-runtime-draft';
 import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft} from '../src/server/combat/v2/stat-tree-talent-synergy-draft';
 import {createTalentBarrierLedgerDraft,type TalentBarrierEventDraft} from '../src/server/combat/v2/stat-tree-talent-barrier-draft';
 import {reconcileGemTalentReductionDraft} from '../src/server/combat/v2/stat-tree-gem-synergy-draft';
@@ -16,8 +16,9 @@ type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
 type Scope=Omit<TalentAllocationDraft,'encounterId'>;
 const fail=(reason:string):never=>{throw Error('compact_settlement_talent_review_'+reason);};
 /** Only internal observations may be passed here; never a public payload.
- * Candidate state starts at each enemy boundary; mid-enemy histories are
- * intentionally rejected by the authenticated entrypoint. */
+ * Enemy-specific transient effects end at each enemy boundary. Cooldowns
+ * carry on the existing absolute hunt clock; no fresh enemy resets a proc.
+ * Mid-enemy histories still require a trusted in-process review. */
 export function createCompactSettlementIntentReviewV2(scope:Scope){
  if(process.env.NODE_ENV==='production')return fail('private');
  let encounter=-1,sequence=0,lastAt=0;
@@ -35,8 +36,13 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
  function enter(next:number,atMs:number){
   if(!Number.isFinite(atMs)||atMs+1e-4<lastAt||!Number.isSafeInteger(next)||next<0||next<encounter)return fail('event_scope');
   lastAt=Math.max(lastAt,atMs);
-  if(next!==encounter){flush();barriers.expire(atMs,()=>false);pending=[];encounter=next;sequence=0;windows.clear();
-   token=issueTalentAuthorityDraft({...scope,encounterId:'compact-shadow:'+encounter});runtime=createTalentRuntimeDraft(token);}
+  if(next!==encounter){
+   const clock=Math.round(lastAt);
+   const carry=encounter>=0?exportTalentRoomCheckpointDraft(token,runtime.checkpointRoom(clock)):undefined;
+   flush();barriers.expire(atMs,()=>false);pending=[];encounter=next;sequence=0;windows.clear();
+   token=issueTalentAuthorityDraft({...scope,encounterId:'compact-shadow:'+encounter});
+   runtime=carry?createTalentRuntimeDraft(token,restoreTalentRoomCheckpointDraft(token,carry),clock):createTalentRuntimeDraft(token);
+  }
  }
  const beforeIncoming:CompactHuntIncomingReviewV2=event=>{
   enter(event.encounter,event.atMs);

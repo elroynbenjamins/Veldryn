@@ -12,7 +12,7 @@ import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {totalXpAtLevel,characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import type {GameState,ClassId} from '../../../apps/mobile/src/core/types';
-import {CLASS_NAMES_V2,SKILL_CONCEPT_IDENTITY_V2,capstoneIdV2,passiveIdV2,serverBuildCatalogV2,specializationIdV2} from '../../src/server/combat/v2/skill-catalog';
+import {CLASS_NAMES_V2,SKILL_CONCEPT_IDENTITY_V2,SKILL_IDENTITIES_V2,capstoneIdV2,passiveIdV2,serverBuildCatalogV2,specializationIdV2} from '../../src/server/combat/v2/skill-catalog';
 import {completeUnlockedSkillSlotsV2} from '../../src/server/combat/v2/build-contract';
 import {createCraftedGearInstance} from '../../../apps/mobile/src/core/crafted-gear-instances';
 import {itemDef} from '../../../apps/mobile/src/content/items';
@@ -452,6 +452,21 @@ function verifiedGameplaySkillSelection(){
  assert.equal(assertCompactRuntimeSupportV2(conditional,'hunt'),conditional,'single-hit Relentless Arrows has an actual hit counter');
  assert.equal(assertCompactRuntimeSupportV2(conditional,'story'),conditional);
  assert.throws(()=>assertCompactRuntimeSupportV2({...conditional,direct:[{...conditional.direct[0],damage:[...conditional.direct[0].damage,...conditional.direct[0].damage]}]},'hunt'),/reactive_or_conditional_passive/,'multi-hit aggregation remains gated');
+ // A pure coefficient talent is already part of the selected authored cast.
+ // Requiring a separate reactive rank would falsely report the applied talent
+ // as omitted. Preserve the actual multiplier and do not double count it.
+ const titan={specializationId:'v2:spec:ravager:berserker',capstoneId:null,activeSkills:[{skillId:'v2:skill:ravager:titan_swing',variantId:'v2:skill:ravager:titan_swing:brutal'}],talentRanks:{},signaturePassiveIds:[]};
+ const titanBase=compileGameplayCompactSkillsV2('RAVAGER',40,titan);
+ for(const rank of [1,2,3]){
+  const heavy=compileGameplayCompactSkillsV2('RAVAGER',40,{...titan,talentRanks:{'v2:passive:ravager:heavy_hands':rank}});
+  assert.equal(heavy.passiveRanks?.['v2:passive:ravager:heavy_hands'],undefined);
+  assert.ok(Math.abs(heavy.direct[0].damage[0].coeff-titanBase.direct[0].damage[0].coeff*(1+.03*rank))<.000002);
+  for(const lane of ['hunt','story'] as const){
+   const projected=projectCompactRuntimeSupportV2(heavy,lane);
+   assert.ok(!projected.omitted.includes('passive:v2:passive:ravager:heavy_hands'));
+   assert.deepEqual(projected.profile.direct[0].damage,heavy.direct[0].damage,'frozen coefficient preserved');
+  }
+ }
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);
@@ -1094,6 +1109,56 @@ async function levelledSkillReadback(){
  }
  assert.equal(probed,198,'nine classes, two capstones and nine talent nodes each, in two lanes');
  console.log('PASS: every authored capstone and talent branch on all nine classes starts combat in both lanes ('+probed+' probed, '+reduced+' partly unimplemented)');
+ // Expanded release inventory, not a claim of full parity. Every variant is
+ // paired with two other default skills, each specialization, each solo lane.
+ // Every talent rank is likewise probed in a complete legal three-skill build.
+ // Explicit compiler failures are counted separately from supported subsets.
+ const matrix:Record<string,{full:number;partial:number;blocked:number;reasons:Record<string,number>}>=Object.create(null);
+ let variantCases=0,talentCases=0,capstoneCases=0;
+ for(const [classId,className] of Object.entries(CLASS_NAMES_V2) as [ClassId,string][]){
+  const identity=SKILL_CONCEPT_IDENTITY_V2[className as keyof typeof SKILL_CONCEPT_IDENTITY_V2];
+  const skills=SKILL_IDENTITIES_V2.filter(s=>s.classId===classId);
+  const defaults=skills.slice(0,3).map(s=>({skillId:s.id,variantId:s.variants[0].id}));
+  const probe=(kind:string,selection:{specializationId:string;capstoneId:string|null;activeSkills:{skillId:string;variantId:string}[];talentRanks:Record<string,number>;signaturePassiveIds:string[]})=>{
+   assert.equal(selection.activeSkills.length,3);
+   for(const lane of ['hunt','story'] as const){
+    const row=matrix[classId+'/'+lane+'/'+kind]??={full:0,partial:0,blocked:0,reasons:{}};
+    try{
+     const profile=compileGameplayCompactSkillsV2(classId,60,selection);
+     const projected=projectCompactRuntimeSupportV2(profile,lane);
+     assertCompactRuntimeSupportV2(projected.profile,lane);
+     if(projected.omitted.length)row.partial++;else row.full++;
+     for(const reason of new Set(projected.omitted.map(x=>x.split(':')[0])))row.reasons[reason]=(row.reasons[reason]??0)+1;
+    }catch(error){
+     // An authored legal selection that cannot compile is a blocked case,
+     // not a successful projected subset. Retain the concrete cause for QA.
+     row.blocked++;
+     const reason=error instanceof Error?error.message:String(error);
+     row.reasons[reason]=(row.reasons[reason]??0)+1;
+    }
+   }
+  };
+  for(const [specName,capstoneName] of identity.s){
+   const specializationId=specializationIdV2(classId,specName);
+   const base={specializationId,capstoneId:null,activeSkills:defaults,talentRanks:{},signaturePassiveIds:[]};
+   for(const skill of skills)for(const variant of skill.variants){
+    const activeSkills=[{skillId:skill.id,variantId:variant.id},...skills.filter(s=>s.id!==skill.id).slice(0,2).map(s=>({skillId:s.id,variantId:s.variants[0].id}))];
+    probe('variant',{...base,activeSkills});variantCases+=2;
+   }
+   for(const branch of identity.p as readonly (readonly string[])[])for(let j=0;j<branch.length;j++)for(const rank of [1,2,3]){
+    const talentRanks:Record<string,number>={};
+    for(let k=0;k<=j;k++)talentRanks[passiveIdV2(classId,branch[k])]=k===j?rank:k===1?2:1;
+    probe('talent',{...base,talentRanks});talentCases+=2;
+   }
+   probe('capstone',{...base,capstoneId:capstoneIdV2(classId,capstoneName)});capstoneCases+=2;
+  }
+ }
+ assert.equal(variantCases,648);
+ assert.equal(talentCases,972);
+ assert.equal(capstoneCases,36);
+ const totals=Object.values(matrix).reduce((a,r)=>({full:a.full+r.full,partial:a.partial+r.partial,blocked:a.blocked+r.blocked}),{full:0,partial:0,blocked:0});
+ assert.equal(totals.full+totals.partial+totals.blocked,variantCases+talentCases+capstoneCases);
+ console.log('COMPACT_SKILL_RELEASE_INVENTORY '+JSON.stringify({variantCases,talentCases,capstoneCases,totals,matrix}));
  console.log('PASS: reported legacy Dreadguard selection validates and starts without relaxing the runtime capability gate');
  console.log('PASS: authenticated levelled skill readback and three selected skills reach supported combat compiler');
 }

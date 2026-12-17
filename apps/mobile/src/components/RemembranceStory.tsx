@@ -83,7 +83,8 @@ export function RemembranceStory({view,reduceMotion,onClose}:{view:Ready;reduceM
       <Text style={s.featureLabel}>{t(metric.key)}</Text>
       <Provenance metric={metric} language={language} t={t} color={palette.soft}/>
      </View>:null}
-     {support.length>0?<View style={s.support}>{support.map(m=><View key={m.key} style={s.statRow}>
+     {chapter.id==='closing'&&support.length>0?<View style={s.support}><Text style={[s.label,{color:palette.soft}]}>{t('storyYearHighlights')}</Text><View style={[s.summaryGrid,compact&&s.summaryStack]}>{support.map(m=><View key={m.key} style={[s.summaryTile,compact&&s.summaryTileWide,{borderColor:palette.accent+'55'}]}><Text style={[s.summaryValue,{color:palette.accent}]}>{storyMetricValue(m,language)}</Text><Text style={s.statLabel}>{t(m.key)}</Text><Provenance metric={m} language={language} t={t} color={palette.soft}/></View>)}</View></View>:null}
+     {chapter.id!=='closing'&&support.length>0?<View style={s.support}>{support.map(m=><View key={m.key} style={s.statRow}>
       <View style={s.statCopy}><Text style={s.statLabel}>{t(m.key)}</Text><Provenance metric={m} language={language} t={t} color={palette.soft}/></View>
       <Text style={[s.statValue,{color:palette.accent}]}>{storyMetricValue(m,language)}</Text>
      </View>)}</View>:null}
@@ -110,6 +111,7 @@ const s=StyleSheet.create({
  content:{flexGrow:1,justifyContent:'center',padding:22,gap:15},contentCompact:{padding:14,gap:10},hero:{width:'100%',aspectRatio:900/318},iconFrame:{width:68,height:68,borderRadius:20,borderWidth:1,alignItems:'center',justifyContent:'center',alignSelf:'flex-start',backgroundColor:'#FFFFFF12'},
  heading:{fontSize:34,fontWeight:'900',letterSpacing:-.7},headingShort:{fontSize:28},copy:{fontSize:15,lineHeight:22},opening:{gap:7,paddingVertical:6},year:{fontSize:60,fontWeight:'900',letterSpacing:-2},label:{fontSize:13,fontWeight:'800'},date:{color:'#FFFFFF',fontSize:19,fontWeight:'800'},
  featured:{borderTopWidth:1,paddingTop:14,gap:5},big:{fontSize:44,fontWeight:'900',letterSpacing:-1,fontVariant:['tabular-nums']},bigCompact:{fontSize:34},featureLabel:{fontSize:19,fontWeight:'800',color:'#FFFFFF'},provenance:{fontSize:11,lineHeight:16},disclaimer:{marginTop:4},
+ summaryGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:8},summaryStack:{flexDirection:'column'},summaryTile:{width:'48%',padding:12,borderWidth:1,borderRadius:12,backgroundColor:'#FFFFFF08',gap:4},summaryTileWide:{width:'100%'},summaryValue:{fontSize:24,fontWeight:'900',fontVariant:['tabular-nums']},
  support:{gap:8},statRow:{paddingVertical:7,borderBottomWidth:1,borderBottomColor:'#FFFFFF25',flexDirection:'row',alignItems:'center',gap:10,flexWrap:'wrap'},statCopy:{flex:1,minWidth:100,gap:3},statLabel:{fontSize:14,fontWeight:'700',color:'#FFFFFF'},statValue:{fontSize:17,fontWeight:'900',fontVariant:['tabular-nums']},
  topHighlight:{fontSize:18,fontWeight:'900'},rankRow:{flexDirection:'row',gap:9,alignItems:'center',paddingVertical:4,flexWrap:'wrap'},rankIndex:{fontSize:18,fontWeight:'900',width:20},track:{height:5,borderRadius:3,backgroundColor:'#FFFFFF22',overflow:'hidden'},fill:{height:5,borderRadius:3},
  ticket:{width:150,height:105,alignSelf:'center'},controls:{flexDirection:'row',gap:8},controlsCompact:{flexDirection:'column'},control:{flex:1,minHeight:48},controlCompact:{flex:0},skip:{alignSelf:'center',minHeight:44,justifyContent:'center',paddingHorizontal:10},skipText:{color:'#E2D6F0',fontSize:13,fontWeight:'700',textAlign:'center'},

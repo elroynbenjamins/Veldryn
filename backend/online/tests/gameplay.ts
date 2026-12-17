@@ -245,7 +245,7 @@ async function telemetryDoesNotDelayResponse(){
 async function confirmedTreeReadback(){
  const accountId='tree-owner';
  let state=createCharacter(newGame(0),'WAYFINDER','Tree Readback');
- state={...state,character:awardClassSkillXp(state.character!,10000).character};
+ state={...state,character:awardClassSkillXp(state.character!,100000).character};
  const characterId=state.character!.id,level=combinedClassCombatSkillProgress(state.character!).level;
  const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyBps')!;
  assert.ok(root&&level>1&&level<=60);

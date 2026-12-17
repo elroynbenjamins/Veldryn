@@ -3,7 +3,8 @@ import {AppState} from 'react-native';
 import {useAuthSession} from './AuthSessionProvider';
 import {supabase} from './supabase';
 import {versionedFetch as fetch} from './versioned-fetch';
-import {REMEMBRANCE_2026 as season} from '../content/remembrance-policy';
+import {REMEMBRANCE_2026 as season,remembrancePhase,REMEMBRANCE_VOUCHERS} from '../content/remembrance-policy';
+import {remembranceOffer} from '../content/remembrance-catalog';
 import type {RemembranceFestivalView,ChronicleView} from '../content/remembrance-view';
 declare const process:{env:Record<string,string|undefined>};
 export const remembranceEnabled=process.env.EXPO_PUBLIC_REMEMBRANCE_2026==='true';
@@ -36,8 +37,17 @@ export function useRemembrance(mode:Mode,visible:boolean){
     if(mode==='remembrance'){
      const v=view as RemembranceFestivalView;
      if(v.accountId!==accountId||v.year!==2026||!Number.isSafeInteger(v.serverNowMs)||v.serverNowMs<season.startsAtMs||v.serverNowMs>=season.claimsEndAtMs||v.claimsEndAtMs!==season.claimsEndAtMs||
-       !['festival','claiming'].includes(v.phase)||!Array.isArray(v.offers)||!v.remaining||!v.chronicle)throw Error('remembrance_invalid_view');
+       v.phase!==remembrancePhase(season,v.serverNowMs)||!Array.isArray(v.offers)||!v.remaining||!v.chronicle)throw Error('remembrance_invalid_view');
+     if(Object.entries(REMEMBRANCE_VOUCHERS).some(([kind,max])=>{const n=v.remaining[kind as keyof typeof REMEMBRANCE_VOUCHERS];return !Number.isSafeInteger(n)||n<0||n>max;}))throw Error('remembrance_invalid_balance');
+     const seen=new Set<string>();
+     for(const offer of v.offers){
+      if(!offer||typeof offer.rewardId!=='string'||!remembranceOffer(season.year,offer.rewardId)||seen.has(offer.rewardId)||!['available','owned','spent','closed','ineligible'].includes(offer.status))throw Error('remembrance_invalid_offer');
+      seen.add(offer.rewardId);
+     }
      if(v.chronicle.status==='ready'&&v.serverNowMs<season.revealAtMs)throw Error('chronicle_early_reveal');
+     if(v.chronicle.status==='ready'&&(v.chronicle.year!==season.year||v.chronicle.cutoffAtMs!==season.revealAtMs||!Array.isArray(v.chronicle.metrics)))throw Error('chronicle_invalid_view');
+     if(v.chronicle.status==='sealed'&&(v.chronicle.revealsAtMs!==season.revealAtMs||v.chronicle.serverNowMs!==v.serverNowMs||v.serverNowMs>=season.revealAtMs))throw Error('chronicle_invalid_view');
+     if(v.chronicle.status==='pending'&&(v.chronicle.revealsAtMs!==season.revealAtMs||v.serverNowMs<season.revealAtMs))throw Error('chronicle_invalid_view');
     }else{
      const v=view as Extract<ChronicleView,{status:'ready'}>;
      if(v.status!=='ready'||v.year!==2026||v.cutoffAtMs!==season.revealAtMs||!Array.isArray(v.metrics))throw Error('chronicle_invalid_view');
@@ -61,7 +71,8 @@ export function useRemembrance(mode:Mode,visible:boolean){
   if(!scope)return;
   if(AppState.currentState==='active'||AppState.currentState===null)void refresh(false).catch(()=>{});
   // Retry a failed initial read or a not-yet-released event without requiring
-  // navigation away. Once the festival view is visible its screen owns refresh.
+  // navigation away or waiting for the ordinary gameplay snapshot to change.
+  // Once the festival view is visible its screen owns refresh.
   const tick=()=>{if(AppState.currentState==='active'&&active.current===scope&&!entryRef.current?.view)void refresh(false).catch(()=>{});};
   let timer:ReturnType<typeof setInterval>|undefined;
   const stop=()=>{if(timer!==undefined){clearInterval(timer);timer=undefined;}};

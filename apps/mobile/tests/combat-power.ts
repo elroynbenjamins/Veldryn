@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -546,6 +546,41 @@ equal(compactPopTickV2(restoredTimed.hots,1999),undefined,'HoT cannot heal befor
 equal(compactPopTickV2(restoredTimed.hots,2000)?.amount,10,'HoT has actual scheduled restorative output');
 equal(compactPopTickV2(restoredTimed.hots,2000),undefined,'same elapsed tick cannot be consumed twice');
 console.log('PASS timed skill refresh, exact enemy HP, persisted shield absorption and periodic recovery');
+// Rupture consumes only a live owned DoT. Its authored coefficient, not
+// already amplified periodic damage, determines the extra original strike.
+const ruptureSkill:CompactSkillV2={...directProfile.direct[0],id:'HX_RUPTURE_TEST',name:'Rupture',priority:10,cooldownMs:4000,consumeOwnedDotFraction:.35};
+const longDot:CompactSkillV2={...dotProfile.direct[0],id:'HX_DOT_TEST',name:'Long Thread',priority:20,cooldownMs:60000,dots:[{coeff:.2,channel:'shadow',durationMs:12000,tickMs:2000}]};
+const ruptureQueue:CompactPeriodicV2[]=[];
+compactApplyPeriodicV2(ruptureQueue,compactDotEntriesV2(longDot,1000,100,undefined,5,false,true));
+compactPopTickV2(ruptureQueue,3000);
+const ordinaryRupture=compactConsumeOwnedDotV2(ruptureQueue,3500,ruptureSkill)!;
+equal(ordinaryRupture.ticks,5,'remaining original ticks only');
+ok(Math.abs(ordinaryRupture.coefficient-.35)<1e-10,'no repeated periodic modifier or already elapsed tick');
+equal(ruptureQueue.length,0,'consumed DoT cannot tick again');
+equal(compactConsumeOwnedDotV2(ruptureQueue,3500,ruptureSkill),undefined,'no repeat consumption');
+const capQueue=compactDotEntriesV2({...longDot,dots:[{...longDot.dots![0],coeff:1}]},1000,30,undefined,1,false,true);
+equal(compactConsumeOwnedDotV2(capQueue.map(e=>({...e})),1500,ruptureSkill)?.coefficient,.65,'ordinary damage cap');
+equal(compactConsumeOwnedDotV2(capQueue.map(e=>({...e})),1500,ruptureSkill,true)?.coefficient,.35,'boss damage cap');
+equal(compactConsumeOwnedDotV2(capQueue.map(e=>({...e})),13000,ruptureSkill),undefined,'expired effect cannot be consumed');
+equal(compactConsumeOwnedDotV2(capQueue.map(e=>({...e})),3000,ruptureSkill),undefined,'a due tick must settle before consumption');
+equal(compactConsumeOwnedDotV2(compactDotEntriesV2(longDot,1000,30,undefined),1500,ruptureSkill),undefined,'old or nonowned queue entry lacks authored receipt');
+ok(Math.abs(compactRuptureDamageV2(70,.35,'shadow',undefined)-35)<1e-10,'conversion uses compact basic coefficient units');
+const ruptureProfile:CompactSkillProfileV2={...directProfile,classId:'HEXWEAVER',resource:'threads',offenseCapstoneTimeline:true,direct:[longDot,ruptureSkill],selectedIds:[longDot.id,ruptureSkill.id]};
+assertCompactRuntimeSupportV2(ruptureProfile,'hunt');
+const ruptureOptions={...huntOptions,monsterHp:6000,hitChance:.99,compactSkills:ruptureProfile};
+const rupturePlan=regionalHuntPlan(ruptureOptions);
+const ruptureHit=rupturePlan.strikes.find(s=>s.rupture);
+ok(!!ruptureHit&&ruptureHit.damage>0&&ruptureHit.activeAbility?.id===ruptureSkill.id,'actual original strike consumes DoT');
+ok(!rupturePlan.strikes.some(s=>s.atSeconds>ruptureHit!.atSeconds&&s.atSeconds<ruptureHit!.atSeconds+20&&s.activeAbility?.id===longDot.id),'consumed DoT no longer ticks');
+const baselineRupture=regionalHuntPlan({...ruptureOptions,compactSkills:{...ruptureProfile,direct:[longDot,{...ruptureSkill,consumeOwnedDotFraction:undefined}]}});
+const sameCast=baselineRupture.strikes.find(s=>s.atSeconds===ruptureHit!.atSeconds&&s.activeAbility?.id===ruptureSkill.id);
+ok(!!sameCast&&ruptureHit!.damage>sameCast.damage,'converted remainder increases original hit');
+equal(regionalHuntPlan({...ruptureOptions,compactSkills:JSON.parse(JSON.stringify(ruptureProfile))}),rupturePlan,'Rupture replay stable');
+for(let seed=0;seed<8;seed++){
+ const misses=regionalHuntPlan({...ruptureOptions,seed:'rupture-miss-'+seed,hitChance:.55});
+ ok(!misses.strikes.some(s=>s.missed&&s.rupture),'missed cast cannot consume status');
+}
+console.log('PASS actual Rupture consumption, remaining ticks, boss/ordinary caps, no miss consumption and replay');
 
 const modSkill:CompactSkillV2={...directProfile.direct[0],modifiers:[{subject:'enemy',tag:'damage_done',value:-.1,durationMs:5000},{subject:'enemy',tag:'damage_taken',value:.2,durationMs:5000}]};
 const activeModifiers:CompactActiveModifierV2[]=[];

@@ -151,8 +151,9 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  const pet=selection?.kind==='pet'?[...EVENT_PET_COLLECTIBLES,...FROSTFALL_PETS].find(row=>row.id===selection.reward.id):undefined;
  const companion=selection?.kind==='companion'?EVENT_COMPANIONS.find(row=>row.id===selection.reward.id):undefined;
  return <View style={s.root}><ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.page}>
-  {remembranceHeroHasTitle?<View style={[s.artHero,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
+  {tab==='shop'?<Panel accentColor={C.selectionLine}><Text style={[s.eyebrow,{color:C.accent}]}>2026 / 2027</Text><Text style={[s.heading,{color:C.text}]}>{t('title')}</Text><Text style={[s.copy,{color:C.muted}]}>{t('expires')} {date(view.claimsEndAtMs,language)} · 00:00 UTC</Text></Panel>:remembranceHeroHasTitle?<View style={[s.artHero,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
    <Image source={remembranceHero} resizeMode="contain" accessibilityLabel={t('title')} style={s.heroGraphic}/>
+   <Text style={[s.heroDate,{color:C.text}]}>{t('subtitle')}</Text>
    <Text style={[s.heroDate,{color:C.accent}]}>2026 / 2027 · {date(REMEMBRANCE_2026.startsAtMs,language)} – {date(REMEMBRANCE_2026.endsAtMs-1,language)} UTC</Text>
   </View>:<ImageBackground source={remembranceHero} resizeMode="cover" style={[s.hero,{borderColor:C.selectionLine}]} imageStyle={s.heroImage}>
    <View style={s.shade}/><View style={s.heroCopy}>
@@ -178,6 +179,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
      {remembranceTickets[k]?<Image accessible={false} source={remembranceTickets[k]} style={[s.ticket,!two&&s.ticketCompact]} resizeMode="contain"/>:null}
      <View style={[s.voucherCopy,!two&&s.voucherCopyRow]}><Text style={[s.large,{color:view.remaining[k]>0?C.accent:C.muted}]}>{view.remaining[k]}/{REMEMBRANCE_VOUCHERS[k]}</Text><Text style={[s.meta,{color:C.text,textAlign:two?'center':'left'}]}>{t(k)}</Text></View>
     </Pressable>)}</View>
+    <View style={[s.detailRow,{justifyContent:'space-between'}]}><Text style={[s.meta,{color:C.muted}]}>{t('owned')} {visible.filter(row=>row.status==='owned').length}/{visible.length}</Text><Text style={[s.meta,{color:C.accent}]}>{t('available')} {visible.filter(row=>row.status==='available').length}</Text></View>
     {view.phase==='claiming'?<Text style={[s.copy,{color:C.warning}]}>{t('claimPeriod')}</Text>:null}
     <Text style={[s.meta,{color:C.muted}]}>{t('expires')} {date(view.claimsEndAtMs,language)} · 00:00 UTC</Text>
    </Panel>

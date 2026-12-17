@@ -5,9 +5,12 @@ import type {ClassIdV2} from '../build-contract';
 import {RESOURCE_BY_CLASS_V2,RESOURCE_CAP_V2} from '../class-resource-policy-v2';
 import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../stat-tree-constellation.generated';
 import {MAJOR_TALENT_DRAFTS,majorTalentNodeId} from '../stat-tree-major-talent-draft';
-import {authorizeTalentMitigationReview,issueTalentPartyReviewAuthority,issueTalentMitigationReviewAuthority,supportsTalentPartyReview} from '../stat-tree-talent-mitigation-review';
-import {fixture,actor,strike,heal,barrier} from './stat-tree-talent-solo-fixtures';
+import {authorizeTalentMitigationReview,issueTalentPartyReviewAuthority,issueTalentMitigationReviewAuthority,issueTalentNativeGemReviewAuthority,authorizeTalentNativeGemPair,verifyTalentNativeGemEquipment,supportsTalentPartyReview} from '../stat-tree-talent-mitigation-review';
+import {fixture,actor,strike,heal,barrier,debuff} from './stat-tree-talent-solo-fixtures';
 import type {TalentAllocationDraft} from '../stat-tree-talent-authority-draft';
+import type {PrivateDamageGemAuthorityV2} from '../effect-gem-private-damage-authority';
+import type {EnemyV2EngineAuthority} from '../enemy-engine-authority';
+import type {EquipmentV2TraitEngineAuthority,VerifiedV2EquipmentEffectSource} from '../equipment-trait-engine-authority';
 const close=(a:number,b:number,msg?:string)=>assert.ok(Math.abs(a-b)<1e-8,msg??a+' != '+b);
 function party(specs:readonly [string,ClassIdV2,string?][]){
  const input=fixture(specs[0][1],[strike,heal,barrier]);
@@ -16,8 +19,9 @@ function party(specs:readonly [string,ClassIdV2,string?][]){
   selectedNodeIds:node?statTreeRouteV2(statTreeV2(cls),new Set<string>(),cls+':'+node):[]}));
  return {input,allocations};
 }
-function ready(specs:readonly [string,ClassIdV2,string?][]){
- const {input,allocations}=party(specs),token=issueTalentPartyReviewAuthority(input,allocations);
+function ready(specs:readonly [string,ClassIdV2,string?][],prepare?:(input:CombatInput,allocations:TalentAllocationDraft[])=>void){
+ const {input,allocations}=party(specs);prepare?.(input,allocations);
+ const token=issueTalentPartyReviewAuthority(input,allocations);
  const rt=authorizeTalentMitigationReview(input,token)!;
  const players=input.players.map(actor),enemy=actor(input.enemies[0]),events:CombatEvent[]=[];
  rt.bindActors([...players,enemy]);
@@ -98,6 +102,50 @@ for(const [cls,node] of [['BASTION','2:b2m'],['DAWNKEEPER','2:b2m']] as const){
  const fake=actor(q.get('a').definition);
  q.rt.begin(200,fake,'strike',q.events);q.rt.spend(200,fake,strike,5,5,q.events);q.rt.finish(fake,'strike');
  assert.ok(!q.events.length);
+}
+{
+ const q=ready([['a','BASTION','2:b2m'],['b','BASTION','2:b2m'],['c','BASTION','2:b2m'],['target','RAVAGER']],(_input,allocations)=>{
+  const tree=statTreeV2('BASTION'),extra=statTreeRouteV2(tree,new Set<string>(), 'BASTION:2:b0n');
+  for(let i=0;i<3;i++)allocations[i]={...allocations[i],selectedNodeIds:[...new Set([...allocations[i].selectedNodeIds,...extra])]};
+ });
+ const target=q.get('target');target.hp=1600;q.hit(target,0,200);
+ close(q.rt.availableShield(0,target),525);
+ q.spend(q.get('a'),100);close(q.rt.availableShield(100,target),600,'shared cap across distinct owners and triggers');
+ q.spend(q.get('b'),200);q.spend(q.get('c'),200);close(q.rt.availableShield(200,target),600);
+ q.rt.tick(4000,q.get('a'),q.events);close(q.rt.availableShield(4000,target),75,'only unexpired residual grant remains');
+}
+{
+ const q=ready([['a','DREADGUARD','1:b0n'],['b','DREADGUARD','1:b0n'],['target','RAVAGER']],input=>{for(const p of input.players.slice(0,2))p.abilities.push(structuredClone(debuff));});
+ for(const id of ['a','b']){const owner=q.get(id);q.rt.begin(0,owner,'debuff',q.events);q.rt.debuff(0,owner,q.enemy,'debuff',q.events);q.rt.finish(owner,'debuff');}
+ q.rt.begin(100,q.enemy,'BASIC',q.events);
+ close(q.rt.before(100,q.enemy,q.get('target'),'BASIC'),.0375,'distinct owner debuffs use diminishing shared reduction');
+ close(q.rt.before(100,q.enemy,q.get('a'),'BASIC'),.0375);q.rt.finish(q.enemy,'BASIC');
+}
+{
+ const q=ready([['owner','BASTION','2:b2m'],['first','RAVAGER'],['second','KNIFE_DANCER']]);
+ const first=q.get('first'),second=q.get('second');first.hp=second.hp=1600;
+ q.rt.begin(100,q.enemy,'BASIC',q.events);
+ first.hp=1400;q.rt.after(100,q.enemy,first,'BASIC',200,q.events);
+ second.hp=1300;q.rt.after(100,q.enemy,second,'BASIC',300,q.events);
+ q.rt.finish(q.enemy,'BASIC');
+ close(q.rt.availableShield(100,first),175);close(q.rt.availableShield(100,second),0,'one rescue per native action');
+}
+{
+ // Pair binder only: synthetic opaque values are never accepted as real gem
+ // or equipment authorities by the engine's independent issuers.
+ const {input,allocations}=party([['a','BASTION'],['b','WAYFINDER'],['c','KNIFE_DANCER'],['d','DAWNKEEPER']]);
+ const pair={gem:{} as PrivateDamageGemAuthorityV2,enemy:{} as EnemyV2EngineAuthority,equipment:{} as EquipmentV2TraitEngineAuthority};
+ const token=issueTalentNativeGemReviewAuthority(input,allocations,pair);
+ assert.equal(authorizeTalentNativeGemPair(input,token,pair.gem,pair.enemy,pair.equipment),true);
+ assert.equal(authorizeTalentNativeGemPair(input,issueTalentPartyReviewAuthority(input,allocations),pair.gem,pair.enemy,pair.equipment),false);
+ assert.throws(()=>authorizeTalentNativeGemPair(input,token,undefined,pair.enemy,pair.equipment),/mixed_gem_identity/);
+ assert.throws(()=>authorizeTalentNativeGemPair({...input},token,pair.gem,pair.enemy,pair.equipment),/identity/);
+ const gear=new Map(allocations.map(a=>[a.actorId,{accountId:a.accountId,characterId:a.characterId,revision:a.revision} as VerifiedV2EquipmentEffectSource]));
+ verifyTalentNativeGemEquipment(token,gear);
+ const first=allocations[0],source=gear.get(first.actorId)!;
+ gear.set(first.actorId,{...source,revision:source.revision+1});
+ assert.throws(()=>verifyTalentNativeGemEquipment(token,gear),/mixed_gem_build_identity/);
+ gear.delete(first.actorId);assert.throws(()=>verifyTalentNativeGemEquipment(token,gear),/mixed_gem_scope/);
 }
 assert.equal(MAJOR_TALENT_DRAFTS.filter(r=>supportsTalentPartyReview(r.trigger,r.action)).length,81);
 for(const row of MAJOR_TALENT_DRAFTS){

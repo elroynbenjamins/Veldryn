@@ -67,4 +67,24 @@ assert.ok(Array.isArray(snapshot.character.retainedRegionIds));
 assert.ok(Array.isArray(snapshot.character.discoveredRouteIds));
 assert.ok(Array.isArray(snapshot.assignments));
 assert.equal(snapshot.legacyReports,0);
+// The production release workflow opts in to testing the exact mobile board
+// contract. The dedicated QA account may legitimately have no eligible offers.
+if(env.SCOUTING_EXPECT_ROTATING_BOARD==='true'){
+ const board=snapshot.expeditionBoard;
+ assert.ok(board&&Number.isSafeInteger(board.rotation),'Rotating board missing');
+ assert.equal(board.expiresAt,(board.rotation+1)*8*3600000);
+ assert.ok(Array.isArray(board.offers)&&board.offers.length<=6);
+ assert.equal(new Set(board.offers.map(o=>o.offerId)).size,board.offers.length);
+ for(const offer of board.offers){
+  assert.ok(offer.template?.id&&typeof offer.routeAvailableForCharacter==='boolean');
+  assert.ok(Number.isInteger(offer.rareDiscoveryBps)&&offer.rareDiscoveryBps>=10&&offer.rareDiscoveryBps<=200);
+ }
+ const again=await get('scouting/scouting?characterId='+encodeURIComponent(game.state.character.id));
+ assert.equal(again.status,200);
+ const next=(await again.json()).expeditionBoard;
+ assert.ok(next);
+ if(next.rotation===board.rotation&&board.offers.length)assert.deepEqual(next.offers,board.offers,'Board rerolled within period');
+ console.log(JSON.stringify({rotatingBoard:true,rotation:board.rotation,offers:board.offers.length,expiresAt:board.expiresAt}));
+}
+
 console.log(JSON.stringify({scoutingStatus:true,gameplayGateway:true,scoutingSnapshot:true,productionClientVersion:version,qaAccount:existing?'reused':'created',readOnlyAfterCharacterSetup:true}));

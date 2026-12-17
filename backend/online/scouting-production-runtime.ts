@@ -15,9 +15,9 @@ export async function scoutingProductionAvailable(pool:ScoutingPgPool):Promise<b
   return rows.length===1&&rows[0].phase==='scouting'&&rows[0].gates_passed===true&&rows[0].released===true&&rows[0].policy_version==='full-scouting-hosted-v1';
  });
 }
-export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
+export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;rotatingExpeditions?:boolean;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
  const db=createScoutingHostedDatabaseCandidate(input.pool,'production');
- const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true,undefined,true);
+ const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true,undefined,true,input.rotatingExpeditions===true);
  // The server-authenticated identity binds every SQL transaction. No client
  // account selector, service-role credentials or staging role may enter it.
  const migrate=async(accountId:string)=>{

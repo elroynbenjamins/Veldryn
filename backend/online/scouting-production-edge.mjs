@@ -1,7 +1,7 @@
 // Production-only public path. Auth and database-owned gate are both required.
 import {createScoutingProductionRuntime,scoutingProductionAvailable} from './scouting-production-runtime';
 import {openScoutingProductionPool} from './scouting-production-pool.mjs';
-import {supportsScoutingQaClient} from './scouting-hosted-route-candidate';
+import {supportsScoutingQaClient,supportsRotatingExpeditionClient} from './scouting-hosted-route-candidate';
 import {releasePolicyLoader,withReleaseGate} from './release-gate';
 const production='https://nyjwigipamnvpdvpauuv.supabase.co';
 const env=name=>Deno.env.get(name);
@@ -33,7 +33,8 @@ if(env('SUPABASE_URL')===production&&env('SCOUTING_PRODUCTION_ENABLED')==='true'
    try{return new Response(JSON.stringify({available:await scoutingProductionAvailable(scoped)}),{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});}
    catch{return json('SCOUTING_UNAVAILABLE',503);}
   }
-  const runtime=createScoutingProductionRuntime({pool:scoped,accountId:owner,authenticate:async value=>value===auth?{accountId:owner}:null});
+  const rotatingExpeditions=env('SCOUTING_PRODUCTION_ROTATING_EXPEDITIONS')==='true'&&supportsRotatingExpeditionClient(request);
+  const runtime=createScoutingProductionRuntime({pool:scoped,accountId:owner,rotatingExpeditions,authenticate:async value=>value===auth?{accountId:owner}:null});
   return runtime(new Request(u,request));
  },releasePolicyLoader(production,key));
 }

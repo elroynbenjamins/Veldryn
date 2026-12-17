@@ -133,6 +133,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   const sync=(a:CombatantState,k:PartySyncRuntimeStatV2)=>(syncSources.get(a.definition.id)?.[k]??0)/10000;
   const maxMs=input.maxDurationMs ?? 180_000; const tick=input.tickMs ?? 100; const mitigationConstant=input.mitigationConstant ?? 1200; const accuracyScale=input.accuracyScale ?? 1400;
   const players=input.players.map(def=>init(def,input.initialPlayerState?.[def.id])), enemies=input.enemies.map(def=>init(def)), all=[...players,...enemies];
+  talentMitigation?.bindActors(all);
   if(visualStateFrames!==undefined&&(!equipmentTraitAuthority||process.env.NODE_ENV==='production'||!Array.isArray(visualStateFrames)||visualStateFrames.length!==0||all.length>5||!Number.isSafeInteger(maxMs)||maxMs<1||maxMs>180000||!Number.isSafeInteger(tick)||tick<1))throw Error('combat_v2_visual_frame_scope');
   const captureVisual=(now:number,terminal=false)=>{if(visualStateFrames)captureVisualStateFrameV2(visualStateFrames,now,all,terminal);};
   const guardHit=(now:number,source:CombatantState,target:CombatantState,abilityId:string,amount:number)=>

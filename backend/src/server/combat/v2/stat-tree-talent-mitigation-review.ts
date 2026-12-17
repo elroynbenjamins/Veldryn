@@ -1,4 +1,4 @@
-/** Private 2.0.5 solo combat talent review, independent of production.
+/** Private 2.0.5 solo and party combat talent review, independent of production.
  * Compatibility name retained from the initial mitigation slice. No public
  * input, inventory custody, gem coexistence, live settlement or room carry.
  * Unsupported selected node/trigger pairs are rejected, never ignored.
@@ -12,7 +12,7 @@ import {RESOURCE_BY_CLASS_V2} from './class-resource-policy-v2';
 import {createTalentBarrierLedgerDraft,type TalentBarrierEventDraft} from './stat-tree-talent-barrier-draft';
 declare const brand:unique symbol;
 export type TalentMitigationReviewAuthority=Readonly<{readonly [brand]:true}>;
-type Scope={input:CombatInput;fingerprint:string;token:TalentAuthorityDraft};
+type Scope={input:CombatInput;fingerprint:string;tokens:readonly TalentAuthorityDraft[]};
 const issued=new WeakMap<object,Scope>();
 const fail=(s:string):never=>{throw Error('talent_mitigation_review_'+s);};
 const pairs=new Set<string>([
@@ -30,23 +30,40 @@ const pairs=new Set<string>([
  'resource_spend:self_shield_max_hp','full_resource_spend:self_shield_max_hp','effective_heal:overheal_to_shield',
 ]);
 export function supportsTalentSoloReview(trigger:MasteryTrigger,action:MasteryAction):boolean{return pairs.has(trigger+':'+action);}
-export function issueTalentMitigationReviewAuthority(input:CombatInput,allocation:TalentAllocationDraft):TalentMitigationReviewAuthority{
- if(process.env.NODE_ENV==='production'||input.players.length!==1||input.enemies.length!==1||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined)return fail('scope');
- const p=input.players[0],e=input.enemies[0];
+const partyPairs=new Set<string>(['resource_spend:ally_shield_max_hp','ally_low_hp:ally_shield_max_hp']);
+export function supportsTalentPartyReview(trigger:MasteryTrigger,action:MasteryAction):boolean{return supportsTalentSoloReview(trigger,action)||partyPairs.has(trigger+':'+action);}
+function issueReview(input:CombatInput,allocations:readonly TalentAllocationDraft[],party:boolean):TalentMitigationReviewAuthority{
+ if(process.env.NODE_ENV==='production'||input.enemies.length!==1||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
+  (party?input.players.length<2||input.players.length>4:input.players.length!==1))return fail('scope');
+ const e=input.enemies[0],all=[...input.players,e];
  const duration=input.maxDurationMs??180000,tick=input.tickMs??100;
  if(!Number.isSafeInteger(duration)||duration<1||duration>180000||!Number.isSafeInteger(tick)||tick<1||tick>duration)return fail('scope');
- if(p.team!=='players'||e.team!=='enemies'||e.boss||(e.phases?.length??0)>0||p.id===e.id||
-  [p,e].some(a=>(a.effectGems?.length??0)>0||a.alchemyModifiers!==undefined)||
-  p.id!==allocation.actorId||p.classId!==allocation.classId||p.level!==allocation.level||
-  p.combatV2?.version!==2||p.combatV2.resource!==RESOURCE_BY_CLASS_V2[allocation.classId])return fail('actor_or_gem_scope');
- const token=issueTalentAuthorityDraft(allocation),snapshot=readTalentAuthorityDraft(token);
- // A saved Keystone already supplies a gem family. This gem-free comparison
- // cannot silently drop that family or double-grant a candidate replacement.
- if(snapshot.selectedNodeIds.some(id=>id.endsWith(':k')))return fail('keystone_requires_gem_review');
- if(snapshot.talents.some(t=>!supportsTalentSoloReview(t.trigger,t.action)))return fail('unsupported_selection');
+ if(e.team!=='enemies'||e.boss||(e.phases?.length??0)>0||
+  new Set(all.map(a=>a.id)).size!==all.length||all.some(a=>!a.id||a.id.trim()!==a.id||(a.effectGems?.length??0)>0||a.alchemyModifiers!==undefined)||
+  input.players.some(p=>p.team!=='players'||p.combatV2?.version!==2))return fail('actor_or_gem_scope');
+ if(allocations.length!==input.players.length||new Set(allocations.map(a=>a.actorId)).size!==allocations.length||
+  new Set(allocations.map(a=>a.characterId)).size!==allocations.length||
+  new Set(allocations.map(a=>a.encounterId)).size!==1)return fail('allocation_roster');
+ const tokens=input.players.map(p=>{
+  const allocation=allocations.find(a=>a.actorId===p.id);
+  if(!allocation||p.classId!==allocation.classId||p.level!==allocation.level||
+   p.combatV2?.resource!==RESOURCE_BY_CLASS_V2[allocation.classId])return fail('actor_or_gem_scope');
+  const token=issueTalentAuthorityDraft(allocation),snapshot=readTalentAuthorityDraft(token);
+  if(snapshot.selectedNodeIds.some(id=>id.endsWith(':k')))return fail('keystone_requires_gem_review');
+  if(snapshot.talents.some(t=>!(party?supportsTalentPartyReview:supportsTalentSoloReview)(t.trigger,t.action)))return fail('unsupported_selection');
+  return token;
+ });
  const authority=Object.freeze({}) as TalentMitigationReviewAuthority;
- issued.set(authority,{input,fingerprint:JSON.stringify(input),token});
+ issued.set(authority,{input,fingerprint:JSON.stringify(input),tokens:Object.freeze(tokens)});
  return authority;
+}
+export function issueTalentMitigationReviewAuthority(input:CombatInput,allocation:TalentAllocationDraft):TalentMitigationReviewAuthority{
+ return issueReview(input,[allocation],false);
+}
+/** Explicit private roster authority. Every player has one validated allocation,
+ * even when empty. Account identity may be shared; character and actor IDs may not. */
+export function issueTalentPartyReviewAuthority(input:CombatInput,allocations:readonly TalentAllocationDraft[]):TalentMitigationReviewAuthority{
+ return issueReview(input,allocations,true);
 }
 type Action={actor:CombatantState;abilityId:string;id:number;damage:TalentContributionDraft[];nature:TalentContributionDraft[];penetration:TalentContributionDraft[]};
 type Window={amount:number;expiresAt:number;primedAction:number};
@@ -60,59 +77,80 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
  if(authority===undefined)return undefined;
  const scope=issued.get(authority);
  if(process.env.NODE_ENV==='production'||!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('identity');
- const snapshot=readTalentAuthorityDraft(scope.token),runtime=createTalentRuntimeDraft(scope.token);
- let action=0,sequence=0,periodicId=0,active:Action|undefined;
- const windows=new Map<string,Window>(),enemyWindows=new Map<string,Window>();
+ const roster=new Map(scope.tokens.map(token=>{const snapshot=readTalentAuthorityDraft(token);return [snapshot.actorId,{snapshot,runtime:createTalentRuntimeDraft(token),sequence:0}] as const;}));
+ let action=0,periodicId=0,active:Action|undefined;
+ const windows=new Map<string,Map<string,Window>>(),enemyWindows=new Map<string,Window>();
+ const bound=new Map<string,CombatantState>();
+ const definitions=new Map([...input.players,...input.enemies].map(a=>[a.id,a] as const));
+ // The engine binds its freshly initialized state roster once. Solo manual QA
+ // can lazily bind the exact definition objects; party must bind all at once.
+ function bindActors(actors:readonly CombatantState[]){
+  if(bound.size||actors.length!==definitions.size||new Set(actors.map(a=>a.definition.id)).size!==actors.length||
+   actors.some(a=>definitions.get(a.definition.id)!==a.definition))return fail('state_roster');
+  for(const a of actors)bound.set(a.definition.id,a);
+ }
+ function known(a:CombatantState){
+  const id=a.definition.id;
+  if(definitions.get(id)!==a.definition)return false;
+  if(!bound.has(id)&&input.players.length===1)bound.set(id,a);
+  return bound.get(id)===a;
+ }
+ const allies=()=>input.players.map(p=>bound.get(p.id)).filter((p):p is CombatantState=>!!p&&p.alive&&p.hp>0);
  const periodic=new WeakMap<ActivePeriodicEffect,Periodic>();
- const nativeBarriers:NativeBarrier[]=[];
+ const nativePools=new Map<string,NativeBarrier[]>();
  const barrierEvents:TalentBarrierEventDraft[]=[];
  const barriers=createTalentBarrierLedgerDraft(e=>barrierEvents.push(e));
- const hasShieldTalents=snapshot.talents.some(t=>t.trigger==='shield_absorb'||t.trigger==='shield_depleted'||t.action==='self_shield_max_hp'||t.action==='overheal_to_shield');
+ const hasShieldTalents=[...roster.values()].some(({snapshot})=>snapshot.talents.some(t=>t.trigger==='shield_absorb'||t.trigger==='shield_depleted'||t.action==='self_shield_max_hp'||t.action==='ally_shield_max_hp'||t.action==='overheal_to_shield'));
  function flushBarriers(events:CombatEvent[]){
   for(const e of barrierEvents.splice(0))events.push({atMs:e.atMs,type:e.kind==='granted'?'shield':'passive_trigger',actorId:e.ownerId,targetId:e.targetId,abilityId:e.sourceId,amount:e.amount,expiresAtMs:e.expiresAt,detail:'private_qa_mastery:barrier:'+e.kind+':'+e.remaining});
  }
- const hero=(a:CombatantState)=>a.definition.team==='players'&&a.definition.id===snapshot.actorId;
- const enemy=(a:CombatantState)=>a.definition.team==='enemies'&&a.definition.id===input.enemies[0].id;
- const current=(a:CombatantState,id:string)=>active?.actor===a&&active.abilityId===id&&native(a,id);
+ const hero=(a:CombatantState)=>a.definition.team==='players'&&roster.has(a.definition.id)&&known(a);
+ const enemy=(a:CombatantState)=>a.definition.team==='enemies'&&known(a);
+ const current=(a:CombatantState,id:string)=>known(a)&&active?.actor===a&&active.abilityId===id&&native(a,id);
  const hostile=(s:CombatantState,t:CombatantState,id:string)=>current(s,id)&&t.alive&&((hero(s)&&enemy(t))||(enemy(s)&&hero(t)));
  function observe(now:number,owner:CombatantState,source:CombatantState,id:string,kind:TalentEventDraft['kind'],extra:Partial<TalentEventDraft>={},explicit?:number){
-  if(!hero(owner)||!native(source,id)||(explicit===undefined&&!current(source,id)))return [];
-  return runtime.dispatch({encounterId:snapshot.encounterId,actorId:snapshot.actorId,sourceId:id,origin:'native',kind,
-   sequence:++sequence,actionSequence:explicit??active!.id,now,eligible:true,successful:true,owner:hp(owner),abilityId:id,allies:[hp(owner)],...extra});
+  if(!hero(owner)||!known(source)||!native(source,id)||(explicit===undefined&&!current(source,id)))return [];
+  const lane=roster.get(owner.definition.id)!;
+  return lane.runtime.dispatch({encounterId:lane.snapshot.encounterId,actorId:lane.snapshot.actorId,sourceId:id,origin:'native',kind,
+   sequence:++lane.sequence,actionSequence:explicit??active!.id,now,eligible:true,successful:true,owner:hp(owner),abilityId:id,allies:allies().map(hp),...extra});
  }
  function trace(now:number,owner:CombatantState,row:TalentIntentDraft,amount:number,events:CombatEvent[],type:CombatEvent['type']='passive_trigger'){
   events.push({atMs:now,type,actorId:owner.definition.id,targetId:row.targetId,abilityId:row.sourceId,amount,
    ...(row.durationMs>0?{expiresAtMs:now+row.durationMs}:{}),detail:'private_qa_talent:'+row.action});
  }
  function secondary(now:number,owner:CombatantState,rows:readonly TalentIntentDraft[],events:CombatEvent[]){
+  const ownerId=owner.definition.id;
   for(const row of rows){
-   if((row.action==='damage_reduction'&&row.targetId===snapshot.actorId)||(row.action==='enemy_damage_reduction'&&row.targetId===input.enemies[0].id)){
-    const map=row.action==='damage_reduction'?windows:enemyWindows;
-    map.set(row.sourceId,{amount:row.amount,expiresAt:now+row.durationMs,primedAction:active!.id});
+   if((row.action==='damage_reduction'&&row.targetId===ownerId)||(row.action==='enemy_damage_reduction'&&row.targetId===input.enemies[0].id)){
+    let map=enemyWindows;
+    if(row.action==='damage_reduction'){map=windows.get(ownerId)??new Map<string,Window>();windows.set(ownerId,map);}
+    map.set(JSON.stringify([ownerId,row.sourceId]),{amount:row.amount,expiresAt:now+row.durationMs,primedAction:active!.id});
     trace(now,owner,row,row.amount,events);
    }else if(row.action==='stacking_speed')trace(now,owner,row,row.amount,events);
   }
   // Secondary protection lives outside the native pool; never feeds shield resources, reflection or shield-depletion procs.
-  const shields=rows.filter(r=>r.channel==='secondary_shield'&&r.targetId===snapshot.actorId&&r.unit==='hp');
+  const shields=rows.filter(r=>r.channel==='secondary_shield'&&r.unit==='hp');
+  const heals=rows.filter(r=>r.channel==='secondary_heal'&&r.unit==='hp');
   if(owner.alive&&owner.hp>0){
-   const cap=owner.definition.stats.maxHp*CAPS.secondary_shield;
-   for(const effective of talentSynergyBreakdownDraft(shields,cap).contributions){
-    const row=shields.find(r=>r.sourceId===effective.sourceId)!;
-    barriers.grant(now,owner.definition.id,row.targetId,row.sourceId,Math.floor(effective.amount),row.durationMs,cap);
+   for(const targetId of new Set([...shields,...heals].map(r=>r.targetId))){
+    const dest=bound.get(targetId);
+    if(!dest||!hero(dest)||!dest.alive||dest.hp<=0)continue;
+    const shieldGroup=shields.filter(r=>r.targetId===targetId),cap=dest.definition.stats.maxHp*CAPS.secondary_shield;
+    for(const effective of talentSynergyBreakdownDraft(shieldGroup,cap).contributions){
+     const row=shieldGroup.find(r=>r.sourceId===effective.sourceId)!;
+     barriers.grant(now,ownerId,targetId,row.sourceId,Math.floor(effective.amount),row.durationMs,cap);
+    }
+    const healGroup=heals.filter(r=>r.targetId===targetId);
+    for(const effective of talentSynergyBreakdownDraft(healGroup,dest.definition.stats.maxHp*CAPS.secondary_heal).contributions){
+     const row=healGroup.find(r=>r.sourceId===effective.sourceId)!;
+     const actual=Math.min(Math.floor(effective.amount),Math.max(0,dest.definition.stats.maxHp-dest.hp));
+     if(actual>0){dest.hp+=actual;owner.healingDone+=actual;trace(now,owner,row,actual,events,'heal');}
+    }
    }
    flushBarriers(events);
   }
-  // Apply additional HP directly, never through applyHeal or resource hooks.
-  const heals=rows.filter(r=>r.channel==='secondary_heal'&&r.targetId===snapshot.actorId&&r.unit==='hp');
-  if(owner.alive&&owner.hp>0){
-   for(const effective of talentSynergyBreakdownDraft(heals,owner.definition.stats.maxHp*CAPS.secondary_heal).contributions){
-    const row=heals.find(r=>r.sourceId===effective.sourceId)!;
-    const actual=Math.min(Math.floor(effective.amount),Math.max(0,owner.definition.stats.maxHp-owner.hp));
-    if(actual>0){owner.hp+=actual;owner.healingDone+=actual;trace(now,owner,row,actual,events,'heal');}
-   }
-  }
   // Use one diminishing budget per actual remaining authored cooldown.
-  const cooldowns=rows.filter(r=>r.action==='other_skill_cooldown_reduction'&&r.targetId===snapshot.actorId&&r.unit==='milliseconds'&&r.abilityId);
+  const cooldowns=rows.filter(r=>r.action==='other_skill_cooldown_reduction'&&r.targetId===ownerId&&r.unit==='milliseconds'&&r.abilityId);
   for(const id of new Set(cooldowns.map(r=>r.abilityId!))){
    const ready=owner.cooldownReadyAt[id]??now,remaining=Math.max(0,ready-now);
    const group=cooldowns.filter(r=>r.abilityId===id);
@@ -127,7 +165,7 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
  }
  function begin(now:number,actor:CombatantState,id:string,events:CombatEvent[]){
   active=undefined;
-  if(!native(actor,id))return;
+  if(!known(actor)||!native(actor,id))return;
   active={actor,abilityId:id,id:++action,damage:[],nature:[],penetration:[]};
   const ability=actor.definition.abilities.find(a=>a.id===id);
   if(!hero(actor)||id!=='BASIC'&&(!ability||!direct(ability)))return;
@@ -159,22 +197,28 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
  function before(now:number,source:CombatantState,target:CombatantState,id:string){
   if(!enemy(source)||!hostile(source,target,id))return 0;
   const rows:TalentContributionDraft[]=[];
-  for(const map of [windows,enemyWindows])for(const [sourceId,w] of map){
-   if(w.expiresAt<=now){map.delete(sourceId);continue;}
+  for(const map of [windows.get(target.definition.id),enemyWindows])for(const [sourceId,w] of map??[]){
+   if(w.expiresAt<=now){map!.delete(sourceId);continue;}
    if(w.primedAction<active!.id)rows.push({sourceId,amount:w.amount});
   }
   return talentSynergyTotalDraft(rows,CAPS.damage_reduction);
  }
  function after(now:number,source:CombatantState,target:CombatantState,id:string,healthLoss:number,events:CombatEvent[]){
   if(!enemy(source)||!hostile(source,target,id)||!Number.isFinite(healthLoss)||healthLoss<=0||target.hp<=0)return;
+  const beforeHp=Math.min(target.definition.stats.maxHp,target.hp+healthLoss);
+  // Capture the original HP transition before any secondary effects. Only a
+  // surviving hostile direct hit that actually crosses 30% may alert allies.
+  const crossed=beforeHp/target.definition.stats.maxHp>=.30&&target.hp/target.definition.stats.maxHp<.30;
   secondary(now,target,observe(now,target,source,id,'damage_taken',{healthLoss,hostile:true,target:hp(source)}),events);
+  if(crossed)for(const owner of allies())if(owner!==target)
+   secondary(now,owner,observe(now,owner,source,id,'ally_low_hp',{target:hp(target),beforeHp,hostile:true}),events);
  }
- function speed(actor:CombatantState,now:number){return hero(actor)&&actor.alive?runtime.speedBonus(now):0;}
+ function speed(actor:CombatantState,now:number){return hero(actor)&&actor.alive?roster.get(actor.definition.id)!.runtime.speedBonus(now):0;}
  function debuff(now:number,source:CombatantState,target:CombatantState,id:string,events:CombatEvent[]){
   if(hero(source)&&hostile(source,target,id)&&source.definition.abilities.some(a=>a.id===id&&a.effects.some(e=>e.kind==='debuff')))
    secondary(now,source,observe(now,source,source,id,'native_debuff_apply',{target:hp(target),hostile:true}),events);
  }
- const nativeHeal=(source:CombatantState,target:CombatantState,id:string)=>hero(source)&&target===source&&current(source,id)&&source.definition.abilities.some(a=>a.id===id&&a.effects.some(e=>e.kind==='heal'));
+ const nativeHeal=(source:CombatantState,target:CombatantState,id:string)=>hero(source)&&hero(target)&&target.alive&&current(source,id)&&source.definition.abilities.some(a=>a.id===id&&a.effects.some(e=>e.kind==='heal'));
  function healReceived(now:number,source:CombatantState,target:CombatantState,id:string,events:CombatEvent[]){
   if(!nativeHeal(source,target,id))return 0;
   const rows=observe(now,target,source,id,'heal_received',{beforeHp:target.hp});
@@ -200,19 +244,23 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
  }
  // Track the original aggregate pool conservatively. Any unobserved mutation
  // invalidates existing native provenance instead of inventing an eligible grant.
- function reconcileNative(poolBefore:number){
+ function reconcileNative(nativeBarriers:NativeBarrier[],poolBefore:number){
   if(!Number.isFinite(poolBefore)||poolBefore<0){nativeBarriers.length=0;return false;}
   const tracked=nativeBarriers.reduce((sum,row)=>sum+row.remaining,0);
   if(Math.abs(tracked-poolBefore)>1e-6){nativeBarriers.length=0;if(poolBefore>0)nativeBarriers.push({remaining:poolBefore,native:false});}
   return true;
  }
  function nativeGrant(source:CombatantState,target:CombatantState,id:string,amount:number,poolBefore:number){
-  if(!hero(target)||!Number.isFinite(amount)||amount<=0||!reconcileNative(poolBefore))return;
-  const eligible=source===target&&current(source,id)&&source.definition.abilities.some(a=>a.id===id&&a.effects.some(e=>e.kind==='shield'));
+  if(!hero(target)||!Number.isFinite(amount)||amount<=0)return;
+  const nativeBarriers=nativePools.get(target.definition.id)??[];nativePools.set(target.definition.id,nativeBarriers);
+  if(!reconcileNative(nativeBarriers,poolBefore))return;
+  const eligible=hero(source)&&current(source,id)&&source.definition.abilities.some(a=>a.id===id&&a.effects.some(e=>e.kind==='shield'));
   nativeBarriers.push({remaining:amount,native:eligible});
  }
  function nativeAbsorbed(now:number,source:CombatantState,target:CombatantState,id:string,amount:number,poolBefore:number,originalDirect:boolean,events:CombatEvent[]){
-  if(!hero(target)||!Number.isFinite(amount)||amount<=0||!reconcileNative(poolBefore))return;
+  if(!hero(target)||!Number.isFinite(amount)||amount<=0)return;
+  const nativeBarriers=nativePools.get(target.definition.id)??[];nativePools.set(target.definition.id,nativeBarriers);
+  if(!reconcileNative(nativeBarriers,poolBefore))return;
   // A mismatch or over-absorption is a provenance failure, never an eligible proc.
   if(amount>poolBefore+1e-6){nativeBarriers.length=0;return;}
   let left=amount,nativeAmount=0,depleted=false;
@@ -230,8 +278,9 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
   const absorbed=barriers.absorb(now,target.definition.id,amount);flushBarriers(events);return absorbed;
  }
  function tick(now:number,actor:CombatantState,events:CombatEvent[]){
-  barriers.expire(now,id=>id===actor.definition.id&&actor.alive&&actor.hp>0);flushBarriers(events);
+  if(!hero(actor))return;
+  barriers.expire(now,id=>{const p=bound.get(id);return !!p&&p.alive&&p.hp>0;});flushBarriers(events);
  }
  function availableShield(now:number,actor:CombatantState){return hero(actor)&&actor.alive&&actor.hp>0?barriers.available(actor.definition.id,now):0;}
- return {begin,finish,spend,penetration,hit,before,after,speed,debuff,healReceived,healed,registerPeriodic,periodicHit,nativeGrant,nativeAbsorbed,absorbTalent,tick,availableShield,hasShieldTalents,coverage:runtime.coverageSnapshot};
+ return {bindActors,begin,finish,spend,penetration,hit,before,after,speed,debuff,healReceived,healed,registerPeriodic,periodicHit,nativeGrant,nativeAbsorbed,absorbTalent,tick,availableShield,hasShieldTalents,coverage:()=>[...roster.values()].flatMap(r=>r.runtime.coverageSnapshot())};
 }

@@ -1,0 +1,66 @@
+/** Private shadow review over the actual ordinary-hunt settlement.
+ * It measures candidate intents only: it does not apply them or grant rewards.
+ * Requires the authenticated active allocation to match the frozen hunt. */
+import {observeCompactHuntSettlementReviewV2} from '../../apps/mobile/src/core/game';
+import {sameTreeKeystoneEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import type {GameState} from '../../apps/mobile/src/core/types';
+import type {CompactHuntSettlementObservationV2} from '../../apps/mobile/src/core/compact-hunt-settlement-observation-v2';
+import {readGameplayTreeV2,type GameplayTalentAllocationReadV2} from './gameplay-tree-authority-v2';
+import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft} from '../src/server/combat/v2/stat-tree-talent-authority-draft';
+import {createTalentRuntimeDraft,eligibleTalentSourceDraft,type TalentEventDraft,type TalentIntentDraft} from '../src/server/combat/v2/stat-tree-talent-runtime-draft';
+import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
+type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
+type Scope=Omit<TalentAllocationDraft,'encounterId'>;
+const fail=(reason:string):never=>{throw Error('compact_settlement_talent_review_'+reason);};
+/** Only internal observations may be passed here; never a public payload.
+ * Candidate state starts at each enemy boundary; mid-enemy histories are
+ * intentionally rejected by the authenticated entrypoint. */
+export function compareCompactSettlementIntentsV2(scope:Scope,events:readonly CompactHuntSettlementObservationV2[]){
+ if(process.env.NODE_ENV==='production')return fail('private');
+ let encounter=-1,sequence=0,lastAt=0;
+ let token=issueTalentAuthorityDraft({...scope,encounterId:'compact-shadow:initial'});
+ let runtime=createTalentRuntimeDraft(token);
+ const reports:{encounter:number;coverage:ReturnType<typeof runtime.coverageSnapshot>}[]=[];
+ const intents:{event:CompactHuntSettlementObservationV2;intent:TalentIntentDraft}[]=[];
+ let skippedMixedShields=0,skippedFatal=0;
+ const flush=()=>{if(encounter>=0)reports.push({encounter,coverage:runtime.coverageSnapshot()});};
+ for(const event of events){
+  if(!Number.isFinite(event.atMs)||event.atMs<lastAt||!Number.isSafeInteger(event.encounter)||event.encounter<encounter||!Number.isSafeInteger(event.action)||event.action<1||
+   ![event.hpBefore,event.hpAfter,event.maxHp].every(Number.isFinite)||event.maxHp<=0||event.hpBefore<0||event.hpAfter<0||event.hpBefore>event.maxHp+1e-6||event.hpAfter>event.maxHp+1e-6)return fail('event_scope');
+  lastAt=event.atMs;
+  if(event.encounter!==encounter){flush();encounter=event.encounter;sequence=0;
+   token=issueTalentAuthorityDraft({...scope,encounterId:'compact-shadow:'+encounter});runtime=createTalentRuntimeDraft(token);}
+  if(event.hpAfter<=1){skippedFatal++;continue;}
+  if(event.kind==='shield_absorb'&&event.ownership==='mixed'){skippedMixedShields++;continue;}
+  const health=(hp:number)=>({id:scope.actorId,hp:Math.min(event.maxHp,hp),maxHp:event.maxHp});
+  const emit=(kind:TalentEventDraft['kind'],ownerHp:number,extra:Partial<TalentEventDraft>={})=>{
+   const sourceId=event.sourceId;
+   if(!eligibleTalentSourceDraft({sourceId,origin:'native',eligible:true}))return;
+   const rows=runtime.dispatch({encounterId:'compact-shadow:'+encounter,actorId:scope.actorId,sourceId,abilityId:sourceId,origin:'native',eligible:true,kind,sequence:++sequence,actionSequence:event.action,now:Math.round(event.atMs),owner:health(ownerHp),...extra});
+   for(const intent of rows)intents.push({event,intent});
+  };
+  if(event.kind==='hostile_loss')emit('damage_taken',event.hpAfter,{hostile:true,healthLoss:event.amount});
+  else if(event.kind==='shield_absorb'){
+   emit('shield_absorb',event.hpAfter,{hostile:true,nativeShield:true,absorbed:event.amount});
+   if(event.depleted)emit('shield_depleted',event.hpAfter,{hostile:true,nativeShield:true,absorbed:event.amount,shieldRemaining:0});
+  }else if(event.kind==='support_spend')emit('resource_spend',event.hpAfter,{spent:event.spent,resourceBefore:event.resourceBefore,offensive:false});
+  else{
+   emit('heal_received',event.hpBefore,{beforeHp:event.hpBefore});
+   emit('effective_heal',event.hpAfter,{target:health(event.hpAfter),attemptedHeal:event.attempted,effectiveHeal:event.effective});
+  }
+ }
+ flush();
+ return {selectedTalentIds:readTalentAuthorityDraft(token).talents.map(t=>t.nodeId),reports,intents,skippedMixedShields,skippedFatal,scope:'settlement-intents-only' as const};
+}
+export async function reviewAuthenticatedCompactSettlementTalentsV2(rpc:Rpc,accountId:string,state:GameState,gameRevision:number,throughMs:number){
+ if(process.env.NODE_ENV==='production')return fail('private');
+ const c=state.character,a=state.activity,frozen=a?.soloHuntTreeV2;
+ if(!c||a?.kind!=='combat'||!frozen?.compactSkills||a.pendingSoloHuntTreeV2||(a.progressFraction??0)!==0||a.guardCheckpointReviewV2||state.account.longTermAccountScopeId!==accountId||frozen.accountId!==accountId||frozen.characterId!==c.id)return fail('frozen_scope');
+ let allocation:GameplayTalentAllocationReadV2|undefined;
+ const projection=await readGameplayTreeV2(rpc,accountId,state,gameRevision,false,row=>{allocation=row;});
+ if(!projection||!allocation||projection.buildRevision!==frozen.buildRevision||!sameTreeKeystoneEffectsV2(projection,frozen)||
+  [...new Set([...Object.keys(projection.effects),...Object.keys(frozen.effects)])].some(k=>(projection.effects[k]??0)!==(frozen.effects[k]??0)))return fail('frozen_revision');
+ const observed=observeCompactHuntSettlementReviewV2(state,throughMs);
+ const scope:Scope={accountId,characterId:c.id,actorId:c.id,classId:allocation.classId,level:allocation.level,revision:allocation.revision,selectedNodeIds:allocation.selectedNodeIds,policyVersion:CONSTELLATION_POLICY_VERSION_V2};
+ return {...observed,...compareCompactSettlementIntentsV2(scope,observed.events)};
+}

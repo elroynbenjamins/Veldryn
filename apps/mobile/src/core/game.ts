@@ -1064,6 +1064,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const completed:Array<{atMs:number;candy:boolean;champion:boolean}>=[];
  let activeEncounterIndex=0,enemyHp:number|undefined=activity?.combatEnemyHp;
  const observationEncounter=()=> (activity.sessionKills??0)+activeEncounterIndex;
+ let observationAction=0;
  let retaliationEnabled=dynamic&&plain.tree.retaliation>0;
  const shieldReflectionEnabled=dynamic&&compactGuardSupportTimelineV2(plain.compactSkills)&&plain.compactSkills?.support?.some(s=>s.effects.some(e=>e.reflectPct));
  const supportReady=plain.compactSkills?compactSupportCooldownsV2(plain.compactSkills,activity?.compactSupportCooldownsV2,startsAtMs):undefined;
@@ -1089,7 +1090,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
   if(hp<=1||enemyHp!==undefined&&enemyHp<=0)return;
   if(!timedSupport||!runtime.compactSkills){if(nativeSupport){const healed=supportGem.tick(throughMs,hp,runtime.stats.hp);hp+=healed;if(healed>0)recordSkillEffect({atMs:throughMs,name:'Mercy: Renewal',kind:'heal',amount:healed});}return;}
   hp=compactAdvanceSupportV2(runtime.compactSkills,timedSupport,throughMs,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage},event=>recordSkillEffect({atMs:event.atMs,name:event.name,kind:'heal',amount:event.amount,source:'class'}),nativeSupport?{nextTick:supportGem.nextTick,tick:supportGem.tick,output:supportGem.output,storageCap:(at,maxHp)=>authoredCap(at,maxHp)!,complete:event=>{applyGemHeal(event.atMs,event.attempted,event.actual,runtime.stats.hp);supportGem.completeAction(event.atMs,true,event.attempted>0||event.stored>0);if(event.defensive)defenseGems.defensive(event.atMs,'ability');},onGemHeal:event=>recordSkillEffect({atMs:event.atMs,name:'Mercy: Renewal',kind:'heal',amount:event.amount})}:undefined,observe?event=>{
-   const shared={atMs:event.atMs,encounter:observationEncounter(),maxHp:runtime.stats.hp};
+   const shared={atMs:event.atMs,encounter:observationEncounter(),action:++observationAction,maxHp:runtime.stats.hp};
    if(event.spent>0)observe({...shared,kind:'support_spend',sourceId:event.id,hpBefore:event.hpBefore,hpAfter:event.hpBefore,spent:event.spent,resourceBefore:event.resourceBefore});
    if(event.attempted>0)observe({...shared,kind:'direct_heal',sourceId:event.id,hpBefore:event.hpBefore,hpAfter:event.hpAfter,attempted:event.attempted,effective:event.actual});
   }:undefined).hp;
@@ -1166,7 +1167,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          supportQualified=supportQualified||attempted>0;
          if(hp>1)applyGemHeal(hitAtMs,attempted,restored,runtime.stats.hp);
          const beforeHeal=hp;hp+=restored;
-         if(observe&&attempted>0&&beforeHeal>1)observe({kind:'direct_heal',atMs:hitAtMs,encounter:observationEncounter(),sourceId:hit.selfHeal.id,hpBefore:beforeHeal,hpAfter:hp,maxHp:runtime.stats.hp,attempted,effective:restored});
+         if(observe&&attempted>0&&beforeHeal>1)observe({kind:'direct_heal',atMs:hitAtMs,encounter:observationEncounter(),action:++observationAction,sourceId:hit.selfHeal.id,hpBefore:beforeHeal,hpAfter:hp,maxHp:runtime.stats.hp,attempted,effective:restored});
          if(restored>0)recordSkillEffect({atMs:hitAtMs,name:hit.selfHeal.name,kind:'heal',amount:restored,source:'class'});
        }
        if(nativeSupport&&(hit.selfShield||hit.selfHeal))supportGem.completeAction(hitAtMs,true,supportQualified);
@@ -1184,7 +1185,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          hit.damage*=((boosted*.48+runtime.m.level*.16)/(raw*.48+runtime.m.level*.16))*nativeWardDamageRatioV2(runtime.stats.ward,armor)*(1-defenseGems.reduction(hitAtMs));
        }
        let nativeSupportCast:{attempted:number;qualifying:boolean}|undefined;
-       let observedSupport:{id:string;attempted:number}|undefined;
+       let observedSupport:{id:string;attempted:number;action:number}|undefined;
        const observedBlocks:{id:string;amount:number;depleted:boolean}[]|undefined=observe?[]:undefined;
        // Gem layers absorb once before a reactive skill can answer damage.
        const absorbGemLayers=()=>{
@@ -1202,8 +1203,10 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          if(response){
            const resourceBefore=timedSupport?.resource?.stacks??0;
            const spend=compactSpendResourceV2(timedSupport?.resource,response.skill.resourceSpend);
-           if(observe&&spend.spent>0)observe({kind:'support_spend',atMs:hitAtMs,encounter:observationEncounter(),sourceId:response.skill.id,hpBefore:hp,hpAfter:hp,maxHp:runtime.stats.hp,spent:spend.spent,resourceBefore});
-           if(observe)observedSupport={id:response.skill.id,attempted:response.attemptedHealing??response.healing};
+           if(observe){
+             observedSupport={id:response.skill.id,attempted:response.attemptedHealing??response.healing,action:++observationAction};
+             if(spend.spent>0)observe({kind:'support_spend',atMs:hitAtMs,encounter:observationEncounter(),action:observedSupport.action,sourceId:response.skill.id,hpBefore:hp,hpAfter:hp,maxHp:runtime.stats.hp,spent:spend.spent,resourceBefore});
+           }
            supportReady[response.skill.id]=response.readyAtMs;
            const stored=timedSupport?compactStoreSupportV2(timedSupport,response,runtime.stats.hp,authoredCap(hitAtMs,runtime.stats.hp)):0;
            if(nativeSupport)nativeSupportCast={attempted:response.attemptedHealing??response.healing,qualifying:(response.attemptedHealing??response.healing)>0||response.blocked+stored>0};
@@ -1219,7 +1222,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        if(hit.actor==='enemy'&&!hit.missed){defenseGems.damageTaken(hitAtMs,hp,Math.max(0,hpAfterDamage),runtime.stats.hp);if(hit.classGuardAbility)defenseGems.defensive(hitAtMs,'block');}
        const actualHpLost=Math.min(hp,Math.max(0,hit.damage));
        if(observe&&hit.actor==='enemy'&&!hit.missed){
-         const shared={atMs:hitAtMs,encounter:observationEncounter(),sourceId:'ENEMY_SWING' as const,hpBefore:hp,hpAfter:Math.max(0,hpAfterDamage),maxHp:runtime.stats.hp};
+         const shared={atMs:hitAtMs,encounter:observationEncounter(),action:++observationAction,sourceId:'ENEMY_SWING' as const,hpBefore:hp,hpAfter:Math.max(0,hpAfterDamage),maxHp:runtime.stats.hp};
          if(actualHpLost>0)observe({...shared,kind:'hostile_loss',amount:actualHpLost});
          // The current compact shield ledger mixes Aegis/Benediction boosts
          // into authored shield storage. Until that is split, exclude the
@@ -1237,7 +1240,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        const appliedBaseHealing=Math.min(appliedHealing,Math.max(0,hit.healing-classBudget));
        const appliedClassHealing=Math.max(0,appliedHealing-appliedBaseHealing);
        hp=hpAfterDamage<=0?0:Math.min(runtime.stats.hp,hpAfterDamage+hit.healing);
-       if(observe&&observedSupport&&observedSupport.attempted>0&&hpAfterDamage>0)observe({kind:'direct_heal',atMs:hitAtMs,encounter:observationEncounter(),sourceId:observedSupport.id,hpBefore:hp-appliedClassHealing,hpAfter:hp,maxHp:runtime.stats.hp,attempted:observedSupport.attempted,effective:appliedClassHealing});
+       if(observe&&observedSupport&&observedSupport.attempted>0&&hpAfterDamage>0)observe({kind:'direct_heal',atMs:hitAtMs,encounter:observationEncounter(),action:observedSupport.action,sourceId:observedSupport.id,hpBefore:hp-appliedClassHealing,hpAfter:hp,maxHp:runtime.stats.hp,attempted:observedSupport.attempted,effective:appliedClassHealing});
        if(nativeSupportCast&&hp>1){applyGemHeal(hitAtMs,nativeSupportCast.attempted,appliedClassHealing,runtime.stats.hp);supportGem.completeAction(hitAtMs,true,nativeSupportCast.qualifying);}
        if(hit.classHealAbility&&appliedClassHealing>1e-5){
          compactGainResourceV2(timedSupport?.resource,'effective_heal',hitAtMs,hit.classHealAbility.id);

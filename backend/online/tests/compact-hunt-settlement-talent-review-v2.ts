@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {compareCompactSettlementIntentsV2,reviewAuthenticatedCompactSettlementTalentsV2} from '../compact-hunt-settlement-talent-review-v2';
+import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../../src/server/combat/v2/stat-tree-constellation.generated';
+import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
+import {createCharacter,newGame,startCombat,previewActivityReward} from '../../../apps/mobile/src/core/game';
+import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
+import {COMPACT_SKILL_VERSION_V2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
+import type {CompactHuntSettlementObservationV2} from '../../../apps/mobile/src/core/compact-hunt-settlement-observation-v2';
+import type {TalentAllocationDraft} from '../../src/server/combat/v2/stat-tree-talent-authority-draft';
+const tree=statTreeV2('IRONWARDEN'),scope:Omit<TalentAllocationDraft,'encounterId'>={accountId:'owner',characterId:'hero',actorId:'hero',classId:'IRONWARDEN',level:60,revision:1,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:statTreeRouteV2(tree,new Set<string>(), 'IRONWARDEN:0:b0n')};
+const shield:CompactHuntSettlementObservationV2={kind:'shield_absorb',sourceId:'ENEMY_SWING',shieldId:'SHIELD',ownership:'native',depleted:true,amount:50,atMs:1000,encounter:0,action:1,hpBefore:1000,hpAfter:900,maxHp:1000};
+const mixed=compareCompactSettlementIntentsV2(scope,[{...shield,ownership:'mixed'}]);
+assert.equal(mixed.intents.length,0);assert.equal(mixed.skippedMixedShields,1);
+const result=compareCompactSettlementIntentsV2(scope,[shield,{...shield,atMs:2000,action:2},{...shield,encounter:1,atMs:3000,action:3}]);
+assert.equal(result.intents.filter(i=>i.intent.nodeId==='IRONWARDEN:0:b0n').length,2,'one per cooldown and fresh enemy');
+assert.deepEqual(result,compareCompactSettlementIntentsV2(scope,[shield,{...shield,atMs:2000,action:2},{...shield,encounter:1,atMs:3000,action:3}]));
+assert.equal(compareCompactSettlementIntentsV2(scope,[{...shield,hpAfter:0}]).intents.length,0);
+assert.throws(()=>compareCompactSettlementIntentsV2(scope,[shield,{...shield,atMs:999}]),/event_scope/);
+async function actualSettlement(){
+ const accountId='owner';let state=createCharacter(newGame(0),'HEXWEAVER','Settlement review');
+ state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:awardClassSkillXp(state.character!,1000000).character};
+ const c=state.character!,level=combinedClassCombatSkillProgress(c).level,tree=statTreeV2('HEXWEAVER');
+ const nodes=statTreeRouteV2(tree,new Set<string>(), 'HEXWEAVER:2:b2m'),effects=compileGameplayTreeV2('HEXWEAVER',level,nodes);
+ state=startCombat(state,'MOSS_RAT',1000,'balanced','open',{activeFromMs:1,projection:{accountId,characterId:c.id,gameRevision:7,buildRevision:1,effects,effectFamilies:[],compactSkills:{version:COMPACT_SKILL_VERSION_V2,classId:'HEXWEAVER',resource:'threads',direct:[],selectedIds:[],unresolved:[]}}});
+ const before=JSON.stringify(state);let revision=1;
+ const rpc=async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+  assert.equal(name,'read_gameplay_tree_server_v2');assert.equal(args.p_account_id,accountId);assert.equal(args.p_character_id,c.id);assert.equal(args.p_expected_version,7);
+  return {accountId,characterId:c.id,gameRevision:7,buildRevision:revision,classId:c.classId,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes} as T;
+ };
+ const review=await reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,state,7,31000);
+ const baseline=previewActivityReward(state,31000);
+ assert.equal(review.outcome.kills,baseline.kills);assert.equal(review.outcome.endHp,baseline.endHp);
+ assert.equal(JSON.stringify(state),before,'shadow comparison cannot mutate source');
+ assert.deepEqual(review,await reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,state,7,31000));
+ assert.ok(review.selectedTalentIds.includes('HEXWEAVER:2:b2m'));
+ for(const event of review.events)if(event.kind==='hostile_loss')assert.ok(event.amount>0&&Math.abs(event.hpBefore-event.hpAfter-event.amount)<1e-6);
+ revision=2;await assert.rejects(()=>reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,state,7,31000),/frozen_revision/);
+ await assert.rejects(()=>reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,{...state,activity:{...state.activity!,progressFraction:.5}},7,31000),/frozen_scope/);
+}
+actualSettlement().then(()=>console.log('PASS compact actual settlement shadow, allocation fences, native/mixed shield attribution and reward parity')).catch(e=>{console.error(e);process.exitCode=1;});

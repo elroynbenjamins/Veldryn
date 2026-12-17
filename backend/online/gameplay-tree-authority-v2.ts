@@ -121,7 +121,10 @@ export function gameplayCompactSkillCompilerAvailableV2():boolean{
  return CLASSES.every(c=>Object.hasOwn(CLASS_NAMES_V2,c.id))&&CLASSES.length===9;
 }
 type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
-export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameState,version:number,includeSkills=false){
+/** Internal read-only diagnostic callback; selected IDs never enter the
+ * public response. It runs only after normal allocation validation. */
+export type GameplayTalentAllocationReadV2=Readonly<{classId:ClassId;level:number;revision:number;selectedNodeIds:readonly string[]}>;
+export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameState,version:number,includeSkills=false,reviewAllocation?:(allocation:GameplayTalentAllocationReadV2)=>void){
  const c=state.character;
  if(!c)return undefined;
  if(!Number.isSafeInteger(version)||version<1||state.account.longTermAccountScopeId!==accountId)return fail('scope');
@@ -152,6 +155,7 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
  }
  const treeLevel=combinedClassCombatSkillProgress(c).level;
  const effects=compileGameplayTreeV2(c.classId,treeLevel,row.nodes),effectFamilies=compileGameplayTreeFamiliesV2(c.classId,treeLevel,row.nodes);
+ reviewAllocation?.(Object.freeze({classId:c.classId,level:treeLevel,revision:Number(row.buildRevision),selectedNodeIds:Object.freeze([...row.nodes])}));
  return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects,effectFamilies,...(skills?{skills}: {})};
 }
 

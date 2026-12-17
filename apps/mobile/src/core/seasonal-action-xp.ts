@@ -21,8 +21,8 @@ export function seasonalActionXpAverage(state:Pick<GameState,'winterHearthBonusW
 }
 
 /** Instantaneous rate forecast, not an offline reward or a promise that a timed boost lasts an hour. Daily supplies add to the non-candy XP base, exactly as settlement does. */
-export function currentActionXpFactor(state:GameState,atMs:number,kind:'skill'|'combat'){
+export function currentActionXpFactor(state:GameState,atMs:number,kind:'skill'|'combat',includeSupply=true){
  const candy=eventCandyUtilityMultiplier(state,atMs,kind);
  const seasonal=seasonalActionXpFactor(state,atMs,kind,1);
- return seasonal*(candy+dailySupplyCurrentBonus(state,kind==='combat'?'combat_xp':'skill_xp'));
+ return seasonal*(candy+(includeSupply?dailySupplyCurrentBonus(state,kind==='combat'?'combat_xp':'skill_xp'):0));
 }

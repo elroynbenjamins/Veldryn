@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -670,6 +670,37 @@ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(voidPr
 rejectsCompact({...aimProfile,resource:undefined,direct:directProfile.direct},'hunt','capstone');
 rejectsCompact({...aimProfile,direct:[{...aimProfile.direct[0],damage:[...aimProfile.direct[0].damage,...aimProfile.direct[0].damage]}]},'story','capstone');
 console.log('PASS offensive capstones: exact single spends, queued direct cast, critical units, haste refresh, old snapshots and replay');
+// Merciless has its own strict threshold and boss cap; Final Verdict is
+// independent of Fury and therefore still works in a projected solo hunt.
+const verdictProfile:CompactSkillProfileV2={...directProfile,classId:'RAVAGER',offenseCapstoneTimeline:true,capstoneId:'v2:capstone:ravager:final_verdict'};
+for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(verdictProfile,lane);
+for(const rank of [1,2,3]){
+ const merciless={...directProfile.direct[0],damage:[{...directProfile.direct[0].damage[0],additionalExecuteBelowHpPct:.30,additionalExecuteBonus:.04*rank}]};
+ const profile={...verdictProfile,direct:[merciless]};
+ assertCompactRuntimeSupportV2(profile,'hunt');
+ const plain=compactStrikeScaleV2(directProfile.direct[0],undefined,0,.29);
+ equal(compactStrikeScaleV2(merciless,undefined,0,.30),plain,'Merciless never applies at the exact 30 percent boundary');
+ ok(Math.abs(compactStrikeScaleV2(merciless,undefined,0,.29)/plain-(1+.04*rank))<1e-10,'Merciless rank applied below threshold');
+ ok(Math.abs(compactStrikeScaleV2(merciless,undefined,0,.29,undefined,0,true)/plain-(1+Math.min(.08,.04*rank)))<1e-10,'Merciless respects the boss cap');
+}
+equal(compactFinalVerdictScaleV2(verdictProfile,.30),1,'Final Verdict exact threshold');
+equal(compactFinalVerdictScaleV2(verdictProfile,.29),1.18,'Final Verdict ordinary enemy multiplier');
+equal(compactFinalVerdictScaleV2(verdictProfile,.29,true),1.08,'Final Verdict boss multiplier');
+equal(compactFinalVerdictScaleV2({...verdictProfile,offenseCapstoneTimeline:undefined},.29),1,'old frozen profiles unchanged');
+const verdictOptions={...huntOptions,monsterHp:6000,compactSkills:verdictProfile};
+const verdictPlan=regionalHuntPlan(verdictOptions);
+const noVerdictPlan=regionalHuntPlan({...verdictOptions,compactSkills:{...verdictProfile,capstoneId:undefined}});
+let left=6000,executed=false;
+const verdictHits=verdictPlan.strikes.filter(x=>x.actor==='player'&&x.damage>0),noVerdictHits=noVerdictPlan.strikes.filter(x=>x.actor==='player'&&x.damage>0);
+for(let i=0;i<Math.min(verdictHits.length,noVerdictHits.length);i++){
+ if(left/6000>=.30)equal(verdictHits[i].damage,noVerdictHits[i].damage,'no damage bonus before threshold');
+ else if(left>verdictHits[i].damage){ok(verdictHits[i].damage>noVerdictHits[i].damage,'actual below-threshold hit is stronger');executed=true;}
+ left-=verdictHits[i].damage;
+}
+ok(executed,'fixture actually crosses the execute threshold');
+ok(verdictPlan.cycleSeconds<=noVerdictPlan.cycleSeconds,'execute cannot make the same ordinary hunt slower');
+equal(regionalHuntPlan({...verdictOptions,compactSkills:JSON.parse(JSON.stringify(verdictProfile))}),verdictPlan,'execute replay deterministic');
+console.log('PASS Ravager Merciless all ranks and boss caps; Final Verdict actual hunt strikes and replay');
 const statProfile:CompactSkillProfileV2={...directProfile,classId:soloBase.character!.classId,statBonus:{hp:.05,attack:.06,defense:.06,healing:.05,accuracy:.01,speed:.05,critChance:.04,critMultiplier:.1}};
 const boostedSkillStats=effectiveStats(soloBase,undefined,statProfile),unboostedSkillStats=effectiveStats(soloBase);
 ok(boostedSkillStats.hp>unboostedSkillStats.hp&&boostedSkillStats.defense>unboostedSkillStats.defense&&boostedSkillStats.attack>unboostedSkillStats.attack,'frozen specialization bonuses modify actual compact stats');

@@ -8,11 +8,11 @@ import {treeDamageMultiplierV2,type TreeDamageChannelsV2,type TreeDamageChannelV
 import type {ClassId} from './types';
 import {RESOURCE_BY_CLASS_V2,RESOURCE_CAP_V2,TRIGGERS_V2,type CombatV2Resource,type ResourceTriggerV2} from './class-resource-policy-v2';
 const VERSION='compact-direct-skills-v2-20261211' as const;
-export type CompactDamageV2={coeff:number;channel:TreeDamageChannelV2;executeBelowHpPct?:number;executeBonus?:number;critMultiplierBonus?:number;additionalExecuteBelowHpPct?:number;additionalExecuteBonus?:number};
+export type CompactDamageV2={coeff:number;channel:TreeDamageChannelV2;executeBelowHpPct?:number;executeBonus?:number;critMultiplierBonus?:number;additionalExecuteBelowHpPct?:number;additionalExecuteBonus?:number;criticalDamageBonusVsMarked?:number;criticalHitBonusVsMarked?:number;bonusVsDebuffed?:number};
 export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
 export type CompactSpendV2={spend:'all'|number;bonusPerStack:number};
 export type CompactStatBonusV2={hp:number;attack:number;defense:number;healing:number;accuracy:number;speed:number;critChance:number;critMultiplier:number};
-export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken'|'crit'|'crit_taken'|'evasion'|'haste'|'healing_received'|'defense_pct';value:number;durationMs:number};
+export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken'|'crit'|'crit_taken'|'evasion'|'haste'|'healing_received'|'defense_pct';value:number;durationMs:number;authoredDebuff?:true};
 export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;lifestealPct?:number;consumeOwnedDotFraction?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;reflectPct?:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
@@ -32,6 +32,8 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length&&!s.modifiers?.length&&!s.interrupt)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||e.executeBelowHpPct!==undefined&&(!Number.isFinite(e.executeBelowHpPct)||e.executeBelowHpPct<=0||e.executeBelowHpPct>.75)||e.executeBonus!==undefined&&(!Number.isFinite(e.executeBonus)||e.executeBonus<0||e.executeBonus>.5)))throw Error('invalid_compact_skill_profile');
   if(s.damage.some((e:CompactDamageV2)=>e.critMultiplierBonus!==undefined&&(!Number.isFinite(e.critMultiplierBonus)||e.critMultiplierBonus<0||e.critMultiplierBonus>.5)))throw Error('invalid_compact_crit_multiplier_bonus');
   if(s.damage.some((e:CompactDamageV2)=>(e.additionalExecuteBelowHpPct===undefined)!==(e.additionalExecuteBonus===undefined)||e.additionalExecuteBonus!==undefined&&(profile.classId!=='RAVAGER'||e.additionalExecuteBelowHpPct!==.30||!Number.isFinite(e.additionalExecuteBonus)||e.additionalExecuteBonus<0||e.additionalExecuteBonus>.15)))throw Error('invalid_compact_additional_execute');
+  if(s.damage.some((e:CompactDamageV2)=>[e.criticalDamageBonusVsMarked,e.criticalHitBonusVsMarked].some(v=>v!==undefined)&&(profile.classId!=='WAYFINDER'||s.damage.length!==1||e.criticalDamageBonusVsMarked!==undefined&&(!Number.isFinite(e.criticalDamageBonusVsMarked)||e.criticalDamageBonusVsMarked<0||e.criticalDamageBonusVsMarked>.20)||e.criticalHitBonusVsMarked!==undefined&&(!Number.isFinite(e.criticalHitBonusVsMarked)||e.criticalHitBonusVsMarked<0||e.criticalHitBonusVsMarked>.15))||e.bonusVsDebuffed!==undefined&&(profile.classId!=='HEXWEAVER'||s.damage.length!==1||!Number.isFinite(e.bonusVsDebuffed)||e.bonusVsDebuffed<0||e.bonusVsDebuffed>.20)))throw Error('invalid_compact_conditional_damage');
+  if(s.modifiers?.some(m=>m.authoredDebuff!==undefined&&(m.authoredDebuff!==true||m.subject!=='enemy')))throw Error('invalid_compact_debuff_provenance');
   if(s.consumeOwnedDotFraction!==undefined&&(profile.classId!=='HEXWEAVER'||s.damage.length!==1||!Number.isFinite(s.consumeOwnedDotFraction)||s.consumeOwnedDotFraction<=0||s.consumeOwnedDotFraction>.5))throw Error('invalid_compact_dot_consumption');
   if(s.lifestealPct!==undefined&&(!['DREADGUARD','HEXWEAVER'].includes(profile.classId)||s.damage.length!==1||!Number.isFinite(s.lifestealPct)||s.lifestealPct<=0||s.lifestealPct>.20))throw Error('invalid_compact_lifesteal');
   if(s.selfShieldCoeff!==undefined&&(profile.classId!=='IRONWARDEN'||!s.modifiers?.length||!Number.isFinite(s.selfShieldCoeff)||s.selfShieldCoeff<=0||s.selfShieldCoeff>2))throw Error('invalid_compact_direct_self_shield');
@@ -214,12 +216,13 @@ export function compactReadySkillV2(profile:CompactSkillProfileV2,readyAt:Readon
 /** Replace one basic swing, do not append another free attack. The existing
  * compact baseline corresponds to the launch kit's .70 basic coefficient.
  * Apply typed tree damage only to the appropriate authored portion. */
-export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:TreeDamageChannelsV2|undefined,abilityPower:number,targetHpFraction=1,criticalMultiplier?:number,queuedCritBonus=0,boss=false){
+export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:TreeDamageChannelsV2|undefined,abilityPower:number,targetHpFraction=1,criticalMultiplier?:number,queuedCritBonus=0,boss=false,conditions?:{marked:boolean;debuffed:boolean}){
  if(!skill)return treeDamageMultiplierV2(channels,'physical');
  return skill.damage.reduce((sum,e)=>sum+e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*
   (e.executeBelowHpPct!==undefined&&targetHpFraction<e.executeBelowHpPct?1+(e.executeBonus??0):1)*
   (e.additionalExecuteBelowHpPct!==undefined&&targetHpFraction<e.additionalExecuteBelowHpPct?1+Math.min(boss?.08:.15,e.additionalExecuteBonus??0):1)*
-   (criticalMultiplier===undefined?1:Math.min(3,criticalMultiplier+Math.min(.5,(e.critMultiplierBonus??0)+queuedCritBonus))/Math.max(1,criticalMultiplier)),0)*Math.max(1,Math.min(1.5,1+abilityPower));
+   (conditions?.debuffed?1+(e.bonusVsDebuffed??0):1)*
+   (criticalMultiplier===undefined?1:Math.min(3,criticalMultiplier+Math.min(.5,(e.critMultiplierBonus??0)+queuedCritBonus)+(conditions?.marked?e.criticalDamageBonusVsMarked??0:0))/Math.max(1,criticalMultiplier)*(conditions?.marked?1+(e.criticalHitBonusVsMarked??0):1)),0)*Math.max(1,Math.min(1.5,1+abilityPower));
 }
 
 /** Final Verdict applies to an original direct hit (including basic attacks),
@@ -459,6 +462,12 @@ export function compactApplyModifiersV2(active:CompactActiveModifierV2[],skill:C
   if(old>=0)active.splice(old,1);
   active.push({...e,id:skill.id,index,startsAtMs:atMs,endsAtMs:atMs+e.durationMs});
  }
+}
+/** Only an active player-authored enemy debuff counts. DoT queues and
+ * critical vulnerability alone are not a canonical damage-taken mark. */
+export function compactTargetConditionsV2(active:readonly CompactActiveModifierV2[],atMs:number){
+ const debuffs=active.filter(e=>e.authoredDebuff===true&&e.subject==='enemy'&&e.startsAtMs<=atMs&&atMs<e.endsAtMs);
+ return {marked:debuffs.some(e=>e.tag==='damage_taken'),debuffed:debuffs.length>0};
 }
 export function compactDamageModifierSumV2(active:readonly CompactActiveModifierV2[],atMs:number,lane:'outgoing'|'incoming'){
  return active.filter(e=>e.startsAtMs<=atMs&&atMs<e.endsAtMs&&(lane==='outgoing'?(e.subject==='self'&&e.tag==='damage_done'||e.subject==='enemy'&&e.tag==='damage_taken'):(e.subject==='self'&&e.tag==='damage_taken'||e.subject==='enemy'&&e.tag==='damage_done'))) .reduce((n,e)=>n+e.value,0);

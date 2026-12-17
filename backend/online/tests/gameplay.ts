@@ -452,6 +452,15 @@ function verifiedGameplaySkillSelection(){
  assert.equal(assertCompactRuntimeSupportV2(conditional,'hunt'),conditional,'single-hit Relentless Arrows has an actual hit counter');
  assert.equal(assertCompactRuntimeSupportV2(conditional,'story'),conditional);
  assert.throws(()=>assertCompactRuntimeSupportV2({...conditional,direct:[{...conditional.direct[0],damage:[...conditional.direct[0].damage,...conditional.direct[0].damage]}]},'hunt'),/reactive_or_conditional_passive/,'multi-hit aggregation remains gated');
+ // Marked-target bonuses are compiled into actual direct damage, not
+ // a second runtime rank; multi-hit abilities retain their explicit omission.
+ const markBuild={...early,specializationId:'v2:spec:wayfinder:deadeye',activeSkills:[...early.activeSkills,{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}],talentRanks:{'v2:passive:wayfinder:eagle_eye':1,'v2:passive:wayfinder:deadly_window':2,'v2:passive:wayfinder:true_shot':3}};
+ const marked=compileGameplayCompactSkillsV2('WAYFINDER',60,markBuild);
+ assert.ok(marked.direct.some(s=>s.modifiers?.some(m=>m.authoredDebuff&&m.tag==='damage_taken')));
+ assert.ok(marked.direct.every(s=>s.damage.every(d=>Math.abs((d.criticalDamageBonusVsMarked??0)-.08)<1e-8&&Math.abs((d.criticalHitBonusVsMarked??0)-.06)<1e-8)));
+ for(const lane of ['hunt','story'] as const)assert.deepEqual(projectCompactRuntimeSupportV2(marked,lane).omitted,[]);
+ const multiMarked=compileGameplayCompactSkillsV2('WAYFINDER',60,{...markBuild,activeSkills:[{skillId:'v2:skill:wayfinder:twin_arrows',variantId:'v2:skill:wayfinder:twin_arrows:volley'}]});
+ assert.ok(multiMarked.unresolved.length,'aggregated multi-hit conditional damage must remain reported');
  // A pure coefficient talent is already part of the selected authored cast.
  // Requiring a separate reactive rank would falsely report the applied talent
  // as omitted. Preserve the actual multiplier and do not double count it.

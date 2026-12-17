@@ -255,6 +255,19 @@ async function main(){
  }
  assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:JSON.parse(JSON.stringify(arrowsTalent))},'relentless-story'),talentArrowFight);
  console.log('PASS Wayfinder Relentless Arrows actual story hits and deterministic frozen replay');
+ const markTalentSelection={specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'},{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{'v2:passive:wayfinder:eagle_eye':1,'v2:passive:wayfinder:deadly_window':2,'v2:passive:wayfinder:true_shot':3},signaturePassiveIds:[]};
+ const authoredMark=compileGameplayCompactSkillsV2('WAYFINDER',60,markTalentSelection);
+ const markOnly=compileGameplayCompactSkillsV2('WAYFINDER',60,{...markTalentSelection,talentRanks:{'v2:passive:wayfinder:eagle_eye':1}});
+ const markedPlayer={...arrowPlayer,critChance:.75};
+ const plainMarkedFight=simulateStoryBossBattle(arrowBoss,{...markedPlayer,compactSkills:markOnly},'marked-critical-story');
+ const talentedMarkedFight=simulateStoryBossBattle(arrowBoss,{...markedPlayer,compactSkills:authoredMark},'marked-critical-story');
+ const markId=markOnly.direct.find(s=>s.name==='Hunter Mark')!.id;
+ const initialMark=plainMarkedFight.events.find(e=>e.type==='player_hit'&&e.abilityId===markId)!;
+ assert.ok(initialMark);
+ const comparisons=plainMarkedFight.events.filter(e=>e.type==='player_hit'&&e.critical&&e.abilityId!==markId&&markOnly.selectedIds.includes(e.abilityId??'')&&e.atMs>initialMark.atMs&&e.atMs<initialMark.atMs+6000);
+ assert.ok(comparisons.some(e=>talentedMarkedFight.events.some(t=>t.type==='player_hit'&&t.abilityId===e.abilityId&&t.atMs===e.atMs&&(t.amount??0)>(e.amount??0))),'actual marked story critical receives talent damage');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...markedPlayer,compactSkills:JSON.parse(JSON.stringify(authoredMark))},'marked-critical-story'),talentedMarkedFight);
+ console.log('PASS Wayfinder marked target critical damage in actual story replay');
  // Compare real event timelines against the same compiled specialization and
  // seed. Use a high-HP boss to avoid a phase change or overkill obscuring the
  // authored proc effect. No synthetic proc may become a hit/resource event.

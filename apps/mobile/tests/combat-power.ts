@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -611,6 +611,43 @@ rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],modifiers:[
 const critPlan=regionalHuntPlan({...huntOptions,monsterHp:100000,critChance:0,compactSkills:{...directProfile,direct:[{...criticalMark,modifiers:[{subject:'self',tag:'crit',value:.5,durationMs:60000}]}]}});
 ok(critPlan.strikes.some(x=>x.actor==='player'&&x.critical),'authored critical modifier changes actual strike rolls');
 console.log('PASS compact modifier refresh and expiration, critical chance, hunt damage lanes and explicit interrupt windows');
+// Conditional damage: true authored enemy debuffs, never a self buff,
+// expired mark, unlanded application or bare critical vulnerability.
+const conditionalMods:CompactActiveModifierV2[]=[];
+const markCast:CompactSkillV2={...directProfile.direct[0],id:'MARK_FIXTURE',priority:20,cooldownMs:60000,modifiers:[{subject:'enemy',tag:'damage_taken',value:.04,durationMs:6000,authoredDebuff:true}]};
+compactApplyModifiersV2(conditionalMods,markCast,1000,false);
+equal(compactTargetConditionsV2(conditionalMods,1000),{marked:false,debuffed:false},'missed mark does not activate conditional damage');
+compactApplyModifiersV2(conditionalMods,{...markCast,modifiers:[{subject:'enemy',tag:'crit_taken',value:.03,durationMs:6000,authoredDebuff:true}]},1000,true);
+equal(compactTargetConditionsV2(conditionalMods,1000),{marked:false,debuffed:true},'critical vulnerability is a debuff but not a mark');
+compactApplyModifiersV2(conditionalMods,markCast,2000,true);
+equal(compactTargetConditionsV2(conditionalMods,1999),{marked:false,debuffed:false},'no retroactive mark');
+equal(compactTargetConditionsV2(conditionalMods,2000),{marked:true,debuffed:true},'live authored mark');
+equal(compactTargetConditionsV2(conditionalMods,8000),{marked:false,debuffed:false},'half-open expiration');
+for(const rank of [1,2,3]){
+ const markedShot:CompactSkillV2={...directProfile.direct[0],damage:[{...directProfile.direct[0].damage[0],criticalDamageBonusVsMarked:.04*rank,criticalHitBonusVsMarked:.02*rank}]};
+ const active={marked:true,debuffed:true},inactive={marked:false,debuffed:false};
+ const plain=compactStrikeScaleV2(directProfile.direct[0],undefined,0,1,1.5);
+ const boosted=compactStrikeScaleV2(markedShot,undefined,0,1,1.5,0,false,active);
+ ok(Math.abs(boosted-plain*(1.5+.04*rank)/1.5*(1+.02*rank))<1e-10,'both marked critical bonuses use authored units');
+ equal(compactStrikeScaleV2(markedShot,undefined,0,1,1.5,0,false,inactive),plain,'unmarked critical unchanged');
+ equal(compactStrikeScaleV2(markedShot,undefined,0,1,undefined,0,false,active),plain,'marked noncritical unchanged');
+ const profile:CompactSkillProfileV2={...directProfile,direct:[markCast,markedShot],selectedIds:[markCast.id,markedShot.id]};
+ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(profile,lane);
+ const options={...huntOptions,monsterHp:10000,critChance:.65};
+ const base=regionalHuntPlan({...options,compactSkills:{...profile,direct:[markCast,directProfile.direct[0]]}});
+ const result=regionalHuntPlan({...options,compactSkills:profile});
+ const firstMark=base.strikes.find(s=>s.activeAbility?.id===markCast.id)!;
+ const firstCritical=base.strikes.find(s=>s.activeAbility?.id===markedShot.id&&s.critical&&s.atSeconds>firstMark.atSeconds&&s.atSeconds<firstMark.atSeconds+6);
+ if(firstCritical){const matched=result.strikes.find(s=>s.activeAbility?.id===markedShot.id&&s.atSeconds===firstCritical.atSeconds);ok(!!matched&&matched.damage>firstCritical.damage,'actual marked critical is increased');}
+ equal(regionalHuntPlan({...options,compactSkills:JSON.parse(JSON.stringify(profile))}),result,'marked damage replay stable');
+ const hexShot:CompactSkillV2={...directProfile.direct[0],damage:[{...directProfile.direct[0].damage[0],bonusVsDebuffed:.03*rank}]};
+ const hex={...profile,classId:'HEXWEAVER' as const,direct:[markCast,hexShot]};
+ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(hex,lane);
+ const hexBase=compactStrikeScaleV2(directProfile.direct[0],undefined,0);
+ ok(Math.abs(compactStrikeScaleV2(hexShot,undefined,0,1,undefined,0,false,active)-hexBase*(1+.03*rank))<1e-10,'Unravel rank multiplier');
+ equal(compactStrikeScaleV2(hexShot,undefined,0,1,undefined,0,false,inactive),hexBase,'no debuff no bonus');
+}
+console.log('PASS conditional marked critical and debuffed direct damage, ranks and expiration');
 
 const focusProfile:CompactSkillProfileV2={...directProfile,resource:'focus',direct:[{...directProfile.direct[0],resourceSpend:{spend:'all',bonusPerStack:.055}}]};
 const focus=compactResourceStateV2(focusProfile)!;

@@ -449,7 +449,9 @@ function verifiedGameplaySkillSelection(){
  assert.equal(assertCompactRuntimeSupportV2(numerical,'hunt'),numerical);
  const conditional=compileGameplayCompactSkillsV2('WAYFINDER',30,{...early,specializationId:'v2:spec:wayfinder:deadeye',talentRanks:{'v2:passive:wayfinder:quick_nock':1,'v2:passive:wayfinder:relentless_arrows':1}});
  assert.equal(conditional.passiveRanks?.['v2:passive:wayfinder:relentless_arrows'],1);
- assert.throws(()=>assertCompactRuntimeSupportV2(conditional,'hunt'),/reactive_or_conditional_passive/);
+ assert.equal(assertCompactRuntimeSupportV2(conditional,'hunt'),conditional,'single-hit Relentless Arrows has an actual hit counter');
+ assert.equal(assertCompactRuntimeSupportV2(conditional,'story'),conditional);
+ assert.throws(()=>assertCompactRuntimeSupportV2({...conditional,direct:[{...conditional.direct[0],damage:[...conditional.direct[0].damage,...conditional.direct[0].damage]}]},'hunt'),/reactive_or_conditional_passive/,'multi-hit aggregation remains gated');
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);

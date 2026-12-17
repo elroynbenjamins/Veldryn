@@ -114,3 +114,18 @@ assert.match(validator,/v\.phase!==remembrancePhase\(season,v\.serverNowMs\)/,'p
 assert.match(validator,/remembrance_invalid_balance/,'reject out-of-range voucher balances');
 assert.match(validator,/seen\.has\(offer\.rewardId\)/,'reject duplicate or unknown reward offers');
 console.log('PASS: stale-runtime-independent event discovery, verified phase and voucher projection');
+
+const story=source('src/components/RemembranceStory.tsx');
+const storyModel=source('src/content/remembrance-story.ts');
+assert.match(story,/presentation="fullscreen"/,'native safe-area fullscreen recap');
+assert.match(story,/useNativeDriver:true/,'native-driver chapter transitions');
+assert.match(story,/foreground&&!reduceMotion&&!systemReduced/,'recap motion respects device and game accessibility');
+assert.doesNotMatch(story,/setInterval|setTimeout/,'self-paced recap never auto-advances');
+assert.match(story,/ScrollView key=\{chapter.id\}/,'short screens and large fonts can scroll each chapter');
+assert.match(story,/storyBack/,'explicit previous chapter control');
+assert.match(story,/storyDetails/,'immediate exit to detailed statistics');
+assert.match(festival,/setStoryRequested\(true\)/,'first authenticated reveal launches recap');
+assert.match(festival,/storyOpen\?<RemembranceStory/,'recap replay from year and archive panel');
+assert.match(storyModel,/m\.trackedSinceMs===durations\[0\]\.trackedSinceMs/,'time rankings only compare matching coverage');
+assert.match(source('src/screens/SettingsScreen.tsx'),/RemembranceChroniclePanel view=\{remembranceArchive\} reduceMotion=\{state.settings.reduceMotion\}/,'archive can replay with user motion preference');
+console.log('PASS: native immersive recap, replay, accessible navigation, coverage-aware highlights');

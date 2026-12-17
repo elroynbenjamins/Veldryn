@@ -1,7 +1,7 @@
 import {random01} from './rng';
 import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,freshNativeDebuffApplicationV2,extendNativeDebuffV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
 import {balanceZone} from './balance-zone';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierSumV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronProcV2,compactIronDefensiveHuntV2,compactDirectGuardTimelineV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierSumV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronProcV2,compactIronDefensiveHuntV2,compactDirectGuardTimelineV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
 import type {HuntActiveAbility} from './hunt-active-abilities';
 
@@ -172,7 +172,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     // Scarlet Crescendo is consumed by the next eligible skill cast, even
     // if it misses; a basic strike or defensive buff cannot spend it.
     const pendingDamage=resource&&(knifeTalents?!!skill?.damage.length:landed)?compactConsumePendingSkillBonusV2(resource,'damage'):1;
-    const reactive=knifeTalents&&landed&&scale>0?compactKnifeOutgoingV2(resource):1;
+    const reactive=landed&&scale>0?(knifeTalents?compactKnifeOutgoingV2(resource):compactWayfinderOutgoingV2(resource)):1;
     const pendingCrit=resource&&critical?compactConsumePendingSkillBonusV2(resource,'crit'):1;
     const category=skill?.damage.length?'offense':skill&&(skill.selfShieldCoeff||skill.selfHealCoeff||skill.taunt)?'support':'neutral';
     const cadence=skill?gems.cadenceBonus(atSeconds*1000,category):0;
@@ -180,7 +180,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     if(damage>0)gems.consumeOpportunist(atSeconds*1000,critical,(id,ms)=>extendNativeDebuffV2(id,ms,atSeconds*1000,modifiers,dots));
     const beforeDebuffs=options.nativeSoloOffense?.opportunist?nativeDebuffIdsV2(modifiers,dots,atSeconds*1000):[];
     if(skill&&skill.modifiers?.length)compactApplyModifiersV2(modifiers,skill,atSeconds*1000,landed);
-    if(damage>0){const gained=compactGainResourceV2(resource,'direct_hit',atSeconds*1000,skill?.id??'BASIC');if(gained)compactTriggerSkillProcV2(resource,'gain',atSeconds*1000);compactTriggerSkillProcV2(resource,'hit',atSeconds*1000);if(knifeTalents&&critical)compactKnifeCriticalV2(resource,modifiers,atSeconds*1000);}
+    if(damage>0){compactWayfinderRecordHitV2(resource);const gained=compactGainResourceV2(resource,'direct_hit',atSeconds*1000,skill?.id??'BASIC');if(gained)compactTriggerSkillProcV2(resource,'gain',atSeconds*1000);compactTriggerSkillProcV2(resource,'hit',atSeconds*1000);if(knifeTalents&&critical)compactKnifeCriticalV2(resource,modifiers,atSeconds*1000);}
     if(directGuard&&damage>0)compactIronProcV2(resource,modifiers,atSeconds*1000,'hit',{abilityName:skill?.name});
     if(directGuard&&skill?.taunt&&enemyHp>damage){compactGainResourceV2(resource,'taunt',atSeconds*1000,skill.id);compactIronProcV2(resource,modifiers,atSeconds*1000,'taunt');}
     if(skill&&landed&&enemyHp>damage)compactApplyPeriodicV2(dots,compactDotEntriesV2(skill,atSeconds*1000,options.playerHit,options.treeDamage,1,!!options.nativeSoloOffense?.opportunist));

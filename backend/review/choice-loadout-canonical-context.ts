@@ -4,6 +4,7 @@
  * An approved slot migration and all-mode activity guard are still required. */
 import {planExistingCombatActivityMappingV2} from './choice-loadout-activity-mapping';
 import {ITEMS} from '../../apps/mobile/src/content/items';
+import {MONSTERS} from '../../apps/mobile/src/content/monsters';
 import {isReleasedEquipmentItemId} from '../../apps/mobile/src/content/equipment-release';
 import {auditCraftedGearOwnership} from '../../apps/mobile/src/core/crafted-gear-ownership';
 import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
@@ -145,8 +146,10 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
   if(!scopedCharacter||scopedCharacter.id!==scope.characterId)return fail('save');
   const treeLevel=combinedClassCombatSkillProgress(scopedCharacter).level;
   const savedActivity=state.character?.id===scope.characterId?state.activity:state.otherCharacters?.find(x=>x.character.id===scope.characterId)?.activity;
-  // A stale external "idle" proof must never bypass the canonical combat flag.
-  const busyReason=savedActivity?.kind==='combat'?'combat':activity.busyReason??undefined;
+  // External encounter/custody reservations take precedence over a parked or
+  // active ordinary hunt. Never turn a dungeon lock into the softer hunt lock.
+  const busyReason=activity.busyReason??(savedActivity?.kind==='combat'?'combat':undefined);
+  const deferredSkillEdit=activity.busyReason===null&&busyReason==='combat'&&state.character?.id===scope.characterId&&savedActivity?.kind==='combat'&&!savedActivity.guardCheckpointReviewV2&&MONSTERS.some(m=>m.id===savedActivity.targetId&&!m.boss);
   let inheritedCombatGear:LoadoutGearV2|null|undefined;
   // Only while the character still has the one opening slot. Inheriting the
   // live combat gear is a one-time setup step, and a character holding both
@@ -166,7 +169,7 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
    }
   }
   const context:ChoiceLoadoutContextV2={...(inheritedCombatGear!==undefined?{inheritedCombatGear}:{}),policyVersion:CONSTELLATION_POLICY_VERSION_V2,treeLevel,authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:inventory.verified,catalog:inventory.catalog,
-    gearDisplayById:inventory.gearDisplayById,allowedSlots:[...slots],...(busyReason?{busyReason}:{})};
+    gearDisplayById:inventory.gearDisplayById,allowedSlots:[...slots],...(busyReason?{busyReason}:{}),...(deferredSkillEdit?{deferredSkillEdit:true as const}:{})};
   return {context,activityVerified:true as const};
  };
 }

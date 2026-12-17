@@ -477,6 +477,15 @@ function verifiedGameplaySkillSelection(){
  // as omitted. Preserve the actual multiplier and do not double count it.
  const titan={specializationId:'v2:spec:ravager:berserker',capstoneId:null,activeSkills:[{skillId:'v2:skill:ravager:titan_swing',variantId:'v2:skill:ravager:titan_swing:brutal'}],talentRanks:{},signaturePassiveIds:[]};
  const titanBase=compileGameplayCompactSkillsV2('RAVAGER',40,titan);
+ const fury=compileGameplayCompactSkillsV2('RAVAGER',60,{...titan,capstoneId:'v2:capstone:ravager:unbound_fury'});
+ assertCompactRuntimeSupportV2(fury,'story');
+ assert.ok(projectCompactRuntimeSupportV2(fury,'hunt').omitted.includes('capstone:v2:capstone:ravager:unbound_fury'));
+ // Fury's HP-dependent generation is not available in split-clock hunts.
+ const furyTalents={...fury,passiveRanks:Object.fromEntries(['adrenaline','relentless','unchained'].map(n=>['v2:passive:ravager:'+n,3]))};
+ assertCompactRuntimeSupportV2(furyTalents,'story');
+ for(const id of Object.keys(furyTalents.passiveRanks))assert.ok(projectCompactRuntimeSupportV2(furyTalents,'hunt').omitted.includes('passive:'+id));
+ const weaveBuild=compileGameplayCompactSkillsV2('HEXWEAVER',60,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:'v2:capstone:hexweaver:endless_weave',activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:wither'}],talentRanks:{},signaturePassiveIds:[]});
+ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(weaveBuild,lane);
  for(const rank of [1,2,3]){
   const heavy=compileGameplayCompactSkillsV2('RAVAGER',40,{...titan,talentRanks:{'v2:passive:ravager:heavy_hands':rank}});
   assert.equal(heavy.passiveRanks?.['v2:passive:ravager:heavy_hands'],undefined);

@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactNextTickAtV2,compactEndlessWeaveV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -869,6 +869,48 @@ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(voidPr
 rejectsCompact({...aimProfile,resource:undefined,direct:directProfile.direct},'hunt','capstone');
 rejectsCompact({...aimProfile,direct:[{...aimProfile.direct[0],damage:[...aimProfile.direct[0].damage,...aimProfile.direct[0].damage]}]},'story','capstone');
 console.log('PASS offensive capstones: exact single spends, queued direct cast, critical units, haste refresh, old snapshots and replay');
+for(const rank of [1,2,3]){
+ const furyProfile:CompactSkillProfileV2={...directProfile,classId:'RAVAGER',resource:'fury',offenseCapstoneTimeline:true,capstoneId:'v2:capstone:ravager:unbound_fury',passiveRanks:Object.fromEntries(['adrenaline','relentless','unchained'].map(n=>['v2:passive:ravager:'+n,rank]))};
+ assertCompactRuntimeSupportV2(furyProfile,'story');rejectsCompact(furyProfile,'hunt','capstone');
+ const fury=compactResourceStateV2(furyProfile)!,mods:CompactActiveModifierV2[]=[];
+ const spend={spend:'all' as const,bonusPerStack:.055};
+ equal(compactHasteScaleV2(mods,0,fury),1,'empty Fury grants no Adrenaline');
+ equal(compactSpendResourceV2(fury,spend).scale,1,'no actual spend means no Relentless multiplier');
+ for(let i=1;i<=5;i++){const gain=compactGainResourceV2(fury,i%2?'direct_hit':'damage_taken',i*1000,'ORIGINAL');ok(!!gain,'real Fury trigger');compactTriggerSkillProcV2(fury,'gain',i*1000,{modifiers:mods});}
+ equal(compactDamageModifierV2(mods,4000,'incoming'),1,'no Unbound Fury before full stacks');
+ ok(Math.abs(compactHasteScaleV2(mods,5000,fury)-(1+.07+.02*rank))<1e-10,'Adrenaline and Unbound Fury combine once');
+ ok(Math.abs(compactDamageModifierV2(mods,5000,'outgoing')-(1+.02*rank))<1e-10,'Unchained is a timed damage buff');
+ equal(fury.pendingDamageBonus,0,'Unchained never queues an extra next-cast bonus');
+ ok(Math.abs(compactDamageModifierV2(mods,5000,'incoming')-1.03)<1e-10,'Unbound Fury has its authored risk');
+ const spent=compactSpendResourceV2(fury,spend);equal(spent.spent,5,'full Fury spend');
+ ok(Math.abs(spent.scale-1.275*(1+.04*rank))<1e-10,'Relentless scales actual spend');
+ equal(compactHasteScaleV2(mods,5001,fury),1.07,'Adrenaline ends immediately when Fury is empty');
+ equal(compactDamageModifierV2(mods,10000,'outgoing'),1,'five-second Unchained expiry');
+ equal(compactHasteScaleV2(mods,11000,fury),1,'six-second Unbound Fury expiry');
+ equal(compactDamageModifierV2(mods,11000,'incoming'),1,'risk expires with haste');
+}
+const weaveProfile:CompactSkillProfileV2={...hexThreadProfile,capstoneId:'v2:capstone:hexweaver:endless_weave'};
+for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(weaveProfile,lane);
+const weaving=compactResourceStateV2(weaveProfile)!,weaveDots:CompactPeriodicV2[]=[];
+const wovenDot:CompactPeriodicV2={id:'WOVEN_DOT',name:'Woven curse',index:0,amount:10,nextAtMs:2000,endAtMs:5000,tickMs:2000};
+compactApplyPeriodicV2(weaveDots,[wovenDot]);
+for(let i=1;i<=3;i++)equal(compactEndlessWeaveV2(weaving,weaveDots,i*100,directProfile.direct[0]),undefined,'first three direct spells do not extend');
+equal(compactEndlessWeaveV2(weaving,weaveDots,1000,undefined),undefined,'basic hit does not count');
+equal(compactEndlessWeaveV2(weaving,weaveDots,1000,{...directProfile.direct[0],damage:[]}),undefined,'periodic-only cast does not count');
+compactPopTickV2(weaveDots,2000,true);compactPopTickV2(weaveDots,4000,true);
+equal(compactNextTickAtV2(weaveDots),Infinity,'live curse after final planned tick cannot tick beyond expiry');
+equal(compactEndlessWeaveV2(weaving,weaveDots,4500,directProfile.direct[0])?.endsAtMs,7000,'fourth direct spell extends one still-live application');
+equal(compactNextTickAtV2(weaveDots),6000,'extension schedules an additional real tick');
+for(let i=0;i<4;i++)compactEndlessWeaveV2(weaving,weaveDots,4600+i,directProfile.direct[0]);
+equal(weaveDots[0].endAtMs,7000,'same application may extend only once');
+compactApplyPeriodicV2(weaveDots,[{...wovenDot,nextAtMs:7000,endAtMs:10000}]);
+for(let i=0;i<4;i++)compactEndlessWeaveV2(weaving,weaveDots,5100+i,directProfile.direct[0]);
+equal(weaveDots[0].endAtMs,12000,'new application may extend again');
+const expired=[{...wovenDot}];
+for(let i=0;i<4;i++)compactEndlessWeaveV2(weaving,expired,5000+i,directProfile.direct[0]);
+equal(expired[0].endAtMs,5000,'expired application cannot be revived');
+rejectsCompact({...weaveProfile,direct:[{...weaveProfile.direct[0],damage:[...directProfile.direct[0].damage,...directProfile.direct[0].damage]}]},'story','capstone');
+console.log('PASS Ravager actual-spend Fury rules and Endless Weave original spell/periodic boundaries');
 // Merciless has its own strict threshold and boss cap; Final Verdict is
 // independent of Fury and therefore still works in a projected solo hunt.
 const verdictProfile:CompactSkillProfileV2={...directProfile,classId:'RAVAGER',offenseCapstoneTimeline:true,capstoneId:'v2:capstone:ravager:final_verdict'};

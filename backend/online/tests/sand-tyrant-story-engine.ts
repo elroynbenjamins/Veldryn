@@ -361,6 +361,18 @@ async function main(){
  assert.ok(aPredator.slice(1).some((e,i)=>e.atMs===bPredator[i+1]?.atMs&&(bPredator[i+1].amount??0)>(e.amount??0)),'later actual attacks benefit from Predator');
  assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:JSON.parse(JSON.stringify(predator))},'predator-story'),activePredator);
  console.log('PASS mixed Dreadguard support spend and actual Predator threat timeline');
+ const furyBase=compileGameplayCompactSkillsV2('RAVAGER',60,{specializationId:'v2:spec:ravager:berserker',capstoneId:null,activeSkills:[{skillId:'v2:skill:ravager:titan_swing',variantId:'v2:skill:ravager:titan_swing:brutal'}],talentRanks:{},signaturePassiveIds:[]});
+ const furyCapstone={...furyBase,capstoneId:'v2:capstone:ravager:unbound_fury'};
+ const furyPlayer={...arrowPlayer,classId:'RAVAGER',maxHp:100000,currentHp:100000};
+ const baseFuryFight=simulateStoryBossBattle(arrowBoss,{...furyPlayer,compactSkills:furyBase},'fury-story');
+ const buffedFuryFight=simulateStoryBossBattle(arrowBoss,{...furyPlayer,compactSkills:furyCapstone},'fury-story');
+ const fullFury=buffedFuryFight.events.find(e=>e.type==='resource_gain'&&e.resourceAfter===5);
+ assert.ok(fullFury,'actual landed hits and damage received fill Fury');
+ const aFury=originalDirect(baseFuryFight,furyBase.selectedIds),bFury=originalDirect(buffedFuryFight,furyBase.selectedIds);
+ assert.ok(aFury.some((e,i)=>e.atMs>fullFury.atMs&&bFury[i]?.atMs<e.atMs),'Unbound Fury accelerates a real later story attack');
+ assert.ok(baseFuryFight.events.some(e=>e.type==='boss_hit'&&e.atMs>fullFury.atMs&&e.atMs<fullFury.atMs+6000&&buffedFuryFight.events.some(t=>t.type==='boss_hit'&&t.atMs===e.atMs&&(t.amount??0)>(e.amount??0))),'Unbound Fury increases actual incoming boss damage');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...furyPlayer,compactSkills:JSON.parse(JSON.stringify(furyCapstone))},'fury-story'),buffedFuryFight);
+ console.log('PASS Ravager Unbound Fury actual story Haste, incoming risk and frozen replay');
  const secondWindProfile={...arrowsBase,passiveRanks:{'v2:passive:wayfinder:second_wind':3}};
  const thresholdPlayer={...arrowPlayer,maxHp:10000,currentHp:3501,incomingDamageMultiplier:1,compactSkills:secondWindProfile};
  const thresholdBoss={...arrowBoss,attack:500};

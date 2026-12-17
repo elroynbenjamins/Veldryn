@@ -81,6 +81,9 @@ const LEGACY_PROC_ONLY_CAPSTONE_SUFFIXES_V2=[':unbroken_trail',':perfect_aim',':
 function compactOffenseCapstoneSupportedV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'){
  if(!profile.offenseCapstoneTimeline)return lane==='hunt'&&LEGACY_PROC_ONLY_CAPSTONE_SUFFIXES_V2.some(suffix=>profile.capstoneId?.endsWith(suffix));
  if(profile.classId==='RAVAGER'&&profile.capstoneId==='v2:capstone:ravager:final_verdict')return true;
+ if(profile.classId==='RAVAGER'&&profile.resource==='fury'&&profile.capstoneId==='v2:capstone:ravager:unbound_fury')return lane==='story';
+ // Endless Weave counts original direct spell hits, not basic strikes or ticks.
+ if(profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&profile.capstoneId==='v2:capstone:hexweaver:endless_weave')return profile.direct.every(s=>s.damage.length<=1);
  if(profile.direct.some(skill=>skill.damage.length>1))return false;
  return profile.classId==='WAYFINDER'&&profile.resource==='focus'&&['v2:capstone:wayfinder:perfect_aim','v2:capstone:wayfinder:unbroken_trail'].includes(profile.capstoneId??'')||profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&profile.capstoneId==='v2:capstone:hexweaver:void_surge';
 }
@@ -96,13 +99,14 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!(dreadStory&&(profile.capstoneId==='v2:capstone:dreadguard:dread_dominion'||profile.capstoneId==='v2:capstone:dreadguard:blood_oath'&&!(profile.support??[]).some(s=>s.resourceSpend&&(s.resourceSpend.spend==='all'||s.resourceSpend.spend>=3))))&&!compactOffenseCapstoneSupportedV2(profile,lane))unsupported('capstone:'+profile.capstoneId);
  const wayfinderSingleHit=profile.classId==='WAYFINDER'&&profile.resource==='focus'&&profile.direct.every(skill=>skill.damage.length<=1);
  const storyHpTalent=lane==='story'&&profile.offenseCapstoneTimeline===true;
+ const furyStory=lane==='story'&&profile.classId==='RAVAGER'&&profile.resource==='fury'&&profile.offenseCapstoneTimeline===true&&!(profile.support??[]).some(s=>s.resourceSpend);
  const hexThreadTimeline=profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&profile.offenseCapstoneTimeline===true&&!(profile.support??[]).some(skill=>skill.resourceSpend);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
  // Firm Challenge is threat-only: a solo enemy has no other target. The
  // party engine retains its authored threat coefficient. Ability-scoped
  // Tempered Edge and Rune Sparks are already baked into the compiled effects.
- if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.classId==='WAYFINDER'&&profile.offenseCapstoneTimeline===true&&id==='v2:passive:wayfinder:trail_sense'&&Number.isSafeInteger(rank)&&rank<=3)&&!(storyHpTalent&&Number.isSafeInteger(rank)&&rank<=3&&(profile.classId==='WAYFINDER'&&profile.resource==='focus'&&id==='v2:passive:wayfinder:second_wind'||profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&id==='v2:passive:hexweaver:calm_mind'))&&!(dreadStory&&['pain_dividend','scar_pact','oppressive_gaze','unbroken_will','predator','dark_presence'].some(n=>id==='v2:passive:dreadguard:'+n)&&Number.isSafeInteger(rank)&&rank<=3)&&!(hexThreadTimeline&&['v2:passive:hexweaver:thread_focus','v2:passive:hexweaver:void_memory'].includes(id)&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
+ if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.classId==='WAYFINDER'&&profile.offenseCapstoneTimeline===true&&id==='v2:passive:wayfinder:trail_sense'&&Number.isSafeInteger(rank)&&rank<=3)&&!(storyHpTalent&&Number.isSafeInteger(rank)&&rank<=3&&(profile.classId==='WAYFINDER'&&profile.resource==='focus'&&id==='v2:passive:wayfinder:second_wind'||profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&id==='v2:passive:hexweaver:calm_mind'))&&!(dreadStory&&['pain_dividend','scar_pact','oppressive_gaze','unbroken_will','predator','dark_presence'].some(n=>id==='v2:passive:dreadguard:'+n)&&Number.isSafeInteger(rank)&&rank<=3)&&!(furyStory&&['adrenaline','relentless','unchained'].some(n=>id==='v2:passive:ravager:'+n)&&Number.isSafeInteger(rank)&&rank<=3)&&!(hexThreadTimeline&&['v2:passive:hexweaver:thread_focus','v2:passive:hexweaver:void_memory'].includes(id)&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
@@ -309,7 +313,7 @@ export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{
 /** Deterministic periodic queue. Recasts refresh the same authored effect
  * rather than multiplying copies; different effects retain distinct ticks.
  * Only caller-owned encounter state is mutated, never the saved snapshot. */
-export type CompactPeriodicV2={id:string;name:string;index:number;amount:number;nextAtMs:number;endAtMs:number;tickMs:number;appliedAtMs?:number;ruptureCoeff?:number};
+export type CompactPeriodicV2={id:string;name:string;index:number;amount:number;nextAtMs:number;endAtMs:number;tickMs:number;appliedAtMs?:number;ruptureCoeff?:number;extendedByWeave?:true};
 export function compactApplyPeriodicV2(queue:CompactPeriodicV2[],entries:readonly CompactPeriodicV2[]){
  for(const e of entries){
   if(e.amount<=0)continue;
@@ -319,17 +323,29 @@ export function compactApplyPeriodicV2(queue:CompactPeriodicV2[],entries:readonl
  }
 }
 export function compactNextTickAtV2(queue:readonly CompactPeriodicV2[]){
- return queue.reduce((min,e)=>Math.min(min,e.nextAtMs),Infinity);
+ return queue.reduce((min,e)=>e.nextAtMs<=e.endAtMs+1e-6?Math.min(min,e.nextAtMs):min,Infinity);
 }
-export function compactPopTickV2(queue:CompactPeriodicV2[],throughMs:number){
+export function compactPopTickV2(queue:CompactPeriodicV2[],throughMs:number,retainUnexpired=false){
  const at=compactNextTickAtV2(queue);
  if(at>throughMs+1e-6)return undefined;
- const row=queue.filter(e=>e.nextAtMs===at).sort((a,b)=>a.id.localeCompare(b.id)||a.index-b.index)[0];
+ const row=queue.filter(e=>e.nextAtMs===at&&e.nextAtMs<=e.endAtMs+1e-6).sort((a,b)=>a.id.localeCompare(b.id)||a.index-b.index)[0];
  if(!row)return undefined;
  const result={id:row.id,name:row.name,atMs:row.nextAtMs,amount:row.amount};
  row.nextAtMs+=row.tickMs;
- if(row.nextAtMs>row.endAtMs+1e-6)queue.splice(queue.indexOf(row),1);
+ if(row.nextAtMs>row.endAtMs+1e-6&&(!retainUnexpired||at>=row.endAtMs))queue.splice(queue.indexOf(row),1);
  return result;
+}
+/** A new cast refreshes the old application and resets this one-extension
+ * flag. Retain a live DoT even between its last planned tick and expiry:
+ * an extension during that interval can legitimately schedule another tick. */
+export function compactEndlessWeaveV2(state:CompactResourceStateV2|undefined,queue:CompactPeriodicV2[],atMs:number,skill:CompactSkillV2|undefined){
+ if(!state?.offenseCapstoneTimeline||state.resource!=='threads'||state.capstoneId!=='v2:capstone:hexweaver:endless_weave'||skill?.damage.length!==1)return undefined;
+ const count=state.procCounters.weave_hits=(state.procCounters.weave_hits??0)+1;
+ if(count%4!==0)return undefined;
+ const dot=queue.find(e=>e.endAtMs>atMs&&!e.extendedByWeave);
+ if(!dot)return undefined;
+ dot.endAtMs+=2000;dot.extendedByWeave=true;
+ return {id:dot.id,index:dot.index,endsAtMs:dot.endAtMs};
 }
 export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1,trackApplication=false,trackRupture=false):CompactPeriodicV2[]{
  return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs,...(trackApplication?{appliedAtMs:atMs}:{}),...(trackRupture?{ruptureCoeff:e.coeff}:{})}));
@@ -498,9 +514,10 @@ export function compactEvasionBonusV2(active:readonly CompactActiveModifierV2[],
 }
 /** Mirror the canonical per-action temporary Haste multiplier. The buff is
  * sampled when the action/cooldown is scheduled, never applied retroactively. */
-export function compactHasteScaleV2(active:readonly CompactActiveModifierV2[],atMs:number){
+export function compactHasteScaleV2(active:readonly CompactActiveModifierV2[],atMs:number,state?:CompactResourceStateV2){
  const bonus=active.filter(e=>e.subject==='self'&&e.tag==='haste'&&e.startsAtMs<=atMs&&atMs<e.endsAtMs).reduce((sum,e)=>sum+e.value,0);
- return 1+Math.max(-.2,Math.min(.2,bonus));
+ const adrenaline=state?.offenseCapstoneTimeline&&state.resource==='fury'&&state.stacks>0?Math.min(.06,.02*compactRank(state,'Adrenaline')):0;
+ return 1+Math.max(-.2,Math.min(.2,bonus+adrenaline));
 }
 /** Require a real authored casting window. Basic swings, phase transitions
  * and enrage cannot be interrupted. */
@@ -536,7 +553,7 @@ export function compactSpendResourceV2(state:CompactResourceStateV2|undefined,co
  const before=state.stacks;state.stacks-=result.spent;state.spentTotal+=result.spent;
  // The canonical spender scales direct damage/heal/shield only on a real spend.
  // Previously frozen compact receipts never retained this unsupported rank.
- const rank=state.resource==='threads'&&state.offenseCapstoneTimeline?state.passiveRanks?.['v2:passive:hexweaver:thread_focus']??0:0;
+ const rank=state.offenseCapstoneTimeline?(state.resource==='threads'?state.passiveRanks?.['v2:passive:hexweaver:thread_focus']??0:state.resource==='fury'?state.passiveRanks?.['v2:passive:ravager:relentless']??0:0):0;
  const scale=Math.min(1.6,result.scale*(1+(Number.isSafeInteger(rank)&&rank>=1&&rank<=3?.04*rank:0)));
  return {...result,scale,change:{before,after:state.stacks}};
 }
@@ -712,7 +729,11 @@ export function compactTriggerSkillProcV2(state:CompactResourceStateV2|undefined
   }
  }
  if(trigger==='damage_taken'&&rank('Pain Dividend')&&once('pain_dividend',8000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.02*rank('Pain Dividend'));
- if(trigger==='gain'&&rank('Unchained')&&state.stacks>=5&&once('unchained',5000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.02*rank('Unchained'));
+ if(trigger==='gain'&&state.offenseCapstoneTimeline&&state.resource==='fury'&&state.stacks>=5&&ctx.modifiers){
+  if(state.capstoneId==='v2:capstone:ravager:unbound_fury'&&once('unbound_fury',6000))compactApplyModifiersV2(ctx.modifiers,{id:'V2_CAPSTONE:unbound_fury',name:'Unbound Fury',priority:0,cooldownMs:6000,damage:[],modifiers:[{subject:'self',tag:'haste',value:.07,durationMs:6000},{subject:'self',tag:'damage_taken',value:.03,durationMs:6000}]},atMs,true);
+  const unchained=rank('Unchained');
+  if(Number.isSafeInteger(unchained)&&unchained>=1&&unchained<=3&&once('unchained',5000))compactApplyModifiersV2(ctx.modifiers,{id:'V2_PASSIVE:unchained',name:'Unchained',priority:0,cooldownMs:5000,damage:[],modifiers:[{subject:'self',tag:'damage_done',value:.02*unchained,durationMs:5000}]},atMs,true);
+ }else if(trigger==='gain'&&!state.offenseCapstoneTimeline&&rank('Unchained')&&state.stacks>=5&&once('unchained',5000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.02*rank('Unchained'));
 }
 /** The next selected damaging cast consumes queued effects before its own
  * resource spend. Basic attacks and DoT-only casts cannot consume them;

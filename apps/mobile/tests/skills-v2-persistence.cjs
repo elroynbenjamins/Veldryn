@@ -81,7 +81,8 @@ async function main(){
  const root=()=>tree.root;
  const tabs=()=>root().findByType('LoadoutTabStrip');
  const add=()=>root().findAllByType('Pressable').find(x=>x.props.accessibilityLabel?.includes('Add '));
- const text=()=>JSON.stringify(tree.toJSON());
+ const flatten=node=>typeof node==='string'?node:Array.isArray(node)?node.map(flatten).join(''):node?.children?node.children.map(flatten).join(''):'';
+ const text=()=>flatten(tree.toJSON());
  await act(async()=>{tree=create(React.createElement(SkillsV2PreviewScreen,props));});
  assert.equal(tabs().props.selectedIndex,1,'opens equipped server slot');
  assert.equal(calls.length,0,'hydration never saves');

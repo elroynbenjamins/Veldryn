@@ -142,7 +142,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
      <View style={[s.badge,{borderColor:colorOf(selected)}]}><Text style={[typography.caption,{color:colorOf(selected),fontWeight:'700'}]}>{selected.bridge?'Bridge · ':''}{STAT_TREE_KIND_LABEL_V2[selected.kind]}</Text></View>
     </View>
     {talentPreview?<View style={{gap:4,paddingVertical:spacing.xs}} testID="stat-talent-draft-preview">
-     <Text style={[typography.caption,{color:C.warning,fontWeight:'700'}]}>2.1 MECHANIC PREVIEW · NOT ACTIVE</Text>
+     <Text style={[typography.caption,{color:C.warning,fontWeight:'700'}]}>2.0.5 TALENT PREVIEW · NOT ACTIVE</Text>
      <Text style={[typography.body,{color:C.text}]}>{talentPreview.description}</Text>
      {statTalentCooldownLabelV2(talentPreview)?<Text style={[typography.caption,{color:C.muted}]}>{statTalentCooldownLabelV2(talentPreview)}</Text>:null}
      <Text style={[typography.caption,{color:C.muted}]}>Preview synergy: strongest overlapping talent at full strength, additional distinct talents at half strength, within shared limits.</Text>

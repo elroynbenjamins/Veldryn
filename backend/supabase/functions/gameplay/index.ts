@@ -64151,12 +64151,12 @@ function projectedIdleContext(state, reward3, settleAtMs) {
     itemQuantities: projectedStoredQuantities(state, reward3),
     skillLevels,
     monsterKills,
-    sessionKills: activity.queueGoal?.kind === "next_cycle" ? reward3.kills : (activity.sessionKills ?? 0) + (activity.kind === "combat" ? reward3.kills : 0),
+    sessionKills: activity.queueGoal?.kind === "next_cycle" ? reward3.kills : Math.max(0, (activity.sessionKills ?? 0) - (activity.queueGoalKillsAtStart ?? 0)) + (activity.kind === "combat" ? reward3.kills : 0),
     championDefeats: (activity.sessionChampions ?? 0) + (activity.kind === "combat" ? reward3.championEncounters?.count ?? 0 : 0),
     weeklyOrderProgress,
     foodRemaining,
     freeStorageSlots: Math.max(0, entitlementStorageCapacity(state, "inventory") - usedSlots(routed.inventory.stacks)) + Math.max(0, entitlementStorageCapacity(state, "bank") - usedSlots(routed.bank.stacks)),
-    elapsedSeconds: Math.max(0, Math.floor((settleAtMs - activity.startedAtMs) / 1e3)),
+    elapsedSeconds: Math.max(0, Math.floor((settleAtMs - (activity.queueGoalStartedAtMs ?? activity.startedAtMs)) / 1e3)),
     projectedRewardFits: afterOverflow <= beforeOverflow
   };
 }
@@ -64385,7 +64385,8 @@ function claimActivityWithQueue(state, nowMs, boundaryReview, rateReview, soloTr
   if (state.activity) {
     const continuing = { kind: state.activity.kind, targetId: state.activity.targetId, queueGoalsCompleted: state.activity.queueGoalCompletedAtMs !== void 0 && !state.character?.activityQueue?.length && !state.character?.activityQueueCombatRecovery };
     const cappedMs = Math.max(0, nowMs - until);
-    state = { ...state, activity: { ...state.activity, lastClaimAtMs: Math.max(state.activity.lastClaimAtMs, nowMs), startedAtMs: state.activity.startedAtMs + cappedMs } };
+    const active2 = state.activity;
+    state = { ...state, activity: { ...active2, lastClaimAtMs: Math.max(active2.lastClaimAtMs, nowMs), ...active2.kind === "combat" ? cappedMs > 0 ? { queueGoalStartedAtMs: (active2.queueGoalStartedAtMs ?? active2.startedAtMs) + cappedMs } : {} : { startedAtMs: active2.startedAtMs + cappedMs } } };
     reward3.stoppedReason = void 0;
     reward3.continuingActivity = continuing;
   }
@@ -68844,7 +68845,7 @@ function executeGameCommand(previous, value, now, options = {}) {
       const queued = enqueueActivity(state, { kind, targetId: text2(a, "id"), ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...faithPracticeCount ? { faithPracticeCount } : {}, ...(kind === "alchemy" || kind === "processing") && a.count !== void 0 ? { craftBatchCount: integer(a, "count", 1, 1e4) } : {}, ...goal ? { goal } : {} });
       const source = queued.activity;
       if (handoffGoal && !source) throw new Error("Current activity ended before setting its handoff.");
-      state = handoffGoal && source ? { ...queued, activity: { ...source, queueManaged: true, queueGoal: handoffGoal, queueGoalCompletedAtMs: void 0, startedAtMs: now, ...source.kind === "combat" ? { sessionKills: 0, sessionChampions: 0 } : {} } } : queued;
+      state = handoffGoal && source ? { ...queued, activity: { ...source, queueManaged: true, queueGoal: handoffGoal, queueGoalCompletedAtMs: void 0, ...source.kind === "combat" ? { queueGoalStartedAtMs: now, queueGoalKillsAtStart: source.sessionKills ?? 0 } : { startedAtMs: now } } } : queued;
       break;
     }
     case "queue_set_goal": {
@@ -68854,7 +68855,7 @@ function executeGameCommand(previous, value, now, options = {}) {
       if (goalIssue) throw new Error(goalIssue);
       const source = state.activity;
       if (!source) throw new Error("Activity changed. Select its goal again.");
-      state = { ...state, activity: { ...source, queueManaged: true, queueGoal: goal, queueGoalCompletedAtMs: void 0, startedAtMs: now, ...source.kind === "combat" ? { sessionKills: 0, sessionChampions: 0 } : {} } };
+      state = { ...state, activity: { ...source, queueManaged: true, queueGoal: goal, queueGoalCompletedAtMs: void 0, ...source.kind === "combat" ? { queueGoalStartedAtMs: now, queueGoalKillsAtStart: source.sessionKills ?? 0 } : { startedAtMs: now } } };
       break;
     }
     case "queue_remove":

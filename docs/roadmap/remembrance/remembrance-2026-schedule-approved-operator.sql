@@ -9,6 +9,10 @@ begin
  if not exists(select 1 from private.remembrance_2026_launch_control where singleton and consumed_at is null and armed_at<=clock_timestamp())
  then raise exception 'owner_approval_required';end if;
  if obj_description(to_regprocedure('private.finalize_remembrance_chronicle_2026()'),'pg_proc') is distinct from 'remembrance-2026-extended-v2-recorded-dungeons' then raise exception 'extended_finalizer_not_installed';end if;
+ if obj_description(to_regprocedure('private.guard_remembrance_redemption_2026()'),'pg_proc') is distinct from 'remembrance-2026-append-only-voucher-guard-v1'
+ or not exists(select 1 from pg_trigger where tgrelid='public.online_game_states'::regclass
+ and tgname='remembrance_redemption_2026_guard' and not tgisinternal and tgenabled in ('O','A'))
+ then raise exception 'redemption_guard_not_installed';end if;
  if not exists(select 1 from private.remembrance_2026_capture where singleton and backfilled_at is not null)
  or not exists(select 1 from private.remembrance_2026_food_capture where singleton and backfilled_at is not null)
  or not exists(select 1 from private.remembrance_2026_extended_meta where singleton and backfilled_at is not null and progress_seeded_at is not null)
@@ -63,6 +67,10 @@ SET statement_timeout='15s';
 DO $job$
 DECLARE result text;
 BEGIN
+ if obj_description(to_regprocedure('private.guard_remembrance_redemption_2026()'),'pg_proc') is distinct from 'remembrance-2026-append-only-voucher-guard-v1'
+ or not exists(select 1 from pg_trigger where tgrelid='public.online_game_states'::regclass
+ and tgname='remembrance_redemption_2026_guard' and not tgisinternal and tgenabled in ('O','A'))
+ then raise exception 'redemption_guard_not_installed';end if;
  result:=private.activate_remembrance_2026_v1();
  IF result in ('published','already_published','not_armed','launch_window_closed') THEN
   IF NOT cron.unschedule('veldryn-remembrance-2026-activate') THEN RAISE EXCEPTION 'launch_cleanup_failed';END IF;

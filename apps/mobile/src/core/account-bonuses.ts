@@ -3,7 +3,7 @@ import {characterPermanentMultipliers} from './permanent-boosts';
 import {collectionBonusBreakdown} from './collectibles';
 import {COLLECTIBLE_TARGET_LABELS} from '../content/collectibles';
 import {BUYABLE_PERMANENT_BOOSTS} from '../content/permanent-boosts';
-import {selectedFaithBlessing} from './faith';
+import {selectedFaithBlessings} from './faith';
 import {faithBlessingEffectLabel} from '../content/faith';
 import {dailySupplyBoostLabel,dailySupplyActiveLabels} from './daily-supplies';
 import {eventCandyStatus} from './live-events';
@@ -77,8 +77,7 @@ export function accountBonusOverview(state:GameState,nowMs=Date.now()):AccountBo
    scope:'account',
   });
  }
- const blessing=selectedFaithBlessing(state);
- if(blessing)sources.push({
+ for(const blessing of selectedFaithBlessings(state))sources.push({
   id:'faith:'+blessing.id,
   label:'Faith · '+blessing.name,
   detail:faithBlessingEffectLabel(blessing),

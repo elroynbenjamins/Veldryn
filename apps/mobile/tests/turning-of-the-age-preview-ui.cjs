@@ -129,3 +129,9 @@ assert.match(festival,/storyOpen\?<RemembranceStory/,'recap replay from year and
 assert.match(storyModel,/m\.trackedSinceMs===durations\[0\]\.trackedSinceMs/,'time rankings only compare matching coverage');
 assert.match(source('src/screens/SettingsScreen.tsx'),/RemembranceChroniclePanel view=\{remembranceArchive\} reduceMotion=\{state.settings.reduceMotion\}/,'archive can replay with user motion preference');
 console.log('PASS: native immersive recap, replay, accessible navigation, coverage-aware highlights');
+
+assert.match(story,/useMusicOverride\('remembrance'\)/,'single recap scene music override');
+assert.match(story,/accessibilityLabel=\{t\('storyMusic'\)\}/,'accessible local theme toggle');
+assert.match(story,/if\(latest.music===0\)return/,'never overrides master mute');
+assert.match(story,/stopMusicPreview\(\)/,'settings preview cannot mask recap music');
+console.log('PASS: recap-scoped music and user audio settings');

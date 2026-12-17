@@ -1,6 +1,6 @@
 /** Device-local audio levels and per-area music choices. No native imports. */
 export type AudioLevel=0|1|2|3;
-export const MUSIC_CONTEXTS=['asterfall','sunscar','frostmarch','dungeon','boss','world_boss'] as const;
+export const MUSIC_CONTEXTS=['asterfall','sunscar','frostmarch','dungeon','boss','world_boss','remembrance'] as const;
 export type MusicContextId=typeof MUSIC_CONTEXTS[number];
 export const MUSIC_TRACKS=[...MUSIC_CONTEXTS,'boss_A','boss_B','dungeon_A','dungeon_B','frostfall_dungeon','world_boss_A','world_boss_B'] as const;
 export type MusicSelectionId=typeof MUSIC_TRACKS[number];

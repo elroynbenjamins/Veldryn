@@ -16,7 +16,7 @@ export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_
 export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;reflectPct?:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
-export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
+export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;offenseCapstoneTimeline?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
 export const COMPACT_SKILL_VERSION_V2=VERSION;
 const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
 const validTiming=(duration:unknown,tick:unknown)=>typeof duration==='number'&&Number.isSafeInteger(duration)&&duration>=500&&duration<=60000&&typeof tick==='number'&&Number.isSafeInteger(tick)&&tick>=500&&tick<=duration&&Math.floor(duration/tick)<=60;
@@ -43,6 +43,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  if(profile.guardTauntTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:ironwarden:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_guard_talents');
  if(profile.knifeTalentTimeline!==undefined&&(profile.knifeTalentTimeline!==true||!profile.rhythmEvadeTimeline))throw Error('invalid_compact_knife_talents');
  if(profile.knifeTalentTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:knife_dancer:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_knife_talents');
+ if(profile.offenseCapstoneTimeline!==undefined&&(profile.offenseCapstoneTimeline!==true||!['WAYFINDER','HEXWEAVER'].includes(profile.classId)))throw Error('invalid_compact_offense_capstone_timeline');
  if(profile.timedSupport!==undefined&&profile.timedSupport!==true)throw Error('invalid_compact_support_profile');
  if(profile.support!==undefined){
   if(!Array.isArray(profile.support)||profile.support.length+profile.direct.length>3||new Set([...profile.direct,...profile.support].map(s=>s.id)).size!==profile.direct.length+profile.support.length)throw Error('invalid_compact_support_profile');
@@ -67,7 +68,15 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  * same discipline rather than widening both lanes at once.
  * A capstone with NO runtime implementation must NOT be listed here: it would pass
  * validation and then silently do nothing (v2:capstone:dreadguard:blood_oath). */
-const PROC_ONLY_CAPSTONE_SUFFIXES_V2=[':unbroken_trail',':perfect_aim',':void_surge'] as const;
+const LEGACY_PROC_ONLY_CAPSTONE_SUFFIXES_V2=[':unbroken_trail',':perfect_aim',':void_surge'] as const;
+/** Newly frozen profiles opt into corrected, exact-ID proc semantics. Old
+ * snapshots keep their historical rules so partial claims do not recalculate
+ * an already-started hunt with a different kill boundary. */
+function compactOffenseCapstoneSupportedV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'){
+ if(!profile.offenseCapstoneTimeline)return lane==='hunt'&&LEGACY_PROC_ONLY_CAPSTONE_SUFFIXES_V2.some(suffix=>profile.capstoneId?.endsWith(suffix));
+ if(profile.direct.some(skill=>skill.damage.length>1))return false;
+ return profile.classId==='WAYFINDER'&&profile.resource==='focus'&&['v2:capstone:wayfinder:perfect_aim','v2:capstone:wayfinder:unbroken_trail'].includes(profile.capstoneId??'')||profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&profile.capstoneId==='v2:capstone:hexweaver:void_surge';
+}
 
 export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'){
  assertCompactSkillsV2(profile,profile.classId);
@@ -76,7 +85,7 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  const ironStory=profile.guardTauntTimeline===true&&lane==='story';
  const ironDirectHunt=lane==='hunt'&&compactDirectGuardTimelineV2(profile);
  const ironSupportHunt=lane==='hunt'&&compactGuardSupportTimelineV2(profile);
- if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!(lane==='hunt'&&PROC_ONLY_CAPSTONE_SUFFIXES_V2.some(suffix=>profile.capstoneId!.endsWith(suffix))))unsupported('capstone:'+profile.capstoneId);
+ if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!compactOffenseCapstoneSupportedV2(profile,lane))unsupported('capstone:'+profile.capstoneId);
  const wayfinderSingleHit=profile.classId==='WAYFINDER'&&profile.resource==='focus'&&profile.direct.every(skill=>skill.damage.length<=1);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
@@ -200,11 +209,11 @@ export function compactReadySkillV2(profile:CompactSkillProfileV2,readyAt:Readon
 /** Replace one basic swing, do not append another free attack. The existing
  * compact baseline corresponds to the launch kit's .70 basic coefficient.
  * Apply typed tree damage only to the appropriate authored portion. */
-export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:TreeDamageChannelsV2|undefined,abilityPower:number,targetHpFraction=1,criticalMultiplier?:number){
+export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:TreeDamageChannelsV2|undefined,abilityPower:number,targetHpFraction=1,criticalMultiplier?:number,queuedCritBonus=0){
  if(!skill)return treeDamageMultiplierV2(channels,'physical');
  return skill.damage.reduce((sum,e)=>sum+e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*
   (e.executeBelowHpPct!==undefined&&targetHpFraction<e.executeBelowHpPct?1+(e.executeBonus??0):1)*
-  (criticalMultiplier===undefined?1:Math.min(3,criticalMultiplier+(e.critMultiplierBonus??0))/Math.max(1,criticalMultiplier)),0)*Math.max(1,Math.min(1.5,1+abilityPower));
+  (criticalMultiplier===undefined?1:Math.min(3,criticalMultiplier+Math.min(.5,(e.critMultiplierBonus??0)+queuedCritBonus))/Math.max(1,criticalMultiplier)),0)*Math.max(1,Math.min(1.5,1+abilityPower));
 }
 
 /** A direct cast can restore its own caster even if its damage misses. The
@@ -445,9 +454,9 @@ export function compactInterruptWindowV2(strike:{interruptible?:boolean;telegrap
  * canonical engine. Compact encounter clocks reset at the next enemy.
  * Resource state is encounter-local and includes the validated passive/capstone
  * identity so the compact encounter can apply deterministic proc bonuses. */
-export type CompactResourceStateV2={resource:CombatV2Resource;stacks:number;lastEarnedAt:Record<string,number>;spentTotal:number;pendingDamageBonus:number;pendingCritMultiplierBonus:number;pendingHealingBonus:number;procCounters:Record<string,number>;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string};
+export type CompactResourceStateV2={resource:CombatV2Resource;stacks:number;lastEarnedAt:Record<string,number>;spentTotal:number;pendingDamageBonus:number;pendingCritMultiplierBonus:number;pendingHealingBonus:number;procCounters:Record<string,number>;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;offenseCapstoneTimeline?:true};
 export function compactResourceStateV2(profile:CompactSkillProfileV2|undefined):CompactResourceStateV2|undefined{
- return profile?.resource?{resource:profile.resource,stacks:0,lastEarnedAt:{},spentTotal:0,pendingDamageBonus:0,pendingCritMultiplierBonus:0,pendingHealingBonus:0,procCounters:{},...(profile.passiveRanks?{passiveRanks:profile.passiveRanks}:{}),...(profile.capstoneId?{capstoneId:profile.capstoneId}:{})}:undefined;
+ return profile?.resource?{resource:profile.resource,stacks:0,lastEarnedAt:{},spentTotal:0,pendingDamageBonus:0,pendingCritMultiplierBonus:0,pendingHealingBonus:0,procCounters:{},...(profile.passiveRanks?{passiveRanks:profile.passiveRanks}:{}),...(profile.capstoneId?{capstoneId:profile.capstoneId}:{}),...(profile.offenseCapstoneTimeline?{offenseCapstoneTimeline:true as const}:{})}:undefined;
 }
 export function compactGainResourceV2(state:CompactResourceStateV2|undefined,trigger:ResourceTriggerV2,atMs:number,sourceId:string){
  if(!state||!TRIGGERS_V2[state.resource].includes(trigger)||!Number.isFinite(atMs)||atMs<0||!safeId(sourceId)||/^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER)/.test(sourceId))return undefined;
@@ -569,7 +578,7 @@ export function compactIronProcV2(state:CompactResourceStateV2|undefined,modifie
 /** Apply the server-authored proc identities that have a meaningful compact
  * equivalent. Permanent numerical talent effects are already in statBonus;
  * these are encounter-local bonuses only. */
-export function compactTriggerSkillProcV2(state:CompactResourceStateV2|undefined,trigger:'hit'|'spend'|'damage_taken'|'gain',atMs:number){
+export function compactTriggerSkillProcV2(state:CompactResourceStateV2|undefined,trigger:'hit'|'spend'|'damage_taken'|'gain',atMs:number,ctx:{spent?:number;modifiers?:CompactActiveModifierV2[]}={}){
  if(!state)return;
  const rank=(name:string)=>compactRank(state,name);
  const once=(key:string,ms:number)=>{
@@ -577,16 +586,35 @@ export function compactTriggerSkillProcV2(state:CompactResourceStateV2|undefined
   if(atMs-last<ms)return false;state.procCounters['cooldown:'+key]=atMs;return true;
  };
  if(trigger==='hit'){
-  if(state.capstoneId?.endsWith(':unbroken_trail')&&once('unbroken_trail',6000))state.procCounters.compact_haste_until=atMs+6000;
+  if(state.offenseCapstoneTimeline){
+   if(state.capstoneId==='v2:capstone:wayfinder:unbroken_trail'&&state.resource==='focus'){
+    const count=state.procCounters.ranged_hits=(state.procCounters.ranged_hits??0)+1;
+    if(count%5===0&&ctx.modifiers)compactApplyModifiersV2(ctx.modifiers,{id:'V2_CAPSTONE:unbroken_trail',name:'Unbroken Trail',priority:0,cooldownMs:6000,damage:[],modifiers:[{subject:'self',tag:'haste',value:.06,durationMs:6000}]},atMs,true);
+   }
+  }else if(state.capstoneId?.endsWith(':unbroken_trail')&&once('unbroken_trail',6000))state.procCounters.compact_haste_until=atMs+6000;
   if(state.capstoneId?.endsWith(':scarlet_crescendo')&&(state.procCounters.clean_hits??0)%5===4&&once('scarlet_crescendo',10000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.22);
   state.procCounters.clean_hits=(state.procCounters.clean_hits??0)+1;
  }
  if(trigger==='spend'){
-  if(state.capstoneId?.endsWith(':perfect_aim')&&once('perfect_aim',12000))state.pendingCritMultiplierBonus=.25;
-  if(state.capstoneId?.endsWith(':void_surge')&&state.spentTotal>=5&&once('void_surge',12000))state.pendingDamageBonus=.25;
+  if(state.offenseCapstoneTimeline){
+   if(state.capstoneId==='v2:capstone:wayfinder:perfect_aim'&&state.resource==='focus'&&(ctx.spent??0)>=3&&once('perfect_aim',12000))state.pendingCritMultiplierBonus=.25;
+   if(state.capstoneId==='v2:capstone:hexweaver:void_surge'&&state.resource==='threads'&&(ctx.spent??0)>=5&&once('void_surge',12000))state.pendingDamageBonus=.25;
+  }else{
+   if(state.capstoneId?.endsWith(':perfect_aim')&&once('perfect_aim',12000))state.pendingCritMultiplierBonus=.25;
+   if(state.capstoneId?.endsWith(':void_surge')&&state.spentTotal>=5&&once('void_surge',12000))state.pendingDamageBonus=.25;
+  }
  }
  if(trigger==='damage_taken'&&rank('Pain Dividend')&&once('pain_dividend',8000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.02*rank('Pain Dividend'));
  if(trigger==='gain'&&rank('Unchained')&&state.stacks>=5&&once('unchained',5000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.02*rank('Unchained'));
+}
+/** The next selected damaging cast consumes queued effects before its own
+ * resource spend. Basic attacks and DoT-only casts cannot consume them;
+ * misses consume them just as the authoritative ability compiler does. */
+export function compactConsumeOffenseCapstoneV2(state:CompactResourceStateV2|undefined,skill:CompactSkillV2|undefined){
+ if(!state?.offenseCapstoneTimeline||!skill?.damage.length)return {damageScale:1,critBonus:0};
+ const damageScale=1+state.pendingDamageBonus,critBonus=state.pendingCritMultiplierBonus;
+ state.pendingDamageBonus=0;state.pendingCritMultiplierBonus=0;
+ return {damageScale,critBonus};
 }
 export function compactConsumePendingSkillBonusV2(state:CompactResourceStateV2|undefined,kind:'damage'|'heal'|'crit'){
  if(!state)return 1;

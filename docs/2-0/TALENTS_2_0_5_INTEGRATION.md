@@ -104,3 +104,10 @@ No production activation, migration, balance changes, stat graph replacement, mo
 - Corrected the new authenticated Keystone readback fixture to use 100,000 combined class XP (level 9; seven required path points), rather than 10,000 (level 4).
 
 - Boundary hardening: immediate family changes when progress is zero now discard stale support/defense checkpoints and retain Sustenance state only if both projections own that family. Post-simulation apply keeps newly settled checkpoints; absent defense checkpoints explicitly clear instead of accidentally spreading the old one forward. Added an immediate refund regression fixture.
+
+## Verification evidence for extended pass
+
+- 21 assertions executed from the committed gem mastery provenance implementation and its dedicated test source: timed native/bonus Aegis split, depletion, untimed ownership, recipient isolation and pool guards.
+- 276 isolated assertions executed against the actual native/legacy gem catalogues and extracted Keystone copy/confirmation functions: 14 native families, ranks 0–3, physical priority, exact virtual identity/grade, duplicate/malformed family rejection and legacy successor caps.
+- 144 isolated assertions executed against the actual generated constellation and authenticated gameplay family/stat compilation bodies: all 27 Keystone paths, point-budget limits, disconnected selections, duplicates, all-three-path allocations and explicit empty refunds.
+- Total this pass: 441 isolated assertions. These checks ran in the available JavaScript executor after removing TypeScript-only syntax. Full native compilation, complete combat simulations, mobile settlement/readback tests and the compact planner integration suite remain pending: direct GitHub checkout was blocked by DNS. No release, live DB change, generated deployment bundle or merge to main.

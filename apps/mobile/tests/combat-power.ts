@@ -242,7 +242,7 @@ console.log('PASS frozen solo hunt effects, live/AFK parity, legacy cutover and 
  const final=claimActivity(refunded.state,end+120000);
  equal(final.state.activity?.soloHuntTreeV2?.effectFamilies,[],'refund clears Keystone family at boundary');
  const protectedStart=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',{...withFamily,projection:{...withFamily.projection,effectFamilies:['effect2_mercy','effect2_sustenance','effect2_bulwark']}});
- const staleProtection={...protectedStart,activity:{...protectedStart.activity!,nativeSoloSupportCheckpointV2:{charges:[],hasteUntil:0,barriers:[{remaining:10,expiresAt:2000}],renewals:[]},nativeSustenanceCheckpointV2:{readyAt:3000,barrierFraction:.01},nativeSoloDefenseCheckpointV2:{bulwarkUntil:2000,lastStandUntil:0,lastStandUsed:false,armorExpiries:[],retaliationUntil:0,retaliationReadyAt:0}}};
+ const staleProtection={...protectedStart,activity:{...protectedStart.activity!,nativeSoloSupportCheckpointV2:{charges:[],hasteUntil:0,barriers:[{remaining:10,expiresAt:2000}],renewals:[]},nativeSustenanceCheckpointV2:{readyAt:3000,barrierFraction:.01},nativeSoloDefenseCheckpointV2:{bulwarkUntil:2000,lastStandUntil:0,lastStandUsed:false,armorExpiries:[],armorReady:0,retaliationUntil:0,retaliationReady:0,healReady:0}}};
  const immediateFamilyRefund=claimActivity(staleProtection,1000,undefined,undefined,{...changed,projection:{...changed.projection,effectFamilies:[]}});
  equal(immediateFamilyRefund.state.activity?.soloHuntTreeV2?.effectFamilies,[],'empty boundary refunds families immediately');
  equal(immediateFamilyRefund.state.activity?.nativeSoloSupportCheckpointV2,undefined,'refund cannot retain old support protection');

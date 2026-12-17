@@ -3,10 +3,10 @@
 begin;
 set local lock_timeout='2s';
 set local statement_timeout='30s';
-do $begin
+do $install$ begin
  if clock_timestamp()>=timestamptz '2026-12-31 00:00+00' then raise exception 'chronicle_install_after_cutoff';end if;
  if exists(select 1 from private.remembrance_chronicle_snapshots where season_year=2026) then raise exception 'chronicle_already_frozen';end if;
-end $;
+end $install$;
 
 -- Owner approved reporting all recorded dungeon completions (Dec 17).
 -- Retain the existing authoritative capture's completed-run/participant checks;

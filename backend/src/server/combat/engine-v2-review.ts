@@ -15,6 +15,7 @@ import {soloPotionReviewPlanV2,type SoloPotionReviewV2} from './v2/solo-potion-r
 import {authorizeChoiceEngineV2,choiceDamageMultiplierV2,type ChoiceEngineAuthority} from './v2/choice-progression-engine-authority';
 import {authorizeEq2PrivateHitQaV22,type Eq2PrivateHitAuthorityV22} from './v2/equipment-private-hit-qa-v22';
 import {authorizePrivateDamageGemReviewV2,type PrivateDamageGemAuthorityV2} from './v2/effect-gem-private-damage-authority';
+import {authorizeTalentMitigationReview,type TalentMitigationReviewAuthority} from './v2/stat-tree-talent-mitigation-review';
 import {authorizeDungeonRewardEngineV2,type DungeonRewardEngineAuthorityV2,
  type DungeonRewardProcActionV2} from './v2/dungeon-reward-engine-v2';
 import {initCombatResourceV2,awardCombatResourceV2,spendCombatResourceV2,consumeQueuedCombatBonusV2} from './v2/resource-runtime';
@@ -56,6 +57,8 @@ export interface ServerCombatAuthoritiesV2 {
  readonly rngReviewPolicy?:ActionStreamRngReviewPolicy;
  /** Hidden QA only: opaque source-verified three-family damage gem review. */
  readonly privateDamageGem?:PrivateDamageGemAuthorityV2;
+ /** Private ordinary-hunt mitigation review only. */
+ readonly talentMitigationReview?:TalentMitigationReviewAuthority;
  /** Hidden choice review only; never supplied by public gameplay. */
  readonly choice?:ChoiceEngineAuthority;
  /** Private solo balance only; never part of CombatInput or a public route. */
@@ -68,16 +71,18 @@ export function simulateCombatWithServerAuthoritiesV2(
  input:CombatInput,authorities:ServerCombatAuthoritiesV2,
 ):CombatResult{
  if(!authorities||typeof authorities!=='object'||Array.isArray(authorities)||
-   Object.keys(authorities).some(key=>!['enemy','equipmentTrait','dungeonReward','privateHit','partySync','aiPolicy','rngReviewPolicy','privateDamageGem','choice','soloPotionReview','protectionTrace','worldBossGuardReview'].includes(key)))
+   Object.keys(authorities).some(key=>!['enemy','equipmentTrait','dungeonReward','privateHit','partySync','aiPolicy','rngReviewPolicy','privateDamageGem','choice','soloPotionReview','protectionTrace','worldBossGuardReview','talentMitigationReview'].includes(key)))
   throw Error('combat_v2_unknown_authority_channel');
  if(authorities.aiPolicy!==undefined&&authorities.aiPolicy!=='tactical'&&authorities.aiPolicy!=='authored-priority')
   throw Error('combat_v2_unknown_ai_policy');
  return simulateCombat(input,authorities.enemy,authorities.equipmentTrait,
-  authorities.dungeonReward,authorities.privateHit,authorities.partySync,authorities.aiPolicy,authorities.rngReviewPolicy,authorities.privateDamageGem,authorities.choice,authorities.soloPotionReview,undefined,undefined,authorities.protectionTrace,authorities.worldBossGuardReview);
+  authorities.dungeonReward,authorities.privateHit,authorities.partySync,authorities.aiPolicy,authorities.rngReviewPolicy,authorities.privateDamageGem,authorities.choice,authorities.soloPotionReview,undefined,undefined,authorities.protectionTrace,authorities.worldBossGuardReview,authorities.talentMitigationReview);
 }
 
 /** Optional server-issued second parameter is never parsed from CombatInput JSON. */
-export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority,soloPotionReview?:SoloPotionReviewV2,visualDamageTypes?:Map<number,DamageType>,visualStateFrames?:VisualStateFrameReviewV2[],protectionTrace?:ProtectionTraceV2[],worldBossGuardReview?:WorldBossGuardPortReviewV2): CombatResult {
+export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority,soloPotionReview?:SoloPotionReviewV2,visualDamageTypes?:Map<number,DamageType>,visualStateFrames?:VisualStateFrameReviewV2[],protectionTrace?:ProtectionTraceV2[],worldBossGuardReview?:WorldBossGuardPortReviewV2,talentMitigationAuthority?:TalentMitigationReviewAuthority): CombatResult {
+  if(talentMitigationAuthority!==undefined&&(enemyV2Authority||equipmentTraitAuthority||dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy||privateDamageGemAuthority||choiceAuthority||soloPotionReview||visualDamageTypes||visualStateFrames||protectionTrace||worldBossGuardReview))throw Error('talent_mitigation_review_mixed_authority');
+  const talentMitigation=authorizeTalentMitigationReview(input,talentMitigationAuthority);
   // Optional private presentation sidecar; no canonical event fields or RNG changes.
   if(visualDamageTypes!==undefined){if(!enemyV2Authority||!(visualDamageTypes instanceof Map)||visualDamageTypes.size!==0)throw Error('combat_v2_visual_sidecar_invalid');}
   if (!input.players.length || !input.enemies.length) throw new Error('combat_requires_both_teams');
@@ -167,6 +172,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       amount:row.fraction,detail:'private_qa_stack_gem:'+row.familyId+':'+row.sequence+':'+row.stacks});
   };
   const beginPrivateGemAction=(now:number,actor:CombatantState,abilityId:string)=>{
+    talentMitigation?.begin(actor,abilityId);
     if(privateDamageGem){
       emitPrivateStack(now,actor,abilityId,privateDamageGem.beginAction(now,actor,abilityId));
       const earned=privateDamageGem.onDefensiveAction(now,actor,abilityId);
@@ -175,6 +181,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     }
   };
   const finishPrivateGemAction=(now:number,actor:CombatantState,abilityId:string)=>{
+    talentMitigation?.finish(actor,abilityId);
     const completed=privateDamageGem?.finishAction(now,actor,abilityId),row=completed?.charge;
     if(row)events.push({atMs:now,type:'gem_state',actorId:actor.definition.id,abilityId,amount:row.bonus,
       detail:'private_qa_support_charge:'+row.familyId+':'+row.sequence+':'+Number(row.consumed)+':'+row.charges});
@@ -500,6 +507,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       const saved=Math.max(0,Math.min(target.hp,reviewPreReactive)-Math.min(target.hp,raw));
       if(saved>0)protectionTrace.push({kind:'reactive_reduction',atMs:now,targetId:target.definition.id,amount:saved});
     }
+    if(talentMitigation&&eventType==='damage'&&effect.damageType!=='true')raw*=1-talentMitigation.before(now,source,target,abilityId);
     raw=guardHit(now,source,target,abilityId,raw);
     const absorbed=bypassShield?0:Math.min(target.shield,raw);
     const privateAbsorbed=privateDamageGem?.absorbOwned(now,target,absorbed)??0;
@@ -519,7 +527,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const residual=raw-absorbed-(eq2Absorption?.amount??0);
     const dealt=Math.max(0,(source.combatV2&&eventType==='damage'||worldBossGuardReview)
       ?Math.min(target.hp,residual):residual);
+    const talentHpBefore=talentMitigation?target.hp:0;
     target.hp=Math.max(0,target.hp-dealt); source.damageDone+=dealt; target.damageTaken+=dealt;
+    if(talentMitigation&&eventType==='damage'&&effect.damageType!=='true')talentMitigation.after(now,source,target,abilityId,Math.max(0,talentHpBefore-target.hp),events);
     const privateActualHpDamage=privateDamageGem?Math.max(0,privateHpBefore-target.hp):0;
     const privateOriginalLethal=!!privateDamageGem&&eventType==='damage'&&privateHpBefore>0&&target.hp===0;
     if(eventType==='damage')privateDamageGem?.markRhythmShieldHit(now,source,target,abilityId,absorbed);

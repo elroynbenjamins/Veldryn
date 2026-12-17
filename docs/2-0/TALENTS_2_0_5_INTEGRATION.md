@@ -20,3 +20,9 @@ No production activation, migration, balance changes, stat graph replacement, mo
 
 - The existing local-only tester modal opts into candidate descriptions on the existing board. The ordinary board defaults to no preview; confirmed totals also suppress preview. Existing Keystone gem descriptions remain intact; any proposed replacement is explicitly labelled not active. No change to graph, saved allocations, points, or production behaviour.
 - `cd backend && npm run test:talents-2.0.5` compiles the backend and executes the three focused fixtures. Direct checkout from the available runtime failed DNS for github.com; this command has not yet been executed. Mobile render/typecheck remains pending.
+
+## Pass 2 — private incoming-damage hook
+
+- Restore the missing checkpoint contract imported by the isolated runtime, and exclude V2_MASTERY/MASTERY_ resource generation in both current server and compact runtimes. Added server regression assertions.
+- Private shared-engine solo nonboss review now accepts only selections whose conditional nodes are damage_taken -> damage_reduction. It rejects mixed authorities, gems, alchemy, persisted state, unsupported selections, forged/changed input and production. Native enemy direct actions only; actual surviving HP loss primes a timed, source-deduplicated mitigation window that applies on later actions, never to the triggering hit. No shield, retaliation, DoT or true-damage hook, no live compact hunt settlement or reward route.
+- Added matched engine fixture for Knife Dancer Veiled Edge, deterministic replay, unchanged control, exact input identity and unsupported selection. Focused command extended. Full checkout/compilation and engine test execution remain pending.

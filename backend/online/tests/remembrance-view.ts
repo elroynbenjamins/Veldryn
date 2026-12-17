@@ -26,6 +26,8 @@ function testStory(){
  ok(chapters[2].supporting.some(row=>row.key==='dungeonCompletions'&&row.value===1276),'historic recorded dungeon counts intact');
  ok(chapters[4].supporting.some(row=>row.key==='highestSkillLevel'&&row.coverage==='snapshot'),'observed skill provenance preserved');
  ok(chapters[6].featured?.key==='companionsOwned','collection focus from recorded ownership');
+ ok(chapters[7].supporting.map(m=>m.key).join(',')==='activitySeconds,monstersDefeated,oreMined,craftingActions','closing keepsake retains four distinct verified chapter highlights');
+ ok(build([])[1].supporting.length===0,'no invented closing keepsake values');
  ok(!chapters.some(c=>[c.featured,...c.supporting,...(c.ranked??[])].some(row=>row?.key==='activeDays')),'active days not leaked into story');
  ok(build([]).map(c=>c.id).join(',')==='opening,closing','empty account receives genuine opening/closing only');
  ok(build([m('companionsOwned',0,'snapshot',observed)]).length===2,'observed zero never turned into a fake positive achievement');
@@ -44,7 +46,7 @@ function testStory(){
   ok(remembranceText(language,chapter.title).trim().length>0,'chapter title localized '+language+'/'+chapter.id);
   ok(remembranceText(language,chapter.subtitle).trim().length>0,'chapter subtitle localized '+language+'/'+chapter.id);
  }
- for(const language of SUPPORTED_LANGUAGES)for(const key of ['storyReplay','storyDetails','storyNext','storyBack','storyClose','storyTopThree','storyPrivate','storyFinish','storyNoTotals','storyChapter','storyVerified'] as const)ok(remembranceText(language,key).trim().length>0,'story navigation localized '+language+'/'+key);
+ for(const language of SUPPORTED_LANGUAGES)for(const key of ['storyReplay','storyDetails','storyNext','storyBack','storyClose','storyTopThree','storyPrivate','storyFinish','storyNoTotals','storyChapter','storyVerified','storyYearHighlights'] as const)ok(remembranceText(language,key).trim().length>0,'story navigation localized '+language+'/'+key);
  console.log('PASS: personalized story narrative, sparse accounts, historical counts, ties, mixed coverage, exact formatting and eight languages');
 }
 

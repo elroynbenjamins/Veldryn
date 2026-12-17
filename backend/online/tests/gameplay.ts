@@ -467,6 +467,34 @@ function verifiedGameplaySkillSelection(){
    assert.deepEqual(projected.profile.direct[0].damage,heavy.direct[0].damage,'frozen coefficient preserved');
   }
  }
+ // Merciless requires its preceding ranks. Weak Point penetration still
+ // has a separately reported omission; don't lose Merciless's valid metadata.
+ const merciless=compileGameplayCompactSkillsV2('RAVAGER',60,{...titan,specializationId:'v2:spec:ravager:executioner',capstoneId:'v2:capstone:ravager:final_verdict',talentRanks:{'v2:passive:ravager:heavy_hands':1,'v2:passive:ravager:weak_point':2,'v2:passive:ravager:merciless':3}});
+ assert.ok(merciless.direct.some(s=>s.damage.some(d=>d.additionalExecuteBelowHpPct===.30&&Math.abs((d.additionalExecuteBonus??0)-.12)<1e-8)));
+ assert.equal(merciless.passiveRanks?.['v2:passive:ravager:merciless'],undefined);
+ for(const lane of ['hunt','story'] as const){
+  const projected=projectCompactRuntimeSupportV2(merciless,lane);
+  assert.equal(projected.profile.capstoneId,'v2:capstone:ravager:final_verdict');
+  assert.ok(!projected.omitted.includes('passive:v2:passive:ravager:merciless'));
+  assert.ok(projected.omitted.includes('passive:v2:passive:ravager:weak_point'),'unimplemented penetration remains visible');
+ }
+ // Two previously silent omissions must be reported, not counted as fully
+ // implemented. Preserve ordinary damage but identify missing secondary effects.
+ const missing=[
+  ['DREADGUARD','bloodbound','soul_rend','blood_rend'],
+  ['HEXWEAVER','cursebinder','black_thread','rupture']
+ ] as const;
+ for(const [cls,spec,skill,variant] of missing){
+  const prefix='v2:skill:'+cls.toLowerCase()+':'+skill;
+  const compiled=compileGameplayCompactSkillsV2(cls,40,{specializationId:'v2:spec:'+cls.toLowerCase()+':'+spec,capstoneId:null,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}],talentRanks:{},signaturePassiveIds:[]});
+  assert.equal(compiled.direct.length,1);
+  assert.deepEqual(compiled.unresolved,compiled.selectedIds,'secondary effect not yet implemented must be identified');
+  for(const lane of ['hunt','story'] as const){
+   const projected=projectCompactRuntimeSupportV2(compiled,lane);
+   assert.ok(projected.omitted.includes('effect:'+compiled.selectedIds[0]));
+   assert.ok(projected.profile.direct[0].damage.length,'base skill damage still runs');
+  }
+ }
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);

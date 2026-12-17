@@ -16,6 +16,7 @@ type Ready=Extract<ChronicleView,{status:'ready'}>;
 // Solid surfaces remain legible across devices and high font scales.
 const palettes:Record<StoryChapterId,{bg:string;accent:string;soft:string;icon:UiIconName}>={
  opening:{bg:'#251B3F',accent:'#FFE0A0',soft:'#DFC9F4',icon:'calendar'},
+ attendance:{bg:'#303052',accent:'#FFE0A0',soft:'#E1DFF7',icon:'calendar'},
  time:{bg:'#183249',accent:'#9DEBFF',soft:'#D3EBF5',icon:'calendar'},
  combat:{bg:'#461F33',accent:'#FFD29F',soft:'#F3D0D9',icon:'dungeon'},
  gathering:{bg:'#173A32',accent:'#C4F2A5',soft:'#D5EDE2',icon:'world'},

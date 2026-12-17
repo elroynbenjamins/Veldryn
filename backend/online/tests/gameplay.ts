@@ -479,8 +479,8 @@ function verifiedGameplaySkillSelection(){
   assert.ok(projected.omitted.includes('passive:v2:passive:ravager:weak_point'),'unimplemented penetration remains visible');
  }
  // Canonical single-effect lifesteal variants now retain their actual
- // recovery rate in both projected solo lanes. Rupture still reports its
- // unimplemented status consumption instead of silently claiming parity.
+ // recovery rate in both projected solo lanes. Rupture also preserves its
+ // authored coefficient and is handled by the encounter's own DoT queue.
  for(const [cls,spec,skill,variant,rate] of [
   ['DREADGUARD','bloodbound','soul_rend','blood_rend',.12],
   ['HEXWEAVER','cursebinder','hex_detonation','soul_rend',.10]
@@ -496,20 +496,11 @@ function verifiedGameplaySkillSelection(){
    assert.ok(!projected.omitted.includes('effect:'+compiled.selectedIds[0]));
   }
  }
- const missing=[
-  ['HEXWEAVER','cursebinder','black_thread','rupture']
- ] as const;
- for(const [cls,spec,skill,variant] of missing){
-  const prefix='v2:skill:'+cls.toLowerCase()+':'+skill;
-  const compiled=compileGameplayCompactSkillsV2(cls,40,{specializationId:'v2:spec:'+cls.toLowerCase()+':'+spec,capstoneId:null,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}],talentRanks:{},signaturePassiveIds:[]});
-  assert.equal(compiled.direct.length,1);
-  assert.deepEqual(compiled.unresolved,compiled.selectedIds,'secondary effect not yet implemented must be identified');
-  for(const lane of ['hunt','story'] as const){
-   const projected=projectCompactRuntimeSupportV2(compiled,lane);
-   assert.ok(projected.omitted.includes('effect:'+compiled.selectedIds[0]));
-   assert.ok(projected.profile.direct[0].damage.length,'base skill damage still runs');
-  }
- }
+ const rupture=compileGameplayCompactSkillsV2('HEXWEAVER',40,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:rupture'}],talentRanks:{},signaturePassiveIds:[]});
+ assert.equal(rupture.direct.length,1);
+ assert.equal(rupture.direct[0].consumeOwnedDotFraction,.35);
+ assert.deepEqual(rupture.unresolved,[]);
+ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(rupture,lane);
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);

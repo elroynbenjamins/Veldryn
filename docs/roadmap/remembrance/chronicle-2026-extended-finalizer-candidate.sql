@@ -50,9 +50,9 @@ begin
  ), scouting as (
   select account_id,count(*)::bigint n from private.remembrance_2026_scouting_claims where settled_at<cutoff group by account_id
  ), dungeon as (
-  select d.account_id,count(distinct d.run_id)::bigint n from private.remembrance_2026_dungeon_runs d
-  cross join private.remembrance_2026_dungeon_capture c
-  where d.completed_at>=greatest(c.tracked_since,timestamptz '2026-01-01 00:00+00') and d.completed_at<cutoff group by d.account_id
+  select d.account_id,count(distinct d.run_id)::bigint n,min(d.completed_at) first_recorded from private.remembrance_2026_dungeon_runs d
+  join eligible e on e.id=d.account_id
+  where d.completed_at>=greatest(e.created_at,timestamptz '2026-01-01 00:00+00') and d.completed_at<cutoff group by d.account_id
  ), additive as (
   select t.account_id,m.key,m.value,c.tracked_since as tracked from totals t cross join private.remembrance_2026_capture c
    cross join lateral (values('monstersDefeated',t.monsters),('oreMined',t.ore),('woodCollected',t.wood),('fishCaught',t.fish),('herbsGathered',t.herbs)) m(key,value)
@@ -61,7 +61,7 @@ begin
   union all select d.account_id,'activitySeconds',sum(d.seconds)::bigint,c.duration_tracked_since from duration d cross join private.remembrance_2026_extended_meta c group by d.account_id,c.duration_tracked_since
   union all select a.account_id,'craftingActions',a.n,c.crafting_tracked_since from craft a cross join private.remembrance_2026_extended_meta c
   union all select s.account_id,'scoutingClaims',s.n,c.tracked_since from scouting s cross join private.remembrance_2026_scouting_capture c
-  union all select d.account_id,'dungeonCompletions',d.n,c.tracked_since from dungeon d cross join private.remembrance_2026_dungeon_capture c
+  union all select d.account_id,'dungeonCompletions',d.n,least(c.tracked_since,d.first_recorded) from dungeon d cross join private.remembrance_2026_dungeon_capture c
  ), observed as (
   select p.account_id,j.key,(j.value#>>'{}')::bigint value,p.observed_at tracked from private.remembrance_2026_extended_progress p cross join lateral jsonb_each(p.metrics) j
   where p.observed_at<cutoff and j.key in ('charactersOwned','highestCombatLevel','petsOwned','companionsOwned','uniqueBossesDefeated','uniqueMonstersUnlocked')

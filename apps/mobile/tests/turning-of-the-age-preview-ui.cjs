@@ -102,3 +102,13 @@ assert.deepEqual(actualPairs.sort(),expectedPairs.sort(),'source evidence allowl
 assert.ok(operator.includes(proof.slice(proof.indexOf('with expected(')).trim()),'operator reuses the exact reviewed aggregate query');
 assert.match(operator,/set local veldryn\.remembrance_attestation_review='UNAPPROVED';/,'source attestations are inert by default');
 console.log('PASS: production/staging client capability, exact source reward proof allowlist and explicit approval gate');
+
+// The first authenticated read must not depend on a cached event snapshot:
+// an idle player can remain on the Events screen across Frostfall handover.
+assert.match(app,/useRemembrance\('remembrance',serverGameplayEnabled&&tab==='Events'\)/,'event discovery polls independently of cached gameplay runtime');
+assert.doesNotMatch(screen,/runtime\?\.enabled===true&&runtime\.eventId==='EVT_ANNUAL_001_2026'/,'private server projection is the runtime authority for display');
+assert.match(screen,/view\.accountId===props\.state\.account\.longTermAccountScopeId/,'display remains account-scoped');
+assert.match(hook,/v\.phase!==remembrancePhase\(season,v\.serverNowMs\)/,'phase must match authoritative server time');
+assert.match(hook,/remembrance_invalid_balance/,'reject out-of-range voucher balances');
+assert.match(hook,/seen\.has\(offer\.rewardId\)/,'reject duplicate or unknown reward offers');
+console.log('PASS: stale-runtime-independent event discovery, verified phase and voucher projection');

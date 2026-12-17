@@ -4,7 +4,7 @@ import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../../
 import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
 import {createCharacter,newGame,startCombat,previewActivityReward} from '../../../apps/mobile/src/core/game';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
-import {COMPACT_SKILL_VERSION_V2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,completeCompactSupportCastV2,type CompactSkillProfileV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import type {CompactHuntSettlementObservationV2} from '../../../apps/mobile/src/core/compact-hunt-settlement-observation-v2';
 import type {TalentAllocationDraft} from '../../src/server/combat/v2/stat-tree-talent-authority-draft';
 const tree=statTreeV2('IRONWARDEN'),scope:Omit<TalentAllocationDraft,'encounterId'>={accountId:'owner',characterId:'hero',actorId:'hero',classId:'IRONWARDEN',level:60,revision:1,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:statTreeRouteV2(tree,new Set<string>(), 'IRONWARDEN:0:b0n')};
@@ -50,6 +50,18 @@ protection.recovery.reconcile({...pool,atMs:1100,gemShieldHp:115});
 near(protection.recovery.absorb({...pool,atMs:1200,gemShieldHp:115,incoming:100}),5);
 assert.ok(protection.result().barrierEvents.some(e=>e.kind==='budget_limited'));
 near(protection.recovery.absorb({...pool,atMs:1300,encounter:1,incoming:100}),0);
+// Observe attempted healing even without Mercy/Benediction. Do not invent
+// a cast or alter the ordinary response for callers without the review flag.
+const healSkill={id:'HEAL',name:'Heal',priority:1,cooldownMs:3000,condition:'always' as const,effects:[{kind:'heal' as const,coeff:2}]};
+const healProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'DAWNKEEPER',direct:[],support:[healSkill],selectedIds:['HEAL'],unresolved:[]};
+const healInput={atMs:1000,hp:995,maxHp:1000,incoming:5,baseHealing:0,healingBase:100,healingMultiplier:1,shieldBase:40,shieldMultiplier:1};
+const nativeHeal=resolveCompactSupportV2(healProfile,{},healInput)!;
+const capturedHeal=resolveCompactSupportV2(healProfile,{},{...healInput,captureAttemptedHealing:true})!;
+assert.equal(nativeHeal.healing,10);assert.equal(nativeHeal.attemptedHealing,undefined);
+assert.equal(capturedHeal.attemptedHealing,200);assert.equal(capturedHeal.healing,10);
+const {attemptedHealing:_,...capturedRest}=capturedHeal;assert.deepEqual(capturedRest,nativeHeal);
+const delayedHeal=completeCompactSupportCastV2(healSkill,{...healInput,spendScale:1,captureAttemptedHealing:true});
+assert.equal(delayedHeal.attemptedHealing,200);assert.equal(delayedHeal.healing,5);
 async function actualSettlement(){
  const accountId='owner';let state=createCharacter(newGame(0),'HEXWEAVER','Settlement review');
  state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:awardClassSkillXp(state.character!,1000000).character};

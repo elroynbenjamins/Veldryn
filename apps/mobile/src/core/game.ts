@@ -266,7 +266,7 @@ function applyPendingSoloHuntTreeV2(state:GameState):GameState{
  const a=state.activity,p=a?.pendingSoloHuntTreeV2,c=state.character;
  if(!p||!c||a?.kind!=='combat'||a.guardCheckpointReviewV2||!MONSTERS.some(m=>m.id===a.targetId&&!m.boss))return state;
  if(p.accountId!==state.account.longTermAccountScopeId||p.characterId!==c.id||!Number.isSafeInteger(p.buildRevision)||p.buildRevision<1||p.buildRevision<(a.soloHuntTreeV2?.buildRevision??0)||
-  p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0)&&sameTreeKeystoneEffectsV2(p,a.soloHuntTreeV2))throw Error('invalid_pending_solo_tree_scope');
+  p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0)&&(!sameTreeEffectsV2(a.soloHuntTreeV2?.effects,p.effects)||sameTreeKeystoneEffectsV2(p,a.soloHuntTreeV2)))throw Error('invalid_pending_solo_tree_scope');
  projectConfirmedTreeEffectsV2(p.effects);
  const next:GameState={...state,activity:{...a,soloHuntTreeV2:{...a.soloHuntTreeV2,...p,...(p.effectFamilies!==undefined?{effectFamilies:confirmedTreeKeystoneEffectsV2(p)}:{})},pendingSoloHuntTreeV2:undefined}};
  return {...next,character:{...c,currentHp:Math.max(1,Math.min(c.currentHp,soloHuntEffectiveStats(next).hp))}};

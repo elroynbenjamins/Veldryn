@@ -37,6 +37,13 @@ export function compileGameplayTreeV2(classId:ClassId,level:number,nodes:readonl
  projectConfirmedTreeEffectsV2(result);
  return Object.freeze(result);
 }
+/** Same authority and combat-skill budget as numeric effects. The SQL
+ * read provides selected IDs, not client-supplied family names. */
+export function compileGameplayTreeFamiliesV2(classId:ClassId,level:number,nodes:readonly string[]):readonly string[]{
+ compileGameplayTreeV2(classId,level,nodes);
+ const selected=new Set(nodes);
+ return Object.freeze(statTreeV2(classId).nodes.filter(n=>n.kind==='keystone'&&n.effect&&selected.has(n.id)).map(n=>n.effect!).sort());
+}
 /** Skill choices use character level (not combined class-skill XP). Validate
  * the ID-only selection separately from equipment, whose live custody and
  * stat projection remain owned by the existing gameplay equipment adapter. */
@@ -143,7 +150,9 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
    skills=compileGameplaySkillSelectionV2(c.classId,c.level,completed);
   }
  }
- return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes),...(skills?{skills}: {})};
+ const treeLevel=combinedClassCombatSkillProgress(c).level;
+ const effects=compileGameplayTreeV2(c.classId,treeLevel,row.nodes),effectFamilies=compileGameplayTreeFamiliesV2(c.classId,treeLevel,row.nodes);
+ return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects,effectFamilies,...(skills?{skills}: {})};
 }
 
 /** New encounter reservations freeze current stats. Unlike offline claims,

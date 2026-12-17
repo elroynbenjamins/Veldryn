@@ -3,9 +3,9 @@ import * as mobileResourcePolicy from '../../../apps/mobile/src/core/class-resou
 import * as canonicalResourcePolicy from '../../src/server/combat/v2/class-resource-policy-v2';
 import {gameplayHandler,GameplayError,type GameplayServices} from '../gameplay';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
-import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
-import {readGameplayTreeV2,compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
-import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
+import {readGameplayTreeV2,compileGameplayTreeV2,compileGameplayTreeFamiliesV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
+import {confirmedTreeDisplayEffectsV2,confirmedTreeKeystoneEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {createGuardEncounterV2,advanceGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,type GuardEncounterInputV2} from '../../../apps/mobile/src/core/compact-guard-encounter-v2';
 import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
@@ -250,7 +250,9 @@ async function confirmedTreeReadback(){
  const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyBps')!;
  assert.ok(root&&level>1&&level<=60);
  const effects=compileGameplayTreeV2('WAYFINDER',level,[root.id]);
- let version=7,buildRevision=1,reads=0,mode:'normal'|'foreign'|'stale'|'empty'|'refunded'='normal';
+ let version=7,buildRevision=1,reads=0,mode:'normal'|'foreign'|'stale'|'empty'|'refunded'|'keystone'='normal';
+ const keystone=statTreeV2('WAYFINDER').nodes.find(n=>n.kind==='keystone'&&n.path===0)!;
+ const route=statTreeRouteV2(statTreeV2('WAYFINDER'),new Set<string>(),keystone.id);
  const services:GameplayServices={
   authenticate:async token=>token==='tree-token'?accountId:null,
   randomId:()=>{throw Error('unexpected_random');},randomRoll:()=>{throw Error('unexpected_random');},
@@ -262,7 +264,7 @@ async function confirmedTreeReadback(){
    if(name==='read_gameplay_tree_server_v2'){
     reads++;assert.equal(args.p_character_id,characterId);assert.equal(args.p_expected_version,version);
     if(mode==='stale')throw Error('stale_state');
-    return {accountId:mode==='foreign'?'another-owner':accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:mode==='empty',nodes:mode==='empty'?null:mode==='refunded'?[]:[root.id]} as T;
+    return {accountId:mode==='foreign'?'another-owner':accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:mode==='empty',nodes:mode==='empty'?null:mode==='refunded'?[]:mode==='keystone'?route:[root.id]} as T;
    }
    throw Error('unexpected_rpc:'+name);
   },
@@ -279,6 +281,7 @@ async function confirmedTreeReadback(){
  const decoded=decodeWireSnapshotV1(await full.json(),accountId,null,false);
  const scoped=confirmedTreeDisplayEffectsV2(decoded.snapshot.confirmedTreeV2,{accountId,characterId,gameRevision:version});
  assert.deepEqual(scoped,{...effects});
+ assert.deepEqual(confirmedTreeKeystoneEffectsV2(decoded.snapshot.confirmedTreeV2),[]);
  const gameplayState=decoded.snapshot.state as unknown as GameState;
  assert.ok(effectiveStats(gameplayState,scoped).accuracy>effectiveStats(gameplayState).accuracy);
  assert.ok(combatPowerRating(gameplayState,scoped).total>=combatPowerRating(gameplayState).total);
@@ -289,12 +292,24 @@ async function confirmedTreeReadback(){
  assert.equal(repeat.status,200);
  const reopened=decodeWireSnapshotV1(await repeat.json(),accountId,decoded.baseline,false);
  assert.deepEqual(reopened.snapshot.confirmedTreeV2,decoded.snapshot.confirmedTreeV2);
+ // Same authoritative row, real connected Keystone route and class-skill budget.
+ assert.ok(route.length<=level-1,'fixture has enough tree points for Keystone');
+ version++;buildRevision++;mode='keystone';
+ const withKeystone=await handler(new Request(url,{headers}));
+ assert.equal(withKeystone.status,200);
+ const projected=(await withKeystone.json()).confirmedTreeV2;
+ assert.deepEqual(projected.effectFamilies,[keystone.effect]);
+ assert.deepEqual(projected.effects,{...compileGameplayTreeV2('WAYFINDER',level,route)});
+ assert.deepEqual(compileGameplayTreeFamiliesV2('WAYFINDER',level,route),[keystone.effect]);
+ assert.throws(()=>compileGameplayTreeFamiliesV2('WAYFINDER',level,[keystone.id]),/disconnected_nodes/);
  // A refunded final node is a valid persisted active build, not an empty
  // slot. Reopening at the new revision removes only the allocated bonuses.
  version++;buildRevision++;mode='refunded';
  const refunded=await handler(new Request(url,{headers}));
  assert.equal(refunded.status,200);
- const refundedProjection=confirmedTreeDisplayEffectsV2((await refunded.json()).confirmedTreeV2,{accountId,characterId,gameRevision:version});
+ const refundedTree=(await refunded.json()).confirmedTreeV2;
+ assert.deepEqual(refundedTree.effectFamilies,[],'server emits explicit empty Keystone list on refund');
+ const refundedProjection=confirmedTreeDisplayEffectsV2(refundedTree,{accountId,characterId,gameRevision:version});
  assert.deepEqual(refundedProjection,{});
  assert.deepEqual(effectiveStats(gameplayState,refundedProjection),effectiveStats(gameplayState));
  assert.deepEqual(combatPowerRating(gameplayState,refundedProjection),combatPowerRating(gameplayState));

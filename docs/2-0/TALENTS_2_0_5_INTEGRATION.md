@@ -15,3 +15,8 @@ No production activation, migration, balance changes, stat graph replacement, mo
 3. Integrate server-confirmed immutable combat snapshots and deterministic activity settlement/replay across ordinary hunts, regional bosses, dungeons and other supported modes. No generated secondary procs or resource recursion; gem and talent caps must be reconciled in actual native engine phases.
 4. Add server-confirmed node labels and descriptions to the current visual board, feature gated. No preview claims on live saved trees.
 5. Native tests, matched class/role/tier balance matrix, generated bundle parity, staging and explicit release approval.
+
+## Tester UI and repeatable verification
+
+- The existing local-only tester modal opts into candidate descriptions on the existing board. The ordinary board defaults to no preview; confirmed totals also suppress preview. Existing Keystone gem descriptions remain intact; any proposed replacement is explicitly labelled not active. No change to graph, saved allocations, points, or production behaviour.
+- `cd backend && npm run test:talents-2.0.5` compiles the backend and executes the three focused fixtures. Direct checkout from the available runtime failed DNS for github.com; this command has not yet been executed. Mobile render/typecheck remains pending.

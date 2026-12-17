@@ -70,7 +70,11 @@ if(mode==='close-rebase'){
  if public.scouting_skill_level_from_xp_v1(730612)<>27 or public.scouting_skill_level_from_xp_v1(25324141)<>100 then raise exception 'SCOUTING_CURVE_WRONG';end if;
  if exists((select account_id,xp,credited_discovery_ids,retained_slots,source_character_ids,migrated_at from public.account_exploration_v1 except select * from scouting_rebase_before) union all (select * from scouting_rebase_before except select account_id,xp,credited_discovery_ids,retained_slots,source_character_ids,migrated_at from public.account_exploration_v1)) then raise exception 'SCOUTING_EARNED_DATA_CHANGED';end if;
  end $guard$;\n${noMismatch}\ncommit;`);
- await query(rebase,false,'close_rebase');
+ // A previous successful cutover may only need a corrected Edge bundle.
+ // Do not rewrite the curve or level rows when the live curve is already new.
+ if(gate.sample_level===27){
+  await query("begin;set local lock_timeout='3s';set local statement_timeout='15s';"+lock+gateCheck(true)+noMismatch+"update private.scouting_hosted_cutover_v1 set gates_passed=false where singleton;commit;",false,'close_existing_curve');
+ }else await query(rebase,false,'close_rebase');
  const closed=await one(gateSql);validGate(closed,false);assert.equal(closed.sample_level,27);
  const audit=await one(auditSql);assert.equal(audit.mismatches,'0');
  writeFileSync(file,JSON.stringify({gate,definition:def,audit}),{mode:0o600});

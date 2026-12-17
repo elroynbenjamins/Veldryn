@@ -84,12 +84,13 @@ const reactivePassiveIds=new Set(Object.entries(REACTIVE_PASSIVES_V2).flatMap(([
  * the selected ability's damage coefficient. Do not retain a second passive
  * runtime entry for a pure coefficient transform; unsupported ability effects
  * are still reported separately by the compact compiler. Conditional metadata,
- * duration/buff transforms and threat/evasion keep their existing review gates. */
+ * duration/buff transforms and threat keep their existing review gates. The three
+ * permanent evasion-rating talents are already folded into compact Speed. */
 export function compactStaticTalentV2(classId:ClassIdV2,id:string):boolean{
  if(reactivePassiveIds.has(id))return false;
  if(supportedPassiveAbilityIds.has(id))return PASSIVE_ABILITY_RULES_V2.some(rule=>rule.classId===classId&&passiveIdV2(classId,rule.node)===id&&['damage','fire_damage','nature_damage','crit_multiplier','execute_below_30','crit_vs_marked','crit_hit_vs_marked','damage_vs_debuff','haste_after_cast','debuff_duration','ward','ally_ward','ally_evasion','bloodrush_penalty','party_damage_buff','skill_effectiveness','totem_buff','totem_mark'].includes(rule.operation));
  const entry=Object.entries(passiveMods).find(([key])=>key.startsWith(classId+':')&&passiveIdV2(classId,key.slice(classId.length+1))===id);
- return !!entry&&Object.keys(entry[1]).every(k=>['defense','hp','accuracy','haste','direct','dot','heal','hot','shield'].includes(k)||k==='evasion'&&['WAYFINDER','HEXWEAVER'].includes(classId));
+ return !!entry&&Object.keys(entry[1]).every(k=>['defense','hp','accuracy','haste','direct','dot','heal','hot','shield'].includes(k)||k==='evasion'&&['WAYFINDER','HEXWEAVER','KNIFE_DANCER'].includes(classId));
 }
 type VariantRecipe={
   damage?:number;heal?:number;shield?:number;dot?:number;hot?:number;

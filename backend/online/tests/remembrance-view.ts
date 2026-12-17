@@ -1,6 +1,7 @@
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
 import {REMEMBRANCE_2026 as season} from '../../../apps/mobile/src/content/remembrance-policy';
 import {remembranceDisplayCatalog,remembranceDisplayRows} from '../../../apps/mobile/src/content/remembrance-display';
+import {parseRemembranceReadPayload} from '../../../apps/mobile/src/content/remembrance-client-view';
 import {remembranceText} from '../../../apps/mobile/src/i18n/remembrance';
 import {SUPPORTED_LANGUAGES} from '../../../apps/mobile/src/i18n/languages';
 import {buildRemembranceFestivalView} from '../remembrance-view';
@@ -9,6 +10,7 @@ import type {ChronicleSnapshot} from '../remembrance-chronicle';
 import {redeemRemembranceReward,type TrustedRemembranceContext} from '../remembrance-redemption';
 
 function ok(value:unknown,label:string){if(!value)throw Error(label);}
+function rejects(fn:()=>unknown,code:string){try{fn();}catch(e){if(e instanceof Error&&e.message===code)return;throw e;}throw Error('Expected '+code);}
 async function main(){
  const catalog=remembranceDisplayCatalog(2026);
  ok(catalog.length===20&&new Set(catalog.map(row=>row.reward.id)).size===20,'all twenty offers have canonical display metadata');
@@ -26,6 +28,22 @@ async function main(){
  if(!first)throw Error('missing view');
  ok(first.chronicle.status==='sealed'&&reads===0,'no prereveal read');
  ok(remembranceDisplayRows(first).length===20,'all released offers display');
+ // Exercise the same strict client parser used by the native hook with real
+ // server-built projections and deliberately corrupted transport responses.
+ const envelope={accountId,view:first};
+ ok(parseRemembranceReadPayload('remembrance',accountId,envelope)===first,'valid initial private projection accepted');
+ ok(parseRemembranceReadPayload('remembrance',accountId,{accountId,view:null})===null,'unreleased event remains absent');
+ rejects(()=>parseRemembranceReadPayload('remembrance','account-b',envelope),'remembrance_read_failed');
+ rejects(()=>parseRemembranceReadPayload('remembrance',accountId,{accountId}),'remembrance_invalid_view');
+ rejects(()=>parseRemembranceReadPayload('remembrance',accountId,{accountId,view:{...first,phase:'claiming'}}),'remembrance_invalid_view');
+ rejects(()=>parseRemembranceReadPayload('remembrance',accountId,{accountId,view:{...first,claimsEndAtMs:Date.UTC(2027,0,12)}}),'remembrance_invalid_view');
+ rejects(()=>parseRemembranceReadPayload('remembrance',accountId,{accountId,view:{...first,remaining:{...first.remaining,pet:2}}}),'remembrance_invalid_balance');
+ rejects(()=>parseRemembranceReadPayload('remembrance',accountId,{accountId,view:{...first,remaining:{...first.remaining,pet:0}}}),'remembrance_invalid_offer');
+ rejects(()=>parseRemembranceReadPayload('remembrance',accountId,{accountId,view:{...first,offers:[...first.offers,first.offers[0]]}}),'remembrance_invalid_offer');
+ rejects(()=>parseRemembranceReadPayload('remembrance',accountId,{accountId,view:{...first,offers:[{rewardId:'UNKNOWN',status:'available'}]}}),'remembrance_invalid_offer');
+ rejects(()=>parseRemembranceReadPayload('remembrance',accountId,{accountId,view:{...first,chronicle:{status:'ready'}}}),'chronicle_early_reveal');
+ rejects(()=>parseRemembranceReadPayload('remembrance',accountId,{accountId,view:{...first,chronicle:{status:'bogus'}}}),'chronicle_invalid_view');
+
  const restricted=await buildRemembranceFestivalView({...input,context:{...context,releasedSourceEventIds:['EVT_ANNUAL_010_2026']}});
  ok(restricted&&remembranceDisplayRows(restricted).length===10,'unreleased source hidden');
  const redeemed=redeemRemembranceReward(state,'EVT_PET_013',context);
@@ -62,6 +80,16 @@ async function main(){
  ok((await (await request(handle,'remembrance')).json()).view===null,'shop expires independently of archive');
  const archive=await (await request(handle,'remembrance-archive')).json();
  ok(archive.view.status==='ready'&&archive.view.cutoffAtMs===season.revealAtMs,'private archive remains after expiry');
+ ok(!!parseRemembranceReadPayload('remembrance',accountId,revealed),'ready server response accepted by client');
+ ok(!!parseRemembranceReadPayload('remembrance-archive',accountId,archive),'permanent archive accepted by client');
+ const observed={key:'highestSkillLevel',value:55,coverage:'snapshot',trackedSinceMs:season.revealAtMs-1};
+ const historic={key:'dungeonCompletions',value:1276,coverage:'partial',trackedSinceMs:context.accountCreatedAtMs};
+ const ready={...archive.view,metrics:[observed,historic]};
+ ok(!!parseRemembranceReadPayload('remembrance-archive',accountId,{accountId,view:ready}),'recorded high dungeon totals and point-in-time skill metrics preserved');
+ for(const metrics of [[observed,observed],[{...observed,coverage:'partial'}],[{...historic,value:-1}],[{...historic,value:1.5}],[{...historic,trackedSinceMs:season.revealAtMs}],[{...historic,key:'unsupported'}]]){
+  rejects(()=>parseRemembranceReadPayload('remembrance-archive',accountId,{accountId,view:{...ready,metrics}}),'chronicle_invalid_metric');
+ }
+ console.log('PASS: strict client projection parser, scope, phase, balances, offer uniqueness and immutable archive metrics');
  console.log('PASS: authenticated Remembrance view, released canonical metadata, voucher locks, private HTTP route and localized copy');
 }
 void main().catch(error=>{console.error(error);throw error;});

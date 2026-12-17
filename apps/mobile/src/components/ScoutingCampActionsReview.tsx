@@ -10,7 +10,7 @@ import {SCOUT_OPTIONAL_MISSIONS} from '../core/exploration-scouting-missions-rev
 import {SPECIAL_SCOUTING_MISSIONS} from '../../../../backend/src/server/exploration/scouting-special-missions-review';
 import {SCOUT_ROUTES} from '../core/exploration-scouting-review';
 import {scoutingProvisionQuote} from '../core/exploration-scouting-economy-review';
-import {companionExpeditionStaminaCost,rotatingExpeditionStaminaCost,COMPANION_STAMINA_HP_PER_POINT} from '../core/companion-provisions';
+import {companionExpeditionStaminaCost,rotatingExpeditionStaminaCost,COMPANION_STAMINA_HP_PER_POINT,scoutingSpendableProvisionCounts} from '../core/companion-provisions';
 import {ITEMS} from '../content/items';
 import {companionMission,companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -53,16 +53,11 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const checked=mission?adventureTeam(mission.missionId,mission.special,available,owned,snapshot.camp.level,team,offerDefinition):undefined;
  const effectiveXp=!!mission&&!mission.special&&!trainingBusy;
  const rewards=mission&&checked?.grade?adventureBaseRewards(mission.missionId,team,owned,checked.grade,offerDefinition):undefined;
- const foodStock=useMemo(()=>{
-  const counts:Record<string,number>={};for(const row of [...state.inventory.stacks,...state.bank.stacks])if(row.instanceId===undefined)counts[row.itemId]=(counts[row.itemId]??0)+row.quantity;
-  return ITEMS.filter(i=>i.type==='food'&&!!i.heal&&(counts[i.id]??0)>0).map(i=>({id:i.id,name:i.name,heal:i.heal!,quantity:counts[i.id]}));
- },[state.inventory.stacks,state.bank.stacks]);
- const wallet=useMemo(()=>{
-  const materials:Record<string,number>={...(state.account.companionMaterials??{})};
-  for(const item of ITEMS)if(item.type==='food')delete materials[item.id];
-  for(const row of [...state.inventory.stacks,...state.bank.stacks])if(row.instanceId===undefined)materials[row.itemId]=(materials[row.itemId]??0)+row.quantity;
-  return {gold:state.character?.gold??0,materials};
- },[state.account.companionMaterials,state.inventory.stacks,state.bank.stacks,state.character?.gold]);
+ const wallet=useMemo(()=>({
+  gold:state.character?.gold??0,
+  materials:scoutingSpendableProvisionCounts([...state.inventory.stacks,...state.bank.stacks],state.settings,state.account.companionMaterials),
+ }),[state.account.companionMaterials,state.inventory.stacks,state.bank.stacks,state.character?.gold,state.settings.lockedItemIds,state.settings.favoriteItemIds]);
+ const foodStock=useMemo(()=>ITEMS.filter(i=>i.type==='food'&&!!i.heal&&(wallet.materials[i.id]??0)>0).map(i=>({id:i.id,name:i.name,heal:i.heal!,quantity:wallet.materials[i.id]})),[wallet.materials]);
  const required=mission?(offer?rotatingExpeditionStaminaCost(mission.durationMs/3600000):companionExpeditionStaminaCost(mission.durationMs/3600000))*COMPANION_STAMINA_HP_PER_POINT:0;
  const automatic=automaticAdventureFood(foodStock,required,mission?.costs.materials??{});
  const food=quantities===undefined?automatic:foodStock.flatMap(i=>{const n=Number(quantities[i.id]??0);return Number.isSafeInteger(n)&&n>0?[{itemId:i.id,quantity:n}]:[]});

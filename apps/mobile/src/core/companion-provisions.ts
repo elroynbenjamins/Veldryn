@@ -39,3 +39,25 @@ export function scoutingFoodTerms(food:readonly {itemId:string;quantity:number}[
  }
  return {quantities,healingHp:hp};
 }
+
+/** Expedition food is deliberately consumed, just like combat food.
+ * Item/stack protections remain enforced for all non-food costs and outside
+ * this expedition-specific policy. Never consume a unique item instance. */
+const isScoutingProvisionFood=(id:string)=>ITEMS.some(i=>i.id===id&&i.type==='food'&&!!i.heal);
+type ScoutingProvisionSettings={lockedItemIds?:readonly string[];favoriteItemIds?:readonly string[]};
+type ScoutingProvisionStack={itemId:string;instanceId?:string;locked?:boolean};
+export function scoutingProvisionStackSpendable(row:ScoutingProvisionStack,settings:ScoutingProvisionSettings){
+ return row.instanceId===undefined&&(isScoutingProvisionFood(row.itemId)||(!row.locked&&!settings.lockedItemIds?.includes(row.itemId)&&!settings.favoriteItemIds?.includes(row.itemId)));
+}
+export function scoutingSpendableProvisionCounts(
+ stacks:readonly (ScoutingProvisionStack&{quantity:number})[],
+ settings:ScoutingProvisionSettings,
+ companionMaterials:Readonly<Record<string,number>>={}
+):Record<string,number>{
+ const protectedIds=new Set([...(settings.lockedItemIds??[]),...(settings.favoriteItemIds??[])]);
+ const foodIds=new Set(ITEMS.filter(i=>i.type==='food').map(i=>i.id));
+ const counts:Record<string,number>={};
+ for(const [id,n] of Object.entries(companionMaterials))if(!foodIds.has(id)&&!protectedIds.has(id))counts[id]=n;
+ for(const row of stacks)if(scoutingProvisionStackSpendable(row,settings))counts[row.itemId]=(counts[row.itemId]??0)+row.quantity;
+ return counts;
+}

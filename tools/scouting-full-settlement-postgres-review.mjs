@@ -169,20 +169,15 @@ assert.equal(Number((await read('select xp::text from public.account_exploration
 const camp={accountId:A,characterId:C,requestId:'camp_real_001',nowMs:0,command:{kind:'camp',missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],earnExplorationXp:true,food:[{itemId:'TRAVEL_RATION',quantity:34}]}};
 const saved=async()=>{const [r]=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]);const [w]=await read('select gold::text as gold from public.character_wallets where character_id=$1',[C]);return {...r,wallet:Number(w.gold)}};
 const migratedState=structuredClone(afterMigration.state);
-// Locked/favorite provisions and locked individual stacks must not fund a paid mission.
-for(const protectedState of [
- {...migratedState,settings:{...migratedState.settings,lockedItemIds:['TRAVEL_RATION']}},
- {...migratedState,settings:{...migratedState.settings,favoriteItemIds:['TRAVEL_RATION']}},
- {...migratedState,inventory:{...migratedState.inventory,stacks:migratedState.inventory.stacks.map(x=>({...x,locked:true}))},bank:{...migratedState.bank,stacks:migratedState.bank.stacks.map(x=>({...x,locked:true}))}},
-]){
- await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(protectedState)]);
- const before=await saved();
- await assert.rejects(repo.dispatch(camp),/missing_material/);
- assert.deepEqual(await saved(),before);
-}
-await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify({...migratedState,character:{...migratedState.character,gold:999}})]);
+// Intentional food consumption must work even when protected from inventory disposal.
+const protectedState={...migratedState,settings:{...migratedState.settings,lockedItemIds:['TRAVEL_RATION'],favoriteItemIds:['TRAVEL_RATION']},inventory:{...migratedState.inventory,stacks:migratedState.inventory.stacks.map(x=>({...x,locked:true}))},bank:{...migratedState.bank,stacks:migratedState.bank.stacks.map(x=>({...x,locked:true}))}};
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(protectedState)]);
+const protectedBefore=await saved();
+await assert.rejects(repo.dispatch({...camp,command:{...camp.command,food:[{itemId:'TRAVEL_RATION',quantity:101}]}}),/missing_material/);
+assert.deepEqual(await saved(),protectedBefore);
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify({...protectedState,character:{...protectedState.character,gold:999}})]);
 await assert.rejects(repo.dispatch(camp),/wallet_reconciliation_required/);
-await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(migratedState)]);
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(protectedState)]);
 const initial=await saved();
 // Exercise the canonical save bridge with trusted synthetic regional counter
 // transitions, independently of the actual Asterfall camp tested below.
@@ -212,6 +207,9 @@ assert.equal(debited.wallet,700);
 assert.equal(debited.state.character.gold,700);
 assert.equal(debited.state.inventory.stacks.filter(x=>x.itemId==='TRAVEL_RATION').reduce((n,x)=>n+x.quantity,0),0);
 assert.equal(debited.state.bank.stacks.find(x=>x.itemId==='TRAVEL_RATION').quantity,66);
+assert.equal(debited.state.bank.stacks.find(x=>x.itemId==='TRAVEL_RATION').locked,true);
+assert.deepEqual(debited.state.settings.lockedItemIds,initial.state.settings.lockedItemIds);
+assert.deepEqual(debited.state.settings.favoriteItemIds,initial.state.settings.favoriteItemIds);
 assert.equal(Number(debited.revision),Number(initial.revision)+1);
 await assert.rejects(read("update public.online_game_states set state=jsonb_set(state,'{character,equippedCombatCompanionId}','\"UNIT_001\"') where account_id=$1 returning revision",[A]),/SCOUTING_COMPANION_RESERVED/);
 await assert.rejects(repo.claim({accountId:A,characterId:C,assignmentId:camp.requestId,requestId:'claim_real_001',nowMs:0}),/not_ready/);

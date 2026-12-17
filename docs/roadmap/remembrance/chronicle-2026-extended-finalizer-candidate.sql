@@ -22,6 +22,8 @@ begin
  -- existing retry scheduler retry rather than queue behind active gameplay.
  lock table public.online_game_states,public.server_action_receipts,public.scouting_assignments_v1,
   public.expedition_runs,public.coop_run_private_state,public.coop_reward_entitlements,public.coop_node_results in share row exclusive mode nowait;
+ -- Daily presence is recorded by the existing authenticated analytics writer.
+ lock table public.player_activity_daily in share mode nowait;
  -- Serializes backfills, finalizers and ledger mutation. No source writes.
  lock table private.remembrance_2026_capture,private.remembrance_2026_food_capture,
   private.remembrance_2026_extended_meta,private.remembrance_2026_dungeon_capture,
@@ -58,6 +60,20 @@ begin
   select d.account_id,count(distinct d.run_id)::bigint n,min(d.completed_at) first_recorded from private.remembrance_2026_dungeon_runs d
   join eligible e on e.id=d.account_id
   where d.completed_at>=greatest(e.created_at,timestamptz '2026-01-01 00:00+00') and d.completed_at<cutoff group by d.account_id
+ ), active_dates as (
+  -- One UTC calendar date per eligible account. Presence is not an auth
+  -- login event and does not imply continuous play or a full-year history.
+  select distinct d.account_id,d.activity_date
+  from public.player_activity_daily d join eligible e on e.id=d.account_id
+  where d.first_seen_at>=greatest(e.created_at,timestamptz '2026-10-23 15:03:45.750331+00')
+    and d.first_seen_at<cutoff and d.activity_date=(d.first_seen_at at time zone 'UTC')::date
+ ), active_islands as (
+  select account_id,activity_date-(row_number() over(partition by account_id order by activity_date))::integer as island
+  from active_dates
+ ), active_runs as (
+  select account_id,count(*)::bigint n from active_islands group by account_id,island
+ ), active_totals as (
+  select account_id,sum(n)::bigint days,max(n)::bigint longest from active_runs group by account_id
  ), additive as (
   select t.account_id,m.key,m.value,c.tracked_since as tracked from totals t cross join private.remembrance_2026_capture c
    cross join lateral (values('monstersDefeated',t.monsters),('oreMined',t.ore),('woodCollected',t.wood),('fishCaught',t.fish),('herbsGathered',t.herbs)) m(key,value)
@@ -68,6 +84,8 @@ begin
   union all select s.account_id,'scoutingClaims',sum(s.n)::bigint,c.tracked_since from scouting s cross join private.remembrance_2026_scouting_capture c group by s.account_id,c.tracked_since
   union all select s.account_id,case s.kind when 'route' then 'explorationRoutesCompleted' when 'survey' then 'explorationSurveysCompleted' when 'camp' then 'companionMissionsCompleted' when 'practice' then 'companionTrainingCompleted' end,s.n,c.tracked_since from scouting s cross join private.remembrance_2026_scouting_capture c where s.kind in ('route','survey','camp','practice')
   union all select d.account_id,'dungeonCompletions',d.n,least(c.tracked_since,d.first_recorded) from dungeon d cross join private.remembrance_2026_dungeon_capture c
+  union all select account_id,'recordedActiveDays',days,timestamptz '2026-10-23 15:03:45.750331+00' from active_totals
+  union all select account_id,'longestActiveStreak',longest,timestamptz '2026-10-23 15:03:45.750331+00' from active_totals
  ), observed as (
   select p.account_id,j.key,(j.value#>>'{}')::bigint value,p.observed_at tracked from private.remembrance_2026_extended_progress p cross join lateral jsonb_each(p.metrics) j
   where p.observed_at<cutoff and j.key in ('charactersOwned','highestCombatLevel','petsOwned','companionsOwned','uniqueBossesDefeated','uniqueMonstersUnlocked')
@@ -92,6 +110,6 @@ begin
  from eligible e left join grouped g on g.id=e.id on conflict(account_id,season_year) do nothing;
  get diagnostics inserted=row_count;return inserted;
 end $$;
-comment on function private.finalize_remembrance_chronicle_2026() is 'remembrance-2026-extended-v2-recorded-dungeons';
+comment on function private.finalize_remembrance_chronicle_2026() is 'remembrance-2026-extended-v3-recorded-days';
 revoke all on function private.finalize_remembrance_chronicle_2026() from public,anon,authenticated,service_role;
 commit;

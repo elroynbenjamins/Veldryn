@@ -14,13 +14,13 @@ import {combatSustainProjection} from './game';
 export interface QueueTimeEstimate {currentSeconds?:number;entrySeconds:Array<number|undefined>;totalSeconds?:number;conditional:boolean;manualHandoff:boolean}
 function finite(seconds:number|undefined){return seconds!==undefined&&Number.isFinite(seconds)&&seconds>=0?seconds:undefined;}
 function goalSeconds(state:GameState,entry:QueuedActivity,goal:ActivityQueueGoal,active?:ActiveActivity,nowMs=Date.now()):number|undefined{
- if(goal.kind==='duration_seconds')return active?Math.max(0,goal.value-(nowMs-active.startedAtMs)/1000):goal.value;
+ if(goal.kind==='duration_seconds')return active?Math.max(0,goal.value-(nowMs-(active.queueGoalStartedAtMs??active.startedAtMs))/1000):goal.value;
  if(entry.kind==='combat'){
   const monster=MONSTERS.find(row=>row.id===entry.targetId);if(!monster)return undefined;
   const hunt=!monster.boss?combatSustainProjection(state,monster.id,1,{nowMs,tacticId:entry.combatTacticId,freshHunt:!active}):undefined;
   const pace=hunt?{cycleSeconds:hunt.killCycleSeconds,xpPerHour:hunt.xpPerHour}:combatBaselineProjection(monster);
   if(goal.kind==='next_cycle')return pace.cycleSeconds;
-  if(goal.kind==='session_kills')return Math.max(0,goal.value-(active?.sessionKills??0))*pace.cycleSeconds;
+  if(goal.kind==='session_kills')return Math.max(0,goal.value-Math.max(0,(active?.sessionKills??0)-(active?.queueGoalKillsAtStart??0)))*pace.cycleSeconds;
   if(goal.kind==='character_level')return characterTargetEta(state,goal.value,pace.xpPerHour).etaSeconds;
  }
  if(entry.kind==='gathering'){

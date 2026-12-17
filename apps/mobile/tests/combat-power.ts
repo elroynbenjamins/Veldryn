@@ -1,3 +1,4 @@
+import {executeGameCommand} from '../src/core/game-commands';
 import {executeWithPartialHuntRecovery} from '../../../backend/online/solo-hunt-checkpoint-recovery';
 import {createCharacter,newGame,effectiveStats,startCombat,claimActivity,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,eatFood,soloHuntEffectiveStats} from '../src/core/game';
 import {earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
@@ -693,7 +694,21 @@ const nextRetaliation=previewActivityReward(reloadedRetaliation,procAt+250);
 const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
 equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
 equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
-console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');
+// Reproduce a live queue goal edit after an actual partial Retaliation hit.
+// This must not change the combat seed, ordinal, enemy HP or rolling budget.
+const retGoalAt=procAt;
+const retGoal=executeGameCommand(reloadedRetaliation,{type:'queue_set_goal',args:{id:reloadedRetaliation.activity!.targetId,goal:{kind:'duration_seconds',value:14400}}},retGoalAt).state;
+equal(retGoal.activity!.startedAtMs,reloadedRetaliation.activity!.startedAtMs,'queue goal edit preserves hunt identity');
+equal(retGoal.activity!.sessionKills,reloadedRetaliation.activity!.sessionKills,'queue goal edit preserves kill ordinal');
+equal(retGoal.activity!.queueGoalStartedAtMs,retGoalAt,'queue timer starts at confirmation');
+equal(retGoal.activity!.queueGoalKillsAtStart,reloadedRetaliation.activity!.sessionKills??0,'queue kills start at baseline');
+equal(JSON.stringify(retGoal.activity!.soloHuntRetaliationV2),JSON.stringify(reloadedRetaliation.activity!.soloHuntRetaliationV2),'queue goal edit preserves existing retaliation history');
+const retGoalReload=JSON.parse(JSON.stringify(retGoal)) as GameState;
+const retGoalClaim=claimActivity(retGoalReload,procAt+250);
+equal(retGoalClaim.reward.endHp,nextClaim.reward.endHp,'queued partial claim preserves player HP');
+equal(retGoalClaim.reward.nextCombatEnemyHp,nextClaim.reward.nextCombatEnemyHp,'queued partial claim preserves enemy HP');
+equal(retGoalClaim.reward.kills,nextClaim.reward.kills,'queued partial claim preserves reward count');
+console.log('PASS actual solo retaliation, five-second caps, partial-claim history, queue goal edit and replay feedback');
 
  // Server-side recovery must not bypass strict combat invariants or duplicate
  // already committed HP, food, currency, kill count, cooldowns or timers.

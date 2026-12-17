@@ -1567,9 +1567,9 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
   const routed=routeRewards(state,reward.items,settleAtMs);
   const beforeOverflow=state.overflow.stacks.reduce((sum,row)=>sum+row.quantity,0),afterOverflow=routed.overflow.stacks.reduce((sum,row)=>sum+row.quantity,0);
   return {
-    itemQuantities:projectedStoredQuantities(state,reward),skillLevels,monsterKills,sessionKills:activity.queueGoal?.kind==='next_cycle'?reward.kills:(activity.sessionKills??0)+(activity.kind==='combat'?reward.kills:0),championDefeats:(activity.sessionChampions??0)+(activity.kind==='combat'?(reward.championEncounters?.count??0):0),weeklyOrderProgress,foodRemaining,
+    itemQuantities:projectedStoredQuantities(state,reward),skillLevels,monsterKills,sessionKills:activity.queueGoal?.kind==='next_cycle'?reward.kills:Math.max(0,(activity.sessionKills??0)-(activity.queueGoalKillsAtStart??0))+(activity.kind==='combat'?reward.kills:0),championDefeats:(activity.sessionChampions??0)+(activity.kind==='combat'?(reward.championEncounters?.count??0):0),weeklyOrderProgress,foodRemaining,
     freeStorageSlots:Math.max(0,entitlementStorageCapacity(state,'inventory')-usedSlots(routed.inventory.stacks))+Math.max(0,entitlementStorageCapacity(state,'bank')-usedSlots(routed.bank.stacks)),
-    elapsedSeconds:Math.max(0,Math.floor((settleAtMs-activity.startedAtMs)/1000)),projectedRewardFits:afterOverflow<=beforeOverflow
+    elapsedSeconds:Math.max(0,Math.floor((settleAtMs-(activity.queueGoalStartedAtMs??activity.startedAtMs))/1000)),projectedRewardFits:afterOverflow<=beforeOverflow
   };
 }
 function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview,previewOverride?:(time:number)=>ReturnType<typeof previewStandardActivityRewardWithSupplies>){
@@ -1807,7 +1807,11 @@ function claimActivityWithQueue(state:GameState,nowMs:number,boundaryReview?:Que
   const continuing={kind:state.activity.kind,targetId:state.activity.targetId,queueGoalsCompleted:state.activity.queueGoalCompletedAtMs!==undefined&&!state.character?.activityQueue?.length&&!state.character?.activityQueueCombatRecovery};
   const cappedMs=Math.max(0,nowMs-until);
   // Discard ineligible time so another claim cannot collect a second offline allowance.
-  state={...state,activity:{...state.activity,lastClaimAtMs:Math.max(state.activity.lastClaimAtMs,nowMs),startedAtMs:state.activity.startedAtMs+cappedMs}};
+  // Combat start and kill ordinal are encounter identity, not a queue timer.
+   // Rebase only the goal clock when discarding time; otherwise a valid rolling
+   // retaliation checkpoint can predate the rewritten hunt start.
+   const active=state.activity;
+   state={...state,activity:{...active,lastClaimAtMs:Math.max(active.lastClaimAtMs,nowMs),...(active.kind==='combat'?(cappedMs>0?{queueGoalStartedAtMs:(active.queueGoalStartedAtMs??active.startedAtMs)+cappedMs}:{}):{startedAtMs:active.startedAtMs+cappedMs})}};
   reward.stoppedReason=undefined;
   reward.continuingActivity=continuing;
  }

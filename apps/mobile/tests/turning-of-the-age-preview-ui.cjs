@@ -36,7 +36,11 @@ assert.match(festival,/view\.chronicle\.status!=='ready'\|\|stale/,'first open c
 assert.match(festival,/!reduceMotion&&!systemReduceMotion/,'both motion preferences respected');
 assert.match(festival,/view\.accountId\+':'\+view\.year/,'first-open flag scoped to account and edition');
 assert.match(festival,/remembranceTickets\[k\]/,'voucher artwork used in native selectable counters');
-assert.match(festival,/keys:\['monstersDefeated','foodEaten','charactersCreated'\]/,'food belongs to Adventure');
+assert.match(festival,/label:'adventure'[^\n]*keys:\['monstersDefeated','foodEaten',/,'food belongs to Adventure');
+assert.match(festival,/label:'progression'[^\n]*'charactersOwned'/,'separate point-in-time progression group');
+assert.match(festival,/metric.coverage==='snapshot'\?'observed':'tracked'/,'observation dates are distinct from tracked history');
+assert.match(festival,/const favourite=durations\[0\]/,'most tracked activity derived from verified durations');
+assert.match(festival,/Number\(b.status==='available'\)-Number\(a.status==='available'\)/,'available collectibles shown first');
 console.log('PASS: Remembrance artwork slots, triple fireworks, motion and food metric fences');
 
 const origins=JSON.parse(fireworks.match(/REMEMBRANCE_FIREWORK_ORIGINS=(\[[\s\S]*?\]) as const/)[1]);

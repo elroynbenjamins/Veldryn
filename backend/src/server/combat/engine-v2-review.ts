@@ -83,6 +83,7 @@ export function simulateCombatWithServerAuthoritiesV2(
 export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority,soloPotionReview?:SoloPotionReviewV2,visualDamageTypes?:Map<number,DamageType>,visualStateFrames?:VisualStateFrameReviewV2[],protectionTrace?:ProtectionTraceV2[],worldBossGuardReview?:WorldBossGuardPortReviewV2,talentMitigationAuthority?:TalentMitigationReviewAuthority): CombatResult {
   if(talentMitigationAuthority!==undefined&&(enemyV2Authority||equipmentTraitAuthority||dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy||privateDamageGemAuthority||choiceAuthority||soloPotionReview||visualDamageTypes||visualStateFrames||protectionTrace||worldBossGuardReview))throw Error('talent_mitigation_review_mixed_authority');
   const talentMitigation=authorizeTalentMitigationReview(input,talentMitigationAuthority);
+  if(talentMitigation?.hasShieldTalents&&reviewAiPolicy==='tactical')throw Error('talent_mitigation_review_shield_ai_unreconciled');
   // Optional private presentation sidecar; no canonical event fields or RNG changes.
   if(visualDamageTypes!==undefined){if(!enemyV2Authority||!(visualDamageTypes instanceof Map)||visualDamageTypes.size!==0)throw Error('combat_v2_visual_sidecar_invalid');}
   if (!input.players.length || !input.enemies.length) throw new Error('combat_requires_both_teams');
@@ -530,12 +531,18 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       if(eq2Absorption.broken)events.push({atMs:now,type:'equipment_trait_trigger',actorId:target.definition.id,targetId:source.definition.id,
         abilityId:'V2_QA_SHIELD:'+eq2Absorption.id,detail:'private_qa_shield_depleted'});
     }
-    const residual=raw-absorbed-(eq2Absorption?.amount??0);
+    // Native shields keep priority. Talent protection is a separate ledger;
+    // never add its absorption to the native reflect or class resource lanes.
+    const residualBeforeTalent=raw-absorbed-(eq2Absorption?.amount??0);
+    const talentAbsorbed=!bypassShield&&effect.damageType!=='true'&&source.definition.team==='enemies'
+      ?(talentMitigation?.absorbTalent(now,target,Math.max(0,residualBeforeTalent),events)??0):0;
+    const residual=residualBeforeTalent-talentAbsorbed;
     const dealt=Math.max(0,(source.combatV2&&eventType==='damage'||worldBossGuardReview)
       ?Math.min(target.hp,residual):residual);
     const talentHpBefore=talentMitigation?target.hp:0;
     target.hp=Math.max(0,target.hp-dealt); source.damageDone+=dealt; target.damageTaken+=dealt;
     if(talentMitigation&&eventType==='damage'&&effect.damageType!=='true')talentMitigation.after(now,source,target,abilityId,Math.max(0,talentHpBefore-target.hp),events);
+    if(absorbed>0)talentMitigation?.nativeAbsorbed(now,source,target,abilityId,absorbed,shieldBefore,eventType==='damage'&&effect.damageType!=='true',events);
     const privateActualHpDamage=privateDamageGem?Math.max(0,privateHpBefore-target.hp):0;
     const privateOriginalLethal=!!privateDamageGem&&eventType==='damage'&&privateHpBefore>0&&target.hp===0;
     if(eventType==='damage')privateDamageGem?.markRhythmShieldHit(now,source,target,abilityId,absorbed);
@@ -851,6 +858,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
         ?enemyV2AllowedShieldAmount(target.definition.stats.maxHp,target.shield,requested):requested);
       const shieldGrantBefore=target.shield;
       target.shield+=amt;
+      talentMitigation?.nativeGrant(source,target,abilityId,amt,shieldGrantBefore);
       if(protectionTrace&&amt>0)protectionTrace.push({kind:'grant',atMs:now,ownerId:source.definition.id,targetId:target.definition.id,amount:amt,before:shieldGrantBefore,after:target.shield});
       if(privateAegis&&privateAegis.amount>0)events.push({atMs:now,type:'gem_state',actorId:source.definition.id,targetId:target.definition.id,abilityId,
         amount:privateAegis.amount,detail:privateAegis.owned?'private_qa_lifecycle_aegis_grant':'private_qa_lifecycle_aegis_magnitude_only'});
@@ -1020,6 +1028,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     return Math.max(.25,multiplier)*(1+sync(actor,'haste_pct'));
   };
   for(let now=0; now<=maxMs; now+=tick){
+    talentMitigation?.tick(now,players[0],events);
     if(privateDamageGem){
       const life=privateDamageGem.tickLifecycle(now);
       for(const row of life.expired){
@@ -1188,6 +1197,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
         const ts=predictiveTargets??(coordinated?.target?[coordinated.target]:tacticalAi?supportTargetsV2(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:select`,ab):targetsFor(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:select`)); const t=ts[0]; if(t){ sequenceHoldsV2.delete(actor.definition.id+':'+ab.id); actor.cooldownReadyAt[ab.id]=now+Math.round(ab.cooldownMs/cadence(actor,now,ab.id)); if(ab.castTimeMs>0){actor.casting={abilityId:ab.id,completesAt:now+ab.castTimeMs,targetId:t.definition.id};events.push({atMs:now,type:'cast_start',actorId:actor.definition.id,targetId:t.definition.id,abilityId:ab.id});}else{gemOnAbilityUsedV1(now,actor,ab);emitGemState(now);const executed=spend(actor,ab,now);for(const fx of executed.effects){for(const x of (fx.target&&!(((tacticalAi&&(tankV2(actor)||damageV2(actor)))&&predictiveTargets||coordinated?.target)&&fx.target===ab.target)?(tacticalAi?supportTargetsV2(fx.target,actor,allies,foes,rng,`${now}:${ab.id}:effect`,ab,fx):targetsFor(fx.target,actor,allies,foes,rng,`${now}:${ab.id}:effect`)):ts)){if(x.alive)applyEffect(now,actor,x,fx,ab.id);}}finishPrivateGemAction(now,actor,ab.id);} continue; } }
       if(actor.nextBasicAt<=now){ const t=chooseEnemy(actor,foes,rng,`${now}:${actor.definition.id}:basic`); if(t){talentMitigation?.begin(now,actor,'BASIC',events);beginPrivateGemAction(now,actor,'BASIC');applyDamage(now,actor,t,{kind:'damage',coeff:actor.definition.basicAttackCoeff,damageType:'physical',threatMultiplier:actor.definition.role==='tank'?2.5:1},'BASIC');finishPrivateGemAction(now,actor,'BASIC');actor.nextBasicAt=now+Math.round(actor.definition.basicAttackMs/cadence(actor,now,'BASIC'));} }
     }
+    talentMitigation?.tick(now,players[0],events);
     captureVisual(now);
   }
   captureVisual(maxMs,true);

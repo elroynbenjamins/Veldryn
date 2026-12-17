@@ -15,6 +15,7 @@ const other:AbilityDefinition={...strike,id:'other',name:'Other',combatV2:undefi
 const nature:AbilityDefinition={...strike,id:'nature',name:'Nature',effects:[{kind:'damage',coeff:1,damageType:'nature'},{kind:'damage',coeff:1,damageType:'physical'}]};
 const heal:AbilityDefinition={...strike,id:'heal',name:'Heal',target:'self',effects:[{kind:'heal',flat:400}]};
 const debuff:AbilityDefinition={...strike,id:'debuff',name:'Debuff',combatV2:undefined,effects:[{kind:'debuff',tag:'damage_done',value:-.05,durationMs:5000}]};
+const barrier:AbilityDefinition={...strike,id:'barrier',name:'Barrier',target:'self',combatV2:undefined,effects:[{kind:'shield',flat:100}]};
 const dot:AbilityDefinition={...strike,id:'dot',name:'Dot',combatV2:undefined,cooldownMs:10000,effects:[{kind:'dot',coeff:.5,damageType:'shadow',tickMs:1000,durationMs:6000}]};
 const stats={maxHp:5000,attackPower:100,healingPower:100,defense:0,accuracy:140000,evasion:0,critChance:.75,critMultiplier:1.5,haste:0};
 function fixture(cls:ClassIdV2,abilities:AbilityDefinition[]=[]):CombatInput{
@@ -33,7 +34,7 @@ function actor(definition:CombatantDefinition):CombatantState{
  return {definition,hp:definition.stats.maxHp,shield:0,alive:true,downed:false,threat:{},cooldownReadyAt:{},nextBasicAt:0,periodic:[],modifiers:[],damageDone:0,healingDone:0,damageTaken:0,interrupts:0,triggeredPhases:[]};
 }
 function manual(cls:ClassIdV2,id:string){
- const input=fixture(cls,[strike,other,nature,heal,debuff,dot]),picked=allocation(input,cls+':'+id);
+ const input=fixture(cls,[strike,other,nature,heal,debuff,dot,barrier]),picked=allocation(input,cls+':'+id);
  const rt=authorizeTalentMitigationReview(input,issueTalentMitigationReviewAuthority(input,picked))!;
  const h=actor(input.players[0]),e=actor(input.enemies[0]),events:CombatEvent[]=[],cap=RESOURCE_CAP_V2[RESOURCE_BY_CLASS_V2[cls]];
  return {input,picked,rt,h,e,events,cap,begin:(at:number,id:string)=>rt.begin(at,h,id,events),finish:(id:string)=>rt.finish(h,id),
@@ -118,8 +119,45 @@ function manual(cls:ClassIdV2,id:string){
  close(q.rt.periodicHit(4000,q.h,q.e,replacement,true,q.events),0);
  close(q.rt.periodicHit(4000,q.h,q.e,{...replacement},true,q.events),0,'unregistered object cannot proc');
 }
+{
+ const q=manual('HEXWEAVER','2:b0n');
+ q.begin(0,'strike');q.spend(0,strike);q.finish('strike');
+ close(q.rt.availableShield(0,q.h),125);assert.equal(q.h.shield,0);
+ close(q.rt.absorbTalent(1000,q.h,50,q.events),50);close(q.rt.availableShield(1000,q.h),75);
+ assert.ok(!q.events.some(e=>e.type==='resource_gain'));
+ q.rt.tick(5000,q.h,q.events);close(q.rt.availableShield(5000,q.h),0);assert.equal(q.h.shield,0);
+}
+{
+ const q=manual('DAWNKEEPER','1:b0n');
+ q.h.hp=4900;q.begin(0,'heal');q.h.hp+=100;q.rt.healed(0,q.h,q.h,'heal',400,100,q.events);q.finish('heal');
+ close(q.rt.availableShield(0,q.h),30);assert.equal(q.h.shield,0);
+}
+{
+ const q=manual('IRONWARDEN','0:b0n');
+ q.begin(0,'barrier');q.h.shield=100;q.rt.nativeGrant(q.h,q.h,'barrier',100,0);q.finish('barrier');
+ q.rt.begin(100,q.e,'BASIC',q.events);q.h.shield=50;q.rt.nativeAbsorbed(100,q.e,q.h,'BASIC',50,100,true,q.events);
+ close(q.rt.before(100,q.e,q.h,'BASIC'),0);q.rt.finish(q.e,'BASIC');
+ q.rt.begin(200,q.e,'BASIC',q.events);close(q.rt.before(200,q.e,q.h,'BASIC'),.04);q.rt.finish(q.e,'BASIC');
+ const unknown=manual('IRONWARDEN','0:b0n');
+ unknown.h.shield=100;unknown.rt.begin(100,unknown.e,'BASIC',unknown.events);
+ unknown.h.shield=50;unknown.rt.nativeAbsorbed(100,unknown.e,unknown.h,'BASIC',50,100,true,unknown.events);unknown.rt.finish(unknown.e,'BASIC');
+ unknown.rt.begin(200,unknown.e,'BASIC',unknown.events);close(unknown.rt.before(200,unknown.e,unknown.h,'BASIC'),0);unknown.rt.finish(unknown.e,'BASIC');
+}
+{
+ const q=manual('BASTION','0:b0n');
+ q.h.hp=4000;q.begin(0,'barrier');q.h.shield=100;q.rt.nativeGrant(q.h,q.h,'barrier',100,0);q.finish('barrier');
+ q.rt.begin(100,q.e,'BASIC',q.events);q.h.shield=50;q.rt.nativeAbsorbed(100,q.e,q.h,'BASIC',50,100,true,q.events);q.rt.finish(q.e,'BASIC');assert.equal(q.h.hp,4000);
+ q.rt.begin(200,q.e,'BASIC',q.events);q.h.shield=0;q.rt.nativeAbsorbed(200,q.e,q.h,'BASIC',50,50,true,q.events);q.rt.finish(q.e,'BASIC');assert.equal(q.h.hp,4175);
+ assert.equal(q.h.healingDone,175);
+}
+{
+ const q=manual('IRONWARDEN','1:b2m');
+ q.begin(0,'barrier');q.h.shield=100;q.rt.nativeGrant(q.h,q.h,'barrier',100,0);q.finish('barrier');
+ q.rt.begin(100,q.e,'BASIC',q.events);q.h.shield=50;q.rt.nativeAbsorbed(100,q.e,q.h,'BASIC',50,100,true,q.events);q.rt.finish(q.e,'BASIC');
+ q.begin(200,'BASIC');close(q.hit(200,'BASIC',true).crit,.07);q.finish('BASIC');
+}
 const supported=MAJOR_TALENT_DRAFTS.filter(r=>supportsTalentSoloReview(r.trigger,r.action));
-assert.equal(supported.length,62);
+assert.equal(supported.length,76);
 for(const row of MAJOR_TALENT_DRAFTS){
  const input=fixture(row.classId),a=allocation(input,majorTalentNodeId(row));
  const chosen=new Set(a.selectedNodeIds);
@@ -129,8 +167,8 @@ for(const row of MAJOR_TALENT_DRAFTS){
 }
 const scope=fixture('KNIFE_DANCER');
 assert.throws(()=>issueTalentMitigationReviewAuthority(scope,allocation(scope,'KNIFE_DANCER:0:k')),/keystone_requires_gem_review/);
-const shield=fixture('IRONWARDEN');
-assert.throws(()=>issueTalentMitigationReviewAuthority(shield,allocation(shield,'IRONWARDEN:0:b0n')),/unsupported_selection/);
+const ally=fixture('BASTION');
+assert.throws(()=>issueTalentMitigationReviewAuthority(ally,allocation(ally,'BASTION:2:b0n')),/unsupported_selection/);
 const gem=fixture('KNIFE_DANCER');gem.players[0].effectGems=[{familyId:'effect2_momentum',copies:1,resonance:1,totalValue:.05}];
 assert.throws(()=>issueTalentMitigationReviewAuthority(gem,allocation(gem,'KNIFE_DANCER:0:b0n')),/actor_or_gem_scope/);
 console.log('PASS: solo adapter action phases, 81 selection fences, critical charges, nature, spend, speed, healing, debuff and periodic identity');
@@ -165,4 +203,12 @@ function matched(cls:ClassIdV2,id:string,abilities:AbilityDefinition[]){
  assert.ok(a.length>=3);assert.equal(a.length,b.length);assert.equal(a[0].amount,b[0].amount);
  assert.ok(a.slice(1).some((e,i)=>e.amount!>b[i+1].amount!),'later tick receives ramp');
 }
-console.log('PASS: matched private engine speed, full-spend crit and periodic damage');
+{
+ const {baseline,actual}=matched('HEXWEAVER','2:b0n',[strike,dot]);
+ const grants=actual.events.filter(e=>e.type==='shield'&&e.abilityId==='V2_MASTERY:HEXWEAVER:2:b0n');
+ assert.ok(grants.length>0,'actual spend generated a talent barrier');
+ assert.ok(actual.events.some(e=>e.detail?.startsWith('private_qa_mastery:barrier:absorbed:')),'actual enemy damage consumed the barrier');
+ assert.ok(actual.players[0].damageTaken<baseline.players[0].damageTaken);
+ assert.ok(!actual.events.some(e=>e.type==='resource_gain'&&e.abilityId?.startsWith('V2_MASTERY:')));
+}
+console.log('PASS: matched private engine speed, full-spend crit, periodic damage and barrier absorption');

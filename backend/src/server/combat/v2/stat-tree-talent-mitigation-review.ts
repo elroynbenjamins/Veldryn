@@ -9,6 +9,7 @@ import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocation
 import {createTalentRuntimeDraft,eligibleTalentSourceDraft,type TalentEventDraft,type TalentIntentDraft} from './stat-tree-talent-runtime-draft';
 import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft,talentSynergyTotalDraft,type TalentContributionDraft} from './stat-tree-talent-synergy-draft';
 import {RESOURCE_BY_CLASS_V2} from './class-resource-policy-v2';
+import {createTalentBarrierLedgerDraft,type TalentBarrierEventDraft} from './stat-tree-talent-barrier-draft';
 declare const brand:unique symbol;
 export type TalentMitigationReviewAuthority=Readonly<{readonly [brand]:true}>;
 type Scope={input:CombatInput;fingerprint:string;token:TalentAuthorityDraft};
@@ -24,6 +25,9 @@ const pairs=new Set<string>([
  'full_resource_spend:queued_damage','full_resource_spend:queued_crit_damage','full_resource_spend:cast_penetration',
  'full_resource_spend:queued_nature_damage','full_resource_spend:other_skill_cooldown_reduction','full_resource_spend:damage_reduction',
  'full_resource_spend:queued_heal_echo',
+ 'shield_absorb:damage_reduction','shield_absorb:queued_crit_damage',
+ 'shield_depleted:damage_reduction','shield_depleted:self_heal_max_hp',
+ 'resource_spend:self_shield_max_hp','full_resource_spend:self_shield_max_hp','effective_heal:overheal_to_shield',
 ]);
 export function supportsTalentSoloReview(trigger:MasteryTrigger,action:MasteryAction):boolean{return pairs.has(trigger+':'+action);}
 export function issueTalentMitigationReviewAuthority(input:CombatInput,allocation:TalentAllocationDraft):TalentMitigationReviewAuthority{
@@ -47,6 +51,7 @@ export function issueTalentMitigationReviewAuthority(input:CombatInput,allocatio
 type Action={actor:CombatantState;abilityId:string;id:number;damage:TalentContributionDraft[];nature:TalentContributionDraft[];penetration:TalentContributionDraft[]};
 type Window={amount:number;expiresAt:number;primedAction:number};
 type Periodic={source:CombatantState;target:CombatantState;id:string;tick:number;lastDue:number};
+type NativeBarrier={remaining:number;native:boolean};
 const hp=(a:CombatantState)=>({id:a.definition.id,hp:a.hp,maxHp:a.definition.stats.maxHp});
 const native=(a:CombatantState,id:string)=>a.alive&&(id==='BASIC'||a.definition.abilities.some(x=>x.id===id))&&eligibleTalentSourceDraft({sourceId:id,origin:'native',eligible:true});
 const direct=(a:AbilityDefinition)=>a.effects.some(e=>e.kind==='damage'&&e.damageType!=='true');
@@ -59,6 +64,13 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
  let action=0,sequence=0,periodicId=0,active:Action|undefined;
  const windows=new Map<string,Window>(),enemyWindows=new Map<string,Window>();
  const periodic=new WeakMap<ActivePeriodicEffect,Periodic>();
+ const nativeBarriers:NativeBarrier[]=[];
+ const barrierEvents:TalentBarrierEventDraft[]=[];
+ const barriers=createTalentBarrierLedgerDraft(e=>barrierEvents.push(e));
+ const hasShieldTalents=snapshot.talents.some(t=>t.trigger==='shield_absorb'||t.trigger==='shield_depleted'||t.action==='self_shield_max_hp'||t.action==='overheal_to_shield');
+ function flushBarriers(events:CombatEvent[]){
+  for(const e of barrierEvents.splice(0))events.push({atMs:e.atMs,type:e.kind==='granted'?'shield':'passive_trigger',actorId:e.ownerId,targetId:e.targetId,abilityId:e.sourceId,amount:e.amount,expiresAtMs:e.expiresAt,detail:'private_qa_mastery:barrier:'+e.kind+':'+e.remaining});
+ }
  const hero=(a:CombatantState)=>a.definition.team==='players'&&a.definition.id===snapshot.actorId;
  const enemy=(a:CombatantState)=>a.definition.team==='enemies'&&a.definition.id===input.enemies[0].id;
  const current=(a:CombatantState,id:string)=>active?.actor===a&&active.abilityId===id&&native(a,id);
@@ -79,6 +91,16 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
     map.set(row.sourceId,{amount:row.amount,expiresAt:now+row.durationMs,primedAction:active!.id});
     trace(now,owner,row,row.amount,events);
    }else if(row.action==='stacking_speed')trace(now,owner,row,row.amount,events);
+  }
+  // Secondary protection lives outside the native pool; never feeds shield resources, reflection or shield-depletion procs.
+  const shields=rows.filter(r=>r.channel==='secondary_shield'&&r.targetId===snapshot.actorId&&r.unit==='hp');
+  if(owner.alive&&owner.hp>0){
+   const cap=owner.definition.stats.maxHp*CAPS.secondary_shield;
+   for(const effective of talentSynergyBreakdownDraft(shields,cap).contributions){
+    const row=shields.find(r=>r.sourceId===effective.sourceId)!;
+    barriers.grant(now,owner.definition.id,row.targetId,row.sourceId,Math.floor(effective.amount),row.durationMs,cap);
+   }
+   flushBarriers(events);
   }
   // Apply additional HP directly, never through applyHeal or resource hooks.
   const heals=rows.filter(r=>r.channel==='secondary_heal'&&r.targetId===snapshot.actorId&&r.unit==='hp');
@@ -176,5 +198,40 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
   for(const row of rows)trace(now,source,row,row.amount,events);
   return talentSynergyTotalDraft(contributions(rows,'ramping_periodic_damage'),CAPS.ramping_periodic_damage);
  }
- return {begin,finish,spend,penetration,hit,before,after,speed,debuff,healReceived,healed,registerPeriodic,periodicHit,coverage:runtime.coverageSnapshot};
+ // Track the original aggregate pool conservatively. Any unobserved mutation
+ // invalidates existing native provenance instead of inventing an eligible grant.
+ function reconcileNative(poolBefore:number){
+  if(!Number.isFinite(poolBefore)||poolBefore<0){nativeBarriers.length=0;return false;}
+  const tracked=nativeBarriers.reduce((sum,row)=>sum+row.remaining,0);
+  if(Math.abs(tracked-poolBefore)>1e-6){nativeBarriers.length=0;if(poolBefore>0)nativeBarriers.push({remaining:poolBefore,native:false});}
+  return true;
+ }
+ function nativeGrant(source:CombatantState,target:CombatantState,id:string,amount:number,poolBefore:number){
+  if(!hero(target)||!Number.isFinite(amount)||amount<=0||!reconcileNative(poolBefore))return;
+  const eligible=source===target&&current(source,id)&&source.definition.abilities.some(a=>a.id===id&&a.effects.some(e=>e.kind==='shield'));
+  nativeBarriers.push({remaining:amount,native:eligible});
+ }
+ function nativeAbsorbed(now:number,source:CombatantState,target:CombatantState,id:string,amount:number,poolBefore:number,originalDirect:boolean,events:CombatEvent[]){
+  if(!hero(target)||!Number.isFinite(amount)||amount<=0||!reconcileNative(poolBefore))return;
+  // A mismatch or over-absorption is a provenance failure, never an eligible proc.
+  if(amount>poolBefore+1e-6){nativeBarriers.length=0;return;}
+  let left=amount,nativeAmount=0,depleted=false;
+  for(const row of nativeBarriers){
+   const used=Math.min(left,row.remaining);row.remaining-=used;left-=used;
+   if(row.native&&used>0){nativeAmount+=used;if(row.remaining<=1e-7)depleted=true;}
+  }
+  for(let i=nativeBarriers.length-1;i>=0;i--)if(nativeBarriers[i].remaining<=1e-7)nativeBarriers.splice(i,1);
+  if(!originalDirect||!enemy(source)||!hostile(source,target,id)||target.hp<=0||nativeAmount<=0||left>1e-6)return;
+  secondary(now,target,observe(now,target,source,id,'shield_absorb',{target:hp(source),hostile:true,nativeShield:true,absorbed:nativeAmount}),events);
+  if(depleted)secondary(now,target,observe(now,target,source,id,'shield_depleted',{target:hp(source),hostile:true,nativeShield:true,absorbed:nativeAmount,shieldRemaining:0}),events);
+ }
+ function absorbTalent(now:number,target:CombatantState,amount:number,events:CombatEvent[]){
+  if(!hero(target)||!target.alive||target.hp<=0)return 0;
+  const absorbed=barriers.absorb(now,target.definition.id,amount);flushBarriers(events);return absorbed;
+ }
+ function tick(now:number,actor:CombatantState,events:CombatEvent[]){
+  barriers.expire(now,id=>id===actor.definition.id&&actor.alive&&actor.hp>0);flushBarriers(events);
+ }
+ function availableShield(now:number,actor:CombatantState){return hero(actor)&&actor.alive&&actor.hp>0?barriers.available(actor.definition.id,now):0;}
+ return {begin,finish,spend,penetration,hit,before,after,speed,debuff,healReceived,healed,registerPeriodic,periodicHit,nativeGrant,nativeAbsorbed,absorbTalent,tick,availableShield,hasShieldTalents,coverage:runtime.coverageSnapshot};
 }

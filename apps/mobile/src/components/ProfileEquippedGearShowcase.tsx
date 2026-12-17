@@ -16,6 +16,7 @@ import {itemRarity,rarityMeta,rarityNameColor} from '../core/item-rarity';
 import {radii,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {EquipmentArtwork} from './EquipmentArtwork';
+import {profileGearArtworkSize} from '../core/equipment-artwork-layout';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 
 const byItemId=new Map(ITEMS.map(item=>[item.id,item]));
@@ -24,9 +25,9 @@ const slotLabels:Record<GearSlot,string>={
  weapon:'Weapon',offhand:'Offhand',cape:'Cape',amulet:'Amulet',ring:'Ring',
 };
 
-function GearIcon({item,rarity,unknown=false,size=38}:{item?:ItemDef;rarity?:ProfileEquippedGear['rarity'];unknown?:boolean;size?:number}){
+function GearIcon({item,rarity,unknown=false,size=38,profileWeaponFit=false}:{item?:ItemDef;rarity?:ProfileEquippedGear['rarity'];unknown?:boolean;size?:number;profileWeaponFit?:boolean}){
  const C=useGameTheme();
- return item?<EquipmentArtwork item={item} rarity={rarity??itemRarity(item)} size={size} framed={false}/>:
+ return item?<EquipmentArtwork item={item} rarity={rarity??itemRarity(item)} size={size} framed={false} profileWeaponFit={profileWeaponFit}/>:
  <View style={[icon.empty,{width:size,height:size,borderColor:C.line,backgroundColor:unknown?C.warningSurface:'transparent'}]}>
   <Text style={[icon.emptyMark,{color:unknown?C.warning:C.disabled}]}>{unknown?'?':'◇'}</Text>
  </View>;
@@ -77,12 +78,15 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
     const entry=equipped.get(slot),def=entry?byItemId.get(entry.itemId):undefined;
     const meta=def?rarityMeta(entry?.rarity??itemRarity(def)):undefined;
     const name=profileText(language,slotLabels[slot]);
+    const hasFooter=!!(entry?.rank||entry?.statGemId||entry?.effectGemId||entry?.gemIds?.some(id=>id!==entry.statGemId&&id!==entry.effectGemId));
     const description=entry?(def?localizedItemName(language,def.id):entry.itemId):profileT(language,'Empty');
     return <Pressable key={slot} accessibilityRole={entry?'button':'text'} accessibilityLabel={name+': '+description}
      disabled={!entry} onPress={()=>setSelectedSlot(slot)}
      style={({pressed})=>[s.slot,{width:tileWidth},pressed&&s.pressed]}>
      <View style={[s.slotFrame,{width:tileWidth,height:tileWidth},meta&&{borderColor:meta.color,backgroundColor:meta.surface}]}>
-     <GearIcon item={def} rarity={entry?.rarity} unknown={!!entry&&!def} size={Math.max(1,Math.min(38,tileWidth-8))}/>
+     <View style={def&&hasFooter?{transform:[{translateY:-6}]}:undefined}>
+      <GearIcon item={def} rarity={entry?.rarity} unknown={!!entry&&!def} size={profileGearArtworkSize(tileWidth,!!def,hasFooter)} profileWeaponFit/>
+     </View>
      <View pointerEvents="none" style={s.slotFoot}>
       {entry?.rank?<Text style={s.rankText}>+{entry.rank}</Text>:null}
       {entry?.statGemId?<Text style={s.statGemMark}>S</Text>:null}

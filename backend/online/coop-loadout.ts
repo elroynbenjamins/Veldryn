@@ -3,6 +3,7 @@ import {CLASSES} from '../../apps/mobile/src/content/classes';
 import {itemDef} from '../../apps/mobile/src/content/items';
 import {noviceItemId,noviceSetFor} from '../../apps/mobile/src/content/novice-sets';
 import {createCharacter,effectiveStats,newGame} from '../../apps/mobile/src/core/game';
+import {characterPermanentMultipliers} from '../../apps/mobile/src/core/permanent-boosts';
 import {EARLY_LEVEL_FULL_STRENGTH_LEVEL} from '../../apps/mobile/src/core/early-level-scaling';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import type {ConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
@@ -54,6 +55,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  const treeEffects=confirmedTree&&Object.values(confirmedTree).some(value=>value!==0)?confirmedTree:undefined;
  const kit=launchPlayer(definition.name,25),reference=referenceStats(character.classId),actual=effectiveStats(state,treeEffects),combatScalingLevel=legacyCharacterLevelFromXp(character.xp),levelScale=combatScalingLevel/25;
  const bonus=activeEquipmentBuildStats(state),tree=projectConfirmedTreeEffectsV2(confirmedTree);
+ const permanentDamageReduction=Math.max(0,1-characterPermanentMultipliers(state).incomingDamageMultiplier);
  // Ability Power is a marginal tree contribution, not a second application
  // of the equipment bonus already used by the legacy dungeon kit.
  const abilityDelta=treeEffects?actual.abilityDamage-effectiveStats(state).abilityDamage:0;
@@ -103,7 +105,8 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
    accuracy:kit.stats.accuracy*actual.accuracy/reference.accuracy*levelScale,
    evasion:kit.stats.evasion*actual.evasion/reference.evasion*levelScale,
    critChance:kit.stats.critChance+(actual.critChance-reference.critChance),
-   haste:kit.stats.haste+(actual.haste-reference.haste),
+   haste:Math.min(.50,kit.stats.haste+(actual.haste-reference.haste)),
+   ...(permanentDamageReduction>0?{permanentDamageReduction}:{}),
    // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
    ...(abilityDamagePct>0?{abilityDamagePct}:{}),
    ...(actual.critMultiplier!==reference.critMultiplier?{critMultiplier:kit.stats.critMultiplier+(actual.critMultiplier-reference.critMultiplier)}:{}),
@@ -129,7 +132,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  return {...record,abilities:structuredClone(actor.abilities),stats:{...record.stats,
   maxHp:actor.stats.maxHp,attackPower:actor.stats.attackPower,healingPower:actor.stats.healingPower,
   defense:actor.stats.defense,accuracy:actor.stats.accuracy,evasion:actor.stats.evasion,
-  critChance:actor.stats.critChance,critMultiplier:actor.stats.critMultiplier,haste:actor.stats.haste,
+  critChance:actor.stats.critChance,critMultiplier:actor.stats.critMultiplier,haste:Math.min(.50,actor.stats.haste),
   combatV2:structuredClone(actor.combatV2!)}};
 }
 /** Does this bundle carry the real skill compiler, or the isolation shim?

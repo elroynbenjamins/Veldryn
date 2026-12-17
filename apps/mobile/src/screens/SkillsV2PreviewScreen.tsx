@@ -3,9 +3,8 @@
  * talent tree. Stat growth is its own screen (StatTreeScreen).
  *
  * The tabs at the top select which server build slot is being edited. Every
- * change is saved to that build and the build is activated, so the combat
- * engine uses exactly the skills and variants selected here. Without a
- * repository the screen still edits locally and saves nothing.
+ * deliberate edit saves only to that build. Hydration and tab switches never
+ * issue mutations. A live character without a repository is read-only.
  */
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -15,6 +14,7 @@ import {CombinedClassMasteryV2} from '../components/CombinedClassMasteryV2';
 import type {CombinedClassMasteryEvidenceV2,CombinedMasteryReadV2} from '../core/combined-class-mastery-preview-v2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import type {ChoiceLoadoutRepositoryV2,LoadoutActionV2,LoadoutSlotV2,LoadoutViewV2} from '../core/choice-loadout-repository-v2';
+import {skillDraftIssuesV2} from '../core/choice-loadout-skill-draft-v2';
 import {CHOICE_LOADOUT_SLOT_COUNT} from '../core/choice-loadout-repository-v2';
 import {skillsDraftFromServerV2,skillsDraftToServerV2,skillsSelectionSignatureV2,type SkillsDraftV2} from '../core/skills-v2-server-bridge';
 import {Panel} from '../components/Panel';
@@ -79,7 +79,7 @@ function Chip({title,active,disabled=false,hint,onPress,C}:ChipProps){
 }
 
 export function SkillsV2PreviewScreen({
- classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,loadoutRepository,initialTab:initialTabProp,initialSlot,state,
+ classId,level:previewLevel,characterLabel,characterId,masteryEvidence,masteryReader,onClose,loadoutRepository,initialTab:initialTabProp,initialSlot,state,
 }:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;loadoutRepository?:ChoiceLoadoutRepositoryV2;initialTab?:SkillsV2Tab;initialSlot?:LoadoutSlotV2;state?:GameState}){
  const [loadoutIndex,setLoadoutIndex]=useState<number>(initialSlot??0);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -90,117 +90,121 @@ export function SkillsV2PreviewScreen({
  const [tab,setTab]=useState<Tab>(startTab);
  const [talentFocus,setTalentFocus]=useState(()=>nodeId(0,0));
  const [resourceOpen,setResourceOpen]=useState(false);
- const [draft,setDraft]=useState<Draft>(()=>newDraft(level));
+ const [previewDraft,setDraft]=useState<Draft>(()=>newDraft(previewLevel));
+ const requiresServer=!!characterId||!!loadoutRepository;
+ const [serverRead,setServerRead]=useState<{owner:ChoiceLoadoutRepositoryV2;view:LoadoutViewV2}|null>(null);
+ const repoView=serverRead&&serverRead.owner===loadoutRepository&&serverRead.view.classId===classId&&(!characterId||serverRead.view.characterId===characterId)?serverRead.view:null;
+ const level=repoView?.level??previewLevel;
  const [selectedSlot,setSelectedSlot]=useState(0);
  const [expanded,setExpanded]=useState<number|null>(null);
  const [notice,setNotice]=useState('');
  useEffect(()=>{
   // Never carry another character's draft or talent ranks.
-  setDraft(newDraft(level));setSelectedSlot(0);
+  if(!requiresServer)setDraft(newDraft(level));setSelectedSlot(0);
   setTab(startTab);setNotice('');setExpanded(null);setResourceOpen(false);setTalentFocus(nodeId(0,0));
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[classId,characterId,characterLabel,level]);
  useEffect(()=>{if(initialTabProp)setTab(initialTabProp==='overview'?'skills':initialTabProp);},[initialTabProp]);
- // Server build slots. The tab strip picks which build this screen edits, and
- // every change is saved to that build and activated.
- const [repoView,setRepoView]=useState<LoadoutViewV2|null>(null);
+ // The editor is read from the exact authenticated repository and slot. The
+ // only write entry point below is invoked by a deliberate player action.
  const [repoError,setRepoError]=useState('');
  const [repoBusy,setRepoBusy]=useState(false);
- const pendingRef=useRef(false),epochRef=useRef(0),savedRef=useRef('');
- const repoRefresh=useCallback(async()=>{
-  if(!loadoutRepository||pendingRef.current)return;
-  const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
-  try{const v=await loadoutRepository.refresh();if(epochRef.current===gen)setRepoView(v);}
-  catch(e){if(epochRef.current===gen)setRepoError(e instanceof Error?e.message:'Could not load your builds.');}
-  finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
- },[loadoutRepository]);
- useEffect(()=>{
-  if(!loadoutRepository)return;
-  epochRef.current++;pendingRef.current=false;setRepoView(null);savedRef.current='';
-  void repoRefresh();
-  return()=>{epochRef.current++;};
- },[loadoutRepository,characterId,repoRefresh]);
+ const pendingRef=useRef(false),epochRef=useRef(0),landedRef=useRef(false);
+ const [staged,setStaged]=useState<{owner:ChoiceLoadoutRepositoryV2;slot:LoadoutSlotV2;revision:number;draft:Draft}|null>(null);
  const repoSlot:LoadoutSlotV2=(loadoutIndex===1?1:0) as LoadoutSlotV2;
  const skillOptions=repoView?.skillOptions;
  const repoSkills=repoView?.slots.find(x=>x.slot===repoSlot)?.skills??null;
  const repoTabSlots=repoView?repoView.slots.map(x=>({
   name:x.name??`Loadout ${x.slot+1}`,
   meta:!x.allowed?'Locked':repoView.activeSlot===x.slot?'● Active':x.skillCount?x.skillCount+' skills':'Empty',
-  locked:!x.allowed,
- })):Array.from({length:CHOICE_LOADOUT_SLOT_COUNT},(_,i)=>({name:`Loadout ${i+1}`}));
- useEffect(()=>{
-  if(repoTabSlots&&!repoTabSlots[loadoutIndex])setLoadoutIndex(0);
- },[repoTabSlots,loadoutIndex]);
- // Open on the equipped loadout rather than always the first tab, so edits
- // land on the build the character is actually fighting with. Only the first
- // server view moves the selection; the player's own tab choice then stands.
- const landedRef=useRef(false);
- useEffect(()=>{landedRef.current=false;},[characterId,classId]);
- useEffect(()=>{
-  if(landedRef.current||!repoView)return;
-  landedRef.current=true;
-  // A caller that opened this screen from a specific loadout already chose the
-  // tab; only an unaddressed open lands on whatever build is equipped.
-  if(initialSlot!==undefined)return;
-  if(repoView.activeSlot!==null&&repoView.activeSlot!==loadoutIndex)setLoadoutIndex(repoView.activeSlot);
- // eslint-disable-next-line react-hooks/exhaustive-deps
- },[repoView]);
- const repoExecute=useCallback(async(request:LoadoutActionV2)=>{
+  locked:!x.allowed||repoBusy,
+ })):Array.from({length:CHOICE_LOADOUT_SLOT_COUNT},(_,i)=>({name:`Loadout ${i+1}`,locked:requiresServer}));
+ const repoRefresh=useCallback(async()=>{
   if(!loadoutRepository||pendingRef.current)return;
-  const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
+  const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');setNotice('');
+  try{
+   const v=await loadoutRepository.refresh();
+   if(epochRef.current!==gen)return;
+   setServerRead({owner:loadoutRepository,view:v});setStaged(null);
+   if(!landedRef.current){landedRef.current=true;setLoadoutIndex(initialSlot??v.activeSlot??0);}
+  }catch(e){if(epochRef.current===gen)setRepoError(e instanceof Error?e.message:'Could not load your builds.');}
+  finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
+ },[loadoutRepository,initialSlot]);
+ useEffect(()=>{
+  epochRef.current++;pendingRef.current=false;landedRef.current=false;
+  setServerRead(null);setStaged(null);setRepoError('');setRepoBusy(false);
+  setLoadoutIndex(initialSlot??0);
+  if(loadoutRepository)void repoRefresh();
+  return()=>{epochRef.current++;};
+ },[loadoutRepository,characterId,repoRefresh,initialSlot]);
+ const confirmedDraft=useMemo(()=>repoSkills&&skillOptions?skillsDraftFromServerV2(repoSkills,data,skillOptions):null,[repoSkills,skillOptions,data]);
+ const draft=requiresServer?(staged&&staged.owner===loadoutRepository&&staged.slot===repoSlot&&staged.revision===repoView?.revision?staged.draft:confirmedDraft??newDraft(level)):previewDraft;
+ const editBlocked=requiresServer&&(!loadoutRepository||!repoView||!repoSkills||!confirmedDraft||!skillOptions||repoView.busy||repoBusy||!!repoError);
+ const repoExecute=async(request:Extract<LoadoutActionV2,{action:'skills'}>,nextDraft:Draft)=>{
+  if(!loadoutRepository||pendingRef.current)return;
+  const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');setNotice('');
   try{
    const v=await loadoutRepository.execute(request);
    if(epochRef.current!==gen)return;
-   setRepoView(v);
-   // Only a character with no active build at all is selected into the slot
-   // just edited. Editing the other loadout leaves the live one alone.
-   if(v.activeSlot===null){
-    const row=v.slots.find(x=>x.slot===repoSlot);
-    if(row?.activationAllowed){
-     const a=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:v.revision});
-     if(epochRef.current===gen)setRepoView(a);
-    }
+   setServerRead({owner:loadoutRepository,view:v});
+   const confirmed=v.slots.find(x=>x.slot===request.slot)?.skills;
+   if(!confirmed||skillsSelectionSignatureV2(confirmed)!==skillsSelectionSignatureV2(request.selected)){
+    setStaged(null);setRepoError('The server returned a different build. Review the saved choices before editing again.');return;
    }
-  }catch(e){if(epochRef.current===gen){setRepoError(e instanceof Error?e.message:'Skills were not saved.');void repoRefresh();}}
-  finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
- },[loadoutRepository,repoSlot,repoRefresh]);
- // Seed the editor from the saved build when the slot or the saved build changes.
- useEffect(()=>{
-  if(!skillOptions||!repoSkills)return;
-  const signature=skillsSelectionSignatureV2(repoSkills);
-  if(savedRef.current===signature)return;
-  savedRef.current=signature;
-  setDraft(skillsDraftFromServerV2(repoSkills,data,skillOptions));
- },[skillOptions,repoSkills,data]);
- // Save each edit to the selected build.
- useEffect(()=>{
-  if(!loadoutRepository||!skillOptions||!repoView||repoView.busy||pendingRef.current||repoError)return;
-  const next=skillsDraftToServerV2(draft,data,skillOptions);
-  if(!next)return;
-  const signature=skillsSelectionSignatureV2(next);
-  if(signature===savedRef.current)return;
-  savedRef.current=signature;
-  void repoExecute({action:'skills',slot:repoSlot,expectedRevision:repoView.revision,selected:next});
- },[draft,skillOptions,repoView,repoError,repoSlot,data,loadoutRepository,repoExecute]);
+   // Retain only the local variant preferences for unequipped skills in this
+   // slot, and only while this exact confirmed revision is displayed.
+   setStaged({owner:loadoutRepository,slot:request.slot,revision:v.revision,draft:nextDraft});
+   setNotice(v.activeSlot!==null&&v.activeSlot!==request.slot?'Skills and talents saved to this loadout. Select it as active to use it in combat.':'Skills and talents saved.');
+   if(v.activeSlot===null&&v.slots.find(x=>x.slot===request.slot)?.activationAllowed){
+    const a=await loadoutRepository.execute({action:'activate',slot:request.slot,expectedRevision:v.revision});
+    if(epochRef.current===gen){setServerRead({owner:loadoutRepository,view:a});setStaged(null);}
+   }
+  }catch(e){
+   if(epochRef.current!==gen)return;
+   // Read/recover under the existing lock, not via a helper that refuses to
+   // run while pendingRef is true. Do not retry a rejected mutation.
+   const message=e instanceof Error?e.message:'Skills were not saved.';
+   setStaged(null);setNotice('');
+   try{const v=await loadoutRepository.refresh();if(epochRef.current===gen)setServerRead({owner:loadoutRepository,view:v});}catch{/* manual refresh remains available */}
+   if(epochRef.current===gen)setRepoError(message);
+  }finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
+ };
+ const editDraft=(transform:(current:Draft)=>Draft)=>{
+  if(!requiresServer){setDraft(transform);return;}
+  if(editBlocked||pendingRef.current||!loadoutRepository||!repoView||!repoSkills||!skillOptions)return;
+  const next=transform(draft),selected=skillsDraftToServerV2(next,data,skillOptions);
+  if(!selected){setNotice('This selection is not available on the server.');return;}
+  const issues=skillDraftIssuesV2(selected,skillOptions);
+  if(issues.length){setNotice(issues.join(' '));return;}
+  if(skillsSelectionSignatureV2(selected)===skillsSelectionSignatureV2(repoSkills)){
+   setStaged({owner:loadoutRepository,slot:repoSlot,revision:repoView.revision,draft:next});
+   setNotice(JSON.stringify(next.variants)!==JSON.stringify(draft.variants)?'Variant staged. Equip this skill to save its variant.':'');return;
+  }
+  void repoExecute({action:'skills',slot:repoSlot,expectedRevision:repoView.revision,selected},next);
+ };
+ const selectLoadout=(index:number)=>{
+  if(pendingRef.current||repoBusy)return;
+  setStaged(null);setNotice('');setLoadoutIndex(index);
+ };
 
- const points=tpoints(level);
+ const points=skillOptions?.talentPoints??tpoints(level);
  const used=Object.values(draft.talentRanks).reduce((sum,v)=>sum+v,0);
  const available=points-used;
  const specialization=data.specializations[draft.specialization];
- const capacity=activeCount(level);
+ const capacity=skillOptions?.activeSlots??activeCount(level);
  const assign=(index:number)=>{
   if(level<UNLOCK_SKILL[index])return;
-  setDraft(current=>{
+  editDraft(current=>{
    const next=clone(current),slot=Math.min(selectedSlot,capacity-1);
    const existing=next.equipped.indexOf(index);
    if(existing!==-1)next.equipped[existing]=next.equipped[slot]??null;
    next.equipped[slot]=index;return next;
   });
-  setNotice('Equipped in slot '+(Math.min(selectedSlot,capacity-1)+1)+'.');
+
  };
  const chooseVariant=(skillIndex:number,variantIndex:number)=>{
   if(level<20&&variantIndex>0)return;
-  setDraft(current=>({...current,variants:{...current.variants,[skillIndex]:variantIndex}}));
+  editDraft(current=>({...current,variants:{...current.variants,[skillIndex]:variantIndex}}));
  };
  const canSubtract=(branch:number,index:number)=>{
   const key=nodeId(branch,index),rank=draft.talentRanks[key]??0;
@@ -216,7 +220,7 @@ export function SkillsV2PreviewScreen({
    if(available<1)return;
    if(index>0&&(draft.talentRanks[nodeId(branch,index-1)]??0)<(index===2?2:1))return;
   }else if(!canSubtract(branch,index))return;
-  setDraft(current=>{
+  editDraft(current=>{
    const next=clone(current),n=(next.talentRanks[key]??0)+delta;
    if(n)next.talentRanks[key]=n;else{
       delete next.talentRanks[key];next.signatureIds=next.signatureIds.filter(id=>id!==key);
@@ -226,7 +230,7 @@ export function SkillsV2PreviewScreen({
  };
  const toggleSignature=(key:string)=>{
   if(level<30||(draft.talentRanks[key]??0)===0)return;
-  setDraft(current=>{
+  editDraft(current=>{
     const next=clone(current);
     if(next.signatureIds.includes(key)){
       next.signatureIds=next.signatureIds.filter(id=>id!==key);
@@ -275,10 +279,10 @@ export function SkillsV2PreviewScreen({
  const renderSpecialization=()=><SectionV2 title="Specialization" domain="magic" summary={level>=10?undefined:'Unlocks at Lv 10'}>
   <View style={[s.specRow,compact&&s.specStack]}>
    {data.specializations.map((spec,i)=>{
-    const active=draft.specialization===i,locked=level<10;
+    const active=draft.specialization===i,locked=level<10||editBlocked;
     return <Pressable key={spec.name} accessibilityRole="radio" accessibilityState={{selected:active,disabled:locked}} disabled={locked}
      accessibilityLabel={spec.name+', '+spec.theme+', capstone '+spec.capstone}
-     onPress={()=>setDraft(current=>({...current,specialization:i}))}
+     onPress={()=>editDraft(current=>({...current,specialization:i}))}
      style={({pressed})=>[s.specCard,{borderColor:active&&!locked?gameplayAccentV2(C,'magic'):C.line,backgroundColor:active&&!locked?C.selection:C.panel2,opacity:locked?.6:pressed?.74:1}]}>
      <View style={s.specIdentity}><SkillIconV2 classId={classId} name={spec.capstone} capstone size={36} locked={level<50}/>
       <View style={s.flex}><Text style={[s.skillName,active&&!locked&&{color:gameplayAccentV2(C,'magic')}]}>{spec.name}</Text><Text style={s.mutedSmall}>Lv 50 capstone: {spec.capstone}</Text></View></View>
@@ -308,7 +312,7 @@ export function SkillsV2PreviewScreen({
     <Text style={s.helper}>{skill.description}</Text>
     <Text style={s.fieldLabel}>VARIANT{level<20?' · more unlock at Lv 20':''}</Text>
     {skill.variants.map((variant,k)=>{
-     const active=variantIndex===k,locked=level<20&&k>0;
+     const active=variantIndex===k,locked=editBlocked||(level<20&&k>0);
      return <Pressable key={variant} accessibilityRole="radio" accessibilityState={{selected:active,disabled:locked}} disabled={locked}
       accessibilityLabel={variant+', '+skill.variantEffects[k]+(locked?', unlocks at level 20':'')}
       onPress={()=>chooseVariant(index,k)}
@@ -319,7 +323,7 @@ export function SkillsV2PreviewScreen({
      </Pressable>;
     })}
     <GameButton title={equipped?'Equipped in slot '+(draft.equipped.indexOf(index)+1):'Equip to slot '+(Math.min(selectedSlot,capacity-1)+1)}
-      disabled={equipped} onPress={()=>assign(index)}/>
+      disabled={equipped||editBlocked} onPress={()=>assign(index)}/>
     <Text style={s.mutedSmall}>Final effects are validated by the server.</Text>
    </View>:null}
   </View>;
@@ -339,8 +343,8 @@ export function SkillsV2PreviewScreen({
    <View style={s.between}><Text style={s.sectionLabel}>TALENT POINTS</Text>
     <Text style={s.pointCount}>{available} available / {points} earned</Text></View>
    <Text style={s.helper}>One point every 5 levels from Lv 10–50, up to 3 ranks per node. From Lv 30 you can slot two invested talents as signatures ({level<30?'Lv 30':draft.signatureIds.length+'/2'}).</Text>
-   <GameButton title="Reset talents" tone="secondary" compact disabled={used===0}
-     onPress={()=>{setDraft(old=>({...old,talentRanks:{},signatureIds:[]}));setNotice('Talents reset.');}}/>
+   <GameButton title="Reset talents" tone="secondary" compact disabled={used===0||editBlocked}
+     onPress={()=>editDraft(old=>({...old,talentRanks:{},signatureIds:[]}))}/>
   </Panel>
   <Panel style={s.panel}>
    <View style={s.treeCrown}><Text style={s.treeCrownText}>{level>=10?specialization?.name??'Class':data.name}</Text></View>
@@ -382,10 +386,10 @@ export function SkillsV2PreviewScreen({
     <View style={[s.talentRow,compact&&s.talentStack]}>
      <View style={s.flex}><Chip title={draft.signatureIds.includes(key)?'Signature ✓':'Make signature'}
        hint={level<30?'Unlocks at Lv 30':rank===0?'Invest first':undefined}
-       disabled={level<30||rank===0||(!draft.signatureIds.includes(key)&&draft.signatureIds.length>=2)}
+       disabled={editBlocked||level<30||rank===0||(!draft.signatureIds.includes(key)&&draft.signatureIds.length>=2)}
        active={draft.signatureIds.includes(key)} onPress={()=>toggleSignature(key)} C={C}/></View>
-     <Chip title="−" hint={'Refund '+node} disabled={!canSubtract(branchIndex,index)} onPress={()=>changeTalent(branchIndex,index,-1)} C={C}/>
-     <Chip title="+" hint={'Add '+node} disabled={!unlocked||rank>=3||available<=0} onPress={()=>changeTalent(branchIndex,index,1)} C={C}/>
+     <Chip title="−" hint={'Refund '+node} disabled={editBlocked||!canSubtract(branchIndex,index)} onPress={()=>changeTalent(branchIndex,index,-1)} C={C}/>
+     <Chip title="+" hint={'Add '+node} disabled={editBlocked||!unlocked||rank>=3||available<=0} onPress={()=>changeTalent(branchIndex,index,1)} C={C}/>
     </View>
    </Panel>;
   })()}
@@ -402,14 +406,15 @@ export function SkillsV2PreviewScreen({
   </View>
   {/* The build slot comes first: it decides what Skills and Talents are editing,
       so reading it after the tabs put the question after the answer. */}
-  <LoadoutTabStrip state={state} slots={repoTabSlots} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>
+  <LoadoutTabStrip state={state} slots={repoTabSlots} selectedIndex={loadoutIndex} onSelect={selectLoadout}/>
   <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={2} onChange={id=>{setTab(id);setNotice('');}}/>
-  {tab==='skills'?renderSkills():renderTalents()}
-  {repoBusy?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>Saving to {repoTabSlots?.[loadoutIndex]?.name??'your build'}…</Text></View>:null}
-  {repoError&&repoError!=='feature_disabled'
-    ?<View accessibilityLiveRegion="polite" style={s.message}><Text style={[s.messageText,{color:C.warning}]}>{repoError}</Text></View>
-    :null}
+  {requiresServer&&(!repoView||!repoSkills||!confirmedDraft||repoBusy||repoError||repoView.busy)
+    ?<View accessibilityLiveRegion="polite" style={s.message}>
+      <Text style={[s.messageText,{color:repoError?C.warning:C.text}]}>{repoBusy?'Waiting for server confirmation…':repoError?'Could not confirm changes: '+repoError:!loadoutRepository?'Your saved build is unavailable. Reopen this screen after connecting.':!repoView?'Your saved build is not loaded.':!repoSkills?'No saved build in this slot. Set it up in Loadout Manager.':!confirmedDraft?'This saved build is incompatible with the current skill catalogue. Refresh or update the game.':'Finish or stop your current encounter, then refresh to edit skills and talents.'}</Text>
+      {loadoutRepository&&!repoBusy?<GameButton compact title="Refresh saved build" tone="secondary" onPress={repoRefresh}/>:null}
+     </View>:null}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
+  {(!requiresServer||!!confirmedDraft)&&(tab==='skills'?renderSkills():renderTalents())}
  </ScrollView></>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({

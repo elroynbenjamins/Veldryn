@@ -7,7 +7,8 @@
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {Pressable,Text,View,StyleSheet,useWindowDimensions} from 'react-native';
 import type {ClassId} from '../core/types';
-import {STAT_TREE_KIND_LABEL_V2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePathSpentV2,statTreePointsV2,statTreeRouteV2,statTreeStatSumV2,statTreeTakeRouteV2,statTreeTotalsV2,statTreeV2,statTreeValueV2,statTreeLabelV2,type StatTreeNodeV2} from '../core/stat-tree-concept-v2';
+import {STAT_TREE_KIND_LABEL_V2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePathSpentV2,statTreePointsV2,statTreeRouteV2,statTreeTakeRouteV2,statTreeTotalsV2,statTreeV2,type StatTreeNodeV2} from '../core/stat-tree-concept-v2';
+import {treeDisplayTotalsV2,treeDisplayGroupV2,type TreeDisplayRowV2} from '../core/stat-tree-display-v2';
 import {gemFamilyV2} from '../content/gems-v2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
@@ -18,10 +19,10 @@ import {StatIcon,type StatIconKind} from './StatIcon';
 const SIZE={small:18,notable:34,keystone:50} as const;
 const MAP_SIZE={small:8,notable:12,keystone:17} as const;
 /** The game's stat icon for each tree stat, drawn inside Majors and Keystones. */
-const STAT_ICONS:Readonly<Record<string,StatIconKind>>={attackFlat:'attack',defenseFlat:'defense',maxHpFlat:'health',maxHpBps:'health',healingPowerFlat:'currentHealth',healingPowerBps:'currentHealth',accuracyFlat:'accuracy',evasionFlat:'evasion',hasteBps:'haste',critChanceBps:'critChance',damageReductionBps:'armor',retaliationBps:'retaliation',wardBps:'ward',shieldStrengthBps:'tenacity',physicalDamageBps:'physical',fireDamageBps:'fire',shadowDamageBps:'shadow',arcaneDamageBps:'arcane',natureDamageBps:'nature',arcaneResistanceBps:'resistance'};
-export const statTreeIconV2=(stat:string):StatIconKind=>STAT_ICONS[stat]??'power';
+const STAT_ICONS:Readonly<Record<string,StatIconKind>>={attackFlat:'attack',defenseFlat:'defense',maxHpFlat:'health',maxHpBps:'health',healingPowerFlat:'currentHealth',healingPowerBps:'currentHealth',accuracyFlat:'accuracy',accuracyBps:'accuracy',speedBps:'haste',abilityPowerBps:'potency',penetrationBps:'penetration',critDamageBps:'critDamage',evasionFlat:'evasion',hasteBps:'haste',critChanceBps:'critChance',damageReductionBps:'armor',retaliationBps:'retaliation',wardBps:'ward',shieldStrengthBps:'tenacity',physicalDamageBps:'physical',fireDamageBps:'fire',shadowDamageBps:'shadow',arcaneDamageBps:'arcane',natureDamageBps:'nature',arcaneResistanceBps:'resistance'};
+export const statTreeIconV2=(stat:string):StatIconKind=>STAT_ICONS[treeDisplayGroupV2(stat)]??'power';
 
-export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,blocked=false,confirmedTotals,pointsTotal}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;onSave?:()=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly {stat:string;amount:number;label:string;value:string}[];pointsTotal?:number}){
+export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,blocked=false,confirmedTotals,pointsTotal}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;onSave?:()=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly TreeDisplayRowV2[];pointsTotal?:number}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width:screen}=useWindowDimensions();
  const [measured,setMeasured]=useState(0),width=Math.min(measured||screen-24,560);
@@ -36,7 +37,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
   * server's budget whenever the caller has it, or the board offers points the
   * save will refuse (or hides points the character has really earned). */
  const total=pointsTotal??statTreePointsV2(level),left=total-taken.length;
- const spent=statTreePathSpentV2(tree,taken),totals=confirmedTotals??statTreeTotalsV2(tree,taken);
+ const spent=statTreePathSpentV2(tree,taken),totals=confirmedTotals??treeDisplayTotalsV2(statTreeTotalsV2(tree,taken));
  const selected=selectedId?tree.byId.get(selectedId):undefined;
  const selectedTaken=selected?takenSet.has(selected.id):false;
 // A keystone also grants a Gems 2.0 effect family. Show what it does, since
@@ -80,7 +81,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
   const size=(all?MAP_SIZE:SIZE)[node.kind],hit=all?Math.max(size,22):Math.max(size,touchTargetMin-4);
   const tone=on?color:open?C.good:C.lineStrong,turn=node.kind==='notable'?[{rotate:'45deg'}]:undefined;
   const corner=(box:number)=>node.kind==='small'?box/2:node.kind==='notable'?Math.max(2,box*.16):Math.max(3,box*.24);
-  const label=node.name+', '+STAT_TREE_KIND_LABEL_V2[node.kind]+', '+node.effects.map(effect=>statTreeValueV2(effect.stat,effect.amount)+' '+statTreeLabelV2(effect.stat)).join(', ')+', '+(on?'taken':state==='available'?'available':'locked');
+  const label=node.name+', '+STAT_TREE_KIND_LABEL_V2[node.kind]+', '+treeDisplayTotalsV2(node.effects).map(effect=>effect.value+' '+effect.label).join(', ')+', '+(on?'taken':state==='available'?'available':'locked');
   const halo=size+(all?6:12),core=node.kind==='small'?size*.42:size*.5;
   return <Pressable key={node.id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:isSelected}} testID={'stat-node-'+node.id}
    onPress={()=>{setSelectedId(node.id);if(all&&!node.bridge)setView(node.path);}}
@@ -140,11 +141,13 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
      <View style={[s.badge,{borderColor:colorOf(selected)}]}><Text style={[typography.caption,{color:colorOf(selected),fontWeight:'700'}]}>{selected.bridge?'Bridge · ':''}{STAT_TREE_KIND_LABEL_V2[selected.kind]}</Text></View>
     </View>
     {confirmedTotals?<Text style={[typography.caption,{color:C.muted}]}>Raw route preview · confirmed bonuses below include server caps.</Text>:null}
-    {selected.effects.map((effect,index)=>{
-     const before=statTreeStatSumV2(tree,taken,effect.stat),after=selectedTaken?before-effect.amount:before+statTreeStatSumV2(tree,route,effect.stat);
-     return <View key={effect.stat+'-'+index} style={s.between}>
-      <View style={s.effect}><StatIcon kind={statTreeIconV2(effect.stat)} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1}]}>{statTreeLabelV2(effect.stat)} <Text style={{color:effect.amount<0?C.bad:C.good,fontWeight:'700'}}>{statTreeValueV2(effect.stat,effect.amount)}</Text></Text></View>
-      <Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{statTreeValueV2(effect.stat,before)||'0'} → <Text style={{color:C.text,fontWeight:'700'}}>{statTreeValueV2(effect.stat,after)||'0'}</Text></Text>
+    {treeDisplayTotalsV2(selected.effects).map(effect=>{
+     const before=treeDisplayTotalsV2(statTreeTotalsV2(tree,taken)).find(row=>row.stat===effect.stat);
+     const nextIds=selectedTaken?taken.filter(id=>id!==selected.id):[...new Set([...taken,...route])];
+     const after=treeDisplayTotalsV2(statTreeTotalsV2(tree,nextIds)).find(row=>row.stat===effect.stat);
+     return <View key={effect.stat} style={s.between}>
+      <View style={s.effect}><StatIcon kind={statTreeIconV2(effect.stat)} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1}]}>{effect.label} <Text style={{color:effect.tone==='negative'?C.bad:effect.tone==='mixed'?C.text:C.good,fontWeight:'700'}}>{effect.value}</Text></Text></View>
+      <Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{before?.value??'0'} → <Text style={{color:C.text,fontWeight:'700'}}>{after?.value??'0'}</Text></Text>
      </View>;
     })}
     {keystoneEffect?<View style={{gap:2}}>
@@ -158,7 +161,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
   </View>
   <View style={s.bonusBlock}>
    <Text style={[typography.caption,{color:C.muted,fontWeight:'700',letterSpacing:.6}]}>{confirmedTotals?'CONFIRMED STAT TREE BONUSES':'YOUR STAT TREE BONUSES'}</Text>
-   {totals.length?<View style={s.bonusGrid}>{totals.map(row=><View key={row.stat} style={[s.bonus,{borderLeftColor:row.amount<0?C.bad:C.good}]}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><StatIcon kind={statTreeIconV2(row.stat)} size={16}/><Text numberOfLines={1} style={[typography.caption,{flex:1,color:C.muted}]}>{row.label}</Text></View><Text style={[typography.bodyStrong,{color:row.amount<0?C.bad:C.good,fontVariant:['tabular-nums']}]}>{row.value}</Text></View>)}</View>
+   {totals.length?<View style={s.bonusGrid}>{totals.map(row=><View key={row.stat} style={[s.bonus,{borderLeftColor:row.tone==='negative'?C.bad:row.tone==='mixed'?C.muted:C.good}]}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><StatIcon kind={statTreeIconV2(row.stat)} size={16}/><Text numberOfLines={1} style={[typography.caption,{flex:1,color:C.muted}]}>{row.label}</Text></View><Text style={[typography.bodyStrong,{color:row.tone==='negative'?C.bad:row.tone==='mixed'?C.muted:C.good,fontVariant:['tabular-nums']}]}>{row.value}</Text></View>)}</View>
     :<Text style={[typography.body,{color:C.muted}]}>Nothing yet. Every path starts at the centre; open one and take its first node.</Text>}
   </View>
   {footer}

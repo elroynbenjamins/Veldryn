@@ -18,8 +18,9 @@ import {itemDef} from '../content/items';
 import {GEAR_RARITIES} from '../core/item-rarity';
 import {craftedGearStackRarity} from '../core/crafted-gear-instances';
 import {EQUIPMENT_SLOT_ORDER,EQUIPMENT_SLOT_LABELS} from '../core/equipment-screen';
+import {treeReceiptRawEffectsV2} from '../core/stat-tree-display-v2';
 import {effectiveStats} from '../core/game';
-import {displayStat,displayPercent} from '../core/stat-display';
+import {displayStat,displayPercent,displayAbilityPowerV2} from '../core/stat-display';
 import {combatPowerRating} from '../core/combat-power';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -173,7 +174,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const confirmedTree=useMemo(()=>{
   if(!treeEffects.length)return undefined;
   try{
-   const record=Object.fromEntries(treeEffects.map(e=>[e.stat,e.value]));
+   const record=treeReceiptRawEffectsV2(treeEffects);
    effectiveStats(previewState,record);
    return record as Readonly<Record<string,number>>;
   }catch{return undefined;}
@@ -181,17 +182,13 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const stats=useMemo(()=>effectiveStats(previewState,confirmedTree),[previewState,confirmedTree]);
  const power=useMemo(()=>combatPowerRating(previewState,confirmedTree),[previewState,confirmedTree]);
 
- // Potency, ability damage and healing power all report as Ability Power, the
- // same merge the character sheet makes. stats.power is the retired flat Power
- // stat: it is gone from this screen rather than relabelled, and Armor folds in
- // tenacity the same way.
- const abilityPowerPercent=stats.potency+stats.abilityDamage+stats.healingPower;
+ const abilityPowerValue=displayAbilityPowerV2(stats);
  const armorPercent=stats.armor+stats.tenacity;
  const statTiles=[
   {label:'Attack',value:num(stats.attack),domain:'combat' as const},
   {label:'Max HP',value:num(stats.hp),domain:'companions' as const},
   {label:'Armor',value:num(stats.defense),domain:'dungeons' as const},
-  {label:'Ability Power',value:displayPercent(abilityPowerPercent),domain:'quests' as const},
+  {label:'Ability Power',value:abilityPowerValue,domain:'quests' as const},
  ];
  /** Grouped so the numbers read as three short lists rather than one long one.
   * Each row carries its stat's own icon and identity colour, so a stat looks the
@@ -206,13 +203,14 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   // character sheet shows both figures side by side, so this does too.
   {title:'Offense',rows:[
    {kind:'attack',label:'Attack',value:num(stats.attack)},
-   {kind:'potency',label:'Ability Power',value:displayPercent(abilityPowerPercent)},
+   {kind:'potency',label:'Ability Power',value:abilityPowerValue},
    {kind:'penetration',label:'Penetration',value:displayPercent(stats.penetration)},
   ]},
   {title:'Survival',rows:[
    {kind:'health',label:'Max HP',value:num(stats.hp)},
    {kind:'armor',label:'Armor',value:num(stats.defense)+(armorPercent>0?' · +'+displayPercent(armorPercent):'')},
    {kind:'ward',label:'Ward',value:displayPercent(stats.ward)},
+   ...(stats.potency>0?[{kind:'currentHealth' as const,label:'Recovery bonus',value:displayPercent(stats.potency)}]:[]),
   ]},
   {title:'Precision',rows:[
    {kind:'critChance',label:'Crit Rate',value:displayPercent(stats.critChance)},

@@ -5,14 +5,14 @@ import {HERB_NODES} from '../src/content/herbalism';
 import {EXPLORATION_ROUTES} from '../src/content/exploration';
 import {activityTargetLabel} from '../src/core/activity-target-label';
 import {activityQueueLabel} from '../src/core/activity-queue';
-import {createCharacter,newGame,claimActivity,previewActivityReward,stopActivity,sellItem,startCombat,effectiveStats,recoverOrphanedFaithPractice,startNextQueuedActivity} from '../src/core/game';
+import {createCharacter,newGame,claimActivity,previewActivityReward,stopActivity,sellItem,startCombat,startGathering,effectiveStats,recoverOrphanedFaithPractice,startNextQueuedActivity} from '../src/core/game';
 import {faithPracticeAvailability,startFaithPractice,normalizeFaith,selectedFaithBlessing,selectedFaithBlessings} from '../src/core/faith';
 import {blessingRows,faithLevel,selectFaithBlessing,setFaithFavorite,setFaithHideWeaker} from '../src/core/faith-effects';
 import {accountSkillLevel} from '../src/core/account-roster';
 import {totalXpAtLevel} from '../src/core/progression';
 import {eventEffectiveDropRate} from '../src/core/live-events';
 import {LIVE_EVENT_CATALOG} from '../src/content/live-events';
-import {combatBaselineProjection,dropExpectation} from '../src/core/balance-projection';
+import {combatBaselineProjection,dropExpectation,activeGatheringRuntimeProjection} from '../src/core/balance-projection';
 import {migrateSave} from '../src/core/save-migrations';
 import {transitionAccountFaithPractice,setAccountFaithBlessing,switchAccountCharacter} from '../src/core/account-actions';
 import {characterPermanentMultipliers} from '../src/core/permanent-boosts';
@@ -318,4 +318,20 @@ test('orphaned legacy Faith escrow refunds once without disturbing another activ
  const queued=startNextQueuedActivity(idle,T+30_000);
  equal(queued.activity?.kind,'faith','queued Faith can start after recovery');
  equal(qty(queued,HOLY_WATER_ID),before+remaining*4-8,'refund and new reservation accounted for once');
+});
+
+test('Faith Speed is included in the capped character stat and switching removes it',()=>{
+ const s=faithAt(createCharacter(newGame(T),'KNIFE_DANCER','Tempo'),88),base=effectiveStats(s);
+ const boosted=selectFaithBlessing(s,'CELESTIAL_TEMPO'),after=effectiveStats(boosted);
+ ok(Math.abs(after.haste-base.haste-.08)<1e-9,'8 percentage points at low Speed');
+ equal(effectiveStats(boosted,{hasteBps:10000}).haste,.5,'hard Speed cap even with stacked tree');
+ equal(effectiveStats(s,{hasteBps:10000}).haste,.5,'hard cap without Faith');
+ equal(effectiveStats(selectFaithBlessing(boosted,'EMBER_VOW')).haste,base.haste,'no stale blessing');
+});
+test('Faith gathering speed and Experience affect the active hourly gathering projection',()=>{
+ const s=faithAt(fresh(),95),node=GATHERING.find(row=>row.skillId==='mining'&&row.unlockLevel===1)!;
+ const plain=startGathering(s,node.id,T),blessed=startGathering(selectFaithBlessing(selectFaithBlessing(s,'HARVESTS_GRACE'),'ETERNAL_ENLIGHTENMENT'),node.id,T);
+ const before=activeGatheringRuntimeProjection(plain,T)!,after=activeGatheringRuntimeProjection(blessed,T)!;
+ ok(Math.abs(after.actionsPerHour/before.actionsPerHour-1.06)<1e-9,'gathering speed once');
+ ok(Math.abs(after.xpPerHour/before.xpPerHour-1.06*1.06)<1e-9,'speed and XP independently once');
 });

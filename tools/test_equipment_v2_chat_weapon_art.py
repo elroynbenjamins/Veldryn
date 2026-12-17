@@ -37,6 +37,29 @@ class ChatWeaponArtContract(unittest.TestCase):
                 self.assertLessEqual(bounds[3], 166, path.name)
                 self.assertLessEqual(len(data), 32 * 1024, path.name)
 
+    def test_profile_weapon_viewports_cover_all_assets_without_clipping(self):
+        layout = (ROOT / "apps/mobile/src/core/equipment-artwork-layout.ts").read_text(encoding="utf-8")
+        block = layout.split("PROFILE_WEAPON_VIEWPORT_BY_ART_ID:", 1)[1].split("};", 1)[0]
+        overrides = {name: int(size) for name, size in re.findall(r"^\s*([A-Z0-9_]+):\s*(\d+),", block, re.MULTILINE)}
+        files = sorted(ASSETS.glob("*.webp"))
+        self.assertTrue(set(overrides).issubset({path.stem for path in files}))
+        for path in files:
+            with self.subTest(asset=path.name):
+                with Image.open(path) as image:
+                    bounds = image.convert("RGBA").getchannel("A").getbbox()
+                self.assertIsNotNone(bounds)
+                assert bounds is not None
+                viewport = overrides.get(path.stem, 148)
+                self.assertTrue(1 <= viewport <= 192)
+                inset = (192 - viewport) / 2
+                span = max(bounds[2] - bounds[0], bounds[3] - bounds[1])
+                # Report every failing asset in one run, with exact bounds for
+                # choosing a tighter safe viewport rather than guessing.
+                detail = f"{path.name}: bounds={bounds}, span={span}, viewport={viewport}"
+                self.assertGreaterEqual(min(bounds[0], bounds[1]), inset, detail)
+                self.assertLessEqual(max(bounds[2], bounds[3]), 192 - inset, detail)
+                self.assertGreaterEqual(span / viewport, 0.80, detail)
+
     def test_registry_preserves_all_accepted_identities_without_duplicate_file(self):
         source = REGISTRY.read_text(encoding="utf-8")
         identities = re.findall(r'^  "([A-Z0-9_]+)": require', source, re.MULTILINE)

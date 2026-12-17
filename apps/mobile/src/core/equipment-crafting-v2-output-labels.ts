@@ -15,7 +15,7 @@ export const SIMPLIFIED_STAT_LABELS_V2={
  penetration:'Penetration',
 } as const;
 export const SIMPLIFIED_STAT_DESCRIPTIONS_V2={
- speed:'Increases basic attack frequency and ability cooldown recovery, with a smaller evasion chance bonus. Speed has diminishing returns.',
+ speed:'Increases basic attack frequency and ability cooldown recovery, with a smaller dodge chance bonus. Speed has diminishing returns.',
  abilityPower:'Increases direct and periodic damage, healing and shields from class abilities. Does not increase basic attacks or potion effectiveness.',
  penetration:'Ignores a fraction of enemy Defense and magical Ward. True damage bypasses both.',
 } as const;

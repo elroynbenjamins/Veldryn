@@ -10,7 +10,7 @@ import {itemDef,ITEMS} from '../src/content/items';
 import {previewEquipment,previewEquipmentForComparison} from '../src/core/equipment-preview';
 import {itemInspectModel} from '../src/core/item-inspect';
 import {enhancedGearStats} from '../src/core/equipment-enhancement';
-import {displayPercent,DISPLAY_STAT_MULTIPLIER} from '../src/core/stat-display';
+import {displayAbilityPowerV2,displayPercent,DISPLAY_STAT_MULTIPLIER} from '../src/core/stat-display';
 import {availableEquipmentChoicesForSlot} from '../src/core/equipment-slot-picker';
 import {EQUIPMENT_ITEMS_V33} from '../src/content/equipment-items-v33';
 import type {CraftedGearInstance} from '../src/core/types';
@@ -293,3 +293,10 @@ if(forgedSwapped.character!.currentHp!==1||forgedSwapped.activity?.kind!=='comba
  throw new Error('Equipping a forged weapon during combat must preserve HP and the active hunt');
 
 console.log('PASS: equipment screen uses ten live slots, canonical stats, loadout guides, contextual focus and saved presentation');
+
+ // One unified Ability Power roll is mirrored into both output lanes.
+ // Adding those lanes would report 20% for a real 10% bonus.
+ if(displayAbilityPowerV2({abilityDamage:.1,healingPower:.1})!=='10%')throw Error('Unified Ability Power must display once');
+ if(displayAbilityPowerV2({abilityDamage:.1,healingPower:.15})!=='10% damage · 15% healing & shields')throw Error('Historical split channel values must not be added');
+ const abilityTree=effectiveStats(state,{healingPowerBps:400,shieldStrengthBps:600});
+ if(displayAbilityPowerV2(abilityTree)!=='10%')throw Error('Merged tree Ability Power should match the character screen, not double');

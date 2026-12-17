@@ -21,6 +21,7 @@ jobs:
       ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
       ONLINE_SMOKE_CONFIRM: I_UNDERSTAND_STAGING_WRITES
       ONLINE_SMOKE_GAMEPLAY_LOOP: 'true'
+      ONLINE_SMOKE_QUEUE_GOAL_EDIT: 'true'
       ONLINE_SMOKE_COMPACT_SKILL_EXPECTATION: ignore
       ONLINE_SMOKE_APP_VERSION: '2.0.4'
     steps:
@@ -31,7 +32,7 @@ jobs:
       - name: Pin verified candidate and staging project
         run: |
           set -euo pipefail
-          test "$(git hash-object backend/supabase/functions/gameplay/index.ts)" = 85b9c5ea52d0c2d6f17b17a7e62870aeb843e02b
+          test "$(git hash-object backend/supabase/functions/gameplay/index.ts)" = e16c8364bbfb242496eb3b216b6442db1f7c358c
           node <<'NODE' >> "$GITHUB_ENV"
           const config = require('./apps/mobile/eas.json').build.staging.env;
           if (new URL(config.EXPO_PUBLIC_SUPABASE_URL).origin !== 'https://iqfmmpvwanvvmxcftfxw.supabase.co') throw Error('Wrong staging project');

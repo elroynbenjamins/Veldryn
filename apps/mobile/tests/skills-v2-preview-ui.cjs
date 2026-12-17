@@ -104,3 +104,6 @@ assert.match(account,/const accountDomains:Record<MoreDestination,GameplayDomain
 assert.match(account,/tint=tintOverride\?\?gameplayAccentV2\(C,accountDomains\[id\]\)/);
 assert.doesNotMatch(account,/items:\[[^\]]*'Arena'/);
 console.log('PASS: combat build tabs, local stat tree and Account semantic identity contract');
+
+// Run the actual server bridge and mounted persistence regression suite.
+require('./skills-v2-persistence.cjs');

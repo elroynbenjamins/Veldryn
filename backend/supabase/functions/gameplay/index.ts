@@ -56989,12 +56989,12 @@ function validateCompanionMissionDefinitionTeam(mission, input) {
   if (ids2.length < mission.minCompanions || ids2.length > mission.maxCompanions) return { ok: false, reason: "invalid_mission_team_size" };
   if (new Set(ids2).size !== ids2.length) return { ok: false, reason: "duplicate_companion" };
   if ((input.expeditionPensLevel ?? 3) < (mission.minimumPenLevel ?? 1)) return { ok: false, reason: "companion_expedition_pen_tier" };
-  const busy = busyCompanionIds(input.assignments);
+  const busy2 = busyCompanionIds(input.assignments);
   for (const id2 of ids2) {
     const p = input.owned[id2], d = companionServerDefinition(id2);
     if (!p || !d) return { ok: false, reason: "companion_not_owned" };
     if (input.unavailableCompanionIds?.has(id2)) return { ok: false, reason: "companion_unavailable" };
-    if (busy.has(id2)) return { ok: false, reason: "companion_busy" };
+    if (busy2.has(id2)) return { ok: false, reason: "companion_busy" };
     if (input.equippedCompanionIds.has(id2)) return { ok: false, reason: "equipped_companion_cannot_be_assigned" };
     if (input.lockedTrialCompanionIds?.has(id2)) return { ok: false, reason: "trial_companion_cannot_be_assigned" };
     if ((mission.minimumLevel ?? 1) > p.level) return { ok: false, reason: "companion_below_mission_level" };
@@ -57634,9 +57634,9 @@ function executeCompanionActivity(input, type, a, now) {
   if (!state.character) throw new Error("Create a character first.");
   const owned = companionOwned(state), profile = state.account.companionPhase2Profile ?? { showcaseCompanionIds: [], showcaseSlotsUnlocked: 1 };
   const assignments = state.account.companionAssignments ?? [];
-  const busy = busyCompanionIds(assignments);
+  const busy2 = busyCompanionIds(assignments);
   const sequence = (state.account.companionActionSequence ?? 0) + 1, seed = `${state.character.id}:${sequence}:${now}`;
-  const trialInput = { progress: state.account.companionTrialProgress, owned, busyCompanionIds: busy, trialsUnlocked: ["tank", "damage", "support"].every((role) => Object.keys(owned).some((id2) => companionServerDefinition(id2)?.role === role)), serverNowMs: now };
+  const trialInput = { progress: state.account.companionTrialProgress, owned, busyCompanionIds: busy2, trialsUnlocked: ["tank", "damage", "support"].every((role) => Object.keys(owned).some((id2) => companionServerDefinition(id2)?.role === role)), serverNowMs: now };
   switch (type) {
     case "companion_trial_formation": {
       const ids2 = idsArg(a);
@@ -57787,8 +57787,8 @@ function executeCompanionActivity(input, type, a, now) {
       if (now < (state.account.companionBattleReadyAtMs ?? 0)) throw new Error("Companions are recovering from battle.");
       const id2 = stringArg(a, "id");
       if (state.account.companionSpecialClears?.includes(id2)) throw new Error("Special challenge reward already claimed.");
-      for (const locked of state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds ?? []) busy.add(locked);
-      const teamIds = idsArg(a), r = resolveSpecialCompanionChallenge({ challengeId: id2, facts: companionUnlockFacts(state), teamIds, owned, busyCompanionIds: busy, seed }, companionCombatExecutor);
+      for (const locked of state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds ?? []) busy2.add(locked);
+      const teamIds = idsArg(a), r = resolveSpecialCompanionChallenge({ challengeId: id2, facts: companionUnlockFacts(state), teamIds, owned, busyCompanionIds: busy2, seed }, companionCombatExecutor);
       state = companionMetricMany(state, { [`companions.special.${id2}.attempts`]: 1, [`companions.special.${id2}.${r.result.victory ? "wins" : "losses"}`]: 1, [`companions.special.${id2}.duration_ms_total`]: r.result.durationMs });
       if (r.unlockedCompanionId) {
         const granted = grantCombatCompanionOrConvertDuplicate({ companionId: r.unlockedCompanionId, owned, companionEssence: state.account.companionEssence ?? 0 });
@@ -57975,9 +57975,9 @@ function eventCandyWindow(state, kind = "skill") {
 }
 function migrateAccountEventCandies(state) {
   const timers = {};
-  const roster = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)];
+  const roster2 = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)];
   for (const kind of ["skill", "combat", "pet"]) {
-    const candidates = state.account.activeEventCandies !== void 0 ? [state.account.activeEventCandies?.[kind]] : roster.flatMap((c) => c ? [c.activeEventCandies?.[kind], kind === "skill" ? c.activeEventCandy : void 0] : []);
+    const candidates = state.account.activeEventCandies !== void 0 ? [state.account.activeEventCandies?.[kind]] : roster2.flatMap((c) => c ? [c.activeEventCandies?.[kind], kind === "skill" ? c.activeEventCandy : void 0] : []);
     let end = -Infinity;
     for (const raw2 of candidates) {
       if (!raw2) continue;
@@ -59366,8 +59366,8 @@ function accountRegionAfkUnlocked(state, id2) {
   if (!zone || worldZoneInDevelopment(zone)) return false;
   if (state.account.earnedAfkRegionIds?.includes(id2)) return true;
   const targetIndex = WORLD_ZONES.findIndex((row) => row.id === zoneId);
-  const roster = [{ character: state.character, currentRegionId: state.currentRegionId, defeatedBossIds: state.defeatedBossIds, exploredRouteIds: state.exploredRouteIds }, ...state.otherCharacters ?? []];
-  return roster.some((entry2) => {
+  const roster2 = [{ character: state.character, currentRegionId: state.currentRegionId, defeatedBossIds: state.defeatedBossIds, exploredRouteIds: state.exploredRouteIds }, ...state.otherCharacters ?? []];
+  return roster2.some((entry2) => {
     if (!entry2.character) return false;
     const visitedIndex = WORLD_ZONES.findIndex((row) => row.id === entry2.currentRegionId);
     if (visitedIndex >= targetIndex && !worldZoneInDevelopment(WORLD_ZONES[visitedIndex])) return true;
@@ -60982,11 +60982,11 @@ var STANDARD_REWORK_PROFILE_PORTRAITS = [
   { id: "cosmetic:sunforged-crown:portrait-male", name: "Sunforged Crown (Male)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true }
 ];
 function initialIconCharacter(state) {
-  const roster = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].filter((row) => !!row);
-  if (roster.length <= 1) return roster[0];
+  const roster2 = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].filter((row) => !!row);
+  if (roster2.length <= 1) return roster2[0];
   const sequence = (id2) => /^LOCAL_CHAR_(\d+)$/.exec(id2);
-  if (!roster.every((row) => sequence(row.id))) return void 0;
-  return [...roster].sort((a, b) => Number(sequence(a.id)[1]) - Number(sequence(b.id)[1]))[0];
+  if (!roster2.every((row) => sequence(row.id))) return void 0;
+  return [...roster2].sort((a, b) => Number(sequence(a.id)[1]) - Number(sequence(b.id)[1]))[0];
 }
 function accountProfileIconId(state) {
   const first = initialIconCharacter(state);
@@ -72606,7 +72606,7 @@ function canRefreshSoloStatTreeV2(services2, state, nowMs, adminQa) {
 function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
   const accountId = await services2.authenticate(token);
   return accountId ? { accountId, adminQa: false } : null;
-}) {
+}, internalSupportStopAll = false) {
   const privateGrants = services2.ultraLuxeGrantAuthority === true;
   const fullSetAuthority = privateGrants && services2.ultraLuxeFullSetAuthority === true;
   const receiptRpc = privateGrants ? "read_online_game_receipt_ultra_luxe_v1" : "read_online_game_receipt_server_v1";
@@ -72663,6 +72663,9 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         }
         if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !["requestId", "expectedVersion", "command"].includes(key))) throw new GameplayError("invalid_request");
         if (typeof body.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(body.requestId) || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0) throw new GameplayError("invalid_request");
+        const supportStopAllId = body.requestId.startsWith("support_stopall_");
+        if (supportStopAllId !== internalSupportStopAll) throw new GameplayError("invalid_request");
+        if (internalSupportStopAll && !["stop", "roster_switch"].includes(String(body.command?.type))) throw new GameplayError("invalid_request");
         if (body.command?.type === ULTRA_LUXE_FULL_SET_COMMAND) {
           telemetryCommandType = ULTRA_LUXE_FULL_SET_COMMAND;
           const result2 = await executeUltraLuxeFullSetCommand({ enabled: fullSetAuthority, rpc: services2.rpc, hash: hash2 }, accountId, body);
@@ -72904,6 +72907,142 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
   };
 }
 
+// online/support-stop-all-activities.ts
+var SUPPORT_STOP_ALL_PREFIX = "support_stopall_";
+var uuid = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+var json2 = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+function parseJob(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("invalid_support_job");
+  const o = value;
+  const keys2 = Object.keys(o).sort().join(",");
+  if (!["accountId,dryRun,expectedVersion,reason,requestId", "accountId,dryRun,expectedVersion,reason,requestId,restoreCharacterId"].includes(keys2) || !uuid(o.accountId) || !uuid(o.requestId) || o.restoreCharacterId !== void 0 && !uuid(o.restoreCharacterId) || typeof o.expectedVersion !== "number" || !Number.isSafeInteger(o.expectedVersion) || o.expectedVersion < 0 || typeof o.reason !== "string" || !o.reason.trim() || o.reason.length > 300 || typeof o.dryRun !== "boolean") throw Error("invalid_support_job");
+  return { accountId: o.accountId, expectedVersion: o.expectedVersion, requestId: o.requestId, reason: o.reason.trim(), dryRun: o.dryRun, ...typeof o.restoreCharacterId === "string" ? { restoreCharacterId: o.restoreCharacterId } : {} };
+}
+function roster(state) {
+  if (!state?.character) throw Error("support_character_missing");
+  const rows3 = [{ character: state.character, activity: state.activity }, ...state.otherCharacters ?? []];
+  const ids2 = rows3.map((r) => r.character.id);
+  if (ids2.length > 5 || new Set(ids2).size !== ids2.length || ids2.some((id2) => !uuid(id2))) throw Error("support_invalid_roster");
+  return rows3;
+}
+function busy(row) {
+  return !!(row.activity || row.character.classTraining || row.character.faith?.practice);
+}
+function idle(row) {
+  return !busy(row);
+}
+function safeRoster(state) {
+  const rows3 = roster(state);
+  if (rows3.some((r) => r.character.activityQueue?.length || r.character.idleRulesV40?.length || r.activity?.queueManaged)) throw Error("support_queued_or_automated_activity");
+  return rows3;
+}
+function planStopAllActivities(state, restoreCharacterId) {
+  const rows3 = safeRoster(state), original = restoreCharacterId ?? rows3[0].character.id, steps = [];
+  if (!rows3.some((r) => r.character.id === original)) throw Error("support_restore_character_not_owned");
+  let selected2 = rows3[0].character.id;
+  for (const row of rows3) {
+    if (!busy(row)) continue;
+    const target2 = row.character.id;
+    if (selected2 !== target2) {
+      steps.push({ command: { type: "roster_switch", args: { id: target2 } }, from: selected2, to: target2 });
+      selected2 = target2;
+    }
+    steps.push({ command: { type: "stop" }, from: selected2, to: selected2 });
+  }
+  if (selected2 !== original) steps.push({ command: { type: "roster_switch", args: { id: original } }, from: selected2, to: original });
+  return steps;
+}
+function assertStopAllBoundary(state, step, expectedIds) {
+  const rows3 = safeRoster(state);
+  if (rows3.map((r) => r.character.id).sort().join(",") !== expectedIds.join(",") || state.character?.id !== step.from) throw Error("support_roster_changed");
+  if (step.command.type === "roster_switch" && !idle(rows3[0])) throw Error("support_switch_requires_idle");
+}
+async function recoverStopAllActivities(ports, job) {
+  let version = job.expectedVersion;
+  const completed = [];
+  let stage = "preflight", restoreCharacterId = job.restoreCharacterId;
+  try {
+    let current = await ports.read(job.accountId);
+    if (current.version !== version) throw Error("support_stale_revision");
+    const rows3 = safeRoster(current.state), ids2 = rows3.map((r) => r.character.id).sort(), selected2 = rows3[0].character.id;
+    if (current.characterId !== void 0 && current.characterId !== selected2) throw Error("support_roster_changed");
+    restoreCharacterId ??= selected2;
+    const original = restoreCharacterId;
+    const steps = planStopAllActivities(current.state, original);
+    for (const id2 of ids2) await ports.guard(job.accountId, id2);
+    const plan = steps.map((s) => ({ command: s.command.type, from: s.from, to: s.to }));
+    if (job.dryRun) return { status: "preview", version, selectedCharacterId: selected2, restoreCharacterId: original, plan, completed };
+    ports.audit({ event: "support_stop_all_started", accountId: job.accountId, requestId: job.requestId, reason: job.reason, expectedVersion: version, restoreCharacterId: original, plan });
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i];
+      stage = "before_step";
+      current = await ports.read(job.accountId);
+      if (current.version !== version) throw Error("support_stale_revision");
+      assertStopAllBoundary(current.state, step, ids2);
+      await ports.guard(job.accountId, step.from);
+      if (step.to !== step.from) await ports.guard(job.accountId, step.to);
+      const requestId = SUPPORT_STOP_ALL_PREFIX + job.requestId.replace(/-/g, "") + "_" + job.expectedVersion + "_" + i;
+      stage = "dispatch";
+      const committed = await ports.dispatch(job.accountId, version, requestId, step.command);
+      if (committed.accountId !== job.accountId || committed.version !== version + 1 || committed.state.character?.id !== step.to) throw Error("support_unconfirmed_commit");
+      const committedRows = safeRoster(committed.state);
+      if (committedRows.map((r) => r.character.id).sort().join(",") !== ids2.join(",") || step.command.type === "stop" && !idle(committedRows[0])) throw Error("support_unconfirmed_commit");
+      version = committed.version;
+      const reward3 = committed.reward;
+      completed.push({ requestId, characterId: step.from, command: step.command.type, version, ...reward3 ? { reward: { xp: reward3.xp, gold: reward3.gold, kills: reward3.kills } } : {} });
+    }
+    stage = "final_readback";
+    current = await ports.read(job.accountId);
+    const finalRows = safeRoster(current.state);
+    if (current.version !== version || finalRows[0].character.id !== original || finalRows.map((r) => r.character.id).sort().join(",") !== ids2.join(",") || finalRows.some(busy)) throw Error("support_final_readback_failed");
+    ports.audit({ event: "support_stop_all_completed", accountId: job.accountId, requestId: job.requestId, version, completed });
+    return { status: "committed", version, selectedCharacterId: original, plan, completed };
+  } catch (error) {
+    const reason = error instanceof Error && /^support_[a-z_]+$/.test(error.message) ? error.message : "support_gameplay_failed";
+    ports.audit({ event: "support_stop_all_interrupted", accountId: job.accountId, requestId: job.requestId, version, stage, reason, restoreCharacterId, completed });
+    return { status: "interrupted", version, stage, reason, restoreCharacterId, completed };
+  }
+}
+function supportStopAllHandler(services2, serviceKey2, enabled) {
+  return async (request) => {
+    if (!enabled) return json2({ error: "not_found" }, 404);
+    if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token || !serviceKey2 || token.length !== serviceKey2.length) return json2({ error: "forbidden" }, 403);
+    let different = 0;
+    for (let i = 0; i < token.length; i++) different |= token.charCodeAt(i) ^ serviceKey2.charCodeAt(i);
+    if (different !== 0) return json2({ error: "forbidden" }, 403);
+    let job;
+    try {
+      const raw2 = await request.text();
+      if (raw2.length > 1024) return json2({ error: "request_too_large" }, 413);
+      job = parseJob(JSON.parse(raw2));
+    } catch {
+      return json2({ error: "invalid_support_job" }, 400);
+    }
+    const loadRpc = services2.ultraLuxeGrantAuthority ? "load_online_game_ultra_luxe_v1" : "load_online_game_server_v1";
+    const scopedToken = crypto.randomUUID();
+    const gameplay2 = gameplayHandler(services2, async (candidate) => candidate === scopedToken ? { accountId: job.accountId, adminQa: false } : null, true);
+    const result = await recoverStopAllActivities({
+      read: (accountId) => services2.rpc(loadRpc, { p_account_id: accountId }),
+      guard: async (accountId, characterId) => {
+        const g = await services2.rpc("character_delete_coop_guard_server_v1", { p_account_id: accountId, p_character_id: characterId });
+        if (g?.blocked !== false) throw Error("support_coop_guard_blocked");
+      },
+      dispatch: async (_accountId, version, requestId, command) => {
+        const response = await gameplay2(new Request("https://internal.invalid/gameplay", { method: "POST", headers: { Authorization: "Bearer " + scopedToken }, body: JSON.stringify({ expectedVersion: version, requestId, command }) }));
+        if (!response.ok) {
+          console.warn("support_stop_all_gameplay_rejected", { requestId, command: command.type, status: response.status });
+          throw Error("support_gameplay_rejected");
+        }
+        return await response.json();
+      },
+      audit: (event) => console.info("support_activity_recovery", event)
+    }, job);
+    return json2(result, result.status === "interrupted" ? 409 : 200);
+  };
+}
+
 // ../apps/mobile/src/core/app-release-policy.ts
 function compareVersions(a, b) {
   const parts = (s) => s.trim().split(".").map((part) => Number.parseInt(part.replace(/\D.*$/, ""), 10) || 0);
@@ -72926,11 +73065,11 @@ function appPolicyFromRow(data) {
 
 // online/release-gate.ts
 var cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Cache-Control": "no-store" };
-var json2 = (body, status) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+var json3 = (body, status) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 function withReleaseGate(handler, loadPolicies, now = Date.now) {
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (!request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)) return json2({ error: "auth_required" }, 401);
+    if (!request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)) return json3({ error: "auth_required" }, 401);
     try {
       const platform = request.headers.get("x-app-platform");
       const policies = await loadPolicies();
@@ -72939,11 +73078,11 @@ function withReleaseGate(handler, loadPolicies, now = Date.now) {
       const version = request.headers.get("x-app-version") ?? "0.1.0";
       for (const row of rows3) {
         const policy = appPolicyFromRow(row);
-        if (policy.maintenanceMode) return json2({ error: "app_maintenance", policy: row }, 503);
-        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy, now())) < 0) return json2({ error: "app_update_required", policy: row }, 426);
+        if (policy.maintenanceMode) return json3({ error: "app_maintenance", policy: row }, 503);
+        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy, now())) < 0) return json3({ error: "app_update_required", policy: row }, 426);
       }
     } catch {
-      return json2({ error: "release_policy_unavailable" }, 503);
+      return json3({ error: "release_policy_unavailable" }, 503);
     }
     const response = await handler(request);
     const headers3 = new Headers(response.headers);
@@ -74256,32 +74395,32 @@ var OnlineRegionalCombatRuntimeV1 = class {
   }
 };
 var headers2 = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
-var json3 = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: headers2 });
-var uuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+var json4 = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: headers2 });
+var uuid2 = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 function regionalCombatHandlerV1(services2) {
   const runtime = new OnlineRegionalCombatRuntimeV1(services2);
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers2 });
     try {
       const bearer = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-      if (!bearer) return json3({ error: "auth_required" }, 401);
+      if (!bearer) return json4({ error: "auth_required" }, 401);
       const accountId = await services2.authenticate(bearer);
-      if (!accountId) return json3({ error: "invalid_session" }, 401);
+      if (!accountId) return json4({ error: "invalid_session" }, 401);
       const path = new URL(request.url).pathname;
       if (path.endsWith("/regional-combat/status")) {
-        if (request.method !== "GET") return json3({ error: "method_not_allowed" }, 405);
-        return json3(await runtime.cadence(accountId));
+        if (request.method !== "GET") return json4({ error: "method_not_allowed" }, 405);
+        return json4(await runtime.cadence(accountId));
       }
       const match = path.match(/\/regional-combat\/([0-9a-fA-F-]+)$/);
       if (match) {
-        if (!uuid.test(match[1])) return json3({ error: "invalid_request" }, 400);
-        if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
-        return json3(await runtime.resolve(accountId, match[1]));
+        if (!uuid2.test(match[1])) return json4({ error: "invalid_request" }, 400);
+        if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
+        return json4(await runtime.resolve(accountId, match[1]));
       }
-      if (!path.endsWith("/regional-combat")) return json3({ error: "not_found" }, 404);
-      if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
+      if (!path.endsWith("/regional-combat")) return json4({ error: "not_found" }, 404);
+      if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
       const raw2 = await request.text();
-      if (raw2.length > 2048) return json3({ error: "request_too_large" }, 413);
+      if (raw2.length > 2048) return json4({ error: "request_too_large" }, 413);
       let body;
       try {
         body = JSON.parse(raw2);
@@ -74291,11 +74430,11 @@ function regionalCombatHandlerV1(services2) {
       if (!body || typeof body !== "object" || Array.isArray(body)) throw new GameplayError("invalid_request");
       const row = body;
       if (Object.keys(row).some((key) => !["requestId", "characterId", "encounterId", "tonicId"].includes(key)) || typeof row.requestId !== "string" || typeof row.characterId !== "string" || typeof row.encounterId !== "string" || row.tonicId !== void 0 && typeof row.tonicId !== "string") throw new GameplayError("invalid_request");
-      return json3(await runtime.start(accountId, row));
+      return json4(await runtime.start(accountId, row));
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
       const status = error instanceof GameplayError ? error.status : /^combat_v2_compact_unsupported_/.test(message) ? 409 : /owner_mismatch|not_owned/.test(message) ? 403 : /cooldown|daily_cap/.test(message) ? 429 : /invalid_|unknown_|locked|below_level|not_active|tonic_not_carried|character_mismatch/.test(message) ? 400 : 503;
-      return json3({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
+      return json4({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
     }
   };
 }
@@ -74383,17 +74522,17 @@ function batchSection(section) {
   return section?.ok === true ? { status: "fulfilled", value: section.value } : { status: "rejected", reason: "projection_unavailable" };
 }
 var responseHeaders = { "Content-Type": "application/json", "Cache-Control": "no-store" };
-var json4 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: responseHeaders });
+var json5 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: responseHeaders });
 function guildShopReadHandler(services2) {
   return async (request) => {
-    if (request.method !== "GET") return json4({ error: "method_not_allowed" }, 405);
+    if (request.method !== "GET") return json5({ error: "method_not_allowed" }, 405);
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
+    if (!token) return json5({ error: "auth_required" }, 401);
     const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
     try {
       const guildLevel = await services2.guildLevelForAccount(accountId);
-      if (guildLevel === null) return json4({ error: "guild_membership_required" }, 403);
+      if (guildLevel === null) return json5({ error: "guild_membership_required" }, 403);
       if (new URL(request.url).searchParams.get("section") === "attention-v1") {
         const args = { p_account_id: accountId };
         let weekly, events;
@@ -74406,7 +74545,7 @@ function guildShopReadHandler(services2) {
           services2.rpc("guild_shop_weekly_rewards_server_v1", args),
           services2.rpc("guild_shop_event_community_rewards_server_v1", args)
         ]);
-        return json4({ projection: "attention-v1", readyCount: guildRewardAttentionCount(weekly, events) });
+        return json5({ projection: "attention-v1", readyCount: guildRewardAttentionCount(weekly, events) });
       }
       const legacyRead = () => Promise.allSettled([
         services2.rpc("guild_shop_snapshot_server_v1", { p_account_id: accountId }),
@@ -74436,7 +74575,7 @@ function guildShopReadHandler(services2) {
       if (base.status !== "fulfilled") throw new Error("guild_shop_wallet_snapshot_unavailable");
       const snapshot2 = base.value;
       if (!snapshot2 || !Number.isSafeInteger(snapshot2.balance) || !Array.isArray(snapshot2.ownedItemIds))
-        return json4({ error: "invalid_shop_snapshot" }, 503);
+        return json5({ error: "invalid_shop_snapshot" }, 503);
       const construction = constructionResult.status === "fulfilled" && Array.isArray(constructionResult.value) ? constructionResult.value : [];
       const eventBonuses = eventResult.status === "fulfilled" && Array.isArray(eventResult.value) ? eventResult.value : [];
       const constructionEnabled = enabledResult.status === "fulfilled" && Array.isArray(enabledResult.value) ? enabledResult.value : [];
@@ -74457,7 +74596,7 @@ function guildShopReadHandler(services2) {
         ...perks ? [] : ["constructionBenefits"],
         ...costSnapshot ? [] : ["constructionCosts"]
       ];
-      return json4({
+      return json5({
         guildLevel,
         constructionMemberCount: costSnapshot?.memberCount ?? null,
         unavailableSections,
@@ -74492,269 +74631,45 @@ function guildShopReadHandler(services2) {
         }))
       });
     } catch {
-      return json4({ error: "guild_shop_temporarily_unavailable" }, 503);
+      return json5({ error: "guild_shop_temporarily_unavailable" }, 503);
     }
   };
 }
 function guildShopDailyClaimHandler(services2) {
   return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
+    if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
+    if (!token) return json5({ error: "auth_required" }, 401);
     const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
     const raw2 = await request.text();
-    if (raw2.length > 2048) return json4({ error: "request_too_large" }, 413);
+    if (raw2.length > 2048) return json5({ error: "request_too_large" }, 413);
     let body;
     try {
       body = JSON.parse(raw2);
     } catch {
-      return json4({ error: "invalid_json" }, 400);
+      return json5({ error: "invalid_json" }, 400);
     }
-    if (!body || typeof body !== "object" || Array.isArray(body)) return json4({ error: "invalid_request" }, 400);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json5({ error: "invalid_request" }, 400);
     const candidate = body;
     if (Object.keys(candidate).length !== 1 || candidate.kind !== "attendance" && candidate.kind !== "contribution")
-      return json4({ error: "invalid_reward_kind" }, 400);
+      return json5({ error: "invalid_reward_kind" }, 400);
     try {
       const credited = await services2.rpc("guild_shop_claim_daily_server_v1", {
         p_account_id: accountId,
         p_kind: candidate.kind
       });
       if (!Number.isSafeInteger(credited) || credited < 0 || credited > 12)
-        return json4({ error: "invalid_claim_result" }, 503);
-      return json4({ credited });
+        return json5({ error: "invalid_claim_result" }, 503);
+      return json5({ credited });
     } catch (reason) {
       if (reason instanceof Error && reason.message === "guild_daily_reward_not_earned")
-        return json4({ error: "guild_daily_reward_not_earned" }, 403);
-      return json4({ error: "guild_token_claim_unavailable" }, 503);
+        return json5({ error: "guild_daily_reward_not_earned" }, 403);
+      return json5({ error: "guild_token_claim_unavailable" }, 503);
     }
   };
 }
 function guildShopPurchaseHandler(services2) {
-  return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
-    const raw2 = await request.text();
-    if (raw2.length > 1024) return json4({ error: "request_too_large" }, 413);
-    let input;
-    try {
-      input = JSON.parse(raw2);
-    } catch {
-      return json4({ error: "invalid_json" }, 400);
-    }
-    if (!input || typeof input !== "object" || Array.isArray(input)) return json4({ error: "invalid_request" }, 400);
-    const body = input;
-    if (Object.keys(body).length !== 1 || typeof body.itemId !== "string" || !GUILD_SHOP_CATALOGUE.some((c) => c.id === body.itemId))
-      return json4({ error: "unknown_guild_reward" }, 400);
-    try {
-      const result = await services2.rpc("guild_shop_purchase_server_v4", {
-        p_account_id: accountId,
-        p_item_id: body.itemId
-      });
-      if (!result || result.status !== "purchased" && result.status !== "already_owned" || !Number.isSafeInteger(result.balance) || result.balance < 0)
-        return json4({ error: "invalid_purchase_result" }, 503);
-      return json4(result);
-    } catch {
-      return json4({ error: "guild_token_purchase_unavailable" }, 503);
-    }
-  };
-}
-function guildShopEventClaimHandler(services2) {
-  return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
-    const raw2 = await request.text();
-    if (raw2.length > 512) return json4({ error: "request_too_large" }, 413);
-    let input;
-    try {
-      input = JSON.parse(raw2);
-    } catch {
-      return json4({ error: "invalid_json" }, 400);
-    }
-    if (!input || typeof input !== "object" || Array.isArray(input)) return json4({ error: "invalid_request" }, 400);
-    const body = input;
-    if (Object.keys(body).length !== 2 || typeof body.eventId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(body.eventId) || ![25, 50, 75, 100].includes(body.milestonePercent))
-      return json4({ error: "invalid_event_reward" }, 400);
-    try {
-      const credited = await services2.rpc("guild_shop_claim_event_community_server_v1", {
-        p_account_id: accountId,
-        p_event_id: body.eventId,
-        p_milestone_percent: body.milestonePercent
-      });
-      if (!Number.isSafeInteger(credited) || credited < 0 || credited > 350)
-        return json4({ error: "invalid_claim_result" }, 503);
-      return json4({ credited });
-    } catch {
-      return json4({ error: "event_token_claim_unavailable" }, 503);
-    }
-  };
-}
-function guildConstructionDonationHandler(services2) {
-  return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
-    const raw2 = await request.text();
-    if (raw2.length > 1024) return json4({ error: "request_too_large" }, 413);
-    let input;
-    try {
-      input = JSON.parse(raw2);
-    } catch {
-      return json4({ error: "invalid_json" }, 400);
-    }
-    if (!input || typeof input !== "object" || Array.isArray(input)) return json4({ error: "invalid_request" }, 400);
-    const body = input;
-    if (Object.keys(body).length !== 4 || typeof body.templateId !== "string" || typeof body.resourceId !== "string" || !Number.isSafeInteger(body.amount) || Number(body.amount) < 1 || Number(body.amount) > 1e6 || typeof body.requestKey !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(body.requestKey))
-      return json4({ error: "invalid_donation" }, 400);
-    const template = GUILD_CONSTRUCTION_TEMPLATES.find((t) => t.id === body.templateId);
-    if (!template || !["gold", ...template.materials.map((m) => m.materialKey)].includes(body.resourceId))
-      return json4({ error: "invalid_construction_resource" }, 400);
-    try {
-      const result = await services2.rpc(
-        "guild_bank_allocate_server_v1",
-        {
-          p_account_id: accountId,
-          p_template_id: body.templateId,
-          p_resource_id: body.resourceId,
-          p_amount: body.amount,
-          p_request_key: body.requestKey
-        }
-      );
-      if (!result || typeof result.alreadyProcessed !== "boolean" || typeof result.completed !== "boolean")
-        return json4({ error: "invalid_donation_result" }, 503);
-      return json4(result);
-    } catch (reason) {
-      const code = reason instanceof Error ? reason.message : "";
-      if ([
-        "insufficient_gold",
-        "insufficient_construction_materials",
-        "construction_resource_target_exceeded",
-        "construction_already_completed",
-        "construction_donations_not_released",
-        "guild_level_locked",
-        "guild_membership_required",
-        "guild_construction_request_conflict",
-        "insufficient_guild_bank_balance"
-      ].includes(code)) return json4({ error: code }, code === "insufficient_gold" || code === "insufficient_construction_materials" || code === "insufficient_guild_bank_balance" ? 422 : 409);
-      return json4({ error: "guild_construction_donation_unavailable" }, 503);
-    }
-  };
-}
-function guildShopWeeklyClaimHandler(services2) {
-  return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
-    const raw2 = await request.text();
-    if (raw2.length > 512) return json4({ error: "request_too_large" }, 413);
-    let input;
-    try {
-      input = JSON.parse(raw2);
-    } catch {
-      return json4({ error: "invalid_json" }, 400);
-    }
-    if (!input || typeof input !== "object" || Array.isArray(input)) return json4({ error: "invalid_request" }, 400);
-    const body = input;
-    if (Object.keys(body).length !== 1 || !["attendance", "project", "boss", "quest", "project_bonus"].includes(body.kind))
-      return json4({ error: "invalid_weekly_guild_reward" }, 400);
-    try {
-      const credited = await services2.rpc("guild_shop_claim_weekly_server_v1", {
-        p_account_id: accountId,
-        p_kind: body.kind
-      });
-      if (!Number.isSafeInteger(credited) || credited < 0 || credited > 60)
-        return json4({ error: "invalid_claim_result" }, 503);
-      return json4({ credited });
-    } catch {
-      return json4({ error: "weekly_guild_reward_not_earned_or_unavailable" }, 503);
-    }
-  };
-}
-function guildBankDepositHandler(services2) {
-  return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
-    const raw2 = await request.text();
-    if (raw2.length > 1024) return json4({ error: "request_too_large" }, 413);
-    let input;
-    try {
-      input = JSON.parse(raw2);
-    } catch {
-      return json4({ error: "invalid_json" }, 400);
-    }
-    if (!input || typeof input !== "object" || Array.isArray(input)) return json4({ error: "invalid_request" }, 400);
-    const body = input;
-    if (Object.keys(body).length !== 3 || typeof body.resourceId !== "string" || !/^[A-Za-z0-9_]{1,100}$/.test(body.resourceId) || !Number.isSafeInteger(body.amount) || Number(body.amount) < 1 || Number(body.amount) > 1e6 || typeof body.requestKey !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(body.requestKey))
-      return json4({ error: "invalid_guild_bank_deposit" }, 400);
-    try {
-      const result = await services2.rpc("guild_bank_deposit_server_v1", {
-        p_account_id: accountId,
-        p_resource_id: body.resourceId,
-        p_amount: body.amount,
-        p_request_key: body.requestKey
-      });
-      if (!result || typeof result.alreadyProcessed !== "boolean" || result.amount !== body.amount || result.resourceId !== body.resourceId)
-        return json4({ error: "invalid_bank_receipt" }, 503);
-      return json4(result);
-    } catch (reason) {
-      const code = reason instanceof Error ? reason.message : "";
-      if ([
-        "guild_membership_required",
-        "guild_bank_resource_unavailable",
-        "guild_bank_resource_exceeds_active_requirements",
-        "guild_bank_item_locked",
-        "insufficient_gold",
-        "insufficient_construction_materials",
-        "guild_bank_capacity_reached",
-        "guild_bank_request_conflict",
-        "character_required"
-      ].includes(code))
-        return json4({ error: code }, code.startsWith("insufficient_") ? 422 : 409);
-      return json4({ error: "guild_bank_deposit_unavailable" }, 503);
-    }
-  };
-}
-
-// online/guild-skills-read.ts
-var responseHeaders2 = { "Content-Type": "application/json", "Cache-Control": "no-store" };
-var json5 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: responseHeaders2 });
-function validSnapshot(value) {
-  if (!value || typeof value !== "object") return false;
-  const s = value;
-  return typeof s.guildLevel === "number" && Number.isSafeInteger(s.totalSkillPoints) && Number.isSafeInteger(s.spentSkillPoints) && Number.isSafeInteger(s.skillPoints) && Array.isArray(s.nodes) && Array.isArray(s.bank);
-}
-function guildSkillsReadHandler(services2) {
-  return async (request) => {
-    if (request.method !== "GET") return json5({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json5({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json5({ error: "invalid_session" }, 401);
-    try {
-      const snapshot2 = await services2.rpc("guild_skill_snapshot_server_v1", { p_account_id: accountId });
-      if (!validSnapshot(snapshot2)) return json5({ error: "invalid_guild_skill_snapshot" }, 503);
-      return json5(snapshot2);
-    } catch (reason) {
-      const code = reason instanceof Error ? reason.message : "";
-      if (code === "guild_membership_required") return json5({ error: code }, 403);
-      return json5({ error: "guild_skill_snapshot_unavailable" }, 503);
-    }
-  };
-}
-function guildSkillsUpgradeHandler(services2) {
   return async (request) => {
     if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
@@ -74771,29 +74686,253 @@ function guildSkillsUpgradeHandler(services2) {
     }
     if (!input || typeof input !== "object" || Array.isArray(input)) return json5({ error: "invalid_request" }, 400);
     const body = input;
+    if (Object.keys(body).length !== 1 || typeof body.itemId !== "string" || !GUILD_SHOP_CATALOGUE.some((c) => c.id === body.itemId))
+      return json5({ error: "unknown_guild_reward" }, 400);
+    try {
+      const result = await services2.rpc("guild_shop_purchase_server_v4", {
+        p_account_id: accountId,
+        p_item_id: body.itemId
+      });
+      if (!result || result.status !== "purchased" && result.status !== "already_owned" || !Number.isSafeInteger(result.balance) || result.balance < 0)
+        return json5({ error: "invalid_purchase_result" }, 503);
+      return json5(result);
+    } catch {
+      return json5({ error: "guild_token_purchase_unavailable" }, 503);
+    }
+  };
+}
+function guildShopEventClaimHandler(services2) {
+  return async (request) => {
+    if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json5({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
+    const raw2 = await request.text();
+    if (raw2.length > 512) return json5({ error: "request_too_large" }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw2);
+    } catch {
+      return json5({ error: "invalid_json" }, 400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) return json5({ error: "invalid_request" }, 400);
+    const body = input;
+    if (Object.keys(body).length !== 2 || typeof body.eventId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(body.eventId) || ![25, 50, 75, 100].includes(body.milestonePercent))
+      return json5({ error: "invalid_event_reward" }, 400);
+    try {
+      const credited = await services2.rpc("guild_shop_claim_event_community_server_v1", {
+        p_account_id: accountId,
+        p_event_id: body.eventId,
+        p_milestone_percent: body.milestonePercent
+      });
+      if (!Number.isSafeInteger(credited) || credited < 0 || credited > 350)
+        return json5({ error: "invalid_claim_result" }, 503);
+      return json5({ credited });
+    } catch {
+      return json5({ error: "event_token_claim_unavailable" }, 503);
+    }
+  };
+}
+function guildConstructionDonationHandler(services2) {
+  return async (request) => {
+    if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json5({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
+    const raw2 = await request.text();
+    if (raw2.length > 1024) return json5({ error: "request_too_large" }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw2);
+    } catch {
+      return json5({ error: "invalid_json" }, 400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) return json5({ error: "invalid_request" }, 400);
+    const body = input;
+    if (Object.keys(body).length !== 4 || typeof body.templateId !== "string" || typeof body.resourceId !== "string" || !Number.isSafeInteger(body.amount) || Number(body.amount) < 1 || Number(body.amount) > 1e6 || typeof body.requestKey !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(body.requestKey))
+      return json5({ error: "invalid_donation" }, 400);
+    const template = GUILD_CONSTRUCTION_TEMPLATES.find((t) => t.id === body.templateId);
+    if (!template || !["gold", ...template.materials.map((m) => m.materialKey)].includes(body.resourceId))
+      return json5({ error: "invalid_construction_resource" }, 400);
+    try {
+      const result = await services2.rpc(
+        "guild_bank_allocate_server_v1",
+        {
+          p_account_id: accountId,
+          p_template_id: body.templateId,
+          p_resource_id: body.resourceId,
+          p_amount: body.amount,
+          p_request_key: body.requestKey
+        }
+      );
+      if (!result || typeof result.alreadyProcessed !== "boolean" || typeof result.completed !== "boolean")
+        return json5({ error: "invalid_donation_result" }, 503);
+      return json5(result);
+    } catch (reason) {
+      const code = reason instanceof Error ? reason.message : "";
+      if ([
+        "insufficient_gold",
+        "insufficient_construction_materials",
+        "construction_resource_target_exceeded",
+        "construction_already_completed",
+        "construction_donations_not_released",
+        "guild_level_locked",
+        "guild_membership_required",
+        "guild_construction_request_conflict",
+        "insufficient_guild_bank_balance"
+      ].includes(code)) return json5({ error: code }, code === "insufficient_gold" || code === "insufficient_construction_materials" || code === "insufficient_guild_bank_balance" ? 422 : 409);
+      return json5({ error: "guild_construction_donation_unavailable" }, 503);
+    }
+  };
+}
+function guildShopWeeklyClaimHandler(services2) {
+  return async (request) => {
+    if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json5({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
+    const raw2 = await request.text();
+    if (raw2.length > 512) return json5({ error: "request_too_large" }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw2);
+    } catch {
+      return json5({ error: "invalid_json" }, 400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) return json5({ error: "invalid_request" }, 400);
+    const body = input;
+    if (Object.keys(body).length !== 1 || !["attendance", "project", "boss", "quest", "project_bonus"].includes(body.kind))
+      return json5({ error: "invalid_weekly_guild_reward" }, 400);
+    try {
+      const credited = await services2.rpc("guild_shop_claim_weekly_server_v1", {
+        p_account_id: accountId,
+        p_kind: body.kind
+      });
+      if (!Number.isSafeInteger(credited) || credited < 0 || credited > 60)
+        return json5({ error: "invalid_claim_result" }, 503);
+      return json5({ credited });
+    } catch {
+      return json5({ error: "weekly_guild_reward_not_earned_or_unavailable" }, 503);
+    }
+  };
+}
+function guildBankDepositHandler(services2) {
+  return async (request) => {
+    if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json5({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
+    const raw2 = await request.text();
+    if (raw2.length > 1024) return json5({ error: "request_too_large" }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw2);
+    } catch {
+      return json5({ error: "invalid_json" }, 400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) return json5({ error: "invalid_request" }, 400);
+    const body = input;
+    if (Object.keys(body).length !== 3 || typeof body.resourceId !== "string" || !/^[A-Za-z0-9_]{1,100}$/.test(body.resourceId) || !Number.isSafeInteger(body.amount) || Number(body.amount) < 1 || Number(body.amount) > 1e6 || typeof body.requestKey !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(body.requestKey))
+      return json5({ error: "invalid_guild_bank_deposit" }, 400);
+    try {
+      const result = await services2.rpc("guild_bank_deposit_server_v1", {
+        p_account_id: accountId,
+        p_resource_id: body.resourceId,
+        p_amount: body.amount,
+        p_request_key: body.requestKey
+      });
+      if (!result || typeof result.alreadyProcessed !== "boolean" || result.amount !== body.amount || result.resourceId !== body.resourceId)
+        return json5({ error: "invalid_bank_receipt" }, 503);
+      return json5(result);
+    } catch (reason) {
+      const code = reason instanceof Error ? reason.message : "";
+      if ([
+        "guild_membership_required",
+        "guild_bank_resource_unavailable",
+        "guild_bank_resource_exceeds_active_requirements",
+        "guild_bank_item_locked",
+        "insufficient_gold",
+        "insufficient_construction_materials",
+        "guild_bank_capacity_reached",
+        "guild_bank_request_conflict",
+        "character_required"
+      ].includes(code))
+        return json5({ error: code }, code.startsWith("insufficient_") ? 422 : 409);
+      return json5({ error: "guild_bank_deposit_unavailable" }, 503);
+    }
+  };
+}
+
+// online/guild-skills-read.ts
+var responseHeaders2 = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+var json6 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: responseHeaders2 });
+function validSnapshot(value) {
+  if (!value || typeof value !== "object") return false;
+  const s = value;
+  return typeof s.guildLevel === "number" && Number.isSafeInteger(s.totalSkillPoints) && Number.isSafeInteger(s.spentSkillPoints) && Number.isSafeInteger(s.skillPoints) && Array.isArray(s.nodes) && Array.isArray(s.bank);
+}
+function guildSkillsReadHandler(services2) {
+  return async (request) => {
+    if (request.method !== "GET") return json6({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json6({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json6({ error: "invalid_session" }, 401);
+    try {
+      const snapshot2 = await services2.rpc("guild_skill_snapshot_server_v1", { p_account_id: accountId });
+      if (!validSnapshot(snapshot2)) return json6({ error: "invalid_guild_skill_snapshot" }, 503);
+      return json6(snapshot2);
+    } catch (reason) {
+      const code = reason instanceof Error ? reason.message : "";
+      if (code === "guild_membership_required") return json6({ error: code }, 403);
+      return json6({ error: "guild_skill_snapshot_unavailable" }, 503);
+    }
+  };
+}
+function guildSkillsUpgradeHandler(services2) {
+  return async (request) => {
+    if (request.method !== "POST") return json6({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json6({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json6({ error: "invalid_session" }, 401);
+    const raw2 = await request.text();
+    if (raw2.length > 1024) return json6({ error: "request_too_large" }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw2);
+    } catch {
+      return json6({ error: "invalid_json" }, 400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) return json6({ error: "invalid_request" }, 400);
+    const body = input;
     if (Object.keys(body).length !== 2 || typeof body.skillId !== "string" || !/^[a-z][a-z0-9_]{1,63}$/.test(body.skillId) || typeof body.requestKey !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(body.requestKey))
-      return json5({ error: "invalid_guild_skill_upgrade" }, 400);
+      return json6({ error: "invalid_guild_skill_upgrade" }, 400);
     try {
       const result = await services2.rpc(
         "guild_skill_upgrade_server_v1",
         { p_account_id: accountId, p_skill_id: body.skillId, p_request_key: body.requestKey }
       );
       if (!result || typeof result.alreadyProcessed !== "boolean" || result.skillId !== body.skillId || !Number.isSafeInteger(result.rank) || !Array.isArray(result.costs))
-        return json5({ error: "invalid_guild_skill_receipt" }, 503);
-      return json5(result);
+        return json6({ error: "invalid_guild_skill_receipt" }, 503);
+      return json6(result);
     } catch (reason) {
       const code = reason instanceof Error ? reason.message : "";
-      if (code === "guild_skill_not_released") return json5({ error: code }, 409);
+      if (code === "guild_skill_not_released") return json6({ error: code }, 409);
       if ([
         "guild_membership_required",
         "guild_skill_not_leader",
         "guild_skill_max_rank",
         "guild_skill_request_conflict",
         "character_required"
-      ].includes(code)) return json5({ error: code }, 409);
-      if (["insufficient_skill_points", "insufficient_guild_bank_materials"].includes(code)) return json5({ error: code }, 422);
-      if (code === "unknown_guild_skill") return json5({ error: code }, 404);
-      return json5({ error: "guild_skill_upgrade_unavailable" }, 503);
+      ].includes(code)) return json6({ error: code }, 409);
+      if (["insufficient_skill_points", "insufficient_guild_bank_materials"].includes(code)) return json6({ error: code }, 422);
+      if (code === "unknown_guild_skill") return json6({ error: code }, 404);
+      return json6({ error: "guild_skill_upgrade_unavailable" }, 503);
     }
   };
 }
@@ -74900,7 +75039,8 @@ var guildShopWeeklyClaim = guildShopWeeklyClaimHandler(guildShopServices);
 var guildSkillsServices = { authenticate: services.authenticate, rpc: services.rpc };
 var guildSkillsRead = guildSkillsReadHandler(guildSkillsServices);
 var guildSkillsUpgrade = guildSkillsUpgradeHandler(guildSkillsServices);
-Deno.serve(withReleaseGate(async (request) => {
+var supportStopAll = supportStopAllHandler(services, serviceKey, Deno.env.get("SUPPORT_ACTIVITY_RECOVERY_V1") === "true");
+var playerRoutes = withReleaseGate(async (request) => {
   const route = new URL(request.url);
   if (route.pathname.includes("/regional-combat")) return regionalCombat(request);
   if (route.searchParams.get("view") === "guild-shop") {
@@ -74916,4 +75056,5 @@ Deno.serve(withReleaseGate(async (request) => {
     return guildSkillsRead(request);
   }
   return gameplay(request);
-}, releasePolicyLoader(url, anonKey)));
+}, releasePolicyLoader(url, anonKey));
+Deno.serve((request) => new URL(request.url).searchParams.get("view") === "support-stop-all" ? supportStopAll(request) : playerRoutes(request));

@@ -93,7 +93,7 @@ export function SkillsV2PreviewScreen({
  const [previewDraft,setDraft]=useState<Draft>(()=>newDraft(previewLevel));
  const requiresServer=!!characterId||!!loadoutRepository;
  const [serverRead,setServerRead]=useState<{owner:ChoiceLoadoutRepositoryV2;view:LoadoutViewV2}|null>(null);
- const repoView=serverRead&&serverRead.owner===loadoutRepository&&(!characterId||serverRead.view.characterId===characterId)?serverRead.view:null;
+ const repoView=serverRead&&serverRead.owner===loadoutRepository&&serverRead.view.classId===classId&&(!characterId||serverRead.view.characterId===characterId)?serverRead.view:null;
  const level=repoView?.level??previewLevel;
  const [selectedSlot,setSelectedSlot]=useState(0);
  const [expanded,setExpanded]=useState<number|null>(null);
@@ -139,7 +139,7 @@ export function SkillsV2PreviewScreen({
  },[loadoutRepository,characterId,repoRefresh,initialSlot]);
  const confirmedDraft=useMemo(()=>repoSkills&&skillOptions?skillsDraftFromServerV2(repoSkills,data,skillOptions):null,[repoSkills,skillOptions,data]);
  const draft=requiresServer?(staged&&staged.owner===loadoutRepository&&staged.slot===repoSlot&&staged.revision===repoView?.revision?staged.draft:confirmedDraft??newDraft(level)):previewDraft;
- const editBlocked=requiresServer&&(!loadoutRepository||!repoView||!repoSkills||!skillOptions||repoView.busy||repoBusy||!!repoError);
+ const editBlocked=requiresServer&&(!loadoutRepository||!repoView||!repoSkills||!confirmedDraft||!skillOptions||repoView.busy||repoBusy||!!repoError);
  const repoExecute=async(request:Extract<LoadoutActionV2,{action:'skills'}>,nextDraft:Draft)=>{
   if(!loadoutRepository||pendingRef.current)return;
   const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');setNotice('');
@@ -407,13 +407,13 @@ export function SkillsV2PreviewScreen({
       so reading it after the tabs put the question after the answer. */}
   <LoadoutTabStrip state={state} slots={repoTabSlots} selectedIndex={loadoutIndex} onSelect={selectLoadout}/>
   <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={2} onChange={id=>{setTab(id);setNotice('');}}/>
-  {requiresServer&&(!repoView||!repoSkills||repoBusy||repoError||repoView.busy)
+  {requiresServer&&(!repoView||!repoSkills||!confirmedDraft||repoBusy||repoError||repoView.busy)
     ?<View accessibilityLiveRegion="polite" style={s.message}>
-      <Text style={[s.messageText,{color:repoError?C.warning:C.text}]}>{repoBusy?'Waiting for server confirmation…':repoError?'Could not confirm changes: '+repoError:!loadoutRepository?'Your saved build is unavailable. Reopen this screen after connecting.':!repoView?'Your saved build is not loaded.':!repoSkills?'No saved build in this slot. Set it up in Loadout Manager.':'Finish or stop your current encounter, then refresh to edit skills and talents.'}</Text>
+      <Text style={[s.messageText,{color:repoError?C.warning:C.text}]}>{repoBusy?'Waiting for server confirmation…':repoError?'Could not confirm changes: '+repoError:!loadoutRepository?'Your saved build is unavailable. Reopen this screen after connecting.':!repoView?'Your saved build is not loaded.':!repoSkills?'No saved build in this slot. Set it up in Loadout Manager.':!confirmedDraft?'This saved build is incompatible with the current skill catalogue. Refresh or update the game.':'Finish or stop your current encounter, then refresh to edit skills and talents.'}</Text>
       {loadoutRepository&&!repoBusy?<GameButton compact title="Refresh saved build" tone="secondary" onPress={()=>void repoRefresh()}/>:null}
      </View>:null}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
-  {(!requiresServer||!!repoSkills)&&(tab==='skills'?renderSkills():renderTalents())}
+  {(!requiresServer||!!confirmedDraft)&&(tab==='skills'?renderSkills():renderTalents())}
  </ScrollView></>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({

@@ -48,6 +48,18 @@ export function treeDisplayTotalsV2(effects:readonly DisplayInput[]):TreeDisplay
  }
  return rows.sort((a,b)=>a.label.localeCompare(b.label)||a.stat.localeCompare(b.stat));
 }
+/** Decode receipt units without merging keys. The raw record is consumed by
+ * the existing runtime projection; display grouping never becomes authority. */
+export function treeReceiptRawEffectsV2(effects:readonly {stat:string;value:number}[]){
+ const record:Record<string,number>=Object.create(null);
+ for(const effect of effects){
+  if(Object.hasOwn(record,effect.stat)||!Number.isFinite(effect.value))throw Error('invalid_tree_receipt_effect');
+  const raw=effect.stat.endsWith('Bps')?Math.round(effect.value*100):effect.value;
+  if(!Number.isSafeInteger(raw))throw Error('invalid_tree_receipt_effect');
+  record[effect.stat]=raw;
+ }
+ return record;
+}
 /** The receipt provides already capped percentages, not raw basis points. */
 export function confirmedTreeDisplayTotalsV2(effects:readonly {stat:string;value:number;label:string}[]){
  return treeDisplayTotalsV2(effects.map(effect=>({stat:effect.stat,label:effect.label,

@@ -6,7 +6,7 @@ import {createNativeSoloDefenseV2,nativeWardDamageRatioV2,type NativeSoloDefense
 import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,freshNativeDebuffApplicationV2,extendNativeDebuffV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactConsumeOffenseCapstoneV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactConsumeOffenseCapstoneV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -24,6 +24,7 @@ export interface StoryBossEvent{
   skillKind?:'damage'|'shield'|'heal';
   amount?:number;
   critical?:boolean;
+  rupture?:{id:string;index:number;ticks:number;coefficient:number};
   playerHp:number;
   bossHp:number;
   phase:1|2|3;
@@ -341,6 +342,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   const compactSupportReady:CompactSupportCooldownsV2={};
   const timedSupport:CompactTimedSupportStateV2={shields:[],hots:[]};
   const compactDots:CompactPeriodicV2[]=[];
+  const trackRupture=compactSkills?.direct.some(skill=>skill.consumeOwnedDotFraction)===true;
   const compactModifiers:CompactActiveModifierV2[]=[];
   const classResource=compactResourceStateV2(compactSkills);
   let interruptedBossAttack=0;
@@ -508,12 +510,20 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*(1-treePenetration)*15);
         const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
         const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience*compactDamageModifierV2(compactModifiers,now,'outgoing');
+        let rupture:ReturnType<typeof compactConsumeOwnedDotV2>;
         const resolve=(raw:number,primaryAction=true,authoredDamage=false)=>{
-          let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(raw*gems.multiplier(now,bossHp,bossMaxHp,false,player.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(compactModifiers,compactDots,now,player.nativeSoloOffense?.ruin?.rank===3):undefined)*(1+defenseGems.retaliationBonus(now,authoredDamage)+(primaryAction?gems.opportunistBonus(now):0)+(authoredDamage?gems.cadenceBonus(now,'offense'):0)))));
+          const rawDamage=raw*gems.multiplier(now,bossHp,bossMaxHp,false,player.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(compactModifiers,compactDots,now,player.nativeSoloOffense?.ruin?.rank===3):undefined)*(1+defenseGems.retaliationBonus(now,authoredDamage)+(primaryAction?gems.opportunistBonus(now):0)+(authoredDamage?gems.cadenceBonus(now,'offense'):0));
+          const ruptureCast=primaryAction&&authoredDamage&&!!selected?.consumeOwnedDotFraction;
+          if(ruptureCast){
+            gems.consumeOpportunist(now,critical,(id,ms)=>extendNativeDebuffV2(id,ms,now,compactModifiers,compactDots));
+            rupture=compactConsumeOwnedDotV2(compactDots,now,selected,true);
+          }
+          const derived=ruptureCast&&rupture?compactRuptureDamageV2(base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience*bossWard,rupture.coefficient,selected!.damage[0].channel,player.treeDamageChannels):0;
+          let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(rawDamage+derived)));
           if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
           else if(mode==='story'&&phase===2&&nextBossHp<=phase3GateHp)nextBossHp=Math.max(1,phase3GateHp);
           const dealt=Math.max(1,bossHp-nextBossHp);
-          if(nextBossHp<bossHp){if(primaryAction)gems.consumeOpportunist(now,critical,(id,ms)=>extendNativeDebuffV2(id,ms,now,compactModifiers,compactDots));gems.directHit(now,critical,primaryAction);const heal=defenseGems.consumeRetaliation(now,playerHp,playerMaxHp,authoredDamage);if(heal>0){playerHp+=heal;push({atMs:now,type:'heal',label:'Retaliation',amount:heal});}}
+          if(nextBossHp<bossHp){if(primaryAction&&!ruptureCast)gems.consumeOpportunist(now,critical,(id,ms)=>extendNativeDebuffV2(id,ms,now,compactModifiers,compactDots));gems.directHit(now,critical,primaryAction);const heal=defenseGems.consumeRetaliation(now,playerHp,playerMaxHp,authoredDamage);if(heal>0){playerHp+=heal;push({atMs:now,type:'heal',label:'Retaliation',amount:heal});}}
           bossHp=nextBossHp;
           return dealt;
         };
@@ -521,13 +531,13 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         if(scale>0){
           const reactive=knifeTalents?compactKnifeOutgoingV2(classResource):compactWayfinderOutgoingV2(classResource);
           const beforeBossHp=bossHp,amount=resolve(strikeDamage*plainStrikeScale*scale*spent.scale*queuedDamage*reactive,true,!!selected?.damage.length);
-          push({atMs:now,type:'player_hit',label:selected?.name??(critical?'Critical strike!':'Strike'),abilityId:selected?.id??'PLAYER_STRIKE',...(selected?{skillKind:'damage' as const}:{}),amount,critical});
+          push({atMs:now,type:'player_hit',label:selected?.name??(critical?'Critical strike!':'Strike'),abilityId:selected?.id??'PLAYER_STRIKE',...(selected?{skillKind:'damage' as const}:{}),...(rupture?{rupture}:{}),amount,critical});
           if(selected?.lifestealPct){const restored=compactLifestealRecoveryV2(selected.lifestealPct,{hp:playerHp,maxHp:playerMaxHp,actualDamage:beforeBossHp-bossHp});if(restored>0){playerHp+=restored;push({atMs:now,type:'heal',label:selected.name+' lifesteal',abilityId:'V2_LIFESTEAL:'+selected.id,skillKind:'heal',amount:restored});}}
           if(bossHp<beforeBossHp){compactWayfinderRecordHitV2(classResource);gain('direct_hit',now,selected?.id??'BASIC');ironProc(now,'hit',{abilityName:selected?.name});if(classResource?.offenseCapstoneTimeline)compactTriggerSkillProcV2(classResource,'hit',now,{modifiers:compactModifiers});if(knifeTalents){compactTriggerSkillProcV2(classResource,'hit',now);if(critical)compactKnifeCriticalV2(classResource,compactModifiers,now);}}
         }
         // A DoT snapshots the noncritical, pre-phase-ward strike basis;
         // phase ward is evaluated at the real tick, not twice at cast.
-        if(selected&&bossHp>0)compactApplyPeriodicV2(compactDots,compactDotEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap,!!player.nativeSoloOffense?.opportunist));
+        if(selected&&bossHp>0)compactApplyPeriodicV2(compactDots,compactDotEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap,!!player.nativeSoloOffense?.opportunist,trackRupture));
         if(selected?.interrupt&&targetCasting&&bossHp>0&&compactSkills?.classId!=='IRONWARDEN'){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);}
         // A skill strike is its own hit: offensive classes on cooldown, defensive
         // classes on the first landed strike after their guard or heal.

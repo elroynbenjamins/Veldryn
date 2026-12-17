@@ -6,6 +6,7 @@ on:
       - 'docs/roadmap/remembrance/remembrance-2026-three-day-claims-candidate.sql'
       - 'docs/roadmap/remembrance/remembrance-2026-handover-*.sql'
       - 'docs/roadmap/remembrance/remembrance-2026-redemption-guard-*.sql'
+      - 'tools/remembrance-2026-preview.mjs'
       - '.github/workflows/remembrance-extended-finalizer.yml'
 permissions:
   contents: read
@@ -36,6 +37,14 @@ jobs:
       - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
       - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-2026-extended-finalizer-disposable-ci.sql
       - run: bash docs/roadmap/remembrance/chronicle-2026-extended-finalizer-concurrency-ci.sh
+      - name: Rehearse exact read-only Chronicle preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          before=$(psql -X -qAt -v ON_ERROR_STOP=1 -c 'select count(*) from private.remembrance_chronicle_snapshots')
+          node tools/remembrance-2026-preview.mjs | psql -X -qAt -v ON_ERROR_STOP=1 > "$RUNNER_TEMP/chronicle-preview.json"
+          jq -e '.eligible_accounts==1 and .nonempty_accounts==1 and .invalid_metrics==0 and .duplicate_metric_keys==0 and ([.metric_breakdown[] | select(.key=="dungeonCompletions" and .total==1)]|length)==1' "$RUNNER_TEMP/chronicle-preview.json"
+          test "$before" = "$(psql -X -qAt -v ON_ERROR_STOP=1 -c 'select count(*) from private.remembrance_chronicle_snapshots')"
       - name: Validate append-only voucher guard in a separate disposable database
         run: |
           psql -X -v ON_ERROR_STOP=1 -c 'create database remembrance_guard'

@@ -9,7 +9,7 @@ export interface ChronicleSnapshot {
  capturedAtMs:number;
  metrics:readonly ChronicleMetric[];
 }
-const metricKeys=new Set<ChronicleMetricKey>(['monstersDefeated','foodEaten','oreMined','woodCollected','fishCaught','herbsGathered','itemsCrafted','professionActions','estimatedOnlineSeconds','activitySeconds','activeDays','charactersCreated','craftingActions','scoutingClaims','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted','dungeonCompletions',...CHRONICLE_DURATION_KEYS,...CHRONICLE_SNAPSHOT_KEYS]);
+const metricKeys=new Set<ChronicleMetricKey>(['monstersDefeated','foodEaten','oreMined','woodCollected','fishCaught','herbsGathered','itemsCrafted','professionActions','estimatedOnlineSeconds','activitySeconds','activeDays','recordedActiveDays','longestActiveStreak','charactersCreated','craftingActions','scoutingClaims','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted','dungeonCompletions',...CHRONICLE_DURATION_KEYS,...CHRONICLE_SNAPSHOT_KEYS]);
 const snapshotKeys=new Set<ChronicleMetricKey>(CHRONICLE_SNAPSHOT_KEYS);
 function validTime(value:number){return Number.isSafeInteger(value)&&value>=0;}
 

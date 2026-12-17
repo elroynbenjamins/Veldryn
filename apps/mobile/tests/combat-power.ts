@@ -1,3 +1,4 @@
+import {executeWithPartialHuntRecovery} from '../../../backend/online/solo-hunt-checkpoint-recovery';
 import {createCharacter,newGame,effectiveStats,startCombat,claimActivity,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,eatFood,soloHuntEffectiveStats} from '../src/core/game';
 import {earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
 import {classScaledPower,classScaledRating} from '../src/core/class-stat-identity';
@@ -693,6 +694,90 @@ const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
 equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
 equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
 console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');
+
+ // Server-side recovery must not bypass strict combat invariants or duplicate
+ // already committed HP, food, currency, kill count, cooldowns or timers.
+ const recoveryState:GameState={...reloadedRetaliation,activity:{
+  ...reloadedRetaliation.activity!,progressFraction:.513,combatEnemyHp:144,
+  guardCheckpointReviewV2:undefined,nativeSoloDefenseCheckpointV2:undefined,
+  nativeSoloSupportCheckpointV2:undefined,nativeSustenanceCheckpointV2:undefined,
+ }};
+ const recoveryBefore=JSON.stringify(recoveryState);
+ const recoveryEvents:string[]=[];
+ const fakeResult=(input:GameState)=>({state:input,activity:input.activity,contributions:[]});
+ let recoveryCalls=0;
+ const recovered=executeWithPartialHuntRecovery(recoveryState,'claim',input=>{
+  recoveryCalls++;
+  if(recoveryCalls===1)throw Error('solo_retaliation_incomplete_encounter');
+  equal(input.activity!.progressFraction,0,'retry begins a fresh unfinished encounter');
+  equal(input.activity!.combatEnemyHp,undefined,'enemy HP is derived by engine from the original seed');
+  equal(input.activity!.lastClaimAtMs,recoveryState.activity!.lastClaimAtMs,'no elapsed time dropped or replayed before claim cursor');
+  equal(JSON.stringify(input.character),JSON.stringify(recoveryState.character),'player HP, food configuration, gear and progression preserved');
+  equal(JSON.stringify(input.inventory),JSON.stringify(recoveryState.inventory),'no inventory or food refund');
+  equal(JSON.stringify(input.account),JSON.stringify(recoveryState.account),'no account reward mutation');
+  equal(JSON.stringify(input.activity!.soloHuntRetaliationV2),JSON.stringify(recoveryState.activity!.soloHuntRetaliationV2),'rolling budget preserved');
+  equal(input.activity!.sessionKills,recoveryState.activity!.sessionKills,'kill index remains stable');
+  return fakeResult(input);
+ },event=>recoveryEvents.push(event));
+ equal(recoveryCalls,2,'exactly one retry');
+ equal(recoveryEvents.join(','),'attempt,simulated','successful retry diagnostic');
+ equal(JSON.stringify(recoveryState),recoveryBefore,'original authoritative snapshot unchanged');
+ ok(recovered.message?.includes('Previously saved rewards'),'player gets recovery notice');
+ let normalCalls=0;
+ const normal=fakeResult(recoveryState);
+ equal(executeWithPartialHuntRecovery(recoveryState,'claim',()=>{normalCalls++;return normal;}),normal,'successful ordinary claim unchanged');
+ equal(normalCalls,1,'no retry after normal success');
+ for(const [command,reason] of [['claim','invalid_solo_retaliation_history'],['claim','unrelated_error'],['start','solo_retaliation_incomplete_encounter'],['settings','solo_retaliation_incomplete_encounter']]){
+  let calls=0,caught='';
+  try{executeWithPartialHuntRecovery(recoveryState,command,()=>{calls++;throw Error(reason);});}catch(error){caught=(error as Error).message;}
+  equal(caught,reason,'noneligible errors unchanged');
+  equal(calls,1,'noneligible errors never retry');
+ }
+ for(const change of [{progressFraction:0},{progressFraction:1},{combatEnemyHp:undefined},{combatEnemyHp:0},{soloHuntTreeV2:undefined},{queueGoalCompletedAtMs:procAt}]){
+  let calls=0;
+  try{executeWithPartialHuntRecovery({...recoveryState,activity:{...recoveryState.activity!,...change}},'stop',()=>{calls++;throw Error('solo_retaliation_incomplete_encounter');});}catch{}
+  equal(calls,1,'ineligible checkpoint never retried');
+ }
+ let failedCalls=0,failedReason='';
+ const failedEvents:string[]=[];
+ try{executeWithPartialHuntRecovery(recoveryState,'stop',()=>{failedCalls++;throw Error(failedCalls===1?'solo_retaliation_incomplete_encounter':'retry_failure');},event=>failedEvents.push(event));}catch(error){failedReason=(error as Error).message;}
+ equal(failedCalls,2,'failed retry never loops');
+ equal(failedReason,'solo_retaliation_incomplete_encounter','failed recovery preserves definitive rejection');
+ equal(failedEvents.join(','),'attempt,failed','failed retry diagnostic');
+ equal(JSON.stringify(recoveryState),recoveryBefore,'failed retry never mutates snapshot');
+ console.log('PASS server partial hunt recovery scope, reward custody, strict rejection and single retry');
+
+ // Exercise the real strict simulator, not just the callback contract. A
+ // late checkpoint with the entire monster HP restored models an incompatible
+ // partial-plan save. Use the existing multi-strike retaliation fixture.
+ const originalActivity=longHunt.activity!;
+ const fullEnemyHp=MONSTERS.find(m=>m.id===originalActivity.targetId)!.hp;
+ const mismatched:GameState={...longHunt,character:{...longHunt.character!,currentHp:soloHuntEffectiveStats(longHunt).hp},activity:{
+  ...originalActivity,lastClaimAtMs:procAt,progressFraction:.999999,combatEnemyHp:fullEnemyHp,
+  soloHuntRetaliationV2:[],guardCheckpointReviewV2:undefined,
+  nativeSoloDefenseCheckpointV2:undefined,nativeSoloSupportCheckpointV2:undefined,nativeSustenanceCheckpointV2:undefined,
+ }};
+ const recoveryAt=procAt+1000;
+ const simulateRecovery=(input:GameState)=>{
+  const claim=claimActivity(input,recoveryAt);
+  return {...claim,activity:claim.state.activity,contributions:[]};
+ };
+ // Synthetic fixture must actually hit the engine invariant; a successful
+ // first execution would not exercise the server retry.
+ let realReason='';
+ try{simulateRecovery(mismatched);}catch(error){realReason=(error as Error).message;}
+ equal(realReason,'solo_retaliation_incomplete_encounter','real simulator rejects a mismatched unfinished checkpoint');
+ const freshActivity={...mismatched.activity!,progressFraction:0};
+ delete freshActivity.combatEnemyHp;
+ const expectedRecovery=simulateRecovery({...mismatched,activity:freshActivity});
+ const realRecoveryEvents:string[]=[];
+ const realRecovered=executeWithPartialHuntRecovery(mismatched,'claim',simulateRecovery,event=>realRecoveryEvents.push(event));
+ equal(realRecoveryEvents.join(','),'attempt,simulated','real engine takes bounded recovery path');
+ equal(JSON.stringify(realRecovered.state),JSON.stringify(expectedRecovery.state),'recovered state equals normal fresh-encounter simulation');
+ equal(JSON.stringify(realRecovered.reward),JSON.stringify(expectedRecovery.reward),'no invented rewards from failed checkpoint');
+ console.log('PASS real simulator rejects mismatched partial HP and server retry matches fresh-encounter settlement');
+
+
 // Split an unfinished compact fight at a real hit without changing the saved
 // build or encounter seed. Subsequent HP and reward accounting must agree.
 const compactReplay:GameState={...longHunt,activity:{...longHunt.activity!,soloHuntTreeV2:{...longHunt.activity!.soloHuntTreeV2!,effects:{maxHpFlat:500},compactSkills:focusProfile}}};
@@ -757,3 +842,44 @@ equal(shieldFirst.reward.kills+shieldResumed.reward.kills,shieldWhole.reward.kil
 ok(Math.abs((shieldResumed.reward.endHp??0)-(shieldWhole.reward.endHp??0))<1e-6,'shield settlement retains actual HP across reload');
 ok(Math.abs((shieldResumed.reward.nextCombatEnemyHp??0)-(shieldWhole.reward.nextCombatEnemyHp??0))<1e-6,'reflection damage is not repeated on replay');
 console.log('PASS Ironwarden shield-only hunt reflection and Guard Mark persistence');
+
+// Production-shaped but synthetic legacy-level Dreadguard checkpoint: the
+// support recovery receipts showed a near-complete Frostwolf fight with a
+// mixed physical/shadow/periodic/heal profile and 1440 raw retaliation bps.
+// Never copy a player's identity, inventory, timestamps or actual save here.
+const frostProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'DREADGUARD',selectedIds:['DG_CHALLENGE:v2:1','DG_SUSTAIN:v2:0','DG_BIND:v2:1'],direct:[
+ {id:'DG_CHALLENGE:v2:1',name:'Dread Challenge',damage:[{coeff:.75,channel:'physical'}],priority:95,cooldownMs:9000},
+ {id:'DG_BIND:v2:1',name:'Binding Chain',damage:[{coeff:.95,channel:'shadow'}],dots:[{coeff:.12,channel:'physical',tickMs:2000,durationMs:4000}],priority:70,cooldownMs:6500}
+],support:[{id:'DG_SUSTAIN:v2:0',name:'Grim Resolve',effects:[{kind:'heal',bonus:.25,coeff:4.0176,belowHpPct:.4}],priority:90,condition:'below50',cooldownMs:7500}],timedSupport:true,statBonus:{hp:.05,speed:0,attack:0,defense:0,healing:0,accuracy:0,critChance:0,critMultiplier:0},unresolved:[],passiveRanks:{}};
+assertCompactRuntimeSupportV2(frostProfile,'hunt');
+const frostEffects={hasteBps:600,maxHpFlat:15,attackFlat:10,accuracyBps:600,defenseFlat:-2,critChanceBps:25,retaliationBps:1440,shadowDamageBps:1800,healingPowerFlat:-2,damageReductionBps:350};
+const frostBase=regionalCombatFixture({regionId:'THAWGATE',regionName:'Frostmarch',monsterId:'FROSTWOLF',level:63,tier:'T5',foodId:'FROSTED_ICEFIN'},'prepared','DREADGUARD');
+frostBase.account.longTermAccountScopeId='synthetic-frost-retaliation';
+frostBase.character!.currentHp=effectiveStats(frostBase,frostEffects,frostProfile).hp;
+frostBase.inventory.stacks=[{itemId:'FROSTED_ICEFIN',quantity:1000}];
+const frostStart=1000000;
+const frostHunt:GameState={...frostBase,activity:{kind:'combat',targetId:'FROSTWOLF',startedAtMs:frostStart,lastClaimAtMs:frostStart,sessionKills:0,combatTacticId:'balanced',soloHuntRetaliationV2:[],soloHuntTreeV2:{accountId:'synthetic-frost-retaliation',characterId:frostBase.character!.id,buildRevision:1,effects:frostEffects,compactSkills:frostProfile}}};
+let frostPartialAt=0;
+for(let i=1;i<=180;i++){
+ const at=frostStart+i*1000,reward=previewActivityReward(frostHunt,at);
+ if(reward.stoppedReason||reward.kills>0)break;
+ if((reward.nextProgressFraction??0)>.8&&(reward.nextCombatEnemyHp??0)>0)frostPartialAt=at;
+}
+ok(frostPartialAt>frostStart,'Frostwolf retaliation resume fixture reaches a late living partial enemy');
+const frostPartial=claimActivity(frostHunt,frostPartialAt);
+equal(frostPartial.reward.kills,0,'Late partial encounter never awards an early kill');
+const frostReload=JSON.parse(JSON.stringify(frostPartial.state)) as GameState;
+const frostSaved=JSON.stringify(frostReload);
+const frostEnd=frostPartialAt+3*3600000;
+const frostOfflinePreview=previewActivityReward(frostReload,frostEnd);
+equal(JSON.stringify(frostReload),frostSaved,'Offline reward preview must not modify the saved checkpoint');
+const frostOfflineClaim=claimActivity(frostReload,frostEnd);
+ok(frostOfflineClaim.reward.kills>0,'Resumed Frostwolf checkpoint can settle subsequent kills');
+equal(frostOfflineClaim.reward.kills,frostOfflinePreview.kills,'Reloaded mixed Dreadguard profile: preview and settlement kills');
+equal(frostOfflineClaim.reward.xp,frostOfflinePreview.xp,'Reloaded mixed Dreadguard profile: preview and settlement XP');
+equal(frostOfflineClaim.reward.gold,frostOfflinePreview.gold,'Reloaded mixed Dreadguard profile: preview and settlement Gold');
+equal(frostOfflineClaim.reward.nextCombatEnemyHp,frostOfflinePreview.nextCombatEnemyHp,'Reloaded mixed Dreadguard profile: enemy HP');
+const badFrost={...frostReload,activity:{...frostReload.activity!,soloHuntRetaliationV2:[{atMs:frostPartialAt+60000,amount:1}]}};
+let invalidHistory=false;try{claimActivity(badFrost,frostPartialAt+1000);}catch(e){invalidHistory=e instanceof Error&&e.message==='invalid_solo_retaliation_history';}
+ok(invalidHistory,'Authoritative settlement still rejects future retaliation history; presentation recovery must not bypass it');
+console.log('PASS production-shaped synthetic Frostwolf retaliation checkpoint, offline replay and strict history rejection');

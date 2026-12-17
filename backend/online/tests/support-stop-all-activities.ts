@@ -3,7 +3,7 @@ import {createCharacter,newGame,startGathering} from '../../../apps/mobile/src/c
 import {executeGameCommand} from '../../../apps/mobile/src/core/game-commands';
 import {totalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import type {GameState} from '../../../apps/mobile/src/core/types';
-import type {GameplayServices} from '../gameplay';
+import {gameplayHandler,type GameplayServices} from '../gameplay';
 import {recoverStopAllActivities,planStopAllActivities,assertStopAllBoundary,supportStopAllHandler,SUPPORT_STOP_ALL_PREFIX} from '../support-stop-all-activities';
 
 const accountId='12345678-1234-4234-8234-123456789010',requestId='12345678-1234-4234-8234-123456789011';
@@ -71,6 +71,19 @@ async function main(){
  const request=(token:string)=>new Request('https://example.invalid/gameplay?view=support-stop-all',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(job)});
  assert.equal((await supportStopAllHandler(service,'fixture-service-secret',false)(request('fixture-service-secret'))).status,404);
  assert.equal((await supportStopAllHandler(service,'fixture-service-secret',true)(request('fixture-player-token'))).status,403);
+ // Public commands cannot occupy the reserved support receipt namespace.
+ // Internal commands must use that namespace and cannot perform arbitrary actions.
+ let unauthorizedRpcCalls=0;
+ const fencedService={rpc:async()=>{unauthorizedRpcCalls++;throw Error('unexpected_rpc');}} as unknown as GameplayServices;
+ const auth=async()=>({accountId,adminQa:false});
+ const publicHandler=gameplayHandler(fencedService,auth);
+ const internalHandler=gameplayHandler(fencedService,auth,true);
+ const gameRequest=(requestId:string,type:string)=>new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer fixture-token'},body:JSON.stringify({expectedVersion:7,requestId,command:{type}})});
+ for(const response of [await publicHandler(gameRequest(SUPPORT_STOP_ALL_PREFIX+'fixture_7_0','stop')),await internalHandler(gameRequest('ordinary_fixture_7','stop')),await internalHandler(gameRequest(SUPPORT_STOP_ALL_PREFIX+'fixture_7_1','claim'))]){
+  assert.equal(response.status,400);
+  assert.equal((await response.json()).error,'invalid_request');
+ }
+ assert.equal(unauthorizedRpcCalls,0,'receipt namespace and internal command fences reject before any RPC');
  assert.ok(audit.some(e=>e.event==='support_stop_all_completed'));
  console.log('PASS support stop-all settlement order, normal reward engine, attribution, guards, stale revision, lost response and service authorization');
 }

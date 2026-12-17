@@ -5,10 +5,11 @@ import type {GatherDef,Recipe} from '../content/skills';
 import type {MonsterDef} from '../content/monsters';
 import {MONSTERS} from '../content/monsters';
 import {GATHERING} from '../content/skills';
+import {MINING_ESSENCE_BY_ZONE} from '../content/mining-essence';
 import {HERB_NODES,HERBALISM_ESSENCE_BY_ZONE,herbalismInsightMultiplier,herbalismMethod} from '../content/herbalism';
 import {GATHER_TIME_SCALE,COMBAT_TIME_SCALE,combatSustainProjection} from './game';
 import {environmentEffect,environmentEffectForActivity,environmentForZone} from './world-weather';
-import {gatheringPacing,gatheringToolSkillXpMultiplier} from './gathering-tools';
+import {gatheringPacing,gatheringToolSkillXpMultiplier,gatheringToolRarityChanceMultiplier} from './gathering-tools';
 import {clampGatheringActionSeconds} from './gathering-tool-rolls';
 import {dailySupplySpeedMultiplier} from './daily-supplies';
 import {currentActionXpFactor} from './seasonal-action-xp';
@@ -124,6 +125,12 @@ export function currentGatheringSpeedFactor(state:GameState,nowMs:number){
  const guild=WINTER_HEARTH_GUILD_RELEASED?winterHearthBonusesAt(state.winterHearthBonusWindows??[],nowMs).gatheringSpeedBps:0;
  return (supply+candy-1)*(1+guild/10000)*frostfallRedeemFactor(state.frostfallRedeemWindow,nowMs);
 }
+function gatheringEssenceRate(state:GameState,definition:GatherDef,actions:number,dropMultiplier:number,methodMultiplier:number,herbLevel:number){
+ const herb=definition.skillId==='herbalism';
+ const essence=herb?HERBALISM_ESSENCE_BY_ZONE[definition.zoneId]:definition.skillId==='mining'?MINING_ESSENCE_BY_ZONE[definition.zoneId]:undefined;
+ const factor=herb?methodMultiplier*herbalismInsightMultiplier(herbLevel):definition.skillId==='mining'?gatheringToolRarityChanceMultiplier(state,'mining'):1;
+ return {rareItemId:essence?.itemId,rareItemsPerHour:essence?actions*Math.min(1,essence.baseChance*factor*dropMultiplier):undefined};
+}
 export function gatheringBalanceProjection(state:GameState,activity:GatherDef,offlineHours:number,nowMs=Date.now()):GatheringBalanceProjection{
   const affinity=skillAffinityModifiers(state.character?.classId,activity.skillId);
   const environment=environmentForZone(activity.zoneId),effect=environmentEffect(activity.skillId,environment),pacing=gatheringPacing(state,activity),permanent=characterPermanentMultipliers(state),mastery=professionMasteryMultipliers(activity.id,state.account.professionMasteryByAction?.[activity.id]),rank=professionMasteryRankProgress(activity.id,state.account.professionMasteryByAction?.[activity.id]);
@@ -136,8 +143,8 @@ export function gatheringBalanceProjection(state:GameState,activity:GatherDef,of
   const runtimeItemsPerHour=actionsPerHour*meanItems*effect.itemMultiplier*(method?.yieldMultiplier??1)*permanent.gatheringYieldMultiplier*mastery.yield;
   const authoredMeanItemsPerHour=runtimeItemsPerHour;
   const xpPerHour=actionsPerHour*activity.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*permanent.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*gatheringToolSkillXpMultiplier(state,activity.skillId)*currentActionXpFactor(state,nowMs,'skill'),capActions=Math.floor(Math.max(0,offlineHours)*3600/cycleSeconds);
-  const essence=activity.skillId==='herbalism'?HERBALISM_ESSENCE_BY_ZONE[activity.zoneId]:undefined,rareItemsPerHour=essence?actionsPerHour*Math.min(1,essence.baseChance*(method?.rareFindMultiplier??1)*herbalismInsightMultiplier(herbLevel)*effect.dropChanceMultiplier*permanent.dropChanceMultiplier):undefined;
-  return {cycleSeconds,actionsPerHour,runtimeItemsPerHour,authoredMeanItemsPerHour,xpPerHour,capActions,capItems:Math.floor(capActions*meanItems*effect.itemMultiplier*(method?.yieldMultiplier??1)*permanent.gatheringYieldMultiplier*mastery.yield),capXp:Math.floor(capActions*activity.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*permanent.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*gatheringToolSkillXpMultiplier(state,activity.skillId)*currentActionXpFactor(state,nowMs,'skill')),pacing,mastery,rank,masteryBonus:professionMasteryActiveBonusText(state,activity.id),levelPace:skillLevelPace(state,activity.skillId,xpPerHour),herbalismMethod:method,rareItemId:essence?.itemId,rareItemsPerHour};
+  const rare=gatheringEssenceRate(state,activity,actionsPerHour,effect.dropChanceMultiplier*permanent.dropChanceMultiplier,method?.rareFindMultiplier??1,herbLevel);
+  return {cycleSeconds,actionsPerHour,runtimeItemsPerHour,authoredMeanItemsPerHour,xpPerHour,capActions,capItems:Math.floor(capActions*meanItems*effect.itemMultiplier*(method?.yieldMultiplier??1)*permanent.gatheringYieldMultiplier*mastery.yield),capXp:Math.floor(capActions*activity.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*permanent.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*gatheringToolSkillXpMultiplier(state,activity.skillId)*currentActionXpFactor(state,nowMs,'skill')),pacing,mastery,rank,masteryBonus:professionMasteryActiveBonusText(state,activity.id),levelPace:skillLevelPace(state,activity.skillId,xpPerHour),herbalismMethod:method,...rare};
 }
 
 export function activeGatheringRuntimeProjection(state:GameState,nowMs=Date.now()){
@@ -150,14 +157,14 @@ export function activeGatheringRuntimeProjection(state:GameState,nowMs=Date.now(
   const herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=definition.skillId==='herbalism'?herbalismMethod(activity.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;
   const specialtySpeed=definition.skillId==='fishing'?permanent.fishingSpeedMultiplier:definition.skillId==='herbalism'?permanent.herbalismSpeedMultiplier:1;
   const cycleSeconds=clampGatheringActionSeconds(definition.seconds*GATHER_TIME_SCALE*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(permanent.gatheringSpeedMultiplier*currentGatheringSpeedFactor(state,nowMs)*specialtySpeed*mastery.speed*affinity.speedMultiplier));
-  const actionsPerHour=3600/cycleSeconds,meanItems=(definition.min+definition.max)/2,essence=definition.skillId==='herbalism'?HERBALISM_ESSENCE_BY_ZONE[definition.zoneId]:undefined;
+  const actionsPerHour=3600/cycleSeconds,meanItems=(definition.min+definition.max)/2;
   return {
     definition,
     cycleSeconds,
     actionsPerHour,
     itemsPerHour:actionsPerHour*meanItems*effect.itemMultiplier*(method?.yieldMultiplier??1)*permanent.gatheringYieldMultiplier*mastery.yield,
     xpPerHour:actionsPerHour*definition.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*permanent.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*gatheringToolSkillXpMultiplier(state,definition.skillId)*currentActionXpFactor(state,nowMs,'skill'),
-    herbalismMethod:method,rareItemId:essence?.itemId,rareItemsPerHour:essence?actionsPerHour*Math.min(1,essence.baseChance*(method?.rareFindMultiplier??1)*herbalismInsightMultiplier(herbLevel)*effect.dropChanceMultiplier*permanent.dropChanceMultiplier):undefined,
+    herbalismMethod:method,...gatheringEssenceRate(state,definition,actionsPerHour,effect.dropChanceMultiplier*permanent.dropChanceMultiplier,method?.rareFindMultiplier??1,herbLevel),
   };
 }
 
@@ -189,7 +196,9 @@ export function acquisitionProjectionForDestination(state:GameState,itemId:strin
     const monster=MONSTERS.find(row=>row.id===destination.monsterId),drop=monster?.drops.find(row=>row.itemId===itemId);
     if(!monster||!drop)return undefined;
     const hunt=!monster.boss?combatSustainProjection(state,monster.id):undefined;
-    const combat=hunt??combatBaselineProjection(monster),expectation=dropExpectation(drop.chance,drop.min,drop.max,combat.killsPerHour),rate=expectation.expectedQuantityPerHour;
+    const combat=hunt??combatBaselineProjection(monster);
+    const weather=state.activity?.kind==='combat'&&state.activity.targetId===monster.id?environmentEffectForActivity(state.activity).effect:environmentEffect('combat',environmentForZone(monster.zone));
+    const expectation=dropExpectation(drop.chance*(hunt?weather.dropChanceMultiplier*characterPermanentMultipliers(state).dropChanceMultiplier:1),drop.min,drop.max,combat.killsPerHour),rate=expectation.expectedQuantityPerHour;
     return rate>0?{sourceKind:'combat',sourceId:monster.id,quantityPerHour:rate,etaSeconds:needed/rate*3600,basis:hunt?'current':'base',chance:expectation.chance,oneIn:expectation.oneIn}:undefined;
   }
   if(destination.kind==='dungeon'&&destination.dungeonId){

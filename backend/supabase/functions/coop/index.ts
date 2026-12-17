@@ -54372,7 +54372,7 @@ var REMEMBRANCE_2026 = {
   startsAtMs: Date.UTC(2026, 11, 29),
   revealAtMs: Date.UTC(2026, 11, 31),
   endsAtMs: Date.UTC(2027, 0, 5),
-  claimsEndAtMs: Date.UTC(2027, 0, 12),
+  claimsEndAtMs: Date.UTC(2027, 0, 8),
   sourceEventIds: ["EVT_ANNUAL_010_2026", "EVT_ANNUAL_012_2026"],
   includeActiveDays: false
 };
@@ -54406,6 +54406,14 @@ var REMEMBRANCE_CATALOG_2026 = Object.freeze([
   ...veilbreak.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_010_2026" })),
   ...frostfall.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_012_2026" }))
 ]);
+
+// ../apps/mobile/src/content/remembrance-view.ts
+var CHRONICLE_DURATION_KEYS = ["duration_combat", "duration_mining", "duration_woodcutting", "duration_fishing", "duration_herbalism", "duration_smithing", "duration_cooking", "duration_tailoring", "duration_enchanting", "duration_alchemy", "duration_faith", "duration_training", "duration_exploration"];
+var CHRONICLE_SNAPSHOT_KEYS = ["charactersOwned", "highestCombatLevel", "petsOwned", "companionsOwned", "uniqueBossesDefeated", "uniqueMonstersUnlocked", "highestSkillLevel", "totalSkillLevels"];
+
+// online/remembrance-chronicle.ts
+var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "foodEaten", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "charactersCreated", "craftingActions", "scoutingClaims", "explorationRoutesCompleted", "explorationSurveysCompleted", "companionMissionsCompleted", "companionTrainingCompleted", "dungeonCompletions", ...CHRONICLE_DURATION_KEYS, ...CHRONICLE_SNAPSHOT_KEYS]);
+var snapshotKeys = new Set(CHRONICLE_SNAPSHOT_KEYS);
 
 // online/gameplay.ts
 init_progression();

@@ -69385,7 +69385,7 @@ var REMEMBRANCE_2026 = {
   startsAtMs: Date.UTC(2026, 11, 29),
   revealAtMs: Date.UTC(2026, 11, 31),
   endsAtMs: Date.UTC(2027, 0, 5),
-  claimsEndAtMs: Date.UTC(2027, 0, 12),
+  claimsEndAtMs: Date.UTC(2027, 0, 8),
   sourceEventIds: ["EVT_ANNUAL_010_2026", "EVT_ANNUAL_012_2026"],
   includeActiveDays: false
 };
@@ -69519,8 +69519,13 @@ function redeemRemembranceReward(previous, rewardId, context) {
   } } };
 }
 
+// ../apps/mobile/src/content/remembrance-view.ts
+var CHRONICLE_DURATION_KEYS = ["duration_combat", "duration_mining", "duration_woodcutting", "duration_fishing", "duration_herbalism", "duration_smithing", "duration_cooking", "duration_tailoring", "duration_enchanting", "duration_alchemy", "duration_faith", "duration_training", "duration_exploration"];
+var CHRONICLE_SNAPSHOT_KEYS = ["charactersOwned", "highestCombatLevel", "petsOwned", "companionsOwned", "uniqueBossesDefeated", "uniqueMonstersUnlocked", "highestSkillLevel", "totalSkillLevels"];
+
 // online/remembrance-chronicle.ts
-var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "foodEaten", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "charactersCreated"]);
+var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "foodEaten", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "charactersCreated", "craftingActions", "scoutingClaims", "explorationRoutesCompleted", "explorationSurveysCompleted", "companionMissionsCompleted", "companionTrainingCompleted", "dungeonCompletions", ...CHRONICLE_DURATION_KEYS, ...CHRONICLE_SNAPSHOT_KEYS]);
+var snapshotKeys = new Set(CHRONICLE_SNAPSHOT_KEYS);
 function validTime(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
@@ -69536,7 +69541,7 @@ async function readRemembranceChronicle(input) {
   const start = Math.max(Date.UTC(REMEMBRANCE_2026.year, 0, 1), accountCreatedAtMs), seen = /* @__PURE__ */ new Set();
   const metrics = [];
   for (const metric of snapshot2.metrics) {
-    if (!metric || !metricKeys.has(metric.key) || seen.has(metric.key) || !Number.isSafeInteger(metric.value) || metric.value < 0 || !validTime(metric.trackedSinceMs) || metric.trackedSinceMs < start || metric.trackedSinceMs >= REMEMBRANCE_2026.revealAtMs || metric.coverage !== "complete" && metric.coverage !== "partial" || metric.coverage === "complete" && metric.trackedSinceMs !== start) throw Error("chronicle_invalid_metric");
+    if (!metric || !metricKeys.has(metric.key) || seen.has(metric.key) || !Number.isSafeInteger(metric.value) || metric.value < 0 || !validTime(metric.trackedSinceMs) || metric.trackedSinceMs < start || metric.trackedSinceMs >= REMEMBRANCE_2026.revealAtMs || metric.coverage !== "complete" && metric.coverage !== "partial" && metric.coverage !== "snapshot" || snapshotKeys.has(metric.key) !== (metric.coverage === "snapshot") || metric.coverage === "complete" && metric.trackedSinceMs !== start) throw Error("chronicle_invalid_metric");
     seen.add(metric.key);
     if (metric.key === "activeDays" && !REMEMBRANCE_2026.includeActiveDays) continue;
     metrics.push({ key: metric.key, value: metric.value, coverage: metric.coverage, trackedSinceMs: metric.trackedSinceMs });

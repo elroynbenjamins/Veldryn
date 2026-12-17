@@ -236,6 +236,25 @@ async function main(){
  assert.equal(selectedPlayer.combatV2.specializationId,'v2:spec:wayfinder:deadeye');
  assert.ok(selectedPlayer.abilities.some((a:{id:string})=>a.id==='SK2_HEARTSEEKER:v2:0'));
  assert.ok(!selectedPlayer.abilities.some((a:{id:string})=>a.id==='WF_SHOT'),'unselected legacy abilities are removed');
+ // A single-effect Wayfinder direct build provides a matched story-boss
+ // timeline with enough strikes to verify the talent's exact fifth-hit rule.
+ const arrowsBase=compileGameplayCompactSkillsV2('WAYFINDER',40,{specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{'v2:passive:wayfinder:quick_nock':1},signaturePassiveIds:[]});
+ const arrowsTalent={...arrowsBase,passiveRanks:{'v2:passive:wayfinder:relentless_arrows':3}};
+ assertCompactRuntimeSupportV2(arrowsTalent,'story');
+ const arrowBoss={...SAND_TYRANT_ENCOUNTER,hp:1000000,attack:10};
+ const arrowPlayer={...durable,classId:'WAYFINDER' as const,attack:30,offense:30,power:30,critChance:0};
+ const plainArrowFight=simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:arrowsBase},'relentless-story');
+ const talentArrowFight=simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:arrowsTalent},'relentless-story');
+ const directHits=(fight:typeof plainArrowFight)=>fight.events.filter(e=>e.type==='player_hit'&&(e.abilityId==='PLAYER_STRIKE'||arrowsBase.selectedIds.includes(e.abilityId??'')));
+ const unboosted=directHits(plainArrowFight),boosted=directHits(talentArrowFight);
+ assert.ok(Math.min(unboosted.length,boosted.length)>=10,'two fifth-hit cycles in the actual story lane');
+ for(let i=0;i<10;i++){
+  assert.equal(unboosted[i].atMs,boosted[i].atMs);
+  if((i+1)%5===0)assert.ok(boosted[i].amount!>unboosted[i].amount!,'fifth direct story hit is boosted');
+  else assert.equal(boosted[i].amount,unboosted[i].amount,'non-proc damage unchanged');
+ }
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:JSON.parse(JSON.stringify(arrowsTalent))},'relentless-story'),talentArrowFight);
+ console.log('PASS Wayfinder Relentless Arrows actual story hits and deterministic frozen replay');
  const compact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,selectedSkills);
  const executeBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed);
  assert.ok(executeBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'authored execute resolves in the story fight');

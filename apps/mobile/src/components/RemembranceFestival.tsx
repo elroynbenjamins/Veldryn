@@ -7,6 +7,8 @@ import {REMEMBRANCE_2026,REMEMBRANCE_VOUCHERS,type RemembranceKind} from '../con
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {remembranceHero,remembranceHeroHasTitle,remembranceTickets} from '../theme/remembrance-visuals';
 import {RemembranceFireworks} from './RemembranceFireworks';
+import {RemembranceStory} from './RemembranceStory';
+import {storyMetricDate as date,storyMetricValue as metricValue} from '../content/remembrance-story';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {localizeGameplay} from '../i18n/gameplay';
 import {remembranceText,type RemembranceTextKey} from '../i18n/remembrance';
@@ -31,20 +33,14 @@ const chronicleGroups:readonly {label:RemembranceTextKey;icon:UiIconName;keys:re
  {label:'progression',icon:'character',keys:['charactersCreated','charactersOwned','highestCombatLevel','petsOwned','companionsOwned']},
  {label:'time',icon:'calendar',keys:['estimatedOnlineSeconds','activitySeconds',...CHRONICLE_DURATION_KEYS]},
 ];
-const date=(value:number,language:string)=>new Date(value).toLocaleDateString(language,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
-function metricValue(metric:ChronicleMetric,language:string){
- if(metric.key==='estimatedOnlineSeconds'||metric.key==='activitySeconds'||metric.key.startsWith('duration_')){
-  const hours=Math.floor(metric.value/3600),minutes=Math.floor((metric.value%3600)/60);
-  return hours===0&&minutes===0?metric.value.toLocaleString(language)+'s':hours.toLocaleString(language)+'h '+minutes.toLocaleString(language)+'m';
- }
- return metric.value.toLocaleString(language);
-}
-
 /** Reusable in the private Account archive. No local clock or local save may
  * change a server-sealed Chronicle into a revealed one. */
-export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
+export function RemembranceChroniclePanel({view,reduceMotion=true,storyRequested=false,onStoryDismiss}:{view:ChronicleView;reduceMotion?:boolean;storyRequested?:boolean;onStoryDismiss?:()=>void}){
  const C=useGameTheme(),language=useGameLanguage(),t=(key:RemembranceTextKey)=>remembranceText(language,key);
  const {width,fontScale}=useWindowDimensions(),compact=width<360||fontScale>=1.2;
+ const [storyOpen,setStoryOpen]=useState(false);
+ useEffect(()=>{if(view.status!=='ready'){setStoryOpen(false);return;}if(storyRequested)setStoryOpen(true);},[storyRequested,view.status]);
+ const closeStory=()=>{setStoryOpen(false);onStoryDismiss?.();};
  if(view.status==='sealed'){
   const minutes=Math.max(0,Math.ceil((view.revealsAtMs-view.serverNowMs)/60000));
   const remaining=Math.floor(minutes/1440)+'d '+Math.floor(minutes%1440/60)+'h '+minutes%60+'m';
@@ -60,8 +56,14 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
  // The 2026 policy also filters active days on display as defense in depth.
  const metrics=view.metrics.filter(metric=>metric.key!=='activeDays');
  const durations=metrics.filter(metric=>metric.key.startsWith('duration_')).sort((a,b)=>b.value-a.value||a.key.localeCompare(b.key));
- const favourite=durations[0]&&durations[0].value>0&&(durations.length===1||durations[0].value>durations[1].value)?durations[0]:null;
+ const favourite=durations[0]&&durations[0].value>0&&durations.every(m=>m.trackedSinceMs===durations[0].trackedSinceMs&&m.coverage===durations[0].coverage)&&(durations.length===1||durations[0].value>durations[1].value)?durations[0]:null;
  return <View style={s.stack}>
+  <Panel accentColor={C.selectionLine} style={s.recapPanel}>
+   <View style={s.detailRow}>{remembranceTickets.chronicle?<Image source={remembranceTickets.chronicle} style={s.chronicleTicket} resizeMode="contain"/>:<UiIcon name="calendar" size={44}/>}<View style={s.flex}><Text style={[s.eyebrow,{color:C.accent}]}>{t('storyPrivate')}</Text><Text style={[s.heading,{color:C.text}]}>{t('storyOpening')}</Text><Text style={[s.copy,{color:C.muted}]}>{t('summaryReady')}</Text></View></View>
+   <GameButton title={t('storyReplay')} onPress={()=>setStoryOpen(true)}/>
+  </Panel>
+  {storyOpen?<RemembranceStory view={view} reduceMotion={reduceMotion} onClose={closeStory}/>:null}
+  <Text accessibilityRole="header" style={[s.eyebrow,{color:C.accent}]}>{t('storyDetails')}</Text>
   <Panel accentColor={C.selectionLine}>
    <View style={s.detailRow}><UiIcon name="calendar" size={30}/><View style={s.flex}>
     <Text style={[s.eyebrow,{color:C.accent}]}>{t('chronicle')} · {view.year}</Text>
@@ -101,7 +103,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  const C=useGameTheme(),language=useGameLanguage(),t=(key:RemembranceTextKey)=>remembranceText(language,key),gl=(value:string)=>localizeGameplay(language,value);
  const [tab,setTab]=useState<Tab>('year'),[kind,setKind]=useState<RemembranceKind>('pet'),[selected,setSelected]=useState<string|null>(null),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false);
  const lock=useRef(false),mounted=useRef(true),scrollRef=useRef<ScrollViewInstance>(null);
- const [opened,setOpened]=useState(false),[seenLoaded,setSeenLoaded]=useState(false),[celebrate,setCelebrate]=useState(false),[systemReduceMotion,setSystemReduceMotion]=useState(true);
+ const [opened,setOpened]=useState(false),[seenLoaded,setSeenLoaded]=useState(false),[celebrate,setCelebrate]=useState(false),[systemReduceMotion,setSystemReduceMotion]=useState(true),[storyRequested,setStoryRequested]=useState(false);
  const revealKey='veldryn:remembrance:opened:'+view.accountId+':'+view.year;
  const [foreground,setForeground]=useState(AppState.currentState==='active');
  useEffect(()=>{
@@ -109,7 +111,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
   return()=>subscription.remove();
  },[]);
  useEffect(()=>{
-  let active=true;setSeenLoaded(false);setOpened(false);setCelebrate(false);
+  let active=true;setSeenLoaded(false);setOpened(false);setCelebrate(false);setStoryRequested(false);
   void AsyncStorage.getItem(revealKey).then(value=>{if(active)setOpened(value==='1')}).catch(()=>{}).finally(()=>{if(active)setSeenLoaded(true)});
   return()=>{active=false};
  },[revealKey]);
@@ -121,8 +123,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  useEffect(()=>{if(reduceMotion||systemReduceMotion||!foreground||tab!=='year'||view.chronicle.status!=='ready')setCelebrate(false)},[reduceMotion,systemReduceMotion,foreground,tab,view.chronicle.status]);
  const openSummary=()=>{
   if(!seenLoaded||opened||view.chronicle.status!=='ready'||stale)return;
-  setOpened(true);void AsyncStorage.setItem(revealKey,'1').catch(()=>{});
-  if(!reduceMotion&&!systemReduceMotion&&foreground)setCelebrate(true);
+  setOpened(true);setStoryRequested(true);void AsyncStorage.setItem(revealKey,'1').catch(()=>{});
  };
 
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
@@ -168,7 +169,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
    {view.chronicle.status==='ready'&&!opened?<Panel accentColor={C.selectionLine}>
     <View style={s.detailRow}>{remembranceTickets.chronicle?<Image source={remembranceTickets.chronicle} style={s.chronicleTicket} resizeMode="contain"/>:<UiIcon name="calendar" size={44}/>}<View style={s.flex}><Text style={[s.heading,{color:C.text}]}>{t('chronicle')}</Text><Text style={[s.copy,{color:C.muted}]}>{t('summaryReady')}</Text></View></View>
     <GameButton title={t('openSummary')} disabled={!seenLoaded||stale} onPress={openSummary}/>
-   </Panel>:<RemembranceChroniclePanel view={view.chronicle}/>}
+   </Panel>:<RemembranceChroniclePanel view={view.chronicle} reduceMotion={reduceMotion} storyRequested={storyRequested} onStoryDismiss={()=>setStoryRequested(false)}/>}
    <Panel><Text style={[s.eyebrow,{color:C.muted}]}>{t('vouchers')}</Text><View style={[s.vouchers,!two&&s.vouchersStack]}>{kinds.map(k=><Pressable key={k} accessibilityRole="button" accessibilityLabel={t(k)+' '+view.remaining[k]+'/'+REMEMBRANCE_VOUCHERS[k]} onPress={()=>{setKind(k);changeTab('shop')}} style={[s.voucher,!two&&s.voucherRow,{backgroundColor:C.panel2,borderColor:C.line}]}>
     {remembranceTickets[k]?<Image accessible={false} source={remembranceTickets[k]} style={[s.ticket,!two&&s.ticketCompact]} resizeMode="contain"/>:null}
     <View style={[s.voucherCopy,!two&&s.voucherCopyRow]}><Text style={[s.large,{color:view.remaining[k]>0?C.accent:C.muted}]}>{view.remaining[k]}/{REMEMBRANCE_VOUCHERS[k]}</Text><Text style={[s.meta,{color:C.text,textAlign:two?'center':'left'}]}>{t(k)}</Text></View>
@@ -215,7 +216,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  </ScrollView>{celebrate&&!reduceMotion&&!systemReduceMotion&&foreground&&tab==='year'?<RemembranceFireworks onComplete={()=>setCelebrate(false)}/>:null}</View>;
 }
 const s=StyleSheet.create({
- artHero:{borderWidth:1,borderRadius:10,overflow:'hidden'},heroGraphic:{width:'100%',aspectRatio:900/318},heroDate:{fontSize:11,fontWeight:'700',textAlign:'center',paddingHorizontal:6,paddingVertical:7},sealedTicket:{width:108,height:74},
+ recapPanel:{paddingVertical:16,gap:12},artHero:{borderWidth:1,borderRadius:10,overflow:'hidden'},heroGraphic:{width:'100%',aspectRatio:900/318},heroDate:{fontSize:11,fontWeight:'700',textAlign:'center',paddingHorizontal:6,paddingVertical:7},sealedTicket:{width:108,height:74},
  root:{flex:1,minHeight:0,position:'relative'},ticket:{width:'100%',height:50},ticketCompact:{width:70,height:44},chronicleTicket:{width:88,height:66},
  page:{padding:10,gap:10,paddingBottom:24},stack:{gap:10},flex:{flex:1,minWidth:0,gap:4},
  hero:{minHeight:152,justifyContent:'flex-end',overflow:'hidden',borderRadius:10,borderWidth:1},heroImage:{borderRadius:10},shade:{position:'absolute',top:0,right:0,bottom:0,left:0,backgroundColor:'rgba(12,13,28,0.58)'},heroCopy:{padding:14,gap:4},

@@ -108,7 +108,9 @@ console.log('PASS: production/staging client capability, exact source reward pro
 assert.match(app,/useRemembrance\('remembrance',serverGameplayEnabled&&tab==='Events'\)/,'event discovery polls independently of cached gameplay runtime');
 assert.doesNotMatch(screen,/runtime\?\.enabled===true&&runtime\.eventId==='EVT_ANNUAL_001_2026'/,'private server projection is the runtime authority for display');
 assert.match(screen,/view\.accountId===props\.state\.account\.longTermAccountScopeId/,'display remains account-scoped');
-assert.match(hook,/v\.phase!==remembrancePhase\(season,v\.serverNowMs\)/,'phase must match authoritative server time');
-assert.match(hook,/remembrance_invalid_balance/,'reject out-of-range voucher balances');
-assert.match(hook,/seen\.has\(offer\.rewardId\)/,'reject duplicate or unknown reward offers');
+const validator=source('src/content/remembrance-client-view.ts');
+assert.match(hook,/parseRemembranceReadPayload\(mode,accountId,payload\)/,'private hook parses every response before storing it');
+assert.match(validator,/v\.phase!==remembrancePhase\(season,v\.serverNowMs\)/,'phase must match authoritative server time');
+assert.match(validator,/remembrance_invalid_balance/,'reject out-of-range voucher balances');
+assert.match(validator,/seen\.has\(offer\.rewardId\)/,'reject duplicate or unknown reward offers');
 console.log('PASS: stale-runtime-independent event discovery, verified phase and voucher projection');

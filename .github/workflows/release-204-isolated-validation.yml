@@ -1,0 +1,58 @@
+name: 2.0.4 isolated release validation
+on:
+  push:
+    branches: [fix/2.0.4-expo-release-validation]
+    paths: ['.github/workflows/release-204-isolated-validation.yml']
+permissions:
+  contents: read
+jobs:
+  expo-lock:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/2.0.4-expo-release-validation
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve only the requested Expo patch
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          node -e "const fs=require('fs');const p='package.json';const d=JSON.parse(fs.readFileSync(p,'utf8'));if(d.dependencies.expo!=='~58.1.3')throw Error('unexpected Expo version');d.dependencies.expo='~58.1.4';fs.writeFileSync(p,JSON.stringify(d,null,2)+'\n')"
+          pnpm update expo --lockfile-only
+          pnpm install --frozen-lockfile
+          pnpm exec expo install --check
+      - name: Commit only validated package and lock on repair branch
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = fix/2.0.4-expo-release-validation
+          git add apps/mobile/package.json apps/mobile/pnpm-lock.yaml
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Align Expo 58.1.4 and regenerate verified mobile lockfile'
+          git push origin HEAD:refs/heads/fix/2.0.4-expo-release-validation
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: node tools/verify-gameplay-edge.mjs
+      - run: |
+          node tools/build-choice-edge.mjs
+          git diff --exit-code -- backend/supabase/functions/choice-loadouts/index.ts
+      - run: node tools/tests/combat-v2-edge-isolation.test.mjs
+      - run: pnpm --dir backend test:release-gate
+      - run: pnpm --dir backend test:dungeon-shop-catalog

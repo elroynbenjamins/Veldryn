@@ -85,7 +85,6 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SCOUTING_ROTATING_CONFIRM: ${{ inputs.confirmation }}
       SCOUTING_EXPECT_ROTATING_BOARD: 'true'
-      SCOUTING_ROLLBACK_DIR: ${{ runner.temp }}/scouting-private-rollback
       PROJECT_REF: nyjwigipamnvpdvpauuv
     steps:
       - uses: actions/checkout@v4
@@ -99,6 +98,11 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.3.0
+      - name: Initialize private rollback directory on the assigned runner
+        run: |
+          set -euo pipefail
+          test -n "$RUNNER_TEMP"
+          echo "SCOUTING_ROLLBACK_DIR=$RUNNER_TEMP/scouting-private-rollback" >> "$GITHUB_ENV"
       - name: Verify source and capture rollback before modifying production
         run: |
           set -euo pipefail
@@ -162,4 +166,7 @@ jobs:
         run: node tools/scouting-production-read-smoke.mjs
       - name: Remove private rollback capture (never publish live source)
         if: always()
-        run: rm -rf "$SCOUTING_ROLLBACK_DIR"
+        run: |
+          if [ -n "${SCOUTING_ROLLBACK_DIR:-}" ] && [ "$SCOUTING_ROLLBACK_DIR" = "$RUNNER_TEMP/scouting-private-rollback" ]; then
+            rm -rf -- "$SCOUTING_ROLLBACK_DIR"
+          fi

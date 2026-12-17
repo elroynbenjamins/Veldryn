@@ -1,0 +1,11 @@
+/** Read-only observations from the existing compact settlement, not a save
+ * schema and not a grant. Only the private server review consumes this.
+ * Mixed class/gem shields cannot be credited as native talent absorption. */
+type Base={atMs:number;encounter:number;hpBefore:number;hpAfter:number;maxHp:number};
+export type CompactHuntSettlementObservationV2=Readonly<Base&(
+ {kind:'hostile_loss';sourceId:'ENEMY_SWING';amount:number}|
+ {kind:'shield_absorb';sourceId:'ENEMY_SWING';shieldId:string;amount:number;depleted:boolean;ownership:'native'|'mixed'}|
+ {kind:'direct_heal';sourceId:string;attempted:number;effective:number}|
+ {kind:'support_spend';sourceId:string;spent:number;resourceBefore:number}
+)>;
+export type CompactHuntSettlementObserverV2=(row:CompactHuntSettlementObservationV2)=>void;

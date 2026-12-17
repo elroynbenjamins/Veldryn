@@ -75,6 +75,7 @@ import {NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2,newHuntGemRewa
 import {settleHuntGemRewardRowsV2} from '../content/gem-reward-identities-v2';
 import {projectNativeSoloOffenseV2} from './native-solo-offense-v2';
 import {projectNativeSoloSupportV2,createNativeSoloSupportV2} from './native-solo-support-v2';
+import type {CompactHuntSettlementObservationV2,CompactHuntSettlementObserverV2} from './compact-hunt-settlement-observation-v2';
 import {projectNativeSustenanceV2,createNativeSustenanceV2} from './native-solo-sustenance-v2';
 import {projectNativeSoloDefenseV2,createNativeSoloDefenseV2,nativeWardDamageRatioV2} from './native-solo-defense-v2';
 import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
@@ -1018,7 +1019,7 @@ export function activeCombatRuntimeProjection(state:GameState){
 }
 
 export interface ActiveHuntSkillEffect {atMs:number;name:string;kind:'recovery'|'damage'|'heal'|'shield';amount?:number;source?:'class'|'companion'}
-function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now()){
+function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),observe?:CompactHuntSettlementObserverV2){
  const c=state.character!,activity=state.activity!,startsAtMs=activity?.lastClaimAtMs??nowMs-elapsed*1000;
  const unprepared={...state,character:{...c,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,elapsed),prepared=combatRuntimeDetails(state,monsterId,startsAtMs,elapsed);
  const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',elapsed),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
@@ -1062,6 +1063,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  let foodConsumed=0,hp=Math.min(c.currentHp??prepared.stats.hp,prepared.stats.hp),championKills=0,stoppedReason='',preparationEncounters=0,qualifyingActivitySeconds=elapsed;
  const completed:Array<{atMs:number;candy:boolean;champion:boolean}>=[];
  let activeEncounterIndex=0,enemyHp:number|undefined=activity?.combatEnemyHp;
+ const observationEncounter=()=> (activity.sessionKills??0)+activeEncounterIndex;
  let retaliationEnabled=dynamic&&plain.tree.retaliation>0;
  const shieldReflectionEnabled=dynamic&&compactGuardSupportTimelineV2(plain.compactSkills)&&plain.compactSkills?.support?.some(s=>s.effects.some(e=>e.reflectPct));
  const supportReady=plain.compactSkills?compactSupportCooldownsV2(plain.compactSkills,activity?.compactSupportCooldownsV2,startsAtMs):undefined;
@@ -1086,7 +1088,11 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const advanceSupport=(throughMs:number,runtime:typeof plain)=>{
   if(hp<=1||enemyHp!==undefined&&enemyHp<=0)return;
   if(!timedSupport||!runtime.compactSkills){if(nativeSupport){const healed=supportGem.tick(throughMs,hp,runtime.stats.hp);hp+=healed;if(healed>0)recordSkillEffect({atMs:throughMs,name:'Mercy: Renewal',kind:'heal',amount:healed});}return;}
-  hp=compactAdvanceSupportV2(runtime.compactSkills,timedSupport,throughMs,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage},event=>recordSkillEffect({atMs:event.atMs,name:event.name,kind:'heal',amount:event.amount,source:'class'}),nativeSupport?{nextTick:supportGem.nextTick,tick:supportGem.tick,output:supportGem.output,storageCap:(at,maxHp)=>authoredCap(at,maxHp)!,complete:event=>{applyGemHeal(event.atMs,event.attempted,event.actual,runtime.stats.hp);supportGem.completeAction(event.atMs,true,event.attempted>0||event.stored>0);if(event.defensive)defenseGems.defensive(event.atMs,'ability');},onGemHeal:event=>recordSkillEffect({atMs:event.atMs,name:'Mercy: Renewal',kind:'heal',amount:event.amount})}:undefined).hp;
+  hp=compactAdvanceSupportV2(runtime.compactSkills,timedSupport,throughMs,{hp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage},event=>recordSkillEffect({atMs:event.atMs,name:event.name,kind:'heal',amount:event.amount,source:'class'}),nativeSupport?{nextTick:supportGem.nextTick,tick:supportGem.tick,output:supportGem.output,storageCap:(at,maxHp)=>authoredCap(at,maxHp)!,complete:event=>{applyGemHeal(event.atMs,event.attempted,event.actual,runtime.stats.hp);supportGem.completeAction(event.atMs,true,event.attempted>0||event.stored>0);if(event.defensive)defenseGems.defensive(event.atMs,'ability');},onGemHeal:event=>recordSkillEffect({atMs:event.atMs,name:'Mercy: Renewal',kind:'heal',amount:event.amount})}:undefined,observe?event=>{
+   const shared={atMs:event.atMs,encounter:observationEncounter(),maxHp:runtime.stats.hp};
+   if(event.spent>0)observe({...shared,kind:'support_spend',sourceId:event.id,hpBefore:event.hpBefore,hpAfter:event.hpBefore,spent:event.spent,resourceBefore:event.resourceBefore});
+   if(event.attempted>0)observe({...shared,kind:'direct_heal',sourceId:event.id,hpBefore:event.hpBefore,hpAfter:event.hpAfter,attempted:event.attempted,effective:event.actual});
+  }:undefined).hp;
  };
  const resetTimedSupport=()=>{supportGem.reset();if(timedSupport){timedSupport.shields=[];timedSupport.hots=[];timedSupport.pendingCast=undefined;timedSupport.ironLastBastionAtMs=undefined;compactResetResourceV2(timedSupport.resource);}};
  const equippedAbilityCompanion=prepared.companion.contributionPct>0
@@ -1159,7 +1165,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          const attempted=Math.min(runtime.stats.hp*.35,Math.max(0,healingInput.healingBase)*healingInput.healingMultiplier*hit.selfHeal.coeff);
          supportQualified=supportQualified||attempted>0;
          if(hp>1)applyGemHeal(hitAtMs,attempted,restored,runtime.stats.hp);
-         hp+=restored;
+         const beforeHeal=hp;hp+=restored;
+         if(observe&&attempted>0&&beforeHeal>1)observe({kind:'direct_heal',atMs:hitAtMs,encounter:observationEncounter(),sourceId:hit.selfHeal.id,hpBefore:beforeHeal,hpAfter:hp,maxHp:runtime.stats.hp,attempted,effective:restored});
          if(restored>0)recordSkillEffect({atMs:hitAtMs,name:hit.selfHeal.name,kind:'heal',amount:restored,source:'class'});
        }
        if(nativeSupport&&(hit.selfShield||hit.selfHeal))supportGem.completeAction(hitAtMs,true,supportQualified);
@@ -1177,6 +1184,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          hit.damage*=((boosted*.48+runtime.m.level*.16)/(raw*.48+runtime.m.level*.16))*nativeWardDamageRatioV2(runtime.stats.ward,armor)*(1-defenseGems.reduction(hitAtMs));
        }
        let nativeSupportCast:{attempted:number;qualifying:boolean}|undefined;
+       let observedSupport:{id:string;attempted:number}|undefined;
+       const observedBlocks:{id:string;amount:number;depleted:boolean}[]|undefined=observe?[]:undefined;
        // Gem layers absorb once before a reactive skill can answer damage.
        const absorbGemLayers=()=>{
          if(nativeSupport){const absorbed=supportGem.absorb(hitAtMs,hit.damage);hit.damage=absorbed.damage;if(absorbed.blocked>0)recordSkillEffect({atMs:hitAtMs,name:'Mercy',kind:'shield',amount:absorbed.blocked});}
@@ -1184,20 +1193,23 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        };
        if(supportReady&&runtime.compactSkills&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
          if(hit.ironWardSum!==undefined)hit.damage*=compactIronHuntIncomingV2(runtime.compactSkills,timedSupport,hitAtMs,hit.ironWardSum);
-         if(timedSupport){const absorbed=compactAbsorbShieldsV2(timedSupport,hit.damage,runtime.stats.hp,authoredCap(hitAtMs,runtime.stats.hp));hit.damage=absorbed.damage;if(absorbed.blocked.length){compactGainResourceV2(timedSupport.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');defenseGems.defensive(hitAtMs,'block');}for(const block of absorbed.blocked){recordSkillEffect({atMs:hitAtMs,name:block.name,kind:'shield',amount:block.amount,source:'class'});reflectShield(block.id,block.amount);}}
+         if(timedSupport){const absorbed=compactAbsorbShieldsV2(timedSupport,hit.damage,runtime.stats.hp,authoredCap(hitAtMs,runtime.stats.hp));hit.damage=absorbed.damage;if(absorbed.blocked.length){compactGainResourceV2(timedSupport.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');defenseGems.defensive(hitAtMs,'block');}for(const block of absorbed.blocked){observedBlocks?.push({id:block.id,amount:block.amount,depleted:!timedSupport.shields.some(s=>s.id===block.id)});recordSkillEffect({atMs:hitAtMs,name:block.name,kind:'shield',amount:block.amount,source:'class'});reflectShield(block.id,block.amount);}}
          absorbGemLayers();
          const candidate=timedSupport?.pendingCast||enemyHp<=0?undefined:resolveCompactSupportV2(runtime.compactSkills,supportReady,{atMs:hitAtMs,hp,maxHp:runtime.stats.hp,incoming:hit.damage,baseHealing:hit.healing,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing,shieldBase:runtime.stats.hp*.04,shieldMultiplier:1+runtime.stats.abilityDamage,resourceStacks:timedSupport?.resource?.stacks,nativeSupport:supportOutput(hitAtMs)});
          const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;
          if(delayed&&timedSupport&&hp>hit.damage)compactScheduleSupportCastV2(timedSupport,supportReady,delayed.skill,hitAtMs);
          const response=delayed?undefined:candidate;
          if(response){
-           compactSpendResourceV2(timedSupport?.resource,response.skill.resourceSpend);
+           const resourceBefore=timedSupport?.resource?.stacks??0;
+           const spend=compactSpendResourceV2(timedSupport?.resource,response.skill.resourceSpend);
+           if(observe&&spend.spent>0)observe({kind:'support_spend',atMs:hitAtMs,encounter:observationEncounter(),sourceId:response.skill.id,hpBefore:hp,hpAfter:hp,maxHp:runtime.stats.hp,spent:spend.spent,resourceBefore});
+           if(observe)observedSupport={id:response.skill.id,attempted:response.attemptedHealing??response.healing};
            supportReady[response.skill.id]=response.readyAtMs;
            const stored=timedSupport?compactStoreSupportV2(timedSupport,response,runtime.stats.hp,authoredCap(hitAtMs,runtime.stats.hp)):0;
            if(nativeSupport)nativeSupportCast={attempted:response.attemptedHealing??response.healing,qualifying:(response.attemptedHealing??response.healing)>0||response.blocked+stored>0};
            if(response.blocked+stored>0)compactGainResourceV2(timedSupport?.resource,'shield_granted',hitAtMs,response.skill.id);
            if(response.skill.effects.some(e=>e.kind==='shield'))defenseGems.defensive(hitAtMs,'ability');
-           if(response.blocked>0){compactGainResourceV2(timedSupport?.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');reflectShield(response.skill.id,response.blocked);}
+           if(response.blocked>0){observedBlocks?.push({id:response.skill.id,amount:response.blocked,depleted:response.remainingShield<=0});compactGainResourceV2(timedSupport?.resource,'shield_absorb',hitAtMs,'ENEMY_SWING');reflectShield(response.skill.id,response.blocked);}
            hit.damage=response.damage;
            if(response.blocked>0)hit.classGuardAbility={id:response.skill.id,name:response.skill.name,source:'class',kind:'shield',amount:response.blocked};
            if(response.healing>0){hit.healing+=response.healing;hit.classHealingBudget=response.healing;hit.classHealAbility={id:response.skill.id,name:response.skill.name,source:'class',kind:'heal',amount:response.healing};}
@@ -1206,6 +1218,15 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        const hpAfterDamage=hp-hit.damage;
        if(hit.actor==='enemy'&&!hit.missed){defenseGems.damageTaken(hitAtMs,hp,Math.max(0,hpAfterDamage),runtime.stats.hp);if(hit.classGuardAbility)defenseGems.defensive(hitAtMs,'block');}
        const actualHpLost=Math.min(hp,Math.max(0,hit.damage));
+       if(observe&&hit.actor==='enemy'&&!hit.missed){
+         const shared={atMs:hitAtMs,encounter:observationEncounter(),sourceId:'ENEMY_SWING' as const,hpBefore:hp,hpAfter:Math.max(0,hpAfterDamage),maxHp:runtime.stats.hp};
+         if(actualHpLost>0)observe({...shared,kind:'hostile_loss',amount:actualHpLost});
+         // The current compact shield ledger mixes Aegis/Benediction boosts
+         // into authored shield storage. Until that is split, exclude the
+         // whole ambiguous layer from native shield talent attribution.
+         const ownership=nativeSupport?.aegis||nativeSupport?.benediction?'mixed' as const:'native' as const;
+         for(const block of observedBlocks??[])observe({...shared,kind:'shield_absorb',shieldId:block.id,amount:block.amount,depleted:block.depleted,ownership});
+       }
        if(hit.actor==='enemy'&&!hit.missed)compactIronHuntAfterDamageV2(runtime.compactSkills,timedSupport,hitAtMs,hpAfterDamage,runtime.stats.hp,actualHpLost);
        if(hit.guardAbility)recordSkillEffect({atMs:hitAtMs,name:hit.guardAbility.name,kind:'shield',amount:hit.guardAbility.amount,source:'companion'});
        if(hit.classGuardAbility)recordSkillEffect({atMs:hitAtMs,name:hit.classGuardAbility.name,kind:'shield',amount:hit.classGuardAbility.amount,source:'class'});
@@ -1216,6 +1237,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
        const appliedBaseHealing=Math.min(appliedHealing,Math.max(0,hit.healing-classBudget));
        const appliedClassHealing=Math.max(0,appliedHealing-appliedBaseHealing);
        hp=hpAfterDamage<=0?0:Math.min(runtime.stats.hp,hpAfterDamage+hit.healing);
+       if(observe&&observedSupport&&observedSupport.attempted>0&&hpAfterDamage>0)observe({kind:'direct_heal',atMs:hitAtMs,encounter:observationEncounter(),sourceId:observedSupport.id,hpBefore:hp-appliedClassHealing,hpAfter:hp,maxHp:runtime.stats.hp,attempted:observedSupport.attempted,effective:appliedClassHealing});
        if(nativeSupportCast&&hp>1){applyGemHeal(hitAtMs,nativeSupportCast.attempted,appliedClassHealing,runtime.stats.hp);supportGem.completeAction(hitAtMs,true,nativeSupportCast.qualifying);}
        if(hit.classHealAbility&&appliedClassHealing>1e-5){
          compactGainResourceV2(timedSupport?.resource,'effective_heal',hitAtMs,hit.classHealAbility.id);
@@ -1295,6 +1317,20 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    }
  }
  return {kills:completed.length,completed,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:timeline.nextProgressFraction,preparationEncounters,retaliationHistory:retaliationEnabled||(hasRefresh&&completed.length>0)?retaliationHistory:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
+}
+
+/** Bounded private observation of an already-authoritative frozen ordinary
+ * hunt. No gameplay caller uses it; no observations are persisted or sent
+ * through a public response. No output is a reward receipt. */
+export function observeCompactHuntSettlementReviewV2(state:GameState,throughMs:number){
+ const a=state.activity;
+ if(!state.character||a?.kind!=='combat'||a.guardCheckpointReviewV2||a.pendingSoloHuntTreeV2||!a.soloHuntTreeV2?.compactSkills||!MONSTERS.some(m=>m.id===a.targetId&&!m.boss)||
+  !Number.isSafeInteger(throughMs)||throughMs<a.lastClaimAtMs||throughMs-a.lastClaimAtMs>180000)throw Error('compact_settlement_review_scope');
+ // Confirm exact frozen account/character and stat shape before the preview.
+ soloHuntTreeEffectsV2(state);
+ const events:CompactHuntSettlementObservationV2[]=[];
+ const outcome=simulateCombat(state,a.targetId,(throughMs-a.lastClaimAtMs)/1000,throughMs,row=>events.push(Object.freeze({...row})));
+ return {events,outcome:{kills:outcome.kills,endHp:outcome.endHp,enemyHp:outcome.enemyHp,foodConsumed:outcome.foodConsumed,stoppedReason:outcome.stoppedReason,nextProgressFraction:outcome.nextProgressFraction}};
 }
 
 /** A UI-only replay cursor. The underlying saved GameState remains unchanged;

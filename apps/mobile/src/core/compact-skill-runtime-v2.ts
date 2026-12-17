@@ -334,8 +334,11 @@ export function compactScheduleSupportCastV2(state:CompactTimedSupportStateV2,re
 }
 /** Optional encounter-local gem hooks; no native output enters legacy calls. */
 export type CompactGemSupportHooksV2={nextTick:()=>number;tick:(atMs:number,hp:number,maxHp:number)=>number;output:(atMs:number)=>NativeSupportOutputV2;storageCap:(atMs:number,maxHp:number)=>number;complete:(event:{atMs:number;attempted:number;actual:number;stored:number;periodic:boolean;defensive:boolean})=>void;onGemHeal?:(event:{atMs:number;amount:number})=>void};
-/** Drain completions and periodic effects in chronological order. */
-export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:CompactTimedSupportStateV2,throughMs:number,input:{hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number},onHeal?:(event:{atMs:number;id:string;name:string;amount:number})=>void,gem?:CompactGemSupportHooksV2){
+/** Private diagnostic callback for actual delayed native support completions.
+ * HoT ticks and gem renewals deliberately do not use it. */
+export type CompactSupportCompletionObservationV2={atMs:number;id:string;hpBefore:number;hpAfter:number;attempted:number;actual:number;spent:number;resourceBefore:number};
+ /** Drain completions and periodic effects in chronological order. */
+export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:CompactTimedSupportStateV2,throughMs:number,input:{hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number},onHeal?:(event:{atMs:number;id:string;name:string;amount:number})=>void,gem?:CompactGemSupportHooksV2,observeCompletion?:(event:CompactSupportCompletionObservationV2)=>void){
  let hp=input.hp,healing=0;
  while(hp>1){
   const tickAt=compactNextTickAtV2(state.hots),castAt=state.pendingCast?.completesAtMs??Infinity;
@@ -354,11 +357,13 @@ export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:Comp
    const pending=state.pendingCast!;state.pendingCast=undefined;
    const skill=profile.support?.find(s=>s.id===pending.id);
    if(!skill)throw Error('invalid_compact_pending_support_cast');
+   const resourceBefore=state.resource?.stacks??0;
    const spent=compactSpendResourceV2(state.resource,skill.resourceSpend);
    const completed=completeCompactSupportCastV2(skill,{...input,atMs,hp,spendScale:spent.scale,nativeSupport:gem?.output(atMs)});
    const stored=compactStoreSupportV2(state,completed,input.maxHp,gem?.storageCap(atMs,input.maxHp));
    if(stored>0)compactGainResourceV2(state.resource,'shield_granted',atMs,skill.id);
    const before=hp;restore(skill.id,skill.name,completed.healing);
+   observeCompletion?.({atMs,id:skill.id,hpBefore:before,hpAfter:hp,attempted:completed.attemptedHealing??completed.healing,actual:hp-before,spent:spent.spent,resourceBefore});
    gem?.complete({atMs,attempted:completed.attemptedHealing??completed.healing,actual:hp-before,stored,periodic:completed.hots.length>0,defensive:skill.effects.some(e=>e.kind==='shield')});
   }
  }

@@ -20,7 +20,7 @@ import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 const CLASS_ROLES=['Tank','Damage','Support'] as const;
 const classStageArt=require('../../assets/card-backgrounds/kingdom_approach_wide_v2.webp');
 const ROLE_GLYPH:Record<'Tank'|'Damage'|'Support',string>={Tank:'◆',Damage:'⚔',Support:'✚'};
-const BEST_USE:Record<ClassId,string>={IRONWARDEN:'Party protection · Boss interrupts',BASTION:'Heavy boss hits · Party shields',DREADGUARD:'Long encounters · Self-sustain',WAYFINDER:'Ranged sustained damage · Solo combat',RAVAGER:'Heavy melee · Defense breaking',HEXWEAVER:'Damage over time · Spell interrupts',KNIFE_DANCER:'Critical strikes · Evasion',DAWNKEEPER:'Party healing · Recovery',STONECALLER:'Party shielding · Enemy vulnerability'};
+const BEST_USE:Record<ClassId,string>={IRONWARDEN:'Party protection · Boss interrupts',BASTION:'Heavy boss hits · Party shields',DREADGUARD:'Long encounters · Self-sustain',WAYFINDER:'Ranged sustained damage · Solo combat',RAVAGER:'Heavy melee · Defense breaking',HEXWEAVER:'Damage over time · Spell interrupts',KNIFE_DANCER:'Critical strikes · Dodging',DAWNKEEPER:'Party healing · Recovery',STONECALLER:'Party shielding · Enemy vulnerability'};
 const ROLE_SOLO:Record<'Tank'|'Damage'|'Support',string>={Tank:'Durable, steady combat',Damage:'Offensive, faster-paced combat',Support:'Sustain and utility'};
 const ROLE_PARTY:Record<'Tank'|'Damage'|'Support',string>={Tank:'Hold threat and protect allies',Damage:'Defeat enemies and exploit openings',Support:'Heal, shield and empower allies'};
 

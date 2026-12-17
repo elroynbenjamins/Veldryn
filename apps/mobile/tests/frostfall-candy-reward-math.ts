@@ -1,6 +1,8 @@
 import {createCharacter,newGame,beginProcessingBatch,claimActivity,previewActivityReward,startGathering,effectiveStats} from '../src/core/game';
 import {eventCandyWindow} from '../src/core/live-events';
-import {seasonalActionXpAverage,candyXpAtCompletion,seasonalActionXpFactor} from '../src/core/seasonal-action-xp';
+import {activeGatheringRuntimeProjection} from '../src/core/balance-projection';
+import {activeCombatRuntimeProjection} from '../src/core/game';
+import {seasonalActionXpAverage,candyXpAtCompletion,seasonalActionXpFactor,currentActionXpFactor} from '../src/core/seasonal-action-xp';
 import {combatTimeline} from '../src/core/combat-timing';
 import {dailySupplyCraftCompletionClock} from '../src/core/daily-supplies';
 import {advanceForgeSupply,equipmentCraftingQueue} from '../src/core/equipment-crafting-queue';
@@ -109,3 +111,16 @@ const pClaim=claimActivity(pBoost,pAt);
 ok(pClaim.reward.xp===previewActivityReward(pBoost,pAt).xp,'Authoritative claim and preview agree');
 ok(claimActivity(pClaim.state,pAt).reward.xp===0,'No duplicate XP on same-clock settlement');
 console.log('PASS Frostfall redeem: exact 72h, independent guild/candy stacking, no combat bonus, gathering boundaries and claim replay');
+
+// Current-rate forecasts honor current activation/expiry, not a past completed-action boundary.
+near(currentActionXpFactor(state,cut-1,'skill'),1.21,'current overlapping seasonal and candy XP');
+near(currentActionXpFactor(state,cut,'skill'),1.1,'current rate drops at candy expiry');
+near(currentActionXpFactor(state,end,'skill'),1,'current rate drops at seasonal expiry');
+const supplyRate:GameState={...state,account:{...state.account,dailySupplies:{schemaVersion:2,totalClaims:14,lastClaimDayKey:'2026-12-26',bank:{},active:{skill_xp:{type:'skill_xp',bonus:.10,seconds:7200,remainingSeconds:7200}},queued:{}}}};
+near(currentActionXpFactor(supplyRate,cut-1,'skill'),1.32,'supply adds to the non-candy seasonal base');
+const gp=activeGatheringRuntimeProjection(bareGather,after)!,gb=activeGatheringRuntimeProjection(gather,after)!;
+near(gb.actionsPerHour/gp.actionsPerHour,1.1,'live gathering candy pace');
+near(gb.xpPerHour/gp.xpPerHour,1.21,'live gathering candy pace and XP');
+const cp=activeCombatRuntimeProjection(plain,end+1000)!,cb=activeCombatRuntimeProjection(fight,end+1000)!;
+near(cb.killsPerHour/cp.killsPerHour,1.1,'live battle candy pace');
+near(cb.xpPerHour/cp.xpPerHour,1.21,'live battle candy pace and XP');

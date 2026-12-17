@@ -732,7 +732,7 @@ for(const rank of [1,2,3]){
  equal(compactStoryDamageTakenProcV2(calm,1000,{...heavy,amount:119}),0,'light damage produces no recovery');
  equal(calm.pendingDamageBonus,0,'light damage cannot prime Calm Mind');
  equal(compactStoryDamageTakenProcV2(calm,2000,heavy),0,'Calm Mind primes damage, not healing');
- equal(calm.pendingDamageBonus,.02*rank);
+ equal(calm.pendingDamageBonus,.02*rank,'Calm Mind rank-scaled queued damage');
  equal(compactConsumeOffenseCapstoneV2(calm,undefined).damageScale,1,'basic strikes do not consume Calm Mind');
  ok(Math.abs(compactConsumeOffenseCapstoneV2(calm,directProfile.direct[0]).damageScale-(1+.02*rank))<1e-10,'next selected damaging cast consumes Calm Mind');
  equal(compactConsumeOffenseCapstoneV2(calm,directProfile.direct[0]).damageScale,1,'queued bonus consumed once');

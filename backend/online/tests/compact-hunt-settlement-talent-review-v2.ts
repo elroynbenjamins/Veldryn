@@ -11,9 +11,11 @@ const tree=statTreeV2('IRONWARDEN'),scope:Omit<TalentAllocationDraft,'encounterI
 const shield:CompactHuntSettlementObservationV2={kind:'shield_absorb',sourceId:'ENEMY_SWING',shieldId:'SHIELD',ownership:'native',depleted:true,amount:50,atMs:1000,encounter:0,action:1,hpBefore:1000,hpAfter:900,maxHp:1000};
 const mixed=compareCompactSettlementIntentsV2(scope,[{...shield,ownership:'mixed'}]);
 assert.equal(mixed.intents.length,0);assert.equal(mixed.skippedMixedShields,1);
-const result=compareCompactSettlementIntentsV2(scope,[shield,{...shield,atMs:2000,action:2},{...shield,encounter:1,atMs:3000,action:3}]);
-assert.equal(result.intents.filter(i=>i.intent.nodeId==='IRONWARDEN:0:b0n').length,2,'one per cooldown and fresh enemy');
-assert.deepEqual(result,compareCompactSettlementIntentsV2(scope,[shield,{...shield,atMs:2000,action:2},{...shield,encounter:1,atMs:3000,action:3}]));
+const repeat=[shield,{...shield,atMs:2000,action:2},{...shield,encounter:1,atMs:3000,action:3},{...shield,encounter:2,atMs:8999,action:4},{...shield,encounter:2,atMs:9000,action:5}];
+const result=compareCompactSettlementIntentsV2(scope,repeat);
+assert.equal(result.intents.filter(i=>i.intent.nodeId==='IRONWARDEN:0:b0n').length,2,'one per cooldown across enemies');
+assert.deepEqual(result.intents.map(i=>i.event.atMs),[1000,9000]);
+assert.deepEqual(result,compareCompactSettlementIntentsV2(scope,repeat));
 assert.equal(compareCompactSettlementIntentsV2(scope,[{...shield,hpAfter:0}]).intents.length,0);
 assert.throws(()=>compareCompactSettlementIntentsV2(scope,[shield,{...shield,atMs:999}]),/event_scope/);
 assert.throws(()=>compareCompactSettlementIntentsV2(scope,[{...shield,amount:0}]),/event_amount/);

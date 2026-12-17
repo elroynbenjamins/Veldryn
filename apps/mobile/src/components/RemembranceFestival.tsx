@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,AppState,Image,ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
+import {CHRONICLE_DURATION_KEYS} from '../content/remembrance-view';
 import type {RemembranceFestivalView,ChronicleView,ChronicleMetric} from '../content/remembrance-view';
 import {remembranceDisplayRows} from '../content/remembrance-display';
 import {REMEMBRANCE_2026,REMEMBRANCE_VOUCHERS,type RemembranceKind} from '../content/remembrance-policy';
@@ -23,16 +24,17 @@ import {EVENT_COMPANIONS} from '../content/event-companions-v2';
 type Tab='year'|'shop';
 const kinds:RemembranceKind[]=['pet','companion','emote'];
 const chronicleGroups:readonly {label:RemembranceTextKey;icon:UiIconName;keys:readonly ChronicleMetric['key'][]}[]=[
- {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','charactersCreated']},
+ {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','dungeonCompletions','scoutingClaims','uniqueBossesDefeated','uniqueMonstersUnlocked']},
  {label:'gathering',icon:'skills',keys:['oreMined','woodCollected','fishCaught','herbsGathered']},
- {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions']},
- {label:'time',icon:'calendar',keys:['estimatedOnlineSeconds','activitySeconds']},
+ {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions','craftingActions','highestSkillLevel','totalSkillLevels']},
+ {label:'progression',icon:'character',keys:['charactersCreated','charactersOwned','highestCombatLevel','petsOwned','companionsOwned']},
+ {label:'time',icon:'calendar',keys:['estimatedOnlineSeconds','activitySeconds',...CHRONICLE_DURATION_KEYS]},
 ];
 const date=(value:number,language:string)=>new Date(value).toLocaleDateString(language,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
 function metricValue(metric:ChronicleMetric,language:string){
- if(metric.key==='estimatedOnlineSeconds'||metric.key==='activitySeconds'){
+ if(metric.key==='estimatedOnlineSeconds'||metric.key==='activitySeconds'||metric.key.startsWith('duration_')){
   const hours=Math.floor(metric.value/3600),minutes=Math.floor((metric.value%3600)/60);
-  return hours.toLocaleString(language)+'h '+minutes.toLocaleString(language)+'m';
+  return hours===0&&minutes===0?metric.value.toLocaleString(language)+'s':hours.toLocaleString(language)+'h '+minutes.toLocaleString(language)+'m';
  }
  return metric.value.toLocaleString(language);
 }
@@ -56,6 +58,8 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
  if(view.status!=='ready')return <Panel><Text style={[s.copy,{color:C.text}]}>{t(view.status==='pending'?'pending':'unavailable')}</Text></Panel>;
  // The 2026 policy also filters active days on display as defense in depth.
  const metrics=view.metrics.filter(metric=>metric.key!=='activeDays');
+ const durations=metrics.filter(metric=>metric.key.startsWith('duration_')).sort((a,b)=>b.value-a.value||a.key.localeCompare(b.key));
+ const favourite=durations[0]&&durations[0].value>0&&(durations.length===1||durations[0].value>durations[1].value)?durations[0]:null;
  return <View style={s.stack}>
   <Panel accentColor={C.selectionLine}>
    <View style={s.detailRow}><UiIcon name="calendar" size={30}/><View style={s.flex}>
@@ -69,6 +73,7 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
    </View>
   </Panel>
   {metrics.some(metric=>metric.coverage==='partial')?<Text style={[s.copy,{color:C.muted}]}>{t('partial')}</Text>:null}
+  {favourite?<Panel accentColor={C.selectionLine}><Text style={[s.eyebrow,{color:C.accent}]}>{t('topActivity')}</Text><Text style={[s.large,{color:C.text}]}>{t(favourite.key)}</Text><Text style={[s.copy,{color:C.muted}]}>{metricValue(favourite,language)} · {t('tracked')} {date(favourite.trackedSinceMs,language)}</Text></Panel>:null}
   {chronicleGroups.map(group=>{
    const rows=group.keys.flatMap(key=>metrics.filter(metric=>metric.key===key));
    if(!rows.length)return null;
@@ -77,7 +82,7 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
     <View style={[s.metricGrid,!compact&&s.grid]}>{rows.map(metric=><View key={metric.key} style={[s.metricCard,!compact&&s.half,{backgroundColor:C.panel2,borderColor:C.line}]}>
       <Text style={[s.metricValue,{color:C.accent}]}>{metricValue(metric,language)}</Text>
       <Text style={[s.title,{color:C.text}]}>{t(metric.key)}</Text>
-      {metric.coverage==='partial'?<Text style={[s.meta,{color:C.muted}]}>{t('tracked')} {date(metric.trackedSinceMs,language)}</Text>:null}
+      {metric.coverage!=='complete'?<Text style={[s.meta,{color:C.muted}]}>{t(metric.coverage==='snapshot'?'observed':'tracked')} {date(metric.trackedSinceMs,language)}</Text>:null}
     </View>)}</View>
    </Panel>;
   })}
@@ -122,7 +127,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const {width,fontScale}=useWindowDimensions(),two=width>=360&&fontScale<1.3;
  const changeTab=(next:Tab)=>{if(next===tab)return;setSelected(null);setTab(next);scrollRef.current?.scrollTo({y:0,animated:false});};
- const entries=remembranceDisplayRows(view),visible=entries.filter(row=>row.kind===kind);
+ const entries=remembranceDisplayRows(view),visible=entries.filter(row=>row.kind===kind).sort((a,b)=>Number(b.status==='available')-Number(a.status==='available'));
  const selection=entries.find(row=>row.reward.id===selected);
  const remaining=selection?view.remaining[selection.kind]:0;
  const redeemable=!!selection&&selection.status==='available'&&remaining>0&&!!onRedeem&&!uncertain&&!stale&&!busy&&view.serverNowMs<view.claimsEndAtMs;
@@ -148,7 +153,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  return <View style={s.root}><ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.page}>
   {remembranceHeroHasTitle?<View style={[s.artHero,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
    <Image source={remembranceHero} resizeMode="contain" accessibilityLabel={t('title')} style={s.heroGraphic}/>
-   <Text style={[s.heroDate,{color:C.accent}]}>2026 / 2027 · {date(REMEMBRANCE_2026.startsAtMs,language)} – {date(REMEMBRANCE_2026.endsAtMs,language)} UTC</Text>
+   <Text style={[s.heroDate,{color:C.accent}]}>2026 / 2027 · {date(REMEMBRANCE_2026.startsAtMs,language)} – {date(REMEMBRANCE_2026.endsAtMs-1,language)} UTC</Text>
   </View>:<ImageBackground source={remembranceHero} resizeMode="cover" style={[s.hero,{borderColor:C.selectionLine}]} imageStyle={s.heroImage}>
    <View style={s.shade}/><View style={s.heroCopy}>
     <View style={s.heroKickerRow}><View style={s.heroRule}/><Text style={s.heroKicker}>2026 / 2027</Text><View style={s.heroRule}/></View><Text style={s.heroTitle}>{t('title')}</Text>

@@ -10,9 +10,13 @@ import {createTalentRuntimeDraft,eligibleTalentSourceDraft,type TalentEventDraft
 import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft,talentSynergyTotalDraft,type TalentContributionDraft} from './stat-tree-talent-synergy-draft';
 import {RESOURCE_BY_CLASS_V2} from './class-resource-policy-v2';
 import {createTalentBarrierLedgerDraft,type TalentBarrierEventDraft} from './stat-tree-talent-barrier-draft';
+import type {PrivateDamageGemAuthorityV2} from './effect-gem-private-damage-authority';
+import type {EnemyV2EngineAuthority} from './enemy-engine-authority';
+import type {EquipmentV2TraitEngineAuthority,VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
 declare const brand:unique symbol;
 export type TalentMitigationReviewAuthority=Readonly<{readonly [brand]:true}>;
-type Scope={input:CombatInput;fingerprint:string;tokens:readonly TalentAuthorityDraft[]};
+type GemPair=Readonly<{gem:PrivateDamageGemAuthorityV2;enemy:EnemyV2EngineAuthority;equipment:EquipmentV2TraitEngineAuthority}>;
+type Scope={input:CombatInput;fingerprint:string;tokens:readonly TalentAuthorityDraft[];gemPair?:GemPair};
 const issued=new WeakMap<object,Scope>();
 const fail=(s:string):never=>{throw Error('talent_mitigation_review_'+s);};
 const pairs=new Set<string>([
@@ -64,6 +68,32 @@ export function issueTalentMitigationReviewAuthority(input:CombatInput,allocatio
  * even when empty. Account identity may be shared; character and actor IDs may not. */
 export function issueTalentPartyReviewAuthority(input:CombatInput,allocations:readonly TalentAllocationDraft[]):TalentMitigationReviewAuthority{
  return issueReview(input,allocations,true);
+}
+/** Exact opt-in for the existing verified four-player native Gem 2.0 QA.
+ * The engine separately validates every opaque enemy, equipment and gem
+ * token before touching state. No raw effectGems or Keystone substitutions. */
+export function issueTalentNativeGemReviewAuthority(input:CombatInput,allocations:readonly TalentAllocationDraft[],pair:GemPair):TalentMitigationReviewAuthority{
+ if(input.players.length!==4||!pair?.gem||!pair.enemy||!pair.equipment)return fail('mixed_gem_scope');
+ const authority=issueReview(input,allocations,true);
+ issued.get(authority)!.gemPair=Object.freeze({...pair});
+ return authority;
+}
+export function authorizeTalentNativeGemPair(input:CombatInput,authority:TalentMitigationReviewAuthority|undefined,
+ gem:PrivateDamageGemAuthorityV2|undefined,enemy:EnemyV2EngineAuthority|undefined,equipment:EquipmentV2TraitEngineAuthority|undefined){
+ if(authority===undefined)return false;
+ const s=issued.get(authority);
+ if(!s||s.input!==input||s.fingerprint!==JSON.stringify(input))return fail('identity');
+ if(!s.gemPair)return false;
+ if(process.env.NODE_ENV==='production'||s.gemPair.gem!==gem||s.gemPair.enemy!==enemy||s.gemPair.equipment!==equipment)return fail('mixed_gem_identity');
+ return true;
+}
+export function verifyTalentNativeGemEquipment(authority:TalentMitigationReviewAuthority,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>){
+ const s=issued.get(authority);
+ if(!s?.gemPair||gear.size!==4)return fail('mixed_gem_scope');
+ for(const token of s.tokens){
+  const a=readTalentAuthorityDraft(token),g=gear.get(a.actorId);
+  if(!g||g.accountId!==a.accountId||g.characterId!==a.characterId||g.revision!==a.revision)return fail('mixed_gem_build_identity');
+ }
 }
 type Action={actor:CombatantState;abilityId:string;id:number;damage:TalentContributionDraft[];nature:TalentContributionDraft[];penetration:TalentContributionDraft[]};
 type Window={amount:number;expiresAt:number;primedAction:number};

@@ -37,10 +37,20 @@ interface Projection {
  readonly deferredEffectSources:readonly EffectGemReviewCopyV2[];
  readonly equippedInstanceIds:readonly string[];
 }
-type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerChannelV2[];nativePrincipal?:{accountId:string;revision:number}};
+type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerChannelV2[];nativePrincipal?:{accountId:string;revision:number;nativeOnly?:boolean}};
 const tokens=new WeakMap<object,{inputDigest:string;rows:readonly Row[]}>();
 const supported=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_retaliation','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_aegis','effect_mercy','effect_renewal','effect_benediction','effect_shared_resolve','effect_sustenance','effect_battle_rhythm']);
 const fail=(why:string):never=>{throw Error('private_damage_gem_review_'+why);};
+/** First talent coexistence slice supports magnitude/stack/reduction channels
+ * only. Aegis, Mercy/Renewal, Retaliation and Sustenance require independently
+ * reconciled HP provenance before admission. Do not silently drop them. */
+const talentSafeNativeFamilies=new Set(['effect_momentum','effect_critical_surge','effect_execution','effect_predator','effect_opening_strike','effect_ruin','effect_bulwark','effect_unyielding','effect_last_stand','effect_benediction','effect_shared_resolve','effect_guardians_gift','effect_battle_rhythm','effect_flow','effect_opportunist']);
+export function assertNativeTalentGemScopeV2(input:CombatInput,authority:PrivateDamageGemAuthorityV2){
+ const scope=tokens.get(authority);
+ if(process.env.NODE_ENV==='production'||!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||
+  !scope.rows.length||scope.rows.some(r=>!r.nativePrincipal?.nativeOnly||r.groups.some(g=>!talentSafeNativeFamilies.has(g.familyId))))return fail('talent_coexistence_scope');
+}
+
 export function issuePrivateDamageGemAuthorityV2<P extends Projection>(input:CombatInput,p:P,
  verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
  if(typeof verifyPersisted!=='function'||input.players.length!==4||input.initialPlayerState!==undefined||
@@ -93,7 +103,7 @@ export function issueNativeEffectGemAuthorityV2<P extends NativeEffectGemProject
  let accepted=false;
  try{accepted=verifyPersisted(p,inputDigest)===true;}catch{accepted=false;}
  if(!accepted||inputDigest!==enemyV2SnapshotDigest(input)||projectionDigest!==enemyV2SnapshotDigest(p))fail('native_not_verified');
- const row:Row={actorId:p.actorId,digest:p.equipmentDigest,worn:[...p.wornIds],groups:JSON.parse(JSON.stringify(projected.groups)) as EffectTriggerChannelV2[],nativePrincipal:{accountId:p.accountId,revision:p.revision}};
+ const row:Row={actorId:p.actorId,digest:p.equipmentDigest,worn:[...p.wornIds],groups:JSON.parse(JSON.stringify(projected.groups)) as EffectTriggerChannelV2[],nativePrincipal:{accountId:p.accountId,revision:p.revision,nativeOnly:!mixed}};
  const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
  tokens.set(token,{inputDigest,rows:[row]});return token;
 }

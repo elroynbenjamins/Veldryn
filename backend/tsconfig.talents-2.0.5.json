@@ -10,6 +10,7 @@
     "src/server/combat/v2/__tests__/stat-tree-talent-solo-review.ts",
     "src/server/combat/v2/__tests__/stat-tree-talent-barrier-draft.ts",
     "src/server/combat/v2/__tests__/resource-runtime.ts",
-    "src/server/combat/v2/__tests__/stat-tree-talent-party-review.ts"
+    "src/server/combat/v2/__tests__/stat-tree-talent-party-review.ts",
+    "src/server/combat/v2/__tests__/stat-tree-gem-synergy-draft.ts"
   ]
 }

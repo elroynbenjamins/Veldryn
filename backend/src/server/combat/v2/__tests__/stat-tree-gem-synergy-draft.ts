@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {resolvedGemAdditiveDraft,resolvedGemReductionDraft,resolvedGemSupportDraft,
+ reconcileGemTalentPositiveDraft,reconcileGemTalentDamageDraft,reconcileGemTalentReductionDraft,
+ reconcileGemTalentSecondaryDraft} from '../stat-tree-gem-synergy-draft';
+const row=(sourceId:string,amount:number)=>({sourceId,amount});
+const close=(actual:number,expected:number)=>assert.ok(Math.abs(actual-expected)<1e-10,actual+' != '+expected);
+const gemDamage=resolvedGemAdditiveDraft([{fraction:.07},{fraction:.05}]);
+close(gemDamage,.12);
+const damage=reconcileGemTalentDamageDraft([row('keystone',.15),row('major',.06)],gemDamage);
+close(damage.talentFraction,.13);close(damage.combinedFraction,.25);
+close((1+gemDamage)*damage.incrementalMultiplier,1.25);
+const periodic=reconcileGemTalentDamageDraft([row('keystone',.15),row('major',.06)],.08,true);
+close(periodic.talentFraction,.12);close(periodic.combinedFraction,.20);
+close(1.08*periodic.incrementalMultiplier,1.20);
+const high=reconcileGemTalentDamageDraft([row('major',.15)],.40);
+close(high.talentFraction,0);close(high.incrementalMultiplier,1);close(high.combinedFraction,.40);
+const empty=reconcileGemTalentDamageDraft([],gemDamage);
+close(empty.incrementalMultiplier,1);close(empty.combinedFraction,gemDamage);
+const speed=reconcileGemTalentPositiveDraft('stacking_speed',[row('Windrunner',.05),row('Fleetstep',.025)],.03);
+close(speed.talentFraction,.05);close(speed.combinedFraction,.08);
+const gemMitigation=resolvedGemReductionDraft([{fraction:.08},{fraction:.06}]);
+close(gemMitigation,.1352);
+const mitigation=reconcileGemTalentReductionDraft([row('oath',.075),row('carapace',.04)],gemMitigation);
+close(mitigation.combinedFraction,.18);
+close((1-gemMitigation)*mitigation.remainingMultiplier,.82);
+close(reconcileGemTalentReductionDraft([row('a',.10)],.30).remainingMultiplier,1);
+close(reconcileGemTalentReductionDraft([row('a',.10)],1).remainingMultiplier,1);
+const support=resolvedGemSupportDraft(1.16);
+const heal=reconcileGemTalentPositiveDraft('missing_hp_heal_multiplier',[row('Second Heart',.18)],support);
+close(heal.combinedFraction,.25);close(1.16*heal.incrementalMultiplier,1.25);
+const shield=reconcileGemTalentSecondaryDraft('secondary_shield',[row('Overflowing Light',80),row('Gentle Dawn',35)],1000,60);
+close(shield.capHp,120);close(shield.talentHp,60);close(shield.combinedHp,120);
+close(reconcileGemTalentSecondaryDraft('secondary_shield',[row('a',80)],1000,150).combinedHp,150);
+close(reconcileGemTalentSecondaryDraft('secondary_heal',[row('echo',60),row('other',40)],1000,30).talentHp,70);
+assert.throws(()=>resolvedGemAdditiveDraft([{fraction:NaN}]),/invalid_fraction/);
+assert.throws(()=>resolvedGemReductionDraft([{fraction:-.1}]),/invalid_fraction/);
+assert.throws(()=>resolvedGemSupportDraft(.95),/invalid_support_multiplier/);
+assert.throws(()=>reconcileGemTalentReductionDraft([],1.1),/invalid_reduction/);
+assert.throws(()=>reconcileGemTalentSecondaryDraft('secondary_shield',[],0),/invalid_max_hp/);
+assert.throws(()=>reconcileGemTalentDamageDraft([],Infinity),/invalid_fraction/);
+// Duplicate talent identities cannot create extra output in any shared phase.
+close(reconcileGemTalentDamageDraft([row('same',.08),row('same',.08)],.10).combinedFraction,.18);
+console.log('PASS: gem/talent resolved output reconciliation, preserved gem output, units and caps');

@@ -3,14 +3,10 @@ import {AppState} from 'react-native';
 import {useAuthSession} from './AuthSessionProvider';
 import {supabase} from './supabase';
 import {versionedFetch as fetch} from './versioned-fetch';
-import {REMEMBRANCE_2026 as season,remembrancePhase,REMEMBRANCE_VOUCHERS} from '../content/remembrance-policy';
-import {remembranceOffer} from '../content/remembrance-catalog';
-import type {RemembranceFestivalView,ChronicleView} from '../content/remembrance-view';
+import {parseRemembranceReadPayload,type RemembranceReadMode as Mode,type RemembranceReadPayload as Payload} from '../content/remembrance-client-view';
 declare const process:{env:Record<string,string|undefined>};
 export const remembranceEnabled=process.env.EXPO_PUBLIC_REMEMBRANCE_2026==='true';
 const url=process.env.EXPO_PUBLIC_SUPABASE_URL,key=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-type Mode='remembrance'|'remembrance-archive';
-type Payload=RemembranceFestivalView|Extract<ChronicleView,{status:'ready'}>;
 /** Private, screen-scoped read. Nothing written to disk or gameplay cache. */
 export function useRemembrance(mode:Mode,visible:boolean){
  const {session}=useAuthSession(),accountId=session?.user.id;
@@ -31,28 +27,8 @@ export function useRemembrance(mode:Mode,visible:boolean){
    if(error||verified?.user.id!==accountId||!current())throw Error('account_changed');
    const response=await fetch(url+'/functions/v1/gameplay?view='+mode,{method:'GET',signal:controller.signal,headers:{Authorization:'Bearer '+verified.access_token,apikey:key,'Cache-Control':'no-store'}});
    const payload=await response.json();
-   if(!response.ok||payload?.accountId!==accountId||!current())throw Error('remembrance_read_failed');
-   const view=payload.view as Payload|null;
-   if(view!==null){
-    if(mode==='remembrance'){
-     const v=view as RemembranceFestivalView;
-     if(v.accountId!==accountId||v.year!==2026||!Number.isSafeInteger(v.serverNowMs)||v.serverNowMs<season.startsAtMs||v.serverNowMs>=season.claimsEndAtMs||v.claimsEndAtMs!==season.claimsEndAtMs||
-       v.phase!==remembrancePhase(season,v.serverNowMs)||!Array.isArray(v.offers)||!v.remaining||!v.chronicle)throw Error('remembrance_invalid_view');
-     if(Object.entries(REMEMBRANCE_VOUCHERS).some(([kind,max])=>{const n=v.remaining[kind as keyof typeof REMEMBRANCE_VOUCHERS];return !Number.isSafeInteger(n)||n<0||n>max;}))throw Error('remembrance_invalid_balance');
-     const seen=new Set<string>();
-     for(const offer of v.offers){
-      if(!offer||typeof offer.rewardId!=='string'||!remembranceOffer(season.year,offer.rewardId)||seen.has(offer.rewardId)||!['available','owned','spent','closed','ineligible'].includes(offer.status))throw Error('remembrance_invalid_offer');
-      seen.add(offer.rewardId);
-     }
-     if(v.chronicle.status==='ready'&&v.serverNowMs<season.revealAtMs)throw Error('chronicle_early_reveal');
-     if(v.chronicle.status==='ready'&&(v.chronicle.year!==season.year||v.chronicle.cutoffAtMs!==season.revealAtMs||!Array.isArray(v.chronicle.metrics)))throw Error('chronicle_invalid_view');
-     if(v.chronicle.status==='sealed'&&(v.chronicle.revealsAtMs!==season.revealAtMs||v.chronicle.serverNowMs!==v.serverNowMs||v.serverNowMs>=season.revealAtMs))throw Error('chronicle_invalid_view');
-     if(v.chronicle.status==='pending'&&(v.chronicle.revealsAtMs!==season.revealAtMs||v.serverNowMs<season.revealAtMs))throw Error('chronicle_invalid_view');
-    }else{
-     const v=view as Extract<ChronicleView,{status:'ready'}>;
-     if(v.status!=='ready'||v.year!==2026||v.cutoffAtMs!==season.revealAtMs||!Array.isArray(v.metrics))throw Error('chronicle_invalid_view');
-    }
-   }
+   if(!response.ok||!current())throw Error('remembrance_read_failed');
+   const view=parseRemembranceReadPayload(mode,accountId,payload);
    if(!current())throw Error('account_changed');
    entryRef.current={scope,view};setEntry(entryRef.current);setFailedScope(null);
   }catch(e){if(current()){setFailedScope(scope);}throw e;}finally{clearTimeout(timeout);}

@@ -510,7 +510,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*(1-treePenetration)*15);
         const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
         const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience*compactDamageModifierV2(compactModifiers,now,'outgoing');
-        let rupture:ReturnType<typeof compactConsumeOwnedDotV2>;
+        let rupture:ReturnType<typeof compactConsumeOwnedDotV2>=undefined;
         const resolve=(raw:number,primaryAction=true,authoredDamage=false)=>{
           const rawDamage=raw*gems.multiplier(now,bossHp,bossMaxHp,false,player.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(compactModifiers,compactDots,now,player.nativeSoloOffense?.ruin?.rank===3):undefined)*(1+defenseGems.retaliationBonus(now,authoredDamage)+(primaryAction?gems.opportunistBonus(now):0)+(authoredDamage?gems.cadenceBonus(now,'offense'):0));
           const ruptureCast=primaryAction&&authoredDamage&&!!selected?.consumeOwnedDotFraction;

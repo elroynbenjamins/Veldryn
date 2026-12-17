@@ -5,7 +5,7 @@ import type {ChronicleView,RemembranceFestivalView} from './remembrance-view';
 
 export type RemembranceReadMode='remembrance'|'remembrance-archive';
 export type RemembranceReadPayload=RemembranceFestivalView|Extract<ChronicleView,{status:'ready'}>;
-const metricKeys=new Set<string>(['monstersDefeated','foodEaten','oreMined','woodCollected','fishCaught','herbsGathered','itemsCrafted','professionActions','estimatedOnlineSeconds','activitySeconds','activeDays','charactersCreated','craftingActions','scoutingClaims','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted','dungeonCompletions',...CHRONICLE_DURATION_KEYS,...CHRONICLE_SNAPSHOT_KEYS]);
+const metricKeys=new Set<string>(['monstersDefeated','foodEaten','oreMined','woodCollected','fishCaught','herbsGathered','itemsCrafted','professionActions','estimatedOnlineSeconds','activitySeconds','activeDays','recordedActiveDays','longestActiveStreak','charactersCreated','craftingActions','scoutingClaims','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted','dungeonCompletions',...CHRONICLE_DURATION_KEYS,...CHRONICLE_SNAPSHOT_KEYS]);
 const snapshotKeys=new Set<string>(CHRONICLE_SNAPSHOT_KEYS);
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const time=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;

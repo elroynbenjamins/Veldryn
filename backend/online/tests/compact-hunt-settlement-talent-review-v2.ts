@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {compareCompactSettlementIntentsV2,reviewAuthenticatedCompactSettlementTalentsV2,createCompactSettlementIntentReviewV2,compareAuthenticatedCompactSettlementMitigationV2} from '../compact-hunt-settlement-talent-review-v2';
+import {compareCompactSettlementIntentsV2,reviewAuthenticatedCompactSettlementTalentsV2,createCompactSettlementIntentReviewV2,compareAuthenticatedCompactSettlementMitigationV2,compareAuthenticatedCompactSettlementProtectionV2} from '../compact-hunt-settlement-talent-review-v2';
 import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../../src/server/combat/v2/stat-tree-constellation.generated';
 import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
 import {createCharacter,newGame,startCombat,previewActivityReward} from '../../../apps/mobile/src/core/game';
@@ -27,6 +27,27 @@ near(hit(4000),1);
 near(hit(5000,1),1);
 assert.equal(mitigation.result().reductions.length,2);
 assert.throws(()=>hit(4999,1),/event_scope/);
+// Bastion's native shield break restores missing HP, never secondary shields.
+const bastionTree=statTreeV2('BASTION'),bastionScope={...scope,classId:'BASTION' as const,selectedNodeIds:statTreeRouteV2(bastionTree,new Set<string>(), 'BASTION:0:b0n')};
+const healing=createCompactSettlementIntentReviewV2(bastionScope);
+healing.observe(shield);
+const pool={atMs:1000,encounter:0,maxHp:1000,gemShieldHp:0};
+near(healing.recovery.drain({...pool,hp:900,gemHealHp:0}),15);
+near(healing.recovery.drain({...pool,hp:915,gemHealHp:0}),0);
+const gemPriority=createCompactSettlementIntentReviewV2(bastionScope);gemPriority.observe(shield);
+near(gemPriority.recovery.drain({...pool,hp:900,gemHealHp:95}),5);
+const noRevive=createCompactSettlementIntentReviewV2(bastionScope);noRevive.observe({...shield,hpAfter:0});
+near(noRevive.recovery.drain({...pool,hp:0,gemHealHp:0}),0);
+const stoneTree=statTreeV2('STONECALLER'),stoneScope={...scope,classId:'STONECALLER' as const,selectedNodeIds:statTreeRouteV2(stoneTree,new Set<string>(), 'STONECALLER:0:b0n')};
+const protection=createCompactSettlementIntentReviewV2(stoneScope);
+protection.observe({kind:'support_spend',sourceId:'SHIELD',atMs:1000,encounter:0,action:1,hpBefore:900,hpAfter:900,maxHp:1000,spent:5,resourceBefore:5});
+near(protection.recovery.absorb({...pool,incoming:100}),0);
+near(protection.recovery.drain({...pool,hp:900,gemHealHp:0}),0);
+assert.ok(protection.result().barrierEvents.some(e=>e.kind==='granted'));
+protection.recovery.reconcile({...pool,atMs:1100,gemShieldHp:115});
+near(protection.recovery.absorb({...pool,atMs:1200,gemShieldHp:115,incoming:100}),5);
+assert.ok(protection.result().barrierEvents.some(e=>e.kind==='budget_limited'));
+near(protection.recovery.absorb({...pool,atMs:1300,encounter:1,incoming:100}),0);
 async function actualSettlement(){
  const accountId='owner';let state=createCharacter(newGame(0),'HEXWEAVER','Settlement review');
  state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:awardClassSkillXp(state.character!,1000000).character};
@@ -47,7 +68,10 @@ async function actualSettlement(){
  const comparison=await compareAuthenticatedCompactSettlementMitigationV2(rpc,accountId,state,7,31000);
  assert.deepEqual(comparison.baseline.outcome,review.outcome);
  assert.deepEqual(comparison,await compareAuthenticatedCompactSettlementMitigationV2(rpc,accountId,state,7,31000));
- assert.ok(comparison.review.reductions.every(r=>r.preventedHp>0&&r.talentReduction<=.18));
+ assert.ok(comparison.review.reductions.every(r=>r.preventedIncoming>0&&r.talentReduction<=.18));
+ const protectionComparison=await compareAuthenticatedCompactSettlementProtectionV2(rpc,accountId,state,7,31000);
+ assert.deepEqual(protectionComparison.baseline.outcome,review.outcome);
+ assert.deepEqual(protectionComparison,await compareAuthenticatedCompactSettlementProtectionV2(rpc,accountId,state,7,31000));
  assert.equal(JSON.stringify(state),before);
  for(const event of review.events)if(event.kind==='hostile_loss')assert.ok(event.amount>0&&Math.abs(event.hpBefore-event.hpAfter-event.amount)<1e-6);
  revision=2;await assert.rejects(()=>reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,state,7,31000),/frozen_revision/);

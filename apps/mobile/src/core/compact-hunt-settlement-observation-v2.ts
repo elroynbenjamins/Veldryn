@@ -12,3 +12,12 @@ export type CompactHuntSettlementObserverV2=(row:CompactHuntSettlementObservatio
 
 /** Only invoked by private comparison. Returns a remaining damage multiplier. */
 export type CompactHuntIncomingReviewV2=(event:Readonly<{atMs:number;encounter:number;gemReduction:number;incoming:number}>)=>number;
+
+/** Private secondary protection/recovery. The caller retains all original
+ * native and gem accounting. No output re-enters the observation stream. */
+type ProtectionScope=Readonly<{atMs:number;encounter:number;maxHp:number;gemShieldHp:number}>;
+export type CompactHuntRecoveryReviewV2=Readonly<{
+ reconcile:(event:ProtectionScope)=>void;
+ absorb:(event:ProtectionScope&{incoming:number})=>number;
+ drain:(event:ProtectionScope&{hp:number;gemHealHp:number})=>number;
+}>;

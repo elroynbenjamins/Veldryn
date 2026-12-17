@@ -1,13 +1,15 @@
-/** Private shadow review over the actual ordinary-hunt settlement.
- * It measures candidate intents only: it does not apply them or grant rewards.
+/** Private review over the actual ordinary-hunt settlement.
+ * Optional matched candidates apply selected channels, never grant rewards.
  * Requires the authenticated active allocation to match the frozen hunt. */
 import {observeCompactHuntSettlementReviewV2} from '../../apps/mobile/src/core/game';
 import {sameTreeKeystoneEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import type {GameState} from '../../apps/mobile/src/core/types';
-import type {CompactHuntSettlementObservationV2,CompactHuntIncomingReviewV2} from '../../apps/mobile/src/core/compact-hunt-settlement-observation-v2';
+import type {CompactHuntSettlementObservationV2,CompactHuntIncomingReviewV2,CompactHuntRecoveryReviewV2} from '../../apps/mobile/src/core/compact-hunt-settlement-observation-v2';
 import {readGameplayTreeV2,type GameplayTalentAllocationReadV2} from './gameplay-tree-authority-v2';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft} from '../src/server/combat/v2/stat-tree-talent-authority-draft';
 import {createTalentRuntimeDraft,eligibleTalentSourceDraft,type TalentEventDraft,type TalentIntentDraft} from '../src/server/combat/v2/stat-tree-talent-runtime-draft';
+import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft} from '../src/server/combat/v2/stat-tree-talent-synergy-draft';
+import {createTalentBarrierLedgerDraft,type TalentBarrierEventDraft} from '../src/server/combat/v2/stat-tree-talent-barrier-draft';
 import {reconcileGemTalentReductionDraft} from '../src/server/combat/v2/stat-tree-gem-synergy-draft';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
@@ -25,12 +27,15 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
  const intents:{event:CompactHuntSettlementObservationV2;intent:TalentIntentDraft}[]=[];
  let skippedMixedShields=0,skippedFatal=0;
  const windows=new Map<string,{sourceId:string;amount:number;expiresAt:number}>();
- const reductions:{atMs:number;encounter:number;gemReduction:number;talentReduction:number;preventedHp:number}[]=[];
+ const barrierEvents:TalentBarrierEventDraft[]=[],healingEvents:{atMs:number;encounter:number;sourceId:string;amount:number}[]=[];
+ const barriers=createTalentBarrierLedgerDraft(e=>barrierEvents.push(e));
+ let pending:TalentIntentDraft[]=[];
+ const reductions:{atMs:number;encounter:number;gemReduction:number;talentReduction:number;preventedIncoming:number}[]=[];
  const flush=()=>{if(encounter>=0)reports.push({encounter,coverage:runtime.coverageSnapshot()});};
  function enter(next:number,atMs:number){
   if(!Number.isFinite(atMs)||atMs<lastAt||!Number.isSafeInteger(next)||next<0||next<encounter)return fail('event_scope');
   lastAt=atMs;
-  if(next!==encounter){flush();encounter=next;sequence=0;windows.clear();
+  if(next!==encounter){flush();barriers.expire(atMs,()=>false);pending=[];encounter=next;sequence=0;windows.clear();
    token=issueTalentAuthorityDraft({...scope,encounterId:'compact-shadow:'+encounter});runtime=createTalentRuntimeDraft(token);}
  }
  const beforeIncoming:CompactHuntIncomingReviewV2=event=>{
@@ -38,7 +43,7 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
   if(!Number.isFinite(event.incoming)||event.incoming<0||!Number.isFinite(event.gemReduction)||event.gemReduction<0||event.gemReduction>1)return fail('incoming_scope');
   for(const [id,row] of windows)if(row.expiresAt<=event.atMs)windows.delete(id);
   const reduced=reconcileGemTalentReductionDraft([...windows.values()],event.gemReduction);
-  if(reduced.talentFraction>0)reductions.push({atMs:event.atMs,encounter,gemReduction:event.gemReduction,talentReduction:reduced.talentFraction,preventedHp:event.incoming*(1-reduced.remainingMultiplier)});
+  if(reduced.talentFraction>0)reductions.push({atMs:event.atMs,encounter,gemReduction:event.gemReduction,talentReduction:reduced.talentFraction,preventedIncoming:event.incoming*(1-reduced.remainingMultiplier)});
   return reduced.remainingMultiplier;
  };
  function observe(event:CompactHuntSettlementObservationV2){
@@ -54,6 +59,7 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
    const rows=runtime.dispatch({encounterId:'compact-shadow:'+encounter,actorId:scope.actorId,sourceId,abilityId:sourceId,origin:'native',eligible:true,kind,sequence:++sequence,actionSequence:event.action,now:Math.round(event.atMs),owner:health(ownerHp),...extra});
    for(const intent of rows){
     intents.push({event,intent});
+    if(intent.targetId===scope.actorId&&intent.unit==='hp'&&(intent.channel==='secondary_shield'||intent.channel==='secondary_heal'))pending.push(intent);
     if(intent.action==='damage_reduction'&&intent.unit==='fraction'&&intent.targetId===scope.actorId&&intent.durationMs>0)windows.set(intent.sourceId,{sourceId:intent.sourceId,amount:intent.amount,expiresAt:event.atMs+intent.durationMs});
    }
   };
@@ -67,9 +73,35 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
    emit('effective_heal',event.hpAfter,{target:health(event.hpAfter),attemptedHeal:event.attempted,effectiveHeal:event.effective});
   }
  }
+ const capacity=(event:{atMs:number;encounter:number;maxHp:number;gemShieldHp:number})=>{
+  enter(event.encounter,event.atMs);
+  if(!Number.isFinite(event.maxHp)||event.maxHp<=0||!Number.isFinite(event.gemShieldHp)||event.gemShieldHp<0)return fail('protection_scope');
+  const cap=Math.max(0,event.maxHp*CAPS.secondary_shield-event.gemShieldHp);
+  barriers.limitCapacity(event.atMs,scope.actorId,cap);return cap;
+ };
+ const recovery:CompactHuntRecoveryReviewV2={
+  reconcile(event){capacity(event);},
+  absorb(event){capacity(event);if(!Number.isFinite(event.incoming)||event.incoming<0)return fail('protection_scope');return barriers.absorb(event.atMs,scope.actorId,event.incoming);},
+  drain(event){
+   const cap=capacity(event),rows=pending;pending=[];
+   if(!Number.isFinite(event.hp)||event.hp<0||event.hp>event.maxHp+1e-6||!Number.isFinite(event.gemHealHp)||event.gemHealHp<0)return fail('protection_scope');
+   if(event.hp<=1){barriers.expire(event.atMs,()=>false);return 0;}
+   const shields=rows.filter(r=>r.channel==='secondary_shield');
+   for(const effective of talentSynergyBreakdownDraft(shields,cap).contributions){
+    const row=shields.find(r=>r.sourceId===effective.sourceId)!;
+    barriers.grant(event.atMs,scope.actorId,scope.actorId,row.sourceId,Math.floor(effective.amount),row.durationMs,cap);
+   }
+   let healed=0;
+   for(const effective of talentSynergyBreakdownDraft(rows.filter(r=>r.channel==='secondary_heal'),event.maxHp*CAPS.secondary_heal,event.gemHealHp).contributions){
+    const amount=Math.max(0,Math.min(Math.floor(effective.amount),event.maxHp-event.hp-healed));
+    if(amount>0){healed+=amount;healingEvents.push({atMs:event.atMs,encounter:event.encounter,sourceId:effective.sourceId,amount});}
+   }
+   return healed;
+  },
+ };
  function result(){return {selectedTalentIds:readTalentAuthorityDraft(token).talents.map(t=>t.nodeId),
-  reports:[...reports,...(encounter>=0?[{encounter,coverage:runtime.coverageSnapshot()}]:[])],intents:[...intents],skippedMixedShields,skippedFatal,reductions:[...reductions],scope:'settlement-intents-only' as const};}
- return {observe,beforeIncoming,result};
+  reports:[...reports,...(encounter>=0?[{encounter,coverage:runtime.coverageSnapshot()}]:[])],intents:[...intents],skippedMixedShields,skippedFatal,reductions:[...reductions],barrierEvents:[...barrierEvents],healingEvents:[...healingEvents],scope:'settlement-intents-only' as const};}
+ return {observe,beforeIncoming,recovery,result};
 }
 export function compareCompactSettlementIntentsV2(scope:Scope,events:readonly CompactHuntSettlementObservationV2[]){
  const review=createCompactSettlementIntentReviewV2(scope);for(const event of events)review.observe(event);return review.result();
@@ -95,6 +127,16 @@ export async function compareAuthenticatedCompactSettlementMitigationV2(rpc:Rpc,
  const scope=await authenticatedScope(rpc,accountId,state,gameRevision);
  const baseline=observeCompactHuntSettlementReviewV2(state,throughMs);
  const review=createCompactSettlementIntentReviewV2(scope);
- const candidate=observeCompactHuntSettlementReviewV2(state,throughMs,review);
+ const candidate=observeCompactHuntSettlementReviewV2(state,throughMs,{observe:review.observe,beforeIncoming:review.beforeIncoming});
  return {baseline,candidate,review:review.result(),appliedChannels:['damage_reduction'] as const,scope:'private-mitigation-comparison' as const};
+}
+
+/** Native shields, Mercy and Sustenance retain ownership/priority. This
+ * private preview applies only incoming mitigation and secondary HP intents. */
+export async function compareAuthenticatedCompactSettlementProtectionV2(rpc:Rpc,accountId:string,state:GameState,gameRevision:number,throughMs:number){
+ const scope=await authenticatedScope(rpc,accountId,state,gameRevision);
+ const baseline=observeCompactHuntSettlementReviewV2(state,throughMs);
+ const review=createCompactSettlementIntentReviewV2(scope);
+ const candidate=observeCompactHuntSettlementReviewV2(state,throughMs,review);
+ return {baseline,candidate,review:review.result(),appliedChannels:['damage_reduction','secondary_shield','secondary_heal'] as const,scope:'private-protection-comparison' as const};
 }

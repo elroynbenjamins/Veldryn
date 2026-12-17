@@ -636,7 +636,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const activeTree=state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined,tree=projectConfirmedTreeEffectsV2(activeTree);
   const savedSkills=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity.soloHuntTreeV2?.compactSkills:undefined;
   const compactSkills=savedSkills?assertCompactSkillsV2(savedSkills,c.classId):undefined;
-  const m=baseMonster,stats=effectiveStats(state,activeTree,compactSkills),modifiers=characterPermanentMultipliers(state),companion=companionCombatContribution(state);
+  const m=baseMonster,stats=effectiveStats(state,activeTree,compactSkills),modifiers=characterPermanentMultipliers(state,nowMs),companion=companionCombatContribution(state);
   // Resolve overlapping mastery once for this encounter. A family bonus
   // never leaks to a monster with a different authored enemy type.
   const masteryBonuses=monsterMasteryCombatBonuses(state,monsterId);

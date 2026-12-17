@@ -11,6 +11,7 @@ import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft,talentSynergyTot
 import {RESOURCE_BY_CLASS_V2} from './class-resource-policy-v2';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import {createTalentBarrierLedgerDraft,type TalentBarrierEventDraft} from './stat-tree-talent-barrier-draft';
+import type {OwnedNativeAbsorptionReview} from './effect-gem-mastery-provenance-review';
 import type {PrivateDamageGemAuthorityV2} from './effect-gem-private-damage-authority';
 import type {EnemyV2EngineAuthority} from './enemy-engine-authority';
 import type {EquipmentV2TraitEngineAuthority,VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
@@ -131,6 +132,19 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
  const nativePools=new Map<string,NativeBarrier[]>();
  const barrierEvents:TalentBarrierEventDraft[]=[];
  const barriers=createTalentBarrierLedgerDraft(e=>barrierEvents.push(e));
+ let gemSecondaryHp:((now:number,target:CombatantState)=>number)|undefined;
+ function bindGemProtection(read:(now:number,target:CombatantState)=>number){
+  if(!scope!.gemPair||gemSecondaryHp)return fail('mixed_gem_protection_scope');
+  gemSecondaryHp=read;
+ }
+ function secondaryCapacity(now:number,target:CombatantState){
+  const occupied=gemSecondaryHp?.(now,target)??0;
+  if(!Number.isFinite(occupied)||occupied<0)return fail('mixed_gem_protection_amount');
+  return Math.max(0,target.definition.stats.maxHp*CAPS.secondary_shield-occupied);
+ }
+ function reconcileBarrierCapacity(now:number,target:CombatantState,events:CombatEvent[]){
+  if(gemSecondaryHp&&hero(target)){barriers.limitCapacity(now,target.definition.id,secondaryCapacity(now,target));flushBarriers(events);}
+ }
  const hasShieldTalents=[...roster.values()].some(({snapshot})=>snapshot.talents.some(t=>t.trigger==='shield_absorb'||t.trigger==='shield_depleted'||t.action==='self_shield_max_hp'||t.action==='ally_shield_max_hp'||t.action==='overheal_to_shield'));
  function flushBarriers(events:CombatEvent[]){
   for(const e of barrierEvents.splice(0))events.push({atMs:e.atMs,type:e.kind==='granted'?'shield':'passive_trigger',actorId:e.ownerId,targetId:e.targetId,abilityId:e.sourceId,amount:e.amount,expiresAtMs:e.expiresAt,detail:'private_qa_mastery:barrier:'+e.kind+':'+e.remaining});
@@ -166,7 +180,7 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
    for(const targetId of new Set([...shields,...heals].map(r=>r.targetId))){
     const dest=bound.get(targetId);
     if(!dest||!hero(dest)||!dest.alive||dest.hp<=0)continue;
-    const shieldGroup=shields.filter(r=>r.targetId===targetId),cap=dest.definition.stats.maxHp*CAPS.secondary_shield;
+    const shieldGroup=shields.filter(r=>r.targetId===targetId),cap=secondaryCapacity(now,dest);
     for(const effective of talentSynergyBreakdownDraft(shieldGroup,cap).contributions){
      const row=shieldGroup.find(r=>r.sourceId===effective.sourceId)!;
      barriers.grant(now,ownerId,targetId,row.sourceId,Math.floor(effective.amount),row.durationMs,cap);
@@ -288,13 +302,14 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
   const eligible=hero(source)&&current(source,id)&&source.definition.abilities.some(a=>a.id===id&&a.effects.some(e=>e.kind==='shield'));
   nativeBarriers.push({remaining:amount,native:eligible});
  }
- function nativeAbsorbed(now:number,source:CombatantState,target:CombatantState,id:string,amount:number,poolBefore:number,originalDirect:boolean,events:CombatEvent[]){
-  if(!hero(target)||!Number.isFinite(amount)||amount<=0)return;
+ function nativeAbsorbed(now:number,source:CombatantState,target:CombatantState,id:string,amount:number,poolBefore:number,originalDirect:boolean,events:CombatEvent[],ownedNative?:OwnedNativeAbsorptionReview){
+  const owned=ownedNative?.amount??0;
+  if(!hero(target)||!Number.isFinite(amount)||amount<0||!Number.isFinite(owned)||owned<0||amount+owned<=0)return;
   const nativeBarriers=nativePools.get(target.definition.id)??[];nativePools.set(target.definition.id,nativeBarriers);
   if(!reconcileNative(nativeBarriers,poolBefore))return;
   // A mismatch or over-absorption is a provenance failure, never an eligible proc.
   if(amount>poolBefore+1e-6){nativeBarriers.length=0;return;}
-  let left=amount,nativeAmount=0,depleted=false;
+  let left=amount,nativeAmount=owned,depleted=ownedNative?.depleted===true&&owned>0;
   for(const row of nativeBarriers){
    const used=Math.min(left,row.remaining);row.remaining-=used;left-=used;
    if(row.native&&used>0){nativeAmount+=used;if(row.remaining<=1e-7)depleted=true;}
@@ -313,5 +328,5 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
   barriers.expire(now,id=>{const p=bound.get(id);return !!p&&p.alive&&p.hp>0;});flushBarriers(events);
  }
  function availableShield(now:number,actor:CombatantState,through=now){return hero(actor)&&actor.alive&&actor.hp>0?barriers.available(actor.definition.id,now,through):0;}
- return {bindActors,begin,finish,spend,penetration,hit,before,after,speed,debuff,healReceived,healed,registerPeriodic,periodicHit,nativeGrant,nativeAbsorbed,absorbTalent,tick,availableShield,hasShieldTalents,coverage:()=>[...roster.values()].flatMap(r=>r.runtime.coverageSnapshot())};
+ return {bindActors,bindGemProtection,reconcileBarrierCapacity,begin,finish,spend,penetration,hit,before,after,speed,debuff,healReceived,healed,registerPeriodic,periodicHit,nativeGrant,nativeAbsorbed,absorbTalent,tick,availableShield,hasShieldTalents,coverage:()=>[...roster.values()].flatMap(r=>r.runtime.coverageSnapshot())};
 }

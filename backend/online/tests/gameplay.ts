@@ -480,6 +480,13 @@ function verifiedGameplaySkillSelection(){
  const dawn=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:'v2:capstone:dawnkeeper:dawn_renewal',activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]});
  assertCompactRuntimeSupportV2(dawn,'story');assert.equal(dawn.supportStoryTimeline,true);
  assert.ok(projectCompactRuntimeSupportV2(dawn,'hunt').omitted.includes('capstone:v2:capstone:dawnkeeper:dawn_renewal'));
+ const dawnBuff=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:sunwarden',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:solar_hymn',variantId:'v2:skill:dawnkeeper:solar_hymn:war_hymn'}],talentRanks:{},signaturePassiveIds:[]});
+ assert.ok(dawnBuff.support?.some(s=>s.modifiers?.some(m=>m.tag==='damage_done')));
+ assertCompactRuntimeSupportV2(dawnBuff,'story');
+ const dawnBuffHunt=projectCompactRuntimeSupportV2(dawnBuff,'hunt');
+ assert.ok(dawnBuffHunt.omitted.some(s=>s.startsWith('support_modifier:')));
+ const cleanse=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:purifying_light',variantId:'v2:skill:dawnkeeper:purifying_light:cleanse'}],talentRanks:{},signaturePassiveIds:[]});
+ assert.ok(cleanse.unresolved.length,'cleanse must not be reported as executed in a lane without hostile status state');
  const stone=compileGameplayCompactSkillsV2('STONECALLER',60,{specializationId:'v2:spec:stonecaller:runeshaper',capstoneId:'v2:capstone:stonecaller:ritual_surge',activeSkills:[{skillId:'v2:skill:stonecaller:thunder_totem',variantId:'v2:skill:stonecaller:thunder_totem:storm_drum'}],talentRanks:{},signaturePassiveIds:[]});
  assert.ok(stone.direct.some(s=>s.totem));
  const stoneProjected=projectCompactRuntimeSupportV2(stone,'story');assert.equal(stoneProjected.profile.capstoneId,stone.capstoneId);

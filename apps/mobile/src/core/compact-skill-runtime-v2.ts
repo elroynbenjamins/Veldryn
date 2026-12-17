@@ -15,13 +15,14 @@ export type CompactStatBonusV2={hp:number;attack:number;defense:number;healing:n
 export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken'|'crit'|'crit_taken'|'evasion'|'haste'|'healing_received'|'defense_pct';value:number;durationMs:number;authoredDebuff?:true};
 export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;lifestealPct?:number;consumeOwnedDotFraction?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;totem?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;reflectPct?:number;partyShield?:true;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
-export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
-export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;offenseCapstoneTimeline?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;dreadStoryTimeline?:true;bastionStoryTimeline?:true;supportStoryTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
+export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];modifiers?:readonly CompactModifierV2[];resourceSpend?:CompactSpendV2};
+export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;offenseCapstoneTimeline?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;dreadStoryTimeline?:true;bastionStoryTimeline?:true;supportStoryTimeline?:true;timedSupportModifiers?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
 export const COMPACT_SKILL_VERSION_V2=VERSION;
 const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
 const validTiming=(duration:unknown,tick:unknown)=>typeof duration==='number'&&Number.isSafeInteger(duration)&&duration>=500&&duration<=60000&&typeof tick==='number'&&Number.isSafeInteger(tick)&&tick>=500&&tick<=duration&&Math.floor(duration/tick)<=60;
 const validSpend=(s:CompactSpendV2|undefined)=>s===undefined||!!s&&(s.spend==='all'||Number.isSafeInteger(s.spend)&&s.spend>=1&&s.spend<=5)&&Number.isFinite(s.bonusPerStack)&&s.bonusPerStack>=0&&s.bonusPerStack<=.12;
 const safeId=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(v)&&!['constructor','prototype','__proto__'].includes(v);
+const invalidCompactModifierV2=(e:CompactModifierV2)=>!e||!['self','enemy'].includes(e.subject)||!['damage_done','damage_taken','crit','crit_taken','evasion','haste','healing_received','defense_pct'].includes(e.tag)||e.tag==='evasion'&&(e.subject!=='self'||e.value<0||e.value>.15)||e.tag==='haste'&&(e.value<-.2||e.value>.2)||(e.tag==='healing_received'||e.tag==='defense_pct')&&(e.subject!=='self'||e.value<0||e.value>.3)||!Number.isFinite(e.value)||Math.abs(e.value)>.5||!Number.isSafeInteger(e.durationMs)||e.durationMs<500||e.durationMs>60000;
 export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:string){
  if(!profile||profile.version!==VERSION||profile.classId!==classId||!Array.isArray(profile.direct)||profile.direct.length>3||!Array.isArray(profile.selectedIds)||profile.selectedIds.length>3||new Set(profile.selectedIds).size!==profile.selectedIds.length||!profile.selectedIds.every(safeId)||!Array.isArray(profile.unresolved)||profile.unresolved.length>32||!profile.unresolved.every(x=>typeof x==='string'&&x.length<=160))throw Error('invalid_compact_skill_profile');
  if(profile.resource!==undefined&&profile.resource!==RESOURCE_BY_CLASS_V2[profile.classId])throw Error('invalid_compact_resource');
@@ -41,7 +42,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
   if(s.totem!==undefined&&(s.totem!==true||profile.classId!=='STONECALLER'||!profile.supportStoryTimeline||!/^SC_THUNDER:v2:[0-2]$/.test(s.id)||s.name!=='Thunder Totem'))throw Error('invalid_compact_totem');
   if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource||s.taunt!==undefined&&s.taunt!==true)throw Error('invalid_compact_resource_spend');
   if(s.interrupt!==undefined&&s.interrupt!==true||s.interruptOnly!==undefined&&(s.interruptOnly!==true||s.interrupt!==true))throw Error('invalid_compact_interrupt');
-  if(s.modifiers!==undefined&&(!Array.isArray(s.modifiers)||s.modifiers.length>8||s.modifiers.some((e:CompactModifierV2)=>!['self','enemy'].includes(e.subject)||!['damage_done','damage_taken','crit','crit_taken','evasion','haste','healing_received','defense_pct'].includes(e.tag)||e.tag==='evasion'&&(e.subject!=='self'||e.value<0||e.value>.15)||e.tag==='haste'&&(e.value<-.2||e.value>.2)||(e.tag==='healing_received'||e.tag==='defense_pct')&&(e.subject!=='self'||e.value<0||e.value>.3)||!Number.isFinite(e.value)||Math.abs(e.value)>.5||!Number.isSafeInteger(e.durationMs)||e.durationMs<500||e.durationMs>60000)))throw Error('invalid_compact_modifier');
+  if(s.modifiers!==undefined&&(!Array.isArray(s.modifiers)||s.modifiers.length>8||s.modifiers.some(invalidCompactModifierV2)))throw Error('invalid_compact_modifier');
   if(s.dots!==undefined&&(!Array.isArray(s.dots)||s.dots.length>8||s.dots.some((e:CompactDotV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||!validTiming(e.durationMs,e.tickMs))))throw Error('invalid_compact_dot');
  }
  if(profile.rhythmEvadeTimeline!==undefined&&(profile.rhythmEvadeTimeline!==true||profile.classId!=='KNIFE_DANCER'||profile.resource!=='rhythm'))throw Error('invalid_compact_rhythm_timeline');
@@ -53,10 +54,12 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  if(profile.knifeTalentTimeline!==undefined&&(profile.knifeTalentTimeline!==true||!profile.rhythmEvadeTimeline))throw Error('invalid_compact_knife_talents');
  if(profile.knifeTalentTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:knife_dancer:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_knife_talents');
  if(profile.offenseCapstoneTimeline!==undefined&&(profile.offenseCapstoneTimeline!==true||!['WAYFINDER','HEXWEAVER','RAVAGER'].includes(profile.classId)))throw Error('invalid_compact_offense_capstone_timeline');
+ if(profile.timedSupportModifiers!==undefined&&profile.timedSupportModifiers!==true)throw Error('invalid_compact_support_modifier_timeline');
  if(profile.timedSupport!==undefined&&profile.timedSupport!==true)throw Error('invalid_compact_support_profile');
  if(profile.support!==undefined){
   if(!Array.isArray(profile.support)||profile.support.length+profile.direct.length>3||new Set([...profile.direct,...profile.support].map(s=>s.id)).size!==profile.direct.length+profile.support.length)throw Error('invalid_compact_support_profile');
   for(const s of profile.support){
+   if(s.modifiers!==undefined&&(!profile.timedSupportModifiers||!Array.isArray(s.modifiers)||s.modifiers.length>8||s.modifiers.some((m:CompactModifierV2)=>invalidCompactModifierV2(m)||m.subject!=='self'||m.authoredDebuff!==undefined)))throw Error('invalid_compact_support_modifier');
    if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource)throw Error('invalid_compact_resource_spend');
    if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!['always','below50','below80','threatened'].includes(s.condition)||!Array.isArray(s.effects)||!s.effects.length||s.effects.length>8||s.effects.some((e:CompactSupportEffectV2)=>!['heal','shield','hot'].includes(e.kind)||e.reflectPct!==undefined&&(profile.classId!=='IRONWARDEN'||e.kind!=='shield'||!Number.isFinite(e.reflectPct)||e.reflectPct<=0||e.reflectPct>.5)||e.partyShield!==undefined&&(e.partyShield!==true||profile.classId!=='BASTION'||e.kind!=='shield')||e.kind==='hot'&&(!profile.timedSupport||!validTiming(e.durationMs,e.tickMs))||!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||e.belowHpPct!==undefined&&(!Number.isFinite(e.belowHpPct)||e.belowHpPct<0||e.belowHpPct>.75)||e.bonus!==undefined&&(!Number.isFinite(e.bonus)||e.bonus<0||e.bonus>.4)))throw Error('invalid_compact_support_profile');
   }
@@ -117,6 +120,8 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
  if(lane==='hunt'){
   if(profile.direct.some(s=>s.totem))unsupported('totem_timeline');
+  if(profile.support?.some(s=>s.modifiers?.length))unsupported('support_modifier_timeline');
+  if(profile.timedSupportModifiers&&profile.direct.some(s=>s.modifiers?.some(m=>m.tag==='healing_received'||m.tag==='defense_pct')))unsupported('self_modifier_timeline');
   const directGuard=compactDirectGuardTimelineV2(profile);
   if((profile.direct.some(skill=>skill.selfShieldCoeff)||(profile.support??[]).some(skill=>skill.effects.some(e=>e.reflectPct)))&&!compactGuardSupportTimelineV2(profile))unsupported('shield_timeline');
   if(profile.direct.some(skill=>skill.interrupt||skill.taunt&&!directGuard))unsupported('interrupt_or_taunt');
@@ -147,7 +152,7 @@ export function projectCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lan
  const spenders=(p:CompactSkillProfileV2)=>p.direct.some(s=>s.resourceSpend)||(p.support??[]).some(s=>s.resourceSpend);
  // One pass per distinct cause. The bound is the number of reducible reasons,
  // so a reduction that fails to remove its own cause ends as a rethrow.
- for(let guard=0;guard<=12;guard++){
+ for(let guard=0;guard<=20;guard++){
   try{assertCompactRuntimeSupportV2(next,lane);return {profile:next,omitted};}
   catch(error){
    const reason=(error instanceof Error?error.message:'').replace('combat_v2_compact_unsupported_','');
@@ -179,6 +184,18 @@ export function projectCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lan
     const dropped=(next.support??[]).filter(s=>(s.castTimeMs??0)>0);
     for(const s of dropped)omitted.push('support_cast:'+s.id);
     next={...next,support:(next.support??[]).filter(s=>!(s.castTimeMs??0))};
+   }else if(reason==='support_modifier_timeline'){
+    for(const s of next.support??[])if(s.modifiers?.length)omitted.push('support_modifier:'+s.id);
+    next={...next,support:(next.support??[]).map(({modifiers,...rest})=>rest)};
+   }else if(reason==='self_modifier_timeline'){
+    next={...next,direct:next.direct.flatMap(s=>{
+     if(!s.modifiers?.some(m=>m.tag==='healing_received'||m.tag==='defense_pct'))return [s];
+     omitted.push('self_modifier:'+s.id);
+     const modifiers=s.modifiers.filter(m=>m.tag!=='healing_received'&&m.tag!=='defense_pct');
+     const projected={...s,modifiers:modifiers.length?modifiers:undefined};
+     if(projected.selfShieldCoeff&&!modifiers.length){omitted.push('self_shield:'+s.id);delete projected.selfShieldCoeff;}
+     return projected.damage.length||projected.dots?.length||projected.interrupt||modifiers.length?[projected]:[];
+    })};
    }else if(reason==='totem_timeline'){
     for(const s of next.direct)if(s.totem)omitted.push('totem:'+s.id);
     next={...next,direct:next.direct.map(({totem,...rest})=>rest)};
@@ -284,7 +301,7 @@ export function compactSupportCooldownsV2(profile:CompactSkillProfileV2,raw:Comp
  }
  return out;
 }
-export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Readonly<CompactSupportCooldownsV2>,input:{atMs:number;hp:number;maxHp:number;incoming:number;baseHealing:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;resourceStacks?:number;spendMultiplier?:number;queuedHealScale?:number;nativeSupport?:NativeSupportOutputV2}){
+export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Readonly<CompactSupportCooldownsV2>,input:{atMs:number;hp:number;maxHp:number;incoming:number;baseHealing:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;resourceStacks?:number;spendMultiplier?:number;queuedHealScale?:number;receivedHealScale?:number;nativeSupport?:NativeSupportOutputV2}){
  const {atMs,hp,maxHp,incoming}=input;
  if(![atMs,hp,maxHp,incoming,input.baseHealing,input.healingBase,input.healingMultiplier,input.shieldBase,input.shieldMultiplier].every(Number.isFinite)||hp<=0||maxHp<=0||incoming<=0)return undefined;
  const before=Math.max(0,Math.min(1,hp/maxHp)),prospective=Math.max(0,(hp-incoming)/maxHp);
@@ -301,7 +318,7 @@ export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Re
   const healBudget=skill.effects.filter(e=>e.kind==='heal').reduce((n,e)=>n+Math.max(0,input.healingBase)*e.coeff*bonus(e,Math.max(0,after/maxHp))*Math.max(0,input.healingMultiplier),0);
   // Base companion/other restoration is credited first. No revival, over-heal,
   // or healing from an attack that never happened.
-  const attemptedHealing=after>0?Math.max(0,Math.min(maxHp*.35,healBudget*spendScale*(input.queuedHealScale??1)*(input.nativeSupport?.directHealScale??1))):0;
+  const attemptedHealing=after>0?Math.max(0,Math.min(maxHp*.35,healBudget*spendScale*(input.queuedHealScale??1)*(input.receivedHealScale??1)*(input.nativeSupport?.directHealScale??1))):0;
   const healing=after>0?Math.max(0,Math.min(maxHp-after-Math.max(0,input.baseHealing),attemptedHealing)):0;
   const hots=profile.timedSupport&&after>0&&after+Math.max(0,input.baseHealing)+healing<maxHp?skill.effects.flatMap((e,index)=>e.kind==='hot'?[{id:skill.id,name:skill.name,index,amount:Math.min(maxHp*.35,Math.max(0,input.healingBase)*e.coeff*Math.max(0,input.healingMultiplier)),nextAtMs:atMs+e.tickMs!,endAtMs:atMs+e.durationMs!,tickMs:e.tickMs!}]:[]).filter(e=>e.amount>0):[];
   if(blocked>1e-6||healing>1e-6||hots.length||input.nativeSupport?.allowOverheal&&attemptedHealing>0)return {skill,blocked,damage,healing,remainingShield:profile.timedSupport?granted-blocked:0,hots,readyAtMs:atMs+(skill.castTimeMs??0)+skill.cooldownMs,...(input.nativeSupport?{attemptedHealing}: {})};
@@ -311,11 +328,11 @@ export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Re
 
 /** Complete a delayed story support cast against current HP and stacks, not
  * the hit that initiated it. A cast cannot retroactively absorb that hit. */
-export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{atMs:number;hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;spendScale:number;queuedHealScale?:number;nativeSupport?:NativeSupportOutputV2}){
+export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{atMs:number;hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;spendScale:number;queuedHealScale?:number;receivedHealScale?:number;nativeSupport?:NativeSupportOutputV2}){
  const {atMs,hp,maxHp,spendScale}=input;
  const bonus=(e:CompactSupportEffectV2)=>1+(e.belowHpPct!==undefined&&hp/maxHp<e.belowHpPct?e.bonus??0:0);
  const budget=(kind:'heal'|'shield',base:number,multiplier:number)=>Math.max(0,base)*Math.max(0,multiplier)*spendScale*skill.effects.filter(e=>e.kind===kind).reduce((sum,e)=>sum+e.coeff*bonus(e),0);
- const attemptedHealing=hp>0?Math.max(0,Math.min(maxHp*.35,budget('heal',input.healingBase,input.healingMultiplier)*(input.queuedHealScale??1)*(input.nativeSupport?.directHealScale??1))):0;
+ const attemptedHealing=hp>0?Math.max(0,Math.min(maxHp*.35,budget('heal',input.healingBase,input.healingMultiplier)*(input.queuedHealScale??1)*(input.receivedHealScale??1)*(input.nativeSupport?.directHealScale??1))):0;
  const healing=hp>0?Math.max(0,Math.min(maxHp-hp,attemptedHealing)):0;
  const remainingShield=hp>0?Math.min(maxHp*(input.nativeSupport?.shieldCapFraction??.35),budget('shield',input.shieldBase,input.shieldMultiplier)*(input.nativeSupport?.shieldScale??1)):0;
  const hots=hp>0?skill.effects.flatMap((e,index)=>e.kind==='hot'?[{id:skill.id,name:skill.name,index,amount:Math.min(maxHp*.35,Math.max(0,input.healingBase)*e.coeff*Math.max(0,input.healingMultiplier)),nextAtMs:atMs+e.tickMs!,endAtMs:atMs+e.durationMs!,tickMs:e.tickMs!}]:[]).filter(e=>e.amount>0):[];
@@ -496,6 +513,17 @@ export function compactApplyModifiersV2(active:CompactActiveModifierV2[],skill:C
 }
 /** Only an active player-authored enemy debuff counts. DoT queues and
  * critical vulnerability alone are not a canonical damage-taken mark. */
+/** Support modifiers are committed only when the original cast completes.
+ * They never affect a triggering hit retroactively. */
+export function compactApplySupportModifiersV2(active:CompactActiveModifierV2[],skill:CompactSupportSkillV2,atMs:number){
+ if(!skill.modifiers?.length)return;
+ compactApplyModifiersV2(active,{id:skill.id,name:skill.name,priority:skill.priority,cooldownMs:skill.cooldownMs,damage:[],modifiers:skill.modifiers},atMs,true);
+}
+export function compactSelfModifierScaleV2(profile:CompactSkillProfileV2|undefined,active:readonly CompactActiveModifierV2[],atMs:number,tag:'healing_received'|'defense_pct'){
+ if(!profile?.timedSupportModifiers)return 1;
+ const scale=1+active.filter(m=>m.subject==='self'&&m.tag===tag&&m.startsAtMs<=atMs&&atMs<m.endsAtMs).reduce((n,m)=>n+m.value,0);
+ return tag==='defense_pct'?Math.max(.7,Math.min(1.3,scale)):Math.max(0,scale);
+}
 export function compactTargetConditionsV2(active:readonly CompactActiveModifierV2[],atMs:number){
  const debuffs=active.filter(e=>e.authoredDebuff===true&&e.subject==='enemy'&&e.startsAtMs<=atMs&&atMs<e.endsAtMs);
  return {marked:debuffs.some(e=>e.tag==='damage_taken'),debuffed:debuffs.length>0};

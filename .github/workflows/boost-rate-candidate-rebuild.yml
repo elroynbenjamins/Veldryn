@@ -44,17 +44,18 @@ jobs:
           pnpm --dir backend build:online
           node backend/dist/online/backend/online/tests/coop-loadout.js
           node tools/verify-gameplay-edge.mjs
+          node tools/build-choice-edge.mjs
       - name: Commit only canonical generated artifacts to this branch
         shell: bash
         run: |
           set -euo pipefail
           branch='fix/2.0.5-unified-stat-boost-rates'
-          unexpected=$(git diff --name-only | grep -Ev '^backend/supabase/functions/(gameplay|coop)/index\.ts$' || true)
+          unexpected=$(git diff --name-only | grep -Ev '^backend/supabase/functions/(gameplay|coop|choice-loadouts)/index\.ts$' || true)
           if [ -n "$unexpected" ]; then
             printf 'Unexpected tracked changes:\n%s\n' "$unexpected"
             exit 1
           fi
-          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

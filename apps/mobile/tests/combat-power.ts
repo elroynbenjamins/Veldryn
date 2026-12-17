@@ -747,6 +747,37 @@ console.log('PASS actual solo retaliation, five-second caps, partial-claim histo
  equal(JSON.stringify(recoveryState),recoveryBefore,'failed retry never mutates snapshot');
  console.log('PASS server partial hunt recovery scope, reward custody, strict rejection and single retry');
 
+ // Exercise the real strict simulator, not just the callback contract. A
+ // late checkpoint with the entire monster HP restored models an incompatible
+ // partial-plan save. Use the existing multi-strike retaliation fixture.
+ const originalActivity=longHunt.activity!;
+ const fullEnemyHp=MONSTERS.find(m=>m.id===originalActivity.targetId)!.hp;
+ const mismatched:GameState={...longHunt,character:{...longHunt.character!,currentHp:soloHuntEffectiveStats(longHunt).hp},activity:{
+  ...originalActivity,lastClaimAtMs:procAt,progressFraction:.999999,combatEnemyHp:fullEnemyHp,
+  soloHuntRetaliationV2:[],guardCheckpointReviewV2:undefined,
+  nativeSoloDefenseCheckpointV2:undefined,nativeSoloSupportCheckpointV2:undefined,nativeSustenanceCheckpointV2:undefined,
+ }};
+ const recoveryAt=procAt+1000;
+ const simulateRecovery=(input:GameState)=>{
+  const claim=claimActivity(input,recoveryAt);
+  return {...claim,activity:claim.state.activity,contributions:[]};
+ };
+ // Synthetic fixture must actually hit the engine invariant; a successful
+ // first execution would not exercise the server retry.
+ let realReason='';
+ try{simulateRecovery(mismatched);}catch(error){realReason=(error as Error).message;}
+ equal(realReason,'solo_retaliation_incomplete_encounter','real simulator rejects a mismatched unfinished checkpoint');
+ const freshActivity={...mismatched.activity!,progressFraction:0};
+ delete freshActivity.combatEnemyHp;
+ const expectedRecovery=simulateRecovery({...mismatched,activity:freshActivity});
+ const realRecoveryEvents:string[]=[];
+ const realRecovered=executeWithPartialHuntRecovery(mismatched,'claim',simulateRecovery,event=>realRecoveryEvents.push(event));
+ equal(realRecoveryEvents.join(','),'attempt,simulated','real engine takes bounded recovery path');
+ equal(JSON.stringify(realRecovered.state),JSON.stringify(expectedRecovery.state),'recovered state equals normal fresh-encounter simulation');
+ equal(JSON.stringify(realRecovered.reward),JSON.stringify(expectedRecovery.reward),'no invented rewards from failed checkpoint');
+ console.log('PASS real simulator rejects mismatched partial HP and server retry matches fresh-encounter settlement');
+
+
 // Split an unfinished compact fight at a real hit without changing the saved
 // build or encounter seed. Subsequent HP and reward accounting must agree.
 const compactReplay:GameState={...longHunt,activity:{...longHunt.activity!,soloHuntTreeV2:{...longHunt.activity!.soloHuntTreeV2!,effects:{maxHpFlat:500},compactSkills:focusProfile}}};

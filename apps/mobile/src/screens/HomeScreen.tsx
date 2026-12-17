@@ -14,7 +14,7 @@ import {TutorialBeacon} from '../components/TutorialBeacon';
 import {HomeActivityFocus} from '../components/HomeActivityFocus';
 import {HomeQueueSummary} from '../components/HomeQueueSummary';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
-import {activityCycleSeconds,activityRate,campaignProgressSummary,dashboardRecommendation,DashboardDestination} from '../core/dashboard';
+import {activityCycleSeconds,activityRate,activityRateClockKey,campaignProgressSummary,dashboardRecommendation,DashboardDestination} from '../core/dashboard';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {offlineCapBreakdown} from '../core/game';
@@ -37,20 +37,21 @@ export function HomeScreen({starterGoal,state,preview,nowMs,onClaim,onStop,onQue
  const [guideDismissed,setGuideDismissed]=useState<string|null>(null);
  const c=state.character!;
  const activityName=state.activity?activityTargetLabel(state.activity):undefined;
- const gatherPace=useMemo(()=>activeGatheringRuntimeProjection(state),[state]);
+ // Only real-time boost boundaries invalidate the expensive sampled rate.
+ const rateClockKey=activityRateClockKey(state,nowMs);
+ const gatherPace=useMemo(()=>activeGatheringRuntimeProjection(state,nowMs),[state,rateClockKey]);
  const rate=useMemo(()=>{
-  const base=activityRate(state);
+  const base=activityRate(state,nowMs);
   return gatherPace?{
    actionsPerHour:gatherPace.actionsPerHour,
    xpPerHour:gatherPace.xpPerHour,
    goldPerHour:base.goldPerHour,
   }:base;
- },[state,gatherPace]);
+ },[state,gatherPace,rateClockKey]);
  const resourceRate=gatherPace?{name:itemDef(gatherPace.definition.itemId).name,itemsPerHour:gatherPace.itemsPerHour}:undefined;
  const combatMaxHp=useMemo(()=>state.activity?.kind==='combat'?effectiveStats(state).hp:undefined,[state]);
- // Dashboard aggregates are state-derived, not time-dependent — memoize so re-renders
- // without state changes skip the recompute (quest/campaign scans + afk projection).
- const cycle=useMemo(()=>activityCycleSeconds(state),[state]);
+ // Quest/campaign aggregates remain state-derived. Rate calculations also follow real-time boost boundaries.
+ const cycle=useMemo(()=>gatherPace?.cycleSeconds??activityCycleSeconds(state,nowMs),[state,gatherPace,rateClockKey]);
  const guide=useMemo(()=>dashboardRecommendation(state),[state]);
  const GUIDE_DISMISS_KEY='veldryn.home-guide-dismissed.v1';
  useEffect(()=>{void AsyncStorage.getItem(GUIDE_DISMISS_KEY).then(v=>setGuideDismissed(v??'')).catch(()=>setGuideDismissed(''));},[]);

@@ -48,3 +48,21 @@ assert.equal(calls.at(-1).requestId,beforeFreeze.command.requestId);
 assert.deepEqual(selected,[['root','freeze-root'],['other']]);
 assert.deepEqual(scopes,[{accountId:'A',characterId:'C',receiptRevision:1,activeTreeChanged:true},{accountId:'A',characterId:'C',receiptRevision:2,activeTreeChanged:false},{accountId:'A',characterId:'C',receiptRevision:3,activeTreeChanged:true},{accountId:'A',characterId:'C',receiptRevision:4,activeTreeChanged:false}],'only active tree mutations trigger a live claim; replay retains exact scope');
 console.log('PASS: shared queue, exact slot replay, no automatic new action, independent trees, stale and wrong-scope rejection.');
+
+ // Deferred skill edits are strictly opt-in in the authenticated readback,
+ // and must never weaken gear/activation locks or accept another busy reason.
+const skillSelection={specializationId:null,capstoneId:null,activeSkills:[],talentRanks:{},signaturePassiveIds:[]};
+let huntRevision=5,huntWrites=0,huntPending=null,huntReason='combat',deferCapability=true;
+const huntView=()=>({characterId:'C',classId:'DAWNKEEPER',version:'V',revision:huntRevision,level:20,busy:true,busyReason:huntReason,...(deferCapability?{deferredSkillEdit:true}:{}),activeSlot:0,skillOptions:{},slots:[0,1].map(slot=>({slot,allowed:true,name:'Build '+slot,skillCount:3,activationAllowed:false,skills:skillSelection,gear:{},tree:{characterId:'C',classId:'DAWNKEEPER',version:'V',revision:huntRevision,loadoutSlot:slot,pointsAvailable:2,busy:false,nodes:[],edges:[]}}))});
+const huntRepo=new ChoiceLoadoutRepositoryV2('A','C','DAWNKEEPER','V',{read:async()=>({ok:true,view:huntView(),receiptRevision:null}),send:async cmd=>{assert.equal(cmd.request.action,'skills');huntWrites++;huntRevision++;return {ok:true,view:huntView(),receiptRevision:huntRevision};}},{read:async()=>huntPending,write:async v=>{huntPending=v;}},()=>String(huntWrites+1));
+await huntRepo.refresh();
+await huntRepo.execute({action:'skills',slot:0,expectedRevision:5,selected:skillSelection});
+assert.equal(huntWrites,1);
+await assert.rejects(huntRepo.execute({action:'activate',slot:0,expectedRevision:6}),/loadout_client_blocked/);
+await assert.rejects(huntRepo.execute({action:'gear',slot:0,expectedRevision:6,selected:{}}),/loadout_client_blocked/);
+deferCapability=false;await huntRepo.refresh();
+await assert.rejects(huntRepo.execute({action:'skills',slot:0,expectedRevision:6,selected:skillSelection}),/loadout_client_blocked/);
+huntReason='dungeon';deferCapability=true;
+await assert.rejects(huntRepo.refresh(),/loadout_client_deferred_scope/);
+assert.equal(huntWrites,1);
+console.log('PASS explicit deferred skill capability, no gear/activation bypass and invalid capability rejection.');

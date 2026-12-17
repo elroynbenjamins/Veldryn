@@ -1,6 +1,7 @@
 import {random01} from './rng';
 import type {RegionalHuntPlan} from './ordinary-hunt';
 import type {HuntActiveAbility} from './hunt-active-abilities';
+import type {CompactHuntNativeActionV2} from './compact-hunt-settlement-observation-v2';
 
 /** Discrete, deterministic attacks for an ordinary idle hunt.
  * Timing is derived from the existing kill cycle so XP, drops and AFK pacing
@@ -26,6 +27,7 @@ export interface HuntHit {
   resourceBefore?:number;
   resourceAfter?:number;
   resourceSpent?:number;
+  nativeAction?:CompactHuntNativeActionV2;
   /** Portion of this landed hit contributed by an equipped companion. */
   companionAssist?:HuntActiveAbility;
   /** Genuine damage blocked by a cooldown-scheduled tank companion guard. */
@@ -103,6 +105,7 @@ export function regionalHuntHits(plan:RegionalHuntPlan,input:{monsterDamage:numb
     ...(strike.selfShield?{selfShield:{...strike.selfShield}}:{}),
     ...(strike.selfHeal?{selfHeal:{...strike.selfHeal}}:{}),
     ...(strike.activeAbility?{activeAbility:{...strike.activeAbility}}:{}),
+    ...(strike.nativeAction?{nativeAction:strike.nativeAction}:{}),
     ...(strike.resourceAfter!==undefined?{resourceBefore:strike.resourceBefore,resourceAfter:strike.resourceAfter,resourceSpent:strike.resourceSpent}:{}),
     index,
   }));

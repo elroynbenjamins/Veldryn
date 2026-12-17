@@ -59,10 +59,16 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
    event.kind==='shield_absorb'&&(!Number.isFinite(event.amount)||event.amount<=0||!event.shieldId||!['native','mixed'].includes(event.ownership)||typeof event.depleted!=='boolean')||
    event.kind==='support_spend'&&(!Number.isSafeInteger(event.spent)||event.spent<=0||!Number.isSafeInteger(event.resourceBefore)||event.resourceBefore<event.spent||event.hpBefore!==event.hpAfter)||
    event.kind==='direct_heal'&&(!Number.isFinite(event.attempted)||!Number.isFinite(event.effective)||event.attempted<=0||event.effective<0||event.effective>event.attempted+1e-6||Math.abs(event.hpAfter-event.hpBefore-event.effective)>1e-6))return fail('event_amount');
+  if(event.kind==='native_action'){
+   const n=event.native;
+   if(!n||n.sourceId!==event.sourceId||event.hpBefore!==event.hpAfter||!Number.isFinite(event.enemyMaxHp)||event.enemyMaxHp<=0||!Number.isFinite(event.enemyHpBefore)||event.enemyHpBefore<=0||event.enemyHpBefore>event.enemyMaxHp||!Number.isFinite(event.enemyHpAfter)||event.enemyHpAfter<0||event.enemyHpAfter>event.enemyHpBefore||event.critical&&!event.landed||event.landed&&event.enemyHpAfter===event.enemyHpBefore||
+    (n.kind==='direct'?(!Number.isSafeInteger(n.spent)||n.spent<0||!Number.isSafeInteger(n.resourceBefore)||n.resourceBefore<n.spent||typeof n.offensive!=='boolean'||typeof n.debuff!=='boolean'):n.kind!=='periodic'||!n.effectId||!Number.isSafeInteger(n.tickIndex)||n.tickIndex<1))return fail('native_action');
+  }
   enter(event.encounter,event.atMs);
   if(event.hpAfter<=1){skippedFatal++;return;}
   if(event.kind==='shield_absorb'&&event.ownership==='mixed'){skippedMixedShields++;return;}
   const health=(hp:number)=>({id:scope.actorId,hp:Math.min(event.maxHp,hp),maxHp:event.maxHp});
+  const enemyId=()=>scope.actorId==='compact-shadow-enemy'?'compact-shadow-target':'compact-shadow-enemy';
   const emit=(kind:TalentEventDraft['kind'],ownerHp:number,extra:Partial<TalentEventDraft>={})=>{
    const sourceId=event.sourceId;
    if(!eligibleTalentSourceDraft({sourceId,origin:'native',eligible:true}))return;
@@ -70,7 +76,7 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
    for(const intent of rows){
     intents.push({event,intent});
     if(intent.targetId===scope.actorId&&intent.unit==='hp'&&(intent.channel==='secondary_shield'||intent.channel==='secondary_heal'))pending.push(intent);
-    if(intent.action==='damage_reduction'&&intent.unit==='fraction'&&intent.targetId===scope.actorId&&intent.durationMs>0)windows.set(intent.sourceId,{sourceId:intent.sourceId,amount:intent.amount,expiresAt:event.atMs+intent.durationMs});
+    if((intent.action==='damage_reduction'&&intent.targetId===scope.actorId||intent.action==='enemy_damage_reduction'&&intent.targetId===enemyId())&&intent.unit==='fraction'&&intent.durationMs>0)windows.set(intent.sourceId,{sourceId:intent.sourceId,amount:intent.amount,expiresAt:event.atMs+intent.durationMs});
    }
   };
   if(event.kind==='hostile_loss')emit('damage_taken',event.hpAfter,{hostile:true,healthLoss:event.amount});
@@ -78,7 +84,20 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
    emit('shield_absorb',event.hpAfter,{hostile:true,nativeShield:true,absorbed:event.amount});
    if(event.depleted)emit('shield_depleted',event.hpAfter,{hostile:true,nativeShield:true,absorbed:event.amount,shieldRemaining:0});
   }else if(event.kind==='support_spend')emit('resource_spend',event.hpAfter,{spent:event.spent,resourceBefore:event.resourceBefore,offensive:false});
-  else{
+  else if(event.kind==='native_action'){
+   const n=event.native,target={id:enemyId(),hp:event.enemyHpBefore,maxHp:event.enemyMaxHp};
+   if(n.kind==='periodic'){
+    if(event.landed)emit('periodic_hit',event.hpAfter,{successful:true,hostile:true,target,effectId:n.effectId,tickIndex:n.tickIndex});
+   }else{
+    if(n.offensive)emit('offensive_cast',event.hpAfter,{element:n.element});
+    if(n.spent>0)emit('resource_spend',event.hpAfter,{spent:n.spent,resourceBefore:n.resourceBefore,offensive:n.offensive});
+    if(event.landed&&n.offensive){
+     emit('direct_hit',event.hpAfter,{successful:true,hostile:true,target,critical:event.critical,element:n.element});
+     emit('damage_dealt',event.hpAfter,{successful:true,hostile:true,target,element:n.element});
+    }
+    if(n.debuff&&event.enemyHpAfter>0)emit('native_debuff_apply',event.hpAfter,{successful:true,hostile:true,target:{...target,hp:event.enemyHpAfter}});
+   }
+  }else{
    emit('heal_received',event.hpBefore,{beforeHp:event.hpBefore});
    emit('effective_heal',event.hpAfter,{target:health(event.hpAfter),attemptedHeal:event.attempted,effectiveHeal:event.effective});
   }
@@ -138,7 +157,7 @@ export async function compareAuthenticatedCompactSettlementMitigationV2(rpc:Rpc,
  const baseline=observeCompactHuntSettlementReviewV2(state,throughMs);
  const review=createCompactSettlementIntentReviewV2(scope);
  const candidate=observeCompactHuntSettlementReviewV2(state,throughMs,{observe:review.observe,beforeIncoming:review.beforeIncoming});
- return {baseline,candidate,review:review.result(),appliedChannels:['damage_reduction'] as const,scope:'private-mitigation-comparison' as const};
+ return {baseline,candidate,review:review.result(),appliedChannels:['damage_reduction','enemy_damage_reduction'] as const,scope:'private-mitigation-comparison' as const};
 }
 
 /** Native shields, Mercy and Sustenance retain ownership/priority. This
@@ -148,7 +167,7 @@ export async function compareAuthenticatedCompactSettlementProtectionV2(rpc:Rpc,
  const baseline=observeCompactHuntSettlementReviewV2(state,throughMs);
  const review=createCompactSettlementIntentReviewV2(scope);
  const candidate=observeCompactHuntSettlementReviewV2(state,throughMs,review);
- return {baseline,candidate,review:review.result(),appliedChannels:['damage_reduction','secondary_shield','secondary_heal'] as const,scope:'private-protection-comparison' as const};
+ return {baseline,candidate,review:review.result(),appliedChannels:['damage_reduction','enemy_damage_reduction','secondary_shield','secondary_heal'] as const,scope:'private-protection-comparison' as const};
 }
 
 /** One authenticated frozen build, matched single and partitioned previews.

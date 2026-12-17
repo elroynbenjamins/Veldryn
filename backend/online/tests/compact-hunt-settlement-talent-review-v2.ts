@@ -64,6 +64,23 @@ assert.equal(capturedHeal.attemptedHealing,200);assert.equal(capturedHeal.healin
 const {attemptedHealing:_,...capturedRest}=capturedHeal;assert.deepEqual(capturedRest,nativeHeal);
 const delayedHeal=completeCompactSupportCastV2(healSkill,{...healInput,spendScale:1,captureAttemptedHealing:true});
 assert.equal(delayedHeal.attemptedHealing,200);assert.equal(delayedHeal.healing,5);
+// Native offensive observations feed the very same protection runtime.
+const hexScope={...scope,classId:'HEXWEAVER' as const,selectedNodeIds:statTreeRouteV2(statTreeV2('HEXWEAVER'),new Set<string>(), 'HEXWEAVER:2:b0n')};
+const spendAction:CompactHuntSettlementObservationV2={kind:'native_action',sourceId:'HEX_CAST',native:{kind:'direct',sourceId:'HEX_CAST',offensive:true,element:'shadow',debuff:false,spent:5,resourceBefore:5},enemyHpBefore:1000,enemyHpAfter:900,enemyMaxHp:1000,landed:true,critical:false,atMs:1000,encounter:0,action:1,hpBefore:900,hpAfter:900,maxHp:1000};
+const hexProtection=createCompactSettlementIntentReviewV2(hexScope);hexProtection.observe(spendAction);
+assert.equal(hexProtection.recovery.absorb({...pool,incoming:100}),0);
+hexProtection.recovery.drain({...pool,hp:900,gemHealHp:0});
+assert.ok(hexProtection.result().barrierEvents.some(e=>e.kind==='granted'));
+assert.ok(hexProtection.recovery.absorb({...pool,atMs:2000,incoming:100})>0);
+const syntheticProtection=createCompactSettlementIntentReviewV2(hexScope);
+syntheticProtection.observe({...spendAction,sourceId:'V2_COUNTER_TEST',native:{...spendAction.native,sourceId:'V2_COUNTER_TEST'}});
+syntheticProtection.recovery.drain({...pool,hp:900,gemHealHp:0});
+assert.equal(syntheticProtection.result().barrierEvents.length,0);
+const dreadScope={...scope,classId:'DREADGUARD' as const,selectedNodeIds:statTreeRouteV2(statTreeV2('DREADGUARD'),new Set<string>(), 'DREADGUARD:1:b0n')};
+const debuff=createCompactSettlementIntentReviewV2(dreadScope);
+debuff.observe({...spendAction,native:{...spendAction.native,spent:0,resourceBefore:0,debuff:true}});
+assert.ok(debuff.beforeIncoming({atMs:1001,encounter:0,gemReduction:0,incoming:100})<1);
+near(debuff.beforeIncoming({atMs:2000,encounter:1,gemReduction:0,incoming:100}),1);
 async function actualSettlement(){
  const accountId='owner';let state=createCharacter(newGame(0),'HEXWEAVER','Settlement review');
  state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:awardClassSkillXp(state.character!,1000000).character};
@@ -81,6 +98,7 @@ async function actualSettlement(){
  assert.equal(JSON.stringify(state),before,'shadow comparison cannot mutate source');
  assert.deepEqual(review,await reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,state,7,31000));
  assert.ok(review.selectedTalentIds.includes('HEXWEAVER:2:b2m'));
+ assert.ok(review.events.some(e=>e.kind==='native_action'&&e.sourceId==='BASIC'),'real native basic observation');
  const comparison=await compareAuthenticatedCompactSettlementMitigationV2(rpc,accountId,state,7,31000);
  assert.deepEqual(comparison.baseline.outcome,review.outcome);
  assert.deepEqual(comparison,await compareAuthenticatedCompactSettlementMitigationV2(rpc,accountId,state,7,31000));

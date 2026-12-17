@@ -36,6 +36,9 @@ assert.equal(ticks(hexTalent.plan)[0].damage,ticks(hexBaseline)[0].damage,'first
 assert.ok(ticks(hexTalent.plan)[1].damage>ticks(hexBaseline)[1].damage,'second tick ramps');
 assert.equal(ticks(hexTalent.plan)[6].damage,ticks(hexBaseline)[6].damage,'reapplication resets ramp');
 const nature={...spend,compactSkills:{...spend.compactSkills!,direct:[{...spend.compactSkills!.direct[0],cooldownMs:4000,damage:[{coeff:.7,channel:'nature' as const}]}]}};
+const plainNature=regionalHuntPlan(nature),capturedNature=regionalHuntPlan(nature,undefined,true);
+assert.deepEqual({...capturedNature,strikes:capturedNature.strikes.map(({nativeAction:_,...strike})=>strike)},plainNature,'capture cannot change the planner');
+assert.ok(capturedNature.strikes.some(s=>s.nativeAction?.kind==='direct'&&s.nativeAction.spent>0&&s.nativeAction.element==='nature'));
 const thorn=reviewCompactHuntTalentsV2(nature,select('WAYFINDER:2:b0n'),100,100);
 assert.ok(thorn.coverage.some(c=>c.nodeId==='WAYFINDER:2:b0n'&&c.chargesConsumed>0));
 const wrongElement=reviewCompactHuntTalentsV2(spend,select('WAYFINDER:2:b0n'),100,100);

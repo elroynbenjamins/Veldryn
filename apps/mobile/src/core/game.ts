@@ -1049,7 +1049,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    let plan=huntPlans.get(key);
    if(!plan){
      const options=runtimeFor(index,isPrepared).huntOptions!;
-     plan=regionalHuntPlan({...options,seed:seedFor(index),...(options.nativeSoloOffense?{nativeChampion:isChampionEncounter(c.id,activity?.startedAtMs??startsAtMs,monsterId,(activity?.sessionKills??0)+index)}:{})});
+     plan=regionalHuntPlan({...options,seed:seedFor(index),...(options.nativeSoloOffense?{nativeChampion:isChampionEncounter(c.id,activity?.startedAtMs??startsAtMs,monsterId,(activity?.sessionKills??0)+index)}:{})},undefined,!!observe);
      huntPlans.set(key,plan);
    }
    return plan;
@@ -1158,7 +1158,14 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      // does not skip the existing fatigue cost or accelerate the reward clock.
      if((retaliationEnabled||shieldReflectionEnabled)&&enemyHp<=0&&hit.actor!=='fatigue')continue;
      if(hit.actor==='player'){
+       const enemyBefore=enemyHp;
        enemyHp=Math.max(0,enemyHp-hit.damage);
+       const nativeAction=hit.nativeAction;
+       const action=observe&&(nativeAction||hit.selfHeal)?++observationAction:0;
+       if(observe&&nativeAction&&enemyBefore>0){
+         const nativeLanded=!hit.missed&&enemyBefore-enemyHp>Math.max(0,hit.companionAssist?.amount??0);
+         observe({kind:'native_action',sourceId:nativeAction.sourceId,native:nativeAction,atMs:hitAtMs,encounter:observationEncounter(),action,hpBefore:hp,hpAfter:hp,maxHp:runtime.stats.hp,enemyHpBefore:enemyBefore,enemyHpAfter:enemyHp,enemyMaxHp:runtime.m.hp,landed:nativeLanded,critical:nativeLanded&&hit.critical});
+       }
        // This class technique actually concentrates the damage of a landed
        // strike. Companion damage shares the same resolved strike budget.
        // Preserve both casts when they share one landed strike, rather than
@@ -1176,7 +1183,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          supportQualified=supportQualified||attempted>0;
          if(hp>1)applyGemHeal(hitAtMs,attempted,restored,runtime.stats.hp);
          const beforeHeal=hp;hp+=restored;
-         if(observe&&attempted>0&&beforeHeal>1)observe({kind:'direct_heal',atMs:hitAtMs,encounter:observationEncounter(),action:++observationAction,sourceId:hit.selfHeal.id,hpBefore:beforeHeal,hpAfter:hp,maxHp:runtime.stats.hp,attempted,effective:restored});
+         if(observe&&attempted>0&&beforeHeal>1)observe({kind:'direct_heal',atMs:hitAtMs,encounter:observationEncounter(),action,sourceId:hit.selfHeal.id,hpBefore:beforeHeal,hpAfter:hp,maxHp:runtime.stats.hp,attempted,effective:restored});
          if(restored>0)recordSkillEffect({atMs:hitAtMs,name:hit.selfHeal.name,kind:'heal',amount:restored,source:'class'});
        }
        if(nativeSupport&&(hit.selfShield||hit.selfHeal))supportGem.completeAction(hitAtMs,true,supportQualified);

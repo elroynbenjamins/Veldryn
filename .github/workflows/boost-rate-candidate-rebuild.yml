@@ -39,7 +39,7 @@ jobs:
           pnpm --dir apps/mobile install --frozen-lockfile
       - name: Compile and run focused mobile tests
         run: |
-          node tools/run-mobile-tests.mjs faith frostfall-candy-reward-math account-bonuses balance-projection dashboard gathering-tool-affixes timed-processing combat-power combat-hit-timeline combat-buff-boundaries ordinary-hunt online-gameplay queue-current-handoff
+          node tools/run-mobile-tests.mjs faith frostfall-candy-reward-math account-bonuses balance-projection dashboard gathering-tool-affixes timed-processing combat-power combat-hit-timeline combat-buff-boundaries ordinary-hunt online-gameplay queue-current-handoff stat-tree-concept-v2 equipment-screen
           node apps/mobile/tests/skills-v2-preview-ui.cjs
       - name: Build canonical Edge bundles and test co-op loadout
         run: |

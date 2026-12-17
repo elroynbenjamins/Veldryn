@@ -16,6 +16,8 @@ assert.equal(result.intents.filter(i=>i.intent.nodeId==='IRONWARDEN:0:b0n').leng
 assert.deepEqual(result,compareCompactSettlementIntentsV2(scope,[shield,{...shield,atMs:2000,action:2},{...shield,encounter:1,atMs:3000,action:3}]));
 assert.equal(compareCompactSettlementIntentsV2(scope,[{...shield,hpAfter:0}]).intents.length,0);
 assert.throws(()=>compareCompactSettlementIntentsV2(scope,[shield,{...shield,atMs:999}]),/event_scope/);
+assert.throws(()=>compareCompactSettlementIntentsV2(scope,[{...shield,amount:0}]),/event_amount/);
+assert.throws(()=>compareCompactSettlementIntentsV2(scope,[{kind:'hostile_loss',sourceId:'ENEMY_SWING',atMs:1000,encounter:0,action:1,hpBefore:1000,hpAfter:900,maxHp:1000,amount:200}]),/event_amount/);
 const mitigation=createCompactSettlementIntentReviewV2(scope);
 const near=(actual:number,expected:number)=>assert.ok(Math.abs(actual-expected)<1e-8,actual+' != '+expected);
 const hit=(atMs:number,encounter=0,gemReduction=0,incoming=100)=>mitigation.beforeIncoming({atMs,encounter,gemReduction,incoming});

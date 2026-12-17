@@ -109,7 +109,7 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
  if(authority===undefined)return undefined;
  const scope=issued.get(authority);
  if(process.env.NODE_ENV==='production'||!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('identity');
- const roster=new Map(scope.tokens.map(token=>{const snapshot=readTalentAuthorityDraft(token);return [snapshot.actorId,{snapshot,runtime:createTalentRuntimeDraft(token),sequence:0}] as const;}));
+ const roster=new Map(scope.tokens.map(token=>{const snapshot=readTalentAuthorityDraft(token);const lane={snapshot,runtime:createTalentRuntimeDraft(token),sequence:0};return [snapshot.actorId,lane] as const;}));
  let action=0,periodicId=0,active:Action|undefined;
  const windows=new Map<string,Map<string,Window>>(),enemyWindows=new Map<string,Window>();
  const bound=new Map<string,CombatantState>();

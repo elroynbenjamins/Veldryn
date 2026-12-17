@@ -64,6 +64,17 @@ jobs:
       - name: Compile mobile core
         working-directory: apps/mobile
         run: node node_modules/typescript/lib/tsc.js -p tsconfig.core.json --outDir .core-build
+      # Temporary branch-only validation of the 2.0.5 candidate. No extra
+      # runner, deployment, secret or production operation. Remove this step
+      # when consolidating the branch into the normal release test workflow.
+      - name: Focused 2.0.5 talent review
+        if: github.ref == 'refs/heads/feature/2.0.5-talents'
+        run: |
+          node apps/mobile/.core-build/apps/mobile/tests/keystone-effects-v2.js
+          node apps/mobile/.core-build/apps/mobile/tests/combat-power.js
+          node apps/mobile/.core-build/apps/mobile/tests/ordinary-hunt.js
+          pnpm --dir backend run test:talents-2.0.5
+          pnpm --dir backend run test:talents-2.0.5:compact
       - name: Check new enemy art, levels, class counters and regional content
         working-directory: apps/mobile
         run: |

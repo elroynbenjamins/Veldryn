@@ -49,6 +49,10 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
  function observe(event:CompactHuntSettlementObservationV2){
   if(!Number.isFinite(event.atMs)||event.atMs<lastAt||!Number.isSafeInteger(event.encounter)||event.encounter<encounter||!Number.isSafeInteger(event.action)||event.action<1||
    ![event.hpBefore,event.hpAfter,event.maxHp].every(Number.isFinite)||event.maxHp<=0||event.hpBefore<0||event.hpAfter<0||event.hpBefore>event.maxHp+1e-6||event.hpAfter>event.maxHp+1e-6)return fail('event_scope');
+  if(event.kind==='hostile_loss'&&(!Number.isFinite(event.amount)||event.amount<=0||Math.abs(event.hpBefore-event.hpAfter-event.amount)>1e-6)||
+   event.kind==='shield_absorb'&&(!Number.isFinite(event.amount)||event.amount<=0||!event.shieldId||!['native','mixed'].includes(event.ownership)||typeof event.depleted!=='boolean')||
+   event.kind==='support_spend'&&(!Number.isSafeInteger(event.spent)||event.spent<=0||!Number.isSafeInteger(event.resourceBefore)||event.resourceBefore<event.spent||event.hpBefore!==event.hpAfter)||
+   event.kind==='direct_heal'&&(!Number.isFinite(event.attempted)||!Number.isFinite(event.effective)||event.attempted<=0||event.effective<0||event.effective>event.attempted+1e-6||Math.abs(event.hpAfter-event.hpBefore-event.effective)>1e-6))return fail('event_amount');
   enter(event.encounter,event.atMs);
   if(event.hpAfter<=1){skippedFatal++;return;}
   if(event.kind==='shield_absorb'&&event.ownership==='mixed'){skippedMixedShields++;return;}

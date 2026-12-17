@@ -307,6 +307,25 @@ async function main(){
   assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...player,compactSkills:JSON.parse(JSON.stringify(profile))},'lifesteal-'+cls),fight);
  }
  console.log('PASS Dreadguard and Hexweaver actual story lifesteal and frozen replay');
+ // Retain the canonical chosen variant and coefficients. A longer authored
+ // fixture DoT isolates remaining-tick consumption from short cooldowns.
+ const ruptureCompiled=compileGameplayCompactSkillsV2('HEXWEAVER',40,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:rupture'},{skillId:'v2:skill:hexweaver:arcane_needle',variantId:'v2:skill:hexweaver:arcane_needle:lingering'}],talentRanks:{},signaturePassiveIds:[]});
+ const ruptureCast=ruptureCompiled.direct.find(s=>s.consumeOwnedDotFraction)!;
+ const needle=ruptureCompiled.direct.find(s=>s.dots?.length)!;
+ assert.ok(ruptureCast&&needle);
+ const ruptureProfile={...ruptureCompiled,direct:[{...needle,priority:100,cooldownMs:60000,dots:needle.dots!.map(d=>({...d,durationMs:12000,tickMs:2000}))},{...ruptureCast,priority:50,cooldownMs:4000}]};
+ assertCompactRuntimeSupportV2(ruptureProfile,'story');
+ const rupturePlayer={...durable,classId:'HEXWEAVER',currentHp:100000,maxHp:100000,compactSkills:ruptureProfile};
+ const ruptureFight=simulateStoryBossBattle(arrowBoss,rupturePlayer,'story-rupture');
+ const proc=ruptureFight.events.find(e=>e.rupture);
+ assert.ok(proc?.rupture&&proc.type==='player_hit'&&proc.abilityId===ruptureCast.id,'story actual original cast consumes a live DoT');
+ assert.ok(proc.rupture.coefficient>0&&proc.rupture.coefficient<=.35,'story cap enforced');
+ assert.ok(!ruptureFight.events.some(e=>e.type==='player_hit'&&e.abilityId===needle.id&&e.atMs>proc.atMs&&e.atMs<proc.atMs+20000),'consumed periodic queue cannot keep ticking');
+ const noConsume=simulateStoryBossBattle(arrowBoss,{...rupturePlayer,compactSkills:{...ruptureProfile,direct:[ruptureProfile.direct[0],{...ruptureProfile.direct[1],consumeOwnedDotFraction:undefined}]}},'story-rupture');
+ const unboostedRupture=noConsume.events.find(e=>e.type==='player_hit'&&e.abilityId===ruptureCast.id&&e.atMs===proc.atMs);
+ assert.ok(unboostedRupture&&proc.amount!>unboostedRupture.amount!,'actual story detonation increases direct damage');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...rupturePlayer,compactSkills:JSON.parse(JSON.stringify(ruptureProfile))},'story-rupture'),ruptureFight);
+ console.log('PASS Hexweaver actual story Rupture consumes remaining DoT and respects boss cap');
  const compact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,selectedSkills);
  const executeBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed);
  assert.ok(executeBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'authored execute resolves in the story fight');

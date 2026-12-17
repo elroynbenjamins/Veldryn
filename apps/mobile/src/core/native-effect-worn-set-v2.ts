@@ -45,6 +45,22 @@ export function validateNativeEffectWornCopiesV2(copies:readonly WornEffectGemCo
  for(const key of native)if((successors.get(key)??0)>3)throw Error('mixed_effect_successor_cap');
  return {families,successors};
 }
+/** Physical worn sockets have priority at the existing rank-III ceiling.
+ * A virtual Keystone grants one grade-3 copy only when its successor has
+ * capacity. It never replaces a physical item, creates a fourth rank, or
+ * participates in the worn-item ownership rules. */
+export function appendKeystoneEffectCopiesV2(worn:readonly WornEffectGemCopyV2[],keystones:readonly WornEffectGemCopyV2[]):WornEffectGemCopyV2[]{
+ const output=[...worn],successors=new Map<string,number>(),seen=new Set(worn.map(c=>c.instanceId));
+ for(const copy of worn){const info=familyInfo(copy.gemId);if(info)successors.set(info.successor,(successors.get(info.successor)??0)+1);}
+ for(const copy of keystones){
+  const info=familyInfo(copy.gemId);
+  if(!info?.native||copy.instanceId!=='keystone:'+info.familyId||copy.gemId!=='gem:'+info.familyId+':g'+KEYSTONE_EFFECT_GRADE_V2||copy.rollPercent!==100||seen.has(copy.instanceId))continue;
+  const count=successors.get(info.successor)??0;
+  if(count>=3)continue;
+  output.push({...copy});seen.add(copy.instanceId);successors.set(info.successor,count+1);
+ }
+ return output;
+}
 /** Read exact native sockets from the equipped copy, never its original
  * crafter or an item-ID mirror. Legacy slots keep their historical fallback.
  * Do not change any stored socket, even when a final set is rejected. */
@@ -71,7 +87,7 @@ export function projectWornEffectGemCopiesV2(state:GameState):WornEffectGemCopyV
   copies.push({instanceId:marker??'legacy-slot:'+slot,gemId:id,rollPercent:roll});
  }
  if(copies.some(c=>nativeEffectGemItemV2(c.gemId)))validateNativeEffectWornCopiesV2(copies);
- return [...copies,...keystoneEffectGemCopiesV2(state)];
+ return appendKeystoneEffectCopiesV2(copies,keystoneEffectGemCopiesV2(state));
 }
 export function assertNativeEffectFinalWornSetV2(state:GameState){
  projectWornEffectGemCopiesV2(state);

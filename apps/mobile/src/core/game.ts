@@ -5,7 +5,7 @@ import {itemVendorSellGold} from './equipment-vendor-value';
 import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './personal-seasonal-state';
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
-import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,confirmedTreeDisplayEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
+import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,confirmedTreeDisplayEffectsV2,confirmedTreeKeystoneEffectsV2,sameTreeKeystoneEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
 import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactGuardSupportTimelineV2,compactIronDefensiveHuntV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
@@ -265,9 +265,10 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
 function applyPendingSoloHuntTreeV2(state:GameState):GameState{
  const a=state.activity,p=a?.pendingSoloHuntTreeV2,c=state.character;
  if(!p||!c||a?.kind!=='combat'||a.guardCheckpointReviewV2||!MONSTERS.some(m=>m.id===a.targetId&&!m.boss))return state;
- if(p.accountId!==state.account.longTermAccountScopeId||p.characterId!==c.id||!Number.isSafeInteger(p.buildRevision)||p.buildRevision<1||p.buildRevision<=(a.soloHuntTreeV2?.buildRevision??0))throw Error('invalid_pending_solo_tree_scope');
+ if(p.accountId!==state.account.longTermAccountScopeId||p.characterId!==c.id||!Number.isSafeInteger(p.buildRevision)||p.buildRevision<1||p.buildRevision<(a.soloHuntTreeV2?.buildRevision??0)||
+  p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0)&&sameTreeKeystoneEffectsV2(p,a.soloHuntTreeV2))throw Error('invalid_pending_solo_tree_scope');
  projectConfirmedTreeEffectsV2(p.effects);
- const next:GameState={...state,activity:{...a,soloHuntTreeV2:{...a.soloHuntTreeV2,...p},pendingSoloHuntTreeV2:undefined}};
+ const next:GameState={...state,activity:{...a,soloHuntTreeV2:{...a.soloHuntTreeV2,...p,...(p.effectFamilies!==undefined?{effectFamilies:confirmedTreeKeystoneEffectsV2(p)}:{})},pendingSoloHuntTreeV2:undefined}};
  return {...next,character:{...c,currentHp:Math.max(1,Math.min(c.currentHp,soloHuntEffectiveStats(next).hp))}};
 }
 function sameTreeEffectsV2(a:ConfirmedTreeEffectsV2|undefined,b:ConfirmedTreeEffectsV2){
@@ -281,16 +282,19 @@ function observeSoloHuntTreeV2(state:GameState,nowMs:number,context?:SoloHuntTre
  const p=context.projection,effects=confirmedTreeDisplayEffectsV2(p,{accountId:state.account.longTermAccountScopeId,characterId:c.id,gameRevision:p.gameRevision});
  if(!effects)throw Error('invalid_pending_solo_tree_scope');
  if(p.buildRevision<Math.max(a.soloHuntTreeV2?.buildRevision??0,a.pendingSoloHuntTreeV2?.buildRevision??0))return state;
- if(sameTreeEffectsV2(a.soloHuntTreeV2?.effects,effects)){
+ const effectFamilies=confirmedTreeKeystoneEffectsV2(p);
+ if(sameTreeEffectsV2(a.soloHuntTreeV2?.effects,effects)&&sameTreeKeystoneEffectsV2(a.soloHuntTreeV2,p)){
   const current=a.soloHuntTreeV2;
   if(!a.pendingSoloHuntTreeV2&&(!current||current.buildRevision===p.buildRevision))return state;
   // A newer revision can cancel the pending change by restoring the currently
   // applied effects. Acknowledge it so a stale read cannot requeue old stats.
-  return {...state,activity:{...a,soloHuntTreeV2:{...current,accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects},pendingSoloHuntTreeV2:undefined}};
+  return {...state,activity:{...a,soloHuntTreeV2:{...current,accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,effectFamilies},pendingSoloHuntTreeV2:undefined}};
  }
- if(p.buildRevision<=(a.soloHuntTreeV2?.buildRevision??0))return state;
- if(a.pendingSoloHuntTreeV2?.buildRevision===p.buildRevision&&sameTreeEffectsV2(a.pendingSoloHuntTreeV2.effects,effects))return state;
- const next:GameState={...state,activity:{...a,pendingSoloHuntTreeV2:{accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects}}};
+ // A historical same-revision read may repair stale Keystone families, but
+ // never a different static allocation at that same revision.
+ if(p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0)&&!sameTreeEffectsV2(a.soloHuntTreeV2?.effects,effects))return state;
+ if(a.pendingSoloHuntTreeV2?.buildRevision===p.buildRevision&&sameTreeEffectsV2(a.pendingSoloHuntTreeV2.effects,effects)&&a.pendingSoloHuntTreeV2.effectFamilies!==undefined&&sameTreeKeystoneEffectsV2(a.pendingSoloHuntTreeV2,p))return state;
+ const next:GameState={...state,activity:{...a,pendingSoloHuntTreeV2:{accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,effectFamilies}}};
  return (a.progressFraction??0)===0?applyPendingSoloHuntTreeV2(next):next;
 }
 export function soloHuntEffectiveStats(state:GameState,targetId=state.activity?.targetId){
@@ -1017,14 +1021,18 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const nextPlain=hasRefresh?combatRuntimeDetails({...refreshed,character:{...refreshed.character!,preparation:undefined}},monsterId,startsAtMs,elapsed):plain;
  const nextPrepared=hasRefresh?combatRuntimeDetails(refreshed,monsterId,startsAtMs,elapsed):prepared;
  const runtimeFor=(index:number,isPrepared:boolean)=>index>0?(isPrepared?nextPrepared:nextPlain):(isPrepared?prepared:plain);
- const nativeSustenance=NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSustenanceV2(state):undefined;
- const sustainGem=createNativeSustenanceV2(nativeSustenance,activity.nativeSustenanceCheckpointV2,startsAtMs);
- const nativeSupport=NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSoloSupportV2(state):undefined;
- const supportGem=createNativeSoloSupportV2(nativeSupport,activity.nativeSoloSupportCheckpointV2,startsAtMs);
- const nativeDefense=NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSoloDefenseV2(state):undefined;
+ let nativeSustenance=NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSustenanceV2(state):undefined;
+ let sustainGem=createNativeSustenanceV2(nativeSustenance,activity.nativeSustenanceCheckpointV2,startsAtMs);
+ let nativeSupport=NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSoloSupportV2(state):undefined;
+ let supportGem=createNativeSoloSupportV2(nativeSupport,activity.nativeSoloSupportCheckpointV2,startsAtMs);
+ let nativeDefense=NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSoloDefenseV2(state):undefined;
  // Retaliation's outgoing ability must be integrated with the hunt planner
  // before it can change hunt damage or the reward clock. Defense only here.
- const defenseGems=createNativeSoloDefenseV2(nativeDefense?{bulwark:nativeDefense.bulwark,lastStand:nativeDefense.lastStand}:undefined,nativeDefense?activity.nativeSoloDefenseCheckpointV2:undefined,startsAtMs);
+ let defenseGems=createNativeSoloDefenseV2(nativeDefense?{bulwark:nativeDefense.bulwark,lastStand:nativeDefense.lastStand}:undefined,nativeDefense?activity.nativeSoloDefenseCheckpointV2:undefined,startsAtMs);
+ const changesKeystones=hasRefresh&&!sameTreeKeystoneEffectsV2(activity.soloHuntTreeV2,refreshed.activity?.soloHuntTreeV2);
+ const nextSustain=changesKeystones&&NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSustenanceV2(refreshed):undefined;
+ const nextSupport=changesKeystones&&NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSoloSupportV2(refreshed):undefined;
+ const nextDefense=changesKeystones&&NATIVE_EFFECT_GEMS_ENABLED_V2&&dynamic?projectNativeSoloDefenseV2(refreshed):undefined;
  // Build each deterministic hunt only once per settlement. The timeline,
  // hit replay and partial-claim handling must use the same rolls.
  const huntPlans=new Map<string,ReturnType<typeof regionalHuntPlan>>();
@@ -1264,6 +1272,16 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      activeEncounterIndex=segment.encounterIndex+1;
      // A pending tree changes the next enemy, not the completed one or the gem reward version.
      if(hasRefresh&&segment.encounterIndex===0){
+       if(changesKeystones){
+         // The completed enemy used its old build, including any kill reward.
+         // New family projections start only at the next enemy. Keep the
+         // encounter-spanning Sustenance cooldown if that family still exists.
+         const sustainCheckpoint=nativeSustenance&&nextSustain?sustainGem.checkpoint():undefined;
+         nativeSustenance=nextSustain;nativeSupport=nextSupport;nativeDefense=nextDefense;
+         sustainGem=createNativeSustenanceV2(nativeSustenance,sustainCheckpoint,segment.endsAtMs);
+         supportGem=createNativeSoloSupportV2(nativeSupport,undefined,segment.endsAtMs);
+         defenseGems=createNativeSoloDefenseV2(nativeDefense?{bulwark:nativeDefense.bulwark,lastStand:nativeDefense.lastStand}:undefined,undefined,segment.endsAtMs);
+       }
        hp=Math.min(hp,runtimeFor(1,!!(c.preparation&&(c.preparation.remainingEncounters-preparationEncounters)>0)).stats.hp);
        retaliationEnabled=dynamic&&nextPlain.tree.retaliation>0;
      }

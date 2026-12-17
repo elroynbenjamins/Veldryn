@@ -4,9 +4,9 @@
  * effect implementation instead of introducing a second one. */
 import {createCharacter,newGame} from '../src/core/game';
 import {statTreeV2,KEYSTONE_EFFECT_GRADE_V2} from '../src/core/stat-tree-concept-v2';
-import {keystoneEffectGemCopiesV2,projectWornEffectGemCopiesV2} from '../src/core/native-effect-worn-set-v2';
+import {keystoneEffectGemCopiesV2,projectWornEffectGemCopiesV2,appendKeystoneEffectCopiesV2} from '../src/core/native-effect-worn-set-v2';
 import {soloHuntKeystoneEffectsV2,confirmedTreeKeystoneEffectsV2,KEYSTONE_EFFECT_LIMIT_V2} from '../src/core/stat-tree-stat-projection-v2';
-import {projectNativeSoloOffenseV2} from '../src/core/native-solo-offense-v2';
+import {projectNativeSoloOffenseV2,createNativeSoloOffenseV2} from '../src/core/native-solo-offense-v2';
 import {gemRolledValueV2} from '../src/content/gems-v2';
 import type {GameState} from '../src/core/types';
 
@@ -72,4 +72,18 @@ ok(confirmedTreeKeystoneEffectsV2({effectFamilies:Array(KEYSTONE_EFFECT_LIMIT_V2
 ok(confirmedTreeKeystoneEffectsV2({}).length===0,'a projection without families grants none');
 ok(confirmedTreeKeystoneEffectsV2(null).length===0,'a missing projection grants none');
 
+ok(confirmedTreeKeystoneEffectsV2({effectFamilies:['effect2_nonexistent']}).length===0,'unknown effect family is refused');
+ok(confirmedTreeKeystoneEffectsV2({effectFamilies:['effect2_momentum','effect2_momentum']}).length===0,'duplicate family list is refused atomically');
+const physical=Array.from({length:3},(_,i)=>({instanceId:'worn-'+i,gemId:'gem:effect2_momentum:g5',rollPercent:120}));
+const fourth=appendKeystoneEffectCopiesV2(physical,copies);
+ok(fourth.length===3&&fourth.every((row,i)=>row===physical[i]),'three socketed copies take priority; no rank IV');
+const third=appendKeystoneEffectCopiesV2(physical.slice(0,2),copies);
+ok(third.length===3&&third[2].instanceId==='keystone:effect2_momentum','matching Keystone raises rank II to III');
+const legacyPhysical=physical.map(row=>({...row,gemId:'gem:effect_momentum:g5'}));
+ok(appendKeystoneEffectCopiesV2(legacyPhysical,copies).length===3,'existing legacy successor copies also retain priority');
+ok(appendKeystoneEffectCopiesV2([], [...copies,...copies]).length===1,'duplicate virtual copy cannot increase rank');
+ok(appendKeystoneEffectCopiesV2([], [{...copies[0],rollPercent:120}]).length===0,'virtual grade/roll cannot be increased');
+ok(appendKeystoneEffectCopiesV2([], [{...copies[0],instanceId:'fake'}]).length===0,'virtual copy identity is fixed');
+const projected=projectNativeSoloOffenseV2(live);
+ok(!!createNativeSoloOffenseV2(projected,0,'normal'),'valid frozen virtual copy enters runtime');
 console.log('PASS effect-bearing keystones: 27 paths carry 14 families and reach combat as effect copies');

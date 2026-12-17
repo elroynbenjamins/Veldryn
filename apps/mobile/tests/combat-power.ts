@@ -223,6 +223,25 @@ console.log('PASS frozen solo hunt effects, live/AFK parity, legacy cutover and 
  const preCutover=claimActivity(legacyHunt,1001,undefined,undefined,live);
  equal(preCutover.state.activity?.pendingSoloHuntTreeV2,undefined,'legacy pre-cutover hunt is never upgraded');
  console.log('PASS ordinary hunt next-enemy stat revision handoff');
+ // A family-only edit must be observed even if capped numerical stats match.
+ const withFamily={...soloContext,projection:{...soloContext.projection,effectFamilies:['effect2_momentum']}};
+ const old=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',withFamily);
+ const changed={...withFamily,liveStatRefresh:true as const,projection:{...withFamily.projection,buildRevision:2,effectFamilies:['effect2_cadence']}};
+ const familySnapshot:OnlineSnapshot={...snapshot,state:old,confirmedTreeV2:changed.projection};
+ ok(shouldObserveLiveStatTreeV2(familySnapshot,receipt),'family-only active receipt must be observed');
+ const pending=claimActivity(old,1001,undefined,undefined,changed);
+ equal(pending.reward,claimActivity(old,1001).reward,'family edit never reprices the earlier interval');
+ equal(pending.state.activity?.soloHuntTreeV2?.effectFamilies,['effect2_momentum'],'current enemy retains previous family');
+ equal(pending.state.activity?.pendingSoloHuntTreeV2?.effectFamilies,['effect2_cadence'],'new family is frozen in pending revision');
+ const after=claimActivity(JSON.parse(JSON.stringify(pending.state)),end);
+ ok(after.reward.kills>0,'complete at least one enemy');
+ equal(after.state.activity?.soloHuntTreeV2?.effectFamilies,['effect2_cadence'],'family changes at enemy boundary');
+ equal(after.state.activity?.pendingSoloHuntTreeV2,undefined,'pending family consumed once');
+ const refundFamily={...changed,projection:{...changed.projection,buildRevision:3,effectFamilies:[]}};
+ const refunded=claimActivity(after.state,end,undefined,undefined,refundFamily);
+ const final=claimActivity(refunded.state,end+120000);
+ equal(final.state.activity?.soloHuntTreeV2?.effectFamilies,[],'refund clears Keystone family at boundary');
+ console.log('PASS Keystone-only revision observation, frozen interval and explicit refund');
 }
 
 const hungry={...frozen,character:{...frozen.character!,currentHp:effectiveStats(frozen).hp},inventory:{...frozen.inventory,stacks:[{itemId:'TRAVEL_RATION',quantity:1}]}};

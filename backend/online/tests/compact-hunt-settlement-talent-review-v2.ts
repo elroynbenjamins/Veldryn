@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createCompactTalentBoundaryV2,validateCompactTalentBoundaryV2,validateCompactTalentBoundaryAdvanceV2} from '../compact-talent-boundary-checkpoint-v2';
 import {compareCompactSettlementIntentsV2,reviewAuthenticatedCompactSettlementTalentsV2,createCompactSettlementIntentReviewV2,compareAuthenticatedCompactSettlementMitigationV2,compareAuthenticatedCompactSettlementProtectionV2,compareAuthenticatedCompactSettlementChunksV2} from '../compact-hunt-settlement-talent-review-v2';
 import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../../src/server/combat/v2/stat-tree-constellation.generated';
 import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
@@ -31,6 +32,12 @@ near(hit(4000),1);
 near(hit(5000,1),1);
 assert.equal(mitigation.result().reductions.length,2);
 assert.throws(()=>hit(4999,1),/event_scope/);
+const cooldownCarry=mitigation.boundaryNodes(5000);
+const resumed=createCompactSettlementIntentReviewV2(scope,{atMs:5000,nextEncounter:1,nodes:cooldownCarry});
+resumed.observe({...shield,encounter:1,atMs:8999,action:1});
+assert.equal(resumed.result().intents.length,0);
+resumed.observe({...shield,encounter:1,atMs:9000,action:2});
+assert.equal(resumed.result().intents.length,1);
 // Bastion's native shield break restores missing HP, never secondary shields.
 const bastionTree=statTreeV2('BASTION'),bastionScope={...scope,classId:'BASTION' as const,selectedNodeIds:statTreeRouteV2(bastionTree,new Set<string>(), 'BASTION:0:b0n')};
 const healing=createCompactSettlementIntentReviewV2(bastionScope);
@@ -88,6 +95,19 @@ async function actualSettlement(){
  const nodes=statTreeRouteV2(tree,new Set<string>(), 'HEXWEAVER:2:b2m'),effects=compileGameplayTreeV2('HEXWEAVER',level,nodes);
  state=startCombat(state,'MOSS_RAT',1000,'balanced','open',{activeFromMs:1,projection:{accountId,characterId:c.id,gameRevision:7,buildRevision:1,effects,effectFamilies:[],compactSkills:{version:COMPACT_SKILL_VERSION_V2,classId:'HEXWEAVER',resource:'threads',direct:[],selectedIds:[],unresolved:[]}}});
  const before=JSON.stringify(state);let revision=1;
+ const boundaryScope={accountId,characterId:c.id,actorId:c.id,classId:'HEXWEAVER' as const,level,revision:1,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:nodes};
+ const freshReview=createCompactSettlementIntentReviewV2(boundaryScope);
+ const receipt=createCompactTalentBoundaryV2(boundaryScope,state,7,'receipt-1',null,freshReview.boundaryNodes(1000));
+ assert.deepEqual(validateCompactTalentBoundaryV2(JSON.parse(JSON.stringify(receipt)),boundaryScope,state,7),receipt);
+ assert.throws(()=>validateCompactTalentBoundaryV2({...receipt,gameRevision:6},boundaryScope,state,7),/binding/);
+ assert.throws(()=>validateCompactTalentBoundaryV2({...receipt,nodes:receipt.nodes.map(n=>({...n,remainingMs:1000000}))},boundaryScope,state,7),/nodes/);
+ assert.throws(()=>validateCompactTalentBoundaryV2(receipt,boundaryScope,{...state,activity:{...state.activity!,progressFraction:.1}},7),/scope/);
+ assert.throws(()=>validateCompactTalentBoundaryV2(receipt,boundaryScope,{...state,character:{...state.character!,gold:state.character!.gold+1}},7),/binding/);
+ const nextState={...state,activity:{...state.activity!,lastClaimAtMs:2000,sessionKills:1,progressFraction:0}};
+ const nextReceipt=createCompactTalentBoundaryV2(boundaryScope,nextState,8,'receipt-2','receipt-1',freshReview.boundaryNodes(2000));
+ assert.deepEqual(validateCompactTalentBoundaryAdvanceV2(receipt,nextReceipt),nextReceipt);
+ assert.throws(()=>validateCompactTalentBoundaryAdvanceV2(receipt,{...nextReceipt,previousReceiptId:'stale'}),/advance/);
+ assert.throws(()=>validateCompactTalentBoundaryAdvanceV2(receipt,{...nextReceipt,nextEncounter:0}),/advance/);
  const rpc=async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
   assert.equal(name,'read_gameplay_tree_server_v2');assert.equal(args.p_account_id,accountId);assert.equal(args.p_character_id,c.id);assert.equal(args.p_expected_version,7);
   return {accountId,characterId:c.id,gameRevision:7,buildRevision:revision,classId:c.classId,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes} as T;

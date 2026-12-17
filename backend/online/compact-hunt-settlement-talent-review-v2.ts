@@ -11,6 +11,8 @@ import {createTalentRuntimeDraft,restoreTalentRoomCheckpointDraft,exportTalentRo
 import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft} from '../src/server/combat/v2/stat-tree-talent-synergy-draft';
 import {createTalentBarrierLedgerDraft,type TalentBarrierEventDraft} from '../src/server/combat/v2/stat-tree-talent-barrier-draft';
 import {reconcileGemTalentReductionDraft} from '../src/server/combat/v2/stat-tree-gem-synergy-draft';
+import {createCompactTalentBoundaryV2,validateCompactTalentBoundaryV2,validateCompactTalentBoundaryAdvanceV2,type CompactTalentBoundaryCheckpointV2} from './compact-talent-boundary-checkpoint-v2';
+import type {TalentCheckpointNodeDraft} from '../src/server/combat/v2/stat-tree-talent-checkpoint-contract-draft';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
 type Scope=Omit<TalentAllocationDraft,'encounterId'>;
@@ -19,11 +21,12 @@ const fail=(reason:string):never=>{throw Error('compact_settlement_talent_review
  * Enemy-specific transient effects end at each enemy boundary. Cooldowns
  * carry on the existing absolute hunt clock; no fresh enemy resets a proc.
  * Mid-enemy histories still require a trusted in-process review. */
-export function createCompactSettlementIntentReviewV2(scope:Scope){
+export function createCompactSettlementIntentReviewV2(scope:Scope,continuation?:Readonly<{atMs:number;nextEncounter:number;nodes:readonly TalentCheckpointNodeDraft[]}>){
  if(process.env.NODE_ENV==='production')return fail('private');
- let encounter=-1,sequence=0,lastAt=0;
- let token=issueTalentAuthorityDraft({...scope,encounterId:'compact-shadow:initial'});
- let runtime=createTalentRuntimeDraft(token);
+ if(continuation&&(!Number.isSafeInteger(continuation.atMs)||continuation.atMs<0||!Number.isSafeInteger(continuation.nextEncounter)||continuation.nextEncounter<0))return fail('continuation');
+ let encounter=continuation?.nextEncounter??-1,sequence=0,lastAt=continuation?.atMs??0;
+ let token=issueTalentAuthorityDraft({...scope,encounterId:encounter>=0?'compact-shadow:'+encounter:'compact-shadow:initial'});
+ let runtime=continuation?createTalentRuntimeDraft(token,restoreTalentRoomCheckpointDraft(token,continuation.nodes),continuation.atMs):createTalentRuntimeDraft(token);
  const reports:{encounter:number;coverage:ReturnType<typeof runtime.coverageSnapshot>}[]=[];
  const intents:{event:CompactHuntSettlementObservationV2;intent:TalentIntentDraft}[]=[];
  let skippedMixedShields=0,skippedFatal=0;
@@ -130,7 +133,8 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
  };
  function result(){return {selectedTalentIds:readTalentAuthorityDraft(token).talents.map(t=>t.nodeId),
   reports:[...reports,...(encounter>=0?[{encounter,coverage:runtime.coverageSnapshot()}]:[])],intents:[...intents],skippedMixedShields,skippedFatal,reductions:[...reductions],barrierEvents:[...barrierEvents],healingEvents:[...healingEvents],scope:'settlement-intents-only' as const};}
- return {observe,beforeIncoming,recovery,result};
+ const boundaryNodes=(atMs:number)=>exportTalentRoomCheckpointDraft(token,runtime.checkpointRoom(atMs));
+ return {observe,beforeIncoming,recovery,result,boundaryNodes};
 }
 export function compareCompactSettlementIntentsV2(scope:Scope,events:readonly CompactHuntSettlementObservationV2[]){
  const review=createCompactSettlementIntentReviewV2(scope);for(const event of events)review.observe(event);return review.result();
@@ -203,4 +207,22 @@ export async function compareAuthenticatedCompactSettlementChunksV2(rpc:Rpc,acco
   ...(!close(fullTotals.absorption,chunkTotals.absorption)?['absorption']:[])
  ];
  return {whole:one,split,fullTotals,chunkTotals,events:events.length,parity:differences.length===0,differences,scope:'private-chunk-parity' as const};
+}
+
+/** Prepare a private successor receipt at an exact enemy boundary. A fresh
+ * review starts only with zero completed enemies. A continued review needs
+ * the prior server-store receipt and exact current projected state. No live
+ * claim, migration, DB operation or reward issuance uses this function. */
+export async function reviewCompactTalentBoundaryAdvanceV2(rpc:Rpc,accountId:string,state:GameState,gameRevision:number,throughMs:number,receiptId:string,previous?:CompactTalentBoundaryCheckpointV2){
+ const scope=await authenticatedScope(rpc,accountId,state,gameRevision);
+ const a=state.activity!;
+ if(!Number.isSafeInteger(throughMs)||throughMs<=a.lastClaimAtMs||gameRevision>=Number.MAX_SAFE_INTEGER)return fail('boundary_scope');
+ if(!previous&&(a.sessionKills??0)!==0)return fail('missing_boundary_checkpoint');
+ const prior=previous?validateCompactTalentBoundaryV2(previous,scope,state,gameRevision):undefined;
+ const review=createCompactSettlementIntentReviewV2(scope,prior?{atMs:prior.claimAtMs,nextEncounter:prior.nextEncounter,nodes:prior.nodes}:undefined);
+ const advanced=advanceCompactHuntSettlementReviewV2(state,throughMs,review);
+ if(advanced.outcome.stoppedReason||advanced.outcome.kills<1||advanced.outcome.nextProgressFraction!==0)return fail('boundary_incomplete');
+ const next=createCompactTalentBoundaryV2(scope,advanced.projected,gameRevision+1,receiptId,prior?.receiptId??null,review.boundaryNodes(throughMs));
+ if(prior)validateCompactTalentBoundaryAdvanceV2(prior,next);
+ return {checkpoint:next,projected:advanced.projected,outcome:advanced.outcome,review:review.result(),scope:'private-boundary-receipt-only' as const};
 }

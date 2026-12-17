@@ -13,7 +13,7 @@ import {applyChoiceElementalVariantV2} from './choice-elemental-variants';
  */
 import {RESOURCE_BY_CLASS_V2} from './class-resource-policy-v2';
 import {extraAbilityDefinitionV2,extraVariantRecipesV2} from './extra-active-skills';
-import {applyPassiveAbilityRulesV2,passiveAbilityRuleIdsV2} from './passive-ability-rules';
+import {applyPassiveAbilityRulesV2,passiveAbilityRuleIdsV2,PASSIVE_ABILITY_RULES_V2} from './passive-ability-rules';
 import {REACTIVE_PASSIVES_V2} from './reactive-passive-catalog';
 import {applySpecializationStyleV2} from './specialization-styles';
 import type {AbilityDefinition,AbilityEffect,CombatantDefinition} from '../types';
@@ -81,13 +81,16 @@ const supportedPassiveAbilityIds=passiveAbilityRuleIdsV2();
 const reactivePassiveIds=new Set(Object.entries(REACTIVE_PASSIVES_V2).flatMap(([classId,nodes])=>
   nodes.map(node=>passiveIdV2(classId as ClassIdV2,node))));
 /** These numerical modifiers are fully embedded in the compiled stats or
- * effect coefficients. Never classify conditional/ability-rule talents as
- * static merely because they have a known ID. Threat and evasion require
- * separate compact semantic review. */
+ * the selected ability's damage coefficient. Do not retain a second passive
+ * runtime entry for a pure coefficient transform; unsupported ability effects
+ * are still reported separately by the compact compiler. Conditional metadata,
+ * duration/buff transforms and threat keep their existing review gates. The three
+ * permanent evasion-rating talents are already folded into compact Speed. */
 export function compactStaticTalentV2(classId:ClassIdV2,id:string):boolean{
- if(reactivePassiveIds.has(id)||supportedPassiveAbilityIds.has(id))return false;
+ if(reactivePassiveIds.has(id))return false;
+ if(supportedPassiveAbilityIds.has(id))return PASSIVE_ABILITY_RULES_V2.some(rule=>rule.classId===classId&&passiveIdV2(classId,rule.node)===id&&['damage','fire_damage','nature_damage','crit_multiplier','execute_below_30','crit_vs_marked','crit_hit_vs_marked','damage_vs_debuff','haste_after_cast','debuff_duration','ward','ally_ward','ally_evasion','bloodrush_penalty','party_damage_buff','skill_effectiveness','totem_buff','totem_mark'].includes(rule.operation));
  const entry=Object.entries(passiveMods).find(([key])=>key.startsWith(classId+':')&&passiveIdV2(classId,key.slice(classId.length+1))===id);
- return !!entry&&Object.keys(entry[1]).every(k=>['defense','hp','accuracy','haste','direct','dot','heal','hot','shield'].includes(k));
+ return !!entry&&Object.keys(entry[1]).every(k=>['defense','hp','accuracy','haste','direct','dot','heal','hot','shield'].includes(k)||k==='evasion'&&['WAYFINDER','HEXWEAVER','KNIFE_DANCER'].includes(classId));
 }
 type VariantRecipe={
   damage?:number;heal?:number;shield?:number;dot?:number;hot?:number;

@@ -12,7 +12,7 @@ import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {totalXpAtLevel,characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import type {GameState,ClassId} from '../../../apps/mobile/src/core/types';
-import {CLASS_NAMES_V2,SKILL_CONCEPT_IDENTITY_V2,capstoneIdV2,passiveIdV2,serverBuildCatalogV2,specializationIdV2} from '../../src/server/combat/v2/skill-catalog';
+import {CLASS_NAMES_V2,SKILL_CONCEPT_IDENTITY_V2,SKILL_IDENTITIES_V2,capstoneIdV2,passiveIdV2,serverBuildCatalogV2,specializationIdV2} from '../../src/server/combat/v2/skill-catalog';
 import {completeUnlockedSkillSlotsV2} from '../../src/server/combat/v2/build-contract';
 import {createCraftedGearInstance} from '../../../apps/mobile/src/core/crafted-gear-instances';
 import {itemDef} from '../../../apps/mobile/src/content/items';
@@ -449,7 +449,119 @@ function verifiedGameplaySkillSelection(){
  assert.equal(assertCompactRuntimeSupportV2(numerical,'hunt'),numerical);
  const conditional=compileGameplayCompactSkillsV2('WAYFINDER',30,{...early,specializationId:'v2:spec:wayfinder:deadeye',talentRanks:{'v2:passive:wayfinder:quick_nock':1,'v2:passive:wayfinder:relentless_arrows':1}});
  assert.equal(conditional.passiveRanks?.['v2:passive:wayfinder:relentless_arrows'],1);
- assert.throws(()=>assertCompactRuntimeSupportV2(conditional,'hunt'),/reactive_or_conditional_passive/);
+ assert.equal(assertCompactRuntimeSupportV2(conditional,'hunt'),conditional,'single-hit Relentless Arrows has an actual hit counter');
+ assert.equal(assertCompactRuntimeSupportV2(conditional,'story'),conditional);
+ assert.throws(()=>assertCompactRuntimeSupportV2({...conditional,direct:[{...conditional.direct[0],damage:[...conditional.direct[0].damage,...conditional.direct[0].damage]}]},'hunt'),/reactive_or_conditional_passive/,'multi-hit aggregation remains gated');
+ // Marked-target bonuses are compiled into actual direct damage, not
+ // a second runtime rank; multi-hit abilities retain their explicit omission.
+ const markBuild={...early,specializationId:'v2:spec:wayfinder:deadeye',activeSkills:[...early.activeSkills,{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}],talentRanks:{'v2:passive:wayfinder:eagle_eye':1,'v2:passive:wayfinder:deadly_window':2,'v2:passive:wayfinder:true_shot':3}};
+ const marked=compileGameplayCompactSkillsV2('WAYFINDER',60,markBuild);
+ assert.ok(marked.direct.some(s=>s.modifiers?.some(m=>m.authoredDebuff&&m.tag==='damage_taken')));
+ assert.ok(marked.direct.every(s=>s.damage.every(d=>Math.abs((d.criticalDamageBonusVsMarked??0)-.08)<1e-8&&Math.abs((d.criticalHitBonusVsMarked??0)-.06)<1e-8)));
+ for(const lane of ['hunt','story'] as const)assert.deepEqual(projectCompactRuntimeSupportV2(marked,lane).omitted,[]);
+ const multiMarked=compileGameplayCompactSkillsV2('WAYFINDER',60,{...markBuild,activeSkills:[{skillId:'v2:skill:wayfinder:twin_arrows',variantId:'v2:skill:wayfinder:twin_arrows:volley'}]});
+ assert.ok(multiMarked.unresolved.length,'aggregated multi-hit conditional damage must remain reported');
+ // Lightfoot and Arcane Footing already enter the simplified Speed
+ // projection, not a second reactive talent path.
+ const trail=compileGameplayCompactSkillsV2('WAYFINDER',60,{...markBuild,talentRanks:{'v2:passive:wayfinder:lightfoot':1,'v2:passive:wayfinder:trail_sense':3}});
+ const noTrail=compileGameplayCompactSkillsV2('WAYFINDER',60,{...markBuild,talentRanks:{}});
+ assert.ok(Math.abs((trail.statBonus!.speed-noTrail.statBonus!.speed)-28/1400)<1e-8);
+ assert.equal(trail.passiveRanks?.['v2:passive:wayfinder:lightfoot'],undefined);
+ for(const lane of ['hunt','story'] as const)assert.deepEqual(projectCompactRuntimeSupportV2(trail,lane).omitted,[]);
+ const paceBuild=compileGameplayCompactSkillsV2('WAYFINDER',60,{...early,specializationId:'v2:spec:wayfinder:pathfinder',activeSkills:[{skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'}],talentRanks:{'v2:passive:wayfinder:quick_nock':1,'v2:passive:wayfinder:relentless_arrows':2,'v2:passive:wayfinder:unbroken_pace':3}});
+ assert.ok(paceBuild.direct.some(s=>s.modifiers?.some(m=>m.tag==='haste'&&Math.abs(m.value-.06)<1e-8&&m.durationMs===4000)));
+ assert.equal(paceBuild.passiveRanks?.['v2:passive:wayfinder:unbroken_pace'],undefined);
+ for(const lane of ['hunt','story'] as const)assert.deepEqual(projectCompactRuntimeSupportV2(paceBuild,lane).omitted,[]);
+ // A pure coefficient talent is already part of the selected authored cast.
+ // Requiring a separate reactive rank would falsely report the applied talent
+ // as omitted. Preserve the actual multiplier and do not double count it.
+ const titan={specializationId:'v2:spec:ravager:berserker',capstoneId:null,activeSkills:[{skillId:'v2:skill:ravager:titan_swing',variantId:'v2:skill:ravager:titan_swing:brutal'}],talentRanks:{},signaturePassiveIds:[]};
+ const titanBase=compileGameplayCompactSkillsV2('RAVAGER',40,titan);
+ const dawnRenewalProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:'v2:capstone:dawnkeeper:dawn_renewal',activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]});
+ assertCompactRuntimeSupportV2(dawnRenewalProfile,'story');assert.equal(dawnRenewalProfile.supportStoryTimeline,true);
+ assert.ok(projectCompactRuntimeSupportV2(dawnRenewalProfile,'hunt').omitted.includes('capstone:v2:capstone:dawnkeeper:dawn_renewal'));
+ const dawnBuff=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:sunwarden',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:solar_hymn',variantId:'v2:skill:dawnkeeper:solar_hymn:war_hymn'}],talentRanks:{},signaturePassiveIds:[]});
+ assert.ok(dawnBuff.support?.some(s=>s.modifiers?.some(m=>m.tag==='damage_done')));
+ assertCompactRuntimeSupportV2(dawnBuff,'story');
+ const dawnBuffHunt=projectCompactRuntimeSupportV2(dawnBuff,'hunt');
+ assert.ok(dawnBuffHunt.omitted.some(s=>s.startsWith('support_modifier:')));
+ const cleanse=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:purifying_light',variantId:'v2:skill:dawnkeeper:purifying_light:cleanse'}],talentRanks:{},signaturePassiveIds:[]});
+ assert.ok(cleanse.unresolved.length,'cleanse must not be reported as executed in a lane without hostile status state');
+ const stone=compileGameplayCompactSkillsV2('STONECALLER',60,{specializationId:'v2:spec:stonecaller:runeshaper',capstoneId:'v2:capstone:stonecaller:ritual_surge',activeSkills:[{skillId:'v2:skill:stonecaller:thunder_totem',variantId:'v2:skill:stonecaller:thunder_totem:storm_drum'}],talentRanks:{},signaturePassiveIds:[]});
+ assert.ok(stone.direct.some(s=>s.totem));
+ const stoneProjected=projectCompactRuntimeSupportV2(stone,'story');assert.equal(stoneProjected.profile.capstoneId,stone.capstoneId);
+ const stoneHunt=projectCompactRuntimeSupportV2(stone,'hunt');
+ assert.ok(stoneHunt.omitted.includes('capstone:v2:capstone:stonecaller:ritual_surge'));
+ assert.ok(stoneHunt.omitted.some(s=>s.startsWith('totem:')));
+ assert.ok(stoneHunt.profile.direct.every(s=>!s.totem));assertCompactRuntimeSupportV2(stoneHunt.profile,'hunt');
+ for(const [spec,capstone] of [['fortress','immovable'],['guardian','sheltering_wall']]){
+  const base={...titan,specializationId:'v2:spec:bastion:'+spec,capstoneId:'v2:capstone:bastion:'+capstone,activeSkills:[{skillId:'v2:skill:bastion:bulwark_pulse',variantId:'v2:skill:bastion:bulwark_pulse:wide_rampart'},{skillId:'v2:skill:bastion:bastion_challenge',variantId:'v2:skill:bastion:bastion_challenge:anchor'},{skillId:'v2:skill:bastion:fortress_rebuff',variantId:'v2:skill:bastion:fortress_rebuff:heavy_rebuff'}],talentRanks:{'v2:passive:bastion:heavy_presence':1,'v2:passive:bastion:seismic_guard':2,'v2:passive:bastion:unbroken_line':3}};
+  const bastion=compileGameplayCompactSkillsV2('BASTION',60,base);
+  assertCompactRuntimeSupportV2(bastion,'story');
+  assert.ok(bastion.direct.some(s=>s.taunt));
+  assert.ok(bastion.support?.some(s=>s.effects.some(e=>e.partyShield)));
+  const self=compileGameplayCompactSkillsV2('BASTION',60,{...base,activeSkills:[{skillId:'v2:skill:bastion:bulwark_pulse',variantId:'v2:skill:bastion:bulwark_pulse:deep_foundation'}]});
+  assert.ok(!self.support?.some(s=>s.effects.some(e=>e.partyShield)));
+  assert.ok(projectCompactRuntimeSupportV2(bastion,'hunt').omitted.includes('capstone:v2:capstone:bastion:'+capstone));
+  const mixed=compileGameplayCompactSkillsV2('BASTION',60,{...base,activeSkills:[{skillId:'v2:skill:bastion:layered_fortress',variantId:'v2:skill:bastion:layered_fortress:granite'},{skillId:'v2:skill:bastion:citadel_slam',variantId:'v2:skill:bastion:citadel_slam:quake'}]});
+  const projectedMixed=projectCompactRuntimeSupportV2(mixed,'hunt');
+  assert.ok(projectedMixed.omitted.includes('bastion_timeline'),'dropping Barrier resource also drops its dependent story flag');
+  assert.equal(projectedMixed.profile.bastionStoryTimeline,undefined);
+  assertCompactRuntimeSupportV2(projectedMixed.profile,'hunt');
+ }
+ const fury=compileGameplayCompactSkillsV2('RAVAGER',60,{...titan,capstoneId:'v2:capstone:ravager:unbound_fury'});
+ assertCompactRuntimeSupportV2(fury,'story');
+ assert.ok(projectCompactRuntimeSupportV2(fury,'hunt').omitted.includes('capstone:v2:capstone:ravager:unbound_fury'));
+ // Fury's HP-dependent generation is not available in split-clock hunts.
+ const furyTalents={...fury,passiveRanks:Object.fromEntries(['adrenaline','relentless','unchained'].map(n=>['v2:passive:ravager:'+n,3]))};
+ assertCompactRuntimeSupportV2(furyTalents,'story');
+ for(const id of Object.keys(furyTalents.passiveRanks))assert.ok(projectCompactRuntimeSupportV2(furyTalents,'hunt').omitted.includes('passive:'+id));
+ const weaveBuild=compileGameplayCompactSkillsV2('HEXWEAVER',60,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:'v2:capstone:hexweaver:endless_weave',activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:wither'}],talentRanks:{},signaturePassiveIds:[]});
+ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(weaveBuild,lane);
+ for(const rank of [1,2,3]){
+  const heavy=compileGameplayCompactSkillsV2('RAVAGER',40,{...titan,talentRanks:{'v2:passive:ravager:heavy_hands':rank}});
+  assert.equal(heavy.passiveRanks?.['v2:passive:ravager:heavy_hands'],undefined);
+  assert.ok(Math.abs(heavy.direct[0].damage[0].coeff-titanBase.direct[0].damage[0].coeff*(1+.03*rank))<.000002);
+  for(const lane of ['hunt','story'] as const){
+   const projected=projectCompactRuntimeSupportV2(heavy,lane);
+   assert.ok(!projected.omitted.includes('passive:v2:passive:ravager:heavy_hands'));
+   assert.deepEqual(projected.profile.direct[0].damage,heavy.direct[0].damage,'frozen coefficient preserved');
+  }
+ }
+ // Merciless requires its preceding ranks. Weak Point penetration still
+ // has a separately reported omission; don't lose Merciless's valid metadata.
+ const merciless=compileGameplayCompactSkillsV2('RAVAGER',60,{...titan,specializationId:'v2:spec:ravager:executioner',capstoneId:'v2:capstone:ravager:final_verdict',talentRanks:{'v2:passive:ravager:heavy_hands':1,'v2:passive:ravager:weak_point':2,'v2:passive:ravager:merciless':3}});
+ assert.ok(merciless.direct.some(s=>s.damage.some(d=>d.additionalExecuteBelowHpPct===.30&&Math.abs((d.additionalExecuteBonus??0)-.12)<1e-8)));
+ assert.equal(merciless.passiveRanks?.['v2:passive:ravager:merciless'],undefined);
+ for(const lane of ['hunt','story'] as const){
+  const projected=projectCompactRuntimeSupportV2(merciless,lane);
+  assert.equal(projected.profile.capstoneId,'v2:capstone:ravager:final_verdict');
+  assert.ok(!projected.omitted.includes('passive:v2:passive:ravager:merciless'));
+  assert.ok(projected.omitted.includes('passive:v2:passive:ravager:weak_point'),'unimplemented penetration remains visible');
+ }
+ // Canonical single-effect lifesteal variants now retain their actual
+ // recovery rate in both projected solo lanes. Rupture also preserves its
+ // authored coefficient and is handled by the encounter's own DoT queue.
+ for(const [cls,spec,skill,variant,rate] of [
+  ['DREADGUARD','bloodbound','soul_rend','blood_rend',.12],
+  ['HEXWEAVER','cursebinder','hex_detonation','soul_rend',.10]
+ ] as const){
+  const prefix='v2:skill:'+cls.toLowerCase()+':'+skill;
+  const compiled=compileGameplayCompactSkillsV2(cls,40,{specializationId:'v2:spec:'+cls.toLowerCase()+':'+spec,capstoneId:null,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}],talentRanks:{},signaturePassiveIds:[]});
+  assert.equal(compiled.direct.length,1);
+  assert.equal(compiled.direct[0].lifestealPct,rate);
+  assert.deepEqual(compiled.unresolved,[]);
+  for(const lane of ['hunt','story'] as const){
+   const projected=projectCompactRuntimeSupportV2(compiled,lane);
+   assert.equal(projected.profile.direct[0].lifestealPct,rate);
+   assert.ok(!projected.omitted.includes('effect:'+compiled.selectedIds[0]));
+  }
+ }
+ const rupture=compileGameplayCompactSkillsV2('HEXWEAVER',40,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:rupture'}],talentRanks:{},signaturePassiveIds:[]});
+ assert.equal(rupture.direct.length,1);
+ assert.equal(rupture.direct[0].consumeOwnedDotFraction,.35);
+ assert.deepEqual(rupture.unresolved,[]);
+ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(rupture,lane);
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);
@@ -521,6 +633,16 @@ function verifiedGameplaySkillSelection(){
  assert.ok(legalProfiles[0].direct[0].damage[0].coeff>untalentedProfile.direct[0].damage[0].coeff,'Chain Keeper baked in exactly once');
  assert.ok(legalProfiles[0].statBonus!.speed>untalentedProfile.statBonus!.speed,'Quick Steel uses simplified Speed');
  assert.ok(legalProfiles[2].statBonus!.speed>untalentedProfile.statBonus!.speed,'Light Steps uses simplified Speed');
+ for(const rank of [1,2,3]){
+  for(const name of ['quick_steel','light_steps']){
+   const p=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:{[talentId(name)]:rank}});
+   assert.ok(Math.abs(p.statBonus!.speed-untalentedProfile.statBonus!.speed-.02*rank)<1e-8,name+' permanent Speed at rank '+rank);
+   assert.equal(p.passiveRanks?.[talentId(name)],undefined,name+' must not also enter reactive metadata');
+  }
+ }
+ const bothSpeed=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:{[talentId('quick_steel')]:3,[talentId('light_steps')]:3}});
+ assert.ok(Math.abs(bothSpeed.statBonus!.speed-untalentedProfile.statBonus!.speed-.12)<1e-8,'both legacy channels enter nominal Speed exactly once');
+
  const counterRanks=Object.fromEntries(talentRows[2].map((name,i)=>[talentId(name),i===1?2:1]));
  const counterBuild=compileGameplayCompactSkillsV2('KNIFE_DANCER',60,{...knifeBuild,talentRanks:counterRanks,specializationId:'v2:spec:knife_dancer:shadowblade',capstoneId:'v2:capstone:knife_dancer:silent_answer'});
  assert.deepEqual(counterBuild.unresolved,[]);
@@ -1040,22 +1162,48 @@ async function levelledSkillReadback(){
  const dreadguardProfile=compileGameplayCompactSkillsV2('DREADGUARD',61,dreadguardBuild);
  assert.deepEqual(dreadguardProfile,compileGameplayCompactSkillsV2('DREADGUARD',60,dreadguardBuild));
  assert.equal(dreadguardProfile.capstoneId,dreadguardBuild.capstoneId);
- // The capability gate itself stays strict: it still refuses the whole profile,
- // so nothing downstream may assume an unimplemented capstone is executed.
- for(const lane of ['hunt','story'] as const)assert.throws(()=>assertCompactRuntimeSupportV2(dreadguardProfile,lane),/combat_v2_compact_unsupported_/);
- // What changes is that the encounter is no longer refused with it. The lane's
- // executable subset starts, and names what it set aside.
+ // Hunt still rejects the full mixed resource timeline. The story lane has
+ // one Dread ledger, and Grim Resolve's one-stack spend can never activate
+ // Blood Oath. Any future support spender of three or more remains gated.
+ assert.throws(()=>assertCompactRuntimeSupportV2(dreadguardProfile,'hunt'),/combat_v2_compact_unsupported_/);
+ assert.ok(dreadguardProfile.support?.some(s=>s.resourceSpend?.spend===1));
+ assert.throws(()=>assertCompactRuntimeSupportV2({...dreadguardProfile,support:dreadguardProfile.support?.map(s=>({...s,resourceSpend:{spend:'all' as const,bonusPerStack:.055}}))},'story'),/unsupported_capstone|unsupported_effects/);
+ // The executable subset starts and reports its remaining omissions.
  for(const lane of ['hunt','story'] as const){
   const projected=projectCompactRuntimeSupportV2(dreadguardProfile,lane);
   assertCompactRuntimeSupportV2(projected.profile,lane);
-  assert.ok(projected.omitted.includes('capstone:v2:capstone:dreadguard:blood_oath'),lane+' must report the capstone it cannot run');
-  assert.ok(projected.omitted.includes('passive:v2:passive:dreadguard:dark_presence'),lane+' must report the reactive passive it cannot run');
-  assert.equal(projected.profile.capstoneId,undefined,'an omitted capstone must not stay on the frozen profile');
+  if(lane==='hunt'){
+   assert.ok(projected.omitted.includes('capstone:v2:capstone:dreadguard:blood_oath'));
+   assert.ok(projected.omitted.includes('passive:v2:passive:dreadguard:dark_presence'));
+   assert.equal(projected.profile.capstoneId,undefined);
+  }else{
+   assert.equal(projected.profile.capstoneId,dreadguardBuild.capstoneId,'mixed one-stack support spender does not prevent actual Blood Oath');
+   assert.equal(projected.profile.passiveRanks?.['v2:passive:dreadguard:pain_dividend'],2);
+   assert.equal(projected.profile.passiveRanks?.['v2:passive:dreadguard:dark_presence'],3,'threat-only coefficient is already authored; no competing story ally');
+  }
   assert.ok(projected.profile.direct.length>0,lane+' must still have a rotation to run');
   // Reduction is a projection, never a rewrite of the saved build.
   assert.equal(dreadguardProfile.capstoneId,dreadguardBuild.capstoneId);
   assert.deepEqual(dreadguardProfile.passiveRanks,compileGameplayCompactSkillsV2('DREADGUARD',61,dreadguardBuild).passiveRanks);
  }
+ // Direct-only Dreadguard receives the reviewed chronological story lane.
+ const dreadDirect={...dreadguardBuild,activeSkills:[dreadguardBuild.activeSkills[0],{skillId:'v2:skill:dreadguard:harbinger_strike',variantId:'v2:skill:dreadguard:harbinger_strike:execution_chain'}],talentRanks:{'v2:passive:dreadguard:blood_iron':1,'v2:passive:dreadguard:pain_dividend':2,'v2:passive:dreadguard:scar_pact':1},signaturePassiveIds:[]};
+ const dreadStory=compileGameplayCompactSkillsV2('DREADGUARD',60,dreadDirect);
+ assert.equal(dreadStory.dreadStoryTimeline,true);
+ assert.ok(dreadStory.direct.some(s=>s.taunt));
+ assertCompactRuntimeSupportV2(dreadStory,'story');
+ const dreadHunt=projectCompactRuntimeSupportV2(dreadStory,'hunt');
+ assert.ok(dreadHunt.omitted.includes('capstone:v2:capstone:dreadguard:blood_oath'));
+ assert.ok(dreadHunt.omitted.some(x=>x.startsWith('control:')));
+ assert.ok(dreadHunt.omitted.some(x=>x.startsWith('resource_spend:')));
+ assertCompactRuntimeSupportV2(dreadHunt.profile,'hunt');
+ const secondWindBuild=compileGameplayCompactSkillsV2('WAYFINDER',60,{specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}],talentRanks:{'v2:passive:wayfinder:lightfoot':1,'v2:passive:wayfinder:trail_sense':2,'v2:passive:wayfinder:second_wind':3},signaturePassiveIds:[]});
+ assertCompactRuntimeSupportV2(secondWindBuild,'story');
+ assert.ok(projectCompactRuntimeSupportV2(secondWindBuild,'hunt').omitted.includes('passive:v2:passive:wayfinder:second_wind'));
+ const calmBuild=compileGameplayCompactSkillsV2('HEXWEAVER',60,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:wither'}],talentRanks:{'v2:passive:hexweaver:shadow_ward':1,'v2:passive:hexweaver:arcane_footing':2,'v2:passive:hexweaver:calm_mind':3},signaturePassiveIds:[]});
+ const calmStory=projectCompactRuntimeSupportV2(calmBuild,'story');
+ assert.equal(calmStory.profile.passiveRanks?.['v2:passive:hexweaver:calm_mind'],3);
+ assert.ok(projectCompactRuntimeSupportV2(calmBuild,'hunt').omitted.includes('passive:v2:passive:hexweaver:calm_mind'));
  // No legally saved build on any class may cost a player their encounter. This
  // walks the whole authored catalogue: both capstones per class and every
  // talent branch with its prerequisite ranks, at the level where all of it is
@@ -1092,6 +1240,56 @@ async function levelledSkillReadback(){
  }
  assert.equal(probed,198,'nine classes, two capstones and nine talent nodes each, in two lanes');
  console.log('PASS: every authored capstone and talent branch on all nine classes starts combat in both lanes ('+probed+' probed, '+reduced+' partly unimplemented)');
+ // Expanded release inventory, not a claim of full parity. Every variant is
+ // paired with two other default skills, each specialization, each solo lane.
+ // Every talent rank is likewise probed in a complete legal three-skill build.
+ // Explicit compiler failures are counted separately from supported subsets.
+ const matrix:Record<string,{full:number;partial:number;blocked:number;reasons:Record<string,number>}>=Object.create(null);
+ let variantCases=0,talentCases=0,capstoneCases=0;
+ for(const [classId,className] of Object.entries(CLASS_NAMES_V2) as [ClassId,string][]){
+  const identity=SKILL_CONCEPT_IDENTITY_V2[className as keyof typeof SKILL_CONCEPT_IDENTITY_V2];
+  const skills=SKILL_IDENTITIES_V2.filter(s=>s.classId===classId);
+  const defaults=skills.slice(0,3).map(s=>({skillId:s.id,variantId:s.variants[0].id}));
+  const probe=(kind:string,selection:{specializationId:string;capstoneId:string|null;activeSkills:{skillId:string;variantId:string}[];talentRanks:Record<string,number>;signaturePassiveIds:string[]})=>{
+   assert.equal(selection.activeSkills.length,3);
+   for(const lane of ['hunt','story'] as const){
+    const row=matrix[classId+'/'+lane+'/'+kind]??={full:0,partial:0,blocked:0,reasons:{}};
+    try{
+     const profile=compileGameplayCompactSkillsV2(classId,60,selection);
+     const projected=projectCompactRuntimeSupportV2(profile,lane);
+     assertCompactRuntimeSupportV2(projected.profile,lane);
+     if(projected.omitted.length)row.partial++;else row.full++;
+     for(const reason of new Set(projected.omitted.map(x=>x.split(':')[0])))row.reasons[reason]=(row.reasons[reason]??0)+1;
+    }catch(error){
+     // An authored legal selection that cannot compile is a blocked case,
+     // not a successful projected subset. Retain the concrete cause for QA.
+     row.blocked++;
+     const reason=error instanceof Error?error.message:String(error);
+     row.reasons[reason]=(row.reasons[reason]??0)+1;
+    }
+   }
+  };
+  for(const [specName,capstoneName] of identity.s){
+   const specializationId=specializationIdV2(classId,specName);
+   const base={specializationId,capstoneId:null,activeSkills:defaults,talentRanks:{},signaturePassiveIds:[]};
+   for(const skill of skills)for(const variant of skill.variants){
+    const activeSkills=[{skillId:skill.id,variantId:variant.id},...skills.filter(s=>s.id!==skill.id).slice(0,2).map(s=>({skillId:s.id,variantId:s.variants[0].id}))];
+    probe('variant',{...base,activeSkills});variantCases+=2;
+   }
+   for(const branch of identity.p as readonly (readonly string[])[])for(let j=0;j<branch.length;j++)for(const rank of [1,2,3]){
+    const talentRanks:Record<string,number>={};
+    for(let k=0;k<=j;k++)talentRanks[passiveIdV2(classId,branch[k])]=k===j?rank:k===1?2:1;
+    probe('talent',{...base,talentRanks});talentCases+=2;
+   }
+   probe('capstone',{...base,capstoneId:capstoneIdV2(classId,capstoneName)});capstoneCases+=2;
+  }
+ }
+ assert.equal(variantCases,648);
+ assert.equal(talentCases,972);
+ assert.equal(capstoneCases,36);
+ const totals=Object.values(matrix).reduce((a,r)=>({full:a.full+r.full,partial:a.partial+r.partial,blocked:a.blocked+r.blocked}),{full:0,partial:0,blocked:0});
+ assert.equal(totals.full+totals.partial+totals.blocked,variantCases+talentCases+capstoneCases);
+ console.log('COMPACT_SKILL_RELEASE_INVENTORY '+JSON.stringify({variantCases,talentCases,capstoneCases,totals,matrix}));
  console.log('PASS: reported legacy Dreadguard selection validates and starts without relaxing the runtime capability gate');
  console.log('PASS: authenticated levelled skill readback and three selected skills reach supported combat compiler');
 }

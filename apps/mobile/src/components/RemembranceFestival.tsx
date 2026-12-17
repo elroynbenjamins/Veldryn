@@ -31,7 +31,7 @@ const chronicleGroups:readonly {label:RemembranceTextKey;icon:UiIconName;keys:re
  {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions','craftingActions','highestSkillLevel','totalSkillLevels']},
  {label:'exploration',icon:'skills',keys:['scoutingClaims','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted']},
  {label:'progression',icon:'character',keys:['charactersCreated','charactersOwned','highestCombatLevel','petsOwned','companionsOwned']},
- {label:'time',icon:'calendar',keys:['estimatedOnlineSeconds','activitySeconds',...CHRONICLE_DURATION_KEYS]},
+ {label:'time',icon:'calendar',keys:['recordedActiveDays','longestActiveStreak','estimatedOnlineSeconds','activitySeconds',...CHRONICLE_DURATION_KEYS]},
 ];
 /** Reusable in the private Account archive. No local clock or local save may
  * change a server-sealed Chronicle into a revealed one. */

@@ -154,7 +154,7 @@ export function SkillsV2PreviewScreen({
    // Retain only the local variant preferences for unequipped skills in this
    // slot, and only while this exact confirmed revision is displayed.
    setStaged({owner:loadoutRepository,slot:request.slot,revision:v.revision,draft:nextDraft});
-   setNotice('Skills and talents saved.');
+   setNotice(v.activeSlot!==null&&v.activeSlot!==request.slot?'Skills and talents saved to this loadout. Select it as active to use it in combat.':'Skills and talents saved.');
    if(v.activeSlot===null&&v.slots.find(x=>x.slot===request.slot)?.activationAllowed){
     const a=await loadoutRepository.execute({action:'activate',slot:request.slot,expectedRevision:v.revision});
     if(epochRef.current===gen){setServerRead({owner:loadoutRepository,view:a});setStaged(null);}
@@ -177,7 +177,8 @@ export function SkillsV2PreviewScreen({
   const issues=skillDraftIssuesV2(selected,skillOptions);
   if(issues.length){setNotice(issues.join(' '));return;}
   if(skillsSelectionSignatureV2(selected)===skillsSelectionSignatureV2(repoSkills)){
-   setStaged({owner:loadoutRepository,slot:repoSlot,revision:repoView.revision,draft:next});setNotice('');return;
+   setStaged({owner:loadoutRepository,slot:repoSlot,revision:repoView.revision,draft:next});
+   setNotice(JSON.stringify(next.variants)!==JSON.stringify(draft.variants)?'Variant staged. Equip this skill to save its variant.':'');return;
   }
   void repoExecute({action:'skills',slot:repoSlot,expectedRevision:repoView.revision,selected},next);
  };

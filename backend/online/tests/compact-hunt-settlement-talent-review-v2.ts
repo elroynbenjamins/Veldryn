@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {compareCompactSettlementIntentsV2,reviewAuthenticatedCompactSettlementTalentsV2} from '../compact-hunt-settlement-talent-review-v2';
+import {compareCompactSettlementIntentsV2,reviewAuthenticatedCompactSettlementTalentsV2,createCompactSettlementIntentReviewV2,compareAuthenticatedCompactSettlementMitigationV2} from '../compact-hunt-settlement-talent-review-v2';
 import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../../src/server/combat/v2/stat-tree-constellation.generated';
 import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
 import {createCharacter,newGame,startCombat,previewActivityReward} from '../../../apps/mobile/src/core/game';
@@ -16,6 +16,17 @@ assert.equal(result.intents.filter(i=>i.intent.nodeId==='IRONWARDEN:0:b0n').leng
 assert.deepEqual(result,compareCompactSettlementIntentsV2(scope,[shield,{...shield,atMs:2000,action:2},{...shield,encounter:1,atMs:3000,action:3}]));
 assert.equal(compareCompactSettlementIntentsV2(scope,[{...shield,hpAfter:0}]).intents.length,0);
 assert.throws(()=>compareCompactSettlementIntentsV2(scope,[shield,{...shield,atMs:999}]),/event_scope/);
+const mitigation=createCompactSettlementIntentReviewV2(scope);
+const near=(actual:number,expected:number)=>assert.ok(Math.abs(actual-expected)<1e-8,actual+' != '+expected);
+const hit=(atMs:number,encounter=0,gemReduction=0,incoming=100)=>mitigation.beforeIncoming({atMs,encounter,gemReduction,incoming});
+near(hit(1000),1);mitigation.observe(shield);
+near(hit(1001),.96);
+near(hit(2000,0,.16),.82/.84);
+near(hit(3000,0,.2),1);
+near(hit(4000),1);
+near(hit(5000,1),1);
+assert.equal(mitigation.result().reductions.length,2);
+assert.throws(()=>hit(4999,1),/event_scope/);
 async function actualSettlement(){
  const accountId='owner';let state=createCharacter(newGame(0),'HEXWEAVER','Settlement review');
  state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:awardClassSkillXp(state.character!,1000000).character};
@@ -33,6 +44,11 @@ async function actualSettlement(){
  assert.equal(JSON.stringify(state),before,'shadow comparison cannot mutate source');
  assert.deepEqual(review,await reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,state,7,31000));
  assert.ok(review.selectedTalentIds.includes('HEXWEAVER:2:b2m'));
+ const comparison=await compareAuthenticatedCompactSettlementMitigationV2(rpc,accountId,state,7,31000);
+ assert.deepEqual(comparison.baseline.outcome,review.outcome);
+ assert.deepEqual(comparison,await compareAuthenticatedCompactSettlementMitigationV2(rpc,accountId,state,7,31000));
+ assert.ok(comparison.review.reductions.every(r=>r.preventedHp>0&&r.talentReduction<=.18));
+ assert.equal(JSON.stringify(state),before);
  for(const event of review.events)if(event.kind==='hostile_loss')assert.ok(event.amount>0&&Math.abs(event.hpBefore-event.hpAfter-event.amount)<1e-6);
  revision=2;await assert.rejects(()=>reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,state,7,31000),/frozen_revision/);
  await assert.rejects(()=>reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,{...state,activity:{...state.activity!,progressFraction:.5}},7,31000),/frozen_scope/);

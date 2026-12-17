@@ -75,7 +75,7 @@ import {NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2,newHuntGemRewa
 import {settleHuntGemRewardRowsV2} from '../content/gem-reward-identities-v2';
 import {projectNativeSoloOffenseV2} from './native-solo-offense-v2';
 import {projectNativeSoloSupportV2,createNativeSoloSupportV2} from './native-solo-support-v2';
-import type {CompactHuntSettlementObservationV2,CompactHuntSettlementObserverV2} from './compact-hunt-settlement-observation-v2';
+import type {CompactHuntSettlementObservationV2,CompactHuntSettlementObserverV2,CompactHuntIncomingReviewV2} from './compact-hunt-settlement-observation-v2';
 import {projectNativeSustenanceV2,createNativeSustenanceV2} from './native-solo-sustenance-v2';
 import {projectNativeSoloDefenseV2,createNativeSoloDefenseV2,nativeWardDamageRatioV2} from './native-solo-defense-v2';
 import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
@@ -1019,7 +1019,7 @@ export function activeCombatRuntimeProjection(state:GameState){
 }
 
 export interface ActiveHuntSkillEffect {atMs:number;name:string;kind:'recovery'|'damage'|'heal'|'shield';amount?:number;source?:'class'|'companion'}
-function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),observe?:CompactHuntSettlementObserverV2){
+function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),observe?:CompactHuntSettlementObserverV2,reviewIncoming?:CompactHuntIncomingReviewV2){
  const c=state.character!,activity=state.activity!,startsAtMs=activity?.lastClaimAtMs??nowMs-elapsed*1000;
  const unprepared={...state,character:{...c,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,elapsed),prepared=combatRuntimeDetails(state,monsterId,startsAtMs,elapsed);
  const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',elapsed),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
@@ -1179,10 +1179,17 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          const reflected=Math.min(enemyHp,compactShieldReflectionV2(runtime.compactSkills,id,amount));
          if(reflected>0){enemyHp=Math.max(0,enemyHp-reflected);recordSkillEffect({atMs:hitAtMs,name:'Reflective Oath',kind:'damage',amount:reflected,source:'class'});}
        };
+       let gemReduction=0;
        if(nativeDefense&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
          const armor=defenseGems.armor(hitAtMs),baseAttack=Math.round(runtime.m.attack*COMBAT_MONSTER_DAMAGE_SCALE);
          const raw=Math.max(1,baseAttack-Math.floor(runtime.boostedDefense*.58)),boosted=Math.max(1,baseAttack-Math.floor(runtime.boostedDefense*(1+armor)*.58));
-         hit.damage*=((boosted*.48+runtime.m.level*.16)/(raw*.48+runtime.m.level*.16))*nativeWardDamageRatioV2(runtime.stats.ward,armor)*(1-defenseGems.reduction(hitAtMs));
+         gemReduction=defenseGems.reduction(hitAtMs);
+         hit.damage*=((boosted*.48+runtime.m.level*.16)/(raw*.48+runtime.m.level*.16))*nativeWardDamageRatioV2(runtime.stats.ward,armor)*(1-gemReduction);
+       }
+       if(reviewIncoming&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
+         const scale=reviewIncoming({atMs:hitAtMs,encounter:observationEncounter(),gemReduction,incoming:hit.damage});
+         if(!Number.isFinite(scale)||scale<0||scale>1)throw Error('invalid_compact_talent_review_reduction');
+         hit.damage*=scale;
        }
        let nativeSupportCast:{attempted:number;qualifying:boolean}|undefined;
        let observedSupport:{id:string;attempted:number;action:number}|undefined;
@@ -1325,14 +1332,14 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
 /** Bounded private observation of an already-authoritative frozen ordinary
  * hunt. No gameplay caller uses it; no observations are persisted or sent
  * through a public response. No output is a reward receipt. */
-export function observeCompactHuntSettlementReviewV2(state:GameState,throughMs:number){
+export function observeCompactHuntSettlementReviewV2(state:GameState,throughMs:number,review?:{observe:CompactHuntSettlementObserverV2;beforeIncoming:CompactHuntIncomingReviewV2}){
  const a=state.activity;
  if(!state.character||a?.kind!=='combat'||a.guardCheckpointReviewV2||a.pendingSoloHuntTreeV2||!a.soloHuntTreeV2?.compactSkills||!MONSTERS.some(m=>m.id===a.targetId&&!m.boss)||
   !Number.isSafeInteger(throughMs)||throughMs<a.lastClaimAtMs||throughMs-a.lastClaimAtMs>180000)throw Error('compact_settlement_review_scope');
  // Confirm exact frozen account/character and stat shape before the preview.
  soloHuntTreeEffectsV2(state);
  const events:CompactHuntSettlementObservationV2[]=[];
- const outcome=simulateCombat(state,a.targetId,(throughMs-a.lastClaimAtMs)/1000,throughMs,row=>events.push(Object.freeze({...row})));
+ const outcome=simulateCombat(state,a.targetId,(throughMs-a.lastClaimAtMs)/1000,throughMs,row=>{const frozen=Object.freeze({...row});events.push(frozen);review?.observe(frozen);},review?.beforeIncoming);
  return {events,outcome:{kills:outcome.kills,endHp:outcome.endHp,enemyHp:outcome.enemyHp,foodConsumed:outcome.foodConsumed,stoppedReason:outcome.stoppedReason,nextProgressFraction:outcome.nextProgressFraction}};
 }
 

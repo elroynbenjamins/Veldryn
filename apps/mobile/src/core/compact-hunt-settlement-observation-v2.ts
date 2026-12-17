@@ -9,3 +9,6 @@ export type CompactHuntSettlementObservationV2=Readonly<Base&(
  {kind:'support_spend';sourceId:string;spent:number;resourceBefore:number}
 )>;
 export type CompactHuntSettlementObserverV2=(row:CompactHuntSettlementObservationV2)=>void;
+
+/** Only invoked by private comparison. Returns a remaining damage multiplier. */
+export type CompactHuntIncomingReviewV2=(event:Readonly<{atMs:number;encounter:number;gemReduction:number;incoming:number}>)=>number;

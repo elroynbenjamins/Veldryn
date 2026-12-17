@@ -4,10 +4,11 @@
 import {observeCompactHuntSettlementReviewV2} from '../../apps/mobile/src/core/game';
 import {sameTreeKeystoneEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import type {GameState} from '../../apps/mobile/src/core/types';
-import type {CompactHuntSettlementObservationV2} from '../../apps/mobile/src/core/compact-hunt-settlement-observation-v2';
+import type {CompactHuntSettlementObservationV2,CompactHuntIncomingReviewV2} from '../../apps/mobile/src/core/compact-hunt-settlement-observation-v2';
 import {readGameplayTreeV2,type GameplayTalentAllocationReadV2} from './gameplay-tree-authority-v2';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft} from '../src/server/combat/v2/stat-tree-talent-authority-draft';
 import {createTalentRuntimeDraft,eligibleTalentSourceDraft,type TalentEventDraft,type TalentIntentDraft} from '../src/server/combat/v2/stat-tree-talent-runtime-draft';
+import {reconcileGemTalentReductionDraft} from '../src/server/combat/v2/stat-tree-gem-synergy-draft';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
 type Scope=Omit<TalentAllocationDraft,'encounterId'>;
@@ -15,7 +16,7 @@ const fail=(reason:string):never=>{throw Error('compact_settlement_talent_review
 /** Only internal observations may be passed here; never a public payload.
  * Candidate state starts at each enemy boundary; mid-enemy histories are
  * intentionally rejected by the authenticated entrypoint. */
-export function compareCompactSettlementIntentsV2(scope:Scope,events:readonly CompactHuntSettlementObservationV2[]){
+export function createCompactSettlementIntentReviewV2(scope:Scope){
  if(process.env.NODE_ENV==='production')return fail('private');
  let encounter=-1,sequence=0,lastAt=0;
  let token=issueTalentAuthorityDraft({...scope,encounterId:'compact-shadow:initial'});
@@ -23,21 +24,38 @@ export function compareCompactSettlementIntentsV2(scope:Scope,events:readonly Co
  const reports:{encounter:number;coverage:ReturnType<typeof runtime.coverageSnapshot>}[]=[];
  const intents:{event:CompactHuntSettlementObservationV2;intent:TalentIntentDraft}[]=[];
  let skippedMixedShields=0,skippedFatal=0;
+ const windows=new Map<string,{sourceId:string;amount:number;expiresAt:number}>();
+ const reductions:{atMs:number;encounter:number;gemReduction:number;talentReduction:number;preventedHp:number}[]=[];
  const flush=()=>{if(encounter>=0)reports.push({encounter,coverage:runtime.coverageSnapshot()});};
- for(const event of events){
+ function enter(next:number,atMs:number){
+  if(!Number.isFinite(atMs)||atMs<lastAt||!Number.isSafeInteger(next)||next<0||next<encounter)return fail('event_scope');
+  lastAt=atMs;
+  if(next!==encounter){flush();encounter=next;sequence=0;windows.clear();
+   token=issueTalentAuthorityDraft({...scope,encounterId:'compact-shadow:'+encounter});runtime=createTalentRuntimeDraft(token);}
+ }
+ const beforeIncoming:CompactHuntIncomingReviewV2=event=>{
+  enter(event.encounter,event.atMs);
+  if(!Number.isFinite(event.incoming)||event.incoming<0||!Number.isFinite(event.gemReduction)||event.gemReduction<0||event.gemReduction>1)return fail('incoming_scope');
+  for(const [id,row] of windows)if(row.expiresAt<=event.atMs)windows.delete(id);
+  const reduced=reconcileGemTalentReductionDraft([...windows.values()],event.gemReduction);
+  if(reduced.talentFraction>0)reductions.push({atMs:event.atMs,encounter,gemReduction:event.gemReduction,talentReduction:reduced.talentFraction,preventedHp:event.incoming*(1-reduced.remainingMultiplier)});
+  return reduced.remainingMultiplier;
+ };
+ function observe(event:CompactHuntSettlementObservationV2){
   if(!Number.isFinite(event.atMs)||event.atMs<lastAt||!Number.isSafeInteger(event.encounter)||event.encounter<encounter||!Number.isSafeInteger(event.action)||event.action<1||
    ![event.hpBefore,event.hpAfter,event.maxHp].every(Number.isFinite)||event.maxHp<=0||event.hpBefore<0||event.hpAfter<0||event.hpBefore>event.maxHp+1e-6||event.hpAfter>event.maxHp+1e-6)return fail('event_scope');
-  lastAt=event.atMs;
-  if(event.encounter!==encounter){flush();encounter=event.encounter;sequence=0;
-   token=issueTalentAuthorityDraft({...scope,encounterId:'compact-shadow:'+encounter});runtime=createTalentRuntimeDraft(token);}
-  if(event.hpAfter<=1){skippedFatal++;continue;}
-  if(event.kind==='shield_absorb'&&event.ownership==='mixed'){skippedMixedShields++;continue;}
+  enter(event.encounter,event.atMs);
+  if(event.hpAfter<=1){skippedFatal++;return;}
+  if(event.kind==='shield_absorb'&&event.ownership==='mixed'){skippedMixedShields++;return;}
   const health=(hp:number)=>({id:scope.actorId,hp:Math.min(event.maxHp,hp),maxHp:event.maxHp});
   const emit=(kind:TalentEventDraft['kind'],ownerHp:number,extra:Partial<TalentEventDraft>={})=>{
    const sourceId=event.sourceId;
    if(!eligibleTalentSourceDraft({sourceId,origin:'native',eligible:true}))return;
    const rows=runtime.dispatch({encounterId:'compact-shadow:'+encounter,actorId:scope.actorId,sourceId,abilityId:sourceId,origin:'native',eligible:true,kind,sequence:++sequence,actionSequence:event.action,now:Math.round(event.atMs),owner:health(ownerHp),...extra});
-   for(const intent of rows)intents.push({event,intent});
+   for(const intent of rows){
+    intents.push({event,intent});
+    if(intent.action==='damage_reduction'&&intent.unit==='fraction'&&intent.targetId===scope.actorId&&intent.durationMs>0)windows.set(intent.sourceId,{sourceId:intent.sourceId,amount:intent.amount,expiresAt:event.atMs+intent.durationMs});
+   }
   };
   if(event.kind==='hostile_loss')emit('damage_taken',event.hpAfter,{hostile:true,healthLoss:event.amount});
   else if(event.kind==='shield_absorb'){
@@ -49,10 +67,14 @@ export function compareCompactSettlementIntentsV2(scope:Scope,events:readonly Co
    emit('effective_heal',event.hpAfter,{target:health(event.hpAfter),attemptedHeal:event.attempted,effectiveHeal:event.effective});
   }
  }
- flush();
- return {selectedTalentIds:readTalentAuthorityDraft(token).talents.map(t=>t.nodeId),reports,intents,skippedMixedShields,skippedFatal,scope:'settlement-intents-only' as const};
+ function result(){return {selectedTalentIds:readTalentAuthorityDraft(token).talents.map(t=>t.nodeId),
+  reports:[...reports,...(encounter>=0?[{encounter,coverage:runtime.coverageSnapshot()}]:[])],intents:[...intents],skippedMixedShields,skippedFatal,reductions:[...reductions],scope:'settlement-intents-only' as const};}
+ return {observe,beforeIncoming,result};
 }
-export async function reviewAuthenticatedCompactSettlementTalentsV2(rpc:Rpc,accountId:string,state:GameState,gameRevision:number,throughMs:number){
+export function compareCompactSettlementIntentsV2(scope:Scope,events:readonly CompactHuntSettlementObservationV2[]){
+ const review=createCompactSettlementIntentReviewV2(scope);for(const event of events)review.observe(event);return review.result();
+}
+async function authenticatedScope(rpc:Rpc,accountId:string,state:GameState,gameRevision:number):Promise<Scope>{
  if(process.env.NODE_ENV==='production')return fail('private');
  const c=state.character,a=state.activity,frozen=a?.soloHuntTreeV2;
  if(!c||a?.kind!=='combat'||!frozen?.compactSkills||a.pendingSoloHuntTreeV2||(a.progressFraction??0)!==0||a.guardCheckpointReviewV2||state.account.longTermAccountScopeId!==accountId||frozen.accountId!==accountId||frozen.characterId!==c.id)return fail('frozen_scope');
@@ -60,7 +82,19 @@ export async function reviewAuthenticatedCompactSettlementTalentsV2(rpc:Rpc,acco
  const projection=await readGameplayTreeV2(rpc,accountId,state,gameRevision,false,row=>{allocation=row;});
  if(!projection||!allocation||projection.buildRevision!==frozen.buildRevision||!sameTreeKeystoneEffectsV2(projection,frozen)||
   [...new Set([...Object.keys(projection.effects),...Object.keys(frozen.effects)])].some(k=>(projection.effects[k]??0)!==(frozen.effects[k]??0)))return fail('frozen_revision');
+ return {accountId,characterId:c.id,actorId:c.id,classId:allocation.classId,level:allocation.level,revision:allocation.revision,selectedNodeIds:allocation.selectedNodeIds,policyVersion:CONSTELLATION_POLICY_VERSION_V2};
+}
+export async function reviewAuthenticatedCompactSettlementTalentsV2(rpc:Rpc,accountId:string,state:GameState,gameRevision:number,throughMs:number){
+ const scope=await authenticatedScope(rpc,accountId,state,gameRevision);
  const observed=observeCompactHuntSettlementReviewV2(state,throughMs);
- const scope:Scope={accountId,characterId:c.id,actorId:c.id,classId:allocation.classId,level:allocation.level,revision:allocation.revision,selectedNodeIds:allocation.selectedNodeIds,policyVersion:CONSTELLATION_POLICY_VERSION_V2};
  return {...observed,...compareCompactSettlementIntentsV2(scope,observed.events)};
+}
+/** Matched private candidate applies only future-hit mitigation, not other
+ * intents. No reward transaction and no durable checkpoint. */
+export async function compareAuthenticatedCompactSettlementMitigationV2(rpc:Rpc,accountId:string,state:GameState,gameRevision:number,throughMs:number){
+ const scope=await authenticatedScope(rpc,accountId,state,gameRevision);
+ const baseline=observeCompactHuntSettlementReviewV2(state,throughMs);
+ const review=createCompactSettlementIntentReviewV2(scope);
+ const candidate=observeCompactHuntSettlementReviewV2(state,throughMs,review);
+ return {baseline,candidate,review:review.result(),appliedChannels:['damage_reduction'] as const,scope:'private-mitigation-comparison' as const};
 }

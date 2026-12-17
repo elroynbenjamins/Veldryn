@@ -1,0 +1,73 @@
+# Candidate-only regeneration. Does not deploy or touch main.
+name: 2.0.5 boost-rate focused validation and Edge rebuild
+on:
+  push:
+    branches: ['fix/2.0.5-unified-stat-boost-rates','release/2.0.5-stability-hotfix']
+    paths:
+      - '.github/workflows/boost-rate-candidate-rebuild.yml'
+      - 'apps/mobile/src/**'
+      - 'apps/mobile/tests/**'
+      - 'backend/online/**'
+      - 'backend/src/**'
+      - 'tools/build-online.mjs'
+      - 'tools/verify-gameplay-edge.mjs'
+permissions:
+  contents: write
+concurrency:
+  group: boost-rate-candidate-rebuild-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/fix/2.0.5-unified-stat-boost-rates' || github.ref == 'refs/heads/release/2.0.5-stability-hotfix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Compile and run focused mobile tests
+        run: |
+          node tools/run-mobile-tests.mjs faith frostfall-candy-reward-math account-bonuses balance-projection dashboard gathering-tool-affixes timed-processing combat-power combat-hit-timeline combat-buff-boundaries ordinary-hunt online-gameplay queue-current-handoff
+          node apps/mobile/tests/skills-v2-preview-ui.cjs
+      - name: Build canonical Edge bundles and test co-op loadout
+        run: |
+          pnpm --dir backend build:online
+          node backend/dist/online/backend/online/tests/coop-loadout.js
+          node backend/dist/online/backend/online/tests/gameplay.js
+          node backend/dist/online/backend/online/tests/compact-gameplay-wire-v1.js
+          node tools/verify-gameplay-edge.mjs
+          node tools/build-choice-edge.mjs
+      - name: Commit only canonical generated artifacts to this branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="$GITHUB_REF_NAME"
+          case "$branch" in fix/2.0.5-unified-stat-boost-rates|release/2.0.5-stability-hotfix) ;; *) exit 1 ;; esac
+          unexpected=$(git diff --name-only | grep -Ev '^backend/supabase/functions/(gameplay|coop|choice-loadouts)/index\.ts$' || true)
+          if [ -n "$unexpected" ]; then
+            printf 'Unexpected tracked changes:\n%s\n' "$unexpected"
+            exit 1
+          fi
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts backend/supabase/functions/choice-loadouts/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin "$branch"
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/$branch")" ]; then
+            echo 'Candidate moved; refusing stale generated output.'
+            exit 1
+          fi
+          git commit -m 'build(edge): reconcile 2.0.5 boost-rate candidate'
+          git push origin "HEAD:$branch"

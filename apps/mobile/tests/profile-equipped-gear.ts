@@ -1,3 +1,4 @@
+import {profileGearArtworkSize,PROFILE_WEAPON_ARTWORK_SCALE,profileWeaponArtworkScale} from '../src/core/equipment-artwork-layout';
 import {enhancedGearStatsAtRank} from '../src/core/equipment-enhancement';
 import {createCharacter,newGame} from '../src/core/game';
 import {localProfileGear,normalizeProfileGear,PROFILE_GEAR_SLOTS,profileGearColumnCount,profileItemStats,profileItemSockets,profileBonusPercent} from '../src/core/profile-equipped-gear';
@@ -12,6 +13,22 @@ equal(profileGearColumnCount(400,1),5,'normal mobile panel uses five columns');
 equal(profileGearColumnCount(300,1),4,'narrow profile sheet uses four columns');
 equal(profileGearColumnCount(240,1),3,'very narrow sheet uses three columns');
 equal(profileGearColumnCount(400,1.5),3,'large accessibility text reduces columns');
+equal(profileGearArtworkSize(60,true),50,'equipped icons use 84% of normal tile');
+equal(profileGearArtworkSize(80,true),67,'equipped icons grow with larger tiles');
+equal(profileGearArtworkSize(60,false),38,'empty icon retains prior maximum');
+equal(profileGearArtworkSize(30,false),22,'empty icon retains narrow-tile sizing');
+for(const tile of [24,40,60,80,120]){
+ const size=profileGearArtworkSize(tile,true,true);
+ ok(size<=tile-16,'rank/gem footer retains reserved space');
+ ok(size<=tile*.84,'art stays within profile tile');
+}
+ok(140*PROFILE_WEAPON_ARTWORK_SCALE<192,'canonical alpha bounds stay inside the enlarged viewport');
+equal(profileWeaponArtworkScale('STARTER_BASIC_CHAINED_WEAPON'),192/112,'starter chain uses tighter safe viewport');
+equal(profileWeaponArtworkScale('STARTER_BASIC_SWORD'),PROFILE_WEAPON_ARTWORK_SCALE,'other weapons retain canonical viewport');
+equal(profileWeaponArtworkScale('STARTER_BASIC_MACE'),192/128,'starter mace uses a tighter viewport');
+equal(profileWeaponArtworkScale('STARTER_BASIC_MAIN_HAND_BLADE'),192/128,'starter blade uses measured safe viewport');
+equal(profileWeaponArtworkScale('STARTER_BASIC_TWO_HANDED_WEAPON'),192/140,'starter two-handed weapon uses measured safe viewport');
+equal(profileWeaponArtworkScale(undefined),PROFILE_WEAPON_ARTWORK_SCALE,'unknown art falls back safely');
 const parsed=normalizeProfileGear([
  {slot:'weapon',itemId:'basic_sword',rarity:'epic',quality:88,rank:3,statGemId:'EMBER_SHARD',gemIds:['EMBER_SHARD','SWIFT_SIGIL','IGNORED']},
  {slot:'weapon',itemId:'forged_duplicate'},
@@ -77,6 +94,8 @@ equal(otherGear[0].rarity,undefined,'no other character instance rarity inherite
 equal(localProfileGear(state,'unknown-character').length,0,'unknown selected character cannot fall back to active one');
 
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
+const weaponRegistry=fs.readFileSync('src/theme/equipment-v2-weapon-art.generated.ts','utf8');
+ok(/basic_chained_weapon:\s*"STARTER_BASIC_CHAINED_WEAPON"/.test(weaponRegistry)&&/EQ2_WEAPON_T1_DREADGUARD:\s*"STARTER_BASIC_CHAINED_WEAPON"/.test(weaponRegistry),'chain aliases share the same art identity');
 for(const file of ['src/screens/ProfileScreen.tsx','src/components/ChatPlayerSheet.tsx']){
  const source=fs.readFileSync(file,'utf8');
  const gearIndex=source.indexOf('<ProfileEquippedGearShowcase');

@@ -29,3 +29,28 @@ export function equipmentArtworkLayout(slotIndex:number,size:number,aspect:numbe
     top:-Math.floor(slotIndex/EQUIPMENT_ATLAS_COLUMNS)*artHeight,
   };
 }
+
+/** Profile-only sizing: preserve the old empty marker and leave a footer for rank/gem text. */
+export function profileGearArtworkSize(tileWidth:number,hasArtwork:boolean,hasFooter=false){
+  const tile=Math.max(1,Math.floor(tileWidth));
+  return hasArtwork?Math.max(1,Math.min(Math.floor(tile*.84),tile-(hasFooter?16:4))):Math.max(1,Math.min(38,tile-8));
+}
+
+// Standalone weapon art has a 192px canvas and a guaranteed 26px safe inset.
+// A centered 148px viewport removes only transparent padding, leaving at least 4px per edge.
+export const PROFILE_WEAPON_ARTWORK_SCALE=192/148;
+
+/** Tighter profile viewports for measured under-filled standalone artwork.
+ * Keyed by art identity so every item alias uses the same safe crop.
+ * The art contract audits every viewport against its actual alpha bounds.
+ */
+export const PROFILE_WEAPON_VIEWPORT_BY_ART_ID:Readonly<Partial<Record<string,number>>>={
+  STARTER_BASIC_CHAINED_WEAPON:112,
+  STARTER_BASIC_MACE:128,
+  STARTER_BASIC_MAIN_HAND_BLADE:128,
+  STARTER_BASIC_TWO_HANDED_WEAPON:140,
+};
+export function profileWeaponArtworkScale(artId:string|undefined){
+  const viewport=artId?PROFILE_WEAPON_VIEWPORT_BY_ART_ID[artId]:undefined;
+  return viewport?192/viewport:PROFILE_WEAPON_ARTWORK_SCALE;
+}

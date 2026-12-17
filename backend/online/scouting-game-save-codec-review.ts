@@ -11,6 +11,7 @@ import {routeRewards,refreshQuests} from '../../apps/mobile/src/core/game';
 import {SCOUT_ROUTES} from '../../apps/mobile/src/core/exploration-scouting-review';
 import {GATHERING} from '../../apps/mobile/src/content/skills';
 import {ITEMS} from '../../apps/mobile/src/content/items';
+import {scoutingProvisionStackSpendable} from '../../apps/mobile/src/core/companion-provisions';
 import type {ScoutingTransactionState} from './scouting-settlement-transaction-review';
 const fail=(s:string):never=>{throw Error('scouting_save_'+s);};
 const same=isDeepStrictEqual;
@@ -25,7 +26,7 @@ export function durableScoutingHistory(s:ScoutingTransactionState):ScoutingDurab
  return {version:1,ledger:{training,camps,claims,companionXp,bondXp,specialMissions,specialClaims,...(expeditionBoard?{expeditionBoard}: {})},surveys:s.surveys,surveyOutcomes:s.surveyOutcomes,claims:s.claims,claimRequests:s.claimRequests,cancelledRequests:s.cancelledRequests??[]};
 }
 const protectedItem=(s:GameState,id:string)=>!!s.settings.lockedItemIds?.includes(id)||!!s.settings.favoriteItemIds?.includes(id);
-const spendableStack=(s:GameState,row:{itemId:string;instanceId?:string;locked?:boolean})=>row.instanceId===undefined&&!row.locked&&!protectedItem(s,row.itemId);
+const spendableStack=(s:GameState,row:{itemId:string;instanceId?:string;locked?:boolean})=>scoutingProvisionStackSpendable(row,s.settings);
 export function canonicalScoutingWallet(s:GameState,gold:number){
  const materials:Record<string,number>={};
  // Food in a historical companion-only ledger is not usable provisions.

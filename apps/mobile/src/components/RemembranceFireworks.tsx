@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Animated,StyleSheet,View} from 'react-native';
+import {Animated,Easing,StyleSheet,View} from 'react-native';
 
 // Three waves, each with three different origins. Nine locations across the
 // measured viewport, 216 sparks in total, at most 72 animated views at once.
@@ -34,7 +34,7 @@ export function RemembranceFireworks({onComplete}:{onComplete:()=>void}){
   if(!ready)return;
   let active=true;
   progress.setValue(0);
-  const animation=Animated.timing(progress,{toValue:1,duration:820,useNativeDriver:true,isInteraction:false});
+  const animation=Animated.timing(progress,{toValue:1,duration:900,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false});
   animation.start(({finished})=>{
    if(!finished||!active)return;
    if(wave+1===REMEMBRANCE_FIREWORK_WAVES)callback.current();

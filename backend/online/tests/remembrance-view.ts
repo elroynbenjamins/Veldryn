@@ -2,6 +2,8 @@ import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
 import {REMEMBRANCE_2026 as season} from '../../../apps/mobile/src/content/remembrance-policy';
 import {remembranceDisplayCatalog,remembranceDisplayRows} from '../../../apps/mobile/src/content/remembrance-display';
 import {parseRemembranceReadPayload} from '../../../apps/mobile/src/content/remembrance-client-view';
+import {buildRemembranceStory,storyMetricDate,storyMetricValue} from '../../../apps/mobile/src/content/remembrance-story';
+import type {ChronicleMetric,ChronicleMetricKey} from '../../../apps/mobile/src/content/remembrance-view';
 import {remembranceText} from '../../../apps/mobile/src/i18n/remembrance';
 import {SUPPORTED_LANGUAGES} from '../../../apps/mobile/src/i18n/languages';
 import {buildRemembranceFestivalView} from '../remembrance-view';
@@ -11,7 +13,43 @@ import {redeemRemembranceReward,type TrustedRemembranceContext} from '../remembr
 
 function ok(value:unknown,label:string){if(!value)throw Error(label);}
 function rejects(fn:()=>unknown,code:string){try{fn();}catch(e){if(e instanceof Error&&e.message===code)return;throw e;}throw Error('Expected '+code);}
+function testStory(){
+ const created=Date.UTC(2026,10,24),tracked=Date.UTC(2026,11,4),observed=season.revealAtMs-1;
+ const m=(key:ChronicleMetricKey,value:number,coverage:ChronicleMetric['coverage']='partial',trackedSinceMs=tracked):ChronicleMetric=>({key,value,coverage,trackedSinceMs});
+ const build=(metrics:ChronicleMetric[])=>buildRemembranceStory({status:'ready',year:2026,accountCreatedAtMs:created,cutoffAtMs:season.revealAtMs,metrics});
+ const base=[m('activitySeconds',7201),m('duration_combat',3601),m('duration_mining',2400),m('duration_fishing',1200),m('monstersDefeated',143819),m('dungeonCompletions',1276),m('oreMined',23281),m('woodCollected',34972),m('craftingActions',5388),m('highestSkillLevel',100,'snapshot',observed),m('scoutingClaims',38),m('explorationRoutesCompleted',21),m('companionsOwned',14,'snapshot',observed),m('petsOwned',22,'snapshot',observed),m('activeDays',365)];
+ const chapters=build(base);
+ ok(chapters.map(c=>c.id).join(',')==='opening,time,combat,gathering,craft,exploration,collection,closing','full recap narrative order');
+ ok(chapters.length===8,'eight chapter full experience');
+ ok(chapters[1].featured?.key==='activitySeconds'&&chapters[1].topActivity?.key==='duration_combat','time highlight from comparable actual activity');
+ ok(chapters[1].ranked?.map(row=>row.key).join(',')==='duration_combat,duration_mining,duration_fishing','top three tracked activities stable');
+ ok(chapters[2].supporting.some(row=>row.key==='dungeonCompletions'&&row.value===1276),'historic recorded dungeon counts intact');
+ ok(chapters[4].supporting.some(row=>row.key==='highestSkillLevel'&&row.coverage==='snapshot'),'observed skill provenance preserved');
+ ok(chapters[6].featured?.key==='companionsOwned','collection focus from recorded ownership');
+ ok(!chapters.some(c=>[c.featured,...c.supporting,...(c.ranked??[])].some(row=>row?.key==='activeDays')),'active days not leaked into story');
+ ok(build([]).map(c=>c.id).join(',')==='opening,closing','empty account receives genuine opening/closing only');
+ ok(build([m('companionsOwned',0,'snapshot',observed)]).length===2,'observed zero never turned into a fake positive achievement');
+ ok(build([m('scoutingClaims',1)]).map(c=>c.id).join(',')==='opening,exploration,closing','new sparse account skips irrelevant chapters');
+ const tied=build([m('duration_combat',60),m('duration_mining',60)])[1];
+ ok(tied.id==='time'&&!tied.topActivity&&tied.ranked?.length===2,'tie retains both without declaring a winner');
+ const mixed=build([m('activitySeconds',180),m('duration_combat',120),m('duration_mining',60,'partial',tracked+1000)])[1];
+ ok(mixed.id==='time'&&!mixed.topActivity&&!mixed.ranked?.length&&mixed.supporting.length===2,'mixed coverage uses unranked actual durations');
+ const sparse=build([m('duration_combat',120),m('duration_mining',60,'partial',tracked+1000)])[1];
+ ok(sparse.id==='time'&&!sparse.topActivity&&!sparse.ranked?.length&&!!sparse.featured,'duration-only mixed history still has a chapter');
+ ok(storyMetricValue(m('duration_combat',59),'en')==='59s','sub-minute duration');
+ ok(storyMetricValue(m('activitySeconds',3601),'en')==='1h 0m','hours and minutes not screen time');
+ ok(storyMetricValue(m('dungeonCompletions',1276),'en')==='1,276','no compact abbreviation of exact count');
+ ok(storyMetricDate(created,'en')===new Date(created).toLocaleDateString('en',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'}),'UTC provenance labels stable');
+ for(const language of SUPPORTED_LANGUAGES)for(const chapter of chapters){
+  ok(remembranceText(language,chapter.title).trim().length>0,'chapter title localized '+language+'/'+chapter.id);
+  ok(remembranceText(language,chapter.subtitle).trim().length>0,'chapter subtitle localized '+language+'/'+chapter.id);
+ }
+ for(const language of SUPPORTED_LANGUAGES)for(const key of ['storyReplay','storyDetails','storyNext','storyBack','storyClose','storyTopThree','storyPrivate','storyFinish','storyNoTotals','storyChapter','storyVerified'] as const)ok(remembranceText(language,key).trim().length>0,'story navigation localized '+language+'/'+key);
+ console.log('PASS: personalized story narrative, sparse accounts, historical counts, ties, mixed coverage, exact formatting and eight languages');
+}
+
 async function main(){
+ testStory();
  const catalog=remembranceDisplayCatalog(2026);
  ok(catalog.length===20&&new Set(catalog.map(row=>row.reward.id)).size===20,'all twenty offers have canonical display metadata');
  ok(remembranceDisplayCatalog(2027).length===0,'no future catalog');

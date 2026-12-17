@@ -91,30 +91,35 @@ export function skillsSelectionSignatureV2(selected:LoadoutSkillsV2):string{
 /** Rebuilds the screen's selection from a saved server build. */
 export function skillsDraftFromServerV2(
  selected:LoadoutSkillsV2,content:ClassV2Preview,options:LoadoutSkillOptionsV2,
-):SkillsDraftV2{
+):SkillsDraftV2|null{
  const specLabel=options.specializations.find(x=>x.id===selected.specializationId)?.label;
- const specialization=Math.max(0,content.specializations.findIndex(x=>x.name===specLabel));
+ const specIndex=content.specializations.findIndex(x=>x.name===specLabel);
+ if(selected.specializationId!==null&&specIndex<0)return null;
+ const specialization=Math.max(0,specIndex);
  const equipped:(number|null)[]=[];
  const variants:Record<number,number>={};
  for(const entry of selected.activeSkills){
   const option=options.skills.find(s=>s.id===entry.skillId);
-  if(!option)continue;
+  if(!option)return null;
   const index=content.skills.findIndex(s=>s.name===option.label);
-  if(index<0)continue;
+  if(index<0)return null;
   equipped.push(index);
   const variantLabel=option.variants.find(v=>v.id===entry.variantId)?.label;
   const variantIndex=content.skills[index].variants.findIndex(v=>v===variantLabel);
+  if(variantIndex<0)return null;
   if(variantIndex>0)variants[index]=variantIndex;
  }
  const talentRanks:Record<string,number>={};
  for(const [id,rank] of Object.entries(selected.talentRanks)){
   const talent=options.talents.find(t=>t.id===id);
-  if(talent&&rank>0)talentRanks[skillsNodeIdV2(talent.branch,talent.index)]=rank;
+  if(!talent||!Number.isInteger(rank)||rank<1||rank>talent.maxRank)return null;
+  talentRanks[skillsNodeIdV2(talent.branch,talent.index)]=rank;
  }
  const signatureIds:string[]=[];
  for(const id of selected.signaturePassiveIds){
   const talent=options.talents.find(t=>t.id===id);
-  if(talent)signatureIds.push(skillsNodeIdV2(talent.branch,talent.index));
+  if(!talent||!selected.talentRanks[id])return null;
+  signatureIds.push(skillsNodeIdV2(talent.branch,talent.index));
  }
  return {specialization,equipped,variants,talentRanks,signatureIds};
 }

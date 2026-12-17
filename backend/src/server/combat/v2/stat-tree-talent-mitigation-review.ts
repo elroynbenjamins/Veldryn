@@ -281,6 +281,6 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
   if(!hero(actor))return;
   barriers.expire(now,id=>{const p=bound.get(id);return !!p&&p.alive&&p.hp>0;});flushBarriers(events);
  }
- function availableShield(now:number,actor:CombatantState){return hero(actor)&&actor.alive&&actor.hp>0?barriers.available(actor.definition.id,now):0;}
+ function availableShield(now:number,actor:CombatantState,through=now){return hero(actor)&&actor.alive&&actor.hp>0?barriers.available(actor.definition.id,now,through):0;}
  return {bindActors,begin,finish,spend,penetration,hit,before,after,speed,debuff,healReceived,healed,registerPeriodic,periodicHit,nativeGrant,nativeAbsorbed,absorbTalent,tick,availableShield,hasShieldTalents,coverage:()=>[...roster.values()].flatMap(r=>r.runtime.coverageSnapshot())};
 }
